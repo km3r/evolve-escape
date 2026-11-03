@@ -1,0 +1,40 @@
+# Open questions (decision queue)
+
+Owner: game-director · Last updated: 2026-11-03
+
+Decisions that need the user. Agents add entries here instead of deciding big things themselves. **Bold** items block the most work.
+
+## Open
+| ID | Question | Blocks | Recommendation | Status |
+|---|---|---|---|---|
+| **Q-001** | Godot or Unity? | all tech work | Decide after the two-engine spike (`tech/spike-plan.md`) | Spike planned |
+| Q-014 | How do mutations work in detail (choices per level, character pools, families or sets, limits)? | progression, characters | See `design/progression.md` §2 | Open |
+| Q-015 | Fusion rules: which pairs fuse, required tiers, how auto + aimed fusions fire, does fusing identical weapons = tier up? | progression, weapons | See `design/progression.md` §3 | Open |
+| Q-016 | Does the shop still sell stat items besides weapons? | economy, shop UX | Yes, but fewer and more build-defining than Brotato's | Open |
+| Q-017 | What can a player do while out until the wave ends? | combat, UI | Light spectator role (see below) | Open |
+| Q-018 | Do you have a Steam Deck for performance testing? | spike bar P5 | — (just tell us) | Open |
+| Q-019 | Which controllers do you have for input testing? | spike test T1 | — (just tell us) | Open |
+
+### Q-001: Godot or Unity
+Both get the same spike (see `tech/engine-evaluation.md`). Unreal was considered and set aside: binary assets that agents can't edit, C++ instead of C#, slow iteration.
+
+### Q-017: Spectating while out
+Waves last up to ~90 s, so sitting out is short but dull, especially with 4 players. Options: (a) pure spectate, (b) a "ghost" that can nudge pickups toward allies, (c) bet on a teammate surviving for a small bonus. Recommendation: start with (a), add (b) if playtests show boredom.
+
+---
+
+## Decided
+| ID | Question | Answer | Date |
+|---|---|---|---|
+| Q-002 | Target platforms | PC (Steam) + Steam Deck. Consoles maybe later, through a porter. | 2026-11-03 |
+| Q-003 | Max local players | 4 | 2026-11-03 |
+| Q-004 | Art direction | Low-poly 3D, top-down camera | 2026-11-03 |
+| Q-005 | Aiming model | Weapon-defined: each weapon is `auto` or `aimed`, mixed freely. Aimed weapons auto-fire at reduced rate when the right stick is idle. | 2026-11-03 |
+| Q-006 | Upgrade-mix direction | **Mutations** (from level-ups, change the character and every weapon sharing a tag) + **weapon fusion** (two weapons fuse into a new one). Recipes are hinted in-game. | 2026-11-03 |
+| Q-007 | Active abilities | Prototype both "no active" and "one character-specific active", then decide | 2026-11-03 |
+| Q-008 | Co-op economy | Per-player currency, plus some shared team pickups (heals, rerolls, etc.) | 2026-11-03 |
+| Q-009 | Run length and structure | ~30 min: 3 biomes, each ending in a boss | 2026-11-03 |
+| Q-010 | Online play | Remote Play Together at launch. Code built so real netcode can be added later. | 2026-11-03 |
+| Q-011 | 0 HP rule | Out until the wave ends, back at the next shop. Whole team out = run over. | 2026-11-03 |
+| Q-012 | User's coding background | Comfortable with C# | 2026-11-03 |
+| Q-013 | Engine-independent C# sim core? | Yes: ADR-0002 accepted | 2026-11-03 |

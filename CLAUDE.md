@@ -1,0 +1,98 @@
+# Evolve (working title)
+
+A local co-op action roguelite in the spirit of Brotato: short arena waves, a shop between waves, and builds that grow through a run. What sets it apart:
+
+1. **Second-stick aiming.** Some weapons fire on their own; others are aimed by hand with the right stick. Choosing that mix is a core build decision.
+2. **A different take on upgrades.** Character growth and weapon growth are mixed together instead of kept apart (see `docs/design/progression.md`, still open).
+3. **More depth in levels and bosses.** Arenas have hazards and layouts that matter, and bosses have phases and patterns built for co-op.
+
+> "Evolve" is a placeholder (it is also the name of a 2015 Turtle Rock game). Pick a real title before anything public.
+
+**Current phase: pre-production.** There is no game code yet. Work happens in `docs/`.
+
+### Decided so far (details in `docs/open-questions.md`)
+- **Platforms:** PC/Steam + Steam Deck (consoles maybe later). **Players:** 1–4 local, one shared screen.
+- **Look:** low-poly 3D, top-down camera. **Language:** C#.
+- **Engine:** Godot vs. Unity, decided by a two-engine spike (ADR-0001). **Accepted:** game rules live in an engine-independent C# sim core (ADR-0002).
+- **Aiming:** each weapon is `auto` or `aimed`; aimed weapons auto-fire at a reduced rate when the right stick is idle.
+- **Progression:** mutations from level-ups (change the character and every weapon sharing a tag) + weapon fusion (two weapons → one, keeping both parents' tags). Recipes hinted.
+- **Co-op:** per-player currency plus shared team pickups. 0 HP = out until the wave ends; everyone out = run over.
+- **Run:** ~30 min, 3 biomes, each ending in a boss.
+- **Online:** Remote Play Together at launch; code built so netcode can be added later.
+
+---
+
+## How this project is run
+
+A human (the user) is the **creative director**. Specialist subagents in `.claude/agents/` each own one discipline. Workflow skills in `.claude/skills/` run the recurring processes.
+
+### Rules every agent follows
+
+1. **The user decides direction.** Agents draft, analyze and recommend. Only the user moves a doc to `Status: Approved`. Major choices go into `docs/open-questions.md` as an entry with options and a recommendation. Never settle them quietly inside a doc.
+2. **Each doc has one owner.** Only the owner edits a doc's body. Other agents add notes under its `## Review notes` section, or report back to the main session. See the ownership table below.
+3. **Pillars break ties.** When disciplines conflict, the design pillars in `docs/vision.md` decide, in the order listed. The `game-director` agent arbitrates.
+4. **Every mechanic is registered.** New mechanics, items, weapons, statuses and stats must declare their tags and interactions in `docs/design/interactions.md` before they count as designed. This keeps interacting systems under control.
+5. **Co-op is the default case.** Every spec says how it behaves with 1, 2, 3 and 4 players, including shared-screen and camera effects.
+6. **Numbers live in data, not prose.** Once an engine is picked, tunable values live in data files (format: ADR-0003, to be written) so the balance tools can read them. Design docs explain intent and give ranges; data files hold the actual values.
+7. **Record irreversible choices** as ADRs in `docs/decisions/` (engine, language, data format, architecture).
+8. **Keep docs short.** Prefer tables and bullets. Mark guesses with `(assumption)` and unknowns with `TBD:`.
+
+### Doc status values
+
+`Draft` (being written) → `Proposed` (ready for user review) → `Approved` (user signed off) → `Superseded` (replaced; link to the replacement).
+
+---
+
+## Team (subagents)
+
+| Agent | Owns | Use it for |
+|---|---|---|
+| `game-director` | `docs/vision.md`, `docs/open-questions.md`, `docs/glossary.md` | Coherence across disciplines, pillar checks, resolving conflicts, keeping scope in check |
+| `systems-designer` | `docs/design/progression.md`, `docs/design/interactions.md`, `docs/design/core-loop.md` | The character + weapon upgrade model, synergies, tags, how systems interact, run economy |
+| `combat-designer` | `docs/design/combat-and-controls.md` | Weapons, enemies, aiming (auto vs. right stick), controls, game feel |
+| `level-boss-designer` | `docs/design/levels-and-bosses.md` | Arenas, hazards, biomes, boss phases and patterns |
+| `difficulty-designer` | `docs/design/difficulty.md` | Wave pacing, enemy scaling, co-op player-count scaling, difficulty tiers, assists |
+| `balance-analyst` | `docs/balance/` | Math models, DPS and TTK curves, economy curves, degenerate-build hunting, simulations |
+| `ui-ux-designer` | `docs/design/ui-ux.md` | HUD for 1–4 players, shop and menu flow, controller navigation, readability, accessibility |
+| `art-director` | `docs/art/` | Visual style, on-screen readability, VFX language, asset pipeline, performance budgets for art |
+| `audio-designer` | `docs/audio/` | Sound and music direction, audio feedback, mixing priorities with lots of on-screen action |
+| `tech-architect` | `docs/tech/`, `docs/decisions/` | Engine and library choices, architecture, data pipeline, performance, tooling |
+| `qa-lead` | `docs/qa/` | Test plans, bug reports, regression lists, co-op and input edge cases, test automation |
+
+## Workflows (skills)
+
+| Skill | What it does |
+|---|---|
+| `/design-review <doc>` | Sends a doc to the relevant agents in parallel and merges their notes into one verdict |
+| `/new-content <type> <name>` | Specs a weapon, character, item, enemy, boss, arena or mechanic from a template, registers it in the interaction matrix, and gets a balance check |
+| `/balance-pass [scope]` | Runs the balance analyst over content data or specs and reports outliers and broken combos |
+| `/playtest-debrief <notes>` | Turns raw playtest notes into sorted findings, each with an owner and a priority |
+| `/qa-plan <feature>` | Writes a test plan, including the co-op and input matrix, for a feature |
+| `/decision-record <topic>` | Writes an ADR with options, trade-offs and a recommendation |
+
+## Repository map
+
+```
+CLAUDE.md                 this file
+.claude/agents/           discipline subagents
+.claude/skills/           workflow skills
+docs/vision.md            pitch, pillars, differentiators, non-goals
+docs/open-questions.md    decisions waiting on the user
+docs/glossary.md          shared vocabulary
+docs/design/              design specs (one owner each)
+docs/design/content/      individual weapon/character/enemy/boss specs
+docs/balance/             balance models and reports
+docs/art/  docs/audio/    direction docs
+docs/tech/                engine evaluation, architecture
+docs/decisions/           ADRs
+docs/qa/                  test plans, bugs, regression list
+docs/playtests/           raw notes and debriefs
+docs/templates/           templates for every doc type
+```
+
+## Conventions
+
+- Markdown everywhere. File names in kebab-case. Content specs live at `docs/design/content/<type>/<name>.md`.
+- Every doc starts with: title, `Status:`, `Owner:`, `Last updated:` (YYYY-MM-DD).
+- Platform: Windows dev machine. Scripts should run in both PowerShell and Git Bash, or say which one they need.
+- No git repo yet. Ask before initializing one or committing.

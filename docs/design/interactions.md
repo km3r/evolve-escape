@@ -1,0 +1,89 @@
+# Interactions: tag registry, formula order, interaction matrix
+
+Status: Draft · Owner: systems-designer · Last updated: 2026-11-02
+
+This is the control center for system interactions. Every mechanic, weapon, item, stat, status and enemy trait must be registered here before it counts as designed (CLAUDE.md, rule 4).
+
+## 1. Tag registry
+Effects refer to **tags**, never to specific item names. Reuse tags before adding new ones.
+
+| Tag | Applies to | Definition |
+|---|---|---|
+| `auto` | weapon | Picks its own targets and fires without input |
+| `aimed` | weapon | Fires toward the right-stick direction; falls back to auto at reduced rate when idle (Q-005) |
+| `hybrid` | weapon | Fused from an `auto` and an `aimed` parent: fires automatically, with an aimed bonus when you aim |
+| `fused` | weapon | Created by fusion; carries all tags of both parents (cap TBD, see `progression.md` §6) |
+| `mutation` | effect | Gained at level-up; changes the character and/or all weapons with a given tag |
+| `family:<x>` | mutation | Mutation family (e.g. `family:venom`); set bonuses at 2/4/6 (draft, Q-014) |
+| `melee` | weapon | Hits within a short range of the player, no projectile |
+| `projectile` | weapon, enemy attack | Spawns objects that travel |
+| `beam` | weapon, enemy attack | Instant line or continuous ray |
+| `area` | weapon, effect | Hits everything in a shape |
+| `summon` | weapon, item | Creates allied entities that act on their own |
+| `on-hit` | effect | Triggers when a hit lands |
+| `on-kill` | effect | Triggers when the owner gets a kill |
+| `on-wave-start` / `on-wave-end` | effect | Triggers at wave boundaries |
+| `aura` | effect | Continuous effect in a radius |
+| `status` | effect | Applies a timed condition (burn, poison, slow, …) |
+| `ally` | effect | Affects other players |
+| `economy` | item, effect | Changes currency, prices or rerolls |
+| `elemental:<x>` | any | Element family (e.g. `elemental:fire`); list TBD |
+| `elite` | enemy | Has an elite modifier |
+| `boss` | enemy | Boss entity; many effects are reduced or disabled against it |
+
+## 2. Damage formula order (proposed)
+Every damage instance resolves in this order, with no exceptions:
+
+1. **Base damage** (from weapon and tier)
+2. \+ **flat added damage** (sum of all flat sources)
+3. × (1 + **sum of all "increased" %**): one additive pool
+4. × each **"more" multiplier**, applied separately (these are rare and should feel special)
+5. × **crit** (if it crits: × crit multiplier)
+6. × **target modifiers** (armor or resistances, weak-point bonus)
+7. **Clamp** (min 1; cap TBD for bosses if needed)
+
+Rule: most upgrades add to the step-3 pool, so stacking grows linearly. Step 4 multipliers are the explosive ones, so each needs a `balance-analyst` review.
+
+## 3. Trigger and recursion rules (proposed)
+- Every hit carries a **proc coefficient** (0–1, per weapon). Proc chance = base chance × coefficient.
+- Hits created by procs carry coefficient × 0.5 (assumption), so chains die out geometrically.
+- An effect cannot trigger itself directly.
+- Hard depth limit: 3 nested triggers per original hit.
+- Summons' hits count as the owner's for `on-kill`, but with the summon's own proc coefficient.
+
+## 4. Stat stacking defaults
+| Stat kind | Stacking | Clamp |
+|---|---|---|
+| % damage, % rate, % range | additive pool | TBD |
+| Crit chance | additive | 0–100% (excess converts? TBD) |
+| Move speed | additive % | −50% / +100% (assumption) |
+| Cooldown reduction | diminishing: 1 − Π(1 − x) | max 75% (assumption) |
+| Armor | diminishing formula TBD | — |
+| Pickup range | additive | screen-relative max |
+
+## 5. Co-op ownership defaults
+| Thing | Default |
+|---|---|
+| Currency drops | Per player; some pickups are shared with the team (Q-008) |
+| Player out (0 HP) | Out until wave end; their summons and auras stop (draft) |
+| Buffs with the `ally` tag | Apply to all players in range; do not stack from the same source type |
+| Kill credit | Final hit |
+
+## 6. Interaction matrix
+One row per pair of things that affect each other. Add rows when content is specced.
+
+| A | B | Interaction | Combine rule | Guard / cap | Status |
+|---|---|---|---|---|---|
+| `aimed` weapon idle | `auto` targeting | Aimed falls back to auto at a penalty | override | penalty value TBD (start −40% rate) | Decided (Q-005) |
+| `mutation` (tag X) | weapon with tag X | Mutation effect applies to that weapon | additive pool unless the mutation says "more" | — | Decided (Q-006) |
+| fusion | parent tags | `fused` weapon inherits the union of both parents' tags | union | tag cap TBD | Proposed |
+| `fused` weapon with many tags | many `mutation`s | Catches every matching mutation | stacks per formula order | possible tag cap or tag weighting | Risk: watch |
+| `on-kill` effects | `summon` kills | Summon kills count for the owner | trigger | summon proc coeff | Proposed |
+| `on-hit` effects | proc-spawned hits | Can chain | trigger | coeff × 0.5, depth 3 | Proposed |
+
+## 7. Known risky combos (to watch)
+- `summon` + `on-kill` + `economy`: currency snowballing.
+- `area` + `status` + `on-hit` with high fire rate: proc flooding (performance *and* balance).
+- Any `ally` buff stacking across 4 players: co-op-only power spikes.
+
+## Review notes

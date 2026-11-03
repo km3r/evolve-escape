@@ -1,0 +1,46 @@
+# --- .NET ---
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# --- Godot ---
+.godot/
+*.import.tmp
+export_credentials.cfg
+mono_crash.*
+
+# --- Unity (spike/unity and any future Unity project) ---
+**/unity/[Ll]ibrary/
+**/unity/[Tt]emp/
+**/unity/[Oo]bj/
+**/unity/[Bb]uild/
+**/unity/[Bb]uilds/
+**/unity/[Ll]ogs/
+**/unity/[Uu]ser[Ss]ettings/
+**/unity/[Mm]emory[Cc]aptures/
+**/unity/*.csproj
+**/unity/*.sln
+**/unity/*.slnx
+**/unity/*.pidb
+**/unity/*.booproj
+**/unity/sysinfo.txt
+**/unity/crashlytics-build.properties
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+
+# --- Editors / OS ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# --- Claude Code local settings ---
+.claude/settings.local.json

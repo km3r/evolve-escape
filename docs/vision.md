@@ -1,0 +1,47 @@
+# Vision
+
+Status: Draft · Owner: game-director · Last updated: 2026-11-02
+
+## Pitch
+A couch co-op arena roguelite for 1–4 players. You survive short, frantic waves, then spend what you earned building a character that's half stats and half skill: some weapons fire on their own, and others you aim yourself with the right stick. Each run moves through arenas that fight back and ends at bosses that need the whole team.
+
+## Starting point: Brotato
+What we keep from it:
+- Short timed waves (under a minute to about a minute and a half) with a shop between them. Runs are quick, and "one more run" pull is strong.
+- Auto-firing weapons that let you focus on positioning.
+- Many weapons at once, with stats and items stacking into builds that have a clear identity.
+- Many characters, each with rules that change how a run plays.
+
+Note: Brotato already has local co-op (added in 2024), so co-op alone is **not** a differentiator. What sets us apart is the three points below.
+
+## What makes us different
+1. **Second-stick aiming.** Some weapons are aimed by hand. The split between auto and aimed is a build decision *and* a decision about where each player spends attention. One player can run a full-auto "chill" build next to a friend playing a precision aimed build.
+2. **Mutations + weapon fusion.** Level-ups mutate your character, and each mutation changes every weapon sharing its tag. In the shop, two weapons fuse into a new one that carries both parents' tags, so it catches more of your mutations. Character growth and weapon growth feed each other. See `design/progression.md`.
+3. **Levels and bosses with more depth.** Arenas have features that matter (hazards, cover, zones that shift). Bosses have phases, telegraphs, and co-op mechanics, and they test builds without walling them off.
+
+## Pillars (priority order, used to break ties)
+*Proposed. The user should confirm, reword or reorder them.*
+
+1. **Chaos you can read.** Four players, hundreds of enemies, and it's always clear what's about to hurt you and where you are.
+2. **Your hands, your build.** Builds express both strategy (what you buy) and skill (what you aim). Neither is a trap.
+3. **Every shop is a real choice.** No obvious picks; synergies you can see coming; builds you'd give a name.
+4. **Arenas and bosses fight back.** Levels and bosses are part of the challenge, not just background, yet still readable at a glance.
+5. **Easy to start, quick to restart.** Pick up a controller and join in seconds. Runs are short, and losing feels like "again!".
+
+## Non-goals (proposed)
+- Online netcode at launch: use Steam Remote Play Together instead. The code is still built so netcode can be added later (Q-010, ADR-0002).
+- PvP.
+- Narrative-heavy campaigns.
+- Large procedural level generation: arenas are hand-made, and variety comes from wave and modifier combinations.
+- Split-screen: one shared camera.
+
+## Target audience (assumption)
+Friends and couples who play couch co-op, fans of Brotato and Vampire Survivors who want more skill expression, and twin-stick shooter fans who want deeper builds.
+
+## Platforms and look (decided 2026-11-03)
+- PC (Steam) + Steam Deck; consoles maybe later (Q-002).
+- 1–4 local players on one shared screen (Q-003).
+- Low-poly 3D with a top-down camera (Q-004).
+- Runs of about 30 minutes: 3 biomes, each ending in a boss (Q-009).
+
+## Review notes
