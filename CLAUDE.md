@@ -47,6 +47,11 @@ A human (the user) is the **creative director**. Specialist subagents in `.claud
 6. **Numbers live in data, not prose.** Tunable values live in data files (format: ADR-0003, to be written) so the balance tools can read them. Design docs explain intent and give ranges; data files hold the actual values.
 7. **Record irreversible choices** as ADRs in `docs/decisions/` (engine, language, data format, architecture).
 8. **Keep docs short.** Prefer tables and bullets. Mark guesses with `(assumption)` and unknowns with `TBD:`.
+9. **Build for expansion** (user requirement, 2026-11-03). The game will keep growing: more mechanics, stages, weapons, stats, elements and modes.
+   - **New content is new data files**, not code edits: weapons, enemies, items, mutations, characters, arenas, biomes and bosses.
+   - **Stats, tags, elements, reactions, wave types and branch rewards are registries in data**, never hardcoded enums.
+   - **Genuinely new mechanics are plug-ins registered by ID** (effect verbs, objective types, behaviours), so core loops never need editing to add one.
+   - If an addition would require changing a core loop, treat that as a design smell and raise it with `tech-architect`.
 
 ### Doc status values
 

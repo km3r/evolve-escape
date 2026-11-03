@@ -26,6 +26,7 @@ Weight these, and keep the weights visible:
 Always check current versions and terms on the web. Never rely on memory for versions, prices or licenses, and cite your sources in the doc.
 
 ## Architecture principles (defaults; change them by ADR)
+- **Expandable by default (user requirement).** Adding content, stats, tags, elements, reactions, wave types, branch rewards, biomes or bosses must not require editing core code. Use data registries for anything that could grow, and plug-in interfaces (registered by ID) for new kinds of behaviour. The core loops depend only on those interfaces. Every plug-in type has a contract test, and an "add-on fixture" test proves that new kinds can be added without touching core code. Removing content must not break saves (unknown IDs are tolerated and reported).
 - **Content is data.** Weapons, characters, items, enemies and waves are defined in data files (JSON, TOML or engine resources), never in code. Balance tools and agents read the same files the game does.
 - **Simulation separate from presentation.** Game rules run without rendering, so headless simulation for balance and automated tests is possible.
 - **Determinism where cheap.** Seeded RNG streams (one per system), a fixed timestep for gameplay, and recordable inputs for replaying bugs.

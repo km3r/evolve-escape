@@ -2,11 +2,11 @@
 
 Parent PRD: `docs/plan/first-playable-prd.md` · Last updated: 2026-11-03
 
-Each milestone ends with a build you play (HITL), `/playtest-debrief`, and `/balance-pass`. Each milestone starts with `/qa-plan`. When a milestone starts, its outline below is broken into full issues (`/prd-to-issues`) in `docs/plan/issues/`.
+Each milestone ends with a build you play (HITL), `/playtest-debrief`, and `/balance-pass`. **Expandability** (PRD: Extensibility) applies to every milestone: new content is data, new kinds of things go into registries, new mechanics are plug-ins, and each milestone keeps the add-on fixture test green. Each milestone starts with `/qa-plan`. When a milestone starts, its outline below is broken into full issues (`/prd-to-issues`) in `docs/plan/issues/`.
 
 | Milestone | Players | Status | Issues |
 |---|---|---|---|
-| M0 Foundation | bots 1–4 | **Ready** | `issues/m0-foundation.md` (13 issues) |
+| M0 Foundation | bots 1–4 | **Ready** | `issues/m0-foundation.md` (14 issues) |
 | M1 Combat feel | solo | Outline | — |
 | M2 Build-craft | solo | Outline | — |
 | M3 Run structure | solo | Outline | — |

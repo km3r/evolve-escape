@@ -2,7 +2,7 @@
 
 Parent PRD: `docs/plan/first-playable-prd.md` · Milestone outline: `docs/plan/milestones.md` · Created: 2026-11-03
 
-Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 is the only HITL issue. While it waits for approval, issues 2, 4, 5, 11 and 12 can proceed.
+Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 is the only HITL issue. While it waits for approval, issues 2, 4, 5, 11 and 12 can proceed. **Expandability is a cross-cutting requirement** (PRD: Extensibility): every issue keeps stats, tags, elements, reactions, wave types and rewards in data registries and adds new behaviour through registered plug-ins; Issue 14 proves it.
 
 | # | Title | Type | Blocked by |
 |---|---|---|---|
@@ -19,6 +19,7 @@ Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 is the o
 | 11 | Bot runner | AFK | 4 |
 | 12 | Debug console skeleton | AFK | 4 |
 | 13 | Bench mode | AFK | 10 |
+| 14 | Expandability proof + extension guide | AFK | 8, 11 |
 
 ---
 
@@ -44,6 +45,8 @@ Write ADR-0003, which records how all game content is defined as data (PRD: Impl
 
 Include one fully worked example per content type: weapon, Evolved recipe, mutation (serum and implant), strain, item, character, enemy, wave, boss phase.
 
+**Expandability (user requirement):** the ADR also defines the **registries** for stats, tags, elements, reactions, wave types, branch rewards and wave modifiers, so none of them is a hardcoded list. It defines the **plug-in interfaces** (effect verb, objective type, enemy behaviour, character mechanic, bespoke behaviour) and how each is registered by ID and referenced from data. It also covers how presentation data (models, VFX, sounds) is keyed by content ID with greybox fallbacks, and how content and save versions work (unknown IDs tolerated). See the PRD's Extensibility section.
+
 ### How to verify
 
 - **Manual**: the user reads the ADR and the examples and approves it (Status → Accepted).
@@ -54,6 +57,7 @@ Include one fully worked example per content type: weapon, Evolved recipe, mutat
 - [ ] Given the ADR, when a designer agent wants to add a weapon, then the ADR's example shows every required field and its tags.
 - [ ] Given a bespoke implant effect that the verb library can't express, then the ADR shows how it references a C# behaviour by ID.
 - [ ] Given a content file with an unknown tag, then the ADR states that validation fails and how the error is reported.
+- [ ] Given a request to add a new stat, element or wave type, then the ADR shows it's a registry entry (plus a plug-in only if the logic is new), with no core changes.
 - [ ] Given the user's review, then the ADR is marked Accepted (or revised).
 
 ### User stories addressed
@@ -126,6 +130,7 @@ The first tracer bullet through every layer (PRD modules 1, 4, 10):
 - [ ] Given valid weapon and enemy JSON, when the world runs, then the enemy dies to the weapon's damage and a Kill event credits the player.
 - [ ] Given a JSON file with an unknown tag, then loading fails with an error that names the file, the field and the tag.
 - [ ] Given changed weapon damage in the JSON, then the time-to-kill changes accordingly, with no code change.
+- [ ] Given a second weapon added as a new JSON file only, then it loads and works with no code change; it renders with a greybox fallback when it has no asset.
 
 ### User stories addressed
 
@@ -267,6 +272,7 @@ PRD module 2:
 - [ ] Given a modifier filtered to `family:firearm`, then it doesn't apply to a `family:bio` weapon.
 - [ ] Given a `mode:hybrid` weapon and an `aimed` modifier, then it applies at half strength.
 - [ ] Given any hit, then the breakdown lists all 7 steps with their values.
+- [ ] Given a new stat added only to the stat registry (with its stacking rule and clamp), then items can modify it and the overlay shows it, with no code change (no hardcoded stat enum).
 
 ### User stories addressed
 
@@ -301,6 +307,7 @@ PRD module 3, minimal but safe:
 - [ ] Given a chain of follow-up effects, then nothing beyond depth 3 executes.
 - [ ] Given more follow-up events than the per-tick budget, then the excess runs on the next ticks and the tick time stays within budget.
 - [ ] Given a burn applied by P1 that kills an enemy, then the Kill event credits P1, even if P1 is out.
+- [ ] Given the verb and the status, then both are registered by ID through the plug-in interface and referenced from data; the event queue has no code specific to them.
 
 ### User stories addressed
 
@@ -473,5 +480,45 @@ PRD module 14 (bench) plus the client: port the spike's bench mode into the game
 ### User stories addressed
 
 - User story 60: performance bench mode
+
+---
+
+## Issue 14: Expandability proof + extension guide
+
+**Type**: AFK
+**Blocked by**: Issue 8, Issue 11
+
+### Parent PRD
+
+`docs/plan/first-playable-prd.md`
+
+### What to build
+
+Prove the architecture is expandable (PRD: Extensibility section, user stories 64–68):
+- An **add-on fixture**: a separate content folder that adds a brand-new stat, tag, element, effect verb (a test plug-in), enemy and wave type.
+- The add-on is loaded together with the base content, and a bot plays a wave that uses all of it, with no edits to core code.
+- **Contract tests** for every plug-in interface that exists so far (effect verb, status, objective type).
+- A save written with the add-on loads cleanly without it: unknown IDs are skipped and reported.
+- Write `docs/tech/extending.md`: one short "how to add X" recipe per kind of addition from the PRD's Extensibility table. `/new-content` is pointed at it.
+
+### How to verify
+
+- **Manual**: read `docs/tech/extending.md` and follow one recipe (e.g. add an enemy) end to end.
+- **Automated**: the add-on fixture test passes (a wave completes, and the new stat, element and verb all have observable effects); contract tests pass for every registered plug-in; the save-without-add-on test passes; a lint fails the build if sim or client code contains a hardcoded list of registry values (e.g. a stat enum).
+
+### Acceptance criteria
+
+- [ ] Given the add-on folder, when it loads with the base content, then a bot wave uses the new enemy, stat, element, verb and wave type with no core code edits.
+- [ ] Given a new plug-in implementation that breaks its interface contract, then its contract test fails.
+- [ ] Given a profile that references add-on content, when the add-on is removed, then the profile loads, the missing IDs are skipped and a notice lists them.
+- [ ] Given `docs/tech/extending.md`, then every row of the PRD's Extensibility table has a recipe.
+
+### User stories addressed
+
+- User story 64: content by data files only
+- User story 65: stats, tags, elements and reactions via registries
+- User story 66: new mechanics as plug-ins
+- User story 67: old saves survive removed content
+- User story 68: "how to add X" guide
 
 ---

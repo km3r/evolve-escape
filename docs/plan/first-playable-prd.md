@@ -102,6 +102,13 @@ It is built in milestones, with a playtest at the end of each: combat feel first
 62. As a player, if a cascade of reactions or spreads would exceed the per-tick budget, I want it to finish over the next ticks instead of freezing the game, so that big combos never stall.
 63. As a player, if content fails validation in a release build, I want the game to fall back to the last valid content set and log it, so that players never see a broken build.
 
+### Expandability (added 2026-11-03 at the user's request)
+64. As a designer agent, I want to add a weapon, enemy, item, mutation, character, arena, biome or boss by adding data files only, so that content grows without code changes.
+65. As a designer agent, I want to add a new stat, tag, element or reaction by adding it to a registry, so that the rules vocabulary can grow.
+66. As a developer agent, I want to add a new mechanic (an effect verb, a wave objective type, a bespoke behaviour) as a plug-in registered by ID, so that core loops never need editing.
+67. As a player with an old save, I want content that no longer exists to be skipped with a notice, so that updates never break my profile.
+68. As the creative director, I want a short "how to add X" guide for every kind of extension, so that agents extend the game consistently.
+
 ## Implementation Decisions
 - **Fresh game folder.** The real game lives in a new top-level folder: a sim-core C# solution plus a Godot 4.7 .NET project. The spike stays frozen as a reference, and its proven patterns (instanced rendering with buffer upload, input router, bench mode, headless self-test, golden hashes) are ported, not copied wholesale.
 - **Modern C#** (Q-020). The sim core targets the same .NET version as the Godot project. In M0, check whether the Godot project and its export work on .NET 10 (LTS); if so, use it, otherwise .NET 8.
@@ -146,6 +153,29 @@ It is built in milestones, with a playtest at the end of each: combat feel first
 | M4 | Meta + difficulty | solo | Profile, research data, a challenge, 2 locked characters plus locked content, Easy/Normal/Hard |
 | M5 | Co-op | 1–4 | join at character select, revives and charges, per-kill scaling, simultaneous break panels and nudge, vote, Exchange with handshake, cross-player combos and credit, adaptive boss mechanics, continue without Pn, unplug pause, player identity |
 | M6 | Art + polish | 1–4 | AI art pass on all slice content (~55 assets), VFX, placeholder SFX pass, 60 fps on the integrated GPU at 800p with 4 players, done-criteria playtest |
+
+### Extensibility (user requirement, added 2026-11-03)
+The architecture must make the game easy to grow: new mechanics, stages, weapons, stats, elements and modes.
+
+| Kind of addition | How it's added | Core code changes |
+|---|---|---|
+| Weapon, enemy, item, mutation, strain, character, recipe | new data file(s) | none |
+| Arena, biome (stage), wave table, choice-point layout, run structure (biome sequence) | new data file(s) | none |
+| Boss | data (phases, attack patterns built from verbs) + optional bespoke behaviour by ID | none (a plug-in at most) |
+| Stat | stat registry entry (ID, default, clamp, stacking rule, display name and format) | none |
+| Tag | tag registry entry (namespace, value, description) | none |
+| Element or reaction | element registry + reaction table entries (+ visuals by ID) | none |
+| New mechanic | a plug-in class implementing a stable interface (effect verb, objective type, enemy behaviour, character mechanic), registered by ID, then used from data | the plug-in only |
+| Wave type, branch reward, wave modifier, difficulty level | registry entry + plug-in if its logic is new | the plug-in only |
+| Visuals and sounds | presentation data keyed by content ID; a greybox fallback when an asset is missing | none |
+
+Rules:
+- No hardcoded lists of stats, tags, elements, reactions, wave types or rewards anywhere in sim or client code.
+- UI renders stats, tags, offers and objectives generically from registry data (display names, formats, icons by ID).
+- Every plug-in type has an interface, a registry, and a **contract test** that every implementation must pass.
+- An **add-on fixture test** adds a brand-new stat, tag, element, effect verb, enemy and wave type from a separate fixture folder and plays a wave with them, proving no core change is needed.
+- Content and saves are **versioned**; unknown or removed IDs in a profile are skipped and reported, never a crash.
+- `docs/tech/extending.md` holds the "how to add X" guide; `/new-content` follows it.
 
 ## Module Design
 
