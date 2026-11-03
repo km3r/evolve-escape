@@ -8,7 +8,7 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 
 > "Evolve" is a placeholder (it is also the name of a 2015 Turtle Rock game). Pick a real title before anything public.
 
-**Current phase: pre-production.** The engine is chosen. Throwaway prototype code lives in `spike/`; the real game code hasn't started. Design work happens in `docs/`.
+**Current phase: pre-production → first playable.** The engine is chosen and the design has been reviewed. Next: the Biome 1 vertical slice in `docs/plan/first-playable-prd.md` (milestones M0–M6). Throwaway prototype code lives in `spike/`; the real game code goes in a fresh `game/` folder.
 
 ### Decided so far (details in `docs/open-questions.md`)
 - **Platforms:** PC/Steam + Steam Deck (consoles maybe later). **Players:** 1–4 local, one shared screen.
@@ -99,6 +99,7 @@ docs/decisions/           ADRs
 docs/qa/                  test plans, bugs, regression list
 docs/playtests/           raw notes and debriefs
 docs/reviews/             design review reports (from /design-review)
+docs/plan/                build plans and PRDs (first playable: first-playable-prd.md)
 docs/templates/           templates for every doc type
 ```
 
