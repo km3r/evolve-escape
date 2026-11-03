@@ -1,6 +1,6 @@
 # Two-engine spike plan
 
-Status: Proposed · Owner: tech-architect · Last updated: 2026-11-03 · Decides: ADR-0001 (Godot vs. Unity) · Validates: ADR-0002 (sim core)
+Status: In progress (Phase 1 done, see `spike/results/sim.md`) · Owner: tech-architect · Last updated: 2026-11-03 · Decides: ADR-0001 (Godot vs. Unity) · Validates: ADR-0002 (sim core)
 
 ## Goal
 Build the **same throwaway prototype** in Godot and in Unity, driven by **one shared C# sim core**, and measure what matters for this game: crowd performance with Steam Deck as the floor, 4-player input, headless testing, and how much of the work agents can do and verify on their own.
@@ -55,14 +55,14 @@ Your dev PC (desktop CPU and GPU) is much faster than a Steam Deck, so "60 fps o
 | P2 | Main-thread CPU per frame, sim + engine (dev PC) | same | **≤ 4 ms** average | Leaves Deck headroom at 16.6 ms |
 | P3 | GPU proxy: run on the **integrated GPU** at 1280×800 (Windows Graphics settings → app → "Power saving") | same | **≥ 60 fps** average, 1% low ≥ 50 | The iGPU is far *weaker* than the Deck's GPU, so a pass is a strong signal; a fail is inconclusive, not disqualifying |
 | P4 | Headroom ceiling (dev PC) | raise enemies 300 → 600 → 1,000 | Report where P1/P2 break | Shows how much room is left for real content |
-| P5 | Steam Deck (only if one is available, Q-018) | same, 800p, low settings | 60 fps, 1% low ≥ 50 | Ground truth |
+| P5 | **Windows handheld** (Windows handheld) in its lowest power mode (~13 W), 1280×800, low settings | same | 60 fps, 1% low ≥ 50 | Closer to a Deck than the dev PC, but still stronger, so it's an *optimistic* proxy. With P3 as the *pessimistic* one, the two bracket the Deck. No Steam Deck available (Q-018). |
 
 The sim-only numbers (P1, P4) come first from `Evolve.Sim.Bench`, without any engine. These are the same for both engines except for runtime differences (Godot runs CoreCLR; Unity runs Mono or IL2CPP), so we measure both runtimes.
 
 ## Other tests
 | # | Test | Pass bar |
 |---|---|---|
-| T1 | **Input:** every controller you own + keyboard/mouse as separate players; unplug and replug mid-play; two pads swapped | Correct player mapping, no crash, rejoin works |
+| T1 | **Input:** the user's Xbox controllers (wireless adapter) + keyboard/mouse as separate players; unplug/power-off and reconnect mid-play; two pads swapped | Correct player mapping, no crash, rejoin works |
 | T2 | **Headless:** `dotnet test` for the sim core; engine-level smoke test from the command line (Godot `--headless`; Unity `-batchmode -runTests`) | Runs with no editor open, and the exit code reports pass/fail |
 | T3 | **Sim-core integration:** the same library is used unchanged in both engines | No engine-specific code in `Evolve.Sim` |
 | T4 | **Determinism:** same seed + same inputs for 3,600 ticks → same `World.Hash()` in Bench, Godot and Unity | Must match within one runtime. Across runtimes is informational: it shows whether lockstep netcode would be possible. |
@@ -86,12 +86,12 @@ Phase 1 needs only the .NET SDK, so it can start right after setup step 1. Overr
 3. If both fail P1, the sim core design is the problem, not the engine: revisit ADR-0002 (option 3) before choosing.
 4. The user makes the final call. This rule is a recommendation.
 
-## Your setup checklist
-1. **.NET 10 SDK:** `winget install Microsoft.DotNet.SDK.10` (I can run this if you OK it).
-2. **Godot 4.7.2 .NET build** for Windows from godotengine.org/download (the ".NET" download, not the standard one). Unzip it somewhere stable, such as `C:\Tools\Godot\`, and tell me the path.
-3. **Unity Hub**, sign in with a Unity account, activate a **Personal** license, and install **Unity 6.3 LTS (6000.3.x)** with "Windows Build Support (IL2CPP)". This is the step that needs you.
-4. **Controllers:** tell me which and how many you have (Xbox, PlayStation, Switch Pro, other).
-5. **Git:** OK for me to run `git init` in the project folder? The spike produces code, and history makes it much safer.
+## Your setup checklist (status 2026-11-03)
+1. ✅ **.NET 10 SDK** 10.0.403 installed.
+2. ✅ **Godot 4.7.2 .NET** at `~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\`.
+3. ⏳ **Unity Hub**, sign in with a Unity account, activate a **Personal** license, and install **Unity 6.3 LTS (6000.3.x)** with "Windows Build Support (IL2CPP)". This is the step that needs you.
+4. ✅ **Controllers:** Xbox controllers with the Xbox Wireless Adapter. Test device: Windows handheld (Windows).
+5. ✅ **Git** initialized on `main`.
 
 ## Not in scope
 Real art, sound, UI beyond the debug overlay, the shop, mutations, fusion, bosses, Steam integration, and builds for anything but Windows.

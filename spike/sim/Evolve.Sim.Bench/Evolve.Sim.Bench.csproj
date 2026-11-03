@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Headless benchmark for the sim core. Built for two runtimes:
+    net8.0  = what Godot 4.7 .NET runs on
+    net10.0 = current LTS, for comparison
+    Unity runs Mono/IL2CPP instead; that gets measured inside Unity in phase 3.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Optimize>true</Optimize>
+    <TieredPGO>true</TieredPGO>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Evolve.Sim\Evolve.Sim.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -12,8 +12,6 @@ Decisions that need the user. Agents add entries here instead of deciding big th
 | Q-015 | Fusion rules: which pairs fuse, required tiers, how auto + aimed fusions fire, does fusing identical weapons = tier up? | progression, weapons | See `design/progression.md` §3 | Open |
 | Q-016 | Does the shop still sell stat items besides weapons? | economy, shop UX | Yes, but fewer and more build-defining than Brotato's | Open |
 | Q-017 | What can a player do while out until the wave ends? | combat, UI | Light spectator role (see below) | Open |
-| Q-018 | Do you have a Steam Deck for performance testing? | spike bar P5 | — (just tell us) | Open |
-| Q-019 | Which controllers do you have for input testing? | spike test T1 | — (just tell us) | Open |
 
 ### Q-001: Godot or Unity
 Both get the same spike (see `tech/engine-evaluation.md`). Unreal was considered and set aside: binary assets that agents can't edit, C++ instead of C#, slow iteration.
@@ -38,3 +36,5 @@ Waves last up to ~90 s, so sitting out is short but dull, especially with 4 play
 | Q-011 | 0 HP rule | Out until the wave ends, back at the next shop. Whole team out = run over. | 2026-11-03 |
 | Q-012 | User's coding background | Comfortable with C# | 2026-11-03 |
 | Q-013 | Engine-independent C# sim core? | Yes: ADR-0002 accepted | 2026-11-03 |
+| Q-018 | Steam Deck for testing? | No Deck. Use an Windows handheld (Windows handheld) in low-power mode as the handheld test device. | 2026-11-03 |
+| Q-019 | Controllers for testing? | Xbox controllers with the Xbox Wireless Adapter | 2026-11-03 |
