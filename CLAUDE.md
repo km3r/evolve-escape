@@ -3,7 +3,7 @@
 A local co-op action roguelite in the spirit of Brotato: short arena waves, a shop between waves, and builds that grow through a run. What sets it apart:
 
 1. **Second-stick aiming.** Some weapons fire on their own; others are aimed by hand with the right stick. Choosing that mix is a core build decision.
-2. **A different take on upgrades.** Character growth and weapon growth are mixed together instead of kept apart (see `docs/design/progression.md`, still open).
+2. **A different take on upgrades.** Character growth and weapon growth are mixed together instead of kept apart (mutations + weapon fusion; see `docs/design/progression.md`).
 3. **More depth in levels and bosses.** Arenas have hazards and layouts that matter, and bosses have phases and patterns built for co-op.
 
 > "Evolve" is a placeholder (it is also the name of a 2015 Turtle Rock game). Pick a real title before anything public.
@@ -12,14 +12,14 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 
 ### Decided so far (details in `docs/open-questions.md`)
 - **Platforms:** PC/Steam + Steam Deck (consoles maybe later). **Players:** 1–4 local, one shared screen.
-- **Setting:** sci-fi lab escape: escaped test subjects; mutations are serums and implants. **Ambition:** passion / learning project.
+- **Setting:** sci-fi lab escape: escaped test subjects; mutations are serums and implants. **Story:** light. **Ambition:** passion / learning project.
 - **Look:** low-poly 3D, top-down camera. **Language:** C#.
 - **Engine:** Godot 4.7.x .NET with C# (ADR-0001). Game rules live in an engine-independent C# sim core (ADR-0002).
 - **Aiming:** each weapon is `auto` or `aimed`; aimed weapons auto-fire at a reduced rate when the right stick is idle.
 - **Progression:** mutations from level-ups (change the character and every weapon sharing a tag) + weapon fusion (two weapons → one, keeping both parents' tags). Recipes hinted.
-- **Co-op:** medium depth (proximity, support, cross-player element combos, trading). Per-player currency; XP to everyone; shared pickups. 0 HP = out; revive mid-wave with a team revive charge, else back at wave end; everyone out = run over.
-- **Run:** ~30 min, 3 biomes; each has mixed-objective waves, fixed choice points (vote), a mini-boss and a biome boss. Shop after every wave.
-- **Combat:** universal dash; medium enemy bullet density; 4 base weapon slots; four weapon families; 4–5 elements with reactions.
+- **Co-op:** medium depth (proximity, support, cross-player element combos, trading). Per-player currency; XP to everyone; shared pickups. 0 HP = out; revive mid-wave with a run-wide team revive charge (1/2/3/3), else spectate until wave end; everyone out = run over.
+- **Run:** ~30 min, 3 biomes × 6 waves with mixed objectives, 2 choice points per biome (vote), a mini-boss and a biome boss. Shop after every wave; trading only at the Exchange branch (taxed).
+- **Combat:** universal dash (short, with i-frames); medium enemy bullet density; 4 base weapon slots; four weapon families; 4 elements with reactions (two on one weapon only via fusion); friendly fire off.
 - **Characters:** ~20 at launch; stat modifiers + rules, team roles; ~15+ stats; unlocks by challenges and between-runs currency; no permanent power.
 - **Difficulty:** Easy/Normal/Hard + ascension; one team difficulty. Endless mode later.
 - **Online:** Remote Play Together at launch; code built so netcode can be added later.
@@ -28,7 +28,7 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 
 ### Tech stack and commands
 - **Godot 4.7.2 .NET** at `~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\`. Use `Godot_v4.7.2-stable_mono_win64_console.exe` for command-line runs. Windows export templates are installed.
-- **.NET SDK 10.** The sim core currently targets `netstandard2.1` / C# 9 (keeps an engine switch cheap; see Q-020).
+- **.NET SDK 10.** The real sim core will use **modern C#** on the same .NET version as the Godot project (Q-020, decided; it's no longer kept Unity-compatible). The spike's sim stays on `netstandard2.1` / C# 9 because it's throwaway.
 - **Agents work without the editor.** Scenes, resources and shaders are text. Build: `dotnet build`. Test: `dotnet test` (sim) and `<godot> --headless --path <project> -- --selftest` (engine, exit code = result). Export: `<godot> --headless --path <project> --export-release "Windows Desktop" <out.exe>`.
 - **Godot gotchas:** exporting C# needs a `.sln` next to the project; force referenced projects to build optimized (`AdditionalProperties="Configuration=Release"`); editor runs use the newest installed .NET runtime.
 - **Reference implementation:** `spike/` (see `spike/README.md`). It's throwaway, but it shows the working patterns: instanced rendering, input router, bench mode, self-test.
@@ -106,4 +106,4 @@ docs/templates/           templates for every doc type
 - Markdown everywhere. File names in kebab-case. Content specs live at `docs/design/content/<type>/<name>.md`.
 - Every doc starts with: title, `Status:`, `Owner:`, `Last updated:` (YYYY-MM-DD).
 - Platform: Windows dev machine. Scripts should run in both PowerShell and Git Bash, or say which one they need.
-- No git repo yet. Ask before initializing one or committing.
+- Git: repo on `main`, no remote yet. Commit at finished milestones.

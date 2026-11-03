@@ -35,7 +35,7 @@ Status: Draft (direction decided 2026-11-03) · Owner: combat-designer · Last u
 ## Drops (decided)
 - **XP is granted to every player on each kill**; nothing to pick up.
 - **Currency drops as a pickup** and goes to whoever grabs it.
-- Elites have a higher chance to drop heals, revive charges or rerolls (shared team pickups).
+- Elites have a higher chance to drop heals or rerolls (shared team pickups). Revive charges are never dropped; they're bought (`core-loop.md`).
 
 ## Waves and biomes
 Each biome mixes a few archetypes plus its own flavor variants (e.g. Containment guards vs. Core elite guards). Wave composition is the difficulty-designer's job, using threat costs per archetype.

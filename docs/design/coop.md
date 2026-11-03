@@ -12,8 +12,8 @@ Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last 
 |---|---|
 | XP | Every kill gives full XP to every player |
 | Currency | Per player; whoever picks it up |
-| Shared pickups | Heals (nearby players), revive charges, rerolls |
-| Revives | A team pool of revive charges; channel next to a downed ally; return at wave end otherwise |
+| Shared pickups | Heals (nearby players), rerolls |
+| Revives | A **run-wide** team pool of revive charges (1/2/3/3 by player count; extras are expensive); channel next to a downed ally; otherwise return at wave end, spectating meanwhile |
 | Choice points | Vote on a timer; ties random |
 | Shop | Everyone shops at the same time in their own panel |
 
@@ -37,12 +37,14 @@ Being close or far apart should be a real choice, not a constant "stack up".
 - **Reactions also work within one player's build**, so it's solo-safe, but some mutations or items reward **cross-player** triggers specifically (e.g. "+50% reaction damage when an ally applied the first element").
 - Kill credit and on-kill effects go to the player whose hit triggered the reaction (TBD).
 
-### 4. Sharing and trading
-| Action | Proposal |
+### 4. Sharing and trading (decided: only at the Exchange, with a cost; Q-044)
+Trading happens only at the **Exchange**, a choice-point branch reward that also includes a normal shop. Every trade costs something (amounts to tune):
+
+| Action | Rule (amounts are proposals) |
 |---|---|
-| **Gift currency** | Give any amount to a teammate in the shop |
-| **Pool for a buy** | Several players chip in for one expensive offer (who receives it is chosen) |
-| **Pass a weapon** | Give an owned weapon to a teammate (lets a support feed a damage player) |
+| **Gift currency** | Give currency to a teammate; ~20% is lost as tax |
+| **Pool for a buy** | Several players chip in for one offer; the tax applies to everyone's share except the receiver's |
+| **Pass a weapon** | Give an owned weapon to a teammate for a fee |
 | **Team upgrades** | Rare shop offers that buff everyone (bought by one player) |
 
 Shop UI has to make these fast with 4 players at once (with `ui-ux-designer`).
@@ -53,9 +55,8 @@ Shop UI has to make these fast with 4 players at once (with `ui-ux-designer`).
 - Stacking guards: an ally buff from the same source type does not stack across players (`interactions.md`).
 
 ## Open / TBD
-- Friendly fire (Q-042): proposal off, maybe an ascension twist.
+- Friendly fire: off; an ascension level turns it on (Q-042, decided).
 - Camera rules when players split up (with combat-designer).
-- What a player does while out (Q-017).
-- Trading limits (Q-044), to avoid one player funneling everything.
+- Exact tax rate and weapon-pass fee (balance-analyst).
 
 ## Review notes

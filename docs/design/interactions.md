@@ -27,12 +27,13 @@ Effects refer to **tags**, never to specific item names. Reuse tags before addin
 | `status` | effect | Applies a timed condition (burn, poison, slow, …) |
 | `ally` | effect | Affects other players |
 | `economy` | item, effect | Changes currency, prices or rerolls |
-| `elemental:<x>` | any | Element: `thermal`, `cryo`, `shock`, `toxic` (+ maybe `mutagen`); see `weapons.md` |
+| `elemental:<x>` | any | Element: `thermal`, `cryo`, `shock`, `toxic`; see `weapons.md`. Max one per weapon, except fused weapons |
 | `reaction` | effect | Triggered when a second element hits an affected enemy (Shatter, Combust, Conduct, Thermal shock) |
 | `firearm` / `melee` / `bio` / `tech` | weapon | Weapon family; maps to the family damage stats (`characters.md`) |
 | `support` | effect | Heals, shields or buffs allies; scales with Support power |
 | `proximity` | effect | Depends on distance to allies (pack bonus, link beam, lone wolf) |
 | `dash` | effect | Triggers on or modifies the universal dash |
+| `bridge` | mutation | Links aimed and auto weapons (e.g. aimed hits speed up autos). Rare (Q-045) |
 | `elite` | enemy | Has an elite modifier |
 | `boss` | enemy | Boss entity; many effects are reduced or disabled against it |
 

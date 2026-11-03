@@ -6,7 +6,7 @@ Status: Draft (direction decided 2026-11-03) · Owner: combat-designer · Last u
 - **Four families**, all in the lab-escape setting: firearms, melee and tools, bio and chem, tech and drones.
 - Every weapon is **`auto` or `aimed`** (Q-005). Aimed weapons fire weakly on their own when the right stick is idle.
 - **Aimed weapons are rewarded with higher burst damage and unique effects** (piercing, charge, ricochet, knockback lanes). They don't rely on weak points or precision zones.
-- **4–5 elements with reactions.**
+- **4 elements with reactions:** Thermal, Cryo, Shock, Toxic (decided, Q-040).
 - **4 base weapon slots**; some characters have more or fewer. Fusion frees a slot (`progression.md`), which matters a lot with only 4 slots.
 
 ## Families (draft examples; each family has auto and aimed members)
@@ -28,14 +28,13 @@ Status: Draft (direction decided 2026-11-03) · Owner: combat-designer · Last u
 Aimed weapons get 1–2 unique effects each from this menu: pierce · charge shot · ricochet · knockback lane · pull · lob over cover · marks a target for allies. Balance target: an aimed weapon used well beats an auto of the same tier by a clear margin (proposal: +30–50% eDPS at median aim skill), and matches it on fallback alone at the low end.
 
 ## Elements and reactions (draft for systems-designer)
-Four core elements plus an optional fifth that fits the setting:
+Four elements (decided). No fifth element; Mutagen-style randomness could return later as a mutation family instead.
 | Element | Status on hit | Lab flavor |
 |---|---|---|
 | **Thermal** | burn (damage over time) | incinerators, plasma |
 | **Cryo** | chill → freeze at stacks | coolant, liquid nitrogen |
 | **Shock** | jolt (chains to nearby) | tesla, stun tech |
 | **Toxic** | corrode (armor down, DoT) | acids, pathogens |
-| *Mutagen* (optional 5th) | mutate (random buff or debuff on the enemy) | experimental serum |
 
 Reactions (applying a second element to an affected enemy):
 | Combo | Reaction | Effect (draft) |
@@ -44,7 +43,6 @@ Reactions (applying a second element to an affected enemy):
 | Thermal + Toxic | **Combust** | explosion that spreads burn |
 | Shock + Toxic | **Conduct** | corrosion jumps along shock chains |
 | Thermal + Cryo | **Thermal shock** | armor break |
-| Mutagen + any | **Unstable** | random amplified version of that element |
 
 Reactions are the backbone of **cross-player combos** (`coop.md`) and also work within one player's build. Every element and reaction needs its own readable visual and sound (`art-director`, `audio-designer`).
 
@@ -54,9 +52,9 @@ Reactions are the backbone of **cross-player combos** (`coop.md`) and also work 
 - **Mutations** change weapons by tag (`progression.md`).
 
 ## Open / TBD
-- Is the 5th element (Mutagen) in?
-- Can a single weapon carry two elements (e.g. after a fusion)?
-- "Bridge" synergies (aimed hits buff autos) were not picked as a core reward. Keep them as an optional mutation flavor or drop them? (Q-045)
+- *Decided:* a weapon carries at most one element, **except fused weapons**, which keep both parents' elements and can trigger reactions alone (Q-040).
+- *Decided:* a few rare "bridge" mutations (aimed hits buff autos, or vice versa) make mixed builds viable (Q-045).
 - How the universal dash interacts with weapons (dash-attacks? reload on dash?).
+- 4 elements make 6 pairs, but only 4 reactions are drafted. Cryo + Toxic and Thermal + Shock need a reaction, or a deliberate "no reaction" (systems-designer, with Q-014/Q-015 work).
 
 ## Review notes

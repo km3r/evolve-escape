@@ -48,3 +48,8 @@ What would change it: if the spike shows that our own collision or pathing costs
 
 ## Decision
 **Accepted by the user on 2026-11-03.** Game rules live in an engine-independent C# library. The two-engine spike (ADR-0001) is the first use and also validates it; if the spike hits the fallback conditions above, revisit with option 3.
+
+## Amendment (2026-11-03): modern C#
+With Godot chosen (ADR-0001), the user decided (Q-020) that the **real** sim core drops Unity compatibility: it targets the same .NET version as the Godot project and uses modern C#. The decision itself is unchanged: there are still no engine types in the sim core. An engine switch would now need small source changes (language features), not a rewrite.
+
+**Check at project start:** Godot 4.7 targets `net8.0` by default, and .NET 8 support ends in November 2026. Test whether the Godot project, the sim core and the release export work on `net10.0` (current LTS); if so, use it.

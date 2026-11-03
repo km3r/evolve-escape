@@ -16,9 +16,9 @@ Status: Draft (aiming, dash and revive decided 2026-11-03) · Owner: combat-desi
 
 The rule: no action may require taking the right thumb off the stick during combat.
 
-## Dash (decided: universal; details Q-039)
+## Dash (decided: universal, short, with i-frames; Q-039)
 - Every character has the same dash on a cooldown. The **Dash cooldown** stat and some mutations modify it.
-- **Proposal:** short burst (~3 units), brief invulnerability (~8 frames at 60 fps), cooldown ~1.5 s, no stacking charges by default (mutations may add a second charge).
+- **Feel (decided):** a short dodge with brief invulnerability that rewards timing against telegraphs. Starting numbers to tune: ~3 units, ~8 frames invulnerable at 60 fps, ~1.5 s cooldown, one charge (mutations may add a second).
 - Enemy and boss attacks are designed around it (`enemies.md`): readable wind-ups that a well-timed dash beats.
 
 ## Aiming (Q-005: decided, model C+)
@@ -28,7 +28,7 @@ Each weapon is `auto` or `aimed`, and players mix them freely. When the right st
 **Higher burst damage and unique effects** (pierce, charge, ricochet, knockback lanes, pull, lob over cover, mark for allies). See `weapons.md`. Weak points and precision zones are **not** part of the reward.
 
 ### Aim assist (controller)
-Cone magnetism toward the nearest enemy in the cone (assumption: ±8°). Off for keyboard and mouse. Whether players can adjust its strength individually is Q-043, since difficulty is team-wide.
+Cone magnetism toward the nearest enemy in the cone (assumption: ±8°). Off for keyboard and mouse. Aim-assist strength is a per-player input setting (Q-043).
 
 The original comparison of the four aiming models (slot split, any-weapon, weapon-defined, focus point) is in git history (commit 315ca13).
 
@@ -41,8 +41,8 @@ The original comparison of the four aiming models (slot split, any-weapon, weapo
 | Damage numbers | setting: off / own / all / merged | merge above N per second |
 
 ## Co-op combat rules
-- **Going down (decided):** at 0 HP a player is out. A teammate can revive them mid-wave by spending a **team revive charge** and channeling briefly next to them. Otherwise they return at wave end. Everyone out at once = run over. Details: `core-loop.md`, Q-038.
-- Friendly fire: proposal off (Q-042).
+- **Going down (decided):** at 0 HP a player is out. A teammate can revive them mid-wave by spending a **team revive charge** and channeling briefly next to them. Otherwise they return at wave end. Everyone out at once = run over. Charges are a run-wide team pool (1/2/3/3 by player count). Players who are out spectate. Details: `core-loop.md`.
+- Friendly fire: off; only an ascension level turns it on (Q-042).
 - Enemy targeting: nearest player with a spread bias; tank characters may draw aggro via a Threat stat (`characters.md`).
 - Kill credit: the player whose hit killed (or triggered the killing reaction). XP goes to everyone anyway; credit matters for on-kill effects.
 - Camera: shared top-down 3D; zooms out to fit all players up to a maximum, then gently pulls back players who stray (leash vs. invisible wall TBD).
@@ -51,8 +51,7 @@ The original comparison of the four aiming models (slot split, any-weapon, weapo
 See `enemies.md` (roster, telegraph rules, bullet density).
 
 ## Open / TBD
-- Dash numbers and button (Q-039). Do mutations/items grant extra actives on LB?
+- Dash numbers and button (tune in prototype). Do mutations/items grant extra actives on LB?
 - Does moving reduce aimed-weapon accuracy? (a skill trade-off vs. frustration)
-- What a player does while out (Q-017).
 
 ## Review notes

@@ -13,12 +13,13 @@ Use these terms in every doc. If a term is missing, add it here instead of inven
 | Choice point | A fixed point in a biome where players vote between 2–3 branches | node, fork |
 | Branch | One option at a choice point: a wave type plus a reward | path |
 | Special shop | A rare-stock shop earned as a branch reward | |
+| Exchange | A branch reward: a normal shop plus taxed trading between players | trade shop |
 | Mini-boss | The mid-biome boss, appearing inside a wave | |
 | Biome boss | The end-of-biome boss; biome 3's is the final boss | |
 | Test subject | A playable character | hero, class |
-| Revive charge | A shared team resource spent to revive an out player mid-wave | life |
+| Revive charge | A run-wide team resource spent to revive an out player mid-wave; extras are bought | life |
 | Dash | The universal dodge every character has | roll, dodge (the stat "Dodge" is something else) |
-| Element | Thermal, Cryo, Shock, Toxic (+ maybe Mutagen) | damage type |
+| Element | Thermal, Cryo, Shock or Toxic | damage type |
 | Reaction | A combo from applying a second element (e.g. Shatter) | combo |
 | Ascension | A stackable difficulty level unlocked after a win | heat, danger |
 | Research data | The between-runs unlock currency (name TBD) | meta currency |

@@ -5,7 +5,7 @@ Status: Draft (structure decided 2026-11-03; numbers are proposals) · Owner: di
 ## Structure (decided)
 - **Easy / Normal / Hard**, available from the start.
 - **Ascension levels** unlock after a win (proposal: after the first Normal win). Each one stacks one named twist on top of the base mode.
-- **One difficulty for the whole team.** No per-player difficulty and no per-player assists that change difficulty. Accessibility settings that don't change difficulty (shake reduction, colorblind modes, remapping, text size) are still per player; see Q-043 for aim assist.
+- **One difficulty for the whole team.** No per-player difficulty and no per-player assists that change difficulty. Comfort and accessibility settings never change difficulty. **Input settings** (aim-assist strength, remapping, hold/toggle, deadzones) are per player; **visual settings** (shake, flashes, colorblind mode, text size) are global, because everyone shares one screen (Q-043).
 - **No permanent power between runs**, so difficulty is never padded by meta upgrades. Every run is fair.
 
 ## Model
@@ -39,7 +39,7 @@ Every untimed type has a **soft limit**: past it, spawns ramp hard, so waves can
 | Enemy HP × | 1.0 | 1.1 | 1.2 | 1.3 |
 | Elite chance × | 1.0 | 1.15 | 1.3 | 1.45 |
 | Boss HP × | 1.0 | 1.7 | 2.3 | 2.9 |
-| Revive charges per biome | 1 | 2 | 2 | 3 |
+| Revive charges (run-wide start pool) | 1 | 2 | 3 | 3 |
 
 More players means more enemies first, spongier enemies second. XP goes to everyone equally, so co-op doesn't dilute levels.
 
@@ -57,6 +57,7 @@ More players means more enemies first, spongier enemies second. XP goes to every
 4. Bosses gain an extra attack per phase.
 5. Revive charges cost double.
 6. Choice points offer one fewer branch.
+7. Friendly fire is on.
 … up to ~10.
 
 ## Medium bullet density + universal dash
@@ -66,6 +67,6 @@ Enemy shots are a real dodge layer, readable and timed around the dash's cooldow
 Run-ending spikes · late-run snowballing · death spirals · one player carrying, or one becoming irrelevant · branch rewards that are always or never picked.
 
 ## Open / TBD
-Exact waves per biome (Q-037) · revive charge numbers (Q-038) · dash stats (Q-039) · target TTK per enemy archetype.
+Dash numbers (tune in prototype) · revive channel time and extra-charge price · target TTK per enemy archetype.
 
 ## Review notes

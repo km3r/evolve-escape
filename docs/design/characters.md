@@ -69,8 +69,8 @@ XP comes from every kill and goes to everyone equally. Each level gives a mutati
 - The balance-analyst tracks win rate and pick rate per character once playtests run; outliers get rule changes before number changes.
 - Support and tank characters need solo viability (e.g. self-heals still work solo; threat matters less).
 
-## Unlocks (mix, decided; details TBD, Q-046)
-- **Starters:** ~4 (one per role).
+## Unlocks (mix, decided)
+- **Starters (decided, Q-046):** 4, one per role.
 - **Challenges:** "Win with any tank", "Reach biome 2 with only melee weapons", …
 - **Research data** (between-runs currency, name TBD): earned every run, spent in a hub or menu on characters, weapons, items and cosmetics.
 

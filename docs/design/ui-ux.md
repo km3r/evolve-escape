@@ -24,6 +24,7 @@ Each player slot has a color and a shape marker (P1 ●, P2 ▲, P3 ■, P4 ◆,
 - Each offer card shows: name, the `auto`/`aimed` badge, tags, price, a stat delta preview, and a synergy hint ("+2 fire you own").
 - Ready-up per player; an optional countdown starts when all but one are ready.
 - Selling, locking and rerolling are one button each, with no nested menus.
+- **Exchange** (branch reward): the normal shop plus a trade panel for gifting currency, pooling for a buy and passing weapons, each showing its tax or fee before confirming.
 
 ## Choice-point vote (new)
 Between waves at a choice point: 2–3 branch cards (wave type icon + reward), each player's marker moves between them, a ~10 s timer, majority wins and ties are random (Q-025). Must be readable from the couch at a glance.
@@ -33,6 +34,8 @@ Press any button to join, choose a character within your own panel, and ready up
 
 ## Accessibility baseline
 See the `ui-ux-designer` agent prompt: colorblind modes, remapping, hold/toggle, shake and flash reduction, text scaling, visual cues for audio.
+
+**Who sets what (decided, Q-043):** input settings (aim-assist strength, remapping, hold/toggle, stick deadzones) are per player; visual settings (shake, flashes, colorblind mode, text size, damage numbers) are global, since it's one shared screen.
 
 ## Open / TBD
 - The shop must support 4 players at once (Q-003, decided), including mutation picks and fusion previews (`progression.md`).

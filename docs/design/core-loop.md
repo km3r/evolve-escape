@@ -11,11 +11,11 @@ You are escaped **test subjects** fighting your way out of a research facility: 
 | Moment | move, dash, aim / let autos work, read telegraphs, grab currency | seconds |
 | Wave | one objective (see below) against ramping spawns | ~30–90 s (variable by type) |
 | Between waves | mutation picks for level-ups → shop → (at choice points) vote on the next branch → ready up | ~30–60 s |
-| Biome | ~5–6 waves with 2 choice points (proposal, Q-037), a mini-boss mid-biome, a biome boss at the end | ~10 min |
+| Biome | 6 waves with 2 choice points (decided, Q-037): a mini-boss wave mid-biome and a biome boss at the end | ~10 min |
 | Run | 3 biomes; the third biome's boss is the final boss | ~30 min |
 | Between runs | unlocks only (characters, weapons, items, mutations, difficulty): **no permanent power** | — |
 
-## Run outline (proposal)
+## Run outline (decided, Q-037)
 ```
 BIOME 1  Containment
   W1  W2  [CHOICE]  W3  MINI-BOSS (inside a wave)  W4  [CHOICE]  W5  BIOME BOSS
@@ -23,7 +23,7 @@ BIOME 2  Overgrown Labs   (same shape)
 BIOME 3  Core             (same shape; biome boss = FINAL BOSS)
 Shop after every wave. Special shops appear as choice-point rewards.
 ```
-About 15–18 waves plus 6 boss fights, which fits the ~30 min target (balance-analyst to check against wave lengths).
+18 waves per run (each biome: W1–W5 plus the mini-boss wave) and 3 biome boss fights, which fits the ~30 min target (balance-analyst to check against wave lengths).
 
 ## Wave types (mixed objectives, decided)
 Each wave has one objective. Length depends on the type; untimed types have a soft time limit, after which spawns ramp hard, so no wave drags on.
@@ -49,6 +49,7 @@ At fixed points in each biome, players vote between 2–3 branches for the next 
 | **Extra money** | +currency this wave | Purge |
 | **Extra XP** | +XP (more mutation picks) | Survive with a modifier |
 | **Normal** | nothing extra, but a safer wave | Survive |
+| **Exchange** | a normal shop **plus trading** between players (taxed; `coop.md`) | any |
 
 Voting: each player picks on a short timer (~10 s); majority wins and ties are broken randomly. Undecided players don't count.
 
@@ -56,13 +57,13 @@ Voting: each player picks on a short timer (~10 s); majority wins and ties are b
 - After every wave, all players shop at the same time in their own panel, with per-player wallets.
 - Actions: buy, sell, reroll (cost rises with each use), lock an offer, **fuse** two owned weapons.
 - **Special shops** (choice-point reward) have rare stock and cheaper fusions.
-- Sharing and trading between players: see `coop.md`.
-- TBD: does the shop also sell stat items besides weapons (Q-016)?
+- **Stock (decided, Q-016):** weapons plus a moderate number of items: some plain stat items, some build-defining rule items. Fewer and chunkier than Brotato's.
+- Trading between players happens only at the **Exchange** branch, and it's taxed (`coop.md`).
 
 ## Drops and progression inside a run (decided)
 - **XP goes to every player equally on each kill**, with nothing to pick up. Nobody falls behind on levels; support builds aren't punished.
 - **Currency drops as pickups** and is per player (whoever collects it). Uncollected currency gets pulled in at wave end.
-- **Shared team pickups:** heals for everyone nearby, revive charges, rerolls (Q-008).
+- **Shared team pickups:** heals for everyone nearby, rerolls (Q-008). Revive charges are never dropped; see below.
 - Level-ups give mutation picks between waves (`progression.md`).
 
 ## Healing (decided: all four sources)
@@ -73,8 +74,8 @@ Voting: each player picks on a short timer (~10 s); majority wins and ties are b
 
 ## Going down and reviving (decided)
 - At 0 HP a player is **out**.
-- **Mid-wave revive costs a team revive charge.** A teammate stands next to the downed player and channels briefly. Charges are shared by the team (proposal: 2 per biome, refilled at each biome start; more can be bought or found; see Q-038).
-- **Fallback:** anyone not revived comes back at wave end.
+- **Mid-wave revive costs a team revive charge.** A teammate stands next to the downed player and channels briefly. Channel time ~2 s (proposal). Charges are a **run-wide team pool** that never refills on its own (decided, Q-038): **1 / 2 / 3 / 3** at the start for 1 / 2 / 3 / 4 players. Extra charges are expensive buys, sold mainly at special shops.
+- **Fallback:** anyone not revived comes back at wave end and spectates until then (Q-017).
 - **Wipe:** everyone out at the same time ends the run.
 
 ## Run economy levers (tuned by balance-analyst)

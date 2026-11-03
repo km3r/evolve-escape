@@ -13,7 +13,7 @@ Status: Draft (direction decided 2026-11-03) · Owner: level-boss-designer · La
 | 3. **Core** | reactor and command center | power surges, moving machinery, sealed sections | elite security, war machines, the director's creations |
 
 ## Run structure (decided)
-Each biome: ~5–6 waves with mixed objectives (`core-loop.md`) and 2 fixed choice points (proposal), plus:
+Each biome (decided, Q-037): 6 waves with mixed objectives (`core-loop.md`) and 2 fixed choice points, including:
 - a **mini-boss** mid-biome, which appears inside a wave and can be a branch at a choice point;
 - a **biome boss** at the end. The biome 3 boss is the **final boss**.
 
@@ -55,7 +55,7 @@ That's 6 boss designs per run (3 mini-bosses + 3 biome bosses).
 | **The Director** | Final boss | all three | Rewrites the arena each phase. Uses mutated copies of the players' own builds (reads the team's top weapon types). |
 
 ## Open / TBD
-- Choice points per biome (Q-037). Arena pool size per biome.
+- Arena pool size per biome.
 - Does height matter for gameplay (ramps, ledges blocking shots), or is it only visual?
 - How the camera handles bosses bigger than one screen (if any).
 

@@ -21,7 +21,7 @@ shop ──► weapons ──► fusion ──► new weapon carries tags of BOT
 
 A fusion also frees a slot. With only 4 base slots, every fusion means: a new weapon, wider tag coverage, and room to buy another weapon.
 
-Elements (`weapons.md`) are tags too: `elemental:thermal`, `elemental:cryo` and so on. A fused weapon can therefore carry two elements and trigger reactions by itself, a strong (and risky) payoff to watch.
+Elements (`weapons.md`) are tags too: `elemental:thermal`, `elemental:cryo` and so on. A fused weapon can therefore carry two elements and trigger reactions by itself. Fusion is the only way a weapon gets two elements (decided, Q-040): a strong (and risky) payoff to watch.
 
 ## 2. Mutations: details to settle (Q-014)
 | Question | Options | Recommendation (draft) |
@@ -56,7 +56,7 @@ Mutation examples (for flavor, not designed):
 ## 4. Aimed vs. auto in progression
 - Aimed weapons are rewarded with **burst damage and unique effects** (`weapons.md`), so some mutations should deepen exactly that (bigger charge shots, more pierce, ricochet).
 - Other mutations reward going wide with `auto` (count, coverage, procs).
-- "Bridge" mutations (aimed hits buff autos) were **not** picked as a core reward. They're optional flavor at most (Q-045).
+- "Bridge" mutations (aimed hits buff autos, or vice versa): **a few rare ones** make mixed builds viable; not a core reward (decided, Q-045).
 
 ## 5. Other systems this touches
 - **Experience:** mutations need XP and level-ups, separate from currency (core-loop).

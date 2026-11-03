@@ -39,7 +39,7 @@ Note: Brotato already has local co-op (added in 2024), so co-op alone is **not**
 Friends and couples who play couch co-op, fans of Brotato and Vampire Survivors who want more skill expression, and twin-stick shooter fans who want deeper builds.
 
 ## Setting and tone (decided 2026-11-03)
-Sci-fi lab escape. Three biomes from the cells to the core (Containment, Overgrown Labs, Core: placeholder names). Enemies are security forces and failed experiments; weapons are stolen guns, lab tools, bio-weapons and tech. Tone: action with dark humor.
+Sci-fi lab escape. Three biomes from the cells to the core (Containment, Overgrown Labs, Core: placeholder names). Enemies are security forces and failed experiments; weapons are stolen guns, lab tools, bio-weapons and tech. Tone: action with dark humor. **Story is light** (Q-041): intro text, character bios, environmental storytelling (logs, posters, signage) and boss intros; no cutscenes.
 
 ## Ambition (decided 2026-11-03)
 A **passion / learning project**: make the game we want to play; a release maybe later. Scope can grow, but the build order should still deliver a playable core early.
