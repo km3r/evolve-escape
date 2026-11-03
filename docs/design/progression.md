@@ -97,7 +97,7 @@ The 3 offers at a mutation level can mix serums and implants (proposal: usually 
 | Cattle Prod (auto, melee, Shock) | Cryo Grenade (aimed, firearm, Cryo) | **Shatter Baton**: aimed slam triggers Shatter in an area | hybrid | melee, Shock + Cryo |
 
 ### Content math
-Each weapon has 2–3 partners, so there are roughly **1.25× as many recipes as base weapons** (each recipe uses two weapons). 30 base weapons ≈ 35–45 Evolved weapons. Each is a new model, VFX and sound, so the base weapon count (Q-049) sets the biggest content cost in the game.
+Each weapon has 2–3 partners, so there are roughly **1.25× as many recipes as base weapons** (each recipe uses two weapons). The launch target is **about 30 base weapons** (decided, Q-049), so ≈35–45 Evolved weapons. Each is a new model, VFX and sound, making this the biggest content cost in the game.
 
 ## 5. Elements and reactions
 - One element per base weapon; two only via fusion (Q-040).
@@ -121,7 +121,7 @@ Each weapon has 2–3 partners, so there are roughly **1.25× as many recipes as
 | Fused weapons catching every mutation | an Evolved weapon with 4+ tags plus matching serums | recipes decide tags; balance-analyst reviews every recipe |
 | Self-reacting fused weapons | dual-element Evolved weapons triggering reactions every hit | reaction cooldown per target (proposal) |
 | Choice overload between waves | stat pick + mutation pick + shop + fusion, times 4 players | alternating levels keep it to one pick per level; fast UI |
-| Content cost | ~40 Evolved weapons + implant visuals | set the base weapon count deliberately (Q-049) |
+| Content cost | ~35–45 Evolved weapons + implant visuals | ~30 base weapons at launch (Q-049); add more in updates |
 | Losing a good implant by accident | replacing a full slot | confirm step; show what is lost |
 
 ## Review notes

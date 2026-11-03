@@ -8,6 +8,7 @@ Status: Draft (direction decided 2026-11-03) · Owner: combat-designer · Last u
 - **Aimed weapons are rewarded with higher burst damage and unique effects** (piercing, charge, ricochet, knockback lanes). They don't rely on weak points or precision zones.
 - **4 elements with reactions:** Thermal, Cryo, Shock, Toxic (decided, Q-040).
 - **4 base weapon slots**; some characters have more or fewer. Fusion frees a slot (`progression.md`), which matters a lot with only 4 slots.
+- **Launch target: about 30 base weapons** (decided, Q-049), which gives ≈35–45 Evolved weapons. Proposed spread: 7–8 per family, roughly half auto and half aimed, with about 12 carrying an element (3 per element).
 
 ## Families (draft examples; each family has auto and aimed members)
 | Family | Damage stat | Auto examples | Aimed examples |

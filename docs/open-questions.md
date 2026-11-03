@@ -7,7 +7,7 @@ Decisions that need the user. Agents add entries here instead of deciding big th
 ## Open
 | ID | Question | Blocks | Recommendation | Status |
 |---|---|---|---|---|
-| Q-049 | How many base weapons at launch? Each has 2–3 fusion partners, so this also sets the number of Evolved weapons (~1.25× the base count) | content scope, art | ~30 base weapons (≈35–45 Evolved); grow in updates | Open |
+| — | *No open questions right now.* New ones get added here as work continues. | | | |
 
 Smaller numbers (tax rates, channel times, dash distances, prices) are not user questions. The owning agent proposes them and the balance-analyst tunes them.
 
@@ -64,3 +64,4 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-046 | Starter characters | 4, one per role; the rest unlock through challenges and research data | 2026-11-03 |
 | Q-047 | Extra modes | Endless (later, not launch) | 2026-11-03 |
 | Q-048 | Ambition | Passion / learning project; release maybe later | 2026-11-03 |
+| Q-049 | Base weapons at launch | **About 30** (≈35–45 Evolved weapons from 2–3 recipes each); more in updates | 2026-11-03 |
