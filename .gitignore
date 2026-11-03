@@ -44,3 +44,6 @@ Desktop.ini
 
 # --- Claude Code local settings ---
 .claude/settings.local.json
+
+# --- Spike build output (exported games, test kits) ---
+spike/build/

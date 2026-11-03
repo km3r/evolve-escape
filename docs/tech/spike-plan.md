@@ -1,6 +1,6 @@
 # Two-engine spike plan
 
-Status: In progress (Phase 1 done, see `spike/results/sim.md`) · Owner: tech-architect · Last updated: 2026-11-03 · Decides: ADR-0001 (Godot vs. Unity) · Validates: ADR-0002 (sim core)
+Status: In progress (Phase 1 done; Phase 2 done, with the input test and handheld run deferred; Phase 3 Unity next; see `spike/results/`) · Owner: tech-architect · Last updated: 2026-11-03 · Decides: ADR-0001 (Godot vs. Unity) · Validates: ADR-0002 (sim core)
 
 ## Goal
 Build the **same throwaway prototype** in Godot and in Unity, driven by **one shared C# sim core**, and measure what matters for this game: crowd performance with Steam Deck as the floor, 4-player input, headless testing, and how much of the work agents can do and verify on their own.

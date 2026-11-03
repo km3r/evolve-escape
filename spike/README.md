@@ -7,11 +7,11 @@ Everything here is **throwaway**. The sim core may seed the real one; nothing el
 | Folder | What | Status |
 |---|---|---|
 | `sim/Evolve.Sim` | Shared C# sim core (`netstandard2.1`, C# 9; no engine types) | Phase 1 done |
-| `sim/Evolve.Sim.Tests` | xUnit tests (`dotnet test`) | 25 passing |
+| `sim/Evolve.Sim.Tests` | xUnit tests (`dotnet test`) | 28 passing |
 | `sim/Evolve.Sim.Bench` | Headless stress benchmark and determinism check (.NET 8 + 10) | Phase 1 done |
-| `godot/` | Godot 4.7.2 .NET client | Phase 2 |
+| `godot/` | Godot 4.7.2 .NET client (`bench.ps1`, `play.ps1`, `--selftest`) | Phase 2 done (input test and handheld run deferred) |
 | `unity/` | Unity 6.3 LTS client | Phase 3 |
-| `results/` | Measurements (`sim.md`, then `godot.md`, `unity.md`, `comparison.md`) | — |
+| `results/` | Measurements: `sim.md`, `godot.md`, then `unity.md`, `comparison.md` | — |
 
 ## Quick commands
 ```

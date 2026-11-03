@@ -97,19 +97,48 @@ namespace Evolve.Sim
             _spawnRng = new Pcg32(config.Seed, 1);
             _stressRng = new Pcg32(config.Seed, 2);
 
-            float[] offX = { -2f, 2f, -2f, 2f };
-            float[] offY = { -2f, -2f, 2f, 2f };
-            for (int p = 0; p < config.PlayerCount; p++)
-            {
-                PlayerActive[p] = true;
-                PlayerX[p] = PlayerPrevX[p] = offX[p];
-                PlayerY[p] = PlayerPrevY[p] = offY[p];
-                PlayerHp[p] = config.PlayerMaxHp;
-                PlayerAimX[p] = 1f;
-            }
+            for (int p = 0; p < config.PlayerCount; p++) ActivatePlayer(p);
 
             RebuildFlowField();
             _enemyHash.Build(EnemyX, EnemyY, 0);
+        }
+
+        private static readonly float[] SpawnX = { -2f, 2f, -2f, 2f };
+        private static readonly float[] SpawnY = { -2f, -2f, 2f, 2f };
+
+        /// <summary>
+        /// A player joins mid-run ("press A to join"). They appear at their slot's spawn point with full HP.
+        /// Does nothing if the slot is already active.
+        /// </summary>
+        public void JoinPlayer(int player)
+        {
+            if (PlayerActive[player]) return;
+            ActivatePlayer(player);
+            RebuildFlowField();
+        }
+
+        /// <summary>A player leaves (dropped controller, quit). Their slot becomes free.</summary>
+        public void LeavePlayer(int player)
+        {
+            if (!PlayerActive[player]) return;
+            PlayerActive[player] = false;
+            PlayerOut[player] = false;
+            PlayerAiming[player] = false;
+            RebuildFlowField();
+        }
+
+        private void ActivatePlayer(int p)
+        {
+            PlayerActive[p] = true;
+            PlayerOut[p] = false;
+            PlayerX[p] = PlayerPrevX[p] = SpawnX[p];
+            PlayerY[p] = PlayerPrevY[p] = SpawnY[p];
+            PlayerHp[p] = Config.PlayerMaxHp;
+            PlayerAimX[p] = 1f;
+            PlayerAimY[p] = 0f;
+            _hurtCooldown[p] = 0;
+            _autoCooldown[p] = 0f;
+            _aimedCooldown[p] = 0f;
         }
 
         /// <summary>The flow field enemies steer by. Read-only for debug drawing.</summary>

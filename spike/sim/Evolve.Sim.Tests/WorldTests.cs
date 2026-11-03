@@ -290,6 +290,50 @@ public class WorldTests
         Assert.Equal(0, allocated);
     }
 
+    // ---------------------------------------------------------------- join / leave
+
+    [Fact]
+    public void PlayerCanJoinAndLeaveMidRun()
+    {
+        var c = Quiet(players: 1);
+        var w = new World(c);
+        var input = Idle();
+        for (int t = 0; t < 60; t++) w.Step(input);
+
+        w.JoinPlayer(2);
+        Assert.True(w.PlayerActive[2]);
+        Assert.Equal(c.PlayerMaxHp, w.PlayerHp[2]);
+
+        input[2] = new PlayerInput(1f, 0f, 0f, 0f);
+        float before = w.PlayerX[2];
+        for (int t = 0; t < 30; t++) w.Step(input);
+        Assert.True(w.PlayerX[2] > before, "joined player should respond to input");
+
+        w.LeavePlayer(2);
+        Assert.False(w.PlayerActive[2]);
+        float frozen = w.PlayerX[2];
+        for (int t = 0; t < 30; t++) w.Step(input);
+        Assert.Equal(frozen, w.PlayerX[2]); // inactive slots ignore input
+    }
+
+    [Fact]
+    public void LastPlayerLeaving_IsNotAWipe()
+    {
+        var c = Quiet(players: 1);
+        var w = new World(c);
+        w.LeavePlayer(0);
+        for (int t = 0; t < 30; t++) w.Step(Idle());
+        Assert.False(w.RunOver);
+    }
+
+    [Fact]
+    public void JoinAndLeave_DoNotChangeGoldenHashes()
+    {
+        // Engines compare against hashes recorded in spike/results/sim.md; adding join/leave must not change them.
+        Assert.Equal(0xAB7D8DECC379FE71UL, RunWithBots(Scenarios.Wave(12345), 3600, botSeed: 1));
+        Assert.Equal(0xCA76981C96979F0EUL, RunWithBots(Scenarios.Stress(300, 2000, 12345), 3600, botSeed: 1));
+    }
+
     [Fact]
     public void Config_RejectsCellsTooSmallForNeighborQueries()
     {
