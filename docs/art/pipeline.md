@@ -10,7 +10,7 @@ The Blender MCP server gives this environment AI generators, asset libraries and
 | Tool | Use it for | Ship its output? | License notes (log the terms date in `licenses.md`) |
 |---|---|---|---|
 | **Hyper3D / Rodin** (text or image → 3D) | organic hero shapes: characters, mutants, bosses, organic props | **yes**, if the plan's terms allow commercial use | free-tier commercial rights are unclear; check the current ToS. A paid plan is likely needed for shipping |
-| **Hunyuan3D** (image → 3D) | blockouts, variant exploration | **no by default** | the community license **excludes the EU, UK and South Korea** and needs a separate license above 1M MAU, so shipping its outputs is a user decision |
+| ~~Hunyuan3D~~ (image → 3D) | **not used** (decided, Q-068) | **no** | the community license excludes the EU, UK and South Korea; only tools licensed for worldwide commercial use are allowed, even for blockouts |
 | **Poly Haven** | HDRIs for lookdev, texture bases for the ground | yes | CC0; its realistic style means repainting to the palette |
 | **Sketchfab** | references; occasional CC kit pieces | references always; ship only **CC0 or CC-BY** (with attribution) | never NC, ND, "Editorial" or unclear licenses; check per asset |
 | 2D concept generator | turnaround sheets for image → 3D | concepts only (not shipped) | TBD: which tool; log it in the ledger anyway |
@@ -23,7 +23,7 @@ The Blender MCP server gives this environment AI generators, asset libraries and
 |---|---|---|---|
 | 1 | **Brief**: a row in the asset list (class, budget, size class, palette, silhouette note) | spec row | budget and class set |
 | 2 | **Concept**: front/side/top turnaround from the prompt template (§3) | `concept.png` | silhouette reads at 48 px in a grayscale thumbnail; matches the style sheet |
-| 3 | **Generate**: Rodin (or Hunyuan3D for blockouts), 3–6 seeds, pick one | `gen/*.glb` + prompt | the shape is worth cleaning up; otherwise model it by hand |
+| 3 | **Generate**: Rodin (Hyper3D), 3–6 seeds, pick one | `gen/*.glb` + prompt | the shape is worth cleaning up; otherwise model it by hand |
 | 4 | **Cleanup in Blender**: decimate or retopologize to budget, planar-clean the facets, fix normals, flat or angle-based shading, **discard the generated textures**, UV each face to a **palette swatch**, origin at the feet, scale, sockets | `<name>.blend` | lint (§5) passes |
 | 5 | **Rig/animate**: players on the shared rig; crowds baked to VAT; bosses get their own rigs | clips / VAT textures | the clip list (`style-guide.md` §14) is complete |
 | 6 | **Export** glTF 2.0 `.glb` → Godot; a post-import script swaps `pal_*` materials for the master shaders (runs headless during `--import`) | `.glb` + `.import` | imports without warnings |

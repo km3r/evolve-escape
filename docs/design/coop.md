@@ -16,8 +16,8 @@ Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last 
 | Pickup range | Pulls a drop only toward the **nearest** player, so a big magnet never steals a teammate's currency | — | same |
 | Wave-end pull-in | Uncollected currency is pulled in and **split evenly** among all players (out players included) | all to you | even split |
 | Shared pickups | Heals (players nearby); rerolls (one free reroll token each, proposal) | — | same |
-| Revives | Run-wide team pool (1/2/3/3); **stand on the marker** to channel (Q-055); otherwise back at wave end at 50% HP | **automatic second wind** (Q-054) | channel |
-| Buying charges | Cost **split evenly across all wallets** (Q-054): any player starts it; every other player confirms in their own panel; anyone can decline. A player short of their share pays what they have; the rest is split among the others | you pay all | split |
+| Revives | Run-wide team pool (1/2/3/4, Q-061); **stand on the marker** to channel (Q-055); otherwise back at wave end at 50% HP | **automatic second wind** (Q-054) | channel |
+| Buying charges | Cost **split evenly across all wallets** (Q-054): any player starts it; every other player confirms in their own panel; anyone can decline. A player short of their share pays what they have; the rest is split among the others (decided, Q-065) | you pay all | split |
 | Choice points | Vote in the break panel; ties random | your pick | majority |
 | Shop | Everyone shops at once in their own panel | — | same |
 
@@ -70,7 +70,7 @@ Being close or far apart should be a real choice, not a constant "stack up".
 ## Open / TBD
 - Exact tax rate, pass fee, pool rules (balance-analyst).
 - Friendly fire: off; an ascension level turns it on (Q-042, decided).
-- TBD: what happens if a player must leave for good mid-run (user question; see report).
+- *Decided (Q-064):* a player who must leave for good → **"continue without Pn"**: their character stays out for the rest of the run, scaling keeps the run count, their wallet is frozen.
 
 ## Review notes
 

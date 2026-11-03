@@ -17,7 +17,7 @@ Re-check every row before any release, and log the date checked.
 | Tool / library | Terms checked | Commercial use | Known restrictions | Status |
 |---|---|---|---|---|
 | Hyper3D / Rodin | TBD | TBD: free-tier rights unclear; paid plans grant broader rights | read the current ToS | TBD: check before shipping any output |
-| Hunyuan3D (2.x community license) | 2026-11-03 (web summary, not the full text) | yes, inside its territory | **excludes the EU, UK and South Korea**; a separate license is needed above 1M MAU | blockout/concept only unless the user decides otherwise |
+| Hunyuan3D (2.x community license) | 2026-11-03 (web summary, not the full text) | yes, inside its territory | **excludes the EU, UK and South Korea**; a separate license is needed above 1M MAU | **not used** (Q-068: only worldwide-licensed tools, even for blockouts) |
 | Poly Haven | TBD | yes | CC0 | OK once confirmed |
 | Sketchfab | per asset | depends on the asset | ship only CC0 / CC-BY; never NC, ND or Editorial | check every asset |
 | 2D concept generator | TBD | TBD | TBD | tool not chosen |

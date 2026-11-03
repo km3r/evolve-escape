@@ -7,15 +7,7 @@ Decisions that need the user. Agents add entries here instead of deciding big th
 ## Open
 | ID | Question | Blocks | Recommendation | Status |
 |---|---|---|---|---|
-| Q-060 | **Mechanics vs. alive players.** Q-053 says scaling numbers use the run's player count. Can boss and wave *mechanics* (e.g. "one player holds the switch", Brood's kill window, Hold zones needing N players) adapt to the players still up? | levels, difficulty | Yes: numbers (HP, spawns) use the run count; mechanic requirements use min(required, players up), so a mechanic never becomes impossible. *(level-boss)* | Open |
-| Q-061 | **4-player revive pool.** Q-038 gives 1/2/3/3. Should 4 players start with 4? | difficulty, coop | 4: four players go down more often, and 3/3 makes the 4th player add nothing. *(difficulty)* | Open |
-| Q-062 | **Friendly fire placement.** Top ascension level (A10, 25% damage, capped per hit) or a separate opt-in toggle outside the ladder? | difficulty | A10 as drafted, so the ladder stays the one source of challenge. *(difficulty)* | Open |
-| Q-063 | **Wave hard limit.** When an untimed wave hits its hard time limit, it ends as failed (no wave rewards) but the run continues. OK? | difficulty, core loop | Yes: a fair cap that stops stalls without a run loss. *(difficulty)* | Open |
-| Q-064 | **A player leaves for good** (player count is locked, Q-053). What happens? | coop, ui, qa | Add "continue without Pn": their character stays out for the rest of the run, scaling keeps the run count, and their wallet is frozen. *(ui-ux, systems)* | Open |
-| Q-065 | **Team revive-charge buy when one player can't afford their share.** Can a teammate cover the gap outside the Exchange (Q-044 limits trading to the Exchange)? | coop, ui | Yes, as a narrow exception only for revive charges, untaxed. *(ui-ux)* | Open |
-| Q-066 | **Camera zoom limit.** Minimum on-screen player height at 1280×800: 48 px (arenas ≤ ~46×33 units) or 40 px (≤ ~55×40)? | art, levels, combat | 48 px: readable on a handheld; arenas are designed to that frame. *(art)* | Open |
-| Q-067 | **How weapons appear on the character.** Orbiting the character (Brotato-style) or held in hands? | art, combat | Orbiting: readable from above with 4+ weapons and works with unique Evolved models. *(art)* | Open |
-| Q-068 | **AI 3D tool licensing.** Hunyuan3D's license excludes the EU, UK and South Korea. Use it only for blockouts and pay for a Rodin (Hyper3D) plan for shipped assets? | art, pipeline | Yes: blockouts with any tool; shipped assets only from tools whose license allows worldwide commercial use. *(art)* | Open |
+| — | *No open questions right now.* New ones get added here as work continues. | | | |
 
 Smaller numbers (tax rates, channel times, dash distances, prices) are not user questions. The owning agent proposes them and the balance-analyst tunes them.
 
@@ -61,7 +53,7 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-035 | Weapons | Four families (firearms, melee & tools, bio & chem, tech & drones); aimed weapons get burst damage + unique effects; 4 base slots, varies by character | 2026-11-03 |
 | Q-036 | Difficulty | Easy/Normal/Hard + ascension levels after a win; one team difficulty | 2026-11-03 |
 | Q-037 | Biome size | **6 waves and 2 choice points per biome**: W1 W2 [choice] W3 mini-boss wave W4 [choice] W5, then the biome boss | 2026-11-03 |
-| Q-038 | Revive charges | **Run-wide team pool**, no refill: 1 / 2 / 3 / 3 at the start for 1 / 2 / 3 / 4 players. Extras are expensive buys, mainly at special shops. Not dropped by enemies. | 2026-11-03 |
+| Q-038 | Revive charges | **Run-wide team pool**, no refill: 1 / 2 / 3 / **4** at the start for 1 / 2 / 3 / 4 players (4P raised by Q-061). Extras are expensive buys, mainly at special shops. Not dropped by enemies. | 2026-11-03 |
 | Q-039 | Dash feel | Short dodge with brief invulnerability (~3 units, ~8 frames, ~1.5 s cooldown to start; tune in prototype) | 2026-11-03 |
 | Q-040 | Elements | **4 elements**: Thermal, Cryo, Shock, Toxic. One element per weapon, except Evolved weapons whose recipe keeps both parents' elements | 2026-11-03 |
 | Q-041 | Story | Light: intro text, character bios, environmental storytelling, boss intros; no cutscenes | 2026-11-03 |
@@ -83,3 +75,12 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-057 | Implant and Evolved art | Implants: **one kit piece per strain per body slot** (~32). Evolved weapons: **unique models** (~35–45) | 2026-11-03 |
 | Q-058 | Asset source | **AI-generated heavy** (e.g. the Blender AI 3D tools), with a style guide for consistency, a license/provenance ledger, and Steam AI-content disclosure if released | 2026-11-03 |
 | Q-059 | Shared-camera limits | **Hard wall at max zoom-out**: nobody leaves the frame; arenas and objectives fit it; team-splitting wave types (Lockdown AI rooms, Escape sealing) get redesigned to fit one frame | 2026-11-03 |
+| Q-060 | Mechanics vs. alive players | Mechanic requirements adapt to players still up (min(required, players up)); HP and spawns keep the run's player count | 2026-11-03 |
+| Q-061 | 4-player revive pool | **4** (pool is now 1 / 2 / 3 / 4) | 2026-11-03 |
+| Q-062 | Friendly fire placement | Top ascension level (A10: 25% damage, capped per hit) | 2026-11-03 |
+| Q-063 | Wave hard limit | The wave ends as failed (no wave rewards); the run continues | 2026-11-03 |
+| Q-064 | A player leaves for good | "Continue without Pn": their character stays out for the rest of the run; scaling keeps the run count; wallet frozen | 2026-11-03 |
+| Q-065 | Revive-charge buy when someone is short | Split by who can pay: a short player pays what they can, the others cover the rest | 2026-11-03 |
+| Q-066 | Camera zoom limit | **48 px** minimum player height at 1280×800 → max frame ≈ 46 × 33 units | 2026-11-03 |
+| Q-067 | Weapon display | **Mixed**: auto weapons orbit the character; aimed and hybrid weapons are held and point where you aim | 2026-11-03 |
+| Q-068 | AI 3D tool licensing | **Only tools licensed for worldwide commercial use**, even for blockouts (no Hunyuan3D) | 2026-11-03 |

@@ -153,7 +153,8 @@ No separate rooms. Force-field doors rise along a cross and carve **one arena in
 
 ## Open / TBD
 - Arena pool size per biome (proposal: 3 wave arenas + 1 per boss; each extra arena multiplies the test matrix).
-- F in world units: waits on art's max zoom-out (Q-059, `docs/art/`).
+- *Decided (Q-066):* **F ≈ 46 × 33 world units** (48 px minimum player height at 1280×800, `docs/art/style-guide.md`). Arenas must fit inside it.
+- *Decided (Q-060):* mechanic requirements adapt to players still up (min(required, players up)); HP and spawns keep the run count.
 - Full specs for all six bosses in `content/bosses/`; register cover, hazard floors, terminals and resist flags in `interactions.md` (systems).
 
 ## Review notes

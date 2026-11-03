@@ -20,13 +20,13 @@ Owner: art-director · Status: Draft · Last updated: 2026-11-03
 ## Decide before any modeling
 - [ ] **Camera** (`style-guide.md` §1): orthographic, 60° pitch, max zoom set by a 48 px minimum player height at 1280×800. Needs the user's OK and a camera test in the spike.
 - [ ] **Scale and size classes:** 1 u = 1 m, a standard character of 1.7 u, and enemy size classes.
-- [ ] **Shared player rig:** implant sockets, weapon orbit sockets, and the **weapon display** choice (orbit vs. held).
+- [ ] **Shared player rig:** implant sockets, weapon orbit sockets, and the weapon display (decided, Q-067: autos orbit, aimed/hybrid held).
 - [ ] **Shading model:** the toon ramp, rim and outline rules, and one master material per class.
 - [ ] **Reserved colors:** hostile red, player colors, element colors and shapes. Needs a colorblind simulation pass, and player colors agreed with ui-ux.
 - [ ] **Budgets** per class, plus draw-call and overdraw totals, agreed with tech-architect.
 - [ ] **Crowd animation:** the VAT clip list and the per-instance data layout, with tech-architect.
 - [ ] **Pipeline basics:** naming, folders, export settings and the lint script.
-- [ ] **Licenses:** the ledger is live and each tool's terms are checked (Hunyuan3D's territory limit; Rodin plan rights).
+- [ ] **Licenses:** the ledger is live and each tool's terms are checked; only worldwide-licensed tools (Q-068: no Hunyuan3D); Rodin plan rights confirmed.
 - [ ] **Golden set:** made and approved by the user as the style anchor.
 - [ ] *(Before locking VFX, not modeling)* the iGPU VFX/overdraw bench.
 

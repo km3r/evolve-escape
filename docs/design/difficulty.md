@@ -81,7 +81,7 @@ Check: < 10% of untimed waves pass the soft limit; run deaths in waves that pass
 | **Currency per kill ×** | 1.0 | 1.25 | 1.43 | 1.54 | `n / playerMult` → flat per-player income (Q-052) |
 | Fixed currency rewards (Extra money branch, wave bonuses) | 1.0 | 1.0 | 1.0 | 1.0 | paid to each player in full |
 | Shared pickups (heals, rerolls) per wave × | 1.0 | 1.3 | 1.6 | 1.9 | heals hit everyone nearby, so less than linear |
-| Revive charges (run-wide start pool) | 1 | 2 | 3 | 3 | decided (Q-038) |
+| Revive charges (run-wide start pool) | 1 | 2 | 3 | 4 | decided (Q-038, Q-061) |
 | Bought revive charge price (team total, split across wallets, Q-054) × | 1.0 | 1.6 | 2.1 | 2.6 | per-player share ≈ 1.0 / 0.8 / 0.7 / 0.65 |
 
 Checks: run-end level per player 20 ± 1 at every `n`; per-player currency per wave at 4P within ±10% of 1P. Elites give more XP and are more common at 4P; `balance-analyst` confirms with the sim and trims `XP per kill` if 4P runs end > 1 level ahead.
@@ -127,7 +127,7 @@ Enemy shots are a real dodge layer, readable and timed around the dash's cooldow
 Run-ending spikes · late-run snowballing · death spirals · one player carrying, or one becoming irrelevant · branch rewards that are always or never picked (Extra XP and Special shop especially).
 
 ## Open / TBD
-- TBD: 4P revive pool 3 vs 4 (user question; Q-038 stays 1/2/3/3 until decided).
+- *Decided:* 4P revive pool is 4 (Q-061); friendly fire is the top ascension level (Q-062); a wave at its hard limit fails (no wave rewards) and the run continues (Q-063); mechanics adapt to players still up while numbers use the run count (Q-060).
 - Dash numbers (tune in prototype) · revive channel time and base charge price · target TTK per enemy archetype · `g`, `S`, `B0` (balance sim).
 
 ## Review notes

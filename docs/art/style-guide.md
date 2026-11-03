@@ -35,7 +35,7 @@ Recommendation: **A**. B is the fallback if A looks too flat in a side-by-side c
 | Min player height at 800p | `size` (u) | Visible ground at 16:10, W × D (u) | Same player at 1080p |
 |---|---|---|---|
 | 56 px | 24.5 | 39 × 28 | 76 px |
-| **48 px** (recommended) | **28.6** | **46 × 33** | **65 px** |
+| **48 px** (decided, Q-066) | **28.6** | **46 × 33** | **65 px** |
 | 40 px (absolute floor) | 34.3 | 55 × 40 | 54 px |
 
 - At 48 px, the smallest swarm enemy is about 29 px, an enemy bullet is ≥ 10 px (≥ 0.4 u across), and a telegraph edge is ≥ 3 px (≥ 0.11 u).
@@ -183,7 +183,7 @@ No status icons on crowd enemies (100+ icons are unreadable). Statuses are **sha
 - **Set bonus visuals:** the 2-set makes the accent strips glow; the 3-set adds a slow pulse. It reads as "this build is complete".
 
 ## 12. Weapons and Evolved weapons (Q-057: unique models)
-- **Weapon display (proposal; user to confirm):** weapons **hover at 4 fixed orbit sockets** around the character, Brotato-style, instead of being held. They read from above, need no per-character hand animation, and handle slot counts other than 4.
+- **Weapon display (decided, Q-067: mixed):** **auto weapons orbit** the character at fixed orbit sockets (Brotato-style); **aimed and hybrid weapons are held** and point where the player aims. With more than two aimed weapons, extras mount on shoulder/back sockets that also rotate to the aim direction (proposal). Orbiting handles slot counts other than 4.
 - A weapon is ~10–15 px at max zoom, so **model detail is invisible in play.** Keeping an Evolved weapon readable when tiny:
   1. **Silhouette:** 1.25× a base weapon, with one bold unique outline shape.
   2. **Kitbash grammar:** keep one recognizable shape from each parent and add one new signature part.

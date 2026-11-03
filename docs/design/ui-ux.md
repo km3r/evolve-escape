@@ -227,6 +227,7 @@ Handshake for every trade: **initiator picks action → target → amount/weapon
 - **Result:** majority of confirmed votes; tie → random among the tied (vote-tie RNG stream, shown as a 1 s flicker); **nobody confirmed → random among all branches**, labeled "No votes · random" (proposal).
 
 ## 6. Devices, join and disconnect (Q-053)
+- *Decided (Q-064):* the disconnect pause offers **"continue without Pn"** (confirmed by the remaining players): that character stays out for the rest of the run and their panel shows "left".
 - **Join:** press any button on the title and character-select screens. Each player picks a character in their own panel and readies. The player count **locks when the run starts**; a new pad pressed mid-run gets a toast "Run in progress · join next run".
 - **Disconnect (any time: wave, break, vote, trade):** the game pauses. Overlay: "▲ P2's controller disconnected · reconnect it, or press A on any free controller to take over ▲ P2". All timers freeze (wave, nudge, hard cap, vote, pending trades). On resume: a 3-s countdown in waves; the vote gets +3 s.
 - **Reassign mid-run:** Pause › Controllers lists each slot's device; press A on a device to claim a slot. KBM counts as one device.

@@ -89,6 +89,8 @@ Voting (proposal): vote cards sit in each player's break panel, so voting happen
 
 ## Player count (Q-053)
 - **Locked at run start.** No mid-run join or leave.
+- A player who must leave for good: **"continue without Pn"** (Q-064). Their character stays out for the rest of the run; scaling keeps the run count; their wallet is frozen.
+- Wave and boss **mechanics** adapt to players still up (requirements = min(required, players up)); **numbers** (HP, spawns) keep the run count (Q-060).
 - **An unplug pauses** the game until that pad reconnects (or is reassigned from pause).
 - All scaling uses the run's player count, never the alive count.
 
@@ -102,7 +104,7 @@ Voting (proposal): vote cards sit in each player's break panel, so voting happen
 - At 0 HP a player is **out** (spectates, Q-017).
 - **Mid-wave revive (co-op):** a teammate **stands on the revive marker** to channel (~2 s, proposal; no button, Q-055). Leaving the marker pauses progress; taking damage doesn't interrupt (proposal). The team charge is spent when the channel completes. The revived player comes back at 50% HP with ~1 s invulnerability (proposal).
 - **Solo:** the charge triggers an **automatic second wind** (Q-054): back up at 50% HP after ~2 s, with ~2 s invulnerability (proposal).
-- **Charges:** run-wide team pool, no refill (Q-038): 1 / 2 / 3 / 3 for 1 / 2 / 3 / 4 players. Extras are expensive buys (mainly special shops); **the cost is split across all wallets** (Q-054; flow in `coop.md`).
+- **Charges:** run-wide team pool, no refill (Q-038): 1 / 2 / 3 / 4 for 1 / 2 / 3 / 4 players (Q-061). Extras are expensive buys (mainly special shops); **the cost is split across all wallets** (Q-054); a player who can't afford their share pays what they can and the others cover the rest (Q-065; flow in `coop.md`).
 - **Fallback:** anyone not revived returns at wave end (step 3 above).
 - **Wipe:** everyone out at the same time ends the run.
 
