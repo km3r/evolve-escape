@@ -1,0 +1,104 @@
+# Art pipeline and budgets
+
+Status: Draft · Owner: art-director · Last updated: 2026-11-03
+
+Q-058 decided an **AI-generated-heavy** pipeline. AI makes the *starting points*; the Blender cleanup pass makes the *look*. Every shipped asset passes the same gates and gets a ledger row in `licenses.md` before it enters the game folder. Budgets are `(proposal)` until the iGPU bench (`style-guide.md` §16) and `tech-architect` confirm them.
+
+## 1. Tools
+The Blender MCP server gives this environment AI generators, asset libraries and Blender Python. Check that it is connected at the start of each session.
+
+| Tool | Use it for | Ship its output? | License notes (log the terms date in `licenses.md`) |
+|---|---|---|---|
+| **Hyper3D / Rodin** (text or image → 3D) | organic hero shapes: characters, mutants, bosses, organic props | **yes**, if the plan's terms allow commercial use | free-tier commercial rights are unclear; check the current ToS. A paid plan is likely needed for shipping |
+| **Hunyuan3D** (image → 3D) | blockouts, variant exploration | **no by default** | the community license **excludes the EU, UK and South Korea** and needs a separate license above 1M MAU, so shipping its outputs is a user decision |
+| **Poly Haven** | HDRIs for lookdev, texture bases for the ground | yes | CC0; its realistic style means repainting to the palette |
+| **Sketchfab** | references; occasional CC kit pieces | references always; ship only **CC0 or CC-BY** (with attribution) | never NC, ND, "Editorial" or unclear licenses; check per asset |
+| 2D concept generator | turnaround sheets for image → 3D | concepts only (not shipped) | TBD: which tool; log it in the ledger anyway |
+| Blender + Python (via MCP, or headless) | cleanup, palette UVs, sockets, VAT baking, lint, export | — | add-ons (VAT baker, auto-rig) go in the ledger too |
+
+**Hard rules:** no prompts naming living artists, studios or other games' IP. Image-to-3D inputs must be our own concepts or CC0 images. Keep the raw outputs, prompt, seed, tool and version for every asset.
+
+## 2. Stages
+| # | Stage | Output | Gate (pass/fail) |
+|---|---|---|---|
+| 1 | **Brief**: a row in the asset list (class, budget, size class, palette, silhouette note) | spec row | budget and class set |
+| 2 | **Concept**: front/side/top turnaround from the prompt template (§3) | `concept.png` | silhouette reads at 48 px in a grayscale thumbnail; matches the style sheet |
+| 3 | **Generate**: Rodin (or Hunyuan3D for blockouts), 3–6 seeds, pick one | `gen/*.glb` + prompt | the shape is worth cleaning up; otherwise model it by hand |
+| 4 | **Cleanup in Blender**: decimate or retopologize to budget, planar-clean the facets, fix normals, flat or angle-based shading, **discard the generated textures**, UV each face to a **palette swatch**, origin at the feet, scale, sockets | `<name>.blend` | lint (§5) passes |
+| 5 | **Rig/animate**: players on the shared rig; crowds baked to VAT; bosses get their own rigs | clips / VAT textures | the clip list (`style-guide.md` §14) is complete |
+| 6 | **Export** glTF 2.0 `.glb` → Godot; a post-import script swaps `pal_*` materials for the master shaders (runs headless during `--import`) | `.glb` + `.import` | imports without warnings |
+| 7 | **In-game check**: screenshot at max zoom with 4 players and a full crowd | screenshot | the grayscale + squint test passes |
+| 8 | **Ledger** row | `licenses.md` | no row = not merged |
+
+Honest note: for **hard-surface** assets (weapons, implants, props), a hand blockout from primitives is often faster than cleaning up an AI mesh. Use AI there only for ideation.
+
+## 3. Style consistency
+- **Golden set:** before volume production, make one player character, one swarm enemy, one heavy enemy, one base weapon, one Evolved weapon, one strain's 4 implants and a 10-piece slice of the biome 1 kit. **The user approves them as style anchors.** Every later asset is reviewed side by side with them at gameplay zoom.
+- **Reference sheet:** `docs/art/ref/` (TBD) holds the golden set renders, palette swatches, size-class lineup and silhouette do/don't examples.
+- **One palette:** `pal_master.png` is a 256×256 grid of 32 px swatches. Rows are biome or character groups; one column is reserved for emissive swatches, so emission needs no extra textures. Biome enemy variants are palette rows, not new meshes.
+- **Master materials:** one toon shader per class (character, crowd, prop, ground, decal, bullet). Assets never ship their own shaders.
+- **Prompt template** (fill the `{}` fields; keep the rest fixed):
+  > Low-poly game asset, {subject}, {strain or biome motif}, chunky flat-shaded facets, large simple shapes, bold silhouette readable from a 60-degree top-down view, {size class}, no small details, no text or logos, {T-pose | neutral pose}, plain background, orthographic {front|side|top} view.
+  > Avoid: realistic, high detail, thin parts, fur, hair strands, transparent parts, text.
+- **Lint script** (Blender headless): triangle count ≤ class budget; only `pal_*` materials; no image textures except allowed ones; bounds within the size class; required sockets present; +Z-forward / feet-origin check.
+
+## 4. Formats, naming, units
+| Item | Standard |
+|---|---|
+| Format | glTF 2.0 binary `.glb` (Godot imports it natively) |
+| Units and axes | 1 u = 1 m; Y up; models face Blender −Y (glTF/Godot +Z, Godot's `MODEL_FRONT`); pivot at the feet, ground at y = 0 |
+| Standard character | 1.7 u ±0.15 tall, ~1.0 u wide (this sets the camera rule) |
+| Names | `<prefix>_<name>[_<variant>].glb`, names in kebab-case. Prefixes: `chr_` character · `imp_<strain>_<slot>` implant · `wpn_` base weapon · `evo_` Evolved weapon · `enm_` enemy · `bos_` boss · `env_<biome>_` kit piece · `pik_` pickup · `fx_` VFX · `pal_` palette · `tex_` texture · `vat_` VAT texture |
+| Rig sockets | `sock_head`, `sock_torso_back`, `sock_arm_l`, `sock_arm_r`, `sock_legs`, `sock_orbit_1..4` (weapons) |
+| Folders | TBD with tech-architect when the game project starts. Proposal: `art-src/<class>/<name>/` (`.blend`, `concept.png`, `prompt.md`, `gen/`) and `<game>/assets/<class>/` (`.glb`). Large binaries need LFS once a repo exists (ask first) |
+
+## 5. Budgets per entity class (Steam Deck is the floor)
+| Asset | Purpose | Triangles | Bones | Textures | Draws | Frames / states | Priority |
+|---|---|---|---|---|---|---|---|
+| Player character | 4 on screen | 3,000–5,000 | ≤ 45 (shared rig) | palette + optional 512² emission | body + outline | ~10 shared clips | P1 |
+| Implant piece | 32 kit pieces | ≤ 400 (arms pair ≤ 600) | rigid on a socket | palette | 1 each (≤ 16 on screen) | off / 2-set / 3-set glow | P1 |
+| Base weapon | ~30 | 200–600 | 0–2 moving parts | palette | 1 each (≤ 16+) | idle, fire (code) | P1 |
+| Evolved weapon | ~35–45 | 400–1,200 | ≤ 4 | palette + emission | 1 | signature motion | P2 |
+| Swarm enemy | MultiMesh + VAT | 150–400 | VAT | palette + VAT | 1 per archetype (+ shadow) | 3–4 clips ≤ 24 frames | P1 |
+| Mid/heavy enemy | MultiMesh + VAT | 400–1,500 | VAT | palette + VAT | 1 per archetype | 4 clips | P1 |
+| Elite trait | shader overlay | +0 | — | — | 0 extra | 6 traits | P2 |
+| Mini-boss | skinned | 5,000–10,000 | ≤ 80 | palette + 1024² emission | ≤ 4 | 8–12 clips | P2 |
+| Biome boss | skinned | 10,000–20,000 | ≤ 120 | same | ≤ 6 | 10–16 clips | P2 |
+| Enemy bullet | procedural quad | 2 | — | none | 1 per shape | — | P0 |
+| Telegraph decal | procedural quad | 2 | — | none | 1 per shape type | fill progress | P0 |
+| Player projectile | quad or tiny mesh | 2–40 | — | none | 1 per element × type | — | P1 |
+| Pickup | MultiMesh | 50–200 | — | palette | 1 per type | bob/spin | P1 |
+| Biome kit piece | static | 50–1,500 | — | palette + one 1024² trim sheet per biome | merged or MultiMesh | doors/hazards 2–4 states | P1 (biome 1) |
+
+**Frame totals (agree with tech-architect):** ≤ 150k static triangles per arena · ≤ ~1M visible triangles · **≤ 300 draw calls** (the spike runs ~40) · ≤ 8 dynamic lights · shadows only from players, enemies and large props · overdraw and player VFX coverage per `style-guide.md` §16.
+
+## 6. Content volume: an honest estimate
+Hours are for one hobbyist-level artist `(assumption)` and cover mesh, cleanup, rig or VAT, and in-game checks. VFX and animation are included where noted.
+
+| Content | Count | Notes | Hand-made (h) | AI-assisted (h) |
+|---|---|---|---|---|
+| Characters | ~20 | shared rig, so no per-character animation | 240–400 | 120–240 |
+| Shared player animation set | 1 × ~10 clips | done once | 30–60 | 30–60 |
+| Base weapons | ~30 | hard-surface | 60–120 | 45–90 |
+| Evolved weapons | ~35–45 | kitbash + signature VFX (the VFX dominates) | 160–320 | 120–240 |
+| Enemy archetypes | 14 | mesh + VAT clips | 140–224 | 84–168 |
+| Biome enemy variants | ~20 | palette rows + small kitbash | 40–80 | 30–60 |
+| Bosses | 6 (3 mini + 3 biome) | own rigs, arena-changer states | 180–360 | 120–270 |
+| Implant kit pieces | 32 | hard-surface + organic | 48–96 | 32–80 |
+| Biome kits | 3 × ~35 pieces | floors, walls, props, hazards, doors | 120–240 | 90–180 |
+| VFX set | ~50 effects | telegraphs, bullets, elements, reactions, feedback | 100–250 | 100–250 |
+| Pickups, markers, misc | ~10–20 | | 20–40 | 15–30 |
+| **Total** | **~280 models, ~150 clips, ~50 effects** | | **~1,140–2,190** | **~790–1,670** |
+
+**What AI generation saves (~25–30% overall):** organic blockouts (mutants, bosses, creatures, organic props); concept and variant volume (many options fast); reference gathering.
+**What it doesn't save:** cleanup to low-poly (AI meshes are dense and lumpy, and flat facets expose that); rigging, skinning and **animation** (the biggest cost after Evolved VFX); palette materials (we throw away generated textures for consistency); sockets and standard proportions; hard-surface precision; **all VFX and shaders**; readability tuning after playtests; and the ledger work.
+**Levers that save more than AI does:** the shared player rig and animation set · shader-only elites and statuses · biome variants as palette rows · mirrored arm implants · Evolved = kitbash of the parents · procedural telegraphs and bullets (no textures).
+
+**First playable slice (proposal):** 4 starter characters, the biome 1 kit, 6 archetypes, 8 base weapons + 3 Evolved, 8 implants (2 strains × 4 slots), 1 mini-boss, the core VFX set (telegraph shapes, enemy bullets, 4 elements, 2 reactions) and 3 pickups. That's ≈ 15–20% of the total.
+
+## 7. Provenance and licenses (required)
+- Every asset that ships, plus every concept or reference it was derived from, gets a row in `licenses.md` **before** it enters the game folder. Later, a content lint can fail the build when a `.glb` has no row (tech-architect).
+- Record the tool, version, prompt or URL, seed, license, date and who cleaned it up. Keep the raw outputs in `art-src/<class>/<name>/gen/`.
+- Snapshot each tool's terms (the date checked) in the `licenses.md` tool table. Re-check before any release.
+
+## Review notes

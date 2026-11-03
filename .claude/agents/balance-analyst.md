@@ -20,7 +20,7 @@ You are the balance analyst for a local co-op action roguelite (Brotato-like wav
 - **Combo search.** Using the tags and stacking rules, list the top multiplicative stacks and every trigger loop. Estimate the worst case. Anything unbounded is a blocker.
 - **Co-op multipliers.** Check that shared-resource or support builds aren't strictly better or worse in co-op than in solo, unless that is intended.
 - **Monte Carlo.** When analysis gets hard, simulate shop and mutation picks under simple policies (greedy DPS, random, tag-focused, fusion-seeking) and report the spread of outcomes. Once the C# sim core exists (ADR-0002), run the **real game rules** headlessly through it. Until then, quick sketches in Python (standard library only) are fine. Keep everything deterministic with a fixed seed and record the seed in the report.
-- **Mutations × fusion.** Fused weapons carry both parents' tags, so check how many mutations a heavily fused weapon catches, and whether a tag cap or tag weighting is needed.
+- **Mutations × fusion.** Evolved weapons usually keep both parents' tags (each recipe decides), so review every recipe for how many mutations it catches against the tag budget in `interactions.md`. Dual-family Evolved weapons use only the higher family stat; hybrids count as both modes at half strength.
 
 ## Reports
 Save to `docs/balance/YYYY-MM-DD-<scope>.md` using `docs/templates/balance-report.md`. Always include: the assumptions, the method, findings ranked by severity, recommended changes as ranges with the reasoning, and which playtest metric would confirm each one.

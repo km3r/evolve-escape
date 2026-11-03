@@ -2,6 +2,8 @@
 
 Status: Draft (structure decided by the user 2026-11-03; numbers and content are proposals) · Owner: systems-designer · Last updated: 2026-11-03
 
+Tags below use the closed registry in `interactions.md` §1.
+
 ## 1. The big picture
 Two halves feed each other:
 
@@ -16,94 +18,110 @@ LEVEL-UPS (shared XP)                         SHOP (per-player currency)
                       that has the matching tag
 ```
 
-- **Mutations** come from leveling up. They change your character *and* every weapon with a matching tag (e.g. "your `firearm` weapons pierce one extra enemy").
+- **Mutations** come from leveling up. They change your character *and* every weapon with a matching tag (e.g. "your `family:firearm` weapons gain `effect:pierce` +1").
 - **Fusion** turns two specific weapons into one **Evolved** weapon. It frees a slot (only 4 base slots), gives a new effect, and usually widens tag coverage, so it catches more of your mutations.
 - **Setting:** serums are injected, implants are installed. Both are stolen lab tech, and implants are visible on your character.
 
 ## 2. Levels (decided)
-- XP comes from every kill, at the full amount for every player (`core-loop.md`). Target: **~20 levels per run** (balance-analyst tunes the XP curve).
+- XP comes from every kill; every player gets each kill's XP. **XP per kill scales by the run's player count** (Q-052) so every player ends around **~20 levels** at any player count. Proposal: `xpPerKill(n) = baseXP / spawnMult(n)` (spawnMult from `difficulty.md`); balance-analyst tunes the curve.
 - Levels **alternate**:
   - **Odd levels: stat pick.** Choose 1 of 3 stat boosts (e.g. "+8% attack speed", "+3 armor", "+10 max HP"), Brotato-style.
   - **Even levels: mutation pick.** Choose 1 of 3 mutations, so **~10 mutations per run**, each a real turning point.
-- **Reroll:** each pick can be rerolled for currency, with the cost rising per reroll, so it competes with shopping. (Proposal: rerolls apply to both stat and mutation picks.)
-- Picks happen between waves, all players at once (`ui-ux.md`).
+- **Reroll:** each pick can be rerolled for currency, with the cost rising per reroll, so it competes with shopping. Rerolls apply to both stat and mutation picks (proposal). A shared reroll pickup gives every player one free reroll token (proposal).
+- Picks are **queued inside each player's shop panel** during the break, in level order (Q-051; `core-loop.md`). Unfinished picks carry over to the next break; nothing is auto-picked.
 
 ## 3. Mutations (decided structure)
-### Two kinds
-| | **Serums** | **Implants** |
+### 3.1 Two kinds
+| | **Serums** (`mutation:serum`) | **Implants** (`mutation:implant`) |
 |---|---|---|
-| Limit | unlimited | **one per body slot**: Head, Arms, Torso, Legs (max 4) |
-| Size | medium: stats, tag modifiers, element fills | **big**: behavior changes that define the build |
-| Replacing | — | a new implant for a full slot replaces the old one (proposal: the old one is lost; the pick screen shows what you'd lose) |
-| Visible | no | **yes**: shows on the character model (`docs/art/`) |
-| Example | *Adrenal Serum*: +15% attack speed, +5% move speed | *Hydra Gland* (Arms): aimed weapons fire 2 extra weaker shots in a cone |
+| Limit | unlimited | **one per body slot** (`slot:head/arms/torso/legs`, max 4) |
+| Size | medium: stats, tag modifiers, element fills | **big**: behavior changes that define the build. **Always passive** (Q-055) |
+| Replacing | — | see §3.4 |
+| Visible | no | **yes**: one kit piece per strain per slot (Q-057, ~32 pieces) |
+| Example | *Adrenal Serum*: +15% attack speed, +5% move speed | *Hydra Gland* (Arms): `mode:aimed` weapons fire 2 extra weaker shots in a cone |
 
-The 3 offers at a mutation level can mix serums and implants (proposal: usually 2 serums + 1 implant).
+The 3 offers at a mutation level can mix serums and implants (proposal: usually 2 serums + 1 implant). Offers use the player's own RNG stream.
 
-### Rules
-- **Some mutations have trade-offs** (decided): most are pure upgrades, some are strong with a clear cost, e.g. *Thermal Core* (Torso): your weapons without an element apply Thermal; −10% max HP.
-- **Element mutations only fill empty weapons** (decided): "Cryo Serum: your firearms *without an element* apply Cryo." They never add a second element. Fusion stays the only way to get two (Q-040).
-- **Families with set bonuses at 2 and 3** (decided). Every mutation (serum or implant) belongs to a family; having 2 and then 3 of a family unlocks bonuses. With ~10 mutations per run, a player can complete about 2–3 sets.
+### 3.2 Rules
+- **Some mutations have trade-offs** (decided): most are pure upgrades, some are strong with a clear cost, e.g. *Thermal Core* (Torso): your element-less weapons get Thermal; −10% max HP.
+- **Strains with set bonuses at 2 and 3** (decided; "strain" = mutation family, renamed so it doesn't clash with weapon families). Every mutation has exactly one `strain:` tag. With ~10 mutations, a player completes about 2–3 sets.
 - **Offers** (decided): one shared pool, **weighted toward the character's role and theme**, plus a few **character-exclusive** mutations.
 
-### Families (draft; names are placeholders)
-| Family | Theme | Leans toward | 2-set bonus (draft) | 3-set bonus (draft) |
-|---|---|---|---|---|
-| **Cryo-line** | coolant, nitrogen | control, Cryo | freezes last 30% longer | frozen enemies take +25% damage from all sources |
-| **Pyro-line** | plasma, incineration | damage, Thermal | burn spreads on death | burning enemies explode at low HP |
-| **Neural** | targeting, reflexes | aimed weapons | +15% aimed burst | every 5th aimed shot is a guaranteed reaction trigger |
-| **Myo** | muscle, armor | tank, melee | +4 armor | taking a hit releases a shockwave (cooldown) |
-| **Hive** | drones, swarms | tech, summons | +1 drone | drones copy your element |
-| **Cardio** | blood, regeneration | support, sustain | +HP regen | your heals overheal into shields |
-| **Toxin-line** | acids, pathogens | Toxic, DoT | corrosion stacks faster | corroded enemies spread corrosion on death |
-| **Volt-line** | tesla, stun | Shock, chains | chains jump +1 | shock chains can trigger reactions |
+### 3.3 Element fills (order and lifetime)
+1. A fill targets only weapons with **no element** that match its tag filter. It never adds a second element (Q-014, Q-040).
+2. **First fill wins.** Fill sources are ranked by when you got them: character rule first (run start), then mutations in pick order. A weapon takes the element of the earliest matching source; a weapon bought later checks the sources in the same order.
+3. A **filled element is a real element**: it applies statuses, triggers reactions, matches `element:` mutations, counts as "has an element" (so later fills skip it), and counts as that parent's element in fusion.
+4. **Losing a source** (implant replaced): weapons filled by it lose the element and re-check the remaining sources in order.
+5. **Fusion bakes it in:** an Evolved weapon that inherited a filled element keeps it as native. If a recipe drops all elements, the Evolved weapon is element-less and can be filled.
+6. Hive strain 3 ("drones copy your element") is a fill on element-less summons and follows the same rules.
 
-### Mutation examples (draft)
-| Mutation | Kind | Family | Effect |
+### 3.4 Implant replacement
+Picking an implant for a full slot **replaces** the old one, after a confirm that lists what is lost:
+- The old implant and **its strain count** are removed; a **set bonus** that drops below 2 or 3 is shown in the confirm and lost.
+- **Max HP changes:** current HP clamps down if max HP drops; it never rises when max HP grows back (no free heal).
+- **Summons** created by the old implant despawn.
+- **Fills** from the old implant are removed (§3.3 rule 4).
+
+### 3.5 Strains (draft; display names are placeholders)
+Spreads, explosions and chains from set bonuses are follow-up events under the cascade rules (`interactions.md` §3).
+
+| Strain | Theme | Leans toward | 2-set bonus (draft) | 3-set bonus (draft) |
+|---|---|---|---|---|
+| `strain:cryo` | coolant, nitrogen | control, Cryo | freezes last 30% longer | frozen enemies take +25% damage (vulnerability pool, capped) |
+| `strain:pyro` | plasma, incineration | damage, Thermal | burn spreads on death | burning enemies explode at low HP |
+| `strain:neural` | targeting, reflexes | aimed weapons | +15% aimed burst | reactions triggered by aimed hits deal +30% damage |
+| `strain:myo` | muscle, armor | tank, `family:melee` | +4 armor | taking a hit releases a shockwave (cooldown) |
+| `strain:hive` | drones, swarms | tech, summons | +1 summon (within the cap of 6) | element-less drones get your first element (a fill) |
+| `strain:cardio` | blood, regeneration | support, sustain | +HP regen | heals overheal into shields (max 25% max HP, proposal) |
+| `strain:toxin` | acids, pathogens | Toxic, DoT | corrosion stacks faster | corroded enemies spread corrosion on death |
+| `strain:volt` | tesla, stun | Shock, chains | chains jump +1 | chain hits can trigger reactions |
+
+### 3.6 Mutation examples (draft)
+| Mutation | Kind | Strain | Effect |
 |---|---|---|---|
-| Neurotoxin Serum | serum | Toxin-line | your `bio` weapons without an element apply Toxic |
-| Adrenal Serum | serum | Myo | +15% attack speed, +5% move speed |
-| Cryo-Lattice Implant | implant (Arms) | Cryo-line | aimed crits release a cryo burst |
-| Targeting Eye | implant (Head) | Neural | your auto weapons prefer the enemy your aimed weapon last hit (a rare **bridge**, Q-045) |
-| Spring Tendons | implant (Legs) | Myo | your dash leaves a shockwave |
-| Hive Spine | implant (Torso) | Hive | spawns a drone every wave; drones inherit your `tech` mutations |
-| Thermal Core | implant (Torso) | Pyro-line | your weapons without an element apply Thermal; −10% max HP |
-| Overclock Serum | serum | Volt-line | +25% attack speed while above 50% HP; −15% while below |
+| Neurotoxin Serum | serum | toxin | element-less `family:bio` weapons get Toxic |
+| Adrenal Serum | serum | myo | +15% attack speed, +5% move speed |
+| Cryo-Lattice Implant | implant (Arms) | cryo | aimed crits release a cryo burst |
+| Targeting Eye | implant (Head) | neural | `mode:auto` weapons prefer the enemy your aimed weapon last hit (rare `effect:bridge`, Q-045) |
+| Spring Tendons | implant (Legs) | myo | `trigger:on-dash`: leaves a shockwave |
+| Hive Spine | implant (Torso) | hive | spawns a drone every wave (cap 6; extras refresh the oldest); drones inherit your `family:tech` mutations |
+| Thermal Core | implant (Torso) | pyro | element-less weapons get Thermal; −10% max HP |
+| Overclock Serum | serum | volt | +25% attack speed while above 50% HP; −15% while below |
 
 ## 4. Fusion (decided structure)
 | Rule | Decision |
 |---|---|
-| **Which pairs** | **Specific recipes only** (Vampire Survivors-style). Each weapon has **2–3 fusion partners**. |
-| **Result** | A hand-made **Evolved** weapon with its own effect, look and sound. |
-| **Requirements** | Both weapons **tier 2 or higher**, plus a **currency fee** (cheaper at special shops) |
-| **Same weapon twice** | Combines into **one tier higher** (Brotato-style), using the same "fuse" action |
-| **Re-fusion** | **Never**: Evolved weapons don't fuse again |
-| **Tags** | **Each recipe decides.** Guideline: most results keep both parents' tags and elements, so fusion widens what your mutations touch. Designers may drop or add tags on purpose (e.g. to stop a stack from going unbounded). |
-| **Auto + aimed parents** | **Hybrid**: fires automatically and gains an aimed bonus when you aim (e.g. a charge shot). Weaker than two full weapons; it frees a slot. |
-| **Power** | **Evolved is its own top tier**, above tier 4. It doesn't tier up further; it grows through mutations. |
-| **Hints** | Recipes are hinted (decided): a weapon shows "fuses with: a `tech` aimed weapon" until you discover the exact partner and result, then it's remembered across runs. |
-| **Where** | In the shop (proposal). Irreversible (proposal). |
+| **Which pairs** | **Specific recipes only.** Each weapon has **2–3 fusion partners**. |
+| **Result** | A hand-made **Evolved** weapon (`tier:evolved`) with its own effect, **unique model** (Q-057), VFX and sound. |
+| **Requirements** | Both weapons **tier 2 or higher**, plus a **currency fee** (cheaper at special shops). |
+| **Power** | **Independent of parent tier**: tier 2 is only the gate. Proposal: parents above tier 2 refund 50% of the sell value of their extra tiers, so fusing high tiers isn't a trap. |
+| **Per-weapon state** | **Consumed**: kill counters, stacking buffs and charge on the parents are lost; the Evolved weapon starts fresh. Elements (native or filled) carry per recipe (§3.3). |
+| **Same weapon twice** | Combines into **one tier higher**, using the same "fuse" action. |
+| **Re-fusion** | **Never**. |
+| **Tags** | **Each recipe decides**, within the tag budget (`interactions.md` §5.4). Two families → the **higher** family stat applies, never both. |
+| **Auto + aimed parents** | `mode:hybrid`: counts as both modes for mutations at **half strength** each. Weaker than two full weapons; it frees a slot. |
+| **Character bans** | A player can't fuse into a result whose `family:` their character can't hold (`interactions.md` §5.2). |
+| **Hints** | A weapon shows "fuses with: a `family:tech` `mode:aimed` weapon" until discovered; discovery is remembered across runs (presentation-only meta). |
+| **Where** | In the shop. Irreversible. |
 
 ### Tiers
-`Tier 1 (common) → Tier 2 → Tier 3 → Tier 4 (legendary) → Evolved (fusion only)`
+`tier:1 → 2 → 3 → 4 (legendary) → evolved (fusion only)`
 
-### Recipe examples (draft)
+### Recipe examples (draft; balance-analyst reviews each)
 | Parent A | Parent B | Evolved result | Mode | Tags kept |
 |---|---|---|---|---|
-| Railgun (aimed, firearm) | Tesla Coil (auto, tech, Shock) | **Coilgun**: the beam chains Shock along its path; charge shot when aimed | hybrid | firearm, tech, Shock, pierce |
-| Bone Saw (auto, melee) | Spore Pod (auto, bio, Toxic) | **Rot Grinder**: spinning saws leave toxic spores | auto | melee, bio, Toxic |
-| Acid Sprayer (aimed, bio, Toxic) | Incinerator (aimed, bio, Thermal) | **Napalm Lance**: a stream that triggers Combust on its own | aimed | bio, Toxic + Thermal |
-| Attack Drone (auto, tech) | Security SMG (auto, firearm) | **Gunship Drone**: a drone with an SMG that inherits firearm mutations | auto | tech, firearm |
-| Cattle Prod (auto, melee, Shock) | Cryo Grenade (aimed, firearm, Cryo) | **Shatter Baton**: aimed slam triggers Shatter in an area | hybrid | melee, Shock + Cryo |
+| Railgun (aimed, firearm) | Tesla Coil (auto, tech, Shock) | **Coilgun**: beam chains Shock along its path; charge shot when aimed | hybrid | `family:firearm`+`tech` (higher stat), `delivery:beam`, `element:shock`, `effect:pierce` |
+| Bone Saw (auto, melee) | Spore Pod (auto, bio, Toxic) | **Rot Grinder**: spinning saws leave toxic spores | auto | `family:melee`+`bio`, `delivery:strike`+`area`, `element:toxic` |
+| Acid Sprayer (aimed, bio, Toxic) | Incinerator (aimed, bio, Thermal) | **Napalm Lance**: a stream that can Combust on its own (alternating elements) | aimed | `family:bio`, `delivery:beam`, `element:toxic`+`thermal` |
+| Attack Drone (auto, tech) | Security SMG (auto, firearm) | **Gunship Drone**: a drone with an SMG that inherits firearm mutations | auto | `family:tech`+`firearm`, `delivery:summon` (Swarm Host can't hold it) |
+| Cattle Prod (auto, melee, Shock) | Cryo Grenade (aimed, firearm, Cryo) | **Shatter Baton**: aimed slam triggers Shatter in an area | hybrid | `family:melee`, `delivery:strike`+`area`, `element:shock`+`cryo` |
 
 ### Content math
-Each weapon has 2–3 partners, so there are roughly **1.25× as many recipes as base weapons** (each recipe uses two weapons). The launch target is **about 30 base weapons** (decided, Q-049), so ≈35–45 Evolved weapons. Each is a new model, VFX and sound, making this the biggest content cost in the game.
+Each weapon has 2–3 partners, so ≈1.25× as many recipes as base weapons. With **about 30 base weapons** (Q-049), that's ≈35–45 Evolved weapons, each with a **unique model** (Q-057): the biggest content cost in the game.
 
 ## 5. Elements and reactions
-- One element per base weapon; two only via fusion (Q-040).
-- Four elements make **six pairs**. Four reactions are drafted in `weapons.md`; proposals for the remaining two:
-  - **Thermal + Shock → Overload:** an EMP burst that briefly stuns and strips shields (strong against Shield projectors and Medic bots).
-  - **Cryo + Toxic → Frostbite:** leaves a lingering patch of acid-ice that slows and corrodes (area denial).
+- One element per base weapon; two only via fusion (Q-040). Fills follow §3.3.
+- Six reactions (Shatter, Combust, Conduct, Thermal shock, Overload, Frostbite) and the status rules live in `interactions.md` §4.
 
 ## 6. Aimed vs. auto in progression
 - Mutations deepen what aimed weapons are good at: burst and unique effects (more pierce, bigger charge, ricochet).
@@ -111,18 +129,19 @@ Each weapon has 2–3 partners, so there are roughly **1.25× as many recipes as
 - **A few rare bridge mutations** link the two (Q-045), e.g. *Targeting Eye*.
 
 ## 7. Other systems this touches
-- **UI:** stat-pick and mutation-pick screens for 4 players at once; an implant body-slot display; fusion recipe hints and a preview in the shop.
-- **Art:** implants are visible, so each needs a low-poly attachment per body slot (art-director to budget). Every Evolved weapon needs its own model and VFX.
-- **Interactions:** tags `serum`, `implant`, `implant:<slot>`, `family:<x>`, `evolved`, `hybrid` (`interactions.md`).
+- **UI:** picks queued in the shop panel; implant body-slot display; replace confirm with lost set bonus; `hybrid` badge; recipe hints and highlight on recipe-completing offers.
+- **Art (Q-057):** implants = one kit piece per strain per slot (~32); Evolved weapons = unique models (~35–45).
+- **Interactions:** `mutation:`, `slot:`, `strain:`, `tier:evolved`, `mode:hybrid` (`interactions.md`).
 
 ## 8. Risks
 | Risk | Watch for | Guard |
 |---|---|---|
-| Fused weapons catching every mutation | an Evolved weapon with 4+ tags plus matching serums | recipes decide tags; balance-analyst reviews every recipe |
-| Self-reacting fused weapons | dual-element Evolved weapons triggering reactions every hit | reaction cooldown per target (proposal) |
-| Choice overload between waves | stat pick + mutation pick + shop + fusion, times 4 players | alternating levels keep it to one pick per level; fast UI |
-| Content cost | ~35–45 Evolved weapons + implant visuals | ~30 base weapons at launch (Q-049); add more in updates |
-| Losing a good implant by accident | replacing a full slot | confirm step; show what is lost |
+| Evolved weapons catching every mutation | 4+ matchable tags plus matching serums | tag budget; recipe review |
+| Self-reacting Evolved weapons | reactions every hit | element alternation; 0.5 s per-type cooldown |
+| Drone floods | Hive Spine (~18 by the end), Hive 2, Swarm Host | cap 6 per player; extras refresh the oldest |
+| Choice overload between waves | stat + mutation picks + shop + fusion × 4 | one pick per level; picks queued in the shop panel; carry-over |
+| Content cost | ~35–45 unique Evolved models + ~32 implant pieces | ~30 base weapons (Q-049); AI-assisted pipeline (Q-058) |
+| Losing a good implant by accident | replacing a full slot | confirm with what's lost |
 
 ## Review notes
 
@@ -133,3 +152,5 @@ Each weapon has 2–3 partners, so there are roughly **1.25× as many recipes as
 - Implant replacement: lost set bonus (show in confirm), Thermal Core HP revert (clamp current HP), Hive Spine drones stay?
 - Fusion loses per-weapon state; does parent tier affect Evolved power? Implant and Evolved art scope (Q-057).
 - Set bonuses with on-death spreads need the cascade guard (see interactions).
+
+**Revision 2026-11-03:** resolved XP scaling (Q-052), fill order and lifetime, implant replacement, fusion state and tier-independent power, hybrid/dual-family rules, drone cap, families → strains, Neural 3 reworded, art scope (Q-057); still open: refund for high-tier parents (proposal), all numbers (balance), per-recipe reviews.

@@ -15,8 +15,8 @@ What we keep from it:
 Note: Brotato already has local co-op (added in 2024), so co-op alone is **not** a differentiator. What sets us apart is the three points below.
 
 ## What makes us different
-1. **Second-stick aiming.** Some weapons are aimed by hand. The split between auto and aimed is a build decision *and* a decision about where each player spends attention. One player can run a full-auto "chill" build next to a friend playing a precision aimed build.
-2. **Mutations + weapon fusion.** Level-ups inject serums and install implants (up to four, visible on your character), and each mutation changes every weapon sharing its tag. In the shop, specific weapon pairs fuse into an Evolved weapon that usually keeps both parents' tags, so it catches more of your mutations. Character growth and weapon growth feed each other. See `design/progression.md`.
+1. **Second-stick aiming.** Some weapons are aimed by hand (right stick, or the cursor on mouse and keyboard). The split between auto and aimed is a build decision *and* a decision about where each player spends attention. One player can run a full-auto "chill" build next to a friend playing a precision aimed build.
+2. **Mutations + weapon fusion.** Level-ups inject serums and install passive implants (up to four, each a visible kit piece of its strain), and each mutation changes every weapon sharing its tag. In the shop, specific weapon pairs fuse into an Evolved weapon that usually keeps both parents' tags, so it catches more of your mutations. Character growth and weapon growth feed each other. See `design/progression.md`.
 3. **Levels and bosses with more depth.** Waves have mixed objectives (survive, purge, hunt, hold, lockdown, escape), players vote at branching choice points, and each biome has a mini-boss and a biome boss that change the arena, use co-op mechanics and have learnable patterns.
 
 ## Pillars (priority order, used to break ties)
@@ -33,7 +33,7 @@ Note: Brotato already has local co-op (added in 2024), so co-op alone is **not**
 - PvP.
 - Narrative-heavy campaigns.
 - Large procedural level generation: arenas are hand-made, and variety comes from wave and modifier combinations.
-- Split-screen: one shared camera.
+- Split-screen: one shared camera with a hard wall at max zoom-out; nobody leaves the frame (Q-059).
 
 ## Target audience (assumption)
 Friends and couples who play couch co-op, fans of Brotato and Vampire Survivors who want more skill expression, and twin-stick shooter fans who want deeper builds.
@@ -46,12 +46,16 @@ A **passion / learning project**: make the game we want to play; a release maybe
 
 ## Platforms and look (decided 2026-11-03)
 - PC (Steam) + Steam Deck; consoles maybe later (Q-002).
-- 1–4 local players on one shared screen (Q-003).
+- 1–4 local players on one shared screen; the player count is locked at run start (Q-003, Q-053).
 - Low-poly 3D with a top-down camera (Q-004).
-- Runs of about 30 minutes: 3 biomes, each with a mini-boss and a biome boss (Q-009).
+- Runs of about 35 minutes: 3 biomes of 6 waves, each with a mini-boss and a biome boss (Q-009, Q-050).
 - Extra modes later: **Endless** (keep going after the final boss).
+
+## Production note (decided 2026-11-03)
+Assets are **mostly AI-generated** (Q-058), held together by a style guide, with a license/provenance ledger and Steam AI-content disclosure if released. Art scope: one implant kit piece per strain per body slot (~32) and unique Evolved weapon models (~35–45) (Q-057).
 
 ## Review notes
 
 ### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
 - Direction holds. Run length may change from ~30 to ~35 min (Q-050).
+- **Revision 2026-11-03:** resolved run length ~35 min (Q-050), run-start player lock (Q-053), mouse/keyboard aiming (Q-056), passive implants as strain kit pieces (Q-055, Q-057), AI-heavy asset sourcing (Q-058), hard camera wall (Q-059); pillars unchanged; still open: pillars await user confirmation.

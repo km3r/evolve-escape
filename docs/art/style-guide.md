@@ -1,0 +1,236 @@
+# Style guide
+
+Status: Draft · Owner: art-director · Last updated: 2026-11-03
+
+Low-poly 3D, top-down camera (Q-004). Art follows pillar 1, **chaos you can read**: on one shared screen with four players and a full crowd, everyone can tell *me / my friends / enemies / enemy bullets / my bullets / pickups / hazards / ground* at a glance. Hex values and numbers here are `(proposal)` until a camera test and the iGPU bench (§16) confirm them.
+
+**Look in one line:** chunky flat-faceted shapes, toon-lit; clean institutional lab environments; lumpy, organic mutated characters and enemies; one reserved hostile color.
+
+---
+
+## 1. Camera (proposal; needs the user's OK before any modeling)
+
+| | **A: Orthographic, 60° pitch** (recommended) | B: Narrow perspective, FOV ≤ 20°, 60° pitch | C: Wide perspective, FOV 45° (the spike's camera) |
+|---|---|---|---|
+| Size at the top vs. the bottom of the frame | identical | top ~19% smaller | top ~39% smaller |
+| Minimum-height rule (below) | one number, true everywhere | measured at the top edge | measured at the top edge, so bottom-edge players are drawn ~1.6× larger than needed and the frame shows less arena |
+| Telegraph shapes (circles, cones) | true shape everywhere | slightly skewed | visibly skewed, so cones get misread |
+| Depth and height feel | flatter, so it relies on shadows, rim light and parallax-free height cues | a little parallax | the most parallax |
+| Zoom control | `Camera3D.size` | distance | distance |
+
+Recommendation: **A**. B is the fallback if A looks too flat in a side-by-side camera test (it's one property in the spike).
+
+| Setting | Value (proposal) |
+|---|---|
+| Projection | Orthographic, `keep_aspect = KEEP_HEIGHT`, so `size` = the visible vertical extent in world units |
+| Pitch | **60°** down from horizontal (test 55–65°). 90° hides silhouettes; 45° lets props and enemies hide the ground and its telegraphs |
+| Yaw | Fixed; screen-up = world −Z. It never rotates, so stick directions always match the screen |
+| Framing | Fits the bounding box of every player plus revive markers, with a 4 u margin, eased over ~0.3 s |
+| Closest zoom | `size` 18 u (player ≈ 76 px tall at 800p) |
+| **Max zoom-out** | `size` **28.6 u**, set by the **minimum on-screen player height: 48 px at 1280×800** |
+| Hard wall (Q-059) | At max zoom, players can't move past a frame inset of 5% per side (assumption; keeps them out from under the HUD corner panels). The wall moves with the camera |
+
+**How the minimum height is defined.** It is the projected screen height of the standard character (1.7 u tall, 1.0 u wide), which is `1.7·cos60° + 1.0·sin60° ≈ 1.72 u`. Then `size = 1.72 × 800 / min_px`.
+
+| Min player height at 800p | `size` (u) | Visible ground at 16:10, W × D (u) | Same player at 1080p |
+|---|---|---|---|
+| 56 px | 24.5 | 39 × 28 | 76 px |
+| **48 px** (recommended) | **28.6** | **46 × 33** | **65 px** |
+| 40 px (absolute floor) | 34.3 | 55 × 40 | 54 px |
+
+- At 48 px, the smallest swarm enemy is about 29 px, an enemy bullet is ≥ 10 px (≥ 0.4 u across), and a telegraph edge is ≥ 3 px (≥ 0.11 u).
+- **Arenas that must fit one frame are at most ~46 × 33 u** (16:10 is the binding aspect; 16:9 screens show extra floor at the sides). The spike's 64 × 40 arena doesn't fit; see the report to `level-boss-designer`.
+
+## 2. Shading
+
+| | A: Flat Lambert + palette (the spike) | **B: Toon ramp + in-shader rim** (recommended) | C: B + a screen-space outline post-pass |
+|---|---|---|---|
+| Look | plain, a bit "programmer art" | chunky, readable, consistent | best edges |
+| Cost on the iGPU | lowest | ~same as A (rim is a fresnel term in the same pass) | a full-screen pass; bench it first |
+| Separation from the ground | value only | value + a bright rim | value + rim + a dark line |
+
+- **B everywhere.** It uses 2–3 light bands from one shared ramp and samples color from the palette atlas (`pipeline.md`), with no specular.
+- **Outlines:** inverted-hull dark outlines only on **players, mini-bosses and bosses** (few instances, cheap). Crowds get no outline pass; the rim term separates them.
+- **Lights:** one directional light with shadows (players, enemies, large props). Projectiles and VFX don't cast shadows. Dynamic point lights ≤ 8 (muzzle flashes, power-cut lamps). Airborne things (hovering drones, lobs, leaping Slammers) get a **blob shadow** right underneath, which is the main height cue.
+- **No bloom dependency:** glow is off by default (iGPU), so emissive colors must read without it.
+- **Occlusion:** in playable space, props are ≤ 1.2 u tall; walls on the camera side (screen-bottom) are low or fade out. A player behind geometry shows an X-ray silhouette in their player color.
+
+## 3. Readability hierarchy in 3D
+Value is CIE L* (0–100), measured on a grayscale screenshot.
+
+| # | Layer | Value (L*) | Saturation and color | Lighting | Edge | Draw order | Height cue |
+|---|---|---|---|---|---|---|---|
+| 1 | **Enemy attacks and hazards** | core 85–100, rim 10–20 | high; **reserved hostile red** | `unshaded`, emissive, `fog_disabled` | hard bright edge + dark rim | **on top of everything**; telegraph edges draw over characters | landing marker + blob shadow for lobs |
+| 2 | **Players** | 60–80 | body ≤ 50% saturation; the player color shows only on ring, rim and outline | toon + player-color rim | dark outline + ground ring | above all player VFX; X-ray when occluded | ground ring |
+| 3 | **Enemies** | 35–55 | ≤ 40%, plus one emissive hostile accent (eyes or lights) | toon + rim | silhouette only | normal | blob shadow when hovering |
+| 4 | **Player projectiles and VFX** | 50–75 at 80% default opacity | element color in the core, owner color in the trail | `unshaded`, alpha blend (not additive: four players' additive stacks blow out to white) | **never a dark rim** | below enemy bullets and telegraphs | — |
+| 5 | **Pickups** | 70–85 | reserved pickup gold; white | lit + emissive accent | unique silhouette | above the ground | bob 0.15 u at 1 Hz + slow spin |
+| 6 | **Ground and decoration** | ground 15–35; decoration within ±8 of the ground | ≤ 25% | toon, no specular, no high-frequency texture | none | bottom | — |
+
+**Grayscale and squint test** (every new asset and every VFX; pass/fail): run at max zoom with 4 players, the maximum enemy count and a full VFX load. **Pass** = in grayscale and blurred (squinting), a fresh viewer can point to (a) every enemy attack, (b) their own character, (c) the enemy mass, and (d) pickups, each within ~1 s. Any failure blocks the asset.
+
+## 4. Hostile vs. friendly ground effects (the edge rule)
+Friend and foe are told apart by **edge and shape first**, hue second, so it still works in grayscale and for colorblind players.
+
+| | **Hostile** (anything that can hurt a player) | **Friendly** (player-made areas, auras, patches) |
+|---|---|---|
+| Edge | **hard, crisp, bright line ≥ 3 px at max zoom with a dark outer rim** | **soft feathered edge**, no line (optionally a thin dashed line in the owner color, ≤ 1.5 px) |
+| Fill | hostile red, translucent, diagonal hazard stripes; a telegraph fill grows toward the impact | ≤ 35% opacity element tint with scattered element glyphs (§5) |
+| Shape | angular allowed, with tick marks or notches | rounded, blobby only |
+| Motion | telegraph: the fill shows the time to impact; persistent hazard: stripes crawl slowly inward | slow drift or swirl outward |
+| Draw order | on top; never covered by anything | under enemies and players; never over a hostile shape |
+| In grayscale | a bright line with a dark rim | a soft gray smudge |
+
+- The rule follows **who gets hurt**, not who made it. Arena floods, gas-tank blasts, laser grids and live floors are hostile. Spitter pools are hostile. Player acid, spores, Frostbite patches and heal zones are friendly.
+- **Friendly fire ascension (Q-042):** friendly areas that can hurt allies add a thin **hard** edge in the owner color, never hostile red.
+- Mid-fight arena changers (floods, live floors) sit at ground level, so telegraphs always draw above them.
+
+## 5. Color system
+### Reserved colors
+| Use | Color (proposal) | Rule |
+|---|---|---|
+| **Hostile** | hot red-magenta `#FF2D55`, white-hot center, dark rim `#1A0A10` | only enemy attacks, hazards, enemy accent lights, elite rings. Never on players, elements, pickups or biome lighting |
+| Pickups | gold `#FFC83D` (currency), white (heal, reroll) | only pickups |
+| Non-elemental player hits | white `#F2F2F2` | — |
+
+### Player colors (input for `ui-ux-designer`, who owns player identity)
+| Slot | Color (proposal) | Shape on the ring (ui-ux's markers) |
+|---|---|---|
+| P1 | blue `#4A90FF` | ● |
+| P2 | amber `#FFB020` | ▲ |
+| P3 | mint `#3FE0A0` | ■ |
+| P4 | violet `#B070FF` | ◆ |
+
+The ring is a soft circle under the character with the shape marker at its front, pointing the aim direction. Shape carries identity when hues collide (duplicate characters are allowed, and the player color carries identity). TBD: pass a protan/deutan/tritan simulation check (e.g. Color Oracle) before locking.
+
+### Elements: color + shape + motion
+| Element | Core color (proposal) | Shape (projectiles, glyphs) | Motion | Status look on an enemy (shader, §10) |
+|---|---|---|---|---|
+| Thermal | orange `#FF7A1A` | teardrop / flame | flickers, embers rise | orange glow climbing from the feet, flicker |
+| Cryo | ice `#9FE8FF` | hexagonal shard | still, sparkles | frost on the top surfaces; **freeze = pale ice shell + animation stops** |
+| Shock | yellow-white `#FFF05A` | zigzag / bolt | jitters, strobes ~8 Hz | yellow strobe + small vertex jitter |
+| Toxic | acid green `#9BE03A` | droplet cluster / bubbles | slow drip, bubbles fall | darkened body, slow green spot pulse |
+
+- Luminance steps (Shock > Cryo > Toxic > Thermal) and distinct **motion** keep the elements apart in grayscale and for colorblind players. Colorblind modes (global, Q-043) remap the hues; shape and motion never change.
+- **Dual-element Evolved weapons:** the core takes the first element's color and shape, with a halo in the second element's color.
+
+## 6. Projectile rule (settles the review's projectile-color disagreement)
+- **Element = core color + core shape. Owner = a thin trail or outline in the player color** (≤ 25% of the projectile's screen area). Non-elemental cores are white. A per-player tint alone would hide the element, which makes reactions and cross-player combos unreadable.
+- **Player projectiles:** ≤ 0.7× the smallest enemy bullet, no dark rim, alpha blend.
+- **Enemy bullets:** camera-facing quads with a white-hot center, hostile red body and a 2 px dark rim. Shapes are **orb** (standard), **pill** (fast) and **large orb** (heavy), and only enemies use them. Enemy beams: a thin hostile sight line during the telegraph, then a thick hard beam.
+- **Setting: "Player VFX opacity"** 25–100%, default 80% (global, Q-043). It applies to player projectiles, areas and auras. It never applies to telegraphs, enemy bullets or player rings.
+
+## 7. Telegraphs, bullets and wave modifiers
+- Telegraph decals and enemy bullets use `render_mode unshaded, fog_disabled` and are emissive, so **fog and power-cut modifiers never dim them**. Telegraph edges use `depth_test_disabled` with the top render priority.
+- **Telegraph shapes:** circle (slam), cone/arc (sweep), line/rect (lunge, sniper), expanding ring (shockwave), landing marker (lob: a circle with a shrinking inner ring). The edge appears at full strength on frame 0, the fill shows progress to impact, and the last 6 frames flash white. Timing follows the brief (Normal ≈ 30 frames, floor 24).
+- **Power cut:** dims the lit layers (ground, props, enemy bodies). Enemy accent lights, player rings, player rims, telegraphs and bullets stay emissive. Enemies are harder to see, but their attacks never are.
+- **Fog:** affects the ground, props and enemy bodies. Its density is capped so enemy silhouettes keep ≥ 15 L* contrast against the ground within 12 u of any player. It never affects layers 1–2.
+- **Alarm modifier:** a white/amber rotating light, never a hostile-red flood.
+
+## 8. Enemies, elites and the Director's copies
+- **Size classes** (relative to the player's height): swarm 0.6–0.8× · mid 1.0–1.3× · heavy 1.5–2× · mini-boss 3–4× · boss ≥ 5×, and it must fit the max-zoom frame. Each archetype gets a silhouette from above that reads by shape alone at 30 px.
+- **The hostile accent:** every enemy has at least one emissive hostile-red feature (eyes, visor, lamp). In grayscale, friend vs. foe reads by silhouette and size; in color, by that accent.
+- **Elites:** 1.2× scale, a notched hostile ground ring, and a trait shown by a **shader overlay only** (so elites stay in their archetype's MultiMesh):
+
+| Trait | Overlay |
+|---|---|
+| armored | dark plated facets, metallic rim |
+| hasted | stretched speed smear behind it, faster animation |
+| regenerating | white "+" motes rising, slow pulse |
+| splitting | glowing seam lines |
+| shielded | smooth fresnel bubble (not hexagonal; hexes mean Cryo) |
+| explosive | pulsing hostile-red core, faster near death |
+
+- **The Director's copies of player builds:** player silhouettes in the **enemy material** (dark desaturated body, hostile-red emissive seams, glitch flicker), a notched hostile ring instead of a player ring, and **enemy bullet shapes and colors**. An element may show only as a small inner tint. They never use a player color.
+- **Enemy Turret vs. player turret:** the enemy version is angular, dark, with a hostile-red emitter on a notched ring. The player version is rounded, sits on a soft owner-color base ring and glows in friendly colors. They need different names too (combat-designer).
+
+## 9. VFX language (summary; `vfx-language.md` later)
+| Meaning | Shape | Color | Motion |
+|---|---|---|---|
+| Danger | hard rimmed shapes, stripes | hostile red | fill timer, white flash at impact |
+| Heal | "+" crosses, soft motes | white + soft teal | rising, slow |
+| Buff | upward chevrons, ring around the feet | owner color | spins once, ≤ 0.5 s |
+| Debuff (on a player) | downward chevrons | desaturated gray-purple | sinks |
+| Shield | smooth bubble | pale white-blue fresnel | still |
+| Crit | 4-point star burst, bigger number | white-gold | 2-frame pop |
+| Level up (in wave) | ring burst at the feet | owner color | ≤ 0.5 s; never covers the character |
+| Reactions | Shatter: angular shards outward · Combust: round blast + ring · Conduct: chain lines between targets · Thermal shock: crack decal + falling plates · Overload: expanding hex EMP ring · Frostbite: a friendly-style patch | the pair's element colors | ≤ 0.5 s except Frostbite's patch |
+
+## 10. Statuses on crowds
+No status icons on crowd enemies (100+ icons are unreadable). Statuses are **shader states** driven by per-instance data (§15), each with a motion cue (§5). Pips and icons appear only on elites, bosses and players.
+
+## 11. Implants (Q-057: one kit piece per strain per body slot, 8 × 4 = 32)
+- **Arms** pieces are one mirrored pair. Pieces mount on standard sockets of the shared player rig (`pipeline.md`), with a per-character socket scale, so one piece fits all ~20 characters.
+
+| Slot | Mounts at | Reads from 60° at 48 px? | Rule |
+|---|---|---|---|
+| **Head** | crown / face | **yes**: the top of the head faces the camera | may grow the silhouette up to +20% (horns, domes, visors); emissive eye or lens |
+| **Torso** | back and shoulders | **yes**: the back is the biggest surface seen from above | the largest piece (tanks, spines, vents); carries the set-bonus glow |
+| **Arms** | shoulders and forearms | partly, as width | must change the silhouette width (pauldrons, bulk); no wrist-sized detail |
+| **Legs** | hips and thighs | **weakly**: hidden by the torso and crowds | a hip-level silhouette, plus a motion cue: a strain-tinted dash trail and footstep decal |
+
+| Strain | Motif | Accent (never hostile red) |
+|---|---|---|
+| cryo | frosted glass tubes, coolant tanks | ice blue |
+| pyro | heat vents, glowing grilles | orange |
+| neural | cranial wiring, lenses | white-cyan |
+| myo | muscle bulk, armor plates | flesh tan |
+| hive | honeycomb, chitin, drone ports | amber-brown |
+| cardio | pumps, blood bags, tubes | deep wine / rose (low saturation, never emissive red) |
+| toxin | canisters, drip hoses | acid green |
+| volt | coils, capacitors | yellow |
+
+- **Set bonus visuals:** the 2-set makes the accent strips glow; the 3-set adds a slow pulse. It reads as "this build is complete".
+
+## 12. Weapons and Evolved weapons (Q-057: unique models)
+- **Weapon display (proposal; user to confirm):** weapons **hover at 4 fixed orbit sockets** around the character, Brotato-style, instead of being held. They read from above, need no per-character hand animation, and handle slot counts other than 4.
+- A weapon is ~10–15 px at max zoom, so **model detail is invisible in play.** Keeping an Evolved weapon readable when tiny:
+  1. **Silhouette:** 1.25× a base weapon, with one bold unique outline shape.
+  2. **Kitbash grammar:** keep one recognizable shape from each parent and add one new signature part.
+  3. **A signature emissive part** in its element color(s).
+  4. **Identity through VFX:** each one gets a unique projectile, beam or area signature, which carries the identity in play.
+  5. **Full detail where it can be seen:** shop cards, the inspect view and recipe reveals render the model at 256 px.
+- Melee swings, drones and deployables are bigger on screen, so they get the upper end of the triangle budget.
+
+## 13. Biome palettes (draft)
+| Biome | Ground (L*, saturation) | Props | Ambient accents | Avoid |
+|---|---|---|---|---|
+| Containment | cool gray concrete, 25–32, ≤ 10% | off-white panels, muted teal | cold fluorescent white | red alarm floods |
+| Overgrown Labs | dark moss/olive + brown, 20–30, ≤ 25% | pale growths, broken tile | low bioluminescent blue-violet | saturated green or acid yellow (Toxic must pop) |
+| Core | dark steel blue, 15–28, ≤ 20% | gunmetal, cable runs | reactor cyan-white | orange/red reactor glow (surges are hazards, so they use hostile grammar) |
+
+## 14. Animation standard (draft)
+| Class | Method | Minimum states |
+|---|---|---|
+| Players | skinned, one shared biped rig | idle, run (4-way blend), dash, hit (additive), out (collapse), revive-channel, revived, spawn-in, victory, shop idle (~10 clips, 30 fps) |
+| Crowd enemies | MultiMesh + vertex-animation textures (VAT) | move loop (12–24 frames), wind-up (held pose, time-scaled to the telegraph), attack (6–12), recover. Hit flash, spawn and death are shader effects |
+| Mini-bosses, bosses | skinned | per spec; every attack has a wind-up clip ≥ its telegraph |
+
+## 15. Per-instance data for crowds (input for `tech-architect`)
+A MultiMesh instance has COLOR + CUSTOM (8 floats) next to its transform. Proposed layout:
+
+| Field | Range | Packing (proposal) | Drives |
+|---|---|---|---|
+| Animation time | 0–1 normalized | CUSTOM.r | VAT sampling; CPU-driven so freeze, haste and clip changes work (the spike uses global `TIME`, which can't freeze) |
+| Clip index, elite trait (0–6), shielded, marked, palette/variant row (0–15) | small ints and flags | CUSTOM.g as an integer bitfield (< 2²⁴) | VAT row, trait overlay, bubble, "marked for allies", biome variant without a new mesh |
+| Hit flash | 0–1 | CUSTOM.b | 2-frame flash |
+| Dissolve (spawn/death) + wind-up glow | 0–1 each | CUSTOM.a (two 12-bit halves) | spawn-in, death, body glow synced to the telegraph |
+| Burn, chill (1.0 = frozen), jolt, corrode | 0–1 each | COLOR.rgba | status shader states (§10) |
+
+If more is needed, add a per-instance data texture indexed by `INSTANCE_ID`. The final layout belongs to tech-architect.
+
+## 16. Player VFX budget and the iGPU bench (before locking VFX)
+- **Player-VFX screen coverage ≤ 20%** of pixels (assumption to test). When over budget, the newest player effects spawn at reduced opacity, the oldest persistent ones fade, and repeated hits merge. Enemy telegraphs and bullets are exempt and always draw on top.
+- **Bench before any VFX is locked** (integrated GPU, 1280×800, the spike's pessimistic Deck proxy). Scene: 4 players, each with 4 VFX-heavy weapons (2 auras, 1 beam, 1 spray), 300 enemies with statuses on half of them, 2,000 player projectiles, ~150 enemy bullets, 8 telegraphs, 20 friendly patches, ~30 reactions/s, fog on. A second variant uses a power cut; a third uses a boss arena.
+
+| Bar | Pass |
+|---|---|
+| Frame rate | ≥ 60 fps, 1% low ≥ 50 (the spike's baseline is 185 fps) |
+| GPU time | ≤ 12 ms |
+| Player VFX coverage | ≤ 20% at p95 (mask-render pixel count) |
+| Overdraw | no region > 8 layers in > 10% of frames (Godot's overdraw debug view) |
+| Readability | the grayscale + squint test (§3) passes |
+
+- **Output:** the bench also sets the **enemy alive cap**: the highest count where both the squint test and the fps bar pass. It goes to `difficulty-designer`.
+
+## Review notes
