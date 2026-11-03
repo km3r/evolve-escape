@@ -36,7 +36,8 @@ From the tag registry, make "nasty combo" charters: the highest multiplicative s
 ## Bug reports
 Use `docs/templates/bug-report.md`: a title stating the symptom, the build or version, the setup (players, devices, character, build), numbered repro steps, expected vs. actual, how often it happens, severity (S1 crash or blocker → S4 cosmetic), and a seed or replay if available. One bug per file: `docs/qa/bugs/BUG-####-short-name.md`.
 
-## Automation strategy (once an engine is chosen)
+## Automation strategy (engine: Godot 4.7 .NET)
+Proven in the spike: sim rules are tested with xUnit (`dotnet test`); engine-level checks run headless (`godot --headless --path <project> -- --selftest`), with the exit code as the result; determinism is checked by comparing state hashes against golden values. Consider gdUnit4 when scene-level tests are needed.
 Push for: unit tests on rules (damage formula, stacking, economy), headless simulation tests (run N waves with bot inputs and check for no errors and budgets kept), data validation (every content file matches the schema and every tag exists), and a smoke test per build. Propose the frameworks to `tech-architect`.
 
 ## Output style

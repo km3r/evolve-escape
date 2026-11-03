@@ -7,14 +7,11 @@ Decisions that need the user. Agents add entries here instead of deciding big th
 ## Open
 | ID | Question | Blocks | Recommendation | Status |
 |---|---|---|---|---|
-| **Q-001** | Godot or Unity? | all tech work | Decide after the two-engine spike (`tech/spike-plan.md`) | Spike planned |
+| Q-020 | Should the sim core stay on `netstandard2.1` / C# 9 now that Godot is chosen? | sim core, data format (ADR-0003) | Stay for now (keeps a Unity fallback cheap); revisit when real game code starts, since moving to `net8.0` would allow newer C# features | Open |
 | Q-014 | How do mutations work in detail (choices per level, character pools, families or sets, limits)? | progression, characters | See `design/progression.md` §2 | Open |
 | Q-015 | Fusion rules: which pairs fuse, required tiers, how auto + aimed fusions fire, does fusing identical weapons = tier up? | progression, weapons | See `design/progression.md` §3 | Open |
 | Q-016 | Does the shop still sell stat items besides weapons? | economy, shop UX | Yes, but fewer and more build-defining than Brotato's | Open |
 | Q-017 | What can a player do while out until the wave ends? | combat, UI | Light spectator role (see below) | Open |
-
-### Q-001: Godot or Unity
-Both get the same spike (see `tech/engine-evaluation.md`). Unreal was considered and set aside: binary assets that agents can't edit, C++ instead of C#, slow iteration.
 
 ### Q-017: Spectating while out
 Waves last up to ~90 s, so sitting out is short but dull, especially with 4 players. Options: (a) pure spectate, (b) a "ghost" that can nudge pickups toward allies, (c) bet on a teammate surviving for a small bonus. Recommendation: start with (a), add (b) if playtests show boredom.
@@ -24,6 +21,7 @@ Waves last up to ~90 s, so sitting out is short but dull, especially with 4 play
 ## Decided
 | ID | Question | Answer | Date |
 |---|---|---|---|
+| Q-001 | Engine | **Godot 4.7.x .NET (C#)**: ADR-0001 accepted after the spike. Unity half not run. | 2026-11-03 |
 | Q-002 | Target platforms | PC (Steam) + Steam Deck. Consoles maybe later, through a porter. | 2026-11-03 |
 | Q-003 | Max local players | 4 | 2026-11-03 |
 | Q-004 | Art direction | Low-poly 3D, top-down camera | 2026-11-03 |

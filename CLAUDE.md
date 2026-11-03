@@ -8,12 +8,12 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 
 > "Evolve" is a placeholder (it is also the name of a 2015 Turtle Rock game). Pick a real title before anything public.
 
-**Current phase: pre-production.** There is no game code yet. Work happens in `docs/`.
+**Current phase: pre-production.** The engine is chosen. Throwaway prototype code lives in `spike/`; the real game code hasn't started. Design work happens in `docs/`.
 
 ### Decided so far (details in `docs/open-questions.md`)
 - **Platforms:** PC/Steam + Steam Deck (consoles maybe later). **Players:** 1–4 local, one shared screen.
 - **Look:** low-poly 3D, top-down camera. **Language:** C#.
-- **Engine:** Godot vs. Unity, decided by a two-engine spike (ADR-0001). **Accepted:** game rules live in an engine-independent C# sim core (ADR-0002).
+- **Engine:** Godot 4.7.x .NET with C# (ADR-0001). Game rules live in an engine-independent C# sim core (ADR-0002).
 - **Aiming:** each weapon is `auto` or `aimed`; aimed weapons auto-fire at a reduced rate when the right stick is idle.
 - **Progression:** mutations from level-ups (change the character and every weapon sharing a tag) + weapon fusion (two weapons → one, keeping both parents' tags). Recipes hinted.
 - **Co-op:** per-player currency plus shared team pickups. 0 HP = out until the wave ends; everyone out = run over.
@@ -21,6 +21,13 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 - **Online:** Remote Play Together at launch; code built so netcode can be added later.
 
 ---
+
+### Tech stack and commands
+- **Godot 4.7.2 .NET** at `~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\`. Use `Godot_v4.7.2-stable_mono_win64_console.exe` for command-line runs. Windows export templates are installed.
+- **.NET SDK 10.** The sim core currently targets `netstandard2.1` / C# 9 (keeps an engine switch cheap; see Q-020).
+- **Agents work without the editor.** Scenes, resources and shaders are text. Build: `dotnet build`. Test: `dotnet test` (sim) and `<godot> --headless --path <project> -- --selftest` (engine, exit code = result). Export: `<godot> --headless --path <project> --export-release "Windows Desktop" <out.exe>`.
+- **Godot gotchas:** exporting C# needs a `.sln` next to the project; force referenced projects to build optimized (`AdditionalProperties="Configuration=Release"`); editor runs use the newest installed .NET runtime.
+- **Reference implementation:** `spike/` (see `spike/README.md`). It's throwaway, but it shows the working patterns: instanced rendering, input router, bench mode, self-test.
 
 ## How this project is run
 
@@ -33,7 +40,7 @@ A human (the user) is the **creative director**. Specialist subagents in `.claud
 3. **Pillars break ties.** When disciplines conflict, the design pillars in `docs/vision.md` decide, in the order listed. The `game-director` agent arbitrates.
 4. **Every mechanic is registered.** New mechanics, items, weapons, statuses and stats must declare their tags and interactions in `docs/design/interactions.md` before they count as designed. This keeps interacting systems under control.
 5. **Co-op is the default case.** Every spec says how it behaves with 1, 2, 3 and 4 players, including shared-screen and camera effects.
-6. **Numbers live in data, not prose.** Once an engine is picked, tunable values live in data files (format: ADR-0003, to be written) so the balance tools can read them. Design docs explain intent and give ranges; data files hold the actual values.
+6. **Numbers live in data, not prose.** Tunable values live in data files (format: ADR-0003, to be written) so the balance tools can read them. Design docs explain intent and give ranges; data files hold the actual values.
 7. **Record irreversible choices** as ADRs in `docs/decisions/` (engine, language, data format, architecture).
 8. **Keep docs short.** Prefer tables and bullets. Mark guesses with `(assumption)` and unknowns with `TBD:`.
 

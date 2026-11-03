@@ -1,6 +1,6 @@
 # Two-engine spike (throwaway)
 
-Plan: `docs/tech/spike-plan.md`. Decides ADR-0001 (Godot vs. Unity), validates ADR-0002 (sim core).
+Plan: `docs/tech/spike-plan.md`. **Outcome: Godot chosen (ADR-0001 accepted 2026-11-03); sim core validated (ADR-0002).**
 
 Everything here is **throwaway**. The sim core may seed the real one; nothing else carries over.
 
@@ -10,7 +10,7 @@ Everything here is **throwaway**. The sim core may seed the real one; nothing el
 | `sim/Evolve.Sim.Tests` | xUnit tests (`dotnet test`) | 28 passing |
 | `sim/Evolve.Sim.Bench` | Headless stress benchmark and determinism check (.NET 8 + 10) | Phase 1 done |
 | `godot/` | Godot 4.7.2 .NET client (`bench.ps1`, `play.ps1`, `--selftest`) | Phase 2 done (input test and handheld run deferred) |
-| `unity/` | Unity 6.3 LTS client | Phase 3 |
+| `unity/` | Unity 6.3 LTS client | Not run: Godot accepted first |
 | `results/` | Measurements: `sim.md`, `godot.md`, then `unity.md`, `comparison.md` | — |
 
 ## Quick commands

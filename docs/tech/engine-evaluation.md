@@ -1,6 +1,6 @@
 # Engine evaluation
 
-Status: Draft (rescored 2026-11-03 for 3D, C# and online-later) · Owner: tech-architect · Last updated: 2026-11-03
+Status: Done. Godot chosen after the spike (ADR-0001, 2026-11-03) · Owner: tech-architect · Last updated: 2026-11-03
 
 Supports ADR-0001. Facts were checked on 2026-11-02 and 2026-11-03. Re-check versions and terms before the final decision.
 
