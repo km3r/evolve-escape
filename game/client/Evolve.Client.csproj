@@ -1,0 +1,22 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+
+  <!-- Godot client: presentation, input, UI, debug tools. Reads sim state; never owns game rules (ADR-0002). -->
+  <PropertyGroup>
+    <!--
+      Must be a literal: Godot rewrites this element on import if it can't parse it (it replaced an MSBuild
+      property with net8.0). Keep it equal to EvolveTargetFramework in game/Directory.Build.props.
+    -->
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Evolve.Client</RootNamespace>
+    <AssemblyName>Evolve.Client</AssemblyName>
+    <!-- The editor binary loads the Debug build; keep the JIT optimizing so play-tests and benches are fair. -->
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Always build the sim optimized, even when Godot builds this project in Debug (spike lesson). -->
+    <ProjectReference Include="..\sim\Evolve.Core\Evolve.Core.csproj" AdditionalProperties="Configuration=Release" />
+  </ItemGroup>
+
+</Project>

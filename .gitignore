@@ -47,3 +47,7 @@ Desktop.ini
 
 # --- Spike build output (exported games, test kits) ---
 spike/build/
+game/build/
+
+# Godot's backup when it rewrites a .csproj
+*.csproj.old

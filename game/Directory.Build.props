@@ -1,0 +1,11 @@
+<Project>
+  <!-- Shared settings for every C# project under game/ (sim core, tests, runner, Godot client). -->
+  <PropertyGroup>
+    <!-- .NET target for the whole game. Chosen by the M0 Issue 2 check (see ADR-0002 amendment). -->
+    <EvolveTargetFramework>net10.0</EvolveTargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

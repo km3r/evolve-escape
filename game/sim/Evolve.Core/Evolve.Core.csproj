@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Engine-independent game rules (ADR-0002). Must never reference Godot.
+    Content is loaded from JSON packs (ADR-0003); new kinds of things go into registries, new logic into plug-ins.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(EvolveTargetFramework)</TargetFramework>
+    <RootNamespace>Evolve.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Evolve.Core.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -53,3 +53,8 @@ What would change it: if the spike shows that our own collision or pathing costs
 With Godot chosen (ADR-0001), the user decided (Q-020) that the **real** sim core drops Unity compatibility: it targets the same .NET version as the Godot project and uses modern C#. The decision itself is unchanged: there are still no engine types in the sim core. An engine switch would now need small source changes (language features), not a rewrite.
 
 **Check at project start:** Godot 4.7 targets `net8.0` by default, and .NET 8 support ends in November 2026. Test whether the Godot project, the sim core and the release export work on `net10.0` (current LTS); if so, use it.
+
+### .NET target result (M0 Issue 2, 2026-11-03)
+**.NET 10 (10.0.14) for everything**: sim core, tests, runner and Godot client. Verified: `dotnet test`, the Godot headless self-test, the release export (it bundles the .NET 10 runtime), and the exported build's self-test all pass.
+
+Gotcha: Godot rewrites a client `<TargetFramework>` it can't parse (an MSBuild property) to `net8.0` on import, which then breaks the build against the net10 sim. The client `.csproj` therefore uses a literal `net10.0` kept equal to `EvolveTargetFramework` in `game/Directory.Build.props`.

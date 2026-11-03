@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Headless runner (PRD module 14): smoke now; validate, run (bots), bench and golden checks in later M0 issues. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(EvolveTargetFramework)</TargetFramework>
+    <AssemblyName>evolve-runner</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\sim\Evolve.Core\Evolve.Core.csproj" />
+  </ItemGroup>
+
+</Project>

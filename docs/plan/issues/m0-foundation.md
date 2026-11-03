@@ -4,22 +4,22 @@ Parent PRD: `docs/plan/first-playable-prd.md` · Milestone outline: `docs/plan/m
 
 Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 is the only HITL issue. While it waits for approval, issues 2, 4, 5, 11 and 12 can proceed. **Expandability is a cross-cutting requirement** (PRD: Extensibility): every issue keeps stats, tags, elements, reactions, wave types and rewards in data registries and adds new behaviour through registered plug-ins; Issue 14 proves it.
 
-| # | Title | Type | Blocked by |
-|---|---|---|---|
-| 1 | ADR-0003: content data format | HITL | — |
-| 2 | Walking skeleton | AFK | — |
-| 3 | First content round-trip | AFK | 1, 2 |
-| 4 | Commands and replay | AFK | 2 |
-| 5 | Input for 4 slots | AFK | 4 |
-| 6 | Content validator CLI | AFK | 3 |
-| 7 | Stats and damage formula | AFK | 3 |
-| 8 | Effects skeleton | AFK | 7 |
-| 9 | Camera per style guide | AFK | 3 |
-| 10 | Instanced rendering port | AFK | 3 |
-| 11 | Bot runner | AFK | 4 |
-| 12 | Debug console skeleton | AFK | 4 |
-| 13 | Bench mode | AFK | 10 |
-| 14 | Expandability proof + extension guide | AFK | 8, 11 |
+| # | Title | Type | Blocked by | Status |
+|---|---|---|---|---|
+| 1 | ADR-0003: content data format | HITL | — | **Drafted, awaiting user approval** (`docs/decisions/0003-content-data-format.md`) |
+| 2 | Walking skeleton | AFK | — | **Done** 2026-11-03 (.NET 10; build, tests, self-test, export all pass) |
+| 3 | First content round-trip | AFK | 1, 2 | — |
+| 4 | Commands and replay | AFK | 2 | — |
+| 5 | Input for 4 slots | AFK | 4 | — |
+| 6 | Content validator CLI | AFK | 3 | — |
+| 7 | Stats and damage formula | AFK | 3 | — |
+| 8 | Effects skeleton | AFK | 7 | — |
+| 9 | Camera per style guide | AFK | 3 | — |
+| 10 | Instanced rendering port | AFK | 3 | — |
+| 11 | Bot runner | AFK | 4 | — |
+| 12 | Debug console skeleton | AFK | 4 | — |
+| 13 | Bench mode | AFK | 10 | — |
+| 14 | Expandability proof + extension guide | AFK | 8, 11 | — |
 
 ---
 

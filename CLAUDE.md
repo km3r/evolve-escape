@@ -28,7 +28,8 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 
 ### Tech stack and commands
 - **Godot 4.7.2 .NET** at `~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\`. Use `Godot_v4.7.2-stable_mono_win64_console.exe` for command-line runs. Windows export templates are installed.
-- **.NET SDK 10.** The real sim core will use **modern C#** on the same .NET version as the Godot project (Q-020, decided; it's no longer kept Unity-compatible). The spike's sim stays on `netstandard2.1` / C# 9 because it's throwaway.
+- **.NET 10 everywhere** (verified in M0 Issue 2): modern C# in the sim core and the Godot client. The client `.csproj` needs a **literal** `net10.0` (Godot rewrites anything it can't parse to `net8.0`). The spike's sim stays on `netstandard2.1` / C# 9 because it's throwaway.
+- **The real game is in `game/`** (see `game/README.md` for every command): `sim/` (rules), `tools/Evolve.Runner` (headless), `content/` (JSON packs, ADR-0003), `client/` (Godot). Agents can take screenshots with `-- --screenshot <png>` to check visuals.
 - **Agents work without the editor.** Scenes, resources and shaders are text. Build: `dotnet build`. Test: `dotnet test` (sim) and `<godot> --headless --path <project> -- --selftest` (engine, exit code = result). Export: `<godot> --headless --path <project> --export-release "Windows Desktop" <out.exe>`.
 - **Godot gotchas:** exporting C# needs a `.sln` next to the project; force referenced projects to build optimized (`AdditionalProperties="Configuration=Release"`); editor runs use the newest installed .NET runtime.
 - **Reference implementation:** `spike/` (see `spike/README.md`). It's throwaway, but it shows the working patterns: instanced rendering, input router, bench mode, self-test.
