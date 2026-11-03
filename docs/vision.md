@@ -16,7 +16,7 @@ Note: Brotato already has local co-op (added in 2024), so co-op alone is **not**
 
 ## What makes us different
 1. **Second-stick aiming.** Some weapons are aimed by hand. The split between auto and aimed is a build decision *and* a decision about where each player spends attention. One player can run a full-auto "chill" build next to a friend playing a precision aimed build.
-2. **Mutations + weapon fusion.** Level-ups mutate your character, and each mutation changes every weapon sharing its tag. In the shop, two weapons fuse into a new one that carries both parents' tags, so it catches more of your mutations. Character growth and weapon growth feed each other. See `design/progression.md`.
+2. **Mutations + weapon fusion.** Level-ups inject serums and install implants (up to four, visible on your character), and each mutation changes every weapon sharing its tag. In the shop, specific weapon pairs fuse into an Evolved weapon that usually keeps both parents' tags, so it catches more of your mutations. Character growth and weapon growth feed each other. See `design/progression.md`.
 3. **Levels and bosses with more depth.** Waves have mixed objectives (survive, purge, hunt, hold, lockdown, escape), players vote at branching choice points, and each biome has a mini-boss and a biome boss that change the arena, use co-op mechanics and have learnable patterns.
 
 ## Pillars (priority order, used to break ties)

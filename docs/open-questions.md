@@ -7,8 +7,7 @@ Decisions that need the user. Agents add entries here instead of deciding big th
 ## Open
 | ID | Question | Blocks | Recommendation | Status |
 |---|---|---|---|---|
-| **Q-014** | How do mutations work in detail (choices per level, character pools, families or sets, limits; do levels also give stat points)? | progression, characters | See `design/progression.md` §2 | Open (next up) |
-| **Q-015** | Fusion rules: which pairs fuse, required tiers, how auto + aimed fusions fire, does fusing identical weapons = tier up? | progression, weapons | See `design/progression.md` §3 | Open (next up) |
+| Q-049 | How many base weapons at launch? Each has 2–3 fusion partners, so this also sets the number of Evolved weapons (~1.25× the base count) | content scope, art | ~30 base weapons (≈35–45 Evolved); grow in updates | Open |
 
 Smaller numbers (tax rates, channel times, dash distances, prices) are not user questions. The owning agent proposes them and the balance-analyst tunes them.
 
@@ -30,6 +29,8 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-011 | 0 HP rule | Out; a teammate can revive mid-wave by spending a **team revive charge**; otherwise back at wave end. Everyone out at once = run over. *Updated from "out until wave end".* | 2026-11-03 |
 | Q-012 | User's coding background | Comfortable with C# | 2026-11-03 |
 | Q-013 | Engine-independent C# sim core? | Yes: ADR-0002 accepted | 2026-11-03 |
+| Q-014 | Mutations | Levels alternate stat pick / mutation pick (~10 mutations per run, each big). 3 offers + paid reroll. **Serums** (unlimited) and **implants** (one per body slot: Head, Arms, Torso, Legs; visible). Some trade-offs. Families with set bonuses at 2 and 3. Element mutations only fill weapons without an element. Offers from a shared pool weighted to the character, plus a few exclusives. | 2026-11-03 |
+| Q-015 | Fusion | **Specific recipes only**, 2–3 partners per weapon; both tier 2+ plus a fee; two copies of a weapon combine to tier up; no re-fusion; each recipe decides tags; auto + aimed → hybrid; result is a top **Evolved** tier that grows through mutations | 2026-11-03 |
 | Q-016 | Shop stock besides weapons | A moderate number of items: some plain stat items, some build-defining rule items (between Brotato's many small items and a few big ones) | 2026-11-03 |
 | Q-017 | What a player does while out | Spectates | 2026-11-03 |
 | Q-018 | Steam Deck for testing? | No Deck. Windows handheld as the handheld test device (run deferred). | 2026-11-03 |

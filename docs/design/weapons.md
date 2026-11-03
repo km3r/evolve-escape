@@ -43,18 +43,20 @@ Reactions (applying a second element to an affected enemy):
 | Thermal + Toxic | **Combust** | explosion that spreads burn |
 | Shock + Toxic | **Conduct** | corrosion jumps along shock chains |
 | Thermal + Cryo | **Thermal shock** | armor break |
+| Thermal + Shock | **Overload** (proposal) | EMP burst: brief stun, strips shields |
+| Cryo + Toxic | **Frostbite** (proposal) | lingering acid-ice patch that slows and corrodes |
 
 Reactions are the backbone of **cross-player combos** (`coop.md`) and also work within one player's build. Every element and reaction needs its own readable visual and sound (`art-director`, `audio-designer`).
 
 ## Weapon progression
-- Tiers (common → legendary), from the shop.
-- **Fusion** (two weapons → a new one with both parents' tags; same weapon twice = tier up; details in Q-015).
+- Tiers 1–4 (common → legendary), from the shop. Two copies of the same weapon combine into one tier higher.
+- **Fusion** (decided, Q-015): only **specific recipe pairs** fuse (2–3 partners per weapon), both at tier 2+, for a fee. The result is a hand-made **Evolved** weapon (a top tier of its own that doesn't fuse again). Each recipe decides which tags and elements it keeps. Auto + aimed parents make a hybrid. Details: `progression.md` §4.
 - **Mutations** change weapons by tag (`progression.md`).
 
 ## Open / TBD
-- *Decided:* a weapon carries at most one element, **except fused weapons**, which keep both parents' elements and can trigger reactions alone (Q-040).
+- *Decided:* a weapon carries at most one element, **except Evolved weapons whose recipe keeps both parents' elements**; those can trigger reactions alone (Q-040, Q-015).
 - *Decided:* a few rare "bridge" mutations (aimed hits buff autos, or vice versa) make mixed builds viable (Q-045).
 - How the universal dash interacts with weapons (dash-attacks? reload on dash?).
-- 4 elements make 6 pairs, but only 4 reactions are drafted. Cryo + Toxic and Thermal + Shock need a reaction, or a deliberate "no reaction" (systems-designer, with Q-014/Q-015 work).
+- Overload and Frostbite are proposals filling the last two element pairs; confirm in a paper test.
 
 ## Review notes

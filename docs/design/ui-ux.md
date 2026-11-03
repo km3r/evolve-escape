@@ -38,7 +38,8 @@ See the `ui-ux-designer` agent prompt: colorblind modes, remapping, hold/toggle,
 **Who sets what (decided, Q-043):** input settings (aim-assist strength, remapping, hold/toggle, stick deadzones) are per player; visual settings (shake, flashes, colorblind mode, text size, damage numbers) are global, since it's one shared screen.
 
 ## Open / TBD
-- The shop must support 4 players at once (Q-003, decided), including mutation picks and fusion previews (`progression.md`).
+- The shop must support 4 players at once (Q-003, decided), including fusion previews and recipe hints (`progression.md`).
+- Level-up screens: a stat pick (odd levels) or a mutation pick (even levels; serums and implants), with the 4 implant body slots shown and a confirm step before replacing one.
 - Recipe hints: how to show "fuses with a `blade` weapon" on a small card.
 - Minimum text size for TV distance (test at 720p and on Steam Deck).
 - Damage number defaults.

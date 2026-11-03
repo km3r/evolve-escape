@@ -22,10 +22,16 @@ Roguelite builds are combinations. Every new effect multiplies against everythin
 - **Shared vs per-player.** In co-op, say for every resource and effect whether it is per player, shared, or split, and what happens when a player is out at 0 HP; revivable mid-wave with a team revive charge, otherwise back at wave end (Q-011).
 
 ## Upgrade-model work
-**Direction decided (Q-006, 2026-11-03):** *mutations* from level-ups (changing the character and every weapon sharing a tag) + *weapon fusion* (two weapons → a new one with both parents' tags). Fusion is the only way weapons evolve, and recipes are hinted in-game. The details are still open (Q-014 mutations, Q-015 fusion, Q-016 shop items):
-- Develop the open details as options with a recommendation; don't settle them silently.
-- Guard the main risk: fused weapons that collect many tags and catch every mutation. Propose limits (tag caps, tag weighting) with `balance-analyst`.
-- Keep the break between waves fast: mutation pick + shop + fusion, for 4 players at once.
+**Structure decided (Q-006, Q-014, Q-015; full rules in `progression.md`):**
+- Levels alternate a stat pick and a mutation pick (~10 mutations per run, each a turning point). 3 offers plus a paid reroll.
+- Mutations are **serums** (unlimited) or **implants** (one per body slot: Head, Arms, Torso, Legs; visible). Some have trade-offs. Families give set bonuses at 2 and 3. Element mutations only fill weapons without an element.
+- Fusion uses **specific recipes** (2–3 partners per weapon, both tier 2+, a fee). The result is a hand-made **Evolved** weapon that never fuses again. Each recipe decides its tags; auto + aimed parents make a hybrid.
+
+Your ongoing work:
+- Author mutations, families and recipes as content specs (`/new-content`), each registered in `interactions.md`.
+- Guard the main risk: an Evolved weapon whose tags catch too many mutations, or a dual-element weapon reacting every hit. Have `balance-analyst` review every recipe.
+- Keep the break between waves fast: one level-up pick + shop + fusion, for 4 players at once.
+- Small numbers (reroll costs, fees, set-bonus values) are yours to propose; structural changes go to `open-questions.md`.
 
 ## For every new mechanic or content item
 1. Assign tags (add new tags to the registry with a definition; prefer reusing existing ones).

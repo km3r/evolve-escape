@@ -12,9 +12,12 @@ Effects refer to **tags**, never to specific item names. Reuse tags before addin
 | `auto` | weapon | Picks its own targets and fires without input |
 | `aimed` | weapon | Fires toward the right-stick direction; falls back to auto at reduced rate when idle (Q-005) |
 | `hybrid` | weapon | Fused from an `auto` and an `aimed` parent: fires automatically, with an aimed bonus when you aim |
-| `fused` | weapon | Created by fusion; carries all tags of both parents (cap TBD, see `progression.md` §6) |
-| `mutation` | effect | Gained at level-up; changes the character and/or all weapons with a given tag |
-| `family:<x>` | mutation | Mutation family (e.g. `family:venom`); set bonuses at 2/4/6 (draft, Q-014) |
+| `fused` | weapon | Alias of `evolved`. Tags and elements are set per recipe (usually both parents') |
+| `mutation` | effect | Gained at even level-ups; changes the character and/or all weapons with a given tag |
+| `serum` | mutation | Unlimited kind of mutation: stats, tag modifiers, element fills |
+| `implant:<slot>` | mutation | Big mutation in a body slot: `head`, `arms`, `torso`, `legs`; one per slot |
+| `evolved` | weapon | Result of a fusion recipe; top tier; never fuses again |
+| `family:<x>` | mutation | Mutation family (e.g. `family:cryo-line`); set bonuses at 2 and 3 (decided) |
 | `melee` | weapon | Hits within a short range of the player, no projectile |
 | `projectile` | weapon, enemy attack | Spawns objects that travel |
 | `beam` | weapon, enemy attack | Instant line or continuous ray |
@@ -84,7 +87,9 @@ One row per pair of things that affect each other. Add rows when content is spec
 |---|---|---|---|---|---|
 | `aimed` weapon idle | `auto` targeting | Aimed falls back to auto at a penalty | override | penalty value TBD (start −40% rate) | Decided (Q-005) |
 | `mutation` (tag X) | weapon with tag X | Mutation effect applies to that weapon | additive pool unless the mutation says "more" | — | Decided (Q-006) |
-| fusion | parent tags | `fused` weapon inherits the union of both parents' tags | union | tag cap TBD | Proposed |
+| fusion | parent tags | `evolved` weapon gets the tags its recipe defines (usually both parents') | per recipe | every recipe reviewed by balance-analyst | Decided (Q-015) |
+| element mutation | weapon element | Fills an element only on weapons that have none | fill-empty | never a second element | Decided (Q-014) |
+| dual-element weapon | reactions | An Evolved weapon with two elements can trigger reactions alone | trigger | reaction cooldown per target (proposal) | Risk: watch |
 | `fused` weapon with many tags | many `mutation`s | Catches every matching mutation | stacks per formula order | possible tag cap or tag weighting | Risk: watch |
 | `on-kill` effects | `summon` kills | Summon kills count for the owner | trigger | summon proc coeff | Proposed |
 | `on-hit` effects | proc-spawned hits | Can chain | trigger | coeff × 0.5, depth 3 | Proposed |

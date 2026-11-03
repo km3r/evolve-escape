@@ -10,7 +10,7 @@ You are escaped **test subjects** fighting your way out of a research facility: 
 |---|---|---|
 | Moment | move, dash, aim / let autos work, read telegraphs, grab currency | seconds |
 | Wave | one objective (see below) against ramping spawns | ~30–90 s (variable by type) |
-| Between waves | mutation picks for level-ups → shop → (at choice points) vote on the next branch → ready up | ~30–60 s |
+| Between waves | level-up picks (stat or mutation, alternating) → shop (buy, combine, fuse) → (at choice points) vote on the next branch → ready up | ~30–60 s |
 | Biome | 6 waves with 2 choice points (decided, Q-037): a mini-boss wave mid-biome and a biome boss at the end | ~10 min |
 | Run | 3 biomes; the third biome's boss is the final boss | ~30 min |
 | Between runs | unlocks only (characters, weapons, items, mutations, difficulty): **no permanent power** | — |
@@ -64,7 +64,7 @@ Voting: each player picks on a short timer (~10 s); majority wins and ties are b
 - **XP goes to every player equally on each kill**, with nothing to pick up. Nobody falls behind on levels; support builds aren't punished.
 - **Currency drops as pickups** and is per player (whoever collects it). Uncollected currency gets pulled in at wave end.
 - **Shared team pickups:** heals for everyone nearby, rerolls (Q-008). Revive charges are never dropped; see below.
-- Level-ups give mutation picks between waves (`progression.md`).
+- Level-ups alternate between a stat pick and a mutation pick (serum or implant), made between waves (`progression.md`).
 
 ## Healing (decided: all four sources)
 1. **Stats:** HP regen and lifesteal (build investment).

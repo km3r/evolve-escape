@@ -16,7 +16,7 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 - **Look:** low-poly 3D, top-down camera. **Language:** C#.
 - **Engine:** Godot 4.7.x .NET with C# (ADR-0001). Game rules live in an engine-independent C# sim core (ADR-0002).
 - **Aiming:** each weapon is `auto` or `aimed`; aimed weapons auto-fire at a reduced rate when the right stick is idle.
-- **Progression:** mutations from level-ups (change the character and every weapon sharing a tag) + weapon fusion (two weapons → one, keeping both parents' tags). Recipes hinted.
+- **Progression:** levels alternate stat pick / mutation pick (~10 mutations per run). Mutations are serums (unlimited) or implants (4 body slots, visible); families with 2/3 set bonuses; some trade-offs. Fusion: specific recipe pairs (2–3 partners per weapon, tier 2+, fee) → Evolved top-tier weapon, never re-fused; recipes hinted.
 - **Co-op:** medium depth (proximity, support, cross-player element combos, trading). Per-player currency; XP to everyone; shared pickups. 0 HP = out; revive mid-wave with a run-wide team revive charge (1/2/3/3), else spectate until wave end; everyone out = run over.
 - **Run:** ~30 min, 3 biomes × 6 waves with mixed objectives, 2 choice points per biome (vote), a mini-boss and a biome boss. Shop after every wave; trading only at the Exchange branch (taxed).
 - **Combat:** universal dash (short, with i-frames); medium enemy bullet density; 4 base weapon slots; four weapon families; 4 elements with reactions (two on one weapon only via fusion); friendly fire off.

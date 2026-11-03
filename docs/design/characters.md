@@ -62,7 +62,7 @@ Roles are a lean, not a lock: any character can run any build. They help a co-op
 Base **4 slots**; some characters have more or fewer (a rule lever; e.g. a specialist with 2 slots and +damage).
 
 ## Leveling up
-XP comes from every kill and goes to everyone equally. Each level gives a mutation pick between waves (`progression.md`). Whether levels also give small stat points is TBD (Q-014).
+XP comes from every kill and goes to everyone equally. Levels alternate (decided): **odd levels give a stat pick** (1 of 3), **even levels give a mutation pick** (1 of 3 serums or implants), so ~20 levels give ~10 stat picks and ~10 mutations per run (`progression.md`).
 
 ## Balance between characters
 - Each character is balanced to be **viable on Normal solo** and to contribute to a 4-player team.
@@ -75,6 +75,6 @@ XP comes from every kill and goes to everyone equally. Each level gives a mutati
 - **Research data** (between-runs currency, name TBD): earned every run, spent in a hub or menu on characters, weapons, items and cosmetics.
 
 ## Open / TBD
-Exact stat list and names · starter set · challenge list · whether levels give stat points.
+Exact stat list and names · challenge list · character-exclusive mutations per character.
 
 ## Review notes

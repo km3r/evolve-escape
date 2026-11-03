@@ -24,9 +24,15 @@ Use these terms in every doc. If a term is missing, add it here instead of inven
 | Ascension | A stackable difficulty level unlocked after a win | heat, danger |
 | Research data | The between-runs unlock currency (name TBD) | meta currency |
 | Biome | A themed group of waves sharing arenas and an enemy roster, ending in a boss (3 per run) | world, act |
-| Mutation | A trait chosen at level-up that changes the character and all weapons with a matching tag | perk, trait |
-| Mutation family | A group of related mutations with set bonuses (draft) | set, class |
-| Fusion | Combining two weapons into a new one in the shop; the result keeps both parents' tags | merge, craft |
+| Mutation | A trait chosen at even level-ups that changes the character and all weapons with a matching tag; a serum or an implant | perk, trait |
+| Serum | An unlimited kind of mutation: stats, tag modifiers, element fills | |
+| Implant | A big mutation that takes a body slot (Head, Arms, Torso, Legs); visible on the character | augment |
+| Stat pick | The odd-level reward: 1 of 3 stat boosts | |
+| Mutation family | A group of related mutations with set bonuses at 2 and 3 | set, class |
+| Fusion | Fusing a specific recipe pair of weapons (both tier 2+) into an Evolved weapon, for a fee | merge, craft |
+| Recipe | A pair of weapons that can fuse, and its result | |
+| Evolved weapon | The result of a fusion; a top tier above tier 4 that never fuses again | fused weapon |
+| Combine | Two copies of the same weapon becoming one tier higher | merge |
 | Hybrid weapon | A fusion of an auto and an aimed weapon | |
 | Out | A player at 0 HP. Revived mid-wave with a revive charge, or returns at wave end | dead, downed |
 | Sim core | The engine-independent C# library holding the game rules (ADR-0002) | backend |
