@@ -1,0 +1,32 @@
+using System;
+using Evolve.Core.Simulation;
+
+namespace Evolve.Core.Scenes;
+
+/// <summary>
+/// Fixed M0 test scenes shared by the runner, the client and tests, so they all run the same thing.
+/// Replaced by real waves (Encounters, M1–M3).
+/// </summary>
+public static class DemoScenes
+{
+    /// <summary>One player with the Security SMG, surrounded by a ring of crawlers.</summary>
+    public static WorldSetup CrawlerRing(int count = 12, float radius = 6f, ulong seed = 1) => new()
+    {
+        PlayerCount = 1,
+        PlayerWeapons = ["weapon/security-smg"],
+        Enemies = Ring("enemy/crawler", count, radius),
+        Seed = seed,
+    };
+
+    public static EnemySpawn[] Ring(string enemy, int count, float radius)
+    {
+        var spawns = new EnemySpawn[count];
+        for (int i = 0; i < count; i++)
+        {
+            // Precomputed with doubles once at setup; identical on every runtime for the same inputs.
+            double a = 2.0 * Math.PI * i / count;
+            spawns[i] = new EnemySpawn(enemy, (float)(Math.Cos(a) * radius), (float)(Math.Sin(a) * radius));
+        }
+        return spawns;
+    }
+}

@@ -1,0 +1,54 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using Evolve.Core.Simulation;
+
+namespace Evolve.Core.Replay;
+
+/// <summary>
+/// A replay: the content fingerprint, the world setup (with seed), every command change, and periodic state hashes.
+/// Playing the commands back on the same content must reproduce every checkpoint hash (PRD story 55).
+/// </summary>
+public sealed record ReplayData
+{
+    public const int CurrentFormat = 1;
+
+    public int Format { get; init; } = CurrentFormat;
+    public required string ContentFingerprint { get; init; }
+    public required WorldSetup Setup { get; init; }
+    /// <summary>Number of completed ticks.</summary>
+    public required int EndTick { get; init; }
+    /// <summary>Only changes are stored: a slot's command applies until its next change.</summary>
+    public required List<CommandChange> Commands { get; init; }
+    public required List<Checkpoint> Checkpoints { get; init; }
+    public string? Note { get; init; }
+}
+
+/// <summary>From <see cref="Tick"/> on, slot <see cref="Slot"/> sends this command.</summary>
+public sealed record CommandChange(int Tick, int Slot, float MoveX, float MoveY, float AimX, float AimY, uint Buttons)
+{
+    public PlayerCommand ToCommand() => new(MoveX, MoveY, AimX, AimY, Buttons);
+}
+
+/// <summary>State hash after <see cref="Tick"/> completed ticks.</summary>
+public sealed record Checkpoint(int Tick, string Hash);
+
+public static class ReplayFile
+{
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = false,
+    };
+
+    public static void Save(string path, ReplayData replay)
+    {
+        string? dir = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (dir != null) Directory.CreateDirectory(dir);
+        File.WriteAllText(path, JsonSerializer.Serialize(replay, Json));
+    }
+
+    public static ReplayData Load(string path) =>
+        JsonSerializer.Deserialize<ReplayData>(File.ReadAllText(path), Json)
+        ?? throw new InvalidDataException($"replay file '{path}' is empty");
+}

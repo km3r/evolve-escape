@@ -8,8 +8,8 @@ Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 (the onl
 |---|---|---|---|---|
 | 1 | ADR-0003: content data format | HITL | — | **Done** 2026-11-03 (ADR-0003 accepted) |
 | 2 | Walking skeleton | AFK | — | **Done** 2026-11-03 (.NET 10; build, tests, self-test, export all pass) |
-| 3 | First content round-trip | AFK | 1, 2 | — |
-| 4 | Commands and replay | AFK | 2 | — |
+| 3 | First content round-trip | AFK | 1, 2 | **Done** 2026-11-03 (JSON → validate → sim → Godot; 24 sim tests) |
+| 4 | Commands and replay | AFK | 2 | **Done** 2026-11-03 (replays verified across runner and Godot; crash bundles) |
 | 5 | Input for 4 slots | AFK | 4 | — |
 | 6 | Content validator CLI | AFK | 3 | — |
 | 7 | Stats and damage formula | AFK | 3 | — |

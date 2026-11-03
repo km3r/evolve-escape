@@ -1,0 +1,90 @@
+using Evolve.Core.Content;
+
+namespace Evolve.Core.Tests;
+
+/// <summary>Locates the real content folder and builds throwaway packs for error-case tests.</summary>
+internal static class TestContent
+{
+    private static readonly Lazy<string> Root = new(FindContentRoot);
+    private static readonly Lazy<ContentSet> BaseSet = new(() =>
+    {
+        LoadResult r = ContentLoader.Load(Root.Value);
+        if (!r.Ok) throw new InvalidOperationException("base content failed to load:\n" + r.Report);
+        return r.Content!;
+    });
+
+    /// <summary>The repo's game/content folder.</summary>
+    public static string ContentRoot => Root.Value;
+
+    /// <summary>The real base content, loaded once.</summary>
+    public static ContentSet Base => BaseSet.Value;
+
+    public static string BaseTagsJson => File.ReadAllText(Path.Combine(ContentRoot, "base", "registries", "tags.json"));
+
+    private static string FindContentRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null)
+        {
+            string candidate = Path.Combine(dir.FullName, "content", "manifest.json");
+            if (File.Exists(candidate) && File.Exists(Path.Combine(dir.FullName, "Directory.Build.props")))
+                return Path.Combine(dir.FullName, "content");
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException("could not find game/content above " + AppContext.BaseDirectory);
+    }
+}
+
+/// <summary>A temporary content folder with one or more packs. Disposed = deleted.</summary>
+internal sealed class TempContent : IDisposable
+{
+    private readonly List<string> _packs = [];
+
+    public TempContent()
+    {
+        Root = Path.Combine(Path.GetTempPath(), "evolve-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Root);
+    }
+
+    public string Root { get; }
+
+    /// <summary>Add a pack. <paramref name="files"/> maps a pack-relative path (e.g. "weapons/x.json") to JSON text.</summary>
+    public TempContent Pack(string name, Dictionary<string, string> files, bool withBaseTags = true, string[]? dependsOn = null)
+    {
+        string dir = Path.Combine(Root, name);
+        Directory.CreateDirectory(dir);
+        string deps = string.Join(",", (dependsOn ?? []).Select(d => $"\"{d}\""));
+        File.WriteAllText(Path.Combine(dir, "pack.json"), $"{{\"id\":\"{name}\",\"version\":\"0.0.1\",\"contentFormat\":1,\"dependsOn\":[{deps}]}}");
+        if (withBaseTags)
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "registries"));
+            File.WriteAllText(Path.Combine(dir, "registries", "tags.json"), TestContent.BaseTagsJson);
+        }
+        foreach ((string rel, string json) in files)
+        {
+            string path = Path.Combine(dir, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, json);
+        }
+        _packs.Add(name);
+        File.WriteAllText(Path.Combine(Root, "manifest.json"),
+            $"{{\"format\":1,\"packs\":[{string.Join(",", _packs.Select(p => $"\"{p}\""))}]}}");
+        return this;
+    }
+
+    public LoadResult Load() => ContentLoader.Load(Root);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(Root, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    // ---- JSON builders for tests ----
+
+    public static string Weapon(string name, float damage = 4, string tags = "\"mode:auto\",\"family:firearm\",\"delivery:projectile\",\"tier:1\"",
+                                float range = 11, float aps = 6, string extra = "") =>
+        $"{{\"id\":\"weapon/{name}\",\"display\":\"{name}\",\"tags\":[{tags}],\"stats\":{{\"damage\":{damage},\"attacksPerSecond\":{aps},\"range\":{range}}}{extra}}}";
+
+    public static string Enemy(string name, float hp = 20, string extra = "") =>
+        $"{{\"id\":\"enemy/{name}\",\"display\":\"{name}\",\"stats\":{{\"hp\":{hp},\"radius\":0.4}}{extra}}}";
+}
