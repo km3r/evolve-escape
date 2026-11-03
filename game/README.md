@@ -6,7 +6,7 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 |---|---|
 | `sim/Evolve.Core` | Game rules: plain C#, no Godot (ADR-0002) |
 | `sim/Evolve.Core.Tests` | xUnit tests for the sim |
-| `tools/Evolve.Runner` | Headless runner (`evolve-runner`): `smoke`, `replay <file>`; validate, bot runs, bench later |
+| `tools/Evolve.Runner` | Headless runner (`evolve-runner`): `validate`, `smoke`, `replay <file>`; bot runs and bench later |
 | `tools/export.ps1` | Exports the Windows build, copies `content/` next to the exe, runs the exported self-test |
 | `content/` | Content packs as JSON (ADR-0003, accepted) |
 | `client/` | Godot 4.7 .NET project: presentation, input, UI |
@@ -19,17 +19,23 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 $godot = "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
 
 dotnet test game/Evolve.slnx                                                  # sim tests
+dotnet run --project game/tools/Evolve.Runner -c Release -- validate          # list every content error (exit 1 on errors)
 dotnet run --project game/tools/Evolve.Runner -c Release -- smoke             # content round-trip + replay check
 dotnet run --project game/tools/Evolve.Runner -c Release -- replay <file>     # verify a replay (exit 0 = all checkpoints match)
 dotnet build game/client/Evolve.Client.csproj                                 # client C# build
 & $godot --headless --path game/client --import                               # first run / after adding assets
 & $godot --headless --path game/client -- --selftest                          # engine smoke test (exit 0 = pass)
-& $godot --path game/client -- --screenshot shot.png --screenshot-at 2        # windowed run + one screenshot
+& $godot --path game/client                                                   # join screen: A / Enter to join, Start / Enter to begin
+& $godot --path game/client -- --demo --overlay --item item/ballistics-chip   # scripted P1, F3 overlay (stats + damage breakdown), test item
+& $godot --path game/client -- --demo --screenshot shot.png --screenshot-at 2 # windowed run + one screenshot
+& $godot --path game/client -- --content <dir>                                # use another content folder (e.g. a broken copy)
 & $godot --path game/client -- --replay <file>                                # watch a replay (verified first)
 pwsh game/tools/export.ps1                                                    # export + copy content + exported self-test
 ```
 
 - The client saves a replay of every play session on exit, to `%APPDATA%/Godot/app_userdata/Evolve/replays/last.replay.json`.
 - A sim crash writes a crash bundle (`crash.log` + `replay.json`): the client writes it to `%APPDATA%/Godot/app_userdata/Evolve/crashes/`, the runner to `game/build/crashes/`. Exit code 3.
-- Content is found next to the exe (exported builds) or in `game/content/` (editor runs, runner).
+- Content is found next to the exe (exported builds) or in `game/content/` (editor runs, runner), unless `--content` is given.
+- Invalid content: dev builds show the error list and don't start (headless: exit 2); release builds load the last valid content (cached after every good load) and log why.
+- Controls: pad LT dash, RT focus/fire, LB interact, RB reserved; keyboard WASD, Space dash, E interact, mouse aims while the left button is held. An unplugged pad pauses until it reconnects.
 - Exit codes everywhere: 0 ok, 1 check failed, 2 bad content or arguments, 3 sim crash.

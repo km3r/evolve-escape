@@ -28,6 +28,7 @@ public static class ContentLoader
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         ReadCommentHandling = JsonCommentHandling.Disallow,
         AllowTrailingCommas = false,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
     };
 
     /// <summary>Content folders a pack may contain, and the ID kind each one holds.</summary>
@@ -35,7 +36,12 @@ public static class ContentLoader
     {
         ["weapons"] = "weapon",
         ["enemies"] = "enemy",
+        ["items"] = "item",
     };
+
+    /// <summary>Stat roles the damage formula can't work without.</summary>
+    private static readonly StatRole[] RequiredRoles =
+        [StatRole.Damage, StatRole.CritChance, StatRole.CritMultiplier, StatRole.AttackSpeed];
 
     /// <summary>Folders that are part of the format but not content kinds (or not supported yet, which is a warning).</summary>
     private static readonly HashSet<string> NonContentFolders = ["registries", "presentation", "schemas"];
@@ -54,8 +60,12 @@ public static class ContentLoader
         var tags = new TagRegistry();
         var weapons = new SortedDictionary<string, WeaponDef>(StringComparer.Ordinal);
         var enemies = new SortedDictionary<string, EnemyDef>(StringComparer.Ordinal);
+        var items = new SortedDictionary<string, ItemDef>(StringComparer.Ordinal);
         var weaponFiles = new Dictionary<string, string>();
         var enemyFiles = new Dictionary<string, string>();
+        var itemFiles = new Dictionary<string, string>();
+        var statDefs = new List<(StatDef Stat, string File)>();
+        var damageRules = new DamageRulesDef();
         var loadedPacks = new List<string>();
 
         // Pass 1: packs, registries and raw content.
@@ -88,6 +98,17 @@ public static class ContentLoader
                             tags.Add(ns.Namespace, v.Id);
             }
 
+            string statsPath = Path.Combine(packDir, "registries", "stats.json");
+            if (File.Exists(statsPath))
+            {
+                StatRegistryDef? reg = Read<StatRegistryDef>(statsPath, root, report);
+                if (reg != null)
+                {
+                    foreach (StatDef s in reg.Stats) statDefs.Add((s, Rel(root, statsPath)));
+                    if (reg.DamageRules != null) damageRules = reg.DamageRules; // later packs override
+                }
+            }
+
             foreach (string dir in Directory.GetDirectories(packDir).OrderBy(d => d, StringComparer.Ordinal))
             {
                 string folder = Path.GetFileName(dir);
@@ -102,20 +123,105 @@ public static class ContentLoader
                 {
                     string rel = Rel(root, file);
                     string expectedId = kind + "/" + Path.GetFileNameWithoutExtension(file);
-                    if (kind == "weapon")
-                        AddItem(Read<WeaponDef>(file, root, report), w => w.Id, w => w.Override, expectedId, rel, weapons, weaponFiles, report);
-                    else
-                        AddItem(Read<EnemyDef>(file, root, report), e => e.Id, e => e.Override, expectedId, rel, enemies, enemyFiles, report);
+                    switch (kind)
+                    {
+                        case "weapon":
+                            AddItem(Read<WeaponDef>(file, root, report), w => w.Id, w => w.Override, expectedId, rel, weapons, weaponFiles, report);
+                            break;
+                        case "enemy":
+                            AddItem(Read<EnemyDef>(file, root, report), e => e.Id, e => e.Override, expectedId, rel, enemies, enemyFiles, report);
+                            break;
+                        case "item":
+                            AddItem(Read<ItemDef>(file, root, report), i => i.Id, i => i.Override, expectedId, rel, items, itemFiles, report);
+                            break;
+                    }
                 }
             }
         }
 
         // Pass 2: everything that needs the full picture (tags, references, rules).
+        Stats.StatRegistry stats = BuildStats(statDefs, damageRules, tags, report);
         foreach (WeaponDef w in weapons.Values) ValidateWeapon(w, weaponFiles[w.Id], tags, weapons, report);
         foreach (EnemyDef e in enemies.Values) ValidateEnemy(e, enemyFiles[e.Id], tags, report);
+        foreach (ItemDef i in items.Values) ValidateItem(i, itemFiles[i.Id], tags, stats, report);
 
         if (report.HasErrors) return new LoadResult(null, report);
-        return new LoadResult(new ContentSet(tags, loadedPacks, weapons, enemies, Fingerprint(root, manifest.Packs)), report);
+        return new LoadResult(new ContentSet(tags, stats, loadedPacks, weapons, enemies, items, Fingerprint(root, manifest.Packs)), report);
+    }
+
+    private static Stats.StatRegistry BuildStats(List<(StatDef Stat, string File)> defs, DamageRulesDef rules, TagRegistry tags, ValidationReport report)
+    {
+        var seen = new Dictionary<string, string>();
+        var roles = new Dictionary<StatRole, string>();
+        var families = new Dictionary<string, string>();
+        var valid = new List<StatDef>();
+
+        foreach ((StatDef s, string file) in defs)
+        {
+            string field = $"stats[{s.Id}]";
+            if (!s.Id.StartsWith("stat/", StringComparison.Ordinal) || s.Id.Length <= 5)
+                report.Error(file, field, $"stat id '{s.Id}' must look like stat/<name>");
+            if (seen.TryGetValue(s.Id, out string? first))
+            {
+                report.Error(file, field, $"'{s.Id}' is already defined in {first}");
+                continue;
+            }
+            seen[s.Id] = file;
+            if (!(s.Min <= s.Default && s.Default <= s.Max))
+                report.Error(file, field, $"needs min <= default <= max (got {s.Min} / {s.Default} / {s.Max})");
+
+            if (s.Role == StatRole.FamilyDamage)
+            {
+                if (s.FamilyTag == null || !s.FamilyTag.StartsWith("family:", StringComparison.Ordinal) || !tags.Contains(s.FamilyTag))
+                    report.Error(file, field, $"role familyDamage needs a valid familyTag (got '{s.FamilyTag}')");
+                else if (!families.TryAdd(s.FamilyTag, s.Id))
+                    report.Error(file, field, $"{s.FamilyTag} already has a family stat ({families[s.FamilyTag]})");
+            }
+            else
+            {
+                if (s.FamilyTag != null) report.Error(file, field, "familyTag is only allowed with role familyDamage");
+                if (s.Role != StatRole.None && !roles.TryAdd(s.Role, s.Id))
+                    report.Error(file, field, $"role {s.Role} is already taken by {roles[s.Role]}");
+            }
+            valid.Add(s);
+        }
+
+        foreach (StatRole role in RequiredRoles)
+            if (!roles.ContainsKey(role))
+                report.Error("registries/stats.json", "stats", $"the damage formula needs a stat with role '{JsonNamingPolicy.CamelCase.ConvertName(role.ToString())}'");
+
+        if (rules.ArmorConstant <= 0) report.Error("registries/stats.json", "damageRules.armorConstant", "must be > 0");
+        if (rules.MinDamage < 0) report.Error("registries/stats.json", "damageRules.minDamage", "must be >= 0");
+        return new Stats.StatRegistry(valid, rules);
+    }
+
+    private static void ValidateItem(ItemDef item, string file, TagRegistry tags, Stats.StatRegistry stats, ValidationReport report)
+    {
+        ValidateTags(item.Tags, file, tags, report);
+        if (item.Price < 0) report.Error(file, "price", "must be >= 0");
+        ValidateModifiers(item.Modifiers, "modifiers", file, tags, stats, report);
+    }
+
+    private static void ValidateModifiers(ModifierDef[] mods, string field, string file, TagRegistry tags, Stats.StatRegistry stats, ValidationReport report)
+    {
+        for (int i = 0; i < mods.Length; i++)
+        {
+            ModifierDef m = mods[i];
+            string f = $"{field}[{i}]";
+            if (!stats.Contains(m.Stat)) report.Error(file, $"{f}.stat", $"unknown stat '{m.Stat}' (add it to registries/stats.json first)");
+            if (!float.IsFinite(m.Value)) report.Error(file, $"{f}.value", "must be a finite number");
+            if (m.Filter == null) continue;
+            CheckFilterTags(m.Filter.All, $"{f}.filter.all", file, tags, report);
+            CheckFilterTags(m.Filter.Any, $"{f}.filter.any", file, tags, report);
+            CheckFilterTags(m.Filter.None, $"{f}.filter.none", file, tags, report);
+        }
+    }
+
+    private static void CheckFilterTags(string[] filterTags, string field, string file, TagRegistry tags, ValidationReport report)
+    {
+        for (int i = 0; i < filterTags.Length; i++)
+            if (!tags.Contains(filterTags[i]))
+                report.Error(file, $"{field}[{i}]", $"unknown tag '{filterTags[i]}'");
     }
 
     private static void AddItem<T>(T? item, Func<T, string> id, Func<T, bool> isOverride, string expectedId, string rel,
@@ -156,9 +262,16 @@ public static class ContentLoader
         if (w.Stats.ProcCoefficient is < 0 or > 1) report.Error(file, "stats.procCoefficient", "must be between 0 and 1");
         if (w.Price < 0) report.Error(file, "price", "must be >= 0");
 
+        // Recipe-graph rules (ADR-0003 §6.4): Evolved weapons never fuse again, so they can't be partners or have partners.
+        if (evolved && w.FusesWith.Length > 0)
+            report.Error(file, "fusesWith", "an Evolved weapon (tier:evolved) can't fuse again, so it can't list fusion partners");
         for (int i = 0; i < w.FusesWith.Length; i++)
-            if (!weapons.ContainsKey(w.FusesWith[i]))
+        {
+            if (!weapons.TryGetValue(w.FusesWith[i], out WeaponDef? partner))
                 report.Error(file, $"fusesWith[{i}]", $"unknown weapon '{w.FusesWith[i]}'");
+            else if (partner.Tags.Contains("tier:evolved"))
+                report.Error(file, $"fusesWith[{i}]", $"'{partner.Id}' is an Evolved weapon and can't be a fusion parent");
+        }
     }
 
     private static void ValidateEnemy(EnemyDef e, string file, TagRegistry tags, ValidationReport report)

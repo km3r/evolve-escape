@@ -14,6 +14,9 @@ public sealed record WorldSetup
     /// <summary>One starting weapon ID per active slot (index = slot).</summary>
     public required string[] PlayerWeapons { get; init; }
 
+    /// <summary>Starting items per slot (index = slot). Missing entries mean no items.</summary>
+    public string[][] PlayerItems { get; init; } = [];
+
     public EnemySpawn[] Enemies { get; init; } = [];
 
     public ulong Seed { get; init; } = 1;

@@ -8,6 +8,7 @@ using Evolve.Core.Scenes;
 using Evolve.Core.Simulation;
 
 // evolve-runner: headless entry point for agents.
+//   evolve-runner validate [--content <dir>]          list every content error and warning (exit 1 on errors)
 //   evolve-runner smoke  [--content <dir>]            load content, run the crawler-ring scene, verify its replay
 //   evolve-runner replay <file> [--content <dir>]     re-simulate a replay and check every checkpoint hash
 // Exit codes: 0 ok, 1 check failed, 2 bad content or arguments, 3 sim crash (bundle written).
@@ -18,6 +19,7 @@ try
     string command = args.Length > 0 ? args[0] : "help";
     return command switch
     {
+        "validate" => Validate(args),
         "smoke" => Smoke(args),
         "replay" => Replay(args),
         _ => Usage(command == "help" ? 0 : 2),
@@ -32,8 +34,25 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner smoke [--content <dir>] | replay <file> [--content <dir>]");
+    Console.WriteLine("usage: evolve-runner validate [--content <dir>] | smoke [--content <dir>] | replay <file> [--content <dir>]");
     return code;
+}
+
+// Lists every content problem (errors and warnings) in one run. Exit 0 = no errors, 1 = errors, 2 = folder not found.
+static int Validate(string[] args)
+{
+    string? root = ContentRoot(args);
+    if (root == null)
+    {
+        Console.Error.WriteLine("content folder not found (pass --content <dir>)");
+        return 2;
+    }
+    LoadResult result = ContentLoader.Load(root);
+    Console.WriteLine($"validating {Path.GetFullPath(root)}");
+    Console.WriteLine(result.Report);
+    if (result.Ok)
+        Console.WriteLine($"OK: {result.Content!.WeaponList.Count} weapons, {result.Content.EnemyList.Count} enemies, fingerprint {result.Content.Fingerprint}");
+    return result.Report.HasErrors ? 1 : 0;
 }
 
 static int Smoke(string[] args)

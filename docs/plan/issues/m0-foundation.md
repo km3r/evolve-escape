@@ -10,9 +10,9 @@ Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 (the onl
 | 2 | Walking skeleton | AFK | — | **Done** 2026-11-03 (.NET 10; build, tests, self-test, export all pass) |
 | 3 | First content round-trip | AFK | 1, 2 | **Done** 2026-11-03 (JSON → validate → sim → Godot; 24 sim tests) |
 | 4 | Commands and replay | AFK | 2 | **Done** 2026-11-03 (replays verified across runner and Godot; crash bundles) |
-| 5 | Input for 4 slots | AFK | 4 | — |
-| 6 | Content validator CLI | AFK | 3 | — |
-| 7 | Stats and damage formula | AFK | 3 | — |
+| 5 | Input for 4 slots | AFK | 4 | **Done** 2026-11-03 (engine-free mapping + slot router, 9 tests; Godot adapter + join screen) |
+| 6 | Content validator CLI | AFK | 3 | **Done** 2026-11-03 (`validate`; dev error screen; release fallback verified on the exported build) |
+| 7 | Stats and damage formula | AFK | 3 | **Done** 2026-11-03 (stat registry by role, items, 7-step formula, F3 overlay; 54 tests) |
 | 8 | Effects skeleton | AFK | 7 | — |
 | 9 | Camera per style guide | AFK | 3 | — |
 | 10 | Instanced rendering port | AFK | 3 | — |

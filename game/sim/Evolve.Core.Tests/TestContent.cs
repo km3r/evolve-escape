@@ -20,6 +20,7 @@ internal static class TestContent
     public static ContentSet Base => BaseSet.Value;
 
     public static string BaseTagsJson => File.ReadAllText(Path.Combine(ContentRoot, "base", "registries", "tags.json"));
+    public static string BaseStatsJson => File.ReadAllText(Path.Combine(ContentRoot, "base", "registries", "stats.json"));
 
     private static string FindContentRoot()
     {
@@ -57,8 +58,11 @@ internal sealed class TempContent : IDisposable
         File.WriteAllText(Path.Combine(dir, "pack.json"), $"{{\"id\":\"{name}\",\"version\":\"0.0.1\",\"contentFormat\":1,\"dependsOn\":[{deps}]}}");
         if (withBaseTags)
         {
+            // "Base registries": the real tag and stat registries, unless the test supplies its own.
             Directory.CreateDirectory(Path.Combine(dir, "registries"));
             File.WriteAllText(Path.Combine(dir, "registries", "tags.json"), TestContent.BaseTagsJson);
+            if (!files.ContainsKey("registries/stats.json"))
+                File.WriteAllText(Path.Combine(dir, "registries", "stats.json"), TestContent.BaseStatsJson);
         }
         foreach ((string rel, string json) in files)
         {

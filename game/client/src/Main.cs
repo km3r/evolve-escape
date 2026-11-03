@@ -1,8 +1,11 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using Evolve.Core.Content;
+using Evolve.Core.Input;
 using Evolve.Core.Replay;
 using Evolve.Core.Scenes;
 using Evolve.Core.Simulation;
@@ -13,21 +16,31 @@ namespace Evolve.Client;
 /// <summary>
 /// Client entry point (M0). Loads content, drives a <see cref="RunSession"/> at a fixed 60 Hz, draws it with
 /// <see cref="WorldView"/>, saves a replay on exit, and can play replays back.
-///   godot --path game/client                                   play the crawler-ring scene (replay saved on exit)
-///   godot --path game/client -- --replay &lt;file&gt;                 watch a replay (verified first)
-///   godot --headless --path game/client -- --selftest          exit code 0 = pass
-///   ... -- --screenshot &lt;png&gt; [--screenshot-at &lt;s&gt;]             save one frame
+///   godot --path game/client                              join screen (A / Enter to join, Start / Enter to begin)
+///   godot --path game/client -- --demo                    skip joining; P1 follows a scripted path (for agents)
+///   godot --path game/client -- --replay &lt;file&gt;            watch a replay (verified first)
+///   godot --headless --path game/client -- --selftest     exit code 0 = pass
+///   ... -- --screenshot &lt;png&gt; [--screenshot-at &lt;s&gt;]        save one frame
+///   ... -- --overlay                                   show the debug overlay (F3 toggles)
+///   ... -- --item &lt;id&gt; [--item &lt;id&gt; ...]              give P1 items (testing)
 /// Exit codes: 0 ok, 1 selftest failed, 2 bad content, 3 sim crash (bundle written).
 /// </summary>
 public partial class Main : Node3D
 {
+    private enum Mode { Joining, Playing, Demo, Replay }
+
     private readonly PlayerCommand[] _commands = new PlayerCommand[SimConstants.MaxPlayers];
     private ContentSet _content = null!;
-    private RunSession? _session;      // play mode
-    private World? _replayWorld;       // replay mode
+    private Mode _mode;
+    private RunSession? _session;
+    private World? _replayWorld;
     private CommandStream? _replayStream;
     private int _replayEnd;
     private WorldView _view = null!;
+    private GodotInput _input = null!;
+    private Label _hud = null!;
+    private DebugOverlay _overlay = null!;
+    private string[] _items = [];
     private double _accumulator, _elapsed;
     private string? _screenshotPath;
     private double _screenshotAt = 1.5;
@@ -36,20 +49,18 @@ public partial class Main : Node3D
     public override void _Ready()
     {
         string[] args = OS.GetCmdlineUserArgs();
-        string contentRoot = ContentPaths.ContentRoot();
-        LoadResult load = ContentLoader.Load(contentRoot);
+        LoadResult load = ContentStartup.Load();
         foreach (ValidationIssue w in load.Report.Warnings) GD.Print(w.ToString());
         if (!load.Ok)
         {
-            // Dev builds refuse to start on invalid content (release fallback: M0 Issue 6).
-            GD.PrintErr($"Content in {contentRoot} is invalid:\n{load.Report}");
-            GetTree().Quit(2);
+            ContentStartup.ShowErrors(this, load);
             return;
         }
         _content = load.Content!;
 
         if (Array.IndexOf(args, "--selftest") >= 0)
         {
+            _stopped = true; // Quit takes effect after this frame; _Process must not run the normal modes meanwhile.
             GetTree().Quit(SelfTest(_content));
             return;
         }
@@ -59,32 +70,62 @@ public partial class Main : Node3D
         if (Arg(args, "--screenshot-at") is string at) _screenshotAt = double.Parse(at, CultureInfo.InvariantCulture);
 
         _view = new WorldView(this);
-        if (replayPath != null) StartReplay(replayPath);
-        else _session = new RunSession(_content, DemoScenes.CrawlerRing(), new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
+        _input = new GodotInput { CursorDirectionForSlot = CursorDirection };
+        _hud = Hud.Create(this);
+        _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);
+        _items = Args(args, "--item");
 
-        GD.Print($"Evolve | runtime {RuntimeInformation.FrameworkDescription} | {RenderingServer.GetVideoAdapterName()} | content {_content.Fingerprint} | mode {(replayPath != null ? "replay" : "play")}");
+        if (replayPath != null) StartReplay(replayPath);
+        else if (Array.IndexOf(args, "--demo") >= 0) StartRun(1, Mode.Demo);
+        else _mode = Mode.Joining;
+
+        GD.Print($"Evolve | runtime {RuntimeInformation.FrameworkDescription} | {RenderingServer.GetVideoAdapterName()} | content {_content.Fingerprint} | {_mode}");
     }
 
     public override void _Process(double delta)
     {
-        World? world = _session?.World ?? _replayWorld;
-        if (world == null || _stopped) return;
+        if (_stopped || _content == null) return;
+        _elapsed += delta;
 
-        _accumulator = Math.Min(_accumulator + delta, 0.25);
-        while (_accumulator >= SimConstants.TickSeconds)
+        if (_mode == Mode.Joining)
         {
-            if (!StepOnce()) break;
-            _accumulator -= SimConstants.TickSeconds;
+            if (_input.Poll() && _input.Router.Start()) StartRun(_input.Router.JoinedCount, Mode.Playing);
+            UpdateHud();
+            MaybeScreenshot();
+            return;
+        }
+
+        if (_mode == Mode.Playing) _input.Poll();
+        bool paused = _mode == Mode.Playing && _input.Router.Paused;
+
+        World? world = _session?.World ?? _replayWorld;
+        if (world == null) return;
+        if (!paused)
+        {
+            _accumulator = Math.Min(_accumulator + delta, 0.25);
+            while (_accumulator >= SimConstants.TickSeconds)
+            {
+                if (!StepOnce()) break;
+                _accumulator -= SimConstants.TickSeconds;
+            }
         }
 
         _view.Render(world, (float)(_accumulator / SimConstants.TickSeconds));
-        _elapsed += delta;
-        if (_screenshotPath != null && _elapsed >= _screenshotAt)
+        _overlay.Update(world);
+        UpdateHud();
+        MaybeScreenshot();
+    }
+
+    private void StartRun(int players, Mode mode)
+    {
+        _mode = mode;
+        WorldSetup setup = DemoScenes.CrawlerRing() with
         {
-            Error err = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
-            GD.Print($"screenshot {(err == Error.Ok ? "saved" : "FAILED " + err)}: {_screenshotPath}");
-            _screenshotPath = null;
-        }
+            PlayerCount = players,
+            PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray(),
+            PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
+        };
+        _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
     }
 
     /// <summary>One sim tick in the current mode. Returns false when there is nothing more to step.</summary>
@@ -92,7 +133,8 @@ public partial class Main : Node3D
     {
         if (_session != null)
         {
-            SkeletonInput.Fill(_session.World.Tick, _commands); // real input: M0 Issue 5
+            if (_mode == Mode.Demo) SkeletonInput.Fill(_session.World.Tick, _commands);
+            else _input.Gather(_commands);
             try
             {
                 _session.Step(_commands);
@@ -116,6 +158,7 @@ public partial class Main : Node3D
 
     private void StartReplay(string path)
     {
+        _mode = Mode.Replay;
         ReplayData replay = ReplayFile.Load(path);
         GD.Print(ReplayVerifier.Verify(_content, replay).ToString());
         _replayWorld = new World(_content, replay.Setup);
@@ -123,11 +166,66 @@ public partial class Main : Node3D
         _replayEnd = replay.EndTick;
     }
 
+    /// <summary>Direction from a slot's player to the mouse cursor on the ground plane, in sim coordinates.</summary>
+    private (float X, float Y)? CursorDirection(int slot)
+    {
+        if (_session == null || !_session.World.IsActive(slot)) return null;
+        Vector2 mouse = GetViewport().GetMousePosition();
+        Camera3D cam = _view.Camera;
+        Vector3 origin = cam.ProjectRayOrigin(mouse), dir = cam.ProjectRayNormal(mouse);
+        if (Math.Abs(dir.Y) < 1e-4f) return null;
+        float t = -origin.Y / dir.Y;
+        float gx = origin.X + dir.X * t, gy = -(origin.Z + dir.Z * t);
+        var (px, py) = _session.World.Position(slot);
+        float dx = gx - px, dy = gy - py, d = MathF.Sqrt(dx * dx + dy * dy);
+        return d < 0.5f ? null : (dx / d, dy / d);
+    }
+
+    private void UpdateHud()
+    {
+        var sb = new StringBuilder();
+        SlotRouter r = _input?.Router ?? new SlotRouter();
+        switch (_mode)
+        {
+            case Mode.Joining:
+                sb.AppendLine("JOIN: press A (controller) or Enter (keyboard). Back / Backspace to leave.");
+                sb.AppendLine($"Start (controller) or Enter again (keyboard) to begin with {r.JoinedCount} player(s).");
+                break;
+            case Mode.Playing:
+                if (r.Paused) sb.AppendLine("PAUSED: a controller disconnected. Reconnect it to continue.");
+                break;
+            case Mode.Demo:
+                sb.AppendLine("DEMO (scripted input)");
+                break;
+            case Mode.Replay:
+                sb.AppendLine($"REPLAY tick {_replayWorld?.Tick}/{_replayEnd}");
+                break;
+        }
+        if (_mode is Mode.Joining or Mode.Playing)
+        {
+            for (int i = 0; i < SimConstants.MaxPlayers; i++)
+            {
+                DeviceId? d = r.DeviceInSlot(i);
+                sb.AppendLine($"P{i + 1}: {(d == null ? "(free)" : d.Value + (r.IsConnected(i) ? "" : "  ** DISCONNECTED **"))}");
+            }
+            foreach (string line in r.Log.TakeLast(4)) sb.AppendLine("  " + line);
+        }
+        _hud.Text = sb.ToString().Replace("\r\n", "\n"); // Godot treats '\r' as a line break too
+    }
+
+    private void MaybeScreenshot()
+    {
+        if (_screenshotPath == null || _elapsed < _screenshotAt) return;
+        Error err = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
+        GD.Print($"screenshot {(err == Error.Ok ? "saved" : "FAILED " + err)}: {_screenshotPath}");
+        _screenshotPath = null;
+    }
+
     public override void _ExitTree()
     {
         if (_session == null) return;
         string path = Path.Combine(ContentPaths.UserDir("replays"), "last.replay.json");
-        ReplayFile.Save(path, _session.BuildReplay("client play session"));
+        ReplayFile.Save(path, _session.BuildReplay($"client {_mode} session"));
         GD.Print($"replay saved ({_session.World.Tick} ticks): {path}");
     }
 
@@ -155,6 +253,9 @@ public partial class Main : Node3D
         GD.Print(ok ? "SELFTEST PASS" : "SELFTEST FAIL");
         return ok ? 0 : 1;
     }
+
+    private static string[] Args(string[] args, string name) =>
+        args.Select((a, i) => (a, i)).Where(p => p.a == name && p.i + 1 < args.Length).Select(p => args[p.i + 1]).ToArray();
 
     private static string? Arg(string[] args, string name)
     {

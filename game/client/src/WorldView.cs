@@ -22,6 +22,8 @@ public sealed class WorldView
     private readonly Material _enemyMat = new StandardMaterial3D { AlbedoColor = new Color(0.86f, 0.27f, 0.22f) };
     private readonly Material _projectileMat = new StandardMaterial3D { AlbedoColor = new Color(1f, 0.95f, 0.6f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
 
+    public Camera3D Camera { get; }
+
     public WorldView(Node3D root)
     {
         _root = root;
@@ -41,10 +43,10 @@ public sealed class WorldView
         sun.RotationDegrees = new Vector3(-60f, 30f, 0f);
 
         // Placeholder camera; the style-guide camera (fit-to-players, hard wall) is M0 Issue 9.
-        var camera = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = 28.6f, Current = true };
-        root.AddChild(camera);
-        camera.RotationDegrees = new Vector3(-60f, 0f, 0f);
-        camera.Position = new Vector3(0f, 25f, 14.4f);
+        Camera = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = 28.6f, Current = true };
+        root.AddChild(Camera);
+        Camera.RotationDegrees = new Vector3(-60f, 0f, 0f);
+        Camera.Position = new Vector3(0f, 25f, 14.4f);
 
         root.AddChild(new MeshInstance3D
         {

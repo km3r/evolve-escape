@@ -1,0 +1,10 @@
+{
+  "id": "item/targeting-chip",
+  "display": "Targeting Chip",
+  "description": "+5% crit chance with aimed weapons.",
+  "tags": [],
+  "price": 18,
+  "modifiers": [
+    { "stat": "stat/crit-chance", "op": "flat", "value": 0.05, "filter": { "all": ["mode:aimed"] } }
+  ]
+}
