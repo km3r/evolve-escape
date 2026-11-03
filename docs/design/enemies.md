@@ -46,3 +46,10 @@ Each biome mixes a few archetypes plus its own flavor variants (e.g. Containment
 - Aggro with 4 players: nearest, random spread, or a "threat" stat for tank characters (ties into team roles in `characters.md`).
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- Telegraph floor: Ascension 2 (−15%) takes 24 frames to ~20. Proposed: Normal ≈30 frames, absolute floor 24 no modifier can break.
+- Bosses need resist flags for freeze, Shatter and Overload (owner call).
+- The Director's copies of player builds must use enemy palette and bullet shapes. Enemy Turret vs player turret need different names and looks.
+- Gravity-gun throws vs "enemy attacks don't hurt enemies"; does Threat also redirect enemy shooters?
+- Friendly and hostile ground hazards look alike (Spitter pools vs player spore/acid patches): needs a shape/edge rule (art).

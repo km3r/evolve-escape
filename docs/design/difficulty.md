@@ -70,3 +70,10 @@ Run-ending spikes · late-run snowballing · death spirals · one player carryin
 Dash numbers (tune in prototype) · revive channel time and extra-charge price · target TTK per enemy archetype.
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- Run length (Q-050) and co-op XP/currency scaling (Q-052).
+- Ascension 2 breaks the telegraph floor; Ascension 5 is ambiguous; Ascension 6 removes the choice at 2-branch points.
+- Scaling basis: count at wave start vs alive players (Q-053). Consider a 4P revive pool of 4.
+- Co-op table lacks rows for Purge quota, Hold charge rate, vent HP, Hunt elite HP and currency.
+- Returning HP at wave end is undefined. Ascension 7 friendly fire hurts the weaker player's teammates most.

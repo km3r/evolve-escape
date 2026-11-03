@@ -55,3 +55,11 @@ See `enemies.md` (roster, telegraph rules, bullet density).
 - Does moving reduce aimed-weapon accuracy? (a skill trade-off vs. frustration)
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- Revive on A breaks the thumb rule (Q-055). Proposed layout: LT dash · RT focus/fire · LB interact · RB reserved.
+- "Idle stick" is undefined on mouse and keyboard (Q-056); it blocks the aimed eDPS check.
+- Aim math: with the −40% fallback, low-skill aiming loses to idling. Needs ≈ −55–60% or a changed target (balance + combat).
+- Kill credit for reactions is stated as decided here but TBD in `interactions.md` and `coop.md`: align them.
+- Hybrid weapons: do they count as aimed, auto or both for mutations? Where does the auto half fire while aiming?
+- Camera limits and team-splitting wave types (Q-059). Dash i-frames vs acid pools, tethers and floods; does damage or a dash interrupt a revive channel? Hit-stop only on the hit entity.

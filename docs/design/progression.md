@@ -125,3 +125,11 @@ Each weapon has 2–3 partners, so there are roughly **1.25× as many recipes as
 | Losing a good implant by accident | replacing a full slot | confirm step; show what is lost |
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- 4P leveling: ~28 levels / ~14 mutations vs ~20 / ~10 (Q-052).
+- Hybrid tag membership; dual-family Evolved double-dip; no drone cap (Hive Spine ~18 drones, Swarm Host, Hive set).
+- Element fill order (Cryo Serum vs Thermal Core vs Cryo Failure); do fills survive fusion; does a filled weapon still count as "without an element".
+- Implant replacement: lost set bonus (show in confirm), Thermal Core HP revert (clamp current HP), Hive Spine drones stay?
+- Fusion loses per-weapon state; does parent tier affect Evolved power? Implant and Evolved art scope (Q-057).
+- Set bonuses with on-death spreads need the cascade guard (see interactions).

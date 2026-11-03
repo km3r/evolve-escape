@@ -82,3 +82,11 @@ Voting: each player picks on a short timer (~10 s); majority wins and ties are b
 Currency per enemy and per wave type · shop price growth · reroll cost growth · sell-back ratio · fusion cost · revive charge price · choice-point reward sizes · partial-heal amount.
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- Run length is ~35–41 min vs ~30 (Q-050). Between-wave flow is overloaded for 4 players: no pick order, slow-player rule or cap (Q-051).
+- Co-op XP/currency: full XP × 2.6× spawns → ~28 levels at 4P; currency ≈ 0.65× (Q-052).
+- "Everyone out" in Escape collides with Out = 0 HP; rename to "everyone exits". Do out players count toward Escape/Hold completion?
+- Define wave-end order: returning player's HP, partial heal, uncollected currency, several level-ups from one wave.
+- Soft limits that ramp hard create death spirals; prefer shrinking rewards. Check whether Extra XP / Special shop branches dominate.
+- Solo revive charge has no use; who pays for bought team charges; shared reroll pickups (Q-054).

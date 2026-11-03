@@ -78,3 +78,10 @@ XP comes from every kill and goes to everyone equally. Levels alternate (decided
 Exact stat list and names · challenge list · character-exclusive mutations per character.
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- Cryo Failure ("all hits apply cryo") breaks Q-040 / fill-empty; with any Shock weapon it Shatters every hit.
+- Twin's 10% stat share is circular (use base stats); Twin + Twin loops.
+- Swarm Host (no firearms) vs Gunship Drone (tech + firearm): define how character restrictions read tags.
+- Threat and Support power are traps in solo; Overclocked self-stun needs a telegraph and cap; The Gambler's random prices vs lock.
+- Duplicate characters allowed; identity via player color (owner call).

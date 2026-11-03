@@ -100,3 +100,10 @@ One row per pair of things that affect each other. Add rows when content is spec
 - Any `ally` buff stacking across 4 players: co-op-only power spikes.
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- Make the tag registry a closed, namespaced vocabulary (`family:`, `delivery:`, `element:`, `mode:`) with a validator: `melee` is defined twice; `pierce` and `blade` are unregistered; `fused`/`evolved` is a duplicate.
+- Recursion guard covers hits only: on-death spreads and reactions need a deferred event queue, a per-tick budget, and to count toward the depth limit.
+- Status semantics: refresh vs stack, per source vs per element, does a reaction consume statuses. Scope of the per-target reaction cooldown (per pair, per reaction, per source); it may block cross-player combos.
+- §2 step 6 still lists a weak-point bonus (contradicts Q-027/Q-035). The `reaction` tag lists 4 of the 6 reactions.
+- Effect model for ADR-0003: stat modifiers with tag filters + parameterised trigger→action verbs + C# behaviours by ID for bespoke ones.

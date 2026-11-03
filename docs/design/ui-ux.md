@@ -45,3 +45,10 @@ See the `ui-ux-designer` agent prompt: colorblind modes, remapping, hold/toggle,
 - Damage number defaults.
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- Between-wave flow (Q-051): queue picks inside each player's shop panel; slow-player nudge. Shop countdown breaks at 1P.
+- Exchange trade handshake across quadrants. Palette overload: shape coding for elements and status icons on 100+ enemies (with art).
+- 15+ stats won't fit a 720p quadrant: stat-detail toggle; previews need a sim-core API.
+- `hybrid` badge; highlight recipe-completing offers; implant-replace confirm shows a lost set bonus; damage numbers "own only" at 3–4P.
+- Near-character widget cap; mouse cursor confined to its quadrant; vote when nobody votes; disconnect during a vote or trade.

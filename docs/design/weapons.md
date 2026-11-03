@@ -61,3 +61,9 @@ Reactions are the backbone of **cross-player combos** (`coop.md`) and also work 
 - Overload and Frostbite are proposals filling the last two element pairs; confirm in a paper test.
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- Aimed-vs-auto eDPS target contradicts the −40% fallback at low skill (see combat notes).
+- Element coverage: 12 elemental weapons can't fill 4 families × 2 modes × 4 elements; rule proposed: each element gets ≥1 auto and ≥1 aimed across ≥3 families.
+- `melee` tag says "no projectile" (harpoon, gravity gun). Projectile color rule: element core color + owner trail (art) vs per-player tint (combat).
+- Evolved weapons: VFX-led instead of unique models (Q-057). Dual-family Evolved weapons double-dip family stats (e.g. Coilgun).

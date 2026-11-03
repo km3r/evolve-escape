@@ -60,3 +60,9 @@ That's 6 boss designs per run (3 mini-bosses + 3 biome bosses).
 - How the camera handles bosses bigger than one screen (if any).
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- Mini-boss "can be a branch" contradicts Q-037's fixed slot (and makes it skippable).
+- Lockdown AI splitting players across rooms and Escape sealing conflict with one shared screen (Q-059).
+- Co-op boss mechanics (hold a switch, kill both close together) break when players are out; boss resist flags.
+- Mid-fight hazards (floods, live floors) must not cover telegraph decals; arena changers need dynamic obstacles in the flow field; decide whether height matters (cover vs lob).

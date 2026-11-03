@@ -60,3 +60,11 @@ Shop UI has to make these fast with 4 players at once (with `ui-ux-designer`).
 - Exact tax rate and weapon-pass fee (balance-analyst).
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- Reaction kill credit is TBD here but decided in combat; also who scales reaction damage and owns DoT/spread ticks.
+- Exchange: who starts a pool/pass, how the receiver accepts across quadrants, full slots, ineligible receivers (block, no auto-sell).
+- Gift-tax dodge: buy → pass → sell if the pass fee < tax; keep the fee ≥ the tax.
+- Pickup range steals teammates' per-player currency. Shared debuffs (Cryo-line 3, Thermal shock, corrode) stack across 4 players: add a floor.
+- Pack bonus vs the "no stack from the same source" rule; summons stopping when the owner is out vs Swarm Host / Hive Spine.
+- Mid-run join/leave, unplug, and the scaling basis (Q-053).

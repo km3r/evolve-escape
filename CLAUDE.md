@@ -98,6 +98,7 @@ docs/tech/                engine evaluation, architecture
 docs/decisions/           ADRs
 docs/qa/                  test plans, bugs, regression list
 docs/playtests/           raw notes and debriefs
+docs/reviews/             design review reports (from /design-review)
 docs/templates/           templates for every doc type
 ```
 

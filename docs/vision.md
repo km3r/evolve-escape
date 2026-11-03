@@ -52,3 +52,6 @@ A **passion / learning project**: make the game we want to play; a release maybe
 - Extra modes later: **Endless** (keep going after the final boss).
 
 ## Review notes
+
+### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
+- Direction holds. Run length may change from ~30 to ~35 min (Q-050).
