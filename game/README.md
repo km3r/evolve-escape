@@ -7,7 +7,7 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 | `sim/Evolve.Core` | Game rules: plain C#, no Godot (ADR-0002) |
 | `sim/Evolve.Core.Tests` | xUnit tests for the sim |
 | `tools/Evolve.Runner` | Headless runner (`evolve-runner`): smoke now; validate, bot runs, bench later |
-| `content/` | Content packs as JSON (ADR-0003; format pending approval) |
+| `content/` | Content packs as JSON (ADR-0003, accepted) |
 | `client/` | Godot 4.7 .NET project: presentation, input, UI |
 | `build/` | Exported builds (not in git) |
 

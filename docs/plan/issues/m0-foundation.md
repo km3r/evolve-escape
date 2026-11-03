@@ -2,11 +2,11 @@
 
 Parent PRD: `docs/plan/first-playable-prd.md` · Milestone outline: `docs/plan/milestones.md` · Created: 2026-11-03
 
-Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 is the only HITL issue. While it waits for approval, issues 2, 4, 5, 11 and 12 can proceed. **Expandability is a cross-cutting requirement** (PRD: Extensibility): every issue keeps stats, tags, elements, reactions, wave types and rewards in data registries and adds new behaviour through registered plug-ins; Issue 14 proves it.
+Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 (the only HITL issue) is done: ADR-0003 is accepted, so Issue 3 is unblocked. **Expandability is a cross-cutting requirement** (PRD: Extensibility): every issue keeps stats, tags, elements, reactions, wave types and rewards in data registries and adds new behaviour through registered plug-ins; Issue 14 proves it.
 
 | # | Title | Type | Blocked by | Status |
 |---|---|---|---|---|
-| 1 | ADR-0003: content data format | HITL | — | **Drafted, awaiting user approval** (`docs/decisions/0003-content-data-format.md`) |
+| 1 | ADR-0003: content data format | HITL | — | **Done** 2026-11-03 (ADR-0003 accepted) |
 | 2 | Walking skeleton | AFK | — | **Done** 2026-11-03 (.NET 10; build, tests, self-test, export all pass) |
 | 3 | First content round-trip | AFK | 1, 2 | — |
 | 4 | Commands and replay | AFK | 2 | — |
