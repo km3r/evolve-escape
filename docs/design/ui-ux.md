@@ -1,6 +1,6 @@
 # UI / UX
 
-Status: Draft · Owner: ui-ux-designer · Last updated: 2026-11-02
+Status: Draft · Owner: ui-ux-designer · Last updated: 2026-11-03
 
 ## Player identity
 Each player slot has a color and a shape marker (P1 ●, P2 ▲, P3 ■, P4 ◆, as placeholders), used on the character ring, the HUD panel, damage numbers, cursors in menus, and owned pickups. Colorblind-safe set TBD with art-director.
@@ -15,13 +15,18 @@ Each player slot has a color and a shape marker (P1 ●, P2 ▲, P3 ■, P4 ◆,
 ```
 - Each corner panel shows only HP, currency and a level-up indicator.
 - Aimed-weapon state (charge, cooldown) sits *at the character* as a small arc.
-- A player who is out has their panel greyed out, with "back next shop" (Q-011).
+- A player who is out has their panel greyed out, and a **revive marker** shows where they went down. A teammate standing on it sees a channel ring. The team's **revive charges** are shown once at the top (Q-011, Q-038).
+- **Dash cooldown** is a small ring at the character, not in the corner.
+- **Wave objective** (type, progress, timer or soft limit) sits at the top center next to the wave number.
 
 ## Shop (draft concept)
 - The screen splits into one panel per player (2P: halves, 3–4P: quadrants), and everyone shops at once.
 - Each offer card shows: name, the `auto`/`aimed` badge, tags, price, a stat delta preview, and a synergy hint ("+2 fire you own").
 - Ready-up per player; an optional countdown starts when all but one are ready.
 - Selling, locking and rerolling are one button each, with no nested menus.
+
+## Choice-point vote (new)
+Between waves at a choice point: 2–3 branch cards (wave type icon + reward), each player's marker moves between them, a ~10 s timer, majority wins and ties are random (Q-025). Must be readable from the couch at a glance.
 
 ## Join and character select
 Press any button to join, choose a character within your own panel, and ready up. Controllers can be reassigned from pause.

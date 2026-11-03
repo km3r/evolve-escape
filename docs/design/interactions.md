@@ -27,7 +27,12 @@ Effects refer to **tags**, never to specific item names. Reuse tags before addin
 | `status` | effect | Applies a timed condition (burn, poison, slow, …) |
 | `ally` | effect | Affects other players |
 | `economy` | item, effect | Changes currency, prices or rerolls |
-| `elemental:<x>` | any | Element family (e.g. `elemental:fire`); list TBD |
+| `elemental:<x>` | any | Element: `thermal`, `cryo`, `shock`, `toxic` (+ maybe `mutagen`); see `weapons.md` |
+| `reaction` | effect | Triggered when a second element hits an affected enemy (Shatter, Combust, Conduct, Thermal shock) |
+| `firearm` / `melee` / `bio` / `tech` | weapon | Weapon family; maps to the family damage stats (`characters.md`) |
+| `support` | effect | Heals, shields or buffs allies; scales with Support power |
+| `proximity` | effect | Depends on distance to allies (pack bonus, link beam, lone wolf) |
+| `dash` | effect | Triggers on or modifies the universal dash |
 | `elite` | enemy | Has an elite modifier |
 | `boss` | enemy | Boss entity; many effects are reduced or disabled against it |
 
@@ -65,7 +70,9 @@ Rule: most upgrades add to the step-3 pool, so stacking grows linearly. Step 4 m
 | Thing | Default |
 |---|---|
 | Currency drops | Per player; some pickups are shared with the team (Q-008) |
-| Player out (0 HP) | Out until wave end; their summons and auras stop (draft) |
+| Player out (0 HP) | Revivable mid-wave with a team revive charge; otherwise back at wave end. Their summons and auras stop (draft) |
+| XP | Every kill gives full XP to every player |
+| Reaction kill credit | The player whose hit triggered the reaction (TBD) |
 | Buffs with the `ally` tag | Apply to all players in range; do not stack from the same source type |
 | Kill credit | Final hit |
 

@@ -1,48 +1,71 @@
 # Difficulty
 
-Status: Draft · Owner: difficulty-designer · Last updated: 2026-11-02
+Status: Draft (structure decided 2026-11-03; numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-03
+
+## Structure (decided)
+- **Easy / Normal / Hard**, available from the start.
+- **Ascension levels** unlock after a win (proposal: after the first Normal win). Each one stacks one named twist on top of the base mode.
+- **One difficulty for the whole team.** No per-player difficulty and no per-player assists that change difficulty. Accessibility settings that don't change difficulty (shake reduction, colorblind modes, remapping, text size) are still per player; see Q-043 for aim assist.
+- **No permanent power between runs**, so difficulty is never padded by meta upgrades. Every run is fair.
 
 ## Model
-**Felt difficulty = enemy pressure − player power.** Both are tracked per wave.
-- Player power comes from `balance-analyst` models (eDPS and survivability by wave, at different skill levels).
-- Enemy pressure comes from the spawn budget, enemy stats and arena hazards.
+**Felt difficulty = enemy pressure − player power**, tracked per wave.
+- Player power comes from `balance-analyst` models: eDPS and survivability by wave and skill level.
+- Enemy pressure comes from the spawn budget, enemy stats, wave type, modifiers and arena hazards.
 
-Target shape: a sawtooth. Pressure rises within each wave, eases off in the shop, and the gap grows slowly across a biome before resetting a little at each new biome.
+Target shape: a sawtooth. Pressure rises inside a wave, eases at the shop, and the gap grows across a biome, with a reset-and-climb at each new biome.
+
+### Wave types change the math
+Waves are variable (`core-loop.md`), so pressure is tuned per type:
+| Type | Pressure source | Tuning knob |
+|---|---|---|
+| Survive | spawn budget over the timer | budget curve |
+| Purge | quota size vs. spawn rate | quota + rate |
+| Hunt | elite HP/behavior + escort spawns | elite tier, escort budget |
+| Hold / Lockdown | spawns aimed at the objective | budget + objective HP |
+| Escape | the closing arena + pursuers | seal speed |
+
+Every untimed type has a **soft limit**: past it, spawns ramp hard, so waves can't stall.
 
 ## Spawn budget (draft formula, to tune)
-`budget(wave) = B0 × (1 + g)^(wave − 1) × playerMult(n) × tierMult`
-- `B0`: wave-1 budget; `g`: growth per wave (assumption: 8–12%).
-- Enemies are spent from the budget by their threat cost; spawns are spread across the wave with an intensity curve (a slow start, then a peak at 70–85% of the timer).
-- **Alive cap:** the maximum enemies on screen, set by the performance budget (with tech-architect). When the cap is reached, the budget converts into elites instead of more bodies.
+`budget(wave) = B0 × (1 + g)^(wave − 1) × typeMult × playerMult(n) × modeMult × ascensionMult`
+- Enemies are spent from the budget by threat cost. Spawns follow an intensity curve (slow start, peak at 70–85%).
+- **Alive cap:** set by the performance budget. The spike showed 1,000+ enemies are affordable, so the cap is a readability choice, not a performance limit.
 
-## Co-op scaling (starting values, tune with playtests)
+## Co-op scaling (starting values, to tune)
 | Knob | 1P | 2P | 3P | 4P |
 |---|---|---|---|---|
 | Spawn budget × | 1.0 | 1.6 | 2.1 | 2.6 |
 | Enemy HP × | 1.0 | 1.1 | 1.2 | 1.3 |
 | Elite chance × | 1.0 | 1.15 | 1.3 | 1.45 |
 | Boss HP × | 1.0 | 1.7 | 2.3 | 2.9 |
+| Revive charges per biome | 1 | 2 | 2 | 3 |
 
-Principle: more players means more enemies first, spongier enemies second. All values are assumptions to test.
+More players means more enemies first, spongier enemies second. XP goes to everyone equally, so co-op doesn't dilute levels.
 
-## Difficulty tiers (concept)
-Tiers change behavior, not just numbers. Draft ladder:
-1. Base
-2. Enemies gain one random elite trait per biome
-3. Faster telegraphs (−15%)
-4. Boss gains an extra attack in each phase
-5. Shop rerolls cost more and locks are limited
-…each tier with a one-line description shown to players.
+## Base modes (draft)
+| Mode | Intent | Example knobs |
+|---|---|---|
+| Easy | learn the game; casual couch nights | −30% budget, longer telegraphs, +1 revive charge |
+| Normal | the intended experience | baseline |
+| Hard | for players who've won Normal | +30% budget, faster elites, fewer heal drops |
 
-## Assists (separate from difficulty; no achievement lock, as recommended)
-Aim-assist strength · game speed 80–100% · telegraph length +25% · damage-taken scaler · auto-aim for aimed weapons (turns them into auto weapons at no penalty).
+## Ascension (draft ladder; each adds one twist and has a one-line description)
+1. Elites gain one random extra trait.
+2. Telegraphs are 15% faster.
+3. Shops have one fewer offer.
+4. Bosses gain an extra attack per phase.
+5. Revive charges cost double.
+6. Choice points offer one fewer branch.
+… up to ~10.
+
+## Medium bullet density + universal dash
+Enemy shots are a real dodge layer, readable and timed around the dash's cooldown. Ranged enemies must never fill the screen. Rule of thumb: at any moment a player should be able to see an escape lane.
 
 ## Watch for
-Run-ending spikes · late-run snowballing · death spirals · one player carrying, or one player becoming irrelevant, in co-op.
+Run-ending spikes · late-run snowballing · death spirals · one player carrying, or one becoming irrelevant · branch rewards that are always or never picked.
 
 ## Open / TBD
-- Wave count per biome and wave length (run is ~30 min, 3 biomes: Q-009).
-- Players out until wave end (Q-011): should spawns ease a little when only 1–2 of 4 players are left standing, to avoid sudden wipes? Draft: scale the *remaining* spawn budget by alive players at 50% weight.
-- Target TTK bands per enemy archetype.
+Exact waves per biome (Q-037) · revive charge numbers (Q-038) · dash stats (Q-039) · target TTK per enemy archetype.
 
 ## Review notes

@@ -6,6 +6,9 @@ Status: Draft (direction approved by the user 2026-11-03; details open) · Owner
 - **Character side: mutations.** Level-ups offer a choice of mutations. A mutation changes your character *and* every weapon that shares its tag. Example: *Venom Glands*: your `projectile` weapons poison.
 - **Weapon side: fusion.** Two weapons fuse into a new weapon. Fusion is the only way weapons evolve. Mutations do not trigger fusions.
 - **Recipes are hinted.** The UI shows what a weapon can fuse with ("fuses with a `blade` weapon"); the exact result is revealed once discovered and then remembered.
+- **Setting (decided 2026-11-03):** mutations are **serums and implants** that the escaped test subjects inject or install. Example names: *Venom Glands* → *Neurotoxin Serum*, *Crystal Bones* → *Cryo-Lattice Implant*.
+- **XP:** every kill gives full XP to every player, so all players level at the same pace (`core-loop.md`).
+- **Slots:** 4 base weapon slots (varies by character), so a fusion freeing a slot is a big deal.
 
 ### How the two halves connect (proposal)
 **A fused weapon keeps the tags of both parents.** So fusion widens a weapon's tag coverage, and mutations deepen what each tag does. Fusing a `projectile` gun with a `fire` weapon gives you a weapon that benefits from *both* your venom mutations and your fire mutations. That is the core of the build-craft:
@@ -16,7 +19,9 @@ level-ups ──► mutations ──► change all weapons with tag X
 shop ──► weapons ──► fusion ──► new weapon carries tags of BOTH parents
 ```
 
-A fusion also frees a slot. So every fusion means: a new weapon, wider tag coverage, and room to buy another weapon.
+A fusion also frees a slot. With only 4 base slots, every fusion means: a new weapon, wider tag coverage, and room to buy another weapon.
+
+Elements (`weapons.md`) are tags too: `elemental:thermal`, `elemental:cryo` and so on. A fused weapon can therefore carry two elements and trigger reactions by itself, a strong (and risky) payoff to watch.
 
 ## 2. Mutations: details to settle (Q-014)
 | Question | Options | Recommendation (draft) |
@@ -49,9 +54,9 @@ Mutation examples (for flavor, not designed):
 | Reversible | no / sell to split | No (a commitment is part of the choice) |
 
 ## 4. Aimed vs. auto in progression
-- Some mutations reward `aimed` specifically (precision, weak points, charge).
-- Some reward going wide with `auto` (count, coverage, procs).
-- Hybrid fusions and "bridge" mutations make mixed builds viable.
+- Aimed weapons are rewarded with **burst damage and unique effects** (`weapons.md`), so some mutations should deepen exactly that (bigger charge shots, more pierce, ricochet).
+- Other mutations reward going wide with `auto` (count, coverage, procs).
+- "Bridge" mutations (aimed hits buff autos) were **not** picked as a core reward. They're optional flavor at most (Q-045).
 
 ## 5. Other systems this touches
 - **Experience:** mutations need XP and level-ups, separate from currency (core-loop).

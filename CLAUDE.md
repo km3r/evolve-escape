@@ -12,12 +12,16 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 
 ### Decided so far (details in `docs/open-questions.md`)
 - **Platforms:** PC/Steam + Steam Deck (consoles maybe later). **Players:** 1–4 local, one shared screen.
+- **Setting:** sci-fi lab escape: escaped test subjects; mutations are serums and implants. **Ambition:** passion / learning project.
 - **Look:** low-poly 3D, top-down camera. **Language:** C#.
 - **Engine:** Godot 4.7.x .NET with C# (ADR-0001). Game rules live in an engine-independent C# sim core (ADR-0002).
 - **Aiming:** each weapon is `auto` or `aimed`; aimed weapons auto-fire at a reduced rate when the right stick is idle.
 - **Progression:** mutations from level-ups (change the character and every weapon sharing a tag) + weapon fusion (two weapons → one, keeping both parents' tags). Recipes hinted.
-- **Co-op:** per-player currency plus shared team pickups. 0 HP = out until the wave ends; everyone out = run over.
-- **Run:** ~30 min, 3 biomes, each ending in a boss.
+- **Co-op:** medium depth (proximity, support, cross-player element combos, trading). Per-player currency; XP to everyone; shared pickups. 0 HP = out; revive mid-wave with a team revive charge, else back at wave end; everyone out = run over.
+- **Run:** ~30 min, 3 biomes; each has mixed-objective waves, fixed choice points (vote), a mini-boss and a biome boss. Shop after every wave.
+- **Combat:** universal dash; medium enemy bullet density; 4 base weapon slots; four weapon families; 4–5 elements with reactions.
+- **Characters:** ~20 at launch; stat modifiers + rules, team roles; ~15+ stats; unlocks by challenges and between-runs currency; no permanent power.
+- **Difficulty:** Easy/Normal/Hard + ascension; one team difficulty. Endless mode later.
 - **Online:** Remote Play Together at launch; code built so netcode can be added later.
 
 ---
@@ -55,8 +59,8 @@ A human (the user) is the **creative director**. Specialist subagents in `.claud
 | Agent | Owns | Use it for |
 |---|---|---|
 | `game-director` | `docs/vision.md`, `docs/open-questions.md`, `docs/glossary.md` | Coherence across disciplines, pillar checks, resolving conflicts, keeping scope in check |
-| `systems-designer` | `docs/design/progression.md`, `docs/design/interactions.md`, `docs/design/core-loop.md` | The character + weapon upgrade model, synergies, tags, how systems interact, run economy |
-| `combat-designer` | `docs/design/combat-and-controls.md` | Weapons, enemies, aiming (auto vs. right stick), controls, game feel |
+| `systems-designer` | `docs/design/progression.md`, `docs/design/interactions.md`, `docs/design/core-loop.md`, `docs/design/characters.md`, `docs/design/coop.md` | The character + weapon upgrade model, synergies, tags, how systems interact, run economy |
+| `combat-designer` | `docs/design/combat-and-controls.md`, `docs/design/weapons.md`, `docs/design/enemies.md` | Weapons, enemies, aiming (auto vs. right stick), controls, game feel |
 | `level-boss-designer` | `docs/design/levels-and-bosses.md` | Arenas, hazards, biomes, boss phases and patterns |
 | `difficulty-designer` | `docs/design/difficulty.md` | Wave pacing, enemy scaling, co-op player-count scaling, difficulty tiers, assists |
 | `balance-analyst` | `docs/balance/` | Math models, DPS and TTK curves, economy curves, degenerate-build hunting, simulations |

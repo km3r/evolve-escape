@@ -16,7 +16,7 @@ How a new player learns it, in one or two sentences.
 |---|---|---|
 
 ## Co-op
-Per player vs. shared, behavior with 1–4 players, and when a player is out (0 HP until wave end).
+Per player vs. shared, behavior with 1–4 players, and when a player is out (0 HP; revivable with a team charge, otherwise back at wave end).
 
 ## Cost
 Content, code, UI, art and testing cost (S/M/L/XL each). What it multiplies across the content matrix.

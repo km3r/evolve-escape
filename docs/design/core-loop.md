@@ -1,41 +1,83 @@
 # Core loop
 
-Status: Draft · Owner: systems-designer · Last updated: 2026-11-02
+Status: Draft (direction decided 2026-11-03; numbers are proposals) · Owner: systems-designer · Last updated: 2026-11-03
 
-## Loops at three scales
-| Scale | Loop | Length (assumption) |
+## Setting in one line
+You are escaped **test subjects** fighting your way out of a research facility: through Containment, the Overgrown Labs and the Core (names are placeholders). Mutations are serums and implants; weapons are stolen guns, lab tools, bio-weapons and tech.
+
+## Loops at every scale
+| Scale | Loop | Length |
 |---|---|---|
-| Moment | move → dodge telegraphs → aim / let autos work → collect drops | seconds |
-| Wave | spawn pressure builds → survive the timer → wave ends, drops get pulled in | 30–90 s |
-| Between waves | level-up choices → shop (buy / sell / reroll / lock) → ready up | 30–60 s (players control it) |
-| Biome | N waves → elite wave → boss | ~8–12 min |
-| Run | 3 biomes, each ending in a boss → result | ~30 min (Q-009, decided) |
-| Meta | unlock characters, weapons, items and difficulty tiers | across runs |
+| Moment | move, dash, aim / let autos work, read telegraphs, grab currency | seconds |
+| Wave | one objective (see below) against ramping spawns | ~30–90 s (variable by type) |
+| Between waves | mutation picks for level-ups → shop → (at choice points) vote on the next branch → ready up | ~30–60 s |
+| Biome | ~5–6 waves with 2 choice points (proposal, Q-037), a mini-boss mid-biome, a biome boss at the end | ~10 min |
+| Run | 3 biomes; the third biome's boss is the final boss | ~30 min |
+| Between runs | unlocks only (characters, weapons, items, mutations, difficulty): **no permanent power** | — |
 
-## Wave flow (draft)
-1. Arena state is set (hazard layout or wave modifier announced).
-2. Spawns ramp up following the spawn budget (see `difficulty.md`).
-3. Drops: per-player currency, experience (separate from currency; it feeds mutations), shared team pickups (heals, rerolls; Q-008), occasional consumables.
-4. Timer ends → the rest of the enemies die or flee → pickups are pulled in.
-5. Players who were out (0 HP) return for the shop (Q-011).
+## Run outline (proposal)
+```
+BIOME 1  Containment
+  W1  W2  [CHOICE]  W3  MINI-BOSS (inside a wave)  W4  [CHOICE]  W5  BIOME BOSS
+BIOME 2  Overgrown Labs   (same shape)
+BIOME 3  Core             (same shape; biome boss = FINAL BOSS)
+Shop after every wave. Special shops appear as choice-point rewards.
+```
+About 15–18 waves plus 6 boss fights, which fits the ~30 min target (balance-analyst to check against wave lengths).
 
-## Between waves (draft)
-1. **Mutation choices** for each player who levelled: pick 1 of 3 (draft, Q-014).
-2. **Shop**, with all players acting at once:
-   - Offers: weapons, and maybe stat items (Q-016).
-   - Actions: buy, sell, reroll (cost rises with each use), lock an offer for the next shop, and **fuse** two owned weapons (`progression.md` §3).
-   - Co-op: per-player shop panels and wallets; gifting between players is TBD.
-3. **Ready up**: the wave starts once everyone is ready (an optional timer avoids waiting on one slow player).
+## Wave types (mixed objectives, decided)
+Each wave has one objective. Length depends on the type; untimed types have a soft time limit, after which spawns ramp hard, so no wave drags on.
 
-## Run economy levers (owned here, tuned by balance-analyst)
-- Currency income per wave and per enemy.
-- Shop price growth per wave.
-- Reroll base cost and how it grows.
-- Interest or carry-over (does saving currency pay off?), TBD.
-- Sell-back ratio.
+| Type | Goal | Ends when | Co-op angle |
+|---|---|---|---|
+| **Survive** | stay alive | timer (30–60 s) | baseline |
+| **Purge** | kill a quota (horde) | quota met | rewards wide auto builds |
+| **Hunt** | kill a marked elite (or several) | target(s) dead | rewards burst / aimed builds |
+| **Hold** | stand in a zone that charges up | zone full | split up or stack: positioning |
+| **Lockdown** | close spawn vents by damaging them | all vents shut | aimed weapons close vents from range |
+| **Escape** | reach the exit while the arena seals behind you | everyone out (or timer) | move as a group |
 
-## Open / TBD
-- Keeping the break between waves fast: level-up + shop + fusion for 4 players at once.
-- Are there choices between waves outside the shop, such as event rooms or branching paths? This could serve pillar 4. Potential cost: L.
+Wave **modifiers** (fog, alarms that speed enemies up, power cuts, double currency) can roll on top of any type. Likely more common at higher difficulty.
+
+## Choice points (decided: fixed points; vote, ties random)
+At fixed points in each biome, players vote between 2–3 branches for the next wave. Each branch shows its **wave type** and its **reward**:
+
+| Branch reward | What you get | Usually paired with |
+|---|---|---|
+| **Special shop** | a shop with rare stock / fusion discounts after the wave | a tougher wave (elite modifier) |
+| **Bonus item** | a free item (from a small pick) | Hunt or Lockdown |
+| **Extra money** | +currency this wave | Purge |
+| **Extra XP** | +XP (more mutation picks) | Survive with a modifier |
+| **Normal** | nothing extra, but a safer wave | Survive |
+
+Voting: each player picks on a short timer (~10 s); majority wins and ties are broken randomly. Undecided players don't count.
+
+## Shop (decided: every wave + special shops)
+- After every wave, all players shop at the same time in their own panel, with per-player wallets.
+- Actions: buy, sell, reroll (cost rises with each use), lock an offer, **fuse** two owned weapons.
+- **Special shops** (choice-point reward) have rare stock and cheaper fusions.
+- Sharing and trading between players: see `coop.md`.
+- TBD: does the shop also sell stat items besides weapons (Q-016)?
+
+## Drops and progression inside a run (decided)
+- **XP goes to every player equally on each kill**, with nothing to pick up. Nobody falls behind on levels; support builds aren't punished.
+- **Currency drops as pickups** and is per player (whoever collects it). Uncollected currency gets pulled in at wave end.
+- **Shared team pickups:** heals for everyone nearby, revive charges, rerolls (Q-008).
+- Level-ups give mutation picks between waves (`progression.md`).
+
+## Healing (decided: all four sources)
+1. **Stats:** HP regen and lifesteal (build investment).
+2. **Heal pickups:** occasional drops, more from elites.
+3. **Partial heal between waves:** a fixed part of max HP returns at each shop (proposal: 25%), so mistakes don't snowball.
+4. **Support builds** heal teammates (`coop.md`).
+
+## Going down and reviving (decided)
+- At 0 HP a player is **out**.
+- **Mid-wave revive costs a team revive charge.** A teammate stands next to the downed player and channels briefly. Charges are shared by the team (proposal: 2 per biome, refilled at each biome start; more can be bought or found; see Q-038).
+- **Fallback:** anyone not revived comes back at wave end.
+- **Wipe:** everyone out at the same time ends the run.
+
+## Run economy levers (tuned by balance-analyst)
+Currency per enemy and per wave type · shop price growth · reroll cost growth · sell-back ratio · fusion cost · revive charge price · choice-point reward sizes · partial-heal amount.
 
 ## Review notes

@@ -25,7 +25,7 @@ For any spec, list:
 | Players | 1, 2, 3, 4 |
 | Devices | all pads, keyboard and mouse + pads, mixed pad brands (Xbox / PlayStation / Switch Pro / generic), Steam Deck |
 | Device events | hotplug in, unplug mid-wave, unplug mid-shop, unplug during a boss, two pads swapped |
-| Player state | alive, out (spectating until wave end), just joined |
+| Player state | alive, out (waiting for revive or wave end), being revived, just joined |
 | Timing | during a wave, wave end, shop, pause, boss phase change |
 
 Use pairwise selection to keep the plan small. Never test every combination.
