@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Evolve.Core.Content;
 using Evolve.Core.Effects.Verbs;
+using Evolve.Core.Encounters;
 using Evolve.Core.Simulation;
 
 namespace Evolve.Core.Effects;
@@ -9,7 +10,7 @@ namespace Evolve.Core.Effects;
 /// <summary>
 /// An effect verb (ADR-0003 §4–5): one thing an effect can do, referenced from data by <see cref="Id"/>.
 /// Implementations must be deterministic, keep no static or instance state between calls, and reach the world only
-/// through <see cref="IEffectContext"/> (follow-ups always go through the deferred queue).
+/// through <see cref="IEffectContext"/> (follow-ups always go through the deferred queue). See <see cref="PluginContracts"/>.
 /// </summary>
 public interface IEffectVerb
 {
@@ -19,8 +20,8 @@ public interface IEffectVerb
     /// <summary>The parameter record the JSON fields are read into (unknown fields are errors).</summary>
     Type ParamsType { get; }
 
-    /// <summary>Check parameters against the loaded content. Report problems with <see cref="VerbValidation.Error"/>.</summary>
-    void Validate(object parameters, VerbValidation validation);
+    /// <summary>Check parameters against the loaded content. Report problems with <see cref="ParamValidation.Error"/>.</summary>
+    void Validate(object parameters, ParamValidation validation);
 
     void Execute(object parameters, IEffectContext context);
 }
@@ -31,33 +32,42 @@ public abstract class EffectVerb<TParams> : IEffectVerb where TParams : class
     public abstract string Id { get; }
     public Type ParamsType => typeof(TParams);
 
-    void IEffectVerb.Validate(object parameters, VerbValidation validation) => Validate((TParams)parameters, validation);
+    void IEffectVerb.Validate(object parameters, ParamValidation validation) => Validate((TParams)parameters, validation);
     void IEffectVerb.Execute(object parameters, IEffectContext context) => Execute((TParams)parameters, context);
 
-    protected virtual void Validate(TParams parameters, VerbValidation validation) { }
+    protected virtual void Validate(TParams parameters, ParamValidation validation) { }
     protected abstract void Execute(TParams parameters, IEffectContext context);
 }
 
-/// <summary>What a verb can check while content loads.</summary>
-public sealed class VerbValidation
+/// <summary>What a plug-in can check about its parameters while content loads.</summary>
+public sealed class ParamValidation
 {
     private readonly TagRegistry _tags;
-    private readonly IReadOnlySet<string> _statuses;
+    private readonly IReadOnlySet<string> _ids;
     private readonly ValidationReport _report;
     private readonly string _file;
     private readonly string _field;
 
-    internal VerbValidation(TagRegistry tags, IReadOnlySet<string> statuses, ValidationReport report, string file, string field)
+    internal ParamValidation(TagRegistry tags, IReadOnlySet<string> knownIds, ValidationReport report, string file, string field)
     {
         _tags = tags;
-        _statuses = statuses;
+        _ids = knownIds;
         _report = report;
         _file = file;
         _field = field;
     }
 
+    /// <summary>A validator that records into its own report (contract tests, tools).</summary>
+    public static ParamValidation Standalone(ContentSet? content, ValidationReport report) =>
+        new(content?.Tags ?? new TagRegistry(), content?.AllIds ?? new HashSet<string>(), report, "(contract)", "params");
+
     public bool HasTag(string tag) => _tags.Contains(tag);
-    public bool HasStatus(string id) => _statuses.Contains(id);
+
+    /// <summary>Any loaded content or registry ID (<c>status/…</c>, <c>stat/…</c>, <c>enemy/…</c>, …).</summary>
+    public bool HasId(string id) => _ids.Contains(id);
+
+    public bool HasStatus(string id) => id.StartsWith("status/", StringComparison.Ordinal) && _ids.Contains(id);
+    public bool HasStat(string id) => id.StartsWith("stat/", StringComparison.Ordinal) && _ids.Contains(id);
 
     /// <summary>Report a problem with one parameter.</summary>
     public void Error(string parameter, string message) => _report.Error(_file, $"{_field}.{parameter}", message);
@@ -74,6 +84,9 @@ public interface IEffectContext
 
     /// <summary>The combat random stream. Use only this, never <c>System.Random</c>.</summary>
     ref Pcg32 Random { get; }
+
+    /// <summary>A player's stat value (in the context of their current weapon), by stat ID. 0 for unknown slots.</summary>
+    float PlayerStat(int slot, string statId);
 
     /// <summary>Apply stacks of a status to an enemy, credited to <paramref name="owner"/>. Returns false if the enemy is gone.</summary>
     bool ApplyStatus(int enemyId, string statusId, int owner, int weapon, int stacks);
@@ -97,6 +110,7 @@ public interface IPluginModule
 public sealed class PluginRegistry
 {
     private readonly SortedDictionary<string, IEffectVerb> _verbs = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, IObjectiveType> _objectives = new(StringComparer.Ordinal);
 
     /// <summary>A registry with the core plug-ins.</summary>
     public static PluginRegistry CreateDefault()
@@ -112,17 +126,23 @@ public sealed class PluginRegistry
         return this;
     }
 
-    public void AddVerb(IEffectVerb verb)
-    {
-        if (!verb.Id.StartsWith("verb/", StringComparison.Ordinal))
-            throw new ArgumentException($"verb id '{verb.Id}' must look like verb/<name>");
-        if (!_verbs.TryAdd(verb.Id, verb))
-            throw new ArgumentException($"verb '{verb.Id}' is already registered");
-    }
+    public void AddVerb(IEffectVerb verb) => AddTo(_verbs, verb.Id, "verb/", verb);
+
+    public void AddObjective(IObjectiveType objective) => AddTo(_objectives, objective.Id, "objective/", objective);
 
     public bool TryGetVerb(string id, out IEffectVerb verb) => _verbs.TryGetValue(id, out verb!);
+    public bool TryGetObjective(string id, out IObjectiveType objective) => _objectives.TryGetValue(id, out objective!);
 
     public IEnumerable<IEffectVerb> Verbs => _verbs.Values;
+    public IEnumerable<IObjectiveType> Objectives => _objectives.Values;
+
+    private static void AddTo<T>(SortedDictionary<string, T> map, string id, string prefix, T plugin)
+    {
+        if (!id.StartsWith(prefix, StringComparison.Ordinal) || id.Length <= prefix.Length)
+            throw new ArgumentException($"plug-in id '{id}' must look like {prefix}<name>");
+        if (!map.TryAdd(id, plugin))
+            throw new ArgumentException($"plug-in '{id}' is already registered");
+    }
 }
 
 /// <summary>The built-in plug-ins.</summary>
@@ -131,5 +151,6 @@ public sealed class CorePlugins : IPluginModule
     public void Register(PluginRegistry registry)
     {
         registry.AddVerb(new ApplyStatusVerb());
+        registry.AddObjective(new SurviveObjective());
     }
 }

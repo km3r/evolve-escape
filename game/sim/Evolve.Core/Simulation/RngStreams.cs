@@ -32,7 +32,15 @@ public sealed class RngStreams
         for (int p = 0; p < SimConstants.MaxPlayers; p++) _players[p] = new Pcg32(seed, PlayerStreamBase + (ulong)p);
     }
 
-    public ulong Seed { get; }
+    public ulong Seed { get; private set; }
+
+    /// <summary>Restart every stream from a new seed (debug console <c>seed &lt;n&gt;</c>; recorded like any command).</summary>
+    public void Reseed(ulong seed)
+    {
+        Seed = seed;
+        for (int i = 0; i < _systems.Length; i++) _systems[i] = new Pcg32(seed, (ulong)i + 1);
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) _players[p] = new Pcg32(seed, PlayerStreamBase + (ulong)p);
+    }
 
     public ref Pcg32 System(RngSystem system) => ref _systems[(int)system];
 

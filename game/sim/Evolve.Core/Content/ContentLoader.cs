@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Evolve.Core.Effects;
+using Evolve.Core.Encounters;
 
 namespace Evolve.Core.Content;
 
@@ -38,6 +39,7 @@ public static class ContentLoader
         ["weapons"] = "weapon",
         ["enemies"] = "enemy",
         ["items"] = "item",
+        ["waves"] = "wave",
     };
 
     /// <summary>Stat roles the damage formula can't work without.</summary>
@@ -67,6 +69,9 @@ public static class ContentLoader
         var weaponFiles = new Dictionary<string, string>();
         var enemyFiles = new Dictionary<string, string>();
         var itemFiles = new Dictionary<string, string>();
+        var waves = new SortedDictionary<string, WaveDef>(StringComparer.Ordinal);
+        var waveFiles = new Dictionary<string, string>();
+        var waveTypeDefs = new List<(WaveTypeDef Type, string File)>();
         var statDefs = new List<(StatDef Stat, string File)>();
         var damageRules = new DamageRulesDef();
         var statusDefs = new List<(StatusDef Status, string File)>();
@@ -129,6 +134,13 @@ public static class ContentLoader
                 ValidateCamera(cam, Rel(root, cameraPath), report);
             }
 
+            string waveTypesPath = Path.Combine(packDir, "registries", "wave-types.json");
+            if (File.Exists(waveTypesPath))
+            {
+                WaveTypeRegistryDef? reg = Read<WaveTypeRegistryDef>(waveTypesPath, root, report);
+                if (reg != null) foreach (WaveTypeDef t in reg.WaveTypes) waveTypeDefs.Add((t, Rel(root, waveTypesPath)));
+            }
+
             string elementsPath = Path.Combine(packDir, "registries", "elements.json");
             if (File.Exists(elementsPath))
             {
@@ -161,6 +173,9 @@ public static class ContentLoader
                         case "item":
                             AddItem(Read<ItemDef>(file, root, report), i => i.Id, i => i.Override, expectedId, rel, items, itemFiles, report);
                             break;
+                        case "wave":
+                            AddItem(Read<WaveDef>(file, root, report), w => w.Id, w => w.Override, expectedId, rel, waves, waveFiles, report);
+                            break;
                     }
                 }
             }
@@ -168,12 +183,25 @@ public static class ContentLoader
 
         // Pass 2: everything that needs the full picture (tags, references, rules).
         Stats.StatRegistry stats = BuildStats(statDefs, damageRules, tags, report);
+        foreach (string engineTag in EngineTags.All)
+            if (!tags.Contains(engineTag)) report.Warn("registries/tags.json", "namespaces", $"the engine has rules for {engineTag}, but no pack defines it");
         List<StatusDef> statuses = BuildStatuses(statusDefs, tags, report);
         var statusIds = statuses.Select(s => s.Id).ToHashSet();
         List<ElementDef> elements = BuildElements(elementDefs, tags, statusIds, report);
+        var knownIds = new HashSet<string>(StringComparer.Ordinal);
+        knownIds.UnionWith(statusIds);
+        knownIds.UnionWith(stats.All.Select(st => st.Id));
+        knownIds.UnionWith(elements.Select(e => e.Id));
+        knownIds.UnionWith(weapons.Keys);
+        knownIds.UnionWith(enemies.Keys);
+        knownIds.UnionWith(items.Keys);
         var effects = new Dictionary<string, CompiledEffect[]>();
         int nextEffectKey = 0;
-        var effectCtx = new EffectCompileContext(tags, statusIds, plugins, report);
+        var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report);
+        List<WaveTypeDef> waveTypes = BuildWaveTypes(waveTypeDefs, plugins, report);
+        var compiledWaves = new List<CompiledWave>();
+        foreach (WaveDef w in waves.Values)
+            if (CompileWave(w, waveFiles[w.Id], waveTypes, enemies, effectCtx) is CompiledWave cw) compiledWaves.Add(cw);
 
         foreach (WeaponDef w in weapons.Values)
         {
@@ -188,11 +216,78 @@ public static class ContentLoader
         }
 
         if (report.HasErrors) return new LoadResult(null, report);
-        var registries = new ContentRegistries(tags, stats, statuses, elements, camera, plugins);
-        return new LoadResult(new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, Fingerprint(root, manifest.Packs)), report);
+        var registries = new ContentRegistries(tags, stats, statuses, elements, camera, waveTypes, plugins);
+        return new LoadResult(new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, Fingerprint(root, manifest.Packs)), report);
     }
 
-    private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> Statuses, PluginRegistry Plugins, ValidationReport Report);
+    private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> KnownIds, PluginRegistry Plugins, ValidationReport Report);
+
+    private static List<WaveTypeDef> BuildWaveTypes(List<(WaveTypeDef Type, string File)> defs, PluginRegistry plugins, ValidationReport report)
+    {
+        var seen = new Dictionary<string, string>();
+        var valid = new List<WaveTypeDef>();
+        foreach ((WaveTypeDef t, string file) in defs)
+        {
+            string field = $"waveTypes[{t.Id}]";
+            if (!t.Id.StartsWith("wave-type/", StringComparison.Ordinal) || t.Id.Length <= 10)
+                report.Error(file, field, $"wave type id '{t.Id}' must look like wave-type/<name>");
+            if (!seen.TryAdd(t.Id, file))
+            {
+                report.Error(file, field, $"'{t.Id}' is already defined in {seen[t.Id]}");
+                continue;
+            }
+            if (!plugins.TryGetObjective(t.Objective, out _))
+                report.Error(file, $"{field}.objective", $"unknown objective plug-in '{t.Objective}' (known: {string.Join(", ", plugins.Objectives.Select(o => o.Id))})");
+            valid.Add(t);
+        }
+        valid.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+        return valid;
+    }
+
+    private static CompiledWave? CompileWave(WaveDef w, string file, List<WaveTypeDef> types, SortedDictionary<string, EnemyDef> enemies, EffectCompileContext ctx)
+    {
+        ValidationReport report = ctx.Report;
+        int before = report.ErrorCount;
+        WaveTypeDef? type = types.FirstOrDefault(t => t.Id == w.Type);
+        IObjectiveType? objective = null;
+        if (type == null) report.Error(file, "type", $"unknown wave type '{w.Type}' (add it to registries/wave-types.json first)");
+        else ctx.Plugins.TryGetObjective(type.Objective, out objective!);
+
+        object? parameters = null;
+        if (objective != null)
+        {
+            try
+            {
+                string json = w.Params.ValueKind == JsonValueKind.Undefined ? "{}" : w.Params.GetRawText();
+                parameters = JsonSerializer.Deserialize(json, objective.ParamsType, Json);
+                if (parameters == null) report.Error(file, "params", $"{objective.Id}: missing parameters");
+                else objective.Validate(parameters, new ParamValidation(ctx.Tags, ctx.KnownIds, report, file, "params"));
+            }
+            catch (JsonException ex)
+            {
+                report.Error(file, "params", $"{objective.Id}: {CleanMessage(ex.Message)}");
+            }
+        }
+
+        if (w.Spawns.Pool.Length == 0) report.Error(file, "spawns.pool", "needs at least one enemy");
+        var enemyIds = enemies.Keys.ToList();
+        var pool = new List<int>();
+        for (int i = 0; i < w.Spawns.Pool.Length; i++)
+        {
+            int index = enemyIds.IndexOf(w.Spawns.Pool[i]);
+            if (index < 0) report.Error(file, $"spawns.pool[{i}]", $"unknown enemy '{w.Spawns.Pool[i]}'");
+            else pool.Add(index);
+        }
+        if (!(w.Spawns.PerSecond > 0f)) report.Error(file, "spawns.perSecond", "must be > 0");
+        if (w.Spawns.MaxAlive < 1) report.Error(file, "spawns.maxAlive", "must be >= 1");
+        if (w.Spawns.StartDelaySeconds < 0f) report.Error(file, "spawns.startDelaySeconds", "must be >= 0");
+        if (w.Spawns.MinPlayerDistance < 0f) report.Error(file, "spawns.minPlayerDistance", "must be >= 0");
+        if (!(w.HardLimitSeconds > 0f)) report.Error(file, "hardLimitSeconds", "must be > 0");
+
+        return report.ErrorCount == before && type != null && objective != null && parameters != null
+            ? new CompiledWave(w, type, objective, parameters, pool.ToArray())
+            : null;
+    }
 
     private static List<StatusDef> BuildStatuses(List<(StatusDef Status, string File)> defs, TagRegistry tags, ValidationReport report)
     {
@@ -316,7 +411,7 @@ public static class ContentLoader
                     continue;
                 }
                 int before = ctx.Report.ErrorCount;
-                verb.Validate(parameters, new VerbValidation(ctx.Tags, ctx.Statuses, ctx.Report, file, callField));
+                verb.Validate(parameters, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, callField));
                 if (ctx.Report.ErrorCount != before) ok = false;
                 calls.Add(new CompiledVerbCall(verb, parameters));
             }
@@ -426,10 +521,10 @@ public static class ContentLoader
         RequireCount(w.Tags, "mode", 1, 1, file, report);
         RequireCount(w.Tags, "tier", 1, 1, file, report);
         RequireCount(w.Tags, "delivery", 1, 2, file, report);
-        bool evolved = w.Tags.Contains("tier:evolved");
+        bool evolved = w.Tags.Contains(EngineTags.TierEvolved);
         RequireCount(w.Tags, "family", 1, evolved ? 2 : 1, file, report);
         RequireCount(w.Tags, "element", 0, evolved ? 2 : 1, file, report);
-        if (w.Tags.Contains("mode:hybrid") && !evolved) report.Error(file, "tags", "mode:hybrid is only allowed on tier:evolved weapons");
+        if (w.Tags.Contains(EngineTags.ModeHybrid) && !evolved) report.Error(file, "tags", "mode:hybrid is only allowed on tier:evolved weapons");
 
         if (w.Stats.Damage <= 0) report.Error(file, "stats.damage", "must be > 0");
         if (w.Stats.AttacksPerSecond <= 0) report.Error(file, "stats.attacksPerSecond", "must be > 0");
@@ -445,7 +540,7 @@ public static class ContentLoader
         {
             if (!weapons.TryGetValue(w.FusesWith[i], out WeaponDef? partner))
                 report.Error(file, $"fusesWith[{i}]", $"unknown weapon '{w.FusesWith[i]}'");
-            else if (partner.Tags.Contains("tier:evolved"))
+            else if (partner.Tags.Contains(EngineTags.TierEvolved))
                 report.Error(file, $"fusesWith[{i}]", $"'{partner.Id}' is an Evolved weapon and can't be a fusion parent");
         }
     }

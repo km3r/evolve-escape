@@ -1,0 +1,57 @@
+using System;
+using Evolve.Core.Simulation;
+
+namespace Evolve.Core.Bots;
+
+/// <summary>
+/// Placeholder bots (M0 Issue 11): each bot walks toward the nearest enemy until it is in weapon range, keeps its
+/// distance, and strafes around it. A pure function of the world state, so bot runs are deterministic and replayable.
+/// Smarter bots (dodging telegraphs, picking upgrades) come with the systems they need.
+/// </summary>
+public static class BotInput
+{
+    /// <summary>Write bot commands into <paramref name="commands"/> for every active slot in <paramref name="slotMask"/>.</summary>
+    public static void Fill(World world, Span<PlayerCommand> commands, int slotMask = 0b1111)
+    {
+        ReadOnlySpan<EnemyState> enemies = world.Enemies;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if ((slotMask & (1 << p)) == 0) continue;
+            commands[p] = default;
+            if (!world.IsActive(p) || world.IsOut(p)) continue;
+
+            (float px, float py) = world.Position(p);
+            float best = float.MaxValue, ex = 0f, ey = 0f;
+            foreach (EnemyState e in enemies)
+            {
+                float dx = e.X - px, dy = e.Y - py, d2 = dx * dx + dy * dy;
+                if (d2 < best)
+                {
+                    best = d2;
+                    ex = e.X;
+                    ey = e.Y;
+                }
+            }
+            if (best == float.MaxValue)
+            {
+                // Nothing to fight: drift back toward the middle.
+                commands[p] = Toward(-px, -py, 0.5f);
+                continue;
+            }
+
+            float range = world.Content.Weapon(world.WeaponId(p)).Stats.Range;
+            float d = MathF.Sqrt(best);
+            float tx = (ex - px) / MathF.Max(d, 1e-4f), ty = (ey - py) / MathF.Max(d, 1e-4f);
+            float side = p % 2 == 0 ? 1f : -1f;
+            if (d > range * 0.75f) commands[p] = new PlayerCommand(tx, ty, 0f, 0f, 0u);
+            else if (d < range * 0.35f) commands[p] = new PlayerCommand(-tx, -ty, 0f, 0f, 0u);
+            else commands[p] = new PlayerCommand(-ty * side, tx * side, 0f, 0f, 0u); // strafe
+        }
+    }
+
+    private static PlayerCommand Toward(float dx, float dy, float speed)
+    {
+        float d = MathF.Sqrt(dx * dx + dy * dy);
+        return d < 0.5f ? default : new PlayerCommand(dx / d * speed, dy / d * speed, 0f, 0f, 0u);
+    }
+}

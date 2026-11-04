@@ -33,8 +33,7 @@ public static class ReplayVerifier
 
         while (world.Tick < replay.EndTick)
         {
-            stream.Fill(world.Tick, commands);
-            world.Step(commands);
+            stream.Step(world, commands);
             if (expected.TryGetValue(world.Tick, out string? want))
             {
                 string got = world.ComputeHash().ToString("X16");

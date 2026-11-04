@@ -1,0 +1,1 @@
+{ "statuses": [ { "id": "status/resonance", "display": "Resonance", "element": "element:sonic", "maxStacks": 8, "durationSeconds": 2, "ticksPerSecond": 10, "damagePerSecond": 3 } ] }

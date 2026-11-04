@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Evolve.Core.Effects;
+using Evolve.Core.Encounters;
 using Evolve.Core.Stats;
 
 namespace Evolve.Core.Content;
@@ -13,7 +14,11 @@ internal sealed record ContentRegistries(
     IReadOnlyList<StatusDef> Statuses,
     IReadOnlyList<ElementDef> Elements,
     CameraRulesDef Camera,
+    IReadOnlyList<WaveTypeDef> WaveTypes,
     PluginRegistry Plugins);
+
+/// <summary>A wave resolved at load time: its type, objective plug-in with checked parameters, and spawn pool.</summary>
+public sealed record CompiledWave(WaveDef Def, WaveTypeDef Type, IObjectiveType Objective, object ObjectiveParams, int[] Pool);
 
 /// <summary>
 /// All loaded, validated content. Immutable after loading. Lookups are by full ID (<c>kind/name</c>);
@@ -30,10 +35,11 @@ public sealed class ContentSet
     private readonly Dictionary<string, ElementDef> _elementByTag;
     private readonly CompiledEffect[][] _weaponEffects;
     private readonly Dictionary<string, CompiledEffect[]> _itemEffects;
+    private readonly Dictionary<string, CompiledWave> _waves;
 
     internal ContentSet(ContentRegistries registries, IReadOnlyList<string> packs, SortedDictionary<string, WeaponDef> weapons,
                         SortedDictionary<string, EnemyDef> enemies, SortedDictionary<string, ItemDef> items,
-                        IReadOnlyDictionary<string, CompiledEffect[]> effects, string fingerprint)
+                        IReadOnlyDictionary<string, CompiledEffect[]> effects, IReadOnlyList<CompiledWave> waves, string fingerprint)
     {
         Tags = registries.Tags;
         Stats = registries.Stats;
@@ -54,8 +60,33 @@ public sealed class ContentSet
         _elementByTag = Elements.ToDictionary(e => e.Tag);
         _weaponEffects = WeaponList.Select(w => effects.TryGetValue(w.Id, out CompiledEffect[]? fx) ? fx : []).ToArray();
         _itemEffects = ItemList.ToDictionary(i => i.Id, i => effects.TryGetValue(i.Id, out CompiledEffect[]? fx) ? fx : []);
+        WaveTypes = registries.WaveTypes;
+        WaveList = waves;
+        _waves = waves.ToDictionary(w => w.Def.Id);
         Fingerprint = fingerprint;
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        ids.UnionWith(WeaponList.Select(w => w.Id));
+        ids.UnionWith(EnemyList.Select(e => e.Id));
+        ids.UnionWith(ItemList.Select(i => i.Id));
+        ids.UnionWith(Statuses.Select(st => st.Id));
+        ids.UnionWith(Elements.Select(e => e.Id));
+        ids.UnionWith(Stats.All.Select(st => st.Id));
+        ids.UnionWith(WaveTypes.Select(t => t.Id));
+        ids.UnionWith(waves.Select(w => w.Def.Id));
+        AllIds = ids;
     }
+
+    /// <summary>Every content and registry ID that loaded (weapons, enemies, items, statuses, elements, stats, waves, wave types).</summary>
+    public IReadOnlySet<string> AllIds { get; }
+
+    /// <summary>True if any loaded content or registry entry has this ID. Saves use it to skip removed content.</summary>
+    public bool Contains(string id) => AllIds.Contains(id);
+
+    public IReadOnlyList<WaveTypeDef> WaveTypes { get; }
+    public IReadOnlyList<CompiledWave> WaveList { get; }
+    public bool HasWave(string id) => _waves.ContainsKey(id);
+    public CompiledWave Wave(string id) => _waves.TryGetValue(id, out CompiledWave? w) ? w : throw new KeyNotFoundException($"unknown wave '{id}'");
 
     public TagRegistry Tags { get; }
     public StatRegistry Stats { get; }

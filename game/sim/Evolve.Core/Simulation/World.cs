@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using Evolve.Core.Content;
 using Evolve.Core.Effects;
+using Evolve.Core.Encounters;
 using Evolve.Core.Stats;
 
 namespace Evolve.Core.Simulation;
@@ -40,12 +41,15 @@ public struct ProjectileState
     internal bool Dead;
 }
 
+/// <summary>The running wave as the HUD and tools see it.</summary>
+public readonly record struct WaveView(string Id, string Type, ObjectiveStatus Status, string Text, int ElapsedTicks, int Kills, int Spawned);
+
 /// <summary>Trigger tags the engine raises itself. Content reacts to them through effects (<c>"on": "trigger:on-hit"</c>).</summary>
 public static class Triggers
 {
-    public const string OnHit = "trigger:on-hit";
-    public const string OnKill = "trigger:on-kill";
-    public const string OnDeath = "trigger:on-death";
+    public const string OnHit = EngineTags.OnHit;
+    public const string OnKill = EngineTags.OnKill;
+    public const string OnDeath = EngineTags.OnDeath;
 }
 
 /// <summary>
@@ -66,6 +70,7 @@ public sealed class World
     private readonly ContentSet _content;
     private readonly bool[] _active = new bool[SimConstants.MaxPlayers];
     private readonly bool[] _out = new bool[SimConstants.MaxPlayers];
+    private readonly bool[] _god = new bool[SimConstants.MaxPlayers];
     private readonly float[] _x = new float[SimConstants.MaxPlayers];
     private readonly float[] _y = new float[SimConstants.MaxPlayers];
     private readonly float[] _prevX = new float[SimConstants.MaxPlayers];
@@ -86,6 +91,10 @@ public sealed class World
     private readonly CameraRules _camera;
     private int _nextEnemyId;
     private int _nextStackOrder;
+    private readonly CompiledWave? _wave;
+    private int _waveTicks, _waveKills, _waveSpawned;
+    private float _spawnCredit;
+    private ObjectiveResult _waveResult;
 
     public World(ContentSet content, WorldSetup setup)
     {
@@ -125,6 +134,29 @@ public sealed class World
                 foreach (string itemId in setup.PlayerItems[p]) GiveItem(p, itemId);
         }
         foreach (EnemySpawn spawn in setup.Enemies) SpawnEnemy(spawn.Enemy, spawn.X, spawn.Y);
+        if (setup.Wave != null)
+        {
+            if (!content.HasWave(setup.Wave)) throw new ArgumentException($"unknown wave '{setup.Wave}'", nameof(setup));
+            _wave = content.Wave(setup.Wave);
+            _waveResult = new ObjectiveResult(ObjectiveStatus.Running, _wave.Def.Display);
+        }
+    }
+
+    /// <summary>The wave, or null when the setup has none.</summary>
+    public WaveView? Wave => _wave == null ? null
+        : new WaveView(_wave.Def.Id, _wave.Type.Id, _waveResult.Status, _waveResult.Text, _waveTicks, _waveKills, _waveSpawned);
+
+    /// <summary>God mode (debug console). Players take no damage yet in M0; the combat world (M1) respects this flag.</summary>
+    public bool IsGod(int slot) => _god[slot];
+
+    public void SetGodMode(int slot, bool on) => _god[slot] = on && _active[slot];
+
+    /// <summary>Replace a player's weapon (debug console; the shop replaces this in M2).</summary>
+    public void SetWeapon(int slot, string weaponId)
+    {
+        if (!_active[slot]) throw new ArgumentException($"slot {slot} is not active", nameof(slot));
+        _weapon[slot] = _content.WeaponIndex(weaponId);
+        _cooldown[slot] = 0f;
     }
 
     public WorldSetup Setup { get; }
@@ -291,6 +323,7 @@ public sealed class World
             for (int i = 0; i < _enemies.Count; i++) _enemyIndexById[_enemies[i].Id] = i;
         }
         _projectiles.RemoveAll(p => p.Dead);
+        if (_wave != null) TickWave(_wave);
         Tick++;
     }
 
@@ -529,6 +562,65 @@ public sealed class World
         _queue.RaiseFollowUp(cause, follow with { Trigger = Triggers.OnDeath });
     }
 
+    /// <summary>Wave timer, spawns from the pool at the arena edge, then the objective plug-in's verdict.</summary>
+    private void TickWave(CompiledWave wave)
+    {
+        foreach (SimEvent e in _events)
+            if (e.Type == SimEventType.Kill) _waveKills++;
+        if (_waveResult.Status != ObjectiveStatus.Running) return;
+        _waveTicks++;
+
+        WaveSpawnsDef spawns = wave.Def.Spawns;
+        if (_waveTicks >= spawns.StartDelaySeconds * SimConstants.TickRate)
+        {
+            _spawnCredit += spawns.PerSecond * SimConstants.TickSeconds;
+            ref Pcg32 rng = ref Rng.System(RngSystem.Spawns);
+            while (_spawnCredit >= 1f && _enemies.Count < spawns.MaxAlive)
+            {
+                _spawnCredit -= 1f;
+                (float x, float y) = EdgeSpawnPoint(ref rng, spawns.MinPlayerDistance);
+                SpawnEnemy(_content.EnemyList[wave.Pool[rng.NextInt(wave.Pool.Length)]].Id, x, y);
+                _waveSpawned++;
+            }
+            if (_spawnCredit > 1f) _spawnCredit = 1f; // at the alive cap: don't bank a burst
+        }
+
+        int up = 0;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_active[p] && !_out[p]) up++;
+        var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount);
+        _waveResult = wave.Objective.Evaluate(wave.ObjectiveParams, ctx);
+        if (_waveResult.Status == ObjectiveStatus.Running && _waveTicks >= wave.Def.HardLimitSeconds * SimConstants.TickRate)
+            _waveResult = new ObjectiveResult(ObjectiveStatus.Failed, "Time's up (hard limit)");
+    }
+
+    private (float X, float Y) EdgeSpawnPoint(ref Pcg32 rng, float minDistance)
+    {
+        float halfW = Setup.ArenaWidth * 0.5f - 1f, halfD = Setup.ArenaDepth * 0.5f - 1f;
+        float x = 0f, y = 0f;
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            int side = rng.NextInt(4);
+            float t = rng.NextFloat() * 2f - 1f;
+            (x, y) = side switch
+            {
+                0 => (t * halfW, halfD),
+                1 => (t * halfW, -halfD),
+                2 => (halfW, t * halfD),
+                _ => (-halfW, t * halfD),
+            };
+            bool clear = true;
+            for (int p = 0; p < SimConstants.MaxPlayers && clear; p++)
+            {
+                if (!_active[p]) continue;
+                float dx = x - _x[p], dy = y - _y[p];
+                clear = dx * dx + dy * dy >= minDistance * minDistance;
+            }
+            if (clear) break;
+        }
+        return (x, y);
+    }
+
     private bool IsOutSafe(int slot) => slot >= 0 && _out[slot];
 
     private static string PlayerName(int slot) => slot >= 0 ? $"P{slot + 1}" : "nobody";
@@ -547,6 +639,7 @@ public sealed class World
         {
             StateHash.Mix(ref h, _active[p]);
             StateHash.Mix(ref h, _out[p]);
+            StateHash.Mix(ref h, _god[p]);
             StateHash.Mix(ref h, _x[p]);
             StateHash.Mix(ref h, _y[p]);
             StateHash.Mix(ref h, _weapon[p]);
@@ -588,6 +681,11 @@ public sealed class World
             StateHash.Mix(ref h, p.Weapon);
         }
         _queue.MixInto(ref h);
+        StateHash.Mix(ref h, _waveTicks);
+        StateHash.Mix(ref h, _waveKills);
+        StateHash.Mix(ref h, _waveSpawned);
+        StateHash.Mix(ref h, _spawnCredit);
+        StateHash.Mix(ref h, (int)_waveResult.Status);
         return h;
     }
 
@@ -616,6 +714,11 @@ public sealed class World
         public EffectEvent Event => _current;
         public ref Pcg32 Random => ref _world.Rng.System(RngSystem.Combat);
         public bool LogEnabled => _world.ProcLog.Enabled;
+
+        public float PlayerStat(int slot, string statId) =>
+            slot >= 0 && slot < SimConstants.MaxPlayers && _world._active[slot] && _world._content.Stats.Contains(statId)
+                ? _world.PlayerStat(slot, _world._content.Stats.Get(statId)).Value
+                : 0f;
 
         public bool ApplyStatus(int enemyId, string statusId, int owner, int weapon, int stacks) =>
             _world.ApplyStatus(enemyId, statusId, owner, stacks, weapon);

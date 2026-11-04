@@ -1,0 +1,193 @@
+using System.Text.RegularExpressions;
+using Evolve.Core.Content;
+using Evolve.Core.Effects;
+using Evolve.Core.Encounters;
+using Evolve.Core.Simulation;
+
+namespace Evolve.Core.Tests;
+
+/// <summary>
+/// M0 Issue 14: every registered plug-in passes its interface contract (ADR-0003 §5). A new plug-in must add a sample
+/// parameter object below, or this test fails and says so.
+/// </summary>
+public class ContractTests
+{
+    private static readonly Dictionary<string, string> Samples = new()
+    {
+        ["verb/apply-status"] = "{\"status\":\"status/burn\",\"stacks\":2}",
+        ["verb/test-resonate"] = "{\"status\":\"status/resonance\",\"stat\":\"stat/sonic-power\"}",
+        ["objective/survive"] = "{\"seconds\":30}",
+        ["objective/test-cull"] = "{\"kills\":5}",
+    };
+
+    private static PluginRegistry All => AddonContent.Plugins();
+
+    public static IEnumerable<object[]> VerbIds() => All.Verbs.Select(v => new object[] { v.Id });
+    public static IEnumerable<object[]> ObjectiveIds() => All.Objectives.Select(o => new object[] { o.Id });
+
+    [Theory]
+    [MemberData(nameof(VerbIds))]
+    public void EveryVerb_PassesTheContract(string id)
+    {
+        Assert.True(Samples.TryGetValue(id, out string? sample), $"add a sample parameter object for {id} to ContractTests.Samples");
+        All.TryGetVerb(id, out IEffectVerb verb);
+        Assert.Empty(PluginContracts.CheckVerb(verb, sample!, AddonContent.Set));
+    }
+
+    [Theory]
+    [MemberData(nameof(ObjectiveIds))]
+    public void EveryObjective_PassesTheContract(string id)
+    {
+        Assert.True(Samples.TryGetValue(id, out string? sample), $"add a sample parameter object for {id} to ContractTests.Samples");
+        All.TryGetObjective(id, out IObjectiveType objective);
+        Assert.Empty(PluginContracts.CheckObjective(objective, sample!));
+    }
+
+    // ---- plug-ins that break the contract must fail it
+
+    private sealed record LooseParams
+    {
+        public int Amount { get; init; }
+    }
+
+    private sealed class StatefulVerb : EffectVerb<LooseParams>
+    {
+        private static int s_calls;
+        private int _calls;
+        public override string Id => "verb/BadName";
+        protected override void Execute(LooseParams p, IEffectContext ctx)
+        {
+            s_calls++;
+            _calls++;
+            ctx.Raise("trigger:on-hit", ctx.Event.Target, _calls + s_calls); // different every call
+        }
+    }
+
+    private sealed class ThrowsWithoutTarget : EffectVerb<LooseParams>
+    {
+        public override string Id => "verb/fragile";
+        protected override void Execute(LooseParams p, IEffectContext ctx)
+        {
+            if (ctx.Event.Target < 0) throw new InvalidOperationException("no target");
+        }
+    }
+
+    private sealed class ImpureObjective : ObjectiveType<LooseParams>
+    {
+        private int _evaluations;
+        public override string Id => "objective/impure";
+        protected override ObjectiveResult Evaluate(LooseParams p, in ObjectiveContext ctx) =>
+            new(ObjectiveStatus.Running, (++_evaluations).ToString());
+    }
+
+    [Fact]
+    public void BrokenVerb_FailsTheContract()
+    {
+        IReadOnlyList<string> problems = PluginContracts.CheckVerb(new StatefulVerb(), "{\"amount\":1}");
+        Assert.Contains(problems, p => p.Contains("must look like verb/"));
+        Assert.Contains(problems, p => p.Contains("mutable static state"));
+        Assert.Contains(problems, p => p.Contains("mutable instance state"));
+        Assert.Contains(problems, p => p.Contains("not deterministic"));
+
+        Assert.Contains(PluginContracts.CheckVerb(new ThrowsWithoutTarget(), "{}"), p => p.Contains("no target"));
+    }
+
+    [Fact]
+    public void BrokenObjective_FailsTheContract()
+    {
+        IReadOnlyList<string> problems = PluginContracts.CheckObjective(new ImpureObjective(), "{}");
+        Assert.Contains(problems, p => p.Contains("not pure"));
+        Assert.Contains(problems, p => p.Contains("mutable instance state"));
+    }
+
+    // ---- statuses are data; every one must follow the status rules (interactions.md §4.1)
+
+    public static IEnumerable<object[]> StatusIds() => AddonContent.Set.Statuses.Select(s => new object[] { s.Id });
+
+    [Theory]
+    [MemberData(nameof(StatusIds))]
+    public void EveryStatus_RefreshesStacksCapsTicksAndExpires(string id)
+    {
+        ContentSet c = AddonContent.Set;
+        StatusDef def = c.Statuses[c.StatusIndex(id)];
+        var w = new World(c, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/security-smg"], Enemies = [new EnemySpawn("enemy/crawler", 20f, 0f)] });
+        int enemy = w.Enemies[0].Id;
+        var idle = new PlayerCommand[SimConstants.MaxPlayers];
+        int duration = (int)MathF.Round(def.DurationSeconds * SimConstants.TickRate);
+
+        w.ApplyStatus(enemy, id, owner: 0);
+        int ticks = 0;
+        for (int t = 0; t < SimConstants.TickRate; t++)
+        {
+            w.Step(idle);
+            ticks += w.Events.Count(e => e.Type == SimEventType.StatusTick);
+        }
+        if (def.DamagePerSecond > 0f) Assert.Equal(Math.Min(def.TicksPerSecond, def.TicksPerSecond * duration / SimConstants.TickRate), ticks);
+
+        w.ApplyStatus(enemy, id, owner: 0, stacks: def.MaxStacks + 3);
+        Assert.Equal(def.MaxStacks, w.StatusStacks(enemy, id));
+        Assert.Equal(duration, w.FindEnemy(enemy)?.Status(c.StatusIndex(id))?.RemainingTicks ?? duration);
+
+        for (int t = 0; t < duration + 1; t++) w.Step(idle);
+        Assert.Equal(0, w.StatusStacks(enemy, id));
+    }
+}
+
+/// <summary>
+/// M0 Issue 14 lint: no hardcoded lists of registry values in sim or client code (PRD Extensibility rules). Tag values
+/// the engine implements rules for live only in <see cref="EngineTags"/>.
+/// </summary>
+public class RegistryLintTests
+{
+    private static readonly Regex RegistryLiteral = new(
+        // Plug-in IDs (verb/, objective/, behaviour/) are owned by code, so they aren't listed here.
+        "\"((stat|status|element|reaction|wave-type|branch-reward|wave-modifier|difficulty)/[a-z0-9-]+|" +
+        "(mode|family|delivery|element|effect|mutation|slot|strain|tier|enemy|trigger):[a-z0-9-]+)\"");
+
+    private static readonly Regex RegistryEnum = new(
+        @"\benum\s+(Stat|Stats|Element|Elements|Tag|Tags|Reaction|Reactions|WaveType|Status|Statuses|BranchReward|Difficulty|Strain|Family|Delivery|Trigger)(Type|Kind|Id)?\b");
+
+    private static IEnumerable<string> SourceFiles()
+    {
+        string game = Path.GetFullPath(Path.Combine(TestContent.ContentRoot, ".."));
+        foreach (string dir in new[] { Path.Combine(game, "sim", "Evolve.Core"), Path.Combine(game, "client", "src") })
+            foreach (string file in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
+                if (!file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+                    yield return file;
+    }
+
+    [Fact]
+    public void NoRegistryValuesHardcodedInCode()
+    {
+        var hits = new List<string>();
+        foreach (string file in SourceFiles())
+        {
+            bool allowed = Path.GetFileName(file) == "EngineTags.cs";
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string code = StripComment(lines[i]);
+                if (!allowed && RegistryLiteral.IsMatch(code)) hits.Add($"{Path.GetFileName(file)}:{i + 1}: {lines[i].Trim()}");
+                if (RegistryEnum.IsMatch(code)) hits.Add($"{Path.GetFileName(file)}:{i + 1}: registry enum: {lines[i].Trim()}");
+            }
+        }
+        Assert.True(hits.Count == 0, "registry values must come from data (or EngineTags for engine rules):\n" + string.Join("\n", hits));
+    }
+
+    [Fact]
+    public void LintCatchesAStatEnum_AndAnElementLiteral()
+    {
+        Assert.Matches(RegistryEnum, "public enum Element { Thermal, Cryo }");
+        Assert.Matches(RegistryLiteral, "if (tag == \"element:thermal\")");
+        Assert.Matches(RegistryLiteral, "Get(\"stat/damage\")");
+        Assert.DoesNotMatch(RegistryLiteral, "tag.StartsWith(\"family:\")");
+    }
+
+    private static string StripComment(string line)
+    {
+        string t = line.TrimStart();
+        if (t.StartsWith("//", StringComparison.Ordinal)) return "";
+        int i = line.IndexOf(" // ", StringComparison.Ordinal);
+        return i >= 0 ? line[..i] : line;
+    }
+}

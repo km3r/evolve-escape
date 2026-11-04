@@ -4,7 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using Evolve.Core.Bots;
 using Evolve.Core.Content;
+using Evolve.Core.Debug;
 using Evolve.Core.Input;
 using Evolve.Core.Replay;
 using Evolve.Core.Scenes;
@@ -25,11 +27,15 @@ namespace Evolve.Client;
 ///   ... -- --item &lt;id&gt; [--item &lt;id&gt; ...]              give P1 items (testing)
 ///   ... -- --weapon &lt;id&gt;                             P1's starting weapon (default weapon/security-smg)
 ///   ... -- --crowd                                     render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
+///   ... -- --bench [--bench-seconds 20] [--bench-warmup 5] [--bench-label x] [--bench-out file.md]
+///                                                      crowd scene with bots; writes a Markdown row + CSV, then quits.
+///                                                      Engine args pick the GPU and size: --gpu-index 1 --resolution 1280x800
+///   the backquote key (`) opens the debug console in play and demo sessions
 /// Exit codes: 0 ok, 1 selftest failed, 2 bad content, 3 sim crash (bundle written).
 /// </summary>
 public partial class Main : Node3D
 {
-    private enum Mode { Joining, Playing, Demo, Replay, Crowd }
+    private enum Mode { Joining, Playing, Demo, Replay, Crowd, Bench }
 
     private readonly PlayerCommand[] _commands = new PlayerCommand[SimConstants.MaxPlayers];
     private ContentSet _content = null!;
@@ -44,6 +50,12 @@ public partial class Main : Node3D
     private GodotInput _input = null!;
     private Label _hud = null!;
     private DebugOverlay _overlay = null!;
+    private ConsoleView _console = null!;
+    private BenchRecorder? _bench;
+    private string _benchLabel = "bench", _benchOut = "";
+    private Rid _viewportRid;
+    private double _simMs;
+    private int _simSteps;
     private string[] _items = [];
     private double _accumulator, _elapsed;
     private string? _screenshotPath;
@@ -77,6 +89,9 @@ public partial class Main : Node3D
         _input = new GodotInput { CursorDirectionForSlot = CursorDirection };
         _hud = Hud.Create(this);
         _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);
+        _console = new ConsoleView(this, RunConsole);
+        _viewportRid = GetViewport().GetViewportRid();
+        RenderingServer.ViewportSetMeasureRenderTime(_viewportRid, true);
         _items = Args(args, "--item");
         if (Arg(args, "--weapon") is string weapon)
         {
@@ -91,6 +106,7 @@ public partial class Main : Node3D
         }
 
         if (replayPath != null) StartReplay(replayPath);
+        else if (Array.IndexOf(args, "--bench") >= 0) StartBench(args);
         else if (Array.IndexOf(args, "--crowd") >= 0) StartCrowd();
         else if (Array.IndexOf(args, "--demo") >= 0) StartRun(1, Mode.Demo);
         else _mode = Mode.Joining;
@@ -102,6 +118,9 @@ public partial class Main : Node3D
     {
         if (_stopped || _content == null) return;
         _elapsed += delta;
+        long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        _console.Update();
+        _input.KeyboardSuppressed = _console.IsOpen;
 
         if (_mode == Mode.Joining)
         {
@@ -119,17 +138,72 @@ public partial class Main : Node3D
         if (!paused)
         {
             _accumulator = Math.Min(_accumulator + delta, 0.25);
+            _simMs = 0;
+            _simSteps = 0;
             while (_accumulator >= SimConstants.TickSeconds)
             {
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (!StepOnce()) break;
+                _simMs += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                _simSteps++;
                 _accumulator -= SimConstants.TickSeconds;
             }
         }
 
+        long r0 = System.Diagnostics.Stopwatch.GetTimestamp();
         _view.Render(world, (float)(_accumulator / SimConstants.TickSeconds), (float)delta);
+        double uploadMs = System.Diagnostics.Stopwatch.GetElapsedTime(r0).TotalMilliseconds;
         _overlay.Update(world);
         UpdateHud();
         MaybeScreenshot();
+
+        if (_bench != null)
+        {
+            // Renderer timings are for the previous frame; fine for averages.
+            double processMs = System.Diagnostics.Stopwatch.GetElapsedTime(frameStart).TotalMilliseconds;
+            _bench.Record(delta, processMs, uploadMs, _simMs, _simSteps,
+                RenderingServer.ViewportGetMeasuredRenderTimeCpu(_viewportRid), RenderingServer.ViewportGetMeasuredRenderTimeGpu(_viewportRid),
+                world.Enemies.Length, world.Projectiles.Length);
+            if (_bench.Done) FinishBench();
+        }
+    }
+
+    private DebugResult RunConsole(string line) => _session != null
+        ? _session.Console(line)
+        : new DebugResult(false, "the console needs a play session (join, or --demo); replays and the crowd scene have none");
+
+    /// <summary>Bench mode (M0 Issue 13): the crowd scene with bots in every slot, recorded after a warm-up.</summary>
+    private void StartBench(string[] args)
+    {
+        double seconds = Arg(args, "--bench-seconds") is string s ? double.Parse(s, CultureInfo.InvariantCulture) : 20;
+        double warmup = Arg(args, "--bench-warmup") is string w ? double.Parse(w, CultureInfo.InvariantCulture) : 5;
+        _benchLabel = Arg(args, "--bench-label") ?? "bench";
+        _benchOut = Arg(args, "--bench-out") ?? Path.Combine(
+            OS.HasFeature("editor") || !OS.HasFeature("template") ? ProjectSettings.GlobalizePath("res://../build/bench") : ContentPaths.UserDir("bench"),
+            "bench.md");
+        _bench = new BenchRecorder(warmup, seconds);
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); // measure the real frame cost
+        Engine.MaxFps = 0;
+        StartCrowd();
+        _mode = Mode.Bench;
+        GD.Print($"BENCH {_benchLabel}: warm-up {warmup}s, recording {seconds}s on {RenderingServer.GetVideoAdapterName()}");
+    }
+
+    private void FinishBench()
+    {
+        Vector2I size = DisplayServer.WindowGetSize();
+        string adapter = RenderingServer.GetVideoAdapterName();
+        string row = _bench!.SummaryRow(_benchLabel, adapter, $"{size.X}x{size.Y}", shadows: true);
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_benchOut))!);
+        bool fresh = !File.Exists(_benchOut);
+        File.AppendAllText(_benchOut, (fresh ? BenchRecorder.Header + "\n" : "") + row + "\n");
+        string csv = Path.ChangeExtension(_benchOut, null) + "-" + _benchLabel + ".csv";
+        _bench.WriteCsv(csv);
+        GD.Print(BenchRecorder.Header);
+        GD.Print(row);
+        GD.Print($"bench report: {_benchOut} (+ {csv})");
+        _stopped = true;
+        GetTree().Quit(0);
     }
 
     private void StartRun(int players, Mode mode)
@@ -168,13 +242,13 @@ public partial class Main : Node3D
         if (_crowdWorld != null)
         {
             CrowdScene.TopUp(_crowdWorld);
-            _crowdWorld.Step(_commands); // idle commands: the four players stand still and fire
+            if (_bench != null) BotInput.Fill(_crowdWorld, _commands); // bench: bots in every slot
+            _crowdWorld.Step(_commands); // crowd: idle commands, the four players stand still and fire
             return true;
         }
 
         if (_replayWorld == null || _replayStream == null || _replayWorld.Tick >= _replayEnd) return false;
-        _replayStream.Fill(_replayWorld.Tick, _commands);
-        _replayWorld.Step(_commands);
+        _replayStream.Step(_replayWorld, _commands); // includes recorded console commands
         if (_replayWorld.Tick == _replayEnd) GD.Print($"replay finished at tick {_replayEnd}");
         return true;
     }
@@ -228,6 +302,9 @@ public partial class Main : Node3D
                 break;
             case Mode.Demo:
                 sb.AppendLine("DEMO (scripted input)");
+                break;
+            case Mode.Bench:
+                sb.AppendLine($"BENCH {_benchLabel}  {(_bench!.Recording ? "recording" : "warming up")}  {_bench.Elapsed:0.0}s  enemies {_crowdWorld?.Enemies.Length}  projectiles {_crowdWorld?.Projectiles.Length}");
                 break;
             case Mode.Crowd:
                 sb.AppendLine($"CROWD  enemies {_crowdWorld?.Enemies.Length}  projectiles {_crowdWorld?.Projectiles.Length}  {Engine.GetFramesPerSecond()} fps");
@@ -307,9 +384,11 @@ public partial class Main : Node3D
             ok &= view.VisibleEnemies == world.Enemies.Length && view.VisibleProjectiles == world.Projectiles.Length
                   && view.VisibleTrails == world.Projectiles.Length;
         }
-        int burning = 0, burn = content.StatusIndex("status/burn");
-        foreach (EnemyState e in world.Enemies) if (burn >= 0 && e.StatusStacks(burn) > 0) burning++;
-        GD.Print($"{(ok ? "PASS" : "FAIL")}  instanced render: {view.VisibleEnemies} enemies, {view.VisibleProjectiles} projectiles (+trails) match the sim every frame; {burning} enemies burning");
+        int burning = 0;
+        foreach (EnemyState e in world.Enemies)
+            for (int st = 0; st < content.Statuses.Count; st++)
+                if (e.StatusStacks(st) > 0) { burning++; break; }
+        GD.Print($"{(ok ? "PASS" : "FAIL")}  instanced render: {view.VisibleEnemies} enemies, {view.VisibleProjectiles} projectiles (+trails) match the sim every frame; {burning} enemies with a status");
         return ok;
     }
 

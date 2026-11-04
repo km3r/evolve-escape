@@ -1,0 +1,1 @@
+{ "waveTypes": [ { "id": "wave-type/cull", "display": "Cull", "objective": "objective/test-cull" } ] }

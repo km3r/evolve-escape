@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using Evolve.Core.Content;
 using Evolve.Core.Replay;
+using Evolve.Core.Runs;
 using Evolve.Core.Scenes;
 using Evolve.Core.Simulation;
 
@@ -11,8 +12,10 @@ using Evolve.Core.Simulation;
 //   evolve-runner validate [--content <dir>]          list every content error and warning (exit 1 on errors)
 //   evolve-runner smoke  [--content <dir>]            load content, run the crawler-ring scene, verify its replay
 //   evolve-runner replay <file> [--content <dir>]     re-simulate a replay and check every checkpoint hash
-// Exit codes: 0 ok, 1 check failed, 2 bad content or arguments, 3 sim crash (bundle written).
-// Later M0 issues add: validate, run --seeds N --players 1..4, bench, golden.
+//   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id>] [--budget-ms X] [--report <md>]
+//                                                    bots play the wave once per seed; per-run table + summary
+//   evolve-runner golden [--update]                  compare the fixed scenario's hash with game/tools/golden-hash.txt
+// Exit codes: 0 ok, 1 check failed (or budget breach), 2 bad content or arguments, 3 sim crash (bundle written).
 
 try
 {
@@ -22,6 +25,8 @@ try
         "validate" => Validate(args),
         "smoke" => Smoke(args),
         "replay" => Replay(args),
+        "run" => RunBots(args),
+        "golden" => Golden(args),
         _ => Usage(command == "help" ? 0 : 2),
     };
 }
@@ -34,7 +39,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate [--content <dir>] | smoke [--content <dir>] | replay <file> [--content <dir>]");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id>] [--budget-ms X] [--report <md>] | golden [--update]   (all take --content <dir>)");
     return code;
 }
 
@@ -93,6 +98,68 @@ static int Replay(string[] args)
     ReplayVerifyResult result = ReplayVerifier.Verify(content, ReplayFile.Load(args[1]));
     Console.WriteLine(result);
     return result.Ok ? 0 : 1;
+}
+
+static int RunBots(string[] args)
+{
+    if (!TryLoad(args, out ContentSet content, out string contentRoot)) return 2;
+    var o = new BotRunOptions { CrashDirectory = CrashDir(contentRoot) };
+    try
+    {
+        if (Opt(args, "--seeds") is string seeds) o = o with { Seeds = int.Parse(seeds, System.Globalization.CultureInfo.InvariantCulture) };
+        if (Opt(args, "--players") is string players) o = o with { Players = int.Parse(players, System.Globalization.CultureInfo.InvariantCulture) };
+        if (Opt(args, "--first-seed") is string first) o = o with { FirstSeed = ulong.Parse(first, System.Globalization.CultureInfo.InvariantCulture) };
+        if (Opt(args, "--budget-ms") is string budget) o = o with { BudgetMsPerTick = double.Parse(budget, System.Globalization.CultureInfo.InvariantCulture) };
+        if (Opt(args, "--wave") is string wave) o = o with { Wave = wave };
+    }
+    catch (FormatException)
+    {
+        return Usage(2);
+    }
+    if (o.Seeds < 1 || o.Players is < 1 or > SimConstants.MaxPlayers) return Usage(2);
+    if (!content.HasWave(o.Wave))
+    {
+        Console.Error.WriteLine($"unknown wave '{o.Wave}'");
+        return 2;
+    }
+
+    BotRunSummary summary = BotRunner.Run(content, o);
+    string md = summary.ToMarkdown();
+    Console.WriteLine(md);
+    if (Opt(args, "--report") is string report)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(report))!);
+        File.WriteAllText(report, md);
+        Console.WriteLine($"report written: {report}");
+    }
+    return summary.ExitCode;
+}
+
+static int Golden(string[] args)
+{
+    if (!TryLoad(args, out ContentSet content, out string contentRoot)) return 2;
+    string file = GoldenFile(contentRoot);
+    string actual = GoldenScenario.Hash(content);
+    if (Array.IndexOf(args, "--update") >= 0)
+    {
+        File.WriteAllText(file, actual + "\n");
+        Console.WriteLine($"golden hash updated: {actual} ({file})");
+        return 0;
+    }
+    string expected = File.Exists(file) ? File.ReadAllText(file).Trim() : "(missing)";
+    bool ok = expected == actual;
+    Console.WriteLine($"golden scenario: expected {expected}, actual {actual}");
+    Console.WriteLine(ok ? "GOLDEN PASS" : "GOLDEN FAIL (if the change is intended, run: evolve-runner golden --update)");
+    return ok ? 0 : 1;
+}
+
+static string GoldenFile(string contentRoot) =>
+    Path.Combine(Path.GetDirectoryName(Path.GetFullPath(contentRoot).TrimEnd(Path.DirectorySeparatorChar)) ?? ".", "tools", "golden-hash.txt");
+
+static string? Opt(string[] args, string name)
+{
+    int i = Array.IndexOf(args, name);
+    return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
 }
 
 static bool TryLoad(string[] args, out ContentSet content, out string root)

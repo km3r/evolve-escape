@@ -239,7 +239,7 @@ public class EffectsTests
     {
         public static int Calls;
         public override string Id => "verb/test-count";
-        protected override void Validate(CountParams p, VerbValidation v)
+        protected override void Validate(CountParams p, ParamValidation v)
         {
             if (p.Times < 1) v.Error("times", "must be >= 1");
         }

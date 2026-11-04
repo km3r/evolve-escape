@@ -21,6 +21,9 @@ public sealed record WorldSetup
 
     public ulong Seed { get; init; } = 1;
 
+    /// <summary>A wave to run (<c>wave/…</c>): spawns, objective and limits. Null = no wave (fixed scenes).</summary>
+    public string? Wave { get; init; }
+
     /// <summary>Greybox arena size in units (style guide §1: one max-zoom frame is about 46 × 33). Arenas become content in M1.</summary>
     public float ArenaWidth { get; init; } = 46f;
     public float ArenaDepth { get; init; } = 33f;

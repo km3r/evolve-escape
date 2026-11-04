@@ -11,7 +11,7 @@ public sealed class ApplyStatusVerb : EffectVerb<ApplyStatusParams>
 {
     public override string Id => "verb/apply-status";
 
-    protected override void Validate(ApplyStatusParams p, VerbValidation v)
+    protected override void Validate(ApplyStatusParams p, ParamValidation v)
     {
         if (!v.HasStatus(p.Status)) v.Error("status", $"unknown status '{p.Status}' (add it to registries/statuses.json first)");
         if (p.Stacks < 1) v.Error("stacks", "must be >= 1");

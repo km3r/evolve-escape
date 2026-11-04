@@ -1,0 +1,1 @@
+{ "id": "item/sonic-amp", "display": "Sonic Amp", "modifiers": [ { "stat": "stat/sonic-power", "op": "flat", "value": 2 } ] }

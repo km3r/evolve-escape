@@ -1,0 +1,9 @@
+{
+  "id": "weapon/sonic-emitter",
+  "display": "Sonic Emitter",
+  "tags": ["mode:auto", "family:tech", "delivery:projectile", "element:sonic", "tier:1"],
+  "stats": { "damage": 5, "attacksPerSecond": 4, "range": 12, "projectileSpeed": 20 },
+  "effects": [
+    { "on": "trigger:on-hit", "do": [ { "verb": "verb/test-resonate", "status": "status/resonance", "stat": "stat/sonic-power" } ] }
+  ]
+}

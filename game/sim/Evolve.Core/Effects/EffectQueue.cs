@@ -65,6 +65,9 @@ public sealed class EffectQueue
 
     public int Pending => _queue.Count;
 
+    /// <summary>The most events ever pending at once (bot runner reports it).</summary>
+    public int PeakPending { get; private set; }
+
     /// <summary>Follow-ups dropped because their parent was already at <see cref="MaxDepth"/>.</summary>
     public long DroppedByDepth { get; private set; }
 
@@ -75,7 +78,11 @@ public sealed class EffectQueue
     public int CarriedOver { get; private set; }
 
     /// <summary>Queue a root event (depth 0).</summary>
-    public void RaiseRoot(EffectEvent ev) => _queue.Enqueue(ev with { Depth = 0 });
+    public void RaiseRoot(EffectEvent ev)
+    {
+        _queue.Enqueue(ev with { Depth = 0 });
+        if (_queue.Count > PeakPending) PeakPending = _queue.Count;
+    }
 
     /// <summary>Queue a follow-up of <paramref name="parent"/> at depth + 1. Returns false if it was dropped.</summary>
     public bool RaiseFollowUp(in EffectEvent parent, EffectEvent child)
@@ -92,6 +99,7 @@ public sealed class EffectQueue
             return false;
         }
         _queue.Enqueue(child with { Depth = depth });
+        if (_queue.Count > PeakPending) PeakPending = _queue.Count;
         return true;
     }
 

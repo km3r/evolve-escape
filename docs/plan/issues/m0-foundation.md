@@ -16,10 +16,10 @@ Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 (the onl
 | 8 | Effects skeleton | AFK | 7 | **Done** 2026-11-03 (queue: depth 3, 2,000/tick budget; `verb/apply-status` plug-in; burn status; DoT kill credit; proc log in F3) |
 | 9 | Camera per style guide | AFK | 3 | **Done** 2026-11-03 (framing + hard wall in the sim, `registries/camera.json`; 46 × 33 greybox arena) |
 | 10 | Instanced rendering port | AFK | 3 | **Done** 2026-11-03 (`--crowd`: 300 enemies + 2,000 projectiles at ~120 fps; status tint is generic by element color, not fixed channels, for tech-architect to confirm) |
-| 11 | Bot runner | AFK | 4 | — |
-| 12 | Debug console skeleton | AFK | 4 | — |
-| 13 | Bench mode | AFK | 10 | — |
-| 14 | Expandability proof + extension guide | AFK | 8, 11 | — |
+| 11 | Bot runner | AFK | 4 | **Done** 2026-11-03 (`run --seeds N --players 1..4`; placeholder Survive wave via `objective/survive`; golden hash in `game/tools/golden-hash.txt`) |
+| 12 | Debug console skeleton | AFK | 4 | **Done** 2026-11-03 (`` ` `` in Godot; spawn, give weapon/item, god, seed; recorded in replays) |
+| 13 | Bench mode | AFK | 10 | **Done** 2026-11-03 (`game/tools/bench.ps1`; iGPU baseline 165 fps at 1280×800 in `docs/tech/performance-baselines.md`) |
+| 14 | Expandability proof + extension guide | AFK | 8, 11 | **Done** 2026-11-03 (add-on fixture, plug-in contracts, save-without-add-on, registry lint; `docs/tech/extending.md`) |
 
 ---
 

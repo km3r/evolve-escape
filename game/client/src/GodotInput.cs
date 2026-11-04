@@ -21,6 +21,9 @@ public sealed class GodotInput
     /// <summary>Set by Main: world-space direction from a slot's player to the mouse cursor on the ground.</summary>
     public Func<int, (float X, float Y)?>? CursorDirectionForSlot { get; set; }
 
+    /// <summary>While true (debug console open), the keyboard and mouse player gets no input.</summary>
+    public bool KeyboardSuppressed { get; set; }
+
     public GodotInput()
     {
         foreach (int pad in Input.GetConnectedJoypads()) _knownPads.Add(pad);
@@ -83,6 +86,7 @@ public sealed class GodotInput
             };
         }
 
+        if (KeyboardSuppressed) return default;
         var s = new DeviceState
         {
             Up = Input.IsPhysicalKeyPressed(Key.W),

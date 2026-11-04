@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Evolve.Core.Simulation;
+
+namespace Evolve.Core.Debug;
+
+/// <summary>The outcome of one console line. When <see cref="Ok"/> is false, nothing in the world changed.</summary>
+public readonly record struct DebugResult(bool Ok, string Output);
+
+/// <summary>
+/// The debug console (PRD module 13, M0 Issue 12). Each line is a sim command: <c>RunSession.Console</c> runs it between
+/// ticks and records it in the replay, so it behaves the same in Godot, headless and on playback. Every line is parsed
+/// and checked in full before anything changes. Slots are written 1-4 (P1-P4).
+/// </summary>
+public static class DebugConsole
+{
+    public const string Usage =
+        "commands:\n" +
+        "  spawn <enemy> [count] [x y]     e.g. spawn crawler 20  (default: 6 u above P1)\n" +
+        "  give weapon <id> [slot]         replace a player's weapon (default P1)\n" +
+        "  give item <id> [slot]           give a player an item (default P1)\n" +
+        "  god [slot|all] [on|off]         toggle god mode (default P1, toggle)\n" +
+        "  seed                            show the seed\n" +
+        "  seed <n>                        restart every random stream from seed n\n" +
+        "  help";
+
+    private const int MaxSpawn = 500;
+
+    public static DebugResult Execute(World world, string line)
+    {
+        string[] t = line.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (t.Length == 0) return Fail("empty command");
+        return t[0].ToLowerInvariant() switch
+        {
+            "help" => new DebugResult(true, Usage),
+            "spawn" => Spawn(world, t),
+            "give" => Give(world, t),
+            "god" => God(world, t),
+            "seed" => Seed(world, t),
+            _ => Fail($"unknown command '{t[0]}'"),
+        };
+    }
+
+    private static DebugResult Spawn(World world, string[] t)
+    {
+        if (t.Length < 2) return Fail("spawn needs an enemy");
+        string id = t[1].Contains('/') ? t[1] : "enemy/" + t[1];
+        if (!world.Content.HasEnemy(id)) return Fail($"unknown enemy '{t[1]}'");
+        int count = 1;
+        if (t.Length >= 3 && (!int.TryParse(t[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out count) || count < 1 || count > MaxSpawn))
+            return Fail($"count must be 1-{MaxSpawn}");
+        (float cx, float cy) = FirstActivePosition(world);
+        cy += 6f;
+        if (t.Length == 4 || t.Length > 5) return Fail("give both x and y, or neither");
+        if (t.Length == 5 && (!TryFloat(t[3], out cx) || !TryFloat(t[4], out cy))) return Fail("x and y must be numbers");
+
+        // A ring around the point (doubles, computed once: identical everywhere).
+        double radius = count == 1 ? 0.0 : 1.0 + count * 0.12;
+        for (int i = 0; i < count; i++)
+        {
+            double a = 2.0 * Math.PI * i / count;
+            world.SpawnEnemy(id, cx + (float)(Math.Cos(a) * radius), cy + (float)(Math.Sin(a) * radius));
+        }
+        return new DebugResult(true, string.Create(CultureInfo.InvariantCulture, $"spawned {count} × {id} at ({cx:0.#}, {cy:0.#})"));
+    }
+
+    private static DebugResult Give(World world, string[] t)
+    {
+        if (t.Length < 3 || (t[1] != "weapon" && t[1] != "item")) return Fail("give weapon <id> [slot] | give item <id> [slot]");
+        string kind = t[1];
+        string id = t[2].Contains('/') ? t[2] : kind + "/" + t[2];
+        if (!TrySlot(world, t, 3, out int slot, out string? error)) return Fail(error!);
+        if (kind == "weapon")
+        {
+            if (!world.Content.HasWeapon(id)) return Fail($"unknown weapon '{t[2]}'");
+            world.SetWeapon(slot, id);
+        }
+        else
+        {
+            if (!world.Content.HasItem(id)) return Fail($"unknown item '{t[2]}'");
+            world.GiveItem(slot, id);
+        }
+        return new DebugResult(true, $"P{slot + 1} got {id}");
+    }
+
+    private static DebugResult God(World world, string[] t)
+    {
+        var slots = new List<int>();
+        bool? state = null;
+        foreach (string arg in t[1..])
+        {
+            if (arg is "on" or "off") state = arg == "on";
+            else if (arg == "all")
+            {
+                for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                    if (world.IsActive(p)) slots.Add(p);
+            }
+            else if (int.TryParse(arg, NumberStyles.Integer, CultureInfo.InvariantCulture, out int s) && s >= 1 && s <= SimConstants.MaxPlayers && world.IsActive(s - 1))
+                slots.Add(s - 1);
+            else return Fail($"bad argument '{arg}' (slot 1-{SimConstants.MaxPlayers} of an active player, all, on or off)");
+        }
+        if (slots.Count == 0) slots.Add(0);
+        var parts = new List<string>();
+        foreach (int s in slots)
+        {
+            bool on = state ?? !world.IsGod(s);
+            world.SetGodMode(s, on);
+            parts.Add($"P{s + 1} god mode {(on ? "on" : "off")}");
+        }
+        return new DebugResult(true, string.Join(", ", parts));
+    }
+
+    private static DebugResult Seed(World world, string[] t)
+    {
+        if (t.Length == 1) return new DebugResult(true, $"seed {world.Rng.Seed}");
+        if (t.Length != 2 || !ulong.TryParse(t[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong seed))
+            return Fail("seed takes one whole number");
+        world.Rng.Reseed(seed);
+        return new DebugResult(true, $"seed set to {seed}");
+    }
+
+    private static bool TrySlot(World world, string[] t, int index, out int slot, out string? error)
+    {
+        slot = 0;
+        error = null;
+        if (t.Length <= index) return true;
+        if (t.Length > index + 1) { error = "too many arguments"; return false; }
+        if (int.TryParse(t[index], NumberStyles.Integer, CultureInfo.InvariantCulture, out int s) && s >= 1 && s <= SimConstants.MaxPlayers && world.IsActive(s - 1))
+        {
+            slot = s - 1;
+            return true;
+        }
+        error = $"slot must be the number of an active player (1-{SimConstants.MaxPlayers})";
+        return false;
+    }
+
+    private static (float X, float Y) FirstActivePosition(World world)
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (world.IsActive(p)) return world.Position(p);
+        return (0f, 0f);
+    }
+
+    private static bool TryFloat(string s, out float v) => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v);
+
+    private static DebugResult Fail(string why) => new(false, why + "\n" + Usage);
+}

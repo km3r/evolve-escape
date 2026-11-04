@@ -59,9 +59,9 @@ public static class StatEvaluator
 /// <summary>Tag filter matching for modifiers.</summary>
 public static class TagFilter
 {
-    private const string Hybrid = "mode:hybrid";
-    private const string Auto = "mode:auto";
-    private const string Aimed = "mode:aimed";
+    private const string Hybrid = EngineTags.ModeHybrid;
+    private const string Auto = EngineTags.ModeAuto;
+    private const string Aimed = EngineTags.ModeAimed;
 
     /// <summary>
     /// True when <paramref name="filter"/> matches <paramref name="context"/>. <paramref name="strength"/> is 0.5 when the

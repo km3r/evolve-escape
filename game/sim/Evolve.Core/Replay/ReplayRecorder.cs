@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Evolve.Core.Debug;
 using Evolve.Core.Simulation;
 
 namespace Evolve.Core.Replay;
@@ -10,7 +11,10 @@ public sealed class ReplayRecorder
     private readonly PlayerCommand[] _last = new PlayerCommand[SimConstants.MaxPlayers];
     private readonly List<CommandChange> _changes = [];
     private readonly List<Checkpoint> _checkpoints = [];
+    private readonly List<ConsoleCommand> _console = [];
     private bool _started;
+
+    public void RecordConsole(int tick, string line) => _console.Add(new ConsoleCommand(tick, line));
 
     public void RecordCommands(int tick, ReadOnlySpan<PlayerCommand> commands)
     {
@@ -33,6 +37,7 @@ public sealed class ReplayRecorder
         EndTick = endTick,
         Commands = [.. _changes],
         Checkpoints = [.. _checkpoints],
+        Console = [.. _console],
         Note = note,
     };
 }
@@ -41,13 +46,25 @@ public sealed class ReplayRecorder
 public sealed class CommandStream
 {
     private readonly List<CommandChange> _changes;
+    private readonly List<ConsoleCommand> _console;
     private readonly PlayerCommand[] _current = new PlayerCommand[SimConstants.MaxPlayers];
-    private int _next;
+    private int _next, _nextConsole;
 
     public CommandStream(ReplayData replay)
     {
         _changes = [.. replay.Commands];
         _changes.Sort((a, b) => a.Tick != b.Tick ? a.Tick.CompareTo(b.Tick) : a.Slot.CompareTo(b.Slot));
+        _console = [.. replay.Console];
+        _console.Sort((a, b) => a.Tick.CompareTo(b.Tick)); // stable: same-tick lines keep their order
+    }
+
+    /// <summary>Run the console lines recorded for the world's current tick, then step it with the recorded commands.</summary>
+    public void Step(World world, PlayerCommand[] commands)
+    {
+        while (_nextConsole < _console.Count && _console[_nextConsole].Tick <= world.Tick)
+            DebugConsole.Execute(world, _console[_nextConsole++].Line);
+        Fill(world.Tick, commands);
+        world.Step(commands);
     }
 
     /// <summary>Fill <paramref name="commands"/> with the commands for <paramref name="tick"/>. Ticks must be visited in order.</summary>

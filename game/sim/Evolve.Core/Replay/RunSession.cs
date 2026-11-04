@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using Evolve.Core.Content;
+using Evolve.Core.Debug;
 using Evolve.Core.Simulation;
 
 namespace Evolve.Core.Replay;
@@ -62,6 +63,17 @@ public sealed class RunSession
         }
 
         if (World.Tick % _options.CheckpointInterval == 0) _recorder.RecordCheckpoint(World.Tick, World.ComputeHash());
+    }
+
+    /// <summary>
+    /// Run a debug console line now, between ticks. Successful lines are recorded, so replays and crash bundles
+    /// reproduce them; failed lines change nothing and aren't recorded.
+    /// </summary>
+    public DebugResult Console(string line)
+    {
+        DebugResult result = DebugConsole.Execute(World, line);
+        if (result.Ok) _recorder.RecordConsole(World.Tick, line.Trim());
+        return result;
     }
 
     public ReplayData BuildReplay(string? note = null) => _recorder.Build(_content.Fingerprint, World.Setup, World.Tick, note);

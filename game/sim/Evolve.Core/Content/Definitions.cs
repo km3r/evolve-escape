@@ -300,3 +300,50 @@ public sealed record ElementDef
     /// <summary>Greybox core color, <c>#RRGGBB</c> (style guide §5). Presentation data may replace it later.</summary>
     public required string Color { get; init; }
 }
+
+// ---------------------------------------------------------------- waves (M0 Issue 11; biomes hold waves from M3)
+
+/// <summary><c>registries/wave-types.json</c>: wave types and the objective plug-in each one uses.</summary>
+public sealed record WaveTypeRegistryDef
+{
+    public required WaveTypeDef[] WaveTypes { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record WaveTypeDef
+{
+    /// <summary><c>wave-type/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The objective plug-in ID, e.g. <c>objective/survive</c>.</summary>
+    public required string Objective { get; init; }
+}
+
+/// <summary>
+/// <c>waves/&lt;name&gt;.json</c>: one wave (placeholder kind until biomes, M3). Its <see cref="Params"/> are the wave
+/// type's objective parameters, checked by that objective plug-in.
+/// </summary>
+public sealed record WaveDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>A <c>wave-type/…</c> ID from the registry.</summary>
+    public required string Type { get; init; }
+    public JsonElement Params { get; init; }
+    public required WaveSpawnsDef Spawns { get; init; }
+    /// <summary>The wave fails (the run goes on) if it is still running after this long.</summary>
+    public float HardLimitSeconds { get; init; } = 180f;
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record WaveSpawnsDef
+{
+    /// <summary>Enemy IDs, picked from at random (Spawns stream).</summary>
+    public required string[] Pool { get; init; }
+    public float PerSecond { get; init; } = 1f;
+    public int MaxAlive { get; init; } = 40;
+    public float StartDelaySeconds { get; init; } = 1f;
+    /// <summary>New enemies spawn at least this far from every player.</summary>
+    public float MinPlayerDistance { get; init; } = 6f;
+}

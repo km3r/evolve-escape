@@ -1,0 +1,8 @@
+{
+  "id": "wave/sonic-cull",
+  "display": "Cull the mites",
+  "type": "wave-type/cull",
+  "params": { "kills": 30 },
+  "spawns": { "pool": ["enemy/echo-mite"], "perSecond": 4, "maxAlive": 25, "startDelaySeconds": 0.5 },
+  "hardLimitSeconds": 120
+}

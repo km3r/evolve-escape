@@ -21,6 +21,8 @@ public sealed record ReplayData
     /// <summary>Only changes are stored: a slot's command applies until its next change.</summary>
     public required List<CommandChange> Commands { get; init; }
     public required List<Checkpoint> Checkpoints { get; init; }
+    /// <summary>Debug console lines, each run before the step of its tick (M0 Issue 12).</summary>
+    public List<ConsoleCommand> Console { get; init; } = [];
     public string? Note { get; init; }
 }
 
@@ -29,6 +31,9 @@ public sealed record CommandChange(int Tick, int Slot, float MoveX, float MoveY,
 {
     public PlayerCommand ToCommand() => new(MoveX, MoveY, AimX, AimY, Buttons);
 }
+
+/// <summary>A debug console line that ran before tick <see cref="Tick"/> was stepped.</summary>
+public sealed record ConsoleCommand(int Tick, string Line);
 
 /// <summary>State hash after <see cref="Tick"/> completed ticks.</summary>
 public sealed record Checkpoint(int Tick, string Hash);

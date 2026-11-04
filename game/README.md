@@ -22,6 +22,8 @@ dotnet test game/Evolve.slnx                                                  # 
 dotnet run --project game/tools/Evolve.Runner -c Release -- validate          # list every content error (exit 1 on errors)
 dotnet run --project game/tools/Evolve.Runner -c Release -- smoke             # content round-trip + replay check
 dotnet run --project game/tools/Evolve.Runner -c Release -- replay <file>     # verify a replay (exit 0 = all checkpoints match)
+dotnet run --project game/tools/Evolve.Runner -c Release -- run --seeds 50 --players 4   # bots play the wave per seed; table + summary
+dotnet run --project game/tools/Evolve.Runner -c Release -- golden            # fixed scenario vs game/tools/golden-hash.txt (--update after intended changes)
 dotnet build game/client/Evolve.Client.csproj                                 # client C# build
 & $godot --headless --path game/client --import                               # first run / after adding assets
 & $godot --headless --path game/client -- --selftest                          # engine smoke test (exit 0 = pass)
@@ -33,6 +35,8 @@ dotnet build game/client/Evolve.Client.csproj                                 # 
 & $godot --path game/client -- --content <dir>                                # use another content folder (e.g. a broken copy)
 & $godot --path game/client -- --replay <file>                                # watch a replay (verified first)
 pwsh game/tools/export.ps1                                                    # export + copy content + exported self-test
+pwsh game/tools/bench.ps1 [-GpuIndex 1 -Resolution 1280x800 -Label igpu]       # bench: Markdown row + CSV in game/build/bench/
+pwsh game/tools/bench.ps1 -Smoke                                              # 3 s bench, checks the report columns
 ```
 
 - The client saves a replay of every play session on exit, to `%APPDATA%/Godot/app_userdata/Evolve/replays/last.replay.json`.
@@ -42,4 +46,6 @@ pwsh game/tools/export.ps1                                                    # 
 - Controls: pad LT dash, RT focus/fire, LB interact, RB reserved; keyboard WASD, Space dash, E interact, mouse aims while the left button is held. An unplugged pad pauses until it reconnects.
 - Effects: weapon and item `effects` run through the deferred queue (depth limit 3, 2,000 events per tick, the rest carry over). Verbs are plug-ins registered by ID (`Effects/Plugins.cs`, `CorePlugins`).
 - Camera: framing and the hard wall live in the sim (`CameraRules`, numbers in `content/base/registries/camera.json`); the client only eases toward the sim's frame.
+- Debug console: press `` ` `` in a play or demo session. `help`, `spawn crawler 20`, `give weapon flare-pistol 2`, `god all on`, `seed`. Commands are sim commands: they're recorded in the replay and work headless.
+- Adding content, stats, elements, waves or plug-ins: `docs/tech/extending.md`.
 - Exit codes everywhere: 0 ok, 1 check failed, 2 bad content or arguments, 3 sim crash.
