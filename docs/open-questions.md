@@ -84,3 +84,6 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-066 | Camera zoom limit | **48 px** minimum player height at 1280×800 → max frame ≈ 46 × 33 units | 2026-11-03 |
 | Q-067 | Weapon display | **Mixed**: auto weapons orbit the character; aimed and hybrid weapons are held and point where you aim | 2026-11-03 |
 | Q-068 | AI 3D tool licensing | **Only tools licensed for worldwide commercial use**, even for blockouts (no Hunyuan3D) | 2026-11-03 |
+| Q-069 | Slice weapons (12) | **The 12 parents of the slice's 6 recipes**: Security SMG, Railgun, Flare Pistol, Cryo Grenade, Cattle Prod, Bone Saw (firearm + melee); Spore Pod, Acid Sprayer, Incinerator, Attack Drone, Tesla Coil, Cryo Mine Layer (bio + tech). Recipes: the 5 drafted in `progression.md` + new **Flare Pistol + Cryo Mine Layer**. Accepted gap for the slice: no auto Thermal, no aimed Shock weapon | 2026-11-03 |
+| Q-070 | Slice characters (4) | **Baseline** and **Bulwark** at the start; **Overclocked** (heat gauge) and **Cryo Failure** (element fill) unlockable (M4) | 2026-11-03 |
+| Q-071 | Slice elite traits (3) | **Armored, hasted, explosive** (shielded later; the Shield projector covers shields in the slice) | 2026-11-03 |
