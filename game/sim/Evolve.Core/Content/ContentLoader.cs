@@ -92,6 +92,7 @@ public static class ContentLoader
         var elementDefs = new List<(ElementDef Element, string File)>();
         var camera = new CameraRulesDef();
         var combat = new CombatRulesDef();
+        var progression = new ProgressionRulesDef();
         var loadedPacks = new List<string>();
 
         // Pass 1: packs, registries and raw content.
@@ -150,6 +151,13 @@ public static class ContentLoader
                 if (cr.AimFallbackRate is < 0f or > 1f) report.Error(rel, "aimFallbackRate", "must be between 0 and 1");
                 if (cr.AimGraceTicks < 0) report.Error(rel, "aimGraceTicks", "must be >= 0");
                 if (cr.AimDeadzone is < 0f or >= 1f) report.Error(rel, "aimDeadzone", "must be in [0, 1)");
+            }
+
+            string progressionPath = Path.Combine(packDir, "registries", "progression.json");
+            if (File.Exists(progressionPath) && Read<ProgressionRulesDef>(progressionPath, root, report) is ProgressionRulesDef pr)
+            {
+                progression = pr; // later packs replace it
+                ValidateProgression(pr, Rel(root, progressionPath), report);
             }
 
             string cameraPath = Path.Combine(packDir, "registries", "camera.json");
@@ -284,6 +292,7 @@ public static class ContentLoader
         set.SetReactions(reactions);
         set.SetEliteTraits(traits.Values.ToArray());
         set.SetRuns(runs.Values.ToArray());
+        set.SetProgression(progression);
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
@@ -782,6 +791,17 @@ public static class ContentLoader
         ValidateTags(item.Tags, file, tags, report);
         if (item.Price < 0) report.Error(file, "price", "must be >= 0");
         ValidateModifiers(item.Modifiers, "modifiers", file, tags, stats, report);
+    }
+
+    private static void ValidateProgression(ProgressionRulesDef r, string file, ValidationReport report)
+    {
+        if (r.XpMultiplier.Length != SimConstants.MaxPlayers || r.CurrencyMultiplier.Length != SimConstants.MaxPlayers)
+            report.Error(file, "xpMultiplier", "xpMultiplier and currencyMultiplier need 4 values (1-4 players)");
+        if (r.XpMultiplier.Any(x => !(x >= 0f)) || r.CurrencyMultiplier.Any(x => !(x >= 0f))) report.Error(file, "xpMultiplier", "multipliers must be >= 0");
+        if (!(r.LevelXpBase > 0f) || r.LevelXpStep < 0f) report.Error(file, "levelXpBase", "levelXpBase must be > 0 and levelXpStep >= 0");
+        if (!(r.CollectRadius > 0f) || r.MagnetRadius < r.CollectRadius || r.MagnetSpeed < 0f) report.Error(file, "magnetRadius", "collectRadius > 0, magnetRadius >= collectRadius, magnetSpeed >= 0");
+        if (r.MaxFloorPickups < 1) report.Error(file, "maxFloorPickups", "must be >= 1");
+        if (r.XpPerThreat < 0f || r.CurrencyPerThreat < 0f || r.EliteRewardMultiplier < 0f) report.Error(file, "xpPerThreat", "rewards must be >= 0");
     }
 
     private static void ValidateRun(RunDef r, string file, SortedDictionary<string, WaveDef> waves, SortedDictionary<string, ArenaDef> arenas, ValidationReport report)

@@ -18,10 +18,10 @@ public sealed class PlayerPanels
     {
         var layer = new CanvasLayer { Layer = 2 };
         parent.AddChild(layer);
-        Vector2[] corners = [new(64, 40), new(1280 - 64 - 300, 40), new(64, 800 - 40 - 28), new(1280 - 64 - 300, 800 - 40 - 28)];
+        Vector2[] corners = [new(64, 40), new(1280 - 64 - 300, 40), new(64, 800 - 40 - 56), new(1280 - 64 - 300, 800 - 40 - 56)];
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
-            _labels[p] = new Label { Position = corners[p], Size = new Vector2(420, 28), Visible = false };
+            _labels[p] = new Label { Position = corners[p], Size = new Vector2(420, 56), Visible = false };
             _labels[p].AddThemeFontSizeOverride("font_size", 20);
             _labels[p].AddThemeColorOverride("font_outline_color", Colors.Black);
             _labels[p].AddThemeConstantOverride("outline_size", 5);
@@ -48,9 +48,13 @@ public sealed class PlayerPanels
                 string bar = new string('█', cells) + new string('░', 6 - cells);
                 god += m.Active ? $"  {m.Label} VENT" : m.Warning && blink ? $"  {m.Label} !!!!!!" : $"  {m.Label} {bar}";
             }
-            label.Text = world.IsOut(p)
+            // Level, XP and currency (M2 Issue 3); picks waiting for the break show as "+n".
+            int xpCells = (int)MathF.Floor(Math.Clamp(world.Xp(p) / world.XpToNext(p), 0f, 1f) * 5);
+            int picks = world.PendingPicks(p).Count;
+            string prog = $"\n    Lv {world.Level(p)} {new string('█', xpCells)}{new string('░', 5 - xpCells)}{(picks > 0 ? $" +{picks}" : "")}   $ {world.Currency(p)}";
+            label.Text = (world.IsOut(p)
                 ? $"{Markers[p]} P{p + 1}  OUT"
-                : $"{Markers[p]} P{p + 1}  {new string('█', filled)}{new string('░', BarCells - filled)} {MathF.Ceiling(hp):0}{god}";
+                : $"{Markers[p]} P{p + 1}  {new string('█', filled)}{new string('░', BarCells - filled)} {MathF.Ceiling(hp):0}{god}") + prog;
             label.AddThemeColorOverride("font_color", world.IsOut(p) ? new Color(0.55f, 0.55f, 0.58f) : WorldView.PlayerColors[p]);
         }
     }

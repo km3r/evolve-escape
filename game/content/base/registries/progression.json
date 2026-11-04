@@ -1,0 +1,24 @@
+{
+  "notes": "M2 Issue 3: XP, levels and currency (core-loop.md, coop.md, Q-052). Values follow docs/design/content/economy-m2.md (Proposed): currency 0.5 per threat; xpToNext(L) = 0.18 x B0 x (L + 4) with B0 = 120 (W1 1P budget) -> base 86 + 22 per level. balance-analyst tunes.",
+  "xpPerThreat": 1.0,
+  "currencyPerThreat": 0.5,
+  "xpMultiplier": [
+    1.0,
+    0.63,
+    0.48,
+    0.38
+  ],
+  "currencyMultiplier": [
+    1.0,
+    1.25,
+    1.43,
+    1.54
+  ],
+  "eliteRewardMultiplier": 3.0,
+  "levelXpBase": 86,
+  "levelXpStep": 22,
+  "collectRadius": 0.9,
+  "magnetRadius": 3.0,
+  "magnetSpeed": 9.0,
+  "maxFloorPickups": 150
+}

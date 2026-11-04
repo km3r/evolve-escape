@@ -1270,6 +1270,7 @@ public sealed partial class World
             _telegraphs.RemoveAll(t => t.EnemyId >= 0 && !_enemyIndexById.ContainsKey(t.EnemyId)); // a dead enemy's attack goes with it (bursts stay)
         }
         _projectiles.RemoveAll(p => p.Dead);
+        UpdatePickups();
         if (_wave != null) TickWave(_wave);
         Tick++;
     }
@@ -2182,6 +2183,7 @@ public sealed partial class World
         }
         if (e.Elite >= 0 && _content.EliteTraits[e.Elite].DeathBurst is EliteDeathBurstDef burst) EliteDeathBurst(e, burst);
         _events.Add(new SimEvent(SimEventType.Kill, credit, e.Id, e.X, e.Y, 0f, weapon));
+        KillRewards(e);
         var follow = new EffectEvent(Triggers.OnKill, 0, credit, weapon, e.Id, e.X, e.Y, 0f, 1f, cause.Chain);
         _queue.RaiseFollowUp(cause, follow);
         _queue.RaiseFollowUp(cause, follow with { Trigger = Triggers.OnDeath });
@@ -2424,6 +2426,7 @@ public sealed partial class World
         _spawnMarkers.Clear();
         _zones.RemoveAll(z => z.Hostile);
         _queue.Clear();
+        PullInCurrency();
         // Player projectiles, lobs and mines in flight despawn with no impact (core-loop.md "What stops at wave end").
         _projectiles.Clear();
         _lobs.Clear();
@@ -2621,6 +2624,7 @@ public sealed partial class World
         StateHash.Mix(ref h, _spawnCredit);
         StateHash.Mix(ref h, (int)_waveResult.Status);
         MixRunHash(ref h);
+        MixProgressionHash(ref h);
         return h;
     }
 

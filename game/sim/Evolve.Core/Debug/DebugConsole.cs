@@ -22,6 +22,9 @@ public static class DebugConsole
         "  give weapon <id> [slot]         add a weapon to a player's free weapon slot (default P1)\n" +
         "  drop weapon <n> [slot]          remove a player's n-th weapon (1-based; default P1)\n" +
         "  give item <id> [slot]           give a player an item (default P1)\n" +
+        "  give xp <n> [slot]              XP (level-ups queue picks)\n" +
+        "  give currency <n> [slot]        currency (negative takes it)\n" +
+        "  level [slot]                    one level up (default P1)\n" +
         "  god [slot|all] [on|off]         toggle god mode (default P1, toggle)\n" +
         "  zone acid <x> <y> <w> <d> [dmg]  a hostile acid strip (debug; default 10 per tick)\n" +
         "  wave win|lose                   end the current wave now (runs go to the break, or end)\n" +
@@ -45,8 +48,16 @@ public static class DebugConsole
             "seed" => Seed(world, t),
             "zone" => Zone(world, t),
             "wave" => Wave(world, t),
+            "level" => LevelUp(world, t),
             _ => Fail($"unknown command '{t[0]}'"),
         };
+    }
+
+    private static DebugResult LevelUp(World world, string[] t)
+    {
+        if (!TrySlot(world, t, 1, out int slot, out string? error)) return Fail(error!);
+        world.GiveXp(slot, world.XpToNext(slot) - world.Xp(slot) + 1e-3f);
+        return new DebugResult(true, $"P{slot + 1} is level {world.Level(slot)}");
     }
 
     private static DebugResult Wave(World world, string[] t)
@@ -97,7 +108,17 @@ public static class DebugConsole
 
     private static DebugResult Give(World world, string[] t)
     {
-        if (t.Length < 3 || (t[1] != "weapon" && t[1] != "item")) return Fail("give weapon <id> [slot] | give item <id> [slot]");
+        if (t.Length >= 3 && t[1] is "xp" or "currency")
+        {
+            // M2 Issue 3: give xp <n> [slot] | give currency <n> [slot] (a negative amount takes currency)
+            if (!float.TryParse(t[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float amount)) return Fail($"give {t[1]} <amount> [slot]");
+            if (!TrySlot(world, t, 3, out int s, out string? err)) return Fail(err!);
+            if (t[1] == "xp") world.GiveXp(s, amount);
+            else world.AddCurrency(s, (int)amount);
+            return new DebugResult(true, string.Create(CultureInfo.InvariantCulture,
+                $"P{s + 1}: level {world.Level(s)}, xp {world.Xp(s):0.#}/{world.XpToNext(s):0}, currency {world.Currency(s)}"));
+        }
+        if (t.Length < 3 || (t[1] != "weapon" && t[1] != "item")) return Fail("give weapon <id> [slot] | give item <id> [slot] | give xp <n> [slot] | give currency <n> [slot]");
         string kind = t[1];
         string id = t[2].Contains('/') ? t[2] : kind + "/" + t[2];
         if (!TrySlot(world, t, 3, out int slot, out string? error)) return Fail(error!);

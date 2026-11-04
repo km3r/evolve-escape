@@ -12,9 +12,9 @@ Order = dependency order. M2 is solo, but every system works for 1–4 slots (pe
 
 | # | Title | Type | Blocked by | Status |
 |---|---|---|---|---|
-| 1 | M2 content specs + M2 QA plan | HITL | — | Not started |
+| 1 | M2 content specs + M2 QA plan | HITL | — | **Specs Proposed, waiting on you** 2026-11-04 (4 strains, 20 mutations, 10 items, 6 Evolved weapons, `economy-m2.md`; QA plan not written yet) |
 | 2 | Between-wave loop and commands | AFK | — | **Done** 2026-11-04 (`runs/` kind (`run/test-3`, `run/golden`); `RunPhase` wave → break → … → won/lost; break freezes the arena; wave-end return at 50% / heal 25% / dash reset / player shots cleared; `IBreakAction` plug-ins (`action/ready`) via `RunSession.Act`, recorded and replayed in order with console lines; 2P+ nudge (Q-051); bots ready up; golden now a 2-wave run; runner `--run`; client `--run` + greybox break panels with up/down menus; console `wave win|lose`) |
-| 3 | XP, currency, levels | AFK | 2 | Not started |
+| 3 | XP, currency, levels | AFK | 2 | **Done** 2026-11-04 (`registries/progression.json` (values from `economy-m2.md`): kill XP to every player and currency drops, both × player-count factors, elites ×3, optional per-enemy `xp`/`currency`; level curve base 86 + 22/level; odd = stat pick, even = mutation pick, queued in order; floor pickups with nearest-player magnet and `stat/pickup-range` (new role), capped at 150 by merging; wave-end pull-in split evenly; HUD level/XP/picks/currency; gold pickups; console `give xp|currency`, `level`) |
 | 4 | Stat picks + reroll | AFK | 3 | Not started |
 | 5 | Mutation offers + serums | AFK | 4 | Not started |
 | 6 | Implants: 4 body slots + replace confirm | AFK | 5 | Not started |

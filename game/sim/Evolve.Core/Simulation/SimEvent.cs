@@ -26,6 +26,10 @@ public enum SimEventType : byte
     Mechanic,
     /// <summary>A run's wave ended in success (M2). EntityId = wave index, Amount = 1 if that was the last wave (run won).</summary>
     WaveEnd,
+    /// <summary>A player levelled up (M2). Owner = player slot, EntityId and Amount = the new level.</summary>
+    LevelUp,
+    /// <summary>A player collected currency (M2). Owner = player slot, EntityId = pickup id, Amount = currency.</summary>
+    Pickup,
 }
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>

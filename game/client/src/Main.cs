@@ -108,7 +108,7 @@ public partial class Main : Node3D
         _input.Router.AimDeadzone = _content.Combat.AimDeadzone;
         _hud = Hud.Create(this);
         _objective = Hud.CreateObjective(this);
-        _hud.Position = new Vector2(64, 76); // below the P1 corner panel
+        _hud.Position = new Vector2(64, 104); // below the P1 corner panel (two lines since M2)
         _panels = new PlayerPanels(this);
         _breaks = new BreakPanels(this);
         _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);

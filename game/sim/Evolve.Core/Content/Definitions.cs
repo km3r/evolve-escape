@@ -98,6 +98,10 @@ public sealed record EnemyDef
     public required string Display { get; init; }
     public string[] Tags { get; init; } = [];
     public int ThreatCost { get; init; } = 1;
+    /// <summary>XP per kill before player-count scaling; null = threatCost × <c>xpPerThreat</c> (progression.json).</summary>
+    public float? Xp { get; init; }
+    /// <summary>Currency per kill before player-count scaling; null = threatCost × <c>currencyPerThreat</c>.</summary>
+    public float? Currency { get; init; }
     public required EnemyStatsDef Stats { get; init; }
     /// <summary>Behaviour plug-ins, run in order each tick; the last movement claim wins (ADR-0003 §5). None = chase.</summary>
     public EnemyBehaviourDef[] Behaviours { get; init; } = [];
@@ -153,6 +157,8 @@ public enum StatRole
     FreezeDuration,
     Dodge,
     DashCooldownReduction,
+    /// <summary>Scales the currency pickup's collect and magnet radius (M2 Issue 3).</summary>
+    PickupRange,
 }
 
 /// <summary><c>registries/stats.json</c>.</summary>
@@ -632,6 +638,37 @@ public sealed record WaveBudgetDef
     public float EliteChance { get; init; } = 0.04f;
     public float[] EliteChanceMultiplier { get; init; } = [1f, 1.15f, 1.3f, 1.45f];
     public float EliteThreatMultiplier { get; init; } = 3f;
+}
+
+// ---------------------------------------------------------------- progression (M2 Issue 3)
+
+/// <summary>
+/// <c>registries/progression.json</c>: XP, levels and currency (core-loop.md, coop.md, Q-052). All proposals until the
+/// balance pass; later packs replace it.
+/// </summary>
+public sealed record ProgressionRulesDef
+{
+    /// <summary>Kill XP = enemy threat cost × this (unless the enemy sets <c>xp</c>).</summary>
+    public float XpPerThreat { get; init; } = 1f;
+    /// <summary>Kill currency = enemy threat cost × this (unless the enemy sets <c>currency</c>).</summary>
+    public float CurrencyPerThreat { get; init; } = 1f;
+    /// <summary>XP per kill × by run player count 1–4 (1 ÷ spawn multiplier, so ~20 levels at any count).</summary>
+    public float[] XpMultiplier { get; init; } = [1f, 0.63f, 0.48f, 0.38f];
+    /// <summary>Currency per kill × by run player count 1–4 (n ÷ spawn multiplier: flat per-player income).</summary>
+    public float[] CurrencyMultiplier { get; init; } = [1f, 1.25f, 1.43f, 1.54f];
+    /// <summary>Elites give this many times the XP and currency (they cost ×3 threat).</summary>
+    public float EliteRewardMultiplier { get; init; } = 3f;
+    /// <summary>XP from level L to L+1 = base + step × L.</summary>
+    public float LevelXpBase { get; init; } = 60f;
+    public float LevelXpStep { get; init; } = 22f;
+    /// <summary>A player this close (× (1 + pickup range)) collects a drop.</summary>
+    public float CollectRadius { get; init; } = 0.9f;
+    /// <summary>Inside this (× (1 + pickup range)) a drop drifts toward the nearest player.</summary>
+    public float MagnetRadius { get; init; } = 3f;
+    public float MagnetSpeed { get; init; } = 9f;
+    /// <summary>Past this many drops on the floor, new currency goes into the oldest drop.</summary>
+    public int MaxFloorPickups { get; init; } = 150;
+    public string? Notes { get; init; }
 }
 
 // ---------------------------------------------------------------- runs (M2 Issue 2)

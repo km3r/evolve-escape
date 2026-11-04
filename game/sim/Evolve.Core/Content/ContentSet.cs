@@ -133,6 +133,11 @@ public sealed class ContentSet
 
     private Dictionary<string, RunDef> _runs = [];
 
+    /// <summary>XP, level and currency rules (<c>registries/progression.json</c>, M2).</summary>
+    public ProgressionRulesDef Progression { get; private set; } = new();
+
+    internal void SetProgression(ProgressionRulesDef rules) => Progression = rules;
+
     internal void SetRuns(RunDef[] runs)
     {
         RunList = runs;

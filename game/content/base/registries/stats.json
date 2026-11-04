@@ -26,7 +26,7 @@
     { "id": "stat/move-speed", "display": "Move speed", "format": "percent", "default": 0, "min": -0.5, "max": 1, "group": "utility", "order": 30, "role": "moveSpeed" },
     { "id": "stat/dash-cooldown", "display": "Dash cooldown reduction", "format": "percent", "default": 0, "min": 0, "max": 0.75, "stacking": "diminishing", "group": "utility", "order": 31, "role": "dashCooldownReduction" },
     { "id": "stat/luck", "display": "Luck", "format": "flat", "default": 0, "min": -100, "max": 1000, "group": "utility", "order": 32 },
-    { "id": "stat/pickup-range", "display": "Pickup range", "format": "percent", "default": 0, "min": 0, "max": 5, "group": "utility", "order": 33 },
+    { "id": "stat/pickup-range", "display": "Pickup range", "format": "percent", "default": 0, "min": 0, "max": 5, "group": "utility", "order": 33, "role": "pickupRange" },
 
     { "id": "stat/support-power", "display": "Support power", "format": "percent", "default": 0, "min": 0, "max": 10, "group": "team", "order": 40 },
     { "id": "stat/threat", "display": "Threat", "format": "flat", "default": 0, "min": 0, "max": 1000, "group": "team", "order": 41, "role": "threat" }

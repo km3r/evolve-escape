@@ -243,6 +243,7 @@ public sealed class WorldView
         RenderZones(world);
         RenderTelegraphs(world);
         RenderEnemyBullets(world, alpha);
+        RenderPickups(world, alpha);
         RenderShields(world, alpha);
         UpdateFlashes();
         RenderWeaponEntities(world, alpha);
@@ -581,6 +582,37 @@ public sealed class WorldView
     private StandardMaterial3D? _spawnMarkMat;
 
     /// <summary>Floor markers where enemies are about to appear (G23: nothing pops in next to you); they shrink to the spawn.</summary>
+    private MultiMeshInstance3D? _pickupNode;
+
+    /// <summary>Currency drops (M2 Issue 3): reserved pickup gold, bobbing 0.15 u at 1 Hz with a slow spin (style guide layer 5).</summary>
+    private void RenderPickups(World w, float a)
+    {
+        ReadOnlySpan<PickupState> pickups = w.Pickups;
+        if (_pickupNode == null)
+        {
+            var mesh = new PrismMesh { Size = new Vector3(0.32f, 0.42f, 0.32f) };
+            mesh.Material = new StandardMaterial3D
+            {
+                AlbedoColor = new Color("#FFC83D"), EmissionEnabled = true, Emission = new Color("#FFB000"), EmissionEnergyMultiplier = 0.6f,
+                DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon, NextPass = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/outline.gdshader") },
+            };
+            _pickupNode = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh } };
+            _root.AddChild(_pickupNode);
+        }
+        MultiMesh mm = _pickupNode.Multimesh;
+        if (mm.InstanceCount < pickups.Length) mm.InstanceCount = Math.Max(pickups.Length, mm.InstanceCount * 2 + 16);
+        mm.VisibleInstanceCount = pickups.Length;
+        float t = (float)_time;
+        for (int i = 0; i < pickups.Length; i++)
+        {
+            PickupState k = pickups[i];
+            float bob = 0.35f + 0.15f * MathF.Sin(t * Mathf.Tau + k.Id * 1.7f);
+            float scale = 1f + MathF.Min(0.8f, (k.Amount - 1) * 0.08f); // bigger piles read bigger
+            var basis = new Basis(Vector3.Up, t * 1.5f + k.Id).Scaled(new Vector3(scale, scale, scale));
+            mm.SetInstanceTransform(i, new Transform3D(basis, new Vector3(Lerp(k.PrevX, k.X, a), bob, -Lerp(k.PrevY, k.Y, a))));
+        }
+    }
+
     private void RenderSpawnMarkers(World w)
     {
         ReadOnlySpan<SpawnMarker> marks = w.SpawnMarkers;
