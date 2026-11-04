@@ -28,6 +28,14 @@
     ]
   },
 
+  "concept-2d": {
+    "about": "Concept images only, cut out: pick one, then mesh it with --recipe model-3d-from-image --source-image <png>.",
+    "steps": [
+      { "use": "image.generate", "prompt": "concept", "size": 1024 },
+      { "use": "image.cutout" }
+    ]
+  },
+
   "model-3d": {
     "about": "Concept image -> cutout -> Pixal3D textured mesh -> Blender relax + decimate to the class budget, smooth (toon) shading.",
     "steps": [

@@ -48,6 +48,8 @@ uv run assetgen new enemy-swarm/lunger --recipe model-3d --subject "lunger mutan
 uv run assetgen gen enemy-swarm/crawler icon/cryo-serum sfx/coin-pickup
 uv run assetgen gen texture/lab-floor-tiles --tier idle # overnight: only while nobody is at the PC
 uv run assetgen gen weapon/rail-pistol --dry-run        # no GPU: placeholder images, real CPU steps
+uv run assetgen gen enemy-heavy/brute --recipe concept-2d --variants 4   # concepts only; then mesh the one you pick:
+uv run assetgen gen enemy-heavy/brute --recipe model-3d-from-image --source-image art-src/enemy-heavy/brute/gen/<run>/02_image.cutout/<file>.png --variants 1
 uv run assetgen ledger enemy-swarm/crawler              # a licenses.md row from the latest run
 uv run pytest                                           # unit tests + governor end-to-end test
 ```

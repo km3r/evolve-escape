@@ -6,7 +6,7 @@ render_mode unshaded, cull_front, specular_disabled;
 #include "res://shaders/enemy_motion.gdshaderinc"
 
 uniform vec3 color : source_color = vec3(0.078, 0.071, 0.102);
-uniform float width = 0.035;
+uniform float width = 0.05;
 uniform float stride_amount = 0.22;
 
 void vertex() {

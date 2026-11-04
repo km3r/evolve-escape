@@ -252,3 +252,4 @@ If more is needed, add a per-instance data texture indexed by `INSTANCE_ID`. The
 - **Output:** the bench also sets the **enemy alive cap**: the highest count where both the squint test and the fps bar pass. It goes to `difficulty-designer`.
 
 ## Review notes
+- **2026-11-04 (main session, user feedback on the toon pass):** the user asked for (1) the Brute's weapon in its hand, (2) a simpler Railgun that reads when zoomed out, (3) a Bulwark face closer to the rest of the style, and (4) a slightly thicker outline. Done in code and data: outline width 0.035 → **0.05 u** (world units, constant at any model scale; `outline.gdshader`, `enemy_outline.gdshader`, presentation `outline` default), Brute regenerated gripping its club, Bulwark with a dot-eyes face, Railgun rebriefed as "very simple chunky". art-director: please reflect the width in §2 (it currently says ~2 px screen-space) and the Brute's held club vs the "club arm" wording in §0.

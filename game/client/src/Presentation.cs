@@ -21,7 +21,7 @@ public sealed record PresentationEntry
     /// <summary>Toon look (style guide): banded toon shading on the model's own materials.</summary>
     public bool Toon { get; init; } = true;
     /// <summary>Dark cartoon outline width in world units; 0 = none.</summary>
-    public float Outline { get; init; } = 0.035f;
+    public float Outline { get; init; } = 0.05f;
 
     /// <summary>The model's own correction: yaw, then uniform scale.</summary>
     public Basis Fix => new Basis(Vector3.Up, Mathf.DegToRad(YawDegrees)).Scaled(new Vector3(Scale, Scale, Scale));

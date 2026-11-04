@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode unshaded, cull_front, specular_disabled;
 
 uniform vec3 color : source_color = vec3(0.078, 0.071, 0.102); // #14121A (style guide §2)
-uniform float width = 0.035;
+uniform float width = 0.05;
 
 void vertex() {
 	float s = max(length(MODEL_MATRIX[0].xyz), 1e-4);

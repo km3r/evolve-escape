@@ -1,7 +1,7 @@
 {
   "recipe": "model-3d",
-  "subject": "brute mutant: a hulking hunched lab creature with one huge club-like arm much bigger than the other, a tiny head sunk between massive shoulders, a single broken metal restraint cuff",
+  "subject": "brute mutant: a hulking hunched lab creature gripping a huge simple club in its right fist, the club handle clearly held inside the closed hand, a tiny head sunk between massive shoulders, a single broken metal restraint cuff",
   "motif": "failed experiment, muted grey-violet skin, the hostile pink accent on its eyes",
   "variants": 4,
-  "seed": 3000
+  "seed": 4000
 }

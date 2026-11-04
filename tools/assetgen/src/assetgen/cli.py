@@ -53,6 +53,11 @@ def _cmd_gen(cfg, args) -> int:
             brief["variants"] = args.variants
         if args.seed is not None:
             brief["seed"] = args.seed
+        if args.recipe:
+            brief["recipe"] = args.recipe
+        if args.source_image:
+            brief["source_image"] = args.source_image
+        pipeline.check_brief(cfg, brief)
     rt = None
     needs_gpu = not args.dry_run and any(
         load_all()[s["use"]].gpu for b, _ in briefs for s in cfg.recipes[b["recipe"]]["steps"])
@@ -191,6 +196,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--tier", choices=tiers, help="gpushare tier (default from config: batch). 'idle' = overnight")
     p.add_argument("--variants", type=int, help="override the brief's variant count")
     p.add_argument("--seed", type=int)
+    p.add_argument("--recipe", help="run another recipe on these briefs (e.g. concept-2d to preview concepts first)")
+    p.add_argument("--source-image", help="concept to mesh, with --recipe model-3d-from-image (a path under the repo)")
     p.add_argument("--dry-run", action="store_true", help="no GPU: placeholder outputs, real CPU steps")
 
     p = sub.add_parser("ledger", help="licenses.md rows from each brief's latest successful run")

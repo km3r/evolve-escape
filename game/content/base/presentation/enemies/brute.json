@@ -1,7 +1,7 @@
 {
   "id": "enemy/brute",
   "model": "res://art/enemies/enm_brute.glb",
-  "scale": 1.1,
+  "scale": 1.25,
   "yOffset": 0,
-  "notes": "AI blockout, minimalist toon brief (assetgen run 20261104-134353, variant 1: carries an oversized club), smooth, 1,500 tris, not yet cleaned up; licenses.md review notes. 0.90 m raw x the radius scale (2.0) x 1.1 = about 2 u."
+  "notes": "AI blockout, club gripped in the right fist (concept run 20261104-140118 seed 4000, mesh run 20261104-140345), smooth, 1,500 tris, not yet cleaned up; licenses.md review notes. 0.77 m raw incl. the raised club x the radius scale (2.0) x 1.25."
 }

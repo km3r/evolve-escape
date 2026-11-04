@@ -1,8 +1,8 @@
 {
   "recipe": "model-3d",
-  "subject": "a long railgun rifle on its own, a weapon prop with no person and no hands, two thick copper rails, one glowing blue capacitor block and a short stock, long thin silhouette",
+  "subject": "a very simple chunky railgun on its own, no person: one thick boxy body, two thick copper rails, one big glowing blue core, a stubby stock, almost no small parts, a long thick blocky silhouette",
   "motif": "improvised lab equipment, hazard stripes",
   "negative": "person, human, hands, arms, mannequin, body, character",
   "variants": 4,
-  "seed": 3000
+  "seed": 4000
 }
