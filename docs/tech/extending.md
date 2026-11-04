@@ -48,6 +48,7 @@ Overriding base content from another pack: the same `id` plus `"override": true`
 | Aiming rules | `registries/combat.json` | `aimFallbackRate`, `aimGraceTicks`, `aimDeadzone` | One per game; a later pack replaces it. Effects that are unique to hand-aiming use `"if": { "aimed": true }` |
 | Progression rules (M2) | `registries/progression.json` | `xpPerThreat`, `currencyPerThreat`, `xpMultiplier`/`currencyMultiplier` (1–4P), `levelXpBase`/`levelXpStep`, pickup radii, `rerolls` (base, perWave, step, shop/stat/mutation factors) | One per game; a later pack replaces it. Enemies may set `xp`/`currency` to override the per-threat rate |
 | Stat-pick pool (M2) | `registries/stat-picks.json` | `cards` (`stat`, `values` I–III, `op`, `weight`, `lean` character IDs), `tierOdds` (by `fromLevel`), `leanMultiplier`, `cardsPerOffer` | A new stat card is one line; a later pack replaces the pool |
+| Shop rules (M2) | `registries/shop.json` | `offersPerBreak`, `itemChance`, `weaponPrice` (T1–T4), `inflation`, `sellFraction`, `tierOdds` (by `fromWave`) | One per game; a later pack replaces it. Items with a `price` > 0 are stocked; weapons unless `inShop: false` |
 
 ## New mechanics (one plug-in class + data)
 

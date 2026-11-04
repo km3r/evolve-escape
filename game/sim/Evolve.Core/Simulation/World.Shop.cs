@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using Evolve.Core.Content;
+using Evolve.Core.Runs;
+
+namespace Evolve.Core.Simulation;
+
+public enum ShopOfferKind { Weapon, Item }
+
+/// <summary>One shop card: a weapon at a tier, or an item, at a price; locked cards survive rerolls and the next break.</summary>
+public readonly record struct ShopOffer(ShopOfferKind Kind, string Id, int Tier, int Price, bool Locked);
+
+/// <summary>
+/// The between-wave shop (M2 Issue 8; core-loop.md, economy-m2.md §2–3): per-player stock on the player's own RNG
+/// stream, rolled at break start (locked cards kept, with the price they had), buy, sell, reroll (rising price), lock.
+/// Prices inflate by wave; numbers live in <c>registries/shop.json</c>.
+/// </summary>
+public sealed partial class World
+{
+    private readonly ShopOffer?[][] _shop = [new ShopOffer?[8], new ShopOffer?[8], new ShopOffer?[8], new ShopOffer?[8]];
+    private readonly int[] _shopRerolls = new int[SimConstants.MaxPlayers];
+
+    private ShopRulesDef ShopRules => _content.Shop;
+
+    /// <summary>The player's shop cards (null = bought, an empty card). Length = offers per break.</summary>
+    public ReadOnlySpan<ShopOffer?> ShopOffers(int slot) => _shop[slot].AsSpan(0, Math.Min(_shop[slot].Length, ShopRules.OffersPerBreak));
+
+    /// <summary>A base price inflated to the current wave: <c>round(base × (1 + inflation × (w − 1)))</c>.</summary>
+    public int Inflate(float basePrice) => (int)MathF.Round(basePrice * (1f + ShopRules.Inflation * (PriceWave - 1)));
+
+    /// <summary>A weapon's shop price at a tier this wave.</summary>
+    public int WeaponPrice(int tier) => Inflate(ShopRules.WeaponPrice[Math.Clamp(tier, 1, ShopRules.WeaponPrice.Length) - 1]);
+
+    /// <summary>What selling the player's weapon at <paramref name="index"/> pays now.</summary>
+    public int SellValue(int slot, int index) =>
+        index >= 0 && index < _loadout[slot].Count ? (int)MathF.Round(ShopRules.SellFraction * WeaponPrice(_loadout[slot][index].Tier)) : 0;
+
+    /// <summary>What the next shop reroll costs this break.</summary>
+    public int ShopRerollCost(int slot)
+    {
+        RerollRulesDef r = Progression.Rerolls;
+        float baseCost = r.Base + r.PerWave * (PriceWave - 1);
+        return Math.Max(r.Min, (int)MathF.Round(r.ShopFactor * baseCost * (1f + r.Step * _shopRerolls[slot])));
+    }
+
+    internal ActionResult Buy(int slot, int index)
+    {
+        if (index < 0 || index >= ShopRules.OffersPerBreak || _shop[slot][index] is not ShopOffer o) return ActionResult.Fail("nothing to buy there");
+        if (o.Kind == ShopOfferKind.Weapon)
+        {
+            if (_loadout[slot].Count >= _weaponSlots[slot]) return ActionResult.Fail("no free weapon slot (sell one first)");
+            if (WhyCannotHold(slot, o.Id) is string why) return ActionResult.Fail(why);
+        }
+        if (!TrySpend(slot, o.Price)) return ActionResult.Fail($"can't afford ({o.Price})");
+        if (o.Kind == ShopOfferKind.Weapon) AddWeapon(slot, o.Id, o.Tier);
+        else GiveItem(slot, o.Id);
+        _shop[slot][index] = null;
+        return ActionResult.Done;
+    }
+
+    internal ActionResult Sell(int slot, int weaponIndex)
+    {
+        if (weaponIndex < 0 || weaponIndex >= _loadout[slot].Count) return ActionResult.Fail("no weapon there");
+        if (_loadout[slot].Count == 1) return ActionResult.Fail("you need at least one weapon");
+        int value = SellValue(slot, weaponIndex);
+        _loadout[slot].RemoveAt(weaponIndex);
+        _currency[slot] += value;
+        return ActionResult.Done;
+    }
+
+    internal ActionResult RerollShop(int slot)
+    {
+        int cost = ShopRerollCost(slot);
+        if (!TrySpend(slot, cost)) return ActionResult.Fail($"can't afford ({cost})");
+        _shopRerolls[slot]++;
+        RollShop(slot);
+        return ActionResult.Done;
+    }
+
+    internal ActionResult ToggleLock(int slot, int index)
+    {
+        if (index < 0 || index >= ShopRules.OffersPerBreak || _shop[slot][index] is not ShopOffer o) return ActionResult.Fail("nothing to lock there");
+        _shop[slot][index] = o with { Locked = !o.Locked };
+        return ActionResult.Done;
+    }
+
+    /// <summary>At break start: a fresh reroll counter and a restocked shop for every active player.</summary>
+    private void StartBreakShop()
+    {
+        Array.Clear(_shopRerolls);
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_active[p]) RollShop(p);
+    }
+
+    /// <summary>Replace every card that isn't locked (bought cards included) with a new roll.</summary>
+    private void RollShop(int slot)
+    {
+        ShopRulesDef rules = ShopRules;
+        ref Pcg32 rng = ref Rng.Player(slot);
+        int[] odds = rules.TierOdds[0].Weights;
+        foreach (ShopTierOddsDef t in rules.TierOdds)
+            if (PriceWave >= t.FromWave) odds = t.Weights;
+        var items = new List<ItemDef>();
+        foreach (ItemDef item in _content.ItemList)
+            if (item.Price > 0) items.Add(item);
+        var weapons = new List<WeaponDef>();
+        foreach (WeaponDef wd in _content.WeaponList)
+            if (wd.InShop && WhyCannotHold(slot, wd.Id) == null) weapons.Add(wd); // banned families aren't rolled (economy-m2.md §2)
+
+        // No duplicate cards in one shop (locked cards count): what's already on offer leaves the pools.
+        for (int i = 0; i < rules.OffersPerBreak; i++)
+            if (_shop[slot][i] is ShopOffer { Locked: true } kept)
+            {
+                items.RemoveAll(x => x.Id == kept.Id);
+                weapons.RemoveAll(x => x.Id == kept.Id);
+            }
+        for (int i = 0; i < rules.OffersPerBreak; i++)
+        {
+            if (_shop[slot][i] is ShopOffer { Locked: true }) continue;
+            bool item = items.Count > 0 && (weapons.Count == 0 || rng.NextFloat() < rules.ItemChance);
+            if (item)
+            {
+                ItemDef it = items[rng.NextInt(items.Count)];
+                items.Remove(it);
+                _shop[slot][i] = new ShopOffer(ShopOfferKind.Item, it.Id, 0, Inflate(it.Price), false);
+            }
+            else if (weapons.Count > 0)
+            {
+                WeaponDef wd = weapons[rng.NextInt(weapons.Count)];
+                weapons.Remove(wd);
+                int tier = RollTier(ref rng, odds) + 1;
+                _shop[slot][i] = new ShopOffer(ShopOfferKind.Weapon, wd.Id, tier, WeaponPrice(tier), false);
+            }
+            else _shop[slot][i] = null;
+        }
+    }
+
+    private void MixShopHash(ref ulong h)
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            StateHash.Mix(ref h, _shopRerolls[p]);
+            foreach (ShopOffer? o in _shop[p])
+            {
+                if (o is not ShopOffer s)
+                {
+                    StateHash.Mix(ref h, -1);
+                    continue;
+                }
+                StateHash.Mix(ref h, (int)s.Kind);
+                StateHash.Mix(ref h, s.Id);
+                StateHash.Mix(ref h, s.Tier);
+                StateHash.Mix(ref h, s.Price);
+                StateHash.Mix(ref h, s.Locked);
+            }
+        }
+    }
+}

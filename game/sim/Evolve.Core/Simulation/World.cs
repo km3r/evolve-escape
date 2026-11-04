@@ -78,6 +78,8 @@ public struct WeaponSlot
     public float Cooldown;
     /// <summary>Direction of its last shot (the client points held weapons this way).</summary>
     public float AimX, AimY;
+    /// <summary>Weapon tier 1–4 (M2: shop stock, combine). Stat scaling per tier: Issue 10.</summary>
+    public int Tier;
 }
 
 /// <summary>Read-only view of one projectile.</summary>
@@ -301,7 +303,7 @@ public sealed partial class World
             {
                 if (!content.HasWeapon(w)) throw new ArgumentException($"unknown weapon '{w}' for slot {p}", nameof(setup));
                 if (WhyCannotHold(p, w) is string why) throw new ArgumentException(why, nameof(setup));
-                _loadout[p].Add(new WeaponSlot { Weapon = content.WeaponIndex(w), AimX = 0f, AimY = 1f });
+                _loadout[p].Add(new WeaponSlot { Weapon = content.WeaponIndex(w), AimX = 0f, AimY = 1f, Tier = 1 });
             }
             (float sx, float sy) = _arena.Resolve(_arena.PlayerSpawn(p).X, _arena.PlayerSpawn(p).Y, PlayerRadius);
             _x[p] = _prevX[p] = sx;
@@ -333,11 +335,11 @@ public sealed partial class World
     public void SetGodMode(int slot, bool on) => _god[slot] = on && _active[slot];
 
     /// <summary>Add a weapon to a player's first free slot (debug console; the shop does this in M2). False when the loadout is full.</summary>
-    public bool AddWeapon(int slot, string weaponId)
+    public bool AddWeapon(int slot, string weaponId, int tier = 1)
     {
         if (!_active[slot]) throw new ArgumentException($"slot {slot} is not active", nameof(slot));
         if (_loadout[slot].Count >= _weaponSlots[slot] || WhyCannotHold(slot, weaponId) != null) return false;
-        _loadout[slot].Add(new WeaponSlot { Weapon = _content.WeaponIndex(weaponId), AimX = 0f, AimY = 1f });
+        _loadout[slot].Add(new WeaponSlot { Weapon = _content.WeaponIndex(weaponId), AimX = 0f, AimY = 1f, Tier = Math.Clamp(tier, 1, 4) });
         return true;
     }
 
@@ -2489,6 +2491,7 @@ public sealed partial class World
             foreach (WeaponSlot ws in _loadout[p])
             {
                 StateHash.Mix(ref h, ws.Weapon);
+                StateHash.Mix(ref h, ws.Tier);
                 StateHash.Mix(ref h, ws.Cooldown);
             }
             StateHash.Mix(ref h, _modifiers[p].Count);
@@ -2621,6 +2624,7 @@ public sealed partial class World
         MixProgressionHash(ref h);
         MixPickHash(ref h);
         MixMutationHash(ref h);
+        MixShopHash(ref h);
         return h;
     }
 

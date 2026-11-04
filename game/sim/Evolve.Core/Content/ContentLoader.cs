@@ -97,6 +97,7 @@ public static class ContentLoader
         var combat = new CombatRulesDef();
         var progression = new ProgressionRulesDef();
         var statPicks = new StatPickPoolDef();
+        var shop = new ShopRulesDef();
         string statPicksFile = "registries/stat-picks.json";
         var loadedPacks = new List<string>();
 
@@ -170,6 +171,18 @@ public static class ContentLoader
             {
                 statPicks = sp; // later packs replace it
                 statPicksFile = Rel(root, statPicksPath);
+            }
+
+            string shopPath = Path.Combine(packDir, "registries", "shop.json");
+            if (File.Exists(shopPath) && Read<ShopRulesDef>(shopPath, root, report) is ShopRulesDef sr)
+            {
+                shop = sr; // later packs replace it
+                string rel = Rel(root, shopPath);
+                if (sr.OffersPerBreak is < 1 or > 8) report.Error(rel, "offersPerBreak", "must be 1-8");
+                if (sr.WeaponPrice.Length != 4 || sr.WeaponPrice.Any(p => p < 0f)) report.Error(rel, "weaponPrice", "needs 4 prices >= 0 (tiers 1-4)");
+                if (sr.ItemChance is < 0f or > 1f || sr.SellFraction is < 0f or > 1f || sr.Inflation < 0f) report.Error(rel, "itemChance", "itemChance and sellFraction in [0, 1], inflation >= 0");
+                if (sr.TierOdds.Length == 0 || sr.TierOdds.Any(t => t.Weights.Length != 4 || t.Weights.Any(w => w < 0) || t.Weights.Sum() <= 0))
+                    report.Error(rel, "tierOdds", "each entry needs 4 weights >= 0, not all 0");
             }
 
             string cameraPath = Path.Combine(packDir, "registries", "camera.json");
@@ -320,6 +333,7 @@ public static class ContentLoader
         set.SetRuns(runs.Values.ToArray());
         set.SetProgression(progression);
         set.SetStatPicks(statPicks);
+        set.SetShop(shop);
         set.SetMutations(mutations.Values.ToArray(), mutationEffects);
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());

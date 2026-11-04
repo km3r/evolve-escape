@@ -143,6 +143,11 @@ public sealed class ContentSet
 
     internal void SetStatPicks(StatPickPoolDef pool) => StatPicks = pool;
 
+    /// <summary>Shop rules (<c>registries/shop.json</c>, M2).</summary>
+    public ShopRulesDef Shop { get; private set; } = new();
+
+    internal void SetShop(ShopRulesDef rules) => Shop = rules;
+
     private Dictionary<string, MutationDef> _mutations = [];
     private Dictionary<string, CompiledEffect[]> _mutationEffects = [];
 

@@ -45,6 +45,34 @@ public sealed class RerollPickAction : IBreakAction
     public ActionResult Run(World world, in BreakCommand c) => world.RerollOffer(c.Slot);
 }
 
+/// <summary><c>action/buy</c>: buy shop card <c>Index</c> (M2 Issue 8).</summary>
+public sealed class BuyAction : IBreakAction
+{
+    public string Id => "action/buy";
+    public ActionResult Run(World world, in BreakCommand c) => world.Buy(c.Slot, c.Index);
+}
+
+/// <summary><c>action/sell</c>: sell the weapon at loadout index <c>Index</c> for a share of its current price.</summary>
+public sealed class SellAction : IBreakAction
+{
+    public string Id => "action/sell";
+    public ActionResult Run(World world, in BreakCommand c) => world.Sell(c.Slot, c.Index);
+}
+
+/// <summary><c>action/reroll-shop</c>: pay to restock every unlocked card; the cost rises with each reroll this break.</summary>
+public sealed class RerollShopAction : IBreakAction
+{
+    public string Id => "action/reroll-shop";
+    public ActionResult Run(World world, in BreakCommand c) => world.RerollShop(c.Slot);
+}
+
+/// <summary><c>action/lock</c>: lock or unlock shop card <c>Index</c>; locked cards survive rerolls and the next break.</summary>
+public sealed class LockAction : IBreakAction
+{
+    public string Id => "action/lock";
+    public ActionResult Run(World world, in BreakCommand c) => world.ToggleLock(c.Slot, c.Index);
+}
+
 /// <summary><c>action/ready</c>: this player is done with the break (Index 0 = not ready again).</summary>
 public sealed class ReadyAction : IBreakAction
 {

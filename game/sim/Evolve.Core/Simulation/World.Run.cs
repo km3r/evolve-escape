@@ -110,7 +110,11 @@ public sealed partial class World
             _iframes[p] = 0;
         }
         _phase = _waveIndex + 1 < _run.Waves.Length ? RunPhase.Break : RunPhase.Won;
-        if (_phase == RunPhase.Break) StartBreakOffers();
+        if (_phase == RunPhase.Break)
+        {
+            StartBreakOffers();
+            StartBreakShop();
+        }
         _events.Add(new SimEvent(SimEventType.WaveEnd, -1, _waveIndex, 0f, 0f, _phase == RunPhase.Won ? 1f : 0f));
     }
 

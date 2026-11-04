@@ -49,6 +49,8 @@ public sealed record WeaponDef
 {
     public required string Id { get; init; }
     public required string Display { get; init; }
+    /// <summary>False keeps it out of shop stock (test or reward-only weapons).</summary>
+    public bool InShop { get; init; } = true;
     public string Description { get; init; } = "";
     public required string[] Tags { get; init; }
     public required WeaponStatsDef Stats { get; init; }
@@ -730,6 +732,29 @@ public sealed record RerollRulesDef
     public float StatPickFactor { get; init; } = 0.5f;
     public float MutationPickFactor { get; init; } = 1.5f;
     public int Min { get; init; } = 1;
+}
+
+/// <summary><c>registries/shop.json</c> (economy-m2.md §2–3): stock, prices, inflation, sell share. Later packs replace it.</summary>
+public sealed record ShopRulesDef
+{
+    public int OffersPerBreak { get; init; } = 4;
+    /// <summary>Chance that a card is an item rather than a weapon.</summary>
+    public float ItemChance { get; init; } = 0.33f;
+    /// <summary>Weapon base price by tier 1–4.</summary>
+    public float[] WeaponPrice { get; init; } = [20f, 44f, 90f, 185f];
+    /// <summary>Price × (1 + inflation × (wave − 1)).</summary>
+    public float Inflation { get; init; } = 0.07f;
+    /// <summary>Selling pays this share of the weapon's current price at its tier.</summary>
+    public float SellFraction { get; init; } = 0.4f;
+    /// <summary>Weapon tier weights T1–T4 by wave; the last entry whose <c>fromWave</c> is reached applies.</summary>
+    public ShopTierOddsDef[] TierOdds { get; init; } = [new ShopTierOddsDef { FromWave = 1, Weights = [100, 0, 0, 0] }];
+    public string? Notes { get; init; }
+}
+
+public sealed record ShopTierOddsDef
+{
+    public required int FromWave { get; init; }
+    public required int[] Weights { get; init; }
 }
 
 /// <summary>Mutation offers: serum and implant cards per offer, lean and exclusive weights.</summary>

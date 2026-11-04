@@ -7,7 +7,7 @@ using Godot;
 namespace Evolve.Client;
 
 /// <summary>One line in a player's break panel: a label, and the action it sends (null = a heading or info line).</summary>
-public sealed record BreakEntry(string Label, BreakCommand? Command = null, bool Enabled = true);
+public sealed record BreakEntry(string Label, BreakCommand? Command = null, bool Enabled = true, BreakCommand? Alt = null);
 
 /// <summary>
 /// Builds a section of a player's break panel from the world (M2): picks, the shop and ready each add their own
@@ -52,7 +52,7 @@ public sealed class BreakPanels
     /// <summary>Per frame: show the panels during a break and act on each player's menu presses.</summary>
     /// <param name="nav">Menu presses for a slot this frame (edges): vertical move, confirm, back.</param>
     /// <param name="act">Send a break action (through the session, so it's recorded).</param>
-    public void Update(World w, double delta, Func<int, (int Y, bool Confirm, bool Back)> nav, Func<BreakCommand, ActionResult> act)
+    public void Update(World w, double delta, Func<int, (int Y, bool Confirm, bool Back, bool Alt)> nav, Func<BreakCommand, ActionResult> act)
     {
         _time += delta;
         _layer.Visible = w.InBreak;
@@ -71,8 +71,9 @@ public sealed class BreakPanels
                 ? new BreakEntry("READY  (B: not ready)", null)
                 : new BreakEntry($"Ready for wave {run.WaveIndex + 2} of {run.WaveCount}", new BreakCommand(p, "action/ready")));
 
-            (int y, bool confirm, bool back) = nav(p);
+            (int y, bool confirm, bool back, bool alt) = nav(p);
             _cursor[p] = Next(entries, _cursor[p], y);
+            if (alt && _cursor[p] < entries.Count && entries[_cursor[p]].Alt is BreakCommand a) Send(p, a, act);
             if (back && w.IsReady(p)) Send(p, new BreakCommand(p, "action/ready", Index: 0), act);
             else if (confirm && _cursor[p] < entries.Count && entries[_cursor[p]].Command is BreakCommand c && entries[_cursor[p]].Enabled) Send(p, c, act);
 
@@ -80,12 +81,18 @@ public sealed class BreakPanels
             text.AppendLine($"P{p + 1}  ·  BREAK  ·  next: wave {run.WaveIndex + 2} of {run.WaveCount}");
             if (run.NudgeTicksLeft > 0) text.AppendLine($"(everyone else is ready: {MathF.Ceiling(run.NudgeTicksLeft / (float)SimConstants.TickRate):0}s)");
             text.AppendLine();
-            for (int i = 0; i < entries.Count; i++)
+            // A window around the cursor: the panel scrolls when picks + shop don't fit (smaller quadrants in co-op).
+            int window = w.Setup.PlayerCount == 1 ? 18 : 9;
+            int first = Math.Clamp(_cursor[p] - window / 2, 0, Math.Max(0, entries.Count - window));
+            int last = Math.Min(entries.Count, first + window);
+            if (first > 0) text.AppendLine("   ...");
+            for (int i = first; i < last; i++)
             {
                 BreakEntry e = entries[i];
                 string mark = e.Command == null ? "  " : i == _cursor[p] ? "> " : "  ";
                 text.AppendLine(mark + e.Label + (e.Enabled ? "" : "  (unavailable)"));
             }
+            if (last < entries.Count) text.AppendLine("   ...");
             if (_time < _message[p].Until) text.AppendLine().AppendLine(_message[p].Text);
             _labels[p].Text = text.ToString().Replace("\r\n", "\n"); // Godot treats '\r' as a line break too
             _backs[p].Size = new Vector2(560, _labels[p].GetMinimumSize().Y + 24); // fit the text

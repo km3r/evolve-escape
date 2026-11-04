@@ -100,17 +100,17 @@ public sealed class GodotInput
         return ((r && !p.R ? 1 : 0) - (l && !p.L ? 1 : 0), ok && !p.Ok, back && !p.Back);
     }
 
-    private readonly (bool U, bool D, bool Ok, bool Back)[] _navPrev = new (bool, bool, bool, bool)[SimConstants.MaxPlayers];
+    private readonly (bool U, bool D, bool Ok, bool Back, bool Alt)[] _navPrev = new (bool, bool, bool, bool, bool)[SimConstants.MaxPlayers];
 
     /// <summary>
     /// Vertical menu presses for a joined slot (break panels, M2): up/down (d-pad, left stick, W/S or arrows), confirm
-    /// (A / Enter) and back (B / Backspace). Edges only. Separate edge state from <see cref="MenuEdges"/>.
+    /// (A / Enter), back (B / Backspace) and alt (X / L: lock a shop card). Edges only. Separate edge state from <see cref="MenuEdges"/>.
     /// </summary>
-    public (int Y, bool Confirm, bool Back) MenuNav(int slot)
+    public (int Y, bool Confirm, bool Back, bool Alt) MenuNav(int slot)
     {
         DeviceId? device = Router.DeviceInSlot(slot);
-        if (device is not DeviceId id) return (0, false, false);
-        bool u, d, ok, back;
+        if (device is not DeviceId id) return (0, false, false, false);
+        bool u, d, ok, back, alt;
         if (id.Kind == DeviceKind.Pad)
         {
             float y = Input.GetJoyAxis(id.Index, JoyAxis.LeftY);
@@ -118,18 +118,20 @@ public sealed class GodotInput
             d = Input.IsJoyButtonPressed(id.Index, JoyButton.DpadDown) || y > 0.6f;
             ok = Input.IsJoyButtonPressed(id.Index, JoyButton.A);
             back = Input.IsJoyButtonPressed(id.Index, JoyButton.B);
+            alt = Input.IsJoyButtonPressed(id.Index, JoyButton.X);
         }
         else
         {
             bool k = !KeyboardSuppressed;
+            alt = k && Input.IsPhysicalKeyPressed(Key.L);
             u = k && (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up));
             d = k && (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down));
             ok = k && Input.IsPhysicalKeyPressed(Key.Enter);
             back = k && Input.IsPhysicalKeyPressed(Key.Backspace);
         }
         var p = _navPrev[slot];
-        _navPrev[slot] = (u, d, ok, back);
-        return ((d && !p.D ? 1 : 0) - (u && !p.U ? 1 : 0), ok && !p.Ok, back && !p.Back);
+        _navPrev[slot] = (u, d, ok, back, alt);
+        return ((d && !p.D ? 1 : 0) - (u && !p.U ? 1 : 0), ok && !p.Ok, back && !p.Back, alt && !p.Alt);
     }
 
     /// <summary>Treat the menu keys as held now, so the press that opened a menu doesn't also act inside it.</summary>

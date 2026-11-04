@@ -206,6 +206,10 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBreakAction(new Runs.ReadyAction());
         registry.AddBreakAction(new Runs.PickAction());
         registry.AddBreakAction(new Runs.RerollPickAction());
+        registry.AddBreakAction(new Runs.BuyAction());
+        registry.AddBreakAction(new Runs.SellAction());
+        registry.AddBreakAction(new Runs.RerollShopAction());
+        registry.AddBreakAction(new Runs.LockAction());
         registry.AddDelivery(new Weapons.ProjectileDelivery());
         registry.AddDelivery(new Weapons.BeamDelivery());
         registry.AddDelivery(new Weapons.LobDelivery());

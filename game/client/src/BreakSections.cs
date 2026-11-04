@@ -32,6 +32,33 @@ public static class BreakSections
         entries.Add(new BreakEntry(""));
     }
 
+    /// <summary>The shop (Issue 8): cards to buy (X / L locks), your weapons to sell, and a reroll.</summary>
+    public static void Shop(World w, int slot, List<BreakEntry> entries)
+    {
+        entries.Add(new BreakEntry($"SHOP   ·   weapons {w.WeaponCount(slot)}/{w.WeaponSlotCount(slot)}   ·   X / L: lock"));
+        ReadOnlySpan<ShopOffer?> offers = w.ShopOffers(slot);
+        for (int i = 0; i < offers.Length; i++)
+        {
+            if (offers[i] is not ShopOffer o)
+            {
+                entries.Add(new BreakEntry("   (sold)"));
+                continue;
+            }
+            string name = o.Kind == ShopOfferKind.Weapon ? $"{w.Content.Weapon(o.Id).Display} T{o.Tier}" : w.Content.Item(o.Id).Display;
+            entries.Add(new BreakEntry($"   {(o.Locked ? "[L] " : "")}Buy {name}  ($ {o.Price})", new BreakCommand(slot, "action/buy", Index: i),
+                w.Currency(slot) >= o.Price, Alt: new BreakCommand(slot, "action/lock", Index: i)));
+        }
+        int cost = w.ShopRerollCost(slot);
+        entries.Add(new BreakEntry($"   Reroll shop ($ {cost})", new BreakCommand(slot, "action/reroll-shop"), w.Currency(slot) >= cost));
+        for (int i = 0; i < w.WeaponCount(slot); i++)
+        {
+            WeaponSlot ws = w.WeaponAt(slot, i);
+            entries.Add(new BreakEntry($"   Sell {w.Content.WeaponList[ws.Weapon].Display} T{ws.Tier}  (+$ {w.SellValue(slot, i)})",
+                new BreakCommand(slot, "action/sell", Index: i), w.WeaponCount(slot) > 1));
+        }
+        entries.Add(new BreakEntry(""));
+    }
+
     /// <summary>"Adrenal Serum (serum · Myo): +15% attack speed, +5% move speed."</summary>
     public static string DescribeMutation(ContentSet content, string id)
     {
