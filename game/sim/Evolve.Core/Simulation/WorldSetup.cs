@@ -39,6 +39,9 @@ public sealed record WorldSetup
     /// <summary>A wave to run (<c>wave/…</c>): spawns, objective and limits. Null = no wave (fixed scenes).</summary>
     public string? Wave { get; init; }
 
+    /// <summary>A run (<c>run/…</c>, M2): its waves in order with breaks between them. Replaces <see cref="Wave"/>.</summary>
+    public string? Run { get; init; }
+
     /// <summary>The arena (<c>arena/…</c>). Null = an open floor the size of the max-zoom frame (fixed test scenes).</summary>
     public string? Arena { get; init; }
 }

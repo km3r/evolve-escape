@@ -44,6 +44,8 @@ public partial class Main : Node3D
     private ContentSet _content = null!;
     private Mode _mode;
     private RunSession? _session;
+    private BreakPanels _breaks = null!;
+    private string? _runId;
     private World? _replayWorld;
     private World? _crowdWorld;
     private string[] _loadout = [];
@@ -108,6 +110,7 @@ public partial class Main : Node3D
         _objective = Hud.CreateObjective(this);
         _hud.Position = new Vector2(64, 76); // below the P1 corner panel
         _panels = new PlayerPanels(this);
+        _breaks = new BreakPanels(this);
         _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);
         _console = new ConsoleView(this, RunConsole);
         _viewportRid = GetViewport().GetViewportRid();
@@ -115,6 +118,14 @@ public partial class Main : Node3D
         _items = Args(args, "--item");
         _arenaId = Arg(args, "--arena");
         _waveId = Arg(args, "--wave");
+        _runId = Arg(args, "--run"); // M2: a run of waves with breaks (run/test-3)
+        if (_runId != null && !_content.HasRun(_runId))
+        {
+            GD.PrintErr($"unknown run '{_runId}'");
+            _stopped = true;
+            GetTree().Quit(2);
+            return;
+        }
         if (_waveId != null && !_content.HasWave(_waveId))
         {
             GD.PrintErr($"unknown wave '{_waveId}'");
@@ -229,6 +240,7 @@ public partial class Main : Node3D
         double uploadMs = System.Diagnostics.Stopwatch.GetElapsedTime(r0).TotalMilliseconds;
         _overlay.Update(world);
         _panels.Update(world);
+        UpdateBreak(delta);
         UpdateHud();
         MaybeScreenshot();
 
@@ -243,6 +255,14 @@ public partial class Main : Node3D
         }
     }
 
+    /// <summary>Break panels (M2): joined players act through the session; the scripted demo readies up like a bot.</summary>
+    private void UpdateBreak(double delta)
+    {
+        if (_session == null) return;
+        if (_mode == Mode.Demo && _session.World.Run?.BreakTicks > 2 * SimConstants.TickRate) BotBreak.Act(_session); // 2 s so screenshots see the panel
+        _breaks.Update(_session.World, delta, slot => _mode == Mode.Demo ? (0, false, false) : _input.MenuNav(slot), c => _session.Act(c));
+    }
+
     /// <summary>Solo (and for now co-op): the run ends when everyone is out or the wave is over.</summary>
     private bool RunOver(out string why)
     {
@@ -251,7 +271,14 @@ public partial class Main : Node3D
         World w = _session.World;
         bool anyUp = false;
         for (int p = 0; p < SimConstants.MaxPlayers; p++) anyUp |= w.IsActive(p) && !w.IsOut(p);
-        if (!anyUp) why = "RUN OVER: everyone is out";
+        if (w.Run is RunView run)
+            why = run.Phase switch
+            {
+                RunPhase.Won => $"RUN COMPLETE: {run.WaveCount} waves cleared",
+                RunPhase.Lost => $"RUN OVER on wave {run.WaveIndex + 1}: {w.Wave?.Text}",
+                _ => "",
+            };
+        else if (!anyUp) why = "RUN OVER: everyone is out";
         else if (w.Wave is WaveView wave && wave.Status != Evolve.Core.Encounters.ObjectiveStatus.Running)
             why = wave.Status == Evolve.Core.Encounters.ObjectiveStatus.Success ? "WAVE CLEARED" : $"WAVE FAILED: {wave.Text}";
         return why != "";
@@ -339,7 +366,9 @@ public partial class Main : Node3D
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
         };
         // Joined play: a real arena and the Survive wave (or --wave). Demo stays the fixed crawler ring unless --wave or --arena is given.
-        if (mode == Mode.Playing || _waveId != null)
+        if (_runId != null)
+            setup = setup with { Arena = _arenaId, Enemies = [], Wave = null, Run = _runId }; // the run's arena unless --arena
+        else if (mode == Mode.Playing || _waveId != null)
             setup = setup with { Arena = _arenaId ?? "arena/cellblock-a", Enemies = [], Wave = _waveId ?? "wave/cellblock-survive" };
         else if (_arenaId != null)
             setup = setup with { Arena = _arenaId };
@@ -469,7 +498,9 @@ public partial class Main : Node3D
             }
             foreach (string line in r.Log.TakeLast(4)) sb.AppendLine("  " + line);
         }
-        _objective.Text = _session?.World.Wave is WaveView wave ? wave.Text : ""; // top centre (Issue 22)
+        _objective.Text = _session?.World is World ow && ow.InBreak ? "BREAK"
+            : _session?.World.Wave is WaveView wave ? (_session.World.Run is RunView rv ? $"WAVE {rv.WaveIndex + 1}/{rv.WaveCount}  ·  " : "") + wave.Text
+            : ""; // top centre (Issue 22)
         if (_mode == Mode.Playing && RunOver(out string why)) sb.Insert(0, why + "  (A / Enter: restart)\n");
         _hud.Text = sb.ToString().Replace("\r\n", "\n"); // Godot treats '\r' as a line break too
     }

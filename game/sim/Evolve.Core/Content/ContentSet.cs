@@ -131,6 +131,20 @@ public sealed class ContentSet
     public CharacterDef Character(string id) => _characterIndex.TryGetValue(id, out int i) ? CharacterList[i] : throw new KeyNotFoundException($"unknown character '{id}'");
     internal int CharacterIndex(string id) => _characterIndex.TryGetValue(id, out int i) ? i : throw new KeyNotFoundException(id);
 
+    private Dictionary<string, RunDef> _runs = [];
+
+    internal void SetRuns(RunDef[] runs)
+    {
+        RunList = runs;
+        _runs = runs.ToDictionary(r => r.Id);
+        _allIds.UnionWith(runs.Select(r => r.Id));
+    }
+
+    /// <summary>Every run definition, sorted by ID (M2: flat wave lists).</summary>
+    public IReadOnlyList<RunDef> RunList { get; private set; } = [];
+    public bool HasRun(string id) => _runs.ContainsKey(id);
+    public RunDef Run(string id) => _runs.TryGetValue(id, out RunDef? r) ? r : throw new KeyNotFoundException($"unknown run '{id}'");
+
     /// <summary>True if any loaded content or registry entry has this ID. Saves use it to skip removed content.</summary>
     public bool Contains(string id) => AllIds.Contains(id);
 

@@ -23,6 +23,8 @@ public sealed record ReplayData
     public required List<Checkpoint> Checkpoints { get; init; }
     /// <summary>Debug console lines, each run before the step of its tick (M0 Issue 12).</summary>
     public List<ConsoleCommand> Console { get; init; } = [];
+    /// <summary>Break actions (M2 Issue 2), each run before the step of its tick; <c>order</c> interleaves them with console lines.</summary>
+    public List<ActionRecord> Actions { get; init; } = [];
     public string? Note { get; init; }
 }
 
@@ -32,8 +34,14 @@ public sealed record CommandChange(int Tick, int Slot, float MoveX, float MoveY,
     public PlayerCommand ToCommand() => new(MoveX, MoveY, AimX, AimY, Buttons);
 }
 
-/// <summary>A debug console line that ran before tick <see cref="Tick"/> was stepped.</summary>
-public sealed record ConsoleCommand(int Tick, string Line);
+/// <summary>A debug console line that ran before tick <see cref="Tick"/> was stepped. <see cref="Order"/>: its place among the tick's lines and actions.</summary>
+public sealed record ConsoleCommand(int Tick, string Line, int Order = 0);
+
+/// <summary>A break action that succeeded before tick <see cref="Tick"/> was stepped.</summary>
+public sealed record ActionRecord(int Tick, int Slot, string Action, string? Target, int Index, int Order)
+{
+    public Runs.BreakCommand ToCommand() => new(Slot, Action, Target, Index);
+}
 
 /// <summary>State hash after <see cref="Tick"/> completed ticks.</summary>
 public sealed record Checkpoint(int Tick, string Hash);

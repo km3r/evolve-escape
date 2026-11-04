@@ -18,6 +18,8 @@ public sealed record BotRunOptions
     public ulong FirstSeed { get; init; } = 1;
     public int Players { get; init; } = 4;
     public string Wave { get; init; } = "wave/cellblock-survive";
+    /// <summary>A run (<c>run/…</c>, M2) instead of a single wave: bots play every wave and ready up in the breaks.</summary>
+    public string? Run { get; init; }
     /// <summary>The arena; null = the open floor.</summary>
     public string? Arena { get; init; } = "arena/cellblock-a";
     /// <summary>
@@ -30,7 +32,7 @@ public sealed record BotRunOptions
     public string[][] Items { get; init; } = [];
     /// <summary>A run breaches the budget if its p99 sim time per tick exceeds this.</summary>
     public double BudgetMsPerTick { get; init; } = 4.0;
-    /// <summary>Safety stop if a wave never ends.</summary>
+    /// <summary>Safety stop if a wave never ends (per wave for runs).</summary>
     public int MaxSeconds { get; init; } = 300;
     public string? CrashDirectory { get; init; }
     /// <summary>Test hook: called with (seed, tick) before each step, e.g. to inject a fault.</summary>
@@ -58,6 +60,8 @@ public sealed record BotRunResult(
     /// <summary>Threat spent at 10 s, 20 s, 30 s and at the end, and seconds spent at the alive cap (budget waves).</summary>
     public float[] ThreatOverTime { get; init; } = [];
     public float CappedSeconds { get; init; }
+    /// <summary>Runs: waves won before the run ended.</summary>
+    public int WavesCleared { get; init; }
 
     public bool Crashed => Error != null;
 }
@@ -71,7 +75,7 @@ public sealed record BotRunSummary(BotRunOptions Options, IReadOnlyList<BotRunRe
     {
         var sb = new StringBuilder();
         string F(double v) => v.ToString("0.000", CultureInfo.InvariantCulture);
-        sb.AppendLine(Fmt($"# Bot run: {Runs.Count} seeds × {Options.Players} players, {Options.Wave}"));
+        sb.AppendLine(Fmt($"# Bot run: {Runs.Count} seeds × {Options.Players} players, {Options.Run ?? Options.Wave}"));
         sb.AppendLine();
         sb.AppendLine("| Seed | Outcome | Game time s | Kills | Spawned | Threat 10/20/30 s/end (capped s) | Deaths (first at s) | Sim ms/tick avg / p99 / max | Queue peak | Dropped | Final hash | Error |");
         sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
@@ -79,7 +83,10 @@ public sealed record BotRunSummary(BotRunOptions Options, IReadOnlyList<BotRunRe
             sb.AppendLine(Fmt($"| {r.Seed} | {r.Outcome} | {r.GameSeconds:0.0} | {r.Kills} | {r.Spawned} | {string.Join("/", r.ThreatOverTime.Select(t => t.ToString("0", CultureInfo.InvariantCulture)))} ({r.CappedSeconds:0.0}) | {r.Deaths}{(r.Deaths > 0 ? $" ({r.FirstDeathSeconds:0.0})" : "")} | {F(r.AvgMsPerTick)} / {F(r.P99MsPerTick)} / {F(r.MaxMsPerTick)} | {r.QueuePeak} | {r.Dropped} | {r.FinalHash} | {r.Error ?? ""} |"));
         sb.AppendLine();
         var ok = Runs.Where(r => !r.Crashed).ToList();
-        sb.AppendLine(Fmt($"**Summary:** {Runs.Count(r => r.Outcome == "success")}/{Runs.Count} waves cleared, {Runs.Count(r => r.Crashed)} crashed. ") +
+        string cleared = Options.Run != null
+            ? Fmt($"{Runs.Count(r => r.Outcome == "success")}/{Runs.Count} runs won (waves cleared avg {(Runs.Count > 0 ? Runs.Average(r => r.WavesCleared) : 0):0.0})")
+            : Fmt($"{Runs.Count(r => r.Outcome == "success")}/{Runs.Count} waves cleared");
+        sb.AppendLine(Fmt($"**Summary:** {cleared}, {Runs.Count(r => r.Crashed)} crashed. ") +
                       (ok.Count > 0 ? Fmt($"Kills avg {ok.Average(r => r.Kills):0.0}; sim ms/tick avg {F(ok.Average(r => r.AvgMsPerTick))}, worst p99 {F(ok.Max(r => r.P99MsPerTick))} (budget {F(Options.BudgetMsPerTick)}); queue peak {ok.Max(r => r.QueuePeak)}.") : ""));
         foreach (string p in Problems) sb.AppendLine($"- PROBLEM: {p}");
         sb.AppendLine(ExitCode == 0 ? "\nRUN PASS" : $"\nRUN FAIL (exit {ExitCode})");
@@ -101,7 +108,8 @@ public static class BotRunner
         PlayerLoadouts = o.Weapons != null ? Enumerable.Repeat(o.Weapons, o.Players).ToArray() : [],
         PlayerCharacters = o.Character != null ? Enumerable.Repeat(o.Character, o.Players).ToArray() : [],
         PlayerItems = o.Items,
-        Wave = o.Wave,
+        Wave = o.Run == null ? o.Wave : null,
+        Run = o.Run,
         Arena = o.Arena,
         Seed = seed,
     };
@@ -137,13 +145,15 @@ public static class BotRunner
         World w = session.World;
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         var times = new List<double>(o.MaxSeconds * SimConstants.TickRate);
-        int kills = 0, deaths = 0;
+        int kills = 0, deaths = 0, cleared = 0;
         float firstDeath = 0f;
         var threat = new List<float>();
         try
         {
-            while (w.Tick < o.MaxSeconds * SimConstants.TickRate && (w.Wave?.Status ?? ObjectiveStatus.Running) == ObjectiveStatus.Running)
+            int limit = o.MaxSeconds * SimConstants.TickRate * (o.Run != null ? content.Run(o.Run).Waves.Length : 1);
+            while (w.Tick < limit && !Finished(w))
             {
+                BotBreak.Act(session);
                 BotInput.Fill(w, commands);
                 long t0 = Stopwatch.GetTimestamp();
                 session.Step(commands);
@@ -151,6 +161,7 @@ public static class BotRunner
                 if (w.Tick % (10 * SimConstants.TickRate) == 0 && threat.Count < 3) threat.Add(w.WaveThreatSpent);
                 foreach (SimEvent e in w.Events)
                 {
+                    if (e.Type == SimEventType.WaveEnd) cleared++;
                     if (e.Type == SimEventType.Kill) kills++;
                     if (e.Type == SimEventType.PlayerOut && deaths++ == 0) firstDeath = w.Tick / (float)SimConstants.TickRate;
                 }
@@ -164,20 +175,28 @@ public static class BotRunner
         }
 
         times.Sort();
-        string outcome = w.Wave?.Status switch
-        {
-            ObjectiveStatus.Success => "success",
-            ObjectiveStatus.Failed => "failed",
-            _ => "timeout",
-        };
+        string outcome = w.Run is RunView run
+            ? run.Phase switch { RunPhase.Won => "success", RunPhase.Lost => "failed", _ => "timeout" }
+            : w.Wave?.Status switch
+            {
+                ObjectiveStatus.Success => "success",
+                ObjectiveStatus.Failed => "failed",
+                _ => "timeout",
+            };
         return new BotRunResult(seed, outcome, w.Tick / (float)SimConstants.TickRate, kills, w.Wave?.Spawned ?? 0, deaths, firstDeath, null, null,
             times.Count > 0 ? times.Average() : 0, Percentile(times, 0.99), times.Count > 0 ? times[^1] : 0,
             w.EffectQueue.PeakPending, w.EffectQueue.DroppedByCap, w.ComputeHash().ToString("X16"))
         {
             ThreatOverTime = [.. threat, w.WaveThreatSpent],
             CappedSeconds = w.WaveCappedTicks / (float)SimConstants.TickRate,
+            WavesCleared = cleared,
         };
     }
+
+    /// <summary>A single wave is done when it leaves Running; a run when it's won or lost.</summary>
+    private static bool Finished(World w) => w.Run is RunView r
+        ? r.Phase is RunPhase.Won or RunPhase.Lost
+        : (w.Wave?.Status ?? ObjectiveStatus.Running) != ObjectiveStatus.Running;
 
     private static double Percentile(List<double> sorted, double p)
     {
@@ -188,23 +207,24 @@ public static class BotRunner
 }
 
 /// <summary>
-/// The golden scenario (M0 Issue 11): a fixed 2-player bot run of the placeholder wave, with a console command partway
-/// through, for 900 ticks. Its final hash is stored in <c>game/tools/golden-hash.txt</c>; any change to the sim's
+/// The golden scenario (M0 Issue 11; M2 Issue 2): a fixed 2-player bot run of <c>run/golden</c> (two short waves with a
+/// break between them, bots ready up), with a console command partway through, for <see cref="Ticks"/> ticks. Its final hash is stored in <c>game/tools/golden-hash.txt</c>; any change to the sim's
 /// behaviour or the base content changes it. Update the file on purpose with <c>evolve-runner golden --update</c>.
 /// </summary>
 public static class GoldenScenario
 {
-    public const int Ticks = 900;
+    public const int Ticks = 2400;
     public const ulong Seed = 20261103;
 
     public static string Hash(ContentSet content)
     {
-        var options = new BotRunOptions { Players = 2 };
+        var options = new BotRunOptions { Players = 2, Run = "run/golden" };
         var session = new RunSession(content, BotRunner.SetupFor(options, Seed));
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         while (session.World.Tick < Ticks)
         {
             if (session.World.Tick == 300) session.Console("spawn crawler 6 4 4");
+            BotBreak.Act(session);
             BotInput.Fill(session.World, commands);
             session.Step(commands);
         }

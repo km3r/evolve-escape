@@ -76,6 +76,17 @@ public sealed class RunSession
         return result;
     }
 
+    /// <summary>
+    /// Run a break action now, between ticks (M2 Issue 2). Successful actions are recorded; rejected ones change
+    /// nothing and aren't recorded.
+    /// </summary>
+    public Runs.ActionResult Act(in Runs.BreakCommand command)
+    {
+        Runs.ActionResult result = World.Act(command);
+        if (result.Ok) _recorder.RecordAction(World.Tick, command);
+        return result;
+    }
+
     public ReplayData BuildReplay(string? note = null) => _recorder.Build(_content.Fingerprint, World.Setup, World.Tick, note);
 }
 

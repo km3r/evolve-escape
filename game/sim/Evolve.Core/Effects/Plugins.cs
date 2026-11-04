@@ -155,6 +155,15 @@ public sealed class PluginRegistry
 
     public IEnumerable<Characters.ICharacterMechanic> Mechanics => _mechanics.Values;
 
+    private readonly SortedDictionary<string, Runs.IBreakAction> _breakActions = new(StringComparer.Ordinal);
+
+    /// <summary>Between-wave actions (<c>action/…</c>, M2): picks, purchases, ready.</summary>
+    public void AddBreakAction(Runs.IBreakAction action) => AddTo(_breakActions, action.Id, "action/", action);
+
+    public bool TryGetBreakAction(string id, out Runs.IBreakAction action) => _breakActions.TryGetValue(id, out action!);
+
+    public IEnumerable<Runs.IBreakAction> BreakActions => _breakActions.Values;
+
     public bool TryGetDelivery(string id, out Weapons.IWeaponDelivery delivery) => _deliveries.TryGetValue(id, out delivery!);
 
     public IEnumerable<Weapons.IWeaponDelivery> Deliveries => _deliveries.Values;
@@ -194,6 +203,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.SpreadFireBehaviour());
         registry.AddBehaviour(new Enemies.FollowAlliesBehaviour());
         registry.AddBehaviour(new Enemies.ShieldProjectorBehaviour());
+        registry.AddBreakAction(new Runs.ReadyAction());
         registry.AddDelivery(new Weapons.ProjectileDelivery());
         registry.AddDelivery(new Weapons.BeamDelivery());
         registry.AddDelivery(new Weapons.LobDelivery());

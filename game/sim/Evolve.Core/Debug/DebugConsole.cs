@@ -24,6 +24,7 @@ public static class DebugConsole
         "  give item <id> [slot]           give a player an item (default P1)\n" +
         "  god [slot|all] [on|off]         toggle god mode (default P1, toggle)\n" +
         "  zone acid <x> <y> <w> <d> [dmg]  a hostile acid strip (debug; default 10 per tick)\n" +
+        "  wave win|lose                   end the current wave now (runs go to the break, or end)\n" +
         "  seed                            show the seed\n" +
         "  seed <n>                        restart every random stream from seed n\n" +
         "  help";
@@ -43,8 +44,15 @@ public static class DebugConsole
             "god" => God(world, t),
             "seed" => Seed(world, t),
             "zone" => Zone(world, t),
+            "wave" => Wave(world, t),
             _ => Fail($"unknown command '{t[0]}'"),
         };
+    }
+
+    private static DebugResult Wave(World world, string[] t)
+    {
+        if (t.Length != 2 || t[1] is not ("win" or "lose")) return Fail("wave win | wave lose");
+        return world.EndWaveNow(t[1] == "win") ? new DebugResult(true, $"wave {(t[1] == "win" ? "won" : "lost")}") : Fail("no running wave");
     }
 
     private static DebugResult Spawn(World world, string[] t)

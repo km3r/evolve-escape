@@ -44,6 +44,7 @@ public static class ContentLoader
         ["arenas"] = "arena",
         ["characters"] = "character",
         ["elite-traits"] = "elite-trait",
+        ["runs"] = "run",
     };
 
     /// <summary>Stat roles the damage formula can't work without.</summary>
@@ -83,6 +84,8 @@ public static class ContentLoader
         var characterFiles = new Dictionary<string, string>();
         var traits = new SortedDictionary<string, EliteTraitDef>(StringComparer.Ordinal);
         var traitFiles = new Dictionary<string, string>();
+        var runs = new SortedDictionary<string, RunDef>(StringComparer.Ordinal);
+        var runFiles = new Dictionary<string, string>();
         var statDefs = new List<(StatDef Stat, string File)>();
         var damageRules = new DamageRulesDef();
         var statusDefs = new List<(StatusDef Status, string File)>();
@@ -214,6 +217,9 @@ public static class ContentLoader
                         case "character":
                             AddItem(Read<CharacterDef>(file, root, report), c => c.Id, c => c.Override, expectedId, rel, characters, characterFiles, report);
                             break;
+                        case "run":
+                            AddItem(Read<RunDef>(file, root, report), r => r.Id, r => r.Override, expectedId, rel, runs, runFiles, report);
+                            break;
                     }
                 }
             }
@@ -269,6 +275,7 @@ public static class ContentLoader
         foreach (EliteTraitDef t in traits.Values) ValidateTrait(t, traitFiles[t.Id], tags, enemies, report);
         if (!tags.Contains(combat.EliteTag)) report.Error("registries/combat.json", "eliteTag", $"unknown tag '{combat.EliteTag}'");
         foreach (CharacterDef c in characters.Values) ValidateCharacter(c, characterFiles[c.Id], tags, stats, weapons, elements, report);
+        foreach (RunDef r in runs.Values) ValidateRun(r, runFiles[r.Id], waves, arenas, report);
 
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
@@ -276,6 +283,7 @@ public static class ContentLoader
         set.SetBehaviours(behaviours.ToArray());
         set.SetReactions(reactions);
         set.SetEliteTraits(traits.Values.ToArray());
+        set.SetRuns(runs.Values.ToArray());
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
@@ -774,6 +782,17 @@ public static class ContentLoader
         ValidateTags(item.Tags, file, tags, report);
         if (item.Price < 0) report.Error(file, "price", "must be >= 0");
         ValidateModifiers(item.Modifiers, "modifiers", file, tags, stats, report);
+    }
+
+    private static void ValidateRun(RunDef r, string file, SortedDictionary<string, WaveDef> waves, SortedDictionary<string, ArenaDef> arenas, ValidationReport report)
+    {
+        if (r.Waves.Length == 0) report.Error(file, "waves", "needs at least one wave");
+        for (int i = 0; i < r.Waves.Length; i++)
+            if (!waves.ContainsKey(r.Waves[i])) report.Error(file, $"waves[{i}]", $"unknown wave '{r.Waves[i]}'");
+        if (r.Arena != null && !arenas.ContainsKey(r.Arena)) report.Error(file, "arena", $"unknown arena '{r.Arena}'");
+        if (r.ReturnHpFraction is <= 0f or > 1f || r.WaveEndHealFraction is < 0f or > 1f)
+            report.Error(file, "returnHpFraction", "returnHpFraction must be in (0, 1], waveEndHealFraction in [0, 1]");
+        if (!(r.BreakNudgeSeconds > 0f)) report.Error(file, "breakNudgeSeconds", "must be > 0");
     }
 
     private static void ValidateTrait(EliteTraitDef t, string file, TagRegistry tags, SortedDictionary<string, EnemyDef> enemies, ValidationReport report)

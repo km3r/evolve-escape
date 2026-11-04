@@ -144,7 +144,7 @@ public static class Triggers
 /// (<see cref="ComputeHash"/>). M0 scope: movement, the camera wall, auto weapons firing projectiles, items modifying
 /// stats, the 7-step damage formula, effects through the deferred queue, statuses, kills and kill credit.
 /// </summary>
-public sealed class World
+public sealed partial class World
 {
     private const float ProjectileRadius = 0.15f;
     private const float PlayerSpeed = 6f; // placeholder until characters come from content
@@ -226,7 +226,7 @@ public sealed class World
     private readonly float _maxEnemyRadius;
     private int _nextEnemyId;
     private int _nextStackOrder;
-    private readonly CompiledWave? _wave;
+    private CompiledWave? _wave;
     private int _waveTicks, _waveKills, _waveSpawned;
     private float _spawnCredit;
     private ObjectiveResult _waveResult;
@@ -245,8 +245,11 @@ public sealed class World
         _weaponRunner = new WeaponRunner(this);
         _mechanicRunner = new MechanicRunner(this);
         _camera = new CameraRules(content.Camera);
-        if (setup.Arena != null && !content.HasArena(setup.Arena)) throw new ArgumentException($"unknown arena '{setup.Arena}'", nameof(setup));
-        _arena = setup.Arena != null ? ArenaLayout.From(content.Arena(setup.Arena)) : ArenaLayout.OpenFloor(_camera);
+        if (setup.Run != null && !content.HasRun(setup.Run)) throw new ArgumentException($"unknown run '{setup.Run}'", nameof(setup));
+        if (setup.Run != null && setup.Wave != null) throw new ArgumentException("give a run or a wave, not both", nameof(setup));
+        string? arenaId = setup.Arena ?? (setup.Run != null ? content.Run(setup.Run).Arena : null);
+        if (arenaId != null && !content.HasArena(arenaId)) throw new ArgumentException($"unknown arena '{arenaId}'", nameof(setup));
+        _arena = arenaId != null ? ArenaLayout.From(content.Arena(arenaId)) : ArenaLayout.OpenFloor(_camera);
         _flow = new FlowField(_arena);
         _maxEnemyRadius = 0.1f;
         foreach (EnemyDef e in content.EnemyList) _maxEnemyRadius = MathF.Max(_maxEnemyRadius, e.Stats.Radius * MathF.Max(1f, content.Combat.EliteScale));
@@ -313,6 +316,7 @@ public sealed class World
             _wave = content.Wave(setup.Wave);
             _waveResult = new ObjectiveResult(ObjectiveStatus.Running, _wave.Def.Display);
         }
+        if (setup.Run != null) StartRun(content.Run(setup.Run));
     }
 
     /// <summary>The wave, or null when the setup has none.</summary>
@@ -1212,6 +1216,13 @@ public sealed class World
             throw new ArgumentException("need one command per slot", nameof(commands));
 
         _events.Clear();
+        if (_run != null && _phase != RunPhase.Wave)
+        {
+            // Break (or the run is over): the arena is frozen; only break actions and the ready check run.
+            if (_phase == RunPhase.Break) TickBreak();
+            Tick++;
+            return;
+        }
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
         for (int i = 0; i < enemies.Length; i++)
         {
@@ -2244,6 +2255,7 @@ public sealed class World
         if (_waveResult.Status == ObjectiveStatus.Running && _waveTicks >= wave.Def.HardLimitSeconds * SimConstants.TickRate)
             _waveResult = new ObjectiveResult(ObjectiveStatus.Failed, "Time's up (hard limit)");
         if (_waveResult.Status == ObjectiveStatus.Success) EndWaveCleanup();
+        if (_waveResult.Status != ObjectiveStatus.Running) OnRunWaveEnded();
     }
 
     private readonly List<SpawnMarker> _spawnMarkers = [];
@@ -2412,6 +2424,10 @@ public sealed class World
         _spawnMarkers.Clear();
         _zones.RemoveAll(z => z.Hostile);
         _queue.Clear();
+        // Player projectiles, lobs and mines in flight despawn with no impact (core-loop.md "What stops at wave end").
+        _projectiles.Clear();
+        _lobs.Clear();
+        _mines.Clear();
     }
 
     private (float X, float Y) EdgeSpawnPoint(ref Pcg32 rng, float minDistance)
@@ -2604,6 +2620,7 @@ public sealed class World
         StateHash.Mix(ref h, _waveSpawned);
         StateHash.Mix(ref h, _spawnCredit);
         StateHash.Mix(ref h, (int)_waveResult.Status);
+        MixRunHash(ref h);
         return h;
     }
 

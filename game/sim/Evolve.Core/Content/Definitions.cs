@@ -634,6 +634,30 @@ public sealed record WaveBudgetDef
     public float EliteThreatMultiplier { get; init; } = 3f;
 }
 
+// ---------------------------------------------------------------- runs (M2 Issue 2)
+
+/// <summary>
+/// <c>runs/&lt;name&gt;.json</c>: waves played in order with a break after each (M2; M3 replaces the flat list with
+/// biomes and choice points). The wave-end numbers are core-loop.md's proposals.
+/// </summary>
+public sealed record RunDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>Wave IDs in play order.</summary>
+    public required string[] Waves { get; init; }
+    /// <summary>The arena every wave uses unless the setup names one.</summary>
+    public string? Arena { get; init; }
+    /// <summary>Out players return at this share of max HP when a wave is won (core-loop.md step 3).</summary>
+    public float ReturnHpFraction { get; init; } = 0.5f;
+    /// <summary>Everyone heals this share of max HP when a wave is won (step 4).</summary>
+    public float WaveEndHealFraction { get; init; } = 0.25f;
+    /// <summary>2P+: once all but one player are ready, the last one is readied after this long (Q-051).</summary>
+    public float BreakNudgeSeconds { get; init; } = 20f;
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
 // ---------------------------------------------------------------- arenas (M1 Issue 2)
 
 /// <summary>

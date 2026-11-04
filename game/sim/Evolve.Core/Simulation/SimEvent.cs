@@ -24,6 +24,8 @@ public enum SimEventType : byte
     Reaction,
     /// <summary>A character mechanic signal. Owner = player slot, Amount = (float)<see cref="Characters.MechanicSignal"/>.</summary>
     Mechanic,
+    /// <summary>A run's wave ended in success (M2). EntityId = wave index, Amount = 1 if that was the last wave (run won).</summary>
+    WaveEnd,
 }
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>

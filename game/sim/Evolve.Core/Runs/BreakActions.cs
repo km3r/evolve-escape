@@ -1,0 +1,46 @@
+using System;
+using Evolve.Core.Simulation;
+
+namespace Evolve.Core.Runs;
+
+/// <summary>
+/// One player's between-wave action (M2 Issue 2): a pick, a purchase, ready… Actions are commands: validated in the
+/// sim, recorded in replays and replayed before their tick, so a break plays back bit for bit (PRD module 6).
+/// <see cref="Target"/> and <see cref="Index"/> are the action's arguments (an offer index, a weapon slot, a content ID).
+/// </summary>
+public readonly record struct BreakCommand(int Slot, string Action, string? Target = null, int Index = -1);
+
+/// <summary>An action's verdict: done, or rejected with a reason shown to the player (can't afford, no slot…).</summary>
+public readonly record struct ActionResult(bool Ok, string? Reason)
+{
+    public static readonly ActionResult Done = new(true, null);
+    public static ActionResult Fail(string reason) => new(false, reason);
+}
+
+/// <summary>
+/// A between-wave action, registered by ID (<c>action/…</c>) like other plug-ins, so new break mechanics (trades,
+/// votes, fusion) are new actions, not edits to the break loop. Contract: deterministic, and a rejected command
+/// changes nothing (the state hash is unchanged). The action contract tests check both for every registered action.
+/// </summary>
+public interface IBreakAction
+{
+    /// <summary><c>action/&lt;name&gt;</c>.</summary>
+    string Id { get; }
+
+    /// <summary>Validate and apply. The world has already checked the phase and that the slot is an active player.</summary>
+    ActionResult Run(World world, in BreakCommand command);
+}
+
+/// <summary><c>action/ready</c>: this player is done with the break (Index 0 = not ready again).</summary>
+public sealed class ReadyAction : IBreakAction
+{
+    public string Id => "action/ready";
+
+    public ActionResult Run(World world, in BreakCommand c)
+    {
+        bool ready = c.Index != 0;
+        if (world.IsReady(c.Slot) == ready) return ActionResult.Fail(ready ? "already ready" : "not ready");
+        world.SetReady(c.Slot, ready);
+        return ActionResult.Done;
+    }
+}

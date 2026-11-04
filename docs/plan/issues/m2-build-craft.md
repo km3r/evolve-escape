@@ -13,7 +13,7 @@ Order = dependency order. M2 is solo, but every system works for 1–4 slots (pe
 | # | Title | Type | Blocked by | Status |
 |---|---|---|---|---|
 | 1 | M2 content specs + M2 QA plan | HITL | — | Not started |
-| 2 | Between-wave loop and commands | AFK | — | Not started |
+| 2 | Between-wave loop and commands | AFK | — | **Done** 2026-11-04 (`runs/` kind (`run/test-3`, `run/golden`); `RunPhase` wave → break → … → won/lost; break freezes the arena; wave-end return at 50% / heal 25% / dash reset / player shots cleared; `IBreakAction` plug-ins (`action/ready`) via `RunSession.Act`, recorded and replayed in order with console lines; 2P+ nudge (Q-051); bots ready up; golden now a 2-wave run; runner `--run`; client `--run` + greybox break panels with up/down menus; console `wave win|lose`) |
 | 3 | XP, currency, levels | AFK | 2 | Not started |
 | 4 | Stat picks + reroll | AFK | 3 | Not started |
 | 5 | Mutation offers + serums | AFK | 4 | Not started |
