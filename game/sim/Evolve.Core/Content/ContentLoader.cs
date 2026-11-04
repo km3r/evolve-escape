@@ -73,6 +73,7 @@ public static class ContentLoader
         var waves = new SortedDictionary<string, WaveDef>(StringComparer.Ordinal);
         var waveFiles = new Dictionary<string, string>();
         var waveTypeDefs = new List<(WaveTypeDef Type, string File)>();
+        var reactionDefs = new List<(ReactionDef Reaction, string File)>();
         var arenas = new SortedDictionary<string, ArenaDef>(StringComparer.Ordinal);
         var arenaFiles = new Dictionary<string, string>();
         var statDefs = new List<(StatDef Stat, string File)>();
@@ -148,6 +149,13 @@ public static class ContentLoader
                 ValidateCamera(cam, Rel(root, cameraPath), report);
             }
 
+            string reactionsPath = Path.Combine(packDir, "registries", "reactions.json");
+            if (File.Exists(reactionsPath))
+            {
+                ReactionRegistryDef? reg = Read<ReactionRegistryDef>(reactionsPath, root, report);
+                if (reg != null) foreach (ReactionDef r in reg.Reactions) reactionDefs.Add((r, Rel(root, reactionsPath)));
+            }
+
             string waveTypesPath = Path.Combine(packDir, "registries", "wave-types.json");
             if (File.Exists(waveTypesPath))
             {
@@ -216,6 +224,7 @@ public static class ContentLoader
         int nextEffectKey = 0;
         var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report);
         List<WaveTypeDef> waveTypes = BuildWaveTypes(waveTypeDefs, plugins, report);
+        List<ReactionDef> reactions = BuildReactions(reactionDefs, tags, statusIds, report);
         var statusFiles = new Dictionary<string, string>();
         foreach ((StatusDef st, string f) in statusDefs) statusFiles.TryAdd(st.Id, f);
         CompiledStatusLogic?[] statusLogics = statuses.Select(st => CompileStatusLogic(st, statusFiles[st.Id], effectCtx)).ToArray();
@@ -246,6 +255,7 @@ public static class ContentLoader
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
         var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs));
         set.SetBehaviours(behaviours.ToArray());
+        set.SetReactions(reactions);
         return new LoadResult(set, report);
     }
 
@@ -318,6 +328,40 @@ public static class ContentLoader
                 if (call.Params is Effects.Verbs.ApplyStatusParams p && own.Contains(p.Status))
                     report.Error(file, "effects", $"{p.Status} is this weapon's element status, which every hit applies already (interactions.md §4.3); remove the explicit effect");
         }
+    }
+
+    private static List<ReactionDef> BuildReactions(List<(ReactionDef Reaction, string File)> defs, TagRegistry tags, IReadOnlySet<string> statuses, ValidationReport report)
+    {
+        var seen = new Dictionary<string, string>();
+        var pairs = new Dictionary<string, string>();
+        var valid = new List<ReactionDef>();
+        foreach ((ReactionDef r, string file) in defs)
+        {
+            string field = $"reactions[{r.Id}]";
+            if (!r.Id.StartsWith("reaction/", StringComparison.Ordinal) || r.Id.Length <= 9) report.Error(file, field, $"reaction id '{r.Id}' must look like reaction/<name>");
+            if (!seen.TryAdd(r.Id, file))
+            {
+                report.Error(file, field, $"'{r.Id}' is already defined in {seen[r.Id]}");
+                continue;
+            }
+            if (r.Elements.Length != 2 || r.Elements[0] == r.Elements[1]) report.Error(file, $"{field}.elements", "needs two different element: tags");
+            foreach (string el in r.Elements)
+                if (!el.StartsWith("element:", StringComparison.Ordinal) || !tags.Contains(el)) report.Error(file, $"{field}.elements", $"'{el}' is not an element: tag");
+            if (r.Elements.Length == 2)
+            {
+                string key = string.CompareOrdinal(r.Elements[0], r.Elements[1]) < 0 ? r.Elements[0] + "+" + r.Elements[1] : r.Elements[1] + "+" + r.Elements[0];
+                if (!pairs.TryAdd(key, r.Id)) report.Error(file, $"{field}.elements", $"{key} already has a reaction ({pairs[key]})");
+            }
+            foreach (string? st in new[] { r.SpreadStatus, r.JumpStatus, r.JumpPreferStatus, r.Patch?.Status })
+                if (st != null && !statuses.Contains(st)) report.Error(file, field, $"unknown status '{st}'");
+            foreach (string tag in r.StunResist.Keys)
+                if (!tags.Contains(tag)) report.Error(file, $"{field}.stunResist", $"unknown tag '{tag}'");
+            if (r.BossTag != null && !tags.Contains(r.BossTag)) report.Error(file, $"{field}.bossTag", $"unknown tag '{r.BossTag}'");
+            if (r.DamageFraction < 0f || r.Radius < 0f || r.CooldownSeconds < 0f || r.Jumps < 0) report.Error(file, field, "numbers must be >= 0");
+            valid.Add(r);
+        }
+        valid.Sort((a, b) => a.Priority != b.Priority ? a.Priority.CompareTo(b.Priority) : string.CompareOrdinal(a.Id, b.Id));
+        return valid;
     }
 
     private static List<WaveTypeDef> BuildWaveTypes(List<(WaveTypeDef Type, string File)> defs, PluginRegistry plugins, ValidationReport report)

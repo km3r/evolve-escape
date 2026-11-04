@@ -31,6 +31,13 @@ public struct EnemyState
     /// <summary>The projector that owns the bubble (-1 = none).</summary>
     public int ShieldSource;
     internal int ShieldLockout, ShieldAway;
+    /// <summary>Ticks left stunned (no movement, no attacks; Overload).</summary>
+    public int StunTicks;
+    /// <summary>The status that froze it, the freeze's length, the re-freeze minimum, and the lockout left (§4.4).</summary>
+    internal int FreezeStatus, FreezeLength, RefreezeMin, FreezeLockout;
+    /// <summary>Armor break (Thermal shock): flat armor removed while it lasts, strongest only.</summary>
+    public float ArmorBreak;
+    internal int ArmorBreakTicks;
     internal bool Dead;
     /// <summary>One slot per status (index = <see cref="ContentSet.Statuses"/>), allocated on the first status.</summary>
     internal StatusSlot?[]? Statuses;
@@ -93,6 +100,7 @@ public static class Triggers
     public const string OnHit = EngineTags.OnHit;
     public const string OnKill = EngineTags.OnKill;
     public const string OnDeath = EngineTags.OnDeath;
+    public const string OnReaction = EngineTags.OnReaction;
 }
 
 /// <summary>
@@ -133,6 +141,9 @@ public sealed class World
     private readonly EnemyRunner _enemyRunner;
     private int _nextTelegraphId;
     private readonly List<(int Telegraph, float Damage, DamageKind Kind)> _pendingBursts = [];
+    private readonly SortedDictionary<long, int> _reactionCooldown = [];
+    private readonly SortedDictionary<long, int> _reactionVictim = [];
+    private readonly List<(int Owner, int Zone)> _patches = [];
     private readonly SortedDictionary<long, int> _zoneNextTick = [];
     private int _nextZoneId;
     private readonly SortedDictionary<int, int>[] _statusHitCount = new SortedDictionary<int, int>[SimConstants.MaxPlayers];
@@ -472,7 +483,7 @@ public sealed class World
         int behaviours = _content.EnemyBehaviours(defIndex).Count;
         Enemies.BehaviourState[]? states = behaviours > 0 ? new Enemies.BehaviourState[behaviours] : null;
         if (states != null) for (int b = 0; b < states.Length; b++) states[b].Telegraph = -1;
-        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1 });
+        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1 });
         return id;
     }
 
@@ -487,6 +498,13 @@ public sealed class World
             X = x, Y = y, PrevX = x, PrevY = y, VX = vx, VY = vy,
             Life = Math.Max(1, lifeTicks), Owner = owner, Weapon = _content.WeaponIndex(weaponId),
         });
+    }
+
+    /// <summary>Test hook: apply a status as a root hit of <paramref name="hitDamage"/> (after step 4) would, so reactions and snapshots run.</summary>
+    internal bool ApplyStatusFromHit(int enemyId, string statusId, int owner, int stacks, float hitDamage, int weapon = -1)
+    {
+        var cause = new EffectEvent(Triggers.OnHit, 0, owner, weapon, enemyId, 0f, 0f, hitDamage, 1f);
+        return ApplyStatus(enemyId, _content.StatusIndex(statusId), owner, stacks, weapon, cause);
     }
 
     /// <summary>Test hook: an enemy bullet with no telegraph (only tests use this; real attacks go through telegraphs).</summary>
@@ -528,33 +546,237 @@ public sealed class World
     }
 
     /// <summary>Apply a status by index; <paramref name="cause"/> is the hit that applied it (status logic sees it).</summary>
-    private bool ApplyStatus(int enemyId, int s, int owner, int stacks, int weapon, EffectEvent? cause)
+    private bool ApplyStatus(int enemyId, int s, int owner, int stacks, int weapon, EffectEvent? cause, bool canReact = true)
     {
         if (!_enemyIndexById.TryGetValue(enemyId, out int index)) return false;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
         if (e.Dead) return false;
 
         StatusDef def = _content.Statuses[s];
+        // §4.8: an application that completes a pair fires that reaction instead of adding stacks.
+        if (canReact && owner >= 0 && TryReact(ref e, s, owner, weapon, cause, frozenOnly: false)) return true;
+        bool wasFrozen = e.FrozenTicks > 0;
         e.Statuses ??= new StatusSlot?[_content.Statuses.Count];
         StatusSlot slot = e.Statuses[s] ??= new StatusSlot(s) { TickTimer = _statusIntervalTicks[s] };
         slot.RemainingTicks = _statusDurationTicks[s];
 
         if (owner >= 0 && weapon < 0 && _loadout[owner].Count > 0) weapon = _loadout[owner][0].Weapon;
         IReadOnlyCollection<string> tags = weapon >= 0 ? _content.WeaponList[weapon].Tags : [];
-        float dps = owner >= 0
-            ? DamageFormula.ScaleNonHit(_content.Stats, _modifiers[owner], tags, def.DamagePerSecond)
-            : def.DamagePerSecond;
+        // DoT per stack: a snapshot of the applying hit (§4.6), or the flat rate when there is no hit.
+        float dps = def.DotFraction > 0f && cause is EffectEvent hit && hit.Amount > 0f
+            ? def.DotFraction * hit.Amount
+            : owner >= 0 ? DamageFormula.ScaleNonHit(_content.Stats, _modifiers[owner], tags, def.DamagePerSecond) : def.DamagePerSecond;
+        bool damaging = def.DotFraction > 0f || def.DamagePerSecond > 0f;
         int added = 0;
-        while (added < stacks && slot.StackList.Count < def.MaxStacks)
+        for (int k = 0; k < stacks; k++)
         {
-            slot.StackList.Add(new StatusStack(owner, weapon, dps, _nextStackOrder++));
+            if (slot.StackList.Count < def.MaxStacks)
+            {
+                slot.StackList.Add(new StatusStack(owner, weapon, dps, _nextStackOrder++));
+                added++;
+                continue;
+            }
+            if (!damaging) break;
+            // §4.7: at the cap, a strictly stronger stack replaces the weakest (oldest among equals).
+            int weakest = 0;
+            for (int j = 1; j < slot.StackList.Count; j++)
+                if (slot.StackList[j].DamagePerSecond < slot.StackList[weakest].DamagePerSecond ||
+                    (slot.StackList[j].DamagePerSecond == slot.StackList[weakest].DamagePerSecond && slot.StackList[j].Order < slot.StackList[weakest].Order))
+                    weakest = j;
+            if (dps <= slot.StackList[weakest].DamagePerSecond) break;
+            slot.StackList[weakest] = new StatusStack(owner, weapon, dps, _nextStackOrder++);
             added++;
         }
         if (ProcLog.Enabled)
             ProcLog.Add(Tick, cause?.Depth ?? _runner.CurrentDepth, Fmt($"{PlayerName(owner)} applies {def.Id} +{added} → enemy#{enemyId} ({slot.StackList.Count}/{def.MaxStacks} stacks, {dps:0.##}/s each)"));
         if (added > 0 && _content.StatusLogic(s) is CompiledStatusLogic logic)
             _statusRunner.Run(logic, index, s, owner, weapon, cause);
+        // A freeze that starts on an enemy holding the partner element (jolt) is a Shatter too (§4.4); so is a Frosted boss.
+        if (canReact && owner >= 0 && !e.Dead && (e.FrozenTicks > 0 && !wasFrozen || IsFrosted(e, s)))
+            TryReact(ref e, s, owner, weapon, cause, frozenOnly: true);
         return true;
+    }
+
+    /// <summary>A boss can't freeze; at the freezing status's cap it is "Frosted" and counts as frozen for Shatter (§5.8).</summary>
+    private bool IsFrosted(in EnemyState e, int status)
+    {
+        if (status < 0 || e.StatusStacks(status) < _content.Statuses[status].MaxStacks) return false;
+        foreach (ReactionDef r in _content.Reactions)
+            if (r.RequiresFrozen && r.BossTag != null && Array.IndexOf(_content.EnemyList[e.Def].Tags, r.BossTag) >= 0) return true;
+        return false;
+    }
+
+    private int StatusForElement(string elementTag) =>
+        _content.ElementForTag(elementTag) is ElementDef el ? _content.ElementStatus(el) : -1;
+
+    /// <summary>
+    /// §4.8: among reactions between the applied status's element and a status the enemy holds, fire the first by
+    /// priority that isn't on cooldown for this target. <paramref name="frozenOnly"/>: only reactions that need a frozen
+    /// target (the check right after a freeze starts).
+    /// </summary>
+    private bool TryReact(ref EnemyState e, int applied, int owner, int weapon, EffectEvent? cause, bool frozenOnly)
+    {
+        string? element = _content.Statuses[applied].Element;
+        if (element == null || e.Statuses == null) return false;
+        IReadOnlyList<ReactionDef> reactions = _content.Reactions;
+        for (int r = 0; r < reactions.Count; r++)
+        {
+            ReactionDef def = reactions[r];
+            int side = Array.IndexOf(def.Elements, element);
+            if (side < 0 || frozenOnly && !def.RequiresFrozen) continue;
+            int other = StatusForElement(def.Elements[1 - side]);
+            if (other < 0 || other == applied || e.StatusStacks(other) == 0) continue;
+            if (def.RequiresFrozen)
+            {
+                int frozenStatus = StatusForElement(def.Elements[0]); // the first element is the one that must be frozen
+                if (!(e.FrozenTicks > 0 || IsFrosted(e, frozenStatus))) continue;
+            }
+            long key = ((long)e.Id << 8) | (uint)r;
+            if (_reactionCooldown.TryGetValue(key, out int until) && Tick < until) continue; // this type is cooling down here
+            FireReaction(ref e, r, def, applied, other, owner, weapon, cause);
+            return true;
+        }
+        return false;
+    }
+
+    private void FireReaction(ref EnemyState target, int index, ReactionDef r, int applied, int other, int owner, int weapon, EffectEvent? cause)
+    {
+        bool boss = r.BossTag != null && Array.IndexOf(_content.EnemyList[target.Def].Tags, r.BossTag) >= 0;
+        float cooldown = boss && r.BossCooldownSeconds > 0f ? r.BossCooldownSeconds : r.CooldownSeconds;
+        _reactionCooldown[((long)target.Id << 8) | (uint)index] = Tick + (int)MathF.Round(cooldown * SimConstants.TickRate);
+        int depth = (cause?.Depth ?? 0) + 1;
+        float triggerDamage = cause?.Amount ?? 0f; // the triggering hit after step 4
+        string consumed = ProcLog.Enabled ? ConsumedText(target, other) : "";
+
+        // Consume both statuses; consuming the freezing status thaws a frozen enemy (§4.4).
+        if (target.Statuses != null)
+        {
+            target.Statuses[applied] = null;
+            target.Statuses[other] = null;
+        }
+        if (target.FrozenTicks > 0 && (target.FreezeStatus == applied || target.FreezeStatus == other)) Thaw(ref target);
+
+        var reactionEvent = new EffectEvent(Triggers.OnReaction, depth, owner, weapon, target.Id, target.X, target.Y, triggerDamage, (cause?.ProcCoefficient ?? 1f) * 0.5f, cause?.Chain);
+        _events.Add(new SimEvent(SimEventType.Reaction, owner, target.Id, target.X, target.Y, index, weapon));
+        float tx = target.X, ty = target.Y;
+        int targetId = target.Id;
+
+        // Damage (and spreads, stun, strip) to the target or every enemy in the radius, at most once per type per victim per cooldown.
+        var victims = new List<int>();
+        Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            if (enemies[i].Dead) continue;
+            bool inside = enemies[i].Id == targetId;
+            if (!inside && r.Radius > 0f)
+            {
+                float dx = enemies[i].X - tx, dy = enemies[i].Y - ty;
+                inside = dx * dx + dy * dy <= r.Radius * r.Radius;
+            }
+            if (inside) victims.Add(i);
+        }
+        float dealtTotal = 0f;
+        foreach (int i in victims)
+        {
+            ref EnemyState v = ref enemies[i];
+            if (v.Dead) continue;
+            long vkey = ((long)v.Id << 8) | (uint)index;
+            bool canHit = !(_reactionVictim.TryGetValue(vkey, out int vuntil) && Tick < vuntil);
+            if (r.DamageFraction > 0f && triggerDamage > 0f && canHit)
+            {
+                _reactionVictim[vkey] = Tick + (int)MathF.Round(r.CooldownSeconds * SimConstants.TickRate);
+                bool vBoss = r.BossTag != null && Array.IndexOf(_content.EnemyList[v.Def].Tags, r.BossTag) >= 0;
+                float dmg = r.DamageFraction * triggerDamage * (vBoss ? r.BossDamageScale : 1f);
+                dmg = AbsorbShield(ref v, dmg * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(v)));
+                v.Hp -= dmg;
+                v.SinceHit = 0;
+                dealtTotal += dmg;
+                _events.Add(new SimEvent(SimEventType.Hit, owner, v.Id, v.X, v.Y, dmg, weapon));
+                if (v.Hp <= 0f)
+                {
+                    Kill(ref v, owner, weapon, reactionEvent); // the triggering player gets the credit
+                    continue;
+                }
+            }
+            if (r.StunSeconds > 0f)
+            {
+                float scale = 1f;
+                foreach ((string tag, float s) in r.StunResist)
+                    if (Array.IndexOf(_content.EnemyList[v.Def].Tags, tag) >= 0) scale = MathF.Min(scale, s);
+                int ticks = (int)MathF.Round(r.StunSeconds * scale * SimConstants.TickRate);
+                if (ticks > 0) v.StunTicks = Math.Max(v.StunTicks, ticks);
+            }
+            if (r.StripShields)
+            {
+                if (v.ShieldHp > 0f) DropShield(ref v, broken: true);
+                for (int j = 0; j < enemies.Length; j++) // a stripped projector's bubbles collapse
+                    if (enemies[j].ShieldSource == v.Id && enemies[j].ShieldHp > 0f) DropShield(ref enemies[j], broken: true);
+            }
+            if (r.SpreadStatus != null && v.Id != targetId)
+                ApplyStatus(v.Id, _content.StatusIndex(r.SpreadStatus), owner, r.SpreadStacks, weapon, reactionEvent, canReact: false);
+        }
+        if (r.SpreadStatus != null && FindEnemy(targetId) != null)
+            ApplyStatus(targetId, _content.StatusIndex(r.SpreadStatus), owner, r.SpreadStacks, weapon, reactionEvent, canReact: false);
+
+        // Armor break on the target (strongest only).
+        if (r.ArmorBreak > 0f && _enemyIndexById.TryGetValue(targetId, out int ti) && !enemies[ti].Dead && r.ArmorBreak >= enemies[ti].ArmorBreak)
+        {
+            enemies[ti].ArmorBreak = r.ArmorBreak;
+            enemies[ti].ArmorBreakTicks = (int)MathF.Round(r.ArmorBreakSeconds * SimConstants.TickRate);
+        }
+
+        // Status jumps (Conduct): nearest enemies within range, ones holding the preferred status first. No damage.
+        if (r.Jumps > 0 && r.JumpStatus != null)
+        {
+            int prefer = r.JumpPreferStatus != null ? _content.StatusIndex(r.JumpPreferStatus) : -1;
+            var picks = new List<(bool Preferred, float D2, int Id)>();
+            foreach (EnemyState o in _enemies)
+            {
+                if (o.Dead || o.Id == targetId) continue;
+                float dx = o.X - tx, dy = o.Y - ty, d2 = dx * dx + dy * dy;
+                if (d2 <= r.JumpRadius * r.JumpRadius) picks.Add((prefer >= 0 && o.StatusStacks(prefer) > 0, d2, o.Id));
+            }
+            picks.Sort((a, b) => a.Preferred != b.Preferred ? (a.Preferred ? -1 : 1) : a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Id.CompareTo(b.Id));
+            int js = _content.StatusIndex(r.JumpStatus);
+            for (int k = 0; k < Math.Min(r.Jumps, picks.Count); k++)
+                ApplyStatus(picks[k].Id, js, owner, r.JumpStacks, weapon, reactionEvent, canReact: false);
+        }
+
+        // A friendly patch (Frostbite): slows and statuses enemies inside; never touches players. Oldest ends past the cap.
+        if (r.Patch != null)
+        {
+            int ps = r.Patch.Status != null ? _content.StatusIndex(r.Patch.Status) : -1;
+            int zone = AddCircleZone(hostile: false, tx, ty, r.Patch.Radius, damage: 0f, (int)MathF.Round(r.Patch.Seconds * SimConstants.TickRate), owner, -1, ps, r.Patch.Slow);
+            _patches.Add((owner, zone));
+            var mine = _patches.FindAll(pz => pz.Owner == owner);
+            while (mine.Count > r.Patch.MaxPerPlayer)
+            {
+                int oldest = mine[0].Zone;
+                _zones.RemoveAll(z => z.Id == oldest);
+                _patches.Remove(mine[0]);
+                mine.RemoveAt(0);
+            }
+        }
+
+        if (ProcLog.Enabled)
+            ProcLog.Add(Tick, depth, Fmt($"{PlayerName(owner)} triggers {r.Id} on enemy#{targetId} (consumed {consumed}) → {dealtTotal:0.##} dmg to {victims.Count} enemies"));
+        if (cause is EffectEvent c) _queue.RaiseFollowUp(c, reactionEvent with { Depth = c.Depth });
+    }
+
+    private string ConsumedText(in EnemyState e, int other)
+    {
+        if (e.Statuses?[other] is not StatusSlot slot) return "";
+        var owners = new SortedSet<string>();
+        foreach (StatusStack st in slot.StackList) owners.Add(PlayerName(st.Owner));
+        return $"{_content.Statuses[other].Id} from {string.Join("+", owners)}";
+    }
+
+    /// <summary>A freeze ends (duration or a reaction): the freezing status empties and the re-freeze lockout starts.</summary>
+    private void Thaw(ref EnemyState e)
+    {
+        e.FrozenTicks = 0;
+        if (e.Statuses != null && e.FreezeStatus >= 0 && e.FreezeStatus < e.Statuses.Length) e.Statuses[e.FreezeStatus] = null;
+        e.FreezeLockout = Math.Max(e.RefreezeMin, e.FreezeLength);
     }
 
     /// <summary>
@@ -594,8 +816,8 @@ public sealed class World
             Kill(ref e, ev.Source, ev.Weapon, ev);
             return;
         }
-        if (ev.FollowUpStatus >= 0)
-            ApplyStatus(e.Id, ev.FollowUpStatus, ev.Source, _content.Statuses[ev.FollowUpStatus].StacksPerHit, ev.Weapon, ev);
+        if (ev.FollowUpStatus >= 0) // follow-up applications never react (§4.3)
+            ApplyStatus(e.Id, ev.FollowUpStatus, ev.Source, _content.Statuses[ev.FollowUpStatus].StacksPerHit, ev.Weapon, ev, canReact: false);
     }
 
     /// <summary>Damage after the enemy's bubble shield takes its share. A broken bubble starts the re-shield lockout.</summary>
@@ -673,8 +895,8 @@ public sealed class World
     /// <summary>Base armor minus every status's shred (one pool per enemy), floored at 0 (interactions.md §5.5).</summary>
     private float EffectiveArmor(in EnemyState e)
     {
-        float armor = _content.EnemyList[e.Def].Stats.Armor;
-        if (e.Statuses == null) return armor;
+        float armor = _content.EnemyList[e.Def].Stats.Armor - e.ArmorBreak;
+        if (e.Statuses == null) return MathF.Max(0f, armor);
         for (int s = 0; s < e.Statuses.Length; s++)
             if (e.Statuses[s] is StatusSlot slot) armor -= _content.Statuses[s].ArmorShredPerStack * slot.StackList.Count;
         return MathF.Max(0f, armor);
@@ -686,8 +908,12 @@ public sealed class World
     /// <summary>Move-speed multiplier from slowing statuses (each capped by the enemy's tags, at most 95%).</summary>
     private float SlowFactor(in EnemyState e)
     {
-        if (e.Statuses == null) return 1f;
         float factor = 1f;
+        float zoneSlow = 0f; // friendly patches: the strongest one the enemy stands in
+        foreach (ZoneState z in _zones)
+            if (!z.Hostile && z.Slow > zoneSlow && z.Contains(e.X, e.Y, 0f)) zoneSlow = z.Slow;
+        factor *= 1f - zoneSlow;
+        if (e.Statuses == null) return factor;
         string[] tags = _content.EnemyList[e.Def].Tags;
         for (int s = 0; s < e.Statuses.Length; s++)
         {
@@ -715,8 +941,14 @@ public sealed class World
             enemies[i].PrevX = enemies[i].X;
             enemies[i].PrevY = enemies[i].Y;
             if (enemies[i].SinceHit < 1000) enemies[i].SinceHit++;
-            if (enemies[i].FrozenTicks > 0) enemies[i].FrozenTicks--;
+            if (enemies[i].FrozenTicks > 0)
+            {
+                if (--enemies[i].FrozenTicks == 0) Thaw(ref enemies[i]);
+            }
             else enemies[i].AnimTicks++;
+            if (enemies[i].FreezeLockout > 0) enemies[i].FreezeLockout--;
+            if (enemies[i].StunTicks > 0) enemies[i].StunTicks--;
+            if (enemies[i].ArmorBreakTicks > 0 && --enemies[i].ArmorBreakTicks == 0) enemies[i].ArmorBreak = 0f;
         }
         Span<ProjectileState> projectiles = CollectionsMarshal.AsSpan(_projectiles);
         for (int i = 0; i < projectiles.Length; i++)
@@ -907,7 +1139,7 @@ public sealed class World
             }
             if (z.Weapon >= 0) ApplyElementStatus(e.Id, z.Owner, z.Weapon, tick);
         }
-        if (z.Status >= 0) ApplyStatus(e.Id, z.Status, z.Owner, _content.Statuses[z.Status].StacksPerHit, z.Weapon, null);
+        if (z.Status >= 0) ApplyStatus(e.Id, z.Status, z.Owner, _content.Statuses[z.Status].StacksPerHit, z.Weapon, null, canReact: false);
     }
 
     /// <summary>HP regen, the max-HP clamp, and enemies touching players (contact damage is a hit).</summary>
@@ -928,7 +1160,7 @@ public sealed class World
             ref EnemyState e = ref enemies[i];
             if (e.ContactCooldown > 0) e.ContactCooldown--;
             EnemyStatsDef stats = _content.EnemyList[e.Def].Stats;
-            if (e.Dead || stats.ContactDamage <= 0f || e.ContactCooldown > 0 || e.FrozenTicks > 0) continue;
+            if (e.Dead || stats.ContactDamage <= 0f || e.ContactCooldown > 0 || e.FrozenTicks > 0 || e.StunTicks > 0) continue;
             float reach = stats.Radius + PlayerRadius + 0.05f;
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
@@ -962,9 +1194,9 @@ public sealed class World
             ref EnemyState e = ref enemies[i];
             EnemyDef def = _content.EnemyList[e.Def];
             if (e.Dead) continue;
-            if (e.FrozenTicks > 0)
+            if (e.FrozenTicks > 0 || e.StunTicks > 0)
             {
-                InterruptBehaviours(ref e); // frozen enemies don't attack: the current attack is cancelled
+                InterruptBehaviours(ref e); // frozen or stunned enemies don't attack: the current attack is cancelled
                 continue;
             }
 
@@ -1212,7 +1444,8 @@ public sealed class World
                 _events.Add(new SimEvent(SimEventType.Hit, pr.Owner, e.Id, pr.X, pr.Y, hit.Final, pr.Weapon));
 
                 // The hit is a root event (depth 0); its on-hit effects run from the queue, never inline.
-                var hitEvent = new EffectEvent(Triggers.OnHit, 0, pr.Owner, pr.Weapon, e.Id, pr.X, pr.Y, hit.Final, weapon.Stats.ProcCoefficient, Aimed: pr.Aimed);
+                // Amount = the hit after step 4 (before crit, armor, shield): what reactions and DoT snapshots scale from.
+                var hitEvent = new EffectEvent(Triggers.OnHit, 0, pr.Owner, pr.Weapon, e.Id, pr.X, pr.Y, hit.Steps[3].Value, weapon.Stats.ProcCoefficient, Aimed: pr.Aimed);
                 _queue.RaiseRoot(hitEvent);
                 if (e.Hp > 0f) ApplyElementStatus(e.Id, pr.Owner, pr.Weapon, hitEvent);
                 if (e.Hp <= 0f)
@@ -1458,6 +1691,9 @@ public sealed class World
             StateHash.Mix(ref h, e.ShieldHp);
             StateHash.Mix(ref h, e.ShieldSource);
             StateHash.Mix(ref h, e.ShieldLockout);
+            StateHash.Mix(ref h, e.StunTicks);
+            StateHash.Mix(ref h, e.FreezeLockout);
+            StateHash.Mix(ref h, e.ArmorBreak);
             if (e.Behaviour != null)
                 foreach (Enemies.BehaviourState b in e.Behaviour)
                 {
@@ -1507,6 +1743,11 @@ public sealed class World
             StateHash.Mix(ref h, t.ImpactTick);
         }
         StateHash.Mix(ref h, _telegraphHits.Count);
+        foreach ((long key, int until) in _reactionCooldown)
+        {
+            StateHash.Mix64(ref h, (ulong)key);
+            StateHash.Mix(ref h, until);
+        }
         foreach (EnemyBulletState b in _enemyBullets)
         {
             StateHash.Mix(ref h, b.X);
@@ -1860,10 +2101,23 @@ public sealed class World
 
         public bool EnemyHasTag(string tag) => Array.IndexOf(world._content.EnemyList[world._enemies[_index].Def].Tags, tag) >= 0;
 
-        public void Freeze(int ticks)
+        public bool IsFrozen => world._enemies[_index].FrozenTicks > 0;
+        public bool FreezeLockedOut => world._enemies[_index].FreezeLockout > 0;
+
+        public void SetStacks(int stacks)
+        {
+            if (world._enemies[_index].Statuses?[Status] is not StatusSlot slot) return;
+            while (slot.StackList.Count > Math.Max(0, stacks)) slot.StackList.RemoveAt(slot.StackList.Count - 1);
+        }
+
+        public void Freeze(int ticks, int refreezeMinTicks)
         {
             ref EnemyState e = ref CollectionsMarshal.AsSpan(world._enemies)[_index];
-            e.FrozenTicks = Math.Max(e.FrozenTicks, ticks);
+            if (e.FrozenTicks > 0 || e.FreezeLockout > 0) return;
+            e.FrozenTicks = ticks;
+            e.FreezeStatus = Status;
+            e.FreezeLength = ticks;
+            e.RefreezeMin = refreezeMinTicks;
             if (world.ProcLog.Enabled) world.ProcLog.Add(world.Tick, _cause?.Depth ?? 0, Fmt($"enemy#{e.Id} frozen for {ticks} ticks"));
         }
 

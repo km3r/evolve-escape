@@ -1,5 +1,5 @@
 {
-  "notes": "Status rules: interactions.md §4.1 and §4.3 (an element's status is applied by every qualifying hit). Numbers are proposals until the balance pass; freeze threshold 5 = the chill cap (cryo-grenade spec review).",
+  "notes": "Status rules: interactions.md §4.1, §4.3-4.7, §4.9 (Proposed). DoT is a snapshot of the applying hit (dotFraction); damagePerSecond is the fallback when there is no hit.",
   "statuses": [
     {
       "id": "status/burn",
@@ -8,6 +8,7 @@
       "maxStacks": 5,
       "durationSeconds": 3,
       "ticksPerSecond": 10,
+      "dotFraction": 0.10,
       "damagePerSecond": 4
     },
     {
@@ -16,9 +17,9 @@
       "element": "element:cryo",
       "maxStacks": 5,
       "durationSeconds": 3,
-      "slowPerStack": 0.1,
+      "slowPerStack": 0.07,
       "slowCaps": { "enemy:boss": 0.3 },
-      "logic": { "use": "status-logic/freeze", "threshold": 5, "freezeSeconds": 1.5, "resist": { "enemy:elite": 0.5, "enemy:boss": 0 } }
+      "logic": { "use": "status-logic/freeze", "threshold": 5, "freezeSeconds": 1, "refreezeMinTicks": 90, "resist": { "enemy:elite": 0.5, "enemy:boss": 0 } }
     },
     {
       "id": "status/jolt",
@@ -26,7 +27,7 @@
       "element": "element:shock",
       "maxStacks": 5,
       "durationSeconds": 2,
-      "logic": { "use": "status-logic/chain", "radius": 3, "damageShare": 0.3 }
+      "logic": { "use": "status-logic/chain", "radius": 2.5, "damageShare": 0.4, "jumps": 1 }
     },
     {
       "id": "status/corrode",
@@ -35,6 +36,7 @@
       "maxStacks": 5,
       "durationSeconds": 4,
       "ticksPerSecond": 10,
+      "dotFraction": 0.04,
       "damagePerSecond": 1.5,
       "armorShredPerStack": 2
     }

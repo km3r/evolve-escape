@@ -124,6 +124,7 @@ public class EffectsTests
         StatusDef burn = w.Content.Statuses[w.Content.StatusIndex("status/burn")];
 
         w.ApplyStatus(id, "status/burn", owner: 0);
+        w.SetPlayerOut(0, true); // nobody fires or is chased: only the burn acts
         var events = new List<SimEvent>();
         Run(w, 60, events);
         Assert.Equal(hp - burn.DamagePerSecond, w.FindEnemy(id)!.Value.Hp, 2);

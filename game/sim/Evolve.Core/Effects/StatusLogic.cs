@@ -20,8 +20,19 @@ public interface IStatusContext
 
     bool EnemyHasTag(string tag);
 
-    /// <summary>Freeze the enemy (no movement, no attacks, animation stopped) for at least this many ticks.</summary>
-    void Freeze(int ticks);
+    /// <summary>
+    /// Freeze the enemy (no movement, no attacks, animation stopped) for this many ticks. When it thaws, this status's
+    /// stacks empty and it can't freeze again for <c>max(refreezeMinTicks, ticks)</c>.
+    /// </summary>
+    void Freeze(int ticks, int refreezeMinTicks);
+
+    bool IsFrozen { get; }
+
+    /// <summary>True during the re-freeze lockout after a freeze.</summary>
+    bool FreezeLockedOut { get; }
+
+    /// <summary>Trim this status to at most <paramref name="stacks"/> (newest go first).</summary>
+    void SetStacks(int stacks);
 
     /// <summary>Remove every stack of this status from the enemy.</summary>
     void ClearStacks();
@@ -66,7 +77,9 @@ public sealed record FreezeParams
 {
     /// <summary>Stacks that trigger the freeze (proposal: 5 = the chill cap).</summary>
     public int Threshold { get; init; } = 5;
-    public float FreezeSeconds { get; init; } = 1.5f;
+    public float FreezeSeconds { get; init; } = 1f;
+    /// <summary>After a freeze, no new freeze for max(this, the freeze's length) (§4.4).</summary>
+    public int RefreezeMinTicks { get; init; } = 90;
     /// <summary>Freeze duration multipliers by enemy tag (enemies.md resist flags: elite ×0.5, boss 0 = never).</summary>
     public Dictionary<string, float> Resist { get; init; } = new();
 }
@@ -92,21 +105,28 @@ public sealed class FreezeLogic : StatusLogic<FreezeParams>
 
     protected override void OnStacksAdded(FreezeParams p, IStatusContext ctx)
     {
+        if (ctx.IsFrozen) return; // more chill never extends a freeze
+        if (ctx.FreezeLockedOut)
+        {
+            if (ctx.Stacks >= p.Threshold) ctx.SetStacks(p.Threshold - 1); // held one short during the lockout
+            return;
+        }
         if (ctx.Stacks < p.Threshold) return;
         float scale = 1f;
         foreach ((string tag, float s) in p.Resist)
             if (ctx.EnemyHasTag(tag)) scale = MathF.Min(scale, s);
-        if (scale <= 0f) return; // never freezes; stays at max chill
-        ctx.Freeze(Math.Max(1, (int)MathF.Round(p.FreezeSeconds * scale * Simulation.SimConstants.TickRate)));
-        ctx.ClearStacks();
+        if (scale <= 0f) return; // never freezes (bosses: Frosted at max chill)
+        ctx.Freeze(Math.Max(1, (int)MathF.Round(p.FreezeSeconds * scale * Simulation.SimConstants.TickRate)), p.RefreezeMinTicks);
     }
 }
 
 public sealed record ChainParams
 {
-    public float Radius { get; init; } = 3f;
-    /// <summary>Share of the applying hit's damage that the jump deals.</summary>
-    public float DamageShare { get; init; } = 0.3f;
+    public float Radius { get; init; } = 2.5f;
+    /// <summary>Share of the applying hit's damage (after step 4) that the jump deals.</summary>
+    public float DamageShare { get; init; } = 0.4f;
+    /// <summary>How many hops from the original hit (by depth); 1 = one jump.</summary>
+    public int Jumps { get; init; } = 1;
 }
 
 /// <summary>
@@ -125,7 +145,7 @@ public sealed class ChainLogic : StatusLogic<ChainParams>
 
     protected override void OnStacksAdded(ChainParams p, IStatusContext ctx)
     {
-        if (ctx.Cause is not EffectEvent hit || hit.Amount <= 0f) return;
+        if (ctx.Cause is not EffectEvent hit || hit.Amount <= 0f || hit.Depth >= p.Jumps) return;
         ctx.ChainHit(p.Radius, hit.Amount * p.DamageShare);
     }
 }

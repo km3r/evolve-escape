@@ -296,6 +296,7 @@ public partial class Main : Node3D
             try
             {
                 _session.Step(_commands);
+                _view.OnStep(_session.World);
             }
             catch (SimCrashException crash)
             {
@@ -312,11 +313,13 @@ public partial class Main : Node3D
             CrowdScene.TopUp(_crowdWorld);
             if (_bench != null) BotInput.Fill(_crowdWorld, _commands); // bench: bots in every slot
             _crowdWorld.Step(_commands); // crowd: idle commands, the four players stand still and fire
+            _view.OnStep(_crowdWorld);
             return true;
         }
 
         if (_replayWorld == null || _replayStream == null || _replayWorld.Tick >= _replayEnd) return false;
         _replayStream.Step(_replayWorld, _commands); // includes recorded console commands
+        _view.OnStep(_replayWorld);
         if (_replayWorld.Tick == _replayEnd) GD.Print($"replay finished at tick {_replayEnd}");
         return true;
     }

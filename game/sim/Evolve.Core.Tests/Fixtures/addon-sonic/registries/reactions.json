@@ -1,0 +1,2 @@
+{ "notes": "Add-on test reaction: a new pair with no code change.",
+  "reactions": [ { "id": "reaction/resonant-shock", "display": "Resonant shock", "elements": ["element:sonic", "element:shock"], "priority": 7, "damageFraction": 1.0, "radius": 1.5 } ] }

@@ -30,8 +30,8 @@ M0 left two gaps that M1 has to fill: the world has no player HP, no enemy movem
 | 9 | Enemies: Guard, Sniper drone (enemy bullets) | AFK | 7 | **Done** 2026-11-04 (keep-range + burst-fire; hover-edge + sniper: tracking laser, lock, shot to the first wall; bullets stop at walls) |
 | 10 | Enemies: Sentry, Shield projector (enemy shields) | AFK | 7 | **Done** 2026-11-04 (spread-fire fan ≤60°/s, solid; shield bubbles absorb after the clamp (breakdown step 8), leash, lockout, vanish with the projector; shield as enemy fields, not `status/shield` yet) |
 | 11 | Statuses: Cryo, Shock, Toxic | AFK | 2 | **Done** 2026-11-04 (chill/freeze, jolt chain, corrode shred; statuses on hit per interactions.md §4.3 (Proposed); `IStatusLogic` plug-ins; resist by tag) |
-| 12 | Reactions part 1: registry, cooldowns, Shatter, Combust, Thermal shock | AFK | 11 | — |
-| 13 | Reactions part 2: Conduct, Overload, Frostbite | AFK | 10, 12 | — |
+| 12 | Reactions part 1: registry, cooldowns, Shatter, Combust, Thermal shock | AFK | 11 | **Done** 2026-11-04 (`registries/reactions.json`; priority pick (§4.8), consume both, per-target and per-victim cooldowns, credit to the trigger, `on-reaction`; reactions built from generic data parts) |
+| 13 | Reactions part 2: Conduct, Overload, Frostbite | AFK | 10, 12 | **Done** 2026-11-04 (jumps preferring jolted, stun + shield strip with resist, friendly patch (slow + corrode, 2 per player); add-on test reaction; also §4.4 freeze lockout, §4.6 DoT snapshots, §4.7 cap replacement) |
 | 14 | Weapons: Railgun, Flare Pistol | AFK | 1, 6 | — |
 | 15 | Weapons: Cryo Grenade, Cattle Prod, Bone Saw | AFK | 6, 11 | — |
 | 16 | Weapons: Spore Pod, Acid Sprayer, Incinerator | AFK | 4, 6, 11 | — |

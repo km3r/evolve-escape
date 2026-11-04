@@ -16,6 +16,7 @@ public static class EngineTags
     public const string OnHit = "trigger:on-hit";
     public const string OnKill = "trigger:on-kill";
     public const string OnDeath = "trigger:on-death";
+    public const string OnReaction = "trigger:on-reaction";
 
-    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, OnHit, OnKill, OnDeath];
+    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, OnHit, OnKill, OnDeath, OnReaction];
 }

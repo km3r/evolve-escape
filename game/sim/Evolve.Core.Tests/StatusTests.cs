@@ -67,14 +67,14 @@ public class StatusTests
         World w = Make(c, "weapon/none", new EnemySpawn("enemy/walker", 0.8f, 0f)); // touching P1
         int id = w.Enemies[0].Id;
         w.ApplyStatus(id, "status/chill", owner: 0, stacks: 5);
-        Assert.Equal(0, w.StatusStacks(id, "status/chill"));
+        Assert.Equal(5, w.StatusStacks(id, "status/chill")); // stacks stay while frozen (§4.4)
         int frozen = w.FindEnemy(id)!.Value.FrozenTicks;
-        Assert.Equal(90, frozen); // 1.5 s
+        Assert.Equal(60, frozen); // freezeFrames 60
 
         int anim = w.FindEnemy(id)!.Value.AnimTicks;
         float x = w.Enemies[0].X;
         var hurt = 0;
-        for (int t = 0; t < 60; t++)
+        for (int t = 0; t < frozen - 1; t++)
         {
             w.Step(Idle);
             hurt += w.Events.Count(e => e.Type == SimEventType.PlayerHurt);
@@ -83,6 +83,17 @@ public class StatusTests
         Assert.Equal(anim, w.Enemies[0].AnimTicks);
         Assert.Equal(0, hurt);
         Assert.Equal(100f, w.Hp(0));
+        w.SetPlayerOut(0, true); // keep the thawed walker from attacking while we check the lockout
+        w.Step(Idle);
+        Assert.Equal(0, w.StatusStacks(id, "status/chill")); // thawed: the chill slot empties
+
+        // Re-freeze lockout: chill is held one short of the threshold, then the next application freezes.
+        w.ApplyStatus(id, "status/chill", owner: 0, stacks: 5);
+        Assert.Equal(0, w.FindEnemy(id)!.Value.FrozenTicks);
+        Assert.Equal(4, w.StatusStacks(id, "status/chill"));
+        for (int t = 0; t < 90; t++) w.Step(Idle);
+        w.ApplyStatus(id, "status/chill", owner: 0, stacks: 1);
+        Assert.True(w.FindEnemy(id)!.Value.FrozenTicks > 0);
     }
 
     [Fact]
@@ -93,7 +104,7 @@ public class StatusTests
         int elite = w.Enemies[0].Id, boss = w.Enemies[1].Id;
         w.ApplyStatus(elite, "status/chill", owner: 0, stacks: 5);
         w.ApplyStatus(boss, "status/chill", owner: 0, stacks: 5);
-        Assert.Equal(45, w.FindEnemy(elite)!.Value.FrozenTicks);
+        Assert.Equal(30, w.FindEnemy(elite)!.Value.FrozenTicks); // 60 × 0.5
         Assert.Equal(0, w.FindEnemy(boss)!.Value.FrozenTicks);
         Assert.Equal(5, w.StatusStacks(boss, "status/chill")); // stays at max chill
 
@@ -182,9 +193,8 @@ public class StatusTests
             hits.AddRange(w.Events.Where(e => e.Type == SimEventType.Hit));
         }
         Assert.True(w.StatusStacks(b, "status/jolt") > 0, "the jolt should chain to the second dummy");
-        Assert.True(w.StatusStacks(cc, "status/jolt") > 0, "and on to the third");
+        Assert.Equal(0, w.StatusStacks(cc, "status/jolt")); // jumps: 1 (§4.9)
         Assert.Contains(hits, h => h.EntityId == b && h.Amount < 10f); // a chain hit is a share of the hit
-        Assert.True(w.EffectQueue.DroppedByDepth > 0, "the chain must stop at depth 3");
         Assert.Contains(w.ProcLog.Entries, e => e.Text.Contains("chain hit"));
         Assert.True(w.StatusStacks(a, "status/jolt") > 0);
     }

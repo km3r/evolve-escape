@@ -329,6 +329,11 @@ public sealed record StatusDef
     public float ArmorShredPerStack { get; init; }
     /// <summary>Optional status-logic plug-in (freeze, chain).</summary>
     public StatusLogicDef? Logic { get; init; }
+    /// <summary>
+    /// DoT snapshot (interactions.md §4.6): per-stack DPS = this × the applying hit's damage after step 4. When the
+    /// application has no hit (debug, items), <see cref="DamagePerSecond"/> is used instead.
+    /// </summary>
+    public float DotFraction { get; init; }
 }
 
 /// <summary><c>{ "use": "behaviour/lunge", "params": { ... } }</c> (ADR-0003 enemy example).</summary>
@@ -346,6 +351,68 @@ public sealed record StatusLogicDef
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement> Params { get; set; } = new();
+}
+
+/// <summary><c>registries/reactions.json</c> (interactions.md §4.2, §4.8–4.9).</summary>
+public sealed record ReactionRegistryDef
+{
+    public required ReactionDef[] Reactions { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>
+/// A reaction between two elements, built from generic parts (all optional except the pair): damage to the target or
+/// an area, a status spread, an armor break, a stun, a shield strip, status jumps to neighbours, a friendly patch.
+/// A new reaction is a new row; a new kind of part is a plug-in later.
+/// </summary>
+public sealed record ReactionDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The two <c>element:</c> tags.</summary>
+    public required string[] Elements { get; init; }
+    /// <summary>Lower fires first when one application could trigger several (§4.8).</summary>
+    public int Priority { get; init; } = 10;
+    /// <summary>Per target, per reaction type, shared across players.</summary>
+    public float CooldownSeconds { get; init; } = 0.5f;
+    /// <summary>Needs the target frozen (Shatter); a boss with this element's status at its cap counts (Frosted).</summary>
+    public bool RequiresFrozen { get; init; }
+    /// <summary>Damage = this × the triggering hit after step 4; then armor and shield. No crit.</summary>
+    public float DamageFraction { get; init; }
+    /// <summary>0 = the target only; otherwise every enemy within this radius (target included).</summary>
+    public float Radius { get; init; }
+    public string? SpreadStatus { get; init; }
+    public int SpreadStacks { get; init; } = 1;
+    /// <summary>Flat armor removed from the target (strongest only, floor 0) for <see cref="ArmorBreakSeconds"/>.</summary>
+    public float ArmorBreak { get; init; }
+    public float ArmorBreakSeconds { get; init; } = 4f;
+    public float StunSeconds { get; init; }
+    /// <summary>Stun duration multipliers by enemy tag (elite ×0.5, boss 0).</summary>
+    public Dictionary<string, float> StunResist { get; init; } = new();
+    public bool StripShields { get; init; }
+    /// <summary>Status jumps: up to <see cref="Jumps"/> enemies within <see cref="JumpRadius"/>, ones holding <see cref="JumpPreferStatus"/> first.</summary>
+    public int Jumps { get; init; }
+    public float JumpRadius { get; init; } = 3f;
+    public string? JumpStatus { get; init; }
+    public int JumpStacks { get; init; } = 1;
+    public string? JumpPreferStatus { get; init; }
+    /// <summary>A friendly patch at the target (Frostbite).</summary>
+    public ReactionPatchDef? Patch { get; init; }
+    /// <summary>Enemies with this tag take <see cref="BossDamageScale"/> and use <see cref="BossCooldownSeconds"/>.</summary>
+    public string? BossTag { get; init; }
+    public float BossDamageScale { get; init; } = 1f;
+    public float BossCooldownSeconds { get; init; }
+}
+
+public sealed record ReactionPatchDef
+{
+    public required float Radius { get; init; }
+    public required float Seconds { get; init; }
+    /// <summary>Move-speed reduction for enemies inside (into the speed pool).</summary>
+    public float Slow { get; init; }
+    public string? Status { get; init; }
+    /// <summary>Patches one player can have at once (the oldest ends).</summary>
+    public int MaxPerPlayer { get; init; } = 2;
 }
 
 /// <summary><c>registries/elements.json</c>.</summary>

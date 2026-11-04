@@ -140,6 +140,11 @@ public sealed class ContentSet
 
     internal void SetBehaviours(Enemies.CompiledBehaviour[][] behaviours) => _behaviours = behaviours;
 
+    internal void SetReactions(IReadOnlyList<ReactionDef> reactions) => Reactions = reactions;
+
+    /// <summary>Every reaction, in priority order (lowest first, then by ID).</summary>
+    public IReadOnlyList<ReactionDef> Reactions { get; private set; } = [];
+
     /// <summary>A status's logic plug-in with its parameters, or null.</summary>
     public CompiledStatusLogic? StatusLogic(int statusIndex) => _statusLogics[statusIndex];
 

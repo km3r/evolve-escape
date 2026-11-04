@@ -198,6 +198,7 @@ public sealed class WorldView
         RenderTelegraphs(world);
         RenderEnemyBullets(world, alpha);
         RenderShields(world, alpha);
+        UpdateFlashes();
         UpdateCamera(world, delta);
     }
 
@@ -379,6 +380,60 @@ public sealed class WorldView
         }
         if (_shieldCap > 0) RenderingServer.MultimeshSetBuffer(_shieldMM.GetRid(), _shieldBuf);
         _shieldMM.VisibleInstanceCount = n;
+    }
+
+    private readonly List<(MeshInstance3D Node, StandardMaterial3D Material, double Born, double Life, float Radius)> _flashes = [];
+
+    /// <summary>Call after every sim step: turns this step's events into short-lived effects (so none are missed).</summary>
+    public void OnStep(World w)
+    {
+        foreach (SimEvent e in w.Events)
+        {
+            if (e.Type != SimEventType.Reaction) continue;
+            ReactionDef r = _content.Reactions[(int)e.Amount];
+            Color a = _content.ElementForTag(r.Elements[0]) is ElementDef ea ? new Color(ea.Color) : Colors.White;
+            Color b = _content.ElementForTag(r.Elements[1]) is ElementDef eb ? new Color(eb.Color) : Colors.White;
+            AddFlash(e.X, e.Y, MathF.Max(1.2f, r.Radius), a.Lerp(b, 0.5f), 0.4);
+        }
+    }
+
+    /// <summary>A ring that grows and fades at ground level (greybox reaction burst; style guide §9).</summary>
+    private void AddFlash(float x, float y, float radius, Color color, double seconds)
+    {
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = color,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            RenderPriority = 3,
+        };
+        var node = new MeshInstance3D
+        {
+            Mesh = new TorusMesh { InnerRadius = 0.85f, OuterRadius = 1f, Rings = 32, RingSegments = 4 },
+            MaterialOverride = material,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Position = new Vector3(x, 0.15f, -y),
+        };
+        _root.AddChild(node);
+        _flashes.Add((node, material, _time, seconds, radius));
+    }
+
+    private void UpdateFlashes()
+    {
+        for (int i = _flashes.Count - 1; i >= 0; i--)
+        {
+            (MeshInstance3D node, StandardMaterial3D material, double born, double life, float radius) = _flashes[i];
+            float t = (float)((_time - born) / life);
+            if (t >= 1f)
+            {
+                node.QueueFree();
+                _flashes.RemoveAt(i);
+                continue;
+            }
+            float s = radius * (0.3f + 0.7f * t);
+            node.Scale = new Vector3(s, 0.3f, s);
+            material.AlbedoColor = material.AlbedoColor with { A = 1f - t };
+        }
     }
 
     /// <summary>Visible enemy bullets (engine self-test).</summary>

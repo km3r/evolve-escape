@@ -1,0 +1,17 @@
+{
+  "notes": "interactions.md §4.2, §4.8 (priority: lower fires first) and §4.9 (numbers, Proposed). For requiresFrozen, the first element is the one that must be frozen.",
+  "reactions": [
+    { "id": "reaction/shatter", "display": "Shatter", "elements": ["element:cryo", "element:shock"], "priority": 1, "requiresFrozen": true,
+      "damageFraction": 2.0, "bossTag": "enemy:boss", "bossDamageScale": 0.5, "bossCooldownSeconds": 2 },
+    { "id": "reaction/overload", "display": "Overload", "elements": ["element:thermal", "element:shock"], "priority": 2,
+      "damageFraction": 0.7, "radius": 2, "stunSeconds": 0.75, "stunResist": { "enemy:elite": 0.5, "enemy:boss": 0 }, "stripShields": true },
+    { "id": "reaction/combust", "display": "Combust", "elements": ["element:thermal", "element:toxic"], "priority": 3,
+      "damageFraction": 0.8, "radius": 2.5, "spreadStatus": "status/burn", "spreadStacks": 1 },
+    { "id": "reaction/thermal-shock", "display": "Thermal shock", "elements": ["element:thermal", "element:cryo"], "priority": 4,
+      "damageFraction": 0.5, "armorBreak": 5, "armorBreakSeconds": 4 },
+    { "id": "reaction/conduct", "display": "Conduct", "elements": ["element:shock", "element:toxic"], "priority": 5,
+      "damageFraction": 0.4, "jumps": 3, "jumpRadius": 3, "jumpStatus": "status/corrode", "jumpStacks": 2, "jumpPreferStatus": "status/jolt" },
+    { "id": "reaction/frostbite", "display": "Frostbite", "elements": ["element:cryo", "element:toxic"], "priority": 6,
+      "damageFraction": 0.3, "patch": { "radius": 2, "seconds": 4, "slow": 0.25, "status": "status/corrode", "maxPerPlayer": 2 } }
+  ]
+}

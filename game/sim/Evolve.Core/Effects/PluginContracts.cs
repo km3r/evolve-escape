@@ -223,7 +223,10 @@ public static class PluginContracts
             Calls.Add("tag " + tag);
             return false;
         }
-        public void Freeze(int ticks) => Calls.Add($"freeze {ticks}");
+        public void Freeze(int ticks, int refreezeMinTicks) => Calls.Add($"freeze {ticks} {refreezeMinTicks}");
+        public bool IsFrozen => false;
+        public bool FreezeLockedOut => false;
+        public void SetStacks(int n) => Calls.Add($"set {n}");
         public void ClearStacks() => Calls.Add("clear");
         public void ChainHit(float radius, float damage) => Calls.Add($"chain {radius} {damage}");
     }
