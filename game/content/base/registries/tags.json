@@ -106,7 +106,8 @@
       "namespace": "enemy",
       "values": [
         { "id": "elite", "description": "Has an elite trait" },
-        { "id": "boss", "description": "Mini-boss or biome boss; carries resist flags" }
+        { "id": "boss", "description": "Mini-boss or biome boss; carries resist flags" },
+        { "id": "heavy", "description": "Heavy class (Brute): bigger death-burst ring" }
       ]
     }
   ]

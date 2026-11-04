@@ -136,7 +136,7 @@ public static class PluginContracts
         }
         public bool ClearShot(float x, float y) => true;
         public void MoveAlongFlow(float speedScale = 1f) => Calls.Add($"{Tick} flow {speedScale}");
-        public void MoveDirection(float dx, float dy, float speed) => Calls.Add($"{Tick} move {dx:0.###} {dy:0.###} {speed}");
+        public void MoveDirection(float dx, float dy, float speed, bool dash = false) => Calls.Add($"{Tick} move {dx:0.###} {dy:0.###} {speed}");
         public void Hold() => Calls.Add($"{Tick} hold");
         public int BeginTelegraph(TelegraphShape shape, float dirX, float dirY, float length, float width, int windupTicks, int count = 0)
         {

@@ -12,11 +12,13 @@ public static class EngineTags
     public const string ModeAimed = "mode:aimed";
     public const string ModeHybrid = "mode:hybrid";
     public const string TierEvolved = "tier:evolved";
+    /// <summary>Every elite carries it (the elite base package: HP, size, resists read it).</summary>
+    public const string EnemyElite = "enemy:elite";
 
     public const string OnHit = "trigger:on-hit";
     public const string OnKill = "trigger:on-kill";
     public const string OnDeath = "trigger:on-death";
     public const string OnReaction = "trigger:on-reaction";
 
-    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, OnHit, OnKill, OnDeath, OnReaction];
+    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction];
 }

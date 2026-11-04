@@ -14,8 +14,11 @@ uniform vec3 base_color : source_color = vec3(0.40, 0.38, 0.42);
 // The reserved hostile accent (style guide §5): emissive "eyes".
 uniform vec3 accent_color : source_color = vec3(1.0, 0.176, 0.333);
 uniform float stride_amount = 0.22;
+// Elite trait overlay colors by bitfield value (0 = none).
+uniform vec3 elite_colors[8];
 
 varying float v_flash;
+varying flat int v_elite;
 varying vec4 v_status;
 varying vec3 v_local;
 
@@ -32,6 +35,7 @@ void vertex() {
 	VERTEX.x += s * 0.1 * (1.0 - leg) * (VERTEX.y + 0.5);
 
 	v_flash = INSTANCE_CUSTOM.b;
+	v_elite = int(INSTANCE_CUSTOM.g + 0.5) & 7;
 	v_status = COLOR;
 }
 
@@ -50,6 +54,14 @@ void fragment() {
 	float eyes = step(0.18, v_local.y) * step(0.24, v_local.z) * step(0.06, abs(v_local.x)) * step(abs(v_local.x), 0.2);
 	emission += accent_color * eyes * 1.5;
 	col = mix(col, accent_color, eyes);
+
+	// Elite trait overlay (greybox): bands of the trait color over the body, pulsing slowly.
+	if (v_elite > 0) {
+		vec3 ec = elite_colors[v_elite];
+		float band = step(0.5, fract(v_local.y * 4.0 + TIME * 0.6));
+		col = mix(col, ec, 0.45 * band);
+		emission += ec * (0.25 + 0.15 * sin(TIME * 6.0));
+	}
 
 	// Hit flash: white for ~2 frames.
 	col = mix(col, vec3(1.0), v_flash);

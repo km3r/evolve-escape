@@ -44,7 +44,7 @@ public interface IEnemyContext
 
     // Movement claims: the last claim this tick wins. No claim = stand still.
     void MoveAlongFlow(float speedScale = 1f);
-    void MoveDirection(float dx, float dy, float speed);
+    void MoveDirection(float dx, float dy, float speed, bool dash = false);
     void Hold();
 
     /// <summary>Show a telegraph; impact comes after <paramref name="windupTicks"/> (never fewer than the floor). Returns its id.</summary>
@@ -197,7 +197,7 @@ public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
                 goto case 2;
             case 2:
                 float step = p.DashSpeed * SimConstants.TickSeconds;
-                ctx.MoveDirection(s.DirX, s.DirY, p.DashSpeed);
+                ctx.MoveDirection(s.DirX, s.DirY, p.DashSpeed, dash: true); // a dash: haste never changes it
                 ctx.HitPlayersInTelegraph(s.Telegraph, p.Damage, p.Kind);
                 s.A += step;
                 if (s.A + step <= p.Length) return;

@@ -18,6 +18,7 @@ public static class DebugConsole
     public const string Usage =
         "commands:\n" +
         "  spawn <enemy> [count] [x y]     e.g. spawn crawler 20  (default: 6 u above P1)\n" +
+        "  spawn <enemy> [count] [x y] elite <trait>   e.g. spawn brute 1 elite armored\n" +
         "  give weapon <id> [slot]         add a weapon to a player's free weapon slot (default P1)\n" +
         "  drop weapon <n> [slot]          remove a player's n-th weapon (1-based; default P1)\n" +
         "  give item <id> [slot]           give a player an item (default P1)\n" +
@@ -49,6 +50,16 @@ public static class DebugConsole
     private static DebugResult Spawn(World world, string[] t)
     {
         if (t.Length < 2) return Fail("spawn needs an enemy");
+        // "elite <trait>" anywhere after the enemy: spawn elites with that trait (M1 Issue 21).
+        string? trait = null;
+        int at = Array.IndexOf(t, "elite");
+        if (at > 1)
+        {
+            if (at + 1 >= t.Length) return Fail("elite needs a trait (armored, hasted, explosive, ...)");
+            trait = t[at + 1].Contains('/') ? t[at + 1] : "elite-trait/" + t[at + 1];
+            if (world.Content.EliteTraitIndex(trait) < 0) return Fail($"unknown elite trait '{t[at + 1]}'");
+            t = [.. t[..at], .. t[(at + 2)..]];
+        }
         string id = t[1].Contains('/') ? t[1] : "enemy/" + t[1];
         if (!world.Content.HasEnemy(id)) return Fail($"unknown enemy '{t[1]}'");
         int count = 1;
@@ -64,9 +75,16 @@ public static class DebugConsole
         for (int i = 0; i < count; i++)
         {
             double a = 2.0 * Math.PI * i / count;
-            world.SpawnEnemy(id, cx + (float)(Math.Cos(a) * radius), cy + (float)(Math.Sin(a) * radius));
+            float sx = cx + (float)(Math.Cos(a) * radius), sy = cy + (float)(Math.Sin(a) * radius);
+            if (trait == null) world.SpawnEnemy(id, sx, sy);
+            else
+            {
+                try { world.SpawnElite(id, trait, sx, sy); }
+                catch (ArgumentException ex) { return Fail(ex.Message); }
+            }
         }
-        return new DebugResult(true, string.Create(CultureInfo.InvariantCulture, $"spawned {count} × {id} at ({cx:0.#}, {cy:0.#})"));
+        string what = trait == null ? id : $"{id} (elite, {trait})";
+        return new DebugResult(true, string.Create(CultureInfo.InvariantCulture, $"spawned {count} × {what} at ({cx:0.#}, {cy:0.#})"));
     }
 
     private static DebugResult Give(World world, string[] t)

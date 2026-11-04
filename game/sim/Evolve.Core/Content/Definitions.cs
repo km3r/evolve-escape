@@ -260,6 +260,43 @@ public sealed record CharacterMechanicDef
     public System.Text.Json.JsonElement Params { get; init; }
 }
 
+// ---------------------------------------------------------------- elite traits (M1 Issue 21)
+
+/// <summary>
+/// An elite trait (<c>elite-traits/</c>, elite-*.md): what an elite of any archetype gains on top of the elite base
+/// package (combat rules: HP, size, the elite tag). One trait per elite; spawns roll them on the EliteTraits stream.
+/// </summary>
+public sealed record EliteTraitDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    public string Description { get; init; } = "";
+    /// <summary>Flat armor added to the archetype's base armor, then capped at <see cref="ArmorCap"/> (0 = no cap).</summary>
+    public float Armor { get; init; }
+    public float ArmorCap { get; init; }
+    /// <summary>Added to the enemy move-speed pool (walking only: wind-ups, dashes and bullets never change).</summary>
+    public float MoveSpeedBonus { get; init; }
+    /// <summary>A burst on death after a ring telegraph; players only, untargeted.</summary>
+    public EliteDeathBurstDef? DeathBurst { get; init; }
+    /// <summary>Archetypes this trait can't roll on (the roll rerolls).</summary>
+    public string[] ExcludeEnemies { get; init; } = [];
+    /// <summary>True = never on static enemies (move speed 0).</summary>
+    public bool RequiresMovement { get; init; }
+    /// <summary>Overlay color for the client (hex).</summary>
+    public string Color { get; init; } = "#ffffff";
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record EliteDeathBurstDef
+{
+    public int FuseTicks { get; init; } = 30;
+    public float Damage { get; init; } = 15f;
+    public float Radius { get; init; } = 2.5f;
+    /// <summary>Radius by enemy tag (heavy class: 3 u); the largest match wins.</summary>
+    public Dictionary<string, float> RadiusByTag { get; init; } = new();
+}
+
 // ---------------------------------------------------------------- combat rules (M1 Issue 6)
 
 /// <summary><c>registries/combat.json</c>: rules for aiming (combat-and-controls.md "Aiming"). Later packs replace it.</summary>
@@ -292,6 +329,17 @@ public sealed record CombatRulesDef
     public float ThreatDrMax { get; init; } = 0.30f;
     /// <summary>Enemies re-pick their target this often (score = distance ÷ (1 + Threat)); staggered by enemy id.</summary>
     public int TargetRepickTicks { get; init; } = 60;
+    /// <summary>Elite base package (elite-armored.md): the tag every elite carries, HP and size multipliers.</summary>
+    public string EliteTag { get; init; } = EngineTags.EnemyElite;
+    public float EliteHpMultiplier { get; init; } = 2.25f;
+    public float EliteScale { get; init; } = 1.2f;
+    /// <summary>Enemy move-speed pool bounds (interactions.md §5.1): at least this share of base, at most this many u/s.</summary>
+    public float EnemySpeedFloor { get; init; } = 0.5f;
+    public float EnemySpeedCap { get; init; } = 5.4f;
+    /// <summary>A player hit by a death/fuse burst ignores further such bursts this long (enemies.md, G15).</summary>
+    public int BurstGraceTicks { get; init; } = 30;
+    /// <summary>"On screen" = centre at least this far inside the sim's camera frame (G13); off-screen death bursts fizzle.</summary>
+    public float OnScreenInset { get; init; } = 1f;
     public string? Notes { get; init; }
 }
 

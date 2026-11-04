@@ -140,7 +140,16 @@ public sealed class WorldView
         var bounds = new Aabb(new Vector3(-60f, -2f, -45f), new Vector3(120f, 6f, 90f)); // fixed: no per-frame AABB rebuild
 
         var enemyMesh = new CapsuleMesh { Radius = 0.4f, Height = 1.0f, RadialSegments = 8, Rings = 2 };
-        enemyMesh.Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/enemy.gdshader") };
+        var enemyMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/enemy.gdshader") };
+        // Elite trait overlay colors (bitfield value = trait index + 1; the shader holds up to 7 traits).
+        var eliteColors = new Vector3[8];
+        for (int t = 0; t < content.EliteTraits.Count && t < 7; t++)
+        {
+            var c = new Color(content.EliteTraits[t].Color);
+            eliteColors[t + 1] = new Vector3(c.R, c.G, c.B);
+        }
+        enemyMaterial.SetShaderParameter("elite_colors", eliteColors);
+        enemyMesh.Material = enemyMaterial;
         _enemyMM = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
@@ -503,6 +512,31 @@ public sealed class WorldView
         }
     }
 
+    private readonly List<MeshInstance3D> _eliteRings = [];
+    private StandardMaterial3D? _eliteRingMat;
+
+    /// <summary>A hostile ground ring under every elite (style guide §8; greybox: a flat red torus).</summary>
+    private void RenderEliteRings(World w, float a)
+    {
+        ReadOnlySpan<EnemyState> enemies = w.Enemies;
+        int n = 0;
+        foreach (EnemyState e in enemies) if (e.Elite >= 0) n++;
+        _eliteRingMat ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 0.18f, 0.33f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+        Pool(_eliteRings, n, () => new TorusMesh { InnerRadius = 0.85f, OuterRadius = 1f, Rings = 16, RingSegments = 4 });
+        int i = 0;
+        foreach (EnemyState e in enemies)
+        {
+            if (e.Elite < 0) continue;
+            float r = _enemyScale[e.Def] * 0.4f * _content.Combat.EliteScale * 1.35f;
+            MeshInstance3D ring = _eliteRings[i++];
+            ring.Visible = true;
+            ring.MaterialOverride = _eliteRingMat;
+            ring.Position = new Vector3(Lerp(e.PrevX, e.X, a), 0.04f, -Lerp(e.PrevY, e.Y, a));
+            ring.Scale = new Vector3(r, 0.3f, r);
+        }
+        for (; i < _eliteRings.Count; i++) _eliteRings[i].Visible = false;
+    }
+
     private void Pool(List<MeshInstance3D> pool, int count, Func<Mesh> mesh)
     {
         while (pool.Count < count)
@@ -770,7 +804,7 @@ public sealed class WorldView
             }
 
             int o = i * EnemyStride;
-            float sc = _enemyScale[e.Def]; // the mesh is radius 0.4; scale to the enemy's own radius
+            float sc = _enemyScale[e.Def] * (e.Elite >= 0 ? _content.Combat.EliteScale : 1f); // mesh radius 0.4 → the enemy's own
             // Basis columns: X = (fz, 0, -fx), Y = up, Z = forward (fx, 0, fz), all scaled; written row by row.
             b[o + 0] = fz * sc; b[o + 1] = 0f; b[o + 2] = fx * sc; b[o + 3] = cx;
             b[o + 4] = 0f; b[o + 5] = sc; b[o + 6] = 0f; b[o + 7] = EnemyHeight * sc;
@@ -783,11 +817,12 @@ public sealed class WorldView
             b[o + 12] = sr; b[o + 13] = sg; b[o + 14] = sb; b[o + 15] = strength;
             float phase = e.Id * 0.618034f + e.AnimTicks * (1.6f / SimConstants.TickRate); // CPU-driven: freeze stops it
             b[o + 16] = phase - MathF.Floor(phase);
-            b[o + 17] = 0f;                                       // bitfield: elite trait etc. (M1)
+            b[o + 17] = e.Elite >= 0 ? Math.Min(7, e.Elite + 1) : 0; // bitfield bits 0-2: elite trait + 1 (style guide §15)
             b[o + 18] = MathF.Max(0f, 1f - e.SinceHit / 3f);      // hit flash, ~2 frames
             b[o + 19] = 0f;
         }
         RenderingServer.MultimeshSetBuffer(_enemyMM.GetRid(), b);
+        RenderEliteRings(w, a);
         _enemyMM.VisibleInstanceCount = n;
     }
 

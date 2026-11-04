@@ -37,6 +37,8 @@ public struct EnemyState
     internal int FreezeStatus, FreezeLength, RefreezeMin, FreezeLockout;
     /// <summary>The player slot this enemy targets (-1 = none yet); re-picked by Threat every few ticks.</summary>
     public int Target;
+    /// <summary>The elite trait (index into <see cref="ContentSet.EliteTraits"/>), or -1 for a normal enemy.</summary>
+    public int Elite;
     /// <summary>Armor break (Thermal shock): flat armor removed while it lasts, strongest only.</summary>
     public float ArmorBreak;
     internal int ArmorBreakTicks;
@@ -168,6 +170,7 @@ public sealed class World
     private readonly bool[] _dashHeld = new bool[SimConstants.MaxPlayers];
     private readonly bool[] _dashBuffered = new bool[SimConstants.MaxPlayers];
     private readonly int[] _contactGrace = new int[SimConstants.MaxPlayers];
+    private readonly int[] _burstGrace = new int[SimConstants.MaxPlayers];
     private readonly float[] _faceX = new float[SimConstants.MaxPlayers];
     private readonly float[] _faceY = new float[SimConstants.MaxPlayers];
     private readonly List<ZoneState> _zones = [];
@@ -241,7 +244,7 @@ public sealed class World
         _arena = setup.Arena != null ? ArenaLayout.From(content.Arena(setup.Arena)) : ArenaLayout.OpenFloor(_camera);
         _flow = new FlowField(_arena);
         _maxEnemyRadius = 0.1f;
-        foreach (EnemyDef e in content.EnemyList) _maxEnemyRadius = MathF.Max(_maxEnemyRadius, e.Stats.Radius);
+        foreach (EnemyDef e in content.EnemyList) _maxEnemyRadius = MathF.Max(_maxEnemyRadius, e.Stats.Radius * MathF.Max(1f, content.Combat.EliteScale));
         // Cells at least as big as the largest reach (enemy-enemy or projectile-enemy), so a 3x3 query finds every overlap.
         _grid = new SpatialGrid(-_arena.HalfWidth, -_arena.HalfDepth, _arena.Width, _arena.Depth,
                                 MathF.Max(1f, MathF.Max(2f * _maxEnemyRadius, _maxEnemyRadius + ProjectileRadius)));
@@ -676,8 +679,58 @@ public sealed class World
         _y[slot] = _prevY[slot] = y;
     }
 
+    /// <summary>Spawn an elite with a given trait (<c>elite-trait/…</c>). Throws when the trait can't go on this archetype.</summary>
+    public int SpawnElite(string enemyId, string traitId, float x, float y)
+    {
+        int trait = _content.EliteTraitIndex(traitId);
+        if (trait < 0) throw new ArgumentException($"unknown elite trait '{traitId}'", nameof(traitId));
+        if (!TraitAllowed(_content.EliteTraits[trait], _content.Enemy(enemyId)))
+            throw new ArgumentException($"{traitId} can't go on {enemyId}", nameof(traitId));
+        return SpawnEnemy(enemyId, x, y, trait);
+    }
+
+    /// <summary>
+    /// Roll an elite trait for an archetype on the EliteTraits stream (one trait; invalid rolls reroll). Null when no
+    /// trait fits. Waves call this for their elite spawns.
+    /// </summary>
+    public string? RollEliteTrait(string enemyId)
+    {
+        EnemyDef def = _content.Enemy(enemyId);
+        var allowed = new List<int>();
+        for (int i = 0; i < _content.EliteTraits.Count; i++)
+            if (TraitAllowed(_content.EliteTraits[i], def)) allowed.Add(i);
+        if (allowed.Count == 0) return null;
+        return _content.EliteTraits[allowed[Rng.System(RngSystem.EliteTraits).NextInt(allowed.Count)]].Id;
+    }
+
+    private static bool TraitAllowed(EliteTraitDef t, EnemyDef e) =>
+        Array.IndexOf(t.ExcludeEnemies, e.Id) < 0 && !(t.RequiresMovement && e.Stats.MoveSpeed <= 0f);
+
+    /// <summary>An enemy's body radius: the archetype's, × the elite scale for elites.</summary>
+    internal float EnemyRadius(in EnemyState e) =>
+        _content.EnemyList[e.Def].Stats.Radius * (e.Elite >= 0 ? _content.Combat.EliteScale : 1f);
+
+    private string[]?[]? _eliteTags;
+
+    /// <summary>An enemy's tags: the archetype's, plus the elite tag for elites (resists read it).</summary>
+    internal string[] EnemyTags(in EnemyState e)
+    {
+        string[] tags = _content.EnemyList[e.Def].Tags;
+        if (e.Elite < 0) return tags;
+        _eliteTags ??= new string[]?[_content.EnemyList.Count];
+        return _eliteTags[e.Def] ??= Array.IndexOf(tags, _content.Combat.EliteTag) >= 0 ? tags : [.. tags, _content.Combat.EliteTag];
+    }
+
+    /// <summary>The enemy's elite trait, or null.</summary>
+    public EliteTraitDef? EnemyElite(int enemyId) => FindEnemy(enemyId) is EnemyState { Elite: >= 0 } e ? _content.EliteTraits[e.Elite] : null;
+
+    /// <summary>An enemy's max HP (elites × the elite HP multiplier).</summary>
+    public float EnemyMaxHp(in EnemyState e) => _content.EnemyList[e.Def].Stats.Hp * (e.Elite >= 0 ? _content.Combat.EliteHpMultiplier : 1f);
+
     /// <summary>Spawn an enemy by content ID. Returns its id.</summary>
-    public int SpawnEnemy(string enemyId, float x, float y)
+    public int SpawnEnemy(string enemyId, float x, float y) => SpawnEnemy(enemyId, x, y, -1);
+
+    private int SpawnEnemy(string enemyId, float x, float y, int elite)
     {
         EnemyDef def = _content.Enemy(enemyId);
         (x, y) = _arena.Resolve(x, y, def.Stats.Radius);
@@ -687,7 +740,8 @@ public sealed class World
         int behaviours = _content.EnemyBehaviours(defIndex).Count;
         Enemies.BehaviourState[]? states = behaviours > 0 ? new Enemies.BehaviourState[behaviours] : null;
         if (states != null) for (int b = 0; b < states.Length; b++) states[b].Telegraph = -1;
-        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1, Target = -1 });
+        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1, Target = -1, Elite = elite });
+        if (elite >= 0) _enemies[^1] = _enemies[^1] with { Hp = def.Stats.Hp * _content.Combat.EliteHpMultiplier };
         return id;
     }
 
@@ -806,7 +860,7 @@ public sealed class World
     {
         if (status < 0 || e.StatusStacks(status) < _content.Statuses[status].MaxStacks) return false;
         foreach (ReactionDef r in _content.Reactions)
-            if (r.RequiresFrozen && r.BossTag != null && Array.IndexOf(_content.EnemyList[e.Def].Tags, r.BossTag) >= 0) return true;
+            if (r.RequiresFrozen && r.BossTag != null && Array.IndexOf(EnemyTags(e), r.BossTag) >= 0) return true;
         return false;
     }
 
@@ -845,7 +899,7 @@ public sealed class World
 
     private void FireReaction(ref EnemyState target, int index, ReactionDef r, int applied, int other, int owner, int weapon, EffectEvent? cause)
     {
-        bool boss = r.BossTag != null && Array.IndexOf(_content.EnemyList[target.Def].Tags, r.BossTag) >= 0;
+        bool boss = r.BossTag != null && Array.IndexOf(EnemyTags(target), r.BossTag) >= 0;
         float cooldown = boss && r.BossCooldownSeconds > 0f ? r.BossCooldownSeconds : r.CooldownSeconds;
         _reactionCooldown[((long)target.Id << 8) | (uint)index] = Tick + (int)MathF.Round(cooldown * SimConstants.TickRate);
         int depth = (cause?.Depth ?? 0) + 1;
@@ -889,7 +943,7 @@ public sealed class World
             if (r.DamageFraction > 0f && triggerDamage > 0f && canHit)
             {
                 _reactionVictim[vkey] = Tick + (int)MathF.Round(r.CooldownSeconds * SimConstants.TickRate);
-                bool vBoss = r.BossTag != null && Array.IndexOf(_content.EnemyList[v.Def].Tags, r.BossTag) >= 0;
+                bool vBoss = r.BossTag != null && Array.IndexOf(EnemyTags(v), r.BossTag) >= 0;
                 float dmg = r.DamageFraction * triggerDamage * (vBoss ? r.BossDamageScale : 1f);
                 dmg = AbsorbShield(ref v, dmg * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(v)));
                 v.Hp -= dmg;
@@ -906,7 +960,7 @@ public sealed class World
             {
                 float scale = 1f;
                 foreach ((string tag, float s) in r.StunResist)
-                    if (Array.IndexOf(_content.EnemyList[v.Def].Tags, tag) >= 0) scale = MathF.Min(scale, s);
+                    if (Array.IndexOf(EnemyTags(v), tag) >= 0) scale = MathF.Min(scale, s);
                 int ticks = (int)MathF.Round(r.StunSeconds * scale * SimConstants.TickRate);
                 if (ticks > 0) v.StunTicks = Math.Max(v.StunTicks, ticks);
             }
@@ -1093,7 +1147,11 @@ public sealed class World
             TelegraphState t = _telegraphs[ti];
             if (Tick < t.ImpactTick) continue;
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
-                if (_active[p] && !_out[p] && t.Contains(_x[p], _y[p], PlayerRadius)) DamagePlayer(p, damage, -1, kind);
+            {
+                if (!_active[p] || _out[p] || _burstGrace[p] > 0 || !t.Contains(_x[p], _y[p], PlayerRadius)) continue;
+                DamagePlayer(p, damage, -1, kind);
+                _burstGrace[p] = _content.Combat.BurstGraceTicks; // one death burst per player per grace window
+            }
             _telegraphs.RemoveAt(ti);
             _pendingBursts.RemoveAt(i);
         }
@@ -1102,7 +1160,13 @@ public sealed class World
     /// <summary>Base armor minus every status's shred (one pool per enemy), floored at 0 (interactions.md §5.5).</summary>
     private float EffectiveArmor(in EnemyState e)
     {
-        float armor = _content.EnemyList[e.Def].Stats.Armor - e.ArmorBreak;
+        float armor = _content.EnemyList[e.Def].Stats.Armor;
+        if (e.Elite >= 0 && _content.EliteTraits[e.Elite] is { } trait)
+        {
+            armor += trait.Armor;
+            if (trait.ArmorCap > 0f) armor = MathF.Min(armor, trait.ArmorCap); // shred removes from the capped value
+        }
+        armor -= e.ArmorBreak;
         if (e.Statuses == null) return MathF.Max(0f, armor);
         for (int s = 0; s < e.Statuses.Length; s++)
             if (e.Statuses[s] is StatusSlot slot) armor -= _content.Statuses[s].ArmorShredPerStack * slot.StackList.Count;
@@ -1121,7 +1185,7 @@ public sealed class World
             if (!z.Hostile && z.Slow > zoneSlow && z.Contains(e.X, e.Y, 0f)) zoneSlow = z.Slow;
         factor *= 1f - zoneSlow;
         if (e.Statuses == null) return factor;
-        string[] tags = _content.EnemyList[e.Def].Tags;
+        string[] tags = EnemyTags(e);
         for (int s = 0; s < e.Statuses.Length; s++)
         {
             if (e.Statuses[s] is not StatusSlot slot) continue;
@@ -1268,7 +1332,7 @@ public sealed class World
         {
             EnemyStatsDef st = _content.EnemyList[e.Def].Stats;
             if (e.Dead || !st.Solid) continue;
-            float dx = x - e.X, dy = y - e.Y, r = st.Radius + PlayerRadius, d2 = dx * dx + dy * dy;
+            float dx = x - e.X, dy = y - e.Y, r = EnemyRadius(e) + PlayerRadius, d2 = dx * dx + dy * dy;
             if (d2 >= r * r) continue;
             float d = MathF.Sqrt(d2);
             if (d < 1e-5f) (dx, dy, d) = (1f, 0f, 1f);
@@ -1286,6 +1350,7 @@ public sealed class World
             if (_dashCooldown[p] > 0) _dashCooldown[p]--;
             if (_iframes[p] > 0) _iframes[p]--;
             if (_contactGrace[p] > 0) _contactGrace[p]--;
+            if (_burstGrace[p] > 0) _burstGrace[p]--;
         }
         Span<ZoneState> zones = CollectionsMarshal.AsSpan(_zones);
         for (int i = 0; i < zones.Length; i++)
@@ -1384,7 +1449,7 @@ public sealed class World
             if (e.ContactCooldown > 0) e.ContactCooldown--;
             EnemyStatsDef stats = _content.EnemyList[e.Def].Stats;
             if (e.Dead || stats.ContactDamage <= 0f || e.ContactCooldown > 0 || e.FrozenTicks > 0 || e.StunTicks > 0) continue;
-            float reach = stats.Radius + PlayerRadius + 0.05f;
+            float reach = EnemyRadius(e) + PlayerRadius + 0.05f;
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
                 if (!_active[p] || _out[p] || _contactGrace[p] > 0) continue; // ignored contacts don't use the enemy's delay
@@ -1443,6 +1508,10 @@ public sealed class World
                 MoveClaim.Direction => _enemyRunner.ClaimSpeed,
                 _ => 0f,
             } * SlowFactor(e);
+            // Haste (elite trait) joins the move-speed pool for walking only; dashes (lunges) keep their own speed.
+            if (e.Elite >= 0 && !_enemyRunner.ClaimDash && _content.EliteTraits[e.Elite].MoveSpeedBonus != 0f)
+                speed = MathF.Min(MathF.Max(speed * (1f + _content.EliteTraits[e.Elite].MoveSpeedBonus), speed * _content.Combat.EnemySpeedFloor),
+                                  MathF.Max(speed, _content.Combat.EnemySpeedCap));
 
             // Nearest living player.
             float best = float.MaxValue, px = 0f, py = 0f;
@@ -1455,7 +1524,7 @@ public sealed class World
                     (px, py) = targets[t];
                 }
             }
-            float contact = def.Stats.Radius + PlayerRadius;
+            float contact = EnemyRadius(e) + PlayerRadius;
             float mx = 0f, my = 0f;
             if (_enemyRunner.Claim == MoveClaim.Direction)
             {
@@ -1482,7 +1551,7 @@ public sealed class World
                     foreach (int j in _grid.Cell(c, r))
                     {
                         if (j == i || enemies[j].Dead) continue;
-                        float rr = def.Stats.Radius + _content.EnemyList[enemies[j].Def].Stats.Radius;
+                        float rr = EnemyRadius(e) + EnemyRadius(enemies[j]);
                         float dx = e.X - enemies[j].X, dy = e.Y - enemies[j].Y, d2 = dx * dx + dy * dy;
                         if (d2 >= rr * rr) continue;
                         if (d2 < 1e-8f)
@@ -1499,7 +1568,7 @@ public sealed class World
                     }
 
             float step = speed * SimConstants.TickSeconds;
-            (e.X, e.Y) = _arena.Resolve(e.X + mx * step + sx, e.Y + my * step + sy, def.Stats.Radius);
+            (e.X, e.Y) = _arena.Resolve(e.X + mx * step + sx, e.Y + my * step + sy, EnemyRadius(e));
         }
     }
 
@@ -1892,7 +1961,7 @@ public sealed class World
                 EnemyState e = world._enemies[i];
                 if (e.Dead) continue;
                 float dx = e.X - X, dy = e.Y - Y, along = dx * dirX + dy * dirY, across = MathF.Abs(-dx * dirY + dy * dirX);
-                float r = world._content.EnemyList[e.Def].Stats.Radius;
+                float r = world.EnemyRadius(e);
                 if (along >= 0f && along <= reach + r && across <= width / 2f + r) hits.Add((along, i));
             }
             hits.Sort((a, b) => a.Along != b.Along ? a.Along.CompareTo(b.Along) : a.Index.CompareTo(b.Index));
@@ -1911,7 +1980,7 @@ public sealed class World
             {
                 EnemyState e = world._enemies[i];
                 if (e.Dead) continue;
-                float dx = e.X - X, dy = e.Y - Y, d2 = dx * dx + dy * dy, r = world._content.EnemyList[e.Def].Stats.Radius;
+                float dx = e.X - X, dy = e.Y - Y, d2 = dx * dx + dy * dy, r = world.EnemyRadius(e);
                 if (d2 > (range + r) * (range + r)) continue;
                 float d = MathF.Sqrt(d2);
                 if (d > r && (dx * dirX + dy * dirY) / d < cos) continue;
@@ -1932,7 +2001,7 @@ public sealed class World
             {
                 EnemyState e = world._enemies[i];
                 if (e.Dead) continue;
-                float dx = e.X - x, dy = e.Y - y, d2 = dx * dx + dy * dy, r = world._content.EnemyList[e.Def].Stats.Radius;
+                float dx = e.X - x, dy = e.Y - y, d2 = dx * dx + dy * dy, r = world.EnemyRadius(e);
                 if (d2 > (radius + r) * (radius + r)) continue;
                 hits.Add((i, coreRadius > 0f && d2 <= coreRadius * coreRadius ? coreExtraStacks : 0));
             }
@@ -1988,7 +2057,7 @@ public sealed class World
                 foreach (int j in _grid.Cell(c, r))
                 {
                     if ((found >= 0 && j >= found) || enemies[j].Dead) continue;
-                    float reach = ProjectileRadius + _content.EnemyList[enemies[j].Def].Stats.Radius;
+                    float reach = ProjectileRadius + EnemyRadius(enemies[j]);
                     float dx = enemies[j].X - x, dy = enemies[j].Y - y;
                     if (dx * dx + dy * dy < reach * reach) found = j;
                 }
@@ -2000,7 +2069,7 @@ public sealed class World
         for (int j = 0; j < enemies.Length; j++)
         {
             if (enemies[j].Dead) continue;
-            float reach = ProjectileRadius + _content.EnemyList[enemies[j].Def].Stats.Radius;
+            float reach = ProjectileRadius + EnemyRadius(enemies[j]);
             float dx = enemies[j].X - x, dy = enemies[j].Y - y;
             if (dx * dx + dy * dy < reach * reach) return j;
         }
@@ -2094,10 +2163,40 @@ public sealed class World
                 behaviours[b].Behaviour.OnKilled(behaviours[b].Params, ref e.Behaviour[b], _enemyRunner);
             }
         }
+        if (e.Elite >= 0 && _content.EliteTraits[e.Elite].DeathBurst is EliteDeathBurstDef burst) EliteDeathBurst(e, burst);
         _events.Add(new SimEvent(SimEventType.Kill, credit, e.Id, e.X, e.Y, 0f, weapon));
         var follow = new EffectEvent(Triggers.OnKill, 0, credit, weapon, e.Id, e.X, e.Y, 0f, 1f, cause.Chain);
         _queue.RaiseFollowUp(cause, follow);
         _queue.RaiseFollowUp(cause, follow with { Trigger = Triggers.OnDeath });
+    }
+
+    /// <summary>
+    /// Explosive elite (elite-explosive.md): a ring telegraph for the fuse, then a burst on players only (untargeted).
+    /// Off screen at death (centre not ≥ inset inside the sim's camera frame) → it fizzles.
+    /// </summary>
+    private void EliteDeathBurst(in EnemyState e, EliteDeathBurstDef b)
+    {
+        if (!OnScreen(e.X, e.Y)) return;
+        float radius = b.Radius;
+        foreach ((string tag, float r) in b.RadiusByTag)
+            if (Array.IndexOf(EnemyTags(e), tag) >= 0) radius = MathF.Max(radius, r);
+        int windup = Math.Max(b.FuseTicks, _content.Combat.TelegraphFloorTicks);
+        var t = new TelegraphState
+        {
+            Id = _nextTelegraphId++, EnemyId = -1, Shape = TelegraphShape.Circle, X = e.X, Y = e.Y, DirX = 0f, DirY = 1f,
+            Length = radius, StartTick = Tick, ImpactTick = Tick + windup,
+        };
+        _telegraphs.Add(t);
+        _pendingBursts.Add((t.Id, b.Damage, DamageKind.Hit));
+        _events.Add(new SimEvent(SimEventType.Telegraph, -1, e.Id, e.X, e.Y, windup));
+    }
+
+    /// <summary>The shared "on screen" test (G13): the point is at least the inset inside the sim's camera frame.</summary>
+    public bool OnScreen(float x, float y)
+    {
+        CameraFrame f = CameraTarget;
+        float inset = _content.Combat.OnScreenInset;
+        return MathF.Abs(x - f.CenterX) <= f.Width * 0.5f - inset && MathF.Abs(y - f.CenterY) <= f.Depth * 0.5f - inset;
     }
 
     /// <summary>Wave timer, spawns from the pool at the arena edge, then the objective plug-in's verdict.</summary>
@@ -2221,6 +2320,7 @@ public sealed class World
             StateHash.Mix(ref h, e.FreezeLockout);
             StateHash.Mix(ref h, e.ArmorBreak);
             StateHash.Mix(ref h, e.Target);
+            StateHash.Mix(ref h, e.Elite);
             if (e.Behaviour != null)
                 foreach (Enemies.BehaviourState b in e.Behaviour)
                 {
@@ -2413,7 +2513,7 @@ public sealed class World
         public int EnemyId => Me.Id;
         public float X => Me.X;
         public float Y => Me.Y;
-        public float Radius => world._content.EnemyList[Me.Def].Stats.Radius;
+        public float Radius => world.EnemyRadius(Me);
         public ref Pcg32 Random => ref world.Rng.System(RngSystem.EnemyAi);
         public (float HalfWidth, float HalfDepth) ArenaHalfSize => (world._arena.HalfWidth, world._arena.HalfDepth);
 
@@ -2448,13 +2548,17 @@ public sealed class World
         public void MoveAlongFlow(float speedScale = 1f)
         {
             Claim = MoveClaim.Flow;
+            ClaimDash = false;
             ClaimSpeed = speedScale;
         }
 
-        public void MoveDirection(float dx, float dy, float speed)
+        public bool ClaimDash { get; private set; }
+
+        public void MoveDirection(float dx, float dy, float speed, bool dash = false)
         {
             float len = MathF.Sqrt(dx * dx + dy * dy);
             Claim = MoveClaim.Direction;
+            ClaimDash = dash;
             ClaimX = len > 1e-6f ? dx / len : 0f;
             ClaimY = len > 1e-6f ? dy / len : 0f;
             ClaimSpeed = speed;
@@ -2561,7 +2665,7 @@ public sealed class World
                 EnemyState o = world._enemies[i];
                 if (o.ShieldSource == Me.Id && o.ShieldHp > 0f) already++;
                 if (i == _index || o.Dead || o.ShieldHp > 0f || o.ShieldLockout > 0 || SharesBehaviour(o)) continue;
-                string[] tags = world._content.EnemyList[o.Def].Tags;
+                string[] tags = world.EnemyTags(o);
                 if (excludeTag != null && Array.IndexOf(tags, excludeTag) >= 0) continue;
                 float dx = o.X - Me.X, dy = o.Y - Me.Y, d2 = dx * dx + dy * dy;
                 if (d2 > radius * radius) continue;
@@ -2652,7 +2756,7 @@ public sealed class World
             logic.Logic.OnStacksAdded(logic.Params, this);
         }
 
-        public bool EnemyHasTag(string tag) => Array.IndexOf(world._content.EnemyList[world._enemies[_index].Def].Tags, tag) >= 0;
+        public bool EnemyHasTag(string tag) => Array.IndexOf(world.EnemyTags(world._enemies[_index]), tag) >= 0;
 
         public bool IsFrozen => world._enemies[_index].FrozenTicks > 0;
 

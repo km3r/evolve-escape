@@ -94,6 +94,22 @@ public sealed class ContentSet
 
     private Dictionary<string, int> _characterIndex = [];
 
+    internal void SetEliteTraits(EliteTraitDef[] traits)
+    {
+        EliteTraits = traits;
+        _allIds.UnionWith(traits.Select(t => t.Id));
+    }
+
+    /// <summary>Every elite trait, sorted by ID (spawns roll from these).</summary>
+    public IReadOnlyList<EliteTraitDef> EliteTraits { get; private set; } = [];
+
+    /// <summary>Position of a trait in <see cref="EliteTraits"/>, or -1.</summary>
+    public int EliteTraitIndex(string id)
+    {
+        for (int i = 0; i < EliteTraits.Count; i++) if (EliteTraits[i].Id == id) return i;
+        return -1;
+    }
+
     private Characters.CompiledMechanic?[] _mechanics = [];
 
     /// <summary>A character's mechanic plug-in with its parameters (index into <see cref="CharacterList"/>), or null.</summary>

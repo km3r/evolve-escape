@@ -42,6 +42,7 @@ public static class ContentLoader
         ["waves"] = "wave",
         ["arenas"] = "arena",
         ["characters"] = "character",
+        ["elite-traits"] = "elite-trait",
     };
 
     /// <summary>Stat roles the damage formula can't work without.</summary>
@@ -79,6 +80,8 @@ public static class ContentLoader
         var arenaFiles = new Dictionary<string, string>();
         var characters = new SortedDictionary<string, CharacterDef>(StringComparer.Ordinal);
         var characterFiles = new Dictionary<string, string>();
+        var traits = new SortedDictionary<string, EliteTraitDef>(StringComparer.Ordinal);
+        var traitFiles = new Dictionary<string, string>();
         var statDefs = new List<(StatDef Stat, string File)>();
         var damageRules = new DamageRulesDef();
         var statusDefs = new List<(StatusDef Status, string File)>();
@@ -204,6 +207,9 @@ public static class ContentLoader
                         case "arena":
                             AddItem(Read<ArenaDef>(file, root, report), a => a.Id, a => a.Override, expectedId, rel, arenas, arenaFiles, report);
                             break;
+                        case "elite-trait":
+                            AddItem(Read<EliteTraitDef>(file, root, report), c => c.Id, c => c.Override, expectedId, rel, traits, traitFiles, report);
+                            break;
                         case "character":
                             AddItem(Read<CharacterDef>(file, root, report), c => c.Id, c => c.Override, expectedId, rel, characters, characterFiles, report);
                             break;
@@ -227,6 +233,7 @@ public static class ContentLoader
         knownIds.UnionWith(enemies.Keys);
         knownIds.UnionWith(items.Keys);
         knownIds.UnionWith(characters.Keys);
+        knownIds.UnionWith(traits.Keys);
         var effects = new Dictionary<string, CompiledEffect[]>();
         int nextEffectKey = 0;
         var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report);
@@ -258,6 +265,8 @@ public static class ContentLoader
             effects[i.Id] = CompileEffects(i.Effects, i.Id, itemFiles[i.Id], effectCtx, ref nextEffectKey);
         }
 
+        foreach (EliteTraitDef t in traits.Values) ValidateTrait(t, traitFiles[t.Id], tags, enemies, report);
+        if (!tags.Contains(combat.EliteTag)) report.Error("registries/combat.json", "eliteTag", $"unknown tag '{combat.EliteTag}'");
         foreach (CharacterDef c in characters.Values) ValidateCharacter(c, characterFiles[c.Id], tags, stats, weapons, elements, report);
 
         if (report.HasErrors) return new LoadResult(null, report);
@@ -265,6 +274,7 @@ public static class ContentLoader
         var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs));
         set.SetBehaviours(behaviours.ToArray());
         set.SetReactions(reactions);
+        set.SetEliteTraits(traits.Values.ToArray());
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
@@ -713,6 +723,22 @@ public static class ContentLoader
         ValidateTags(item.Tags, file, tags, report);
         if (item.Price < 0) report.Error(file, "price", "must be >= 0");
         ValidateModifiers(item.Modifiers, "modifiers", file, tags, stats, report);
+    }
+
+    private static void ValidateTrait(EliteTraitDef t, string file, TagRegistry tags, SortedDictionary<string, EnemyDef> enemies, ValidationReport report)
+    {
+        if (string.IsNullOrWhiteSpace(t.Display)) report.Error(file, "display", "must not be empty");
+        if (t.Armor < 0f || t.ArmorCap < 0f) report.Error(file, "armor", "armor and armorCap must be >= 0");
+        if (t.MoveSpeedBonus < -0.5f || t.MoveSpeedBonus > 2f) report.Error(file, "moveSpeedBonus", "must be -0.5 to 2");
+        for (int i = 0; i < t.ExcludeEnemies.Length; i++)
+            if (!enemies.ContainsKey(t.ExcludeEnemies[i])) report.Error(file, $"excludeEnemies[{i}]", $"unknown enemy '{t.ExcludeEnemies[i]}'");
+        if (t.DeathBurst is EliteDeathBurstDef b)
+        {
+            if (b.FuseTicks < 24) report.Error(file, "deathBurst.fuseTicks", "a death burst telegraphs at least 24 frames (the telegraph floor)");
+            if (!(b.Radius > 0f) || b.Damage < 0f) report.Error(file, "deathBurst", "radius must be > 0 and damage >= 0");
+            foreach (string tag in b.RadiusByTag.Keys)
+                if (!tags.Contains(tag)) report.Error(file, "deathBurst.radiusByTag", $"unknown tag '{tag}'");
+        }
     }
 
     private static void ValidateCharacter(CharacterDef c, string file, TagRegistry tags, Stats.StatRegistry stats,
