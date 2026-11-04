@@ -39,6 +39,8 @@ public struct EnemyState
     public int Target;
     /// <summary>The elite trait (index into <see cref="ContentSet.EliteTraits"/>), or -1 for a normal enemy.</summary>
     public int Elite;
+    /// <summary>Max HP at spawn: the archetype's × elite × the wave's player-count HP multiplier.</summary>
+    public float MaxHp;
     /// <summary>Armor break (Thermal shock): flat armor removed while it lasts, strongest only.</summary>
     public float ArmorBreak;
     internal int ArmorBreakTicks;
@@ -60,6 +62,9 @@ public struct EnemyState
 /// <see cref="Fallback"/> (auto targeting at the fallback rate, no unique effects).
 /// </summary>
 public enum AimState : byte { Fallback, Aiming, Grace, Focus }
+
+/// <summary>An enemy about to spawn: a floor marker shows until <see cref="SpawnTick"/>.</summary>
+public readonly record struct SpawnMarker(int Enemy, int Elite, float X, float Y, float HpScale, int SpawnTick);
 
 /// <summary>How one damage instance on a player resolved (interactions.md §5.10): raw amount, armor and Threat reductions, the clamped total, and HP lost.</summary>
 public sealed record PlayerDamageTaken(float Raw, float ArmorReduction, float ThreatReduction, float TotalReduction, float Dealt, int SourceEnemy, bool Targeted);
@@ -725,12 +730,12 @@ public sealed class World
     public EliteTraitDef? EnemyElite(int enemyId) => FindEnemy(enemyId) is EnemyState { Elite: >= 0 } e ? _content.EliteTraits[e.Elite] : null;
 
     /// <summary>An enemy's max HP (elites × the elite HP multiplier).</summary>
-    public float EnemyMaxHp(in EnemyState e) => _content.EnemyList[e.Def].Stats.Hp * (e.Elite >= 0 ? _content.Combat.EliteHpMultiplier : 1f);
+    public float EnemyMaxHp(in EnemyState e) => e.MaxHp;
 
     /// <summary>Spawn an enemy by content ID. Returns its id.</summary>
     public int SpawnEnemy(string enemyId, float x, float y) => SpawnEnemy(enemyId, x, y, -1);
 
-    private int SpawnEnemy(string enemyId, float x, float y, int elite)
+    private int SpawnEnemy(string enemyId, float x, float y, int elite, float hpScale = 1f)
     {
         EnemyDef def = _content.Enemy(enemyId);
         (x, y) = _arena.Resolve(x, y, def.Stats.Radius);
@@ -741,7 +746,8 @@ public sealed class World
         Enemies.BehaviourState[]? states = behaviours > 0 ? new Enemies.BehaviourState[behaviours] : null;
         if (states != null) for (int b = 0; b < states.Length; b++) states[b].Telegraph = -1;
         _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1, Target = -1, Elite = elite });
-        if (elite >= 0) _enemies[^1] = _enemies[^1] with { Hp = def.Stats.Hp * _content.Combat.EliteHpMultiplier };
+        float maxHp = def.Stats.Hp * hpScale * (elite >= 0 ? _content.Combat.EliteHpMultiplier : 1f);
+        _enemies[^1] = _enemies[^1] with { Hp = maxHp, MaxHp = maxHp };
         return id;
     }
 
@@ -2208,16 +2214,17 @@ public sealed class World
         _waveTicks++;
 
         WaveSpawnsDef spawns = wave.Def.Spawns;
-        if (_waveTicks >= spawns.StartDelaySeconds * SimConstants.TickRate)
+        SpawnMarkedEnemies();
+        if (spawns.Budget is WaveBudgetDef budget) SpendBudget(wave, budget);
+        else if (_waveTicks >= spawns.StartDelaySeconds * SimConstants.TickRate)
         {
             _spawnCredit += spawns.PerSecond * SimConstants.TickSeconds;
             ref Pcg32 rng = ref Rng.System(RngSystem.Spawns);
-            while (_spawnCredit >= 1f && _enemies.Count < spawns.MaxAlive)
+            while (_spawnCredit >= 1f && _enemies.Count + _spawnMarkers.Count < spawns.MaxAlive)
             {
                 _spawnCredit -= 1f;
                 (float x, float y) = EdgeSpawnPoint(ref rng, spawns.MinPlayerDistance);
-                SpawnEnemy(_content.EnemyList[wave.Pool[rng.NextInt(wave.Pool.Length)]].Id, x, y);
-                _waveSpawned++;
+                QueueSpawn(PickFromPool(wave, ref rng), -1, x, y, 1f, spawns.SpawnMarkerTicks);
             }
             if (_spawnCredit > 1f) _spawnCredit = 1f; // at the alive cap: don't bank a burst
         }
@@ -2229,6 +2236,127 @@ public sealed class World
         _waveResult = wave.Objective.Evaluate(wave.ObjectiveParams, ctx);
         if (_waveResult.Status == ObjectiveStatus.Running && _waveTicks >= wave.Def.HardLimitSeconds * SimConstants.TickRate)
             _waveResult = new ObjectiveResult(ObjectiveStatus.Failed, "Time's up (hard limit)");
+        if (_waveResult.Status == ObjectiveStatus.Success) EndWaveCleanup();
+    }
+
+    private readonly List<SpawnMarker> _spawnMarkers = [];
+    private float _threatSpent;
+    private int _cappedTicks;
+    private (int Enemy, int Elite, float Cost)? _pendingPurchase;
+
+    /// <summary>Enemies about to appear (a floor marker shows first). They count toward the alive cap.</summary>
+    public ReadOnlySpan<SpawnMarker> SpawnMarkers => CollectionsMarshal.AsSpan(_spawnMarkers);
+
+    /// <summary>Threat the wave's budget has spent so far, and the ticks it spent at the alive cap (bots report both).</summary>
+    public float WaveThreatSpent => _threatSpent;
+    public int WaveCappedTicks => _cappedTicks;
+
+    /// <summary>The budget's target spend now (the curve × the total), or 0 without a budget wave.</summary>
+    public float WaveThreatTarget => _wave?.Def.Spawns.Budget is WaveBudgetDef b ? BudgetTarget(b) : 0f;
+
+    /// <summary>The wave's alive cap for this run's player count.</summary>
+    public int WaveAliveCap => _wave?.Def.Spawns.Budget is WaveBudgetDef b ? b.MaxAlive[Setup.PlayerCount - 1] : _wave?.Def.Spawns.MaxAlive ?? 0;
+
+    private float BudgetTarget(WaveBudgetDef b)
+    {
+        float t = (_waveTicks - _wave!.Def.Spawns.StartDelaySeconds * SimConstants.TickRate) / (b.Seconds * SimConstants.TickRate);
+        if (t <= 0f) return 0f;
+        if (t >= 1f) return b.Threat * b.PlayerMultiplier[Setup.PlayerCount - 1];
+        float pos = t * (b.Curve.Length - 1);
+        int i = (int)pos;
+        float share = b.Curve[i] + (b.Curve[i + 1] - b.Curve[i]) * (pos - i);
+        return b.Threat * b.PlayerMultiplier[Setup.PlayerCount - 1] * share;
+    }
+
+    /// <summary>Spend the threat budget up to the curve (difficulty.md spawn rules, G23).</summary>
+    private void SpendBudget(CompiledWave wave, WaveBudgetDef b)
+    {
+        int n = Setup.PlayerCount - 1;
+        float target = BudgetTarget(b);
+        ref Pcg32 rng = ref Rng.System(RngSystem.Spawns);
+        bool capped = false;
+        while (true)
+        {
+            if (_pendingPurchase == null)
+            {
+                int enemy = PickFromPool(wave, ref rng);
+                int elite = -1;
+                float cost = _content.EnemyList[enemy].ThreatCost;
+                if (rng.NextFloat() < b.EliteChance * b.EliteChanceMultiplier[n] && RollEliteTrait(_content.EnemyList[enemy].Id) is string trait)
+                {
+                    elite = _content.EliteTraitIndex(trait);
+                    cost *= b.EliteThreatMultiplier;
+                }
+                _pendingPurchase = (enemy, elite, cost);
+            }
+            (int e, int el, float c) = _pendingPurchase.Value;
+            if (_threatSpent + c > target + 1e-4f) break;
+            if (_enemies.Count + _spawnMarkers.Count >= b.MaxAlive[n])
+            {
+                capped = true;
+                _threatSpent = MathF.Max(_threatSpent, target - c); // paused: hold one purchase, drop the rest (no catch-up)
+                break;
+            }
+            ref Pcg32 placement = ref Rng.System(RngSystem.Spawns);
+            (float x, float y) = EdgeSpawnPoint(ref placement, wave.Def.Spawns.MinPlayerDistance);
+            QueueSpawn(e, el, x, y, b.EnemyHpMultiplier[n], wave.Def.Spawns.SpawnMarkerTicks);
+            _threatSpent += c;
+            _pendingPurchase = null;
+        }
+        if (capped) _cappedTicks++;
+    }
+
+    private int PickFromPool(CompiledWave wave, ref Pcg32 rng)
+    {
+        float[] weights = wave.Def.Spawns.PoolWeights;
+        if (weights.Length != wave.Pool.Length) return wave.Pool[rng.NextInt(wave.Pool.Length)];
+        float total = 0f;
+        foreach (float wt in weights) total += wt;
+        float r = rng.NextFloat() * total;
+        for (int i = 0; i < weights.Length; i++)
+        {
+            r -= weights[i];
+            if (r < 0f) return wave.Pool[i];
+        }
+        return wave.Pool[^1];
+    }
+
+    private void QueueSpawn(int enemy, int elite, float x, float y, float hpScale, int markerTicks)
+    {
+        _waveSpawned++;
+        if (markerTicks <= 0)
+        {
+            SpawnEnemy(_content.EnemyList[enemy].Id, x, y, elite, hpScale);
+            return;
+        }
+        _spawnMarkers.Add(new SpawnMarker(enemy, elite, x, y, hpScale, Tick + markerTicks));
+    }
+
+    private void SpawnMarkedEnemies()
+    {
+        for (int i = 0; i < _spawnMarkers.Count; i++)
+        {
+            SpawnMarker m = _spawnMarkers[i];
+            if (Tick < m.SpawnTick) continue;
+            SpawnEnemy(_content.EnemyList[m.Enemy].Id, m.X, m.Y, m.Elite, m.HpScale);
+            _spawnMarkers.RemoveAt(i--);
+        }
+    }
+
+    /// <summary>
+    /// Wave end (core-loop.md wave-end order): every enemy, bullet, telegraph, pending burst and spawn marker despawns
+    /// with no effect, and the effect queue clears.
+    /// </summary>
+    private void EndWaveCleanup()
+    {
+        _enemies.Clear();
+        _enemyIndexById.Clear();
+        _enemyBullets.Clear();
+        _telegraphs.Clear();
+        _pendingBursts.Clear();
+        _spawnMarkers.Clear();
+        _zones.RemoveAll(z => z.Hostile);
+        _queue.Clear();
     }
 
     private (float X, float Y) EdgeSpawnPoint(ref Pcg32 rng, float minDistance)

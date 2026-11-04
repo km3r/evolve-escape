@@ -68,6 +68,9 @@ public sealed class EffectQueue
 
     public int Pending => _queue.Count;
 
+    /// <summary>Drop every pending event (wave end: nothing carries into the break).</summary>
+    public void Clear() => _queue.Clear();
+
     /// <summary>The most events ever pending at once (bot runner reports it).</summary>
     public int PeakPending { get; private set; }
 

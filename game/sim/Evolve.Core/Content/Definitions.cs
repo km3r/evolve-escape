@@ -589,6 +589,33 @@ public sealed record WaveSpawnsDef
     public float StartDelaySeconds { get; init; } = 1f;
     /// <summary>New enemies spawn at least this far from every player.</summary>
     public float MinPlayerDistance { get; init; } = 6f;
+    /// <summary>Pick weights, one per pool entry (default: equal).</summary>
+    public float[] PoolWeights { get; init; } = [];
+    /// <summary>Threat-budget spawning (difficulty.md "Spawn budget"); when set it replaces <see cref="PerSecond"/> and <see cref="MaxAlive"/>.</summary>
+    public WaveBudgetDef? Budget { get; init; }
+    /// <summary>Spawns show a floor marker this long first, so nothing pops in next to you (G23).</summary>
+    public int SpawnMarkerTicks { get; init; }
+}
+
+/// <summary>
+/// A wave's threat budget (difficulty.md): total threat for 1 player, spent on the pool by <c>threatCost</c> along a
+/// cumulative intensity curve; × the run's player multiplier. At the alive cap spending pauses: one purchase is held,
+/// the rest that comes due is dropped (no catch-up burst).
+/// </summary>
+public sealed record WaveBudgetDef
+{
+    public required float Threat { get; init; }
+    /// <summary>Spending window in seconds from the start delay.</summary>
+    public required float Seconds { get; init; }
+    /// <summary>Cumulative share spent at evenly spaced points of the window, from 0 to 1 (slow start, peak at 70–85%).</summary>
+    public required float[] Curve { get; init; }
+    /// <summary>By player count 1–4.</summary>
+    public float[] PlayerMultiplier { get; init; } = [1f, 1.6f, 2.1f, 2.6f];
+    public int[] MaxAlive { get; init; } = [120, 160, 200, 240];
+    public float[] EnemyHpMultiplier { get; init; } = [1f, 1.1f, 1.2f, 1.3f];
+    public float EliteChance { get; init; } = 0.04f;
+    public float[] EliteChanceMultiplier { get; init; } = [1f, 1.15f, 1.3f, 1.45f];
+    public float EliteThreatMultiplier { get; init; } = 3f;
 }
 
 // ---------------------------------------------------------------- arenas (M1 Issue 2)

@@ -17,7 +17,7 @@ public sealed record BotRunOptions
     public int Seeds { get; init; } = 10;
     public ulong FirstSeed { get; init; } = 1;
     public int Players { get; init; } = 4;
-    public string Wave { get; init; } = "wave/placeholder-survive";
+    public string Wave { get; init; } = "wave/cellblock-survive";
     /// <summary>The arena; null = the open floor.</summary>
     public string? Arena { get; init; } = "arena/cellblock-a";
     /// <summary>
@@ -55,6 +55,10 @@ public sealed record BotRunResult(
     long Dropped,
     string FinalHash)
 {
+    /// <summary>Threat spent at 10 s, 20 s, 30 s and at the end, and seconds spent at the alive cap (budget waves).</summary>
+    public float[] ThreatOverTime { get; init; } = [];
+    public float CappedSeconds { get; init; }
+
     public bool Crashed => Error != null;
 }
 
@@ -69,10 +73,10 @@ public sealed record BotRunSummary(BotRunOptions Options, IReadOnlyList<BotRunRe
         string F(double v) => v.ToString("0.000", CultureInfo.InvariantCulture);
         sb.AppendLine(Fmt($"# Bot run: {Runs.Count} seeds × {Options.Players} players, {Options.Wave}"));
         sb.AppendLine();
-        sb.AppendLine("| Seed | Outcome | Game time s | Kills | Spawned | Deaths (first at s) | Sim ms/tick avg / p99 / max | Queue peak | Dropped | Final hash | Error |");
-        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
+        sb.AppendLine("| Seed | Outcome | Game time s | Kills | Spawned | Threat 10/20/30 s/end (capped s) | Deaths (first at s) | Sim ms/tick avg / p99 / max | Queue peak | Dropped | Final hash | Error |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
         foreach (BotRunResult r in Runs)
-            sb.AppendLine(Fmt($"| {r.Seed} | {r.Outcome} | {r.GameSeconds:0.0} | {r.Kills} | {r.Spawned} | {r.Deaths}{(r.Deaths > 0 ? $" ({r.FirstDeathSeconds:0.0})" : "")} | {F(r.AvgMsPerTick)} / {F(r.P99MsPerTick)} / {F(r.MaxMsPerTick)} | {r.QueuePeak} | {r.Dropped} | {r.FinalHash} | {r.Error ?? ""} |"));
+            sb.AppendLine(Fmt($"| {r.Seed} | {r.Outcome} | {r.GameSeconds:0.0} | {r.Kills} | {r.Spawned} | {string.Join("/", r.ThreatOverTime.Select(t => t.ToString("0", CultureInfo.InvariantCulture)))} ({r.CappedSeconds:0.0}) | {r.Deaths}{(r.Deaths > 0 ? $" ({r.FirstDeathSeconds:0.0})" : "")} | {F(r.AvgMsPerTick)} / {F(r.P99MsPerTick)} / {F(r.MaxMsPerTick)} | {r.QueuePeak} | {r.Dropped} | {r.FinalHash} | {r.Error ?? ""} |"));
         sb.AppendLine();
         var ok = Runs.Where(r => !r.Crashed).ToList();
         sb.AppendLine(Fmt($"**Summary:** {Runs.Count(r => r.Outcome == "success")}/{Runs.Count} waves cleared, {Runs.Count(r => r.Crashed)} crashed. ") +
@@ -135,6 +139,7 @@ public static class BotRunner
         var times = new List<double>(o.MaxSeconds * SimConstants.TickRate);
         int kills = 0, deaths = 0;
         float firstDeath = 0f;
+        var threat = new List<float>();
         try
         {
             while (w.Tick < o.MaxSeconds * SimConstants.TickRate && (w.Wave?.Status ?? ObjectiveStatus.Running) == ObjectiveStatus.Running)
@@ -143,6 +148,7 @@ public static class BotRunner
                 long t0 = Stopwatch.GetTimestamp();
                 session.Step(commands);
                 times.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
+                if (w.Tick % (10 * SimConstants.TickRate) == 0 && threat.Count < 3) threat.Add(w.WaveThreatSpent);
                 foreach (SimEvent e in w.Events)
                 {
                     if (e.Type == SimEventType.Kill) kills++;
@@ -166,7 +172,11 @@ public static class BotRunner
         };
         return new BotRunResult(seed, outcome, w.Tick / (float)SimConstants.TickRate, kills, w.Wave?.Spawned ?? 0, deaths, firstDeath, null, null,
             times.Count > 0 ? times.Average() : 0, Percentile(times, 0.99), times.Count > 0 ? times[^1] : 0,
-            w.EffectQueue.PeakPending, w.EffectQueue.DroppedByCap, w.ComputeHash().ToString("X16"));
+            w.EffectQueue.PeakPending, w.EffectQueue.DroppedByCap, w.ComputeHash().ToString("X16"))
+        {
+            ThreatOverTime = [.. threat, w.WaveThreatSpent],
+            CappedSeconds = w.WaveCappedTicks / (float)SimConstants.TickRate,
+        };
     }
 
     private static double Percentile(List<double> sorted, double p)

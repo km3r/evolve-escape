@@ -512,6 +512,32 @@ public sealed class WorldView
         }
     }
 
+    private readonly List<MeshInstance3D> _spawnMarks = [];
+    private StandardMaterial3D? _spawnMarkMat;
+
+    /// <summary>Floor markers where enemies are about to appear (G23: nothing pops in next to you); they shrink to the spawn.</summary>
+    private void RenderSpawnMarkers(World w)
+    {
+        ReadOnlySpan<SpawnMarker> marks = w.SpawnMarkers;
+        _spawnMarkMat ??= new StandardMaterial3D
+        {
+            AlbedoColor = new Color(1f, 0.18f, 0.33f, 0.6f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        };
+        Pool(_spawnMarks, marks.Length, () => new CylinderMesh { TopRadius = 0.5f, BottomRadius = 0.5f, Height = 0.02f, RadialSegments = 12 });
+        const float ease = 30f; // about the marker length; only shapes the shrink
+        for (int i = 0; i < _spawnMarks.Count; i++)
+        {
+            _spawnMarks[i].Visible = i < marks.Length;
+            if (i >= marks.Length) continue;
+            float left = Math.Clamp((marks[i].SpawnTick - w.Tick) / ease, 0f, 1f);
+            float r = 0.5f + left * 0.8f;
+            _spawnMarks[i].MaterialOverride = _spawnMarkMat;
+            _spawnMarks[i].Position = new Vector3(marks[i].X, 0.03f, -marks[i].Y);
+            _spawnMarks[i].Scale = new Vector3(r, 1f, r);
+        }
+    }
+
     private readonly List<MeshInstance3D> _eliteRings = [];
     private StandardMaterial3D? _eliteRingMat;
 
@@ -823,6 +849,7 @@ public sealed class WorldView
         }
         RenderingServer.MultimeshSetBuffer(_enemyMM.GetRid(), b);
         RenderEliteRings(w, a);
+        RenderSpawnMarkers(w);
         _enemyMM.VisibleInstanceCount = n;
     }
 

@@ -51,11 +51,13 @@ public partial class Main : Node3D
     private Evolve.Core.Runs.CharacterSelect? _select;
     private string[] _consoleLines = [];
     private string? _arenaId;
+    private string? _waveId;
     private CommandStream? _replayStream;
     private int _replayEnd;
     private WorldView _view = null!;
     private GodotInput _input = null!;
     private Label _hud = null!;
+    private Label _objective = null!;
     private DebugOverlay _overlay = null!;
     private ConsoleView _console = null!;
     private PlayerPanels _panels = null!;
@@ -99,6 +101,7 @@ public partial class Main : Node3D
         _input = new GodotInput { CursorDirectionForSlot = CursorDirection };
         _input.Router.AimDeadzone = _content.Combat.AimDeadzone;
         _hud = Hud.Create(this);
+        _objective = Hud.CreateObjective(this);
         _hud.Position = new Vector2(64, 76); // below the P1 corner panel
         _panels = new PlayerPanels(this);
         _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);
@@ -107,6 +110,14 @@ public partial class Main : Node3D
         RenderingServer.ViewportSetMeasureRenderTime(_viewportRid, true);
         _items = Args(args, "--item");
         _arenaId = Arg(args, "--arena");
+        _waveId = Arg(args, "--wave");
+        if (_waveId != null && !_content.HasWave(_waveId))
+        {
+            GD.PrintErr($"unknown wave '{_waveId}'");
+            _stopped = true;
+            GetTree().Quit(2);
+            return;
+        }
         _consoleLines = Args(args, "--console");
         if (_arenaId != null && !_content.HasArena(_arenaId))
         {
@@ -322,9 +333,9 @@ public partial class Main : Node3D
             PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
         };
-        // Joined play: a real arena and the placeholder wave. Demo stays the fixed crawler ring unless --arena is given.
-        if (mode == Mode.Playing)
-            setup = setup with { Arena = _arenaId ?? "arena/cellblock-a", Enemies = [], Wave = "wave/placeholder-survive" };
+        // Joined play: a real arena and the Survive wave (or --wave). Demo stays the fixed crawler ring unless --wave or --arena is given.
+        if (mode == Mode.Playing || _waveId != null)
+            setup = setup with { Arena = _arenaId ?? "arena/cellblock-a", Enemies = [], Wave = _waveId ?? "wave/cellblock-survive" };
         else if (_arenaId != null)
             setup = setup with { Arena = _arenaId };
         _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
@@ -453,7 +464,7 @@ public partial class Main : Node3D
             }
             foreach (string line in r.Log.TakeLast(4)) sb.AppendLine("  " + line);
         }
-        if (_session?.World.Wave is WaveView wave) sb.Insert(0, wave.Text + "\n");
+        _objective.Text = _session?.World.Wave is WaveView wave ? wave.Text : ""; // top centre (Issue 22)
         if (_mode == Mode.Playing && RunOver(out string why)) sb.Insert(0, why + "  (A / Enter: restart)\n");
         _hud.Text = sb.ToString().Replace("\r\n", "\n"); // Godot treats '\r' as a line break too
     }

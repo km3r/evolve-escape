@@ -492,6 +492,21 @@ public static class ContentLoader
             else pool.Add(index);
         }
         if (!(w.Spawns.PerSecond > 0f)) report.Error(file, "spawns.perSecond", "must be > 0");
+        if (w.Spawns.PoolWeights.Length != 0 && (w.Spawns.PoolWeights.Length != w.Spawns.Pool.Length || w.Spawns.PoolWeights.Any(x => !(x >= 0f)) || w.Spawns.PoolWeights.Sum() <= 0f))
+            report.Error(file, "spawns.poolWeights", "one weight >= 0 per pool entry, not all 0");
+        if (w.Spawns.SpawnMarkerTicks < 0) report.Error(file, "spawns.spawnMarkerTicks", "must be >= 0");
+        if (w.Spawns.Budget is WaveBudgetDef b)
+        {
+            if (!(b.Threat > 0f) || !(b.Seconds > 0f)) report.Error(file, "spawns.budget", "threat and seconds must be > 0");
+            if (b.Curve.Length < 2 || b.Curve[0] != 0f || MathF.Abs(b.Curve[^1] - 1f) > 1e-4f || b.Curve.Zip(b.Curve.Skip(1)).Any(p => p.Second < p.First))
+                report.Error(file, "spawns.budget.curve", "a cumulative curve: at least 2 points, from 0 to 1, never falling");
+            foreach ((string name, int len) in new[] { ("playerMultiplier", b.PlayerMultiplier.Length), ("maxAlive", b.MaxAlive.Length), ("enemyHpMultiplier", b.EnemyHpMultiplier.Length), ("eliteChanceMultiplier", b.EliteChanceMultiplier.Length) })
+                if (len != 4) report.Error(file, $"spawns.budget.{name}", "needs 4 values (1-4 players)");
+            if (b.MaxAlive.Any(m => m < 1)) report.Error(file, "spawns.budget.maxAlive", "must be >= 1");
+            if (b.EliteChance is < 0f or > 1f || b.EliteThreatMultiplier < 1f) report.Error(file, "spawns.budget", "eliteChance 0-1, eliteThreatMultiplier >= 1");
+            foreach (string id in w.Spawns.Pool)
+                if (enemies.TryGetValue(id, out EnemyDef? e) && e.ThreatCost <= 0) report.Error(file, "spawns.pool", $"'{id}' has no threatCost, so a budget can't buy it");
+        }
         if (w.Spawns.MaxAlive < 1) report.Error(file, "spawns.maxAlive", "must be >= 1");
         if (w.Spawns.StartDelaySeconds < 0f) report.Error(file, "spawns.startDelaySeconds", "must be >= 0");
         if (w.Spawns.MinPlayerDistance < 0f) report.Error(file, "spawns.minPlayerDistance", "must be >= 0");

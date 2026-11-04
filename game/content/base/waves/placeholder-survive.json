@@ -9,7 +9,7 @@
     "perSecond": 2.5,
     "maxAlive": 40,
     "startDelaySeconds": 1,
-    "minPlayerDistance": 6
+    "minPlayerDistance": 8
   },
   "hardLimitSeconds": 90
 }

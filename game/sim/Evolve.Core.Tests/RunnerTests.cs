@@ -74,7 +74,7 @@ public class RunnerTests
     [Fact]
     public void SurviveWave_SpawnsFromThePool_AndSucceedsOnTime()
     {
-        var w = new World(TestContent.Base, BotRunner.SetupFor(new BotRunOptions { Players = 1 }, 9));
+        var w = new World(TestContent.Base, BotRunner.SetupFor(new BotRunOptions { Players = 1, Wave = "wave/placeholder-survive" }, 9));
         w.SetGodMode(0, true); // this test is about wave timing and spawning, not survival
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         while (w.Wave!.Value.Status == ObjectiveStatus.Running && w.Tick < 100 * SimConstants.TickRate)
