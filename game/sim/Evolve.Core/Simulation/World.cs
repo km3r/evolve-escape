@@ -166,6 +166,8 @@ public sealed class World
     private readonly int[] _dashCooldown = new int[SimConstants.MaxPlayers];
     private readonly int[] _iframes = new int[SimConstants.MaxPlayers];
     private readonly bool[] _dashHeld = new bool[SimConstants.MaxPlayers];
+    private readonly bool[] _dashBuffered = new bool[SimConstants.MaxPlayers];
+    private readonly int[] _contactGrace = new int[SimConstants.MaxPlayers];
     private readonly float[] _faceX = new float[SimConstants.MaxPlayers];
     private readonly float[] _faceY = new float[SimConstants.MaxPlayers];
     private readonly List<ZoneState> _zones = [];
@@ -1217,8 +1219,12 @@ public sealed class World
 
             // Dash (LT / Space): on press when ready; the move direction, else the last one.
             bool dashDown = (commands[p].Buttons & (uint)Input.CommandButtons.Dash) != 0;
-            if (dashDown && !_dashHeld[p] && _dashCooldown[p] == 0 && _dashLeft[p] == 0)
+            bool pressed = dashDown && !_dashHeld[p];
+            // A press in the last frames of the cooldown is buffered (G25); earlier presses are dropped.
+            if (pressed && (_dashCooldown[p] > 0 || _dashLeft[p] > 0)) _dashBuffered[p] = _dashCooldown[p] <= _content.Combat.DashBufferTicks;
+            if ((pressed || _dashBuffered[p]) && _dashCooldown[p] == 0 && _dashLeft[p] == 0)
             {
+                _dashBuffered[p] = false;
                 _dashLeft[p] = _content.Combat.DashTicks;
                 _dashX[p] = _faceX[p];
                 _dashY[p] = _faceY[p];
@@ -1279,6 +1285,7 @@ public sealed class World
         {
             if (_dashCooldown[p] > 0) _dashCooldown[p]--;
             if (_iframes[p] > 0) _iframes[p]--;
+            if (_contactGrace[p] > 0) _contactGrace[p]--;
         }
         Span<ZoneState> zones = CollectionsMarshal.AsSpan(_zones);
         for (int i = 0; i < zones.Length; i++)
@@ -1380,10 +1387,11 @@ public sealed class World
             float reach = stats.Radius + PlayerRadius + 0.05f;
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
-                if (!_active[p] || _out[p]) continue;
+                if (!_active[p] || _out[p] || _contactGrace[p] > 0) continue; // ignored contacts don't use the enemy's delay
                 float dx = _x[p] - e.X, dy = _y[p] - e.Y;
                 if (dx * dx + dy * dy >= reach * reach) continue;
                 DamagePlayer(p, stats.ContactDamage, e.Id, DamageKind.Hit, targeted: true);
+                _contactGrace[p] = _content.Combat.ContactGraceTicks;
                 e.ContactCooldown = Math.Max(1, (int)MathF.Round(stats.ContactCooldownSeconds * SimConstants.TickRate));
                 break; // one player per contact
             }
@@ -1521,6 +1529,30 @@ public sealed class World
             if (_aimIdle[p] < int.MaxValue / 2) _aimIdle[p]++;
             bool fireHeld = (commands[p].Buttons & (uint)Input.CommandButtons.Fire) != 0;
             _aim[p] = fireHeld ? AimState.Focus : _aimIdle[p] <= grace ? AimState.Grace : AimState.Fallback;
+        }
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            bool byHand = _aim[p] != AimState.Fallback;
+            if (byHand != _wasByHand[p] && _active[p]) RescaleAimedCooldowns(p, byHand);
+            _wasByHand[p] = byHand;
+        }
+    }
+
+    private readonly bool[] _wasByHand = new bool[SimConstants.MaxPlayers];
+
+    /// <summary>
+    /// G08: when a player switches between fallback and by-hand aiming, aimed weapons keep their progress through the
+    /// cycle: the remaining cooldown scales by the rate ratio (× fallback rate going by hand, ÷ it going back).
+    /// </summary>
+    private void RescaleAimedCooldowns(int p, bool toHand)
+    {
+        float ratio = _content.Combat.AimFallbackRate;
+        if (!(ratio > 0f)) return;
+        Span<WeaponSlot> loadout = CollectionsMarshal.AsSpan(_loadout[p]);
+        for (int w = 0; w < loadout.Length; w++)
+        {
+            if (!_content.WeaponList[loadout[w].Weapon].Tags.Contains(EngineTags.ModeAimed) || loadout[w].Cooldown <= 0f) continue;
+            loadout[w].Cooldown = toHand ? loadout[w].Cooldown * ratio : loadout[w].Cooldown / ratio;
         }
     }
 

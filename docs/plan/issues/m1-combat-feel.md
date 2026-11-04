@@ -680,7 +680,7 @@ Three weapons, each with a new delivery plug-in:
 ### Acceptance criteria
 
 - [ ] Given the Cryo Grenade, then it lands where aimed and chills enemies in its radius.
-- [ ] Given the Bone Saw, then the saws orbit and damage what they pass through, at most once per spin per enemy.
+- [ ] Given the Bone Saw, then the saws orbit and damage what they pass through; each saw hits an enemy at most once per revolution (bone-saw.md).
 
 ### User stories addressed
 
@@ -832,13 +832,13 @@ Three tech weapons and their deliveries:
 **Heat:**
 - Firing builds heat, which gives more fire rate.
 - From 80% the gauge flashes and an audio tick plays.
-- At 100% the character **vents**: weapons stop and −50% move speed for about 0.8 s. The dash still works.
+- At 100% the character **vents**: weapons stop and −50% move speed for 36–45 frames (capped at 45; overclocked.md replaces the earlier ~0.8 s). The dash still works at full distance.
 
 **Self-disable rules:**
 - At least a 30-frame warning first.
 - At most 45 frames long.
 - It can't start during a dash.
-- After a vent, heat can't pass 90% for 6 s.
+- After a vent, heat can't pass 90% for 300 frames (the global self-disable lockout; replaces the earlier 6 s).
 
 **Client:** a heat gauge in the HUD.
 

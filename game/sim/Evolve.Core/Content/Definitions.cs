@@ -277,6 +277,10 @@ public sealed record CombatRulesDef
     /// <summary>Invulnerability to hits from the dash's first tick.</summary>
     public int DashIFrames { get; init; } = 8;
     public float DashCooldownSeconds { get; init; } = 1.5f;
+    /// <summary>A dash press in the last this-many frames of the cooldown dashes on the first ready frame (G25); earlier presses drop.</summary>
+    public int DashBufferTicks { get; init; } = 6;
+    /// <summary>After a contact hit, more contact hits on that player are ignored this long (G12); bullets and strikes are never limited.</summary>
+    public int ContactGraceTicks { get; init; } = 10;
     /// <summary>The absolute telegraph floor (enemies.md): no attack lands sooner than this after its telegraph appears.</summary>
     public int TelegraphFloorTicks { get; init; } = 24;
     /// <summary>Zones damage on entry, then every this many ticks while you stay inside.</summary>
