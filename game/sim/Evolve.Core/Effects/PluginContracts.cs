@@ -59,6 +59,58 @@ public static class PluginContracts
         return problems;
     }
 
+    /// <summary>Check a status logic with a valid parameter object.</summary>
+    public static IReadOnlyList<string> CheckStatusLogic(IStatusLogic logic, string sampleParamsJson)
+    {
+        var problems = new List<string>();
+        CheckId(logic.Id, "status-logic/", problems);
+        CheckState(logic.GetType(), problems);
+        CheckState(logic.ParamsType, problems, allowInstanceState: true);
+        object? p = ReadParams(logic.ParamsType, sampleParamsJson, problems);
+        RejectsUnknownFields(logic.ParamsType, sampleParamsJson, problems);
+        if (p == null) return problems;
+
+        try { logic.Validate(p, ParamValidation.Standalone(null, new ValidationReport())); }
+        catch (Exception ex) { problems.Add($"Validate threw {ex.GetType().Name}: {ex.Message}"); }
+
+        string? first = null;
+        foreach (int stacks in new[] { 1, 5, 99, 1, 5, 99 })
+        {
+            var ctx = new RecordingStatusContext(stacks, withCause: true);
+            try { logic.OnStacksAdded(p, ctx); }
+            catch (Exception ex)
+            {
+                problems.Add($"OnStacksAdded threw {ex.GetType().Name}: {ex.Message}");
+                return problems;
+            }
+            string calls = stacks + ":" + string.Join(";", ctx.Calls);
+            if (stacks == 1 && first != null && first != calls) problems.Add($"OnStacksAdded is not deterministic: '{first}' vs '{calls}'");
+            if (stacks == 1) first = calls;
+        }
+        try { logic.OnStacksAdded(p, new RecordingStatusContext(3, withCause: false)); }
+        catch (Exception ex) { problems.Add($"OnStacksAdded without a cause threw {ex.GetType().Name}: {ex.Message}"); }
+        return problems;
+    }
+
+    private sealed class RecordingStatusContext(int stacks, bool withCause) : IStatusContext
+    {
+        public List<string> Calls { get; } = [];
+        public ContentSet Content => throw new InvalidOperationException("this contract check runs without content");
+        public int EnemyId => 7;
+        public int Status => 0;
+        public int Stacks => stacks;
+        public int Owner => 0;
+        public EffectEvent? Cause => withCause ? new EffectEvent(Triggers.OnHit, 0, 0, 0, 7, 1f, 2f, 10f, 1f) : null;
+        public bool EnemyHasTag(string tag)
+        {
+            Calls.Add("tag " + tag);
+            return false;
+        }
+        public void Freeze(int ticks) => Calls.Add($"freeze {ticks}");
+        public void ClearStacks() => Calls.Add("clear");
+        public void ChainHit(float radius, float damage) => Calls.Add($"chain {radius} {damage}");
+    }
+
     /// <summary>Check an objective type with a valid parameter object.</summary>
     public static IReadOnlyList<string> CheckObjective(IObjectiveType objective, string sampleParamsJson)
     {

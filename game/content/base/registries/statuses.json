@@ -1,5 +1,5 @@
 {
-  "notes": "Status rules: interactions.md §4.1. Numbers are proposals until the balance pass.",
+  "notes": "Status rules: interactions.md §4.1 and §4.3 (an element's status is applied by every qualifying hit). Numbers are proposals until the balance pass; freeze threshold 5 = the chill cap (cryo-grenade spec review).",
   "statuses": [
     {
       "id": "status/burn",
@@ -9,6 +9,34 @@
       "durationSeconds": 3,
       "ticksPerSecond": 10,
       "damagePerSecond": 4
+    },
+    {
+      "id": "status/chill",
+      "display": "Chill",
+      "element": "element:cryo",
+      "maxStacks": 5,
+      "durationSeconds": 3,
+      "slowPerStack": 0.1,
+      "slowCaps": { "enemy:boss": 0.3 },
+      "logic": { "use": "status-logic/freeze", "threshold": 5, "freezeSeconds": 1.5, "resist": { "enemy:elite": 0.5, "enemy:boss": 0 } }
+    },
+    {
+      "id": "status/jolt",
+      "display": "Jolt",
+      "element": "element:shock",
+      "maxStacks": 5,
+      "durationSeconds": 2,
+      "logic": { "use": "status-logic/chain", "radius": 3, "damageShare": 0.3 }
+    },
+    {
+      "id": "status/corrode",
+      "display": "Corrode",
+      "element": "element:toxic",
+      "maxStacks": 5,
+      "durationSeconds": 4,
+      "ticksPerSecond": 10,
+      "damagePerSecond": 1.5,
+      "armorShredPerStack": 2
     }
   ]
 }

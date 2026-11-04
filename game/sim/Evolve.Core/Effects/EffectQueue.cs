@@ -38,7 +38,10 @@ public readonly record struct EffectEvent(
     float Y,
     float Amount,
     float ProcCoefficient,
-    EffectChain? Chain = null);
+    EffectChain? Chain = null,
+    bool Aimed = false,
+    float FollowUpDamage = 0f,
+    int FollowUpStatus = -1);
 
 /// <summary>
 /// The deferred event queue (interactions.md §3). Follow-ups never run inside the event that caused them: they are
@@ -131,6 +134,9 @@ public sealed class EffectQueue
             StateHash.Mix(ref h, ev.Target);
             StateHash.Mix(ref h, ev.Amount);
             StateHash.Mix(ref h, ev.ProcCoefficient);
+            StateHash.Mix(ref h, ev.FollowUpDamage);
+            StateHash.Mix(ref h, ev.FollowUpStatus);
+            StateHash.Mix(ref h, ev.Aimed);
             for (EffectChain? c = ev.Chain; c != null; c = c.Parent) StateHash.Mix(ref h, c.EffectKey);
         }
     }

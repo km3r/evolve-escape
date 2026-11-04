@@ -38,15 +38,15 @@ public static class InputMapping
     public const float MoveDeadzone = 0.15f;
 
     /// <summary>Right-stick deadzone: inside it, the aim counts as idle and aimed weapons use the auto fallback.</summary>
-    public const float AimDeadzone = 0.3f;
+    public const float AimDeadzone = 0.25f;
 
     public const float TriggerThreshold = 0.5f;
 
-    public static PlayerCommand FromPad(in DeviceState s)
+    public static PlayerCommand FromPad(in DeviceState s, float aimDeadzone = AimDeadzone)
     {
         (float mx, float my) = RadialDeadzone(s.LeftX, s.LeftY, MoveDeadzone);
         float ax = s.RightX, ay = s.RightY;
-        if (ax * ax + ay * ay < AimDeadzone * AimDeadzone) ax = ay = 0f;
+        if (ax * ax + ay * ay < aimDeadzone * aimDeadzone) ax = ay = 0f;
 
         var b = CommandButtons.None;
         if (s.LeftTrigger >= TriggerThreshold) b |= CommandButtons.Dash;

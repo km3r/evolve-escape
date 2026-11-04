@@ -20,7 +20,7 @@ public sealed record BotRunOptions
     public string Wave { get; init; } = "wave/placeholder-survive";
     /// <summary>The arena; null = the open floor.</summary>
     public string? Arena { get; init; } = "arena/cellblock-a";
-    /// <summary>Starting weapon per slot (cycled). Default: Flare Pistol and Security SMG, alternating.</summary>
+    /// <summary>The loadout every bot starts with (up to the weapon slots). Default: Flare Pistol + Security SMG.</summary>
     public string[] Weapons { get; init; } = ["weapon/flare-pistol", "weapon/security-smg"];
     public string[][] Items { get; init; } = [];
     /// <summary>A run breaches the budget if its p99 sim time per tick exceeds this.</summary>
@@ -39,6 +39,8 @@ public sealed record BotRunResult(
     float GameSeconds,
     int Kills,
     int Spawned,
+    int Deaths,
+    float FirstDeathSeconds,
     string? Error,
     string? CrashBundle,
     double AvgMsPerTick,
@@ -62,10 +64,10 @@ public sealed record BotRunSummary(BotRunOptions Options, IReadOnlyList<BotRunRe
         string F(double v) => v.ToString("0.000", CultureInfo.InvariantCulture);
         sb.AppendLine(Fmt($"# Bot run: {Runs.Count} seeds × {Options.Players} players, {Options.Wave}"));
         sb.AppendLine();
-        sb.AppendLine("| Seed | Outcome | Game time s | Kills | Spawned | Sim ms/tick avg / p99 / max | Queue peak | Dropped | Final hash | Error |");
-        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
+        sb.AppendLine("| Seed | Outcome | Game time s | Kills | Spawned | Deaths (first at s) | Sim ms/tick avg / p99 / max | Queue peak | Dropped | Final hash | Error |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
         foreach (BotRunResult r in Runs)
-            sb.AppendLine(Fmt($"| {r.Seed} | {r.Outcome} | {r.GameSeconds:0.0} | {r.Kills} | {r.Spawned} | {F(r.AvgMsPerTick)} / {F(r.P99MsPerTick)} / {F(r.MaxMsPerTick)} | {r.QueuePeak} | {r.Dropped} | {r.FinalHash} | {r.Error ?? ""} |"));
+            sb.AppendLine(Fmt($"| {r.Seed} | {r.Outcome} | {r.GameSeconds:0.0} | {r.Kills} | {r.Spawned} | {r.Deaths}{(r.Deaths > 0 ? $" ({r.FirstDeathSeconds:0.0})" : "")} | {F(r.AvgMsPerTick)} / {F(r.P99MsPerTick)} / {F(r.MaxMsPerTick)} | {r.QueuePeak} | {r.Dropped} | {r.FinalHash} | {r.Error ?? ""} |"));
         sb.AppendLine();
         var ok = Runs.Where(r => !r.Crashed).ToList();
         sb.AppendLine(Fmt($"**Summary:** {Runs.Count(r => r.Outcome == "success")}/{Runs.Count} waves cleared, {Runs.Count(r => r.Crashed)} crashed. ") +
@@ -87,7 +89,8 @@ public static class BotRunner
     public static WorldSetup SetupFor(BotRunOptions o, ulong seed) => new()
     {
         PlayerCount = o.Players,
-        PlayerWeapons = Enumerable.Range(0, o.Players).Select(p => o.Weapons[p % o.Weapons.Length]).ToArray(),
+        PlayerWeapons = Enumerable.Repeat(o.Weapons[0], o.Players).ToArray(),
+        PlayerLoadouts = Enumerable.Repeat(o.Weapons, o.Players).ToArray(),
         PlayerItems = o.Items,
         Wave = o.Wave,
         Arena = o.Arena,
@@ -125,7 +128,8 @@ public static class BotRunner
         World w = session.World;
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         var times = new List<double>(o.MaxSeconds * SimConstants.TickRate);
-        int kills = 0;
+        int kills = 0, deaths = 0;
+        float firstDeath = 0f;
         try
         {
             while (w.Tick < o.MaxSeconds * SimConstants.TickRate && (w.Wave?.Status ?? ObjectiveStatus.Running) == ObjectiveStatus.Running)
@@ -135,12 +139,15 @@ public static class BotRunner
                 session.Step(commands);
                 times.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
                 foreach (SimEvent e in w.Events)
+                {
                     if (e.Type == SimEventType.Kill) kills++;
+                    if (e.Type == SimEventType.PlayerOut && deaths++ == 0) firstDeath = w.Tick / (float)SimConstants.TickRate;
+                }
             }
         }
         catch (SimCrashException crash)
         {
-            return new BotRunResult(seed, "crash", w.Tick / (float)SimConstants.TickRate, kills, w.Wave?.Spawned ?? 0,
+            return new BotRunResult(seed, "crash", w.Tick / (float)SimConstants.TickRate, kills, w.Wave?.Spawned ?? 0, deaths, firstDeath,
                 $"tick {crash.Tick}: {crash.InnerException?.GetType().Name}: {crash.InnerException?.Message}", crash.BundlePath,
                 0, 0, 0, w.EffectQueue.PeakPending, w.EffectQueue.DroppedByCap, "");
         }
@@ -152,7 +159,7 @@ public static class BotRunner
             ObjectiveStatus.Failed => "failed",
             _ => "timeout",
         };
-        return new BotRunResult(seed, outcome, w.Tick / (float)SimConstants.TickRate, kills, w.Wave?.Spawned ?? 0, null, null,
+        return new BotRunResult(seed, outcome, w.Tick / (float)SimConstants.TickRate, kills, w.Wave?.Spawned ?? 0, deaths, firstDeath, null, null,
             times.Count > 0 ? times.Average() : 0, Percentile(times, 0.99), times.Count > 0 ? times[^1] : 0,
             w.EffectQueue.PeakPending, w.EffectQueue.DroppedByCap, w.ComputeHash().ToString("X16"));
     }

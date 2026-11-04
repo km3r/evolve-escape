@@ -91,7 +91,6 @@ public class EffectsTests
             foreach (EnemyState e in w.Enemies) burning |= e.StatusStacks(burn) > 0;
         }
         Assert.True(burning);
-        Assert.Contains(w.ProcLog.Entries, e => e.Text.Contains("weapon/flare-pistol") && e.Text.Contains("on-hit"));
         Assert.Contains(w.ProcLog.Entries, e => e.Text.Contains("P1 applies status/burn"));
     }
 

@@ -45,14 +45,17 @@ public static class BotInput
             float d = MathF.Sqrt(best);
             float tx = (ex - px) / MathF.Max(d, 1e-4f), ty = (ey - py) / MathF.Max(d, 1e-4f);
             float side = p % 2 == 0 ? 1f : -1f;
+            // Aim at the nearest enemy when it's in reach and in the clear, so aimed weapons get hand-aimed shots.
+            bool canAim = d <= range && world.Arena.ShotClear(px, py, ex, ey);
+            float aimX = canAim ? tx : 0f, aimY = canAim ? ty : 0f;
             if (d > range * 0.75f || !world.Arena.ShotClear(px, py, ex, ey))
             {
                 // Walk around walls toward the nearest enemy; straight at it when the path says we're there.
                 (float fx, float fy) = world.PathToNearestEnemy(px, py);
-                commands[p] = fx == 0f && fy == 0f ? new PlayerCommand(tx, ty, 0f, 0f, 0u) : new PlayerCommand(fx, fy, 0f, 0f, 0u);
+                commands[p] = fx == 0f && fy == 0f ? new PlayerCommand(tx, ty, aimX, aimY, 0u) : new PlayerCommand(fx, fy, aimX, aimY, 0u);
             }
-            else if (d < range * 0.35f) commands[p] = new PlayerCommand(-tx, -ty, 0f, 0f, 0u);
-            else commands[p] = new PlayerCommand(-ty * side, tx * side, 0f, 0f, 0u); // strafe
+            else if (d < range * 0.35f) commands[p] = new PlayerCommand(-tx, -ty, aimX, aimY, 0u);
+            else commands[p] = new PlayerCommand(-ty * side, tx * side, aimX, aimY, 0u); // strafe
         }
     }
 

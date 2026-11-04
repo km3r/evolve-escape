@@ -14,7 +14,9 @@ internal sealed record ContentRegistries(
     IReadOnlyList<StatusDef> Statuses,
     IReadOnlyList<ElementDef> Elements,
     CameraRulesDef Camera,
+    CombatRulesDef Combat,
     IReadOnlyList<WaveTypeDef> WaveTypes,
+    IReadOnlyList<CompiledStatusLogic?> StatusLogics,
     PluginRegistry Plugins);
 
 /// <summary>A wave resolved at load time: its type, objective plug-in with checked parameters, and spawn pool.</summary>
@@ -37,6 +39,7 @@ public sealed class ContentSet
     private readonly Dictionary<string, CompiledEffect[]> _itemEffects;
     private readonly Dictionary<string, CompiledWave> _waves;
     private readonly SortedDictionary<string, ArenaDef> _arenas;
+    private readonly IReadOnlyList<CompiledStatusLogic?> _statusLogics;
 
     internal ContentSet(ContentRegistries registries, IReadOnlyList<string> packs, SortedDictionary<string, WeaponDef> weapons,
                         SortedDictionary<string, EnemyDef> enemies, SortedDictionary<string, ItemDef> items,
@@ -48,6 +51,8 @@ public sealed class ContentSet
         Elements = registries.Elements;
         Plugins = registries.Plugins;
         Camera = registries.Camera;
+        Combat = registries.Combat;
+        _statusLogics = registries.StatusLogics;
         Packs = packs;
         _weapons = weapons;
         _enemies = enemies;
@@ -112,6 +117,9 @@ public sealed class ContentSet
     /// <summary>Camera framing and hard-wall rules.</summary>
     public CameraRulesDef Camera { get; }
 
+    /// <summary>Aiming rules (fallback rate, grace, deadzone).</summary>
+    public CombatRulesDef Combat { get; }
+
     /// <summary>The plug-ins this content was validated against (verbs, later behaviours and objectives).</summary>
     public PluginRegistry Plugins { get; }
 
@@ -125,6 +133,12 @@ public sealed class ContentSet
     public bool HasWeapon(string id) => _weapons.ContainsKey(id);
     public bool HasEnemy(string id) => _enemies.ContainsKey(id);
     public bool HasItem(string id) => _items.ContainsKey(id);
+
+    /// <summary>A status's logic plug-in with its parameters, or null.</summary>
+    public CompiledStatusLogic? StatusLogic(int statusIndex) => _statusLogics[statusIndex];
+
+    /// <summary>The status index an element applies on hit (§4.3), or -1.</summary>
+    public int ElementStatus(ElementDef element) => element.Status != null ? StatusIndex(element.Status) : -1;
 
     /// <summary>Position of a status in <see cref="Statuses"/>, or -1.</summary>
     public int StatusIndex(string id) => _statusIndex.TryGetValue(id, out int i) ? i : -1;

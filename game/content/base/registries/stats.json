@@ -6,10 +6,10 @@
   },
   "stats": [
     { "id": "stat/max-hp", "display": "Max HP", "format": "flat", "default": 100, "min": 1, "max": 100000, "group": "survival", "order": 10, "role": "maxHp" },
-    { "id": "stat/hp-regen", "display": "HP Regen", "format": "perSecond", "default": 0, "min": 0, "max": 1000, "group": "survival", "order": 11 },
+    { "id": "stat/hp-regen", "display": "HP Regen", "format": "perSecond", "default": 0, "min": 0, "max": 1000, "group": "survival", "order": 11, "role": "hpRegen" },
     { "id": "stat/lifesteal", "display": "Lifesteal", "format": "percent", "default": 0, "min": 0, "max": 1, "group": "survival", "order": 12 },
     { "id": "stat/armor", "display": "Armor", "format": "flat", "default": 0, "min": -50, "max": 1000, "group": "survival", "order": 13, "role": "armor" },
-    { "id": "stat/dodge", "display": "Dodge", "format": "percent", "default": 0, "min": 0, "max": 0.6, "group": "survival", "order": 14 },
+    { "id": "stat/dodge", "display": "Dodge", "format": "percent", "default": 0, "min": 0, "max": 0.6, "group": "survival", "order": 14, "role": "dodge" },
 
     { "id": "stat/damage", "display": "Damage", "format": "percent", "default": 0, "min": -0.9, "max": 100, "group": "offense", "order": 20, "role": "damage" },
     { "id": "stat/firearm-damage", "display": "Firearm damage", "format": "percent", "default": 0, "min": -0.9, "max": 100, "group": "offense", "order": 21, "role": "familyDamage", "familyTag": "family:firearm" },

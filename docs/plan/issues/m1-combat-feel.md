@@ -21,15 +21,15 @@ M0 left two gaps that M1 has to fill: the world has no player HP, no enemy movem
 |---|---|---|---|---|
 | 1 | Slice content specs + M1 QA plan | HITL | — | In progress (own session) |
 | 2 | Arenas as data, pathfinding, collision grid | AFK | — | **Done** 2026-11-03 (`arenas/` kind, Cellblock A; flow field + dynamic cells; grid = brute force; crowd sim 0.80 → 0.28 ms/tick; walls block shots and auto targeting) |
-| 3 | Player HP, contact damage, out and restart (solo) | AFK | 2 | — |
+| 3 | Player HP, contact damage, out and restart (solo) | AFK | 2 | **Done** 2026-11-04 (HP/regen/clamp, contact cooldown, armor/dodge/god, out fails the wave, corner panels, restart; bot runs report deaths) |
 | 4 | Dash with i-frames; hit vs zone damage | AFK | 3 | — |
 | 5 | Four weapon slots per player | AFK | — | **Done** 2026-11-03 (loadouts in setup, console `give`/`drop weapon`; per-weapon cooldowns; events name the weapon; orbit vs held display) |
-| 6 | Aiming states | AFK | 5 | — |
+| 6 | Aiming states | AFK | 5 | **Done** 2026-11-04 (aiming/grace/focus/fallback in the sim, `registries/combat.json`; `"if": {"aimed": true}` for unique effects; hybrids; bots aim; aim indicator) |
 | 7 | Enemy behaviour plug-ins + telegraphs; Lunger | AFK | 2, 3 | — |
 | 8 | Enemies: Bloater, Brute | AFK | 7 | — |
 | 9 | Enemies: Guard, Sniper drone (enemy bullets) | AFK | 7 | — |
 | 10 | Enemies: Sentry, Shield projector (enemy shields) | AFK | 7 | — |
-| 11 | Statuses: Cryo, Shock, Toxic | AFK | 2 | — |
+| 11 | Statuses: Cryo, Shock, Toxic | AFK | 2 | **Done** 2026-11-04 (chill/freeze, jolt chain, corrode shred; statuses on hit per interactions.md §4.3 (Proposed); `IStatusLogic` plug-ins; resist by tag) |
 | 12 | Reactions part 1: registry, cooldowns, Shatter, Combust, Thermal shock | AFK | 11 | — |
 | 13 | Reactions part 2: Conduct, Overload, Frostbite | AFK | 10, 12 | — |
 | 14 | Weapons: Railgun, Flare Pistol | AFK | 1, 6 | — |

@@ -67,6 +67,7 @@ static int Smoke(string[] args)
 
     WorldSetup setup = DemoScenes.CrawlerRing();
     var session = new RunSession(content, setup, new RunSessionOptions { CrashDirectory = CrashDir(contentRoot) });
+    session.Console("god on"); // the smoke check is about content and replays, not survival (recorded, so it replays)
     var commands = new PlayerCommand[SimConstants.MaxPlayers];
     int kills = 0, creditedToP1 = 0;
     for (int t = 0; t < 20 * SimConstants.TickRate; t++)

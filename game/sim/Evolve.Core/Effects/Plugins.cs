@@ -111,6 +111,7 @@ public sealed class PluginRegistry
 {
     private readonly SortedDictionary<string, IEffectVerb> _verbs = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, IObjectiveType> _objectives = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, IStatusLogic> _statusLogics = new(StringComparer.Ordinal);
 
     /// <summary>A registry with the core plug-ins.</summary>
     public static PluginRegistry CreateDefault()
@@ -129,6 +130,12 @@ public sealed class PluginRegistry
     public void AddVerb(IEffectVerb verb) => AddTo(_verbs, verb.Id, "verb/", verb);
 
     public void AddObjective(IObjectiveType objective) => AddTo(_objectives, objective.Id, "objective/", objective);
+
+    public void AddStatusLogic(IStatusLogic logic) => AddTo(_statusLogics, logic.Id, "status-logic/", logic);
+
+    public bool TryGetStatusLogic(string id, out IStatusLogic logic) => _statusLogics.TryGetValue(id, out logic!);
+
+    public IEnumerable<IStatusLogic> StatusLogics => _statusLogics.Values;
 
     public bool TryGetVerb(string id, out IEffectVerb verb) => _verbs.TryGetValue(id, out verb!);
     public bool TryGetObjective(string id, out IObjectiveType objective) => _objectives.TryGetValue(id, out objective!);
@@ -152,5 +159,7 @@ public sealed class CorePlugins : IPluginModule
     {
         registry.AddVerb(new ApplyStatusVerb());
         registry.AddObjective(new SurviveObjective());
+        registry.AddStatusLogic(new FreezeLogic());
+        registry.AddStatusLogic(new ChainLogic());
     }
 }

@@ -80,6 +80,7 @@ public static class ContentLoader
         var statusDefs = new List<(StatusDef Status, string File)>();
         var elementDefs = new List<(ElementDef Element, string File)>();
         var camera = new CameraRulesDef();
+        var combat = new CombatRulesDef();
         var loadedPacks = new List<string>();
 
         // Pass 1: packs, registries and raw content.
@@ -128,6 +129,16 @@ public static class ContentLoader
             {
                 StatusRegistryDef? reg = Read<StatusRegistryDef>(statusesPath, root, report);
                 if (reg != null) foreach (StatusDef s in reg.Statuses) statusDefs.Add((s, Rel(root, statusesPath)));
+            }
+
+            string combatPath = Path.Combine(packDir, "registries", "combat.json");
+            if (File.Exists(combatPath) && Read<CombatRulesDef>(combatPath, root, report) is CombatRulesDef cr)
+            {
+                combat = cr; // later packs replace it
+                string rel = Rel(root, combatPath);
+                if (cr.AimFallbackRate is < 0f or > 1f) report.Error(rel, "aimFallbackRate", "must be between 0 and 1");
+                if (cr.AimGraceTicks < 0) report.Error(rel, "aimGraceTicks", "must be >= 0");
+                if (cr.AimDeadzone is < 0f or >= 1f) report.Error(rel, "aimDeadzone", "must be in [0, 1)");
             }
 
             string cameraPath = Path.Combine(packDir, "registries", "camera.json");
@@ -205,6 +216,9 @@ public static class ContentLoader
         int nextEffectKey = 0;
         var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report);
         List<WaveTypeDef> waveTypes = BuildWaveTypes(waveTypeDefs, plugins, report);
+        var statusFiles = new Dictionary<string, string>();
+        foreach ((StatusDef st, string f) in statusDefs) statusFiles.TryAdd(st.Id, f);
+        CompiledStatusLogic?[] statusLogics = statuses.Select(st => CompileStatusLogic(st, statusFiles[st.Id], effectCtx)).ToArray();
         foreach (ArenaDef a in arenas.Values) ValidateArena(a, arenaFiles[a.Id], camera, report);
         var compiledWaves = new List<CompiledWave>();
         foreach (WaveDef w in waves.Values)
@@ -214,6 +228,7 @@ public static class ContentLoader
         {
             ValidateWeapon(w, weaponFiles[w.Id], tags, weapons, report);
             effects[w.Id] = CompileEffects(w.Effects, w.Id, weaponFiles[w.Id], effectCtx, ref nextEffectKey);
+            CheckOwnElementStatus(w, effects[w.Id], weaponFiles[w.Id], elements, report);
         }
         foreach (EnemyDef e in enemies.Values) ValidateEnemy(e, enemyFiles[e.Id], tags, report);
         foreach (ItemDef i in items.Values)
@@ -223,11 +238,49 @@ public static class ContentLoader
         }
 
         if (report.HasErrors) return new LoadResult(null, report);
-        var registries = new ContentRegistries(tags, stats, statuses, elements, camera, waveTypes, plugins);
+        var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
         return new LoadResult(new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs)), report);
     }
 
     private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> KnownIds, PluginRegistry Plugins, ValidationReport Report);
+
+    private static CompiledStatusLogic? CompileStatusLogic(StatusDef s, string file, EffectCompileContext ctx)
+    {
+        if (s.Logic == null) return null;
+        string field = $"statuses[{s.Id}].logic";
+        if (!ctx.Plugins.TryGetStatusLogic(s.Logic.Use, out IStatusLogic logic))
+        {
+            ctx.Report.Error(file, $"{field}.use", $"unknown status logic '{s.Logic.Use}' (known: {string.Join(", ", ctx.Plugins.StatusLogics.Select(l => l.Id))})");
+            return null;
+        }
+        try
+        {
+            object? p = JsonSerializer.Deserialize(JsonSerializer.SerializeToElement(s.Logic.Params, Json), logic.ParamsType, Json);
+            if (p == null) return null;
+            logic.Validate(p, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, field));
+            return new CompiledStatusLogic(logic, p);
+        }
+        catch (JsonException ex)
+        {
+            ctx.Report.Error(file, field, $"{logic.Id}: {CleanMessage(ex.Message)}");
+            return null;
+        }
+    }
+
+    /// <summary>interactions.md §4.3 lint: a weapon's own element status is applied by the element; listing it again double-dips.</summary>
+    private static void CheckOwnElementStatus(WeaponDef w, CompiledEffect[] effects, string file, List<ElementDef> elements, ValidationReport report)
+    {
+        if (w.Stats.StatusStacks is < 1) report.Error(file, "stats.statusStacks", "must be >= 1");
+        if (w.Stats.StatusEvery < 1) report.Error(file, "stats.statusEvery", "must be >= 1");
+        var own = elements.Where(e => e.Status != null && w.Tags.Contains(e.Tag)).Select(e => e.Status!).ToHashSet();
+        for (int i = 0; i < effects.Length; i++)
+        {
+            if (effects[i].Trigger != EngineTags.OnHit) continue;
+            foreach (CompiledVerbCall call in effects[i].Calls)
+                if (call.Params is Effects.Verbs.ApplyStatusParams p && own.Contains(p.Status))
+                    report.Error(file, "effects", $"{p.Status} is this weapon's element status, which every hit applies already (interactions.md §4.3); remove the explicit effect");
+        }
+    }
 
     private static List<WaveTypeDef> BuildWaveTypes(List<(WaveTypeDef Type, string File)> defs, PluginRegistry plugins, ValidationReport report)
     {
@@ -319,6 +372,14 @@ public static class ContentLoader
                 report.Error(file, $"{field}.ticksPerSecond", $"must be 0 or divide {Simulation.SimConstants.TickRate} evenly (e.g. 10)");
             if (s.DamagePerSecond < 0f) report.Error(file, $"{field}.damagePerSecond", "must be >= 0");
             if (s.DamagePerSecond > 0f && s.TicksPerSecond == 0) report.Error(file, $"{field}.ticksPerSecond", "a damaging status needs ticksPerSecond > 0");
+            if (s.StacksPerHit < 1) report.Error(file, $"{field}.stacksPerHit", "must be >= 1");
+            if (s.SlowPerStack is < 0f or > 1f) report.Error(file, $"{field}.slowPerStack", "must be between 0 and 1");
+            if (s.ArmorShredPerStack < 0f) report.Error(file, $"{field}.armorShredPerStack", "must be >= 0");
+            foreach ((string tag, float cap) in s.SlowCaps)
+            {
+                if (!tags.Contains(tag)) report.Error(file, $"{field}.slowCaps", $"unknown tag '{tag}'");
+                if (cap is < 0f or > 1f) report.Error(file, $"{field}.slowCaps", $"{tag}: must be between 0 and 1");
+            }
             valid.Add(s);
         }
         valid.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
@@ -412,6 +473,7 @@ public static class ContentLoader
                 ok = false;
             }
             float chance = fx.If?.Chance ?? 1f;
+            bool? aimedOnly = fx.If?.Aimed;
             if (chance is < 0f or > 1f)
             {
                 ctx.Report.Error(file, $"{field}.if.chance", "must be between 0 and 1");
@@ -452,7 +514,7 @@ public static class ContentLoader
                 if (ctx.Report.ErrorCount != before) ok = false;
                 calls.Add(new CompiledVerbCall(verb, parameters));
             }
-            if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray()));
+            if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray(), aimedOnly));
         }
         return result.ToArray();
     }

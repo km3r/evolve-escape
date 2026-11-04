@@ -129,6 +129,9 @@ public sealed class SlotRouter
         Note($"{device} reconnected: P{slot + 1} back{(Paused ? "" : ", resuming")}");
     }
 
+    /// <summary>Right-stick deadzone for pads (from <c>registries/combat.json</c>; a per-player setting later).</summary>
+    public float AimDeadzone { get; set; } = InputMapping.AimDeadzone;
+
     /// <summary>Commands for all 4 slots. Unassigned or disconnected slots send nothing.</summary>
     public void Gather(Func<DeviceId, DeviceState> readDevice, Span<PlayerCommand> commands)
     {
@@ -141,7 +144,7 @@ public sealed class SlotRouter
                 continue;
             }
             DeviceState s = readDevice(d.Value);
-            commands[i] = d.Value.Kind == DeviceKind.Pad ? InputMapping.FromPad(s) : InputMapping.FromKeyboardMouse(s);
+            commands[i] = d.Value.Kind == DeviceKind.Pad ? InputMapping.FromPad(s, AimDeadzone) : InputMapping.FromKeyboardMouse(s);
         }
     }
 

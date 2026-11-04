@@ -44,6 +44,8 @@ pwsh game/tools/bench.ps1 -Smoke                                              # 
 - A sim crash writes a crash bundle (`crash.log` + `replay.json`): the client writes it to `%APPDATA%/Godot/app_userdata/Evolve/crashes/`, the runner to `game/build/crashes/`. Exit code 3.
 - Content is found next to the exe (exported builds) or in `game/content/` (editor runs, runner), unless `--content` is given.
 - Invalid content: dev builds show the error list and don't start (headless: exit 2); release builds load the last valid content (cached after every good load) and log why.
+- Aimed weapons: right stick aims (full rate along the stick); let go and they keep the last direction for a 12-tick grace, RT holds it (focus), then they auto-fire at the nearest enemy at 45% rate (fallback). Mouse aims only while the left button is held. Numbers: `content/base/registries/combat.json`.
+- Joined play: Cellblock A with the placeholder wave; HP in the corner panel; at 0 HP (or when the wave ends) A / Enter restarts with a new seed.
 - Controls: pad LT dash, RT focus/fire, LB interact, RB reserved; keyboard WASD, Space dash, E interact, mouse aims while the left button is held. An unplugged pad pauses until it reconnects.
 - Effects: weapon and item `effects` run through the deferred queue (depth limit 3, 2,000 events per tick, the rest carry over). Verbs are plug-ins registered by ID (`Effects/Plugins.cs`, `CorePlugins`).
 - Camera: framing and the hard wall live in the sim (`CameraRules`, numbers in `content/base/registries/camera.json`); the client only eases toward the sim's frame.

@@ -10,6 +10,10 @@ public enum SimEventType : byte
     Kill,
     /// <summary>Status damage (a DoT tick). Owner = player slot with credit for it, EntityId = enemy id, Amount = damage.</summary>
     StatusTick,
+    /// <summary>A player took damage. Owner = player slot, EntityId = enemy id (-1 = none), Amount = damage after armor (0 = dodged or god mode).</summary>
+    PlayerHurt,
+    /// <summary>A player went out (0 HP). Owner = player slot, EntityId = the enemy that did it (-1 = none).</summary>
+    PlayerOut,
 }
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>

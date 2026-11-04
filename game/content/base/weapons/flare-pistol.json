@@ -1,7 +1,7 @@
 {
   "id": "weapon/flare-pistol",
   "display": "Flare Pistol",
-  "description": "Sets targets burning.",
+  "description": "Sets targets burning (its Thermal element applies burn on every hit).",
   "notes": "Aimed by design (weapons.md #6). Until M1 adds aiming, the M0 world fires every weapon at the nearest enemy.",
   "tags": ["mode:aimed", "family:firearm", "delivery:projectile", "element:thermal", "tier:1"],
   "stats": {
@@ -11,8 +11,5 @@
     "projectileSpeed": 18,
     "procCoefficient": 1.0
   },
-  "effects": [
-    { "on": "trigger:on-hit", "do": [ { "verb": "verb/apply-status", "status": "status/burn", "stacks": 1 } ] }
-  ],
   "price": 14
 }

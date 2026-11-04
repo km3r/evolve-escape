@@ -10,7 +10,7 @@ public readonly record struct CompiledVerbCall(IEffectVerb Verb, object Params);
 /// <see cref="Key"/> is unique across all loaded content (no-self-trigger rule); <see cref="SourceId"/> is the
 /// content item it came from, e.g. <c>weapon/flare-pistol</c>.
 /// </summary>
-public sealed record CompiledEffect(int Key, string SourceId, string Trigger, float Chance, CompiledVerbCall[] Calls);
+public sealed record CompiledEffect(int Key, string SourceId, string Trigger, float Chance, CompiledVerbCall[] Calls, bool? Aimed = null);
 
 public readonly record struct ProcLogEntry(int Tick, int Depth, string Text);
 

@@ -53,6 +53,9 @@ public partial class Main : Node3D
     private Label _hud = null!;
     private DebugOverlay _overlay = null!;
     private ConsoleView _console = null!;
+    private PlayerPanels _panels = null!;
+    private ulong _runSeed = 1;
+    private bool _prevRestart;
     private BenchRecorder? _bench;
     private string _benchLabel = "bench", _benchOut = "";
     private Rid _viewportRid;
@@ -89,7 +92,10 @@ public partial class Main : Node3D
 
         _view = new WorldView(this, _content);
         _input = new GodotInput { CursorDirectionForSlot = CursorDirection };
+        _input.Router.AimDeadzone = _content.Combat.AimDeadzone;
         _hud = Hud.Create(this);
+        _hud.Position = new Vector2(64, 76); // below the P1 corner panel
+        _panels = new PlayerPanels(this);
         _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);
         _console = new ConsoleView(this, RunConsole);
         _viewportRid = GetViewport().GetViewportRid();
@@ -146,6 +152,11 @@ public partial class Main : Node3D
         }
 
         if (_mode == Mode.Playing) _input.Poll();
+        if (_mode == Mode.Playing && RunOver(out _) && RestartPressed())
+        {
+            _runSeed++;
+            StartRun(_input.Router.JoinedCount, Mode.Playing); // same players, new seed
+        }
         bool paused = _mode == Mode.Playing && _input.Router.Paused;
 
         World? world = _session?.World ?? _replayWorld ?? _crowdWorld;
@@ -169,6 +180,7 @@ public partial class Main : Node3D
         _view.Render(world, (float)(_accumulator / SimConstants.TickSeconds), (float)delta);
         double uploadMs = System.Diagnostics.Stopwatch.GetElapsedTime(r0).TotalMilliseconds;
         _overlay.Update(world);
+        _panels.Update(world);
         UpdateHud();
         MaybeScreenshot();
 
@@ -181,6 +193,31 @@ public partial class Main : Node3D
                 world.Enemies.Length, world.Projectiles.Length);
             if (_bench.Done) FinishBench();
         }
+    }
+
+    /// <summary>Solo (and for now co-op): the run ends when everyone is out or the wave is over.</summary>
+    private bool RunOver(out string why)
+    {
+        why = "";
+        if (_session == null) return false;
+        World w = _session.World;
+        bool anyUp = false;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) anyUp |= w.IsActive(p) && !w.IsOut(p);
+        if (!anyUp) why = "RUN OVER: everyone is out";
+        else if (w.Wave is WaveView wave && wave.Status != Evolve.Core.Encounters.ObjectiveStatus.Running)
+            why = wave.Status == Evolve.Core.Encounters.ObjectiveStatus.Success ? "WAVE CLEARED" : $"WAVE FAILED: {wave.Text}";
+        return why != "";
+    }
+
+    /// <summary>A or Start on any pad, or Enter (edge-triggered).</summary>
+    private bool RestartPressed()
+    {
+        bool down = Input.IsPhysicalKeyPressed(Key.Enter);
+        foreach (int pad in Input.GetConnectedJoypads())
+            down |= Input.IsJoyButtonPressed(pad, JoyButton.A) || Input.IsJoyButtonPressed(pad, JoyButton.Start);
+        bool pressed = down && !_prevRestart;
+        _prevRestart = down;
+        return pressed;
     }
 
     private DebugResult RunConsole(string line) => _session != null
@@ -226,6 +263,7 @@ public partial class Main : Node3D
         _mode = mode;
         WorldSetup setup = DemoScenes.CrawlerRing() with
         {
+            Seed = _runSeed,
             PlayerCount = players,
             PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray(),
             PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
@@ -237,6 +275,7 @@ public partial class Main : Node3D
         else if (_arenaId != null)
             setup = setup with { Arena = _arenaId };
         _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
+        if (mode == Mode.Demo) _session.Console("god on"); // scripted demo for screenshots: P1 must not die
     }
 
     /// <summary>One sim tick in the current mode. Returns false when there is nothing more to step.</summary>
@@ -345,6 +384,7 @@ public partial class Main : Node3D
             foreach (string line in r.Log.TakeLast(4)) sb.AppendLine("  " + line);
         }
         if (_session?.World.Wave is WaveView wave) sb.Insert(0, wave.Text + "\n");
+        if (_mode == Mode.Playing && RunOver(out string why)) sb.Insert(0, why + "  (A / Enter: restart)\n");
         _hud.Text = sb.ToString().Replace("\r\n", "\n"); // Godot treats '\r' as a line break too
     }
 
@@ -371,6 +411,7 @@ public partial class Main : Node3D
         GD.Print($"SELFTEST runtime: {RuntimeInformation.FrameworkDescription} | content {content.Fingerprint}");
         WorldSetup setup = DemoScenes.CrawlerRing();
         var session = new RunSession(content, setup);
+        session.Console("god on"); // checks content and replays, not survival
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         int kills = 0;
         for (int t = 0; t < 20 * SimConstants.TickRate; t++)

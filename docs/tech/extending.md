@@ -36,11 +36,12 @@ Overriding base content from another pack: the same `id` plus `"override": true`
 |---|---|---|---|
 | **Tag** | `registries/tags.json` | `{ "namespace": "element", "values": [ { "id": "sonic", "description": "…" } ] }` | A later pack may add values to an existing namespace. Tags are closed: content can't use a tag that isn't registered |
 | **Stat** | `registries/stats.json` | `id`, `display`, `format`, `default`, `min`, `max`, `stacking`, `group`, `order` | The UI lists stats from the registry, so a new stat shows up in the F3 overlay by itself. `role` only when the engine itself must find it (damage, crit, …): one stat per role |
-| **Status** | `registries/statuses.json` | `id`, `display`, `element` (tag), `maxStacks`, `durationSeconds`, `ticksPerSecond` (divides 60), `damagePerSecond` | Follows the shared rules: one slot per enemy, refresh plus stack up to the cap, per-stack owner and snapshot, DoT kill credit. `ContractTests.EveryStatus_…` checks each one |
-| **Element** | `registries/elements.json` | `id` (`element/<name>`), `tag` (`element:<name>`), `display`, `status`, `color` | The color drives projectile cores and status tints in the client. Reactions: TBD in M1 (`registries/reactions.json`) |
+| **Status** | `registries/statuses.json` | `id`, `display`, `element` (tag), `maxStacks`, `durationSeconds`; optional `ticksPerSecond` (divides 60) + `damagePerSecond`, `stacksPerHit`, `slowPerStack` + `slowCaps` by tag, `armorShredPerStack`, `logic` (`{ "use": "status-logic/…", …params }`) | Follows the shared rules: one slot per enemy, refresh plus stack up to the cap, per-stack owner and snapshot, DoT kill credit. `ContractTests.EveryStatus_…` checks each one |
+| **Element** | `registries/elements.json` | `id` (`element/<name>`), `tag` (`element:<name>`), `display`, `status`, `color` | Every hit with that element tag and proc coefficient > 0 applies its `status` (interactions.md §4.3); weapons tune it with `stats.statusStacks` / `stats.statusEvery`, never an explicit effect (that's a load error). The color drives projectile cores and status tints. Reactions: TBD in M1 (`registries/reactions.json`) |
 | **Wave type** | `registries/wave-types.json` | `id`, `display`, `objective` (plug-in ID) | Needs an objective plug-in if no existing one fits (below) |
 | Branch reward, wave modifier, difficulty | `registries/branch-rewards.json` etc. | ADR-0003 §2 | TBD: M3–M4 |
 | Camera rules | `registries/camera.json` | pitch, min/max size, margin, wall inset | One per game; a later pack replaces it |
+| Aiming rules | `registries/combat.json` | `aimFallbackRate`, `aimGraceTicks`, `aimDeadzone` | One per game; a later pack replaces it. Effects that are unique to hand-aiming use `"if": { "aimed": true }` |
 
 ## New mechanics (one plug-in class + data)
 
@@ -55,6 +56,7 @@ Plug-ins live in C# and are registered by ID through an `IPluginModule`. Content
 |---|---|---|---|
 | **Effect verb** | `EffectVerb<TParams>`: `Id`, a parameter record, `Validate` (check IDs with `ParamValidation.HasStatus` / `HasStat` / `HasTag`), `Execute(params, IEffectContext)` | `registry.AddVerb(new MyVerb())` in your module | `"effects": [ { "on": "trigger:on-hit", "if": { "chance": 0.25 }, "do": [ { "verb": "verb/my-verb", "param": 1 } ] } ]` |
 | **Objective type** | `ObjectiveType<TParams>`: a pure `Evaluate(params, ObjectiveContext) → (status, HUD text)` | `registry.AddObjective(...)` | a `wave-types.json` entry pointing at it, then waves of that type |
+| **Status logic** | `StatusLogic<TParams>`: `OnStacksAdded(params, IStatusContext)` (freeze, chain jumps via `ChainHit`) | `registry.AddStatusLogic(...)` | `"logic": { "use": "status-logic/my-rule", ... }` on a status |
 | Enemy behaviour, character mechanic, branch reward, `IBehaviour` | ADR-0003 §5 interfaces | — | TBD: they arrive with M1–M3, using the same pattern |
 
 **Rules for verbs:**

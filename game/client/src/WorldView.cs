@@ -38,6 +38,10 @@ public sealed class WorldView
     private readonly MeshInstance3D[,] _weapons = new MeshInstance3D[SimConstants.MaxPlayers, 8];
     private readonly StandardMaterial3D[] _weaponMats;
     private readonly bool[] _weaponHeld;
+    private readonly bool[] _weaponAimed;
+    private readonly MeshInstance3D[] _aimArrows = new MeshInstance3D[SimConstants.MaxPlayers];
+    private readonly StandardMaterial3D[] _aimBright = new StandardMaterial3D[SimConstants.MaxPlayers];
+    private readonly StandardMaterial3D[] _aimDim = new StandardMaterial3D[SimConstants.MaxPlayers];
     private readonly Color[] _statusColor;
     private readonly Color[] _weaponCore;
     private Node3D? _arena;
@@ -99,10 +103,12 @@ public sealed class WorldView
         // Weapon models (greybox, Q-067): auto weapons orbit the character, aimed and hybrid weapons are held and point.
         _weaponMats = new StandardMaterial3D[content.WeaponList.Count];
         _weaponHeld = new bool[content.WeaponList.Count];
+        _weaponAimed = new bool[content.WeaponList.Count];
         for (int w = 0; w < _weaponMats.Length; w++)
         {
             _weaponMats[w] = new StandardMaterial3D { AlbedoColor = _weaponCore[w].Lerp(new Color(0.55f, 0.57f, 0.6f), 0.35f) };
             _weaponHeld[w] = !System.Linq.Enumerable.Contains(content.WeaponList[w].Tags, EngineTags.ModeAuto);
+            _weaponAimed[w] = _weaponHeld[w];
         }
         var weaponMesh = new BoxMesh { Size = new Vector3(0.18f, 0.18f, 0.6f) };
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -111,6 +117,21 @@ public sealed class WorldView
                 _weapons[p, i] = new MeshInstance3D { Mesh = weaponMesh, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
                 root.AddChild(_weapons[p, i]);
             }
+
+        // Aim indicator (ui-ux priority 3: aimed-weapon state at the character): bright while hand-aiming, dim on fallback.
+        var arrowMesh = new BoxMesh { Size = new Vector3(0.16f, 0.02f, 1.3f) };
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            _aimBright[p] = new StandardMaterial3D { AlbedoColor = PlayerColors[p].Lightened(0.45f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+            _aimDim[p] = new StandardMaterial3D
+            {
+                AlbedoColor = PlayerColors[p].Darkened(0.35f) with { A = 0.45f },
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            };
+            _aimArrows[p] = new MeshInstance3D { Mesh = arrowMesh, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            root.AddChild(_aimArrows[p]);
+        }
 
         var bounds = new Aabb(new Vector3(-60f, -2f, -45f), new Vector3(120f, 6f, 90f)); // fixed: no per-frame AABB rebuild
 
@@ -276,6 +297,22 @@ public sealed class WorldView
             body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : Vector3.One; // flattened while out
         }
 
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            bool hasAimed = false;
+            if (w.IsActive(p) && !w.IsOut(p))
+                for (int i = 0; i < w.WeaponCount(p); i++) hasAimed |= _weaponAimed[w.WeaponAt(p, i).Weapon];
+            MeshInstance3D arrow = _aimArrows[p];
+            arrow.Visible = hasAimed;
+            if (!hasAimed) continue;
+            (float ax, float ay) = w.AimDirection(p);
+            var dir = new Vector3(ax, 0f, -ay);
+            Vector3 feet = _players[p].Position with { Y = 0.04f };
+            arrow.Position = feet + dir * 1.35f;
+            arrow.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up);
+            arrow.MaterialOverride = w.Aim(p) == AimState.Fallback ? _aimDim[p] : _aimBright[p];
+        }
+
         float t = (float)_time;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
@@ -359,8 +396,13 @@ public sealed class WorldView
             b[o + 0] = fz; b[o + 1] = 0f; b[o + 2] = fx; b[o + 3] = cx;
             b[o + 4] = 0f; b[o + 5] = 1f; b[o + 6] = 0f; b[o + 7] = EnemyHeight;
             b[o + 8] = -fx; b[o + 9] = 0f; b[o + 10] = fz; b[o + 11] = -cy;
+            if (e.FrozenTicks > 0)
+            {
+                // Freeze: a pale ice shell (style guide §5), full strength; the walk cycle stops with AnimTicks.
+                sr = 0.82f; sg = 0.95f; sb = 1f; strength = 1f;
+            }
             b[o + 12] = sr; b[o + 13] = sg; b[o + 14] = sb; b[o + 15] = strength;
-            float phase = e.Id * 0.618034f + t * 1.6f;
+            float phase = e.Id * 0.618034f + e.AnimTicks * (1.6f / SimConstants.TickRate); // CPU-driven: freeze stops it
             b[o + 16] = phase - MathF.Floor(phase);
             b[o + 17] = 0f;                                       // bitfield: elite trait etc. (M1)
             b[o + 18] = MathF.Max(0f, 1f - e.SinceHit / 3f);      // hit flash, ~2 frames

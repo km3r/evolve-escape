@@ -18,12 +18,24 @@ public class ContractTests
         ["verb/test-resonate"] = "{\"status\":\"status/resonance\",\"stat\":\"stat/sonic-power\"}",
         ["objective/survive"] = "{\"seconds\":30}",
         ["objective/test-cull"] = "{\"kills\":5}",
+        ["status-logic/freeze"] = "{\"threshold\":5,\"freezeSeconds\":1.5,\"resist\":{\"enemy:boss\":0}}",
+        ["status-logic/chain"] = "{\"radius\":3,\"damageShare\":0.3}",
     };
 
     private static PluginRegistry All => AddonContent.Plugins();
 
     public static IEnumerable<object[]> VerbIds() => All.Verbs.Select(v => new object[] { v.Id });
     public static IEnumerable<object[]> ObjectiveIds() => All.Objectives.Select(o => new object[] { o.Id });
+    public static IEnumerable<object[]> StatusLogicIds() => All.StatusLogics.Select(o => new object[] { o.Id });
+
+    [Theory]
+    [MemberData(nameof(StatusLogicIds))]
+    public void EveryStatusLogic_PassesTheContract(string id)
+    {
+        Assert.True(Samples.TryGetValue(id, out string? sample), $"add a sample parameter object for {id} to ContractTests.Samples");
+        All.TryGetStatusLogic(id, out IStatusLogic logic);
+        Assert.Empty(PluginContracts.CheckStatusLogic(logic, sample!));
+    }
 
     [Theory]
     [MemberData(nameof(VerbIds))]
@@ -125,7 +137,8 @@ public class ContractTests
         if (def.DamagePerSecond > 0f) Assert.Equal(Math.Min(def.TicksPerSecond, def.TicksPerSecond * duration / SimConstants.TickRate), ticks);
 
         w.ApplyStatus(enemy, id, owner: 0, stacks: def.MaxStacks + 3);
-        Assert.Equal(def.MaxStacks, w.StatusStacks(enemy, id));
+        if (def.Logic == null) Assert.Equal(def.MaxStacks, w.StatusStacks(enemy, id));
+        else Assert.InRange(w.StatusStacks(enemy, id), 0, def.MaxStacks); // a logic may consume stacks (freeze)
         Assert.Equal(duration, w.FindEnemy(enemy)?.Status(c.StatusIndex(id))?.RemainingTicks ?? duration);
 
         for (int t = 0; t < duration + 1; t++) w.Step(idle);

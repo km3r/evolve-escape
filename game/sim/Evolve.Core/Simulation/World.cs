@@ -18,6 +18,12 @@ public struct EnemyState
     public float X, Y, PrevX, PrevY, Hp;
     /// <summary>Ticks since the last hit (hit flash).</summary>
     public int SinceHit;
+    /// <summary>Ticks until its contact damage can hit again.</summary>
+    public int ContactCooldown;
+    /// <summary>Ticks left frozen (no movement, no attacks, animation stopped).</summary>
+    public int FrozenTicks;
+    /// <summary>Animation clock in ticks; stops while frozen (the client's walk cycle reads it).</summary>
+    public int AnimTicks;
     internal bool Dead;
     /// <summary>One slot per status (index = <see cref="ContentSet.Statuses"/>), allocated on the first status.</summary>
     internal StatusSlot?[]? Statuses;
@@ -29,6 +35,13 @@ public struct EnemyState
     /// <summary>Stacks of a status on this enemy (0 if none).</summary>
     public readonly int StatusStacks(int statusIndex) => Status(statusIndex)?.Stacks.Count ?? 0;
 }
+
+/// <summary>
+/// How a player's aimed weapons fire this tick (combat-and-controls.md "Aiming"): <see cref="Aiming"/> (stick past the
+/// deadzone, or LMB held), <see cref="Grace"/> (just let go), <see cref="Focus"/> (RT held, stick idle: last direction),
+/// <see cref="Fallback"/> (auto targeting at the fallback rate, no unique effects).
+/// </summary>
+public enum AimState : byte { Fallback, Aiming, Grace, Focus }
 
 /// <summary>One weapon in a player's loadout.</summary>
 public struct WeaponSlot
@@ -49,6 +62,8 @@ public struct ProjectileState
     public int Owner;
     /// <summary>Index into <see cref="ContentSet.WeaponList"/>; damage is resolved on hit with the owner's stats.</summary>
     public int Weapon;
+    /// <summary>Fired by hand (aiming, grace or focus): aimed-only effects can trigger on its hits.</summary>
+    public bool Aimed;
     internal bool Dead;
 }
 
@@ -81,6 +96,13 @@ public sealed class World
     private readonly bool[] _active = new bool[SimConstants.MaxPlayers];
     private readonly bool[] _out = new bool[SimConstants.MaxPlayers];
     private readonly bool[] _god = new bool[SimConstants.MaxPlayers];
+    private readonly float[] _hp = new float[SimConstants.MaxPlayers];
+    private readonly AimState[] _aim = new AimState[SimConstants.MaxPlayers];
+    private readonly float[] _aimX = new float[SimConstants.MaxPlayers];
+    private readonly float[] _aimY = new float[SimConstants.MaxPlayers];
+    private readonly int[] _aimIdle = new int[SimConstants.MaxPlayers];
+    private readonly SortedDictionary<int, int>[] _statusHitCount = new SortedDictionary<int, int>[SimConstants.MaxPlayers];
+    private readonly StatusRunner _statusRunner;
     private readonly float[] _x = new float[SimConstants.MaxPlayers];
     private readonly float[] _y = new float[SimConstants.MaxPlayers];
     private readonly float[] _prevX = new float[SimConstants.MaxPlayers];
@@ -123,6 +145,7 @@ public sealed class World
 
         Rng = new RngStreams(setup.Seed);
         _runner = new EffectRunner(this);
+        _statusRunner = new StatusRunner(this);
         _camera = new CameraRules(content.Camera);
         if (setup.Arena != null && !content.HasArena(setup.Arena)) throw new ArgumentException($"unknown arena '{setup.Arena}'", nameof(setup));
         _arena = setup.Arena != null ? ArenaLayout.From(content.Arena(setup.Arena)) : ArenaLayout.OpenFloor(_camera);
@@ -146,6 +169,7 @@ public sealed class World
             _modifiers[p] = [];
             _itemEffects[p] = [];
             _loadout[p] = [];
+            _statusHitCount[p] = [];
             _lastHitWeapon[p] = -1;
         }
         for (int p = 0; p < setup.PlayerCount; p++)
@@ -164,6 +188,9 @@ public sealed class World
             _y[p] = _prevY[p] = sy;
             if (p < setup.PlayerItems.Length)
                 foreach (string itemId in setup.PlayerItems[p]) GiveItem(p, itemId);
+            _hp[p] = MaxHp(p);
+            _aimY[p] = 1f;
+            _aimIdle[p] = int.MaxValue / 2; // never aimed yet: no grace
         }
         foreach (EnemySpawn spawn in setup.Enemies) SpawnEnemy(spawn.Enemy, spawn.X, spawn.Y);
         if (setup.Wave != null)
@@ -297,7 +324,55 @@ public sealed class World
     }
 
     /// <summary>Mark a player out (or back in). Revives arrive in M5; tests and the debug console use this.</summary>
-    public void SetPlayerOut(int slot, bool isOut) => _out[slot] = isOut && _active[slot];
+    public void SetPlayerOut(int slot, bool isOut)
+    {
+        _out[slot] = isOut && _active[slot];
+        if (!_out[slot] && _active[slot] && _hp[slot] <= 0f) _hp[slot] = MaxHp(slot); // brought back (debug; revives in M5)
+    }
+
+    /// <summary>The player's aim state this tick (aimed weapons).</summary>
+    public AimState Aim(int slot) => _aim[slot];
+
+    /// <summary>The player's last aim direction (unit vector).</summary>
+    public (float X, float Y) AimDirection(int slot) => (_aimX[slot], _aimY[slot]);
+
+    /// <summary>A player's current HP.</summary>
+    public float Hp(int slot) => _hp[slot];
+
+    /// <summary>A player's max HP (the role:MaxHp stat; 100 if no pack defines one).</summary>
+    public float MaxHp(int slot)
+    {
+        StatDef? stat = _content.Stats.ByRole(StatRole.MaxHp);
+        return stat != null ? MathF.Max(1f, PlayerStat(slot, stat).Value) : 100f;
+    }
+
+    /// <summary>
+    /// Damage a player (enemy attacks, hazards, tests). Armor and dodge apply, god mode takes nothing. At 0 HP the player
+    /// is out. Returns the damage dealt.
+    /// </summary>
+    public float DamagePlayer(int slot, float amount, int sourceEnemyId = -1)
+    {
+        if (!_active[slot] || _out[slot] || amount <= 0f) return 0f;
+        float dealt = 0f;
+        StatDef? dodge = _content.Stats.ByRole(StatRole.Dodge), armor = _content.Stats.ByRole(StatRole.Armor);
+        float dodgeChance = dodge != null ? PlayerStat(slot, dodge).Value : 0f;
+        bool dodged = dodgeChance > 0f && Rng.System(RngSystem.Combat).NextFloat() < dodgeChance;
+        if (!_god[slot] && !dodged)
+        {
+            dealt = amount * DamageFormula.ArmorFactor(_content.Stats, armor != null ? PlayerStat(slot, armor).Value : 0f);
+            dealt = MathF.Min(dealt, _hp[slot]); // report HP actually lost, not overkill
+            _hp[slot] -= dealt;
+        }
+        _events.Add(new SimEvent(SimEventType.PlayerHurt, slot, sourceEnemyId, _x[slot], _y[slot], dealt));
+        if (_hp[slot] <= 0f)
+        {
+            _hp[slot] = 0f;
+            _out[slot] = true;
+            _events.Add(new SimEvent(SimEventType.PlayerOut, slot, sourceEnemyId, _x[slot], _y[slot], 0f));
+            if (ProcLog.Enabled) ProcLog.Add(Tick, 0, Fmt($"{PlayerName(slot)} is out (enemy#{sourceEnemyId})"));
+        }
+        return dealt;
+    }
 
     /// <summary>Teleport a player (debug console, tests). The arena bounds still apply; the camera wall applies from the next move.</summary>
     public void SetPlayerPosition(int slot, float x, float y)
@@ -352,6 +427,12 @@ public sealed class World
     {
         int s = _content.StatusIndex(statusId);
         if (s < 0) throw new ArgumentException($"unknown status '{statusId}'", nameof(statusId));
+        return ApplyStatus(enemyId, s, owner, stacks, weapon, null);
+    }
+
+    /// <summary>Apply a status by index; <paramref name="cause"/> is the hit that applied it (status logic sees it).</summary>
+    private bool ApplyStatus(int enemyId, int s, int owner, int stacks, int weapon, EffectEvent? cause)
+    {
         if (!_enemyIndexById.TryGetValue(enemyId, out int index)) return false;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
         if (e.Dead) return false;
@@ -373,8 +454,83 @@ public sealed class World
             added++;
         }
         if (ProcLog.Enabled)
-            ProcLog.Add(Tick, _runner.CurrentDepth, Fmt($"{PlayerName(owner)} applies {def.Id} +{added} → enemy#{enemyId} ({slot.StackList.Count}/{def.MaxStacks} stacks, {dps:0.##}/s each)"));
+            ProcLog.Add(Tick, cause?.Depth ?? _runner.CurrentDepth, Fmt($"{PlayerName(owner)} applies {def.Id} +{added} → enemy#{enemyId} ({slot.StackList.Count}/{def.MaxStacks} stacks, {dps:0.##}/s each)"));
+        if (added > 0 && _content.StatusLogic(s) is CompiledStatusLogic logic)
+            _statusRunner.Run(logic, index, s, owner, weapon, cause);
         return true;
+    }
+
+    /// <summary>
+    /// interactions.md §4.3: a hit carrying an element applies that element's status (from the element registry) when its
+    /// proc coefficient is above 0. Stacks = the weapon's <c>statusStacks</c> or the status's <c>stacksPerHit</c>;
+    /// <c>statusEvery</c> throttles it per weapon. The coefficient gates, it doesn't scale.
+    /// </summary>
+    private void ApplyElementStatus(int enemyId, int owner, int weapon, in EffectEvent hit)
+    {
+        if (owner < 0 || weapon < 0 || hit.ProcCoefficient <= 0f) return;
+        if (_content.WeaponElement(weapon) is not ElementDef element) return;
+        int s = _content.ElementStatus(element);
+        if (s < 0) return;
+        WeaponStatsDef ws = _content.WeaponList[weapon].Stats;
+        if (ws.StatusEvery > 1)
+        {
+            int n = _statusHitCount[owner].GetValueOrDefault(weapon) + 1;
+            _statusHitCount[owner][weapon] = n;
+            if (n % ws.StatusEvery != 0) return;
+        }
+        ApplyStatus(enemyId, s, owner, ws.StatusStacks ?? _content.Statuses[s].StacksPerHit, weapon, hit);
+    }
+
+    /// <summary>The follow-up stacks a status logic asked for (chain jumps): damage, element status, kill. Runs from the queue.</summary>
+    private void ApplyFollowUpHit(in EffectEvent ev)
+    {
+        if (!_enemyIndexById.TryGetValue(ev.Target, out int index)) return;
+        ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
+        if (e.Dead) return;
+        float dmg = ev.FollowUpDamage * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
+        e.Hp -= dmg;
+        e.SinceHit = 0;
+        _events.Add(new SimEvent(SimEventType.Hit, ev.Source, e.Id, e.X, e.Y, dmg, ev.Weapon));
+        if (ProcLog.Enabled) ProcLog.Add(Tick, ev.Depth, Fmt($"{PlayerName(ev.Source)} chain hit → enemy#{e.Id} for {dmg:0.##}"));
+        if (e.Hp <= 0f)
+        {
+            Kill(ref e, ev.Source, ev.Weapon, ev);
+            return;
+        }
+        if (ev.FollowUpStatus >= 0)
+            ApplyStatus(e.Id, ev.FollowUpStatus, ev.Source, _content.Statuses[ev.FollowUpStatus].StacksPerHit, ev.Weapon, ev);
+    }
+
+    /// <summary>Base armor minus every status's shred (one pool per enemy), floored at 0 (interactions.md §5.5).</summary>
+    private float EffectiveArmor(in EnemyState e)
+    {
+        float armor = _content.EnemyList[e.Def].Stats.Armor;
+        if (e.Statuses == null) return armor;
+        for (int s = 0; s < e.Statuses.Length; s++)
+            if (e.Statuses[s] is StatusSlot slot) armor -= _content.Statuses[s].ArmorShredPerStack * slot.StackList.Count;
+        return MathF.Max(0f, armor);
+    }
+
+    /// <summary>The enemy's armor after shred (overlay, tests).</summary>
+    public float EnemyArmor(int enemyId) => FindEnemy(enemyId) is EnemyState e ? EffectiveArmor(e) : 0f;
+
+    /// <summary>Move-speed multiplier from slowing statuses (each capped by the enemy's tags, at most 95%).</summary>
+    private float SlowFactor(in EnemyState e)
+    {
+        if (e.Statuses == null) return 1f;
+        float factor = 1f;
+        string[] tags = _content.EnemyList[e.Def].Tags;
+        for (int s = 0; s < e.Statuses.Length; s++)
+        {
+            if (e.Statuses[s] is not StatusSlot slot) continue;
+            StatusDef def = _content.Statuses[s];
+            if (def.SlowPerStack <= 0f) continue;
+            float cap = 0.95f;
+            foreach ((string tag, float c) in def.SlowCaps)
+                if (Array.IndexOf(tags, tag) >= 0) cap = MathF.Min(cap, c);
+            factor *= 1f - MathF.Min(cap, def.SlowPerStack * slot.StackList.Count);
+        }
+        return factor;
     }
 
     /// <summary>Advance one tick. <paramref name="commands"/> has one entry per slot (4).</summary>
@@ -390,6 +546,8 @@ public sealed class World
             enemies[i].PrevX = enemies[i].X;
             enemies[i].PrevY = enemies[i].Y;
             if (enemies[i].SinceHit < 1000) enemies[i].SinceHit++;
+            if (enemies[i].FrozenTicks > 0) enemies[i].FrozenTicks--;
+            else enemies[i].AnimTicks++;
         }
         Span<ProjectileState> projectiles = CollectionsMarshal.AsSpan(_projectiles);
         for (int i = 0; i < projectiles.Length; i++)
@@ -400,6 +558,8 @@ public sealed class World
 
         MovePlayers(commands);
         MoveEnemies();
+        ContactDamage();
+        UpdateAim(commands);
         FireWeapons();
         UpdateProjectiles();
         TickStatuses();
@@ -442,6 +602,38 @@ public sealed class World
         }
     }
 
+    /// <summary>HP regen, the max-HP clamp, and enemies touching players (contact damage is a hit).</summary>
+    private void ContactDamage()
+    {
+        StatDef? regen = _content.Stats.ByRole(StatRole.HpRegen);
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!_active[p] || _out[p]) continue;
+            float max = MaxHp(p);
+            if (regen != null) _hp[p] += PlayerStat(p, regen).Value * SimConstants.TickSeconds;
+            if (_hp[p] > max) _hp[p] = max; // current HP clamps down when max drops, never rises with it
+        }
+
+        Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            ref EnemyState e = ref enemies[i];
+            if (e.ContactCooldown > 0) e.ContactCooldown--;
+            EnemyStatsDef stats = _content.EnemyList[e.Def].Stats;
+            if (e.Dead || stats.ContactDamage <= 0f || e.ContactCooldown > 0 || e.FrozenTicks > 0) continue;
+            float reach = stats.Radius + PlayerRadius + 0.05f;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!_active[p] || _out[p]) continue;
+                float dx = _x[p] - e.X, dy = _y[p] - e.Y;
+                if (dx * dx + dy * dy >= reach * reach) continue;
+                DamagePlayer(p, stats.ContactDamage, e.Id);
+                e.ContactCooldown = Math.Max(1, (int)MathF.Round(stats.ContactCooldownSeconds * SimConstants.TickRate));
+                break; // one player per contact
+            }
+        }
+    }
+
     /// <summary>
     /// Enemies with a move speed walk the flow field toward the nearest player (around walls), stop at contact, and push
     /// apart from each other. Behaviour plug-ins replace this built-in chase in M1 Issue 7.
@@ -461,8 +653,8 @@ public sealed class World
         {
             ref EnemyState e = ref enemies[i];
             EnemyDef def = _content.EnemyList[e.Def];
-            float speed = def.Stats.MoveSpeed;
-            if (e.Dead || speed <= 0f) continue;
+            float speed = def.Stats.MoveSpeed * SlowFactor(e);
+            if (e.Dead || speed <= 0f || e.FrozenTicks > 0) continue;
 
             // Nearest living player.
             float best = float.MaxValue, px = 0f, py = 0f;
@@ -526,6 +718,27 @@ public sealed class World
         return players;
     }
 
+    private void UpdateAim(ReadOnlySpan<PlayerCommand> commands)
+    {
+        int grace = _content.Combat.AimGraceTicks;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            float ax = commands[p].AimX, ay = commands[p].AimY, a2 = ax * ax + ay * ay;
+            if (a2 > 1e-6f)
+            {
+                float inv = 1f / MathF.Sqrt(a2);
+                _aimX[p] = ax * inv;
+                _aimY[p] = ay * inv;
+                _aimIdle[p] = 0;
+                _aim[p] = AimState.Aiming;
+                continue;
+            }
+            if (_aimIdle[p] < int.MaxValue / 2) _aimIdle[p]++;
+            bool fireHeld = (commands[p].Buttons & (uint)Input.CommandButtons.Fire) != 0;
+            _aim[p] = fireHeld ? AimState.Focus : _aimIdle[p] <= grace ? AimState.Grace : AimState.Fallback;
+        }
+    }
+
     private void FireWeapons()
     {
         StatDef? attackSpeed = _content.Stats.ByRole(StatRole.AttackSpeed);
@@ -547,26 +760,43 @@ public sealed class World
         if (slot.Cooldown > 0f) return;
 
         float range = weapon.Stats.Range * (1f + (rangeStat != null ? PlayerStat(p, rangeStat, w).Value : 0f));
-        int target = NearestEnemy(_x[p], _y[p], range);
-        if (target < 0)
+        bool aimedWeapon = weapon.Tags.Contains(EngineTags.ModeAimed);
+        bool hybrid = weapon.Tags.Contains(EngineTags.ModeHybrid);
+        bool byHand = _aim[p] != AimState.Fallback;
+        float dx, dy;
+        if (aimedWeapon && byHand)
         {
-            slot.Cooldown = 0f; // stay ready; don't bank shots
-            return;
-        }
-
-        EnemyState e = _enemies[target];
-        float dx = e.X - _x[p], dy = e.Y - _y[p];
-        float d = MathF.Sqrt(dx * dx + dy * dy);
-        if (d < 1e-5f)
-        {
-            dx = 1f;
-            dy = 0f;
+            // Hand-aimed: full rate along the aim, whether or not anything is there.
+            dx = _aimX[p];
+            dy = _aimY[p];
         }
         else
         {
-            dx /= d;
-            dy /= d;
+            // Auto targeting: auto weapons, the auto part of hybrids, and aimed weapons on fallback.
+            int target = NearestEnemy(_x[p], _y[p], range);
+            if (target < 0)
+            {
+                slot.Cooldown = 0f; // stay ready; don't bank shots
+                return;
+            }
+            EnemyState e = _enemies[target];
+            dx = e.X - _x[p];
+            dy = e.Y - _y[p];
+            float d = MathF.Sqrt(dx * dx + dy * dy);
+            if (d < 1e-5f)
+            {
+                dx = 1f;
+                dy = 0f;
+            }
+            else
+            {
+                dx /= d;
+                dy /= d;
+            }
         }
+        // Hybrids always fire their auto part; while the player aims, their hits count as aimed (the aimed bonus).
+        bool aimedShot = (aimedWeapon || hybrid) && byHand;
+        float rateScale = aimedWeapon && !byHand ? _content.Combat.AimFallbackRate : 1f;
 
         float speed = weapon.Stats.ProjectileSpeed;
         _projectiles.Add(new ProjectileState
@@ -576,12 +806,13 @@ public sealed class World
             Life = (int)MathF.Ceiling(range / speed * SimConstants.TickRate),
             Owner = p,
             Weapon = slot.Weapon,
+            Aimed = aimedShot,
         });
         slot.AimX = dx;
         slot.AimY = dy;
         _events.Add(new SimEvent(SimEventType.Shot, p, -1, _x[p], _y[p], 0f, slot.Weapon));
 
-        float rate = weapon.Stats.AttacksPerSecond * (1f + (attackSpeed != null ? PlayerStat(p, attackSpeed, w).Value : 0f));
+        float rate = weapon.Stats.AttacksPerSecond * (1f + (attackSpeed != null ? PlayerStat(p, attackSpeed, w).Value : 0f)) * rateScale;
         slot.Cooldown += SimConstants.TickRate / MathF.Max(0.01f, rate);
     }
 
@@ -629,7 +860,7 @@ public sealed class World
 
                 WeaponDef weapon = _content.WeaponList[pr.Weapon];
                 DamageResult hit = DamageFormula.Resolve(_content.Stats, new HitInput(
-                    weapon.Stats.Damage, weapon.Tags, _modifiers[pr.Owner], def.Stats.Armor, Rng.System(RngSystem.Combat).NextFloat()));
+                    weapon.Stats.Damage, weapon.Tags, _modifiers[pr.Owner], EffectiveArmor(e), Rng.System(RngSystem.Combat).NextFloat()));
                 _lastHit[pr.Owner] = hit;
                 _lastHitWeapon[pr.Owner] = pr.Weapon;
 
@@ -638,8 +869,9 @@ public sealed class World
                 _events.Add(new SimEvent(SimEventType.Hit, pr.Owner, e.Id, pr.X, pr.Y, hit.Final, pr.Weapon));
 
                 // The hit is a root event (depth 0); its on-hit effects run from the queue, never inline.
-                var hitEvent = new EffectEvent(Triggers.OnHit, 0, pr.Owner, pr.Weapon, e.Id, pr.X, pr.Y, hit.Final, weapon.Stats.ProcCoefficient);
+                var hitEvent = new EffectEvent(Triggers.OnHit, 0, pr.Owner, pr.Weapon, e.Id, pr.X, pr.Y, hit.Final, weapon.Stats.ProcCoefficient, Aimed: pr.Aimed);
                 _queue.RaiseRoot(hitEvent);
+                if (e.Hp > 0f) ApplyElementStatus(e.Id, pr.Owner, pr.Weapon, hitEvent);
                 if (e.Hp <= 0f)
                 {
                     if (ProcLog.Enabled)
@@ -706,7 +938,7 @@ public sealed class World
     private void DamageTick(ref EnemyState e, StatusSlot slot)
     {
         StatusDef def = _content.Statuses[slot.Status];
-        float armorFactor = DamageFormula.ArmorFactor(_content.Stats, _content.EnemyList[e.Def].Stats.Armor);
+        float armorFactor = DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
         // Per owner (index 0 = no owner, 1-4 = slots): damage this tick and their newest stack, for kill credit.
         Span<float> byOwner = stackalloc float[SimConstants.MaxPlayers + 1];
         Span<int> newest = stackalloc int[SimConstants.MaxPlayers + 1];
@@ -839,6 +1071,11 @@ public sealed class World
             StateHash.Mix(ref h, _active[p]);
             StateHash.Mix(ref h, _out[p]);
             StateHash.Mix(ref h, _god[p]);
+            StateHash.Mix(ref h, _hp[p]);
+            StateHash.Mix(ref h, (int)_aim[p]);
+            StateHash.Mix(ref h, _aimX[p]);
+            StateHash.Mix(ref h, _aimY[p]);
+            StateHash.Mix(ref h, _aimIdle[p]);
             StateHash.Mix(ref h, _x[p]);
             StateHash.Mix(ref h, _y[p]);
             StateHash.Mix(ref h, _loadout[p].Count);
@@ -857,6 +1094,8 @@ public sealed class World
             StateHash.Mix(ref h, e.X);
             StateHash.Mix(ref h, e.Y);
             StateHash.Mix(ref h, e.Hp);
+            StateHash.Mix(ref h, e.FrozenTicks);
+            StateHash.Mix(ref h, e.ContactCooldown);
             if (e.Statuses == null) continue;
             foreach (StatusSlot? slot in e.Statuses)
             {
@@ -882,15 +1121,101 @@ public sealed class World
             StateHash.Mix(ref h, p.Life);
             StateHash.Mix(ref h, p.Owner);
             StateHash.Mix(ref h, p.Weapon);
+            StateHash.Mix(ref h, p.Aimed);
         }
         _queue.MixInto(ref h);
         _flow.MixInto(ref h);
+        foreach (SortedDictionary<int, int> counts in _statusHitCount)
+            foreach ((int w, int n) in counts)
+            {
+                StateHash.Mix(ref h, w);
+                StateHash.Mix(ref h, n);
+            }
         StateHash.Mix(ref h, _waveTicks);
         StateHash.Mix(ref h, _waveKills);
         StateHash.Mix(ref h, _waveSpawned);
         StateHash.Mix(ref h, _spawnCredit);
         StateHash.Mix(ref h, (int)_waveResult.Status);
         return h;
+    }
+
+    /// <summary>The <see cref="IStatusContext"/> status logic plug-ins see; reused, one call at a time.</summary>
+    private sealed class StatusRunner(World world) : IStatusContext
+    {
+        private int _index;
+        private EffectEvent? _cause;
+
+        public ContentSet Content => world._content;
+        public int EnemyId => world._enemies[_index].Id;
+        public int Status { get; private set; }
+        public int Stacks => world._enemies[_index].StatusStacks(Status);
+        public int Owner { get; private set; }
+        public EffectEvent? Cause => _cause;
+        private int Weapon { get; set; }
+
+        public void Run(CompiledStatusLogic logic, int enemyIndex, int status, int owner, int weapon, EffectEvent? cause)
+        {
+            _index = enemyIndex;
+            Status = status;
+            Owner = owner;
+            Weapon = weapon;
+            _cause = cause;
+            logic.Logic.OnStacksAdded(logic.Params, this);
+        }
+
+        public bool EnemyHasTag(string tag) => Array.IndexOf(world._content.EnemyList[world._enemies[_index].Def].Tags, tag) >= 0;
+
+        public void Freeze(int ticks)
+        {
+            ref EnemyState e = ref CollectionsMarshal.AsSpan(world._enemies)[_index];
+            e.FrozenTicks = Math.Max(e.FrozenTicks, ticks);
+            if (world.ProcLog.Enabled) world.ProcLog.Add(world.Tick, _cause?.Depth ?? 0, Fmt($"enemy#{e.Id} frozen for {ticks} ticks"));
+        }
+
+        public void ClearStacks()
+        {
+            StatusSlot?[]? slots = world._enemies[_index].Statuses;
+            if (slots != null) slots[Status] = null;
+        }
+
+        public void ChainHit(float radius, float damage)
+        {
+            if (_cause is not EffectEvent hit) return;
+            EnemyState from = world._enemies[_index];
+            // Nearest enemy in range, preferring ones without this status yet, so the jolt spreads instead of bouncing back.
+            int best = -1;
+            bool bestFresh = false;
+            float bestD2 = radius * radius;
+            for (int i = 0; i < world._enemies.Count; i++)
+            {
+                EnemyState o = world._enemies[i];
+                if (i == _index || o.Dead) continue;
+                float dx = o.X - from.X, dy = o.Y - from.Y, d2 = dx * dx + dy * dy;
+                if (d2 >= radius * radius) continue;
+                bool fresh = o.StatusStacks(Status) == 0;
+                if (best < 0 || (fresh && !bestFresh) || (fresh == bestFresh && d2 < bestD2))
+                {
+                    bestD2 = d2;
+                    best = i;
+                    bestFresh = fresh;
+                }
+            }
+            if (best < 0) return;
+            EnemyState to = world._enemies[best];
+            world._queue.RaiseFollowUp(hit, hit with
+            {
+                Trigger = Triggers.OnHit,
+                Source = Owner,
+                Weapon = Weapon,
+                Target = to.Id,
+                X = to.X,
+                Y = to.Y,
+                Amount = damage,
+                ProcCoefficient = hit.ProcCoefficient * 0.5f,
+                FollowUpDamage = damage,
+                FollowUpStatus = Status,
+            });
+        }
     }
 
     /// <summary>
@@ -934,6 +1259,7 @@ public sealed class World
 
         private void HandleEvent(EffectEvent ev)
         {
+            if (ev.FollowUpDamage > 0f) _world.ApplyFollowUpHit(ev); // a deferred hit (chain jump) lands first
             if (ev.Source < 0) return;
             if (ev.Weapon >= 0) Run(ev, _world._content.WeaponEffects(ev.Weapon));
             Run(ev, _world._itemEffects[ev.Source]);
@@ -947,6 +1273,7 @@ public sealed class World
                 CompiledEffect fx = effects[i];
                 if (!string.Equals(fx.Trigger, ev.Trigger, StringComparison.Ordinal)) continue;
                 if (EffectChain.Contains(ev.Chain, fx.Key)) continue; // no self-trigger
+                if (fx.Aimed is bool needAimed && needAimed != ev.Aimed) continue; // aimed-only (or fallback-only) effects
                 float chance = fx.Chance;
                 if (ev.Trigger == Triggers.OnHit) chance *= ev.ProcCoefficient; // proc coefficient scales on-hit chances
                 if (chance <= 0f) continue;

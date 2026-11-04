@@ -69,6 +69,10 @@ public sealed record WeaponStatsDef
     public float ProjectileSpeed { get; init; } = 20f;
     public float ProcCoefficient { get; init; } = 1f;
     public int Pierce { get; init; }
+    /// <summary>Element status stacks per qualifying hit (interactions.md §4.3). Null = the status's <c>stacksPerHit</c>.</summary>
+    public int? StatusStacks { get; init; }
+    /// <summary>Apply the element status on every Nth qualifying hit of this weapon (throttle for fast weapons and zones).</summary>
+    public int StatusEvery { get; init; } = 1;
 }
 
 /// <summary>Per-tier overrides; any field left out keeps the tier-1 value.</summary>
@@ -101,6 +105,8 @@ public sealed record EnemyStatsDef
     public float ContactDamage { get; init; }
     /// <summary>Reduces damage taken: reduction = armor / (armor + armorConstant). Never below 0 after shred.</summary>
     public float Armor { get; init; }
+    /// <summary>Contact damage repeats at most this often (per enemy).</summary>
+    public float ContactCooldownSeconds { get; init; } = 0.5f;
 }
 
 // ---------------------------------------------------------------- stats, modifiers, items (M0 Issue 7)
@@ -126,6 +132,8 @@ public enum StatRole
     CritMultiplier,
     Range,
     MoveSpeed,
+    HpRegen,
+    Dodge,
 }
 
 /// <summary><c>registries/stats.json</c>.</summary>
@@ -201,6 +209,20 @@ public sealed record ItemDef
     public string? Notes { get; init; }
 }
 
+// ---------------------------------------------------------------- combat rules (M1 Issue 6)
+
+/// <summary><c>registries/combat.json</c>: rules for aiming (combat-and-controls.md "Aiming"). Later packs replace it.</summary>
+public sealed record CombatRulesDef
+{
+    /// <summary>Aimed weapons on fallback fire at this share of their rate (−55% → 0.45).</summary>
+    public float AimFallbackRate { get; init; } = 0.45f;
+    /// <summary>Ticks after the stick goes idle that aimed weapons keep firing in the last direction.</summary>
+    public int AimGraceTicks { get; init; } = 12;
+    /// <summary>Right-stick deadzone (a per-player setting later). Inside it, the aim counts as idle.</summary>
+    public float AimDeadzone { get; init; } = 0.25f;
+    public string? Notes { get; init; }
+}
+
 // ---------------------------------------------------------------- camera (M0 Issue 9)
 
 /// <summary><c>registries/camera.json</c>: camera framing and the hard wall (style guide §1). Later packs replace it.</summary>
@@ -241,6 +263,11 @@ public sealed record EffectConditionDef
 {
     /// <summary>0–1. For <c>trigger:on-hit</c> it is multiplied by the hit's proc coefficient.</summary>
     public float Chance { get; init; } = 1f;
+    /// <summary>
+    /// true = only for hits from a hand-aimed shot (aiming, grace or focus); false = only for fallback and auto shots.
+    /// Unique aimed effects (mark, charge) use <c>"aimed": true</c>, so they don't trigger on the −55% fallback.
+    /// </summary>
+    public bool? Aimed { get; init; }
 }
 
 /// <summary>
@@ -279,6 +306,26 @@ public sealed record StatusDef
     public int TicksPerSecond { get; init; }
     /// <summary>Damage per second of one stack before the applier's damage scaling (steps 3–4) and the target's armor.</summary>
     public float DamagePerSecond { get; init; }
+    /// <summary>Stacks a qualifying elemental hit adds when the weapon doesn't say (interactions.md §4.3).</summary>
+    public int StacksPerHit { get; init; } = 1;
+    /// <summary>Move-speed reduction per stack (chill), 0–1.</summary>
+    public float SlowPerStack { get; init; }
+    /// <summary>Most slow this status can cause, by enemy tag (enemies.md: a boss caps at −30%). Others: up to 95%.</summary>
+    public Dictionary<string, float> SlowCaps { get; init; } = new();
+    /// <summary>Armor removed per stack (corrode); all shred sums in one pool per enemy, armor floored at 0.</summary>
+    public float ArmorShredPerStack { get; init; }
+    /// <summary>Optional status-logic plug-in (freeze, chain).</summary>
+    public StatusLogicDef? Logic { get; init; }
+}
+
+/// <summary><c>{ "use": "status-logic/freeze", "threshold": 5, ... }</c>: every field besides <c>use</c> is a parameter.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Skip)]
+public sealed record StatusLogicDef
+{
+    public required string Use { get; init; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement> Params { get; set; } = new();
 }
 
 /// <summary><c>registries/elements.json</c>.</summary>

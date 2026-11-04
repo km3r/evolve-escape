@@ -166,7 +166,7 @@ public class AddonTests
 
         Assert.Equal(ObjectiveStatus.Success, w.Wave!.Value.Status);          // new wave type + objective plug-in
         Assert.True(mitesKilled >= 30);                                         // new enemy spawned and fought
-        Assert.Equal(3, firstStacks);                                           // new verb: 1 + sonic power 2 (new stat via the item)
+        Assert.Equal(4, firstStacks); // new element's status on hit (1, interactions.md §4.3) + new verb: 1 + sonic power 2 (new stat via the item)
         Assert.True(resonanceTicks > 0);                                        // new element's status deals damage
         Assert.Equal(2f, w.PlayerStat(0, c.Stats.Get("stat/sonic-power")).Value);
 
