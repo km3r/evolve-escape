@@ -53,6 +53,8 @@ public sealed record WeaponDef
     public required string[] Tags { get; init; }
     public required WeaponStatsDef Stats { get; init; }
     public Dictionary<string, WeaponTierDef>? Tiers { get; init; }
+    /// <summary>How it attacks: <c>{ "use": "delivery/beam", "params": { ... } }</c>. None = a projectile.</summary>
+    public WeaponDeliveryDef? Delivery { get; init; }
     /// <summary>Effects (ADR-0003 §4): trigger → verbs. They run for hits and kills made with this weapon.</summary>
     public EffectDef[] Effects { get; init; } = [];
     public int Price { get; init; }
@@ -73,6 +75,12 @@ public sealed record WeaponStatsDef
     public int? StatusStacks { get; init; }
     /// <summary>Apply the element status on every Nth qualifying hit of this weapon (throttle for fast weapons and zones).</summary>
     public int StatusEvery { get; init; } = 1;
+}
+
+public sealed record WeaponDeliveryDef
+{
+    public required string Use { get; init; }
+    public JsonElement Params { get; init; }
 }
 
 /// <summary>Per-tier overrides; any field left out keeps the tier-1 value.</summary>
@@ -325,6 +333,8 @@ public sealed record StatusDef
     public float SlowPerStack { get; init; }
     /// <summary>Most slow this status can cause, by enemy tag (enemies.md: a boss caps at −30%). Others: up to 95%.</summary>
     public Dictionary<string, float> SlowCaps { get; init; } = new();
+    /// <summary>Extra damage taken while it lasts (mark); all vulnerability sums in one pool per enemy, capped (§5.5).</summary>
+    public float Vulnerability { get; init; }
     /// <summary>Armor removed per stack (corrode); all shred sums in one pool per enemy, armor floored at 0.</summary>
     public float ArmorShredPerStack { get; init; }
     /// <summary>Optional status-logic plug-in (freeze, chain).</summary>

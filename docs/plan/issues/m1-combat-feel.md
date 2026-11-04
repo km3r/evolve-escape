@@ -32,10 +32,10 @@ M0 left two gaps that M1 has to fill: the world has no player HP, no enemy movem
 | 11 | Statuses: Cryo, Shock, Toxic | AFK | 2 | **Done** 2026-11-04 (chill/freeze, jolt chain, corrode shred; statuses on hit per interactions.md §4.3 (Proposed); `IStatusLogic` plug-ins; resist by tag) |
 | 12 | Reactions part 1: registry, cooldowns, Shatter, Combust, Thermal shock | AFK | 11 | **Done** 2026-11-04 (`registries/reactions.json`; priority pick (§4.8), consume both, per-target and per-victim cooldowns, credit to the trigger, `on-reaction`; reactions built from generic data parts) |
 | 13 | Reactions part 2: Conduct, Overload, Frostbite | AFK | 10, 12 | **Done** 2026-11-04 (jumps preferring jolted, stun + shield strip with resist, friendly patch (slow + corrode, 2 per player); add-on test reaction; also §4.4 freeze lockout, §4.6 DoT snapshots, §4.7 cap replacement) |
-| 14 | Weapons: Railgun, Flare Pistol | AFK | 1, 6 | — |
-| 15 | Weapons: Cryo Grenade, Cattle Prod, Bone Saw | AFK | 6, 11 | — |
-| 16 | Weapons: Spore Pod, Acid Sprayer, Incinerator | AFK | 4, 6, 11 | — |
-| 17 | Weapons: Attack Drone, Tesla Coil, Cryo Mine Layer | AFK | 5, 11 | — |
+| 14 | Weapons: Railgun, Flare Pistol | AFK | 1, 6 | **Done** 2026-11-04 (`IWeaponDelivery` plug-ins by ID; beam charged pierce vs uncharged fallback; Flare marks only when hand-aimed, `status/mark` vulnerability pool cap 0.6) |
+| 15 | Weapons: Cryo Grenade, Cattle Prod, Bone Saw | AFK | 6, 11 | **Done** 2026-11-04 (lob over walls to the aim point; strike reach; orbit saws hit once per saw per revolution) |
+| 16 | Weapons: Spore Pod, Acid Sprayer, Incinerator | AFK | 4, 6, 11 | **Done** 2026-11-04 (friendly clouds capped per copy; cones; hand-aimed spray pools) |
+| 17 | Weapons: Attack Drone, Tesla Coil, Cryo Mine Layer | AFK | 5, 11 | **Done** 2026-11-04 (drone follows owner, kills credit owner; aura arcs ≤3; mines arm, trigger once, cap 4; client draws lobs, mines, drones, saws and attack streaks) |
 | 18 | Characters as data + Baseline, Bulwark + character select | AFK | 1, 3 | — |
 | 19 | Overclocked: heat-gauge mechanic plug-in | AFK | 18 | — |
 | 20 | Cryo Failure: element fill | AFK | 11, 18 | — |

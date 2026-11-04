@@ -113,6 +113,7 @@ public sealed class PluginRegistry
     private readonly SortedDictionary<string, IObjectiveType> _objectives = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, IStatusLogic> _statusLogics = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, Enemies.IEnemyBehaviour> _behaviours = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, Weapons.IWeaponDelivery> _deliveries = new(StringComparer.Ordinal);
 
     /// <summary>A registry with the core plug-ins.</summary>
     public static PluginRegistry CreateDefault()
@@ -143,6 +144,12 @@ public sealed class PluginRegistry
     public bool TryGetBehaviour(string id, out Enemies.IEnemyBehaviour behaviour) => _behaviours.TryGetValue(id, out behaviour!);
 
     public IEnumerable<Enemies.IEnemyBehaviour> Behaviours => _behaviours.Values;
+
+    public void AddDelivery(Weapons.IWeaponDelivery delivery) => AddTo(_deliveries, delivery.Id, "delivery/", delivery);
+
+    public bool TryGetDelivery(string id, out Weapons.IWeaponDelivery delivery) => _deliveries.TryGetValue(id, out delivery!);
+
+    public IEnumerable<Weapons.IWeaponDelivery> Deliveries => _deliveries.Values;
 
     public bool TryGetVerb(string id, out IEffectVerb verb) => _verbs.TryGetValue(id, out verb!);
     public bool TryGetObjective(string id, out IObjectiveType objective) => _objectives.TryGetValue(id, out objective!);
@@ -179,5 +186,14 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.SpreadFireBehaviour());
         registry.AddBehaviour(new Enemies.FollowAlliesBehaviour());
         registry.AddBehaviour(new Enemies.ShieldProjectorBehaviour());
+        registry.AddDelivery(new Weapons.ProjectileDelivery());
+        registry.AddDelivery(new Weapons.BeamDelivery());
+        registry.AddDelivery(new Weapons.LobDelivery());
+        registry.AddDelivery(new Weapons.StrikeDelivery());
+        registry.AddDelivery(new Weapons.OrbitDelivery());
+        registry.AddDelivery(new Weapons.ConeDelivery());
+        registry.AddDelivery(new Weapons.AuraDelivery());
+        registry.AddDelivery(new Weapons.SummonDelivery());
+        registry.AddDelivery(new Weapons.MineDelivery());
     }
 }

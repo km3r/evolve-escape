@@ -27,7 +27,8 @@ public readonly record struct HitInput(
     IReadOnlyCollection<string> WeaponTags,
     IReadOnlyList<ModifierDef> AttackerModifiers,
     float TargetArmor,
-    float CritRoll);
+    float CritRoll,
+    float Vulnerability = 0f);
 
 /// <summary>
 /// The damage formula, in the fixed order from interactions.md §2. Stats are found by role in the <see cref="StatRegistry"/>.
@@ -107,8 +108,8 @@ public static class DamageFormula
         // 6. × target modifiers
         float armor = MathF.Max(0f, hit.TargetArmor);
         float reduction = 1f - ArmorFactor(stats, armor);
-        dmg *= 1f - reduction;
-        steps.Add(new DamageStep(6, "× target", dmg, Fmt($"armor {armor:0.#} → −{reduction:0%}; vulnerability ×1")));
+        dmg *= (1f - reduction) * (1f + hit.Vulnerability);
+        steps.Add(new DamageStep(6, "× target", dmg, Fmt($"armor {armor:0.#} → −{reduction:0%}; vulnerability ×{1f + hit.Vulnerability:0.##}")));
 
         // 7. clamp
         dmg = MathF.Max(stats.DamageRules.MinDamage, dmg);

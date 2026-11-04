@@ -30,6 +30,13 @@
       "logic": { "use": "status-logic/chain", "radius": 2.5, "damageShare": 0.4, "jumps": 1 }
     },
     {
+      "id": "status/mark",
+      "display": "Mark",
+      "maxStacks": 1,
+      "durationSeconds": 4,
+      "vulnerability": 0.2
+    },
+    {
       "id": "status/corrode",
       "display": "Corrode",
       "element": "element:toxic",

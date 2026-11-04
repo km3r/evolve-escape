@@ -199,6 +199,7 @@ public sealed class WorldView
         RenderEnemyBullets(world, alpha);
         RenderShields(world, alpha);
         UpdateFlashes();
+        RenderWeaponEntities(world, alpha);
         UpdateCamera(world, delta);
     }
 
@@ -389,6 +390,13 @@ public sealed class WorldView
     {
         foreach (SimEvent e in w.Events)
         {
+            if (e.Type == SimEventType.Attack)
+            {
+                Color core = e.Weapon >= 0 ? _weaponCore[e.Weapon] : Colors.White;
+                if (e.Amount < 0f) AddFlash(e.X, e.Y, -e.Amount, core, 0.25); // a burst ring
+                else AddStreak(e.X, e.Y, e.DX, e.DY, core, e.Amount > 0f ? 0.5f : 0.12f, e.Amount > 0f ? 0.1 : 0.12);
+                continue;
+            }
             if (e.Type != SimEventType.Reaction) continue;
             ReactionDef r = _content.Reactions[(int)e.Amount];
             Color a = _content.ElementForTag(r.Elements[0]) is ElementDef ea ? new Color(ea.Color) : Colors.White;
@@ -418,8 +426,123 @@ public sealed class WorldView
         _flashes.Add((node, material, _time, seconds, radius));
     }
 
+    private readonly List<(MeshInstance3D Node, StandardMaterial3D Material, double Born, double Life)> _streaks = [];
+
+    /// <summary>A brief line from one point to another (beam, arc, strike, cone pulse), in the weapon's core color.</summary>
+    private void AddStreak(float x0, float y0, float x1, float y1, Color color, float width, double seconds)
+    {
+        var from = new Vector3(x0, 0.6f, -y0);
+        var to = new Vector3(x1, 0.6f, -y1);
+        float len = from.DistanceTo(to);
+        if (len < 0.05f) return;
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = color with { A = 0.85f },
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            RenderPriority = 2,
+        };
+        var node = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(width, 0.05f, len) },
+            MaterialOverride = material,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        _root.AddChild(node);
+        Vector3 fwd = (to - from).Normalized();
+        node.GlobalTransform = new Transform3D(new Basis(Vector3.Up.Cross(fwd).Normalized(), Vector3.Up, fwd), (from + to) * 0.5f);
+        _streaks.Add((node, material, _time, seconds));
+    }
+
+    private readonly List<MeshInstance3D> _lobNodes = [], _mineNodes = [], _droneNodes = [], _sawNodes = [];
+
+    /// <summary>Lobs on a parabola, mines (blinking while arming), drones and orbiting saws, from the sim each frame.</summary>
+    private void RenderWeaponEntities(World w, float a)
+    {
+        ReadOnlySpan<LobState> lobs = w.Lobs;
+        Pool(_lobNodes, lobs.Length, () => new SphereMesh { Radius = 0.22f, Height = 0.44f, RadialSegments = 8, Rings = 4 });
+        for (int i = 0; i < _lobNodes.Count; i++)
+        {
+            _lobNodes[i].Visible = i < lobs.Length;
+            if (i >= lobs.Length) continue;
+            LobState l = lobs[i];
+            float t = Math.Clamp((l.Elapsed + a) / MathF.Max(1, l.Duration), 0f, 1f);
+            float x = Lerp(l.FromX, l.ToX, t), y = Lerp(l.FromY, l.ToY, t);
+            _lobNodes[i].Position = new Vector3(x, 0.6f + 4f * t * (1f - t) * 2.5f, -y);
+            _lobNodes[i].MaterialOverride = CoreMaterial(l.Weapon);
+        }
+        ReadOnlySpan<MineState> mines = w.Mines;
+        Pool(_mineNodes, mines.Length, () => new CylinderMesh { TopRadius = 0.3f, BottomRadius = 0.35f, Height = 0.12f, RadialSegments = 10 });
+        for (int i = 0; i < _mineNodes.Count; i++)
+        {
+            _mineNodes[i].Visible = i < mines.Length && (mines[i].ArmTicks == 0 || (int)(_time * 8) % 2 == 0);
+            if (i >= mines.Length) continue;
+            _mineNodes[i].Position = new Vector3(mines[i].X, 0.06f, -mines[i].Y);
+            _mineNodes[i].MaterialOverride = CoreMaterial(mines[i].Weapon);
+        }
+        Pool(_droneNodes, w.Drones.Count, () => new BoxMesh { Size = new Vector3(0.4f, 0.2f, 0.4f) });
+        int d = 0;
+        foreach ((int key, (float x, float y)) in w.Drones)
+        {
+            _droneNodes[d].Visible = w.IsActive(key / 8) && !w.IsOut(key / 8);
+            _droneNodes[d].Position = new Vector3(x, 1.5f, -y);
+            _droneNodes[d].MaterialOverride = DroneMaterial(key / 8);
+            d++;
+        }
+        for (; d < _droneNodes.Count; d++) _droneNodes[d].Visible = false;
+        IReadOnlyList<(int Owner, int Weapon, float X, float Y)> saws = w.WeaponMarkers;
+        Pool(_sawNodes, saws.Count, () => new CylinderMesh { TopRadius = 0.4f, BottomRadius = 0.4f, Height = 0.06f, RadialSegments = 6 });
+        for (int i = 0; i < _sawNodes.Count; i++)
+        {
+            _sawNodes[i].Visible = i < saws.Count;
+            if (i >= saws.Count) continue;
+            _sawNodes[i].Position = new Vector3(saws[i].X, 0.55f, -saws[i].Y);
+            _sawNodes[i].RotationDegrees = new Vector3(0f, (float)(_time * 720.0 % 360.0), 0f);
+            _sawNodes[i].MaterialOverride = CoreMaterial(saws[i].Weapon);
+        }
+    }
+
+    private void Pool(List<MeshInstance3D> pool, int count, Func<Mesh> mesh)
+    {
+        while (pool.Count < count)
+        {
+            var node = new MeshInstance3D { Mesh = mesh(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            _root.AddChild(node);
+            pool.Add(node);
+        }
+    }
+
+    private readonly Dictionary<int, StandardMaterial3D> _coreMats = [];
+    private readonly Dictionary<int, StandardMaterial3D> _droneMats = [];
+
+    private StandardMaterial3D CoreMaterial(int weapon)
+    {
+        if (!_coreMats.TryGetValue(weapon, out StandardMaterial3D? m))
+            _coreMats[weapon] = m = new StandardMaterial3D { AlbedoColor = _weaponCore[weapon], ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+        return m;
+    }
+
+    private StandardMaterial3D DroneMaterial(int owner)
+    {
+        if (!_droneMats.TryGetValue(owner, out StandardMaterial3D? m))
+            _droneMats[owner] = m = new StandardMaterial3D { AlbedoColor = PlayerColors[owner].Lerp(new Color(0.7f, 0.7f, 0.75f), 0.4f) };
+        return m;
+    }
+
     private void UpdateFlashes()
     {
+        for (int i = _streaks.Count - 1; i >= 0; i--)
+        {
+            (MeshInstance3D node, StandardMaterial3D material, double born, double life) = _streaks[i];
+            float t = (float)((_time - born) / life);
+            if (t >= 1f)
+            {
+                node.QueueFree();
+                _streaks.RemoveAt(i);
+                continue;
+            }
+            material.AlbedoColor = material.AlbedoColor with { A = 0.85f * (1f - t) };
+        }
         for (int i = _flashes.Count - 1; i >= 0; i--)
         {
             (MeshInstance3D node, StandardMaterial3D material, double born, double life, float radius) = _flashes[i];

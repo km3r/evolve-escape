@@ -18,10 +18,12 @@ public enum SimEventType : byte
     Dash,
     /// <summary>An enemy telegraph appeared. EntityId = enemy id, Amount = wind-up ticks.</summary>
     Telegraph,
+    /// <summary>A weapon attack shape for visuals: from (X, Y) to (DX, DY); Amount = cone half-angle (radians) or 0 for a line.</summary>
+    Attack,
     /// <summary>A reaction fired. Owner = triggering player, EntityId = target, Amount = index into ContentSet.Reactions.</summary>
     Reaction,
 }
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>
 /// <param name="Weapon">For Shot, Hit and Kill: index into <c>ContentSet.WeaponList</c> of the weapon responsible (-1 = none).</param>
-public readonly record struct SimEvent(SimEventType Type, int Owner, int EntityId, float X, float Y, float Amount, int Weapon = -1);
+public readonly record struct SimEvent(SimEventType Type, int Owner, int EntityId, float X, float Y, float Amount, int Weapon = -1, float DX = 0f, float DY = 0f);

@@ -142,6 +142,13 @@ public sealed class ContentSet
 
     internal void SetReactions(IReadOnlyList<ReactionDef> reactions) => Reactions = reactions;
 
+    private Weapons.CompiledDelivery[] _deliveries = [];
+
+    internal void SetDeliveries(Weapons.CompiledDelivery[] deliveries) => _deliveries = deliveries;
+
+    /// <summary>A weapon's delivery (index into <see cref="WeaponList"/>); weapons that name none get a projectile.</summary>
+    public Weapons.CompiledDelivery WeaponDelivery(int weaponIndex) => _deliveries[weaponIndex];
+
     /// <summary>Every reaction, in priority order (lowest first, then by ID).</summary>
     public IReadOnlyList<ReactionDef> Reactions { get; private set; } = [];
 

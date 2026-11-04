@@ -31,6 +31,15 @@ public class ContractTests
         ["behaviour/spread-fire"] = "{\"windupTicks\":30,\"damage\":5,\"kind\":\"hit\"}",
         ["behaviour/follow-allies"] = "{\"distance\":2.5}",
         ["behaviour/shield-projector"] = "{\"radius\":5}",
+        ["delivery/projectile"] = "{\"pierce\":0}",
+        ["delivery/beam"] = "{\"chargedPierce\":4}",
+        ["delivery/lob"] = "{\"burstRadius\":2.2}",
+        ["delivery/strike"] = "{\"targets\":1}",
+        ["delivery/orbit"] = "{\"saws\":2}",
+        ["delivery/cone"] = "{\"halfAngleDegrees\":20,\"poolRadius\":1}",
+        ["delivery/aura"] = "{\"arcs\":3}",
+        ["delivery/summon"] = "{\"orbitRadius\":1.8}",
+        ["delivery/mine"] = "{\"cap\":4}",
     };
 
     private static PluginRegistry All => AddonContent.Plugins();
@@ -39,6 +48,16 @@ public class ContractTests
     public static IEnumerable<object[]> ObjectiveIds() => All.Objectives.Select(o => new object[] { o.Id });
     public static IEnumerable<object[]> StatusLogicIds() => All.StatusLogics.Select(o => new object[] { o.Id });
     public static IEnumerable<object[]> BehaviourIds() => All.Behaviours.Select(o => new object[] { o.Id });
+    public static IEnumerable<object[]> DeliveryIds() => All.Deliveries.Select(o => new object[] { o.Id });
+
+    [Theory]
+    [MemberData(nameof(DeliveryIds))]
+    public void EveryDelivery_PassesTheContract(string id)
+    {
+        Assert.True(Samples.TryGetValue(id, out string? sample), $"add a sample parameter object for {id} to ContractTests.Samples");
+        All.TryGetDelivery(id, out Weapons.IWeaponDelivery delivery);
+        Assert.Empty(PluginContracts.CheckDelivery(delivery, sample!));
+    }
 
     [Theory]
     [MemberData(nameof(BehaviourIds))]

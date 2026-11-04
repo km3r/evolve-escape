@@ -9,5 +9,6 @@
     "projectileSpeed": 22,
     "procCoefficient": 0.6
   },
-  "price": 12
+  "price": 12,
+  "fusesWith": ["weapon/attack-drone"]
 }

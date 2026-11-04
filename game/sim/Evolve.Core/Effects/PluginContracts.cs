@@ -176,6 +176,104 @@ public static class PluginContracts
         public void Die() => Calls.Add($"{Tick} die");
     }
 
+    /// <summary>Check a weapon delivery: fire and tick it against a fake weapon context twice and compare every call.</summary>
+    public static IReadOnlyList<string> CheckDelivery(Weapons.IWeaponDelivery delivery, string sampleParamsJson)
+    {
+        var problems = new List<string>();
+        CheckId(delivery.Id, "delivery/", problems);
+        CheckState(delivery.GetType(), problems);
+        CheckState(delivery.ParamsType, problems, allowInstanceState: true);
+        object? p = ReadParams(delivery.ParamsType, sampleParamsJson, problems);
+        RejectsUnknownFields(delivery.ParamsType, sampleParamsJson, problems);
+        if (p == null) return problems;
+        try { delivery.Validate(p, ParamValidation.Standalone(null, new ValidationReport())); }
+        catch (Exception ex) { problems.Add($"Validate threw {ex.GetType().Name}: {ex.Message}"); }
+        string? first = null;
+        foreach (bool byHand in new[] { true, false, true, false })
+        {
+            var ctx = new RecordingWeaponContext(byHand, enemies: true);
+            try
+            {
+                for (int t = 0; t < 120; t++)
+                {
+                    ctx.Tick = t;
+                    delivery.Tick(p, ctx);
+                    if (t % 20 == 0) delivery.Fire(p, ctx);
+                }
+            }
+            catch (Exception ex)
+            {
+                problems.Add($"Fire/Tick threw {ex.GetType().Name}: {ex.Message}");
+                return problems;
+            }
+            string calls = byHand + ":" + string.Join(";", ctx.Calls);
+            if (byHand && first != null && first != calls) problems.Add("Fire/Tick are not deterministic for the same inputs");
+            if (byHand) first = calls;
+        }
+        try
+        {
+            var empty = new RecordingWeaponContext(byHand: false, enemies: false);
+            delivery.Tick(p, empty);
+            if (delivery.Fire(p, empty) && empty.Calls.Count == 0) problems.Add("Fire reported a shot with no targets and did nothing");
+        }
+        catch (Exception ex) { problems.Add($"Fire with no enemies threw {ex.GetType().Name}: {ex.Message}"); }
+        return problems;
+    }
+
+    private sealed class RecordingWeaponContext(bool byHand, bool enemies) : Weapons.IWeaponContext
+    {
+        private Pcg32 _random = new(5, 9);
+        private readonly Dictionary<int, int> _memory = new();
+        public List<string> Calls { get; } = [];
+        public ContentSet Content => throw new InvalidOperationException("this contract check runs without content");
+        public int Tick { get; set; }
+        public int Owner => 0;
+        public int Weapon => 0;
+        public float X => 0f;
+        public float Y => 0f;
+        public float Range => 8f;
+        public bool ByHand => byHand;
+        public float AimX => enemies || byHand ? 1f : 0f;
+        public float AimY => 0f;
+        public float AttackRate => 2f;
+        public ref Pcg32 Random => ref _random;
+        public bool NearestEnemy(float range, out int enemyId, out float x, out float y)
+        {
+            (enemyId, x, y) = enemies ? (3, 4f, 0f) : (-1, 0f, 0f);
+            return enemies;
+        }
+        public (float X, float Y) EnemyPosition(int enemyId) => (4f, 0f);
+        public IReadOnlyList<int> NearestEnemies(float x, float y, float range, int count) => enemies ? new[] { 3, 4, 5 }[..Math.Min(3, count)] : [];
+        public void Projectile(float dirX, float dirY, int pierce = 0, float fromX = float.NaN, float fromY = float.NaN) => Calls.Add($"{Tick} proj {dirX:0.##} {dirY:0.##} {pierce}");
+        public float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0)
+        {
+            Calls.Add($"{Tick} hit {enemyId} {damageScale}");
+            return 1f;
+        }
+        public int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f)
+        {
+            Calls.Add($"{Tick} line {maxTargets}");
+            return 1;
+        }
+        public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f)
+        {
+            Calls.Add($"{Tick} cone {maxTargets}");
+            return 1;
+        }
+        public int HitCircle(float x, float y, float radius, float damageScale = 1f, float coreRadius = 0f, int coreExtraStacks = 0)
+        {
+            Calls.Add($"{Tick} circle {radius}");
+            return 1;
+        }
+        public void Lob(float targetX, float targetY, float speed, Weapons.LobLanding landing) => Calls.Add($"{Tick} lob {targetX:0.##} {targetY:0.##}");
+        public void Zone(float x, float y, float radius, float seconds, float damagePerTick, int cap, int intervalTicks = 0) => Calls.Add($"{Tick} zone {radius}");
+        public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap) => Calls.Add($"{Tick} mine {x:0.##}");
+        public (float X, float Y) Drone(float orbitRadius) => (orbitRadius, 0f);
+        public void Marker(float x, float y) => Calls.Add($"{Tick} marker {x:0.##} {y:0.##}");
+        public int LastHitTick(int key) => _memory.TryGetValue(key, out int t) ? t : int.MinValue / 2;
+        public void SetLastHitTick(int key, int tick) => _memory[key] = tick;
+    }
+
     /// <summary>Check a status logic with a valid parameter object.</summary>
     public static IReadOnlyList<string> CheckStatusLogic(IStatusLogic logic, string sampleParamsJson)
     {

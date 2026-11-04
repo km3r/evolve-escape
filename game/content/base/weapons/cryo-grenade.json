@@ -1,0 +1,9 @@
+{
+  "id": "weapon/cryo-grenade", "display": "Cryo Grenade",
+  "notes": "Spec: docs/design/content/weapons/cryo-grenade.md (Proposed). Lobs over cover; hand-aimed throws give +1 chill in the core.",
+  "tags": ["mode:aimed", "family:firearm", "delivery:projectile", "element:cryo", "tier:1"],
+  "stats": { "damage": 23, "attacksPerSecond": 0.9, "range": 9, "procCoefficient": 0.5 },
+  "delivery": { "use": "delivery/lob", "params": { "speed": 14, "minRange": 3, "burstRadius": 2.2, "coreRadius": 0.9, "coreExtraStacks": 1 } },
+  "fusesWith": ["weapon/cattle-prod"],
+  "price": 16
+}

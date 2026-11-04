@@ -256,6 +256,7 @@ public static class ContentLoader
         var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs));
         set.SetBehaviours(behaviours.ToArray());
         set.SetReactions(reactions);
+        set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
     }
 
@@ -313,6 +314,33 @@ public static class ContentLoader
             }
         }
         return result.ToArray();
+    }
+
+    private static Weapons.CompiledDelivery CompileDelivery(WeaponDef w, string file, EffectCompileContext ctx)
+    {
+        string use = w.Delivery?.Use ?? "delivery/projectile";
+        if (!ctx.Plugins.TryGetDelivery(use, out Weapons.IWeaponDelivery delivery))
+        {
+            ctx.Report.Error(file, "delivery.use", $"unknown delivery '{use}' (known: {string.Join(", ", ctx.Plugins.Deliveries.Select(d => d.Id))})");
+            return new Weapons.CompiledDelivery(new Weapons.ProjectileDelivery(), new Weapons.ProjectileParams());
+        }
+        try
+        {
+            string json = w.Delivery == null || w.Delivery.Params.ValueKind == JsonValueKind.Undefined
+                ? (use == "delivery/projectile" ? $"{{\"pierce\":{w.Stats.Pierce}}}" : "{}")
+                : w.Delivery.Params.GetRawText();
+            object? p = JsonSerializer.Deserialize(json, delivery.ParamsType, Json);
+            if (p != null)
+            {
+                delivery.Validate(p, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, "delivery.params"));
+                return new Weapons.CompiledDelivery(delivery, p);
+            }
+        }
+        catch (JsonException ex)
+        {
+            ctx.Report.Error(file, "delivery.params", $"{delivery.Id}: {CleanMessage(ex.Message)}");
+        }
+        return new Weapons.CompiledDelivery(new Weapons.ProjectileDelivery(), new Weapons.ProjectileParams());
     }
 
     /// <summary>interactions.md §4.3 lint: a weapon's own element status is applied by the element; listing it again double-dips.</summary>

@@ -78,7 +78,30 @@ public struct ProjectileState
     public int Weapon;
     /// <summary>Fired by hand (aiming, grace or focus): aimed-only effects can trigger on its hits.</summary>
     public bool Aimed;
+    /// <summary>Enemies it can still pass through after this one.</summary>
+    public int Pierce;
+    /// <summary>The last enemy it hit (a piercing shot never hits the same one twice in a row).</summary>
+    public int LastHit;
     internal bool Dead;
+}
+
+/// <summary>A lob in flight (Cryo Grenade, Spore Pod): flies over everything, lands at its target.</summary>
+public struct LobState
+{
+    public float FromX, FromY, ToX, ToY;
+    public int Elapsed, Duration;
+    public int Owner, Weapon;
+    public bool Aimed;
+    internal Weapons.LobLanding Landing;
+    public readonly float Progress => Duration <= 0 ? 1f : Elapsed / (float)Duration;
+}
+
+/// <summary>A placed mine (Cryo Mine Layer).</summary>
+public struct MineState
+{
+    public int Id, Owner, Weapon, Slot;
+    public float X, Y, TriggerRadius, BurstRadius;
+    public int ArmTicks;
 }
 
 /// <summary>An enemy bullet: hostile, stops at walls, hurts players (hit or zone kind).</summary>
@@ -144,6 +167,14 @@ public sealed class World
     private readonly SortedDictionary<long, int> _reactionCooldown = [];
     private readonly SortedDictionary<long, int> _reactionVictim = [];
     private readonly List<(int Owner, int Zone)> _patches = [];
+    private readonly List<LobState> _lobs = [];
+    private readonly List<MineState> _mines = [];
+    private readonly SortedDictionary<int, (float X, float Y)> _drones = [];
+    private readonly List<(long Key, int Zone)> _weaponZones = [];
+    private readonly Dictionary<long, int> _weaponMemory = [];
+    private readonly List<(int Owner, int Weapon, float X, float Y)> _markers = [];
+    private readonly WeaponRunner _weaponRunner;
+    private int _nextMineId;
     private readonly SortedDictionary<long, int> _zoneNextTick = [];
     private int _nextZoneId;
     private readonly SortedDictionary<int, int>[] _statusHitCount = new SortedDictionary<int, int>[SimConstants.MaxPlayers];
@@ -192,6 +223,7 @@ public sealed class World
         _runner = new EffectRunner(this);
         _statusRunner = new StatusRunner(this);
         _enemyRunner = new EnemyRunner(this);
+        _weaponRunner = new WeaponRunner(this);
         _camera = new CameraRules(content.Camera);
         if (setup.Arena != null && !content.HasArena(setup.Arena)) throw new ArgumentException($"unknown arena '{setup.Arena}'", nameof(setup));
         _arena = setup.Arena != null ? ArenaLayout.From(content.Arena(setup.Arena)) : ArenaLayout.OpenFloor(_camera);
@@ -400,6 +432,18 @@ public sealed class World
         return Math.Max(1, (int)MathF.Round(_content.Combat.DashCooldownSeconds * SimConstants.TickRate * (1f - reduction)));
     }
 
+    /// <summary>Lobs in flight.</summary>
+    public ReadOnlySpan<LobState> Lobs => CollectionsMarshal.AsSpan(_lobs);
+
+    /// <summary>Placed mines.</summary>
+    public ReadOnlySpan<MineState> Mines => CollectionsMarshal.AsSpan(_mines);
+
+    /// <summary>Drone positions by owner and weapon slot (key = owner * 8 + slot).</summary>
+    public IReadOnlyDictionary<int, (float X, float Y)> Drones => _drones;
+
+    /// <summary>Presentation points weapons reported this tick (orbiting saws).</summary>
+    public IReadOnlyList<(int Owner, int Weapon, float X, float Y)> WeaponMarkers => _markers;
+
     /// <summary>Enemy telegraphs being shown (rendering, tests).</summary>
     public ReadOnlySpan<TelegraphState> Telegraphs => CollectionsMarshal.AsSpan(_telegraphs);
 
@@ -496,7 +540,7 @@ public sealed class World
         _projectiles.Add(new ProjectileState
         {
             X = x, Y = y, PrevX = x, PrevY = y, VX = vx, VY = vy,
-            Life = Math.Max(1, lifeTicks), Owner = owner, Weapon = _content.WeaponIndex(weaponId),
+            Life = Math.Max(1, lifeTicks), Owner = owner, Weapon = _content.WeaponIndex(weaponId), LastHit = -1,
         });
     }
 
@@ -784,7 +828,7 @@ public sealed class World
     /// proc coefficient is above 0. Stacks = the weapon's <c>statusStacks</c> or the status's <c>stacksPerHit</c>;
     /// <c>statusEvery</c> throttles it per weapon. The coefficient gates, it doesn't scale.
     /// </summary>
-    private void ApplyElementStatus(int enemyId, int owner, int weapon, in EffectEvent hit)
+    private void ApplyElementStatus(int enemyId, int owner, int weapon, in EffectEvent hit, int extraStacks = 0)
     {
         if (owner < 0 || weapon < 0 || hit.ProcCoefficient <= 0f) return;
         if (_content.WeaponElement(weapon) is not ElementDef element) return;
@@ -797,7 +841,7 @@ public sealed class World
             _statusHitCount[owner][weapon] = n;
             if (n % ws.StatusEvery != 0) return;
         }
-        ApplyStatus(enemyId, s, owner, ws.StatusStacks ?? _content.Statuses[s].StacksPerHit, weapon, hit);
+        ApplyStatus(enemyId, s, owner, (ws.StatusStacks ?? _content.Statuses[s].StacksPerHit) + extraStacks, weapon, hit);
     }
 
     /// <summary>The follow-up stacks a status logic asked for (chain jumps): damage, element status, kill. Runs from the queue.</summary>
@@ -963,7 +1007,10 @@ public sealed class World
         ContactDamage();
         TickZones();
         UpdateAim(commands);
+        _markers.Clear();
         FireWeapons();
+        UpdateLobs();
+        UpdateMines();
         UpdateProjectiles();
         UpdateEnemyBullets();
         TickPendingBursts();
@@ -1131,7 +1178,8 @@ public sealed class World
             e.SinceHit = 0;
             _events.Add(new SimEvent(SimEventType.Hit, z.Owner, e.Id, e.X, e.Y, dmg, z.Weapon));
             // A zone tick is a root event with a low coefficient (it can apply its element; chance procs scale down).
-            var tick = new EffectEvent(Triggers.OnHit, 0, z.Owner, z.Weapon, e.Id, e.X, e.Y, dmg, 0.2f);
+            float proc = z.Weapon >= 0 ? _content.WeaponList[z.Weapon].Stats.ProcCoefficient : 0f;
+            var tick = new EffectEvent(Triggers.OnHit, 0, z.Owner, z.Weapon, e.Id, e.X, e.Y, z.Damage, proc);
             if (e.Hp <= 0f)
             {
                 Kill(ref e, z.Owner, z.Weapon, tick);
@@ -1316,7 +1364,14 @@ public sealed class World
             if (!_active[p] || _out[p]) continue;
             Span<WeaponSlot> loadout = CollectionsMarshal.AsSpan(_loadout[p]);
             for (int w = 0; w < loadout.Length; w++)
+            {
+                // Continuous parts (orbiting saws, drones following) run every tick.
+                Weapons.CompiledDelivery d = _content.WeaponDelivery(loadout[w].Weapon);
+                float range = _content.WeaponList[loadout[w].Weapon].Stats.Range * (1f + (rangeStat != null ? PlayerStat(p, rangeStat, w).Value : 0f));
+                _weaponRunner.Begin(p, w, loadout[w].Weapon, range, false, 0f, 0f);
+                d.Delivery.Tick(d.Params, _weaponRunner);
                 FireWeapon(p, w, ref loadout[w], attackSpeed, rangeStat);
+            }
         }
     }
 
@@ -1331,7 +1386,7 @@ public sealed class World
         bool aimedWeapon = weapon.Tags.Contains(EngineTags.ModeAimed);
         bool hybrid = weapon.Tags.Contains(EngineTags.ModeHybrid);
         bool byHand = _aim[p] != AimState.Fallback;
-        float dx, dy;
+        float dx = 0f, dy = 0f;
         if (aimedWeapon && byHand)
         {
             // Hand-aimed: full rate along the aim, whether or not anything is there.
@@ -1342,42 +1397,31 @@ public sealed class World
         {
             // Auto targeting: auto weapons, the auto part of hybrids, and aimed weapons on fallback.
             int target = NearestEnemy(_x[p], _y[p], range);
-            if (target < 0)
+            if (target >= 0)
             {
-                slot.Cooldown = 0f; // stay ready; don't bank shots
-                return;
-            }
-            EnemyState e = _enemies[target];
-            dx = e.X - _x[p];
-            dy = e.Y - _y[p];
-            float d = MathF.Sqrt(dx * dx + dy * dy);
-            if (d < 1e-5f)
-            {
-                dx = 1f;
-                dy = 0f;
-            }
-            else
-            {
-                dx /= d;
-                dy /= d;
+                EnemyState e = _enemies[target];
+                dx = e.X - _x[p];
+                dy = e.Y - _y[p];
+                float d = MathF.Sqrt(dx * dx + dy * dy);
+                (dx, dy) = d < 1e-5f ? (1f, 0f) : (dx / d, dy / d);
             }
         }
         // Hybrids always fire their auto part; while the player aims, their hits count as aimed (the aimed bonus).
         bool aimedShot = (aimedWeapon || hybrid) && byHand;
         float rateScale = aimedWeapon && !byHand ? _content.Combat.AimFallbackRate : 1f;
 
-        float speed = weapon.Stats.ProjectileSpeed;
-        _projectiles.Add(new ProjectileState
+        Weapons.CompiledDelivery delivery = _content.WeaponDelivery(slot.Weapon);
+        _weaponRunner.Begin(p, w, slot.Weapon, range, aimedShot, dx, dy);
+        if (!delivery.Delivery.Fire(delivery.Params, _weaponRunner))
         {
-            X = _x[p], Y = _y[p], PrevX = _x[p], PrevY = _y[p],
-            VX = dx * speed, VY = dy * speed,
-            Life = (int)MathF.Ceiling(range / speed * SimConstants.TickRate),
-            Owner = p,
-            Weapon = slot.Weapon,
-            Aimed = aimedShot,
-        });
-        slot.AimX = dx;
-        slot.AimY = dy;
+            slot.Cooldown = 0f; // nothing to fire at: stay ready, don't bank shots
+            return;
+        }
+        if (dx != 0f || dy != 0f)
+        {
+            slot.AimX = dx;
+            slot.AimY = dy;
+        }
         _events.Add(new SimEvent(SimEventType.Shot, p, -1, _x[p], _y[p], 0f, slot.Weapon));
 
         float rate = weapon.Stats.AttacksPerSecond * (1f + (attackSpeed != null ? PlayerStat(p, attackSpeed, w).Value : 0f)) * rateScale;
@@ -1421,42 +1465,314 @@ public sealed class World
             }
 
             int j = BruteForceCollisions ? FirstHitBruteForce(enemies, pr.X, pr.Y) : FirstHit(enemies, pr.X, pr.Y);
-            if (j >= 0)
+            if (j >= 0 && enemies[j].Id != pr.LastHit)
             {
-                ref EnemyState e = ref enemies[j];
-                EnemyDef def = _content.EnemyList[e.Def];
-
-                WeaponDef weapon = _content.WeaponList[pr.Weapon];
-                DamageResult hit = DamageFormula.Resolve(_content.Stats, new HitInput(
-                    weapon.Stats.Damage, weapon.Tags, _modifiers[pr.Owner], EffectiveArmor(e), Rng.System(RngSystem.Combat).NextFloat()));
-                _lastHit[pr.Owner] = hit;
-                _lastHitWeapon[pr.Owner] = pr.Weapon;
-
-                float toHp = AbsorbShield(ref e, hit.Final);
-                if (toHp < hit.Final)
-                {
-                    // Step 8 (shield-projector spec): the bubble absorbs after the clamp; the breakdown shows it.
-                    hit = hit with { Final = toHp, Steps = [.. hit.Steps, new DamageStep(8, "shield", toHp, Fmt($"bubble absorbed {hit.Final - toHp:0.##}"))] };
-                    _lastHit[pr.Owner] = hit;
-                }
-                e.Hp -= toHp;
-                e.SinceHit = 0;
-                _events.Add(new SimEvent(SimEventType.Hit, pr.Owner, e.Id, pr.X, pr.Y, hit.Final, pr.Weapon));
-
-                // The hit is a root event (depth 0); its on-hit effects run from the queue, never inline.
-                // Amount = the hit after step 4 (before crit, armor, shield): what reactions and DoT snapshots scale from.
-                var hitEvent = new EffectEvent(Triggers.OnHit, 0, pr.Owner, pr.Weapon, e.Id, pr.X, pr.Y, hit.Steps[3].Value, weapon.Stats.ProcCoefficient, Aimed: pr.Aimed);
-                _queue.RaiseRoot(hitEvent);
-                if (e.Hp > 0f) ApplyElementStatus(e.Id, pr.Owner, pr.Weapon, hitEvent);
-                if (e.Hp <= 0f)
-                {
-                    if (ProcLog.Enabled)
-                        ProcLog.Add(Tick, 0, Fmt($"{PlayerName(pr.Owner)} {weapon.Id} hit kills enemy#{e.Id} → credit {PlayerName(pr.Owner)}"));
-                    Kill(ref e, pr.Owner, pr.Weapon, hitEvent);
-                }
-                pr.Dead = true;
+                HitEnemyAt(j, pr.Owner, pr.Weapon, pr.Aimed, 1f, 0, pr.X, pr.Y);
+                pr.LastHit = enemies[j].Id;
+                if (pr.Pierce-- <= 0) pr.Dead = true;
             }
         }
+    }
+
+    /// <summary>
+    /// One weapon hit on one enemy: the damage formula (vulnerability included), the bubble, the Hit event, the on-hit
+    /// root event, the element status (plus <paramref name="extraStacks"/>), and the kill. Every delivery uses it.
+    /// </summary>
+    private float HitEnemyAt(int index, int owner, int weaponIndex, bool aimed, float damageScale, int extraStacks, float x, float y)
+    {
+        ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
+        if (e.Dead) return 0f;
+        WeaponDef weapon = _content.WeaponList[weaponIndex];
+        DamageResult hit = DamageFormula.Resolve(_content.Stats, new HitInput(
+            weapon.Stats.Damage * damageScale, weapon.Tags, _modifiers[owner], EffectiveArmor(e), Rng.System(RngSystem.Combat).NextFloat(), Vulnerability(e)));
+        _lastHit[owner] = hit;
+        _lastHitWeapon[owner] = weaponIndex;
+
+        float toHp = AbsorbShield(ref e, hit.Final);
+        if (toHp < hit.Final)
+        {
+            // Step 8 (shield-projector spec): the bubble absorbs after the clamp; the breakdown shows it.
+            hit = hit with { Final = toHp, Steps = [.. hit.Steps, new DamageStep(8, "shield", toHp, Fmt($"bubble absorbed {hit.Final - toHp:0.##}"))] };
+            _lastHit[owner] = hit;
+        }
+        e.Hp -= toHp;
+        e.SinceHit = 0;
+        _events.Add(new SimEvent(SimEventType.Hit, owner, e.Id, x, y, hit.Final, weaponIndex));
+
+        // The hit is a root event (depth 0); its on-hit effects run from the queue, never inline.
+        // Amount = the hit after step 4 (before crit, armor, shield): what reactions and DoT snapshots scale from.
+        var hitEvent = new EffectEvent(Triggers.OnHit, 0, owner, weaponIndex, e.Id, x, y, hit.Steps[3].Value, weapon.Stats.ProcCoefficient, Aimed: aimed);
+        _queue.RaiseRoot(hitEvent);
+        if (e.Hp > 0f) ApplyElementStatus(e.Id, owner, weaponIndex, hitEvent, extraStacks);
+        if (e.Hp <= 0f)
+        {
+            if (ProcLog.Enabled)
+                ProcLog.Add(Tick, 0, Fmt($"{PlayerName(owner)} {weapon.Id} hit kills enemy#{e.Id} → credit {PlayerName(owner)}"));
+            Kill(ref e, owner, weaponIndex, hitEvent);
+        }
+        return toHp;
+    }
+
+    /// <summary>Vulnerability from statuses (mark): one pool per enemy, capped at +60% (§5.5).</summary>
+    private float Vulnerability(in EnemyState e)
+    {
+        if (e.Statuses == null) return 0f;
+        float v = 0f;
+        for (int s = 0; s < e.Statuses.Length; s++)
+            if (e.Statuses[s] is StatusSlot slot && slot.StackList.Count > 0) v += _content.Statuses[s].Vulnerability;
+        return MathF.Min(v, 0.6f);
+    }
+
+    /// <summary>Lobs fly over everything and land at their target: a burst (statuses, core bonus) or a cloud.</summary>
+    private void UpdateLobs()
+    {
+        for (int i = _lobs.Count - 1; i >= 0; i--)
+        {
+            LobState l = _lobs[i];
+            l.Elapsed++;
+            _lobs[i] = l;
+            if (l.Elapsed < l.Duration) continue;
+            _lobs.RemoveAt(i);
+            if (l.Landing.CloudRadius > 0f)
+            {
+                AddWeaponZone(l.Owner, l.Weapon, l.ToX, l.ToY, l.Landing.CloudRadius, l.Landing.CloudSeconds, l.Landing.CloudDamagePerTick, l.Landing.CloudCap, 0);
+                continue;
+            }
+            _weaponRunner.Begin(l.Owner, 0, l.Weapon, 0f, l.Aimed, 0f, 0f);
+            _weaponRunner.HitCircle(l.ToX, l.ToY, l.Landing.BurstRadius, l.Landing.DamageScale, l.Landing.CoreRadius, l.Landing.CoreExtraStacks);
+        }
+    }
+
+    /// <summary>Mines arm, then burst when an enemy comes within their trigger radius.</summary>
+    private void UpdateMines()
+    {
+        for (int i = _mines.Count - 1; i >= 0; i--)
+        {
+            MineState m = _mines[i];
+            if (m.ArmTicks > 0)
+            {
+                m.ArmTicks--;
+                _mines[i] = m;
+                continue;
+            }
+            bool triggered = false;
+            foreach (EnemyState e in _enemies)
+            {
+                if (e.Dead) continue;
+                float dx = e.X - m.X, dy = e.Y - m.Y;
+                if (dx * dx + dy * dy <= m.TriggerRadius * m.TriggerRadius) triggered = true;
+            }
+            if (!triggered) continue;
+            _mines.RemoveAt(i);
+            _weaponRunner.Begin(m.Owner, m.Slot, m.Weapon, 0f, false, 0f, 0f);
+            _weaponRunner.HitCircle(m.X, m.Y, m.BurstRadius);
+        }
+    }
+
+    /// <summary>A friendly zone owned by one weapon copy; past <paramref name="cap"/> the oldest of that copy ends.</summary>
+    private void AddWeaponZone(int owner, int weapon, float x, float y, float radius, float seconds, float damagePerTick, int cap, int slot)
+    {
+        int zone = AddCircleZone(hostile: false, x, y, radius, damagePerTick, (int)MathF.Round(seconds * SimConstants.TickRate), owner, weapon);
+        long key = ((long)owner << 40) | ((long)slot << 32) | (uint)weapon;
+        _weaponZones.Add((key, zone));
+        var mine = _weaponZones.FindAll(z => z.Key == key && _zones.Exists(live => live.Id == z.Zone));
+        while (cap > 0 && mine.Count > cap)
+        {
+            int oldest = mine[0].Zone;
+            _zones.RemoveAll(z => z.Id == oldest);
+            _weaponZones.Remove(mine[0]);
+            mine.RemoveAt(0);
+        }
+        _weaponZones.RemoveAll(z => !_zones.Exists(live => live.Id == z.Zone));
+    }
+
+    /// <summary>The weapon-delivery context: one weapon copy of one player, reused.</summary>
+    private sealed class WeaponRunner(World world) : Weapons.IWeaponContext
+    {
+        private int _slot;
+
+        public float AttackRate
+        {
+            get
+            {
+                StatDef? atk = world._content.Stats.ByRole(StatRole.AttackSpeed);
+                float bonus = atk != null && _slot < world._loadout[Owner].Count ? world.PlayerStat(Owner, atk, _slot).Value : 0f;
+                return world._content.WeaponList[Weapon].Stats.AttacksPerSecond * (1f + bonus);
+            }
+        }
+
+        public void Begin(int owner, int slot, int weapon, float range, bool byHand, float aimX, float aimY)
+        {
+            Owner = owner;
+            _slot = slot;
+            Weapon = weapon;
+            Range = range;
+            ByHand = byHand;
+            AimX = aimX;
+            AimY = aimY;
+        }
+
+        public ContentSet Content => world._content;
+        public int Tick => world.Tick;
+        public int Owner { get; private set; }
+        public int Weapon { get; private set; }
+        public float X => world._x[Owner];
+        public float Y => world._y[Owner];
+        public float Range { get; private set; }
+        public bool ByHand { get; private set; }
+        public float AimX { get; private set; }
+        public float AimY { get; private set; }
+        public ref Pcg32 Random => ref world.Rng.System(RngSystem.Combat);
+
+        private long MemoryKey(int key) => ((long)Owner << 48) | ((long)_slot << 40) | (uint)key;
+
+        public int LastHitTick(int key) => world._weaponMemory.TryGetValue(MemoryKey(key), out int t) ? t : int.MinValue / 2;
+        public void SetLastHitTick(int key, int tick) => world._weaponMemory[MemoryKey(key)] = tick;
+
+        public bool NearestEnemy(float range, out int enemyId, out float x, out float y)
+        {
+            int i = world.NearestEnemy(X, Y, range);
+            enemyId = i >= 0 ? world._enemies[i].Id : -1;
+            x = i >= 0 ? world._enemies[i].X : 0f;
+            y = i >= 0 ? world._enemies[i].Y : 0f;
+            return i >= 0;
+        }
+
+        public (float X, float Y) EnemyPosition(int enemyId) =>
+            world._enemyIndexById.TryGetValue(enemyId, out int i) ? (world._enemies[i].X, world._enemies[i].Y) : (X, Y);
+
+        public IReadOnlyList<int> NearestEnemies(float x, float y, float range, int count)
+        {
+            var found = new List<(float D2, int Id)>();
+            float r2 = range * range;
+            foreach (EnemyState e in world._enemies)
+            {
+                if (e.Dead) continue;
+                float dx = e.X - x, dy = e.Y - y, d2 = dx * dx + dy * dy;
+                if (d2 <= r2 && world._arena.ShotClear(x, y, e.X, e.Y)) found.Add((d2, e.Id));
+            }
+            found.Sort((a, b) => a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Id.CompareTo(b.Id));
+            var ids = new List<int>(Math.Min(count, found.Count));
+            for (int k = 0; k < Math.Min(count, found.Count); k++) ids.Add(found[k].Id);
+            return ids;
+        }
+
+        public void Projectile(float dirX, float dirY, int pierce = 0, float fromX = float.NaN, float fromY = float.NaN)
+        {
+            WeaponDef weapon = world._content.WeaponList[Weapon];
+            float speed = weapon.Stats.ProjectileSpeed, x = float.IsNaN(fromX) ? X : fromX, y = float.IsNaN(fromY) ? Y : fromY;
+            world._projectiles.Add(new ProjectileState
+            {
+                X = x, Y = y, PrevX = x, PrevY = y, VX = dirX * speed, VY = dirY * speed,
+                Life = (int)MathF.Ceiling(Range / speed * SimConstants.TickRate),
+                Owner = Owner, Weapon = Weapon, Aimed = ByHand, Pierce = pierce, LastHit = -1,
+            });
+        }
+
+        public float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0)
+        {
+            if (!world._enemyIndexById.TryGetValue(enemyId, out int i)) return 0f;
+            EnemyState e = world._enemies[i];
+            world._events.Add(new SimEvent(SimEventType.Attack, Owner, enemyId, X, Y, 0f, Weapon, e.X, e.Y));
+            return world.HitEnemyAt(i, Owner, Weapon, ByHand, damageScale, extraStatusStacks, e.X, e.Y);
+        }
+
+        public int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f)
+        {
+            float reach = length;
+            // Stop at the first wall along the line.
+            for (float t = 0.5f; t <= length; t += 0.5f)
+                if (world._arena.StopsShot(X + dirX * t, Y + dirY * t)) { reach = t; break; }
+            var hits = new List<(float Along, int Index)>();
+            for (int i = 0; i < world._enemies.Count; i++)
+            {
+                EnemyState e = world._enemies[i];
+                if (e.Dead) continue;
+                float dx = e.X - X, dy = e.Y - Y, along = dx * dirX + dy * dirY, across = MathF.Abs(-dx * dirY + dy * dirX);
+                float r = world._content.EnemyList[e.Def].Stats.Radius;
+                if (along >= 0f && along <= reach + r && across <= width / 2f + r) hits.Add((along, i));
+            }
+            hits.Sort((a, b) => a.Along != b.Along ? a.Along.CompareTo(b.Along) : a.Index.CompareTo(b.Index));
+            int n = Math.Min(maxTargets, hits.Count);
+            float endAlong = n > 0 && n == maxTargets ? hits[n - 1].Along : reach;
+            world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, 0f, Weapon, X + dirX * endAlong, Y + dirY * endAlong));
+            for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y);
+            return n;
+        }
+
+        public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f)
+        {
+            var hits = new List<(float D2, int Index)>();
+            float cos = MathF.Cos(halfAngleRadians);
+            for (int i = 0; i < world._enemies.Count; i++)
+            {
+                EnemyState e = world._enemies[i];
+                if (e.Dead) continue;
+                float dx = e.X - X, dy = e.Y - Y, d2 = dx * dx + dy * dy, r = world._content.EnemyList[e.Def].Stats.Radius;
+                if (d2 > (range + r) * (range + r)) continue;
+                float d = MathF.Sqrt(d2);
+                if (d > r && (dx * dirX + dy * dirY) / d < cos) continue;
+                if (!world._arena.ShotClear(X, Y, e.X, e.Y)) continue;
+                hits.Add((d2, i));
+            }
+            hits.Sort((a, b) => a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Index.CompareTo(b.Index));
+            world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, halfAngleRadians, Weapon, X + dirX * range, Y + dirY * range));
+            int n = Math.Min(maxTargets, hits.Count);
+            for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y);
+            return n;
+        }
+
+        public int HitCircle(float x, float y, float radius, float damageScale = 1f, float coreRadius = 0f, int coreExtraStacks = 0)
+        {
+            var hits = new List<(int Index, int Extra)>();
+            for (int i = 0; i < world._enemies.Count; i++)
+            {
+                EnemyState e = world._enemies[i];
+                if (e.Dead) continue;
+                float dx = e.X - x, dy = e.Y - y, d2 = dx * dx + dy * dy, r = world._content.EnemyList[e.Def].Stats.Radius;
+                if (d2 > (radius + r) * (radius + r)) continue;
+                hits.Add((i, coreRadius > 0f && d2 <= coreRadius * coreRadius ? coreExtraStacks : 0));
+            }
+            world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, x, y, -radius, Weapon, x, y)); // negative amount = a burst ring
+            foreach ((int i, int extra) in hits) world.HitEnemyAt(i, Owner, Weapon, ByHand, damageScale, extra, world._enemies[i].X, world._enemies[i].Y);
+            return hits.Count;
+        }
+
+        public void Lob(float targetX, float targetY, float speed, Weapons.LobLanding landing)
+        {
+            float dx = targetX - X, dy = targetY - Y, d = MathF.Sqrt(dx * dx + dy * dy);
+            (float tx, float ty) = world._arena.Resolve(targetX, targetY, 0.1f);
+            world._lobs.Add(new LobState
+            {
+                FromX = X, FromY = Y, ToX = tx, ToY = ty, Duration = Math.Max(6, (int)MathF.Round(d / MathF.Max(1f, speed) * SimConstants.TickRate)),
+                Owner = Owner, Weapon = Weapon, Aimed = ByHand, Landing = landing,
+            });
+        }
+
+        public void Zone(float x, float y, float radius, float seconds, float damagePerTick, int cap, int intervalTicks = 0) =>
+            world.AddWeaponZone(Owner, Weapon, x, y, radius, seconds, damagePerTick, cap, _slot);
+
+        public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap)
+        {
+            (x, y) = world._arena.Resolve(x, y, 0.3f);
+            world._mines.Add(new MineState { Id = world._nextMineId++, Owner = Owner, Weapon = Weapon, Slot = _slot, X = x, Y = y, ArmTicks = armTicks, TriggerRadius = triggerRadius, BurstRadius = burstRadius });
+            var mine = world._mines.FindAll(m => m.Owner == Owner && m.Slot == _slot);
+            for (int k = 0; k < mine.Count - cap; k++) world._mines.RemoveAll(m => m.Id == mine[k].Id);
+        }
+
+        public (float X, float Y) Drone(float orbitRadius)
+        {
+            int key = Owner * 8 + _slot;
+            float angle = (world.Tick * 0.035f) + _slot * 1.3f;
+            float tx = X + MathF.Cos(angle) * orbitRadius, ty = Y + MathF.Sin(angle) * orbitRadius;
+            if (!world._drones.TryGetValue(key, out (float X, float Y) at)) at = (tx, ty);
+            float dx = tx - at.X, dy = ty - at.Y, d = MathF.Sqrt(dx * dx + dy * dy), step = 9f * SimConstants.TickSeconds;
+            at = d <= step ? (tx, ty) : (at.X + dx / d * step, at.Y + dy / d * step);
+            world._drones[key] = at;
+            return at;
+        }
+
+        public void Marker(float x, float y) => world._markers.Add((Owner, Weapon, x, y));
     }
 
     /// <summary>The lowest-index living enemy overlapping a projectile at (x, y), via the grid; -1 if none.</summary>
@@ -1735,6 +2051,23 @@ public sealed class World
         _flow.MixInto(ref h);
         StateHash.Mix(ref h, _nextZoneId);
         StateHash.Mix(ref h, _nextTelegraphId);
+        foreach (LobState l in _lobs)
+        {
+            StateHash.Mix(ref h, l.ToX);
+            StateHash.Mix(ref h, l.ToY);
+            StateHash.Mix(ref h, l.Elapsed);
+        }
+        foreach (MineState m in _mines)
+        {
+            StateHash.Mix(ref h, m.X);
+            StateHash.Mix(ref h, m.ArmTicks);
+        }
+        foreach ((int key, (float x, float y)) in _drones)
+        {
+            StateHash.Mix(ref h, key);
+            StateHash.Mix(ref h, x);
+            StateHash.Mix(ref h, y);
+        }
         foreach (TelegraphState t in _telegraphs)
         {
             StateHash.Mix(ref h, t.Id);
