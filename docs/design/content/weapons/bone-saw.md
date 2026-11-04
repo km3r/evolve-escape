@@ -99,5 +99,5 @@ Surgical blades whirl around you. Walk into the crowd and let them do the work.
 - Co-op: 4 overlapping rings (C5).
 - Tools: `heat`.
 
-**Revision 2026-11-04:** tier damage ×1.4–1.5/1.7–1.9/2.4–2.8 → ×1.0/1.5/1.5/2.0 with saws 2/2/3/3 (T4 = 3.0× T1); element status implicit (§4.3, `statusStacks`/`statusEvery`), coefficient gates; "pending" removed; Worst combo uses `freezeAt` 5 + lockout. Left open, not decided here: G16 (hit rule) and G06 (idle-spin heat).
+**Revision 2026-11-04:** tier damage ×1.4–1.5/1.7–1.9/2.4–2.8 → ×1.0/1.5/1.5/2.0 with saws 2/2/3/3 (T4 = 3.0× T1); element status implicit (§4.3, `statusStacks`/`statusEvery`), coefficient gates; "pending" removed; Worst combo uses `freezeAt` 5 + lockout. Left open, not decided here: G16 (hit rule) and G06 (idle-spin heat). *(Both closed by the gaps revision below.)*
 **Revision 2026-11-04 (gaps):** applied QA gap decisions G06, G16: once per saw per revolution; a revolution that hits nothing adds no Overclocked heat.

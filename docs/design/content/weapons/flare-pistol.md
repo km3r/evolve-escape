@@ -105,5 +105,5 @@ eDPS check (balance, snapshot burn `dotFraction` 0.10 = 10% of the hit after ste
 - Co-op: 2 Flares strongest-only, ≤ +60% (TP-m1-87).
 - Tools: status inspector.
 
-**Revision 2026-11-04:** damage 15–18 → 14–16 (snapshot burn; 10–12 if flat, pending G03); tier ×1.5–1.7/2.2–2.6/3.2–3.8 → shared ×1.0/1.5/2.2/3.0, rate flat; eDPS check replaced with balance's numbers; mark registered as `status/mark` (§4.5) for all players, `maxActiveTargets: 1`, `effect:status` tag added for the mark only (burn implicit, §4.3); "pending" removed; answered Opens closed (all-player mark, one mark per weapon). Left open: G03, G08.
+**Revision 2026-11-04:** damage 15–18 → 14–16 (snapshot burn; the flat-burn branch was later dropped); tier ×1.5–1.7/2.2–2.6/3.2–3.8 → shared ×1.0/1.5/2.2/3.0, rate flat; eDPS check replaced with balance's numbers; mark registered as `status/mark` (§4.5) for all players, `maxActiveTargets: 1`, `effect:status` tag added for the mark only (burn implicit, §4.3); "pending" removed; answered Opens closed (all-player mark, one mark per weapon). Left open: G03, G08. *(Both closed by the gaps revision below.)*
 **Revision 2026-11-04 (gaps):** applied QA gap decisions G03, G08: damage 14–16 under snapshot burn (flat-burn 10–12 branch dropped); cooldown rescale on aim-state changes.
