@@ -271,6 +271,7 @@ public sealed class World
                 _character[p] = content.CharacterIndex(character.Id);
                 _modifiers[p].AddRange(character.Modifiers);
                 _mechanic[p] = content.CharacterMechanic(_character[p]);
+                if (character.ElementFill != null) BuildFill(p, character.ElementFill);
                 _mechState[p] = Characters.MechanicState.Fresh;
             }
             _weaponSlots[p] = character?.WeaponSlots ?? setup.WeaponSlots;
@@ -465,7 +466,35 @@ public sealed class World
     public string LastHitWeapon(int slot) => _lastHitWeapon[slot] >= 0 ? _content.WeaponList[_lastHitWeapon[slot]].Id : "";
 
     private IReadOnlyCollection<string> WeaponTags(int slot, int index) =>
-        index >= 0 && index < _loadout[slot].Count ? _content.WeaponList[_loadout[slot][index].Weapon].Tags : [];
+        index >= 0 && index < _loadout[slot].Count ? EffectiveTags(slot, _loadout[slot][index].Weapon) : [];
+
+    /// <summary>
+    /// A weapon's tags as this player holds it: its own tags, plus the character's element fill when the weapon has no
+    /// element (progression.md §3.3, rank 1). Modifier filters, element statuses, deployables and colors all read these.
+    /// </summary>
+    public string[] EffectiveTags(int slot, int weaponIndex) =>
+        _filledTags[slot] is string[][] filled ? filled[weaponIndex] : _content.WeaponList[weaponIndex].Tags;
+
+    /// <summary>The element a weapon carries for this player (native, else the fill), or null.</summary>
+    public ElementDef? WeaponElement(int slot, int weaponIndex)
+    {
+        foreach (string tag in EffectiveTags(slot, weaponIndex))
+            if (_content.ElementForTag(tag) is ElementDef e) return e;
+        return null;
+    }
+
+    private readonly string[][]?[] _filledTags = new string[][]?[SimConstants.MaxPlayers];
+
+    private void BuildFill(int slot, string elementTag)
+    {
+        var filled = new string[_content.WeaponList.Count][];
+        for (int w = 0; w < filled.Length; w++)
+        {
+            string[] tags = _content.WeaponList[w].Tags;
+            filled[w] = Array.Exists(tags, t => _content.ElementForTag(t) != null) ? tags : [.. tags, elementTag];
+        }
+        _filledTags[slot] = filled;
+    }
     public string EnemyDefId(int defIndex) => _content.EnemyList[defIndex].Id;
 
     /// <summary>The frame the camera should show now: it fits every player, from closest zoom to max zoom-out.</summary>
@@ -734,7 +763,7 @@ public sealed class World
         slot.RemainingTicks = _statusDurationTicks[s];
 
         if (owner >= 0 && weapon < 0 && _loadout[owner].Count > 0) weapon = _loadout[owner][0].Weapon;
-        IReadOnlyCollection<string> tags = weapon >= 0 ? _content.WeaponList[weapon].Tags : [];
+        IReadOnlyCollection<string> tags = weapon >= 0 && owner >= 0 ? EffectiveTags(owner, weapon) : weapon >= 0 ? _content.WeaponList[weapon].Tags : [];
         // DoT per stack: a snapshot of the applying hit (§4.6), or the flat rate when there is no hit.
         float dps = def.DotFraction > 0f && cause is EffectEvent hit && hit.Amount > 0f
             ? def.DotFraction * hit.Amount
@@ -960,9 +989,12 @@ public sealed class World
     private void ApplyElementStatus(int enemyId, int owner, int weapon, in EffectEvent hit, int extraStacks = 0)
     {
         if (owner < 0 || weapon < 0 || hit.ProcCoefficient <= 0f) return;
-        if (_content.WeaponElement(weapon) is not ElementDef element) return;
+        if (WeaponElement(owner, weapon) is not ElementDef element) return;
         int s = _content.ElementStatus(element);
         if (s < 0) return;
+        // Extra stacks per application (Cryo Failure's deep chill: +1, filtered by the element tag); the cap still holds.
+        if (_content.Stats.ByRole(StatRole.ElementStacks) is StatDef more)
+            extraStacks += (int)MathF.Round(StatEvaluator.Evaluate(more, _modifiers[owner], EffectiveTags(owner, weapon)).Value);
         WeaponStatsDef ws = _content.WeaponList[weapon].Stats;
         if (ws.StatusEvery > 1)
         {
@@ -1307,7 +1339,7 @@ public sealed class World
         {
             float dmg = z.Damage * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
             if (z.Owner >= 0 && z.Weapon >= 0)
-                dmg = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[z.Owner], _content.WeaponList[z.Weapon].Tags, z.Damage)
+                dmg = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[z.Owner], EffectiveTags(z.Owner, z.Weapon), z.Damage)
                       * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
             dmg = AbsorbShield(ref e, dmg);
             e.Hp -= dmg;
@@ -1622,7 +1654,7 @@ public sealed class World
         if (e.Dead) return 0f;
         WeaponDef weapon = _content.WeaponList[weaponIndex];
         DamageResult hit = DamageFormula.Resolve(_content.Stats, new HitInput(
-            weapon.Stats.Damage * damageScale, weapon.Tags, _modifiers[owner], EffectiveArmor(e), Rng.System(RngSystem.Combat).NextFloat(), Vulnerability(e)));
+            weapon.Stats.Damage * damageScale, EffectiveTags(owner, weaponIndex), _modifiers[owner], EffectiveArmor(e), Rng.System(RngSystem.Combat).NextFloat(), Vulnerability(e)));
         _lastHit[owner] = hit;
         _lastHitWeapon[owner] = weaponIndex;
 
@@ -2591,6 +2623,10 @@ public sealed class World
         public bool EnemyHasTag(string tag) => Array.IndexOf(world._content.EnemyList[world._enemies[_index].Def].Tags, tag) >= 0;
 
         public bool IsFrozen => world._enemies[_index].FrozenTicks > 0;
+
+        public float FreezeDurationBonus =>
+            Owner >= 0 && world._content.Stats.ByRole(StatRole.FreezeDuration) is StatDef f
+                ? StatEvaluator.Evaluate(f, world._modifiers[Owner], Weapon >= 0 ? world.EffectiveTags(Owner, Weapon) : []).Value : 0f;
         public bool FreezeLockedOut => world._enemies[_index].FreezeLockout > 0;
 
         public void SetStacks(int stacks)

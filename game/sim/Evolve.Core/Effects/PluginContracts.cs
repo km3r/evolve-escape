@@ -369,6 +369,7 @@ public static class PluginContracts
 
     private sealed class RecordingStatusContext(int stacks, bool withCause) : IStatusContext
     {
+        public float FreezeDurationBonus => 0.3f;
         public List<string> Calls { get; } = [];
         public ContentSet Content => throw new InvalidOperationException("this contract check runs without content");
         public int EnemyId => 7;

@@ -28,6 +28,9 @@ public interface IStatusContext
 
     bool IsFrozen { get; }
 
+    /// <summary>The applying player's freeze-duration pool (stat role <c>freezeDuration</c>, clamped +100%); 0 without an owner.</summary>
+    float FreezeDurationBonus { get; }
+
     /// <summary>True during the re-freeze lockout after a freeze.</summary>
     bool FreezeLockedOut { get; }
 
@@ -112,7 +115,7 @@ public sealed class FreezeLogic : StatusLogic<FreezeParams>
             return;
         }
         if (ctx.Stacks < p.Threshold) return;
-        float scale = 1f;
+        float scale = 1f + ctx.FreezeDurationBonus; // "you cause" = you applied the stack that reached the threshold
         foreach ((string tag, float s) in p.Resist)
             if (ctx.EnemyHasTag(tag)) scale = MathF.Min(scale, s);
         if (scale <= 0f) return; // never freezes (bosses: Frosted at max chill)

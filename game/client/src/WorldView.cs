@@ -191,6 +191,7 @@ public sealed class WorldView
     {
         _time += delta;
         EnsureArena(world.Arena);
+        ReadFills(world);
         RenderPlayers(world, alpha);
         RenderEnemies(world, alpha);
         RenderProjectiles(world, alpha);
@@ -237,7 +238,7 @@ public sealed class WorldView
             live.Add(z.Id);
             if (_zoneNodes.ContainsKey(z.Id)) continue;
             Color tint = new(0.8f, 0.9f, 0.8f);
-            if (z.Weapon >= 0) tint = _weaponCore[z.Weapon];
+            if (z.Weapon >= 0) tint = Core(z.Owner, z.Weapon);
             else if (z.Status >= 0 && z.Status < _statusColor.Length) tint = _statusColor[z.Status];
             _zoneNodes[z.Id] = z.Radius > 0f
                 ? AddGroundEffect(z.X, z.Y, z.Radius, z.Radius, z.Hostile, tint, rectangle: false)
@@ -392,7 +393,7 @@ public sealed class WorldView
         {
             if (e.Type == SimEventType.Attack)
             {
-                Color core = e.Weapon >= 0 ? _weaponCore[e.Weapon] : Colors.White;
+                Color core = e.Weapon >= 0 ? Core(e.Owner, e.Weapon) : Colors.White;
                 if (e.Amount < 0f) AddFlash(e.X, e.Y, -e.Amount, core, 0.25); // a burst ring
                 else AddStreak(e.X, e.Y, e.DX, e.DY, core, e.Amount > 0f ? 0.5f : 0.12f, e.Amount > 0f ? 0.1 : 0.12);
                 continue;
@@ -469,7 +470,7 @@ public sealed class WorldView
             float t = Math.Clamp((l.Elapsed + a) / MathF.Max(1, l.Duration), 0f, 1f);
             float x = Lerp(l.FromX, l.ToX, t), y = Lerp(l.FromY, l.ToY, t);
             _lobNodes[i].Position = new Vector3(x, 0.6f + 4f * t * (1f - t) * 2.5f, -y);
-            _lobNodes[i].MaterialOverride = CoreMaterial(l.Weapon);
+            _lobNodes[i].MaterialOverride = CoreMaterial(l.Owner, l.Weapon);
         }
         ReadOnlySpan<MineState> mines = w.Mines;
         Pool(_mineNodes, mines.Length, () => new CylinderMesh { TopRadius = 0.3f, BottomRadius = 0.35f, Height = 0.12f, RadialSegments = 10 });
@@ -478,7 +479,7 @@ public sealed class WorldView
             _mineNodes[i].Visible = i < mines.Length && (mines[i].ArmTicks == 0 || (int)(_time * 8) % 2 == 0);
             if (i >= mines.Length) continue;
             _mineNodes[i].Position = new Vector3(mines[i].X, 0.06f, -mines[i].Y);
-            _mineNodes[i].MaterialOverride = CoreMaterial(mines[i].Weapon);
+            _mineNodes[i].MaterialOverride = CoreMaterial(mines[i].Owner, mines[i].Weapon);
         }
         Pool(_droneNodes, w.Drones.Count, () => new BoxMesh { Size = new Vector3(0.4f, 0.2f, 0.4f) });
         int d = 0;
@@ -498,7 +499,7 @@ public sealed class WorldView
             if (i >= saws.Count) continue;
             _sawNodes[i].Position = new Vector3(saws[i].X, 0.55f, -saws[i].Y);
             _sawNodes[i].RotationDegrees = new Vector3(0f, (float)(_time * 720.0 % 360.0), 0f);
-            _sawNodes[i].MaterialOverride = CoreMaterial(saws[i].Weapon);
+            _sawNodes[i].MaterialOverride = CoreMaterial(saws[i].Owner, saws[i].Weapon);
         }
     }
 
@@ -515,11 +516,35 @@ public sealed class WorldView
     private readonly Dictionary<int, StandardMaterial3D> _coreMats = [];
     private readonly Dictionary<int, StandardMaterial3D> _droneMats = [];
 
-    private StandardMaterial3D CoreMaterial(int weapon)
+    private StandardMaterial3D CoreMaterial(int owner, int weapon)
     {
-        if (!_coreMats.TryGetValue(weapon, out StandardMaterial3D? m))
-            _coreMats[weapon] = m = new StandardMaterial3D { AlbedoColor = _weaponCore[weapon], ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+        int key = owner * 4096 + weapon;
+        if (!_coreMats.TryGetValue(key, out StandardMaterial3D? m))
+            _coreMats[key] = m = new StandardMaterial3D { AlbedoColor = Core(owner, weapon), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         return m;
+    }
+
+    private readonly Color?[] _fillCore = new Color?[SimConstants.MaxPlayers];
+
+    /// <summary>
+    /// A weapon's core color as its owner holds it: the native element, else the owner's character fill (Cryo Failure),
+    /// else neutral. Fills are fixed for a run, so they're read once per world.
+    /// </summary>
+    private Color Core(int owner, int weapon)
+    {
+        if (owner < 0 || owner >= SimConstants.MaxPlayers || _fillCore[owner] is not Color fill || _content.WeaponElement(weapon) != null) return _weaponCore[weapon];
+        return fill;
+    }
+
+    private World? _fillWorld;
+
+    private void ReadFills(World w)
+    {
+        if (ReferenceEquals(w, _fillWorld)) return;
+        _fillWorld = w;
+        _coreMats.Clear();
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            _fillCore[p] = w.IsActive(p) && w.Character(p)?.ElementFill is string tag && _content.ElementForTag(tag) is ElementDef el ? new Color(el.Color) : null;
     }
 
     private StandardMaterial3D DroneMaterial(int owner)
@@ -777,7 +802,7 @@ public sealed class WorldView
         {
             ref readonly ProjectileState p = ref shots[i];
             float cx = Lerp(p.PrevX, p.X, a), cy = Lerp(p.PrevY, p.Y, a);
-            Color c = _weaponCore[p.Weapon];
+            Color c = Core(p.Owner, p.Weapon);
             int o = i * ProjectileStride;
             core[o + 0] = 1f; core[o + 1] = 0f; core[o + 2] = 0f; core[o + 3] = cx;
             core[o + 4] = 0f; core[o + 5] = 1f; core[o + 6] = 0f; core[o + 7] = ProjectileHeight;

@@ -144,6 +144,8 @@ public enum StatRole
     MoveSpeed,
     HpRegen,
     Threat,
+    ElementStacks,
+    FreezeDuration,
     Dodge,
     DashCooldownReduction,
 }

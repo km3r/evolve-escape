@@ -19,6 +19,8 @@
     { "id": "stat/attack-speed", "display": "Attack speed", "format": "percent", "default": 0, "min": -0.8, "max": 5, "group": "offense", "order": 25, "role": "attackSpeed" },
     { "id": "stat/crit-chance", "display": "Crit chance", "format": "percent", "default": 0.05, "min": 0, "max": 1, "group": "offense", "order": 26, "role": "critChance" },
     { "id": "stat/crit-multiplier", "display": "Crit damage", "format": "multiplier", "default": 1.5, "min": 1, "max": 10, "group": "offense", "order": 27, "role": "critMultiplier" },
+    { "id": "stat/element-stacks", "display": "Element stacks", "format": "flat", "default": 0, "min": 0, "max": 10, "group": "offense", "order": 29, "role": "elementStacks" },
+    { "id": "stat/freeze-duration", "display": "Freeze duration", "format": "percent", "default": 0, "min": -0.5, "max": 1, "group": "offense", "order": 29, "role": "freezeDuration" },
     { "id": "stat/range", "display": "Range", "format": "percent", "default": 0, "min": -0.5, "max": 3, "group": "offense", "order": 28, "role": "range" },
 
     { "id": "stat/move-speed", "display": "Move speed", "format": "percent", "default": 0, "min": -0.5, "max": 1, "group": "utility", "order": 30, "role": "moveSpeed" },
