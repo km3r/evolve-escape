@@ -5,9 +5,10 @@
   "threatCost": 8,
   "tags": ["enemy:heavy"],
   "stats": { "hp": 200, "armor": 5, "moveSpeed": 2.2, "radius": 0.8, "contactDamage": 8 },
+  "maxAlive": [3, 4, 5, 6],
   "behaviours": [
     { "use": "behaviour/chase" },
-    { "use": "behaviour/sweep", "params": { "triggerRange": 3.2, "windupTicks": 42, "radius": 3, "halfAngleDegrees": 60,
+    { "use": "behaviour/sweep", "heavy": true, "params": { "triggerRange": 3.2, "windupTicks": 42, "radius": 3, "halfAngleDegrees": 60,
       "damage": 25, "kind": "hit", "knockback": 1, "recoveryTicks": 40, "cooldownTicks": 180 } }
   ]
 }

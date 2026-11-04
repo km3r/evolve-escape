@@ -1,6 +1,6 @@
 # Extending the game: how to add X
 
-Status: Draft · Owner: tech-architect · Last updated: 2026-11-03
+Status: Draft · Owner: tech-architect · Last updated: 2026-11-04
 
 One recipe per row of the PRD's Extensibility table (`docs/plan/first-playable-prd.md`). Content format: ADR-0003. Rules: CLAUDE.md rule 9.
 
@@ -20,7 +20,7 @@ Proof that this works without core edits: the add-on fixture `game/sim/Evolve.Co
 | Add | Where | Minimum fields | Notes |
 |---|---|---|---|
 | **Weapon** | `content/<pack>/weapons/<name>.json` | `id` (= `weapon/<name>`), `display`, `tags` (1 `mode:`, 1 `tier:`, 1–2 `delivery:`, 1 `family:`, 0–1 `element:`), `stats` (`damage`, `attacksPerSecond`, `range`) | `effects` for on-hit and so on (see Effects below). `fusesWith` lists partners; Evolved weapons (`tier:evolved`) never list any. The element color comes from the element registry |
-| **Enemy** | `enemies/<name>.json` | `id`, `display`, `stats` (`hp`, `radius`) | `armor`, `moveSpeed`, `contactDamage`, `threatCost`. `behaviours` are stored now and run from M1 (plug-ins by ID) |
+| **Enemy** | `enemies/<name>.json` | `id`, `display`, `stats` (`hp`, `radius`) | `armor`, `moveSpeed`, `contactDamage`, `threatCost`, `maxAlive` (4 values, per-type cap; waves may lower it with `spawns.maxAliveByType`). `behaviours` are plug-ins by ID; each entry may set `heavy` (lint: recovery ≥ `heavyRecoveryMinFrames`) and `tokensPerTarget` |
 | **Item** | `items/<name>.json` | `id`, `display` | `modifiers` (`stat`, `op`: flat / increased / more / set, `value`, optional tag `filter`), and `effects` |
 | **Wave** | `waves/<name>.json` | `id`, `display`, `type` (a `wave-type/…`), `spawns` (`pool`, plus `budget` {`threat`, `seconds`, `curve`, per-player-count `playerMultiplier` / `maxAlive` / `enemyHpMultiplier` / `eliteChanceMultiplier`, `eliteChance`, `eliteThreatMultiplier`}, or the simple `perSecond` + `maxAlive`) | `params` are the wave type's objective parameters; `hardLimitSeconds`. *Placeholder kind: biomes hold waves from M3* |
 | **Character** | `characters/<name>.json` | `id` (= `character/<name>`), `display`, `role`, `startingWeapons` | `rule` (select-screen text), `modifiers` (as items), `weaponSlots` (default 4), `cannotUse` (tags it can't hold, §5.2), `mechanic` (`use` + `params`, a character-mechanic plug-in), `elementFill` (an `element:` tag), `unlocked` (default true). Appears in character select with no code change; `--character <id>` in the client and runner |
@@ -59,7 +59,7 @@ Plug-ins live in C# and are registered by ID through an `IPluginModule`. Content
 | **Effect verb** | `EffectVerb<TParams>`: `Id`, a parameter record, `Validate` (check IDs with `ParamValidation.HasStatus` / `HasStat` / `HasTag`), `Execute(params, IEffectContext)` | `registry.AddVerb(new MyVerb())` in your module | `"effects": [ { "on": "trigger:on-hit", "if": { "chance": 0.25 }, "do": [ { "verb": "verb/my-verb", "param": 1 } ] } ]` |
 | **Objective type** | `ObjectiveType<TParams>`: a pure `Evaluate(params, ObjectiveContext) → (status, HUD text)` | `registry.AddObjective(...)` | a `wave-types.json` entry pointing at it, then waves of that type |
 | **Status logic** | `StatusLogic<TParams>`: `OnStacksAdded(params, IStatusContext)` (freeze, chain jumps via `ChainHit`) | `registry.AddStatusLogic(...)` | `"logic": { "use": "status-logic/my-rule", ... }` on a status |
-| **Enemy behaviour** | `EnemyBehaviour<TParams>`: `Tick(params, ref BehaviourState, IEnemyContext)`; every wind-up goes through a telegraph (24-frame floor) | `registry.AddBehaviour(...)` | `"behaviours": [ { "use": "behaviour/my-move", "params": { ... } } ]` on an enemy |
+| **Enemy behaviour** | `EnemyBehaviour<TParams>`: `Tick(params, ref BehaviourState, IEnemyContext)`; every wind-up goes through a telegraph (24-frame floor). Check `ctx.CanStartAttack` (on screen + free token) before each telegraph and `ctx.OnScreen` before a death fuse; override `RecoveryTicks` so `heavy` can be linted. The contract check fails a behaviour that attacks with the gate closed | `registry.AddBehaviour(...)` | `"behaviours": [ { "use": "behaviour/my-move", "params": { ... } } ]` on an enemy |
 | **Weapon delivery** | `WeaponDelivery<TParams>`: `Fire` (return false when nothing to fire at) and `Tick` (continuous parts; call `ctx.Cycle()` for a continuous cycle that hit) | `registry.AddDelivery(...)` | `"delivery": { "use": "delivery/my-shape", "params": { ... } }` on a weapon |
 | **Character mechanic** | `CharacterMechanic<TParams>`: `Tick`, `OnCycle` (each weapon cycle), `OnDash`, plus `AttackSpeedBonus`, `MoveSpeedScale`, `WeaponsStopped`, `View` (HUD gauge); all state in `MechanicState` | `registry.AddMechanic(...)` | `"mechanic": { "use": "mechanic/my-rule", "params": { ... } }` on a character |
 | Branch reward, `IBehaviour` (bosses) | ADR-0003 §5 interfaces | — | TBD: M3, same pattern |

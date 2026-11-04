@@ -1503,7 +1503,7 @@ public sealed class World
             else
                 for (int b = 0; b < behaviours.Count && !e.Dead; b++)
                 {
-                    _enemyRunner.SetBehaviour(behaviours[b].Behaviour);
+                    _enemyRunner.SetBehaviour(behaviours[b].Behaviour, b);
                     behaviours[b].Behaviour.Tick(behaviours[b].Params, ref e.Behaviour![b], _enemyRunner);
                 }
             if (e.Dead || def.Stats.MoveSpeed <= 0f && _enemyRunner.Claim != MoveClaim.Direction) continue;
@@ -2165,7 +2165,7 @@ public sealed class World
             IReadOnlyList<Enemies.CompiledBehaviour> behaviours = _content.EnemyBehaviours(e.Def);
             for (int b = 0; b < behaviours.Count; b++)
             {
-                _enemyRunner.Begin(index, behaviours[b].Behaviour);
+                _enemyRunner.Begin(index, behaviours[b].Behaviour, b);
                 behaviours[b].Behaviour.OnKilled(behaviours[b].Params, ref e.Behaviour[b], _enemyRunner);
             }
         }
@@ -2222,9 +2222,12 @@ public sealed class World
             ref Pcg32 rng = ref Rng.System(RngSystem.Spawns);
             while (_spawnCredit >= 1f && _enemies.Count + _spawnMarkers.Count < spawns.MaxAlive)
             {
+                int pick = PickFromPool(wave, ref rng);
+                if (TypeCapped(wave, pick)) pick = PickFromPool(wave, ref rng, float.MaxValue);
+                if (pick < 0) break; // every type is at its cap: wait
                 _spawnCredit -= 1f;
                 (float x, float y) = EdgeSpawnPoint(ref rng, spawns.MinPlayerDistance);
-                QueueSpawn(PickFromPool(wave, ref rng), -1, x, y, 1f, spawns.SpawnMarkerTicks);
+                QueueSpawn(pick, -1, x, y, 1f, spawns.SpawnMarkerTicks);
             }
             if (_spawnCredit > 1f) _spawnCredit = 1f; // at the alive cap: don't bank a burst
         }
@@ -2232,8 +2235,12 @@ public sealed class World
         int up = 0;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             if (_active[p] && !_out[p]) up++;
+        // Same-tick order (core-loop.md, G19): the objective first, so a win and a wipe on one tick is a win; then the
+        // wipe check (a core rule, never an objective's); then the hard limit. Ties go to the players.
         var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount);
         _waveResult = wave.Objective.Evaluate(wave.ObjectiveParams, ctx);
+        if (_waveResult.Status == ObjectiveStatus.Running && up == 0)
+            _waveResult = new ObjectiveResult(ObjectiveStatus.Failed, "Everyone is out");
         if (_waveResult.Status == ObjectiveStatus.Running && _waveTicks >= wave.Def.HardLimitSeconds * SimConstants.TickRate)
             _waveResult = new ObjectiveResult(ObjectiveStatus.Failed, "Time's up (hard limit)");
         if (_waveResult.Status == ObjectiveStatus.Success) EndWaveCleanup();
@@ -2291,6 +2298,13 @@ public sealed class World
             }
             (int e, int el, float c) = _pendingPurchase.Value;
             if (_threatSpent + c > target + 1e-4f) break;
+            if (TypeCapped(wave, e))
+            {
+                int other = PickFromPool(wave, ref rng, target - _threatSpent);
+                if (other < 0) break; // nothing affordable under its cap: wait with the purchase held
+                _pendingPurchase = (other, -1, _content.EnemyList[other].ThreatCost);
+                continue;
+            }
             if (_enemies.Count + _spawnMarkers.Count >= b.MaxAlive[n])
             {
                 capped = true;
@@ -2304,6 +2318,47 @@ public sealed class World
             _pendingPurchase = null;
         }
         if (capped) _cappedTicks++;
+    }
+
+    /// <summary>Alive enemies of a type, spawn markers included (they're about to act).</summary>
+    private int AliveOfType(int def)
+    {
+        int count = 0;
+        foreach (EnemyState e in _enemies)
+            if (e.Def == def && !e.Dead) count++;
+        foreach (SpawnMarker m in _spawnMarkers)
+            if (m.Enemy == def) count++;
+        return count;
+    }
+
+    /// <summary>True if one more of this type would break its per-type cap this wave (G23).</summary>
+    private bool TypeCapped(CompiledWave wave, int def) =>
+        wave.TypeCaps != null && wave.TypeCaps.TryGetValue(def, out int[]? caps) && AliveOfType(def) >= caps[Setup.PlayerCount - 1];
+
+    /// <summary>
+    /// Re-pick (Spawns stream) among pool types under their cap that cost at most <paramref name="maxCost"/>, by pool
+    /// weight; -1 if none fits.
+    /// </summary>
+    private int PickFromPool(CompiledWave wave, ref Pcg32 rng, float maxCost)
+    {
+        float[] weights = wave.Def.Spawns.PoolWeights;
+        bool weighted = weights.Length == wave.Pool.Length;
+        float total = 0f;
+        for (int i = 0; i < wave.Pool.Length; i++)
+            if (Fits(i)) total += weighted ? weights[i] : 1f;
+        if (total <= 0f) return -1;
+        float r = rng.NextFloat() * total;
+        int last = -1;
+        for (int i = 0; i < wave.Pool.Length; i++)
+        {
+            if (!Fits(i)) continue;
+            last = wave.Pool[i];
+            r -= weighted ? weights[i] : 1f;
+            if (r < 0f) return last;
+        }
+        return last;
+
+        bool Fits(int i) => (!weighted || weights[i] > 0f) && _content.EnemyList[wave.Pool[i]].ThreatCost <= maxCost + 1e-4f && !TypeCapped(wave, wave.Pool[i]);
     }
 
     private int PickFromPool(CompiledWave wave, ref Pcg32 rng)
@@ -2625,14 +2680,40 @@ public sealed class World
 
         private Enemies.IEnemyBehaviour? _behaviour;
 
-        public void Begin(int index, Enemies.IEnemyBehaviour? behaviour = null)
+        private int _slot = -1;
+
+        public void Begin(int index, Enemies.IEnemyBehaviour? behaviour = null, int slot = -1)
         {
             _index = index;
             _behaviour = behaviour;
+            _slot = slot;
             Claim = MoveClaim.None;
         }
 
-        public void SetBehaviour(Enemies.IEnemyBehaviour behaviour) => _behaviour = behaviour;
+        public void SetBehaviour(Enemies.IEnemyBehaviour behaviour, int slot)
+        {
+            _behaviour = behaviour;
+            _slot = slot;
+        }
+
+        /// <summary>Token key of the running behaviour: enemy type and slot, + 1 (0 = holds no token).</summary>
+        private int TokenKey => _slot < 0 ? 0 : Me.Def * 64 + _slot + 1;
+
+        public bool OnScreen => world.OnScreen(Me.X, Me.Y);
+
+        public bool CanStartAttack
+        {
+            get
+            {
+                if (!OnScreen) return false;
+                if (_slot < 0 || world._content.EnemyBehaviours(Me.Def)[_slot].TokensPerTarget is not int tokens) return true;
+                int target = Me.Target, key = TokenKey, held = 0;
+                if (target < 0) return true;
+                foreach (TelegraphState t in world._telegraphs)
+                    if (t.TokenKey == key && t.TokenTarget == target) held++;
+                return held < tokens;
+            }
+        }
 
         private ref EnemyState Me => ref CollectionsMarshal.AsSpan(world._enemies)[_index];
 
@@ -2701,6 +2782,7 @@ public sealed class World
             {
                 Id = world._nextTelegraphId++, EnemyId = Me.Id, Shape = shape, X = Me.X, Y = Me.Y, DirX = dirX, DirY = dirY,
                 Length = length, Width = width, Count = count, StartTick = world.Tick, ImpactTick = world.Tick + windup,
+                TokenKey = TokenKey, TokenTarget = Me.Target, // the attack holds its token until the telegraph ends (G23)
             };
             world._telegraphs.Add(t);
             world._events.Add(new SimEvent(SimEventType.Telegraph, -1, Me.Id, Me.X, Me.Y, windup));

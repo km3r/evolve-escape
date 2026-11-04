@@ -5,9 +5,10 @@
   "tags": [],
   "threatCost": 2,
   "stats": { "hp": 36, "moveSpeed": 3.5, "radius": 0.45, "contactDamage": 5 },
+  "maxAlive": [8, 12, 16, 20],
   "behaviours": [
     { "use": "behaviour/chase" },
-    { "use": "behaviour/lunge", "params": {
+    { "use": "behaviour/lunge", "heavy": true, "tokensPerTarget": 2, "params": {
       "triggerRange": 6, "windupTicks": 36, "length": 5, "width": 0.9, "dashSpeed": 25,
       "damage": 12, "kind": "hit", "recoveryTicks": 30, "cooldownTicks": 150 } }
   ]

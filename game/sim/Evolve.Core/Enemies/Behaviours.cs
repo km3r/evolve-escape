@@ -39,6 +39,15 @@ public interface IEnemyContext
     /// <summary>True if a shot from the enemy to (x, y) crosses no wall that stops shots.</summary>
     bool ClearShot(float x, float y);
 
+    /// <summary>The shared "on screen" test (G13): this enemy's centre is at least the inset inside the sim's camera frame.</summary>
+    bool OnScreen { get; }
+
+    /// <summary>
+    /// The core's gate for starting an attack: on screen (G13) and a free attack token on the current target (G23).
+    /// Check it before every <see cref="BeginTelegraph"/>; when false, keep moving and retry. Started attacks always finish.
+    /// </summary>
+    bool CanStartAttack { get; }
+
     /// <summary>The arena's half extents (for picking positions).</summary>
     (float HalfWidth, float HalfDepth) ArenaHalfSize { get; }
 
@@ -99,6 +108,9 @@ public interface IEnemyBehaviour
     /// <summary>The wind-ups (ticks) its attacks declare, so validation can enforce the telegraph floor.</summary>
     IEnumerable<int> WindupTicks(object parameters);
 
+    /// <summary>The recovery (ticks) after its attack, so validation can check <c>heavy</c> attacks (G17). Empty = no attack.</summary>
+    IEnumerable<int> RecoveryTicks(object parameters);
+
     void Tick(object parameters, ref BehaviourState state, IEnemyContext context);
 
     /// <summary>The enemy has just been killed (by players or itself); last chance for death effects.</summary>
@@ -111,15 +123,18 @@ public abstract class EnemyBehaviour<TParams> : IEnemyBehaviour where TParams : 
     public Type ParamsType => typeof(TParams);
     void IEnemyBehaviour.Validate(object parameters, ParamValidation validation) => Validate((TParams)parameters, validation);
     IEnumerable<int> IEnemyBehaviour.WindupTicks(object parameters) => WindupTicks((TParams)parameters);
+    IEnumerable<int> IEnemyBehaviour.RecoveryTicks(object parameters) => RecoveryTicks((TParams)parameters);
     void IEnemyBehaviour.Tick(object parameters, ref BehaviourState state, IEnemyContext context) => Tick((TParams)parameters, ref state, context);
     void IEnemyBehaviour.OnKilled(object parameters, ref BehaviourState state, IEnemyContext context) => OnKilled((TParams)parameters, ref state, context);
     protected virtual void OnKilled(TParams parameters, ref BehaviourState state, IEnemyContext context) { }
     protected virtual void Validate(TParams parameters, ParamValidation validation) { }
     protected virtual IEnumerable<int> WindupTicks(TParams parameters) => [];
+    protected virtual IEnumerable<int> RecoveryTicks(TParams parameters) => [];
     protected abstract void Tick(TParams parameters, ref BehaviourState state, IEnemyContext context);
 }
 
-public sealed record CompiledBehaviour(IEnemyBehaviour Behaviour, object Params);
+/// <summary>A behaviour with its parameters and the attack data around it (<c>heavy</c>, <c>tokensPerTarget</c>).</summary>
+public sealed record CompiledBehaviour(IEnemyBehaviour Behaviour, object Params, bool Heavy = false, int? TokensPerTarget = null);
 
 public sealed record ChaseParams
 {
@@ -171,6 +186,7 @@ public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
     }
 
     protected override IEnumerable<int> WindupTicks(LungeParams p) => [p.WindupTicks];
+    protected override IEnumerable<int> RecoveryTicks(LungeParams p) => [p.RecoveryTicks];
 
     protected override void Tick(LungeParams p, ref BehaviourState s, IEnemyContext ctx)
     {
@@ -182,7 +198,7 @@ public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
                     s.Cooldown--;
                     return;
                 }
-                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py)) return;
+                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py) || !ctx.CanStartAttack) return;
                 s.DirX = d > 1e-4f ? (px - ctx.X) / d : 1f;
                 s.DirY = d > 1e-4f ? (py - ctx.Y) / d : 0f;
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, p.Length, p.Width, p.WindupTicks);

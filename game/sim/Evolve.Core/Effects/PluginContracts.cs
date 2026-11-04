@@ -109,6 +109,21 @@ public static class PluginContracts
             }
         }
         catch (Exception ex) { problems.Add($"Tick with no players threw {ex.GetType().Name}: {ex.Message}"); }
+        try
+        {
+            // The core's gate (G13 on screen, G23 tokens): with it closed, nothing may start; off screen, no death fuse.
+            var closed = new RecordingEnemyContext(playerAt: 3f) { Gate = false };
+            var state = new Enemies.BehaviourState { Telegraph = -1 };
+            for (int t = 0; t < 240; t++)
+            {
+                closed.Tick = t;
+                behaviour.Tick(p, ref state, closed);
+            }
+            if (closed.Calls.Any(c => c.Contains(" telegraph "))) problems.Add("started a telegraph while CanStartAttack / OnScreen was false (G13, G23)");
+            behaviour.OnKilled(p, ref state, closed);
+            if (closed.Calls.Any(c => c.Contains(" burst "))) problems.Add("started a death burst off screen (it must fizzle, G13)");
+        }
+        catch (Exception ex) { problems.Add($"Tick with the attack gate closed threw {ex.GetType().Name}: {ex.Message}"); }
         return problems;
     }
 
@@ -135,6 +150,9 @@ public static class PluginContracts
             return playerAt != null;
         }
         public bool ClearShot(float x, float y) => true;
+        public bool Gate { get; init; } = true;
+        public bool OnScreen => Gate;
+        public bool CanStartAttack => Gate;
         public void MoveAlongFlow(float speedScale = 1f) => Calls.Add($"{Tick} flow {speedScale}");
         public void MoveDirection(float dx, float dy, float speed, bool dash = false) => Calls.Add($"{Tick} move {dx:0.###} {dy:0.###} {speed}");
         public void Hold() => Calls.Add($"{Tick} hold");

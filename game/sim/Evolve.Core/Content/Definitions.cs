@@ -101,6 +101,11 @@ public sealed record EnemyDef
     public required EnemyStatsDef Stats { get; init; }
     /// <summary>Behaviour plug-ins, run in order each tick; the last movement claim wins (ADR-0003 §5). None = chase.</summary>
     public EnemyBehaviourDef[] Behaviours { get; init; } = [];
+    /// <summary>
+    /// Per-type cap on alive enemies of this type (spawn markers included), by run player count 1–4 (difficulty.md G23).
+    /// Empty = only the wave's alive cap applies. Waves may lower it, never raise it.
+    /// </summary>
+    public int[] MaxAlive { get; init; } = [];
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -340,6 +345,8 @@ public sealed record CombatRulesDef
     public int BurstGraceTicks { get; init; } = 30;
     /// <summary>"On screen" = centre at least this far inside the sim's camera frame (G13); off-screen death bursts fizzle.</summary>
     public float OnScreenInset { get; init; } = 1f;
+    /// <summary>Attacks marked <c>heavy</c> must recover at least this long (the punish window, G17).</summary>
+    public int HeavyRecoveryMinFrames { get; init; } = 30;
     public string? Notes { get; init; }
 }
 
@@ -450,6 +457,13 @@ public sealed record EnemyBehaviourDef
 {
     public required string Use { get; init; }
     public JsonElement Params { get; init; }
+    /// <summary>A telegraphed attack built around a punish window (G17). Lint: its recovery is at least <c>heavyRecoveryMinFrames</c>.</summary>
+    public bool Heavy { get; init; }
+    /// <summary>
+    /// At most this many enemies of this type may wind up or run this attack on the same player at once (G23 attack tokens).
+    /// Without a free token the enemy keeps moving and retries; it never attacks early. Null = no limit.
+    /// </summary>
+    public int? TokensPerTarget { get; init; }
 }
 
 /// <summary><c>{ "use": "status-logic/freeze", "threshold": 5, ... }</c>: every field besides <c>use</c> is a parameter.</summary>
@@ -595,6 +609,8 @@ public sealed record WaveSpawnsDef
     public WaveBudgetDef? Budget { get; init; }
     /// <summary>Spawns show a floor marker this long first, so nothing pops in next to you (G23).</summary>
     public int SpawnMarkerTicks { get; init; }
+    /// <summary>Lower per-type caps for this wave, by enemy ID, by player count 1–4. Never above the enemy's own <c>maxAlive</c>.</summary>
+    public Dictionary<string, int[]> MaxAliveByType { get; init; } = [];
 }
 
 /// <summary>

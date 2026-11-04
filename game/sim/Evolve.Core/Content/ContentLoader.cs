@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Evolve.Core.Effects;
 using Evolve.Core.Encounters;
+using Evolve.Core.Simulation;
 
 namespace Evolve.Core.Content;
 
@@ -257,7 +258,7 @@ public static class ContentLoader
         foreach (EnemyDef e in enemies.Values)
         {
             ValidateEnemy(e, enemyFiles[e.Id], tags, report);
-            behaviours.Add(CompileBehaviours(e, enemyFiles[e.Id], effectCtx, combat.TelegraphFloorTicks));
+            behaviours.Add(CompileBehaviours(e, enemyFiles[e.Id], effectCtx, combat));
         }
         foreach (ItemDef i in items.Values)
         {
@@ -305,9 +306,15 @@ public static class ContentLoader
         }
     }
 
-    /// <summary>Resolve an enemy's behaviours; every wind-up must respect the telegraph floor (enemies.md, 24 frames).</summary>
-    private static Enemies.CompiledBehaviour[] CompileBehaviours(EnemyDef e, string file, EffectCompileContext ctx, int floor)
+    /// <summary>
+    /// Resolve an enemy's behaviours; every wind-up must respect the telegraph floor (enemies.md, 24 frames), and a
+    /// <c>heavy</c> attack must recover at least <c>heavyRecoveryMinFrames</c> (G17).
+    /// </summary>
+    private static Enemies.CompiledBehaviour[] CompileBehaviours(EnemyDef e, string file, EffectCompileContext ctx, CombatRulesDef combat)
     {
+        int floor = combat.TelegraphFloorTicks;
+        if (e.MaxAlive.Length is not (0 or SimConstants.MaxPlayers)) ctx.Report.Error(file, "maxAlive", $"needs {SimConstants.MaxPlayers} values (1-4 players) or none");
+        if (e.MaxAlive.Any(m => m < 1)) ctx.Report.Error(file, "maxAlive", "must be >= 1");
         var result = new List<Enemies.CompiledBehaviour>();
         for (int i = 0; i < e.Behaviours.Length; i++)
         {
@@ -326,7 +333,18 @@ public static class ContentLoader
                 behaviour.Validate(p, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, $"{field}.params"));
                 foreach (int w in behaviour.WindupTicks(p))
                     if (w < floor) ctx.Report.Error(file, $"{field}.params", $"a {w}-tick wind-up is under the {floor}-tick telegraph floor");
-                result.Add(new Enemies.CompiledBehaviour(behaviour, p));
+                if (b.Heavy)
+                {
+                    int[] recovery = behaviour.RecoveryTicks(p).ToArray();
+                    if (recovery.Length == 0) ctx.Report.Error(file, $"{field}.heavy", $"{behaviour.Id} has no attack recovery, so it can't be heavy");
+                    foreach (int r in recovery)
+                        if (r < combat.HeavyRecoveryMinFrames)
+                            ctx.Report.Error(file, $"{field}.params", $"a heavy attack needs >= {combat.HeavyRecoveryMinFrames} recovery frames (punish window); has {r}");
+                }
+                if (b.TokensPerTarget is < 1) ctx.Report.Error(file, $"{field}.tokensPerTarget", "must be >= 1");
+                if (b.TokensPerTarget != null && !behaviour.WindupTicks(p).Any())
+                    ctx.Report.Error(file, $"{field}.tokensPerTarget", $"{behaviour.Id} has no attack to hold a token");
+                result.Add(new Enemies.CompiledBehaviour(behaviour, p, b.Heavy, b.TokensPerTarget));
             }
             catch (JsonException ex)
             {
@@ -508,12 +526,30 @@ public static class ContentLoader
                 if (enemies.TryGetValue(id, out EnemyDef? e) && e.ThreatCost <= 0) report.Error(file, "spawns.pool", $"'{id}' has no threatCost, so a budget can't buy it");
         }
         if (w.Spawns.MaxAlive < 1) report.Error(file, "spawns.maxAlive", "must be >= 1");
+        // Per-type caps (G23): the enemy's own maxAlive, which a wave may lower but never raise.
+        var typeCaps = new Dictionary<int, int[]>();
+        foreach (int index in pool.Distinct())
+            if (enemies[enemyIds[index]].MaxAlive is { Length: SimConstants.MaxPlayers } own) typeCaps[index] = (int[])own.Clone();
+        foreach ((string id, int[] caps) in w.Spawns.MaxAliveByType)
+        {
+            string field = $"spawns.maxAliveByType.{id}";
+            int index = enemyIds.IndexOf(id);
+            if (index < 0 || !pool.Contains(index)) { report.Error(file, field, $"'{id}' is not in this wave's pool"); continue; }
+            if (caps.Length != SimConstants.MaxPlayers || caps.Any(c => c < 0)) { report.Error(file, field, "needs 4 values >= 0 (1-4 players)"); continue; }
+            int[] own = typeCaps.GetValueOrDefault(index) ?? [int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue];
+            for (int n = 0; n < caps.Length; n++)
+            {
+                if (caps[n] > own[n]) report.Error(file, field, $"a wave may only lower '{id}''s maxAlive ({own[n]} at {n + 1}P), not raise it to {caps[n]}");
+                own[n] = Math.Min(own[n], caps[n]);
+            }
+            typeCaps[index] = own;
+        }
         if (w.Spawns.StartDelaySeconds < 0f) report.Error(file, "spawns.startDelaySeconds", "must be >= 0");
         if (w.Spawns.MinPlayerDistance < 0f) report.Error(file, "spawns.minPlayerDistance", "must be >= 0");
         if (!(w.HardLimitSeconds > 0f)) report.Error(file, "hardLimitSeconds", "must be > 0");
 
         return report.ErrorCount == before && type != null && objective != null && parameters != null
-            ? new CompiledWave(w, type, objective, parameters, pool.ToArray())
+            ? new CompiledWave(w, type, objective, parameters, pool.ToArray(), typeCaps)
             : null;
     }
 

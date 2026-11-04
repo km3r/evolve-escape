@@ -19,6 +19,8 @@ public struct TelegraphState
     public float Length, Width;
     public int Count;
     public int StartTick, ImpactTick;
+    /// <summary>Attack-token bookkeeping (G23): which enemy type + behaviour slot holds it, on which player; -1 = none.</summary>
+    public int TokenKey, TokenTarget;
 
     public readonly float Progress(int tick) =>
         ImpactTick <= StartTick ? 1f : System.Math.Clamp((tick - StartTick) / (float)(ImpactTick - StartTick), 0f, 1f);

@@ -20,7 +20,9 @@ internal sealed record ContentRegistries(
     PluginRegistry Plugins);
 
 /// <summary>A wave resolved at load time: its type, objective plug-in with checked parameters, and spawn pool.</summary>
-public sealed record CompiledWave(WaveDef Def, WaveTypeDef Type, IObjectiveType Objective, object ObjectiveParams, int[] Pool);
+/// <summary>A validated wave. <see cref="TypeCaps"/>: per-type alive caps by enemy index, by player count 1–4 (enemy data, lowered by the wave).</summary>
+public sealed record CompiledWave(WaveDef Def, WaveTypeDef Type, IObjectiveType Objective, object ObjectiveParams, int[] Pool,
+                                  IReadOnlyDictionary<int, int[]>? TypeCaps = null);
 
 /// <summary>
 /// All loaded, validated content. Immutable after loading. Lookups are by full ID (<c>kind/name</c>);

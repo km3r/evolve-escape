@@ -15,5 +15,6 @@
   "enemySpeedFloor": 0.5,
   "enemySpeedCap": 5.4,
   "burstGraceTicks": 30,
-  "onScreenInset": 1.0
+  "onScreenInset": 1.0,
+  "heavyRecoveryMinFrames": 30
 }

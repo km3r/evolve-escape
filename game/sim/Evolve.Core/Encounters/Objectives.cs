@@ -56,7 +56,7 @@ public sealed record SurviveParams
     public float Seconds { get; init; } = 40f;
 }
 
-/// <summary><c>objective/survive</c>: last until the timer runs out; everyone out first = failed.</summary>
+/// <summary><c>objective/survive</c>: last until the timer runs out. (Everyone out is the core's wipe check, after this, G19.)</summary>
 public sealed class SurviveObjective : ObjectiveType<SurviveParams>
 {
     public override string Id => "objective/survive";
@@ -68,7 +68,6 @@ public sealed class SurviveObjective : ObjectiveType<SurviveParams>
 
     protected override ObjectiveResult Evaluate(SurviveParams p, in ObjectiveContext ctx)
     {
-        if (ctx.PlayersUp == 0) return new(ObjectiveStatus.Failed, "Everyone is out");
         float left = p.Seconds - ctx.ElapsedSeconds;
         return left <= 0f
             ? new(ObjectiveStatus.Success, "Survived")

@@ -4,9 +4,10 @@
   "notes": "Spec: docs/design/content/enemies/guard.md (Proposed). Keeps mid range; 30 f aim line, then a 3-round burst.",
   "threatCost": 2,
   "stats": { "hp": 32, "moveSpeed": 2.7, "radius": 0.45, "contactDamage": 3 },
+  "maxAlive": [8, 11, 14, 16],
   "behaviours": [
     { "use": "behaviour/keep-range", "params": { "min": 5, "max": 8.5 } },
-    { "use": "behaviour/burst-fire", "params": { "triggerRange": 9, "windupTicks": 30, "rounds": 3, "roundIntervalTicks": 6,
+    { "use": "behaviour/burst-fire", "tokensPerTarget": 3, "params": { "triggerRange": 9, "windupTicks": 30, "rounds": 3, "roundIntervalTicks": 6,
       "spreadDegrees": 3, "bulletSpeed": 9, "range": 10, "damage": 6, "kind": "hit", "aimLine": 2, "recoveryTicks": 20, "cooldownTicks": 150 } }
   ]
 }

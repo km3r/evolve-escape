@@ -54,8 +54,7 @@ public sealed class CullObjective : ObjectiveType<CullParams>
     }
 
     protected override ObjectiveResult Evaluate(CullParams p, in ObjectiveContext ctx) =>
-        ctx.PlayersUp == 0 ? new(ObjectiveStatus.Failed, "Everyone is out")
-        : ctx.Kills >= p.Kills ? new(ObjectiveStatus.Success, "Culled")
+        ctx.Kills >= p.Kills ? new(ObjectiveStatus.Success, "Culled")
         : new(ObjectiveStatus.Running, $"CULL  {ctx.Kills}/{p.Kills}");
 }
 

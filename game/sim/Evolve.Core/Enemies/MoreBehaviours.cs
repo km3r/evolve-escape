@@ -37,7 +37,7 @@ public sealed class FuseBurstBehaviour : EnemyBehaviour<FuseBurstParams>
     {
         if (s.Phase == 0)
         {
-            if (!ctx.TargetPlayer(out _, out _, out float d) || d > p.ContactRange) return;
+            if (!ctx.TargetPlayer(out _, out _, out float d) || d > p.ContactRange || !ctx.OnScreen) return;
             s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Circle, 0f, 1f, p.Radius, 0f, p.FuseTicks);
             s.Phase = 1;
         }
@@ -52,8 +52,10 @@ public sealed class FuseBurstBehaviour : EnemyBehaviour<FuseBurstParams>
     protected override void OnKilled(FuseBurstParams p, ref BehaviourState s, IEnemyContext ctx)
     {
         if (s.Phase == 2) return; // already burst
+        bool running = s.Phase == 1;
         s.Phase = 2;
-        ctx.DelayedBurst(p.Radius, p.FuseTicks, p.Damage, p.Kind); // the circle stays where it died
+        // A fuse already running finishes; one that would start now fizzles off screen (G13, enemies.md).
+        if (running || ctx.OnScreen) ctx.DelayedBurst(p.Radius, p.FuseTicks, p.Damage, p.Kind); // the circle stays where it died
     }
 }
 
@@ -82,6 +84,7 @@ public sealed class SweepBehaviour : EnemyBehaviour<SweepParams>
     }
 
     protected override IEnumerable<int> WindupTicks(SweepParams p) => [p.WindupTicks];
+    protected override IEnumerable<int> RecoveryTicks(SweepParams p) => [p.RecoveryTicks];
 
     protected override void Tick(SweepParams p, ref BehaviourState s, IEnemyContext ctx)
     {
@@ -93,7 +96,7 @@ public sealed class SweepBehaviour : EnemyBehaviour<SweepParams>
                     s.Cooldown--;
                     return;
                 }
-                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange) return;
+                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.CanStartAttack) return;
                 s.DirX = d > 1e-4f ? (px - ctx.X) / d : 0f;
                 s.DirY = d > 1e-4f ? (py - ctx.Y) / d : 1f;
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Arc, s.DirX, s.DirY, p.Radius, p.HalfAngleDegrees * MathF.PI / 180f, p.WindupTicks);
@@ -186,6 +189,7 @@ public sealed class BurstFireBehaviour : EnemyBehaviour<BurstFireParams>
     }
 
     protected override IEnumerable<int> WindupTicks(BurstFireParams p) => [p.WindupTicks];
+    protected override IEnumerable<int> RecoveryTicks(BurstFireParams p) => [p.RecoveryTicks];
 
     protected override void Tick(BurstFireParams p, ref BehaviourState s, IEnemyContext ctx)
     {
@@ -197,7 +201,7 @@ public sealed class BurstFireBehaviour : EnemyBehaviour<BurstFireParams>
                     s.Cooldown--;
                     return;
                 }
-                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py)) return;
+                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py) || !ctx.CanStartAttack) return;
                 s.DirX = (px - ctx.X) / MathF.Max(d, 1e-4f);
                 s.DirY = (py - ctx.Y) / MathF.Max(d, 1e-4f);
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, p.AimLine, 0.25f, p.WindupTicks);
@@ -294,6 +298,7 @@ public sealed class SniperBehaviour : EnemyBehaviour<SniperParams>
     public override string Id => "behaviour/sniper";
 
     protected override IEnumerable<int> WindupTicks(SniperParams p) => [p.TrackTicks + p.LockTicks];
+    protected override IEnumerable<int> RecoveryTicks(SniperParams p) => [p.RecoveryTicks];
 
     protected override void Tick(SniperParams p, ref BehaviourState s, IEnemyContext ctx)
     {
@@ -305,7 +310,7 @@ public sealed class SniperBehaviour : EnemyBehaviour<SniperParams>
                     s.Cooldown--;
                     return;
                 }
-                if (!ctx.TargetPlayer(out float px, out float py, out float d) || !ctx.ClearShot(px, py)) return;
+                if (!ctx.TargetPlayer(out float px, out float py, out float d) || !ctx.ClearShot(px, py) || !ctx.CanStartAttack) return;
                 s.DirX = (px - ctx.X) / MathF.Max(d, 1e-4f);
                 s.DirY = (py - ctx.Y) / MathF.Max(d, 1e-4f);
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, ctx.RayLength(s.DirX, s.DirY, p.Range), 0.35f, p.TrackTicks + p.LockTicks);
@@ -380,6 +385,7 @@ public sealed class SpreadFireBehaviour : EnemyBehaviour<SpreadFireParams>
     }
 
     protected override IEnumerable<int> WindupTicks(SpreadFireParams p) => [p.WindupTicks];
+    protected override IEnumerable<int> RecoveryTicks(SpreadFireParams p) => [p.RecoveryTicks];
 
     protected override void Tick(SpreadFireParams p, ref BehaviourState s, IEnemyContext ctx)
     {
@@ -393,7 +399,7 @@ public sealed class SpreadFireBehaviour : EnemyBehaviour<SpreadFireParams>
                     s.Cooldown--;
                     return;
                 }
-                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.Range + 2f) return;
+                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.Range + 2f || !ctx.CanStartAttack) return;
                 if (s.DirX == 0f && s.DirY == 0f)
                 {
                     s.DirX = (px - ctx.X) / MathF.Max(d, 1e-4f);
