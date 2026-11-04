@@ -39,6 +39,7 @@ public sealed class PlayerPanels
             float hp = world!.Hp(p), max = world.MaxHp(p);
             int filled = (int)MathF.Ceiling(Math.Clamp(hp / max, 0f, 1f) * BarCells);
             string god = world.IsGod(p) ? "  GOD" : "";
+            god = (world.DashCooldown(p) == 0 ? "  »" : "  ·") + god; // » = dash ready
             label.Text = world.IsOut(p)
                 ? $"{Markers[p]} P{p + 1}  OUT"
                 : $"{Markers[p]} P{p + 1}  {new string('█', filled)}{new string('░', BarCells - filled)} {MathF.Ceiling(hp):0}{god}";

@@ -22,6 +22,7 @@ public static class DebugConsole
         "  drop weapon <n> [slot]          remove a player's n-th weapon (1-based; default P1)\n" +
         "  give item <id> [slot]           give a player an item (default P1)\n" +
         "  god [slot|all] [on|off]         toggle god mode (default P1, toggle)\n" +
+        "  zone acid <x> <y> <w> <d> [dmg]  a hostile acid strip (debug; default 10 per tick)\n" +
         "  seed                            show the seed\n" +
         "  seed <n>                        restart every random stream from seed n\n" +
         "  help";
@@ -40,6 +41,7 @@ public static class DebugConsole
             "drop" => Drop(world, t),
             "god" => God(world, t),
             "seed" => Seed(world, t),
+            "zone" => Zone(world, t),
             _ => Fail($"unknown command '{t[0]}'"),
         };
     }
@@ -121,6 +123,17 @@ public static class DebugConsole
             parts.Add($"P{s + 1} god mode {(on ? "on" : "off")}");
         }
         return new DebugResult(true, string.Join(", ", parts));
+    }
+
+    private static DebugResult Zone(World world, string[] t)
+    {
+        if (t.Length is < 6 or > 7 || t[1] != "acid") return Fail("zone acid <x> <y> <w> <d> [dmg]");
+        float dmg = 10f;
+        if (!TryFloat(t[2], out float x) || !TryFloat(t[3], out float y) || !TryFloat(t[4], out float w) || !TryFloat(t[5], out float d) ||
+            (t.Length == 7 && !TryFloat(t[6], out dmg)) || w <= 0f || d <= 0f || dmg < 0f)
+            return Fail("zone acid needs numbers: x y width depth [damage]");
+        int id = world.AddZone(hostile: true, x, y, w / 2f, d / 2f, dmg);
+        return new DebugResult(true, string.Create(CultureInfo.InvariantCulture, $"zone#{id}: acid {w:0.#} x {d:0.#} at ({x:0.#}, {y:0.#}), {dmg:0.#} per tick"));
     }
 
     private static DebugResult Seed(World world, string[] t)

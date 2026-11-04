@@ -134,6 +134,7 @@ public enum StatRole
     MoveSpeed,
     HpRegen,
     Dodge,
+    DashCooldownReduction,
 }
 
 /// <summary><c>registries/stats.json</c>.</summary>
@@ -220,6 +221,14 @@ public sealed record CombatRulesDef
     public int AimGraceTicks { get; init; } = 12;
     /// <summary>Right-stick deadzone (a per-player setting later). Inside it, the aim counts as idle.</summary>
     public float AimDeadzone { get; init; } = 0.25f;
+    /// <summary>Universal dash (combat-and-controls.md "Dash"): distance in units over <see cref="DashTicks"/>.</summary>
+    public float DashDistance { get; init; } = 3f;
+    public int DashTicks { get; init; } = 10;
+    /// <summary>Invulnerability to hits from the dash's first tick.</summary>
+    public int DashIFrames { get; init; } = 8;
+    public float DashCooldownSeconds { get; init; } = 1.5f;
+    /// <summary>Zones damage on entry, then every this many ticks while you stay inside.</summary>
+    public int ZoneIntervalTicks { get; init; } = 30;
     public string? Notes { get; init; }
 }
 

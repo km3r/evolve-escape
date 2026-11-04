@@ -101,6 +101,17 @@ public sealed class World
     private readonly float[] _aimX = new float[SimConstants.MaxPlayers];
     private readonly float[] _aimY = new float[SimConstants.MaxPlayers];
     private readonly int[] _aimIdle = new int[SimConstants.MaxPlayers];
+    private readonly int[] _dashLeft = new int[SimConstants.MaxPlayers];
+    private readonly float[] _dashX = new float[SimConstants.MaxPlayers];
+    private readonly float[] _dashY = new float[SimConstants.MaxPlayers];
+    private readonly int[] _dashCooldown = new int[SimConstants.MaxPlayers];
+    private readonly int[] _iframes = new int[SimConstants.MaxPlayers];
+    private readonly bool[] _dashHeld = new bool[SimConstants.MaxPlayers];
+    private readonly float[] _faceX = new float[SimConstants.MaxPlayers];
+    private readonly float[] _faceY = new float[SimConstants.MaxPlayers];
+    private readonly List<ZoneState> _zones = [];
+    private readonly SortedDictionary<long, int> _zoneNextTick = [];
+    private int _nextZoneId;
     private readonly SortedDictionary<int, int>[] _statusHitCount = new SortedDictionary<int, int>[SimConstants.MaxPlayers];
     private readonly StatusRunner _statusRunner;
     private readonly float[] _x = new float[SimConstants.MaxPlayers];
@@ -190,6 +201,7 @@ public sealed class World
                 foreach (string itemId in setup.PlayerItems[p]) GiveItem(p, itemId);
             _hp[p] = MaxHp(p);
             _aimY[p] = 1f;
+            _faceY[p] = 1f;
             _aimIdle[p] = int.MaxValue / 2; // never aimed yet: no grace
         }
         foreach (EnemySpawn spawn in setup.Enemies) SpawnEnemy(spawn.Enemy, spawn.X, spawn.Y);
@@ -336,6 +348,42 @@ public sealed class World
     /// <summary>The player's last aim direction (unit vector).</summary>
     public (float X, float Y) AimDirection(int slot) => (_aimX[slot], _aimY[slot]);
 
+    /// <summary>True while a player is dashing.</summary>
+    public bool IsDashing(int slot) => _dashLeft[slot] > 0;
+
+    /// <summary>Ticks of hit invulnerability left (dash i-frames).</summary>
+    public int IFrames(int slot) => _iframes[slot];
+
+    /// <summary>Ticks until the dash is ready again (0 = ready).</summary>
+    public int DashCooldown(int slot) => _dashCooldown[slot];
+
+    /// <summary>The dash cooldown in ticks after the dash-cooldown-reduction stat.</summary>
+    public int DashCooldownTicks(int slot)
+    {
+        StatDef? cdr = _content.Stats.ByRole(StatRole.DashCooldownReduction);
+        float reduction = cdr != null ? PlayerStat(slot, cdr).Value : 0f;
+        return Math.Max(1, (int)MathF.Round(_content.Combat.DashCooldownSeconds * SimConstants.TickRate * (1f - reduction)));
+    }
+
+    /// <summary>Ground zones (hostile and friendly), for rendering and tests.</summary>
+    public ReadOnlySpan<ZoneState> Zones => CollectionsMarshal.AsSpan(_zones);
+
+    /// <summary>Add a rectangular zone (debug console, hazards). Returns its id.</summary>
+    public int AddZone(bool hostile, float x, float y, float halfWidth, float halfDepth, float damage, int ticks = -1, int owner = -1, int weapon = -1, int status = -1, float slow = 0f) =>
+        AddZone(new ZoneState { Hostile = hostile, X = x, Y = y, HalfWidth = halfWidth, HalfDepth = halfDepth, Damage = damage, RemainingTicks = ticks, Owner = owner, Weapon = weapon, Status = status, Slow = slow });
+
+    /// <summary>Add a circular zone. Returns its id.</summary>
+    public int AddCircleZone(bool hostile, float x, float y, float radius, float damage, int ticks = -1, int owner = -1, int weapon = -1, int status = -1, float slow = 0f) =>
+        AddZone(new ZoneState { Hostile = hostile, X = x, Y = y, Radius = radius, Damage = damage, RemainingTicks = ticks, Owner = owner, Weapon = weapon, Status = status, Slow = slow });
+
+    private int AddZone(ZoneState z)
+    {
+        z.Id = _nextZoneId++;
+        if (z.IntervalTicks <= 0) z.IntervalTicks = _content.Combat.ZoneIntervalTicks;
+        _zones.Add(z);
+        return z.Id;
+    }
+
     /// <summary>A player's current HP.</summary>
     public float Hp(int slot) => _hp[slot];
 
@@ -350,9 +398,10 @@ public sealed class World
     /// Damage a player (enemy attacks, hazards, tests). Armor and dodge apply, god mode takes nothing. At 0 HP the player
     /// is out. Returns the damage dealt.
     /// </summary>
-    public float DamagePlayer(int slot, float amount, int sourceEnemyId = -1)
+    public float DamagePlayer(int slot, float amount, int sourceEnemyId = -1, DamageKind kind = DamageKind.Hit)
     {
         if (!_active[slot] || _out[slot] || amount <= 0f) return 0f;
+        if (kind == DamageKind.Hit && _iframes[slot] > 0) return 0f; // dash i-frames ignore hits, never zones
         float dealt = 0f;
         StatDef? dodge = _content.Stats.ByRole(StatRole.Dodge), armor = _content.Stats.ByRole(StatRole.Armor);
         float dodgeChance = dodge != null ? PlayerStat(slot, dodge).Value : 0f;
@@ -556,9 +605,11 @@ public sealed class World
             projectiles[i].PrevY = projectiles[i].Y;
         }
 
+        TickTimers();
         MovePlayers(commands);
         MoveEnemies();
         ContactDamage();
+        TickZones();
         UpdateAim(commands);
         FireWeapons();
         UpdateProjectiles();
@@ -592,14 +643,129 @@ public sealed class World
                 mx *= inv;
                 my *= inv;
             }
-            float speed = PlayerSpeed * (1f + (moveStat != null ? PlayerStat(p, moveStat).Value : 0f));
-            float x = _x[p] + mx * speed * SimConstants.TickSeconds;
-            float y = _y[p] + my * speed * SimConstants.TickSeconds;
+            if (m2 > 1e-4f)
+            {
+                float inv = 1f / MathF.Sqrt(mx * mx + my * my);
+                _faceX[p] = mx * inv;
+                _faceY[p] = my * inv;
+            }
+
+            // Dash (LT / Space): on press when ready; the move direction, else the last one.
+            bool dashDown = (commands[p].Buttons & (uint)Input.CommandButtons.Dash) != 0;
+            if (dashDown && !_dashHeld[p] && _dashCooldown[p] == 0 && _dashLeft[p] == 0)
+            {
+                _dashLeft[p] = _content.Combat.DashTicks;
+                _dashX[p] = _faceX[p];
+                _dashY[p] = _faceY[p];
+                _iframes[p] = _content.Combat.DashIFrames;
+                _dashCooldown[p] = DashCooldownTicks(p);
+                _events.Add(new SimEvent(SimEventType.Dash, p, -1, _x[p], _y[p], 0f));
+            }
+            _dashHeld[p] = dashDown;
+
+            float x, y;
+            if (_dashLeft[p] > 0)
+            {
+                float step = _content.Combat.DashDistance / _content.Combat.DashTicks;
+                x = _x[p] + _dashX[p] * step;
+                y = _y[p] + _dashY[p] * step;
+                _dashLeft[p]--;
+            }
+            else
+            {
+                float speed = PlayerSpeed * (1f + (moveStat != null ? PlayerStat(p, moveStat).Value : 0f));
+                x = _x[p] + mx * speed * SimConstants.TickSeconds;
+                y = _y[p] + my * speed * SimConstants.TickSeconds;
+            }
 
             // The hard camera wall (Q-059): nobody may stretch the group past the max-zoom frame inset.
             (x, y) = _camera.ClampToWall(PlayerPositions(), p, x, y);
             (_x[p], _y[p]) = _arena.Resolve(x, y, PlayerRadius);
         }
+    }
+
+    /// <summary>Timers that tick down once per tick: dash cooldown and i-frames, zone lifetimes.</summary>
+    private void TickTimers()
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (_dashCooldown[p] > 0) _dashCooldown[p]--;
+            if (_iframes[p] > 0) _iframes[p]--;
+        }
+        Span<ZoneState> zones = CollectionsMarshal.AsSpan(_zones);
+        for (int i = 0; i < zones.Length; i++)
+            if (zones[i].RemainingTicks > 0) zones[i].RemainingTicks--;
+        if (_zones.RemoveAll(z => z.RemainingTicks == 0) > 0)
+        {
+            var live = new HashSet<int>();
+            foreach (ZoneState z in _zones) live.Add(z.Id);
+            foreach (long key in new List<long>(_zoneNextTick.Keys))
+                if (!live.Contains((int)(key >> 32))) _zoneNextTick.Remove(key);
+        }
+    }
+
+    /// <summary>
+    /// Zones damage what is inside them on entry, then every interval while it stays (leaving resets it). Hostile zones
+    /// hurt players (a zone, so dash i-frames don't help); friendly zones hurt enemies and may apply a status.
+    /// </summary>
+    private void TickZones()
+    {
+        Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
+        foreach (ZoneState z in _zones)
+        {
+            if (z.Hostile)
+            {
+                for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                    if (_active[p] && !_out[p] && ZoneTickDue(z, p, z.Contains(_x[p], _y[p], 0f)))
+                        DamagePlayer(p, z.Damage, -1, DamageKind.Zone);
+                continue;
+            }
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                ref EnemyState e = ref enemies[i];
+                if (e.Dead) continue;
+                bool inside = z.Contains(e.X, e.Y, 0f);
+                if (!ZoneTickDue(z, 16 + e.Id, inside)) continue;
+                DamageEnemyFromZone(ref e, z);
+            }
+        }
+    }
+
+    /// <summary>Entry or interval bookkeeping for one zone and one target. Returns true when it should take a tick now.</summary>
+    private bool ZoneTickDue(in ZoneState z, int target, bool inside)
+    {
+        long key = ((long)z.Id << 32) | (uint)target;
+        if (!inside)
+        {
+            _zoneNextTick.Remove(key);
+            return false;
+        }
+        if (_zoneNextTick.TryGetValue(key, out int next) && Tick < next) return false;
+        _zoneNextTick[key] = Tick + z.IntervalTicks;
+        return true;
+    }
+
+    private void DamageEnemyFromZone(ref EnemyState e, in ZoneState z)
+    {
+        if (z.Damage > 0f)
+        {
+            float dmg = z.Damage * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
+            if (z.Owner >= 0 && z.Weapon >= 0)
+                dmg = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[z.Owner], _content.WeaponList[z.Weapon].Tags, z.Damage)
+                      * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
+            e.Hp -= dmg;
+            e.SinceHit = 0;
+            _events.Add(new SimEvent(SimEventType.Hit, z.Owner, e.Id, e.X, e.Y, dmg, z.Weapon));
+            // A zone tick is a root event with a low coefficient (it can apply its element; chance procs scale down).
+            var tick = new EffectEvent(Triggers.OnHit, 0, z.Owner, z.Weapon, e.Id, e.X, e.Y, dmg, 0.2f);
+            if (e.Hp <= 0f)
+            {
+                Kill(ref e, z.Owner, z.Weapon, tick);
+                return;
+            }
+            if (z.Weapon >= 0) ApplyElementStatus(e.Id, z.Owner, z.Weapon, tick);
+        }
+        if (z.Status >= 0) ApplyStatus(e.Id, z.Status, z.Owner, _content.Statuses[z.Status].StacksPerHit, z.Weapon, null);
     }
 
     /// <summary>HP regen, the max-HP clamp, and enemies touching players (contact damage is a hit).</summary>
@@ -1076,6 +1242,11 @@ public sealed class World
             StateHash.Mix(ref h, _aimX[p]);
             StateHash.Mix(ref h, _aimY[p]);
             StateHash.Mix(ref h, _aimIdle[p]);
+            StateHash.Mix(ref h, _dashLeft[p]);
+            StateHash.Mix(ref h, _dashCooldown[p]);
+            StateHash.Mix(ref h, _iframes[p]);
+            StateHash.Mix(ref h, _dashX[p]);
+            StateHash.Mix(ref h, _dashY[p]);
             StateHash.Mix(ref h, _x[p]);
             StateHash.Mix(ref h, _y[p]);
             StateHash.Mix(ref h, _loadout[p].Count);
@@ -1125,6 +1296,19 @@ public sealed class World
         }
         _queue.MixInto(ref h);
         _flow.MixInto(ref h);
+        StateHash.Mix(ref h, _nextZoneId);
+        foreach (ZoneState z in _zones)
+        {
+            StateHash.Mix(ref h, z.Id);
+            StateHash.Mix(ref h, z.X);
+            StateHash.Mix(ref h, z.Y);
+            StateHash.Mix(ref h, z.RemainingTicks);
+        }
+        foreach ((long key, int next) in _zoneNextTick)
+        {
+            StateHash.Mix64(ref h, (ulong)key);
+            StateHash.Mix(ref h, next);
+        }
         foreach (SortedDictionary<int, int> counts in _statusHitCount)
             foreach ((int w, int n) in counts)
             {

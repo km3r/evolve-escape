@@ -1,0 +1,43 @@
+using System;
+
+namespace Evolve.Core.Simulation;
+
+/// <summary>Every damage source is a hit or a zone (combat-and-controls.md "Dash"). Dash i-frames ignore hits, never zones.</summary>
+public enum DamageKind : byte { Hit, Zone }
+
+/// <summary>
+/// A ground area that damages on entry and then every <see cref="IntervalTicks"/> while a target stays inside.
+/// Hostile zones hurt players (acid, floods, enemy pools); friendly zones hurt enemies (player pools, clouds, patches).
+/// Shapes: a circle (<see cref="Radius"/> > 0) or a rectangle (<see cref="HalfWidth"/> × <see cref="HalfDepth"/>).
+/// </summary>
+public struct ZoneState
+{
+    public int Id;
+    public bool Hostile;
+    public float X, Y;
+    public float Radius;
+    public float HalfWidth, HalfDepth;
+    /// <summary>Damage per zone tick (before armor).</summary>
+    public float Damage;
+    public int IntervalTicks;
+    /// <summary>Ticks left; -1 = until removed.</summary>
+    public int RemainingTicks;
+    /// <summary>The player credited for a friendly zone (-1 = none).</summary>
+    public int Owner;
+    /// <summary>For a friendly zone: the weapon it came from (status and credit), or -1.</summary>
+    public int Weapon;
+    /// <summary>Optional status (index) a friendly zone tick applies, or -1.</summary>
+    public int Status;
+    /// <summary>Slow (0–1) a friendly zone puts on enemies inside it, 0 = none.</summary>
+    public float Slow;
+
+    public readonly bool Contains(float px, float py, float radius)
+    {
+        if (Radius > 0f)
+        {
+            float dx = px - X, dy = py - Y, r = Radius + radius;
+            return dx * dx + dy * dy < r * r;
+        }
+        return MathF.Abs(px - X) < HalfWidth + radius && MathF.Abs(py - Y) < HalfDepth + radius;
+    }
+}

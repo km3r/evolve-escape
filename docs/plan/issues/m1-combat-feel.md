@@ -22,7 +22,7 @@ M0 left two gaps that M1 has to fill: the world has no player HP, no enemy movem
 | 1 | Slice content specs + M1 QA plan | HITL | — | In progress (own session) |
 | 2 | Arenas as data, pathfinding, collision grid | AFK | — | **Done** 2026-11-03 (`arenas/` kind, Cellblock A; flow field + dynamic cells; grid = brute force; crowd sim 0.80 → 0.28 ms/tick; walls block shots and auto targeting) |
 | 3 | Player HP, contact damage, out and restart (solo) | AFK | 2 | **Done** 2026-11-04 (HP/regen/clamp, contact cooldown, armor/dodge/god, out fails the wave, corner panels, restart; bot runs report deaths) |
-| 4 | Dash with i-frames; hit vs zone damage | AFK | 3 | — |
+| 4 | Dash with i-frames; hit vs zone damage | AFK | 3 | **Done** 2026-11-04 (dash 3 u / 10 ticks, 8 i-frames, cooldown stat; hit vs zone; zones (hostile + friendly) with entry + interval ticks; `zone acid` console; zone decals) |
 | 5 | Four weapon slots per player | AFK | — | **Done** 2026-11-03 (loadouts in setup, console `give`/`drop weapon`; per-weapon cooldowns; events name the weapon; orbit vs held display) |
 | 6 | Aiming states | AFK | 5 | **Done** 2026-11-04 (aiming/grace/focus/fallback in the sim, `registries/combat.json`; `"if": {"aimed": true}` for unique effects; hybrids; bots aim; aim indicator) |
 | 7 | Enemy behaviour plug-ins + telegraphs; Lunger | AFK | 2, 3 | — |

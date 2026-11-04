@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
 using Godot;
@@ -190,6 +191,7 @@ public sealed class WorldView
         RenderPlayers(world, alpha);
         RenderEnemies(world, alpha);
         RenderProjectiles(world, alpha);
+        RenderZones(world);
         UpdateCamera(world, delta);
     }
 
@@ -197,15 +199,19 @@ public sealed class WorldView
     /// Ground effect quad using the style guide's edge rule. Hostile shapes draw on top of everything; friendly ones under
     /// characters. M0 has no sim ground effects yet, so the crowd scene places one of each for review.
     /// </summary>
-    public MeshInstance3D AddGroundEffect(float x, float y, float radius, bool hostile, Color tint)
+    public MeshInstance3D AddGroundEffect(float x, float y, float radius, bool hostile, Color tint) =>
+        AddGroundEffect(x, y, radius, radius, hostile, tint, rectangle: false);
+
+    private MeshInstance3D AddGroundEffect(float x, float y, float halfW, float halfD, bool hostile, Color tint, bool rectangle)
     {
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ground_effect.gdshader"), RenderPriority = hostile ? 10 : -1 };
         material.SetShaderParameter("hostile", hostile);
+        material.SetShaderParameter("rectangle", rectangle);
         material.SetShaderParameter("tint", tint);
-        material.SetShaderParameter("quad_size", radius * 2f);
+        material.SetShaderParameter("half_size", new Vector2(halfW, halfD));
         var node = new MeshInstance3D
         {
-            Mesh = new PlaneMesh { Size = new Vector2(radius * 2f, radius * 2f) },
+            Mesh = new PlaneMesh { Size = new Vector2(halfW * 2f, halfD * 2f) },
             MaterialOverride = material,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Position = new Vector3(x, hostile ? 0.03f : 0.02f, -y),
@@ -213,6 +219,31 @@ public sealed class WorldView
         _root.AddChild(node);
         return node;
     }
+
+    /// <summary>Sim zones as ground decals (hostile = hard edge, friendly = soft, tinted by the zone's element or status).</summary>
+    private void RenderZones(World w)
+    {
+        var live = new HashSet<int>();
+        foreach (ZoneState z in w.Zones)
+        {
+            live.Add(z.Id);
+            if (_zoneNodes.ContainsKey(z.Id)) continue;
+            Color tint = new(0.8f, 0.9f, 0.8f);
+            if (z.Weapon >= 0) tint = _weaponCore[z.Weapon];
+            else if (z.Status >= 0 && z.Status < _statusColor.Length) tint = _statusColor[z.Status];
+            _zoneNodes[z.Id] = z.Radius > 0f
+                ? AddGroundEffect(z.X, z.Y, z.Radius, z.Radius, z.Hostile, tint, rectangle: false)
+                : AddGroundEffect(z.X, z.Y, z.HalfWidth, z.HalfDepth, z.Hostile, tint, rectangle: true);
+        }
+        foreach (int id in new List<int>(_zoneNodes.Keys))
+        {
+            if (live.Contains(id)) continue;
+            _zoneNodes[id].QueueFree();
+            _zoneNodes.Remove(id);
+        }
+    }
+
+    private readonly Dictionary<int, MeshInstance3D> _zoneNodes = [];
 
     private static StandardMaterial3D ProjectileMaterial(int renderPriority) => new()
     {
@@ -294,7 +325,9 @@ public sealed class WorldView
             var (x, y) = w.Position(p);
             bool isOut = w.IsOut(p);
             body.Position = new Vector3(Lerp(px, x, a), isOut ? 0.2f : 0.85f, -Lerp(py, y, a));
-            body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : Vector3.One; // flattened while out
+            // Flattened while out; stretched and see-through-ish while dashing (greybox dash read).
+            body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : w.IsDashing(p) ? new Vector3(0.8f, 0.85f, 1.4f) : Vector3.One;
+            body.Transparency = w.IFrames(p) > 0 ? 0.35f : 0f;
         }
 
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
