@@ -8,7 +8,7 @@ Each milestone ends with a build you play (HITL), `/playtest-debrief`, and `/bal
 |---|---|---|---|
 | M0 Foundation | bots 1–4 | **Done** 2026-11-03 (all 14 issues; playtest + `/playtest-debrief` pending) | `issues/m0-foundation.md` (14 issues) |
 | M1 Combat feel | solo | **In progress** (Issues 2–24 done; 25 playtest prepared, waiting on the user; Issue 1 specs Proposed) | `issues/m1-combat-feel.md` (25 issues) |
-| M2 Build-craft | solo | Outline | — |
+| M2 Build-craft | solo | **In progress** (issues written 2026-11-04) | `issues/m2-build-craft.md` (17 issues) |
 | M3 Run structure | solo | Outline | — |
 | M4 Meta + difficulty | solo | Outline | — |
 | M5 Co-op | 1–4 | Outline | — |
