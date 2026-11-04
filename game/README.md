@@ -33,6 +33,7 @@ dotnet build game/client/Evolve.Client.csproj                                 # 
 & $godot --path game/client -- --demo --weapon weapon/flare-pistol --weapon weapon/security-smg   # P1's loadout (repeat --weapon, up to 4)
 & $godot --path game/client -- --demo --character character/bulwark --overlay   # P1 plays a character (joined play: character select after Start, or skip it with --character)
 & $godot --path game/client -- --demo --wave wave/cellblock-survive   # scripted P1 in a real Survive wave (arena Cellblock A unless --arena)
+& $godot --path game/client -- --demo --shake 0.5 --mute   # feedback settings: shake 0-1 (Q-043 slider), no sound
 & $godot --path game/client -- --demo --arena arena/cellblock-a              # demo in an arena (joined play uses Cellblock A + the placeholder wave)
 & $godot --path game/client -- --demo --console "spawn lunger 3 0 4"         # run console lines at session start (repeatable; set up scenes for screenshots)
 & $godot --path game/client -- --crowd                                       # render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule

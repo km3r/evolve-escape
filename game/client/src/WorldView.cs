@@ -59,9 +59,16 @@ public sealed class WorldView
     public int VisibleProjectiles => _coreMM.VisibleInstanceCount;
     public int VisibleTrails => _trailMM.VisibleInstanceCount;
 
+    /// <summary>Hit feedback and sounds (presentation only, M1 Issue 23).</summary>
+    public Feedback Feedback { get; }
+
+    private readonly Dictionary<int, (float X, float Y, float Phase)> _stopPose = [];
+    private StandardMaterial3D? _hurtOverlay;
+
     public WorldView(Node3D root, ContentSet content)
     {
         _root = root;
+        Feedback = new Feedback(root, content);
         _content = content;
         _rules = new CameraRules(content.Camera);
 
@@ -198,6 +205,7 @@ public sealed class WorldView
     /// <summary>Draw the world, interpolating between the previous and current tick by <paramref name="alpha"/> (0..1).</summary>
     public void Render(World world, float alpha, float delta)
     {
+        Feedback.Frame(delta);
         _time += delta;
         EnsureArena(world.Arena);
         ReadFills(world);
@@ -398,6 +406,7 @@ public sealed class WorldView
     /// <summary>Call after every sim step: turns this step's events into short-lived effects (so none are missed).</summary>
     public void OnStep(World w)
     {
+        Feedback.OnStep(w);
         foreach (SimEvent e in w.Events)
         {
             if (e.Type == SimEventType.Attack)
@@ -670,7 +679,7 @@ public sealed class WorldView
 
         Camera.Size = _camSize;
         var forward = new Vector3(0f, -_rules.SinPitch, -_rules.CosPitch);
-        Camera.Position = new Vector3(_camX, 0f, -_camY) - forward * 60f;
+        Camera.Position = new Vector3(_camX, 0f, -_camY) - forward * 60f + Feedback.ShakeOffset();
     }
 
     private void EnsureArena(ArenaLayout layout)
@@ -733,6 +742,8 @@ public sealed class WorldView
             // Flattened while out; stretched and see-through-ish while dashing (greybox dash read).
             body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : w.IsDashing(p) ? new Vector3(0.8f, 0.85f, 1.4f) : Vector3.One;
             body.Transparency = w.IFrames(p) > 0 ? 0.35f : 0f;
+            _hurtOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 0.25f, 0.25f, 0.65f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
+            body.MaterialOverlay = _time < Feedback.HurtUntil[p] ? _hurtOverlay : null; // hurt flash
         }
 
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -799,6 +810,14 @@ public sealed class WorldView
         {
             ref readonly EnemyState e = ref enemies[i];
             float cx = Lerp(e.PrevX, e.X, a), cy = Lerp(e.PrevY, e.Y, a);
+            float stopPhase = -1f;
+            // Hit-stop: only this enemy's visuals hold their pose for a few frames; the sim keeps going.
+            if (Feedback.HitStop.IsStopped(e.Id, w.Tick))
+            {
+                if (_stopPose.TryGetValue(e.Id, out var pose)) (cx, cy, stopPhase) = pose;
+                else _stopPose[e.Id] = (cx, cy, (e.Id * 0.618034f + e.AnimTicks * (1.6f / SimConstants.TickRate)) % 1f);
+            }
+            else _stopPose.Remove(e.Id);
             float dx = e.X - e.PrevX, dy = e.Y - e.PrevY, d2 = dx * dx + dy * dy;
             float fx = 0f, fz = 1f; // face the camera when standing still
             if (d2 > 1e-8f)
@@ -842,7 +861,7 @@ public sealed class WorldView
             }
             b[o + 12] = sr; b[o + 13] = sg; b[o + 14] = sb; b[o + 15] = strength;
             float phase = e.Id * 0.618034f + e.AnimTicks * (1.6f / SimConstants.TickRate); // CPU-driven: freeze stops it
-            b[o + 16] = phase - MathF.Floor(phase);
+            b[o + 16] = stopPhase >= 0f ? stopPhase : phase - MathF.Floor(phase);
             b[o + 17] = e.Elite >= 0 ? Math.Min(7, e.Elite + 1) : 0; // bitfield bits 0-2: elite trait + 1 (style guide §15)
             b[o + 18] = MathF.Max(0f, 1f - e.SinceHit / 3f);      // hit flash, ~2 frames
             b[o + 19] = 0f;

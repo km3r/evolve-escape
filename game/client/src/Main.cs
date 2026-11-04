@@ -98,6 +98,9 @@ public partial class Main : Node3D
         if (Arg(args, "--screenshot-at") is string at) _screenshotAt = double.Parse(at, CultureInfo.InvariantCulture);
 
         _view = new WorldView(this, _content);
+        // Feedback settings (Q-043 shake slider 0-1; mute for agents and quiet testing).
+        if (Arg(args, "--shake") is string shake) _view.Feedback.ShakeSetting = float.Parse(shake, CultureInfo.InvariantCulture);
+        _view.Feedback.Muted = Array.IndexOf(args, "--mute") >= 0 || Array.IndexOf(args, "--selftest") >= 0;
         _input = new GodotInput { CursorDirectionForSlot = CursorDirection };
         _input.Router.AimDeadzone = _content.Combat.AimDeadzone;
         _hud = Hud.Create(this);

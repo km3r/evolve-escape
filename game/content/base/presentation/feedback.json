@@ -1,0 +1,16 @@
+{
+  "notes": "M1 Issue 23, presentation only (combat-and-controls.md 'Combat feel budget'; the sim never reads this). Cues without a file play a synthesized greybox tone. Priority: telegraphs highest so they are always audible; hits lowest.",
+  "hitStop": { "maxFrames": 3, "heavyHitDamage": 20, "perEntityCooldownFrames": 20, "maxConcurrent": 8 },
+  "damageNumbersMergeAbovePerSecond": 10,
+  "shake": { "decayPerFrame": 0.03, "maxOffset": 0.3, "playerCausedCap": 0.3, "playerHurt": 0.25, "reaction": 0.12, "heavyHit": 0.06 },
+  "voices": 16,
+  "cues": [
+    { "id": "cue/telegraph", "event": "telegraph", "priority": 100, "volumeDb": -4, "maxVoices": 6, "tone": { "hz": 880, "endHz": 1320, "ms": 120 } },
+    { "id": "cue/overheat-warning", "event": "mechanic", "signal": 0, "priority": 90, "volumeDb": -6, "maxVoices": 4, "tone": { "hz": 1500, "endHz": 1500, "ms": 60 } },
+    { "id": "cue/player-hurt", "event": "playerHurt", "priority": 80, "volumeDb": -3, "maxVoices": 4, "minGapFrames": 6, "tone": { "hz": 220, "endHz": 110, "ms": 140 } },
+    { "id": "cue/reaction", "event": "reaction", "priority": 70, "volumeDb": -6, "maxVoices": 4, "minGapFrames": 3, "tone": { "hz": 600, "endHz": 300, "ms": 160, "noise": true } },
+    { "id": "cue/dash", "event": "dash", "priority": 60, "volumeDb": -10, "maxVoices": 4, "tone": { "hz": 300, "endHz": 900, "ms": 90, "noise": true } },
+    { "id": "cue/kill", "event": "kill", "priority": 40, "volumeDb": -12, "maxVoices": 4, "minGapFrames": 2, "tone": { "hz": 500, "endHz": 250, "ms": 90, "noise": true } },
+    { "id": "cue/hit", "event": "hit", "priority": 10, "volumeDb": -20, "maxVoices": 3, "minGapFrames": 3, "tone": { "hz": 1200, "endHz": 900, "ms": 30 } }
+  ]
+}

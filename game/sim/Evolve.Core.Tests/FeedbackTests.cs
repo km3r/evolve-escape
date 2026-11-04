@@ -1,0 +1,105 @@
+using Evolve.Core.Feedback;
+using Evolve.Core.Input;
+using Evolve.Core.Scenes;
+using Evolve.Core.Simulation;
+
+namespace Evolve.Core.Tests;
+
+/// <summary>M1 Issue 23: presentation-only feedback rules (hit-stop, numbers, shake, cue mix) and that the sim never sees them.</summary>
+public class FeedbackTests
+{
+    private static FeedbackDef Def => FeedbackDef.Load(Path.Combine(TestContent.ContentRoot, "base", "presentation", "feedback.json"));
+
+    [Fact]
+    public void FeedbackFile_Loads_AndEveryEventHasACue()
+    {
+        FeedbackDef d = Def;
+        foreach (SimEventType t in new[] { SimEventType.Hit, SimEventType.Kill, SimEventType.Telegraph, SimEventType.Dash, SimEventType.PlayerHurt, SimEventType.Reaction, SimEventType.Mechanic })
+            Assert.Contains(d.Cues, c => c.Event == t);
+        Assert.Equal(d.Cues.Max(c => c.Priority), d.Cues.Single(c => c.Event == SimEventType.Telegraph).Priority);
+    }
+
+    [Fact]
+    public void HitStop_LimitHolds_InTheCrowdScene()
+    {
+        var limiter = new HitStopLimiter(Def.HitStop);
+        var w = new World(TestContent.Base, CrowdScene.Setup());
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        int granted = 0;
+        for (int t = 0; t < 600; t++)
+        {
+            CrowdScene.TopUp(w);
+            w.Step(commands);
+            foreach (SimEvent e in w.Events)
+                if (e.Type is SimEventType.Hit or SimEventType.Reaction && e.EntityId >= 0)
+                    granted += limiter.Request(e.EntityId, w.Tick, 3) > 0 ? 1 : 0; // ask for every hit: the worst case
+            Assert.True(limiter.Active(w.Tick) <= 8);
+            if (t % 60 == 0) limiter.Trim(w.Tick);
+        }
+        Assert.True(granted > 0);
+    }
+
+    [Fact]
+    public void HitStop_OncePerEntityPer20Frames_AndAtMost3Frames()
+    {
+        var l = new HitStopLimiter(new HitStopDef());
+        Assert.Equal(3, l.Request(1, 0, 9));
+        Assert.Equal(0, l.Request(1, 10, 2));
+        Assert.Equal(2, l.Request(1, 20, 2));
+    }
+
+    [Fact]
+    public void DamageNumbers_MergeAbove10PerSecond()
+    {
+        var m = new DamageNumberMerger(10);
+        int separate = Enumerable.Range(0, 30).Count(i => !m.ShouldMerge(0, i));
+        Assert.Equal(10, separate);
+        Assert.False(m.ShouldMerge(1, 5)); // per player
+        Assert.False(m.ShouldMerge(0, 100)); // a second later: separate again
+    }
+
+    [Fact]
+    public void Trauma_CapsPlayerCausedShake()
+    {
+        var t = new Trauma(new ShakeDef());
+        for (int i = 0; i < 10; i++) t.Add(0.12f, playerCaused: true);
+        Assert.Equal(0.3f, t.Value, 4);
+        t.Add(0.5f, playerCaused: false);
+        Assert.Equal(0.8f, t.Value, 4);
+        Assert.Equal(0f, t.Offset(0f)); // the reduce setting at 0 removes it
+    }
+
+    [Fact]
+    public void Telegraphs_AreAlwaysAudible_InAFullMix()
+    {
+        var mix = new CueMixer(4);
+        for (int i = 0; i < 4; i++) Assert.True(mix.Play(cue: i, priority: 10, maxVoices: 4, minGapFrames: 0, frame: 0, frames: 60) >= 0);
+        Assert.Equal(-1, mix.Play(cue: 9, priority: 10, maxVoices: 4, minGapFrames: 0, frame: 1, frames: 60)); // full of equals: skip
+        Assert.True(mix.Play(cue: 7, priority: 100, maxVoices: 4, minGapFrames: 0, frame: 1, frames: 60) >= 0); // telegraph steals
+    }
+
+    [Fact]
+    public void SimHash_IsTheSame_WithFeedbackOnOrOff()
+    {
+        ulong Run(bool feedback)
+        {
+            var w = new World(TestContent.Base, CrowdScene.Setup());
+            var limiter = new HitStopLimiter(Def.HitStop);
+            var mix = new CueMixer(Def.Voices);
+            var commands = new PlayerCommand[SimConstants.MaxPlayers];
+            for (int t = 0; t < 300; t++)
+            {
+                CrowdScene.TopUp(w);
+                w.Step(commands);
+                if (!feedback) continue;
+                foreach (SimEvent e in w.Events)
+                {
+                    limiter.Request(e.EntityId, w.Tick, 3);
+                    mix.Play((int)e.Type, 1, 4, 0, w.Tick, 10);
+                }
+            }
+            return w.ComputeHash();
+        }
+        Assert.Equal(Run(false), Run(true));
+    }
+}
