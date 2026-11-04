@@ -1,0 +1,19 @@
+{
+  "__meta__": {
+    "about": "FLUX 3 Image Klein with reference images (style anchors from the golden set, or an image to edit). The step adds one LoadImage per reference and wires it to images.imageN; refer to them in the prompt as <ref_image_0>, <ref_image_1>... Flattened from Comfy-Org template image_flux3_klein_image_edit.json. Output size follows the reference and 'megapixels'.",
+    "models": ["flux3-klein", "qwen3vl-4b"]
+  },
+  "unet":   { "class_type": "UNETLoader",  "inputs": { "unet_name": "{{unet}}", "weight_dtype": "default" } },
+  "clip":   { "class_type": "CLIPLoader",  "inputs": { "clip_name": "{{text_encoder}}", "type": "flux3", "device": "default" } },
+  "vae":    { "class_type": "VAELoader",   "inputs": { "vae_name": "{{vae}}" } },
+  "pos":    { "class_type": "CLIPTextEncode", "inputs": { "clip": ["clip", 0], "text": "{{prompt}}" } },
+  "neg":    { "class_type": "CLIPTextEncode", "inputs": { "clip": ["clip", 0], "text": "{{negative}}" } },
+  "refs":   { "class_type": "ReferenceMultiLatent", "inputs": {
+    "positive": ["pos", 0], "negative": ["neg", 0], "vae": ["vae", 0],
+    "resolution": "resize", "resolution.megapixels": "{{megapixels}}" } },
+  "sample": { "class_type": "KSampler", "inputs": {
+    "model": ["unet", 0], "positive": ["refs", 0], "negative": ["refs", 1], "latent_image": ["refs", 2],
+    "seed": "{{seed}}", "steps": "{{steps}}", "cfg": "{{cfg}}", "sampler_name": "{{sampler}}", "scheduler": "{{scheduler}}", "denoise": 1.0 } },
+  "decode": { "class_type": "VAEDecode", "inputs": { "samples": ["sample", 0], "vae": ["vae", 0] } },
+  "save":   { "class_type": "SaveImage", "inputs": { "images": ["decode", 0], "filename_prefix": "{{prefix}}" } }
+}

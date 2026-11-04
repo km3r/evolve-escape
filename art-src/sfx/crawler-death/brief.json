@@ -1,0 +1,8 @@
+{
+  "recipe": "sfx",
+  "subject": "A small wet creature squelch and pop, followed by a short hiss",
+  "motif": "Close, dry, no music, no voice.",
+  "seconds": 1.0,
+  "variants": 4,
+  "seed": 1000
+}

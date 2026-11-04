@@ -1,0 +1,81 @@
+"""Mesh steps: Pixal3D image -> textured GLB (GPU, via ComfyUI), Blender decimate to the class budget (CPU)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+from .. import workflow
+from ..config import TOOL_DIR
+from . import step
+from .comfyrun import run_workflow
+
+NODE_MIN_FACES = 5000          # Pixal3DExportGLB's decimation_target minimum (and step)
+
+
+@step("mesh.pixal3d", gpu="mesh")
+def pixal3d(job, s: dict, inputs: list[Path]) -> list[Path]:
+    p3 = job.cfg["pixal3d"]
+    tpl = workflow.load("pixal3d")
+    job.note_models(tpl.meta.get("models", []))
+    budget = int(job.cls.get("triangles", NODE_MIN_FACES))
+    target = max(NODE_MIN_FACES, -(-budget // NODE_MIN_FACES) * NODE_MIN_FACES)
+    tex = max(512, int(s.get("texture_size", job.cls.get("texture", 1024))) // 512 * 512)
+    outs = []
+    for i, img in enumerate(inputs):
+        seed = job.base_seed + i
+        params = {"image": job.stage_input(img), "seed": seed, "pipeline_type": p3["pipeline_type"],
+                  "vram_mode": p3["vram_mode"], "steps": p3["steps"], "guidance": p3["guidance"],
+                  "decimation_target": target, "texture_size": tex, "prefix": job.comfy_prefix(f"{img.stem}_mesh")}
+        dest = job.step_dir / f"{img.stem}.glb"
+        job.record(step="mesh.pixal3d", seed=seed, source=img.name, decimation_target=target, texture_size=tex,
+                   workflow=tpl.name, workflow_sha256=tpl.sha256, file=dest.name)
+        if job.dry_run:
+            _placeholder_glb(dest)
+        else:
+            files = run_workflow(job, "mesh", tpl.fill(params), params["prefix"], (".glb",))
+            shutil.copy2(files[-1], dest)
+        outs.append(dest)
+    return outs
+
+
+def _placeholder_glb(dest: Path) -> None:
+    """Dry runs: a valid one-triangle glTF binary so the decimate step can be exercised."""
+    import struct
+    pos = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+    gltf = {"asset": {"version": "2.0"}, "scenes": [{"nodes": [0]}], "scene": 0, "nodes": [{"mesh": 0}],
+            "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+            "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",
+                           "min": [0, 0, 0], "max": [1, 1, 0]}],
+            "bufferViews": [{"buffer": 0, "byteLength": len(pos)}], "buffers": [{"byteLength": len(pos)}]}
+    js = json.dumps(gltf).encode()
+    js += b" " * (-len(js) % 4)
+    body = struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(pos), 0x004E4942) + pos
+    dest.write_bytes(struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body)
+
+
+@step("mesh.decimate")
+def decimate(job, s: dict, inputs: list[Path]) -> list[Path]:
+    """Blender headless: collapse-decimate to the class triangle budget, keep the generated texture, export GLB.
+    The final files get the pipeline.md naming: <prefix>_<name>[_<variant>].glb."""
+    blender = Path(job.cfg["blender"])
+    target = int(s.get("triangles", job.cls.get("triangles", 5000)))
+    script = TOOL_DIR / "blender" / "decimate.py"
+    outs = []
+    for i, src in enumerate(inputs):
+        suffix = f"_v{i + 1}" if len(inputs) > 1 else ""
+        dest = job.step_dir / f"{job.cls['prefix']}_{job.name}{suffix}.glb"
+        report = job.step_dir / f"{dest.stem}.report.json"
+        if not blender.exists():
+            raise FileNotFoundError(f"Blender not found at {blender} (set 'blender' in config.local.json)")
+        cmd = [str(blender), "--background", "--factory-startup", "--python", str(script), "--",
+               str(src), str(dest), str(target), str(report)]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+        if res.returncode != 0 or not dest.exists():
+            raise RuntimeError(f"Blender decimate failed ({res.returncode}):\n{res.stdout[-3000:]}\n{res.stderr[-3000:]}")
+        info = json.loads(report.read_text()) if report.exists() else {}
+        job.record(step="mesh.decimate", source=src.name, file=dest.name, target_triangles=target, **info)
+        outs.append(dest)
+    return outs

@@ -1,0 +1,7 @@
+{
+  "recipe": "texture-tileable",
+  "subject": "square white and teal lab floor tiles with subtle scuffs and drain grates",
+  "motif": "biome 1 research lab",
+  "variants": 3,
+  "seed": 1000
+}

@@ -1,0 +1,58 @@
+{
+  "_doc": "Recipes: ordered steps. 'use' is a step plug-in ID (src/assetgen/steps). Other keys are that step's settings; '{brief.x}' / '{class.x}' pull from the brief and its asset class. A brief picks a recipe by name; new pipelines are new entries here.",
+
+  "icon-2d": {
+    "about": "UI icon for a weapon, item or mutation: generate, cut out on the CPU, resize.",
+    "steps": [
+      { "use": "image.generate", "prompt": "icon", "size": "{class.image_size}" },
+      { "use": "image.cutout" },
+      { "use": "image.resize", "sizes": "{class.out_sizes}", "fit": "contain" }
+    ]
+  },
+
+  "background-2d": {
+    "about": "Stage or shop background image.",
+    "steps": [
+      { "use": "image.generate", "prompt": "background", "size": "{class.image_size}" },
+      { "use": "image.resize", "sizes": "{class.out_sizes}", "fit": "cover" }
+    ]
+  },
+
+  "texture-tileable": {
+    "about": "Seamless texture for floors, walls and trim. Optional palette snap keeps it inside the master palette.",
+    "steps": [
+      { "use": "image.generate", "prompt": "texture", "size": "{class.image_size}" },
+      { "use": "image.tileable", "blend": 0.18 },
+      { "use": "image.palette", "palette": "{brief.palette}" },
+      { "use": "image.resize", "sizes": "{class.out_sizes}", "fit": "cover" }
+    ]
+  },
+
+  "model-3d": {
+    "about": "Concept image -> cutout -> Pixal3D textured mesh -> Blender decimate to the class budget.",
+    "steps": [
+      { "use": "image.generate", "prompt": "concept", "size": 1024 },
+      { "use": "image.cutout" },
+      { "use": "mesh.pixal3d", "texture_size": "{class.texture}" },
+      { "use": "mesh.decimate", "triangles": "{class.triangles}" }
+    ]
+  },
+
+  "model-3d-from-image": {
+    "about": "Use an existing concept (brief.source_image) instead of generating one.",
+    "steps": [
+      { "use": "image.load", "path": "{brief.source_image}" },
+      { "use": "image.cutout" },
+      { "use": "mesh.pixal3d", "texture_size": "{class.texture}" },
+      { "use": "mesh.decimate", "triangles": "{class.triangles}" }
+    ]
+  },
+
+  "sfx": {
+    "about": "Sound effect: MOSS-SoundEffect, then trim, normalize, fade and encode for Godot.",
+    "steps": [
+      { "use": "audio.generate", "prompt": "sfx", "seconds": "{brief.seconds}" },
+      { "use": "audio.finish", "peak_db": -1.0, "fade_ms": 30, "formats": ["wav", "ogg"] }
+    ]
+  }
+}

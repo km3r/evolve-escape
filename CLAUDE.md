@@ -32,6 +32,7 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 - **The real game is in `game/`** (see `game/README.md` for every command): `sim/` (rules), `tools/Evolve.Runner` (headless), `content/` (JSON packs, ADR-0003), `client/` (Godot). Agents can take screenshots with `-- --screenshot <png>` to check visuals.
 - **Agents work without the editor.** Scenes, resources and shaders are text. Build: `dotnet build`. Test: `dotnet test` (sim) and `<godot> --headless --path <project> -- --selftest` (engine, exit code = result). Export: `<godot> --headless --path <project> --export-release "Windows Desktop" <out.exe>`.
 - **Godot gotchas:** exporting C# needs a `.sln` next to the project; force referenced projects to build optimized (`AdditionalProperties="Configuration=Release"`); editor runs use the newest installed .NET runtime.
+- **AI asset generation:** `tools/assetgen` (Python/uv; see its README). Local models on the desktop GPU; every GPU job is leased from the **gpushare** governor (`~\Documents\code\gpushare`, broker 127.0.0.1:8095). Never run GPU models outside it. Briefs live in `art-src/<class>/<name>/brief.json`.
 - **Reference implementation:** `spike/` (see `spike/README.md`). It's throwaway, but it shows the working patterns: instanced rendering, input router, bench mode, self-test.
 
 ## How this project is run
@@ -107,6 +108,8 @@ docs/playtests/           raw notes and debriefs
 docs/reviews/             design review reports (from /design-review)
 docs/plan/                build plans and PRDs (first playable: first-playable-prd.md)
 docs/templates/           templates for every doc type
+tools/assetgen/           local AI asset pipelines (images, textures, 3D, SFX) under gpushare
+art-src/                  asset briefs; raw generation runs in gen/ (gitignored)
 ```
 
 ## Conventions

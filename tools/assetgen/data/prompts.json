@@ -1,0 +1,13 @@
+{
+  "_doc": "Prompt templates. {field} comes from the brief, then the asset class (classes.json). Keep the fixed parts fixed: they are what makes assets look like one game. 'concept' is the template from docs/art/pipeline.md section 3.",
+
+  "concept": "Low-poly game asset, {subject}, {motif}, chunky flat-shaded facets, large simple shapes, bold silhouette readable from a 60-degree top-down view, {size_class}, no small details, no text or logos, {pose}, centered, full body in frame, plain flat light grey background, orthographic front view, even studio lighting.",
+
+  "icon": "Game UI icon of {subject}, {motif}, sci-fi lab-escape theme, bold readable silhouette, chunky low-poly 3D render with flat-shaded facets, strong rim light, saturated accent color, centered with generous margin, single object, no text, no letters, no frame, plain flat light grey background.",
+
+  "background": "Wide game background, {subject}, {motif}, sci-fi research laboratory, low-poly stylized 3D scene with chunky flat-shaded facets, soft volumetric light, muted desaturated colors so gameplay reads on top, empty middle area, no characters, no text, no logos.",
+
+  "texture": "Seamless tileable texture, top-down orthographic view, {subject}, {motif}, stylized hand-painted low-poly game texture, flat even lighting, no shadows, no perspective, no objects, no text, uniform detail across the whole image.",
+
+  "sfx": "{subject}. {motif}"
+}

@@ -27,3 +27,16 @@ Re-check every row before any release, and log the date checked.
 - **Pre-generated** content (made during development, which is all of ours) is disclosed and held to the same rules as other content. **Live-generated** content (made at runtime) needs extra guardrail disclosures; none is planned.
 - Our likely disclosure: "3D models and concept art were generated with AI tools (named) and then cleaned up and restyled by hand." This ledger is the evidence behind it.
 - Valve still expects us to hold the rights to everything we ship. Re-read the current Steamworks wording before submitting.
+
+## Review notes
+
+- **2026-11-03 (main session, assetgen):** proposed rows for the tool table (terms checked 2026-11-03 from the Hugging Face model cards and LICENSE files; art-director to adopt):
+  | Tool / library | Terms checked | Commercial use | Known restrictions | Status |
+  |---|---|---|---|---|
+  | FLUX 3 Image Klein (BFL) | 2026-11-03 | outputs yes while revenue < US$5M/yr | FLUX Kommunity v1.0: output review/filter clause; no training rival models on outputs; weights not redistributable commercially | accepted (Q-069) |
+  | Pixal3D (Tencent ARC) | 2026-11-03 | yes | MIT; no regional exclusion (unlike Hunyuan3D) | OK |
+  | DINOv3 (Meta, inside Pixal3D) | 2026-11-03 | yes, worldwide | "Built with DINOv3" only if we ship the weights (we don't); no military uses | OK |
+  | MoGe-2, BiRefNet | 2026-11-03 | yes | MIT | OK |
+  | MOSS-SoundEffect v2.0 (OpenMOSS) | 2026-11-03 | yes | Apache-2.0 | OK |
+  | RMBG-2.0 (Bria) | 2026-11-03 | **no** | CC BY-NC 4.0 | not used (disabled in the Pixal3D workflow) |
+- `uv run assetgen ledger <class>/<name>` prints an asset-ledger row from a run's `provenance.json`.

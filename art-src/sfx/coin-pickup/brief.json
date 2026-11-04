@@ -1,0 +1,8 @@
+{
+  "recipe": "sfx",
+  "subject": "A bright short digital chime for picking up currency",
+  "motif": "Clean, no music, no voice.",
+  "seconds": 0.6,
+  "variants": 4,
+  "seed": 1000
+}

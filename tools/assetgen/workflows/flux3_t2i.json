@@ -1,0 +1,17 @@
+{
+  "__meta__": {
+    "about": "FLUX 3 Image Klein text-to-image, prompt upsampler off (our prompt templates are the style contract). Flattened from Comfy-Org template image_flux3_klein_t2i.json. Needs ComfyUI >= 0.41.",
+    "models": ["flux3-klein", "qwen3vl-4b"]
+  },
+  "unet":   { "class_type": "UNETLoader",  "inputs": { "unet_name": "{{unet}}", "weight_dtype": "default" } },
+  "clip":   { "class_type": "CLIPLoader",  "inputs": { "clip_name": "{{text_encoder}}", "type": "flux3", "device": "default" } },
+  "vae":    { "class_type": "VAELoader",   "inputs": { "vae_name": "{{vae}}" } },
+  "pos":    { "class_type": "CLIPTextEncode", "inputs": { "clip": ["clip", 0], "text": "{{prompt}}" } },
+  "neg":    { "class_type": "CLIPTextEncode", "inputs": { "clip": ["clip", 0], "text": "{{negative}}" } },
+  "latent": { "class_type": "EmptyFlux2LatentImage", "inputs": { "width": "{{width}}", "height": "{{height}}", "batch_size": "{{batch}}" } },
+  "sample": { "class_type": "KSampler", "inputs": {
+    "model": ["unet", 0], "positive": ["pos", 0], "negative": ["neg", 0], "latent_image": ["latent", 0],
+    "seed": "{{seed}}", "steps": "{{steps}}", "cfg": "{{cfg}}", "sampler_name": "{{sampler}}", "scheduler": "{{scheduler}}", "denoise": 1.0 } },
+  "decode": { "class_type": "VAEDecode", "inputs": { "samples": ["sample", 0], "vae": ["vae", 0] } },
+  "save":   { "class_type": "SaveImage", "inputs": { "images": ["decode", 0], "filename_prefix": "{{prefix}}" } }
+}

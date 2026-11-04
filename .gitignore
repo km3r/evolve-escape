@@ -51,3 +51,8 @@ game/build/
 
 # Godot's backup when it rewrites a .csproj
 *.csproj.old
+
+# --- assetgen ---
+# Raw generation runs are large binaries; keep them local until LFS is decided (docs/art/pipeline.md section 4).
+art-src/**/gen/
+tools/assetgen/config.local.json

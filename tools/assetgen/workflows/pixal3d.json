@@ -1,0 +1,19 @@
+{
+  "__meta__": {
+    "about": "Pixal3D image -> textured GLB via Saganaki22/Pixal3D-ComfyUI. RMBG-2.0 is off (non-commercial license): the input is already cut out by BiRefNet on the CPU, so background_mode=keep_alpha. decimation_target has a node minimum of 5000; the Blender step takes it the rest of the way to the class budget.",
+    "models": ["pixal3d", "dinov3", "moge2"]
+  },
+  "loader": { "class_type": "Pixal3DModelLoader", "inputs": {
+    "model_repo": "TencentARC/Pixal3D", "hf_endpoint": "https://huggingface.co", "attention_backend": "auto",
+    "vram_mode": "{{vram_mode}}", "download_if_missing": false, "load_moge": true, "load_rembg": false,
+    "naf_mode": "fallback_if_missing", "naf_target_size": "upstream", "preload_naf": false, "force_reload": false } },
+  "image":  { "class_type": "LoadImage", "inputs": { "image": "{{image}}" } },
+  "to3d":   { "class_type": "Pixal3DImageTo3D", "inputs": {
+    "model": ["loader", 0], "image": ["image", 0], "seed": "{{seed}}", "pipeline_type": "{{pipeline_type}}",
+    "background_mode": "keep_alpha", "camera_mode": "moge", "manual_camera_angle_x": 0.857556, "manual_distance": 2.0,
+    "mesh_scale": 1.0, "extend_pixel": 0, "camera_resolution": 512, "steps": "{{steps}}", "guidance": "{{guidance}}",
+    "texture_guidance": 1.0, "max_num_tokens": 49152, "force_offload": true } },
+  "export": { "class_type": "Pixal3DExportGLB", "inputs": {
+    "pixal3d_result": ["to3d", 0], "decimation_target": "{{decimation_target}}", "texture_size": "{{texture_size}}",
+    "remesh": true, "filename_prefix": "{{prefix}}" } }
+}

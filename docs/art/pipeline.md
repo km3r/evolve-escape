@@ -102,3 +102,5 @@ Hours are for one hobbyist-level artist `(assumption)` and cover mesh, cleanup, 
 - Snapshot each tool's terms (the date checked) in the `licenses.md` tool table. Re-check before any release.
 
 ## Review notes
+
+- **2026-11-03 (main session, assetgen):** local generation pipelines now exist in `tools/assetgen` (README there), all under the gpushare GPU governor. Proposed tools for §1: FLUX 3 Image Klein (2D concepts, icons, backgrounds, textures; accepted by the user, Q-069), Pixal3D (image → textured mesh, MIT; replaces Rodin for local use), MOSS-SoundEffect v2.0 (SFX, Apache-2.0), BiRefNet on the CPU for cutouts (RMBG-2.0 is non-commercial and is switched off). §2 stage 4's "discard the generated textures" conflicts with the new ask for AI textures; see Q-070. Proposed additions to §4: prefixes `shp_` (shop kit), `ico_` (UI icon), `bg_` (background), `sfx_` (sound effect), and the `art-src/<class>/<name>/{brief.json, gen/<run>/}` layout. `tools/assetgen/data/classes.json` copies the §5 budgets; please keep the two in step.

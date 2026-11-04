@@ -1,0 +1,19 @@
+{
+  "_doc": "What setup.ps1 downloads per stage, into models_dir (shared with ComfyUI Desktop) unless dest starts with 'hf-cache'. flatten=true moves matched files to dest/ whatever the repo's folder layout. Sizes are from the Hugging Face file lists (2026-11-03).",
+
+  "image": [
+    { "repo": "black-forest-labs/flux-3-image-klein-comfy", "include": ["*flux3-image-klein-int8-convrot.safetensors"], "dest": "diffusion_models", "flatten": true, "gb": 6.0, "license": "FLUX Kommunity v1.0 (gated: accept on HF first)" },
+    { "repo": "black-forest-labs/flux-3-image-klein-comfy", "include": ["*qwen3vl_4b_int8_convrot.safetensors"], "dest": "text_encoders", "flatten": true, "gb": 4.6, "license": "Apache-2.0" },
+    { "repo": "black-forest-labs/flux-3-image-klein-comfy", "include": ["*flux2-vae.safetensors"], "dest": "vae", "flatten": true, "gb": 0.4, "license": "see repo" }
+  ],
+
+  "mesh": [
+    { "repo": "TencentARC/Pixal3D", "include": ["pipeline.json", "ckpts/*"], "exclude": ["*_mv*"], "dest": "Pixal3D/TencentARC_Pixal3D", "flatten": false, "gb": 24.2, "license": "MIT" },
+    { "repo": "camenduru/dinov3-vitl16-pretrain-lvd1689m", "include": ["*"], "dest": "Pixal3D/camenduru_dinov3-vitl16-pretrain-lvd1689m", "flatten": false, "gb": 1.2, "license": "DINOv3 License" },
+    { "repo": "Comfy-Org/MoGe", "include": ["*moge_2_vitl_normal_fp16.safetensors"], "dest": "geometry_estimation", "flatten": true, "gb": 0.7, "license": "MIT" }
+  ],
+
+  "audio": [
+    { "repo": "OpenMOSS-Team/MOSS-SoundEffect-v2.0", "include": ["*"], "dest": "hf-cache", "flatten": false, "gb": 11.2, "license": "Apache-2.0" }
+  ]
+}

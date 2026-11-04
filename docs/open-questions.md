@@ -7,7 +7,7 @@ Decisions that need the user. Agents add entries here instead of deciding big th
 ## Open
 | ID | Question | Blocks | Recommendation | Status |
 |---|---|---|---|---|
-| — | *No open questions right now.* New ones get added here as work continues. | | | |
+| **Q-070** | **Generated model textures vs. palette swatches.** `docs/art/pipeline.md` §2 says to discard generated textures and UV faces to palette swatches; the user now wants AI textures for models. Options: (a) keep generated textures (snapped to the master palette, at class-sized resolution); (b) palette swatches only (AI textures only for concept/reference); (c) per class: generated textures for big organic hero pieces (characters, bosses, backgrounds), swatches for crowds, weapons and kit | art-director's style guide; assetgen recipes | **(c)**: crowds and kit stay cheap and consistent, hero pieces get detail. Needs the golden set to judge | Open (added 2026-11-03) |
 
 Smaller numbers (tax rates, channel times, dash distances, prices) are not user questions. The owning agent proposes them and the balance-analyst tunes them.
 
@@ -84,3 +84,5 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-066 | Camera zoom limit | **48 px** minimum player height at 1280×800 → max frame ≈ 46 × 33 units | 2026-11-03 |
 | Q-067 | Weapon display | **Mixed**: auto weapons orbit the character; aimed and hybrid weapons are held and point where you aim | 2026-11-03 |
 | Q-068 | AI 3D tool licensing | **Only tools licensed for worldwide commercial use**, even for blockouts (no Hunyuan3D) | 2026-11-03 |
+| Q-069 | Image model license | **FLUX 3 Image Klein** (FLUX Kommunity License: outputs commercial while revenue < US$5M/yr) counts as OK under Q-068 for this project. Fallback if that ever changes: FLUX.2 [klein] 4B (Apache-2.0), one config line | 2026-11-03 |
+| Q-071 | Disk for generation | Resolved: space was freed; all three assetgen stages are installed (~60 GB) with ~180 GB still free on C: | 2026-11-03 |
