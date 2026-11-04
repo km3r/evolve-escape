@@ -18,6 +18,10 @@ public sealed record PresentationEntry
     public float YOffset { get; init; }
     /// <summary>Turn about the up axis so the model's front lines up: characters and enemies face +Z, held weapons point −Z.</summary>
     public float YawDegrees { get; init; }
+    /// <summary>Toon look (style guide): banded toon shading on the model's own materials.</summary>
+    public bool Toon { get; init; } = true;
+    /// <summary>Dark cartoon outline width in world units; 0 = none.</summary>
+    public float Outline { get; init; } = 0.035f;
 
     /// <summary>The model's own correction: yaw, then uniform scale.</summary>
     public Basis Fix => new Basis(Vector3.Up, Mathf.DegToRad(YawDegrees)).Scaled(new Vector3(Scale, Scale, Scale));
@@ -84,9 +88,44 @@ public sealed class Presentation
                     _ => null,
                 };
                 if (mesh == null) Warn($"{id}: '{e.Model}' holds no mesh; using greybox");
+                else mesh = Styled(mesh, e);
             }
         }
         _meshes[id] = mesh;
+        return mesh;
+    }
+
+    private static Shader? _outlineShader;
+
+    /// <summary>
+    /// The toon look on a copy of the model: its materials get toon diffuse and specular, no metal, and an inverted-hull
+    /// outline as the next pass. The generated colours stay; only the shading changes.
+    /// </summary>
+    private static Mesh Styled(Mesh source, PresentationEntry e)
+    {
+        if (!e.Toon && e.Outline <= 0f) return source;
+        if (source.Duplicate() is not ArrayMesh mesh) return source;
+        ShaderMaterial? outline = null;
+        if (e.Outline > 0f)
+        {
+            _outlineShader ??= GD.Load<Shader>("res://shaders/outline.gdshader");
+            outline = new ShaderMaterial { Shader = _outlineShader };
+            outline.SetShaderParameter("width", e.Outline);
+        }
+        for (int i = 0; i < mesh.GetSurfaceCount(); i++)
+        {
+            Material? m = mesh.SurfaceGetMaterial(i)?.Duplicate() as Material;
+            if (m is BaseMaterial3D b && e.Toon)
+            {
+                b.DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon;
+                b.SpecularMode = BaseMaterial3D.SpecularModeEnum.Toon;
+                b.Metallic = 0f;
+                b.Roughness = 1f;
+            }
+            m ??= new StandardMaterial3D();
+            if (outline != null) m.NextPass = outline;
+            mesh.SurfaceSetMaterial(i, m);
+        }
         return mesh;
     }
 

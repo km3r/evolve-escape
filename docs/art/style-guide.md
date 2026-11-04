@@ -1,10 +1,28 @@
 # Style guide
 
-Status: Draft · Owner: art-director · Last updated: 2026-11-03
+Status: Draft · Owner: art-director · Last updated: 2026-11-04
+
+> **Revision 2026-11-04 (user's direction, after the first three AI blockouts):** "Let's make the style more minimalist, with a more animated look." Read as an animated-film / cartoon look, not more literal animation. The faceted low-poly look is replaced by **minimalist cartoon** (§0). The camera, the readability hierarchy and the reserved colors are unchanged. The Bulwark, Brute and Railgun blockouts predate this revision and don't match it (busy textures, many small parts, muddy on the dark floor); regenerate them before they can join the golden set.
 
 Low-poly 3D, top-down camera (Q-004). Art follows pillar 1, **chaos you can read**: on one shared screen with four players and a full crowd, everyone can tell *me / my friends / enemies / enemy bullets / my bullets / pickups / hazards / ground* at a glance. Hex values and numbers here are `(proposal)` until a camera test and the iGPU bench (§16) confirm them.
 
-**Look in one line:** chunky flat-faceted shapes, toon-lit; clean institutional lab environments; lumpy, organic mutated characters and enemies; one reserved hostile color.
+**Look in one line:** minimalist 3D cartoon: a few big, smooth, exaggerated shapes in flat colors with a toon ramp and dark outlines; clean institutional lab environments; one reserved hostile color.
+
+---
+
+## 0. Look: minimalist cartoon (revised 2026-11-04)
+Still low-poly in budget (§5 of `pipeline.md`), but the polygons should not show: the target is a stylized animated-film look, not a faceted one.
+
+| Rule | Do | Don't |
+|---|---|---|
+| Shapes | 3–6 large primary shapes per asset; the smallest shape ≥ ~1/8 of the asset's height (≈ 6 px at max zoom) `(assumption)` | straps, buckles, panel lines, greebles, thin parts |
+| Proportions | exaggerate what reads from 60° above: big heads, shoulders and hands on characters; one oversized signature part per enemy archetype (e.g. the Brute's club arm ≥ 1.5× its torso width) | realistic proportions; detail placed on the front only (the camera mostly sees tops and backs) |
+| Color | **2–4 flat colors per asset + 1 accent** (enemies: the hostile accent; characters and implants: the strain or character accent). Colors are blocked per shape, not painted | gradients, noise, stone/fabric/metal texture, baked AO or highlights |
+| Value | each asset has one clear light/dark split in grayscale, and its silhouette clears the floor by the §3 L* ranges | mid-gray on mid-gray (the first blockouts were muddy on the dark floor) |
+| Surface | smooth normals, rounded forms; hard edges only where a prop or weapon really has a corner | visible facets, flat-shaded triangles |
+| Shading | smooth toon ramp (§2): 2–3 bands, soft band edge, rim light | specular, realism, PBR textures |
+| Outlines | dark outline on **players, enemies, bosses and held/orbiting weapons** (§2) | outlines on ground, props, projectiles or VFX |
+| Faces | simple flat shapes (dot or slit eyes, a mouth only if it reads); enemy eyes are the hostile accent | modeled detail, teeth, wrinkles |
 
 ---
 
@@ -43,14 +61,14 @@ Recommendation: **A**. B is the fallback if A looks too flat in a side-by-side c
 
 ## 2. Shading
 
-| | A: Flat Lambert + palette (the spike) | **B: Toon ramp + in-shader rim** (recommended) | C: B + a screen-space outline post-pass |
+| | A: Flat Lambert + palette (the spike) | **B: Smooth toon ramp + in-shader rim + hull outlines** (recommended) | C: toon + a screen-space outline post-pass |
 |---|---|---|---|
-| Look | plain, a bit "programmer art" | chunky, readable, consistent | best edges |
-| Cost on the iGPU | lowest | ~same as A (rim is a fresnel term in the same pass) | a full-screen pass; bench it first |
-| Separation from the ground | value only | value + a bright rim | value + rim + a dark line |
+| Look | plain, a bit "programmer art" | cartoon, readable, consistent | best edges |
+| Cost on the iGPU | lowest | rim is a fresnel term in the same pass; the outline is a second (inverted-hull) pass per mesh | a full-screen pass; bench it first |
+| Separation from the ground | value only | value + a bright rim + a dark line | value + rim + a dark line |
 
-- **B everywhere.** It uses 2–3 light bands from one shared ramp and samples color from the palette atlas (`pipeline.md`), with no specular.
-- **Outlines:** inverted-hull dark outlines only on **players, mini-bosses and bosses** (few instances, cheap). Crowds get no outline pass; the rim term separates them.
+- **B everywhere.** Smooth vertex normals, 2–3 light bands from one shared ramp with a slightly soft band edge, color from the palette atlas (`pipeline.md`), no specular. No faceted/flat-shaded look (revised 2026-11-04).
+- **Outlines (revised 2026-11-04):** inverted-hull dark outlines on **players, enemies (crowds included), mini-bosses, bosses and held/orbiting weapons**. Color near-black, tinted cool (`#14121A`, proposal), never the hostile red or a player color. Width is constant in screen space, ~2 px at max zoom (assumption). For crowds the hull is a `next_pass` on the archetype's MultiMesh material: +0 MultiMesh nodes, +1 draw and ~2× vertices per archetype; the iGPU bench (§16) confirms it. Fallback if it fails: swarm-class enemies drop the outline and keep the rim. Ground, props, projectiles and VFX never get outlines (the dark rim belongs to hostile shapes, §4).
 - **Lights:** one directional light with shadows (players, enemies, large props). Projectiles and VFX don't cast shadows. Dynamic point lights ≤ 8 (muzzle flashes, power-cut lamps). Airborne things (hovering drones, lobs, leaping Slammers) get a **blob shadow** right underneath, which is the main height cue.
 - **No bloom dependency:** glow is off by default (iGPU), so emissive colors must read without it.
 - **Occlusion:** in playable space, props are ≤ 1.2 u tall; walls on the camera side (screen-bottom) are low or fade out. A player behind geometry shows an X-ray silhouette in their player color.
@@ -62,10 +80,10 @@ Value is CIE L* (0–100), measured on a grayscale screenshot.
 |---|---|---|---|---|---|---|---|
 | 1 | **Enemy attacks and hazards** | core 85–100, rim 10–20 | high; **reserved hostile red** | `unshaded`, emissive, `fog_disabled` | hard bright edge + dark rim | **on top of everything**; telegraph edges draw over characters | landing marker + blob shadow for lobs |
 | 2 | **Players** | 60–80 | body ≤ 50% saturation; the player color shows only on ring, rim and outline | toon + player-color rim | dark outline + ground ring | above all player VFX; X-ray when occluded | ground ring |
-| 3 | **Enemies** | 35–55 | ≤ 40%, plus one emissive hostile accent (eyes or lights) | toon + rim | silhouette only | normal | blob shadow when hovering |
+| 3 | **Enemies** | 35–55 | ≤ 40%, plus one emissive hostile accent (eyes or lights) | toon + rim | silhouette + dark outline | normal | blob shadow when hovering |
 | 4 | **Player projectiles and VFX** | 50–75 at 80% default opacity | element color in the core, owner color in the trail | `unshaded`, alpha blend (not additive: four players' additive stacks blow out to white) | **never a dark rim** | below enemy bullets and telegraphs | — |
 | 5 | **Pickups** | 70–85 | reserved pickup gold; white | lit + emissive accent | unique silhouette | above the ground | bob 0.15 u at 1 Hz + slow spin |
-| 6 | **Ground and decoration** | ground 15–35; decoration within ±8 of the ground | ≤ 25% | toon, no specular, no high-frequency texture | none | bottom | — |
+| 6 | **Ground and decoration** | ground 15–35; decoration within ±8 of the ground | ≤ 25% | toon, no specular, flat colors; large-scale tile or panel pattern only, no high-frequency texture | none | bottom | — |
 
 **Grayscale and squint test** (every new asset and every VFX; pass/fail): run at max zoom with 4 players, the maximum enemy count and a full VFX load. **Pass** = in grayscale and blurred (squinting), a fresh viewer can point to (a) every enemy attack, (b) their own character, (c) the enemy mass, and (d) pickups, each within ~1 s. Any failure blocks the asset.
 
@@ -134,7 +152,7 @@ The ring is a soft circle under the character with the shape marker at its front
 
 | Trait | Overlay |
 |---|---|
-| armored | dark plated facets, metallic rim |
+| armored | dark plated bands, metallic rim |
 | hasted | stretched speed smear behind it, faster animation |
 | regenerating | white "+" motes rising, slow pulse |
 | splitting | glowing seam lines |

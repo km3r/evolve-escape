@@ -29,12 +29,12 @@
   },
 
   "model-3d": {
-    "about": "Concept image -> cutout -> Pixal3D textured mesh -> Blender decimate to the class budget.",
+    "about": "Concept image -> cutout -> Pixal3D textured mesh -> Blender relax + decimate to the class budget, smooth (toon) shading.",
     "steps": [
       { "use": "image.generate", "prompt": "concept", "size": 1024 },
       { "use": "image.cutout" },
       { "use": "mesh.pixal3d", "texture_size": "{class.texture}" },
-      { "use": "mesh.decimate", "triangles": "{class.triangles}" }
+      { "use": "mesh.decimate", "triangles": "{class.triangles}", "shading": "smooth", "relax": 2 }
     ]
   },
 
@@ -44,7 +44,7 @@
       { "use": "image.load", "path": "{brief.source_image}" },
       { "use": "image.cutout" },
       { "use": "mesh.pixal3d", "texture_size": "{class.texture}" },
-      { "use": "mesh.decimate", "triangles": "{class.triangles}" }
+      { "use": "mesh.decimate", "triangles": "{class.triangles}", "shading": "smooth", "relax": 2 }
     ]
   },
 

@@ -1,6 +1,9 @@
 """Blender headless: import a GLB, decimate to a triangle budget, export GLB.
 
-blender --background --factory-startup --python decimate.py -- in.glb out.glb <triangles> <report.json>
+blender --background --factory-startup --python decimate.py -- in.glb out.glb <triangles> <report.json> [shading] [relax]
+
+shading: "flat" (faceted, the default) or "smooth" (smooth by angle, for the toon look). relax: Laplacian smoothing
+iterations before the decimate (0 = none); it irons out the lumpy surface Pixal3D gives organic shapes.
 
 Keeps the generated texture (UVs survive a collapse decimate). Origin goes to the feet (min Z, centred XY),
 per docs/art/pipeline.md section 4. Palette-swatch UVs and sockets are later, manual cleanup stages.
@@ -13,6 +16,10 @@ import bpy
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, dst, target, report = argv[0], argv[1], int(argv[2]), argv[3]
+shading = argv[4] if len(argv) > 4 else "flat"
+relax = int(argv[5]) if len(argv) > 5 else 0
+if shading not in ("flat", "smooth"):
+    raise SystemExit(f"shading must be flat or smooth, not {shading}")
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
@@ -35,6 +42,12 @@ def tris(o):
 
 
 before = tris(obj)
+if relax > 0:
+    sm = obj.modifiers.new("relax", "LAPLACIANSMOOTH")
+    sm.iterations = relax
+    sm.lambda_factor = 0.5
+    sm.use_volume_preserve = True
+    bpy.ops.object.modifier_apply(modifier=sm.name)
 if before > target:
     mod = obj.modifiers.new("decimate", "DECIMATE")
     mod.decimate_type = "COLLAPSE"
@@ -54,8 +67,11 @@ for v in obj.data.vertices:
     v.co.z -= mz
 obj.location = (0, 0, 0)
 
-bpy.ops.object.shade_flat()
+if shading == "smooth":
+    bpy.ops.object.shade_smooth_by_angle(angle=0.7)  # ~40 degrees: soft surfaces, crisp creases
+else:
+    bpy.ops.object.shade_flat()
 bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True)
 with open(report, "w") as f:
-    json.dump({"triangles_before": before, "triangles_after": after,
+    json.dump({"triangles_before": before, "triangles_after": after, "shading": shading, "relax": relax,
                "height_m": round(max(zs) - mz, 4)}, f)

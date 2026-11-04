@@ -9,6 +9,8 @@
 shader_type spatial;
 render_mode cull_back, diffuse_toon, specular_disabled;
 
+#include "res://shaders/enemy_motion.gdshaderinc"
+
 // Enemy body: L* 35-55, low saturation (style guide §3, layer 3).
 uniform vec3 base_color : source_color = vec3(0.40, 0.38, 0.42);
 // The reserved hostile accent (style guide §5): emissive "eyes".
@@ -24,15 +26,7 @@ varying vec3 v_local;
 
 void vertex() {
 	v_local = VERTEX;
-	float phase = INSTANCE_CUSTOM.r * 6.2831853;
-	float s = sin(phase);
-
-	// Capsule spans y = -0.5..0.5; the lower part swings like legs, opposite on each side.
-	float leg = clamp((-0.05 - VERTEX.y) / 0.45, 0.0, 1.0);
-	float side = VERTEX.x >= 0.0 ? 1.0 : -1.0;
-	VERTEX.z += s * side * stride_amount * leg;
-	VERTEX.y += abs(s) * 0.06;
-	VERTEX.x += s * 0.1 * (1.0 - leg) * (VERTEX.y + 0.5);
+	VERTEX = enemy_stride(VERTEX, INSTANCE_CUSTOM.r, stride_amount);
 
 	v_flash = INSTANCE_CUSTOM.b;
 	v_elite = int(INSTANCE_CUSTOM.g + 0.5) & 7;

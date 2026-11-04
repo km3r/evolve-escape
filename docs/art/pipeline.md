@@ -1,6 +1,8 @@
 # Art pipeline and budgets
 
-Status: Draft · Owner: art-director · Last updated: 2026-11-03
+Status: Draft · Owner: art-director · Last updated: 2026-11-04
+
+> **Revision 2026-11-04:** the look moved to minimalist cartoon (user's direction; `style-guide.md` §0). Cleanup now uses smooth shading instead of planar facets, and the live prompt templates are `tools/assetgen/data/prompts.json` (§3).
 
 Q-058 decided an **AI-generated-heavy** pipeline. AI makes the *starting points*; the Blender cleanup pass makes the *look*. Every shipped asset passes the same gates and gets a ledger row in `licenses.md` before it enters the game folder. Budgets are `(proposal)` until the iGPU bench (`style-guide.md` §16) and `tech-architect` confirm them.
 
@@ -24,7 +26,7 @@ The Blender MCP server gives this environment AI generators, asset libraries and
 | 1 | **Brief**: a row in the asset list (class, budget, size class, palette, silhouette note) | spec row | budget and class set |
 | 2 | **Concept**: front/side/top turnaround from the prompt template (§3) | `concept.png` | silhouette reads at 48 px in a grayscale thumbnail; matches the style sheet |
 | 3 | **Generate**: Rodin (Hyper3D), 3–6 seeds, pick one | `gen/*.glb` + prompt | the shape is worth cleaning up; otherwise model it by hand |
-| 4 | **Cleanup in Blender**: decimate or retopologize to budget, planar-clean the facets, fix normals, flat or angle-based shading, **discard the generated textures**, UV each face to a **palette swatch**, origin at the feet, scale, sockets | `<name>.blend` | lint (§5) passes |
+| 4 | **Cleanup in Blender**: decimate or retopologize to budget, remove small parts and lumps, fix normals, **smooth shading** (hard edges only on real corners), **discard the generated textures**, UV each face to a **palette swatch**, origin at the feet, scale, sockets | `<name>.blend` | lint (§5) passes |
 | 5 | **Rig/animate**: players on the shared rig; crowds baked to VAT; bosses get their own rigs | clips / VAT textures | the clip list (`style-guide.md` §14) is complete |
 | 6 | **Export** glTF 2.0 `.glb` → Godot; a post-import script swaps `pal_*` materials for the master shaders (runs headless during `--import`) | `.glb` + `.import` | imports without warnings |
 | 7 | **In-game check**: screenshot at max zoom with 4 players and a full crowd | screenshot | the grayscale + squint test passes |
@@ -37,9 +39,8 @@ Honest note: for **hard-surface** assets (weapons, implants, props), a hand bloc
 - **Reference sheet:** `docs/art/ref/` (TBD) holds the golden set renders, palette swatches, size-class lineup and silhouette do/don't examples.
 - **One palette:** `pal_master.png` is a 256×256 grid of 32 px swatches. Rows are biome or character groups; one column is reserved for emissive swatches, so emission needs no extra textures. Biome enemy variants are palette rows, not new meshes.
 - **Master materials:** one toon shader per class (character, crowd, prop, ground, decal, bullet). Assets never ship their own shaders.
-- **Prompt template** (fill the `{}` fields; keep the rest fixed):
-  > Low-poly game asset, {subject}, {strain or biome motif}, chunky flat-shaded facets, large simple shapes, bold silhouette readable from a 60-degree top-down view, {size class}, no small details, no text or logos, {T-pose | neutral pose}, plain background, orthographic {front|side|top} view.
-  > Avoid: realistic, high detail, thin parts, fur, hair strands, transparent parts, text.
+- **Prompt templates:** the source of truth is `tools/assetgen/data/prompts.json` (`concept`, `icon`, `background`, `texture`); fill the `{}` fields and keep the rest fixed. The view and pose come from the class's `pose` in `classes.json`.
+  > Avoid: realistic, high detail, thin parts, small parts, surface texture, fur, hair strands, transparent parts, text.
 - **Lint script** (Blender headless): triangle count ≤ class budget; only `pal_*` materials; no image textures except allowed ones; bounds within the size class; required sockets present; +Z-forward / feet-origin check.
 
 ## 4. Formats, naming, units

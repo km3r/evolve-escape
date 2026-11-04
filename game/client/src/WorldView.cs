@@ -177,6 +177,8 @@ public sealed class WorldView
             eliteColors[t + 1] = new Vector3(c.R, c.G, c.B);
         }
         enemyMaterial.SetShaderParameter("elite_colors", eliteColors);
+        // Cartoon outline on the crowd too (style guide §2): a hull pass that shares the walk cycle.
+        enemyMaterial.NextPass = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/enemy_outline.gdshader") };
         enemyMesh.Material = enemyMaterial;
         _enemyMM = new MultiMesh
         {
@@ -207,7 +209,12 @@ public sealed class WorldView
             _players[p] = new MeshInstance3D
             {
                 Mesh = new CapsuleMesh { Radius = 0.5f, Height = 1.7f, RadialSegments = 10, Rings = 2 },
-                MaterialOverride = new StandardMaterial3D { AlbedoColor = PlayerColors[p].Lerp(new Color(0.75f, 0.75f, 0.75f), 0.45f) },
+                MaterialOverride = new StandardMaterial3D
+                {
+                    AlbedoColor = PlayerColors[p].Lerp(new Color(0.75f, 0.75f, 0.75f), 0.45f),
+                    DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon, SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
+                    NextPass = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/outline.gdshader") }, // cartoon outline (style guide §2)
+                },
                 Visible = false,
             };
             root.AddChild(_players[p]);

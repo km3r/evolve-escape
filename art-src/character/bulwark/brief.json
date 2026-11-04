@@ -1,7 +1,7 @@
 {
   "recipe": "model-3d",
-  "subject": "Bulwark: a hunched, heavy escaped test subject in a grey lab jumpsuit with riot-plate shoulder armor and a welded blast-door chest plate, widest silhouette, heavy stance",
-  "motif": "sci-fi lab escape, scavenged security gear, hazard stripes",
+  "subject": "Bulwark: a big, broad escaped test subject with a small head, huge rounded shoulder plates and a slab-like chest plate over a grey jumpsuit, stocky legs, the widest silhouette of the cast",
+  "motif": "sci-fi lab escape, scavenged security gear, one bold yellow hazard stripe as the accent",
   "variants": 4,
-  "seed": 1000
+  "seed": 3000
 }

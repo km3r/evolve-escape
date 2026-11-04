@@ -1,13 +1,13 @@
 {
-  "_doc": "Prompt templates. {field} comes from the brief, then the asset class (classes.json). Keep the fixed parts fixed: they are what makes assets look like one game. 'concept' is the template from docs/art/pipeline.md section 3.",
+  "_doc": "Prompt templates. {field} comes from the brief, then the asset class (classes.json). Keep the fixed parts fixed: they are what makes assets look like one game. Look: minimalist cartoon, docs/art/style-guide.md section 0 (revised 2026-11-04, user's direction). The view direction comes from the class's 'pose'.",
 
-  "concept": "Low-poly game asset, {subject}, {motif}, chunky flat-shaded facets, large simple shapes, bold silhouette readable from a 60-degree top-down view, {size_class}, no small details, no text or logos, {pose}, centered, full body in frame, plain flat light grey background, orthographic front view, even studio lighting.",
+  "concept": "Stylized 3D cartoon game asset in the style of a modern animated film, {subject}, {motif}, minimalist design, a few large simple bold shapes, exaggerated readable silhouette, smooth rounded surfaces, flat solid colors with soft toon shading, limited palette of three or four colors plus one accent color, very little detail, no small parts, no texture noise, clean silhouette readable from a 60-degree top-down view, {size_class}, {pose}, the whole subject in frame, centered, no text or logos, plain flat light grey background, orthographic view, even lighting.",
 
-  "icon": "Game UI icon of {subject}, {motif}, sci-fi lab-escape theme, bold readable silhouette, chunky low-poly 3D render with flat-shaded facets, strong rim light, saturated accent color, centered with generous margin, single object, no text, no letters, no frame, plain flat light grey background.",
+  "icon": "Game UI icon of {subject}, {motif}, sci-fi lab-escape theme, stylized 3D cartoon render, minimalist simple bold shapes, smooth surfaces, flat solid colors with soft toon shading, dark outline, strong rim light, one saturated accent color, very little detail, centered with generous margin, single object, no text, no letters, no frame, plain flat light grey background.",
 
-  "background": "Wide game background, {subject}, {motif}, sci-fi research laboratory, low-poly stylized 3D scene with chunky flat-shaded facets, soft volumetric light, muted desaturated colors so gameplay reads on top, empty middle area, no characters, no text, no logos.",
+  "background": "Wide game background, {subject}, {motif}, sci-fi research laboratory, minimalist stylized 3D cartoon scene, large simple shapes, smooth surfaces, flat colors with soft toon shading, muted desaturated colors so gameplay reads on top, very little detail, empty middle area, no characters, no text, no logos.",
 
-  "texture": "Seamless tileable texture, top-down orthographic view, {subject}, {motif}, stylized hand-painted low-poly game texture, flat even lighting, no shadows, no perspective, no objects, no text, uniform detail across the whole image.",
+  "texture": "Seamless tileable texture, top-down orthographic view, {subject}, {motif}, minimalist stylized cartoon game texture, flat solid colors, large simple shapes only, no fine detail, no noise, flat even lighting, no shadows, no perspective, no objects, no text, uniform across the whole image.",
 
   "sfx": "{subject}. {motif}"
 }

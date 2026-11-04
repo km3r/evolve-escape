@@ -40,4 +40,15 @@ Same scene and settings (now with elites, statuses, hit feedback and sound cues 
 - **Cost of the models:** avg −3% (162 → 157), 1% low −6%, GPU +0.2 ms. About 25k extra triangles and ~10 draw calls, far inside the §5 frame totals (≤ 1M visible triangles, ≤ 300 draw calls). The models still carry their generated textures (Q-073); palette-swatch cleanup should only make them cheaper.
 - The Railgun (600 tris) isn't in the art scene (the Bulwark starts with the Bone Saw); it's one node per holder, so it's negligible.
 
+## Minimalist toon look (2026-11-04, style-guide revision)
+Toon shading on models, inverted-hull outlines on models, greybox players and the crowd (a `next_pass` on the crowd MultiMesh material sharing the walk cycle), smooth regenerated models. Same session, same scene.
+
+| Label | Adapter | Resolution | Enemies / proj | Avg FPS | 1% low | Frame p50 / p99 ms | Main-thread CPU avg / p99 ms | GPU avg / p99 ms | Sim ms/tick |
+|---|---|---|---|---|---|---|---|---|---|
+| toon-igpu-base | Integrated GPU | 1280x800 | 272 / 1903 | 157 | 150 | 6.37 / 6.67 | 0.58 / 1.31 | 5.65 / 5.88 | 0.460 |
+| **toon-igpu-art** | Integrated GPU | 1280x800 | 272 / 1900 | 152 | 135 | 6.55 / 7.41 | 0.61 / 1.36 | 5.82 / 6.16 | 0.477 |
+
+- **Crowd outlines:** −3% avg (162 → 157), GPU +0.23 ms for ~270 crawlers: they stay (style guide §2's fallback, swarm enemies without outlines, isn't needed).
+- **Everything together** (toon + outlines + models): 162 → 152 avg, 1% low 160 → 135; still ~2.5× the Deck-proxy bar.
+
 ## Review notes

@@ -58,10 +58,15 @@ def _placeholder_glb(dest: Path) -> None:
 
 @step("mesh.decimate")
 def decimate(job, s: dict, inputs: list[Path]) -> list[Path]:
-    """Blender headless: collapse-decimate to the class triangle budget, keep the generated texture, export GLB.
+    """Blender headless: optional relax, collapse-decimate to the class triangle budget, keep the generated texture,
+    flat or smooth shading (settings `shading`, `relax`), export GLB.
     The final files get the pipeline.md naming: <prefix>_<name>[_<variant>].glb."""
     blender = Path(job.cfg["blender"])
     target = int(s.get("triangles", job.cls.get("triangles", 5000)))
+    shading = str(s.get("shading", "flat"))
+    relax = int(s.get("relax", 0))
+    if shading not in ("flat", "smooth"):
+        raise ValueError(f"mesh.decimate: shading must be flat or smooth, not {shading!r}")
     script = TOOL_DIR / "blender" / "decimate.py"
     outs = []
     for i, src in enumerate(inputs):
@@ -71,7 +76,7 @@ def decimate(job, s: dict, inputs: list[Path]) -> list[Path]:
         if not blender.exists():
             raise FileNotFoundError(f"Blender not found at {blender} (set 'blender' in config.local.json)")
         cmd = [str(blender), "--background", "--factory-startup", "--python", str(script), "--",
-               str(src), str(dest), str(target), str(report)]
+               str(src), str(dest), str(target), str(report), shading, str(relax)]
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
         if res.returncode != 0 or not dest.exists():
             raise RuntimeError(f"Blender decimate failed ({res.returncode}):\n{res.stdout[-3000:]}\n{res.stderr[-3000:]}")
