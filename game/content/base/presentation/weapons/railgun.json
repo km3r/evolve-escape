@@ -1,0 +1,8 @@
+{
+  "id": "weapon/railgun",
+  "model": "res://art/weapons/wpn_railgun.glb",
+  "scale": 1.3,
+  "yOffset": 0,
+  "yawDegrees": 90,
+  "notes": "AI blockout (assetgen run 20261104-130456, variant 2), decimated to the 600-tri weapon budget, not yet cleaned up; licenses.md review notes. Barrel along +X in the mesh; yaw 90 points it along the aim."
+}

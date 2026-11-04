@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using Godot;
 
@@ -15,6 +16,11 @@ public sealed record PresentationEntry
     public float Scale { get; init; } = 1f;
     /// <summary>Vertical offset so the model's feet sit on the floor.</summary>
     public float YOffset { get; init; }
+    /// <summary>Turn about the up axis so the model's front lines up: characters and enemies face +Z, held weapons point −Z.</summary>
+    public float YawDegrees { get; init; }
+
+    /// <summary>The model's own correction: yaw, then uniform scale.</summary>
+    public Basis Fix => new Basis(Vector3.Up, Mathf.DegToRad(YawDegrees)).Scaled(new Vector3(Scale, Scale, Scale));
     public string? Notes { get; init; }
 }
 
@@ -56,6 +62,9 @@ public sealed class Presentation
     public void Add(PresentationEntry entry) => _entries[entry.Id] = entry;
 
     public PresentationEntry? Entry(string id) => _entries.GetValueOrDefault(id);
+
+    /// <summary>Every entry, by ID order.</summary>
+    public IEnumerable<PresentationEntry> Entries => _entries.Values.OrderBy(e => e.Id, System.StringComparer.Ordinal);
 
     /// <summary>The model mesh for a content ID, or null (greybox). Loaded once.</summary>
     public Mesh? MeshFor(string id)

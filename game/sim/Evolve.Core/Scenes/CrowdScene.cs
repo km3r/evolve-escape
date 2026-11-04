@@ -23,11 +23,32 @@ public static class CrowdScene
         Seed = seed,
     };
 
+    /// <summary>
+    /// The art variant (M1 Issue 24 bench): the same crowd, with every slot as the Bulwark and <see cref="ArtBrutes"/>
+    /// Brutes kept alive (pass <c>brutes</c> to <see cref="TopUp"/>), so the first character and enemy models are on screen.
+    /// </summary>
+    public static WorldSetup ArtSetup(ulong seed = 7) => Setup(seed) with
+    {
+        PlayerCharacters = ["character/bulwark", "character/bulwark", "character/bulwark", "character/bulwark"],
+    };
+
+    /// <summary>The worst case for model enemies: the Brute's 4P per-type cap.</summary>
+    public const int ArtBrutes = 6;
+
     /// <summary>Spawn enemies and projectiles until the world holds the target counts. Call before each step.</summary>
-    public static void TopUp(World world, int enemies = DefaultEnemies, int projectiles = DefaultProjectiles)
+    public static void TopUp(World world, int enemies = DefaultEnemies, int projectiles = DefaultProjectiles, int brutes = 0)
     {
         ref Pcg32 rng = ref world.Rng.System(RngSystem.Spawns);
         float halfW = world.Arena.HalfWidth - 1f, halfD = world.Arena.HalfDepth - 1f;
+
+        int alive = 0, bruteDef = -1;
+        for (int d = 0; brutes > 0 && d < world.Content.EnemyList.Count; d++)
+            if (world.Content.EnemyList[d].Id == "enemy/brute") bruteDef = d;
+        if (bruteDef >= 0)
+            foreach (EnemyState e in world.Enemies)
+                if (e.Def == bruteDef) alive++;
+        for (int n = alive; n < brutes && bruteDef >= 0; n++)
+            world.SpawnEnemy("enemy/brute", (rng.NextFloat() * 2f - 1f) * halfW, (rng.NextFloat() < 0.5f ? -1f : 1f) * (5f + rng.NextFloat() * (halfD - 5f)));
 
         for (int n = world.Enemies.Length; n < enemies; n++)
         {

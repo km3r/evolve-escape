@@ -70,7 +70,11 @@ public sealed class WorldView
     private Mesh _weaponGreybox = null!;
     private readonly Mesh?[] _playerGreybox = new Mesh?[SimConstants.MaxPlayers];
     private readonly Material?[] _playerGreyboxMat = new Material?[SimConstants.MaxPlayers];
-    private readonly float[] _bodyScale = [1f, 1f, 1f, 1f];
+    /// <summary>A character model, as a child of the body pivot (so the ring and the out/dash poses stay as they are).</summary>
+    private readonly MeshInstance3D?[] _playerModel = new MeshInstance3D?[SimConstants.MaxPlayers];
+    private readonly PresentationEntry?[] _playerModelEntry = new PresentationEntry?[SimConstants.MaxPlayers];
+    private const float BodyCentre = 0.85f;
+    private readonly (float X, float Z)[] _facing = [(0f, 1f), (0f, 1f), (0f, 1f), (0f, 1f)];
     private readonly Dictionary<int, List<MeshInstance3D>> _modelEnemies = [];
 
     private readonly Dictionary<int, (float X, float Y, float Phase)> _stopPose = [];
@@ -553,11 +557,18 @@ public sealed class WorldView
         MeshInstance3D m = pool[used];
         _modelUsed[pool] = used + 1;
         PresentationEntry entry = Presentation.Entry(_content.EnemyList[e.Def].Id)!;
-        float s = sc * entry.Scale;
         m.Visible = true;
-        m.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)).Scaled(new Vector3(s, s, s)),
+        m.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)).Scaled(new Vector3(sc, sc, sc)) * entry.Fix,
                                       new Vector3(cx, entry.YOffset, -cy));
+        // The crowd shader's reads, as overlays: hit flash (~2 frames), then the freeze shell (style guide §5).
+        _modelHitOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 1f, 1f, 0.7f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
+        _modelFrozenOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(0.82f, 0.95f, 1f, 0.6f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
+        _modelHostileRim ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/hostile_rim.gdshader") };
+        m.MaterialOverlay = e.SinceHit < 3 ? _modelHitOverlay : e.FrozenTicks > 0 ? _modelFrozenOverlay : _modelHostileRim;
     }
+
+    private StandardMaterial3D? _modelHitOverlay, _modelFrozenOverlay;
+    private ShaderMaterial? _modelHostileRim;
 
     private readonly List<MeshInstance3D> _spawnMarks = [];
     private StandardMaterial3D? _spawnMarkMat;
@@ -659,9 +670,15 @@ public sealed class WorldView
             _playerGreyboxMat[p] ??= _players[p].MaterialOverride;
             string? id = w.IsActive(p) ? w.Character(p)?.Id : null;
             Mesh? model = id != null ? Presentation.MeshFor(id) : null;
-            _players[p].Mesh = model ?? _playerGreybox[p];
-            _players[p].MaterialOverride = model == null ? _playerGreyboxMat[p] : null;
-            _bodyScale[p] = model != null && id != null ? Presentation.Entry(id)!.Scale : 1f;
+            _players[p].Mesh = model == null ? _playerGreybox[p] : null; // the pivot keeps the ring; the model is a child
+            _players[p].MaterialOverride = _playerGreyboxMat[p];
+            _playerModelEntry[p] = model != null ? Presentation.Entry(id!) : null;
+            if (model != null)
+            {
+                if (_playerModel[p] == null) _players[p].AddChild(_playerModel[p] = new MeshInstance3D());
+                _playerModel[p]!.Mesh = model;
+            }
+            if (_playerModel[p] != null) _playerModel[p]!.Visible = model != null;
         }
     }
 
@@ -787,12 +804,25 @@ public sealed class WorldView
             var (px, py) = w.PreviousPosition(p);
             var (x, y) = w.Position(p);
             bool isOut = w.IsOut(p);
-            body.Position = new Vector3(Lerp(px, x, a), isOut ? 0.2f : 0.85f, -Lerp(py, y, a));
+            body.Position = new Vector3(Lerp(px, x, a), isOut ? 0.2f : BodyCentre, -Lerp(py, y, a));
             // Flattened while out; stretched and see-through-ish while dashing (greybox dash read).
-            body.Scale = (isOut ? new Vector3(1f, 0.2f, 1f) : w.IsDashing(p) ? new Vector3(0.8f, 0.85f, 1.4f) : Vector3.One) * _bodyScale[p];
+            body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : w.IsDashing(p) ? new Vector3(0.8f, 0.85f, 1.4f) : Vector3.One;
             body.Transparency = w.IFrames(p) > 0 ? 0.35f : 0f;
             _hurtOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 0.25f, 0.25f, 0.65f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
             body.MaterialOverlay = _time < Feedback.HurtUntil[p] ? _hurtOverlay : null; // hurt flash
+            if (_playerModelEntry[p] is PresentationEntry entry && _playerModel[p] is MeshInstance3D model)
+            {
+                // Feet on the floor, facing the aim (glTF forward is +Z). The ring and poses still come from the pivot.
+                // Facing: the aim while aiming, else the way it moves; it keeps its last facing when still.
+                (float ax, float ay) = w.Aim(p) == AimState.Aiming ? w.AimDirection(p) : (x - px, y - py);
+                float len = MathF.Sqrt(ax * ax + ay * ay);
+                if (len > 1e-3f) _facing[p] = (ax / len, -ay / len);
+                (float fx, float fz) = _facing[p];
+                model.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)) * entry.Fix,
+                                                  new Vector3(0f, -BodyCentre + entry.YOffset, 0f));
+                model.Transparency = body.Transparency;
+                model.MaterialOverlay = body.MaterialOverlay;
+            }
         }
 
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -827,6 +857,7 @@ public sealed class WorldView
                 if (!m.Visible) continue;
                 WeaponSlot slot = w.WeaponAt(p, i);
                 Mesh? model = _weaponModel[slot.Weapon];
+                Basis fix = model != null ? Presentation.Entry(_content.WeaponList[slot.Weapon].Id)!.Fix : Basis.Identity;
                 m.Mesh = model ?? _weaponGreybox;
                 m.MaterialOverride = model == null ? _weaponMats[slot.Weapon] : null; // a model keeps its own materials
                 Vector3 dir;
@@ -843,7 +874,7 @@ public sealed class WorldView
                     pos = centre + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.05f + new Vector3(0f, 0.1f, 0f);
                 }
                 m.Position = pos;
-                if (dir.LengthSquared() > 1e-6f) m.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up);
+                if (dir.LengthSquared() > 1e-6f) m.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up) * fix;
             }
         }
     }

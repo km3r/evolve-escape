@@ -30,7 +30,7 @@ namespace Evolve.Client;
 ///   ... -- --arena &lt;id&gt;                              play or demo in an arena (play mode default: arena/cellblock-a with the placeholder wave)
 ///   ... -- --console "spawn lunger 6" [--console ...]   run debug console lines when the session starts (agents, screenshots)
 ///   ... -- --crowd                                     render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
-///   ... -- --bench [--bench-seconds 20] [--bench-warmup 5] [--bench-label x] [--bench-out file.md]
+///   ... -- --bench [--bench-seconds 20] [--bench-warmup 5] [--bench-label x] [--bench-out file.md] [--bench-art]
 ///                                                      crowd scene with bots; writes a Markdown row + CSV, then quits.
 ///                                                      Engine args pick the GPU and size: --gpu-index 1 --resolution 1280x800
 ///   the backquote key (`) opens the debug console in play and demo sessions
@@ -64,6 +64,7 @@ public partial class Main : Node3D
     private ulong _runSeed = 1;
     private bool _prevRestart;
     private BenchRecorder? _bench;
+    private bool _benchArt;
     private string _benchLabel = "bench", _benchOut = "";
     private Rid _viewportRid;
     private double _simMs;
@@ -281,6 +282,7 @@ public partial class Main : Node3D
             OS.HasFeature("editor") || !OS.HasFeature("template") ? ProjectSettings.GlobalizePath("res://../build/bench") : ContentPaths.UserDir("bench"),
             "bench.md");
         _bench = new BenchRecorder(warmup, seconds);
+        _benchArt = Array.IndexOf(args, "--bench-art") >= 0; // Bulwarks + Brutes: the first models on screen (Issue 24)
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); // measure the real frame cost
         Engine.MaxFps = 0;
         StartCrowd();
@@ -374,7 +376,7 @@ public partial class Main : Node3D
 
         if (_crowdWorld != null)
         {
-            CrowdScene.TopUp(_crowdWorld);
+            CrowdScene.TopUp(_crowdWorld, brutes: _benchArt ? CrowdScene.ArtBrutes : 0);
             if (_bench != null) BotInput.Fill(_crowdWorld, _commands); // bench: bots in every slot
             _crowdWorld.Step(_commands); // crowd: idle commands, the four players stand still and fire
             _view.OnStep(_crowdWorld);
@@ -392,7 +394,7 @@ public partial class Main : Node3D
     private void StartCrowd()
     {
         _mode = Mode.Crowd;
-        _crowdWorld = new World(_content, CrowdScene.Setup());
+        _crowdWorld = new World(_content, _benchArt ? CrowdScene.ArtSetup() : CrowdScene.Setup());
         _view.AddGroundEffect(-3.2f, -3.2f, 2.4f, hostile: false, new Color("#9BE03A"));
         _view.AddGroundEffect(3.2f, -3.2f, 2.4f, hostile: true, Colors.White);
     }
@@ -517,7 +519,14 @@ public partial class Main : Node3D
         pres.Add(new PresentationEntry { Id = "enemy/brute", Model = "res://art/missing/brute.glb" });
         bool fallbackOk = pres.MeshFor("enemy/brute") == null && pres.MeshFor("enemy/brute") == null && pres.Warnings.Count == 1;
         GD.Print($"{(fallbackOk ? "PASS" : "FAIL")}  presentation: a missing model draws greybox with one warning");
-        bool ok = killsOk && verify.Ok && renderOk && fallbackOk;
+        // Every shipped model loads (an import or path mistake would otherwise just show greybox).
+        Presentation shipped = Presentation.Load(ContentPaths.ContentRoot());
+        var models = new System.Collections.Generic.List<string>();
+        foreach (PresentationEntry e in shipped.Entries)
+            if (e.Model != null && shipped.MeshFor(e.Id) != null) models.Add(e.Id);
+        bool modelsOk = shipped.Warnings.Count == 0;
+        GD.Print($"{(modelsOk ? "PASS" : "FAIL")}  presentation: {models.Count} model(s) load ({string.Join(", ", models)}){(modelsOk ? "" : "; " + string.Join("; ", shipped.Warnings))}");
+        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk;
         GD.Print(ok ? "SELFTEST PASS" : "SELFTEST FAIL");
         return ok ? 0 : 1;
     }

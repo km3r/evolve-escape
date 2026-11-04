@@ -1,7 +1,8 @@
 {
   "recipe": "model-3d",
-  "subject": "long two-handed railgun with twin copper rails, a glowing blue capacitor bank and a shoulder brace, readable as a long thin silhouette from above",
+  "subject": "a long railgun rifle on its own, a weapon prop with no person and no hands, twin copper rails, a glowing blue capacitor bank and a short shoulder stock, long thin silhouette, side view",
   "motif": "improvised lab equipment, hazard stripes",
+  "negative": "person, human, hands, arms, mannequin, body, character",
   "variants": 4,
-  "seed": 1000
+  "seed": 2000
 }

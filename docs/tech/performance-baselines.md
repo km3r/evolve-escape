@@ -29,4 +29,15 @@ Same scene and settings (now with elites, statuses, hit feedback and sound cues 
 - **dGPU:** average halved (1311 → 658 fps) from main-thread work (0.18 → 0.35 ms: feedback nodes, pools, cues). Harmless at these frame times, but worth a profile before M6 art (tech-architect).
 - **Sim:** 0.8–0.9 → 0.44–0.47 ms per tick: the M1 spatial grid landed, despite far more systems per tick.
 
+## M1 first models (2026-11-04, Issue 24)
+`bench.ps1 -Art`: the same crowd with all four slots as the Bulwark (4,625 tris each) and 6 Brutes kept alive (1,500 tris each, the 4P per-type cap; each its own node with a material overlay). Same session, base run first.
+
+| Label | Adapter | Resolution | Enemies / proj | Avg FPS | 1% low | Frame p50 / p99 ms | Main-thread CPU avg / p99 ms | GPU avg / p99 ms | Sim ms/tick |
+|---|---|---|---|---|---|---|---|---|---|
+| m1art-igpu-base | Integrated GPU | 1280x800 | 272 / 1902 | 162 | 160 | 6.16 / 6.25 | 0.56 / 1.21 | 5.42 / 5.55 | 0.465 |
+| **m1art-igpu-art** | Integrated GPU | 1280x800 | 272 / 1900 | 157 | 150 | 6.35 / 6.67 | 0.58 / 1.22 | 5.62 / 5.79 | 0.464 |
+
+- **Cost of the models:** avg −3% (162 → 157), 1% low −6%, GPU +0.2 ms. About 25k extra triangles and ~10 draw calls, far inside the §5 frame totals (≤ 1M visible triangles, ≤ 300 draw calls). The models still carry their generated textures (Q-073); palette-swatch cleanup should only make them cheaper.
+- The Railgun (600 tris) isn't in the art scene (the Bulwark starts with the Bone Saw); it's one node per holder, so it's negligible.
+
 ## Review notes

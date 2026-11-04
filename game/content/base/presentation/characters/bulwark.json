@@ -1,0 +1,7 @@
+{
+  "id": "character/bulwark",
+  "model": "res://art/characters/chr_bulwark.glb",
+  "scale": 2.0,
+  "yOffset": 0,
+  "notes": "AI blockout (assetgen run 20261104-125229, variant 1), not yet cleaned up; licenses.md review notes. 0.86 m tall raw, x2 to match the 1.7 u greybox capsule."
+}
