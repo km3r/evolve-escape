@@ -86,24 +86,9 @@ public static class DamageFormula
         steps.Add(new DamageStep(2, "+ flat", dmg, Fmt($"+{flat:0.##}")));
 
         // 3. × (1 + increased pool), with one family stat
-        float family = 0f;
-        string familyNote = "no family stat";
-        bool haveFamily = false;
-        foreach (string tag in ctx)
-        {
-            if (!tag.StartsWith("family:", StringComparison.Ordinal)) continue;
-            StatDef? fs = stats.FamilyStat(tag);
-            if (fs == null) continue;
-            float v = StatEvaluator.Evaluate(fs, mods, ctx).Value;
-            if (!haveFamily || v > family)
-            {
-                family = v;
-                familyNote = Fmt($"{fs.Display} {v:+0%;-0%;+0%}");
-                haveFamily = true;
-            }
-        }
-        float pool = increased + family; // `increased` already includes the Damage stat's default
-        if (damageStat != null) pool = Math.Clamp(pool, damageStat.Min, damageStat.Max);
+        (float family, StatDef? familyStat) = FamilyBonus(stats, mods, ctx);
+        string familyNote = familyStat == null ? "no family stat" : Fmt($"{familyStat.Display} {family:+0%;-0%;+0%}");
+        float pool = IncreasedPool(damageStat, increased, family);
         dmg *= 1f + pool;
         steps.Add(new DamageStep(3, "× increased", dmg, Fmt($"×{1f + pool:0.###} (damage {increased:+0%;-0%;+0%}, {familyNote})")));
 
@@ -121,7 +106,7 @@ public static class DamageFormula
 
         // 6. × target modifiers
         float armor = MathF.Max(0f, hit.TargetArmor);
-        float reduction = armor <= 0f ? 0f : armor / (armor + stats.DamageRules.ArmorConstant);
+        float reduction = 1f - ArmorFactor(stats, armor);
         dmg *= 1f - reduction;
         steps.Add(new DamageStep(6, "× target", dmg, Fmt($"armor {armor:0.#} → −{reduction:0%}; vulnerability ×1")));
 
@@ -130,6 +115,51 @@ public static class DamageFormula
         steps.Add(new DamageStep(7, "clamp", dmg, Fmt($"min {stats.DamageRules.MinDamage:0.##}")));
 
         return new DamageResult(dmg, crit, steps);
+    }
+
+    /// <summary>
+    /// Steps 3–4 only (increased pool with one family stat, then "more"), for damage that isn't a weapon hit:
+    /// status damage snapshots and, later, reaction damage. No flat points, no crit, no armor.
+    /// </summary>
+    public static float ScaleNonHit(StatRegistry stats, IReadOnlyList<ModifierDef> mods, IReadOnlyCollection<string> weaponTags, float baseValue)
+    {
+        (_, float increased, float more) = DamageModifiers(stats, mods, weaponTags);
+        (float family, _) = FamilyBonus(stats, mods, weaponTags);
+        return baseValue * (1f + IncreasedPool(stats.ByRole(StatRole.Damage), increased, family)) * more;
+    }
+
+    /// <summary>Step 6's armor part: the share of damage that gets through, 1 − armor / (armor + armorConstant), armor floored at 0.</summary>
+    public static float ArmorFactor(StatRegistry stats, float armor)
+    {
+        armor = MathF.Max(0f, armor);
+        return armor <= 0f ? 1f : 1f - armor / (armor + stats.DamageRules.ArmorConstant);
+    }
+
+    /// <summary>The one family stat a hit uses: the highest among the weapon's <c>family:</c> tags (dual-family weapons never add both).</summary>
+    private static (float Value, StatDef? Stat) FamilyBonus(StatRegistry stats, IReadOnlyList<ModifierDef> mods, IReadOnlyCollection<string> ctx)
+    {
+        float best = 0f;
+        StatDef? bestStat = null;
+        foreach (string tag in ctx)
+        {
+            if (!tag.StartsWith("family:", StringComparison.Ordinal)) continue;
+            StatDef? fs = stats.FamilyStat(tag);
+            if (fs == null) continue;
+            float v = StatEvaluator.Evaluate(fs, mods, ctx).Value;
+            if (bestStat == null || v > best)
+            {
+                best = v;
+                bestStat = fs;
+            }
+        }
+        return (best, bestStat);
+    }
+
+    // `increased` already includes the Damage stat's default.
+    private static float IncreasedPool(StatDef? damageStat, float increased, float family)
+    {
+        float pool = increased + family;
+        return damageStat != null ? Math.Clamp(pool, damageStat.Min, damageStat.Max) : pool;
     }
 
     private static string Fmt(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);

@@ -1,0 +1,9 @@
+{
+  "notes": "Colors: art style guide §5 (proposals). Cryo, Shock and Toxic get their statuses in M1.",
+  "elements": [
+    { "id": "element/thermal", "tag": "element:thermal", "display": "Thermal", "status": "status/burn", "color": "#FF7A1A" },
+    { "id": "element/cryo", "tag": "element:cryo", "display": "Cryo", "color": "#9FE8FF" },
+    { "id": "element/shock", "tag": "element:shock", "display": "Shock", "color": "#FFF05A" },
+    { "id": "element/toxic", "tag": "element:toxic", "display": "Toxic", "color": "#9BE03A" }
+  ]
+}

@@ -13,9 +13,9 @@ Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 (the onl
 | 5 | Input for 4 slots | AFK | 4 | **Done** 2026-11-03 (engine-free mapping + slot router, 9 tests; Godot adapter + join screen) |
 | 6 | Content validator CLI | AFK | 3 | **Done** 2026-11-03 (`validate`; dev error screen; release fallback verified on the exported build) |
 | 7 | Stats and damage formula | AFK | 3 | **Done** 2026-11-03 (stat registry by role, items, 7-step formula, F3 overlay; 54 tests) |
-| 8 | Effects skeleton | AFK | 7 | — |
-| 9 | Camera per style guide | AFK | 3 | — |
-| 10 | Instanced rendering port | AFK | 3 | — |
+| 8 | Effects skeleton | AFK | 7 | **Done** 2026-11-03 (queue: depth 3, 2,000/tick budget; `verb/apply-status` plug-in; burn status; DoT kill credit; proc log in F3) |
+| 9 | Camera per style guide | AFK | 3 | **Done** 2026-11-03 (framing + hard wall in the sim, `registries/camera.json`; 46 × 33 greybox arena) |
+| 10 | Instanced rendering port | AFK | 3 | **Done** 2026-11-03 (`--crowd`: 300 enemies + 2,000 projectiles at ~120 fps; status tint is generic by element color, not fixed channels, for tech-architect to confirm) |
 | 11 | Bot runner | AFK | 4 | — |
 | 12 | Debug console skeleton | AFK | 4 | — |
 | 13 | Bench mode | AFK | 10 | — |

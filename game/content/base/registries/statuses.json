@@ -1,0 +1,14 @@
+{
+  "notes": "Status rules: interactions.md §4.1. Numbers are proposals until the balance pass.",
+  "statuses": [
+    {
+      "id": "status/burn",
+      "display": "Burn",
+      "element": "element:thermal",
+      "maxStacks": 5,
+      "durationSeconds": 3,
+      "ticksPerSecond": 10,
+      "damagePerSecond": 4
+    }
+  ]
+}

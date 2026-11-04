@@ -1,9 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Evolve.Core.Effects;
 using Evolve.Core.Stats;
 
 namespace Evolve.Core.Content;
+
+/// <summary>Registries and plug-ins a <see cref="ContentSet"/> is built from (internal, filled by the loader).</summary>
+internal sealed record ContentRegistries(
+    TagRegistry Tags,
+    StatRegistry Stats,
+    IReadOnlyList<StatusDef> Statuses,
+    IReadOnlyList<ElementDef> Elements,
+    CameraRulesDef Camera,
+    PluginRegistry Plugins);
 
 /// <summary>
 /// All loaded, validated content. Immutable after loading. Lookups are by full ID (<c>kind/name</c>);
@@ -16,12 +26,21 @@ public sealed class ContentSet
     private readonly SortedDictionary<string, ItemDef> _items;
     private readonly Dictionary<string, int> _weaponIndex;
     private readonly Dictionary<string, int> _enemyIndex;
+    private readonly Dictionary<string, int> _statusIndex;
+    private readonly Dictionary<string, ElementDef> _elementByTag;
+    private readonly CompiledEffect[][] _weaponEffects;
+    private readonly Dictionary<string, CompiledEffect[]> _itemEffects;
 
-    internal ContentSet(TagRegistry tags, StatRegistry stats, IReadOnlyList<string> packs, SortedDictionary<string, WeaponDef> weapons,
-                        SortedDictionary<string, EnemyDef> enemies, SortedDictionary<string, ItemDef> items, string fingerprint)
+    internal ContentSet(ContentRegistries registries, IReadOnlyList<string> packs, SortedDictionary<string, WeaponDef> weapons,
+                        SortedDictionary<string, EnemyDef> enemies, SortedDictionary<string, ItemDef> items,
+                        IReadOnlyDictionary<string, CompiledEffect[]> effects, string fingerprint)
     {
-        Tags = tags;
-        Stats = stats;
+        Tags = registries.Tags;
+        Stats = registries.Stats;
+        Statuses = registries.Statuses;
+        Elements = registries.Elements;
+        Plugins = registries.Plugins;
+        Camera = registries.Camera;
         Packs = packs;
         _weapons = weapons;
         _enemies = enemies;
@@ -31,6 +50,10 @@ public sealed class ContentSet
         ItemList = items.Values.ToArray();
         _weaponIndex = WeaponList.Select((w, i) => (w.Id, i)).ToDictionary(p => p.Id, p => p.i);
         _enemyIndex = EnemyList.Select((e, i) => (e.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        _statusIndex = Statuses.Select((s, i) => (s.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        _elementByTag = Elements.ToDictionary(e => e.Tag);
+        _weaponEffects = WeaponList.Select(w => effects.TryGetValue(w.Id, out CompiledEffect[]? fx) ? fx : []).ToArray();
+        _itemEffects = ItemList.ToDictionary(i => i.Id, i => effects.TryGetValue(i.Id, out CompiledEffect[]? fx) ? fx : []);
         Fingerprint = fingerprint;
     }
 
@@ -40,6 +63,18 @@ public sealed class ContentSet
     public IReadOnlyList<WeaponDef> WeaponList { get; }
     public IReadOnlyList<EnemyDef> EnemyList { get; }
     public IReadOnlyList<ItemDef> ItemList { get; }
+
+    /// <summary>Every status from <c>registries/statuses.json</c>, sorted by ID. Enemies index their status slots by position here.</summary>
+    public IReadOnlyList<StatusDef> Statuses { get; }
+
+    /// <summary>Every element from <c>registries/elements.json</c>, sorted by ID.</summary>
+    public IReadOnlyList<ElementDef> Elements { get; }
+
+    /// <summary>Camera framing and hard-wall rules.</summary>
+    public CameraRulesDef Camera { get; }
+
+    /// <summary>The plug-ins this content was validated against (verbs, later behaviours and objectives).</summary>
+    public PluginRegistry Plugins { get; }
 
     /// <summary>Hash of every content file's path and bytes. Replays record it to detect content changes.</summary>
     public string Fingerprint { get; }
@@ -51,6 +86,26 @@ public sealed class ContentSet
     public bool HasWeapon(string id) => _weapons.ContainsKey(id);
     public bool HasEnemy(string id) => _enemies.ContainsKey(id);
     public bool HasItem(string id) => _items.ContainsKey(id);
+
+    /// <summary>Position of a status in <see cref="Statuses"/>, or -1.</summary>
+    public int StatusIndex(string id) => _statusIndex.TryGetValue(id, out int i) ? i : -1;
+
+    /// <summary>The element for an <c>element:</c> tag, or null.</summary>
+    public ElementDef? ElementForTag(string tag) => _elementByTag.TryGetValue(tag, out ElementDef? e) ? e : null;
+
+    /// <summary>The first element tag on a weapon (its core color), or null for element-less weapons.</summary>
+    public ElementDef? WeaponElement(int weaponIndex)
+    {
+        foreach (string tag in WeaponList[weaponIndex].Tags)
+            if (_elementByTag.TryGetValue(tag, out ElementDef? e)) return e;
+        return null;
+    }
+
+    /// <summary>A weapon's effects, resolved at load time.</summary>
+    public IReadOnlyList<CompiledEffect> WeaponEffects(int weaponIndex) => _weaponEffects[weaponIndex];
+
+    /// <summary>An item's effects, resolved at load time.</summary>
+    public IReadOnlyList<CompiledEffect> ItemEffects(string itemId) => _itemEffects.TryGetValue(itemId, out CompiledEffect[]? fx) ? fx : [];
 
     internal int WeaponIndex(string id) => _weaponIndex.TryGetValue(id, out int i) ? i : throw new KeyNotFoundException(id);
     internal int EnemyIndex(string id) => _enemyIndex.TryGetValue(id, out int i) ? i : throw new KeyNotFoundException(id);

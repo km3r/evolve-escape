@@ -26,7 +26,9 @@ dotnet build game/client/Evolve.Client.csproj                                 # 
 & $godot --headless --path game/client --import                               # first run / after adding assets
 & $godot --headless --path game/client -- --selftest                          # engine smoke test (exit 0 = pass)
 & $godot --path game/client                                                   # join screen: A / Enter to join, Start / Enter to begin
-& $godot --path game/client -- --demo --overlay --item item/ballistics-chip   # scripted P1, F3 overlay (stats + damage breakdown), test item
+& $godot --path game/client -- --demo --overlay --item item/ballistics-chip   # scripted P1, F3 overlay (stats, damage breakdown, proc log), test item
+& $godot --path game/client -- --demo --weapon weapon/flare-pistol            # P1 starts with another weapon (the flare pistol sets enemies burning)
+& $godot --path game/client -- --crowd                                       # render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
 & $godot --path game/client -- --demo --screenshot shot.png --screenshot-at 2 # windowed run + one screenshot
 & $godot --path game/client -- --content <dir>                                # use another content folder (e.g. a broken copy)
 & $godot --path game/client -- --replay <file>                                # watch a replay (verified first)
@@ -38,4 +40,6 @@ pwsh game/tools/export.ps1                                                    # 
 - Content is found next to the exe (exported builds) or in `game/content/` (editor runs, runner), unless `--content` is given.
 - Invalid content: dev builds show the error list and don't start (headless: exit 2); release builds load the last valid content (cached after every good load) and log why.
 - Controls: pad LT dash, RT focus/fire, LB interact, RB reserved; keyboard WASD, Space dash, E interact, mouse aims while the left button is held. An unplugged pad pauses until it reconnects.
+- Effects: weapon and item `effects` run through the deferred queue (depth limit 3, 2,000 events per tick, the rest carry over). Verbs are plug-ins registered by ID (`Effects/Plugins.cs`, `CorePlugins`).
+- Camera: framing and the hard wall live in the sim (`CameraRules`, numbers in `content/base/registries/camera.json`); the client only eases toward the sim's frame.
 - Exit codes everywhere: 0 ok, 1 check failed, 2 bad content or arguments, 3 sim crash.

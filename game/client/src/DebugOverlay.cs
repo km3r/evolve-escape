@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using Evolve.Core.Content;
+using Evolve.Core.Effects;
 using Evolve.Core.Simulation;
 using Evolve.Core.Stats;
 using Godot;
@@ -26,13 +28,24 @@ public sealed class DebugOverlay
         _label.AddThemeColorOverride("font_outline_color", Colors.Black);
         _label.AddThemeConstantOverride("outline_size", 4);
         layer.AddChild(_label);
+
+        _log = new Label { Position = new Vector2(12, 560) };
+        _log.AddThemeFontSizeOverride("font_size", 13);
+        _log.AddThemeColorOverride("font_color", new Color(1f, 0.92f, 0.75f));
+        _log.AddThemeColorOverride("font_outline_color", Colors.Black);
+        _log.AddThemeConstantOverride("outline_size", 4);
+        layer.AddChild(_log);
     }
+
+    private readonly Label _log;
 
     public void Update(World world)
     {
         bool key = Input.IsPhysicalKeyPressed(Key.F3);
         if (key && !_prevKey) _label.Visible = !_label.Visible;
         _prevKey = key;
+        world.ProcLog.Enabled = _label.Visible; // the log only records while someone can read it
+        _log.Visible = _label.Visible;
         if (!_label.Visible || !world.IsActive(0)) return;
 
         var sb = new StringBuilder();
@@ -59,9 +72,17 @@ public sealed class DebugOverlay
 
         sb.Append("\nLAST HIT (P1)\n");
         DamageResult? hit = world.LastHit(0);
-        sb.Append(hit == null ? "  none yet" : hit.Describe());
+        sb.Append(hit == null ? "  none yet\n" : hit.Describe());
         // Godot treats '\r' as a line break too, so Windows "\r\n" would double-space.
         _label.Text = sb.ToString().Replace("\r\n", "\n");
+
+        // Proc-chain log, bottom left: who applied, who triggered, who got credit (PRD story 57).
+        EffectQueue q = world.EffectQueue;
+        var log = new StringBuilder();
+        log.Append(CultureInfo.InvariantCulture, $"PROC LOG   queue: {q.Pending} pending, {q.CarriedOver} carried over, dropped {q.DroppedByDepth} (depth) / {q.DroppedByCap} (cap)\n");
+        foreach (ProcLogEntry e in world.ProcLog.Entries.TakeLast(10))
+            log.Append(CultureInfo.InvariantCulture, $"t{e.Tick,-6} d{e.Depth}  {e.Text}\n");
+        _log.Text = log.ToString().Replace("\r\n", "\n");
     }
 
     private static string Format(StatDef stat, float v) => stat.Format switch

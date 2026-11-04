@@ -20,6 +20,12 @@ internal static class StateHash
 
     public static void Mix(ref ulong h, bool b) => Mix(ref h, b ? 1 : 0);
 
+    public static void Mix(ref ulong h, string s)
+    {
+        Mix(ref h, s.Length);
+        foreach (char c in s) Mix(ref h, c);
+    }
+
     public static void Mix64(ref ulong h, ulong v)
     {
         Mix(ref h, (int)(v & 0xFFFFFFFFUL));

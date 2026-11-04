@@ -23,17 +23,21 @@ namespace Evolve.Client;
 ///   ... -- --screenshot &lt;png&gt; [--screenshot-at &lt;s&gt;]        save one frame
 ///   ... -- --overlay                                   show the debug overlay (F3 toggles)
 ///   ... -- --item &lt;id&gt; [--item &lt;id&gt; ...]              give P1 items (testing)
+///   ... -- --weapon &lt;id&gt;                             P1's starting weapon (default weapon/security-smg)
+///   ... -- --crowd                                     render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
 /// Exit codes: 0 ok, 1 selftest failed, 2 bad content, 3 sim crash (bundle written).
 /// </summary>
 public partial class Main : Node3D
 {
-    private enum Mode { Joining, Playing, Demo, Replay }
+    private enum Mode { Joining, Playing, Demo, Replay, Crowd }
 
     private readonly PlayerCommand[] _commands = new PlayerCommand[SimConstants.MaxPlayers];
     private ContentSet _content = null!;
     private Mode _mode;
     private RunSession? _session;
     private World? _replayWorld;
+    private World? _crowdWorld;
+    private string _weapon = "weapon/security-smg";
     private CommandStream? _replayStream;
     private int _replayEnd;
     private WorldView _view = null!;
@@ -61,7 +65,7 @@ public partial class Main : Node3D
         if (Array.IndexOf(args, "--selftest") >= 0)
         {
             _stopped = true; // Quit takes effect after this frame; _Process must not run the normal modes meanwhile.
-            GetTree().Quit(SelfTest(_content));
+            GetTree().Quit(SelfTest());
             return;
         }
 
@@ -69,13 +73,25 @@ public partial class Main : Node3D
         _screenshotPath = Arg(args, "--screenshot");
         if (Arg(args, "--screenshot-at") is string at) _screenshotAt = double.Parse(at, CultureInfo.InvariantCulture);
 
-        _view = new WorldView(this);
+        _view = new WorldView(this, _content);
         _input = new GodotInput { CursorDirectionForSlot = CursorDirection };
         _hud = Hud.Create(this);
         _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);
         _items = Args(args, "--item");
+        if (Arg(args, "--weapon") is string weapon)
+        {
+            if (!_content.HasWeapon(weapon))
+            {
+                GD.PrintErr($"unknown weapon '{weapon}'");
+                _stopped = true;
+                GetTree().Quit(2);
+                return;
+            }
+            _weapon = weapon;
+        }
 
         if (replayPath != null) StartReplay(replayPath);
+        else if (Array.IndexOf(args, "--crowd") >= 0) StartCrowd();
         else if (Array.IndexOf(args, "--demo") >= 0) StartRun(1, Mode.Demo);
         else _mode = Mode.Joining;
 
@@ -98,7 +114,7 @@ public partial class Main : Node3D
         if (_mode == Mode.Playing) _input.Poll();
         bool paused = _mode == Mode.Playing && _input.Router.Paused;
 
-        World? world = _session?.World ?? _replayWorld;
+        World? world = _session?.World ?? _replayWorld ?? _crowdWorld;
         if (world == null) return;
         if (!paused)
         {
@@ -110,7 +126,7 @@ public partial class Main : Node3D
             }
         }
 
-        _view.Render(world, (float)(_accumulator / SimConstants.TickSeconds));
+        _view.Render(world, (float)(_accumulator / SimConstants.TickSeconds), (float)delta);
         _overlay.Update(world);
         UpdateHud();
         MaybeScreenshot();
@@ -122,7 +138,7 @@ public partial class Main : Node3D
         WorldSetup setup = DemoScenes.CrawlerRing() with
         {
             PlayerCount = players,
-            PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray(),
+            PlayerWeapons = Enumerable.Range(0, players).Select(p => p == 0 ? _weapon : "weapon/security-smg").ToArray(),
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
         };
         _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
@@ -149,11 +165,27 @@ public partial class Main : Node3D
             return true;
         }
 
+        if (_crowdWorld != null)
+        {
+            CrowdScene.TopUp(_crowdWorld);
+            _crowdWorld.Step(_commands); // idle commands: the four players stand still and fire
+            return true;
+        }
+
         if (_replayWorld == null || _replayStream == null || _replayWorld.Tick >= _replayEnd) return false;
         _replayStream.Fill(_replayWorld.Tick, _commands);
         _replayWorld.Step(_commands);
         if (_replayWorld.Tick == _replayEnd) GD.Print($"replay finished at tick {_replayEnd}");
         return true;
+    }
+
+    /// <summary>Render stress scene (M0 Issue 10): no replay, no input; also shows one friendly and one hostile ground effect.</summary>
+    private void StartCrowd()
+    {
+        _mode = Mode.Crowd;
+        _crowdWorld = new World(_content, CrowdScene.Setup());
+        _view.AddGroundEffect(-3.2f, -3.2f, 2.4f, hostile: false, new Color("#9BE03A"));
+        _view.AddGroundEffect(3.2f, -3.2f, 2.4f, hostile: true, Colors.White);
     }
 
     private void StartReplay(string path)
@@ -197,6 +229,10 @@ public partial class Main : Node3D
             case Mode.Demo:
                 sb.AppendLine("DEMO (scripted input)");
                 break;
+            case Mode.Crowd:
+                sb.AppendLine($"CROWD  enemies {_crowdWorld?.Enemies.Length}  projectiles {_crowdWorld?.Projectiles.Length}  {Engine.GetFramesPerSecond()} fps");
+                sb.AppendLine("ground effects: friendly (left, soft edge)  hostile (right, hard edge + dark rim)");
+                break;
             case Mode.Replay:
                 sb.AppendLine($"REPLAY tick {_replayWorld?.Tick}/{_replayEnd}");
                 break;
@@ -230,8 +266,9 @@ public partial class Main : Node3D
     }
 
     /// <summary>Headless engine smoke test: content loads in Godot's runtime, the scene plays out, and its replay verifies.</summary>
-    private static int SelfTest(ContentSet content)
+    private int SelfTest()
     {
+        ContentSet content = _content;
         GD.Print($"SELFTEST runtime: {RuntimeInformation.FrameworkDescription} | content {content.Fingerprint}");
         WorldSetup setup = DemoScenes.CrawlerRing();
         var session = new RunSession(content, setup);
@@ -249,9 +286,31 @@ public partial class Main : Node3D
         bool killsOk = kills == setup.Enemies.Length;
         GD.Print($"{(killsOk ? "PASS" : "FAIL")}  content round-trip: P1 killed {kills}/{setup.Enemies.Length} crawlers");
         GD.Print($"{(verify.Ok ? "PASS" : "FAIL")}  {verify}");
-        bool ok = killsOk && verify.Ok;
+        bool renderOk = SelfTestRender(content);
+        bool ok = killsOk && verify.Ok && renderOk;
         GD.Print(ok ? "SELFTEST PASS" : "SELFTEST FAIL");
         return ok ? 0 : 1;
+    }
+
+    /// <summary>The instanced renderer shows exactly what the sim holds (M0 Issue 10).</summary>
+    private bool SelfTestRender(ContentSet content)
+    {
+        var world = new World(content, CrowdScene.Setup());
+        var view = new WorldView(this, content);
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        bool ok = true;
+        for (int t = 0; t < 180; t++)
+        {
+            CrowdScene.TopUp(world);
+            world.Step(commands);
+            view.Render(world, 1f, (float)SimConstants.TickSeconds);
+            ok &= view.VisibleEnemies == world.Enemies.Length && view.VisibleProjectiles == world.Projectiles.Length
+                  && view.VisibleTrails == world.Projectiles.Length;
+        }
+        int burning = 0, burn = content.StatusIndex("status/burn");
+        foreach (EnemyState e in world.Enemies) if (burn >= 0 && e.StatusStacks(burn) > 0) burning++;
+        GD.Print($"{(ok ? "PASS" : "FAIL")}  instanced render: {view.VisibleEnemies} enemies, {view.VisibleProjectiles} projectiles (+trails) match the sim every frame; {burning} enemies burning");
+        return ok;
     }
 
     private static string[] Args(string[] args, string name) =>

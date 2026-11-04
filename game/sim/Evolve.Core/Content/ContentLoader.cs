@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Evolve.Core.Effects;
 
 namespace Evolve.Core.Content;
 
@@ -46,8 +47,10 @@ public static class ContentLoader
     /// <summary>Folders that are part of the format but not content kinds (or not supported yet, which is a warning).</summary>
     private static readonly HashSet<string> NonContentFolders = ["registries", "presentation", "schemas"];
 
-    public static LoadResult Load(string contentRoot)
+    /// <summary>Load and validate content. <paramref name="plugins"/> defaults to the core plug-ins.</summary>
+    public static LoadResult Load(string contentRoot, PluginRegistry? plugins = null)
     {
+        plugins ??= PluginRegistry.CreateDefault();
         var report = new ValidationReport();
         string root = Path.GetFullPath(contentRoot);
         string manifestPath = Path.Combine(root, "manifest.json");
@@ -66,6 +69,9 @@ public static class ContentLoader
         var itemFiles = new Dictionary<string, string>();
         var statDefs = new List<(StatDef Stat, string File)>();
         var damageRules = new DamageRulesDef();
+        var statusDefs = new List<(StatusDef Status, string File)>();
+        var elementDefs = new List<(ElementDef Element, string File)>();
+        var camera = new CameraRulesDef();
         var loadedPacks = new List<string>();
 
         // Pass 1: packs, registries and raw content.
@@ -109,6 +115,27 @@ public static class ContentLoader
                 }
             }
 
+            string statusesPath = Path.Combine(packDir, "registries", "statuses.json");
+            if (File.Exists(statusesPath))
+            {
+                StatusRegistryDef? reg = Read<StatusRegistryDef>(statusesPath, root, report);
+                if (reg != null) foreach (StatusDef s in reg.Statuses) statusDefs.Add((s, Rel(root, statusesPath)));
+            }
+
+            string cameraPath = Path.Combine(packDir, "registries", "camera.json");
+            if (File.Exists(cameraPath) && Read<CameraRulesDef>(cameraPath, root, report) is CameraRulesDef cam)
+            {
+                camera = cam; // later packs replace it
+                ValidateCamera(cam, Rel(root, cameraPath), report);
+            }
+
+            string elementsPath = Path.Combine(packDir, "registries", "elements.json");
+            if (File.Exists(elementsPath))
+            {
+                ElementRegistryDef? reg = Read<ElementRegistryDef>(elementsPath, root, report);
+                if (reg != null) foreach (ElementDef e in reg.Elements) elementDefs.Add((e, Rel(root, elementsPath)));
+            }
+
             foreach (string dir in Directory.GetDirectories(packDir).OrderBy(d => d, StringComparer.Ordinal))
             {
                 string folder = Path.GetFileName(dir);
@@ -141,12 +168,161 @@ public static class ContentLoader
 
         // Pass 2: everything that needs the full picture (tags, references, rules).
         Stats.StatRegistry stats = BuildStats(statDefs, damageRules, tags, report);
-        foreach (WeaponDef w in weapons.Values) ValidateWeapon(w, weaponFiles[w.Id], tags, weapons, report);
+        List<StatusDef> statuses = BuildStatuses(statusDefs, tags, report);
+        var statusIds = statuses.Select(s => s.Id).ToHashSet();
+        List<ElementDef> elements = BuildElements(elementDefs, tags, statusIds, report);
+        var effects = new Dictionary<string, CompiledEffect[]>();
+        int nextEffectKey = 0;
+        var effectCtx = new EffectCompileContext(tags, statusIds, plugins, report);
+
+        foreach (WeaponDef w in weapons.Values)
+        {
+            ValidateWeapon(w, weaponFiles[w.Id], tags, weapons, report);
+            effects[w.Id] = CompileEffects(w.Effects, w.Id, weaponFiles[w.Id], effectCtx, ref nextEffectKey);
+        }
         foreach (EnemyDef e in enemies.Values) ValidateEnemy(e, enemyFiles[e.Id], tags, report);
-        foreach (ItemDef i in items.Values) ValidateItem(i, itemFiles[i.Id], tags, stats, report);
+        foreach (ItemDef i in items.Values)
+        {
+            ValidateItem(i, itemFiles[i.Id], tags, stats, report);
+            effects[i.Id] = CompileEffects(i.Effects, i.Id, itemFiles[i.Id], effectCtx, ref nextEffectKey);
+        }
 
         if (report.HasErrors) return new LoadResult(null, report);
-        return new LoadResult(new ContentSet(tags, stats, loadedPacks, weapons, enemies, items, Fingerprint(root, manifest.Packs)), report);
+        var registries = new ContentRegistries(tags, stats, statuses, elements, camera, plugins);
+        return new LoadResult(new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, Fingerprint(root, manifest.Packs)), report);
+    }
+
+    private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> Statuses, PluginRegistry Plugins, ValidationReport Report);
+
+    private static List<StatusDef> BuildStatuses(List<(StatusDef Status, string File)> defs, TagRegistry tags, ValidationReport report)
+    {
+        var seen = new Dictionary<string, string>();
+        var valid = new List<StatusDef>();
+        foreach ((StatusDef s, string file) in defs)
+        {
+            string field = $"statuses[{s.Id}]";
+            if (!s.Id.StartsWith("status/", StringComparison.Ordinal) || s.Id.Length <= 7)
+                report.Error(file, field, $"status id '{s.Id}' must look like status/<name>");
+            if (!seen.TryAdd(s.Id, file))
+            {
+                report.Error(file, field, $"'{s.Id}' is already defined in {seen[s.Id]}");
+                continue;
+            }
+            if (s.Element != null && (!s.Element.StartsWith("element:", StringComparison.Ordinal) || !tags.Contains(s.Element)))
+                report.Error(file, $"{field}.element", $"'{s.Element}' is not an element: tag in the tag registry");
+            if (s.MaxStacks < 1) report.Error(file, $"{field}.maxStacks", "must be >= 1");
+            if (!(s.DurationSeconds > 0f)) report.Error(file, $"{field}.durationSeconds", "must be > 0");
+            if (s.TicksPerSecond < 0 || s.TicksPerSecond > Simulation.SimConstants.TickRate ||
+                (s.TicksPerSecond > 0 && Simulation.SimConstants.TickRate % s.TicksPerSecond != 0))
+                report.Error(file, $"{field}.ticksPerSecond", $"must be 0 or divide {Simulation.SimConstants.TickRate} evenly (e.g. 10)");
+            if (s.DamagePerSecond < 0f) report.Error(file, $"{field}.damagePerSecond", "must be >= 0");
+            if (s.DamagePerSecond > 0f && s.TicksPerSecond == 0) report.Error(file, $"{field}.ticksPerSecond", "a damaging status needs ticksPerSecond > 0");
+            valid.Add(s);
+        }
+        valid.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+        return valid;
+    }
+
+    private static List<ElementDef> BuildElements(List<(ElementDef Element, string File)> defs, TagRegistry tags, IReadOnlySet<string> statuses, ValidationReport report)
+    {
+        var seen = new Dictionary<string, string>();
+        var tagsSeen = new Dictionary<string, string>();
+        var valid = new List<ElementDef>();
+        foreach ((ElementDef e, string file) in defs)
+        {
+            string field = $"elements[{e.Id}]";
+            if (!e.Id.StartsWith("element/", StringComparison.Ordinal) || e.Id.Length <= 8)
+                report.Error(file, field, $"element id '{e.Id}' must look like element/<name>");
+            if (!seen.TryAdd(e.Id, file))
+            {
+                report.Error(file, field, $"'{e.Id}' is already defined in {seen[e.Id]}");
+                continue;
+            }
+            if (!e.Tag.StartsWith("element:", StringComparison.Ordinal) || !tags.Contains(e.Tag))
+                report.Error(file, $"{field}.tag", $"'{e.Tag}' is not an element: tag in the tag registry");
+            else if (!tagsSeen.TryAdd(e.Tag, e.Id))
+                report.Error(file, $"{field}.tag", $"{e.Tag} already belongs to {tagsSeen[e.Tag]}");
+            if (e.Status != null && !statuses.Contains(e.Status))
+                report.Error(file, $"{field}.status", $"unknown status '{e.Status}'");
+            if (!IsHexColor(e.Color)) report.Error(file, $"{field}.color", $"'{e.Color}' must be a #RRGGBB color");
+            valid.Add(e);
+        }
+        valid.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+        return valid;
+    }
+
+    private static void ValidateCamera(CameraRulesDef c, string file, ValidationReport report)
+    {
+        if (c.PitchDegrees is <= 0f or > 90f) report.Error(file, "pitchDegrees", "must be in (0, 90]");
+        if (!(c.MinSize > 0f)) report.Error(file, "minSize", "must be > 0");
+        if (!(c.MaxSize >= c.MinSize)) report.Error(file, "maxSize", "must be >= minSize");
+        if (c.Margin < 0f) report.Error(file, "margin", "must be >= 0");
+        if (c.WallInset is < 0f or >= 0.5f) report.Error(file, "wallInset", "must be in [0, 0.5)");
+        if (!(c.ReferenceAspect > 0f)) report.Error(file, "referenceAspect", "must be > 0");
+        if (c.EaseSeconds < 0f) report.Error(file, "easeSeconds", "must be >= 0");
+    }
+
+    private static bool IsHexColor(string s) =>
+        s.Length == 7 && s[0] == '#' && s.Skip(1).All(Uri.IsHexDigit);
+
+    /// <summary>Check effects and resolve each verb call to its plug-in and typed parameters.</summary>
+    private static CompiledEffect[] CompileEffects(EffectDef[] defs, string sourceId, string file, EffectCompileContext ctx, ref int nextKey)
+    {
+        var result = new List<CompiledEffect>(defs.Length);
+        for (int i = 0; i < defs.Length; i++)
+        {
+            EffectDef fx = defs[i];
+            string field = $"effects[{i}]";
+            bool ok = true;
+            if (!fx.On.StartsWith("trigger:", StringComparison.Ordinal) || !ctx.Tags.Contains(fx.On))
+            {
+                ctx.Report.Error(file, $"{field}.on", $"'{fx.On}' is not a trigger: tag in the tag registry");
+                ok = false;
+            }
+            float chance = fx.If?.Chance ?? 1f;
+            if (chance is < 0f or > 1f)
+            {
+                ctx.Report.Error(file, $"{field}.if.chance", "must be between 0 and 1");
+                ok = false;
+            }
+            if (fx.Do.Length == 0) ctx.Report.Warn(file, $"{field}.do", "effect does nothing");
+
+            var calls = new List<CompiledVerbCall>(fx.Do.Length);
+            for (int c = 0; c < fx.Do.Length; c++)
+            {
+                VerbCallDef call = fx.Do[c];
+                string callField = $"{field}.do[{c}]";
+                if (!ctx.Plugins.TryGetVerb(call.Verb, out IEffectVerb verb))
+                {
+                    ctx.Report.Error(file, $"{callField}.verb", $"unknown verb '{call.Verb}' (known: {string.Join(", ", ctx.Plugins.Verbs.Select(v => v.Id))})");
+                    ok = false;
+                    continue;
+                }
+                object? parameters;
+                try
+                {
+                    parameters = JsonSerializer.Deserialize(JsonSerializer.SerializeToElement(call.Params, Json), verb.ParamsType, Json);
+                }
+                catch (JsonException ex)
+                {
+                    ctx.Report.Error(file, callField, $"{verb.Id}: {CleanMessage(ex.Message)}");
+                    ok = false;
+                    continue;
+                }
+                if (parameters == null)
+                {
+                    ctx.Report.Error(file, callField, $"{verb.Id}: missing parameters");
+                    ok = false;
+                    continue;
+                }
+                int before = ctx.Report.ErrorCount;
+                verb.Validate(parameters, new VerbValidation(ctx.Tags, ctx.Statuses, ctx.Report, file, callField));
+                if (ctx.Report.ErrorCount != before) ok = false;
+                calls.Add(new CompiledVerbCall(verb, parameters));
+            }
+            if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray()));
+        }
+        return result.ToArray();
     }
 
     private static Stats.StatRegistry BuildStats(List<(StatDef Stat, string File)> defs, DamageRulesDef rules, TagRegistry tags, ValidationReport report)

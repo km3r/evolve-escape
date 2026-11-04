@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Evolve.Core.Content;
 
@@ -52,8 +53,8 @@ public sealed record WeaponDef
     public required string[] Tags { get; init; }
     public required WeaponStatsDef Stats { get; init; }
     public Dictionary<string, WeaponTierDef>? Tiers { get; init; }
-    /// <summary>Effects (ADR-0003 §4). Stored raw until the Effects module lands (M0 Issue 8).</summary>
-    public JsonElement[] Effects { get; init; } = [];
+    /// <summary>Effects (ADR-0003 §4): trigger → verbs. They run for hits and kills made with this weapon.</summary>
+    public EffectDef[] Effects { get; init; } = [];
     public int Price { get; init; }
     public string[] FusesWith { get; init; } = [];
     public bool Override { get; init; }
@@ -194,8 +195,108 @@ public sealed record ItemDef
     public string[] Tags { get; init; } = [];
     public int Price { get; init; }
     public ModifierDef[] Modifiers { get; init; } = [];
-    /// <summary>Effects (ADR-0003 §4), stored raw until the Effects module lands.</summary>
-    public JsonElement[] Effects { get; init; } = [];
+    /// <summary>Effects (ADR-0003 §4): trigger → verbs. They run for every hit and kill of the player holding the item.</summary>
+    public EffectDef[] Effects { get; init; } = [];
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+// ---------------------------------------------------------------- camera (M0 Issue 9)
+
+/// <summary><c>registries/camera.json</c>: camera framing and the hard wall (style guide §1). Later packs replace it.</summary>
+public sealed record CameraRulesDef
+{
+    public float PitchDegrees { get; init; } = 60f;
+    /// <summary>Closest zoom: orthographic size in units (the visible vertical extent).</summary>
+    public float MinSize { get; init; } = 18f;
+    /// <summary>Max zoom-out, from the 48 px minimum player height at 1280×800 (Q-066).</summary>
+    public float MaxSize { get; init; } = 28.6f;
+    /// <summary>Space kept around the players' bounding box, in units.</summary>
+    public float Margin { get; init; } = 4f;
+    /// <summary>Hard-wall inset per side at max zoom, as a fraction of the frame (Q-059).</summary>
+    public float WallInset { get; init; } = 0.05f;
+    /// <summary>The binding aspect (16:10). Wider screens show extra floor at the sides; the wall never depends on the screen.</summary>
+    public float ReferenceAspect { get; init; } = 1.6f;
+    /// <summary>Client-side easing of the framing, in seconds.</summary>
+    public float EaseSeconds { get; init; } = 0.3f;
+    /// <summary>The standard character used by the minimum-height rule.</summary>
+    public float PlayerHeight { get; init; } = 1.7f;
+    public float PlayerWidth { get; init; } = 1f;
+    public string? Notes { get; init; }
+}
+
+// ---------------------------------------------------------------- effects, statuses, elements (M0 Issue 8)
+
+/// <summary>One effect: a trigger, optional conditions, and verb calls (ADR-0003 §4).</summary>
+public sealed record EffectDef
+{
+    /// <summary>A <c>trigger:</c> tag from the tag registry, e.g. <c>trigger:on-hit</c>.</summary>
+    public required string On { get; init; }
+    public EffectConditionDef? If { get; init; }
+    public required VerbCallDef[] Do { get; init; }
+}
+
+/// <summary>Conditions. More (targetHas, source filters) arrive with the content that needs them.</summary>
+public sealed record EffectConditionDef
+{
+    /// <summary>0–1. For <c>trigger:on-hit</c> it is multiplied by the hit's proc coefficient.</summary>
+    public float Chance { get; init; } = 1f;
+}
+
+/// <summary>
+/// A verb call: <c>{ "verb": "verb/apply-status", "status": "status/burn", "stacks": 1 }</c>. Every field other than
+/// <c>verb</c> is a parameter; the verb's own parameter type checks them (unknown parameters are still errors).
+/// </summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Skip)]
+public sealed record VerbCallDef
+{
+    public required string Verb { get; init; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement> Params { get; set; } = new();
+}
+
+/// <summary><c>registries/statuses.json</c>.</summary>
+public sealed record StatusRegistryDef
+{
+    public required StatusDef[] Statuses { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>
+/// A timed condition on an enemy (interactions.md §4.1): one slot per status per enemy; reapplying refreshes the duration
+/// and adds stacks up to <see cref="MaxStacks"/>; each stack keeps its applier and a damage snapshot.
+/// </summary>
+public sealed record StatusDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The <c>element:</c> tag this status belongs to, if any.</summary>
+    public string? Element { get; init; }
+    public int MaxStacks { get; init; } = 1;
+    public required float DurationSeconds { get; init; }
+    /// <summary>Damage ticks per second (1–60; 60 must divide evenly). 0 = no damage ticks.</summary>
+    public int TicksPerSecond { get; init; }
+    /// <summary>Damage per second of one stack before the applier's damage scaling (steps 3–4) and the target's armor.</summary>
+    public float DamagePerSecond { get; init; }
+}
+
+/// <summary><c>registries/elements.json</c>.</summary>
+public sealed record ElementRegistryDef
+{
+    public required ElementDef[] Elements { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record ElementDef
+{
+    /// <summary><c>element/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    /// <summary>The matching <c>element:</c> tag.</summary>
+    public required string Tag { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The status this element applies (null until it has one).</summary>
+    public string? Status { get; init; }
+    /// <summary>Greybox core color, <c>#RRGGBB</c> (style guide §5). Presentation data may replace it later.</summary>
+    public required string Color { get; init; }
 }

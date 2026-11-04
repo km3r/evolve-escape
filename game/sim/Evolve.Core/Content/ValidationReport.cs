@@ -21,6 +21,7 @@ public sealed class ValidationReport
     public IEnumerable<ValidationIssue> Errors => _issues.Where(i => i.Severity == Severity.Error);
     public IEnumerable<ValidationIssue> Warnings => _issues.Where(i => i.Severity == Severity.Warning);
     public bool HasErrors => _issues.Any(i => i.Severity == Severity.Error);
+    public int ErrorCount => _issues.Count(i => i.Severity == Severity.Error);
 
     internal void Error(string file, string field, string message) => _issues.Add(new(Severity.Error, file, field, message));
     internal void Warn(string file, string field, string message) => _issues.Add(new(Severity.Warning, file, field, message));
