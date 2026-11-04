@@ -1,0 +1,20 @@
+{
+  "id": "mutation/hypertrophy-serum",
+  "display": "Hypertrophy Serum",
+  "description": "Melee weapons deal +20% damage. Firearms deal -8% damage.",
+  "kind": "serum",
+  "strain": "strain:myo",
+  "modifiers": [
+    {
+      "stat": "stat/melee-damage",
+      "op": "flat",
+      "value": 0.2
+    },
+    {
+      "stat": "stat/firearm-damage",
+      "op": "flat",
+      "value": -0.08
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/hypertrophy-serum.md (Proposed). Trade-off."
+}

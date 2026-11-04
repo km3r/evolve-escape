@@ -26,5 +26,6 @@
       "lockoutCap": 0.9
     }
   },
-  "notes": "docs/design/content/characters/overclocked.md (Proposed). Unlockable in M4 (Q-070); unlocked for M1 testing. Heat 2.5-4%/weapon-s, bonus +40-60% at 90%, decay 15-25%/s after 60 f, dash shed 5-8%, vent 36-45 f (cap 45), lockout 300 f at 90%."
+  "notes": "docs/design/content/characters/overclocked.md (Proposed). Unlockable in M4 (Q-070); unlocked for M1 testing. Heat 2.5-4%/weapon-s, bonus +40-60% at 90%, decay 15-25%/s after 60 f, dash shed 5-8%, vent 36-45 f (cap 45), lockout 300 f at 90%.",
+  "strainLean": ["strain:volt", "strain:neural"]
 }

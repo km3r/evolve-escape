@@ -284,7 +284,11 @@ public sealed partial class World
                 _character[p] = content.CharacterIndex(character.Id);
                 _modifiers[p].AddRange(character.Modifiers);
                 _mechanic[p] = content.CharacterMechanic(_character[p]);
-                if (character.ElementFill != null) BuildFill(p, character.ElementFill);
+                if (character.ElementFill != null)
+                {
+                    _fills[p].Add(new FillSource(character.Id, character.ElementFill, null)); // rank 1: the character (§3.3)
+                    RebuildFills(p);
+                }
                 _mechState[p] = Characters.MechanicState.Fresh;
             }
             _weaponSlots[p] = character?.WeaponSlots ?? setup.WeaponSlots;
@@ -499,16 +503,6 @@ public sealed partial class World
 
     private readonly string[][]?[] _filledTags = new string[][]?[SimConstants.MaxPlayers];
 
-    private void BuildFill(int slot, string elementTag)
-    {
-        var filled = new string[_content.WeaponList.Count][];
-        for (int w = 0; w < filled.Length; w++)
-        {
-            string[] tags = _content.WeaponList[w].Tags;
-            filled[w] = Array.Exists(tags, t => _content.ElementForTag(t) != null) ? tags : [.. tags, elementTag];
-        }
-        _filledTags[slot] = filled;
-    }
     public string EnemyDefId(int defIndex) => _content.EnemyList[defIndex].Id;
 
     /// <summary>The frame the camera should show now: it fits every player, from closest zoom to max zoom-out.</summary>
@@ -2626,6 +2620,7 @@ public sealed partial class World
         MixRunHash(ref h);
         MixProgressionHash(ref h);
         MixPickHash(ref h);
+        MixMutationHash(ref h);
         return h;
     }
 

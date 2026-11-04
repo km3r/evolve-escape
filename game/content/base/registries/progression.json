@@ -29,5 +29,11 @@
     "statPickFactor": 0.5,
     "mutationPickFactor": 1.5,
     "min": 1
+  },
+  "mutationOffers": {
+    "serums": 2,
+    "implants": 1,
+    "leanMultiplier": 2.0,
+    "exclusiveMultiplier": 1.5
   }
 }

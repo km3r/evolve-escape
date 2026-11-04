@@ -44,9 +44,8 @@ public sealed partial class World
         if (_offer[slot] is not PickOffer offer) return ActionResult.Fail("no pick waiting");
         if (index < 0 || index >= offer.Cards.Count) return ActionResult.Fail("no such card");
         PickCard card = offer.Cards[index];
-        if (offer.Kind == PickKind.Stat)
-            _modifiers[slot].Add(new ModifierDef { Stat = card.Id, Op = card.Op, Value = card.Value });
-        else return ActionResult.Fail("mutation picks arrive with mutations (M2 Issue 5)");
+        if (offer.Kind == PickKind.Stat) _modifiers[slot].Add(new ModifierDef { Stat = card.Id, Op = card.Op, Value = card.Value });
+        else GiveMutation(slot, card.Id);
         TakePick(slot, offer.Kind);
         _offer[slot] = null;
         RefreshOffer(slot);
@@ -79,8 +78,9 @@ public sealed partial class World
     {
         if (!InBreak || !_active[slot] || _offer[slot] != null || _picks[slot].Count == 0) return;
         PendingPick front = _picks[slot][0];
-        if (front.Kind == PickKind.Stat) _offer[slot] = new PickOffer(PickKind.Stat, front.Level, RollStatCards(slot, front.Level));
-        // Mutation offers: M2 Issue 5.
+        _offer[slot] = front.Kind == PickKind.Stat
+            ? new PickOffer(PickKind.Stat, front.Level, RollStatCards(slot, front.Level))
+            : new PickOffer(PickKind.Mutation, front.Level, RollMutationCards(slot));
     }
 
     /// <summary>3 stat cards, no duplicate stats, tier odds by level, ×lean for the player's character (economy-m2.md §8).</summary>

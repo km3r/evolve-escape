@@ -143,6 +143,23 @@ public sealed class ContentSet
 
     internal void SetStatPicks(StatPickPoolDef pool) => StatPicks = pool;
 
+    private Dictionary<string, MutationDef> _mutations = [];
+    private Dictionary<string, CompiledEffect[]> _mutationEffects = [];
+
+    internal void SetMutations(MutationDef[] mutations, Dictionary<string, CompiledEffect[]> effects)
+    {
+        MutationList = mutations;
+        _mutations = mutations.ToDictionary(m => m.Id);
+        _mutationEffects = effects;
+        _allIds.UnionWith(mutations.Select(m => m.Id));
+    }
+
+    /// <summary>Every mutation, sorted by ID (M2).</summary>
+    public IReadOnlyList<MutationDef> MutationList { get; private set; } = [];
+    public bool HasMutation(string id) => _mutations.ContainsKey(id);
+    public MutationDef Mutation(string id) => _mutations.TryGetValue(id, out MutationDef? m) ? m : throw new KeyNotFoundException($"unknown mutation '{id}'");
+    public IReadOnlyList<CompiledEffect> MutationEffects(string id) => _mutationEffects.TryGetValue(id, out CompiledEffect[]? fx) ? fx : [];
+
     internal void SetRuns(RunDef[] runs)
     {
         RunList = runs;

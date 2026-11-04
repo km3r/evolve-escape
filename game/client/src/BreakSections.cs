@@ -22,10 +22,23 @@ public static class BreakSections
         }
         entries.Add(new BreakEntry($"LEVEL {offer.Level}: choose a {(offer.Kind == PickKind.Stat ? "stat" : "mutation")}"));
         for (int i = 0; i < offer.Cards.Count; i++)
-            entries.Add(new BreakEntry("   " + Describe(w.Content, offer.Cards[i]), new BreakCommand(slot, "action/pick", Index: i)));
+        {
+            PickCard card = offer.Cards[i];
+            string label = offer.Kind == PickKind.Stat ? Describe(w.Content, card) : DescribeMutation(w.Content, card.Id);
+            entries.Add(new BreakEntry("   " + label, new BreakCommand(slot, "action/pick", Index: i)));
+        }
         int cost = w.RerollCost(slot, offer.Kind);
         entries.Add(new BreakEntry($"   Reroll ($ {cost})", new BreakCommand(slot, "action/reroll-pick"), w.Currency(slot) >= cost));
         entries.Add(new BreakEntry(""));
+    }
+
+    /// <summary>"Adrenal Serum (serum · Myo): +15% attack speed, +5% move speed."</summary>
+    public static string DescribeMutation(ContentSet content, string id)
+    {
+        MutationDef m = content.Mutation(id);
+        string strain = m.Strain.Split(':')[1];
+        string kind = m.Kind == MutationKind.Serum ? "serum" : m.Slot!.Split(':')[1] + " implant";
+        return $"{m.Display} ({kind} · {char.ToUpperInvariant(strain[0])}{strain[1..]}): {m.Description}";
     }
 
     /// <summary>"+8% Attack speed  (II)": the stat's own format (percent stats are fractions in data).</summary>

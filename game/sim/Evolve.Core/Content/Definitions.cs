@@ -234,6 +234,46 @@ public sealed record ItemDef
     public string? Notes { get; init; }
 }
 
+// ---------------------------------------------------------------- mutations (M2 Issue 5)
+
+public enum MutationKind { Serum, Implant }
+
+/// <summary>
+/// <c>mutations/&lt;name&gt;.json</c> (progression.md §3): a serum (stacks without limit) or an implant (one per body
+/// slot, Issue 6). Every mutation has exactly one strain. Effects use the item effect model.
+/// </summary>
+public sealed record MutationDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The card text.</summary>
+    public string Description { get; init; } = "";
+    public required MutationKind Kind { get; init; }
+    /// <summary>Its one <c>strain:</c> tag.</summary>
+    public required string Strain { get; init; }
+    /// <summary>Implants: the <c>slot:</c> tag of the body slot it fills.</summary>
+    public string? Slot { get; init; }
+    /// <summary>Extra tags (e.g. <c>effect:bridge</c>).</summary>
+    public string[] Tags { get; init; } = [];
+    public ModifierDef[] Modifiers { get; init; } = [];
+    public EffectDef[] Effects { get; init; } = [];
+    /// <summary>An element fill for element-less weapons matching the filter (progression.md §3.3).</summary>
+    public ElementFillDef? Fill { get; init; }
+    /// <summary>Only this character is offered it (and with a higher weight).</summary>
+    public string? Exclusive { get; init; }
+    /// <summary>Offer weight (rare mutations below 1).</summary>
+    public float Weight { get; init; } = 1f;
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record ElementFillDef
+{
+    /// <summary>An <c>element:</c> tag.</summary>
+    public required string Element { get; init; }
+    public TagFilterDef? Filter { get; init; }
+}
+
 // ---------------------------------------------------------------- characters (M1 Issue 18)
 
 /// <summary>
@@ -259,6 +299,8 @@ public sealed record CharacterDef
     public CharacterMechanicDef? Mechanic { get; init; }
     /// <summary>Element fill (progression.md §3.3): element-less weapons of this player get this element tag (M1 Issue 20).</summary>
     public string? ElementFill { get; init; }
+    /// <summary>Strain tags (<c>strain:…</c>) this character's mutation offers lean toward (economy-m2.md §6).</summary>
+    public string[] StrainLean { get; init; } = [];
     /// <summary>False = locked (unlocks arrive in M4); locked characters don't appear in select.</summary>
     public bool Unlocked { get; init; } = true;
     public bool Override { get; init; }
@@ -670,6 +712,8 @@ public sealed record ProgressionRulesDef
     public int MaxFloorPickups { get; init; } = 150;
     /// <summary>Reroll costs for picks and the shop (economy-m2.md §5).</summary>
     public RerollRulesDef Rerolls { get; init; } = new();
+    /// <summary>How mutation offers are built (economy-m2.md §6).</summary>
+    public MutationOfferRulesDef MutationOffers { get; init; } = new();
     public string? Notes { get; init; }
 }
 
@@ -686,6 +730,15 @@ public sealed record RerollRulesDef
     public float StatPickFactor { get; init; } = 0.5f;
     public float MutationPickFactor { get; init; } = 1.5f;
     public int Min { get; init; } = 1;
+}
+
+/// <summary>Mutation offers: serum and implant cards per offer, lean and exclusive weights.</summary>
+public sealed record MutationOfferRulesDef
+{
+    public int Serums { get; init; } = 2;
+    public int Implants { get; init; } = 1;
+    public float LeanMultiplier { get; init; } = 2f;
+    public float ExclusiveMultiplier { get; init; } = 1.5f;
 }
 
 /// <summary><c>registries/stat-picks.json</c>: the odd-level stat cards (economy-m2.md §8). Later packs replace it.</summary>

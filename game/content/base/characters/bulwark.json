@@ -10,5 +10,6 @@
     { "stat": "stat/threat", "op": "flat", "value": 1.5 },
     { "stat": "stat/move-speed", "op": "flat", "value": -0.06 }
   ],
-  "notes": "docs/design/content/characters/bulwark.md (Proposed): armor +5..+7, Threat +100..+200% (1 point = +100%), move -5..-8%. Threat DR = min(30%, 10% per point) -> 15%."
+  "notes": "docs/design/content/characters/bulwark.md (Proposed): armor +5..+7, Threat +100..+200% (1 point = +100%), move -5..-8%. Threat DR = min(30%, 10% per point) -> 15%.",
+  "strainLean": ["strain:myo"]
 }

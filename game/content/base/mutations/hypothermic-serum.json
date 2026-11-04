@@ -1,0 +1,25 @@
+{
+  "id": "mutation/hypothermic-serum",
+  "display": "Hypothermic Serum",
+  "description": "Cryo weapons deal +15% damage. -4% move speed.",
+  "kind": "serum",
+  "strain": "strain:cryo",
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.15,
+      "filter": {
+        "all": [
+          "element:cryo"
+        ]
+      }
+    },
+    {
+      "stat": "stat/move-speed",
+      "op": "flat",
+      "value": -0.04
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/hypothermic-serum.md (Proposed). Trade-off. Percent player stats use flat (they sum; 'increased' is the damage pool only)."
+}

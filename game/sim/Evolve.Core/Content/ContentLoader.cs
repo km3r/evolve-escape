@@ -45,6 +45,7 @@ public static class ContentLoader
         ["characters"] = "character",
         ["elite-traits"] = "elite-trait",
         ["runs"] = "run",
+        ["mutations"] = "mutation",
     };
 
     /// <summary>Stat roles the damage formula can't work without.</summary>
@@ -86,6 +87,8 @@ public static class ContentLoader
         var traitFiles = new Dictionary<string, string>();
         var runs = new SortedDictionary<string, RunDef>(StringComparer.Ordinal);
         var runFiles = new Dictionary<string, string>();
+        var mutations = new SortedDictionary<string, MutationDef>(StringComparer.Ordinal);
+        var mutationFiles = new Dictionary<string, string>();
         var statDefs = new List<(StatDef Stat, string File)>();
         var damageRules = new DamageRulesDef();
         var statusDefs = new List<(StatusDef Status, string File)>();
@@ -237,6 +240,9 @@ public static class ContentLoader
                         case "run":
                             AddItem(Read<RunDef>(file, root, report), r => r.Id, r => r.Override, expectedId, rel, runs, runFiles, report);
                             break;
+                        case "mutation":
+                            AddItem(Read<MutationDef>(file, root, report), m => m.Id, m => m.Override, expectedId, rel, mutations, mutationFiles, report);
+                            break;
                     }
                 }
             }
@@ -258,6 +264,7 @@ public static class ContentLoader
         knownIds.UnionWith(items.Keys);
         knownIds.UnionWith(characters.Keys);
         knownIds.UnionWith(traits.Keys);
+        knownIds.UnionWith(mutations.Keys);
         var effects = new Dictionary<string, CompiledEffect[]>();
         int nextEffectKey = 0;
         var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report);
@@ -293,6 +300,15 @@ public static class ContentLoader
         if (!tags.Contains(combat.EliteTag)) report.Error("registries/combat.json", "eliteTag", $"unknown tag '{combat.EliteTag}'");
         foreach (CharacterDef c in characters.Values) ValidateCharacter(c, characterFiles[c.Id], tags, stats, weapons, elements, report);
         foreach (RunDef r in runs.Values) ValidateRun(r, runFiles[r.Id], waves, arenas, report);
+        var mutationEffects = new Dictionary<string, CompiledEffect[]>();
+        foreach (MutationDef m in mutations.Values)
+        {
+            ValidateMutation(m, mutationFiles[m.Id], tags, stats, characters, report);
+            mutationEffects[m.Id] = CompileEffects(m.Effects, m.Id, mutationFiles[m.Id], effectCtx, ref nextEffectKey);
+        }
+        foreach (CharacterDef c in characters.Values)
+            foreach (string s in c.StrainLean)
+                if (!s.StartsWith("strain:", StringComparison.Ordinal) || !tags.Contains(s)) report.Error(characterFiles[c.Id], "strainLean", $"'{s}' is not a strain tag");
         ValidateStatPicks(statPicks, statPicksFile, stats, characters, report);
 
         if (report.HasErrors) return new LoadResult(null, report);
@@ -304,6 +320,7 @@ public static class ContentLoader
         set.SetRuns(runs.Values.ToArray());
         set.SetProgression(progression);
         set.SetStatPicks(statPicks);
+        set.SetMutations(mutations.Values.ToArray(), mutationEffects);
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
@@ -813,6 +830,20 @@ public static class ContentLoader
         if (!(r.CollectRadius > 0f) || r.MagnetRadius < r.CollectRadius || r.MagnetSpeed < 0f) report.Error(file, "magnetRadius", "collectRadius > 0, magnetRadius >= collectRadius, magnetSpeed >= 0");
         if (r.MaxFloorPickups < 1) report.Error(file, "maxFloorPickups", "must be >= 1");
         if (r.XpPerThreat < 0f || r.CurrencyPerThreat < 0f || r.EliteRewardMultiplier < 0f) report.Error(file, "xpPerThreat", "rewards must be >= 0");
+    }
+
+    private static void ValidateMutation(MutationDef m, string file, TagRegistry tags, Stats.StatRegistry stats, SortedDictionary<string, CharacterDef> characters, ValidationReport report)
+    {
+        ValidateTags(m.Tags, file, tags, report);
+        if (!m.Strain.StartsWith("strain:", StringComparison.Ordinal) || !tags.Contains(m.Strain)) report.Error(file, "strain", $"'{m.Strain}' is not a strain tag");
+        if (m.Kind == MutationKind.Implant && (m.Slot == null || !m.Slot.StartsWith("slot:", StringComparison.Ordinal) || !tags.Contains(m.Slot)))
+            report.Error(file, "slot", "an implant needs a slot: tag (slot:head, slot:arms, slot:torso, slot:legs)");
+        if (m.Kind == MutationKind.Serum && m.Slot != null) report.Error(file, "slot", "serums have no body slot");
+        ValidateModifiers(m.Modifiers, "modifiers", file, tags, stats, report);
+        if (m.Fill != null && (!m.Fill.Element.StartsWith("element:", StringComparison.Ordinal) || !tags.Contains(m.Fill.Element)))
+            report.Error(file, "fill.element", $"'{m.Fill.Element}' is not an element tag");
+        if (m.Exclusive != null && !characters.ContainsKey(m.Exclusive)) report.Error(file, "exclusive", $"unknown character '{m.Exclusive}'");
+        if (!(m.Weight > 0f)) report.Error(file, "weight", "must be > 0");
     }
 
     private static void ValidateStatPicks(StatPickPoolDef pool, string file, Stats.StatRegistry stats, SortedDictionary<string, CharacterDef> characters, ValidationReport report)

@@ -118,6 +118,14 @@ public static class DebugConsole
             return new DebugResult(true, string.Create(CultureInfo.InvariantCulture,
                 $"P{s + 1}: level {world.Level(s)}, xp {world.Xp(s):0.#}/{world.XpToNext(s):0}, currency {world.Currency(s)}"));
         }
+        if (t.Length >= 3 && t[1] == "mutation")
+        {
+            string mid = t[2].Contains('/') ? t[2] : "mutation/" + t[2];
+            if (!world.Content.HasMutation(mid)) return Fail($"unknown mutation '{t[2]}'");
+            if (!TrySlot(world, t, 3, out int ms, out string? merr)) return Fail(merr!);
+            world.GiveMutation(ms, mid);
+            return new DebugResult(true, $"P{ms + 1} got {mid}");
+        }
         if (t.Length < 3 || (t[1] != "weapon" && t[1] != "item")) return Fail("give weapon <id> [slot] | give item <id> [slot] | give xp <n> [slot] | give currency <n> [slot]");
         string kind = t[1];
         string id = t[2].Contains('/') ? t[2] : kind + "/" + t[2];
