@@ -511,7 +511,13 @@ public partial class Main : Node3D
         GD.Print($"{(killsOk ? "PASS" : "FAIL")}  content round-trip: P1 killed {kills}/{setup.Enemies.Length} crawlers");
         GD.Print($"{(verify.Ok ? "PASS" : "FAIL")}  {verify}");
         bool renderOk = SelfTestRender(content);
-        bool ok = killsOk && verify.Ok && renderOk;
+
+        // Presentation data (Issue 24): a missing model falls back to greybox with a warning, never an error.
+        var pres = new Presentation();
+        pres.Add(new PresentationEntry { Id = "enemy/brute", Model = "res://art/missing/brute.glb" });
+        bool fallbackOk = pres.MeshFor("enemy/brute") == null && pres.MeshFor("enemy/brute") == null && pres.Warnings.Count == 1;
+        GD.Print($"{(fallbackOk ? "PASS" : "FAIL")}  presentation: a missing model draws greybox with one warning");
+        bool ok = killsOk && verify.Ok && renderOk && fallbackOk;
         GD.Print(ok ? "SELFTEST PASS" : "SELFTEST FAIL");
         return ok ? 0 : 1;
     }

@@ -62,6 +62,17 @@ public sealed class WorldView
     /// <summary>Hit feedback and sounds (presentation only, M1 Issue 23).</summary>
     public Feedback Feedback { get; }
 
+    /// <summary>Models by content ID (presentation data, Issue 24); null entries draw greybox.</summary>
+    public Presentation Presentation { get; }
+
+    private readonly Mesh?[] _enemyModel;
+    private readonly Mesh?[] _weaponModel;
+    private Mesh _weaponGreybox = null!;
+    private readonly Mesh?[] _playerGreybox = new Mesh?[SimConstants.MaxPlayers];
+    private readonly Material?[] _playerGreyboxMat = new Material?[SimConstants.MaxPlayers];
+    private readonly float[] _bodyScale = [1f, 1f, 1f, 1f];
+    private readonly Dictionary<int, List<MeshInstance3D>> _modelEnemies = [];
+
     private readonly Dictionary<int, (float X, float Y, float Phase)> _stopPose = [];
     private StandardMaterial3D? _hurtOverlay;
 
@@ -69,6 +80,11 @@ public sealed class WorldView
     {
         _root = root;
         Feedback = new Feedback(root, content);
+        Presentation = Presentation.Load(ContentPaths.ContentRoot());
+        _enemyModel = new Mesh?[content.EnemyList.Count];
+        for (int d = 0; d < _enemyModel.Length; d++) _enemyModel[d] = Presentation.MeshFor(content.EnemyList[d].Id);
+        _weaponModel = new Mesh?[content.WeaponList.Count];
+        for (int w = 0; w < _weaponModel.Length; w++) _weaponModel[w] = Presentation.MeshFor(content.WeaponList[w].Id);
         _content = content;
         _rules = new CameraRules(content.Camera);
 
@@ -122,6 +138,7 @@ public sealed class WorldView
             _weaponAimed[w] = _weaponHeld[w];
         }
         var weaponMesh = new BoxMesh { Size = new Vector3(0.18f, 0.18f, 0.6f) };
+        _weaponGreybox = weaponMesh;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             for (int i = 0; i < _weapons.GetLength(1); i++)
             {
@@ -521,6 +538,27 @@ public sealed class WorldView
         }
     }
 
+    private readonly Dictionary<List<MeshInstance3D>, int> _modelUsed = [];
+
+    private void PlaceModelEnemy(in EnemyState e, float cx, float cy, float fx, float fz, float sc)
+    {
+        if (!_modelEnemies.TryGetValue(e.Def, out List<MeshInstance3D>? pool)) _modelEnemies[e.Def] = pool = [];
+        int used = _modelUsed.GetValueOrDefault(pool);
+        if (used == pool.Count)
+        {
+            var node = new MeshInstance3D { Mesh = _enemyModel[e.Def] };
+            _root.AddChild(node);
+            pool.Add(node);
+        }
+        MeshInstance3D m = pool[used];
+        _modelUsed[pool] = used + 1;
+        PresentationEntry entry = Presentation.Entry(_content.EnemyList[e.Def].Id)!;
+        float s = sc * entry.Scale;
+        m.Visible = true;
+        m.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)).Scaled(new Vector3(s, s, s)),
+                                      new Vector3(cx, entry.YOffset, -cy));
+    }
+
     private readonly List<MeshInstance3D> _spawnMarks = [];
     private StandardMaterial3D? _spawnMarkMat;
 
@@ -614,6 +652,17 @@ public sealed class WorldView
         _coreMats.Clear();
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             _fillCore[p] = w.IsActive(p) && w.Character(p)?.ElementFill is string tag && _content.ElementForTag(tag) is ElementDef el ? new Color(el.Color) : null;
+        // Character models (presentation data); the greybox capsule otherwise.
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            _playerGreybox[p] ??= _players[p].Mesh;
+            _playerGreyboxMat[p] ??= _players[p].MaterialOverride;
+            string? id = w.IsActive(p) ? w.Character(p)?.Id : null;
+            Mesh? model = id != null ? Presentation.MeshFor(id) : null;
+            _players[p].Mesh = model ?? _playerGreybox[p];
+            _players[p].MaterialOverride = model == null ? _playerGreyboxMat[p] : null;
+            _bodyScale[p] = model != null && id != null ? Presentation.Entry(id)!.Scale : 1f;
+        }
     }
 
     private StandardMaterial3D DroneMaterial(int owner)
@@ -740,7 +789,7 @@ public sealed class WorldView
             bool isOut = w.IsOut(p);
             body.Position = new Vector3(Lerp(px, x, a), isOut ? 0.2f : 0.85f, -Lerp(py, y, a));
             // Flattened while out; stretched and see-through-ish while dashing (greybox dash read).
-            body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : w.IsDashing(p) ? new Vector3(0.8f, 0.85f, 1.4f) : Vector3.One;
+            body.Scale = (isOut ? new Vector3(1f, 0.2f, 1f) : w.IsDashing(p) ? new Vector3(0.8f, 0.85f, 1.4f) : Vector3.One) * _bodyScale[p];
             body.Transparency = w.IFrames(p) > 0 ? 0.35f : 0f;
             _hurtOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 0.25f, 0.25f, 0.65f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
             body.MaterialOverlay = _time < Feedback.HurtUntil[p] ? _hurtOverlay : null; // hurt flash
@@ -777,7 +826,9 @@ public sealed class WorldView
                 m.Visible = i < count;
                 if (!m.Visible) continue;
                 WeaponSlot slot = w.WeaponAt(p, i);
-                m.MaterialOverride = _weaponMats[slot.Weapon];
+                Mesh? model = _weaponModel[slot.Weapon];
+                m.Mesh = model ?? _weaponGreybox;
+                m.MaterialOverride = model == null ? _weaponMats[slot.Weapon] : null; // a model keeps its own materials
                 Vector3 dir;
                 Vector3 pos;
                 if (_weaponHeld[slot.Weapon])
@@ -851,6 +902,12 @@ public sealed class WorldView
             int o = i * EnemyStride;
             float sc = _enemyScale[e.Def] * (e.Elite >= 0 ? _content.Combat.EliteScale : 1f); // mesh radius 0.4 → the enemy's own
             // Basis columns: X = (fz, 0, -fx), Y = up, Z = forward (fx, 0, fz), all scaled; written row by row.
+            if (_enemyModel[e.Def] != null)
+            {
+                // A model enemy draws as its own node (few on screen: the Brute in M1); the crowd instance is hidden.
+                PlaceModelEnemy(e, cx, cy, fx, fz, sc);
+                sc = 0f;
+            }
             b[o + 0] = fz * sc; b[o + 1] = 0f; b[o + 2] = fx * sc; b[o + 3] = cx;
             b[o + 4] = 0f; b[o + 5] = sc; b[o + 6] = 0f; b[o + 7] = EnemyHeight * sc;
             b[o + 8] = -fx * sc; b[o + 9] = 0f; b[o + 10] = fz * sc; b[o + 11] = -cy;
@@ -867,6 +924,11 @@ public sealed class WorldView
             b[o + 19] = 0f;
         }
         RenderingServer.MultimeshSetBuffer(_enemyMM.GetRid(), b);
+        foreach (List<MeshInstance3D> pool in _modelEnemies.Values)
+        {
+            for (int k = _modelUsed.GetValueOrDefault(pool); k < pool.Count; k++) pool[k].Visible = false;
+        }
+        _modelUsed.Clear();
         RenderEliteRings(w, a);
         RenderSpawnMarkers(w);
         _enemyMM.VisibleInstanceCount = n;
