@@ -41,6 +41,7 @@ public static class ContentLoader
         ["items"] = "item",
         ["waves"] = "wave",
         ["arenas"] = "arena",
+        ["characters"] = "character",
     };
 
     /// <summary>Stat roles the damage formula can't work without.</summary>
@@ -76,6 +77,8 @@ public static class ContentLoader
         var reactionDefs = new List<(ReactionDef Reaction, string File)>();
         var arenas = new SortedDictionary<string, ArenaDef>(StringComparer.Ordinal);
         var arenaFiles = new Dictionary<string, string>();
+        var characters = new SortedDictionary<string, CharacterDef>(StringComparer.Ordinal);
+        var characterFiles = new Dictionary<string, string>();
         var statDefs = new List<(StatDef Stat, string File)>();
         var damageRules = new DamageRulesDef();
         var statusDefs = new List<(StatusDef Status, string File)>();
@@ -201,6 +204,9 @@ public static class ContentLoader
                         case "arena":
                             AddItem(Read<ArenaDef>(file, root, report), a => a.Id, a => a.Override, expectedId, rel, arenas, arenaFiles, report);
                             break;
+                        case "character":
+                            AddItem(Read<CharacterDef>(file, root, report), c => c.Id, c => c.Override, expectedId, rel, characters, characterFiles, report);
+                            break;
                     }
                 }
             }
@@ -220,6 +226,7 @@ public static class ContentLoader
         knownIds.UnionWith(weapons.Keys);
         knownIds.UnionWith(enemies.Keys);
         knownIds.UnionWith(items.Keys);
+        knownIds.UnionWith(characters.Keys);
         var effects = new Dictionary<string, CompiledEffect[]>();
         int nextEffectKey = 0;
         var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report);
@@ -251,11 +258,14 @@ public static class ContentLoader
             effects[i.Id] = CompileEffects(i.Effects, i.Id, itemFiles[i.Id], effectCtx, ref nextEffectKey);
         }
 
+        foreach (CharacterDef c in characters.Values) ValidateCharacter(c, characterFiles[c.Id], tags, stats, weapons, elements, report);
+
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
         var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs));
         set.SetBehaviours(behaviours.ToArray());
         set.SetReactions(reactions);
+        set.SetCharacters(characters.Values.ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
     }
@@ -680,6 +690,28 @@ public static class ContentLoader
         ValidateTags(item.Tags, file, tags, report);
         if (item.Price < 0) report.Error(file, "price", "must be >= 0");
         ValidateModifiers(item.Modifiers, "modifiers", file, tags, stats, report);
+    }
+
+    private static void ValidateCharacter(CharacterDef c, string file, TagRegistry tags, Stats.StatRegistry stats,
+                                          SortedDictionary<string, WeaponDef> weapons, List<ElementDef> elements, ValidationReport report)
+    {
+        if (string.IsNullOrWhiteSpace(c.Display)) report.Error(file, "display", "must not be empty");
+        if (string.IsNullOrWhiteSpace(c.Role)) report.Error(file, "role", "must not be empty");
+        if (c.WeaponSlots is < 1 or > 8) report.Error(file, "weaponSlots", "must be 1-8");
+        if (c.StartingWeapons.Length == 0) report.Error(file, "startingWeapons", "needs at least one weapon");
+        if (c.StartingWeapons.Length > c.WeaponSlots)
+            report.Error(file, "startingWeapons", $"{c.StartingWeapons.Length} weapons don't fit in {c.WeaponSlots} weapon slots");
+        ValidateModifiers(c.Modifiers, "modifiers", file, tags, stats, report);
+        CheckFilterTags(c.CannotUse, "cannotUse", file, tags, report);
+        for (int i = 0; i < c.StartingWeapons.Length; i++)
+        {
+            string id = c.StartingWeapons[i];
+            if (!weapons.TryGetValue(id, out WeaponDef? w)) report.Error(file, $"startingWeapons[{i}]", $"unknown weapon '{id}'");
+            else if (w.Tags.FirstOrDefault(c.CannotUse.Contains) is string banned)
+                report.Error(file, $"startingWeapons[{i}]", $"'{id}' carries '{banned}', which this character can't use");
+        }
+        if (c.ElementFill != null && !elements.Any(e => e.Tag == c.ElementFill))
+            report.Error(file, "elementFill", $"'{c.ElementFill}' is not an element tag (registries/elements.json)");
     }
 
     private static void ValidateModifiers(ModifierDef[] mods, string field, string file, TagRegistry tags, Stats.StatRegistry stats, ValidationReport report)

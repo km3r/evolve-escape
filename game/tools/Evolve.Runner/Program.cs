@@ -12,7 +12,7 @@ using Evolve.Core.Simulation;
 //   evolve-runner validate [--content <dir>]          list every content error and warning (exit 1 on errors)
 //   evolve-runner smoke  [--content <dir>]            load content, run the crawler-ring scene, verify its replay
 //   evolve-runner replay <file> [--content <dir>]     re-simulate a replay and check every checkpoint hash
-//   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id>] [--budget-ms X] [--report <md>]
+//   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id>] [--character <id> [--keep-weapons]] [--budget-ms X] [--report <md>]
 //                                                    bots play the wave once per seed; per-run table + summary
 //   evolve-runner golden [--update]                  compare the fixed scenario's hash with game/tools/golden-hash.txt
 // Exit codes: 0 ok, 1 check failed (or budget breach), 2 bad content or arguments, 3 sim crash (bundle written).
@@ -39,7 +39,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id>] [--budget-ms X] [--report <md>] | golden [--update]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id>] [--character <id> [--keep-weapons]] [--budget-ms X] [--report <md>] | golden [--update]   (all take --content <dir>)");
     return code;
 }
 
@@ -112,6 +112,15 @@ static int RunBots(string[] args)
         if (Opt(args, "--first-seed") is string first) o = o with { FirstSeed = ulong.Parse(first, System.Globalization.CultureInfo.InvariantCulture) };
         if (Opt(args, "--budget-ms") is string budget) o = o with { BudgetMsPerTick = double.Parse(budget, System.Globalization.CultureInfo.InvariantCulture) };
         if (Opt(args, "--wave") is string wave) o = o with { Wave = wave };
+        if (Opt(args, "--character") is string character)
+        {
+            if (!content.HasCharacter(character))
+            {
+                Console.Error.WriteLine($"unknown character '{character}'");
+                return 2;
+            }
+            o = o with { Character = character, Weapons = Array.IndexOf(args, "--keep-weapons") >= 0 ? o.Weapons : null };
+        }
     }
     catch (FormatException)
     {

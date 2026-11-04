@@ -11,8 +11,14 @@ public sealed record WorldSetup
     /// <summary>Active player slots (1–4). The world always has four slots.</summary>
     public required int PlayerCount { get; init; }
 
-    /// <summary>One starting weapon ID per active slot (index = slot).</summary>
-    public required string[] PlayerWeapons { get; init; }
+    /// <summary>
+    /// One starting weapon ID per active slot (index = slot). A missing or empty entry means the character's starting
+    /// weapons (<see cref="PlayerCharacters"/>).
+    /// </summary>
+    public string[] PlayerWeapons { get; init; } = [];
+
+    /// <summary>One character ID per slot (<c>character/…</c>, index = slot). Missing or empty = no character (base stats).</summary>
+    public string[] PlayerCharacters { get; init; } = [];
 
     /// <summary>
     /// Full starting loadouts per slot (index = slot), up to <see cref="WeaponSlots"/> weapons each. When a slot has an
@@ -20,7 +26,7 @@ public sealed record WorldSetup
     /// </summary>
     public string[][] PlayerLoadouts { get; init; } = [];
 
-    /// <summary>Weapon slots per player (design: 4 base slots; characters change it from M1 Issue 18).</summary>
+    /// <summary>Weapon slots per player without a character (design: 4 base slots). A character sets its own.</summary>
     public int WeaponSlots { get; init; } = 4;
 
     /// <summary>Starting items per slot (index = slot). Missing entries mean no items.</summary>

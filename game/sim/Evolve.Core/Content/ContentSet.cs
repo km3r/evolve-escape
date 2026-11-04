@@ -84,11 +84,28 @@ public sealed class ContentSet
         ids.UnionWith(WaveTypes.Select(t => t.Id));
         ids.UnionWith(waves.Select(w => w.Def.Id));
         ids.UnionWith(arenas.Keys);
-        AllIds = ids;
+        _allIds = ids;
     }
 
-    /// <summary>Every content and registry ID that loaded (weapons, enemies, items, statuses, elements, stats, waves, wave types).</summary>
-    public IReadOnlySet<string> AllIds { get; }
+    private readonly HashSet<string> _allIds;
+
+    /// <summary>Every content and registry ID that loaded (weapons, enemies, items, characters, statuses, elements, stats, waves, wave types).</summary>
+    public IReadOnlySet<string> AllIds => _allIds;
+
+    private Dictionary<string, int> _characterIndex = [];
+
+    internal void SetCharacters(CharacterDef[] characters)
+    {
+        CharacterList = characters;
+        _characterIndex = characters.Select((c, i) => (c.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        _allIds.UnionWith(characters.Select(c => c.Id));
+    }
+
+    /// <summary>Every character, sorted by ID (character select lists the unlocked ones).</summary>
+    public IReadOnlyList<CharacterDef> CharacterList { get; private set; } = [];
+    public bool HasCharacter(string id) => _characterIndex.ContainsKey(id);
+    public CharacterDef Character(string id) => _characterIndex.TryGetValue(id, out int i) ? CharacterList[i] : throw new KeyNotFoundException($"unknown character '{id}'");
+    internal int CharacterIndex(string id) => _characterIndex.TryGetValue(id, out int i) ? i : throw new KeyNotFoundException(id);
 
     /// <summary>True if any loaded content or registry entry has this ID. Saves use it to skip removed content.</summary>
     public bool Contains(string id) => AllIds.Contains(id);

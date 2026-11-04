@@ -20,8 +20,13 @@ public sealed record BotRunOptions
     public string Wave { get; init; } = "wave/placeholder-survive";
     /// <summary>The arena; null = the open floor.</summary>
     public string? Arena { get; init; } = "arena/cellblock-a";
-    /// <summary>The loadout every bot starts with (up to the weapon slots). Default: Flare Pistol + Security SMG.</summary>
-    public string[] Weapons { get; init; } = ["weapon/flare-pistol", "weapon/security-smg"];
+    /// <summary>
+    /// The loadout every bot starts with (up to the weapon slots). Default: Flare Pistol + Security SMG. Null = the
+    /// character's starting weapons (needs <see cref="Character"/>).
+    /// </summary>
+    public string[]? Weapons { get; init; } = ["weapon/flare-pistol", "weapon/security-smg"];
+    /// <summary>The character every bot plays (<c>character/…</c>); null = none (base stats).</summary>
+    public string? Character { get; init; }
     public string[][] Items { get; init; } = [];
     /// <summary>A run breaches the budget if its p99 sim time per tick exceeds this.</summary>
     public double BudgetMsPerTick { get; init; } = 4.0;
@@ -89,8 +94,8 @@ public static class BotRunner
     public static WorldSetup SetupFor(BotRunOptions o, ulong seed) => new()
     {
         PlayerCount = o.Players,
-        PlayerWeapons = Enumerable.Repeat(o.Weapons[0], o.Players).ToArray(),
-        PlayerLoadouts = Enumerable.Repeat(o.Weapons, o.Players).ToArray(),
+        PlayerLoadouts = o.Weapons != null ? Enumerable.Repeat(o.Weapons, o.Players).ToArray() : [],
+        PlayerCharacters = o.Character != null ? Enumerable.Repeat(o.Character, o.Players).ToArray() : [],
         PlayerItems = o.Items,
         Wave = o.Wave,
         Arena = o.Arena,

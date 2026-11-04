@@ -35,6 +35,8 @@ public struct EnemyState
     public int StunTicks;
     /// <summary>The status that froze it, the freeze's length, the re-freeze minimum, and the lockout left (§4.4).</summary>
     internal int FreezeStatus, FreezeLength, RefreezeMin, FreezeLockout;
+    /// <summary>The player slot this enemy targets (-1 = none yet); re-picked by Threat every few ticks.</summary>
+    public int Target;
     /// <summary>Armor break (Thermal shock): flat armor removed while it lasts, strongest only.</summary>
     public float ArmorBreak;
     internal int ArmorBreakTicks;
@@ -56,6 +58,9 @@ public struct EnemyState
 /// <see cref="Fallback"/> (auto targeting at the fallback rate, no unique effects).
 /// </summary>
 public enum AimState : byte { Fallback, Aiming, Grace, Focus }
+
+/// <summary>How one damage instance on a player resolved (interactions.md §5.10): raw amount, armor and Threat reductions, the clamped total, and HP lost.</summary>
+public sealed record PlayerDamageTaken(float Raw, float ArmorReduction, float ThreatReduction, float TotalReduction, float Dealt, int SourceEnemy, bool Targeted);
 
 /// <summary>One weapon in a player's loadout.</summary>
 public struct WeaponSlot
@@ -144,6 +149,9 @@ public sealed class World
     private readonly bool[] _active = new bool[SimConstants.MaxPlayers];
     private readonly bool[] _out = new bool[SimConstants.MaxPlayers];
     private readonly bool[] _god = new bool[SimConstants.MaxPlayers];
+    private readonly int[] _character = [-1, -1, -1, -1];
+    private readonly int[] _weaponSlots = new int[SimConstants.MaxPlayers];
+    private readonly PlayerDamageTaken?[] _lastTaken = new PlayerDamageTaken?[SimConstants.MaxPlayers];
     private readonly float[] _hp = new float[SimConstants.MaxPlayers];
     private readonly AimState[] _aim = new AimState[SimConstants.MaxPlayers];
     private readonly float[] _aimX = new float[SimConstants.MaxPlayers];
@@ -216,8 +224,6 @@ public sealed class World
         Setup = setup;
         if (setup.PlayerCount < 1 || setup.PlayerCount > SimConstants.MaxPlayers)
             throw new ArgumentOutOfRangeException(nameof(setup), "PlayerCount must be 1-4");
-        if (setup.PlayerWeapons.Length < setup.PlayerCount)
-            throw new ArgumentException("need one starting weapon per active player", nameof(setup));
 
         Rng = new RngStreams(setup.Seed);
         _runner = new EffectRunner(this);
@@ -253,12 +259,24 @@ public sealed class World
         for (int p = 0; p < setup.PlayerCount; p++)
         {
             _active[p] = true;
-            string[] start = p < setup.PlayerLoadouts.Length && setup.PlayerLoadouts[p].Length > 0 ? setup.PlayerLoadouts[p] : [setup.PlayerWeapons[p]];
-            if (start.Length > setup.WeaponSlots)
-                throw new ArgumentException($"slot {p} starts with {start.Length} weapons but has {setup.WeaponSlots} weapon slots", nameof(setup));
+            CharacterDef? character = null;
+            if (p < setup.PlayerCharacters.Length && !string.IsNullOrEmpty(setup.PlayerCharacters[p]))
+            {
+                if (!content.HasCharacter(setup.PlayerCharacters[p])) throw new ArgumentException($"unknown character '{setup.PlayerCharacters[p]}' for slot {p}", nameof(setup));
+                character = content.Character(setup.PlayerCharacters[p]);
+                _character[p] = content.CharacterIndex(character.Id);
+                _modifiers[p].AddRange(character.Modifiers);
+            }
+            _weaponSlots[p] = character?.WeaponSlots ?? setup.WeaponSlots;
+            string[] start = p < setup.PlayerLoadouts.Length && setup.PlayerLoadouts[p].Length > 0 ? setup.PlayerLoadouts[p]
+                : p < setup.PlayerWeapons.Length && !string.IsNullOrEmpty(setup.PlayerWeapons[p]) ? [setup.PlayerWeapons[p]]
+                : character?.StartingWeapons ?? throw new ArgumentException($"slot {p} has no starting weapon and no character", nameof(setup));
+            if (start.Length > _weaponSlots[p])
+                throw new ArgumentException($"slot {p} starts with {start.Length} weapons but has {_weaponSlots[p]} weapon slots", nameof(setup));
             foreach (string w in start)
             {
                 if (!content.HasWeapon(w)) throw new ArgumentException($"unknown weapon '{w}' for slot {p}", nameof(setup));
+                if (WhyCannotHold(p, w) is string why) throw new ArgumentException(why, nameof(setup));
                 _loadout[p].Add(new WeaponSlot { Weapon = content.WeaponIndex(w), AimX = 0f, AimY = 1f });
             }
             (float sx, float sy) = _arena.Resolve(_arena.PlayerSpawn(p).X, _arena.PlayerSpawn(p).Y, PlayerRadius);
@@ -293,7 +311,7 @@ public sealed class World
     public bool AddWeapon(int slot, string weaponId)
     {
         if (!_active[slot]) throw new ArgumentException($"slot {slot} is not active", nameof(slot));
-        if (_loadout[slot].Count >= Setup.WeaponSlots) return false;
+        if (_loadout[slot].Count >= _weaponSlots[slot] || WhyCannotHold(slot, weaponId) != null) return false;
         _loadout[slot].Add(new WeaponSlot { Weapon = _content.WeaponIndex(weaponId), AimX = 0f, AimY = 1f });
         return true;
     }
@@ -312,8 +330,26 @@ public sealed class World
     /// <summary>One of a player's weapons (index 0-based, in slot order).</summary>
     public WeaponSlot WeaponAt(int slot, int index) => _loadout[slot][index];
 
-    /// <summary>The player's weapon slots (characters change it later).</summary>
-    public int WeaponSlotCount => Setup.WeaponSlots;
+    /// <summary>A player's weapon slots (the character's, else the setup's).</summary>
+    public int WeaponSlotCount(int slot) => _weaponSlots[slot];
+
+    /// <summary>The player's character, or null when the slot plays base stats.</summary>
+    public CharacterDef? Character(int slot) => _character[slot] >= 0 ? _content.CharacterList[_character[slot]] : null;
+
+    /// <summary>
+    /// Why a player can't hold a weapon (restriction rule, interactions.md §5.2: any weapon carrying a banned tag), or null
+    /// when they can. Character rules read tags only.
+    /// </summary>
+    public string? WhyCannotHold(int slot, string weaponId)
+    {
+        if (Character(slot) is not CharacterDef c || c.CannotUse.Length == 0) return null;
+        foreach (string tag in _content.Weapon(weaponId).Tags)
+            if (Array.IndexOf(c.CannotUse, tag) >= 0) return $"{c.Display} can't use {tag} weapons ({weaponId})";
+        return null;
+    }
+
+    /// <summary>How the last damage instance on a player resolved (§5.10 order), or null. The overlay shows it.</summary>
+    public PlayerDamageTaken? LastTaken(int slot) => _lastTaken[slot];
 
     public WorldSetup Setup { get; }
     public RngStreams Rng { get; }
@@ -483,19 +519,24 @@ public sealed class World
     /// Damage a player (enemy attacks, hazards, tests). Armor and dodge apply, god mode takes nothing. At 0 HP the player
     /// is out. Returns the damage dealt.
     /// </summary>
-    public float DamagePlayer(int slot, float amount, int sourceEnemyId = -1, DamageKind kind = DamageKind.Hit)
+    public float DamagePlayer(int slot, float amount, int sourceEnemyId = -1, DamageKind kind = DamageKind.Hit, bool targeted = false)
     {
         if (!_active[slot] || _out[slot] || amount <= 0f) return 0f;
-        if (kind == DamageKind.Hit && _iframes[slot] > 0) return 0f; // dash i-frames ignore hits, never zones
+        if (kind == DamageKind.Hit && _iframes[slot] > 0) return 0f; // 1. dash i-frames ignore hits, never zones
         float dealt = 0f;
         StatDef? dodge = _content.Stats.ByRole(StatRole.Dodge), armor = _content.Stats.ByRole(StatRole.Armor);
         float dodgeChance = dodge != null ? PlayerStat(slot, dodge).Value : 0f;
-        bool dodged = dodgeChance > 0f && Rng.System(RngSystem.Combat).NextFloat() < dodgeChance;
+        bool dodged = dodgeChance > 0f && Rng.System(RngSystem.Combat).NextFloat() < dodgeChance; // 2. dodge, outside the clamp
         if (!_god[slot] && !dodged)
         {
-            dealt = amount * DamageFormula.ArmorFactor(_content.Stats, armor != null ? PlayerStat(slot, armor).Value : 0f);
-            dealt = MathF.Min(dealt, _hp[slot]); // report HP actually lost, not overkill
+            // 3. armor, 4. Threat DR (targeted attacks by an enemy targeting this player), 5. combined clamp, 6. min 1.
+            float rA = 1f - DamageFormula.ArmorFactor(_content.Stats, armor != null ? PlayerStat(slot, armor).Value : 0f);
+            float rT = targeted && TargetsPlayer(sourceEnemyId, slot) ? ThreatReduction(slot) : 0f;
+            float total = MathF.Min(_content.Combat.PlayerDrCap, 1f - (1f - rA) * (1f - rT));
+            float raw = MathF.Max(MathF.Min(1f, amount), amount * (1f - total));
+            dealt = MathF.Min(raw, _hp[slot]); // report HP actually lost, not overkill
             _hp[slot] -= dealt;
+            _lastTaken[slot] = new PlayerDamageTaken(amount, rA, rT, total, dealt, sourceEnemyId, targeted);
         }
         _events.Add(new SimEvent(SimEventType.PlayerHurt, slot, sourceEnemyId, _x[slot], _y[slot], dealt));
         if (_hp[slot] <= 0f)
@@ -506,6 +547,42 @@ public sealed class World
             if (ProcLog.Enabled) ProcLog.Add(Tick, 0, Fmt($"{PlayerName(slot)} is out (enemy#{sourceEnemyId})"));
         }
         return dealt;
+    }
+
+    /// <summary>Threat DR (characters.md): min(max, per point × Threat), where 1 Threat point = +100% Threat.</summary>
+    public float ThreatReduction(int slot) =>
+        Math.Clamp(_content.Combat.ThreatDrPerPoint * Threat(slot), 0f, _content.Combat.ThreatDrMax);
+
+    /// <summary>A player's Threat stat (0 = base). Enemies score targets by distance ÷ (1 + Threat).</summary>
+    public float Threat(int slot) => _content.Stats.ByRole(StatRole.Threat) is StatDef t ? PlayerStat(slot, t).Value : 0f;
+
+    /// <summary>True when the enemy currently targets this player (an enemy that is gone counts as still aiming at whoever it shot).</summary>
+    private bool TargetsPlayer(int enemyId, int slot) =>
+        enemyId >= 0 && (FindEnemy(enemyId) is not EnemyState e || e.Target == slot);
+
+    /// <summary>The player an enemy targets (-1 = none), for tests and the overlay.</summary>
+    public int EnemyTarget(int enemyId) => FindEnemy(enemyId)?.Target ?? -1;
+
+    /// <summary>Re-pick an enemy's target: on its staggered tick, or when the current one is gone. Lowest distance ÷ (1 + Threat) wins.</summary>
+    private void Retarget(ref EnemyState e)
+    {
+        int every = Math.Max(1, _content.Combat.TargetRepickTicks);
+        bool valid = e.Target >= 0 && _active[e.Target] && !_out[e.Target];
+        if (valid && (Tick + e.Id) % every != 0) return;
+        int best = -1;
+        float bestScore = float.MaxValue;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!_active[p] || _out[p]) continue;
+            float dx = _x[p] - e.X, dy = _y[p] - e.Y;
+            float score = MathF.Sqrt(dx * dx + dy * dy) / (1f + MathF.Max(0f, Threat(p)));
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = p;
+            }
+        }
+        e.Target = best;
     }
 
     /// <summary>Teleport a player (debug console, tests). The arena bounds still apply; the camera wall applies from the next move.</summary>
@@ -527,7 +604,7 @@ public sealed class World
         int behaviours = _content.EnemyBehaviours(defIndex).Count;
         Enemies.BehaviourState[]? states = behaviours > 0 ? new Enemies.BehaviourState[behaviours] : null;
         if (states != null) for (int b = 0; b < states.Length; b++) states[b].Telegraph = -1;
-        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1 });
+        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1, Target = -1 });
         return id;
     }
 
@@ -1215,7 +1292,7 @@ public sealed class World
                 if (!_active[p] || _out[p]) continue;
                 float dx = _x[p] - e.X, dy = _y[p] - e.Y;
                 if (dx * dx + dy * dy >= reach * reach) continue;
-                DamagePlayer(p, stats.ContactDamage, e.Id);
+                DamagePlayer(p, stats.ContactDamage, e.Id, DamageKind.Hit, targeted: true);
                 e.ContactCooldown = Math.Max(1, (int)MathF.Round(stats.ContactCooldownSeconds * SimConstants.TickRate));
                 break; // one player per contact
             }
@@ -1248,6 +1325,7 @@ public sealed class World
                 continue;
             }
 
+            Retarget(ref e);
             // Behaviours claim movement; the last claim wins. No behaviours = chase.
             _enemyRunner.Begin(i);
             IReadOnlyList<Enemies.CompiledBehaviour> behaviours = _content.EnemyBehaviours(e.Def);
@@ -2010,6 +2088,7 @@ public sealed class World
             StateHash.Mix(ref h, e.StunTicks);
             StateHash.Mix(ref h, e.FreezeLockout);
             StateHash.Mix(ref h, e.ArmorBreak);
+            StateHash.Mix(ref h, e.Target);
             if (e.Behaviour != null)
                 foreach (Enemies.BehaviourState b in e.Behaviour)
                 {
@@ -2166,7 +2245,7 @@ public sealed class World
                 if (!_active[p] || _out[p]) continue;
                 float dx = _x[p] - b.X, dy = _y[p] - b.Y, r = PlayerRadius + b.Radius;
                 if (dx * dx + dy * dy >= r * r) continue;
-                DamagePlayer(p, b.Damage, b.EnemyId, b.Kind);
+                DamagePlayer(p, b.Damage, b.EnemyId, b.Kind, targeted: true);
                 b.Dead = true;
                 break;
             }
@@ -2206,8 +2285,17 @@ public sealed class World
         public ref Pcg32 Random => ref world.Rng.System(RngSystem.EnemyAi);
         public (float HalfWidth, float HalfDepth) ArenaHalfSize => (world._arena.HalfWidth, world._arena.HalfDepth);
 
-        public bool NearestPlayer(out float x, out float y, out float distance)
+        public bool TargetPlayer(out float x, out float y, out float distance)
         {
+            int t = Me.Target;
+            if (t >= 0 && world._active[t] && !world._out[t])
+            {
+                x = world._x[t];
+                y = world._y[t];
+                float tx = x - Me.X, ty = y - Me.Y;
+                distance = MathF.Sqrt(tx * tx + ty * ty);
+                return true;
+            }
             float best = float.MaxValue;
             x = y = 0f;
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -2364,7 +2452,7 @@ public sealed class World
             return added;
         }
 
-        public int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind, float knockback = 0f)
+        public int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind, float knockback = 0f, bool targeted = true)
         {
             int i = world.TelegraphIndex(telegraph);
             if (i < 0 || world.Tick < world._telegraphs[i].ImpactTick) return 0; // never before impact
@@ -2374,7 +2462,7 @@ public sealed class World
             {
                 if (!world._active[p] || world._out[p] || !t.Contains(world._x[p], world._y[p], PlayerRadius)) continue;
                 if (!world._telegraphHits.Add(((long)t.Id << 4) | (uint)p)) continue; // once per telegraph
-                world.DamagePlayer(p, damage, Me.Id, kind);
+                world.DamagePlayer(p, damage, Me.Id, kind, targeted);
                 if (knockback > 0f && !world._out[p])
                 {
                     float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = MathF.Max(1e-4f, MathF.Sqrt(dx * dx + dy * dy));

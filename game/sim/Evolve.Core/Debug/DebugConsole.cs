@@ -78,7 +78,8 @@ public static class DebugConsole
         if (kind == "weapon")
         {
             if (!world.Content.HasWeapon(id)) return Fail($"unknown weapon '{t[2]}'");
-            if (!world.AddWeapon(slot, id)) return Fail($"P{slot + 1} has no free weapon slot ({world.WeaponSlotCount} in use); drop one first");
+            if (world.WhyCannotHold(slot, id) is string why) return Fail($"P{slot + 1}: {why}");
+            if (!world.AddWeapon(slot, id)) return Fail($"P{slot + 1} has no free weapon slot ({world.WeaponSlotCount(slot)} in use); drop one first");
         }
         else
         {

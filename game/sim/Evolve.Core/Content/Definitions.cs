@@ -143,6 +143,7 @@ public enum StatRole
     Range,
     MoveSpeed,
     HpRegen,
+    Threat,
     Dodge,
     DashCooldownReduction,
 }
@@ -220,6 +221,43 @@ public sealed record ItemDef
     public string? Notes { get; init; }
 }
 
+// ---------------------------------------------------------------- characters (M1 Issue 18)
+
+/// <summary>
+/// A playable character (<c>characters/</c>, characters.md): stat modifiers, family restrictions, weapon slots, starting
+/// weapons, a role and its rule text, an optional mechanic plug-in, and an optional element fill.
+/// </summary>
+public sealed record CharacterDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>Team role shown in character select (tank, damage, control, support, any).</summary>
+    public required string Role { get; init; }
+    /// <summary>The character's rule in one or two lines, shown in character select.</summary>
+    public string Rule { get; init; } = "";
+    public string Description { get; init; } = "";
+    /// <summary>Starting weapons (at least one; at most <see cref="WeaponSlots"/>).</summary>
+    public required string[] StartingWeapons { get; init; }
+    public int WeaponSlots { get; init; } = 4;
+    public ModifierDef[] Modifiers { get; init; } = [];
+    /// <summary>Tags this character can't hold: any weapon carrying one is refused (interactions.md §5.2).</summary>
+    public string[] CannotUse { get; init; } = [];
+    /// <summary>A character mechanic plug-in (<c>mechanic/…</c>) with its parameters (M1 Issue 19).</summary>
+    public CharacterMechanicDef? Mechanic { get; init; }
+    /// <summary>Element fill (progression.md §3.3): element-less weapons of this player get this element tag (M1 Issue 20).</summary>
+    public string? ElementFill { get; init; }
+    /// <summary>False = locked (unlocks arrive in M4); locked characters don't appear in select.</summary>
+    public bool Unlocked { get; init; } = true;
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record CharacterMechanicDef
+{
+    public required string Use { get; init; }
+    public System.Text.Json.JsonElement Params { get; init; }
+}
+
 // ---------------------------------------------------------------- combat rules (M1 Issue 6)
 
 /// <summary><c>registries/combat.json</c>: rules for aiming (combat-and-controls.md "Aiming"). Later packs replace it.</summary>
@@ -241,6 +279,13 @@ public sealed record CombatRulesDef
     public int TelegraphFloorTicks { get; init; } = 24;
     /// <summary>Zones damage on entry, then every this many ticks while you stay inside.</summary>
     public int ZoneIntervalTicks { get; init; } = 30;
+    /// <summary>Combined player damage reduction (armor × Threat DR × future sources) is clamped here (interactions.md §5.10).</summary>
+    public float PlayerDrCap { get; init; } = 0.65f;
+    /// <summary>Threat DR per point of the Threat stat (1 point = +100% Threat), on <c>targeted</c> attacks by an enemy targeting you.</summary>
+    public float ThreatDrPerPoint { get; init; } = 0.10f;
+    public float ThreatDrMax { get; init; } = 0.30f;
+    /// <summary>Enemies re-pick their target this often (score = distance ÷ (1 + Threat)); staggered by enemy id.</summary>
+    public int TargetRepickTicks { get; init; } = 60;
     public string? Notes { get; init; }
 }
 

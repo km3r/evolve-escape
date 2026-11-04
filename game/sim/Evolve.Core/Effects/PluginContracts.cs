@@ -127,7 +127,7 @@ public static class PluginContracts
         public float Radius => 0.4f;
         public ref Pcg32 Random => ref _random;
         public (float HalfWidth, float HalfDepth) ArenaHalfSize => (20f, 13f);
-        public bool NearestPlayer(out float x, out float y, out float distance)
+        public bool TargetPlayer(out float x, out float y, out float distance)
         {
             x = playerAt ?? 0f;
             y = 0f;
@@ -161,7 +161,7 @@ public static class PluginContracts
             Calls.Add($"{Tick} shield {radius} {maxTargets}");
             return 0;
         }
-        public int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind, float knockback = 0f)
+        public int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind, float knockback = 0f, bool targeted = true)
         {
             if (!TelegraphReady(telegraph)) EarlyHits++;
             Calls.Add($"{Tick} hit {telegraph} {damage} {kind}");

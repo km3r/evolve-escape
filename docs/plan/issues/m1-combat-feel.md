@@ -36,7 +36,7 @@ M0 left two gaps that M1 has to fill: the world has no player HP, no enemy movem
 | 15 | Weapons: Cryo Grenade, Cattle Prod, Bone Saw | AFK | 6, 11 | **Done** 2026-11-04 (lob over walls to the aim point; strike reach; orbit saws hit once per saw per revolution) |
 | 16 | Weapons: Spore Pod, Acid Sprayer, Incinerator | AFK | 4, 6, 11 | **Done** 2026-11-04 (friendly clouds capped per copy; cones; hand-aimed spray pools) |
 | 17 | Weapons: Attack Drone, Tesla Coil, Cryo Mine Layer | AFK | 5, 11 | **Done** 2026-11-04 (drone follows owner, kills credit owner; aura arcs ≤3; mines arm, trigger once, cap 4; client draws lobs, mines, drones, saws and attack streaks) |
-| 18 | Characters as data + Baseline, Bulwark + character select | AFK | 1, 3 | — |
+| 18 | Characters as data + Baseline, Bulwark + character select | AFK | 1, 3 | **Done** 2026-11-04 (`characters/` kind; modifiers, slots, `cannotUse` restriction (setup, `give`, validation); Threat-weighted targeting re-picked every 60 ticks; §5.10 damage order: armor × Threat DR (targeted only) clamp 0.65, min 1; select screen per joined player; `--character`. Co-op flow-field chase still heads to the nearest player: TBD M5) |
 | 19 | Overclocked: heat-gauge mechanic plug-in | AFK | 18 | — |
 | 20 | Cryo Failure: element fill | AFK | 11, 18 | — |
 | 21 | Elite traits: armored, hasted, explosive | AFK | 1, 8 | — |

@@ -20,6 +20,7 @@ namespace Evolve.Client;
 /// <see cref="WorldView"/>, saves a replay on exit, and can play replays back.
 ///   godot --path game/client                              join screen (A / Enter to join, Start / Enter to begin)
 ///   godot --path game/client -- --demo                    skip joining; P1 follows a scripted path (for agents)
+///   godot --path game/client -- --character character/bulwark   P1 plays this character (joined play skips character select)
 ///   godot --path game/client -- --replay &lt;file&gt;            watch a replay (verified first)
 ///   godot --headless --path game/client -- --selftest     exit code 0 = pass
 ///   ... -- --screenshot &lt;png&gt; [--screenshot-at &lt;s&gt;]        save one frame
@@ -37,7 +38,7 @@ namespace Evolve.Client;
 /// </summary>
 public partial class Main : Node3D
 {
-    private enum Mode { Joining, Playing, Demo, Replay, Crowd, Bench }
+    private enum Mode { Joining, Select, Playing, Demo, Replay, Crowd, Bench }
 
     private readonly PlayerCommand[] _commands = new PlayerCommand[SimConstants.MaxPlayers];
     private ContentSet _content = null!;
@@ -46,6 +47,8 @@ public partial class Main : Node3D
     private World? _replayWorld;
     private World? _crowdWorld;
     private string[] _loadout = [];
+    private string[] _characters = []; // picks per slot (character select or --character)
+    private Evolve.Core.Runs.CharacterSelect? _select;
     private string[] _consoleLines = [];
     private string? _arenaId;
     private CommandStream? _replayStream;
@@ -112,6 +115,17 @@ public partial class Main : Node3D
             GetTree().Quit(2);
             return;
         }
+        if (Arg(args, "--character") is string character)
+        {
+            if (!_content.HasCharacter(character))
+            {
+                GD.PrintErr($"unknown character '{character}'");
+                _stopped = true;
+                GetTree().Quit(2);
+                return;
+            }
+            _characters = [character]; // P1's character; joined play skips select
+        }
         _loadout = Args(args, "--weapon"); // repeatable: P1's starting loadout, up to 4
         foreach (string weapon in _loadout)
         {
@@ -148,7 +162,23 @@ public partial class Main : Node3D
 
         if (_mode == Mode.Joining)
         {
-            if (_input.Poll() && _input.Router.Start()) StartRun(_input.Router.JoinedCount, Mode.Playing);
+            if (_input.Poll() && _input.Router.Start())
+            {
+                if (_characters.Length > 0 || _content.CharacterList.Count == 0) StartRun(_input.Router.JoinedCount, Mode.Playing);
+                else
+                {
+                    _select = new Evolve.Core.Runs.CharacterSelect(_content, _input.Router.JoinedCount);
+                    _input.SwallowMenuPresses(); // the Enter that started must not also confirm
+                    _mode = Mode.Select;
+                }
+            }
+            UpdateHud();
+            MaybeScreenshot();
+            return;
+        }
+        if (_mode == Mode.Select)
+        {
+            UpdateSelect();
             UpdateHud();
             MaybeScreenshot();
             return;
@@ -261,14 +291,34 @@ public partial class Main : Node3D
         GetTree().Quit(0);
     }
 
+    /// <summary>Character select: each joined player moves, confirms, or backs out; the run starts when all are ready.</summary>
+    private void UpdateSelect()
+    {
+        _input.Poll();
+        for (int slot = 0; slot < _select!.Players; slot++)
+        {
+            (int move, bool confirm, bool back) = _input.MenuEdges(slot);
+            _select.Move(slot, move);
+            if (confirm) _select.Confirm(slot);
+            if (back) _select.Back(slot);
+        }
+        if (!_select.AllReady) return;
+        _characters = _select.Picks;
+        _select = null;
+        StartRun(_input.Router.JoinedCount, Mode.Playing);
+    }
+
     private void StartRun(int players, Mode mode)
     {
         _mode = mode;
+        bool picked = _characters.Length > 0;
         WorldSetup setup = DemoScenes.CrawlerRing() with
         {
             Seed = _runSeed,
             PlayerCount = players,
-            PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray(),
+            // With characters, each starts with its own weapons (--weapon still overrides P1's loadout).
+            PlayerWeapons = picked ? [] : Enumerable.Repeat("weapon/security-smg", players).ToArray(),
+            PlayerCharacters = _characters,
             PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
         };
@@ -367,6 +417,15 @@ public partial class Main : Node3D
             case Mode.Joining:
                 sb.AppendLine("JOIN: press A (controller) or Enter (keyboard). Back / Backspace to leave.");
                 sb.AppendLine($"Start (controller) or Enter again (keyboard) to begin with {r.JoinedCount} player(s).");
+                break;
+            case Mode.Select:
+                sb.AppendLine("CHARACTER SELECT   left/right: choose   A / Enter: ready   B / Backspace: change");
+                for (int p = 0; p < _select!.Players; p++)
+                {
+                    Evolve.Core.Content.CharacterDef c = _select.Current(p);
+                    sb.AppendLine($"P{p + 1}  < {c.Display} >  [{c.Role}]{(_select.IsReady(p) ? "  READY" : "")}");
+                    sb.AppendLine($"     {c.Rule}");
+                }
                 break;
             case Mode.Playing:
                 if (r.Paused) sb.AppendLine("PAUSED: a controller disconnected. Reconnect it to continue.");

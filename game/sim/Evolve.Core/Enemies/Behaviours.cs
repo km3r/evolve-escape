@@ -34,7 +34,7 @@ public interface IEnemyContext
     ref Pcg32 Random { get; }
 
     /// <summary>Nearest living player; false if none.</summary>
-    bool NearestPlayer(out float x, out float y, out float distance);
+    bool TargetPlayer(out float x, out float y, out float distance);
 
     /// <summary>True if a shot from the enemy to (x, y) crosses no wall that stops shots.</summary>
     bool ClearShot(float x, float y);
@@ -60,7 +60,7 @@ public interface IEnemyContext
     /// Damage every living player inside the telegraph's shape, each at most once per telegraph, pushing them
     /// <paramref name="knockback"/> units away from its origin. Does nothing before impact. Returns how many were hit.
     /// </summary>
-    int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind, float knockback = 0f);
+    int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind, float knockback = 0f, bool targeted = true);
 
     /// <summary>
     /// A burst that outlives the enemy: a circle telegraph at its position now, and the hit at impact (death bursts).
@@ -182,7 +182,7 @@ public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
                     s.Cooldown--;
                     return;
                 }
-                if (!ctx.NearestPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py)) return;
+                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py)) return;
                 s.DirX = d > 1e-4f ? (px - ctx.X) / d : 1f;
                 s.DirY = d > 1e-4f ? (py - ctx.Y) / d : 0f;
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, p.Length, p.Width, p.WindupTicks);

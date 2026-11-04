@@ -68,6 +68,44 @@ public sealed class GodotInput
 
     public void Gather(PlayerCommand[] commands) => Router.Gather(Read, commands);
 
+    private readonly (bool L, bool R, bool Ok, bool Back)[] _menuPrev = new (bool, bool, bool, bool)[SimConstants.MaxPlayers];
+
+    /// <summary>
+    /// Menu presses for a joined slot this frame (character select): left/right (d-pad, left stick, A/D or arrows),
+    /// confirm (A / Enter) and back (B / Backspace / Escape). Edges only, so holding a direction moves once.
+    /// </summary>
+    public (int Move, bool Confirm, bool Back) MenuEdges(int slot)
+    {
+        DeviceId? device = Router.DeviceInSlot(slot);
+        if (device is not DeviceId id) return (0, false, false);
+        bool l, r, ok, back;
+        if (id.Kind == DeviceKind.Pad)
+        {
+            float x = Input.GetJoyAxis(id.Index, JoyAxis.LeftX);
+            l = Input.IsJoyButtonPressed(id.Index, JoyButton.DpadLeft) || x < -0.6f;
+            r = Input.IsJoyButtonPressed(id.Index, JoyButton.DpadRight) || x > 0.6f;
+            ok = Input.IsJoyButtonPressed(id.Index, JoyButton.A);
+            back = Input.IsJoyButtonPressed(id.Index, JoyButton.B);
+        }
+        else
+        {
+            bool k = !KeyboardSuppressed;
+            l = k && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left));
+            r = k && (Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.Right));
+            ok = k && Input.IsPhysicalKeyPressed(Key.Enter);
+            back = k && (Input.IsPhysicalKeyPressed(Key.Backspace) || Input.IsPhysicalKeyPressed(Key.Escape));
+        }
+        var p = _menuPrev[slot];
+        _menuPrev[slot] = (l, r, ok, back);
+        return ((r && !p.R ? 1 : 0) - (l && !p.L ? 1 : 0), ok && !p.Ok, back && !p.Back);
+    }
+
+    /// <summary>Treat the menu keys as held now, so the press that opened a menu doesn't also act inside it.</summary>
+    public void SwallowMenuPresses()
+    {
+        for (int s = 0; s < SimConstants.MaxPlayers; s++) MenuEdges(s);
+    }
+
     private DeviceState Read(DeviceId id)
     {
         if (id.Kind == DeviceKind.Pad)

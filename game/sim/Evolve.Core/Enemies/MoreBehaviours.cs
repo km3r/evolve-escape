@@ -37,14 +37,14 @@ public sealed class FuseBurstBehaviour : EnemyBehaviour<FuseBurstParams>
     {
         if (s.Phase == 0)
         {
-            if (!ctx.NearestPlayer(out _, out _, out float d) || d > p.ContactRange) return;
+            if (!ctx.TargetPlayer(out _, out _, out float d) || d > p.ContactRange) return;
             s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Circle, 0f, 1f, p.Radius, 0f, p.FuseTicks);
             s.Phase = 1;
         }
         if (s.Phase != 1) return;
         ctx.Hold(); // swells in place
         if (!ctx.TelegraphReady(s.Telegraph)) return;
-        ctx.HitPlayersInTelegraph(s.Telegraph, p.Damage, p.Kind);
+        ctx.HitPlayersInTelegraph(s.Telegraph, p.Damage, p.Kind, targeted: false); // a burst hits a spot (interactions.md §9)
         s.Phase = 2;
         ctx.Die();
     }
@@ -93,7 +93,7 @@ public sealed class SweepBehaviour : EnemyBehaviour<SweepParams>
                     s.Cooldown--;
                     return;
                 }
-                if (!ctx.NearestPlayer(out float px, out float py, out float d) || d > p.TriggerRange) return;
+                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange) return;
                 s.DirX = d > 1e-4f ? (px - ctx.X) / d : 0f;
                 s.DirY = d > 1e-4f ? (py - ctx.Y) / d : 1f;
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Arc, s.DirX, s.DirY, p.Radius, p.HalfAngleDegrees * MathF.PI / 180f, p.WindupTicks);
@@ -138,7 +138,7 @@ public sealed class KeepRangeBehaviour : EnemyBehaviour<KeepRangeParams>
 
     protected override void Tick(KeepRangeParams p, ref BehaviourState s, IEnemyContext ctx)
     {
-        if (!ctx.NearestPlayer(out float px, out float py, out float d)) return;
+        if (!ctx.TargetPlayer(out float px, out float py, out float d)) return;
         if (d > p.Max || !ctx.ClearShot(px, py))
         {
             ctx.MoveAlongFlow(p.SpeedScale);
@@ -197,7 +197,7 @@ public sealed class BurstFireBehaviour : EnemyBehaviour<BurstFireParams>
                     s.Cooldown--;
                     return;
                 }
-                if (!ctx.NearestPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py)) return;
+                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py)) return;
                 s.DirX = (px - ctx.X) / MathF.Max(d, 1e-4f);
                 s.DirY = (py - ctx.Y) / MathF.Max(d, 1e-4f);
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, p.AimLine, 0.25f, p.WindupTicks);
@@ -305,7 +305,7 @@ public sealed class SniperBehaviour : EnemyBehaviour<SniperParams>
                     s.Cooldown--;
                     return;
                 }
-                if (!ctx.NearestPlayer(out float px, out float py, out float d) || !ctx.ClearShot(px, py)) return;
+                if (!ctx.TargetPlayer(out float px, out float py, out float d) || !ctx.ClearShot(px, py)) return;
                 s.DirX = (px - ctx.X) / MathF.Max(d, 1e-4f);
                 s.DirY = (py - ctx.Y) / MathF.Max(d, 1e-4f);
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, ctx.RayLength(s.DirX, s.DirY, p.Range), 0.35f, p.TrackTicks + p.LockTicks);
@@ -318,7 +318,7 @@ public sealed class SniperBehaviour : EnemyBehaviour<SniperParams>
                 if (s.Timer-- > 0)
                 {
                     // Tracking: follow the target while it's in sight; lose it and the shot is called off.
-                    if (!ctx.NearestPlayer(out float tx, out float ty, out float td) || !ctx.ClearShot(tx, ty))
+                    if (!ctx.TargetPlayer(out float tx, out float ty, out float td) || !ctx.ClearShot(tx, ty))
                     {
                         ctx.EndTelegraph(s.Telegraph);
                         s.Telegraph = -1;
@@ -393,7 +393,7 @@ public sealed class SpreadFireBehaviour : EnemyBehaviour<SpreadFireParams>
                     s.Cooldown--;
                     return;
                 }
-                if (!ctx.NearestPlayer(out float px, out float py, out float d) || d > p.Range + 2f) return;
+                if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.Range + 2f) return;
                 if (s.DirX == 0f && s.DirY == 0f)
                 {
                     s.DirX = (px - ctx.X) / MathF.Max(d, 1e-4f);
@@ -438,7 +438,7 @@ public sealed class SpreadFireBehaviour : EnemyBehaviour<SpreadFireParams>
 
     private static void Turn(SpreadFireParams p, ref BehaviourState s, IEnemyContext ctx)
     {
-        if (!ctx.NearestPlayer(out float px, out float py, out float d) || d < 1e-4f) return;
+        if (!ctx.TargetPlayer(out float px, out float py, out float d) || d < 1e-4f) return;
         float want = MathF.Atan2(py - ctx.Y, px - ctx.X), have = MathF.Atan2(s.DirY, s.DirX);
         float diff = want - have;
         while (diff > MathF.PI) diff -= MathF.Tau;

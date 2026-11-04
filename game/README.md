@@ -23,6 +23,7 @@ dotnet run --project game/tools/Evolve.Runner -c Release -- validate          # 
 dotnet run --project game/tools/Evolve.Runner -c Release -- smoke             # content round-trip + replay check
 dotnet run --project game/tools/Evolve.Runner -c Release -- replay <file>     # verify a replay (exit 0 = all checkpoints match)
 dotnet run --project game/tools/Evolve.Runner -c Release -- run --seeds 50 --players 4   # bots play the wave per seed; table + summary
+dotnet run --project game/tools/Evolve.Runner -c Release -- run --seeds 10 --players 1 --character character/bulwark   # bots as a character (its starting weapons; --keep-weapons for the default loadout)
 dotnet run --project game/tools/Evolve.Runner -c Release -- golden            # fixed scenario vs game/tools/golden-hash.txt (--update after intended changes)
 dotnet build game/client/Evolve.Client.csproj                                 # client C# build
 & $godot --headless --path game/client --import                               # first run / after adding assets
@@ -30,6 +31,7 @@ dotnet build game/client/Evolve.Client.csproj                                 # 
 & $godot --path game/client                                                   # join screen: A / Enter to join, Start / Enter to begin
 & $godot --path game/client -- --demo --overlay --item item/ballistics-chip   # scripted P1, F3 overlay (stats, damage breakdown, proc log), test item
 & $godot --path game/client -- --demo --weapon weapon/flare-pistol --weapon weapon/security-smg   # P1's loadout (repeat --weapon, up to 4)
+& $godot --path game/client -- --demo --character character/bulwark --overlay   # P1 plays a character (joined play: character select after Start, or skip it with --character)
 & $godot --path game/client -- --demo --arena arena/cellblock-a              # demo in an arena (joined play uses Cellblock A + the placeholder wave)
 & $godot --path game/client -- --demo --console "spawn lunger 3 0 4"         # run console lines at session start (repeatable; set up scenes for screenshots)
 & $godot --path game/client -- --crowd                                       # render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule

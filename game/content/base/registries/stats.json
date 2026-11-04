@@ -27,6 +27,6 @@
     { "id": "stat/pickup-range", "display": "Pickup range", "format": "percent", "default": 0, "min": 0, "max": 5, "group": "utility", "order": 33 },
 
     { "id": "stat/support-power", "display": "Support power", "format": "percent", "default": 0, "min": 0, "max": 10, "group": "team", "order": 40 },
-    { "id": "stat/threat", "display": "Threat", "format": "flat", "default": 0, "min": 0, "max": 1000, "group": "team", "order": 41 }
+    { "id": "stat/threat", "display": "Threat", "format": "flat", "default": 0, "min": 0, "max": 1000, "group": "team", "order": 41, "role": "threat" }
   ]
 }
