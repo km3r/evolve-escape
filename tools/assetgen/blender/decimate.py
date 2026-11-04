@@ -5,7 +5,8 @@ blender --background --factory-startup --python decimate.py -- in.glb out.glb <t
 shading: "flat" (faceted, the default) or "smooth" (smooth by angle, for the toon look). relax: Laplacian smoothing
 iterations before the decimate (0 = none); it irons out the lumpy surface Pixal3D gives organic shapes.
 
-Keeps the generated texture (UVs survive a collapse decimate). Origin goes to the feet (min Z, centred XY),
+Keeps the generated texture (UVs survive a collapse decimate). Turns Pixal3D's -Z-forward output to +Z-forward.
+Origin goes to the feet (min Z, centred XY),
 per docs/art/pipeline.md section 4. Palette-swatch UVs and sockets are later, manual cleanup stages.
 """
 
@@ -55,6 +56,11 @@ if before > target:
     mod.use_collapse_triangulate = True
     bpy.ops.object.modifier_apply(modifier=mod.name)
 after = tris(obj)
+
+# Pixal3D faces glTF -Z (verified 2026-11-04 by rendering both sides); turn it 180 degrees about up so every
+# output is +Z-forward, as pipeline.md section 4 requires.
+for v in obj.data.vertices:
+    v.co.x, v.co.y = -v.co.x, -v.co.y
 
 # Feet origin: bottom centre of the bounding box at the world origin.
 xs = [v.co.x for v in obj.data.vertices]

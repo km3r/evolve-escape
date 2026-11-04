@@ -801,6 +801,17 @@ public sealed class WorldView
         }
     }
 
+    /// <summary>The last shot direction of the player's first held (aimed or hybrid) weapon, or null.</summary>
+    private (float X, float Y)? HeldAim(World w, int p)
+    {
+        for (int i = 0; i < w.WeaponCount(p); i++)
+        {
+            WeaponSlot slot = w.WeaponAt(p, i);
+            if (_weaponHeld[slot.Weapon] && slot.AimX * slot.AimX + slot.AimY * slot.AimY > 1e-6f) return (slot.AimX, slot.AimY);
+        }
+        return null;
+    }
+
     private void RenderPlayers(World w, float a)
     {
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -820,8 +831,9 @@ public sealed class WorldView
             if (_playerModelEntry[p] is PresentationEntry entry && _playerModel[p] is MeshInstance3D model)
             {
                 // Feet on the floor, facing the aim (glTF forward is +Z). The ring and poses still come from the pivot.
-                // Facing: the aim while aiming, else the way it moves; it keeps its last facing when still.
-                (float ax, float ay) = w.Aim(p) == AimState.Aiming ? w.AimDirection(p) : (x - px, y - py);
+                // Facing: the stick aim while aiming; else the way a held weapon last fired (so the body is behind the
+                // gun, never the gun out of its back); else the way it moves. It keeps its last facing when still.
+                (float ax, float ay) = w.Aim(p) == AimState.Aiming ? w.AimDirection(p) : HeldAim(w, p) ?? (x - px, y - py);
                 float len = MathF.Sqrt(ax * ax + ay * ay);
                 if (len > 1e-3f) _facing[p] = (ax / len, -ay / len);
                 (float fx, float fz) = _facing[p];

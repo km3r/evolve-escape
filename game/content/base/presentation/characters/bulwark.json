@@ -3,5 +3,5 @@
   "model": "res://art/characters/chr_bulwark.glb",
   "scale": 2.0,
   "yOffset": 0,
-  "notes": "AI blockout, toon brief with a dot-eyes face (concept run 20261104-140243 seed 4002, mesh run 20261104-141114), smooth, 4,842 tris, not yet cleaned up; licenses.md review notes. ~0.84 m raw, x2 to match the 1.7 u greybox capsule."
+  "notes": "AI blockout, toon brief with a dot-eyes face (concept run 20261104-140243 seed 4002, mesh run 20261104-141114), smooth, 4,842 tris, re-decimated +Z-forward (Pixal3D faces -Z), not yet cleaned up; licenses.md review notes. ~0.84 m raw, x2 to match the 1.7 u greybox capsule."
 }
