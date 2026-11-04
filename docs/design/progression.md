@@ -145,6 +145,17 @@ Each weapon has 2–3 partners, so ≈1.25× as many recipes as base weapons. Wi
 - **Art (Q-057):** implants = one kit piece per strain per slot (~32); Evolved weapons = unique models (~35–45).
 - **Interactions:** `mutation:`, `slot:`, `strain:`, `tier:evolved`, `mode:hybrid` (`interactions.md`).
 
+## 7a. M2 slice content and numbers (Proposed, 2026-11-04)
+| What | Where | Summary |
+|---|---|---|
+| **4 strains** | `content/strains/` | **Cryo-line, Myo, Volt-line, Neural**: one per slice character lean (Cryo Failure → Cryo, Bulwark → Myo, Overclocked → Volt + Neural) and Neural for aimed play (5 aimed + 3 hybrid slice weapons). Pyro, Toxin, Hive and Cardio wait for later content (Thermal and Toxic have native weapons; Hive has one summon weapon; Cardio has no support weapon in the slice) |
+| **20 mutations** | `content/mutations/` | 10 serums + 10 implants (Head 3, Arms 2, Torso 3, Legs 2); 4 trade-offs (Hypothermic, Hypertrophy, Overclock, Reflex); 2 fill serums (Coolant: Cryo on autos; Galvanic: Shock on melee/tech); 1 bridge (Targeting Eye); exclusives: Shard Spine (Cryo Failure), Taunt Gland (Bulwark), Discharge Coil (Overclocked), Adaptive Cortex Serum (Baseline) |
+| **10 items** | `content/items/` | 6 plain (4 family chips, Riot Vest, Magnet Glove) + 4 rule items (Minimalist Kit, Recipe Scanner, Lockbox, Ricochet Rounds) |
+| **6 recipes** | `content/evolved/` | Coilgun, Rot Grinder, Napalm Lance, Gunship Drone, Shatter Baton, Cryoflare Beacon; power target ≈ 1.3–1.5× the stronger T4 parent per slot |
+| **Numbers** | `content/economy-m2.md` | prices by tier + 7%/wave inflation, sell 40%, free combine and lock, fusion fee ≈ a T2 price, reroll curves (shop / stat pick / mutation pick), offer weights, XP curve `k × (L + 4)` to ~L20, stat-pick pool |
+
+§3.5's strain table and §3.6's examples stay as the full-game drafts; the slice versions above replace them for M2 (Thermal Core and Neurotoxin Serum belong to Pyro/Toxin, not in the slice).
+
 ## 8. Risks
 | Risk | Watch for | Guard |
 |---|---|---|
@@ -168,5 +179,7 @@ Each weapon has 2–3 partners, so ≈1.25× as many recipes as base weapons. Wi
 **Revision 2026-11-03:** resolved XP scaling (Q-052), fill order and lifetime, implant replacement, fusion state and tier-independent power, hybrid/dual-family rules, drone cap, families → strains, Neural 3 reworded, art scope (Q-057); still open: refund for high-tier parents (proposal), all numbers (balance), per-recipe reviews.
 
 **Revision 2026-11-03 (M1 Issue 1):** added the 6th slice recipe, Flare Pistol + Cryo Mine Layer → **Cryoflare Beacon** (hybrid, dual-element Thermal + Cryo, elements split by part, tag budget at the limit) as an M2 draft; needs balance-analyst review like every recipe.
+
+**Revision 2026-11-04 (M2 Issue 1):** added §7a: the slice's 4 strains, 20 mutations, 10 items and 6 Evolved specs, plus the M2 economy proposal (`content/economy-m2.md`), all Proposed and registered in `interactions.md` §10. Napalm Lance guard: proposal to measure against both parents at **T4** (highest bar); per-slot wording still TBD for balance. Cryoflare Beacon deployable cap left TBD for combat-designer.
 
 **Revision 2026-11-04:** Napalm Lance gets its registration guard (≥ 1.3× the Acid Sprayer + Incinerator pair per slot, since the pair already self-Combusts; `interactions.md` §8) plus its upper-bound guards; TBD on "per slot" vs "pair total" wording for balance-analyst.

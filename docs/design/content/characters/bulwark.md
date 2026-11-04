@@ -35,6 +35,7 @@ A walking blast door: slow, armored, and the thing every enemy wants to hit firs
 ## Growth
 - Armor and Threat stat picks are weighted up in Bulwark's offers (proposal).
 - No element fill; Bulwark's weapons keep native elements or stay neutral until a mutation fills them.
+- **M2:** exclusive mutation **Taunt Gland** (Head; +Threat, allies within 6 u take 10% less damage, self 5%). Offers lean ×2 to `strain:myo`; Myo 3's shockwave is registered with a 90 f cooldown (`strains/myo.md`), which closes the "Later (M2)" TBD below.
 
 ## Co-op role
 | Players | Threat | Threat DR |

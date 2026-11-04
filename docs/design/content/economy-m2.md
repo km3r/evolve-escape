@@ -1,0 +1,127 @@
+# M2 economy and curves (proposal)
+
+Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+
+Prices, rerolls, fees, sell value, the XP curve and the stat-pick pool for M2. Everything is a **range + intent** for `balance-analyst`; data holds the values (rule 6). Wave index `w` = 1–18 over the run (M2's test run uses the first few). Spawn budget multipliers: `difficulty.md` (biome ×1.8, slot ×1.12).
+
+## 1. Income model (assumptions to tune against)
+| Item | Proposal | Range | Why |
+|---|---|---|---|
+| Currency per kill | `threatCost × 0.5` (1P), × co-op factor (`difficulty.md`: 1.0 / 1.25 / 1.43 / 1.54) | 0.4–0.6 per threat | income follows the spawn budget |
+| Income per player | W1 ≈ 30 · W6 ≈ 53 · W12 ≈ 95 · W18 ≈ 170 | ±20% | W1 buys ~1 weapon + a reroll; late waves fund T3/T4 or a fusion |
+| Run total | ≈ 1,600 per player (incl. ~10% from branches and bosses) | 1,300–2,000 | the scale every price below is set against |
+
+## 2. Prices
+`price(base, w) = round(base × (1 + 0.07 × (w − 1)))` → ×1.0 at W1, ×1.42 at W7, ×2.19 at W18. Inflation range 0.05–0.09 per wave.
+
+| Thing | Base price | Range | Note |
+|---|---|---|---|
+| Weapon T1 | 20 | 18–25 | |
+| Weapon T2 | 44 | 40–50 | ≈ 2.2× T1: buying a T2 costs a bit more than combining two T1 (combine costs a slot-turn instead) |
+| Weapon T3 | 90 | 80–100 | ≈ 2× T2 |
+| Weapon T4 | 185 | 160–200 | ≈ 2× T3 |
+| Item tier 1 (plain stat) | 14–26 per item spec | | |
+| Item tier 2 (rule) | 30–55 | | Minimalist Kit, Recipe Scanner, Lockbox |
+| Item tier 3 (rule) | 55–75 | | Ricochet Rounds |
+
+**Shop stock:** 4 offers per player per break, ≈ 1 in 3 an item (Q-016 "moderate"). Unique items already owned are never rolled. Weapons the character can't hold: not rolled (Issue 15 proposal: absent beats greyed-out for a 4-card shop).
+
+**Tier odds by wave** (before Luck):
+| Waves | T1 | T2 | T3 | T4 |
+|---|---|---|---|---|
+| 1–3 | 100% | — | — | — |
+| 4–6 | 70% | 30% | — | — |
+| 7–12 | 40% | 45% | 15% | — |
+| 13–18 | 15% | 40% | 35% | 10% |
+
+Luck shifts ~1% per point from T1 toward higher tiers (TBD balance).
+
+## 3. Sell, combine, lock
+| Action | Rule | Range |
+|---|---|---|
+| **Sell** a weapon | **40%** of its current price at its tier (inflation included) | 30–50% |
+| Sell an item | not possible: items are permanent (Issue 9) | — |
+| **Combine** (two copies, same tier < 4) | free; result one tier higher (Issue 10) | — |
+| **Lock** an offer | free; survives rerolls and the next break; **keeps the price it had when locked** (same rule as The Gambler) | — |
+
+## 4. Fusion
+| Rule | Proposal | Range |
+|---|---|---|
+| Fee | `price(40, w)`: about one T2 weapon | base 30–50 |
+| Special shop | −40% (`stat/fusion-fee` pool) | −30 to −50% |
+| Recipe Scanner | −40% | −30 to −50% |
+| Floor | fee ≥ 25% of the undiscounted fee | — |
+| High-tier refund | per parent above T2: **50%** of (its sell value − a T2's sell value) (`progression.md` §4 proposal) | 40–60% |
+| Evolved power | per-wave eDPS ≈ **1.3–1.5× the stronger parent at T4**, in one slot; independent of parent tier | — |
+
+## 5. Rerolls
+| Reroll | Cost of the k-th reroll in one break (k = 0, 1, 2 …) | Range |
+|---|---|---|
+| **Shop** | `R(w) × (1 + 0.5k)`, `R(w) = 3 + 0.5 × (w − 1)` → W1: 3, 5, 6, 8 · W18: 12, 17, 23 | R₀ 2–4; +0.4–0.6/wave; step +40–60% |
+| **Stat pick** | `0.5 × R(w) × (1 + 0.5k)`, min 1 | ×0.4–0.6 |
+| **Mutation pick** | `1.5 × R(w) × (1 + 0.5k)` | ×1.25–2 |
+
+- Counters reset every break; shop, stat-pick and mutation-pick counters are **separate**, so rerolling a pick never makes the shop dearer (and vice versa).
+- **Free reroll token** (shared reroll pickup, `coop.md`): one per player per pickup, usable on any reroll, **doesn't advance** the counter. Hold max 3.
+
+## 6. Mutation offers
+| Rule | Proposal |
+|---|---|
+| Cards | 3 per mutation level: **2 serums + 1 implant** (if a pool runs dry, fill from the other kind) |
+| Lean | strains in the character's lean ×2 (Bulwark: Myo · Cryo Failure: Cryo · Overclocked: Volt, Neural · Baseline: none) |
+| Exclusives | own exclusive ×1.5; other characters' exclusives never roll |
+| Rare | `effect:bridge` (Targeting Eye) ×0.35 |
+| **Dead-offer filter** | a mutation whose every effect would change nothing for this player isn't rolled (e.g. Coolant/Galvanic Serum for Cryo Failure, whose rank-1 fill already covers every element-less weapon) |
+| Duplicates | no duplicate cards in one roll; serums can be offered again later (they stack) |
+| Full slot | implants for a full slot can roll; the card shows "replaces X" and picking opens the confirm (§3.4) |
+| Sets | no extra weight toward held strains (proposal); target ≈ 2–3 set bonuses per run (`progression.md` §3.2), balance checks the completion rate |
+
+## 7. XP curve
+- **XP per kill** = `threatCost` × `1 / playerMult(n)` (`difficulty.md` co-op row). Every player gets it.
+- **XP to next level:** `xpToNext(L) = k × (L + 4)`, with **k ≈ 0.18 × B0** (B0 = the W1 spawn budget at 1P). Linear growth fits a budget that grows ~5.7× over the run: about L2 after W1, **L7 after biome 1, L13–14 after biome 2, L20 after the final boss**.
+- Ranges: offset 3–5, k 0.15–0.22 × B0. Check: run-end level 20 ± 1 at every player count (`difficulty.md`).
+- Several levels in one wave queue in order (stat, mutation, stat …).
+
+## 8. Stat-pick pool (odd levels)
+3 cards from this pool, one stat per card, no duplicate stats in a roll. Tier odds by level: **L1–6** I 80 / II 20 / III 0 · **L7–13** 50 / 40 / 10 · **L14+** 25 / 50 / 25 (Luck shifts toward III, TBD).
+
+| Stat | I | II | III | Lean ×2 for |
+|---|---|---|---|---|
+| Max HP | +5 | +8 | +12 | Bulwark |
+| HP regen (per s) | +0.2 | +0.35 | +0.5 | |
+| Lifesteal | +1% | +2% | +3% | |
+| Armor | +1 | +2 | +3 | Bulwark |
+| Dodge | +3% | +5% | +8% | |
+| Damage | +5% | +8% | +12% | |
+| Firearm / Melee / Bio / Tech damage (4 cards) | +8% | +12% | +18% | |
+| Attack speed | +5% | +8% | +12% | Overclocked |
+| Crit chance | +3% | +5% | +8% | |
+| Range | +8% | +12% | +18% | |
+| Move speed | +3% | +5% | +8% | |
+| Dash cooldown reduction | +5% | +8% | +12% | |
+| Freeze duration | +8% | +12% | +18% | Cryo Failure |
+| Luck | +5 | +10 | +15 | |
+| Pickup range | +15% | +25% | +40% | |
+| Support power | +8% | +12% | +18% | |
+| Threat | +15% | +25% | +40% (over base) | Bulwark |
+
+Team stats (Support power, Threat) stay in solo: both have solo values (`characters.md`).
+
+## 9. Break speed (4 players at once)
+- One panel per player; one pick card set at a time (oldest queued level first), shop beside it; fuse and combine are shop actions on owned weapons.
+- Target: a 4P break in ~30–45 s (Q-050). Levers if slow: pending picks carry over, the 2P+ nudge, the optional hard cap (`core-loop.md`).
+
+## 10. Co-op
+| Thing | Rule |
+|---|---|
+| Wallets, rerolls, counters, locks, shop stock | per player |
+| Prices and fees | the same for everyone; no player-count scaling (income is already flat per player) |
+| Free reroll tokens | per player (each gets one per shared pickup) |
+| Out at wave end | buys normally in the break (out players return at wave end) |
+| "Continue without Pn" | wallet frozen; no Lockbox interest |
+
+## Open / TBD (balance-analyst)
+- All values above; especially the T2 price ratio (2.0 vs 2.2× T1), the mutation-pick reroll multiplier, and whether XP per kill should be `threatCost` or a separate `xp` field per enemy.
+- Shop offer count 4 vs 5 at 1P.
+
+## Review notes

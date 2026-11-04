@@ -79,7 +79,7 @@ Every player gets each kill's XP, scaled per kill by the run's player count (Q-0
 - **Research data** (between-runs currency, name TBD): spent on characters, weapons, items and cosmetics.
 
 ## Open / TBD
-Exact stat list and names · challenge list · character-exclusive mutations.
+Exact stat list and names · challenge list. Character-exclusive mutations: slice set Proposed (M2): Shard Spine (Cryo Failure), Taunt Gland (Bulwark), Discharge Coil (Overclocked), Adaptive Cortex Serum (Baseline) (`content/mutations/`, `progression.md` §7a).
 
 ## Review notes
 

@@ -29,6 +29,7 @@ None. That *is* the rule: Baseline is the zero point for every balance compariso
 ## Growth
 - Fills, picks and recipes work exactly as written in `progression.md`; no fill sources at run start, so the first element fill a Baseline takes comes from a mutation (§3.3).
 - Mutation offers are not weighted toward any role (proposal; the shared pool's base weights).
+- **M2:** exclusive mutation **Adaptive Cortex Serum** (`strain:neural`; +3% damage per strain held), which rewards the unweighted, broad offers instead of adding a lean. It's a pick, not a perk, so Baseline stays the zero point at run start.
 
 ## Co-op role
 | Players | Notes |

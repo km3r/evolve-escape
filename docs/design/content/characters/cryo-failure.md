@@ -41,6 +41,7 @@ A cryo-sleep experiment that never fully thawed: everything you fire comes out f
 - Every neutral weapon in the shop is a Cryo weapon for you: neutral weapons are worth more to Cryo Failure than to anyone else.
 - Native-element weapons are the reaction partners: Cattle Prod / Tesla Coil (Shatter), Flare Pistol / Incinerator (Thermal shock), Spore Pod / Acid Sprayer (Frostbite).
 - Fusion bakes the fill in (§3.3 rule 5): fusing filled SMG + Attack Drone gives a Cryo Gunship Drone.
+- **M2:** exclusive mutation **Shard Spine** (Torso; frozen kills throw ice shards: a solo payoff without a reaction partner). Offers lean ×2 to `strain:cryo`; fill serums (Coolant, Galvanic) are never rolled (dead-offer filter, `economy-m2.md` §6). Rot Grinder and Coilgun drop the Cryo fill (explicit recipe elements).
 
 ## Co-op role
 | Players | Notes |

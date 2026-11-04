@@ -44,6 +44,7 @@ A subject whose nervous system was pushed past spec: the longer you fire, the fa
 ## Growth
 - Attack-speed picks feed the loop: more rate → more heat → more frequent vents (self-limiting).
 - Fills and recipes as normal. The Flare Pistol + Cryo Mine Layer recipe (`progression.md` §4) is the natural Evolved target.
+- **M2:** exclusive mutation **Discharge Coil** (Torso; the vent releases a 4 u shock pulse, new `trigger:on-self-disable`). Offers lean ×2 to `strain:volt` and `strain:neural`. No M2 mutation adds a dash charge or more dash heat shed (the hover watch item stays closed).
 
 ## Co-op role
 | Players | Notes |

@@ -20,12 +20,16 @@ Effects refer to **tags**, never to specific item names. The list below is **clo
 | | `summon` | weapon, mutation, character | Creates allied entities that act on their own (drones). Capped (§5.6) | |
 | | `deployable` | weapon | Placed objects that stay put (turrets, mines). Capped per weapon and per player (§5.6) | |
 | `element:` | `thermal`, `cryo`, `shock`, `toxic` | weapon, status, mutation | Element (`weapons.md`). Native or filled (`progression.md` §3.3) | 0–1; 2 only on Evolved whose recipe keeps both |
-| `trigger:` | `on-hit` | effect | When a hit lands | any |
+| `trigger:` | `on-hit` | effect; **descriptive on mutations and items** that carry such an effect (UI, offer filters; M2) | When a hit lands | any |
 | | `on-kill` | effect | When the owner gets kill credit (§5.7) | |
 | | `on-death` | effect | When an enemy dies (spreads, explosions), regardless of who killed it | |
 | | `on-wave-start`, `on-wave-end` | effect | At wave boundaries (order: `core-loop.md`) | |
 | | `on-dash` | effect | When the owner dashes (replaces the old `dash` tag) | |
 | | `on-reaction` | effect | When the owner triggers a reaction | |
+| | `on-hurt` | effect | When the owner takes a **non-dodged `hit`** from an enemy that deals ≥ 1 damage after §5.10 (zone ticks, hazards, i-framed and dodged hits never fire it). One firing per damage instance. New M2 (Myo 3, Reactive Plating) | |
+| | `on-freeze` | effect | When a freeze the owner **causes** starts (owner = applier of the stack that reached `freezeAt`), incl. a boss becoming Frosted (§4.4, §5.8). New M2 (Cryo-line 3) | |
+| | `on-fire` | effect | When one of the owner's weapons fires a shot (a fired cycle, §5.11; not continuous cycles). New M2 (Hydra Gland; ADR-0003 example) | |
+| | `on-self-disable` | effect | When a self-disable of the owner **starts** (today: the Overclocked vent, after its warning). New M2 (Discharge Coil) | |
 | `effect:` | `status` | weapon, effect | Applies an **explicit, extra** status: a non-element status (mark, §4.5) or an extra status from a mutation/item. **Element statuses are implied by `element:` (§4.3) and never need it.** Lint: `effect:status` requires an explicit `verb/apply-status` on the same thing | any |
 | | `aura` | effect | Continuous effect in a radius around its source | |
 | | `support` | effect | Heals, shields or buffs **allies**; scales with Support power (replaces the old `ally` tag). **Player-side sources only**: enemy abilities (Shield projector) never carry it | |
@@ -50,6 +54,12 @@ Removed: `fused` (use `tier:evolved`), the duplicate `melee` (now `family:melee`
 | Statuses | `statuses` registry (`statuses.json`): 4 element statuses (one slot each, §4.1) + non-element statuses (§4.5) | `status/mark`, `status/shield` registered in M1 |
 | Enemy resist flags | data fields `resist.*` (§5.8) | New: `resist.displace: immune` (knockback, pull, throw) for anchored enemies (Sentry) |
 | Enemy roles (support, tank…) | not registered | Add an `enemy-role` registry only when a mutation needs to filter on it |
+| **Conditional modifiers** (M2) | modifier field `when`: `aimed` (hit aimed by hand: aiming, grace, focus), `triggerAimed` (the reaction's triggering hit was aimed by hand), `ownerHpAbove` (fraction), `targetState` (`frozen` = frozen or Frosted) | Evaluated at hit time by the stat evaluator. Users: Neural 2/3, Focus Serum, Overclock Serum. Needs tech-architect (ADR-0003 §3 has `filter` only) |
+| **Effect conditions** (M2) | effect `if` field `crit` (the hit crit) and `targetState` | Users: Cryo-Lattice, Shard Spine |
+| **Count sources** (M2) | modifier/damage field `perCount: { source, amount }`; `count-source` plug-in registry: `count/strains-held`, `count/empty-weapon-slots`, `count/player-level` | Users: Adaptive Cortex, Minimalist Kit, level-scaled mutation damage (Spring Tendons, Frost Treads, Discharge Coil). Damage params also take `perStat` (Myo 3: armor) |
+| **Effect cooldown** (M2) | effect field `cooldownFrames`, per owner per effect ID (per weapon where the spec says so) | Recursion/proc guard next to coefficient and depth (§3) |
+| **Offer fields** (M2) | mutation `exclusiveTo: character/<id>`; mutation `offerWeight`; item `unique`, item `rarity` (1–3; not a `tier:` tag, which is weapons only) | `economy-m2.md` §2, §6 |
+| `enemy:heavy` | in `game/content/base/registries/tags.json`, not in this table | TBD: register here (combat-designer's Brute ring) or remove from data |
 
 ## 2. Damage formula order
 Every damage instance resolves in this order, with no exceptions:
@@ -70,7 +80,7 @@ Applies to **every follow-up effect**: procs, reactions, chain jumps, on-death s
 
 | Rule | Value |
 |---|---|
-| **Root events** | A weapon hit, a summon's or deployable's own attack (incl. a mine burst, also when forced by the cap), an aura tick, a **zone tick** (friendly clouds, pools, lingering patches), a DoT tick, a dash. Depth 0 |
+| **Root events** | A weapon hit, a summon's or deployable's own attack (incl. a mine burst, also when forced by the cap **or by a Cryoflare Beacon mark**), an aura tick, a **zone tick** (friendly clouds, pools, lingering patches), a DoT tick, a dash. **M2:** effects fired by `on-dash`, `on-hurt` and `on-self-disable` (Spring Tendons, Myo 3, Discharge Coil: player effects with no hit as parent), Hydra Gland's extra shots (part of the weapon's fire). Depth 0 |
 | **Zone-tick loops** | Each zone tick is a new root, so depth resets every tick. A loop *across* ticks (Spore cloud corrode + burn → Combust → burn spread → next tick re-corrodes) is limited by the **per-target reaction cooldown**, **status consumption**, **non-reacting spreads** and the **per-victim blast cap** (§4.3), not by depth: ≤ 2 Combusts per target per second. Accepted as intended synergy (Proposed); sim test S-1 (§8) must pass |
 | **Enemy actions** | Enemy attacks, death bursts (Bloater, explosive elite) and enemy abilities are **outside** this queue: no depth, no budget. They never hurt enemies, so they can't chain |
 | **Deferred event queue** | Follow-ups are never resolved inside the event that caused them. They are queued and processed in FIFO order (by enqueue order; deterministic) |
@@ -105,7 +115,7 @@ Debug: a reaction and proc-chain log (qa) shows each chain with depth and budget
 | Cryo + Toxic | **Frostbite** | lingering acid-ice patch (slow + corrode) | — |
 
 - A reaction is a follow-up at depth +1 of the triggering hit; its spreads/jumps are +2.
-- **Reaction damage** (proposal): base = a per-reaction fraction of the triggering hit's damage after step 4, then steps 6–7; scaled by the **triggering** player's stats; no crit.
+- **Reaction damage** (proposal): base = a per-reaction fraction of the triggering hit's damage after step 4, × (1 + the triggering player's **`stat/reaction-damage` pool**, additive; M2: Neural 3 when the trigger was hand-aimed), then steps 6–7; scaled by the **triggering** player's stats; no crit.
 - **Credit:** the triggering player gets kill credit and `on-reaction`. "Ally applied the first element" bonuses check the consumed stacks' owners.
 
 ### 4.3 Element status on hit (Proposed, M1 Issue 1; unblocks Issue 11)
@@ -144,7 +154,7 @@ One `IStatusLogic` plug-in; every value is a field on the chill row in `statuses
 | **Slow** | `slowPerStack` (proposal 6–8%) goes into the enemy move-speed pool (§5.1). Chill slows movement only, never attack timers or a shown wind-up |
 
 ### 4.5 Non-element statuses (Proposed, M1 registration)
-Rows in `statuses.json` with `element: null`. Registered: `status/mark`, `status/shield`.
+Rows in `statuses.json` with `element: null`. Registered: `status/mark`, `status/shield`, `status/brittle` (M2).
 
 | Topic | Rule |
 |---|---|
@@ -159,6 +169,7 @@ Rows in `statuses.json` with `element: null`. Registered: `status/mark`, `status
 |---|---|---|
 | `status/mark` | +20–25% vulnerability (pool), 240 f, refreshed by each aimed hit | Aimed hits only (not fallback). Full on elites and bosses (no resist flag); pool cap applies. Stays until expiry if the owner goes out. Gives no kill credit |
 | `status/shield` (kind `absorb`) | HP = 30–50% (40%) of the target's co-op-scaled max HP, min 10, max 80; forms over 30 f (absorbs from frame 0) | Absorbs at step 8 (§2). **Hits still land**: `on-hit`, pierce, crit and statuses all happen on absorbed hits (§4.3). One per enemy, never stacks across projectors; projectors never shield `enemy:boss`, other projectors or themselves. No regen; after break or strip, 240–360 f (300) before re-shielding. Projector dies or > 8 u for 60 f → its bubbles vanish. **Overload** strips fully on every enemy it hits (lockout starts); Overload on a projector collapses all its bubbles; bosses' own shields: §5.8. TBD: HP% checks (low-HP, execute) ignore the shield (proposal) |
+| `status/brittle` (M2, Cryo-line 3) | +15–25% (20%) vulnerability (pool); lasts while the enemy is frozen or Frosted **+ 60 f tail** (30–90) | Applied on `trigger:on-freeze` by a player with Cryo-line 3; `strongest` stacking (one instance, §5.5); full on elites and bosses (Frosted); pool cap +60%. The tail lets the consuming reaction's queued damage get it. Gives no kill credit |
 
 ### 4.6 DoT model: snapshot from the applying hit (Proposed, G03; balance report #3/#4)
 Replaces the flat burn (`statuses.json` burn `damagePerSecond: 4`). One model for every damaging slot status, as a field on the status row.
@@ -234,6 +245,10 @@ Balance check: low-damage triggers (Tesla arc, Cattle Prod, fallback shots) make
 | Max HP | flat, then % | min 1; current HP clamps down when max HP drops, never rises with it |
 | Pickup range | additive | screen-relative max; pulls only toward the nearest player (§5.9) |
 | Support power, Threat | additive | TBD |
+| Chain jumps, chain radius, chain damage (M2: `stat/chain-jumps`, `stat/chain-radius`, `stat/chain-damage`) | flat adds to the jolt row's values, per chain owner | jumps: **3 total** (the depth limit: root d0 → jumps d1–d3), extra is wasted |
+| Reaction damage (M2: `stat/reaction-damage`) | additive pool, applied to reaction damage only (§4.2) | TBD (balance) |
+| Fusion fee (M2: `stat/fusion-fee`) | additive (items + special shop) | final fee ≥ 25% of base |
+| Chain reacts (M2: `stat/chain-can-react`) | flag (0/1), `set` | Volt-line 3 only |
 
 ### 5.2 Character restriction rule
 A character that "can't use `family:X`" can't hold **any** weapon carrying `family:X`, including Evolved weapons with it as a second family. Such shop offers are greyed out, recipes with that result are blocked for that player, and Exchange passes are blocked (no auto-sell). Character rules read tags only, never names.
@@ -242,7 +257,11 @@ A character that "can't use `family:X`" can't hold **any** weapon carrying `fami
 `mode:hybrid` counts as both `mode:auto` and `mode:aimed`. Numeric mode-filtered effects apply at **50%**. Non-numeric ones apply on every other eligible event (deterministic alternation) unless the mutation spec gives a hybrid value. Balance to confirm. TBD: where the auto half fires while aiming (combat-designer).
 
 ### 5.4 Tag budget for Evolved weapons
-Max 2 `family:`, 2 `element:`, 2 `delivery:`, 1 `mode:`, plus `effect:pierce` if the recipe grants it (proposal). Anything wider needs a balance-analyst sign-off in the recipe spec.
+Max 2 `family:`, 2 `element:`, 2 `delivery:`, 1 `mode:`, plus `effect:pierce` if the recipe grants it (proposal). Anything wider needs a balance-analyst sign-off in the recipe spec. `effect:status` (the lint marker for an explicit extra status, e.g. Cryoflare Beacon's mark) sits outside the budget (M2 clarification); no slice mutation filters on it. Slice budgets: `docs/design/content/evolved/` (Cryoflare Beacon is exactly at the limit).
+
+**Evolved power target** (M2, all recipes): per-wave eDPS ≈ **1.3–1.5× the stronger parent at T4**, in one slot, independent of parent tier (`economy-m2.md` §4). Napalm Lance's own lower bound is stricter (≥ 1.3× the pair per slot, `napalm-lance.md`).
+
+**Dual-element parts** (M2): an Evolved weapon may split its two elements **by part** instead of alternating per hit (Shatter Baton: jabs Shock, slams Cryo; Cryoflare Beacon: flares Thermal, mines Cryo). Each hit still carries one element. A recipe may also restrict the fallback to one element (Napalm Lance: fallback Toxic only), so a self-reaction needs hand aim.
 
 ### 5.5 Shared debuffs (4 players on one enemy)
 - **Armor shred** (corrode, Thermal shock) sums in one pool per enemy; enemy armor (base + trait) can't drop **below 0** (floor; proposal).
@@ -362,7 +381,7 @@ Why: late Bulwark reaches 69% before dodge; with dodge on top, damage taken can 
 | pickup range | other players' currency | Pulls only toward the nearest player | gate | — | Proposed |
 | Twin share | another Twin | Base stats only; shares never re-shared | gate | `characters.md` | Proposed |
 | Threat | enemy targeting | Biases target choice, **melee and shooters alike** (shooters only among on-screen, in-LOS players) | weight | crowding penalty | Decided (`combat-and-controls.md`) |
-| `effect:bridge` | `mode:hybrid` | TBD: does a bridge apply to a hybrid alone? Proposal: no (needs two different weapons) | — | — | TBD |
+| `effect:bridge` | `mode:hybrid` | A hybrid's hand-aimed hits **set** the bridge's focus for your other auto weapons; the hybrid's **own** auto part doesn't follow it (a bridge needs two different weapons) | — | — | Proposed (M2, `targeting-eye.md`) |
 | **M1 registration rows** | | | | | |
 | chill stacks | freeze | Freeze at `freezeAt` | trigger | §4.4; elites ×0.5 duration | Proposed |
 | freeze end (thaw or consumed) | re-freeze | Lockout `max(90–120 f, last freeze length)` | gate | freeze uptime ≤ 50% per enemy | Proposed |
@@ -404,6 +423,37 @@ Why: late Bulwark reaches 69% before dodge; with dodge on top, damage taken can 
 | frozen enemy | player movement | Doesn't block players | override | stops Cryo walling the team at the camera edge | Proposed (combat, `crawler.md`) |
 | Bulwark Threat DR | enemy attack `targeted` field | Only targeted attacks are reduced | gate | 30% clamp | Proposed |
 | fusion | a parent's **filled** element | Kept only where the recipe says "inherits parent X's element"; an explicit element list is authoritative (Coilgun lists `element:shock` → a Cryo-filled Railgun's Cryo is dropped) | per recipe | no self-Shattering Coilgun | Proposed |
+| **M2 registration rows (2026-11-04)** | | | | | |
+| strain count | set bonus | Bonus active at 2 and 3 held mutations of the strain; drops when a replace lowers the count | threshold | confirm lists it (§3.4) | Proposed |
+| two fill serums (Coolant, Galvanic) | one weapon matching both | Earliest pick fills it | fill-empty | first fill wins (§3.3) | Proposed |
+| fill mutation | character with a covering rank-1 fill (Cryo Failure) | Not rolled (dead-offer filter) | gate | `economy-m2.md` §6 | Proposed |
+| `exclusiveTo` mutation | other characters | Never rolled | gate | — | Proposed |
+| Cryo-line 2 | freeze-duration pool | +30% | additive | +100% clamp | Proposed |
+| Cryo-line 3 (`on-freeze` → `status/brittle`) | vulnerability pool, bosses (Frosted) | Instance debuff on freeze + 60 f tail | additive pool | strongest only; +60% cap; lockout bounds uptime | Proposed |
+| Myo 3, Reactive Plating (`on-hurt`) | Threat, hits taken | Fire per non-dodged enemy hit | trigger | Myo 3 cooldown 90 f; plating 3 stacks; DR clamp | Proposed |
+| Myo 3 shockwave damage | armor | `10 + 2 × armor`, read live | per formula | cooldown; armor diminishing | Proposed |
+| Volt-line 2, Synapse Relay | jolt chain jumps | +1 each | additive | max 3 jumps (depth) | Proposed |
+| Volt-line 3 | chain jumps | `canReact: true` for your jumps only | gate lifted | reaction cd, one reaction per application, depth, blast cap; S-4 | Proposed |
+| Neural 2 | `mode:aimed` hits by hand | +15% | additive pool | fallback excluded; hybrid half | Proposed |
+| Neural 3 | reaction damage | +30% when the trigger was hand-aimed | additive pool (reaction) | hybrid half | Proposed |
+| Overclock Serum | owner HP | ± attack speed by HP > 50% | additive pool | — | Proposed |
+| Hypothermic / Ionized Serum | dual-element Evolved | Count fully (filter reads weapon tags) | additive | tag budget; recipe review | Proposed |
+| Cryo-Lattice burst | crit + hand aim | Follow-up area, 30%, chill | trigger | 20 f cd per weapon; ×0.5 coeff; `canReact: false` | Proposed |
+| Shard Spine | frozen kills | 3 seeking shards, 40% of the killing (or triggering) hit | trigger | no self-trigger; ×0.5 coeff; `canReact: false` | Proposed |
+| Frost Treads, Spring Tendons | dash | Root zone / shockwave | trigger | dash cooldown; 2 patches per player; same slot | Proposed |
+| Discharge Coil | vent start (`on-self-disable`) | Root shock pulse, 2 jolt, can react | trigger | 300 f self-disable lockout | Proposed |
+| Taunt Gland | allies within 6 u | DR into each ally's §5.10 product | multiplicative (DR) | `playerDrCap` 0.65; support no-stack | Proposed |
+| Hydra Gland (`on-fire`) | aimed projectile weapons | +2 shots at 35%, root hits, coeff ×0.5, no unique effects | trigger | beams/cones excluded; no heat | Proposed |
+| Targeting Eye | auto target choice | Prefer your hand-aimed focus target 120 f | override (preference) | range, screen, LOS | Proposed |
+| Adaptive Cortex, Minimalist Kit | count sources | +X% per strain held / per empty slot | additive pool | slots − 1 max; strains in registry | Proposed |
+| Ricochet Rounds | `delivery:projectile` hits (not `area`, not summons) | 1 bounce, 40%, follow-up | trigger | no self-trigger; ×0.5 coeff; no mark | Proposed |
+| Lockbox (`on-wave-end`) | wallet | +10% of wallet | trigger | max 15 per wave; not player-scaled | Proposed |
+| Recipe Scanner, special shop | fusion fee | −40% each | additive | floor 25% | Proposed |
+| Recipe Scanner | recipe hints / discovery | Reveals for this run in your panel | override (UI) | discovery only on fuse | Proposed |
+| Napalm Lance | its two elements | Alternate per pulse; fallback Toxic only | override | Combust cd 0.5 s; blast cap; ≥ 1.3× pair guard | Proposed |
+| Shatter Baton, Cryoflare Beacon | their two elements | Split by part | override | per-type cd; lockout | Proposed |
+| Cryoflare Beacon mark | its own mines | Mark detonates armed mines within 3 u (root) | trigger | deployable caps; 30 f arm | Proposed |
+| Gunship Drone | parents' fills | Earliest-ranked fill baked as native | per recipe | 1 summon | Proposed |
 
 ## 7. Effect model (input to ADR-0003)
 Three layers, in order of preference: (1) **stat modifiers with tag filters** ("+15% `mode:aimed` damage"); (2) **parameterised trigger → action verbs** ("`trigger:on-kill` → spawn `delivery:summon` X"); (3) **bespoke C# behaviours referenced by ID** for Evolved weapons and big implants. Every layer goes through §3.
@@ -424,6 +474,11 @@ Three layers, in order of preference: (1) **stat modifiers with tag filters** ("
 | 6 Cryo-filled Attack Drones (4 weapons + Hive) | six independent chill sources around the owner | summon cap 6, lockout, coefficient 0.5, −damage. S-2 variant |
 | 2 Shield projectors + armored elite Brute vs low-damage or Cryo-only builds | not a damage exploit: a **TTK wall** (≈ 50–57% armor + 80 shield, ×1.3 HP at 4P) | armor cap 15–20, shield max 80, no regen, one bubble per enemy, fragile projector, statuses and marks still work. Balance: elite TTK check per slice build |
 | Cryo Mine Layer carpets (4 players × 4 copies) | floor full of mines; readability | 4 per weapon, 8 per player, arm 30 f, single trigger |
+| **M2:** Galvanic Bone Saw (or Coilgun / Shatter Baton) + Volt-line 3 + Synapse Relay + a Cryo ally, packed 4P wave | every Shock hit starts a 3-jump chain that can Shatter | chain coeff ×0.5 per jump, depth 3 (max 3 jumps), Shatter cd 0.5 s, lockout, blast cap, 2,000/tick. **S-4:** 4 bots, 300 Crawlers, 1 Cryo Failure + 3 Galvanic Saw/Volt 3/Relay players, 60 s → pass if no carry-over > 1 tick, ≤ 2 Shatters/s/target |
+| **M2:** Napalm Lance + Overclocked + Neural 2/3 in a 4P pack | dual-element stream at +60% rate self-Combusting | alternation per pulse, fallback Toxic only, Combust ≤ 2/s/target, blast cap. S-1 Lance variant |
+| **M2:** Shatter Baton catching Volt and Cryo-line sets + Ionized + Hypothermic | one weapon fed by two element strains | split by part, lockout, cd; recipe review with every Shock/Cryo serum stacked |
+| **M2:** Bulwark + Myo 3 + Reactive Plating | `on-hurt` farm off Threat | fixed 90 f cooldown, plating cap 3, DR clamp |
+| **M2:** 4 Cryoflare Beacons + Cryo-line 3 on a boss | marks + Brittle + on-demand mine bursts | strongest-only marks/Brittle, +60% pool, deployable caps, Thermal shock cd, armor floor |
 
 ## 9. Slice registry (M1)
 All 27 slice items (specs in `docs/design/content/`). Tags are the closed §1 list; *italics* = data fields, not tags. Element statuses are implicit (§4.3). Coeff = proc coefficient.
@@ -458,6 +513,74 @@ All 27 slice items (specs in `docs/design/content/`). Tags are the closed §1 li
 | Overclocked | *`mechanic/heat-gauge`* | heat per cycle (incl. summons, auras, placements); vent stops all; attack-speed pool | cone proc flood; dash-hovering | per-cycle heat, vent ≤ 45 f, 300 f lockout |
 | Cryo Failure | *`verb/fill-element` cryo (rank 1); +1 chill flat; +30% freeze pool* | fills; lockout; Shatter enabler | full Cryo fill + Shock | lockout, −damage, 4 slots |
 
+## 10. M2 registry (Proposed, 2026-11-04)
+Specs: `docs/design/content/strains/`, `mutations/`, `items/`, `evolved/`; numbers `content/economy-m2.md`. *Italics* = data fields. **New** = needs a registry entry or plug-in before data lands.
+
+### 10.1 Strains
+| Strain | 2-set | 3-set | Members | Guard |
+|---|---|---|---|---|
+| `strain:cryo` | `stat/freeze-duration` +30% | **`on-freeze`** → **`status/brittle`** +20% vuln. | Coolant, Hypothermic, Cryo-Lattice, Frost Treads, Shard Spine (CF) | +100% freeze clamp; strongest-only; +60% pool; lockout |
+| `strain:myo` | +4 armor | **`on-hurt`** shockwave `10 + 2 × armor`, 2.5 u, *cooldownFrames 90* | Adrenal, Hypertrophy, Spring Tendons, Reactive Plating, Taunt Gland (Bulwark) | cooldown; DR clamp |
+| `strain:volt` | **`stat/chain-jumps`** +1 | **`stat/chain-can-react`** | Overclock, Galvanic, Ionized, Synapse Relay, Discharge Coil (OC) | max 3 jumps (depth); cd; S-4 |
+| `strain:neural` | +15% `mode:aimed` *when aimed* | **`stat/reaction-damage`** +30% *when triggerAimed* | Focus, Reflex, Adaptive Cortex (Baseline), Targeting Eye, Hydra Gland | fallback excluded; hybrid half |
+
+### 10.2 Mutations
+| Mutation | Tags (+ data) | Effect (verbs) | Worst combo | Limit |
+|---|---|---|---|---|
+| Coolant Serum | `mutation:serum` `strain:cryo` | `verb/fill-element` cryo, filter `mode:auto` | Baseline Cryo autos + Prod | lockout; dead-offer filter for CF |
+| Hypothermic Serum | `mutation:serum` `strain:cryo` | +15% dmg `element:cryo`; −4% move | stacked on CF | move cost per copy |
+| Cryo-Lattice Implant | `mutation:implant` `strain:cryo` `slot:arms` `trigger:on-hit` `element:cryo` | on-hit *if crit, aimed* → `verb/spawn-area` 30% + chill | crit Railgun lanes | 20 f cd/weapon; follow-up |
+| Frost Treads | `mutation:implant` `strain:cryo` `slot:legs` `trigger:on-dash` `element:cryo` | on-dash → `verb/spawn-area` zone, chill, *perCount level* | CF kiting + coil | 2 patches; dash cd |
+| Shard Spine (CF only) | `mutation:implant` `strain:cryo` `slot:torso` `trigger:on-kill` `element:cryo` | on-kill *if targetState frozen* → `verb/spawn-projectile` ×3, 40% | frozen lane kills → 15 shards | no self-trigger; ×0.5 |
+| Adrenal Serum | `mutation:serum` `strain:myo` | +15% attack speed, +5% move | Overclocked stacking | vent |
+| Hypertrophy Serum | `mutation:serum` `strain:myo` | +20% melee, −8% firearm | all-melee Bulwark | higher-family rule |
+| Spring Tendons | `mutation:implant` `strain:myo` `slot:legs` `trigger:on-dash` | on-dash → `verb/spawn-area` + `verb/knockback` | max CDR interrupt-lock | CDR cap; 30 f re-arm; bosses immune |
+| Reactive Plating | `mutation:implant` `strain:myo` `slot:torso` `trigger:on-hurt` | on-hurt → `verb/buff` +3 armor ×3 | + Myo 3 | DR clamp |
+| Taunt Gland (Bulwark only) | `mutation:implant` `strain:myo` `slot:head` `effect:support` `effect:proximity` | +Threat; `verb/buff` allies in 6 u: −10% dmg; self −5% | 3 allies stacked on tank | DR clamp; no-stack |
+| Overclock Serum | `mutation:serum` `strain:volt` | ± attack speed *when ownerHpAbove 0.5* | Bulwark ×3 | — |
+| Galvanic Serum | `mutation:serum` `strain:volt` | `verb/fill-element` shock, `family:melee`/`tech` | S-4 | depth; cd |
+| Ionized Serum | `mutation:serum` `strain:volt` | +15% dmg, +10% rate `element:shock` | Shock-only Overclocked | vent |
+| Synapse Relay | `mutation:implant` `strain:volt` `slot:head` | **`stat/chain-jumps`** +1, **`chain-radius`**, **`chain-damage`** | T4 coil 15 chain hits/pulse | coeff ×0.5/jump |
+| Discharge Coil (OC only) | `mutation:implant` `strain:volt` `slot:torso` `trigger:on-self-disable` `element:shock` | on-self-disable → `verb/spawn-area` 4 u, 2 jolt | Overload ring each vent | 300 f lockout |
+| Focus Serum | `mutation:serum` `strain:neural` | +8% crit `mode:aimed` *when aimed* | crit Railgun | crit clamp |
+| Reflex Serum | `mutation:serum` `strain:neural` | +12% rate `mode:aimed`; −8% dmg `mode:auto` | all-aimed builds | eDPS check at h 0.5 |
+| Adaptive Cortex Serum (Baseline only) | `mutation:serum` `strain:neural` | +3% dmg *perCount strains-held* | 4 copies = +48% | costs picks |
+| Targeting Eye (rare) | `mutation:implant` `strain:neural` `slot:head` `effect:bridge` | **`behaviour/targeting-eye`** | mark + autos on a boss | pool cap; 120 f |
+| Hydra Gland | `mutation:implant` `strain:neural` `slot:arms` `trigger:on-fire` | **`behaviour/hydra-gland`** (or `verb/spawn-projectile` *copySource*) | Grenade + CF | ×0.5; no unique effects |
+
+### 10.3 Items
+| Item | Tags (+ data) | Effect | Limit |
+|---|---|---|---|
+| Ballistics Chip, Surgical Steel, Culture Medium, Power Cell | none; *rarity 1* | +10% family damage (Steel +1 armor) | higher-family rule |
+| Riot Vest | none; *rarity 1* | +2 armor, +8 max HP | DR clamp |
+| Magnet Glove | none; *rarity 1* | +40% pickup, +3% move | nearest-player pull |
+| Minimalist Kit | none; *rarity 2, unique, perCount empty-weapon-slots* | +10% dmg per empty slot | slots − 1 |
+| Recipe Scanner | `effect:economy`; *rarity 2, unique* | **`stat/fusion-fee`** −40%; run-only exact hints | fee floor 25%; no discovery |
+| Lockbox | `effect:economy` `trigger:on-wave-end`; *rarity 2, unique* | `verb/grant-currency` 10% of wallet | max 15 per wave |
+| Ricochet Rounds | `trigger:on-hit`; *rarity 3, unique* | `verb/spawn-projectile` bounce 40% | no self-trigger; ×0.5 |
+
+### 10.4 Recipes and Evolved weapons
+| Evolved | Parents | Tags | Elements | Budget | Key guard |
+|---|---|---|---|---|---|
+| Coilgun | Railgun + Tesla Coil | `mode:hybrid` `family:firearm` `family:tech` `delivery:beam` `element:shock` `effect:pierce` | Shock (explicit; fills dropped) | 2·1·1·1 | chains; S-4 |
+| Rot Grinder | Bone Saw + Spore Pod | `mode:auto` `family:melee` `family:bio` `delivery:strike` `delivery:area` `element:toxic` | Toxic (explicit) | 2·2·1·1 | 3 clouds; S-1 |
+| Napalm Lance | Acid Sprayer + Incinerator | `mode:aimed` `family:bio` `delivery:beam` `element:toxic` `element:thermal` `effect:pierce` | alternate per pulse; fallback Toxic | 1·1·2·1 | ≥ 1.3× pair per slot; Combust cd |
+| Gunship Drone | Attack Drone + Security SMG | `mode:auto` `family:tech` `family:firearm` `delivery:summon` | inherits earliest fill | 2·1·0–1·1 | 1 summon; Swarm Host ban |
+| Shatter Baton | Cattle Prod + Cryo Grenade | `mode:hybrid` `family:melee` `delivery:strike` `delivery:area` `element:shock` `element:cryo` | split: jabs Shock, slams Cryo | 1·2·2·1 | lockout; two element strains |
+| Cryoflare Beacon | Flare Pistol + Cryo Mine Layer | `mode:hybrid` `family:firearm` `family:tech` `delivery:projectile` `delivery:deployable` `element:thermal` `element:cryo` `effect:status` | split: flares Thermal, mines Cryo | **2·2·2·1 (limit)** | **`verb/detonate-deployables`**; caps |
+
+All tagged `tier:evolved`; budget = family·delivery·element·mode. Every recipe needs a `balance-analyst` review before it counts as designed.
+
+### 10.5 New things M2 data needs (summary for tech-architect)
+| Kind | IDs |
+|---|---|
+| Triggers (tags) | `trigger:on-hurt`, `trigger:on-freeze`, `trigger:on-fire`, `trigger:on-self-disable` |
+| Stats | `stat/chain-jumps`, `stat/chain-radius`, `stat/chain-damage`, `stat/chain-can-react`, `stat/reaction-damage`, `stat/fusion-fee` |
+| Status | `status/brittle` |
+| Verbs / behaviours | `verb/detonate-deployables`, `behaviour/hydra-gland`, `behaviour/targeting-eye`; existing verbs with new params (`spawn-area`/`deal-damage` `perStat`/`perCount`; `grant-currency` `fractionOfWallet`/`max`; `buff` target `allies-in-radius`) |
+| Effect-model fields | modifier `when`; effect `if.crit`, `if.targetState`; effect `cooldownFrames`; `perCount` + `count-source` registry (`count/strains-held`, `count/empty-weapon-slots`, `count/player-level`) |
+| Content fields | mutation `exclusiveTo`, `offerWeight`; item `unique`, `rarity`; Evolved hybrid `parts` (auto/aimed, each with delivery and element) |
+
 ## Review notes
 
 ### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
@@ -474,6 +597,8 @@ All 27 slice items (specs in `docs/design/content/`). Tags are the closed §1 li
 **Revision 2026-11-03 (M1 Issue 1, registration):** registered all 27 slice specs (§9) and their worst combos (§8, sim tests S-1 to S-3). Registry: second `delivery:` on base weapons only when both are real (Cryo Grenade `projectile`+`area`); `effect:status` only for explicit extra statuses (element statuses implied); `effect:support` player-side only; elite traits, enemy attack `form`/`damageKind`/`targeted`, statuses and `resist.*` are data registries/fields, not tags; `resist.displace` added. Rules: §2 step 8 shield absorb (after the clamp); §3 zone ticks as roots, enemy actions outside the queue; §4.3 follow-up status applications (chains, spreads) don't react by default + ≤ 1 reaction blast per victim per type per 0.5 s; §4.4 freeze at 5 stacks (range 4–5), 60–120 f, global re-freeze lockout `max(90–120 f, last freeze)` (uptime ≤ 50%), Shatter needs frozen; §4.5 non-element statuses (`status/mark`, `status/shield`); §5.1 enemy move-speed pool; §5.5 slot stacks vs instance debuffs; §5.6 summon/deployable inheritance, Overclocked heat, deployable caps (2 default, Mine Layer 4, 8 per player) and owner-out; §5.8 one aligned elite/boss resist table (elites ×0.5, bosses never freeze → Frosted). Folded in balance-analyst's parallel batch notes (threshold 5, 60 f freeze, per-victim blast cap, non-reacting spreads, armor cap 15, burst grace 30 f, armor × Threat DR clamp; recipe filled-element rule matches theirs). Cleared: deployable cap, Threat vs shooters. Routine systems calls inside existing decisions, so no open question. Review notes left in `weapons.md`, `enemies.md`, `levels-and-bosses.md`, `characters.md` and affected specs. Still open: shield vs HP% checks, all numbers (balance), sim tests S-1 to S-3.
 
 **Revision 2026-11-04 (M1 QA gaps):** resolved G01 reaction choice (§4.8, one reaction per application by data `priority`), G03 burn as a hit snapshot (§4.6, `dotFraction` 0.10; DoT ticks skip the min-1 clamp), G04 stacks at the cap (§4.7), G05–G07 vent latch, which cycles heat, dash ignores the speed pool (§5.11), G22 reaction and status numbers (§4.9; Frostbite patch ticks are roots that don't react, replacing the §4.3 TBD), G24 dropping a weapon (§5.6), and the combined player DR clamp (§5.10, `playerDrCap` 0.65, dodge separate). Routine systems calls inside existing decisions (Q-014, Q-040, balance report), so no open question. Data follow-ups for the code session: burn/corrode `dotFraction` instead of `damagePerSecond`; `reactions[].priority`; chill `slowPerStack` 0.1 → 0.07 and `freezeSeconds` 1.5 → 1.0 (60 f) to match §4.4/§4.9; jolt `radius` 3 → 2.5, `damageShare` 0.3 → 0.4; `playerDrCap`. Also: Frostbite patch corrode snapshots the triggering hit, stored on the patch (§4.6, §4.9, matrix row); "none in the slice" corrected.
+
+**Revision 2026-11-04 (M2 Issue 1, registration):** registered the M2 content specs (§10): 4 strains (Cryo-line, Myo, Volt-line, Neural), 20 mutations, 10 items, 6 recipes/Evolved weapons. New triggers `on-hurt`, `on-freeze`, `on-fire`, `on-self-disable` (§1); `status/brittle` (§4.5); reaction-damage pool (§4.2); chain-jump stats with the depth-3 cap (§5.1); M2 root events (§3); §5.4 clarifications (`effect:status` outside the budget, Evolved power target, elements split by part, single-element fallback); bridge-on-hybrid TBD resolved as proposed (§6); 30 M2 matrix rows; 5 M2 degenerate builds incl. sim test **S-4** (§8); new effect-model fields listed for tech (§10.5). Routine systems calls inside Q-006/Q-014/Q-015/Q-045, so no open question. Noticed: `enemy:heavy` is in data but not in §1 (TBD).
 
 ### 2026-11-03 qa-lead (M1 QA plan, `docs/qa/test-plans/m1-combat-feel.md`)
 - **G01 reaction priority (decision):** chill below `freezeAt` + jolt coexist (§4.4), and any pair on cooldown coexists, so a third element can match two reactions: burn on chill + jolt → Thermal shock or Overload? Cryo on burn + corrode (Combust on cd) → Frostbite or Thermal shock? Needs a deterministic rule (fixed order, or both).
