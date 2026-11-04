@@ -21,7 +21,7 @@ Outputs are **starting points**: they land in `art-src/<class>/<name>/gen/` for 
 
 ## How the governor is used
 
-- One gpushare tenant per process: `evolve-assetgen`. Each unit of work (one image, one mesh, one sound) is a `Gate.step()` declared at its kind's VRAM (`governor.vram_mb`: image 11 GB, mesh 14 GB, audio 9 GB) and tier (`batch` by default; `--tier idle` for overnight queues that run only while you're away).
+- One gpushare tenant per process: `evolve-assetgen`. Each unit of work (one image, one mesh, one sound) is a `Gate.step()` declared at its kind's VRAM (`governor.vram_mb`: image 11 GB, mesh 14 GB, audio 10.5 GB) and tier (`batch` by default; `--tier idle` for overnight queues that run only while you're away).
 - ComfyUI and the MOSS server are `ManagedProcess`es: started only after the broker grants the GPU, with their pids reported, and **killed when the GPU is handed back**. Only one backend runs at a time.
 - **Preemption:** when the broker wants the GPU back mid-job, assetgen interrupts ComfyUI (or stops the MOSS server), kills it if it hasn't stopped within 20 s, gives the GPU back, and **redoes that unit** once the GPU is granted again. This is tested end to end against a private broker (`tests/test_governor.py`).
 - Broker unreachable → nothing new starts (gpushare's fail-static rule). `assetgen status` shows the broker's view.
@@ -86,8 +86,11 @@ art-src/<class>/<name>/
 
 ## Known gaps
 
-- 2026-11-03: first real run, `icon/cryo-serum`: it waited ~90 s for another project's batch work, then generated, cut out and resized (155 s cold start including the model load, BiRefNet's 224 MB model fetched on first use), and stopped ComfyUI afterwards. All three stages are installed and `doctor` is green. Not yet run for real (GPU paused manually): a sound effect, a 3D model, and `doctor --live` for `pixal3d.json`. The Pixal3D check reports every required CUDA module OK (FlashAttention 2, NATTEN with libnatten).
-- 2026-11-03: the image stage is installed (ComfyUI 0.44.0, torch 2.10 + CUDA 13) and `doctor --live` passed for both FLUX 3 workflows under a real gpushare grant. `pixal3d.json` is validated only once the mesh stage is installed.
-- Pixal3D VRAM on 16 GB is the author's figure (~10–12 GB in low-VRAM mode); untested here.
+- 2026-11-03, first real runs (all under gpushare, including real preemptions handled mid-job):
+  - `icon/cryo-serum`: clean cut-out icon; ~155 s cold start, seconds once warm.
+  - `weapon/rail-pistol`: good FLUX concept; Pixal3D mesh in 180 s (4,879 tris), decimated to the 600-tri weapon budget, which roughs up hard-surface detail. Treat weapons as blockouts (pipeline.md already says hand-blockouts are often faster for hard surface).
+  - SFX (rail-pistol fire, coin pickup, crawler death): 10-16 s each, 9.6 GB peak. MOSS needs its full 30 s canvas: shorter canvases gave saturated noise or late, undecaying sound. Its DiT loads in float32 upstream; our server stores it in bf16 (parameters only; its rotary buffers are complex) and passes `seed=` explicitly (upstream ignores torch.manual_seed).
+  - All three workflows pass `doctor --live`. Not yet tried: characters, enemies, kit pieces, backgrounds, textures.
+- Pixal3D runs on the 16 GB card in `hybrid_low_vram` mode with the 1024 cascade (verified 2026-11-03); peak VRAM not yet measured.
 - Generated textures vs. the palette-swatch rule: see Q-070.
 - Not built yet: rigging, animation, VAT baking, palette UVs and sockets (manual cleanup stages), music.

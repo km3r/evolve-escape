@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import urllib.error
 import urllib.request
 import wave
 from pathlib import Path
@@ -17,8 +18,11 @@ from . import step
 def _post(url: str, body: dict, timeout: float) -> dict:
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"MOSS server {e.code}: {e.read().decode(errors='replace')[:1000]}") from None
 
 
 @step("audio.generate", gpu="audio")
@@ -38,7 +42,7 @@ def generate(job, s: dict, inputs: list[Path]) -> list[Path]:
             _placeholder_wav(dest, seconds, seed)
         else:
             body = {"prompt": prompt, "seconds": seconds, "steps": steps, "cfg": cfg_scale, "seed": seed,
-                    "out": str(dest)}
+                    "out": str(dest), "canvas_seconds": job.brief.get("canvas_seconds")}
             job.rt.run("audio", "moss", lambda b=body: _post(url, b, timeout=900), tier=job.tier)
         outs.append(dest)
     return outs

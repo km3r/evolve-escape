@@ -145,11 +145,69 @@ class GpuRuntime:
             self.lease.close()
 
 
+class InstanceLock:
+    """gpushare allows one process per tenant name (two would overwrite each other's lease). A second assetgen
+    GPU run therefore waits here until the first has finished."""
+
+    def __init__(self, path):
+        self.path = path
+        self._f = None
+
+    def acquire(self, report_s: float = 30.0) -> None:
+        import os
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._f = open(self.path, "a+")
+        waited = time.monotonic()
+        last = 0.0
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    self._f.seek(0)
+                    msvcrt.locking(self._f.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(self._f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return
+            except OSError:
+                if time.monotonic() - last >= report_s:
+                    log.info("another assetgen run holds the GPU lease (%s); waiting (%.0f s so far)",
+                             self.path, time.monotonic() - waited)
+                    last = time.monotonic()
+                time.sleep(1.0)
+
+    def release(self) -> None:
+        if self._f is not None:
+            try:
+                import os
+                if os.name == "nt":
+                    import msvcrt
+                    self._f.seek(0)
+                    msvcrt.locking(self._f.fileno(), msvcrt.LK_UNLCK, 1)
+            except OSError:
+                pass
+            self._f.close()
+            self._f = None
+
+
 def build(cfg, *, tier: str | None = None, url: str | None = None, token: str | None = None) -> GpuRuntime:
-    """The runtime with this project's two backends registered (nothing starts until work needs it)."""
+    """The runtime with this project's two backends registered (nothing starts until work needs it).
+    Holds the single-instance lock until `close()`."""
+    from pathlib import Path
+
     from .comfy import Comfy
 
+    lock = InstanceLock(Path(cfg.raw["runtime"]) / "assetgen.lock")
+    lock.acquire()
     rt = GpuRuntime(cfg, tier=tier, url=url, token=token)
+    close = rt.close
+
+    def close_and_unlock() -> None:
+        try:
+            close()
+        finally:
+            lock.release()
+    rt.close = close_and_unlock
     c = cfg["comfyui"]
     comfy_dir = cfg.path("comfyui", "dir")
     for d in ("input_dir", "output_dir", "log"):

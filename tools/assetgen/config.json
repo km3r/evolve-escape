@@ -7,7 +7,7 @@
     "default_tier": "batch",
     "linger_s": 90,
     "_vram_doc": "What each kind of job declares to gpushare (MB). Honest numbers matter: the broker packs tenants by them.",
-    "vram_mb": { "image": 11000, "mesh": 14000, "audio": 9000 }
+    "vram_mb": { "image": 11000, "mesh": 14000, "audio": 10500 }
   },
 
   "runtime": "{home}/tools/evolve-assetgen",
