@@ -4,110 +4,276 @@
     {
       "namespace": "mode",
       "values": [
-        { "id": "auto", "description": "Picks its own targets and fires without input" },
-        { "id": "aimed", "description": "Fires toward the right stick (or the cursor while fire is held); weak auto fallback when idle" },
-        { "id": "hybrid", "description": "Evolved only: counts as both auto and aimed for mutations, at half strength each" }
+        {
+          "id": "auto",
+          "description": "Picks its own targets and fires without input"
+        },
+        {
+          "id": "aimed",
+          "description": "Fires toward the right stick (or the cursor while fire is held); weak auto fallback when idle"
+        },
+        {
+          "id": "hybrid",
+          "description": "Evolved only: counts as both auto and aimed for mutations, at half strength each"
+        }
       ]
     },
     {
       "namespace": "family",
       "values": [
-        { "id": "firearm", "description": "Firearms family" },
-        { "id": "melee", "description": "Melee and tools family (not a range rule)" },
-        { "id": "bio", "description": "Bio and chem family" },
-        { "id": "tech", "description": "Tech and drones family" }
+        {
+          "id": "firearm",
+          "description": "Firearms family"
+        },
+        {
+          "id": "melee",
+          "description": "Melee and tools family (not a range rule)"
+        },
+        {
+          "id": "bio",
+          "description": "Bio and chem family"
+        },
+        {
+          "id": "tech",
+          "description": "Tech and drones family"
+        }
       ]
     },
     {
       "namespace": "delivery",
       "values": [
-        { "id": "projectile", "description": "Spawns objects that travel" },
-        { "id": "beam", "description": "Instant line or continuous ray" },
-        { "id": "area", "description": "Hits everything in a shape" },
-        { "id": "strike", "description": "Close-range hit around or in front of the player" },
-        { "id": "summon", "description": "Creates allied entities that act on their own" },
-        { "id": "deployable", "description": "Placed objects that stay put" }
+        {
+          "id": "projectile",
+          "description": "Spawns objects that travel"
+        },
+        {
+          "id": "beam",
+          "description": "Instant line or continuous ray"
+        },
+        {
+          "id": "area",
+          "description": "Hits everything in a shape"
+        },
+        {
+          "id": "strike",
+          "description": "Close-range hit around or in front of the player"
+        },
+        {
+          "id": "summon",
+          "description": "Creates allied entities that act on their own"
+        },
+        {
+          "id": "deployable",
+          "description": "Placed objects that stay put"
+        }
       ]
     },
     {
       "namespace": "element",
       "values": [
-        { "id": "thermal", "description": "Burn" },
-        { "id": "cryo", "description": "Chill, freeze at stacks" },
-        { "id": "shock", "description": "Jolt, chains" },
-        { "id": "toxic", "description": "Corrode" }
+        {
+          "id": "thermal",
+          "description": "Burn"
+        },
+        {
+          "id": "cryo",
+          "description": "Chill, freeze at stacks"
+        },
+        {
+          "id": "shock",
+          "description": "Jolt, chains"
+        },
+        {
+          "id": "toxic",
+          "description": "Corrode"
+        }
       ]
     },
     {
       "namespace": "trigger",
       "values": [
-        { "id": "on-hit", "description": "When a hit lands" },
-        { "id": "on-kill", "description": "When the owner gets kill credit" },
-        { "id": "on-death", "description": "When an enemy dies, regardless of who killed it" },
-        { "id": "on-wave-start", "description": "At wave start" },
-        { "id": "on-wave-end", "description": "At wave end" },
-        { "id": "on-dash", "description": "When the owner dashes" },
-        { "id": "on-reaction", "description": "When the owner triggers a reaction" }
+        {
+          "id": "on-hit",
+          "description": "When a hit lands"
+        },
+        {
+          "id": "on-kill",
+          "description": "When the owner gets kill credit"
+        },
+        {
+          "id": "on-death",
+          "description": "When an enemy dies, regardless of who killed it"
+        },
+        {
+          "id": "on-wave-start",
+          "description": "At wave start"
+        },
+        {
+          "id": "on-wave-end",
+          "description": "At wave end"
+        },
+        {
+          "id": "on-dash",
+          "description": "When the owner dashes"
+        },
+        {
+          "id": "on-reaction",
+          "description": "When the owner triggers a reaction"
+        },
+        {
+          "id": "on-hurt",
+          "description": "When the owner loses HP to a hit (M2; interactions.md \u00a710.5)"
+        }
       ]
     },
     {
       "namespace": "effect",
       "values": [
-        { "id": "status", "description": "Applies a timed condition" },
-        { "id": "aura", "description": "Continuous effect in a radius" },
-        { "id": "support", "description": "Heals, shields or buffs allies" },
-        { "id": "proximity", "description": "Depends on distance to allies" },
-        { "id": "reaction", "description": "One of the six reactions" },
-        { "id": "economy", "description": "Changes currency, prices or rerolls" },
-        { "id": "bridge", "description": "Links aimed and auto weapons (rare)" },
-        { "id": "pierce", "description": "Hits pass through enemies" }
+        {
+          "id": "status",
+          "description": "Applies a timed condition"
+        },
+        {
+          "id": "aura",
+          "description": "Continuous effect in a radius"
+        },
+        {
+          "id": "support",
+          "description": "Heals, shields or buffs allies"
+        },
+        {
+          "id": "proximity",
+          "description": "Depends on distance to allies"
+        },
+        {
+          "id": "reaction",
+          "description": "One of the six reactions"
+        },
+        {
+          "id": "economy",
+          "description": "Changes currency, prices or rerolls"
+        },
+        {
+          "id": "bridge",
+          "description": "Links aimed and auto weapons (rare)"
+        },
+        {
+          "id": "pierce",
+          "description": "Hits pass through enemies"
+        }
       ]
     },
     {
       "namespace": "mutation",
       "values": [
-        { "id": "serum", "description": "Unlimited kind of mutation" },
-        { "id": "implant", "description": "Takes a body slot" }
+        {
+          "id": "serum",
+          "description": "Unlimited kind of mutation"
+        },
+        {
+          "id": "implant",
+          "description": "Takes a body slot"
+        }
       ]
     },
     {
       "namespace": "slot",
       "values": [
-        { "id": "head", "description": "Implant slot" },
-        { "id": "arms", "description": "Implant slot" },
-        { "id": "torso", "description": "Implant slot" },
-        { "id": "legs", "description": "Implant slot" }
+        {
+          "id": "head",
+          "description": "Implant slot"
+        },
+        {
+          "id": "arms",
+          "description": "Implant slot"
+        },
+        {
+          "id": "torso",
+          "description": "Implant slot"
+        },
+        {
+          "id": "legs",
+          "description": "Implant slot"
+        }
       ]
     },
     {
       "namespace": "strain",
       "values": [
-        { "id": "cryo", "description": "Cryo-line" },
-        { "id": "pyro", "description": "Pyro-line" },
-        { "id": "neural", "description": "Neural" },
-        { "id": "myo", "description": "Myo" },
-        { "id": "hive", "description": "Hive" },
-        { "id": "cardio", "description": "Cardio" },
-        { "id": "toxin", "description": "Toxin-line" },
-        { "id": "volt", "description": "Volt-line" }
+        {
+          "id": "cryo",
+          "description": "Cryo-line"
+        },
+        {
+          "id": "pyro",
+          "description": "Pyro-line"
+        },
+        {
+          "id": "neural",
+          "description": "Neural"
+        },
+        {
+          "id": "myo",
+          "description": "Myo"
+        },
+        {
+          "id": "hive",
+          "description": "Hive"
+        },
+        {
+          "id": "cardio",
+          "description": "Cardio"
+        },
+        {
+          "id": "toxin",
+          "description": "Toxin-line"
+        },
+        {
+          "id": "volt",
+          "description": "Volt-line"
+        }
       ]
     },
     {
       "namespace": "tier",
       "values": [
-        { "id": "1", "description": "Common" },
-        { "id": "2", "description": "Tier 2" },
-        { "id": "3", "description": "Tier 3" },
-        { "id": "4", "description": "Legendary" },
-        { "id": "evolved", "description": "Fusion result; never fuses again" }
+        {
+          "id": "1",
+          "description": "Common"
+        },
+        {
+          "id": "2",
+          "description": "Tier 2"
+        },
+        {
+          "id": "3",
+          "description": "Tier 3"
+        },
+        {
+          "id": "4",
+          "description": "Legendary"
+        },
+        {
+          "id": "evolved",
+          "description": "Fusion result; never fuses again"
+        }
       ]
     },
     {
       "namespace": "enemy",
       "values": [
-        { "id": "elite", "description": "Has an elite trait" },
-        { "id": "boss", "description": "Mini-boss or biome boss; carries resist flags" },
-        { "id": "heavy", "description": "Heavy class (Brute): bigger death-burst ring" }
+        {
+          "id": "elite",
+          "description": "Has an elite trait"
+        },
+        {
+          "id": "boss",
+          "description": "Mini-boss or biome boss; carries resist flags"
+        },
+        {
+          "id": "heavy",
+          "description": "Heavy class (Brute): bigger death-burst ring"
+        }
       ]
     }
   ]

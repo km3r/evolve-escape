@@ -25,7 +25,15 @@ public static class BreakSections
         {
             PickCard card = offer.Cards[i];
             string label = offer.Kind == PickKind.Stat ? Describe(w.Content, card) : DescribeMutation(w.Content, card.Id);
-            entries.Add(new BreakEntry("   " + label, new BreakCommand(slot, "action/pick", Index: i)));
+            string? old = offer.Kind == PickKind.Mutation ? w.ReplacedBy(slot, card.Id) : null;
+            if (old == null)
+            {
+                entries.Add(new BreakEntry("   " + label, new BreakCommand(slot, "action/pick", Index: i)));
+                continue;
+            }
+            // An implant for a full slot: the card shows what it replaces; the confirm line lists the losses (Issue 6).
+            entries.Add(new BreakEntry($"   {label}  (replaces {w.Content.Mutation(old).Display})"));
+            entries.Add(new BreakEntry($"      Confirm replace: {string.Join(", ", w.ReplaceLosses(slot, old))}", new BreakCommand(slot, "action/pick", "replace", i)));
         }
         int cost = w.RerollCost(slot, offer.Kind);
         entries.Add(new BreakEntry($"   Reroll ($ {cost})", new BreakCommand(slot, "action/reroll-pick"), w.Currency(slot) >= cost));

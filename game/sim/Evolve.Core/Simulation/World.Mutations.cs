@@ -21,10 +21,14 @@ public sealed partial class World
     /// <summary>The player's mutations in pick order.</summary>
     public IReadOnlyList<string> Mutations(int slot) => _mutations[slot];
 
-    /// <summary>Give a player a mutation now (picks, debug). Implant slot rules: Issue 6.</summary>
+    /// <summary>
+    /// Give a player a mutation now (picks, debug). An implant for a full body slot replaces the old one (callers that
+    /// need the player's confirm check <see cref="ReplacedBy"/> first).
+    /// </summary>
     public void GiveMutation(int slot, string mutationId)
     {
         MutationDef m = _content.Mutation(mutationId);
+        if (ReplacedBy(slot, mutationId) is string old) RemoveMutation(slot, old);
         _mutations[slot].Add(m.Id);
         _modifiers[slot].AddRange(m.Modifiers);
         _itemEffects[slot].AddRange(_content.MutationEffects(m.Id));

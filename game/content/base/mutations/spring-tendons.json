@@ -1,0 +1,26 @@
+{
+  "id": "mutation/spring-tendons",
+  "display": "Spring Tendons",
+  "description": "Your dash ends in a shockwave that damages nearby enemies.",
+  "kind": "implant",
+  "strain": "strain:myo",
+  "slot": "slot:legs",
+  "effects": [
+    {
+      "on": "trigger:on-dash",
+      "do": [
+        {
+          "verb": "verb/area-damage",
+          "radius": 2.2,
+          "damage": 8,
+          "perLevel": 2,
+          "tags": [
+            "family:melee",
+            "delivery:area"
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/spring-tendons.md (Proposed). M2 slice: the shockwave fires where the dash starts and has no knockback yet (spec: at the end, 1.5 u push)."
+}

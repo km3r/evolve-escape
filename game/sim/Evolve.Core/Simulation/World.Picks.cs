@@ -38,12 +38,17 @@ public sealed partial class World
         return Math.Max(r.Min, (int)MathF.Round(factor * baseCost * (1f + r.Step * k)));
     }
 
-    /// <summary>Take card <paramref name="index"/> of the current offer.</summary>
-    internal ActionResult TakeOffer(int slot, int index)
+    /// <summary>
+    /// Take card <paramref name="index"/> of the current offer. An implant for a full body slot needs
+    /// <paramref name="confirmReplace"/> (the confirm step, progression.md §3.4).
+    /// </summary>
+    internal ActionResult TakeOffer(int slot, int index, bool confirmReplace = false)
     {
         if (_offer[slot] is not PickOffer offer) return ActionResult.Fail("no pick waiting");
         if (index < 0 || index >= offer.Cards.Count) return ActionResult.Fail("no such card");
         PickCard card = offer.Cards[index];
+        if (offer.Kind == PickKind.Mutation && !confirmReplace && ReplacedBy(slot, card.Id) is string old)
+            return ActionResult.Fail($"needs confirm: replaces {_content.Mutation(old).Display}");
         if (offer.Kind == PickKind.Stat) _modifiers[slot].Add(new ModifierDef { Stat = card.Id, Op = card.Op, Value = card.Value });
         else GiveMutation(slot, card.Id);
         TakePick(slot, offer.Kind);

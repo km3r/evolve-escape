@@ -510,6 +510,17 @@ public static class PluginContracts
             return 1f;
         }
 
+        public int PlayerLevel(int slot) => 3;
+
+        public int DamageArea(float x, float y, float radius, float damage, string[] tags, string? statusId)
+        {
+            Calls.Add($"area {x} {y} {radius} {damage} {string.Join(",", tags)} {statusId}");
+            return 0;
+        }
+
+        public void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks) =>
+            Calls.Add($"buff {slot} {key} {modifier.Stat} {modifier.Value} {frames} {maxStacks}");
+
         public bool ApplyStatus(int enemyId, string statusId, int owner, int weapon, int stacks)
         {
             Calls.Add($"status {enemyId} {statusId} {owner} {weapon} {stacks}");

@@ -15,6 +15,8 @@ public class ContractTests
     private static readonly Dictionary<string, string> Samples = new()
     {
         ["verb/apply-status"] = "{\"status\":\"status/burn\",\"stacks\":2}",
+        ["verb/area-damage"] = "{\"radius\":2.2,\"damage\":8,\"perLevel\":2,\"tags\":[\"family:melee\"]}",
+        ["verb/buff"] = "{\"stat\":\"stat/armor\",\"value\":3,\"frames\":180,\"maxStacks\":3,\"key\":\"mutation/x\"}",
         ["verb/test-resonate"] = "{\"status\":\"status/resonance\",\"stat\":\"stat/sonic-power\"}",
         ["objective/survive"] = "{\"seconds\":30}",
         ["objective/test-cull"] = "{\"kills\":5}",

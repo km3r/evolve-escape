@@ -19,6 +19,10 @@ public static class EngineTags
     public const string OnKill = "trigger:on-kill";
     public const string OnDeath = "trigger:on-death";
     public const string OnReaction = "trigger:on-reaction";
+    /// <summary>M2: the owner starts a dash (position = where it starts).</summary>
+    public const string OnDash = "trigger:on-dash";
+    /// <summary>M2: the owner loses HP to a hit (Amount = HP lost, Target = the enemy, -1 = none).</summary>
+    public const string OnHurt = "trigger:on-hurt";
 
-    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction];
+    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt];
 }

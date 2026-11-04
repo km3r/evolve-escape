@@ -94,6 +94,19 @@ public interface IEffectContext
     /// <summary>Queue a follow-up event at the current depth + 1 (dropped past the depth limit).</summary>
     void Raise(string trigger, int target, float amount);
 
+    /// <summary>A player's level (M2), for effects that scale with it.</summary>
+    int PlayerLevel(int slot);
+
+    /// <summary>
+    /// Damage every enemy within <paramref name="radius"/> of (x, y) as follow-up hits credited to the event's player:
+    /// <paramref name="damage"/> scaled by their non-hit damage stats for <paramref name="tags"/>, plus an optional status.
+    /// Returns how many enemies were hit.
+    /// </summary>
+    int DamageArea(float x, float y, float radius, float damage, string[] tags, string? statusId);
+
+    /// <summary>A timed, stacking stat modifier on a player (refreshes all stacks); buffs with one key stack together.</summary>
+    void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks);
+
     /// <summary>True when the proc-chain log is recording; skip building log text otherwise.</summary>
     bool LogEnabled { get; }
 
@@ -189,6 +202,8 @@ public sealed class CorePlugins : IPluginModule
     public void Register(PluginRegistry registry)
     {
         registry.AddVerb(new ApplyStatusVerb());
+        registry.AddVerb(new Verbs.AreaDamageVerb());
+        registry.AddVerb(new Verbs.BuffVerb());
         registry.AddObjective(new SurviveObjective());
         registry.AddStatusLogic(new FreezeLogic());
         registry.AddStatusLogic(new ChainLogic());

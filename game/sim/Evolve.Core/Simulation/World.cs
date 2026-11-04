@@ -630,6 +630,7 @@ public sealed partial class World
             dealt = MathF.Min(raw, _hp[slot]); // report HP actually lost, not overkill
             _hp[slot] -= dealt;
             _lastTaken[slot] = new PlayerDamageTaken(amount, rA, rT, total, dealt, sourceEnemyId, targeted);
+            if (dealt > 0f) _queue.RaiseRoot(new EffectEvent(EngineTags.OnHurt, 0, slot, -1, sourceEnemyId, _x[slot], _y[slot], dealt, 1f));
         }
         _events.Add(new SimEvent(SimEventType.PlayerHurt, slot, sourceEnemyId, _x[slot], _y[slot], dealt));
         if (_hp[slot] <= 0f)
@@ -1250,6 +1251,7 @@ public sealed partial class World
         TickZones();
         UpdateAim(commands);
         TickMechanics();
+        TickBuffs();
         _markers.Clear();
         FireWeapons();
         UpdateLobs();
@@ -1311,6 +1313,7 @@ public sealed partial class World
                 _iframes[p] = _content.Combat.DashIFrames;
                 _dashCooldown[p] = DashCooldownTicks(p);
                 _events.Add(new SimEvent(SimEventType.Dash, p, -1, _x[p], _y[p], 0f));
+                _queue.RaiseRoot(new EffectEvent(EngineTags.OnDash, 0, p, -1, -1, _x[p], _y[p], 0f, 1f)); // dash mutations (M2)
                 if (_mechanic[p] is { } mech)
                 {
                     _mechanicRunner.Slot = p;
@@ -2630,6 +2633,7 @@ public sealed partial class World
         MixPickHash(ref h);
         MixMutationHash(ref h);
         MixShopHash(ref h);
+        MixImplantHash(ref h);
         return h;
     }
 
@@ -3102,6 +3106,16 @@ public sealed partial class World
             _world._queue.RaiseFollowUp(_current, _current with { Trigger = trigger, Target = target, Amount = amount });
 
         public void Log(string text) => _world.ProcLog.Add(_world.Tick, _current.Depth, text);
+
+        public int PlayerLevel(int slot) => slot >= 0 && slot < SimConstants.MaxPlayers ? _world._level[slot] : 0;
+
+        public int DamageArea(float x, float y, float radius, float damage, string[] tags, string? statusId) =>
+            _world.DamageArea(_current, x, y, radius, damage, tags, statusId);
+
+        public void BuffPlayer(int slot, string key, ModifierDef modifier, int frames, int maxStacks)
+        {
+            if (slot >= 0 && slot < SimConstants.MaxPlayers && _world._active[slot]) _world.BuffPlayer(slot, key, modifier, frames, maxStacks);
+        }
 
         private void HandleEvent(EffectEvent ev)
         {
