@@ -1,0 +1,1 @@
+{ "stats": [ { "id": "stat/sonic-power", "display": "Sonic power", "format": "flat", "group": "offense", "order": 900 } ] }

@@ -1,0 +1,508 @@
+using System;
+using System.Collections.Generic;
+using Evolve.Core.Content;
+using Evolve.Core.Simulation;
+using Godot;
+
+namespace Evolve.Client;
+
+/// <summary>
+/// Greybox renderer (M0 Issues 9–10), following docs/art/style-guide.md. Read-only: it never changes the sim.
+/// <list type="bullet">
+/// <item>Camera: orthographic, fixed pitch, easing toward the sim's <see cref="World.CameraTarget"/> (which also drives the hard wall).</item>
+/// <item>Enemies: one MultiMesh, per-instance data uploaded as one float buffer per frame, walk cycle in the vertex shader,
+///       status tint from the statuses' element colors, hit flash.</item>
+/// <item>Projectiles: an element-colored core (white without an element) plus a thin owner-colored trail; two MultiMeshes.</item>
+/// </list>
+/// Colors come from the element registry by ID, never from a hardcoded element list. Sim (x, y) maps to Godot (x, 0, -y).
+/// </summary>
+public sealed class WorldView
+{
+    /// <summary>Player colors (style guide review notes: P1 blue, P2 amber, P3 mint, P4 violet).</summary>
+    public static readonly Color[] PlayerColors = [new("#4A90FF"), new("#FFB020"), new("#3FE0A0"), new("#B070FF")];
+
+    private static readonly Color NeutralCore = new("#F2F2F2");
+    private const int EnemyStride = 20;      // 12 transform + 4 color + 4 custom
+    private const int ProjectileStride = 16; // 12 transform + 4 color
+    private const float EnemyHeight = 0.5f;
+    private const float ProjectileHeight = 0.6f;
+    private const float TrailLength = 0.7f;
+    private const float ProjectileOpacity = 0.8f; // "Player VFX opacity" default (style guide §6)
+
+    private readonly Node3D _root;
+    private readonly ContentSet _content;
+    private readonly CameraRules _rules;
+    private readonly MultiMesh _enemyMM, _coreMM, _trailMM;
+    private float[] _enemyBuf = [], _coreBuf = [], _trailBuf = [];
+    private int _enemyCap, _projCap;
+    private readonly MeshInstance3D[] _players = new MeshInstance3D[SimConstants.MaxPlayers];
+    private readonly MeshInstance3D[,] _weapons = new MeshInstance3D[SimConstants.MaxPlayers, 8];
+    private readonly StandardMaterial3D[] _weaponMats;
+    private readonly bool[] _weaponHeld;
+    private readonly bool[] _weaponAimed;
+    private readonly MeshInstance3D[] _aimArrows = new MeshInstance3D[SimConstants.MaxPlayers];
+    private readonly StandardMaterial3D[] _aimBright = new StandardMaterial3D[SimConstants.MaxPlayers];
+    private readonly StandardMaterial3D[] _aimDim = new StandardMaterial3D[SimConstants.MaxPlayers];
+    private readonly Color[] _statusColor;
+    private readonly Color[] _weaponCore;
+    private Node3D? _arena;
+    private ArenaLayout? _arenaShown;
+    private float _arenaW, _arenaD;
+    private float _camX, _camY, _camSize;
+    private bool _camReady;
+    private double _time;
+
+    public Camera3D Camera { get; }
+
+    public int VisibleEnemies => _enemyMM.VisibleInstanceCount;
+    public int VisibleProjectiles => _coreMM.VisibleInstanceCount;
+    public int VisibleTrails => _trailMM.VisibleInstanceCount;
+
+    public WorldView(Node3D root, ContentSet content)
+    {
+        _root = root;
+        _content = content;
+        _rules = new CameraRules(content.Camera);
+
+        root.AddChild(new WorldEnvironment
+        {
+            Environment = new Godot.Environment
+            {
+                BackgroundMode = Godot.Environment.BGMode.Color,
+                BackgroundColor = new Color(0.06f, 0.07f, 0.08f),
+                AmbientLightSource = Godot.Environment.AmbientSource.Color,
+                AmbientLightColor = new Color(0.8f, 0.85f, 0.9f),
+                AmbientLightEnergy = 0.5f,
+            },
+        });
+        var sun = new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMaxDistance = 80f };
+        root.AddChild(sun);
+        sun.RotationDegrees = new Vector3(-58f, 28f, 0f);
+
+        Camera = new Camera3D
+        {
+            Projection = Camera3D.ProjectionType.Orthogonal,
+            KeepAspect = Camera3D.KeepAspectEnum.Height, // size = visible vertical extent (style guide §1)
+            Size = content.Camera.MaxSize,
+            Current = true,
+        };
+        root.AddChild(Camera);
+        Camera.RotationDegrees = new Vector3(-content.Camera.PitchDegrees, 0f, 0f);
+
+        // Statuses tint by their element's color; element-less statuses use a neutral light.
+        _statusColor = new Color[content.Statuses.Count];
+        for (int s = 0; s < content.Statuses.Count; s++)
+        {
+            string? tag = content.Statuses[s].Element;
+            ElementDef? el = tag != null ? content.ElementForTag(tag) : null;
+            _statusColor[s] = el != null ? new Color(el.Color) : new Color(0.9f, 0.9f, 0.9f);
+        }
+        _weaponCore = new Color[content.WeaponList.Count];
+        for (int w = 0; w < _weaponCore.Length; w++)
+            _weaponCore[w] = content.WeaponElement(w) is ElementDef el ? new Color(el.Color) : NeutralCore;
+
+        // Weapon models (greybox, Q-067): auto weapons orbit the character, aimed and hybrid weapons are held and point.
+        _weaponMats = new StandardMaterial3D[content.WeaponList.Count];
+        _weaponHeld = new bool[content.WeaponList.Count];
+        _weaponAimed = new bool[content.WeaponList.Count];
+        for (int w = 0; w < _weaponMats.Length; w++)
+        {
+            _weaponMats[w] = new StandardMaterial3D { AlbedoColor = _weaponCore[w].Lerp(new Color(0.55f, 0.57f, 0.6f), 0.35f) };
+            _weaponHeld[w] = !System.Linq.Enumerable.Contains(content.WeaponList[w].Tags, EngineTags.ModeAuto);
+            _weaponAimed[w] = _weaponHeld[w];
+        }
+        var weaponMesh = new BoxMesh { Size = new Vector3(0.18f, 0.18f, 0.6f) };
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            for (int i = 0; i < _weapons.GetLength(1); i++)
+            {
+                _weapons[p, i] = new MeshInstance3D { Mesh = weaponMesh, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                root.AddChild(_weapons[p, i]);
+            }
+
+        // Aim indicator (ui-ux priority 3: aimed-weapon state at the character): bright while hand-aiming, dim on fallback.
+        var arrowMesh = new BoxMesh { Size = new Vector3(0.16f, 0.02f, 1.3f) };
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            _aimBright[p] = new StandardMaterial3D { AlbedoColor = PlayerColors[p].Lightened(0.45f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+            _aimDim[p] = new StandardMaterial3D
+            {
+                AlbedoColor = PlayerColors[p].Darkened(0.35f) with { A = 0.45f },
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            };
+            _aimArrows[p] = new MeshInstance3D { Mesh = arrowMesh, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            root.AddChild(_aimArrows[p]);
+        }
+
+        var bounds = new Aabb(new Vector3(-60f, -2f, -45f), new Vector3(120f, 6f, 90f)); // fixed: no per-frame AABB rebuild
+
+        var enemyMesh = new CapsuleMesh { Radius = 0.4f, Height = 1.0f, RadialSegments = 8, Rings = 2 };
+        enemyMesh.Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/enemy.gdshader") };
+        _enemyMM = new MultiMesh
+        {
+            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            UseColors = true,
+            UseCustomData = true,
+            Mesh = enemyMesh,
+            CustomAabb = bounds,
+        };
+        root.AddChild(new MultiMeshInstance3D { Multimesh = _enemyMM });
+
+        var coreMesh = new SphereMesh { Radius = 0.13f, Height = 0.26f, RadialSegments = 6, Rings = 3 };
+        coreMesh.Material = ProjectileMaterial(renderPriority: 1);
+        _coreMM = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = coreMesh, CustomAabb = bounds };
+        root.AddChild(new MultiMeshInstance3D { Multimesh = _coreMM, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+
+        // Trail: a thin box along -Z of its own basis, scaled to TrailLength, sitting behind the core.
+        var trailMesh = new BoxMesh { Size = new Vector3(0.07f, 0.03f, 1f) };
+        trailMesh.Material = ProjectileMaterial(renderPriority: 0);
+        _trailMM = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = trailMesh, CustomAabb = bounds };
+        root.AddChild(new MultiMeshInstance3D { Multimesh = _trailMM, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+
+        EnsureEnemies(256);
+        EnsureProjectiles(512);
+
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            _players[p] = new MeshInstance3D
+            {
+                Mesh = new CapsuleMesh { Radius = 0.5f, Height = 1.7f, RadialSegments = 10, Rings = 2 },
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = PlayerColors[p].Lerp(new Color(0.75f, 0.75f, 0.75f), 0.45f) },
+                Visible = false,
+            };
+            root.AddChild(_players[p]);
+            // Ground ring in the player color (identity lives on the ring, style guide §3).
+            var ring = new MeshInstance3D
+            {
+                Mesh = new TorusMesh { InnerRadius = 0.55f, OuterRadius = 0.7f, Rings = 24, RingSegments = 4 },
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = PlayerColors[p], ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded },
+                Position = new Vector3(0f, -0.82f, 0f),
+                Scale = new Vector3(1f, 0.15f, 1f),
+            };
+            _players[p].AddChild(ring);
+        }
+    }
+
+    /// <summary>Draw the world, interpolating between the previous and current tick by <paramref name="alpha"/> (0..1).</summary>
+    public void Render(World world, float alpha, float delta)
+    {
+        _time += delta;
+        EnsureArena(world.Arena);
+        RenderPlayers(world, alpha);
+        RenderEnemies(world, alpha);
+        RenderProjectiles(world, alpha);
+        RenderZones(world);
+        UpdateCamera(world, delta);
+    }
+
+    /// <summary>
+    /// Ground effect quad using the style guide's edge rule. Hostile shapes draw on top of everything; friendly ones under
+    /// characters. M0 has no sim ground effects yet, so the crowd scene places one of each for review.
+    /// </summary>
+    public MeshInstance3D AddGroundEffect(float x, float y, float radius, bool hostile, Color tint) =>
+        AddGroundEffect(x, y, radius, radius, hostile, tint, rectangle: false);
+
+    private MeshInstance3D AddGroundEffect(float x, float y, float halfW, float halfD, bool hostile, Color tint, bool rectangle)
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ground_effect.gdshader"), RenderPriority = hostile ? 10 : -1 };
+        material.SetShaderParameter("hostile", hostile);
+        material.SetShaderParameter("rectangle", rectangle);
+        material.SetShaderParameter("tint", tint);
+        material.SetShaderParameter("half_size", new Vector2(halfW, halfD));
+        var node = new MeshInstance3D
+        {
+            Mesh = new PlaneMesh { Size = new Vector2(halfW * 2f, halfD * 2f) },
+            MaterialOverride = material,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Position = new Vector3(x, hostile ? 0.03f : 0.02f, -y),
+        };
+        _root.AddChild(node);
+        return node;
+    }
+
+    /// <summary>Sim zones as ground decals (hostile = hard edge, friendly = soft, tinted by the zone's element or status).</summary>
+    private void RenderZones(World w)
+    {
+        var live = new HashSet<int>();
+        foreach (ZoneState z in w.Zones)
+        {
+            live.Add(z.Id);
+            if (_zoneNodes.ContainsKey(z.Id)) continue;
+            Color tint = new(0.8f, 0.9f, 0.8f);
+            if (z.Weapon >= 0) tint = _weaponCore[z.Weapon];
+            else if (z.Status >= 0 && z.Status < _statusColor.Length) tint = _statusColor[z.Status];
+            _zoneNodes[z.Id] = z.Radius > 0f
+                ? AddGroundEffect(z.X, z.Y, z.Radius, z.Radius, z.Hostile, tint, rectangle: false)
+                : AddGroundEffect(z.X, z.Y, z.HalfWidth, z.HalfDepth, z.Hostile, tint, rectangle: true);
+        }
+        foreach (int id in new List<int>(_zoneNodes.Keys))
+        {
+            if (live.Contains(id)) continue;
+            _zoneNodes[id].QueueFree();
+            _zoneNodes.Remove(id);
+        }
+    }
+
+    private readonly Dictionary<int, MeshInstance3D> _zoneNodes = [];
+
+    private static StandardMaterial3D ProjectileMaterial(int renderPriority) => new()
+    {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        VertexColorUseAsAlbedo = true,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha, // alpha blend, not additive (style guide §3)
+        RenderPriority = renderPriority,
+    };
+
+    private void UpdateCamera(World world, float delta)
+    {
+        CameraFrame target = world.CameraTarget;
+        float ease = _content.Camera.EaseSeconds;
+        float k = !_camReady || ease <= 0f ? 1f : 1f - MathF.Exp(-delta * 3f / ease); // ~95% of the way in EaseSeconds
+        _camX += (target.CenterX - _camX) * k;
+        _camY += (target.CenterY - _camY) * k;
+        _camSize += (target.Size - _camSize) * k;
+        _camReady = true;
+
+        Camera.Size = _camSize;
+        var forward = new Vector3(0f, -_rules.SinPitch, -_rules.CosPitch);
+        Camera.Position = new Vector3(_camX, 0f, -_camY) - forward * 60f;
+    }
+
+    private void EnsureArena(ArenaLayout layout)
+    {
+        if (_arena != null && ReferenceEquals(_arenaShown, layout)) return;
+        _arena?.QueueFree();
+        _arenaShown = layout;
+        _arenaW = layout.Width;
+        _arenaD = layout.Depth;
+        _arena = new Node3D();
+        _root.AddChild(_arena);
+
+        // Ground: L* 15-35, low saturation (style guide §3, layer 6), with a faint 1 u grid for scale.
+        _arena.AddChild(new MeshInstance3D
+        {
+            Mesh = new PlaneMesh { Size = new Vector2(_arenaW, _arenaD) },
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.2f, 0.23f, 0.24f), Roughness = 1f },
+        });
+        var lineMat = new StandardMaterial3D { AlbedoColor = new Color(0.24f, 0.27f, 0.28f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+        for (int gx = (int)(-_arenaW / 2) + 1; gx < _arenaW / 2; gx += 2)
+            _arena.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.04f, 0.002f, _arenaD) }, MaterialOverride = lineMat, Position = new Vector3(gx, 0.005f, 0f) });
+        for (int gz = (int)(-_arenaD / 2) + 1; gz < _arenaD / 2; gz += 2)
+            _arena.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(_arenaW, 0.002f, 0.04f) }, MaterialOverride = lineMat, Position = new Vector3(0f, 0.005f, gz) });
+
+        // Low walls (<= 1.2 u tall in playable space; the camera-side wall is lowest, style guide §2).
+        var wallMat = new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.38f, 0.4f) };
+        void Wall(float x, float z, float w, float d, float h) =>
+            _arena!.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(w, h, d) }, MaterialOverride = wallMat, Position = new Vector3(x, h / 2f, z) });
+        float hw = _arenaW / 2f, hd = _arenaD / 2f;
+        Wall(0f, -hd - 0.25f, _arenaW + 1f, 0.5f, 1.2f); // far (screen top)
+        Wall(0f, hd + 0.25f, _arenaW + 1f, 0.5f, 0.3f);  // near (screen bottom): low so it never hides anything
+        Wall(-hw - 0.25f, 0f, 0.5f, _arenaD, 0.8f);
+        Wall(hw + 0.25f, 0f, 0.5f, _arenaD, 0.8f);
+
+        // Obstacles: walls that stop shots are 1.2 u (the playable-space maximum); low cover is 0.5 u and lighter.
+        var coverMat = new StandardMaterial3D { AlbedoColor = new Color(0.46f, 0.48f, 0.5f) };
+        foreach (Rect r in layout.Obstacles)
+        {
+            float h = r.BlocksShots ? 1.2f : 0.5f;
+            _arena.AddChild(new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(r.MaxX - r.MinX, h, r.MaxY - r.MinY) },
+                MaterialOverride = r.BlocksShots ? wallMat : coverMat,
+                Position = new Vector3((r.MinX + r.MaxX) / 2f, h / 2f, -(r.MinY + r.MaxY) / 2f),
+            });
+        }
+    }
+
+    private void RenderPlayers(World w, float a)
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            MeshInstance3D body = _players[p];
+            body.Visible = w.IsActive(p);
+            if (!body.Visible) continue;
+            var (px, py) = w.PreviousPosition(p);
+            var (x, y) = w.Position(p);
+            bool isOut = w.IsOut(p);
+            body.Position = new Vector3(Lerp(px, x, a), isOut ? 0.2f : 0.85f, -Lerp(py, y, a));
+            // Flattened while out; stretched and see-through-ish while dashing (greybox dash read).
+            body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : w.IsDashing(p) ? new Vector3(0.8f, 0.85f, 1.4f) : Vector3.One;
+            body.Transparency = w.IFrames(p) > 0 ? 0.35f : 0f;
+        }
+
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            bool hasAimed = false;
+            if (w.IsActive(p) && !w.IsOut(p))
+                for (int i = 0; i < w.WeaponCount(p); i++) hasAimed |= _weaponAimed[w.WeaponAt(p, i).Weapon];
+            MeshInstance3D arrow = _aimArrows[p];
+            arrow.Visible = hasAimed;
+            if (!hasAimed) continue;
+            (float ax, float ay) = w.AimDirection(p);
+            var dir = new Vector3(ax, 0f, -ay);
+            Vector3 feet = _players[p].Position with { Y = 0.04f };
+            arrow.Position = feet + dir * 1.35f;
+            arrow.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up);
+            arrow.MaterialOverride = w.Aim(p) == AimState.Fallback ? _aimDim[p] : _aimBright[p];
+        }
+
+        float t = (float)_time;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            int count = w.IsActive(p) && !w.IsOut(p) ? Math.Min(w.WeaponCount(p), _weapons.GetLength(1)) : 0;
+            Vector3 centre = _players[p].Position;
+            int orbiting = 0;
+            for (int i = 0; i < count; i++)
+                if (!_weaponHeld[w.WeaponAt(p, i).Weapon]) orbiting++;
+            int orbitIndex = 0;
+            for (int i = 0; i < _weapons.GetLength(1); i++)
+            {
+                MeshInstance3D m = _weapons[p, i];
+                m.Visible = i < count;
+                if (!m.Visible) continue;
+                WeaponSlot slot = w.WeaponAt(p, i);
+                m.MaterialOverride = _weaponMats[slot.Weapon];
+                Vector3 dir;
+                Vector3 pos;
+                if (_weaponHeld[slot.Weapon])
+                {
+                    dir = new Vector3(slot.AimX, 0f, -slot.AimY);
+                    pos = centre + dir * 0.75f + new Vector3(0f, -0.15f, 0f);
+                }
+                else
+                {
+                    float angle = t * 1.4f + orbitIndex++ * Mathf.Tau / Math.Max(1, orbiting);
+                    dir = new Vector3(-Mathf.Sin(angle), 0f, Mathf.Cos(angle)); // tangent: they sweep around
+                    pos = centre + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.05f + new Vector3(0f, 0.1f, 0f);
+                }
+                m.Position = pos;
+                if (dir.LengthSquared() > 1e-6f) m.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up);
+            }
+        }
+    }
+
+    private void RenderEnemies(World w, float a)
+    {
+        ReadOnlySpan<EnemyState> enemies = w.Enemies;
+        int n = enemies.Length;
+        EnsureEnemies(n);
+        float[] b = _enemyBuf;
+        float t = (float)_time;
+        int statusCount = _statusColor.Length;
+
+        for (int i = 0; i < n; i++)
+        {
+            ref readonly EnemyState e = ref enemies[i];
+            float cx = Lerp(e.PrevX, e.X, a), cy = Lerp(e.PrevY, e.Y, a);
+            float dx = e.X - e.PrevX, dy = e.Y - e.PrevY, d2 = dx * dx + dy * dy;
+            float fx = 0f, fz = 1f; // face the camera when standing still
+            if (d2 > 1e-8f)
+            {
+                float inv = 1f / MathF.Sqrt(d2);
+                fx = dx * inv;
+                fz = -dy * inv;
+            }
+
+            // Status tint: element colors weighted by stack fraction; strength = the strongest status.
+            float sr = 0f, sg = 0f, sb = 0f, weight = 0f, strength = 0f;
+            for (int s = 0; s < statusCount; s++)
+            {
+                int stacks = e.StatusStacks(s);
+                if (stacks == 0) continue;
+                float f = 0.45f + 0.55f * stacks / _content.Statuses[s].MaxStacks;
+                Color c = _statusColor[s];
+                sr += c.R * f;
+                sg += c.G * f;
+                sb += c.B * f;
+                weight += f;
+                strength = MathF.Max(strength, f);
+            }
+            if (weight > 0f)
+            {
+                sr /= weight;
+                sg /= weight;
+                sb /= weight;
+            }
+
+            int o = i * EnemyStride;
+            // Basis columns: X = (fz, 0, -fx), Y = up, Z = forward (fx, 0, fz); written row by row.
+            b[o + 0] = fz; b[o + 1] = 0f; b[o + 2] = fx; b[o + 3] = cx;
+            b[o + 4] = 0f; b[o + 5] = 1f; b[o + 6] = 0f; b[o + 7] = EnemyHeight;
+            b[o + 8] = -fx; b[o + 9] = 0f; b[o + 10] = fz; b[o + 11] = -cy;
+            if (e.FrozenTicks > 0)
+            {
+                // Freeze: a pale ice shell (style guide §5), full strength; the walk cycle stops with AnimTicks.
+                sr = 0.82f; sg = 0.95f; sb = 1f; strength = 1f;
+            }
+            b[o + 12] = sr; b[o + 13] = sg; b[o + 14] = sb; b[o + 15] = strength;
+            float phase = e.Id * 0.618034f + e.AnimTicks * (1.6f / SimConstants.TickRate); // CPU-driven: freeze stops it
+            b[o + 16] = phase - MathF.Floor(phase);
+            b[o + 17] = 0f;                                       // bitfield: elite trait etc. (M1)
+            b[o + 18] = MathF.Max(0f, 1f - e.SinceHit / 3f);      // hit flash, ~2 frames
+            b[o + 19] = 0f;
+        }
+        RenderingServer.MultimeshSetBuffer(_enemyMM.GetRid(), b);
+        _enemyMM.VisibleInstanceCount = n;
+    }
+
+    private void RenderProjectiles(World w, float a)
+    {
+        ReadOnlySpan<ProjectileState> shots = w.Projectiles;
+        int n = shots.Length;
+        EnsureProjectiles(n);
+        float[] core = _coreBuf, trail = _trailBuf;
+
+        for (int i = 0; i < n; i++)
+        {
+            ref readonly ProjectileState p = ref shots[i];
+            float cx = Lerp(p.PrevX, p.X, a), cy = Lerp(p.PrevY, p.Y, a);
+            Color c = _weaponCore[p.Weapon];
+            int o = i * ProjectileStride;
+            core[o + 0] = 1f; core[o + 1] = 0f; core[o + 2] = 0f; core[o + 3] = cx;
+            core[o + 4] = 0f; core[o + 5] = 1f; core[o + 6] = 0f; core[o + 7] = ProjectileHeight;
+            core[o + 8] = 0f; core[o + 9] = 0f; core[o + 10] = 1f; core[o + 11] = -cy;
+            core[o + 12] = c.R; core[o + 13] = c.G; core[o + 14] = c.B; core[o + 15] = ProjectileOpacity;
+
+            // Trail: along the velocity, behind the core, in the owner's color (<= 25% of the projectile's area).
+            float speed = MathF.Sqrt(p.VX * p.VX + p.VY * p.VY);
+            float dx = speed > 1e-5f ? p.VX / speed : 1f, dz = speed > 1e-5f ? -p.VY / speed : 0f;
+            Color oc = PlayerColors[p.Owner];
+            // Columns: X = (dz, 0, -dx) (width), Y = up, Z = (dx, 0, dz) * length.
+            trail[o + 0] = dz; trail[o + 1] = 0f; trail[o + 2] = dx * TrailLength; trail[o + 3] = cx - dx * TrailLength * 0.5f;
+            trail[o + 4] = 0f; trail[o + 5] = 1f; trail[o + 6] = 0f; trail[o + 7] = ProjectileHeight;
+            trail[o + 8] = -dx; trail[o + 9] = 0f; trail[o + 10] = dz * TrailLength; trail[o + 11] = -cy - dz * TrailLength * 0.5f;
+            trail[o + 12] = oc.R; trail[o + 13] = oc.G; trail[o + 14] = oc.B; trail[o + 15] = ProjectileOpacity * 0.85f;
+        }
+        RenderingServer.MultimeshSetBuffer(_coreMM.GetRid(), core);
+        RenderingServer.MultimeshSetBuffer(_trailMM.GetRid(), trail);
+        _coreMM.VisibleInstanceCount = n;
+        _trailMM.VisibleInstanceCount = n;
+    }
+
+    private void EnsureEnemies(int n)
+    {
+        if (n <= _enemyCap) return;
+        _enemyCap = NextPow2(n);
+        _enemyMM.InstanceCount = _enemyCap;
+        _enemyBuf = new float[_enemyCap * EnemyStride];
+    }
+
+    private void EnsureProjectiles(int n)
+    {
+        if (n <= _projCap) return;
+        _projCap = NextPow2(n);
+        _coreMM.InstanceCount = _projCap;
+        _trailMM.InstanceCount = _projCap;
+        _coreBuf = new float[_projCap * ProjectileStride];
+        _trailBuf = new float[_projCap * ProjectileStride];
+    }
+
+    private static int NextPow2(int n)
+    {
+        int p = 1;
+        while (p < n) p <<= 1;
+        return p;
+    }
+
+    private static float Lerp(float a, float b, float t) => a + (b - a) * t;
+}

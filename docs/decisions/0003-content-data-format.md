@@ -1,6 +1,6 @@
 # 0003: Content data format
 
-Status: Proposed (awaiting user approval) · Owner: tech-architect · Date: 2026-11-03 · Decided: — · Supersedes: — · Superseded by: —
+Status: **Accepted** · Owner: tech-architect · Date: 2026-11-03 · Decided: 2026-11-03 · Supersedes: — · Superseded by: —
 
 ## Context
 - The user chose **JSON + schema** for content (first-playable PRD).
@@ -18,7 +18,7 @@ Status: Proposed (awaiting user approval) · Owner: tech-architect · Date: 2026
 3. YAML or TOML. Rejected by the user in favor of JSON.
 4. Godot `.tres` resources. Rejected because the sim core couldn't load them alone.
 
-## Decision (proposed)
+## Decision
 Option 1. The details follow.
 
 ### 1. Packs and folders
@@ -205,5 +205,5 @@ The result `weapon/coilgun` is a normal weapon file tagged `tier:evolved` (and `
 - JSON Schema export needs .NET 9+, another reason to prefer .NET 10 (M0 Issue 2 check). On .NET 8 the C# validator still works; only the editor schemas are skipped.
 - Modding comes almost for free (packs + overrides), but plug-in assemblies from add-ons are out of scope for the first playable.
 
-## Decision
-(Filled in by the user.)
+## Approval
+**Accepted by the user on 2026-11-03** as drafted.

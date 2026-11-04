@@ -1,0 +1,18 @@
+{
+  "id": "arena/cellblock-a",
+  "display": "Cellblock A",
+  "notes": "Greybox test arena (M1 Issue 2): fits the max-zoom frame with HUD margins. Pillars and walls break lines; the low cover blocks movement but not shots. Layout is a placeholder for level-boss-designer.",
+  "width": 41,
+  "depth": 26,
+  "obstacles": [
+    { "x": -9, "y": 4, "width": 2, "depth": 2 },
+    { "x": 9, "y": -4, "width": 2, "depth": 2 },
+    { "x": 0, "y": 8, "width": 10, "depth": 1 },
+    { "x": -14, "y": -7, "width": 6, "depth": 1 },
+    { "x": 14, "y": 7, "width": 6, "depth": 1 },
+    { "x": 0, "y": -8, "width": 4, "depth": 1, "blocksShots": false }
+  ],
+  "playerSpawns": [
+    { "x": -1.5, "y": 0 }, { "x": 1.5, "y": 0 }, { "x": -1.5, "y": -2 }, { "x": 1.5, "y": -2 }
+  ]
+}

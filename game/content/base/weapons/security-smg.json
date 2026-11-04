@@ -1,0 +1,13 @@
+{
+  "id": "weapon/security-smg",
+  "display": "Security SMG",
+  "tags": ["mode:auto", "family:firearm", "delivery:projectile", "tier:1"],
+  "stats": {
+    "damage": 4,
+    "attacksPerSecond": 6,
+    "range": 11,
+    "projectileSpeed": 22,
+    "procCoefficient": 0.6
+  },
+  "price": 12
+}

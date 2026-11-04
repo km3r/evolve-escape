@@ -33,7 +33,7 @@ Re-check every row before any release, and log the date checked.
 - **2026-11-03 (main session, assetgen):** proposed rows for the tool table (terms checked 2026-11-03 from the Hugging Face model cards and LICENSE files; art-director to adopt):
   | Tool / library | Terms checked | Commercial use | Known restrictions | Status |
   |---|---|---|---|---|
-  | FLUX 3 Image Klein (BFL) | 2026-11-03 | outputs yes while revenue < US$5M/yr | FLUX Kommunity v1.0: output review/filter clause; no training rival models on outputs; weights not redistributable commercially | accepted (Q-069) |
+  | FLUX 3 Image Klein (BFL) | 2026-11-03 | outputs yes while revenue < US$5M/yr | FLUX Kommunity v1.0: output review/filter clause; no training rival models on outputs; weights not redistributable commercially | accepted (Q-072) |
   | Pixal3D (Tencent ARC) | 2026-11-03 | yes | MIT; no regional exclusion (unlike Hunyuan3D) | OK |
   | DINOv3 (Meta, inside Pixal3D) | 2026-11-03 | yes, worldwide | "Built with DINOv3" only if we ship the weights (we don't); no military uses | OK |
   | MoGe-2, BiRefNet | 2026-11-03 | yes | MIT | OK |

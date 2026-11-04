@@ -1,36 +1,205 @@
 using System;
+using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
+using Evolve.Core.Content;
+using Evolve.Core.Replay;
+using Evolve.Core.Runs;
+using Evolve.Core.Scenes;
 using Evolve.Core.Simulation;
 
-// evolve-runner: headless entry point for agents and CI-style checks.
-//   evolve-runner smoke     run the walking-skeleton world for 10 s and print the result (exit 0 = ok)
-// Later M0 issues add: validate, run --seeds N --players 1..4, bench, golden.
+// evolve-runner: headless entry point for agents.
+//   evolve-runner validate [--content <dir>]          list every content error and warning (exit 1 on errors)
+//   evolve-runner smoke  [--content <dir>]            load content, run the crawler-ring scene, verify its replay
+//   evolve-runner replay <file> [--content <dir>]     re-simulate a replay and check every checkpoint hash
+//   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id>] [--budget-ms X] [--report <md>]
+//                                                    bots play the wave once per seed; per-run table + summary
+//   evolve-runner golden [--update]                  compare the fixed scenario's hash with game/tools/golden-hash.txt
+// Exit codes: 0 ok, 1 check failed (or budget breach), 2 bad content or arguments, 3 sim crash (bundle written).
 
-string command = args.Length > 0 ? args[0] : "help";
-
-switch (command)
+try
 {
-    case "smoke":
-        return Smoke();
-    default:
-        Console.WriteLine("usage: evolve-runner smoke");
-        return command == "help" ? 0 : 2;
+    string command = args.Length > 0 ? args[0] : "help";
+    return command switch
+    {
+        "validate" => Validate(args),
+        "smoke" => Smoke(args),
+        "replay" => Replay(args),
+        "run" => RunBots(args),
+        "golden" => Golden(args),
+        _ => Usage(command == "help" ? 0 : 2),
+    };
+}
+catch (SimCrashException crash)
+{
+    Console.Error.WriteLine($"CRASH at tick {crash.Tick}: {crash.InnerException?.Message}");
+    Console.Error.WriteLine($"crash bundle: {crash.BundlePath}");
+    return 3;
 }
 
-static int Smoke()
+static int Usage(int code)
+{
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id>] [--budget-ms X] [--report <md>] | golden [--update]   (all take --content <dir>)");
+    return code;
+}
+
+// Lists every content problem (errors and warnings) in one run. Exit 0 = no errors, 1 = errors, 2 = folder not found.
+static int Validate(string[] args)
+{
+    string? root = ContentRoot(args);
+    if (root == null)
+    {
+        Console.Error.WriteLine("content folder not found (pass --content <dir>)");
+        return 2;
+    }
+    LoadResult result = ContentLoader.Load(root);
+    Console.WriteLine($"validating {Path.GetFullPath(root)}");
+    Console.WriteLine(result.Report);
+    if (result.Ok)
+        Console.WriteLine($"OK: {result.Content!.WeaponList.Count} weapons, {result.Content.EnemyList.Count} enemies, fingerprint {result.Content.Fingerprint}");
+    return result.Report.HasErrors ? 1 : 0;
+}
+
+static int Smoke(string[] args)
 {
     Console.WriteLine($"runtime: {RuntimeInformation.FrameworkDescription}");
-    var world = new World(playerCount: 4);
+    if (!TryLoad(args, out ContentSet content, out string contentRoot)) return 2;
+
+    WorldSetup setup = DemoScenes.CrawlerRing();
+    var session = new RunSession(content, setup, new RunSessionOptions { CrashDirectory = CrashDir(contentRoot) });
+    session.Console("god on"); // the smoke check is about content and replays, not survival (recorded, so it replays)
     var commands = new PlayerCommand[SimConstants.MaxPlayers];
-    for (int t = 0; t < 10 * SimConstants.TickRate; t++)
+    int kills = 0, creditedToP1 = 0;
+    for (int t = 0; t < 20 * SimConstants.TickRate; t++)
     {
-        SkeletonInput.Fill(world.Tick, commands);
-        world.Step(commands);
+        SkeletonInput.Fill(session.World.Tick, commands);
+        session.Step(commands);
+        foreach (SimEvent e in session.World.Events)
+            if (e.Type == SimEventType.Kill)
+            {
+                kills++;
+                if (e.Owner == 0) creditedToP1++;
+            }
     }
-    var (x, y) = world.Position(0);
-    Console.WriteLine($"ticks: {world.Tick}  P1: ({x:0.00}, {y:0.00})  hash: {world.ComputeHash():X16}");
-    // Skeleton input: 2 s right, 2 s left at 6 units/s, so after 10 s P1 is back at +12.
-    bool ok = world.Tick == 600 && MathF.Abs(x - 12f) < 0.01f && MathF.Abs(y) < 0.01f;
+
+    ReplayVerifyResult verify = ReplayVerifier.Verify(content, session.BuildReplay());
+    Console.WriteLine($"content: {content.WeaponList.Count} weapons, {content.EnemyList.Count} enemies (fingerprint {content.Fingerprint})");
+    Console.WriteLine($"scene: {setup.Enemies.Length} crawlers; killed {kills} (P1 credited {creditedToP1}); left {session.World.Enemies.Length}");
+    Console.WriteLine(verify);
+
+    bool ok = kills == setup.Enemies.Length && creditedToP1 == kills && session.World.Enemies.Length == 0 && verify.Ok;
     Console.WriteLine(ok ? "SMOKE PASS" : "SMOKE FAIL");
     return ok ? 0 : 1;
 }
+
+static int Replay(string[] args)
+{
+    if (args.Length < 2 || args[1].StartsWith("--", StringComparison.Ordinal)) return Usage(2);
+    if (!TryLoad(args, out ContentSet content, out _)) return 2;
+    ReplayVerifyResult result = ReplayVerifier.Verify(content, ReplayFile.Load(args[1]));
+    Console.WriteLine(result);
+    return result.Ok ? 0 : 1;
+}
+
+static int RunBots(string[] args)
+{
+    if (!TryLoad(args, out ContentSet content, out string contentRoot)) return 2;
+    var o = new BotRunOptions { CrashDirectory = CrashDir(contentRoot) };
+    try
+    {
+        if (Opt(args, "--seeds") is string seeds) o = o with { Seeds = int.Parse(seeds, System.Globalization.CultureInfo.InvariantCulture) };
+        if (Opt(args, "--players") is string players) o = o with { Players = int.Parse(players, System.Globalization.CultureInfo.InvariantCulture) };
+        if (Opt(args, "--first-seed") is string first) o = o with { FirstSeed = ulong.Parse(first, System.Globalization.CultureInfo.InvariantCulture) };
+        if (Opt(args, "--budget-ms") is string budget) o = o with { BudgetMsPerTick = double.Parse(budget, System.Globalization.CultureInfo.InvariantCulture) };
+        if (Opt(args, "--wave") is string wave) o = o with { Wave = wave };
+    }
+    catch (FormatException)
+    {
+        return Usage(2);
+    }
+    if (o.Seeds < 1 || o.Players is < 1 or > SimConstants.MaxPlayers) return Usage(2);
+    if (!content.HasWave(o.Wave))
+    {
+        Console.Error.WriteLine($"unknown wave '{o.Wave}'");
+        return 2;
+    }
+
+    BotRunSummary summary = BotRunner.Run(content, o);
+    string md = summary.ToMarkdown();
+    Console.WriteLine(md);
+    if (Opt(args, "--report") is string report)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(report))!);
+        File.WriteAllText(report, md);
+        Console.WriteLine($"report written: {report}");
+    }
+    return summary.ExitCode;
+}
+
+static int Golden(string[] args)
+{
+    if (!TryLoad(args, out ContentSet content, out string contentRoot)) return 2;
+    string file = GoldenFile(contentRoot);
+    string actual = GoldenScenario.Hash(content);
+    if (Array.IndexOf(args, "--update") >= 0)
+    {
+        File.WriteAllText(file, actual + "\n");
+        Console.WriteLine($"golden hash updated: {actual} ({file})");
+        return 0;
+    }
+    string expected = File.Exists(file) ? File.ReadAllText(file).Trim() : "(missing)";
+    bool ok = expected == actual;
+    Console.WriteLine($"golden scenario: expected {expected}, actual {actual}");
+    Console.WriteLine(ok ? "GOLDEN PASS" : "GOLDEN FAIL (if the change is intended, run: evolve-runner golden --update)");
+    return ok ? 0 : 1;
+}
+
+static string GoldenFile(string contentRoot) =>
+    Path.Combine(Path.GetDirectoryName(Path.GetFullPath(contentRoot).TrimEnd(Path.DirectorySeparatorChar)) ?? ".", "tools", "golden-hash.txt");
+
+static string? Opt(string[] args, string name)
+{
+    int i = Array.IndexOf(args, name);
+    return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+}
+
+static bool TryLoad(string[] args, out ContentSet content, out string root)
+{
+    root = ContentRoot(args) ?? "";
+    content = null!;
+    if (root == "")
+    {
+        Console.Error.WriteLine("content folder not found (pass --content <dir>)");
+        return false;
+    }
+    LoadResult result = ContentLoader.Load(root);
+    foreach (ValidationIssue w in result.Report.Warnings) Console.WriteLine(w);
+    if (!result.Ok)
+    {
+        Console.Error.WriteLine(result.Report);
+        return false;
+    }
+    content = result.Content!;
+    return true;
+}
+
+static string? ContentRoot(string[] args)
+{
+    int i = Array.IndexOf(args, "--content");
+    if (i >= 0 && i + 1 < args.Length) return args[i + 1];
+
+    // Next to the executable (shipped tools), else search upward from the working directory for game/content.
+    string beside = Path.Combine(AppContext.BaseDirectory, "content");
+    if (File.Exists(Path.Combine(beside, "manifest.json"))) return beside;
+    var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
+    while (dir != null)
+    {
+        foreach (string candidate in new[] { Path.Combine(dir.FullName, "game", "content"), Path.Combine(dir.FullName, "content") })
+            if (File.Exists(Path.Combine(candidate, "manifest.json"))) return candidate;
+        dir = dir.Parent;
+    }
+    return null;
+}
+
+static string CrashDir(string contentRoot) =>
+    Path.Combine(Path.GetDirectoryName(Path.GetFullPath(contentRoot).TrimEnd(Path.DirectorySeparatorChar)) ?? ".", "build", "crashes");

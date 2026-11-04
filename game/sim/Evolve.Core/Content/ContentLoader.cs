@@ -1,0 +1,733 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Evolve.Core.Effects;
+using Evolve.Core.Encounters;
+
+namespace Evolve.Core.Content;
+
+/// <summary>Result of loading a content folder. <see cref="Content"/> is null when there are errors.</summary>
+public sealed record LoadResult(ContentSet? Content, ValidationReport Report)
+{
+    public bool Ok => Content != null && !Report.HasErrors;
+}
+
+/// <summary>
+/// Loads content packs from disk (ADR-0003): <c>manifest.json</c> → each pack's <c>pack.json</c>, registries and
+/// content folders. Never throws for bad content: every problem goes into the <see cref="ValidationReport"/>.
+/// </summary>
+public static class ContentLoader
+{
+    public const int SupportedContentFormat = 1;
+    public const int SupportedManifestFormat = 1;
+
+    internal static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        ReadCommentHandling = JsonCommentHandling.Disallow,
+        AllowTrailingCommas = false,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
+    };
+
+    /// <summary>Content folders a pack may contain, and the ID kind each one holds.</summary>
+    private static readonly Dictionary<string, string> KindFolders = new()
+    {
+        ["weapons"] = "weapon",
+        ["enemies"] = "enemy",
+        ["items"] = "item",
+        ["waves"] = "wave",
+        ["arenas"] = "arena",
+    };
+
+    /// <summary>Stat roles the damage formula can't work without.</summary>
+    private static readonly StatRole[] RequiredRoles =
+        [StatRole.Damage, StatRole.CritChance, StatRole.CritMultiplier, StatRole.AttackSpeed];
+
+    /// <summary>Folders that are part of the format but not content kinds (or not supported yet, which is a warning).</summary>
+    private static readonly HashSet<string> NonContentFolders = ["registries", "presentation", "schemas"];
+
+    /// <summary>Load and validate content. <paramref name="plugins"/> defaults to the core plug-ins.</summary>
+    public static LoadResult Load(string contentRoot, PluginRegistry? plugins = null)
+    {
+        plugins ??= PluginRegistry.CreateDefault();
+        var report = new ValidationReport();
+        string root = Path.GetFullPath(contentRoot);
+        string manifestPath = Path.Combine(root, "manifest.json");
+
+        ManifestDef? manifest = Read<ManifestDef>(manifestPath, root, report);
+        if (manifest == null) return new LoadResult(null, report);
+        if (manifest.Format != SupportedManifestFormat)
+            report.Error("manifest.json", "format", $"unsupported manifest format {manifest.Format} (supported: {SupportedManifestFormat})");
+
+        var tags = new TagRegistry();
+        var weapons = new SortedDictionary<string, WeaponDef>(StringComparer.Ordinal);
+        var enemies = new SortedDictionary<string, EnemyDef>(StringComparer.Ordinal);
+        var items = new SortedDictionary<string, ItemDef>(StringComparer.Ordinal);
+        var weaponFiles = new Dictionary<string, string>();
+        var enemyFiles = new Dictionary<string, string>();
+        var itemFiles = new Dictionary<string, string>();
+        var waves = new SortedDictionary<string, WaveDef>(StringComparer.Ordinal);
+        var waveFiles = new Dictionary<string, string>();
+        var waveTypeDefs = new List<(WaveTypeDef Type, string File)>();
+        var arenas = new SortedDictionary<string, ArenaDef>(StringComparer.Ordinal);
+        var arenaFiles = new Dictionary<string, string>();
+        var statDefs = new List<(StatDef Stat, string File)>();
+        var damageRules = new DamageRulesDef();
+        var statusDefs = new List<(StatusDef Status, string File)>();
+        var elementDefs = new List<(ElementDef Element, string File)>();
+        var camera = new CameraRulesDef();
+        var combat = new CombatRulesDef();
+        var loadedPacks = new List<string>();
+
+        // Pass 1: packs, registries and raw content.
+        foreach (string packName in manifest.Packs)
+        {
+            string packDir = Path.Combine(root, packName);
+            if (!Directory.Exists(packDir))
+            {
+                report.Error("manifest.json", "packs", $"pack folder '{packName}' not found");
+                continue;
+            }
+
+            PackDef? pack = Read<PackDef>(Path.Combine(packDir, "pack.json"), root, report);
+            if (pack == null) continue;
+            if (pack.Id != packName) report.Error(Rel(root, packDir, "pack.json"), "id", $"pack id '{pack.Id}' must match its folder name '{packName}'");
+            if (pack.ContentFormat != SupportedContentFormat)
+                report.Error(Rel(root, packDir, "pack.json"), "contentFormat", $"unsupported content format {pack.ContentFormat} (supported: {SupportedContentFormat})");
+            foreach (string dep in pack.DependsOn)
+                if (!loadedPacks.Contains(dep))
+                    report.Error(Rel(root, packDir, "pack.json"), "dependsOn", $"depends on '{dep}', which must load earlier in manifest.json");
+            loadedPacks.Add(packName);
+
+            string tagsPath = Path.Combine(packDir, "registries", "tags.json");
+            if (File.Exists(tagsPath))
+            {
+                TagRegistryDef? reg = Read<TagRegistryDef>(tagsPath, root, report);
+                if (reg != null)
+                    foreach (TagNamespaceDef ns in reg.Namespaces)
+                        foreach (TagValueDef v in ns.Values)
+                            tags.Add(ns.Namespace, v.Id);
+            }
+
+            string statsPath = Path.Combine(packDir, "registries", "stats.json");
+            if (File.Exists(statsPath))
+            {
+                StatRegistryDef? reg = Read<StatRegistryDef>(statsPath, root, report);
+                if (reg != null)
+                {
+                    foreach (StatDef s in reg.Stats) statDefs.Add((s, Rel(root, statsPath)));
+                    if (reg.DamageRules != null) damageRules = reg.DamageRules; // later packs override
+                }
+            }
+
+            string statusesPath = Path.Combine(packDir, "registries", "statuses.json");
+            if (File.Exists(statusesPath))
+            {
+                StatusRegistryDef? reg = Read<StatusRegistryDef>(statusesPath, root, report);
+                if (reg != null) foreach (StatusDef s in reg.Statuses) statusDefs.Add((s, Rel(root, statusesPath)));
+            }
+
+            string combatPath = Path.Combine(packDir, "registries", "combat.json");
+            if (File.Exists(combatPath) && Read<CombatRulesDef>(combatPath, root, report) is CombatRulesDef cr)
+            {
+                combat = cr; // later packs replace it
+                string rel = Rel(root, combatPath);
+                if (cr.AimFallbackRate is < 0f or > 1f) report.Error(rel, "aimFallbackRate", "must be between 0 and 1");
+                if (cr.AimGraceTicks < 0) report.Error(rel, "aimGraceTicks", "must be >= 0");
+                if (cr.AimDeadzone is < 0f or >= 1f) report.Error(rel, "aimDeadzone", "must be in [0, 1)");
+            }
+
+            string cameraPath = Path.Combine(packDir, "registries", "camera.json");
+            if (File.Exists(cameraPath) && Read<CameraRulesDef>(cameraPath, root, report) is CameraRulesDef cam)
+            {
+                camera = cam; // later packs replace it
+                ValidateCamera(cam, Rel(root, cameraPath), report);
+            }
+
+            string waveTypesPath = Path.Combine(packDir, "registries", "wave-types.json");
+            if (File.Exists(waveTypesPath))
+            {
+                WaveTypeRegistryDef? reg = Read<WaveTypeRegistryDef>(waveTypesPath, root, report);
+                if (reg != null) foreach (WaveTypeDef t in reg.WaveTypes) waveTypeDefs.Add((t, Rel(root, waveTypesPath)));
+            }
+
+            string elementsPath = Path.Combine(packDir, "registries", "elements.json");
+            if (File.Exists(elementsPath))
+            {
+                ElementRegistryDef? reg = Read<ElementRegistryDef>(elementsPath, root, report);
+                if (reg != null) foreach (ElementDef e in reg.Elements) elementDefs.Add((e, Rel(root, elementsPath)));
+            }
+
+            foreach (string dir in Directory.GetDirectories(packDir).OrderBy(d => d, StringComparer.Ordinal))
+            {
+                string folder = Path.GetFileName(dir);
+                if (NonContentFolders.Contains(folder)) continue;
+                if (!KindFolders.TryGetValue(folder, out string? kind))
+                {
+                    report.Warn(Rel(root, dir), "", $"content folder '{folder}' is not a supported kind yet; skipped");
+                    continue;
+                }
+
+                foreach (string file in Directory.GetFiles(dir, "*.json").OrderBy(f => f, StringComparer.Ordinal))
+                {
+                    string rel = Rel(root, file);
+                    string expectedId = kind + "/" + Path.GetFileNameWithoutExtension(file);
+                    switch (kind)
+                    {
+                        case "weapon":
+                            AddItem(Read<WeaponDef>(file, root, report), w => w.Id, w => w.Override, expectedId, rel, weapons, weaponFiles, report);
+                            break;
+                        case "enemy":
+                            AddItem(Read<EnemyDef>(file, root, report), e => e.Id, e => e.Override, expectedId, rel, enemies, enemyFiles, report);
+                            break;
+                        case "item":
+                            AddItem(Read<ItemDef>(file, root, report), i => i.Id, i => i.Override, expectedId, rel, items, itemFiles, report);
+                            break;
+                        case "wave":
+                            AddItem(Read<WaveDef>(file, root, report), w => w.Id, w => w.Override, expectedId, rel, waves, waveFiles, report);
+                            break;
+                        case "arena":
+                            AddItem(Read<ArenaDef>(file, root, report), a => a.Id, a => a.Override, expectedId, rel, arenas, arenaFiles, report);
+                            break;
+                    }
+                }
+            }
+        }
+
+        // Pass 2: everything that needs the full picture (tags, references, rules).
+        Stats.StatRegistry stats = BuildStats(statDefs, damageRules, tags, report);
+        foreach (string engineTag in EngineTags.All)
+            if (!tags.Contains(engineTag)) report.Warn("registries/tags.json", "namespaces", $"the engine has rules for {engineTag}, but no pack defines it");
+        List<StatusDef> statuses = BuildStatuses(statusDefs, tags, report);
+        var statusIds = statuses.Select(s => s.Id).ToHashSet();
+        List<ElementDef> elements = BuildElements(elementDefs, tags, statusIds, report);
+        var knownIds = new HashSet<string>(StringComparer.Ordinal);
+        knownIds.UnionWith(statusIds);
+        knownIds.UnionWith(stats.All.Select(st => st.Id));
+        knownIds.UnionWith(elements.Select(e => e.Id));
+        knownIds.UnionWith(weapons.Keys);
+        knownIds.UnionWith(enemies.Keys);
+        knownIds.UnionWith(items.Keys);
+        var effects = new Dictionary<string, CompiledEffect[]>();
+        int nextEffectKey = 0;
+        var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report);
+        List<WaveTypeDef> waveTypes = BuildWaveTypes(waveTypeDefs, plugins, report);
+        var statusFiles = new Dictionary<string, string>();
+        foreach ((StatusDef st, string f) in statusDefs) statusFiles.TryAdd(st.Id, f);
+        CompiledStatusLogic?[] statusLogics = statuses.Select(st => CompileStatusLogic(st, statusFiles[st.Id], effectCtx)).ToArray();
+        foreach (ArenaDef a in arenas.Values) ValidateArena(a, arenaFiles[a.Id], camera, report);
+        var compiledWaves = new List<CompiledWave>();
+        foreach (WaveDef w in waves.Values)
+            if (CompileWave(w, waveFiles[w.Id], waveTypes, enemies, effectCtx) is CompiledWave cw) compiledWaves.Add(cw);
+
+        foreach (WeaponDef w in weapons.Values)
+        {
+            ValidateWeapon(w, weaponFiles[w.Id], tags, weapons, report);
+            effects[w.Id] = CompileEffects(w.Effects, w.Id, weaponFiles[w.Id], effectCtx, ref nextEffectKey);
+            CheckOwnElementStatus(w, effects[w.Id], weaponFiles[w.Id], elements, report);
+        }
+        foreach (EnemyDef e in enemies.Values) ValidateEnemy(e, enemyFiles[e.Id], tags, report);
+        foreach (ItemDef i in items.Values)
+        {
+            ValidateItem(i, itemFiles[i.Id], tags, stats, report);
+            effects[i.Id] = CompileEffects(i.Effects, i.Id, itemFiles[i.Id], effectCtx, ref nextEffectKey);
+        }
+
+        if (report.HasErrors) return new LoadResult(null, report);
+        var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
+        return new LoadResult(new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs)), report);
+    }
+
+    private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> KnownIds, PluginRegistry Plugins, ValidationReport Report);
+
+    private static CompiledStatusLogic? CompileStatusLogic(StatusDef s, string file, EffectCompileContext ctx)
+    {
+        if (s.Logic == null) return null;
+        string field = $"statuses[{s.Id}].logic";
+        if (!ctx.Plugins.TryGetStatusLogic(s.Logic.Use, out IStatusLogic logic))
+        {
+            ctx.Report.Error(file, $"{field}.use", $"unknown status logic '{s.Logic.Use}' (known: {string.Join(", ", ctx.Plugins.StatusLogics.Select(l => l.Id))})");
+            return null;
+        }
+        try
+        {
+            object? p = JsonSerializer.Deserialize(JsonSerializer.SerializeToElement(s.Logic.Params, Json), logic.ParamsType, Json);
+            if (p == null) return null;
+            logic.Validate(p, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, field));
+            return new CompiledStatusLogic(logic, p);
+        }
+        catch (JsonException ex)
+        {
+            ctx.Report.Error(file, field, $"{logic.Id}: {CleanMessage(ex.Message)}");
+            return null;
+        }
+    }
+
+    /// <summary>interactions.md §4.3 lint: a weapon's own element status is applied by the element; listing it again double-dips.</summary>
+    private static void CheckOwnElementStatus(WeaponDef w, CompiledEffect[] effects, string file, List<ElementDef> elements, ValidationReport report)
+    {
+        if (w.Stats.StatusStacks is < 1) report.Error(file, "stats.statusStacks", "must be >= 1");
+        if (w.Stats.StatusEvery < 1) report.Error(file, "stats.statusEvery", "must be >= 1");
+        var own = elements.Where(e => e.Status != null && w.Tags.Contains(e.Tag)).Select(e => e.Status!).ToHashSet();
+        for (int i = 0; i < effects.Length; i++)
+        {
+            if (effects[i].Trigger != EngineTags.OnHit) continue;
+            foreach (CompiledVerbCall call in effects[i].Calls)
+                if (call.Params is Effects.Verbs.ApplyStatusParams p && own.Contains(p.Status))
+                    report.Error(file, "effects", $"{p.Status} is this weapon's element status, which every hit applies already (interactions.md §4.3); remove the explicit effect");
+        }
+    }
+
+    private static List<WaveTypeDef> BuildWaveTypes(List<(WaveTypeDef Type, string File)> defs, PluginRegistry plugins, ValidationReport report)
+    {
+        var seen = new Dictionary<string, string>();
+        var valid = new List<WaveTypeDef>();
+        foreach ((WaveTypeDef t, string file) in defs)
+        {
+            string field = $"waveTypes[{t.Id}]";
+            if (!t.Id.StartsWith("wave-type/", StringComparison.Ordinal) || t.Id.Length <= 10)
+                report.Error(file, field, $"wave type id '{t.Id}' must look like wave-type/<name>");
+            if (!seen.TryAdd(t.Id, file))
+            {
+                report.Error(file, field, $"'{t.Id}' is already defined in {seen[t.Id]}");
+                continue;
+            }
+            if (!plugins.TryGetObjective(t.Objective, out _))
+                report.Error(file, $"{field}.objective", $"unknown objective plug-in '{t.Objective}' (known: {string.Join(", ", plugins.Objectives.Select(o => o.Id))})");
+            valid.Add(t);
+        }
+        valid.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+        return valid;
+    }
+
+    private static CompiledWave? CompileWave(WaveDef w, string file, List<WaveTypeDef> types, SortedDictionary<string, EnemyDef> enemies, EffectCompileContext ctx)
+    {
+        ValidationReport report = ctx.Report;
+        int before = report.ErrorCount;
+        WaveTypeDef? type = types.FirstOrDefault(t => t.Id == w.Type);
+        IObjectiveType? objective = null;
+        if (type == null) report.Error(file, "type", $"unknown wave type '{w.Type}' (add it to registries/wave-types.json first)");
+        else ctx.Plugins.TryGetObjective(type.Objective, out objective!);
+
+        object? parameters = null;
+        if (objective != null)
+        {
+            try
+            {
+                string json = w.Params.ValueKind == JsonValueKind.Undefined ? "{}" : w.Params.GetRawText();
+                parameters = JsonSerializer.Deserialize(json, objective.ParamsType, Json);
+                if (parameters == null) report.Error(file, "params", $"{objective.Id}: missing parameters");
+                else objective.Validate(parameters, new ParamValidation(ctx.Tags, ctx.KnownIds, report, file, "params"));
+            }
+            catch (JsonException ex)
+            {
+                report.Error(file, "params", $"{objective.Id}: {CleanMessage(ex.Message)}");
+            }
+        }
+
+        if (w.Spawns.Pool.Length == 0) report.Error(file, "spawns.pool", "needs at least one enemy");
+        var enemyIds = enemies.Keys.ToList();
+        var pool = new List<int>();
+        for (int i = 0; i < w.Spawns.Pool.Length; i++)
+        {
+            int index = enemyIds.IndexOf(w.Spawns.Pool[i]);
+            if (index < 0) report.Error(file, $"spawns.pool[{i}]", $"unknown enemy '{w.Spawns.Pool[i]}'");
+            else pool.Add(index);
+        }
+        if (!(w.Spawns.PerSecond > 0f)) report.Error(file, "spawns.perSecond", "must be > 0");
+        if (w.Spawns.MaxAlive < 1) report.Error(file, "spawns.maxAlive", "must be >= 1");
+        if (w.Spawns.StartDelaySeconds < 0f) report.Error(file, "spawns.startDelaySeconds", "must be >= 0");
+        if (w.Spawns.MinPlayerDistance < 0f) report.Error(file, "spawns.minPlayerDistance", "must be >= 0");
+        if (!(w.HardLimitSeconds > 0f)) report.Error(file, "hardLimitSeconds", "must be > 0");
+
+        return report.ErrorCount == before && type != null && objective != null && parameters != null
+            ? new CompiledWave(w, type, objective, parameters, pool.ToArray())
+            : null;
+    }
+
+    private static List<StatusDef> BuildStatuses(List<(StatusDef Status, string File)> defs, TagRegistry tags, ValidationReport report)
+    {
+        var seen = new Dictionary<string, string>();
+        var valid = new List<StatusDef>();
+        foreach ((StatusDef s, string file) in defs)
+        {
+            string field = $"statuses[{s.Id}]";
+            if (!s.Id.StartsWith("status/", StringComparison.Ordinal) || s.Id.Length <= 7)
+                report.Error(file, field, $"status id '{s.Id}' must look like status/<name>");
+            if (!seen.TryAdd(s.Id, file))
+            {
+                report.Error(file, field, $"'{s.Id}' is already defined in {seen[s.Id]}");
+                continue;
+            }
+            if (s.Element != null && (!s.Element.StartsWith("element:", StringComparison.Ordinal) || !tags.Contains(s.Element)))
+                report.Error(file, $"{field}.element", $"'{s.Element}' is not an element: tag in the tag registry");
+            if (s.MaxStacks < 1) report.Error(file, $"{field}.maxStacks", "must be >= 1");
+            if (!(s.DurationSeconds > 0f)) report.Error(file, $"{field}.durationSeconds", "must be > 0");
+            if (s.TicksPerSecond < 0 || s.TicksPerSecond > Simulation.SimConstants.TickRate ||
+                (s.TicksPerSecond > 0 && Simulation.SimConstants.TickRate % s.TicksPerSecond != 0))
+                report.Error(file, $"{field}.ticksPerSecond", $"must be 0 or divide {Simulation.SimConstants.TickRate} evenly (e.g. 10)");
+            if (s.DamagePerSecond < 0f) report.Error(file, $"{field}.damagePerSecond", "must be >= 0");
+            if (s.DamagePerSecond > 0f && s.TicksPerSecond == 0) report.Error(file, $"{field}.ticksPerSecond", "a damaging status needs ticksPerSecond > 0");
+            if (s.StacksPerHit < 1) report.Error(file, $"{field}.stacksPerHit", "must be >= 1");
+            if (s.SlowPerStack is < 0f or > 1f) report.Error(file, $"{field}.slowPerStack", "must be between 0 and 1");
+            if (s.ArmorShredPerStack < 0f) report.Error(file, $"{field}.armorShredPerStack", "must be >= 0");
+            foreach ((string tag, float cap) in s.SlowCaps)
+            {
+                if (!tags.Contains(tag)) report.Error(file, $"{field}.slowCaps", $"unknown tag '{tag}'");
+                if (cap is < 0f or > 1f) report.Error(file, $"{field}.slowCaps", $"{tag}: must be between 0 and 1");
+            }
+            valid.Add(s);
+        }
+        valid.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+        return valid;
+    }
+
+    private static List<ElementDef> BuildElements(List<(ElementDef Element, string File)> defs, TagRegistry tags, IReadOnlySet<string> statuses, ValidationReport report)
+    {
+        var seen = new Dictionary<string, string>();
+        var tagsSeen = new Dictionary<string, string>();
+        var valid = new List<ElementDef>();
+        foreach ((ElementDef e, string file) in defs)
+        {
+            string field = $"elements[{e.Id}]";
+            if (!e.Id.StartsWith("element/", StringComparison.Ordinal) || e.Id.Length <= 8)
+                report.Error(file, field, $"element id '{e.Id}' must look like element/<name>");
+            if (!seen.TryAdd(e.Id, file))
+            {
+                report.Error(file, field, $"'{e.Id}' is already defined in {seen[e.Id]}");
+                continue;
+            }
+            if (!e.Tag.StartsWith("element:", StringComparison.Ordinal) || !tags.Contains(e.Tag))
+                report.Error(file, $"{field}.tag", $"'{e.Tag}' is not an element: tag in the tag registry");
+            else if (!tagsSeen.TryAdd(e.Tag, e.Id))
+                report.Error(file, $"{field}.tag", $"{e.Tag} already belongs to {tagsSeen[e.Tag]}");
+            if (e.Status != null && !statuses.Contains(e.Status))
+                report.Error(file, $"{field}.status", $"unknown status '{e.Status}'");
+            if (!IsHexColor(e.Color)) report.Error(file, $"{field}.color", $"'{e.Color}' must be a #RRGGBB color");
+            valid.Add(e);
+        }
+        valid.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+        return valid;
+    }
+
+    private static void ValidateCamera(CameraRulesDef c, string file, ValidationReport report)
+    {
+        if (c.PitchDegrees is <= 0f or > 90f) report.Error(file, "pitchDegrees", "must be in (0, 90]");
+        if (!(c.MinSize > 0f)) report.Error(file, "minSize", "must be > 0");
+        if (!(c.MaxSize >= c.MinSize)) report.Error(file, "maxSize", "must be >= minSize");
+        if (c.Margin < 0f) report.Error(file, "margin", "must be >= 0");
+        if (c.WallInset is < 0f or >= 0.5f) report.Error(file, "wallInset", "must be in [0, 0.5)");
+        if (!(c.ReferenceAspect > 0f)) report.Error(file, "referenceAspect", "must be > 0");
+        if (c.EaseSeconds < 0f) report.Error(file, "easeSeconds", "must be >= 0");
+    }
+
+    private static void ValidateArena(ArenaDef a, string file, CameraRulesDef cameraDef, ValidationReport report)
+    {
+        if (!(a.Width > 0f) || !(a.Depth > 0f))
+        {
+            report.Error(file, "width", "width and depth must be > 0");
+            return;
+        }
+        // levels-and-bosses.md: every arena fits the max-zoom frame with HUD margins (90% x 80%, proposal).
+        var camera = new Simulation.CameraRules(cameraDef);
+        float fitW = camera.GroundWidth(cameraDef.MaxSize) * 0.9f, fitD = camera.GroundDepth(cameraDef.MaxSize) * 0.8f;
+        if (a.Width > fitW + 0.01f || a.Depth > fitD + 0.01f)
+            report.Warn(file, "width", $"{a.Width} x {a.Depth} is bigger than the playable part of the max-zoom frame ({fitW:0.#} x {fitD:0.#})");
+        float hw = a.Width / 2f, hd = a.Depth / 2f;
+        for (int i = 0; i < a.Obstacles.Length; i++)
+        {
+            ArenaObstacleDef o = a.Obstacles[i];
+            if (!(o.Width > 0f) || !(o.Depth > 0f)) report.Error(file, $"obstacles[{i}]", "width and depth must be > 0");
+            if (o.X - o.Width / 2f < -hw || o.X + o.Width / 2f > hw || o.Y - o.Depth / 2f < -hd || o.Y + o.Depth / 2f > hd)
+                report.Error(file, $"obstacles[{i}]", "must lie inside the arena");
+        }
+        if (a.PlayerSpawns.Length == 0) report.Error(file, "playerSpawns", "needs at least one spawn point");
+        Simulation.ArenaLayout layout = Simulation.ArenaLayout.From(a);
+        for (int i = 0; i < a.PlayerSpawns.Length; i++)
+        {
+            ArenaPointDef p = a.PlayerSpawns[i];
+            if (!layout.InBounds(p.X, p.Y, 0.5f)) report.Error(file, $"playerSpawns[{i}]", "must be inside the arena (0.5 u from the edge)");
+            else if (layout.Blocked(p.X, p.Y, 0.5f)) report.Error(file, $"playerSpawns[{i}]", "is inside or touching an obstacle");
+        }
+    }
+
+    private static bool IsHexColor(string s) =>
+        s.Length == 7 && s[0] == '#' && s.Skip(1).All(Uri.IsHexDigit);
+
+    /// <summary>Check effects and resolve each verb call to its plug-in and typed parameters.</summary>
+    private static CompiledEffect[] CompileEffects(EffectDef[] defs, string sourceId, string file, EffectCompileContext ctx, ref int nextKey)
+    {
+        var result = new List<CompiledEffect>(defs.Length);
+        for (int i = 0; i < defs.Length; i++)
+        {
+            EffectDef fx = defs[i];
+            string field = $"effects[{i}]";
+            bool ok = true;
+            if (!fx.On.StartsWith("trigger:", StringComparison.Ordinal) || !ctx.Tags.Contains(fx.On))
+            {
+                ctx.Report.Error(file, $"{field}.on", $"'{fx.On}' is not a trigger: tag in the tag registry");
+                ok = false;
+            }
+            float chance = fx.If?.Chance ?? 1f;
+            bool? aimedOnly = fx.If?.Aimed;
+            if (chance is < 0f or > 1f)
+            {
+                ctx.Report.Error(file, $"{field}.if.chance", "must be between 0 and 1");
+                ok = false;
+            }
+            if (fx.Do.Length == 0) ctx.Report.Warn(file, $"{field}.do", "effect does nothing");
+
+            var calls = new List<CompiledVerbCall>(fx.Do.Length);
+            for (int c = 0; c < fx.Do.Length; c++)
+            {
+                VerbCallDef call = fx.Do[c];
+                string callField = $"{field}.do[{c}]";
+                if (!ctx.Plugins.TryGetVerb(call.Verb, out IEffectVerb verb))
+                {
+                    ctx.Report.Error(file, $"{callField}.verb", $"unknown verb '{call.Verb}' (known: {string.Join(", ", ctx.Plugins.Verbs.Select(v => v.Id))})");
+                    ok = false;
+                    continue;
+                }
+                object? parameters;
+                try
+                {
+                    parameters = JsonSerializer.Deserialize(JsonSerializer.SerializeToElement(call.Params, Json), verb.ParamsType, Json);
+                }
+                catch (JsonException ex)
+                {
+                    ctx.Report.Error(file, callField, $"{verb.Id}: {CleanMessage(ex.Message)}");
+                    ok = false;
+                    continue;
+                }
+                if (parameters == null)
+                {
+                    ctx.Report.Error(file, callField, $"{verb.Id}: missing parameters");
+                    ok = false;
+                    continue;
+                }
+                int before = ctx.Report.ErrorCount;
+                verb.Validate(parameters, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, callField));
+                if (ctx.Report.ErrorCount != before) ok = false;
+                calls.Add(new CompiledVerbCall(verb, parameters));
+            }
+            if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray(), aimedOnly));
+        }
+        return result.ToArray();
+    }
+
+    private static Stats.StatRegistry BuildStats(List<(StatDef Stat, string File)> defs, DamageRulesDef rules, TagRegistry tags, ValidationReport report)
+    {
+        var seen = new Dictionary<string, string>();
+        var roles = new Dictionary<StatRole, string>();
+        var families = new Dictionary<string, string>();
+        var valid = new List<StatDef>();
+
+        foreach ((StatDef s, string file) in defs)
+        {
+            string field = $"stats[{s.Id}]";
+            if (!s.Id.StartsWith("stat/", StringComparison.Ordinal) || s.Id.Length <= 5)
+                report.Error(file, field, $"stat id '{s.Id}' must look like stat/<name>");
+            if (seen.TryGetValue(s.Id, out string? first))
+            {
+                report.Error(file, field, $"'{s.Id}' is already defined in {first}");
+                continue;
+            }
+            seen[s.Id] = file;
+            if (!(s.Min <= s.Default && s.Default <= s.Max))
+                report.Error(file, field, $"needs min <= default <= max (got {s.Min} / {s.Default} / {s.Max})");
+
+            if (s.Role == StatRole.FamilyDamage)
+            {
+                if (s.FamilyTag == null || !s.FamilyTag.StartsWith("family:", StringComparison.Ordinal) || !tags.Contains(s.FamilyTag))
+                    report.Error(file, field, $"role familyDamage needs a valid familyTag (got '{s.FamilyTag}')");
+                else if (!families.TryAdd(s.FamilyTag, s.Id))
+                    report.Error(file, field, $"{s.FamilyTag} already has a family stat ({families[s.FamilyTag]})");
+            }
+            else
+            {
+                if (s.FamilyTag != null) report.Error(file, field, "familyTag is only allowed with role familyDamage");
+                if (s.Role != StatRole.None && !roles.TryAdd(s.Role, s.Id))
+                    report.Error(file, field, $"role {s.Role} is already taken by {roles[s.Role]}");
+            }
+            valid.Add(s);
+        }
+
+        foreach (StatRole role in RequiredRoles)
+            if (!roles.ContainsKey(role))
+                report.Error("registries/stats.json", "stats", $"the damage formula needs a stat with role '{JsonNamingPolicy.CamelCase.ConvertName(role.ToString())}'");
+
+        if (rules.ArmorConstant <= 0) report.Error("registries/stats.json", "damageRules.armorConstant", "must be > 0");
+        if (rules.MinDamage < 0) report.Error("registries/stats.json", "damageRules.minDamage", "must be >= 0");
+        return new Stats.StatRegistry(valid, rules);
+    }
+
+    private static void ValidateItem(ItemDef item, string file, TagRegistry tags, Stats.StatRegistry stats, ValidationReport report)
+    {
+        ValidateTags(item.Tags, file, tags, report);
+        if (item.Price < 0) report.Error(file, "price", "must be >= 0");
+        ValidateModifiers(item.Modifiers, "modifiers", file, tags, stats, report);
+    }
+
+    private static void ValidateModifiers(ModifierDef[] mods, string field, string file, TagRegistry tags, Stats.StatRegistry stats, ValidationReport report)
+    {
+        for (int i = 0; i < mods.Length; i++)
+        {
+            ModifierDef m = mods[i];
+            string f = $"{field}[{i}]";
+            if (!stats.Contains(m.Stat)) report.Error(file, $"{f}.stat", $"unknown stat '{m.Stat}' (add it to registries/stats.json first)");
+            if (!float.IsFinite(m.Value)) report.Error(file, $"{f}.value", "must be a finite number");
+            if (m.Filter == null) continue;
+            CheckFilterTags(m.Filter.All, $"{f}.filter.all", file, tags, report);
+            CheckFilterTags(m.Filter.Any, $"{f}.filter.any", file, tags, report);
+            CheckFilterTags(m.Filter.None, $"{f}.filter.none", file, tags, report);
+        }
+    }
+
+    private static void CheckFilterTags(string[] filterTags, string field, string file, TagRegistry tags, ValidationReport report)
+    {
+        for (int i = 0; i < filterTags.Length; i++)
+            if (!tags.Contains(filterTags[i]))
+                report.Error(file, $"{field}[{i}]", $"unknown tag '{filterTags[i]}'");
+    }
+
+    private static void AddItem<T>(T? item, Func<T, string> id, Func<T, bool> isOverride, string expectedId, string rel,
+                                   SortedDictionary<string, T> items, Dictionary<string, string> files, ValidationReport report)
+        where T : class
+    {
+        if (item == null) return;
+        string itemId = id(item);
+        if (itemId != expectedId)
+        {
+            report.Error(rel, "id", $"id '{itemId}' must match the file path ('{expectedId}')");
+            return;
+        }
+        if (items.ContainsKey(itemId) && !isOverride(item))
+        {
+            report.Error(rel, "id", $"'{itemId}' is already defined in {files[itemId]}; set \"override\": true in a later pack to replace it");
+            return;
+        }
+        items[itemId] = item;
+        files[itemId] = rel;
+    }
+
+    private static void ValidateWeapon(WeaponDef w, string file, TagRegistry tags, SortedDictionary<string, WeaponDef> weapons, ValidationReport report)
+    {
+        ValidateTags(w.Tags, file, tags, report);
+        RequireCount(w.Tags, "mode", 1, 1, file, report);
+        RequireCount(w.Tags, "tier", 1, 1, file, report);
+        RequireCount(w.Tags, "delivery", 1, 2, file, report);
+        bool evolved = w.Tags.Contains(EngineTags.TierEvolved);
+        RequireCount(w.Tags, "family", 1, evolved ? 2 : 1, file, report);
+        RequireCount(w.Tags, "element", 0, evolved ? 2 : 1, file, report);
+        if (w.Tags.Contains(EngineTags.ModeHybrid) && !evolved) report.Error(file, "tags", "mode:hybrid is only allowed on tier:evolved weapons");
+
+        if (w.Stats.Damage <= 0) report.Error(file, "stats.damage", "must be > 0");
+        if (w.Stats.AttacksPerSecond <= 0) report.Error(file, "stats.attacksPerSecond", "must be > 0");
+        if (w.Stats.Range <= 0) report.Error(file, "stats.range", "must be > 0");
+        if (w.Stats.ProjectileSpeed <= 0) report.Error(file, "stats.projectileSpeed", "must be > 0");
+        if (w.Stats.ProcCoefficient is < 0 or > 1) report.Error(file, "stats.procCoefficient", "must be between 0 and 1");
+        if (w.Price < 0) report.Error(file, "price", "must be >= 0");
+
+        // Recipe-graph rules (ADR-0003 §6.4): Evolved weapons never fuse again, so they can't be partners or have partners.
+        if (evolved && w.FusesWith.Length > 0)
+            report.Error(file, "fusesWith", "an Evolved weapon (tier:evolved) can't fuse again, so it can't list fusion partners");
+        for (int i = 0; i < w.FusesWith.Length; i++)
+        {
+            if (!weapons.TryGetValue(w.FusesWith[i], out WeaponDef? partner))
+                report.Error(file, $"fusesWith[{i}]", $"unknown weapon '{w.FusesWith[i]}'");
+            else if (partner.Tags.Contains(EngineTags.TierEvolved))
+                report.Error(file, $"fusesWith[{i}]", $"'{partner.Id}' is an Evolved weapon and can't be a fusion parent");
+        }
+    }
+
+    private static void ValidateEnemy(EnemyDef e, string file, TagRegistry tags, ValidationReport report)
+    {
+        ValidateTags(e.Tags, file, tags, report);
+        if (e.Stats.Hp <= 0) report.Error(file, "stats.hp", "must be > 0");
+        if (e.Stats.Radius <= 0) report.Error(file, "stats.radius", "must be > 0");
+        if (e.Stats.MoveSpeed < 0) report.Error(file, "stats.moveSpeed", "must be >= 0");
+        if (e.ThreatCost < 0) report.Error(file, "threatCost", "must be >= 0");
+    }
+
+    private static void ValidateTags(string[] itemTags, string file, TagRegistry tags, ValidationReport report)
+    {
+        for (int i = 0; i < itemTags.Length; i++)
+        {
+            string tag = itemTags[i];
+            if (!TagRegistry.TrySplit(tag, out string ns, out _))
+                report.Error(file, $"tags[{i}]", $"'{tag}' is not a namespaced tag (expected namespace:value)");
+            else if (!tags.HasNamespace(ns))
+                report.Error(file, $"tags[{i}]", $"unknown tag namespace '{ns}' in '{tag}'");
+            else if (!tags.Contains(tag))
+                report.Error(file, $"tags[{i}]", $"unknown tag '{tag}' (add it to registries/tags.json first)");
+        }
+    }
+
+    private static void RequireCount(string[] itemTags, string ns, int min, int max, string file, ValidationReport report)
+    {
+        int n = itemTags.Count(t => t.StartsWith(ns + ":", StringComparison.Ordinal));
+        if (n < min || n > max)
+            report.Error(file, "tags", min == max ? $"needs exactly {min} '{ns}:' tag (has {n})" : $"needs {min}-{max} '{ns}:' tags (has {n})");
+    }
+
+    private static T? Read<T>(string path, string root, ValidationReport report) where T : class
+    {
+        string rel = Rel(root, path);
+        if (!File.Exists(path))
+        {
+            report.Error(rel, "", "file not found");
+            return null;
+        }
+        try
+        {
+            T? value = JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json);
+            if (value == null) report.Error(rel, "", "file is empty or null");
+            return value;
+        }
+        catch (JsonException ex)
+        {
+            report.Error(rel, ex.Path ?? "$", CleanMessage(ex.Message));
+            return null;
+        }
+    }
+
+    private static string CleanMessage(string message)
+    {
+        // System.Text.Json appends "Path: ... | LineNumber: ..."; the path is already in the field column.
+        int cut = message.IndexOf(" Path:", StringComparison.Ordinal);
+        return cut > 0 ? message[..cut] : message;
+    }
+
+    private static string Rel(string root, params string[] parts) =>
+        Path.GetRelativePath(root, Path.Combine(parts)).Replace('\\', '/');
+
+    private static string Fingerprint(string root, IEnumerable<string> packs)
+    {
+        ulong h = 14695981039346656037UL;
+        foreach (string pack in packs)
+        {
+            string packDir = Path.Combine(root, pack);
+            if (!Directory.Exists(packDir)) continue;
+            foreach (string file in Directory.GetFiles(packDir, "*.json", SearchOption.AllDirectories)
+                                             .Select(f => Rel(root, f)).OrderBy(f => f, StringComparer.Ordinal))
+            {
+                foreach (char c in file) Mix(ref h, c);
+                foreach (byte b in File.ReadAllBytes(Path.Combine(root, file))) Mix(ref h, b);
+            }
+        }
+        return h.ToString("X16");
+
+        static void Mix(ref ulong hash, int v)
+        {
+            unchecked
+            {
+                hash ^= (uint)v;
+                hash *= 1099511628211UL;
+            }
+        }
+    }
+}

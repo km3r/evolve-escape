@@ -1,0 +1,32 @@
+{
+  "notes": "Stat registry (ADR-0003 section 2). Mirrors docs/design/characters.md. The damage formula finds stats by role, never by ID. Values marked (proposal) in the design docs are starting points for balance.",
+  "damageRules": {
+    "armorConstant": 15,
+    "minDamage": 1
+  },
+  "stats": [
+    { "id": "stat/max-hp", "display": "Max HP", "format": "flat", "default": 100, "min": 1, "max": 100000, "group": "survival", "order": 10, "role": "maxHp" },
+    { "id": "stat/hp-regen", "display": "HP Regen", "format": "perSecond", "default": 0, "min": 0, "max": 1000, "group": "survival", "order": 11, "role": "hpRegen" },
+    { "id": "stat/lifesteal", "display": "Lifesteal", "format": "percent", "default": 0, "min": 0, "max": 1, "group": "survival", "order": 12 },
+    { "id": "stat/armor", "display": "Armor", "format": "flat", "default": 0, "min": -50, "max": 1000, "group": "survival", "order": 13, "role": "armor" },
+    { "id": "stat/dodge", "display": "Dodge", "format": "percent", "default": 0, "min": 0, "max": 0.6, "group": "survival", "order": 14, "role": "dodge" },
+
+    { "id": "stat/damage", "display": "Damage", "format": "percent", "default": 0, "min": -0.9, "max": 100, "group": "offense", "order": 20, "role": "damage" },
+    { "id": "stat/firearm-damage", "display": "Firearm damage", "format": "percent", "default": 0, "min": -0.9, "max": 100, "group": "offense", "order": 21, "role": "familyDamage", "familyTag": "family:firearm" },
+    { "id": "stat/melee-damage", "display": "Melee damage", "format": "percent", "default": 0, "min": -0.9, "max": 100, "group": "offense", "order": 22, "role": "familyDamage", "familyTag": "family:melee" },
+    { "id": "stat/bio-damage", "display": "Bio damage", "format": "percent", "default": 0, "min": -0.9, "max": 100, "group": "offense", "order": 23, "role": "familyDamage", "familyTag": "family:bio" },
+    { "id": "stat/tech-damage", "display": "Tech damage", "format": "percent", "default": 0, "min": -0.9, "max": 100, "group": "offense", "order": 24, "role": "familyDamage", "familyTag": "family:tech" },
+    { "id": "stat/attack-speed", "display": "Attack speed", "format": "percent", "default": 0, "min": -0.8, "max": 5, "group": "offense", "order": 25, "role": "attackSpeed" },
+    { "id": "stat/crit-chance", "display": "Crit chance", "format": "percent", "default": 0.05, "min": 0, "max": 1, "group": "offense", "order": 26, "role": "critChance" },
+    { "id": "stat/crit-multiplier", "display": "Crit damage", "format": "multiplier", "default": 1.5, "min": 1, "max": 10, "group": "offense", "order": 27, "role": "critMultiplier" },
+    { "id": "stat/range", "display": "Range", "format": "percent", "default": 0, "min": -0.5, "max": 3, "group": "offense", "order": 28, "role": "range" },
+
+    { "id": "stat/move-speed", "display": "Move speed", "format": "percent", "default": 0, "min": -0.5, "max": 1, "group": "utility", "order": 30, "role": "moveSpeed" },
+    { "id": "stat/dash-cooldown", "display": "Dash cooldown reduction", "format": "percent", "default": 0, "min": 0, "max": 0.75, "stacking": "diminishing", "group": "utility", "order": 31, "role": "dashCooldownReduction" },
+    { "id": "stat/luck", "display": "Luck", "format": "flat", "default": 0, "min": -100, "max": 1000, "group": "utility", "order": 32 },
+    { "id": "stat/pickup-range", "display": "Pickup range", "format": "percent", "default": 0, "min": 0, "max": 5, "group": "utility", "order": 33 },
+
+    { "id": "stat/support-power", "display": "Support power", "format": "percent", "default": 0, "min": 0, "max": 10, "group": "team", "order": 40 },
+    { "id": "stat/threat", "display": "Threat", "format": "flat", "default": 0, "min": 0, "max": 1000, "group": "team", "order": 41 }
+  ]
+}

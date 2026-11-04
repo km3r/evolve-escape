@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Evolve.Core.Effects;
+using Evolve.Core.Encounters;
+using Evolve.Core.Stats;
+
+namespace Evolve.Core.Content;
+
+/// <summary>Registries and plug-ins a <see cref="ContentSet"/> is built from (internal, filled by the loader).</summary>
+internal sealed record ContentRegistries(
+    TagRegistry Tags,
+    StatRegistry Stats,
+    IReadOnlyList<StatusDef> Statuses,
+    IReadOnlyList<ElementDef> Elements,
+    CameraRulesDef Camera,
+    CombatRulesDef Combat,
+    IReadOnlyList<WaveTypeDef> WaveTypes,
+    IReadOnlyList<CompiledStatusLogic?> StatusLogics,
+    PluginRegistry Plugins);
+
+/// <summary>A wave resolved at load time: its type, objective plug-in with checked parameters, and spawn pool.</summary>
+public sealed record CompiledWave(WaveDef Def, WaveTypeDef Type, IObjectiveType Objective, object ObjectiveParams, int[] Pool);
+
+/// <summary>
+/// All loaded, validated content. Immutable after loading. Lookups are by full ID (<c>kind/name</c>);
+/// ordered lists are sorted by ID so iteration is deterministic.
+/// </summary>
+public sealed class ContentSet
+{
+    private readonly SortedDictionary<string, WeaponDef> _weapons;
+    private readonly SortedDictionary<string, EnemyDef> _enemies;
+    private readonly SortedDictionary<string, ItemDef> _items;
+    private readonly Dictionary<string, int> _weaponIndex;
+    private readonly Dictionary<string, int> _enemyIndex;
+    private readonly Dictionary<string, int> _statusIndex;
+    private readonly Dictionary<string, ElementDef> _elementByTag;
+    private readonly CompiledEffect[][] _weaponEffects;
+    private readonly Dictionary<string, CompiledEffect[]> _itemEffects;
+    private readonly Dictionary<string, CompiledWave> _waves;
+    private readonly SortedDictionary<string, ArenaDef> _arenas;
+    private readonly IReadOnlyList<CompiledStatusLogic?> _statusLogics;
+
+    internal ContentSet(ContentRegistries registries, IReadOnlyList<string> packs, SortedDictionary<string, WeaponDef> weapons,
+                        SortedDictionary<string, EnemyDef> enemies, SortedDictionary<string, ItemDef> items,
+                        IReadOnlyDictionary<string, CompiledEffect[]> effects, IReadOnlyList<CompiledWave> waves, SortedDictionary<string, ArenaDef> arenas, string fingerprint)
+    {
+        Tags = registries.Tags;
+        Stats = registries.Stats;
+        Statuses = registries.Statuses;
+        Elements = registries.Elements;
+        Plugins = registries.Plugins;
+        Camera = registries.Camera;
+        Combat = registries.Combat;
+        _statusLogics = registries.StatusLogics;
+        Packs = packs;
+        _weapons = weapons;
+        _enemies = enemies;
+        _items = items;
+        WeaponList = weapons.Values.ToArray();
+        EnemyList = enemies.Values.ToArray();
+        ItemList = items.Values.ToArray();
+        _weaponIndex = WeaponList.Select((w, i) => (w.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        _enemyIndex = EnemyList.Select((e, i) => (e.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        _statusIndex = Statuses.Select((s, i) => (s.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        _elementByTag = Elements.ToDictionary(e => e.Tag);
+        _weaponEffects = WeaponList.Select(w => effects.TryGetValue(w.Id, out CompiledEffect[]? fx) ? fx : []).ToArray();
+        _itemEffects = ItemList.ToDictionary(i => i.Id, i => effects.TryGetValue(i.Id, out CompiledEffect[]? fx) ? fx : []);
+        WaveTypes = registries.WaveTypes;
+        WaveList = waves;
+        _waves = waves.ToDictionary(w => w.Def.Id);
+        _arenas = arenas;
+        ArenaList = arenas.Values.ToArray();
+        Fingerprint = fingerprint;
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        ids.UnionWith(WeaponList.Select(w => w.Id));
+        ids.UnionWith(EnemyList.Select(e => e.Id));
+        ids.UnionWith(ItemList.Select(i => i.Id));
+        ids.UnionWith(Statuses.Select(st => st.Id));
+        ids.UnionWith(Elements.Select(e => e.Id));
+        ids.UnionWith(Stats.All.Select(st => st.Id));
+        ids.UnionWith(WaveTypes.Select(t => t.Id));
+        ids.UnionWith(waves.Select(w => w.Def.Id));
+        ids.UnionWith(arenas.Keys);
+        AllIds = ids;
+    }
+
+    /// <summary>Every content and registry ID that loaded (weapons, enemies, items, statuses, elements, stats, waves, wave types).</summary>
+    public IReadOnlySet<string> AllIds { get; }
+
+    /// <summary>True if any loaded content or registry entry has this ID. Saves use it to skip removed content.</summary>
+    public bool Contains(string id) => AllIds.Contains(id);
+
+    public IReadOnlyList<ArenaDef> ArenaList { get; }
+    public bool HasArena(string id) => _arenas.ContainsKey(id);
+    public ArenaDef Arena(string id) => _arenas.TryGetValue(id, out ArenaDef? a) ? a : throw new KeyNotFoundException($"unknown arena '{id}'");
+
+    public IReadOnlyList<WaveTypeDef> WaveTypes { get; }
+    public IReadOnlyList<CompiledWave> WaveList { get; }
+    public bool HasWave(string id) => _waves.ContainsKey(id);
+    public CompiledWave Wave(string id) => _waves.TryGetValue(id, out CompiledWave? w) ? w : throw new KeyNotFoundException($"unknown wave '{id}'");
+
+    public TagRegistry Tags { get; }
+    public StatRegistry Stats { get; }
+    public IReadOnlyList<string> Packs { get; }
+    public IReadOnlyList<WeaponDef> WeaponList { get; }
+    public IReadOnlyList<EnemyDef> EnemyList { get; }
+    public IReadOnlyList<ItemDef> ItemList { get; }
+
+    /// <summary>Every status from <c>registries/statuses.json</c>, sorted by ID. Enemies index their status slots by position here.</summary>
+    public IReadOnlyList<StatusDef> Statuses { get; }
+
+    /// <summary>Every element from <c>registries/elements.json</c>, sorted by ID.</summary>
+    public IReadOnlyList<ElementDef> Elements { get; }
+
+    /// <summary>Camera framing and hard-wall rules.</summary>
+    public CameraRulesDef Camera { get; }
+
+    /// <summary>Aiming rules (fallback rate, grace, deadzone).</summary>
+    public CombatRulesDef Combat { get; }
+
+    /// <summary>The plug-ins this content was validated against (verbs, later behaviours and objectives).</summary>
+    public PluginRegistry Plugins { get; }
+
+    /// <summary>Hash of every content file's path and bytes. Replays record it to detect content changes.</summary>
+    public string Fingerprint { get; }
+
+    public WeaponDef Weapon(string id) => _weapons.TryGetValue(id, out WeaponDef? w) ? w : throw new KeyNotFoundException($"unknown weapon '{id}'");
+    public EnemyDef Enemy(string id) => _enemies.TryGetValue(id, out EnemyDef? e) ? e : throw new KeyNotFoundException($"unknown enemy '{id}'");
+    public ItemDef Item(string id) => _items.TryGetValue(id, out ItemDef? i) ? i : throw new KeyNotFoundException($"unknown item '{id}'");
+
+    public bool HasWeapon(string id) => _weapons.ContainsKey(id);
+    public bool HasEnemy(string id) => _enemies.ContainsKey(id);
+    public bool HasItem(string id) => _items.ContainsKey(id);
+
+    /// <summary>A status's logic plug-in with its parameters, or null.</summary>
+    public CompiledStatusLogic? StatusLogic(int statusIndex) => _statusLogics[statusIndex];
+
+    /// <summary>The status index an element applies on hit (§4.3), or -1.</summary>
+    public int ElementStatus(ElementDef element) => element.Status != null ? StatusIndex(element.Status) : -1;
+
+    /// <summary>Position of a status in <see cref="Statuses"/>, or -1.</summary>
+    public int StatusIndex(string id) => _statusIndex.TryGetValue(id, out int i) ? i : -1;
+
+    /// <summary>The element for an <c>element:</c> tag, or null.</summary>
+    public ElementDef? ElementForTag(string tag) => _elementByTag.TryGetValue(tag, out ElementDef? e) ? e : null;
+
+    /// <summary>The first element tag on a weapon (its core color), or null for element-less weapons.</summary>
+    public ElementDef? WeaponElement(int weaponIndex)
+    {
+        foreach (string tag in WeaponList[weaponIndex].Tags)
+            if (_elementByTag.TryGetValue(tag, out ElementDef? e)) return e;
+        return null;
+    }
+
+    /// <summary>A weapon's effects, resolved at load time.</summary>
+    public IReadOnlyList<CompiledEffect> WeaponEffects(int weaponIndex) => _weaponEffects[weaponIndex];
+
+    /// <summary>An item's effects, resolved at load time.</summary>
+    public IReadOnlyList<CompiledEffect> ItemEffects(string itemId) => _itemEffects.TryGetValue(itemId, out CompiledEffect[]? fx) ? fx : [];
+
+    internal int WeaponIndex(string id) => _weaponIndex.TryGetValue(id, out int i) ? i : throw new KeyNotFoundException(id);
+    internal int EnemyIndex(string id) => _enemyIndex.TryGetValue(id, out int i) ? i : throw new KeyNotFoundException(id);
+}

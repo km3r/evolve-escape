@@ -19,6 +19,7 @@ Arguments: `<type> <name>` plus any idea text. Types: `weapon`, `character`, `it
    - `balance-analyst`: is the intended power band plausible? Any unbounded stack? Answer in under 150 words.
    - `qa-lead`: edge cases, co-op cases, and what debug tooling is needed. Answer in under 150 words.
    Add both under the spec's `## Review notes`.
-5. **Report** to the user: a 3–5 line summary of the content, the tags, the worst combo and how it is limited, plus any `TBD:` items that need their call.
+5. **Data and code.** Once the spec is approved, add the content by following the matching recipe in `docs/tech/extending.md` (data files; a plug-in only for genuinely new logic), then run `evolve-runner validate` and a bot run.
+6. **Report** to the user: a 3–5 line summary of the content, the tags, the worst combo and how it is limited, plus any `TBD:` items that need their call.
 
 Batches: for several items, run steps 2–3 for each item, then do step 4 once over the whole batch. Combos inside the batch matter most.

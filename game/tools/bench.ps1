@@ -1,0 +1,47 @@
+# Bench mode (M0 Issue 13). PowerShell 7+.
+#   pwsh game/tools/bench.ps1                                   20 s on the default GPU at 1920x1080
+#   pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Label igpu-800p
+#   pwsh game/tools/bench.ps1 -Smoke                            3 s run; checks the report and CSV columns (exit 1 on failure)
+# Results append to game/build/bench/bench.md (one Markdown row per run) plus one CSV of frame timings per run.
+param(
+    [string]$Godot = "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe",
+    [int]$Seconds = 20,
+    [int]$Warmup = 5,
+    [int]$GpuIndex = -1,
+    [string]$Resolution = "1920x1080",
+    [string]$Label = "bench",
+    [string]$Out = "",
+    [switch]$Smoke
+)
+$ErrorActionPreference = "Stop"
+$game = Split-Path $PSScriptRoot -Parent
+$project = Join-Path $game "client"
+if ($Smoke) {
+    $Seconds = 3; $Warmup = 1; $Label = "smoke"
+    $Out = Join-Path ([System.IO.Path]::GetTempPath()) "evolve-bench-smoke-$PID.md"
+    Remove-Item $Out -ErrorAction SilentlyContinue
+}
+if (-not $Out) { $Out = Join-Path $game "build/bench/bench.md" }
+
+dotnet build (Join-Path $project "Evolve.Client.csproj") -nologo -v q | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "client build failed" }
+
+$engineArgs = @("--path", $project, "--resolution", $Resolution)
+if ($GpuIndex -ge 0) { $engineArgs += @("--gpu-index", "$GpuIndex") }
+$gameArgs = @("--", "--bench", "--bench-seconds", "$Seconds", "--bench-warmup", "$Warmup", "--bench-label", $Label, "--bench-out", $Out)
+& $Godot @engineArgs @gameArgs 2>&1 | Select-String -Pattern "^BENCH|^\| $Label |bench report|ERROR" | ForEach-Object { $_.Line }
+if ($LASTEXITCODE -ne 0) { Write-Error "bench exited with $LASTEXITCODE"; exit 1 }
+
+if ($Smoke) {
+    $csv = [System.IO.Path]::ChangeExtension($Out, $null).TrimEnd('.') + "-$Label.csv"
+    $ok = (Test-Path $Out) -and (Test-Path $csv)
+    if ($ok) {
+        $md = Get-Content $Out
+        $ok = ($md[0] -match "Avg FPS") -and ($md[0] -match "1% low FPS") -and ($md[0] -match "Frame p50 / p99 ms") -and
+              ($md[0] -match "Main-thread CPU") -and ($md[0] -match "GPU avg / p99 ms") -and ($md[0] -match "Sim ms/tick") -and
+              ($md | Where-Object { $_ -match "^\| smoke \|" }).Count -eq 1
+        $ok = $ok -and ((Get-Content $csv -TotalCount 1) -eq "frame_ms,process_ms,upload_ms,render_cpu_ms,gpu_ms") -and ((Get-Content $csv).Count -gt 10)
+    }
+    Remove-Item $Out, $csv -ErrorAction SilentlyContinue
+    if ($ok) { "BENCH SMOKE PASS" } else { "BENCH SMOKE FAIL"; exit 1 }
+}

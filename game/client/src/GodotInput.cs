@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using Evolve.Core.Input;
+using Evolve.Core.Simulation;
+using Godot;
+
+namespace Evolve.Client;
+
+/// <summary>
+/// Reads Godot devices into <see cref="DeviceState"/> and feeds the engine-free <see cref="SlotRouter"/>.
+/// Joining: A (pad) or Enter (keyboard) joins, Back / Backspace leaves, Start (pad) or Enter again (keyboard) starts.
+/// Hotplug is detected by comparing connected pads each frame (robust across Godot versions).
+/// </summary>
+public sealed class GodotInput
+{
+    private readonly HashSet<int> _knownPads = [];
+    private readonly Dictionary<DeviceId, (bool join, bool leave, bool start)> _prev = new();
+
+    public SlotRouter Router { get; } = new();
+
+    /// <summary>Set by Main: world-space direction from a slot's player to the mouse cursor on the ground.</summary>
+    public Func<int, (float X, float Y)?>? CursorDirectionForSlot { get; set; }
+
+    /// <summary>While true (debug console open), the keyboard and mouse player gets no input.</summary>
+    public bool KeyboardSuppressed { get; set; }
+
+    public GodotInput()
+    {
+        foreach (int pad in Input.GetConnectedJoypads()) _knownPads.Add(pad);
+    }
+
+    /// <summary>Call once per frame. Returns true when the player pressed start this frame.</summary>
+    public bool Poll()
+    {
+        var now = new HashSet<int>();
+        foreach (int pad in Input.GetConnectedJoypads()) now.Add(pad);
+        foreach (int pad in _knownPads)
+            if (!now.Contains(pad)) Router.DeviceDisconnected(DeviceId.Pad(pad));
+        foreach (int pad in now)
+            if (!_knownPads.Contains(pad)) Router.DeviceConnected(DeviceId.Pad(pad));
+        _knownPads.Clear();
+        _knownPads.UnionWith(now);
+
+        bool startPressed = false;
+        foreach (int pad in now)
+        {
+            var id = DeviceId.Pad(pad);
+            startPressed |= Edges(id, Input.IsJoyButtonPressed(pad, JoyButton.A), Input.IsJoyButtonPressed(pad, JoyButton.Back),
+                                  Input.IsJoyButtonPressed(pad, JoyButton.Start));
+        }
+
+        // Keyboard: Enter joins, and Enter again (once joined) starts.
+        bool enter = Input.IsPhysicalKeyPressed(Key.Enter);
+        bool alreadyIn = Router.SlotOf(DeviceId.KeyboardMouse) >= 0;
+        startPressed |= Edges(DeviceId.KeyboardMouse, enter && !alreadyIn, Input.IsPhysicalKeyPressed(Key.Backspace), enter && alreadyIn);
+        return startPressed;
+    }
+
+    private bool Edges(DeviceId id, bool join, bool leave, bool start)
+    {
+        _prev.TryGetValue(id, out var p);
+        _prev[id] = (join, leave, start);
+        if (Router.Phase != RouterPhase.Joining) return false;
+        if (join && !p.join) Router.TryJoin(id);
+        if (leave && !p.leave) Router.Leave(id);
+        return start && !p.start && Router.SlotOf(id) >= 0;
+    }
+
+    public void Gather(PlayerCommand[] commands) => Router.Gather(Read, commands);
+
+    private DeviceState Read(DeviceId id)
+    {
+        if (id.Kind == DeviceKind.Pad)
+        {
+            int pad = id.Index;
+            return new DeviceState
+            {
+                LeftX = Input.GetJoyAxis(pad, JoyAxis.LeftX),
+                LeftY = -Input.GetJoyAxis(pad, JoyAxis.LeftY),   // Godot +Y is down; sim +Y is up
+                RightX = Input.GetJoyAxis(pad, JoyAxis.RightX),
+                RightY = -Input.GetJoyAxis(pad, JoyAxis.RightY),
+                LeftTrigger = Input.GetJoyAxis(pad, JoyAxis.TriggerLeft),
+                RightTrigger = Input.GetJoyAxis(pad, JoyAxis.TriggerRight),
+                LeftBumper = Input.IsJoyButtonPressed(pad, JoyButton.LeftShoulder),
+                RightBumper = Input.IsJoyButtonPressed(pad, JoyButton.RightShoulder),
+            };
+        }
+
+        if (KeyboardSuppressed) return default;
+        var s = new DeviceState
+        {
+            Up = Input.IsPhysicalKeyPressed(Key.W),
+            Down = Input.IsPhysicalKeyPressed(Key.S),
+            Left = Input.IsPhysicalKeyPressed(Key.A),
+            Right = Input.IsPhysicalKeyPressed(Key.D),
+            Dash = Input.IsPhysicalKeyPressed(Key.Space),
+            Interact = Input.IsPhysicalKeyPressed(Key.E),
+            MouseFire = Input.IsMouseButtonPressed(MouseButton.Left),
+        };
+        int slot = Router.SlotOf(id);
+        if (slot >= 0 && CursorDirectionForSlot?.Invoke(slot) is (float dx, float dy))
+        {
+            s.CursorDirX = dx;
+            s.CursorDirY = dy;
+            s.CursorValid = true;
+        }
+        return s;
+    }
+}

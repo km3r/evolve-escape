@@ -1,0 +1,6 @@
+{
+  "notes": "Aiming rules (combat-and-controls.md, Aiming). Fallback -55% (proposal; balance confirms), 12-frame grace, 0.25 inner deadzone.",
+  "aimFallbackRate": 0.45,
+  "aimGraceTicks": 12,
+  "aimDeadzone": 0.25
+}

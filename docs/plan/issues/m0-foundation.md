@@ -2,24 +2,24 @@
 
 Parent PRD: `docs/plan/first-playable-prd.md` · Milestone outline: `docs/plan/milestones.md` · Created: 2026-11-03
 
-Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 is the only HITL issue. While it waits for approval, issues 2, 4, 5, 11 and 12 can proceed. **Expandability is a cross-cutting requirement** (PRD: Extensibility): every issue keeps stats, tags, elements, reactions, wave types and rewards in data registries and adds new behaviour through registered plug-ins; Issue 14 proves it.
+Order = dependency order. Issues 1 and 2 can start in parallel. Issue 1 (the only HITL issue) is done: ADR-0003 is accepted, so Issue 3 is unblocked. **Expandability is a cross-cutting requirement** (PRD: Extensibility): every issue keeps stats, tags, elements, reactions, wave types and rewards in data registries and adds new behaviour through registered plug-ins; Issue 14 proves it.
 
 | # | Title | Type | Blocked by | Status |
 |---|---|---|---|---|
-| 1 | ADR-0003: content data format | HITL | — | **Drafted, awaiting user approval** (`docs/decisions/0003-content-data-format.md`) |
+| 1 | ADR-0003: content data format | HITL | — | **Done** 2026-11-03 (ADR-0003 accepted) |
 | 2 | Walking skeleton | AFK | — | **Done** 2026-11-03 (.NET 10; build, tests, self-test, export all pass) |
-| 3 | First content round-trip | AFK | 1, 2 | — |
-| 4 | Commands and replay | AFK | 2 | — |
-| 5 | Input for 4 slots | AFK | 4 | — |
-| 6 | Content validator CLI | AFK | 3 | — |
-| 7 | Stats and damage formula | AFK | 3 | — |
-| 8 | Effects skeleton | AFK | 7 | — |
-| 9 | Camera per style guide | AFK | 3 | — |
-| 10 | Instanced rendering port | AFK | 3 | — |
-| 11 | Bot runner | AFK | 4 | — |
-| 12 | Debug console skeleton | AFK | 4 | — |
-| 13 | Bench mode | AFK | 10 | — |
-| 14 | Expandability proof + extension guide | AFK | 8, 11 | — |
+| 3 | First content round-trip | AFK | 1, 2 | **Done** 2026-11-03 (JSON → validate → sim → Godot; 24 sim tests) |
+| 4 | Commands and replay | AFK | 2 | **Done** 2026-11-03 (replays verified across runner and Godot; crash bundles) |
+| 5 | Input for 4 slots | AFK | 4 | **Done** 2026-11-03 (engine-free mapping + slot router, 9 tests; Godot adapter + join screen) |
+| 6 | Content validator CLI | AFK | 3 | **Done** 2026-11-03 (`validate`; dev error screen; release fallback verified on the exported build) |
+| 7 | Stats and damage formula | AFK | 3 | **Done** 2026-11-03 (stat registry by role, items, 7-step formula, F3 overlay; 54 tests) |
+| 8 | Effects skeleton | AFK | 7 | **Done** 2026-11-03 (queue: depth 3, 2,000/tick budget; `verb/apply-status` plug-in; burn status; DoT kill credit; proc log in F3) |
+| 9 | Camera per style guide | AFK | 3 | **Done** 2026-11-03 (framing + hard wall in the sim, `registries/camera.json`; 46 × 33 greybox arena) |
+| 10 | Instanced rendering port | AFK | 3 | **Done** 2026-11-03 (`--crowd`: 300 enemies + 2,000 projectiles at ~120 fps; status tint is generic by element color, not fixed channels, for tech-architect to confirm) |
+| 11 | Bot runner | AFK | 4 | **Done** 2026-11-03 (`run --seeds N --players 1..4`; placeholder Survive wave via `objective/survive`; golden hash in `game/tools/golden-hash.txt`) |
+| 12 | Debug console skeleton | AFK | 4 | **Done** 2026-11-03 (`` ` `` in Godot; spawn, give weapon/item, god, seed; recorded in replays) |
+| 13 | Bench mode | AFK | 10 | **Done** 2026-11-03 (`game/tools/bench.ps1`; iGPU baseline 165 fps at 1280×800 in `docs/tech/performance-baselines.md`) |
+| 14 | Expandability proof + extension guide | AFK | 8, 11 | **Done** 2026-11-03 (add-on fixture, plug-in contracts, save-without-add-on, registry lint; `docs/tech/extending.md`) |
 
 ---
 

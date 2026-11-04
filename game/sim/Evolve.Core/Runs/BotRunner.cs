@@ -1,0 +1,198 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using Evolve.Core.Bots;
+using Evolve.Core.Content;
+using Evolve.Core.Encounters;
+using Evolve.Core.Replay;
+using Evolve.Core.Simulation;
+
+namespace Evolve.Core.Runs;
+
+public sealed record BotRunOptions
+{
+    public int Seeds { get; init; } = 10;
+    public ulong FirstSeed { get; init; } = 1;
+    public int Players { get; init; } = 4;
+    public string Wave { get; init; } = "wave/placeholder-survive";
+    /// <summary>The arena; null = the open floor.</summary>
+    public string? Arena { get; init; } = "arena/cellblock-a";
+    /// <summary>The loadout every bot starts with (up to the weapon slots). Default: Flare Pistol + Security SMG.</summary>
+    public string[] Weapons { get; init; } = ["weapon/flare-pistol", "weapon/security-smg"];
+    public string[][] Items { get; init; } = [];
+    /// <summary>A run breaches the budget if its p99 sim time per tick exceeds this.</summary>
+    public double BudgetMsPerTick { get; init; } = 4.0;
+    /// <summary>Safety stop if a wave never ends.</summary>
+    public int MaxSeconds { get; init; } = 300;
+    public string? CrashDirectory { get; init; }
+    /// <summary>Test hook: called with (seed, tick) before each step, e.g. to inject a fault.</summary>
+    public Action<ulong, int>? BeforeStep { get; init; }
+}
+
+/// <summary>One seed's result. <see cref="Error"/> is set when the run crashed.</summary>
+public sealed record BotRunResult(
+    ulong Seed,
+    string Outcome,
+    float GameSeconds,
+    int Kills,
+    int Spawned,
+    int Deaths,
+    float FirstDeathSeconds,
+    string? Error,
+    string? CrashBundle,
+    double AvgMsPerTick,
+    double P99MsPerTick,
+    double MaxMsPerTick,
+    int QueuePeak,
+    long Dropped,
+    string FinalHash)
+{
+    public bool Crashed => Error != null;
+}
+
+public sealed record BotRunSummary(BotRunOptions Options, IReadOnlyList<BotRunResult> Runs, IReadOnlyList<string> Problems)
+{
+    /// <summary>0 ok, 1 budget breach or dropped events, 3 any crash.</summary>
+    public int ExitCode => Runs.Any(r => r.Crashed) ? 3 : Problems.Count > 0 ? 1 : 0;
+
+    public string ToMarkdown()
+    {
+        var sb = new StringBuilder();
+        string F(double v) => v.ToString("0.000", CultureInfo.InvariantCulture);
+        sb.AppendLine(Fmt($"# Bot run: {Runs.Count} seeds × {Options.Players} players, {Options.Wave}"));
+        sb.AppendLine();
+        sb.AppendLine("| Seed | Outcome | Game time s | Kills | Spawned | Deaths (first at s) | Sim ms/tick avg / p99 / max | Queue peak | Dropped | Final hash | Error |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
+        foreach (BotRunResult r in Runs)
+            sb.AppendLine(Fmt($"| {r.Seed} | {r.Outcome} | {r.GameSeconds:0.0} | {r.Kills} | {r.Spawned} | {r.Deaths}{(r.Deaths > 0 ? $" ({r.FirstDeathSeconds:0.0})" : "")} | {F(r.AvgMsPerTick)} / {F(r.P99MsPerTick)} / {F(r.MaxMsPerTick)} | {r.QueuePeak} | {r.Dropped} | {r.FinalHash} | {r.Error ?? ""} |"));
+        sb.AppendLine();
+        var ok = Runs.Where(r => !r.Crashed).ToList();
+        sb.AppendLine(Fmt($"**Summary:** {Runs.Count(r => r.Outcome == "success")}/{Runs.Count} waves cleared, {Runs.Count(r => r.Crashed)} crashed. ") +
+                      (ok.Count > 0 ? Fmt($"Kills avg {ok.Average(r => r.Kills):0.0}; sim ms/tick avg {F(ok.Average(r => r.AvgMsPerTick))}, worst p99 {F(ok.Max(r => r.P99MsPerTick))} (budget {F(Options.BudgetMsPerTick)}); queue peak {ok.Max(r => r.QueuePeak)}.") : ""));
+        foreach (string p in Problems) sb.AppendLine($"- PROBLEM: {p}");
+        sb.AppendLine(ExitCode == 0 ? "\nRUN PASS" : $"\nRUN FAIL (exit {ExitCode})");
+        return sb.ToString();
+    }
+
+    private static string Fmt(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
+}
+
+/// <summary>
+/// PRD module 14 (<c>run --seeds N --players 1..4</c>): bots fill every slot and play a wave headlessly, one run per seed.
+/// Each run goes through a <see cref="RunSession"/>, so a crash writes a bundle that replays it.
+/// </summary>
+public static class BotRunner
+{
+    public static WorldSetup SetupFor(BotRunOptions o, ulong seed) => new()
+    {
+        PlayerCount = o.Players,
+        PlayerWeapons = Enumerable.Repeat(o.Weapons[0], o.Players).ToArray(),
+        PlayerLoadouts = Enumerable.Repeat(o.Weapons, o.Players).ToArray(),
+        PlayerItems = o.Items,
+        Wave = o.Wave,
+        Arena = o.Arena,
+        Seed = seed,
+    };
+
+    public static BotRunSummary Run(ContentSet content, BotRunOptions o)
+    {
+        if (o.Players is < 1 or > SimConstants.MaxPlayers) throw new ArgumentOutOfRangeException(nameof(o), "players must be 1-4");
+        var runs = new List<BotRunResult>();
+        var problems = new List<string>();
+        for (int i = 0; i < o.Seeds; i++)
+        {
+            ulong seed = o.FirstSeed + (ulong)i;
+            BotRunResult r = RunOne(content, o, seed);
+            runs.Add(r);
+            if (r.Crashed) problems.Add($"seed {seed} crashed: {r.Error}{(r.CrashBundle != null ? $" (bundle: {r.CrashBundle})" : "")}");
+            else
+            {
+                if (r.P99MsPerTick > o.BudgetMsPerTick)
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"seed {seed}: p99 sim time {r.P99MsPerTick:0.000} ms/tick is over the {o.BudgetMsPerTick:0.###} ms budget"));
+                if (r.Dropped > 0) problems.Add($"seed {seed}: {r.Dropped} effect events dropped (queue cap)");
+            }
+        }
+        return new BotRunSummary(o, runs, problems);
+    }
+
+    private static BotRunResult RunOne(ContentSet content, BotRunOptions o, ulong seed)
+    {
+        var session = new RunSession(content, SetupFor(o, seed), new RunSessionOptions
+        {
+            CrashDirectory = o.CrashDirectory,
+            BeforeStep = o.BeforeStep == null ? null : tick => o.BeforeStep(seed, tick),
+        });
+        World w = session.World;
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        var times = new List<double>(o.MaxSeconds * SimConstants.TickRate);
+        int kills = 0, deaths = 0;
+        float firstDeath = 0f;
+        try
+        {
+            while (w.Tick < o.MaxSeconds * SimConstants.TickRate && (w.Wave?.Status ?? ObjectiveStatus.Running) == ObjectiveStatus.Running)
+            {
+                BotInput.Fill(w, commands);
+                long t0 = Stopwatch.GetTimestamp();
+                session.Step(commands);
+                times.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
+                foreach (SimEvent e in w.Events)
+                {
+                    if (e.Type == SimEventType.Kill) kills++;
+                    if (e.Type == SimEventType.PlayerOut && deaths++ == 0) firstDeath = w.Tick / (float)SimConstants.TickRate;
+                }
+            }
+        }
+        catch (SimCrashException crash)
+        {
+            return new BotRunResult(seed, "crash", w.Tick / (float)SimConstants.TickRate, kills, w.Wave?.Spawned ?? 0, deaths, firstDeath,
+                $"tick {crash.Tick}: {crash.InnerException?.GetType().Name}: {crash.InnerException?.Message}", crash.BundlePath,
+                0, 0, 0, w.EffectQueue.PeakPending, w.EffectQueue.DroppedByCap, "");
+        }
+
+        times.Sort();
+        string outcome = w.Wave?.Status switch
+        {
+            ObjectiveStatus.Success => "success",
+            ObjectiveStatus.Failed => "failed",
+            _ => "timeout",
+        };
+        return new BotRunResult(seed, outcome, w.Tick / (float)SimConstants.TickRate, kills, w.Wave?.Spawned ?? 0, deaths, firstDeath, null, null,
+            times.Count > 0 ? times.Average() : 0, Percentile(times, 0.99), times.Count > 0 ? times[^1] : 0,
+            w.EffectQueue.PeakPending, w.EffectQueue.DroppedByCap, w.ComputeHash().ToString("X16"));
+    }
+
+    private static double Percentile(List<double> sorted, double p)
+    {
+        if (sorted.Count == 0) return 0;
+        int i = (int)Math.Ceiling(p * sorted.Count) - 1;
+        return sorted[Math.Clamp(i, 0, sorted.Count - 1)];
+    }
+}
+
+/// <summary>
+/// The golden scenario (M0 Issue 11): a fixed 2-player bot run of the placeholder wave, with a console command partway
+/// through, for 900 ticks. Its final hash is stored in <c>game/tools/golden-hash.txt</c>; any change to the sim's
+/// behaviour or the base content changes it. Update the file on purpose with <c>evolve-runner golden --update</c>.
+/// </summary>
+public static class GoldenScenario
+{
+    public const int Ticks = 900;
+    public const ulong Seed = 20261103;
+
+    public static string Hash(ContentSet content)
+    {
+        var options = new BotRunOptions { Players = 2 };
+        var session = new RunSession(content, BotRunner.SetupFor(options, Seed));
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        while (session.World.Tick < Ticks)
+        {
+            if (session.World.Tick == 300) session.Console("spawn crawler 6 4 4");
+            BotInput.Fill(session.World, commands);
+            session.Step(commands);
+        }
+        return session.World.ComputeHash().ToString("X16");
+    }
+}

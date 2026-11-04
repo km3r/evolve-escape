@@ -1,0 +1,86 @@
+# Extending the game: how to add X
+
+Status: Draft · Owner: tech-architect · Last updated: 2026-11-03
+
+One recipe per row of the PRD's Extensibility table (`docs/plan/first-playable-prd.md`). Content format: ADR-0003. Rules: CLAUDE.md rule 9.
+
+**The loop for every recipe:**
+1. Design first. Spec it (`/new-content`) and register its tags and interactions in `docs/design/interactions.md` (rule 4).
+2. Add the files.
+3. Run `dotnet run --project game/tools/Evolve.Runner -c Release -- validate`. It lists every error as `file › field › message`.
+4. Play it:
+   - `evolve-runner run --seeds 5 --players 4` (add `--wave <id>` for a new wave);
+   - or in Godot, with the debug console (`` ` ``) and `spawn` / `give`.
+5. If the sim's behavior changed on purpose, run `evolve-runner golden --update`.
+
+Proof that this works without core edits: the add-on fixture `game/sim/Evolve.Core.Tests/Fixtures/addon-sonic/` adds a tag, stat, element, status, verb, enemy, weapon, item and wave type. `AddonTests` plays a bot wave with all of them.
+
+## Content (data files only, no code)
+
+| Add | Where | Minimum fields | Notes |
+|---|---|---|---|
+| **Weapon** | `content/<pack>/weapons/<name>.json` | `id` (= `weapon/<name>`), `display`, `tags` (1 `mode:`, 1 `tier:`, 1–2 `delivery:`, 1 `family:`, 0–1 `element:`), `stats` (`damage`, `attacksPerSecond`, `range`) | `effects` for on-hit and so on (see Effects below). `fusesWith` lists partners; Evolved weapons (`tier:evolved`) never list any. The element color comes from the element registry |
+| **Enemy** | `enemies/<name>.json` | `id`, `display`, `stats` (`hp`, `radius`) | `armor`, `moveSpeed`, `contactDamage`, `threatCost`. `behaviours` are stored now and run from M1 (plug-ins by ID) |
+| **Item** | `items/<name>.json` | `id`, `display` | `modifiers` (`stat`, `op`: flat / increased / more / set, `value`, optional tag `filter`), and `effects` |
+| **Wave** | `waves/<name>.json` | `id`, `display`, `type` (a `wave-type/…`), `spawns` (`pool`, `perSecond`, `maxAlive`) | `params` are the wave type's objective parameters; `hardLimitSeconds`. *Placeholder kind: biomes hold waves from M3* |
+| Mutation, strain, character, recipe | `mutations/`, `strains/`, `characters/`, `recipes/` | ADR-0003 worked examples | TBD: loader support lands in M1–M2. Until then the loader warns "not a supported kind yet" and skips the folder |
+| **Arena** | `arenas/<name>.json` | `id`, `display`, `width`, `depth`, `playerSpawns`; `obstacles` (centre `x`/`y`, `width`, `depth`, `blocksShots` default true) | Fit the max-zoom frame with HUD margins (≤ 90% × 80%; the loader warns). Obstacles block movement and the enemy flow field; walls with `blocksShots` stop projectiles and auto targeting. Use it with `WorldSetup.Arena` or `--arena <id>` |
+| Biome, wave table, choice points, run structure | `biomes/`, `runs/` | ADR-0003 worked examples | TBD: M3 |
+| **Boss** | `bosses/<name>.json`: phases and attacks built from verbs | ADR-0003 boss example | TBD: M3. Logic that verbs can't express is `verb/behaviour` + an `IBehaviour` plug-in |
+
+Overriding base content from another pack: the same `id` plus `"override": true`, in a pack that loads later (`manifest.json` order, `dependsOn`).
+
+## Registries (data files, no code)
+
+| Add | File | Entry | Notes |
+|---|---|---|---|
+| **Tag** | `registries/tags.json` | `{ "namespace": "element", "values": [ { "id": "sonic", "description": "…" } ] }` | A later pack may add values to an existing namespace. Tags are closed: content can't use a tag that isn't registered |
+| **Stat** | `registries/stats.json` | `id`, `display`, `format`, `default`, `min`, `max`, `stacking`, `group`, `order` | The UI lists stats from the registry, so a new stat shows up in the F3 overlay by itself. `role` only when the engine itself must find it (damage, crit, …): one stat per role |
+| **Status** | `registries/statuses.json` | `id`, `display`, `element` (tag), `maxStacks`, `durationSeconds`; optional `ticksPerSecond` (divides 60) + `damagePerSecond`, `stacksPerHit`, `slowPerStack` + `slowCaps` by tag, `armorShredPerStack`, `logic` (`{ "use": "status-logic/…", …params }`) | Follows the shared rules: one slot per enemy, refresh plus stack up to the cap, per-stack owner and snapshot, DoT kill credit. `ContractTests.EveryStatus_…` checks each one |
+| **Element** | `registries/elements.json` | `id` (`element/<name>`), `tag` (`element:<name>`), `display`, `status`, `color` | Every hit with that element tag and proc coefficient > 0 applies its `status` (interactions.md §4.3); weapons tune it with `stats.statusStacks` / `stats.statusEvery`, never an explicit effect (that's a load error). The color drives projectile cores and status tints. Reactions: TBD in M1 (`registries/reactions.json`) |
+| **Wave type** | `registries/wave-types.json` | `id`, `display`, `objective` (plug-in ID) | Needs an objective plug-in if no existing one fits (below) |
+| Branch reward, wave modifier, difficulty | `registries/branch-rewards.json` etc. | ADR-0003 §2 | TBD: M3–M4 |
+| Camera rules | `registries/camera.json` | pitch, min/max size, margin, wall inset | One per game; a later pack replaces it |
+| Aiming rules | `registries/combat.json` | `aimFallbackRate`, `aimGraceTicks`, `aimDeadzone` | One per game; a later pack replaces it. Effects that are unique to hand-aiming use `"if": { "aimed": true }` |
+
+## New mechanics (one plug-in class + data)
+
+Plug-ins live in C# and are registered by ID through an `IPluginModule`. Content then uses them by ID. Every plug-in must pass `PluginContracts`, and the contract tests run it automatically once it's registered:
+- an ID like `verb/<kebab-name>`;
+- no mutable static or instance state;
+- parameters reject unknown fields;
+- validation never throws;
+- execution is deterministic and goes only through the context.
+
+| Add | Implement | Register | Use from data |
+|---|---|---|---|
+| **Effect verb** | `EffectVerb<TParams>`: `Id`, a parameter record, `Validate` (check IDs with `ParamValidation.HasStatus` / `HasStat` / `HasTag`), `Execute(params, IEffectContext)` | `registry.AddVerb(new MyVerb())` in your module | `"effects": [ { "on": "trigger:on-hit", "if": { "chance": 0.25 }, "do": [ { "verb": "verb/my-verb", "param": 1 } ] } ]` |
+| **Objective type** | `ObjectiveType<TParams>`: a pure `Evaluate(params, ObjectiveContext) → (status, HUD text)` | `registry.AddObjective(...)` | a `wave-types.json` entry pointing at it, then waves of that type |
+| **Status logic** | `StatusLogic<TParams>`: `OnStacksAdded(params, IStatusContext)` (freeze, chain jumps via `ChainHit`) | `registry.AddStatusLogic(...)` | `"logic": { "use": "status-logic/my-rule", ... }` on a status |
+| Enemy behaviour, character mechanic, branch reward, `IBehaviour` | ADR-0003 §5 interfaces | — | TBD: they arrive with M1–M3, using the same pattern |
+
+**Rules for verbs:**
+- Never change the world directly; use the context (`ApplyStatus`, `Raise` for follow-ups, `PlayerStat`, `Random`).
+- Follow-ups always go through the deferred queue: depth limit 3, 2,000 events per tick, the rest carry over.
+- Use `ctx.Random` (the seeded combat stream), never `System.Random`.
+
+**Registering the module:**
+- Core plug-ins: `CorePlugins.Register`.
+- An add-on's plug-ins: `ContentLoader.Load(root, PluginRegistry.CreateDefault().Add(new MyModule()))`.
+- Loading add-on assemblies from a pack folder is later work (ADR-0003 §5).
+
+**Engine-owned tags:** if the engine itself must implement a rule for a tag (like hybrid weapons at half strength), add the tag to `Content/EngineTags.cs`.
+- That file is the only place code may name a tag or registry value.
+- `RegistryLintTests` fails the build on any other hardcoded registry value, and on enums such as `enum Element`.
+
+## Visuals and sounds
+- The client draws every kind with a greybox fallback, so new content is always visible.
+- Element colors come from the element registry.
+- Presentation files (`presentation/<kind>/<name>.json` → model, VFX, SFX, icon) are TBD for M1 (ADR-0003 §8). The sim never reads them.
+
+## Saves
+- The profile stores IDs only (`ProfileStore`).
+- When content is removed (for example an uninstalled add-on), its IDs are skipped and listed in a notice on load, and the rest of the profile loads normally.
+- Don't reuse a removed content ID for something different.
+
+## Review notes

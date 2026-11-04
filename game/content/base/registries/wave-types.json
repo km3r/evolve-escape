@@ -1,0 +1,6 @@
+{
+  "notes": "Wave types and their objective plug-ins (core-loop.md). M0 has Survive only; Purge, Hunt, Hold, Lockdown and Escape arrive in M3.",
+  "waveTypes": [
+    { "id": "wave-type/survive", "display": "Survive", "objective": "objective/survive" }
+  ]
+}

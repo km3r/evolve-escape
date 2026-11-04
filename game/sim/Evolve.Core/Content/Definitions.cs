@@ -1,0 +1,440 @@
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Evolve.Core.Content;
+
+// Typed shapes of the JSON content files (ADR-0003). Unknown fields are rejected on load,
+// `required` fields must be present, and the optional `notes` field is ignored everywhere.
+
+/// <summary><c>content/manifest.json</c>: which packs load, in order.</summary>
+public sealed record ManifestDef
+{
+    public required int Format { get; init; }
+    public required string[] Packs { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary><c>&lt;pack&gt;/pack.json</c>.</summary>
+public sealed record PackDef
+{
+    public required string Id { get; init; }
+    public required string Version { get; init; }
+    public required int ContentFormat { get; init; }
+    public string[] DependsOn { get; init; } = [];
+    public string? Notes { get; init; }
+}
+
+/// <summary><c>registries/tags.json</c>: the closed, namespaced tag vocabulary.</summary>
+public sealed record TagRegistryDef
+{
+    public required TagNamespaceDef[] Namespaces { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record TagNamespaceDef
+{
+    public required string Namespace { get; init; }
+    public required TagValueDef[] Values { get; init; }
+}
+
+public sealed record TagValueDef
+{
+    public required string Id { get; init; }
+    public string Description { get; init; } = "";
+}
+
+/// <summary><c>weapons/&lt;name&gt;.json</c>.</summary>
+public sealed record WeaponDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    public string Description { get; init; } = "";
+    public required string[] Tags { get; init; }
+    public required WeaponStatsDef Stats { get; init; }
+    public Dictionary<string, WeaponTierDef>? Tiers { get; init; }
+    /// <summary>Effects (ADR-0003 §4): trigger → verbs. They run for hits and kills made with this weapon.</summary>
+    public EffectDef[] Effects { get; init; } = [];
+    public int Price { get; init; }
+    public string[] FusesWith { get; init; } = [];
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record WeaponStatsDef
+{
+    public required float Damage { get; init; }
+    public required float AttacksPerSecond { get; init; }
+    public required float Range { get; init; }
+    public float ProjectileSpeed { get; init; } = 20f;
+    public float ProcCoefficient { get; init; } = 1f;
+    public int Pierce { get; init; }
+    /// <summary>Element status stacks per qualifying hit (interactions.md §4.3). Null = the status's <c>stacksPerHit</c>.</summary>
+    public int? StatusStacks { get; init; }
+    /// <summary>Apply the element status on every Nth qualifying hit of this weapon (throttle for fast weapons and zones).</summary>
+    public int StatusEvery { get; init; } = 1;
+}
+
+/// <summary>Per-tier overrides; any field left out keeps the tier-1 value.</summary>
+public sealed record WeaponTierDef
+{
+    public float? Damage { get; init; }
+    public float? AttacksPerSecond { get; init; }
+    public float? Range { get; init; }
+}
+
+/// <summary><c>enemies/&lt;name&gt;.json</c>.</summary>
+public sealed record EnemyDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    public string[] Tags { get; init; } = [];
+    public int ThreatCost { get; init; } = 1;
+    public required EnemyStatsDef Stats { get; init; }
+    /// <summary>Behaviour plug-in uses (ADR-0003 §5). Stored raw until enemy behaviours land (M1).</summary>
+    public JsonElement[] Behaviours { get; init; } = [];
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record EnemyStatsDef
+{
+    public required float Hp { get; init; }
+    public float MoveSpeed { get; init; }
+    public required float Radius { get; init; }
+    public float ContactDamage { get; init; }
+    /// <summary>Reduces damage taken: reduction = armor / (armor + armorConstant). Never below 0 after shred.</summary>
+    public float Armor { get; init; }
+    /// <summary>Contact damage repeats at most this often (per enemy).</summary>
+    public float ContactCooldownSeconds { get; init; } = 0.5f;
+}
+
+// ---------------------------------------------------------------- stats, modifiers, items (M0 Issue 7)
+
+public enum StatFormat { Flat, Percent, PerSecond, Seconds, Multiplier }
+
+/// <summary>How flat modifiers combine: add up, or diminishing 1 − Π(1 − x) (e.g. cooldown reduction), or take the max.</summary>
+public enum StatStacking { Additive, Diminishing, Max }
+
+/// <summary>
+/// What the engine uses a stat for. The damage formula and other systems find stats by role, never by ID,
+/// so stats can be renamed or added in data. A stat without a role is still valid (shown in the UI, used by effects later).
+/// </summary>
+public enum StatRole
+{
+    None,
+    MaxHp,
+    Armor,
+    Damage,
+    FamilyDamage,
+    AttackSpeed,
+    CritChance,
+    CritMultiplier,
+    Range,
+    MoveSpeed,
+    HpRegen,
+    Dodge,
+    DashCooldownReduction,
+}
+
+/// <summary><c>registries/stats.json</c>.</summary>
+public sealed record StatRegistryDef
+{
+    public DamageRulesDef? DamageRules { get; init; }
+    public required StatDef[] Stats { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record DamageRulesDef
+{
+    public float ArmorConstant { get; init; } = 15f;
+    public float MinDamage { get; init; } = 1f;
+}
+
+public sealed record StatDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    public StatFormat Format { get; init; } = StatFormat.Flat;
+    public float Default { get; init; }
+    public float Min { get; init; } = float.MinValue;
+    public float Max { get; init; } = float.MaxValue;
+    public StatStacking Stacking { get; init; } = StatStacking.Additive;
+    public string Group { get; init; } = "";
+    public int Order { get; init; }
+    public StatRole Role { get; init; } = StatRole.None;
+    /// <summary>For <see cref="StatRole.FamilyDamage"/>: which <c>family:</c> tag this stat boosts.</summary>
+    public string? FamilyTag { get; init; }
+}
+
+public enum ModifierOp
+{
+    /// <summary>Adds to the stat's base value (for damage: step 2, flat added damage).</summary>
+    Flat,
+    /// <summary>Adds to the one additive "increased" pool (for damage: step 3).</summary>
+    Increased,
+    /// <summary>Separate multiplier (for damage: step 4). Rare.</summary>
+    More,
+    /// <summary>Overrides the final value.</summary>
+    Set,
+}
+
+/// <summary>A stat change, optionally limited to contexts carrying certain tags (ADR-0003 §3).</summary>
+public sealed record ModifierDef
+{
+    public required string Stat { get; init; }
+    public required ModifierOp Op { get; init; }
+    public required float Value { get; init; }
+    public TagFilterDef? Filter { get; init; }
+}
+
+public sealed record TagFilterDef
+{
+    public string[] All { get; init; } = [];
+    public string[] Any { get; init; } = [];
+    public string[] None { get; init; } = [];
+}
+
+/// <summary><c>items/&lt;name&gt;.json</c>.</summary>
+public sealed record ItemDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    public string Description { get; init; } = "";
+    public string[] Tags { get; init; } = [];
+    public int Price { get; init; }
+    public ModifierDef[] Modifiers { get; init; } = [];
+    /// <summary>Effects (ADR-0003 §4): trigger → verbs. They run for every hit and kill of the player holding the item.</summary>
+    public EffectDef[] Effects { get; init; } = [];
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+// ---------------------------------------------------------------- combat rules (M1 Issue 6)
+
+/// <summary><c>registries/combat.json</c>: rules for aiming (combat-and-controls.md "Aiming"). Later packs replace it.</summary>
+public sealed record CombatRulesDef
+{
+    /// <summary>Aimed weapons on fallback fire at this share of their rate (−55% → 0.45).</summary>
+    public float AimFallbackRate { get; init; } = 0.45f;
+    /// <summary>Ticks after the stick goes idle that aimed weapons keep firing in the last direction.</summary>
+    public int AimGraceTicks { get; init; } = 12;
+    /// <summary>Right-stick deadzone (a per-player setting later). Inside it, the aim counts as idle.</summary>
+    public float AimDeadzone { get; init; } = 0.25f;
+    /// <summary>Universal dash (combat-and-controls.md "Dash"): distance in units over <see cref="DashTicks"/>.</summary>
+    public float DashDistance { get; init; } = 3f;
+    public int DashTicks { get; init; } = 10;
+    /// <summary>Invulnerability to hits from the dash's first tick.</summary>
+    public int DashIFrames { get; init; } = 8;
+    public float DashCooldownSeconds { get; init; } = 1.5f;
+    /// <summary>Zones damage on entry, then every this many ticks while you stay inside.</summary>
+    public int ZoneIntervalTicks { get; init; } = 30;
+    public string? Notes { get; init; }
+}
+
+// ---------------------------------------------------------------- camera (M0 Issue 9)
+
+/// <summary><c>registries/camera.json</c>: camera framing and the hard wall (style guide §1). Later packs replace it.</summary>
+public sealed record CameraRulesDef
+{
+    public float PitchDegrees { get; init; } = 60f;
+    /// <summary>Closest zoom: orthographic size in units (the visible vertical extent).</summary>
+    public float MinSize { get; init; } = 18f;
+    /// <summary>Max zoom-out, from the 48 px minimum player height at 1280×800 (Q-066).</summary>
+    public float MaxSize { get; init; } = 28.6f;
+    /// <summary>Space kept around the players' bounding box, in units.</summary>
+    public float Margin { get; init; } = 4f;
+    /// <summary>Hard-wall inset per side at max zoom, as a fraction of the frame (Q-059).</summary>
+    public float WallInset { get; init; } = 0.05f;
+    /// <summary>The binding aspect (16:10). Wider screens show extra floor at the sides; the wall never depends on the screen.</summary>
+    public float ReferenceAspect { get; init; } = 1.6f;
+    /// <summary>Client-side easing of the framing, in seconds.</summary>
+    public float EaseSeconds { get; init; } = 0.3f;
+    /// <summary>The standard character used by the minimum-height rule.</summary>
+    public float PlayerHeight { get; init; } = 1.7f;
+    public float PlayerWidth { get; init; } = 1f;
+    public string? Notes { get; init; }
+}
+
+// ---------------------------------------------------------------- effects, statuses, elements (M0 Issue 8)
+
+/// <summary>One effect: a trigger, optional conditions, and verb calls (ADR-0003 §4).</summary>
+public sealed record EffectDef
+{
+    /// <summary>A <c>trigger:</c> tag from the tag registry, e.g. <c>trigger:on-hit</c>.</summary>
+    public required string On { get; init; }
+    public EffectConditionDef? If { get; init; }
+    public required VerbCallDef[] Do { get; init; }
+}
+
+/// <summary>Conditions. More (targetHas, source filters) arrive with the content that needs them.</summary>
+public sealed record EffectConditionDef
+{
+    /// <summary>0–1. For <c>trigger:on-hit</c> it is multiplied by the hit's proc coefficient.</summary>
+    public float Chance { get; init; } = 1f;
+    /// <summary>
+    /// true = only for hits from a hand-aimed shot (aiming, grace or focus); false = only for fallback and auto shots.
+    /// Unique aimed effects (mark, charge) use <c>"aimed": true</c>, so they don't trigger on the −55% fallback.
+    /// </summary>
+    public bool? Aimed { get; init; }
+}
+
+/// <summary>
+/// A verb call: <c>{ "verb": "verb/apply-status", "status": "status/burn", "stacks": 1 }</c>. Every field other than
+/// <c>verb</c> is a parameter; the verb's own parameter type checks them (unknown parameters are still errors).
+/// </summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Skip)]
+public sealed record VerbCallDef
+{
+    public required string Verb { get; init; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement> Params { get; set; } = new();
+}
+
+/// <summary><c>registries/statuses.json</c>.</summary>
+public sealed record StatusRegistryDef
+{
+    public required StatusDef[] Statuses { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>
+/// A timed condition on an enemy (interactions.md §4.1): one slot per status per enemy; reapplying refreshes the duration
+/// and adds stacks up to <see cref="MaxStacks"/>; each stack keeps its applier and a damage snapshot.
+/// </summary>
+public sealed record StatusDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The <c>element:</c> tag this status belongs to, if any.</summary>
+    public string? Element { get; init; }
+    public int MaxStacks { get; init; } = 1;
+    public required float DurationSeconds { get; init; }
+    /// <summary>Damage ticks per second (1–60; 60 must divide evenly). 0 = no damage ticks.</summary>
+    public int TicksPerSecond { get; init; }
+    /// <summary>Damage per second of one stack before the applier's damage scaling (steps 3–4) and the target's armor.</summary>
+    public float DamagePerSecond { get; init; }
+    /// <summary>Stacks a qualifying elemental hit adds when the weapon doesn't say (interactions.md §4.3).</summary>
+    public int StacksPerHit { get; init; } = 1;
+    /// <summary>Move-speed reduction per stack (chill), 0–1.</summary>
+    public float SlowPerStack { get; init; }
+    /// <summary>Most slow this status can cause, by enemy tag (enemies.md: a boss caps at −30%). Others: up to 95%.</summary>
+    public Dictionary<string, float> SlowCaps { get; init; } = new();
+    /// <summary>Armor removed per stack (corrode); all shred sums in one pool per enemy, armor floored at 0.</summary>
+    public float ArmorShredPerStack { get; init; }
+    /// <summary>Optional status-logic plug-in (freeze, chain).</summary>
+    public StatusLogicDef? Logic { get; init; }
+}
+
+/// <summary><c>{ "use": "status-logic/freeze", "threshold": 5, ... }</c>: every field besides <c>use</c> is a parameter.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Skip)]
+public sealed record StatusLogicDef
+{
+    public required string Use { get; init; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement> Params { get; set; } = new();
+}
+
+/// <summary><c>registries/elements.json</c>.</summary>
+public sealed record ElementRegistryDef
+{
+    public required ElementDef[] Elements { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record ElementDef
+{
+    /// <summary><c>element/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    /// <summary>The matching <c>element:</c> tag.</summary>
+    public required string Tag { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The status this element applies (null until it has one).</summary>
+    public string? Status { get; init; }
+    /// <summary>Greybox core color, <c>#RRGGBB</c> (style guide §5). Presentation data may replace it later.</summary>
+    public required string Color { get; init; }
+}
+
+// ---------------------------------------------------------------- waves (M0 Issue 11; biomes hold waves from M3)
+
+/// <summary><c>registries/wave-types.json</c>: wave types and the objective plug-in each one uses.</summary>
+public sealed record WaveTypeRegistryDef
+{
+    public required WaveTypeDef[] WaveTypes { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record WaveTypeDef
+{
+    /// <summary><c>wave-type/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The objective plug-in ID, e.g. <c>objective/survive</c>.</summary>
+    public required string Objective { get; init; }
+}
+
+/// <summary>
+/// <c>waves/&lt;name&gt;.json</c>: one wave (placeholder kind until biomes, M3). Its <see cref="Params"/> are the wave
+/// type's objective parameters, checked by that objective plug-in.
+/// </summary>
+public sealed record WaveDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>A <c>wave-type/…</c> ID from the registry.</summary>
+    public required string Type { get; init; }
+    public JsonElement Params { get; init; }
+    public required WaveSpawnsDef Spawns { get; init; }
+    /// <summary>The wave fails (the run goes on) if it is still running after this long.</summary>
+    public float HardLimitSeconds { get; init; } = 180f;
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record WaveSpawnsDef
+{
+    /// <summary>Enemy IDs, picked from at random (Spawns stream).</summary>
+    public required string[] Pool { get; init; }
+    public float PerSecond { get; init; } = 1f;
+    public int MaxAlive { get; init; } = 40;
+    public float StartDelaySeconds { get; init; } = 1f;
+    /// <summary>New enemies spawn at least this far from every player.</summary>
+    public float MinPlayerDistance { get; init; } = 6f;
+}
+
+// ---------------------------------------------------------------- arenas (M1 Issue 2)
+
+/// <summary>
+/// <c>arenas/&lt;name&gt;.json</c>: a wave arena. Coordinates are sim units with (0, 0) at the centre; +y is screen up.
+/// Arenas should fit the max-zoom frame with HUD margins (levels-and-bosses.md: ≤ 90% × 80% of the frame).
+/// </summary>
+public sealed record ArenaDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    public required float Width { get; init; }
+    public required float Depth { get; init; }
+    public ArenaObstacleDef[] Obstacles { get; init; } = [];
+    /// <summary>Where players start (slot order). Extra players reuse the list with an offset.</summary>
+    public required ArenaPointDef[] PlayerSpawns { get; init; }
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>An axis-aligned block, by centre and size. It blocks movement; <see cref="BlocksShots"/> walls also stop projectiles.</summary>
+public sealed record ArenaObstacleDef
+{
+    public required float X { get; init; }
+    public required float Y { get; init; }
+    public required float Width { get; init; }
+    public required float Depth { get; init; }
+    public bool BlocksShots { get; init; } = true;
+}
+
+public sealed record ArenaPointDef
+{
+    public required float X { get; init; }
+    public required float Y { get; init; }
+}

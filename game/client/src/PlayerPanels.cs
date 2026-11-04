@@ -1,0 +1,49 @@
+using System;
+using Evolve.Core.Simulation;
+using Godot;
+
+namespace Evolve.Client;
+
+/// <summary>
+/// Greybox corner panels (ui-ux.md "Corner panel"): player marker, HP bar and number, in the player's color; greyed
+/// with OUT when the player is out. 1P uses the top-left corner only. All inside the 5% safe-zone inset.
+/// </summary>
+public sealed class PlayerPanels
+{
+    private const int BarCells = 12;
+    private static readonly string[] Markers = ["●", "▲", "■", "◆"];
+    private readonly Label[] _labels = new Label[SimConstants.MaxPlayers];
+
+    public PlayerPanels(Node parent)
+    {
+        var layer = new CanvasLayer { Layer = 2 };
+        parent.AddChild(layer);
+        Vector2[] corners = [new(64, 40), new(1280 - 64 - 300, 40), new(64, 800 - 40 - 28), new(1280 - 64 - 300, 800 - 40 - 28)];
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            _labels[p] = new Label { Position = corners[p], Size = new Vector2(300, 28), Visible = false };
+            _labels[p].AddThemeFontSizeOverride("font_size", 20);
+            _labels[p].AddThemeColorOverride("font_outline_color", Colors.Black);
+            _labels[p].AddThemeConstantOverride("outline_size", 5);
+            layer.AddChild(_labels[p]);
+        }
+    }
+
+    public void Update(World? world)
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            Label label = _labels[p];
+            label.Visible = world != null && world.IsActive(p);
+            if (!label.Visible) continue;
+            float hp = world!.Hp(p), max = world.MaxHp(p);
+            int filled = (int)MathF.Ceiling(Math.Clamp(hp / max, 0f, 1f) * BarCells);
+            string god = world.IsGod(p) ? "  GOD" : "";
+            god = (world.DashCooldown(p) == 0 ? "  »" : "  ·") + god; // » = dash ready
+            label.Text = world.IsOut(p)
+                ? $"{Markers[p]} P{p + 1}  OUT"
+                : $"{Markers[p]} P{p + 1}  {new string('█', filled)}{new string('░', BarCells - filled)} {MathF.Ceiling(hp):0}{god}";
+            label.AddThemeColorOverride("font_color", world.IsOut(p) ? new Color(0.55f, 0.55f, 0.58f) : WorldView.PlayerColors[p]);
+        }
+    }
+}

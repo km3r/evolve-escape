@@ -1,0 +1,12 @@
+{
+  "notes": "Art style guide §1: orthographic, 60° pitch; max zoom-out from the 48 px rule at 1280x800 (Q-066); 5% hard-wall inset (Q-059).",
+  "pitchDegrees": 60,
+  "minSize": 18,
+  "maxSize": 28.6,
+  "margin": 4,
+  "wallInset": 0.05,
+  "referenceAspect": 1.6,
+  "easeSeconds": 0.3,
+  "playerHeight": 1.7,
+  "playerWidth": 1.0
+}

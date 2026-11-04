@@ -1,124 +1,466 @@
 using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
+using Evolve.Core.Bots;
+using Evolve.Core.Content;
+using Evolve.Core.Debug;
+using Evolve.Core.Input;
+using Evolve.Core.Replay;
+using Evolve.Core.Scenes;
 using Evolve.Core.Simulation;
 using Godot;
 
 namespace Evolve.Client;
 
 /// <summary>
-/// Walking skeleton (M0 Issue 2): steps the sim at a fixed 60 Hz and draws player 1 as a dot.
-///   godot --path game/client                          window: the dot walks right and left
-///   godot --headless --path game/client -- --selftest exit code 0 = pass
+/// Client entry point (M0). Loads content, drives a <see cref="RunSession"/> at a fixed 60 Hz, draws it with
+/// <see cref="WorldView"/>, saves a replay on exit, and can play replays back.
+///   godot --path game/client                              join screen (A / Enter to join, Start / Enter to begin)
+///   godot --path game/client -- --demo                    skip joining; P1 follows a scripted path (for agents)
+///   godot --path game/client -- --replay &lt;file&gt;            watch a replay (verified first)
+///   godot --headless --path game/client -- --selftest     exit code 0 = pass
+///   ... -- --screenshot &lt;png&gt; [--screenshot-at &lt;s&gt;]        save one frame
+///   ... -- --overlay                                   show the debug overlay (F3 toggles)
+///   ... -- --item &lt;id&gt; [--item &lt;id&gt; ...]              give P1 items (testing)
+///   ... -- --weapon &lt;id&gt; [--weapon &lt;id&gt; ...]          P1's starting loadout, up to 4 (default: Security SMG)
+///   ... -- --arena &lt;id&gt;                              play or demo in an arena (play mode default: arena/cellblock-a with the placeholder wave)
+///   ... -- --crowd                                     render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
+///   ... -- --bench [--bench-seconds 20] [--bench-warmup 5] [--bench-label x] [--bench-out file.md]
+///                                                      crowd scene with bots; writes a Markdown row + CSV, then quits.
+///                                                      Engine args pick the GPU and size: --gpu-index 1 --resolution 1280x800
+///   the backquote key (`) opens the debug console in play and demo sessions
+/// Exit codes: 0 ok, 1 selftest failed, 2 bad content, 3 sim crash (bundle written).
 /// </summary>
 public partial class Main : Node3D
 {
+    private enum Mode { Joining, Playing, Demo, Replay, Crowd, Bench }
+
     private readonly PlayerCommand[] _commands = new PlayerCommand[SimConstants.MaxPlayers];
-    private World _world = null!;
-    private MeshInstance3D _dot = null!;
+    private ContentSet _content = null!;
+    private Mode _mode;
+    private RunSession? _session;
+    private World? _replayWorld;
+    private World? _crowdWorld;
+    private string[] _loadout = [];
+    private string? _arenaId;
+    private CommandStream? _replayStream;
+    private int _replayEnd;
+    private WorldView _view = null!;
+    private GodotInput _input = null!;
+    private Label _hud = null!;
+    private DebugOverlay _overlay = null!;
+    private ConsoleView _console = null!;
+    private PlayerPanels _panels = null!;
+    private ulong _runSeed = 1;
+    private bool _prevRestart;
+    private BenchRecorder? _bench;
+    private string _benchLabel = "bench", _benchOut = "";
+    private Rid _viewportRid;
+    private double _simMs;
+    private int _simSteps;
+    private string[] _items = [];
     private double _accumulator, _elapsed;
     private string? _screenshotPath;
     private double _screenshotAt = 1.5;
+    private bool _stopped;
 
     public override void _Ready()
     {
         string[] args = OS.GetCmdlineUserArgs();
+        LoadResult load = ContentStartup.Load();
+        foreach (ValidationIssue w in load.Report.Warnings) GD.Print(w.ToString());
+        if (!load.Ok)
+        {
+            ContentStartup.ShowErrors(this, load);
+            return;
+        }
+        _content = load.Content!;
+
         if (Array.IndexOf(args, "--selftest") >= 0)
         {
+            _stopped = true; // Quit takes effect after this frame; _Process must not run the normal modes meanwhile.
             GetTree().Quit(SelfTest());
             return;
         }
 
-        // --screenshot <path> [--screenshot-at <seconds>]: save one frame for agents to look at.
-        int s = Array.IndexOf(args, "--screenshot");
-        if (s >= 0 && s + 1 < args.Length) _screenshotPath = args[s + 1];
-        int sa = Array.IndexOf(args, "--screenshot-at");
-        if (sa >= 0 && sa + 1 < args.Length) _screenshotAt = double.Parse(args[sa + 1], System.Globalization.CultureInfo.InvariantCulture);
+        string? replayPath = Arg(args, "--replay");
+        _screenshotPath = Arg(args, "--screenshot");
+        if (Arg(args, "--screenshot-at") is string at) _screenshotAt = double.Parse(at, CultureInfo.InvariantCulture);
 
-        _world = new World(playerCount: 1);
-        BuildScene();
-        GD.Print($"Evolve skeleton | runtime {RuntimeInformation.FrameworkDescription} | {RenderingServer.GetVideoAdapterName()}");
+        _view = new WorldView(this, _content);
+        _input = new GodotInput { CursorDirectionForSlot = CursorDirection };
+        _input.Router.AimDeadzone = _content.Combat.AimDeadzone;
+        _hud = Hud.Create(this);
+        _hud.Position = new Vector2(64, 76); // below the P1 corner panel
+        _panels = new PlayerPanels(this);
+        _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);
+        _console = new ConsoleView(this, RunConsole);
+        _viewportRid = GetViewport().GetViewportRid();
+        RenderingServer.ViewportSetMeasureRenderTime(_viewportRid, true);
+        _items = Args(args, "--item");
+        _arenaId = Arg(args, "--arena");
+        if (_arenaId != null && !_content.HasArena(_arenaId))
+        {
+            GD.PrintErr($"unknown arena '{_arenaId}'");
+            _stopped = true;
+            GetTree().Quit(2);
+            return;
+        }
+        _loadout = Args(args, "--weapon"); // repeatable: P1's starting loadout, up to 4
+        foreach (string weapon in _loadout)
+        {
+            if (_content.HasWeapon(weapon)) continue;
+            GD.PrintErr($"unknown weapon '{weapon}'");
+            _stopped = true;
+            GetTree().Quit(2);
+            return;
+        }
+        if (_loadout.Length > 4)
+        {
+            GD.PrintErr("at most 4 --weapon flags (4 weapon slots)");
+            _stopped = true;
+            GetTree().Quit(2);
+            return;
+        }
+
+        if (replayPath != null) StartReplay(replayPath);
+        else if (Array.IndexOf(args, "--bench") >= 0) StartBench(args);
+        else if (Array.IndexOf(args, "--crowd") >= 0) StartCrowd();
+        else if (Array.IndexOf(args, "--demo") >= 0) StartRun(1, Mode.Demo);
+        else _mode = Mode.Joining;
+
+        GD.Print($"Evolve | runtime {RuntimeInformation.FrameworkDescription} | {RenderingServer.GetVideoAdapterName()} | content {_content.Fingerprint} | {_mode}");
     }
 
     public override void _Process(double delta)
     {
-        if (_world == null) return;
-
-        _accumulator = Math.Min(_accumulator + delta, 0.25);
-        while (_accumulator >= SimConstants.TickSeconds)
-        {
-            SkeletonInput.Fill(_world.Tick, _commands);
-            _world.Step(_commands);
-            _accumulator -= SimConstants.TickSeconds;
-        }
-
-        // Interpolate between the last two ticks. Sim (x, y) maps to Godot (x, 0, -y).
-        float a = (float)(_accumulator / SimConstants.TickSeconds);
-        var (px, py) = _world.PreviousPosition(0);
-        var (x, y) = _world.Position(0);
-        _dot.Position = new Vector3(px + (x - px) * a, 0.5f, -(py + (y - py) * a));
-
+        if (_stopped || _content == null) return;
         _elapsed += delta;
-        if (_screenshotPath != null && _elapsed >= _screenshotAt)
-        {
-            Error err = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
-            GD.Print($"screenshot {(err == Error.Ok ? "saved" : "FAILED " + err)}: {_screenshotPath}");
-            _screenshotPath = null;
-        }
-    }
+        long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        _console.Update();
+        _input.KeyboardSuppressed = _console.IsOpen;
 
-    private void BuildScene()
-    {
-        AddChild(new WorldEnvironment
+        if (_mode == Mode.Joining)
         {
-            Environment = new Godot.Environment
+            if (_input.Poll() && _input.Router.Start()) StartRun(_input.Router.JoinedCount, Mode.Playing);
+            UpdateHud();
+            MaybeScreenshot();
+            return;
+        }
+
+        if (_mode == Mode.Playing) _input.Poll();
+        if (_mode == Mode.Playing && RunOver(out _) && RestartPressed())
+        {
+            _runSeed++;
+            StartRun(_input.Router.JoinedCount, Mode.Playing); // same players, new seed
+        }
+        bool paused = _mode == Mode.Playing && _input.Router.Paused;
+
+        World? world = _session?.World ?? _replayWorld ?? _crowdWorld;
+        if (world == null) return;
+        if (!paused)
+        {
+            _accumulator = Math.Min(_accumulator + delta, 0.25);
+            _simMs = 0;
+            _simSteps = 0;
+            while (_accumulator >= SimConstants.TickSeconds)
             {
-                BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color(0.08f, 0.09f, 0.11f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.8f, 0.85f, 0.9f),
-                AmbientLightEnergy = 0.5f,
-            },
-        });
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (!StepOnce()) break;
+                _simMs += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                _simSteps++;
+                _accumulator -= SimConstants.TickSeconds;
+            }
+        }
 
-        var sun = new DirectionalLight3D();
-        AddChild(sun);
-        sun.RotationDegrees = new Vector3(-60f, 30f, 0f);
+        long r0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        _view.Render(world, (float)(_accumulator / SimConstants.TickSeconds), (float)delta);
+        double uploadMs = System.Diagnostics.Stopwatch.GetElapsedTime(r0).TotalMilliseconds;
+        _overlay.Update(world);
+        _panels.Update(world);
+        UpdateHud();
+        MaybeScreenshot();
 
-        // Placeholder camera; the style-guide camera (orthographic, 60°, hard wall) is M0 Issue 9.
-        var camera = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = 28.6f, Current = true };
-        AddChild(camera);
-        camera.RotationDegrees = new Vector3(-60f, 0f, 0f);
-        camera.Position = new Vector3(0f, 25f, 14.4f);
-
-        AddChild(new MeshInstance3D
+        if (_bench != null)
         {
-            Mesh = new PlaneMesh { Size = new Vector2(46f, 33f) },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.2f, 0.25f, 0.21f) },
-        });
-
-        _dot = new MeshInstance3D
-        {
-            Mesh = new SphereMesh { Radius = 0.5f, Height = 1f },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.55f, 1f) },
-        };
-        AddChild(_dot);
+            // Renderer timings are for the previous frame; fine for averages.
+            double processMs = System.Diagnostics.Stopwatch.GetElapsedTime(frameStart).TotalMilliseconds;
+            _bench.Record(delta, processMs, uploadMs, _simMs, _simSteps,
+                RenderingServer.ViewportGetMeasuredRenderTimeCpu(_viewportRid), RenderingServer.ViewportGetMeasuredRenderTimeGpu(_viewportRid),
+                world.Enemies.Length, world.Projectiles.Length);
+            if (_bench.Done) FinishBench();
+        }
     }
 
-    /// <summary>Headless engine smoke test: the sim runs inside Godot's runtime and the dot moves.</summary>
-    private static int SelfTest()
+    /// <summary>Solo (and for now co-op): the run ends when everyone is out or the wave is over.</summary>
+    private bool RunOver(out string why)
     {
-        GD.Print($"SELFTEST runtime: {RuntimeInformation.FrameworkDescription}");
-        var world = new World(playerCount: 1);
-        var commands = new PlayerCommand[SimConstants.MaxPlayers];
-        for (int t = 0; t < 10 * SimConstants.TickRate; t++)
+        why = "";
+        if (_session == null) return false;
+        World w = _session.World;
+        bool anyUp = false;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) anyUp |= w.IsActive(p) && !w.IsOut(p);
+        if (!anyUp) why = "RUN OVER: everyone is out";
+        else if (w.Wave is WaveView wave && wave.Status != Evolve.Core.Encounters.ObjectiveStatus.Running)
+            why = wave.Status == Evolve.Core.Encounters.ObjectiveStatus.Success ? "WAVE CLEARED" : $"WAVE FAILED: {wave.Text}";
+        return why != "";
+    }
+
+    /// <summary>A or Start on any pad, or Enter (edge-triggered).</summary>
+    private bool RestartPressed()
+    {
+        bool down = Input.IsPhysicalKeyPressed(Key.Enter);
+        foreach (int pad in Input.GetConnectedJoypads())
+            down |= Input.IsJoyButtonPressed(pad, JoyButton.A) || Input.IsJoyButtonPressed(pad, JoyButton.Start);
+        bool pressed = down && !_prevRestart;
+        _prevRestart = down;
+        return pressed;
+    }
+
+    private DebugResult RunConsole(string line) => _session != null
+        ? _session.Console(line)
+        : new DebugResult(false, "the console needs a play session (join, or --demo); replays and the crowd scene have none");
+
+    /// <summary>Bench mode (M0 Issue 13): the crowd scene with bots in every slot, recorded after a warm-up.</summary>
+    private void StartBench(string[] args)
+    {
+        double seconds = Arg(args, "--bench-seconds") is string s ? double.Parse(s, CultureInfo.InvariantCulture) : 20;
+        double warmup = Arg(args, "--bench-warmup") is string w ? double.Parse(w, CultureInfo.InvariantCulture) : 5;
+        _benchLabel = Arg(args, "--bench-label") ?? "bench";
+        _benchOut = Arg(args, "--bench-out") ?? Path.Combine(
+            OS.HasFeature("editor") || !OS.HasFeature("template") ? ProjectSettings.GlobalizePath("res://../build/bench") : ContentPaths.UserDir("bench"),
+            "bench.md");
+        _bench = new BenchRecorder(warmup, seconds);
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); // measure the real frame cost
+        Engine.MaxFps = 0;
+        StartCrowd();
+        _mode = Mode.Bench;
+        GD.Print($"BENCH {_benchLabel}: warm-up {warmup}s, recording {seconds}s on {RenderingServer.GetVideoAdapterName()}");
+    }
+
+    private void FinishBench()
+    {
+        Vector2I size = DisplayServer.WindowGetSize();
+        string adapter = RenderingServer.GetVideoAdapterName();
+        string row = _bench!.SummaryRow(_benchLabel, adapter, $"{size.X}x{size.Y}", shadows: true);
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_benchOut))!);
+        bool fresh = !File.Exists(_benchOut);
+        File.AppendAllText(_benchOut, (fresh ? BenchRecorder.Header + "\n" : "") + row + "\n");
+        string csv = Path.ChangeExtension(_benchOut, null) + "-" + _benchLabel + ".csv";
+        _bench.WriteCsv(csv);
+        GD.Print(BenchRecorder.Header);
+        GD.Print(row);
+        GD.Print($"bench report: {_benchOut} (+ {csv})");
+        _stopped = true;
+        GetTree().Quit(0);
+    }
+
+    private void StartRun(int players, Mode mode)
+    {
+        _mode = mode;
+        WorldSetup setup = DemoScenes.CrawlerRing() with
         {
-            SkeletonInput.Fill(world.Tick, commands);
-            world.Step(commands);
+            Seed = _runSeed,
+            PlayerCount = players,
+            PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray(),
+            PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
+            PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
+        };
+        // Joined play: a real arena and the placeholder wave. Demo stays the fixed crawler ring unless --arena is given.
+        if (mode == Mode.Playing)
+            setup = setup with { Arena = _arenaId ?? "arena/cellblock-a", Enemies = [], Wave = "wave/placeholder-survive" };
+        else if (_arenaId != null)
+            setup = setup with { Arena = _arenaId };
+        _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
+        if (mode == Mode.Demo) _session.Console("god on"); // scripted demo for screenshots: P1 must not die
+    }
+
+    /// <summary>One sim tick in the current mode. Returns false when there is nothing more to step.</summary>
+    private bool StepOnce()
+    {
+        if (_session != null)
+        {
+            if (_mode == Mode.Demo) SkeletonInput.Fill(_session.World.Tick, _commands);
+            else _input.Gather(_commands);
+            try
+            {
+                _session.Step(_commands);
+            }
+            catch (SimCrashException crash)
+            {
+                GD.PrintErr($"SIM CRASH at tick {crash.Tick}: {crash.InnerException?.Message}\ncrash bundle: {crash.BundlePath}");
+                _stopped = true;
+                GetTree().Quit(3);
+                return false;
+            }
+            return true;
         }
-        var (x, _) = world.Position(0);
-        bool ok = world.Tick == 600 && MathF.Abs(x - 12f) < 0.01f;
-        GD.Print($"{(ok ? "PASS" : "FAIL")}  skeleton world: P1 x = {x:0.00} after {world.Tick} ticks (expected 12.00)");
+
+        if (_crowdWorld != null)
+        {
+            CrowdScene.TopUp(_crowdWorld);
+            if (_bench != null) BotInput.Fill(_crowdWorld, _commands); // bench: bots in every slot
+            _crowdWorld.Step(_commands); // crowd: idle commands, the four players stand still and fire
+            return true;
+        }
+
+        if (_replayWorld == null || _replayStream == null || _replayWorld.Tick >= _replayEnd) return false;
+        _replayStream.Step(_replayWorld, _commands); // includes recorded console commands
+        if (_replayWorld.Tick == _replayEnd) GD.Print($"replay finished at tick {_replayEnd}");
+        return true;
+    }
+
+    /// <summary>Render stress scene (M0 Issue 10): no replay, no input; also shows one friendly and one hostile ground effect.</summary>
+    private void StartCrowd()
+    {
+        _mode = Mode.Crowd;
+        _crowdWorld = new World(_content, CrowdScene.Setup());
+        _view.AddGroundEffect(-3.2f, -3.2f, 2.4f, hostile: false, new Color("#9BE03A"));
+        _view.AddGroundEffect(3.2f, -3.2f, 2.4f, hostile: true, Colors.White);
+    }
+
+    private void StartReplay(string path)
+    {
+        _mode = Mode.Replay;
+        ReplayData replay = ReplayFile.Load(path);
+        GD.Print(ReplayVerifier.Verify(_content, replay).ToString());
+        _replayWorld = new World(_content, replay.Setup);
+        _replayStream = new CommandStream(replay);
+        _replayEnd = replay.EndTick;
+    }
+
+    /// <summary>Direction from a slot's player to the mouse cursor on the ground plane, in sim coordinates.</summary>
+    private (float X, float Y)? CursorDirection(int slot)
+    {
+        if (_session == null || !_session.World.IsActive(slot)) return null;
+        Vector2 mouse = GetViewport().GetMousePosition();
+        Camera3D cam = _view.Camera;
+        Vector3 origin = cam.ProjectRayOrigin(mouse), dir = cam.ProjectRayNormal(mouse);
+        if (Math.Abs(dir.Y) < 1e-4f) return null;
+        float t = -origin.Y / dir.Y;
+        float gx = origin.X + dir.X * t, gy = -(origin.Z + dir.Z * t);
+        var (px, py) = _session.World.Position(slot);
+        float dx = gx - px, dy = gy - py, d = MathF.Sqrt(dx * dx + dy * dy);
+        return d < 0.5f ? null : (dx / d, dy / d);
+    }
+
+    private void UpdateHud()
+    {
+        var sb = new StringBuilder();
+        SlotRouter r = _input?.Router ?? new SlotRouter();
+        switch (_mode)
+        {
+            case Mode.Joining:
+                sb.AppendLine("JOIN: press A (controller) or Enter (keyboard). Back / Backspace to leave.");
+                sb.AppendLine($"Start (controller) or Enter again (keyboard) to begin with {r.JoinedCount} player(s).");
+                break;
+            case Mode.Playing:
+                if (r.Paused) sb.AppendLine("PAUSED: a controller disconnected. Reconnect it to continue.");
+                break;
+            case Mode.Demo:
+                sb.AppendLine("DEMO (scripted input)");
+                break;
+            case Mode.Bench:
+                sb.AppendLine($"BENCH {_benchLabel}  {(_bench!.Recording ? "recording" : "warming up")}  {_bench.Elapsed:0.0}s  enemies {_crowdWorld?.Enemies.Length}  projectiles {_crowdWorld?.Projectiles.Length}");
+                break;
+            case Mode.Crowd:
+                sb.AppendLine($"CROWD  enemies {_crowdWorld?.Enemies.Length}  projectiles {_crowdWorld?.Projectiles.Length}  {Engine.GetFramesPerSecond()} fps");
+                sb.AppendLine("ground effects: friendly (left, soft edge)  hostile (right, hard edge + dark rim)");
+                break;
+            case Mode.Replay:
+                sb.AppendLine($"REPLAY tick {_replayWorld?.Tick}/{_replayEnd}");
+                break;
+        }
+        if (_mode is Mode.Joining or Mode.Playing)
+        {
+            for (int i = 0; i < SimConstants.MaxPlayers; i++)
+            {
+                DeviceId? d = r.DeviceInSlot(i);
+                sb.AppendLine($"P{i + 1}: {(d == null ? "(free)" : d.Value + (r.IsConnected(i) ? "" : "  ** DISCONNECTED **"))}");
+            }
+            foreach (string line in r.Log.TakeLast(4)) sb.AppendLine("  " + line);
+        }
+        if (_session?.World.Wave is WaveView wave) sb.Insert(0, wave.Text + "\n");
+        if (_mode == Mode.Playing && RunOver(out string why)) sb.Insert(0, why + "  (A / Enter: restart)\n");
+        _hud.Text = sb.ToString().Replace("\r\n", "\n"); // Godot treats '\r' as a line break too
+    }
+
+    private void MaybeScreenshot()
+    {
+        if (_screenshotPath == null || _elapsed < _screenshotAt) return;
+        Error err = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
+        GD.Print($"screenshot {(err == Error.Ok ? "saved" : "FAILED " + err)}: {_screenshotPath}");
+        _screenshotPath = null;
+    }
+
+    public override void _ExitTree()
+    {
+        if (_session == null) return;
+        string path = Path.Combine(ContentPaths.UserDir("replays"), "last.replay.json");
+        ReplayFile.Save(path, _session.BuildReplay($"client {_mode} session"));
+        GD.Print($"replay saved ({_session.World.Tick} ticks): {path}");
+    }
+
+    /// <summary>Headless engine smoke test: content loads in Godot's runtime, the scene plays out, and its replay verifies.</summary>
+    private int SelfTest()
+    {
+        ContentSet content = _content;
+        GD.Print($"SELFTEST runtime: {RuntimeInformation.FrameworkDescription} | content {content.Fingerprint}");
+        WorldSetup setup = DemoScenes.CrawlerRing();
+        var session = new RunSession(content, setup);
+        session.Console("god on"); // checks content and replays, not survival
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        int kills = 0;
+        for (int t = 0; t < 20 * SimConstants.TickRate; t++)
+        {
+            SkeletonInput.Fill(session.World.Tick, commands);
+            session.Step(commands);
+            foreach (SimEvent e in session.World.Events)
+                if (e.Type == SimEventType.Kill && e.Owner == 0) kills++;
+        }
+        ReplayVerifyResult verify = ReplayVerifier.Verify(content, session.BuildReplay());
+
+        bool killsOk = kills == setup.Enemies.Length;
+        GD.Print($"{(killsOk ? "PASS" : "FAIL")}  content round-trip: P1 killed {kills}/{setup.Enemies.Length} crawlers");
+        GD.Print($"{(verify.Ok ? "PASS" : "FAIL")}  {verify}");
+        bool renderOk = SelfTestRender(content);
+        bool ok = killsOk && verify.Ok && renderOk;
         GD.Print(ok ? "SELFTEST PASS" : "SELFTEST FAIL");
         return ok ? 0 : 1;
+    }
+
+    /// <summary>The instanced renderer shows exactly what the sim holds (M0 Issue 10).</summary>
+    private bool SelfTestRender(ContentSet content)
+    {
+        var world = new World(content, CrowdScene.Setup());
+        var view = new WorldView(this, content);
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        bool ok = true;
+        for (int t = 0; t < 180; t++)
+        {
+            CrowdScene.TopUp(world);
+            world.Step(commands);
+            view.Render(world, 1f, (float)SimConstants.TickSeconds);
+            ok &= view.VisibleEnemies == world.Enemies.Length && view.VisibleProjectiles == world.Projectiles.Length
+                  && view.VisibleTrails == world.Projectiles.Length;
+        }
+        int burning = 0;
+        foreach (EnemyState e in world.Enemies)
+            for (int st = 0; st < content.Statuses.Count; st++)
+                if (e.StatusStacks(st) > 0) { burning++; break; }
+        GD.Print($"{(ok ? "PASS" : "FAIL")}  instanced render: {view.VisibleEnemies} enemies, {view.VisibleProjectiles} projectiles (+trails) match the sim every frame; {burning} enemies with a status");
+        return ok;
+    }
+
+    private static string[] Args(string[] args, string name) =>
+        args.Select((a, i) => (a, i)).Where(p => p.a == name && p.i + 1 < args.Length).Select(p => args[p.i + 1]).ToArray();
+
+    private static string? Arg(string[] args, string name)
+    {
+        int i = Array.IndexOf(args, name);
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 }

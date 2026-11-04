@@ -6,10 +6,11 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 |---|---|
 | `sim/Evolve.Core` | Game rules: plain C#, no Godot (ADR-0002) |
 | `sim/Evolve.Core.Tests` | xUnit tests for the sim |
-| `tools/Evolve.Runner` | Headless runner (`evolve-runner`): smoke now; validate, bot runs, bench later |
-| `content/` | Content packs as JSON (ADR-0003; format pending approval) |
+| `tools/Evolve.Runner` | Headless runner (`evolve-runner`): `validate`, `smoke`, `replay <file>`; bot runs and bench later |
+| `tools/export.ps1` | Exports the Windows build, copies `content/` next to the exe, runs the exported self-test |
+| `content/` | Content packs as JSON (ADR-0003, accepted) |
 | `client/` | Godot 4.7 .NET project: presentation, input, UI |
-| `build/` | Exported builds (not in git) |
+| `build/` | Exported builds and crash bundles (not in git) |
 
 **.NET 10** everywhere (checked in M0 Issue 2). The shared setting is `EvolveTargetFramework` in `Directory.Build.props`. The client `.csproj` has to repeat it **as a literal**, because Godot rewrites a `<TargetFramework>` it can't parse to `net8.0` on import.
 
@@ -17,12 +18,37 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 ```
 $godot = "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
 
-dotnet test game/Evolve.slnx                                   # sim tests
-dotnet run --project game/tools/Evolve.Runner -c Release -- smoke
-dotnet build game/client/Evolve.Client.csproj                  # client C# build
-& $godot --headless --path game/client --import                # first run / after adding assets
-& $godot --headless --path game/client -- --selftest           # engine smoke test (exit 0 = pass)
-& $godot --path game/client -- --screenshot shot.png           # windowed run + one screenshot
-& $godot --headless --path game/client --export-release "Windows Desktop" game/build/windows/Evolve.exe
-game/build/windows/Evolve.console.exe --headless -- --selftest # exported build smoke test
+dotnet test game/Evolve.slnx                                                  # sim tests
+dotnet run --project game/tools/Evolve.Runner -c Release -- validate          # list every content error (exit 1 on errors)
+dotnet run --project game/tools/Evolve.Runner -c Release -- smoke             # content round-trip + replay check
+dotnet run --project game/tools/Evolve.Runner -c Release -- replay <file>     # verify a replay (exit 0 = all checkpoints match)
+dotnet run --project game/tools/Evolve.Runner -c Release -- run --seeds 50 --players 4   # bots play the wave per seed; table + summary
+dotnet run --project game/tools/Evolve.Runner -c Release -- golden            # fixed scenario vs game/tools/golden-hash.txt (--update after intended changes)
+dotnet build game/client/Evolve.Client.csproj                                 # client C# build
+& $godot --headless --path game/client --import                               # first run / after adding assets
+& $godot --headless --path game/client -- --selftest                          # engine smoke test (exit 0 = pass)
+& $godot --path game/client                                                   # join screen: A / Enter to join, Start / Enter to begin
+& $godot --path game/client -- --demo --overlay --item item/ballistics-chip   # scripted P1, F3 overlay (stats, damage breakdown, proc log), test item
+& $godot --path game/client -- --demo --weapon weapon/flare-pistol --weapon weapon/security-smg   # P1's loadout (repeat --weapon, up to 4)
+& $godot --path game/client -- --demo --arena arena/cellblock-a              # demo in an arena (joined play uses Cellblock A + the placeholder wave)
+& $godot --path game/client -- --crowd                                       # render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
+& $godot --path game/client -- --demo --screenshot shot.png --screenshot-at 2 # windowed run + one screenshot
+& $godot --path game/client -- --content <dir>                                # use another content folder (e.g. a broken copy)
+& $godot --path game/client -- --replay <file>                                # watch a replay (verified first)
+pwsh game/tools/export.ps1                                                    # export + copy content + exported self-test
+pwsh game/tools/bench.ps1 [-GpuIndex 1 -Resolution 1280x800 -Label igpu]       # bench: Markdown row + CSV in game/build/bench/
+pwsh game/tools/bench.ps1 -Smoke                                              # 3 s bench, checks the report columns
 ```
+
+- The client saves a replay of every play session on exit, to `%APPDATA%/Godot/app_userdata/Evolve/replays/last.replay.json`.
+- A sim crash writes a crash bundle (`crash.log` + `replay.json`): the client writes it to `%APPDATA%/Godot/app_userdata/Evolve/crashes/`, the runner to `game/build/crashes/`. Exit code 3.
+- Content is found next to the exe (exported builds) or in `game/content/` (editor runs, runner), unless `--content` is given.
+- Invalid content: dev builds show the error list and don't start (headless: exit 2); release builds load the last valid content (cached after every good load) and log why.
+- Aimed weapons: right stick aims (full rate along the stick); let go and they keep the last direction for a 12-tick grace, RT holds it (focus), then they auto-fire at the nearest enemy at 45% rate (fallback). Mouse aims only while the left button is held. Numbers: `content/base/registries/combat.json`.
+- Joined play: Cellblock A with the placeholder wave; HP in the corner panel; at 0 HP (or when the wave ends) A / Enter restarts with a new seed.
+- Controls: pad LT dash, RT focus/fire, LB interact, RB reserved; keyboard WASD, Space dash, E interact, mouse aims while the left button is held. An unplugged pad pauses until it reconnects.
+- Effects: weapon and item `effects` run through the deferred queue (depth limit 3, 2,000 events per tick, the rest carry over). Verbs are plug-ins registered by ID (`Effects/Plugins.cs`, `CorePlugins`).
+- Camera: framing and the hard wall live in the sim (`CameraRules`, numbers in `content/base/registries/camera.json`); the client only eases toward the sim's frame.
+- Debug console: press `` ` `` in a play or demo session. `help`, `spawn crawler 20`, `give weapon flare-pistol 2` (adds to a free slot), `drop weapon 1`, `god all on`, `seed`. Commands are sim commands: they're recorded in the replay and work headless.
+- Adding content, stats, elements, waves or plug-ins: `docs/tech/extending.md`.
+- Exit codes everywhere: 0 ok, 1 check failed, 2 bad content or arguments, 3 sim crash.

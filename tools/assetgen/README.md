@@ -10,7 +10,7 @@ Outputs are **starting points**: they land in `art-src/<class>/<name>/gen/` for 
 
 | Job | Model | Released | License (weights) | Runs as |
 |---|---|---|---|---|
-| Images, icons, backgrounds, textures, 3D concepts | **FLUX 3 Image Klein** 5.6B, distilled, INT8 | 2026-10-15 | **FLUX Kommunity v1.0**: outputs commercial while revenue < US$5M/yr (accepted, Q-069) | ComfyUI ≥ 0.41 (native) |
+| Images, icons, backgrounds, textures, 3D concepts | **FLUX 3 Image Klein** 5.6B, distilled, INT8 | 2026-10-15 | **FLUX Kommunity v1.0**: outputs commercial while revenue < US$5M/yr (accepted, Q-072) | ComfyUI ≥ 0.41 (native) |
 | Image → textured 3D mesh (PBR texture baked) | **Pixal3D** (TRELLIS.2-based) + DINOv3 + MoGe-2 | 2026-05 | MIT · DINOv3 License · MIT | ComfyUI + `Pixal3D-ComfyUI` node, 1024 cascade, low-VRAM mode |
 | Sound effects (48 kHz, ≤ 30 s) | **MOSS-SoundEffect v2.0** 1.3B | 2026-05 | Apache-2.0 | our `servers/moss_server.py` |
 | Background removal | BiRefNet (lite) via rembg | 2024 | MIT | CPU, no GPU lease |
@@ -92,5 +92,5 @@ art-src/<class>/<name>/
   - SFX (rail-pistol fire, coin pickup, crawler death): 10-16 s each, 9.6 GB peak. MOSS needs its full 30 s canvas: shorter canvases gave saturated noise or late, undecaying sound. Its DiT loads in float32 upstream; our server stores it in bf16 (parameters only; its rotary buffers are complex) and passes `seed=` explicitly (upstream ignores torch.manual_seed).
   - All three workflows pass `doctor --live`. Not yet tried: characters, enemies, kit pieces, backgrounds, textures.
 - Pixal3D runs on the 16 GB card in `hybrid_low_vram` mode with the 1024 cascade (verified 2026-11-03); peak VRAM not yet measured.
-- Generated textures vs. the palette-swatch rule: see Q-070.
+- Generated textures vs. the palette-swatch rule: see Q-073.
 - Not built yet: rigging, animation, VAT baking, palette UVs and sockets (manual cleanup stages), music.

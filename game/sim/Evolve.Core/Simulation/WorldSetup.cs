@@ -1,0 +1,40 @@
+using System;
+
+namespace Evolve.Core.Simulation;
+
+/// <summary>
+/// Everything needed to start a world, apart from content. Serializable, so replays can store it.
+/// M0 shape; the Run module (M2–M3) builds this from character select and the biome.
+/// </summary>
+public sealed record WorldSetup
+{
+    /// <summary>Active player slots (1–4). The world always has four slots.</summary>
+    public required int PlayerCount { get; init; }
+
+    /// <summary>One starting weapon ID per active slot (index = slot).</summary>
+    public required string[] PlayerWeapons { get; init; }
+
+    /// <summary>
+    /// Full starting loadouts per slot (index = slot), up to <see cref="WeaponSlots"/> weapons each. When a slot has an
+    /// entry here it replaces that slot's <see cref="PlayerWeapons"/> weapon.
+    /// </summary>
+    public string[][] PlayerLoadouts { get; init; } = [];
+
+    /// <summary>Weapon slots per player (design: 4 base slots; characters change it from M1 Issue 18).</summary>
+    public int WeaponSlots { get; init; } = 4;
+
+    /// <summary>Starting items per slot (index = slot). Missing entries mean no items.</summary>
+    public string[][] PlayerItems { get; init; } = [];
+
+    public EnemySpawn[] Enemies { get; init; } = [];
+
+    public ulong Seed { get; init; } = 1;
+
+    /// <summary>A wave to run (<c>wave/…</c>): spawns, objective and limits. Null = no wave (fixed scenes).</summary>
+    public string? Wave { get; init; }
+
+    /// <summary>The arena (<c>arena/…</c>). Null = an open floor the size of the max-zoom frame (fixed test scenes).</summary>
+    public string? Arena { get; init; }
+}
+
+public sealed record EnemySpawn(string Enemy, float X, float Y);

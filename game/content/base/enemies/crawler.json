@@ -1,0 +1,13 @@
+{
+  "id": "enemy/crawler",
+  "display": "Crawler",
+  "tags": [],
+  "threatCost": 1,
+  "stats": {
+    "hp": 20,
+    "moveSpeed": 3,
+    "radius": 0.4,
+    "contactDamage": 5
+  },
+  "behaviours": []
+}
