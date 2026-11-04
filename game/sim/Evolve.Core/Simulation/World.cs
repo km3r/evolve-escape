@@ -26,6 +26,11 @@ public struct EnemyState
     public int AnimTicks;
     /// <summary>One state per behaviour (same order as the enemy's behaviours).</summary>
     internal Enemies.BehaviourState[]? Behaviour;
+    /// <summary>Bubble shield (enemies.md / shield-projector spec): absorbs damage after the min-damage clamp.</summary>
+    public float ShieldHp, ShieldMax;
+    /// <summary>The projector that owns the bubble (-1 = none).</summary>
+    public int ShieldSource;
+    internal int ShieldLockout, ShieldAway;
     internal bool Dead;
     /// <summary>One slot per status (index = <see cref="ContentSet.Statuses"/>), allocated on the first status.</summary>
     internal StatusSlot?[]? Statuses;
@@ -127,6 +132,7 @@ public sealed class World
     private readonly List<EnemyBulletState> _enemyBullets = [];
     private readonly EnemyRunner _enemyRunner;
     private int _nextTelegraphId;
+    private readonly List<(int Telegraph, float Damage, DamageKind Kind)> _pendingBursts = [];
     private readonly SortedDictionary<long, int> _zoneNextTick = [];
     private int _nextZoneId;
     private readonly SortedDictionary<int, int>[] _statusHitCount = new SortedDictionary<int, int>[SimConstants.MaxPlayers];
@@ -466,7 +472,7 @@ public sealed class World
         int behaviours = _content.EnemyBehaviours(defIndex).Count;
         Enemies.BehaviourState[]? states = behaviours > 0 ? new Enemies.BehaviourState[behaviours] : null;
         if (states != null) for (int b = 0; b < states.Length; b++) states[b].Telegraph = -1;
-        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states });
+        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1 });
         return id;
     }
 
@@ -481,6 +487,20 @@ public sealed class World
             X = x, Y = y, PrevX = x, PrevY = y, VX = vx, VY = vy,
             Life = Math.Max(1, lifeTicks), Owner = owner, Weapon = _content.WeaponIndex(weaponId),
         });
+    }
+
+    /// <summary>Test hook: an enemy bullet with no telegraph (only tests use this; real attacks go through telegraphs).</summary>
+    internal void SpawnEnemyBulletForTest(float x, float y, float vx, float vy, float damage, int life) =>
+        _enemyBullets.Add(new EnemyBulletState { X = x, Y = y, PrevX = x, PrevY = y, VX = vx, VY = vy, Radius = 0.2f, Damage = damage, Life = life, EnemyId = -1, Kind = DamageKind.Hit });
+
+    /// <summary>Kill an enemy outright (debug console, tests), credited to <paramref name="credit"/> (-1 = nobody).</summary>
+    public bool KillEnemy(int enemyId, int credit = -1)
+    {
+        if (!_enemyIndexById.TryGetValue(enemyId, out int i)) return false;
+        ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[i];
+        if (e.Dead) return false;
+        Kill(ref e, credit, -1, new EffectEvent("", 0, credit, -1, e.Id, e.X, e.Y, 0f, 0f));
+        return true;
     }
 
     /// <summary>An enemy by id, or null if it's gone.</summary>
@@ -564,7 +584,7 @@ public sealed class World
         if (!_enemyIndexById.TryGetValue(ev.Target, out int index)) return;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
         if (e.Dead) return;
-        float dmg = ev.FollowUpDamage * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
+        float dmg = AbsorbShield(ref e, ev.FollowUpDamage * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e)));
         e.Hp -= dmg;
         e.SinceHit = 0;
         _events.Add(new SimEvent(SimEventType.Hit, ev.Source, e.Id, e.X, e.Y, dmg, ev.Weapon));
@@ -576,6 +596,78 @@ public sealed class World
         }
         if (ev.FollowUpStatus >= 0)
             ApplyStatus(e.Id, ev.FollowUpStatus, ev.Source, _content.Statuses[ev.FollowUpStatus].StacksPerHit, ev.Weapon, ev);
+    }
+
+    /// <summary>Damage after the enemy's bubble shield takes its share. A broken bubble starts the re-shield lockout.</summary>
+    private float AbsorbShield(ref EnemyState e, float damage)
+    {
+        if (e.ShieldHp <= 0f || damage <= 0f) return damage;
+        float absorbed = MathF.Min(e.ShieldHp, damage);
+        e.ShieldHp -= absorbed;
+        if (e.ShieldHp <= 0f) DropShield(ref e, broken: true);
+        return damage - absorbed;
+    }
+
+    private void DropShield(ref EnemyState e, bool broken)
+    {
+        e.ShieldHp = 0f;
+        e.ShieldMax = 0f;
+        e.ShieldSource = -1;
+        e.ShieldAway = 0;
+        if (broken) e.ShieldLockout = Math.Max(e.ShieldLockout, _shieldLockoutDefault);
+    }
+
+    private int _shieldLockoutDefault = 300;
+
+    /// <summary>Strip an enemy's bubble (Overload). It gets the re-shield lockout.</summary>
+    public void StripShield(int enemyId)
+    {
+        if (!_enemyIndexById.TryGetValue(enemyId, out int i)) return;
+        ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[i];
+        if (e.ShieldHp > 0f) DropShield(ref e, broken: true);
+    }
+
+    /// <summary>Bubbles: lockouts tick down; a bubble drops when its projector is gone or it strays past the leash for 60 ticks.</summary>
+    private void TickShields()
+    {
+        Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            ref EnemyState e = ref enemies[i];
+            if (e.ShieldLockout > 0) e.ShieldLockout--;
+            if (e.ShieldHp <= 0f) continue;
+            if (!_enemyIndexById.TryGetValue(e.ShieldSource, out int s) || enemies[s].Dead)
+            {
+                DropShield(ref e, broken: false);
+                continue;
+            }
+            float dx = enemies[s].X - e.X, dy = enemies[s].Y - e.Y;
+            e.ShieldAway = dx * dx + dy * dy > _shieldLeash[e.ShieldSource] * _shieldLeash[e.ShieldSource] ? e.ShieldAway + 1 : 0;
+            if (e.ShieldAway >= 60) DropShield(ref e, broken: false);
+        }
+    }
+
+    private readonly Dictionary<int, float> _shieldLeash = [];
+
+    /// <summary>Delayed bursts (death bursts): when their telegraph reaches impact, hit players inside and clear it.</summary>
+    private void TickPendingBursts()
+    {
+        for (int i = _pendingBursts.Count - 1; i >= 0; i--)
+        {
+            (int tid, float damage, DamageKind kind) = _pendingBursts[i];
+            int ti = TelegraphIndex(tid);
+            if (ti < 0)
+            {
+                _pendingBursts.RemoveAt(i);
+                continue;
+            }
+            TelegraphState t = _telegraphs[ti];
+            if (Tick < t.ImpactTick) continue;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                if (_active[p] && !_out[p] && t.Contains(_x[p], _y[p], PlayerRadius)) DamagePlayer(p, damage, -1, kind);
+            _telegraphs.RemoveAt(ti);
+            _pendingBursts.RemoveAt(i);
+        }
     }
 
     /// <summary>Base armor minus every status's shred (one pool per enemy), floored at 0 (interactions.md §5.5).</summary>
@@ -642,6 +734,8 @@ public sealed class World
         FireWeapons();
         UpdateProjectiles();
         UpdateEnemyBullets();
+        TickPendingBursts();
+        TickShields();
         TickStatuses();
         _queue.Process(_runner.Handle);
 
@@ -649,7 +743,7 @@ public sealed class World
         {
             _enemyIndexById.Clear();
             for (int i = 0; i < _enemies.Count; i++) _enemyIndexById[_enemies[i].Id] = i;
-            _telegraphs.RemoveAll(t => !_enemyIndexById.ContainsKey(t.EnemyId)); // a dead enemy's attack goes with it
+            _telegraphs.RemoveAll(t => t.EnemyId >= 0 && !_enemyIndexById.ContainsKey(t.EnemyId)); // a dead enemy's attack goes with it (bursts stay)
         }
         _projectiles.RemoveAll(p => p.Dead);
         if (_wave != null) TickWave(_wave);
@@ -710,8 +804,25 @@ public sealed class World
 
             // The hard camera wall (Q-059): nobody may stretch the group past the max-zoom frame inset.
             (x, y) = _camera.ClampToWall(PlayerPositions(), p, x, y);
-            (_x[p], _y[p]) = _arena.Resolve(x, y, PlayerRadius);
+            (x, y) = _arena.Resolve(x, y, PlayerRadius);
+            (_x[p], _y[p]) = PushOutOfSolidEnemies(x, y);
         }
+    }
+
+    private (float X, float Y) PushOutOfSolidEnemies(float x, float y)
+    {
+        foreach (EnemyState e in _enemies)
+        {
+            EnemyStatsDef st = _content.EnemyList[e.Def].Stats;
+            if (e.Dead || !st.Solid) continue;
+            float dx = x - e.X, dy = y - e.Y, r = st.Radius + PlayerRadius, d2 = dx * dx + dy * dy;
+            if (d2 >= r * r) continue;
+            float d = MathF.Sqrt(d2);
+            if (d < 1e-5f) (dx, dy, d) = (1f, 0f, 1f);
+            x = e.X + dx / d * r;
+            y = e.Y + dy / d * r;
+        }
+        return _arena.Resolve(x, y, PlayerRadius);
     }
 
     /// <summary>Timers that tick down once per tick: dash cooldown and i-frames, zone lifetimes.</summary>
@@ -783,6 +894,7 @@ public sealed class World
             if (z.Owner >= 0 && z.Weapon >= 0)
                 dmg = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[z.Owner], _content.WeaponList[z.Weapon].Tags, z.Damage)
                       * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
+            dmg = AbsorbShield(ref e, dmg);
             e.Hp -= dmg;
             e.SinceHit = 0;
             _events.Add(new SimEvent(SimEventType.Hit, z.Owner, e.Id, e.X, e.Y, dmg, z.Weapon));
@@ -862,7 +974,10 @@ public sealed class World
             if (behaviours.Count == 0) _enemyRunner.MoveAlongFlow();
             else
                 for (int b = 0; b < behaviours.Count && !e.Dead; b++)
+                {
+                    _enemyRunner.SetBehaviour(behaviours[b].Behaviour);
                     behaviours[b].Behaviour.Tick(behaviours[b].Params, ref e.Behaviour![b], _enemyRunner);
+                }
             if (e.Dead || def.Stats.MoveSpeed <= 0f && _enemyRunner.Claim != MoveClaim.Direction) continue;
 
             float speed = _enemyRunner.Claim switch
@@ -1085,7 +1200,14 @@ public sealed class World
                 _lastHit[pr.Owner] = hit;
                 _lastHitWeapon[pr.Owner] = pr.Weapon;
 
-                e.Hp -= hit.Final;
+                float toHp = AbsorbShield(ref e, hit.Final);
+                if (toHp < hit.Final)
+                {
+                    // Step 8 (shield-projector spec): the bubble absorbs after the clamp; the breakdown shows it.
+                    hit = hit with { Final = toHp, Steps = [.. hit.Steps, new DamageStep(8, "shield", toHp, Fmt($"bubble absorbed {hit.Final - toHp:0.##}"))] };
+                    _lastHit[pr.Owner] = hit;
+                }
+                e.Hp -= toHp;
                 e.SinceHit = 0;
                 _events.Add(new SimEvent(SimEventType.Hit, pr.Owner, e.Id, pr.X, pr.Y, hit.Final, pr.Weapon));
 
@@ -1189,6 +1311,7 @@ public sealed class World
         }
         int credit = best - 1;
 
+        total = AbsorbShield(ref e, total); // DoT hits the bubble first
         e.Hp -= total;
         _events.Add(new SimEvent(SimEventType.StatusTick, credit, e.Id, e.X, e.Y, total));
         if (e.Hp > 0f) return;
@@ -1207,7 +1330,18 @@ public sealed class World
     /// <summary>An enemy dies: Kill event for the credited player, then on-kill and on-death at the cause's depth + 1.</summary>
     private void Kill(ref EnemyState e, int credit, int weapon, in EffectEvent cause)
     {
+        if (e.Dead) return;
         e.Dead = true;
+        // Death effects from behaviours (a Bloater's burst), before the enemy leaves the list.
+        if (e.Behaviour != null && _enemyIndexById.TryGetValue(e.Id, out int index))
+        {
+            IReadOnlyList<Enemies.CompiledBehaviour> behaviours = _content.EnemyBehaviours(e.Def);
+            for (int b = 0; b < behaviours.Count; b++)
+            {
+                _enemyRunner.Begin(index, behaviours[b].Behaviour);
+                behaviours[b].Behaviour.OnKilled(behaviours[b].Params, ref e.Behaviour[b], _enemyRunner);
+            }
+        }
         _events.Add(new SimEvent(SimEventType.Kill, credit, e.Id, e.X, e.Y, 0f, weapon));
         var follow = new EffectEvent(Triggers.OnKill, 0, credit, weapon, e.Id, e.X, e.Y, 0f, 1f, cause.Chain);
         _queue.RaiseFollowUp(cause, follow);
@@ -1321,6 +1455,9 @@ public sealed class World
             StateHash.Mix(ref h, e.Y);
             StateHash.Mix(ref h, e.Hp);
             StateHash.Mix(ref h, e.FrozenTicks);
+            StateHash.Mix(ref h, e.ShieldHp);
+            StateHash.Mix(ref h, e.ShieldSource);
+            StateHash.Mix(ref h, e.ShieldLockout);
             if (e.Behaviour != null)
                 foreach (Enemies.BehaviourState b in e.Behaviour)
                 {
@@ -1473,11 +1610,16 @@ public sealed class World
         public float ClaimY { get; private set; }
         public float ClaimSpeed { get; private set; }
 
-        public void Begin(int index)
+        private Enemies.IEnemyBehaviour? _behaviour;
+
+        public void Begin(int index, Enemies.IEnemyBehaviour? behaviour = null)
         {
             _index = index;
+            _behaviour = behaviour;
             Claim = MoveClaim.None;
         }
+
+        public void SetBehaviour(Enemies.IEnemyBehaviour behaviour) => _behaviour = behaviour;
 
         private ref EnemyState Me => ref CollectionsMarshal.AsSpan(world._enemies)[_index];
 
@@ -1557,7 +1699,98 @@ public sealed class World
             world._telegraphs[i] = t;
         }
 
-        public int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind)
+        public void DelayedBurst(float radius, int windupTicks, float damage, DamageKind kind)
+        {
+            int windup = Math.Max(windupTicks, world._content.Combat.TelegraphFloorTicks);
+            var t = new TelegraphState
+            {
+                Id = world._nextTelegraphId++, EnemyId = -1, Shape = TelegraphShape.Circle, X = Me.X, Y = Me.Y, DirX = 0f, DirY = 1f,
+                Length = radius, StartTick = world.Tick, ImpactTick = world.Tick + windup,
+            };
+            world._telegraphs.Add(t);
+            world._pendingBursts.Add((t.Id, damage, kind));
+            world._events.Add(new SimEvent(SimEventType.Telegraph, -1, Me.Id, Me.X, Me.Y, windup));
+        }
+
+        public float RayLength(float dirX, float dirY, float max)
+        {
+            float len = MathF.Sqrt(dirX * dirX + dirY * dirY);
+            if (len < 1e-6f) return max;
+            dirX /= len;
+            dirY /= len;
+            float lo = 0f, hi = max;
+            if (world._arena.ShotClear(Me.X, Me.Y, Me.X + dirX * max, Me.Y + dirY * max) && world._arena.InBounds(Me.X + dirX * max, Me.Y + dirY * max)) return max;
+            for (int i = 0; i < 16; i++) // bisect to the first blocker (0.001 u at 40 u)
+            {
+                float mid = (lo + hi) * 0.5f;
+                float ex = Me.X + dirX * mid, ey = Me.Y + dirY * mid;
+                if (world._arena.ShotClear(Me.X, Me.Y, ex, ey) && world._arena.InBounds(ex, ey)) lo = mid;
+                else hi = mid;
+            }
+            return lo;
+        }
+
+        public bool NearestAlly(out float x, out float y, out float distance)
+        {
+            float best = float.MaxValue;
+            x = y = 0f;
+            for (int i = 0; i < world._enemies.Count; i++)
+            {
+                EnemyState o = world._enemies[i];
+                if (i == _index || o.Dead || SharesBehaviour(o)) continue;
+                float dx = o.X - Me.X, dy = o.Y - Me.Y, d2 = dx * dx + dy * dy;
+                if (d2 >= best) continue;
+                best = d2;
+                x = o.X;
+                y = o.Y;
+            }
+            distance = best == float.MaxValue ? float.MaxValue : MathF.Sqrt(best);
+            return best != float.MaxValue;
+        }
+
+        private bool SharesBehaviour(in EnemyState o)
+        {
+            if (_behaviour == null) return false;
+            foreach (Enemies.CompiledBehaviour b in world._content.EnemyBehaviours(o.Def))
+                if (ReferenceEquals(b.Behaviour, _behaviour)) return true;
+            return false;
+        }
+
+        public int ShieldAllies(float radius, int maxTargets, float fraction, float min, float max, int lockoutTicks, float leash, string? priorityTag, string? excludeTag)
+        {
+            world._shieldLockoutDefault = lockoutTicks;
+            world._shieldLeash[Me.Id] = leash;
+            int already = 0;
+            var candidates = new List<(int Index, bool Priority, float MaxHp, float D2)>();
+            for (int i = 0; i < world._enemies.Count; i++)
+            {
+                EnemyState o = world._enemies[i];
+                if (o.ShieldSource == Me.Id && o.ShieldHp > 0f) already++;
+                if (i == _index || o.Dead || o.ShieldHp > 0f || o.ShieldLockout > 0 || SharesBehaviour(o)) continue;
+                string[] tags = world._content.EnemyList[o.Def].Tags;
+                if (excludeTag != null && Array.IndexOf(tags, excludeTag) >= 0) continue;
+                float dx = o.X - Me.X, dy = o.Y - Me.Y, d2 = dx * dx + dy * dy;
+                if (d2 > radius * radius) continue;
+                candidates.Add((i, priorityTag != null && Array.IndexOf(tags, priorityTag) >= 0, world._content.EnemyList[o.Def].Stats.Hp, d2));
+            }
+            candidates.Sort((a, b) => a.Priority != b.Priority ? (a.Priority ? -1 : 1)
+                                     : a.MaxHp != b.MaxHp ? b.MaxHp.CompareTo(a.MaxHp)
+                                     : a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Index.CompareTo(b.Index));
+            int added = 0;
+            Span<EnemyState> enemies = CollectionsMarshal.AsSpan(world._enemies);
+            foreach ((int index, _, float maxHp, _) in candidates)
+            {
+                if (already + added >= maxTargets) break;
+                ref EnemyState o = ref enemies[index];
+                o.ShieldMax = o.ShieldHp = Math.Clamp(maxHp * fraction, min, max);
+                o.ShieldSource = Me.Id;
+                o.ShieldAway = 0;
+                added++;
+            }
+            return added;
+        }
+
+        public int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind, float knockback = 0f)
         {
             int i = world.TelegraphIndex(telegraph);
             if (i < 0 || world.Tick < world._telegraphs[i].ImpactTick) return 0; // never before impact
@@ -1568,6 +1801,12 @@ public sealed class World
                 if (!world._active[p] || world._out[p] || !t.Contains(world._x[p], world._y[p], PlayerRadius)) continue;
                 if (!world._telegraphHits.Add(((long)t.Id << 4) | (uint)p)) continue; // once per telegraph
                 world.DamagePlayer(p, damage, Me.Id, kind);
+                if (knockback > 0f && !world._out[p])
+                {
+                    float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = MathF.Max(1e-4f, MathF.Sqrt(dx * dx + dy * dy));
+                    (float kx, float ky) = world._camera.ClampToWall(world.PlayerPositions(), p, world._x[p] + dx / d * knockback, world._y[p] + dy / d * knockback);
+                    (world._x[p], world._y[p]) = world._arena.Resolve(kx, ky, PlayerRadius);
+                }
                 hits++;
             }
             return hits;

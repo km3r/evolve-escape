@@ -1,0 +1,11 @@
+{
+  "id": "enemy/sentry",
+  "display": "Sentry",
+  "notes": "Spec: docs/design/content/enemies/sentry.md (Proposed). Anchored and solid; 30 f spin-up, then a 3-ray fan turning at most 60 deg/s.",
+  "threatCost": 6,
+  "stats": { "hp": 100, "armor": 5, "moveSpeed": 0, "radius": 0.7, "contactDamage": 0, "solid": true },
+  "behaviours": [
+    { "use": "behaviour/spread-fire", "params": { "windupTicks": 30, "rays": 3, "spreadDegrees": 20, "range": 8, "bulletSpeed": 9,
+      "damage": 5, "kind": "hit", "turnDegreesPerSecond": 60, "fireTicks": 60, "volleyIntervalTicks": 12, "recoveryTicks": 45, "cooldownTicks": 120 } }
+  ]
+}

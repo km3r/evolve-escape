@@ -170,5 +170,14 @@ public sealed class CorePlugins : IPluginModule
         registry.AddStatusLogic(new ChainLogic());
         registry.AddBehaviour(new Enemies.ChaseBehaviour());
         registry.AddBehaviour(new Enemies.LungeBehaviour());
+        registry.AddBehaviour(new Enemies.FuseBurstBehaviour());
+        registry.AddBehaviour(new Enemies.SweepBehaviour());
+        registry.AddBehaviour(new Enemies.KeepRangeBehaviour());
+        registry.AddBehaviour(new Enemies.BurstFireBehaviour());
+        registry.AddBehaviour(new Enemies.HoverEdgeBehaviour());
+        registry.AddBehaviour(new Enemies.SniperBehaviour());
+        registry.AddBehaviour(new Enemies.SpreadFireBehaviour());
+        registry.AddBehaviour(new Enemies.FollowAlliesBehaviour());
+        registry.AddBehaviour(new Enemies.ShieldProjectorBehaviour());
     }
 }

@@ -22,6 +22,15 @@ public class ContractTests
         ["status-logic/chain"] = "{\"radius\":3,\"damageShare\":0.3}",
         ["behaviour/chase"] = "{\"speedScale\":1}",
         ["behaviour/lunge"] = "{\"windupTicks\":36,\"damage\":12,\"kind\":\"hit\"}",
+        ["behaviour/fuse-burst"] = "{\"radius\":2.5,\"fuseTicks\":30,\"damage\":20,\"kind\":\"hit\"}",
+        ["behaviour/sweep"] = "{\"windupTicks\":42,\"damage\":25,\"kind\":\"hit\"}",
+        ["behaviour/keep-range"] = "{\"min\":5,\"max\":8}",
+        ["behaviour/burst-fire"] = "{\"windupTicks\":30,\"damage\":6,\"kind\":\"hit\"}",
+        ["behaviour/hover-edge"] = "{\"inset\":2.5}",
+        ["behaviour/sniper"] = "{\"damage\":25,\"kind\":\"hit\"}",
+        ["behaviour/spread-fire"] = "{\"windupTicks\":30,\"damage\":5,\"kind\":\"hit\"}",
+        ["behaviour/follow-allies"] = "{\"distance\":2.5}",
+        ["behaviour/shield-projector"] = "{\"radius\":5}",
     };
 
     private static PluginRegistry All => AddonContent.Plugins();

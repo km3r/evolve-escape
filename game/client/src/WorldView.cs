@@ -45,6 +45,7 @@ public sealed class WorldView
     private readonly StandardMaterial3D[] _aimDim = new StandardMaterial3D[SimConstants.MaxPlayers];
     private readonly Color[] _statusColor;
     private readonly Color[] _weaponCore;
+    private readonly float[] _enemyScale;
     private Node3D? _arena;
     private ArenaLayout? _arenaShown;
     private float _arenaW, _arenaD;
@@ -97,6 +98,8 @@ public sealed class WorldView
             ElementDef? el = tag != null ? content.ElementForTag(tag) : null;
             _statusColor[s] = el != null ? new Color(el.Color) : new Color(0.9f, 0.9f, 0.9f);
         }
+        _enemyScale = new float[content.EnemyList.Count];
+        for (int e = 0; e < _enemyScale.Length; e++) _enemyScale[e] = content.EnemyList[e].Stats.Radius / 0.4f;
         _weaponCore = new Color[content.WeaponList.Count];
         for (int w = 0; w < _weaponCore.Length; w++)
             _weaponCore[w] = content.WeaponElement(w) is ElementDef el ? new Color(el.Color) : NeutralCore;
@@ -194,6 +197,7 @@ public sealed class WorldView
         RenderZones(world);
         RenderTelegraphs(world);
         RenderEnemyBullets(world, alpha);
+        RenderShields(world, alpha);
         UpdateCamera(world, delta);
     }
 
@@ -331,6 +335,50 @@ public sealed class WorldView
         }
         if (_bulletCap > 0) RenderingServer.MultimeshSetBuffer(_bulletMM.GetRid(), _bulletBuf);
         _bulletMM.VisibleInstanceCount = n;
+    }
+
+    private MultiMesh? _shieldMM;
+    private float[] _shieldBuf = [];
+    private int _shieldCap;
+
+    /// <summary>Enemy bubble shields: a pale white-blue see-through sphere (style guide §9 "Shield"), fading as it drains.</summary>
+    private void RenderShields(World w, float a)
+    {
+        if (_shieldMM == null)
+        {
+            var mesh = new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 12, Rings = 6 };
+            mesh.Material = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(0.8f, 0.9f, 1f, 0.28f),
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                RimEnabled = true,
+                VertexColorUseAsAlbedo = false,
+            };
+            _shieldMM = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, CustomAabb = new Aabb(new Vector3(-60f, -2f, -45f), new Vector3(120f, 6f, 90f)) };
+            _root.AddChild(new MultiMeshInstance3D { Multimesh = _shieldMM, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        }
+        ReadOnlySpan<EnemyState> enemies = w.Enemies;
+        int n = 0;
+        foreach (EnemyState e in enemies) if (e.ShieldHp > 0f) n++;
+        if (n > _shieldCap)
+        {
+            _shieldCap = NextPow2(n);
+            _shieldMM.InstanceCount = _shieldCap;
+            _shieldBuf = new float[_shieldCap * 12];
+        }
+        int k = 0;
+        foreach (EnemyState e in enemies)
+        {
+            if (e.ShieldHp <= 0f) continue;
+            float r = _enemyScale[e.Def] * 0.4f * 1.45f;
+            int o = k++ * 12;
+            _shieldBuf[o + 0] = r; _shieldBuf[o + 1] = 0f; _shieldBuf[o + 2] = 0f; _shieldBuf[o + 3] = Lerp(e.PrevX, e.X, a);
+            _shieldBuf[o + 4] = 0f; _shieldBuf[o + 5] = r; _shieldBuf[o + 6] = 0f; _shieldBuf[o + 7] = EnemyHeight * _enemyScale[e.Def];
+            _shieldBuf[o + 8] = 0f; _shieldBuf[o + 9] = 0f; _shieldBuf[o + 10] = r; _shieldBuf[o + 11] = -Lerp(e.PrevY, e.Y, a);
+        }
+        if (_shieldCap > 0) RenderingServer.MultimeshSetBuffer(_shieldMM.GetRid(), _shieldBuf);
+        _shieldMM.VisibleInstanceCount = n;
     }
 
     /// <summary>Visible enemy bullets (engine self-test).</summary>
@@ -519,10 +567,11 @@ public sealed class WorldView
             }
 
             int o = i * EnemyStride;
-            // Basis columns: X = (fz, 0, -fx), Y = up, Z = forward (fx, 0, fz); written row by row.
-            b[o + 0] = fz; b[o + 1] = 0f; b[o + 2] = fx; b[o + 3] = cx;
-            b[o + 4] = 0f; b[o + 5] = 1f; b[o + 6] = 0f; b[o + 7] = EnemyHeight;
-            b[o + 8] = -fx; b[o + 9] = 0f; b[o + 10] = fz; b[o + 11] = -cy;
+            float sc = _enemyScale[e.Def]; // the mesh is radius 0.4; scale to the enemy's own radius
+            // Basis columns: X = (fz, 0, -fx), Y = up, Z = forward (fx, 0, fz), all scaled; written row by row.
+            b[o + 0] = fz * sc; b[o + 1] = 0f; b[o + 2] = fx * sc; b[o + 3] = cx;
+            b[o + 4] = 0f; b[o + 5] = sc; b[o + 6] = 0f; b[o + 7] = EnemyHeight * sc;
+            b[o + 8] = -fx * sc; b[o + 9] = 0f; b[o + 10] = fz * sc; b[o + 11] = -cy;
             if (e.FrozenTicks > 0)
             {
                 // Freeze: a pale ice shell (style guide §5), full strength; the walk cycle stops with AnimTicks.

@@ -147,7 +147,21 @@ public static class PluginContracts
         }
         public bool TelegraphReady(int telegraph) => _impact.TryGetValue(telegraph, out int at) && Tick >= at;
         public void MoveTelegraph(int telegraph, float x, float y, float dirX, float dirY) => Calls.Add($"{Tick} retarget {telegraph}");
-        public int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind)
+        public void DelayedBurst(float radius, int windupTicks, float damage, DamageKind kind) => Calls.Add($"{Tick} burst {radius} {windupTicks}");
+        public float RayLength(float dirX, float dirY, float max) => max;
+        public bool NearestAlly(out float x, out float y, out float distance)
+        {
+            x = 1f;
+            y = 1f;
+            distance = 1.414f;
+            return true;
+        }
+        public int ShieldAllies(float radius, int maxTargets, float fraction, float min, float max, int lockoutTicks, float leash, string? priorityTag, string? excludeTag)
+        {
+            Calls.Add($"{Tick} shield {radius} {maxTargets}");
+            return 0;
+        }
+        public int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind, float knockback = 0f)
         {
             if (!TelegraphReady(telegraph)) EarlyHits++;
             Calls.Add($"{Tick} hit {telegraph} {damage} {kind}");

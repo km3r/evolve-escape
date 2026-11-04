@@ -57,10 +57,24 @@ public interface IEnemyContext
     void MoveTelegraph(int telegraph, float x, float y, float dirX, float dirY);
 
     /// <summary>
-    /// Damage every living player inside the telegraph's shape, each at most once per telegraph. Does nothing before
-    /// impact. Returns how many were hit.
+    /// Damage every living player inside the telegraph's shape, each at most once per telegraph, pushing them
+    /// <paramref name="knockback"/> units away from its origin. Does nothing before impact. Returns how many were hit.
     /// </summary>
-    int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind);
+    int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind, float knockback = 0f);
+
+    /// <summary>
+    /// A burst that outlives the enemy: a circle telegraph at its position now, and the hit at impact (death bursts).
+    /// </summary>
+    void DelayedBurst(float radius, int windupTicks, float damage, DamageKind kind);
+
+    /// <summary>Distance from the enemy along a direction to the first wall that stops shots (at most <paramref name="max"/>).</summary>
+    float RayLength(float dirX, float dirY, float max);
+
+    /// <summary>Nearest other living enemy that doesn't share the running behaviour; false if none.</summary>
+    bool NearestAlly(out float x, out float y, out float distance);
+
+    /// <summary>Bubble up to <paramref name="maxTargets"/> nearby enemies (see <c>behaviour/shield-projector</c>). Returns how many.</summary>
+    int ShieldAllies(float radius, int maxTargets, float fraction, float min, float max, int lockoutTicks, float leash, string? priorityTag, string? excludeTag);
 
     /// <summary>Fire an enemy bullet; only from a telegraph that has reached impact. Bullets hurt players and stop at walls.</summary>
     void FireBullet(int telegraph, float dirX, float dirY, float speed, float damage, int lifeTicks, DamageKind kind, float radius = 0.2f);
@@ -86,6 +100,9 @@ public interface IEnemyBehaviour
     IEnumerable<int> WindupTicks(object parameters);
 
     void Tick(object parameters, ref BehaviourState state, IEnemyContext context);
+
+    /// <summary>The enemy has just been killed (by players or itself); last chance for death effects.</summary>
+    void OnKilled(object parameters, ref BehaviourState state, IEnemyContext context);
 }
 
 public abstract class EnemyBehaviour<TParams> : IEnemyBehaviour where TParams : class
@@ -95,6 +112,8 @@ public abstract class EnemyBehaviour<TParams> : IEnemyBehaviour where TParams : 
     void IEnemyBehaviour.Validate(object parameters, ParamValidation validation) => Validate((TParams)parameters, validation);
     IEnumerable<int> IEnemyBehaviour.WindupTicks(object parameters) => WindupTicks((TParams)parameters);
     void IEnemyBehaviour.Tick(object parameters, ref BehaviourState state, IEnemyContext context) => Tick((TParams)parameters, ref state, context);
+    void IEnemyBehaviour.OnKilled(object parameters, ref BehaviourState state, IEnemyContext context) => OnKilled((TParams)parameters, ref state, context);
+    protected virtual void OnKilled(TParams parameters, ref BehaviourState state, IEnemyContext context) { }
     protected virtual void Validate(TParams parameters, ParamValidation validation) { }
     protected virtual IEnumerable<int> WindupTicks(TParams parameters) => [];
     protected abstract void Tick(TParams parameters, ref BehaviourState state, IEnemyContext context);

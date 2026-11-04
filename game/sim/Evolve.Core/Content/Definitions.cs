@@ -107,6 +107,8 @@ public sealed record EnemyStatsDef
     public float Armor { get; init; }
     /// <summary>Contact damage repeats at most this often (per enemy).</summary>
     public float ContactCooldownSeconds { get; init; } = 0.5f;
+    /// <summary>Solid enemies block player movement (Sentry).</summary>
+    public bool Solid { get; init; }
 }
 
 // ---------------------------------------------------------------- stats, modifiers, items (M0 Issue 7)
