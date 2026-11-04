@@ -111,6 +111,7 @@ public partial class Main : Node3D
         _hud.Position = new Vector2(64, 104); // below the P1 corner panel (two lines since M2)
         _panels = new PlayerPanels(this);
         _breaks = new BreakPanels(this);
+        _breaks.Sections.Add(BreakSections.Picks);
         _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);
         _console = new ConsoleView(this, RunConsole);
         _viewportRid = GetViewport().GetViewportRid();
@@ -259,7 +260,7 @@ public partial class Main : Node3D
     private void UpdateBreak(double delta)
     {
         if (_session == null) return;
-        if (_mode == Mode.Demo && _session.World.Run?.BreakTicks > 2 * SimConstants.TickRate) BotBreak.Act(_session); // 2 s so screenshots see the panel
+        if (_mode == Mode.Demo && _session.World.Run?.BreakTicks > 4 * SimConstants.TickRate) BotBreak.Act(_session); // 4 s so screenshots see the panel
         _breaks.Update(_session.World, delta, slot => _mode == Mode.Demo ? (0, false, false) : _input.MenuNav(slot), c => _session.Act(c));
     }
 

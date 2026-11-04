@@ -18,6 +18,9 @@ public static class BotBreak
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if ((slotMask & (1 << p)) == 0 || !w.IsActive(p) || w.IsReady(p)) continue;
+            // Take every pick on offer (the first card for now; Issue 16 adds real policies), then ready up.
+            for (int guard = 0; guard < 64 && w.CurrentOffer(p) is PickOffer offer && offer.Kind == PickKind.Stat; guard++)
+                if (!session.Act(new BreakCommand(p, "action/pick", Index: 0)).Ok) break;
             session.Act(new BreakCommand(p, "action/ready"));
         }
     }

@@ -1,0 +1,28 @@
+{
+  "notes": "M2 Issue 4: odd-level stat cards, from docs/design/content/economy-m2.md \u00a78 (Proposed). Percent stats are fractions. 3 cards per offer, no duplicate stats in a roll; tier odds by level; lean x2 for the listed characters.",
+  "cardsPerOffer": 3,
+  "tierOdds": [{"fromLevel": 1, "weights": [80, 20, 0]}, {"fromLevel": 7, "weights": [50, 40, 10]}, {"fromLevel": 14, "weights": [25, 50, 25]}],
+  "leanMultiplier": 2.0,
+  "cards": [
+    {"stat": "stat/max-hp", "values": [5, 8, 12], "lean": ["character/bulwark"]},
+    {"stat": "stat/hp-regen", "values": [0.2, 0.35, 0.5]},
+    {"stat": "stat/lifesteal", "values": [0.01, 0.02, 0.03]},
+    {"stat": "stat/armor", "values": [1, 2, 3], "lean": ["character/bulwark"]},
+    {"stat": "stat/dodge", "values": [0.03, 0.05, 0.08]},
+    {"stat": "stat/damage", "values": [0.05, 0.08, 0.12], "op": "increased"},
+    {"stat": "stat/firearm-damage", "values": [0.08, 0.12, 0.18]},
+    {"stat": "stat/melee-damage", "values": [0.08, 0.12, 0.18]},
+    {"stat": "stat/bio-damage", "values": [0.08, 0.12, 0.18]},
+    {"stat": "stat/tech-damage", "values": [0.08, 0.12, 0.18]},
+    {"stat": "stat/attack-speed", "values": [0.05, 0.08, 0.12], "lean": ["character/overclocked"]},
+    {"stat": "stat/crit-chance", "values": [0.03, 0.05, 0.08]},
+    {"stat": "stat/range", "values": [0.08, 0.12, 0.18]},
+    {"stat": "stat/move-speed", "values": [0.03, 0.05, 0.08]},
+    {"stat": "stat/dash-cooldown", "values": [0.05, 0.08, 0.12]},
+    {"stat": "stat/freeze-duration", "values": [0.08, 0.12, 0.18], "lean": ["character/cryo-failure"]},
+    {"stat": "stat/luck", "values": [5, 10, 15]},
+    {"stat": "stat/pickup-range", "values": [0.15, 0.25, 0.4]},
+    {"stat": "stat/support-power", "values": [0.08, 0.12, 0.18]},
+    {"stat": "stat/threat", "values": [0.15, 0.25, 0.4], "lean": ["character/bulwark"]}
+  ]
+}

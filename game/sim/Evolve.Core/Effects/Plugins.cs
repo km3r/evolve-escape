@@ -204,6 +204,8 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.FollowAlliesBehaviour());
         registry.AddBehaviour(new Enemies.ShieldProjectorBehaviour());
         registry.AddBreakAction(new Runs.ReadyAction());
+        registry.AddBreakAction(new Runs.PickAction());
+        registry.AddBreakAction(new Runs.RerollPickAction());
         registry.AddDelivery(new Weapons.ProjectileDelivery());
         registry.AddDelivery(new Weapons.BeamDelivery());
         registry.AddDelivery(new Weapons.LobDelivery());

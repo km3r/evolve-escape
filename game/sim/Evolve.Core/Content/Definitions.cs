@@ -668,7 +668,53 @@ public sealed record ProgressionRulesDef
     public float MagnetSpeed { get; init; } = 9f;
     /// <summary>Past this many drops on the floor, new currency goes into the oldest drop.</summary>
     public int MaxFloorPickups { get; init; } = 150;
+    /// <summary>Reroll costs for picks and the shop (economy-m2.md §5).</summary>
+    public RerollRulesDef Rerolls { get; init; } = new();
     public string? Notes { get; init; }
+}
+
+/// <summary>
+/// Reroll cost of the k-th reroll in one break: <c>factor × (base + perWave × (w − 1)) × (1 + step × k)</c>, at least
+/// <c>min</c>; the shop, stat picks and mutation picks keep separate counters that reset every break.
+/// </summary>
+public sealed record RerollRulesDef
+{
+    public float Base { get; init; } = 3f;
+    public float PerWave { get; init; } = 0.5f;
+    public float Step { get; init; } = 0.5f;
+    public float ShopFactor { get; init; } = 1f;
+    public float StatPickFactor { get; init; } = 0.5f;
+    public float MutationPickFactor { get; init; } = 1.5f;
+    public int Min { get; init; } = 1;
+}
+
+/// <summary><c>registries/stat-picks.json</c>: the odd-level stat cards (economy-m2.md §8). Later packs replace it.</summary>
+public sealed record StatPickPoolDef
+{
+    public int CardsPerOffer { get; init; } = 3;
+    /// <summary>Tier I/II/III weights by the pick's level; the last entry whose <c>fromLevel</c> is reached applies.</summary>
+    public TierOddsDef[] TierOdds { get; init; } = [new TierOddsDef { FromLevel = 1, Weights = [80, 20, 0] }];
+    /// <summary>Cards that lean toward the player's character weigh this much more.</summary>
+    public float LeanMultiplier { get; init; } = 2f;
+    public StatPickCardDef[] Cards { get; init; } = [];
+    public string? Notes { get; init; }
+}
+
+public sealed record TierOddsDef
+{
+    public required int FromLevel { get; init; }
+    public required int[] Weights { get; init; }
+}
+
+/// <summary>One stat card: the stat, its value at tiers I–III (fractions for percent stats), the modifier op, lean.</summary>
+public sealed record StatPickCardDef
+{
+    public required string Stat { get; init; }
+    public required float[] Values { get; init; }
+    public ModifierOp Op { get; init; } = ModifierOp.Flat;
+    public float Weight { get; init; } = 1f;
+    /// <summary>Character IDs this card leans toward.</summary>
+    public string[] Lean { get; init; } = [];
 }
 
 // ---------------------------------------------------------------- runs (M2 Issue 2)

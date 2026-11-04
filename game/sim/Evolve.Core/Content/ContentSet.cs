@@ -138,6 +138,11 @@ public sealed class ContentSet
 
     internal void SetProgression(ProgressionRulesDef rules) => Progression = rules;
 
+    /// <summary>The odd-level stat cards (<c>registries/stat-picks.json</c>, M2).</summary>
+    public StatPickPoolDef StatPicks { get; private set; } = new();
+
+    internal void SetStatPicks(StatPickPoolDef pool) => StatPicks = pool;
+
     internal void SetRuns(RunDef[] runs)
     {
         RunList = runs;

@@ -45,6 +45,8 @@ Overriding base content from another pack: the same `id` plus `"override": true`
 | Branch reward, wave modifier, difficulty | `registries/branch-rewards.json` etc. | ADR-0003 §2 | TBD: M3–M4 |
 | Camera rules | `registries/camera.json` | pitch, min/max size, margin, wall inset | One per game; a later pack replaces it |
 | Aiming rules | `registries/combat.json` | `aimFallbackRate`, `aimGraceTicks`, `aimDeadzone` | One per game; a later pack replaces it. Effects that are unique to hand-aiming use `"if": { "aimed": true }` |
+| Progression rules (M2) | `registries/progression.json` | `xpPerThreat`, `currencyPerThreat`, `xpMultiplier`/`currencyMultiplier` (1–4P), `levelXpBase`/`levelXpStep`, pickup radii, `rerolls` (base, perWave, step, shop/stat/mutation factors) | One per game; a later pack replaces it. Enemies may set `xp`/`currency` to override the per-threat rate |
+| Stat-pick pool (M2) | `registries/stat-picks.json` | `cards` (`stat`, `values` I–III, `op`, `weight`, `lean` character IDs), `tierOdds` (by `fromLevel`), `leanMultiplier`, `cardsPerOffer` | A new stat card is one line; a later pack replaces the pool |
 
 ## New mechanics (one plug-in class + data)
 

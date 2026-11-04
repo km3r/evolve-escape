@@ -93,6 +93,8 @@ public static class ContentLoader
         var camera = new CameraRulesDef();
         var combat = new CombatRulesDef();
         var progression = new ProgressionRulesDef();
+        var statPicks = new StatPickPoolDef();
+        string statPicksFile = "registries/stat-picks.json";
         var loadedPacks = new List<string>();
 
         // Pass 1: packs, registries and raw content.
@@ -158,6 +160,13 @@ public static class ContentLoader
             {
                 progression = pr; // later packs replace it
                 ValidateProgression(pr, Rel(root, progressionPath), report);
+            }
+
+            string statPicksPath = Path.Combine(packDir, "registries", "stat-picks.json");
+            if (File.Exists(statPicksPath) && Read<StatPickPoolDef>(statPicksPath, root, report) is StatPickPoolDef sp)
+            {
+                statPicks = sp; // later packs replace it
+                statPicksFile = Rel(root, statPicksPath);
             }
 
             string cameraPath = Path.Combine(packDir, "registries", "camera.json");
@@ -284,6 +293,7 @@ public static class ContentLoader
         if (!tags.Contains(combat.EliteTag)) report.Error("registries/combat.json", "eliteTag", $"unknown tag '{combat.EliteTag}'");
         foreach (CharacterDef c in characters.Values) ValidateCharacter(c, characterFiles[c.Id], tags, stats, weapons, elements, report);
         foreach (RunDef r in runs.Values) ValidateRun(r, runFiles[r.Id], waves, arenas, report);
+        ValidateStatPicks(statPicks, statPicksFile, stats, characters, report);
 
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
@@ -293,6 +303,7 @@ public static class ContentLoader
         set.SetEliteTraits(traits.Values.ToArray());
         set.SetRuns(runs.Values.ToArray());
         set.SetProgression(progression);
+        set.SetStatPicks(statPicks);
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
@@ -802,6 +813,24 @@ public static class ContentLoader
         if (!(r.CollectRadius > 0f) || r.MagnetRadius < r.CollectRadius || r.MagnetSpeed < 0f) report.Error(file, "magnetRadius", "collectRadius > 0, magnetRadius >= collectRadius, magnetSpeed >= 0");
         if (r.MaxFloorPickups < 1) report.Error(file, "maxFloorPickups", "must be >= 1");
         if (r.XpPerThreat < 0f || r.CurrencyPerThreat < 0f || r.EliteRewardMultiplier < 0f) report.Error(file, "xpPerThreat", "rewards must be >= 0");
+    }
+
+    private static void ValidateStatPicks(StatPickPoolDef pool, string file, Stats.StatRegistry stats, SortedDictionary<string, CharacterDef> characters, ValidationReport report)
+    {
+        if (pool.CardsPerOffer < 1) report.Error(file, "cardsPerOffer", "must be >= 1");
+        if (pool.TierOdds.Length == 0 || pool.TierOdds.Any(t => t.Weights.Length != 3 || t.Weights.Any(w => w < 0) || t.Weights.Sum() <= 0))
+            report.Error(file, "tierOdds", "each entry needs 3 weights >= 0, not all 0");
+        for (int i = 0; i < pool.Cards.Length; i++)
+        {
+            StatPickCardDef c = pool.Cards[i];
+            if (!stats.Contains(c.Stat)) report.Error(file, $"cards[{i}].stat", $"unknown stat '{c.Stat}'");
+            if (c.Values.Length != 3) report.Error(file, $"cards[{i}].values", "needs 3 values (tiers I-III)");
+            if (!(c.Weight > 0f)) report.Error(file, $"cards[{i}].weight", "must be > 0");
+            foreach (string l in c.Lean)
+                if (!characters.ContainsKey(l)) report.Error(file, $"cards[{i}].lean", $"unknown character '{l}'");
+        }
+        if (pool.Cards.Length > 0 && pool.Cards.Length < pool.CardsPerOffer)
+            report.Error(file, "cards", $"needs at least {pool.CardsPerOffer} cards (no duplicate stats in a roll)");
     }
 
     private static void ValidateRun(RunDef r, string file, SortedDictionary<string, WaveDef> waves, SortedDictionary<string, ArenaDef> arenas, ValidationReport report)

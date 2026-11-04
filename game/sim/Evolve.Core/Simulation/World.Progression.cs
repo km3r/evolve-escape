@@ -72,6 +72,7 @@ public sealed partial class World
             _picks[slot].Add(new PendingPick(_level[slot], _level[slot] % 2 == 1 ? PickKind.Stat : PickKind.Mutation));
             _events.Add(new SimEvent(SimEventType.LevelUp, slot, _level[slot], _x[slot], _y[slot], _level[slot]));
         }
+        RefreshOffer(slot); // levels gained during a break (debug) get an offer at once
     }
 
     /// <summary>Remove a taken pick (the first pending one of that kind). False if there is none.</summary>

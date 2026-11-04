@@ -31,6 +31,20 @@ public interface IBreakAction
     ActionResult Run(World world, in BreakCommand command);
 }
 
+/// <summary><c>action/pick</c>: take card <c>Index</c> of the player's current level-up offer (M2 Issue 4).</summary>
+public sealed class PickAction : IBreakAction
+{
+    public string Id => "action/pick";
+    public ActionResult Run(World world, in BreakCommand c) => world.TakeOffer(c.Slot, c.Index);
+}
+
+/// <summary><c>action/reroll-pick</c>: pay to reroll the current level-up offer; the cost rises with each reroll this break.</summary>
+public sealed class RerollPickAction : IBreakAction
+{
+    public string Id => "action/reroll-pick";
+    public ActionResult Run(World world, in BreakCommand c) => world.RerollOffer(c.Slot);
+}
+
 /// <summary><c>action/ready</c>: this player is done with the break (Index 0 = not ready again).</summary>
 public sealed class ReadyAction : IBreakAction
 {

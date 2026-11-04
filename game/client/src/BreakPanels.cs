@@ -87,7 +87,8 @@ public sealed class BreakPanels
                 text.AppendLine(mark + e.Label + (e.Enabled ? "" : "  (unavailable)"));
             }
             if (_time < _message[p].Until) text.AppendLine().AppendLine(_message[p].Text);
-            _labels[p].Text = text.ToString();
+            _labels[p].Text = text.ToString().Replace("\r\n", "\n"); // Godot treats '\r' as a line break too
+            _backs[p].Size = new Vector2(560, _labels[p].GetMinimumSize().Y + 24); // fit the text
         }
     }
 

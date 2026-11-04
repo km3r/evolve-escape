@@ -20,5 +20,14 @@
   "collectRadius": 0.9,
   "magnetRadius": 3.0,
   "magnetSpeed": 9.0,
-  "maxFloorPickups": 150
+  "maxFloorPickups": 150,
+  "rerolls": {
+    "base": 3,
+    "perWave": 0.5,
+    "step": 0.5,
+    "shopFactor": 1.0,
+    "statPickFactor": 0.5,
+    "mutationPickFactor": 1.5,
+    "min": 1
+  }
 }
