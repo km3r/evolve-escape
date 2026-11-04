@@ -3,6 +3,6 @@
   "model": "res://art/weapons/wpn_railgun.glb",
   "scale": 1.6,
   "yOffset": 0,
-  "yawDegrees": -90,
-  "notes": "AI blockout, 'very simple chunky' brief (concept run 20261104-140214 seed 4001, mesh run 20261104-140556), 600 tris, not yet cleaned up; licenses.md review notes. Barrel along -X; yaw -90 points it along the aim; x1.6 so it reads at max zoom."
+  "yawDegrees": 90,
+  "notes": "AI blockout, 'very simple chunky' brief (concept run 20261104-140214 seed 4001, mesh run 20261104-140556), 600 tris, not yet cleaned up; licenses.md review notes. Barrel along +X in the mesh; yaw 90 points it along the aim; x1.6 so it reads at max zoom."
 }
