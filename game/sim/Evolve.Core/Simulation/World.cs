@@ -96,6 +96,8 @@ public struct ProjectileState
     public int Pierce;
     /// <summary>The last enemy it hit (a piercing shot never hits the same one twice in a row).</summary>
     public int LastHit;
+    /// <summary>The owner's loadout slot that fired it (tier damage, M2); -1 = none (debug shots).</summary>
+    public int Slot;
     internal bool Dead;
 }
 
@@ -104,7 +106,7 @@ public struct LobState
 {
     public float FromX, FromY, ToX, ToY;
     public int Elapsed, Duration;
-    public int Owner, Weapon;
+    public int Owner, Weapon, Slot;
     public bool Aimed;
     internal Weapons.LobLanding Landing;
     public readonly float Progress => Duration <= 0 ? 1f : Elapsed / (float)Duration;
@@ -760,7 +762,7 @@ public sealed partial class World
         _projectiles.Add(new ProjectileState
         {
             X = x, Y = y, PrevX = x, PrevY = y, VX = vx, VY = vy,
-            Life = Math.Max(1, lifeTicks), Owner = owner, Weapon = _content.WeaponIndex(weaponId), LastHit = -1,
+            Life = Math.Max(1, lifeTicks), Owner = owner, Weapon = _content.WeaponIndex(weaponId), LastHit = -1, Slot = -1,
         });
     }
 
@@ -1752,7 +1754,7 @@ public sealed partial class World
             int j = BruteForceCollisions ? FirstHitBruteForce(enemies, pr.X, pr.Y) : FirstHit(enemies, pr.X, pr.Y);
             if (j >= 0 && enemies[j].Id != pr.LastHit)
             {
-                HitEnemyAt(j, pr.Owner, pr.Weapon, pr.Aimed, 1f, 0, pr.X, pr.Y);
+                HitEnemyAt(j, pr.Owner, pr.Weapon, pr.Aimed, TierDamage(pr.Owner, pr.Slot), 0, pr.X, pr.Y);
                 pr.LastHit = enemies[j].Id;
                 if (pr.Pierce-- <= 0) pr.Dead = true;
             }
@@ -1823,7 +1825,7 @@ public sealed partial class World
                 AddWeaponZone(l.Owner, l.Weapon, l.ToX, l.ToY, l.Landing.CloudRadius, l.Landing.CloudSeconds, l.Landing.CloudDamagePerTick, l.Landing.CloudCap, 0);
                 continue;
             }
-            _weaponRunner.Begin(l.Owner, 0, l.Weapon, 0f, l.Aimed, 0f, 0f);
+            _weaponRunner.Begin(l.Owner, l.Slot, l.Weapon, 0f, l.Aimed, 0f, 0f);
             _weaponRunner.HitCircle(l.ToX, l.ToY, l.Landing.BurstRadius, l.Landing.DamageScale, l.Landing.CoreRadius, l.Landing.CoreExtraStacks);
         }
     }
@@ -1951,16 +1953,19 @@ public sealed partial class World
             {
                 X = x, Y = y, PrevX = x, PrevY = y, VX = dirX * speed, VY = dirY * speed,
                 Life = (int)MathF.Ceiling(Range / speed * SimConstants.TickRate),
-                Owner = Owner, Weapon = Weapon, Aimed = ByHand, Pierce = pierce, LastHit = -1,
+                Owner = Owner, Weapon = Weapon, Aimed = ByHand, Pierce = pierce, LastHit = -1, Slot = _slot,
             });
         }
+
+        /// <summary>The firing slot's tier on the shared damage curve (M2 Issue 10).</summary>
+        private float TierScale => world.TierDamage(Owner, _slot);
 
         public float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0)
         {
             if (!world._enemyIndexById.TryGetValue(enemyId, out int i)) return 0f;
             EnemyState e = world._enemies[i];
             world._events.Add(new SimEvent(SimEventType.Attack, Owner, enemyId, X, Y, 0f, Weapon, e.X, e.Y));
-            return world.HitEnemyAt(i, Owner, Weapon, ByHand, damageScale, extraStatusStacks, e.X, e.Y);
+            return world.HitEnemyAt(i, Owner, Weapon, ByHand, damageScale * TierScale, extraStatusStacks, e.X, e.Y);
         }
 
         public int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f)
@@ -1982,7 +1987,7 @@ public sealed partial class World
             int n = Math.Min(maxTargets, hits.Count);
             float endAlong = n > 0 && n == maxTargets ? hits[n - 1].Along : reach;
             world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, 0f, Weapon, X + dirX * endAlong, Y + dirY * endAlong));
-            for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y);
+            for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale * TierScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y);
             return n;
         }
 
@@ -2004,7 +2009,7 @@ public sealed partial class World
             hits.Sort((a, b) => a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Index.CompareTo(b.Index));
             world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, halfAngleRadians, Weapon, X + dirX * range, Y + dirY * range));
             int n = Math.Min(maxTargets, hits.Count);
-            for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y);
+            for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale * TierScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y);
             return n;
         }
 
@@ -2020,7 +2025,7 @@ public sealed partial class World
                 hits.Add((i, coreRadius > 0f && d2 <= coreRadius * coreRadius ? coreExtraStacks : 0));
             }
             world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, x, y, -radius, Weapon, x, y)); // negative amount = a burst ring
-            foreach ((int i, int extra) in hits) world.HitEnemyAt(i, Owner, Weapon, ByHand, damageScale, extra, world._enemies[i].X, world._enemies[i].Y);
+            foreach ((int i, int extra) in hits) world.HitEnemyAt(i, Owner, Weapon, ByHand, damageScale * TierScale, extra, world._enemies[i].X, world._enemies[i].Y);
             return hits.Count;
         }
 
@@ -2031,12 +2036,12 @@ public sealed partial class World
             world._lobs.Add(new LobState
             {
                 FromX = X, FromY = Y, ToX = tx, ToY = ty, Duration = Math.Max(6, (int)MathF.Round(d / MathF.Max(1f, speed) * SimConstants.TickRate)),
-                Owner = Owner, Weapon = Weapon, Aimed = ByHand, Landing = landing,
+                Owner = Owner, Weapon = Weapon, Aimed = ByHand, Landing = landing, Slot = _slot,
             });
         }
 
         public void Zone(float x, float y, float radius, float seconds, float damagePerTick, int cap, int intervalTicks = 0) =>
-            world.AddWeaponZone(Owner, Weapon, x, y, radius, seconds, damagePerTick, cap, _slot);
+            world.AddWeaponZone(Owner, Weapon, x, y, radius, seconds, damagePerTick * TierScale, cap, _slot);
 
         public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap)
         {

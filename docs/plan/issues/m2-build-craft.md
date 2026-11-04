@@ -21,7 +21,7 @@ Order = dependency order. M2 is solo, but every system works for 1–4 slots (pe
 | 7 | Strains + set bonuses | AFK | 5, 6 | Not started |
 | 8 | Shop: buy, sell, reroll, lock | AFK | 2, 3 | **Done** 2026-11-04 (`registries/shop.json` (economy-m2.md §2–3): 4 cards per player per break on the player's RNG stream, ~1 in 3 an item, weapon tier odds by wave, 7%/wave inflation, no duplicate cards; `WeaponSlot.Tier`; `action/buy` (no slot / can't hold / can't afford reasons), `action/sell` (40%, never the last weapon), `action/reroll-shop` (rising, per-break counter), `action/lock` (keeps card and price across rerolls and breaks); banned families not stocked; weapons `inShop`; client shop section with X / L to lock and a scrolling panel) |
 | 9 | Shop items | AFK | 1, 8 | Not started |
-| 10 | Combine: same weapon → tier up | AFK | 8 | Not started |
+| 10 | Combine: same weapon → tier up | AFK | 8 | **Done** 2026-11-04 (shared tier damage curve ×1.0/1.5/2.2/3.0 in `registries/combat.json` (`tierDamage`), per-weapon `tierDamage` override for count scalers; shots carry their loadout slot so a T1 and T2 copy hit differently (projectiles, lobs, mines, zones, instant hits); `action/combine` (free, two copies at the same tier → one tier higher, slot freed; tier 4 and no-twin fail with reasons); sell value follows the tier; client combine entries. Not yet: per-tier count scalers (pierce, arcs, saws) — per-weapon data when balance sets them) |
 | 11 | Fusion: recipes, fee, tier-2 gate, one Evolved weapon | AFK | 10 | Not started |
 | 12 | The other five Evolved weapons | AFK | 1, 11 | Not started |
 | 13 | Recipe hints + discovery | AFK | 11 | Not started |

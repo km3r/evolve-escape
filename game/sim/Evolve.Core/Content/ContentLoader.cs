@@ -981,6 +981,7 @@ public static class ContentLoader
         if (w.Tags.Contains(EngineTags.ModeHybrid) && !evolved) report.Error(file, "tags", "mode:hybrid is only allowed on tier:evolved weapons");
 
         if (w.Stats.Damage <= 0) report.Error(file, "stats.damage", "must be > 0");
+        if (w.TierDamage != null && (w.TierDamage.Length != 4 || w.TierDamage.Any(t => !(t > 0f)))) report.Error(file, "tierDamage", "needs 4 values > 0 (T1-T4)");
         if (w.Stats.AttacksPerSecond <= 0) report.Error(file, "stats.attacksPerSecond", "must be > 0");
         if (w.Stats.Range <= 0) report.Error(file, "stats.range", "must be > 0");
         if (w.Stats.ProjectileSpeed <= 0) report.Error(file, "stats.projectileSpeed", "must be > 0");

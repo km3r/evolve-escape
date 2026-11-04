@@ -73,6 +73,13 @@ public sealed class LockAction : IBreakAction
     public ActionResult Run(World world, in BreakCommand c) => world.ToggleLock(c.Slot, c.Index);
 }
 
+/// <summary><c>action/combine</c>: combine the weapon at loadout index <c>Index</c> with its twin into one tier higher (M2 Issue 10).</summary>
+public sealed class CombineAction : IBreakAction
+{
+    public string Id => "action/combine";
+    public ActionResult Run(World world, in BreakCommand c) => world.Combine(c.Slot, c.Index);
+}
+
 /// <summary><c>action/ready</c>: this player is done with the break (Index 0 = not ready again).</summary>
 public sealed class ReadyAction : IBreakAction
 {

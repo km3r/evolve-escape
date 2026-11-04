@@ -6,8 +6,8 @@
   "dashBufferTicks": 6,
   "contactGraceTicks": 10,
   "playerDrCap": 0.65,
-  "threatDrPerPoint": 0.10,
-  "threatDrMax": 0.30,
+  "threatDrPerPoint": 0.1,
+  "threatDrMax": 0.3,
   "targetRepickTicks": 60,
   "eliteTag": "enemy:elite",
   "eliteHpMultiplier": 2.25,
@@ -16,5 +16,11 @@
   "enemySpeedCap": 5.4,
   "burstGraceTicks": 30,
   "onScreenInset": 1.0,
-  "heavyRecoveryMinFrames": 30
+  "heavyRecoveryMinFrames": 30,
+  "tierDamage": [
+    1.0,
+    1.5,
+    2.2,
+    3.0
+  ]
 }

@@ -53,6 +53,9 @@ public static class BreakSections
         for (int i = 0; i < w.WeaponCount(slot); i++)
         {
             WeaponSlot ws = w.WeaponAt(slot, i);
+            int partner = w.CombinePartner(slot, i);
+            if (partner > i && ws.Tier < 4)
+                entries.Add(new BreakEntry($"   Combine 2× {w.Content.WeaponList[ws.Weapon].Display} T{ws.Tier} → T{ws.Tier + 1}", new BreakCommand(slot, "action/combine", Index: i)));
             entries.Add(new BreakEntry($"   Sell {w.Content.WeaponList[ws.Weapon].Display} T{ws.Tier}  (+$ {w.SellValue(slot, i)})",
                 new BreakCommand(slot, "action/sell", Index: i), w.WeaponCount(slot) > 1));
         }

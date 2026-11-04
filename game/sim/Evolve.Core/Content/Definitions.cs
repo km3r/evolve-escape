@@ -51,6 +51,8 @@ public sealed record WeaponDef
     public required string Display { get; init; }
     /// <summary>False keeps it out of shop stock (test or reward-only weapons).</summary>
     public bool InShop { get; init; } = true;
+    /// <summary>This weapon's own tier damage curve (T1–T4), for weapons with a count scaler; null = the shared curve.</summary>
+    public float[]? TierDamage { get; init; }
     public string Description { get; init; } = "";
     public required string[] Tags { get; init; }
     public required WeaponStatsDef Stats { get; init; }
@@ -395,6 +397,8 @@ public sealed record CombatRulesDef
     public int BurstGraceTicks { get; init; } = 30;
     /// <summary>"On screen" = centre at least this far inside the sim's camera frame (G13); off-screen death bursts fizzle.</summary>
     public float OnScreenInset { get; init; } = 1f;
+    /// <summary>Per-hit damage by weapon tier T1–T4 (weapons.md shared tier curve); attack rate is flat across tiers.</summary>
+    public float[] TierDamage { get; init; } = [1f, 1.5f, 2.2f, 3f];
     /// <summary>Attacks marked <c>heavy</c> must recover at least this long (the punish window, G17).</summary>
     public int HeavyRecoveryMinFrames { get; init; } = 30;
     public string? Notes { get; init; }
