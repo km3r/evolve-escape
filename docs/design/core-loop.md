@@ -1,6 +1,6 @@
 # Core loop
 
-Status: Draft (direction decided 2026-11-03; numbers are proposals) · Owner: systems-designer · Last updated: 2026-11-03
+Status: Draft (direction decided 2026-11-03; numbers are proposals) · Owner: systems-designer · Last updated: 2026-11-04
 
 ## Setting in one line
 You are escaped **test subjects** fighting your way out of a research facility: through Containment, the Overgrown Labs and the Core (names are placeholders). Mutations are serums and implants; weapons are stolen guns, lab tools, bio-weapons and tech.
@@ -59,13 +59,36 @@ Voting (proposal): vote cards sit in each player's break panel, so voting happen
 
 ## Wave end and the break (Q-051)
 ### Wave-end order (proposal)
-1. Objective met: spawns stop; remaining enemies despawn without drops; the event queue drains.
+1. Objective met: spawns stop; remaining enemies despawn without drops; the event queue is cleared (details below).
 2. **Pull-in:** uncollected currency on the floor is pulled in and **split evenly among all players** (run count, out players included).
 3. **Out players return at 50% HP.**
 4. **Partial heal:** everyone heals 25% of max HP (proposal; clamped).
 5. `trigger:on-wave-end` effects resolve (all players).
 6. **Level-ups** earned this wave are queued in each player's panel, in level order (stat, mutation, stat …).
 7. The break opens.
+
+### Same-tick order (Proposed, G19)
+The sim checks the wave **at the end of each tick**, after all damage, deaths and that tick's event-queue budget:
+1. **Objective first.** If the objective is met this tick (Survive timer reaches 0, quota met, last vent shut…), the wave **succeeds**, even if every player went out in that same tick. Out players return at step 3 as usual.
+2. **Then the wipe check:** everyone out (and the objective not met) = run over. Solo with a charge left: second wind instead (from M3).
+3. **Then the hard limit:** a wave still running at its hard limit fails (Q-063).
+
+Why: ties go to the players (pillar 1, the game never takes a win on a coin flip), and one fixed order makes replays identical.
+
+### What stops at wave end (Proposed, G18)
+Step 1 in detail. Nothing below fires an effect, deals damage or gives credit:
+| Thing | At wave end |
+|---|---|
+| Enemies, husks mid-fuse, enemy bullets | despawn; no burst, no drops, no XP |
+| Player projectiles in flight (bullets, grenades, lobs) | despawn, no impact |
+| Deployables, zones, Frostbite patches (`interactions.md` §5.6) | despawn, no burst |
+| Statuses and DoTs | gone with their enemies; no ticks |
+| **Event queue** (incl. carry-over from the per-tick budget) | **cleared**, logged in the proc log. Kills that already happened keep their credit and the `on-kill` effects resolved in their tick |
+| Summons | despawn; they return at the next wave start |
+| Dash, i-frames, aim grace, vent (incl. its warning), heat | end; dash ready, heat 0 (Overclocked) |
+| Revive channel | aborts, no charge spent (`combat-and-controls.md`) |
+
+Then step 2 (pull-in). Rule for future effects: an effect that should pay out at wave end uses `trigger:on-wave-end` (step 5), never a pending queue event.
 
 ### The break
 - One panel per player: **queued picks inside the shop panel** (Q-051), shop (buy, sell, reroll, lock, **fuse**), Exchange trading if earned, the vote at choice points.
@@ -122,3 +145,5 @@ Currency and XP per kill (and player-count scaling) · per wave type · shop pri
 - Solo revive charge has no use; who pays for bought team charges; shared reroll pickups (Q-054).
 
 **Revision 2026-11-03:** resolved ~35 min budget (Q-050), break flow with queued picks, nudge and hard cap (Q-051), per-kill scaling (Q-052), locked player count and unplug pause (Q-053), solo second wind and split charge cost (Q-054), stand-on-marker revive (Q-055), wave-end order, "everyone exits", out players vs Hold/Escape, soft limit shrinks rewards, mini-boss fixed slot; still open: branch dominance check (balance), all numbers, permanent player leave mid-run (user question).
+
+**Revision 2026-11-04 (M1 QA gaps G18, G19):** added the same-tick order (objective before wipe before hard limit; ties go to the players) and what stops at wave end (projectiles, deployables, DoTs, the event queue incl. carry-over are cleared with no effect; dash, vent and heat reset). Routine calls inside Q-011/Q-063, so no open question.

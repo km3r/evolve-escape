@@ -1,6 +1,6 @@
 # Characters (test subjects)
 
-Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last updated: 2026-11-03
+Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last updated: 2026-11-04
 
 ## Direction (decided)
 - Characters are escaped **test subjects**. Each has:
@@ -24,7 +24,7 @@ Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last 
 | Survival | Max HP | current HP clamps when max drops |
 | | HP Regen | per second |
 | | Lifesteal | % chance to heal on hit |
-| | Armor | damage reduction (diminishing formula, `interactions.md`) |
+| | Armor | damage reduction `a/(a+15)` (diminishing); combined with Threat DR multiplicatively and clamped at `playerDrCap` 0.65, dodge separate (`interactions.md` §5.10) |
 | | Dodge | % chance to avoid a hit (max 60%, proposal) |
 | Offense | Damage % | applies to everything |
 | | Firearm / Melee / Bio / Tech damage | one per `family:`; dual-family Evolved weapons use the higher |
@@ -36,7 +36,7 @@ Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last 
 | | Luck | rarity of shop offers, drops |
 | | Pickup range | pulls currency only toward the nearest player |
 | Team | **Support power** | strength of heals, shields and buffs on allies; **solo value:** also scales your self-heals and shields at half rate (proposal) |
-| | **Threat** | how much enemies prefer to target you; **solo value:** also gives flat damage reduction against enemies currently targeting you (proposal), which in solo is all of them |
+| | **Threat** | how much enemies prefer to target you (melee and shooters alike, `combat-and-controls.md`); **solo value:** also gives % damage reduction against **`targeted` attacks** from enemies currently targeting you (proposal; `interactions.md` §6). In solo that's every targeted attack; bursts, hazards and sourceless zones are never reduced |
 
 Names are working titles; lab-themed names can come later.
 
@@ -54,10 +54,10 @@ Roles are a lean, not a lock. Every support effect has a self-version or reduced
 | Name (working) | Role | Rule / mechanic | Solo | Notes |
 |---|---|---|---|---|
 | **Subject 01 "Baseline"** | any | No modifiers. Starter and tutorial character. | — | |
-| **Bulwark** | tank | +armor, +Threat, −move speed | Threat's damage reduction applies to everything | |
+| **Bulwark** | tank | +armor, +Threat, −move speed (`content/characters/bulwark.md`) | Threat DR applies to every **`targeted`** attack (all enemies target you); untargeted bursts, hazards and zones are not reduced (G21) | Threat DR clamp 30%; order per `interactions.md` §5.10 (i-frames → dodge → armor → Threat DR → combined clamp `playerDrCap` 0.65 → min 1); move malus stays above the hasted-elite cap |
 | **Medic Specimen** | support | picking up currency pulses a heal to allies in range | the pulse heals you at 50% | pulse cooldown (proposal 1 s) |
-| **Overclocked** | damage | heat gauge: firing builds heat for +fire rate; at 100% you **vent** | same | **Telegraph:** gauge flashes and an audio tick from 80% heat. **Vent:** weapons stop and −50% move speed for ~0.8 s; dash still works. **Cooldown:** after a vent, heat can't pass 90% for 6 s (proposal) |
-| **Cryo Failure** | control | **element-less weapons get Cryo** (a character fill, first in order); +1 chill stack per Cryo application and +30% freeze duration; −damage | same | Native-element weapons keep their own element, so a Shock weapon doesn't Shatter every hit; reactions still obey the 0.5 s per-type cooldown |
+| **Overclocked** | damage | heat gauge: firing builds heat for +fire rate; at 100% you **vent** | same | **Telegraph:** gauge flashes and an audio tick from 80% heat. **Vent:** weapons stop and −50% move speed for **≤ 45 frames** (36–45, proposal 42); dash still works at full distance; the vent latches at 100% and a dash only delays it (`interactions.md` §5.11). **Cooldown:** after a vent, heat can't pass 90% for **300 frames** (the global self-disable lockout). Spec: `content/characters/overclocked.md` |
+| **Cryo Failure** | control | **element-less weapons get Cryo** (a character fill, first in order); +1 chill stack per Cryo application and +30% freeze duration; −damage | same | Native-element weapons keep their own element, so a Shock weapon doesn't Shatter every hit; reactions still obey the 0.5 s per-type cooldown. **Freeze at 5 chill stacks**; after any freeze ends (incl. Shatter) the **global re-freeze lockout** `max(90–120 f, freeze length)` holds chill at 4, so freeze uptime ≤ 50% per enemy (`interactions.md` §4.4). Bosses: Frosted, not frozen (§5.8). Spec: `content/characters/cryo-failure.md` |
 | **Swarm Host** | control | can't use `family:firearm`; gains a drone every 2 levels (cap 6; extras refresh the oldest) | same | Can't hold **Gunship Drone** (`family:tech`+`firearm`) by the restriction rule |
 | **The Gambler** | damage | +luck; shop prices randomize each visit (proposal ±30%) | same | **Locked offers keep the price they were locked at.** Uses the player's own RNG stream |
 | **Twin** | support | links to the nearest ally in range (proposal 8 units): each gives the other **10% of their BASE stats** (character base only; no items, mutations or picks) | a weak self-echo: +5% of own base stats (proposal) | Received shares are never shared onward, so Twin + Twin is fine: each gets 10% of the other's base, no loop |
@@ -79,7 +79,7 @@ Every player gets each kill's XP, scaled per kill by the run's player count (Q-0
 - **Research data** (between-runs currency, name TBD): spent on characters, weapons, items and cosmetics.
 
 ## Open / TBD
-Exact stat list and names · challenge list · character-exclusive mutations · TBD: does Threat redirect enemy shooters too (combat-designer).
+Exact stat list and names · challenge list · character-exclusive mutations.
 
 ## Review notes
 
@@ -91,3 +91,13 @@ Exact stat list and names · challenge list · character-exclusive mutations · 
 - Duplicate characters allowed; identity via player color (owner call).
 
 **Revision 2026-11-03:** resolved Cryo Failure as a first-rank fill, Twin base-only share without re-sharing, Swarm Host vs Gunship Drone via the restriction rule, solo value for Threat and Support power, Overclocked vent telegraph and cooldown, Gambler lock price, duplicates allowed; still open: all numbers (balance), Threat vs shooters (combat).
+
+### 2026-11-03 systems-designer (M1 Issue 1, registration)
+- Overclocked row: vent "~0.8 s" → **36–45 f, capped at 45 f**; after-vent "6 s" → **300 f** (the global self-disable lockout). Source: `content/characters/overclocked.md`. To fold into the body in the next owner pass.
+- Threat vs shooters: cleared (melee and shooters alike, `combat-and-controls.md`; `interactions.md` §6).
+- Cryo Failure row: freeze now guarded by the global re-freeze lockout (`interactions.md` §4.4); bosses Frosted, not frozen (§5.8).
+
+### 2026-11-03 qa-lead (M1 QA plan, `docs/qa/test-plans/m1-combat-feel.md`)
+- **G21 (alignment):** the Bulwark row says Threat DR "applies to everything" in solo; `interactions.md` §6 and `bulwark.md` limit it to `targeted` attacks, so Bloater and explosive bursts and zones aren't reduced even solo. Tests follow §6. The combined armor × DR clamp is still a 65–70% range (balance).
+
+**Revision 2026-11-04:** folded the registration notes into the body: Overclocked vent ≤ 45 frames and 300-frame lockout (was ~0.8 s / 6 s); Cryo Failure row now states freeze at 5 stacks + the global re-freeze lockout and boss Frosted; Threat vs shooters removed from Open/TBD (decided: yes, `combat-and-controls.md`, `enemies.md`). G21: Bulwark row and the Threat stat row limit DR to `targeted` attacks. Combined DR clamp left pending (m1-qa-gaps). Then applied QA gap decisions G05–G07 / DR clamp: Armor stat row and Bulwark row use the §5.10 order and `playerDrCap` 0.65; Overclocked row notes the vent latch and full dash distance (§5.11); TBD removed from Open.

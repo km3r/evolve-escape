@@ -1,6 +1,6 @@
 # Interactions: tag registry, formula order, interaction matrix
 
-Status: Draft · Owner: systems-designer · Last updated: 2026-11-03
+Status: Draft · Owner: systems-designer · Last updated: 2026-11-04
 
 This is the control center for system interactions. Every mechanic, weapon, item, stat, status and enemy trait must be registered here before it counts as designed (CLAUDE.md, rule 4).
 
@@ -13,12 +13,12 @@ Effects refer to **tags**, never to specific item names. The list below is **clo
 | | `aimed` | weapon | Fires toward the right stick (or the cursor while fire is held, Q-056); falls back to auto at a penalty when idle (Q-005) | |
 | | `hybrid` | weapon (Evolved only) | From an auto + aimed recipe. Counts as **both** `mode:auto` and `mode:aimed` for mutations, at **half strength** for each (§5.3) | |
 | `family:` | `firearm`, `melee`, `bio`, `tech` | weapon | Weapon family; sets which family damage stat applies (`characters.md`). `melee` = the "melee & tools" family, **not** a range rule | 1; 2 only on Evolved (higher stat only, §2) |
-| `delivery:` | `projectile` | weapon, enemy attack | Spawns objects that travel (incl. harpoons, lobs) | 1–2 |
-| | `beam` | weapon, enemy attack | Instant line or continuous ray | |
-| | `area` | weapon, effect | Hits everything in a shape (clouds, slams, pulses) | |
+| `delivery:` | `projectile` | weapon, effect | Spawns objects that travel (incl. harpoons, lobs) | 1; **2 on a base weapon only if both are real** (it travels *and* its damaging hit is a second shape, e.g. Cryo Grenade `projectile`+`area`), with a balance note in the spec. Evolved: §5.4 |
+| | `beam` | weapon, effect | Instant line or continuous ray | |
+| | `area` | weapon, effect | Hits everything in a shape (clouds, slams, pulses, bursts) | |
 | | `strike` | weapon | Close-range hit around or in front of the player (saws, prods, sledges) | |
 | | `summon` | weapon, mutation, character | Creates allied entities that act on their own (drones). Capped (§5.6) | |
-| | `deployable` | weapon | Placed objects that stay put (turrets, mines). TBD: per-weapon cap (combat-designer, `weapons.md`) | |
+| | `deployable` | weapon | Placed objects that stay put (turrets, mines). Capped per weapon and per player (§5.6) | |
 | `element:` | `thermal`, `cryo`, `shock`, `toxic` | weapon, status, mutation | Element (`weapons.md`). Native or filled (`progression.md` §3.3) | 0–1; 2 only on Evolved whose recipe keeps both |
 | `trigger:` | `on-hit` | effect | When a hit lands | any |
 | | `on-kill` | effect | When the owner gets kill credit (§5.7) | |
@@ -26,9 +26,9 @@ Effects refer to **tags**, never to specific item names. The list below is **clo
 | | `on-wave-start`, `on-wave-end` | effect | At wave boundaries (order: `core-loop.md`) | |
 | | `on-dash` | effect | When the owner dashes (replaces the old `dash` tag) | |
 | | `on-reaction` | effect | When the owner triggers a reaction | |
-| `effect:` | `status` | effect | Applies a timed condition (§4) | any |
+| `effect:` | `status` | weapon, effect | Applies an **explicit, extra** status: a non-element status (mark, §4.5) or an extra status from a mutation/item. **Element statuses are implied by `element:` (§4.3) and never need it.** Lint: `effect:status` requires an explicit `verb/apply-status` on the same thing | any |
 | | `aura` | effect | Continuous effect in a radius around its source | |
-| | `support` | effect | Heals, shields or buffs **allies**; scales with Support power (replaces the old `ally` tag) | |
+| | `support` | effect | Heals, shields or buffs **allies**; scales with Support power (replaces the old `ally` tag). **Player-side sources only**: enemy abilities (Shield projector) never carry it | |
 | | `proximity` | effect | Depends on distance to allies (pack bonus, link beam, lone wolf) | |
 | | `reaction` | effect | One of the six reactions (§4.2) | |
 | | `economy` | item, effect | Changes currency, prices or rerolls | |
@@ -42,6 +42,15 @@ Effects refer to **tags**, never to specific item names. The list below is **clo
 
 Removed: `fused` (use `tier:evolved`), the duplicate `melee` (now `family:melee` vs `delivery:strike`), `elemental:<x>` (now `element:`), `implant:<slot>` (now `slot:`), `family:<x>` for mutations (now `strain:`), `ally` (now `effect:support`), `dash` (now `trigger:on-dash`). `blade` is **not** a tag: recipe hints use real tags (e.g. "fuses with a `family:melee` `mode:aimed` weapon").
 
+**Not tags: data fields and registries** (Proposed, M1 registration; rule 9, all registries in data)
+| Thing | Identified by | Notes |
+|---|---|---|
+| Elite traits | `elite-traits` registry; IDs `elite-trait/armored`, `/hasted`, `/explosive`; on the enemy as `eliteTraits[]` | `enemy:elite` stays the tag. Effect filters may read traits through a separate `eliteTrait` filter field (not the tag list). **Slice mutations filter on `enemy:elite` only.** UI reads the IDs for icons |
+| Enemy attacks | attack data fields: `form` (attack-form registry: `contact`, `bullet`, `beam`, `area`, `strike`), `damageKind` (`hit` \| `zone`: decides dash i-frames), `targeted` (bool: aimed at the enemy's current target; Bulwark's Threat DR reads it) | Enemy attacks carry **no `delivery:` tags**: those describe player sources that mutations filter on |
+| Statuses | `statuses` registry (`statuses.json`): 4 element statuses (one slot each, §4.1) + non-element statuses (§4.5) | `status/mark`, `status/shield` registered in M1 |
+| Enemy resist flags | data fields `resist.*` (§5.8) | New: `resist.displace: immune` (knockback, pull, throw) for anchored enemies (Sentry) |
+| Enemy roles (support, tank…) | not registered | Add an `enemy-role` registry only when a mutation needs to filter on it |
+
 ## 2. Damage formula order
 Every damage instance resolves in this order, with no exceptions:
 
@@ -51,7 +60,8 @@ Every damage instance resolves in this order, with no exceptions:
 4. × each **"more" multiplier**, applied separately (rare; each needs a balance-analyst review)
 5. × **crit** (if it crits). DoT ticks and reactions don't crit (proposal)
 6. × **target modifiers**: (1 − enemy armor reduction, after shred and floor) × (1 + vulnerability pool, capped) × boss resist factor where flagged (§5.8)
-7. **Clamp**: min 1; TBD: per-hit cap for bosses if balance finds one-shots
+7. **Clamp**: min 1; TBD: per-hit cap for bosses if balance finds one-shots. **DoT ticks are exempt** (Proposed, G03): a tick deals its exact fractional amount and the enemy's HP is a float, so 10 ticks/s never round up to 10 damage/s
+8. **Enemy shield absorb** (`status/shield`, §4.5; Proposed M1): the clamped amount drains the shield first; overflow goes to HP. Applies to **every** damage instance (hits, DoT ticks, zone and aura ticks, reaction damage). Armor and vulnerability are already applied, so a mark helps break shields and armor protects them. (Combat proposed "6.5, before the clamp"; it sits after the clamp so the min-1 clamp never pushes 1 damage through a full bubble.)
 
 No weak-point or precision-zone bonus exists (Q-027, Q-035). Most upgrades go to the step-3 pool, so stacking grows linearly.
 
@@ -60,7 +70,9 @@ Applies to **every follow-up effect**: procs, reactions, chain jumps, on-death s
 
 | Rule | Value |
 |---|---|
-| **Root events** | A weapon hit, a summon's or deployable's own attack, an aura tick, a DoT tick, a dash. Depth 0 |
+| **Root events** | A weapon hit, a summon's or deployable's own attack (incl. a mine burst, also when forced by the cap), an aura tick, a **zone tick** (friendly clouds, pools, lingering patches), a DoT tick, a dash. Depth 0 |
+| **Zone-tick loops** | Each zone tick is a new root, so depth resets every tick. A loop *across* ticks (Spore cloud corrode + burn → Combust → burn spread → next tick re-corrodes) is limited by the **per-target reaction cooldown**, **status consumption**, **non-reacting spreads** and the **per-victim blast cap** (§4.3), not by depth: ≤ 2 Combusts per target per second. Accepted as intended synergy (Proposed); sim test S-1 (§8) must pass |
+| **Enemy actions** | Enemy attacks, death bursts (Bloater, explosive elite) and enemy abilities are **outside** this queue: no depth, no budget. They never hurt enemies, so they can't chain |
 | **Deferred event queue** | Follow-ups are never resolved inside the event that caused them. They are queued and processed in FIFO order (by enqueue order; deterministic) |
 | **Depth limit** | Each follow-up has depth = parent + 1. **Max depth 3**: a depth-3 event resolves but queues nothing (its triggers are dropped). An enemy dying from a depth-*d* event fires its `on-death` effects at depth *d*+1 |
 | **Per-tick budget** | At most **2,000** follow-up events processed per sim tick (proposal); the rest carry over to the next tick in order |
@@ -75,8 +87,8 @@ Debug: a reaction and proc-chain log (qa) shows each chain with depth and budget
 ## 4. Status rules
 ### 4.1 Slots, stacks, consume
 - **One status slot per element per enemy** (4 slots: burn, chill/freeze, jolt, corrode).
-- **Reapplying** refreshes the duration and adds a stack, up to a per-element cap (proposal: 5; freeze triggers at a chill-stack threshold set in `weapons.md`).
-- **Per-stack owner:** each stack stores its applier and a damage snapshot; all stacks share one duration. Teammates add to the same slot and never overwrite each other's damage.
+- **Reapplying** refreshes the duration and adds a stack, up to a per-element cap (proposal: 5). At the cap: §4.7. Freeze threshold, duration and re-freeze lockout: §4.4.
+- **Per-stack owner:** each stack stores its applier and a damage snapshot (§4.6); all stacks share one duration. Teammates add to the same slot and never overwrite each other's damage below the cap.
 - **Reactions consume both statuses** (all stacks of both elements).
 - **Reaction cooldown:** per target, **per reaction type**, **0.5 s** (proposal), **shared across all players**. While the type is on cooldown, the second element just adds its status. Different reaction types don't block each other, so cross-player combos still work.
 - **Dual-element weapons** (Evolved) **alternate** their two elements per hit (odd hits A, even hits B) unless the recipe says otherwise. A self-reaction needs two hits and still obeys the cooldown.
@@ -96,6 +108,117 @@ Debug: a reaction and proc-chain log (qa) shows each chain with depth and budget
 - **Reaction damage** (proposal): base = a per-reaction fraction of the triggering hit's damage after step 4, then steps 6–7; scaled by the **triggering** player's stats; no crit.
 - **Credit:** the triggering player gets kill credit and `on-reaction`. "Ally applied the first element" bonuses check the consumed stacks' owners.
 
+### 4.3 Element status on hit (Proposed, M1 Issue 1; unblocks Issue 11)
+**Rule: an element carries its status.** Every qualifying hit that carries an element applies that element's status, looked up in the element registry (`elements.json` → `status`). Weapon data does **not** list it; explicit `verb/apply-status` effects are only for *extra* statuses.
+
+| Topic | Rule |
+|---|---|
+| **Qualifying hit** | A hit with an element **and** proc coefficient > 0, from a player source. Covers weapon hits, aura ticks, zone ticks (clouds, pools), summon and deployable attacks, and follow-up hits that carry an element (chain jumps). Applies even if an enemy shield absorbs all the damage (otherwise Overload could never strip a shield) |
+| **Never qualifies** | DoT ticks (coeff 0: a burn tick never re-applies burn or triggers a reaction); reaction damage (reactions carry no `element:`); enemy attacks on players (enemies apply no element statuses to players; any future enemy-on-player status uses explicit effects and its own spec). Friendly fire is off, so player hits never status players |
+| **Which element** | Native or filled, same thing (`progression.md` §3.3). Dual-element weapons apply only the element **this hit** carries (alternation, or the recipe's split by part); never both on one hit |
+| **Stacks per hit (data)** | `stacks = weapon.statusStacks` (default: the status registry's `stacksPerHit`, normally 1) **+ flat bonuses** (e.g. Cryo Failure +1 chill), then clamp to the status `maxStacks`. Integer, deterministic |
+| **Throttle (data)** | `weapon.statusEvery` (default 1): apply on every Nth qualifying hit per weapon. The lever for very fast weapons and many-tick zones, instead of chance |
+| **Proc coefficient** | **Gates, doesn't scale**: > 0 applies the full stacks; 0 applies nothing. The coefficient still scales every *chance-based* proc (§3). Reason: zones and auras need low coefficients against proc floods (§8) but must still apply their element reliably, and deterministic stacks read better (pillar 1) |
+| **Aimed fallback** | Element statuses are not a "unique effect": fallback shots still apply them (mark, charge etc. don't) |
+| **Summons / deployables** | Carry their source weapon's element (incl. a fill on the weapon) or a summon fill (Hive 3), with their own coefficient; credit to the owner |
+| **Reactions** | Checked when a status is applied (§4.1): applying element B to an enemy holding A triggers A+B unless that type is on cooldown, in which case B just adds its status |
+| **Follow-up status applications** | Jolt chain jumps, reaction spreads (Combust's burn spread, Conduct's corrode jumps) and on-death spreads **apply their status but don't trigger reactions** by default (`canReact: false`). Volt strain 3 sets it true for chain hits; any other exception needs its strain/item spec and a balance review. The reaction can still fire on the enemy's next qualifying (root) application. Keeps chains from Shattering every frozen neighbour and spreads from Combusting a whole pack (Proposed, M1 registration) |
+| **Reaction damage per victim** | An enemy takes damage from **at most one explosion of each reaction type per 0.5 s** (shared across players), whoever triggered it. Stops dense packs from taking 8–15 overlapping Combust blasts (balance, Spore loop) |
+| **Explicit `verb/apply-status`** | For extra statuses from mutations/items (usually chance-based, scaled by coefficient). **Lint:** an explicit on-hit apply-status of the hit's own element status is an error (it double-dips). Applying a *different* element's status explicitly needs a spec and balance review (it's a second element in disguise) |
+| **Expandability (rule 9)** | A 5th element = one `elements` row + one `statuses` row; every weapon with that element applies it with no weapon edits |
+
+**Lingering reaction patches** (Frostbite; Proposed, G22): they apply their slow and corrode through explicit verbs in the reaction data. Patch ticks are **root events** (zone ticks, §3) with coefficient 0 (no `on-hit` procs), and their status applications **don't trigger reactions** (`canReact: false`, like other follow-up applications). A reaction's product never seeds the next reaction, so Frostbite can't become a second Combust engine next to a Thermal source. Replaces the earlier proposal (patch ticks gated only by the cooldown).
+
+### 4.4 Chill and freeze (Proposed, M1 registration; unblocks Issue 11)
+One `IStatusLogic` plug-in; every value is a field on the chill row in `statuses.json`.
+
+| Topic | Rule |
+|---|---|
+| **Threshold** | `freezeAt` = **5** chill stacks (= `maxStacks` 5; range 4–5). Balance recommends 5 so Cryo Failure's +1 is a bonus, not the whole plan (drafters assumed 4). The application that reaches it starts a freeze. "Who caused it" = the applier of the crossing stack (Cryo Failure's duration bonus reads this) |
+| **Duration** | `freezeFrames` base **60–120 f** (proposal 60, balance) × (1 + the causing player's freeze-duration pool: Cryo Failure +30%, Cryo strain 2 +30%; additive, clamp **+100%**). Elites ×0.5 after the pool (§5.8) |
+| **While frozen** | No movement, no attacks, no contact damage; a wind-up in progress is cancelled (interrupt row, §6). Stacks stay; more chill refreshes the chill duration (up to the cap) but **never extends the freeze** |
+| **Freeze ends** | At duration end (thaw) **or** when a reaction consumes chill (Shatter, Thermal shock, Frostbite). Either way the chill slot empties to 0 |
+| **Re-freeze lockout** | **Global rule** (all enemies, all sources, shared across players). After any freeze ends, that enemy can't freeze again for `max(refreezeMinFrames, length of the freeze that just ended)`; `refreezeMinFrames` **90–120 f** (proposal 90; ≈ 40% uptime at base). During lockout chill still stacks and slows but is held at `freezeAt − 1`; the first application after the lockout freezes. **Bounds freeze uptime on any non-boss enemy to ≤ 50%**, whatever the duration bonuses, fill count or player count |
+| **Shatter condition** | Shatter = Shock + a **frozen** enemy: a Shock application on a frozen enemy, or a freeze starting on an enemy that holds jolt. Chill below the threshold and jolt coexist without reacting. The other Cryo reactions (Thermal shock, Frostbite) use chill at any stack count. No freeze during lockout → no Shatter during lockout |
+| **Bosses** | Never freeze; at `freezeAt` they become **Frosted** (§5.8) |
+| **Slow** | `slowPerStack` (proposal 6–8%) goes into the enemy move-speed pool (§5.1). Chill slows movement only, never attack timers or a shown wind-up |
+
+### 4.5 Non-element statuses (Proposed, M1 registration)
+Rows in `statuses.json` with `element: null`. Registered: `status/mark`, `status/shield`.
+
+| Topic | Rule |
+|---|---|
+| **No element slot** | Each non-element status ID has **one instance per enemy** (outside the 4 element slots) |
+| **Applied by** | Only an explicit `verb/apply-status`; never by §4.3. The source carries `effect:status` |
+| **Reactions** | Never react, never consumed by reactions (shield: stripped by Overload's `verb/strip-shield`) |
+| **Stacking: `strongest`** | A new application replaces the instance if its strength ≥ the current one (takes ownership, resets duration). A weaker one is ignored while the stronger lasts. Duration never stacks. This **is** §5.5's "same debuff from several players: strongest applies" |
+| **Per-source limits** | Source data, e.g. Flare Pistol `maxActiveTargets: 1` (applying to a new target removes this source's instance from the old one, only if it still owns it) |
+| **Pool** | Field `pool`: `vulnerability` \| `shred` \| `none`; feeds §5.5 |
+
+| Status | Values (ranges → balance) | Rules |
+|---|---|---|
+| `status/mark` | +20–25% vulnerability (pool), 240 f, refreshed by each aimed hit | Aimed hits only (not fallback). Full on elites and bosses (no resist flag); pool cap applies. Stays until expiry if the owner goes out. Gives no kill credit |
+| `status/shield` (kind `absorb`) | HP = 30–50% (40%) of the target's co-op-scaled max HP, min 10, max 80; forms over 30 f (absorbs from frame 0) | Absorbs at step 8 (§2). **Hits still land**: `on-hit`, pierce, crit and statuses all happen on absorbed hits (§4.3). One per enemy, never stacks across projectors; projectors never shield `enemy:boss`, other projectors or themselves. No regen; after break or strip, 240–360 f (300) before re-shielding. Projector dies or > 8 u for 60 f → its bubbles vanish. **Overload** strips fully on every enemy it hits (lockout starts); Overload on a projector collapses all its bubbles; bosses' own shields: §5.8. TBD: HP% checks (low-HP, execute) ignore the shield (proposal) |
+
+### 4.6 DoT model: snapshot from the applying hit (Proposed, G03; balance report #3/#4)
+Replaces the flat burn (`statuses.json` burn `damagePerSecond: 4`). One model for every damaging slot status, as a field on the status row.
+
+| Topic | Rule |
+|---|---|
+| **Per-stack DPS** | `dotFraction` × the applying hit's damage **after step 4** (base, flat, increased pool, "more"; no crit), stored on the stack at application (snapshot). Burn `dotFraction` **0.10** (range 0.08–0.12) |
+| **Ticks** | Ticks sum the stacks' snapshots, then take steps 6 (armor, vulnerability **at tick time**) and 8 (shield). No crit, no min-1 clamp (§2 step 7). Coefficient 0 (§3) |
+| **Why** | A flat value is the same on every weapon, so it saturates on fast or many-target weapons (20 DPS per enemy at ≥ 1.7 hits/s: Flare fallback 1.45×, Thermal-filled SMG 1.83×). A snapshot follows the tier curve and damage stats with no extra rule |
+| **Which hit** | The hit that applied the stack: a weapon hit, a zone or aura tick, a summon or deployable attack, a chain jump. Reaction spreads (Combust's burn, Conduct's corrode jumps) **and reaction patches (Frostbite's corrode)** snapshot from the **triggering** hit and belong to the triggering player |
+| **No hit damage** | A source that applies a damaging status with no hit damage of its own must set `statusDamage` in its data (lint). Reaction products are covered by the triggering-hit rule above, so they need none. **Frostbite patch** (Proposed): the triggering hit's after-step-4 damage is stored on the patch at creation; every corrode stack a patch tick applies uses it as its snapshot, owned by the triggering player. No other source in the slice |
+| **Corrode** | Same model: `dotFraction` 0.04 (0.03–0.05) (assumption; replaces flat 1.5/s; balance confirms). Corrode's main job is shred (§4.9) |
+| **Credit** | Unchanged (§5.7): the owner of the stacks that dealt the most damage in the killing tick; ties go to the newest stack |
+
+### 4.7 Stacks at the cap (Proposed, G04)
+| Status kind | A new application on a full slot (`maxStacks`) |
+|---|---|
+| **Damaging** (has `dotFraction`: burn, corrode) | Refreshes the shared duration. Each new stack **replaces the weakest stack** if its snapshot is **strictly** stronger (equal weakest: the oldest goes); the replaced stack's owner becomes the new applier. Otherwise it only refreshes |
+| **Non-damaging** (chill, jolt) | Refresh only; stack owners don't change (the freeze "causer" and "ally applied" checks read them) |
+
+So 4 players on one target can never exceed 5 stacks, and a stronger hit (higher tier, a teammate's bigger weapon) upgrades the DoT instead of being wasted. Shred is per stack count, not strength, so a full corrode slot shreds the same whoever owns it.
+
+### 4.8 Which reaction fires (Proposed, G01)
+Statuses can coexist without reacting (chill below `freezeAt` + jolt; any pair whose type was on cooldown), so one application can match more than one reaction. **One application triggers at most one reaction.**
+
+1. **Candidates:** every reaction between the applied element and a status the enemy holds. Shatter is a candidate only if the enemy is frozen (or Frosted), or if this application starts a freeze while jolt is held (§4.4).
+2. **Pick** the candidate with the lowest `priority` (a data field on each `reactions` row; ties by registry order) whose type isn't on cooldown for this target.
+3. **Fire it:** it consumes both statuses (§4.1); the applied element adds no stacks. The third status stays.
+4. **None available** (all on cooldown, or no candidate): the application just adds its stacks (which may start a freeze).
+5. Reactions are only checked **on application**. Two statuses that already coexist never react on their own when a cooldown or lockout ends.
+
+| Priority | Reaction | Why this order |
+|---|---|---|
+| 1 | Shatter | only possible in the short frozen window, and the freeze is lost if another reaction consumes chill first |
+| 2 | Overload | the answer to shields and dangerous casters; utility first |
+| 3 | Combust | the pack clear |
+| 4 | Thermal shock | debuff (armor break) |
+| 5 | Conduct | debuff spread |
+| 6 | Frostbite | lingering zone |
+
+Examples: chill 3 + jolt, then a Thermal hit → **Overload** (chill 3 stays). Burn + corrode with Combust on cooldown, then a Cryo hit → **Thermal shock** (corrode stays). A 5th element (rule 9) adds its reaction rows with a `priority`; no code change.
+
+### 4.9 Reaction and status numbers (Proposed, G22; ranges for balance-analyst)
+Data holds the values (`reactions` and `statuses` rows). Reaction damage = `damageFraction` × the triggering hit after step 4, then steps 6–8; triggering player's stats; no crit (§4.2). Every follow-up below is depth +1 from the reaction, coefficient ×0.5, `canReact: false`.
+
+| Row | Data (proposal; range) | Intent |
+|---|---|---|
+| **Shatter** | `damageFraction` 2.0 (1.5–2.5), single target; ends the freeze, starts the lockout; bosses ×0.5 and 2 s cooldown (§5.8) | the big payoff for setting up a freeze |
+| **Combust** | `damageFraction` 0.8 (0.6–1.0) to every enemy within `radius` 2.5 u (2–3), target included; `spreadStacks` 1 burn on each enemy hit; per-victim blast cap (§4.3) | pack clear |
+| **Thermal shock** | `damageFraction` 0.5 (0.3–0.6); armor break: an instance debuff of −5 flat armor (4–6) for 240 f (180–300), shred pool, strongest only, floor 0 (§5.5) | anti-armor |
+| **Conduct** | `damageFraction` 0.4 (0.3–0.6) on the target; corrode jumps to `jumps` 3 (2–4) nearest enemies within 3 u (2.5–3.5), **jolted enemies first, then any** (it works with no jolt chain); `spreadStacks` 2 corrode, no jump damage | spreads shred through a pack |
+| **Overload** | `damageFraction` 0.7 (0.5–1.0) to enemies within `radius` 2 u (1.5–2.5); stun 45 f (30–60; elites ×0.5, bosses none); full shield strip on every enemy hit (boss's own shield 50%, §5.8) | answer to shields |
+| **Frostbite** | `damageFraction` 0.3 (0.2–0.4) on the target; friendly patch at the target, `radius` 2 u (1.5–2.5), 240 f (180–300). Enemies inside: −25% move (−20 to −30%, into the speed pool, §5.1) and 1 corrode per patch tick (entry + every 30 f; ticks per §4.3), snapshot = the triggering hit stored on the patch (§4.6). Cap **2 patches per player** (the oldest ends). Never affects players | area denial |
+| **Jolt chain** (`status-logic/chain`) | `jumps` 1 (1–2), `radius` 2.5 u (2.5–3), `damageShare` 0.4 (0.3–0.5) of the hit after step 4; applies 1 jolt; nearest first, ties by entity ID | Shock's reach; never Shatters (`canReact: false`) |
+| **Corrode** | `armorShredPerStack` 2 (2–3) into the shred pool, floor 0; DoT per §4.6 | Toxic's anti-armor job |
+| **Chill** | `slowPerStack` 0.07 (0.06–0.08) into the speed pool; `freezeAt` 5, `freezeFrames` 60, `refreezeMinFrames` 90 (§4.4) | 4 stacks during lockout = −28%, never a near-stop |
+| **Burn** | `dotFraction` 0.10 (§4.6), `maxStacks` 5, 180 f, 10 ticks/s | follows the hit, not a flat add |
+
+Balance check: low-damage triggers (Tesla arc, Cattle Prod, fallback shots) make small reactions; that's intended (the payoff follows the hit), but `/balance-pass` should confirm Shatter still reads as a payoff from a Tesla arc.
+
 ## 5. Rules by topic
 ### 5.1 Stat stacking
 | Stat kind | Stacking | Clamp |
@@ -103,10 +226,11 @@ Debug: a reaction and proc-chain log (qa) shows each chain with depth and budget
 | % damage, % rate, % range | additive pool (step 3) | TBD (balance) |
 | Family damage | additive; one family per hit (higher on dual-family) | — |
 | Crit chance | additive | 0–100% (excess: TBD) |
-| Move speed | additive % | −50% / +100% (assumption) |
+| Move speed (player) | additive % | −50% / +100% (assumption) |
+| **Enemy move speed** (Proposed, M1) | **one additive pool**: chill (`slowPerStack` × stacks), elite haste, difficulty/ascension speed mods, future slows/hastes. Final = base × (1 + Σ). Freeze and stun override to 0 (outside the pool). Movement only: never wind-ups, attack timers, bullet speed, dash/lunge speed | ≥ 0.5 × base; ≤ **0.9 × player base move speed** (5.4 u/s at 6; TBD 0.85, balance), read from the player stat registry. Character speed maluses stay above the cap (Bulwark −5 to −8%). Bosses: chill part ≥ −30% (§5.8) |
 | Cooldown reduction | diminishing: 1 − Π(1 − x) | max 75% (assumption) |
 | Dodge | additive | max 60% (proposal) |
-| Armor (player) | diminishing formula TBD (balance) | — |
+| Armor (player) | diminishing: reduction = a / (a + 15) (same `k` as enemies, stat registry; proposal) | combined player DR ≤ `playerDrCap` 0.65 (range 0.65–0.70), dodge separate (§5.10) |
 | Max HP | flat, then % | min 1; current HP clamps down when max HP drops, never rises with it |
 | Pickup range | additive | screen-relative max; pulls only toward the nearest player (§5.9) |
 | Support power, Threat | additive | TBD |
@@ -121,9 +245,12 @@ A character that "can't use `family:X`" can't hold **any** weapon carrying `fami
 Max 2 `family:`, 2 `element:`, 2 `delivery:`, 1 `mode:`, plus `effect:pierce` if the recipe grants it (proposal). Anything wider needs a balance-analyst sign-off in the recipe spec.
 
 ### 5.5 Shared debuffs (4 players on one enemy)
-- **Armor shred** (corrode, Thermal shock) sums in one pool per enemy; enemy armor can't drop **below 0** (floor; proposal).
+- **Armor shred** (corrode, Thermal shock) sums in one pool per enemy; enemy armor (base + trait) can't drop **below 0** (floor; proposal).
 - **Vulnerability** ("takes +X% damage": Cryo strain 3, marks) sums in one pool per enemy, capped at **+60%** (proposal).
-- The **same debuff from several players doesn't stack**: the strongest instance applies.
+- **Which rule applies** (clarified, M1 registration):
+  - **Slot statuses** (corrode, burn, chill, jolt): stacks from all players fill the **one slot** up to `maxStacks` (§4.1). Corrode shred = shred per stack × stacks in the slot. The stack cap is the guard; "strongest only" does **not** apply.
+  - **Instance debuffs** (mark, Thermal shock armor break, Cryo strain 3 "frozen take +X%", future ones): one instance per type per enemy, **strongest only** (§4.5).
+  - **Different types** sum in their pool. Example: 5 corrode stacks (from 3 players) + one Thermal shock break → both in the shred pool, floor 0. Two Flare marks → the stronger only; mark + Cryo 3 → summed, cap +60%.
 
 ### 5.6 Summons
 - **Cap: 6 summons per player** (proposal), shared by weapon, mutation and character sources.
@@ -131,18 +258,47 @@ Max 2 `family:`, 2 `element:`, 2 `delivery:`, 1 `mode:`, plus `effect:pierce` if
 - Owner out: summons act for a **5 s grace period**, then go **dormant** (hidden, inactive, untargetable) and return with the owner. Auras stop at once.
 - Summons from a replaced implant despawn (`progression.md`).
 
+**Stat inheritance (summons and deployables; Proposed, M1 registration)**
+- Their attacks resolve through the owner's **live** stats, read at hit time (no snapshot): Damage %, flat damage, the family stat of the **source weapon's** family, crit, attack speed (summon fire rate, incl. Overclocked's heat bonus), element fills.
+- Tag filters match the **source's own tags** (Attack Drone: `mode:auto`, `family:tech`, `delivery:summon`), never the owner's other weapons. Mutation/character summons use the tags in their data.
+- The owner's `on-hit` / `on-kill` effects fire with the summon's or deployable's coefficient (§3).
+- Owner-body stats never apply: move speed, max HP, armor, dodge, pickup range, Threat.
+- **Overclocked heat:** a drone shot, an aura pulse, a pod lob and a mine **placed** are attack cycles: they build heat and stop during a vent. Zone ticks, mine bursts, chain jumps and reactions add none (`overclocked.md`, consistent). Rejects the Attack Drone proposal "drones don't heat": that would make drones the free Overclocked weapon. Which cycles count when nothing is hit: §5.11.
+
+**Dropping a weapon** (Proposed, G24; console `drop weapon` now, selling in M2, Exchange pass in M5)
+| Thing from that weapon | On drop |
+|---|---|
+| Summons (Attack Drone) | despawn at once (no grace; like a replaced implant's summons) |
+| Auras (Tesla Coil) | stop at once |
+| Placed deployables, zones (mines, clouds, pools) and applied DoT | **persist** until their lifetime or wave end, still credit the owner |
+| Projectiles in flight | finish their flight |
+| Fills and per-weapon state (stacks, charge, mark source) | gone with the weapon; marks it applied stay until expiry |
+
+Persisting things are attributed by **owner + weapon ID**, never by slot index, so a new weapon in the freed slot never inherits credit, caps or throttle counters. The per-weapon deployable cap counts per weapon instance; the per-player cap of 8 still counts the orphans. In normal play weapons only leave between waves (shop, Exchange), when wave end has already cleared everything, so this only matters for debug and future mid-wave effects.
+
+**Deployables (Proposed, M1 registration)**
+- **Per-weapon cap:** data `deployableCap`, default **2** (`weapons.md`); Cryo Mine Layer **4** (its spec). **Per-player cap: 8** across all sources (proposal).
+- **At either cap:** the player's oldest deployable runs its data `atCap` behaviour (`detonate` \| `fizzle`; Mine Layer: detonate in place, a root event).
+- **Owner out:** placed deployables stay armed and keep working and crediting until their lifetime or wave end, like zones and DoT; no new ones. (Summons go dormant because they move and act; deployables are fixed and time-limited.)
+- **Wave end:** despawn with no effect. Mines don't mark flow-field cells.
+
 ### 5.7 Kill credit
 The player whose hit (or reaction trigger) dealt the killing damage. DoT and lingering patches credit the player who applied them, even if that player is out (DoT: the owner of the stacks that dealt the most damage in the killing tick; ties go to the newest stack). Summon kills credit the owner. Credit drives `on-kill` only; XP goes to everyone.
 
-### 5.8 Boss resist flags (`enemy:boss`)
-| Flag | Effect on a boss (proposal) |
-|---|---|
-| `freeze` | becomes a heavy slow (−40% move and attack speed), half duration |
-| `stun` | duration ×0.25; then 4 s immune to stun and freeze |
-| `Shatter` | damage ×0.5 |
-| `Overload` | stun part uses the `stun` flag; strips at most 25% of a boss shield |
+### 5.8 Resist flags: elites and bosses (aligned rule, Proposed, M1 registration)
+One table for `enemies.md`, `levels-and-bosses.md` and the sim (`resist.*` data fields). Mini-bosses and biome bosses use the same rule; per-boss data may tune values but not the "never freeze / never stun" lines without a review.
 
-Elites take full effects. Mini-bosses and biome bosses both use the flags.
+| Effect | Normal enemy | `enemy:elite` | `enemy:boss` (mini and biome) |
+|---|---|---|---|
+| Freeze | full (§4.4) | duration ×0.5; lockout as normal | **never freezes**. At `freezeAt` it becomes **Frosted**: chill slow held at max (move only, chill part ≥ −30%), 60–120 f (90), counts as frozen for Shatter; then the re-freeze lockout |
+| Stun | full | duration ×0.5 | **none**: ≤ 6 f flinch visual, never shifts attack timers |
+| Shatter | needs frozen | needs frozen | needs Frosted; damage **×0.5**; per-boss Shatter cooldown **2 s** (instead of the shared 0.5 s) |
+| Overload | stun + full shield strip | stun ×0.5 + full strip | no stun; burst damage; strips **25–50%** (50) of the boss's own shield; adds' bubbles full |
+| Knockback, pull, throw | full (Sentry: `resist.displace: immune`) | distance ×0.5 | immune |
+| Wind-up interrupt (§6) | yes | yes | never |
+| Armor shred | full | full | full, floor 0 |
+
+Replaces the old §5.8 (heavy slow −40% incl. attack speed, half duration; stun ×0.25; elites full). Why: matches Issue 11 ("`enemy:boss` never freezes", capped at max chill) and Issue 13 (stun ×0.5 elites, none on bosses); Frosted keeps the Cryo + Shock route open on bosses (pillar: build checks, not walls); slowing a boss's attacks would shift learnable timers. Owners of `enemies.md` and `levels-and-bosses.md` asked to align (Review notes).
 
 ### 5.9 Co-op ownership defaults
 | Thing | Rule |
@@ -153,6 +309,25 @@ Elites take full effects. Mini-bosses and biome bosses both use the flags.
 | `effect:support` buffs | Apply to all players in range; the same source type doesn't stack across players (strongest applies) |
 | Pack bonus | Counts allies in range (max 3); it's a self-buff, so the no-stack rule doesn't apply. Two pack effects of the same type on one player don't stack |
 | Scaling basis | The run's player count, locked at run start (Q-053) |
+
+### 5.10 Damage taken by players (Proposed; balance report "Recommended changes")
+Every damage instance on a player resolves in this order:
+1. **I-frames** (dash, revive): a `hit` is ignored; a `zone` tick never is (`combat-and-controls.md`). God mode: 0.
+2. **Dodge** roll: a dodged instance deals 0. Dodge is **separate** from the clamp below (it removes whole hits, max 60%, §5.1).
+3. **Armor** reduction `rA` = a / (a + 15).
+4. **Threat DR** `rT` (Bulwark): only on attacks with `targeted: true`, clamp 30% (`characters.md`).
+5. **Combined clamp:** total reduction = 1 − (1 − rA)(1 − rT), clamped to **`playerDrCap` 0.65** (range 0.65–0.70, combat registry data). Any future player DR source joins this product and this clamp.
+6. **Min 1** for a non-dodged hit that the clamp left above 0.
+
+Why: late Bulwark reaches 69% before dodge; with dodge on top, damage taken can round to nothing. The clamp keeps every non-dodged hit meaningful. Check: late-wave Bulwark damage taken > 0 in the sim (balance).
+
+### 5.11 Self-disables and heat cycles (Proposed; G05, G06, G07)
+| Topic | Rule |
+|---|---|
+| **Vent latch (G05)** | The vent is **latched** on the first tick heat reaches 100%. Nothing after that cancels it: a dash's heat shed, decay or a heat drop below 100% while it waits (for the 30 f warning to finish, or for a dash to end) doesn't undo it. It starts on the first tick both waits are over. So dashing at 100% delays a vent by at most one dash (10 f), never dodges it |
+| **Which cycles heat (G06)** | A cycle that **fires** builds heat whatever it hits: shots (aimed shots at nothing included: that's the player's choice), lobs, swings at a target, drone shots, mine placements. A **continuous** cycle (a Bone Saw revolution, an aura pulse) builds heat **only if it hits ≥ 1 enemy**. An idle saw ring or a coil with no one in range is not a cycle, so the 60 f cool-down starts when the fight moves away |
+| **Dash during a vent (G07)** | Full distance. The dash ignores the move-speed pool (`combat-and-controls.md` Dash), so the vent's −50% move never shortens it |
+| **Self-disable lockout** | Unchanged: ≥ 30 f warning, ≤ 45 f, never starts during a dash, 300 f before the next (`combat-and-controls.md`) |
 
 ## 6. Interaction matrix
 | A | B | Interaction | Combine rule | Guard / cap | Status |
@@ -175,6 +350,8 @@ Elites take full effects. Mini-bosses and biome bosses both use the flags.
 | `trigger:on-death` spreads (Pyro/Toxin sets, Combust, Conduct) | packed crowd | Spread chains | trigger | depth 3, queue, 2,000/tick | Proposed |
 | Volt strain 3 | chain hits | Chain hits can react | trigger | each jump depth +1; reaction cooldown | Proposed |
 | DoT ticks | `trigger:on-hit` | Never trigger it | — | coeff 0 | Proposed |
+| `element:` hit (native or filled) | enemy status slot | Applies the element's registry status (§4.3) | trigger (deterministic) | coeff > 0 gates, never scales; `statusStacks` + flat bonuses clamped to `maxStacks`; `statusEvery` throttle; no DoT ticks, reactions or enemy-on-player hits | Proposed |
+| explicit `verb/apply-status` | the hit's own element status | Duplicate of §4.3 | — | lint error | Proposed |
 | `trigger:on-kill` | summon kills | Credit to owner | trigger | summon coeff | Proposed |
 | summon sources | summon count | Shared cap per player | cap | 6; refresh oldest | Proposed |
 | shared debuffs | 2–4 players | Pool per enemy | additive pool | armor floor 0; vulnerability +60%; same debuff strongest only | Proposed |
@@ -184,8 +361,49 @@ Elites take full effects. Mini-bosses and biome bosses both use the flags.
 | implant replacement | strain count, fills, summons, max HP | Old implant fully removed | override | confirm shows lost set bonus; HP clamp | Proposed |
 | pickup range | other players' currency | Pulls only toward the nearest player | gate | — | Proposed |
 | Twin share | another Twin | Base stats only; shares never re-shared | gate | `characters.md` | Proposed |
-| Threat | enemy targeting | Biases target choice | weight | TBD: does it redirect shooters (combat) | Proposed |
+| Threat | enemy targeting | Biases target choice, **melee and shooters alike** (shooters only among on-screen, in-LOS players) | weight | crowding penalty | Decided (`combat-and-controls.md`) |
 | `effect:bridge` | `mode:hybrid` | TBD: does a bridge apply to a hybrid alone? Proposal: no (needs two different weapons) | — | — | TBD |
+| **M1 registration rows** | | | | | |
+| chill stacks | freeze | Freeze at `freezeAt` | trigger | §4.4; elites ×0.5 duration | Proposed |
+| freeze end (thaw or consumed) | re-freeze | Lockout `max(90–120 f, last freeze length)` | gate | freeze uptime ≤ 50% per enemy | Proposed |
+| Shock | frozen enemy | Shatter needs frozen (or Frosted on bosses) | trigger | lockout; 0.5 s per-type cooldown (2 s on bosses) | Proposed |
+| freeze-duration sources | each other | One additive pool per causing player | additive | +100% | Proposed |
+| chill, haste, difficulty speed mods | enemy move speed | One pool | additive | ≥ 0.5 × base, ≤ 0.9 × player base speed; movement only | Proposed |
+| freeze, stun, forced move ≥ 0.5 u | enemy wind-up | Cancels the shown telegraph (6 f fizzle), no recovery, **30 f re-arm** before a new wind-up from frame 0; forced move < 0.5 u, chill and haste never alter it; during active frames freeze/stun stop it in place | override | telegraph never shortens; committed fuses (Bloater, explosive husk) exempt; bosses never interrupted | Proposed (combat, `lunger.md`) |
+| zone tick | cascade | New root event per tick | — | coefficient (0.1–0.2), per-type reaction cooldown | Proposed |
+| Toxic zone tick + Thermal | Combust loop across ticks | Re-corrode → Combust each tick | trigger | 0.5 s per target, consumes both, spread burn doesn't react, ≤ 1 Combust blast per victim per 0.5 s, zone caps (3 per copy); sim test S-1 | Accepted, watch |
+| follow-up status applications (chains, reaction and on-death spreads) | reactions | Apply status, don't react | gate | Volt strain 3 lifts it for chains | Proposed |
+| reaction explosions | each victim | ≤ 1 blast per reaction type per 0.5 s | cap | shared across players | Proposed |
+| Volt strain 2 "+1 chain jump" | `effect:aura` Shock (Tesla Coil) | +1 jump on jolt chains its arcs start, **not** +1 arc | additive | depth 3 | Proposed (M2 spec confirms) |
+| summon / deployable | owner stats, mutations | Live owner stats; filters on the source's tags | per formula | §5.6 | Proposed |
+| Overclocked heat | summons, auras, lobs, mine placement | One cycle = heat; vent stops them | trigger | ticks, bursts, chains add none | Proposed |
+| deployable count | caps | `deployableCap` per weapon (default 2, Mine Layer 4) + 8 per player | cap | `atCap` detonate/fizzle | Proposed |
+| deployables, zones | owner out | Persist, work and credit until lifetime/wave end | — | no new placements | Proposed |
+| `status/shield` | damage formula | Absorbs after the clamp (step 8), all damage kinds | override | max 80, no regen, 300 f re-shield lockout | Proposed |
+| `status/shield` | statuses, `on-hit`, pierce | Pass through: hits still land | — | — | Proposed |
+| Overload | `status/shield` | Full strip on hit enemies; on a projector: collapses all its bubbles | override | bosses' own shields 25–50% | Proposed |
+| 2 Shield projectors | one enemy | One bubble per enemy | max 1 | second projector skips shielded | Proposed |
+| `status/mark` | vulnerability pool | Instance debuff, strongest only | additive pool | +60% cap; 1 mark per Flare Pistol | Proposed |
+| corrode stacks (several players) | shred pool | One slot, stacks up to `maxStacks` | additive | slot cap 5; armor floor 0 | Proposed |
+| `elite-trait/armored` | armor | +6–12 flat on base armor | additive | total armor cap 15–20 (balance proposes 15 = 50% at k 15) | Proposed |
+| `elite-trait/hasted` | enemy move-speed pool | +30–50% | additive | 5.4 u/s cap (TBD: 5.1, balance); never attack timing | Proposed |
+| `elite-trait/explosive`, Bloater burst | players | 30 f committed fuse; players only | — | burst grace 12–30 f (balance proposes 30, staggered DoT deaths); off-screen fizzle; outside the cascade queue | Proposed |
+| player armor | Threat DR | Multiplicative | multiplicative | combined ≤ `playerDrCap` 0.65 (0.65–0.70), dodge separate, min 1 (§5.10) | Proposed |
+| **M1 gap rows (2026-11-04)** | | | | | |
+| one status application | 2+ held statuses | At most one reaction: lowest `priority` not on cooldown (§4.8) | override | reactions checked on application only | Proposed (G01) |
+| damaging slot status (burn, corrode) | applying hit | Per-stack DPS = `dotFraction` × hit after step 4, snapshot (§4.6) | per formula | no crit, no min-1, cap 5 | Proposed (G03) |
+| new application | full slot | Damaging: replaces the weakest stack if strictly stronger; others refresh only (§4.7) | override | `maxStacks` | Proposed (G04) |
+| Frostbite patch tick | reactions | Root zone tick, coeff 0, `canReact: false` (§4.3) | gate | 2 patches per player | Proposed (G22) |
+| Frostbite patch corrode | triggering hit | Snapshot = triggering hit after step 4, stored on the patch; triggering player owns the stacks (§4.6) | per formula | corrode cap 5, §4.7 | Proposed |
+| Overclocked vent | dash, heat shed | Latched at 100%; waits for the dash, never cancelled (§5.11) | override | ≤ 1 dash of delay | Proposed (G05) |
+| continuous cycles (saw revolution, aura pulse) | Overclocked heat | Heat only if ≥ 1 enemy hit (§5.11) | gate | — | Proposed (G06) |
+| move-speed pool (vent −50%, Bulwark, slows) | dash | Never changes dash distance or length | override | — | Proposed (G07) |
+| dropped weapon | its summons / auras / deployables, zones, DoT | Despawn / stop / persist and credit by owner + weapon ID (§5.6) | override | per-player deployable cap still counts | Proposed (G24) |
+| elite trait | mutation / UI filters | By registry ID, not tag | — | slice filters `enemy:elite` only | Proposed |
+| `resist.displace: immune` | knockback, pull, throw | No effect | override | Sentry | Proposed |
+| frozen enemy | player movement | Doesn't block players | override | stops Cryo walling the team at the camera edge | Proposed (combat, `crawler.md`) |
+| Bulwark Threat DR | enemy attack `targeted` field | Only targeted attacks are reduced | gate | 30% clamp | Proposed |
+| fusion | a parent's **filled** element | Kept only where the recipe says "inherits parent X's element"; an explicit element list is authoritative (Coilgun lists `element:shock` → a Cryo-filled Railgun's Cryo is dropped) | per recipe | no self-Shattering Coilgun | Proposed |
 
 ## 7. Effect model (input to ADR-0003)
 Three layers, in order of preference: (1) **stat modifiers with tag filters** ("+15% `mode:aimed` damage"); (2) **parameterised trigger → action verbs** ("`trigger:on-kill` → spawn `delivery:summon` X"); (3) **bespoke C# behaviours referenced by ID** for Evolved weapons and big implants. Every layer goes through §3.
@@ -198,6 +416,47 @@ Three layers, in order of preference: (1) **stat modifiers with tag filters** ("
 | `delivery:area` + `effect:status` + high fire rate | proc flooding | coeff, DoT coeff 0, budget |
 | 4 players stacking one debuff on a boss | co-op-only spike | pools, floor, strongest-only |
 | Wide Evolved tags + matching serums | catches everything | tag budget, recipe review |
+| **Slice (M1):** Cryo Failure fill (SMG, Saw, Drones, Railgun) + any Shock weapon (Tesla Coil, Cattle Prod) | 12+ chill stacks/s → permanent freeze, Shatter on every target | **re-freeze lockout** (uptime ≤ 50%, no Shatter during lockout), Shatter consumes, 0.5 s cooldown, chain hits don't react, −damage, bosses Frosted ×0.5 + 2 s cooldown. Sim test S-2 |
+| 2–4 Cryo Failures (or + Cryo Mine Layers) in co-op | team-wide freeze lock | lockout is global and shared across players; freeze-duration pool +100% clamp. S-2 |
+| Spore Pod (or Acid pools) + Thermal (Incinerator, Flare) in a 4P, 300-enemy pack | every zone tick is a new root → Combust loop that never hits the depth limit | per-target Combust cooldown (≤ 2/s per target), consumes both, **spread burn doesn't react**, **≤ 1 Combust blast per victim per 0.5 s**, 3 zones per copy, 2,000/tick budget. **S-1:** 4 bots, 300 packed Crawlers, 2 Spore + Incinerator + Flare each, 60 s → pass if no carry-over > 1 tick, ≤ 2 Combusts/s/target, sim tick in budget |
+| Overclocked + Incinerator + Acid Sprayer (cones) | +60% rate × 10 pulses/s × 3–5 targets → proc flood | coefficients 0.08–0.1, heat per cycle (not per target), vent, follow-ups ×0.5, depth 3, budget, burn cap 5. **S-3:** coefficient-weighted hits/s ≤ 2× the SMG reference at max heat |
+| Acid Sprayer + Incinerator on one player | self-Combust without fusing; undercuts **Napalm Lance** | two slots and full aim; Combust cooldown. **Recipe review (balance):** Napalm Lance must beat the pair per slot (proposal ≥ 1.3× the pair's per-slot eDPS) |
+| 6 Cryo-filled Attack Drones (4 weapons + Hive) | six independent chill sources around the owner | summon cap 6, lockout, coefficient 0.5, −damage. S-2 variant |
+| 2 Shield projectors + armored elite Brute vs low-damage or Cryo-only builds | not a damage exploit: a **TTK wall** (≈ 50–57% armor + 80 shield, ×1.3 HP at 4P) | armor cap 15–20, shield max 80, no regen, one bubble per enemy, fragile projector, statuses and marks still work. Balance: elite TTK check per slice build |
+| Cryo Mine Layer carpets (4 players × 4 copies) | floor full of mines; readability | 4 per weapon, 8 per player, arm 30 f, single trigger |
+
+## 9. Slice registry (M1)
+All 27 slice items (specs in `docs/design/content/`). Tags are the closed §1 list; *italics* = data fields, not tags. Element statuses are implicit (§4.3). Coeff = proc coefficient.
+
+| Item | Tags (+ data) | Key interactions | Worst combo | Limit |
+|---|---|---|---|---|
+| Security SMG | `mode:auto` `family:firearm` `delivery:projectile`; fillable; *coeff 0.6* | fills; flat damage (big on 4-dmg hits); Overclocked rate; Gunship Drone | Cryo Failure fill: 12 chill/s on one target → freeze lock + ally Shatter | lockout ≤ 50% uptime, single target, 0.5 s cd, −damage |
+| Railgun | `mode:aimed` `family:firearm` `delivery:beam` `effect:pierce`; fillable; *coeff 0.8–1.0 per enemy* | each pierced enemy = own root hit; crit; Coilgun | Cryo-filled line of 5 for a Shock partner; Cryo-filled Coilgun self-Shatter | lockout; Coilgun keeps only `element:shock` (§6 fusion row) |
+| Flare Pistol | `mode:aimed` `family:firearm` `delivery:projectile` `element:thermal` `effect:status`; *`status/mark`, 1 per weapon* | burn; mark (vulnerability, aimed only); Combust / Thermal shock / Overload partner; Cryoflare Beacon | 4 marks + Cryo 3 on one boss; Flare + Spore Combust | strongest only, +60% cap; Combust cd |
+| Cryo Grenade | `mode:aimed` `family:firearm` `delivery:projectile` `delivery:area` `element:cryo`; *coeff 0.5; core +1 stack* | chill; core bonus is a conditional `statusStacks` +1 (not an apply-status verb, which would fail the lint); Shatter Baton (gives it `area`) | Cryo Failure + core = 3 stacks/throw on a clump + Shock partner | lockout, ~0.9 throws/s, cd |
+| Cattle Prod | `mode:auto` `family:melee` `delivery:strike` `element:shock`; *coeff 0.8–1.0* | jolt + jolt chain (status follow-up, depth +1, ×0.5, doesn't react); Shatter / Overload / Conduct trigger | Cryo-filled Bone Saw + Prod on one player (melee Shatter blender) | lockout, chains don't react, cd |
+| Bone Saw | `mode:auto` `family:melee` `delivery:strike`; fillable; *coeff 0.3–0.4* | once per saw per revolution; spin cap 2.5 rev/s; filled status on every saw hit (coeff gates, doesn't scale) | Cryo-filled ring around a Bulwark freezes everything | lockout; `statusEvery` throttle if balance needs it |
+| Spore Pod | `mode:auto` `family:bio` `delivery:area` `element:toxic`; *coeff 0.2/tick, 3 clouds/copy* | zone ticks = roots; corrode shred; Combust / Conduct / Frostbite; Rot Grinder | Combust loop across ticks | per-target cd, consumes both, S-1 |
+| Acid Sprayer | `mode:aimed` `family:bio` `delivery:area` `element:toxic` `effect:pierce`; *coeff 0.1, 3 pools/copy* | pools = zones; fallback keeps the status; Napalm Lance | self-Combust with Incinerator undercuts Napalm Lance | two slots; recipe review |
+| Incinerator | `mode:aimed` `family:bio` `delivery:area` `element:thermal` `effect:pierce`; *coeff 0.08–0.1* | burn (cap 5); Combust / Thermal shock | Overclocked + 2 cones proc flood | coeff, heat per cycle, vent, budget (S-3) |
+| Attack Drone | `mode:auto` `family:tech` `delivery:summon`; fillable; *coeff 0.5* | summon cap 6; live owner stats; Overclocked heat; Hive; Gunship Drone | 6 Cryo-filled drones | cap 6, lockout |
+| Tesla Coil | `mode:auto` `family:tech` `delivery:area` `element:shock` `effect:aura`; *coeff 0.35/arc* | aura tick = root; N nearest arcs; jolt; Volt 2 = +1 chain jump; stops when owner out | Cryo team + coil = Shatter ring each pulse | lockout, N arcs, cd |
+| Cryo Mine Layer | `mode:auto` `family:tech` `delivery:deployable` `element:cryo`; *coeff 0.8; statusStacks 2; deployableCap 4* | burst = root; caps 4 / 8; at cap the oldest detonates; persists when owner out; Cryoflare Beacon | Cryo Failure: 3 stacks/burst + coil | lockout, 30 f arm, caps |
+| Crawler | none (+`enemy:elite`); *contact: `form:contact`, `hit`, targeted* | reaction fodder; frozen doesn't block players | 200+ pin a player at the camera wall | contact cooldown (Issue 3), speed ≤ 60% of player |
+| Lunger | none; *lunge: `form:strike`, `hit`, targeted* | interrupt rule; token 2 per player | hasted elites at the cap | token, speed cap, 36 f unchanged |
+| Bloater | none; *burst: `form:area`, `hit`, not targeted* | committed fuse (also frozen / reaction kills); outside the cascade queue | Combust kills 6–8 next to a melee player | burst grace 12–30 f, 30 f fuse |
+| Brute | none; *base armor 3–8; sweep `form:strike`, `hit`, targeted* | shred pool; interrupt; thrown Brute hurts enemies | armored elite + 2 projectors | armor cap 15–20, shield ≤ 80 |
+| Guard | none; *burst: `form:bullet`, `hit`, targeted* | interrupt stops remaining rounds; token 3; Threat redirects | 16 Guards + Sentry fans close all lanes | type cap, token, bullet soft cap |
+| Sniper drone | none; *laser = sight only; shot `form:bullet`, `hit`, targeted* | interrupt incl. flash; 1 laser per player | lock on a boxed-in player | 72 f wind-up |
+| Shield projector | none (no `effect:support`); *applies `status/shield`* | step 8; Overload strip / collapse; statuses pass through | ×2 + armored Brute vs no Thermal / Toxic | no stacking, no regen, max 80, fragile |
+| Sentry | none; *`resist.displace: immune`; base armor; fan `form:bullet`, targeted* | shred; interrupt; hasted rerolls | 2 armored elite Sentries under a bubble in a corner | turn rate, caps, spawn ≥ 3 u inside frame |
+| Elite: armored | `enemy:elite` + *`elite-trait/armored`* | shred pool; shield after armor | vs a no-shred Cryo team | armor cap 15–20; freeze still interrupts |
+| Elite: hasted | `enemy:elite` + *`elite-trait/hasted`* | speed pool; chill counters it | hasted Lungers, Asc 1, 4P | 5.4 u/s, token |
+| Elite: explosive | `enemy:elite` + *`elite-trait/explosive`* | husk, committed fuse; not on Bloaters | mass-death rings | grace, merged outline |
+| Baseline | none | the reference | Flare mark + 3 autos | pool cap |
+| Bulwark | *stats: armor, Threat, −move*; Threat DR reads attack `targeted` | Threat (shooters too); strike / aura | Saw + Prod + Coil tank | DR clamp 30% |
+| Overclocked | *`mechanic/heat-gauge`* | heat per cycle (incl. summons, auras, placements); vent stops all; attack-speed pool | cone proc flood; dash-hovering | per-cycle heat, vent ≤ 45 f, 300 f lockout |
+| Cryo Failure | *`verb/fill-element` cryo (rank 1); +1 chill flat; +30% freeze pool* | fills; lockout; Shatter enabler | full Cryo fill + Shock | lockout, −damage, 4 slots |
 
 ## Review notes
 
@@ -209,3 +468,17 @@ Three layers, in order of preference: (1) **stat modifiers with tag filters** ("
 - Effect model for ADR-0003: stat modifiers with tag filters + parameterised trigger→action verbs + C# behaviours by ID for bespoke ones.
 
 **Revision 2026-11-03:** resolved closed namespaced registry (no `fused`, `blade`, duplicate `melee`; `effect:pierce`), weak-point bonus removed, cascade queue + depth 3 + 2,000/tick budget, status/reaction rules with all 6 reactions, hybrid half strength, dual-family higher stat, summon cap, debuff floor/cap, kill credit, boss resist flags, character restriction rule, effect model; still open: hybrid auto-half aim direction (combat), deployable cap, Threat vs shooters, bridge on hybrids, boss per-hit cap, all numbers (balance).
+
+**Revision 2026-11-03 (M1 Issue 1):** added §4.3 element status on hit (implicit from the element registry; coefficient gates, doesn't scale; stacks and throttle as weapon data) and two matrix rows. A routine systems call inside Q-014/Q-040 and `progression.md` §3.3 ("a filled element applies statuses"), so no open question. Slice items are registered in a later pass.
+
+**Revision 2026-11-03 (M1 Issue 1, registration):** registered all 27 slice specs (§9) and their worst combos (§8, sim tests S-1 to S-3). Registry: second `delivery:` on base weapons only when both are real (Cryo Grenade `projectile`+`area`); `effect:status` only for explicit extra statuses (element statuses implied); `effect:support` player-side only; elite traits, enemy attack `form`/`damageKind`/`targeted`, statuses and `resist.*` are data registries/fields, not tags; `resist.displace` added. Rules: §2 step 8 shield absorb (after the clamp); §3 zone ticks as roots, enemy actions outside the queue; §4.3 follow-up status applications (chains, spreads) don't react by default + ≤ 1 reaction blast per victim per type per 0.5 s; §4.4 freeze at 5 stacks (range 4–5), 60–120 f, global re-freeze lockout `max(90–120 f, last freeze)` (uptime ≤ 50%), Shatter needs frozen; §4.5 non-element statuses (`status/mark`, `status/shield`); §5.1 enemy move-speed pool; §5.5 slot stacks vs instance debuffs; §5.6 summon/deployable inheritance, Overclocked heat, deployable caps (2 default, Mine Layer 4, 8 per player) and owner-out; §5.8 one aligned elite/boss resist table (elites ×0.5, bosses never freeze → Frosted). Folded in balance-analyst's parallel batch notes (threshold 5, 60 f freeze, per-victim blast cap, non-reacting spreads, armor cap 15, burst grace 30 f, armor × Threat DR clamp; recipe filled-element rule matches theirs). Cleared: deployable cap, Threat vs shooters. Routine systems calls inside existing decisions, so no open question. Review notes left in `weapons.md`, `enemies.md`, `levels-and-bosses.md`, `characters.md` and affected specs. Still open: shield vs HP% checks, all numbers (balance), sim tests S-1 to S-3.
+
+**Revision 2026-11-04 (M1 QA gaps):** resolved G01 reaction choice (§4.8, one reaction per application by data `priority`), G03 burn as a hit snapshot (§4.6, `dotFraction` 0.10; DoT ticks skip the min-1 clamp), G04 stacks at the cap (§4.7), G05–G07 vent latch, which cycles heat, dash ignores the speed pool (§5.11), G22 reaction and status numbers (§4.9; Frostbite patch ticks are roots that don't react, replacing the §4.3 TBD), G24 dropping a weapon (§5.6), and the combined player DR clamp (§5.10, `playerDrCap` 0.65, dodge separate). Routine systems calls inside existing decisions (Q-014, Q-040, balance report), so no open question. Data follow-ups for the code session: burn/corrode `dotFraction` instead of `damagePerSecond`; `reactions[].priority`; chill `slowPerStack` 0.1 → 0.07 and `freezeSeconds` 1.5 → 1.0 (60 f) to match §4.4/§4.9; jolt `radius` 3 → 2.5, `damageShare` 0.3 → 0.4; `playerDrCap`. Also: Frostbite patch corrode snapshots the triggering hit, stored on the patch (§4.6, §4.9, matrix row); "none in the slice" corrected.
+
+### 2026-11-03 qa-lead (M1 QA plan, `docs/qa/test-plans/m1-combat-feel.md`)
+- **G01 reaction priority (decision):** chill below `freezeAt` + jolt coexist (§4.4), and any pair on cooldown coexists, so a third element can match two reactions: burn on chill + jolt → Thermal shock or Overload? Cryo on burn + corrode (Combust on cd) → Frostbite or Thermal shock? Needs a deterministic rule (fixed order, or both).
+- **G03 burn model (decision):** `statuses.json` burn is flat 4/s; balance proposes a hit snapshot (8–12%). Every DoT expectation in the plan depends on it.
+- **G04 stack at cap (decision):** a 5-stack slot and a new player's application: refresh only, or replace the oldest/weakest stack (owner + snapshot)? Decides 4P DoT credit.
+- **G18 / G19 wave end:** §5.6 covers deployables and zones; bullets and grenades in flight, queued follow-ups with carry-over and live DoTs at despawn aren't specified. Same-tick order: last player's lethal hit on the frame the Survive timer hits 0 (success or run over?).
+- **G22 data:** Shatter fraction, Combust radius/spread stacks, Thermal shock break size/duration, Conduct jumps (and its behaviour with no jolt chain), Frostbite patch radius/duration/cap and whether its ticks are roots (§4.3 TBD), jolt chain numbers, corrode shred per stack, `slowPerStack`. Issues 11–13 tests need them as data.
+- **G24:** dropping a weapon (console now, selling in M2) with a live drone, mines or clouds: despawn or persist?

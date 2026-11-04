@@ -1,6 +1,6 @@
 # Combat and controls
 
-Status: Draft · Owner: combat-designer · Last updated: 2026-11-03
+Status: Draft · Owner: combat-designer · Last updated: 2026-11-04
 
 **Units:** 1 world unit = 1 m. A character is ~0.8 units across (assumption). Timings are frames at 60 fps. Every number here is a proposal or `(tune in prototype)`. Final values go in data files (ADR-0003).
 
@@ -29,6 +29,14 @@ Status: Draft · Owner: combat-designer · Last updated: 2026-11-03
 | Cooldown | ~90 frames (1.5 s), 1 charge; mutations may add a 2nd |
 | Firing during a dash | weapons keep firing; aimed weapons keep the current aim |
 | Camera wall | the dash stops at the max-zoom wall (i-frames still run) |
+| **Distance is fixed** (G07) | the dash ignores the move-speed pool: slows, the Overclocked vent's −50%, Bulwark's malus and move-speed bonuses never change its distance or length. A future dash-distance stat would be its own stat. The dash is the escape tool, so it must be the same dash in every state |
+| **Input in cooldown** (G25) | **buffered** for the last **6 frames** of the cooldown (`dashBufferFrames`, range 4–8, data): a press in that window dashes on the first ready frame. Earlier presses are dropped (no surprise dash a second later). Pause doesn't count down the buffer |
+
+**I-frames vs enemy attacks** (G11):
+| Attack kind | Rule |
+|---|---|
+| **One-shot hits** (bullets, Sniper shot, death bursts) | an ignored bullet **passes through** (not destroyed) and can never hit that player afterwards; it can still hit another player. A burst checked on an i-frame is spent for that player. So a dash "eats" only the rounds it overlaps (8 i-frames ≈ 2 Guard rounds 6 f apart), and bullets never become a shield |
+| **Multi-frame active hits** (Brute sweep, Lunger dash body, contact) | checked every active frame; i-frames skip frames, they don't cancel the attack. Still overlapping after the i-frames → it hits then (contact and ignored hits don't consume the repeat delay). Each attack instance hits a player at most once |
 
 **What i-frames protect against** (proposal). Every damage source is either a **hit** or a **zone**:
 | Kind | Examples | Dash i-frames |
@@ -38,7 +46,7 @@ Status: Draft · Owner: combat-designer · Last updated: 2026-11-03
 
 Level and boss designers tag every damage source `hit` or `zone` in data.
 
-**Self-disables** (e.g. Overclocked overheat): at least a 30-frame warning (gauge flash + sound), at most 45 frames long, they can't start during a dash, and another can't start for 300 frames after one ends (proposal; characters.md owns the rule itself).
+**Self-disables** (e.g. Overclocked overheat): at least a 30-frame warning (gauge flash + sound), at most 45 frames long, they can't start during a dash, and another can't start for 300 frames after one ends (proposal; characters.md owns the rule itself). One that is due while you dash is **latched** and starts when the dash ends; the dash can't cancel it (`interactions.md` §5.11).
 
 ## Aiming (Q-005, Q-056)
 Each weapon is `mode:auto`, `mode:aimed` or `mode:hybrid` (fusion only). Players mix them freely.
@@ -51,7 +59,23 @@ Each weapon is `mode:auto`, `mode:aimed` or `mode:hybrid` (fusion only). Players
 | **Focus** | **RT held**, stick idle | (LMB held already locks to the cursor) | full rate in the **last aimed direction**, for as long as RT is held |
 | **Fallback** | stick idle past grace, RT not held | LMB not held | auto-fire at **−55% rate** (proposal; balance confirms) using auto targeting (nearest enemy in range); **charge, mark and similar effects don't trigger** (shots fire uncharged) |
 
-- **Pad option "trigger fires"** (per player, off by default): the stick only aims and RT fires. Releasing RT → grace → fallback. This is exactly the KBM model, for players who prefer it.
+- **Pad option "trigger fires"** (per player, off by default): the stick only aims and RT fires. Releasing RT → grace → fallback. This is exactly the KBM model, for players who prefer it. States (G09):
+  | RT | Stick | State |
+  |---|---|---|
+  | held | past deadzone | **Aiming** toward the stick |
+  | held | idle | **Focus**: last aimed direction (like LMB held with a still cursor) |
+  | not held | past deadzone | **Fallback**; the aim line shows the stick direction, dimmed, so the next RT press fires where you point |
+  | released | any | **Grace** 12 f in the last direction, then fallback |
+
+**State changes mid-cycle** (G08; proposal `(tune)`):
+| Change | Rule |
+|---|---|
+| Fallback → by hand (aiming, focus) | The remaining cooldown **rescales** to the new rate: remaining × (fallback rate ÷ full rate), i.e. × 0.45. The weapon keeps its progress through the cycle, so starting to aim never waits out a 133 f Railgun fallback cooldown, and toggling gains nothing |
+| By hand → fallback (grace ends) | Same rescale the other way (÷ 0.45) |
+| Grace ends **mid-charge** (Railgun) | The charge is lost, no shot. The weapon is ready and fires its uncharged fallback shot at the next valid target, then runs fallback cooldowns. Grace and focus are by-hand states, so a charge keeps building through them |
+| Attack-speed changes (stats, Overclocked heat) | Apply from the next cycle (no rescale), as today |
+
+Shot-count tests (TP-m1-12 to 15) count with the rescale.
 - **Parity:** pad "stick past deadzone" = KBM "LMB held". Pad RT focus has no KBM button because the cursor already stays where you leave it. Neither device gets extra damage. KBM gets precision, pads get aim assist.
 - **Owner-color aim line:** while aiming, a short line (≈2 units) in the player's color shows the direction. It's the main "where am I shooting" cue.
 - **Watch** `(prototype)`: RT focus as a no-attention lane lock in corridors.
@@ -82,6 +106,27 @@ Aimed weapons trade attention for **higher burst** and **unique effects** (pierc
 - Up to **one KBM player** plus pads (assumption: the engine sees a single mouse; tech-architect to confirm).
 - The KBM cursor is a reticle in the player's color, projected onto the ground plane and clamped to the screen. Menus confine it to that player's quadrant (ui-ux).
 - Same aim states, fallback and balance targets as pads.
+
+**Devices and aim sources per slot** (G10, with tech-architect; Proposed):
+| Case | Rule |
+|---|---|
+| **Unjoined devices** | Never drive a slot: no move, aim, fire or dash. The player count is locked at run start (Q-053), so a pad pressing A mid-run does nothing; it can be assigned only from the pause menu (unplug flow). Stray mouse clicks with no KBM player are ignored |
+| **One device per slot** | A slot is bound to the device it joined with. KBM = one device. The **Steam Deck** built-in controls are one device: if Steam Input maps a trackpad to the mouse, those mouse events belong to the Deck's slot when no KBM player has joined (TBD: tech-architect confirms Steam Input exposes this; otherwise trackpad-as-mouse is unsupported in local co-op) |
+| **Two aim sources in one slot** (Deck stick + trackpad mouse) | The **last deliberate aim input wins**, no blending: the stick crossing the deadzone, or the mouse moving ≥ 8 px (at 1280×800) or LMB pressed. It stays the source until the other one does that. Same frame: the mouse wins (it names a point). RT focus is not an aim source; with LMB and RT both held, the cursor decides |
+| **Cursor on your own character** | Within 0.5 u of the character's centre the aim direction holds its last valid value (never a zero vector); the state stays Aiming while LMB is held |
+
+## Enemy damage rules (Proposed, M1 QA gaps)
+Shared by every enemy; values in data (`registries/combat.json` and attack data). `enemies.md` lists them with the enemy rules.
+
+| Rule | Value |
+|---|---|
+| **Contact repeat delay** (G12) | Per enemy, **shared across players**: an enemy that touches P1 can't deal contact damage to anyone for its `contactCooldownSeconds` (default 0.5 s = 30 f, enemy data). One player per contact (the first in slot order that it overlaps) |
+| **Player-side contact grace** (G12) | After a player takes a **contact** hit, further contact hits on that player are ignored for `contactGraceFrames` **10** (range 6–12). Contact only: bullets, strikes and bursts are never limited by it. Ignored contacts don't consume the enemy's delay. Caps a pinned player at one contact hit per 10 f (5 damage → 30 DPS) however many Crawlers overlap. Why: at the hard camera wall, 6–8 overlapping Crawlers would deal 60–80 DPS with no counterplay but the dash (`crawler.md`) |
+| **"On screen"** (G13) | An enemy is on screen when its **centre is ≥ 1 u inside the sim's camera frame** this tick (`onScreenInset` 1.0, data; the frame the hard wall uses). One test for: starting a telegraph, starting a death fuse (Bloater, explosive elite: otherwise it fizzles), and a shooter's own "I'm on screen" check. Sniper's "body ≥ 1 u inside" becomes this rule. The **danger shape may extend past the frame** (a Brute arc at the edge): the source and the part near the players are visible. Once started, an attack finishes even if the camera moves (unchanged). TBD: tech-architect confirms the rendered camera never lags the sim frame by more than the inset |
+| **Heavy attacks** (G17) | Attack data field `heavy` (bool, default false). Lint: `heavy: true` ⇒ recovery ≥ `heavyRecoveryMinFrames` 30. Heavy = a telegraphed attack built around a punish window. Slice: Brute sweep, Lunger lunge = heavy; Sniper shot = heavy (re-aim ≥ 30 f before the next laser); Guard burst, Sentry fan, contact, death bursts = not heavy |
+
+## Weapon hit rules (G16)
+- **Multi-part strikes** (Bone Saw saws, future blade rings): **each part hits a given enemy at most once per cycle** (a revolution, a swing). With 2 saws an enemy in the band takes a hit every 30 f at base. This is the `bone-saw.md` rule and what the balance numbers use; Issue 15's "once per spin per enemy" is out of date (plan owner).
 
 ## Combat feel budget
 Hit-stop is **presentation only**: the sim never pauses, so there's no gameplay or determinism effect.
@@ -156,3 +201,13 @@ Feedback language (element looks and sounds, own-hit vs ally-hit cues) is shared
 - Camera limits and team-splitting wave types (Q-059). Dash i-frames vs acid pools, tethers and floods; does damage or a dash interrupt a revive channel? Hit-stop only on the hit entity.
 
 **Revision 2026-11-03:** resolved Q-055 layout and passive implants, revive channel rules, Q-056 KBM aim states and pad parity, −55% fallback rule, hybrid behaviour, kill credit aligned with the brief, Q-059 hard wall, hit vs zone for i-frames, hit-stop on the hit entity only, mixed KBM + pads, gyro deferred; still open: max zoom value (art), returning HP (core-loop/coop), balance confirmation of −55% and hybrid half strength, all frame numbers `(tune)`.
+
+**Revision 2026-11-04 (M1 QA gaps):** resolved G07 fixed dash distance, G25 6 f dash buffer, G11 i-frames vs one-shot and multi-frame hits, G08 cooldown rescale on aim-state changes and charge loss, G09 "trigger fires" state table, G10 device binding and aim-source rule (tech-architect to confirm the Deck trackpad and camera-lag points), G12 per-enemy shared contact delay + 10 f player-side contact grace, G13 one "on screen" test (centre ≥ 1 u inside the sim frame), G17 `heavy` attack field, G16 once per part per cycle. Combat feel calls inside Q-005/Q-007/Q-056, so no open question. Code follow-ups: dash buffer, aim-state rescale, `contactGraceFrames`, `onScreenInset`, `heavy` lint.
+
+### 2026-11-03 qa-lead (M1 QA plan, `docs/qa/test-plans/m1-combat-feel.md`)
+- **G08 aim-state transitions (decision):** going fallback → aiming, does the next shot wait out the rest of the fallback cooldown (up to 133 f Railgun, 147 f Grenade) or re-time to the full-rate cycle? And aiming → fallback mid-Railgun-charge? It's a feel issue, and Issue 6's shot-count tests depend on it.
+- **G09 "trigger fires":** with RT held and the stick idle, does it fire in the last direction (like focus) or fall back? With the stick past the deadzone and no RT, is it fallback?
+- **G10 one slot, two aim sources (with tech-architect):** Deck trackpad-as-mouse + RT, or a KBM player who touches a pad: which wins? Can an unjoined device drive a slot? What happens when the cursor is over your own character (zero aim vector)?
+- **G11:** do enemy bullets pass through a dashing player, or are they destroyed?
+- **G12:** the contact repeat delay (crawler.md assumes 30 f per enemy per player) and a player-side cap across sources.
+- **G25:** is a dash input during cooldown buffered or dropped?

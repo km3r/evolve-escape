@@ -1,6 +1,6 @@
 # Levels and bosses
 
-Status: Draft (direction decided 2026-11-03) · Owner: level-boss-designer · Last updated: 2026-11-03
+Status: Draft (direction decided 2026-11-03) · Owner: level-boss-designer · Last updated: 2026-11-04
 
 ## Goal
 "A tad more complexity" than Brotato's single flat arena, while keeping the quick, readable feel of a wave arena. Arenas and bosses should create decisions, not just look different.
@@ -108,15 +108,12 @@ Let **F** = the play frame at max zoom-out (art sets the zoom and world size; `d
 - A downed body never counts as standing on a plate or in a zone.
 - Losing a teammate costs their damage, never makes the fight unwinnable.
 
-### Boss resist flags (data fields; values are proposals to tune)
-| Flag | Mini-boss | Biome boss |
-|---|---|---|
-| `resist.freeze` | freezes for 30% duration, then 10 s immune | never freezes: full stacks give **Frosted** (−35% speed, 1.5 s), which counts as frozen for Shatter |
-| `resist.stun` | 25% duration, then 6 s immune | immune. Stun never interrupts an active telegraph (patterns stay learnable) |
-| `resist.shatter` | 60% damage | 50% damage; per-boss Shatter cooldown 2 s (vs the shared 0.5 s) |
-| `resist.overload` | full damage; stun per `resist.stun`; strips shields | full damage; no stun; strips 50% of a boss shield, 100% of adds' |
-
-Cryo and shock builds keep a route: Frosted still enables Shatter, Overload still hits shields.
+### Boss resist flags
+**Single source of truth: `interactions.md` §5.8** (and §4.4 for chill/freeze). Mini-bosses and biome bosses use the same rule; numbers are not restated here. Design intent only:
+- Bosses never freeze or stun; Frosted (§5.8) is the Cryo route, and Shatter and Overload still have a job (Overload hits boss shields and adds' bubbles).
+- Knockback, pull and throw do not affect bosses, so no boss mechanic may rely on displacing one (arena pulls act on players and adds only).
+- No control effect interrupts a boss wind-up, so telegraph timers stay learnable.
+- Per-boss tuning (e.g. Shatter cooldown, shield strip %) goes in `content/bosses/<name>` data, never against the "never freeze / never stun" lines without a review.
 
 ## Bosses (concepts; full specs go in `content/bosses/`)
 | Boss | Slot | Style | Core idea | Checks / route | Fewer active players |
@@ -165,3 +162,11 @@ No separate rooms. Force-field doors rise along a cross and carve **one arena in
 - Co-op boss mechanics (hold a switch, kill both close together) break when players are out; boss resist flags.
 - Mid-fight hazards (floods, live floors) must not cover telegraph decals; arena changers need dynamic obstacles in the flow field; decide whether height matters (cover vs lob).
 - **Revision 2026-11-03:** resolved mini-boss fixed slot after W3, one-frame rule for all arenas/objectives, Lockdown AI zones-in-one-arena and Escape shrink-to-exit, out-player fallbacks (min(A, n), widening windows, timer plates), hazard/telegraph/revive layer order, flow-field dynamic obstacles, height visual-only with `cover` + lobs, 11–12 min biome budget, boss resist flags; still open: F in world units (art), arena pool size, full boss specs, interactions registration, user confirmation that mechanics may adapt to active players while numbers use run count (Q-053).
+
+### 2026-11-03 systems-designer (M1 Issue 1, registration): align boss resist flags
+Three docs disagreed (`enemies.md`, here, `interactions.md` §5.8). §5.8 now holds one aligned table; please align "Boss resist flags" to it (level-boss-designer):
+- **Mini-bosses and biome bosses share one rule**: never freeze (drops "mini-boss freezes for 30%, then 10 s immune"; M1 Issue 11 tests "`enemy:boss` never freezes"). Your **Frosted** is adopted: at the freeze threshold, chill slow held at max (move only, ≥ −30%), 60–120 f, counts as frozen for Shatter.
+- `resist.shatter`: ×0.5 and your **2 s per-boss Shatter cooldown** adopted (mini-boss 60% dropped for one rule; per-boss data may tune).
+- `resist.stun`: none on all bosses (≤ 6 f flinch, never shifts timers), matching Issue 13.
+- `resist.overload`: no stun, burst damage, strips 25–50% (50) of the boss's own shield, adds' bubbles fully.
+- **Revision 2026-11-04:** "Boss resist flags" table replaced by a pointer to `interactions.md` §5.8 / §4.4 plus design intent (mini-boss 30% freeze / 25% stun / 60% Shatter dropped; −35% Frosted figure removed in favour of §5.8's "chill slow at max, ≥ −30%"). Added rule: no boss mechanic may depend on displacing a boss. No disagreement with §5.8.

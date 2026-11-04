@@ -1,6 +1,6 @@
 # Progression: mutations + weapon fusion
 
-Status: Draft (structure decided by the user 2026-11-03; numbers and content are proposals) · Owner: systems-designer · Last updated: 2026-11-03
+Status: Draft (structure decided by the user 2026-11-03; numbers and content are proposals) · Owner: systems-designer · Last updated: 2026-11-04
 
 Tags below use the closed registry in `interactions.md` §1.
 
@@ -112,9 +112,21 @@ Spreads, explosions and chains from set bonuses are follow-up events under the c
 |---|---|---|---|---|
 | Railgun (aimed, firearm) | Tesla Coil (auto, tech, Shock) | **Coilgun**: beam chains Shock along its path; charge shot when aimed | hybrid | `family:firearm`+`tech` (higher stat), `delivery:beam`, `element:shock`, `effect:pierce` |
 | Bone Saw (auto, melee) | Spore Pod (auto, bio, Toxic) | **Rot Grinder**: spinning saws leave toxic spores | auto | `family:melee`+`bio`, `delivery:strike`+`area`, `element:toxic` |
-| Acid Sprayer (aimed, bio, Toxic) | Incinerator (aimed, bio, Thermal) | **Napalm Lance**: a stream that can Combust on its own (alternating elements) | aimed | `family:bio`, `delivery:beam`, `element:toxic`+`thermal` |
+| Acid Sprayer (aimed, bio, Toxic) | Incinerator (aimed, bio, Thermal) | **Napalm Lance**: a stream that can Combust on its own (alternating elements). **Guard: ≥ 1.3× the pair per slot** (notes below) | aimed | `family:bio`, `delivery:beam`, `element:toxic`+`thermal` |
 | Attack Drone (auto, tech) | Security SMG (auto, firearm) | **Gunship Drone**: a drone with an SMG that inherits firearm mutations | auto | `family:tech`+`firearm`, `delivery:summon` (Swarm Host can't hold it) |
 | Cattle Prod (auto, melee, Shock) | Cryo Grenade (aimed, firearm, Cryo) | **Shatter Baton**: aimed slam triggers Shatter in an area | hybrid | `family:melee`, `delivery:strike`+`area`, `element:shock`+`cryo` |
+| Flare Pistol (aimed, firearm, Thermal, mark) | Cryo Mine Layer (auto, tech, deployable, Cryo) | **Cryoflare Beacon** (working name; M2 draft): the auto part seeds Cryo mines in enemy paths; aimed flares mark a target, and mines near a marked target detonate at once, so burn meets chill as Thermal shock | hybrid | `family:firearm`+`tech` (higher stat), `delivery:projectile`+`deployable`, `element:thermal`+`cryo` |
+
+**Napalm Lance notes (registration guard, draft):**
+- **Why a guard:** Acid Sprayer + Incinerator held on one player **already self-Combust** without fusing (two cones on the same 3–5 enemies; `interactions.md` §8, `acid-sprayer.md`). A Lance that only matches the pair is a dead recipe.
+- **Rule:** Napalm Lance's pack eDPS in its one slot must be **≥ 1.3× the pair's pack eDPS per slot** (pair total ÷ 2), measured with both parents at the same tier and full aim, after the Incinerator/Acid cone fixes and snapshot burn. Recipe review (balance-analyst) must show it before the recipe counts as designed.
+- TBD: the balance report words this as "≥ 1.3× the pair's pack eDPS in one slot", which can read as the pair's **total** (twice as high a bar). Proposal: per slot, since fusion's payoff is the freed slot; balance-analyst confirms.
+- **Upper bound (the other side of the guard):** dual element on one weapon, so it must not react every hit. Guards: element alternation (`interactions.md` §4.1), 0.5 s per-type Combust cooldown, the per-victim blast cap and non-reacting spreads (`interactions.md` §3 zone-tick row, §4.3), tag budget (1 family, 1 delivery, 2 elements, 1 mode). Worst case to check: Lance + Overclocked heat (+40–60% rate) in a 4P pack.
+
+**Cryoflare Beacon notes (draft):**
+- **Elements split by part**, which counts as the alternation rule (`interactions.md` §4.1): flares are always Thermal, mines always Cryo; each hit carries one element. A self-reaction (Thermal shock) needs a flare hit and a mine hit on the same enemy and obeys the 0.5 s per-type cooldown. Thermal shock shred is pooled and floored at armor 0 (§5.5).
+- **Mark** only from aimed flares (none on the auto part, none on fallback); it joins the shared vulnerability pool (+60% cap).
+- **Tag budget:** exactly at the limit (2 family, 2 delivery, 2 element, 1 mode). Risk: catches firearm, tech, Thermal and Cryo mutations at once, plus mark × armor break on bosses in 4P. balance-analyst reviews before M2. Deployable cap: max 2 per weapon applies to mines unless the recipe spec raises it (TBD: combat-designer).
 
 ### Content math
 Each weapon has 2–3 partners, so ≈1.25× as many recipes as base weapons. With **about 30 base weapons** (Q-049), that's ≈35–45 Evolved weapons, each with a **unique model** (Q-057): the biggest content cost in the game.
@@ -154,3 +166,7 @@ Each weapon has 2–3 partners, so ≈1.25× as many recipes as base weapons. Wi
 - Set bonuses with on-death spreads need the cascade guard (see interactions).
 
 **Revision 2026-11-03:** resolved XP scaling (Q-052), fill order and lifetime, implant replacement, fusion state and tier-independent power, hybrid/dual-family rules, drone cap, families → strains, Neural 3 reworded, art scope (Q-057); still open: refund for high-tier parents (proposal), all numbers (balance), per-recipe reviews.
+
+**Revision 2026-11-03 (M1 Issue 1):** added the 6th slice recipe, Flare Pistol + Cryo Mine Layer → **Cryoflare Beacon** (hybrid, dual-element Thermal + Cryo, elements split by part, tag budget at the limit) as an M2 draft; needs balance-analyst review like every recipe.
+
+**Revision 2026-11-04:** Napalm Lance gets its registration guard (≥ 1.3× the Acid Sprayer + Incinerator pair per slot, since the pair already self-Combusts; `interactions.md` §8) plus its upper-bound guards; TBD on "per slot" vs "pair total" wording for balance-analyst.

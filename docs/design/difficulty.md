@@ -1,6 +1,6 @@
 # Difficulty
 
-Status: Draft (structure decided 2026-11-03; numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-03
+Status: Draft (structure decided 2026-11-03; numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-04
 
 ## Structure (decided)
 - **Easy / Normal / Hard**, available from the start.
@@ -64,6 +64,20 @@ Check: < 10% of untimed waves pass the soft limit; run deaths in waves that pass
 | Biome 3 | 3.24 | 3.63 | 4.06 | 4.55 | 5.10 | 5.71 |
 
 - **Alive cap:** a readability choice (the spike showed 1,000+ enemies are affordable). Proposal 120 / 160 / 200 / 240 for 1–4P; `art-director`'s squint test sets the final value.
+
+### Spawn rules (Proposed, G23; values in wave and enemy data)
+| Topic | Rule |
+|---|---|
+| **At the alive cap** | Spending **pauses**. The spawner holds at most **one** pending purchase (the next enemy); the rest of the budget that comes due while capped is **dropped**, not banked. When room opens, spending resumes on the curve with no catch-up burst. Why: banking turns a fast clear into a wall of spawns (death spiral); the cap is a readability limit, so a team that's slow to kill already has enough on screen |
+| **Curve test** | "Spent tracks the curve within one enemy's cost" holds only while alive < cap; capped ticks are logged as capped and excluded |
+| **What counts toward the cap** | Every live enemy, **including** rising Sentries (they're about to act) and bubbled enemies. **Not:** husks mid-fuse (Bloater, explosive elite: dying, untargetable), enemy bullets, player summons and deployables |
+| **Per-type caps** | Enemy data `maxAlive` per run count (e.g. Lunger 8 / 12 / 16 / 20); counts alive of that type (arenas fit the max-zoom frame, Q-059, so alive ≈ on screen). Waves may **lower** a type cap, never raise it. A purchase that would break a type cap picks another affordable type from the pool (Spawns RNG stream); if none fits, it waits |
+| **Attack tokens** | Attack data `tokensPerTarget` (Lunger 2, Guard 3, Sniper 1 laser per player); an enemy without a token waits, it doesn't attack early. Enemy data, not wave data |
+| **Minimum spawn distance** | ≥ `minPlayerDistance` **8 u** from every alive player (range 6–10; placeholder data has 6), only in arena spawn zones, never in walls. Sentry: also ≥ 3 u inside the frame (`sentry.md`). An enemy that spawns inside the camera frame shows a **30 f floor marker** first (proposal; art), so nothing pops in next to you |
+| **Elite chance** | Base **4%** per spawned enemy (range 2–6%) in Biome 1, ×1.5 per later biome (assumption), × the co-op multiplier above. An elite costs **×3 threat** (`eliteThreatMult`, range 2–4), so elites replace pressure instead of adding free pressure |
+| **Elite HP ×** | **2.25** (range 2.0–2.5, balance report #7; narrowed from 2–3 because armored stacks on top) |
+
+Checks: capped time ≤ 20% of a Survive wave at 4P W5 (sim); elite TTK ≤ 6 s vs the median loadout at W4 (balance).
 
 ## Co-op scaling (starting values, to tune)
 | Knob | 1P | 2P | 3P | 4P | Rule |
@@ -140,3 +154,8 @@ Run-ending spikes · late-run snowballing · death spirals · one player carryin
 - Returning HP at wave end is undefined. Ascension 7 friendly fire hurts the weaker player's teammates most.
 
 **Revision 2026-11-03:** resolved run timing budget (~35 min), XP/currency per-kill scaling and the missing co-op rows, locked-`n` scaling, solo second wind, 24-frame telegraph floor, Ascension 5/6 wording, soft limits (shrinking rewards + gentle ramp + hard limit), return HP and wave-end order, friendly fire moved to A10 at 25% damage; still open: 4P revive pool (user), alive cap (art squint test), budget constants (balance sim).
+
+### 2026-11-03 qa-lead (M1 QA plan, `docs/qa/test-plans/m1-combat-feel.md`)
+- **G23 Survive spawn rules (decision):** at the alive cap, does unspent budget pause, bank or drop? Do husks (Bloater, explosive elite) and rising Sentries count toward the cap? What is the minimum spawn distance from players? The base elite chance and elite HP × aren't set (only the 1–4P multipliers are; balance proposes HP × 2.0–2.5). The per-type on-screen caps and attack tokens in the enemy specs need a home in wave data. Issue 22's "spend within one enemy's cost" test depends on the first question.
+
+**Revision 2026-11-04 (M1 QA gap G23):** added Survive spawn rules: spending pauses at the alive cap (one purchase held, the rest dropped, no catch-up), husks don't count but rising Sentries do, per-type caps and attack tokens live in enemy data (waves may only lower caps), min spawn distance 8 u + 30 f in-frame spawn marker, base elite chance 4% at ×3 threat cost, elite HP ×2.25. Numbers inside existing decisions, so no open question. Code follow-up: placeholder wave `minPlayerDistance` 6 → 8; the spawner already drops credit at the cap.

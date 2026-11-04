@@ -1,6 +1,6 @@
 # Co-op
 
-Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last updated: 2026-11-03
+Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last updated: 2026-11-04
 
 ## Direction (decided)
 - **Medium depth.** Each player mostly plays their own build, plus a solid set of ally-affecting effects for players who want them. The game works fully solo.
@@ -26,6 +26,19 @@ Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last 
 - **Reactions:** credit and `trigger:on-reaction` go to the **triggering** player; reaction damage scales with the triggering player's stats. Bonuses like "an ally applied the first element" check the owners of the consumed stacks.
 - **Statuses** stack per element per enemy with a per-stack owner, so teammates never overwrite each other's DoT.
 - **Player out:** their summons act for a **5 s grace period**, then go **dormant** and return with them (one rule for all summon sources, incl. Swarm Host and Hive Spine). Auras stop at once. Applied DoT keeps ticking for them.
+
+## Out before revives exist (Proposed, G20; builds before M5)
+Revives land in M5 and solo second wind in M3, but M1–M4 already run 2–4 slots (bots fill the rest). Those builds use **Q-011 without the revive**, so nothing new is invented and M5 only adds the marker:
+| Topic | Rule (1–4 slots) |
+|---|---|
+| At 0 HP | Out: spectates, input does nothing (move, aim, fire, dash, pause still works), never a target; enemies re-pick at once. Summons 5 s grace then dormant; auras stop; their DoTs, zones and deployables keep working and crediting |
+| Coming back | At wave end, at 50% max HP (core-loop step 3) |
+| Everyone out | Run over (same-tick order: `core-loop.md`). Solo before M3: 0 HP = run over |
+| Camera | Frames alive players only (no marker before M5) |
+| Scaling | Run count, unchanged when a slot is out (Q-053) |
+| Single-wave builds (M1) | A wave that succeeds with players out counts as a success; the bot runner reports each out slot and its death frame |
+
+Plan scope (game-director check): no plan change needed; Issues 3 and 22 tests can assert these rules with bots. M5 Issue 3 adds the marker and charges on top.
 
 ## Interaction types
 ### 1. Proximity
@@ -83,3 +96,8 @@ Being close or far apart should be a real choice, not a constant "stack up".
 - Mid-run join/leave, unplug, and the scaling basis (Q-053).
 
 **Revision 2026-11-03:** resolved kill/reaction/DoT credit, Exchange handshake and blocking, pass fee ≥ tax, nearest-player pickup pull + even pull-in split, debuff floor/cap, pack bonus vs no-stack, summons 5 s grace then dormant, locked player count and unplug pause (Q-053), solo second wind and split charge cost (Q-054); still open: tax/fee numbers (balance), permanent mid-run leave (user question).
+
+### 2026-11-03 qa-lead (M1 QA plan, `docs/qa/test-plans/m1-combat-feel.md`)
+- **G20 (decision, with game-director for plan scope):** M1 runs 2–4 slots with bots before revives exist (M5). What does "out" do then: out until wave end and back at 50% HP? Does everyone out = run over? Bot runs, Threat retargeting and the 4P input matrix rows (out player at mid-wave, pause and wave end) need one rule.
+
+**Revision 2026-11-04 (M1 QA gap G20):** added "Out before revives exist": M1–M4 builds use Q-011 without the revive (out until wave end, back at 50%, everyone out = run over, camera frames alive players). No open question.
