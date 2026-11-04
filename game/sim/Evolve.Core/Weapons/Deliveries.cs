@@ -9,6 +9,8 @@ namespace Evolve.Core.Weapons;
 /// <summary>What a weapon delivery sees: one weapon in one player's loadout, this tick.</summary>
 public interface IWeaponContext
 {
+    /// <summary>A continuous delivery finished a cycle that hit something (one saw revolution); fired cycles are counted for you.</summary>
+    void Cycle();
     ContentSet Content { get; }
     int Tick { get; }
     int Owner { get; }
@@ -90,6 +92,9 @@ public interface IWeaponDelivery
     bool Fire(object parameters, IWeaponContext context);
     void Tick(object parameters, IWeaponContext context);
 }
+
+// IWeaponContext.Cycle(): continuous deliveries (orbits) call it once per revolution that hit something, so mechanics
+// that count weapon cycles (the heat gauge, interactions.md §5.11 G06) see them. Fired cycles are counted by the world.
 
 public abstract class WeaponDelivery<TParams> : IWeaponDelivery where TParams : class
 {
@@ -246,6 +251,8 @@ public sealed class OrbitDelivery : WeaponDelivery<OrbitParams>
         float rev = Math.Min(MathF.Max(0.1f, ctx.AttackRate * p.RevolutionsPerSecond), p.MaxRevolutionsPerSecond);
         int spinTicks = Math.Max(1, (int)MathF.Round(SimConstants.TickRate / rev));
         float phase = ctx.Tick % spinTicks / (float)spinTicks * MathF.Tau;
+        // A revolution that hit something is a weapon cycle (G06); an idle ring is not. Memory key -1 = last hit tick.
+        if (ctx.Tick % spinTicks == 0 && ctx.Tick - ctx.LastHitTick(-1) <= spinTicks) ctx.Cycle();
         for (int s = 0; s < p.Saws; s++)
         {
             float a = phase + s * MathF.Tau / p.Saws;
@@ -256,6 +263,7 @@ public sealed class OrbitDelivery : WeaponDelivery<OrbitParams>
                 int key = id * 8 + s;
                 if (ctx.Tick - ctx.LastHitTick(key) < spinTicks) continue; // once per saw per revolution
                 ctx.SetLastHitTick(key, ctx.Tick);
+                ctx.SetLastHitTick(-1, ctx.Tick);
                 ctx.HitEnemy(id);
             }
         }

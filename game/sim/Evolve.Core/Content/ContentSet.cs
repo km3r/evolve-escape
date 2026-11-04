@@ -94,9 +94,15 @@ public sealed class ContentSet
 
     private Dictionary<string, int> _characterIndex = [];
 
-    internal void SetCharacters(CharacterDef[] characters)
+    private Characters.CompiledMechanic?[] _mechanics = [];
+
+    /// <summary>A character's mechanic plug-in with its parameters (index into <see cref="CharacterList"/>), or null.</summary>
+    public Characters.CompiledMechanic? CharacterMechanic(int characterIndex) => _mechanics[characterIndex];
+
+    internal void SetCharacters(CharacterDef[] characters, Characters.CompiledMechanic?[] mechanics)
     {
         CharacterList = characters;
+        _mechanics = mechanics;
         _characterIndex = characters.Select((c, i) => (c.Id, i)).ToDictionary(p => p.Id, p => p.i);
         _allIds.UnionWith(characters.Select(c => c.Id));
     }

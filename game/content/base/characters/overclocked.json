@@ -1,0 +1,30 @@
+{
+  "id": "character/overclocked",
+  "display": "Overclocked",
+  "role": "damage",
+  "rule": "Firing builds heat for more fire rate. At 100% you vent: weapons stop, half speed.",
+  "description": "A nervous system pushed past spec: the longer you fire, the faster you fire, until you vent.",
+  "startingWeapons": ["weapon/flare-pistol"],
+  "modifiers": [
+    { "stat": "stat/max-hp", "op": "increased", "value": -0.12 }
+  ],
+  "mechanic": {
+    "use": "mechanic/heat-gauge",
+    "params": {
+      "heatPerWeaponSecond": 0.03,
+      "maxAttackSpeedBonus": 0.5,
+      "bonusFullAt": 0.9,
+      "coolDelayTicks": 60,
+      "decayPerSecond": 0.2,
+      "dashShed": 0.06,
+      "warnAt": 0.8,
+      "warnMinTicks": 30,
+      "ventTicks": 42,
+      "ventMoveScale": 0.5,
+      "heatAfterVent": 0.3,
+      "lockoutTicks": 300,
+      "lockoutCap": 0.9
+    }
+  },
+  "notes": "docs/design/content/characters/overclocked.md (Proposed). Unlockable in M4 (Q-070); unlocked for M1 testing. Heat 2.5-4%/weapon-s, bonus +40-60% at 90%, decay 15-25%/s after 60 f, dash shed 5-8%, vent 36-45 f (cap 45), lockout 300 f at 90%."
+}

@@ -40,6 +40,7 @@ public class ContractTests
         ["delivery/aura"] = "{\"arcs\":3}",
         ["delivery/summon"] = "{\"orbitRadius\":1.8}",
         ["delivery/mine"] = "{\"cap\":4}",
+        ["mechanic/heat-gauge"] = "{\"heatPerWeaponSecond\":0.05,\"ventTicks\":42}",
     };
 
     private static PluginRegistry All => AddonContent.Plugins();
@@ -49,6 +50,16 @@ public class ContractTests
     public static IEnumerable<object[]> StatusLogicIds() => All.StatusLogics.Select(o => new object[] { o.Id });
     public static IEnumerable<object[]> BehaviourIds() => All.Behaviours.Select(o => new object[] { o.Id });
     public static IEnumerable<object[]> DeliveryIds() => All.Deliveries.Select(o => new object[] { o.Id });
+    public static IEnumerable<object[]> MechanicIds() => All.Mechanics.Select(o => new object[] { o.Id });
+
+    [Theory]
+    [MemberData(nameof(MechanicIds))]
+    public void EveryMechanic_PassesTheContract(string id)
+    {
+        Assert.True(Samples.TryGetValue(id, out string? sample), $"add a sample parameter object for {id} to ContractTests.Samples");
+        All.TryGetMechanic(id, out Characters.ICharacterMechanic mechanic);
+        Assert.Empty(PluginContracts.CheckMechanic(mechanic, sample!));
+    }
 
     [Theory]
     [MemberData(nameof(DeliveryIds))]

@@ -22,6 +22,8 @@ public enum SimEventType : byte
     Attack,
     /// <summary>A reaction fired. Owner = triggering player, EntityId = target, Amount = index into ContentSet.Reactions.</summary>
     Reaction,
+    /// <summary>A character mechanic signal. Owner = player slot, Amount = (float)<see cref="Characters.MechanicSignal"/>.</summary>
+    Mechanic,
 }
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>

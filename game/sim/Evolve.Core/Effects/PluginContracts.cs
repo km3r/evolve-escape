@@ -176,6 +176,65 @@ public static class PluginContracts
         public void Die() => Calls.Add($"{Tick} die");
     }
 
+    /// <summary>
+    /// Check a character mechanic: drive it through a scripted run (cycles, dashes, idle ticks) twice and compare its state
+    /// and signals each tick; its bonuses must be finite and its move scale in 0–1.
+    /// </summary>
+    public static IReadOnlyList<string> CheckMechanic(Characters.ICharacterMechanic mechanic, string sampleParamsJson)
+    {
+        var problems = new List<string>();
+        CheckId(mechanic.Id, "mechanic/", problems);
+        CheckState(mechanic.GetType(), problems);
+        CheckState(mechanic.ParamsType, problems, allowInstanceState: true);
+        object? p = ReadParams(mechanic.ParamsType, sampleParamsJson, problems);
+        RejectsUnknownFields(mechanic.ParamsType, sampleParamsJson, problems);
+        if (p == null) return problems;
+        try { mechanic.Validate(p, ParamValidation.Standalone(null, new ValidationReport())); }
+        catch (Exception ex) { problems.Add($"Validate threw {ex.GetType().Name}: {ex.Message}"); }
+        string? first = null;
+        for (int run = 0; run < 2; run++)
+        {
+            var ctx = new RecordingMechanicContext();
+            Characters.MechanicState s = Characters.MechanicState.Fresh;
+            var trace = new System.Text.StringBuilder();
+            try
+            {
+                for (int t = 0; t < 1200; t++)
+                {
+                    ctx.Tick = t;
+                    ctx.IsDashing = t % 97 < 10;
+                    if (t % 97 == 0) mechanic.OnDash(p, ref s, ctx);
+                    mechanic.Tick(p, ref s, ctx);
+                    if (t < 900 && !mechanic.WeaponsStopped(p, s)) mechanic.OnCycle(p, ref s, 2f + t % 3, ctx);
+                    float bonus = mechanic.AttackSpeedBonus(p, s), move = mechanic.MoveSpeedScale(p, s);
+                    if (!float.IsFinite(bonus)) problems.Add($"tick {t}: attack-speed bonus is not finite");
+                    if (!(move >= 0f && move <= 1f)) problems.Add($"tick {t}: move scale {move} is outside 0-1");
+                    Characters.MechanicView v = mechanic.View(p, s);
+                    trace.Append(System.Globalization.CultureInfo.InvariantCulture, $"{t}:{v.Gauge:0.####}{(v.Active ? "A" : "")}{(v.Warning ? "W" : "")};");
+                }
+            }
+            catch (Exception ex)
+            {
+                problems.Add($"Tick/OnCycle/OnDash threw {ex.GetType().Name}: {ex.Message}");
+                return problems;
+            }
+            string all = trace + string.Join(";", ctx.Calls);
+            if (first != null && first != all) problems.Add("the mechanic is not deterministic for the same inputs");
+            first = all;
+            if (problems.Count > 0) break;
+        }
+        return problems;
+    }
+
+    private sealed class RecordingMechanicContext : Characters.ICharacterMechanicContext
+    {
+        public List<string> Calls { get; } = [];
+        public int Tick { get; set; }
+        public int Slot => 0;
+        public bool IsDashing { get; set; }
+        public void Signal(Characters.MechanicSignal signal) => Calls.Add($"{Tick} {signal}");
+    }
+
     /// <summary>Check a weapon delivery: fire and tick it against a fake weapon context twice and compare every call.</summary>
     public static IReadOnlyList<string> CheckDelivery(Weapons.IWeaponDelivery delivery, string sampleParamsJson)
     {
@@ -243,6 +302,7 @@ public static class PluginContracts
             return enemies;
         }
         public (float X, float Y) EnemyPosition(int enemyId) => (4f, 0f);
+        public void Cycle() => Calls.Add($"{Tick} cycle");
         public IReadOnlyList<int> NearestEnemies(float x, float y, float range, int count) => enemies ? new[] { 3, 4, 5 }[..Math.Min(3, count)] : [];
         public void Projectile(float dirX, float dirY, int pierce = 0, float fromX = float.NaN, float fromY = float.NaN) => Calls.Add($"{Tick} proj {dirX:0.##} {dirY:0.##} {pierce}");
         public float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0)

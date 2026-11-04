@@ -151,6 +151,9 @@ public sealed class World
     private readonly bool[] _god = new bool[SimConstants.MaxPlayers];
     private readonly int[] _character = [-1, -1, -1, -1];
     private readonly int[] _weaponSlots = new int[SimConstants.MaxPlayers];
+    private readonly Characters.CompiledMechanic?[] _mechanic = new Characters.CompiledMechanic?[SimConstants.MaxPlayers];
+    private readonly Characters.MechanicState[] _mechState = new Characters.MechanicState[SimConstants.MaxPlayers];
+    private readonly MechanicRunner _mechanicRunner;
     private readonly PlayerDamageTaken?[] _lastTaken = new PlayerDamageTaken?[SimConstants.MaxPlayers];
     private readonly float[] _hp = new float[SimConstants.MaxPlayers];
     private readonly AimState[] _aim = new AimState[SimConstants.MaxPlayers];
@@ -230,6 +233,7 @@ public sealed class World
         _statusRunner = new StatusRunner(this);
         _enemyRunner = new EnemyRunner(this);
         _weaponRunner = new WeaponRunner(this);
+        _mechanicRunner = new MechanicRunner(this);
         _camera = new CameraRules(content.Camera);
         if (setup.Arena != null && !content.HasArena(setup.Arena)) throw new ArgumentException($"unknown arena '{setup.Arena}'", nameof(setup));
         _arena = setup.Arena != null ? ArenaLayout.From(content.Arena(setup.Arena)) : ArenaLayout.OpenFloor(_camera);
@@ -266,6 +270,8 @@ public sealed class World
                 character = content.Character(setup.PlayerCharacters[p]);
                 _character[p] = content.CharacterIndex(character.Id);
                 _modifiers[p].AddRange(character.Modifiers);
+                _mechanic[p] = content.CharacterMechanic(_character[p]);
+                _mechState[p] = Characters.MechanicState.Fresh;
             }
             _weaponSlots[p] = character?.WeaponSlots ?? setup.WeaponSlots;
             string[] start = p < setup.PlayerLoadouts.Length && setup.PlayerLoadouts[p].Length > 0 ? setup.PlayerLoadouts[p]
@@ -346,6 +352,52 @@ public sealed class World
         foreach (string tag in _content.Weapon(weaponId).Tags)
             if (Array.IndexOf(c.CannotUse, tag) >= 0) return $"{c.Display} can't use {tag} weapons ({weaponId})";
         return null;
+    }
+
+    /// <summary>The player's character mechanic as the HUD shows it (gauge, warning, active), or null.</summary>
+    public Characters.MechanicView? MechanicView(int slot) =>
+        _mechanic[slot] is { } m ? m.Mechanic.View(m.Params, _mechState[slot]) : null;
+
+    /// <summary>The attack-speed pool for one weapon: the stat plus mechanic bonuses (heat), clamped to the stat's range.</summary>
+    public float AttackSpeed(int slot, int weaponIndex)
+    {
+        StatDef? atk = _content.Stats.ByRole(StatRole.AttackSpeed);
+        if (atk == null) return 0f;
+        float v = PlayerStat(slot, atk, weaponIndex).Value;
+        if (_mechanic[slot] is { } m) v = Math.Clamp(v + m.Mechanic.AttackSpeedBonus(m.Params, _mechState[slot]), atk.Min, atk.Max);
+        return v;
+    }
+
+    private bool WeaponsStopped(int slot) => _mechanic[slot] is { } m && m.Mechanic.WeaponsStopped(m.Params, _mechState[slot]);
+
+    /// <summary>A weapon cycle happened (a fired shot, or a continuous cycle that hit): mechanics that count cycles see it.</summary>
+    private void WeaponCycle(int slot, int weaponIndex)
+    {
+        if (_mechanic[slot] is not { } m) return;
+        _mechanicRunner.Slot = slot;
+        m.Mechanic.OnCycle(m.Params, ref _mechState[slot], _content.WeaponList[weaponIndex].Stats.AttacksPerSecond, _mechanicRunner);
+    }
+
+    private void TickMechanics()
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!_active[p] || _out[p] || _mechanic[p] is not { } m) continue;
+            _mechanicRunner.Slot = p;
+            m.Mechanic.Tick(m.Params, ref _mechState[p], _mechanicRunner);
+        }
+    }
+
+    /// <summary>Test hook: set a mechanic's gauge (heat) directly.</summary>
+    public void SetMechanicGaugeForTest(int slot, float gauge) => _mechState[slot].Gauge = gauge;
+
+    private sealed class MechanicRunner(World world) : Characters.ICharacterMechanicContext
+    {
+        public int Slot { get; set; }
+        public int Tick => world.Tick;
+        public bool IsDashing => world._dashLeft[Slot] > 0;
+        public void Signal(Characters.MechanicSignal signal) =>
+            world._events.Add(new SimEvent(SimEventType.Mechanic, Slot, -1, world._x[Slot], world._y[Slot], (float)signal));
     }
 
     /// <summary>How the last damage instance on a player resolved (§5.10 order), or null. The overlay shows it.</summary>
@@ -1084,6 +1136,7 @@ public sealed class World
         ContactDamage();
         TickZones();
         UpdateAim(commands);
+        TickMechanics();
         _markers.Clear();
         FireWeapons();
         UpdateLobs();
@@ -1140,6 +1193,11 @@ public sealed class World
                 _iframes[p] = _content.Combat.DashIFrames;
                 _dashCooldown[p] = DashCooldownTicks(p);
                 _events.Add(new SimEvent(SimEventType.Dash, p, -1, _x[p], _y[p], 0f));
+                if (_mechanic[p] is { } mech)
+                {
+                    _mechanicRunner.Slot = p;
+                    mech.Mechanic.OnDash(mech.Params, ref _mechState[p], _mechanicRunner);
+                }
             }
             _dashHeld[p] = dashDown;
 
@@ -1154,6 +1212,7 @@ public sealed class World
             else
             {
                 float speed = PlayerSpeed * (1f + (moveStat != null ? PlayerStat(p, moveStat).Value : 0f));
+                if (_mechanic[p] is { } mech) speed *= mech.Mechanic.MoveSpeedScale(mech.Params, _mechState[p]); // a vent; never the dash
                 x = _x[p] + mx * speed * SimConstants.TickSeconds;
                 y = _y[p] + my * speed * SimConstants.TickSeconds;
             }
@@ -1439,7 +1498,7 @@ public sealed class World
         StatDef? rangeStat = _content.Stats.ByRole(StatRole.Range);
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
-            if (!_active[p] || _out[p]) continue;
+            if (!_active[p] || _out[p] || WeaponsStopped(p)) continue; // a vent stops every weapon cycle
             Span<WeaponSlot> loadout = CollectionsMarshal.AsSpan(_loadout[p]);
             for (int w = 0; w < loadout.Length; w++)
             {
@@ -1501,8 +1560,9 @@ public sealed class World
             slot.AimY = dy;
         }
         _events.Add(new SimEvent(SimEventType.Shot, p, -1, _x[p], _y[p], 0f, slot.Weapon));
+        WeaponCycle(p, slot.Weapon);
 
-        float rate = weapon.Stats.AttacksPerSecond * (1f + (attackSpeed != null ? PlayerStat(p, attackSpeed, w).Value : 0f)) * rateScale;
+        float rate = weapon.Stats.AttacksPerSecond * (1f + (attackSpeed != null ? AttackSpeed(p, w) : 0f)) * rateScale;
         slot.Cooldown += SimConstants.TickRate / MathF.Max(0.01f, rate);
     }
 
@@ -1673,8 +1733,7 @@ public sealed class World
         {
             get
             {
-                StatDef? atk = world._content.Stats.ByRole(StatRole.AttackSpeed);
-                float bonus = atk != null && _slot < world._loadout[Owner].Count ? world.PlayerStat(Owner, atk, _slot).Value : 0f;
+                float bonus = _slot < world._loadout[Owner].Count ? world.AttackSpeed(Owner, _slot) : 0f;
                 return world._content.WeaponList[Weapon].Stats.AttacksPerSecond * (1f + bonus);
             }
         }
@@ -1706,6 +1765,8 @@ public sealed class World
 
         public int LastHitTick(int key) => world._weaponMemory.TryGetValue(MemoryKey(key), out int t) ? t : int.MinValue / 2;
         public void SetLastHitTick(int key, int tick) => world._weaponMemory[MemoryKey(key)] = tick;
+
+        public void Cycle() => world.WeaponCycle(Owner, Weapon);
 
         public bool NearestEnemy(float range, out int enemyId, out float x, out float y)
         {
@@ -2073,6 +2134,13 @@ public sealed class World
             }
             StateHash.Mix(ref h, _modifiers[p].Count);
             StateHash.Mix(ref h, _itemEffects[p].Count);
+        }
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            StateHash.Mix(ref h, _mechState[p].Gauge);
+            StateHash.Mix(ref h, _mechState[p].Active);
+            StateHash.Mix(ref h, _mechState[p].Lockout);
+            StateHash.Mix(ref h, _mechState[p].Latched ? 1 : 0);
         }
         foreach (EnemyState e in _enemies)
         {

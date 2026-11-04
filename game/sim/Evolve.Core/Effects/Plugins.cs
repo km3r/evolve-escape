@@ -147,6 +147,14 @@ public sealed class PluginRegistry
 
     public void AddDelivery(Weapons.IWeaponDelivery delivery) => AddTo(_deliveries, delivery.Id, "delivery/", delivery);
 
+    private readonly SortedDictionary<string, Characters.ICharacterMechanic> _mechanics = new(StringComparer.Ordinal);
+
+    public void AddMechanic(Characters.ICharacterMechanic mechanic) => AddTo(_mechanics, mechanic.Id, "mechanic/", mechanic);
+
+    public bool TryGetMechanic(string id, out Characters.ICharacterMechanic mechanic) => _mechanics.TryGetValue(id, out mechanic!);
+
+    public IEnumerable<Characters.ICharacterMechanic> Mechanics => _mechanics.Values;
+
     public bool TryGetDelivery(string id, out Weapons.IWeaponDelivery delivery) => _deliveries.TryGetValue(id, out delivery!);
 
     public IEnumerable<Weapons.IWeaponDelivery> Deliveries => _deliveries.Values;
@@ -195,5 +203,6 @@ public sealed class CorePlugins : IPluginModule
         registry.AddDelivery(new Weapons.AuraDelivery());
         registry.AddDelivery(new Weapons.SummonDelivery());
         registry.AddDelivery(new Weapons.MineDelivery());
+        registry.AddMechanic(new Characters.HeatGauge());
     }
 }

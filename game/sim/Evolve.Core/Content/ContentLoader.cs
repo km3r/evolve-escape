@@ -265,7 +265,7 @@ public static class ContentLoader
         var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs));
         set.SetBehaviours(behaviours.ToArray());
         set.SetReactions(reactions);
-        set.SetCharacters(characters.Values.ToArray());
+        set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
     }
@@ -324,6 +324,29 @@ public static class ContentLoader
             }
         }
         return result.ToArray();
+    }
+
+    private static Characters.CompiledMechanic? CompileMechanic(CharacterDef c, string file, EffectCompileContext ctx)
+    {
+        if (c.Mechanic == null) return null;
+        if (!ctx.Plugins.TryGetMechanic(c.Mechanic.Use, out Characters.ICharacterMechanic mechanic))
+        {
+            ctx.Report.Error(file, "mechanic.use", $"unknown mechanic '{c.Mechanic.Use}' (known: {string.Join(", ", ctx.Plugins.Mechanics.Select(m => m.Id))})");
+            return null;
+        }
+        try
+        {
+            string json = c.Mechanic.Params.ValueKind == JsonValueKind.Undefined ? "{}" : c.Mechanic.Params.GetRawText();
+            object? p = JsonSerializer.Deserialize(json, mechanic.ParamsType, Json);
+            if (p == null) return null;
+            mechanic.Validate(p, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, "mechanic.params"));
+            return new Characters.CompiledMechanic(mechanic, p);
+        }
+        catch (JsonException ex)
+        {
+            ctx.Report.Error(file, "mechanic.params", $"{mechanic.Id}: {CleanMessage(ex.Message)}");
+            return null;
+        }
     }
 
     private static Weapons.CompiledDelivery CompileDelivery(WeaponDef w, string file, EffectCompileContext ctx)

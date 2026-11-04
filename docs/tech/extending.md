@@ -58,7 +58,10 @@ Plug-ins live in C# and are registered by ID through an `IPluginModule`. Content
 | **Effect verb** | `EffectVerb<TParams>`: `Id`, a parameter record, `Validate` (check IDs with `ParamValidation.HasStatus` / `HasStat` / `HasTag`), `Execute(params, IEffectContext)` | `registry.AddVerb(new MyVerb())` in your module | `"effects": [ { "on": "trigger:on-hit", "if": { "chance": 0.25 }, "do": [ { "verb": "verb/my-verb", "param": 1 } ] } ]` |
 | **Objective type** | `ObjectiveType<TParams>`: a pure `Evaluate(params, ObjectiveContext) → (status, HUD text)` | `registry.AddObjective(...)` | a `wave-types.json` entry pointing at it, then waves of that type |
 | **Status logic** | `StatusLogic<TParams>`: `OnStacksAdded(params, IStatusContext)` (freeze, chain jumps via `ChainHit`) | `registry.AddStatusLogic(...)` | `"logic": { "use": "status-logic/my-rule", ... }` on a status |
-| Enemy behaviour, character mechanic, branch reward, `IBehaviour` | ADR-0003 §5 interfaces | — | TBD: they arrive with M1–M3, using the same pattern |
+| **Enemy behaviour** | `EnemyBehaviour<TParams>`: `Tick(params, ref BehaviourState, IEnemyContext)`; every wind-up goes through a telegraph (24-frame floor) | `registry.AddBehaviour(...)` | `"behaviours": [ { "use": "behaviour/my-move", "params": { ... } } ]` on an enemy |
+| **Weapon delivery** | `WeaponDelivery<TParams>`: `Fire` (return false when nothing to fire at) and `Tick` (continuous parts; call `ctx.Cycle()` for a continuous cycle that hit) | `registry.AddDelivery(...)` | `"delivery": { "use": "delivery/my-shape", "params": { ... } }` on a weapon |
+| **Character mechanic** | `CharacterMechanic<TParams>`: `Tick`, `OnCycle` (each weapon cycle), `OnDash`, plus `AttackSpeedBonus`, `MoveSpeedScale`, `WeaponsStopped`, `View` (HUD gauge); all state in `MechanicState` | `registry.AddMechanic(...)` | `"mechanic": { "use": "mechanic/my-rule", "params": { ... } }` on a character |
+| Branch reward, `IBehaviour` (bosses) | ADR-0003 §5 interfaces | — | TBD: M3, same pattern |
 
 **Rules for verbs:**
 - Never change the world directly; use the context (`ApplyStatus`, `Raise` for follow-ups, `PlayerStat`, `Random`).
