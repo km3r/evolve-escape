@@ -117,7 +117,7 @@ public class RunnerTests
     {
         RunSession s = Session(players: 2);
         Assert.True(s.Console("give weapon flare-pistol 2").Ok);
-        Assert.Equal("weapon/flare-pistol", s.World.WeaponId(1));
+        Assert.Equal("weapon/flare-pistol", s.World.WeaponId(1, 1)); // added to P2's second slot
         Assert.True(s.Console("give item ballistics-chip").Ok);
         Assert.True(s.Console("god").Ok);
         Assert.True(s.World.IsGod(0));

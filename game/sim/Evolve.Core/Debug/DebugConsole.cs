@@ -18,7 +18,8 @@ public static class DebugConsole
     public const string Usage =
         "commands:\n" +
         "  spawn <enemy> [count] [x y]     e.g. spawn crawler 20  (default: 6 u above P1)\n" +
-        "  give weapon <id> [slot]         replace a player's weapon (default P1)\n" +
+        "  give weapon <id> [slot]         add a weapon to a player's free weapon slot (default P1)\n" +
+        "  drop weapon <n> [slot]          remove a player's n-th weapon (1-based; default P1)\n" +
         "  give item <id> [slot]           give a player an item (default P1)\n" +
         "  god [slot|all] [on|off]         toggle god mode (default P1, toggle)\n" +
         "  seed                            show the seed\n" +
@@ -36,6 +37,7 @@ public static class DebugConsole
             "help" => new DebugResult(true, Usage),
             "spawn" => Spawn(world, t),
             "give" => Give(world, t),
+            "drop" => Drop(world, t),
             "god" => God(world, t),
             "seed" => Seed(world, t),
             _ => Fail($"unknown command '{t[0]}'"),
@@ -74,7 +76,7 @@ public static class DebugConsole
         if (kind == "weapon")
         {
             if (!world.Content.HasWeapon(id)) return Fail($"unknown weapon '{t[2]}'");
-            world.SetWeapon(slot, id);
+            if (!world.AddWeapon(slot, id)) return Fail($"P{slot + 1} has no free weapon slot ({world.WeaponSlotCount} in use); drop one first");
         }
         else
         {
@@ -82,6 +84,16 @@ public static class DebugConsole
             world.GiveItem(slot, id);
         }
         return new DebugResult(true, $"P{slot + 1} got {id}");
+    }
+
+    private static DebugResult Drop(World world, string[] t)
+    {
+        if (t.Length < 3 || t[1] != "weapon" || !int.TryParse(t[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n))
+            return Fail("drop weapon <n> [slot]");
+        if (!TrySlot(world, t, 3, out int slot, out string? error)) return Fail(error!);
+        string id = world.WeaponId(slot, n - 1);
+        if (!world.RemoveWeapon(slot, n - 1)) return Fail($"P{slot + 1} has no weapon {n}");
+        return new DebugResult(true, $"P{slot + 1} dropped {id}");
     }
 
     private static DebugResult God(World world, string[] t)

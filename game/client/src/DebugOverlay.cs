@@ -49,7 +49,9 @@ public sealed class DebugOverlay
         if (!_label.Visible || !world.IsActive(0)) return;
 
         var sb = new StringBuilder();
-        sb.Append($"P1  {world.WeaponId(0)}   (F3 hides)\n");
+        sb.Append("P1   (F3 hides)\n");
+        for (int w = 0; w < world.WeaponSlotCount; w++)
+            sb.Append($"  [{w + 1}] {(w < world.WeaponCount(0) ? world.WeaponId(0, w) : "-")}\n");
         string group = "";
         foreach (StatDef stat in world.Content.Stats.All)
         {
@@ -70,7 +72,7 @@ public sealed class DebugOverlay
             sb.Append($"{stat.Display,-22} {Format(stat, v.Value)}{(v.Value != stat.Default ? " *" : "")}\n");
         }
 
-        sb.Append("\nLAST HIT (P1)\n");
+        sb.Append($"\nLAST HIT (P1) {world.LastHitWeapon(0)}\n");
         DamageResult? hit = world.LastHit(0);
         sb.Append(hit == null ? "  none yet\n" : hit.Describe());
         // Godot treats '\r' as a line break too, so Windows "\r\n" would double-space.

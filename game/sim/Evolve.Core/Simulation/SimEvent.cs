@@ -13,4 +13,5 @@ public enum SimEventType : byte
 }
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>
-public readonly record struct SimEvent(SimEventType Type, int Owner, int EntityId, float X, float Y, float Amount);
+/// <param name="Weapon">For Shot, Hit and Kill: index into <c>ContentSet.WeaponList</c> of the weapon responsible (-1 = none).</param>
+public readonly record struct SimEvent(SimEventType Type, int Owner, int EntityId, float X, float Y, float Amount, int Weapon = -1);

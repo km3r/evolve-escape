@@ -29,7 +29,8 @@ dotnet build game/client/Evolve.Client.csproj                                 # 
 & $godot --headless --path game/client -- --selftest                          # engine smoke test (exit 0 = pass)
 & $godot --path game/client                                                   # join screen: A / Enter to join, Start / Enter to begin
 & $godot --path game/client -- --demo --overlay --item item/ballistics-chip   # scripted P1, F3 overlay (stats, damage breakdown, proc log), test item
-& $godot --path game/client -- --demo --weapon weapon/flare-pistol            # P1 starts with another weapon (the flare pistol sets enemies burning)
+& $godot --path game/client -- --demo --weapon weapon/flare-pistol --weapon weapon/security-smg   # P1's loadout (repeat --weapon, up to 4)
+& $godot --path game/client -- --demo --arena arena/cellblock-a              # demo in an arena (joined play uses Cellblock A + the placeholder wave)
 & $godot --path game/client -- --crowd                                       # render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
 & $godot --path game/client -- --demo --screenshot shot.png --screenshot-at 2 # windowed run + one screenshot
 & $godot --path game/client -- --content <dir>                                # use another content folder (e.g. a broken copy)
@@ -46,6 +47,6 @@ pwsh game/tools/bench.ps1 -Smoke                                              # 
 - Controls: pad LT dash, RT focus/fire, LB interact, RB reserved; keyboard WASD, Space dash, E interact, mouse aims while the left button is held. An unplugged pad pauses until it reconnects.
 - Effects: weapon and item `effects` run through the deferred queue (depth limit 3, 2,000 events per tick, the rest carry over). Verbs are plug-ins registered by ID (`Effects/Plugins.cs`, `CorePlugins`).
 - Camera: framing and the hard wall live in the sim (`CameraRules`, numbers in `content/base/registries/camera.json`); the client only eases toward the sim's frame.
-- Debug console: press `` ` `` in a play or demo session. `help`, `spawn crawler 20`, `give weapon flare-pistol 2`, `god all on`, `seed`. Commands are sim commands: they're recorded in the replay and work headless.
+- Debug console: press `` ` `` in a play or demo session. `help`, `spawn crawler 20`, `give weapon flare-pistol 2` (adds to a free slot), `drop weapon 1`, `god all on`, `seed`. Commands are sim commands: they're recorded in the replay and work headless.
 - Adding content, stats, elements, waves or plug-ins: `docs/tech/extending.md`.
 - Exit codes everywhere: 0 ok, 1 check failed, 2 bad content or arguments, 3 sim crash.

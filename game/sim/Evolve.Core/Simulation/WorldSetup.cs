@@ -14,6 +14,15 @@ public sealed record WorldSetup
     /// <summary>One starting weapon ID per active slot (index = slot).</summary>
     public required string[] PlayerWeapons { get; init; }
 
+    /// <summary>
+    /// Full starting loadouts per slot (index = slot), up to <see cref="WeaponSlots"/> weapons each. When a slot has an
+    /// entry here it replaces that slot's <see cref="PlayerWeapons"/> weapon.
+    /// </summary>
+    public string[][] PlayerLoadouts { get; init; } = [];
+
+    /// <summary>Weapon slots per player (design: 4 base slots; characters change it from M1 Issue 18).</summary>
+    public int WeaponSlots { get; init; } = 4;
+
     /// <summary>Starting items per slot (index = slot). Missing entries mean no items.</summary>
     public string[][] PlayerItems { get; init; } = [];
 
@@ -24,9 +33,8 @@ public sealed record WorldSetup
     /// <summary>A wave to run (<c>wave/…</c>): spawns, objective and limits. Null = no wave (fixed scenes).</summary>
     public string? Wave { get; init; }
 
-    /// <summary>Greybox arena size in units (style guide §1: one max-zoom frame is about 46 × 33). Arenas become content in M1.</summary>
-    public float ArenaWidth { get; init; } = 46f;
-    public float ArenaDepth { get; init; } = 33f;
+    /// <summary>The arena (<c>arena/…</c>). Null = an open floor the size of the max-zoom frame (fixed test scenes).</summary>
+    public string? Arena { get; init; }
 }
 
 public sealed record EnemySpawn(string Enemy, float X, float Y);

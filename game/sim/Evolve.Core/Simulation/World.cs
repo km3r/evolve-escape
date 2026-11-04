@@ -30,6 +30,17 @@ public struct EnemyState
     public readonly int StatusStacks(int statusIndex) => Status(statusIndex)?.Stacks.Count ?? 0;
 }
 
+/// <summary>One weapon in a player's loadout.</summary>
+public struct WeaponSlot
+{
+    /// <summary>Index into <see cref="ContentSet.WeaponList"/>.</summary>
+    public int Weapon;
+    /// <summary>Ticks until it can fire again.</summary>
+    public float Cooldown;
+    /// <summary>Direction of its last shot (the client points held weapons this way).</summary>
+    public float AimX, AimY;
+}
+
 /// <summary>Read-only view of one projectile.</summary>
 public struct ProjectileState
 {
@@ -64,8 +75,7 @@ public sealed class World
     private const float PlayerSpeed = 6f; // placeholder until characters come from content
     private const float PlayerRadius = 0.5f;
 
-    private static readonly float[] SpawnX = [0f, 2f, -2f, 0f];
-    private static readonly float[] SpawnY = [0f, 0f, 0f, 2f];
+    private const int FlowRebuildTicks = 6;
 
     private readonly ContentSet _content;
     private readonly bool[] _active = new bool[SimConstants.MaxPlayers];
@@ -75,8 +85,8 @@ public sealed class World
     private readonly float[] _y = new float[SimConstants.MaxPlayers];
     private readonly float[] _prevX = new float[SimConstants.MaxPlayers];
     private readonly float[] _prevY = new float[SimConstants.MaxPlayers];
-    private readonly int[] _weapon = new int[SimConstants.MaxPlayers];
-    private readonly float[] _cooldown = new float[SimConstants.MaxPlayers];
+    private readonly List<WeaponSlot>[] _loadout = new List<WeaponSlot>[SimConstants.MaxPlayers];
+    private readonly int[] _lastHitWeapon = new int[SimConstants.MaxPlayers];
     private readonly List<ModifierDef>[] _modifiers = new List<ModifierDef>[SimConstants.MaxPlayers];
     private readonly List<CompiledEffect>[] _itemEffects = new List<CompiledEffect>[SimConstants.MaxPlayers];
     private readonly DamageResult?[] _lastHit = new DamageResult?[SimConstants.MaxPlayers];
@@ -89,6 +99,12 @@ public sealed class World
     private readonly int[] _statusDurationTicks;
     private readonly int[] _statusIntervalTicks;
     private readonly CameraRules _camera;
+    private readonly ArenaLayout _arena;
+    private readonly FlowField _flow;
+    private FlowField? _enemyFlow;
+    private int _enemyFlowTick = -1;
+    private readonly SpatialGrid _grid;
+    private readonly float _maxEnemyRadius;
     private int _nextEnemyId;
     private int _nextStackOrder;
     private readonly CompiledWave? _wave;
@@ -108,6 +124,14 @@ public sealed class World
         Rng = new RngStreams(setup.Seed);
         _runner = new EffectRunner(this);
         _camera = new CameraRules(content.Camera);
+        if (setup.Arena != null && !content.HasArena(setup.Arena)) throw new ArgumentException($"unknown arena '{setup.Arena}'", nameof(setup));
+        _arena = setup.Arena != null ? ArenaLayout.From(content.Arena(setup.Arena)) : ArenaLayout.OpenFloor(_camera);
+        _flow = new FlowField(_arena);
+        _maxEnemyRadius = 0.1f;
+        foreach (EnemyDef e in content.EnemyList) _maxEnemyRadius = MathF.Max(_maxEnemyRadius, e.Stats.Radius);
+        // Cells at least as big as the largest reach (enemy-enemy or projectile-enemy), so a 3x3 query finds every overlap.
+        _grid = new SpatialGrid(-_arena.HalfWidth, -_arena.HalfDepth, _arena.Width, _arena.Depth,
+                                MathF.Max(1f, MathF.Max(2f * _maxEnemyRadius, _maxEnemyRadius + ProjectileRadius)));
         _statusDurationTicks = new int[content.Statuses.Count];
         _statusIntervalTicks = new int[content.Statuses.Count];
         for (int s = 0; s < content.Statuses.Count; s++)
@@ -121,15 +145,23 @@ public sealed class World
         {
             _modifiers[p] = [];
             _itemEffects[p] = [];
+            _loadout[p] = [];
+            _lastHitWeapon[p] = -1;
         }
         for (int p = 0; p < setup.PlayerCount; p++)
         {
-            if (!content.HasWeapon(setup.PlayerWeapons[p]))
-                throw new ArgumentException($"unknown weapon '{setup.PlayerWeapons[p]}' for slot {p}", nameof(setup));
             _active[p] = true;
-            _x[p] = _prevX[p] = SpawnX[p];
-            _y[p] = _prevY[p] = SpawnY[p];
-            _weapon[p] = content.WeaponIndex(setup.PlayerWeapons[p]);
+            string[] start = p < setup.PlayerLoadouts.Length && setup.PlayerLoadouts[p].Length > 0 ? setup.PlayerLoadouts[p] : [setup.PlayerWeapons[p]];
+            if (start.Length > setup.WeaponSlots)
+                throw new ArgumentException($"slot {p} starts with {start.Length} weapons but has {setup.WeaponSlots} weapon slots", nameof(setup));
+            foreach (string w in start)
+            {
+                if (!content.HasWeapon(w)) throw new ArgumentException($"unknown weapon '{w}' for slot {p}", nameof(setup));
+                _loadout[p].Add(new WeaponSlot { Weapon = content.WeaponIndex(w), AimX = 0f, AimY = 1f });
+            }
+            (float sx, float sy) = _arena.Resolve(_arena.PlayerSpawn(p).X, _arena.PlayerSpawn(p).Y, PlayerRadius);
+            _x[p] = _prevX[p] = sx;
+            _y[p] = _prevY[p] = sy;
             if (p < setup.PlayerItems.Length)
                 foreach (string itemId in setup.PlayerItems[p]) GiveItem(p, itemId);
         }
@@ -151,18 +183,63 @@ public sealed class World
 
     public void SetGodMode(int slot, bool on) => _god[slot] = on && _active[slot];
 
-    /// <summary>Replace a player's weapon (debug console; the shop replaces this in M2).</summary>
-    public void SetWeapon(int slot, string weaponId)
+    /// <summary>Add a weapon to a player's first free slot (debug console; the shop does this in M2). False when the loadout is full.</summary>
+    public bool AddWeapon(int slot, string weaponId)
     {
         if (!_active[slot]) throw new ArgumentException($"slot {slot} is not active", nameof(slot));
-        _weapon[slot] = _content.WeaponIndex(weaponId);
-        _cooldown[slot] = 0f;
+        if (_loadout[slot].Count >= Setup.WeaponSlots) return false;
+        _loadout[slot].Add(new WeaponSlot { Weapon = _content.WeaponIndex(weaponId), AimX = 0f, AimY = 1f });
+        return true;
     }
+
+    /// <summary>Remove the weapon at <paramref name="index"/> (0-based). False if there is none.</summary>
+    public bool RemoveWeapon(int slot, int index)
+    {
+        if (index < 0 || index >= _loadout[slot].Count) return false;
+        _loadout[slot].RemoveAt(index);
+        return true;
+    }
+
+    /// <summary>How many weapons a player holds.</summary>
+    public int WeaponCount(int slot) => _loadout[slot].Count;
+
+    /// <summary>One of a player's weapons (index 0-based, in slot order).</summary>
+    public WeaponSlot WeaponAt(int slot, int index) => _loadout[slot][index];
+
+    /// <summary>The player's weapon slots (characters change it later).</summary>
+    public int WeaponSlotCount => Setup.WeaponSlots;
 
     public WorldSetup Setup { get; }
     public RngStreams Rng { get; }
     public int Tick { get; private set; }
     public ContentSet Content => _content;
+
+    /// <summary>The arena: bounds, obstacles, spawns.</summary>
+    public ArenaLayout Arena => _arena;
+
+    /// <summary>The enemy flow field (debug views, dynamic obstacles).</summary>
+    public FlowField Flow => _flow;
+
+    /// <summary>
+    /// Direction from a point toward the nearest enemy, around walls (bots use it). Built on demand from the current
+    /// state at most every few ticks; derived data, not part of the hash. (0, 0) when no enemy is reachable.
+    /// </summary>
+    public (float X, float Y) PathToNearestEnemy(float x, float y)
+    {
+        int bucket = Tick / FlowRebuildTicks;
+        if (_enemyFlow == null || _enemyFlowTick != bucket)
+        {
+            _enemyFlow ??= new FlowField(_arena, clearance: PlayerRadius * 0.8f);
+            var points = new (float X, float Y)[_enemies.Count];
+            for (int i = 0; i < points.Length; i++) points[i] = (_enemies[i].X, _enemies[i].Y);
+            _enemyFlow.Build(points);
+            _enemyFlowTick = bucket;
+        }
+        return _enemyFlow.Direction(x, y);
+    }
+
+    /// <summary>Test switch: resolve projectile hits by checking every enemy instead of the grid. Same results, slower.</summary>
+    public bool BruteForceCollisions { get; set; }
 
     /// <summary>Events from the last <see cref="Step"/>.</summary>
     public IReadOnlyList<SimEvent> Events => _events;
@@ -186,7 +263,15 @@ public sealed class World
 
     public (float X, float Y) Position(int slot) => (_x[slot], _y[slot]);
     public (float X, float Y) PreviousPosition(int slot) => (_prevX[slot], _prevY[slot]);
-    public string WeaponId(int slot) => _content.WeaponList[_weapon[slot]].Id;
+    /// <summary>The content ID of one of a player's weapons (default: the first), or "" if the slot is empty.</summary>
+    public string WeaponId(int slot, int index = 0) =>
+        index < _loadout[slot].Count ? _content.WeaponList[_loadout[slot][index].Weapon].Id : "";
+
+    /// <summary>The weapon of this player's most recent hit, or "".</summary>
+    public string LastHitWeapon(int slot) => _lastHitWeapon[slot] >= 0 ? _content.WeaponList[_lastHitWeapon[slot]].Id : "";
+
+    private IReadOnlyCollection<string> WeaponTags(int slot, int index) =>
+        index >= 0 && index < _loadout[slot].Count ? _content.WeaponList[_loadout[slot][index].Weapon].Tags : [];
     public string EnemyDefId(int defIndex) => _content.EnemyList[defIndex].Id;
 
     /// <summary>The frame the camera should show now: it fits every player, from closest zoom to max zoom-out.</summary>
@@ -195,13 +280,13 @@ public sealed class World
     /// <summary>The damage breakdown of this player's most recent hit (debug overlay), or null.</summary>
     public DamageResult? LastHit(int slot) => _lastHit[slot];
 
-    /// <summary>A stat's value for a player, in the context of their current weapon (so weapon-filtered modifiers show).</summary>
-    public StatValue PlayerStat(int slot, StatDef stat) =>
-        StatEvaluator.Evaluate(stat, _modifiers[slot], _content.WeaponList[_weapon[slot]].Tags);
+    /// <summary>A stat's value for a player, in the context of one of their weapons (default: the first), so weapon-filtered modifiers show.</summary>
+    public StatValue PlayerStat(int slot, StatDef stat, int weaponIndex = 0) =>
+        StatEvaluator.Evaluate(stat, _modifiers[slot], WeaponTags(slot, weaponIndex));
 
-    /// <summary>The damage stat's modifiers for a player's current weapon, split as the damage formula uses them.</summary>
-    public (float Flat, float Increased, float More) DamageModifiers(int slot) =>
-        DamageFormula.DamageModifiers(_content.Stats, _modifiers[slot], _content.WeaponList[_weapon[slot]].Tags);
+    /// <summary>The damage stat's modifiers for one of a player's weapons, split as the damage formula uses them.</summary>
+    public (float Flat, float Increased, float More) DamageModifiers(int slot, int weaponIndex = 0) =>
+        DamageFormula.DamageModifiers(_content.Stats, _modifiers[slot], WeaponTags(slot, weaponIndex));
 
     /// <summary>Give an item: its modifiers and effects apply to the player from now on. (Shop and debug console use this.)</summary>
     public void GiveItem(int slot, string itemId)
@@ -217,15 +302,16 @@ public sealed class World
     /// <summary>Teleport a player (debug console, tests). The arena bounds still apply; the camera wall applies from the next move.</summary>
     public void SetPlayerPosition(int slot, float x, float y)
     {
-        float halfW = Setup.ArenaWidth * 0.5f - PlayerRadius, halfD = Setup.ArenaDepth * 0.5f - PlayerRadius;
-        _x[slot] = _prevX[slot] = Math.Clamp(x, -halfW, halfW);
-        _y[slot] = _prevY[slot] = Math.Clamp(y, -halfD, halfD);
+        (x, y) = _arena.Resolve(x, y, PlayerRadius);
+        _x[slot] = _prevX[slot] = x;
+        _y[slot] = _prevY[slot] = y;
     }
 
     /// <summary>Spawn an enemy by content ID. Returns its id.</summary>
     public int SpawnEnemy(string enemyId, float x, float y)
     {
         EnemyDef def = _content.Enemy(enemyId);
+        (x, y) = _arena.Resolve(x, y, def.Stats.Radius);
         int id = _nextEnemyId++;
         _enemyIndexById[id] = _enemies.Count;
         _enemies.Add(new EnemyState { Id = id, Def = _content.EnemyIndex(enemyId), X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000 });
@@ -275,9 +361,10 @@ public sealed class World
         StatusSlot slot = e.Statuses[s] ??= new StatusSlot(s) { TickTimer = _statusIntervalTicks[s] };
         slot.RemainingTicks = _statusDurationTicks[s];
 
-        if (owner >= 0 && weapon < 0) weapon = _weapon[owner];
+        if (owner >= 0 && weapon < 0 && _loadout[owner].Count > 0) weapon = _loadout[owner][0].Weapon;
+        IReadOnlyCollection<string> tags = weapon >= 0 ? _content.WeaponList[weapon].Tags : [];
         float dps = owner >= 0
-            ? DamageFormula.ScaleNonHit(_content.Stats, _modifiers[owner], _content.WeaponList[weapon].Tags, def.DamagePerSecond)
+            ? DamageFormula.ScaleNonHit(_content.Stats, _modifiers[owner], tags, def.DamagePerSecond)
             : def.DamagePerSecond;
         int added = 0;
         while (added < stacks && slot.StackList.Count < def.MaxStacks)
@@ -312,6 +399,7 @@ public sealed class World
         }
 
         MovePlayers(commands);
+        MoveEnemies();
         FireWeapons();
         UpdateProjectiles();
         TickStatuses();
@@ -330,7 +418,6 @@ public sealed class World
     private void MovePlayers(ReadOnlySpan<PlayerCommand> commands)
     {
         StatDef? moveStat = _content.Stats.ByRole(StatRole.MoveSpeed);
-        float halfW = Setup.ArenaWidth * 0.5f - PlayerRadius, halfD = Setup.ArenaDepth * 0.5f - PlayerRadius;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             _prevX[p] = _x[p];
@@ -351,8 +438,83 @@ public sealed class World
 
             // The hard camera wall (Q-059): nobody may stretch the group past the max-zoom frame inset.
             (x, y) = _camera.ClampToWall(PlayerPositions(), p, x, y);
-            _x[p] = Math.Clamp(x, -halfW, halfW);
-            _y[p] = Math.Clamp(y, -halfD, halfD);
+            (_x[p], _y[p]) = _arena.Resolve(x, y, PlayerRadius);
+        }
+    }
+
+    /// <summary>
+    /// Enemies with a move speed walk the flow field toward the nearest player (around walls), stop at contact, and push
+    /// apart from each other. Behaviour plug-ins replace this built-in chase in M1 Issue 7.
+    /// </summary>
+    private void MoveEnemies()
+    {
+        Span<(float X, float Y)> targets = stackalloc (float, float)[SimConstants.MaxPlayers];
+        int targetCount = 0;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_active[p] && !_out[p]) targets[targetCount++] = (_x[p], _y[p]);
+        if (Tick % FlowRebuildTicks == 0) _flow.Build(targets[..targetCount]);
+        if (targetCount == 0) return;
+
+        Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
+        _grid.Build(enemies);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            ref EnemyState e = ref enemies[i];
+            EnemyDef def = _content.EnemyList[e.Def];
+            float speed = def.Stats.MoveSpeed;
+            if (e.Dead || speed <= 0f) continue;
+
+            // Nearest living player.
+            float best = float.MaxValue, px = 0f, py = 0f;
+            for (int t = 0; t < targetCount; t++)
+            {
+                float dx = targets[t].X - e.X, dy = targets[t].Y - e.Y, d2 = dx * dx + dy * dy;
+                if (d2 < best)
+                {
+                    best = d2;
+                    (px, py) = targets[t];
+                }
+            }
+            float contact = def.Stats.Radius + PlayerRadius;
+            float mx = 0f, my = 0f;
+            if (best > contact * contact)
+            {
+                (mx, my) = _flow.Direction(e.X, e.Y);
+                if (mx == 0f && my == 0f)
+                {
+                    // Same cell as a player (or nothing better nearby): go straight at them.
+                    float d = MathF.Sqrt(best);
+                    mx = (px - e.X) / d;
+                    my = (py - e.Y) / d;
+                }
+            }
+
+            // Separation: push out of overlapping neighbours (half each, resolved in index order: deterministic).
+            float sx = 0f, sy = 0f;
+            (int gc, int gr) = _grid.CellOf(e.X, e.Y);
+            for (int r = Math.Max(0, gr - 1); r <= Math.Min(_grid.Rows - 1, gr + 1); r++)
+                for (int c = Math.Max(0, gc - 1); c <= Math.Min(_grid.Columns - 1, gc + 1); c++)
+                    foreach (int j in _grid.Cell(c, r))
+                    {
+                        if (j == i || enemies[j].Dead) continue;
+                        float rr = def.Stats.Radius + _content.EnemyList[enemies[j].Def].Stats.Radius;
+                        float dx = e.X - enemies[j].X, dy = e.Y - enemies[j].Y, d2 = dx * dx + dy * dy;
+                        if (d2 >= rr * rr) continue;
+                        if (d2 < 1e-8f)
+                        {
+                            // Exactly stacked: split by id so the pair separates the same way every run.
+                            dx = e.Id < enemies[j].Id ? 1f : -1f;
+                            dy = 0f;
+                            d2 = 1f;
+                            rr = 0.2f;
+                        }
+                        float d = MathF.Sqrt(d2);
+                        sx += dx / d * (rr - d) * 0.5f;
+                        sy += dy / d * (rr - d) * 0.5f;
+                    }
+
+            float step = speed * SimConstants.TickSeconds;
+            (e.X, e.Y) = _arena.Resolve(e.X + mx * step + sx, e.Y + my * step + sy, def.Stats.Radius);
         }
     }
 
@@ -371,46 +533,56 @@ public sealed class World
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!_active[p] || _out[p]) continue;
-            WeaponDef weapon = _content.WeaponList[_weapon[p]];
-            _cooldown[p] -= 1f;
-            if (_cooldown[p] > 0f) continue;
-
-            float range = weapon.Stats.Range * (1f + (rangeStat != null ? PlayerStat(p, rangeStat).Value : 0f));
-            int target = NearestEnemy(_x[p], _y[p], range);
-            if (target < 0)
-            {
-                _cooldown[p] = 0f; // stay ready; don't bank shots
-                continue;
-            }
-
-            EnemyState e = _enemies[target];
-            float dx = e.X - _x[p], dy = e.Y - _y[p];
-            float d = MathF.Sqrt(dx * dx + dy * dy);
-            if (d < 1e-5f)
-            {
-                dx = 1f;
-                dy = 0f;
-            }
-            else
-            {
-                dx /= d;
-                dy /= d;
-            }
-
-            float speed = weapon.Stats.ProjectileSpeed;
-            _projectiles.Add(new ProjectileState
-            {
-                X = _x[p], Y = _y[p], PrevX = _x[p], PrevY = _y[p],
-                VX = dx * speed, VY = dy * speed,
-                Life = (int)MathF.Ceiling(range / speed * SimConstants.TickRate),
-                Owner = p,
-                Weapon = _weapon[p],
-            });
-            _events.Add(new SimEvent(SimEventType.Shot, p, -1, _x[p], _y[p], 0f));
-
-            float rate = weapon.Stats.AttacksPerSecond * (1f + (attackSpeed != null ? PlayerStat(p, attackSpeed).Value : 0f));
-            _cooldown[p] += SimConstants.TickRate / MathF.Max(0.01f, rate);
+            Span<WeaponSlot> loadout = CollectionsMarshal.AsSpan(_loadout[p]);
+            for (int w = 0; w < loadout.Length; w++)
+                FireWeapon(p, w, ref loadout[w], attackSpeed, rangeStat);
         }
+    }
+
+    /// <summary>One weapon's cooldown and shot. Each weapon in a loadout fires on its own cadence with its own stats.</summary>
+    private void FireWeapon(int p, int w, ref WeaponSlot slot, StatDef? attackSpeed, StatDef? rangeStat)
+    {
+        WeaponDef weapon = _content.WeaponList[slot.Weapon];
+        slot.Cooldown -= 1f;
+        if (slot.Cooldown > 0f) return;
+
+        float range = weapon.Stats.Range * (1f + (rangeStat != null ? PlayerStat(p, rangeStat, w).Value : 0f));
+        int target = NearestEnemy(_x[p], _y[p], range);
+        if (target < 0)
+        {
+            slot.Cooldown = 0f; // stay ready; don't bank shots
+            return;
+        }
+
+        EnemyState e = _enemies[target];
+        float dx = e.X - _x[p], dy = e.Y - _y[p];
+        float d = MathF.Sqrt(dx * dx + dy * dy);
+        if (d < 1e-5f)
+        {
+            dx = 1f;
+            dy = 0f;
+        }
+        else
+        {
+            dx /= d;
+            dy /= d;
+        }
+
+        float speed = weapon.Stats.ProjectileSpeed;
+        _projectiles.Add(new ProjectileState
+        {
+            X = _x[p], Y = _y[p], PrevX = _x[p], PrevY = _y[p],
+            VX = dx * speed, VY = dy * speed,
+            Life = (int)MathF.Ceiling(range / speed * SimConstants.TickRate),
+            Owner = p,
+            Weapon = slot.Weapon,
+        });
+        slot.AimX = dx;
+        slot.AimY = dy;
+        _events.Add(new SimEvent(SimEventType.Shot, p, -1, _x[p], _y[p], 0f, slot.Weapon));
+
+        float rate = weapon.Stats.AttacksPerSecond * (1f + (attackSpeed != null ? PlayerStat(p, attackSpeed, w).Value : 0f));
+        slot.Cooldown += SimConstants.TickRate / MathF.Max(0.01f, rate);
     }
 
     private int NearestEnemy(float x, float y, float range)
@@ -423,7 +595,7 @@ public sealed class World
             if (e.Dead) continue;
             float dx = e.X - x, dy = e.Y - y;
             float d2 = dx * dx + dy * dy;
-            if (d2 < best)
+            if (d2 < best && _arena.ShotClear(x, y, e.X, e.Y)) // a valid target is one you can hit
             {
                 best = d2;
                 found = i;
@@ -436,35 +608,34 @@ public sealed class World
     {
         Span<ProjectileState> projectiles = CollectionsMarshal.AsSpan(_projectiles);
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
+        _grid.Build(enemies);
 
         for (int i = 0; i < projectiles.Length; i++)
         {
             ref ProjectileState pr = ref projectiles[i];
             pr.X += pr.VX * SimConstants.TickSeconds;
             pr.Y += pr.VY * SimConstants.TickSeconds;
-            if (--pr.Life <= 0)
+            if (--pr.Life <= 0 || _arena.StopsShot(pr.X, pr.Y))
             {
                 pr.Dead = true;
                 continue;
             }
 
-            for (int j = 0; j < enemies.Length; j++)
+            int j = BruteForceCollisions ? FirstHitBruteForce(enemies, pr.X, pr.Y) : FirstHit(enemies, pr.X, pr.Y);
+            if (j >= 0)
             {
                 ref EnemyState e = ref enemies[j];
-                if (e.Dead) continue;
                 EnemyDef def = _content.EnemyList[e.Def];
-                float reach = ProjectileRadius + def.Stats.Radius;
-                float dx = e.X - pr.X, dy = e.Y - pr.Y;
-                if (dx * dx + dy * dy >= reach * reach) continue;
 
                 WeaponDef weapon = _content.WeaponList[pr.Weapon];
                 DamageResult hit = DamageFormula.Resolve(_content.Stats, new HitInput(
                     weapon.Stats.Damage, weapon.Tags, _modifiers[pr.Owner], def.Stats.Armor, Rng.System(RngSystem.Combat).NextFloat()));
                 _lastHit[pr.Owner] = hit;
+                _lastHitWeapon[pr.Owner] = pr.Weapon;
 
                 e.Hp -= hit.Final;
                 e.SinceHit = 0;
-                _events.Add(new SimEvent(SimEventType.Hit, pr.Owner, e.Id, pr.X, pr.Y, hit.Final));
+                _events.Add(new SimEvent(SimEventType.Hit, pr.Owner, e.Id, pr.X, pr.Y, hit.Final, pr.Weapon));
 
                 // The hit is a root event (depth 0); its on-hit effects run from the queue, never inline.
                 var hitEvent = new EffectEvent(Triggers.OnHit, 0, pr.Owner, pr.Weapon, e.Id, pr.X, pr.Y, hit.Final, weapon.Stats.ProcCoefficient);
@@ -472,13 +643,41 @@ public sealed class World
                 if (e.Hp <= 0f)
                 {
                     if (ProcLog.Enabled)
-                        ProcLog.Add(Tick, 0, Fmt($"{PlayerName(pr.Owner)} hit kills enemy#{e.Id} → credit {PlayerName(pr.Owner)}"));
+                        ProcLog.Add(Tick, 0, Fmt($"{PlayerName(pr.Owner)} {weapon.Id} hit kills enemy#{e.Id} → credit {PlayerName(pr.Owner)}"));
                     Kill(ref e, pr.Owner, pr.Weapon, hitEvent);
                 }
                 pr.Dead = true;
-                break;
             }
         }
+    }
+
+    /// <summary>The lowest-index living enemy overlapping a projectile at (x, y), via the grid; -1 if none.</summary>
+    private int FirstHit(ReadOnlySpan<EnemyState> enemies, float x, float y)
+    {
+        int found = -1;
+        (int gc, int gr) = _grid.CellOf(x, y);
+        for (int r = Math.Max(0, gr - 1); r <= Math.Min(_grid.Rows - 1, gr + 1); r++)
+            for (int c = Math.Max(0, gc - 1); c <= Math.Min(_grid.Columns - 1, gc + 1); c++)
+                foreach (int j in _grid.Cell(c, r))
+                {
+                    if ((found >= 0 && j >= found) || enemies[j].Dead) continue;
+                    float reach = ProjectileRadius + _content.EnemyList[enemies[j].Def].Stats.Radius;
+                    float dx = enemies[j].X - x, dy = enemies[j].Y - y;
+                    if (dx * dx + dy * dy < reach * reach) found = j;
+                }
+        return found;
+    }
+
+    private int FirstHitBruteForce(ReadOnlySpan<EnemyState> enemies, float x, float y)
+    {
+        for (int j = 0; j < enemies.Length; j++)
+        {
+            if (enemies[j].Dead) continue;
+            float reach = ProjectileRadius + _content.EnemyList[enemies[j].Def].Stats.Radius;
+            float dx = enemies[j].X - x, dy = enemies[j].Y - y;
+            if (dx * dx + dy * dy < reach * reach) return j;
+        }
+        return -1;
     }
 
     /// <summary>Damage-over-time ticks. A DoT tick is a root event with proc coefficient 0: it can kill but never triggers on-hit.</summary>
@@ -556,7 +755,7 @@ public sealed class World
     private void Kill(ref EnemyState e, int credit, int weapon, in EffectEvent cause)
     {
         e.Dead = true;
-        _events.Add(new SimEvent(SimEventType.Kill, credit, e.Id, e.X, e.Y, 0f));
+        _events.Add(new SimEvent(SimEventType.Kill, credit, e.Id, e.X, e.Y, 0f, weapon));
         var follow = new EffectEvent(Triggers.OnKill, 0, credit, weapon, e.Id, e.X, e.Y, 0f, 1f, cause.Chain);
         _queue.RaiseFollowUp(cause, follow);
         _queue.RaiseFollowUp(cause, follow with { Trigger = Triggers.OnDeath });
@@ -596,7 +795,7 @@ public sealed class World
 
     private (float X, float Y) EdgeSpawnPoint(ref Pcg32 rng, float minDistance)
     {
-        float halfW = Setup.ArenaWidth * 0.5f - 1f, halfD = Setup.ArenaDepth * 0.5f - 1f;
+        float halfW = _arena.HalfWidth - 1f, halfD = _arena.HalfDepth - 1f;
         float x = 0f, y = 0f;
         for (int attempt = 0; attempt < 8; attempt++)
         {
@@ -609,7 +808,7 @@ public sealed class World
                 2 => (halfW, t * halfD),
                 _ => (-halfW, t * halfD),
             };
-            bool clear = true;
+            bool clear = !_arena.Blocked(x, y, _maxEnemyRadius);
             for (int p = 0; p < SimConstants.MaxPlayers && clear; p++)
             {
                 if (!_active[p]) continue;
@@ -642,8 +841,12 @@ public sealed class World
             StateHash.Mix(ref h, _god[p]);
             StateHash.Mix(ref h, _x[p]);
             StateHash.Mix(ref h, _y[p]);
-            StateHash.Mix(ref h, _weapon[p]);
-            StateHash.Mix(ref h, _cooldown[p]);
+            StateHash.Mix(ref h, _loadout[p].Count);
+            foreach (WeaponSlot ws in _loadout[p])
+            {
+                StateHash.Mix(ref h, ws.Weapon);
+                StateHash.Mix(ref h, ws.Cooldown);
+            }
             StateHash.Mix(ref h, _modifiers[p].Count);
             StateHash.Mix(ref h, _itemEffects[p].Count);
         }
@@ -681,6 +884,7 @@ public sealed class World
             StateHash.Mix(ref h, p.Weapon);
         }
         _queue.MixInto(ref h);
+        _flow.MixInto(ref h);
         StateHash.Mix(ref h, _waveTicks);
         StateHash.Mix(ref h, _waveKills);
         StateHash.Mix(ref h, _waveSpawned);

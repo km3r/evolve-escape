@@ -35,9 +35,13 @@ public sealed class WorldView
     private float[] _enemyBuf = [], _coreBuf = [], _trailBuf = [];
     private int _enemyCap, _projCap;
     private readonly MeshInstance3D[] _players = new MeshInstance3D[SimConstants.MaxPlayers];
+    private readonly MeshInstance3D[,] _weapons = new MeshInstance3D[SimConstants.MaxPlayers, 8];
+    private readonly StandardMaterial3D[] _weaponMats;
+    private readonly bool[] _weaponHeld;
     private readonly Color[] _statusColor;
     private readonly Color[] _weaponCore;
     private Node3D? _arena;
+    private ArenaLayout? _arenaShown;
     private float _arenaW, _arenaD;
     private float _camX, _camY, _camSize;
     private bool _camReady;
@@ -92,6 +96,22 @@ public sealed class WorldView
         for (int w = 0; w < _weaponCore.Length; w++)
             _weaponCore[w] = content.WeaponElement(w) is ElementDef el ? new Color(el.Color) : NeutralCore;
 
+        // Weapon models (greybox, Q-067): auto weapons orbit the character, aimed and hybrid weapons are held and point.
+        _weaponMats = new StandardMaterial3D[content.WeaponList.Count];
+        _weaponHeld = new bool[content.WeaponList.Count];
+        for (int w = 0; w < _weaponMats.Length; w++)
+        {
+            _weaponMats[w] = new StandardMaterial3D { AlbedoColor = _weaponCore[w].Lerp(new Color(0.55f, 0.57f, 0.6f), 0.35f) };
+            _weaponHeld[w] = !System.Linq.Enumerable.Contains(content.WeaponList[w].Tags, EngineTags.ModeAuto);
+        }
+        var weaponMesh = new BoxMesh { Size = new Vector3(0.18f, 0.18f, 0.6f) };
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            for (int i = 0; i < _weapons.GetLength(1); i++)
+            {
+                _weapons[p, i] = new MeshInstance3D { Mesh = weaponMesh, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                root.AddChild(_weapons[p, i]);
+            }
+
         var bounds = new Aabb(new Vector3(-60f, -2f, -45f), new Vector3(120f, 6f, 90f)); // fixed: no per-frame AABB rebuild
 
         var enemyMesh = new CapsuleMesh { Radius = 0.4f, Height = 1.0f, RadialSegments = 8, Rings = 2 };
@@ -145,7 +165,7 @@ public sealed class WorldView
     public void Render(World world, float alpha, float delta)
     {
         _time += delta;
-        EnsureArena(world.Setup);
+        EnsureArena(world.Arena);
         RenderPlayers(world, alpha);
         RenderEnemies(world, alpha);
         RenderProjectiles(world, alpha);
@@ -196,12 +216,13 @@ public sealed class WorldView
         Camera.Position = new Vector3(_camX, 0f, -_camY) - forward * 60f;
     }
 
-    private void EnsureArena(WorldSetup setup)
+    private void EnsureArena(ArenaLayout layout)
     {
-        if (_arena != null && _arenaW == setup.ArenaWidth && _arenaD == setup.ArenaDepth) return;
+        if (_arena != null && ReferenceEquals(_arenaShown, layout)) return;
         _arena?.QueueFree();
-        _arenaW = setup.ArenaWidth;
-        _arenaD = setup.ArenaDepth;
+        _arenaShown = layout;
+        _arenaW = layout.Width;
+        _arenaD = layout.Depth;
         _arena = new Node3D();
         _root.AddChild(_arena);
 
@@ -226,6 +247,19 @@ public sealed class WorldView
         Wall(0f, hd + 0.25f, _arenaW + 1f, 0.5f, 0.3f);  // near (screen bottom): low so it never hides anything
         Wall(-hw - 0.25f, 0f, 0.5f, _arenaD, 0.8f);
         Wall(hw + 0.25f, 0f, 0.5f, _arenaD, 0.8f);
+
+        // Obstacles: walls that stop shots are 1.2 u (the playable-space maximum); low cover is 0.5 u and lighter.
+        var coverMat = new StandardMaterial3D { AlbedoColor = new Color(0.46f, 0.48f, 0.5f) };
+        foreach (Rect r in layout.Obstacles)
+        {
+            float h = r.BlocksShots ? 1.2f : 0.5f;
+            _arena.AddChild(new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(r.MaxX - r.MinX, h, r.MaxY - r.MinY) },
+                MaterialOverride = r.BlocksShots ? wallMat : coverMat,
+                Position = new Vector3((r.MinX + r.MaxX) / 2f, h / 2f, -(r.MinY + r.MaxY) / 2f),
+            });
+        }
     }
 
     private void RenderPlayers(World w, float a)
@@ -240,6 +274,40 @@ public sealed class WorldView
             bool isOut = w.IsOut(p);
             body.Position = new Vector3(Lerp(px, x, a), isOut ? 0.2f : 0.85f, -Lerp(py, y, a));
             body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : Vector3.One; // flattened while out
+        }
+
+        float t = (float)_time;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            int count = w.IsActive(p) && !w.IsOut(p) ? Math.Min(w.WeaponCount(p), _weapons.GetLength(1)) : 0;
+            Vector3 centre = _players[p].Position;
+            int orbiting = 0;
+            for (int i = 0; i < count; i++)
+                if (!_weaponHeld[w.WeaponAt(p, i).Weapon]) orbiting++;
+            int orbitIndex = 0;
+            for (int i = 0; i < _weapons.GetLength(1); i++)
+            {
+                MeshInstance3D m = _weapons[p, i];
+                m.Visible = i < count;
+                if (!m.Visible) continue;
+                WeaponSlot slot = w.WeaponAt(p, i);
+                m.MaterialOverride = _weaponMats[slot.Weapon];
+                Vector3 dir;
+                Vector3 pos;
+                if (_weaponHeld[slot.Weapon])
+                {
+                    dir = new Vector3(slot.AimX, 0f, -slot.AimY);
+                    pos = centre + dir * 0.75f + new Vector3(0f, -0.15f, 0f);
+                }
+                else
+                {
+                    float angle = t * 1.4f + orbitIndex++ * Mathf.Tau / Math.Max(1, orbiting);
+                    dir = new Vector3(-Mathf.Sin(angle), 0f, Mathf.Cos(angle)); // tangent: they sweep around
+                    pos = centre + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.05f + new Vector3(0f, 0.1f, 0f);
+                }
+                m.Position = pos;
+                if (dir.LengthSquared() > 1e-6f) m.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up);
+            }
         }
     }
 

@@ -25,7 +25,8 @@ namespace Evolve.Client;
 ///   ... -- --screenshot &lt;png&gt; [--screenshot-at &lt;s&gt;]        save one frame
 ///   ... -- --overlay                                   show the debug overlay (F3 toggles)
 ///   ... -- --item &lt;id&gt; [--item &lt;id&gt; ...]              give P1 items (testing)
-///   ... -- --weapon &lt;id&gt;                             P1's starting weapon (default weapon/security-smg)
+///   ... -- --weapon &lt;id&gt; [--weapon &lt;id&gt; ...]          P1's starting loadout, up to 4 (default: Security SMG)
+///   ... -- --arena &lt;id&gt;                              play or demo in an arena (play mode default: arena/cellblock-a with the placeholder wave)
 ///   ... -- --crowd                                     render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
 ///   ... -- --bench [--bench-seconds 20] [--bench-warmup 5] [--bench-label x] [--bench-out file.md]
 ///                                                      crowd scene with bots; writes a Markdown row + CSV, then quits.
@@ -43,7 +44,8 @@ public partial class Main : Node3D
     private RunSession? _session;
     private World? _replayWorld;
     private World? _crowdWorld;
-    private string _weapon = "weapon/security-smg";
+    private string[] _loadout = [];
+    private string? _arenaId;
     private CommandStream? _replayStream;
     private int _replayEnd;
     private WorldView _view = null!;
@@ -93,16 +95,29 @@ public partial class Main : Node3D
         _viewportRid = GetViewport().GetViewportRid();
         RenderingServer.ViewportSetMeasureRenderTime(_viewportRid, true);
         _items = Args(args, "--item");
-        if (Arg(args, "--weapon") is string weapon)
+        _arenaId = Arg(args, "--arena");
+        if (_arenaId != null && !_content.HasArena(_arenaId))
         {
-            if (!_content.HasWeapon(weapon))
-            {
-                GD.PrintErr($"unknown weapon '{weapon}'");
-                _stopped = true;
-                GetTree().Quit(2);
-                return;
-            }
-            _weapon = weapon;
+            GD.PrintErr($"unknown arena '{_arenaId}'");
+            _stopped = true;
+            GetTree().Quit(2);
+            return;
+        }
+        _loadout = Args(args, "--weapon"); // repeatable: P1's starting loadout, up to 4
+        foreach (string weapon in _loadout)
+        {
+            if (_content.HasWeapon(weapon)) continue;
+            GD.PrintErr($"unknown weapon '{weapon}'");
+            _stopped = true;
+            GetTree().Quit(2);
+            return;
+        }
+        if (_loadout.Length > 4)
+        {
+            GD.PrintErr("at most 4 --weapon flags (4 weapon slots)");
+            _stopped = true;
+            GetTree().Quit(2);
+            return;
         }
 
         if (replayPath != null) StartReplay(replayPath);
@@ -212,9 +227,15 @@ public partial class Main : Node3D
         WorldSetup setup = DemoScenes.CrawlerRing() with
         {
             PlayerCount = players,
-            PlayerWeapons = Enumerable.Range(0, players).Select(p => p == 0 ? _weapon : "weapon/security-smg").ToArray(),
+            PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray(),
+            PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
         };
+        // Joined play: a real arena and the placeholder wave. Demo stays the fixed crawler ring unless --arena is given.
+        if (mode == Mode.Playing)
+            setup = setup with { Arena = _arenaId ?? "arena/cellblock-a", Enemies = [], Wave = "wave/placeholder-survive" };
+        else if (_arenaId != null)
+            setup = setup with { Arena = _arenaId };
         _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
     }
 
@@ -323,6 +344,7 @@ public partial class Main : Node3D
             }
             foreach (string line in r.Log.TakeLast(4)) sb.AppendLine("  " + line);
         }
+        if (_session?.World.Wave is WaveView wave) sb.Insert(0, wave.Text + "\n");
         _hud.Text = sb.ToString().Replace("\r\n", "\n"); // Godot treats '\r' as a line break too
     }
 

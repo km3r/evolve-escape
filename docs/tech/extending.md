@@ -24,7 +24,8 @@ Proof that this works without core edits: the add-on fixture `game/sim/Evolve.Co
 | **Item** | `items/<name>.json` | `id`, `display` | `modifiers` (`stat`, `op`: flat / increased / more / set, `value`, optional tag `filter`), and `effects` |
 | **Wave** | `waves/<name>.json` | `id`, `display`, `type` (a `wave-type/…`), `spawns` (`pool`, `perSecond`, `maxAlive`) | `params` are the wave type's objective parameters; `hardLimitSeconds`. *Placeholder kind: biomes hold waves from M3* |
 | Mutation, strain, character, recipe | `mutations/`, `strains/`, `characters/`, `recipes/` | ADR-0003 worked examples | TBD: loader support lands in M1–M2. Until then the loader warns "not a supported kind yet" and skips the folder |
-| Arena, biome, wave table, choice points, run structure | `arenas/`, `biomes/`, `runs/` | ADR-0003 worked examples | TBD: M1 (arenas) and M3 (biomes, runs). The M0 arena is a 46 × 33 greybox from `WorldSetup` |
+| **Arena** | `arenas/<name>.json` | `id`, `display`, `width`, `depth`, `playerSpawns`; `obstacles` (centre `x`/`y`, `width`, `depth`, `blocksShots` default true) | Fit the max-zoom frame with HUD margins (≤ 90% × 80%; the loader warns). Obstacles block movement and the enemy flow field; walls with `blocksShots` stop projectiles and auto targeting. Use it with `WorldSetup.Arena` or `--arena <id>` |
+| Biome, wave table, choice points, run structure | `biomes/`, `runs/` | ADR-0003 worked examples | TBD: M3 |
 | **Boss** | `bosses/<name>.json`: phases and attacks built from verbs | ADR-0003 boss example | TBD: M3. Logic that verbs can't express is `verb/behaviour` + an `IBehaviour` plug-in |
 
 Overriding base content from another pack: the same `id` plus `"override": true`, in a pack that loads later (`manifest.json` order, `dependsOn`).

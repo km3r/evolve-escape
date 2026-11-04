@@ -19,11 +19,11 @@ M0 left two gaps that M1 has to fill: the world has no player HP, no enemy movem
 
 | # | Title | Type | Blocked by | Status |
 |---|---|---|---|---|
-| 1 | Slice content specs + M1 QA plan | HITL | — | — |
-| 2 | Arenas as data, pathfinding, collision grid | AFK | — | — |
+| 1 | Slice content specs + M1 QA plan | HITL | — | In progress (own session) |
+| 2 | Arenas as data, pathfinding, collision grid | AFK | — | **Done** 2026-11-03 (`arenas/` kind, Cellblock A; flow field + dynamic cells; grid = brute force; crowd sim 0.80 → 0.28 ms/tick; walls block shots and auto targeting) |
 | 3 | Player HP, contact damage, out and restart (solo) | AFK | 2 | — |
 | 4 | Dash with i-frames; hit vs zone damage | AFK | 3 | — |
-| 5 | Four weapon slots per player | AFK | — | — |
+| 5 | Four weapon slots per player | AFK | — | **Done** 2026-11-03 (loadouts in setup, console `give`/`drop weapon`; per-weapon cooldowns; events name the weapon; orbit vs held display) |
 | 6 | Aiming states | AFK | 5 | — |
 | 7 | Enemy behaviour plug-ins + telegraphs; Lunger | AFK | 2, 3 | — |
 | 8 | Enemies: Bloater, Brute | AFK | 7 | — |

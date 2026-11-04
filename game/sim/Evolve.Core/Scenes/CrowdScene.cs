@@ -27,7 +27,7 @@ public static class CrowdScene
     public static void TopUp(World world, int enemies = DefaultEnemies, int projectiles = DefaultProjectiles)
     {
         ref Pcg32 rng = ref world.Rng.System(RngSystem.Spawns);
-        float halfW = world.Setup.ArenaWidth * 0.5f - 1f, halfD = world.Setup.ArenaDepth * 0.5f - 1f;
+        float halfW = world.Arena.HalfWidth - 1f, halfD = world.Arena.HalfDepth - 1f;
 
         for (int n = world.Enemies.Length; n < enemies; n++)
         {

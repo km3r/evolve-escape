@@ -347,3 +347,38 @@ public sealed record WaveSpawnsDef
     /// <summary>New enemies spawn at least this far from every player.</summary>
     public float MinPlayerDistance { get; init; } = 6f;
 }
+
+// ---------------------------------------------------------------- arenas (M1 Issue 2)
+
+/// <summary>
+/// <c>arenas/&lt;name&gt;.json</c>: a wave arena. Coordinates are sim units with (0, 0) at the centre; +y is screen up.
+/// Arenas should fit the max-zoom frame with HUD margins (levels-and-bosses.md: ≤ 90% × 80% of the frame).
+/// </summary>
+public sealed record ArenaDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    public required float Width { get; init; }
+    public required float Depth { get; init; }
+    public ArenaObstacleDef[] Obstacles { get; init; } = [];
+    /// <summary>Where players start (slot order). Extra players reuse the list with an offset.</summary>
+    public required ArenaPointDef[] PlayerSpawns { get; init; }
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>An axis-aligned block, by centre and size. It blocks movement; <see cref="BlocksShots"/> walls also stop projectiles.</summary>
+public sealed record ArenaObstacleDef
+{
+    public required float X { get; init; }
+    public required float Y { get; init; }
+    public required float Width { get; init; }
+    public required float Depth { get; init; }
+    public bool BlocksShots { get; init; } = true;
+}
+
+public sealed record ArenaPointDef
+{
+    public required float X { get; init; }
+    public required float Y { get; init; }
+}

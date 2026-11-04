@@ -39,11 +39,18 @@ public static class BotInput
                 continue;
             }
 
-            float range = world.Content.Weapon(world.WeaponId(p)).Stats.Range;
+            // Keep the longest-reaching weapon in range; the others fire when enemies come closer.
+            float range = 4f;
+            for (int w = 0; w < world.WeaponCount(p); w++) range = MathF.Max(range, world.Content.Weapon(world.WeaponId(p, w)).Stats.Range);
             float d = MathF.Sqrt(best);
             float tx = (ex - px) / MathF.Max(d, 1e-4f), ty = (ey - py) / MathF.Max(d, 1e-4f);
             float side = p % 2 == 0 ? 1f : -1f;
-            if (d > range * 0.75f) commands[p] = new PlayerCommand(tx, ty, 0f, 0f, 0u);
+            if (d > range * 0.75f || !world.Arena.ShotClear(px, py, ex, ey))
+            {
+                // Walk around walls toward the nearest enemy; straight at it when the path says we're there.
+                (float fx, float fy) = world.PathToNearestEnemy(px, py);
+                commands[p] = fx == 0f && fy == 0f ? new PlayerCommand(tx, ty, 0f, 0f, 0u) : new PlayerCommand(fx, fy, 0f, 0f, 0u);
+            }
             else if (d < range * 0.35f) commands[p] = new PlayerCommand(-tx, -ty, 0f, 0f, 0u);
             else commands[p] = new PlayerCommand(-ty * side, tx * side, 0f, 0f, 0u); // strafe
         }

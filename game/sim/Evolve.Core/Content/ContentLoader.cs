@@ -40,6 +40,7 @@ public static class ContentLoader
         ["enemies"] = "enemy",
         ["items"] = "item",
         ["waves"] = "wave",
+        ["arenas"] = "arena",
     };
 
     /// <summary>Stat roles the damage formula can't work without.</summary>
@@ -72,6 +73,8 @@ public static class ContentLoader
         var waves = new SortedDictionary<string, WaveDef>(StringComparer.Ordinal);
         var waveFiles = new Dictionary<string, string>();
         var waveTypeDefs = new List<(WaveTypeDef Type, string File)>();
+        var arenas = new SortedDictionary<string, ArenaDef>(StringComparer.Ordinal);
+        var arenaFiles = new Dictionary<string, string>();
         var statDefs = new List<(StatDef Stat, string File)>();
         var damageRules = new DamageRulesDef();
         var statusDefs = new List<(StatusDef Status, string File)>();
@@ -176,6 +179,9 @@ public static class ContentLoader
                         case "wave":
                             AddItem(Read<WaveDef>(file, root, report), w => w.Id, w => w.Override, expectedId, rel, waves, waveFiles, report);
                             break;
+                        case "arena":
+                            AddItem(Read<ArenaDef>(file, root, report), a => a.Id, a => a.Override, expectedId, rel, arenas, arenaFiles, report);
+                            break;
                     }
                 }
             }
@@ -199,6 +205,7 @@ public static class ContentLoader
         int nextEffectKey = 0;
         var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report);
         List<WaveTypeDef> waveTypes = BuildWaveTypes(waveTypeDefs, plugins, report);
+        foreach (ArenaDef a in arenas.Values) ValidateArena(a, arenaFiles[a.Id], camera, report);
         var compiledWaves = new List<CompiledWave>();
         foreach (WaveDef w in waves.Values)
             if (CompileWave(w, waveFiles[w.Id], waveTypes, enemies, effectCtx) is CompiledWave cw) compiledWaves.Add(cw);
@@ -217,7 +224,7 @@ public static class ContentLoader
 
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, waveTypes, plugins);
-        return new LoadResult(new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, Fingerprint(root, manifest.Packs)), report);
+        return new LoadResult(new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs)), report);
     }
 
     private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> KnownIds, PluginRegistry Plugins, ValidationReport Report);
@@ -355,6 +362,36 @@ public static class ContentLoader
         if (c.WallInset is < 0f or >= 0.5f) report.Error(file, "wallInset", "must be in [0, 0.5)");
         if (!(c.ReferenceAspect > 0f)) report.Error(file, "referenceAspect", "must be > 0");
         if (c.EaseSeconds < 0f) report.Error(file, "easeSeconds", "must be >= 0");
+    }
+
+    private static void ValidateArena(ArenaDef a, string file, CameraRulesDef cameraDef, ValidationReport report)
+    {
+        if (!(a.Width > 0f) || !(a.Depth > 0f))
+        {
+            report.Error(file, "width", "width and depth must be > 0");
+            return;
+        }
+        // levels-and-bosses.md: every arena fits the max-zoom frame with HUD margins (90% x 80%, proposal).
+        var camera = new Simulation.CameraRules(cameraDef);
+        float fitW = camera.GroundWidth(cameraDef.MaxSize) * 0.9f, fitD = camera.GroundDepth(cameraDef.MaxSize) * 0.8f;
+        if (a.Width > fitW + 0.01f || a.Depth > fitD + 0.01f)
+            report.Warn(file, "width", $"{a.Width} x {a.Depth} is bigger than the playable part of the max-zoom frame ({fitW:0.#} x {fitD:0.#})");
+        float hw = a.Width / 2f, hd = a.Depth / 2f;
+        for (int i = 0; i < a.Obstacles.Length; i++)
+        {
+            ArenaObstacleDef o = a.Obstacles[i];
+            if (!(o.Width > 0f) || !(o.Depth > 0f)) report.Error(file, $"obstacles[{i}]", "width and depth must be > 0");
+            if (o.X - o.Width / 2f < -hw || o.X + o.Width / 2f > hw || o.Y - o.Depth / 2f < -hd || o.Y + o.Depth / 2f > hd)
+                report.Error(file, $"obstacles[{i}]", "must lie inside the arena");
+        }
+        if (a.PlayerSpawns.Length == 0) report.Error(file, "playerSpawns", "needs at least one spawn point");
+        Simulation.ArenaLayout layout = Simulation.ArenaLayout.From(a);
+        for (int i = 0; i < a.PlayerSpawns.Length; i++)
+        {
+            ArenaPointDef p = a.PlayerSpawns[i];
+            if (!layout.InBounds(p.X, p.Y, 0.5f)) report.Error(file, $"playerSpawns[{i}]", "must be inside the arena (0.5 u from the edge)");
+            else if (layout.Blocked(p.X, p.Y, 0.5f)) report.Error(file, $"playerSpawns[{i}]", "is inside or touching an obstacle");
+        }
     }
 
     private static bool IsHexColor(string s) =>

@@ -18,6 +18,8 @@ public sealed record BotRunOptions
     public ulong FirstSeed { get; init; } = 1;
     public int Players { get; init; } = 4;
     public string Wave { get; init; } = "wave/placeholder-survive";
+    /// <summary>The arena; null = the open floor.</summary>
+    public string? Arena { get; init; } = "arena/cellblock-a";
     /// <summary>Starting weapon per slot (cycled). Default: Flare Pistol and Security SMG, alternating.</summary>
     public string[] Weapons { get; init; } = ["weapon/flare-pistol", "weapon/security-smg"];
     public string[][] Items { get; init; } = [];
@@ -88,6 +90,7 @@ public static class BotRunner
         PlayerWeapons = Enumerable.Range(0, o.Players).Select(p => o.Weapons[p % o.Weapons.Length]).ToArray(),
         PlayerItems = o.Items,
         Wave = o.Wave,
+        Arena = o.Arena,
         Seed = seed,
     };
 

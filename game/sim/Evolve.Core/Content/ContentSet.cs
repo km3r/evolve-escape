@@ -36,10 +36,11 @@ public sealed class ContentSet
     private readonly CompiledEffect[][] _weaponEffects;
     private readonly Dictionary<string, CompiledEffect[]> _itemEffects;
     private readonly Dictionary<string, CompiledWave> _waves;
+    private readonly SortedDictionary<string, ArenaDef> _arenas;
 
     internal ContentSet(ContentRegistries registries, IReadOnlyList<string> packs, SortedDictionary<string, WeaponDef> weapons,
                         SortedDictionary<string, EnemyDef> enemies, SortedDictionary<string, ItemDef> items,
-                        IReadOnlyDictionary<string, CompiledEffect[]> effects, IReadOnlyList<CompiledWave> waves, string fingerprint)
+                        IReadOnlyDictionary<string, CompiledEffect[]> effects, IReadOnlyList<CompiledWave> waves, SortedDictionary<string, ArenaDef> arenas, string fingerprint)
     {
         Tags = registries.Tags;
         Stats = registries.Stats;
@@ -63,6 +64,8 @@ public sealed class ContentSet
         WaveTypes = registries.WaveTypes;
         WaveList = waves;
         _waves = waves.ToDictionary(w => w.Def.Id);
+        _arenas = arenas;
+        ArenaList = arenas.Values.ToArray();
         Fingerprint = fingerprint;
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -74,6 +77,7 @@ public sealed class ContentSet
         ids.UnionWith(Stats.All.Select(st => st.Id));
         ids.UnionWith(WaveTypes.Select(t => t.Id));
         ids.UnionWith(waves.Select(w => w.Def.Id));
+        ids.UnionWith(arenas.Keys);
         AllIds = ids;
     }
 
@@ -82,6 +86,10 @@ public sealed class ContentSet
 
     /// <summary>True if any loaded content or registry entry has this ID. Saves use it to skip removed content.</summary>
     public bool Contains(string id) => AllIds.Contains(id);
+
+    public IReadOnlyList<ArenaDef> ArenaList { get; }
+    public bool HasArena(string id) => _arenas.ContainsKey(id);
+    public ArenaDef Arena(string id) => _arenas.TryGetValue(id, out ArenaDef? a) ? a : throw new KeyNotFoundException($"unknown arena '{id}'");
 
     public IReadOnlyList<WaveTypeDef> WaveTypes { get; }
     public IReadOnlyList<CompiledWave> WaveList { get; }
