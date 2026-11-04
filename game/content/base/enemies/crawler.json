@@ -9,5 +9,5 @@
     "radius": 0.4,
     "contactDamage": 5
   },
-  "behaviours": []
+  "behaviours": [ { "use": "behaviour/chase" } ]
 }

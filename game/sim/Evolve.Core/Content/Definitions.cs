@@ -91,8 +91,8 @@ public sealed record EnemyDef
     public string[] Tags { get; init; } = [];
     public int ThreatCost { get; init; } = 1;
     public required EnemyStatsDef Stats { get; init; }
-    /// <summary>Behaviour plug-in uses (ADR-0003 §5). Stored raw until enemy behaviours land (M1).</summary>
-    public JsonElement[] Behaviours { get; init; } = [];
+    /// <summary>Behaviour plug-ins, run in order each tick; the last movement claim wins (ADR-0003 §5). None = chase.</summary>
+    public EnemyBehaviourDef[] Behaviours { get; init; } = [];
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -227,6 +227,8 @@ public sealed record CombatRulesDef
     /// <summary>Invulnerability to hits from the dash's first tick.</summary>
     public int DashIFrames { get; init; } = 8;
     public float DashCooldownSeconds { get; init; } = 1.5f;
+    /// <summary>The absolute telegraph floor (enemies.md): no attack lands sooner than this after its telegraph appears.</summary>
+    public int TelegraphFloorTicks { get; init; } = 24;
     /// <summary>Zones damage on entry, then every this many ticks while you stay inside.</summary>
     public int ZoneIntervalTicks { get; init; } = 30;
     public string? Notes { get; init; }
@@ -325,6 +327,13 @@ public sealed record StatusDef
     public float ArmorShredPerStack { get; init; }
     /// <summary>Optional status-logic plug-in (freeze, chain).</summary>
     public StatusLogicDef? Logic { get; init; }
+}
+
+/// <summary><c>{ "use": "behaviour/lunge", "params": { ... } }</c> (ADR-0003 enemy example).</summary>
+public sealed record EnemyBehaviourDef
+{
+    public required string Use { get; init; }
+    public JsonElement Params { get; init; }
 }
 
 /// <summary><c>{ "use": "status-logic/freeze", "threshold": 5, ... }</c>: every field besides <c>use</c> is a parameter.</summary>

@@ -27,6 +27,7 @@ namespace Evolve.Client;
 ///   ... -- --item &lt;id&gt; [--item &lt;id&gt; ...]              give P1 items (testing)
 ///   ... -- --weapon &lt;id&gt; [--weapon &lt;id&gt; ...]          P1's starting loadout, up to 4 (default: Security SMG)
 ///   ... -- --arena &lt;id&gt;                              play or demo in an arena (play mode default: arena/cellblock-a with the placeholder wave)
+///   ... -- --console "spawn lunger 6" [--console ...]   run debug console lines when the session starts (agents, screenshots)
 ///   ... -- --crowd                                     render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
 ///   ... -- --bench [--bench-seconds 20] [--bench-warmup 5] [--bench-label x] [--bench-out file.md]
 ///                                                      crowd scene with bots; writes a Markdown row + CSV, then quits.
@@ -45,6 +46,7 @@ public partial class Main : Node3D
     private World? _replayWorld;
     private World? _crowdWorld;
     private string[] _loadout = [];
+    private string[] _consoleLines = [];
     private string? _arenaId;
     private CommandStream? _replayStream;
     private int _replayEnd;
@@ -102,6 +104,7 @@ public partial class Main : Node3D
         RenderingServer.ViewportSetMeasureRenderTime(_viewportRid, true);
         _items = Args(args, "--item");
         _arenaId = Arg(args, "--arena");
+        _consoleLines = Args(args, "--console");
         if (_arenaId != null && !_content.HasArena(_arenaId))
         {
             GD.PrintErr($"unknown arena '{_arenaId}'");
@@ -276,6 +279,11 @@ public partial class Main : Node3D
             setup = setup with { Arena = _arenaId };
         _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
         if (mode == Mode.Demo) _session.Console("god on"); // scripted demo for screenshots: P1 must not die
+        foreach (string line in _consoleLines) // --console "<line>" (repeatable): set up a scene for agents
+        {
+            Evolve.Core.Debug.DebugResult result = _session.Console(line);
+            GD.Print($"console> {line}: {result.Output.Split('\n')[0]}");
+        }
     }
 
     /// <summary>One sim tick in the current mode. Returns false when there is nothing more to step.</summary>

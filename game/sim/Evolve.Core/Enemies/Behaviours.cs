@@ -1,0 +1,198 @@
+using System;
+using System.Collections.Generic;
+using Evolve.Core.Content;
+using Evolve.Core.Effects;
+using Evolve.Core.Simulation;
+
+namespace Evolve.Core.Enemies;
+
+/// <summary>
+/// One behaviour's state on one enemy, owned and hashed by the world (plug-ins hold none). By convention
+/// <see cref="Phase"/> 0 = idle: the world resets it to 0 (and drops the telegraph) when the enemy is frozen.
+/// </summary>
+public struct BehaviourState
+{
+    public int Phase;
+    public int Timer;
+    public int Cooldown;
+    /// <summary>The behaviour's telegraph id, or -1.</summary>
+    public int Telegraph;
+    public float DirX, DirY, A, B;
+}
+
+/// <summary>The world as an enemy behaviour sees it, for one enemy, for one tick.</summary>
+public interface IEnemyContext
+{
+    ContentSet Content { get; }
+    int Tick { get; }
+    int EnemyId { get; }
+    float X { get; }
+    float Y { get; }
+    float Radius { get; }
+
+    /// <summary>The enemy-AI random stream.</summary>
+    ref Pcg32 Random { get; }
+
+    /// <summary>Nearest living player; false if none.</summary>
+    bool NearestPlayer(out float x, out float y, out float distance);
+
+    /// <summary>True if a shot from the enemy to (x, y) crosses no wall that stops shots.</summary>
+    bool ClearShot(float x, float y);
+
+    /// <summary>The arena's half extents (for picking positions).</summary>
+    (float HalfWidth, float HalfDepth) ArenaHalfSize { get; }
+
+    // Movement claims: the last claim this tick wins. No claim = stand still.
+    void MoveAlongFlow(float speedScale = 1f);
+    void MoveDirection(float dx, float dy, float speed);
+    void Hold();
+
+    /// <summary>Show a telegraph; impact comes after <paramref name="windupTicks"/> (never fewer than the floor). Returns its id.</summary>
+    int BeginTelegraph(TelegraphShape shape, float dirX, float dirY, float length, float width, int windupTicks, int count = 0);
+
+    /// <summary>True once the telegraph's impact tick has come.</summary>
+    bool TelegraphReady(int telegraph);
+
+    /// <summary>Move a telegraph's anchor (a sweep that follows the body; a fan that turns). Its timing never changes.</summary>
+    void MoveTelegraph(int telegraph, float x, float y, float dirX, float dirY);
+
+    /// <summary>
+    /// Damage every living player inside the telegraph's shape, each at most once per telegraph. Does nothing before
+    /// impact. Returns how many were hit.
+    /// </summary>
+    int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind);
+
+    /// <summary>Fire an enemy bullet; only from a telegraph that has reached impact. Bullets hurt players and stop at walls.</summary>
+    void FireBullet(int telegraph, float dirX, float dirY, float speed, float damage, int lifeTicks, DamageKind kind, float radius = 0.2f);
+
+    void EndTelegraph(int telegraph);
+
+    /// <summary>The enemy dies (no kill credit), e.g. after its own burst.</summary>
+    void Die();
+}
+
+/// <summary>
+/// Movement or attack patterns enemies combine (ADR-0003 §5: <c>IEnemyBehaviour</c>), referenced from enemy data as
+/// <c>{ "use": "behaviour/lunge", "params": { ... } }</c>. Same contract as other plug-ins (<see cref="PluginContracts"/>).
+/// </summary>
+public interface IEnemyBehaviour
+{
+    /// <summary><c>behaviour/&lt;name&gt;</c>.</summary>
+    string Id { get; }
+    Type ParamsType { get; }
+    void Validate(object parameters, ParamValidation validation);
+
+    /// <summary>The wind-ups (ticks) its attacks declare, so validation can enforce the telegraph floor.</summary>
+    IEnumerable<int> WindupTicks(object parameters);
+
+    void Tick(object parameters, ref BehaviourState state, IEnemyContext context);
+}
+
+public abstract class EnemyBehaviour<TParams> : IEnemyBehaviour where TParams : class
+{
+    public abstract string Id { get; }
+    public Type ParamsType => typeof(TParams);
+    void IEnemyBehaviour.Validate(object parameters, ParamValidation validation) => Validate((TParams)parameters, validation);
+    IEnumerable<int> IEnemyBehaviour.WindupTicks(object parameters) => WindupTicks((TParams)parameters);
+    void IEnemyBehaviour.Tick(object parameters, ref BehaviourState state, IEnemyContext context) => Tick((TParams)parameters, ref state, context);
+    protected virtual void Validate(TParams parameters, ParamValidation validation) { }
+    protected virtual IEnumerable<int> WindupTicks(TParams parameters) => [];
+    protected abstract void Tick(TParams parameters, ref BehaviourState state, IEnemyContext context);
+}
+
+public sealed record CompiledBehaviour(IEnemyBehaviour Behaviour, object Params);
+
+public sealed record ChaseParams
+{
+    public float SpeedScale { get; init; } = 1f;
+}
+
+/// <summary><c>behaviour/chase</c>: walk the flow field toward the nearest player (around walls). Enemies with no behaviours chase.</summary>
+public sealed class ChaseBehaviour : EnemyBehaviour<ChaseParams>
+{
+    public override string Id => "behaviour/chase";
+
+    protected override void Validate(ChaseParams p, ParamValidation v)
+    {
+        if (p.SpeedScale < 0f) v.Error("speedScale", "must be >= 0");
+    }
+
+    protected override void Tick(ChaseParams p, ref BehaviourState state, IEnemyContext ctx) => ctx.MoveAlongFlow(p.SpeedScale);
+}
+
+public sealed record LungeParams
+{
+    /// <summary>Starts a lunge when a player is this close and in the clear.</summary>
+    public float TriggerRange { get; init; } = 6f;
+    public required int WindupTicks { get; init; }
+    public float Length { get; init; } = 5f;
+    public float Width { get; init; } = 0.9f;
+    public float DashSpeed { get; init; } = 25f;
+    public required float Damage { get; init; }
+    public required DamageKind Kind { get; init; }
+    public int RecoveryTicks { get; init; } = 30;
+    public int CooldownTicks { get; init; } = 150;
+}
+
+/// <summary>
+/// <c>behaviour/lunge</c> (Lunger): hold still and telegraph a line toward the target for the wind-up, then dash along
+/// exactly that line (damaging players inside it), then recover. The line is the true hit area.
+/// Phases: 0 idle, 1 wind-up, 2 dash, 3 recovery.
+/// </summary>
+public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
+{
+    public override string Id => "behaviour/lunge";
+
+    protected override void Validate(LungeParams p, ParamValidation v)
+    {
+        if (!(p.Length > 0f) || !(p.Width > 0f)) v.Error("length", "length and width must be > 0");
+        if (!(p.DashSpeed > 0f)) v.Error("dashSpeed", "must be > 0");
+        if (p.Damage < 0f) v.Error("damage", "must be >= 0");
+        if (p.RecoveryTicks < 0 || p.CooldownTicks < 0) v.Error("cooldownTicks", "timers must be >= 0");
+    }
+
+    protected override IEnumerable<int> WindupTicks(LungeParams p) => [p.WindupTicks];
+
+    protected override void Tick(LungeParams p, ref BehaviourState s, IEnemyContext ctx)
+    {
+        switch (s.Phase)
+        {
+            case 0:
+                if (s.Cooldown > 0)
+                {
+                    s.Cooldown--;
+                    return;
+                }
+                if (!ctx.NearestPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py)) return;
+                s.DirX = d > 1e-4f ? (px - ctx.X) / d : 1f;
+                s.DirY = d > 1e-4f ? (py - ctx.Y) / d : 0f;
+                s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, p.Length, p.Width, p.WindupTicks);
+                s.Phase = 1;
+                ctx.Hold();
+                return;
+            case 1:
+                ctx.Hold();
+                if (!ctx.TelegraphReady(s.Telegraph)) return;
+                s.Phase = 2;
+                s.A = 0f; // distance dashed
+                goto case 2;
+            case 2:
+                float step = p.DashSpeed * SimConstants.TickSeconds;
+                ctx.MoveDirection(s.DirX, s.DirY, p.DashSpeed);
+                ctx.HitPlayersInTelegraph(s.Telegraph, p.Damage, p.Kind);
+                s.A += step;
+                if (s.A + step <= p.Length) return;
+                ctx.EndTelegraph(s.Telegraph);
+                s.Telegraph = -1;
+                s.Phase = 3;
+                s.Timer = p.RecoveryTicks;
+                return;
+            case 3:
+                ctx.Hold();
+                if (--s.Timer > 0) return;
+                s.Phase = 0;
+                s.Cooldown = p.CooldownTicks;
+                return;
+        }
+    }
+}

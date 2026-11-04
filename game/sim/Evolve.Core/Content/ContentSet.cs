@@ -40,6 +40,7 @@ public sealed class ContentSet
     private readonly Dictionary<string, CompiledWave> _waves;
     private readonly SortedDictionary<string, ArenaDef> _arenas;
     private readonly IReadOnlyList<CompiledStatusLogic?> _statusLogics;
+    private Enemies.CompiledBehaviour[][] _behaviours = [];
 
     internal ContentSet(ContentRegistries registries, IReadOnlyList<string> packs, SortedDictionary<string, WeaponDef> weapons,
                         SortedDictionary<string, EnemyDef> enemies, SortedDictionary<string, ItemDef> items,
@@ -133,6 +134,11 @@ public sealed class ContentSet
     public bool HasWeapon(string id) => _weapons.ContainsKey(id);
     public bool HasEnemy(string id) => _enemies.ContainsKey(id);
     public bool HasItem(string id) => _items.ContainsKey(id);
+
+    /// <summary>An enemy's behaviours (index into <see cref="EnemyList"/>), in run order. Empty = chase.</summary>
+    public IReadOnlyList<Enemies.CompiledBehaviour> EnemyBehaviours(int enemyIndex) => _behaviours[enemyIndex];
+
+    internal void SetBehaviours(Enemies.CompiledBehaviour[][] behaviours) => _behaviours = behaviours;
 
     /// <summary>A status's logic plug-in with its parameters, or null.</summary>
     public CompiledStatusLogic? StatusLogic(int statusIndex) => _statusLogics[statusIndex];

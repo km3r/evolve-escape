@@ -16,6 +16,8 @@ public enum SimEventType : byte
     PlayerOut,
     /// <summary>A player started a dash. Owner = player slot.</summary>
     Dash,
+    /// <summary>An enemy telegraph appeared. EntityId = enemy id, Amount = wind-up ticks.</summary>
+    Telegraph,
 }
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>

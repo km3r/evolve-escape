@@ -24,6 +24,8 @@ public struct EnemyState
     public int FrozenTicks;
     /// <summary>Animation clock in ticks; stops while frozen (the client's walk cycle reads it).</summary>
     public int AnimTicks;
+    /// <summary>One state per behaviour (same order as the enemy's behaviours).</summary>
+    internal Enemies.BehaviourState[]? Behaviour;
     internal bool Dead;
     /// <summary>One slot per status (index = <see cref="ContentSet.Statuses"/>), allocated on the first status.</summary>
     internal StatusSlot?[]? Statuses;
@@ -64,6 +66,16 @@ public struct ProjectileState
     public int Weapon;
     /// <summary>Fired by hand (aiming, grace or focus): aimed-only effects can trigger on its hits.</summary>
     public bool Aimed;
+    internal bool Dead;
+}
+
+/// <summary>An enemy bullet: hostile, stops at walls, hurts players (hit or zone kind).</summary>
+public struct EnemyBulletState
+{
+    public float X, Y, PrevX, PrevY, VX, VY, Radius, Damage;
+    public int Life;
+    public int EnemyId;
+    public DamageKind Kind;
     internal bool Dead;
 }
 
@@ -110,6 +122,11 @@ public sealed class World
     private readonly float[] _faceX = new float[SimConstants.MaxPlayers];
     private readonly float[] _faceY = new float[SimConstants.MaxPlayers];
     private readonly List<ZoneState> _zones = [];
+    private readonly List<TelegraphState> _telegraphs = [];
+    private readonly HashSet<long> _telegraphHits = [];
+    private readonly List<EnemyBulletState> _enemyBullets = [];
+    private readonly EnemyRunner _enemyRunner;
+    private int _nextTelegraphId;
     private readonly SortedDictionary<long, int> _zoneNextTick = [];
     private int _nextZoneId;
     private readonly SortedDictionary<int, int>[] _statusHitCount = new SortedDictionary<int, int>[SimConstants.MaxPlayers];
@@ -157,6 +174,7 @@ public sealed class World
         Rng = new RngStreams(setup.Seed);
         _runner = new EffectRunner(this);
         _statusRunner = new StatusRunner(this);
+        _enemyRunner = new EnemyRunner(this);
         _camera = new CameraRules(content.Camera);
         if (setup.Arena != null && !content.HasArena(setup.Arena)) throw new ArgumentException($"unknown arena '{setup.Arena}'", nameof(setup));
         _arena = setup.Arena != null ? ArenaLayout.From(content.Arena(setup.Arena)) : ArenaLayout.OpenFloor(_camera);
@@ -365,6 +383,12 @@ public sealed class World
         return Math.Max(1, (int)MathF.Round(_content.Combat.DashCooldownSeconds * SimConstants.TickRate * (1f - reduction)));
     }
 
+    /// <summary>Enemy telegraphs being shown (rendering, tests).</summary>
+    public ReadOnlySpan<TelegraphState> Telegraphs => CollectionsMarshal.AsSpan(_telegraphs);
+
+    /// <summary>Enemy bullets in flight.</summary>
+    public ReadOnlySpan<EnemyBulletState> EnemyBullets => CollectionsMarshal.AsSpan(_enemyBullets);
+
     /// <summary>Ground zones (hostile and friendly), for rendering and tests.</summary>
     public ReadOnlySpan<ZoneState> Zones => CollectionsMarshal.AsSpan(_zones);
 
@@ -438,7 +462,11 @@ public sealed class World
         (x, y) = _arena.Resolve(x, y, def.Stats.Radius);
         int id = _nextEnemyId++;
         _enemyIndexById[id] = _enemies.Count;
-        _enemies.Add(new EnemyState { Id = id, Def = _content.EnemyIndex(enemyId), X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000 });
+        int defIndex = _content.EnemyIndex(enemyId);
+        int behaviours = _content.EnemyBehaviours(defIndex).Count;
+        Enemies.BehaviourState[]? states = behaviours > 0 ? new Enemies.BehaviourState[behaviours] : null;
+        if (states != null) for (int b = 0; b < states.Length; b++) states[b].Telegraph = -1;
+        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states });
         return id;
     }
 
@@ -613,6 +641,7 @@ public sealed class World
         UpdateAim(commands);
         FireWeapons();
         UpdateProjectiles();
+        UpdateEnemyBullets();
         TickStatuses();
         _queue.Process(_runner.Handle);
 
@@ -620,6 +649,7 @@ public sealed class World
         {
             _enemyIndexById.Clear();
             for (int i = 0; i < _enemies.Count; i++) _enemyIndexById[_enemies[i].Id] = i;
+            _telegraphs.RemoveAll(t => !_enemyIndexById.ContainsKey(t.EnemyId)); // a dead enemy's attack goes with it
         }
         _projectiles.RemoveAll(p => p.Dead);
         if (_wave != null) TickWave(_wave);
@@ -819,8 +849,28 @@ public sealed class World
         {
             ref EnemyState e = ref enemies[i];
             EnemyDef def = _content.EnemyList[e.Def];
-            float speed = def.Stats.MoveSpeed * SlowFactor(e);
-            if (e.Dead || speed <= 0f || e.FrozenTicks > 0) continue;
+            if (e.Dead) continue;
+            if (e.FrozenTicks > 0)
+            {
+                InterruptBehaviours(ref e); // frozen enemies don't attack: the current attack is cancelled
+                continue;
+            }
+
+            // Behaviours claim movement; the last claim wins. No behaviours = chase.
+            _enemyRunner.Begin(i);
+            IReadOnlyList<Enemies.CompiledBehaviour> behaviours = _content.EnemyBehaviours(e.Def);
+            if (behaviours.Count == 0) _enemyRunner.MoveAlongFlow();
+            else
+                for (int b = 0; b < behaviours.Count && !e.Dead; b++)
+                    behaviours[b].Behaviour.Tick(behaviours[b].Params, ref e.Behaviour![b], _enemyRunner);
+            if (e.Dead || def.Stats.MoveSpeed <= 0f && _enemyRunner.Claim != MoveClaim.Direction) continue;
+
+            float speed = _enemyRunner.Claim switch
+            {
+                MoveClaim.Flow => def.Stats.MoveSpeed * _enemyRunner.ClaimSpeed,
+                MoveClaim.Direction => _enemyRunner.ClaimSpeed,
+                _ => 0f,
+            } * SlowFactor(e);
 
             // Nearest living player.
             float best = float.MaxValue, px = 0f, py = 0f;
@@ -835,7 +885,12 @@ public sealed class World
             }
             float contact = def.Stats.Radius + PlayerRadius;
             float mx = 0f, my = 0f;
-            if (best > contact * contact)
+            if (_enemyRunner.Claim == MoveClaim.Direction)
+            {
+                mx = _enemyRunner.ClaimX;
+                my = _enemyRunner.ClaimY;
+            }
+            else if (_enemyRunner.Claim == MoveClaim.Flow && best > contact * contact)
             {
                 (mx, my) = _flow.Direction(e.X, e.Y);
                 if (mx == 0f && my == 0f)
@@ -1266,6 +1321,15 @@ public sealed class World
             StateHash.Mix(ref h, e.Y);
             StateHash.Mix(ref h, e.Hp);
             StateHash.Mix(ref h, e.FrozenTicks);
+            if (e.Behaviour != null)
+                foreach (Enemies.BehaviourState b in e.Behaviour)
+                {
+                    StateHash.Mix(ref h, b.Phase);
+                    StateHash.Mix(ref h, b.Timer);
+                    StateHash.Mix(ref h, b.Cooldown);
+                    StateHash.Mix(ref h, b.Telegraph);
+                    StateHash.Mix(ref h, b.A);
+                }
             StateHash.Mix(ref h, e.ContactCooldown);
             if (e.Statuses == null) continue;
             foreach (StatusSlot? slot in e.Statuses)
@@ -1297,6 +1361,21 @@ public sealed class World
         _queue.MixInto(ref h);
         _flow.MixInto(ref h);
         StateHash.Mix(ref h, _nextZoneId);
+        StateHash.Mix(ref h, _nextTelegraphId);
+        foreach (TelegraphState t in _telegraphs)
+        {
+            StateHash.Mix(ref h, t.Id);
+            StateHash.Mix(ref h, t.X);
+            StateHash.Mix(ref h, t.Y);
+            StateHash.Mix(ref h, t.ImpactTick);
+        }
+        StateHash.Mix(ref h, _telegraphHits.Count);
+        foreach (EnemyBulletState b in _enemyBullets)
+        {
+            StateHash.Mix(ref h, b.X);
+            StateHash.Mix(ref h, b.Y);
+            StateHash.Mix(ref h, b.Life);
+        }
         foreach (ZoneState z in _zones)
         {
             StateHash.Mix(ref h, z.Id);
@@ -1321,6 +1400,199 @@ public sealed class World
         StateHash.Mix(ref h, _spawnCredit);
         StateHash.Mix(ref h, (int)_waveResult.Status);
         return h;
+    }
+
+    private enum MoveClaim : byte { None, Hold, Flow, Direction }
+
+    /// <summary>Freeze (and later stun) cancels attacks: telegraphs drop, every behaviour goes back to idle.</summary>
+    private void InterruptBehaviours(ref EnemyState e)
+    {
+        if (e.Behaviour == null) return;
+        for (int b = 0; b < e.Behaviour.Length; b++)
+        {
+            if (e.Behaviour[b].Telegraph >= 0) RemoveTelegraph(e.Behaviour[b].Telegraph);
+            if (e.Behaviour[b].Phase != 0) e.Behaviour[b].Cooldown = Math.Max(e.Behaviour[b].Cooldown, 30);
+            e.Behaviour[b].Phase = 0;
+            e.Behaviour[b].Telegraph = -1;
+        }
+    }
+
+    private void RemoveTelegraph(int id)
+    {
+        for (int i = 0; i < _telegraphs.Count; i++)
+            if (_telegraphs[i].Id == id)
+            {
+                _telegraphs.RemoveAt(i);
+                return;
+            }
+    }
+
+    private int TelegraphIndex(int id)
+    {
+        for (int i = 0; i < _telegraphs.Count; i++)
+            if (_telegraphs[i].Id == id) return i;
+        return -1;
+    }
+
+    /// <summary>Enemy bullets: fly, stop at walls, hit players (each bullet once).</summary>
+    private void UpdateEnemyBullets()
+    {
+        Span<EnemyBulletState> bullets = CollectionsMarshal.AsSpan(_enemyBullets);
+        for (int i = 0; i < bullets.Length; i++)
+        {
+            ref EnemyBulletState b = ref bullets[i];
+            b.PrevX = b.X;
+            b.PrevY = b.Y;
+            b.X += b.VX * SimConstants.TickSeconds;
+            b.Y += b.VY * SimConstants.TickSeconds;
+            if (--b.Life <= 0 || _arena.StopsShot(b.X, b.Y))
+            {
+                b.Dead = true;
+                continue;
+            }
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!_active[p] || _out[p]) continue;
+                float dx = _x[p] - b.X, dy = _y[p] - b.Y, r = PlayerRadius + b.Radius;
+                if (dx * dx + dy * dy >= r * r) continue;
+                DamagePlayer(p, b.Damage, b.EnemyId, b.Kind);
+                b.Dead = true;
+                break;
+            }
+        }
+        _enemyBullets.RemoveAll(b => b.Dead);
+    }
+
+    /// <summary>The <see cref="Enemies.IEnemyContext"/> behaviours see; reused, one enemy at a time.</summary>
+    private sealed class EnemyRunner(World world) : Enemies.IEnemyContext
+    {
+        private int _index;
+
+        public MoveClaim Claim { get; private set; }
+        public float ClaimX { get; private set; }
+        public float ClaimY { get; private set; }
+        public float ClaimSpeed { get; private set; }
+
+        public void Begin(int index)
+        {
+            _index = index;
+            Claim = MoveClaim.None;
+        }
+
+        private ref EnemyState Me => ref CollectionsMarshal.AsSpan(world._enemies)[_index];
+
+        public ContentSet Content => world._content;
+        public int Tick => world.Tick;
+        public int EnemyId => Me.Id;
+        public float X => Me.X;
+        public float Y => Me.Y;
+        public float Radius => world._content.EnemyList[Me.Def].Stats.Radius;
+        public ref Pcg32 Random => ref world.Rng.System(RngSystem.EnemyAi);
+        public (float HalfWidth, float HalfDepth) ArenaHalfSize => (world._arena.HalfWidth, world._arena.HalfDepth);
+
+        public bool NearestPlayer(out float x, out float y, out float distance)
+        {
+            float best = float.MaxValue;
+            x = y = 0f;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!world._active[p] || world._out[p]) continue;
+                float dx = world._x[p] - Me.X, dy = world._y[p] - Me.Y, d2 = dx * dx + dy * dy;
+                if (d2 >= best) continue;
+                best = d2;
+                x = world._x[p];
+                y = world._y[p];
+            }
+            distance = best == float.MaxValue ? float.MaxValue : MathF.Sqrt(best);
+            return best != float.MaxValue;
+        }
+
+        public bool ClearShot(float x, float y) => world._arena.ShotClear(Me.X, Me.Y, x, y);
+
+        public void MoveAlongFlow(float speedScale = 1f)
+        {
+            Claim = MoveClaim.Flow;
+            ClaimSpeed = speedScale;
+        }
+
+        public void MoveDirection(float dx, float dy, float speed)
+        {
+            float len = MathF.Sqrt(dx * dx + dy * dy);
+            Claim = MoveClaim.Direction;
+            ClaimX = len > 1e-6f ? dx / len : 0f;
+            ClaimY = len > 1e-6f ? dy / len : 0f;
+            ClaimSpeed = speed;
+        }
+
+        public void Hold() => Claim = MoveClaim.Hold;
+
+        public int BeginTelegraph(TelegraphShape shape, float dirX, float dirY, float length, float width, int windupTicks, int count = 0)
+        {
+            int windup = Math.Max(windupTicks, world._content.Combat.TelegraphFloorTicks); // the floor holds even at runtime
+            var t = new TelegraphState
+            {
+                Id = world._nextTelegraphId++, EnemyId = Me.Id, Shape = shape, X = Me.X, Y = Me.Y, DirX = dirX, DirY = dirY,
+                Length = length, Width = width, Count = count, StartTick = world.Tick, ImpactTick = world.Tick + windup,
+            };
+            world._telegraphs.Add(t);
+            world._events.Add(new SimEvent(SimEventType.Telegraph, -1, Me.Id, Me.X, Me.Y, windup));
+            return t.Id;
+        }
+
+        public bool TelegraphReady(int telegraph)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            return i >= 0 && world.Tick >= world._telegraphs[i].ImpactTick;
+        }
+
+        public void MoveTelegraph(int telegraph, float x, float y, float dirX, float dirY)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            if (i < 0) return;
+            TelegraphState t = world._telegraphs[i];
+            t.X = x;
+            t.Y = y;
+            t.DirX = dirX;
+            t.DirY = dirY;
+            world._telegraphs[i] = t;
+        }
+
+        public int HitPlayersInTelegraph(int telegraph, float damage, DamageKind kind)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            if (i < 0 || world.Tick < world._telegraphs[i].ImpactTick) return 0; // never before impact
+            TelegraphState t = world._telegraphs[i];
+            int hits = 0;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!world._active[p] || world._out[p] || !t.Contains(world._x[p], world._y[p], PlayerRadius)) continue;
+                if (!world._telegraphHits.Add(((long)t.Id << 4) | (uint)p)) continue; // once per telegraph
+                world.DamagePlayer(p, damage, Me.Id, kind);
+                hits++;
+            }
+            return hits;
+        }
+
+        public void FireBullet(int telegraph, float dirX, float dirY, float speed, float damage, int lifeTicks, DamageKind kind, float radius = 0.2f)
+        {
+            if (!TelegraphReady(telegraph)) return;
+            float len = MathF.Sqrt(dirX * dirX + dirY * dirY);
+            if (len < 1e-6f) return;
+            world._enemyBullets.Add(new EnemyBulletState
+            {
+                X = Me.X, Y = Me.Y, PrevX = Me.X, PrevY = Me.Y, VX = dirX / len * speed, VY = dirY / len * speed,
+                Radius = radius, Damage = damage, Life = Math.Max(1, lifeTicks), EnemyId = Me.Id, Kind = kind,
+            });
+        }
+
+        public void EndTelegraph(int telegraph) => world.RemoveTelegraph(telegraph);
+
+        public void Die()
+        {
+            ref EnemyState e = ref Me;
+            if (e.Dead) return;
+            world.Kill(ref e, -1, -1, default);
+        }
     }
 
     /// <summary>The <see cref="IStatusContext"/> status logic plug-ins see; reused, one call at a time.</summary>

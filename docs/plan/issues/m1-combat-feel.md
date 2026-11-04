@@ -25,7 +25,7 @@ M0 left two gaps that M1 has to fill: the world has no player HP, no enemy movem
 | 4 | Dash with i-frames; hit vs zone damage | AFK | 3 | **Done** 2026-11-04 (dash 3 u / 10 ticks, 8 i-frames, cooldown stat; hit vs zone; zones (hostile + friendly) with entry + interval ticks; `zone acid` console; zone decals) |
 | 5 | Four weapon slots per player | AFK | — | **Done** 2026-11-03 (loadouts in setup, console `give`/`drop weapon`; per-weapon cooldowns; events name the weapon; orbit vs held display) |
 | 6 | Aiming states | AFK | 5 | **Done** 2026-11-04 (aiming/grace/focus/fallback in the sim, `registries/combat.json`; `"if": {"aimed": true}` for unique effects; hybrids; bots aim; aim indicator) |
-| 7 | Enemy behaviour plug-ins + telegraphs; Lunger | AFK | 2, 3 | — |
+| 7 | Enemy behaviour plug-ins + telegraphs; Lunger | AFK | 2, 3 | **Done** 2026-11-04 (`IEnemyBehaviour` + contract; chase, lunge; telegraphs (line/circle/arc/fan) gate all attack damage, 24-tick floor in data + runtime; freeze cancels attacks; enemy bullets; telegraph shader) |
 | 8 | Enemies: Bloater, Brute | AFK | 7 | — |
 | 9 | Enemies: Guard, Sniper drone (enemy bullets) | AFK | 7 | — |
 | 10 | Enemies: Sentry, Shield projector (enemy shields) | AFK | 7 | — |

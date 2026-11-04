@@ -1,0 +1,53 @@
+namespace Evolve.Core.Simulation;
+
+/// <summary>Telegraph shapes (style guide §7): a line/rect (lunge, sniper), a circle (slam, burst), an arc (sweep), a fan of rays (spread).</summary>
+public enum TelegraphShape : byte { Line, Circle, Arc, Fan }
+
+/// <summary>
+/// A shown danger area. Its shape is the true hit area: attack damage only lands inside it, and only from
+/// <see cref="ImpactTick"/> on, which is always at least the telegraph floor (24 ticks) after <see cref="StartTick"/>.
+/// Line: from (X, Y) along (DirX, DirY) for <see cref="Length"/>, <see cref="Width"/> wide.
+/// Circle: radius <see cref="Length"/> around (X, Y). Arc: radius <see cref="Length"/>, half-angle <see cref="Width"/> (radians) around the direction.
+/// Fan: <see cref="Count"/> rays of <see cref="Length"/>, spread over ±<see cref="Width"/> radians.
+/// </summary>
+public struct TelegraphState
+{
+    public int Id;
+    public int EnemyId;
+    public TelegraphShape Shape;
+    public float X, Y, DirX, DirY;
+    public float Length, Width;
+    public int Count;
+    public int StartTick, ImpactTick;
+
+    public readonly float Progress(int tick) =>
+        ImpactTick <= StartTick ? 1f : System.Math.Clamp((tick - StartTick) / (float)(ImpactTick - StartTick), 0f, 1f);
+
+    /// <summary>True if a circle (a player) at (px, py) with radius r overlaps the shape.</summary>
+    public readonly bool Contains(float px, float py, float r)
+    {
+        float dx = px - X, dy = py - Y;
+        switch (Shape)
+        {
+            case TelegraphShape.Circle:
+                return dx * dx + dy * dy < (Length + r) * (Length + r);
+            case TelegraphShape.Line:
+            {
+                float along = dx * DirX + dy * DirY, across = -dx * DirY + dy * DirX;
+                return along > -r && along < Length + r && System.MathF.Abs(across) < Width / 2f + r;
+            }
+            case TelegraphShape.Arc:
+            {
+                float d2 = dx * dx + dy * dy;
+                if (d2 > (Length + r) * (Length + r)) return false;
+                if (d2 < r * r) return true;
+                float d = System.MathF.Sqrt(d2);
+                float cos = (dx * DirX + dy * DirY) / d;
+                float slack = System.MathF.Asin(System.MathF.Min(1f, r / d)); // the player's body can poke in
+                return System.MathF.Acos(System.Math.Clamp(cos, -1f, 1f)) <= Width + slack;
+            }
+            default:
+                return false; // fans are drawn only; their bullets do the damage
+        }
+    }
+}

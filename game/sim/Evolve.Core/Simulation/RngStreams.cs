@@ -11,6 +11,7 @@ public enum RngSystem
     Encounters = 3,
     Votes = 4,
     EliteTraits = 5,
+    EnemyAi = 6,
 }
 
 /// <summary>

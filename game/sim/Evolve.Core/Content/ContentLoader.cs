@@ -230,7 +230,12 @@ public static class ContentLoader
             effects[w.Id] = CompileEffects(w.Effects, w.Id, weaponFiles[w.Id], effectCtx, ref nextEffectKey);
             CheckOwnElementStatus(w, effects[w.Id], weaponFiles[w.Id], elements, report);
         }
-        foreach (EnemyDef e in enemies.Values) ValidateEnemy(e, enemyFiles[e.Id], tags, report);
+        var behaviours = new List<Enemies.CompiledBehaviour[]>();
+        foreach (EnemyDef e in enemies.Values)
+        {
+            ValidateEnemy(e, enemyFiles[e.Id], tags, report);
+            behaviours.Add(CompileBehaviours(e, enemyFiles[e.Id], effectCtx, combat.TelegraphFloorTicks));
+        }
         foreach (ItemDef i in items.Values)
         {
             ValidateItem(i, itemFiles[i.Id], tags, stats, report);
@@ -239,7 +244,9 @@ public static class ContentLoader
 
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
-        return new LoadResult(new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs)), report);
+        var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs));
+        set.SetBehaviours(behaviours.ToArray());
+        return new LoadResult(set, report);
     }
 
     private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> KnownIds, PluginRegistry Plugins, ValidationReport Report);
@@ -265,6 +272,37 @@ public static class ContentLoader
             ctx.Report.Error(file, field, $"{logic.Id}: {CleanMessage(ex.Message)}");
             return null;
         }
+    }
+
+    /// <summary>Resolve an enemy's behaviours; every wind-up must respect the telegraph floor (enemies.md, 24 frames).</summary>
+    private static Enemies.CompiledBehaviour[] CompileBehaviours(EnemyDef e, string file, EffectCompileContext ctx, int floor)
+    {
+        var result = new List<Enemies.CompiledBehaviour>();
+        for (int i = 0; i < e.Behaviours.Length; i++)
+        {
+            EnemyBehaviourDef b = e.Behaviours[i];
+            string field = $"behaviours[{i}]";
+            if (!ctx.Plugins.TryGetBehaviour(b.Use, out Enemies.IEnemyBehaviour behaviour))
+            {
+                ctx.Report.Error(file, $"{field}.use", $"unknown behaviour '{b.Use}' (known: {string.Join(", ", ctx.Plugins.Behaviours.Select(x => x.Id))})");
+                continue;
+            }
+            try
+            {
+                string json = b.Params.ValueKind == JsonValueKind.Undefined ? "{}" : b.Params.GetRawText();
+                object? p = JsonSerializer.Deserialize(json, behaviour.ParamsType, Json);
+                if (p == null) continue;
+                behaviour.Validate(p, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, $"{field}.params"));
+                foreach (int w in behaviour.WindupTicks(p))
+                    if (w < floor) ctx.Report.Error(file, $"{field}.params", $"a {w}-tick wind-up is under the {floor}-tick telegraph floor");
+                result.Add(new Enemies.CompiledBehaviour(behaviour, p));
+            }
+            catch (JsonException ex)
+            {
+                ctx.Report.Error(file, $"{field}.params", $"{behaviour.Id}: {CleanMessage(ex.Message)}");
+            }
+        }
+        return result.ToArray();
     }
 
     /// <summary>interactions.md §4.3 lint: a weapon's own element status is applied by the element; listing it again double-dips.</summary>

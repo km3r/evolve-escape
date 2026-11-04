@@ -20,6 +20,8 @@ public class ContractTests
         ["objective/test-cull"] = "{\"kills\":5}",
         ["status-logic/freeze"] = "{\"threshold\":5,\"freezeSeconds\":1.5,\"resist\":{\"enemy:boss\":0}}",
         ["status-logic/chain"] = "{\"radius\":3,\"damageShare\":0.3}",
+        ["behaviour/chase"] = "{\"speedScale\":1}",
+        ["behaviour/lunge"] = "{\"windupTicks\":36,\"damage\":12,\"kind\":\"hit\"}",
     };
 
     private static PluginRegistry All => AddonContent.Plugins();
@@ -27,6 +29,16 @@ public class ContractTests
     public static IEnumerable<object[]> VerbIds() => All.Verbs.Select(v => new object[] { v.Id });
     public static IEnumerable<object[]> ObjectiveIds() => All.Objectives.Select(o => new object[] { o.Id });
     public static IEnumerable<object[]> StatusLogicIds() => All.StatusLogics.Select(o => new object[] { o.Id });
+    public static IEnumerable<object[]> BehaviourIds() => All.Behaviours.Select(o => new object[] { o.Id });
+
+    [Theory]
+    [MemberData(nameof(BehaviourIds))]
+    public void EveryBehaviour_PassesTheContract(string id)
+    {
+        Assert.True(Samples.TryGetValue(id, out string? sample), $"add a sample parameter object for {id} to ContractTests.Samples");
+        All.TryGetBehaviour(id, out Enemies.IEnemyBehaviour behaviour);
+        Assert.Empty(PluginContracts.CheckBehaviour(behaviour, sample!));
+    }
 
     [Theory]
     [MemberData(nameof(StatusLogicIds))]

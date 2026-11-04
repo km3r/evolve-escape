@@ -31,6 +31,7 @@ dotnet build game/client/Evolve.Client.csproj                                 # 
 & $godot --path game/client -- --demo --overlay --item item/ballistics-chip   # scripted P1, F3 overlay (stats, damage breakdown, proc log), test item
 & $godot --path game/client -- --demo --weapon weapon/flare-pistol --weapon weapon/security-smg   # P1's loadout (repeat --weapon, up to 4)
 & $godot --path game/client -- --demo --arena arena/cellblock-a              # demo in an arena (joined play uses Cellblock A + the placeholder wave)
+& $godot --path game/client -- --demo --console "spawn lunger 3 0 4"         # run console lines at session start (repeatable; set up scenes for screenshots)
 & $godot --path game/client -- --crowd                                       # render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
 & $godot --path game/client -- --demo --screenshot shot.png --screenshot-at 2 # windowed run + one screenshot
 & $godot --path game/client -- --content <dir>                                # use another content folder (e.g. a broken copy)

@@ -1,0 +1,14 @@
+{
+  "id": "enemy/lunger",
+  "display": "Lunger",
+  "notes": "Spec: docs/design/content/enemies/lunger.md (Proposed). Chases, then telegraphs a 5 u line for 36 f and dashes along it.",
+  "tags": [],
+  "threatCost": 2,
+  "stats": { "hp": 36, "moveSpeed": 3.5, "radius": 0.45, "contactDamage": 5 },
+  "behaviours": [
+    { "use": "behaviour/chase" },
+    { "use": "behaviour/lunge", "params": {
+      "triggerRange": 6, "windupTicks": 36, "length": 5, "width": 0.9, "dashSpeed": 25,
+      "damage": 12, "kind": "hit", "recoveryTicks": 30, "cooldownTicks": 150 } }
+  ]
+}

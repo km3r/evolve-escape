@@ -112,6 +112,7 @@ public sealed class PluginRegistry
     private readonly SortedDictionary<string, IEffectVerb> _verbs = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, IObjectiveType> _objectives = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, IStatusLogic> _statusLogics = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, Enemies.IEnemyBehaviour> _behaviours = new(StringComparer.Ordinal);
 
     /// <summary>A registry with the core plug-ins.</summary>
     public static PluginRegistry CreateDefault()
@@ -137,6 +138,12 @@ public sealed class PluginRegistry
 
     public IEnumerable<IStatusLogic> StatusLogics => _statusLogics.Values;
 
+    public void AddBehaviour(Enemies.IEnemyBehaviour behaviour) => AddTo(_behaviours, behaviour.Id, "behaviour/", behaviour);
+
+    public bool TryGetBehaviour(string id, out Enemies.IEnemyBehaviour behaviour) => _behaviours.TryGetValue(id, out behaviour!);
+
+    public IEnumerable<Enemies.IEnemyBehaviour> Behaviours => _behaviours.Values;
+
     public bool TryGetVerb(string id, out IEffectVerb verb) => _verbs.TryGetValue(id, out verb!);
     public bool TryGetObjective(string id, out IObjectiveType objective) => _objectives.TryGetValue(id, out objective!);
 
@@ -161,5 +168,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddObjective(new SurviveObjective());
         registry.AddStatusLogic(new FreezeLogic());
         registry.AddStatusLogic(new ChainLogic());
+        registry.AddBehaviour(new Enemies.ChaseBehaviour());
+        registry.AddBehaviour(new Enemies.LungeBehaviour());
     }
 }

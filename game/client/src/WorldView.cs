@@ -192,6 +192,8 @@ public sealed class WorldView
         RenderEnemies(world, alpha);
         RenderProjectiles(world, alpha);
         RenderZones(world);
+        RenderTelegraphs(world);
+        RenderEnemyBullets(world, alpha);
         UpdateCamera(world, delta);
     }
 
@@ -244,6 +246,98 @@ public sealed class WorldView
     }
 
     private readonly Dictionary<int, MeshInstance3D> _zoneNodes = [];
+    private readonly Dictionary<int, (MeshInstance3D Node, ShaderMaterial Material)> _telegraphNodes = [];
+    private MultiMesh? _bulletMM;
+    private float[] _bulletBuf = [];
+    private int _bulletCap;
+
+    /// <summary>Telegraph decals: shape and orientation from the sim, fill = time to impact, white on the last 6 frames.</summary>
+    private void RenderTelegraphs(World w)
+    {
+        var live = new HashSet<int>();
+        foreach (TelegraphState t in w.Telegraphs)
+        {
+            live.Add(t.Id);
+            if (!_telegraphNodes.TryGetValue(t.Id, out var entry))
+            {
+                var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/telegraph.gdshader"), RenderPriority = 20 };
+                bool line = t.Shape == TelegraphShape.Line;
+                material.SetShaderParameter("shape", (int)t.Shape);
+                material.SetShaderParameter("t_length", t.Length);
+                material.SetShaderParameter("t_width", t.Width);
+                material.SetShaderParameter("count", t.Count);
+                var node = new MeshInstance3D
+                {
+                    Mesh = new PlaneMesh { Size = line ? new Vector2(t.Width, t.Length) : new Vector2(t.Length * 2f, t.Length * 2f) },
+                    MaterialOverride = material,
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                };
+                _root.AddChild(node);
+                entry = (node, material);
+                _telegraphNodes[t.Id] = entry;
+            }
+            var fwd = new Vector3(t.DirX, 0f, -t.DirY);
+            if (fwd.LengthSquared() < 1e-6f) fwd = Vector3.Forward;
+            fwd = fwd.Normalized();
+            var basis = new Basis(Vector3.Up.Cross(fwd).Normalized(), Vector3.Up, fwd);
+            Vector3 origin = new(t.X, 0.05f, -t.Y);
+            entry.Node.GlobalTransform = new Transform3D(basis, t.Shape == TelegraphShape.Line ? origin + fwd * (t.Length * 0.5f) : origin);
+            int left = t.ImpactTick - w.Tick;
+            entry.Material.SetShaderParameter("progress", t.Progress(w.Tick));
+            entry.Material.SetShaderParameter("flash", left > 0 && left <= 6 ? 1f : 0f);
+        }
+        foreach (int id in new List<int>(_telegraphNodes.Keys))
+        {
+            if (live.Contains(id)) continue;
+            _telegraphNodes[id].Node.QueueFree();
+            _telegraphNodes.Remove(id);
+        }
+    }
+
+    /// <summary>Enemy bullets (greybox): hostile red, emissive, drawn above player shots.</summary>
+    private void RenderEnemyBullets(World w, float a)
+    {
+        if (_bulletMM == null)
+        {
+            var mesh = new SphereMesh { Radius = 0.22f, Height = 0.44f, RadialSegments = 8, Rings = 4 };
+            mesh.Material = new StandardMaterial3D
+            {
+                AlbedoColor = new Color("#FF2D55"),
+                EmissionEnabled = true,
+                Emission = new Color("#FF2D55"),
+                EmissionEnergyMultiplier = 1.5f,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                RenderPriority = 5,
+            };
+            _bulletMM = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, CustomAabb = new Aabb(new Vector3(-60f, -2f, -45f), new Vector3(120f, 6f, 90f)) };
+            _root.AddChild(new MultiMeshInstance3D { Multimesh = _bulletMM, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        }
+        ReadOnlySpan<EnemyBulletState> bullets = w.EnemyBullets;
+        int n = bullets.Length;
+        if (n > _bulletCap)
+        {
+            _bulletCap = NextPow2(n);
+            _bulletMM.InstanceCount = _bulletCap;
+            _bulletBuf = new float[_bulletCap * 12];
+        }
+        for (int i = 0; i < n; i++)
+        {
+            ref readonly EnemyBulletState b = ref bullets[i];
+            float s = b.Radius / 0.22f;
+            int o = i * 12;
+            _bulletBuf[o + 0] = s; _bulletBuf[o + 1] = 0f; _bulletBuf[o + 2] = 0f; _bulletBuf[o + 3] = Lerp(b.PrevX, b.X, a);
+            _bulletBuf[o + 4] = 0f; _bulletBuf[o + 5] = s; _bulletBuf[o + 6] = 0f; _bulletBuf[o + 7] = 0.7f;
+            _bulletBuf[o + 8] = 0f; _bulletBuf[o + 9] = 0f; _bulletBuf[o + 10] = s; _bulletBuf[o + 11] = -Lerp(b.PrevY, b.Y, a);
+        }
+        if (_bulletCap > 0) RenderingServer.MultimeshSetBuffer(_bulletMM.GetRid(), _bulletBuf);
+        _bulletMM.VisibleInstanceCount = n;
+    }
+
+    /// <summary>Visible enemy bullets (engine self-test).</summary>
+    public int VisibleEnemyBullets => _bulletMM?.VisibleInstanceCount ?? 0;
+
+    /// <summary>Telegraph decals on screen (engine self-test).</summary>
+    public int VisibleTelegraphs => _telegraphNodes.Count;
 
     private static StandardMaterial3D ProjectileMaterial(int renderPriority) => new()
     {
