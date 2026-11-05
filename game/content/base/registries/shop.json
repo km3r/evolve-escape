@@ -47,5 +47,9 @@
         10
       ]
     }
-  ]
+  ],
+  "fusionFee": 40,
+  "fusionMinTier": 2,
+  "fusionRefundShare": 0.5,
+  "evolvedSellTier": 3
 }

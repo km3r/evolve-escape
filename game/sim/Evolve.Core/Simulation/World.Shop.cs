@@ -33,7 +33,9 @@ public sealed partial class World
 
     /// <summary>What selling the player's weapon at <paramref name="index"/> pays now.</summary>
     public int SellValue(int slot, int index) =>
-        index >= 0 && index < _loadout[slot].Count ? (int)MathF.Round(ShopRules.SellFraction * WeaponPrice(_loadout[slot][index].Tier)) : 0;
+        index >= 0 && index < _loadout[slot].Count
+            ? (int)MathF.Round(ShopRules.SellFraction * WeaponPrice(IsEvolved(_loadout[slot][index].Weapon) ? ShopRules.EvolvedSellTier : _loadout[slot][index].Tier))
+            : 0;
 
     /// <summary>What the next shop reroll costs this break.</summary>
     public int ShopRerollCost(int slot)
@@ -105,7 +107,7 @@ public sealed partial class World
             if (item.Price > 0) items.Add(item);
         var weapons = new List<WeaponDef>();
         foreach (WeaponDef wd in _content.WeaponList)
-            if (wd.InShop && WhyCannotHold(slot, wd.Id) == null) weapons.Add(wd); // banned families aren't rolled (economy-m2.md §2)
+            if (wd.InShop && !IsEvolved(_content.WeaponIndex(wd.Id)) && WhyCannotHold(slot, wd.Id) == null) weapons.Add(wd); // banned families aren't rolled (economy-m2.md §2)
 
         // No duplicate cards in one shop (locked cards count): what's already on offer leaves the pools.
         for (int i = 0; i < rules.OffersPerBreak; i++)

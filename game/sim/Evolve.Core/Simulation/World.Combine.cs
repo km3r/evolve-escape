@@ -31,6 +31,7 @@ public sealed partial class World
     {
         if (index < 0 || index >= _loadout[slot].Count) return ActionResult.Fail("no weapon there");
         WeaponSlot a = _loadout[slot][index];
+        if (IsEvolved(a.Weapon)) return ActionResult.Fail("Evolved weapons never combine or fuse again");
         int max = (_content.WeaponList[a.Weapon].TierDamage ?? _content.Combat.TierDamage).Length;
         if (a.Tier >= max) return ActionResult.Fail($"already tier {max}");
         int j = CombinePartner(slot, index);

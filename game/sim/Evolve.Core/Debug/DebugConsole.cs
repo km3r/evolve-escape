@@ -19,7 +19,7 @@ public static class DebugConsole
         "commands:\n" +
         "  spawn <enemy> [count] [x y]     e.g. spawn crawler 20  (default: 6 u above P1)\n" +
         "  spawn <enemy> [count] [x y] elite <trait>   e.g. spawn brute 1 elite armored\n" +
-        "  give weapon <id> [slot]         add a weapon to a player's free weapon slot (default P1)\n" +
+        "  give weapon <id> [slot] [tier]  add a weapon to a player's free weapon slot (default P1, tier 1)\n" +
         "  drop weapon <n> [slot]          remove a player's n-th weapon (1-based; default P1)\n" +
         "  give item <id> [slot]           give a player an item (default P1)\n" +
         "  give xp <n> [slot]              XP (level-ups queue picks)\n" +
@@ -129,12 +129,19 @@ public static class DebugConsole
         if (t.Length < 3 || (t[1] != "weapon" && t[1] != "item")) return Fail("give weapon <id> [slot] | give item <id> [slot] | give xp <n> [slot] | give currency <n> [slot]");
         string kind = t[1];
         string id = t[2].Contains('/') ? t[2] : kind + "/" + t[2];
+        // give weapon <id> <slot> <tier> (M2): an optional tier after the slot.
+        int tier = 1;
+        if (kind == "weapon" && t.Length == 5)
+        {
+            if (!int.TryParse(t[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out tier) || tier is < 1 or > 4) return Fail("tier must be 1-4");
+            t = t[..4];
+        }
         if (!TrySlot(world, t, 3, out int slot, out string? error)) return Fail(error!);
         if (kind == "weapon")
         {
             if (!world.Content.HasWeapon(id)) return Fail($"unknown weapon '{t[2]}'");
             if (world.WhyCannotHold(slot, id) is string why) return Fail($"P{slot + 1}: {why}");
-            if (!world.AddWeapon(slot, id)) return Fail($"P{slot + 1} has no free weapon slot ({world.WeaponSlotCount(slot)} in use); drop one first");
+            if (!world.AddWeapon(slot, id, tier)) return Fail($"P{slot + 1} has no free weapon slot ({world.WeaponSlotCount(slot)} in use); drop one first");
         }
         else
         {

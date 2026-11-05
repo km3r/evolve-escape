@@ -112,9 +112,9 @@ public class ContentLoaderTests
     [Fact]
     public void UnsupportedContentFolder_IsAWarningNotAnError()
     {
-        using var c = new TempContent().Pack("p", new() { ["recipes/r.json"] = "{}", ["enemies/e.json"] = TempContent.Enemy("e") });
+        using var c = new TempContent().Pack("p", new() { ["bosses/b.json"] = "{}", ["enemies/e.json"] = TempContent.Enemy("e") });
         LoadResult r = c.Load();
         Assert.True(r.Ok, r.Report.ToString());
-        Assert.Contains(r.Report.Warnings, w => w.Message.Contains("recipes"));
+        Assert.Contains(r.Report.Warnings, w => w.Message.Contains("bosses"));
     }
 }

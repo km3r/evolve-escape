@@ -47,6 +47,7 @@ public static class ContentLoader
         ["runs"] = "run",
         ["mutations"] = "mutation",
         ["strains"] = "strain",
+        ["recipes"] = "recipe",
     };
 
     /// <summary>Stat roles the damage formula can't work without.</summary>
@@ -88,6 +89,8 @@ public static class ContentLoader
         var traitFiles = new Dictionary<string, string>();
         var runs = new SortedDictionary<string, RunDef>(StringComparer.Ordinal);
         var runFiles = new Dictionary<string, string>();
+        var recipes = new SortedDictionary<string, RecipeDef>(StringComparer.Ordinal);
+        var recipeFiles = new Dictionary<string, string>();
         var strains = new SortedDictionary<string, StrainDef>(StringComparer.Ordinal);
         var strainFiles = new Dictionary<string, string>();
         var mutations = new SortedDictionary<string, MutationDef>(StringComparer.Ordinal);
@@ -256,6 +259,9 @@ public static class ContentLoader
                         case "run":
                             AddItem(Read<RunDef>(file, root, report), r => r.Id, r => r.Override, expectedId, rel, runs, runFiles, report);
                             break;
+                        case "recipe":
+                            AddItem(Read<RecipeDef>(file, root, report), r => r.Id, r => r.Override, expectedId, rel, recipes, recipeFiles, report);
+                            break;
                         case "strain":
                             AddItem(Read<StrainDef>(file, root, report), s => s.Id, s => s.Override, expectedId, rel, strains, strainFiles, report);
                             break;
@@ -325,6 +331,7 @@ public static class ContentLoader
             ValidateMutation(m, mutationFiles[m.Id], tags, stats, characters, report);
             mutationEffects[m.Id] = CompileEffects(m.Effects, m.Id, mutationFiles[m.Id], effectCtx, ref nextEffectKey);
         }
+        ValidateRecipes(recipes, recipeFiles, weapons, report);
         var setEffects = new Dictionary<string, CompiledEffect[]>();
         foreach (StrainDef st in strains.Values)
         {
@@ -356,6 +363,7 @@ public static class ContentLoader
         set.SetShop(shop);
         set.SetMutations(mutations.Values.ToArray(), mutationEffects);
         set.SetStrains(strains.Values.ToArray(), setEffects);
+        set.SetRecipes(recipes.Values.ToArray());
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
@@ -865,6 +873,31 @@ public static class ContentLoader
         if (!(r.CollectRadius > 0f) || r.MagnetRadius < r.CollectRadius || r.MagnetSpeed < 0f) report.Error(file, "magnetRadius", "collectRadius > 0, magnetRadius >= collectRadius, magnetSpeed >= 0");
         if (r.MaxFloorPickups < 1) report.Error(file, "maxFloorPickups", "must be >= 1");
         if (r.XpPerThreat < 0f || r.CurrencyPerThreat < 0f || r.EliteRewardMultiplier < 0f) report.Error(file, "xpPerThreat", "rewards must be >= 0");
+    }
+
+    /// <summary>The recipe graph (PRD story 53): known parents and result, no Evolved parent, no pair twice, fusesWith agrees.</summary>
+    private static void ValidateRecipes(SortedDictionary<string, RecipeDef> recipes, Dictionary<string, string> files, SortedDictionary<string, WeaponDef> weapons, ValidationReport report)
+    {
+        var pairs = new Dictionary<string, string>();
+        foreach (RecipeDef r in recipes.Values)
+        {
+            string f = files[r.Id];
+            bool Evolved(WeaponDef w) => Array.IndexOf(w.Tags, EngineTags.TierEvolved) >= 0;
+            if (r.Parents.Length != 2 || r.Parents[0] == r.Parents[1]) { report.Error(f, "parents", "needs two different weapons (same weapon twice is a combine)"); continue; }
+            foreach (string p in r.Parents)
+            {
+                if (!weapons.TryGetValue(p, out WeaponDef? pw)) report.Error(f, "parents", $"unknown weapon '{p}'");
+                else if (Evolved(pw)) report.Error(f, "parents", $"'{p}' is Evolved: Evolved weapons never fuse again");
+            }
+            if (!weapons.TryGetValue(r.Result, out WeaponDef? res)) report.Error(f, "result", $"unknown weapon '{r.Result}'");
+            else if (!Evolved(res)) report.Error(f, "result", $"'{r.Result}' must be tagged {EngineTags.TierEvolved}");
+            string key = string.Join("+", r.Parents.OrderBy(x => x, StringComparer.Ordinal));
+            if (pairs.TryGetValue(key, out string? other)) report.Error(f, "parents", $"the pair {key} already fuses in {other}");
+            else pairs[key] = r.Id;
+            for (int i = 0; i < 2; i++)
+                if (weapons.TryGetValue(r.Parents[i], out WeaponDef? pw) && pw.FusesWith.Length > 0 && Array.IndexOf(pw.FusesWith, r.Parents[1 - i]) < 0)
+                    report.Warn(f, "parents", $"'{r.Parents[i]}' doesn't list '{r.Parents[1 - i]}' in fusesWith (hints read fusesWith)");
+        }
     }
 
     private static void ValidateMutation(MutationDef m, string file, TagRegistry tags, Stats.StatRegistry stats, SortedDictionary<string, CharacterDef> characters, ValidationReport report)

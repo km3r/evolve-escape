@@ -83,6 +83,17 @@ public sealed class CombineAction : IBreakAction
     public ActionResult Run(World world, in BreakCommand c) => world.Combine(c.Slot, c.Index);
 }
 
+/// <summary><c>action/fuse</c>: fuse the weapons at loadout indexes <c>Index</c> and <c>Target</c> (a number) by their recipe (M2 Issue 11).</summary>
+public sealed class FuseAction : IBreakAction
+{
+    public string Id => "action/fuse";
+
+    public ActionResult Run(World world, in BreakCommand c) =>
+        int.TryParse(c.Target, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int other)
+            ? world.Fuse(c.Slot, c.Index, other)
+            : ActionResult.Fail("pick two of your weapons");
+}
+
 /// <summary><c>action/ready</c>: this player is done with the break (Index 0 = not ready again).</summary>
 public sealed class ReadyAction : IBreakAction
 {

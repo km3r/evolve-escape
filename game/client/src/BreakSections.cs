@@ -69,6 +69,17 @@ public static class BreakSections
         }
         int cost = w.ShopRerollCost(slot);
         entries.Add(new BreakEntry($"   Reroll shop ($ {cost})", new BreakCommand(slot, "action/reroll-shop"), w.Currency(slot) >= cost));
+        // Fusion (Issue 11): every owned pair with a recipe.
+        for (int a = 0; a < w.WeaponCount(slot); a++)
+            for (int b = a + 1; b < w.WeaponCount(slot); b++)
+                if (w.RecipeFor(slot, a, b) is RecipeDef recipe)
+                {
+                    int fee = w.FusionFee(slot);
+                    string pa = w.Content.WeaponList[w.WeaponAt(slot, a).Weapon].Display, pb = w.Content.WeaponList[w.WeaponAt(slot, b).Weapon].Display;
+                    bool tierOk = w.WeaponAt(slot, a).Tier >= w.Content.Shop.FusionMinTier && w.WeaponAt(slot, b).Tier >= w.Content.Shop.FusionMinTier;
+                    entries.Add(new BreakEntry($"   Fuse {pa} + {pb} → {w.Content.Weapon(recipe.Result).Display}  ($ {fee}){(tierOk ? "" : $"  needs T{w.Content.Shop.FusionMinTier}+")}",
+                        new BreakCommand(slot, "action/fuse", b.ToString(System.Globalization.CultureInfo.InvariantCulture), a), tierOk && w.Currency(slot) >= fee));
+                }
         for (int i = 0; i < w.WeaponCount(slot); i++)
         {
             WeaponSlot ws = w.WeaponAt(slot, i);

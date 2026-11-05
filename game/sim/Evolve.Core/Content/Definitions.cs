@@ -778,6 +778,14 @@ public sealed record ShopRulesDef
     public float SellFraction { get; init; } = 0.4f;
     /// <summary>Weapon tier weights T1–T4 by wave; the last entry whose <c>fromWave</c> is reached applies.</summary>
     public ShopTierOddsDef[] TierOdds { get; init; } = [new ShopTierOddsDef { FromWave = 1, Weights = [100, 0, 0, 0] }];
+    /// <summary>Fusion fee before inflation (economy-m2.md §4: about one T2 weapon).</summary>
+    public float FusionFee { get; init; } = 40f;
+    /// <summary>Both parents must be at least this tier.</summary>
+    public int FusionMinTier { get; init; } = 2;
+    /// <summary>Each parent above tier 2 refunds this share of (its sell value − a tier-2 sell value).</summary>
+    public float FusionRefundShare { get; init; } = 0.5f;
+    /// <summary>Evolved weapons sell as this tier's price (they have no tier of their own).</summary>
+    public int EvolvedSellTier { get; init; } = 3;
     public string? Notes { get; init; }
 }
 
@@ -785,6 +793,18 @@ public sealed record ShopTierOddsDef
 {
     public required int FromWave { get; init; }
     public required int[] Weights { get; init; }
+}
+
+/// <summary><c>recipes/&lt;name&gt;.json</c> (progression.md §4): two parent weapons fuse into an Evolved weapon.</summary>
+public sealed record RecipeDef
+{
+    public required string Id { get; init; }
+    /// <summary>The two parent weapon IDs (order doesn't matter).</summary>
+    public required string[] Parents { get; init; }
+    /// <summary>The Evolved weapon (a weapon tagged <c>tier:evolved</c>).</summary>
+    public required string Result { get; init; }
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
 }
 
 /// <summary>Mutation offers: serum and implant cards per offer, lean and exclusive weights.</summary>

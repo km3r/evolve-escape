@@ -30,6 +30,8 @@ public enum SimEventType : byte
     LevelUp,
     /// <summary>A player collected currency (M2). Owner = player slot, EntityId = pickup id, Amount = currency.</summary>
     Pickup,
+    /// <summary>A player fused two weapons (M2). Owner = player slot, EntityId = the Evolved weapon's index.</summary>
+    Fused,
 }
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>

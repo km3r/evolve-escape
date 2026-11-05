@@ -1,0 +1,9 @@
+{
+  "id": "recipe/coilgun",
+  "parents": [
+    "weapon/railgun",
+    "weapon/tesla-coil"
+  ],
+  "result": "weapon/coilgun",
+  "notes": "Spec: docs/design/content/evolved/coilgun.md (Proposed)."
+}

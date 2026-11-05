@@ -159,6 +159,26 @@ public sealed class ContentSet
         _allIds.UnionWith(mutations.Select(m => m.Id));
     }
 
+    private Dictionary<(string, string), RecipeDef> _recipes = [];
+
+    internal void SetRecipes(RecipeDef[] recipes)
+    {
+        RecipeList = recipes;
+        _recipes = [];
+        foreach (RecipeDef r in recipes)
+        {
+            _recipes[(r.Parents[0], r.Parents[1])] = r;
+            _recipes[(r.Parents[1], r.Parents[0])] = r;
+        }
+        _allIds.UnionWith(recipes.Select(r => r.Id));
+    }
+
+    /// <summary>Every fusion recipe, sorted by ID (M2).</summary>
+    public IReadOnlyList<RecipeDef> RecipeList { get; private set; } = [];
+
+    /// <summary>The recipe for two weapons (either order), or null.</summary>
+    public RecipeDef? RecipeFor(string a, string b) => _recipes.GetValueOrDefault((a, b));
+
     private Dictionary<string, StrainDef> _strainByTag = [];
     private Dictionary<string, CompiledEffect[]> _setEffects = [];
 
