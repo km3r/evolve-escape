@@ -22,5 +22,8 @@
     1.5,
     2.2,
     3.0
-  ]
+  ],
+  "dashDistance": 4.0,
+  "dashTicks": 8,
+  "fallbackThreatRange": 2.75
 }

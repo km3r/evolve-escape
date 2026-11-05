@@ -423,6 +423,8 @@ public sealed record CombatRulesDef
     public int BurstGraceTicks { get; init; } = 30;
     /// <summary>"On screen" = centre at least this far inside the sim's camera frame (G13); off-screen death bursts fizzle.</summary>
     public float OnScreenInset { get; init; } = 1f;
+    /// <summary>Aimed weapons on fallback keep their target, but switch to an enemy this close to the player (M1 playtest C1, 2.5–3 u).</summary>
+    public float FallbackThreatRange { get; init; } = 2.75f;
     /// <summary>Per-hit damage by weapon tier T1–T4 (weapons.md shared tier curve); attack rate is flat across tiers.</summary>
     public float[] TierDamage { get; init; } = [1f, 1.5f, 2.2f, 3f];
     /// <summary>Attacks marked <c>heavy</c> must recover at least this long (the punish window, G17).</summary>

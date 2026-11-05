@@ -80,6 +80,11 @@ public struct WeaponSlot
     public float AimX, AimY;
     /// <summary>Weapon tier 1–4 (M2: shop stock, combine). Stat scaling per tier: Issue 10.</summary>
     public int Tier;
+    /// <summary>
+    /// The enemy an aimed weapon on fallback stays on until it dies or leaves range (M1 playtest C1); -1 = none. A
+    /// threat inside <c>fallbackThreatRange</c> breaks the lock; aiming by hand clears it.
+    /// </summary>
+    public int LockTarget;
 }
 
 /// <summary>Read-only view of one projectile.</summary>
@@ -201,6 +206,8 @@ public sealed partial class World
     private readonly WeaponRunner _weaponRunner;
     private int _nextMineId;
     private readonly SortedDictionary<long, int> _zoneNextTick = [];
+    /// <summary>Tick timers per (weapon copy, enemy) for that copy's zones together (BUG-0002).</summary>
+    private readonly SortedDictionary<long, int> _copyNextTick = [];
     private int _nextZoneId;
     private readonly SortedDictionary<int, int>[] _statusHitCount = new SortedDictionary<int, int>[SimConstants.MaxPlayers];
     private readonly StatusRunner _statusRunner;
@@ -305,7 +312,7 @@ public sealed partial class World
             {
                 if (!content.HasWeapon(w)) throw new ArgumentException($"unknown weapon '{w}' for slot {p}", nameof(setup));
                 if (WhyCannotHold(p, w) is string why) throw new ArgumentException(why, nameof(setup));
-                _loadout[p].Add(new WeaponSlot { Weapon = content.WeaponIndex(w), AimX = 0f, AimY = 1f, Tier = 1 });
+                _loadout[p].Add(new WeaponSlot { Weapon = content.WeaponIndex(w), AimX = 0f, AimY = 1f, Tier = 1, LockTarget = -1 });
             }
             (float sx, float sy) = _arena.Resolve(_arena.PlayerSpawn(p).X, _arena.PlayerSpawn(p).Y, PlayerRadius);
             _x[p] = _prevX[p] = sx;
@@ -341,7 +348,7 @@ public sealed partial class World
     {
         if (!_active[slot]) throw new ArgumentException($"slot {slot} is not active", nameof(slot));
         if (_loadout[slot].Count >= _weaponSlots[slot] || WhyCannotHold(slot, weaponId) != null) return false;
-        _loadout[slot].Add(new WeaponSlot { Weapon = _content.WeaponIndex(weaponId), AimX = 0f, AimY = 1f, Tier = Math.Clamp(tier, 1, 4) });
+        _loadout[slot].Add(new WeaponSlot { Weapon = _content.WeaponIndex(weaponId), AimX = 0f, AimY = 1f, Tier = Math.Clamp(tier, 1, 4), LockTarget = -1 });
         return true;
     }
 
@@ -1380,6 +1387,10 @@ public sealed partial class World
             foreach (ZoneState z in _zones) live.Add(z.Id);
             foreach (long key in new List<long>(_zoneNextTick.Keys))
                 if (!live.Contains((int)(key >> 32))) _zoneNextTick.Remove(key);
+            var copies = new HashSet<int>();
+            foreach (ZoneState z in _zones) copies.Add(z.Copy);
+            foreach (long key in new List<long>(_copyNextTick.Keys))
+                if (!copies.Contains((int)(key >> 32))) _copyNextTick.Remove(key);
         }
     }
 
@@ -1402,6 +1413,27 @@ public sealed partial class World
                         DamagePlayer(p, z.Damage, -1, DamageKind.Zone);
                 continue;
             }
+            if (z.Copy != 0)
+            {
+                // A weapon copy's zones tick together: the first zone of the copy is the one that ticks; an enemy inside
+                // any of them takes one tick per interval, from the first zone (in order) that holds it.
+                bool firstOfCopy = true;
+                for (int k = 0; k < zi; k++)
+                    if (_zones[k].Copy == z.Copy) { firstOfCopy = false; break; }
+                if (!firstOfCopy) continue;
+                for (int i = 0; i < enemies.Length; i++)
+                {
+                    ref EnemyState e = ref enemies[i];
+                    if (e.Dead) continue;
+                    int holder = -1;
+                    for (int k = zi; k < zoneCount && k < _zones.Count; k++)
+                        if (_zones[k].Copy == z.Copy && !_zones[k].Hostile && _zones[k].Contains(e.X, e.Y, 0f)) { holder = k; break; }
+                    long key = ((long)z.Copy << 32) | (uint)e.Id;
+                    if (!TickDue(_copyNextTick, key, holder >= 0, z.IntervalTicks)) continue;
+                    DamageEnemyFromZone(ref e, _zones[holder]);
+                }
+                continue;
+            }
             for (int i = 0; i < enemies.Length; i++)
             {
                 ref EnemyState e = ref enemies[i];
@@ -1411,6 +1443,19 @@ public sealed partial class World
                 DamageEnemyFromZone(ref e, z);
             }
         }
+    }
+
+    /// <summary>Entry-or-interval bookkeeping on a timer table: true when the target should take a tick now.</summary>
+    private bool TickDue(SortedDictionary<long, int> timers, long key, bool inside, int interval)
+    {
+        if (!inside)
+        {
+            timers.Remove(key);
+            return false;
+        }
+        if (timers.TryGetValue(key, out int next) && Tick < next) return false;
+        timers[key] = Tick + interval;
+        return true;
     }
 
     /// <summary>Entry or interval bookkeeping for one zone and one target. Returns true when it should take a tick now.</summary>
@@ -1684,11 +1729,13 @@ public sealed partial class World
             // Hand-aimed: full rate along the aim, whether or not anything is there.
             dx = _aimX[p];
             dy = _aimY[p];
+            slot.LockTarget = -1;
         }
         else
         {
             // Auto targeting: auto weapons, the auto part of hybrids, and aimed weapons on fallback.
             int target = NearestEnemy(_x[p], _y[p], range);
+            if (aimedWeapon && !hybrid) target = FallbackTarget(p, ref slot, target, range);
             if (target >= 0)
             {
                 EnemyState e = _enemies[target];
@@ -1719,6 +1766,33 @@ public sealed partial class World
 
         float rate = weapon.Stats.AttacksPerSecond * (1f + (attackSpeed != null ? AttackSpeed(p, w) : 0f)) * rateScale;
         slot.Cooldown += SimConstants.TickRate / MathF.Max(0.01f, rate);
+    }
+
+    /// <summary>
+    /// Fallback lock (M1 playtest C1): keep the locked enemy while it's alive and in range, unless the nearest enemy is
+    /// inside the threat range (then switch to it); otherwise lock the nearest. Returns an index into the enemy list or -1.
+    /// </summary>
+    private int FallbackTarget(int p, ref WeaponSlot slot, int nearest, float range)
+    {
+        if (nearest >= 0)
+        {
+            EnemyState n = _enemies[nearest];
+            float tr = _content.Combat.FallbackThreatRange;
+            float nx = n.X - _x[p], ny = n.Y - _y[p];
+            if (nx * nx + ny * ny <= tr * tr)
+            {
+                slot.LockTarget = n.Id; // a threat at your feet wins
+                return nearest;
+            }
+        }
+        if (slot.LockTarget >= 0 && _enemyIndexById.TryGetValue(slot.LockTarget, out int locked))
+        {
+            EnemyState e = _enemies[locked];
+            float dx = e.X - _x[p], dy = e.Y - _y[p];
+            if (!e.Dead && dx * dx + dy * dy <= range * range) return locked;
+        }
+        slot.LockTarget = nearest >= 0 ? _enemies[nearest].Id : -1;
+        return nearest;
     }
 
     private int NearestEnemy(float x, float y, float range)
@@ -1863,9 +1937,12 @@ public sealed partial class World
     }
 
     /// <summary>A friendly zone owned by one weapon copy; past <paramref name="cap"/> the oldest of that copy ends.</summary>
-    private void AddWeaponZone(int owner, int weapon, float x, float y, float radius, float seconds, float damagePerTick, int cap, int slot)
+    internal void AddWeaponZone(int owner, int weapon, float x, float y, float radius, float seconds, float damagePerTick, int cap, int slot)
     {
         int zone = AddCircleZone(hostile: false, x, y, radius, damagePerTick, (int)MathF.Round(seconds * SimConstants.TickRate), owner, weapon);
+        ZoneState added = _zones[^1];
+        added.Copy = owner * 8 + Math.Max(0, slot) + 1; // one tick timer per enemy per weapon copy (BUG-0002)
+        _zones[^1] = added;
         long key = ((long)owner << 40) | ((long)slot << 32) | (uint)weapon;
         _weaponZones.Add((key, zone));
         var mine = _weaponZones.FindAll(z => z.Key == key && _zones.Exists(live => live.Id == z.Zone));
@@ -2503,6 +2580,7 @@ public sealed partial class World
             {
                 StateHash.Mix(ref h, ws.Weapon);
                 StateHash.Mix(ref h, ws.Tier);
+                StateHash.Mix(ref h, ws.LockTarget);
                 StateHash.Mix(ref h, ws.Cooldown);
             }
             StateHash.Mix(ref h, _modifiers[p].Count);
@@ -2614,6 +2692,11 @@ public sealed partial class World
             StateHash.Mix(ref h, z.X);
             StateHash.Mix(ref h, z.Y);
             StateHash.Mix(ref h, z.RemainingTicks);
+        }
+        foreach ((long key, int next) in _copyNextTick)
+        {
+            StateHash.Mix64(ref h, (ulong)key);
+            StateHash.Mix(ref h, next);
         }
         foreach ((long key, int next) in _zoneNextTick)
         {

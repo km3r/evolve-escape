@@ -48,7 +48,7 @@ public sealed partial class World
         _currency[slot] += FusionRefund(slot, a, b);
         // Per-weapon state (cooldowns, charge) is consumed; the Evolved weapon starts fresh in the first parent's slot.
         int keep = Math.Min(a, b), drop = Math.Max(a, b);
-        _loadout[slot][keep] = new WeaponSlot { Weapon = _content.WeaponIndex(recipe.Result), AimX = 0f, AimY = 1f, Tier = 1 };
+        _loadout[slot][keep] = new WeaponSlot { Weapon = _content.WeaponIndex(recipe.Result), AimX = 0f, AimY = 1f, Tier = 1, LockTarget = -1 };
         _loadout[slot].RemoveAt(drop);
         _events.Add(new SimEvent(SimEventType.Fused, slot, _content.WeaponIndex(recipe.Result), _x[slot], _y[slot], 0f));
         return ActionResult.Done;

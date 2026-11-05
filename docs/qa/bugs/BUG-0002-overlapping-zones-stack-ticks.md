@@ -20,3 +20,6 @@ Each overlapping cloud ticks separately. `World.ZoneTickDue` keys the timer on `
 ## Notes
 - Suspected code: `game/sim/Evolve.Core/Simulation/World.cs` `ZoneTickDue` (key should be owner + weapon copy + target for player zones; check the Acid Sprayer pool spec for the same rule).
 - Needs a sim test (one copy, 3 overlapping clouds → 1 tick per interval). Golden hash will change.
+
+## Fix (main session, 2026-11-05)
+Fixed as approved by the user ("C1, C2, C6 + BUG-0002"): weapon zones carry their weapon copy (owner + loadout slot) and share one tick timer per enemy per copy; an enemy inside any of one copy's overlapping zones takes one tick per interval, two copies tick separately. Test: `PlaytestFixTests.Bug0002_OverlappingZonesFromOneCopy_TickOncePerInterval_TwoCopiesTickSeparately`. qa-lead: please verify and close.

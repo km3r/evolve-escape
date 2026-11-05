@@ -338,6 +338,10 @@ public sealed class WorldView
             int left = t.ImpactTick - w.Tick;
             entry.Material.SetShaderParameter("progress", t.Progress(w.Tick));
             entry.Material.SetShaderParameter("flash", left > 0 && left <= 6 ? 1f : 0f);
+            // A fan that is firing (Sentry volleys) drops its decal to thin rays (M1 playtest C6); the wind-up is unchanged.
+            bool firing = t.Shape == TelegraphShape.Fan && left <= 0;
+            entry.Material.SetShaderParameter("ray_half", firing ? 0.035f : 0.12f);
+            entry.Material.SetShaderParameter("faded", firing ? 1f : 0f);
         }
         foreach (int id in new List<int>(_telegraphNodes.Keys))
         {
@@ -844,6 +848,38 @@ public sealed class WorldView
         return null;
     }
 
+    private readonly MeshInstance3D?[] _autoRings = new MeshInstance3D?[SimConstants.MaxPlayers];
+    private StandardMaterial3D?[] _autoRingMats = new StandardMaterial3D?[SimConstants.MaxPlayers];
+
+    /// <summary>
+    /// The "auto" state cue at the character (M1 playtest C1): while aimed weapons are on fallback, a thin white ring
+    /// pulses at the feet, so "the game is aiming for me" reads on the character, not just as a dimmer arrow.
+    /// </summary>
+    private void AutoCue(int p, Vector3 feet, bool on)
+    {
+        if (_autoRings[p] == null)
+        {
+            _autoRingMats[p] = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(1f, 1f, 1f, 0.6f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            };
+            _autoRings[p] = new MeshInstance3D
+            {
+                Mesh = new TorusMesh { InnerRadius = 0.86f, OuterRadius = 0.94f, Rings = 24, RingSegments = 4 },
+                MaterialOverride = _autoRingMats[p], CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            };
+            _root.AddChild(_autoRings[p]);
+        }
+        MeshInstance3D ring = _autoRings[p]!;
+        ring.Visible = on;
+        if (!on) return;
+        float pulse = 0.5f + 0.5f * MathF.Sin((float)_time * 6f);
+        ring.Position = feet + new Vector3(0f, 0.02f, 0f);
+        ring.Scale = new Vector3(1f + 0.08f * pulse, 0.12f, 1f + 0.08f * pulse);
+        _autoRingMats[p]!.AlbedoColor = new Color(1f, 1f, 1f, 0.35f + 0.4f * pulse);
+    }
+
     private void RenderPlayers(World w, float a)
     {
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -883,13 +919,18 @@ public sealed class WorldView
                 for (int i = 0; i < w.WeaponCount(p); i++) hasAimed |= _weaponAimed[w.WeaponAt(p, i).Weapon];
             MeshInstance3D arrow = _aimArrows[p];
             arrow.Visible = hasAimed;
-            if (!hasAimed) continue;
+            if (!hasAimed)
+            {
+                if (_autoRings[p] != null) _autoRings[p]!.Visible = false;
+                continue;
+            }
             (float ax, float ay) = w.AimDirection(p);
             var dir = new Vector3(ax, 0f, -ay);
             Vector3 feet = _players[p].Position with { Y = 0.04f };
             arrow.Position = feet + dir * 1.35f;
             arrow.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up);
             arrow.MaterialOverride = w.Aim(p) == AimState.Fallback ? _aimDim[p] : _aimBright[p];
+            AutoCue(p, feet, w.Aim(p) == AimState.Fallback);
         }
 
         float t = (float)_time;

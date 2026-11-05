@@ -14,6 +14,9 @@ uniform float progress = 0.0;
 uniform float flash = 0.0;
 uniform float edge_width = 0.12;
 uniform float rim_width = 0.07;
+// Fan rays: half-width, and a fade once firing starts (M1 playtest C6: only thin turning rays stay during the volleys).
+uniform float ray_half = 0.12;
+uniform float faded = 0.0;
 
 const vec3 C_HOSTILE = vec3(1.0, 0.176, 0.333);
 const vec3 C_HOT = vec3(1.0, 0.88, 0.9);
@@ -42,7 +45,7 @@ void fragment() {
 				float ra = count > 1 ? mix(-t_width, t_width, float(i) / float(count - 1)) : 0.0;
 				best = min(best, abs(a - ra) * r);
 			}
-			d = max(r - t_length, best - 0.12);
+			d = max(r - t_length, best - ray_half);
 		}
 		fill = step(r, progress * t_length);
 	}
@@ -58,5 +61,5 @@ void fragment() {
 		alpha = mix(0.12, 0.45, fill);
 	}
 	ALBEDO = mix(col, vec3(1.0), flash * 0.85);
-	ALPHA = max(alpha, flash * 0.7);
+	ALPHA = max(alpha, flash * 0.7) * mix(1.0, 0.5, faded);
 }
