@@ -54,7 +54,7 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-036 | Difficulty | Easy/Normal/Hard + ascension levels after a win; one team difficulty | 2026-11-03 |
 | Q-037 | Biome size | **6 waves and 2 choice points per biome**: W1 W2 [choice] W3 mini-boss wave W4 [choice] W5, then the biome boss | 2026-11-03 |
 | Q-038 | Revive charges | **Run-wide team pool**, no refill: 1 / 2 / 3 / **4** at the start for 1 / 2 / 3 / 4 players (4P raised by Q-061). Extras are expensive buys, mainly at special shops. Not dropped by enemies. | 2026-11-03 |
-| Q-039 | Dash feel | Short dodge with brief invulnerability (~3 units, ~8 frames, ~1.5 s cooldown to start; tune in prototype) | 2026-11-03 |
+| Q-039 | Dash feel | Short dodge with brief invulnerability (~3 units, ~8 frames, ~1.5 s cooldown to start; tune in prototype). *Tuned: 4 u over 8 frames (M1 playtest C2, user-approved 2026-11-05).* | 2026-11-03 |
 | Q-040 | Elements | **4 elements**: Thermal, Cryo, Shock, Toxic. One element per weapon, except Evolved weapons whose recipe keeps both parents' elements | 2026-11-03 |
 | Q-041 | Story | Light: intro text, character bios, environmental storytelling, boss intros; no cutscenes | 2026-11-03 |
 | Q-042 | Friendly fire | Off; one ascension level turns it on | 2026-11-03 |
@@ -91,3 +91,8 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-074 | Disk for generation | Resolved: space was freed; all three assetgen stages are installed (~60 GB) with ~180 GB still free on C: | 2026-11-03 |
 | Q-075 | Model style vs. the toon shader (M1 playtest F05/C3) | "make the models more minimal, less polygons (can redo the already created ones when we do a larger batch)". New briefs and the assetgen pipeline target **fewer polygons and fewer shapes**; Bulwark, Brute and Railgun are redone in the **next larger asset batch**, not now. Follow-up: art-director (style guide, `tools/assetgen` prompts and class budgets) | 2026-11-05 |
 | Q-076 | Early-shop guarantee (M1 playtest F12/C10) | "The early shop should always have at least one weapon." Replaces the balance pass's build-set card. In data: `shop.json` `guaranteeWeaponThroughWave: 2` (shops after waves 1–2); systems-designer confirms which shops count as "early" in `docs/design/content/economy-m2.md` | 2026-11-05 |
+| Q-077 | Slice strains (4) (M2 specs digest) | "those strains make sense." **Cryo, Myo, Volt, Neural**. Accepted gap: Thermal and Toxic weapons get no strain support in the slice | 2026-11-05 |
+| Q-078 | Baseline exclusive mutation | "Yes". **Adaptive Cortex Serum** (Neural serum, Baseline only): +3% damage per strain held | 2026-11-05 |
+| Q-079 | Can items be sold? | "No only weapons". **Items are permanent**; only weapons can be sold | 2026-11-05 |
+| Q-080 | Napalm Lance guard | "follow proposal". Must reach **≥ 1.3× the pair's pack eDPS per slot**, measured against **T4 parents**; balance-analyst confirms | 2026-11-05 |
+| Q-081 | M2 economy | `docs/design/content/economy-m2.md` **kept as proposed**. User asked for an **economy simulator** (part of an expanded balance simulator) to balance drop rate vs. growth rate: M2 Issue 18 in `docs/plan/issues/m2-build-craft.md` | 2026-11-05 |
