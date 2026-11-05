@@ -780,6 +780,8 @@ public sealed record ShopRulesDef
     public float SellFraction { get; init; } = 0.4f;
     /// <summary>Weapon tier weights T1–T4 by wave; the last entry whose <c>fromWave</c> is reached applies.</summary>
     public ShopTierOddsDef[] TierOdds { get; init; } = [new ShopTierOddsDef { FromWave = 1, Weights = [100, 0, 0, 0] }];
+    /// <summary>Shops after waves up to this one always stock at least one weapon (user direction, M1 playtest C10). 0 = never.</summary>
+    public int GuaranteeWeaponThroughWave { get; init; } = 2;
     /// <summary>Fusion fee before inflation (economy-m2.md §4: about one T2 weapon).</summary>
     public float FusionFee { get; init; } = 40f;
     /// <summary>Both parents must be at least this tier.</summary>

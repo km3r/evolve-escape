@@ -169,11 +169,12 @@ public sealed class Feedback
         {
             CueDef cue = _def.Cues[c];
             if (cue.Event != e.Type || (cue.Signal is int s && (int)e.Amount != s)) continue;
-            int voice = _mixer.Play(c, cue.Priority, cue.MaxVoices, cue.MinGapFrames, frame, _cueFrames[c]);
+            bool busy = _mixer.Busy(frame) > _def.DuckAboveVoices; // before this cue takes a voice
+            int voice = _mixer.Play(c, cue.Priority, cue.MaxVoices, cue.MinGapFrames, frame, _cueFrames[c], e.Owner, cue.PerOwnerMaxVoices);
             if (voice < 0) return;
             AudioStreamPlayer player = _voices[voice];
             player.Stream = _streams[c];
-            player.VolumeDb = cue.VolumeDb;
+            player.VolumeDb = cue.VolumeDb + (cue.Duckable && busy ? _def.DuckDb : 0f); // a busy mix ducks player hits (C8)
             player.Play();
             return;
         }

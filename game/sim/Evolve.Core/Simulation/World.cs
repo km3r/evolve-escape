@@ -2912,6 +2912,15 @@ public sealed partial class World
             return i >= 0 && world.Tick >= world._telegraphs[i].ImpactTick;
         }
 
+        public void SetTelegraphPhase(int telegraph, TelegraphPhase phase)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            if (i < 0) return;
+            TelegraphState t = world._telegraphs[i];
+            t.Phase = phase;
+            world._telegraphs[i] = t;
+        }
+
         public void MoveTelegraph(int telegraph, float x, float y, float dirX, float dirY)
         {
             int i = world.TelegraphIndex(telegraph);

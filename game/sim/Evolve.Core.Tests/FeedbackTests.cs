@@ -103,3 +103,17 @@ public class FeedbackTests
         Assert.Equal(Run(false), Run(true));
     }
 }
+
+/// <summary>M1 playtest C8: one player's hit cues can't fill the mix.</summary>
+public class CueOwnerCapTests
+{
+    [Fact]
+    public void PerOwnerCap_LimitsOnePlayer_NotTheOthers()
+    {
+        var mix = new CueMixer(16);
+        Assert.True(mix.Play(1, 10, 6, 0, 0, 60, owner: 0, perOwnerMax: 2) >= 0);
+        Assert.True(mix.Play(1, 10, 6, 0, 1, 60, owner: 0, perOwnerMax: 2) >= 0);
+        Assert.Equal(-1, mix.Play(1, 10, 6, 0, 2, 60, owner: 0, perOwnerMax: 2)); // P1's third hit sound: skipped
+        Assert.True(mix.Play(1, 10, 6, 0, 3, 60, owner: 1, perOwnerMax: 2) >= 0);  // P2 still heard
+    }
+}

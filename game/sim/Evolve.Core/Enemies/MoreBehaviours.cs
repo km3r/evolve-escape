@@ -314,6 +314,7 @@ public sealed class SniperBehaviour : EnemyBehaviour<SniperParams>
                 s.DirX = (px - ctx.X) / MathF.Max(d, 1e-4f);
                 s.DirY = (py - ctx.Y) / MathF.Max(d, 1e-4f);
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, ctx.RayLength(s.DirX, s.DirY, p.Range), 0.35f, p.TrackTicks + p.LockTicks);
+                ctx.SetTelegraphPhase(s.Telegraph, TelegraphPhase.Tracking); // the laser builds toward the shot (C7)
                 s.Timer = p.TrackTicks;
                 s.Phase = 1;
                 ctx.Hold();
@@ -336,6 +337,7 @@ public sealed class SniperBehaviour : EnemyBehaviour<SniperParams>
                     ctx.MoveTelegraph(s.Telegraph, ctx.X, ctx.Y, s.DirX, s.DirY);
                     return;
                 }
+                ctx.SetTelegraphPhase(s.Telegraph, TelegraphPhase.Locked); // a clear change at lock (C7)
                 if (!ctx.TelegraphReady(s.Telegraph)) return; // locked: the line no longer moves
                 ctx.HitPlayersInTelegraph(s.Telegraph, p.Damage, p.Kind);
                 ctx.EndTelegraph(s.Telegraph);

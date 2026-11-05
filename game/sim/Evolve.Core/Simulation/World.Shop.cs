@@ -135,6 +135,21 @@ public sealed partial class World
             }
             else _shop[slot][i] = null;
         }
+        // Early shops always offer a weapon (C10): if none rolled, the last unlocked item card becomes one.
+        if (PriceWave <= rules.GuaranteeWeaponThroughWave && weapons.Count > 0)
+        {
+            bool hasWeapon = false;
+            for (int i = 0; i < rules.OffersPerBreak; i++)
+                if (_shop[slot][i] is ShopOffer { Kind: ShopOfferKind.Weapon }) hasWeapon = true;
+            for (int i = rules.OffersPerBreak - 1; i >= 0 && !hasWeapon; i--)
+            {
+                if (_shop[slot][i] is ShopOffer { Locked: true }) continue;
+                WeaponDef wd = weapons[rng.NextInt(weapons.Count)];
+                int tier = RollTier(ref rng, odds) + 1;
+                _shop[slot][i] = new ShopOffer(ShopOfferKind.Weapon, wd.Id, tier, WeaponPrice(tier), false);
+                hasWeapon = true;
+            }
+        }
     }
 
     private void MixShopHash(ref ulong h)

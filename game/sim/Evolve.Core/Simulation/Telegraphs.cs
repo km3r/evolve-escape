@@ -10,8 +10,13 @@ public enum TelegraphShape : byte { Line, Circle, Arc, Fan }
 /// Circle: radius <see cref="Length"/> around (X, Y). Arc: radius <see cref="Length"/>, half-angle <see cref="Width"/> (radians) around the direction.
 /// Fan: <see cref="Count"/> rays of <see cref="Length"/>, spread over ±<see cref="Width"/> radians.
 /// </summary>
+/// <summary>How a telegraph reads (M1 playtest C7): a tracking laser builds toward the shot, then locks.</summary>
+public enum TelegraphPhase : byte { Normal, Tracking, Locked }
+
 public struct TelegraphState
 {
+    /// <summary>Presentation phase; never changes timing or damage.</summary>
+    public TelegraphPhase Phase;
     public int Id;
     public int EnemyId;
     public TelegraphShape Shape;

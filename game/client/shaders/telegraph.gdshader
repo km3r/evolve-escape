@@ -17,6 +17,8 @@ uniform float rim_width = 0.07;
 // Fan rays: half-width, and a fade once firing starts (M1 playtest C6: only thin turning rays stay during the volleys).
 uniform float ray_half = 0.12;
 uniform float faded = 0.0;
+// A tracking laser builds toward the shot; locked = full width, hot (M1 playtest C7).
+uniform float glow = 0.0;
 
 const vec3 C_HOSTILE = vec3(1.0, 0.176, 0.333);
 const vec3 C_HOT = vec3(1.0, 0.88, 0.9);
@@ -60,6 +62,8 @@ void fragment() {
 		col = C_HOSTILE;
 		alpha = mix(0.12, 0.45, fill);
 	}
+	col = mix(col, C_HOT, glow * 0.6);
+	alpha = mix(alpha, 1.0, glow * 0.6);
 	ALBEDO = mix(col, vec3(1.0), flash * 0.85);
 	ALPHA = max(alpha, flash * 0.7) * mix(1.0, 0.5, faded);
 }

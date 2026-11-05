@@ -191,6 +191,7 @@ public static class PluginContracts
             Calls.Add($"{Tick} bullet {telegraph} {dirX:0.###} {dirY:0.###} {damage}");
         }
         public void EndTelegraph(int telegraph) => Calls.Add($"{Tick} end {telegraph}");
+        public void SetTelegraphPhase(int telegraph, TelegraphPhase phase) => Calls.Add($"{Tick} phase {telegraph} {phase}");
         public void Die() => Calls.Add($"{Tick} die");
     }
 

@@ -159,3 +159,20 @@ public class ShopTests
         Assert.True(ReplayVerifier.Verify(TestContent.Base, s.BuildReplay()).Ok);
     }
 }
+
+/// <summary>M1 playtest C10 (user direction): early shops always stock a weapon.</summary>
+public class EarlyShopTests
+{
+    [Fact]
+    public void EarlyShops_AlwaysOfferAWeapon()
+    {
+        for (ulong seed = 1; seed <= 80; seed++)
+        {
+            var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/security-smg"], Run = "run/test-3", Seed = seed });
+            s.Console("wave win");
+            bool weapon = false;
+            foreach (ShopOffer? o in s.World.ShopOffers(0)) weapon |= o is ShopOffer { Kind: ShopOfferKind.Weapon };
+            Assert.True(weapon, $"seed {seed}: no weapon in the first shop");
+        }
+    }
+}

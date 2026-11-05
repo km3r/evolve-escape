@@ -154,10 +154,15 @@ public sealed class WorldView
         var arrowMesh = new BoxMesh { Size = new Vector3(0.16f, 0.02f, 1.3f) };
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
-            _aimBright[p] = new StandardMaterial3D { AlbedoColor = PlayerColors[p].Lightened(0.45f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+            // Aim arrow: ~70% opacity while aiming, fainter on fallback (M1 playtest C9).
+            _aimBright[p] = new StandardMaterial3D
+            {
+                AlbedoColor = PlayerColors[p].Lightened(0.45f) with { A = 0.7f }, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            };
             _aimDim[p] = new StandardMaterial3D
             {
-                AlbedoColor = PlayerColors[p].Darkened(0.35f) with { A = 0.45f },
+                AlbedoColor = PlayerColors[p].Darkened(0.35f) with { A = 0.3f },
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             };
@@ -340,6 +345,10 @@ public sealed class WorldView
             entry.Material.SetShaderParameter("flash", left > 0 && left <= 6 ? 1f : 0f);
             // A fan that is firing (Sentry volleys) drops its decal to thin rays (M1 playtest C6); the wind-up is unchanged.
             bool firing = t.Shape == TelegraphShape.Fan && left <= 0;
+            // Sniper laser (C7): thin and faint while tracking, growing with the wind-up; full width and hot once locked.
+            float p01 = t.Progress(w.Tick);
+            entry.Material.SetShaderParameter("t_width", t.Phase == TelegraphPhase.Tracking ? t.Width * (0.3f + 0.7f * p01) : t.Width);
+            entry.Material.SetShaderParameter("glow", t.Phase == TelegraphPhase.Tracking ? 0.5f * p01 : t.Phase == TelegraphPhase.Locked ? 1f : 0f);
             entry.Material.SetShaderParameter("ray_half", firing ? 0.035f : 0.12f);
             entry.Material.SetShaderParameter("faded", firing ? 1f : 0f);
         }
@@ -880,6 +889,53 @@ public sealed class WorldView
         _autoRingMats[p]!.AlbedoColor = new Color(1f, 1f, 1f, 0.35f + 0.4f * pulse);
     }
 
+    private const int HeatSegments = 24;
+    private readonly MeshInstance3D[]?[] _heatArc = new MeshInstance3D[]?[SimConstants.MaxPlayers];
+    private StandardMaterial3D? _heatMat, _heatWarnMat, _heatVentMat;
+
+    /// <summary>
+    /// A character mechanic's gauge on the character (M1 playtest C5): an arc of segments at the feet that fills with
+    /// heat, blinks red during the warning, and flashes white while venting. The corner panel keeps the exact cells.
+    /// </summary>
+    private void RenderHeatArc(World w, int p, Vector3 feet)
+    {
+        Evolve.Core.Characters.MechanicView? view = w.IsActive(p) && !w.IsOut(p) ? w.MechanicView(p) : null;
+        if (view is not Evolve.Core.Characters.MechanicView m)
+        {
+            if (_heatArc[p] is MeshInstance3D[] off) foreach (MeshInstance3D s in off) s.Visible = false;
+            return;
+        }
+        if (_heatArc[p] == null)
+        {
+            StandardMaterial3D Mat(Color c) => new() { AlbedoColor = c, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+            _heatMat ??= Mat(new Color("#FF9A3D"));
+            _heatWarnMat ??= Mat(new Color("#FF2D55"));
+            _heatVentMat ??= Mat(Colors.White);
+            var mesh = new BoxMesh { Size = new Vector3(0.16f, 0.03f, 0.08f) };
+            _heatArc[p] = new MeshInstance3D[HeatSegments];
+            for (int i = 0; i < HeatSegments; i++)
+            {
+                _heatArc[p]![i] = new MeshInstance3D { Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                _root.AddChild(_heatArc[p]![i]);
+            }
+        }
+        bool blink = ((int)(_time * 8.0) & 1) == 0;
+        int lit = m.Active ? HeatSegments : (int)MathF.Round(Math.Clamp(m.Gauge, 0f, 1f) * HeatSegments);
+        StandardMaterial3D mat = m.Active ? (blink ? _heatVentMat! : _heatMat!) : m.Warning ? (blink ? _heatWarnMat! : _heatMat!) : _heatMat!;
+        for (int i = 0; i < HeatSegments; i++)
+        {
+            MeshInstance3D seg = _heatArc[p]![i];
+            seg.Visible = i < lit;
+            if (!seg.Visible) continue;
+            // A 270° arc behind the ring, starting at the left and filling clockwise round the back.
+            float ang = Mathf.Pi * 0.75f + i / (float)(HeatSegments - 1) * Mathf.Pi * 1.5f;
+            var pos = new Vector3(MathF.Cos(ang), 0f, MathF.Sin(ang)) * 1.08f;
+            seg.Position = feet + pos + new Vector3(0f, 0.03f, 0f);
+            seg.Basis = new Basis(Vector3.Up, -ang);
+            seg.MaterialOverride = mat;
+        }
+    }
+
     private void RenderPlayers(World w, float a)
     {
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -891,6 +947,7 @@ public sealed class WorldView
             var (x, y) = w.Position(p);
             bool isOut = w.IsOut(p);
             body.Position = new Vector3(Lerp(px, x, a), isOut ? 0.2f : BodyCentre, -Lerp(py, y, a));
+            RenderHeatArc(w, p, new Vector3(body.Position.X, 0.02f, body.Position.Z));
             // Flattened while out; stretched and see-through-ish while dashing (greybox dash read).
             body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : w.IsDashing(p) ? new Vector3(0.8f, 0.85f, 1.4f) : Vector3.One;
             body.Transparency = w.IFrames(p) > 0 ? 0.35f : 0f;
@@ -938,16 +995,26 @@ public sealed class WorldView
         {
             int count = w.IsActive(p) && !w.IsOut(p) ? Math.Min(w.WeaponCount(p), _weapons.GetLength(1)) : 0;
             Vector3 centre = _players[p].Position;
-            int orbiting = 0;
+            // Greybox orbiters are hidden (the playtest read them as a mystery "spinning bar"); orbiting models still show.
+            int orbiting = 0, held = 0;
             for (int i = 0; i < count; i++)
-                if (!_weaponHeld[w.WeaponAt(p, i).Weapon]) orbiting++;
-            int orbitIndex = 0;
+            {
+                int wi = w.WeaponAt(p, i).Weapon;
+                if (_weaponHeld[wi]) held++;
+                else if (_weaponModel[wi] != null) orbiting++;
+            }
+            int orbitIndex = 0, heldIndex = 0;
             for (int i = 0; i < _weapons.GetLength(1); i++)
             {
                 MeshInstance3D m = _weapons[p, i];
                 m.Visible = i < count;
                 if (!m.Visible) continue;
                 WeaponSlot slot = w.WeaponAt(p, i);
+                if (!_weaponHeld[slot.Weapon] && _weaponModel[slot.Weapon] == null)
+                {
+                    m.Visible = false;
+                    continue;
+                }
                 Mesh? model = _weaponModel[slot.Weapon];
                 Basis fix = model != null ? Presentation.Entry(_content.WeaponList[slot.Weapon].Id)!.Fix : Basis.Identity;
                 m.Mesh = model ?? _weaponGreybox;
@@ -957,7 +1024,10 @@ public sealed class WorldView
                 if (_weaponHeld[slot.Weapon])
                 {
                     dir = new Vector3(slot.AimX, 0f, -slot.AimY);
-                    pos = centre + dir * 0.75f + new Vector3(0f, -0.15f, 0f);
+                    // Each held weapon gets its own spot (C4 / BUG-0001): spread sideways across the aim, outer ones a bit back.
+                    Vector3 side = dir.LengthSquared() > 1e-6f ? Vector3.Up.Cross(dir).Normalized() : Vector3.Right;
+                    float lane = heldIndex++ - (held - 1) * 0.5f;
+                    pos = centre + dir * (0.75f - 0.15f * MathF.Abs(lane)) + side * (0.5f * lane) + new Vector3(0f, -0.15f, 0f);
                 }
                 else
                 {

@@ -90,6 +90,9 @@ public interface IEnemyContext
 
     void EndTelegraph(int telegraph);
 
+    /// <summary>Mark how a telegraph should read (tracking, locked). Presentation only: timing and damage never change.</summary>
+    void SetTelegraphPhase(int telegraph, TelegraphPhase phase);
+
     /// <summary>The enemy dies (no kill credit), e.g. after its own burst.</summary>
     void Die();
 }

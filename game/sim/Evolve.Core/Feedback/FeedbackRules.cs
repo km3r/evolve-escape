@@ -20,6 +20,9 @@ public sealed record FeedbackDef
     public CueDef[] Cues { get; init; } = [];
     /// <summary>How many sounds can play at once; when full, a cue steals the lowest-priority voice below its own.</summary>
     public int Voices { get; init; } = 16;
+    /// <summary>Above this many busy voices, duckable cues (player hits and kills) play quieter (M1 playtest C8).</summary>
+    public int DuckAboveVoices { get; init; } = 8;
+    public float DuckDb { get; init; } = -3f;
     public string? Notes { get; init; }
 
     private static readonly JsonSerializerOptions Json = new()
@@ -71,6 +74,10 @@ public sealed record CueDef
     public int MaxVoices { get; init; } = 4;
     /// <summary>Minimum frames between two plays of this cue (hit spam).</summary>
     public int MinGapFrames { get; init; }
+    /// <summary>At most this many of this cue at once per player (0 = no per-player cap; C8).</summary>
+    public int PerOwnerMaxVoices { get; init; }
+    /// <summary>Quieter by <c>duckDb</c> when the mix is busy (player hits and kills; never telegraphs).</summary>
+    public bool Duckable { get; init; }
     public GreyboxToneDef Tone { get; init; } = new();
 }
 
@@ -169,20 +176,20 @@ public sealed class Trauma(ShakeDef def)
 /// </summary>
 public sealed class CueMixer
 {
-    private readonly (int Cue, int Priority, int Until)[] _voices;
+    private readonly (int Cue, int Priority, int Until, int Owner)[] _voices;
     private readonly Dictionary<int, int> _lastPlay = [];
 
     public CueMixer(int voices)
     {
-        _voices = new (int, int, int)[Math.Max(1, voices)];
-        for (int i = 0; i < _voices.Length; i++) _voices[i] = (-1, int.MinValue, 0);
+        _voices = new (int, int, int, int)[Math.Max(1, voices)];
+        for (int i = 0; i < _voices.Length; i++) _voices[i] = (-1, int.MinValue, 0, -1);
     }
 
     /// <summary>Pick a voice for a cue lasting <paramref name="frames"/>; -1 = skipped.</summary>
-    public int Play(int cue, int priority, int maxVoices, int minGapFrames, int frame, int frames)
+    public int Play(int cue, int priority, int maxVoices, int minGapFrames, int frame, int frames, int owner = -1, int perOwnerMax = 0)
     {
         if (minGapFrames > 0 && _lastPlay.TryGetValue(cue, out int last) && frame - last < minGapFrames) return -1;
-        int same = 0, free = -1, victim = -1;
+        int same = 0, sameOwner = 0, free = -1, victim = -1;
         for (int i = 0; i < _voices.Length; i++)
         {
             var v = _voices[i];
@@ -193,12 +200,13 @@ public sealed class CueMixer
                 continue;
             }
             if (v.Cue == cue) same++;
+            if (v.Cue == cue && owner >= 0 && v.Owner == owner) sameOwner++;
             if (v.Priority < priority && (victim < 0 || v.Priority < _voices[victim].Priority || (v.Priority == _voices[victim].Priority && v.Until < _voices[victim].Until)))
                 victim = i;
         }
-        int slot = same >= maxVoices ? -1 : free >= 0 ? free : victim;
+        int slot = same >= maxVoices || (perOwnerMax > 0 && sameOwner >= perOwnerMax) ? -1 : free >= 0 ? free : victim;
         if (slot < 0) return -1;
-        _voices[slot] = (cue, priority, frame + Math.Max(1, frames));
+        _voices[slot] = (cue, priority, frame + Math.Max(1, frames), owner);
         _lastPlay[cue] = frame;
         return slot;
     }
