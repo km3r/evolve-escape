@@ -3,6 +3,7 @@
 Status: Draft · Owner: art-director · Last updated: 2026-11-04
 
 > **Revision 2026-11-04:** the look moved to minimalist cartoon (user's direction; `style-guide.md` §0). Cleanup now uses smooth shading instead of planar facets, and the live prompt templates are `tools/assetgen/data/prompts.json` (§3).
+> **Revision 2026-11-04 (M1 playtest, C3):** the user: "make the models more minimal, less polygons (can redo the already created ones when we do a larger batch)". §5 triangle budgets cut ~40–65% to fit "a few big shapes" (the reasoning is under the §5 table); `classes.json` and the `concept` prompt follow. Bulwark, Brute and Railgun are regenerated in the next larger batch, not now.
 
 Q-058 decided an **AI-generated-heavy** pipeline. AI makes the *starting points*; the Blender cleanup pass makes the *look*. Every shipped asset passes the same gates and gets a ledger row in `licenses.md` before it enters the game folder. Budgets are `(proposal)` until the iGPU bench (`style-guide.md` §16) and `tech-architect` confirm them.
 
@@ -56,20 +57,27 @@ Honest note: for **hard-surface** assets (weapons, implants, props), a hand bloc
 ## 5. Budgets per entity class (Steam Deck is the floor)
 | Asset | Purpose | Triangles | Bones | Textures | Draws | Frames / states | Priority |
 |---|---|---|---|---|---|---|---|
-| Player character | 4 on screen | 3,000–5,000 | ≤ 45 (shared rig) | palette + optional 512² emission | body + outline | ~10 shared clips | P1 |
-| Implant piece | 32 kit pieces | ≤ 400 (arms pair ≤ 600) | rigid on a socket | palette | 1 each (≤ 16 on screen) | off / 2-set / 3-set glow | P1 |
-| Base weapon | ~30 | 200–600 | 0–2 moving parts | palette | 1 each (≤ 16+) | idle, fire (code) | P1 |
-| Evolved weapon | ~35–45 | 400–1,200 | ≤ 4 | palette + emission | 1 | signature motion | P2 |
-| Swarm enemy | MultiMesh + VAT | 150–400 | VAT | palette + VAT | 1 per archetype (+ shadow) | 3–4 clips ≤ 24 frames | P1 |
-| Mid/heavy enemy | MultiMesh + VAT | 400–1,500 | VAT | palette + VAT | 1 per archetype | 4 clips | P1 |
+| Player character | 4 on screen | 1,200–2,000 | ≤ 45 (shared rig) | palette + optional 512² emission | body + outline | ~10 shared clips | P1 |
+| Implant piece | 32 kit pieces | ≤ 200 (arms pair ≤ 300) | rigid on a socket | palette | 1 each (≤ 16 on screen) | off / 2-set / 3-set glow | P1 |
+| Base weapon | ~30 | 100–300 | 0–2 moving parts | palette | 1 each (≤ 16+) | idle, fire (code) | P1 |
+| Evolved weapon | ~35–45 | 300–600 | ≤ 4 | palette + emission | 1 | signature motion | P2 |
+| Swarm enemy | MultiMesh + VAT | 100–300 | VAT | palette + VAT | 1 per archetype (+ shadow) | 3–4 clips ≤ 24 frames | P1 |
+| Mid/heavy enemy | MultiMesh + VAT | 300–1,000 | VAT | palette + VAT | 1 per archetype | 4 clips | P1 |
 | Elite trait | shader overlay | +0 | — | — | 0 extra | 6 traits | P2 |
-| Mini-boss | skinned | 5,000–10,000 | ≤ 80 | palette + 1024² emission | ≤ 4 | 8–12 clips | P2 |
-| Biome boss | skinned | 10,000–20,000 | ≤ 120 | same | ≤ 6 | 10–16 clips | P2 |
+| Mini-boss | skinned | 2,500–4,000 | ≤ 80 | palette + 1024² emission | ≤ 4 | 8–12 clips | P2 |
+| Biome boss | skinned | 5,000–8,000 | ≤ 120 | same | ≤ 6 | 10–16 clips | P2 |
 | Enemy bullet | procedural quad | 2 | — | none | 1 per shape | — | P0 |
 | Telegraph decal | procedural quad | 2 | — | none | 1 per shape type | fill progress | P0 |
 | Player projectile | quad or tiny mesh | 2–40 | — | none | 1 per element × type | — | P1 |
-| Pickup | MultiMesh | 50–200 | — | palette | 1 per type | bob/spin | P1 |
-| Biome kit piece | static | 50–1,500 | — | palette + one 1024² trim sheet per biome | merged or MultiMesh | doors/hazards 2–4 states | P1 (biome 1) |
+| Pickup | MultiMesh | 30–100 | — | palette | 1 per type | bob/spin | P1 |
+| Biome kit / shop kit piece | static | 20–800 | — | palette + one 1024² trim sheet per biome | merged or MultiMesh | doors/hazards 2–4 states | P1 (biome 1) |
+
+**Why these numbers (revised 2026-11-04, minimal look):** the upper number is the `classes.json` decimation target and the lint maximum. A budget = shapes × triangles per shape. §0 of `style-guide.md` allows 3–6 big shapes. The largest view is the 256 px inspect/shop render, where a smooth-shaded rounded shape needs ~12–16 segments around its silhouette to look round (≈ 120–250 triangles; smooth normals and the toon ramp hide facets inside the outline). In play the camera shows far less: player ≈ 48–65 px tall, swarm ≈ 29 px, a weapon ≈ 10–15 px, so 8–12 segments are enough there.
+- **Character 2,000:** ~6 rounded shapes plus hands and a flat face at 256 px. Skinned on the shared rig, so a few extra loops at the joints. Was 5,000.
+- **Heavy enemy 1,000** (swarm 300): 4–6 shapes / 3–4 shapes, seen only in play. VAT texture width = vertex count, so fewer triangles also means smaller VAT textures. Was 1,500 / 400.
+- **Weapon 300** (Evolved 600): 3–4 mostly hard-surface parts (a 12-sided cylinder is 48 triangles). Evolved = two parent shapes + one signature part. Was 600 / 1,200; the Railgun is the reason.
+- **Bosses 4,000 / 8,000:** big on screen (3–5× the player) and with more parts, but the same rule. Was 10,000 / 20,000.
+- Lower is fine: the budget is a cap, not a target. If a shape can't reach the budget without its silhouette going lumpy, simplify the shape. Don't raise the budget.
 
 **Frame totals (agree with tech-architect):** ≤ 150k static triangles per arena · ≤ ~1M visible triangles · **≤ 300 draw calls** (the spike runs ~40) · ≤ 8 dynamic lights · shadows only from players, enemies and large props · overdraw and player VFX coverage per `style-guide.md` §16.
 

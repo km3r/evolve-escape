@@ -3,6 +3,7 @@
 Status: Draft · Owner: art-director · Last updated: 2026-11-04
 
 > **Revision 2026-11-04 (user's direction, after the first three AI blockouts):** "Let's make the style more minimalist, with a more animated look." Read as an animated-film / cartoon look, not more literal animation. The faceted low-poly look is replaced by **minimalist cartoon** (§0). The camera, the readability hierarchy and the reserved colors are unchanged. The Bulwark, Brute and Railgun blockouts predate this revision and don't match it (busy textures, many small parts, muddy on the dark floor); regenerate them before they can join the golden set.
+> **Revision 2026-11-04 (M1 playtest, C3; user's direction):** "make the models more minimal, less polygons (can redo the already created ones when we do a larger batch)". Even fewer shapes and much lower triangle budgets (character 2,000, heavy enemy 1,000, weapon 300; `pipeline.md` §5, `classes.json`), and a tighter `concept` prompt. **Bulwark, Brute and Railgun are regenerated in the next larger asset batch, not now**; until then they stay as placeholders and can't join the golden set.
 
 Low-poly 3D, top-down camera (Q-004). Art follows pillar 1, **chaos you can read**: on one shared screen with four players and a full crowd, everyone can tell *me / my friends / enemies / enemy bullets / my bullets / pickups / hazards / ground* at a glance. Hex values and numbers here are `(proposal)` until a camera test and the iGPU bench (§16) confirm them.
 
@@ -11,7 +12,7 @@ Low-poly 3D, top-down camera (Q-004). Art follows pillar 1, **chaos you can read
 ---
 
 ## 0. Look: minimalist cartoon (revised 2026-11-04)
-Still low-poly in budget (§5 of `pipeline.md`), but the polygons should not show: the target is a stylized animated-film look, not a faceted one.
+Low-poly in budget (§5 of `pipeline.md`, cut again 2026-11-04 for a more minimal look), but the polygons should not show: the target is a stylized animated-film look, not a faceted one.
 
 | Rule | Do | Don't |
 |---|---|---|

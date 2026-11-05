@@ -1,6 +1,6 @@
 # Open questions (decision queue)
 
-Owner: game-director · Last updated: 2026-11-03
+Owner: game-director · Last updated: 2026-11-05
 
 Decisions that need the user. Agents add entries here instead of deciding big things themselves. **Bold** items block the most work.
 
@@ -89,3 +89,5 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-071 | Slice elite traits (3) | **Armored, hasted, explosive** (shielded later; the Shield projector covers shields in the slice) | 2026-11-03 |
 | Q-072 | Image model license | **FLUX 3 Image Klein** (FLUX Kommunity License: outputs commercial while revenue < US$5M/yr) counts as OK under Q-068 for this project. Fallback if that ever changes: FLUX.2 [klein] 4B (Apache-2.0), one config line | 2026-11-03 |
 | Q-074 | Disk for generation | Resolved: space was freed; all three assetgen stages are installed (~60 GB) with ~180 GB still free on C: | 2026-11-03 |
+| Q-075 | Model style vs. the toon shader (M1 playtest F05/C3) | "make the models more minimal, less polygons (can redo the already created ones when we do a larger batch)". New briefs and the assetgen pipeline target **fewer polygons and fewer shapes**; Bulwark, Brute and Railgun are redone in the **next larger asset batch**, not now. Follow-up: art-director (style guide, `tools/assetgen` prompts and class budgets) | 2026-11-05 |
+| Q-076 | Early-shop guarantee (M1 playtest F12/C10) | "The early shop should always have at least one weapon." Replaces the balance pass's build-set card. In data: `shop.json` `guaranteeWeaponThroughWave: 2` (shops after waves 1–2); systems-designer confirms which shops count as "early" in `docs/design/content/economy-m2.md` | 2026-11-05 |
