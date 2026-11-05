@@ -12,7 +12,7 @@ Order = dependency order. M2 is solo, but every system works for 1–4 slots (pe
 
 | # | Title | Type | Blocked by | Status |
 |---|---|---|---|---|
-| 1 | M2 content specs + M2 QA plan | HITL | — | **Specs Proposed, waiting on you** 2026-11-04 (4 strains, 20 mutations, 10 items, 6 Evolved weapons, `economy-m2.md`; QA plan not written yet) |
+| 1 | M2 content specs + M2 QA plan | HITL | — | **Specs approved** 2026-11-05 (user: strains Cryo/Myo/Volt/Neural kept; Baseline gets Adaptive Cortex; only weapons can be sold; Napalm Lance guard per slot vs T4 parents; economy kept, plus an economy simulator, Issue 18). QA plan not written yet |
 | 2 | Between-wave loop and commands | AFK | — | **Done** 2026-11-04 (`runs/` kind (`run/test-3`, `run/golden`); `RunPhase` wave → break → … → won/lost; break freezes the arena; wave-end return at 50% / heal 25% / dash reset / player shots cleared; `IBreakAction` plug-ins (`action/ready`) via `RunSession.Act`, recorded and replayed in order with console lines; 2P+ nudge (Q-051); bots ready up; golden now a 2-wave run; runner `--run`; client `--run` + greybox break panels with up/down menus; console `wave win|lose`) |
 | 3 | XP, currency, levels | AFK | 2 | **Done** 2026-11-04 (`registries/progression.json` (values from `economy-m2.md`): kill XP to every player and currency drops, both × player-count factors, elites ×3, optional per-enemy `xp`/`currency`; level curve base 86 + 22/level; odd = stat pick, even = mutation pick, queued in order; floor pickups with nearest-player magnet and `stat/pickup-range` (new role), capped at 150 by merging; wave-end pull-in split evenly; HUD level/XP/picks/currency; gold pickups; console `give xp|currency`, `level`) |
 | 4 | Stat picks + reroll | AFK | 3 | **Done** 2026-11-04 (`registries/stat-picks.json` (economy-m2.md §8: 20 cards, tiers I–III, odds by level, lean ×2); offers rolled on the player's RNG stream at break start / after a pick or reroll, oldest pick first; `action/pick`, `action/reroll-pick` with the §5 cost curve (separate per-break counters, rerolls block in `progression.json`); picks carry over; bots take card 0; break panel section with cards + reroll price) |
@@ -28,7 +28,8 @@ Order = dependency order. M2 is solo, but every system works for 1–4 slots (pe
 | 14 | Stat preview + detail toggle | AFK | 4, 8 | **Done** 2026-11-04 (`World.PreviewStats` runs the real stat evaluator on a copy of the player's modifiers; `OfferModifiers` covers stat cards, mutations, set bonuses that turn on or off and implant replaces; the break panel shows changed stats for the entry under the cursor, Y / Tab toggles every stat; items preview their modifiers; test: preview = real stats after taking the card, across seeds. Not yet: weapon, combine and fusion previews (they change weapons, not stats; ui-ux to design a weapon-DPS line)) |
 | 15 | Character restrictions in shop and offers | AFK | 5, 8 | **Done** 2026-11-04 (banned families are never stocked (absent beats greyed-out, economy-m2.md §2); buy and fusion results check `WhyCannotHold` with the reason; mutation offers carry no weapons, so nothing to block there; tested with a firearm-banned test character) |
 | 16 | Build-craft bots + batch reports | AFK | 4, 5, 8 | **Done** 2026-11-04 (`BotBreak` policies through the session: fuse known recipes, combine twins, buy (twins first, else cheapest), stat cards by `botPreference` in `stat-picks.json`, mutations toward held strains with implants into free slots (confirming replaces), ready; `run --run <id>` reports waves, level, currency left, mutations and P1 loadout per seed plus a choice-rate table (picks, buys, combines, fuses). Finding: in `run/test-3` solo bots rarely clear wave 1, so few picks show; a balance item for the M2 pass) |
-| 17 | M2 playtest | HITL | 1–16 | Not started |
+| 17 | M2 playtest | HITL | 1–16, 18 | Not started |
+| 18 | Economy simulator (expanded balance sim) | AFK | 9, 12, 16 | Not started (added 2026-11-05 at the user's request) |
 
 ---
 
@@ -543,5 +544,35 @@ An exported build of a multi-wave solo run with levels, mutations, implants, str
 ### User stories addressed
 
 - User story 50: a playtest build at the end of every milestone
+
+---
+
+## Issue 18: Economy simulator (expanded balance sim)
+
+**Type**: AFK
+**Blocked by**: Issues 9, 12, 16
+
+### Parent PRD
+
+`docs/plan/first-playable-prd.md`
+
+### What to build
+
+An economy simulator inside the headless runner, as part of an expanded balance simulator (user request 2026-11-05): whole simulated runs with the build-craft bots, recording per wave and per player the **drop rate** side (XP and currency per kill, pickups collected and missed, the wave-end split) against the **growth rate** side (shop prices and inflation, reroll and fusion costs, the XP curve), plus what each player could afford and bought. Output a CSV per run and a summary report (income vs prices per wave, level per wave, time to the first T2/T3 weapon and the first fusion, currency left unspent) so balance-analyst can tune `progression.json`, `shop.json` and `economy-m2.md` from data. Parameters can be swept from the command line (e.g. `--set currencyPerThreat=0.4..0.6`) without editing data files.
+
+### How to verify
+
+- **Manual**: `evolve-runner economy --run <id> --seeds 50 --players 1..4` writes the CSV and report; balance-analyst reads them in a `/balance-pass`.
+- **Automated**: the report is deterministic per seed; income and spend columns add up (currency earned − spent = currency left); a sweep over one parameter changes only that parameter's outputs.
+
+### Acceptance criteria
+
+- [ ] Given a run, then the report shows income, prices, levels and purchases per wave and per player.
+- [ ] Given a parameter sweep, then each value's summary is in one table, side by side.
+- [ ] Given 1–4 players, then per-player income stays comparable (the Q-052 scaling check).
+
+### User stories addressed
+
+- User story 59: headless batch runs report XP, currency, levels and pick rates
 
 ---

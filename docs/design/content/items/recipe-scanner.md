@@ -1,6 +1,6 @@
 # Item: Recipe Scanner
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Owner: systems-designer · Last updated: 2026-11-04
 
 ## Effect (player-facing text)
 Fusion fees −40%. Shows the exact fusion partner of every weapon you own.

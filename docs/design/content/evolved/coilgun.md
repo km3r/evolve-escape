@@ -1,6 +1,6 @@
 # Evolved: Coilgun
 
-Status: Proposed · Owner: systems-designer (recipe and tags; combat feel → combat-designer, Review notes) · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Owner: systems-designer (recipe and tags; combat feel → combat-designer, Review notes) · Last updated: 2026-11-04
 
 Units: 1 u = 1 m; frames at 60 fps. Numbers are ranges + intent; data holds values. Power target for every Evolved weapon: **per-wave eDPS ≈ 1.3–1.5× the stronger parent at T4, in one slot** (`weapons.md` Hybrid; `economy-m2.md` §4).
 

@@ -1,6 +1,6 @@
 # Strain: Neural (`strain:neural`)
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Owner: systems-designer · Last updated: 2026-11-04
 
 Targeting implants, reflex boosters, optic grafts. Leans **aimed play** (pillar 2: "your hands, your build"). It's the strain that pays for right-stick attention. Character lean: **Overclocked** (×2, shared with Volt); **Baseline** gets its exclusive here.
 

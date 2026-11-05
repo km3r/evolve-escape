@@ -1,6 +1,6 @@
 # Strain: Cryo-line (`strain:cryo`)
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Owner: systems-designer · Last updated: 2026-11-04
 
 Coolant, liquid nitrogen, frost. Leans **control**: spread chill, make freezes last, make frozen enemies worth hitting for the whole team. Character lean: **Cryo Failure** (offer weight ×2, `economy-m2.md` §6).
 

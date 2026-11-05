@@ -1,6 +1,6 @@
 # Strain: Myo (`strain:myo`)
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Owner: systems-designer · Last updated: 2026-11-04
 
 Muscle grafts, bone plating, tendons. Leans **tank** and `family:melee`: stand in the crowd, take the hits, hit back. Character lean: **Bulwark** (offer weight ×2).
 

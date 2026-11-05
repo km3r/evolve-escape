@@ -1,6 +1,6 @@
 # Evolved: Rot Grinder
 
-Status: Proposed · Owner: systems-designer (recipe and tags; combat feel → combat-designer, Review notes) · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Owner: systems-designer (recipe and tags; combat feel → combat-designer, Review notes) · Last updated: 2026-11-04
 
 Units, frames and power target as in `coilgun.md` (≈ 1.3–1.5× the stronger parent at T4 per wave, one slot).
 

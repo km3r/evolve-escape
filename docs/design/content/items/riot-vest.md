@@ -1,6 +1,6 @@
 # Item: Riot Vest
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Owner: systems-designer · Last updated: 2026-11-04
 
 ## Effect (player-facing text)
 +2 armor, +8 max HP.

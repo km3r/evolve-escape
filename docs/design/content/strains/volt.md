@@ -1,6 +1,6 @@
 # Strain: Volt-line (`strain:volt`)
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Owner: systems-designer · Last updated: 2026-11-04
 
 Tesla tech, stun, nerve stimulants. Leans **Shock and chains**, plus raw fire rate. Character lean: **Overclocked** (offer weight ×2, shared with Neural).
 

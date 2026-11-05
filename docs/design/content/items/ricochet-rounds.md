@@ -1,6 +1,6 @@
 # Item: Ricochet Rounds
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Owner: systems-designer · Last updated: 2026-11-04
 
 ## Effect (player-facing text)
 Your projectiles bounce once to another enemy within 4 m for 40% damage.

@@ -1,6 +1,6 @@
 # M2 economy and curves (proposal)
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Owner: systems-designer · Last updated: 2026-11-04
 
 Prices, rerolls, fees, sell value, the XP curve and the stat-pick pool for M2. Everything is a **range + intent** for `balance-analyst`; data holds the values (rule 6). Wave index `w` = 1–18 over the run (M2's test run uses the first few). Spawn budget multipliers: `difficulty.md` (biome ×1.8, slot ×1.12).
 
@@ -125,3 +125,4 @@ Team stats (Support power, Threat) stay in solo: both have solo values (`charact
 - Shop offer count 4 vs 5 at 1P.
 
 ## Review notes
+- **2026-11-05 (user, on approval):** keep this economy as the starting point, and build an **economy simulator** for balancing it, as part of an expanded balance simulator: drop rate (currency and XP per kill, pickups) vs growth rate (prices, inflation, reroll curves, XP curve), run over whole simulated runs once all the M2 pieces are in, with tooling that analyzes the data (income per wave, levels per wave, what a player can afford and when). Tracked as M2 Issue 18 (`docs/plan/issues/m2-build-craft.md`); balance-analyst owns the analysis.
