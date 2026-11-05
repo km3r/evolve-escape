@@ -111,6 +111,7 @@ public partial class Main : Node3D
         _hud.Position = new Vector2(64, 104); // below the P1 corner panel (two lines since M2)
         _panels = new PlayerPanels(this);
         _breaks = new BreakPanels(this);
+        LoadProfile();
         _breaks.Sections.Add(BreakSections.Picks);
         _breaks.Sections.Add(BreakSections.Shop);
         _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);
@@ -257,6 +258,31 @@ public partial class Main : Node3D
         }
     }
 
+    private string _profilePath = "";
+    private Evolve.Core.Profile.ProfileData _profile = new();
+
+    /// <summary>The player profile (recipe discovery, Issue 13): IDs only; removed content is skipped with a notice.</summary>
+    private void LoadProfile()
+    {
+        _profilePath = Path.Combine(ContentPaths.UserDir("profile"), "profile.json");
+        var loaded = Evolve.Core.Profile.ProfileStore.Load(_profilePath, _content);
+        _profile = loaded.Profile;
+        foreach (string notice in loaded.Notices) GD.Print("profile: " + notice);
+        BreakSections.Discovered.UnionWith(_profile.DiscoveredRecipes);
+    }
+
+    /// <summary>A fusion discovers its recipe for good (presentation-only meta, saved at once).</summary>
+    private void NoteDiscoveries(World w)
+    {
+        foreach (SimEvent e in w.Events)
+        {
+            if (e.Type != SimEventType.Fused) continue;
+            if (Evolve.Core.Runs.RecipeHints.MadeBy(_content, _content.WeaponList[e.EntityId].Id) is not RecipeDef r || !BreakSections.Discovered.Add(r.Id)) continue;
+            _profile = _profile with { DiscoveredRecipes = [.. BreakSections.Discovered.OrderBy(x => x, StringComparer.Ordinal)] };
+            if (_mode != Mode.Demo) Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile);
+        }
+    }
+
     /// <summary>Break panels (M2): joined players act through the session; the scripted demo readies up like a bot.</summary>
     private void UpdateBreak(double delta)
     {
@@ -394,6 +420,7 @@ public partial class Main : Node3D
             {
                 _session.Step(_commands);
                 _view.OnStep(_session.World);
+                NoteDiscoveries(_session.World);
             }
             catch (SimCrashException crash)
             {

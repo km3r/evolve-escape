@@ -10,6 +10,9 @@ namespace Evolve.Client;
 /// <summary>The break panel sections the game ships with (M2). Each is a <see cref="BreakSection"/> added to <see cref="BreakPanels"/>.</summary>
 public static class BreakSections
 {
+    /// <summary>Recipes this profile has discovered (hints show exact partners for these).</summary>
+    public static HashSet<string> Discovered { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Level-up picks (Issue 4): the oldest pending pick's cards and a reroll.</summary>
     public static void Picks(World w, int slot, List<BreakEntry> entries)
     {
@@ -69,6 +72,13 @@ public static class BreakSections
         }
         int cost = w.ShopRerollCost(slot);
         entries.Add(new BreakEntry($"   Reroll shop ($ {cost})", new BreakCommand(slot, "action/reroll-shop"), w.Currency(slot) >= cost));
+        // Recipe hints (Issue 13), one per owned weapon that has partners.
+        for (int i = 0; i < w.WeaponCount(slot); i++)
+        {
+            string id = w.Content.WeaponList[w.WeaponAt(slot, i).Weapon].Id;
+            foreach (string hint in Evolve.Core.Runs.RecipeHints.For(w.Content, id, Discovered))
+                entries.Add(new BreakEntry($"   {w.Content.Weapon(id).Display}: {hint}"));
+        }
         // Fusion (Issue 11): every owned pair with a recipe.
         for (int a = 0; a < w.WeaponCount(slot); a++)
             for (int b = a + 1; b < w.WeaponCount(slot); b++)
