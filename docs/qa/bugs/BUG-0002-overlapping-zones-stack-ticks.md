@@ -1,7 +1,7 @@
 # BUG-0002: Overlapping clouds/pools from one weapon copy each tick the same enemy
 
 Severity: S2 major (balance: Spore Pod ≈2× its spec eDPS in packs)
-Status: Open
+Status: Fixed (742ac53); verified by qa-lead 2026-11-04: 384/384 sim tests pass, including the Bug0002 test (3 clouds from one copy = 2 hits over 2 intervals, two copies = twice that); golden PASS (A17B7AAFB5CAF894)
 Found: 2026-11-04 (balance pass, `docs/balance/2026-11-04-m1-playtest.md`) · Build/version: main @ f944f65, content B827B8E5FBD2AD43 · Frequency: always when 2+ zones from one copy overlap
 
 ## Setup
