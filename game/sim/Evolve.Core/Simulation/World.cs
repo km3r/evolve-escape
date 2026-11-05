@@ -1390,8 +1390,11 @@ public sealed partial class World
     private void TickZones()
     {
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
-        foreach (ZoneState z in _zones)
+        // By index over this tick's zones: a kill or status inside the loop can add a zone (a frost patch); it starts next tick.
+        int zoneCount = _zones.Count;
+        for (int zi = 0; zi < zoneCount && zi < _zones.Count; zi++)
         {
+            ZoneState z = _zones[zi];
             if (z.Hostile)
             {
                 for (int p = 0; p < SimConstants.MaxPlayers; p++)
