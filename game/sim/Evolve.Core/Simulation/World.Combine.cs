@@ -40,6 +40,7 @@ public sealed partial class World
         a.Cooldown = 0f;
         _loadout[slot][index] = a;
         _loadout[slot].RemoveAt(j);
+        RefreshCountModifiers(slot);
         return ActionResult.Done;
     }
 }

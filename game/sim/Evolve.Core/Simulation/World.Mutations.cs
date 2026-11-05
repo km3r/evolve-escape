@@ -38,6 +38,7 @@ public sealed partial class World
             RebuildFills(slot);
         }
         RefreshSetBonuses(slot);
+        RefreshCountModifiers(slot);
     }
 
     /// <summary>Rebuild the player's effective weapon tags from the ranked fill sources.</summary>

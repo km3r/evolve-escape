@@ -162,11 +162,12 @@ public class StatsTests
                 PlayerCount = 1,
                 PlayerWeapons = ["weapon/security-smg"],
                 PlayerItems = [items],
-                Enemies = [new EnemySpawn("enemy/crawler", 5f, 0f)],
+                Enemies = [new EnemySpawn("enemy/brute", 5f, 0f)], // enough HP that +10% firearm damage saves shots
                 Seed = 3,
             });
+            world.SetGodMode(0, true);
             var idle = new PlayerCommand[SimConstants.MaxPlayers];
-            for (int t = 0; t < 600; t++)
+            for (int t = 0; t < 2400; t++)
             {
                 world.Step(idle);
                 if (world.Events.Any(e => e.Type == SimEventType.Kill)) return world.Tick;

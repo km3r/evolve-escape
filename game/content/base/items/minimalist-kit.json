@@ -1,0 +1,17 @@
+{
+  "id": "item/minimalist-kit",
+  "display": "Minimalist Kit",
+  "description": "+10% damage for each empty weapon slot.",
+  "tags": [],
+  "price": 47,
+  "unique": true,
+  "countModifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "valuePer": 0.1,
+      "count": "count/empty-weapon-slots"
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/minimalist-kit.md (Approved 2026-11-05)."
+}

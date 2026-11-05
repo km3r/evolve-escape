@@ -1,0 +1,15 @@
+{
+  "id": "item/power-cell",
+  "display": "Power Cell",
+  "description": "Tech weapons deal +10% damage.",
+  "tags": [],
+  "price": 21,
+  "modifiers": [
+    {
+      "stat": "stat/tech-damage",
+      "op": "flat",
+      "value": 0.1
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/power-cell.md (Approved 2026-11-05)."
+}

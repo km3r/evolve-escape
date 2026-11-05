@@ -1,0 +1,31 @@
+{
+  "id": "item/ricochet-rounds",
+  "display": "Ricochet Rounds",
+  "description": "Your projectiles bounce once to another enemy within 4 m for 40% damage.",
+  "tags": [],
+  "price": 65,
+  "unique": true,
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "source": {
+          "all": [
+            "delivery:projectile"
+          ],
+          "none": [
+            "delivery:area"
+          ]
+        }
+      },
+      "do": [
+        {
+          "verb": "verb/bounce-hit",
+          "range": 4,
+          "damageShare": 0.4
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/ricochet-rounds.md (Approved 2026-11-05)."
+}

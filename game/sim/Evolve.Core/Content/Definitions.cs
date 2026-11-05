@@ -163,6 +163,8 @@ public enum StatRole
     DashCooldownReduction,
     /// <summary>Scales the currency pickup's collect and magnet radius (M2 Issue 3).</summary>
     PickupRange,
+    /// <summary>Fusion fee discount (negative = cheaper; the fee floors at 25%, M2 Issue 9).</summary>
+    FusionFee,
 }
 
 /// <summary><c>registries/stats.json</c>.</summary>
@@ -216,6 +218,21 @@ public sealed record ModifierDef
     public TagFilterDef? Filter { get; init; }
 }
 
+/// <summary>
+/// A modifier that scales with a live count: <c>valuePer × count</c>, recomputed whenever the count can change. The
+/// count is a source registered by ID in <c>World.CountSources</c> (<c>count/empty-weapon-slots</c>, <c>count/strains-held</c>).
+/// </summary>
+public sealed record CountModifierDef
+{
+    public required string Stat { get; init; }
+    public ModifierOp Op { get; init; } = ModifierOp.Flat;
+    public required float ValuePer { get; init; }
+    public required string Count { get; init; }
+    /// <summary>Cap on the count (0 = none).</summary>
+    public int Max { get; init; }
+    public TagFilterDef? Filter { get; init; }
+}
+
 public sealed record TagFilterDef
 {
     public string[] All { get; init; } = [];
@@ -234,6 +251,12 @@ public sealed record ItemDef
     public ModifierDef[] Modifiers { get; init; } = [];
     /// <summary>Effects (ADR-0003 §4): trigger → verbs. They run for every hit and kill of the player holding the item.</summary>
     public EffectDef[] Effects { get; init; } = [];
+    /// <summary>Offered once: never stocked again after the player owns it (rule items, items/*.md).</summary>
+    public bool Unique { get; init; }
+    /// <summary>Modifiers that scale with a live count (M2: "+10% damage per empty weapon slot").</summary>
+    public CountModifierDef[] CountModifiers { get; init; } = [];
+    /// <summary>Recipe hints show the exact partner and result for the player's weapons, this run (Recipe Scanner).</summary>
+    public bool RevealsRecipes { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -287,6 +310,8 @@ public sealed record MutationDef
     public string[] Tags { get; init; } = [];
     public ModifierDef[] Modifiers { get; init; } = [];
     public EffectDef[] Effects { get; init; } = [];
+    /// <summary>Modifiers that scale with a live count (Adaptive Cortex: per strain held).</summary>
+    public CountModifierDef[] CountModifiers { get; init; } = [];
     /// <summary>An element fill for element-less weapons matching the filter (progression.md §3.3).</summary>
     public ElementFillDef? Fill { get; init; }
     /// <summary>Only this character is offered it (and with a higher weight).</summary>
@@ -477,6 +502,8 @@ public sealed record EffectConditionDef
     /// Unique aimed effects (mark, charge) use <c>"aimed": true</c>, so they don't trigger on the −55% fallback.
     /// </summary>
     public bool? Aimed { get; init; }
+    /// <summary>Only for events whose source weapon's tags match (e.g. projectile weapons for Ricochet Rounds).</summary>
+    public TagFilterDef? Source { get; init; }
 }
 
 /// <summary>

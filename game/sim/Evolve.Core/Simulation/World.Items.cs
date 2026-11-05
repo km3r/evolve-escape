@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using Evolve.Core.Content;
+using Evolve.Core.Effects;
+
+namespace Evolve.Core.Simulation;
+
+/// <summary>
+/// Items and count modifiers (M2 Issue 9; items/*.md, interactions.md §10.5): owned items (unique ones are offered
+/// once), modifiers that scale with a live count ("+10% damage per empty weapon slot"), the fusion-fee stat, the
+/// recipe reveal, and the player-side hooks rule items use (wave-end currency, bounce hits).
+/// </summary>
+public sealed partial class World
+{
+    /// <summary>Count sources by ID: what a <c>perCount</c> modifier multiplies by. New counts register here.</summary>
+    public static readonly IReadOnlyDictionary<string, Func<World, int, int>> CountSources = new Dictionary<string, Func<World, int, int>>
+    {
+        // Empty weapon slots (Minimalist Kit); at most slots − 1, since you always hold a weapon.
+        ["count/empty-weapon-slots"] = (w, p) => Math.Clamp(w._weaponSlots[p] - w._loadout[p].Count, 0, Math.Max(0, w._weaponSlots[p] - 1)),
+        // Distinct strains with at least one held mutation (Adaptive Cortex Serum).
+        ["count/strains-held"] = (w, p) =>
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in w._mutations[p]) seen.Add(w._content.Mutation(id).Strain);
+            return seen.Count;
+        },
+    };
+
+    private readonly List<string>[] _ownedItems = [[], [], [], []];
+    private readonly List<ModifierDef>[] _countMods = [[], [], [], []];
+
+    /// <summary>The player's items in purchase order.</summary>
+    public IReadOnlyList<string> Items(int slot) => _ownedItems[slot];
+
+    /// <summary>True if an owned item reveals exact fusion partners for the player's weapons (Recipe Scanner).</summary>
+    public bool RevealsRecipes(int slot)
+    {
+        foreach (string id in _ownedItems[slot])
+            if (_content.Item(id).RevealsRecipes) return true;
+        return false;
+    }
+
+    /// <summary>Recompute the modifiers that scale with a live count, from the player's items and mutations.</summary>
+    internal void RefreshCountModifiers(int slot)
+    {
+        foreach (ModifierDef m in _countMods[slot]) _modifiers[slot].Remove(m);
+        _countMods[slot].Clear();
+        void Add(CountModifierDef[] defs)
+        {
+            foreach (CountModifierDef c in defs)
+            {
+                int n = CountSources.TryGetValue(c.Count, out var source) ? source(this, slot) : 0;
+                if (c.Max > 0) n = Math.Min(n, c.Max);
+                if (n <= 0) continue;
+                var mod = new ModifierDef { Stat = c.Stat, Op = c.Op, Value = c.ValuePer * n, Filter = c.Filter };
+                _countMods[slot].Add(mod);
+                _modifiers[slot].Add(mod);
+            }
+        }
+        foreach (string id in _ownedItems[slot]) Add(_content.Item(id).CountModifiers);
+        foreach (string id in _mutations[slot]) Add(_content.Mutation(id).CountModifiers);
+    }
+
+    /// <summary>Wave end, step 5 (core-loop.md): <c>trigger:on-wave-end</c> effects for every player, resolved now.</summary>
+    private void RaiseWaveEndEffects()
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_active[p]) _queue.RaiseRoot(new EffectEvent(EngineTags.OnWaveEnd, 0, p, -1, -1, _x[p], _y[p], 0f, 1f));
+        _queue.Process(_runner.Handle); // the break is frozen, so resolve them before it opens
+    }
+
+    /// <summary>A bounce (Ricochet Rounds): a follow-up hit on the nearest other enemy within range of the event's target.</summary>
+    internal bool BounceHit(in EffectEvent cause, float range, float share)
+    {
+        if (!_enemyIndexById.TryGetValue(cause.Target, out int from)) return false;
+        EnemyState src = _enemies[from];
+        int best = -1;
+        float bestD2 = range * range;
+        for (int i = 0; i < _enemies.Count; i++)
+        {
+            EnemyState e = _enemies[i];
+            if (e.Dead || e.Id == src.Id) continue;
+            float dx = e.X - src.X, dy = e.Y - src.Y, d2 = dx * dx + dy * dy;
+            if (d2 <= bestD2 && _arena.ShotClear(src.X, src.Y, e.X, e.Y))
+            {
+                bestD2 = d2;
+                best = i;
+            }
+        }
+        if (best < 0) return false;
+        EnemyState to = _enemies[best];
+        int status = -1;
+        if (cause.Source >= 0 && cause.Weapon >= 0 && WeaponElement(cause.Source, cause.Weapon) is ElementDef { Status: string st }) status = _content.StatusIndex(st);
+        _queue.RaiseFollowUp(cause, cause with
+        {
+            Target = to.Id, X = to.X, Y = to.Y, Amount = cause.Amount * share, ProcCoefficient = cause.ProcCoefficient * 0.5f,
+            FollowUpDamage = cause.Amount * share, FollowUpStatus = status,
+        });
+        _events.Add(new SimEvent(SimEventType.Attack, cause.Source, to.Id, src.X, src.Y, 0f, cause.Weapon, to.X, to.Y));
+        return true;
+    }
+
+    private void MixItemHash(ref ulong h)
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            StateHash.Mix(ref h, _ownedItems[p].Count);
+            foreach (string id in _ownedItems[p]) StateHash.Mix(ref h, id);
+        }
+    }
+}

@@ -109,6 +109,7 @@ public sealed partial class World
             _dashCooldown[p] = 0; // dash ready, i-frames end (core-loop.md "What stops at wave end")
             _iframes[p] = 0;
         }
+        RaiseWaveEndEffects(); // step 5: on-wave-end effects (Lockbox interest)
         _phase = _waveIndex + 1 < _run.Waves.Length ? RunPhase.Break : RunPhase.Won;
         if (_phase == RunPhase.Break)
         {

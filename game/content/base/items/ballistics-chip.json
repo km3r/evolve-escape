@@ -1,11 +1,15 @@
 {
   "id": "item/ballistics-chip",
   "display": "Ballistics Chip",
-  "description": "+20% damage with firearms. +10% firearm attack speed.",
+  "description": "Firearms deal +10% damage.",
   "tags": [],
-  "price": 16,
+  "price": 21,
   "modifiers": [
-    { "stat": "stat/damage", "op": "increased", "value": 0.20, "filter": { "all": ["family:firearm"] } },
-    { "stat": "stat/attack-speed", "op": "flat", "value": 0.10, "filter": { "all": ["family:firearm"] } }
-  ]
+    {
+      "stat": "stat/firearm-damage",
+      "op": "flat",
+      "value": 0.1
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/ballistics-chip.md (Approved 2026-11-05)."
 }

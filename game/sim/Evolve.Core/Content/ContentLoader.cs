@@ -806,7 +806,10 @@ public static class ContentLoader
                 if (ctx.Report.ErrorCount != before) ok = false;
                 calls.Add(new CompiledVerbCall(verb, parameters));
             }
-            if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray(), aimedOnly));
+            if (fx.If?.Source is TagFilterDef sf)
+                foreach (string t in sf.All.Concat(sf.Any).Concat(sf.None))
+                    if (!ctx.Tags.Contains(t)) { ctx.Report.Error(file, $"{field}.if.source", $"unknown tag '{t}'"); ok = false; }
+            if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray(), aimedOnly, fx.If?.Source));
         }
         return result.ToArray();
     }
@@ -862,6 +865,17 @@ public static class ContentLoader
         ValidateTags(item.Tags, file, tags, report);
         if (item.Price < 0) report.Error(file, "price", "must be >= 0");
         ValidateModifiers(item.Modifiers, "modifiers", file, tags, stats, report);
+        ValidateCountModifiers(item.CountModifiers, file, stats, report);
+    }
+
+    private static void ValidateCountModifiers(CountModifierDef[] mods, string file, Stats.StatRegistry stats, ValidationReport report)
+    {
+        for (int i = 0; i < mods.Length; i++)
+        {
+            if (!stats.Contains(mods[i].Stat)) report.Error(file, $"countModifiers[{i}].stat", $"unknown stat '{mods[i].Stat}'");
+            if (!World.CountSources.ContainsKey(mods[i].Count))
+                report.Error(file, $"countModifiers[{i}].count", $"unknown count '{mods[i].Count}' (known: {string.Join(", ", World.CountSources.Keys)})");
+        }
     }
 
     private static void ValidateProgression(ProgressionRulesDef r, string file, ValidationReport report)
@@ -908,6 +922,7 @@ public static class ContentLoader
             report.Error(file, "slot", "an implant needs a slot: tag (slot:head, slot:arms, slot:torso, slot:legs)");
         if (m.Kind == MutationKind.Serum && m.Slot != null) report.Error(file, "slot", "serums have no body slot");
         ValidateModifiers(m.Modifiers, "modifiers", file, tags, stats, report);
+        ValidateCountModifiers(m.CountModifiers, file, stats, report);
         if (m.Fill != null && (!m.Fill.Element.StartsWith("element:", StringComparison.Ordinal) || !tags.Contains(m.Fill.Element)))
             report.Error(file, "fill.element", $"'{m.Fill.Element}' is not an element tag");
         if (m.Exclusive != null && !characters.ContainsKey(m.Exclusive)) report.Error(file, "exclusive", $"unknown character '{m.Exclusive}'");

@@ -349,6 +349,7 @@ public sealed partial class World
         if (!_active[slot]) throw new ArgumentException($"slot {slot} is not active", nameof(slot));
         if (_loadout[slot].Count >= _weaponSlots[slot] || WhyCannotHold(slot, weaponId) != null) return false;
         _loadout[slot].Add(new WeaponSlot { Weapon = _content.WeaponIndex(weaponId), AimX = 0f, AimY = 1f, Tier = Math.Clamp(tier, 1, 4), LockTarget = -1 });
+        RefreshCountModifiers(slot);
         return true;
     }
 
@@ -357,6 +358,7 @@ public sealed partial class World
     {
         if (index < 0 || index >= _loadout[slot].Count) return false;
         _loadout[slot].RemoveAt(index);
+        RefreshCountModifiers(slot);
         return true;
     }
 
@@ -534,8 +536,10 @@ public sealed partial class World
     public void GiveItem(int slot, string itemId)
     {
         ItemDef item = _content.Item(itemId);
+        _ownedItems[slot].Add(item.Id);
         _modifiers[slot].AddRange(item.Modifiers);
         _itemEffects[slot].AddRange(_content.ItemEffects(itemId));
+        RefreshCountModifiers(slot);
     }
 
     /// <summary>Mark a player out (or back in). Revives arrive in M5; tests and the debug console use this.</summary>
@@ -2721,6 +2725,7 @@ public sealed partial class World
         MixShopHash(ref h);
         MixImplantHash(ref h);
         MixStrainHash(ref h);
+        MixItemHash(ref h);
         return h;
     }
 
@@ -3205,6 +3210,15 @@ public sealed partial class World
 
         public int PlayerLevel(int slot) => slot >= 0 && slot < SimConstants.MaxPlayers ? _world._level[slot] : 0;
 
+        public int PlayerCurrency(int slot) => slot >= 0 && slot < SimConstants.MaxPlayers ? _world._currency[slot] : 0;
+
+        public void GrantCurrency(int slot, int amount)
+        {
+            if (slot >= 0 && slot < SimConstants.MaxPlayers && _world._active[slot]) _world.AddCurrency(slot, amount);
+        }
+
+        public bool BounceHit(float range, float share) => _world.BounceHit(_current, range, share);
+
         public int DamageArea(float x, float y, float radius, float damage, string[] tags, string? statusId) =>
             _world.DamageArea(_current, x, y, radius, damage, tags, statusId);
 
@@ -3230,6 +3244,7 @@ public sealed partial class World
                 if (!string.Equals(fx.Trigger, ev.Trigger, StringComparison.Ordinal)) continue;
                 if (EffectChain.Contains(ev.Chain, fx.Key)) continue; // no self-trigger
                 if (fx.Aimed is bool needAimed && needAimed != ev.Aimed) continue; // aimed-only (or fallback-only) effects
+                if (fx.SourceFilter != null && (ev.Weapon < 0 || !Stats.TagFilter.Matches(fx.SourceFilter, _world.EffectiveTags(ev.Source, ev.Weapon), out _))) continue;
                 float chance = fx.Chance;
                 if (ev.Trigger == Triggers.OnHit) chance *= ev.ProcCoefficient; // proc coefficient scales on-hit chances
                 if (chance <= 0f) continue;

@@ -27,6 +27,7 @@
     { "id": "stat/dash-cooldown", "display": "Dash cooldown reduction", "format": "percent", "default": 0, "min": 0, "max": 0.75, "stacking": "diminishing", "group": "utility", "order": 31, "role": "dashCooldownReduction" },
     { "id": "stat/luck", "display": "Luck", "format": "flat", "default": 0, "min": -100, "max": 1000, "group": "utility", "order": 32 },
     { "id": "stat/pickup-range", "display": "Pickup range", "format": "percent", "default": 0, "min": 0, "max": 5, "group": "utility", "order": 33, "role": "pickupRange" },
+    { "id": "stat/fusion-fee", "display": "Fusion fee", "format": "percent", "default": 0, "min": -0.75, "max": 2, "group": "utility", "order": 34, "role": "fusionFee" },
 
     { "id": "stat/support-power", "display": "Support power", "format": "percent", "default": 0, "min": 0, "max": 10, "group": "team", "order": 40 },
     { "id": "stat/threat", "display": "Threat", "format": "flat", "default": 0, "min": 0, "max": 1000, "group": "team", "order": 41, "role": "threat" }

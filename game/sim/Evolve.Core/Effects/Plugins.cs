@@ -104,6 +104,15 @@ public interface IEffectContext
     /// </summary>
     int DamageArea(float x, float y, float radius, float damage, string[] tags, string? statusId);
 
+    /// <summary>A player's currency (M2 items).</summary>
+    int PlayerCurrency(int slot);
+
+    /// <summary>Give a player currency (Lockbox interest). Fixed rewards: not scaled by player count.</summary>
+    void GrantCurrency(int slot, int amount);
+
+    /// <summary>A follow-up hit on the nearest other enemy near the event's target, for a share of the event's damage (Ricochet Rounds).</summary>
+    bool BounceHit(float range, float share);
+
     /// <summary>A timed, stacking stat modifier on a player (refreshes all stacks); buffs with one key stack together.</summary>
     void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks);
 
@@ -204,6 +213,8 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new ApplyStatusVerb());
         registry.AddVerb(new Verbs.AreaDamageVerb());
         registry.AddVerb(new Verbs.BuffVerb());
+        registry.AddVerb(new Verbs.GrantCurrencyVerb());
+        registry.AddVerb(new Verbs.BounceHitVerb());
         registry.AddObjective(new SurviveObjective());
         registry.AddStatusLogic(new FreezeLogic());
         registry.AddStatusLogic(new ChainLogic());

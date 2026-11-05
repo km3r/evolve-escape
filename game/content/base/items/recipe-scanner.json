@@ -1,0 +1,17 @@
+{
+  "id": "item/recipe-scanner",
+  "display": "Recipe Scanner",
+  "description": "Fusion fees -40%. Shows the exact fusion partner of every weapon you own.",
+  "tags": [],
+  "price": 37,
+  "modifiers": [
+    {
+      "stat": "stat/fusion-fee",
+      "op": "flat",
+      "value": -0.4
+    }
+  ],
+  "unique": true,
+  "revealsRecipes": true,
+  "notes": "Spec: docs/design/content/items/recipe-scanner.md (Approved 2026-11-05)."
+}

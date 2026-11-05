@@ -60,6 +60,13 @@ public static class BreakSections
         entries.Add(new BreakEntry(""));
     }
 
+    private static HashSet<string> AllRecipes(ContentSet c)
+    {
+        var all = new HashSet<string>(Discovered, StringComparer.Ordinal);
+        foreach (RecipeDef r in c.RecipeList) all.Add(r.Id);
+        return all;
+    }
+
     /// <summary>The shop (Issue 8): cards to buy (X / L locks), your weapons to sell, and a reroll.</summary>
     public static void Shop(World w, int slot, List<BreakEntry> entries)
     {
@@ -84,7 +91,8 @@ public static class BreakSections
         for (int i = 0; i < w.WeaponCount(slot); i++)
         {
             string id = w.Content.WeaponList[w.WeaponAt(slot, i).Weapon].Id;
-            foreach (string hint in Evolve.Core.Runs.RecipeHints.For(w.Content, id, Discovered))
+            IReadOnlyCollection<string> known = w.RevealsRecipes(slot) ? AllRecipes(w.Content) : Discovered; // Recipe Scanner: exact, this run
+            foreach (string hint in Evolve.Core.Runs.RecipeHints.For(w.Content, id, known))
                 entries.Add(new BreakEntry($"   {w.Content.Weapon(id).Display}: {hint}"));
         }
         // Fusion (Issue 11): every owned pair with a recipe.

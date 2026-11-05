@@ -68,6 +68,7 @@ public sealed partial class World
         if (_fills[slot].RemoveAll(f => f.Source == mutationId) > 0) RebuildFills(slot); // §3.3 rule 4: re-check the rest
         EndBuffs(slot, mutationId);
         RefreshSetBonuses(slot);
+        RefreshCountModifiers(slot);
         _hp[slot] = MathF.Min(_hp[slot], MaxHp(slot)); // clamps down, never up (no free heal)
         return true;
     }

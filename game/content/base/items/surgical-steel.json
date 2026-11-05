@@ -1,0 +1,20 @@
+{
+  "id": "item/surgical-steel",
+  "display": "Surgical Steel",
+  "description": "Melee weapons deal +10% damage. +1 armor.",
+  "tags": [],
+  "price": 23,
+  "modifiers": [
+    {
+      "stat": "stat/melee-damage",
+      "op": "flat",
+      "value": 0.1
+    },
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 1
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/surgical-steel.md (Approved 2026-11-05)."
+}

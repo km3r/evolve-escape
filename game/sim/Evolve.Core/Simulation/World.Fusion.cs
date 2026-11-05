@@ -21,7 +21,9 @@ public sealed partial class World
     /// <summary>The fusion fee now, after the player's discounts (floored at a share of the full fee).</summary>
     public int FusionFee(int slot)
     {
-        return Inflate(ShopRules.FusionFee);
+        // Discounts (Recipe Scanner, special shops) sum in stat/fusion-fee; the fee never drops below a quarter (economy-m2.md §4).
+        float discount = _content.Stats.ByRole(StatRole.FusionFee) is StatDef s ? PlayerStat(slot, s).Value : 0f;
+        return Inflate(ShopRules.FusionFee * MathF.Max(0.25f, 1f + discount));
     }
 
     /// <summary>What fusing pays back for parents above tier 2: a share of (sell value − a tier-2 sell value) each.</summary>
@@ -50,6 +52,7 @@ public sealed partial class World
         int keep = Math.Min(a, b), drop = Math.Max(a, b);
         _loadout[slot][keep] = new WeaponSlot { Weapon = _content.WeaponIndex(recipe.Result), AimX = 0f, AimY = 1f, Tier = 1, LockTarget = -1 };
         _loadout[slot].RemoveAt(drop);
+        RefreshCountModifiers(slot);
         _events.Add(new SimEvent(SimEventType.Fused, slot, _content.WeaponIndex(recipe.Result), _x[slot], _y[slot], 0f));
         return ActionResult.Done;
     }

@@ -66,6 +66,7 @@ public sealed partial class World
         if (_loadout[slot].Count == 1) return ActionResult.Fail("you need at least one weapon");
         int value = SellValue(slot, weaponIndex);
         _loadout[slot].RemoveAt(weaponIndex);
+        RefreshCountModifiers(slot);
         _currency[slot] += value;
         return ActionResult.Done;
     }
@@ -104,7 +105,7 @@ public sealed partial class World
             if (PriceWave >= t.FromWave) odds = t.Weights;
         var items = new List<ItemDef>();
         foreach (ItemDef item in _content.ItemList)
-            if (item.Price > 0) items.Add(item);
+            if (item.Price > 0 && !(item.Unique && _ownedItems[slot].Contains(item.Id))) items.Add(item); // unique items: offered once
         var weapons = new List<WeaponDef>();
         foreach (WeaponDef wd in _content.WeaponList)
             if (wd.InShop && !IsEvolved(_content.WeaponIndex(wd.Id)) && WhyCannotHold(slot, wd.Id) == null) weapons.Add(wd); // banned families aren't rolled (economy-m2.md §2)
