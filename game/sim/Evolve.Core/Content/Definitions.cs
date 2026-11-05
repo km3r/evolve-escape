@@ -243,6 +243,32 @@ public sealed record ItemDef
 public enum MutationKind { Serum, Implant }
 
 /// <summary>
+/// <c>strains/&lt;name&gt;.json</c> (progression.md §3.5): a mutation family with set bonuses at 2 and 3 mutations. A bonus
+/// is modifiers and effects like an item's; it turns on at its count and off when the count drops (implant replace).
+/// </summary>
+public sealed record StrainDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The <c>strain:</c> tag its mutations carry.</summary>
+    public required string Tag { get; init; }
+    public SetBonusDef[] Sets { get; init; } = [];
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record SetBonusDef
+{
+    /// <summary>Mutations of the strain needed (2 or 3).</summary>
+    public required int Count { get; init; }
+    public string Description { get; init; } = "";
+    public ModifierDef[] Modifiers { get; init; } = [];
+    public EffectDef[] Effects { get; init; } = [];
+    /// <summary>True while the bonus is described but not yet built (it does nothing in play).</summary>
+    public bool Pending { get; init; }
+}
+
+/// <summary>
 /// <c>mutations/&lt;name&gt;.json</c> (progression.md §3): a serum (stacks without limit) or an implant (one per body
 /// slot, Issue 6). Every mutation has exactly one strain. Effects use the item effect model.
 /// </summary>

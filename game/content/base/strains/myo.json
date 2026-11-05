@@ -1,0 +1,24 @@
+{
+  "id": "strain/myo",
+  "display": "Myo",
+  "tag": "strain:myo",
+  "sets": [
+    {
+      "count": 2,
+      "description": "+4 armor.",
+      "modifiers": [
+        {
+          "stat": "stat/armor",
+          "op": "flat",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "description": "Taking a hit releases a shockwave (once every 1.5 s).",
+      "pending": true
+    }
+  ],
+  "notes": "Spec: docs/design/content/strains/myo.md (Proposed). Pending bonuses need engine pieces listed in interactions.md \u00a710.5."
+}

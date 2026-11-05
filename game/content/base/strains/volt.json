@@ -1,0 +1,18 @@
+{
+  "id": "strain/volt",
+  "display": "Volt",
+  "tag": "strain:volt",
+  "sets": [
+    {
+      "count": 2,
+      "description": "Your jolt chains jump to 1 more enemy.",
+      "pending": true
+    },
+    {
+      "count": 3,
+      "description": "Your chain jumps can trigger reactions.",
+      "pending": true
+    }
+  ],
+  "notes": "Spec: docs/design/content/strains/volt.md (Proposed). Pending bonuses need engine pieces listed in interactions.md \u00a710.5."
+}

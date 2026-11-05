@@ -46,6 +46,7 @@ public static class ContentLoader
         ["elite-traits"] = "elite-trait",
         ["runs"] = "run",
         ["mutations"] = "mutation",
+        ["strains"] = "strain",
     };
 
     /// <summary>Stat roles the damage formula can't work without.</summary>
@@ -87,6 +88,8 @@ public static class ContentLoader
         var traitFiles = new Dictionary<string, string>();
         var runs = new SortedDictionary<string, RunDef>(StringComparer.Ordinal);
         var runFiles = new Dictionary<string, string>();
+        var strains = new SortedDictionary<string, StrainDef>(StringComparer.Ordinal);
+        var strainFiles = new Dictionary<string, string>();
         var mutations = new SortedDictionary<string, MutationDef>(StringComparer.Ordinal);
         var mutationFiles = new Dictionary<string, string>();
         var statDefs = new List<(StatDef Stat, string File)>();
@@ -253,6 +256,9 @@ public static class ContentLoader
                         case "run":
                             AddItem(Read<RunDef>(file, root, report), r => r.Id, r => r.Override, expectedId, rel, runs, runFiles, report);
                             break;
+                        case "strain":
+                            AddItem(Read<StrainDef>(file, root, report), s => s.Id, s => s.Override, expectedId, rel, strains, strainFiles, report);
+                            break;
                         case "mutation":
                             AddItem(Read<MutationDef>(file, root, report), m => m.Id, m => m.Override, expectedId, rel, mutations, mutationFiles, report);
                             break;
@@ -319,6 +325,20 @@ public static class ContentLoader
             ValidateMutation(m, mutationFiles[m.Id], tags, stats, characters, report);
             mutationEffects[m.Id] = CompileEffects(m.Effects, m.Id, mutationFiles[m.Id], effectCtx, ref nextEffectKey);
         }
+        var setEffects = new Dictionary<string, CompiledEffect[]>();
+        foreach (StrainDef st in strains.Values)
+        {
+            string sf = strainFiles[st.Id];
+            if (!st.Tag.StartsWith("strain:", StringComparison.Ordinal) || !tags.Contains(st.Tag)) report.Error(sf, "tag", $"'{st.Tag}' is not a strain tag");
+            if (strains.Values.Count(o => o.Tag == st.Tag) > 1) report.Error(sf, "tag", $"another strain already uses '{st.Tag}'");
+            for (int i = 0; i < st.Sets.Length; i++)
+            {
+                SetBonusDef bonus = st.Sets[i];
+                if (bonus.Count < 2) report.Error(sf, $"sets[{i}].count", "must be >= 2");
+                ValidateModifiers(bonus.Modifiers, $"sets[{i}].modifiers", sf, tags, stats, report);
+                setEffects[$"{st.Id}#{bonus.Count}"] = CompileEffects(bonus.Effects, $"{st.Id}#{bonus.Count}", sf, effectCtx, ref nextEffectKey);
+            }
+        }
         foreach (CharacterDef c in characters.Values)
             foreach (string s in c.StrainLean)
                 if (!s.StartsWith("strain:", StringComparison.Ordinal) || !tags.Contains(s)) report.Error(characterFiles[c.Id], "strainLean", $"'{s}' is not a strain tag");
@@ -335,6 +355,7 @@ public static class ContentLoader
         set.SetStatPicks(statPicks);
         set.SetShop(shop);
         set.SetMutations(mutations.Values.ToArray(), mutationEffects);
+        set.SetStrains(strains.Values.ToArray(), setEffects);
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);

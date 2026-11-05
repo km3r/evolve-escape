@@ -37,6 +37,7 @@ public sealed partial class World
             _fills[slot].Add(new FillSource(m.Id, m.Fill.Element, m.Fill.Filter));
             RebuildFills(slot);
         }
+        RefreshSetBonuses(slot);
     }
 
     /// <summary>Rebuild the player's effective weapon tags from the ranked fill sources.</summary>

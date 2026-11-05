@@ -1,0 +1,24 @@
+{
+  "id": "strain/cryo",
+  "display": "Cryo",
+  "tag": "strain:cryo",
+  "sets": [
+    {
+      "count": 2,
+      "description": "Freezes you cause last 30% longer.",
+      "modifiers": [
+        {
+          "stat": "stat/freeze-duration",
+          "op": "flat",
+          "value": 0.3
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "description": "Enemies you freeze become Brittle (+20% damage taken).",
+      "pending": true
+    }
+  ],
+  "notes": "Spec: docs/design/content/strains/cryo.md (Proposed). Pending bonuses need engine pieces listed in interactions.md \u00a710.5."
+}

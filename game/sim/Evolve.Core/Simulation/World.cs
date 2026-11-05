@@ -2634,6 +2634,7 @@ public sealed partial class World
         MixMutationHash(ref h);
         MixShopHash(ref h);
         MixImplantHash(ref h);
+        MixStrainHash(ref h);
         return h;
     }
 

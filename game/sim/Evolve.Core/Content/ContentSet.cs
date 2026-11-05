@@ -159,6 +159,23 @@ public sealed class ContentSet
         _allIds.UnionWith(mutations.Select(m => m.Id));
     }
 
+    private Dictionary<string, StrainDef> _strainByTag = [];
+    private Dictionary<string, CompiledEffect[]> _setEffects = [];
+
+    internal void SetStrains(StrainDef[] strains, Dictionary<string, CompiledEffect[]> setEffects)
+    {
+        StrainList = strains;
+        _strainByTag = strains.ToDictionary(s => s.Tag);
+        _setEffects = setEffects;
+        _allIds.UnionWith(strains.Select(s => s.Id));
+    }
+
+    /// <summary>Every strain, sorted by ID (M2).</summary>
+    public IReadOnlyList<StrainDef> StrainList { get; private set; } = [];
+    public StrainDef? StrainForTag(string tag) => _strainByTag.GetValueOrDefault(tag);
+    /// <summary>A set bonus's compiled effects, keyed <c>strain/x#2</c>.</summary>
+    public IReadOnlyList<CompiledEffect> SetEffects(string strainId, int count) => _setEffects.TryGetValue($"{strainId}#{count}", out CompiledEffect[]? fx) ? fx : [];
+
     /// <summary>Every mutation, sorted by ID (M2).</summary>
     public IReadOnlyList<MutationDef> MutationList { get; private set; } = [];
     public bool HasMutation(string id) => _mutations.ContainsKey(id);

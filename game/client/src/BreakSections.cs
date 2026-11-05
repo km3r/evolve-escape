@@ -15,6 +15,17 @@ public static class BreakSections
     {
         int waiting = w.PendingPicks(slot).Count;
         entries.Add(new BreakEntry($"$ {w.Currency(slot)}   ·   level {w.Level(slot)}{(waiting > 0 ? $"   ·   {waiting} pick(s) waiting" : "")}"));
+        // Strains held (Issue 7): count, and * per active set bonus.
+        var strains = new List<string>();
+        foreach (StrainDef s in w.Content.StrainList)
+        {
+            int n = w.StrainCount(slot, s.Tag);
+            if (n == 0) continue;
+            int sets = 0;
+            foreach (string k in w.ActiveSetBonuses(slot)) if (k.StartsWith(s.Id + "#", StringComparison.Ordinal)) sets++;
+            strains.Add($"{s.Display} {n}{new string('*', sets)}");
+        }
+        if (strains.Count > 0) entries.Add(new BreakEntry("strains: " + string.Join("  ", strains)));
         if (w.CurrentOffer(slot) is not PickOffer offer)
         {
             if (waiting > 0) entries.Add(new BreakEntry("(mutation picks arrive with mutations)"));
