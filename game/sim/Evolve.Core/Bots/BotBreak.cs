@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Globalization;
+using Evolve.Core.Content;
 using Evolve.Core.Replay;
 using Evolve.Core.Runs;
 using Evolve.Core.Simulation;
@@ -5,23 +8,118 @@ using Evolve.Core.Simulation;
 namespace Evolve.Core.Bots;
 
 /// <summary>
-/// What bots do in a break (M2 Issue 2: ready up). Issue 16 adds pick and shop policies here. Actions go through the
-/// session, so bot breaks are recorded and replay like a human's.
+/// What bots do in a break (M2 Issue 16): simple, deterministic build-craft policies so headless runs play whole runs
+/// and the balance tools get pick and buy rates. Order: fuse a known recipe, combine twins, buy weapons (twins first),
+/// take picks, ready up. Actions go through the session, so bot breaks are recorded and replay like a human's.
 /// </summary>
 public static class BotBreak
 {
-    /// <summary>Act for every active slot in <paramref name="slotMask"/> that isn't ready yet.</summary>
-    public static void Act(RunSession session, int slotMask = 0b1111)
+    /// <summary>Act for every active slot in <paramref name="slotMask"/> that isn't ready yet; <paramref name="log"/> counts what was taken.</summary>
+    public static void Act(RunSession session, int slotMask = 0b1111, Dictionary<string, int>? log = null)
     {
         World w = session.World;
         if (!w.InBreak) return;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if ((slotMask & (1 << p)) == 0 || !w.IsActive(p) || w.IsReady(p)) continue;
-            // Take every pick on offer (the first card for now; Issue 16 adds real policies), then ready up.
-            for (int guard = 0; guard < 64 && w.CurrentOffer(p) is PickOffer offer && offer.Cards.Count > 0; guard++)
-                if (!session.Act(new BreakCommand(p, "action/pick", Index: 0)).Ok) break;
+            Fuse(session, p, log);
+            Combine(session, p, log);
+            Shop(session, p, log);
+            Combine(session, p, log);
+            Picks(session, p, log);
             session.Act(new BreakCommand(p, "action/ready"));
+        }
+    }
+
+    private static void Count(Dictionary<string, int>? log, string key)
+    {
+        if (log != null) log[key] = log.GetValueOrDefault(key) + 1;
+    }
+
+    private static void Fuse(RunSession s, int p, Dictionary<string, int>? log)
+    {
+        World w = s.World;
+        for (int a = 0; a < w.WeaponCount(p); a++)
+            for (int b = a + 1; b < w.WeaponCount(p); b++)
+                if (w.RecipeFor(p, a, b) is RecipeDef r && s.Act(new BreakCommand(p, "action/fuse", b.ToString(CultureInfo.InvariantCulture), a)).Ok)
+                {
+                    Count(log, "fuse " + r.Result);
+                    return;
+                }
+    }
+
+    private static void Combine(RunSession s, int p, Dictionary<string, int>? log)
+    {
+        World w = s.World;
+        for (int guard = 0; guard < 8; guard++)
+        {
+            bool done = false;
+            for (int i = 0; i < w.WeaponCount(p) && !done; i++)
+                if (w.CombinePartner(p, i) > i && s.Act(new BreakCommand(p, "action/combine", Index: i)).Ok)
+                {
+                    Count(log, "combine " + w.WeaponId(p, i));
+                    done = true;
+                }
+            if (!done) return;
+        }
+    }
+
+    /// <summary>Buy weapons while there's room and money: a twin of an owned weapon first, else the cheapest.</summary>
+    private static void Shop(RunSession s, int p, Dictionary<string, int>? log)
+    {
+        World w = s.World;
+        for (int guard = 0; guard < 8; guard++)
+        {
+            int best = -1, bestScore = int.MinValue;
+            var offers = w.ShopOffers(p);
+            for (int i = 0; i < offers.Length; i++)
+            {
+                if (offers[i] is not ShopOffer o || o.Price > w.Currency(p)) continue;
+                if (o.Kind == ShopOfferKind.Weapon && w.WeaponCount(p) >= w.WeaponSlotCount(p) && !Owns(w, p, o.Id, o.Tier)) continue;
+                int score = (o.Kind == ShopOfferKind.Weapon && Owns(w, p, o.Id, o.Tier) ? 1000 : 0) - o.Price + (o.Kind == ShopOfferKind.Weapon ? 50 : 0);
+                if (score > bestScore) (best, bestScore) = (i, score);
+            }
+            if (best < 0) return;
+            ShopOffer bought = offers[best]!.Value;
+            if (!s.Act(new BreakCommand(p, "action/buy", Index: best)).Ok) return;
+            Count(log, "buy " + bought.Id);
+        }
+    }
+
+    private static bool Owns(World w, int p, string id, int tier)
+    {
+        for (int i = 0; i < w.WeaponCount(p); i++)
+            if (w.WeaponId(p, i) == id && w.WeaponAt(p, i).Tier == tier) return true;
+        return false;
+    }
+
+    /// <summary>Take every pick: stat cards by preference; mutations favouring strains already held (sets), implants into free slots.</summary>
+    private static void Picks(RunSession s, int p, Dictionary<string, int>? log)
+    {
+        World w = s.World;
+        for (int guard = 0; guard < 64 && w.CurrentOffer(p) is PickOffer offer && offer.Cards.Count > 0; guard++)
+        {
+            int pick = 0, bestScore = int.MinValue;
+            for (int i = 0; i < offer.Cards.Count; i++)
+            {
+                PickCard c = offer.Cards[i];
+                int score;
+                if (offer.Kind == PickKind.Stat)
+                {
+                    int rank = System.Array.IndexOf(w.Content.StatPicks.BotPreference, c.Id); // data: stat-picks.json
+                    score = (rank < 0 ? 0 : 100 - rank * 10) + c.Tier * 30;
+                }
+                else
+                {
+                    MutationDef m = w.Content.Mutation(c.Id);
+                    score = w.StrainCount(p, m.Strain) * 10 + (w.ReplacedBy(p, c.Id) == null ? 5 : -50);
+                }
+                if (score > bestScore) (pick, bestScore) = (i, score);
+            }
+            string id = offer.Cards[pick].Id;
+            string? target = offer.Kind == PickKind.Mutation && w.ReplacedBy(p, id) != null ? "replace" : null;
+            if (!s.Act(new BreakCommand(p, "action/pick", target, pick)).Ok) return;
+            Count(log, (offer.Kind == PickKind.Stat ? "stat " : "mutation ") + id);
         }
     }
 }

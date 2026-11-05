@@ -27,7 +27,7 @@ Order = dependency order. M2 is solo, but every system works for 1–4 slots (pe
 | 13 | Recipe hints + discovery | AFK | 11 | **Done** 2026-11-04 (`RecipeHints`: until discovered a weapon names each partner by element-or-mode + family ("fuses with a Shock tech weapon"), then exactly with the result; the client marks a recipe discovered on the `Fused` event and saves it in the profile (`discoveredRecipes`, IDs only; removed recipes skipped with a notice); hint lines in the shop section) |
 | 14 | Stat preview + detail toggle | AFK | 4, 8 | Not started |
 | 15 | Character restrictions in shop and offers | AFK | 5, 8 | **Done** 2026-11-04 (banned families are never stocked (absent beats greyed-out, economy-m2.md §2); buy and fusion results check `WhyCannotHold` with the reason; mutation offers carry no weapons, so nothing to block there; tested with a firearm-banned test character) |
-| 16 | Build-craft bots + batch reports | AFK | 4, 5, 8 | Not started |
+| 16 | Build-craft bots + batch reports | AFK | 4, 5, 8 | **Done** 2026-11-04 (`BotBreak` policies through the session: fuse known recipes, combine twins, buy (twins first, else cheapest), stat cards by `botPreference` in `stat-picks.json`, mutations toward held strains with implants into free slots (confirming replaces), ready; `run --run <id>` reports waves, level, currency left, mutations and P1 loadout per seed plus a choice-rate table (picks, buys, combines, fuses). Finding: in `run/test-3` solo bots rarely clear wave 1, so few picks show; a balance item for the M2 pass) |
 | 17 | M2 playtest | HITL | 1–16 | Not started |
 
 ---

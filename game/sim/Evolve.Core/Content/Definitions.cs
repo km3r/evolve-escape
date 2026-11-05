@@ -825,6 +825,8 @@ public sealed record StatPickPoolDef
     /// <summary>Cards that lean toward the player's character weigh this much more.</summary>
     public float LeanMultiplier { get; init; } = 2f;
     public StatPickCardDef[] Cards { get; init; } = [];
+    /// <summary>Bot policy (tooling): stats bots prefer, best first; unlisted ones rank last.</summary>
+    public string[] BotPreference { get; init; } = [];
     public string? Notes { get; init; }
 }
 

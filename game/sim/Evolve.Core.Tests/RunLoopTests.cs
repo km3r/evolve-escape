@@ -177,3 +177,25 @@ public class RunLoopTests
         Assert.Throws<ArgumentException>(() => new World(TestContent.Base, new WorldSetup { PlayerCount = 1, Run = "run/test-3", Wave = "wave/cellblock-survive" }));
     }
 }
+
+/// <summary>M2 Issue 16: bots make every kind of break choice through the session.</summary>
+public class BotBreakTests
+{
+    [Fact]
+    public void Bots_TakePicks_Shop_AndReady_AllRecorded()
+    {
+        var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/security-smg"], Run = "run/test-3", Seed = 3 });
+        s.Console("give currency 200");
+        s.Console("level");
+        s.Console("level");
+        s.Console("wave win");
+        var log = new Dictionary<string, int>();
+        BotBreak.Act(s, log: log);
+        Assert.Empty(s.World.PendingPicks(0));
+        Assert.Contains(log.Keys, k => k.StartsWith("stat "));
+        Assert.Contains(log.Keys, k => k.StartsWith("mutation "));
+        Assert.Contains(log.Keys, k => k.StartsWith("buy "));
+        Assert.True(s.World.IsReady(0));
+        Assert.True(ReplayVerifier.Verify(TestContent.Base, s.BuildReplay()).Ok);
+    }
+}
