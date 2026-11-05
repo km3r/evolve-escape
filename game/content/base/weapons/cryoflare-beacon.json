@@ -1,0 +1,30 @@
+{
+  "id": "weapon/cryoflare-beacon",
+  "display": "Cryoflare Beacon",
+  "notes": "Evolved. Spec: docs/design/content/evolved/cryoflare-beacon.md (Approved 2026-11-05). Working name. M2 slice: the auto part only (Cryo mines seeded on enemy paths); the aimed flares that mark a target and set off nearby mines as Thermal shock are pending (two-part hybrids).",
+  "tags": [
+    "mode:auto",
+    "family:tech",
+    "family:firearm",
+    "delivery:deployable",
+    "element:cryo",
+    "tier:evolved"
+  ],
+  "stats": {
+    "damage": 55,
+    "attacksPerSecond": 0.8,
+    "range": 8,
+    "procCoefficient": 0.8,
+    "statusStacks": 2
+  },
+  "delivery": {
+    "use": "delivery/mine",
+    "params": {
+      "armTicks": 30,
+      "triggerRadius": 0.9,
+      "burstRadius": 1.8,
+      "cap": 4
+    }
+  },
+  "inShop": false
+}

@@ -1,0 +1,36 @@
+{
+  "id": "weapon/shatter-baton",
+  "display": "Shatter Baton",
+  "notes": "Evolved. Spec: docs/design/content/evolved/shatter-baton.md (Approved 2026-11-05). M2 slice: the auto jab (Shock, 2 targets) that also chills, so jolted enemies can be set up for Shatter; the aimed freezing slam is pending (two-part hybrids).",
+  "tags": [
+    "mode:hybrid",
+    "family:melee",
+    "delivery:strike",
+    "element:shock",
+    "tier:evolved"
+  ],
+  "stats": {
+    "damage": 40,
+    "attacksPerSecond": 2.2,
+    "range": 3,
+    "procCoefficient": 0.9
+  },
+  "delivery": {
+    "use": "delivery/strike",
+    "params": {
+      "targets": 2
+    }
+  },
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "do": [
+        {
+          "verb": "verb/apply-status",
+          "status": "status/chill"
+        }
+      ]
+    }
+  ],
+  "inShop": false
+}

@@ -1,0 +1,9 @@
+{
+  "id": "recipe/rot-grinder",
+  "parents": [
+    "weapon/bone-saw",
+    "weapon/spore-pod"
+  ],
+  "result": "weapon/rot-grinder",
+  "notes": "Spec: docs/design/content/evolved/rot-grinder.md (Approved 2026-11-05)."
+}

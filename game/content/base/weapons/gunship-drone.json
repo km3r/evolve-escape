@@ -1,0 +1,26 @@
+{
+  "id": "weapon/gunship-drone",
+  "display": "Gunship Drone",
+  "notes": "Evolved. Spec: docs/design/content/evolved/gunship-drone.md (Approved 2026-11-05). M2 slice: a drone that fires at the SMG's rate (~1.4x a T4 Attack Drone); inherits firearm and tech stats (higher of the two).",
+  "tags": [
+    "mode:auto",
+    "family:tech",
+    "family:firearm",
+    "delivery:summon",
+    "tier:evolved"
+  ],
+  "stats": {
+    "damage": 10,
+    "attacksPerSecond": 6,
+    "range": 9,
+    "projectileSpeed": 22,
+    "procCoefficient": 0.5
+  },
+  "delivery": {
+    "use": "delivery/summon",
+    "params": {
+      "orbitRadius": 1.6
+    }
+  },
+  "inShop": false
+}

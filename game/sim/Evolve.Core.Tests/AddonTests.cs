@@ -181,7 +181,7 @@ public class AddonTests
         ProfileStore.Save(path, new ProfileData
         {
             Unlocks = ["weapon/flare-pistol", "weapon/sonic-emitter", "enemy/echo-mite"],
-            DiscoveredRecipes = ["recipe/napalm-lance"],
+            DiscoveredRecipes = ["recipe/removed-in-a-test"],
             ResearchData = 40,
         });
         Assert.True(ProfileStore.Load(path, AddonContent.Set).Profile.Unlocks.Contains("weapon/sonic-emitter"));
@@ -190,7 +190,7 @@ public class AddonTests
         Assert.Equal(["weapon/flare-pistol"], r.Profile.Unlocks);
         Assert.Empty(r.Profile.DiscoveredRecipes);
         Assert.Equal(40, r.Profile.ResearchData);
-        Assert.Equal(["weapon/sonic-emitter", "enemy/echo-mite", "recipe/napalm-lance"], r.SkippedIds);
+        Assert.Equal(["weapon/sonic-emitter", "enemy/echo-mite", "recipe/removed-in-a-test"], r.SkippedIds);
         Assert.Contains(r.Notices, n => n.Contains("weapon/sonic-emitter") && n.Contains("skipped"));
     }
 
