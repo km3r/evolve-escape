@@ -40,14 +40,20 @@ public static class BreakSections
             PickCard card = offer.Cards[i];
             string label = offer.Kind == PickKind.Stat ? Describe(w.Content, card) : DescribeMutation(w.Content, card.Id);
             string? old = offer.Kind == PickKind.Mutation ? w.ReplacedBy(slot, card.Id) : null;
+            int cardIndex = i;
+            Func<IReadOnlyList<StatChange>> preview = () =>
+            {
+                (List<ModifierDef> added, List<ModifierDef> removed) = w.OfferModifiers(slot, cardIndex);
+                return w.PreviewStats(slot, added, removed);
+            };
             if (old == null)
             {
-                entries.Add(new BreakEntry("   " + label, new BreakCommand(slot, "action/pick", Index: i)));
+                entries.Add(new BreakEntry("   " + label, new BreakCommand(slot, "action/pick", Index: i), Preview: preview));
                 continue;
             }
             // An implant for a full slot: the card shows what it replaces; the confirm line lists the losses (Issue 6).
             entries.Add(new BreakEntry($"   {label}  (replaces {w.Content.Mutation(old).Display})"));
-            entries.Add(new BreakEntry($"      Confirm replace: {string.Join(", ", w.ReplaceLosses(slot, old))}", new BreakCommand(slot, "action/pick", "replace", i)));
+            entries.Add(new BreakEntry($"      Confirm replace: {string.Join(", ", w.ReplaceLosses(slot, old))}", new BreakCommand(slot, "action/pick", "replace", i), Preview: preview));
         }
         int cost = w.RerollCost(slot, offer.Kind);
         entries.Add(new BreakEntry($"   Reroll ($ {cost})", new BreakCommand(slot, "action/reroll-pick"), w.Currency(slot) >= cost));
@@ -67,8 +73,10 @@ public static class BreakSections
                 continue;
             }
             string name = o.Kind == ShopOfferKind.Weapon ? $"{w.Content.Weapon(o.Id).Display} T{o.Tier}" : w.Content.Item(o.Id).Display;
+            ModifierDef[] itemMods = o.Kind == ShopOfferKind.Item ? w.Content.Item(o.Id).Modifiers : [];
             entries.Add(new BreakEntry($"   {(o.Locked ? "[L] " : "")}Buy {name}  ($ {o.Price})", new BreakCommand(slot, "action/buy", Index: i),
-                w.Currency(slot) >= o.Price, Alt: new BreakCommand(slot, "action/lock", Index: i)));
+                w.Currency(slot) >= o.Price, Alt: new BreakCommand(slot, "action/lock", Index: i),
+                Preview: itemMods.Length > 0 ? () => w.PreviewStats(slot, itemMods) : null));
         }
         int cost = w.ShopRerollCost(slot);
         entries.Add(new BreakEntry($"   Reroll shop ($ {cost})", new BreakCommand(slot, "action/reroll-shop"), w.Currency(slot) >= cost));
@@ -110,6 +118,15 @@ public static class BreakSections
         string kind = m.Kind == MutationKind.Serum ? "serum" : m.Slot!.Split(':')[1] + " implant";
         return $"{m.Display} ({kind} · {char.ToUpperInvariant(strain[0])}{strain[1..]}): {m.Description}";
     }
+
+    /// <summary>A stat value in its own format (percent stats are fractions in data).</summary>
+    public static string Format(StatDef stat, float value) => stat.Format switch
+    {
+        StatFormat.Percent => (value * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%",
+        StatFormat.PerSecond => value.ToString("0.##", CultureInfo.InvariantCulture) + "/s",
+        StatFormat.Multiplier => "×" + value.ToString("0.##", CultureInfo.InvariantCulture),
+        _ => value.ToString("0.##", CultureInfo.InvariantCulture),
+    };
 
     /// <summary>"+8% Attack speed  (II)": the stat's own format (percent stats are fractions in data).</summary>
     public static string Describe(ContentSet content, PickCard card)

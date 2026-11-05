@@ -121,3 +121,31 @@ public class StatPickTests
         Assert.True(ReplayVerifier.Verify(TestContent.Base, s.BuildReplay()).Ok);
     }
 }
+
+/// <summary>M2 Issue 14: offer previews equal the real stats after taking the offer.</summary>
+public class StatPreviewTests
+{
+    [Fact]
+    public void Preview_MatchesTheRealStats_ForStatAndMutationCards()
+    {
+        for (ulong seed = 1; seed <= 12; seed++)
+        {
+            var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/security-smg"], Run = "run/test-3", Seed = seed });
+            s.Console("give mutation adrenal-serum"); // one Myo held, so a second Myo card turns the 2-set on
+            s.Console("level");
+            s.Console("level");
+            s.Console("wave win");
+            for (int pick = 0; pick < 2; pick++)
+            {
+                int card = (int)(seed % 3);
+                (List<Content.ModifierDef> added, List<Content.ModifierDef> removed) = s.World.OfferModifiers(0, card);
+                var preview = s.World.PreviewStats(0, added, removed);
+                PickOffer offer = s.World.CurrentOffer(0)!;
+                string? target = offer.Kind == PickKind.Mutation && s.World.ReplacedBy(0, offer.Cards[card].Id) != null ? "replace" : null;
+                Assert.True(s.Act(new BreakCommand(0, "action/pick", target, card)).Ok);
+                foreach (StatChange c in preview)
+                    Assert.Equal(c.After, s.World.PlayerStat(0, c.Stat).Value, 4);
+            }
+        }
+    }
+}
