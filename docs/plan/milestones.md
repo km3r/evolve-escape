@@ -1,6 +1,6 @@
 # First playable: milestones
 
-Parent PRD: `docs/plan/first-playable-prd.md` · Last updated: 2026-11-03
+Parent PRD: `docs/plan/first-playable-prd.md` · Last updated: 2026-11-06
 
 Each milestone ends with a build you play (HITL), `/playtest-debrief`, and `/balance-pass`. **Expandability** (PRD: Extensibility) applies to every milestone: new content is data, new kinds of things go into registries, new mechanics are plug-ins, and each milestone keeps the add-on fixture test green. Each milestone starts with `/qa-plan`. When a milestone starts, its outline below is broken into full issues (`/prd-to-issues`) in `docs/plan/issues/`.
 
@@ -8,7 +8,7 @@ Each milestone ends with a build you play (HITL), `/playtest-debrief`, and `/bal
 |---|---|---|---|
 | M0 Foundation | bots 1–4 | **Done** 2026-11-03 (all 14 issues; playtest + `/playtest-debrief` pending) | `issues/m0-foundation.md` (14 issues) |
 | M1 Combat feel | solo | **In progress** (Issues 2–24 done; 25 playtest played 2026-11-04, debrief in `docs/playtests/2026-11-04-m1-debrief.md`; Issue 1 specs Proposed) | `issues/m1-combat-feel.md` (25 issues) |
-| M2 Build-craft | solo | **In progress** (issues written 2026-11-04) | `issues/m2-build-craft.md` (17 issues) |
+| M2 Build-craft | solo | **Done** 2026-11-06 (Issues 1–16, 18, 19; the Issue 17 playtest is folded into the M3 playtest, user 2026-11-06) | `issues/m2-build-craft.md` (19 issues) |
 | M3 Run structure | solo | Outline | — |
 | M4 Meta + difficulty | solo | Outline | — |
 | M5 Co-op | 1–4 | Outline | — |
@@ -60,7 +60,7 @@ Each milestone ends with a build you play (HITL), `/playtest-debrief`, and `/bal
 11. Warden Unit mini-boss (story 28)
 12. Lockdown AI biome boss (story 28)
 13. Results screen (story 32)
-14. **M3 playtest** (HITL)
+14. **M3 playtest** (HITL); also covers the deferred M2 playtest checklist (`docs/qa/test-plans/m2-build-craft.md`, last section)
 
 ## M4 Meta + difficulty (solo): outline
 1. Profile save/load + versioning + corruption recovery (stories 35–36)
