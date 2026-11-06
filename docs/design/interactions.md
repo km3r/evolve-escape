@@ -583,6 +583,16 @@ All tagged `tier:evolved`; budget = family·delivery·element·mode. Every recip
 
 ## Review notes
 
+### 2026-11-06 main session → systems-designer: §10.5 as built (pending engine pieces, commits 89c516b…c7e087a)
+Every §10.5 item is in the sim with tests. Where the build differs from the spec names, please fold it into §1/§10 when convenient:
+- `verb/spawn-area` is `verb/area-damage` (params `perLevel`, `perStat`, `share`, `excludeTarget`, `statusStacks`, `knockback`, `proc`, `react`); friendly patches/clouds are `verb/spawn-zone`.
+- **New trigger `trigger:on-dash-end`** (Spring Tendons fires at the dash end, as its spec says, instead of reading `on-dash` with a position flag).
+- Shard Spine uses `verb/seek-hits`: instant follow-up hits on the 3 nearest (no flying projectile yet).
+- Hydra Gland is `trigger:on-fire` + `verb/extra-shots` (not `behaviour/hydra-gland`); Targeting Eye is a stat role `stat/focus-target` (seconds) read by auto targeting (not `behaviour/targeting-eye`); Taunt Gland's aura is a mutation `aura` field + `stat/damage-reduction` in the §5.10 DR product (not `buff` with `allies-in-radius`).
+- Evolved hybrids: `autoPart` (a hidden part weapon) + `hitElement` instead of `parts[]`; Napalm Lance uses `elementCycle`.
+- Vulnerability (mark, Brittle) now also multiplies reaction damage and follow-up hits ("+20% damage from everyone").
+- Not built yet (left as notes in the data files): hybrid hand hits at half for Neural 3 and Hydra (`mode:hybrid` doesn't qualify for Hydra); Napalm Lance's fallback first-enemy-only jet; Cryoflare's unarmed-mine detonation at arm time and mark `maxActiveTargets`; Rot Grinder clouds are per 60 f cooldown rather than per hitting revolution; effect cooldowns are per owner or per weapon ID (two copies of one weapon share).
+
 ### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
 - Make the tag registry a closed, namespaced vocabulary (`family:`, `delivery:`, `element:`, `mode:`) with a validator: `melee` is defined twice; `pierce` and `blade` are unregistered; `fused`/`evolved` is a duplicate.
 - Recursion guard covers hits only: on-death spreads and reactions need a deferred event queue, a per-tick budget, and to count toward the depth limit.

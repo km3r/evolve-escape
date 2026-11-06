@@ -12,8 +12,9 @@ $out = Join-Path $game "build\windows"
 dotnet build (Join-Path $client "Evolve.Client.csproj") -nologo -v q | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "client build failed" }
 
-if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+# Empty the folder rather than delete it: an Explorer window or shell open in it locks the folder itself.
 New-Item -ItemType Directory -Force $out | Out-Null
+Get-ChildItem $out -Force | Remove-Item -Recurse -Force
 & $Godot --headless --path $client --import | Out-Null
 & $Godot --headless --path $client --export-release "Windows Desktop" (Join-Path $out "Evolve.exe") 2>&1 |
     Select-String -Pattern "ERROR" | ForEach-Object { Write-Warning $_.Line }
