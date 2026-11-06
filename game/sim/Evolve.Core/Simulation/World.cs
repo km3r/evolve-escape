@@ -101,6 +101,9 @@ public struct ProjectileState
     public int Pierce;
     /// <summary>The last enemy it hit (a piercing shot never hits the same one twice in a row).</summary>
     public int LastHit;
+    /// <summary>An extra copy (Hydra Gland): damage × <see cref="Scale"/>, half coefficient, no weapon effects.</summary>
+    public bool Extra;
+    public float Scale;
     /// <summary>The owner's loadout slot that fired it (tier damage, M2); -1 = none (debug shots).</summary>
     public int Slot;
     internal bool Dead;
@@ -113,6 +116,8 @@ public struct LobState
     public int Elapsed, Duration;
     public int Owner, Weapon, Slot;
     public bool Aimed;
+    /// <summary>An extra copy (Hydra Gland): no weapon effects, half coefficient.</summary>
+    public bool Extra;
     internal Weapons.LobLanding Landing;
     public readonly float Progress => Duration <= 0 ? 1f : Elapsed / (float)Duration;
 }
@@ -640,7 +645,8 @@ public sealed partial class World
             // 3. armor, 4. Threat DR (targeted attacks by an enemy targeting this player), 5. combined clamp, 6. min 1.
             float rA = 1f - DamageFormula.ArmorFactor(_content.Stats, armor != null ? PlayerStat(slot, armor).Value : 0f);
             float rT = targeted && TargetsPlayer(sourceEnemyId, slot) ? ThreatReduction(slot) : 0f;
-            float total = MathF.Min(_content.Combat.PlayerDrCap, 1f - (1f - rA) * (1f - rT));
+            float rD = Math.Clamp(RoleStat(slot, StatRole.DamageReduction), 0f, 0.9f); // auras (Taunt Gland)
+            float total = MathF.Min(_content.Combat.PlayerDrCap, 1f - (1f - rA) * (1f - rT) * (1f - rD));
             float raw = MathF.Max(MathF.Min(1f, amount), amount * (1f - total));
             dealt = MathF.Min(raw, _hp[slot]); // report HP actually lost, not overkill
             _hp[slot] -= dealt;
@@ -1269,6 +1275,7 @@ public sealed partial class World
         ContactDamage();
         TickZones();
         UpdateAim(commands);
+        TickAuras(); // Taunt Gland: ally auras follow this tick's positions
         TickAllConditionals(); // "while aimed" / HP conditions see this tick's aim state
         TickMechanics();
         TickBuffs();
@@ -1753,6 +1760,7 @@ public sealed partial class World
             // Auto targeting: auto weapons, the auto part of hybrids, and aimed weapons on fallback.
             int target = NearestEnemy(_x[p], _y[p], range);
             if (aimedWeapon && !hybrid) target = FallbackTarget(p, ref slot, target, range);
+            else if (!aimedWeapon && !hybrid) target = PreferFocus(p, _x[p], _y[p], range, target); // Targeting Eye
             if (target >= 0)
             {
                 EnemyState e = _enemies[target];
@@ -1768,11 +1776,13 @@ public sealed partial class World
 
         Weapons.CompiledDelivery delivery = _content.WeaponDelivery(slot.Weapon);
         _weaponRunner.Begin(p, w, slot.Weapon, range, aimedShot, dx, dy);
+        int projectilesBefore = _projectiles.Count, lobsBefore = _lobs.Count;
         if (!delivery.Delivery.Fire(delivery.Params, _weaponRunner))
         {
             slot.Cooldown = 0f; // nothing to fire at: stay ready, don't bank shots
             return;
         }
+        if (aimedShot) RaiseOnFire(p, w, slot.Weapon, projectilesBefore, lobsBefore); // Hydra Gland
         if (dx != 0f || dy != 0f)
         {
             slot.AimX = dx;
@@ -1851,7 +1861,7 @@ public sealed partial class World
             int j = BruteForceCollisions ? FirstHitBruteForce(enemies, pr.X, pr.Y) : FirstHit(enemies, pr.X, pr.Y);
             if (j >= 0 && enemies[j].Id != pr.LastHit)
             {
-                HitEnemyAt(j, pr.Owner, pr.Weapon, pr.Aimed, TierDamage(pr.Owner, pr.Slot), 0, pr.X, pr.Y);
+                HitEnemyAt(j, pr.Owner, pr.Weapon, pr.Aimed, TierDamage(pr.Owner, pr.Slot) * (pr.Extra ? pr.Scale : 1f), 0, pr.X, pr.Y, pr.Extra);
                 pr.LastHit = enemies[j].Id;
                 if (pr.Pierce-- <= 0) pr.Dead = true;
             }
@@ -1862,7 +1872,7 @@ public sealed partial class World
     /// One weapon hit on one enemy: the damage formula (vulnerability included), the bubble, the Hit event, the on-hit
     /// root event, the element status (plus <paramref name="extraStacks"/>), and the kill. Every delivery uses it.
     /// </summary>
-    private float HitEnemyAt(int index, int owner, int weaponIndex, bool aimed, float damageScale, int extraStacks, float x, float y)
+    private float HitEnemyAt(int index, int owner, int weaponIndex, bool aimed, float damageScale, int extraStacks, float x, float y, bool extra = false)
     {
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
         if (e.Dead) return 0f;
@@ -1885,8 +1895,10 @@ public sealed partial class World
 
         // The hit is a root event (depth 0); its on-hit effects run from the queue, never inline.
         // Amount = the hit after step 4 (before crit, armor, shield): what reactions and DoT snapshots scale from.
-        var hitEvent = new EffectEvent(Triggers.OnHit, 0, owner, weaponIndex, e.Id, x, y, hit.Steps[3].Value, weapon.Stats.ProcCoefficient, Aimed: aimed,
-                                       Crit: hit.Crit, TargetFrozen: FrozenOrFrosted(e));
+        var hitEvent = new EffectEvent(Triggers.OnHit, 0, owner, weaponIndex, e.Id, x, y, hit.Steps[3].Value,
+                                       weapon.Stats.ProcCoefficient * (extra ? 0.5f : 1f), Aimed: aimed,
+                                       Crit: hit.Crit, TargetFrozen: FrozenOrFrosted(e), Extra: extra);
+        if (aimed) SetFocus(owner, e.Id); // Targeting Eye: a hand-aimed hit marks the focus target
         _queue.RaiseRoot(hitEvent);
         if (e.Hp > 0f) ApplyElementStatus(e.Id, owner, weaponIndex, hitEvent, extraStacks);
         if (e.Hp <= 0f)
@@ -1924,6 +1936,7 @@ public sealed partial class World
                 continue;
             }
             _weaponRunner.Begin(l.Owner, l.Slot, l.Weapon, 0f, l.Aimed, 0f, 0f);
+            _weaponRunner.Extra = l.Extra;
             _weaponRunner.HitCircle(l.ToX, l.ToY, l.Landing.BurstRadius, l.Landing.DamageScale, l.Landing.CoreRadius, l.Landing.CoreExtraStacks);
         }
     }
@@ -1990,6 +2003,7 @@ public sealed partial class World
 
         public void Begin(int owner, int slot, int weapon, float range, bool byHand, float aimX, float aimY)
         {
+            Extra = false;
             Owner = owner;
             _slot = slot;
             Weapon = weapon;
@@ -2007,6 +2021,8 @@ public sealed partial class World
         public float Y => world._y[Owner];
         public float Range { get; private set; }
         public bool ByHand { get; private set; }
+        /// <summary>Hits from here are extra copies (Hydra Gland lobs): no weapon effects, half coefficient.</summary>
+        public bool Extra { get; set; }
         public float AimX { get; private set; }
         public float AimY { get; private set; }
         public ref Pcg32 Random => ref world.Rng.System(RngSystem.Combat);
@@ -2021,6 +2037,7 @@ public sealed partial class World
         public bool NearestEnemy(float range, out int enemyId, out float x, out float y)
         {
             int i = world.NearestEnemy(X, Y, range);
+            if (world.IsAutoWeapon(Weapon)) i = world.PreferFocus(Owner, X, Y, range, i); // Targeting Eye
             enemyId = i >= 0 ? world._enemies[i].Id : -1;
             x = i >= 0 ? world._enemies[i].X : 0f;
             y = i >= 0 ? world._enemies[i].Y : 0f;
@@ -2041,6 +2058,12 @@ public sealed partial class World
                 if (d2 <= r2 && world._arena.ShotClear(x, y, e.X, e.Y)) found.Add((d2, e.Id));
             }
             found.Sort((a, b) => a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Id.CompareTo(b.Id));
+            // Targeting Eye: the focus target is always one of an auto weapon's picks when it's in reach (Tesla arcs).
+            if (world.IsAutoWeapon(Weapon) && world.FocusOf(Owner) is int focus)
+            {
+                int at = found.FindIndex(f => f.Id == focus);
+                if (at > 0) { var f = found[at]; found.RemoveAt(at); found.Insert(0, f); }
+            }
             var ids = new List<int>(Math.Min(count, found.Count));
             for (int k = 0; k < Math.Min(count, found.Count); k++) ids.Add(found[k].Id);
             return ids;
@@ -2088,7 +2111,7 @@ public sealed partial class World
             int n = Math.Min(maxTargets, hits.Count);
             float endAlong = n > 0 && n == maxTargets ? hits[n - 1].Along : reach;
             world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, 0f, Weapon, X + dirX * endAlong, Y + dirY * endAlong));
-            for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale * TierScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y);
+            for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale * TierScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y, Extra);
             return n;
         }
 
@@ -2126,7 +2149,7 @@ public sealed partial class World
                 hits.Add((i, coreRadius > 0f && d2 <= coreRadius * coreRadius ? coreExtraStacks : 0));
             }
             world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, x, y, -radius, Weapon, x, y)); // negative amount = a burst ring
-            foreach ((int i, int extra) in hits) world.HitEnemyAt(i, Owner, Weapon, ByHand, damageScale * TierScale, extra, world._enemies[i].X, world._enemies[i].Y);
+            foreach ((int i, int extra) in hits) world.HitEnemyAt(i, Owner, Weapon, ByHand, damageScale * TierScale, extra, world._enemies[i].X, world._enemies[i].Y, Extra);
             return hits.Count;
         }
 
@@ -2742,6 +2765,7 @@ public sealed partial class World
         MixMutationHash(ref h);
         MixShopHash(ref h);
         MixImplantHash(ref h);
+        MixBridgeHash(ref h);
         MixStrainHash(ref h);
         MixItemHash(ref h);
         return h;
@@ -3245,6 +3269,8 @@ public sealed partial class World
 
         public void SpawnZone(float x, float y, in ZoneSpawn zone) => _world.SpawnEffectZone(_current.Source, x, y, zone);
 
+        public int ExtraShots(int count, float spreadDegrees, float share) => _world.ExtraShots(_current, count, spreadDegrees, share);
+
         public int SeekHits(int count, float radius, float share, string? statusId, int stacks) =>
             _world.SeekHits(_current, count, radius, share, statusId, stacks);
 
@@ -3257,7 +3283,7 @@ public sealed partial class World
         {
             if (ev.FollowUpDamage > 0f) _world.ApplyFollowUpHit(ev); // a deferred hit (chain jump) lands first
             if (ev.Source < 0) return;
-            if (ev.Weapon >= 0) Run(ev, _world._content.WeaponEffects(ev.Weapon));
+            if (ev.Weapon >= 0 && !ev.Extra) Run(ev, _world._content.WeaponEffects(ev.Weapon)); // extra copies: no unique effects
             Run(ev, _world._itemEffects[ev.Source]);
             _current = default;
         }

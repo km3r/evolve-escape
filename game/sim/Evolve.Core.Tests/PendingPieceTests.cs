@@ -296,4 +296,99 @@ public class PendingPieceTests
         Assert.Equal((2, 2), Run(freeze: true));
         Assert.Equal((0, 0), Run(freeze: false));
     }
+
+    // ---------------------------------------------------------------- batch D: auras, focus target, extra shots
+
+    [Fact]
+    public void TauntGland_AlliesNearbyTakeLessDamage_SelfLess_StopsWhenOut()
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = 2, PlayerLoadouts = [["weapon/railgun"], ["weapon/railgun"]] });
+        StatDef dr = Stat("stat/damage-reduction");
+        float threat0 = w.PlayerStat(0, Stat("stat/threat")).Value;
+        w.GiveMutation(0, "mutation/taunt-gland");
+        Assert.Equal(threat0 + 0.5f, w.PlayerStat(0, Stat("stat/threat")).Value, 3);
+        (float x, float y) = w.Position(0);
+        w.SetPlayerPosition(1, x + 3f, y);
+        w.Step(Idle);
+        Assert.Equal(0.05f, w.PlayerStat(0, dr).Value, 3);
+        Assert.Equal(0.10f, w.PlayerStat(1, dr).Value, 3);
+        float near = w.DamagePlayer(1, 20f);
+        w.SetPlayerPosition(1, x + 9f, y);
+        w.Step(Idle);
+        Assert.Equal(0f, w.PlayerStat(1, dr).Value, 3);
+        Assert.True(w.DamagePlayer(1, 20f) > near, "out of the aura, the same hit hurts more");
+        w.SetPlayerPosition(1, x + 3f, y);
+        w.DamagePlayer(0, 10000f); // the holder is out: the aura stops
+        w.Step(Idle);
+        Assert.Equal(0f, w.PlayerStat(1, dr).Value, 3);
+    }
+
+    [Fact]
+    public void HydraGland_HandAimedProjectileShots_GetTwoWeakerCopies()
+    {
+        int Projectiles(bool hydra, bool aim)
+        {
+            World w = Solo("weapon/flare-pistol");
+            if (hydra) w.GiveMutation(0, "mutation/hydra-gland");
+            (float x, float y) = w.Position(0);
+            w.SpawnEnemy("enemy/brute", x + 8f, y);
+            // The first shot and what it brings (copies spawn when the queue runs, a tick later).
+            int t0 = -1, most = 0;
+            for (int t = 0; t < 60 && (t0 < 0 || t <= t0 + 2); t++)
+            {
+                w.Step(aim ? AimRight() : Idle);
+                int alive = w.Projectiles.ToArray().Count(pr => !pr.Dead);
+                if (alive > 0 && t0 < 0) t0 = t;
+                most = Math.Max(most, alive);
+            }
+            return most;
+        }
+        Assert.Equal(1, Projectiles(hydra: false, aim: true));
+        Assert.Equal(3, Projectiles(hydra: true, aim: true));
+        Assert.Equal(1, Projectiles(hydra: true, aim: false)); // fallback shots don't count
+    }
+
+    [Fact]
+    public void HydraGland_RailgunBeamDoesNotQualify()
+    {
+        World w = Solo("weapon/railgun");
+        w.GiveMutation(0, "mutation/hydra-gland");
+        (float x, float y) = w.Position(0);
+        w.SpawnEnemy("enemy/brute", x + 8f, y);
+        for (int t = 0; t < 40; t++)
+        {
+            w.Step(AimRight());
+            Assert.Empty(w.Projectiles.ToArray());
+        }
+    }
+
+    [Fact]
+    public void TargetingEye_AutoWeaponsFollowTheLastHandAimedHit()
+    {
+        (int OnFar, int OnNear) SmgHits(bool eye)
+        {
+            World w = Solo("weapon/railgun", "weapon/security-smg");
+            if (eye) w.GiveMutation(0, "mutation/targeting-eye");
+            (float x, float y) = w.Position(0);
+            int far = w.SpawnEnemy("enemy/brute", x + 7f, y);
+            int near = w.SpawnEnemy("enemy/brute", x + 2.5f, y + 3f);
+            int smg = TestContent.Base.WeaponIndex("weapon/security-smg");
+            int onFar = 0, onNear = 0;
+            for (int t = 0; t < 90; t++)
+            {
+                w.Step(AimRight());
+                foreach (SimEvent e in w.Events)
+                    if (e.Type == SimEventType.Hit && e.Weapon == smg)
+                    {
+                        if (e.EntityId == far) onFar++;
+                        if (e.EntityId == near) onNear++;
+                    }
+            }
+            return (onFar, onNear);
+        }
+        (int farOff, int nearOff) = SmgHits(eye: false);
+        (int farOn, int nearOn) = SmgHits(eye: true);
+        Assert.True(nearOff > farOff, $"without the eye the SMG takes the nearest ({nearOff} vs {farOff})");
+        Assert.True(farOn > nearOn, $"with the eye it follows the aimed target ({farOn} vs {nearOn})");
+    }
 }

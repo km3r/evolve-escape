@@ -135,6 +135,10 @@
         {
           "id": "on-freeze",
           "description": "When a freeze the owner causes starts, incl. a boss becoming Frosted (M2: Cryo-line 3)"
+        },
+        {
+          "id": "on-fire",
+          "description": "When one of the owner's weapons fires a shot (M2: Hydra Gland)"
         }
       ]
     },

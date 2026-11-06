@@ -100,6 +100,34 @@ public sealed class SeekHitsVerb : EffectVerb<SeekHitsParams>
     }
 }
 
+public sealed record ExtraShotsParams
+{
+    public required int Count { get; init; }
+    public required float SpreadDegrees { get; init; }
+    /// <summary>Damage of each copy as a share of the shot's.</summary>
+    public required float Damage { get; init; }
+}
+
+/// <summary><c>verb/extra-shots</c> (M2: Hydra Gland, on <c>trigger:on-fire</c>): weaker copies of the shot in a cone.</summary>
+public sealed class ExtraShotsVerb : EffectVerb<ExtraShotsParams>
+{
+    public override string Id => "verb/extra-shots";
+
+    protected override void Validate(ExtraShotsParams p, ParamValidation v)
+    {
+        if (p.Count is < 1 or > 6) v.Error("count", "must be 1-6");
+        if (p.SpreadDegrees is <= 0f or > 60f) v.Error("spreadDegrees", "must be above 0 and at most 60");
+        if (p.Damage is <= 0f or > 1f) v.Error("damage", "must be above 0 and at most 1");
+    }
+
+    protected override void Execute(ExtraShotsParams p, IEffectContext ctx)
+    {
+        if (ctx.Event.Source < 0 || ctx.Event.Trigger != Content.EngineTags.OnFire) return;
+        int made = ctx.ExtraShots(p.Count, p.SpreadDegrees, p.Damage);
+        if (ctx.LogEnabled) ctx.Log($"extra shots: {made}");
+    }
+}
+
 public sealed record SpawnZoneParams
 {
     /// <summary>Zones with one key (per owner) share a tick timer and the cap.</summary>

@@ -45,7 +45,9 @@ public readonly record struct EffectEvent(
     bool FollowUpCanReact = false,
     int FollowUpStacks = 0,
     bool Crit = false,
-    bool TargetFrozen = false);
+    bool TargetFrozen = false,
+    int Slot = -1,
+    bool Extra = false);
 
 /// <summary>
 /// The deferred event queue (interactions.md §3). Follow-ups never run inside the event that caused them: they are

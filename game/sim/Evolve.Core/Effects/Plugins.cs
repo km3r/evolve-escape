@@ -107,6 +107,10 @@ public interface IEffectContext
     /// event, each for <paramref name="share"/> of the event's amount (Shard Spine's shards). Returns how many were hit.</summary>
     int SeekHits(int count, float radius, float share, string? statusId, int stacks);
 
+    /// <summary>Copies of the shot that raised this on-fire event, rotated ±<paramref name="spreadDegrees"/> (then ±2×…), for
+    /// <paramref name="share"/> of its damage, without the weapon's own effects (Hydra Gland). Returns how many were made.</summary>
+    int ExtraShots(int count, float spreadDegrees, float share);
+
     /// <summary>A friendly zone owned by the event's player (Frost Treads). Zones with one key share a tick timer and a cap.</summary>
     void SpawnZone(float x, float y, in ZoneSpawn zone);
 
@@ -229,6 +233,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.AreaDamageVerb());
         registry.AddVerb(new Verbs.SpawnZoneVerb());
         registry.AddVerb(new Verbs.SeekHitsVerb());
+        registry.AddVerb(new Verbs.ExtraShotsVerb());
         registry.AddVerb(new Verbs.BuffVerb());
         registry.AddVerb(new Verbs.GrantCurrencyVerb());
         registry.AddVerb(new Verbs.BounceHitVerb());

@@ -184,6 +184,10 @@ public enum StatRole
     ChainCanReact,
     /// <summary>Reaction damage pool (Neural 3): reactions deal × (1 + this).</summary>
     ReactionDamage,
+    /// <summary>Damage reduction from auras (Taunt Gland): joins the armor × Threat DR product before the clamp.</summary>
+    DamageReduction,
+    /// <summary>Seconds a hand-aimed hit makes its enemy the focus target that auto weapons prefer (Targeting Eye). 0 = off.</summary>
+    FocusTarget,
 }
 
 /// <summary><c>registries/stats.json</c>.</summary>
@@ -348,12 +352,29 @@ public sealed record MutationDef
     public CountModifierDef[] CountModifiers { get; init; } = [];
     /// <summary>An element fill for element-less weapons matching the filter (progression.md §3.3).</summary>
     public ElementFillDef? Fill { get; init; }
+    /// <summary>A passive aura on allies near the holder (Taunt Gland). Stops while the holder is out.</summary>
+    public PlayerAuraDef? Aura { get; init; }
     /// <summary>Only this character is offered it (and with a higher weight).</summary>
     public string? Exclusive { get; init; }
     /// <summary>Offer weight (rare mutations below 1).</summary>
     public float Weight { get; init; } = 1f;
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>
+/// A player aura (M2: Taunt Gland): allies within <see cref="Radius"/> get <see cref="Ally"/> × (1 + the holder's
+/// <see cref="ScaleStat"/>), capped at <see cref="Max"/>; the holder gets <see cref="Self"/>. Same-stat auras don't
+/// stack on one player: the strongest applies (effect:support no-stack).
+/// </summary>
+public sealed record PlayerAuraDef
+{
+    public required string Stat { get; init; }
+    public required float Radius { get; init; }
+    public required float Ally { get; init; }
+    public float Self { get; init; }
+    public float Max { get; init; } = float.MaxValue;
+    public string? ScaleStat { get; init; }
 }
 
 public sealed record ElementFillDef

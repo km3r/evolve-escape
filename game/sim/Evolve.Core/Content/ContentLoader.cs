@@ -930,6 +930,13 @@ public static class ContentLoader
             report.Error(file, "fill.element", $"'{m.Fill.Element}' is not an element tag");
         if (m.Exclusive != null && !characters.ContainsKey(m.Exclusive)) report.Error(file, "exclusive", $"unknown character '{m.Exclusive}'");
         if (!(m.Weight > 0f)) report.Error(file, "weight", "must be > 0");
+        if (m.Aura is PlayerAuraDef aura)
+        {
+            if (!stats.Contains(aura.Stat)) report.Error(file, "aura.stat", $"unknown stat '{aura.Stat}'");
+            if (aura.ScaleStat != null && !stats.Contains(aura.ScaleStat)) report.Error(file, "aura.scaleStat", $"unknown stat '{aura.ScaleStat}'");
+            if (!(aura.Radius > 0f)) report.Error(file, "aura.radius", "must be > 0");
+            if (aura.Ally < 0f || aura.Self < 0f || aura.Max < 0f) report.Error(file, "aura", "ally, self and max must be >= 0");
+        }
     }
 
     private static void ValidateStatPicks(StatPickPoolDef pool, string file, Stats.StatRegistry stats, SortedDictionary<string, CharacterDef> characters, ValidationReport report)

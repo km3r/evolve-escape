@@ -32,6 +32,8 @@ public static class EngineTags
     public const string EnemyBoss = "enemy:boss";
     /// <summary>When a freeze the owner causes starts, a boss becoming Frosted included (M2: Cryo-line 3).</summary>
     public const string OnFreeze = "trigger:on-freeze";
+    /// <summary>When one of the owner's weapons fires a shot by hand (M2: Hydra Gland).</summary>
+    public const string OnFire = "trigger:on-fire";
 
-    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt, OnWaveEnd, OnDashEnd, OnSelfDisable, EnemyBoss, OnFreeze];
+    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt, OnWaveEnd, OnDashEnd, OnSelfDisable, EnemyBoss, OnFreeze, OnFire];
 }

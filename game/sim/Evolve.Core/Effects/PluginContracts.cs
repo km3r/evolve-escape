@@ -533,6 +533,12 @@ public static class PluginContracts
             return 0;
         }
 
+        public int ExtraShots(int count, float spreadDegrees, float share)
+        {
+            Calls.Add($"extra {count} {spreadDegrees} {share}");
+            return 0;
+        }
+
         public void SpawnZone(float x, float y, in ZoneSpawn z) =>
             Calls.Add($"zone {x} {y} {z.Key} {z.Radius} {z.Frames} {z.Damage} {z.Status} {z.Cap}");
 
