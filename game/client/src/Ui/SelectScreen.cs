@@ -208,7 +208,7 @@ public sealed class SelectScreen
 
     private void Paint(UiCanvas c)
     {
-        c.DrawRect(new Rect2(-400, -400, Ui.W + 800, Ui.H + 800), new Color("#0d1117"));
+        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color("#0d1117"));
         // A soft vignette so the screen isn't flat black (no texture needed).
         for (int i = 0; i < 6; i++) c.DrawCircle(new Vector2(640, 80), 900 - i * 120, new Color(0.11f, 0.14f, 0.18f, 0.08f));
         TopStrip(c);
@@ -304,7 +304,7 @@ public sealed class SelectScreen
             Vector2 corner = new(left ? r.Position.X - 5 : r.End.X + 5, top ? r.Position.Y - 5 : r.End.Y + 5);
             if (_state.IsReady(s))
             {
-                var chip = new Rect2(corner - new Vector2(left ? 4 : 42, top ? 4 : 22), new Vector2(46, 26));
+                var chip = new Rect2(corner - new Vector2(left ? 4 : 42, top ? 4 : 2), new Vector2(46, 26)); // bottom corners sit below the tile
                 Ui.Box(c, chip, new Color("#0e0f14"), pc, 2, 4);
                 Ui.Draw(c, Ui.Shape(s), chip.Position + new Vector2(4, 4), 18, pc);
                 Ui.Draw(c, Icon.Check, chip.Position + new Vector2(24, 4), 18, Ui.Txt);

@@ -32,6 +32,9 @@ public sealed class WaveHud
 
     public bool Visible { get; set; } = true;
 
+    /// <summary>Top centre: wave number, type and timer (set by the client each frame; "" hides it).</summary>
+    public string Objective { get; set; } = "";
+
     /// <summary>Setting "Build strip": Auto (1P on, 2P+ off) / On / Off.</summary>
     public bool? BuildStrip { get; set; }
 
@@ -40,7 +43,7 @@ public sealed class WaveHud
         _view = view;
         _layer = new CanvasLayer { Layer = 2 };
         parent.AddChild(_layer);
-        _canvas = new UiCanvas(Paint);
+        _canvas = new UiCanvas(Paint) { Center = false }; // the HUD anchors to the window's own edges (5% safe zone)
         _layer.AddChild(_canvas);
     }
 
@@ -108,7 +111,16 @@ public sealed class WaveHud
 
     // ------------------------------------------------------------------ drawing
 
-    private static readonly Vector2[] Corners = [new(64, 40), new(1280 - 64 - 236, 40), new(64, 800 - 40 - 72), new(1280 - 64 - 236, 800 - 40 - 72)];
+    private const float CornerW = 236, CornerH = 72;
+
+    /// <summary>The four corner panels inside the 5% safe zone of the actual window (ui-ux §1), not of a centred 16:10 box.</summary>
+    private static Vector2 CornerAt(UiCanvas c, int corner)
+    {
+        Vector2 d = c.DesignSize;
+        float mx = MathF.Round(d.X * 0.05f), my = MathF.Round(d.Y * 0.05f);
+        bool right = corner % 2 == 1, bottom = corner >= 2;
+        return new Vector2(right ? d.X - mx - CornerW : mx, bottom ? d.Y - my - CornerH : my);
+    }
 
     private void Paint(UiCanvas c)
     {
@@ -119,11 +131,19 @@ public sealed class WaveHud
             foreach (int p in Enumerable.Range(0, SimConstants.MaxPlayers).Where(w.IsActive).OrderBy(p => _view.PlayerPosition(p).Z))
                 InWorldBar(c, w, p);
         if (breakOpen) return; // the break panels replace the corner HUD
+        if (Objective.Length > 0)
+        {
+            // Top centre of the window, with a 2 px shadow so it reads on any floor.
+            float ow = Ui.Width(Objective, 26, Ui.Bold);
+            var op = new Vector2((c.DesignSize.X - ow) / 2, MathF.Round(c.DesignSize.Y * 0.05f));
+            Ui.Text(c, op + new Vector2(0, 2), Objective, 26, new Color(0, 0, 0, 0.8f), Ui.Bold);
+            Ui.Text(c, op, Objective, 26, Ui.Txt, Ui.Bold);
+        }
         int n = w.Setup.PlayerCount;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!w.IsActive(p)) continue;
-            Vector2 at = n == 1 ? Corners[0] : Corners[p];
+            Vector2 at = CornerAt(c, n == 1 ? 0 : p);
             Corner(c, w, p, at);
             bool top = p < 2 || n == 1;
             float y = top ? at.Y + 80 : at.Y - 44;
@@ -135,7 +155,7 @@ public sealed class WaveHud
 
     private void Corner(CanvasItem c, World w, int p, Vector2 at)
     {
-        var r = new Rect2(at, new Vector2(236, 72));
+        var r = new Rect2(at, new Vector2(CornerW, CornerH));
         Color pc = Ui.PlayerColor(p);
         bool isOut = w.IsOut(p);
         Ui.Box(c, r, new Color(0.055f, 0.059f, 0.078f, 0.78f), null, 0, 4);

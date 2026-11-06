@@ -168,14 +168,39 @@ public static class Ui
 
     public static bool IsKeyboard(DeviceId? d) => d is { Kind: DeviceKind.KeyboardMouse };
 
-    /// <summary>A hint bar: [glyph label] pairs left to right. Returns the end x.</summary>
+    /// <summary>
+    /// A hint bar: [glyph label] pairs left to right, fitted to <paramref name="maxX"/>: gaps tighten first, then the
+    /// least important hints go (View/Build, then the LB/RB pair), then trailing ones. Never cut mid-label. Returns the end x.
+    /// </summary>
     public static float Hints(CanvasItem c, Vector2 pos, float h, IEnumerable<(string Key, string Label)> items, bool keyboard, int size = 22, float maxX = float.MaxValue)
     {
-        float x = pos.X;
         int glyph = Math.Min(26, (int)h - 4);
-        foreach ((string key, string label) in items)
+        var list = items.ToList();
+        float gap = 18;
+        float Measure()
         {
-            if (x + glyph > maxX) break;
+            float w = 0;
+            foreach ((string key, string label) in list)
+            {
+                string k = key.StartsWith("hold ", StringComparison.Ordinal) ? key[5..] : key;
+                if (key.StartsWith("hold ", StringComparison.Ordinal)) w += Width("hold", size - 4) + 4;
+                if (k.Length > 0) w += ButtonWidth(k, keyboard, glyph) + 6;
+                w += (label.Length > 0 ? Width(label, size) : 0) + gap;
+            }
+            return w - gap;
+        }
+        float room = maxX - pos.X;
+        if (Measure() > room) gap = 10;
+        while (Measure() > room && list.Count > 1)
+        {
+            int drop = list.FindIndex(i => i.Key == "View");
+            if (drop < 0) drop = list.FindIndex(i => i.Key == "LB");
+            if (drop >= 0 && list[drop].Key == "LB" && drop + 1 < list.Count && list[drop + 1].Key == "RB") { list.RemoveAt(drop + 1); list.RemoveAt(drop); continue; }
+            list.RemoveAt(drop >= 0 ? drop : list.Count - 1);
+        }
+        float x = pos.X;
+        foreach ((string key, string label) in list)
+        {
             float y = pos.Y + (h - glyph) * 0.5f;
             if (key.StartsWith("hold ", StringComparison.Ordinal))
             {
@@ -183,9 +208,16 @@ public static class Ui
                 x += Button(c, new Vector2(x, y), key[5..], keyboard, glyph) + 6;
             }
             else if (key.Length > 0) x += Button(c, new Vector2(x, y), key, keyboard, glyph) + 6;
-            if (maxX - x > 8f) x += TextMid(c, new Vector2(x, pos.Y), h, label, size, Txt2, null, maxX - x) + 18;
+            if (label.Length > 0) x += TextMid(c, new Vector2(x, pos.Y), h, label, size, Txt2);
+            x += gap;
         }
         return x;
+    }
+
+    public static float ButtonWidth(string key, bool keyboard, int size)
+    {
+        if (keyboard) return MathF.Max(size, Width(KeyName(key), size - 10, Bold) + 12);
+        return key.Length == 1 ? size : Width(key, size - 12, Bold) + 14;
     }
 
     /// <summary>Draw an icon in a square of side <paramref name="s"/> at <paramref name="pos"/> (top-left).</summary>
@@ -376,8 +408,9 @@ public static class Ui
 }
 
 /// <summary>
-/// A full-window Control that draws a screen in the 1280×800 design space, scaled to the window height and centred
-/// (wider windows get side margins; the 3% inset keeps content off the edges).
+/// A full-window Control that draws a screen in design pixels: 800 tall, scaled to the window height (or to 1280 wide
+/// when the window is narrower than 16:10). <see cref="Center"/> screens (break, select) keep a 1280-wide layout centred
+/// in the window; HUD screens use the whole window (<see cref="DesignSize"/>) and anchor to its edges.
 /// </summary>
 public sealed partial class UiCanvas : Control
 {
@@ -393,11 +426,18 @@ public sealed partial class UiCanvas : Control
     public float DesignScale { get; private set; } = 1f;
     public Vector2 Offset { get; private set; }
 
+    /// <summary>True: a 1280×800 layout centred in the window. False: the whole window, see <see cref="DesignSize"/>.</summary>
+    public bool Center { get; init; } = true;
+
+    /// <summary>The window in design pixels (1280×800 at 16:10; about 1422×800 at 16:9).</summary>
+    public Vector2 DesignSize { get; private set; } = new(Ui.W, Ui.H);
+
     public override void _Draw()
     {
         Vector2 size = GetViewportRect().Size;
         DesignScale = MathF.Min(size.X / Ui.W, size.Y / Ui.H);
-        Offset = new Vector2((size.X - Ui.W * DesignScale) * 0.5f, (size.Y - Ui.H * DesignScale) * 0.5f);
+        DesignSize = size / DesignScale;
+        Offset = Center ? new Vector2((size.X - Ui.W * DesignScale) * 0.5f, (size.Y - Ui.H * DesignScale) * 0.5f) : Vector2.Zero;
         DrawSetTransform(Offset, 0f, new Vector2(DesignScale, DesignScale));
         _paint(this);
     }

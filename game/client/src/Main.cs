@@ -116,7 +116,9 @@ public partial class Main : Node3D
         _objective = Hud.CreateObjective(this);
         _hud.Position = new Vector2(64, 230); // dev text, below the P1 corner panel and its build strip
         _panels = new Ui.WaveHud(this, _view);
-        _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot) };
+        // --ui-keyboard: show keyboard glyphs for P1 in the demo (agents' screenshots of the keyboard layout).
+        bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
+        _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => kbGlyphs && slot == 0 ? Evolve.Core.Input.DeviceId.KeyboardMouse : _input.Router.DeviceInSlot(slot) };
         LoadProfile();
         _fakePads = Arg(args, "--fake-pads") is string fp ? Math.Clamp(int.Parse(fp, CultureInfo.InvariantCulture), 0, 4) : 0; // virtual joined pads (agents)
         _selectKeys = Args(args, "--select-keys"); // "1:right A": scripted select presses per player
@@ -239,7 +241,9 @@ public partial class Main : Node3D
         UpdateBreak(delta);
         UpdateHud();
         bool breakOpen = _breaks.Visible; // the break panels replace the corner HUD (ui-ux §5.1)
-        _hud.Visible = _objective.Visible = !breakOpen;
+        _hud.Visible = !breakOpen;
+        _objective.Visible = false; // drawn by the HUD now (window-centred, scaled)
+        _panels.Objective = _objective.Text;
         _panels.Visible = !breakOpen;
         MaybeScreenshot();
 
@@ -376,6 +380,7 @@ public partial class Main : Node3D
         {
             _input.ManualJoin = true;
             _select = new Ui.SelectScreen(this, _content, _input.Router);
+            if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
             for (int i = 0; i < _fakePads; i++) _select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
             foreach (string keys in _selectKeys)
                 if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _select.Script(who - 1, keys[(at + 1)..]);

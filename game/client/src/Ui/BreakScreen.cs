@@ -422,7 +422,7 @@ public sealed class BreakScreen
             l.BodyY = l.TabsY + 44; l.BodyW = 572;
             l.Card = new Vector2(137, 200); l.CardGap = 8;
             l.Pick = new Vector2(185, 200); l.PickGap = 8;
-            l.RowH = 40; l.RerollW = 220;
+            l.RowH = 40; l.RerollW = 300;
             l.SummaryLine = 28; l.SummaryLines = 2;
             l.TileH = 64; l.TileW = 137; l.TileY = 514;
             l.CraftH = 34; l.HintY = 660; l.HintH = 40;
@@ -552,7 +552,7 @@ public sealed class BreakScreen
     private void Paint(UiCanvas c)
     {
         if (_w is not World w || !w.InBreak) return;
-        c.DrawRect(new Rect2(-400, -400, Ui.W + 800, Ui.H + 800), new Color(0, 0, 0, 0.7f)); // the arena behind: frozen, dimmed
+        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, 0.7f)); // the arena behind: frozen, dimmed (any aspect)
         int n = w.Setup.PlayerCount;
         if (n >= 2) SharedStrip(c, w, n);
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -702,22 +702,49 @@ public sealed class BreakScreen
         public Rect2 R(float x, float y, float w, float h) => new(O + new Vector2(x, y), new Vector2(w, h));
     }
 
+    /// <summary>
+    /// Header (§5.3): right block first (ready chip, currency), then the left block fitted into what's left: shape, name
+    /// (trimmed), level, XP bar (1–2P) or mini loadout + body map (3–4P), and at 1P the next wave if it still fits.
+    /// </summary>
     private void Header(Xf t, World w, int p, Lay l)
     {
         CanvasItem c = t.C;
         Color pc = Ui.PlayerColor(p);
         float y = l.HeaderY, h = l.HeaderH, x = l.Pad;
         int fs = l.HeaderFs;
+        // Right: the ready chip, then the currency to its left.
+        float right = l.Panel.Size.X - l.Pad;
+        bool ready = w.IsReady(p);
+        float cw = Ui.Width("READY", 20, Ui.Bold) + 40;
+        var chipR = t.R(right - cw, y + (h - 30) / 2, cw, 30);
+        Ui.Box(c, chipR, Colors.Transparent, ready ? pc : new Color("#4a5260"), 2, 5);
+        if (ready) Ui.Draw(c, Icon.Check, chipR.Position + new Vector2(6, 6), 18, Ui.Txt);
+        else Ui.Frame(c, new Rect2(chipR.Position + new Vector2(8, 8), new Vector2(14, 14)), Ui.Txt2, 1.5f, 2);
+        Ui.TextMid(c, chipR.Position + new Vector2(28, 0), 30, "READY", 20, ready ? Ui.Txt : Ui.Txt2, Ui.Bold);
+        string cur = w.Currency(p).ToString(CultureInfo.InvariantCulture);
+        float cwid = Ui.Width(cur, l.PriceFs - 2, Ui.Bold);
+        float coinX = chipR.Position.X - 12 - cwid;
+        Ui.TextMid(c, new Vector2(coinX, chipR.Position.Y - 4), 38, cur, l.PriceFs - 2, Ui.Txt, Ui.Bold);
+        Ui.Draw(c, Icon.Coin, new Vector2(coinX - 24, chipR.Position.Y + 5), 20, Ui.Txt);
+        float rightStart = coinX - 24 - t.O.X - 14; // panel-local x where the right block begins
+
+        // Left: what's fixed, then the name gets the rest.
+        string lv = $"Lv {w.Level(p)}";
+        float lvW = Ui.Width(lv, 22) + 8;
+        float minisW = l.N >= 3 ? w.SlotsShown(p) * 31 + 30 : 0;
+        float xpW = l.N <= 2 ? 82 : 0;
+        string ch = w.Character(p)?.Display ?? "Subject";
+        if (ch.Contains('"')) ch = ch.Split('"')[1]; // Subject 01 "Baseline" -> Baseline
+        float nameMax = rightStart - (x + fs + 8) - 12 - lvW - xpW - minisW;
+        if (nameMax < 70 && xpW > 0) { nameMax += xpW; xpW = 0; } // the XP bar goes before the name gets too short
         Ui.Draw(c, Ui.Shape(p), t.P(x, y + (h - fs) / 2), fs, pc);
         x += fs + 8;
-        string ch = w.Character(p)?.Display ?? "Subject";
-        if (ch.Contains('"')) ch = ch.Split('"')[1]; // Subject 01 "Baseline" → Baseline
-        x += Ui.TextMid(c, t.P(x, y), h, $"P{p + 1} {ch}", fs, Ui.Txt, Ui.Bold, l.N >= 3 ? 190 : 320) + 12;
-        x += Ui.TextMid(c, t.P(x, y), h, $"Lv {w.Level(p)}", 22, Ui.Txt2) + 8;
-        if (l.N <= 2)
+        x += Ui.TextMid(c, t.P(x, y), h, $"P{p + 1} {ch}", fs, Ui.Txt, Ui.Bold, MathF.Max(40, nameMax)) + 12;
+        x += Ui.TextMid(c, t.P(x, y), h, lv, 22, Ui.Txt2) + 8;
+        if (xpW > 0)
         {
             Ui.Bar(c, t.R(x, y + h / 2 - 4, 70, 8), w.Xp(p) / MathF.Max(1f, w.XpToNext(p)), Ui.Txt2);
-            x += 82;
+            x += xpW;
         }
         if (l.N >= 3)
         {
@@ -736,27 +763,13 @@ public sealed class BreakScreen
             }
             Ui.BodySlot(c, t.P(x + 2, y + (h - 26) / 2), 26, null, Occupied(w, p));
         }
-        // Right side: currency and the ready chip.
-        float right = l.Panel.Size.X - l.Pad;
-        bool ready = w.IsReady(p);
-        string chip = ready ? "READY" : "READY";
-        float cw = Ui.Width(chip, 20, Ui.Bold) + (ready ? 40 : 40);
-        var chipR = t.R(right - cw, y + (h - 30) / 2, cw, 30);
-        Ui.Box(c, chipR, Colors.Transparent, ready ? pc : new Color("#4a5260"), 2, 5);
-        if (ready) Ui.Draw(c, Icon.Check, chipR.Position + new Vector2(6, 6), 18, Ui.Txt);
-        else Ui.Frame(c, new Rect2(chipR.Position + new Vector2(8, 8), new Vector2(14, 14)), Ui.Txt2, 1.5f, 2);
-        Ui.TextMid(c, chipR.Position + new Vector2(28, 0), 30, chip, 20, ready ? Ui.Txt : Ui.Txt2, Ui.Bold);
-        float coinX = chipR.Position.X - 12;
-        string cur = w.Currency(p).ToString(CultureInfo.InvariantCulture);
-        float cwid = Ui.Width(cur, l.PriceFs - 2, Ui.Bold);
-        Ui.TextMid(c, new Vector2(coinX - cwid, chipR.Position.Y - 4), 38, cur, l.PriceFs - 2, Ui.Txt, Ui.Bold);
-        Ui.Draw(c, Icon.Coin, new Vector2(coinX - cwid - 24, chipR.Position.Y + 5), 20, Ui.Txt);
         if (l.N == 1)
         {
+            // The next wave sits right-aligned before the currency, only when it fits.
             RunView run = w.Run!.Value;
             string next = $"next: WAVE {run.WaveIndex + 2}/{run.WaveCount} · {NextWaveName(w)}";
             float nw = Ui.Width(next, 22);
-            Ui.TextMid(c, new Vector2(coinX - cwid - 40 - nw, chipR.Position.Y - 4), 38, next, 22, Ui.Txt2);
+            if (rightStart - x - 16 >= nw) Ui.TextMid(c, new Vector2(t.O.X + rightStart - nw, chipR.Position.Y - 4), 38, next, 22, Ui.Txt2);
         }
     }
 
@@ -1167,23 +1180,58 @@ public sealed class BreakScreen
         Summary(t, l, [string.Join(" · ", parts), ready ? "You can keep shopping; you stay ready." : ""], false, it.Rect.End.Y + 14, beside: false);
     }
 
+    /// <summary>
+    /// The lines under the cards (§5.3): wrapped, never cut mid-sentence while there is room. 1–2P: up to 3 lines;
+    /// 3–4P: one line beside the reroll button plus one full-width line. The first line is bold; a final overflow ends in "…".
+    /// </summary>
     private void Summary(Xf t, Lay l, List<string> lines, bool dim, float y, bool beside = true)
     {
         CanvasItem c = t.C;
-        int max = l.SummaryLines;
-        float x = l.Pad + (l.N >= 3 && beside ? l.RerollW + 10 : 0);
-        float width = (l.N == 1 ? l.BodyW : l.Panel.Size.X - 2 * l.Pad) - (x - l.Pad);
-        if (l.N >= 3 && lines.Count > 1) lines = [lines[0], .. lines.Skip(1)];
-        for (int i = 0; i < Math.Min(max + (l.N >= 3 ? 1 : 0), lines.Count); i++)
+        bool small = l.N >= 3;
+        float x0 = l.Pad + (small && beside ? l.RerollW + 10 : 0);
+        float full = l.N == 1 ? l.BodyW : l.Panel.Size.X - 2 * l.Pad;
+        int maxRows = small ? 2 : 3;
+        var rows = new List<(string Text, bool Bold, float X, float W)>();
+        for (int li = 0; li < lines.Count && rows.Count < maxRows; li++)
         {
-            if (string.IsNullOrEmpty(lines[i])) continue;
-            bool first = i == 0;
-            float yy = y + i * l.SummaryLine + (l.N >= 3 ? (l.RowH - l.SummaryLine) / 2 : 0);
-            float lx = l.N >= 3 && i > 0 ? l.Pad : x;
-            float lw = l.N >= 3 && i > 0 ? l.Panel.Size.X - 2 * l.Pad : width;
-            if (yy + l.SummaryLine > l.HintY - 2) break;
-            Ui.Text(c, t.P(lx, yy), lines[i], first ? l.Fs : 22, dim ? Ui.Txt2 : first ? Ui.Txt : Ui.Txt2, first ? Ui.Bold : null, lw);
+            if (string.IsNullOrEmpty(lines[li])) continue;
+            bool bold = li == 0;
+            int size = bold ? l.Fs : 22;
+            string rest = lines[li];
+            while (rest.Length > 0 && rows.Count < maxRows)
+            {
+                float rx = small && rows.Count > 0 ? l.Pad : x0;
+                float rw = small && rows.Count > 0 ? full : full - (x0 - l.Pad);
+                if (rows.Count == maxRows - 1)
+                {
+                    rows.Add((rest, bold, rx, rw)); // last row: what's left, trimmed with "…" when drawn
+                    break;
+                }
+                string first = FirstLine(rest, size, rw, bold ? Ui.Bold : Ui.Body);
+                rows.Add((first, bold, rx, rw));
+                rest = rest[first.Length..].TrimStart();
+            }
         }
+        for (int i = 0; i < rows.Count; i++)
+        {
+            float yy = y + i * l.SummaryLine + (small ? (l.RowH - l.SummaryLine) / 2 : 0);
+            if (yy + l.SummaryLine > l.HintY - 2) break;
+            (string text, bool bold, float rx, float rw) = rows[i];
+            Ui.Text(c, t.P(rx, yy), text, bold ? l.Fs : 22, dim ? Ui.Txt2 : bold ? Ui.Txt : Ui.Txt2, bold ? Ui.Bold : null, rw);
+        }
+    }
+
+    /// <summary>The longest run of whole words from the start of <paramref name="s"/> that fits <paramref name="width"/>.</summary>
+    private static string FirstLine(string s, int size, float width, Font f)
+    {
+        string line = "";
+        foreach (string word in s.Split(' '))
+        {
+            string next = line.Length == 0 ? word : line + " " + word;
+            if (line.Length > 0 && Ui.Width(next, size, f) > width) break;
+            line = next;
+        }
+        return line;
     }
 
     private static List<string> TopChanges(IReadOnlyList<StatChange> changes, int max)
@@ -1235,10 +1283,11 @@ public sealed class BreakScreen
         }
         y += 4;
         foreach (string line in StrainLines(w, p))
-        {
-            Ui.Text(c, new Vector2(x, y), line, 22, line.Contains('★') ? Ui.Txt : Ui.Txt2, line.Contains('★') ? Ui.Bold : null, 352);
-            y += 28;
-        }
+            foreach (string part in Ui.Wrap(line, 22, 352, 2, line.Contains('★') ? Ui.Bold : Ui.Body))
+            {
+                Ui.Text(c, new Vector2(x, y), part, 22, line.Contains('★') ? Ui.Txt : Ui.Txt2, line.Contains('★') ? Ui.Bold : null, 352);
+                y += 27;
+            }
         y += 6;
         Ui.Text(c, new Vector2(x, y), "KEY STATS", 20, Ui.Txt2, Ui.Bold);
         y += 28;
@@ -1331,14 +1380,14 @@ public sealed class BreakScreen
         {
             case Modal.Replace: items.Add(("hold A", "Replace")); items.Add(("B", "Keep " + ReplaceOld(w, p, s))); break;
             case Modal.Craft: items.Add(("hold A", s.CraftFuse ? "Fuse" : "Combine")); items.Add(("B", "Back")); break;
-            case Modal.Sheet: items.Add(("LB", "")); items.Add(("RB", "Page")); items.Add(("B", "Close")); break;
+            case Modal.Sheet: items.Add(("B", "Close")); items.Add(("LB", "")); items.Add(("RB", "Page")); break;
             case Modal.Detail:
                 if (s.Target.Kind == Kind.ShopCard) { items.Add(("A", "Buy")); items.Add(("X", "Lock")); }
                 else if (s.Target.Kind == Kind.PickCard) items.Add(("A", "Pick"));
                 else if (s.Target.Kind == Kind.Tile) items.Add(("hold X", $"Sell +{w.SellValue(p, s.Target.Index)}"));
-                if (s.Pages > 1) items.Add(("RB", "Page"));
-                if (!small) items.Add(("View", "Build"));
                 items.Add(("B", "Close"));
+                if (s.Pages > 1) { items.Add(("LB", "")); items.Add(("RB", "Page")); }
+                if (!small) items.Add(("View", "Build"));
                 break;
             default:
                 if (cur is Item it)
@@ -1370,7 +1419,7 @@ public sealed class BreakScreen
             }
             else merged.Add(items[i]);
         }
-        Ui.Hints(c, r.Position + new Vector2(0, 2), r.Size.Y - 2, merged.Select(m => (m.Item1, m.Item2)), kb, small ? 20 : 22, r.End.X - 40);
+        Ui.Hints(c, r.Position + new Vector2(0, 2), r.Size.Y - 2, merged.Select(m => (m.Item1, m.Item2)), kb, small ? 20 : 22, r.End.X);
     }
 
     private static string ReplaceOld(World w, int p, Panel s)
@@ -1401,7 +1450,7 @@ public sealed class BreakScreen
             if (ln.Break) continue;
             int size = ln.Caps ? 20 : ln.Size;
             float indent = ln.Icon != Icon.None || ln.Slot != null ? 30 : 0;
-            foreach (string part in Ui.Wrap(ln.Text, size, r.Size.X - 32 - indent, 3, ln.Bold || ln.Caps ? Ui.Bold : Ui.Body))
+            foreach (string part in Ui.Wrap(ln.Text, size, r.Size.X - 32 - indent, 8, ln.Bold || ln.Caps ? Ui.Bold : Ui.Body))
             {
                 float h = size + (ln.Caps ? 14 : 8);
                 if (yy + h > bottom && pages[^1].Count > 0) { pages.Add([]); yy = top; }
