@@ -182,6 +182,8 @@ public enum StatRole
     ChainDamage,
     /// <summary>&gt; 0: the player's chain jumps can trigger reactions (Volt 3).</summary>
     ChainCanReact,
+    /// <summary>Reaction damage pool (Neural 3): reactions deal × (1 + this).</summary>
+    ReactionDamage,
 }
 
 /// <summary><c>registries/stats.json</c>.</summary>
@@ -246,6 +248,8 @@ public sealed record ModifierConditionDef
     public float? HpAbove { get; init; }
     /// <summary>Owner's HP share at or below this.</summary>
     public float? HpAtOrBelow { get; init; }
+    /// <summary>Reaction damage only: the reaction's triggering hit was (true) or wasn't (false) aimed by hand (Neural 3).</summary>
+    public bool? TriggerAimed { get; init; }
 }
 
 /// <summary>
@@ -522,6 +526,8 @@ public sealed record EffectDef
     public required VerbCallDef[] Do { get; init; }
     /// <summary>After it fires, the effect can't fire again for this owner for this many frames (Myo 3: 90). 0 = none.</summary>
     public int CooldownFrames { get; init; }
+    /// <summary>The cooldown runs per source weapon instead of per owner (Cryo-Lattice).</summary>
+    public bool CooldownPerWeapon { get; init; }
 }
 
 /// <summary>Conditions. More (targetHas, source filters) arrive with the content that needs them.</summary>
@@ -536,6 +542,10 @@ public sealed record EffectConditionDef
     public bool? Aimed { get; init; }
     /// <summary>Only for events whose source weapon's tags match (e.g. projectile weapons for Ricochet Rounds).</summary>
     public TagFilterDef? Source { get; init; }
+    /// <summary>true = only when the hit crit (Cryo-Lattice).</summary>
+    public bool? Crit { get; init; }
+    /// <summary><c>frozen</c> = only when the target was frozen or Frosted (Shard Spine: when the killing damage resolved).</summary>
+    public string? TargetState { get; init; }
 }
 
 /// <summary>
@@ -586,6 +596,8 @@ public sealed record StatusDef
     public float ArmorShredPerStack { get; init; }
     /// <summary>Optional status-logic plug-in (freeze, chain).</summary>
     public StatusLogicDef? Logic { get; init; }
+    /// <summary>While the enemy is frozen or Frosted the status stays at full duration; the duration is the tail after (Brittle).</summary>
+    public bool HoldWhileFrozen { get; init; }
     /// <summary>
     /// DoT snapshot (interactions.md §4.6): per-stack DPS = this × the applying hit's damage after step 4. When the
     /// application has no hit (debug, items), <see cref="DamagePerSecond"/> is used instead.

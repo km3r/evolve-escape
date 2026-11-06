@@ -46,6 +46,14 @@
       "dotFraction": 0.04,
       "damagePerSecond": 1.5,
       "armorShredPerStack": 2
+    },
+    {
+      "id": "status/brittle",
+      "display": "Brittle",
+      "maxStacks": 1,
+      "durationSeconds": 1,
+      "vulnerability": 0.2,
+      "holdWhileFrozen": true
     }
   ]
 }

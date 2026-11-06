@@ -25,6 +25,7 @@
     { "id": "stat/chain-radius", "display": "Chain reach", "format": "flat", "default": 0, "min": 0, "max": 5, "group": "offense", "order": 29, "role": "chainRadius" },
     { "id": "stat/chain-damage", "display": "Chain damage", "format": "percent", "default": 0, "min": 0, "max": 1, "group": "offense", "order": 29, "role": "chainDamage" },
     { "id": "stat/chain-can-react", "display": "Chains react", "format": "flat", "default": 0, "min": 0, "max": 1, "group": "offense", "order": 29, "role": "chainCanReact" },
+    { "id": "stat/reaction-damage", "display": "Reaction damage", "format": "percent", "default": 0, "min": 0, "max": 2, "group": "offense", "order": 29, "role": "reactionDamage" },
     { "id": "stat/range", "display": "Range", "format": "percent", "default": 0, "min": -0.5, "max": 3, "group": "offense", "order": 28, "role": "range" },
 
     { "id": "stat/move-speed", "display": "Move speed", "format": "percent", "default": 0, "min": -0.5, "max": 1, "group": "utility", "order": 30, "role": "moveSpeed" },

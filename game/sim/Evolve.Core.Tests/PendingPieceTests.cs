@@ -196,4 +196,104 @@ public class PendingPieceTests
         }
         Assert.Equal(2, Patches());
     }
+
+    // ---------------------------------------------------------------- batch C: on-freeze, Brittle, crit and frozen conditions, reaction damage
+
+    private static PlayerCommand[] AimRight()
+    {
+        var c = new PlayerCommand[SimConstants.MaxPlayers];
+        c[0] = new PlayerCommand(0f, 0f, 1f, 0f, 0);
+        return c;
+    }
+
+    [Fact]
+    public void Cryo3_FreezingMakesBrittle_HeldWhileFrozen_ThenA60FrameTail()
+    {
+        World w = Solo();
+        foreach (string m in new[] { "coolant-serum", "hypothermic-serum", "frost-treads" }) w.GiveMutation(0, "mutation/" + m);
+        (float x, float y) = w.Position(0);
+        int id = w.SpawnEnemy("enemy/brute", x - 30f, y); // far behind: the gun never hits it
+        w.ApplyStatus(id, "status/chill", 0, 5);
+        Assert.True(Enemy(w, id).FrozenTicks > 0);
+        w.Step(Idle);
+        Assert.Equal(1, w.StatusStacks(id, "status/brittle"));
+        int thawed = -1;
+        for (int t = 0; t < 400 && w.StatusStacks(id, "status/brittle") > 0; t++)
+        {
+            w.Step(Idle);
+            if (thawed < 0 && Enemy(w, id).FrozenTicks == 0) thawed = w.Tick;
+        }
+        Assert.True(thawed > 0);
+        Assert.InRange(w.Tick - thawed, 55, 65); // the tail
+    }
+
+    [Fact]
+    public void Cryo2Only_FreezingDoesNotMakeBrittle()
+    {
+        World w = Solo();
+        foreach (string m in new[] { "coolant-serum", "hypothermic-serum" }) w.GiveMutation(0, "mutation/" + m);
+        (float x, float y) = w.Position(0);
+        int id = w.SpawnEnemy("enemy/brute", x - 30f, y);
+        w.ApplyStatus(id, "status/chill", 0, 5);
+        w.Step(Idle);
+        Assert.Equal(0, w.StatusStacks(id, "status/brittle"));
+    }
+
+    [Fact]
+    public void Neural3_ReactionDamage_OnlyForHandAimedTriggers()
+    {
+        World w = Solo();
+        Assert.Equal(0f, w.ReactionDamageBonus(0, true), 3);
+        foreach (string m in new[] { "focus-serum", "reflex-serum", "adaptive-cortex-serum" }) w.GiveMutation(0, "mutation/" + m);
+        Assert.Equal(0.3f, w.ReactionDamageBonus(0, true), 3);
+        Assert.Equal(0f, w.ReactionDamageBonus(0, false), 3);
+    }
+
+    [Fact]
+    public void CryoLattice_HandAimedCritsBurstIntoFrost_OnOtherEnemies()
+    {
+        int NeighbourChill(bool aim, float crit)
+        {
+            World w = Solo("weapon/railgun");
+            w.GiveMutation(0, "mutation/cryo-lattice-implant");
+            w.AddModifiers(0, [new ModifierDef { Stat = "stat/crit-chance", Op = ModifierOp.Flat, Value = crit }]);
+            (float x, float y) = w.Position(0);
+            w.SpawnEnemy("enemy/brute", x + 4f, y);
+            int other = w.SpawnEnemy("enemy/brute", x + 4.3f, y + 1.3f);
+            for (int t = 0; t < 90; t++) w.Step(aim ? AimRight() : Idle);
+            return w.StatusStacks(other, "status/chill");
+        }
+        Assert.True(NeighbourChill(aim: true, crit: 1f) > 0, "an aimed crit bursts");
+        Assert.Equal(0, NeighbourChill(aim: false, crit: 1f)); // fallback shots never
+        Assert.Equal(0, NeighbourChill(aim: true, crit: -1f)); // no crit, no burst
+    }
+
+    [Fact]
+    public void ShardSpine_FrozenKills_SendShardsToNearbyEnemies()
+    {
+        (int Chilled, int Hit) Run(bool freeze)
+        {
+            World w = Solo("weapon/railgun");
+            w.GiveMutation(0, "mutation/shard-spine");
+            (float x, float y) = w.Position(0);
+            int target = w.SpawnEnemy("enemy/crawler", x + 3f, y);
+            int a = w.SpawnEnemy("enemy/crawler", x + 3f, y + 2.5f), b = w.SpawnEnemy("enemy/crawler", x + 3f, y - 2.5f);
+            if (freeze) w.ApplyStatus(target, "status/chill", 0, 5);
+            var hitIds = new HashSet<int>();
+            for (int t = 0; t < 70 && w.Enemies.ToArray().Any(e => e.Id == target && !e.Dead); t++)
+            {
+                w.Step(AimRight());
+                foreach (SimEvent e in w.Events) if (e.Type == SimEventType.Hit) hitIds.Add(e.EntityId);
+            }
+            for (int t = 0; t < 3; t++)
+            {
+                w.Step(Idle);
+                foreach (SimEvent e in w.Events) if (e.Type == SimEventType.Hit) hitIds.Add(e.EntityId);
+            }
+            int chilled = (w.StatusStacks(a, "status/chill") > 0 ? 1 : 0) + (w.StatusStacks(b, "status/chill") > 0 ? 1 : 0);
+            return (chilled, (hitIds.Contains(a) ? 1 : 0) + (hitIds.Contains(b) ? 1 : 0));
+        }
+        Assert.Equal((2, 2), Run(freeze: true));
+        Assert.Equal((0, 0), Run(freeze: false));
+    }
 }

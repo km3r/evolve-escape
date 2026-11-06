@@ -109,14 +109,14 @@ public sealed partial class World
     internal int DamageArea(in EffectEvent cause, float x, float y, in AreaHit area)
     {
         int owner = cause.Source;
-        float scaled = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[owner], area.Tags, area.Damage);
+        float scaled = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[owner], area.Tags, area.Damage) + area.Extra;
         int status = area.Status != null ? _content.StatusIndex(area.Status) : -1;
         int hits = 0;
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
         for (int i = 0; i < enemies.Length; i++)
         {
             ref EnemyState e = ref enemies[i];
-            if (e.Dead) continue;
+            if (e.Dead || e.Id == area.Exclude) continue;
             float dx = e.X - x, dy = e.Y - y, r = area.Radius + EnemyRadius(e);
             if (dx * dx + dy * dy > r * r) continue;
             _queue.RaiseFollowUp(cause, cause with
@@ -174,12 +174,54 @@ public sealed partial class World
     private readonly SortedDictionary<int, int>[] _fxReadyAt = [new(), new(), new(), new()];
 
     /// <summary>Effect cooldowns (<c>cooldownFrames</c>), per owner per effect: true and the cooldown starts, or false while it runs.</summary>
-    internal bool TryStartCooldown(int owner, CompiledEffect fx)
+    internal bool TryStartCooldown(int owner, CompiledEffect fx, int weapon)
     {
         if (owner < 0 || owner >= SimConstants.MaxPlayers) return true;
-        if (_fxReadyAt[owner].TryGetValue(fx.Key, out int ready) && Tick < ready) return false;
-        _fxReadyAt[owner][fx.Key] = Tick + fx.CooldownFrames;
+        int key = fx.CooldownPerWeapon ? (fx.Key << 10) | (weapon + 1) : fx.Key << 10;
+        if (_fxReadyAt[owner].TryGetValue(key, out int ready) && Tick < ready) return false;
+        _fxReadyAt[owner][key] = Tick + fx.CooldownFrames;
         return true;
+    }
+
+    /// <summary>Frozen, or a boss Frosted (counts as frozen for Shatter, Brittle and Shard Spine, §5.8).</summary>
+    private bool FrozenOrFrosted(in EnemyState e)
+    {
+        if (e.FrozenTicks > 0) return true;
+        if (e.Statuses == null) return false;
+        for (int s = 0; s < e.Statuses.Length; s++)
+            if (e.Statuses[s] != null && _content.Statuses[s].Logic?.Use == "status-logic/freeze" && IsFrosted(e, s)) return true;
+        return false;
+    }
+
+    /// <summary>trigger:on-freeze for the player who caused it (Cryo-line 3).</summary>
+    internal void RaiseOnFreeze(int owner, int weapon, in EnemyState e, EffectEvent? cause)
+    {
+        if (owner < 0) return;
+        _queue.RaiseRoot(new EffectEvent(EngineTags.OnFreeze, 0, owner, weapon, e.Id, e.X, e.Y, 0f, 1f, cause?.Chain, TargetFrozen: true));
+    }
+
+    /// <summary>verb/seek-hits: follow-up hits on the nearest other enemies around the event (Shard Spine).</summary>
+    internal int SeekHits(in EffectEvent cause, int count, float radius, float share, string? statusId, int stacks)
+    {
+        int status = statusId != null ? _content.StatusIndex(statusId) : -1;
+        var picks = new List<(float D2, int Id, float X, float Y)>();
+        foreach (EnemyState e in _enemies)
+        {
+            if (e.Dead || e.Id == cause.Target) continue;
+            float dx = e.X - cause.X, dy = e.Y - cause.Y, d2 = dx * dx + dy * dy;
+            if (d2 <= radius * radius) picks.Add((d2, e.Id, e.X, e.Y));
+        }
+        picks.Sort((a, b) => a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Id.CompareTo(b.Id));
+        float damage = share * cause.Amount;
+        int n = Math.Min(count, picks.Count);
+        for (int i = 0; i < n; i++)
+            _queue.RaiseFollowUp(cause, cause with
+            {
+                Trigger = Triggers.OnHit, Target = picks[i].Id, X = picks[i].X, Y = picks[i].Y, Amount = damage,
+                ProcCoefficient = cause.ProcCoefficient * 0.5f, FollowUpDamage = damage, FollowUpStatus = status,
+                FollowUpStacks = stacks, FollowUpCanReact = false, Crit = false, TargetFrozen = false,
+            });
+        return n;
     }
 
     private void MixImplantHash(ref ulong h)

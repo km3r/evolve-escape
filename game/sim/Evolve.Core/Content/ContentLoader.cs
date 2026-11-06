@@ -810,7 +810,9 @@ public static class ContentLoader
                 foreach (string t in sf.All.Concat(sf.Any).Concat(sf.None))
                     if (!ctx.Tags.Contains(t)) { ctx.Report.Error(file, $"{field}.if.source", $"unknown tag '{t}'"); ok = false; }
             if (fx.CooldownFrames < 0) { ctx.Report.Error(file, $"{field}.cooldownFrames", "must be >= 0"); ok = false; }
-            if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray(), aimedOnly, fx.If?.Source, fx.CooldownFrames));
+            if (fx.If?.TargetState is not (null or "frozen")) { ctx.Report.Error(file, $"{field}.if.targetState", "must be 'frozen' or left out"); ok = false; }
+            if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray(), aimedOnly, fx.If?.Source, fx.CooldownFrames,
+                                                  fx.If?.Crit, fx.If?.TargetState == "frozen", fx.CooldownPerWeapon));
         }
         return result.ToArray();
     }

@@ -17,8 +17,18 @@
     {
       "count": 3,
       "description": "Enemies you freeze become Brittle (+20% damage taken).",
-      "pending": true
+      "effects": [
+        {
+          "on": "trigger:on-freeze",
+          "do": [
+            {
+              "verb": "verb/apply-status",
+              "status": "status/brittle"
+            }
+          ]
+        }
+      ]
     }
   ],
-  "notes": "Spec: docs/design/content/strains/cryo.md (Proposed). Pending bonuses need engine pieces listed in interactions.md \u00a710.5."
+  "notes": "Spec: docs/design/content/strains/cryo.md (Approved 2026-11-05)."
 }

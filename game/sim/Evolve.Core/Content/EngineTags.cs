@@ -30,6 +30,8 @@ public static class EngineTags
     /// <summary>When a self-disable of the owner starts (M2: the Overclocked vent; Discharge Coil).</summary>
     public const string OnSelfDisable = "trigger:on-self-disable";
     public const string EnemyBoss = "enemy:boss";
+    /// <summary>When a freeze the owner causes starts, a boss becoming Frosted included (M2: Cryo-line 3).</summary>
+    public const string OnFreeze = "trigger:on-freeze";
 
-    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt, OnWaveEnd, OnDashEnd, OnSelfDisable, EnemyBoss];
+    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt, OnWaveEnd, OnDashEnd, OnSelfDisable, EnemyBoss, OnFreeze];
 }

@@ -131,6 +131,10 @@
         {
           "id": "on-self-disable",
           "description": "When a self-disable of the owner starts: today the Overclocked vent (M2: Discharge Coil)"
+        },
+        {
+          "id": "on-freeze",
+          "description": "When a freeze the owner causes starts, incl. a boss becoming Frosted (M2: Cryo-line 3)"
         }
       ]
     },

@@ -34,6 +34,12 @@ public sealed partial class World
 
     private bool Holds(int slot, ModifierConditionDef when)
     {
+        if (when.TriggerAimed != null) return false; // reaction-time only (ReactionDamageBonus)
+        return HoldsNow(slot, when);
+    }
+
+    private bool HoldsNow(int slot, ModifierConditionDef when)
+    {
         if (when.Aimed is bool aimed && aimed != (_aim[slot] != AimState.Fallback)) return false;
         float frac = _hp[slot] / MathF.Max(1f, MaxHpBase(slot));
         if (when.HpAbove is float above && !(frac > above)) return false;
@@ -69,6 +75,17 @@ public sealed partial class World
     {
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             if (_active[p]) TickConditionals(p);
+    }
+
+    /// <summary>The reaction-damage pool for a reaction the player triggers: the plain pool plus <c>triggerAimed</c> modifiers that match.</summary>
+    internal float ReactionDamageBonus(int slot, bool triggerAimed)
+    {
+        if (slot < 0 || slot >= SimConstants.MaxPlayers || _content.Stats.ByRole(StatRole.ReactionDamage) is not StatDef stat) return 0f;
+        List<ModifierDef>? extra = null;
+        foreach (ModifierDef m in _condSources[slot])
+            if (m.When!.TriggerAimed is bool want && want == triggerAimed && HoldsNow(slot, m.When))
+                (extra ??= new List<ModifierDef>(_modifiers[slot])).Add(m);
+        return Stats.StatEvaluator.Evaluate(stat, extra ?? _modifiers[slot], []).Value;
     }
 
     /// <summary>A player's value for a stat found by role (0 when the registry has no such stat).</summary>

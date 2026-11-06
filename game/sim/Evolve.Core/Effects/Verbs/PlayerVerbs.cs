@@ -23,6 +23,10 @@ public sealed record AreaDamageParams
     public float Proc { get; init; } = 0.5f;
     /// <summary>The area is a root event (a dash, a hit taken, a vent): its status can trigger reactions.</summary>
     public bool React { get; init; }
+    /// <summary>Extra damage: this share of the event's amount (the hit after step 4), not scaled again (Cryo-Lattice: 0.3).</summary>
+    public float Share { get; init; }
+    /// <summary>Skip the event's target ("every other enemy").</summary>
+    public bool ExcludeTarget { get; init; }
 }
 
 /// <summary>Damage that scales with a stat of the owner (<c>perStat</c>).</summary>
@@ -49,6 +53,7 @@ public sealed class AreaDamageVerb : EffectVerb<AreaDamageParams>
         if (p.Knockback < 0f) v.Error("knockback", "must be >= 0");
         if (p.Proc is < 0f or > 1f) v.Error("proc", "must be 0-1");
         if (p.PerStat != null && !v.HasStat(p.PerStat.Stat)) v.Error("perStat.stat", $"unknown stat '{p.PerStat.Stat}'");
+        if (p.Share is < 0f or > 2f) v.Error("share", "must be 0-2");
     }
 
     protected override void Execute(AreaDamageParams p, IEffectContext ctx)
@@ -57,8 +62,41 @@ public sealed class AreaDamageVerb : EffectVerb<AreaDamageParams>
         if (ev.Source < 0) return;
         float damage = p.Damage + p.PerLevel * ctx.PlayerLevel(ev.Source);
         if (p.PerStat != null) damage += p.PerStat.Amount * MathF.Max(0f, ctx.PlayerStat(ev.Source, p.PerStat.Stat));
-        int hits = ctx.DamageArea(ev.X, ev.Y, new AreaHit(p.Radius, damage, p.Tags, p.Status, p.StatusStacks, p.Knockback, p.Proc, p.React));
+        int hits = ctx.DamageArea(ev.X, ev.Y, new AreaHit(p.Radius, damage, p.Tags, p.Status, p.StatusStacks, p.Knockback, p.Proc, p.React,
+                                                          p.Share * MathF.Max(0f, ev.Amount), p.ExcludeTarget ? ev.Target : -1));
         if (ctx.LogEnabled) ctx.Log($"area {p.Radius:0.#} u for {damage:0.#}: {hits} enemies");
+    }
+}
+
+public sealed record SeekHitsParams
+{
+    public required int Count { get; init; }
+    public required float Radius { get; init; }
+    /// <summary>Share of the event's amount each hit deals (Shard Spine: 40% of the killing hit after step 4).</summary>
+    public required float Share { get; init; }
+    public string? Status { get; init; }
+    public int StatusStacks { get; init; }
+}
+
+/// <summary><c>verb/seek-hits</c> (M2: Shard Spine): follow-up hits on the nearest other enemies around the event.</summary>
+public sealed class SeekHitsVerb : EffectVerb<SeekHitsParams>
+{
+    public override string Id => "verb/seek-hits";
+
+    protected override void Validate(SeekHitsParams p, ParamValidation v)
+    {
+        if (p.Count is < 1 or > 8) v.Error("count", "must be 1-8");
+        if (!(p.Radius > 0f)) v.Error("radius", "must be > 0");
+        if (p.Share is <= 0f or > 2f) v.Error("share", "must be above 0 and at most 2");
+        if (p.StatusStacks < 0) v.Error("statusStacks", "must be >= 0");
+        if (p.Status != null && !v.HasStatus(p.Status)) v.Error("status", $"unknown status '{p.Status}'");
+    }
+
+    protected override void Execute(SeekHitsParams p, IEffectContext ctx)
+    {
+        if (ctx.Event.Source < 0 || ctx.Event.Amount <= 0f) return;
+        int hits = ctx.SeekHits(p.Count, p.Radius, p.Share, p.Status, p.StatusStacks);
+        if (ctx.LogEnabled) ctx.Log($"seek {hits} of {p.Count} within {p.Radius:0.#} u");
     }
 }
 

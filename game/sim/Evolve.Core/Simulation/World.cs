@@ -838,6 +838,8 @@ public sealed partial class World
         // §4.8: an application that completes a pair fires that reaction instead of adding stacks.
         if (canReact && owner >= 0 && TryReact(ref e, s, owner, weapon, cause, frozenOnly: false)) return true;
         bool wasFrozen = e.FrozenTicks > 0;
+        bool freezes = _content.Statuses[s].Logic?.Use == "status-logic/freeze";
+        bool wasFrosted = freezes && e.Statuses != null && IsFrosted(e, s);
         e.Statuses ??= new StatusSlot?[_content.Statuses.Count];
         StatusSlot slot = e.Statuses[s] ??= new StatusSlot(s) { TickTimer = _statusIntervalTicks[s] };
         slot.RemainingTicks = _statusDurationTicks[s];
@@ -873,6 +875,7 @@ public sealed partial class World
             ProcLog.Add(Tick, cause?.Depth ?? _runner.CurrentDepth, Fmt($"{PlayerName(owner)} applies {def.Id} +{added} → enemy#{enemyId} ({slot.StackList.Count}/{def.MaxStacks} stacks, {dps:0.##}/s each)"));
         if (added > 0 && _content.StatusLogic(s) is CompiledStatusLogic logic)
             _statusRunner.Run(logic, index, s, owner, weapon, cause);
+        if (freezes && !wasFrosted && !e.Dead && IsFrosted(e, s)) RaiseOnFreeze(owner, weapon, e, cause); // a boss becomes Frosted
         // A freeze that starts on an enemy holding the partner element (jolt) is a Shatter too (§4.4); so is a Frosted boss.
         if (canReact && owner >= 0 && !e.Dead && (e.FrozenTicks > 0 && !wasFrozen || IsFrosted(e, s)))
             TryReact(ref e, s, owner, weapon, cause, frozenOnly: true);
@@ -968,7 +971,8 @@ public sealed partial class World
             {
                 _reactionVictim[vkey] = Tick + (int)MathF.Round(r.CooldownSeconds * SimConstants.TickRate);
                 bool vBoss = r.BossTag != null && Array.IndexOf(EnemyTags(v), r.BossTag) >= 0;
-                float dmg = r.DamageFraction * triggerDamage * (vBoss ? r.BossDamageScale : 1f);
+                float dmg = r.DamageFraction * triggerDamage * (vBoss ? r.BossDamageScale : 1f)
+                            * (1f + ReactionDamageBonus(owner, cause?.Aimed ?? false)) * (1f + Vulnerability(v)); // Neural 3; Brittle, mark
                 dmg = AbsorbShield(ref v, dmg * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(v)));
                 v.Hp -= dmg;
                 v.SinceHit = 0;
@@ -1091,7 +1095,7 @@ public sealed partial class World
         if (!_enemyIndexById.TryGetValue(ev.Target, out int index)) return;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
         if (e.Dead) return;
-        float dmg = AbsorbShield(ref e, ev.FollowUpDamage * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e)));
+        float dmg = AbsorbShield(ref e, ev.FollowUpDamage * (1f + Vulnerability(e)) * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e)));
         e.Hp -= dmg;
         e.SinceHit = 0;
         _events.Add(new SimEvent(SimEventType.Hit, ev.Source, e.Id, e.X, e.Y, dmg, ev.Weapon));
@@ -1881,7 +1885,8 @@ public sealed partial class World
 
         // The hit is a root event (depth 0); its on-hit effects run from the queue, never inline.
         // Amount = the hit after step 4 (before crit, armor, shield): what reactions and DoT snapshots scale from.
-        var hitEvent = new EffectEvent(Triggers.OnHit, 0, owner, weaponIndex, e.Id, x, y, hit.Steps[3].Value, weapon.Stats.ProcCoefficient, Aimed: aimed);
+        var hitEvent = new EffectEvent(Triggers.OnHit, 0, owner, weaponIndex, e.Id, x, y, hit.Steps[3].Value, weapon.Stats.ProcCoefficient, Aimed: aimed,
+                                       Crit: hit.Crit, TargetFrozen: FrozenOrFrosted(e));
         _queue.RaiseRoot(hitEvent);
         if (e.Hp > 0f) ApplyElementStatus(e.Id, owner, weaponIndex, hitEvent, extraStacks);
         if (e.Hp <= 0f)
@@ -2209,6 +2214,7 @@ public sealed partial class World
                     slot.TickTimer += _statusIntervalTicks[s];
                     DamageTick(ref e, slot);
                 }
+                if (_content.Statuses[s].HoldWhileFrozen && FrozenOrFrosted(e)) slot.RemainingTicks = Math.Max(slot.RemainingTicks, _statusDurationTicks[s] + 1);
                 if (--slot.RemainingTicks <= 0) slots[s] = null;
             }
         }
@@ -2267,6 +2273,7 @@ public sealed partial class World
     private void Kill(ref EnemyState e, int credit, int weapon, in EffectEvent cause)
     {
         if (e.Dead) return;
+        bool frozenAtDeath = FrozenOrFrosted(e); // Shard Spine: frozen when the killing damage resolved
         e.Dead = true;
         // Death effects from behaviours (a Bloater's burst), before the enemy leaves the list.
         if (e.Behaviour != null && _enemyIndexById.TryGetValue(e.Id, out int index))
@@ -2281,7 +2288,9 @@ public sealed partial class World
         if (e.Elite >= 0 && _content.EliteTraits[e.Elite].DeathBurst is EliteDeathBurstDef burst) EliteDeathBurst(e, burst);
         _events.Add(new SimEvent(SimEventType.Kill, credit, e.Id, e.X, e.Y, 0f, weapon));
         KillRewards(e);
-        var follow = new EffectEvent(Triggers.OnKill, 0, credit, weapon, e.Id, e.X, e.Y, 0f, 1f, cause.Chain);
+        // Amount = the killing hit after step 4 (a reaction kill: its triggering hit), for effects that scale from it.
+        var follow = new EffectEvent(Triggers.OnKill, 0, credit, weapon, e.Id, e.X, e.Y, MathF.Max(0f, cause.Amount), 1f, cause.Chain,
+                                     Aimed: cause.Aimed, TargetFrozen: frozenAtDeath);
         _queue.RaiseFollowUp(cause, follow);
         _queue.RaiseFollowUp(cause, follow with { Trigger = Triggers.OnDeath });
     }
@@ -3131,6 +3140,7 @@ public sealed partial class World
             e.FreezeStatus = Status;
             e.FreezeLength = ticks;
             e.RefreezeMin = refreezeMinTicks;
+            world.RaiseOnFreeze(Owner, Weapon, e, _cause);
             if (world.ProcLog.Enabled) world.ProcLog.Add(world.Tick, _cause?.Depth ?? 0, Fmt($"enemy#{e.Id} frozen for {ticks} ticks"));
         }
 
@@ -3235,6 +3245,9 @@ public sealed partial class World
 
         public void SpawnZone(float x, float y, in ZoneSpawn zone) => _world.SpawnEffectZone(_current.Source, x, y, zone);
 
+        public int SeekHits(int count, float radius, float share, string? statusId, int stacks) =>
+            _world.SeekHits(_current, count, radius, share, statusId, stacks);
+
         public void BuffPlayer(int slot, string key, ModifierDef modifier, int frames, int maxStacks)
         {
             if (slot >= 0 && slot < SimConstants.MaxPlayers && _world._active[slot]) _world.BuffPlayer(slot, key, modifier, frames, maxStacks);
@@ -3257,12 +3270,14 @@ public sealed partial class World
                 if (!string.Equals(fx.Trigger, ev.Trigger, StringComparison.Ordinal)) continue;
                 if (EffectChain.Contains(ev.Chain, fx.Key)) continue; // no self-trigger
                 if (fx.Aimed is bool needAimed && needAimed != ev.Aimed) continue; // aimed-only (or fallback-only) effects
+                if (fx.Crit is bool needCrit && needCrit != ev.Crit) continue; // crit-only effects (Cryo-Lattice)
+                if (fx.NeedsFrozen && !ev.TargetFrozen) continue; // frozen-target effects (Shard Spine)
                 if (fx.SourceFilter != null && (ev.Weapon < 0 || !Stats.TagFilter.Matches(fx.SourceFilter, _world.EffectiveTags(ev.Source, ev.Weapon), out _))) continue;
                 float chance = fx.Chance;
                 if (ev.Trigger == Triggers.OnHit) chance *= ev.ProcCoefficient; // proc coefficient scales on-hit chances
                 if (chance <= 0f) continue;
                 if (chance < 1f && Random.NextFloat() >= chance) continue;
-                if (fx.CooldownFrames > 0 && !_world.TryStartCooldown(ev.Source, fx)) continue; // per owner per effect
+                if (fx.CooldownFrames > 0 && !_world.TryStartCooldown(ev.Source, fx, ev.Weapon)) continue; // per owner (or weapon) per effect
 
                 _current = ev with { Chain = new EffectChain(fx.Key, ev.Chain) };
                 if (LogEnabled)

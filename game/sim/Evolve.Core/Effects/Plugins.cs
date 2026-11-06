@@ -103,6 +103,10 @@ public interface IEffectContext
     /// </summary>
     int DamageArea(float x, float y, in AreaHit area);
 
+    /// <summary>Follow-up hits on up to <paramref name="count"/> nearest other enemies within <paramref name="radius"/> of the
+    /// event, each for <paramref name="share"/> of the event's amount (Shard Spine's shards). Returns how many were hit.</summary>
+    int SeekHits(int count, float radius, float share, string? statusId, int stacks);
+
     /// <summary>A friendly zone owned by the event's player (Frost Treads). Zones with one key share a tick timer and a cap.</summary>
     void SpawnZone(float x, float y, in ZoneSpawn zone);
 
@@ -210,7 +214,7 @@ public sealed class PluginRegistry
 /// <summary>One area hit (<c>verb/area-damage</c>): damage before the owner's stats, tags for their modifiers, an optional
 /// status (stacks 0 = the status's own per-hit stacks), a push away from the centre, and whether its status can react.</summary>
 public readonly record struct AreaHit(float Radius, float Damage, string[] Tags, string? Status = null, int StatusStacks = 0,
-                                      float Knockback = 0f, float Proc = 0.5f, bool CanReact = false);
+                                      float Knockback = 0f, float Proc = 0.5f, bool CanReact = false, float Extra = 0f, int Exclude = -1);
 
 /// <summary>A friendly zone from an effect (<c>verb/spawn-zone</c>).</summary>
 public readonly record struct ZoneSpawn(string Key, float Radius, int Frames, float Damage, string[] Tags, string? Status,
@@ -224,6 +228,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new ApplyStatusVerb());
         registry.AddVerb(new Verbs.AreaDamageVerb());
         registry.AddVerb(new Verbs.SpawnZoneVerb());
+        registry.AddVerb(new Verbs.SeekHitsVerb());
         registry.AddVerb(new Verbs.BuffVerb());
         registry.AddVerb(new Verbs.GrantCurrencyVerb());
         registry.AddVerb(new Verbs.BounceHitVerb());

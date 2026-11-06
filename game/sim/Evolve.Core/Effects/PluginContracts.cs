@@ -527,6 +527,12 @@ public static class PluginContracts
             return 0;
         }
 
+        public int SeekHits(int count, float radius, float share, string? statusId, int stacks)
+        {
+            Calls.Add($"seek {count} {radius} {share} {statusId} {stacks}");
+            return 0;
+        }
+
         public void SpawnZone(float x, float y, in ZoneSpawn z) =>
             Calls.Add($"zone {x} {y} {z.Key} {z.Radius} {z.Frames} {z.Damage} {z.Status} {z.Cap}");
 
