@@ -239,14 +239,16 @@ public static class Ui
                 break;
             case Icon.Shock: c.DrawPolyline([m + new Vector2(r * 0.3f, -r * 0.9f), m + new Vector2(-r * 0.35f, r * 0.05f), m + new Vector2(r * 0.25f, r * 0.05f), m + new Vector2(-r * 0.3f, r * 0.9f)], col, lw * 1.3f, true); break;
             case Icon.Thermal:
+                // Teardrop, point up: an arc round the bottom (y is down: 0 = right, π/2 = bottom, π = left), then the tip.
+                // The arc must not pass over the top, or the outline crosses the tip and won't triangulate.
                 var flame = new Vector2[14];
                 for (int i = 0; i < 13; i++)
                 {
-                    float a = Mathf.Pi * 0.15f + i / 12f * Mathf.Pi * 1.7f;
+                    float a = -Mathf.Pi * 0.15f + i / 12f * Mathf.Pi * 1.3f;
                     flame[i] = m + new Vector2(MathF.Cos(a) * r * 0.55f, MathF.Sin(a) * r * 0.55f + r * 0.25f);
                 }
                 flame[13] = m + new Vector2(0, -r * 0.9f);
-                c.DrawColoredPolygon([.. flame[..13], flame[13]], col);
+                c.DrawColoredPolygon(flame, col);
                 break;
             case Icon.Toxic:
                 c.DrawCircle(m + new Vector2(-r * 0.35f, r * 0.25f), r * 0.32f, col);
