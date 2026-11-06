@@ -1,7 +1,7 @@
 {
   "id": "weapon/coilgun",
   "display": "Coilgun",
-  "notes": "Evolved (Railgun + Tesla Coil). Spec: docs/design/content/evolved/coilgun.md (Proposed). M2 slice: the aimed part only (charged Shock beam, pierce 6, ~0.75x a T4 Railgun hit); the auto arc part waits for two-part hybrid weapons (interactions.md \u00a710.5).",
+  "notes": "Evolved (Railgun + Tesla Coil). Spec: docs/design/content/evolved/coilgun.md (Approved 2026-11-05). Two-part hybrid: by hand the charged Shock beam (pierce 6, ~0.75x a T4 Railgun hit); always the auto arc (weapon/coilgun-arc). Idle = arc only.",
   "tags": [
     "mode:hybrid",
     "family:firearm",
@@ -26,5 +26,6 @@
       "unchargedPierce": 2
     }
   },
-  "inShop": false
+  "inShop": false,
+  "autoPart": "weapon/coilgun-arc"
 }

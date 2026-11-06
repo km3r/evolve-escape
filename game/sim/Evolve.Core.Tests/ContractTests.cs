@@ -19,6 +19,7 @@ public class ContractTests
         ["verb/spawn-zone"] = "{\"key\":\"mutation/x\",\"radius\":1.8,\"frames\":180,\"damage\":2,\"status\":\"status/chill\"}",
         ["verb/seek-hits"] = "{\"count\":3,\"radius\":6,\"share\":0.4,\"status\":\"status/chill\"}",
         ["verb/extra-shots"] = "{\"count\":2,\"spreadDegrees\":15,\"damage\":0.35}",
+        ["verb/detonate-deployables"] = "{\"radius\":3}",
         ["verb/grant-currency"] = "{\"fraction\":0.1,\"max\":15}",
         ["verb/bounce-hit"] = "{\"range\":4,\"damageShare\":0.4}",
         ["verb/buff"] = "{\"stat\":\"stat/armor\",\"value\":3,\"frames\":180,\"maxStacks\":3,\"key\":\"mutation/x\"}",

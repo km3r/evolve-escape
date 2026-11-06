@@ -1,36 +1,35 @@
 {
   "id": "weapon/shatter-baton",
   "display": "Shatter Baton",
-  "notes": "Evolved. Spec: docs/design/content/evolved/shatter-baton.md (Approved 2026-11-05). M2 slice: the auto jab (Shock, 2 targets) that also chills, so jolted enemies can be set up for Shatter; the aimed freezing slam is pending (two-part hybrids).",
+  "description": "",
+  "notes": "Evolved. Spec: docs/design/content/evolved/shatter-baton.md (Approved 2026-11-05). Two-part hybrid: by hand a Cryo slam at the aim point (2 u, 2 stacks, +1 in the 0.8 u core); always the Shock jab (weapon/shatter-baton-jab). Jab-jolt then slam-freeze = Shatter.",
   "tags": [
     "mode:hybrid",
     "family:melee",
     "delivery:strike",
+    "delivery:area",
     "element:shock",
+    "element:cryo",
     "tier:evolved"
   ],
+  "hitElement": "element:cryo",
+  "autoPart": "weapon/shatter-baton-jab",
+  "inShop": false,
   "stats": {
-    "damage": 40,
-    "attacksPerSecond": 2.2,
-    "range": 3,
-    "procCoefficient": 0.9
+    "damage": 52,
+    "attacksPerSecond": 0.85,
+    "range": 5,
+    "procCoefficient": 0.5,
+    "statusStacks": 2
   },
   "delivery": {
-    "use": "delivery/strike",
+    "use": "delivery/lob",
     "params": {
-      "targets": 2
+      "speed": 40,
+      "minRange": 2,
+      "burstRadius": 2,
+      "coreRadius": 0.8,
+      "coreExtraStacks": 1
     }
-  },
-  "effects": [
-    {
-      "on": "trigger:on-hit",
-      "do": [
-        {
-          "verb": "verb/apply-status",
-          "status": "status/chill"
-        }
-      ]
-    }
-  ],
-  "inShop": false
+  }
 }

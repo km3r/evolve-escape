@@ -1069,6 +1069,18 @@ public static class ContentLoader
         if (w.Stats.ProcCoefficient is < 0 or > 1) report.Error(file, "stats.procCoefficient", "must be between 0 and 1");
         if (w.Price < 0) report.Error(file, "price", "must be >= 0");
 
+        // Two-part hybrids and element choice (M2 Evolved).
+        if (w.AutoPart != null)
+        {
+            if (!weapons.TryGetValue(w.AutoPart, out WeaponDef? part)) report.Error(file, "autoPart", $"unknown weapon '{w.AutoPart}'");
+            else if (!part.Part) report.Error(file, "autoPart", $"'{w.AutoPart}' must be marked \"part\": true");
+            else if (part.AutoPart != null) report.Error(file, "autoPart", $"'{w.AutoPart}' can't have an auto part of its own");
+        }
+        if (w.Part && (w.InShop || w.FusesWith.Length > 0)) report.Error(file, "part", "a part weapon is never stocked or fused: set inShop false, no fusesWith");
+        if (w.HitElement != null && !w.Tags.Contains(w.HitElement)) report.Error(file, "hitElement", $"'{w.HitElement}' isn't one of the weapon's element tags");
+        foreach (string el in w.ElementCycle)
+            if (!w.Tags.Contains(el) || !el.StartsWith("element:", StringComparison.Ordinal)) report.Error(file, "elementCycle", $"'{el}' isn't one of the weapon's element tags");
+
         // Recipe-graph rules (ADR-0003 §6.4): Evolved weapons never fuse again, so they can't be partners or have partners.
         if (evolved && w.FusesWith.Length > 0)
             report.Error(file, "fusesWith", "an Evolved weapon (tier:evolved) can't fuse again, so it can't list fusion partners");

@@ -1,7 +1,7 @@
 {
   "id": "weapon/rot-grinder",
   "display": "Rot Grinder",
-  "notes": "Evolved. Spec: docs/design/content/evolved/rot-grinder.md (Approved 2026-11-05). M2 slice: three Toxic saws (corrode on hit, ~1.4x a T4 Bone Saw); the spore clouds they shed are pending (a hit-spawned zone verb).",
+  "notes": "Evolved. Spec: docs/design/content/evolved/rot-grinder.md (Approved 2026-11-05). Three Toxic saws (corrode on hit, ~1.4x a T4 Bone Saw); a hit drops a spore cloud at most once per 60 f (one revolution at base speed), cap 3.",
   "tags": [
     "mode:auto",
     "family:melee",
@@ -26,5 +26,30 @@
       "maxRevolutionsPerSecond": 2.5
     }
   },
-  "inShop": false
+  "inShop": false,
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "cooldownFrames": 60,
+      "cooldownPerWeapon": true,
+      "do": [
+        {
+          "verb": "verb/spawn-zone",
+          "key": "weapon/rot-grinder",
+          "radius": 1.5,
+          "frames": 195,
+          "damage": 8,
+          "status": "status/corrode",
+          "statusStacks": 1,
+          "proc": 0.2,
+          "cap": 3,
+          "tags": [
+            "family:bio",
+            "delivery:area",
+            "element:toxic"
+          ]
+        }
+      ]
+    }
+  ]
 }

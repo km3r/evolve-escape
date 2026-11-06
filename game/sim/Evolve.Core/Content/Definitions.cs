@@ -51,6 +51,17 @@ public sealed record WeaponDef
     public required string Display { get; init; }
     /// <summary>False keeps it out of shop stock (test or reward-only weapons).</summary>
     public bool InShop { get; init; } = true;
+    /// <summary>
+    /// Two-part hybrids (M2 Evolved): the weapon (a <c>weapon/…</c> with <c>part: true</c>) that fires on its own cadence in the
+    /// same slot whether or not the player aims. The main weapon is then the aimed part: it fires only by hand.
+    /// </summary>
+    public string? AutoPart { get; init; }
+    /// <summary>A hidden part of a two-part hybrid: never stocked, dropped, fused or given on its own.</summary>
+    public bool Part { get; init; }
+    /// <summary>For weapons with two element tags: the element this weapon's hits carry (null = the first element tag).</summary>
+    public string? HitElement { get; init; }
+    /// <summary>Element alternation (Napalm Lance): by hand, each fired cycle carries the next of these; fallback, the first only.</summary>
+    public string[] ElementCycle { get; init; } = [];
     /// <summary>This weapon's own tier damage curve (T1–T4), for weapons with a count scaler; null = the shared curve.</summary>
     public float[]? TierDamage { get; init; }
     public string Description { get; init; } = "";

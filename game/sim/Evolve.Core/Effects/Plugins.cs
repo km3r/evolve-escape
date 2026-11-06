@@ -111,6 +111,10 @@ public interface IEffectContext
     /// <paramref name="share"/> of its damage, without the weapon's own effects (Hydra Gland). Returns how many were made.</summary>
     int ExtraShots(int count, float spreadDegrees, float share);
 
+    /// <summary>Burst the event player's armed (or all) deployables of the event's weapon within <paramref name="radius"/> of
+    /// the event (Cryoflare Beacon). Returns how many burst.</summary>
+    int DetonateDeployables(float radius, bool onlyArmed);
+
     /// <summary>A friendly zone owned by the event's player (Frost Treads). Zones with one key share a tick timer and a cap.</summary>
     void SpawnZone(float x, float y, in ZoneSpawn zone);
 
@@ -234,6 +238,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.SpawnZoneVerb());
         registry.AddVerb(new Verbs.SeekHitsVerb());
         registry.AddVerb(new Verbs.ExtraShotsVerb());
+        registry.AddVerb(new Verbs.DetonateDeployablesVerb());
         registry.AddVerb(new Verbs.BuffVerb());
         registry.AddVerb(new Verbs.GrantCurrencyVerb());
         registry.AddVerb(new Verbs.BounceHitVerb());

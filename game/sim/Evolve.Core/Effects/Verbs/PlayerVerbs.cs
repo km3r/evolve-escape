@@ -128,6 +128,30 @@ public sealed class ExtraShotsVerb : EffectVerb<ExtraShotsParams>
     }
 }
 
+public sealed record DetonateDeployablesParams
+{
+    public required float Radius { get; init; }
+    public bool OnlyArmed { get; init; } = true;
+}
+
+/// <summary><c>verb/detonate-deployables</c> (M2: Cryoflare Beacon): the event weapon's mines near the event burst at once (root hits).</summary>
+public sealed class DetonateDeployablesVerb : EffectVerb<DetonateDeployablesParams>
+{
+    public override string Id => "verb/detonate-deployables";
+
+    protected override void Validate(DetonateDeployablesParams p, ParamValidation v)
+    {
+        if (!(p.Radius > 0f)) v.Error("radius", "must be > 0");
+    }
+
+    protected override void Execute(DetonateDeployablesParams p, IEffectContext ctx)
+    {
+        if (ctx.Event.Source < 0 || ctx.Event.Weapon < 0) return;
+        int n = ctx.DetonateDeployables(p.Radius, p.OnlyArmed);
+        if (ctx.LogEnabled) ctx.Log($"detonated {n}");
+    }
+}
+
 public sealed record SpawnZoneParams
 {
     /// <summary>Zones with one key (per owner) share a tick timer and the cap.</summary>

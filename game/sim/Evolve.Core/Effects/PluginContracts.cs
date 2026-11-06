@@ -533,6 +533,12 @@ public static class PluginContracts
             return 0;
         }
 
+        public int DetonateDeployables(float radius, bool onlyArmed)
+        {
+            Calls.Add($"detonate {radius} {onlyArmed}");
+            return 0;
+        }
+
         public int ExtraShots(int count, float spreadDegrees, float share)
         {
             Calls.Add($"extra {count} {spreadDegrees} {share}");

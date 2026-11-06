@@ -85,6 +85,9 @@ public struct WeaponSlot
     /// threat inside <c>fallbackThreatRange</c> breaks the lock; aiming by hand clears it.
     /// </summary>
     public int LockTarget;
+    /// <summary>Two-part hybrids: the auto part's cooldown and fallback lock.</summary>
+    public float PartCooldown;
+    public int PartLock;
 }
 
 /// <summary>Read-only view of one projectile.</summary>
@@ -317,7 +320,7 @@ public sealed partial class World
             {
                 if (!content.HasWeapon(w)) throw new ArgumentException($"unknown weapon '{w}' for slot {p}", nameof(setup));
                 if (WhyCannotHold(p, w) is string why) throw new ArgumentException(why, nameof(setup));
-                _loadout[p].Add(new WeaponSlot { Weapon = content.WeaponIndex(w), AimX = 0f, AimY = 1f, Tier = 1, LockTarget = -1 });
+                _loadout[p].Add(new WeaponSlot { Weapon = content.WeaponIndex(w), AimX = 0f, AimY = 1f, Tier = 1, LockTarget = -1, PartLock = -1 });
             }
             (float sx, float sy) = _arena.Resolve(_arena.PlayerSpawn(p).X, _arena.PlayerSpawn(p).Y, PlayerRadius);
             _x[p] = _prevX[p] = sx;
@@ -353,7 +356,7 @@ public sealed partial class World
     {
         if (!_active[slot]) throw new ArgumentException($"slot {slot} is not active", nameof(slot));
         if (_loadout[slot].Count >= _weaponSlots[slot] || WhyCannotHold(slot, weaponId) != null) return false;
-        _loadout[slot].Add(new WeaponSlot { Weapon = _content.WeaponIndex(weaponId), AimX = 0f, AimY = 1f, Tier = Math.Clamp(tier, 1, 4), LockTarget = -1 });
+        _loadout[slot].Add(new WeaponSlot { Weapon = _content.WeaponIndex(weaponId), AimX = 0f, AimY = 1f, Tier = Math.Clamp(tier, 1, 4), LockTarget = -1, PartLock = -1 });
         RefreshCountModifiers(slot);
         return true;
     }
@@ -518,6 +521,7 @@ public sealed partial class World
     /// <summary>The element a weapon carries for this player (native, else the fill), or null.</summary>
     public ElementDef? WeaponElement(int slot, int weaponIndex)
     {
+        if (_content.WeaponList[weaponIndex].HitElement is string he) return _content.ElementForTag(he);
         foreach (string tag in EffectiveTags(slot, weaponIndex))
             if (_content.ElementForTag(tag) is ElementDef e) return e;
         return null;
@@ -1079,7 +1083,8 @@ public sealed partial class World
     private void ApplyElementStatus(int enemyId, int owner, int weapon, in EffectEvent hit, int extraStacks = 0)
     {
         if (owner < 0 || weapon < 0 || hit.ProcCoefficient <= 0f) return;
-        if (WeaponElement(owner, weapon) is not ElementDef element) return;
+        ElementDef? element = _elementOverride != null ? _content.ElementForTag(_elementOverride) : WeaponElement(owner, weapon);
+        if (element == null) return;
         int s = _content.ElementStatus(element);
         if (s < 0) return;
         // Extra stacks per application (Cryo Failure's deep chill: +1, filtered by the element tag); the cap still holds.
@@ -1732,6 +1737,21 @@ public sealed partial class World
                 _weaponRunner.Begin(p, w, loadout[w].Weapon, range, false, 0f, 0f);
                 d.Delivery.Tick(d.Params, _weaponRunner);
                 FireWeapon(p, w, ref loadout[w], attackSpeed, rangeStat);
+                if (_content.WeaponList[loadout[w].Weapon].AutoPart is string partId)
+                {
+                    // The auto part: its own weapon, cadence and lock, in this slot (tier, stats and copy stay the slot's).
+                    WeaponSlot part = loadout[w];
+                    part.Weapon = _content.WeaponIndex(partId);
+                    part.Cooldown = loadout[w].PartCooldown;
+                    part.LockTarget = loadout[w].PartLock;
+                    Weapons.CompiledDelivery pd = _content.WeaponDelivery(part.Weapon);
+                    float partRange = _content.WeaponList[part.Weapon].Stats.Range * (1f + (rangeStat != null ? PlayerStat(p, rangeStat, w).Value : 0f));
+                    _weaponRunner.Begin(p, w, part.Weapon, partRange, false, 0f, 0f);
+                    pd.Delivery.Tick(pd.Params, _weaponRunner);
+                    FireWeapon(p, w, ref part, attackSpeed, rangeStat);
+                    loadout[w].PartCooldown = part.Cooldown;
+                    loadout[w].PartLock = part.LockTarget;
+                }
             }
         }
     }
@@ -1747,8 +1767,14 @@ public sealed partial class World
         bool aimedWeapon = weapon.Tags.Contains(EngineTags.ModeAimed);
         bool hybrid = weapon.Tags.Contains(EngineTags.ModeHybrid);
         bool byHand = _aim[p] != AimState.Fallback;
+        bool aimedPart = weapon.AutoPart != null; // a two-part hybrid's main weapon: by hand only (idle = the auto part)
+        if (aimedPart && !byHand)
+        {
+            slot.Cooldown = 0f;
+            return;
+        }
         float dx = 0f, dy = 0f;
-        if (aimedWeapon && byHand)
+        if ((aimedWeapon || aimedPart) && byHand)
         {
             // Hand-aimed: full rate along the aim, whether or not anything is there.
             dx = _aimX[p];
@@ -1777,11 +1803,17 @@ public sealed partial class World
         Weapons.CompiledDelivery delivery = _content.WeaponDelivery(slot.Weapon);
         _weaponRunner.Begin(p, w, slot.Weapon, range, aimedShot, dx, dy);
         int projectilesBefore = _projectiles.Count, lobsBefore = _lobs.Count;
-        if (!delivery.Delivery.Fire(delivery.Params, _weaponRunner))
+        // Element alternation (Napalm Lance): by hand the next element per fired cycle, on fallback the first only.
+        if (weapon.ElementCycle.Length > 0)
+            _elementOverride = byHand ? weapon.ElementCycle[ElementTurn(p * 8 + w) % weapon.ElementCycle.Length] : weapon.ElementCycle[0];
+        bool fired = delivery.Delivery.Fire(delivery.Params, _weaponRunner);
+        _elementOverride = null;
+        if (!fired)
         {
             slot.Cooldown = 0f; // nothing to fire at: stay ready, don't bank shots
             return;
         }
+        if (weapon.ElementCycle.Length > 0 && byHand) _elementTurn[p * 8 + w] = ElementTurn(p * 8 + w) + 1;
         if (aimedShot) RaiseOnFire(p, w, slot.Weapon, projectilesBefore, lobsBefore); // Hydra Gland
         if (dx != 0f || dy != 0f)
         {
@@ -2627,6 +2659,7 @@ public sealed partial class World
                 StateHash.Mix(ref h, ws.Tier);
                 StateHash.Mix(ref h, ws.LockTarget);
                 StateHash.Mix(ref h, ws.Cooldown);
+                StateHash.Mix(ref h, ws.PartCooldown);
             }
             StateHash.Mix(ref h, _modifiers[p].Count);
             StateHash.Mix(ref h, _itemEffects[p].Count);
@@ -2766,6 +2799,7 @@ public sealed partial class World
         MixShopHash(ref h);
         MixImplantHash(ref h);
         MixBridgeHash(ref h);
+        MixHybridHash(ref h);
         MixStrainHash(ref h);
         MixItemHash(ref h);
         return h;
@@ -3270,6 +3304,8 @@ public sealed partial class World
         public void SpawnZone(float x, float y, in ZoneSpawn zone) => _world.SpawnEffectZone(_current.Source, x, y, zone);
 
         public int ExtraShots(int count, float spreadDegrees, float share) => _world.ExtraShots(_current, count, spreadDegrees, share);
+
+        public int DetonateDeployables(float radius, bool onlyArmed) => _world.DetonateDeployables(_current, radius, onlyArmed);
 
         public int SeekHits(int count, float radius, float share, string? statusId, int stacks) =>
             _world.SeekHits(_current, count, radius, share, statusId, stacks);

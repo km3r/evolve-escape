@@ -1,41 +1,32 @@
 {
   "id": "weapon/napalm-lance",
   "display": "Napalm Lance",
-  "notes": "Evolved. Spec: docs/design/content/evolved/napalm-lance.md (Approved 2026-11-05). M2 slice: a long narrow burning jet (~1.3x the pair per slot at T4, the Q-080 guard: balance-analyst to confirm) that also corrodes on a chance, so it can Combust on its own; true Toxic/Thermal alternation on one weapon is pending.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/napalm-lance.md (Approved 2026-11-05). By hand each pulse alternates Toxic/Thermal (self-Combust); fallback is Toxic only. Not built: the fallback's first-enemy-only thin jet (fallback uses the same cone at the reduced rate). Q-080 guard: balance-analyst to confirm >= 1.3x the pair per slot.",
   "tags": [
     "mode:aimed",
     "family:bio",
-    "delivery:area",
+    "delivery:beam",
+    "element:toxic",
     "element:thermal",
     "effect:pierce",
     "tier:evolved"
   ],
   "stats": {
-    "damage": 10.5,
+    "damage": 6,
     "attacksPerSecond": 10,
-    "range": 6.5,
-    "procCoefficient": 0.1
+    "range": 7.5,
+    "procCoefficient": 0.08
   },
   "delivery": {
     "use": "delivery/cone",
     "params": {
-      "halfAngleDegrees": 9,
-      "targets": 4
+      "halfAngleDegrees": 7,
+      "targets": 6
     }
   },
-  "effects": [
-    {
-      "on": "trigger:on-hit",
-      "if": {
-        "chance": 0.5
-      },
-      "do": [
-        {
-          "verb": "verb/apply-status",
-          "status": "status/corrode"
-        }
-      ]
-    }
-  ],
-  "inShop": false
+  "inShop": false,
+  "elementCycle": [
+    "element:toxic",
+    "element:thermal"
+  ]
 }

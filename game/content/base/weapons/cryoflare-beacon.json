@@ -1,30 +1,46 @@
 {
   "id": "weapon/cryoflare-beacon",
   "display": "Cryoflare Beacon",
-  "notes": "Evolved. Spec: docs/design/content/evolved/cryoflare-beacon.md (Approved 2026-11-05). Working name. M2 slice: the auto part only (Cryo mines seeded on enemy paths); the aimed flares that mark a target and set off nearby mines as Thermal shock are pending (two-part hybrids).",
+  "description": "",
+  "notes": "Evolved. Spec: docs/design/content/evolved/cryoflare-beacon.md (Approved 2026-11-05). Working name. Two-part hybrid: by hand Thermal flares that mark and set off this weapon's armed mines within 3 u; always the Cryo mines (weapon/cryoflare-mines). Not built: unarmed mines going off when they finish arming near the mark; mark maxActiveTargets 1.",
   "tags": [
-    "mode:auto",
-    "family:tech",
+    "mode:hybrid",
     "family:firearm",
+    "family:tech",
+    "delivery:projectile",
     "delivery:deployable",
+    "element:thermal",
     "element:cryo",
+    "effect:status",
     "tier:evolved"
   ],
+  "hitElement": "element:thermal",
+  "autoPart": "weapon/cryoflare-mines",
+  "inShop": false,
   "stats": {
-    "damage": 55,
-    "attacksPerSecond": 0.8,
-    "range": 8,
-    "procCoefficient": 0.8,
-    "statusStacks": 2
+    "damage": 31,
+    "attacksPerSecond": 2,
+    "range": 12,
+    "projectileSpeed": 18,
+    "procCoefficient": 1.0
   },
-  "delivery": {
-    "use": "delivery/mine",
-    "params": {
-      "armTicks": 30,
-      "triggerRadius": 0.9,
-      "burstRadius": 1.8,
-      "cap": 4
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "aimed": true
+      },
+      "do": [
+        {
+          "verb": "verb/apply-status",
+          "status": "status/mark"
+        },
+        {
+          "verb": "verb/detonate-deployables",
+          "radius": 3,
+          "onlyArmed": true
+        }
+      ]
     }
-  },
-  "inShop": false
+  ]
 }

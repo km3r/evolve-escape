@@ -1,5 +1,6 @@
 using Evolve.Core.Content;
 using Evolve.Core.Input;
+using Evolve.Core.Replay;
 using Evolve.Core.Simulation;
 
 namespace Evolve.Core.Tests;
@@ -390,5 +391,163 @@ public class PendingPieceTests
         (int farOn, int nearOn) = SmgHits(eye: true);
         Assert.True(nearOff > farOff, $"without the eye the SMG takes the nearest ({nearOff} vs {farOff})");
         Assert.True(farOn > nearOn, $"with the eye it follows the aimed target ({farOn} vs {nearOn})");
+    }
+
+    // ---------------------------------------------------------------- batch E: two-part hybrids, element alternation, spore clouds
+
+    private static Dictionary<int, int> HitsByWeapon(World w, int ticks, Func<PlayerCommand[]> input)
+    {
+        var hits = new Dictionary<int, int>();
+        for (int t = 0; t < ticks; t++)
+        {
+            w.Step(input());
+            foreach (SimEvent e in w.Events)
+                if (e.Type == SimEventType.Hit && e.Owner == 0 && e.Weapon >= 0) hits[e.Weapon] = hits.GetValueOrDefault(e.Weapon) + 1;
+        }
+        return hits;
+    }
+
+    private static int W(string id) => TestContent.Base.WeaponIndex(id);
+
+    [Fact]
+    public void Coilgun_IdleFiresOnlyTheArc_AimingAddsTheBeam()
+    {
+        World idle = Solo("weapon/coilgun");
+        (float x, float y) = idle.Position(0);
+        idle.SpawnEnemy("enemy/brute", x + 4f, y);
+        Dictionary<int, int> a = HitsByWeapon(idle, 90, () => Idle);
+        Assert.True(a.GetValueOrDefault(W("weapon/coilgun-arc")) > 0, "the arc fires on its own");
+        Assert.Equal(0, a.GetValueOrDefault(W("weapon/coilgun")));
+
+        World aimed = Solo("weapon/coilgun");
+        aimed.SpawnEnemy("enemy/brute", x + 4f, y);
+        Dictionary<int, int> b = HitsByWeapon(aimed, 90, AimRight);
+        Assert.True(b.GetValueOrDefault(W("weapon/coilgun")) > 0, "by hand the beam fires");
+        Assert.True(b.GetValueOrDefault(W("weapon/coilgun-arc")) > 0, "and the arc keeps going");
+    }
+
+    [Fact]
+    public void ShatterBaton_JabJolts_SlamChills_TogetherTheyShatter()
+    {
+        World idle = Solo("weapon/shatter-baton");
+        (float x, float y) = idle.Position(0);
+        int id = idle.SpawnEnemy("enemy/brute", x + 2f, y);
+        for (int t = 0; t < 30; t++) idle.Step(Idle);
+        Assert.True(idle.StatusStacks(id, "status/jolt") > 0, "jabs jolt");
+        Assert.Equal(0, idle.StatusStacks(id, "status/chill")); // no slam while idle
+
+        World aimed = Solo("weapon/shatter-baton");
+        int target = aimed.SpawnEnemy("enemy/brute", x + 3f, y);
+        bool shattered = false;
+        for (int t = 0; t < 300 && !shattered; t++)
+        {
+            aimed.Step(AimRight());
+            shattered = aimed.Events.ToArray().Any(e => e.Type == SimEventType.Reaction);
+        }
+        Assert.True(shattered, "jab jolt + slam freeze reacts");
+    }
+
+    [Fact]
+    public void CryoflareBeacon_IdleSeedsMines_AFlareSetsOffArmedMinesNearItsTarget()
+    {
+        World idle = Solo("weapon/cryoflare-beacon");
+        (float x, float y) = idle.Position(0);
+        idle.SpawnEnemy("enemy/sentry", x + 7f, y);
+        for (int t = 0; t < 120; t++)
+        {
+            idle.Step(Idle);
+            Assert.Empty(idle.Projectiles.ToArray()); // no flares while idle
+        }
+        Assert.True(idle.MineCount > 0, "mines are seeded while idle");
+
+        World w = Solo("weapon/cryoflare-beacon");
+        int sentry = w.SpawnEnemy("enemy/sentry", x + 7f, y);
+        w.AddMineForTest(0, 0, "weapon/cryoflare-mines", x + 7f, y + 2.5f);      // near the target: goes off
+        w.AddMineForTest(0, 0, "weapon/cryoflare-mines", x + 7f, y - 6f);        // far: stays
+        w.AddMineForTest(0, 0, "weapon/cryoflare-mines", x + 7f, y - 2.5f, 600); // near but unarmed: stays
+        bool reacted = false;
+        for (int t = 0; t < 60 && w.StatusStacks(sentry, "status/mark") == 0; t++)
+        {
+            w.Step(AimRight());
+            reacted |= w.Events.ToArray().Any(e => e.Type == SimEventType.Reaction);
+        }
+        for (int t = 0; t < 2; t++)
+        {
+            w.Step(AimRight());
+            reacted |= w.Events.ToArray().Any(e => e.Type == SimEventType.Reaction);
+        }
+        Assert.True(w.StatusStacks(sentry, "status/mark") > 0, "hand-aimed flares mark");
+        Assert.False(w.MineAt(x + 7f, y + 2.5f), "the armed mine near the target went off");
+        Assert.True(w.MineAt(x + 7f, y - 6f), "the far mine stays");
+        Assert.True(w.MineAt(x + 7f, y - 2.5f), "the unarmed mine stays");
+        Assert.True(reacted, "its Cryo burst on the burning target is a Thermal shock");
+    }
+
+    [Fact]
+    public void NapalmLance_ByHandAlternatesToxicAndThermal_FallbackIsToxicOnly()
+    {
+        World aimed = Solo("weapon/napalm-lance");
+        (float x, float y) = aimed.Position(0);
+        int a = aimed.SpawnEnemy("enemy/brute", x + 4f, y);
+        bool burn = false, corrode = false, combust = false;
+        for (int t = 0; t < 60; t++)
+        {
+            aimed.Step(AimRight());
+            burn |= aimed.StatusStacks(a, "status/burn") > 0;
+            corrode |= aimed.StatusStacks(a, "status/corrode") > 0;
+            combust |= aimed.Events.ToArray().Any(e => e.Type == SimEventType.Reaction);
+        }
+        Assert.True(burn && corrode || combust, $"both elements by hand (burn {burn}, corrode {corrode}, reaction {combust})");
+        Assert.True(combust, "Toxic then Thermal on one enemy reacts");
+
+        World idle = Solo("weapon/napalm-lance");
+        int b = idle.SpawnEnemy("enemy/brute", x + 4f, y);
+        for (int t = 0; t < 90; t++)
+        {
+            idle.Step(Idle);
+            Assert.Equal(0, idle.StatusStacks(b, "status/burn"));
+        }
+        Assert.True(idle.StatusStacks(b, "status/corrode") > 0, "fallback pulses are Toxic");
+    }
+
+    [Fact]
+    public void RotGrinder_SawHitsDropSporeClouds_CappedAtThree()
+    {
+        World w = Solo("weapon/rot-grinder");
+        w.SetGodMode(0, true);
+        (float x, float y) = w.Position(0);
+        for (int i = 0; i < 4; i++) w.SpawnEnemy("enemy/brute", x + 1.3f * MathF.Cos(i * 1.57f), y + 1.3f * MathF.Sin(i * 1.57f));
+        int most = 0;
+        for (int t = 0; t < 400; t++)
+        {
+            w.Step(Idle);
+            most = Math.Max(most, w.Zones.ToArray().Count(z => z.Owner == 0 && z.Weapon < 0));
+        }
+        Assert.Equal(3, most);
+    }
+
+    [Fact]
+    public void EvolvedWeapons_FourBotsHoldingAllOfThem_PlayAWaveWithoutErrors()
+    {
+        string[][] loadouts =
+        [
+            ["weapon/coilgun", "weapon/shatter-baton"],
+            ["weapon/cryoflare-beacon", "weapon/napalm-lance"],
+            ["weapon/rot-grinder", "weapon/gunship-drone"],
+            ["weapon/coilgun", "weapon/cryoflare-beacon"],
+        ];
+        var session = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = 4, Run = "run/test-3", Seed = 7, PlayerLoadouts = loadouts });
+        session.Console("god all on");
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        var hitWeapons = new HashSet<int>();
+        for (int t = 0; t < 2400; t++)
+        {
+            Bots.BotInput.Fill(session.World, commands);
+            session.Step(commands);
+            foreach (SimEvent e in session.World.Events) if (e.Type == SimEventType.Hit && e.Weapon >= 0) hitWeapons.Add(e.Weapon);
+        }
+        // Bots kite, so the melee parts (jab, saws) rarely connect here; their own tests cover them.
+        string[] expected = ["weapon/coilgun-arc", "weapon/cryoflare-mines", "weapon/napalm-lance"];
+        Assert.Empty(expected.Where(id => !hitWeapons.Contains(W(id))));
     }
 }
