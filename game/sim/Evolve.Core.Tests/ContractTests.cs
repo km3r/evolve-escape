@@ -16,6 +16,7 @@ public class ContractTests
     {
         ["verb/apply-status"] = "{\"status\":\"status/burn\",\"stacks\":2}",
         ["verb/area-damage"] = "{\"radius\":2.2,\"damage\":8,\"perLevel\":2,\"tags\":[\"family:melee\"]}",
+        ["verb/spawn-zone"] = "{\"key\":\"mutation/x\",\"radius\":1.8,\"frames\":180,\"damage\":2,\"status\":\"status/chill\"}",
         ["verb/grant-currency"] = "{\"fraction\":0.1,\"max\":15}",
         ["verb/bounce-hit"] = "{\"range\":4,\"damageShare\":0.4}",
         ["verb/buff"] = "{\"stat\":\"stat/armor\",\"value\":3,\"frames\":180,\"maxStacks\":3,\"key\":\"mutation/x\"}",

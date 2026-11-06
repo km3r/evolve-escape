@@ -104,28 +104,82 @@ public sealed partial class World
                 if (Tick >= _buffs[p][i].Until) EndBuffs(p, _buffs[p][i].Key);
     }
 
-    /// <summary>Area damage as follow-up hits (verb/area-damage): non-hit scaling by the owner's stats for the area's tags.</summary>
-    internal int DamageArea(in EffectEvent cause, float x, float y, float radius, float damage, string[] tags, string? statusId)
+    /// <summary>Area damage as follow-up hits (verb/area-damage): non-hit scaling by the owner's stats for the area's tags,
+    /// an optional status (it can react when the area is a root event) and a push away from the centre.</summary>
+    internal int DamageArea(in EffectEvent cause, float x, float y, in AreaHit area)
     {
         int owner = cause.Source;
-        float scaled = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[owner], tags, damage);
-        int status = statusId != null ? _content.StatusIndex(statusId) : -1;
+        float scaled = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[owner], area.Tags, area.Damage);
+        int status = area.Status != null ? _content.StatusIndex(area.Status) : -1;
         int hits = 0;
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
         for (int i = 0; i < enemies.Length; i++)
         {
-            EnemyState e = enemies[i];
+            ref EnemyState e = ref enemies[i];
             if (e.Dead) continue;
-            float dx = e.X - x, dy = e.Y - y, r = radius + EnemyRadius(e);
+            float dx = e.X - x, dy = e.Y - y, r = area.Radius + EnemyRadius(e);
             if (dx * dx + dy * dy > r * r) continue;
             _queue.RaiseFollowUp(cause, cause with
             {
                 Trigger = Triggers.OnHit, Weapon = -1, Target = e.Id, X = e.X, Y = e.Y, Amount = scaled,
-                ProcCoefficient = 0.5f, FollowUpDamage = scaled, FollowUpStatus = status,
+                ProcCoefficient = area.Proc, FollowUpDamage = scaled, FollowUpStatus = status,
+                FollowUpCanReact = area.CanReact, FollowUpStacks = area.StatusStacks,
             });
+            if (area.Knockback > 0f) PushEnemy(ref e, x, y, area.Knockback);
             hits++;
         }
         return hits;
+    }
+
+    /// <summary>
+    /// Knockback (interactions.md §5.8): elites move half as far; bosses and <c>resist.displace: immune</c> enemies don't
+    /// move. A push of at least 0.5 u interrupts a wind-up (matrix "forced move"; bosses never).
+    /// </summary>
+    internal void PushEnemy(ref EnemyState e, float fromX, float fromY, float distance)
+    {
+        EnemyDef def = _content.EnemyList[e.Def];
+        if (def.Resist.Displace == "immune" || Array.IndexOf(def.Tags, EngineTags.EnemyBoss) >= 0) return;
+        if (e.Elite > 0 || Array.IndexOf(def.Tags, EngineTags.EnemyElite) >= 0) distance *= 0.5f;
+        float dx = e.X - fromX, dy = e.Y - fromY, d = MathF.Sqrt(dx * dx + dy * dy);
+        if (d < 1e-4f) (dx, dy, d) = (1f, 0f, 1f);
+        (e.X, e.Y) = _arena.Resolve(e.X + dx / d * distance, e.Y + dy / d * distance, EnemyRadius(e));
+        if (distance >= 0.5f) InterruptBehaviours(ref e);
+    }
+
+    private readonly Dictionary<string, int> _zoneKeys = new(StringComparer.Ordinal);
+
+    /// <summary>A friendly zone from an effect (verb/spawn-zone). One key per owner shares a tick timer; past the cap the oldest ends.</summary>
+    internal void SpawnEffectZone(int owner, float x, float y, in ZoneSpawn spawn)
+    {
+        if (owner < 0 || owner >= SimConstants.MaxPlayers || !_active[owner]) return;
+        if (!_zoneKeys.TryGetValue(spawn.Key, out int keyId)) _zoneKeys[spawn.Key] = keyId = _zoneKeys.Count;
+        int copy = (1 << 24) | (owner << 16) | keyId; // never collides with weapon copies (owner × 8 + slot + 1)
+        int count = 0;
+        foreach (ZoneState z in _zones) if (z.Copy == copy) count++;
+        for (int i = 0; i < _zones.Count && count >= spawn.Cap; i++)
+            if (_zones[i].Copy == copy)
+            {
+                _zones.RemoveAt(i--);
+                count--;
+            }
+        AddZone(new ZoneState
+        {
+            Hostile = false, X = x, Y = y, Radius = spawn.Radius, Damage = spawn.Damage, RemainingTicks = spawn.Frames,
+            Owner = owner, Weapon = -1, Status = spawn.Status != null ? _content.StatusIndex(spawn.Status) : -1,
+            IntervalTicks = spawn.IntervalFrames, Copy = copy, Tags = spawn.Tags, Proc = spawn.Proc,
+            StatusStacks = spawn.StatusStacks, StatusCanReact = spawn.CanReact,
+        });
+    }
+
+    private readonly SortedDictionary<int, int>[] _fxReadyAt = [new(), new(), new(), new()];
+
+    /// <summary>Effect cooldowns (<c>cooldownFrames</c>), per owner per effect: true and the cooldown starts, or false while it runs.</summary>
+    internal bool TryStartCooldown(int owner, CompiledEffect fx)
+    {
+        if (owner < 0 || owner >= SimConstants.MaxPlayers) return true;
+        if (_fxReadyAt[owner].TryGetValue(fx.Key, out int ready) && Tick < ready) return false;
+        _fxReadyAt[owner][fx.Key] = Tick + fx.CooldownFrames;
+        return true;
     }
 
     private void MixImplantHash(ref ulong h)
@@ -136,6 +190,12 @@ public sealed partial class World
                 StateHash.Mix(ref h, b.Key);
                 StateHash.Mix(ref h, b.Stacks);
                 StateHash.Mix(ref h, b.Until);
+            }
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            foreach ((int key, int ready) in _fxReadyAt[p])
+            {
+                StateHash.Mix(ref h, key);
+                StateHash.Mix(ref h, ready);
             }
     }
 }

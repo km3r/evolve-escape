@@ -11,8 +11,25 @@ public sealed record AreaDamageParams
     public float PerLevel { get; init; }
     /// <summary>Tags the area counts as for the owner's modifiers (<c>family:melee</c>, <c>element:shock</c> …).</summary>
     public string[] Tags { get; init; } = [];
-    /// <summary>A status the area applies on hit (follow-ups never react, interactions.md §4.3).</summary>
+    /// <summary>A status the area applies on hit (follow-ups don't react unless <see cref="React"/>, interactions.md §4.3).</summary>
     public string? Status { get; init; }
+    /// <summary>Stacks of <see cref="Status"/> per hit (0 = the status's own per-hit stacks).</summary>
+    public int StatusStacks { get; init; }
+    /// <summary>Extra damage per point of one of the owner's stats, read when it fires (Myo 3: 2 × armor).</summary>
+    public PerStatDef? PerStat { get; init; }
+    /// <summary>Push (units) away from the centre: elites ×0.5, bosses and <c>resist.displace: immune</c> enemies never (§5.8).</summary>
+    public float Knockback { get; init; }
+    /// <summary>Proc coefficient of the area's hits.</summary>
+    public float Proc { get; init; } = 0.5f;
+    /// <summary>The area is a root event (a dash, a hit taken, a vent): its status can trigger reactions.</summary>
+    public bool React { get; init; }
+}
+
+/// <summary>Damage that scales with a stat of the owner (<c>perStat</c>).</summary>
+public sealed record PerStatDef
+{
+    public required string Stat { get; init; }
+    public required float Amount { get; init; }
 }
 
 /// <summary>
@@ -28,6 +45,10 @@ public sealed class AreaDamageVerb : EffectVerb<AreaDamageParams>
         if (!(p.Radius > 0f)) v.Error("radius", "must be > 0");
         if (p.Damage < 0f || p.PerLevel < 0f) v.Error("damage", "damage and perLevel must be >= 0");
         if (p.Status != null && !v.HasStatus(p.Status)) v.Error("status", $"unknown status '{p.Status}'");
+        if (p.StatusStacks < 0) v.Error("statusStacks", "must be >= 0");
+        if (p.Knockback < 0f) v.Error("knockback", "must be >= 0");
+        if (p.Proc is < 0f or > 1f) v.Error("proc", "must be 0-1");
+        if (p.PerStat != null && !v.HasStat(p.PerStat.Stat)) v.Error("perStat.stat", $"unknown stat '{p.PerStat.Stat}'");
     }
 
     protected override void Execute(AreaDamageParams p, IEffectContext ctx)
@@ -35,8 +56,56 @@ public sealed class AreaDamageVerb : EffectVerb<AreaDamageParams>
         EffectEvent ev = ctx.Event;
         if (ev.Source < 0) return;
         float damage = p.Damage + p.PerLevel * ctx.PlayerLevel(ev.Source);
-        int hits = ctx.DamageArea(ev.X, ev.Y, p.Radius, damage, p.Tags, p.Status);
+        if (p.PerStat != null) damage += p.PerStat.Amount * MathF.Max(0f, ctx.PlayerStat(ev.Source, p.PerStat.Stat));
+        int hits = ctx.DamageArea(ev.X, ev.Y, new AreaHit(p.Radius, damage, p.Tags, p.Status, p.StatusStacks, p.Knockback, p.Proc, p.React));
         if (ctx.LogEnabled) ctx.Log($"area {p.Radius:0.#} u for {damage:0.#}: {hits} enemies");
+    }
+}
+
+public sealed record SpawnZoneParams
+{
+    /// <summary>Zones with one key (per owner) share a tick timer and the cap.</summary>
+    public required string Key { get; init; }
+    public required float Radius { get; init; }
+    public required int Frames { get; init; }
+    /// <summary>Damage per tick, before the owner's non-hit damage stats for <see cref="Tags"/>.</summary>
+    public float Damage { get; init; }
+    public float PerLevel { get; init; }
+    public string[] Tags { get; init; } = [];
+    public string? Status { get; init; }
+    public int StatusStacks { get; init; }
+    public float Proc { get; init; } = 0.1f;
+    /// <summary>Most zones of this key per owner; a new one ends the oldest.</summary>
+    public int Cap { get; init; } = 2;
+    /// <summary>Frames between ticks (0 = the zone rule's interval).</summary>
+    public int IntervalFrames { get; init; }
+    /// <summary>Zone ticks are root events (§3): their status can react.</summary>
+    public bool React { get; init; } = true;
+}
+
+/// <summary><c>verb/spawn-zone</c> (M2: Frost Treads): a friendly zone at the event's position, owned by its player.</summary>
+public sealed class SpawnZoneVerb : EffectVerb<SpawnZoneParams>
+{
+    public override string Id => "verb/spawn-zone";
+
+    protected override void Validate(SpawnZoneParams p, ParamValidation v)
+    {
+        if (!(p.Radius > 0f)) v.Error("radius", "must be > 0");
+        if (p.Frames < 1) v.Error("frames", "must be >= 1");
+        if (p.Damage < 0f || p.PerLevel < 0f) v.Error("damage", "damage and perLevel must be >= 0");
+        if (p.Cap < 1) v.Error("cap", "must be >= 1");
+        if (p.IntervalFrames < 0) v.Error("intervalFrames", "must be >= 0");
+        if (p.Status != null && !v.HasStatus(p.Status)) v.Error("status", $"unknown status '{p.Status}'");
+        if (p.Damage <= 0f && p.PerLevel <= 0f && p.Status == null) v.Error("damage", "a zone needs damage or a status");
+    }
+
+    protected override void Execute(SpawnZoneParams p, IEffectContext ctx)
+    {
+        EffectEvent ev = ctx.Event;
+        if (ev.Source < 0) return;
+        float damage = p.Damage + p.PerLevel * ctx.PlayerLevel(ev.Source);
+        ctx.SpawnZone(ev.X, ev.Y, new ZoneSpawn(p.Key, p.Radius, p.Frames, damage, p.Tags, p.Status, p.StatusStacks, p.Proc, p.Cap, p.IntervalFrames, p.React));
+        if (ctx.LogEnabled) ctx.Log($"zone {p.Key} {p.Radius:0.#} u for {p.Frames} f");
     }
 }
 

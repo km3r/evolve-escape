@@ -1,0 +1,32 @@
+{
+  "id": "mutation/frost-treads",
+  "display": "Frost Treads",
+  "description": "Dashing leaves a patch of frost that chills enemies inside.",
+  "kind": "implant",
+  "strain": "strain:cryo",
+  "slot": "slot:legs",
+  "effects": [
+    {
+      "on": "trigger:on-dash",
+      "do": [
+        {
+          "verb": "verb/spawn-zone",
+          "key": "mutation/frost-treads",
+          "radius": 1.8,
+          "frames": 180,
+          "damage": 2,
+          "perLevel": 0.5,
+          "status": "status/chill",
+          "statusStacks": 1,
+          "proc": 0.1,
+          "cap": 2,
+          "tags": [
+            "delivery:area",
+            "element:cryo"
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/frost-treads.md (Approved 2026-11-05). Patch where the dash starts; zone ticks are root events, so the chill can react."
+}

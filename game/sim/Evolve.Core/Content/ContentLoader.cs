@@ -809,7 +809,8 @@ public static class ContentLoader
             if (fx.If?.Source is TagFilterDef sf)
                 foreach (string t in sf.All.Concat(sf.Any).Concat(sf.None))
                     if (!ctx.Tags.Contains(t)) { ctx.Report.Error(file, $"{field}.if.source", $"unknown tag '{t}'"); ok = false; }
-            if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray(), aimedOnly, fx.If?.Source));
+            if (fx.CooldownFrames < 0) { ctx.Report.Error(file, $"{field}.cooldownFrames", "must be >= 0"); ok = false; }
+            if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray(), aimedOnly, fx.If?.Source, fx.CooldownFrames));
         }
         return result.ToArray();
     }
@@ -1076,6 +1077,7 @@ public static class ContentLoader
         ValidateTags(e.Tags, file, tags, report);
         if (e.Stats.Hp <= 0) report.Error(file, "stats.hp", "must be > 0");
         if (e.Stats.Radius <= 0) report.Error(file, "stats.radius", "must be > 0");
+        if (e.Resist.Displace is not (null or "immune")) report.Error(file, "resist.displace", "must be 'immune' or left out");
         if (e.Stats.MoveSpeed < 0) report.Error(file, "stats.moveSpeed", "must be >= 0");
         if (e.ThreatCost < 0) report.Error(file, "threatCost", "must be >= 0");
     }

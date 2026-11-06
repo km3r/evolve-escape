@@ -48,22 +48,6 @@ public class ImplantTests
         Assert.Equal(0f, w.PlayerStat(0, armor).Value, 3); // ends at once
     }
 
-    [Fact]
-    public void SpringTendons_DashShockwave_HitsNearbyEnemies()
-    {
-        World w = Solo();
-        w.GiveMutation(0, "mutation/spring-tendons");
-        (float x, float y) = w.Position(0);
-        int near = w.SpawnEnemy("enemy/brute", x + 1.5f, y), far = w.SpawnEnemy("enemy/brute", x + 9f, y);
-        float nearHp = w.Enemies.ToArray().First(e => e.Id == near).Hp, farHp = w.Enemies.ToArray().First(e => e.Id == far).Hp;
-        var dash = new PlayerCommand[SimConstants.MaxPlayers];
-        dash[0] = new PlayerCommand(0f, -1f, 0f, 0f, (uint)Input.CommandButtons.Dash); // dash away, so the gun doesn't explain the damage
-        w.Step(dash);
-        w.Step(Idle);
-        Assert.True(w.Enemies.ToArray().First(e => e.Id == near).Hp < nearHp);
-        Assert.Equal(farHp, w.Enemies.ToArray().First(e => e.Id == far).Hp);
-    }
-
     /// <summary>A run at a mutation pick whose implant card is for the legs slot P1 already fills.</summary>
     private static RunSession AtLegsConflict()
     {

@@ -123,6 +123,14 @@
         {
           "id": "on-hurt",
           "description": "When the owner loses HP to a hit (M2; interactions.md \u00a710.5)"
+        },
+        {
+          "id": "on-dash-end",
+          "description": "When the owner's dash ends (M2: Spring Tendons)"
+        },
+        {
+          "id": "on-self-disable",
+          "description": "When a self-disable of the owner starts: today the Overclocked vent (M2: Discharge Coil)"
         }
       ]
     },

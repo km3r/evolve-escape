@@ -35,6 +35,14 @@ public struct ZoneState
     /// enemy, so overlapping clouds or pools tick an enemy once per interval (BUG-0002, spore-pod.md "Overlap").
     /// </summary>
     public int Copy;
+    /// <summary>For an effect zone (no weapon): the tags its damage counts as for the owner's modifiers.</summary>
+    public string[]? Tags;
+    /// <summary>For an effect zone: the tick's proc coefficient.</summary>
+    public float Proc;
+    /// <summary>Stacks of <see cref="Status"/> per tick (0 = the status's own per-hit stacks).</summary>
+    public int StatusStacks;
+    /// <summary>The zone's status can trigger reactions (effect zones: ticks are root events).</summary>
+    public bool StatusCanReact;
 
     public readonly bool Contains(float px, float py, float radius)
     {

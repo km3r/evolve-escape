@@ -7,13 +7,15 @@
   "slot": "slot:legs",
   "effects": [
     {
-      "on": "trigger:on-dash",
+      "on": "trigger:on-dash-end",
       "do": [
         {
           "verb": "verb/area-damage",
           "radius": 2.2,
           "damage": 8,
           "perLevel": 2,
+          "knockback": 1.5,
+          "react": true,
           "tags": [
             "family:melee",
             "delivery:area"
@@ -22,5 +24,5 @@
       ]
     }
   ],
-  "notes": "Spec: docs/design/content/mutations/spring-tendons.md (Proposed). M2 slice: the shockwave fires where the dash starts and has no knockback yet (spec: at the end, 1.5 u push)."
+  "notes": "Spec: docs/design/content/mutations/spring-tendons.md (Approved 2026-11-05). Shockwave where the dash ends, 1.5 u push."
 }

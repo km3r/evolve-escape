@@ -114,8 +114,17 @@ public sealed record EnemyDef
     /// Empty = only the wave's alive cap applies. Waves may lower it, never raise it.
     /// </summary>
     public int[] MaxAlive { get; init; } = [];
+    /// <summary>Resist flags (interactions.md §5.8) beyond the elite/boss defaults.</summary>
+    public EnemyResistDef Resist { get; init; } = new();
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>Per-enemy resist flags (interactions.md §5.8).</summary>
+public sealed record EnemyResistDef
+{
+    /// <summary><c>immune</c>: knockback, pull and throw do nothing (anchored enemies: Sentry). Null = the default rule.</summary>
+    public string? Displace { get; init; }
 }
 
 public sealed record EnemyStatsDef
@@ -511,6 +520,8 @@ public sealed record EffectDef
     public required string On { get; init; }
     public EffectConditionDef? If { get; init; }
     public required VerbCallDef[] Do { get; init; }
+    /// <summary>After it fires, the effect can't fire again for this owner for this many frames (Myo 3: 90). 0 = none.</summary>
+    public int CooldownFrames { get; init; }
 }
 
 /// <summary>Conditions. More (targetHas, source filters) arrive with the content that needs them.</summary>

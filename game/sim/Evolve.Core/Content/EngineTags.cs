@@ -25,6 +25,11 @@ public static class EngineTags
     public const string OnDash = "trigger:on-dash";
     /// <summary>M2: the owner loses HP to a hit (Amount = HP lost, Target = the enemy, -1 = none).</summary>
     public const string OnHurt = "trigger:on-hurt";
+    /// <summary>When the owner's dash ends (M2: Spring Tendons' landing shockwave).</summary>
+    public const string OnDashEnd = "trigger:on-dash-end";
+    /// <summary>When a self-disable of the owner starts (M2: the Overclocked vent; Discharge Coil).</summary>
+    public const string OnSelfDisable = "trigger:on-self-disable";
+    public const string EnemyBoss = "enemy:boss";
 
-    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt, OnWaveEnd];
+    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt, OnWaveEnd, OnDashEnd, OnSelfDisable, EnemyBoss];
 }

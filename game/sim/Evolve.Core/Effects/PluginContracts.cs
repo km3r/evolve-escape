@@ -521,11 +521,14 @@ public static class PluginContracts
             return true;
         }
 
-        public int DamageArea(float x, float y, float radius, float damage, string[] tags, string? statusId)
+        public int DamageArea(float x, float y, in AreaHit a)
         {
-            Calls.Add($"area {x} {y} {radius} {damage} {string.Join(",", tags)} {statusId}");
+            Calls.Add($"area {x} {y} {a.Radius} {a.Damage} {string.Join(",", a.Tags)} {a.Status} {a.StatusStacks} {a.Knockback}");
             return 0;
         }
+
+        public void SpawnZone(float x, float y, in ZoneSpawn z) =>
+            Calls.Add($"zone {x} {y} {z.Key} {z.Radius} {z.Frames} {z.Damage} {z.Status} {z.Cap}");
 
         public void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks) =>
             Calls.Add($"buff {slot} {key} {modifier.Stat} {modifier.Value} {frames} {maxStacks}");

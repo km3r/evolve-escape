@@ -17,8 +17,30 @@
     {
       "count": 3,
       "description": "Taking a hit releases a shockwave (once every 1.5 s).",
-      "pending": true
+      "effects": [
+        {
+          "on": "trigger:on-hurt",
+          "cooldownFrames": 90,
+          "do": [
+            {
+              "verb": "verb/area-damage",
+              "radius": 2.5,
+              "damage": 10,
+              "perStat": {
+                "stat": "stat/armor",
+                "amount": 2
+              },
+              "knockback": 1,
+              "react": true,
+              "tags": [
+                "family:melee",
+                "delivery:area"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
-  "notes": "Spec: docs/design/content/strains/myo.md (Proposed). Pending bonuses need engine pieces listed in interactions.md \u00a710.5."
+  "notes": "Spec: docs/design/content/strains/myo.md (Approved 2026-11-05)."
 }

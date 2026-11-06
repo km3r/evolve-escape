@@ -428,8 +428,12 @@ public sealed partial class World
         public int Slot { get; set; }
         public int Tick => world.Tick;
         public bool IsDashing => world._dashLeft[Slot] > 0;
-        public void Signal(Characters.MechanicSignal signal) =>
+        public void Signal(Characters.MechanicSignal signal)
+        {
             world._events.Add(new SimEvent(SimEventType.Mechanic, Slot, -1, world._x[Slot], world._y[Slot], (float)signal));
+            if (signal == Characters.MechanicSignal.ActiveStart) // a self-disable starts (the vent): Discharge Coil
+                world._queue.RaiseRoot(new EffectEvent(EngineTags.OnSelfDisable, 0, Slot, -1, -1, world._x[Slot], world._y[Slot], 0f, 1f));
+        }
     }
 
     /// <summary>How the last damage instance on a player resolved (§5.10 order), or null. The overlay shows it.</summary>
@@ -1098,7 +1102,7 @@ public sealed partial class World
             return;
         }
         if (ev.FollowUpStatus >= 0) // follow-up applications never react (§4.3)
-            ApplyStatus(e.Id, ev.FollowUpStatus, ev.Source, _content.Statuses[ev.FollowUpStatus].StacksPerHit, ev.Weapon, ev, canReact: ev.FollowUpCanReact);
+            ApplyStatus(e.Id, ev.FollowUpStatus, ev.Source, ev.FollowUpStacks > 0 ? ev.FollowUpStacks : _content.Statuses[ev.FollowUpStatus].StacksPerHit, ev.Weapon, ev, canReact: ev.FollowUpCanReact);
     }
 
     /// <summary>Damage after the enemy's bubble shield takes its share. A broken bubble starts the re-shield lockout.</summary>
@@ -1335,12 +1339,14 @@ public sealed partial class World
             _dashHeld[p] = dashDown;
 
             float x, y;
+            bool dashEnded = false;
             if (_dashLeft[p] > 0)
             {
                 float step = _content.Combat.DashDistance / _content.Combat.DashTicks;
                 x = _x[p] + _dashX[p] * step;
                 y = _y[p] + _dashY[p] * step;
                 _dashLeft[p]--;
+                dashEnded = _dashLeft[p] == 0;
             }
             else
             {
@@ -1354,6 +1360,7 @@ public sealed partial class World
             (x, y) = _camera.ClampToWall(PlayerPositions(), p, x, y);
             (x, y) = _arena.Resolve(x, y, PlayerRadius);
             (_x[p], _y[p]) = PushOutOfSolidEnemies(x, y);
+            if (dashEnded) _queue.RaiseRoot(new EffectEvent(EngineTags.OnDashEnd, 0, p, -1, -1, _x[p], _y[p], 0f, 1f)); // Spring Tendons
         }
     }
 
@@ -1482,15 +1489,15 @@ public sealed partial class World
         if (z.Damage > 0f)
         {
             float dmg = z.Damage * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
-            if (z.Owner >= 0 && z.Weapon >= 0)
-                dmg = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[z.Owner], EffectiveTags(z.Owner, z.Weapon), z.Damage)
+            if (z.Owner >= 0 && (z.Weapon >= 0 || z.Tags != null))
+                dmg = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[z.Owner], z.Weapon >= 0 ? EffectiveTags(z.Owner, z.Weapon) : z.Tags!, z.Damage)
                       * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
             dmg = AbsorbShield(ref e, dmg);
             e.Hp -= dmg;
             e.SinceHit = 0;
             _events.Add(new SimEvent(SimEventType.Hit, z.Owner, e.Id, e.X, e.Y, dmg, z.Weapon));
             // A zone tick is a root event with a low coefficient (it can apply its element; chance procs scale down).
-            float proc = z.Weapon >= 0 ? _content.WeaponList[z.Weapon].Stats.ProcCoefficient : 0f;
+            float proc = z.Weapon >= 0 ? _content.WeaponList[z.Weapon].Stats.ProcCoefficient : z.Proc;
             var tick = new EffectEvent(Triggers.OnHit, 0, z.Owner, z.Weapon, e.Id, e.X, e.Y, z.Damage, proc);
             if (e.Hp <= 0f)
             {
@@ -1499,7 +1506,8 @@ public sealed partial class World
             }
             if (z.Weapon >= 0) ApplyElementStatus(e.Id, z.Owner, z.Weapon, tick);
         }
-        if (z.Status >= 0) ApplyStatus(e.Id, z.Status, z.Owner, _content.Statuses[z.Status].StacksPerHit, z.Weapon, null, canReact: false);
+        if (z.Status >= 0)
+            ApplyStatus(e.Id, z.Status, z.Owner, z.StatusStacks > 0 ? z.StatusStacks : _content.Statuses[z.Status].StacksPerHit, z.Weapon, null, canReact: z.StatusCanReact);
     }
 
     /// <summary>HP regen, the max-HP clamp, and enemies touching players (contact damage is a hit).</summary>
@@ -3223,8 +3231,9 @@ public sealed partial class World
 
         public bool BounceHit(float range, float share) => _world.BounceHit(_current, range, share);
 
-        public int DamageArea(float x, float y, float radius, float damage, string[] tags, string? statusId) =>
-            _world.DamageArea(_current, x, y, radius, damage, tags, statusId);
+        public int DamageArea(float x, float y, in AreaHit area) => _world.DamageArea(_current, x, y, area);
+
+        public void SpawnZone(float x, float y, in ZoneSpawn zone) => _world.SpawnEffectZone(_current.Source, x, y, zone);
 
         public void BuffPlayer(int slot, string key, ModifierDef modifier, int frames, int maxStacks)
         {
@@ -3253,6 +3262,7 @@ public sealed partial class World
                 if (ev.Trigger == Triggers.OnHit) chance *= ev.ProcCoefficient; // proc coefficient scales on-hit chances
                 if (chance <= 0f) continue;
                 if (chance < 1f && Random.NextFloat() >= chance) continue;
+                if (fx.CooldownFrames > 0 && !_world.TryStartCooldown(ev.Source, fx)) continue; // per owner per effect
 
                 _current = ev with { Chain = new EffectChain(fx.Key, ev.Chain) };
                 if (LogEnabled)

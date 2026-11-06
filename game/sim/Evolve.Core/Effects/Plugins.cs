@@ -98,11 +98,13 @@ public interface IEffectContext
     int PlayerLevel(int slot);
 
     /// <summary>
-    /// Damage every enemy within <paramref name="radius"/> of (x, y) as follow-up hits credited to the event's player:
-    /// <paramref name="damage"/> scaled by their non-hit damage stats for <paramref name="tags"/>, plus an optional status.
-    /// Returns how many enemies were hit.
+    /// Damage every enemy within the area's radius of (x, y) as follow-up hits credited to the event's player: damage
+    /// scaled by their non-hit damage stats for the area's tags, plus an optional status and push. Returns enemies hit.
     /// </summary>
-    int DamageArea(float x, float y, float radius, float damage, string[] tags, string? statusId);
+    int DamageArea(float x, float y, in AreaHit area);
+
+    /// <summary>A friendly zone owned by the event's player (Frost Treads). Zones with one key share a tick timer and a cap.</summary>
+    void SpawnZone(float x, float y, in ZoneSpawn zone);
 
     /// <summary>A player's currency (M2 items).</summary>
     int PlayerCurrency(int slot);
@@ -205,6 +207,15 @@ public sealed class PluginRegistry
     }
 }
 
+/// <summary>One area hit (<c>verb/area-damage</c>): damage before the owner's stats, tags for their modifiers, an optional
+/// status (stacks 0 = the status's own per-hit stacks), a push away from the centre, and whether its status can react.</summary>
+public readonly record struct AreaHit(float Radius, float Damage, string[] Tags, string? Status = null, int StatusStacks = 0,
+                                      float Knockback = 0f, float Proc = 0.5f, bool CanReact = false);
+
+/// <summary>A friendly zone from an effect (<c>verb/spawn-zone</c>).</summary>
+public readonly record struct ZoneSpawn(string Key, float Radius, int Frames, float Damage, string[] Tags, string? Status,
+                                        int StatusStacks, float Proc, int Cap, int IntervalFrames, bool CanReact);
+
 /// <summary>The built-in plug-ins.</summary>
 public sealed class CorePlugins : IPluginModule
 {
@@ -212,6 +223,7 @@ public sealed class CorePlugins : IPluginModule
     {
         registry.AddVerb(new ApplyStatusVerb());
         registry.AddVerb(new Verbs.AreaDamageVerb());
+        registry.AddVerb(new Verbs.SpawnZoneVerb());
         registry.AddVerb(new Verbs.BuffVerb());
         registry.AddVerb(new Verbs.GrantCurrencyVerb());
         registry.AddVerb(new Verbs.BounceHitVerb());
