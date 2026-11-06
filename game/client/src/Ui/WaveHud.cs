@@ -1,0 +1,242 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Evolve.Core.Content;
+using Evolve.Core.Simulation;
+using Godot;
+
+namespace Evolve.Client.Ui;
+
+/// <summary>
+/// The in-wave HUD (ui-ux.md §4, Approved 2026-11-06): corner panels (shape + character, HP bar + number, currency,
+/// queued picks), an in-world HP bar over each hurt character with the character gauge under it, one wave-intro recap
+/// chip per player when a set bonus or an Evolved weapon changed in the break, and the 1P build strip. Weapon
+/// readiness has no HUD: it glows on the held weapon (<see cref="WorldView"/>).
+/// </summary>
+public sealed class WaveHud
+{
+    public const float LowHp = 0.3f; // ui-ux §4 "lowHpFraction ~25–30%" (TBD: move to data with the HUD settings)
+    private const double ShowAfterChange = 2.0, LagSeconds = 0.4, ChipSeconds = 2.0;
+
+    private readonly CanvasLayer _layer;
+    private readonly UiCanvas _canvas;
+    private readonly WorldView _view;
+    private World? _w;
+    private double _time;
+    private readonly float[] _lastHp = new float[SimConstants.MaxPlayers], _lagHp = new float[SimConstants.MaxPlayers];
+    private readonly double[] _changedAt = new double[SimConstants.MaxPlayers], _lagUntil = new double[SimConstants.MaxPlayers];
+    private bool _wasInBreak;
+    private readonly HashSet<string>[] _setsAtBreak = [[], [], [], []];
+    private readonly HashSet<int>[] _evolvedAtBreak = [[], [], [], []];
+    private readonly (string Text, Icon Icon, bool Struck, double Until)[] _chip = new (string, Icon, bool, double)[SimConstants.MaxPlayers];
+
+    public bool Visible { get; set; } = true;
+
+    /// <summary>Setting "Build strip": Auto (1P on, 2P+ off) / On / Off.</summary>
+    public bool? BuildStrip { get; set; }
+
+    public WaveHud(Node parent, WorldView view)
+    {
+        _view = view;
+        _layer = new CanvasLayer { Layer = 2 };
+        parent.AddChild(_layer);
+        _canvas = new UiCanvas(Paint);
+        _layer.AddChild(_canvas);
+    }
+
+    public void Update(World? w, double delta)
+    {
+        _time += delta;
+        _w = w;
+        _layer.Visible = Visible && w != null;
+        if (w == null) return;
+        bool inBreak = w.InBreak;
+        if (inBreak && !_wasInBreak) Snapshot(w);
+        if (!inBreak && _wasInBreak) Recap(w);
+        _wasInBreak = inBreak;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!w.IsActive(p)) continue;
+            float hp = w.Hp(p);
+            if (MathF.Abs(hp - _lastHp[p]) > 0.01f)
+            {
+                _changedAt[p] = _time;
+                if (hp < _lastHp[p]) { _lagHp[p] = MathF.Max(_lagHp[p], _lastHp[p]); _lagUntil[p] = _time + LagSeconds; }
+            }
+            _lastHp[p] = hp;
+            if (_time > _lagUntil[p]) _lagHp[p] = MathF.Max(hp, _lagHp[p] - w.MaxHp(p) * 2f * (float)delta); // then drains
+        }
+        _canvas.QueueRedraw();
+    }
+
+    private void Snapshot(World w)
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            _setsAtBreak[p] = [.. w.ActiveSetBonuses(p)];
+            _evolvedAtBreak[p] = [.. Enumerable.Range(0, w.WeaponCount(p)).Select(i => w.WeaponAt(p, i).Weapon).Where(x => IsEvolved(w, x))];
+        }
+    }
+
+    /// <summary>At most one chip per player (user: "very minimal"): a set OFF beats a new Evolved weapon, which beats a set ON.</summary>
+    private void Recap(World w)
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            _chip[p] = default;
+            if (!w.IsActive(p)) continue;
+            var now = new HashSet<string>(w.ActiveSetBonuses(p));
+            string? off = _setsAtBreak[p].FirstOrDefault(k => !now.Contains(k));
+            string? on = now.FirstOrDefault(k => !_setsAtBreak[p].Contains(k));
+            int evolved = Enumerable.Range(0, w.WeaponCount(p)).Select(i => w.WeaponAt(p, i).Weapon).FirstOrDefault(x => IsEvolved(w, x) && !_evolvedAtBreak[p].Contains(x), -1);
+            double until = _time + ChipSeconds;
+            if (off != null) _chip[p] = (SetName(w, off), Icon.Star, true, until);
+            else if (evolved >= 0) _chip[p] = (w.Content.WeaponList[evolved].Display, Icon.Evolved, false, until);
+            else if (on != null) _chip[p] = (SetName(w, on), Icon.Star, false, until);
+        }
+    }
+
+    private static string SetName(World w, string key)
+    {
+        // Keys are "strain/myo#2".
+        string[] parts = key.Split('#');
+        string display = w.Content.StrainList.FirstOrDefault(s => s.Id == parts[0])?.Display ?? parts[0];
+        return $"{display} {parts[1]}";
+    }
+
+    private static bool IsEvolved(World w, int weapon) => Ui.IsEvolved(w.Content.WeaponList[weapon].Tags);
+
+    // ------------------------------------------------------------------ drawing
+
+    private static readonly Vector2[] Corners = [new(64, 40), new(1280 - 64 - 236, 40), new(64, 800 - 40 - 72), new(1280 - 64 - 236, 800 - 40 - 72)];
+
+    private void Paint(UiCanvas c)
+    {
+        if (_w is not World w) return;
+        bool breakOpen = w.InBreak;
+        // In-world bars first (under the HUD), nearer players (lower on screen) drawn last so they sit on top.
+        if (!breakOpen)
+            foreach (int p in Enumerable.Range(0, SimConstants.MaxPlayers).Where(w.IsActive).OrderBy(p => _view.PlayerPosition(p).Z))
+                InWorldBar(c, w, p);
+        if (breakOpen) return; // the break panels replace the corner HUD
+        int n = w.Setup.PlayerCount;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!w.IsActive(p)) continue;
+            Vector2 at = n == 1 ? Corners[0] : Corners[p];
+            Corner(c, w, p, at);
+            bool top = p < 2 || n == 1;
+            float y = top ? at.Y + 80 : at.Y - 44;
+            if (n == 1 && (BuildStrip ?? true)) { BuildStripDraw(c, w, p, new Vector2(at.X, at.Y + 80)); y += 46; }
+            else if (n > 1 && BuildStrip == true) BuildStripDraw(c, w, p, new Vector2(at.X, top ? at.Y + 80 : at.Y - 46));
+            Chip(c, p, new Vector2(at.X, y));
+        }
+    }
+
+    private void Corner(CanvasItem c, World w, int p, Vector2 at)
+    {
+        var r = new Rect2(at, new Vector2(236, 72));
+        Color pc = Ui.PlayerColor(p);
+        bool isOut = w.IsOut(p);
+        Ui.Box(c, r, new Color(0.055f, 0.059f, 0.078f, 0.78f), null, 0, 4);
+        c.DrawRect(new Rect2(r.Position, new Vector2(4, r.Size.Y)), isOut ? Ui.Off : pc);
+        float x = at.X + 12;
+        Ui.Draw(c, Ui.Shape(p), new Vector2(x, at.Y + 9), 20, isOut ? Ui.Off : pc);
+        string name = w.Character(p)?.Display ?? $"P{p + 1}";
+        if (name.Contains('"')) name = name.Split('"')[1];
+        string right = isOut ? "OUT" : w.IsGod(p) ? $"GOD · Lv {w.Level(p)}" : $"Lv {w.Level(p)}";
+        float rw = Ui.Width(right, 22);
+        Ui.Text(c, new Vector2(r.End.X - 10 - rw, at.Y + 5), right, 22, Ui.Txt2);
+        Ui.Text(c, new Vector2(x + 26, at.Y + 5), name, 22, isOut ? Ui.Off : Ui.Txt, Ui.Bold, r.End.X - 18 - rw - (x + 26));
+        float hp = w.Hp(p), max = MathF.Max(1f, w.MaxHp(p));
+        bool low = !isOut && hp / max <= LowHp;
+        float pulse = low ? 0.7f + 0.3f * (0.5f + 0.5f * MathF.Sin((float)_time * Mathf.Tau)) : 1f;
+        var bar = new Rect2(x, at.Y + 40, 96, 12);
+        c.DrawRect(bar, new Color(0.17f, 0.19f, 0.23f));
+        c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(_lagHp[p] / max, 0f, 1f), bar.Size.Y)), new Color(0.75f, 0.77f, 0.8f, 0.6f));
+        c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(hp / max, 0f, 1f), bar.Size.Y)), isOut ? Ui.Off : new Color(0.95f, 0.95f, 0.95f, pulse));
+        Ui.Text(c, new Vector2(bar.End.X + 8, at.Y + 33), isOut ? "–" : MathF.Ceiling(hp).ToString("0", System.Globalization.CultureInfo.InvariantCulture), 22, Ui.Txt, Ui.Bold);
+        float cx = r.End.X - 84;
+        Ui.Draw(c, Icon.Coin, new Vector2(cx, at.Y + 39), 16, Ui.Txt);
+        Ui.Text(c, new Vector2(cx + 20, at.Y + 33), w.Currency(p).ToString(System.Globalization.CultureInfo.InvariantCulture), 22, Ui.Txt);
+        int picks = w.PendingPicks(p).Count;
+        if (picks > 0) Ui.Text(c, new Vector2(r.End.X - 34, at.Y + 33), $"⇧{picks}", 22, Ui.Txt, Ui.Bold);
+        // A 3 px XP line along the bottom edge (level progress; M2 Issue 3).
+        c.DrawRect(new Rect2(r.Position.X + 4, r.End.Y - 3, (r.Size.X - 4) * Math.Clamp(w.Xp(p) / MathF.Max(1f, w.XpToNext(p)), 0f, 1f), 3), Ui.Txt2 with { A = 0.6f });
+    }
+
+    private void InWorldBar(UiCanvas c, World w, int p)
+    {
+        if (w.IsOut(p)) return; // the revive marker replaces it
+        float hp = w.Hp(p), max = MathF.Max(1f, w.MaxHp(p));
+        bool low = hp / max <= LowHp;
+        var gauge = w.MechanicView(p);
+        bool showGauge = gauge is Evolve.Core.Characters.MechanicView g && (g.Gauge > 0.001f || g.Active);
+        bool showHp = hp < max - 0.01f || _time - _changedAt[p] < ShowAfterChange || low; // Auto: hidden at full HP
+        if (!showHp && !showGauge) return;
+        Camera3D cam = _view.Camera;
+        Vector3 body = _view.PlayerPosition(p);
+        Vector3 head = body + new Vector3(0, 0.95f, 0), feet = body with { Y = 0f };
+        if (cam.IsPositionBehind(head)) return;
+        Vector2 top = c.ToDesign(cam.UnprojectPosition(head)), bottom = c.ToDesign(cam.UnprojectPosition(feet));
+        float playerH = MathF.Max(8f, bottom.Y - top.Y);
+        float width = Math.Clamp(0.88f * playerH, 42f, 64f);
+        float y = top.Y - 6f - 8f;
+        if (y < 8f) y = bottom.Y + 14f; // flips under the feet ring at the screen top
+        Color pc = Ui.PlayerColor(p);
+        if (showHp)
+        {
+            var r = new Rect2(top.X - width / 2, y, width, 8);
+            c.DrawRect(r, new Color(0, 0, 0, 0.5f));
+            c.DrawRect(r, pc, false, 1.5f);
+            var inner = new Rect2(r.Position + new Vector2(2, 2), r.Size - new Vector2(4, 4));
+            c.DrawRect(new Rect2(inner.Position, new Vector2(inner.Size.X * Math.Clamp(_lagHp[p] / max, 0f, 1f), inner.Size.Y)), new Color(0.75f, 0.77f, 0.8f, 0.7f));
+            float alpha = low ? 0.7f + 0.3f * (0.5f + 0.5f * MathF.Sin((float)_time * Mathf.Tau)) : 1f;
+            c.DrawRect(new Rect2(inner.Position, new Vector2(inner.Size.X * Math.Clamp(hp / max, 0f, 1f), inner.Size.Y)), new Color(0.95f, 0.95f, 0.95f, alpha));
+            for (int q = 1; q < 4; q++) c.DrawLine(inner.Position + new Vector2(inner.Size.X * q / 4f, 0), inner.Position + new Vector2(inner.Size.X * q / 4f, inner.Size.Y), new Color(0, 0, 0, 0.6f), 1f);
+            y += 10;
+        }
+        if (showGauge && gauge is Evolve.Core.Characters.MechanicView m)
+        {
+            var r = new Rect2(top.X - width / 2, y, width, 5);
+            c.DrawRect(r, new Color(0, 0, 0, 0.5f));
+            c.DrawRect(r, Ui.Txt2, false, 1f);
+            bool blink = ((int)(_time * 8.0) & 1) == 0;
+            Color fill = m.Active ? (blink ? Colors.White : new Color("#FF9A3D")) : m.Warning && blink ? Colors.White : new Color("#FF9A3D");
+            c.DrawRect(new Rect2(r.Position + new Vector2(1, 1), new Vector2((r.Size.X - 2) * Math.Clamp(m.Active ? 1f : m.Gauge, 0f, 1f), 3)), fill);
+            float notch = r.Position.X + r.Size.X * 0.8f;
+            c.DrawLine(new Vector2(notch, r.Position.Y - 2), new Vector2(notch, r.End.Y + 2), Ui.Txt, 1.5f);
+        }
+    }
+
+    private void Chip(CanvasItem c, int p, Vector2 at)
+    {
+        var chip = _chip[p];
+        if (chip.Text == null || _time >= chip.Until) return;
+        double left = chip.Until - _time;
+        float a = (float)Math.Clamp(Math.Min(left, ChipSeconds - left) / 0.2, 0, 1); // 0.2 s fades
+        float w = Ui.Width(chip.Text, 24, Ui.Bold) + 54;
+        var r = new Rect2(at, new Vector2(w, 36));
+        Ui.Box(c, r, new Color(0.055f, 0.059f, 0.078f, 0.8f * a), Ui.PlayerColor(p) with { A = a }, 1.5f, 5);
+        Ui.Draw(c, chip.Icon, new Vector2(at.X + 10, at.Y + 7), 22, Ui.Txt with { A = a });
+        if (chip.Struck) c.DrawLine(new Vector2(at.X + 8, at.Y + 30), new Vector2(at.X + 34, at.Y + 6), Ui.Txt with { A = a }, 2.5f);
+        Ui.TextMid(c, new Vector2(at.X + 42, at.Y), 36, chip.Text + (chip.Struck ? " off" : ""), 24, Ui.Txt with { A = a }, Ui.Bold);
+    }
+
+    private static void BuildStripDraw(CanvasItem c, World w, int p, Vector2 at)
+    {
+        var occupied = new HashSet<string>(Ui.BodySlots.Where(s => w.ImplantIn(p, s) != null));
+        float x = at.X;
+        Ui.BodySlot(c, new Vector2(x, at.Y), 36, null, occupied);
+        x += 36;
+        var chips = new List<string>();
+        foreach (StrainDef s in w.Content.StrainList)
+        {
+            int count = w.StrainCount(p, s.Tag);
+            if (count == 0) continue;
+            int sets = w.ActiveSetBonuses(p).Count(k => k.StartsWith(s.Id + "#", StringComparison.Ordinal));
+            chips.Add($"{s.Display} {count}{new string('★', sets)}");
+        }
+        if (chips.Count > 0) Ui.Text(c, new Vector2(x, at.Y + 6), string.Join(" · ", chips), 22, Ui.Txt with { A = 0.6f });
+    }
+}

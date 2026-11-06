@@ -104,6 +104,8 @@ public sealed partial class World
 
     internal ActionResult RerollShop(int slot)
     {
+        // Every card locked: a reroll would change nothing, so it is refused and costs nothing (QA plan G06).
+        if (WhyCannotRerollShop(slot) == "all cards locked") return ActionResult.Fail("all cards locked");
         int cost = ShopRerollCost(slot);
         if (!TrySpend(slot, cost)) return ActionResult.Fail($"can't afford ({cost})");
         _shopRerolls[slot]++;

@@ -741,6 +741,8 @@ public sealed record ElementDef
     public string? Status { get; init; }
     /// <summary>Greybox core color, <c>#RRGGBB</c> (style guide §5). Presentation data may replace it later.</summary>
     public required string Color { get; init; }
+    /// <summary>The UI pictogram (ui-ux §2): flame, snowflake, bolt, bubbles. Unknown or missing = a plain dot.</summary>
+    public string? Glyph { get; init; }
 }
 
 // ---------------------------------------------------------------- waves (M0 Issue 11; biomes hold waves from M3)

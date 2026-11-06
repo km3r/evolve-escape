@@ -30,16 +30,18 @@ dotnet run --project game/tools/Evolve.Runner -c Release -- economy --players 1 
 dotnet build game/client/Evolve.Client.csproj                                 # client C# build
 & $godot --headless --path game/client --import                               # first run / after adding assets
 & $godot --headless --path game/client -- --selftest                          # engine smoke test (exit 0 = pass)
-& $godot --path game/client                                                   # join screen: A / Enter to join, Start / Enter to begin
+& $godot --path game/client                                                   # character select: A / Enter joins, A readies, the run starts 3 s after all are ready
 & $godot --path game/client -- --demo --overlay --item item/ballistics-chip   # scripted P1, F3 overlay (stats, damage breakdown, proc log), test item
 & $godot --path game/client -- --demo --weapon weapon/flare-pistol --weapon weapon/security-smg   # P1's loadout (repeat --weapon, up to 4)
-& $godot --path game/client -- --demo --character character/bulwark --overlay   # P1 plays a character (joined play: character select after Start, or skip it with --character)
+& $godot --path game/client -- --demo --character character/bulwark --overlay   # P1 plays a character (in joined play it overrides P1's pick)
 & $godot --path game/client -- --demo --wave wave/cellblock-survive   # scripted P1 in a real Survive wave (arena Cellblock A unless --arena)
 & $godot --path game/client -- --demo --shake 0.5 --mute   # feedback settings: shake 0-1 (Q-043 slider), no sound
 & $godot --path game/client -- --demo --arena arena/cellblock-a              # demo in an arena (joined play uses Cellblock A + the placeholder wave)
 & $godot --path game/client -- --demo --console "spawn lunger 3 0 4"         # run console lines at session start (repeatable; set up scenes for screenshots)
 & $godot --path game/client -- --crowd                                       # render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
-& $godot --path game/client -- --demo --screenshot shot.png --screenshot-at 2 # windowed run + one screenshot
+& $godot --path game/client -- --demo --screenshot shot.png --screenshot-at 2 # windowed run + one screenshot (add --quit to exit after it)
+& $godot --path game/client -- --demo --demo-players 4 --run run/test-3 --console "wave win" --ui-keys "1:RB Y" --screenshot b.png --quit   # 4P break, P1 scripted (keys: up down left right A B X Y LB RB View, hold:A, wait:0.5)
+& $godot --path game/client -- --fake-pads 3 --select-keys "1:A" --select-keys "2:right Start" --screenshot s.png --quit                   # character select with 3 virtual pads
 & $godot --path game/client -- --content <dir>                                # use another content folder (e.g. a broken copy)
 & $godot --path game/client -- --replay <file>                                # watch a replay (verified first)
 pwsh game/tools/export.ps1                                                    # export + copy content + exported self-test
@@ -52,7 +54,8 @@ pwsh game/tools/bench.ps1 -Smoke                                              # 
 - Content is found next to the exe (exported builds) or in `game/content/` (editor runs, runner), unless `--content` is given.
 - Invalid content: dev builds show the error list and don't start (headless: exit 2); release builds load the last valid content (cached after every good load) and log why.
 - Aimed weapons: right stick aims (full rate along the stick); let go and they keep the last direction for a 12-tick grace, RT holds it (focus), then they auto-fire at the nearest enemy at 45% rate (fallback). Mouse aims only while the left button is held. Numbers: `content/base/registries/combat.json`.
-- Joined play: Cellblock A with the placeholder wave; HP in the corner panel; at 0 HP (or when the wave ends) A / Enter restarts with a new seed.
+- Joined play: character select (ui-ux §6), then Cellblock A with the placeholder wave (or `--run`); at 0 HP (or when the wave ends) A / Enter restarts with a new seed.
+- UI (ui-ux.md, Approved 2026-11-06): break screen, in-wave HUD and select are code-drawn in `client/src/Ui/` at 1280×800 design size, scaled to the window. Break: LB/RB sections, A confirm, B back, X lock (hold X sells), Y details, View/C build sheet; keyboard Enter/Backspace/L/Tab/Q/E/C.
 - Controls: pad LT dash, RT focus/fire, LB interact, RB reserved; keyboard WASD, Space dash, E interact, mouse aims while the left button is held. An unplugged pad pauses until it reconnects.
 - Effects: weapon and item `effects` run through the deferred queue (depth limit 3, 2,000 events per tick, the rest carry over). Verbs are plug-ins registered by ID (`Effects/Plugins.cs`, `CorePlugins`).
 - Camera: framing and the hard wall live in the sim (`CameraRules`, numbers in `content/base/registries/camera.json`); the client only eases toward the sim's frame.

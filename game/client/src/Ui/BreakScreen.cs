@@ -1,0 +1,1710 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Evolve.Core.Content;
+using Evolve.Core.Input;
+using Evolve.Core.Runs;
+using Evolve.Core.Simulation;
+using Godot;
+
+namespace Evolve.Client.Ui;
+
+/// <summary>
+/// The between-wave break (ui-ux.md §5, Approved 2026-11-06): one panel per player (1P full screen, 2P halves, 3–4P
+/// quadrants), four tabbed sections PICKS · SHOP · LOADOUT · READY (LB/RB), cards on a d-pad grid, and detail modals
+/// instead of scrolling text (Y; View/C = build sheet). Destructive actions (replace, combine, fuse, sell) need a hold.
+/// Every number comes from a sim query; the sim decides every outcome and a rejection shows its reason.
+/// </summary>
+public sealed class BreakScreen
+{
+    private enum Modal { None, Detail, Sheet, Replace, Craft }
+    private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready }
+    private readonly record struct Item(Kind Kind, int Index, int Row, int Col, Rect2 Rect);
+    private enum CraftKind { Combine, Fuse, Blocked, Hint }
+    private readonly record struct CraftEntry(CraftKind Kind, int A, int B, string Text, string? Blocked);
+    private readonly record struct Line(string Text, int Size, Color Color, bool Caps = false, Icon Icon = Icon.None, Color? IconColor = null, string? Slot = null, bool Bold = false, bool Break = false);
+
+    private sealed class Panel
+    {
+        public readonly MenuEdges E = new();
+        public int Section;
+        public readonly (int Row, int Col)[] Focus = new (int, int)[4];
+        public Modal Modal;
+        public int Page, Pages = 1;
+        public Item Target;
+        public int CraftA = -1, CraftB = -1;
+        public bool CraftFuse, SheetFromDetail;
+        public string Toast = "";
+        public double ToastUntil;
+        public readonly Queue<string> Script = new();
+        public double ScriptWait;
+    }
+
+    private const string Ready = "action/ready";
+    private static readonly string[] SectionNames = ["PICKS", "SHOP", "LOADOUT", "READY"];
+
+    private readonly CanvasLayer _layer;
+    private readonly UiCanvas _canvas;
+    private readonly Panel[] _p = [new(), new(), new(), new()];
+    private World? _w;
+    private Func<BreakCommand, ActionResult>? _act;
+    private bool _wasInBreak;
+    private double _time;
+
+    /// <summary>The device in each slot, for button glyphs (keyboard keys vs pad buttons).</summary>
+    public Func<int, DeviceId?> DeviceOf { get; set; } = _ => null;
+
+    /// <summary>Recipes this profile has discovered (hints show exact partners for these).</summary>
+    public HashSet<string> Discovered { get; } = new(StringComparer.Ordinal);
+
+    public BreakScreen(Node parent)
+    {
+        _layer = new CanvasLayer { Layer = 3, Visible = false };
+        parent.AddChild(_layer);
+        _canvas = new UiCanvas(Paint);
+        _layer.AddChild(_canvas);
+    }
+
+    public bool Visible => _layer.Visible;
+
+    /// <summary>
+    /// Queue scripted presses for a slot, run once the break opens (agents' screenshots, the self-test):
+    /// "RB RB Y right hold:A wait:0.5" (buttons: up down left right A B X Y LB RB View; hold:A = a completed hold).
+    /// </summary>
+    public void Script(int slot, string keys)
+    {
+        foreach (string k in keys.Split(' ', StringSplitOptions.RemoveEmptyEntries)) _p[slot].Script.Enqueue(k);
+    }
+
+    public void Update(World w, double delta, Func<int, MenuButtons> buttons, Func<BreakCommand, ActionResult> act)
+    {
+        _time += delta;
+        _w = w;
+        _act = act;
+        bool inBreak = w.InBreak;
+        _layer.Visible = inBreak;
+        if (inBreak && !_wasInBreak) OpenBreak(w);
+        _wasInBreak = inBreak;
+        if (!inBreak) return;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!w.IsActive(p)) continue;
+            Panel s = _p[p];
+            RunScript(s, delta);
+            s.E.Update(buttons(p), (float)delta);
+            Handle(w, p, s);
+        }
+        _canvas.QueueRedraw();
+    }
+
+    private void OpenBreak(World w)
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            Panel s = _p[p];
+            s.E.Reset(); // the press that ended the wave must not act here
+            s.Modal = Modal.None;
+            Array.Clear(s.Focus);
+            s.Section = w.CurrentOffer(p) != null ? 0 : 1; // opening focus: picks if one waits, else the shop (§5.3)
+            s.Toast = "";
+        }
+    }
+
+    private static void RunScript(Panel s, double dt)
+    {
+        if (s.Script.Count == 0) return;
+        if (s.ScriptWait > 0) { s.ScriptWait -= dt; return; }
+        string k = s.Script.Dequeue();
+        if (k.StartsWith("wait:", StringComparison.Ordinal))
+        {
+            s.ScriptWait = double.Parse(k[5..], CultureInfo.InvariantCulture);
+            return;
+        }
+        bool hold = k.StartsWith("hold:", StringComparison.Ordinal);
+        string name = hold ? k[5..] : k;
+        Btn b = name.ToLowerInvariant() switch
+        {
+            "up" => Btn.Up, "down" => Btn.Down, "left" => Btn.Left, "right" => Btn.Right, "a" => Btn.A, "b" => Btn.B,
+            "x" => Btn.X, "y" => Btn.Y, "lb" => Btn.LB, "rb" => Btn.RB, "view" => Btn.View, _ => Btn.Start,
+        };
+        if (hold) s.E.InjectHold(b);
+        else s.E.Inject(b);
+        s.ScriptWait = 0.15;
+    }
+
+    /// <summary>
+    /// Headless check (engine self-test): for every active player, every section's items, every detail modal, the
+    /// build sheet and every craft preview build without error, and scripted presses (sections, modals, a buy) act
+    /// through <paramref name="act"/>. Drawing is not exercised (no frames run in the self-test). Returns the checks made.
+    /// </summary>
+    public int Exercise(World w, Func<BreakCommand, ActionResult> act)
+    {
+        _w = w;
+        _act = act;
+        int checks = 0;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!w.IsActive(p)) continue;
+            Panel s = _p[p];
+            Lay l = LayoutFor(w, p);
+            for (int section = 0; section < 4; section++)
+            {
+                s.Section = section;
+                foreach (Item it in Items(w, p, section, l))
+                {
+                    s.Modal = Modal.Detail;
+                    s.Target = it;
+                    ModalContent(w, p, s, l);
+                    s.Modal = Modal.Sheet;
+                    ModalContent(w, p, s, l);
+                    checks += 2;
+                }
+            }
+            foreach (CraftEntry c in Crafts(w, p).Where(x => x.Kind is CraftKind.Combine or CraftKind.Fuse))
+            {
+                (s.CraftA, s.CraftB, s.CraftFuse, s.Modal) = (c.A, c.B, c.Kind == CraftKind.Fuse, Modal.Craft);
+                ModalContent(w, p, s, l);
+                checks++;
+            }
+            s.Modal = Modal.None;
+            // Scripted presses: shop, details, page, close, buy the first card, then ready.
+            s.Section = 1;
+            foreach (Btn b in new[] { Btn.Y, Btn.RB, Btn.B, Btn.A, Btn.RB, Btn.RB, Btn.A })
+            {
+                s.E.Inject(b);
+                s.E.Update(default, 1f / 60f);
+                Handle(w, p, s);
+                checks++;
+            }
+        }
+        return checks;
+    }
+
+    // ================================================================== input
+
+    private void Handle(World w, int p, Panel s)
+    {
+        MenuEdges e = s.E;
+        if (s.Modal != Modal.None)
+        {
+            HandleModal(w, p, s);
+            return;
+        }
+        if (e.Pressed(Btn.LB)) Section(w, p, s, -1);
+        if (e.Pressed(Btn.RB)) Section(w, p, s, +1);
+        if (e.Pressed(Btn.View)) Open(s, Modal.Sheet, default);
+
+        List<Item> items = Items(w, p, s.Section, LayoutFor(w, p));
+        if (items.Count == 0)
+        {
+            if (e.Pressed(Btn.B) && w.IsReady(p)) Send(p, new BreakCommand(p, Ready, Index: 0));
+            return;
+        }
+        Item cur = Focused(s, items);
+        int dx = e.StepX, dy = e.StepY;
+        if (dx != 0 || dy != 0) cur = Move(items, cur, dx, dy);
+        s.Focus[s.Section] = (cur.Row, cur.Col);
+
+        if (e.Pressed(Btn.Y))
+        {
+            if (cur.Kind == Kind.Ready) Open(s, Modal.Sheet, cur);
+            else if (cur.Kind is not Kind.PickReroll and not Kind.ShopReroll) Open(s, Modal.Detail, cur);
+        }
+        else if (e.Pressed(Btn.A)) Confirm(w, p, s, cur);
+        else if (e.Pressed(Btn.B))
+        {
+            if (w.IsReady(p)) Send(p, new BreakCommand(p, Ready, Index: 0));
+        }
+        else if (cur.Kind == Kind.ShopCard && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/lock", Index: cur.Index));
+        else if (cur.Kind == Kind.Tile && e.HeldFor(Btn.X) >= MenuEdges.HoldSeconds) Sell(w, p, s, cur.Index);
+    }
+
+    private void Sell(World w, int p, Panel s, int index)
+    {
+        if (Send(p, new BreakCommand(p, "action/sell", Index: index)).Ok) s.E.Reset(); // one sell per hold
+    }
+
+    private void Section(World w, int p, Panel s, int dir)
+    {
+        s.Section = Math.Clamp(s.Section + dir, 0, 3); // no wrap: RB always ends on READY (§5.3)
+    }
+
+    private void Confirm(World w, int p, Panel s, Item cur)
+    {
+        switch (cur.Kind)
+        {
+            case Kind.PickCard:
+                if (w.CurrentOffer(p) is PickOffer offer && offer.Kind == PickKind.Mutation && w.ReplacedBy(p, offer.Cards[cur.Index].Id) != null)
+                    Open(s, Modal.Replace, cur);
+                else Send(p, new BreakCommand(p, "action/pick", Index: cur.Index));
+                if (w.CurrentOffer(p) == null && s.Modal == Modal.None) s.Section = 1; // last pick: on to the shop
+                break;
+            case Kind.PickReroll: Send(p, new BreakCommand(p, "action/reroll-pick")); break;
+            case Kind.ShopCard: Send(p, new BreakCommand(p, "action/buy", Index: cur.Index)); break;
+            case Kind.ShopReroll:
+                if (w.WhyCannotRerollShop(p) is string why) Toast(p, why);
+                else Send(p, new BreakCommand(p, "action/reroll-shop"));
+                break;
+            case Kind.Tile: Open(s, Modal.Detail, cur); break;
+            case Kind.Craft:
+                CraftEntry c = Crafts(w, p)[cur.Index];
+                if (c.Kind is CraftKind.Combine or CraftKind.Fuse)
+                {
+                    s.CraftA = c.A;
+                    s.CraftB = c.B;
+                    s.CraftFuse = c.Kind == CraftKind.Fuse;
+                    Open(s, Modal.Craft, cur);
+                }
+                else Toast(p, c.Blocked ?? c.Text);
+                break;
+            case Kind.Ready:
+                if (w.IsReady(p)) Send(p, new BreakCommand(p, Ready, Index: 0));
+                else Send(p, new BreakCommand(p, Ready));
+                break;
+        }
+    }
+
+    private void HandleModal(World w, int p, Panel s)
+    {
+        MenuEdges e = s.E;
+        // Back is layered: the build sheet returns to the detail it was opened from; anything else closes (§5.4).
+        if (e.Pressed(Btn.B) || (e.Pressed(Btn.Y) && s.Modal is Modal.Detail or Modal.Sheet))
+        {
+            s.Modal = s.Modal == Modal.Sheet && s.SheetFromDetail ? Modal.Detail : Modal.None;
+            s.SheetFromDetail = false;
+            s.Page = 0;
+            return;
+        }
+        if (e.Pressed(Btn.LB)) s.Page = Math.Max(0, s.Page - 1);
+        if (e.Pressed(Btn.RB)) s.Page = Math.Min(s.Pages - 1, s.Page + 1);
+        switch (s.Modal)
+        {
+            case Modal.Detail:
+                if (e.Pressed(Btn.View)) { s.Modal = Modal.Sheet; s.SheetFromDetail = true; s.Page = 0; return; }
+                if (e.StepX != 0)
+                {
+                    // Neighbour: the next card or tile in the same row; the modal stays open and swaps content.
+                    List<Item> items = Items(w, p, s.Section, LayoutFor(w, p));
+                    List<Item> row = items.Where(i => i.Row == s.Target.Row && i.Kind == s.Target.Kind).OrderBy(i => i.Col).ToList();
+                    int at = row.FindIndex(i => i.Index == s.Target.Index);
+                    if (at >= 0 && at + e.StepX >= 0 && at + e.StepX < row.Count)
+                    {
+                        s.Target = row[at + e.StepX];
+                        s.Focus[s.Section] = (s.Target.Row, s.Target.Col);
+                        s.Page = 0;
+                    }
+                }
+                if (s.Target.Kind == Kind.ShopCard && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/lock", Index: s.Target.Index));
+                if (s.Target.Kind == Kind.Tile && e.HeldFor(Btn.X) >= MenuEdges.HoldSeconds) { Sell(w, p, s, s.Target.Index); s.Modal = Modal.None; }
+                if (e.Pressed(Btn.A))
+                {
+                    Item t = s.Target;
+                    s.Modal = Modal.None;
+                    if (t.Kind != Kind.Tile) Confirm(w, p, s, t);
+                }
+                break;
+            case Modal.Replace:
+                if (e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds)
+                {
+                    if (Send(p, new BreakCommand(p, "action/pick", "replace", s.Target.Index)).Ok && w.CurrentOffer(p) == null) s.Section = 1;
+                    s.Modal = Modal.None;
+                    s.E.Reset();
+                }
+                break;
+            case Modal.Craft:
+                if (e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds)
+                {
+                    if (s.CraftFuse) Send(p, new BreakCommand(p, "action/fuse", s.CraftB.ToString(CultureInfo.InvariantCulture), s.CraftA));
+                    else Send(p, new BreakCommand(p, "action/combine", Index: s.CraftA));
+                    s.Modal = Modal.None;
+                    s.E.Reset();
+                }
+                break;
+        }
+    }
+
+    private static void Open(Panel s, Modal m, Item target)
+    {
+        s.Modal = m;
+        s.Target = target;
+        s.Page = 0;
+    }
+
+    private ActionResult Send(int p, BreakCommand c)
+    {
+        ActionResult r = _act!(c);
+        if (!r.Ok) Toast(p, r.Reason ?? "can't");
+        return r;
+    }
+
+    private void Toast(int p, string text)
+    {
+        _p[p].Toast = text;
+        _p[p].ToastUntil = _time + 2.0;
+    }
+
+    private static Item Focused(Panel s, List<Item> items)
+    {
+        (int row, int col) = s.Focus[s.Section];
+        List<Item> inRow = items.Where(i => i.Row == row).ToList();
+        if (inRow.Count == 0) inRow = items.Where(i => i.Row == items.Min(x => x.Row)).ToList();
+        return inRow.OrderBy(i => Math.Abs(i.Col - col)).First();
+    }
+
+    /// <summary>D-pad on the grid: ← → inside a row, ↑ ↓ to the nearest item of the next row that has one. No wrap.</summary>
+    private static Item Move(List<Item> items, Item cur, int dx, int dy)
+    {
+        if (dx != 0)
+        {
+            Item? next = items.Where(i => i.Row == cur.Row && Math.Sign(i.Col - cur.Col) == dx).OrderBy(i => Math.Abs(i.Col - cur.Col)).Cast<Item?>().FirstOrDefault();
+            if (next is Item n) cur = n;
+        }
+        if (dy != 0)
+        {
+            var rows = items.Select(i => i.Row).Distinct().Where(r => Math.Sign(r - cur.Row) == dy).OrderBy(r => Math.Abs(r - cur.Row)).ToList();
+            if (rows.Count > 0)
+            {
+                float cx = cur.Rect.GetCenter().X;
+                cur = items.Where(i => i.Row == rows[0]).OrderBy(i => Math.Abs(i.Rect.GetCenter().X - cx)).First();
+            }
+        }
+        return cur;
+    }
+
+    // ================================================================== layout
+
+    /// <summary>Panel geometry for one player at this player count (ui-ux §5.2, §5.11), in design pixels.</summary>
+    private sealed class Lay
+    {
+        public int N;
+        public Rect2 Panel, Frame;
+        public float Pad = 12, HeaderY, HeaderH, NudgeY, NudgeH, TabsY, TabsH, BodyY, BodyW;
+        public Vector2 Card, Pick;
+        public float CardGap, PickGap, RowY, RowH, RerollW, SummaryY, SummaryLine;
+        public int SummaryLines;
+        public float TileY, TileH, TileW, CraftY, CraftH, HintY, HintH;
+        public bool BuildColumn, BuildStrip, ShopTiles, Nudge;
+        public Rect2 Modal;
+        public int Fs, NameFs, PriceFs, HeaderFs;
+    }
+
+    private Lay LayoutFor(World w, int p)
+    {
+        int n = w.Setup.PlayerCount;
+        bool nudge = NudgeFor(w, p) != null;
+        var l = new Lay { N = n, Nudge = nudge };
+        if (n == 1)
+        {
+            l.Frame = new Rect2(26, 14, 1228, 772);
+            l.Panel = new Rect2(38, 24, 1204, 752);
+            l.Pad = 0;
+            l.HeaderY = 0; l.HeaderH = 48; l.HeaderFs = 26;
+            l.NudgeH = 0;
+            l.TabsY = 52; l.TabsH = 36;
+            l.BodyY = 108; l.BodyW = 800;
+            l.Card = new Vector2(191, 230); l.CardGap = 12;
+            l.Pick = new Vector2(258, 260); l.PickGap = 13;
+            l.RowH = 44; l.RerollW = 300;
+            l.SummaryLine = 30; l.SummaryLines = 2;
+            l.TileH = 88; l.TileW = 194; l.TileY = 592;
+            l.CraftH = 40; l.HintY = 700; l.HintH = 52;
+            l.BuildColumn = true; l.ShopTiles = true;
+            l.Modal = new Rect2(8, 96, 784, 592);
+            l.Fs = 24; l.NameFs = 26; l.PriceFs = 30;
+        }
+        else if (n == 2)
+        {
+            l.Panel = new Rect2(p == 0 ? 38 : 646, 68, 596, 708);
+            l.HeaderY = 6; l.HeaderH = 44; l.HeaderFs = 24;
+            l.NudgeY = 52; l.NudgeH = nudge ? 34 : 0;
+            l.TabsY = nudge ? 92 : 56; l.TabsH = 36;
+            l.BodyY = l.TabsY + 44; l.BodyW = 572;
+            l.Card = new Vector2(137, 200); l.CardGap = 8;
+            l.Pick = new Vector2(185, 200); l.PickGap = 8;
+            l.RowH = 40; l.RerollW = 220;
+            l.SummaryLine = 28; l.SummaryLines = 2;
+            l.TileH = 64; l.TileW = 137; l.TileY = 514;
+            l.CraftH = 34; l.HintY = 660; l.HintH = 40;
+            l.BuildStrip = true;
+            float top = nudge ? 90 : 48;
+            l.Modal = new Rect2(8, top, 580, 656 - top);
+            l.Fs = 22; l.NameFs = 24; l.PriceFs = 28;
+        }
+        else
+        {
+            Vector2[] q = [new(38, 24), new(646, 24), new(38, 424), new(646, 424)];
+            l.Panel = new Rect2(q[p], new Vector2(596, 352));
+            l.HeaderY = 4; l.HeaderH = 38; l.HeaderFs = 22;
+            l.NudgeY = 46; l.NudgeH = nudge ? 28 : 0;
+            l.TabsY = nudge ? 78 : 46; l.TabsH = 30;
+            l.BodyY = l.TabsY + 38; l.BodyW = 572;
+            l.Card = new Vector2(137, nudge ? 124 : 136); l.CardGap = 8;
+            l.Pick = new Vector2(186, nudge ? 124 : 136); l.PickGap = 7;
+            l.RowH = 32; l.RerollW = 96;
+            l.SummaryLine = 26; l.SummaryLines = 1;
+            l.TileH = 64; l.TileW = 137; l.TileY = l.BodyY;
+            l.CraftH = 32; l.HintY = 318; l.HintH = 30;
+            l.Modal = new Rect2(8, 42, 580, 272);
+            l.Fs = 22; l.NameFs = 22; l.PriceFs = 24;
+        }
+        float cardsBottom = l.BodyY + MathF.Max(l.Card.Y, 0);
+        l.RowY = cardsBottom + 10;
+        l.SummaryY = l.RowY + l.RowH + 8;
+        if (n >= 3) l.SummaryY = l.RowY; // 3–4P: the summary sits beside the reroll button
+        l.CraftY = l.BodyY + l.TileH + 8;
+        return l;
+    }
+
+    private List<Item> Items(World w, int p, int section, Lay l)
+    {
+        var items = new List<Item>();
+        float x0 = l.Pad;
+        switch (section)
+        {
+            case 0:
+                if (w.CurrentOffer(p) is not PickOffer offer) break;
+                for (int i = 0; i < offer.Cards.Count; i++)
+                    items.Add(new Item(Kind.PickCard, i, 0, i, new Rect2(x0 + i * (l.Pick.X + l.PickGap), l.BodyY, l.Pick)));
+                items.Add(new Item(Kind.PickReroll, 0, 1, 0, new Rect2(x0, l.BodyY + l.Pick.Y + 10, l.RerollW, l.RowH)));
+                break;
+            case 1:
+                ReadOnlySpan<ShopOffer?> offers = w.ShopOffers(p);
+                for (int i = 0; i < offers.Length; i++)
+                    if (offers[i] != null) items.Add(new Item(Kind.ShopCard, i, 0, i, new Rect2(x0 + i * (l.Card.X + l.CardGap), l.BodyY, l.Card)));
+                items.Add(new Item(Kind.ShopReroll, 0, 1, 0, new Rect2(x0, l.RowY, l.RerollW, l.RowH)));
+                if (l.ShopTiles || l.BuildStrip)
+                    for (int i = 0; i < w.WeaponCount(p); i++)
+                        items.Add(new Item(Kind.Tile, i, 2, i, TileRect(l, i)));
+                break;
+            case 2:
+                for (int i = 0; i < w.WeaponCount(p); i++)
+                    items.Add(new Item(Kind.Tile, i, 0, i, new Rect2(x0 + i * (l.TileW + 8), l.BodyY, l.TileW, l.N >= 3 ? 64 : l.TileH)));
+                List<CraftEntry> crafts = Crafts(w, p);
+                int visible = l.N >= 3 ? 3 : l.N == 2 ? 7 : 10;
+                for (int i = 0; i < Math.Min(crafts.Count, visible); i++)
+                    items.Add(new Item(Kind.Craft, i, 1 + i, 0, new Rect2(x0, l.CraftY + i * (l.CraftH + 4), l.BodyW, l.CraftH)));
+                break;
+            case 3:
+                items.Add(new Item(Kind.Ready, 0, 0, 0, new Rect2(x0, l.BodyY, l.BodyW, l.N >= 3 ? 64 : 84)));
+                break;
+        }
+        return items;
+    }
+
+    private static Rect2 TileRect(Lay l, int i)
+    {
+        float x = l.Pad + i * (l.TileW + 8);
+        return new Rect2(x, l.TileY, l.TileW, l.TileH);
+    }
+
+    /// <summary>The craft list (§5.8): possible now → blocked → hints.</summary>
+    private List<CraftEntry> Crafts(World w, int p)
+    {
+        var now = new List<CraftEntry>();
+        var blocked = new List<CraftEntry>();
+        var hints = new List<CraftEntry>();
+        ContentSet c = w.Content;
+        int n = w.WeaponCount(p);
+        for (int i = 0; i < n; i++)
+        {
+            int partner = w.CombinePartner(p, i);
+            if (partner <= i) continue;
+            CombinePreview cp = w.PreviewCombine(p, i);
+            string name = c.WeaponList[w.WeaponAt(p, i).Weapon].Display;
+            string text = $"COMBINE 2× {name} T{cp.FromTier} → T{cp.ToTier} · free";
+            (cp.Blocked == null ? now : blocked).Add(new CraftEntry(cp.Blocked == null ? CraftKind.Combine : CraftKind.Blocked, i, partner, text, cp.Blocked));
+        }
+        for (int a = 0; a < n; a++)
+            for (int b = a + 1; b < n; b++)
+                if (w.PreviewFuse(p, a, b) is FusePreview f)
+                {
+                    string pa = c.WeaponList[w.WeaponAt(p, a).Weapon].Display, pb = c.WeaponList[w.WeaponAt(p, b).Weapon].Display;
+                    string text = $"FUSE {pa} T{w.WeaponAt(p, a).Tier} + {pb} T{w.WeaponAt(p, b).Tier} → {c.Weapon(f.ResultId).Display} · fee {f.Fee} · refund {f.Refund}";
+                    (f.Blocked == null ? now : blocked).Add(new CraftEntry(f.Blocked == null ? CraftKind.Fuse : CraftKind.Blocked, a, b, text, f.Blocked));
+                }
+        IReadOnlyCollection<string> known = KnownRecipes(w, p);
+        for (int i = 0; i < n; i++)
+        {
+            string id = c.WeaponList[w.WeaponAt(p, i).Weapon].Id;
+            foreach (FusionPartner fp in w.PreviewWeapon(p, id, w.WeaponAt(p, i).Tier, i).Partners)
+            {
+                if (fp.OwnedIndex >= 0) continue;
+                string hint = known.Contains(fp.Recipe.Id)
+                    ? $"{c.Weapon(id).Display} + {c.Weapon(fp.PartnerId).Display} → {c.Weapon(fp.Recipe.Result).Display}"
+                    : $"{c.Weapon(id).Display}: fuses with {RecipeHints.Describe(c.Weapon(fp.PartnerId))}";
+                if (!hints.Any(h => h.Text == hint)) hints.Add(new CraftEntry(CraftKind.Hint, i, -1, hint, null));
+            }
+        }
+        return [.. now, .. blocked, .. hints];
+    }
+
+    private IReadOnlyCollection<string> KnownRecipes(World w, int p)
+    {
+        if (!w.RevealsRecipes(p)) return Discovered;
+        var all = new HashSet<string>(Discovered, StringComparer.Ordinal);
+        foreach (RecipeDef r in w.Content.RecipeList) all.Add(r.Id);
+        return all;
+    }
+
+    // ================================================================== drawing
+
+    private void Paint(UiCanvas c)
+    {
+        if (_w is not World w || !w.InBreak) return;
+        c.DrawRect(new Rect2(-400, -400, Ui.W + 800, Ui.H + 800), new Color(0, 0, 0, 0.7f)); // the arena behind: frozen, dimmed
+        int n = w.Setup.PlayerCount;
+        if (n >= 2) SharedStrip(c, w, n);
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (w.IsActive(p)) PanelDraw(c, w, p);
+        if (n == 3) SharedQuadrant(c, w);
+    }
+
+    private void SharedStrip(CanvasItem c, World w, int n)
+    {
+        Rect2 r = n == 2 ? new Rect2(38, 24, 1204, 36) : new Rect2(38, 382, 1204, 36);
+        if (n == 3) return; // 3P: the shared quadrant carries it
+        Ui.Box(c, r, Ui.Strip, new Color("#333a46"), 1, 5);
+        RunView run = w.Run!.Value;
+        float x = r.Position.X + 14;
+        x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, "next ", 22, Ui.Txt2);
+        Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, $"WAVE {run.WaveIndex + 2}/{run.WaveCount} · {NextWaveName(w)}", 22, Ui.Txt, Ui.Bold);
+        ReadyList(c, w, new Vector2(r.GetCenter().X - 90, r.Position.Y), r.Size.Y);
+        string waiting = Waiting(w);
+        if (waiting.Length > 0) Ui.TextMid(c, new Vector2(r.End.X - 380, r.Position.Y), r.Size.Y, waiting, 22, Ui.Txt, null, 366, HorizontalAlignment.Right);
+    }
+
+    private void SharedQuadrant(CanvasItem c, World w)
+    {
+        var r = new Rect2(646, 424, 596, 352);
+        Ui.Box(c, r, Ui.Panel, new Color("#333a46"), 1, 6);
+        RunView run = w.Run!.Value;
+        Ui.Text(c, r.Position + new Vector2(16, 14), "NEXT", 22, Ui.Txt2, Ui.Bold);
+        Ui.Text(c, r.Position + new Vector2(16, 42), $"WAVE {run.WaveIndex + 2}/{run.WaveCount} · {NextWaveName(w)}", 28, Ui.Txt, Ui.Bold);
+        Ui.Text(c, r.Position + new Vector2(16, 100), "READY", 22, Ui.Txt2, Ui.Bold);
+        for (int p = 0; p < 3; p++)
+        {
+            Vector2 at = r.Position + new Vector2(16 + p * 120, 132);
+            Ui.Draw(c, Ui.Shape(p), at, 34, Ui.PlayerColor(p));
+            Ui.Draw(c, w.IsReady(p) ? Icon.Check : Icon.None, at + new Vector2(42, 2), 30, Ui.Txt);
+            if (!w.IsReady(p)) Ui.Text(c, at + new Vector2(42, -2), "…", 30, Ui.Txt2);
+        }
+        string waiting = Waiting(w);
+        if (waiting.Length > 0) Ui.Text(c, r.Position + new Vector2(16, 196), waiting, 26, Ui.Txt, null, 564);
+        Ui.Text(c, r.Position + new Vector2(16, 300), "Team glance", 22, Ui.Txt2);
+        float gx = r.Position.X + 140;
+        for (int p = 0; p < 3; p++)
+        {
+            int sets = w.ActiveSetBonuses(p).Count;
+            int evolved = Enumerable.Range(0, w.WeaponCount(p)).Count(i => IsEvolved(w, w.WeaponAt(p, i).Weapon));
+            Ui.Draw(c, Ui.Shape(p), new Vector2(gx, r.Position.Y + 300), 22, Ui.PlayerColor(p));
+            Ui.Text(c, new Vector2(gx + 28, r.Position.Y + 298), $"★{sets} ▣{evolved}", 22, Ui.Txt);
+            gx += 140;
+        }
+    }
+
+    private static string NextWaveName(World w)
+    {
+        RunView run = w.Run!.Value;
+        RunDef def = w.Content.Run(run.Id);
+        if (run.WaveIndex + 1 >= def.Waves.Length) return "";
+        string id = def.Waves[run.WaveIndex + 1];
+        string word = id[(id.LastIndexOf('-') + 1)..];
+        return word.ToUpperInvariant();
+    }
+
+    private static void ReadyList(CanvasItem c, World w, Vector2 pos, float h)
+    {
+        float x = pos.X;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!w.IsActive(p)) continue;
+            Ui.Draw(c, Ui.Shape(p), new Vector2(x, pos.Y + (h - 20) / 2), 20, Ui.PlayerColor(p));
+            x += 24;
+            if (w.IsReady(p)) Ui.Draw(c, Icon.Check, new Vector2(x, pos.Y + (h - 20) / 2), 20, Ui.Txt);
+            else Ui.TextMid(c, new Vector2(x, pos.Y), h, "…", 22, Ui.Txt2);
+            x += 34;
+        }
+    }
+
+    /// <summary>"waiting on ▲ P2 · 0:12" (the nudge), or "" when nobody is waited on.</summary>
+    private static string Waiting(World w)
+    {
+        int notReady = -1, count = 0;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (w.IsActive(p) && !w.IsReady(p)) { notReady = p; count++; }
+        if (count != 1 || w.Setup.PlayerCount < 2) return "";
+        int left = w.Run!.Value.NudgeTicksLeft;
+        string t = left > 0 ? $" · {left / SimConstants.TickRate / 60}:{left / SimConstants.TickRate % 60:00}" : "";
+        return $"waiting on P{notReady + 1}{t}";
+    }
+
+    /// <summary>The nudge for this player (the last one not ready, 2P+): seconds left (0 = run out), or null.</summary>
+    private static float? NudgeFor(World w, int p)
+    {
+        if (w.Setup.PlayerCount < 2 || w.IsReady(p) || w.Run is not RunView run || run.NudgeTicksLeft < 0) return null;
+        for (int o = 0; o < SimConstants.MaxPlayers; o++)
+            if (o != p && w.IsActive(o) && !w.IsReady(o)) return null;
+        return run.NudgeTicksLeft / (float)SimConstants.TickRate;
+    }
+
+    private void PanelDraw(CanvasItem c, World w, int p)
+    {
+        Panel s = _p[p];
+        Lay l = LayoutFor(w, p);
+        Color pc = Ui.PlayerColor(p);
+        bool kb = Ui.IsKeyboard(DeviceOf(p));
+        float? nudge = NudgeFor(w, p);
+        // Frame: 2 px in the player's colour; at the nudge's 0 it pulses gently (60↔100%, 1 Hz, no flash).
+        float pulse = nudge is 0f ? 0.6f + 0.4f * (0.5f + 0.5f * MathF.Sin((float)_time * Mathf.Tau)) : 1f;
+        if (l.N == 1)
+        {
+            Ui.Box(c, l.Frame, Ui.Panel, pc with { A = pulse }, 2, 8);
+        }
+        else Ui.Box(c, l.Panel, Ui.Panel, pc with { A = pulse }, 2, 6);
+
+        Vector2 o = l.Panel.Position;
+        var t = new Xf(c, o);
+        Header(t, w, p, l);
+        if (nudge is float left && l.NudgeH > 0) NudgeBanner(t, l, pc, left, w);
+        Tabs(t, w, p, l, s.Section, pc);
+        List<Item> items = Items(w, p, s.Section, l);
+        Item? cur = items.Count > 0 ? Focused(s, items) : null;
+        bool dim = s.Modal != Modal.None;
+        switch (s.Section)
+        {
+            case 0: DrawPicks(t, w, p, l, items, cur, dim); break;
+            case 1: DrawShop(t, w, p, l, items, cur, dim); break;
+            case 2: DrawLoadout(t, w, p, l, items, cur, dim, s); break;
+            case 3: DrawReady(t, w, p, l, items, cur); break;
+        }
+        if (l.BuildColumn) BuildColumn(t, w, p, s, cur);
+        if (l.BuildStrip && s.Section != 2 && s.Section != 1) BuildStrip(t, w, p, l);
+        else if (l.BuildStrip && s.Section == 1) BuildStripLines(t, w, p, l);
+        Hints(t, w, p, l, s, cur, kb);
+        if (s.Modal != Modal.None) DrawModal(t, w, p, l, s, kb);
+        if (_time < s.ToastUntil)
+        {
+            float tw = MathF.Min(Ui.Width(s.Toast, 22) + 28, l.Panel.Size.X - 24);
+            var tr = new Rect2(t.O + new Vector2((l.Panel.Size.X - tw) / 2, l.HintY - 44), new Vector2(tw, 36));
+            Ui.Box(c, tr, new Color(0.08f, 0.09f, 0.11f, 0.97f), Ui.Txt2, 1, 5);
+            Ui.TextMid(c, tr.Position + new Vector2(14, 0), 36, s.Toast, 22, Ui.Txt, null, tw - 28);
+        }
+    }
+
+    /// <summary>Draw helpers in panel-local coordinates.</summary>
+    private readonly struct Xf(CanvasItem c, Vector2 o)
+    {
+        public readonly CanvasItem C = c;
+        public readonly Vector2 O = o;
+        public Vector2 P(float x, float y) => O + new Vector2(x, y);
+        public Rect2 R(Rect2 r) => new(O + r.Position, r.Size);
+        public Rect2 R(float x, float y, float w, float h) => new(O + new Vector2(x, y), new Vector2(w, h));
+    }
+
+    private void Header(Xf t, World w, int p, Lay l)
+    {
+        CanvasItem c = t.C;
+        Color pc = Ui.PlayerColor(p);
+        float y = l.HeaderY, h = l.HeaderH, x = l.Pad;
+        int fs = l.HeaderFs;
+        Ui.Draw(c, Ui.Shape(p), t.P(x, y + (h - fs) / 2), fs, pc);
+        x += fs + 8;
+        string ch = w.Character(p)?.Display ?? "Subject";
+        if (ch.Contains('"')) ch = ch.Split('"')[1]; // Subject 01 "Baseline" → Baseline
+        x += Ui.TextMid(c, t.P(x, y), h, $"P{p + 1} {ch}", fs, Ui.Txt, Ui.Bold, l.N >= 3 ? 190 : 320) + 12;
+        x += Ui.TextMid(c, t.P(x, y), h, $"Lv {w.Level(p)}", 22, Ui.Txt2) + 8;
+        if (l.N <= 2)
+        {
+            Ui.Bar(c, t.R(x, y + h / 2 - 4, 70, 8), w.Xp(p) / MathF.Max(1f, w.XpToNext(p)), Ui.Txt2);
+            x += 82;
+        }
+        if (l.N >= 3)
+        {
+            // Mini loadout (mode + tier digit) and the body map (occupied implant slots).
+            for (int i = 0; i < w.SlotsShown(p); i++)
+            {
+                Rect2 mr = t.R(x, y + (h - 28) / 2, 28, 28);
+                Ui.Box(c, mr, Colors.Transparent, new Color("#3a4250"), 1, 4);
+                if (i < w.WeaponCount(p))
+                {
+                    WeaponSlot ws = w.WeaponAt(p, i);
+                    Ui.Draw(c, Ui.ModeIcon(w.EffectiveTags(p, ws.Weapon)), mr.Position + new Vector2(2, 2), 15, Ui.Txt2);
+                    Ui.Text(c, mr.Position + new Vector2(16, 8), IsEvolved(w, ws.Weapon) ? "E" : ws.Tier.ToString(CultureInfo.InvariantCulture), 14, Ui.Txt, Ui.Bold);
+                }
+                x += 31;
+            }
+            Ui.BodySlot(c, t.P(x + 2, y + (h - 26) / 2), 26, null, Occupied(w, p));
+        }
+        // Right side: currency and the ready chip.
+        float right = l.Panel.Size.X - l.Pad;
+        bool ready = w.IsReady(p);
+        string chip = ready ? "READY" : "READY";
+        float cw = Ui.Width(chip, 20, Ui.Bold) + (ready ? 40 : 40);
+        var chipR = t.R(right - cw, y + (h - 30) / 2, cw, 30);
+        Ui.Box(c, chipR, Colors.Transparent, ready ? pc : new Color("#4a5260"), 2, 5);
+        if (ready) Ui.Draw(c, Icon.Check, chipR.Position + new Vector2(6, 6), 18, Ui.Txt);
+        else Ui.Frame(c, new Rect2(chipR.Position + new Vector2(8, 8), new Vector2(14, 14)), Ui.Txt2, 1.5f, 2);
+        Ui.TextMid(c, chipR.Position + new Vector2(28, 0), 30, chip, 20, ready ? Ui.Txt : Ui.Txt2, Ui.Bold);
+        float coinX = chipR.Position.X - 12;
+        string cur = w.Currency(p).ToString(CultureInfo.InvariantCulture);
+        float cwid = Ui.Width(cur, l.PriceFs - 2, Ui.Bold);
+        Ui.TextMid(c, new Vector2(coinX - cwid, chipR.Position.Y - 4), 38, cur, l.PriceFs - 2, Ui.Txt, Ui.Bold);
+        Ui.Draw(c, Icon.Coin, new Vector2(coinX - cwid - 24, chipR.Position.Y + 5), 20, Ui.Txt);
+        if (l.N == 1)
+        {
+            RunView run = w.Run!.Value;
+            string next = $"next: WAVE {run.WaveIndex + 2}/{run.WaveCount} · {NextWaveName(w)}";
+            float nw = Ui.Width(next, 22);
+            Ui.TextMid(c, new Vector2(coinX - cwid - 40 - nw, chipR.Position.Y - 4), 38, next, 22, Ui.Txt2);
+        }
+    }
+
+    private void NudgeBanner(Xf t, Lay l, Color pc, float left, World w)
+    {
+        CanvasItem c = t.C;
+        var r = t.R(l.Pad, l.NudgeY, l.Panel.Size.X - 2 * l.Pad, l.NudgeH);
+        float pulse = left <= 0f ? 0.5f + 0.5f * MathF.Sin((float)_time * Mathf.Tau) : 0f;
+        Ui.Box(c, r, new Color("#191b22"), pc.Lerp(Colors.White, pulse * 0.4f), 2, 5);
+        string text = left > 0f ? $"Everyone else is ready · {(int)left / 60}:{(int)left % 60:00}" : "everyone else is ready and waiting on you";
+        Ui.TextMid(c, r.Position + new Vector2(12, 0), r.Size.Y, text, 22, Ui.Txt, Ui.Bold, r.Size.X - 24);
+        float total = w.Content.Run(w.Run!.Value.Id).BreakNudgeSeconds;
+        c.DrawRect(new Rect2(r.Position + new Vector2(2, r.Size.Y - 6), new Vector2((r.Size.X - 4) * Math.Clamp(left / total, 0f, 1f), 4)), pc);
+    }
+
+    private void Tabs(Xf t, World w, int p, Lay l, int on, Color pc)
+    {
+        CanvasItem c = t.C;
+        float width = l.N == 1 ? l.BodyW : l.Panel.Size.X - 2 * l.Pad;
+        float tw = width / 4f;
+        c.DrawLine(t.P(l.Pad, l.TabsY + l.TabsH), t.P(l.Pad + width, l.TabsY + l.TabsH), Ui.Rule, 1);
+        int fs = l.N >= 3 ? 20 : 22;
+        for (int i = 0; i < 4; i++)
+        {
+            string badge = i switch
+            {
+                0 => w.PendingPicks(p).Count > 0 || w.CurrentOffer(p) != null ? $" ⇧{Math.Max(1, w.PendingPicks(p).Count)}" : " ✓",
+                2 => Crafts(w, p).Count(x => x.Kind is CraftKind.Combine or CraftKind.Fuse) is int k && k > 0 ? $" ⛓{k}" : "",
+                3 => w.IsReady(p) ? " ✓" : "",
+                _ => "",
+            };
+            var r = t.R(l.Pad + i * tw, l.TabsY, tw, l.TabsH);
+            Ui.TextMid(c, r.Position, r.Size.Y, SectionNames[i] + badge, fs, i == on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
+            if (i == on) c.DrawRect(new Rect2(r.Position.X + 6, r.End.Y - 3, r.Size.X - 12, 3), pc);
+        }
+    }
+
+    // ---------------------------------------------------------------- sections
+
+    private void DrawPicks(Xf t, World w, int p, Lay l, List<Item> items, Item? cur, bool dim)
+    {
+        CanvasItem c = t.C;
+        if (w.CurrentOffer(p) is not PickOffer offer)
+        {
+            Ui.Text(c, t.P(l.Pad, l.BodyY + 10), "No picks waiting", l.NameFs, Ui.Txt2);
+            Ui.Text(c, t.P(l.Pad, l.BodyY + 48), "Level-ups queue here between waves.", 22, Ui.Off);
+            return;
+        }
+        Color a = dim ? new Color(1, 1, 1, 0.4f) : Colors.White;
+        int waiting = w.PendingPicks(p).Count;
+        foreach (Item it in items)
+        {
+            bool focus = cur is Item f && f.Kind == it.Kind && f.Index == it.Index;
+            if (it.Kind == Kind.PickCard) PickCard(t, w, p, l, offer, it, focus, dim);
+            else RerollButton(t, l, it.Rect, w.RerollCost(p, offer.Kind), w.Currency(p) >= w.RerollCost(p, offer.Kind) ? null : "need more", focus, dim, p);
+        }
+        // Summary: the focused card's top change (a loss always wins).
+        if (cur is Item ci && ci.Kind == Kind.PickCard)
+        {
+            var (added, removed) = w.OfferModifiers(p, ci.Index);
+            IReadOnlyList<StatChange> ch = w.PreviewStats(p, added, removed);
+            var lines = new List<string> { $"LEVEL {offer.Level} · {(offer.Kind == PickKind.Stat ? "STAT" : "MUTATION")} · {waiting} waiting" };
+            lines.AddRange(TopChanges(ch, 1));
+            Summary(t, l, lines, dim, l.N >= 3 ? ci.Rect.End.Y + 10 : ci.Rect.End.Y + l.RowH + 18);
+        }
+    }
+
+    private void PickCard(Xf t, World w, int p, Lay l, PickOffer offer, Item it, bool focus, bool dim)
+    {
+        CanvasItem c = t.C;
+        PickCard card = offer.Cards[it.Index];
+        Rect2 r = t.R(it.Rect);
+        bool small = l.N >= 3;
+        if (offer.Kind == PickKind.Stat)
+        {
+            CardFrame(c, r, Icon.Stat, "STAT", null, focus, dim, p, Ui.Card, false);
+            float y = r.Position.Y + 38;
+            string desc = BreakSections.Describe(w.Content, card);
+            string valuePart = desc.Split("  ")[0];
+            foreach (string line in Ui.Wrap(valuePart, l.NameFs, r.Size.X - 20, small ? 2 : 3, Ui.Bold))
+            {
+                Ui.Text(c, new Vector2(r.Position.X + 10, y), line, l.NameFs, Ui.Txt, Ui.Bold);
+                y += l.NameFs + 4;
+            }
+            string roman = card.Tier switch { 1 => "I", 2 => "II", _ => "III" };
+            Ui.Text(c, new Vector2(r.Position.X + 10, y + 2), $"tier {roman} {new string('▮', card.Tier)}", 22, Ui.Txt2);
+            if (!small && w.Content.Stats.Contains(card.Id))
+            {
+                StatDef st = w.Content.Stats.Get(card.Id);
+                var (added, removed) = w.OfferModifiers(p, it.Index);
+                StatChange? sc = w.PreviewStats(p, added, removed).Where(x => x.Stat.Id == st.Id).Cast<StatChange?>().FirstOrDefault();
+                if (sc is StatChange s2) Ui.Text(c, new Vector2(r.Position.X + 10, r.End.Y - 34), $"{BreakSections.Format(st, s2.Before)} → {BreakSections.Format(st, s2.After)}", 22, Ui.Txt);
+            }
+            return;
+        }
+        MutationDef m = w.Content.Mutation(card.Id);
+        bool implant = m.Kind == MutationKind.Implant;
+        CardFrame(c, r, implant ? Icon.Implant : Icon.Serum, implant ? (small ? "" : "IMPLANT") : "SERUM", null, focus, dim, p, Ui.Card, false);
+        if (implant) Ui.BodySlot(c, r.Position + new Vector2(r.Size.X - 30, 6), 26, m.Slot);
+        float yy = r.Position.Y + 38;
+        foreach (string line in Ui.Wrap(m.Display, l.NameFs, r.Size.X - 20, 2, Ui.Bold))
+        {
+            Ui.Text(c, new Vector2(r.Position.X + 10, yy), line, l.NameFs, Ui.Txt, Ui.Bold);
+            yy += l.NameFs + 3;
+        }
+        StrainDef? strain = w.Content.StrainForTag(m.Strain);
+        string? old = w.ReplacedBy(p, card.Id);
+        int now = strain != null ? w.StrainCount(p, m.Strain) : 0;
+        int next = now + 1 - (old != null && w.Content.Mutation(old).Strain == m.Strain ? 1 : 0);
+        bool completes = strain != null && strain.Sets.Any(s => now < s.Count && next >= s.Count);
+        string strainLine = strain != null ? $"{strain.Display} {now}→{next}{(completes ? " ★" : "")}" : "";
+        Ui.Text(c, new Vector2(r.Position.X + 10, yy + 2), strainLine, 22, completes ? Ui.Txt : Ui.Txt2, completes ? Ui.Bold : null);
+        yy += 28;
+        if (!small)
+        {
+            foreach (string line in Ui.Wrap(m.Description, 22, r.Size.X - 20, 3))
+            {
+                Ui.Text(c, new Vector2(r.Position.X + 10, yy), line, 22, Ui.Txt2);
+                yy += 25;
+            }
+        }
+        string rib = old != null ? $"⚠ replaces {w.Content.Mutation(old).Display}" : implant ? $"→ empty {Ui.SlotWord(m.Slot).ToLowerInvariant()}" : m.Exclusive != null ? "exclusive" : "";
+        if (rib.Length > 0) Ribbon(c, r, rib, l.Fs, old != null);
+    }
+
+    private void DrawShop(Xf t, World w, int p, Lay l, List<Item> items, Item? cur, bool dim)
+    {
+        ReadOnlySpan<ShopOffer?> offers = w.ShopOffers(p);
+        for (int i = 0; i < offers.Length; i++)
+        {
+            Rect2 rr = t.R(new Rect2(l.Pad + i * (l.Card.X + l.CardGap), l.BodyY, l.Card));
+            if (offers[i] is not ShopOffer o)
+            {
+                Ui.Box(t.C, rr, Colors.Transparent, Ui.Rule, 1, 8);
+                Ui.TextMid(t.C, rr.Position, rr.Size.Y, "SOLD", 22, Ui.Off, Ui.Bold, rr.Size.X, HorizontalAlignment.Center);
+                continue;
+            }
+            bool focus = cur is Item f && f.Kind == Kind.ShopCard && f.Index == i;
+            ShopCard(t, w, p, l, o, i, rr, focus, dim);
+        }
+        Item reroll = items.First(x => x.Kind == Kind.ShopReroll);
+        string? why = w.WhyCannotRerollShop(p);
+        RerollButton(t, l, reroll.Rect, w.ShopRerollCost(p), why, cur is Item cr && cr.Kind == Kind.ShopReroll, dim, p);
+        if (l.ShopTiles || l.BuildStrip)
+            for (int i = 0; i < w.SlotsShown(p); i++)
+                WeaponTile(t, w, p, TileRect(l, i), i, cur is Item ct && ct.Kind == Kind.Tile && ct.Index == i, dim, OutlineFor(w, p, cur), l);
+        // Summary for the focused card.
+        if (cur is Item ci && ci.Kind == Kind.ShopCard && offers[ci.Index] is ShopOffer fo)
+        {
+            float y = l.N >= 3 ? l.RowY : l.SummaryY;
+            Summary(t, l, ShopSummary(w, p, fo, ci.Index), dim, y);
+        }
+        else if (cur is Item ct2 && ct2.Kind == Kind.Tile)
+            Summary(t, l, [$"{TileName(w, p, ct2.Index)} · hold {(Ui.IsKeyboard(DeviceOf(p)) ? "L" : "X")} sells for {w.SellValue(p, ct2.Index)}"], dim, l.N >= 3 ? l.RowY : l.SummaryY);
+    }
+
+    private List<string> ShopSummary(World w, int p, ShopOffer o, int index)
+    {
+        var lines = new List<string>();
+        if (o.Kind == ShopOfferKind.Item)
+        {
+            ItemDef it = w.Content.Item(o.Id);
+            lines.Add($"{it.Display}: {it.Description}");
+            List<string> ch = TopChanges(w.PreviewStats(p, it.Modifiers), 1);
+            if (ch.Count > 0) lines.Add(ch[0]);
+            return lines;
+        }
+        WeaponDef wd = w.Content.Weapon(o.Id);
+        WeaponPreview pv = w.PreviewWeapon(p, o.Id, o.Tier);
+        lines.Add($"{wd.Display} T{o.Tier} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()} {Delivery(wd)} · ≈ {pv.Dps:0} DPS (est.)");
+        if (w.BuyCombinesInto(p, index) is int twin && twin >= 0) lines.Add($"→ combines into your {wd.Display} T{o.Tier} → T{o.Tier + 1} (free)");
+        else if (pv.CannotHold is string ch) lines.Add(ch);
+        else if (w.WeaponCount(p) >= w.WeaponSlotCount(p)) lines.Add("Loadout full · sell first (hold X on a weapon)");
+        else if (pv.TwinIndex >= 0) lines.Add($"twin: you hold {wd.Display} T{o.Tier} → combine to T{o.Tier + 1} in LOADOUT");
+        else if (pv.Partners.FirstOrDefault(x => x.OwnedIndex >= 0) is { Recipe: not null } fp)
+            lines.Add($"⛓ + your {w.Content.Weapon(fp.PartnerId).Display} → {w.Content.Weapon(fp.Recipe.Result).Display}");
+        else if (pv.BestSameMode.Length > 0) lines.Add($"vs your {pv.BestSameMode} ≈ {pv.BestSameModeDps:0} DPS");
+        return lines;
+    }
+
+    private void ShopCard(Xf t, World w, int p, Lay l, ShopOffer o, int index, Rect2 r, bool focus, bool dim)
+    {
+        CanvasItem c = t.C;
+        bool afford = w.Currency(p) >= o.Price;
+        bool small = l.N >= 3;
+        string rib;
+        bool ribStrong = true;
+        string? elem = null;
+        bool disabled = false;
+        if (o.Kind == ShopOfferKind.Item)
+        {
+            ItemDef it = w.Content.Item(o.Id);
+            CardFrame(c, r, Icon.Item, "ITEM", null, focus, dim, p, Ui.CardItem, !afford);
+            rib = !afford ? $"⊘ need {o.Price - w.Currency(p)}" : it.Unique ? "unique" : "permanent";
+            ribStrong = !afford;
+            disabled = !afford;
+            Name(c, r, it.Display, l, null);
+        }
+        else
+        {
+            WeaponDef wd = w.Content.Weapon(o.Id);
+            elem = wd.Tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
+            bool full = w.WeaponCount(p) >= w.WeaponSlotCount(p);
+            int twin = w.BuyCombinesInto(p, index);
+            WeaponPreview pv = w.PreviewWeapon(p, o.Id, o.Tier);
+            disabled = !afford || (full && twin < 0) || pv.CannotHold != null;
+            CardFrame(c, r, Ui.ModeIcon(wd.Tags), Ui.ModeWord(wd.Tags), elem, focus, dim, p, Ui.Card, disabled, aimed: wd.Tags.Contains(EngineTags.ModeAimed));
+            Name(c, r, wd.Display, l, o.Tier);
+            rib = full && twin < 0 ? "⊘ FULL"
+                : !afford ? $"⊘ need {o.Price - w.Currency(p)}"
+                : twin >= 0 ? (small ? "→ T" + (o.Tier + 1) : $"→ combines to T{o.Tier + 1}")
+                : pv.TwinIndex >= 0 ? "twin ×2"
+                : pv.Partners.Any(x => x.OwnedIndex >= 0) ? "⛓ FUSES"
+                : pv.Links.Count(x => x.Applies) is int k && k > 0 ? $"★{k}" : "";
+            ribStrong = rib.Length > 0;
+        }
+        // Price (struck when short), bottom right above the ribbon.
+        string price = o.Price.ToString(CultureInfo.InvariantCulture);
+        float pw = Ui.Width(price, l.PriceFs, Ui.Bold);
+        float py = r.End.Y - (small ? 54 : 64);
+        Vector2 pp = new(r.End.X - 10 - pw, py);
+        Ui.Text(c, pp, price, l.PriceFs, afford ? Ui.Txt : Ui.Txt2, Ui.Bold);
+        Ui.Draw(c, Icon.Coin, pp + new Vector2(-22, l.PriceFs * 0.25f), 18, afford ? Ui.Txt : Ui.Txt2);
+        if (!afford) c.DrawLine(pp + new Vector2(-2, l.PriceFs * 0.6f), pp + new Vector2(pw + 2, l.PriceFs * 0.6f), Ui.Txt2, 2);
+        if (o.Locked) Ui.Draw(c, Icon.Lock, new Vector2(r.End.X - (elem != null ? 50 : 28), r.Position.Y + 8), 18, Ui.Txt);
+        if (rib.Length > 0) Ribbon(c, r, rib, small ? 20 : l.Fs, ribStrong);
+        if (dim || disabled) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, dim ? 0.55f : 0.35f), null, 0, 8);
+    }
+
+    private static void Name(CanvasItem c, Rect2 r, string name, Lay l, int? tier)
+    {
+        float y = r.Position.Y + 36;
+        foreach (string line in Ui.Wrap(name, l.NameFs, r.Size.X - 20, 2, Ui.Bold))
+        {
+            Ui.Text(c, new Vector2(r.Position.X + 10, y), line, l.NameFs, Ui.Txt, Ui.Bold);
+            y += l.NameFs + 2;
+        }
+        if (tier is int t) Ui.Text(c, new Vector2(r.Position.X + 10, r.End.Y - (l.N >= 3 ? 54 : 64)), $"T{t}", l.Fs, Ui.Txt2);
+    }
+
+    private void CardFrame(CanvasItem c, Rect2 r, Icon icon, string word, string? element, bool focus, bool dim, int p, Color fill, bool disabled, bool aimed = false)
+    {
+        Ui.Box(c, r, fill, focus ? Colors.White : Ui.CardLine, focus ? 3 : 1, aimed ? 2 : 8);
+        if (aimed)
+        {
+            // Notched corners for aimed cards (shape, not colour: §2 mode badge).
+            float k = 10;
+            foreach (Vector2 corner in new[] { r.Position, new Vector2(r.End.X, r.Position.Y), r.End, new Vector2(r.Position.X, r.End.Y) })
+            {
+                Vector2 dx = new(corner.X < r.GetCenter().X ? k : -k, 0), dy = new(0, corner.Y < r.GetCenter().Y ? k : -k);
+                c.DrawColoredPolygon([corner, corner + dx, corner + dy], new Color(0.04f, 0.045f, 0.06f));
+                c.DrawLine(corner + dx, corner + dy, focus ? Colors.White : Ui.CardLine, focus ? 3 : 1);
+            }
+        }
+        Ui.Draw(c, icon, r.Position + new Vector2(9, 8), 22, Ui.Txt);
+        if (word.Length > 0) Ui.Text(c, r.Position + new Vector2(36, 7), word, 20, Ui.Txt2, Ui.Bold);
+        if (element != null) Ui.Element(c, element, new Vector2(r.End.X - 30, r.Position.Y + 7), 22);
+        if (focus) Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
+    }
+
+    private static void Ribbon(CanvasItem c, Rect2 r, string text, int fs, bool strong)
+    {
+        float y = r.End.Y - fs - 14;
+        c.DrawLine(new Vector2(r.Position.X + 8, y), new Vector2(r.End.X - 8, y), new Color("#343c49"), 1);
+        Ui.Text(c, new Vector2(r.Position.X + 10, y + 5), text, fs, strong ? Ui.Txt : Ui.Txt2, strong ? Ui.Bold : null, r.Size.X - 20);
+    }
+
+    private void RerollButton(Xf t, Lay l, Rect2 local, int cost, string? why, bool focus, bool dim, int p)
+    {
+        CanvasItem c = t.C;
+        Rect2 r = t.R(local);
+        Ui.Box(c, r, new Color("#20262f"), focus ? Colors.White : new Color("#3a4250"), focus ? 3 : 1, 6);
+        float x = r.Position.X + 10;
+        Ui.Draw(c, Icon.Reroll, new Vector2(x, r.Position.Y + (r.Size.Y - 22) / 2), 22, Ui.Txt);
+        x += 28;
+        if (l.N >= 3)
+        {
+            Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, cost.ToString(CultureInfo.InvariantCulture), 22, why == null ? Ui.Txt : Ui.Txt2, Ui.Bold);
+        }
+        else
+        {
+            x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, $"Reroll {cost}", l.Fs, why == null ? Ui.Txt : Ui.Txt2, Ui.Bold) + 10;
+            if (why != null) Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, "· " + why, 20, Ui.Txt2, null, r.End.X - x - 6);
+        }
+        if (focus) Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
+        if (dim) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, 0.55f), null, 0, 6);
+    }
+
+    /// <summary>Owned tiles a focused offer combines with, fuses with or duplicates (outlined: §5.7 compare).</summary>
+    private HashSet<int> OutlineFor(World w, int p, Item? cur)
+    {
+        var set = new HashSet<int>();
+        if (cur is not Item c || c.Kind != Kind.ShopCard || w.ShopOffers(p)[c.Index] is not ShopOffer { Kind: ShopOfferKind.Weapon } o) return set;
+        WeaponPreview pv = w.PreviewWeapon(p, o.Id, o.Tier);
+        if (pv.TwinIndex >= 0) set.Add(pv.TwinIndex);
+        foreach (FusionPartner fp in pv.Partners) if (fp.OwnedIndex >= 0) set.Add(fp.OwnedIndex);
+        return set;
+    }
+
+    private void WeaponTile(Xf t, World w, int p, Rect2 local, int index, bool focus, bool dim, HashSet<int> outlined, Lay l, bool emptyOk = false)
+    {
+        CanvasItem c = t.C;
+        Rect2 r = t.R(local);
+        if (index >= w.WeaponCount(p))
+        {
+            DashedBox(c, r);
+            Ui.TextMid(c, r.Position, r.Size.Y, "— empty", 20, Ui.Off, null, r.Size.X, HorizontalAlignment.Center);
+            return;
+        }
+        WeaponSlot ws = w.WeaponAt(p, index);
+        WeaponDef wd = w.Content.WeaponList[ws.Weapon];
+        string[] tags = w.EffectiveTags(p, ws.Weapon);
+        bool evolved = IsEvolved(w, ws.Weapon);
+        Ui.Box(c, r, Ui.Tile, focus ? Colors.White : outlined.Contains(index) ? Ui.PlayerColor(p) : Ui.CardLine, focus ? 3 : outlined.Contains(index) ? 2 : 1, 6);
+        if (evolved) Ui.Frame(c, new Rect2(r.Position + new Vector2(4, 4), r.Size - new Vector2(8, 8)), Ui.Txt2, 1, 4);
+        Ui.Draw(c, Ui.ModeIcon(tags), r.Position + new Vector2(8, 7), 20, Ui.Txt);
+        string? elem = tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
+        bool filled = elem != null && !wd.Tags.Contains(elem);
+        float nameW = r.Size.X - 42 - (elem != null ? 26 : 0);
+        Ui.Text(c, r.Position + new Vector2(32, 5), ShortName(wd.Display), 22, Ui.Txt, Ui.Bold, nameW);
+        if (elem != null) Ui.Element(c, elem, new Vector2(r.End.X - 28, r.Position.Y + 6), 20, filled);
+        Ui.Text(c, r.Position + new Vector2(10, r.Size.Y > 60 ? 36 : 32), evolved ? "EVOLVED" : $"T{ws.Tier}", 20, Ui.Txt2);
+        if (focus)
+        {
+            Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
+            float hold = _p[p].E.HeldFor(Btn.X) / MenuEdges.HoldSeconds;
+            if (hold > 0f) c.DrawRect(new Rect2(r.Position.X + 4, r.End.Y - 6, (r.Size.X - 8) * MathF.Min(1f, hold), 4), Colors.White);
+        }
+        if (dim) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, 0.55f), null, 0, 6);
+    }
+
+    private static void DashedBox(CanvasItem c, Rect2 r)
+    {
+        Color col = new(1, 1, 1, 0.3f);
+        c.DrawDashedLine(r.Position, new Vector2(r.End.X, r.Position.Y), col, 1, 5);
+        c.DrawDashedLine(new Vector2(r.End.X, r.Position.Y), r.End, col, 1, 5);
+        c.DrawDashedLine(r.End, new Vector2(r.Position.X, r.End.Y), col, 1, 5);
+        c.DrawDashedLine(new Vector2(r.Position.X, r.End.Y), r.Position, col, 1, 5);
+    }
+
+    private static string ShortName(string display) => display.Replace("Security ", "").Replace("Cryo Mine Layer", "Mine Layer");
+
+    private string TileName(World w, int p, int i)
+    {
+        WeaponSlot ws = w.WeaponAt(p, i);
+        return $"{w.Content.WeaponList[ws.Weapon].Display} {(IsEvolved(w, ws.Weapon) ? "Evolved" : "T" + ws.Tier)}";
+    }
+
+    private void DrawLoadout(Xf t, World w, int p, Lay l, List<Item> items, Item? cur, bool dim, Panel s)
+    {
+        CanvasItem c = t.C;
+        int slots = w.SlotsShown(p);
+        var outlined = new HashSet<int>();
+        List<CraftEntry> crafts = Crafts(w, p);
+        if (cur is Item ce && ce.Kind == Kind.Craft && ce.Index < crafts.Count)
+        {
+            outlined.Add(crafts[ce.Index].A);
+            if (crafts[ce.Index].B >= 0) outlined.Add(crafts[ce.Index].B);
+        }
+        float tileH = l.N >= 3 ? 64 : l.TileH;
+        for (int i = 0; i < slots; i++)
+            WeaponTile(t, w, p, new Rect2(l.Pad + i * (l.TileW + 8), l.BodyY, l.TileW, tileH), i,
+                cur is Item f && f.Kind == Kind.Tile && f.Index == i, dim, outlined, l);
+        if (crafts.Count == 0)
+        {
+            Ui.Text(c, t.P(l.Pad, l.CraftY + 6), "No combines or fusions yet", 22, Ui.Txt2);
+            Ui.Text(c, t.P(l.Pad, l.CraftY + 36), "Buy a twin to combine; recipe hints show here.", 22, Ui.Off);
+        }
+        foreach (Item it in items.Where(x => x.Kind == Kind.Craft))
+        {
+            CraftEntry ce2 = crafts[it.Index];
+            Rect2 r = t.R(it.Rect);
+            bool focus = cur is Item f && f.Kind == Kind.Craft && f.Index == it.Index;
+            bool possible = ce2.Kind is CraftKind.Combine or CraftKind.Fuse;
+            Ui.Box(c, r, ce2.Kind == CraftKind.Hint ? Colors.Transparent : Ui.Card, focus ? Colors.White : Ui.CardLine, focus ? 3 : 1, 5);
+            float x = r.Position.X + 10;
+            Ui.Draw(c, ce2.Kind == CraftKind.Hint ? Icon.Chain : possible ? (ce2.Kind == CraftKind.Fuse ? Icon.Chain : Icon.Stat) : Icon.Ban, new Vector2(x, r.Position.Y + (r.Size.Y - 18) / 2), 18, possible ? Ui.Txt : Ui.Txt2);
+            Ui.TextMid(c, new Vector2(x + 26, r.Position.Y), r.Size.Y, ce2.Kind == CraftKind.Blocked ? $"{ce2.Text} · {ce2.Blocked}" : ce2.Text, 22, possible ? Ui.Txt : Ui.Txt2, possible ? Ui.Bold : null, r.Size.X - 46);
+            if (focus) Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
+            if (dim) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, 0.55f), null, 0, 5);
+        }
+        int more = crafts.Count - items.Count(x => x.Kind == Kind.Craft);
+        if (more > 0 && l.N >= 3) Ui.Text(c, t.P(l.Pad, l.CraftY + 3 * (l.CraftH + 4)), $"+{more} more in {(Ui.IsKeyboard(DeviceOf(p)) ? "Tab" : "Y")} details", 20, Ui.Off);
+        if (cur is Item ct && ct.Kind == Kind.Tile && ct.Index < w.WeaponCount(p) && l.N <= 2)
+            Summary(t, l, [$"{TileName(w, p, ct.Index)} · sell for {w.SellValue(p, ct.Index)} (hold {(Ui.IsKeyboard(DeviceOf(p)) ? "L" : "X")})"], dim, l.N == 1 ? 540 : 470);
+    }
+
+    private void DrawReady(Xf t, World w, int p, Lay l, List<Item> items, Item? cur)
+    {
+        CanvasItem c = t.C;
+        Item it = items[0];
+        Rect2 r = t.R(it.Rect);
+        bool ready = w.IsReady(p);
+        Ui.Box(c, r, ready ? Ui.PlayerColor(p) with { A = 0.25f } : new Color("#20262f"), Colors.White, 3, 8);
+        RunView run = w.Run!.Value;
+        string label = ready ? "READY" : $"READY FOR WAVE {run.WaveIndex + 2}";
+        float x = r.Position.X + 20;
+        if (ready) { Ui.Draw(c, Icon.Check, new Vector2(x, r.Position.Y + (r.Size.Y - 30) / 2), 30, Ui.Txt); x += 42; }
+        x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, label, l.N >= 3 ? 26 : 32, Ui.Txt, Ui.Bold) + 18;
+        if (ready) Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, $"· {(Ui.IsKeyboard(DeviceOf(p)) ? "Bksp" : "B")} not ready", 22, Ui.Txt2);
+        Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
+        int locked = 0;
+        foreach (ShopOffer? o in w.ShopOffers(p)) if (o is ShopOffer { Locked: true }) locked++;
+        int picks = w.PendingPicks(p).Count + (w.CurrentOffer(p) != null ? 0 : 0);
+        var parts = new List<string> { $"{w.Currency(p)} unspent" };
+        if (w.CurrentOffer(p) != null || picks > 0) parts.Add($"{Math.Max(1, picks)} pick waiting (carries over)");
+        if (locked > 0) parts.Add($"{locked} card{(locked == 1 ? "" : "s")} locked");
+        Summary(t, l, [string.Join(" · ", parts), ready ? "You can keep shopping; you stay ready." : ""], false, it.Rect.End.Y + 14, beside: false);
+    }
+
+    private void Summary(Xf t, Lay l, List<string> lines, bool dim, float y, bool beside = true)
+    {
+        CanvasItem c = t.C;
+        int max = l.SummaryLines;
+        float x = l.Pad + (l.N >= 3 && beside ? l.RerollW + 10 : 0);
+        float width = (l.N == 1 ? l.BodyW : l.Panel.Size.X - 2 * l.Pad) - (x - l.Pad);
+        if (l.N >= 3 && lines.Count > 1) lines = [lines[0], .. lines.Skip(1)];
+        for (int i = 0; i < Math.Min(max + (l.N >= 3 ? 1 : 0), lines.Count); i++)
+        {
+            if (string.IsNullOrEmpty(lines[i])) continue;
+            bool first = i == 0;
+            float yy = y + i * l.SummaryLine + (l.N >= 3 ? (l.RowH - l.SummaryLine) / 2 : 0);
+            float lx = l.N >= 3 && i > 0 ? l.Pad : x;
+            float lw = l.N >= 3 && i > 0 ? l.Panel.Size.X - 2 * l.Pad : width;
+            if (yy + l.SummaryLine > l.HintY - 2) break;
+            Ui.Text(c, t.P(lx, yy), lines[i], first ? l.Fs : 22, dim ? Ui.Txt2 : first ? Ui.Txt : Ui.Txt2, first ? Ui.Bold : null, lw);
+        }
+    }
+
+    private static List<string> TopChanges(IReadOnlyList<StatChange> changes, int max)
+    {
+        // Losses first, then by relative size; ▲/▼ + signed delta (never colour alone).
+        return changes.Where(c => c.Changed)
+            .OrderBy(c => c.After < c.Before ? 0 : 1)
+            .ThenByDescending(c => MathF.Abs(c.After - c.Before) / MathF.Max(0.01f, MathF.Abs(c.Before) + 1f))
+            .Take(max).Select(Delta).ToList();
+    }
+
+    private static string Delta(StatChange c)
+    {
+        bool up = c.After > c.Before;
+        float d = c.After - c.Before;
+        string ds = c.Stat.Format == StatFormat.Percent ? (d * 100f).ToString("+0.#;-0.#", CultureInfo.InvariantCulture) + "%" : d.ToString("+0.##;-0.##", CultureInfo.InvariantCulture);
+        return $"{(up ? "▲" : "▼")} {c.Stat.Display} {BreakSections.Format(c.Stat, c.Before)} → {BreakSections.Format(c.Stat, c.After)} ({ds})";
+    }
+
+    // ---------------------------------------------------------------- build column / strip
+
+    private static HashSet<string> Occupied(World w, int p)
+    {
+        var occ = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string s in Ui.BodySlots) if (w.ImplantIn(p, s) != null) occ.Add(s);
+        return occ;
+    }
+
+    private void BuildColumn(Xf t, World w, int p, Panel s, Item? cur)
+    {
+        CanvasItem c = t.C;
+        var r = t.R(824, 88, 380, 604);
+        Ui.Box(c, r, new Color(0.094f, 0.11f, 0.14f, 0.9f), Ui.Rule, 1, 6);
+        float x = r.Position.X + 14, y = r.Position.Y + 12;
+        Ui.Text(c, new Vector2(x, y), "BUILD", 22, Ui.Txt2, Ui.Bold);
+        y += 34;
+        foreach (string slot in Ui.BodySlots)
+        {
+            Ui.BodySlot(c, new Vector2(x, y), 28, slot);
+            string? id = w.ImplantIn(p, slot);
+            if (id != null)
+            {
+                MutationDef m = w.Content.Mutation(id);
+                float nw = Ui.Text(c, new Vector2(x + 32, y + 2), m.Display, 22, Ui.Txt, null, 230);
+                Ui.Text(c, new Vector2(x + 40 + nw, y + 2), "· " + (w.Content.StrainForTag(m.Strain)?.Display ?? ""), 22, Ui.Txt2);
+            }
+            else Ui.Text(c, new Vector2(x + 32, y + 2), "— empty", 22, Ui.Off);
+            y += 34;
+        }
+        y += 4;
+        foreach (string line in StrainLines(w, p))
+        {
+            Ui.Text(c, new Vector2(x, y), line, 22, line.Contains('★') ? Ui.Txt : Ui.Txt2, line.Contains('★') ? Ui.Bold : null, 352);
+            y += 28;
+        }
+        y += 6;
+        Ui.Text(c, new Vector2(x, y), "KEY STATS", 20, Ui.Txt2, Ui.Bold);
+        y += 28;
+        // Key stats plus every stat the focused thing changes (losses first): before → after.
+        IReadOnlyList<StatChange>? changes = FocusedChanges(w, p, s, cur);
+        string[] key = new[] { StatRole.MaxHp, StatRole.Armor, StatRole.Damage, StatRole.AttackSpeed, StatRole.CritChance, StatRole.MoveSpeed }
+            .Select(r => w.Content.Stats.ByRole(r)?.Id).OfType<string>().ToArray();
+        foreach (string id in key)
+        {
+            StatDef st = w.Content.Stats.Get(id);
+            float v = w.PlayerStat(p, st).Value;
+            StatChange? ch = changes?.Where(cc => cc.Stat.Id == id && cc.Changed).Cast<StatChange?>().FirstOrDefault();
+            Ui.Text(c, new Vector2(x, y), st.Display, 22, Ui.Txt2, null, 200);
+            string val = ch is StatChange sc ? $"{BreakSections.Format(st, sc.Before)} → {BreakSections.Format(st, sc.After)} {(sc.After > sc.Before ? "▲" : "▼")}" : BreakSections.Format(st, v);
+            Ui.Text(c, new Vector2(x + 190, y), val, 22, ch != null ? Ui.Txt : Ui.Txt, ch != null ? Ui.Bold : null, 160, HorizontalAlignment.Right);
+            if (ch != null) c.DrawRect(new Rect2(x - 8, y + 2, 2, 22), Colors.White);
+            y += 27;
+        }
+        if (changes != null)
+            foreach (StatChange sc in changes.Where(cc => cc.Changed && Array.IndexOf(key, cc.Stat.Id) < 0).OrderBy(cc => cc.After < cc.Before ? 0 : 1).Take(4))
+            {
+                if (y > r.End.Y - 60) break;
+                Ui.Text(c, new Vector2(x, y), sc.Stat.Display, 22, Ui.Txt2, null, 190);
+                Ui.Text(c, new Vector2(x + 190, y), $"{BreakSections.Format(sc.Stat, sc.Before)} → {BreakSections.Format(sc.Stat, sc.After)} {(sc.After > sc.Before ? "▲" : "▼")}", 22, Ui.Txt, Ui.Bold, 160, HorizontalAlignment.Right);
+                c.DrawRect(new Rect2(x - 8, y + 2, 2, 22), Colors.White);
+                y += 27;
+            }
+        bool kb = Ui.IsKeyboard(DeviceOf(p));
+        float bx = Ui.Button(c, new Vector2(x, r.End.Y - 40), "View", kb, 26);
+        Ui.TextMid(c, new Vector2(x + bx + 8, r.End.Y - 40), 26, "full build sheet", 22, Ui.Txt2);
+    }
+
+    private static IReadOnlyList<StatChange>? FocusedChanges(World w, int p, Panel s, Item? cur)
+    {
+        if (cur is not Item it) return null;
+        if (it.Kind == Kind.PickCard && w.CurrentOffer(p) != null)
+        {
+            var (a, r) = w.OfferModifiers(p, it.Index);
+            return w.PreviewStats(p, a, r);
+        }
+        if (it.Kind == Kind.ShopCard && w.ShopOffers(p)[it.Index] is ShopOffer { Kind: ShopOfferKind.Item } o)
+            return w.PreviewStats(p, w.Content.Item(o.Id).Modifiers);
+        return null;
+    }
+
+    private static List<string> StrainLines(World w, int p)
+    {
+        var lines = new List<string>();
+        foreach (StrainDef s in w.Content.StrainList)
+        {
+            int n = w.StrainCount(p, s.Tag);
+            if (n == 0) continue;
+            int sets = w.ActiveSetBonuses(p).Count(k => k.StartsWith(s.Id + "#", StringComparison.Ordinal));
+            SetBonusDef? next = s.Sets.FirstOrDefault(x => x.Count > n);
+            lines.Add($"{s.Display} {n}{new string('★', sets)}{(next != null ? $" → {next.Count}: {next.Description.TrimEnd('.')}" : "")}");
+        }
+        return lines;
+    }
+
+    private void BuildStrip(Xf t, World w, int p, Lay l)
+    {
+        for (int i = 0; i < w.SlotsShown(p); i++) WeaponTile(t, w, p, TileRect(l, i), i, false, false, [], l);
+        BuildStripLines(t, w, p, l);
+    }
+
+    private void BuildStripLines(Xf t, World w, int p, Lay l)
+    {
+        CanvasItem c = t.C;
+        float x = l.Pad, y = l.TileY + l.TileH + 8;
+        foreach (string slot in Ui.BodySlots)
+        {
+            if (w.ImplantIn(p, slot) is not string id) continue;
+            x += Ui.BodySlot(c, t.P(x, y), 28, slot) + 4;
+            string name = w.Content.Mutation(id).Display;
+            x += Ui.Text(c, t.P(x, y + 3), name.Length > 12 ? name.Split(' ')[0] : name, 22, Ui.Txt) + 14;
+        }
+        if (x == l.Pad) Ui.Text(c, t.P(x, y + 3), "No implants yet", 22, Ui.Off);
+        List<string> strains = StrainLines(w, p).Select(s => s.Split(" → ")[0]).ToList();
+        Ui.Text(c, t.P(l.Pad, y + 36), strains.Count > 0 ? "Strains  " + string.Join(" · ", strains) : "No strains yet", 22, strains.Count > 0 ? Ui.Txt : Ui.Off, null, l.Panel.Size.X - 2 * l.Pad);
+    }
+
+    // ---------------------------------------------------------------- hints
+
+    private void Hints(Xf t, World w, int p, Lay l, Panel s, Item? cur, bool kb)
+    {
+        CanvasItem c = t.C;
+        var items = new List<(string, string)>();
+        bool small = l.N >= 3;
+        switch (s.Modal)
+        {
+            case Modal.Replace: items.Add(("hold A", "Replace")); items.Add(("B", "Keep " + ReplaceOld(w, p, s))); break;
+            case Modal.Craft: items.Add(("hold A", s.CraftFuse ? "Fuse" : "Combine")); items.Add(("B", "Back")); break;
+            case Modal.Sheet: items.Add(("LB", "")); items.Add(("RB", "Page")); items.Add(("B", "Close")); break;
+            case Modal.Detail:
+                if (s.Target.Kind == Kind.ShopCard) { items.Add(("A", "Buy")); items.Add(("X", "Lock")); }
+                else if (s.Target.Kind == Kind.PickCard) items.Add(("A", "Pick"));
+                else if (s.Target.Kind == Kind.Tile) items.Add(("hold X", $"Sell +{w.SellValue(p, s.Target.Index)}"));
+                if (s.Pages > 1) items.Add(("RB", "Page"));
+                if (!small) items.Add(("View", "Build"));
+                items.Add(("B", "Close"));
+                break;
+            default:
+                if (cur is Item it)
+                    switch (it.Kind)
+                    {
+                        case Kind.PickCard: items.Add(("A", "Pick")); items.Add(("Y", "Details")); break;
+                        case Kind.PickReroll: case Kind.ShopReroll: items.Add(("A", "Reroll")); break;
+                        case Kind.ShopCard: items.Add(("A", "Buy")); items.Add(("X", "Lock")); items.Add(("Y", "Details")); break;
+                        case Kind.Tile: items.Add(("hold X", "Sell")); items.Add(("Y", "Details")); break;
+                        case Kind.Craft: items.Add(("A", "Preview")); break;
+                        case Kind.Ready: items.Add(w.IsReady(p) ? ("B", "Not ready") : ("A", "Ready")); items.Add(("Y", "Build")); break;
+                    }
+                if (!small) items.Add(("View", "Build"));
+                items.Add(("LB", ""));
+                items.Add(("RB", small ? "" : "Section"));
+                break;
+        }
+        var r = t.R(l.Pad, l.HintY, l.Panel.Size.X - 2 * l.Pad, l.HintH);
+        c.DrawLine(r.Position, new Vector2(r.End.X, r.Position.Y), Ui.Rule, 1);
+        // LB + RB render as one pair: "LB RB Section".
+        var merged = new List<(string, string)>();
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (items[i].Item1 == "LB" && i + 1 < items.Count && items[i + 1].Item1 == "RB")
+            {
+                merged.Add(("LB", ""));
+                merged.Add(("RB", items[i + 1].Item2));
+                i++;
+            }
+            else merged.Add(items[i]);
+        }
+        Ui.Hints(c, r.Position + new Vector2(0, 2), r.Size.Y - 2, merged.Select(m => (m.Item1, m.Item2)), kb, small ? 20 : 22, r.End.X - 40);
+    }
+
+    private static string ReplaceOld(World w, int p, Panel s)
+    {
+        if (w.CurrentOffer(p) is not PickOffer o || s.Target.Index >= o.Cards.Count) return "";
+        return w.ReplacedBy(p, o.Cards[s.Target.Index].Id) is string old ? w.Content.Mutation(old).Display : "";
+    }
+
+    // ---------------------------------------------------------------- modals
+
+    private void DrawModal(Xf t, World w, int p, Lay l, Panel s, bool kb)
+    {
+        CanvasItem c = t.C;
+        Rect2 r = t.R(l.Modal);
+        Ui.Box(c, r, Ui.ModalBg, Ui.PlayerColor(p), 2, 6);
+        (string title, Icon icon, string? price, string? element, List<Line> lines, bool hold) = ModalContent(w, p, s, l);
+        float x = r.Position.X + 16, y = r.Position.Y + 12;
+        int tfs = l.N == 1 ? 28 : 24;
+        if (icon != Icon.None) { Ui.Draw(c, icon, new Vector2(x, y + 2), tfs - 2, Ui.Txt); x += tfs + 6; }
+        float dotsW = 0;
+        // Paginate: wrap each line, fill pages to the modal height; page 1 holds what decides (lines come in that order).
+        float top = y + tfs + 14, bottom = r.End.Y - (hold ? 26 : 12);
+        var pages = new List<List<(Line L, string Text)>> { new() };
+        float yy = top;
+        foreach (Line ln in lines)
+        {
+            if (ln.Break && pages[^1].Count > 0) { pages.Add([]); yy = top; continue; }
+            if (ln.Break) continue;
+            int size = ln.Caps ? 20 : ln.Size;
+            float indent = ln.Icon != Icon.None || ln.Slot != null ? 30 : 0;
+            foreach (string part in Ui.Wrap(ln.Text, size, r.Size.X - 32 - indent, 3, ln.Bold || ln.Caps ? Ui.Bold : Ui.Body))
+            {
+                float h = size + (ln.Caps ? 14 : 8);
+                if (yy + h > bottom && pages[^1].Count > 0) { pages.Add([]); yy = top; }
+                pages[^1].Add((ln, part));
+                yy += h;
+            }
+        }
+        s.Pages = pages.Count;
+        s.Page = Math.Clamp(s.Page, 0, s.Pages - 1);
+        if (s.Pages > 1)
+        {
+            string dots = string.Join(" ", Enumerable.Range(0, s.Pages).Select(i => i == s.Page ? "●" : "○"));
+            dotsW = Ui.Width(dots, 18) + 16;
+            Ui.Text(c, new Vector2(r.End.X - dotsW, y + 6), dots, 18, Ui.Txt2);
+        }
+        float priceW = 0;
+        if (price != null)
+        {
+            priceW = Ui.Width(price, tfs, Ui.Bold) + 30;
+            Ui.Text(c, new Vector2(r.End.X - dotsW - priceW, y), price, tfs, Ui.Txt, Ui.Bold);
+            Ui.Draw(c, Icon.Coin, new Vector2(r.End.X - dotsW - priceW - 24, y + 4), 20, Ui.Txt);
+            priceW += 26;
+        }
+        if (element != null) { Ui.Element(c, element, new Vector2(r.End.X - dotsW - priceW - 30, y + 2), 24); priceW += 34; }
+        Ui.Text(c, new Vector2(x, y), title, tfs, Ui.Txt, Ui.Bold, r.End.X - dotsW - priceW - x - 8);
+        yy = top;
+        foreach ((Line ln, string text) in pages[s.Page])
+        {
+            int size = ln.Caps ? 20 : ln.Size;
+            float lx = r.Position.X + 16;
+            if (ln.Caps) { yy += 6; Ui.Text(c, new Vector2(lx, yy), text, 20, new Color("#A0A8B4"), Ui.Bold); yy += size + 8; continue; }
+            if (ln.Icon != Icon.None) Ui.Draw(c, ln.Icon, new Vector2(lx, yy + (size - 20) / 2f + 2), 20, ln.IconColor ?? ln.Color);
+            if (ln.Slot != null) Ui.BodySlot(c, new Vector2(lx + (ln.Icon != Icon.None ? 0 : 0), yy), size + 2, ln.Slot);
+            float indent = ln.Icon != Icon.None || ln.Slot != null ? 30 : 0;
+            Ui.Text(c, new Vector2(lx + indent, yy), text, size, ln.Color, ln.Bold ? Ui.Bold : null, r.Size.X - 32 - indent);
+            yy += size + 8;
+        }
+        if (s.Modal == Modal.Detail && l.N <= 2)
+        {
+            Ui.Text(c, new Vector2(r.Position.X - 22, r.GetCenter().Y - 14), "◀", 24, Ui.Txt2);
+            Ui.Text(c, new Vector2(r.End.X + 4, r.GetCenter().Y - 14), "▶", 24, Ui.Txt2);
+        }
+        if (hold)
+        {
+            float k = s.E.HeldFor(Btn.A) / MenuEdges.HoldSeconds;
+            Ui.Bar(c, new Rect2(r.Position.X + 16, r.End.Y - 20, r.Size.X - 32, 8), k, Colors.White);
+        }
+    }
+
+    private (string Title, Icon Icon, string? Price, string? Element, List<Line> Lines, bool Hold) ModalContent(World w, int p, Panel s, Lay l)
+    {
+        int fs = l.N == 1 ? 24 : 22;
+        var lines = new List<Line>();
+        Color tx = Ui.Txt, t2 = Ui.Txt2;
+        switch (s.Modal)
+        {
+            case Modal.Sheet: return ("BUILD SHEET", Icon.None, null, null, SheetLines(w, p, s, fs, l), false);
+            case Modal.Replace:
+            {
+                PickOffer o = w.CurrentOffer(p)!;
+                MutationDef nu = w.Content.Mutation(o.Cards[s.Target.Index].Id);
+                string oldId = w.ReplacedBy(p, nu.Id)!;
+                MutationDef old = w.Content.Mutation(oldId);
+                string S(MutationDef m) => w.Content.StrainForTag(m.Strain)?.Display ?? "";
+                lines.Add(new($"{old.Display} ({S(old)}) → {nu.Display} ({S(nu)})", fs, tx, Bold: true, Slot: nu.Slot));
+                lines.Add(new($"You lose: {old.Display}: {old.Description}", fs, tx));
+                foreach (string loss in w.ReplaceLosses(p, oldId).Skip(1)) lines.Add(new(Cap(loss), fs, tx, Icon: Icon.Ban));
+                int now = w.StrainCount(p, nu.Strain);
+                int next = now + 1 - (old.Strain == nu.Strain ? 1 : 0);
+                StrainDef? st = w.Content.StrainForTag(nu.Strain);
+                SetBonusDef? gained = st?.Sets.FirstOrDefault(x => now < x.Count && next >= x.Count);
+                lines.Add(new($"You gain: {S(nu)} {now} → {next}{(gained != null ? $" · {S(nu)} {gained.Count}-set ON: {gained.Description}" : "")}", fs, t2));
+                var (a, rm) = w.OfferModifiers(p, s.Target.Index);
+                foreach (string d in TopChanges(w.PreviewStats(p, a, rm), 6)) lines.Add(new(d, fs, d.StartsWith('▼') ? tx : t2));
+                return ($"REPLACE {Ui.SlotWord(nu.Slot)} IMPLANT?", Icon.Implant, null, null, lines, true);
+            }
+            case Modal.Craft:
+                return CraftContent(w, p, s, fs);
+            case Modal.Detail:
+                break;
+        }
+        Item it = s.Target;
+        switch (it.Kind)
+        {
+            case Kind.ShopCard when w.ShopOffers(p)[it.Index] is ShopOffer o:
+                if (o.Kind == ShopOfferKind.Item)
+                {
+                    ItemDef item = w.Content.Item(o.Id);
+                    lines.Add(new(item.Description, fs, tx));
+                    lines.Add(new(item.Unique ? "Permanent · unique (offered once)" : "Permanent · stacks if bought again", fs, t2));
+                    List<string> ch = TopChanges(w.PreviewStats(p, item.Modifiers), 8);
+                    if (ch.Count > 0) lines.Add(new("STATS", fs, t2, Caps: true));
+                    foreach (string d in ch) lines.Add(new(d, fs, tx));
+                    return (item.Display.ToUpperInvariant(), Icon.Item, o.Price.ToString(CultureInfo.InvariantCulture), null, lines, false);
+                }
+                return WeaponContent(w, p, o.Id, o.Tier, -1, o.Price, it.Index, fs, l);
+            case Kind.Tile when it.Index < w.WeaponCount(p):
+            {
+                WeaponSlot ws = w.WeaponAt(p, it.Index);
+                return WeaponContent(w, p, w.Content.WeaponList[ws.Weapon].Id, ws.Tier, it.Index, null, -1, fs, l);
+            }
+            case Kind.PickCard when w.CurrentOffer(p) is PickOffer po:
+            {
+                PickCard card = po.Cards[it.Index];
+                var (a, rm) = w.OfferModifiers(p, it.Index);
+                IReadOnlyList<StatChange> ch = w.PreviewStats(p, a, rm);
+                if (po.Kind == PickKind.Stat)
+                {
+                    lines.Add(new(BreakSections.Describe(w.Content, card), fs, tx, Bold: true));
+                    foreach (string d in TopChanges(ch, 8)) lines.Add(new(d, fs, tx));
+                    if (card.Id == w.Content.Stats.ByRole(StatRole.Armor)?.Id)
+                        lines.Add(new($"Armor cuts damage by armor ÷ (armor + {w.Content.Stats.DamageRules.ArmorConstant:0}).", fs, t2));
+                    return ("STAT", Icon.Stat, null, null, lines, false);
+                }
+                MutationDef m = w.Content.Mutation(card.Id);
+                bool implant = m.Kind == MutationKind.Implant;
+                lines.Add(new(m.Description, fs, tx));
+                if (implant) lines.Add(new($"{Ui.SlotWord(m.Slot)} implant · passive · a visible kit piece", fs, t2, Slot: m.Slot));
+                else lines.Add(new("Serum · stacks with copies", fs, t2, Icon: Icon.Serum));
+                StrainDef? st = w.Content.StrainForTag(m.Strain);
+                string? old = w.ReplacedBy(p, m.Id);
+                if (old != null)
+                {
+                    lines.Add(new($"Replaces {w.Content.Mutation(old).Display}:", fs, tx, Icon: Icon.Ban));
+                    foreach (string loss in w.ReplaceLosses(p, old).Skip(1)) lines.Add(new(Cap(loss), fs, tx));
+                }
+                if (st != null)
+                {
+                    int now = w.StrainCount(p, m.Strain), next = now + 1 - (old != null && w.Content.Mutation(old).Strain == m.Strain ? 1 : 0);
+                    lines.Add(new($"{st.Display} {now} → {next}", fs, tx, Bold: true));
+                    foreach (SetBonusDef set in st.Sets)
+                    {
+                        string state = now < set.Count && next >= set.Count ? "ON" : now >= set.Count ? "on" : "at " + set.Count;
+                        lines.Add(new($"{st.Display} {set.Count}-set ({state}): {set.Description}", fs, now < set.Count && next >= set.Count ? tx : t2, Icon: Icon.Star, IconColor: next >= set.Count ? tx : Ui.Off));
+                    }
+                }
+                List<string> deltas = TopChanges(ch, 8);
+                if (deltas.Count > 0) lines.Add(new("STATS", fs, t2, Caps: true));
+                foreach (string d in deltas) lines.Add(new(d, fs, tx));
+                return (m.Display.ToUpperInvariant(), implant ? Icon.Implant : Icon.Serum, null, null, lines, false);
+            }
+            case Kind.Craft:
+            {
+                List<CraftEntry> crafts = Crafts(w, p);
+                if (it.Index < crafts.Count) lines.Add(new(crafts[it.Index].Text, fs, tx));
+                return ("CRAFT", Icon.Chain, null, null, lines, false);
+            }
+        }
+        return ("", Icon.None, null, null, lines, false);
+    }
+
+    private (string, Icon, string?, string?, List<Line>, bool) WeaponContent(World w, int p, string id, int tier, int owned, int? price, int offerIndex, int fs, Lay l)
+    {
+        var lines = new List<Line>();
+        Color tx = Ui.Txt, t2 = Ui.Txt2;
+        WeaponDef wd = w.Content.Weapon(id);
+        WeaponPreview pv = w.PreviewWeapon(p, id, tier, owned);
+        string[] tags = owned >= 0 ? w.EffectiveTags(p, w.WeaponAt(p, owned).Weapon) : wd.Tags;
+        string? elem = tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
+        bool evolved = Ui.IsEvolved(wd.Tags);
+        if (wd.Description.Length > 0) lines.Add(new(wd.Description, fs, tx));
+        lines.Add(new($"{Delivery(wd)} · {wd.Stats.AttacksPerSecond:0.##}/s · range {wd.Stats.Range:0.#} m · {Family(wd)}", fs, t2));
+        string idle = Math.Abs(pv.IdleDps - pv.Dps) > 0.5f ? $" · idle ≈ {pv.IdleDps:0}" : "";
+        string best = pv.BestSameMode.Length > 0 ? $" · your best {Ui.ModeWord(tags).ToLowerInvariant()}: {pv.BestSameMode} ≈ {pv.BestSameModeDps:0}" : "";
+        lines.Add(new($"≈ {pv.Dps:0} DPS with your stats (est.){idle}{best}", fs, tx));
+        if (owned < 0)
+        {
+            int n = w.WeaponCount(p), max = w.WeaponSlotCount(p);
+            if (pv.CannotHold is string why) lines.Add(new(why, fs, tx, Icon: Icon.Ban));
+            else if (offerIndex >= 0 && w.BuyCombinesInto(p, offerIndex) >= 0) lines.Add(new($"Loadout full: buying combines into your {wd.Display} T{tier} → T{tier + 1} (free)", fs, tx, Bold: true));
+            else if (n >= max) lines.Add(new("Loadout full · sell first (hold X on a weapon)", fs, tx, Icon: Icon.Ban));
+            else
+            {
+                if (pv.TwinIndex >= 0) lines.Add(new($"You hold {wd.Display} T{tier} → combine to T{tier + 1} in LOADOUT (free)", fs, tx, Bold: true));
+                lines.Add(new($"▲ Weapons {n}/{max} → {n + 1}/{max}", fs, tx));
+            }
+        }
+        else
+        {
+            lines.Add(new($"Sell value +{w.SellValue(p, owned)}{(evolved ? " (as T3)" : "")}{(w.WeaponCount(p) == 1 ? " · your only weapon: can't sell" : "")}", fs, tx));
+            if (elem != null && !wd.Tags.Contains(elem)) lines.Add(new($"{Cap(elem[8..])} is a fill (from your character or a serum)", fs, t2));
+        }
+        if (pv.Links.Count > 0)
+        {
+            lines.Add(new("WITH YOUR BUILD", fs, t2, Caps: true));
+            foreach (BuildLink link in pv.Links)
+                lines.Add(new(link.Applies ? link.Display : $"{link.Display} · {link.Reason}", fs, link.Applies ? tx : t2, Icon: link.Applies ? Icon.Check : Icon.Ban));
+        }
+        if (pv.Partners.Count > 0 && !evolved)
+        {
+            lines.Add(new("FUSES WITH", fs, t2, Caps: true));
+            IReadOnlyCollection<string> known = KnownRecipes(w, p);
+            foreach (FusionPartner fp in pv.Partners)
+            {
+                WeaponDef res = w.Content.Weapon(fp.Recipe.Result), partner = w.Content.Weapon(fp.PartnerId);
+                if (fp.OwnedIndex >= 0)
+                {
+                    // Q-085: owning both parents names the result.
+                    lines.Add(new($"your {partner.Display} T{w.WeaponAt(p, fp.OwnedIndex).Tier} → {res.Display.ToUpperInvariant()} · {Ui.ModeWord(res.Tags)} · EVOLVED", fs, tx, Icon: Icon.Chain, Bold: true));
+                    lines.Add(new($"needs both T{w.Content.Shop.FusionMinTier}+ · fee {w.FusionFee(p)}", fs, t2));
+                }
+                else if (known.Contains(fp.Recipe.Id)) lines.Add(new($"{partner.Display} → {res.Display}", fs, t2, Icon: Icon.Chain));
+                else lines.Add(new($"{RecipeHints.Describe(partner)}", fs, t2, Icon: Icon.Chain));
+            }
+        }
+        lines.Add(new("TAGS", fs, t2, Caps: true));
+        lines.Add(new(string.Join(" · ", tags.Where(x => !x.StartsWith("tier:", StringComparison.Ordinal))), 20, t2));
+        string title = $"{Ui.ModeWord(tags)} · {wd.Display.ToUpperInvariant()} · {(evolved ? "EVOLVED" : "T" + tier)}";
+        return (title, Ui.ModeIcon(tags), price?.ToString(CultureInfo.InvariantCulture), elem, lines, false);
+    }
+
+    private (string, Icon, string?, string?, List<Line>, bool) CraftContent(World w, int p, Panel s, int fs)
+    {
+        var lines = new List<Line>();
+        Color tx = Ui.Txt, t2 = Ui.Txt2;
+        if (!s.CraftFuse)
+        {
+            CombinePreview cp = w.PreviewCombine(p, s.CraftA);
+            string name = w.Content.WeaponList[w.WeaponAt(p, s.CraftA).Weapon].Display;
+            lines.Add(new($"{name} T{cp.FromTier} → T{cp.ToTier}", fs + 2, tx, Bold: true));
+            lines.Add(new($"▲ Damage ×{cp.DamageRatio:0.##}", fs, tx));
+            lines.Add(new($"▲ Frees 1 slot: weapons {w.WeaponCount(p)}/{w.WeaponSlotCount(p)} → {w.WeaponCount(p) - 1}/{w.WeaponSlotCount(p)}", fs, tx));
+            lines.Add(new($"Sell value {cp.SellBefore} → {cp.SellAfter} · free", fs, t2));
+            if (cp.Blocked != null) lines.Add(new(cp.Blocked, fs, tx, Icon: Icon.Ban));
+            return ($"COMBINE · 2× {name}", Icon.Stat, null, null, lines, true);
+        }
+        FusePreview f = w.PreviewFuse(p, s.CraftA, s.CraftB)!;
+        WeaponDef res = w.Content.Weapon(f.ResultId);
+        string pa = w.Content.WeaponList[w.WeaponAt(p, s.CraftA).Weapon].Display, pb = w.Content.WeaponList[w.WeaponAt(p, s.CraftB).Weapon].Display;
+        string? elem = res.Tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
+        lines.Add(new($"→ {Ui.ModeWord(res.Tags)} · {res.Display.ToUpperInvariant()} · EVOLVED", fs + 2, tx, Bold: true, Icon: Ui.ModeIcon(res.Tags)));
+        if (res.Description.Length > 0) lines.Add(new(res.Description, fs, tx));
+        lines.Add(new(string.Join(" · ", res.Tags.Where(x => !x.StartsWith("tier:", StringComparison.Ordinal) && !x.StartsWith("mode:", StringComparison.Ordinal)).Select(x => x[(x.IndexOf(':') + 1)..])), fs, t2));
+        float dps = w.EstimateDps(p, f.ResultId, 1);
+        float bestParent = MathF.Max(w.EstimateDps(p, w.Content.WeaponList[w.WeaponAt(p, s.CraftA).Weapon].Id, w.WeaponAt(p, s.CraftA).Tier), w.EstimateDps(p, w.Content.WeaponList[w.WeaponAt(p, s.CraftB).Weapon].Id, w.WeaponAt(p, s.CraftB).Tier));
+        lines.Add(new($"≈ {dps:0} DPS (est.) · ×{dps / MathF.Max(1f, bestParent):0.#} your stronger parent", fs, tx));
+        if (f.Links.Count > 0) lines.Add(new("Your build: " + string.Join(" · ", f.Links.Select(x => x.Display + (x.Applies ? " ✓" : " ✗"))), fs, t2));
+        if (f.TagsDropped.Count > 0) lines.Add(new("Drops " + string.Join(", ", f.TagsDropped), fs, t2));
+        lines.Add(new($"Weapons {w.WeaponCount(p)}/{w.WeaponSlotCount(p)} → {w.WeaponCount(p) - 1}/{w.WeaponSlotCount(p)} · fee {f.Fee} · refund {f.Refund}", fs, tx));
+        lines.Add(new($"{w.Currency(p)} → {f.CurrencyAfter}", fs + 2, tx, Bold: true, Icon: Icon.Coin));
+        if (f.Blocked != null) lines.Add(new(f.Blocked, fs, tx, Icon: Icon.Ban));
+        lines.Add(new("Can't be undone · an Evolved weapon never fuses or combines again", fs, t2));
+        return ($"FUSE · {pa} + {pb}", Icon.Chain, null, elem, lines, true);
+    }
+
+    private List<Line> SheetLines(World w, int p, Panel s, int fs, Lay l)
+    {
+        var lines = new List<Line>();
+        Color tx = Ui.Txt, t2 = Ui.Txt2;
+        lines.Add(new("WEAPONS", fs, t2, Caps: true));
+        for (int i = 0; i < w.WeaponCount(p); i++)
+        {
+            WeaponSlot ws = w.WeaponAt(p, i);
+            string[] tags = w.EffectiveTags(p, ws.Weapon);
+            lines.Add(new($"{TileName(w, p, i)} · {Ui.ModeWord(tags).ToLowerInvariant()}{(w.WeaponElement(p, ws.Weapon) is ElementDef e ? " · " + e.Display : "")}", fs, tx, Icon: Ui.ModeIcon(tags)));
+        }
+        lines.Add(new("IMPLANTS", fs, t2, Caps: true));
+        foreach (string slot in Ui.BodySlots)
+        {
+            string? id = w.ImplantIn(p, slot);
+            lines.Add(id != null
+                ? new($"{w.Content.Mutation(id).Display} · {w.Content.StrainForTag(w.Content.Mutation(id).Strain)?.Display}: {w.Content.Mutation(id).Description}", fs, tx, Slot: slot)
+                : new("— empty", fs, Ui.Off, Slot: slot));
+        }
+        lines.Add(new("STRAINS", fs, t2, Caps: true));
+        List<string> strains = StrainLines(w, p);
+        if (strains.Count == 0) lines.Add(new("None yet", fs, Ui.Off));
+        foreach (string st in strains) lines.Add(new(st, fs, st.Contains('★') ? tx : t2));
+        IReadOnlyList<string> items = w.Items(p);
+        if (items.Count > 0)
+        {
+            lines.Add(new("ITEMS", fs, t2, Caps: true));
+            foreach (var g in items.GroupBy(x => x)) lines.Add(new($"{w.Content.Item(g.Key).Display}{(g.Count() > 1 ? " ×" + g.Count() : "")}", fs, tx));
+        }
+        lines.Add(new("", fs, tx, Break: true));
+        // Stats pages: the registry in its groups; rows the focused card changes show before → after.
+        IReadOnlyList<StatChange>? changes = s.Target.Rect.Size != Vector2.Zero ? FocusedChanges(w, p, s, s.Target) : null;
+        foreach (var group in w.Content.Stats.All.Where(x => x.Group.Length > 0 || true).GroupBy(x => x.Group.Length > 0 ? x.Group : "Other"))
+        {
+            lines.Add(new(group.Key.ToUpperInvariant(), fs, t2, Caps: true));
+            foreach (StatDef st in group.OrderBy(x => x.Order))
+            {
+                StatChange? ch = changes?.Where(c => c.Stat.Id == st.Id && c.Changed).Cast<StatChange?>().FirstOrDefault();
+                string value = ch is StatChange sc ? $"{BreakSections.Format(st, sc.Before)} → {BreakSections.Format(st, sc.After)} {(sc.After > sc.Before ? "▲" : "▼")}" : BreakSections.Format(st, w.PlayerStat(p, st).Value);
+                lines.Add(new($"{st.Display}   {value}", fs, ch != null ? tx : t2, Bold: ch != null));
+            }
+        }
+        return lines;
+    }
+
+    private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+
+    private static string Delivery(WeaponDef wd) =>
+        wd.Tags.FirstOrDefault(x => x.StartsWith("delivery:", StringComparison.Ordinal))?[9..] ?? "projectile";
+
+    private static string Family(WeaponDef wd) =>
+        string.Join("+", wd.Tags.Where(x => x.StartsWith("family:", StringComparison.Ordinal)).Select(x => x[7..]));
+
+    private static bool IsEvolved(World w, int weapon) => Ui.IsEvolved(w.Content.WeaponList[weapon].Tags);
+}
+
+internal static class WorldUiExtensions
+{
+    /// <summary>Weapon tiles to draw: the character's slot count (4 in the slice).</summary>
+    public static int SlotsShown(this World w, int p) => Math.Max(w.WeaponSlotCount(p), w.WeaponCount(p));
+}

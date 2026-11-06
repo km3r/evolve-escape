@@ -24,6 +24,19 @@ public sealed class GodotInput
     /// <summary>While true (debug console open), the keyboard and mouse player gets no input.</summary>
     public bool KeyboardSuppressed { get; set; }
 
+    /// <summary>The character select screen joins and leaves devices itself (ui-ux §6); Poll then only tracks hotplug.</summary>
+    public bool ManualJoin { get; set; }
+
+    /// <summary>Every device that could join: connected pads, then the keyboard.</summary>
+    public IEnumerable<DeviceId> Devices
+    {
+        get
+        {
+            foreach (int pad in _knownPads) yield return DeviceId.Pad(pad);
+            yield return DeviceId.KeyboardMouse;
+        }
+    }
+
     public GodotInput()
     {
         foreach (int pad in Input.GetConnectedJoypads()) _knownPads.Add(pad);
@@ -42,6 +55,7 @@ public sealed class GodotInput
         _knownPads.UnionWith(now);
 
         bool startPressed = false;
+        if (ManualJoin) return false;
         foreach (int pad in now)
         {
             var id = DeviceId.Pad(pad);
@@ -68,79 +82,7 @@ public sealed class GodotInput
 
     public void Gather(PlayerCommand[] commands) => Router.Gather(Read, commands);
 
-    private readonly (bool L, bool R, bool Ok, bool Back)[] _menuPrev = new (bool, bool, bool, bool)[SimConstants.MaxPlayers];
-
-    /// <summary>
-    /// Menu presses for a joined slot this frame (character select): left/right (d-pad, left stick, A/D or arrows),
-    /// confirm (A / Enter) and back (B / Backspace / Escape). Edges only, so holding a direction moves once.
-    /// </summary>
-    public (int Move, bool Confirm, bool Back) MenuEdges(int slot)
-    {
-        DeviceId? device = Router.DeviceInSlot(slot);
-        if (device is not DeviceId id) return (0, false, false);
-        bool l, r, ok, back;
-        if (id.Kind == DeviceKind.Pad)
-        {
-            float x = Input.GetJoyAxis(id.Index, JoyAxis.LeftX);
-            l = Input.IsJoyButtonPressed(id.Index, JoyButton.DpadLeft) || x < -0.6f;
-            r = Input.IsJoyButtonPressed(id.Index, JoyButton.DpadRight) || x > 0.6f;
-            ok = Input.IsJoyButtonPressed(id.Index, JoyButton.A);
-            back = Input.IsJoyButtonPressed(id.Index, JoyButton.B);
-        }
-        else
-        {
-            bool k = !KeyboardSuppressed;
-            l = k && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left));
-            r = k && (Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.Right));
-            ok = k && Input.IsPhysicalKeyPressed(Key.Enter);
-            back = k && (Input.IsPhysicalKeyPressed(Key.Backspace) || Input.IsPhysicalKeyPressed(Key.Escape));
-        }
-        var p = _menuPrev[slot];
-        _menuPrev[slot] = (l, r, ok, back);
-        return ((r && !p.R ? 1 : 0) - (l && !p.L ? 1 : 0), ok && !p.Ok, back && !p.Back);
-    }
-
-    private readonly (bool U, bool D, bool Ok, bool Back, bool Alt, bool Detail)[] _navPrev = new (bool, bool, bool, bool, bool, bool)[SimConstants.MaxPlayers];
-
-    /// <summary>
-    /// Vertical menu presses for a joined slot (break panels, M2): up/down (d-pad, left stick, W/S or arrows), confirm
-    /// (A / Enter), back (B / Backspace) and alt (X / L: lock a shop card). Edges only. Separate edge state from <see cref="MenuEdges"/>.
-    /// </summary>
-    public (int Y, bool Confirm, bool Back, bool Alt, bool Detail) MenuNav(int slot)
-    {
-        DeviceId? device = Router.DeviceInSlot(slot);
-        if (device is not DeviceId id) return (0, false, false, false, false);
-        bool u, d, ok, back, alt, detail;
-        if (id.Kind == DeviceKind.Pad)
-        {
-            float y = Input.GetJoyAxis(id.Index, JoyAxis.LeftY);
-            u = Input.IsJoyButtonPressed(id.Index, JoyButton.DpadUp) || y < -0.6f;
-            d = Input.IsJoyButtonPressed(id.Index, JoyButton.DpadDown) || y > 0.6f;
-            ok = Input.IsJoyButtonPressed(id.Index, JoyButton.A);
-            back = Input.IsJoyButtonPressed(id.Index, JoyButton.B);
-            alt = Input.IsJoyButtonPressed(id.Index, JoyButton.X);
-            detail = Input.IsJoyButtonPressed(id.Index, JoyButton.Y);
-        }
-        else
-        {
-            bool k = !KeyboardSuppressed;
-            alt = k && Input.IsPhysicalKeyPressed(Key.L);
-            detail = k && Input.IsPhysicalKeyPressed(Key.Tab);
-            u = k && (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up));
-            d = k && (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down));
-            ok = k && Input.IsPhysicalKeyPressed(Key.Enter);
-            back = k && Input.IsPhysicalKeyPressed(Key.Backspace);
-        }
-        var p = _navPrev[slot];
-        _navPrev[slot] = (u, d, ok, back, alt, detail);
-        return ((d && !p.D ? 1 : 0) - (u && !p.U ? 1 : 0), ok && !p.Ok, back && !p.Back, alt && !p.Alt, detail && !p.Detail);
-    }
-
-    /// <summary>Treat the menu keys as held now, so the press that opened a menu doesn't also act inside it.</summary>
-    public void SwallowMenuPresses()
-    {
-        for (int s = 0; s < SimConstants.MaxPlayers; s++) MenuEdges(s);
-    }
+    // Menu input for the break and select screens lives in Ui/MenuInput.cs (MenuButtons + MenuEdges).
 
     private DeviceState Read(DeviceId id)
     {

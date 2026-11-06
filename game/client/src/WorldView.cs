@@ -37,6 +37,17 @@ public sealed class WorldView
     private int _enemyCap, _projCap;
     private readonly MeshInstance3D[] _players = new MeshInstance3D[SimConstants.MaxPlayers];
     private readonly MeshInstance3D[,] _weapons = new MeshInstance3D[SimConstants.MaxPlayers, 8];
+    // Weapon readiness on the model (ui-ux §4, user 2026-11-06: no HUD for it): an additive glow on each held weapon.
+    private readonly StandardMaterial3D[,] _readyGlow = new StandardMaterial3D[SimConstants.MaxPlayers, 8];
+    private readonly float[,] _cycle = new float[SimConstants.MaxPlayers, 8];
+    private readonly float[,] _prevCooldown = new float[SimConstants.MaxPlayers, 8];
+    private readonly double[,] _glintUntil = new double[SimConstants.MaxPlayers, 8];
+
+    /// <summary>The old heat arc at the feet; the HUD's character gauge under the HP bar replaces it (ui-ux §4 budget).</summary>
+    public bool ShowHeatArc { get; set; }
+
+    /// <summary>A player's body centre in the world this frame (interpolated), for in-world HUD anchors.</summary>
+    public Vector3 PlayerPosition(int p) => _players[p].Position;
     private readonly StandardMaterial3D[] _weaponMats;
     private readonly bool[] _weaponHeld;
     private readonly bool[] _weaponAimed;
@@ -947,7 +958,8 @@ public sealed class WorldView
             var (x, y) = w.Position(p);
             bool isOut = w.IsOut(p);
             body.Position = new Vector3(Lerp(px, x, a), isOut ? 0.2f : BodyCentre, -Lerp(py, y, a));
-            RenderHeatArc(w, p, new Vector3(body.Position.X, 0.02f, body.Position.Z));
+            if (ShowHeatArc) RenderHeatArc(w, p, new Vector3(body.Position.X, 0.02f, body.Position.Z));
+            else HideHeatArc(p);
             // Flattened while out; stretched and see-through-ish while dashing (greybox dash read).
             body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : w.IsDashing(p) ? new Vector3(0.8f, 0.85f, 1.4f) : Vector3.One;
             body.Transparency = w.IFrames(p) > 0 ? 0.35f : 0f;
@@ -1037,8 +1049,40 @@ public sealed class WorldView
                 }
                 m.Position = pos;
                 if (dir.LengthSquared() > 1e-6f) m.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up) * fix;
+                m.MaterialOverlay = _weaponHeld[slot.Weapon] ? ReadinessGlow(w, p, i, slot) : null;
             }
         }
+    }
+
+    /// <summary>
+    /// Readiness on a held weapon (ui-ux §4 table): dim while cooling and brightening as it readies, steady when ready with
+    /// a short glint at the moment it becomes ready (6 frames), low in auto fallback. Brightness and motion, not hue: the
+    /// glow takes the weapon's element core colour (white when it has none).
+    /// </summary>
+    private StandardMaterial3D ReadinessGlow(World w, int p, int i, WeaponSlot slot)
+    {
+        StandardMaterial3D mat = _readyGlow[p, i] ??= new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        };
+        float cd = slot.Cooldown;
+        if (cd > _prevCooldown[p, i] + 0.5f) _cycle[p, i] = cd; // just fired: this is the cycle length
+        bool ready = cd <= 0.01f;
+        if (ready && _prevCooldown[p, i] > 0.01f) _glintUntil[p, i] = _time + 6.0 / 60.0;
+        _prevCooldown[p, i] = cd;
+        float share = _cycle[p, i] > 0f ? 1f - Math.Clamp(cd / _cycle[p, i], 0f, 1f) : 1f;
+        float glow = w.Aim(p) == AimState.Fallback ? 0.08f : ready ? 0.35f : 0.05f + 0.2f * share;
+        if (_time < _glintUntil[p, i]) glow = 0.9f;
+        Color core = _weaponCore[slot.Weapon];
+        mat.AlbedoColor = new Color(core.R * glow, core.G * glow, core.B * glow, 1f);
+        return mat;
+    }
+
+    private void HideHeatArc(int p)
+    {
+        if (_heatArc[p] is MeshInstance3D[] segs) foreach (MeshInstance3D s in segs) s.Visible = false;
     }
 
     private void RenderEnemies(World w, float a)

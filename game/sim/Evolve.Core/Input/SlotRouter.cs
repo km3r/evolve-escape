@@ -84,7 +84,27 @@ public sealed class SlotRouter
         _slots[slot] = null;
         _connected[slot] = false;
         Note($"P{slot + 1} ({device}) left");
+        if (CompactOnLeave) Compact();
         return true;
+    }
+
+    /// <summary>
+    /// Character select (ui-ux §6.9): when a player leaves while joining, later players move down one slot at once, so
+    /// the colour seen in select is the colour played. Off by default (the slot just frees until <see cref="Start"/>).
+    /// </summary>
+    public bool CompactOnLeave { get; set; }
+
+    private void Compact()
+    {
+        var joined = new List<DeviceId>();
+        foreach (DeviceId? d in _slots) if (d != null) joined.Add(d.Value);
+        Array.Clear(_slots);
+        Array.Clear(_connected);
+        for (int i = 0; i < joined.Count; i++)
+        {
+            _slots[i] = joined[i];
+            _connected[i] = true;
+        }
     }
 
     /// <summary>Lock the player count and start the run. Needs at least one player.</summary>
@@ -115,6 +135,7 @@ public sealed class SlotRouter
             _slots[slot] = null;
             _connected[slot] = false;
             Note($"{device} unplugged; P{slot + 1} freed");
+            if (CompactOnLeave) Compact();
             return;
         }
         _connected[slot] = false;

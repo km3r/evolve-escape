@@ -117,4 +117,20 @@ public class InputTests
         Assert.Equal(PlayerCommand.None, commands[1]);
         Assert.Equal(PlayerCommand.None, commands[2]);
     }
+
+    [Fact]
+    public void CompactOnLeave_MovesLaterPlayersDown_WhileJoining()
+    {
+        var r = new SlotRouter { CompactOnLeave = true };
+        r.TryJoin(Pad0);
+        r.TryJoin(Pad1);
+        r.TryJoin(Pad2);
+        Assert.True(r.Leave(Pad0));
+        Assert.Equal(Pad1, r.DeviceInSlot(0));
+        Assert.Equal(Pad2, r.DeviceInSlot(1));
+        Assert.Null(r.DeviceInSlot(2));
+        r.DeviceDisconnected(Pad1);
+        Assert.Equal(Pad2, r.DeviceInSlot(0));
+        Assert.Equal(1, r.JoinedCount);
+    }
 }

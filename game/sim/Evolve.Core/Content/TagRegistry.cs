@@ -10,14 +10,22 @@ namespace Evolve.Core.Content;
 public sealed class TagRegistry
 {
     private readonly Dictionary<string, HashSet<string>> _values = new();
+    private readonly Dictionary<string, List<string>> _ordered = new();
 
     public IEnumerable<string> Namespaces => _values.Keys.OrderBy(k => k, System.StringComparer.Ordinal);
 
     internal void Add(string ns, string value)
     {
         if (!_values.TryGetValue(ns, out HashSet<string>? set)) _values[ns] = set = new HashSet<string>();
-        set.Add(value);
+        if (set.Add(value))
+        {
+            if (!_ordered.TryGetValue(ns, out List<string>? list)) _ordered[ns] = list = [];
+            list.Add(value);
+        }
     }
+
+    /// <summary>A namespace's values in pack order (UIs list them, e.g. the implant body slots).</summary>
+    public IReadOnlyList<string> Values(string ns) => _ordered.TryGetValue(ns, out List<string>? list) ? list : [];
 
     public bool HasNamespace(string ns) => _values.ContainsKey(ns);
 

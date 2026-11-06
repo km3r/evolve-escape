@@ -1,6 +1,6 @@
 # UI / UX
 
-Status: Proposed · Owner: ui-ux-designer · Last updated: 2026-11-06
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-06
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -659,3 +659,9 @@ Filed as 2026-11-06 Review notes in `docs/art/style-guide.md`: (first note) Taun
 | (Build peek: not answered) | kept as a proposal, open as Q-087 |
 | "Lets also do a UI design work for the character select/player add." | new §6.1–6.10 (+ §6.12 build list); select layout and launch/difficulty authority sent to game-director |
 - **User, 2026-11-06:** "yeah shared roster better, A option for start run, B for peek". Q-089 (a): §6.2 shared roster + 4 fixed columns, decided. Q-090 (a): §6.1/§6.5/§6.7 auto-launch after all ready with a cancelable ~3 s countdown that names the difficulty ("Starting on HARD in 3 · Ⓑ cancels", game-director's addition, adopted); any player edits run setup via Start. Q-087 (b): no build peek in M2, Pause › Builds only; spec removed from §4, View/Tab unused in waves (§3), parked in Open/TBD.
+
+### 2026-11-06 main session (implementation, branch `claude/m2-ui-design-7f1adf`)
+- **Built** in `game/client/src/Ui/` (code-drawn, 1280×800 design space): §5 break at 1–4P (tabs, cards, d-pad grid, detail modals with pages and ◀▶ neighbours, build sheet, replace and craft previews with hold-A, hold-X sell, nudge banner + strip, 3P shared quadrant, ready-while-acting); §4 in-wave (corner panels at 22 px, in-world HP bar with lag chunk and low-HP pulse, heat gauge under it replacing the feet arc, one recap chip per player, 1P build strip, readiness glow on held weapons as a placeholder for art); §6 select (shared roster, corner brackets, columns, live join/leave with compaction, countdown naming the difficulty, run setup with NORMAL only, details and controls modals).
+- **Sim:** `PreviewWeapon` (DPS estimate labelled est.: base × tier × damage pool × rate × expected crit; no area, pierce or statuses), `PreviewCombine`, `PreviewFuse` (fee, refund, net, blocked reason), `BuildLinks`, reroll refused when every card is locked (G06), `SelectState`, `SlotRouter.CompactOnLeave`. Data: `elements.json` `glyph`; the tag registry keeps value order (body slots).
+- **Not built yet:** mouse in menus (keys and pads only), 150% text focus layout and text scale, the HUD settings (build strip, HP bars, recap), select disconnect hold (a pad unplugged in select leaves at once), idle-pad prompt, title and main menu, unlock conditions (M4), model turntables (drawn stand-ins), chimes, the launching beat, the hard cap. Client constants to move to data: low HP 30%, holds 0.5 s / 0.6 s, launch 3 s.
+

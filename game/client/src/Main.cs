@@ -38,19 +38,24 @@ namespace Evolve.Client;
 /// </summary>
 public partial class Main : Node3D
 {
-    private enum Mode { Joining, Select, Playing, Demo, Replay, Crowd, Bench }
+    private enum Mode { Joining, Playing, Demo, Replay, Crowd, Bench }
 
     private readonly PlayerCommand[] _commands = new PlayerCommand[SimConstants.MaxPlayers];
     private ContentSet _content = null!;
     private Mode _mode;
     private RunSession? _session;
-    private BreakPanels _breaks = null!;
+    private Ui.BreakScreen _breaks = null!;
+    private int _demoPlayers = 1;
+    private string[] _uiKeys = [];
     private string? _runId;
     private World? _replayWorld;
     private World? _crowdWorld;
     private string[] _loadout = [];
     private string[] _characters = []; // picks per slot (character select or --character)
-    private Evolve.Core.Runs.CharacterSelect? _select;
+    private Ui.SelectScreen? _select;
+    private int _fakePads;
+    private string[] _selectKeys = [];
+    private string? _cliCharacter;
     private string[] _consoleLines = [];
     private string? _arenaId;
     private string? _waveId;
@@ -62,7 +67,7 @@ public partial class Main : Node3D
     private Label _objective = null!;
     private DebugOverlay _overlay = null!;
     private ConsoleView _console = null!;
-    private PlayerPanels _panels = null!;
+    private Ui.WaveHud _panels = null!;
     private ulong _runSeed = 1;
     private bool _prevRestart;
     private BenchRecorder? _bench;
@@ -88,6 +93,7 @@ public partial class Main : Node3D
             return;
         }
         _content = load.Content!;
+        Ui.Ui.Content = _content;
 
         if (Array.IndexOf(args, "--selftest") >= 0)
         {
@@ -108,12 +114,14 @@ public partial class Main : Node3D
         _input.Router.AimDeadzone = _content.Combat.AimDeadzone;
         _hud = Hud.Create(this);
         _objective = Hud.CreateObjective(this);
-        _hud.Position = new Vector2(64, 104); // below the P1 corner panel (two lines since M2)
-        _panels = new PlayerPanels(this);
-        _breaks = new BreakPanels(this);
+        _hud.Position = new Vector2(64, 230); // dev text, below the P1 corner panel and its build strip
+        _panels = new Ui.WaveHud(this, _view);
+        _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot) };
         LoadProfile();
-        _breaks.Sections.Add(BreakSections.Picks);
-        _breaks.Sections.Add(BreakSections.Shop);
+        _fakePads = Arg(args, "--fake-pads") is string fp ? Math.Clamp(int.Parse(fp, CultureInfo.InvariantCulture), 0, 4) : 0; // virtual joined pads (agents)
+        _selectKeys = Args(args, "--select-keys"); // "1:right A": scripted select presses per player
+        _uiKeys = Args(args, "--ui-keys"); // "1:RB Y": scripted break presses per player (agents' screenshots)
+        if (Arg(args, "--demo-players") is string dp) _demoPlayers = Math.Clamp(int.Parse(dp, CultureInfo.InvariantCulture), 1, 4);
         _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);
         _console = new ConsoleView(this, RunConsole);
         _viewportRid = GetViewport().GetViewportRid();
@@ -153,7 +161,8 @@ public partial class Main : Node3D
                 GetTree().Quit(2);
                 return;
             }
-            _characters = [character]; // P1's character; joined play skips select
+            _characters = [character]; // P1's character in the demo; in joined play it overrides P1's pick
+            _cliCharacter = character;
         }
         _loadout = Args(args, "--weapon"); // repeatable: P1's starting loadout, up to 4
         foreach (string weapon in _loadout)
@@ -175,7 +184,7 @@ public partial class Main : Node3D
         if (replayPath != null) StartReplay(replayPath);
         else if (Array.IndexOf(args, "--bench") >= 0) StartBench(args);
         else if (Array.IndexOf(args, "--crowd") >= 0) StartCrowd();
-        else if (Array.IndexOf(args, "--demo") >= 0) StartRun(1, Mode.Demo);
+        else if (Array.IndexOf(args, "--demo") >= 0) StartRun(_demoPlayers, Mode.Demo);
         else _mode = Mode.Joining;
 
         GD.Print($"Evolve | runtime {RuntimeInformation.FrameworkDescription} | {RenderingServer.GetVideoAdapterName()} | content {_content.Fingerprint} | {_mode}");
@@ -191,23 +200,7 @@ public partial class Main : Node3D
 
         if (_mode == Mode.Joining)
         {
-            if (_input.Poll() && _input.Router.Start())
-            {
-                if (_characters.Length > 0 || _content.CharacterList.Count == 0) StartRun(_input.Router.JoinedCount, Mode.Playing);
-                else
-                {
-                    _select = new Evolve.Core.Runs.CharacterSelect(_content, _input.Router.JoinedCount);
-                    _input.SwallowMenuPresses(); // the Enter that started must not also confirm
-                    _mode = Mode.Select;
-                }
-            }
-            UpdateHud();
-            MaybeScreenshot();
-            return;
-        }
-        if (_mode == Mode.Select)
-        {
-            UpdateSelect();
+            UpdateSelect(delta);
             UpdateHud();
             MaybeScreenshot();
             return;
@@ -242,9 +235,12 @@ public partial class Main : Node3D
         _view.Render(world, (float)(_accumulator / SimConstants.TickSeconds), (float)delta);
         double uploadMs = System.Diagnostics.Stopwatch.GetElapsedTime(r0).TotalMilliseconds;
         _overlay.Update(world);
-        _panels.Update(world);
+        _panels.Update(world, delta);
         UpdateBreak(delta);
         UpdateHud();
+        bool breakOpen = _breaks.Visible; // the break panels replace the corner HUD (ui-ux §5.1)
+        _hud.Visible = _objective.Visible = !breakOpen;
+        _panels.Visible = !breakOpen;
         MaybeScreenshot();
 
         if (_bench != null)
@@ -268,7 +264,7 @@ public partial class Main : Node3D
         var loaded = Evolve.Core.Profile.ProfileStore.Load(_profilePath, _content);
         _profile = loaded.Profile;
         foreach (string notice in loaded.Notices) GD.Print("profile: " + notice);
-        BreakSections.Discovered.UnionWith(_profile.DiscoveredRecipes);
+        _breaks.Discovered.UnionWith(_profile.DiscoveredRecipes);
     }
 
     /// <summary>A fusion discovers its recipe for good (presentation-only meta, saved at once).</summary>
@@ -277,8 +273,8 @@ public partial class Main : Node3D
         foreach (SimEvent e in w.Events)
         {
             if (e.Type != SimEventType.Fused) continue;
-            if (Evolve.Core.Runs.RecipeHints.MadeBy(_content, _content.WeaponList[e.EntityId].Id) is not RecipeDef r || !BreakSections.Discovered.Add(r.Id)) continue;
-            _profile = _profile with { DiscoveredRecipes = [.. BreakSections.Discovered.OrderBy(x => x, StringComparer.Ordinal)] };
+            if (Evolve.Core.Runs.RecipeHints.MadeBy(_content, _content.WeaponList[e.EntityId].Id) is not RecipeDef r || !_breaks.Discovered.Add(r.Id)) continue;
+            _profile = _profile with { DiscoveredRecipes = [.. _breaks.Discovered.OrderBy(x => x, StringComparer.Ordinal)] };
             if (_mode != Mode.Demo) Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile);
         }
     }
@@ -287,9 +283,17 @@ public partial class Main : Node3D
     private void UpdateBreak(double delta)
     {
         if (_session == null) return;
-        if (_mode == Mode.Demo && _session.World.Run?.BreakTicks > 4 * SimConstants.TickRate) BotBreak.Act(_session); // 4 s so screenshots see the panel
-        _breaks.Update(_session.World, delta, slot => _mode == Mode.Demo ? (0, false, false, false, false) : _input.MenuNav(slot), c => _session.Act(c));
+        bool scripted = _uiKeys.Length > 0;
+        if (_mode == Mode.Demo && !scripted && _session.World.Run?.BreakTicks > 4 * SimConstants.TickRate) BotBreak.Act(_session); // 4 s so screenshots see the panel
+        if (_session.World.InBreak && !_breaks.Visible)
+            foreach (string keys in _uiKeys) // "<player>:<keys>", once per break
+                if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _breaks.Script(who - 1, keys[(at + 1)..]);
+        _breaks.Update(_session.World, delta, MenuButtonsFor, c => _session.Act(c));
     }
+
+    /// <summary>Held menu buttons for a slot's device (none in the scripted demo or for an empty slot).</summary>
+    private Ui.MenuButtons MenuButtonsFor(int slot) =>
+        _mode != Mode.Demo && _input.Router.DeviceInSlot(slot) is Evolve.Core.Input.DeviceId d ? Ui.MenuButtons.Read(d, _input.KeyboardSuppressed) : default;
 
     /// <summary>Solo (and for now co-op): the run ends when everyone is out or the wave is over.</summary>
     private bool RunOver(out string why)
@@ -362,20 +366,29 @@ public partial class Main : Node3D
         GetTree().Quit(0);
     }
 
-    /// <summary>Character select: each joined player moves, confirms, or backs out; the run starts when all are ready.</summary>
-    private void UpdateSelect()
+    /// <summary>
+    /// Title-less join + character select on one screen (ui-ux §6): free devices join with A / Enter, the run starts by
+    /// itself after the countdown once everyone joined is ready (Q-090). The player count locks there (Q-053).
+    /// </summary>
+    private void UpdateSelect(double delta)
     {
-        _input.Poll();
-        for (int slot = 0; slot < _select!.Players; slot++)
+        if (_select == null)
         {
-            (int move, bool confirm, bool back) = _input.MenuEdges(slot);
-            _select.Move(slot, move);
-            if (confirm) _select.Confirm(slot);
-            if (back) _select.Back(slot);
+            _input.ManualJoin = true;
+            _select = new Ui.SelectScreen(this, _content, _input.Router);
+            for (int i = 0; i < _fakePads; i++) _select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
+            foreach (string keys in _selectKeys)
+                if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _select.Script(who - 1, keys[(at + 1)..]);
         }
-        if (!_select.AllReady) return;
-        _characters = _select.Picks;
+        _input.Poll(); // hotplug only (ManualJoin)
+        _select.KeyboardSuppressed = _input.KeyboardSuppressed;
+        if (!_select.Update(delta, _input.Devices)) return;
+        _characters = _select.State.Picks;
+        if (_cliCharacter != null) _characters[0] = _cliCharacter;
+        _select.Close();
         _select = null;
+        _input.ManualJoin = false;
+        _input.Router.Start();
         StartRun(_input.Router.JoinedCount, Mode.Playing);
     }
 
@@ -389,7 +402,8 @@ public partial class Main : Node3D
             PlayerCount = players,
             // With characters, each starts with its own weapons (--weapon still overrides P1's loadout).
             PlayerWeapons = picked ? [] : Enumerable.Repeat("weapon/security-smg", players).ToArray(),
-            PlayerCharacters = _characters,
+            // --character sets P1 only: extra demo players get the same one (joined play has a pick per player).
+            PlayerCharacters = picked ? Enumerable.Range(0, players).Select(i => _characters[Math.Min(i, _characters.Length - 1)]).ToArray() : [],
             PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
         };
@@ -488,18 +502,7 @@ public partial class Main : Node3D
         SlotRouter r = _input?.Router ?? new SlotRouter();
         switch (_mode)
         {
-            case Mode.Joining:
-                sb.AppendLine("JOIN: press A (controller) or Enter (keyboard). Back / Backspace to leave.");
-                sb.AppendLine($"Start (controller) or Enter again (keyboard) to begin with {r.JoinedCount} player(s).");
-                break;
-            case Mode.Select:
-                sb.AppendLine("CHARACTER SELECT   left/right: choose   A / Enter: ready   B / Backspace: change");
-                for (int p = 0; p < _select!.Players; p++)
-                {
-                    Evolve.Core.Content.CharacterDef c = _select.Current(p);
-                    sb.AppendLine($"P{p + 1}  < {c.Display} >  [{c.Role}]{(_select.IsReady(p) ? "  READY" : "")}");
-                    sb.AppendLine($"     {c.Rule}");
-                }
+            case Mode.Joining: // the select screen draws everything
                 break;
             case Mode.Playing:
                 if (r.Paused) sb.AppendLine("PAUSED: a controller disconnected. Reconnect it to continue.");
@@ -518,7 +521,7 @@ public partial class Main : Node3D
                 sb.AppendLine($"REPLAY tick {_replayWorld?.Tick}/{_replayEnd}");
                 break;
         }
-        if (_mode is Mode.Joining or Mode.Playing)
+        if (_mode == Mode.Playing && r.Paused)
         {
             for (int i = 0; i < SimConstants.MaxPlayers; i++)
             {
@@ -540,6 +543,11 @@ public partial class Main : Node3D
         Error err = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
         GD.Print($"screenshot {(err == Error.Ok ? "saved" : "FAILED " + err)}: {_screenshotPath}");
         _screenshotPath = null;
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--quit") >= 0) // agents: one screenshot, then exit
+        {
+            _stopped = true;
+            GetTree().Quit(0);
+        }
     }
 
     public override void _ExitTree()
@@ -586,9 +594,45 @@ public partial class Main : Node3D
             if (e.Model != null && shipped.MeshFor(e.Id) != null) models.Add(e.Id);
         bool modelsOk = shipped.Warnings.Count == 0;
         GD.Print($"{(modelsOk ? "PASS" : "FAIL")}  presentation: {models.Count} model(s) load ({string.Join(", ", models)}){(modelsOk ? "" : "; " + string.Join("; ", shipped.Warnings))}");
-        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk;
+        bool uiOk = SelfTestUi(content);
+        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && uiOk;
         GD.Print(ok ? "SELFTEST PASS" : "SELFTEST FAIL");
         return ok ? 0 : 1;
+    }
+
+    /// <summary>
+    /// The break screen builds every section, card, modal and craft preview at 1–4 players, and select runs join →
+    /// ready → launch (ui-ux §5–§6). Drawing isn't covered: the self-test runs no frames.
+    /// </summary>
+    private bool SelfTestUi(ContentSet content)
+    {
+        try
+        {
+            int checks = 0;
+            for (int n = 1; n <= 4; n++)
+            {
+                var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/test-3" });
+                foreach (string line in new[] { "give currency 300", "give weapon railgun 1 2", "give weapon tesla-coil 1 2", "give weapon security-smg 1", "give mutation hydra-gland 1", "level", "level", "wave win" })
+                    s.Console(line);
+                var screen = new Ui.BreakScreen(this);
+                checks += screen.Exercise(s.World, c => s.Act(c));
+            }
+            var router = new SlotRouter();
+            var select = new Ui.SelectScreen(this, content, router);
+            for (int i = 0; i < 4; i++) select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
+            for (int i = 0; i < 4; i++) select.Script(i, "right A");
+            bool launched = false;
+            for (int f = 0; f < 600 && !launched; f++) launched = select.Update(1.0 / 60.0, []);
+            select.Close();
+            bool ok = checks > 50 && launched && select.State.Picks.Length == 4;
+            GD.Print($"{(ok ? "PASS" : "FAIL")}  ui: break screen {checks} checks at 1–4P; select joined 4, readied and launched ({string.Join(", ", select.State.Picks)})");
+            return ok;
+        }
+        catch (Exception e)
+        {
+            GD.Print($"FAIL  ui: {e}");
+            return false;
+        }
     }
 
     /// <summary>The instanced renderer shows exactly what the sim holds (M0 Issue 10).</summary>
