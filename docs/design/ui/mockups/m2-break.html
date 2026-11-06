@@ -169,7 +169,7 @@ canvas.arena{position:absolute;left:0;top:0;width:1280px;height:800px}
   <header class="scene-head">
     <div class="eyebrow">Evolve · M2 build-craft + character select · ui-ux pass 2026-11-06 (revision 2) · Status: Proposed</div>
     <h1>Break screen mockups</h1>
-    <p>The between-wave screen, the in-wave build info and character select at 1–4 players, drawn at 1280×800 (Steam Deck) with the pixel sizes from <code>docs/design/ui-ux.md</code> §4–§6. This revision follows your review: detail modals instead of scrolling text, the Evolved name shown, a minimal recap, body-slot icons, readiness on the character, in-world HP bars, and a new character select. Content is real M2 content; DPS estimates, stat values and unlock conditions are examples. Yellow tags mark the questions still open.</p>
+    <p>The between-wave screen, the in-wave build info and character select at 1–4 players, drawn at 1280×800 (Steam Deck) with the pixel sizes from <code>docs/design/ui-ux.md</code> §4–§6. This revision follows your review: detail modals instead of scrolling text, the Evolved name shown, a minimal recap, body-slot icons, readiness on the character, in-world HP bars, and a new character select. Content is real M2 content; DPS estimates, stat values and unlock conditions are examples. Yellow tags mark where a decision shows.</p>
   </header>
 
   <div class="tabs" role="tablist" id="tabs" aria-label="Mockup state"></div>
@@ -182,14 +182,21 @@ canvas.arena{position:absolute;left:0;top:0;width:1280px;height:800px}
   <ul class="notes" id="notes"></ul>
 
   <section class="sec">
-    <h2>Still open</h2>
-    <p>In <code>docs/open-questions.md</code>, each with a recommendation.</p>
-    <div class="qs">
-      <div class="q"><div class="id">Q-089</div><h3>Character select layout</h3><p>A: one shared roster with four fixed player columns; each player's cursor is a corner bracket in their colour. B: a carousel in each column (today's text select). C: quadrants, each with its own roster.</p><p class="rec"><b>Recommended: A.</b> It scales to ~20 characters, nothing moves when someone joins, and the team's picks sit side by side.</p></div>
-      <div class="q"><div class="id">Q-090</div><h3>Who starts the run</h3><p>A: the run starts by itself once everyone is ready, after a 3-second countdown anyone can cancel; any player can change difficulty with Start, and every change shows on screen. B: P1 hosts, sets difficulty and presses Start. C: a separate difficulty step or vote after everyone is ready.</p><p class="rec"><b>Recommended: A.</b> Fastest to start and restart (pillar 5).</p></div>
-      <div class="q"><div class="id">Q-087</div><h3>Build peek during waves</h3><p>A: hold View / Tab to grow your corner panel into a build card. B: none in M2; Pause › Builds only.</p><p class="rec"><b>Game director recommends B</b>, adding the peek only if playtests ask for it. The designer prefers A. Not drawn here.</p></div>
-    </div>
-    <p>Decided from your review (Q-083 to Q-086, Q-088): the break buttons, tabs with detail modals, the Evolved name shown, a minimal recap, icons for body slots, readiness on the character, and an HP bar on every character.</p>
+    <h2>Your decisions so far</h2>
+    <p>Recorded in <code>docs/open-questions.md</code> (2026-11-06). No UI questions are open.</p>
+    <div class="tablewrap"><table class="asks">
+      <thead><tr><th>ID</th><th>Decided</th></tr></thead>
+      <tbody>
+        <tr><td>Q-083</td><td>Break buttons: A/B/X/Y = Confirm / Back / Alt / Detail, LB/RB switch sections, Ready is the last section.</td></tr>
+        <tr><td>Q-084</td><td>Tabs stay; extra shop info and the stat sheet open in a detail modal instead of scrolling text.</td></tr>
+        <tr><td>Q-085</td><td>Owning both parents shows the Evolved weapon's name, mode and preview.</td></tr>
+        <tr><td>Q-086</td><td>The wave-intro recap stays, very minimal.</td></tr>
+        <tr><td>Q-087</td><td>No build peek during waves in M2; Pause › Builds only. Revisit if playtests ask.</td></tr>
+        <tr><td>Q-088</td><td>Body-slot icons instead of H/A/T/L; weapon readiness on the character; an HP bar on every character; a character select design.</td></tr>
+        <tr><td>Q-089</td><td>Character select: one shared roster with four fixed player columns.</td></tr>
+        <tr><td>Q-090</td><td>The run starts by itself 3 s after everyone is ready; anyone can cancel; any player changes difficulty with Start, and the countdown names it.</td></tr>
+      </tbody>
+    </table></div>
   </section>
 
   <section class="sec">
@@ -577,7 +584,7 @@ const scenes=[
   ['HP bars stay small','Full HP shows no bar (P3), low HP pulses (P2, 22%), out shows the revive marker (P4). The bar replaces nothing: the budget is ring · HP bar · character gauge.'],
   ['Readiness','P1\'s Railgun is fully charged: all three segments lit and a muzzle glint. P2\'s Coilgun hand part is ready: its coils light up. Orbiting auto weapons get no cue.'],
   ['Recap priority','At most one chip per player: a set turning OFF beats a new Evolved weapon, which beats a set turning ON. P2 lost Myo 2 last break; P3 fused a Coilgun.'],
-  ['Build peek (Q-087)','Still open: hold View to see your build mid-wave, or Pause › Builds only. Not drawn.'],
+  ['No build peek (Q-087)','Decided: nothing extra during waves in M2. The full build is in Pause › Builds, one page per player.'],
  ],
  render(){
   let s='';
@@ -601,7 +608,7 @@ const scenes=[
  sub:'The screen looks the same at every player count, because the count changes live: free columns invite others to join. Press A on a free pad (or Enter) to join from right here.',
  bg:'select',
  notes:[
-  ['One screen, no Start (Q-090)','The run starts by itself 3 s after everyone joined is ready; B cancels. At 1P, A again skips the countdown.'],
+  ['One screen, no Start (Q-090)','The run starts by itself 3 s after everyone joined is ready, and the countdown names the difficulty: "Starting on NORMAL in 3 · Ⓑ cancels". At 1P, A again skips it.'],
   ['Roster cursors (Q-089)','Each player\'s cursor is a corner bracket in their colour and shape, at a fixed corner per slot, so four players on one tile never overlap.'],
   ['Column','Shape, device, model, name, role, stat changes, the rule in one line, starting weapon and strain lean. Y opens Details (pages); X opens that player\'s own controls.'],
   ['Locked characters','Shown as dark silhouettes with 🔒 in the roster; hovering one shows the unlock challenge and your best progress.'],
@@ -612,7 +619,7 @@ const scenes=[
   s+=roster([{p:1,i:0}]);
   s+=column(1,{ch:'baseline',dev:'Steam Deck',ready:false,hints:padH(false)});
   s+=column(2,undefined)+column(3,undefined)+column(4,undefined);
-  s+=label(316,108,'Q-089: shared roster + columns');
+  s+=label(316,108,'Q-089 decided: shared roster');
   return {html:s};
  }},
 
@@ -654,7 +661,7 @@ const scenes=[
   s+=column(2,{ch:'bulwark',dev:'PS5 pad',ready:false,hints:padH(false)});
   s+=column(3,{ch:'overclocked',dev:'Keyboard',ready:false,hints:[[sh('Tab'),'Details'],[sh('L'),'Controls']]});
   s+=column(4,null);
-  s+=label(800,108,'Q-090: any player edits the run');
+  s+=label(800,108,'Q-090 decided: any player edits the run');
   return {html:s};
  }},
 ];

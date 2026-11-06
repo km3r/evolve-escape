@@ -74,7 +74,7 @@ Tank shield · Damage crosshair · Support cross in a circle · Control spiral �
 | Interact | **LB** | E |
 | Reserved | **RB** | RMB |
 | Pause | Start / Menu (any player) | Esc |
-| Build peek (**open, Q-087**) | hold **View** | hold Tab |
+| View | **unused in waves** (no build peek in M2, Q-087 decided) | Tab unused |
 | Revive | stand on the marker, no button | same |
 - Hints never show RB or A in combat. Interactables show "LB"/"E" in the player's color only while in range.
 - Per-player options (Q-043): remap everything, hold/toggle for RT and LMB, deadzones, aim assist. One KBM player max (assumption).
@@ -141,8 +141,7 @@ Builds only change in the break, so waves show build state **once, at the wave i
 | Hybrids | readiness on the model (above) | same | art cues §10 |
 | Element fills | none (projectile cores show elements, art §6) | none | break tiles (§2) |
 | Set-bonus triggers (Myo 3 shockwave, Cryo 3 Brittle) | world VFX only (§10) | same | — |
-| **Build peek** (**open, Q-087**; game-director recommends shipping M2 without it) | if adopted: hold View / Tab grows the corner panel into a read-only Build sheet page 1 (§5.4) at ≤ 25% × 25% of screen in its own corner; release closes; no pause | same, per player, own corner | — |
-| **Pause › Builds** | the Build sheet (§5.4) at full size | each player's sheet in their half/quadrant; each pages their own with LB/RB | — |
+| **Pause › Builds** (the only full build view in waves; no build peek, Q-087 decided) | the Build sheet (§5.4) at full size | each player's sheet in their half/quadrant; each pages their own with LB/RB | — |
 - Settings: *Build strip* Auto (1P on, 2P+ off) / On / Off · *Wave-intro recap* On / Off (global).
 
 ### Revive (M5; Q-055, Q-038, Q-054)
@@ -432,10 +431,10 @@ boot ─► TITLE "Press any button"  (any device; that device becomes P1)
                    join early: chips "▲ P2 joined" along the bottom)
      ─► CHARACTER SELECT  joined players have columns; free devices press Ⓐ / Enter to join
                           each player browses ─► Ⓐ ready      shared: run bar (difficulty) via Start
-     ─► every joined player ready ─► "Starting in 3 · Ⓑ cancels" ─► player count locks (Q-053) ─► run
+     ─► every joined player ready ─► "Starting on NORMAL in 3 · Ⓑ cancels" ─► player count locks (Q-053) ─► run
 results ─► Ⓐ "Same team again" ─► select with everyone still joined, last characters hovered, not ready
 ```
-- **Nobody presses "start".** The run launches when every joined player (≥ 1) is ready, after a countdown (data `selectLaunchSeconds`, 2–4 s; proposal 3). Any un-ready, join, leave, disconnect or run-setup change cancels it. **1P:** A again during the countdown starts at once. 2P+: no skip (so a friend can still grab a pad). Major choice sent to game-director (proposed Q-090).
+- **Nobody presses "start"** (Q-090, decided). The run launches when every joined player (≥ 1) is ready, after a countdown (data `selectLaunchSeconds`, 2–4 s; proposal 3) that **names the difficulty**: "Starting on HARD in 3 · Ⓑ cancels" (+ "A2" when ascension > 0), so a last-second change can't slip past anyone. Any un-ready, join, leave, disconnect or run-setup change cancels it. **1P:** A again during the countdown starts at once. 2P+: no skip (so a friend can still grab a pad).
 - **"All ready"** = every joined slot is ✔ (a held, disconnected slot counts as not ready).
 - **Steam Deck:** the built-in controls are one pad with Deck glyphs; whoever presses first at the title is P1 (on a Deck, usually the built-in controls). External pads join as P2–P4. Touch screen unused (assumption).
 
@@ -465,11 +464,11 @@ Example: P1 (Deck built-in) ready as Baseline · P2 (pad) browsing Bulwark · P3
 (Keyboard joined, so P4's prompt drops the "keyboard: Enter or click" line.)
 | Region | Box at 800p | Shared? | Content |
 |---|---|---|---|
-| **Top strip** | x 38–1242, y 24–72 | shared | title 36 px left · ready list (shapes ✔/…) + "waiting on …" or "Starting in 3 · Ⓑ cancels" 26–30 px center · **run bar** "◈ NORMAL · ≡ Run setup" 26 px right |
+| **Top strip** | x 38–1242, y 24–72 | shared | title 36 px left · ready list (shapes ✔/…) + "waiting on …" or "Starting on NORMAL in 3 · Ⓑ cancels" 26–30 px center · **run bar** "◈ NORMAL · ≡ Run setup" 26 px right |
 | Help line | y 72–104 | shared | only while run setup is open: one line about the focused option, 22 px |
 | **Roster** | centered, y 112–312 | shared | ≤ 9 characters: one row of 120 px tiles, 12 px gaps (slice: 4 + random = 648 px wide, y 132–252) · 10–20 (launch): two rows of 96 px tiles, 8 px gaps (≤ 1032 px) |
 | **Player columns** | 4 × 295 × 456, x 38 / 341 / 644 / 947, y 320–776 | one per slot, **fixed positions** | §6.4 |
-- Geometry never moves when someone joins or leaves (columns are slots), so nobody's reading jumps. 1P sees three join columns: that's the invitation (pillar 5). Shared roster + fixed columns vs per-player carousels: sent to game-director (proposed Q-089).
+- Geometry never moves when someone joins or leaves (columns are slots), so nobody's reading jumps. 1P sees three join columns: that's the invitation (pillar 5). Shared roster + 4 fixed columns (Q-089, decided; not per-player carousels).
 
 ### 6.3 Roster and cursors
 - Tile: portrait (or live model render), role icon 26 px bottom-left, no name (the column shows it). Locked: dark silhouette + 🔒, role icon still shown. **Random** tile "?" last.
@@ -497,7 +496,7 @@ Example: P1 (Deck built-in) ready as Baseline · P2 (pad) browsing Bulwark · P3
 |---|---|---|
 | **Details** | Y | 1 Overview: name, role, bio line, full rule, "difficulty to play" · 2 Stats: every modifier as base → this character ("Armor 0 → 6 ▲") + weapon slots · 3 Starting kit: weapon (behaviour, mode, element, tags), exclusive mutation (`{slot}` icon + card text), offer leans · 4 (locked only) Unlock: condition, progress, how |
 | **Controls** (per player, Q-043) | X | 1 Aim & fire: aim assist Off/Low/Default/High, Pad fire mode (stick fires / trigger fires), deadzone · 2 Holds: RT focus hold/toggle, hold-to-confirm hold/press twice, vibration · 3 Remap: action list, A then press the new input. Values change with ←/→, apply live |
-| **Run setup** (shared) | Start / Esc, any joined player | not a column modal: the run bar in the top strip opens inline in that player's color + shape: [Main menu (hold Ⓐ)] [Difficulty ◀ NORMAL ▶] [Ascension ◀ 0 ▶ (once unlocked)]; LB/RB move between fields, ←/→ change, B / Start close; help line under the strip. One editor at a time (others: toast "● P1 is editing"). Each change: toast "▲ P2 set HARD" 3 s, cancels a countdown; ready players stay ready. Defaults to last used. Major choice sent to game-director (proposed Q-090) |
+| **Run setup** (shared) | Start / Esc, any joined player | not a column modal: the run bar in the top strip opens inline in that player's color + shape: [Main menu (hold Ⓐ)] [Difficulty ◀ NORMAL ▶] [Ascension ◀ 0 ▶ (once unlocked)]; LB/RB move between fields, ←/→ change, B / Start close; help line under the strip. One editor at a time (others: toast "● P1 is editing"). Each change: toast "▲ P2 set HARD" 3 s, cancels a countdown; ready players stay ready. Defaults to last used. Any joined player may edit (Q-090, decided) |
 - Ready players may open Details and Controls (they stay ready). If the countdown ends with a modal open, it closes; Controls changes are already saved.
 - Per-player settings persistence: saved per controller (device GUID) in the profile; KBM has one set; a new pad starts from defaults (assumption; tech-architect confirms).
 
@@ -529,7 +528,7 @@ Example: P1 (Deck built-in) ready as Baseline · P2 (pad) browsing Bulwark · P3
 | Screen state | Strip | Enter | Exit |
 |---|---|---|---|
 | Waiting | ready list + "waiting on …" | any not-ready slot | all ready → Launching |
-| Launching | "Starting in 3 · Ⓑ cancels" (30 px), tick per second (audio) with the number as its visual | all joined ready | un-ready / join / leave / disconnect / setup change → Waiting · 0 → run (count locks) |
+| Launching | "Starting on NORMAL in 3 · Ⓑ cancels" (30 px; names the current difficulty), tick per second (audio) with the number as its visual | all joined ready | un-ready / join / leave / disconnect / setup change → Waiting · 0 → run (count locks) |
 
 ### 6.8 By player count
 | Players | Notes |
@@ -630,7 +629,7 @@ Filed as 2026-11-06 Review notes in `docs/art/style-guide.md`: (first note) Taun
 - HP bar default (Auto vs Always) at 1P (playtest).
 - Live model renders vs pre-rendered portraits in select (tech, Deck perf).
 - Unlock-by-research inside select or only in RESEARCH (§6.4).
-- Open for the user: Q-087 build peek; select layout and launch/difficulty authority (sent to game-director as new entries).
+- Build peek in waves (hold View / Tab): later, if playtests ask (Q-087).
 
 ## Review notes
 
@@ -659,3 +658,4 @@ Filed as 2026-11-06 Review notes in `docs/art/style-guide.md`: (first note) Taun
 | "Character should get a health bar as well." | §4 in-world HP bar (42 × 8 px at 48 px height, player-color outline, Auto visibility, low/out/revive states); corner keeps the number |
 | (Build peek: not answered) | kept as a proposal, open as Q-087 |
 | "Lets also do a UI design work for the character select/player add." | new §6.1–6.10 (+ §6.12 build list); select layout and launch/difficulty authority sent to game-director |
+- **User, 2026-11-06:** "yeah shared roster better, A option for start run, B for peek". Q-089 (a): §6.2 shared roster + 4 fixed columns, decided. Q-090 (a): §6.1/§6.5/§6.7 auto-launch after all ready with a cancelable ~3 s countdown that names the difficulty ("Starting on HARD in 3 · Ⓑ cancels", game-director's addition, adopted); any player edits run setup via Start. Q-087 (b): no build peek in M2, Pause › Builds only; spec removed from §4, View/Tab unused in waves (§3), parked in Open/TBD.
