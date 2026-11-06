@@ -583,6 +583,12 @@ All tagged `tier:evolved`; budget = family·delivery·element·mode. Every recip
 
 ## Review notes
 
+### 2026-11-06 qa-lead (M2 QA plan, `docs/qa/test-plans/m2-build-craft.md`)
+- **G08:** Cryo-Lattice's cooldown is "20 f per weapon"; built per weapon ID, so two copies share it (your 2026-11-06 note). Proposal: per weapon copy (owner + loadout slot), the same key as the BUG-0002 zone fix. Please make §1 "Effect cooldown" say which.
+- Targeting Eye: "focus dies with the target". Please add that a despawned or off-screen focus target reverts autos the same tick and a new enemy never inherits it (TP-M2-76).
+- Wave-end clearing of effect cooldowns, timed buffs and the focus target is raised as G03 in `core-loop.md` notes.
+- The "not built yet" list from your note is in `docs/qa/known-issues.md` for the playtest.
+
 ### 2026-11-06 main session → systems-designer: §10.5 as built (pending engine pieces, commits 89c516b…c7e087a)
 Every §10.5 item is in the sim with tests. Where the build differs from the spec names, please fold it into §1/§10 when convenient:
 - `verb/spawn-area` is `verb/area-damage` (params `perLevel`, `perStat`, `share`, `excludeTarget`, `statusStacks`, `knockback`, `proc`, `react`); friendly patches/clouds are `verb/spawn-zone`.

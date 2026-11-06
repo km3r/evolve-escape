@@ -126,3 +126,4 @@ Team stats (Support power, Threat) stay in solo: both have solo values (`charact
 
 ## Review notes
 - **2026-11-05 (user, on approval):** keep this economy as the starting point, and build an **economy simulator** for balancing it, as part of an expanded balance simulator: drop rate (currency and XP per kill, pickups) vs growth rate (prices, inflation, reroll curves, XP curve), run over whole simulated runs once all the M2 pieces are in, with tooling that analyzes the data (income per wave, levels per wave, what a player can afford and when). Tracked as M2 Issue 18 (`docs/plan/issues/m2-build-craft.md`); balance-analyst owns the analysis.
+- **2026-11-06 qa-lead (M2 QA plan, `docs/qa/test-plans/m2-build-craft.md`):** G06: a shop reroll with all 4 cards locked charges the price and changes nothing. Proposal: reject with "all cards locked", no charge. Also G02 (twin buy with a full loadout, in `progression.md` notes) changes what a full loadout can buy.

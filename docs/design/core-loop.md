@@ -147,3 +147,8 @@ Currency and XP per kill (and player-count scaling) · per wave type · shop pri
 **Revision 2026-11-03:** resolved ~35 min budget (Q-050), break flow with queued picks, nudge and hard cap (Q-051), per-kill scaling (Q-052), locked player count and unplug pause (Q-053), solo second wind and split charge cost (Q-054), stand-on-marker revive (Q-055), wave-end order, "everyone exits", out players vs Hold/Escape, soft limit shrinks rewards, mini-boss fixed slot; still open: branch dominance check (balance), all numbers, permanent player leave mid-run (user question).
 
 **Revision 2026-11-04 (M1 QA gaps G18, G19):** added the same-tick order (objective before wipe before hard limit; ties go to the players) and what stops at wave end (projectiles, deployables, DoTs, the event queue incl. carry-over are cleared with no effect; dash, vent and heat reset). Routine calls inside Q-011/Q-063, so no open question.
+
+### 2026-11-06 qa-lead (M2 QA plan, `docs/qa/test-plans/m2-build-craft.md`)
+- **G01 (user decision):** the build force-readies the last player when the 2P+ nudge ends; Q-051 and "The break" say it never forces (BUG-0003). Proposal: fix the build; the optional hard cap stays the only forcing rule.
+- **G03:** "What stops at wave end" doesn't list effect cooldowns (`cooldownFrames`: Myo 3, Cryo-Lattice), timed self-buffs (Reactive Plating) or the Targeting Eye focus. The sim tick keeps running in the break, so they expire on break wall time and a fast ready carries them into the next wave. Proposal: clear them with the dash reset.
+- **G05:** can a ready player still buy, pick or fuse? The build allows it and they stay ready; unspecified. Proposal: allowed, stays ready; the wave starts on the first tick everyone is ready.

@@ -272,3 +272,8 @@ Handshake for every trade: **initiator picks action → target → amount/weapon
 - `hybrid` badge; highlight recipe-completing offers; implant-replace confirm shows a lost set bonus; damage numbers "own only" at 3–4P.
 - Near-character widget cap; mouse cursor confined to its quadrant; vote when nobody votes; disconnect during a vote or trade.
 - **Revision 2026-11-03:** resolved between-wave order + nudge/1P ready/hard cap, vote no-votes and disconnect rules, trade handshake + team-buy split, revive marker/charges/second wind, Q-055 layout and Q-056 KBM, palette/shape coding, mode badges incl. `hybrid`, recipe highlight, implant-replace confirm, stat-detail toggle, widget budget, damage-number defaults, flexible slots, unplug pause, sim preview API; still open: final palette (art), slot range and short-share team buys (systems), revive channel details (combat), on-device size tests.
+
+### 2026-11-06 qa-lead (M2 QA plan, `docs/qa/test-plans/m2-build-craft.md`)
+- Weapon, combine and fusion offers still have no preview (Issue 14 "not yet"); the M2 playtest will ask about it. The fuse entry should show fee and refund (G07).
+- If actions after ready stay allowed (G05, `core-loop.md` notes), the panel should show "ready" while the player keeps shopping.
+- Check: with the debug console open, Enter must not also confirm the highlighted break entry (matrix R19).

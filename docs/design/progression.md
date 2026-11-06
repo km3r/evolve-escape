@@ -183,3 +183,8 @@ Each weapon has 2–3 partners, so ≈1.25× as many recipes as base weapons. Wi
 **Revision 2026-11-04 (M2 Issue 1):** added §7a: the slice's 4 strains, 20 mutations, 10 items and 6 Evolved specs, plus the M2 economy proposal (`content/economy-m2.md`), all Proposed and registered in `interactions.md` §10. Napalm Lance guard: proposal to measure against both parents at **T4** (highest bar); per-slot wording still TBD for balance. Cryoflare Beacon deployable cap left TBD for combat-designer.
 
 **Revision 2026-11-04:** Napalm Lance gets its registration guard (≥ 1.3× the Acid Sprayer + Incinerator pair per slot, since the pair already self-Combusts; `interactions.md` §8) plus its upper-bound guards; TBD on "per slot" vs "pair total" wording for balance-analyst.
+
+### 2026-11-06 qa-lead (M2 QA plan, `docs/qa/test-plans/m2-build-craft.md`)
+- **G02 (user decision):** M2 Issue 10 says buying a duplicate when a combine is possible offers the combine; the build rejects the buy with "no free weapon slot (sell one first)" when the loadout is full. Options: (a) buy auto-combines into the held twin (Brotato-like), (b) a prompt "buy and combine?", (c) keep sell-first. Proposal: (a).
+- **G04:** max-HP gains and current HP. Riot Vest's spec raises current HP on purchase; the build doesn't (BUG-0004), and stat-card / mutation gains are unspecified. Proposal: every gain from a pick or purchase raises current HP by the gain; only the §3.4 implant-replace path clamps.
+- **G07:** the fusion fee is paid before the refund, so a player short of the fee can't fuse even if the refund would cover it. Proposal: keep it; the fuse entry shows fee and refund.
