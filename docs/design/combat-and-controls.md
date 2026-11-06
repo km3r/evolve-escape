@@ -211,3 +211,8 @@ Feedback language (element looks and sounds, own-hit vs ally-hit cues) is shared
 - **G11:** do enemy bullets pass through a dashing player, or are they destroyed?
 - **G12:** the contact repeat delay (crawler.md assumes 30 f per enemy per player) and a player-side cap across sources.
 - **G25:** is a dash input during cooldown buffered or dropped?
+
+### 2026-11-06 ui-ux-designer (user direction on the M2 mockups; `ui-ux.md` §4)
+- The user said "Weapon ready status should just be visual on the character." The UI no longer plans a HUD aimed arc or cooldown segments; this doc never described one, so nothing here is wrong. Readiness now lives on the model (asks in `docs/art/style-guide.md` Review notes): charge fill + ready glint (Railgun), dim-while-cooling (Cryo Grenade, Flare Pistol), low emissive in **Fallback**, hybrid hand-part glow. The owner-color aim line (Aiming) stays the aim-state cue.
+- Please confirm, per slice aimed/hybrid weapon, which readiness state it has (charge vs cooldown vs none), and that the G08 "charge lost when grace ends" reads from the model alone (strip drains at once, no glint).
+- Also new: an in-world HP bar above each character (42 × 8 px at 48 px player height, Auto = hidden at full HP); it doesn't change any combat rule.

@@ -1,3 +1,7 @@
 # Screen specs
 
 One file per screen (HUD, shop, character select, pause, results). Owner: ui-ux-designer.
+
+Until a screen is Approved its spec lives in `docs/design/ui-ux.md`: in-wave HUD §4, break and detail modals §5, title / join / character select §6.
+
+- `mockups/m2-break.html` (2026-11-06, revision 2): break, in-wave and character select mockups matching §4–§6; published privately at https://claude.ai/artifact/9hhLCTKTqBboqgvjTupcug
