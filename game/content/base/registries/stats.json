@@ -21,6 +21,10 @@
     { "id": "stat/crit-multiplier", "display": "Crit damage", "format": "multiplier", "default": 1.5, "min": 1, "max": 10, "group": "offense", "order": 27, "role": "critMultiplier" },
     { "id": "stat/element-stacks", "display": "Element stacks", "format": "flat", "default": 0, "min": 0, "max": 10, "group": "offense", "order": 29, "role": "elementStacks" },
     { "id": "stat/freeze-duration", "display": "Freeze duration", "format": "percent", "default": 0, "min": -0.5, "max": 1, "group": "offense", "order": 29, "role": "freezeDuration" },
+    { "id": "stat/chain-jumps", "display": "Chain jumps", "format": "flat", "default": 0, "min": 0, "max": 3, "group": "offense", "order": 29, "role": "chainJumps" },
+    { "id": "stat/chain-radius", "display": "Chain reach", "format": "flat", "default": 0, "min": 0, "max": 5, "group": "offense", "order": 29, "role": "chainRadius" },
+    { "id": "stat/chain-damage", "display": "Chain damage", "format": "percent", "default": 0, "min": 0, "max": 1, "group": "offense", "order": 29, "role": "chainDamage" },
+    { "id": "stat/chain-can-react", "display": "Chains react", "format": "flat", "default": 0, "min": 0, "max": 1, "group": "offense", "order": 29, "role": "chainCanReact" },
     { "id": "stat/range", "display": "Range", "format": "percent", "default": 0, "min": -0.5, "max": 3, "group": "offense", "order": 28, "role": "range" },
 
     { "id": "stat/move-speed", "display": "Move speed", "format": "percent", "default": 0, "min": -0.5, "max": 1, "group": "utility", "order": 30, "role": "moveSpeed" },

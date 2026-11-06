@@ -6,7 +6,21 @@
     {
       "count": 2,
       "description": "Aimed weapons deal +15% damage while you aim them.",
-      "pending": true
+      "modifiers": [
+        {
+          "stat": "stat/damage",
+          "op": "increased",
+          "value": 0.15,
+          "filter": {
+            "all": [
+              "mode:aimed"
+            ]
+          },
+          "when": {
+            "aimed": true
+          }
+        }
+      ]
     },
     {
       "count": 3,

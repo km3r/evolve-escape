@@ -30,7 +30,7 @@ public sealed partial class World
         MutationDef m = _content.Mutation(mutationId);
         if (ReplacedBy(slot, mutationId) is string old) RemoveMutation(slot, old);
         _mutations[slot].Add(m.Id);
-        _modifiers[slot].AddRange(m.Modifiers);
+        AddModifiers(slot, m.Modifiers);
         _itemEffects[slot].AddRange(_content.MutationEffects(m.Id));
         if (m.Fill != null)
         {

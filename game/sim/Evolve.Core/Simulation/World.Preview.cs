@@ -21,9 +21,11 @@ public sealed partial class World
     /// <summary>Every stat before → after adding <paramref name="added"/> and removing <paramref name="removed"/>.</summary>
     public IReadOnlyList<StatChange> PreviewStats(int slot, IEnumerable<ModifierDef> added, IEnumerable<ModifierDef>? removed = null)
     {
+        // Conditional modifiers count only if their condition holds right now (as they would once taken).
         var after = new List<ModifierDef>(_modifiers[slot]);
         if (removed != null) foreach (ModifierDef m in removed) after.Remove(m);
-        after.AddRange(added);
+        foreach (ModifierDef m in added)
+            if (m.When == null || Holds(slot, m.When)) after.Add(m);
         IReadOnlyCollection<string> tags = WeaponTags(slot, 0);
         var changes = new List<StatChange>();
         foreach (StatDef stat in _content.Stats.All)

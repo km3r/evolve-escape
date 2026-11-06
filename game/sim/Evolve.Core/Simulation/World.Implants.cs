@@ -63,7 +63,7 @@ public sealed partial class World
     {
         if (!_mutations[slot].Remove(mutationId)) return false;
         MutationDef m = _content.Mutation(mutationId);
-        foreach (ModifierDef mod in m.Modifiers) _modifiers[slot].Remove(mod);
+        RemoveModifiers(slot, m.Modifiers);
         foreach (CompiledEffect fx in _content.MutationEffects(mutationId)) _itemEffects[slot].Remove(fx);
         if (_fills[slot].RemoveAll(f => f.Source == mutationId) > 0) RebuildFills(slot); // §3.3 rule 4: re-check the rest
         EndBuffs(slot, mutationId);

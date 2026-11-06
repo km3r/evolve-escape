@@ -1,0 +1,26 @@
+{
+  "id": "mutation/overclock-serum",
+  "display": "Overclock Serum",
+  "description": "+25% attack speed while above 50% HP. -15% attack speed while below.",
+  "kind": "serum",
+  "strain": "strain:volt",
+  "modifiers": [
+    {
+      "stat": "stat/attack-speed",
+      "op": "flat",
+      "value": 0.25,
+      "when": {
+        "hpAbove": 0.5
+      }
+    },
+    {
+      "stat": "stat/attack-speed",
+      "op": "flat",
+      "value": -0.15,
+      "when": {
+        "hpAtOrBelow": 0.5
+      }
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/overclock-serum.md (Approved 2026-11-05)."
+}

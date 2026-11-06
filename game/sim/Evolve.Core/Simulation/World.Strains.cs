@@ -51,13 +51,13 @@ public sealed partial class World
                 if (want)
                 {
                     _activeSets[slot].Add(key);
-                    _modifiers[slot].AddRange(set.Modifiers);
+                    AddModifiers(slot, set.Modifiers);
                     _itemEffects[slot].AddRange(_content.SetEffects(strain.Id, set.Count));
                 }
                 else
                 {
                     _activeSets[slot].Remove(key);
-                    foreach (ModifierDef m in set.Modifiers) _modifiers[slot].Remove(m);
+                    RemoveModifiers(slot, set.Modifiers);
                     foreach (CompiledEffect fx in _content.SetEffects(strain.Id, set.Count)) _itemEffects[slot].Remove(fx);
                     EndBuffs(slot, key);
                 }

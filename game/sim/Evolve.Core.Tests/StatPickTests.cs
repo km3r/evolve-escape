@@ -144,7 +144,7 @@ public class StatPreviewTests
                 string? target = offer.Kind == PickKind.Mutation && s.World.ReplacedBy(0, offer.Cards[card].Id) != null ? "replace" : null;
                 Assert.True(s.Act(new BreakCommand(0, "action/pick", target, card)).Ok);
                 foreach (StatChange c in preview)
-                    Assert.Equal(c.After, s.World.PlayerStat(0, c.Stat).Value, 4);
+                    Assert.True(MathF.Abs(c.After - s.World.PlayerStat(0, c.Stat).Value) < 1e-4f, $"seed {seed} pick {pick} card {offer.Cards[card].Id} stat {c.Stat.Id} preview {c.After} real {s.World.PlayerStat(0, c.Stat).Value}");
             }
         }
     }

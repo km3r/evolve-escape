@@ -165,6 +165,14 @@ public enum StatRole
     PickupRange,
     /// <summary>Fusion fee discount (negative = cheaper; the fee floors at 25%, M2 Issue 9).</summary>
     FusionFee,
+    /// <summary>Extra jumps for jolt chains the player starts (total capped at 3).</summary>
+    ChainJumps,
+    /// <summary>Extra chain jump radius (units).</summary>
+    ChainRadius,
+    /// <summary>Extra share of the hit each jump deals.</summary>
+    ChainDamage,
+    /// <summary>&gt; 0: the player's chain jumps can trigger reactions (Volt 3).</summary>
+    ChainCanReact,
 }
 
 /// <summary><c>registries/stats.json</c>.</summary>
@@ -216,6 +224,19 @@ public sealed record ModifierDef
     public required ModifierOp Op { get; init; }
     public required float Value { get; init; }
     public TagFilterDef? Filter { get; init; }
+    /// <summary>Only while this holds (M2: "while you aim them", "above 50% HP"); re-checked every tick.</summary>
+    public ModifierConditionDef? When { get; init; }
+}
+
+/// <summary>A live condition on a modifier. All set fields must hold.</summary>
+public sealed record ModifierConditionDef
+{
+    /// <summary>true = only while aiming by hand (aiming, grace, focus); false = only on fallback.</summary>
+    public bool? Aimed { get; init; }
+    /// <summary>Owner's HP share strictly above this.</summary>
+    public float? HpAbove { get; init; }
+    /// <summary>Owner's HP share at or below this.</summary>
+    public float? HpAtOrBelow { get; init; }
 }
 
 /// <summary>

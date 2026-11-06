@@ -1004,6 +1004,8 @@ public static class ContentLoader
             string f = $"{field}[{i}]";
             if (!stats.Contains(m.Stat)) report.Error(file, $"{f}.stat", $"unknown stat '{m.Stat}' (add it to registries/stats.json first)");
             if (!float.IsFinite(m.Value)) report.Error(file, $"{f}.value", "must be a finite number");
+            if (m.When is ModifierConditionDef w && (w.HpAbove is < 0f or > 1f || w.HpAtOrBelow is < 0f or > 1f))
+                report.Error(file, $"{f}.when", "HP shares must be between 0 and 1");
             if (m.Filter == null) continue;
             CheckFilterTags(m.Filter.All, $"{f}.filter.all", file, tags, report);
             CheckFilterTags(m.Filter.Any, $"{f}.filter.any", file, tags, report);

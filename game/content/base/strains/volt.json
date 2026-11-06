@@ -6,12 +6,24 @@
     {
       "count": 2,
       "description": "Your jolt chains jump to 1 more enemy.",
-      "pending": true
+      "modifiers": [
+        {
+          "stat": "stat/chain-jumps",
+          "op": "flat",
+          "value": 1
+        }
+      ]
     },
     {
       "count": 3,
       "description": "Your chain jumps can trigger reactions.",
-      "pending": true
+      "modifiers": [
+        {
+          "stat": "stat/chain-can-react",
+          "op": "flat",
+          "value": 1
+        }
+      ]
     }
   ],
   "notes": "Spec: docs/design/content/strains/volt.md (Proposed). Pending bonuses need engine pieces listed in interactions.md \u00a710.5."

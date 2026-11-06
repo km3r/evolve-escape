@@ -31,6 +31,9 @@ public interface IStatusContext
     /// <summary>The applying player's freeze-duration pool (stat role <c>freezeDuration</c>, clamped +100%); 0 without an owner.</summary>
     float FreezeDurationBonus { get; }
 
+    /// <summary>The applying player's value for a stat role (chain bonuses, M2); 0 without an owner.</summary>
+    float OwnerStat(StatRole role);
+
     /// <summary>True during the re-freeze lockout after a freeze.</summary>
     bool FreezeLockedOut { get; }
 
@@ -148,7 +151,9 @@ public sealed class ChainLogic : StatusLogic<ChainParams>
 
     protected override void OnStacksAdded(ChainParams p, IStatusContext ctx)
     {
-        if (ctx.Cause is not EffectEvent hit || hit.Amount <= 0f || hit.Depth >= p.Jumps) return;
-        ctx.ChainHit(p.Radius, hit.Amount * p.DamageShare);
+        // Player chain stats (Synapse Relay, Volt 2) add jumps, reach and damage; jumps never pass the depth limit of 3.
+        int jumps = Math.Min(3, p.Jumps + (int)MathF.Round(ctx.OwnerStat(StatRole.ChainJumps)));
+        if (ctx.Cause is not EffectEvent hit || hit.Amount <= 0f || hit.Depth >= jumps) return;
+        ctx.ChainHit(p.Radius + ctx.OwnerStat(StatRole.ChainRadius), hit.Amount * Math.Clamp(p.DamageShare + ctx.OwnerStat(StatRole.ChainDamage), 0f, 1f));
     }
 }

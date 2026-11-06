@@ -537,7 +537,7 @@ public sealed partial class World
     {
         ItemDef item = _content.Item(itemId);
         _ownedItems[slot].Add(item.Id);
-        _modifiers[slot].AddRange(item.Modifiers);
+        AddModifiers(slot, item.Modifiers);
         _itemEffects[slot].AddRange(_content.ItemEffects(itemId));
         RefreshCountModifiers(slot);
     }
@@ -1098,7 +1098,7 @@ public sealed partial class World
             return;
         }
         if (ev.FollowUpStatus >= 0) // follow-up applications never react (§4.3)
-            ApplyStatus(e.Id, ev.FollowUpStatus, ev.Source, _content.Statuses[ev.FollowUpStatus].StacksPerHit, ev.Weapon, ev, canReact: false);
+            ApplyStatus(e.Id, ev.FollowUpStatus, ev.Source, _content.Statuses[ev.FollowUpStatus].StacksPerHit, ev.Weapon, ev, canReact: ev.FollowUpCanReact);
     }
 
     /// <summary>Damage after the enemy's bubble shield takes its share. A broken bubble starts the re-shield lockout.</summary>
@@ -1261,6 +1261,7 @@ public sealed partial class World
         ContactDamage();
         TickZones();
         UpdateAim(commands);
+        TickAllConditionals(); // "while aimed" / HP conditions see this tick's aim state
         TickMechanics();
         TickBuffs();
         _markers.Clear();
@@ -3101,6 +3102,8 @@ public sealed partial class World
 
         public bool IsFrozen => world._enemies[_index].FrozenTicks > 0;
 
+        public float OwnerStat(StatRole role) => world.RoleStat(Owner, role);
+
         public float FreezeDurationBonus =>
             Owner >= 0 && world._content.Stats.ByRole(StatRole.FreezeDuration) is StatDef f
                 ? StatEvaluator.Evaluate(f, world._modifiers[Owner], Weapon >= 0 ? world.EffectiveTags(Owner, Weapon) : []).Value : 0f;
@@ -3165,6 +3168,7 @@ public sealed partial class World
                 ProcCoefficient = hit.ProcCoefficient * 0.5f,
                 FollowUpDamage = damage,
                 FollowUpStatus = Status,
+                FollowUpCanReact = world.RoleStat(Owner, StatRole.ChainCanReact) > 0f, // Volt 3
             });
         }
     }
