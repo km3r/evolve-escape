@@ -67,7 +67,7 @@ public sealed partial class World
         int value = SellValue(slot, weaponIndex);
         _loadout[slot].RemoveAt(weaponIndex);
         RefreshCountModifiers(slot);
-        _currency[slot] += value;
+        Earn(slot, value);
         return ActionResult.Done;
     }
 

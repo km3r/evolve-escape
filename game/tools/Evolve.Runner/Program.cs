@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -27,6 +28,7 @@ try
         "replay" => Replay(args),
         "run" => RunBots(args),
         "golden" => Golden(args),
+        "economy" => Economy(args),
         _ => Usage(command == "help" ? 0 : 2),
     };
 }
@@ -39,7 +41,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--budget-ms X] [--report <md>] | golden [--update]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--budget-ms X] [--report <md>] | golden [--update] | economy [--run <id>] [--seeds N] [--players 1,4] [--set <registry.field>=a,b,c] [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
     return code;
 }
 
@@ -149,6 +151,64 @@ static int RunBots(string[] args)
         Console.WriteLine($"report written: {report}");
     }
     return summary.ExitCode;
+}
+
+// M2 Issue 18: evolve-runner economy [--run <id>] [--seeds N] [--players 1,4] [--set progression.currencyPerThreat=0.4,0.5,0.6]
+//            [--no-god] [--csv <file>] [--report <md>]
+static int Economy(string[] args)
+{
+    if (!TryLoad(args, out ContentSet content, out string contentRoot)) return 2;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var o = new EconomyOptions();
+    try
+    {
+        if (Opt(args, "--run") is string run) o = o with { Run = run };
+        if (Opt(args, "--seeds") is string seeds) o = o with { Seeds = int.Parse(seeds, inv) };
+        if (Opt(args, "--first-seed") is string first) o = o with { FirstSeed = ulong.Parse(first, inv) };
+        if (Opt(args, "--players") is string players) o = o with { Players = players.Split(',').Select(x => int.Parse(x, inv)).ToArray() };
+        if (Array.IndexOf(args, "--no-god") >= 0) o = o with { God = false };
+        if (Opt(args, "--set") is string set)
+        {
+            string[] kv = set.Split('=', 2);
+            if (kv.Length != 2) return Usage(2);
+            o = o with { Sweep = new EconomySweep(kv[0], kv[1].Split(',').Select(x => double.Parse(x, inv)).ToArray()) };
+        }
+    }
+    catch (FormatException)
+    {
+        return Usage(2);
+    }
+    if (!content.HasRun(o.Run))
+    {
+        Console.Error.WriteLine($"unknown run '{o.Run}'");
+        return 2;
+    }
+    if (o.Players.Any(p => p is < 1 or > SimConstants.MaxPlayers) || o.Seeds < 1) return Usage(2);
+    IReadOnlyList<EconomyRow> rows;
+    try
+    {
+        rows = EconomySim.Run(contentRoot, o);
+    }
+    catch (ArgumentException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 2;
+    }
+    string md = EconomySim.ToMarkdown(rows, o);
+    Console.WriteLine(md);
+    if (Opt(args, "--csv") is string csv)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(csv))!);
+        File.WriteAllText(csv, EconomySim.ToCsv(rows));
+        Console.WriteLine($"csv written: {csv} ({rows.Count} rows)");
+    }
+    if (Opt(args, "--report") is string report)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(report))!);
+        File.WriteAllText(report, md);
+        Console.WriteLine($"report written: {report}");
+    }
+    return 0;
 }
 
 static int Golden(string[] args)

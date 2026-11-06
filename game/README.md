@@ -25,6 +25,8 @@ dotnet run --project game/tools/Evolve.Runner -c Release -- replay <file>     # 
 dotnet run --project game/tools/Evolve.Runner -c Release -- run --seeds 50 --players 4   # bots play the wave per seed; table + summary
 dotnet run --project game/tools/Evolve.Runner -c Release -- run --seeds 10 --players 1 --character character/bulwark   # bots as a character (its starting weapons; --keep-weapons for the default loadout)
 dotnet run --project game/tools/Evolve.Runner -c Release -- golden            # fixed scenario vs game/tools/golden-hash.txt (--update after intended changes)
+dotnet run --project game/tools/Evolve.Runner -c Release -- economy --run run/test-3 --seeds 20 --players 1,4 --csv game/build/economy/run.csv   # economy sim (M2): income vs prices per wave
+dotnet run --project game/tools/Evolve.Runner -c Release -- economy --players 1 --set progression.currencyPerThreat=0.4,0.5,0.6   # sweep one rules field (progression.* or shop.*) without editing data
 dotnet build game/client/Evolve.Client.csproj                                 # client C# build
 & $godot --headless --path game/client --import                               # first run / after adding assets
 & $godot --headless --path game/client -- --selftest                          # engine smoke test (exit 0 = pass)

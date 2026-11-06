@@ -50,13 +50,36 @@ public sealed partial class World
     public ReadOnlySpan<PickupState> Pickups => CollectionsMarshal.AsSpan(_pickups);
 
     /// <summary>Add (or with a negative amount, take) currency. Never below 0. Debug, tests and break actions use it.</summary>
-    public void AddCurrency(int slot, int amount) => _currency[slot] = Math.Max(0, _currency[slot] + amount);
+    public void AddCurrency(int slot, int amount)
+    {
+        int before = _currency[slot];
+        _currency[slot] = Math.Max(0, before + amount);
+        if (_currency[slot] > before) _earned[slot] += _currency[slot] - before;
+        else _spent[slot] += before - _currency[slot];
+    }
+
+    // Economy statistics (M2 Issue 18): totals for the economy simulator. Derived, so not part of the state hash.
+    private readonly int[] _earned = new int[SimConstants.MaxPlayers];
+    private readonly int[] _spent = new int[SimConstants.MaxPlayers];
+
+    /// <summary>Currency the player has gained this run (pickups, the wave-end split, sales, refunds, grants).</summary>
+    public int CurrencyEarned(int slot) => _earned[slot];
+
+    /// <summary>Currency the player has paid this run (purchases, rerolls, fees).</summary>
+    public int CurrencySpent(int slot) => _spent[slot];
+
+    private void Earn(int slot, int amount)
+    {
+        _currency[slot] += amount;
+        _earned[slot] += amount;
+    }
 
     /// <summary>Pay <paramref name="amount"/> if the player can; false (and nothing changes) if not.</summary>
     public bool TrySpend(int slot, int amount)
     {
         if (amount < 0 || _currency[slot] < amount) return false;
         _currency[slot] -= amount;
+        _spent[slot] += amount;
         return true;
     }
 
@@ -139,7 +162,7 @@ public sealed partial class World
             float bonus = range != null ? PlayerStat(nearest, range).Value : 0f;
             if (d <= r.CollectRadius * (1f + bonus))
             {
-                _currency[nearest] += k.Amount;
+                Earn(nearest, k.Amount);
                 _events.Add(new SimEvent(SimEventType.Pickup, nearest, k.Id, k.X, k.Y, k.Amount));
                 k.Amount = 0;
                 collected = true;
@@ -165,7 +188,7 @@ public sealed partial class World
         for (int p = 0, given = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!_active[p]) continue;
-            _currency[p] += share + (given++ < rest ? 1 : 0); // the remainder goes in slot order
+            Earn(p, share + (given++ < rest ? 1 : 0)); // the remainder goes in slot order
         }
     }
 

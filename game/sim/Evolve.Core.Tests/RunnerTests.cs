@@ -1,3 +1,4 @@
+using Evolve.Core.Content;
 using Evolve.Core.Debug;
 using Evolve.Core.Encounters;
 using Evolve.Core.Replay;
@@ -173,5 +174,45 @@ public class RunnerTests
         File.Delete(path);
         Assert.True(v.Ok, v.ToString());
         Assert.Equal(s.World.ComputeHash().ToString("X16"), v.FinalHash);
+    }
+}
+
+/// <summary>M2 Issue 18: the economy simulator.</summary>
+public class EconomySimTests
+{
+    private static readonly EconomyOptions Small = new() { Seeds = 2, Players = [1, 2] };
+
+    [Fact]
+    public void Rows_AddUp_AndAreDeterministic()
+    {
+        var a = EconomySim.Run(TestContent.ContentRoot, Small);
+        var b = EconomySim.Run(TestContent.ContentRoot, Small);
+        Assert.NotEmpty(a);
+        Assert.Equal(a, b);
+        Assert.All(a, r => Assert.Equal(r.Left, r.Earned - r.Spent));
+        Assert.Contains(a, r => r.Players == 2 && r.Player == 2);
+    }
+
+    [Fact]
+    public void Sweep_ChangesOnlyItsParameter_AndShowsInTheReport()
+    {
+        var o = Small with { Players = [1], Sweep = new EconomySweep("progression.currencyPerThreat", [0.25, 1.0]) };
+        var rows = EconomySim.Run(TestContent.ContentRoot, o);
+        double Income(string setting) => rows.Where(r => r.Setting == setting && r.Wave == 1).Average(r => r.Earned);
+        Assert.True(Income("progression.currencyPerThreat=1") > Income("progression.currencyPerThreat=0.25"));
+        string md = EconomySim.ToMarkdown(rows, o);
+        Assert.Contains("progression.currencyPerThreat=0.25", md);
+        Assert.Contains("First T2 weapon", md);
+        Assert.StartsWith("setting,players,seed,wave", EconomySim.ToCsv(rows));
+    }
+
+    [Fact]
+    public void Apply_RejectsUnknownPaths()
+    {
+        ContentSet c = ContentLoader.Load(TestContent.ContentRoot).Content!;
+        Assert.Throws<ArgumentException>(() => EconomySim.Apply(c, "progression.nope", 1));
+        Assert.Throws<ArgumentException>(() => EconomySim.Apply(c, "combat.dashDistance", 1));
+        EconomySim.Apply(c, "progression.rerolls.step", 0.9);
+        Assert.Equal(0.9f, c.Progression.Rerolls.Step, 3);
     }
 }
