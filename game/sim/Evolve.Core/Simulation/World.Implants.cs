@@ -183,6 +183,15 @@ public sealed partial class World
         return true;
     }
 
+    /// <summary>Wave end: effect cooldowns restart, timed buffs end and the focus target clears, so a break's length never
+    /// changes the next wave (the sim clock keeps running in breaks).</summary>
+    private void ClearTimedEffects(int p)
+    {
+        _fxReadyAt[p].Clear();
+        for (int i = _buffs[p].Count - 1; i >= 0; i--) EndBuffs(p, _buffs[p][i].Key);
+        _focusId[p] = -1;
+    }
+
     /// <summary>Frozen, or a boss Frosted (counts as frozen for Shatter, Brittle and Shard Spine, §5.8).</summary>
     private bool FrozenOrFrosted(in EnemyState e)
     {

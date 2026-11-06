@@ -96,3 +96,4 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-079 | Can items be sold? | "No only weapons". **Items are permanent**; only weapons can be sold | 2026-11-05 |
 | Q-080 | Napalm Lance guard | "follow proposal". Must reach **≥ 1.3× the pair's pack eDPS per slot**, measured against **T4 parents**; balance-analyst confirms | 2026-11-05 |
 | Q-081 | M2 economy | `docs/design/content/economy-m2.md` **kept as proposed**. User asked for an **economy simulator** (part of an expanded balance simulator) to balance drop rate vs. growth rate: M2 Issue 18 in `docs/plan/issues/m2-build-craft.md` | 2026-11-05 |
+| Q-082 | M2 QA plan calls (G01, G02) | **Nudge:** the 2P+ countdown never forces a ready (Q-051 stands; the build is fixed). **Twin buy:** with a full loadout, buying a weapon you hold at the same tier **combines into it** (free, like combine); with no twin it still says sell first | 2026-11-06 |

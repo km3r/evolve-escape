@@ -1,7 +1,7 @@
 # BUG-0005: Console `help` doesn't list `give mutation`
 
 Severity: S4 cosmetic (debug tooling; matters for the M2 playtest)
-Status: Open
+Status: Fixed 2026-11-06: `help` and the `give` usage list `give mutation`; `QaPlanFixTests.Bug0005_…`.
 Found: 2026-11-06 (M2 QA plan) · Build/version: main @ 441bec8 · Frequency: always
 
 ## Setup

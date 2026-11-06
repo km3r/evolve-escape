@@ -1,7 +1,7 @@
 # BUG-0004: Buying Riot Vest raises max HP but not current HP
 
 Severity: S3 minor
-Status: Open
+Status: Fixed 2026-11-06 for items: `GiveItem` raises current HP by the max-HP gain; `QaPlanFixTests.Bug0004_…`. Stat cards stay as they are until G04 is decided.
 Found: 2026-11-06 (M2 QA plan, code read) · Build/version: main @ 441bec8 · Frequency: always
 
 ## Setup

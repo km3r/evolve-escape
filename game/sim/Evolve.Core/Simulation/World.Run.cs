@@ -108,6 +108,7 @@ public sealed partial class World
             _hp[p] = MathF.Min(max, _hp[p] + max * _run.WaveEndHealFraction);
             _dashCooldown[p] = 0; // dash ready, i-frames end (core-loop.md "What stops at wave end")
             _iframes[p] = 0;
+            ClearTimedEffects(p); // effect cooldowns, timed buffs, focus target (QA plan G03)
         }
         RaiseWaveEndEffects(); // step 5: on-wave-end effects (Lockbox interest)
         _phase = _waveIndex + 1 < _run.Waves.Length ? RunPhase.Break : RunPhase.Won;
@@ -130,13 +131,12 @@ public sealed partial class World
             active++;
             if (_ready[p]) ready++;
         }
-        // 2P+: once all but one are ready, a countdown nudges the last player; at 0 they're readied (picks carry over).
+        // 2P+: once all but one are ready, a countdown nudges the last player. It never forces (Q-051): at 0 it stays at
+        // 0 and the panel says everyone is waiting; the last player readies themselves.
         if (active >= 2 && ready == active - 1)
         {
             if (_nudgeLeft < 0) _nudgeLeft = (int)(_run!.BreakNudgeSeconds * SimConstants.TickRate);
-            else if (--_nudgeLeft <= 0)
-                for (int p = 0; p < SimConstants.MaxPlayers; p++)
-                    if (_active[p]) _ready[p] = true;
+            else if (_nudgeLeft > 0) _nudgeLeft--;
         }
         else _nudgeLeft = -1;
         if (active > 0 && AllActiveReady())

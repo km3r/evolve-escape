@@ -89,14 +89,18 @@ public class RunLoopTests
     }
 
     [Fact]
-    public void Nudge_ReadiesTheLastPlayer()
+    public void Nudge_CountsDown_ButNeverForcesTheLastPlayer()
     {
         RunSession s = Session(Content("{\"id\":\"run/r\",\"display\":\"r\",\"waves\":[\"wave/w\",\"wave/w\"],\"breakNudgeSeconds\":2}"), players: 2);
         StepUntil(s, w => w.InBreak);
         Assert.True(s.Act(new BreakCommand(0, "action/ready")).Ok);
         s.Step(Idle);
         Assert.True(s.World.Run!.Value.NudgeTicksLeft > 0);
-        StepUntil(s, w => !w.InBreak, 3 * SimConstants.TickRate);
+        for (int t = 0; t < 4 * SimConstants.TickRate; t++) s.Step(Idle); // well past the countdown
+        Assert.True(s.World.InBreak, "Q-051: the nudge never forces");
+        Assert.Equal(0, s.World.Run!.Value.NudgeTicksLeft);
+        Assert.True(s.Act(new BreakCommand(1, "action/ready")).Ok);
+        StepUntil(s, w => !w.InBreak, 10);
         Assert.Equal(1, s.World.Run!.Value.WaveIndex);
     }
 

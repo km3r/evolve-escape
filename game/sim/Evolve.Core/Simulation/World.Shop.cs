@@ -50,14 +50,45 @@ public sealed partial class World
         if (index < 0 || index >= ShopRules.OffersPerBreak || _shop[slot][index] is not ShopOffer o) return ActionResult.Fail("nothing to buy there");
         if (o.Kind == ShopOfferKind.Weapon)
         {
-            if (_loadout[slot].Count >= _weaponSlots[slot]) return ActionResult.Fail("no free weapon slot (sell one first)");
             if (WhyCannotHold(slot, o.Id) is string why) return ActionResult.Fail(why);
+            if (_loadout[slot].Count >= _weaponSlots[slot] && BuyCombinesInto(slot, index) < 0)
+                return ActionResult.Fail("no free weapon slot (sell one first)");
         }
         if (!TrySpend(slot, o.Price)) return ActionResult.Fail($"can't afford ({o.Price})");
-        if (o.Kind == ShopOfferKind.Weapon) AddWeapon(slot, o.Id, o.Tier);
+        if (o.Kind == ShopOfferKind.Weapon)
+        {
+            int twin = BuyCombinesInto(slot, index);
+            if (twin >= 0)
+            {
+                // Full loadout + a twin held: the bought copy combines straight into it (QA plan G02; combining is free).
+                WeaponSlot ws = _loadout[slot][twin];
+                ws.Tier++;
+                ws.Cooldown = 0f;
+                _loadout[slot][twin] = ws;
+                RefreshCountModifiers(slot);
+            }
+            else AddWeapon(slot, o.Id, o.Tier);
+        }
         else GiveItem(slot, o.Id);
         _shop[slot][index] = null;
         return ActionResult.Done;
+    }
+
+    /// <summary>
+    /// With a full loadout, the held weapon a bought weapon card combines into (same weapon and tier, below the top tier,
+    /// not Evolved), or -1. With a free slot the buy just adds the weapon (combine stays a separate choice).
+    /// </summary>
+    public int BuyCombinesInto(int slot, int index)
+    {
+        if (index < 0 || index >= ShopRules.OffersPerBreak || _shop[slot][index] is not ShopOffer o || o.Kind != ShopOfferKind.Weapon) return -1;
+        if (_loadout[slot].Count < _weaponSlots[slot]) return -1;
+        int weapon = _content.WeaponIndex(o.Id);
+        if (IsEvolved(weapon)) return -1;
+        int max = (_content.WeaponList[weapon].TierDamage ?? _content.Combat.TierDamage).Length;
+        if (o.Tier >= max) return -1;
+        for (int i = 0; i < _loadout[slot].Count; i++)
+            if (_loadout[slot][i].Weapon == weapon && _loadout[slot][i].Tier == o.Tier) return i;
+        return -1;
     }
 
     internal ActionResult Sell(int slot, int weaponIndex)

@@ -81,6 +81,7 @@ public static class BreakSections
             }
             string name = o.Kind == ShopOfferKind.Weapon ? $"{w.Content.Weapon(o.Id).Display} T{o.Tier}" : w.Content.Item(o.Id).Display;
             ModifierDef[] itemMods = o.Kind == ShopOfferKind.Item ? w.Content.Item(o.Id).Modifiers : [];
+            if (w.BuyCombinesInto(slot, i) >= 0) name += $" → combines to T{o.Tier + 1}";
             entries.Add(new BreakEntry($"   {(o.Locked ? "[L] " : "")}Buy {name}  ($ {o.Price})", new BreakCommand(slot, "action/buy", Index: i),
                 w.Currency(slot) >= o.Price, Alt: new BreakCommand(slot, "action/lock", Index: i),
                 Preview: itemMods.Length > 0 ? () => w.PreviewStats(slot, itemMods) : null));

@@ -84,6 +84,7 @@ public sealed class BreakPanels
             var text = new System.Text.StringBuilder();
             text.AppendLine($"P{p + 1}  ·  BREAK  ·  next: wave {run.WaveIndex + 2} of {run.WaveCount}");
             if (run.NudgeTicksLeft > 0) text.AppendLine($"(everyone else is ready: {MathF.Ceiling(run.NudgeTicksLeft / (float)SimConstants.TickRate):0}s)");
+            else if (run.NudgeTicksLeft == 0 && !w.IsReady(p)) text.AppendLine("(everyone else is ready and waiting on you)");
             text.AppendLine();
             // A window around the cursor: the panel scrolls when picks + shop don't fit (smaller quadrants in co-op).
             int window = w.Setup.PlayerCount == 1 ? 18 : 9;

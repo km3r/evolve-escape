@@ -1,7 +1,7 @@
 # BUG-0003: The 2P+ break nudge force-readies the last player when it runs out
 
 Severity: S3 minor (contradicts decided Q-051; no effect at 1P)
-Status: Open (needs the user's call: fix the build or amend Q-051; test plan gap G01)
+Status: Fixed 2026-11-06 (user: fix the build; Q-051 stands). The countdown stops at 0 and the panel says everyone is waiting; `RunLoopTests.Nudge_CountsDown_ButNeverForcesTheLastPlayer`.
 Found: 2026-11-06 (M2 QA plan, code read) · Build/version: main @ 441bec8 · Frequency: always (2P+)
 
 ## Setup

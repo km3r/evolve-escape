@@ -549,10 +549,14 @@ public sealed partial class World
     public void GiveItem(int slot, string itemId)
     {
         ItemDef item = _content.Item(itemId);
+        float maxBefore = MaxHp(slot);
         _ownedItems[slot].Add(item.Id);
         AddModifiers(slot, item.Modifiers);
         _itemEffects[slot].AddRange(_content.ItemEffects(itemId));
         RefreshCountModifiers(slot);
+        // A purchase that raises max HP raises current HP by the same amount (riot-vest.md; BUG-0004).
+        float gain = MaxHp(slot) - maxBefore;
+        if (gain > 0f && _active[slot] && !_out[slot]) _hp[slot] = MathF.Min(MaxHp(slot), _hp[slot] + gain);
     }
 
     /// <summary>Mark a player out (or back in). Revives arrive in M5; tests and the debug console use this.</summary>

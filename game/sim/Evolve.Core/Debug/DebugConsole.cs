@@ -22,6 +22,7 @@ public static class DebugConsole
         "  give weapon <id> [slot] [tier]  add a weapon to a player's free weapon slot (default P1, tier 1)\n" +
         "  drop weapon <n> [slot]          remove a player's n-th weapon (1-based; default P1)\n" +
         "  give item <id> [slot]           give a player an item (default P1)\n" +
+        "  give mutation <id> [slot]       give a mutation (an implant replaces the one in its slot, no confirm)\n" +
         "  give xp <n> [slot]              XP (level-ups queue picks)\n" +
         "  give currency <n> [slot]        currency (negative takes it)\n" +
         "  level [slot]                    one level up (default P1)\n" +
@@ -126,7 +127,7 @@ public static class DebugConsole
             world.GiveMutation(ms, mid);
             return new DebugResult(true, $"P{ms + 1} got {mid}");
         }
-        if (t.Length < 3 || (t[1] != "weapon" && t[1] != "item")) return Fail("give weapon <id> [slot] | give item <id> [slot] | give xp <n> [slot] | give currency <n> [slot]");
+        if (t.Length < 3 || (t[1] != "weapon" && t[1] != "item")) return Fail("give weapon <id> [slot] | give item <id> [slot] | give mutation <id> [slot] | give xp <n> [slot] | give currency <n> [slot]");
         string kind = t[1];
         string id = t[2].Contains('/') ? t[2] : kind + "/" + t[2];
         // give weapon <id> <slot> <tier> (M2): an optional tier after the slot.
