@@ -1,0 +1,499 @@
+<title>Evolve M2 Break Screen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a page of annotated 1280×800 game frames (Steam Deck resolution), one per state, scaled to the column width.
+   Single dark look on purpose: these are game screens. Sizes inside .screen are real px at 800p (ui-ux.md §5.2). */
+:root{
+  --page:#0d1013; --page-2:#151a1f; --ink:#e7ebee; --ink-2:#9ba5ae; --rule:#262e37;
+  --p1:#4A90FF; --p2:#FFB020; --p3:#3FE0A0; --p4:#B070FF;
+  --cryo:#9FE8FF; --shock:#FFF05A; --thermal:#FF7A1A; --toxic:#9BE03A; --hostile:#FF2D55;
+  --pn:rgba(14,15,20,.92); --txt:#F2F2F2; --txt-2:#A8ADB8; --off:#6B7080;
+  --card:#1b2029; --card-line:#2e3644; --tile:#161b23;
+  --padA:#5fbf6e; --padB:#e0705f; --padX:#4f9de0; --padY:#e6c84a;
+  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans Condensed","Arial Narrow","Segoe UI",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--page);color:var(--ink)}
+body{font-family:var(--f-body);font-size:16px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 72px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:26px}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;text-wrap:balance;margin:0;letter-spacing:.01em}
+h1{font-size:32px;line-height:1.15} h2{font-size:22px} h3{font-size:17px}
+p{margin:0;max-width:72ch;color:var(--ink-2)}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{font:600 15px var(--f-display);color:var(--ink-2);background:var(--page-2);border:1px solid var(--rule);padding:8px 14px;border-radius:4px;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--ink);border-color:#8a96a2;background:#1d242c}
+.tabs button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
+.stage{position:relative;width:100%;max-width:100%;aspect-ratio:1280/800;background:#000;border:1px solid var(--rule);overflow:hidden;border-radius:3px}
+.screen{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;color:var(--txt);font-family:var(--f-body);overflow:hidden}
+.scene-head{display:grid;gap:6px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 28px;margin:0;padding:0;list-style:none}
+.notes li{min-width:0;font-size:15px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.notes b{color:var(--ink);font-weight:600}
+.sec{display:grid;gap:14px;border-top:1px solid var(--rule);padding-top:22px}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.q{background:var(--page-2);border:1px solid var(--rule);border-radius:4px;padding:14px 16px;display:grid;gap:6px;align-content:start;min-width:0}
+.q .id{font-family:var(--f-mono);font-size:12px;color:var(--ink-2);letter-spacing:.08em}
+.q p{font-size:15px}
+.q .rec{color:var(--ink)}
+.asks{width:100%;border-collapse:collapse;font-size:15px}
+.asks th,.asks td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.asks th{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--ink-2);font-weight:500;text-transform:uppercase}
+.asks td:first-child{color:var(--ink);white-space:nowrap}
+.asks td{color:var(--ink-2)}
+.tablewrap{overflow-x:auto}
+
+/* ---------- in-screen game UI ---------- */
+.a{position:absolute;box-sizing:border-box}
+canvas.arena{position:absolute;left:0;top:0;width:1280px;height:800px}
+.dim canvas.arena{filter:grayscale(.8) brightness(.9)}
+.veil{position:absolute;inset:0;background:rgba(0,0,0,.7)}
+.pn{background:var(--pn);border:2px solid var(--pc);border-radius:6px}
+.frame{border:2px solid var(--pc);border-radius:8px;background:rgba(14,15,20,.55)}
+.shape{color:var(--pc)}
+.b{font-weight:700}
+.dsp{font-family:var(--f-display)}
+.s2{color:var(--txt-2)}
+.off{color:var(--off)}
+.row{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.coin{font-family:var(--f-display);font-weight:700}
+.coin::before{content:"◎";font-weight:600;margin-right:3px;opacity:.9}
+.xp{display:inline-block;height:8px;background:#2b313b;border-radius:2px;position:relative;vertical-align:middle}
+.xp i{position:absolute;left:0;top:0;bottom:0;background:var(--txt-2);border-radius:2px}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid #4a5260;border-radius:5px;font-family:var(--f-display);font-weight:600;letter-spacing:.04em}
+.chip.on{border-color:var(--pc);color:var(--txt)}
+.tabbar{display:flex;gap:4px;border-bottom:1px solid #2c333e}
+.tabbar span{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;font-family:var(--f-display);font-weight:600;letter-spacing:.02em;color:var(--txt-2);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabbar span.on{color:var(--txt);border-bottom-color:var(--pc)}
+.tabbar small{font-size:.86em;font-weight:600;color:var(--txt-2)}
+.card{background:var(--card);border:1px solid var(--card-line);border-radius:8px;padding:9px 10px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.card.aimed{border-radius:0;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
+.card.hybrid{border-radius:8px 8px 0 0;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px))}
+.card.item{background:#1e1f27}
+.card.cmp{padding:5px 8px;gap:0}
+.card.cmp .nm{line-height:23px}
+.card.cmp .rib{padding-top:2px;line-height:24px}
+.card.cmp,.card.cmp .tier,.card.cmp .badge{line-height:24px}
+.tabbar span{line-height:1}
+.tile{line-height:1.1}
+.crafts .c{line-height:24px}
+.focus{outline:3px solid #fff;outline-offset:0;transform:scale(1.04);z-index:3}
+.card.aimed.focus,.card.hybrid.focus{outline:none;box-shadow:inset 0 0 0 3px #fff}
+.mk{position:absolute;font-size:16px;line-height:1;color:var(--pc);z-index:4}
+.card.dis{opacity:.62}
+.badge{display:flex;align-items:center;justify-content:space-between;font-family:var(--f-display);font-weight:600;letter-spacing:.06em;color:var(--txt-2)}
+.badge .g{font-size:1.15em;color:var(--txt);margin-right:4px}
+.nm{font-weight:600;color:var(--txt);line-height:1.08}
+.tier{display:flex;align-items:center;gap:8px;color:var(--txt-2)}
+.pips{letter-spacing:2px;font-size:.8em}
+.price{font-family:var(--f-display);font-weight:700}
+.rib{margin-top:auto;border-top:1px solid #343c49;padding-top:4px;color:var(--txt);font-weight:600;line-height:1.1}
+.rib.n{color:var(--txt-2);font-weight:500}
+.lock{position:absolute;right:8px;top:6px}
+.el{display:inline-flex;align-items:center;justify-content:center;font-weight:700;line-height:1}
+.el.cryo{color:var(--cryo)} .el.shock{color:var(--shock)} .el.thermal{color:var(--thermal)}
+.el.fill{border:2px dashed currentColor;border-radius:50%;width:1.35em;height:1.35em;font-size:.82em}
+.tile{background:var(--tile);border:1px solid var(--card-line);border-radius:6px;padding:3px 8px;display:flex;flex-direction:column;justify-content:center;gap:2px;overflow:hidden}
+.tile.empty{border-style:dashed;color:var(--off);align-items:center}
+.tile.pulse{box-shadow:0 0 0 2px var(--pc)}
+.btn{background:#20262f;border:1px solid #3a4250;border-radius:6px;display:flex;align-items:center;gap:10px;padding:0 12px;font-weight:600}
+.det{line-height:28px}
+.det div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up::before{content:"▲ ";font-size:.8em} .dn::before{content:"▼ ";font-size:.8em}
+.hints{display:flex;align-items:center;gap:18px;color:var(--txt-2);white-space:nowrap;border-top:1px solid #2c333e}
+.hints span{display:inline-flex;align-items:center;gap:7px}
+.pad{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font:700 15px var(--f-display);color:#0e0f14;background:var(--pc-pad)}
+.pad.A{--pc-pad:var(--padA)} .pad.B{--pc-pad:var(--padB)} .pad.X{--pc-pad:var(--padX)} .pad.Y{--pc-pad:var(--padY)}
+.pad.sh{border-radius:5px;width:auto;padding:0 6px;background:#c9ced6;font-size:13px}
+.strip{background:var(--pn);border:1px solid #333a46;border-radius:5px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;white-space:nowrap}
+.nudge{border:2px solid var(--pc);border-radius:5px;background:#191b22;display:flex;align-items:center;gap:10px;padding:0 12px;font-weight:600;position:relative;overflow:hidden;animation:pulse 2.4s ease-in-out infinite}
+.nudge .bar{position:absolute;left:0;bottom:0;height:4px;background:var(--pc);opacity:.85}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--pc) 45%,transparent)}}
+@media (prefers-reduced-motion:reduce){.nudge{animation:none}}
+.modal{background:#12141a;border:2px solid #d7dbe2;border-radius:6px;padding:12px 16px;display:flex;flex-direction:column;gap:2px;z-index:5}
+.modal h4{margin:0 0 4px;font:700 24px var(--f-display);letter-spacing:.04em}
+.modal .l{line-height:30px}
+.modal .lose{color:var(--txt)}
+.tag{display:inline-block;font:600 18px var(--f-mono);letter-spacing:.04em;padding:0 6px;border:1px solid #485162;border-radius:3px;color:var(--txt-2)}
+.hold{height:8px;background:#2b313b;border-radius:4px;overflow:hidden;margin-top:auto}
+.hold i{display:block;height:100%;background:#fff}
+.bld{background:rgba(24,28,36,.9);border:1px solid #2c333e;border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.cap{font-family:var(--f-display);font-weight:600;letter-spacing:.08em;color:var(--txt-2)}
+.kv{display:grid;grid-template-columns:44px 1fr;gap:2px 8px;align-items:baseline}
+.stats{display:grid;grid-template-columns:1fr auto;gap:0 10px;line-height:26px;font-size:22px}
+.stats .gh{grid-column:1/3;font:600 18px var(--f-display);letter-spacing:.1em;color:var(--txt-2);margin-top:4px}
+.crafts{display:flex;flex-direction:column;gap:6px}
+.crafts .c{background:var(--card);border:1px solid var(--card-line);border-radius:5px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.corner{background:rgba(14,15,20,.78);border-left:4px solid var(--pc);border-radius:4px;padding:6px 10px;display:flex;flex-direction:column;gap:3px;font-size:22px}
+.hp{display:inline-block;height:12px;width:110px;background:#2b313b;border-radius:2px;position:relative;vertical-align:middle}
+.hp i{position:absolute;left:0;top:0;bottom:0;background:#e9edf1;border-radius:2px}
+.toast{background:rgba(14,15,20,.88);border:1px solid #4b5464;border-radius:16px;padding:2px 14px;font-size:22px;font-weight:600;white-space:nowrap}
+.intro{font:700 50px var(--f-display);letter-spacing:.08em;text-align:center;text-shadow:0 2px 0 #000}
+.lbl{font:500 13px var(--f-mono);letter-spacing:.06em;color:#000;background:#ffe27a;padding:1px 6px;border-radius:2px;z-index:9}
+</style>
+
+<div class="wrap">
+  <header class="scene-head">
+    <div class="eyebrow">Evolve · M2 build-craft · ui-ux pass 2026-11-06 · Status: Proposed</div>
+    <h1>Break screen mockups</h1>
+    <p>What the between-wave screen and the in-wave build info could look like at 1, 2 and 4 players, drawn at 1280×800 (Steam Deck) with the real pixel sizes from <code>docs/design/ui-ux.md</code> §4–§5. Content is real M2 content; DPS estimates and stat values are example numbers. Yellow tags point out the decisions waiting on you.</p>
+  </header>
+
+  <div class="tabs" role="tablist" id="tabs" aria-label="Mockup state"></div>
+
+  <section class="scene-head" aria-live="polite">
+    <h2 id="sceneTitle"></h2>
+    <p id="sceneSub"></p>
+  </section>
+  <div class="stage" id="stage"><div class="screen" id="screen"></div></div>
+  <ul class="notes" id="notes"></ul>
+
+  <section class="sec">
+    <h2>Decisions for you</h2>
+    <p>Also in <code>docs/open-questions.md</code>. Each has the designer's recommendation.</p>
+    <div class="qs">
+      <div class="q"><div class="id">Q-083 · blocks the break UI build</div><h3>Break buttons and Ready</h3><p>A: A/B/X/Y = Confirm / Back / Alt / Detail, LB/RB switch sections, Ready is the last section. B: the older draft (X reroll, Y lock, hold Y sell, View for stats, hold RT to ready). C: A plus hold View to ready from anywhere.</p><p class="rec"><b>Recommended: A.</b> It matches the build, every button means the same in every section, and RB RB RB A is a fast way to ready. Holding RT clashes with RT still held from the wave.</p></div>
+      <div class="q"><div class="id">Q-084</div><h3>Break structure</h3><p>A: the same four tabs (Picks · Shop · Loadout · Ready) at every player count, plus a build column at 1P and a build strip at 2P. B: keep today's scrolling text list. C: stacked at 1–2P, tabs at 3–4P.</p><p class="rec"><b>Recommended: A.</b> A 596×352 quadrant can't show everything stacked, and players learn one model once.</p></div>
+      <div class="q"><div class="id">Q-085</div><h3>Fusion result before discovery</h3><p>A: owning both parents shows the Evolved weapon's name, mode, parts and preview. B: "???" until your first fusion, with only the fee and tags.</p><p class="rec"><b>Recommended: A.</b> Fusion can't be undone, and you should see synergies coming (pillar 3). Discovery still controls hints for partners you don't own. This changes the earlier "→ ???" rule.</p></div>
+      <div class="q"><div class="id">Q-086</div><h3>Build info during waves</h3><p>A: a recap at the wave intro, the 1P build strip, and hold View/Tab for a build peek in your own corner. B: recap plus Pause › Builds only. C: nothing during waves.</p><p class="rec"><b>Recommended: A.</b> View is unbound and the peek is opt-in. It adds a wave binding to the decided controls, so it's your call.</p><p><b>Game director differs:</b> for M2, ship B plus the 1P build strip, and add the peek only if playtests ask for it. That keeps the Q-055 layout unchanged and avoids a card popping up mid-wave at 4P (pillar 1).</p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Visual cues asked of the art director</h2>
+    <p>Logged as a 2026-11-06 Review note in <code>docs/art/style-guide.md</code>. These mechanics work in the build but have no visual yet.</p>
+    <div class="tablewrap"><table class="asks">
+      <thead><tr><th>Mechanic</th><th>What players must read</th></tr></thead>
+      <tbody>
+        <tr><td>Taunt Gland aura</td><td>Allies inside 6 m take 10% less damage: a faint ground ring in the owner's colour (thin line, edge rule), so allies can step into it.</td></tr>
+        <tr><td>Targeting Eye focus</td><td>Which enemy your auto weapons focus: owner-coloured corner brackets on that enemy, visible to the owner.</td></tr>
+        <tr><td>Brittle</td><td>Enemies taking +20% damage (Cryo 3-set): a cracked-ice look on bodies, plus a pip on elites and bosses.</td></tr>
+        <tr><td>Frost Treads, Rot Grinder patches</td><td>Friendly ground patches with an owner-coloured edge, kept apart from hostile ground (style guide §4).</td></tr>
+        <tr><td>Shard Spine shards</td><td>Seeking ice shards from frozen kills; must not look like a Shatter reaction burst.</td></tr>
+        <tr><td>Coilgun · Shatter Baton · Cryoflare Beacon</td><td>Which part of a two-part hybrid is firing: the auto part vs the hand-aimed part.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</div>
+
+<script>
+const PL={1:{s:'●',c:'var(--p1)',hex:'#4A90FF'},2:{s:'▲',c:'var(--p2)',hex:'#FFB020'},3:{s:'■',c:'var(--p3)',hex:'#3FE0A0'},4:{s:'◆',c:'var(--p4)',hex:'#B070FF'}};
+const box=(x,y,w,h,cls,html,st='')=>`<div class="a ${cls}" style="left:${x}px;top:${y}px;width:${w}px;${h!=null?`height:${h}px;`:''}${st}">${html}</div>`;
+const pad=k=>`<span class="pad ${k}">${k}</span>`;
+const sh=k=>`<span class="pad sh">${k}</span>`;
+const elg=(e,fill)=>e?`<span class="el ${e}${fill?' fill':''}">${{cryo:'✱',shock:'ϟ',thermal:'♨'}[e]}</span>`:'';
+const BADGE={auto:['⟳','AUTO'],aimed:['⌖','AIMED'],hybrid:['⟳│⌖','HYBRID'],item:['▣','ITEM'],stat:['＋','STAT'],serum:['⚗','SERUM'],implant:['⬡','IMPLANT']};
+const pips=t=>'●'.repeat(t)+'○'.repeat(4-t);
+const hintbar=(x,y,w,h,items,fs=22)=>box(x,y,w,h,'hints',items.map(i=>`<span>${i[0]}${i[1]}</span>`).join(''),`font-size:${fs}px`);
+const label=(x,y,t)=>box(x,y,null,null,'lbl',t,'width:auto');
+
+function card(o){
+  const b=BADGE[o.mode];
+  const cls=['card',o.mode,o.focus?'focus':'',o.dis?'dis':'',o.cmp?'cmp':''].join(' ');
+  const fs=o.fs||22;
+  let html=`<div class="badge" style="font-size:${fs}px;height:${fs+4}px"><span><span class="g">${b[0]}</span>${b[1]}</span>${elg(o.el,o.fill)}</div>
+    <div class="nm" style="font-size:${o.nfs||fs+4}px">${o.name}</div>`;
+  if(o.tier||o.price!=null) html+=`<div class="tier" style="font-size:${fs}px">${o.tier?`<span>T${o.tier}${o.cmp?'':` <span class="pips">${pips(o.tier)}</span>`}</span>`:''}${o.sub?`<span>${o.sub}</span>`:''}${o.price!=null?`<span class="price coin" style="font-size:${o.pfs||fs+6}px;margin-left:auto;color:var(--txt)">${o.price}</span>`:''}</div>`;
+  if(o.body) html+=`<div style="font-size:${fs}px;line-height:1.2;color:var(--txt-2)">${o.body}</div>`;
+  if(o.rib) html+=`<div class="rib ${o.ribn?'n':''}" style="font-size:${fs}px">${o.rib}</div>`;
+  if(o.locked) html+=`<span class="lock" style="font-size:${fs+2}px">🔒</span>`;
+  let out=box(o.x,o.y,o.w,o.h,cls,html);
+  if(o.focus) out+=box(o.x-8,o.y-10,null,null,'mk',PL[o.p].s,`width:auto;--pc:${PL[o.p].c}`);
+  return out;
+}
+function tile(o){
+  if(o.empty) return box(o.x,o.y,o.w,o.h,'tile empty',`<span style="font-size:${o.fs||22}px">— empty slot</span>`);
+  const b=BADGE[o.mode], fs=o.fs||22;
+  return box(o.x,o.y,o.w,o.h,'tile'+(o.pulse?' pulse':'')+(o.focus?' focus':''),
+   `<div class="row" style="font-size:${fs}px;gap:6px"><span>${b[0]}</span><span class="b" style="overflow:hidden;text-overflow:ellipsis">${o.name}</span>${elg(o.el,o.fill)}</div>
+    ${o.h>60?`<div class="row s2" style="font-size:${fs}px;gap:8px"><span>T${o.tier}</span><span class="pips">${o.tier==='E'?'EVOLVED':pips(o.tier)}</span></div>`:`<div class="s2" style="font-size:${fs}px">T${o.tier}</div>`}`);
+}
+function tabbar(x,y,w,h,on,badges,fs=22){
+  const names=['PICKS','SHOP','LOADOUT','READY'];
+  return box(x,y,w,h,'tabbar',names.map((n,i)=>`<span class="${i===on?'on':''}" style="font-size:${fs}px">${n}${badges[i]?` <small>${badges[i]}</small>`:''}</span>`).join(''));
+}
+function header(o){ // in-panel header (2P/4P)
+  const P=PL[o.p];
+  const mini=o.mini?`<span class="row" style="gap:4px">${o.mini.map(m=>`<span style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid #3a4250;border-radius:4px;font-size:15px;color:var(--txt-2)">${m}</span>`).join('')}</span>`:'';
+  return box(o.x,o.y,o.w,o.h,'hdr',
+   `<span class="row" style="gap:10px"><span class="shape" style="font-size:${o.fs}px">${P.s}</span><span class="b" style="font-size:${o.fs}px">P${o.p} ${o.ch}</span><span class="s2" style="font-size:22px">Lv ${o.lv}</span></span>
+    ${mini}
+    <span class="row" style="gap:12px"><span class="coin" style="font-size:${o.cfs}px">${o.coin}</span><span class="chip ${o.ready?'on':''}" style="font-size:${o.chfs||22}px;height:${o.chh||32}px;padding:0 10px">${o.ready?'✔ READY':'☐ READY'}</span></span>`,`--pc:${P.c}`);
+}
+function panel(p,x,y,w,h,inner){return `<div class="a pn" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--pc:${PL[p].c}">${inner}</div>`}
+function nudge(x,y,w,h,fs,txt,fillPct){return box(x,y,w,h,'nudge',`<span>⏳</span><span>${txt}</span><i class="bar" style="width:${fillPct}%"></i>`,`font-size:${fs}px`)}
+
+/* ---------- arena (canvas, seeded) ---------- */
+function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646}}
+function drawArena(cv,players){
+  const g=cv.getContext('2d'),r=rng(7);
+  g.fillStyle='#2b3237';g.fillRect(0,0,1280,800);
+  g.strokeStyle='#343c42';g.lineWidth=1;
+  for(let x=0;x<=1280;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,800);g.stroke()}
+  for(let y=0;y<=800;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(1280,y);g.stroke()}
+  g.fillStyle='#1d2327';[[120,90,260,40],[900,640,240,40],[560,160,40,180],[300,560,180,40]].forEach(b=>g.fillRect(...b));
+  for(let i=0;i<70;i++){const x=40+r()*1200,y=40+r()*720,s=9+r()*8;g.fillStyle='#1A0A10';g.beginPath();g.arc(x,y,s+2,0,7);g.fill();g.fillStyle='#c23a55';g.beginPath();g.arc(x,y,s,0,7);g.fill()}
+  for(let i=0;i<40;i++){const x=r()*1280,y=r()*800;g.fillStyle='#FF2D55';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x,y,1.6,0,7);g.fill()}
+  players.forEach(([x,y,hex])=>{g.strokeStyle=hex;g.lineWidth=4;g.beginPath();g.arc(x,y,26,0,7);g.stroke();g.fillStyle='#d9dde2';g.beginPath();g.arc(x,y,16,0,7);g.fill();g.strokeStyle='#111';g.lineWidth=3;g.stroke();
+    for(let k=0;k<6;k++){g.fillStyle='#F2F2F2';g.beginPath();g.arc(x+30+k*22,y-8-k*6,3,0,7);g.fill()}});
+}
+
+/* ---------- scenes ---------- */
+const scenes=[
+{id:'p1',tab:'1P · Shop',title:'1 player: full screen, shop open',
+ sub:'One panel fills the 3% inset. The build column (implants, strains, full stat sheet) is always visible at 1P, so the Y toggle is not needed to compare.',
+ players:[[640,420,PL[1].hex]],
+ notes:[
+  ['Same tabs at every player count','PICKS ✓ (none waiting) · SHOP · LOADOUT ⛓1 (one craft possible now) · READY. LB/RB switch tabs, no wrap. §5.3'],
+  ['Twin buy','Focused SMG T1 matches the SMG you hold. With a free slot it lands as a second copy and LOADOUT offers the free combine; with a full loadout the buy combines directly (Q-082). §5.6'],
+  ['Weapon preview (not built yet)','The detail lines show what the weapon does with your build: DPS estimate, which mutations apply, recipe hints. Needs the sim queries in §9.'],
+  ['Locked card, reroll price','🔒 keeps the card and its price through rerolls. The reroll button shows this price and the next one. With all four locked it is refused, "all cards locked", no charge (G06).'],
+ ],
+ render(){
+  const P=1; let s='';
+  s+=box(26,14,1228,772,'frame','',`--pc:${PL[P].c}`);
+  // header
+  s+=box(38,24,1204,52,'hdr',`<span class="row" style="gap:14px"><span class="shape" style="font-size:26px">${PL[P].s}</span><span class="b" style="font-size:26px">P1 Baseline</span>
+     <span class="s2" style="font-size:24px">Lv 6</span><span class="xp" style="width:80px"><i style="width:55%"></i></span><span class="coin" style="font-size:30px;margin-left:12px">86</span></span>
+     <span class="row" style="gap:16px"><span class="s2" style="font-size:22px">next: WAVE 3/3 · SURVIVE</span><span class="chip" style="font-size:22px;width:130px;height:36px">☐ READY</span></span>`,`--pc:${PL[P].c}`);
+  s+=`<div style="--pc:${PL[P].c}">`+tabbar(38,84,800,40,1,['✓','','⛓1',''])+`</div>`;
+  const cy=132,cw=191,ch=230,xs=[38,241,444,647];
+  s+=card({p:P,x:xs[0],y:cy,w:cw,h:ch,mode:'auto',name:'Security SMG',tier:1,price:23,rib:'TWIN · you own T1',focus:true});
+  s+=card({p:P,x:xs[1],y:cy,w:cw,h:ch,mode:'auto',name:'Attack Drone',tier:1,price:23,rib:'⛓ FUSES with your SMG'});
+  s+=card({p:P,x:xs[2],y:cy,w:cw,h:ch,mode:'item',name:'Recipe Scanner',price:42,rib:'permanent · unique',ribn:true});
+  s+=card({p:P,x:xs[3],y:cy,w:cw,h:ch,mode:'item',name:'Ballistics Chip',price:24,body:'+ firearm damage',rib:'locked · keeps ◎24',ribn:true,locked:true});
+  s+=box(38,374,300,44,'btn',`<span style="font-size:24px">↻ Reroll</span><span class="coin" style="font-size:24px">4</span><span class="s2" style="font-size:22px">then ◎6</span>`);
+  s+=box(38,430,800,176,'det',`
+     <div style="font-size:26px" class="b">Security SMG T1 · ⟳ auto · firearm · projectile</div>
+     <div style="font-size:24px">Twin: you hold Security SMG T1 → combine to <b>T2</b> in LOADOUT (free)</div>
+     <div style="font-size:24px">≈ 33 DPS with your stats <span class="s2">(estimate)</span></div>
+     <div style="font-size:24px">★ 1 of your mutations applies: Targeting Eye (auto weapons focus)</div>
+     <div style="font-size:24px">⛓ fuses with a tech summon weapon <span class="s2">(Attack Drone is in this shop)</span></div>
+     <div style="font-size:24px" class="s2">Weapons 3/4 → 4/4</div>`);
+  const tw=194,ty=616,tx=i=>38+i*(tw+8);
+  s+=`<div style="--pc:${PL[P].c}">`;
+  s+=tile({x:tx(0),y:ty,w:tw,h:88,mode:'aimed',name:'Railgun',tier:2});
+  s+=tile({x:tx(1),y:ty,w:tw,h:88,mode:'auto',name:'Tesla Coil',tier:2,el:'shock'});
+  s+=tile({x:tx(2),y:ty,w:tw,h:88,mode:'auto',name:'Security SMG',tier:1,pulse:true});
+  s+=tile({x:tx(3),y:ty,w:tw,h:88,empty:true});
+  s+=`</div>`;
+  // build column
+  s+=box(862,84,380,632,'bld',`
+    <div class="cap" style="font-size:22px">BUILD</div>
+    <div class="kv" style="font-size:24px;line-height:30px">
+      <span class="s2">H</span><span>Targeting Eye <span class="s2">· Neural</span></span>
+      <span class="s2">A</span><span>Hydra Gland <span class="s2">· Neural</span></span>
+      <span class="s2">T</span><span class="off">— empty</span>
+      <span class="s2">L</span><span>Spring Tendons <span class="s2">· Myo</span></span>
+    </div>
+    <div style="font-size:22px;line-height:1.25;margin-top:6px"><b>Neural 2 ★</b> <span class="s2">Aimed weapons deal +15% damage while you aim them.</span></div>
+    <div style="font-size:22px;line-height:1.25"><b>Myo 1</b> <span class="s2">→ 2: +4 armor.</span></div>
+    <div class="stats" style="margin-top:8px">
+      <div class="gh">SURVIVAL</div><span>Max HP</span><span>110</span><span>Armor</span><span>0</span><span>Dodge</span><span>3%</span>
+      <div class="gh">OFFENSE</div><span>Damage</span><span>+5%</span><span>Attack speed</span><span>+0%</span><span>Crit chance</span><span>5%</span><span>Range</span><span>+8%</span>
+      <div class="gh">UTILITY</div><span>Move speed</span><span>+0%</span><span>Pickup range</span><span>+15%</span><span class="s2">RS scroll · 5 more</span><span></span>
+    </div>`);
+  s+=hintbar(38,728,1204,48,[[pad('A'),'Buy'],[pad('X'),'Lock'],[pad('Y'),'All stats'],[sh('LB')+sh('RB'),'Section'],[sh('RS'),'Scroll']]);
+  s+=label(1010,92,'Q-084: tabs + build column');
+  s+=label(38,700,'Q-083: one button map everywhere');
+  return {dim:true,html:s};
+ }},
+
+{id:'p2',tab:'2P · Fuse + replace',title:'2 players: halves; P1 ready and fusing, P2 last with the nudge at 0',
+ sub:'P1 readied but keeps crafting (G05). P2 is the last player: the countdown has run out and the panel says so, but nothing is forced (Q-051).',
+ players:[[520,420,PL[1].hex],[760,380,PL[2].hex]],
+ notes:[
+  ['Fusion preview','Result, mode, both parts, how your mutations carry over, slots, then fee and refund before the money line (G07). Hold A to fuse; it can\'t be undone. §5.7'],
+  ['Discovery (Q-085)','P1 owns both parents, so the Coilgun is named even before it was ever made. Option B would show ??? here.'],
+  ['Implant replace confirm','Losses come first and are never folded into "+n more": the implant, its effect, strain count, set bonus, then stat changes. Hold A replaces; B keeps the old implant. §5.5'],
+  ['Nudge at 0','The banner keeps saying "everyone else is ready and waiting on you", the frame pulses gently, and a soft chime repeats. The shared strip names who is being waited on. §5.9'],
+ ],
+ render(){
+  let s='';
+  s+=box(38,24,1204,36,'strip',`<span style="font-size:22px">next <b>WAVE 3/3 · SURVIVE</b></span><span style="font-size:22px"><span style="color:var(--p1)">●</span> ✔&nbsp;&nbsp; <span style="color:var(--p2)">▲</span> …</span><span style="font-size:22px">waiting on <span style="color:var(--p2)">▲</span> P2</span>`);
+  // P1 panel
+  let a='';
+  a+=header({p:1,x:12,y:6,w:572,h:44,fs:24,ch:'Baseline',lv:6,coin:86,cfs:28,ready:true});
+  a+=`<div style="--pc:${PL[1].c}">`+tabbar(12,56,572,36,2,['✓','','⛓2',''])+`</div>`;
+  a+=box(12,100,572,406,'modal',`
+    <h4>FUSE · Railgun T2 + Tesla Coil T2</h4>
+    <div class="l" style="font-size:24px"><b>→ ⟳│⌖ HYBRID · COILGUN</b> <span class="tag">EVOLVED</span></div>
+    <div class="l s2" style="font-size:22px">Shock ${elg('shock')} · firearm + tech (higher applies) · beam · pierce</div>
+    <div class="l" style="font-size:22px">By hand: charged beam, pierces, chains jolt</div>
+    <div class="l" style="font-size:22px">Idle: arcs to the nearest enemy (≤ 7 m)</div>
+    <div class="l" style="font-size:22px">≈ 1.4× your Railgun by hand · idle ≈ 0.45× <span class="s2">(est.)</span></div>
+    <div class="l" style="font-size:22px">Neural 2-set at half (hybrid) · Hydra Gland ✗ (beam)</div>
+    <div class="l" style="font-size:22px">Weapons 3/4 → 2/4 · Fee <span class="coin">46</span> · refund <span class="coin">0</span></div>
+    <div class="l b" style="font-size:24px"><span class="coin">86</span> → <span class="coin">40</span></div>
+    <div class="l s2" style="font-size:22px">Can't be undone · an Evolved weapon never fuses again</div>
+    <div class="hold"><i style="width:45%"></i></div>`);
+  a+=box(12,514,572,64,'',[['aimed','Railgun',2],['auto','Tesla Coil',2,'shock'],['auto','SMG',1],null].map((t,i)=>t?tile({x:i*145,y:0,w:137,h:64,mode:t[0],name:t[1],tier:t[2],el:t[3],pulse:i<2}):tile({x:i*145,y:0,w:137,h:64,empty:true,fs:20})).join(''),`--pc:${PL[1].c}`);
+  a+=box(12,586,572,30,'',`<span class="s2">Implants</span> H Targeting Eye · A Hydra Gland · T — · L Spring Tendons`,'font-size:22px;white-space:nowrap;overflow:hidden');
+  a+=box(12,620,572,30,'',`<span class="s2">Strains</span> <b>Neural 2 ★</b> · Myo 1`,'font-size:22px');
+  a+=hintbar(12,660,572,40,[[pad('A')+'<span style="font-size:18px">hold</span>','Fuse'],[pad('B'),'Back']]);
+  s+=panel(1,38,68,596,708,a);
+  // P2 panel
+  let b='';
+  b+=header({p:2,x:12,y:6,w:572,h:44,fs:24,ch:'Bulwark',lv:6,coin:54,cfs:28,ready:false});
+  b+=`<div style="--pc:${PL[2].c}">`+nudge(12,54,572,36,22,'everyone else is ready and waiting on you',0)+`</div>`;
+  b+=`<div style="--pc:${PL[2].c}">`+tabbar(12,96,572,36,0,['⇧1','','',''])+`</div>`;
+  b+=box(12,140,572,366,'modal',`
+    <h4>REPLACE HEAD IMPLANT?</h4>
+    <div class="l" style="font-size:24px"><b>Taunt Gland</b> <span class="s2">Myo</span> → <b>Synapse Relay</b> <span class="s2">Volt</span></div>
+    <div class="l lose" style="font-size:22px"><b>You lose:</b> Taunt Gland: allies within 6 m take 10% less damage; you take 5% less.</div>
+    <div class="l lose" style="font-size:22px">Myo 2 → 1 · <b>Myo 2-set OFF</b>: +4 armor</div>
+    <div class="l" style="font-size:22px"><b>You gain:</b> Volt 0 → 1 <span class="s2">(2-set: jolt chains +1 jump)</span></div>
+    <div class="l" style="font-size:22px"><span class="dn">Armor 6 → 2 (−4)</span> · <span class="dn">Dmg taken −5% → 0%</span></div>
+    <div class="l" style="font-size:22px"><span class="up">Chain jumps 0 → 1 (+1)</span></div>
+    <div class="hold"><i style="width:0%"></i></div>`);
+  b+=box(12,514,572,64,'',[['auto','Bone Saw',2],['auto','Cattle Prod',1,'shock'],null,null].map((t,i)=>t?tile({x:i*145,y:0,w:137,h:64,mode:t[0],name:t[1],tier:t[2],el:t[3]}):tile({x:i*145,y:0,w:137,h:64,empty:true,fs:20})).join(''));
+  b+=box(12,586,572,30,'',`<span class="s2">Implants</span> H Taunt Gland · A — · T Reactive Plating · L —`,'font-size:22px;white-space:nowrap;overflow:hidden');
+  b+=box(12,620,572,30,'',`<span class="s2">Strains</span> <b>Myo 2 ★</b>`,'font-size:22px');
+  b+=hintbar(12,660,572,40,[[pad('A')+'<span style="font-size:18px">hold</span>','Replace'],[pad('B'),'Keep Taunt Gland']]);
+  s+=panel(2,646,68,596,708,b);
+  s+=label(50,560,'Q-085: result shown before discovery');
+  return {dim:true,html:s};
+ }},
+
+{id:'p4',tab:'4P · Quadrants',title:'4 players: quadrants, one player in each section',
+ sub:'Each quadrant is 596×352 with 22 px minimum text. Cards drop their body text; the full sentence moves to the detail lines under the cards.',
+ players:[[480,330,PL[1].hex],[800,330,PL[2].hex],[480,470,PL[3].hex],[800,470,PL[4].hex]],
+ notes:[
+  ['Short ribbons','At 137 px wide a card only fits a short ribbon ("→ T2 twin", "⊘ FULL", "need 23"). The full reason is the first detail line when the card is focused.'],
+  ['Full loadout (Q-082)','P4 holds 4 weapons. Only the SMG can be bought: it combines into the SMG T1 they hold. The others say FULL and the detail line says how to free a slot (hold X on a weapon).'],
+  ['Ready but not done','P2 is ready with one stat pick still open: it carries to the next break. P3 is ready and combining. Actions after ready are allowed (G05).'],
+  ['150% text','At 150% text in 3–4P the shop shows one focused card at full width with ◀ 2/4 ▶ stubs for the others (§5.10). Not drawn here.'],
+ ],
+ render(){
+  let s='';
+  const Q={1:[38,24],2:[646,24],3:[38,424],4:[646,424]};
+  s+=box(38,382,1204,36,'strip',`<span style="font-size:22px">next <b>WAVE 3/3 · SURVIVE</b></span><span style="font-size:22px"><span style="color:var(--p1)">●</span> ✔ &nbsp;<span style="color:var(--p2)">▲</span> ✔ &nbsp;<span style="color:var(--p3)">■</span> ✔ &nbsp;<span style="color:var(--p4)">◆</span> …</span><span style="font-size:22px">waiting on <span style="color:var(--p4)">◆</span> P4</span>`);
+  const xs=[12,157,302,447],cw=137,chh=136;
+  const H=(p,ch,coin,ready,mini)=>header({p,x:10,y:4,w:576,h:38,fs:22,ch,lv:6,coin,cfs:24,ready,mini,chfs:20,chh:30});
+  // P1 shop
+  let q='';q+=H(1,'Baseline',86,true,['⌖2','⟳2','⟳1','—']);
+  q+=`<div style="--pc:${PL[1].c}">`+tabbar(12,46,572,30,1,['✓','','⛓1',''])+`</div>`;
+  q+=card({p:1,x:xs[0],y:84,w:cw,h:chh,mode:'auto',name:'Security SMG',tier:1,price:23,rib:'→ T2 twin',focus:true,nfs:22,pfs:24,cmp:true});
+  q+=card({p:1,x:xs[1],y:84,w:cw,h:chh,mode:'auto',name:'Attack Drone',tier:1,price:23,rib:'⛓ FUSES',nfs:22,pfs:24,cmp:true});
+  q+=card({p:1,x:xs[2],y:84,w:cw,h:chh,mode:'item',name:'Recipe Scanner',price:42,rib:'permanent',ribn:true,nfs:22,pfs:24,cmp:true});
+  q+=card({p:1,x:xs[3],y:84,w:cw,h:chh,mode:'item',name:'Ballistics Chip',price:24,locked:true,rib:'locked',ribn:true,nfs:22,pfs:24,cmp:true});
+  q+=box(12,226,96,34,'btn',`<span style="font-size:22px">↻</span><span class="coin" style="font-size:22px">4</span>`);
+  q+=box(118,226,466,34,'det',`<div style="font-size:22px;line-height:34px">Twin: combine to T2 in LOADOUT (free)</div>`);
+  q+=box(12,264,572,48,'det',`<div style="font-size:22px;line-height:24px">≈ 33 DPS (est.) · ★ 1 applies: Targeting Eye</div><div style="font-size:22px;line-height:24px" class="s2">Weapons 3/4 → 4/4</div>`);
+  q+=hintbar(12,318,572,30,[[pad('A'),'Buy'],[pad('X'),'Lock'],[pad('Y'),'Stats'],[sh('LB')+sh('RB'),'']]);
+  s+=panel(1,...Q[1],596,352,q);
+  // P2 picks
+  q='';q+=H(2,'Bulwark',54,true,['⟳2','⟳1','—','—']);
+  q+=`<div style="--pc:${PL[2].c}">`+tabbar(12,46,572,30,0,['⇧1','','',''])+`</div>`;
+  [['+8% Attack speed','II'],['+3 Armor','III'],['+12% Range','II']].forEach((c,i)=>{q+=card({p:2,x:12+i*193,y:84,w:186,h:chh,mode:'stat',name:c[0],sub:'tier '+c[1],rib:i===1?'Bulwark lean':'',ribn:true,focus:i===0,nfs:24,cmp:true})});
+  q+=box(12,226,96,34,'btn',`<span style="font-size:22px">↻</span><span class="coin" style="font-size:22px">2</span>`);
+  q+=box(118,226,466,34,'det',`<div style="font-size:22px;line-height:34px"><span class="up">Attack speed 0% → 8% (+8%)</span></div>`);
+  q+=box(12,264,572,48,'det',`<div style="font-size:22px;line-height:24px" class="s2">Ready · this pick carries to the next break if left open</div>`);
+  q+=hintbar(12,318,572,30,[[pad('A'),'Pick'],[pad('Y'),'All stats'],[sh('LB')+sh('RB'),'']]);
+  s+=panel(2,...Q[2],596,352,q);
+  // P3 loadout
+  q='';q+=H(3,'Cryo Failure',61,true,['⟳1','⟳1','⌖2','⟳1']);
+  q+=`<div style="--pc:${PL[3].c}">`+tabbar(12,46,572,30,2,['✓','','⛓1',''])+`</div>`;
+  q+=box(12,84,572,64,'',[['auto','SMG',1,'cryo',1,1],['auto','SMG',1,'cryo',1,1],['aimed','Cryo Grenade',2,'cryo'],['auto','Mine Layer',1,'cryo']].map((t,i)=>tile({x:i*145,y:0,w:137,h:64,mode:t[0],name:t[1],tier:t[2],el:t[3],fill:t[4],pulse:t[5],fs:22})).join(''),`--pc:${PL[3].c}`);
+  q+=box(12,155,572,72,'crafts',`<div class="c focus" style="font-size:22px;--pc:${PL[3].c}"><b>COMBINE</b> 2× Security SMG T1 → T2 · free</div><div class="c" style="font-size:22px;color:var(--txt-2)">FUSE needs Flare Pistol T2+ (you have none)</div>`);
+  q+=box(12,228,572,80,'det',`<div style="font-size:22px;line-height:26px">Damage ×1.5 · frees 1 slot · sell ◎9 → ◎20</div><div style="font-size:22px;line-height:26px" class="s2">✱ in a dashed ring = Cryo from your character rule (a fill)</div><div style="font-size:22px;line-height:26px" class="s2">Weapons 4/4 → 3/4</div>`);
+  q+=hintbar(12,318,572,30,[[pad('A')+'<span style="font-size:18px">hold</span>','Combine'],[pad('X')+'<span style="font-size:18px">hold</span>','Sell'],[sh('LB')+sh('RB'),'']]);
+  s+=panel(3,...Q[3],596,352,q);
+  // P4 shop, full loadout, nudge
+  q='';q+=H(4,'Overclocked',25,false,['⟳1','⌖2','⟳1','⟳2']);
+  q+=`<div style="--pc:${PL[4].c}">`+nudge(12,46,572,28,22,'everyone else is ready and waiting on you',0)+`</div>`;
+  q+=`<div style="--pc:${PL[4].c}">`+tabbar(12,78,572,30,1,['✓','','',''])+`</div>`;
+  q+=card({p:4,x:xs[0],y:114,w:cw,h:chh,mode:'auto',name:'Tesla Coil',tier:1,price:23,el:'shock',rib:'⊘ FULL',dis:true,nfs:22,pfs:24,cmp:true});
+  q+=card({p:4,x:xs[1],y:114,w:cw,h:chh,mode:'aimed',name:'Flare Pistol',tier:1,price:23,el:'thermal',rib:'⊘ FULL',dis:true,nfs:22,pfs:24,cmp:true});
+  q+=card({p:4,x:xs[2],y:114,w:cw,h:chh,mode:'item',name:'Lockbox',price:48,rib:'⊘ need 23',dis:true,nfs:22,pfs:24,cmp:true});
+  q+=card({p:4,x:xs[3],y:114,w:cw,h:chh,mode:'auto',name:'Security SMG',tier:1,price:23,rib:'→ T2 twin',focus:true,nfs:22,pfs:24,cmp:true});
+  q+=box(12,254,96,32,'btn',`<span style="font-size:22px">↻</span><span class="coin" style="font-size:22px">4</span>`);
+  q+=box(118,254,466,32,'det',`<div style="font-size:22px;line-height:34px">Buy combines into your SMG T1 → <b>T2</b></div>`);
+  q+=box(12,290,572,26,'det',`<div style="font-size:22px;line-height:26px" class="s2">Others: loadout full · sell first (hold Ⓧ on a weapon)</div>`);
+  q+=hintbar(12,318,572,30,[[pad('A'),'Buy'],[pad('X'),'Lock'],[pad('Y'),'Stats'],[sh('LB')+sh('RB'),'']]);
+  s+=panel(4,...Q[4],596,352,q);
+  return {dim:true,html:s};
+ }},
+
+{id:'w1',tab:'1P · In wave',title:'In wave, 1 player: corner panel, build strip and the wave-intro recap',
+ sub:'Builds only change in the break, so the wave shows the build once, at the 3-second wave intro, then gets out of the way.',
+ players:[[640,420,PL[1].hex]],
+ notes:[
+  ['Recap toasts','At most 2 per player for 2 s, by the corner panel: set bonuses switching on or off and new Evolved weapons only. §4'],
+  ['Build strip (1P only)','Under the corner panel at 60% opacity: 4 implant slots (empty = outline) and strain chips with ★ per active set. Setting: Auto (1P on, 2P+ off) / On / Off.'],
+  ['Hybrid HUD','The Coilgun\'s hand part (charge) takes one segment of the aimed arc at the character. The auto arc part gets no HUD.'],
+  ['Build peek (Q-086)','Hold View / Tab to grow the corner panel into a build card without pausing. Shown in the 4P view.'],
+ ],
+ render(){
+  let s='';
+  s+=box(64,40,250,null,'corner',`<div class="row"><span class="shape">●</span><b>Baseline</b><span class="s2" style="margin-left:auto">Lv 7</span></div><div class="row"><span class="hp"><i style="width:84%"></i></span><span>84</span><span class="coin" style="margin-left:auto">40</span></div>`,`--pc:${PL[1].c}`);
+  s+=box(64,124,250,null,'',`<div class="row" style="gap:6px;opacity:.6;font-size:22px">${['H','A','T','L'].map((k,i)=>`<span style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:4px;${i===2?'border:2px dashed #8a929e':'background:#cfd5dd;color:#111'}">${k}</span>`).join('')}<span style="margin-left:8px">Neural 2★ · Myo 1</span></div>`);
+  s+=box(64,166,null,null,'toast','★ Neural 2 ON · aimed +15%','width:auto');
+  s+=box(64,206,null,null,'toast','⟳│⌖ Coilgun ready','width:auto');
+  s+=box(0,300,1280,null,'intro','WAVE 3 · SURVIVE');
+  s+=box(0,40,1280,null,'',`<div style="text-align:center;font:600 24px var(--f-display);text-shadow:0 1px 0 #000">WAVE 3/3 · SURVIVE · 1:30</div>`);
+  // aimed arc at character
+  s+=`<svg class="a" style="left:560px;top:340px" width="160" height="160" viewBox="0 0 160 160"><path d="M30 46 A64 64 0 0 1 130 46" fill="none" stroke="#2b313b" stroke-width="9"/><path d="M30 46 A64 64 0 0 1 92 18" fill="none" stroke="#ffffff" stroke-width="9"/></svg>`;
+  s+=label(730,350,'hand part of the Coilgun: charge');
+  s+=label(64,250,'Q-086: recap + build strip');
+  return {dim:false,html:s};
+ }},
+
+{id:'w4',tab:'4P · In wave',title:'In wave, 4 players: minimal corners, recap toasts, one player holding the build peek',
+ sub:'At 2–4P there is no build strip. Each player sees their build at the wave intro, and P3 is holding View to peek at theirs in their own corner.',
+ players:[[480,330,PL[1].hex],[800,330,PL[2].hex],[480,470,PL[3].hex],[800,470,PL[4].hex]],
+ notes:[
+  ['Corner budget','Corners stay at shape + name, HP, currency (≤ 18% × 9% of the screen). The build never adds a permanent row at 2–4P.'],
+  ['Losses are shown too','P2 replaced Taunt Gland last break, so their recap says Myo 2 is off. The recap never only lists gains.'],
+  ['Build peek','Held, not toggled. It stays inside the player\'s own corner (≤ 25% × 25% of the screen), shows weapons with tier and element (dashed ring = fill), implants by slot, strains with the next set text. No pause.'],
+  ['Pause › Builds','The full sheet, one page per player in their half or quadrant, each scrolled with that player\'s RS.'],
+ ],
+ render(){
+  let s='';
+  const C=(p,x,y,ch,hp,coin)=>box(x,y,230,null,'corner',`<div class="row"><span class="shape">${PL[p].s}</span><b>${ch}</b></div><div class="row"><span class="hp" style="width:96px"><i style="width:${hp}%"></i></span><span>${hp}</span><span class="coin" style="margin-left:auto">${coin}</span></div>`,`--pc:${PL[p].c}`);
+  s+=C(1,64,40,'Baseline',84,40);
+  s+=C(2,986,40,'Bulwark',100,30);
+  s+=C(4,986,688,'Overclocked',71,2);
+  s+=box(64,124,null,null,'toast','★ Neural 2 ON · aimed +15%','width:auto');
+  s+=box(64,164,null,null,'toast','⟳│⌖ Coilgun ready','width:auto');
+  s+=box(986,124,null,null,'toast','✕ Myo 2 OFF · −4 armor','width:auto');
+  s+=box(0,40,1280,null,'',`<div style="text-align:center;font:600 24px var(--f-display);text-shadow:0 1px 0 #000">WAVE 3/3 · SURVIVE · 1:30</div>`);
+  s+=box(0,300,1280,null,'intro','WAVE 3 · SURVIVE');
+  // P3 build peek, bottom-left, grows upward
+  s+=box(64,540,320,220,'corner',`
+     <div class="row"><span class="shape">■</span><b>Cryo Failure</b><span class="s2" style="margin-left:auto">build</span></div>
+     <div style="line-height:28px">⟳ SMG T2 ${elg('cryo',1)} · ⌖ Grenade T2 ${elg('cryo')}</div>
+     <div style="line-height:28px">⟳ Mine Layer T1 ${elg('cryo')} · <span class="off">— slot</span></div>
+     <div style="line-height:28px"><span class="s2">A</span> Cryo-Lattice · <span class="s2">L</span> Frost Treads</div>
+     <div style="line-height:28px"><b>Cryo 3 ★★</b> <span class="s2">· frozen → Brittle</span></div>
+     <div class="s2" style="line-height:28px">hold ${sh('View')} · release to close</div>`,`--pc:${PL[3].c};font-size:22px`);
+  s+=label(392,548,'Q-086: hold View build peek');
+  return {dim:false,html:s};
+ }},
+];
+
+/* ---------- mount ---------- */
+const tabs=document.getElementById('tabs'),screen=document.getElementById('screen'),stage=document.getElementById('stage');
+function fit(){screen.style.transform='scale('+(stage.clientWidth/1280)+')'}
+function show(id){
+  const sc=scenes.find(s=>s.id===id)||scenes[0];
+  [...tabs.children].forEach(b=>b.setAttribute('aria-selected',b.dataset.id===sc.id?'true':'false'));
+  const r=sc.render();
+  screen.className='screen'+(r.dim?' dim':'');
+  screen.innerHTML=`<canvas class="arena" width="1280" height="800"></canvas>${r.dim?'<div class="veil"></div>':''}${r.html}`;
+  drawArena(screen.querySelector('canvas'),sc.players);
+  document.getElementById('sceneTitle').textContent=sc.title;
+  document.getElementById('sceneSub').textContent=sc.sub;
+  document.getElementById('notes').innerHTML=sc.notes.map(n=>`<li><b>${n[0]}.</b> ${n[1]}</li>`).join('');
+  try{localStorage.setItem('m2-break-tab',sc.id)}catch(e){}
+  fit();
+}
+scenes.forEach(sc=>{const b=document.createElement('button');b.type='button';b.role='tab';b.id='tab-'+sc.id;b.dataset.id=sc.id;b.textContent=sc.tab;b.onclick=()=>show(sc.id);tabs.appendChild(b)});
+addEventListener('resize',fit);
+let start='p1';try{start=localStorage.getItem('m2-break-tab')||'p1'}catch(e){}
+show(start);
+</script>

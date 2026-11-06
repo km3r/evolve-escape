@@ -1,6 +1,6 @@
 # Open questions (decision queue)
 
-Owner: game-director · Last updated: 2026-11-05
+Owner: game-director · Last updated: 2026-11-06
 
 Decisions that need the user. Agents add entries here instead of deciding big things themselves. **Bold** items block the most work.
 
@@ -8,6 +8,10 @@ Decisions that need the user. Agents add entries here instead of deciding big th
 | ID | Question | Blocks | Recommendation | Status |
 |---|---|---|---|---|
 | **Q-073** | **Generated model textures vs. palette swatches.** `docs/art/pipeline.md` §2 says to discard generated textures and UV faces to palette swatches; the user now wants AI textures for models. Options: (a) keep generated textures (snapped to the master palette, at class-sized resolution); (b) palette swatches only (AI textures only for concept/reference); (c) per class: generated textures for big organic hero pieces (characters, bosses, backgrounds), swatches for crowds, weapons and kit | art-director's style guide; assetgen recipes | **(c)**: crowds and kit stay cheap and consistent, hero pieces get detail. Needs the golden set to judge | Open (added 2026-11-03) |
+| **Q-083** | **Break button map and Ready input** (`ui-ux.md` §5, §7). (a) A/B/X/Y = Confirm/Back/Alt/Detail, LB/RB switch sections, READY is the last section (RB stops there): matches the build, same meaning in every section, fast path "RB RB RB A"; (b) the 2026-11-03 draft: X reroll, Y lock, hold Y sell, View stats, hold RT to ready; (c) like (a), plus hold View readies from any section | **M2 break UI build**; ui-ux §5/§7 | **(a)** (ui-ux): least rework, and hold-RT ready clashes with RT still held from the wave. GD agrees: one meaning per button everywhere serves pillar 5 | Open (added 2026-11-06) |
+| Q-084 | Break structure. (a) the same tabbed sections PICKS · SHOP · LOADOUT · READY at every player count, plus a build column at 1P and a build strip at 2P; (b) one scrolling text list everywhere (today's greybox); (c) stacked at 1–2P, tabs at 3–4P | M2 break UI build; ui-ux §5.2 | **(a)** (ui-ux): a 596×352 quadrant can't fit everything stacked; one model to learn (pillar 5). GD agrees; tabs hide the shop from the loadout, so the ⛓n badges and shop ribbons must carry pillar 3 | Open (added 2026-11-06) |
+| Q-085 | Fusion result before discovery. (a) owning both parents reveals the Evolved result: name, mode, parts, preview; (b) "???" until first fused, only fee and tags shown | ui-ux §5.7; `progression.md` §4 hints rule (systems) | **(a)** (ui-ux): the build already shows the name; fusion is irreversible; pillar 3 "synergies you can see coming"; discovery still governs hints for unowned partners and the shop ⛓ ribbon. GD agrees (a blind irreversible spend is a trap, pillar 2). **Changes a drafted rule:** progression §4 and the older ui-ux text kept the result hidden ("→ ???") until discovered | Open (added 2026-11-06) |
+| Q-086 | In-wave build info. (a) wave-intro build recap + 1P build strip + hold View/Tab "build peek" card in your own corner; (b) recap + Pause › Builds only, no new in-wave input; (c) nothing during waves | ui-ux §3/§4; adds a binding to the decided layout (Q-055) | **(a)** (ui-ux): View is unbound under Q-055; opt-in, own corner. **GD view:** smallest test first: ship (b) + the 1P strip in M2, add the peek only if playtests ask for it; a mid-wave card at 4P costs pillar 1 | Open (added 2026-11-06) |
 
 Smaller numbers (tax rates, channel times, dash distances, prices) are not user questions. The owning agent proposes them and the balance-analyst tunes them.
 
