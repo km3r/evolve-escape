@@ -67,9 +67,11 @@ public class RunLoopTests
     [Fact]
     public void WaveLost_EndsTheRun()
     {
-        RunSession s = Session(Content());
+        // A wipe ends the run. Two players, so the solo second wind (SecondWindTests) doesn't apply.
+        RunSession s = Session(Content(), players: 2);
         s.Step(Idle);
         s.World.DamagePlayer(0, 10_000f, -1, DamageKind.Hit);
+        s.World.DamagePlayer(1, 10_000f, -1, DamageKind.Hit);
         s.Step(Idle);
         Assert.Equal(RunPhase.Lost, s.World.Run!.Value.Phase);
     }

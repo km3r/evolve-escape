@@ -474,8 +474,19 @@ public sealed record EliteDeathBurstDef
 // ---------------------------------------------------------------- combat rules (M1 Issue 6)
 
 /// <summary><c>registries/combat.json</c>: rules for aiming (combat-and-controls.md "Aiming"). Later packs replace it.</summary>
+/// <summary>The solo second wind (Q-054): back after a delay at a share of max HP, then briefly invulnerable.</summary>
+public sealed record SecondWindDef
+{
+    public float DelaySeconds { get; init; } = 2f;
+    public float HpFraction { get; init; } = 0.5f;
+    public float InvulnSeconds { get; init; } = 2f;
+}
+
 public sealed record CombatRulesDef
 {
+    /// <summary>The run-wide team revive pool by the run's player count (Q-061: 1/2/3/4).</summary>
+    public int[] ReviveCharges { get; init; } = [1, 2, 3, 4];
+    public SecondWindDef SecondWind { get; init; } = new();
     /// <summary>Aimed weapons on fallback fire at this share of their rate (−55% → 0.45).</summary>
     public float AimFallbackRate { get; init; } = 0.45f;
     /// <summary>Ticks after the stick goes idle that aimed weapons keep firing in the last direction.</summary>

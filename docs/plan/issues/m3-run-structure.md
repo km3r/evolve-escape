@@ -24,7 +24,7 @@ Order = dependency order. M3 is solo, but every system works for 1–4 slots (bo
 | 9 | Choice points + branch rewards | AFK | 2 | Not started |
 | 10 | Special shop branch | AFK | 9 | Not started |
 | 11 | Wave-end order: currency pull-in and step order | AFK | — | Not started |
-| 12 | Solo second wind | AFK | — | Not started |
+| 12 | Solo second wind | AFK | — | **Done** 2026-11-06 (`combat.json` `reviveCharges` [1,2,3,4] and `secondWind` (2 s delay, 50% HP, 2 s full invulnerability; core-loop values, `difficulty.md` says 40% / 1.5 s: to settle in the Issue 1 review); solo runs only: going out spends the charge, a pending second wind isn't a wipe; wave end cancels it (charge stays spent); 2P+ keep returning at wave end until M5; objective line shows "SECOND WIND" (ui-ux §14 refines); golden updated (hash fields only)) |
 | 13 | Boss framework + Warden Unit mini-boss | AFK | 1, 2 | Not started |
 | 14 | Lockdown AI part 1: doors, terminals, core window | AFK | 13 | Not started |
 | 15 | Lockdown AI part 2: phases, sync windows, attacks | AFK | 14 | Not started |

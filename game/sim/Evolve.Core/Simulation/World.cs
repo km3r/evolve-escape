@@ -644,6 +644,7 @@ public sealed partial class World
     public float DamagePlayer(int slot, float amount, int sourceEnemyId = -1, DamageKind kind = DamageKind.Hit, bool targeted = false)
     {
         if (!_active[slot] || _out[slot] || amount <= 0f) return 0f;
+        if (IsInvulnerable(slot)) return 0f; // just back from a second wind: nothing hurts
         if (kind == DamageKind.Hit && _iframes[slot] > 0) return 0f; // 1. dash i-frames ignore hits, never zones
         float dealt = 0f;
         StatDef? dodge = _content.Stats.ByRole(StatRole.Dodge), armor = _content.Stats.ByRole(StatRole.Armor);
@@ -668,6 +669,7 @@ public sealed partial class World
             _hp[slot] = 0f;
             _out[slot] = true;
             _events.Add(new SimEvent(SimEventType.PlayerOut, slot, sourceEnemyId, _x[slot], _y[slot], 0f));
+            OnPlayerOut(slot); // solo: a revive charge triggers the second wind
             if (ProcLog.Enabled) ProcLog.Add(Tick, 0, Fmt($"{PlayerName(slot)} is out (enemy#{sourceEnemyId})"));
         }
         return dealt;
@@ -2411,9 +2413,8 @@ public sealed partial class World
             if (_spawnCredit > 1f) _spawnCredit = 1f; // at the alive cap: don't bank a burst
         }
 
-        int up = 0;
-        for (int p = 0; p < SimConstants.MaxPlayers; p++)
-            if (_active[p] && !_out[p]) up++;
+        TickSecondWinds();
+        int up = PlayersUpOrReturning(); // a pending second wind isn't a wipe
         // Same-tick order (core-loop.md, G19): the objective first, so a win and a wipe on one tick is a win; then the
         // wipe check (a core rule, never an objective's); then the hard limit. Ties go to the players.
         var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount);
@@ -2798,6 +2799,7 @@ public sealed partial class World
         StateHash.Mix(ref h, _spawnCredit);
         StateHash.Mix(ref h, (int)_waveResult.Status);
         MixRunHash(ref h);
+        MixReviveHash(ref h);
         MixProgressionHash(ref h);
         MixPickHash(ref h);
         MixMutationHash(ref h);

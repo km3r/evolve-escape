@@ -154,7 +154,9 @@ public sealed partial class World
             _dashCooldown[p] = 0; // dash ready, i-frames end (core-loop.md "What stops at wave end")
             _iframes[p] = 0;
             ClearTimedEffects(p); // effect cooldowns, timed buffs, focus target (QA plan G03)
+            _invulnUntil[p] = 0;
         }
+        ClearSecondWinds();
         RaiseWaveEndEffects(); // step 5: on-wave-end effects (Lockbox interest)
         _phase = _waveIndex + 1 < _slots.Count ? RunPhase.Break : RunPhase.Won;
         if (_phase == RunPhase.Break)

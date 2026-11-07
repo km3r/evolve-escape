@@ -537,6 +537,8 @@ public partial class Main : Node3D
             foreach (string line in r.Log.TakeLast(4)) sb.AppendLine("  " + line);
         }
         _objective.Text = _session?.World is World ow && ow.InBreak ? "BREAK"
+            : _session?.World is World sw && sw.SecondWindTicksLeft(0) >= 0
+                ? $"SECOND WIND  {sw.SecondWindTicksLeft(0) / (float)SimConstants.TickRate:0.0}s  ·  last life" // solo (ui-ux §14 refines it)
             : _session?.World.Wave is WaveView wave ? (_session.World.Run is RunView rv ? RunLabel(_session.World, rv) + "  ·  " : "") + wave.Text
             : ""; // top centre (Issue 22)
         if (_mode == Mode.Playing && RunOver(out string why)) sb.Insert(0, why + "  (A / Enter: restart)\n");
