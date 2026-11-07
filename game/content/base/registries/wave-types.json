@@ -2,6 +2,7 @@
   "notes": "Wave types and their objective plug-ins (core-loop.md). M3 adds Purge (Issue 3); Hunt, Hold, Lockdown and Escape follow (Issues 5-8).",
   "waveTypes": [
     { "id": "wave-type/survive", "display": "Survive", "objective": "objective/survive" },
-    { "id": "wave-type/purge", "display": "Purge", "objective": "objective/purge" }
+    { "id": "wave-type/purge", "display": "Purge", "objective": "objective/purge" },
+    { "id": "wave-type/hunt", "display": "Hunt", "objective": "objective/hunt" }
   ]
 }

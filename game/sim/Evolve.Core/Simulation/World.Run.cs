@@ -131,6 +131,7 @@ public sealed partial class World
         _nudgeLeft = -1;
         _waveTimedOut = false;
         _voteGraceLeft = -1;
+        ResetObjectiveState();
         Array.Clear(_ready);
     }
 

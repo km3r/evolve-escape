@@ -1,0 +1,99 @@
+{
+  "id": "wave/cellblock-hunt",
+  "display": "Hunt: Cellblock A",
+  "notes": "M3 Issue 5: a placeholder Hunt wave (m3-wave-types.md, Proposed: W3 values) until Issue 17. Escorts at 0.75x Survive's rate via the sustained budget.",
+  "type": "wave-type/hunt",
+  "params": {
+    "targets": [
+      1,
+      1,
+      2,
+      2
+    ],
+    "targetHp": 800,
+    "targetPool": [
+      "enemy/brute",
+      "enemy/guard"
+    ],
+    "firstSeconds": 4,
+    "staggerSeconds": 12,
+    "escortEnemy": "enemy/guard",
+    "escorts": [
+      2,
+      2,
+      3,
+      3
+    ]
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/lunger",
+      "enemy/guard",
+      "enemy/bloater",
+      "enemy/brute",
+      "enemy/sentry",
+      "enemy/shield-projector",
+      "enemy/sniper-drone"
+    ],
+    "poolWeights": [
+      10,
+      3,
+      3,
+      2,
+      1,
+      1,
+      1,
+      1
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "budget": {
+      "threat": 90,
+      "seconds": 40,
+      "curve": [
+        0,
+        0.03,
+        0.08,
+        0.15,
+        0.24,
+        0.35,
+        0.48,
+        0.63,
+        0.79,
+        0.92,
+        1.0
+      ],
+      "playerMultiplier": [
+        1.0,
+        1.6,
+        2.1,
+        2.6
+      ],
+      "maxAlive": [
+        120,
+        160,
+        200,
+        240
+      ],
+      "enemyHpMultiplier": [
+        1.0,
+        1.1,
+        1.2,
+        1.3
+      ],
+      "eliteChance": 0.04,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3,
+      "sustain": true
+    }
+  },
+  "softLimitSeconds": 70,
+  "hardLimitSeconds": 100
+}

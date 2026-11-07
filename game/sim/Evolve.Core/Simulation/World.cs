@@ -2417,7 +2417,8 @@ public sealed partial class World
         int up = PlayersUpOrReturning(); // a pending second wind isn't a wipe
         // Same-tick order (core-loop.md, G19): the objective first, so a win and a wipe on one tick is a win; then the
         // wipe check (a core rule, never an objective's); then the hard limit. Ties go to the players.
-        var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount);
+        if (wave.Objective is IObjectiveDirector director) director.Tick(wave.ObjectiveParams, ref _objState, _objWorld); // M3: Hunt, Hold …
+        var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive);
         _waveResult = wave.Objective.Evaluate(wave.ObjectiveParams, ctx);
         if (_waveResult.Status == ObjectiveStatus.Running && up == 0)
             _waveResult = new ObjectiveResult(ObjectiveStatus.Failed, "Everyone is out");
@@ -2809,6 +2810,7 @@ public sealed partial class World
         MixRunHash(ref h);
         MixReviveHash(ref h);
         MixChoiceHash(ref h);
+        MixObjectiveHash(ref h);
         MixProgressionHash(ref h);
         MixPickHash(ref h);
         MixMutationHash(ref h);

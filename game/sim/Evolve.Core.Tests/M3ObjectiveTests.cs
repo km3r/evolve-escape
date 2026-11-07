@@ -67,3 +67,61 @@ public class M3ObjectiveTests
         Assert.Equal(0.5f, r.Progress, 3);
     }
 }
+
+/// <summary>M3 Issue 5: Hunt.</summary>
+public class HuntTests
+{
+    private static readonly PlayerCommand[] Idle = new PlayerCommand[SimConstants.MaxPlayers];
+
+    private static World HuntWave(int players)
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = players, Wave = "wave/cellblock-hunt", Seed = 6,
+                                                         PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray() });
+        for (int p = 0; p < players; p++) w.SetGodMode(p, true);
+        return w;
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(3, 2)]
+    public void Targets_StaggerIn_AsMarkedElites_FarFromPlayers(int players, int targets)
+    {
+        World w = HuntWave(players);
+        for (int t = 0; t < 3 * SimConstants.TickRate; t++) w.Step(Idle);
+        Assert.Empty(w.MarkedTargets); // the first comes at 4 s
+        for (int t = 0; t < 2 * SimConstants.TickRate; t++) w.Step(Idle);
+        Assert.Single(w.MarkedTargets);
+        EnemyState first = w.Enemies.ToArray().First(e => e.Id == w.MarkedTargets[0]);
+        (float px, float py) = w.Position(0);
+        Assert.True(MathF.Sqrt((first.X - px) * (first.X - px) + (first.Y - py) * (first.Y - py)) >= 6f, "spawned away from the player");
+        for (int t = 0; t < 14 * SimConstants.TickRate; t++) w.Step(Idle);
+        Assert.Equal(targets, w.MarkedTargets.Count);
+    }
+
+    [Fact]
+    public void TotalTargetHp_StaysTheSame_WhenMorePlayersMeanMoreTargets()
+    {
+        float TotalHp(int players)
+        {
+            World w = HuntWave(players);
+            for (int t = 0; t < 20 * SimConstants.TickRate; t++) w.Step(Idle);
+            return w.MarkedTargets.Sum(id => w.Enemies.ToArray().First(e => e.Id == id).MaxHp);
+        }
+        float two = TotalHp(2), three = TotalHp(3);
+        // Q-097: the 3P total is the 3P HP multiplier on the same base, split over 2 targets instead of 1
+        Assert.Equal(800f * 1.6f, two, 0);
+        Assert.Equal(800f * 2.1f, three, 0);
+    }
+
+    [Fact]
+    public void TheWaveEnds_WhenEveryTargetIsDead()
+    {
+        World w = HuntWave(1);
+        for (int t = 0; t < 5 * SimConstants.TickRate; t++) w.Step(Idle);
+        Assert.Equal(ObjectiveStatus.Running, w.Wave!.Value.Status);
+        Assert.Equal("HUNT  0 / 1", w.Wave!.Value.Text);
+        w.KillEnemy(w.MarkedTargets[0], 0);
+        w.Step(Idle);
+        Assert.Equal(ObjectiveStatus.Success, w.Wave!.Value.Status);
+    }
+}

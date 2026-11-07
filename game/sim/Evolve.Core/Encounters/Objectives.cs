@@ -13,7 +13,9 @@ public readonly record struct ObjectiveContext(
     int Spawned,
     int AliveEnemies,
     int PlayersUp,
-    int PlayerCount)
+    int PlayerCount,
+    ObjectiveState State = default,
+    int MarkedAlive = 0)
 {
     public float ElapsedSeconds => ElapsedTicks / (float)SimConstants.TickRate;
 }
