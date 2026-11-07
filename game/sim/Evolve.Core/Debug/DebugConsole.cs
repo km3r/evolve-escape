@@ -29,6 +29,8 @@ public static class DebugConsole
         "  god [slot|all] [on|off]         toggle god mode (default P1, toggle)\n" +
         "  zone acid <x> <y> <w> <d> [dmg]  a hostile acid strip (debug; default 10 per tick)\n" +
         "  wave win|lose                   end the current wave now (runs go to the break, or end)\n" +
+        "  wave time <s>                   set the running wave's clock to s seconds (limits, bonus, Survive timer)\n" +
+        "  run goto <n>                    win every wave up to run slot n (1-based) and start it (votes resolve as usual)\n" +
         "  vote <p> <n>                    in a break: vote for branch n of the next choice point (0 clears)\n" +
         "  branch force <n>                in a break: the next choice point plays branch n\n" +
         "  seed                            show the seed\n" +
@@ -50,7 +52,9 @@ public static class DebugConsole
             "god" => God(world, t),
             "seed" => Seed(world, t),
             "zone" => Zone(world, t),
+            "wave" when t.Length == 3 && t[1] == "time" => WaveTime(world, t),
             "wave" => Wave(world, t),
+            "run" => RunGoto(world, t),
             "level" => LevelUp(world, t),
             "vote" => Vote(world, t),
             "branch" => Branch(world, t),
@@ -79,6 +83,18 @@ public static class DebugConsole
         if (!TrySlot(world, t, 1, out int slot, out string? error)) return Fail(error!);
         world.GiveXp(slot, world.XpToNext(slot) - world.Xp(slot) + 1e-3f);
         return new DebugResult(true, $"P{slot + 1} is level {world.Level(slot)}");
+    }
+
+    private static DebugResult WaveTime(World world, string[] t)
+    {
+        if (!float.TryParse(t[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float s) || s < 0f) return Fail("wave time <seconds>");
+        return world.DebugSetWaveTime(s) ? new DebugResult(true, $"wave clock set to {s:0.#} s") : Fail("no running wave");
+    }
+
+    private static DebugResult RunGoto(World world, string[] t)
+    {
+        if (t.Length != 3 || t[1] != "goto" || !int.TryParse(t[2], out int n)) return Fail("run goto <slot, 1-based>");
+        return world.DebugGotoSlot(n - 1) ? new DebugResult(true, $"slot {n} started") : Fail("no such slot ahead (or no run)");
     }
 
     private static DebugResult Wave(World world, string[] t)

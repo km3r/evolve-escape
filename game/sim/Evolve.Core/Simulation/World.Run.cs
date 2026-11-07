@@ -114,6 +114,28 @@ public sealed partial class World
         return true;
     }
 
+    /// <summary>Debug (console <c>wave time</c>): set the running wave's clock. False without a running wave.</summary>
+    internal bool DebugSetWaveTime(float seconds)
+    {
+        if (_wave == null || _waveResult.Status != ObjectiveStatus.Running) return false;
+        _waveTicks = (int)(seconds * SimConstants.TickRate);
+        return true;
+    }
+
+    /// <summary>Debug (console <c>run goto</c>): win waves (and end breaks, resolving votes) until slot <paramref name="index"/> runs.</summary>
+    internal bool DebugGotoSlot(int index)
+    {
+        if (_run == null || index <= _waveIndex || index >= _slots.Count) return false;
+        while (_waveIndex < index)
+        {
+            if (_phase == RunPhase.Wave && !EndWaveNow(true)) return false;
+            if (_phase != RunPhase.Break) return false;
+            ResolveVote(_waveIndex + 1);
+            StartWave(_waveIndex + 1);
+        }
+        return true;
+    }
+
     private void StartRun(RunDef run)
     {
         _run = run;

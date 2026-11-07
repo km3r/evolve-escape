@@ -68,6 +68,8 @@ public partial class Main : Node3D
     private DebugOverlay _overlay = null!;
     private ConsoleView _console = null!;
     private Ui.WaveHud _panels = null!;
+    private Ui.ResultsScreen _results = null!;
+    private int _scriptedBreak = -1;
     private ulong _runSeed = 1;
     private bool _prevRestart;
     private BenchRecorder? _bench;
@@ -116,6 +118,7 @@ public partial class Main : Node3D
         _objective = Hud.CreateObjective(this);
         _hud.Position = new Vector2(64, 230); // dev text, below the P1 corner panel and its build strip
         _panels = new Ui.WaveHud(this, _view);
+        _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot) };
         // --ui-keyboard: show keyboard glyphs for P1 in the demo (agents' screenshots of the keyboard layout).
         bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
         _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => kbGlyphs && slot == 0 ? Evolve.Core.Input.DeviceId.KeyboardMouse : _input.Router.DeviceInSlot(slot) };
@@ -209,10 +212,19 @@ public partial class Main : Node3D
         }
 
         if (_mode == Mode.Playing) _input.Poll();
-        if (_mode == Mode.Playing && RunOver(out _) && RestartPressed())
+        if (_mode == Mode.Playing && _session?.World.Run == null && RunOver(out _) && RestartPressed())
         {
             _runSeed++;
-            StartRun(_input.Router.JoinedCount, Mode.Playing); // same players, new seed
+            StartRun(_input.Router.JoinedCount, Mode.Playing); // a single-wave scene: same players, new seed
+        }
+        if (_results.Visible)
+        {
+            Ui.ResultsAction chosen = _results.Update(delta, MenuButtonsFor);
+            if (_mode == Mode.Playing) switch (chosen)
+            {
+                case Ui.ResultsAction.SameTeam: BackToSelect(sameTeam: true); return;
+                case Ui.ResultsAction.MainMenu: BackToSelect(sameTeam: false); return;
+            }
         }
         bool paused = _mode == Mode.Playing && _input.Router.Paused;
 
@@ -238,14 +250,15 @@ public partial class Main : Node3D
         double uploadMs = System.Diagnostics.Stopwatch.GetElapsedTime(r0).TotalMilliseconds;
         _overlay.Update(world);
         _panels.Update(world, delta);
+        if (_session?.World is World rw && rw.Run != null && !_results.Visible && _panels.Objectives.RunEndShown(rw)) _results.Open(rw);
         UpdateBreak(delta);
         UpdateHud();
         bool breakOpen = _breaks.Visible; // the break panels replace the corner HUD (ui-ux §5.1)
         _hud.Visible = !breakOpen;
         _objective.Visible = false; // drawn by the HUD now (window-centred, scaled)
         _panels.Objective = _objective.Text;
-        _panels.ObjectiveProgress = _session?.World is World pw && !pw.InBreak && pw.Wave is WaveView pv ? pv.Progress : -1f;
-        _panels.Visible = !breakOpen;
+        _panels.ObjectiveProgress = -1f; // waves draw their own block (ui-ux §11)
+        _panels.Visible = !breakOpen && !_results.Visible;
         MaybeScreenshot();
 
         if (_bench != null)
@@ -290,9 +303,12 @@ public partial class Main : Node3D
         if (_session == null) return;
         bool scripted = _uiKeys.Length > 0;
         if (_mode == Mode.Demo && !scripted && _session.World.Run?.BreakTicks > 4 * SimConstants.TickRate) BotBreak.Act(_session); // 4 s so screenshots see the panel
-        if (_session.World.InBreak && !_breaks.Visible)
+        if (_session.World.InBreak && _session.World.Run is RunView sr && sr.WaveIndex != _scriptedBreak)
+        {
+            _scriptedBreak = sr.WaveIndex;
             foreach (string keys in _uiKeys) // "<player>:<keys>", once per break
                 if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _breaks.Script(who - 1, keys[(at + 1)..]);
+        }
         _breaks.Update(_session.World, delta, MenuButtonsFor, c => _session.Act(c));
     }
 
@@ -413,8 +429,10 @@ public partial class Main : Node3D
             PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
         };
-        // Joined play: a real arena and the Survive wave (or --wave). Demo stays the fixed crawler ring unless --wave or --arena is given.
-        if (_runId != null)
+        // Joined play: the Biome 1 run (M3) unless --run, --wave or --arena picks a scene. Demo stays the fixed crawler ring
+        // unless --wave or --arena is given.
+        if (mode == Mode.Playing && _runId == null && _waveId == null && _arenaId == null) setup = setup with { Arena = null, Enemies = [], Wave = null, Run = "run/biome-1" };
+        else if (_runId != null)
             setup = setup with { Arena = _arenaId, Enemies = [], Wave = null, Run = _runId }; // the run's arena unless --arena
         else if (mode == Mode.Playing || _waveId != null)
             setup = setup with { Arena = _arenaId ?? "arena/cellblock-a", Enemies = [], Wave = _waveId ?? "wave/cellblock-survive" };
@@ -426,6 +444,34 @@ public partial class Main : Node3D
         {
             Evolve.Core.Debug.DebugResult result = _session.Console(line);
             GD.Print($"console> {line}: {result.Output.Split('\n')[0]}");
+        }
+    }
+
+    /// <summary>
+    /// Results → select (ui-ux §15.1): "Same team again" re-joins the same devices in slot order with their last
+    /// characters hovered, not ready; the main menu returns to an empty select. The finished run's replay is saved first.
+    /// </summary>
+    private void BackToSelect(bool sameTeam)
+    {
+        var devices = Enumerable.Range(0, SimConstants.MaxPlayers).Select(_input.Router.DeviceInSlot).Where(d => d != null).Select(d => d!.Value).ToList();
+        string[] last = _characters;
+        SaveReplay();
+        _results.Close();
+        _session = null;
+        _panels.Visible = false;
+        _panels.Update(null, 0);
+        _input.Router.EndRun();
+        _runSeed++;
+        _scriptedBreak = -1;
+        _mode = Mode.Joining;
+        _input.ManualJoin = true;
+        _select = new Ui.SelectScreen(this, _content, _input.Router);
+        if (!sameTeam) return;
+        for (int i = 0; i < devices.Count; i++)
+        {
+            int slot = _select.Join(devices[i]);
+            if (slot < 0 || i >= last.Length) continue;
+            for (int k = 0; k < _select.State.Entries && _select.State.Shown(slot)?.Id != last[i]; k++) _select.State.Move(slot, +1);
         }
     }
 
@@ -536,12 +582,8 @@ public partial class Main : Node3D
             }
             foreach (string line in r.Log.TakeLast(4)) sb.AppendLine("  " + line);
         }
-        _objective.Text = _session?.World is World ow && ow.InBreak ? "BREAK"
-            : _session?.World is World sw && sw.SecondWindTicksLeft(0) >= 0
-                ? $"SECOND WIND  {sw.SecondWindTicksLeft(0) / (float)SimConstants.TickRate:0.0}s  ·  last life" // solo (ui-ux §14 refines it)
-            : _session?.World.Wave is WaveView wave ? (_session.World.Run is RunView rv ? RunLabel(_session.World, rv) + "  ·  " : "") + wave.Text + LimitChips(_session.World)
-            : ""; // top centre (Issue 22)
-        if (_mode == Mode.Playing && RunOver(out string why)) sb.Insert(0, why + "  (A / Enter: restart)\n");
+        _objective.Text = ""; // waves draw the objective block (ui-ux §11); scenes without a wave show nothing
+        if (_mode == Mode.Playing && _session?.World.Run == null && RunOver(out string why)) sb.Insert(0, why + "  (A / Enter: restart)\n");
         _hud.Text = sb.ToString().Replace("\r\n", "\n"); // Godot treats '\r' as a line break too
     }
 
@@ -558,7 +600,9 @@ public partial class Main : Node3D
         }
     }
 
-    public override void _ExitTree()
+    public override void _ExitTree() => SaveReplay();
+
+    private void SaveReplay()
     {
         if (_session == null) return;
         string path = Path.Combine(ContentPaths.UserDir("replays"), "last.replay.json");
@@ -625,6 +669,27 @@ public partial class Main : Node3D
                 var screen = new Ui.BreakScreen(this);
                 checks += screen.Exercise(s.World, c => s.Act(c));
             }
+            // M3 (ui-ux §12, §15): the vote board at the first choice break, and the results screen after a loss, at 1–4P.
+            int boards = 0, results = 0;
+            for (int n = 1; n <= 4; n++)
+            {
+                var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/biome-1" });
+                s.Console("god all on");
+                s.Console("wave win");
+                for (int p = 0; p < n; p++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/ready"));
+                s.Step(new PlayerCommand[SimConstants.MaxPlayers]);
+                s.Console("wave win"); // the break before Choice 1
+                var screen = new Ui.BreakScreen(this);
+                if (screen.ExerciseBoard(s.World, c => s.Act(c)) == 2 * n + 1) boards++;
+                for (int p = 0; p < n; p++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/ready"));
+                s.Step(new PlayerCommand[SimConstants.MaxPlayers]);
+                s.Console("wave lose");
+                var res = new Ui.ResultsScreen(this);
+                res.Open(s.World);
+                if (s.World.RunOutcome == RunOutcome.Lost && res.Exercise(s.World) >= (n == 1 ? 3 : 3 + n) && s.World.SlotOutcomes[2].Result == SlotResult.Lost) results++;
+            }
+            bool m3Ok = boards == 4 && results == 4;
+            GD.Print($"{(m3Ok ? "PASS" : "FAIL")}  ui: vote board voted at {boards}/4 player counts; results screen built at {results}/4");
             var router = new SlotRouter();
             var select = new Ui.SelectScreen(this, content, router);
             for (int i = 0; i < 4; i++) select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
@@ -632,7 +697,7 @@ public partial class Main : Node3D
             bool launched = false;
             for (int f = 0; f < 600 && !launched; f++) launched = select.Update(1.0 / 60.0, []);
             select.Close();
-            bool ok = checks > 50 && launched && select.State.Picks.Length == 4;
+            bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok;
             GD.Print($"{(ok ? "PASS" : "FAIL")}  ui: break screen {checks} checks at 1–4P; select joined 4, readied and launched ({string.Join(", ", select.State.Picks)})");
             return ok;
         }
@@ -664,27 +729,6 @@ public partial class Main : Node3D
                 if (e.StatusStacks(st) > 0) { burning++; break; }
         GD.Print($"{(ok ? "PASS" : "FAIL")}  instanced render: {view.VisibleEnemies} enemies, {view.VisibleProjectiles} projectiles (+trails) match the sim every frame; {burning} enemies with a status");
         return ok;
-    }
-
-    /// <summary>Soft/hard limit warnings after the objective (M3 Issue 4; warnings only, ui-ux §11 refines the look).</summary>
-    private static string LimitChips(World w)
-    {
-        if (w.Wave is not WaveView wv || wv.Status != Evolve.Core.Encounters.ObjectiveStatus.Running) return "";
-        string chips = "";
-        if (w.WaveRewardScale < 1f) chips += $"  ·  rewards −{MathF.Round((1f - w.WaveRewardScale) * 100f):0}%";
-        if (w.WaveTimeBonusNow > 0) chips += $"  ·  fast-clear bonus +{w.WaveTimeBonusNow}"; // Q-099 (ui-ux §11.3 puts it on the LIMIT track)
-        int hard = w.WaveHardLimitTicksLeft;
-        if (w.WaveRewardScale < 1f && hard >= 0 && hard <= 15 * SimConstants.TickRate) // only untimed waves have a soft limit
-            chips += $"  ·  FAIL IN {MathF.Ceiling(hard / (float)SimConstants.TickRate):0}s";
-        return chips;
-    }
-
-    /// <summary>"WAVE 3/8", or in a biome "CONTAINMENT 3/8 · MINI-BOSS" (M3 Issue 2).</summary>
-    private static string RunLabel(World w, RunView rv)
-    {
-        if (rv.BiomeId == null) return $"WAVE {rv.WaveIndex + 1}/{rv.WaveCount}";
-        string label = $"{w.Content.Biome(rv.BiomeId).Display.ToUpperInvariant()} {rv.SlotInBiome + 1}/{rv.BiomeSlots}";
-        return rv.Role != null ? $"{label} · {rv.Role.ToUpperInvariant()}" : label;
     }
 
     private static string[] Args(string[] args, string name) =>

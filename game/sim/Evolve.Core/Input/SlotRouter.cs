@@ -107,6 +107,16 @@ public sealed class SlotRouter
         }
     }
 
+    /// <summary>The run is over (results → select or the main menu, ui-ux §15): back to joining with every slot free;
+    /// the caller re-joins the same team in slot order for "Same team again".</summary>
+    public void EndRun()
+    {
+        Phase = RouterPhase.Joining;
+        Array.Clear(_slots);
+        Array.Clear(_connected);
+        Note("run over; back to joining");
+    }
+
     /// <summary>Lock the player count and start the run. Needs at least one player.</summary>
     public bool Start()
     {

@@ -59,6 +59,6 @@ pwsh game/tools/bench.ps1 -Smoke                                              # 
 - Controls: pad LT dash, RT focus/fire, LB interact, RB reserved; keyboard WASD, Space dash, E interact, mouse aims while the left button is held. An unplugged pad pauses until it reconnects.
 - Effects: weapon and item `effects` run through the deferred queue (depth limit 3, 2,000 events per tick, the rest carry over). Verbs are plug-ins registered by ID (`Effects/Plugins.cs`, `CorePlugins`).
 - Camera: framing and the hard wall live in the sim (`CameraRules`, numbers in `content/base/registries/camera.json`); the client only eases toward the sim's frame.
-- Debug console: press `` ` `` in a play or demo session. `help`, `spawn crawler 20`, `give weapon flare-pistol 2` (adds to a free slot), `drop weapon 1`, `god all on`, `seed`. Commands are sim commands: they're recorded in the replay and work headless.
+- Debug console: press `` ` `` in a play or demo session. `help`, `spawn crawler 20`, `give weapon flare-pistol 2` (adds to a free slot), `drop weapon 1`, `god all on`, `seed`, and for runs `run goto 4` (skip to a slot), `wave time 45` (set the wave clock), `wave win`, `vote 1 2`, `branch force 3`. Commands are sim commands: they're recorded in the replay and work headless.
 - Adding content, stats, elements, waves or plug-ins: `docs/tech/extending.md`.
 - Exit codes everywhere: 0 ok, 1 check failed, 2 bad content or arguments, 3 sim crash.

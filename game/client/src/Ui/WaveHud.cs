@@ -32,7 +32,10 @@ public sealed class WaveHud
 
     public bool Visible { get; set; } = true;
 
-    /// <summary>Top centre: wave number, type and timer (set by the client each frame; "" hides it).</summary>
+    /// <summary>The M3 objective block, boss block, banners and markers (ui-ux §11–§14).</summary>
+    public ObjectiveHud Objectives { get; }
+
+    /// <summary>Top centre fallback text for scenes without a wave (set by the client each frame; "" hides it).</summary>
     public string Objective { get; set; } = "";
 
     /// <summary>The objective's progress 0–1 for the bar under it (−1 hides the bar).</summary>
@@ -44,6 +47,7 @@ public sealed class WaveHud
     public WaveHud(Node parent, WorldView view)
     {
         _view = view;
+        Objectives = new ObjectiveHud(view);
         _layer = new CanvasLayer { Layer = 2 };
         parent.AddChild(_layer);
         _canvas = new UiCanvas(Paint) { Center = false }; // the HUD anchors to the window's own edges (5% safe zone)
@@ -56,6 +60,7 @@ public sealed class WaveHud
         _w = w;
         _layer.Visible = Visible && w != null;
         if (w == null) return;
+        Objectives.Update(w, delta);
         bool inBreak = w.InBreak;
         if (inBreak && !_wasInBreak) Snapshot(w);
         if (!inBreak && _wasInBreak) Recap(w);
@@ -133,10 +138,13 @@ public sealed class WaveHud
         if (!breakOpen)
             foreach (int p in Enumerable.Range(0, SimConstants.MaxPlayers).Where(w.IsActive).OrderBy(p => _view.PlayerPosition(p).Z))
                 InWorldBar(c, w, p);
-        if (breakOpen) return; // the break panels replace the corner HUD
-        GasDraw(c, w);
-        ObjectiveZonesDraw(c, w);
-        if (Objective.Length > 0)
+        if (!breakOpen)
+        {
+            GasDraw(c, w);
+            ObjectiveZonesDraw(c, w);
+        }
+        if (w.Wave != null) Objectives.Paint(c, w); // in a break: only the wave-end banner, before the break panels open
+        else if (Objective.Length > 0)
         {
             // Top centre of the window, with a 2 px shadow so it reads on any floor.
             float ow = Ui.Width(Objective, 26, Ui.Bold);
@@ -162,7 +170,15 @@ public sealed class WaveHud
             if (n == 1 && (BuildStrip ?? true)) { BuildStripDraw(c, w, p, new Vector2(at.X, at.Y + 80)); y += 46; }
             else if (n > 1 && BuildStrip == true) BuildStripDraw(c, w, p, new Vector2(at.X, top ? at.Y + 80 : at.Y - 46));
             Chip(c, p, new Vector2(at.X, y));
+            if (n == 1 && Objectives.LastLifeChip) LastLife(c, new Vector2(at.X, y));
         }
+    }
+
+    private static void LastLife(CanvasItem c, Vector2 at)
+    {
+        var r = new Rect2(at, new Vector2(150, 34));
+        Ui.Box(c, r, new Color(0.055f, 0.059f, 0.078f, 0.85f), Ui.Txt2, 1.5f, 5);
+        Ui.TextMid(c, at, 34, "LAST LIFE", 22, Ui.Txt, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
     }
 
     private void Corner(CanvasItem c, World w, int p, Vector2 at)
@@ -178,8 +194,10 @@ public sealed class WaveHud
         if (name.Contains('"')) name = name.Split('"')[1];
         string right = isOut ? "OUT" : w.IsGod(p) ? $"GOD · Lv {w.Level(p)}" : $"Lv {w.Level(p)}";
         float rw = Ui.Width(right, 22);
+        float pipW = w.Setup.PlayerCount == 1 && w.Run != null ? 26 : 0;
         Ui.Text(c, new Vector2(r.End.X - 10 - rw, at.Y + 5), right, 22, Ui.Txt2);
-        Ui.Text(c, new Vector2(x + 26, at.Y + 5), name, 22, isOut ? Ui.Off : Ui.Txt, Ui.Bold, r.End.X - 18 - rw - (x + 26));
+        Ui.Text(c, new Vector2(x + 26, at.Y + 5), name, 22, isOut ? Ui.Off : Ui.Txt, Ui.Bold, r.End.X - 18 - rw - pipW - (x + 26));
+        if (pipW > 0) ObjectiveHud.Pip(c, w, new Vector2(r.End.X - 10 - rw - pipW, at.Y + 3)); // solo second wind (§14)
         float hp = w.Hp(p), max = MathF.Max(1f, w.MaxHp(p));
         bool low = !isOut && hp / max <= LowHp;
         float pulse = low ? 0.7f + 0.3f * (0.5f + 0.5f * MathF.Sin((float)_time * Mathf.Tau)) : 1f;

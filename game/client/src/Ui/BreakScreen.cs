@@ -16,7 +16,7 @@ namespace Evolve.Client.Ui;
 /// instead of scrolling text (Y; View/C = build sheet). Destructive actions (replace, combine, fuse, sell) need a hold.
 /// Every number comes from a sim query; the sim decides every outcome and a rejection shows its reason.
 /// </summary>
-public sealed class BreakScreen
+public sealed partial class BreakScreen
 {
     private enum Modal { None, Detail, Sheet, Replace, Craft }
     private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready }
@@ -68,6 +68,12 @@ public sealed class BreakScreen
 
     public bool Visible => _layer.Visible;
 
+    /// <summary>Seconds after a wave ends before the panels open (the wave-end banner plays first, ui-ux §11.3).</summary>
+    public double OpenDelay { get; set; } = ObjectiveHud.BannerSeconds;
+
+    private bool _breakSeen;
+    private double _breakAt;
+
     /// <summary>
     /// Queue scripted presses for a slot, run once the break opens (agents' screenshots, the self-test):
     /// "RB RB Y right hold:A wait:0.5" (buttons: up down left right A B X Y LB RB View; hold:A = a completed hold).
@@ -82,24 +88,35 @@ public sealed class BreakScreen
         _time += delta;
         _w = w;
         _act = act;
-        bool inBreak = w.InBreak;
+        if (w.InBreak && !_breakSeen) { _breakSeen = true; _breakAt = _time; }
+        if (!w.InBreak) _breakSeen = false;
+        bool inBreak = w.InBreak && _time - _breakAt >= OpenDelay;
         _layer.Visible = inBreak;
         if (inBreak && !_wasInBreak) OpenBreak(w);
         _wasInBreak = inBreak;
         if (!inBreak) return;
+        bool board = BoardShown(w);
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!w.IsActive(p)) continue;
             Panel s = _p[p];
             RunScript(s, delta);
             s.E.Update(buttons(p), (float)delta);
-            Handle(w, p, s);
+            if (board) BoardHandle(w, p);
+            else Handle(w, p, s);
         }
+        if (board) BoardTick(w);
+        else if (_boardWasShown) foreach (Panel s in _p) s.E.Reset(); // the last call's press must not act in the panels
+        _boardWasShown = board;
         _canvas.QueueRedraw();
     }
 
+    private bool _boardWasShown;
+
     private void OpenBreak(World w)
     {
+        BoardReset();
+        if (w.VoteSlot >= 0) BoardOpen(w); // a choice break starts on the shared board (§12.1)
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             Panel s = _p[p];
@@ -217,6 +234,11 @@ public sealed class BreakScreen
             if (w.IsReady(p)) Send(p, new BreakCommand(p, Ready, Index: 0));
         }
         else if (cur.Kind == Kind.ShopCard && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/lock", Index: cur.Index));
+        else if (cur.Kind == Kind.Ready && e.Pressed(Btn.X) && w.VoteSlot >= 0)
+        {
+            if (w.Setup.PlayerCount == 1) BoardOpen(w); // solo: X reopens the board
+            else if (w.VoteOf(p) >= 0) Send(p, new BreakCommand(p, "action/vote", Index: -1)); // 2P+: clear → the last call opens for you
+        }
         else if (cur.Kind == Kind.Tile && e.HeldFor(Btn.X) >= MenuEdges.HoldSeconds) Sell(w, p, s, cur.Index);
     }
 
@@ -260,6 +282,11 @@ public sealed class BreakScreen
                 break;
             case Kind.Ready:
                 if (w.IsReady(p)) Send(p, new BreakCommand(p, Ready, Index: 0));
+                else if (w.Setup.PlayerCount == 1 && w.VoteSlot >= 0 && w.VoteOf(p) < 0 && !_soloReadyAsked)
+                {
+                    _soloReadyAsked = true; // once per break: the first A opens the board in ready mode (§12.5)
+                    BoardOpen(w, readyMode: true);
+                }
                 else Send(p, new BreakCommand(p, Ready));
                 break;
         }
@@ -448,6 +475,9 @@ public sealed class BreakScreen
             l.Modal = new Rect2(8, 42, 580, 272);
             l.Fs = 22; l.NameFs = 22; l.PriceFs = 24;
         }
+        // The Special shop's 5th card (M3 Issue 10): the row keeps its width, cards get narrower.
+        int offerCount = w.ShopOffers(p).Length;
+        if (offerCount > 4) l.Card.X = MathF.Floor((l.BodyW - (offerCount - 1) * l.CardGap) / offerCount);
         float cardsBottom = l.BodyY + MathF.Max(l.Card.Y, 0);
         l.RowY = cardsBottom + 10;
         l.SummaryY = l.RowY + l.RowH + 8;
@@ -553,6 +583,12 @@ public sealed class BreakScreen
     {
         if (_w is not World w || !w.InBreak) return;
         c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, 0.7f)); // the arena behind: frozen, dimmed (any aspect)
+        if (BoardShown(w))
+        {
+            c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, 0.2f));
+            BoardPaint(c, w);
+            return;
+        }
         int n = w.Setup.PlayerCount;
         if (n >= 2) SharedStrip(c, w, n);
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -567,8 +603,16 @@ public sealed class BreakScreen
         Ui.Box(c, r, Ui.Strip, new Color("#333a46"), 1, 5);
         RunView run = w.Run!.Value;
         float x = r.Position.X + 14;
-        x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, "next ", 22, Ui.Txt2);
-        Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, $"WAVE {run.WaveIndex + 2}/{run.WaveCount} · {NextWaveName(w)}", 22, Ui.Txt, Ui.Bold);
+        if (w.VoteSlot >= 0)
+        {
+            x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, "vote ", 22, Ui.Txt2);
+            Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, Tally(w), 22, Ui.Txt, Ui.Bold, r.GetCenter().X - 100 - x);
+        }
+        else
+        {
+            x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, "next ", 22, Ui.Txt2);
+            Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, $"WAVE {run.WaveIndex + 2}/{run.WaveCount} · {NextWaveName(w)}", 22, Ui.Txt, Ui.Bold);
+        }
         ReadyList(c, w, new Vector2(r.GetCenter().X - 90, r.Position.Y), r.Size.Y);
         string waiting = Waiting(w);
         if (waiting.Length > 0) Ui.TextMid(c, new Vector2(r.End.X - 380, r.Position.Y), r.Size.Y, waiting, 22, Ui.Txt, null, 366, HorizontalAlignment.Right);
@@ -580,7 +624,8 @@ public sealed class BreakScreen
         Ui.Box(c, r, Ui.Panel, new Color("#333a46"), 1, 6);
         RunView run = w.Run!.Value;
         Ui.Text(c, r.Position + new Vector2(16, 14), "NEXT", 22, Ui.Txt2, Ui.Bold);
-        Ui.Text(c, r.Position + new Vector2(16, 42), $"WAVE {run.WaveIndex + 2}/{run.WaveCount} · {NextWaveName(w)}", 28, Ui.Txt, Ui.Bold);
+        if (w.VoteSlot >= 0) Ui.Text(c, r.Position + new Vector2(16, 42), Tally(w), 22, Ui.Txt, Ui.Bold, 564);
+        else Ui.Text(c, r.Position + new Vector2(16, 42), $"WAVE {run.WaveIndex + 2}/{run.WaveCount} · {NextWaveName(w)}", 28, Ui.Txt, Ui.Bold);
         Ui.Text(c, r.Position + new Vector2(16, 100), "READY", 22, Ui.Txt2, Ui.Bold);
         for (int p = 0; p < 3; p++)
         {
@@ -1022,11 +1067,14 @@ public sealed class BreakScreen
 
     private static void Name(CanvasItem c, Rect2 r, string name, Lay l, int? tier)
     {
-        float y = r.Position.Y + 36;
-        foreach (string line in Ui.Wrap(name, l.NameFs, r.Size.X - 20, 2, Ui.Bold))
+        float y = r.Position.Y + 36, room = r.Size.X - 20;
+        // Narrow cards (the Special shop's 5): step the size down until the longest word fits, never below 18 px.
+        int fs = l.NameFs;
+        while (fs > 18 && name.Split(' ').Any(word => Ui.Width(word, fs, Ui.Bold) > room)) fs -= 2;
+        foreach (string line in Ui.Wrap(name, fs, room, 2, Ui.Bold))
         {
-            Ui.Text(c, new Vector2(r.Position.X + 10, y), line, l.NameFs, Ui.Txt, Ui.Bold);
-            y += l.NameFs + 2;
+            Ui.Text(c, new Vector2(r.Position.X + 10, y), line, fs, Ui.Txt, Ui.Bold, room);
+            y += fs + 2;
         }
         if (tier is int t) Ui.Text(c, new Vector2(r.Position.X + 10, r.End.Y - (l.N >= 3 ? 54 : 64)), $"T{t}", l.Fs, Ui.Txt2);
     }
@@ -1046,7 +1094,8 @@ public sealed class BreakScreen
             }
         }
         Ui.Draw(c, icon, r.Position + new Vector2(9, 8), 22, Ui.Txt);
-        if (word.Length > 0) Ui.Text(c, r.Position + new Vector2(36, 7), word, 20, Ui.Txt2, Ui.Bold);
+        float wordRoom = r.Size.X - 36 - (element != null ? 34 : 8);
+        if (word.Length > 0 && Ui.Width(word, 20, Ui.Bold) <= wordRoom) Ui.Text(c, r.Position + new Vector2(36, 7), word, 20, Ui.Txt2, Ui.Bold); // narrow cards: the badge alone
         if (element != null) Ui.Element(c, element, new Vector2(r.End.X - 30, r.Position.Y + 7), 22);
         if (focus) Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
     }
@@ -1187,6 +1236,8 @@ public sealed class BreakScreen
         Ui.Box(c, r, ready ? Ui.PlayerColor(p) with { A = 0.25f } : new Color("#20262f"), Colors.White, 3, 8);
         RunView run = w.Run!.Value;
         string label = ready ? "READY" : $"READY FOR WAVE {run.WaveIndex + 2}";
+        if (!ready && w.VoteSlot >= 0 && w.VoteOf(p) < 0)
+            label = w.Setup.PlayerCount == 1 ? $"Ready · no vote · plays {DefaultName(w)}" : "Ready · no vote yet";
         float x = r.Position.X + 20;
         if (ready) { Ui.Draw(c, Icon.Check, new Vector2(x, r.Position.Y + (r.Size.Y - 30) / 2), 30, Ui.Txt); x += 42; }
         x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, label, l.N >= 3 ? 26 : 32, Ui.Txt, Ui.Bold) + 18;
@@ -1198,7 +1249,8 @@ public sealed class BreakScreen
         var parts = new List<string> { $"{w.Currency(p)} unspent" };
         if (w.CurrentOffer(p) != null || picks > 0) parts.Add($"{Math.Max(1, picks)} pick waiting (carries over)");
         if (locked > 0) parts.Add($"{locked} card{(locked == 1 ? "" : "s")} locked");
-        Summary(t, l, [string.Join(" · ", parts), ready ? "You can keep shopping; you stay ready." : ""], false, it.Rect.End.Y + 14, beside: false);
+        string vote = VoteRow(w, p, Ui.IsKeyboard(DeviceOf(p)));
+        Summary(t, l, [string.Join(" · ", parts), vote.Length > 0 ? vote : ready ? "You can keep shopping; you stay ready." : ""], false, it.Rect.End.Y + 14, beside: false);
     }
 
     /// <summary>

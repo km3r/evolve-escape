@@ -1,0 +1,265 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Evolve.Core.Content;
+using Evolve.Core.Simulation;
+using Godot;
+
+namespace Evolve.Client.Ui;
+
+public enum ResultsAction { None, SameTeam, MainMenu }
+
+/// <summary>
+/// The results screen (ui-ux.md §15, M3 Issue 16): outcome + where it ended, the run track (one glyph per slot), each
+/// player's build, time and waves cleared, and the research-data row (a placeholder until M4). One player's Ⓐ starts a
+/// named 2 s countdown back to select with the same team (Q-100 UQ-4); any Ⓑ cancels. Start opens the menu (hold Ⓐ:
+/// main menu).
+/// </summary>
+public sealed class ResultsScreen
+{
+    private const double Guard = 1.0;
+
+    private readonly CanvasLayer _layer;
+    private readonly UiCanvas _canvas;
+    private readonly MenuEdges[] _e = [new(), new(), new(), new()];
+    private World? _w;
+    private double _time, _openedAt;
+    private int _launchBy = -1;
+    private double _launchAt;
+    private string _toast = "";
+    private double _toastUntil;
+    private int _menuBy = -1;
+
+    public ResultsScreen(Node parent)
+    {
+        _layer = new CanvasLayer { Layer = 5, Visible = false };
+        parent.AddChild(_layer);
+        _canvas = new UiCanvas(Paint);
+        _layer.AddChild(_canvas);
+    }
+
+    public bool Visible => _layer.Visible;
+
+    /// <summary>The device of each slot, for button glyphs.</summary>
+    public Func<int, Evolve.Core.Input.DeviceId?> DeviceOf { get; set; } = _ => null;
+
+    public void Open(World w)
+    {
+        _w = w;
+        _layer.Visible = true;
+        _openedAt = _time;
+        _launchBy = -1;
+        _menuBy = -1;
+        foreach (MenuEdges e in _e) e.Reset();
+    }
+
+    public void Close() => _layer.Visible = false;
+
+    /// <summary>Per frame while open. Returns what the players chose.</summary>
+    public ResultsAction Update(double delta, Func<int, MenuButtons> buttons)
+    {
+        _time += delta;
+        if (!Visible || _w is not World w) return ResultsAction.None;
+        _canvas.QueueRedraw();
+        float launch = w.Run is RunView rv ? w.Content.Run(rv.Id).ResultsLaunchSeconds : 2f;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!w.IsActive(p)) continue;
+            MenuEdges e = _e[p];
+            e.Update(buttons(p), (float)delta);
+            if (_time - _openedAt < Guard) continue; // mashing from the fight can't skip the screen
+            if (_menuBy == p)
+            {
+                if (e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds) return ResultsAction.MainMenu;
+                if (e.Pressed(Btn.B) || e.Pressed(Btn.Start)) _menuBy = -1;
+                continue;
+            }
+            if (e.Pressed(Btn.Start) && _menuBy < 0) { _menuBy = p; continue; }
+            if (e.Pressed(Btn.B) && _launchBy >= 0)
+            {
+                _launchBy = -1;
+                _toast = $"P{p + 1} cancelled";
+                _toastUntil = _time + 2;
+            }
+            else if (e.Pressed(Btn.A) && _launchBy < 0)
+            {
+                if (w.Setup.PlayerCount == 1) return ResultsAction.SameTeam; // solo: at once
+                _launchBy = p;
+                _launchAt = _time;
+            }
+        }
+        if (_launchBy >= 0 && _time - _launchAt >= launch) return ResultsAction.SameTeam;
+        return ResultsAction.None;
+    }
+
+    /// <summary>Headless check (self-test): the screen builds its text for this world without error. Returns lines drawn.</summary>
+    public int Exercise(World w)
+    {
+        var lines = new List<string> { Outcome(w), Track(w), Totals(w) };
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (w.IsActive(p)) lines.AddRange(BuildLines(w, p, w.Setup.PlayerCount));
+        return lines.Count(l => l.Length > 0);
+    }
+
+    // ------------------------------------------------------------------ text
+
+    private static string Clock(int ticks)
+    {
+        int s = ticks / SimConstants.TickRate;
+        return $"{s / 60}:{s % 60:00}";
+    }
+
+    private static string Outcome(World w)
+    {
+        RunView run = w.Run!.Value;
+        RunSlot last = w.SlotAt(Math.Min(run.WaveIndex, run.WaveCount - 1));
+        string biome = last.BiomeId is string b ? w.Content.Biome(b).Display : "the run";
+        string boss = w.Content.Wave(w.WaveIdAt(run.WaveCount - 1)).Def.Display;
+        if (boss.IndexOf(": ", StringComparison.Ordinal) is int colon && colon >= 0) boss = boss[(colon + 2)..]; // "Biome boss: Lockdown AI" 
+        string head = w.RunOutcome switch
+        {
+            RunOutcome.Cleared => $"{biome.ToUpperInvariant()} CLEARED",
+            RunOutcome.Survived => $"{biome.ToUpperInvariant()} SURVIVED · {boss} withdrew",
+            _ => $"RUN OVER · lost in W{last.IndexInBiome + 1} of {biome}",
+        };
+        return $"{head} · {Clock(w.RunTicks)} · Normal";
+    }
+
+    /// <summary>"W1 ⧗✓ W2 ✕✓ ◇★◎ W3 ⊛✓ ♜✓ …": wave glyph + ✓ cleared / ✗ failed / ☠ lost / · not reached; choice points ◇ + the reward.</summary>
+    private static string Track(World w)
+    {
+        var parts = new List<string>();
+        for (int i = 0; i < w.SlotOutcomes.Count; i++)
+        {
+            RunSlot s = w.SlotAt(i);
+            SlotOutcome o = w.SlotOutcomes[i];
+            if (o.Result == SlotResult.NotReached) { parts.Add("·"); continue; }
+            WaveTypeDef t = w.Content.Wave(w.WaveIdAt(i)).Type;
+            string mark = o.Result switch { SlotResult.Cleared => "✓", SlotResult.Failed => "✗", _ => "☠" };
+            if (s.IsChoice && o.Branch >= 0 && w.BranchAt(i, o.Branch).Reward is string rid)
+            {
+                BranchRewardDef r = w.Content.BranchReward(rid).Def;
+                if (r.Logic != "reward/none") parts.Add($"◇{r.Icon}");
+            }
+            parts.Add(s.Role != null ? $"{t.Icon}{mark}" : $"W{s.IndexInBiome + 1} {t.Icon}{mark}");
+        }
+        return string.Join("  ", parts);
+    }
+
+    private static string Totals(World w)
+    {
+        int cleared = w.SlotOutcomes.Count(o => o.Result == SlotResult.Cleared);
+        int failed = w.SlotOutcomes.Count(o => o.Result == SlotResult.Failed);
+        return $"waves {cleared} / {w.SlotOutcomes.Count}" + (failed > 0 ? $" · {failed} failed" : "");
+    }
+
+    private static List<string> BuildLines(World w, int p, int n)
+    {
+        var lines = new List<string>();
+        var implants = new List<string>();
+        foreach (string slot in Ui.BodySlots)
+            if (w.ImplantIn(p, slot) is string id) implants.Add(n == 1 ? $"{Ui.SlotWord(slot)} {w.Content.Mutation(id).Display}" : w.Content.Mutation(id).Display);
+        if (implants.Count > 0) lines.Add(n == 1 ? string.Join(" · ", implants) : "Implants: " + string.Join(" · ", implants));
+        var strains = new List<string>();
+        foreach (StrainDef s in w.Content.StrainList)
+        {
+            int count = w.StrainCount(p, s.Tag);
+            if (count == 0) continue;
+            int sets = w.ActiveSetBonuses(p).Count(k => k.StartsWith(s.Id + "#", StringComparison.Ordinal));
+            strains.Add($"{s.Display} {count}{new string('★', sets)}");
+        }
+        if (strains.Count > 0) lines.Add(string.Join(" · ", strains));
+        var serums = w.Mutations(p).Where(id => w.Content.Mutation(id).Kind == MutationKind.Serum).ToList();
+        var items = w.Items(p);
+        if (n == 1)
+        {
+            if (serums.Count > 0) lines.Add("Serums: " + string.Join(" · ", serums.GroupBy(x => x).Select(g => w.Content.Mutation(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : ""))));
+            if (items.Count > 0) lines.Add("Items: " + string.Join(" · ", items.GroupBy(x => x).Select(g => w.Content.Item(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : ""))));
+        }
+        else lines.Add($"{serums.Count} serum{(serums.Count == 1 ? "" : "s")} · {items.Count} item{(items.Count == 1 ? "" : "s")}");
+        return lines;
+    }
+
+    // ------------------------------------------------------------------ drawing (§15.2)
+
+    private void Paint(UiCanvas c)
+    {
+        if (_w is not World w || !Visible) return;
+        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0.03f, 0.035f, 0.045f, 0.94f));
+        int n = w.Setup.PlayerCount;
+        // Header strip.
+        var head = new Rect2(38, 24, 1204, 88);
+        Ui.Box(c, head, Ui.Strip, new Color("#333a46"), 1, 6);
+        string outcome = Outcome(w);
+        if (_launchBy >= 0)
+        {
+            float launch = w.Content.Run(w.Run!.Value.Id).ResultsLaunchSeconds;
+            int left = (int)MathF.Ceiling(launch - (float)(_time - _launchAt));
+            outcome = $"P{_launchBy + 1}: back to select in {Math.Max(0, left)} · {(Ui.IsKeyboard(DeviceOf(_launchBy)) ? "Bksp" : "Ⓑ")} cancels";
+        }
+        Ui.Text(c, head.Position + new Vector2(16, 6), outcome, 30, w.RunOutcome == RunOutcome.Lost && _launchBy < 0 ? new Color("#FF4D6D") : Ui.Txt, Ui.Bold, head.Size.X - 32);
+        Ui.Text(c, head.Position + new Vector2(16, 50), Track(w), 24, Ui.Txt, null, head.Size.X - 280);
+        string totals = Totals(w);
+        Ui.Text(c, new Vector2(head.End.X - 16 - Ui.Width(totals, 24), head.Position.Y + 50), totals, 24, Ui.Txt2);
+        if (_time < _toastUntil) Ui.Text(c, new Vector2(head.End.X - 16 - Ui.Width(_toast, 22), head.Position.Y + 12), _toast, 22, Ui.Txt);
+        if (n == 1)
+        {
+            Column(c, w, 0, new Rect2(38, 124, 780, 540), 1);
+            var res = new Rect2(830, 124, 412, 540);
+            Ui.Box(c, res, Ui.Panel, Ui.Rule, 1, 6);
+            Ui.Text(c, res.Position + new Vector2(16, 14), "◇ RESEARCH DATA", 26, Ui.Txt2, Ui.Bold);
+            Ui.Text(c, res.Position + new Vector2(16, 52), "— arrives in M4", 22, Ui.Off);
+        }
+        else
+        {
+            Ui.Text(c, new Vector2(head.End.X - 300, 128), "◇ RESEARCH DATA · M4", 22, Ui.Off);
+            float[] cols = [38, 341, 644, 947];
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                if (w.IsActive(p)) Column(c, w, p, new Rect2(cols[p], 160, 295, 504), n);
+        }
+        // Hints.
+        var bar = new Rect2(38, 676, 1204, 100);
+        Ui.Box(c, bar, Ui.Strip, new Color("#333a46"), 1, 6);
+        bool kb = Ui.IsKeyboard(DeviceOf(0));
+        if (_menuBy >= 0)
+            Ui.Hints(c, bar.Position + new Vector2(16, 30), 40, [("A", "Hold: main menu"), ("B", "Back")], Ui.IsKeyboard(DeviceOf(_menuBy)), 26, bar.End.X);
+        else if (_time - _openedAt >= Guard)
+            Ui.Hints(c, bar.Position + new Vector2(16, 30), 40, [("A", "Same team again"), ("Start", "Menu")], kb, 26, bar.End.X);
+    }
+
+    private static void Column(CanvasItem c, World w, int p, Rect2 r, int n)
+    {
+        Ui.Box(c, r, Ui.Panel, Ui.PlayerColor(p), 2, 6);
+        float x = r.Position.X + 14, y = r.Position.Y + 12, wmax = r.Size.X - 28;
+        Ui.Draw(c, Ui.Shape(p), new Vector2(x, y + 4), 22, Ui.PlayerColor(p));
+        string name = w.Character(p)?.Display ?? "";
+        if (name.Contains('"')) name = name.Split('"')[1];
+        Ui.Text(c, new Vector2(x + 30, y), $"P{p + 1}{(name.Length > 0 ? " " + name : "")} · Lv {w.Level(p)}", n == 1 ? 26 : 22, Ui.Txt, Ui.Bold, wmax - 30);
+        y += 42;
+        // Weapon tiles: mode glyph, short name, tier; Evolved double frame.
+        int slots = Math.Max(w.WeaponSlotCount(p), w.WeaponCount(p));
+        int perRow = n == 1 ? 4 : 2;
+        float tw = (wmax - (perRow - 1) * 8) / perRow, th = 54;
+        for (int i = 0; i < slots; i++)
+        {
+            var t = new Rect2(x + (i % perRow) * (tw + 8), y + (i / perRow) * (th + 8), tw, th);
+            if (i >= w.WeaponCount(p)) { Ui.Box(c, t, Colors.Transparent, Ui.Rule, 1, 5); Ui.TextMid(c, t.Position, th, "—", 22, Ui.Off, null, tw, HorizontalAlignment.Center); continue; }
+            WeaponSlot ws = w.WeaponAt(p, i);
+            WeaponDef wd = w.Content.WeaponList[ws.Weapon];
+            bool evolved = Ui.IsEvolved(wd.Tags);
+            Ui.Box(c, t, Ui.Tile, evolved ? Colors.White : Ui.CardLine, evolved ? 3 : 1, 5);
+            Ui.Draw(c, Ui.ModeIcon(wd.Tags), t.Position + new Vector2(8, 16), 20, Ui.Txt);
+            string tier = evolved ? "EVO" : $"T{ws.Tier}";
+            Ui.TextMid(c, t.Position + new Vector2(34, 0), th, Ui.Fit(wd.Display, 22, Ui.Body, tw - 34 - 44), 22, Ui.Txt);
+            Ui.TextMid(c, new Vector2(t.End.X - 40, t.Position.Y), th, tier, 22, Ui.Txt2, Ui.Bold, 34, HorizontalAlignment.Right);
+        }
+        y += (slots + perRow - 1) / perRow * (th + 8) + 10;
+        foreach (string line in BuildLines(w, p, n))
+            foreach (string wrapped in Ui.Wrap(line, 22, wmax, 3))
+            {
+                if (y > r.End.Y - 30) return;
+                Ui.Text(c, new Vector2(x, y), wrapped, 22, Ui.Txt);
+                y += 28;
+            }
+    }
+}

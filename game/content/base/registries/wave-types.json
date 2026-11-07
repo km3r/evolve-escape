@@ -2,11 +2,11 @@
   "notes": "Wave types and their objective plug-ins (core-loop.md). Display fields (icon, hudGoal, howTo, hudFailText) are ui-ux §11-§12's: the HUD and vote cards render from them.",
   "waveTypes": [
     { "id": "wave-type/survive", "display": "Survive", "objective": "objective/survive", "icon": "⧗",
-      "hudGoal": "Last until the timer ends", "howTo": "Stay alive until the clock runs out" },
+      "hudGoal": "Last until the timer ends", "howTo": "Stay alive until the clock runs out", "limitTrack": false },
     { "id": "wave-type/purge", "display": "Purge", "objective": "objective/purge", "icon": "✕",
       "hudGoal": "Kill the quota", "howTo": "Every kill counts toward the quota" },
     { "id": "wave-type/hunt", "display": "Hunt", "objective": "objective/hunt", "icon": "⊛",
-      "hudGoal": "Kill the marked targets", "howTo": "Follow the markers to the elites", "hudFailText": "TARGET ESCAPES IN" },
+      "hudGoal": "Kill the marked targets", "howTo": "Follow the markers to the elites", "hudFailText": "TARGET ESCAPES IN", "hudFailBanner": "target escaped" },
     { "id": "wave-type/hold", "display": "Hold", "objective": "objective/hold", "icon": "⬡",
       "hudGoal": "Fill every zone", "howTo": "Stand in a zone to charge it; more players charge faster" },
     { "id": "wave-type/lockdown", "display": "Lockdown", "objective": "objective/lockdown", "icon": "▦",

@@ -805,6 +805,10 @@ public sealed record WaveTypeDef
     public string? HowTo { get; init; }
     /// <summary>The fail chip's words before the countdown ("FAILS IN", Escape "PAD SEALS IN").</summary>
     public string HudFailText { get; init; } = "FAILS IN";
+    /// <summary>Extra words on the "WAVE FAILED" banner (Hunt: "target escaped"), or null.</summary>
+    public string? HudFailBanner { get; init; }
+    /// <summary>Whether the HUD shows the LIMIT track (false for Survive: its timer is the goal, ui-ux §11.3).</summary>
+    public bool LimitTrack { get; init; } = true;
 }
 
 /// <summary>
