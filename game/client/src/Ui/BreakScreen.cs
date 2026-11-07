@@ -832,7 +832,8 @@ public sealed class BreakScreen
         {
             var (added, removed) = w.OfferModifiers(p, ci.Index);
             IReadOnlyList<StatChange> ch = w.PreviewStats(p, added, removed);
-            var lines = new List<string> { $"LEVEL {offer.Level} · {(offer.Kind == PickKind.Stat ? "STAT" : "MUTATION")} · {waiting} waiting" };
+            string kind = offer.Kind switch { PickKind.Stat => "STAT", PickKind.Item => "BONUS ITEM", _ => "MUTATION" };
+            var lines = new List<string> { offer.Kind == PickKind.Item ? $"{kind} · free · {waiting} waiting" : $"LEVEL {offer.Level} · {kind} · {waiting} waiting" };
             lines.AddRange(TopChanges(ch, 1));
             Summary(t, l, lines, dim, l.N >= 3 ? ci.Rect.End.Y + 10 : ci.Rect.End.Y + l.RowH + 18);
         }
@@ -864,6 +865,25 @@ public sealed class BreakScreen
                 StatChange? sc = w.PreviewStats(p, added, removed).Where(x => x.Stat.Id == st.Id).Cast<StatChange?>().FirstOrDefault();
                 if (sc is StatChange s2) Ui.Text(c, new Vector2(r.Position.X + 10, r.End.Y - 34), $"{BreakSections.Format(st, s2.Before)} → {BreakSections.Format(st, s2.After)}", 22, Ui.Txt);
             }
+            return;
+        }
+        if (offer.Kind == PickKind.Item)
+        {
+            // Bonus item pick (M3 Issue 9): name and description; ui-ux §12 refines the card.
+            ItemDef item = w.Content.Item(card.Id);
+            CardFrame(c, r, Icon.Item, small ? "" : "ITEM", null, focus, dim, p, Ui.Card, false);
+            float iy = r.Position.Y + 38;
+            foreach (string line in Ui.Wrap(item.Display, l.NameFs, r.Size.X - 20, 2, Ui.Bold))
+            {
+                Ui.Text(c, new Vector2(r.Position.X + 10, iy), line, l.NameFs, Ui.Txt, Ui.Bold);
+                iy += l.NameFs + 4;
+            }
+            if (!small)
+                foreach (string line in Ui.Wrap(item.Description, 22, r.Size.X - 20, 4))
+                {
+                    Ui.Text(c, new Vector2(r.Position.X + 10, iy + 4), line, 22, Ui.Txt2);
+                    iy += 26;
+                }
             return;
         }
         MutationDef m = w.Content.Mutation(card.Id);
@@ -1565,6 +1585,14 @@ public sealed class BreakScreen
                     if (card.Id == w.Content.Stats.ByRole(StatRole.Armor)?.Id)
                         lines.Add(new($"Armor cuts damage by armor ÷ (armor + {w.Content.Stats.DamageRules.ArmorConstant:0}).", fs, t2));
                     return ("STAT", Icon.Stat, null, null, lines, false);
+                }
+                if (po.Kind == PickKind.Item)
+                {
+                    ItemDef item = w.Content.Item(card.Id);
+                    lines.Add(new(item.Display, fs, tx, Bold: true));
+                    lines.Add(new(item.Description, fs, tx));
+                    foreach (string d in TopChanges(ch, 8)) lines.Add(new(d, fs, tx));
+                    return ("BONUS ITEM", Icon.Item, null, null, lines, false);
                 }
                 MutationDef m = w.Content.Mutation(card.Id);
                 bool implant = m.Kind == MutationKind.Implant;

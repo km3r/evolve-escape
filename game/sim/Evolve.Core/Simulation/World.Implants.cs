@@ -39,6 +39,7 @@ public sealed partial class World
     /// <summary>The implant taking <paramref name="mutationId"/> would replace (same body slot), or null.</summary>
     public string? ReplacedBy(int slot, string mutationId)
     {
+        if (!_content.HasMutation(mutationId)) return null; // an item card (bonus item pick) replaces nothing
         MutationDef m = _content.Mutation(mutationId);
         return m.Kind == MutationKind.Implant ? ImplantIn(slot, m.Slot!) : null;
     }

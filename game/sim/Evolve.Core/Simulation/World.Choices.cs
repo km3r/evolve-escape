@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using Evolve.Core.Content;
+using Evolve.Core.Runs;
+
+namespace Evolve.Core.Simulation;
+
+/// <summary>
+/// Choice points (M3 Issue 9; core-loop.md, branch-rewards.md): in the break before a choice slot, players vote between
+/// its valid branches (invalid ones never show, story 61). The vote resolves the tick the break ends: most votes wins, ties
+/// are random (votes stream), no votes means the default branch. The winning branch's reward is paid at wave-end step 2b
+/// of that wave, only if the wave succeeded (a hard-limit fail loses it, Q-063).
+/// </summary>
+public sealed partial class World
+{
+    /// <summary>Per player: the branch index voted for in the upcoming choice slot, or −1.</summary>
+    private readonly int[] _vote = [-1, -1, -1, -1];
+    /// <summary>The shop rule block this break uses (Special shop, Issue 10), or null.</summary>
+    private string? _breakShopRules;
+
+    /// <summary>The run slot the current break votes on (the next fight), or −1 when it isn't a choice.</summary>
+    public int VoteSlot => InBreak && _waveIndex + 1 < _slots.Count && _slots[_waveIndex + 1].IsChoice ? _waveIndex + 1 : -1;
+
+    /// <summary>A player's current vote (branch index in <see cref="SlotAt"/>), or −1.</summary>
+    public int VoteOf(int slot) => _vote[slot];
+
+    /// <summary>The shop rule block active this break (<c>specialShop</c>), or null.</summary>
+    public string? BreakShopRules => _breakShopRules;
+
+    private int PlayersInRun
+    {
+        get
+        {
+            int n = 0;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++) if (_active[p]) n++;
+            return n; // "continue without Pn" (M5) will subtract departed players here
+        }
+    }
+
+    /// <summary>The branches of a choice slot that may show (story 61), as indexes into <see cref="RunSlot.Branches"/>; the
+    /// slot's fallback (index = branch count) fills in when fewer than 2 are valid.</summary>
+    public IReadOnlyList<int> ValidBranches(int index)
+    {
+        RunSlot s = _slots[index];
+        var valid = new List<int>();
+        for (int i = 0; i < s.Branches.Length; i++)
+            if (s.Branches[i].Reward is not string r || _content.BranchReward(r).ValidFor(PlayersInRun)) valid.Add(i);
+        if (valid.Count < 2 && FallbackOf(index) != null) valid.Add(s.Branches.Length);
+        return valid;
+    }
+
+    /// <summary>A branch of a choice slot by index (the fallback at index = branch count).</summary>
+    public BranchDef BranchAt(int index, int branch)
+    {
+        RunSlot s = _slots[index];
+        return branch < s.Branches.Length ? s.Branches[branch] : FallbackOf(index)!;
+    }
+
+    private BranchDef? FallbackOf(int index)
+    {
+        RunSlot s = _slots[index];
+        return s.BiomeId != null ? _content.Biome(s.BiomeId).Slots[s.IndexInBiome].Fallback : null;
+    }
+
+    /// <summary>Cast (or clear, with −1) a vote for the upcoming choice slot (<c>action/vote</c>).</summary>
+    internal ActionResult CastVote(int slot, int branch)
+    {
+        int vs = VoteSlot;
+        if (vs < 0) return ActionResult.Fail("no choice point after this break");
+        if (branch != -1 && !((List<int>)ValidBranches(vs)).Contains(branch)) return ActionResult.Fail("no such branch");
+        _vote[slot] = branch;
+        return ActionResult.Done;
+    }
+
+    /// <summary>Debug (console <c>branch force</c>): set the branch the upcoming choice slot plays, ignoring votes.</summary>
+    public bool ForceBranch(int branch)
+    {
+        int vs = VoteSlot;
+        if (vs < 0 || !((List<int>)ValidBranches(vs)).Contains(branch)) return false;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) _vote[p] = _active[p] ? branch : -1;
+        return true;
+    }
+
+    /// <summary>The break ends: resolve the vote for the next slot (if it's a choice) before its wave loads.</summary>
+    private void ResolveVote(int index)
+    {
+        if (index >= _slots.Count || !_slots[index].IsChoice) { Array.Fill(_vote, -1); return; }
+        IReadOnlyList<int> valid = ValidBranches(index);
+        var counts = new Dictionary<int, int>();
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_active[p] && _vote[p] >= 0) counts[_vote[p]] = counts.GetValueOrDefault(_vote[p]) + 1;
+        int chosen;
+        if (counts.Count == 0)
+        {
+            chosen = valid[0];
+            foreach (int b in valid)
+                if (b < _slots[index].Branches.Length && _slots[index].Branches[b].Default) chosen = b;
+        }
+        else
+        {
+            int best = 0;
+            var tied = new List<int>();
+            foreach (int b in valid) // in branch order, so the draw below is deterministic
+            {
+                int c = counts.GetValueOrDefault(b);
+                if (c > best) { best = c; tied.Clear(); }
+                if (c == best && c > 0) tied.Add(b);
+            }
+            chosen = tied.Count == 1 ? tied[0] : tied[Rng.System(RngSystem.Votes).NextInt(tied.Count)];
+        }
+        _chosenBranch[index] = chosen;
+        Array.Fill(_vote, -1);
+    }
+
+    /// <summary>The wave of a choice slot, through its chosen branch (the fallback included).</summary>
+    private string ChoiceWave(int index) => BranchAt(index, _chosenBranch[index]).Wave;
+
+    /// <summary>Wave-end step 2b (branch-rewards.md §1.3): pay the chosen branch's reward, only if the wave succeeded.</summary>
+    private void PayBranchReward()
+    {
+        _breakShopRules = null;
+        if (_waveTimedOut || !_slots[_waveIndex].IsChoice) return;
+        if (BranchAt(_waveIndex, _chosenBranch[_waveIndex]).Reward is not string id) return;
+        CompiledBranchReward r = _content.BranchReward(id);
+        r.Logic.Pay(r.Params, new RewardContext(this));
+        _events.Add(new SimEvent(SimEventType.WaveEnd, -1, _waveIndex, 0f, 0f, 2f)); // amount 2 = a branch reward paid (HUD banner)
+    }
+
+    private void MixChoiceHash(ref ulong h)
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _vote[p]);
+        StateHash.Mix(ref h, _breakShopRules?.Length ?? 0);
+    }
+
+    private sealed class RewardContext(World world) : IRewardContext
+    {
+        public int Wave => world.PriceWave;
+        public bool Gets(int slot) => slot >= 0 && slot < SimConstants.MaxPlayers && world._active[slot];
+        public void GrantCurrency(int slot, int amount) { if (Gets(slot) && amount > 0) world.AddCurrency(slot, amount); }
+        public void GrantXp(int slot, float xp) { if (Gets(slot)) world.GiveXp(slot, xp); }
+        public float XpToNext(int slot) => world.XpToNext(slot);
+        public void QueueItemPick(int slot, int cards) { if (Gets(slot)) world._picks[slot].Add(new PendingPick(cards, PickKind.Item)); }
+        public void SetBreakShopRules(string rules) => world._breakShopRules = rules;
+        public void Log(string text) { if (world.ProcLog.Enabled) world.ProcLog.Add(world.Tick, 0, "branch reward: " + text); }
+    }
+
+    /// <summary>Bonus item cards (branch-rewards.md §1.4): distinct stocked items the player doesn't hold as unique, on the
+    /// player's own stream. M3: no rarity weights yet (items have no rarity field; Issue 17).</summary>
+    private List<PickCard> RollItemCards(int slot, int count)
+    {
+        var pool = new List<ItemDef>();
+        foreach (ItemDef item in _content.ItemList)
+            if (item.Price > 0 && !(item.Unique && _ownedItems[slot].Contains(item.Id))) pool.Add(item);
+        ref Pcg32 rng = ref Rng.Player(slot);
+        var cards = new List<PickCard>();
+        for (int c = 0; c < count && pool.Count > 0; c++)
+        {
+            int i = rng.NextInt(pool.Count);
+            cards.Add(new PickCard(pool[i].Id, 1, 0f, ModifierOp.Flat));
+            pool.RemoveAt(i);
+        }
+        return cards;
+    }
+}

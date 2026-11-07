@@ -29,6 +29,8 @@ public static class DebugConsole
         "  god [slot|all] [on|off]         toggle god mode (default P1, toggle)\n" +
         "  zone acid <x> <y> <w> <d> [dmg]  a hostile acid strip (debug; default 10 per tick)\n" +
         "  wave win|lose                   end the current wave now (runs go to the break, or end)\n" +
+        "  vote <p> <n>                    in a break: vote for branch n of the next choice point (0 clears)\n" +
+        "  branch force <n>                in a break: the next choice point plays branch n\n" +
         "  seed                            show the seed\n" +
         "  seed <n>                        restart every random stream from seed n\n" +
         "  help";
@@ -50,8 +52,26 @@ public static class DebugConsole
             "zone" => Zone(world, t),
             "wave" => Wave(world, t),
             "level" => LevelUp(world, t),
+            "vote" => Vote(world, t),
+            "branch" => Branch(world, t),
             _ => Fail($"unknown command '{t[0]}'"),
         };
+    }
+
+    /// <summary><c>vote &lt;p&gt; &lt;branch&gt;</c>: vote for branch n (1-based; 0 clears) of the upcoming choice point.</summary>
+    private static DebugResult Vote(World world, string[] t)
+    {
+        if (t.Length != 3 || !int.TryParse(t[1], out int p) || !int.TryParse(t[2], out int b)) return Fail("vote <player 1-4> <branch, 1-based; 0 clears>");
+        if (p is < 1 or > 4 || !world.IsActive(p - 1)) return Fail($"no player {p}");
+        Runs.ActionResult r = world.CastVote(p - 1, b - 1);
+        return r.Ok ? new DebugResult(true, b == 0 ? $"P{p} cleared their vote" : $"P{p} votes for branch {b}") : Fail(r.Reason ?? "can't vote");
+    }
+
+    /// <summary><c>branch force &lt;n&gt;</c>: the upcoming choice point plays branch n (1-based), whatever the votes.</summary>
+    private static DebugResult Branch(World world, string[] t)
+    {
+        if (t.Length != 3 || t[1] != "force" || !int.TryParse(t[2], out int b)) return Fail("branch force <n, 1-based>");
+        return world.ForceBranch(b - 1) ? new DebugResult(true, $"the next choice plays branch {b}") : Fail("no such branch (or no choice point after this break)");
     }
 
     private static DebugResult LevelUp(World world, string[] t)

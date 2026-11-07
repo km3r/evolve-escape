@@ -2808,6 +2808,7 @@ public sealed partial class World
         StateHash.Mix(ref h, (int)_waveResult.Status);
         MixRunHash(ref h);
         MixReviveHash(ref h);
+        MixChoiceHash(ref h);
         MixProgressionHash(ref h);
         MixPickHash(ref h);
         MixMutationHash(ref h);

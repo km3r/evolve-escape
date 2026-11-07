@@ -50,6 +50,7 @@ public sealed partial class World
         if (offer.Kind == PickKind.Mutation && !confirmReplace && ReplacedBy(slot, card.Id) is string old)
             return ActionResult.Fail($"needs confirm: replaces {_content.Mutation(old).Display}");
         if (offer.Kind == PickKind.Stat) _modifiers[slot].Add(new ModifierDef { Stat = card.Id, Op = card.Op, Value = card.Value });
+        else if (offer.Kind == PickKind.Item) GiveItem(slot, card.Id);
         else GiveMutation(slot, card.Id);
         TakePick(slot, offer.Kind);
         _offer[slot] = null;
@@ -61,6 +62,7 @@ public sealed partial class World
     internal ActionResult RerollOffer(int slot)
     {
         if (_offer[slot] is not PickOffer offer) return ActionResult.Fail("no pick waiting");
+        if (offer.Kind == PickKind.Item) return ActionResult.Fail("bonus item picks can't be rerolled");
         int cost = RerollCost(slot, offer.Kind);
         if (!TrySpend(slot, cost)) return ActionResult.Fail($"can't afford ({cost})");
         if (offer.Kind == PickKind.Stat) _statRerolls[slot]++;
@@ -83,9 +85,19 @@ public sealed partial class World
     {
         if (!InBreak || !_active[slot] || _offer[slot] != null || _picks[slot].Count == 0) return;
         PendingPick front = _picks[slot][0];
-        _offer[slot] = front.Kind == PickKind.Stat
-            ? new PickOffer(PickKind.Stat, front.Level, RollStatCards(slot, front.Level))
-            : new PickOffer(PickKind.Mutation, front.Level, RollMutationCards(slot));
+        _offer[slot] = front.Kind switch
+        {
+            PickKind.Stat => new PickOffer(PickKind.Stat, front.Level, RollStatCards(slot, front.Level)),
+            PickKind.Item => new PickOffer(PickKind.Item, front.Level, RollItemCards(slot, front.Level)),
+            _ => new PickOffer(PickKind.Mutation, front.Level, RollMutationCards(slot)),
+        };
+        if (_offer[slot] is { Kind: PickKind.Item, Cards.Count: 0 })
+        {
+            // Nothing valid to offer: the pick is dropped (branch-rewards.md §1.4 pays Extra money instead: Issue 17 data).
+            TakePick(slot, PickKind.Item);
+            _offer[slot] = null;
+            RefreshOffer(slot);
+        }
     }
 
     /// <summary>3 stat cards, no duplicate stats, tier odds by level, ×lean for the player's character (economy-m2.md §8).</summary>

@@ -58,7 +58,7 @@ public sealed partial class World
     public string WaveIdAt(int index)
     {
         RunSlot s = _slots[index];
-        return s.Wave ?? s.Branches[Math.Clamp(_chosenBranch[index], 0, s.Branches.Length - 1)].Wave;
+        return s.Wave ?? ChoiceWave(index);
     }
 
     /// <summary>The branch a choice slot will play (0 until a vote picks one).</summary>
@@ -111,6 +111,7 @@ public sealed partial class World
                 _slots.Add(new RunSlot(b, biome.Id, i, biome.Slots.Length, biome.Slots[i].Wave, biome.Slots[i].Branches, biome.Slots[i].Role));
         }
         _chosenBranch = new int[_slots.Count];
+        ResolveVote(0);
         StartWave(0);
     }
 
@@ -174,6 +175,7 @@ public sealed partial class World
             _phase = RunPhase.Lost; // a wipe (or a lost objective) ends the run; the hard limit doesn't (Issue 4)
             return;
         }
+        PayBranchReward(); // step 2b: the chosen branch's reward, only for a won wave
         // core-loop.md wave-end order, steps 3–4: out players return at a share of max HP, then everyone heals a share.
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
@@ -222,7 +224,10 @@ public sealed partial class World
         }
         else _nudgeLeft = -1;
         if (active > 0 && AllActiveReady())
+        {
+            ResolveVote(_waveIndex + 1); // the vote resolves the tick the break ends (branch-rewards.md §3)
             StartWave(_waveIndex + 1);
+        }
     }
 
     private bool AllActiveReady()

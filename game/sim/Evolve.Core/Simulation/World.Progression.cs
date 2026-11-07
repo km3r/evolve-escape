@@ -6,7 +6,8 @@ using Evolve.Core.Content;
 namespace Evolve.Core.Simulation;
 
 /// <summary>What a level-up offers: odd levels a stat pick, even levels a mutation pick (progression.md §2).</summary>
-public enum PickKind { Stat, Mutation }
+/// <summary>Level-up picks alternate Stat and Mutation; Item is a free item pick (the Bonus item branch reward, M3 Issue 9).</summary>
+public enum PickKind { Stat, Mutation, Item }
 
 /// <summary>A pick earned by a level-up and not taken yet; picks carry over between breaks, in level order.</summary>
 public readonly record struct PendingPick(int Level, PickKind Kind);

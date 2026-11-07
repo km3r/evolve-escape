@@ -45,6 +45,11 @@ public sealed partial class World
             added.Add(new ModifierDef { Stat = card.Id, Op = card.Op, Value = card.Value });
             return (added, removed);
         }
+        if (offer.Kind == PickKind.Item)
+        {
+            added.AddRange(_content.Item(card.Id).Modifiers); // a bonus item pick (M3 Issue 9)
+            return (added, removed);
+        }
         MutationDef m = _content.Mutation(card.Id);
         added.AddRange(m.Modifiers);
         string? old = ReplacedBy(slot, card.Id);

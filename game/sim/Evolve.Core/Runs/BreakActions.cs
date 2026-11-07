@@ -107,3 +107,10 @@ public sealed class ReadyAction : IBreakAction
         return ActionResult.Done;
     }
 }
+
+/// <summary><c>action/vote</c>: vote for branch <c>Index</c> of the upcoming choice point (−1 clears the vote; M3 Issue 9).</summary>
+public sealed class VoteAction : IBreakAction
+{
+    public string Id => "action/vote";
+    public ActionResult Run(World world, in BreakCommand c) => world.CastVote(c.Slot, c.Index);
+}

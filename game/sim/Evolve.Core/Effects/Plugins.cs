@@ -191,6 +191,19 @@ public sealed class PluginRegistry
 
     public IEnumerable<Characters.ICharacterMechanic> Mechanics => _mechanics.Values;
 
+    private readonly SortedDictionary<string, Runs.IBranchReward> _rewards = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, Runs.IBranchCondition> _conditions = new(StringComparer.Ordinal);
+
+    /// <summary>Branch reward logic (<c>reward/…</c>, M3).</summary>
+    public void AddBranchReward(Runs.IBranchReward reward) => AddTo(_rewards, reward.Id, "reward/", reward);
+    public bool TryGetBranchReward(string id, out Runs.IBranchReward reward) => _rewards.TryGetValue(id, out reward!);
+    public IEnumerable<Runs.IBranchReward> BranchRewards => _rewards.Values;
+
+    /// <summary>Branch validity checks (<c>branch-condition/…</c>, M3).</summary>
+    public void AddBranchCondition(Runs.IBranchCondition condition) => AddTo(_conditions, condition.Id, "branch-condition/", condition);
+    public bool TryGetBranchCondition(string id, out Runs.IBranchCondition condition) => _conditions.TryGetValue(id, out condition!);
+    public IEnumerable<Runs.IBranchCondition> BranchConditions => _conditions.Values;
+
     private readonly SortedDictionary<string, Runs.IBreakAction> _breakActions = new(StringComparer.Ordinal);
 
     /// <summary>Between-wave actions (<c>action/…</c>, M2): picks, purchases, ready.</summary>
@@ -244,6 +257,13 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.BounceHitVerb());
         registry.AddObjective(new SurviveObjective());
         registry.AddObjective(new PurgeObjective());
+        registry.AddBranchReward(new Runs.NoReward());
+        registry.AddBranchReward(new Runs.GrantCurrencyReward());
+        registry.AddBranchReward(new Runs.GrantXpReward());
+        registry.AddBranchReward(new Runs.ItemPickReward());
+        registry.AddBranchReward(new Runs.ShopRulesReward());
+        registry.AddBranchReward(new Runs.ExchangeReward());
+        registry.AddBranchCondition(new Runs.MinPlayersCondition());
         registry.AddStatusLogic(new FreezeLogic());
         registry.AddStatusLogic(new ChainLogic());
         registry.AddBehaviour(new Enemies.ChaseBehaviour());
@@ -258,6 +278,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.FollowAlliesBehaviour());
         registry.AddBehaviour(new Enemies.ShieldProjectorBehaviour());
         registry.AddBreakAction(new Runs.ReadyAction());
+        registry.AddBreakAction(new Runs.VoteAction());
         registry.AddBreakAction(new Runs.PickAction());
         registry.AddBreakAction(new Runs.RerollPickAction());
         registry.AddBreakAction(new Runs.BuyAction());

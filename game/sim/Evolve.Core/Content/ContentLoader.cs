@@ -90,6 +90,7 @@ public static class ContentLoader
         var traitFiles = new Dictionary<string, string>();
         var runs = new SortedDictionary<string, RunDef>(StringComparer.Ordinal);
         var runFiles = new Dictionary<string, string>();
+        var rewardDefs = new SortedDictionary<string, (BranchRewardDef Def, string File)>(StringComparer.Ordinal);
         var biomes = new SortedDictionary<string, BiomeDef>(StringComparer.Ordinal);
         var biomeFiles = new Dictionary<string, string>();
         var recipes = new SortedDictionary<string, RecipeDef>(StringComparer.Ordinal);
@@ -206,6 +207,13 @@ public static class ContentLoader
             {
                 ReactionRegistryDef? reg = Read<ReactionRegistryDef>(reactionsPath, root, report);
                 if (reg != null) foreach (ReactionDef r in reg.Reactions) reactionDefs.Add((r, Rel(root, reactionsPath)));
+            }
+
+            string rewardsPath = Path.Combine(packDir, "registries", "branch-rewards.json");
+            if (File.Exists(rewardsPath))
+            {
+                BranchRewardRegistryDef? reg = Read<BranchRewardRegistryDef>(rewardsPath, root, report);
+                if (reg != null) foreach (BranchRewardDef r in reg.BranchRewards) rewardDefs[r.Id] = (r, Rel(root, rewardsPath)); // later packs replace a row
             }
 
             string waveTypesPath = Path.Combine(packDir, "registries", "wave-types.json");
@@ -330,7 +338,8 @@ public static class ContentLoader
         foreach (EliteTraitDef t in traits.Values) ValidateTrait(t, traitFiles[t.Id], tags, enemies, report);
         if (!tags.Contains(combat.EliteTag)) report.Error("registries/combat.json", "eliteTag", $"unknown tag '{combat.EliteTag}'");
         foreach (CharacterDef c in characters.Values) ValidateCharacter(c, characterFiles[c.Id], tags, stats, weapons, elements, report);
-        foreach (BiomeDef b in biomes.Values) ValidateBiome(b, biomeFiles[b.Id], waves, arenas, report);
+        List<CompiledBranchReward> rewards = CompileBranchRewards(rewardDefs, plugins, tags, report);
+        foreach (BiomeDef b in biomes.Values) ValidateBiome(b, biomeFiles[b.Id], waves, arenas, rewards, report);
         foreach (RunDef r in runs.Values) ValidateRun(r, runFiles[r.Id], waves, arenas, biomes, report);
         var mutationEffects = new Dictionary<string, CompiledEffect[]>();
         foreach (MutationDef m in mutations.Values)
@@ -366,6 +375,7 @@ public static class ContentLoader
         set.SetEliteTraits(traits.Values.ToArray());
         set.SetRuns(runs.Values.ToArray());
         set.SetBiomes(biomes.Values.ToArray());
+        set.SetBranchRewards(rewards);
         set.SetProgression(progression);
         set.SetStatPicks(statPicks);
         set.SetShop(shop);
@@ -967,8 +977,57 @@ public static class ContentLoader
             report.Error(file, "cards", $"needs at least {pool.CardsPerOffer} cards (no duplicate stats in a roll)");
     }
 
-    private static void ValidateBiome(BiomeDef b, string file, SortedDictionary<string, WaveDef> waves, SortedDictionary<string, ArenaDef> arenas, ValidationReport report)
+    private static List<CompiledBranchReward> CompileBranchRewards(SortedDictionary<string, (BranchRewardDef Def, string File)> defs, PluginRegistry plugins,
+                                                                   TagRegistry tags, ValidationReport report)
     {
+        var result = new List<CompiledBranchReward>();
+        var noIds = new HashSet<string>();
+        foreach ((BranchRewardDef d, string file) in defs.Values)
+        {
+            string field = $"branchRewards[{d.Id}]";
+            if (!d.Id.StartsWith("branch-reward/", StringComparison.Ordinal)) { report.Error(file, field, $"'{d.Id}' must look like branch-reward/<name>"); continue; }
+            if (!plugins.TryGetBranchReward(d.Logic, out Runs.IBranchReward logic))
+            {
+                report.Error(file, $"{field}.logic", $"unknown reward plug-in '{d.Logic}' (known: {string.Join(", ", plugins.BranchRewards.Select(r => r.Id))})");
+                continue;
+            }
+            object? parameters = ParsePluginParams(d.Params, logic.ParamsType, logic.Id, file, $"{field}.params", report);
+            if (parameters == null) continue;
+            int before = report.ErrorCount;
+            logic.Validate(parameters, new ParamValidation(tags, noIds, report, file, $"{field}.params"));
+            var conditions = new List<(Runs.IBranchCondition, object)>();
+            foreach (BranchConditionDef c in d.Conditions)
+            {
+                if (!plugins.TryGetBranchCondition(c.Id, out Runs.IBranchCondition cond)) { report.Error(file, $"{field}.conditions", $"unknown condition '{c.Id}'"); continue; }
+                object cp = System.Text.Json.JsonSerializer.Deserialize(System.Text.Json.JsonSerializer.Serialize(new { min = c.Min }, Json), cond.ParamsType, Json)!; // the row's id isn't a parameter
+                cond.Validate(cp, new ParamValidation(tags, noIds, report, file, $"{field}.conditions"));
+                conditions.Add((cond, cp));
+            }
+            if (report.ErrorCount == before) result.Add(new CompiledBranchReward(d, logic, parameters, conditions.ToArray()));
+        }
+        return result;
+    }
+
+    private static object? ParsePluginParams(System.Text.Json.JsonElement raw, Type type, string pluginId, string file, string field, ValidationReport report)
+    {
+        try
+        {
+            string json = raw.ValueKind == System.Text.Json.JsonValueKind.Undefined ? "{}" : raw.GetRawText();
+            object? p = System.Text.Json.JsonSerializer.Deserialize(json, type, Json);
+            if (p == null) report.Error(file, field, $"{pluginId}: missing parameters");
+            return p;
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            report.Error(file, field, $"{pluginId}: {CleanMessage(ex.Message)}");
+            return null;
+        }
+    }
+
+    private static void ValidateBiome(BiomeDef b, string file, SortedDictionary<string, WaveDef> waves, SortedDictionary<string, ArenaDef> arenas,
+                                      List<CompiledBranchReward> rewards, ValidationReport report)
+    {
+        var rewardIds = new HashSet<string>(rewards.Select(r => r.Def.Id));
         if (b.Slots.Length == 0) report.Error(file, "slots", "needs at least one slot");
         if (b.Arena != null && !arenas.ContainsKey(b.Arena)) report.Error(file, "arena", $"unknown arena '{b.Arena}'");
         for (int i = 0; i < b.Slots.Length; i++)
@@ -979,7 +1038,18 @@ public static class ContentLoader
             if (s.Wave != null && !waves.ContainsKey(s.Wave)) report.Error(file, $"{f}.wave", $"unknown wave '{s.Wave}'");
             if (s.Branches.Length == 1) report.Warn(file, $"{f}.branches", "a choice with one branch is no choice");
             for (int j = 0; j < s.Branches.Length; j++)
+            {
                 if (!waves.ContainsKey(s.Branches[j].Wave)) report.Error(file, $"{f}.branches[{j}].wave", $"unknown wave '{s.Branches[j].Wave}'");
+                if (s.Branches[j].Reward is string rid && !rewardIds.Contains(rid)) report.Error(file, $"{f}.branches[{j}].reward", $"unknown branch reward '{rid}'");
+            }
+            if (s.Branches.Count(x => x.Default) > 1) report.Error(file, $"{f}.branches", "at most one default branch");
+            if (s.Branches.Where(x => x.Reward != null).GroupBy(x => x.Reward).Any(g => g.Count() > 1))
+                report.Error(file, $"{f}.branches", "two branches with the same reward (branch-rewards.md §1.1)");
+            if (s.Fallback is BranchDef fb)
+            {
+                if (!waves.ContainsKey(fb.Wave)) report.Error(file, $"{f}.fallback.wave", $"unknown wave '{fb.Wave}'");
+                if (fb.Reward is string fr && !rewardIds.Contains(fr)) report.Error(file, $"{f}.fallback.reward", $"unknown branch reward '{fr}'");
+            }
         }
     }
 

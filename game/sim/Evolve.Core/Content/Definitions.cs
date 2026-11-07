@@ -1035,15 +1035,42 @@ public sealed record BiomeSlotDef
 {
     public string? Wave { get; init; }
     public BranchDef[] Branches { get; init; } = [];
+    /// <summary>Fills in when fewer than 2 branches are valid (normally Normal + Survive, branch-rewards.md §1.1).</summary>
+    public BranchDef? Fallback { get; init; }
     /// <summary>What the slot is for, shown in the HUD and break (e.g. <c>mini-boss</c>, <c>boss</c>). Null = a normal wave.</summary>
     public string? Role { get; init; }
 }
 
-/// <summary>A choice-point branch: the wave it plays and the reward it pays (rewards arrive with M3 Issue 9).</summary>
+/// <summary>A choice-point branch: the wave it plays and the reward it pays (a <c>branch-reward/…</c> ID, M3 Issue 9).</summary>
 public sealed record BranchDef
 {
     public required string Wave { get; init; }
     public string? Reward { get; init; }
+    /// <summary>Plays when nobody votes (one per slot; none flagged = the first valid branch).</summary>
+    public bool Default { get; init; }
+}
+
+/// <summary>A row of <c>registries/branch-rewards.json</c>: a reward plug-in (<c>logic</c>) with its parameters and
+/// validity conditions (branch-rewards.md §8).</summary>
+public sealed record BranchRewardDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    public required string Logic { get; init; }
+    public System.Text.Json.JsonElement Params { get; init; }
+    public BranchConditionDef[] Conditions { get; init; } = [];
+}
+
+public sealed record BranchConditionDef
+{
+    public required string Id { get; init; }
+    public int Min { get; init; }
+}
+
+public sealed record BranchRewardRegistryDef
+{
+    public required BranchRewardDef[] BranchRewards { get; init; }
+    public string? Notes { get; init; }
 }
 
 // ---------------------------------------------------------------- arenas (M1 Issue 2)

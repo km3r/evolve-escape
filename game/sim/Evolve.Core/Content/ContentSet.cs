@@ -19,6 +19,17 @@ internal sealed record ContentRegistries(
     IReadOnlyList<CompiledStatusLogic?> StatusLogics,
     PluginRegistry Plugins);
 
+/// <summary>A branch reward resolved at load time: its row, logic plug-in, checked parameters and conditions.</summary>
+public sealed record CompiledBranchReward(BranchRewardDef Def, Runs.IBranchReward Logic, object Params, (Runs.IBranchCondition Condition, object Params)[] Conditions)
+{
+    public bool ValidFor(int playersInRun)
+    {
+        foreach ((Runs.IBranchCondition c, object p) in Conditions)
+            if (!c.Holds(p, playersInRun)) return false;
+        return true;
+    }
+}
+
 /// <summary>A wave resolved at load time: its type, objective plug-in with checked parameters, and spawn pool.</summary>
 /// <summary>A validated wave. <see cref="TypeCaps"/>: per-type alive caps by enemy index, by player count 1–4 (enemy data, lowered by the wave).</summary>
 public sealed record CompiledWave(WaveDef Def, WaveTypeDef Type, IObjectiveType Objective, object ObjectiveParams, int[] Pool,
@@ -210,6 +221,18 @@ public sealed class ContentSet
     }
 
     private Dictionary<string, BiomeDef> _biomes = [];
+    private Dictionary<string, CompiledBranchReward> _branchRewards = [];
+
+    internal void SetBranchRewards(List<CompiledBranchReward> rewards)
+    {
+        BranchRewardList = rewards;
+        _branchRewards = rewards.ToDictionary(r => r.Def.Id);
+    }
+
+    /// <summary>The branch-reward registry (M3), sorted by ID.</summary>
+    public IReadOnlyList<CompiledBranchReward> BranchRewardList { get; private set; } = [];
+    public bool HasBranchReward(string id) => _branchRewards.ContainsKey(id);
+    public CompiledBranchReward BranchReward(string id) => _branchRewards.TryGetValue(id, out CompiledBranchReward? r) ? r : throw new KeyNotFoundException($"unknown branch reward '{id}'");
 
     internal void SetBiomes(BiomeDef[] biomes)
     {

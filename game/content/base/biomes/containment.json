@@ -1,15 +1,20 @@
 {
   "id": "biome/containment",
   "display": "Containment",
-  "notes": "M3 Issue 2: Biome 1's slot shape (core-loop.md, Q-037): W1 W2 [choice] W3 mini-boss W4 [choice] W5 boss. Placeholder waves (Cellblock Survive) until the approved Issue 1 content lands (Issue 17); rewards arrive with Issue 9.",
+  "notes": "M3 Issue 2: Biome 1's slot shape (core-loop.md, Q-037): W1 W2 [choice] W3 mini-boss W4 [choice] W5 boss. Placeholder waves (Cellblock Survive) until the approved Issue 1 content lands (Issue 17); branch rewards per Issue 9 (placeholder pairs; Issue 17 sets the approved pools).",
   "arena": "arena/cellblock-a",
   "slots": [
     { "wave": "wave/cellblock-survive" },
     { "wave": "wave/cellblock-purge" },
-    { "branches": [ { "wave": "wave/cellblock-survive" }, { "wave": "wave/cellblock-survive" } ] },
+    { "branches": [ { "wave": "wave/cellblock-survive", "reward": "branch-reward/normal", "default": true },
+                    { "wave": "wave/cellblock-purge", "reward": "branch-reward/extra-money" },
+                    { "wave": "wave/cellblock-survive", "reward": "branch-reward/exchange" } ],
+      "fallback": { "wave": "wave/cellblock-survive", "reward": "branch-reward/normal" } },
     { "wave": "wave/cellblock-survive", "role": "mini-boss" },
     { "wave": "wave/cellblock-survive" },
-    { "branches": [ { "wave": "wave/cellblock-survive" }, { "wave": "wave/cellblock-survive" } ] },
+    { "branches": [ { "wave": "wave/cellblock-survive", "reward": "branch-reward/extra-xp", "default": true },
+                    { "wave": "wave/cellblock-purge", "reward": "branch-reward/bonus-item" } ],
+      "fallback": { "wave": "wave/cellblock-survive", "reward": "branch-reward/normal" } },
     { "wave": "wave/cellblock-survive", "role": "boss" }
   ]
 }
