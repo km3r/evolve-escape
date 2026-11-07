@@ -340,6 +340,8 @@ public static class ContentLoader
         foreach (CharacterDef c in characters.Values) ValidateCharacter(c, characterFiles[c.Id], tags, stats, weapons, elements, report);
         List<CompiledBranchReward> rewards = CompileBranchRewards(rewardDefs, plugins, tags, report);
         foreach (BiomeDef b in biomes.Values) ValidateBiome(b, biomeFiles[b.Id], waves, arenas, rewards, report);
+        foreach (WaveDef w in waves.Values)
+            if (w.Arena != null && !arenas.ContainsKey(w.Arena)) report.Error(waveFiles[w.Id], "arena", $"unknown arena '{w.Arena}'");
         foreach (RunDef r in runs.Values) ValidateRun(r, runFiles[r.Id], waves, arenas, biomes, report);
         var mutationEffects = new Dictionary<string, CompiledEffect[]>();
         foreach (MutationDef m in mutations.Values)
@@ -619,11 +621,20 @@ public static class ContentLoader
         if (w.Spawns.PoolWeights.Length != 0 && (w.Spawns.PoolWeights.Length != w.Spawns.Pool.Length || w.Spawns.PoolWeights.Any(x => !(x >= 0f)) || w.Spawns.PoolWeights.Sum() <= 0f))
             report.Error(file, "spawns.poolWeights", "one weight >= 0 per pool entry, not all 0");
         if (w.Spawns.SpawnMarkerTicks < 0) report.Error(file, "spawns.spawnMarkerTicks", "must be >= 0");
+        if (w.Spawns.Points.Any(pt => pt.Length != 2)) report.Error(file, "spawns.points", "each point is [x, y]");
         if (w.Spawns.Budget is WaveBudgetDef b)
         {
-            if (!(b.Threat > 0f) || !(b.Seconds > 0f)) report.Error(file, "spawns.budget", "threat and seconds must be > 0");
-            if (b.Curve.Length < 2 || b.Curve[0] != 0f || MathF.Abs(b.Curve[^1] - 1f) > 1e-4f || b.Curve.Zip(b.Curve.Skip(1)).Any(p => p.Second < p.First))
-                report.Error(file, "spawns.budget.curve", "a cumulative curve: at least 2 points, from 0 to 1, never falling");
+            if (b.Rate is float rate)
+            {
+                if (!(rate > 0f) || !(b.RampSeconds >= 0f) || b.RampFrom is < 0f or > 1f) report.Error(file, "spawns.budget.rate", "rate > 0, rampSeconds >= 0, rampFrom 0-1");
+            }
+            else
+            {
+                if (!(b.Threat > 0f) || !(b.Seconds > 0f)) report.Error(file, "spawns.budget", "threat and seconds must be > 0 (or give a rate)");
+                if (b.Curve.Length < 2 || b.Curve[0] != 0f || MathF.Abs(b.Curve[^1] - 1f) > 1e-4f || b.Curve.Zip(b.Curve.Skip(1)).Any(p => p.Second < p.First))
+                    report.Error(file, "spawns.budget.curve", "a cumulative curve: at least 2 points, from 0 to 1, never falling");
+            }
+            if (b.MinAlive.Length is not (0 or 4)) report.Error(file, "spawns.budget.minAlive", "needs 4 values (1-4 players) or none");
             foreach ((string name, int len) in new[] { ("playerMultiplier", b.PlayerMultiplier.Length), ("maxAlive", b.MaxAlive.Length), ("enemyHpMultiplier", b.EnemyHpMultiplier.Length), ("eliteChanceMultiplier", b.EliteChanceMultiplier.Length) })
                 if (len != 4) report.Error(file, $"spawns.budget.{name}", "needs 4 values (1-4 players)");
             if (b.MaxAlive.Any(m => m < 1)) report.Error(file, "spawns.budget.maxAlive", "must be >= 1");

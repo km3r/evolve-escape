@@ -27,8 +27,23 @@ public static class BotBreak
             Shop(session, p, log);
             Combine(session, p, log);
             Picks(session, p, log);
+            Vote(session, p, log);
             session.Act(new BreakCommand(p, "action/ready"));
         }
+    }
+
+    /// <summary>
+    /// Choice points (M3 Issue 17): every bot votes the same branch, rotating by seed and slot, so a sweep of seeds plays
+    /// every branch (no ties, no grace). Deterministic from the setup; no sim randomness is used.
+    /// </summary>
+    private static void Vote(RunSession s, int p, Dictionary<string, int>? log)
+    {
+        World w = s.World;
+        int vs = w.VoteSlot;
+        if (vs < 0 || w.VoteOf(p) != -1) return;
+        IReadOnlyList<int> valid = w.ValidBranches(vs);
+        int branch = valid[(int)((w.Setup.Seed + (ulong)vs) % (ulong)valid.Count)];
+        if (s.Act(new BreakCommand(p, "action/vote", Index: branch)).Ok) Count(log, "vote:" + w.BranchAt(vs, branch).Wave);
     }
 
     private static void Count(Dictionary<string, int>? log, string key)
@@ -109,6 +124,7 @@ public static class BotBreak
                     int rank = System.Array.IndexOf(w.Content.StatPicks.BotPreference, c.Id); // data: stat-picks.json
                     score = (rank < 0 ? 0 : 100 - rank * 10) + c.Tier * 30;
                 }
+                else if (offer.Kind == PickKind.Item) score = -i; // the Bonus item pick (M3): the first card
                 else
                 {
                     MutationDef m = w.Content.Mutation(c.Id);
@@ -119,7 +135,7 @@ public static class BotBreak
             string id = offer.Cards[pick].Id;
             string? target = offer.Kind == PickKind.Mutation && w.ReplacedBy(p, id) != null ? "replace" : null;
             if (!s.Act(new BreakCommand(p, "action/pick", target, pick)).Ok) return;
-            Count(log, (offer.Kind == PickKind.Stat ? "stat " : "mutation ") + id);
+            Count(log, (offer.Kind switch { PickKind.Stat => "stat ", PickKind.Item => "item ", _ => "mutation " }) + id);
         }
     }
 }

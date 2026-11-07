@@ -1,7 +1,7 @@
 {
   "id": "wave/cellblock-escape",
   "display": "Escape: Cellblock A",
-  "notes": "M3 Issue 8: a placeholder Escape wave (m3-wave-types.md). Cellblock A is wider than the freight-dock arena, so its bands are ~8 u (spec: <= 5.5 u); Issue 17 uses the real arena.",
+  "notes": "Test fixture (M3 Issues 6-8): the mechanic tests' placeholder in cellblock-a. Biome 1 plays the checkpoint / freight-dock waves (Issue 17).",
   "type": "wave-type/escape",
   "params": {
     "pad": [

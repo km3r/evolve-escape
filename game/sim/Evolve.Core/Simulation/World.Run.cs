@@ -12,8 +12,9 @@ public enum RunPhase { Wave, Break, Won, Lost }
 /// <summary>How a run slot went (results run track, ui-ux §15.2).</summary>
 public enum SlotResult { NotReached, Cleared, Failed, Lost }
 
-/// <summary>One slot's outcome: the result, the branch it played (−1 if fixed), whether its branch reward was paid and the time bonus paid each.</summary>
-public readonly record struct SlotOutcome(SlotResult Result, int Branch, bool RewardPaid, int TimeBonus);
+/// <summary>One slot's outcome: the result, the branch it played (−1 if fixed), whether its branch reward was paid, the time
+/// bonus paid each, and how long the fight took (wave ticks).</summary>
+public readonly record struct SlotOutcome(SlotResult Result, int Branch, bool RewardPaid, int TimeBonus, int Ticks = 0);
 
 /// <summary>The run's end (ui-ux §15): cleared (final boss dead), survived (the final boss withdrew), or lost.</summary>
 public enum RunOutcome { Running, Cleared, Survived, Lost }
@@ -171,7 +172,10 @@ public sealed partial class World
         _nudgeLeft = -1;
         _waveTimedOut = false;
         _voteGraceLeft = -1;
+        _budgetAccrued = 0f;
+        _lastGuardTick = -999;
         ResetObjectiveState();
+        UseArena(_wave.Def.Arena ?? _content.RunArena(_run!.Id)); // after the doors are cleared on the old arena
         Array.Clear(_ready);
     }
 
@@ -243,7 +247,7 @@ public sealed partial class World
     {
         if (_waveIndex >= _outcomes.Length) return;
         SlotOutcome o = _outcomes[_waveIndex];
-        _outcomes[_waveIndex] = o with { Result = result, Branch = _slots[_waveIndex].IsChoice ? _chosenBranch[_waveIndex] : -1 };
+        _outcomes[_waveIndex] = o with { Result = result, Branch = _slots[_waveIndex].IsChoice ? _chosenBranch[_waveIndex] : -1, Ticks = _waveTicks };
         LastEndedSlot = _waveIndex;
     }
 

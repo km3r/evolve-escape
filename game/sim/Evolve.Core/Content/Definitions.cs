@@ -829,6 +829,8 @@ public sealed record WaveDef
     public float? SoftLimitSeconds { get; init; }
     /// <summary>The fast-clear time bonus (Q-099): full if the wave is cleared by this time, fading to 0 at the soft limit. Null = none.</summary>
     public float? TargetSeconds { get; init; }
+    /// <summary>The arena this wave plays in (M3 Issue 17: one per wave type, containment.md). Null = the run's (biome's) arena.</summary>
+    public string? Arena { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -850,6 +852,10 @@ public sealed record WaveSpawnsDef
     public int SpawnMarkerTicks { get; init; }
     /// <summary>Lower per-type caps for this wave, by enemy ID, by player count 1–4. Never above the enemy's own <c>maxAlive</c>.</summary>
     public Dictionary<string, int[]> MaxAliveByType { get; init; } = [];
+    /// <summary>Spawn vents or gates [x, y] (containment.md "spawns only through vents"); empty = the arena edge.</summary>
+    public float[][] Points { get; init; } = [];
+    /// <summary>A point with a player this close passes its spawns to the others (the 4 u vent rule, digest C9).</summary>
+    public float PointMinPlayerDistance { get; init; } = 4f;
 }
 
 /// <summary>
@@ -859,11 +865,21 @@ public sealed record WaveSpawnsDef
 /// </summary>
 public sealed record WaveBudgetDef
 {
-    public required float Threat { get; init; }
+    public float Threat { get; init; }
     /// <summary>Spending window in seconds from the start delay.</summary>
-    public required float Seconds { get; init; }
+    public float Seconds { get; init; }
     /// <summary>Cumulative share spent at evenly spaced points of the window, from 0 to 1 (slow start, peak at 70–85%).</summary>
-    public required float[] Curve { get; init; }
+    public float[] Curve { get; init; } = [];
+    /// <summary>
+    /// Untimed waves (m3-wave-types.md §1): spend at a rate instead of a total. The plateau in threat/s at 1P
+    /// (<c>typeMult × r(slot)</c>), reached from <see cref="RampFrom"/> of it over <see cref="RampSeconds"/>, then held;
+    /// × the player multiplier and past the soft limit × the spawn ramp. When set, threat, seconds and curve are unused.
+    /// </summary>
+    public float? Rate { get; init; }
+    public float RampSeconds { get; init; } = 15f;
+    public float RampFrom { get; init; } = 0.3f;
+    /// <summary>Starvation guard by player count (Purge): below this many alive, the next purchase is due now (at most 10/s). Empty = none.</summary>
+    public int[] MinAlive { get; init; } = [];
     /// <summary>By player count 1–4.</summary>
     public float[] PlayerMultiplier { get; init; } = [1f, 1.6f, 2.1f, 2.6f];
     public int[] MaxAlive { get; init; } = [120, 160, 200, 240];

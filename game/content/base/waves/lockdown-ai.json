@@ -1,7 +1,7 @@
 {
   "id": "wave/lockdown-ai",
   "display": "Biome boss: Lockdown AI",
-  "notes": "M3 Issue 14: the Lockdown AI (lockdown-ai.md). Soft 180 s (add ramp only), hard 240 s (it withdraws, the wave fails). Its own arena and the vents per quadrant come with Issue 17.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Biome boss in the core: adds from the four quadrant vents (not yet only occupied sectors); soft 180 (add ramp), hard 240 (withdraw).",
   "type": "wave-type/lockdown-ai",
   "params": {
     "core": "enemy/lockdown-core",
@@ -64,8 +64,28 @@
       ],
       "eliteThreatMultiplier": 3,
       "sustain": true
-    }
+    },
+    "points": [
+      [
+        -7,
+        12
+      ],
+      [
+        7,
+        12
+      ],
+      [
+        -7,
+        -12
+      ],
+      [
+        7,
+        -12
+      ]
+    ],
+    "pointMinPlayerDistance": 4
   },
   "hardLimitSeconds": 240,
-  "softLimitSeconds": 180
+  "softLimitSeconds": 180,
+  "arena": "arena/lockdown-core"
 }

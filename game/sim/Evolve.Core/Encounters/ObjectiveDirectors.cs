@@ -38,7 +38,11 @@ public interface IObjectiveWorld
     int PlayersUp { get; }
     /// <summary>Spawn a marked elite target (with a random trait) inside the frame, at least <paramref name="minPlayerDistance"/>
     /// from every player, with <paramref name="hp"/> max HP. Returns its enemy ID.</summary>
-    int SpawnTarget(string enemyId, float hp, float minPlayerDistance);
+    int SpawnTarget(string enemyId, float hp, float minPlayerDistance, float[][]? sockets = null);
+    /// <summary>Kills this wave (every kill, as the objective context counts them).</summary>
+    int Kills { get; }
+    /// <summary>Cap the wave's alive count from now on (Purge's crisp end); <c>int.MaxValue</c> lifts it.</summary>
+    void LimitAlive(int maxAlive);
     /// <summary>Spawn plain enemies near a point (escorts).</summary>
     void SpawnNear(string enemyId, int count, int nearEnemyId, float radius);
     /// <summary>Marked targets still alive.</summary>
@@ -95,6 +99,9 @@ public sealed record HuntParams
 {
     /// <summary>Targets by run player count (1 value or 4): Q-097, more things at 3P+.</summary>
     public required int[] Targets { get; init; }
+    /// <summary>Target sockets [x, y] (containment.md H1–H3): a free one farthest from the team, ≥ minPlayerDistance from
+    /// every player when possible. Empty = any open point inside the frame.</summary>
+    public float[][] Sockets { get; init; } = [];
     /// <summary>Max HP per base target at 1P; the total (× base count × hpMultiplier[N]) splits evenly over the targets.</summary>
     public required float TargetHp { get; init; }
     public float[] HpMultiplier { get; init; } = [1f, 1.6f, 2.1f, 2.6f];
@@ -142,7 +149,7 @@ public sealed class HuntObjective : ObjectiveType<HuntParams>, IObjectiveDirecto
         if (w.ElapsedTicks < s.NextTick && !lastDead) return;
         int baseCount = p.Targets[0];
         float hpEach = p.TargetHp * baseCount * p.HpMultiplier[Math.Clamp(w.PlayerCount, 1, 4) - 1] / total;
-        int id = w.SpawnTarget(p.TargetPool[s.Spawned % p.TargetPool.Length], hpEach, p.MinPlayerDistance);
+        int id = w.SpawnTarget(p.TargetPool[s.Spawned % p.TargetPool.Length], hpEach, p.MinPlayerDistance, p.Sockets.Length > 0 ? p.Sockets : null);
         if (p.EscortEnemy != null) w.SpawnNear(p.EscortEnemy, Count(p.Escorts, w.PlayerCount), id, 2.5f);
         s.Spawned++;
         s.NextTick = w.ElapsedTicks + (int)(p.StaggerSeconds * SimConstants.TickRate);

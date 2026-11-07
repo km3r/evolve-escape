@@ -248,11 +248,14 @@ public sealed partial class World
     private readonly int[] _statusDurationTicks;
     private readonly int[] _statusIntervalTicks;
     private readonly CameraRules _camera;
-    private readonly ArenaLayout _arena;
-    private readonly FlowField _flow;
+    private ArenaLayout _arena;
+    private FlowField _flow;
+    /// <summary>The arena now in play (M3 Issue 17: waves may name their own); a fixed setup arena never changes.</summary>
+    private string? _arenaId;
+    private readonly bool _fixedArena;
     private FlowField? _enemyFlow;
     private int _enemyFlowTick = -1;
-    private readonly SpatialGrid _grid;
+    private SpatialGrid _grid;
     private readonly float _maxEnemyRadius;
     private int _nextEnemyId;
     private int _nextStackOrder;
@@ -279,13 +282,14 @@ public sealed partial class World
         if (setup.Run != null && setup.Wave != null) throw new ArgumentException("give a run or a wave, not both", nameof(setup));
         string? arenaId = setup.Arena ?? (setup.Run != null ? content.RunArena(setup.Run) : null);
         if (arenaId != null && !content.HasArena(arenaId)) throw new ArgumentException($"unknown arena '{arenaId}'", nameof(setup));
+        _fixedArena = setup.Arena != null;
+        if (arenaId == null && setup.Wave != null && content.HasWave(setup.Wave)) arenaId = content.Wave(setup.Wave).Def.Arena; // a single wave's own arena
+        _arenaId = arenaId;
         _arena = arenaId != null ? ArenaLayout.From(content.Arena(arenaId)) : ArenaLayout.OpenFloor(_camera);
         _flow = new FlowField(_arena);
         _maxEnemyRadius = 0.1f;
         foreach (EnemyDef e in content.EnemyList) _maxEnemyRadius = MathF.Max(_maxEnemyRadius, e.Stats.Radius * MathF.Max(1f, content.Combat.EliteScale));
-        // Cells at least as big as the largest reach (enemy-enemy or projectile-enemy), so a 3x3 query finds every overlap.
-        _grid = new SpatialGrid(-_arena.HalfWidth, -_arena.HalfDepth, _arena.Width, _arena.Depth,
-                                MathF.Max(1f, MathF.Max(2f * _maxEnemyRadius, _maxEnemyRadius + ProjectileRadius)));
+        _grid = NewGrid(_arena);
         _statusDurationTicks = new int[content.Statuses.Count];
         _statusIntervalTicks = new int[content.Statuses.Count];
         for (int s = 0; s < content.Statuses.Count; s++)
@@ -352,6 +356,35 @@ public sealed partial class World
         }
         if (setup.Run != null) StartRun(content.Run(setup.Run));
     }
+
+    /// <summary>Cells at least as big as the largest reach (enemy-enemy or projectile-enemy), so a 3x3 query finds every overlap.</summary>
+    private SpatialGrid NewGrid(ArenaLayout a) =>
+        new(-a.HalfWidth, -a.HalfDepth, a.Width, a.Depth, MathF.Max(1f, MathF.Max(2f * _maxEnemyRadius, _maxEnemyRadius + ProjectileRadius)));
+
+    /// <summary>
+    /// Switch arenas between waves (M3 Issue 17): new layout, flow field and grid; every player stands on the new arena's
+    /// spawns. Called at wave start, after the objective state (doors) is reset, with the arena empty.
+    /// </summary>
+    private void UseArena(string? arenaId)
+    {
+        if (_fixedArena || arenaId == null || arenaId == _arenaId) return;
+        _arenaId = arenaId;
+        _arena = ArenaLayout.From(_content.Arena(arenaId));
+        _flow = new FlowField(_arena);
+        _grid = NewGrid(_arena);
+        _enemyFlow = _objFlow = null; // the bots' fields were built on the old arena
+        ClearAppliedDoors();
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!_active[p]) continue;
+            (float sx, float sy) = _arena.Resolve(_arena.PlayerSpawn(p).X, _arena.PlayerSpawn(p).Y, PlayerRadius);
+            _x[p] = _prevX[p] = sx;
+            _y[p] = _prevY[p] = sy;
+        }
+    }
+
+    /// <summary>The arena now in play (null = the open floor).</summary>
+    public string? ArenaId => _arenaId;
 
     /// <summary>The wave, or null when the setup has none.</summary>
     public WaveView? Wave => _wave == null ? null
@@ -485,6 +518,29 @@ public sealed partial class World
             _enemyFlowTick = bucket;
         }
         return _enemyFlow.Direction(x, y);
+    }
+
+    private FlowField? _objFlow;
+    private int _objFlowTick = -1;
+
+    /// <summary>
+    /// Bots (M3 Issue 17): the direction toward the nearest objective target (vents, lit terminals) around walls and doors,
+    /// or (0, 0) when there is none. Read-only for the sim (bot fields aren't hashed).
+    /// </summary>
+    public (float X, float Y) PathToNearestObjectiveTarget(float x, float y)
+    {
+        var points = new List<(float X, float Y)>();
+        foreach (EnemyState e in _enemies)
+            if (!e.Dead && !e.Shelled && _content.EnemyList[e.Def].ObjectiveTarget) points.Add((e.X, e.Y));
+        if (points.Count == 0) return (0f, 0f);
+        int bucket = Tick / FlowRebuildTicks;
+        if (_objFlow == null || _objFlowTick != bucket)
+        {
+            _objFlow ??= new FlowField(_arena, clearance: PlayerRadius * 0.8f);
+            _objFlow.Build(points.ToArray());
+            _objFlowTick = bucket;
+        }
+        return _objFlow.Direction(x, y);
     }
 
     /// <summary>Test switch: resolve projectile hits by checking every enemy instead of the grid. Same results, slower.</summary>
@@ -2441,6 +2497,13 @@ public sealed partial class World
 
         WaveSpawnsDef spawns = wave.Def.Spawns;
         SpawnMarkedEnemies();
+        if (spawns.Budget is { Rate: float rate } rb && _waveTicks >= spawns.StartDelaySeconds * SimConstants.TickRate)
+        {
+            // Ramp, then plateau (m3-wave-types.md §1); the soft-limit ramp and the objective's output scale multiply it.
+            float t = (_waveTicks - spawns.StartDelaySeconds * SimConstants.TickRate) / SimConstants.TickRate;
+            float ramp = rb.RampSeconds <= 0f || t >= rb.RampSeconds ? 1f : rb.RampFrom + (1f - rb.RampFrom) * t / rb.RampSeconds;
+            _budgetAccrued += rate * ramp * rb.PlayerMultiplier[Setup.PlayerCount - 1] * SoftLimitSpawnScale * _objSpawnScale * SimConstants.TickSeconds;
+        }
         if (spawns.Budget is WaveBudgetDef budget) SpendBudget(wave, budget);
         else if (_waveTicks >= spawns.StartDelaySeconds * SimConstants.TickRate)
         {
@@ -2452,7 +2515,7 @@ public sealed partial class World
                 if (TypeCapped(wave, pick)) pick = PickFromPool(wave, ref rng, float.MaxValue);
                 if (pick < 0) break; // every type is at its cap: wait
                 _spawnCredit -= 1f;
-                (float x, float y) = EdgeSpawnPoint(ref rng, spawns.MinPlayerDistance);
+                (float x, float y) = spawns.Points.Length > 0 ? DataSpawnPoint(ref rng, spawns) : EdgeSpawnPoint(ref rng, spawns.MinPlayerDistance);
                 QueueSpawn(pick, -1, x, y, 1f, spawns.SpawnMarkerTicks);
             }
             if (_spawnCredit > 1f) _spawnCredit = 1f; // at the alive cap: don't bank a burst
@@ -2497,8 +2560,12 @@ public sealed partial class World
     /// <summary>The wave's alive cap for this run's player count.</summary>
     public int WaveAliveCap => _wave?.Def.Spawns.Budget is WaveBudgetDef b ? b.MaxAlive[Setup.PlayerCount - 1] : _wave?.Def.Spawns.MaxAlive ?? 0;
 
+    private float _budgetAccrued;
+    private int _lastGuardTick = -999;
+
     private float BudgetTarget(WaveBudgetDef b)
     {
+        if (b.Rate != null) return _budgetAccrued;
         float t = (_waveTicks - _wave!.Def.Spawns.StartDelaySeconds * SimConstants.TickRate) / (b.Seconds * SimConstants.TickRate);
         if (t <= 0f) return 0f;
         if (t >= 1f) return b.Threat * b.PlayerMultiplier[Setup.PlayerCount - 1] * (b.Sustain ? t : 1f) * SoftLimitSpawnScale * _objSpawnScale; // sustained: keeps growing
@@ -2530,7 +2597,18 @@ public sealed partial class World
                 _pendingPurchase = (enemy, elite, cost);
             }
             (int e, int el, float c) = _pendingPurchase.Value;
-            if (_threatSpent + c > target + 1e-4f) break;
+            if (_threatSpent + c > target + 1e-4f)
+            {
+                // Starvation guard (Purge): below the floor of alive enemies the next purchase is due now, at most 10/s.
+                bool starving = b.MinAlive.Length == 4 && _enemies.Count + _spawnMarkers.Count < b.MinAlive[n]
+                                && _waveTicks - _lastGuardTick >= SimConstants.TickRate / 10
+                                && _waveTicks >= wave.Def.Spawns.StartDelaySeconds * SimConstants.TickRate
+                                && _enemies.Count + _spawnMarkers.Count < Math.Min(b.MaxAlive[n], _objAliveCap);
+                if (!starving) break;
+                _lastGuardTick = _waveTicks;
+                target = _threatSpent + c;
+                if (b.Rate != null) _budgetAccrued = MathF.Max(_budgetAccrued, target);
+            }
             if (TypeCapped(wave, e))
             {
                 int other = PickFromPool(wave, ref rng, target - _threatSpent);
@@ -2538,15 +2616,15 @@ public sealed partial class World
                 _pendingPurchase = (other, -1, _content.EnemyList[other].ThreatCost);
                 continue;
             }
-            if (_enemies.Count + _spawnMarkers.Count >= b.MaxAlive[n])
+            if (_enemies.Count + _spawnMarkers.Count >= Math.Min(b.MaxAlive[n], _objAliveCap))
             {
                 capped = true;
                 _threatSpent = MathF.Max(_threatSpent, target - c); // paused: hold one purchase, drop the rest (no catch-up)
                 break;
             }
             ref Pcg32 placement = ref Rng.System(RngSystem.Spawns);
-            (float x, float y) = _objSpawnPoints.Count > 0
-                ? VentSpawnPoint(ref placement) // Lockdown: out of the open vents
+            (float x, float y) = _objSpawnPoints.Count > 0 ? VentSpawnPoint(ref placement) // Lockdown: out of the open vents
+                : wave.Def.Spawns.Points.Length > 0 ? DataSpawnPoint(ref placement, wave.Def.Spawns) // the arena's vents / gates
                 : EdgeSpawnPoint(ref placement, wave.Def.Spawns.MinPlayerDistance);
             QueueSpawn(e, el, x, y, b.EnemyHpMultiplier[n], wave.Def.Spawns.SpawnMarkerTicks);
             _threatSpent += c;
@@ -2859,6 +2937,8 @@ public sealed partial class World
         StateHash.Mix(ref h, _waveKills);
         StateHash.Mix(ref h, _waveSpawned);
         StateHash.Mix(ref h, _spawnCredit);
+        StateHash.Mix(ref h, _budgetAccrued);
+        StateHash.Mix(ref h, _lastGuardTick);
         StateHash.Mix(ref h, (int)_waveResult.Status);
         MixRunHash(ref h);
         MixReviveHash(ref h);

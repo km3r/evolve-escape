@@ -1,7 +1,7 @@
 {
   "id": "wave/cellblock-lockdown",
   "display": "Lockdown: Cellblock A",
-  "notes": "M3 Issue 7: a placeholder Lockdown wave (m3-wave-types.md: W3 values) until Issue 17 moves the sockets to arena layouts.",
+  "notes": "Test fixture (M3 Issues 6-8): the mechanic tests' placeholder in cellblock-a. Biome 1 plays the checkpoint / freight-dock waves (Issue 17).",
   "type": "wave-type/lockdown",
   "params": {
     "sockets": [

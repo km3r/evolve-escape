@@ -146,7 +146,7 @@ public sealed partial class BreakScreen
         bool last = LastCall(w);
         int n = w.Setup.PlayerCount;
         // Top strip: title · each player's state · timer.
-        string where = slot.BiomeId != null ? $"W{slot.IndexInBiome + 1} of {w.Content.Biome(slot.BiomeId).Display}" : $"wave {vs + 1}";
+        string where = slot.BiomeId != null ? $"{ObjectiveHud.SlotLabel(w, vs)} of {w.Content.Biome(slot.BiomeId).Display}" : $"wave {vs + 1}";
         string title = last ? "LAST CALL" : "CHOOSE THE NEXT WAVE";
         Ui.Text(c, new Vector2(38, 24), title, 36, last ? new Color("#FF4D6D") : Ui.Txt, Ui.Bold);
         float wx = 38 + Ui.Width(title, 36, Ui.Bold) + 16;

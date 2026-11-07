@@ -1,0 +1,51 @@
+{
+  "id": "arena/freight-dock",
+  "display": "Freight Dock",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Escape: gas pushes east to the freight lift (pad at (17.5, 0)). Crates c1–c4 are cover (static in M3; destructible is a later pass).",
+  "width": 41,
+  "depth": 24,
+  "obstacles": [
+    {
+      "x": -15,
+      "y": 5,
+      "width": 2,
+      "depth": 2
+    },
+    {
+      "x": -7,
+      "y": -5,
+      "width": 2,
+      "depth": 2
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "width": 2,
+      "depth": 2
+    },
+    {
+      "x": 9,
+      "y": -6,
+      "width": 2,
+      "depth": 2
+    }
+  ],
+  "playerSpawns": [
+    {
+      "x": -15,
+      "y": 1
+    },
+    {
+      "x": -13,
+      "y": 1
+    },
+    {
+      "x": -15,
+      "y": -1.5
+    },
+    {
+      "x": -13,
+      "y": -1.5
+    }
+  ]
+}

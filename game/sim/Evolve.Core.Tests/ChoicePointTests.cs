@@ -45,12 +45,25 @@ public class ChoicePointTests
         return s;
     }
 
+    /// <summary>Play to the break before the second choice slot (slot 5), the first choice on its default.</summary>
+    private static RunSession AtSecondChoice(int players = 1)
+    {
+        RunSession s = AtFirstChoice(players);
+        Assert.True(s.Console("branch force 3").Ok); // everyone votes the default (no 2P+ grace)
+        ReadyAll(s);
+        for (int i = 0; i < 2; i++) { Win(s); ReadyAll(s); } // slots 2, 3
+        Win(s); // slot 4
+        Assert.Equal(5, s.World.VoteSlot);
+        return s;
+    }
+
     [Fact]
     public void Solo_TheExchangeBranchNeverShows_TwoPlayersSeeIt()
     {
-        Assert.Equal([0, 1], AtFirstChoice(1).World.ValidBranches(2));
-        Assert.Equal([0, 1, 2], AtFirstChoice(2).World.ValidBranches(2));
-        RunSession s = AtFirstChoice(1);
+        Assert.Equal([0, 1, 2], AtFirstChoice(1).World.ValidBranches(2)); // Choice 1: Hunt, Lockdown, Survive (containment.md)
+        Assert.Equal([0, 1], AtSecondChoice(1).World.ValidBranches(5));   // Choice 2: the Exchange Hunt is 2P+ only
+        Assert.Equal([0, 1, 2], AtSecondChoice(2).World.ValidBranches(5));
+        RunSession s = AtSecondChoice(1);
         Assert.False(s.Act(new BreakCommand(0, "action/vote", Index: 2)).Ok); // hidden means unvotable
     }
 
@@ -59,8 +72,8 @@ public class ChoicePointTests
     {
         RunSession s = AtFirstChoice();
         ReadyAll(s);
-        Assert.Equal(0, s.World.ChosenBranch(2));
-        Assert.Equal("wave/cellblock-survive", s.World.Wave!.Value.Id);
+        Assert.Equal(2, s.World.ChosenBranch(2)); // Survive + Normal is Choice 1's default
+        Assert.Equal("wave/cellblock-survive-c1", s.World.Wave!.Value.Id);
     }
 
     [Fact]
@@ -71,12 +84,12 @@ public class ChoicePointTests
         Assert.Equal(1, s.World.VoteOf(0));
         ReadyAll(s);
         Assert.Equal(1, s.World.ChosenBranch(2));
-        Assert.Equal("wave/cellblock-purge", s.World.Wave!.Value.Id);
+        Assert.Equal("wave/checkpoint-lockdown", s.World.Wave!.Value.Id);
         int before = s.World.Currency(0);
         Win(s);
         int amount = GrantCurrencyReward.AmountAt((GrantCurrencyRewardParams)TestContent.Base.BranchReward("branch-reward/extra-money").Params, 3);
         Assert.Equal(25, amount);
-        int bonus = 6; // the Purge won at once also pays its fast-clear bonus (wave 3, Q-099)
+        int bonus = 6; // the Lockdown won at once also pays its fast-clear bonus (wave 3, Q-099)
         Assert.Equal(before + amount + bonus, s.World.Currency(0));
         ReadyAll(s);
         Win(s); // the mini-boss slot: no branch reward again (and no time bonus: a boss wave has none)
@@ -87,11 +100,11 @@ public class ChoicePointTests
     public void AWaveFailedAtItsHardLimit_LosesTheReward()
     {
         RunSession s = AtFirstChoice();
-        s.Act(new BreakCommand(0, "action/vote", Index: 1)); // Purge + Extra money; Purge has a 100 s hard limit
+        s.Act(new BreakCommand(0, "action/vote", Index: 1)); // Lockdown + Extra money; a 110 s hard limit
         ReadyAll(s);
-        Assert.True(s.Console("drop weapon 1").Ok); // unarmed: the quota is never met, so the hard limit hits
+        Assert.True(s.Console("drop weapon 1").Ok); // unarmed: the vents never shut, so the hard limit hits
         int before = s.World.Currency(0);
-        for (int t = 0; t < 110 * SimConstants.TickRate && !s.World.InBreak; t++) s.Step(Idle);
+        for (int t = 0; t < 120 * SimConstants.TickRate && !s.World.InBreak; t++) s.Step(Idle);
         Assert.True(s.World.InBreak);
         Assert.True(s.World.WaveTimedOut);
         Assert.True(s.World.Currency(0) - before < 25, "no Extra money for a failed wave"); // stray kills (bursts) may drop a little
@@ -122,11 +135,7 @@ public class ChoicePointTests
     public void ExtraXp_AndBonusItem_PayAfterTheirWave()
     {
         RunSession s = AtFirstChoice();
-        ReadyAll(s);          // slot 2 (default)
-        for (int i = 0; i < 2; i++) { Win(s); ReadyAll(s); } // slots 2, 3
-        Win(s);               // slot 4 → break before the second choice (slot 5)
-        Assert.Equal(5, s.World.VoteSlot);
-        Assert.True(s.Act(new BreakCommand(0, "action/vote", Index: 1)).Ok); // Bonus item
+        Assert.True(s.Act(new BreakCommand(0, "action/vote", Index: 0)).Ok); // Choice 1: Hunt + Bonus item
         ReadyAll(s);
         int items = s.World.Items(0).Count;
         Win(s);
@@ -249,13 +258,10 @@ public class ChoicePointTests
     [Fact]
     public void SpecialShop_HasMoreCards_ARecipeCard_AndCheaperFusion_ForThatBreakOnly()
     {
-        RunSession s = AtFirstChoice();
-        ReadyAll(s);
-        for (int i = 0; i < 2; i++) { Win(s); ReadyAll(s); }
-        Win(s); // the break before Choice 2 (slot 5)
+        RunSession s = AtSecondChoice();
         int normalFee = s.World.FusionFee(0);
         Assert.Equal(4, s.World.ShopOffers(0).Length);
-        Assert.True(s.Act(new BreakCommand(0, "action/vote", Index: 2)).Ok); // Escape + Special shop
+        Assert.True(s.Act(new BreakCommand(0, "action/vote", Index: 1)).Ok); // Lockdown (hardened) + Special shop
         ReadyAll(s);
         Assert.True(s.Console("give weapon railgun 1 2").Ok); // a tier-2 Railgun: its partner (Tesla Coil) should be stocked
         Win(s);

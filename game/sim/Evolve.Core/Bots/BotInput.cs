@@ -59,8 +59,37 @@ public static class BotInput
             else if (d < range * 0.35f) commands[p] = new PlayerCommand(-tx, -ty, aimX, aimY, 0u);
             else commands[p] = new PlayerCommand(-ty * side, tx * side, aimX, aimY, 0u); // strafe
             HoldZone(world, p, px, py, commands);
+            PushObjectives(world, p, px, py, range, commands);
             AimAtObjective(world, p, px, py, commands);
         }
+    }
+
+    /// <summary>
+    /// Objective targets (Lockdown vents; M3 Issue 17): hand-aim at the nearest one in reach and in the clear; with none in
+    /// reach, walk toward the nearest (around walls) while the autos keep the horde off. Hold zones still win the feet.
+    /// </summary>
+    private static void PushObjectives(World world, int p, float px, float py, float range, Span<PlayerCommand> commands)
+    {
+        float best = range * range, ax = 0f, ay = 0f;
+        bool any = false;
+        foreach (EnemyState e in world.Enemies)
+        {
+            if (e.Shelled || !world.Content.EnemyList[e.Def].ObjectiveTarget) continue;
+            any = true;
+            float dx = e.X - px, dy = e.Y - py, d2 = dx * dx + dy * dy;
+            if (d2 < best && world.Arena.ShotClear(px, py, e.X, e.Y)) { best = d2; ax = dx; ay = dy; }
+        }
+        if (!any) return;
+        PlayerCommand c = commands[p];
+        if (ax != 0f || ay != 0f)
+        {
+            float d = MathF.Sqrt(best);
+            commands[p] = new PlayerCommand(c.MoveX, c.MoveY, ax / d, ay / d, c.Buttons);
+            return;
+        }
+        foreach (Encounters.ObjectiveZone z in world.ObjectiveZones) if (z.Goal && z.Radius > 1.5f) return; // a Hold zone owns the feet
+        (float fx, float fy) = world.PathToNearestObjectiveTarget(px, py);
+        if (fx != 0f || fy != 0f) commands[p] = new PlayerCommand(fx, fy, c.AimX, c.AimY, c.Buttons);
     }
 
     /// <summary>Lit terminals (an objective target inside a goal zone): aim at the nearest one in reach (M3 Issue 14).</summary>

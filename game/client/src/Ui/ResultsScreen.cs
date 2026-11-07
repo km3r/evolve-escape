@@ -120,7 +120,7 @@ public sealed class ResultsScreen
         {
             RunOutcome.Cleared => $"{biome.ToUpperInvariant()} CLEARED",
             RunOutcome.Survived => $"{biome.ToUpperInvariant()} SURVIVED · {boss} withdrew",
-            _ => $"RUN OVER · lost in W{last.IndexInBiome + 1} of {biome}",
+            _ => $"RUN OVER · lost in {ObjectiveHud.SlotLabel(w, Math.Min(run.WaveIndex, run.WaveCount - 1))} of {biome}",
         };
         return $"{head} · {Clock(w.RunTicks)} · Normal";
     }
@@ -141,7 +141,7 @@ public sealed class ResultsScreen
                 BranchRewardDef r = w.Content.BranchReward(rid).Def;
                 if (r.Logic != "reward/none") parts.Add($"◇{r.Icon}");
             }
-            parts.Add(s.Role != null ? $"{t.Icon}{mark}" : $"W{s.IndexInBiome + 1} {t.Icon}{mark}");
+            parts.Add(s.Role != null ? $"{t.Icon}{mark}" : $"{ObjectiveHud.SlotLabel(w, i)} {t.Icon}{mark}");
         }
         return string.Join("  ", parts);
     }

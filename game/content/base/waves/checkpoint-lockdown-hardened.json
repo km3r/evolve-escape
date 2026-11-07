@@ -1,0 +1,119 @@
+{
+  "id": "wave/checkpoint-lockdown-hardened",
+  "display": "Lockdown (hardened): Checkpoint",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 B (Special shop): layout lockdown-5, live V1-V4 (+ V5 at 3P+); hardened = tougher mix and elite chance x1.5.",
+  "type": "wave-type/lockdown",
+  "params": {
+    "sockets": [
+      [
+        -19.5,
+        9
+      ],
+      [
+        2,
+        12
+      ],
+      [
+        -10,
+        -12
+      ],
+      [
+        19.5,
+        -9.5
+      ],
+      [
+        19.5,
+        6
+      ]
+    ],
+    "vents": [
+      4,
+      4,
+      5,
+      5
+    ],
+    "ventHp": 700,
+    "ventEnemy": "enemy/vent",
+    "outputFloor": 0.4,
+    "quietRadius": 4
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/lunger",
+      "enemy/guard",
+      "enemy/bloater",
+      "enemy/brute",
+      "enemy/shield-projector",
+      "enemy/sentry",
+      "enemy/sniper-drone"
+    ],
+    "poolWeights": [
+      10,
+      3,
+      3,
+      2,
+      1,
+      1,
+      1,
+      1
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "points": [
+      [
+        -19.5,
+        9
+      ],
+      [
+        2,
+        12
+      ],
+      [
+        -10,
+        -12
+      ],
+      [
+        19.5,
+        -9.5
+      ]
+    ],
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 6.072,
+      "rampSeconds": 15,
+      "rampFrom": 0.3,
+      "playerMultiplier": [
+        1.0,
+        1.6,
+        2.1,
+        2.6
+      ],
+      "maxAlive": [
+        100,
+        135,
+        170,
+        200
+      ],
+      "enemyHpMultiplier": [
+        1.0,
+        1.1,
+        1.2,
+        1.3
+      ],
+      "eliteChance": 0.06,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    }
+  },
+  "arena": "arena/checkpoint",
+  "targetSeconds": 55,
+  "softLimitSeconds": 75,
+  "hardLimitSeconds": 110
+}

@@ -44,6 +44,9 @@ public sealed partial class World
     /// <summary>Closed doors (the arena's runtime walls that block bodies, not shots).</summary>
     public IReadOnlyList<Rect> Doors => _arena.Doors;
 
+    /// <summary>A new arena (and flow field) has no doors: forget the old arena's.</summary>
+    private void ClearAppliedDoors() => _doorsApplied.Clear();
+
     /// <summary>Apply a new set of closed doors: flow field cells, then push every body out of a door that rose.</summary>
     private void ApplyDoors(IReadOnlyList<ObjectiveArea> closed)
     {
@@ -150,9 +153,76 @@ public sealed partial class World
         }
     }
 
+    private int _objAliveCap = int.MaxValue;
+
+    /// <summary>
+    /// A Hunt socket (containment.md): among free sockets (no live marked target within 2 u), the one farthest from the
+    /// team's centroid that is at least <paramref name="minDistance"/> from every player; if none is, the free one farthest
+    /// from the nearest player.
+    /// </summary>
+    private (float X, float Y) SocketPoint(float[][] sockets, float minDistance)
+    {
+        float cx = 0f, cy = 0f;
+        int n = 0;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_active[p] && !_out[p]) { cx += _x[p]; cy += _y[p]; n++; }
+        if (n > 0) { cx /= n; cy /= n; }
+        int best = -1, fallback = -1;
+        float bestD = -1f, fallbackD = -1f;
+        for (int i = 0; i < sockets.Length; i++)
+        {
+            float sx = sockets[i][0], sy = sockets[i][1];
+            bool taken = false;
+            foreach (int id in _marked)
+                if (_enemyIndexById.TryGetValue(id, out int k) && !_enemies[k].Dead)
+                {
+                    float tx = _enemies[k].X - sx, ty = _enemies[k].Y - sy;
+                    taken |= tx * tx + ty * ty < 4f;
+                }
+            if (taken) continue;
+            float near = float.MaxValue;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!_active[p] || _out[p]) continue;
+                float dx = sx - _x[p], dy = sy - _y[p];
+                near = MathF.Min(near, MathF.Sqrt(dx * dx + dy * dy));
+            }
+            float fromTeam = (sx - cx) * (sx - cx) + (sy - cy) * (sy - cy);
+            if (near >= minDistance && fromTeam > bestD) { bestD = fromTeam; best = i; }
+            if (near > fallbackD) { fallbackD = near; fallback = i; }
+        }
+        int pick = best >= 0 ? best : fallback >= 0 ? fallback : 0;
+        return _arena.Resolve(sockets[pick][0], sockets[pick][1], _maxEnemyRadius);
+    }
+
+    /// <summary>A spawn vent or gate from the wave's data (≥ the point distance from every player; else the farthest), jittered.</summary>
+    private (float X, float Y) DataSpawnPoint(ref Pcg32 rng, WaveSpawnsDef spawns)
+    {
+        float[][] pts = spawns.Points;
+        Span<int> ok = stackalloc int[pts.Length];
+        int count = 0, far = 0;
+        float farD = -1f;
+        for (int i = 0; i < pts.Length; i++)
+        {
+            float near = float.MaxValue;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!_active[p]) continue;
+                float dx = pts[i][0] - _x[p], dy = pts[i][1] - _y[p];
+                near = MathF.Min(near, MathF.Sqrt(dx * dx + dy * dy));
+            }
+            if (near >= spawns.PointMinPlayerDistance) ok[count++] = i;
+            if (near > farD) { farD = near; far = i; }
+        }
+        int pick = count > 0 ? ok[rng.NextInt(count)] : far;
+        float a = rng.NextFloat() * MathF.Tau;
+        return _arena.Resolve(pts[pick][0] + MathF.Cos(a) * 1.2f, pts[pick][1] + MathF.Sin(a) * 1.2f, _maxEnemyRadius);
+    }
+
     private void ResetObjectiveState()
     {
         _objState = default;
+        _objAliveCap = int.MaxValue;
         _marked.Clear();
         _objZones.Clear();
         _objSpawnPoints.Clear();
@@ -205,6 +275,7 @@ public sealed partial class World
         if (_objState.Meters != null) foreach (float m in _objState.Meters) StateHash.Mix(ref h, m);
         foreach (int id in _marked) StateHash.Mix(ref h, id);
         StateHash.Mix(ref h, _objSpawnScale);
+        StateHash.Mix(ref h, _objAliveCap);
         foreach (ObjectiveArea a in _gas) { StateHash.Mix(ref h, a.MinX); StateHash.Mix(ref h, a.MaxX); }
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _exited[p] ? 1 : 0);
         foreach (PendingHazard ph in _pendingHazards) { StateHash.Mix(ref h, ph.Telegraph); StateHash.Mix(ref h, ph.ImpactTick); }
@@ -318,10 +389,14 @@ public sealed partial class World
         public bool PlayerNear(float x, float y, float radius) => PlayersInside(x, y, radius) > 0;
         public ref Pcg32 Random => ref w.Rng.System(RngSystem.Encounters);
 
-        public int SpawnTarget(string enemyId, float hp, float minPlayerDistance)
+        public int Kills => w._waveKills;
+
+        public void LimitAlive(int maxAlive) => w._objAliveCap = Math.Max(0, maxAlive);
+
+        public int SpawnTarget(string enemyId, float hp, float minPlayerDistance, float[][]? sockets = null)
         {
             ref Pcg32 rng = ref w.Rng.System(RngSystem.Encounters);
-            (float x, float y) = w.InsideSpawnPoint(ref rng, minPlayerDistance);
+            (float x, float y) = sockets != null ? w.SocketPoint(sockets, minPlayerDistance) : w.InsideSpawnPoint(ref rng, minPlayerDistance);
             string? trait = w.RollEliteTrait(enemyId);
             int elite = trait != null ? w._content.EliteTraitIndex(trait) : -1;
             EnemyDef def = w._content.Enemy(enemyId);

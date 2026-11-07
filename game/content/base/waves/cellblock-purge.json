@@ -1,56 +1,63 @@
 {
   "id": "wave/cellblock-purge",
   "display": "Purge: Cellblock A",
-  "notes": "M3 Issue 3: a placeholder Purge wave (kill quota by player count) until the approved Issue 1 numbers land (Issue 17). The budget is sustained so spawns never run out before the quota. Soft/hard limits 70/100 s (m3-wave-types.md, Proposed).",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W2: quota round(60 x 1.12) x playerMult; rate 1.25 x Survive; starvation guard; ends crisp (the objective caps alive at remaining + 5).",
   "type": "wave-type/purge",
   "params": {
     "quota": [
-      45,
-      72,
-      95,
-      117
+      67,
+      107,
+      141,
+      174
     ]
   },
   "spawns": {
     "pool": [
       "enemy/crawler",
-      "enemy/lunger",
       "enemy/guard",
-      "enemy/bloater",
-      "enemy/brute",
-      "enemy/sentry",
-      "enemy/shield-projector",
-      "enemy/sniper-drone"
+      "enemy/lunger",
+      "enemy/bloater"
     ],
     "poolWeights": [
       10,
       3,
       3,
-      2,
-      1,
-      1,
-      1,
-      1
+      2
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,
     "spawnMarkerTicks": 30,
-    "budget": {
-      "threat": 120,
-      "seconds": 40,
-      "curve": [
-        0,
-        0.03,
-        0.08,
-        0.15,
-        0.24,
-        0.35,
-        0.48,
-        0.63,
-        0.79,
-        0.92,
-        1.0
+    "points": [
+      [
+        -19.5,
+        8
       ],
+      [
+        -19.5,
+        -8
+      ],
+      [
+        19.5,
+        8
+      ],
+      [
+        19.5,
+        -8
+      ],
+      [
+        -6,
+        12
+      ],
+      [
+        6,
+        -12
+      ]
+    ],
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 4.2,
+      "rampSeconds": 15,
+      "rampFrom": 0.3,
       "playerMultiplier": [
         1.0,
         1.6,
@@ -77,10 +84,15 @@
         1.45
       ],
       "eliteThreatMultiplier": 3,
-      "sustain": true
+      "minAlive": [
+        10,
+        14,
+        18,
+        22
+      ]
     }
   },
+  "targetSeconds": 50,
   "softLimitSeconds": 70,
-  "hardLimitSeconds": 100,
-  "targetSeconds": 50
+  "hardLimitSeconds": 100
 }

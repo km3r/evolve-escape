@@ -1,0 +1,45 @@
+{
+  "id": "arena/checkpoint",
+  "display": "Checkpoint",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Hold zones A (-9, 1) and B (8, 4) with a bench each; the SE pocket (wall K at y -5, x 8 to 20.5) hides the far vent V4 (lockdown live sets: the waves' sockets).",
+  "width": 41,
+  "depth": 26,
+  "obstacles": [
+    {
+      "x": -9,
+      "y": -3,
+      "width": 4,
+      "depth": 1
+    },
+    {
+      "x": 8,
+      "y": 8.5,
+      "width": 4,
+      "depth": 1
+    },
+    {
+      "x": 14.25,
+      "y": -5,
+      "width": 12.5,
+      "depth": 1
+    }
+  ],
+  "playerSpawns": [
+    {
+      "x": -2,
+      "y": -7
+    },
+    {
+      "x": 1,
+      "y": -7
+    },
+    {
+      "x": -2,
+      "y": -9.5
+    },
+    {
+      "x": 1,
+      "y": -9.5
+    }
+  ]
+}

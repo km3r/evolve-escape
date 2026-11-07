@@ -1,21 +1,67 @@
 {
   "id": "biome/containment",
   "display": "Containment",
-  "notes": "M3 Issue 2: Biome 1's slot shape (core-loop.md, Q-037): W1 W2 [choice] W3 mini-boss W4 [choice] W5 boss. Placeholder waves (Cellblock Survive) until the approved Issue 1 content lands (Issue 17); branch rewards per Issue 9 (placeholder pairs; Issue 17 sets the approved pools).",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W1 W2 [Choice 1] W3 mini-boss W4 [Choice 2] W5 boss. Each wave names its arena (cellblock-a, checkpoint, freight-dock, warden-yard, lockdown-core).",
   "arena": "arena/cellblock-a",
   "slots": [
-    { "wave": "wave/cellblock-survive" },
-    { "wave": "wave/cellblock-purge" },
-    { "branches": [ { "wave": "wave/cellblock-survive", "reward": "branch-reward/normal", "default": true },
-                    { "wave": "wave/cellblock-purge", "reward": "branch-reward/extra-money" },
-                    { "wave": "wave/cellblock-lockdown", "reward": "branch-reward/exchange" } ],
-      "fallback": { "wave": "wave/cellblock-survive", "reward": "branch-reward/normal" } },
-    { "wave": "wave/warden-unit", "role": "mini-boss" },
-    { "wave": "wave/cellblock-hold" },
-    { "branches": [ { "wave": "wave/cellblock-survive", "reward": "branch-reward/extra-xp", "default": true },
-                    { "wave": "wave/cellblock-hunt", "reward": "branch-reward/bonus-item" },
-                    { "wave": "wave/cellblock-escape", "reward": "branch-reward/special-shop" } ],
-      "fallback": { "wave": "wave/cellblock-survive", "reward": "branch-reward/normal" } },
-    { "wave": "wave/lockdown-ai", "role": "boss" }
+    {
+      "wave": "wave/cellblock-survive"
+    },
+    {
+      "wave": "wave/cellblock-purge"
+    },
+    {
+      "branches": [
+        {
+          "wave": "wave/cellblock-hunt",
+          "reward": "branch-reward/bonus-item"
+        },
+        {
+          "wave": "wave/checkpoint-lockdown",
+          "reward": "branch-reward/extra-money"
+        },
+        {
+          "wave": "wave/cellblock-survive-c1",
+          "reward": "branch-reward/normal",
+          "default": true
+        }
+      ],
+      "fallback": {
+        "wave": "wave/cellblock-survive-c1",
+        "reward": "branch-reward/normal"
+      }
+    },
+    {
+      "wave": "wave/warden-unit",
+      "role": "mini-boss"
+    },
+    {
+      "wave": "wave/checkpoint-hold"
+    },
+    {
+      "branches": [
+        {
+          "wave": "wave/freight-escape",
+          "reward": "branch-reward/extra-xp",
+          "default": true
+        },
+        {
+          "wave": "wave/checkpoint-lockdown-hardened",
+          "reward": "branch-reward/special-shop"
+        },
+        {
+          "wave": "wave/cellblock-hunt-hard",
+          "reward": "branch-reward/exchange"
+        }
+      ],
+      "fallback": {
+        "wave": "wave/freight-escape",
+        "reward": "branch-reward/extra-xp"
+      }
+    },
+    {
+      "wave": "wave/lockdown-ai",
+      "role": "boss"
+    }
   ]
 }

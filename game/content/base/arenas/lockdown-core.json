@@ -1,0 +1,26 @@
+{
+  "id": "arena/lockdown-core",
+  "display": "Lockdown Core",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). lockdown-ai.md: 40 x 26, no cover; the doors (runtime), terminals (±12, ±7) and the core (0, 0) are the features.",
+  "width": 40,
+  "depth": 26,
+  "obstacles": [],
+  "playerSpawns": [
+    {
+      "x": -3,
+      "y": -7
+    },
+    {
+      "x": 3,
+      "y": -7
+    },
+    {
+      "x": -3,
+      "y": -9.5
+    },
+    {
+      "x": 3,
+      "y": -9.5
+    }
+  ]
+}

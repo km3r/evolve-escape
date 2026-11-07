@@ -1,7 +1,7 @@
 {
   "id": "wave/cellblock-hunt",
   "display": "Hunt: Cellblock A",
-  "notes": "M3 Issue 5: a placeholder Hunt wave (m3-wave-types.md, Proposed: W3 values) until Issue 17. Escorts at 0.75x Survive's rate via the sustained budget.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 1 A (Bonus item): 1 marked elite (2 at 3P+), HP 800 at 1P, sockets H1-H3; escorts 0.75 x Survive.",
   "type": "wave-type/hunt",
   "params": {
     "targets": [
@@ -13,7 +13,8 @@
     "targetHp": 800,
     "targetPool": [
       "enemy/brute",
-      "enemy/guard"
+      "enemy/guard",
+      "enemy/shield-projector"
     ],
     "firstSeconds": 4,
     "staggerSeconds": 12,
@@ -23,6 +24,20 @@
       2,
       3,
       3
+    ],
+    "sockets": [
+      [
+        0,
+        4
+      ],
+      [
+        -13,
+        -1
+      ],
+      [
+        13,
+        1
+      ]
     ]
   },
   "spawns": {
@@ -30,41 +45,50 @@
       "enemy/crawler",
       "enemy/lunger",
       "enemy/guard",
-      "enemy/bloater",
-      "enemy/brute",
-      "enemy/sentry",
       "enemy/shield-projector",
-      "enemy/sniper-drone"
+      "enemy/bloater"
     ],
     "poolWeights": [
       10,
       3,
       3,
-      2,
       1,
-      1,
-      1,
-      1
+      2
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,
     "spawnMarkerTicks": 30,
-    "budget": {
-      "threat": 90,
-      "seconds": 40,
-      "curve": [
-        0,
-        0.03,
-        0.08,
-        0.15,
-        0.24,
-        0.35,
-        0.48,
-        0.63,
-        0.79,
-        0.92,
-        1.0
+    "points": [
+      [
+        -19.5,
+        8
       ],
+      [
+        -19.5,
+        -8
+      ],
+      [
+        19.5,
+        8
+      ],
+      [
+        19.5,
+        -8
+      ],
+      [
+        -6,
+        12
+      ],
+      [
+        6,
+        -12
+      ]
+    ],
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 2.812,
+      "rampSeconds": 15,
+      "rampFrom": 0.3,
       "playerMultiplier": [
         1.0,
         1.6,
@@ -72,10 +96,10 @@
         2.6
       ],
       "maxAlive": [
+        90,
         120,
-        160,
-        200,
-        240
+        150,
+        180
       ],
       "enemyHpMultiplier": [
         1.0,
@@ -90,11 +114,10 @@
         1.3,
         1.45
       ],
-      "eliteThreatMultiplier": 3,
-      "sustain": true
+      "eliteThreatMultiplier": 3
     }
   },
+  "targetSeconds": 50,
   "softLimitSeconds": 70,
-  "hardLimitSeconds": 100,
-  "targetSeconds": 50
+  "hardLimitSeconds": 100
 }

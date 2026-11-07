@@ -129,6 +129,19 @@ public sealed class ObjectiveHud
     private static string BiomeName(World w, int slot) =>
         w.SlotAt(slot).BiomeId is string b ? w.Content.Biome(b).Display.ToUpperInvariant() : "RUN";
 
+    /// <summary>
+    /// A slot's label in its biome (containment.md): waves count W1…W5 and boss slots are named by role, so the slot after
+    /// the mini-boss is "W4", not the 5th fight. Returns "MINI-BOSS" / "BOSS" for boss slots.
+    /// </summary>
+    public static string SlotLabel(World w, int slot)
+    {
+        RunSlot s = w.SlotAt(slot);
+        if (s.Role != null) return s.Role.ToUpperInvariant();
+        int n = 1;
+        for (int i = slot - s.IndexInBiome; i < slot; i++) if (w.SlotAt(i).Role == null) n++;
+        return $"W{n}";
+    }
+
     /// <summary>The branch reward this slot plays for ("▣ Bonus item"), or null (fixed slot or Normal).</summary>
     public static string? RewardAtStake(World w, int slot)
     {
@@ -185,7 +198,7 @@ public sealed class ObjectiveHud
         if (w.Run is RunView rv)
         {
             string loc = rv.BiomeId != null
-                ? $"W{rv.SlotInBiome + 1} · {w.Content.Biome(rv.BiomeId).Display.ToUpperInvariant()}{(rv.Role != null ? " · " + rv.Role.ToUpperInvariant() : "")}"
+                ? $"{SlotLabel(w, rv.WaveIndex)} · {w.Content.Biome(rv.BiomeId).Display.ToUpperInvariant()}"
                 : $"WAVE {rv.WaveIndex + 1}/{rv.WaveCount}";
             if (RewardAtStake(w, rv.WaveIndex) is string rw) loc += " · " + rw;
             Centered(c, cx, y, loc, 22, Ui.Txt2);
@@ -425,7 +438,8 @@ public sealed class ObjectiveHud
             things.Add((c.ToDesign(cam.UnprojectPosition(at)), false, zoneGlyph));
         }
         Vector2 size = c.DesignSize;
-        var safe = new Rect2(size * 0.05f + new Vector2(24, 24), size * 0.9f - new Vector2(48, 48));
+        // Inside the safe zone, clear of the objective block (top) and the corner panels (top and bottom rows).
+        var safe = new Rect2(size.X * 0.05f + 24, 170, size.X * 0.9f - 48, size.Y * 0.95f - 110 - 170);
         Vector2 mid = size / 2;
         foreach (var t in things.Where(t => !safe.HasPoint(t.Screen)).OrderBy(t => (t.Screen - mid).LengthSquared()).Take(4))
         {

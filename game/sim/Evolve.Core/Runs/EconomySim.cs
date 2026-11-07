@@ -30,7 +30,8 @@ public sealed record EconomyOptions
 
 /// <summary>One player at the end of one break (after that break's purchases): the run's totals so far.</summary>
 public sealed record EconomyRow(string Setting, int Players, ulong Seed, int Wave, int Player, int Earned, int Spent, int Left,
-                                int Level, int BestTier, bool Evolved, int Items, int Mutations, int Weapons);
+                                int Level, int BestTier, bool Evolved, int Items, int Mutations, int Weapons,
+                                string WaveId = "", int WaveTicks = 0, string Result = "", int RunTicks = 0);
 
 /// <summary>
 /// The economy simulator (M2 Issue 18; user request 2026-11-05): whole runs with the build-craft bots, recording the drop
@@ -125,8 +126,10 @@ public static class EconomySim
                 evolved |= Array.IndexOf(w.Content.WeaponList[s.Weapon].Tags, EngineTags.TierEvolved) >= 0;
                 best = Math.Max(best, s.Tier);
             }
+            SlotOutcome o = wave - 1 < w.SlotOutcomes.Count ? w.SlotOutcomes[wave - 1] : default;
             yield return new EconomyRow(setting, players, seed, wave, p + 1, w.CurrencyEarned(p), w.CurrencySpent(p), w.Currency(p),
-                w.Level(p), best, evolved, w.Items(p).Count, w.Mutations(p).Count, w.WeaponCount(p));
+                w.Level(p), best, evolved, w.Items(p).Count, w.Mutations(p).Count, w.WeaponCount(p),
+                w.WaveIdAt(wave - 1), o.Ticks, o.Result.ToString(), w.RunTicks);
         }
     }
 
@@ -169,6 +172,25 @@ public static class EconomySim
             string Ms(double? v) => v is double d ? F(d) : "never";
             sb.AppendLine();
             sb.AppendLine($"First T2 weapon: wave {Ms(First(r => r.BestTier >= 2))} · first T3: wave {Ms(First(r => r.BestTier >= 3))} · first fusion: wave {Ms(First(r => r.Evolved))} · runs: {runs.Count}");
+            // M3 Issue 17: time per fight (median over seeds) by the wave that played, fails at the hard limit, and the run total.
+            var fights = group.Where(r => r.Player == 1 && r.WaveId.Length > 0).ToList();
+            if (fights.Count == 0) continue;
+            static double Median(List<double> v) { v.Sort(); return v.Count == 0 ? 0 : v.Count % 2 == 1 ? v[v.Count / 2] : (v[v.Count / 2 - 1] + v[v.Count / 2]) / 2; }
+            sb.AppendLine();
+            sb.AppendLine("| Slot | Wave | Played | Median s | Max s | Failed (hard limit) |");
+            sb.AppendLine("|---|---|---|---|---|---|");
+            foreach (var slot in fights.GroupBy(r => (r.Wave, r.WaveId)).OrderBy(x => x.Key.Wave).ThenBy(x => x.Key.WaveId, StringComparer.Ordinal))
+            {
+                var secs = slot.Select(r => r.WaveTicks / (double)SimConstants.TickRate).ToList();
+                sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
+                    $"| {slot.Key.Wave} | {slot.Key.WaveId} | {slot.Count()} | {F(Median(secs))} | {F(secs.Max())} | {slot.Count(r => r.Result == nameof(SlotResult.Failed))} |"));
+            }
+            var fightTotals = fights.GroupBy(r => r.Seed).Select(g => g.Sum(r => r.WaveTicks) / (double)SimConstants.TickRate).ToList();
+            var runTotals = fights.GroupBy(r => r.Seed).Select(g => g.Max(r => r.RunTicks) / (double)SimConstants.TickRate).ToList();
+            int complete = fights.GroupBy(r => r.Seed).Count(g => g.Count() == g.Max(r => r.Wave));
+            sb.AppendLine();
+            sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
+                $"Fight time per run: median {F(Median(fightTotals))} s (min {F(fightTotals.Min())}, max {F(fightTotals.Max())}) · run time incl. bot breaks: median {F(Median(runTotals))} s · runs reaching the end: {complete}/{fightTotals.Count}"));
         }
         return sb.ToString();
     }

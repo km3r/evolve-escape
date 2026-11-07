@@ -92,8 +92,17 @@ public sealed record PurgeParams
 }
 
 /// <summary><c>objective/purge</c> (M3 Issue 3): kill a quota, scaled by the run's player count (Q-053: never the alive count).</summary>
-public sealed class PurgeObjective : ObjectiveType<PurgeParams>
+public sealed class PurgeObjective : ObjectiveType<PurgeParams>, IObjectiveDirector
 {
+    /// <summary>End crisp (m3-wave-types.md Purge): stop buying once the alive count covers the remaining kills + this.</summary>
+    public const int CrispMargin = 5;
+
+    public void Tick(object parameters, ref ObjectiveState state, IObjectiveWorld world)
+    {
+        int need = QuotaFor((PurgeParams)parameters, world.PlayerCount);
+        world.LimitAlive(Math.Max(1, need - world.Kills + CrispMargin));
+    }
+
     public override string Id => "objective/purge";
 
     protected override void Validate(PurgeParams p, ParamValidation v)

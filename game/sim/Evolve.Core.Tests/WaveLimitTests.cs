@@ -105,7 +105,11 @@ public class TimeBonusTests
         s.Step(Idle);
         Assert.Equal("wave-type/purge", s.World.Wave!.Value.Type);
         for (int p = 1; p <= players; p++) Assert.True(s.Console($"drop weapon 1 {p}").Ok);
-        while (s.World.Wave!.Value.ElapsedTicks < seconds * SimConstants.TickRate) s.Step(Idle);
+        while (s.World.Wave!.Value.ElapsedTicks < seconds * SimConstants.TickRate)
+        {
+            Assert.True(s.World.Wave!.Value.Status == Encounters.ObjectiveStatus.Running, $"the wave ended early: {s.World.Wave!.Value.Text} at {s.World.Wave!.Value.ElapsedTicks} kills {s.World.Wave!.Value.Kills} spawned {s.World.Wave!.Value.Spawned}");
+            s.Step(Idle);
+        }
         int before = s.World.Currency(players - 1);
         Assert.True(s.Console("wave win").Ok);
         return (before, s.World.Currency(players - 1));
@@ -130,7 +134,16 @@ public class TimeBonusTests
     {
         var w = new World(TestContent.Base, new WorldSetup { PlayerCount = 1, Wave = "wave/cellblock-purge", PlayerWeapons = ["weapon/security-smg"] });
         w.SetGodMode(0, true);
-        int At(float seconds) { while (w.Wave!.Value.ElapsedTicks < seconds * SimConstants.TickRate) w.Step(Idle); return w.WaveTimeBonusNow; }
+        Assert.True(Debug.DebugConsole.Execute(w, "drop weapon 1").Ok); // unarmed: the quota can't finish the wave first
+        int At(float seconds)
+        {
+            while (w.Wave!.Value.ElapsedTicks < seconds * SimConstants.TickRate)
+            {
+                Assert.True(w.Wave!.Value.Status == Encounters.ObjectiveStatus.Running, $"the wave ended early: {w.Wave!.Value.Text}");
+                w.Step(Idle);
+            }
+            return w.WaveTimeBonusNow;
+        }
         int full = At(10f);
         Assert.True(full > 0);
         Assert.Equal(full, At(54.9f)); // inside the first 5 s past the target (50 s)
