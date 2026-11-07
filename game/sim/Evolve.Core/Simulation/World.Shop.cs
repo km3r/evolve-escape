@@ -22,8 +22,14 @@ public sealed partial class World
 
     private ShopRulesDef ShopRules => _content.Shop;
 
+    /// <summary>True while this break's shop runs the Special shop rules (the branch reward, M3 Issue 10).</summary>
+    public bool SpecialShopOpen => InBreak && _breakShopRules == "specialShop";
+
+    /// <summary>Cards on offer this break.</summary>
+    private int OfferCount => SpecialShopOpen ? Math.Min(8, ShopRules.SpecialShop.Offers) : ShopRules.OffersPerBreak;
+
     /// <summary>The player's shop cards (null = bought, an empty card). Length = offers per break.</summary>
-    public ReadOnlySpan<ShopOffer?> ShopOffers(int slot) => _shop[slot].AsSpan(0, Math.Min(_shop[slot].Length, ShopRules.OffersPerBreak));
+    public ReadOnlySpan<ShopOffer?> ShopOffers(int slot) => _shop[slot].AsSpan(0, Math.Min(_shop[slot].Length, OfferCount));
 
     /// <summary>A base price inflated to the current wave: <c>round(base × (1 + inflation × (w − 1)))</c>.</summary>
     public int Inflate(float basePrice) => (int)MathF.Round(basePrice * (1f + ShopRules.Inflation * (PriceWave - 1)));
@@ -47,7 +53,7 @@ public sealed partial class World
 
     internal ActionResult Buy(int slot, int index)
     {
-        if (index < 0 || index >= ShopRules.OffersPerBreak || _shop[slot][index] is not ShopOffer o) return ActionResult.Fail("nothing to buy there");
+        if (index < 0 || index >= OfferCount || _shop[slot][index] is not ShopOffer o) return ActionResult.Fail("nothing to buy there");
         if (o.Kind == ShopOfferKind.Weapon)
         {
             if (WhyCannotHold(slot, o.Id) is string why) return ActionResult.Fail(why);
@@ -80,7 +86,7 @@ public sealed partial class World
     /// </summary>
     public int BuyCombinesInto(int slot, int index)
     {
-        if (index < 0 || index >= ShopRules.OffersPerBreak || _shop[slot][index] is not ShopOffer o || o.Kind != ShopOfferKind.Weapon) return -1;
+        if (index < 0 || index >= OfferCount || _shop[slot][index] is not ShopOffer o || o.Kind != ShopOfferKind.Weapon) return -1;
         if (_loadout[slot].Count < _weaponSlots[slot]) return -1;
         int weapon = _content.WeaponIndex(o.Id);
         if (IsEvolved(weapon)) return -1;
@@ -115,7 +121,7 @@ public sealed partial class World
 
     internal ActionResult ToggleLock(int slot, int index)
     {
-        if (index < 0 || index >= ShopRules.OffersPerBreak || _shop[slot][index] is not ShopOffer o) return ActionResult.Fail("nothing to lock there");
+        if (index < 0 || index >= OfferCount || _shop[slot][index] is not ShopOffer o) return ActionResult.Fail("nothing to lock there");
         _shop[slot][index] = o with { Locked = !o.Locked };
         return ActionResult.Done;
     }
@@ -134,8 +140,9 @@ public sealed partial class World
         ShopRulesDef rules = ShopRules;
         ref Pcg32 rng = ref Rng.Player(slot);
         int[] odds = rules.TierOdds[0].Weights;
+        int oddsWave = PriceWave + (SpecialShopOpen ? rules.SpecialShop.TierWaveShift : 0); // special: better tiers
         foreach (ShopTierOddsDef t in rules.TierOdds)
-            if (PriceWave >= t.FromWave) odds = t.Weights;
+            if (oddsWave >= t.FromWave) odds = t.Weights;
         var items = new List<ItemDef>();
         foreach (ItemDef item in _content.ItemList)
             if (item.Price > 0 && !(item.Unique && _ownedItems[slot].Contains(item.Id))) items.Add(item); // unique items: offered once
@@ -144,13 +151,13 @@ public sealed partial class World
             if (wd.InShop && !IsEvolved(_content.WeaponIndex(wd.Id)) && WhyCannotHold(slot, wd.Id) == null) weapons.Add(wd); // banned families aren't rolled (economy-m2.md §2)
 
         // No duplicate cards in one shop (locked cards count): what's already on offer leaves the pools.
-        for (int i = 0; i < rules.OffersPerBreak; i++)
+        for (int i = 0; i < OfferCount; i++)
             if (_shop[slot][i] is ShopOffer { Locked: true } kept)
             {
                 items.RemoveAll(x => x.Id == kept.Id);
                 weapons.RemoveAll(x => x.Id == kept.Id);
             }
-        for (int i = 0; i < rules.OffersPerBreak; i++)
+        for (int i = 0; i < OfferCount; i++)
         {
             if (_shop[slot][i] is ShopOffer { Locked: true }) continue;
             bool item = items.Count > 0 && (weapons.Count == 0 || rng.NextFloat() < rules.ItemChance);
@@ -169,13 +176,14 @@ public sealed partial class World
             }
             else _shop[slot][i] = null;
         }
+        if (SpecialShopOpen && rules.SpecialShop.RecipeCard) PlaceRecipeCard(slot, ref rng, odds);
         // Early shops always offer a weapon (C10): if none rolled, the last unlocked item card becomes one.
         if (PriceWave <= rules.GuaranteeWeaponThroughWave && weapons.Count > 0)
         {
             bool hasWeapon = false;
-            for (int i = 0; i < rules.OffersPerBreak; i++)
+            for (int i = 0; i < OfferCount; i++)
                 if (_shop[slot][i] is ShopOffer { Kind: ShopOfferKind.Weapon }) hasWeapon = true;
-            for (int i = rules.OffersPerBreak - 1; i >= 0 && !hasWeapon; i--)
+            for (int i = OfferCount - 1; i >= 0 && !hasWeapon; i--)
             {
                 if (_shop[slot][i] is ShopOffer { Locked: true }) continue;
                 WeaponDef wd = weapons[rng.NextInt(weapons.Count)];
@@ -183,6 +191,34 @@ public sealed partial class World
                 _shop[slot][i] = new ShopOffer(ShopOfferKind.Weapon, wd.Id, tier, WeaponPrice(tier), false);
                 hasWeapon = true;
             }
+        }
+    }
+
+    /// <summary>Special shop: one unlocked card becomes a fusion partner of a weapon the player holds at the fusion tier
+    /// (one they can hold), at a random tier ≥ the fusion tier (branch-rewards.md §1.5). None possible: unchanged.</summary>
+    private void PlaceRecipeCard(int slot, ref Pcg32 rng, int[] odds)
+    {
+        var partners = new List<string>();
+        foreach (WeaponSlot ws in _loadout[slot])
+        {
+            if (ws.Tier < ShopRules.FusionMinTier) continue;
+            string held = _content.WeaponList[ws.Weapon].Id;
+            foreach (RecipeDef r in _content.RecipeList)
+            {
+                int i = Array.IndexOf(r.Parents, held);
+                if (i < 0) continue;
+                string other = r.Parents[1 - i];
+                if (_content.Weapon(other).InShop && WhyCannotHold(slot, other) == null && !partners.Contains(other)) partners.Add(other);
+            }
+        }
+        if (partners.Count == 0) return;
+        for (int i = OfferCount - 1; i >= 0; i--)
+        {
+            if (_shop[slot][i] is ShopOffer { Locked: true }) continue;
+            string id = partners[rng.NextInt(partners.Count)];
+            int tier = Math.Max(ShopRules.FusionMinTier, RollTier(ref rng, odds) + 1);
+            _shop[slot][i] = new ShopOffer(ShopOfferKind.Weapon, id, tier, WeaponPrice(tier), false);
+            return;
         }
     }
 

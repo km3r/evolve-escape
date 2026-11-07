@@ -52,5 +52,6 @@
   "fusionMinTier": 2,
   "fusionRefundShare": 0.5,
   "evolvedSellTier": 3,
-  "guaranteeWeaponThroughWave": 2
+  "guaranteeWeaponThroughWave": 2,
+  "specialShop": { "offers": 5, "tierWaveShift": 3, "recipeCard": true, "fusionFeeDiscount": 0.4 }
 }

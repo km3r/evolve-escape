@@ -23,6 +23,7 @@ public sealed partial class World
     {
         // Discounts (Recipe Scanner, special shops) sum in stat/fusion-fee; the fee never drops below a quarter (economy-m2.md §4).
         float discount = _content.Stats.ByRole(StatRole.FusionFee) is StatDef s ? PlayerStat(slot, s).Value : 0f;
+        if (SpecialShopOpen) discount -= ShopRules.SpecialShop.FusionFeeDiscount; // the Special shop break (never carries over)
         return Inflate(ShopRules.FusionFee * MathF.Max(0.25f, 1f + discount));
     }
 

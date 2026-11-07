@@ -932,7 +932,21 @@ public sealed record ShopRulesDef
     public float FusionRefundShare { get; init; } = 0.5f;
     /// <summary>Evolved weapons sell as this tier's price (they have no tier of their own).</summary>
     public int EvolvedSellTier { get; init; } = 3;
+    /// <summary>The Special shop branch reward's rules for one break (M3 Issue 10; branch-rewards.md §1.5).</summary>
+    public SpecialShopDef SpecialShop { get; init; } = new();
     public string? Notes { get; init; }
+}
+
+public sealed record SpecialShopDef
+{
+    /// <summary>Cards on offer (4 normally).</summary>
+    public int Offers { get; init; } = 5;
+    /// <summary>Weapon tier odds use the row for this many waves later.</summary>
+    public int TierWaveShift { get; init; } = 3;
+    /// <summary>One card is a fusion partner of a weapon you hold at the fusion tier (if any can be).</summary>
+    public bool RecipeCard { get; init; } = true;
+    /// <summary>Added to the fusion-fee discount (0.4 = −40%); the fee still floors at 25%.</summary>
+    public float FusionFeeDiscount { get; init; } = 0.4f;
 }
 
 public sealed record ShopTierOddsDef

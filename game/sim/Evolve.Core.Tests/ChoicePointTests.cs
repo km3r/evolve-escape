@@ -244,4 +244,27 @@ public class ChoicePointTests
         s.Step(Idle);
         Assert.False(s.World.InBreak);
     }
+
+    [Fact]
+    public void SpecialShop_HasMoreCards_ARecipeCard_AndCheaperFusion_ForThatBreakOnly()
+    {
+        RunSession s = AtFirstChoice();
+        ReadyAll(s);
+        for (int i = 0; i < 2; i++) { Win(s); ReadyAll(s); }
+        Win(s); // the break before Choice 2 (slot 5)
+        int normalFee = s.World.FusionFee(0);
+        Assert.Equal(4, s.World.ShopOffers(0).Length);
+        Assert.True(s.Act(new BreakCommand(0, "action/vote", Index: 2)).Ok); // Escape + Special shop
+        ReadyAll(s);
+        Assert.True(s.Console("give weapon railgun 1 2").Ok); // a tier-2 Railgun: its partner (Tesla Coil) should be stocked
+        Win(s);
+        Assert.True(s.World.SpecialShopOpen);
+        Assert.Equal(5, s.World.ShopOffers(0).Length);
+        Assert.Contains(s.World.ShopOffers(0).ToArray(), o => o is ShopOffer { Id: "weapon/tesla-coil" } so && so.Tier >= 2);
+        Assert.True(s.World.FusionFee(0) < normalFee); // inflation rises a little; the discount is much bigger
+        ReadyAll(s);
+        Assert.True(s.Console("wave win").Ok); // the boss slot: the run is won, no break
+        Assert.Equal(RunPhase.Won, s.World.Run!.Value.Phase);
+        Assert.False(s.World.SpecialShopOpen);
+    }
 }
