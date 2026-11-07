@@ -1,0 +1,50 @@
+{
+  "id": "enemy/warden-unit",
+  "display": "Warden Unit",
+  "notes": "M3 Issue 13: the Biome 1 mini-boss (docs/design/content/bosses/warden-unit.md, Approved). Phases 100/65/30%; armor 6/6/2. XP and currency are placeholders until the boss clear reward is set (QA G04). Its yard arena (breakable pillars, fixed camera) comes with Issue 17.",
+  "tags": [
+    "enemy:boss"
+  ],
+  "threatCost": 0,
+  "xp": 60,
+  "currency": 30,
+  "stats": {
+    "hp": 4500,
+    "armor": 6,
+    "moveSpeed": 2.5,
+    "radius": 1.6,
+    "contactDamage": 8,
+    "solid": true
+  },
+  "boss": {
+    "phases": [
+      {
+        "fromHp": 1.0,
+        "armor": 6
+      },
+      {
+        "fromHp": 0.65,
+        "armor": 6
+      },
+      {
+        "fromHp": 0.3,
+        "armor": 2
+      }
+    ],
+    "breatherTicks": 120,
+    "hpByPlayers": [
+      1.0,
+      1.7,
+      2.3,
+      2.9
+    ]
+  },
+  "behaviours": [
+    {
+      "use": "behaviour/warden-unit",
+      "params": {
+        "deployEnemy": "enemy/sentry"
+      }
+    }
+  ]
+}

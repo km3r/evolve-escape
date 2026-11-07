@@ -208,6 +208,16 @@ public sealed partial class World
         public void Exit(int slot) { if (IsUpPlayer(slot)) w._exited[slot] = true; }
         public bool IsExited(int slot) => w._exited[slot];
 
+        public int SpawnBoss(string enemyId, float x, float y)
+        {
+            int id = w.SpawnBoss(enemyId, x, y);
+            w._marked.Add(id);
+            return id;
+        }
+
+        public float BossHpShare(int enemyId) =>
+            enemyId >= 0 && w._enemyIndexById.TryGetValue(enemyId, out int i) && !w._enemies[i].Dead ? MathF.Max(0f, w._enemies[i].Hp / MathF.Max(1f, w._enemies[i].MaxHp)) : 0f;
+
         public int SpawnObjective(string enemyId, float x, float y, float hp)
         {
             EnemyDef def = w._content.Enemy(enemyId);

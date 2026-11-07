@@ -6,6 +6,7 @@
     { "id": "wave-type/hunt", "display": "Hunt", "objective": "objective/hunt" },
     { "id": "wave-type/hold", "display": "Hold", "objective": "objective/hold" },
     { "id": "wave-type/lockdown", "display": "Lockdown", "objective": "objective/lockdown" },
-    { "id": "wave-type/escape", "display": "Escape", "objective": "objective/escape" }
+    { "id": "wave-type/escape", "display": "Escape", "objective": "objective/escape" },
+    { "id": "wave-type/boss", "display": "Boss", "objective": "objective/boss" }
   ]
 }

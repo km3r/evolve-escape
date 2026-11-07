@@ -1198,6 +1198,16 @@ public static class ContentLoader
         if (e.Stats.Hp <= 0) report.Error(file, "stats.hp", "must be > 0");
         if (e.Stats.Radius <= 0) report.Error(file, "stats.radius", "must be > 0");
         if (e.Resist.Displace is not (null or "immune")) report.Error(file, "resist.displace", "must be 'immune' or left out");
+        if (e.Boss is BossDef boss)
+        {
+            if (boss.Phases.Length == 0 || boss.Phases[0].FromHp != 1f) report.Error(file, "boss.phases", "phase 1 starts at fromHp 1.0");
+            for (int i = 1; i < boss.Phases.Length; i++)
+                if (!(boss.Phases[i].FromHp < boss.Phases[i - 1].FromHp && boss.Phases[i].FromHp > 0f))
+                    report.Error(file, $"boss.phases[{i}].fromHp", "phases go down in HP share, each above 0");
+            if (boss.HpByPlayers.Length != 4) report.Error(file, "boss.hpByPlayers", "needs 4 values (1-4 players)");
+            if (boss.BreatherTicks < 0) report.Error(file, "boss.breatherTicks", "must be >= 0");
+            if (!tags.Contains(EngineTags.EnemyBoss) || !e.Tags.Contains(EngineTags.EnemyBoss)) report.Error(file, "tags", $"a boss is tagged {EngineTags.EnemyBoss} (its resist flags, §5.8)");
+        }
         if (e.Stats.MoveSpeed < 0) report.Error(file, "stats.moveSpeed", "must be >= 0");
         if (e.ThreatCost < 0) report.Error(file, "threatCost", "must be >= 0");
     }

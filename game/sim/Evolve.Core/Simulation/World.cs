@@ -43,6 +43,12 @@ public struct EnemyState
     public float MaxHp;
     /// <summary>Armor break (Thermal shock): flat armor removed while it lasts, strongest only.</summary>
     public float ArmorBreak;
+    /// <summary>Bosses (M3): the current phase and the breather ticks left (shielded while > 0).</summary>
+    public int BossPhase;
+    public int BreatherTicks;
+    /// <summary>A timed damage-taken window from the enemy's own behaviour (the Warden's Overheat), added to vulnerability.</summary>
+    public float VulnBonus;
+    public int VulnTicks;
     internal int ArmorBreakTicks;
     internal bool Dead;
     /// <summary>One slot per status (index = <see cref="ContentSet.Statuses"/>), allocated on the first status.</summary>
@@ -1206,7 +1212,7 @@ public sealed partial class World
     /// <summary>Base armor minus every status's shred (one pool per enemy), floored at 0 (interactions.md §5.5).</summary>
     private float EffectiveArmor(in EnemyState e)
     {
-        float armor = _content.EnemyList[e.Def].Stats.Armor;
+        float armor = BossArmor(e) ?? _content.EnemyList[e.Def].Stats.Armor;
         if (e.Elite >= 0 && _content.EliteTraits[e.Elite] is { } trait)
         {
             armor += trait.Armor;
@@ -1300,6 +1306,7 @@ public sealed partial class World
         TickPendingBursts();
         TickShields();
         TickStatuses();
+        TickBosses(); // phase thresholds, breathers, damage windows
         _queue.Process(_runner.Handle);
 
         if (_enemies.RemoveAll(e => e.Dead) > 0)
@@ -1592,6 +1599,7 @@ public sealed partial class World
                 continue;
             }
 
+            if (e.BreatherTicks > 0) continue; // a boss's breather: it holds still, nothing new starts
             Retarget(ref e);
             // Behaviours claim movement; the last claim wins. No behaviours = chase.
             _enemyRunner.Begin(i);
@@ -1967,8 +1975,8 @@ public sealed partial class World
     /// <summary>Vulnerability from statuses (mark): one pool per enemy, capped at +60% (§5.5).</summary>
     private float Vulnerability(in EnemyState e)
     {
-        if (e.Statuses == null) return 0f;
-        float v = 0f;
+        float v = e.VulnBonus; // a behaviour's own window (Overheat); joins the pool and its cap
+        if (e.Statuses == null) return MathF.Min(v, 0.6f);
         for (int s = 0; s < e.Statuses.Length; s++)
             if (e.Statuses[s] is StatusSlot slot && slot.StackList.Count > 0) v += _content.Statuses[s].Vulnerability;
         return MathF.Min(v, 0.6f);
@@ -2359,6 +2367,7 @@ public sealed partial class World
     {
         if (e.Dead) return;
         if (IsObjectiveTarget(e)) { ShutObjective(ref e); return; } // follow-ups, zones, DoTs: still no credit
+        if (BossHoldsThreshold(ref e)) return; // a boss with phases left (or shielded) doesn't die: it clamps
         bool frozenAtDeath = FrozenOrFrosted(e); // Shard Spine: frozen when the killing damage resolved
         e.Dead = true;
         // Death effects from behaviours (a Bloater's burst), before the enemy leaves the list.
@@ -2728,6 +2737,9 @@ public sealed partial class World
             StateHash.Mix(ref h, e.StunTicks);
             StateHash.Mix(ref h, e.FreezeLockout);
             StateHash.Mix(ref h, e.ArmorBreak);
+            StateHash.Mix(ref h, e.BossPhase);
+            StateHash.Mix(ref h, e.BreatherTicks);
+            StateHash.Mix(ref h, e.VulnTicks);
             StateHash.Mix(ref h, e.Target);
             StateHash.Mix(ref h, e.Elite);
             if (e.Behaviour != null)
@@ -3193,6 +3205,71 @@ public sealed partial class World
             if (e.Dead) return;
             world.Kill(ref e, -1, -1, default);
         }
+
+        public int BossPhase => Me.BossPhase;
+        public int PlayerCount => world.Setup.PlayerCount;
+        public int PlayersUp
+        {
+            get
+            {
+                int n = 0;
+                for (int p = 0; p < SimConstants.MaxPlayers; p++) if (world._active[p] && !world._out[p]) n++;
+                return n;
+            }
+        }
+
+        public int HitPlayersInRing(int telegraph, float inner, float outer, float damage, DamageKind kind)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            if (i < 0 || world.Tick < world._telegraphs[i].ImpactTick) return 0;
+            TelegraphState t = world._telegraphs[i];
+            int hits = 0;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!world._active[p] || world._out[p]) continue;
+                float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = MathF.Sqrt(dx * dx + dy * dy);
+                if (d + PlayerRadius < inner || d - PlayerRadius > outer) continue;
+                if (!world._telegraphHits.Add(((long)t.Id << 4) | (uint)p)) continue; // once per telegraph
+                world.DamagePlayer(p, damage, Me.Id, kind, targeted: false);
+                hits++;
+            }
+            return hits;
+        }
+
+        public int HitPlayersNearBody(int telegraph, float reach, float damage, DamageKind kind)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            if (i < 0 || world.Tick < world._telegraphs[i].ImpactTick) return 0;
+            TelegraphState t = world._telegraphs[i];
+            EnemyState me = Me;
+            int hits = 0;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!world._active[p] || world._out[p]) continue;
+                float dx = world._x[p] - me.X, dy = world._y[p] - me.Y, r = reach + PlayerRadius;
+                if (dx * dx + dy * dy > r * r) continue;
+                if (!world._telegraphHits.Add(((long)t.Id << 4) | (uint)p)) continue;
+                world.DamagePlayer(p, damage, me.Id, kind, targeted: true);
+                hits++;
+            }
+            return hits;
+        }
+
+        public void SpawnAdd(string enemyId, float x, float y, int markerTicks)
+        {
+            (x, y) = world._arena.Resolve(x, y, world._content.Enemy(enemyId).Stats.Radius);
+            world.QueueSpawn(world._content.EnemyIndex(enemyId), -1, x, y, 1f, Math.Max(1, markerTicks));
+        }
+
+        public void SetVulnerable(float bonus, int ticks)
+        {
+            ref EnemyState e = ref Me;
+            e.VulnBonus = bonus;
+            e.VulnTicks = Math.Max(e.VulnTicks, ticks);
+        }
+
+        public (float X, float Y) FreePoint(float minPlayerDistance) =>
+            world.InsideSpawnPoint(ref world.Rng.System(RngSystem.EnemyAi), minPlayerDistance);
     }
 
     /// <summary>The <see cref="IStatusContext"/> status logic plug-ins see; reused, one call at a time.</summary>

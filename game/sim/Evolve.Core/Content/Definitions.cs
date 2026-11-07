@@ -132,8 +132,28 @@ public sealed record EnemyDef
     /// kill credit or rewards; auto targeting picks it only when no enemy is in range; mines don't trigger on it.
     /// </summary>
     public bool ObjectiveTarget { get; init; }
+    /// <summary>A boss (M3 Issue 13): phases by HP share, a breather between them, HP by player count.</summary>
+    public BossDef? Boss { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>A boss's phases (levels-and-bosses.md: teach → test → twist).</summary>
+public sealed record BossDef
+{
+    /// <summary>In order; phase 0 starts at 1.0 (full HP), each next one at its <c>fromHp</c> share.</summary>
+    public required BossPhaseDef[] Phases { get; init; }
+    /// <summary>Shielded, behaviours paused, after each threshold (~2 s).</summary>
+    public int BreatherTicks { get; init; } = 120;
+    /// <summary>Max HP × this by the run's player count.</summary>
+    public float[] HpByPlayers { get; init; } = [1f, 1.7f, 2.3f, 2.9f];
+}
+
+public sealed record BossPhaseDef
+{
+    public required float FromHp { get; init; }
+    /// <summary>Armor in this phase (null = the enemy's own).</summary>
+    public float? Armor { get; init; }
 }
 
 /// <summary>Per-enemy resist flags (interactions.md §5.8).</summary>

@@ -1,0 +1,90 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using Evolve.Core.Content;
+
+namespace Evolve.Core.Simulation;
+
+/// <summary>What the HUD's boss bar shows: name, HP, the phase thresholds (HP shares) and whether it's in a breather.</summary>
+public readonly record struct BossBarView(int EnemyId, string Name, float Hp, float MaxHp, IReadOnlyList<float> Thresholds, int Phase, bool Breather);
+
+/// <summary>
+/// Bosses (M3 Issue 13; levels-and-bosses.md boss rules): an enemy with a <c>boss</c> block. Phases by HP share: HP clamps
+/// at each threshold (overflow is lost, a single burst can't skip a phase), then a breather: shielded, behaviours paused.
+/// Per-phase armor; HP scales by the run's player count. Resist flags are the normal <c>enemy:boss</c> rules (§5.8).
+/// </summary>
+public sealed partial class World
+{
+    private static bool IsBoss(EnemyDef def) => def.Boss != null;
+
+    /// <summary>The bar for the first living boss, or null.</summary>
+    public BossBarView? BossBar
+    {
+        get
+        {
+            foreach (EnemyState e in _enemies)
+            {
+                EnemyDef def = _content.EnemyList[e.Def];
+                if (e.Dead || def.Boss is not BossDef b) continue;
+                var thresholds = new List<float>();
+                for (int i = 1; i < b.Phases.Length; i++) thresholds.Add(b.Phases[i].FromHp);
+                return new BossBarView(e.Id, def.Display, MathF.Max(0f, e.Hp), e.MaxHp, thresholds, e.BossPhase, e.BreatherTicks > 0);
+            }
+            return null;
+        }
+    }
+
+    /// <summary>Spawn a boss: HP × its player-count row, phase 0.</summary>
+    internal int SpawnBoss(string enemyId, float x, float y)
+    {
+        EnemyDef def = _content.Enemy(enemyId);
+        float scale = def.Boss is BossDef b ? b.HpByPlayers[Math.Clamp(Setup.PlayerCount, 1, 4) - 1] : 1f;
+        return SpawnEnemy(enemyId, x, y, -1, scale);
+    }
+
+    /// <summary>A boss would die (or drop past its threshold): clamp to the threshold and start the breather. True = it lives.</summary>
+    private bool BossHoldsThreshold(ref EnemyState e)
+    {
+        if (_content.EnemyList[e.Def].Boss is not BossDef b) return false;
+        if (e.BreatherTicks > 0) { e.Hp = MathF.Max(e.Hp, b.Phases[e.BossPhase].FromHp * e.MaxHp); return true; } // shielded
+        if (e.BossPhase + 1 >= b.Phases.Length) return false; // the last phase: it can die
+        float threshold = b.Phases[e.BossPhase + 1].FromHp * e.MaxHp;
+        if (e.Hp > threshold) return false;
+        e.Hp = threshold; // overflow is lost
+        e.BossPhase++;
+        e.BreatherTicks = b.BreatherTicks;
+        InterruptBehaviours(ref e);
+        _events.Add(new SimEvent(SimEventType.Mechanic, -1, e.Id, e.X, e.Y, 10f + e.BossPhase)); // amount 10+n: boss phase n starts (HUD, audio)
+        return true;
+    }
+
+    /// <summary>Per tick: thresholds crossed by damage, breathers and damage windows running down.</summary>
+    private void TickBosses()
+    {
+        Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            ref EnemyState e = ref enemies[i];
+            if (e.Dead) continue;
+            if (e.VulnTicks > 0 && --e.VulnTicks == 0) e.VulnBonus = 0f;
+            if (!IsBoss(_content.EnemyList[e.Def])) continue;
+            if (e.BreatherTicks > 0) e.BreatherTicks--;
+            BossHoldsThreshold(ref e); // a threshold crossed this tick (one per tick; the breather shields the rest)
+        }
+    }
+
+    /// <summary>Tests: damage an enemy the way a hit would (HP down, then the kill path, where a boss clamps).</summary>
+    internal void DamageEnemyForTest(int enemyId, float amount)
+    {
+        if (!_enemyIndexById.TryGetValue(enemyId, out int i)) return;
+        ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[i];
+        if (e.Dead) return;
+        if (e.BreatherTicks > 0) return; // shielded
+        e.Hp -= amount;
+        if (e.Hp <= 0f) Kill(ref e, 0, -1, default);
+    }
+
+    /// <summary>Armor for a boss's current phase, when the phase sets one.</summary>
+    private float? BossArmor(in EnemyState e) =>
+        _content.EnemyList[e.Def].Boss is BossDef b && b.Phases[Math.Min(e.BossPhase, b.Phases.Length - 1)].Armor is float a ? a : null;
+}

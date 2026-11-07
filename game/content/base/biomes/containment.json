@@ -10,7 +10,7 @@
                     { "wave": "wave/cellblock-purge", "reward": "branch-reward/extra-money" },
                     { "wave": "wave/cellblock-lockdown", "reward": "branch-reward/exchange" } ],
       "fallback": { "wave": "wave/cellblock-survive", "reward": "branch-reward/normal" } },
-    { "wave": "wave/cellblock-survive", "role": "mini-boss" },
+    { "wave": "wave/warden-unit", "role": "mini-boss" },
     { "wave": "wave/cellblock-hold" },
     { "branches": [ { "wave": "wave/cellblock-survive", "reward": "branch-reward/extra-xp", "default": true },
                     { "wave": "wave/cellblock-hunt", "reward": "branch-reward/bonus-item" },

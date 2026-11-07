@@ -95,6 +95,32 @@ public interface IEnemyContext
 
     /// <summary>The enemy dies (no kill credit), e.g. after its own burst.</summary>
     void Die();
+
+    // ---- bosses (M3 Issue 13)
+
+    /// <summary>The boss phase (0-based) of this enemy; 0 for others.</summary>
+    int BossPhase { get; }
+
+    /// <summary>The run's player count and the players still up (mechanics scale by min(A, …)).</summary>
+    int PlayerCount { get; }
+    int PlayersUp { get; }
+
+    /// <summary>Damage players inside a ring band around the telegraph's centre (an expanding shock ring), each at most once
+    /// per telegraph. Does nothing before impact.</summary>
+    int HitPlayersInRing(int telegraph, float inner, float outer, float damage, DamageKind kind);
+
+    /// <summary>Damage players within <paramref name="reach"/> of the enemy's body now (a charge passing), each at most once
+    /// per telegraph. Does nothing before the telegraph's impact.</summary>
+    int HitPlayersNearBody(int telegraph, float reach, float damage, DamageKind kind);
+
+    /// <summary>Queue an add at a point: a spawn marker shows for <paramref name="markerTicks"/> first (a pod landing).</summary>
+    void SpawnAdd(string enemyId, float x, float y, int markerTicks);
+
+    /// <summary>This enemy takes <paramref name="bonus"/> more damage for <paramref name="ticks"/> (the Warden's Overheat).</summary>
+    void SetVulnerable(float bonus, int ticks);
+
+    /// <summary>A point inside the arena at least <paramref name="minPlayerDistance"/> from every player.</summary>
+    (float X, float Y) FreePoint(float minPlayerDistance);
 }
 
 /// <summary>

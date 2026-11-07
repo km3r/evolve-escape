@@ -58,6 +58,10 @@ public interface IObjectiveWorld
     /// <summary>Lock a player on the pad: exited (no movement, invulnerable, still firing).</summary>
     void Exit(int slot);
     bool IsExited(int slot);
+    /// <summary>Spawn a boss (HP by player count), marked. Returns its enemy ID.</summary>
+    int SpawnBoss(string enemyId, float x, float y);
+    /// <summary>The marked boss's HP share left (0 when dead or none).</summary>
+    float BossHpShare(int enemyId);
     /// <summary>Place a marked objective target (a vent) at a point with <paramref name="hp"/> max HP. Returns its enemy ID.</summary>
     int SpawnObjective(string enemyId, float x, float y, float hp);
     /// <summary>Marked targets (spawn order) and whether one is still up, for directors that track them one by one.</summary>
@@ -358,5 +362,51 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
                               ctx.State.Counter / (float)p.Steps * 0.5f);
         int exited = ctx.PlayersUp - ctx.State.Spawned;
         return new(ObjectiveStatus.Running, $"ESCAPE  PAD OPEN · {exited} / {ctx.PlayersUp} on the lift", 0.5f + 0.5f * exited / Math.Max(1, ctx.PlayersUp));
+    }
+}
+
+public sealed record BossWaveParams
+{
+    public required string Boss { get; init; }
+    /// <summary>Where it walks in.</summary>
+    public float[] At { get; init; } = [0f, 8f];
+    /// <summary>Add spawn points (the gates); empty = the arena edge.</summary>
+    public float[][] Gates { get; init; } = [];
+}
+
+/// <summary>
+/// <c>objective/boss</c> (M3 Issue 13): a mini-boss or biome boss wave. The boss walks in at the start; adds come from the
+/// gates out of the wave's budget; the wave ends when the boss dies. At the hard limit it withdraws: the wave fails and the
+/// run goes on (Q-094; the wave-end cleanup takes it away).
+/// </summary>
+public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDirector
+{
+    public override string Id => "objective/boss";
+
+    protected override void Validate(BossWaveParams p, ParamValidation v)
+    {
+        if (!v.HasId(p.Boss)) v.Error("boss", $"unknown enemy '{p.Boss}'");
+        if (p.At.Length != 2) v.Error("at", "[x, y]");
+        if (Array.Exists(p.Gates, g => g.Length != 2)) v.Error("gates", "each gate is [x, y]");
+    }
+
+    public void Tick(object parameters, ref ObjectiveState s, IObjectiveWorld w)
+    {
+        var p = (BossWaveParams)parameters;
+        if (s.Spawned == 0)
+        {
+            w.SpawnBoss(p.Boss, p.At[0], p.At[1]);
+            s.Spawned = 1;
+            var gates = new System.Collections.Generic.List<(float, float)>();
+            foreach (float[] g in p.Gates) gates.Add((g[0], g[1]));
+            if (gates.Count > 0) w.SetSpawns(gates, 1f);
+        }
+        s.Charge = w.BossHpShare(w.MarkedId(0));
+    }
+
+    protected override ObjectiveResult Evaluate(BossWaveParams p, in ObjectiveContext ctx)
+    {
+        if (ctx.State.Spawned > 0 && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, "Boss down", 1f);
+        return new(ObjectiveStatus.Running, "DEFEAT THE BOSS", 1f - ctx.State.Charge);
     }
 }
