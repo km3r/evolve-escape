@@ -9,6 +9,22 @@ namespace Evolve.Core.Simulation;
 /// <summary>Where a run is: in a wave, in the break after one, or over.</summary>
 public enum RunPhase { Wave, Break, Won, Lost }
 
+/// <summary>How a run slot went (results run track, ui-ux §15.2).</summary>
+public enum SlotResult { NotReached, Cleared, Failed, Lost }
+
+/// <summary>One slot's outcome: the result, the branch it played (−1 if fixed), whether its branch reward was paid and the time bonus paid each.</summary>
+public readonly record struct SlotOutcome(SlotResult Result, int Branch, bool RewardPaid, int TimeBonus);
+
+/// <summary>The run's end (ui-ux §15): cleared (final boss dead), survived (the final boss withdrew), or lost.</summary>
+public enum RunOutcome { Running, Cleared, Survived, Lost }
+
+/// <summary>
+/// The limit track (ui-ux §11.3), all in ticks from wave start: hard limit, soft limit and target (−1 when none), the
+/// fade step, the fail-chip lead, the bonus now, the bonus after the next fade step and ticks until it.
+/// </summary>
+public readonly record struct WaveLimitView(int Elapsed, int Hard, int Soft, int Target, int FadeStep, int HardWarn,
+                                            int BonusNow, int BonusNext, int TicksToStep);
+
 /// <summary>Read-only view of a run (M2 Issue 2). <see cref="WaveIndex"/> and <see cref="WaveCount"/> count every fight
 /// (slot) of the run; M3 biomes add where the current slot sits.</summary>
 public readonly record struct RunView(string Id, RunPhase Phase, int WaveIndex, int WaveCount, int BreakTicks, int NudgeTicksLeft,
@@ -111,6 +127,8 @@ public sealed partial class World
                 _slots.Add(new RunSlot(b, biome.Id, i, biome.Slots.Length, biome.Slots[i].Wave, biome.Slots[i].Branches, biome.Slots[i].Role));
         }
         _chosenBranch = new int[_slots.Count];
+        _outcomes = new SlotOutcome[_slots.Count];
+        for (int i = 0; i < _outcomes.Length; i++) _outcomes[i] = new SlotOutcome(SlotResult.NotReached, -1, false, 0);
         ResolveVote(0);
         StartWave(0);
     }
@@ -141,18 +159,70 @@ public sealed partial class World
     public bool WaveTimedOut => _waveTimedOut;
 
     /// <summary>The fast-clear bonus this wave would pay now, per player (0 without one, or once it has faded).</summary>
-    public int WaveTimeBonusNow
+    public int WaveTimeBonusNow => TimeBonusAt(_waveTicks);
+
+    /// <summary>The fast-clear bonus a win at wave tick <paramref name="ticks"/> pays (per player).</summary>
+    private int TimeBonusAt(int ticks)
+    {
+        if (_wave?.Def.TargetSeconds is not float target || _wave.Def.SoftLimitSeconds is not float soft) return 0;
+        float t = ticks / (float)SimConstants.TickRate;
+        if (t >= soft) return 0;
+        TimeBonusRulesDef r = Progression.TimeBonus;
+        float share = t <= target ? 1f : MathF.Max(0f, 1f - r.FadeStep * (int)((t - target) / r.FadeStepSeconds)); // −25% per full 5 s
+        var amounts = new Runs.GrantCurrencyRewardParams { AmountByWave = r.AmountByWave };
+        return (int)MathF.Round(Runs.GrantCurrencyReward.AmountAt(amounts, PriceWave) * share);
+    }
+
+    /// <summary>The limit track for the running wave (null without a wave); every value from data, no client math.</summary>
+    public WaveLimitView? WaveLimits
     {
         get
         {
-            if (_wave?.Def.TargetSeconds is not float target || _wave.Def.SoftLimitSeconds is not float soft) return 0;
-            float t = _waveTicks / (float)SimConstants.TickRate;
-            if (t >= soft) return 0;
+            if (_wave == null) return null;
+            int T(float? s) => s is float v ? (int)(v * SimConstants.TickRate) : -1;
+            int target = T(_wave.Def.TargetSeconds), soft = T(_wave.Def.SoftLimitSeconds);
             TimeBonusRulesDef r = Progression.TimeBonus;
-            float share = t <= target ? 1f : MathF.Max(0f, 1f - r.FadeStep * (int)((t - target) / r.FadeStepSeconds)); // −25% per full 5 s
-            var amounts = new Runs.GrantCurrencyRewardParams { AmountByWave = r.AmountByWave };
-            return (int)MathF.Round(Runs.GrantCurrencyReward.AmountAt(amounts, PriceWave) * share);
+            int step = Math.Max(1, (int)(r.FadeStepSeconds * SimConstants.TickRate));
+            int now = WaveTimeBonusNow, next = 0, toStep = 0;
+            if (target >= 0 && soft >= 0 && _waveTicks < soft)
+            {
+                // The next change of the bonus: the target, then each full fade step, then the soft limit.
+                int at = _waveTicks < target ? target : target + step * (1 + (_waveTicks - target) / step);
+                at = Math.Min(at, soft);
+                toStep = at - _waveTicks;
+                next = at >= soft ? 0 : TimeBonusAt(at);
+            }
+            float warn = _run?.HardWarnSeconds ?? 20f;
+            return new WaveLimitView(_waveTicks, T(_wave.Def.HardLimitSeconds), soft, target, step, (int)(warn * SimConstants.TickRate), now, next, toStep);
         }
+    }
+
+    private SlotOutcome[] _outcomes = [];
+    private int _runEndTick = -1;
+
+    /// <summary>Per run slot: how it went (results run track). Presentation-only record of what already happened (not hashed).</summary>
+    public IReadOnlyList<SlotOutcome> SlotOutcomes => _outcomes;
+
+    /// <summary>The run's outcome: a won run whose final slot failed means the final boss withdrew (survived, not a loss).</summary>
+    public RunOutcome RunOutcome => _phase switch
+    {
+        RunPhase.Lost => RunOutcome.Lost,
+        RunPhase.Won => _outcomes.Length > 0 && _outcomes[^1].Result == SlotResult.Failed ? RunOutcome.Survived : RunOutcome.Cleared,
+        _ => RunOutcome.Running,
+    };
+
+    /// <summary>Run time in ticks (breaks included, pauses excluded: the world doesn't step while paused); final once the run ends.</summary>
+    public int RunTicks => _runEndTick >= 0 ? _runEndTick : Tick;
+
+    /// <summary>The last wave that ended (index), or −1.</summary>
+    public int LastEndedSlot { get; private set; } = -1;
+
+    private void RecordOutcome(SlotResult result)
+    {
+        if (_waveIndex >= _outcomes.Length) return;
+        SlotOutcome o = _outcomes[_waveIndex];
+        _outcomes[_waveIndex] = o with { Result = result, Branch = _slots[_waveIndex].IsChoice ? _chosenBranch[_waveIndex] : -1 };
+        LastEndedSlot = _waveIndex;
     }
 
     /// <summary>Pay the fast-clear bonus to every run player (out ones too), for a won wave only.</summary>
@@ -161,6 +231,7 @@ public sealed partial class World
         if (_waveTimedOut || _waveResult.Status != ObjectiveStatus.Success) return;
         int amount = WaveTimeBonusNow;
         if (amount <= 0) return;
+        if (_waveIndex < _outcomes.Length) _outcomes[_waveIndex] = _outcomes[_waveIndex] with { TimeBonus = amount };
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             if (_active[p]) AddCurrency(p, amount);
         _events.Add(new SimEvent(SimEventType.WaveEnd, -1, _waveIndex, 0f, 0f, 3f)); // amount 3 = a time bonus paid (HUD banner)
@@ -201,8 +272,11 @@ public sealed partial class World
         if (_waveResult.Status == ObjectiveStatus.Failed && !_waveTimedOut)
         {
             _phase = RunPhase.Lost; // a wipe (or a lost objective) ends the run; the hard limit doesn't (Issue 4)
+            RecordOutcome(SlotResult.Lost);
+            _runEndTick = Tick;
             return;
         }
+        RecordOutcome(_waveTimedOut ? SlotResult.Failed : SlotResult.Cleared);
         PayBranchReward(); // step 2b: the chosen branch's reward, only for a won wave
         PayTimeBonus();    // step 2b: the fast-clear bonus (Q-099)
         // core-loop.md wave-end order, steps 3–4: out players return at a share of max HP, then everyone heals a share.
@@ -225,6 +299,7 @@ public sealed partial class World
         ClearSecondWinds();
         RaiseWaveEndEffects(); // step 5: on-wave-end effects (Lockbox interest)
         _phase = _waveIndex + 1 < _slots.Count ? RunPhase.Break : RunPhase.Won;
+        if (_phase == RunPhase.Won) _runEndTick = Tick;
         if (_phase == RunPhase.Break)
         {
             StartBreakOffers();
@@ -279,7 +354,7 @@ public sealed partial class World
         {
             if (!_active[p]) continue;
             active++;
-            if (VoteOf(p) < 0) unvoted++;
+            if (VoteOf(p) == -1) unvoted++; // NoVote (−2) is a decision: the last call doesn't wait on it
         }
         return active >= 2 && unvoted > 0; // solo: your vote (or none: the default) is the only one
     }

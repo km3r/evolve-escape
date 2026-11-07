@@ -108,7 +108,7 @@ public sealed class ReadyAction : IBreakAction
     }
 }
 
-/// <summary><c>action/vote</c>: vote for branch <c>Index</c> of the upcoming choice point (−1 clears the vote; M3 Issue 9).</summary>
+/// <summary><c>action/vote</c>: vote for branch <c>Index</c> of the upcoming choice point (−1 clears the vote, −2 = no vote; M3 Issue 9).</summary>
 public sealed class VoteAction : IBreakAction
 {
     public string Id => "action/vote";

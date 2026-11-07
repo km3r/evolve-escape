@@ -1,13 +1,21 @@
 {
-  "notes": "Wave types and their objective plug-ins (core-loop.md). M3 adds Purge (Issue 3); Hunt, Hold, Lockdown and Escape follow (Issues 5-8).",
+  "notes": "Wave types and their objective plug-ins (core-loop.md). Display fields (icon, hudGoal, howTo, hudFailText) are ui-ux §11-§12's: the HUD and vote cards render from them.",
   "waveTypes": [
-    { "id": "wave-type/survive", "display": "Survive", "objective": "objective/survive" },
-    { "id": "wave-type/purge", "display": "Purge", "objective": "objective/purge" },
-    { "id": "wave-type/hunt", "display": "Hunt", "objective": "objective/hunt" },
-    { "id": "wave-type/hold", "display": "Hold", "objective": "objective/hold" },
-    { "id": "wave-type/lockdown", "display": "Lockdown", "objective": "objective/lockdown" },
-    { "id": "wave-type/escape", "display": "Escape", "objective": "objective/escape" },
-    { "id": "wave-type/boss", "display": "Boss", "objective": "objective/boss" },
-    { "id": "wave-type/lockdown-ai", "display": "Biome boss", "objective": "objective/lockdown-ai" }
+    { "id": "wave-type/survive", "display": "Survive", "objective": "objective/survive", "icon": "⧗",
+      "hudGoal": "Last until the timer ends", "howTo": "Stay alive until the clock runs out" },
+    { "id": "wave-type/purge", "display": "Purge", "objective": "objective/purge", "icon": "✕",
+      "hudGoal": "Kill the quota", "howTo": "Every kill counts toward the quota" },
+    { "id": "wave-type/hunt", "display": "Hunt", "objective": "objective/hunt", "icon": "⊛",
+      "hudGoal": "Kill the marked targets", "howTo": "Follow the markers to the elites", "hudFailText": "TARGET ESCAPES IN" },
+    { "id": "wave-type/hold", "display": "Hold", "objective": "objective/hold", "icon": "⬡",
+      "hudGoal": "Fill every zone", "howTo": "Stand in a zone to charge it; more players charge faster" },
+    { "id": "wave-type/lockdown", "display": "Lockdown", "objective": "objective/lockdown", "icon": "▦",
+      "hudGoal": "Shut every vent", "howTo": "Shoot vents until they shut" },
+    { "id": "wave-type/escape", "display": "Escape", "objective": "objective/escape", "icon": "⇥",
+      "hudGoal": "Reach the pad ahead of the gas", "howTo": "The gas seals the arena step by step: get everyone onto the pad", "hudFailText": "PAD SEALS IN" },
+    { "id": "wave-type/boss", "display": "Mini-boss", "objective": "objective/boss", "icon": "♜",
+      "hudGoal": "Destroy the mini-boss", "hudFailText": "WITHDRAWS IN" },
+    { "id": "wave-type/lockdown-ai", "display": "Biome boss", "objective": "objective/lockdown-ai", "icon": "♜",
+      "hudGoal": "Break lit terminals to open the core", "howTo": "Arm terminals in different sectors at the same time", "hudFailText": "WITHDRAWS IN" }
   ]
 }

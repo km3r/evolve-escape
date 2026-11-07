@@ -155,7 +155,7 @@ public struct EnemyBulletState
 
 /// <summary>The running wave as the HUD and tools see it.</summary>
 public readonly record struct WaveView(string Id, string Type, ObjectiveStatus Status, string Text, int ElapsedTicks, int Kills, int Spawned,
-                                       float Progress = -1f);
+                                       float Progress = -1f, Encounters.SyncView? Sync = null);
 
 /// <summary>Trigger tags the engine raises itself. Content reacts to them through effects (<c>"on": "trigger:on-hit"</c>).</summary>
 public static class Triggers
@@ -355,7 +355,7 @@ public sealed partial class World
 
     /// <summary>The wave, or null when the setup has none.</summary>
     public WaveView? Wave => _wave == null ? null
-        : new WaveView(_wave.Def.Id, _wave.Type.Id, _waveResult.Status, _waveResult.Text, _waveTicks, _waveKills, _waveSpawned, _waveResult.Progress);
+        : new WaveView(_wave.Def.Id, _wave.Type.Id, _waveResult.Status, _waveResult.Text, _waveTicks, _waveKills, _waveSpawned, _waveResult.Progress, _waveResult.Sync);
 
     /// <summary>God mode (debug console). Players take no damage yet in M0; the combat world (M1) respects this flag.</summary>
     public bool IsGod(int slot) => _god[slot];

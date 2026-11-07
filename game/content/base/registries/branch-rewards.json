@@ -1,13 +1,90 @@
 {
   "notes": "M3 Issue 9: branch rewards (docs/design/content/branch-rewards.md, Proposed). Each row points at a reward plug-in by ID; numbers are the spec's proposals. Special shop rules land with Issue 10; Exchange trading with M5.",
   "branchRewards": [
-    { "id": "branch-reward/normal", "display": "Normal", "logic": "reward/none" },
-    { "id": "branch-reward/extra-money", "display": "Extra money", "logic": "reward/grant-currency",
-      "params": { "amountByWave": [[3, 25], [6, 32], [9, 45], [12, 57], [15, 80], [18, 100]] } },
-    { "id": "branch-reward/extra-xp", "display": "Extra XP", "logic": "reward/grant-xp", "params": { "fractionOfLevel": 0.6 } },
-    { "id": "branch-reward/bonus-item", "display": "Bonus item", "logic": "reward/item-pick", "params": { "cards": 3 } },
-    { "id": "branch-reward/special-shop", "display": "Special shop", "logic": "reward/shop-rules", "params": { "rules": "specialShop" } },
-    { "id": "branch-reward/exchange", "display": "Exchange", "logic": "reward/exchange",
-      "conditions": [ { "id": "branch-condition/min-active-players", "min": 2 } ] }
+    {
+      "id": "branch-reward/normal",
+      "display": "Normal",
+      "logic": "reward/none",
+      "icon": "—",
+      "cardText": "No extra prize"
+    },
+    {
+      "id": "branch-reward/extra-money",
+      "display": "Extra money",
+      "logic": "reward/grant-currency",
+      "params": {
+        "amountByWave": [
+          [
+            3,
+            25
+          ],
+          [
+            6,
+            32
+          ],
+          [
+            9,
+            45
+          ],
+          [
+            12,
+            57
+          ],
+          [
+            15,
+            80
+          ],
+          [
+            18,
+            100
+          ]
+        ]
+      },
+      "icon": "◎+",
+      "cardText": "More currency at wave end, for each player"
+    },
+    {
+      "id": "branch-reward/extra-xp",
+      "display": "Extra XP",
+      "logic": "reward/grant-xp",
+      "params": {
+        "fractionOfLevel": 0.6
+      },
+      "icon": "⇧+",
+      "cardText": "More XP at wave end, for each player"
+    },
+    {
+      "id": "branch-reward/bonus-item",
+      "display": "Bonus item",
+      "logic": "reward/item-pick",
+      "params": {
+        "cards": 3
+      },
+      "icon": "▣",
+      "cardText": "Pick one of 3 items after this wave"
+    },
+    {
+      "id": "branch-reward/special-shop",
+      "display": "Special shop",
+      "logic": "reward/shop-rules",
+      "params": {
+        "rules": "specialShop"
+      },
+      "icon": "★◎",
+      "cardText": "After this wave: 5 offers, rarer stock, a recipe card, cheaper fusions"
+    },
+    {
+      "id": "branch-reward/exchange",
+      "display": "Exchange",
+      "logic": "reward/exchange",
+      "conditions": [
+        {
+          "id": "branch-condition/min-active-players",
+          "min": 2
+        }
+      ],
+      "icon": "⇄",
+      "cardText": "After this wave: trade with each other (taxed)"
+    }
   ]
 }

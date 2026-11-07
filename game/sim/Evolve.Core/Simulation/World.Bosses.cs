@@ -6,7 +6,8 @@ using Evolve.Core.Content;
 namespace Evolve.Core.Simulation;
 
 /// <summary>What the HUD's boss bar shows: name, HP, the phase thresholds (HP shares) and whether it's in a breather.</summary>
-public readonly record struct BossBarView(int EnemyId, string Name, float Hp, float MaxHp, IReadOnlyList<float> Thresholds, int Phase, bool Breather);
+public readonly record struct BossBarView(int EnemyId, string Name, float Hp, float MaxHp, IReadOnlyList<float> Thresholds, int Phase, bool Breather,
+                                          int PhaseCount = 1, bool Shelled = false, bool Vulnerable = false);
 
 /// <summary>
 /// Bosses (M3 Issue 13; levels-and-bosses.md boss rules): an enemy with a <c>boss</c> block. Phases by HP share: HP clamps
@@ -28,7 +29,8 @@ public sealed partial class World
                 if (e.Dead || def.Boss is not BossDef b) continue;
                 var thresholds = new List<float>();
                 for (int i = 1; i < b.Phases.Length; i++) thresholds.Add(b.Phases[i].FromHp);
-                return new BossBarView(e.Id, def.Display, MathF.Max(0f, e.Hp), e.MaxHp, thresholds, e.BossPhase, e.BreatherTicks > 0);
+                return new BossBarView(e.Id, def.Display, MathF.Max(0f, e.Hp), e.MaxHp, thresholds, e.BossPhase, e.BreatherTicks > 0,
+                                       b.Phases.Length, e.Shelled, e.VulnTicks > 0);
             }
             return null;
         }

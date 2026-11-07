@@ -797,6 +797,14 @@ public sealed record WaveTypeDef
     public required string Display { get; init; }
     /// <summary>The objective plug-in ID, e.g. <c>objective/survive</c>.</summary>
     public required string Objective { get; init; }
+    /// <summary>HUD glyph (ui-ux §11.2), e.g. "⊛". Display only.</summary>
+    public string Icon { get; init; } = "•";
+    /// <summary>One short goal line for the wave intro and vote cards ("Kill the marked targets").</summary>
+    public string? HudGoal { get; init; }
+    /// <summary>One how-to line shown the first time a type appears ("Shoot vents until they shut").</summary>
+    public string? HowTo { get; init; }
+    /// <summary>The fail chip's words before the countdown ("FAILS IN", Escape "PAD SEALS IN").</summary>
+    public string HudFailText { get; init; } = "FAILS IN";
 }
 
 /// <summary>
@@ -1063,6 +1071,12 @@ public sealed record RunDef
     public float BreakNudgeSeconds { get; init; } = 20f;
     /// <summary>2P+: once everyone is ready, players who haven't voted get this long to vote before it resolves (Q-100: kept).</summary>
     public float VoteGraceSeconds { get; init; } = 10f;
+    /// <summary>2P+: the vote board's opening timer (ui-ux §12.1; presentation: undecided players become "later").</summary>
+    public float VoteBoardSeconds { get; init; } = 20f;
+    /// <summary>The fail chip shows in the last this many seconds before a hard limit (ui-ux §11.3).</summary>
+    public float HardWarnSeconds { get; init; } = 20f;
+    /// <summary>Results: one player's confirm starts this countdown back to select; any player can cancel (ui-ux §15).</summary>
+    public float ResultsLaunchSeconds { get; init; } = 2f;
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -1113,6 +1127,10 @@ public sealed record BranchRewardDef
     public required string Logic { get; init; }
     public System.Text.Json.JsonElement Params { get; init; }
     public BranchConditionDef[] Conditions { get; init; } = [];
+    /// <summary>Vote-card glyph (ui-ux §12.2), e.g. "★". Display only.</summary>
+    public string Icon { get; init; } = "—";
+    /// <summary>What the reward does, for the vote card (≤ 3 short lines).</summary>
+    public string? CardText { get; init; }
 }
 
 public sealed record BranchConditionDef

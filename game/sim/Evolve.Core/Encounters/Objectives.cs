@@ -22,7 +22,14 @@ public readonly record struct ObjectiveContext(
 
 /// <summary>The objective's verdict this tick, the line shown at the top of the screen, and its progress (0–1, or −1 for
 /// none) for the HUD bar.</summary>
-public readonly record struct ObjectiveResult(ObjectiveStatus Status, string Text, float Progress = -1f);
+public readonly record struct ObjectiveResult(ObjectiveStatus Status, string Text, float Progress = -1f, SyncView? Sync = null);
+
+/// <summary>
+/// A boss objective's co-op mechanic for the HUD (ui-ux §13.1, the Lockdown AI): the door layout's sectors (1, 2 or 4),
+/// each terminal's state (0 dark, 1 lit, 2 armed this window) and sector, how many sectors must arm, the sync window left
+/// (seconds, −1 when none runs), and whether the core is open (with its time left).
+/// </summary>
+public sealed record SyncView(int Sectors, int Needed, int[] Terminals, int[] TerminalSectors, float WindowLeft, bool CoreOpen, float OpenLeft, int StallDrops);
 
 /// <summary>
 /// A wave type's objective (ADR-0003 §5: <c>IObjectiveType</c>), registered by ID and referenced from

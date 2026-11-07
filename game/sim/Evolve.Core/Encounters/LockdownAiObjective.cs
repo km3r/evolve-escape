@@ -321,6 +321,13 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
             Lit => "ARM A TERMINAL",
             _ => "LOCKDOWN AI",
         };
-        return new(ObjectiveStatus.Running, text, -1f);
+        int ph = (int)m[14];
+        var terminals = new int[4];
+        var sectors = new int[4];
+        for (int i = 0; i < 4; i++) { terminals[i] = (int)m[i]; sectors[i] = SectorOf(i, ph); }
+        bool open = (int)m[9] == Open;
+        var sync = new SyncView(Sectors(ph), Needed(ctx.PlayersUp, ph, (int)m[12]), terminals, sectors,
+                                m[10] >= 0 ? m[10] / SimConstants.TickRate : -1f, open, open ? m[8] / SimConstants.TickRate : 0f, (int)m[12]);
+        return new(ObjectiveStatus.Running, text, -1f, sync);
     }
 }

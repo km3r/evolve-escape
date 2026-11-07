@@ -21,8 +21,11 @@ public sealed partial class World
     /// <summary>The run slot the current break votes on (the next fight), or −1 when it isn't a choice.</summary>
     public int VoteSlot => InBreak && _waveIndex + 1 < _slots.Count && _slots[_waveIndex + 1].IsChoice ? _waveIndex + 1 : -1;
 
-    /// <summary>A player's current vote (branch index in <see cref="SlotAt"/>), or −1.</summary>
+    /// <summary>A player's current vote (branch index in <see cref="SlotAt"/>), −1 for none, or <see cref="NoVote"/>.</summary>
     public int VoteOf(int slot) => _vote[slot];
+
+    /// <summary>A player chose not to vote (the last call's "no vote", ui-ux §12.4): counts for nothing, but they're done.</summary>
+    public const int NoVote = -2;
 
     /// <summary>The shop rule block active this break (<c>specialShop</c>), or null.</summary>
     public string? BreakShopRules => _breakShopRules;
@@ -67,7 +70,7 @@ public sealed partial class World
     {
         int vs = VoteSlot;
         if (vs < 0) return ActionResult.Fail("no choice point after this break");
-        if (branch != -1 && !((List<int>)ValidBranches(vs)).Contains(branch)) return ActionResult.Fail("no such branch");
+        if (branch != -1 && branch != NoVote && !((List<int>)ValidBranches(vs)).Contains(branch)) return ActionResult.Fail("no such branch");
         _vote[slot] = branch;
         return ActionResult.Done;
     }
@@ -123,6 +126,7 @@ public sealed partial class World
         if (BranchAt(_waveIndex, _chosenBranch[_waveIndex]).Reward is not string id) return;
         CompiledBranchReward r = _content.BranchReward(id);
         r.Logic.Pay(r.Params, new RewardContext(this));
+        if (_waveIndex < _outcomes.Length) _outcomes[_waveIndex] = _outcomes[_waveIndex] with { RewardPaid = true };
         _events.Add(new SimEvent(SimEventType.WaveEnd, -1, _waveIndex, 0f, 0f, 2f)); // amount 2 = a branch reward paid (HUD banner)
     }
 
