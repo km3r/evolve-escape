@@ -31,6 +31,13 @@ public sealed record LockdownAiParams
     public float DoorHalfThickness { get; init; } = 0.25f;
     public float CoreRadius { get; init; } = 1.8f;
     public int DoorWarningTicks { get; init; } = 90;
+    /// <summary>Phase 2: after each window the line drops for this long (regroup), then reseals with the 90 f Door seal.</summary>
+    public float LineDownSeconds { get; init; } = 6f;
+    public int DropWarningTicks { get; init; } = 60;
+    /// <summary>Phase 3: one segment drops every this many seconds (by A: solo faster), for <see cref="SegmentDownSeconds"/>, at most 2 down.</summary>
+    public float[] SegmentDropEvery { get; init; } = [6f, 10f, 10f, 10f];
+    public float SegmentDownSeconds { get; init; } = 8f;
+    public int MaxSegmentsDown { get; init; } = 2;
 }
 
 /// <summary>
@@ -40,7 +47,8 @@ public sealed record LockdownAiParams
 /// terminal, and open the core when <c>max(1, min(A, sectors) − stallDrops)</c> terminals in different sectors arm inside the
 /// sync window (wider after each fail; one fewer after 3 fails in a row). The wave ends when the core dies.
 /// State (Meters): 0–3 terminal state (0 dark, 1 lit, 2 armed), 4–7 lit terminal IDs, 8 timer, 9 step, 10 sync ticks left,
-/// 11 fail streak, 12 stall drops, 13 widen seconds, 14 phase seen, 15 next phase-1 terminal.
+/// 11 fail streak, 12 stall drops, 13 widen seconds, 14 phase seen, 15 next phase-1 terminal, 16–23 segment timers,
+/// 24–31 segment states (0 up, 1 dropping, 2 down, 3 rising), 32 next phase-3 drop.
 /// </summary>
 public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObjectiveDirector
 {
@@ -66,21 +74,66 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
     public static int Needed(int playersUp, int phase, int stallDrops) =>
         phase == 0 ? 1 : Math.Max(1, Math.Min(Math.Max(1, playersUp), Sectors(phase)) - stallDrops);
 
+    private static ObjectiveArea Segment(LockdownAiParams p, int i, IObjectiveWorld w)
+    {
+        (float hw, float hd) = w.ArenaHalf;
+        float t = p.DoorHalfThickness, c = p.CoreRadius, mx = (c + hw) * 0.5f, my = (c + hd) * 0.5f;
+        return i switch
+        {
+            0 => new ObjectiveArea(-hw, -t, -mx, t),
+            1 => new ObjectiveArea(-mx, -t, -c, t),
+            2 => new ObjectiveArea(c, -t, mx, t),
+            3 => new ObjectiveArea(mx, -t, hw, t),
+            4 => new ObjectiveArea(-t, c, t, my),
+            5 => new ObjectiveArea(-t, my, t, hd),
+            6 => new ObjectiveArea(-t, -my, t, -c),
+            _ => new ObjectiveArea(-t, -hd, t, -my),
+        };
+    }
+
+    private static int SegmentCount(int phase) => phase >= 2 ? 8 : phase >= 1 ? 4 : 0;
+
+    /// <summary>The doors from the segment states: up and dropping ones are closed; dropping and rising ones warn.</summary>
+    private static void ApplySegments(LockdownAiParams p, float[] m, IObjectiveWorld w, int phase)
+    {
+        var closed = new List<ObjectiveArea>();
+        var warn = new List<ObjectiveArea>();
+        for (int i = 0; i < SegmentCount(phase); i++)
+        {
+            int state = (int)m[24 + i];
+            if (state is 0 or 1) closed.Add(Segment(p, i, w));
+            if (state is 1 or 3) warn.Add(Segment(p, i, w));
+        }
+        w.SetDoors(closed, warn);
+    }
+
+    /// <summary>Segment timers: dropping → down → rising → up.</summary>
+    private static void TickSegments(LockdownAiParams p, float[] m, int phase, float downSeconds)
+    {
+        for (int i = 0; i < SegmentCount(phase); i++)
+        {
+            int state = (int)m[24 + i];
+            if (state == 0 || --m[16 + i] > 0) continue;
+            switch (state)
+            {
+                case 1: m[24 + i] = 2; m[16 + i] = downSeconds * SimConstants.TickRate; break;
+                case 2: m[24 + i] = 3; m[16 + i] = phase == 1 ? p.DoorWarningTicks : p.DropWarningTicks; break; // phase 2: the Door seal (90 f)
+                case 3: m[24 + i] = 0; break; // up again: bodies in the way are pushed out
+            }
+        }
+    }
+
+    private static void Drop(LockdownAiParams p, float[] m, int i)
+    {
+        m[24 + i] = 1;
+        m[16 + i] = p.DropWarningTicks;
+    }
+
+    /// <summary>Every segment of a phase's door set (phase 2: the line's 4; phase 3: the cross's 8).</summary>
     private static List<ObjectiveArea> Doors(LockdownAiParams p, int phase, IObjectiveWorld w)
     {
         var doors = new List<ObjectiveArea>();
-        (float hw, float hd) = w.ArenaHalf;
-        float t = p.DoorHalfThickness, c = p.CoreRadius;
-        if (phase >= 1)
-        {
-            doors.Add(new ObjectiveArea(-hw, -t, -c, t)); // west arm
-            doors.Add(new ObjectiveArea(c, -t, hw, t));   // east arm
-        }
-        if (phase >= 2)
-        {
-            doors.Add(new ObjectiveArea(-t, c, t, hd));   // north arm
-            doors.Add(new ObjectiveArea(-t, -hd, t, -c)); // south arm
-        }
+        for (int i = 0; i < SegmentCount(phase); i++) doors.Add(Segment(p, i, w));
         return doors;
     }
 
@@ -89,7 +142,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         var p = (LockdownAiParams)parameters;
         if (s.Meters == null)
         {
-            s.Meters = new float[16];
+            s.Meters = new float[33];
             for (int i = 4; i < 8; i++) s.Meters[i] = -1;
             s.Meters[10] = -1;
             s.Meters[15] = -1; // the first lit terminal is picked by distance
@@ -114,7 +167,23 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
             m[14] = phase;
             m[9] = Rising;
             m[8] = p.DoorWarningTicks;
+            for (int i = 16; i < 32; i++) m[i] = 0; // every segment up
+            m[32] = p.SegmentDropEvery[Math.Clamp(up, 1, 4) - 1] * SimConstants.TickRate;
             w.SetDoors(Doors(p, phase - 1, w), Doors(p, phase, w));
+        }
+        else if ((int)m[9] != Rising && phase >= 1)
+        {
+            TickSegments(p, m, phase, phase == 1 ? p.LineDownSeconds : p.SegmentDownSeconds);
+            if (phase >= 2 && --m[32] <= 0)
+            {
+                // Phase 3: the arena rearranges: one more segment drops (at most two down).
+                m[32] = p.SegmentDropEvery[Math.Clamp(up, 1, 4) - 1] * SimConstants.TickRate;
+                int down = 0;
+                var candidates = new List<int>();
+                for (int i = 0; i < 8; i++) { if (m[24 + i] != 0) down++; else candidates.Add(i); }
+                if (down < p.MaxSegmentsDown && candidates.Count > 0) Drop(p, m, candidates[w.Random.NextInt(candidates.Count)]);
+            }
+            ApplySegments(p, m, w, phase);
         }
 
         switch ((int)m[9])
@@ -170,6 +239,12 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
                 ClearTerminals(m, w);
                 m[9] = Relight;
                 m[8] = p.RelightSeconds * SimConstants.TickRate;
+                if (phase == 1)
+                {
+                    // Phase 2: the line drops to regroup, then the Door seal: pick your side. Terminals relight after it.
+                    for (int i = 0; i < 4; i++) Drop(p, m, i);
+                    m[8] = p.DropWarningTicks + (p.LineDownSeconds + 1f) * SimConstants.TickRate + p.DoorWarningTicks;
+                }
                 break;
         }
         for (int i = 0; i < 4; i++)

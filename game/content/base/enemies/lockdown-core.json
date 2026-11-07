@@ -1,7 +1,7 @@
 {
   "id": "enemy/lockdown-core",
   "display": "Lockdown AI",
-  "notes": "M3 Issue 14: the Biome 1 boss's core (docs/design/content/bosses/lockdown-ai.md, Approved). Shelled except in its windows; phases 100/70/35%. Attacks come with Issue 15. XP/currency placeholders until the boss clear reward (QA G04).",
+  "notes": "M3 Issues 14-15: the Biome 1 boss's core (docs/design/content/bosses/lockdown-ai.md, Approved). Shelled except in its windows; phases 100/70/35%; attacks: sweep laser, turret deploy, live floor and purge ring (phase 3). XP/currency placeholders until the boss clear reward (QA G04).",
   "tags": [
     "enemy:boss"
   ],
@@ -38,5 +38,13 @@
       2.3,
       2.9
     ]
-  }
+  },
+  "behaviours": [
+    {
+      "use": "behaviour/lockdown-ai",
+      "params": {
+        "deployEnemy": "enemy/sentry"
+      }
+    }
+  ]
 }

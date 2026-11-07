@@ -21,6 +21,23 @@ public sealed partial class World
     private readonly List<ObjectiveArea> _doorWarnings = [];
     private readonly List<Rect> _doorsApplied = [];
 
+    private readonly record struct PendingHazard(int Telegraph, Rect Area, int ImpactTick, int LiveTicks, float Damage);
+    private readonly List<PendingHazard> _pendingHazards = [];
+
+    /// <summary>Live-floor bands whose warning has run out become hostile zones (players take zone damage inside).</summary>
+    private void TickPendingHazards()
+    {
+        for (int i = _pendingHazards.Count - 1; i >= 0; i--)
+        {
+            PendingHazard h = _pendingHazards[i];
+            if (Tick < h.ImpactTick) continue;
+            _pendingHazards.RemoveAt(i);
+            RemoveTelegraph(h.Telegraph);
+            AddZone(hostile: true, (h.Area.MinX + h.Area.MaxX) * 0.5f, (h.Area.MinY + h.Area.MaxY) * 0.5f,
+                    (h.Area.MaxX - h.Area.MinX) * 0.5f, (h.Area.MaxY - h.Area.MinY) * 0.5f, h.Damage, h.LiveTicks);
+        }
+    }
+
     /// <summary>Doors about to rise or drop (striped warning, at least 60 f ahead), for the HUD.</summary>
     public IReadOnlyList<ObjectiveArea> DoorWarnings => _doorWarnings;
 
@@ -145,6 +162,7 @@ public sealed partial class World
         Array.Clear(_exited);
         _doorWarnings.Clear();
         ApplyDoors([]);
+        _pendingHazards.Clear();
     }
 
     /// <summary>A point inside the frame, at least <paramref name="minDistance"/> from every player (else the farthest tried).</summary>
@@ -189,6 +207,7 @@ public sealed partial class World
         StateHash.Mix(ref h, _objSpawnScale);
         foreach (ObjectiveArea a in _gas) { StateHash.Mix(ref h, a.MinX); StateHash.Mix(ref h, a.MaxX); }
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _exited[p] ? 1 : 0);
+        foreach (PendingHazard ph in _pendingHazards) { StateHash.Mix(ref h, ph.Telegraph); StateHash.Mix(ref h, ph.ImpactTick); }
         foreach ((float x, float y) in _objSpawnPoints) { StateHash.Mix(ref h, x); StateHash.Mix(ref h, y); }
     }
 
@@ -243,7 +262,9 @@ public sealed partial class World
         public void SetShelled(int enemyId, bool closed)
         {
             if (!w._enemyIndexById.TryGetValue(enemyId, out int i)) return;
-            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(w._enemies)[i].Shelled = closed;
+            ref EnemyState e = ref System.Runtime.InteropServices.CollectionsMarshal.AsSpan(w._enemies)[i];
+            if (closed && !e.Shelled) e.ShellJustClosed = true; // a window ended
+            e.Shelled = closed;
         }
 
         public void SetDoors(IReadOnlyList<ObjectiveArea> closed, IReadOnlyList<ObjectiveArea> warning)

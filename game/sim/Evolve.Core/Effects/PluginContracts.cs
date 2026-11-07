@@ -201,6 +201,9 @@ public static class PluginContracts
         public int HitPlayersNearBody(int telegraph, float reach, float damage, DamageKind kind) { Calls.Add($"{Tick} body {reach:0.#}"); return 0; }
         public void SetVulnerable(float bonus, int ticks) => Calls.Add($"{Tick} vulnerable {bonus:0.##} {ticks}");
         public (float X, float Y) FreePoint(float minPlayerDistance) => (5f, 5f);
+        public bool TakeShellClosed() => false;
+        public void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick) =>
+            Calls.Add($"{Tick} stripe {minY:0.#}-{maxY:0.#}");
     }
 
     /// <summary>

@@ -277,6 +277,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.FuseBurstBehaviour());
         registry.AddBehaviour(new Enemies.SweepBehaviour());
         registry.AddBehaviour(new Enemies.WardenBehaviour());
+        registry.AddBehaviour(new Enemies.LockdownAiBehaviour());
         registry.AddBehaviour(new Enemies.KeepRangeBehaviour());
         registry.AddBehaviour(new Enemies.BurstFireBehaviour());
         registry.AddBehaviour(new Enemies.HoverEdgeBehaviour());

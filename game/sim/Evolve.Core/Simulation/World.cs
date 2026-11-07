@@ -51,6 +51,8 @@ public struct EnemyState
     public int VulnTicks;
     /// <summary>A closed shell (the Lockdown AI's core): no damage, statuses or hit events; never an auto target.</summary>
     public bool Shelled;
+    /// <summary>Set when the shell closes after being open; its behaviour takes it once (the purge ring).</summary>
+    internal bool ShellJustClosed;
     internal int ArmorBreakTicks;
     internal bool Dead;
     /// <summary>One slot per status (index = <see cref="ContentSet.Statuses"/>), allocated on the first status.</summary>
@@ -1309,6 +1311,7 @@ public sealed partial class World
         TickShields();
         TickStatuses();
         TickBosses(); // phase thresholds, breathers, damage windows
+        TickPendingHazards(); // live-floor bands go live
         _queue.Process(_runner.Handle);
 
         if (_enemies.RemoveAll(e => e.Dead) > 0)
@@ -3280,6 +3283,28 @@ public sealed partial class World
 
         public (float X, float Y) FreePoint(float minPlayerDistance) =>
             world.InsideSpawnPoint(ref world.Rng.System(RngSystem.EnemyAi), minPlayerDistance);
+
+        public bool TakeShellClosed()
+        {
+            ref EnemyState e = ref Me;
+            bool closed = e.ShellJustClosed;
+            e.ShellJustClosed = false;
+            return closed;
+        }
+
+        public void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick)
+        {
+            int windup = Math.Max(warnTicks, world._content.Combat.TelegraphFloorTicks);
+            float cy = (minY + maxY) * 0.5f;
+            var t = new TelegraphState
+            {
+                Id = world._nextTelegraphId++, EnemyId = Me.Id, Shape = TelegraphShape.Line, X = minX, Y = cy, DirX = 1f, DirY = 0f,
+                Length = maxX - minX, Width = maxY - minY, StartTick = world.Tick, ImpactTick = world.Tick + windup,
+                TokenKey = -1, TokenTarget = -1,
+            };
+            world._telegraphs.Add(t);
+            world._pendingHazards.Add(new PendingHazard(t.Id, new Rect(minX, minY, maxX, maxY, false), t.ImpactTick, liveTicks, damagePerTick));
+        }
     }
 
     /// <summary>The <see cref="IStatusContext"/> status logic plug-ins see; reused, one call at a time.</summary>

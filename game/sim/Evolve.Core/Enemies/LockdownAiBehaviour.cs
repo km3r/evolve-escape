@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using Evolve.Core.Effects;
+using Evolve.Core.Simulation;
+
+namespace Evolve.Core.Enemies;
+
+public sealed record LockdownAiAttackParams
+{
+    // Sweep laser (all phases)
+    public int SweepWindup { get; init; } = 40;
+    public float SweepRadius { get; init; } = 24f;
+    public float SweepHalfDegrees { get; init; } = 60f;
+    public int SweepTicks { get; init; } = 60;
+    public float SweepWidth { get; init; } = 0.6f;
+    public float SweepDamage { get; init; } = 16f;
+    /// <summary>Seconds between sweeps by boss phase.</summary>
+    public float[] SweepEvery { get; init; } = [6f, 6f, 8f];
+    // Turret deploy (all phases)
+    public required string DeployEnemy { get; init; }
+    public int DeployWindup { get; init; } = 45;
+    public float[] DeployEvery { get; init; } = [20f, 20f, 25f];
+    /// <summary>Pods by players up (A).</summary>
+    public int[] Pods { get; init; } = [1, 2, 2, 3];
+    // Live floor (from LiveFloorFromPhase)
+    public int LiveFloorFromPhase { get; init; } = 2;
+    public float LiveFloorEvery { get; init; } = 12f;
+    public int LiveFloorWindup { get; init; } = 60;
+    public int LiveFloorTicks { get; init; } = 180;
+    public float StripeWidth { get; init; } = 2.5f;
+    public float LaneWidth { get; init; } = 2f;
+    public float LiveFloorDamage { get; init; } = 6f;
+    // Purge ring (from PurgeFromPhase), right after each core window closes
+    public int PurgeFromPhase { get; init; } = 2;
+    public int PurgeWindup { get; init; } = 36;
+    public float PurgeStart { get; init; } = 2f;
+    public float PurgeMax { get; init; } = 24f;
+    public float PurgeSpeed { get; init; } = 12f;
+    public float PurgeDamage { get; init; } = 22f;
+    /// <summary>Frames from the end of one attack to the next wind-up.</summary>
+    public int GapTicks { get; init; } = 30;
+}
+
+/// <summary>
+/// <c>behaviour/lockdown-ai</c> (M3 Issue 15; lockdown-ai.md attacks): the core's attacks, one at a time with a gap: a
+/// Sweep laser (a 120° rotating beam through doors), Turret deploys (Sentry pods), from phase 3 a Live floor (striped
+/// hazard bands with safe lanes in the busiest quadrant) and a Purge ring right after each core window closes. Live floor
+/// and the purge ring never overlap; the sweep never fires during a ring. The terminals, doors and windows are the wave
+/// director's (<c>objective/lockdown-ai</c>).
+/// State: Phase = step, Timer = gap/sweep/ring age, Cooldown = sweep clock, A = deploy clock, B = the beam telegraph,
+/// DirX/DirY = the sweep's start angle and span, Telegraph = the sector or ring outline.
+/// </summary>
+public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
+{
+    public override string Id => "behaviour/lockdown-ai";
+
+    private const int Idle = 0, SweepWind = 1, Sweeping = 2, RingWind = 3, Ring = 4, Floor = 5;
+
+    private static float At(float[] v, int phase) => v[Math.Clamp(phase, 0, v.Length - 1)];
+
+    protected override void Validate(LockdownAiAttackParams p, ParamValidation v)
+    {
+        if (!v.HasId(p.DeployEnemy)) v.Error("deployEnemy", $"unknown enemy '{p.DeployEnemy}'");
+        if (p.Pods.Length != 4) v.Error("pods", "needs 4 values (1-4 players up)");
+        if (p.StripeWidth <= 0f || p.LaneWidth < 2f) v.Error("laneWidth", "stripes > 0; safe lanes at least 2 u");
+    }
+
+    protected override IEnumerable<int> WindupTicks(LockdownAiAttackParams p) => [p.SweepWindup, p.DeployWindup, p.LiveFloorWindup, p.PurgeWindup];
+    protected override IEnumerable<int> RecoveryTicks(LockdownAiAttackParams p) => [p.GapTicks];
+
+    protected override void Tick(LockdownAiAttackParams p, ref BehaviourState s, IEnemyContext ctx)
+    {
+        int phase = ctx.BossPhase;
+        ctx.Hold();
+        s.Cooldown++; // the sweep clock (runs through other attacks)
+        s.A++;        // the deploy clock
+        switch (s.Phase)
+        {
+            case Idle:
+                if (s.Timer > 0) { s.Timer--; break; }
+                if (phase >= p.PurgeFromPhase && ctx.TakeShellClosed()) { StartRing(p, ref s, ctx); break; } // right after a window
+                if (s.A >= At(p.DeployEvery, phase) * SimConstants.TickRate) { Deploy(p, ref s, ctx); break; }
+                if (phase >= p.LiveFloorFromPhase && ctx.Tick % (int)(p.LiveFloorEvery * SimConstants.TickRate) == 0) { LiveFloor(p, ref s, ctx); break; }
+                if (s.Cooldown >= At(p.SweepEvery, phase) * SimConstants.TickRate && ctx.TargetPlayer(out float px, out float py, out float d))
+                    StartSweep(p, ref s, ctx, px, py, d);
+                break;
+
+            case SweepWind:
+                if (!ctx.TelegraphReady(s.Telegraph)) break;
+                ctx.EndTelegraph(s.Telegraph);
+                s.Telegraph = -1;
+                s.Phase = Sweeping;
+                s.Timer = 0;
+                break;
+
+            case Sweeping:
+            {
+                float t = Math.Min(1f, ++s.Timer / (float)p.SweepTicks);
+                float angle = s.DirX + s.DirY * t;
+                ctx.MoveTelegraph((int)s.B, ctx.X, ctx.Y, MathF.Cos(angle), MathF.Sin(angle));
+                ctx.HitPlayersInTelegraph((int)s.B, p.SweepDamage, DamageKind.Hit);
+                if (s.Timer < p.SweepTicks) break;
+                ctx.EndTelegraph((int)s.B);
+                s.Cooldown = 0;
+                Done(p, ref s);
+                break;
+            }
+
+            case RingWind:
+                if (!ctx.TelegraphReady(s.Telegraph)) break;
+                s.Phase = Ring;
+                s.Timer = 0;
+                break;
+
+            case Ring:
+            {
+                float r = p.PurgeStart + p.PurgeSpeed * ++s.Timer / SimConstants.TickRate;
+                ctx.HitPlayersInRing(s.Telegraph, r - 0.5f, r + 0.5f, p.PurgeDamage, DamageKind.Hit);
+                if (r < p.PurgeMax) break;
+                ctx.EndTelegraph(s.Telegraph);
+                s.Telegraph = -1;
+                Done(p, ref s);
+                break;
+            }
+
+            case Floor:
+                if (--s.Timer > 0) break; // the floor is live (world-owned zones); no ring or sweep meanwhile
+                Done(p, ref s);
+                break;
+        }
+    }
+
+    private static void Done(LockdownAiAttackParams p, ref BehaviourState s)
+    {
+        s.Phase = Idle;
+        s.Timer = p.GapTicks;
+    }
+
+    private static void StartSweep(LockdownAiAttackParams p, ref BehaviourState s, IEnemyContext ctx, float px, float py, float d)
+    {
+        float aim = d > 1e-4f ? MathF.Atan2(py - ctx.Y, px - ctx.X) : 0f, half = p.SweepHalfDegrees * MathF.PI / 180f;
+        s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Arc, MathF.Cos(aim), MathF.Sin(aim), p.SweepRadius, half, p.SweepWindup);
+        s.DirX = aim - half;
+        s.DirY = 2f * half;
+        s.B = ctx.BeginTelegraph(TelegraphShape.Line, MathF.Cos(s.DirX), MathF.Sin(s.DirX), p.SweepRadius, p.SweepWidth, p.SweepWindup);
+        s.Phase = SweepWind;
+    }
+
+    private static void StartRing(LockdownAiAttackParams p, ref BehaviourState s, IEnemyContext ctx)
+    {
+        s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Circle, 1f, 0f, p.PurgeMax, 0f, p.PurgeWindup);
+        s.Phase = RingWind;
+    }
+
+    private static void Deploy(LockdownAiAttackParams p, ref BehaviourState s, IEnemyContext ctx)
+    {
+        int pods = p.Pods[Math.Clamp(ctx.PlayersUp, 1, 4) - 1];
+        for (int i = 0; i < pods; i++)
+        {
+            (float x, float y) = ctx.FreePoint(4f);
+            ctx.SpawnAdd(p.DeployEnemy, x, y, p.DeployWindup);
+        }
+        s.A = 0;
+        s.Timer = p.DeployWindup + p.GapTicks;
+    }
+
+    /// <summary>Live floor: horizontal live stripes across the busiest quadrant with safe lanes between (≥ 2 lanes).</summary>
+    private static void LiveFloor(LockdownAiAttackParams p, ref BehaviourState s, IEnemyContext ctx)
+    {
+        if (!ctx.TargetPlayer(out float px, out float py, out _)) return;
+        (float hw, float hd) = ctx.ArenaHalfSize;
+        float x0 = px >= 0f ? 2f : -hw, x1 = px >= 0f ? hw : -2f; // the target's quadrant, clear of the core
+        float y0 = py >= 0f ? 2f : -hd, y1 = py >= 0f ? hd : -2f;
+        for (float y = y0 + p.LaneWidth; y + p.StripeWidth <= y1 - p.LaneWidth + 1e-3f; y += p.StripeWidth + p.LaneWidth)
+            ctx.HazardStripe(x0, y, x1, y + p.StripeWidth, p.LiveFloorWindup, p.LiveFloorTicks, p.LiveFloorDamage);
+        s.Phase = Floor;
+        s.Timer = p.LiveFloorWindup + p.LiveFloorTicks;
+    }
+}

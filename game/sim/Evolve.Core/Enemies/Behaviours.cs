@@ -119,6 +119,13 @@ public interface IEnemyContext
     /// <summary>This enemy takes <paramref name="bonus"/> more damage for <paramref name="ticks"/> (the Warden's Overheat).</summary>
     void SetVulnerable(float bonus, int ticks);
 
+    /// <summary>True once after this enemy's shell closed (a core window ended); taking it clears it (the purge ring).</summary>
+    bool TakeShellClosed();
+
+    /// <summary>A live-floor band: a striped warning for <paramref name="warnTicks"/>, then a hostile zone over the rectangle for
+    /// <paramref name="liveTicks"/> that hurts players (zone damage: dash i-frames don't help).</summary>
+    void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick);
+
     /// <summary>A point inside the arena at least <paramref name="minPlayerDistance"/> from every player.</summary>
     (float X, float Y) FreePoint(float minPlayerDistance);
 }

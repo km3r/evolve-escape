@@ -38,6 +38,7 @@ public class ContractTests
         ["behaviour/chase"] = "{\"speedScale\":1}",
         ["behaviour/lunge"] = "{\"windupTicks\":36,\"damage\":12,\"kind\":\"hit\"}",
         ["behaviour/fuse-burst"] = "{\"radius\":2.5,\"fuseTicks\":30,\"damage\":20,\"kind\":\"hit\"}",
+        ["behaviour/lockdown-ai"] = "{\"deployEnemy\":\"enemy/crawler\"}",
         ["behaviour/warden-unit"] = "{\"deployEnemy\":\"enemy/crawler\"}",
         ["behaviour/sweep"] = "{\"windupTicks\":42,\"damage\":25,\"kind\":\"hit\"}",
         ["behaviour/keep-range"] = "{\"min\":5,\"max\":8}",

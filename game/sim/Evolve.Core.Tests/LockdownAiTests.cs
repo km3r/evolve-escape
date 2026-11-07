@@ -56,7 +56,7 @@ public class LockdownAiTests
         Assert.Empty(w.Doors);
         w.SetPlayerPosition(0, 10f, 0.1f); // standing on the line as it rises
         Steps(w, 91);
-        Assert.Equal(2, w.Doors.Count);
+        Assert.Equal(4, w.Doors.Count); // the line's 4 segments
         Assert.True(MathF.Abs(w.Position(0).Y) > 0.4f, "pushed out of the rising door");
         Assert.True(w.Arena.Blocked(10f, 0f, 0.2f));
         Assert.True(w.Arena.ShotClear(10f, 5f, 10f, -5f), "shots pass through doors");
@@ -149,5 +149,77 @@ public class LockdownAiBotTests
             if (w.Wave!.Value.Text != lastText && log.Length < 1500) { lastText = w.Wave!.Value.Text; log.Append($"{t / 60}s {lastText} [{w.BossBar?.Hp:0} p{w.BossBar?.Phase}]; "); }
         }
         Assert.True(w.Wave!.Value.Status == ObjectiveStatus.Success, log.ToString());
+    }
+}
+
+public class LockdownAiAttackTests
+{
+    private static readonly PlayerCommand[] Idle = new PlayerCommand[SimConstants.MaxPlayers];
+    private static int Seconds(float s) => (int)(s * SimConstants.TickRate);
+
+    private static (World W, int Core) ToPhase(int phase)
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = 1, Wave = "wave/lockdown-ai", Seed = 21, PlayerWeapons = ["weapon/railgun"] });
+        w.SetGodMode(0, true);
+        w.Step(Idle);
+        int core = w.BossBar!.Value.EnemyId;
+        for (int k = 0; k < phase; k++)
+        {
+            for (int t = 0; t < Seconds(12) && !w.Enemies.ToArray().Any(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal"); t++) w.Step(Idle);
+            w.KillEnemy(w.Enemies.ToArray().First(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal").Id, 0);
+            w.Step(Idle);
+            w.Step(Idle);
+            w.DamageEnemyForTest(core, 1e6f);
+            for (int t = 0; t < 125 + 92; t++) w.Step(Idle);
+        }
+        return (w, core);
+    }
+
+    [Fact]
+    public void TheCore_Sweeps_AndDeploysTurrets()
+    {
+        (World w, _) = ToPhase(0);
+        bool arc = false, sentry = false;
+        for (int t = 0; t < Seconds(25); t++)
+        {
+            w.Step(Idle);
+            arc |= w.Telegraphs.ToArray().Any(tg => tg.Shape == TelegraphShape.Arc);
+            sentry |= w.Enemies.ToArray().Any(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/sentry");
+        }
+        Assert.True(arc, "a sweep laser");
+        Assert.True(sentry, "a turret deploy");
+    }
+
+    [Fact]
+    public void Phase3_SegmentsDrop_AndTheFloorGoesLive()
+    {
+        (World w, _) = ToPhase(2);
+        Assert.Equal(2, w.BossBar!.Value.Phase);
+        int most = 8, hostile = 0;
+        for (int t = 0; t < Seconds(30); t++)
+        {
+            w.Step(Idle);
+            most = Math.Min(most, w.Doors.Count);
+            hostile = Math.Max(hostile, w.Zones.ToArray().Count(z => z.Hostile));
+        }
+        Assert.True(most is >= 6 and < 8, $"segments drop, at most two at once (fewest up: {most})");
+        Assert.True(hostile >= 2, "live floor bands");
+    }
+
+    [Fact]
+    public void Phase3_APurgeRing_FollowsTheWindow()
+    {
+        (World w, int core) = ToPhase(2);
+        for (int t = 0; t < Seconds(12) && !w.Enemies.ToArray().Any(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal"); t++) w.Step(Idle);
+        w.KillEnemy(w.Enemies.ToArray().First(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal").Id, 0);
+        w.Step(Idle);
+        for (int t = 0; t < Seconds(6) && !w.Enemies.ToArray().First(e => e.Id == core).Shelled; t++) w.Step(Idle);
+        bool ring = false;
+        for (int t = 0; t < Seconds(4) && !ring; t++)
+        {
+            w.Step(Idle);
+            ring = w.Telegraphs.ToArray().Any(tg => tg.Shape == TelegraphShape.Circle && tg.Length >= 20f);
+        }
+        Assert.True(ring, "the purge ring after the window");
     }
 }
