@@ -114,10 +114,10 @@ public sealed partial class World
         ProgressionRulesDef r = Progression;
         int n = Setup.PlayerCount - 1;
         float elite = e.Elite >= 0 ? r.EliteRewardMultiplier : 1f;
-        float xp = (def.Xp ?? def.ThreatCost * r.XpPerThreat) * r.XpMultiplier[n] * elite;
+        float xp = (def.Xp ?? def.ThreatCost * r.XpPerThreat) * r.XpMultiplier[n] * elite * (r.SoftLimit.ShrinkXp ? WaveRewardScale : 1f);
         for (int p = 0; p < SimConstants.MaxPlayers; p++) GiveXp(p, xp);
 
-        _currencyCarry += (def.Currency ?? def.ThreatCost * r.CurrencyPerThreat) * r.CurrencyMultiplier[n] * elite;
+        _currencyCarry += (def.Currency ?? def.ThreatCost * r.CurrencyPerThreat) * r.CurrencyMultiplier[n] * elite * WaveRewardScale; // soft limit
         int amount = (int)_currencyCarry;
         if (amount <= 0) return;
         _currencyCarry -= amount;

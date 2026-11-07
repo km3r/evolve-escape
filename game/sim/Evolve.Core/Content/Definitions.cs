@@ -788,6 +788,8 @@ public sealed record WaveDef
     public required WaveSpawnsDef Spawns { get; init; }
     /// <summary>The wave fails (the run goes on) if it is still running after this long.</summary>
     public float HardLimitSeconds { get; init; } = 180f;
+    /// <summary>Untimed waves (M3 Issue 4): past this, rewards shrink and spawns ramp (progression.json <c>softLimit</c>). Null = none.</summary>
+    public float? SoftLimitSeconds { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -841,8 +843,23 @@ public sealed record WaveBudgetDef
 /// <c>registries/progression.json</c>: XP, levels and currency (core-loop.md, coop.md, Q-052). All proposals until the
 /// balance pass; later packs replace it.
 /// </summary>
+/// <summary>Past a wave's soft limit (core-loop.md, m3-wave-types.md): every <see cref="StepSeconds"/>, currency per kill
+/// drops by <see cref="CurrencyStep"/> (floor <see cref="CurrencyFloor"/>) and spawns rise by <see cref="SpawnStep"/> (cap
+/// <see cref="SpawnCap"/>).</summary>
+public sealed record SoftLimitRulesDef
+{
+    public float StepSeconds { get; init; } = 10f;
+    public float CurrencyStep { get; init; } = 0.1f;
+    public float CurrencyFloor { get; init; } = 0.5f;
+    public float SpawnStep { get; init; } = 0.1f;
+    public float SpawnCap { get; init; } = 0.3f;
+    /// <summary>Shrink XP per kill the same way (TBD in the M3 review: wave-types recommends no).</summary>
+    public bool ShrinkXp { get; init; }
+}
+
 public sealed record ProgressionRulesDef
 {
+    public SoftLimitRulesDef SoftLimit { get; init; } = new();
     /// <summary>Kill XP = enemy threat cost × this (unless the enemy sets <c>xp</c>).</summary>
     public float XpPerThreat { get; init; } = 1f;
     /// <summary>Kill currency = enemy threat cost × this (unless the enemy sets <c>currency</c>).</summary>

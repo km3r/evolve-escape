@@ -643,6 +643,8 @@ public static class ContentLoader
         if (w.Spawns.StartDelaySeconds < 0f) report.Error(file, "spawns.startDelaySeconds", "must be >= 0");
         if (w.Spawns.MinPlayerDistance < 0f) report.Error(file, "spawns.minPlayerDistance", "must be >= 0");
         if (!(w.HardLimitSeconds > 0f)) report.Error(file, "hardLimitSeconds", "must be > 0");
+        if (w.SoftLimitSeconds is float soft && !(soft > 0f && soft < w.HardLimitSeconds))
+            report.Error(file, "softLimitSeconds", "must be > 0 and below hardLimitSeconds");
 
         return report.ErrorCount == before && type != null && objective != null && parameters != null
             ? new CompiledWave(w, type, objective, parameters, pool.ToArray(), typeCaps)

@@ -2422,8 +2422,12 @@ public sealed partial class World
         if (_waveResult.Status == ObjectiveStatus.Running && up == 0)
             _waveResult = new ObjectiveResult(ObjectiveStatus.Failed, "Everyone is out");
         if (_waveResult.Status == ObjectiveStatus.Running && _waveTicks >= wave.Def.HardLimitSeconds * SimConstants.TickRate)
-            _waveResult = new ObjectiveResult(ObjectiveStatus.Failed, "Time's up (hard limit)");
-        if (_waveResult.Status == ObjectiveStatus.Success) EndWaveCleanup();
+        {
+            // The hard limit (Q-063): the wave fails, the run goes on to the break; the branch reward is lost (Issue 9).
+            _waveTimedOut = true;
+            _waveResult = new ObjectiveResult(ObjectiveStatus.Failed, "Time's up: wave failed");
+        }
+        if (_waveResult.Status == ObjectiveStatus.Success || _waveTimedOut) EndWaveCleanup();
         if (_waveResult.Status != ObjectiveStatus.Running) OnRunWaveEnded();
     }
 
@@ -2449,7 +2453,7 @@ public sealed partial class World
     {
         float t = (_waveTicks - _wave!.Def.Spawns.StartDelaySeconds * SimConstants.TickRate) / (b.Seconds * SimConstants.TickRate);
         if (t <= 0f) return 0f;
-        if (t >= 1f) return b.Threat * b.PlayerMultiplier[Setup.PlayerCount - 1] * (b.Sustain ? t : 1f); // sustained: keeps growing
+        if (t >= 1f) return b.Threat * b.PlayerMultiplier[Setup.PlayerCount - 1] * (b.Sustain ? t : 1f) * SoftLimitSpawnScale; // sustained: keeps growing
         float pos = t * (b.Curve.Length - 1);
         int i = (int)pos;
         float share = b.Curve[i] + (b.Curve[i + 1] - b.Curve[i]) * (pos - i);

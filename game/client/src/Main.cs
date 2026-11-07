@@ -539,7 +539,7 @@ public partial class Main : Node3D
         _objective.Text = _session?.World is World ow && ow.InBreak ? "BREAK"
             : _session?.World is World sw && sw.SecondWindTicksLeft(0) >= 0
                 ? $"SECOND WIND  {sw.SecondWindTicksLeft(0) / (float)SimConstants.TickRate:0.0}s  ·  last life" // solo (ui-ux §14 refines it)
-            : _session?.World.Wave is WaveView wave ? (_session.World.Run is RunView rv ? RunLabel(_session.World, rv) + "  ·  " : "") + wave.Text
+            : _session?.World.Wave is WaveView wave ? (_session.World.Run is RunView rv ? RunLabel(_session.World, rv) + "  ·  " : "") + wave.Text + LimitChips(_session.World)
             : ""; // top centre (Issue 22)
         if (_mode == Mode.Playing && RunOver(out string why)) sb.Insert(0, why + "  (A / Enter: restart)\n");
         _hud.Text = sb.ToString().Replace("\r\n", "\n"); // Godot treats '\r' as a line break too
@@ -664,6 +664,18 @@ public partial class Main : Node3D
                 if (e.StatusStacks(st) > 0) { burning++; break; }
         GD.Print($"{(ok ? "PASS" : "FAIL")}  instanced render: {view.VisibleEnemies} enemies, {view.VisibleProjectiles} projectiles (+trails) match the sim every frame; {burning} enemies with a status");
         return ok;
+    }
+
+    /// <summary>Soft/hard limit warnings after the objective (M3 Issue 4; warnings only, ui-ux §11 refines the look).</summary>
+    private static string LimitChips(World w)
+    {
+        if (w.Wave is not WaveView wv || wv.Status != Evolve.Core.Encounters.ObjectiveStatus.Running) return "";
+        string chips = "";
+        if (w.WaveRewardScale < 1f) chips += $"  ·  rewards −{MathF.Round((1f - w.WaveRewardScale) * 100f):0}%";
+        int hard = w.WaveHardLimitTicksLeft;
+        if (w.WaveRewardScale < 1f && hard >= 0 && hard <= 15 * SimConstants.TickRate) // only untimed waves have a soft limit
+            chips += $"  ·  FAIL IN {MathF.Ceiling(hard / (float)SimConstants.TickRate):0}s";
+        return chips;
     }
 
     /// <summary>"WAVE 3/8", or in a biome "CONTAINMENT 3/8 · MINI-BOSS" (M3 Issue 2).</summary>

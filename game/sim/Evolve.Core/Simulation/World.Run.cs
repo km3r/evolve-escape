@@ -128,16 +128,50 @@ public sealed partial class World
         _phase = RunPhase.Wave;
         _breakTicks = 0;
         _nudgeLeft = -1;
+        _waveTimedOut = false;
         Array.Clear(_ready);
     }
+
+    private bool _waveTimedOut;
+
+    /// <summary>True when the current (or just-ended) wave failed at its hard limit; the run goes on, its reward is lost.</summary>
+    public bool WaveTimedOut => _waveTimedOut;
+
+    private int SoftLimitSteps
+    {
+        get
+        {
+            if (_wave?.Def.SoftLimitSeconds is not float soft) return 0;
+            float past = _waveTicks / (float)SimConstants.TickRate - soft;
+            return past < 0f ? 0 : 1 + (int)(past / Progression.SoftLimit.StepSeconds);
+        }
+    }
+
+    /// <summary>Currency (and XP if set) per kill now: 1 until the soft limit, then down a step every interval to the floor.</summary>
+    public float WaveRewardScale
+    {
+        get
+        {
+            SoftLimitRulesDef r = Progression.SoftLimit;
+            return MathF.Max(r.CurrencyFloor, 1f - r.CurrencyStep * SoftLimitSteps);
+        }
+    }
+
+    private float SoftLimitSpawnScale => 1f + MathF.Min(Progression.SoftLimit.SpawnCap, Progression.SoftLimit.SpawnStep * SoftLimitSteps);
+
+    /// <summary>Ticks until the soft limit (−1 without one or once past it) and until the hard limit, for the HUD.</summary>
+    public int WaveSoftLimitTicksLeft =>
+        _wave?.Def.SoftLimitSeconds is float soft && _waveTicks < soft * SimConstants.TickRate ? (int)(soft * SimConstants.TickRate) - _waveTicks : -1;
+
+    public int WaveHardLimitTicksLeft => _wave == null ? -1 : Math.Max(0, (int)(_wave.Def.HardLimitSeconds * SimConstants.TickRate) - _waveTicks);
 
     /// <summary>Called once when the wave's result leaves Running: the wave-end order (core-loop.md) for runs.</summary>
     private void OnRunWaveEnded()
     {
         if (_run == null) return;
-        if (_waveResult.Status == ObjectiveStatus.Failed)
+        if (_waveResult.Status == ObjectiveStatus.Failed && !_waveTimedOut)
         {
-            _phase = RunPhase.Lost;
+            _phase = RunPhase.Lost; // a wipe (or a lost objective) ends the run; the hard limit doesn't (Issue 4)
             return;
         }
         // core-loop.md wave-end order, steps 3–4: out players return at a share of max HP, then everyone heals a share.
@@ -206,6 +240,7 @@ public sealed partial class World
         StateHash.Mix(ref h, _breakTicks);
         StateHash.Mix(ref h, _nudgeLeft);
         foreach (int c in _chosenBranch) StateHash.Mix(ref h, c);
+        StateHash.Mix(ref h, _waveTimedOut ? 1 : 0);
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _ready[p] ? 1 : 0);
     }
 }

@@ -1,7 +1,7 @@
 {
   "id": "wave/cellblock-purge",
   "display": "Purge: Cellblock A",
-  "notes": "M3 Issue 3: a placeholder Purge wave (kill quota by player count) until the approved Issue 1 numbers land (Issue 17). The budget is sustained so spawns never run out before the quota.",
+  "notes": "M3 Issue 3: a placeholder Purge wave (kill quota by player count) until the approved Issue 1 numbers land (Issue 17). The budget is sustained so spawns never run out before the quota. Soft/hard limits 70/100 s (m3-wave-types.md, Proposed).",
   "type": "wave-type/purge",
   "params": {
     "quota": [
@@ -79,5 +79,7 @@
       "eliteThreatMultiplier": 3,
       "sustain": true
     }
-  }
+  },
+  "softLimitSeconds": 70,
+  "hardLimitSeconds": 100
 }
