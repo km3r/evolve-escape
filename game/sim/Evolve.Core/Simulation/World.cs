@@ -2591,7 +2591,11 @@ public sealed partial class World
         _telegraphs.Clear();
         _pendingBursts.Clear();
         _spawnMarkers.Clear();
-        _zones.RemoveAll(z => z.Hostile);
+        // Every zone despawns, friendly ones too: weapon clouds and pools, Frostbite and Frost Treads patches, spore clouds
+        // (core-loop.md "What stops at wave end"); their tick timers go with them.
+        _zones.Clear();
+        _zoneNextTick.Clear();
+        _copyNextTick.Clear();
         _queue.Clear();
         PullInCurrency();
         // Player projectiles, lobs and mines in flight despawn with no impact (core-loop.md "What stops at wave end").

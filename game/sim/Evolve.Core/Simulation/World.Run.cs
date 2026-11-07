@@ -155,6 +155,7 @@ public sealed partial class World
             _iframes[p] = 0;
             ClearTimedEffects(p); // effect cooldowns, timed buffs, focus target (QA plan G03)
             _invulnUntil[p] = 0;
+            if (_mechanic[p] != null) _mechState[p] = Characters.MechanicState.Fresh; // heat 0, vent and warning end
         }
         ClearSecondWinds();
         RaiseWaveEndEffects(); // step 5: on-wave-end effects (Lockbox interest)
