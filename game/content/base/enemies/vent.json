@@ -1,0 +1,18 @@
+{
+  "id": "enemy/vent",
+  "display": "Spawn vent",
+  "notes": "M3 Issue 7: a Lockdown vent, an objective target (interactions.md 11.2): damage only, no statuses, no credit; autos pick it only when no enemy is in range. HP is set by the wave (ventHp).",
+  "objectiveTarget": true,
+  "threatCost": 0,
+  "stats": {
+    "hp": 300,
+    "armor": 0,
+    "moveSpeed": 0,
+    "radius": 0.9,
+    "contactDamage": 0,
+    "solid": true
+  },
+  "resist": {
+    "displace": "immune"
+  }
+}

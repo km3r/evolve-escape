@@ -259,6 +259,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddObjective(new PurgeObjective());
         registry.AddObjective(new HuntObjective());
         registry.AddObjective(new HoldObjective());
+        registry.AddObjective(new LockdownObjective());
         registry.AddBranchReward(new Runs.NoReward());
         registry.AddBranchReward(new Runs.GrantCurrencyReward());
         registry.AddBranchReward(new Runs.GrantXpReward());

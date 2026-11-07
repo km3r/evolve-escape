@@ -127,6 +127,11 @@ public sealed record EnemyDef
     public int[] MaxAlive { get; init; } = [];
     /// <summary>Resist flags (interactions.md §5.8) beyond the elite/boss defaults.</summary>
     public EnemyResistDef Resist { get; init; } = new();
+    /// <summary>
+    /// An objective target (M3: Lockdown vents; interactions.md §11.2): damage only. No statuses, no on-hit effects, no
+    /// kill credit or rewards; auto targeting picks it only when no enemy is in range; mines don't trigger on it.
+    /// </summary>
+    public bool ObjectiveTarget { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }

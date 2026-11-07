@@ -4,6 +4,7 @@
     { "id": "wave-type/survive", "display": "Survive", "objective": "objective/survive" },
     { "id": "wave-type/purge", "display": "Purge", "objective": "objective/purge" },
     { "id": "wave-type/hunt", "display": "Hunt", "objective": "objective/hunt" },
-    { "id": "wave-type/hold", "display": "Hold", "objective": "objective/hold" }
+    { "id": "wave-type/hold", "display": "Hold", "objective": "objective/hold" },
+    { "id": "wave-type/lockdown", "display": "Lockdown", "objective": "objective/lockdown" }
   ]
 }

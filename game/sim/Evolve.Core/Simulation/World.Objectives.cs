@@ -12,6 +12,11 @@ public sealed partial class World
 {
     private ObjectiveState _objState;
     private readonly List<ObjectiveZone> _objZones = [];
+    private readonly List<(float X, float Y)> _objSpawnPoints = [];
+    private float _objSpawnScale = 1f;
+
+    /// <summary>True for an objective target (a vent): damage only (interactions.md §11.2).</summary>
+    internal bool IsObjectiveTarget(in EnemyState e) => _content.EnemyList[e.Def].ObjectiveTarget;
 
     /// <summary>The zones the objective shows this tick (Hold), for the HUD.</summary>
     public IReadOnlyList<ObjectiveZone> ObjectiveZones => _objZones;
@@ -41,6 +46,8 @@ public sealed partial class World
         _objState = default;
         _marked.Clear();
         _objZones.Clear();
+        _objSpawnPoints.Clear();
+        _objSpawnScale = 1f;
     }
 
     /// <summary>A point inside the frame, at least <paramref name="minDistance"/> from every player (else the farthest tried).</summary>
@@ -66,6 +73,14 @@ public sealed partial class World
         return best;
     }
 
+    /// <summary>A spawn point next to one of the open vents (the objective's spawn points), jittered.</summary>
+    private (float X, float Y) VentSpawnPoint(ref Pcg32 rng)
+    {
+        (float x, float y) = _objSpawnPoints[rng.NextInt(_objSpawnPoints.Count)];
+        float a = rng.NextFloat() * MathF.Tau;
+        return _arena.Resolve(x + MathF.Cos(a) * 1.5f, y + MathF.Sin(a) * 1.5f, _maxEnemyRadius);
+    }
+
     private void MixObjectiveHash(ref ulong h)
     {
         StateHash.Mix(ref h, _objState.Spawned);
@@ -74,6 +89,8 @@ public sealed partial class World
         StateHash.Mix(ref h, _objState.Charge);
         if (_objState.Meters != null) foreach (float m in _objState.Meters) StateHash.Mix(ref h, m);
         foreach (int id in _marked) StateHash.Mix(ref h, id);
+        StateHash.Mix(ref h, _objSpawnScale);
+        foreach ((float x, float y) in _objSpawnPoints) { StateHash.Mix(ref h, x); StateHash.Mix(ref h, y); }
     }
 
     private sealed class ObjectiveWorld(World w) : IObjectiveWorld
@@ -104,6 +121,27 @@ public sealed partial class World
         }
 
         public void ShowZone(float x, float y, float radius, float fill) => w._objZones.Add(new ObjectiveZone(x, y, radius, fill));
+
+        public int SpawnObjective(string enemyId, float x, float y, float hp)
+        {
+            EnemyDef def = w._content.Enemy(enemyId);
+            int id = w.SpawnEnemy(enemyId, x, y, -1, hp / MathF.Max(1f, def.Stats.Hp));
+            w._marked.Add(id);
+            return id;
+        }
+
+        public int MarkedId(int index) => index >= 0 && index < w._marked.Count ? w._marked[index] : -1;
+
+        public bool IsUp(int enemyId) => w._enemyIndexById.TryGetValue(enemyId, out int i) && !w._enemies[i].Dead;
+
+        public void SetSpawns(IReadOnlyList<(float X, float Y)> points, float scale)
+        {
+            w._objSpawnPoints.Clear();
+            w._objSpawnPoints.AddRange(points);
+            w._objSpawnScale = MathF.Max(0f, scale);
+        }
+
+        public bool PlayerNear(float x, float y, float radius) => PlayersInside(x, y, radius) > 0;
         public ref Pcg32 Random => ref w.Rng.System(RngSystem.Encounters);
 
         public int SpawnTarget(string enemyId, float hp, float minPlayerDistance)

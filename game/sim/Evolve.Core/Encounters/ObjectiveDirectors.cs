@@ -41,6 +41,15 @@ public interface IObjectiveWorld
     int PlayersInside(float x, float y, float radius);
     /// <summary>Show a zone this tick (the HUD draws it).</summary>
     void ShowZone(float x, float y, float radius, float fill);
+    /// <summary>Place a marked objective target (a vent) at a point with <paramref name="hp"/> max HP. Returns its enemy ID.</summary>
+    int SpawnObjective(string enemyId, float x, float y, float hp);
+    /// <summary>Marked targets (spawn order) and whether one is still up, for directors that track them one by one.</summary>
+    int MarkedId(int index);
+    bool IsUp(int enemyId);
+    /// <summary>Where the wave's spawns come from from now on (empty = the arena edge), and a scale on the spawn budget.</summary>
+    void SetSpawns(System.Collections.Generic.IReadOnlyList<(float X, float Y)> points, float scale);
+    /// <summary>True when a player who isn't out is within <paramref name="radius"/> of a point.</summary>
+    bool PlayerNear(float x, float y, float radius);
     ref Pcg32 Random { get; }
 }
 
@@ -177,5 +186,73 @@ public sealed class HoldObjective : ObjectiveType<HoldParams>, IObjectiveDirecto
         float avg = sum / m.Length;
         return all ? new(ObjectiveStatus.Success, "Zones charged", 1f)
                    : new(ObjectiveStatus.Running, $"HOLD  {MathF.Floor(avg * 100f):0}%", avg);
+    }
+}
+
+public sealed record LockdownParams
+{
+    /// <summary>Vent sockets in arena units (Issue 17 moves them to arena layouts); the first N are used.</summary>
+    public required float[][] Sockets { get; init; }
+    /// <summary>Vents by run player count (1 value or 4): Q-097, +1 at 3P+.</summary>
+    public required int[] Vents { get; init; }
+    /// <summary>Max HP per base vent at 1P; the total (× base count × hpMultiplier[N]) splits evenly over the vents.</summary>
+    public required float VentHp { get; init; }
+    public float[] HpMultiplier { get; init; } = [1f, 1.6f, 2.1f, 2.6f];
+    public required string VentEnemy { get; init; }
+    /// <summary>Spawns scale by <c>floor + (1 − floor) × open / total</c>.</summary>
+    public float OutputFloor { get; init; } = 0.4f;
+    /// <summary>A vent with a player this close passes its spawns to the other open vents.</summary>
+    public float QuietRadius { get; init; } = 4f;
+}
+
+/// <summary>
+/// <c>objective/lockdown</c> (M3 Issue 7; m3-wave-types.md): shut every vent by damaging it. The wave's spawns come out of the
+/// open vents, easing as vents shut; a camped vent passes its share to the others. Vents are objective targets
+/// (interactions.md §11.2).
+/// </summary>
+public sealed class LockdownObjective : ObjectiveType<LockdownParams>, IObjectiveDirector
+{
+    public override string Id => "objective/lockdown";
+
+    protected override void Validate(LockdownParams p, ParamValidation v)
+    {
+        if (p.Vents.Length is not (1 or 4) || Array.Exists(p.Vents, n => n < 1)) v.Error("vents", "1 value or 4, each >= 1");
+        if (Array.Exists(p.Sockets, s => s.Length != 2)) v.Error("sockets", "each socket is [x, y]");
+        foreach (int n in p.Vents) if (n > p.Sockets.Length) v.Error("vents", $"{n} vents but only {p.Sockets.Length} sockets");
+        if (!(p.VentHp > 0f)) v.Error("ventHp", "must be > 0");
+        if (p.HpMultiplier.Length != 4) v.Error("hpMultiplier", "needs 4 values (1-4 players)");
+        if (!v.HasId(p.VentEnemy)) v.Error("ventEnemy", $"unknown enemy '{p.VentEnemy}'");
+        if (p.OutputFloor is < 0f or > 1f) v.Error("outputFloor", "must be 0-1");
+    }
+
+    public void Tick(object parameters, ref ObjectiveState s, IObjectiveWorld w)
+    {
+        var p = (LockdownParams)parameters;
+        int total = HuntObjective.Count(p.Vents, w.PlayerCount);
+        if (s.Spawned == 0)
+        {
+            float hpEach = p.VentHp * p.Vents[0] * p.HpMultiplier[Math.Clamp(w.PlayerCount, 1, 4) - 1] / total;
+            for (int i = 0; i < total; i++) w.SpawnObjective(p.VentEnemy, p.Sockets[i][0], p.Sockets[i][1], hpEach);
+            s.Spawned = total;
+        }
+        var open = new System.Collections.Generic.List<(float, float)>();
+        var quiet = new System.Collections.Generic.List<(float, float)>();
+        for (int i = 0; i < total; i++)
+        {
+            if (!w.IsUp(w.MarkedId(i))) continue;
+            (float x, float y) = (p.Sockets[i][0], p.Sockets[i][1]);
+            if (w.PlayerNear(x, y, p.QuietRadius)) quiet.Add((x, y)); else open.Add((x, y));
+        }
+        int up = open.Count + quiet.Count;
+        if (open.Count == 0) open = quiet; // every open vent camped: they all keep spawning
+        w.SetSpawns(open, p.OutputFloor + (1f - p.OutputFloor) * up / total);
+    }
+
+    protected override ObjectiveResult Evaluate(LockdownParams p, in ObjectiveContext ctx)
+    {
+        int total = HuntObjective.Count(p.Vents, ctx.PlayerCount);
+        if (ctx.State.Spawned > 0 && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, "All vents shut", 1f);
+        int open = ctx.State.Spawned == 0 ? total : ctx.MarkedAlive;
+        return new(ObjectiveStatus.Running, $"LOCKDOWN  {open} / {total} vents open", (total - open) / (float)total);
     }
 }

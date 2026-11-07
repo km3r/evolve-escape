@@ -849,7 +849,7 @@ public sealed partial class World
     {
         if (!_enemyIndexById.TryGetValue(enemyId, out int index)) return false;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
-        if (e.Dead) return false;
+        if (e.Dead || IsObjectiveTarget(e)) return false; // vents have no status slots (interactions.md §11.2)
 
         StatusDef def = _content.Statuses[s];
         // §4.8: an application that completes a pair fires that reaction instead of adding stacks.
@@ -1863,21 +1863,27 @@ public sealed partial class World
 
     private int NearestEnemy(float x, float y, float range)
     {
-        float best = range * range;
-        int found = -1;
+        // Objective targets (vents) are a strict fallback: only when no enemy is in range (interactions.md §11.2).
+        float best = range * range, bestObjective = range * range;
+        int found = -1, objective = -1;
         for (int i = 0; i < _enemies.Count; i++)
         {
             EnemyState e = _enemies[i];
             if (e.Dead) continue;
             float dx = e.X - x, dy = e.Y - y;
             float d2 = dx * dx + dy * dy;
-            if (d2 < best && _arena.ShotClear(x, y, e.X, e.Y)) // a valid target is one you can hit
+            if (!_arena.ShotClear(x, y, e.X, e.Y)) continue; // a valid target is one you can hit
+            if (IsObjectiveTarget(e))
+            {
+                if (d2 < bestObjective) { bestObjective = d2; objective = i; }
+            }
+            else if (d2 < best)
             {
                 best = d2;
                 found = i;
             }
         }
-        return found;
+        return found >= 0 ? found : objective;
     }
 
     private void UpdateProjectiles()
@@ -1921,6 +1927,15 @@ public sealed partial class World
         _lastHit[owner] = hit;
         _lastHitWeapon[owner] = weaponIndex;
 
+        if (IsObjectiveTarget(e))
+        {
+            // A vent (interactions.md §11.2): damage only; no on-hit, no status, no credit. A hand-aimed hit still sets the focus.
+            e.Hp -= hit.Final;
+            _events.Add(new SimEvent(SimEventType.Hit, owner, e.Id, x, y, hit.Final, weaponIndex));
+            if (aimed) SetFocus(owner, e.Id);
+            if (e.Hp <= 0f) ShutObjective(ref e);
+            return hit.Final;
+        }
         float toHp = AbsorbShield(ref e, hit.Final);
         if (toHp < hit.Final)
         {
@@ -1997,7 +2012,7 @@ public sealed partial class World
             {
                 if (e.Dead) continue;
                 float dx = e.X - m.X, dy = e.Y - m.Y;
-                if (dx * dx + dy * dy <= m.TriggerRadius * m.TriggerRadius) triggered = true;
+                if (dx * dx + dy * dy <= m.TriggerRadius * m.TriggerRadius && !IsObjectiveTarget(e)) triggered = true; // proximity reads enemies
             }
             if (!triggered) continue;
             _mines.RemoveAt(i);
@@ -2332,9 +2347,18 @@ public sealed partial class World
     }
 
     /// <summary>An enemy dies: Kill event for the credited player, then on-kill and on-death at the cause's depth + 1.</summary>
+    /// <summary>An objective target breaks (a vent shuts): gone, with no credit, rewards or death effects.</summary>
+    private void ShutObjective(ref EnemyState e)
+    {
+        if (e.Dead) return;
+        e.Dead = true;
+        _events.Add(new SimEvent(SimEventType.Kill, -1, e.Id, e.X, e.Y, 0f, -1));
+    }
+
     private void Kill(ref EnemyState e, int credit, int weapon, in EffectEvent cause)
     {
         if (e.Dead) return;
+        if (IsObjectiveTarget(e)) { ShutObjective(ref e); return; } // follow-ups, zones, DoTs: still no credit
         bool frozenAtDeath = FrozenOrFrosted(e); // Shard Spine: frozen when the killing damage resolved
         e.Dead = true;
         // Death effects from behaviours (a Bloater's burst), before the enemy leaves the list.
@@ -2455,7 +2479,7 @@ public sealed partial class World
     {
         float t = (_waveTicks - _wave!.Def.Spawns.StartDelaySeconds * SimConstants.TickRate) / (b.Seconds * SimConstants.TickRate);
         if (t <= 0f) return 0f;
-        if (t >= 1f) return b.Threat * b.PlayerMultiplier[Setup.PlayerCount - 1] * (b.Sustain ? t : 1f) * SoftLimitSpawnScale; // sustained: keeps growing
+        if (t >= 1f) return b.Threat * b.PlayerMultiplier[Setup.PlayerCount - 1] * (b.Sustain ? t : 1f) * SoftLimitSpawnScale * _objSpawnScale; // sustained: keeps growing
         float pos = t * (b.Curve.Length - 1);
         int i = (int)pos;
         float share = b.Curve[i] + (b.Curve[i + 1] - b.Curve[i]) * (pos - i);
@@ -2499,7 +2523,9 @@ public sealed partial class World
                 break;
             }
             ref Pcg32 placement = ref Rng.System(RngSystem.Spawns);
-            (float x, float y) = EdgeSpawnPoint(ref placement, wave.Def.Spawns.MinPlayerDistance);
+            (float x, float y) = _objSpawnPoints.Count > 0
+                ? VentSpawnPoint(ref placement) // Lockdown: out of the open vents
+                : EdgeSpawnPoint(ref placement, wave.Def.Spawns.MinPlayerDistance);
             QueueSpawn(e, el, x, y, b.EnemyHpMultiplier[n], wave.Def.Spawns.SpawnMarkerTicks);
             _threatSpent += c;
             _pendingPurchase = null;

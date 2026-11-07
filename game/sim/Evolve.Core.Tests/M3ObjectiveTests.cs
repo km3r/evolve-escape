@@ -217,3 +217,83 @@ public class HoldBotTests
         Assert.True(w.Wave!.Value.ElapsedTicks < 100 * SimConstants.TickRate, $"took {w.Wave!.Value.ElapsedTicks / 60} s");
     }
 }
+
+/// <summary>M3 Issue 7: Lockdown and vents as objective targets (interactions.md §11.2).</summary>
+public class LockdownTests
+{
+    private static readonly PlayerCommand[] Idle = new PlayerCommand[SimConstants.MaxPlayers];
+
+    private static World LockdownWave(int players, string weapon = "weapon/security-smg")
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = players, Wave = "wave/cellblock-lockdown", Seed = 9,
+                                                         PlayerWeapons = Enumerable.Repeat(weapon, players).ToArray() });
+        for (int p = 0; p < players; p++) w.SetGodMode(p, true);
+        w.Step(Idle);
+        return w;
+    }
+
+    private static EnemyState E(World w, int id) => w.Enemies.ToArray().First(e => e.Id == id);
+
+    [Theory]
+    [InlineData(1, 3)]
+    [InlineData(3, 4)]
+    public void Vents_Spawn_ByPlayerCount_WithTheTotalHpSplit(int players, int vents)
+    {
+        World w = LockdownWave(players);
+        Assert.Equal(vents, w.MarkedTargets.Count);
+        float total = w.MarkedTargets.Sum(id => E(w, id).MaxHp);
+        Assert.Equal(400f * 3 * new[] { 1f, 1.6f, 2.1f, 2.6f }[players - 1], total, 0);
+    }
+
+    [Fact]
+    public void AVent_TakesDamageOnly_NoStatus_NoCredit_NoRewards()
+    {
+        World w = LockdownWave(1);
+        int vent = w.MarkedTargets[0];
+        Assert.False(w.ApplyStatus(vent, "status/burn", 0, 3));
+        int xp = (int)w.Xp(0), money = w.Currency(0);
+        Assert.True(w.KillEnemy(vent, 0));
+        w.Step(Idle);
+        Assert.Equal(money, w.Currency(0));
+        Assert.Equal(xp, (int)w.Xp(0));
+        Assert.Empty(w.Pickups.ToArray());
+        Assert.Equal(2, w.MarkedTargets.Count(id => w.Enemies.ToArray().Any(e => e.Id == id && !e.Dead)));
+    }
+
+    [Fact]
+    public void ShuttingEveryVent_EndsTheWave()
+    {
+        World w = LockdownWave(1);
+        foreach (int id in w.MarkedTargets.ToArray()) w.KillEnemy(id, 0);
+        w.Step(Idle);
+        Assert.Equal(Encounters.ObjectiveStatus.Success, w.Wave!.Value.Status);
+    }
+
+    [Fact]
+    public void AutoWeapons_PickAVent_OnlyWhenNoEnemyIsInRange()
+    {
+        World w = LockdownWave(1);
+        (float x, float y) = w.Position(0);
+        int vent = w.MarkedTargets[0];
+        EnemyState v = E(w, vent);
+        w.SetPlayerPosition(0, v.X + 3f, v.Y);
+        int crawler = w.SpawnEnemy("enemy/crawler", v.X + 9f, v.Y);
+        float ventHp = E(w, vent).Hp;
+        for (int t = 0; t < 40; t++) w.Step(Idle);
+        Assert.Equal(ventHp, E(w, vent).Hp); // the crawler in range wins
+    }
+
+    [Fact]
+    public void Bots_ShutTheVents_BeforeTheHardLimit()
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = 1, Wave = "wave/cellblock-lockdown", Seed = 9, PlayerWeapons = ["weapon/railgun"] });
+        w.SetGodMode(0, true);
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        for (int t = 0; t < 110 * SimConstants.TickRate && w.Wave!.Value.Status == Encounters.ObjectiveStatus.Running; t++)
+        {
+            Bots.BotInput.Fill(w, commands);
+            w.Step(commands);
+        }
+        Assert.Equal(Encounters.ObjectiveStatus.Success, w.Wave!.Value.Status);
+    }
+}
