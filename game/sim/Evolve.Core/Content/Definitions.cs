@@ -849,8 +849,9 @@ public sealed record WaveBudgetDef
 public sealed record SoftLimitRulesDef
 {
     public float StepSeconds { get; init; } = 10f;
-    public float CurrencyStep { get; init; } = 0.1f;
-    public float CurrencyFloor { get; init; } = 0.5f;
+    /// <summary>Q-091 (user): rewards never shrink, so the base data sets 0; the knob stays for modes that want it.</summary>
+    public float CurrencyStep { get; init; } = 0f;
+    public float CurrencyFloor { get; init; } = 1f;
     public float SpawnStep { get; init; } = 0.1f;
     public float SpawnCap { get; init; } = 0.3f;
     /// <summary>Shrink XP per kill the same way (TBD in the M3 review: wave-types recommends no).</summary>

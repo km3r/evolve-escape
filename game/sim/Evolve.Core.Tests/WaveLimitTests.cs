@@ -31,31 +31,9 @@ public class WaveLimitTests
     private static ContentSet _content = null!;
 
     [Fact]
-    public void PastTheSoftLimit_RewardsShrinkStepByStep_ToTheFloor()
+    public void PastTheSoftLimit_RewardsDontShrink_ButSpawnsRamp()
     {
-        RunSession s = Session();
-        World w = s.World;
-        s.Console("god on");
-        Assert.Equal(1f, w.WaveRewardScale, 3);
-        while (w.WaveSoftLimitTicksLeft > 0) s.Step(Idle);
-        s.Step(Idle);
-        Assert.Equal(0.9f, w.WaveRewardScale, 3); // first step at the limit
-        for (int t = 0; t < 10 * SimConstants.TickRate && w.Wave!.Value.Status == Encounters.ObjectiveStatus.Running; t++) s.Step(Idle);
-        Assert.True(w.WaveTimedOut); // the hard limit (6 s) comes before the floor here
-    }
-
-    [Fact]
-    public void RewardScale_FloorsAtTheConfiguredMinimum()
-    {
-        SoftLimitRulesDef r = TestContent.Base.Progression.SoftLimit;
-        Assert.Equal(0.5f, r.CurrencyFloor, 3);
-        // 1 − 0.1 × steps never goes below the floor
-        Assert.Equal(0.5f, MathF.Max(r.CurrencyFloor, 1f - r.CurrencyStep * 9), 3);
-    }
-
-    [Fact]
-    public void CurrencyPerKill_FollowsTheRewardScale()
-    {
+        // Q-091 (user): "Xp/ money shouldn't shrink". The soft limit only ramps spawns.
         RunSession s = Session();
         World w = s.World;
         s.Console("god on");
@@ -66,11 +44,20 @@ public class WaveLimitTests
             return w.Pickups.ToArray().Sum(k => k.Amount) - before;
         }
         int full = Drop() + Drop() + Drop() + Drop();
+        float targetBefore = w.WaveThreatTarget;
         while (w.WaveSoftLimitTicksLeft > 0) s.Step(Idle);
-        s.Step(Idle); // the first step: −10%
-        Assert.Equal(0.9f, w.WaveRewardScale, 3);
-        int reduced = Drop() + Drop() + Drop() + Drop();
-        Assert.InRange(reduced, (int)(full * 0.9f) - 1, (int)(full * 0.9f) + 1);
+        s.Step(Idle);
+        Assert.Equal(1f, w.WaveRewardScale, 3);
+        Assert.Equal(full, Drop() + Drop() + Drop() + Drop());
+        Assert.True(w.WaveThreatTarget > targetBefore * 1.05f, "spawns ramp past the soft limit");
+    }
+
+    [Fact]
+    public void TheShrinkKnob_StillWorks_ForModesThatWantIt()
+    {
+        var r = new SoftLimitRulesDef { CurrencyStep = 0.1f, CurrencyFloor = 0.5f };
+        Assert.Equal(0.5f, MathF.Max(r.CurrencyFloor, 1f - r.CurrencyStep * 9), 3);
+        Assert.Equal(0f, TestContent.Base.Progression.SoftLimit.CurrencyStep, 3); // the base game doesn't shrink
     }
 
     [Fact]
