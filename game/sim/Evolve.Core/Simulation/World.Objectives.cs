@@ -11,6 +11,10 @@ namespace Evolve.Core.Simulation;
 public sealed partial class World
 {
     private ObjectiveState _objState;
+    private readonly List<ObjectiveZone> _objZones = [];
+
+    /// <summary>The zones the objective shows this tick (Hold), for the HUD.</summary>
+    public IReadOnlyList<ObjectiveZone> ObjectiveZones => _objZones;
     private readonly List<int> _marked = [];
     private ObjectiveWorld? _objWorldInstance;
     private ObjectiveWorld _objWorld => _objWorldInstance ??= new ObjectiveWorld(this);
@@ -36,6 +40,7 @@ public sealed partial class World
     {
         _objState = default;
         _marked.Clear();
+        _objZones.Clear();
     }
 
     /// <summary>A point inside the frame, at least <paramref name="minDistance"/> from every player (else the farthest tried).</summary>
@@ -67,6 +72,7 @@ public sealed partial class World
         StateHash.Mix(ref h, _objState.NextTick);
         StateHash.Mix(ref h, _objState.Counter);
         StateHash.Mix(ref h, _objState.Charge);
+        if (_objState.Meters != null) foreach (float m in _objState.Meters) StateHash.Mix(ref h, m);
         foreach (int id in _marked) StateHash.Mix(ref h, id);
     }
 
@@ -84,6 +90,20 @@ public sealed partial class World
             }
         }
         public int MarkedAlive => w.MarkedAlive;
+
+        public int PlayersInside(float x, float y, float radius)
+        {
+            int n = 0;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!w._active[p] || w._out[p]) continue;
+                float dx = w._x[p] - x, dy = w._y[p] - y;
+                if (dx * dx + dy * dy <= radius * radius) n++;
+            }
+            return n;
+        }
+
+        public void ShowZone(float x, float y, float radius, float fill) => w._objZones.Add(new ObjectiveZone(x, y, radius, fill));
         public ref Pcg32 Random => ref w.Rng.System(RngSystem.Encounters);
 
         public int SpawnTarget(string enemyId, float hp, float minPlayerDistance)

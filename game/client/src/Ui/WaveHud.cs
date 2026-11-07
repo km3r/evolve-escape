@@ -134,6 +134,7 @@ public sealed class WaveHud
             foreach (int p in Enumerable.Range(0, SimConstants.MaxPlayers).Where(w.IsActive).OrderBy(p => _view.PlayerPosition(p).Z))
                 InWorldBar(c, w, p);
         if (breakOpen) return; // the break panels replace the corner HUD
+        ObjectiveZonesDraw(c, w);
         if (Objective.Length > 0)
         {
             // Top centre of the window, with a 2 px shadow so it reads on any floor.
@@ -193,6 +194,30 @@ public sealed class WaveHud
         if (picks > 0) Ui.Text(c, new Vector2(r.End.X - 34, at.Y + 33), $"⇧{picks}", 22, Ui.Txt, Ui.Bold);
         // A 3 px XP line along the bottom edge (level progress; M2 Issue 3).
         c.DrawRect(new Rect2(r.Position.X + 4, r.End.Y - 3, (r.Size.X - 4) * Math.Clamp(w.Xp(p) / MathF.Max(1f, w.XpToNext(p)), 0f, 1f), 3), Ui.Txt2 with { A = 0.6f });
+    }
+
+    /// <summary>Objective zones (Hold, M3 Issue 6): a ring on the floor with a fill arc for the meter (ui-ux §11 refines it).</summary>
+    private void ObjectiveZonesDraw(UiCanvas c, World w)
+    {
+        Camera3D cam = _view.Camera;
+        foreach (Evolve.Core.Encounters.ObjectiveZone z in w.ObjectiveZones)
+        {
+            const int seg = 40;
+            var ring = new Vector2[seg + 1];
+            bool behind = false;
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i * MathF.Tau / seg;
+                var at = new Vector3(z.X + MathF.Cos(a) * z.Radius, 0.05f, -(z.Y + MathF.Sin(a) * z.Radius));
+                behind |= cam.IsPositionBehind(at);
+                ring[i] = c.ToDesign(cam.UnprojectPosition(at));
+            }
+            if (behind) continue;
+            Color full = z.Fill >= 1f ? new Color(0.45f, 1f, 0.55f, 0.9f) : new Color(1f, 1f, 1f, 0.55f);
+            c.DrawPolyline(ring, full, 3f, true);
+            int filled = (int)MathF.Round(seg * Math.Clamp(z.Fill, 0f, 1f));
+            if (filled >= 2) c.DrawPolyline(ring[..(filled + 1)], new Color(0.45f, 1f, 0.55f, 1f), 7f, true);
+        }
     }
 
     private void InWorldBar(UiCanvas c, World w, int p)

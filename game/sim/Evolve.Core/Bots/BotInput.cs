@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using Evolve.Core.Simulation;
 
@@ -56,7 +57,23 @@ public static class BotInput
             }
             else if (d < range * 0.35f) commands[p] = new PlayerCommand(-tx, -ty, aimX, aimY, 0u);
             else commands[p] = new PlayerCommand(-ty * side, tx * side, aimX, aimY, 0u); // strafe
+            HoldZone(world, p, px, py, commands);
         }
+    }
+
+    /// <summary>Hold waves (M3 Issue 6): walk to an unfilled zone (players spread across zones) and keep firing from it.</summary>
+    private static void HoldZone(World world, int p, float px, float py, Span<PlayerCommand> commands)
+    {
+        IReadOnlyList<Encounters.ObjectiveZone> zones = world.ObjectiveZones;
+        if (zones.Count == 0) return;
+        var open = new List<Encounters.ObjectiveZone>();
+        foreach (Encounters.ObjectiveZone z in zones) if (z.Fill < 1f) open.Add(z);
+        if (open.Count == 0) return;
+        Encounters.ObjectiveZone zone = open[p % open.Count];
+        float dx = zone.X - px, dy = zone.Y - py, d = MathF.Sqrt(dx * dx + dy * dy);
+        if (d <= zone.Radius * 0.6f) return; // inside: fight as usual
+        PlayerCommand c = commands[p];
+        commands[p] = new PlayerCommand(dx / d, dy / d, c.AimX, c.AimY, c.Buttons);
     }
 
     private static PlayerCommand Toward(float dx, float dy, float speed)

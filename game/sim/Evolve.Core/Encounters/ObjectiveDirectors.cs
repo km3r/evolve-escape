@@ -14,7 +14,12 @@ public struct ObjectiveState
     public int NextTick;
     public int Counter;
     public float Charge;
+    /// <summary>Per-thing meters (Hold: one per zone, 0–1). Allocated by the director on its first tick.</summary>
+    public float[]? Meters;
 }
+
+/// <summary>A zone an objective shows this tick (Hold), for the HUD: centre, radius, fill 0–1.</summary>
+public readonly record struct ObjectiveZone(float X, float Y, float Radius, float Fill);
 
 /// <summary>
 /// What a director may do to the wave (M3 Issues 5–8): spawn and mark targets, read them back. Narrow on purpose, so a
@@ -32,6 +37,10 @@ public interface IObjectiveWorld
     void SpawnNear(string enemyId, int count, int nearEnemyId, float radius);
     /// <summary>Marked targets still alive.</summary>
     int MarkedAlive { get; }
+    /// <summary>Players inside a circle who aren't out (out bodies never count).</summary>
+    int PlayersInside(float x, float y, float radius);
+    /// <summary>Show a zone this tick (the HUD draws it).</summary>
+    void ShowZone(float x, float y, float radius, float fill);
     ref Pcg32 Random { get; }
 }
 
@@ -104,5 +113,69 @@ public sealed class HuntObjective : ObjectiveType<HuntParams>, IObjectiveDirecto
         int dead = ctx.State.Spawned - ctx.MarkedAlive;
         if (ctx.State.Spawned >= total && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, "Targets down", 1f);
         return new(ObjectiveStatus.Running, $"HUNT  {dead} / {total}", dead / (float)total);
+    }
+}
+
+public sealed record HoldParams
+{
+    /// <summary>Zone centres in arena units (Issue 17 moves them to arena layouts).</summary>
+    public required float[][] Zones { get; init; }
+    /// <summary>Seconds of full-rate charge for the whole wave.</summary>
+    public float ChargeSeconds { get; init; } = 40f;
+    /// <summary>Each zone's share of the charge by player count (1 zone: [1]; 2 zones: [0.5, 0.75, 0.75, 0.75]).</summary>
+    public float[] ZoneShare { get; init; } = [1f];
+    /// <summary>Zone radius by player count (1 value or 4).</summary>
+    public float[] ZoneRadius { get; init; } = [3f, 3.5f, 4f, 4.5f];
+    /// <summary>The rate's floor share: <c>base + (1 − base) × min(k, A) / A</c> (Q-098: 0.5).</summary>
+    public float BaseShare { get; init; } = 0.5f;
+}
+
+/// <summary>
+/// <c>objective/hold</c> (M3 Issue 6; m3-wave-types.md, Q-098): stand in the zones to charge them. One meter per zone, all
+/// must fill; a full meter stays full and an empty zone holds its charge. Rate per zone with k players inside of A up:
+/// <c>base + (1 − base) × min(k, A) / A</c>. Out players never count.
+/// </summary>
+public sealed class HoldObjective : ObjectiveType<HoldParams>, IObjectiveDirector
+{
+    public override string Id => "objective/hold";
+
+    private static float Pick(float[] v, int players) => v.Length == 1 ? v[0] : v[Math.Clamp(players, 1, 4) - 1];
+
+    protected override void Validate(HoldParams p, ParamValidation v)
+    {
+        if (p.Zones.Length is < 1 or > 3 || Array.Exists(p.Zones, z => z.Length != 2)) v.Error("zones", "1-3 zones, each [x, y]");
+        if (!(p.ChargeSeconds > 0f)) v.Error("chargeSeconds", "must be > 0");
+        if (p.ZoneShare.Length is not (1 or 4) || Array.Exists(p.ZoneShare, x => !(x > 0f))) v.Error("zoneShare", "1 value or 4, each > 0");
+        if (p.ZoneRadius.Length is not (1 or 4) || Array.Exists(p.ZoneRadius, x => !(x > 0f))) v.Error("zoneRadius", "1 value or 4, each > 0");
+        if (p.BaseShare is < 0f or > 1f) v.Error("baseShare", "must be 0-1");
+    }
+
+    public void Tick(object parameters, ref ObjectiveState s, IObjectiveWorld w)
+    {
+        var p = (HoldParams)parameters;
+        s.Meters ??= new float[p.Zones.Length];
+        float r = Pick(p.ZoneRadius, w.PlayerCount);
+        int a = Math.Max(1, w.PlayersUp);
+        float perTick = 1f / (p.ChargeSeconds * Pick(p.ZoneShare, w.PlayerCount) * SimConstants.TickRate);
+        for (int i = 0; i < p.Zones.Length; i++)
+        {
+            float x = p.Zones[i][0], y = p.Zones[i][1];
+            int k = w.PlayersInside(x, y, r);
+            if (k > 0 && s.Meters[i] < 1f)
+                s.Meters[i] = MathF.Min(1f, s.Meters[i] + perTick * (p.BaseShare + (1f - p.BaseShare) * Math.Min(k, a) / a));
+            w.ShowZone(x, y, r, s.Meters[i]);
+        }
+    }
+
+    protected override ObjectiveResult Evaluate(HoldParams p, in ObjectiveContext ctx)
+    {
+        float[]? m = ctx.State.Meters;
+        if (m == null) return new(ObjectiveStatus.Running, "HOLD  0%", 0f);
+        float sum = 0f;
+        bool all = true;
+        foreach (float v in m) { sum += v; all &= v >= 1f; }
+        float avg = sum / m.Length;
+        return all ? new(ObjectiveStatus.Success, "Zones charged", 1f)
+                   : new(ObjectiveStatus.Running, $"HOLD  {MathF.Floor(avg * 100f):0}%", avg);
     }
 }

@@ -125,3 +125,95 @@ public class HuntTests
         Assert.Equal(ObjectiveStatus.Success, w.Wave!.Value.Status);
     }
 }
+
+/// <summary>M3 Issue 6: Hold (Q-098).</summary>
+public class HoldTests
+{
+    private static readonly PlayerCommand[] Idle = new PlayerCommand[SimConstants.MaxPlayers];
+
+    private static World HoldWave(int players)
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = players, Wave = "wave/cellblock-hold", Seed = 8,
+                                                         PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray() });
+        for (int p = 0; p < players; p++) w.SetGodMode(p, true);
+        return w;
+    }
+
+    [Theory]
+    [InlineData(1, 1, 1f)]      // A = 1, k = 1: 100%
+    [InlineData(2, 1, 0.75f)]   // A = 2, k = 1: 75%
+    [InlineData(4, 1, 0.625f)]  // A = 4, k = 1: 63%
+    [InlineData(4, 4, 1f)]      // everyone inside: 100%
+    public void ChargeRate_FollowsTheShareRule(int players, int inside, float rate)
+    {
+        World w = HoldWave(players);
+        for (int p = 0; p < players; p++) w.SetPlayerPosition(p, p < inside ? -8.5f : 0f, p < inside ? 0f : 9f);
+        w.Step(Idle);
+        float perSecond = 0f;
+        for (int t = 0; t < SimConstants.TickRate; t++)
+        {
+            for (int p = 0; p < players; p++) w.SetPlayerPosition(p, p < inside ? -8.5f : 0f, p < inside ? 0f : 9f);
+            w.Step(Idle);
+        }
+        perSecond = w.ObjectiveZones[0].Fill;
+        float share = players == 1 ? 0.5f : 0.75f;
+        Assert.Equal(rate / (40f * share), perSecond, 2);
+        Assert.Equal(0f, w.ObjectiveZones[1].Fill, 3); // the empty zone holds at 0
+    }
+
+    [Fact]
+    public void AnOutPlayer_NeverCharges_AndAZoneHoldsItsChargeWhenLeft()
+    {
+        World w = HoldWave(2);
+        w.SetPlayerPosition(0, -8.5f, 0f);
+        w.SetPlayerPosition(1, 0f, 9f);
+        for (int t = 0; t < 60; t++) { w.SetPlayerPosition(0, -8.5f, 0f); w.Step(Idle); }
+        float held = w.ObjectiveZones[0].Fill;
+        Assert.True(held > 0f);
+        w.SetPlayerPosition(0, 0f, -9f);
+        for (int t = 0; t < 60; t++) w.Step(Idle);
+        Assert.Equal(held, w.ObjectiveZones[0].Fill, 4); // no decay
+        w.SetPlayerPosition(1, -8.5f, 0f);
+        w.SetPlayerOut(1, true);
+        for (int t = 0; t < 60; t++) { w.SetPlayerPosition(1, -8.5f, 0f); w.Step(Idle); }
+        Assert.Equal(held, w.ObjectiveZones[0].Fill, 4); // an out body doesn't charge
+    }
+
+    [Fact]
+    public void TheWaveEnds_WhenEveryMeterIsFull()
+    {
+        World w = HoldWave(1);
+        w.Step(Idle); // zones show from the first tick
+        for (int side = 0; side < 2; side++)
+        {
+            float x = side == 0 ? -8.5f : 8.5f;
+            for (int t = 0; t < 21 * SimConstants.TickRate && w.ObjectiveZones.Count > side && w.ObjectiveZones[side].Fill < 1f; t++)
+            {
+                w.SetPlayerPosition(0, x, 0f);
+                w.Step(Idle);
+            }
+        }
+        Assert.Equal(Encounters.ObjectiveStatus.Success, w.Wave!.Value.Status);
+    }
+}
+
+public class HoldBotTests
+{
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void Bots_ChargeTheZones_BeforeTheHardLimit(int players)
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = players, Wave = "wave/cellblock-hold", Seed = 8,
+                                                         PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray() });
+        for (int p = 0; p < players; p++) w.SetGodMode(p, true);
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        for (int t = 0; t < 110 * SimConstants.TickRate && w.Wave!.Value.Status == Encounters.ObjectiveStatus.Running; t++)
+        {
+            Bots.BotInput.Fill(w, commands);
+            w.Step(commands);
+        }
+        Assert.Equal(Encounters.ObjectiveStatus.Success, w.Wave!.Value.Status);
+        Assert.True(w.Wave!.Value.ElapsedTicks < 100 * SimConstants.TickRate, $"took {w.Wave!.Value.ElapsedTicks / 60} s");
+    }
+}
