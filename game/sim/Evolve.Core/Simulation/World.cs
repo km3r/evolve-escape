@@ -144,7 +144,8 @@ public struct EnemyBulletState
 }
 
 /// <summary>The running wave as the HUD and tools see it.</summary>
-public readonly record struct WaveView(string Id, string Type, ObjectiveStatus Status, string Text, int ElapsedTicks, int Kills, int Spawned);
+public readonly record struct WaveView(string Id, string Type, ObjectiveStatus Status, string Text, int ElapsedTicks, int Kills, int Spawned,
+                                       float Progress = -1f);
 
 /// <summary>Trigger tags the engine raises itself. Content reacts to them through effects (<c>"on": "trigger:on-hit"</c>).</summary>
 public static class Triggers
@@ -344,7 +345,7 @@ public sealed partial class World
 
     /// <summary>The wave, or null when the setup has none.</summary>
     public WaveView? Wave => _wave == null ? null
-        : new WaveView(_wave.Def.Id, _wave.Type.Id, _waveResult.Status, _waveResult.Text, _waveTicks, _waveKills, _waveSpawned);
+        : new WaveView(_wave.Def.Id, _wave.Type.Id, _waveResult.Status, _waveResult.Text, _waveTicks, _waveKills, _waveSpawned, _waveResult.Progress);
 
     /// <summary>God mode (debug console). Players take no damage yet in M0; the combat world (M1) respects this flag.</summary>
     public bool IsGod(int slot) => _god[slot];
@@ -2447,7 +2448,7 @@ public sealed partial class World
     {
         float t = (_waveTicks - _wave!.Def.Spawns.StartDelaySeconds * SimConstants.TickRate) / (b.Seconds * SimConstants.TickRate);
         if (t <= 0f) return 0f;
-        if (t >= 1f) return b.Threat * b.PlayerMultiplier[Setup.PlayerCount - 1];
+        if (t >= 1f) return b.Threat * b.PlayerMultiplier[Setup.PlayerCount - 1] * (b.Sustain ? t : 1f); // sustained: keeps growing
         float pos = t * (b.Curve.Length - 1);
         int i = (int)pos;
         float share = b.Curve[i] + (b.Curve[i + 1] - b.Curve[i]) * (pos - i);

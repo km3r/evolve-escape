@@ -1,0 +1,83 @@
+{
+  "id": "wave/cellblock-purge",
+  "display": "Purge: Cellblock A",
+  "notes": "M3 Issue 3: a placeholder Purge wave (kill quota by player count) until the approved Issue 1 numbers land (Issue 17). The budget is sustained so spawns never run out before the quota.",
+  "type": "wave-type/purge",
+  "params": {
+    "quota": [
+      45,
+      72,
+      95,
+      117
+    ]
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/lunger",
+      "enemy/guard",
+      "enemy/bloater",
+      "enemy/brute",
+      "enemy/sentry",
+      "enemy/shield-projector",
+      "enemy/sniper-drone"
+    ],
+    "poolWeights": [
+      10,
+      3,
+      3,
+      2,
+      1,
+      1,
+      1,
+      1
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "budget": {
+      "threat": 120,
+      "seconds": 40,
+      "curve": [
+        0,
+        0.03,
+        0.08,
+        0.15,
+        0.24,
+        0.35,
+        0.48,
+        0.63,
+        0.79,
+        0.92,
+        1.0
+      ],
+      "playerMultiplier": [
+        1.0,
+        1.6,
+        2.1,
+        2.6
+      ],
+      "maxAlive": [
+        120,
+        160,
+        200,
+        240
+      ],
+      "enemyHpMultiplier": [
+        1.0,
+        1.1,
+        1.2,
+        1.3
+      ],
+      "eliteChance": 0.04,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3,
+      "sustain": true
+    }
+  }
+}

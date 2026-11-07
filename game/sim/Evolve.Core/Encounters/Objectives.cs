@@ -18,8 +18,9 @@ public readonly record struct ObjectiveContext(
     public float ElapsedSeconds => ElapsedTicks / (float)SimConstants.TickRate;
 }
 
-/// <summary>The objective's verdict this tick, plus the line shown at the top of the screen.</summary>
-public readonly record struct ObjectiveResult(ObjectiveStatus Status, string Text);
+/// <summary>The objective's verdict this tick, the line shown at the top of the screen, and its progress (0–1, or −1 for
+/// none) for the HUD bar.</summary>
+public readonly record struct ObjectiveResult(ObjectiveStatus Status, string Text, float Progress = -1f);
 
 /// <summary>
 /// A wave type's objective (ADR-0003 §5: <c>IObjectiveType</c>), registered by ID and referenced from
@@ -70,7 +71,37 @@ public sealed class SurviveObjective : ObjectiveType<SurviveParams>
     {
         float left = p.Seconds - ctx.ElapsedSeconds;
         return left <= 0f
-            ? new(ObjectiveStatus.Success, "Survived")
-            : new(ObjectiveStatus.Running, $"SURVIVE  {MathF.Ceiling(left):0}s");
+            ? new(ObjectiveStatus.Success, "Survived", 1f)
+            : new(ObjectiveStatus.Running, $"SURVIVE  {MathF.Ceiling(left):0}s", Math.Clamp(ctx.ElapsedSeconds / p.Seconds, 0f, 1f));
+    }
+}
+
+public sealed record PurgeParams
+{
+    /// <summary>Kills needed, by the run's player count (1 value = every count, or 4 values for 1–4P).</summary>
+    public required int[] Quota { get; init; }
+}
+
+/// <summary><c>objective/purge</c> (M3 Issue 3): kill a quota, scaled by the run's player count (Q-053: never the alive count).</summary>
+public sealed class PurgeObjective : ObjectiveType<PurgeParams>
+{
+    public override string Id => "objective/purge";
+
+    protected override void Validate(PurgeParams p, ParamValidation v)
+    {
+        if (p.Quota.Length is not (1 or 4)) v.Error("quota", "needs 1 value or 4 (1–4 players)");
+        foreach (int q in p.Quota)
+            if (q < 1) v.Error("quota", "every quota must be >= 1");
+    }
+
+    public static int QuotaFor(PurgeParams p, int playerCount) =>
+        p.Quota.Length == 1 ? p.Quota[0] : p.Quota[Math.Clamp(playerCount, 1, 4) - 1];
+
+    protected override ObjectiveResult Evaluate(PurgeParams p, in ObjectiveContext ctx)
+    {
+        int need = QuotaFor(p, ctx.PlayerCount);
+        return ctx.Kills >= need
+            ? new(ObjectiveStatus.Success, "Purged", 1f)
+            : new(ObjectiveStatus.Running, $"PURGE  {ctx.Kills} / {need}", ctx.Kills / (float)need);
     }
 }

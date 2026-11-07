@@ -5,7 +5,7 @@
   "arena": "arena/cellblock-a",
   "slots": [
     { "wave": "wave/cellblock-survive" },
-    { "wave": "wave/cellblock-survive" },
+    { "wave": "wave/cellblock-purge" },
     { "branches": [ { "wave": "wave/cellblock-survive" }, { "wave": "wave/cellblock-survive" } ] },
     { "wave": "wave/cellblock-survive", "role": "mini-boss" },
     { "wave": "wave/cellblock-survive" },

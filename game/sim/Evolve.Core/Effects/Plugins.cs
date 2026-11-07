@@ -243,6 +243,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.GrantCurrencyVerb());
         registry.AddVerb(new Verbs.BounceHitVerb());
         registry.AddObjective(new SurviveObjective());
+        registry.AddObjective(new PurgeObjective());
         registry.AddStatusLogic(new FreezeLogic());
         registry.AddStatusLogic(new ChainLogic());
         registry.AddBehaviour(new Enemies.ChaseBehaviour());

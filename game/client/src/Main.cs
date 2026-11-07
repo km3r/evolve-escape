@@ -244,6 +244,7 @@ public partial class Main : Node3D
         _hud.Visible = !breakOpen;
         _objective.Visible = false; // drawn by the HUD now (window-centred, scaled)
         _panels.Objective = _objective.Text;
+        _panels.ObjectiveProgress = _session?.World is World pw && !pw.InBreak && pw.Wave is WaveView pv ? pv.Progress : -1f;
         _panels.Visible = !breakOpen;
         MaybeScreenshot();
 

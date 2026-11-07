@@ -35,6 +35,9 @@ public sealed class WaveHud
     /// <summary>Top centre: wave number, type and timer (set by the client each frame; "" hides it).</summary>
     public string Objective { get; set; } = "";
 
+    /// <summary>The objective's progress 0–1 for the bar under it (−1 hides the bar).</summary>
+    public float ObjectiveProgress { get; set; } = -1f;
+
     /// <summary>Setting "Build strip": Auto (1P on, 2P+ off) / On / Off.</summary>
     public bool? BuildStrip { get; set; }
 
@@ -138,6 +141,13 @@ public sealed class WaveHud
             var op = new Vector2((c.DesignSize.X - ow) / 2, MathF.Round(c.DesignSize.Y * 0.05f));
             Ui.Text(c, op + new Vector2(0, 2), Objective, 26, new Color(0, 0, 0, 0.8f), Ui.Bold);
             Ui.Text(c, op, Objective, 26, Ui.Txt, Ui.Bold);
+            if (ObjectiveProgress >= 0f)
+            {
+                // A thin progress bar under the line (M3 Issue 3; ui-ux §11 refines it).
+                float bw = MathF.Max(ow, 220f), bx = (c.DesignSize.X - bw) / 2, by = op.Y + 36;
+                c.DrawRect(new Rect2(bx, by, bw, 6), new Color(0, 0, 0, 0.6f));
+                c.DrawRect(new Rect2(bx, by, bw * Math.Clamp(ObjectiveProgress, 0f, 1f), 6), Ui.Txt);
+            }
         }
         int n = w.Setup.PlayerCount;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)

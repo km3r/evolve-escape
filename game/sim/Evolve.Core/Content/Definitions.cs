@@ -819,6 +819,9 @@ public sealed record WaveBudgetDef
     public float EliteChance { get; init; } = 0.04f;
     public float[] EliteChanceMultiplier { get; init; } = [1f, 1.15f, 1.3f, 1.45f];
     public float EliteThreatMultiplier { get; init; } = 3f;
+    /// <summary>Past <see cref="Seconds"/> the budget keeps growing at its average rate (untimed waves like Purge, which must
+    /// never run out of enemies before the goal). False = it stops at the total.</summary>
+    public bool Sustain { get; init; }
 }
 
 // ---------------------------------------------------------------- progression (M2 Issue 3)

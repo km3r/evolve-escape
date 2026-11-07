@@ -25,6 +25,7 @@ public class ContractTests
         ["verb/buff"] = "{\"stat\":\"stat/armor\",\"value\":3,\"frames\":180,\"maxStacks\":3,\"key\":\"mutation/x\"}",
         ["verb/test-resonate"] = "{\"status\":\"status/resonance\",\"stat\":\"stat/sonic-power\"}",
         ["objective/survive"] = "{\"seconds\":30}",
+        ["objective/purge"] = "{\"quota\":[40,64,84,104]}",
         ["objective/test-cull"] = "{\"kills\":5}",
         ["status-logic/freeze"] = "{\"threshold\":5,\"freezeSeconds\":1.5,\"resist\":{\"enemy:boss\":0}}",
         ["status-logic/chain"] = "{\"radius\":3,\"damageShare\":0.3}",

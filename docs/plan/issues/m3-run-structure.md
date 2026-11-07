@@ -15,7 +15,7 @@ Order = dependency order. M3 is solo, but every system works for 1–4 slots (bo
 |---|---|---|---|---|
 | 1 | M3 content specs + M3 QA plan | HITL | — | Not started |
 | 2 | Biome run structure | AFK | — | **Done** 2026-11-06 (`biomes/` kind: `slots` of a fixed `wave` or `branches` (wave + reward), optional `role` (`mini-boss`, `boss`); runs list `waves` (M2, flat) or `biomes`; the world plays a slot list, choice slots play branch 0 until Issue 9; `RunView` adds biome, slot-in-biome and role; `SlotAt`/`WaveIdAt`; HUD "CONTAINMENT 4/7 · MINI-BOSS", break "next: …"; `run/biome-1` with a placeholder Containment (7 Cellblock Survive slots); golden updated (chosen branches hashed)) |
-| 3 | Objective HUD + Purge | AFK | — | Not started |
+| 3 | Objective HUD + Purge | AFK | — | **Done** 2026-11-06 (`ObjectiveResult`/`WaveView` carry a 0–1 progress; the HUD draws a bar under the objective line (ui-ux §11 refines the look); `objective/purge` with `quota` (1 value or 4 by run player count), contract-tested; `wave-type/purge`; budgets take `sustain` so untimed waves never run out of enemies; placeholder `wave/cellblock-purge` as Containment W2; numbers wait on `m3-wave-types.md` approval) |
 | 4 | Soft and hard limits | AFK | 3 | Not started |
 | 5 | Hunt | AFK | 3, 4 | Not started |
 | 6 | Hold | AFK | 3, 4 | Not started |
