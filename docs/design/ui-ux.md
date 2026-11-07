@@ -2,7 +2,7 @@
 
 Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-06
 
-> **M3 addition (2026-11-06): §11–§17 are `Proposed`** (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
+> **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -622,7 +622,7 @@ Needed: `PreviewWeapon(player, offer)` → behaviour summary, **DPS estimate** (
 Filed as 2026-11-06 Review notes in `docs/art/style-guide.md`: (first note) Taunt Gland aura, Targeting Eye focus, Brittle, Frost Treads and Rot Grinder patches, Shard Spine shards, which part of a two-part hybrid is firing; (second note, user direction) **body-slot icons** (§2), **weapon readiness on the model** incl. hybrid hand parts (§4), the **in-world HP bar** look, and select assets (roster tiles, locked silhouette, turntable, role icons). UI side: Brittle gets a pip on elites/bosses; nothing else adds HUD.
 
 ---
-# M3 additions (Proposed 2026-11-06; revised to Q-091–Q-094 and Q-100 the same day)
+# M3 additions (Approved by the user 2026-11-07; revised to Q-091–Q-094 and Q-100 on 2026-11-06)
 Sources: `core-loop.md` (wave types, choice points, wave-end order), `levels-and-bosses.md` (frame, layouts), `difficulty.md` (second wind), `content/waves/m3-wave-types.md` (limits, quick-clear bonus), `content/bosses/warden-unit.md` and `lockdown-ai.md` (hard limits, withdraw), `content/branch-rewards.md` (rewards, fail rules), and the user's Q-091–Q-100. Text and numbers in examples are placeholders that come from data. **The UI shows sim values and never restates numbers.**
 
 **Wave-type glyphs** (placeholders; art draws them, never a player shape, element pictogram or weapon badge): Survive ⧗ hourglass · Purge ✕ tally · Hunt ⊛ target chevron · Hold ⬡ zone · Lockdown ▦ vent grille · Escape ⇥ exit · Mini-boss / Boss ♜ (crown on the mini-boss). Branch-reward glyphs: Normal — · Extra money ◎+ · Extra XP ⇧+ · Bonus item ▣ · Special shop ★◎ · Exchange ⇄. All come from the wave-type and branch-reward registries (`icon`, `displayName`, `hudGoal`, `howTo`, `cardText`), so a new type or reward needs no UI code (rule 9).

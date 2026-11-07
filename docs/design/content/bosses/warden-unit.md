@@ -1,6 +1,6 @@
 # Boss: Warden Unit
 
-Status: Proposed · Owner: level-boss-designer · Last updated: 2026-11-06
+Status: Approved (user, 2026-11-07) · Owner: level-boss-designer · Last updated: 2026-11-07
 
 Biome 1 mini-boss, a fixed slot right after W3 (`levels-and-bosses.md`, Q-037). Units: 1 u = 1 m, frames at 60 fps (`combat-and-controls.md`). Numbers here are ranges; data holds the values (ADR-0003). Damage values are combat-designer's to tune; this spec gives only tiers: **light** 6–10, **medium** 12–18, **heavy** 20–30 (for scale, a Guard round is 6 and a Brute sweep is 25).
 

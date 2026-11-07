@@ -1,6 +1,6 @@
 # M3 wave types: goals, budgets, limits, co-op scaling
 
-Status: Proposed · Owner: difficulty-designer · Last updated: 2026-11-06
+Status: Approved (user, 2026-11-07) · Owner: difficulty-designer · Last updated: 2026-11-07
 
 M3 Issue 1. Parameters for **Survive, Purge, Hunt, Hold, Lockdown, Escape**, the soft and hard limits, the quick-clear bonus, 1–4P rules and the Biome 1 pacing. Intent and ranges only; values go in `waves/*.json`, `registries/wave-types.json` and `registries/progression.json` (rule 6). Layout rules (zones, vents, the exit pad) belong to `levels-and-bosses.md`; which type goes in which slot belongs to `content/biomes/containment.md` (level-boss-designer); §7 follows it.
 

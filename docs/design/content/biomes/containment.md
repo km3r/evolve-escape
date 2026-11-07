@@ -1,6 +1,6 @@
 # Biome: Containment (Biome 1)
 
-Status: Proposed · Owner: level-boss-designer · Last updated: 2026-11-06
+Status: Approved (user, 2026-11-07) · Owner: level-boss-designer · Last updated: 2026-11-07
 
 Cell blocks and security checkpoints; the first biome of the run (`levels-and-bosses.md`). Units: 1 u = 1 m, frames at 60 fps. Arena coordinates are centred on (0, 0), x to the east, y to the north. **Spawn budgets, soft and hard limits, wave timings, pool weights, elite chances and per-type counts (targets, vents) are set by difficulty** in `docs/design/content/waves/m3-wave-types.md`; this spec owns the slots, branches, arenas and layouts (digest C4). Biome time budget: ~11.7 min (`difficulty.md`).
 

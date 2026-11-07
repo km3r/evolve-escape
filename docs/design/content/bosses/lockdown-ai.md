@@ -1,6 +1,6 @@
 # Boss: Lockdown AI
 
-Status: Proposed · Owner: level-boss-designer · Last updated: 2026-11-06
+Status: Approved (user, 2026-11-07) · Owner: level-boss-designer · Last updated: 2026-11-07
 
 Biome 1 boss (slot after W5). Built from `levels-and-bosses.md` "Lockdown AI (redesign for one frame)". Units: 1 u = 1 m, frames at 60 fps. Numbers are ranges; data holds the values (ADR-0003). Damage tiers as in `warden-unit.md` (**light** 6–10, **medium** 12–18, **heavy** 20–30); combat-designer tunes the values. **Sector** = a door region of this arena (glossary); not a Hold zone, and not the `zone` damage kind.
 

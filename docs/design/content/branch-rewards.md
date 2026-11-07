@@ -1,6 +1,6 @@
 # Mechanic: Branch rewards (choice points)
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-06
+Status: Approved (user, 2026-11-07) · Owner: systems-designer · Last updated: 2026-11-07
 
 Choice-point rewards for M3 Issues 9–10 (story 27, story 61). Frame: `core-loop.md` choice points and wave-end order; Q-024, Q-025, Q-037, Q-044, Q-063. Numbers are **ranges + intent** for `balance-analyst`; data holds the values (rule 6). Wave index `w` = 1–18 over the run; choice waves are W3 and W5 of each biome = **w 3, 6, 9, 12, 15, 18**. Interactions: `interactions.md` §11.6.
 
@@ -84,7 +84,7 @@ A 2P run where one player left for good therefore never sees the Exchange again.
 |---|---|
 | Who votes | Every run player except "continue without Pn". One vote each, changeable until resolution |
 | Where | The vote cards sit in each player's break panel (a section next to the shop; `ui-ux.md`). Every card shows live **vote pips in player colours** (couch play: you see your friends' picks) |
-| When it resolves | **The tick the break ends** (everyone ready, or the optional hard cap). It never delays the wave and never forces a ready (Q-051). Replaces the earlier "~10 s for non-voters" proposal |
+| When it resolves | **The tick the break ends** (everyone ready, or the optional hard cap), **after a ~10 s last call** when someone hasn't voted at 2P+ (Q-100, user: "Keep the grace for now"; ends early once everyone has voted; solo: none, run data `voteGraceSeconds`). It never forces a ready (Q-051) |
 | Ready without a vote | Allowed, after a one-time prompt "No vote — ready anyway?" (like pending picks). That player doesn't count |
 | Winner | Most votes among the votes cast. **Tie** at the top → random among the tied branches (choice RNG stream; Q-025). **No votes at all** → the `default` branch (Issue 2) |
 | 1P | Your vote decides; no vote → default |
