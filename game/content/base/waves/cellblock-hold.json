@@ -99,5 +99,6 @@
     }
   },
   "softLimitSeconds": 75,
-  "hardLimitSeconds": 110
+  "hardLimitSeconds": 110,
+  "targetSeconds": 55
 }

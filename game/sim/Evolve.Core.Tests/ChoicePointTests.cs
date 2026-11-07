@@ -76,10 +76,11 @@ public class ChoicePointTests
         Win(s);
         int amount = GrantCurrencyReward.AmountAt((GrantCurrencyRewardParams)TestContent.Base.BranchReward("branch-reward/extra-money").Params, 3);
         Assert.Equal(25, amount);
-        Assert.Equal(before + amount, s.World.Currency(0));
+        int bonus = 6; // the Purge won at once also pays its fast-clear bonus (wave 3, Q-099)
+        Assert.Equal(before + amount + bonus, s.World.Currency(0));
         ReadyAll(s);
-        Win(s); // the mini-boss slot: no reward again
-        Assert.Equal(before + amount, s.World.Currency(0));
+        Win(s); // the mini-boss slot: no branch reward again (and no time bonus: a boss wave has none)
+        Assert.Equal(before + amount + bonus, s.World.Currency(0));
     }
 
     [Fact]

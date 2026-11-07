@@ -655,6 +655,8 @@ public static class ContentLoader
         if (!(w.HardLimitSeconds > 0f)) report.Error(file, "hardLimitSeconds", "must be > 0");
         if (w.SoftLimitSeconds is float soft && !(soft > 0f && soft < w.HardLimitSeconds))
             report.Error(file, "softLimitSeconds", "must be > 0 and below hardLimitSeconds");
+        if (w.TargetSeconds is float target && !(target > 0f && w.SoftLimitSeconds is float s2 && target < s2))
+            report.Error(file, "targetSeconds", "needs a soft limit, and must be > 0 and below it");
 
         return report.ErrorCount == before && type != null && objective != null && parameters != null
             ? new CompiledWave(w, type, objective, parameters, pool.ToArray(), typeCaps)

@@ -672,6 +672,7 @@ public partial class Main : Node3D
         if (w.Wave is not WaveView wv || wv.Status != Evolve.Core.Encounters.ObjectiveStatus.Running) return "";
         string chips = "";
         if (w.WaveRewardScale < 1f) chips += $"  ·  rewards −{MathF.Round((1f - w.WaveRewardScale) * 100f):0}%";
+        if (w.WaveTimeBonusNow > 0) chips += $"  ·  fast-clear bonus +{w.WaveTimeBonusNow}"; // Q-099 (ui-ux §11.3 puts it on the LIMIT track)
         int hard = w.WaveHardLimitTicksLeft;
         if (w.WaveRewardScale < 1f && hard >= 0 && hard <= 15 * SimConstants.TickRate) // only untimed waves have a soft limit
             chips += $"  ·  FAIL IN {MathF.Ceiling(hard / (float)SimConstants.TickRate):0}s";

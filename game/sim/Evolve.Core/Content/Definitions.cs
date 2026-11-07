@@ -813,8 +813,10 @@ public sealed record WaveDef
     public required WaveSpawnsDef Spawns { get; init; }
     /// <summary>The wave fails (the run goes on) if it is still running after this long.</summary>
     public float HardLimitSeconds { get; init; } = 180f;
-    /// <summary>Untimed waves (M3 Issue 4): past this, rewards shrink and spawns ramp (progression.json <c>softLimit</c>). Null = none.</summary>
+    /// <summary>Untimed waves (M3 Issue 4): past this, spawns ramp (progression.json <c>softLimit</c>). Null = none.</summary>
     public float? SoftLimitSeconds { get; init; }
+    /// <summary>The fast-clear time bonus (Q-099): full if the wave is cleared by this time, fading to 0 at the soft limit. Null = none.</summary>
+    public float? TargetSeconds { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -883,9 +885,19 @@ public sealed record SoftLimitRulesDef
     public bool ShrinkXp { get; init; }
 }
 
+/// <summary>The fast-clear time bonus (m3-wave-types.md §3.1, Q-099): flat currency per player, not player-scaled.</summary>
+public sealed record TimeBonusRulesDef
+{
+    /// <summary>[wave, amount] points, linear in between.</summary>
+    public float[][] AmountByWave { get; init; } = [[2f, 5f], [3f, 6f], [6f, 8f], [9f, 11f], [12f, 14f], [15f, 20f], [18f, 25f]];
+    public float FadeStepSeconds { get; init; } = 5f;
+    public float FadeStep { get; init; } = 0.25f;
+}
+
 public sealed record ProgressionRulesDef
 {
     public SoftLimitRulesDef SoftLimit { get; init; } = new();
+    public TimeBonusRulesDef TimeBonus { get; init; } = new();
     /// <summary>Kill XP = enemy threat cost × this (unless the enemy sets <c>xp</c>).</summary>
     public float XpPerThreat { get; init; } = 1f;
     /// <summary>Kill currency = enemy threat cost × this (unless the enemy sets <c>currency</c>).</summary>

@@ -87,3 +87,55 @@ public class WaveLimitTests
         Assert.Equal(RunPhase.Lost, s.World.Run!.Value.Phase);
     }
 }
+
+/// <summary>Q-099: the fast-clear time bonus (m3-wave-types.md §3.1).</summary>
+public class TimeBonusTests
+{
+    private static readonly PlayerCommand[] Idle = new PlayerCommand[SimConstants.MaxPlayers];
+
+    /// <summary>The Purge wave (W2 of Biome 1), won at <paramref name="seconds"/> by unarmed players (no kills, no drops):
+    /// each player's currency before and after the wave end.</summary>
+    private static (int Before, int After) WinPurgeAt(float seconds, int players = 1)
+    {
+        var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = players, Run = "run/biome-1", Seed = 5,
+                                                              PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray() });
+        s.Console("god all on");
+        s.Console("wave win");
+        for (int p = 0; p < players; p++) s.Act(new BreakCommand(p, "action/ready"));
+        s.Step(Idle);
+        Assert.Equal("wave-type/purge", s.World.Wave!.Value.Type);
+        for (int p = 1; p <= players; p++) Assert.True(s.Console($"drop weapon 1 {p}").Ok);
+        while (s.World.Wave!.Value.ElapsedTicks < seconds * SimConstants.TickRate) s.Step(Idle);
+        int before = s.World.Currency(players - 1);
+        Assert.True(s.Console("wave win").Ok);
+        return (before, s.World.Currency(players - 1));
+    }
+
+    [Fact]
+    public void ClearedByTheTarget_PaysTheFullBonus_ToEachPlayer()
+    {
+        (int before, int after) = WinPurgeAt(20f, players: 2);
+        Assert.Equal(5, after - before); // wave 2's amount, flat per player, not player-scaled
+    }
+
+    [Fact]
+    public void AfterTheSoftLimit_NoBonus()
+    {
+        (int before, int after) = WinPurgeAt(71f);
+        Assert.Equal(0, after - before);
+    }
+
+    [Fact]
+    public void TheBonus_FadesBy25PercentPerFull5Seconds_AndIsGoneAtTheSoftLimit()
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = 1, Wave = "wave/cellblock-purge", PlayerWeapons = ["weapon/security-smg"] });
+        w.SetGodMode(0, true);
+        int At(float seconds) { while (w.Wave!.Value.ElapsedTicks < seconds * SimConstants.TickRate) w.Step(Idle); return w.WaveTimeBonusNow; }
+        int full = At(10f);
+        Assert.True(full > 0);
+        Assert.Equal(full, At(54.9f)); // inside the first 5 s past the target (50 s)
+        Assert.Equal((int)MathF.Round(full * 0.75f), At(55.5f));
+        Assert.Equal((int)MathF.Round(full * 0.25f), At(65.5f));
+        Assert.Equal(0, At(70.5f)); // the soft limit
+    }
+}

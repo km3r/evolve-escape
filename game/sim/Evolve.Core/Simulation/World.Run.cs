@@ -140,6 +140,32 @@ public sealed partial class World
     /// <summary>True when the current (or just-ended) wave failed at its hard limit; the run goes on, its reward is lost.</summary>
     public bool WaveTimedOut => _waveTimedOut;
 
+    /// <summary>The fast-clear bonus this wave would pay now, per player (0 without one, or once it has faded).</summary>
+    public int WaveTimeBonusNow
+    {
+        get
+        {
+            if (_wave?.Def.TargetSeconds is not float target || _wave.Def.SoftLimitSeconds is not float soft) return 0;
+            float t = _waveTicks / (float)SimConstants.TickRate;
+            if (t >= soft) return 0;
+            TimeBonusRulesDef r = Progression.TimeBonus;
+            float share = t <= target ? 1f : MathF.Max(0f, 1f - r.FadeStep * (int)((t - target) / r.FadeStepSeconds)); // −25% per full 5 s
+            var amounts = new Runs.GrantCurrencyRewardParams { AmountByWave = r.AmountByWave };
+            return (int)MathF.Round(Runs.GrantCurrencyReward.AmountAt(amounts, PriceWave) * share);
+        }
+    }
+
+    /// <summary>Pay the fast-clear bonus to every run player (out ones too), for a won wave only.</summary>
+    private void PayTimeBonus()
+    {
+        if (_waveTimedOut || _waveResult.Status != ObjectiveStatus.Success) return;
+        int amount = WaveTimeBonusNow;
+        if (amount <= 0) return;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_active[p]) AddCurrency(p, amount);
+        _events.Add(new SimEvent(SimEventType.WaveEnd, -1, _waveIndex, 0f, 0f, 3f)); // amount 3 = a time bonus paid (HUD banner)
+    }
+
     private int SoftLimitSteps
     {
         get
@@ -178,6 +204,7 @@ public sealed partial class World
             return;
         }
         PayBranchReward(); // step 2b: the chosen branch's reward, only for a won wave
+        PayTimeBonus();    // step 2b: the fast-clear bonus (Q-099)
         // core-loop.md wave-end order, steps 3–4: out players return at a share of max HP, then everyone heals a share.
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
