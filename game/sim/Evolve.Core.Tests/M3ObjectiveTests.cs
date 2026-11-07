@@ -297,3 +297,97 @@ public class LockdownTests
         Assert.Equal(Encounters.ObjectiveStatus.Success, w.Wave!.Value.Status);
     }
 }
+
+/// <summary>M3 Issue 8: Escape (interactions.md §11.5).</summary>
+public class EscapeTests
+{
+    private static readonly PlayerCommand[] Idle = new PlayerCommand[SimConstants.MaxPlayers];
+
+    private static World EscapeWave(int players, bool god = true)
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = players, Wave = "wave/cellblock-escape", Seed = 10,
+                                                         PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray() });
+        if (god) for (int p = 0; p < players; p++) w.SetGodMode(p, true);
+        return w;
+    }
+
+    private static void Run(World w, int seconds, Action? each = null)
+    {
+        for (int t = 0; t < seconds * SimConstants.TickRate && w.Wave!.Value.Status == Encounters.ObjectiveStatus.Running; t++)
+        {
+            each?.Invoke();
+            w.Step(Idle);
+        }
+    }
+
+    [Fact]
+    public void EachGasStep_IsWarnedAhead_ThenSeals()
+    {
+        World w = EscapeWave(1);
+        Run(w, 10); // 600 ticks: the first step comes at 720, warned from 630
+        Assert.Empty(w.GasAreas);
+        Assert.Empty(w.GasWarnings);
+        for (int t = 0; t < 40; t++) w.Step(Idle);
+        Assert.Single(w.GasWarnings);
+        Assert.Empty(w.GasAreas);
+        for (int t = 0; t < 90; t++) w.Step(Idle);
+        Assert.Single(w.GasAreas);
+    }
+
+    [Fact]
+    public void Gas_HurtsPlayersByMaxHpShare()
+    {
+        World w = EscapeWave(1, god: false);
+        void Clear() { foreach (EnemyState e in w.Enemies.ToArray()) if (!e.Dead) w.KillEnemy(e.Id); }
+        Run(w, 13, () => { w.SetPlayerPosition(0, 15f, 0f); Clear(); }); // after step 1, safe on the pad side
+        float hp = w.Hp(0);
+        for (int t = 0; t < SimConstants.TickRate; t++) { Clear(); w.SetPlayerPosition(0, -19f, 3f); w.Step(Idle); }
+        Assert.InRange(hp - w.Hp(0), w.MaxHp(0) * 0.13f, w.MaxHp(0) * 0.17f); // 15% max HP per second, armor ignored
+    }
+
+    [Fact]
+    public void Gas_KillsPursuers_ForNoCreditAndNoDrops()
+    {
+        World w = EscapeWave(1);
+        Run(w, 13, () => w.SetPlayerPosition(0, 15f, 0f));
+        int crawler = w.SpawnEnemy("enemy/sentry", -19f, 0f); // anchored: it stays in the gas
+        int kills = 0;
+        for (int t = 0; t < 8 * SimConstants.TickRate && w.Enemies.ToArray().Any(e => e.Id == crawler && !e.Dead); t++)
+        {
+            w.SetPlayerPosition(0, 15f, 0f);
+            w.Step(Idle);
+            foreach (SimEvent e in w.Events) if (e.Type == SimEventType.Kill && e.EntityId == crawler && e.Owner >= 0) kills++;
+        }
+        Assert.DoesNotContain(w.Enemies.ToArray(), e => e.Id == crawler && !e.Dead);
+        Assert.Equal(0, kills); // nobody gets the credit
+    }
+
+    [Fact]
+    public void ThePad_OpensAfterTheSecondToLastStep_AndExitedPlayersAreLockedAndSafe()
+    {
+        World w = EscapeWave(2);
+        Run(w, 35, () => { w.SetPlayerPosition(0, 17f, 0f); w.SetPlayerPosition(1, 10f, 5f); });
+        Assert.False(w.IsExited(0)); // the pad is still closed (opens at 36 s)
+        Run(w, 2, () => w.SetPlayerPosition(1, 10f, 5f));
+        Assert.True(w.IsExited(0)); // standing on it when it opens
+        Assert.Equal(0f, w.DamagePlayer(0, 50f));
+        Assert.Equal(Encounters.ObjectiveStatus.Running, w.Wave!.Value.Status); // P2 hasn't made it
+        w.SetPlayerPosition(1, 17f, 1f);
+        w.Step(Idle);
+        w.Step(Idle);
+        Assert.Equal(Encounters.ObjectiveStatus.Success, w.Wave!.Value.Status);
+    }
+
+    [Fact]
+    public void Bots_ReachThePad()
+    {
+        World w = EscapeWave(2);
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        for (int t = 0; t < 60 * SimConstants.TickRate && w.Wave!.Value.Status == Encounters.ObjectiveStatus.Running; t++)
+        {
+            Bots.BotInput.Fill(w, commands);
+            w.Step(commands);
+        }
+        Assert.Equal(Encounters.ObjectiveStatus.Success, w.Wave!.Value.Status);
+    }
+}

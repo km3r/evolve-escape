@@ -67,7 +67,7 @@ public static class BotInput
         IReadOnlyList<Encounters.ObjectiveZone> zones = world.ObjectiveZones;
         if (zones.Count == 0) return;
         var open = new List<Encounters.ObjectiveZone>();
-        foreach (Encounters.ObjectiveZone z in zones) if (z.Fill < 1f) open.Add(z);
+        foreach (Encounters.ObjectiveZone z in zones) if (z.Goal) open.Add(z);
         if (open.Count == 0) return;
         Encounters.ObjectiveZone zone = open[p % open.Count];
         float dx = zone.X - px, dy = zone.Y - py, d = MathF.Sqrt(dx * dx + dy * dy);

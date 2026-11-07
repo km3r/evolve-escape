@@ -134,6 +134,7 @@ public sealed class WaveHud
             foreach (int p in Enumerable.Range(0, SimConstants.MaxPlayers).Where(w.IsActive).OrderBy(p => _view.PlayerPosition(p).Z))
                 InWorldBar(c, w, p);
         if (breakOpen) return; // the break panels replace the corner HUD
+        GasDraw(c, w);
         ObjectiveZonesDraw(c, w);
         if (Objective.Length > 0)
         {
@@ -194,6 +195,22 @@ public sealed class WaveHud
         if (picks > 0) Ui.Text(c, new Vector2(r.End.X - 34, at.Y + 33), $"⇧{picks}", 22, Ui.Txt, Ui.Bold);
         // A 3 px XP line along the bottom edge (level progress; M2 Issue 3).
         c.DrawRect(new Rect2(r.Position.X + 4, r.End.Y - 3, (r.Size.X - 4) * Math.Clamp(w.Xp(p) / MathF.Max(1f, w.XpToNext(p)), 0f, 1f), 3), Ui.Txt2 with { A = 0.6f });
+    }
+
+    /// <summary>Escape gas (M3 Issue 8): sealed areas tinted, the next step's band outlined as a warning (ui-ux §11 refines it).</summary>
+    private void GasDraw(UiCanvas c, World w)
+    {
+        Camera3D cam = _view.Camera;
+        void Area(Evolve.Core.Encounters.ObjectiveArea a, Color fill, Color edge)
+        {
+            Vector3[] corners = [new(a.MinX, 0.05f, -a.MinY), new(a.MaxX, 0.05f, -a.MinY), new(a.MaxX, 0.05f, -a.MaxY), new(a.MinX, 0.05f, -a.MaxY)];
+            foreach (Vector3 v in corners) if (cam.IsPositionBehind(v)) return;
+            Vector2[] pts = corners.Select(v => c.ToDesign(cam.UnprojectPosition(v))).ToArray();
+            if (fill.A > 0f) c.DrawColoredPolygon(pts, fill);
+            c.DrawPolyline([.. pts, pts[0]], edge, 3f, true);
+        }
+        foreach (var a in w.GasAreas) Area(a, new Color(0.35f, 0.9f, 0.3f, 0.28f), new Color(0.45f, 1f, 0.35f, 0.9f));
+        foreach (var a in w.GasWarnings) Area(a, new Color(0, 0, 0, 0), new Color(1f, 0.85f, 0.2f, 0.95f));
     }
 
     /// <summary>Objective zones (Hold, M3 Issue 6): a ring on the floor with a fill arc for the meter (ui-ux §11 refines it).</summary>

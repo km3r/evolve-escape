@@ -53,6 +53,7 @@ public sealed partial class World
             _reviveCharges = ReviveCharges - 1; // spent now, on the way back up
             SecondWindDef sw = _content.Combat.SecondWind;
             _out[p] = false;
+            if (InGas(_x[p], _y[p])) (_x[p], _y[p]) = OutOfGas(_x[p], _y[p]); // stand up on open floor (QA G03)
             _hp[p] = MaxHp(p) * sw.HpFraction;
             _invulnUntil[p] = Tick + (int)MathF.Round(sw.InvulnSeconds * SimConstants.TickRate);
             _events.Add(new SimEvent(SimEventType.PlayerOut, p, -2, _x[p], _y[p], 1f)); // EntityId −2 + amount 1 = back up

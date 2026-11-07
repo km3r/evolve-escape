@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Encounters;
 
@@ -14,6 +15,70 @@ public sealed partial class World
     private readonly List<ObjectiveZone> _objZones = [];
     private readonly List<(float X, float Y)> _objSpawnPoints = [];
     private float _objSpawnScale = 1f;
+    private readonly List<ObjectiveArea> _gas = [], _gasWarning = [];
+    private float _gasShare;
+    private readonly bool[] _exited = new bool[SimConstants.MaxPlayers];
+
+    /// <summary>Sealed gas areas and the next step's warning this tick (Escape), for the HUD.</summary>
+    public IReadOnlyList<ObjectiveArea> GasAreas => _gas;
+    public IReadOnlyList<ObjectiveArea> GasWarnings => _gasWarning;
+
+    /// <summary>True for a player locked on the exit pad (Escape): no movement, invulnerable, still firing.</summary>
+    public bool IsExited(int slot) => _exited[slot];
+
+    private bool InGas(float x, float y)
+    {
+        foreach (ObjectiveArea a in _gas) if (a.Contains(x, y)) return true;
+        return false;
+    }
+
+    /// <summary>The gas, 4 times a second (interactions.md §11.5): % max HP, ignores armor, dodge and DR, never fires on-hurt.
+    /// Enemies take the same share; a gas kill credits nobody and drops nothing.</summary>
+    private void TickGas()
+    {
+        if (_gas.Count == 0 || _waveTicks % (SimConstants.TickRate / 4) != 0) return;
+        float share = _gasShare / 4f;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!_active[p] || _out[p] || _exited[p] || _god[p] || IsInvulnerable(p) || !InGas(_x[p], _y[p])) continue;
+            _hp[p] -= MaxHp(p) * share;
+            _events.Add(new SimEvent(SimEventType.PlayerHurt, p, -1, _x[p], _y[p], MaxHp(p) * share));
+            if (_hp[p] <= 0f)
+            {
+                _hp[p] = 0f;
+                _out[p] = true;
+                _events.Add(new SimEvent(SimEventType.PlayerOut, p, -1, _x[p], _y[p], 0f));
+                OnPlayerOut(p);
+            }
+        }
+        System.Span<EnemyState> enemies = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_enemies);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            ref EnemyState e = ref enemies[i];
+            if (e.Dead || IsObjectiveTarget(e) || !InGas(e.X, e.Y)) continue;
+            e.Hp -= e.MaxHp * share;
+            if (e.Hp > 0f) continue;
+            e.Dead = true; // an environment kill: no credit, no drops (digest C6)
+            _events.Add(new SimEvent(SimEventType.Kill, -1, e.Id, e.X, e.Y, 0f, -1));
+        }
+    }
+
+    /// <summary>A safe point for a second wind in the gas: straight out of the gas and its warning, toward open floor.</summary>
+    private (float X, float Y) OutOfGas(float x, float y)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            bool moved = false;
+            foreach (ObjectiveArea a in _gas.Concat(_gasWarning))
+                if (a.Contains(x, y))
+                {
+                    x = a.MinX <= -_arena.HalfWidth + 0.01f ? a.MaxX + 1f : a.MinX - 1f;
+                    moved = true;
+                }
+            if (!moved) break;
+        }
+        return _arena.Resolve(x, y, PlayerRadius);
+    }
 
     /// <summary>True for an objective target (a vent): damage only (interactions.md §11.2).</summary>
     internal bool IsObjectiveTarget(in EnemyState e) => _content.EnemyList[e.Def].ObjectiveTarget;
@@ -48,6 +113,9 @@ public sealed partial class World
         _objZones.Clear();
         _objSpawnPoints.Clear();
         _objSpawnScale = 1f;
+        _gas.Clear();
+        _gasWarning.Clear();
+        Array.Clear(_exited);
     }
 
     /// <summary>A point inside the frame, at least <paramref name="minDistance"/> from every player (else the farthest tried).</summary>
@@ -90,6 +158,8 @@ public sealed partial class World
         if (_objState.Meters != null) foreach (float m in _objState.Meters) StateHash.Mix(ref h, m);
         foreach (int id in _marked) StateHash.Mix(ref h, id);
         StateHash.Mix(ref h, _objSpawnScale);
+        foreach (ObjectiveArea a in _gas) { StateHash.Mix(ref h, a.MinX); StateHash.Mix(ref h, a.MaxX); }
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _exited[p] ? 1 : 0);
         foreach ((float x, float y) in _objSpawnPoints) { StateHash.Mix(ref h, x); StateHash.Mix(ref h, y); }
     }
 
@@ -120,7 +190,23 @@ public sealed partial class World
             return n;
         }
 
-        public void ShowZone(float x, float y, float radius, float fill) => w._objZones.Add(new ObjectiveZone(x, y, radius, fill));
+        public void ShowZone(float x, float y, float radius, float fill, bool goal = true) => w._objZones.Add(new ObjectiveZone(x, y, radius, fill, goal));
+
+        public (float HalfWidth, float HalfDepth) ArenaHalf => (w._arena.HalfWidth, w._arena.HalfDepth);
+
+        public void SetGas(IReadOnlyList<ObjectiveArea> sealedAreas, IReadOnlyList<ObjectiveArea> warning, float maxHpShare)
+        {
+            w._gas.Clear();
+            w._gas.AddRange(sealedAreas);
+            w._gasWarning.Clear();
+            w._gasWarning.AddRange(warning);
+            w._gasShare = maxHpShare;
+        }
+
+        public (float X, float Y) PlayerAt(int slot) => (w._x[slot], w._y[slot]);
+        public bool IsUpPlayer(int slot) => w._active[slot] && !w._out[slot];
+        public void Exit(int slot) { if (IsUpPlayer(slot)) w._exited[slot] = true; }
+        public bool IsExited(int slot) => w._exited[slot];
 
         public int SpawnObjective(string enemyId, float x, float y, float hp)
         {

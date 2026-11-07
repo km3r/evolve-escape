@@ -644,7 +644,7 @@ public sealed partial class World
     public float DamagePlayer(int slot, float amount, int sourceEnemyId = -1, DamageKind kind = DamageKind.Hit, bool targeted = false)
     {
         if (!_active[slot] || _out[slot] || amount <= 0f) return 0f;
-        if (IsInvulnerable(slot)) return 0f; // just back from a second wind: nothing hurts
+        if (IsInvulnerable(slot) || _exited[slot]) return 0f; // just back from a second wind, or on the exit pad: nothing hurts
         if (kind == DamageKind.Hit && _iframes[slot] > 0) return 0f; // 1. dash i-frames ignore hits, never zones
         float dealt = 0f;
         StatDef? dodge = _content.Stats.ByRole(StatRole.Dodge), armor = _content.Stats.ByRole(StatRole.Armor);
@@ -1321,7 +1321,7 @@ public sealed partial class World
         {
             _prevX[p] = _x[p];
             _prevY[p] = _y[p];
-            if (!_active[p] || _out[p]) continue;
+            if (!_active[p] || _out[p] || _exited[p]) continue; // exited players are locked on the pad (Escape)
 
             float mx = commands[p].MoveX, my = commands[p].MoveY;
             float m2 = mx * mx + my * my;
@@ -2441,6 +2441,7 @@ public sealed partial class World
         int up = PlayersUpOrReturning(); // a pending second wind isn't a wipe
         // Same-tick order (core-loop.md, G19): the objective first, so a win and a wipe on one tick is a win; then the
         // wipe check (a core rule, never an objective's); then the hard limit. Ties go to the players.
+        TickGas(); // last tick's gas, before the director moves it
         _objZones.Clear();
         if (wave.Objective is IObjectiveDirector director) director.Tick(wave.ObjectiveParams, ref _objState, _objWorld); // M3: Hunt, Hold …
         var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive);

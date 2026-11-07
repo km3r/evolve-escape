@@ -19,7 +19,13 @@ public struct ObjectiveState
 }
 
 /// <summary>A zone an objective shows this tick (Hold), for the HUD: centre, radius, fill 0–1.</summary>
-public readonly record struct ObjectiveZone(float X, float Y, float Radius, float Fill);
+public readonly record struct ObjectiveZone(float X, float Y, float Radius, float Fill, bool Goal = true);
+
+/// <summary>An axis-aligned area (arena units): sealed gas or the next step's warning (Escape).</summary>
+public readonly record struct ObjectiveArea(float MinX, float MinY, float MaxX, float MaxY)
+{
+    public bool Contains(float x, float y) => x >= MinX && x <= MaxX && y >= MinY && y <= MaxY;
+}
 
 /// <summary>
 /// What a director may do to the wave (M3 Issues 5–8): spawn and mark targets, read them back. Narrow on purpose, so a
@@ -39,8 +45,19 @@ public interface IObjectiveWorld
     int MarkedAlive { get; }
     /// <summary>Players inside a circle who aren't out (out bodies never count).</summary>
     int PlayersInside(float x, float y, float radius);
-    /// <summary>Show a zone this tick (the HUD draws it).</summary>
-    void ShowZone(float x, float y, float radius, float fill);
+    /// <summary>Show a zone this tick (the HUD draws it). <paramref name="goal"/>: bots should head there.</summary>
+    void ShowZone(float x, float y, float radius, float fill, bool goal = true);
+    /// <summary>The arena's half extents (units).</summary>
+    (float HalfWidth, float HalfDepth) ArenaHalf { get; }
+    /// <summary>Environment gas this tick: <paramref name="maxHpShare"/> of max HP per second to players and enemies inside (Escape).
+    /// <paramref name="warning"/>: the next areas to seal, shown only.</summary>
+    void SetGas(System.Collections.Generic.IReadOnlyList<ObjectiveArea> sealedAreas, System.Collections.Generic.IReadOnlyList<ObjectiveArea> warning, float maxHpShare);
+    /// <summary>A player's position (any state).</summary>
+    (float X, float Y) PlayerAt(int slot);
+    bool IsUpPlayer(int slot);
+    /// <summary>Lock a player on the pad: exited (no movement, invulnerable, still firing).</summary>
+    void Exit(int slot);
+    bool IsExited(int slot);
     /// <summary>Place a marked objective target (a vent) at a point with <paramref name="hp"/> max HP. Returns its enemy ID.</summary>
     int SpawnObjective(string enemyId, float x, float y, float hp);
     /// <summary>Marked targets (spawn order) and whether one is still up, for directors that track them one by one.</summary>
@@ -172,7 +189,7 @@ public sealed class HoldObjective : ObjectiveType<HoldParams>, IObjectiveDirecto
             int k = w.PlayersInside(x, y, r);
             if (k > 0 && s.Meters[i] < 1f)
                 s.Meters[i] = MathF.Min(1f, s.Meters[i] + perTick * (p.BaseShare + (1f - p.BaseShare) * Math.Min(k, a) / a));
-            w.ShowZone(x, y, r, s.Meters[i]);
+            w.ShowZone(x, y, r, s.Meters[i], goal: s.Meters[i] < 1f);
         }
     }
 
@@ -254,5 +271,92 @@ public sealed class LockdownObjective : ObjectiveType<LockdownParams>, IObjectiv
         if (ctx.State.Spawned > 0 && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, "All vents shut", 1f);
         int open = ctx.State.Spawned == 0 ? total : ctx.MarkedAlive;
         return new(ObjectiveStatus.Running, $"LOCKDOWN  {open} / {total} vents open", (total - open) / (float)total);
+    }
+}
+
+public sealed record EscapeParams
+{
+    /// <summary>The exit pad's centre. The gas comes from the far side along x and steps toward it.</summary>
+    public required float[] Pad { get; init; }
+    public int Steps { get; init; } = 4;
+    public float StepSeconds { get; init; } = 12f;
+    public int WarningTicks { get; init; } = 90;
+    /// <summary>The pad opens once this many steps have sealed (the second-to-last: 3 of 4).</summary>
+    public int PadOpensAfterStep { get; init; } = 3;
+    public float GasMaxHpPerSecond { get; init; } = 0.15f;
+    /// <summary>Pad radius by player count (1 value or 4).</summary>
+    public float[] PadRadius { get; init; } = [2f, 2.5f, 3f, 3.5f];
+}
+
+/// <summary>
+/// <c>objective/escape</c> (M3 Issue 8; m3-wave-types.md, interactions.md §11.5): gas seals the arena in steps toward an exit
+/// pad, each step warned ahead. The pad opens after the second-to-last step; an up player on it is exited (locked,
+/// invulnerable, still firing). The wave ends when every up player has exited. Pursuers come from the gas side.
+/// </summary>
+public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDirector
+{
+    public override string Id => "objective/escape";
+
+    protected override void Validate(EscapeParams p, ParamValidation v)
+    {
+        if (p.Pad.Length != 2) v.Error("pad", "[x, y]");
+        if (p.Steps is < 1 or > 8) v.Error("steps", "must be 1-8");
+        if (p.StepSeconds <= 0f) v.Error("stepSeconds", "must be > 0");
+        if (p.WarningTicks < 60) v.Error("warningTicks", "the warning floor is 60 frames");
+        if (p.PadOpensAfterStep < 0 || p.PadOpensAfterStep > p.Steps) v.Error("padOpensAfterStep", "must be 0..steps");
+        if (p.GasMaxHpPerSecond is <= 0f or > 1f) v.Error("gasMaxHpPerSecond", "must be above 0, at most 1");
+        if (p.PadRadius.Length is not (1 or 4)) v.Error("padRadius", "1 value or 4");
+    }
+
+    private static float Radius(EscapeParams p, int players) => p.PadRadius.Length == 1 ? p.PadRadius[0] : p.PadRadius[Math.Clamp(players, 1, 4) - 1];
+
+    /// <summary>Gas bounds after <paramref name="steps"/> steps: from the far edge toward the pad along x.</summary>
+    private static ObjectiveArea Sealed(EscapeParams p, IObjectiveWorld w, int steps, float radius)
+    {
+        (float hw, float hd) = w.ArenaHalf;
+        float dir = p.Pad[0] >= 0f ? 1f : -1f, far = -dir * hw, stop = p.Pad[0] - dir * (radius + 0.5f);
+        float front = far + (stop - far) * steps / p.Steps;
+        return dir > 0f ? new ObjectiveArea(-hw, -hd, front, hd) : new ObjectiveArea(front, -hd, hw, hd);
+    }
+
+    public void Tick(object parameters, ref ObjectiveState s, IObjectiveWorld w)
+    {
+        var p = (EscapeParams)parameters;
+        float r = Radius(p, w.PlayerCount);
+        int stepTicks = (int)(p.StepSeconds * SimConstants.TickRate);
+        while (s.Counter < p.Steps && w.ElapsedTicks >= (s.Counter + 1) * stepTicks) s.Counter++;
+        var gas = new System.Collections.Generic.List<ObjectiveArea>();
+        var warn = new System.Collections.Generic.List<ObjectiveArea>();
+        if (s.Counter > 0) gas.Add(Sealed(p, w, s.Counter, r));
+        if (s.Counter < p.Steps && w.ElapsedTicks >= (s.Counter + 1) * stepTicks - p.WarningTicks) warn.Add(Sealed(p, w, s.Counter + 1, r));
+        w.SetGas(gas, warn, p.GasMaxHpPerSecond);
+        bool open = s.Counter >= p.PadOpensAfterStep;
+        w.ShowZone(p.Pad[0], p.Pad[1], r, open ? 1f : 0f, goal: true);
+        int remaining = 0;
+        for (int slot = 0; slot < SimConstants.MaxPlayers; slot++)
+        {
+            if (!w.IsUpPlayer(slot)) continue;
+            (float x, float y) = w.PlayerAt(slot);
+            float dx = x - p.Pad[0], dy = y - p.Pad[1];
+            if (open && !w.IsExited(slot) && dx * dx + dy * dy <= r * r) w.Exit(slot);
+            if (!w.IsExited(slot)) remaining++;
+        }
+        s.Spawned = remaining;
+        s.Charge = open ? 1f : 0f;
+        // Pursuers come from the gas side: just inside the gas front.
+        ObjectiveArea front = gas.Count > 0 ? gas[0] : Sealed(p, w, 0, r);
+        float fx = p.Pad[0] >= 0f ? front.MaxX - 1f : front.MinX + 1f;
+        (float _, float hd) = w.ArenaHalf;
+        w.SetSpawns([(fx, -hd * 0.6f), (fx, 0f), (fx, hd * 0.6f)], 1f);
+    }
+
+    protected override ObjectiveResult Evaluate(EscapeParams p, in ObjectiveContext ctx)
+    {
+        bool open = ctx.State.Charge >= 1f;
+        if (open && ctx.State.Spawned == 0 && ctx.PlayersUp > 0) return new(ObjectiveStatus.Success, "Escaped", 1f);
+        if (!open) return new(ObjectiveStatus.Running, $"ESCAPE  gas {ctx.State.Counter} / {p.Steps} · pad opens after {p.PadOpensAfterStep}",
+                              ctx.State.Counter / (float)p.Steps * 0.5f);
+        int exited = ctx.PlayersUp - ctx.State.Spawned;
+        return new(ObjectiveStatus.Running, $"ESCAPE  PAD OPEN · {exited} / {ctx.PlayersUp} on the lift", 0.5f + 0.5f * exited / Math.Max(1, ctx.PlayersUp));
     }
 }

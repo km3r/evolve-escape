@@ -13,7 +13,8 @@
     { "wave": "wave/cellblock-survive", "role": "mini-boss" },
     { "wave": "wave/cellblock-hold" },
     { "branches": [ { "wave": "wave/cellblock-survive", "reward": "branch-reward/extra-xp", "default": true },
-                    { "wave": "wave/cellblock-hunt", "reward": "branch-reward/bonus-item" } ],
+                    { "wave": "wave/cellblock-hunt", "reward": "branch-reward/bonus-item" },
+                    { "wave": "wave/cellblock-escape", "reward": "branch-reward/special-shop" } ],
       "fallback": { "wave": "wave/cellblock-survive", "reward": "branch-reward/normal" } },
     { "wave": "wave/cellblock-survive", "role": "boss" }
   ]
