@@ -1,0 +1,71 @@
+{
+  "id": "wave/lockdown-ai",
+  "display": "Biome boss: Lockdown AI",
+  "notes": "M3 Issue 14: the Lockdown AI (lockdown-ai.md). Soft 180 s (add ramp only), hard 240 s (it withdraws, the wave fails). Its own arena and the vents per quadrant come with Issue 17.",
+  "type": "wave-type/lockdown-ai",
+  "params": {
+    "core": "enemy/lockdown-core",
+    "terminal": "enemy/terminal"
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/guard",
+      "enemy/lunger"
+    ],
+    "poolWeights": [
+      4,
+      2,
+      1
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "budget": {
+      "threat": 60,
+      "seconds": 60,
+      "curve": [
+        0,
+        0.03,
+        0.08,
+        0.15,
+        0.24,
+        0.35,
+        0.48,
+        0.63,
+        0.79,
+        0.92,
+        1.0
+      ],
+      "playerMultiplier": [
+        1.0,
+        1.6,
+        2.1,
+        2.6
+      ],
+      "maxAlive": [
+        120,
+        160,
+        200,
+        240
+      ],
+      "enemyHpMultiplier": [
+        1.0,
+        1.1,
+        1.2,
+        1.3
+      ],
+      "eliteChance": 0.04,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3,
+      "sustain": true
+    }
+  },
+  "hardLimitSeconds": 240,
+  "softLimitSeconds": 180
+}

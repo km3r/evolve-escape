@@ -211,6 +211,10 @@ public sealed class WaveHud
         }
         foreach (var a in w.GasAreas) Area(a, new Color(0.35f, 0.9f, 0.3f, 0.28f), new Color(0.45f, 1f, 0.35f, 0.9f));
         foreach (var a in w.GasWarnings) Area(a, new Color(0, 0, 0, 0), new Color(1f, 0.85f, 0.2f, 0.95f));
+        // Lockdown AI doors (M3 Issue 14): a wall you can shoot through, in enemy hue; rising/dropping ones outlined first.
+        foreach (Evolve.Core.Simulation.Rect d in w.Doors)
+            Area(new Evolve.Core.Encounters.ObjectiveArea(d.MinX, d.MinY, d.MaxX, d.MaxY), new Color(1f, 0.25f, 0.3f, 0.35f), new Color(1f, 0.35f, 0.4f, 0.95f));
+        foreach (var a in w.DoorWarnings) Area(a, new Color(0, 0, 0, 0), new Color(1f, 0.85f, 0.2f, 0.95f));
     }
 
     /// <summary>Objective zones (Hold, M3 Issue 6): a ring on the floor with a fill arc for the meter (ui-ux §11 refines it).</summary>

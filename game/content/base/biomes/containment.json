@@ -16,6 +16,6 @@
                     { "wave": "wave/cellblock-hunt", "reward": "branch-reward/bonus-item" },
                     { "wave": "wave/cellblock-escape", "reward": "branch-reward/special-shop" } ],
       "fallback": { "wave": "wave/cellblock-survive", "reward": "branch-reward/normal" } },
-    { "wave": "wave/cellblock-survive", "role": "boss" }
+    { "wave": "wave/lockdown-ai", "role": "boss" }
   ]
 }

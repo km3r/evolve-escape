@@ -7,6 +7,7 @@
     { "id": "wave-type/hold", "display": "Hold", "objective": "objective/hold" },
     { "id": "wave-type/lockdown", "display": "Lockdown", "objective": "objective/lockdown" },
     { "id": "wave-type/escape", "display": "Escape", "objective": "objective/escape" },
-    { "id": "wave-type/boss", "display": "Boss", "objective": "objective/boss" }
+    { "id": "wave-type/boss", "display": "Boss", "objective": "objective/boss" },
+    { "id": "wave-type/lockdown-ai", "display": "Biome boss", "objective": "objective/lockdown-ai" }
   ]
 }

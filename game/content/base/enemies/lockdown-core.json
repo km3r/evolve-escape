@@ -1,0 +1,42 @@
+{
+  "id": "enemy/lockdown-core",
+  "display": "Lockdown AI",
+  "notes": "M3 Issue 14: the Biome 1 boss's core (docs/design/content/bosses/lockdown-ai.md, Approved). Shelled except in its windows; phases 100/70/35%. Attacks come with Issue 15. XP/currency placeholders until the boss clear reward (QA G04).",
+  "tags": [
+    "enemy:boss"
+  ],
+  "threatCost": 0,
+  "xp": 120,
+  "currency": 60,
+  "stats": {
+    "hp": 5800,
+    "armor": 0,
+    "moveSpeed": 0,
+    "radius": 1.8,
+    "contactDamage": 0,
+    "solid": true
+  },
+  "resist": {
+    "displace": "immune"
+  },
+  "boss": {
+    "phases": [
+      {
+        "fromHp": 1.0
+      },
+      {
+        "fromHp": 0.7
+      },
+      {
+        "fromHp": 0.35
+      }
+    ],
+    "breatherTicks": 120,
+    "hpByPlayers": [
+      1.0,
+      1.7,
+      2.3,
+      2.9
+    ]
+  }
+}

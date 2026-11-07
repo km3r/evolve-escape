@@ -62,6 +62,17 @@ public interface IObjectiveWorld
     int SpawnBoss(string enemyId, float x, float y);
     /// <summary>The marked boss's HP share left (0 when dead or none).</summary>
     float BossHpShare(int enemyId);
+    /// <summary>A boss's phase (0-based) and whether it's in its breather.</summary>
+    int BossPhaseOf(int enemyId);
+    bool InBreather(int enemyId);
+    /// <summary>Close (true) or open an enemy's shell: closed, it takes no damage, statuses or hits and isn't targeted.</summary>
+    void SetShelled(int enemyId, bool closed);
+    /// <summary>The closed doors from now on (bodies only; shots pass). Bodies inside a rising door are pushed out.</summary>
+    void SetDoors(System.Collections.Generic.IReadOnlyList<ObjectiveArea> closed, System.Collections.Generic.IReadOnlyList<ObjectiveArea> warning);
+    /// <summary>Spawn a plain objective target (not marked, e.g. a lit terminal). Returns its enemy ID.</summary>
+    int SpawnUnmarked(string enemyId, float x, float y, float hp);
+    /// <summary>Remove an objective target without effect (a terminal going dark).</summary>
+    void Remove(int enemyId);
     /// <summary>Place a marked objective target (a vent) at a point with <paramref name="hp"/> max HP. Returns its enemy ID.</summary>
     int SpawnObjective(string enemyId, float x, float y, float hp);
     /// <summary>Marked targets (spawn order) and whether one is still up, for directors that track them one by one.</summary>

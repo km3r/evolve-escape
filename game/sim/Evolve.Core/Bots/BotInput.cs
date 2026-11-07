@@ -25,6 +25,7 @@ public static class BotInput
             float best = float.MaxValue, ex = 0f, ey = 0f;
             foreach (EnemyState e in enemies)
             {
+                if (e.Shelled) continue; // a closed shell (the Lockdown AI's core) can't be hurt
                 float dx = e.X - px, dy = e.Y - py, d2 = dx * dx + dy * dy;
                 if (d2 < best)
                 {
@@ -58,7 +59,43 @@ public static class BotInput
             else if (d < range * 0.35f) commands[p] = new PlayerCommand(-tx, -ty, aimX, aimY, 0u);
             else commands[p] = new PlayerCommand(-ty * side, tx * side, aimX, aimY, 0u); // strafe
             HoldZone(world, p, px, py, commands);
+            AimAtObjective(world, p, px, py, commands);
         }
+    }
+
+    /// <summary>Lit terminals (an objective target inside a goal zone): aim at the nearest one in reach (M3 Issue 14).</summary>
+    private static void AimAtObjective(World world, int p, float px, float py, Span<PlayerCommand> commands)
+    {
+        IReadOnlyList<Encounters.ObjectiveZone> zones = world.ObjectiveZones;
+        if (zones.Count == 0) return;
+        // An open core first (its window is short), then lit terminals.
+        if (world.BossBar is Simulation.BossBarView bar && !bar.Breather)
+            foreach (EnemyState e in world.Enemies)
+                if (e.Id == bar.EnemyId && !e.Shelled && world.Content.EnemyList[e.Def].Stats.MoveSpeed <= 0f && world.Arena.ShotClear(px, py, e.X, e.Y))
+                {
+                    float bx = e.X - px, by = e.Y - py, bd = MathF.Max(1e-4f, MathF.Sqrt(bx * bx + by * by));
+                    PlayerCommand bc = commands[p];
+                    commands[p] = new PlayerCommand(bc.MoveX, bc.MoveY, bx / bd, by / bd, bc.Buttons);
+                    return;
+                }
+        float range = 4f;
+        for (int w = 0; w < world.WeaponCount(p); w++) range = MathF.Max(range, world.Content.Weapon(world.WeaponId(p, w)).Stats.Range);
+        float best = range * range;
+        float ax = 0f, ay = 0f;
+        foreach (EnemyState e in world.Enemies)
+        {
+            if (e.Dead || !world.Content.EnemyList[e.Def].ObjectiveTarget) continue;
+            bool goal = false;
+            foreach (Encounters.ObjectiveZone z in zones)
+                if (z.Goal && MathF.Abs(z.X - e.X) < 1.5f && MathF.Abs(z.Y - e.Y) < 1.5f) goal = true;
+            if (!goal) continue;
+            float dx = e.X - px, dy = e.Y - py, d2 = dx * dx + dy * dy;
+            if (d2 < best && world.Arena.ShotClear(px, py, e.X, e.Y)) { best = d2; ax = dx; ay = dy; }
+        }
+        if (ax == 0f && ay == 0f) return;
+        float d = MathF.Sqrt(best);
+        PlayerCommand c = commands[p];
+        commands[p] = new PlayerCommand(c.MoveX, c.MoveY, ax / d, ay / d, c.Buttons);
     }
 
     /// <summary>Hold waves (M3 Issue 6): walk to an unfilled zone (players spread across zones) and keep firing from it.</summary>

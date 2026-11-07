@@ -79,7 +79,7 @@ public sealed partial class World
         if (!_enemyIndexById.TryGetValue(enemyId, out int i)) return;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[i];
         if (e.Dead) return;
-        if (e.BreatherTicks > 0) return; // shielded
+        if (e.BreatherTicks > 0 || e.Shelled) return; // shielded
         e.Hp -= amount;
         if (e.Hp <= 0f) Kill(ref e, 0, -1, default);
     }

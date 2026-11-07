@@ -18,6 +18,33 @@ public sealed partial class World
     private readonly List<ObjectiveArea> _gas = [], _gasWarning = [];
     private float _gasShare;
     private readonly bool[] _exited = new bool[SimConstants.MaxPlayers];
+    private readonly List<ObjectiveArea> _doorWarnings = [];
+    private readonly List<Rect> _doorsApplied = [];
+
+    /// <summary>Doors about to rise or drop (striped warning, at least 60 f ahead), for the HUD.</summary>
+    public IReadOnlyList<ObjectiveArea> DoorWarnings => _doorWarnings;
+
+    /// <summary>Closed doors (the arena's runtime walls that block bodies, not shots).</summary>
+    public IReadOnlyList<Rect> Doors => _arena.Doors;
+
+    /// <summary>Apply a new set of closed doors: flow field cells, then push every body out of a door that rose.</summary>
+    private void ApplyDoors(IReadOnlyList<ObjectiveArea> closed)
+    {
+        var next = new List<Rect>();
+        foreach (ObjectiveArea a in closed) next.Add(new Rect(a.MinX, a.MinY, a.MaxX, a.MaxY, false));
+        if (next.Count == _doorsApplied.Count && next.TrueForAll(_doorsApplied.Contains)) return;
+        foreach (Rect r in _doorsApplied) _flow.SetDynamic(r, false);
+        foreach (Rect r in next) _flow.SetDynamic(r, true);
+        _doorsApplied.Clear();
+        _doorsApplied.AddRange(next);
+        _arena.SetDoors(next);
+        // Push-out (lockdown-ai.md door rules): nobody stays inside a door that went solid.
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_active[p]) (_x[p], _y[p]) = _arena.Resolve(_x[p], _y[p], PlayerRadius);
+        System.Span<EnemyState> enemies = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_enemies);
+        for (int i = 0; i < enemies.Length; i++)
+            if (!enemies[i].Dead) (enemies[i].X, enemies[i].Y) = _arena.Resolve(enemies[i].X, enemies[i].Y, EnemyRadius(enemies[i]));
+    }
 
     /// <summary>Sealed gas areas and the next step's warning this tick (Escape), for the HUD.</summary>
     public IReadOnlyList<ObjectiveArea> GasAreas => _gas;
@@ -116,6 +143,8 @@ public sealed partial class World
         _gas.Clear();
         _gasWarning.Clear();
         Array.Clear(_exited);
+        _doorWarnings.Clear();
+        ApplyDoors([]);
     }
 
     /// <summary>A point inside the frame, at least <paramref name="minDistance"/> from every player (else the farthest tried).</summary>
@@ -207,6 +236,34 @@ public sealed partial class World
         public bool IsUpPlayer(int slot) => w._active[slot] && !w._out[slot];
         public void Exit(int slot) { if (IsUpPlayer(slot)) w._exited[slot] = true; }
         public bool IsExited(int slot) => w._exited[slot];
+
+        public int BossPhaseOf(int enemyId) => w._enemyIndexById.TryGetValue(enemyId, out int i) ? w._enemies[i].BossPhase : 0;
+        public bool InBreather(int enemyId) => w._enemyIndexById.TryGetValue(enemyId, out int i) && w._enemies[i].BreatherTicks > 0;
+
+        public void SetShelled(int enemyId, bool closed)
+        {
+            if (!w._enemyIndexById.TryGetValue(enemyId, out int i)) return;
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(w._enemies)[i].Shelled = closed;
+        }
+
+        public void SetDoors(IReadOnlyList<ObjectiveArea> closed, IReadOnlyList<ObjectiveArea> warning)
+        {
+            w.ApplyDoors(closed);
+            w._doorWarnings.Clear();
+            w._doorWarnings.AddRange(warning);
+        }
+
+        public int SpawnUnmarked(string enemyId, float x, float y, float hp)
+        {
+            EnemyDef def = w._content.Enemy(enemyId);
+            return w.SpawnEnemy(enemyId, x, y, -1, hp / MathF.Max(1f, def.Stats.Hp));
+        }
+
+        public void Remove(int enemyId)
+        {
+            if (!w._enemyIndexById.TryGetValue(enemyId, out int i)) return;
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(w._enemies)[i].Dead = true;
+        }
 
         public int SpawnBoss(string enemyId, float x, float y)
         {

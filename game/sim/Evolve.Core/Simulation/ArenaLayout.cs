@@ -37,6 +37,20 @@ public sealed class ArenaLayout
     public IReadOnlyList<Rect> Obstacles { get; }
     public IReadOnlyList<(float X, float Y)> PlayerSpawns { get; }
 
+    private readonly List<Rect> _doors = [];
+
+    /// <summary>
+    /// Closed force-field doors (M3: the Lockdown AI): they block bodies (movement, pathing) like walls, but never shots
+    /// (they're not in <see cref="StopsShot"/> or <see cref="ShotClear"/>). The world sets them; doors are never cover.
+    /// </summary>
+    public IReadOnlyList<Rect> Doors => _doors;
+
+    internal void SetDoors(IEnumerable<Rect> doors)
+    {
+        _doors.Clear();
+        foreach (Rect d in doors) _doors.Add(d with { BlocksShots = false });
+    }
+
     public static ArenaLayout From(ArenaDef def)
     {
         var obstacles = new Rect[def.Obstacles.Length];
@@ -68,6 +82,8 @@ public sealed class ArenaLayout
     public bool Blocked(float x, float y, float pad = 0f)
     {
         foreach (Rect r in Obstacles)
+            if (r.Contains(x, y, pad)) return true;
+        foreach (Rect r in _doors)
             if (r.Contains(x, y, pad)) return true;
         return false;
     }
@@ -118,8 +134,9 @@ public sealed class ArenaLayout
     public (float X, float Y) Resolve(float x, float y, float radius)
     {
         for (int pass = 0; pass < 2; pass++)
-            foreach (Rect r in Obstacles)
+            for (int k = 0; k < Obstacles.Count + _doors.Count; k++)
             {
+                Rect r = k < Obstacles.Count ? Obstacles[k] : _doors[k - Obstacles.Count];
                 float cx = Math.Clamp(x, r.MinX, r.MaxX), cy = Math.Clamp(y, r.MinY, r.MaxY);
                 float dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
                 if (d2 >= radius * radius) continue;

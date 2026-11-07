@@ -49,6 +49,8 @@ public struct EnemyState
     /// <summary>A timed damage-taken window from the enemy's own behaviour (the Warden's Overheat), added to vulnerability.</summary>
     public float VulnBonus;
     public int VulnTicks;
+    /// <summary>A closed shell (the Lockdown AI's core): no damage, statuses or hit events; never an auto target.</summary>
+    public bool Shelled;
     internal int ArmorBreakTicks;
     internal bool Dead;
     /// <summary>One slot per status (index = <see cref="ContentSet.Statuses"/>), allocated on the first status.</summary>
@@ -855,7 +857,7 @@ public sealed partial class World
     {
         if (!_enemyIndexById.TryGetValue(enemyId, out int index)) return false;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
-        if (e.Dead || IsObjectiveTarget(e)) return false; // vents have no status slots (interactions.md §11.2)
+        if (e.Dead || IsObjectiveTarget(e) || e.Shelled) return false; // vents have no status slots (§11.2); a closed shell takes none
 
         StatusDef def = _content.Statuses[s];
         // §4.8: an application that completes a pair fires that reaction instead of adding stacks.
@@ -1118,7 +1120,7 @@ public sealed partial class World
     {
         if (!_enemyIndexById.TryGetValue(ev.Target, out int index)) return;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
-        if (e.Dead) return;
+        if (e.Dead || e.Shelled) return;
         float dmg = AbsorbShield(ref e, ev.FollowUpDamage * (1f + Vulnerability(e)) * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e)));
         e.Hp -= dmg;
         e.SinceHit = 0;
@@ -1516,6 +1518,7 @@ public sealed partial class World
 
     private void DamageEnemyFromZone(ref EnemyState e, in ZoneState z)
     {
+        if (e.Shelled) return;
         if (z.Damage > 0f)
         {
             float dmg = z.Damage * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
@@ -1873,14 +1876,17 @@ public sealed partial class World
     {
         // Objective targets (vents) are a strict fallback: only when no enemy is in range (interactions.md §11.2).
         float best = range * range, bestObjective = range * range;
-        int found = -1, objective = -1;
+        int found = -1, objective = -1, openBoss = -1;
         for (int i = 0; i < _enemies.Count; i++)
         {
             EnemyState e = _enemies[i];
             if (e.Dead) continue;
             float dx = e.X - x, dy = e.Y - y;
             float d2 = dx * dx + dy * dy;
-            if (!_arena.ShotClear(x, y, e.X, e.Y)) continue; // a valid target is one you can hit
+            if (!_arena.ShotClear(x, y, e.X, e.Y) || e.Shelled) continue; // a valid target is one you can hit (a closed shell isn't)
+            if (e.BossPhase >= 0 && _content.EnemyList[e.Def].Boss != null && _content.EnemyList[e.Def].ObjectiveTarget == false && e.BreatherTicks == 0 && d2 <= range * range
+                && _content.EnemyList[e.Def].Stats.MoveSpeed <= 0f)
+                openBoss = i; // an anchored boss with its shell open (the Lockdown AI's core): high priority (lockdown-ai.md core rules)
             if (IsObjectiveTarget(e))
             {
                 if (d2 < bestObjective) { bestObjective = d2; objective = i; }
@@ -1891,6 +1897,7 @@ public sealed partial class World
                 found = i;
             }
         }
+        if (openBoss >= 0) return openBoss;
         return found >= 0 ? found : objective;
     }
 
@@ -1935,6 +1942,7 @@ public sealed partial class World
         _lastHit[owner] = hit;
         _lastHitWeapon[owner] = weaponIndex;
 
+        if (e.Shelled) return 0f; // a closed shell absorbs the shot: no damage, no hit, no procs
         if (IsObjectiveTarget(e))
         {
             // A vent (interactions.md §11.2): damage only; no on-hit, no status, no credit. A hand-aimed hit still sets the focus.
@@ -2307,6 +2315,7 @@ public sealed partial class World
 
     private void DamageTick(ref EnemyState e, StatusSlot slot)
     {
+        if (e.Shelled) return; // statuses keep their timers but deal nothing while the shell is closed
         StatusDef def = _content.Statuses[slot.Status];
         float armorFactor = DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
         // Per owner (index 0 = no owner, 1-4 = slots): damage this tick and their newest stack, for kill credit.
@@ -2740,6 +2749,7 @@ public sealed partial class World
             StateHash.Mix(ref h, e.BossPhase);
             StateHash.Mix(ref h, e.BreatherTicks);
             StateHash.Mix(ref h, e.VulnTicks);
+            StateHash.Mix(ref h, e.Shelled ? 1 : 0);
             StateHash.Mix(ref h, e.Target);
             StateHash.Mix(ref h, e.Elite);
             if (e.Behaviour != null)

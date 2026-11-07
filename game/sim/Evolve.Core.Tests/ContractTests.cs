@@ -30,6 +30,7 @@ public class ContractTests
         ["objective/lockdown"] = "{\"sockets\":[[0,0],[2,0]],\"vents\":[2],\"ventHp\":100,\"ventEnemy\":\"enemy/crawler\"}",
         ["objective/escape"] = "{\"pad\":[10,0]}",
         ["objective/boss"] = "{\"boss\":\"enemy/brute\"}",
+        ["objective/lockdown-ai"] = "{\"core\":\"enemy/brute\",\"terminal\":\"enemy/crawler\"}",
         ["objective/hunt"] = "{\"targets\":[1,1,2,2],\"targetHp\":500,\"targetPool\":[\"enemy/brute\"]}",
         ["objective/test-cull"] = "{\"kills\":5}",
         ["status-logic/freeze"] = "{\"threshold\":5,\"freezeSeconds\":1.5,\"resist\":{\"enemy:boss\":0}}",
