@@ -1,6 +1,6 @@
 # Difficulty
 
-Status: Draft (structure decided 2026-11-03; numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-04
+Status: Draft (structure decided 2026-11-03; numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-06
 
 ## Structure (decided)
 - **Easy / Normal / Hard**, available from the start.
@@ -33,24 +33,23 @@ Per biome: W1 W2 [choice] W3 mini-boss wave W4 [choice] W5, then the biome boss 
 **Run ≈ 2,111 s ≈ 35 min.** Average break ≈ 33 s (in the 30–45 s band). Assumption: 4P breaks run ~5 s longer (Q-051 nudges, never forces), so a 4P run lands at ~37 min. Check: median winning-run length 35 ± 3 min at 1P, ≤ 38 min at 4P.
 
 ## Wave types and limits
-Target lengths average ~50 s across the wave-type mix. Lengths are the same for every `n` (quotas and HP scale instead).
+**Full parameters, 1–4P rules and the Biome 1 pacing: `docs/design/content/waves/m3-wave-types.md` (Proposed, M3 Issue 1).** Summary:
 
-| Type | Pressure source | Tuning knob | Target | Soft limit | Hard limit |
+| Type | Goal (1P, W2 → W5) | Spawn rate vs Survive | Target | Soft | Hard |
 |---|---|---|---|---|---|
-| Survive | spawn budget over the timer | budget curve | 40–55 s timer | — | timer |
-| Purge | quota size vs. spawn rate | quota + rate | ~50 s | 70 s | 100 s |
-| Hunt | marked elite HP/behavior + escorts | elite tier, escort budget | ~50 s | 70 s | 100 s |
-| Hold | spawns aimed at the zone | budget + charge rate | ~55 s | 75 s | 110 s |
-| Lockdown | vent output + vent HP | budget + vent HP | ~55 s | 75 s | 110 s |
-| Escape | the closing arena + pursuers | seal speed | ~45 s | — | seal timer |
+| Survive | timer 45 s (40–55) | budget `120 × slotMult × playerMult` | 45 s | — | timer |
+| Purge | quota `60 × slotMult` (67 → 106) | ×1.25 | 50 s | 70 s | 100 s |
+| Hunt | 1 → 2 marked targets, HP 540 → 1,150 each | ×0.75 + escort packs | 50 s | 70 s | 100 s |
+| Hold | 40 s of full-rate charge | ×1.10 | 55 s | 75 s | 110 s |
+| Lockdown | 3 → 4 vents, HP 300 → 700 | ×1.15 × (0.4 + 0.6 × open share) | 55 s | 75 s | 110 s |
+| Escape | 4 gas steps every 12 s, 90 f warning, gas 15% max HP/s | ×1.00 (chasers) | ~42 s | 48 s (last step) | 60 s |
 
-### Soft limits: shrink rewards, ramp gently (proposal)
-A team that's slow is usually behind; ramping spawns hard would turn "behind" into a death spiral. Instead, past the soft limit:
-- **Rewards shrink:** XP and currency per kill × `max(0.3, 1 − 0.1 × t/10)` (t = seconds past the soft limit).
-- **Gentle spawn ramp:** spawn rate × `min(1.3, 1 + 0.05 × t/10)`.
-- **Hard limit:** the wave ends and the objective counts as failed: no wave-clear bonus and no branch reward (a Hunt target escapes). The run continues.
+- Untimed types spend at a rate: a 15 s ramp to a plateau, then flat until the objective ends. Lengths are the same at every `n`; quotas, targets, vents and HP scale (3P+ adds a Hunt target and a vent instead of only more HP; spec OQ-3).
+- **Soft limit (proposal, spec OQ-1; replaces this doc's earlier floor-30% / +5% curve):** currency per kill −10% per full 10 s (floor 50%); **XP not shrunk**; spawn rate +10% per full 10 s (cap +30%; none in Escape).
+- **Hard limit:** the wave fails (Q-063), the run continues; it costs the branch reward (and a Hunt target's reward), keeping earned XP/currency and the floor pull-in (spec OQ-2).
+- Hold rate (single zone) = `base × (0.5 + 0.5 × min(k, A)/A)`, replacing the `inZone/n` rule in the co-op table below: requirements follow active players `A` (Q-060).
 
-Check: < 10% of untimed waves pass the soft limit; run deaths in waves that pass it are no higher than in neighboring waves.
+Check: < 10% of untimed waves pass the soft limit; < 2% hit the hard limit; run deaths in waves past it are no higher than in neighbouring waves.
 
 ## Spawn budget (draft formula, to tune)
 `budget(biome, slot) = B0 × S^(biome − 1) × (1 + g)^(slot − 1) × typeMult × playerMult(n) × modeMult × ascensionMult`
@@ -86,10 +85,10 @@ Checks: capped time ≤ 20% of a Survive wave at 4P W5 (sim); elite TTK ≤ 6 s 
 | Enemy HP × | 1.0 | 1.1 | 1.2 | 1.3 | spongier second |
 | Elite chance × | 1.0 | 1.15 | 1.3 | 1.45 | |
 | Boss and mini-boss HP × | 1.0 | 1.7 | 2.3 | 2.9 | |
-| Hunt marked-elite HP × | 1.0 | 1.6 | 2.1 | 2.6 | escorts come from the budget |
+| Hunt target HP (total) × | 1.0 | 1.6 | 2.1 | 2.6 | split over +1 target at 3P+; escorts from the budget |
 | Purge quota × | 1.0 | 1.6 | 2.1 | 2.6 | = `playerMult`, so wave length holds |
-| Lockdown vent HP × | 1.0 | 1.6 | 2.2 | 2.7 | vent output from the budget |
-| Hold charge rate | 1.0 | see rule | see rule | see rule | `base × (0.5 + 0.5 × inZone/n)`: full rate needs everyone in the zone; charge needed is the same for every `n` |
+| Lockdown vent HP (total) × | 1.0 | 1.6 | 2.1 | 2.6 | = `playerMult`, split over +1 vent at 3P+ (`m3-wave-types.md`) |
+| Hold charge rate | 1.0 | see rule | see rule | see rule | `base × (0.5 + 0.5 × min(k, A)/A)` (k up players inside, A active); charge needed is the same for every `n` |
 | Escape seal speed × | 1.0 | 1.0 | 1.0 | 1.0 | pursuers from the budget |
 | **XP per kill ×** | 1.0 | 0.63 | 0.48 | 0.38 | `1 / playerMult`; every player still gets the full (scaled) XP of each kill → ~20 levels at any `n` (Q-052) |
 | **Currency per kill ×** | 1.0 | 1.25 | 1.43 | 1.54 | `n / playerMult` → flat per-player income (Q-052) |
@@ -159,3 +158,5 @@ Run-ending spikes · late-run snowballing · death spirals · one player carryin
 - **G23 Survive spawn rules (decision):** at the alive cap, does unspent budget pause, bank or drop? Do husks (Bloater, explosive elite) and rising Sentries count toward the cap? What is the minimum spawn distance from players? The base elite chance and elite HP × aren't set (only the 1–4P multipliers are; balance proposes HP × 2.0–2.5). The per-type on-screen caps and attack tokens in the enemy specs need a home in wave data. Issue 22's "spend within one enemy's cost" test depends on the first question.
 
 **Revision 2026-11-04 (M1 QA gap G23):** added Survive spawn rules: spending pauses at the alive cap (one purchase held, the rest dropped, no catch-up), husks don't count but rising Sentries do, per-type caps and attack tokens live in enemy data (waves may only lower caps), min spawn distance 8 u + 30 f in-frame spawn marker, base elite chance 4% at ×3 threat cost, elite HP ×2.25. Numbers inside existing decisions, so no open question. Code follow-up: placeholder wave `minPlayerDistance` 6 → 8; the spawner already drops credit at the cap.
+
+**Revision 2026-11-06 (M3 Issue 1):** wave-type parameters, spawn rates, limits, 1–4P rules and Biome 1 pacing moved to `content/waves/m3-wave-types.md`; summary above. Soft limit aligned to `core-loop.md` (−10%/10 s floor 50% on currency only, +10%/10 s spawns cap +30%); Hold uses active players; Hunt/Lockdown HP rows are totals split over an extra target/vent at 3P+. Open questions OQ-1–OQ-5 are in the spec.

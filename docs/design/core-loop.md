@@ -1,6 +1,6 @@
 # Core loop
 
-Status: Draft (direction decided 2026-11-03; numbers are proposals) · Owner: systems-designer · Last updated: 2026-11-04
+Status: Draft (direction decided 2026-11-03; numbers are proposals) · Owner: systems-designer · Last updated: 2026-11-06
 
 ## Setting in one line
 You are escaped **test subjects** fighting your way out of a research facility: through Containment, the Overgrown Labs and the Core (names are placeholders). Mutations are serums and implants; weapons are stolen guns, lab tools, bio-weapons and tech.
@@ -55,16 +55,19 @@ At fixed points, players vote between 2–3 branches. Each shows its **wave type
 | **Normal** | nothing extra, but a safer wave | Survive |
 | **Exchange** | a normal shop **plus trading** (taxed; `coop.md`) | any |
 
-Voting (proposal): vote cards sit in each player's break panel, so voting happens while shopping. Once everyone is ready, anyone who hasn't voted gets ~10 s; majority wins, ties are random, non-voters don't count. TBD (balance): check that Extra XP and Special shop don't dominate.
+**Full rules: `content/branch-rewards.md`** (Proposed 2026-11-06): reward numbers and payout timing, validity by player count (Exchange hidden in solo), the fail rule, voting and the dominance check. Branch rewards are a data registry (`branch-rewards`).
+
+Voting (proposal): vote cards sit in each player's break panel, so voting happens while shopping. The vote is a break command and resolves the tick the break ends (it never delays the wave; the earlier "~10 s for non-voters" is dropped); majority of cast votes wins, ties are random, non-voters don't count, no votes = the default branch. TBD (balance): check that Extra XP and Special shop don't dominate (`branch-rewards.md` §4).
 
 ## Wave end and the break (Q-051)
 ### Wave-end order (proposal)
 1. Objective met: spawns stop; remaining enemies despawn without drops; the event queue is cleared (details below).
 2. **Pull-in:** uncollected currency on the floor is pulled in and **split evenly among all players** (run count, out players included).
+2b. **Branch reward** (only if the wave succeeded): Extra money and Extra XP credited, the Bonus item pick marked, Special shop / Exchange set for this break (`content/branch-rewards.md` §1.3). A failed wave skips it (Q-063).
 3. **Out players return at 50% HP.**
 4. **Partial heal:** everyone heals 25% of max HP (proposal; clamped).
 5. `trigger:on-wave-end` effects resolve (all players).
-6. **Level-ups** earned this wave are queued in each player's panel, in level order (stat, mutation, stat …).
+6. **Level-ups** earned this wave are queued in each player's panel, in level order (stat, mutation, stat …), then a Bonus item pick if earned.
 7. The break opens.
 
 ### Same-tick order (Proposed, G19)
@@ -147,6 +150,8 @@ Currency and XP per kill (and player-count scaling) · per wave type · shop pri
 **Revision 2026-11-03:** resolved ~35 min budget (Q-050), break flow with queued picks, nudge and hard cap (Q-051), per-kill scaling (Q-052), locked player count and unplug pause (Q-053), solo second wind and split charge cost (Q-054), stand-on-marker revive (Q-055), wave-end order, "everyone exits", out players vs Hold/Escape, soft limit shrinks rewards, mini-boss fixed slot; still open: branch dominance check (balance), all numbers, permanent player leave mid-run (user question).
 
 **Revision 2026-11-04 (M1 QA gaps G18, G19):** added the same-tick order (objective before wipe before hard limit; ties go to the players) and what stops at wave end (projectiles, deployables, DoTs, the event queue incl. carry-over are cleared with no effect; dash, vent and heat reset). Routine calls inside Q-011/Q-063, so no open question.
+
+**Revision 2026-11-06 (M3 Issue 1):** choice points now point to `content/branch-rewards.md`; wave-end step 2b (branch reward) added; the vote resolves when the break ends (the ~10 s grace is dropped). M3 interactions (objectives, vents, Hold, Escape, doors, boss breather, soft/hard limits, second wind): `interactions.md` §11. TBD (difficulty-designer): this doc's soft limit (currency only, floor 50%, +10%/10 s) and second wind (50%, ~2 s) disagree with `difficulty.md` (XP + currency, floor 30%, +5%/10 s cap ×1.3; 40%, 1.5 s + pulse). Recommendation in §11.9–11.10: currency and XP, floor 0.5, difficulty's ramp; difficulty-designer owns the second-wind numbers.
 
 ### 2026-11-06 qa-lead (M2 QA plan, `docs/qa/test-plans/m2-build-craft.md`)
 - **G01 (user decision):** the build force-readies the last player when the 2P+ nudge ends; Q-051 and "The break" say it never forces (BUG-0003). Proposal: fix the build; the optional hard cap stays the only forcing rule.

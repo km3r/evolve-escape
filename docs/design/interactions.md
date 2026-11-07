@@ -1,6 +1,6 @@
 # Interactions: tag registry, formula order, interaction matrix
 
-Status: Draft · Owner: systems-designer · Last updated: 2026-11-04
+Status: Draft · Owner: systems-designer · Last updated: 2026-11-06
 
 This is the control center for system interactions. Every mechanic, weapon, item, stat, status and enemy trait must be registered here before it counts as designed (CLAUDE.md, rule 4).
 
@@ -581,6 +581,185 @@ All tagged `tier:evolved`; budget = family·delivery·element·mode. Every recip
 | Effect-model fields | modifier `when`; effect `if.crit`, `if.targetState`; effect `cooldownFrames`; `perCount` + `count-source` registry (`count/strains-held`, `count/empty-weapon-slots`, `count/player-level`) |
 | Content fields | mutation `exclusiveTo`, `offerWeight`; item `unique`, `rarity`; Evolved hybrid `parts` (auto/aimed, each with delivery and element) |
 
+## 11. M3 registry (Proposed, 2026-11-06)
+Specs: `content/branch-rewards.md` (systems); `content/waves/m3-wave-types.md` (difficulty), the Biome 1 spec and `content/bosses/warden-unit.md` / `lockdown-ai.md` (level-boss) were not written yet at registration, so rows they decide are marked TBD. **No new §1 tags:** no mutation or item filters on anything M3 adds. Everything below is a registry, a data field or a plug-in ID (rule 9). *Italics* = data fields.
+
+### 11.1 Wave objectives as plug-ins
+| Topic | Rule |
+|---|---|
+| **Registry** | `wave-types.json`: each type names an `objective/<id>` plug-in. M3: `survive`, `purge`, `hunt`, `hold`, `lockdown`, `escape`, `boss` (mini-boss and biome-boss slots: ends when every *bossTarget* is dead). A new wave type = a new row + plug-in, no core-loop edit |
+| **Contract** | `Evaluate(tick)` runs at the end of the tick (after damage, deaths and the queue budget) and returns `running` \| `succeeded` \| `failed`; `HudText()` feeds the objective line. Reads its params from wave data, **players up** for requirements and the **run count** for numbers (Q-060). Contract test per plug-in |
+| **Same-tick order** | Objective → wipe → hard limit (`core-loop.md`); ties go to the players |
+| **Limits** | Soft/hard limit seconds are wave data (`difficulty.md`); the limit logic is **shared** (§11.9), not per plug-in. Timed types (Survive, boss waves) have none (assumption; level-boss confirms for bosses); Escape's hard limit = its seal timer |
+| **Triggers** | `on-wave-start` / `on-wave-end` fire for every type, on **success and on fail** (boundaries, not rewards: Lockbox still pays on a failed wave). No `on-objective` trigger yet: add it to §1 when a mutation needs it |
+| **Purge counting** | Every enemy death in the wave counts, credited or not (DoT, reaction, hazard, summon kills). Despawns and vent recycles (`levels-and-bosses.md` unreachable rule) don't. Enemy field *countsForQuota* (default true) for future splitters/spawners |
+
+### 11.2 Objective targets: vents and terminals
+New data registry **`target-kinds`**: `target-kind/enemy` (default) and **`target-kind/objective`**. Objective targets are things a wave or boss needs broken that aren't enemies: Lockdown vents, Lockdown AI terminals. They carry no `enemy:` tag and never count for the alive cap, Threat, attack tokens or a Purge quota.
+
+| Topic | Rule (recommendation) | Why |
+|---|---|---|
+| **What damages them** | Every player damage instance whose shape overlaps one: weapon hits, beams, areas, strikes, pierce (a vent costs one pierce), zone ticks, aura arcs, summon and deployable attacks, reaction and follow-up damage that overlaps | builds of every shape can close vents |
+| **Formula** | §2 steps 1–5 and 7; step 6 uses *armor* (default 0); no vulnerability (no statuses), no shield. Crits count | — |
+| **Statuses** | None: no status slots. Element hits apply nothing; no reactions | readable; no reaction farm on a sponge |
+| **`on-hit`** | **Doesn't fire.** A hit on an objective target is damage only: no `on-hit` effects, no chance procs, no jolt chain, no Ricochet bounce, no Cryo-Lattice burst, **no lifesteal** or other on-damage-dealt stat | a vent is a stationary, high-HP, long-lived hit sponge: the ideal proc and heal farm |
+| **`on-kill` / `on-death`** | Shutting one is **not a kill**: no credit, no `on-kill`, no `on-death`, no XP, no currency. Shuts are counted per player for the results screen only | same |
+| **Auto targeting** | **Strict fallback:** auto weapons, aimed fallback, summons and aura arcs pick an objective target only when **no enemy is in that weapon's range**. Shut vents and unlit terminals are never targets | autos never ignore a Lunger to plink a vent (Issue 7 "low priority") |
+| **Hand aim** | Hits them freely from anywhere in the frame | Lockdown's aimed angle |
+| **Targeting Eye** | A hand-aimed hit on one **sets the focus**: your autos join in until it shuts or 120 f pass | the bridge doing its job; balance: vent HP vs Eye builds |
+| **Overclocked heat** | Shots at a vent heat (§5.11: a fired cycle heats whatever it hits). Continuous cycles (saw, aura) heat only if ≥ 1 **enemy** is hit | no idle heat from a saw grinding a vent |
+| **Mines** | Don't trigger on them (proximity reads enemies); a burst that overlaps one damages it | — |
+| **Projectiles** | Solid: a projectile stops on one (or spends a pierce) | — |
+| **Co-op** | HP × the vent co-op row (`difficulty.md`); everyone's damage pools | — |
+| **Wave end / hard limit** | Remaining ones close with no effect | — |
+
+### 11.3 Hunt targets
+| Topic | Rule |
+|---|---|
+| **What they are** | Normal enemies with `enemy:elite` (+ elite traits from wave data) and the field *huntTarget* (marker + HUD). The marker is **not** `status/mark`: no vulnerability |
+| **Effects** | Everything works as on any elite: `on-hit`, statuses, reactions, `on-kill`, `on-death`, the §5.8 elite flags (freeze/stun/displace ×0.5). A Shield projector can bubble one. Slice mutations filtering `enemy:elite` apply |
+| **HP and rewards** | Hunt HP row (`difficulty.md`); elite reward ×3 (`progression.json`), × the soft-limit factor (§11.9) |
+| **Auto targeting** | No extra priority (Hunt rewards burst and aimed builds; the marker guides players). Targeting Eye as usual |
+| **Last target dies** | The wave succeeds at the end of that tick; `on-kill` effects resolved in that tick stand; queued follow-ups are cleared at wave end (`core-loop.md`) |
+| **Hard limit** | Targets **escape**: despawn with no `on-death`, no credit, no drops |
+
+### 11.4 Hold zones
+| Topic | Rule |
+|---|---|
+| **Charges** | While ≥ 1 player who is **up** stands in it (body centre inside). Rate `base × (0.5 + 0.5 × inZone / playersUp)`. **TBD (difficulty):** `difficulty.md` divides by the run count `n`; Q-060 says requirements adapt to players up, so this recommends `playersUp` (else a team with one player out can never reach full rate) |
+| **Counts** | A dashing or i-framed player (position only); a teammate channelling a revive inside the zone |
+| **Doesn't count** | Out bodies and revive markers; a solo player during the second-wind down; summons, deployables; enemies (no contesting in M3, assumption) |
+| **Effects** | Zones aren't targets and carry no tags. Proximity effects work as usual: stacking (pack bonus) vs splitting (Lone wolf) is the intended choice. Nothing reads "in zone" in M3 |
+| **Multi-zone** | TBD (level-boss / difficulty): one shared bar, or each zone its own |
+
+### 11.5 Escape: gas, the pad, exited players
+**Gas (sealed cells)**
+| Topic | Rule |
+|---|---|
+| **Kind** | Environment hazard: *damageKind* `zone` + new field *damageSource* `environment` (not an enemy attack). Dash and revive i-frames don't stop it; it **never fires `on-hurt`** (no Myo 3 / Reactive Plating farm in gas). Recommendation: % max HP per second that **skips dodge and DR**, so a tank can't camp it (TBD: difficulty/level own the number, combat the §5.10 order) |
+| **Pursuers** | Gas damages them. Not player damage: no kill credit, no `on-kill`; `on-death` effects still fire (they don't need credit). XP and currency drop as usual; currency stranded in sealed cells comes in with the wave-end pull-in |
+| **Player things in gas** | Deployables, zones and summons unaffected (assumption: they have no HP in the slice) |
+| **Markers** | A revive marker on a sealing cell slides to the nearest open cell (M5); a second wind stands up on the nearest open cell |
+
+**Exited players (on the pad)**
+| Topic | Rule (recommendation) |
+|---|---|
+| **State** | Locked on the pad: no movement, no dash (so no `on-dash`). **Invulnerable to everything** (hits and zone ticks, gas included) and **untargetable**: enemies re-pick at once; Threat and Taunt pull nothing |
+| **Can they trigger effects?** | **Yes, everything offensive and supportive:** weapons fire (hand aim and auto), `on-fire`, `on-hit`, `on-kill`, `on-reaction`, auras, summons, deployables, kill credit, currency pickups in pickup range, heals and buffs on allies (Taunt Gland's DR aura included). Covering stragglers is the point |
+| **Can't** | `on-hurt`, `on-dash`. Overclocked heat and vent run as normal (`on-self-disable` fires: a pulse around the pad) |
+| **Wave end** | When every player who's up has exited; a straggler going out re-checks at the end of that tick |
+
+### 11.6 Branch rewards
+Full rules: `content/branch-rewards.md`. Registry **`branch-rewards`** (rows: `branch-reward/normal`, `extra-money`, `extra-xp`, `bonus-item`, `special-shop`, `exchange`), each naming a **`reward/…` plug-in** and optional **`branch-condition/…` plug-ins** (`min-active-players`: Exchange needs 2). Voting is the break command `vote(player, slot, branch | null)`.
+
+### 11.7 Lockdown AI: doors, terminals, core
+| Thing | Rule |
+|---|---|
+| **Doors block** | Movement of players and enemies (flow-field obstacle, rebuilt on change), **incl. dash, knockback, pull and throws** (a displaced body stops at the door) |
+| **Doors don't block** | Shots both ways (projectiles, beams, lobs, areas, enemy bullets), aura reach, jolt chain jumps, reaction radii, **proximity distances** (pack bonus, Lone wolf, Taunt Gland, support ranges: straight line), currency pickup pull (pickups fly over doors). Rule of thumb: doors block bodies, nothing else |
+| **Summons** | Recommendation: ignore doors (leashed to the owner; otherwise stranded). TBD: combat-designer |
+| **A segment rising on a body** | Pushes it to the side its centre is on. TBD: level-boss spec |
+| **Terminals** | `target-kind/objective` (§11.2); targetable only **while lit**. Sync needs hits on min(A, zones) terminals in different zones (`levels-and-bosses.md`) |
+| **Core** | The boss body (`enemy:boss`, §5.8). Outside its damage window it is **immune** (§11.8); autos skip it |
+| **Revive across doors** | `levels-and-bosses.md` (segment opens) |
+
+### 11.8 Immune state: boss phase breather, closed core
+New data state **`state/immune`**. Not a status, not `status/shield`: it never touches the vulnerability, shield or absorb rules. The ~2 s phase breather ("shielded", no new adds) and the closed Lockdown AI core use it.
+| Topic | Rule |
+|---|---|
+| **Damage** | Every instance deals 0: hits, DoT ticks, zone and aura ticks, reactions, follow-ups |
+| **Hits on it** | Trigger nothing: no `on-hit`, no statuses applied (so no reactions), no lifesteal. Projectiles stop on it with a "blocked" spark (pillar 1) |
+| **Statuses already on it** | Timers keep running (they can expire) but deal 0 |
+| **Targeting** | Autos, fallback and summons skip immune targets; hand-aimed shots still hit and spark |
+| **Phase gate** | One burst can't skip a phase: HP never drops below the next threshold in one go; damage past it is discarded, then the breather starts. Matters most for 4P burst on a mark + Brittle pool |
+| **Breather** | ~2 s; adds already up keep fighting; no new adds (`levels-and-bosses.md`) |
+
+### 11.9 Soft and hard limits: currency per kill
+| Topic | Rule (recommendation) |
+|---|---|
+| **Factor** | `m(t) = max(floor, 1 − 0.1 × t/10)`, t = seconds past the soft limit, applied **at the kill tick** to that kill's currency **and XP**, after the player-count and elite multipliers |
+| **TBD (difficulty): reconcile** | `core-loop.md` and Issue 4 say currency only, floor 0.5; `difficulty.md` says XP and currency, floor 0.3. **Recommendation: both, floor 0.5.** Leaving XP whole makes stalling an XP farm (the spawn ramp raises kills per second); a 0.3 floor punishes a slow team twice. Spawn ramp: `core-loop.md` +10%/10 s vs `difficulty.md` +5%/10 s capped ×1.3; recommend difficulty's. Check: income per second past the soft limit **falls**, so stalling never pays |
+| **Not shrunk** | Currency already on the floor (value fixed at drop; the pull-in pays it in full), branch rewards, Lockbox and other `on-wave-end` grants, boss rewards |
+| **Shrunk too** | Any future per-kill `effect:economy` grant (none in the slice), so no item escapes it |
+| **`on-kill` effects** | Fire normally (combat, not reward) |
+| **Hard limit** | The wave fails (Q-063): branch reward lost (`branch-rewards.md` §5); kills already made keep their rewards; Hunt targets escape, vents close, Hold charge is lost. Escape at its seal timer: TBD (level-boss / difficulty) |
+
+### 11.10 Solo second wind
+A **down** state, solo only, while a charge is left (Q-054, Q-061). **TBD (difficulty / Issue 12): numbers disagree.** `core-loop.md` / Issue 12: back at 50% after ~2 s, ~2 s invulnerability. `difficulty.md`: 1.5 s down, 40%, 1.5 s invulnerability + a 4 u no-damage knockback pulse that clears bullets. The rules below hold for either.
+| Topic | Rule (recommendation) |
+|---|---|
+| **Trigger** | The end-of-tick wipe check: solo, HP 0, charge left → spend it, enter down. If the objective is met the same tick, the wave succeeds and **no charge is spent** (back at step 3) |
+| **During the down** | Not "out": no input, weapons don't fire (no `on-fire`, no heat), invulnerable to everything, untargetable; doesn't charge Hold; Escape waits |
+| **Timed self-buffs** (Reactive Plating stacks, future on-kill buffs) | **Keep running**: no pause, no clear |
+| **Effect cooldowns** (Myo 3, Cryo-Lattice), dash cooldown, self-disable lockout | Keep running |
+| **Auras** (Tesla Coil, Taunt Gland) | Stop during the down; resume at stand-up |
+| **Summons** | Keep acting (the down is shorter than the 5 s out grace, so this matches it) |
+| **Deployables, zones, applied DoT** | Keep working and crediting; their `on-kill` effects fire |
+| **Focus target** (Targeting Eye) | Cleared at the down |
+| **Overclocked heat** | **Reset to 0**; a latched or running vent is cancelled (no `on-self-disable`); the 300 f lockout timer keeps running. Same as wave end |
+| **Stand-up pulse** (if kept) | A system effect: no damage, no `on-hit`, not a cascade root. Knockback obeys resist flags (bosses immune, elites ×0.5); a forced move ≥ 0.5 u interrupts wind-ups as usual; clears enemy bullets in radius |
+| **After** | Stand-up i-frames are hit-only (§5.10 step 1; zone ticks still land); stand on the nearest open cell if the spot is a hazard or sealed |
+| **Never** | `on-hurt` during the down; a second wind at 2P+ |
+
+### 11.11 Matrix rows (M3)
+| A | B | Interaction | Combine rule | Guard / cap | Status |
+|---|---|---|---|---|---|
+| objective plug-in | same-tick order | Evaluated after damage/deaths; objective → wipe → hard limit | override | one order, replay-safe | Proposed |
+| failed wave | `on-wave-end` | Still fires | trigger | — | Proposed |
+| Purge quota | uncredited deaths (DoT, hazard, reaction) | Count | additive | despawns/recycles don't | Proposed |
+| `target-kind/objective` | `on-hit`, chance procs, chains, lifesteal | Never fire | gate | — | Proposed |
+| `target-kind/objective` | `on-kill`, `on-death`, XP, currency | None (a shut isn't a kill) | gate | — | Proposed |
+| `target-kind/objective` | auto targeting (autos, fallback, summons, arcs) | Only when no enemy is in range | priority | shut/unlit never targeted | Proposed |
+| `target-kind/objective` | element statuses, reactions, vulnerability | None | gate | — | Proposed |
+| Targeting Eye | hand-aimed hit on an objective target | Sets focus; autos join | override (preference) | 120 f; ends on shut | Proposed |
+| continuous cycles | objective target hits | No Overclocked heat (needs an enemy hit) | gate | §5.11 | Proposed |
+| Hunt target | elite rules, procs, Shield projector | All as a normal elite | — | §5.8 elite flags | Proposed |
+| Hunt hard limit | its death effects | Escapes: no `on-death`, credit, drops | override | — | Proposed |
+| Hold charge | out bodies, markers, down solo player, summons | Don't count | gate | — | Proposed |
+| Hold charge rate | players up vs run count | `inZone / playersUp` | per formula | TBD difficulty | Proposed |
+| gas (`environment` zone) | `on-hurt`, i-frames | Never fires `on-hurt`; i-frames don't stop it | gate | — | Proposed |
+| gas | §5.10 dodge/DR | Recommend % max HP, skips dodge and DR | override | TBD combat/difficulty | TBD |
+| gas | pursuers | Damages them; no credit or `on-kill`; drops as usual | — | pull-in collects stranded currency | Proposed |
+| exited player | enemy damage, targeting | Invulnerable, untargetable | override | — | Proposed |
+| exited player | offensive and support effects | All work | — | wave ends when all up players exit | Proposed |
+| Lockdown AI door | movement, dash, displacement | Blocks | override | flow-field rebuild budget | Proposed |
+| Lockdown AI door | shots, auras, chains, radii, proximity, pickups | Doesn't block | — | — | Proposed |
+| `state/immune` | damage, `on-hit`, statuses, lifesteal | All 0 / none | override | — | Proposed |
+| boss phase threshold | overkill damage | Discarded at the threshold | cap | one phase per burst | Proposed |
+| soft limit `m(t)` | currency and XP per kill | × m(t) at the kill tick | multiplicative | floor 0.5 (TBD 0.3) | Proposed |
+| soft limit | floor pickups, fixed rewards, `on-wave-end` grants | Not shrunk | — | — | Proposed |
+| second wind (down) | buffs, cooldowns | Keep running | — | — | Proposed |
+| second wind (down) | auras / summons / deployables | Stop / act / persist | — | — | Proposed |
+| second wind (down) | Overclocked heat, focus target | Reset to 0 / cleared | override | lockout timer runs | Proposed |
+| second wind | objective met the same tick | No charge spent | override | ties go to the players | Proposed |
+| Extra money | Lockbox | Lockbox interest sees it | additive | Lockbox max 15 | Proposed |
+| Extra XP | level queue | May add a stat or mutation pick | additive | 0.5–1.0 level; §4 dominance check | Proposed |
+| Special shop discount | Recipe Scanner | `stat/fusion-fee` −40% each | additive | floor 25% | Proposed |
+| Special shop | locks | Card and price carry over; discount doesn't | gate | one break | Proposed |
+| failed wave | branch reward | Lost, all or nothing | override | Exchange: OQ-1 | Proposed |
+
+### 11.12 Degenerate builds (M3)
+| Build | Why it's dangerous | Limit |
+|---|---|---|
+| Proc or lifesteal farm on a vent (chance procs, Ricochet, Cryo-Lattice, lifesteal on a long-lived sponge) | infinite hits on a target that never fights back | objective targets fire no `on-hit` and no lifesteal (§11.2) |
+| Stall past the soft limit to farm kills | the spawn ramp raises kills per second | m(t) on currency **and** XP; income per second falls; the hard limit costs the branch reward |
+| Exit-camping (exited player farms pursuers while a teammate dawdles) | invulnerable damage dealer | seal steps, soft and hard limits; the dawdler isn't safe |
+| Bulwark camping gas or a hazard on armor + DR | tank ignores the arena | gas as % max HP skipping dodge and DR (TBD), no `on-hurt` |
+| 4P mark + Brittle burst skipping a boss phase | breaks phase design | phase gate (§11.8) |
+| Door turtling (shoot across a door, enemies can't path) | safe zone | shots pass both ways, unreachable enemies recycle, no safe corners (`levels-and-bosses.md`) |
+| Always Extra XP | +2–3 mutations per run | `branch-rewards.md` §4 checks; pair with harder waves |
+| Special shop + Recipe Scanner | near-free fusions | `stat/fusion-fee` floor 25% |
+
+### 11.13 New things M3 data needs (summary for tech-architect)
+| Kind | IDs |
+|---|---|
+| Registries | `branch-rewards`; `target-kinds` (`target-kind/enemy`, `target-kind/objective`) |
+| Plug-ins | `objective/purge`, `/hunt`, `/hold`, `/lockdown`, `/escape`, `/boss`; `reward/none`, `/grant-currency`, `/grant-xp`, `/item-pick`, `/shop-rules`, `/exchange` (M3 stub); `branch-condition/min-active-players` |
+| States | `state/immune`, `state/exited`, `state/down` (solo second wind) |
+| Fields | enemy *countsForQuota*, *huntTarget*; objective target *hp*, *armor*, *autoTarget* `fallback`; damage *damageSource* `environment`; biome branch *reward*, *default*, slot *fallback*; `shop.json` *specialShop* block |
+| Commands | break command `vote` |
+| Tags | none |
+
 ## Review notes
 
 ### 2026-11-06 qa-lead (M2 QA plan, `docs/qa/test-plans/m2-build-craft.md`)
@@ -613,6 +792,8 @@ Every §10.5 item is in the sim with tests. Where the build differs from the spe
 **Revision 2026-11-03 (M1 Issue 1, registration):** registered all 27 slice specs (§9) and their worst combos (§8, sim tests S-1 to S-3). Registry: second `delivery:` on base weapons only when both are real (Cryo Grenade `projectile`+`area`); `effect:status` only for explicit extra statuses (element statuses implied); `effect:support` player-side only; elite traits, enemy attack `form`/`damageKind`/`targeted`, statuses and `resist.*` are data registries/fields, not tags; `resist.displace` added. Rules: §2 step 8 shield absorb (after the clamp); §3 zone ticks as roots, enemy actions outside the queue; §4.3 follow-up status applications (chains, spreads) don't react by default + ≤ 1 reaction blast per victim per type per 0.5 s; §4.4 freeze at 5 stacks (range 4–5), 60–120 f, global re-freeze lockout `max(90–120 f, last freeze)` (uptime ≤ 50%), Shatter needs frozen; §4.5 non-element statuses (`status/mark`, `status/shield`); §5.1 enemy move-speed pool; §5.5 slot stacks vs instance debuffs; §5.6 summon/deployable inheritance, Overclocked heat, deployable caps (2 default, Mine Layer 4, 8 per player) and owner-out; §5.8 one aligned elite/boss resist table (elites ×0.5, bosses never freeze → Frosted). Folded in balance-analyst's parallel batch notes (threshold 5, 60 f freeze, per-victim blast cap, non-reacting spreads, armor cap 15, burst grace 30 f, armor × Threat DR clamp; recipe filled-element rule matches theirs). Cleared: deployable cap, Threat vs shooters. Routine systems calls inside existing decisions, so no open question. Review notes left in `weapons.md`, `enemies.md`, `levels-and-bosses.md`, `characters.md` and affected specs. Still open: shield vs HP% checks, all numbers (balance), sim tests S-1 to S-3.
 
 **Revision 2026-11-04 (M1 QA gaps):** resolved G01 reaction choice (§4.8, one reaction per application by data `priority`), G03 burn as a hit snapshot (§4.6, `dotFraction` 0.10; DoT ticks skip the min-1 clamp), G04 stacks at the cap (§4.7), G05–G07 vent latch, which cycles heat, dash ignores the speed pool (§5.11), G22 reaction and status numbers (§4.9; Frostbite patch ticks are roots that don't react, replacing the §4.3 TBD), G24 dropping a weapon (§5.6), and the combined player DR clamp (§5.10, `playerDrCap` 0.65, dodge separate). Routine systems calls inside existing decisions (Q-014, Q-040, balance report), so no open question. Data follow-ups for the code session: burn/corrode `dotFraction` instead of `damagePerSecond`; `reactions[].priority`; chill `slowPerStack` 0.1 → 0.07 and `freezeSeconds` 1.5 → 1.0 (60 f) to match §4.4/§4.9; jolt `radius` 3 → 2.5, `damageShare` 0.3 → 0.4; `playerDrCap`. Also: Frostbite patch corrode snapshots the triggering hit, stored on the patch (§4.6, §4.9, matrix row); "none in the slice" corrected.
+
+**Revision 2026-11-06 (M3 Issue 1, registration):** added §11: objectives as plug-ins (contract, same-tick order, `on-wave-end` on fail, Purge counting); `target-kinds` registry with objective targets (vents, terminals: damage only, no `on-hit`/lifesteal/kill, strict-fallback auto targeting, Targeting Eye can focus them); Hunt targets as normal elites that escape at the hard limit; Hold counting (players up only); Escape gas as an `environment` zone (no `on-hurt`) and exited players (invulnerable, untargetable, all offensive/support effects work); Lockdown AI doors block bodies only; `state/immune` for the boss breather and closed core, with a phase gate; soft-limit factor on currency and XP at the kill tick; solo second wind effects on buffs, cooldowns, auras, summons, focus and heat; 33 matrix rows; 8 M3 degenerate builds. No new tags. TBDs handed to difficulty-designer: soft-limit floor/XP and ramp, Hold denominator, second-wind numbers (core-loop vs difficulty disagree). One user question in `content/branch-rewards.md` (OQ-1, Exchange on a failed wave).
 
 **Revision 2026-11-04 (M2 Issue 1, registration):** registered the M2 content specs (§10): 4 strains (Cryo-line, Myo, Volt-line, Neural), 20 mutations, 10 items, 6 recipes/Evolved weapons. New triggers `on-hurt`, `on-freeze`, `on-fire`, `on-self-disable` (§1); `status/brittle` (§4.5); reaction-damage pool (§4.2); chain-jump stats with the depth-3 cap (§5.1); M2 root events (§3); §5.4 clarifications (`effect:status` outside the budget, Evolved power target, elements split by part, single-element fallback); bridge-on-hybrid TBD resolved as proposed (§6); 30 M2 matrix rows; 5 M2 degenerate builds incl. sim test **S-4** (§8); new effect-model fields listed for tech (§10.5). Routine systems calls inside Q-006/Q-014/Q-015/Q-045, so no open question. Noticed: `enemy:heavy` is in data but not in §1 (TBD).
 

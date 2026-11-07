@@ -1,0 +1,149 @@
+# Boss: Warden Unit
+
+Status: Proposed · Owner: level-boss-designer · Last updated: 2026-11-06
+
+Biome 1 mini-boss, a fixed slot right after W3 (`levels-and-bosses.md`, Q-037). Units: 1 u = 1 m, frames at 60 fps (`combat-and-controls.md`). Numbers here are ranges; data holds the values (ADR-0003). Damage values are combat-designer's to tune; this spec gives only tiers: **light** 6–10, **medium** 12–18, **heavy** 20–30 (for scale, a Guard round is 6 and a Brute sweep is 25).
+
+## Fantasy and purpose
+A riot-control mech that walks out of the yard gate to put you back in your cell. It is a **pattern** boss with no co-op mechanic. **Its job in the run is to teach the dash.** Each attack teaches one dash lesson that the Lockdown AI tests later:
+
+| Attack | Dash lesson | Used again by the Lockdown AI |
+|---|---|---|
+| Sweep beam | dash **across** a line (toward the side it has already passed) | Sweep laser |
+| Ram charge | dash or step **sideways** out of a lane; bait it into walls | — |
+| Shock ring | dash **through** a ring instead of running from it | Purge ring |
+| Sentry deploy | priority targets: kill turrets or move out of their arc | Turret deploy |
+
+It also introduces the **Sentry** to the biome as "the Warden's turrets" (`sentry.md` has Sentries from W3 onward).
+
+## Arena: Exercise yard (`arena/warden-yard`)
+36 × 24 u (x ±18, y ±12), inside F (46 × 33; playable ≤ 41 × 26). **Fixed arena-fit camera** for the whole fight (boss rule), so every telegraph is on screen.
+```
++-----------------G-----------------+   G = gate (spawn vent, inside F)
+|                                   |   P = pillar, 2x2, cover (blocks shots and beams
+|       P                   P       |       both ways), breakable by the ram charge
+|                                   |   W = Warden start (walks in from the north gate)
+G                 W                 G
+|                                   |
+|       P                   P       |
+|                                   |
++-----------------G-----------------+
+```
+- **Pillars** at (±8, ±5), 2 × 2, `cover`. Their HP is high (assumption: 600–1,000, so players rarely break them by accident). **A ram charge that hits a pillar breaks it** and stops there. The yard loses cover as the fight goes on, and **players choose which pillars go** by where they stand when the Warden targets them.
+- **Gates** at (0, ±12) and (±18, 0) are the add spawns (30 f spawn marker, ≥ 8 u from players, `difficulty.md` G23).
+- No floor hazards. One feature (breakable cover) keeps the test matrix small.
+
+**Pathing and safe corners**
+| Spot | Risk | Covered by |
+|---|---|---|
+| Behind a pillar | blocks the sweep, so it could be a turtle spot | if the target has no line of sight, the Warden **charges** instead (and breaks the pillar). Hiding works once per pillar |
+| Yard corners (±18, ±12) | out of sweep reach (12 u) when the Warden is central | the Warden walks toward its target; a charge into a corner wall is allowed (it's the long punish, see below), and from phase 2 a Shock ring fires at the impact point next to you. Gates on every side bring adds |
+| Gate mouths | Crawler pile-ups | the 8 u spawn distance moves spawns to another gate; unreachable-enemy recycle (`levels-and-bosses.md`) |
+| Broken pillar rubble | none: a broken pillar leaves flat floor (no rubble collision) | flow field rebuilds when a pillar breaks (one cell block, cheap) |
+
+## Phases
+HP clamps at each threshold (overflow damage is lost), then the **breather**: 120 f (~2 s), the Warden is shielded, no new adds, alive adds keep acting. Cue: klaxon sting, yard lights shift (white → amber → red), PA voice line.
+
+| Phase | HP | Teaches | Tests | Twist | Transition cue |
+|---|---|---|---|---|---|
+| 1 Teach | 100–65% | Sweep (180°), single Charge, one Sentry deploy at phase start | the three readings, one at a time, with long gaps | — | "Warden Unit online. Return to your cells." |
+| 2 Test | 65–30% | Shock ring after every charge (at the impact point) | Sweep widens to 270°; deploy again on entry; Guards from the gates | the ring reaches a player beside the lane ~40 f after impact, but the dash cooldown is 90 f, so you can't dash both: **walk the charge, dash the ring** | klaxon ×2, amber, "Non-compliance logged." |
+| 3 Twist | 30–0% | **Overdrive**: armor plates blow off | Charges come in **chains of 3**; Twin sweep replaces Sweep; Crawler streams from the gates | it's faster and meaner but **softer** (armor drops), so pushing damage is the answer | red lights, plates fly off, "Lethal force authorized." |
+
+Target length: the wave runs **55–80 s** (target ~70 s, `difficulty.md` budget), including ~5 s intro.
+
+## Attacks
+All wind-ups ≥ 24 f at every difficulty (lint). Danger shapes are ground decals in enemy hue with hazard-stripe edges, on the top layer (`levels-and-bosses.md` layer order). The Warden is never interrupted (§5.8).
+
+| Attack | Phase | Wind-up @60 | Danger shape | Counterplay | Audio cue |
+|---|---|---|---|---|---|
+| **Sweep beam** | 1–2 | **40 f** | sector r 12 from the Warden: 180° (P1) / 270° (P2), centred on the target; bright start edge + direction arrow. Beam 0.6 u wide rotates over 72 f (P1) / 90 f (P2) | move beyond 12 u, put a pillar between you, or **dash across the beam** toward the swept side (passing the beam takes ~5 f at 6 u from the pivot; i-frames are 8). Dashing *along* it fails | capacitor whine rising, a baton "clack" when rotation starts |
+| **Overheat** (after each Sweep) | 1–3 | — | heat vents glow on its back; the body takes **+25% damage for 60 f** | the punish window for burst and charged aimed shots | steam hiss, cooling ticks |
+| **Ram charge** | 1–3 | **45 f** | lane 2.4 u wide from the Warden to the first wall or pillar (≤ 26 u), arrow; a lock marker under the target player | step or dash sideways out of the lane (walking 6 u/s clears 2.4 u in the wind-up). **Bait it**: into a wall = 60 f recovery (big punish); into a pillar = the pillar breaks, 40 f recovery; max distance with no impact = 30 f | three accelerating lock-on chirps on the target, then a hydraulic hiss on "go" |
+| **Chained charge** | 3 | **30 f** per re-aim (charge 2 and 3) | the next lane is drawn from where the last one stopped, at the start of its re-aim | same as the charge; the chain's last impact is followed by a Shock ring | one chirp per re-aim, pitch rising |
+| **Shock ring** | 2–3 | **36 f**, starting on the charge's impact frame (it runs alongside the Warden's recovery) | circle at the charge's stop point: thin inner pulse + max-radius outline r 10. The ring is 1 u thick and expands from r 1.5 to 10 at 9 u/s (~63 f) | **dash through the ring** as it reaches you, or be > 10 u away | crackle building on the baton, a heavy thud on release |
+| **Sentry deploy** | 1 (start), 2 (entry) | **45 f** | landing rings r 1.2 at each pod point (≥ 4 u from players, not on pillars or gates); pod impact inside the ring | leave the ring; then the Sentry rises (60 f, harmless) and spins up (30 f, `sentry.md`): kill it while it rises, or out-turn its fan | mortar thunk per pod, falling whistle |
+| **Twin sweep** | 3 | **48 f** | two opposite beams, r 12; the decal shows both start edges and arrows; each turns 180° over 90 f, so every bearing is swept exactly once | as Sweep: one dash across, or a pillar if any are left | two whines at different pitches |
+
+**Attack data fields** (`enemies.md`):
+| Attack | `form` | `damageKind` | `targeted` | `heavy` | Damage tier |
+|---|---|---|---|---|---|
+| Sweep beam / Twin sweep | beam | hit (multi-frame; each sweep hits a player at most once) | yes | yes (recovery = the 60 f Overheat) | medium |
+| Ram charge (each link) | strike | hit (multi-frame body) | yes | yes (30–60 f recovery) | heavy |
+| Shock ring | area | hit (one instance per player) | no | no | medium |
+| Pod impact | area | hit | no | no | light |
+| Contact (walking) | contact | hit | yes | no | light |
+
+**Cadence (proposal):** one attack in flight at a time. ≥ 45 f from the end of one attack's active frames to the next wind-up (P3: ≥ 30 f). Choice: if the target has no line of sight → Charge; else if within 12 u → Sweep; else → Charge. Never the same attack 3 times in a row. Walk speed 2.5 u/s (slower than players). Charge speed 16 u/s: it's an attack parameter, **not movement**, so chill and Frosted don't change it (the lane stays learnable).
+
+## Adds
+Light, from the gates, out of the wave's budget: **TBD (difficulty)** (budget, per-type caps, timing; `docs/design/content/waves/m3-wave-types.md`).
+| Phase | Adds |
+|---|---|
+| 1 | Sentry deploy (2 pods at 1P), a trickle of Crawlers |
+| 2 | Sentry deploy on entry, Guards, Crawlers |
+| 3 | Crawler streams (fodder for auto builds, contact pressure during the chains); no new deploys |
+
+Sentries deploy only up to the Sentry `maxAlive` (2 / 3 / 3 / 4). All adds despawn when the Warden dies (wave end, `core-loop.md`).
+
+## Resist notes
+Mini-bosses follow `interactions.md` §5.8 (and §4.4) exactly; nothing is restated or tuned here. What it means for this fight:
+- Frosted slows its walk between attacks, never the charge or any wind-up.
+- No knockback, pull or stun moves it or breaks a telegraph, so the patterns stay learnable.
+- **Armor:** 5–8 (6 start) in phases 1–2, **0–3 (2 start) in phase 3**. Armor shred (corrode, Thermal shock) has a real job here.
+- Shield projectors never bubble it (`enemies.md`).
+
+## Co-op mechanics
+None. The Warden is a pattern fight. It only uses active players A for **targeting**:
+- Each attack picks a target among active players by the normal targeting score (Threat applies). With A ≥ 2 it never picks the same player for two charges in a row.
+- A Chained charge targets min(A, 3) different players in turn; at A = 1 all three go after you.
+- An out player is never a target; an attack already winding up on them finishes on its locked lane (`enemies.md` interrupt rule).
+
+## Scaling 1/2/3/4 players
+Numbers use the run's player count N; mechanics use active players A.
+
+| | 1 | 2 | 3 | 4 | Basis |
+|---|---|---|---|---|---|
+| Warden HP × | 1.0 | 1.7 | 2.3 | 2.9 | N (`difficulty.md`) |
+| Base HP (1P, Normal) | 3,500–5,500 (~4,500) | | | | assumes ~110–140 single-target DPS per player at W3 end and ~45–55 s of uptime (balance confirms) |
+| Pods per deploy | 2 | 2 | 3 | 3 | N, capped by Sentry `maxAlive` |
+| Add budget | TBD (difficulty) | | | | N |
+| Attack cadence, wind-ups, shapes | same | same | same | same | patterns stay learnable |
+| Chain targets | 1 player ×3 | 2 players | 3 players | 3 of 4 | min(A, 3) |
+| Camera | fixed arena-fit at every count | | | | |
+
+## Build checks
+**Checks: dodging (dash timing and reading lanes).** Secondary: target priority (turrets).
+| Build | Problem | Way through |
+|---|---|---|
+| Low mobility (Bulwark, slow builds) | no extra dashes | every attack can be walked out of in its wind-up (lane 2.4 u, sweep reach 12 u); pillars block the beams; Threat DR soaks the targeted hits |
+| Low single-target damage (wide auto AoE) | one big target | the Warden is big (r 1.6), so AoE and pierce hit it; Overheat (+25%) and phase 3 armor drop; adds keep autos fed |
+| Melee / short range (Bone Saw, Cattle Prod) | must stand close | Overheat and wall-slam recovery (60 f) are close-range punish windows; bait charges into walls |
+| Pure aimed | turrets and Crawlers pull attention | aimed shots kill Sentries while they rise; fallback fire handles the Crawlers |
+| DoT / Cryo | no freeze | DoT ticks normally; Frosted enables Shatter (§5.8) |
+
+**Aimed-weapon moments:** time charged shots (Railgun) into the 60 f Overheat and the wall-slam recovery; snipe Sentry pods while they rise. **Auto jobs:** Sentries, gate adds, Crawler streams in phase 3.
+
+## Expected failure modes
+- **Dash spam** dodges everything. Guard: the 90 f dash cooldown vs. phase 2's charge → ring combo (one of the two must be walked) and phase 3 chains.
+- **Dying at the pivot:** near the Warden the beam crosses you slowly, so a dash *along* it fails. Intended lesson; check that the decal arrow makes "dash across" obvious (playtest).
+- **Corner pin:** a charge into a corner wall, then the ring at the impact point, then Crawlers. A player who walked out of the lane still has the dash for the ring; one who dashed the charge has nothing left. Intended lesson, but test at 4P with Crawler streams; if it kills too often, push the ring wind-up to 45 f in data.
+- **All pillars gone in phase 1:** players hide too early. Accepted (their choice), but if playtests show it every time, give pillars back between phases (TBD).
+- **4P bullet density:** 3 Sentries + Guards + beams. Guard: the Sentry cap and one Warden attack at a time; art's squint test.
+- **Bots** stuck hiding behind pillars or failing to dash across beams; bot behaviour must dash perpendicular to the beam.
+- **Long fight for weak teams.** Whether a mini-boss wave has a hard limit is open question 1 below.
+
+## Smallest prototype
+Grey-box yard (36 × 24, 4 breakable pillars), the Warden with Sweep, Charge and Shock ring only (no deploy, no adds), fixed camera. 1 human + 1 bot. Log per attack: hits taken, dash used (yes/no, direction vs. the beam), pillars broken per phase. Test the three wind-ups at 30 / 36 / 45 f to find where the dash reads. Then add Sentry deploy and run bots at 1P and 4P to confirm the fight ends in 55–80 s at the HP range above.
+
+## Open questions (for the user)
+1. **Does the mini-boss wave have a hard limit?** (a) No limit: fight until it dies or you wipe. (b) Hard limit like any wave (Q-063): the Warden "withdraws", the wave counts as failed (no clear bonus), and the run continues. (c) Hard limit = run lost. **Recommendation: (b)**. It matches Q-063 for every other wave, never takes the run on a timer, and gives the bot runner a stall guard. The value is TBD (difficulty).
+2. **Overheat window (+25% damage taken for 60 f after each sweep).** Q-027 says weak points aren't a focus. This is a whole-body timing window, not a weak point. (a) Keep it: it gives burst and charged aimed weapons a moment (pillar 2). (b) Drop it: fewer variables. **Recommendation: (a).**
+
+## Needs registration (for systems-designer; `interactions.md`)
+- **Boss attack verbs** (plug-ins by ID; the Lockdown AI reuses them): `verb/sweep-beam` (rotating beam, sector decal, one hit per player per sweep, blocked by `cover`), `verb/charge` (lane decal, impact → recovery by what it hit: wall / cover / none), `verb/expanding-ring` (ring decal, one hit per player), `verb/deploy` (landing decals, spawns an enemy ID at each point).
+- **Charge breaks cover:** a `breaksCover` flag on an attack; the broken cell becomes floor and the flow field rebuilds.
+- **Overheat:** a boss self-status `status/overheated` (+X% damage taken, fixed duration; not a player-applied status, so not a stun or freeze under §5.8).
+- **Phase armor change:** a phase may set boss armor (stacks with shred as normal, floor 0).
+- **Charge speed is not movement:** an attack's travel speed ignores the enemy move-speed pool (chill, Frosted, haste).
+- **Boss framework rules:** HP clamps at phase thresholds (overflow lost); 120 f breather (shielded, no new adds, alive adds act); fixed arena-fit camera for boss waves; attack scheduler with one attack in flight and a minimum gap.
