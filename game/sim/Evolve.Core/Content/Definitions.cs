@@ -1010,6 +1010,8 @@ public sealed record RunDef
     public float WaveEndHealFraction { get; init; } = 0.25f;
     /// <summary>2P+: once all but one player are ready, the last one is readied after this long (Q-051).</summary>
     public float BreakNudgeSeconds { get; init; } = 20f;
+    /// <summary>2P+: once everyone is ready, players who haven't voted get this long to vote before it resolves (Q-100: kept).</summary>
+    public float VoteGraceSeconds { get; init; } = 10f;
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }

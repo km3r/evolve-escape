@@ -130,6 +130,7 @@ public sealed partial class World
         _breakTicks = 0;
         _nudgeLeft = -1;
         _waveTimedOut = false;
+        _voteGraceLeft = -1;
         Array.Clear(_ready);
     }
 
@@ -225,9 +226,34 @@ public sealed partial class World
         else _nudgeLeft = -1;
         if (active > 0 && AllActiveReady())
         {
+            // Q-100 (user: "Keep the grace for now"): 2P+, players who haven't voted get a short grace before it resolves.
+            if (NeedsVoteGrace())
+            {
+                if (_voteGraceLeft < 0) _voteGraceLeft = (int)(_run!.VoteGraceSeconds * SimConstants.TickRate);
+                if (_voteGraceLeft > 0) { _voteGraceLeft--; return; }
+            }
             ResolveVote(_waveIndex + 1); // the vote resolves the tick the break ends (branch-rewards.md §3)
             StartWave(_waveIndex + 1);
         }
+        else _voteGraceLeft = -1;
+    }
+
+    private int _voteGraceLeft = -1;
+
+    /// <summary>Ticks left in the vote grace (everyone ready, someone hasn't voted), or −1.</summary>
+    public int VoteGraceTicksLeft => _voteGraceLeft;
+
+    private bool NeedsVoteGrace()
+    {
+        if (VoteSlot < 0) return false;
+        int active = 0, unvoted = 0;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!_active[p]) continue;
+            active++;
+            if (VoteOf(p) < 0) unvoted++;
+        }
+        return active >= 2 && unvoted > 0; // solo: your vote (or none: the default) is the only one
     }
 
     private bool AllActiveReady()
@@ -246,6 +272,7 @@ public sealed partial class World
         StateHash.Mix(ref h, _nudgeLeft);
         foreach (int c in _chosenBranch) StateHash.Mix(ref h, c);
         StateHash.Mix(ref h, _waveTimedOut ? 1 : 0);
+        StateHash.Mix(ref h, _voteGraceLeft);
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _ready[p] ? 1 : 0);
     }
 }

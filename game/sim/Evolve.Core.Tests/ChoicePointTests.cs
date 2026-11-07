@@ -204,4 +204,44 @@ public class ChoicePointTests
         Assert.False(r.Ok);
         Assert.Contains(expected, r.Report.ToString());
     }
+
+    [Fact]
+    public void TwoPlayers_ReadyWithAMissingVote_GetTheGrace_ThenItResolves()
+    {
+        RunSession s = AtFirstChoice(2);
+        s.Act(new BreakCommand(0, "action/vote", Index: 1));
+        s.Act(new BreakCommand(0, "action/ready"));
+        s.Act(new BreakCommand(1, "action/ready")); // P2 readies without voting
+        s.Step(Idle);
+        Assert.True(s.World.InBreak, "the grace holds the break");
+        Assert.True(s.World.VoteGraceTicksLeft > 0);
+        int grace = (int)(TestContent.Base.Run("run/biome-1").VoteGraceSeconds * SimConstants.TickRate);
+        for (int t = 0; t < grace + 2 && s.World.InBreak; t++) s.Step(Idle);
+        Assert.False(s.World.InBreak);
+        Assert.Equal(1, s.World.ChosenBranch(2)); // P1's vote is the only one cast
+    }
+
+    [Fact]
+    public void TheGrace_EndsAsSoonAsEveryoneHasVoted()
+    {
+        RunSession s = AtFirstChoice(2);
+        s.Act(new BreakCommand(0, "action/ready"));
+        s.Act(new BreakCommand(1, "action/ready"));
+        s.Step(Idle);
+        Assert.True(s.World.InBreak);
+        s.Act(new BreakCommand(0, "action/vote", Index: 1));
+        s.Act(new BreakCommand(1, "action/vote", Index: 1));
+        s.Step(Idle);
+        Assert.False(s.World.InBreak);
+        Assert.Equal(1, s.World.ChosenBranch(2));
+    }
+
+    [Fact]
+    public void Solo_HasNoGrace()
+    {
+        RunSession s = AtFirstChoice(1);
+        s.Act(new BreakCommand(0, "action/ready"));
+        s.Step(Idle);
+        Assert.False(s.World.InBreak);
+    }
 }
