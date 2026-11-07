@@ -172,7 +172,7 @@ public static class BotRunner
         var threat = new List<float>();
         try
         {
-            int limit = o.MaxSeconds * SimConstants.TickRate * (o.Run != null ? content.Run(o.Run).Waves.Length : 1);
+            int limit = o.MaxSeconds * SimConstants.TickRate * (o.Run != null ? content.RunSlotCount(o.Run) : 1);
             while (w.Tick < limit && !Finished(w))
             {
                 BotBreak.Act(session, log: choices);

@@ -1,0 +1,15 @@
+{
+  "id": "biome/containment",
+  "display": "Containment",
+  "notes": "M3 Issue 2: Biome 1's slot shape (core-loop.md, Q-037): W1 W2 [choice] W3 mini-boss W4 [choice] W5 boss. Placeholder waves (Cellblock Survive) until the approved Issue 1 content lands (Issue 17); rewards arrive with Issue 9.",
+  "arena": "arena/cellblock-a",
+  "slots": [
+    { "wave": "wave/cellblock-survive" },
+    { "wave": "wave/cellblock-survive" },
+    { "branches": [ { "wave": "wave/cellblock-survive" }, { "wave": "wave/cellblock-survive" } ] },
+    { "wave": "wave/cellblock-survive", "role": "mini-boss" },
+    { "wave": "wave/cellblock-survive" },
+    { "branches": [ { "wave": "wave/cellblock-survive" }, { "wave": "wave/cellblock-survive" } ] },
+    { "wave": "wave/cellblock-survive", "role": "boss" }
+  ]
+}

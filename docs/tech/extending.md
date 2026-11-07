@@ -32,7 +32,7 @@ Proof that this works without core edits: the add-on fixture `game/sim/Evolve.Co
 | **Count modifier** (M2) | `countModifiers` on items and mutations: `stat`, `op`, `valuePer`, `count` (a count source ID), `max`, `filter` | A new count source is one entry in `World.CountSources` (`count/empty-weapon-slots`, `count/strains-held`); values recompute when the count can change |
 | **Strain** (M2) | `strains/<name>.json` | `id`, `display`, `tag` (its `strain:` tag) | `sets`: `count` (2, 3), `description`, `modifiers`, `effects`, `pending` (described but inactive). Bonuses turn on and off with the player's count |
 | **Recipe** (M2) | `recipes/<name>.json` | `id`, `parents` (two weapon IDs), `result` (a weapon tagged `tier:evolved`) | The loader checks the recipe graph; parents should list each other in `fusesWith` (hints read it). Fee, gate and refund live in `registries/shop.json` |
-| Biome, wave table, choice points, run structure | `biomes/`, `runs/` | ADR-0003 worked examples | TBD: M3 |
+| **Biome** (M3) | `biomes/<name>.json` | `id`, `display`, `slots` (each a `wave`, or `branches`: `wave` + `reward`; optional `role` like `mini-boss`/`boss`) | `arena`. A run lists `biomes` instead of `waves`. Choice voting and branch rewards: M3 Issues 9–10 |
 | **Boss** | `bosses/<name>.json`: phases and attacks built from verbs | ADR-0003 boss example | TBD: M3. Logic that verbs can't express is `verb/behaviour` + an `IBehaviour` plug-in |
 
 Overriding base content from another pack: the same `id` plus `"override": true`, in a pack that loads later (`manifest.json` order, `dependsOn`).

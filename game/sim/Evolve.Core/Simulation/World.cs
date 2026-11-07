@@ -266,7 +266,7 @@ public sealed partial class World
         _camera = new CameraRules(content.Camera);
         if (setup.Run != null && !content.HasRun(setup.Run)) throw new ArgumentException($"unknown run '{setup.Run}'", nameof(setup));
         if (setup.Run != null && setup.Wave != null) throw new ArgumentException("give a run or a wave, not both", nameof(setup));
-        string? arenaId = setup.Arena ?? (setup.Run != null ? content.Run(setup.Run).Arena : null);
+        string? arenaId = setup.Arena ?? (setup.Run != null ? content.RunArena(setup.Run) : null);
         if (arenaId != null && !content.HasArena(arenaId)) throw new ArgumentException($"unknown arena '{arenaId}'", nameof(setup));
         _arena = arenaId != null ? ArenaLayout.From(content.Arena(arenaId)) : ArenaLayout.OpenFloor(_camera);
         _flow = new FlowField(_arena);

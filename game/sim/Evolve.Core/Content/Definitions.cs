@@ -966,8 +966,10 @@ public sealed record RunDef
 {
     public required string Id { get; init; }
     public required string Display { get; init; }
-    /// <summary>Wave IDs in play order.</summary>
-    public required string[] Waves { get; init; }
+    /// <summary>Wave IDs in play order (a flat run, M2). A run names either <see cref="Waves"/> or <see cref="Biomes"/>.</summary>
+    public string[] Waves { get; init; } = [];
+    /// <summary>Biome IDs in play order (M3): each biome is a sequence of slots.</summary>
+    public string[] Biomes { get; init; } = [];
     /// <summary>The arena every wave uses unless the setup names one.</summary>
     public string? Arena { get; init; }
     /// <summary>Out players return at this share of max HP when a wave is won (core-loop.md step 3).</summary>
@@ -978,6 +980,39 @@ public sealed record RunDef
     public float BreakNudgeSeconds { get; init; } = 20f;
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+// ---------------------------------------------------------------- biomes (M3 Issue 2)
+
+/// <summary>
+/// A biome (M3): slots played in order with a break after each, e.g. <c>W1 W2 [choice] W3 mini-boss W4 [choice] W5 boss</c>
+/// (core-loop.md, Q-037). A slot is a fixed wave or a choice between branches.
+/// </summary>
+public sealed record BiomeDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The arena the biome's waves use unless the run or setup names one.</summary>
+    public string? Arena { get; init; }
+    public required BiomeSlotDef[] Slots { get; init; }
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>One biome slot: a fixed <see cref="Wave"/>, or <see cref="Branches"/> the players choose between.</summary>
+public sealed record BiomeSlotDef
+{
+    public string? Wave { get; init; }
+    public BranchDef[] Branches { get; init; } = [];
+    /// <summary>What the slot is for, shown in the HUD and break (e.g. <c>mini-boss</c>, <c>boss</c>). Null = a normal wave.</summary>
+    public string? Role { get; init; }
+}
+
+/// <summary>A choice-point branch: the wave it plays and the reward it pays (rewards arrive with M3 Issue 9).</summary>
+public sealed record BranchDef
+{
+    public required string Wave { get; init; }
+    public string? Reward { get; init; }
 }
 
 // ---------------------------------------------------------------- arenas (M1 Issue 2)

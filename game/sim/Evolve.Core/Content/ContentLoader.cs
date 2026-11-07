@@ -45,6 +45,7 @@ public static class ContentLoader
         ["characters"] = "character",
         ["elite-traits"] = "elite-trait",
         ["runs"] = "run",
+        ["biomes"] = "biome",
         ["mutations"] = "mutation",
         ["strains"] = "strain",
         ["recipes"] = "recipe",
@@ -89,6 +90,8 @@ public static class ContentLoader
         var traitFiles = new Dictionary<string, string>();
         var runs = new SortedDictionary<string, RunDef>(StringComparer.Ordinal);
         var runFiles = new Dictionary<string, string>();
+        var biomes = new SortedDictionary<string, BiomeDef>(StringComparer.Ordinal);
+        var biomeFiles = new Dictionary<string, string>();
         var recipes = new SortedDictionary<string, RecipeDef>(StringComparer.Ordinal);
         var recipeFiles = new Dictionary<string, string>();
         var strains = new SortedDictionary<string, StrainDef>(StringComparer.Ordinal);
@@ -259,6 +262,9 @@ public static class ContentLoader
                         case "run":
                             AddItem(Read<RunDef>(file, root, report), r => r.Id, r => r.Override, expectedId, rel, runs, runFiles, report);
                             break;
+                        case "biome":
+                            AddItem(Read<BiomeDef>(file, root, report), b => b.Id, b => b.Override, expectedId, rel, biomes, biomeFiles, report);
+                            break;
                         case "recipe":
                             AddItem(Read<RecipeDef>(file, root, report), r => r.Id, r => r.Override, expectedId, rel, recipes, recipeFiles, report);
                             break;
@@ -324,7 +330,8 @@ public static class ContentLoader
         foreach (EliteTraitDef t in traits.Values) ValidateTrait(t, traitFiles[t.Id], tags, enemies, report);
         if (!tags.Contains(combat.EliteTag)) report.Error("registries/combat.json", "eliteTag", $"unknown tag '{combat.EliteTag}'");
         foreach (CharacterDef c in characters.Values) ValidateCharacter(c, characterFiles[c.Id], tags, stats, weapons, elements, report);
-        foreach (RunDef r in runs.Values) ValidateRun(r, runFiles[r.Id], waves, arenas, report);
+        foreach (BiomeDef b in biomes.Values) ValidateBiome(b, biomeFiles[b.Id], waves, arenas, report);
+        foreach (RunDef r in runs.Values) ValidateRun(r, runFiles[r.Id], waves, arenas, biomes, report);
         var mutationEffects = new Dictionary<string, CompiledEffect[]>();
         foreach (MutationDef m in mutations.Values)
         {
@@ -358,6 +365,7 @@ public static class ContentLoader
         set.SetReactions(reactions);
         set.SetEliteTraits(traits.Values.ToArray());
         set.SetRuns(runs.Values.ToArray());
+        set.SetBiomes(biomes.Values.ToArray());
         set.SetProgression(progression);
         set.SetStatPicks(statPicks);
         set.SetShop(shop);
@@ -957,11 +965,30 @@ public static class ContentLoader
             report.Error(file, "cards", $"needs at least {pool.CardsPerOffer} cards (no duplicate stats in a roll)");
     }
 
-    private static void ValidateRun(RunDef r, string file, SortedDictionary<string, WaveDef> waves, SortedDictionary<string, ArenaDef> arenas, ValidationReport report)
+    private static void ValidateBiome(BiomeDef b, string file, SortedDictionary<string, WaveDef> waves, SortedDictionary<string, ArenaDef> arenas, ValidationReport report)
     {
-        if (r.Waves.Length == 0) report.Error(file, "waves", "needs at least one wave");
+        if (b.Slots.Length == 0) report.Error(file, "slots", "needs at least one slot");
+        if (b.Arena != null && !arenas.ContainsKey(b.Arena)) report.Error(file, "arena", $"unknown arena '{b.Arena}'");
+        for (int i = 0; i < b.Slots.Length; i++)
+        {
+            BiomeSlotDef s = b.Slots[i];
+            string f = $"slots[{i}]";
+            if ((s.Wave == null) == (s.Branches.Length == 0)) { report.Error(file, f, "a slot has a wave or branches (one, not both)"); continue; }
+            if (s.Wave != null && !waves.ContainsKey(s.Wave)) report.Error(file, $"{f}.wave", $"unknown wave '{s.Wave}'");
+            if (s.Branches.Length == 1) report.Warn(file, $"{f}.branches", "a choice with one branch is no choice");
+            for (int j = 0; j < s.Branches.Length; j++)
+                if (!waves.ContainsKey(s.Branches[j].Wave)) report.Error(file, $"{f}.branches[{j}].wave", $"unknown wave '{s.Branches[j].Wave}'");
+        }
+    }
+
+    private static void ValidateRun(RunDef r, string file, SortedDictionary<string, WaveDef> waves, SortedDictionary<string, ArenaDef> arenas,
+                                    SortedDictionary<string, BiomeDef> biomes, ValidationReport report)
+    {
+        if ((r.Waves.Length == 0) == (r.Biomes.Length == 0)) report.Error(file, "waves", "a run lists either waves or biomes (one, not both)");
         for (int i = 0; i < r.Waves.Length; i++)
             if (!waves.ContainsKey(r.Waves[i])) report.Error(file, $"waves[{i}]", $"unknown wave '{r.Waves[i]}'");
+        for (int i = 0; i < r.Biomes.Length; i++)
+            if (!biomes.ContainsKey(r.Biomes[i])) report.Error(file, $"biomes[{i}]", $"unknown biome '{r.Biomes[i]}'");
         if (r.Arena != null && !arenas.ContainsKey(r.Arena)) report.Error(file, "arena", $"unknown arena '{r.Arena}'");
         if (r.ReturnHpFraction is <= 0f or > 1f || r.WaveEndHealFraction is < 0f or > 1f)
             report.Error(file, "returnHpFraction", "returnHpFraction must be in (0, 1], waveEndHealFraction in [0, 1]");

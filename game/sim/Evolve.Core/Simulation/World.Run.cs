@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Evolve.Core.Content;
 using Evolve.Core.Encounters;
 using Evolve.Core.Runs;
@@ -8,8 +9,19 @@ namespace Evolve.Core.Simulation;
 /// <summary>Where a run is: in a wave, in the break after one, or over.</summary>
 public enum RunPhase { Wave, Break, Won, Lost }
 
-/// <summary>Read-only view of a run (M2 Issue 2).</summary>
-public readonly record struct RunView(string Id, RunPhase Phase, int WaveIndex, int WaveCount, int BreakTicks, int NudgeTicksLeft);
+/// <summary>Read-only view of a run (M2 Issue 2). <see cref="WaveIndex"/> and <see cref="WaveCount"/> count every fight
+/// (slot) of the run; M3 biomes add where the current slot sits.</summary>
+public readonly record struct RunView(string Id, RunPhase Phase, int WaveIndex, int WaveCount, int BreakTicks, int NudgeTicksLeft,
+                                      string? BiomeId = null, int SlotInBiome = 0, int BiomeSlots = 0, string? Role = null);
+
+/// <summary>
+/// One fight of a run (M3 Issue 2): a fixed wave, or a choice between branches. Flat M2 runs are one slot per wave and no
+/// biome. <see cref="Biome"/> is the biome's index in the run (-1 for flat runs).
+/// </summary>
+public readonly record struct RunSlot(int Biome, string? BiomeId, int IndexInBiome, int BiomeSlotCount, string? Wave, BranchDef[] Branches, string? Role)
+{
+    public bool IsChoice => Branches.Length > 0;
+}
 
 /// <summary>
 /// A run of waves with a break after each (M2 Issue 2; M3 replaces the flat wave list with biomes). In the break the
@@ -24,10 +36,33 @@ public sealed partial class World
     private int _breakTicks;
     private int _nudgeLeft = -1;
     private readonly bool[] _ready = new bool[SimConstants.MaxPlayers];
+    private readonly List<RunSlot> _slots = [];
+    /// <summary>Per slot: the branch a choice slot plays (0 until a vote picks one, M3 Issue 9).</summary>
+    private int[] _chosenBranch = [];
 
     /// <summary>The run, or null for a single-wave or fixed scene.</summary>
-    public RunView? Run => _run == null ? null
-        : new RunView(_run.Id, _phase, _waveIndex, _run.Waves.Length, _breakTicks, _nudgeLeft);
+    public RunView? Run
+    {
+        get
+        {
+            if (_run == null) return null;
+            RunSlot s = _slots[Math.Min(_waveIndex, _slots.Count - 1)];
+            return new RunView(_run.Id, _phase, _waveIndex, _slots.Count, _breakTicks, _nudgeLeft, s.BiomeId, s.IndexInBiome, s.BiomeSlotCount, s.Role);
+        }
+    }
+
+    /// <summary>The run's fight at <paramref name="index"/> (0-based), for the HUD and break ("next: mini-boss").</summary>
+    public RunSlot SlotAt(int index) => _slots[index];
+
+    /// <summary>The wave a slot plays: its fixed wave, or the chosen branch's.</summary>
+    public string WaveIdAt(int index)
+    {
+        RunSlot s = _slots[index];
+        return s.Wave ?? s.Branches[Math.Clamp(_chosenBranch[index], 0, s.Branches.Length - 1)].Wave;
+    }
+
+    /// <summary>The branch a choice slot will play (0 until a vote picks one).</summary>
+    public int ChosenBranch(int index) => _chosenBranch[index];
 
     /// <summary>True between waves of a run: break actions are allowed and the arena is frozen.</summary>
     public bool InBreak => _run != null && _phase == RunPhase.Break;
@@ -66,6 +101,16 @@ public sealed partial class World
     private void StartRun(RunDef run)
     {
         _run = run;
+        _slots.Clear();
+        if (run.Waves.Length > 0)
+            foreach (string w in run.Waves) _slots.Add(new RunSlot(-1, null, _slots.Count, run.Waves.Length, w, [], null));
+        for (int b = 0; b < run.Biomes.Length; b++)
+        {
+            BiomeDef biome = _content.Biome(run.Biomes[b]);
+            for (int i = 0; i < biome.Slots.Length; i++)
+                _slots.Add(new RunSlot(b, biome.Id, i, biome.Slots.Length, biome.Slots[i].Wave, biome.Slots[i].Branches, biome.Slots[i].Role));
+        }
+        _chosenBranch = new int[_slots.Count];
         StartWave(0);
     }
 
@@ -73,7 +118,7 @@ public sealed partial class World
     private void StartWave(int index)
     {
         _waveIndex = index;
-        _wave = _content.Wave(_run!.Waves[index]);
+        _wave = _content.Wave(WaveIdAt(index));
         _waveResult = new ObjectiveResult(ObjectiveStatus.Running, _wave.Def.Display);
         _waveTicks = _waveKills = _waveSpawned = 0;
         _spawnCredit = 0f;
@@ -111,7 +156,7 @@ public sealed partial class World
             ClearTimedEffects(p); // effect cooldowns, timed buffs, focus target (QA plan G03)
         }
         RaiseWaveEndEffects(); // step 5: on-wave-end effects (Lockbox interest)
-        _phase = _waveIndex + 1 < _run.Waves.Length ? RunPhase.Break : RunPhase.Won;
+        _phase = _waveIndex + 1 < _slots.Count ? RunPhase.Break : RunPhase.Won;
         if (_phase == RunPhase.Break)
         {
             StartBreakOffers();
@@ -157,6 +202,7 @@ public sealed partial class World
         StateHash.Mix(ref h, _waveIndex);
         StateHash.Mix(ref h, _breakTicks);
         StateHash.Mix(ref h, _nudgeLeft);
+        foreach (int c in _chosenBranch) StateHash.Mix(ref h, c);
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _ready[p] ? 1 : 0);
     }
 }

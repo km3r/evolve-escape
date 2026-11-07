@@ -209,7 +209,35 @@ public sealed class ContentSet
         _allIds.UnionWith(runs.Select(r => r.Id));
     }
 
-    /// <summary>Every run definition, sorted by ID (M2: flat wave lists).</summary>
+    private Dictionary<string, BiomeDef> _biomes = [];
+
+    internal void SetBiomes(BiomeDef[] biomes)
+    {
+        BiomeList = biomes;
+        _biomes = biomes.ToDictionary(b => b.Id);
+        _allIds.UnionWith(biomes.Select(b => b.Id));
+    }
+
+    /// <summary>Every biome, sorted by ID (M3).</summary>
+    public IReadOnlyList<BiomeDef> BiomeList { get; private set; } = [];
+    public bool HasBiome(string id) => _biomes.ContainsKey(id);
+    public BiomeDef Biome(string id) => _biomes.TryGetValue(id, out BiomeDef? b) ? b : throw new KeyNotFoundException($"unknown biome '{id}'");
+
+    /// <summary>How many fights a run has (waves, or every biome's slots).</summary>
+    public int RunSlotCount(string runId)
+    {
+        RunDef r = Run(runId);
+        return r.Waves.Length > 0 ? r.Waves.Length : r.Biomes.Sum(b => Biome(b).Slots.Length);
+    }
+
+    /// <summary>The arena a run plays in: the run's, else its first biome's.</summary>
+    public string? RunArena(string runId)
+    {
+        RunDef r = Run(runId);
+        return r.Arena ?? (r.Biomes.Length > 0 ? Biome(r.Biomes[0]).Arena : null);
+    }
+
+    /// <summary>Every run definition, sorted by ID (M2: flat wave lists; M3: biomes).</summary>
     public IReadOnlyList<RunDef> RunList { get; private set; } = [];
     public bool HasRun(string id) => _runs.ContainsKey(id);
     public RunDef Run(string id) => _runs.TryGetValue(id, out RunDef? r) ? r : throw new KeyNotFoundException($"unknown run '{id}'");

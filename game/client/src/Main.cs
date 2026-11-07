@@ -536,7 +536,7 @@ public partial class Main : Node3D
             foreach (string line in r.Log.TakeLast(4)) sb.AppendLine("  " + line);
         }
         _objective.Text = _session?.World is World ow && ow.InBreak ? "BREAK"
-            : _session?.World.Wave is WaveView wave ? (_session.World.Run is RunView rv ? $"WAVE {rv.WaveIndex + 1}/{rv.WaveCount}  ·  " : "") + wave.Text
+            : _session?.World.Wave is WaveView wave ? (_session.World.Run is RunView rv ? RunLabel(_session.World, rv) + "  ·  " : "") + wave.Text
             : ""; // top centre (Issue 22)
         if (_mode == Mode.Playing && RunOver(out string why)) sb.Insert(0, why + "  (A / Enter: restart)\n");
         _hud.Text = sb.ToString().Replace("\r\n", "\n"); // Godot treats '\r' as a line break too
@@ -661,6 +661,14 @@ public partial class Main : Node3D
                 if (e.StatusStacks(st) > 0) { burning++; break; }
         GD.Print($"{(ok ? "PASS" : "FAIL")}  instanced render: {view.VisibleEnemies} enemies, {view.VisibleProjectiles} projectiles (+trails) match the sim every frame; {burning} enemies with a status");
         return ok;
+    }
+
+    /// <summary>"WAVE 3/8", or in a biome "CONTAINMENT 3/8 · MINI-BOSS" (M3 Issue 2).</summary>
+    private static string RunLabel(World w, RunView rv)
+    {
+        if (rv.BiomeId == null) return $"WAVE {rv.WaveIndex + 1}/{rv.WaveCount}";
+        string label = $"{w.Content.Biome(rv.BiomeId).Display.ToUpperInvariant()} {rv.SlotInBiome + 1}/{rv.BiomeSlots}";
+        return rv.Role != null ? $"{label} · {rv.Role.ToUpperInvariant()}" : label;
     }
 
     private static string[] Args(string[] args, string name) =>

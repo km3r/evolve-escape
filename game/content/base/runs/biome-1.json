@@ -1,0 +1,6 @@
+{
+  "id": "run/biome-1",
+  "display": "Biome 1: Containment",
+  "notes": "M3 Issue 2: one biome (the M3 run; biomes 2-3 come later).",
+  "biomes": ["biome/containment"]
+}

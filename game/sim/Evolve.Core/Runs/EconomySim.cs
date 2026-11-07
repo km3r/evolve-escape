@@ -94,7 +94,7 @@ public static class EconomySim
         World w = session.World;
         var rows = new List<EconomyRow>();
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
-        int limit = o.MaxSecondsPerWave * SimConstants.TickRate * content.Run(o.Run).Waves.Length;
+        int limit = o.MaxSecondsPerWave * SimConstants.TickRate * content.RunSlotCount(o.Run);
         int recordedWave = -1;
         while (w.Tick < limit && w.Run is RunView run && run.Phase is RunPhase.Wave or RunPhase.Break)
         {

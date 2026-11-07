@@ -606,11 +606,12 @@ public sealed class BreakScreen
     private static string NextWaveName(World w)
     {
         RunView run = w.Run!.Value;
-        RunDef def = w.Content.Run(run.Id);
-        if (run.WaveIndex + 1 >= def.Waves.Length) return "";
-        string id = def.Waves[run.WaveIndex + 1];
+        if (run.WaveIndex + 1 >= run.WaveCount) return "";
+        RunSlot next = w.SlotAt(run.WaveIndex + 1);
+        if (next.Role != null) return next.Role.ToUpperInvariant(); // MINI-BOSS, BOSS (M3 biomes)
+        string id = w.WaveIdAt(run.WaveIndex + 1);
         string word = id[(id.LastIndexOf('-') + 1)..];
-        return word.ToUpperInvariant();
+        return next.IsChoice ? $"CHOICE ({word.ToUpperInvariant()})" : word.ToUpperInvariant();
     }
 
     private static void ReadyList(CanvasItem c, World w, Vector2 pos, float h)

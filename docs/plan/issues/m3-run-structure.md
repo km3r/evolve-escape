@@ -14,7 +14,7 @@ Order = dependency order. M3 is solo, but every system works for 1–4 slots (bo
 | # | Title | Type | Blocked by | Status |
 |---|---|---|---|---|
 | 1 | M3 content specs + M3 QA plan | HITL | — | Not started |
-| 2 | Biome run structure | AFK | — | Not started |
+| 2 | Biome run structure | AFK | — | **Done** 2026-11-06 (`biomes/` kind: `slots` of a fixed `wave` or `branches` (wave + reward), optional `role` (`mini-boss`, `boss`); runs list `waves` (M2, flat) or `biomes`; the world plays a slot list, choice slots play branch 0 until Issue 9; `RunView` adds biome, slot-in-biome and role; `SlotAt`/`WaveIdAt`; HUD "CONTAINMENT 4/7 · MINI-BOSS", break "next: …"; `run/biome-1` with a placeholder Containment (7 Cellblock Survive slots); golden updated (chosen branches hashed)) |
 | 3 | Objective HUD + Purge | AFK | — | Not started |
 | 4 | Soft and hard limits | AFK | 3 | Not started |
 | 5 | Hunt | AFK | 3, 4 | Not started |
@@ -92,7 +92,7 @@ A `biomes/` data kind: a biome is a sequence of slots, `W1 W2 [choice] W3 mini-b
 
 ### How to verify
 
-- **Manual**: `--run run/biome-1` plays all 8 slots with breaks between.
+- **Manual**: `--run run/biome-1` plays all 7 slots (5 waves, mini-boss, boss; the choices are W3 and W5) with breaks between.
 - **Automated**: a run walks every slot in order; a replay of a biome run verifies; flat M2 runs still load (or migrate) so earlier tests stay green.
 
 ### Acceptance criteria
