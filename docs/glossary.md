@@ -1,6 +1,6 @@
 # Glossary
 
-Owner: game-director · Last updated: 2026-11-03
+Owner: game-director · Last updated: 2026-11-06
 
 Use these terms in every doc. If a term is missing, add it here instead of inventing a synonym.
 
@@ -63,5 +63,19 @@ Use these terms in every doc. If a term is missing, add it here instead of inven
 | Spawn budget | The total threat a wave can spawn over time | |
 | Telegraph | The visual and audio warning before an enemy or boss attack; never shorter than the absolute frame floor | tell, warning |
 | Elite | A stronger enemy variant with a modifier (tag `enemy:elite`) | champion |
+| Run player count (N) | The number of players locked at run start; every **number** (HP, spawns, quotas) uses it (Q-053) | alive count, n (in new docs) |
+| Active players (A) | Players who aren't out (or down); every **mechanic requirement** uses min(A, needed) (Q-060) | players up, alive players |
+| Soft limit | The time on an untimed wave after which currency per kill shrinks and spawns ramp gently | enrage (bosses have no enrage) |
+| Hard limit | The time at which an untimed wave **fails**; the run continues (Q-063) | timeout |
+| Failed wave | A wave that reached its hard limit: it ends, its branch reward is lost, the break opens | lost wave |
+| Down | Solo only: the short second-wind state at 0 HP while a charge is left; not "out" | downed (for co-op), out |
+| Objective target | A thing a wave or boss needs broken that isn't an enemy (Lockdown vents, Lockdown AI terminals): no statuses, no on-hit, no kill | objective enemy |
+| Hold zone | The floor area a Hold wave charges | zone (alone) |
+| Sector | One door-bounded region of the Lockdown AI arena (1, 2 or 4 by phase) | zone (alias in `lockdown-ai.md`), quadrant (only in phase 3) |
+| `zone` (damage kind) | Lingering damage that ticks while you stand in it (patches, gas, live floor) | — |
+| Layout | A named overlay on an arena (vent sockets, Hold zones, Hunt sockets, gas steps, pad) that a wave type picks | variant, map version |
+| Breather | The ~2 s shielded pause between boss phases; no new adds | phase transition (loosely) |
+| Sync | Lockdown AI: arming terminals in min(A, sectors) different sectors inside one window to open the core | |
+| Wind-up | A telegraph's length in frames (floor 24) | cast time |
 | eDPS | Effective damage per second after accuracy and uptime | |
 | TTK | Time to kill | |

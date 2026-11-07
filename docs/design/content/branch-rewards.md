@@ -169,3 +169,12 @@ Bot runner over Biome 1 with `--bot-vote reward/<id>` per reward at 1P and 4P: i
 - TBD (`ui-ux-designer`): vote section, pips, "reward lost" banner, item pick card.
 
 ## Review notes
+
+### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): **Approve**
+- OQ-1 (Exchange on a failed wave) → Q-093; game-director recommends (a) "closes" against this spec's (b), so "clear the wave to get the prize" has no exception. M5 only.
+- §3 vote rules (no grace, no votes = `default`) win over ui-ux §12 (digest C5, Q-100).
+- Watch: Extra XP and Special shop both sit at Containment Choice 2, the last point before the boss, which is the spot §4's levers flag. The `--bot-vote` sim decides.
+### 2026-11-06 qa-lead (M3 QA plan, `docs/qa/test-plans/m3-run-structure.md`)
+- **G09:** say the order when a `vote` and the last `ready` land on the same tick (proposal: commands in slot order, then resolve), and that the tie roll draws from the choice stream only on a tie. TP-M3-84.
+- **G04:** §4's income share and `interactions.md` §11.9 assume boss rewards exist; nothing defines them yet.
+- Issue 10 scope: if the M3 solo Special shop sells the revive charge card, a second second wind must work (TP-M3-45).

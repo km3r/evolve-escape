@@ -33,12 +33,12 @@ public sealed partial class World
     /// <summary>True while the player can't be damaged at all (just back from a second wind).</summary>
     public bool IsInvulnerable(int slot) => Tick < _invulnUntil[slot];
 
-    /// <summary>A player just went out: in a solo run with a charge left, the charge triggers the second wind.</summary>
+    /// <summary>A player just went out: in a solo run with a charge left, the second wind starts. The charge is spent when
+    /// the player comes back, so a wave won meanwhile (even on the same tick) keeps it (BUG-0006).</summary>
     private void OnPlayerOut(int slot)
     {
         if (Setup.PlayerCount != 1 || _run == null) return; // 2P+ marker revives: M5
         if (ReviveCharges <= 0) return;
-        _reviveCharges = ReviveCharges - 1;
         _secondWindAt[slot] = Tick + (int)MathF.Round(_content.Combat.SecondWind.DelaySeconds * SimConstants.TickRate);
     }
 
@@ -50,6 +50,7 @@ public sealed partial class World
             if (_secondWindAt[p] < 0 || Tick < _secondWindAt[p]) continue;
             _secondWindAt[p] = -1;
             if (!_active[p] || !_out[p]) continue;
+            _reviveCharges = ReviveCharges - 1; // spent now, on the way back up
             SecondWindDef sw = _content.Combat.SecondWind;
             _out[p] = false;
             _hp[p] = MaxHp(p) * sw.HpFraction;
@@ -67,7 +68,7 @@ public sealed partial class World
         return up;
     }
 
-    /// <summary>Wave end: a pending second wind is cancelled (everyone returns at wave end anyway; the charge stays spent).</summary>
+    /// <summary>Wave end: a pending second wind is cancelled and its charge kept (everyone returns at wave end anyway).</summary>
     private void ClearSecondWinds() => Array.Fill(_secondWindAt, -1);
 
     private void MixReviveHash(ref ulong h)

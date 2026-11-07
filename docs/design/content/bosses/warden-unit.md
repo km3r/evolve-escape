@@ -147,3 +147,14 @@ Grey-box yard (36 × 24, 4 breakable pillars), the Warden with Sweep, Charge and
 - **Phase armor change:** a phase may set boss armor (stacks with shred as normal, floor 0).
 - **Charge speed is not movement:** an attack's travel speed ignores the enemy move-speed pool (chill, Frosted, haste).
 - **Boss framework rules:** HP clamps at phase thresholds (overflow lost); 120 f breather (shielded, no new adds, alive adds act); fixed arena-fit camera for boss waves; attack scheduler with one attack in flight and a minimum gap.
+
+## Review notes
+
+### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): **Approve**
+- Open questions 1 and 2 → Q-094 (mini-boss hard limit, rec (b)) and Q-095 (ii) (Overheat, rec keep).
+- Soft limit for this fight = the shared add ramp; no enrage (digest C7).
+
+### 2026-11-06 qa-lead (M3 QA plan, `docs/qa/test-plans/m3-run-structure.md`)
+- **G05:** with Q-094 (a), say that the wave clock keeps running through the 120 f breathers, and that a limit on the threshold tick fails the wave (a threshold clamp isn't an objective). TP-M3-83.
+- **G06:** Overheat (+25% damage taken) needs a `status/overheated` row in `interactions.md` §11, saying whether it joins the vulnerability pool (cap +60%) with mark + Brittle. Proposal: it joins the pool. TP-M3-94, charter C6.
+- **G04:** the hard-limit row says "no mini-boss reward", but no doc says what clearing the Warden pays.

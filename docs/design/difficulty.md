@@ -160,3 +160,7 @@ Run-ending spikes · late-run snowballing · death spirals · one player carryin
 **Revision 2026-11-04 (M1 QA gap G23):** added Survive spawn rules: spending pauses at the alive cap (one purchase held, the rest dropped, no catch-up), husks don't count but rising Sentries do, per-type caps and attack tokens live in enemy data (waves may only lower caps), min spawn distance 8 u + 30 f in-frame spawn marker, base elite chance 4% at ×3 threat cost, elite HP ×2.25. Numbers inside existing decisions, so no open question. Code follow-up: placeholder wave `minPlayerDistance` 6 → 8; the spawner already drops credit at the cap.
 
 **Revision 2026-11-06 (M3 Issue 1):** wave-type parameters, spawn rates, limits, 1–4P rules and Biome 1 pacing moved to `content/waves/m3-wave-types.md`; summary above. Soft limit aligned to `core-loop.md` (−10%/10 s floor 50% on currency only, +10%/10 s spawns cap +30%); Hold uses active players; Hunt/Lockdown HP rows are totals split over an extra target/vent at 3P+. Open questions OQ-1–OQ-5 are in the spec.
+
+### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): **Revise** (light)
+- "Solo second wind" still says 40% / 1.5 s + pulse. Settled: the built **50% HP, 2 s down, 2 s invulnerability**, no pulse in M3; add the pulse only if the playtest trips your "< 25% die within 10 s" check (digest C1).
+- OQ-1–OQ-5 → Q-091, Q-092, Q-097, Q-098, Q-099. Boss soft limits = add ramp, no enrage; boss hard limits → Q-094.

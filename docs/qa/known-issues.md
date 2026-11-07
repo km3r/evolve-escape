@@ -10,7 +10,7 @@ Open bugs that playtesters should know about. Link each bug file in `bugs/`.
 | [BUG-0001](bugs/BUG-0001-held-weapons-overlap.md) | S4 | two or more aimed weapons draw on top of each other |
 | — | — | +max HP stat cards add max HP but not current HP (plan G04 still open; Riot Vest fixed, BUG-0004) |
 
-Fixed 2026-11-06: BUG-0003 (nudge forced ready), BUG-0004 (Riot Vest current HP), BUG-0005 (console help).
+Fixed 2026-11-06: BUG-0006 (second wind charge on a winning tick), BUG-0003 (nudge forced ready), BUG-0004 (Riot Vest current HP), BUG-0005 (console help).
 
 ## Not built yet in M2 (don't report as bugs)
 From `interactions.md` Review note 2026-11-06 and the M2 issues; plan `test-plans/m2-build-craft.md`.

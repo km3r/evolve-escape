@@ -157,3 +157,11 @@ Currency and XP per kill (and player-count scaling) · per wave type · shop pri
 - **G01 (user decision):** the build force-readies the last player when the 2P+ nudge ends; Q-051 and "The break" say it never forces (BUG-0003). Proposal: fix the build; the optional hard cap stays the only forcing rule.
 - **G03:** "What stops at wave end" doesn't list effect cooldowns (`cooldownFrames`: Myo 3, Cryo-Lattice), timed self-buffs (Reactive Plating) or the Targeting Eye focus. The sim tick keeps running in the break, so they expire on break wall time and a fast ready carries them into the next wave. Proposal: clear them with the dash reset.
 - **G05:** can a ready player still buy, pick or fuse? The build allows it and they stay ready; unspecified. Proposal: allowed, stays ready; the wave starts on the first tick everyone is ready.
+
+### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): M3 changes **Approve**
+- Step 2b and "the vote resolves when the break ends, no votes = default" stand; ui-ux §12's grace is dropped (Q-100).
+- Soft-limit line: XP shrink → Q-091; the floor of 50% and the +10%/10 s cap +30% ramp are settled. Second wind: 50% / ~2 s / ~2 s settled (digest C1).
+- Failed-wave cost → Q-092; Exchange on fail → Q-093.
+
+### 2026-11-06 qa-lead (M3 QA plan, `docs/qa/test-plans/m3-run-structure.md`)
+- Same-tick order: the build spends a solo charge at damage time, so a 0 HP on the winning tick loses the charge even though the objective goes first ([BUG-0006](../qa/bugs/BUG-0006-second-wind-charge-spent-on-winning-tick.md), plan G01).

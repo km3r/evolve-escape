@@ -20,7 +20,7 @@ public class SecondWindTests
         Assert.Equal(1, w.ReviveCharges);
         w.DamagePlayer(0, 10000f);
         Assert.True(w.IsOut(0));
-        Assert.Equal(0, w.ReviveCharges);
+        Assert.Equal(1, w.ReviveCharges); // spent on the way back up, not on the way down (BUG-0006)
         int delay = (int)(TestContent.Base.Combat.SecondWind.DelaySeconds * SimConstants.TickRate);
         for (int t = 0; t < delay - 2; t++)
         {
@@ -30,6 +30,7 @@ public class SecondWindTests
         }
         for (int t = 0; t < 4; t++) s.Step(Idle);
         Assert.False(w.IsOut(0));
+        Assert.Equal(0, w.ReviveCharges);
         Assert.Equal(w.MaxHp(0) * 0.5f, w.Hp(0), 1);
         Assert.True(w.IsInvulnerable(0));
         Assert.Equal(0f, w.DamagePlayer(0, 50f));
@@ -61,7 +62,7 @@ public class SecondWindTests
     }
 
     [Fact]
-    public void WaveEnd_DuringASecondWind_ReturnsThePlayer_AndTheChargeStaysSpent()
+    public void WaveEnd_DuringASecondWind_ReturnsThePlayer_AndKeepsTheCharge()
     {
         RunSession s = Run(1);
         World w = s.World;
@@ -70,6 +71,6 @@ public class SecondWindTests
         Assert.True(w.InBreak);
         Assert.False(w.IsOut(0));
         Assert.Equal(-1, w.SecondWindTicksLeft(0));
-        Assert.Equal(0, w.ReviveCharges);
+        Assert.Equal(1, w.ReviveCharges); // BUG-0006: a wave won during (or on the tick of) the fall keeps the charge
     }
 }

@@ -175,3 +175,15 @@ The biome as data: the 8 slots with placeholder waves in cellblock-a, both choic
 - **Hunt target socket choice** (farthest from the team centroid, ≥ 8 u) and the 60 f target marker.
 - **Escape:** gas cells (hostile hazard floor, `zone`, untyped, hurts enemies, high flow cost, no kill credit), the 90 f step warning, vents gated by the front, the **exited** state (locked, invulnerable, untargetable, firing).
 - **Railing** (`blocksShots: false`, blocks movement) is already in `cellblock-a.json`; register it as an obstacle kind next to `cover`.
+
+## Review notes
+
+### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): **Revise** (light)
+- This spec owns the slot types; `m3-wave-types.md` §7 follows it (digest C4).
+- Vent counts come from `m3-wave-types.md`: W3 Lockdown = 3 vents (4 at 3P+) on `lockdown-4`; W5 hardened = 4 (5 at 3P+) on `lockdown-5`; "hardened" = mix and elite chance (C3c).
+- Choice 2 Hunt: targets stagger (wave-types), not "at once"; Hunt spawn distance 10 u; pad radius by N (C9).
+- Two-zone Hold → Q-098 (rec: this spec's per-zone meters). Open questions 1 and 2 → Q-096.
+
+### 2026-11-06 qa-lead (M3 QA plan, `docs/qa/test-plans/m3-run-structure.md`)
+- **G11:** Choice 2 Hunt names 2 bodies (elite Brute + elite Guard); with Q-097 (a) at 3P+ there's a third target. Proposal: drawn from the wave's `targetPool`.
+- Playtest steering (wave-types §7 asks): Run A votes Hunt + Escape, Run B votes Lockdown + Lockdown (hardened), so two solo runs see all six types (checklist in the plan).

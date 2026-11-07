@@ -762,6 +762,20 @@ A **down** state, solo only, while a charge is left (Q-054, Q-061). **TBD (diffi
 
 ## Review notes
 
+### 2026-11-06 qa-lead (M3 QA plan, `docs/qa/test-plans/m3-run-structure.md`)
+- **G01 (§11.10 "no charge spent on the objective tick"):** the build spends the charge at damage time (`World.Revive.cs` `OnPlayerOut`), before the objective check. [BUG-0006](../qa/bugs/BUG-0006-second-wind-charge-spent-on-winning-tick.md).
+- **G02:** the build marks a solo down as out (only the wipe check counts it as up). Please define one "players up" for requirements (the down counts, but never charges Hold or exits Escape), so Escape doesn't end vacuously, the Lockdown AI need never hits 0 and Hold never divides by 0.
+- **G03:** §11.10 says stand-up i-frames are hit-only; the build gives 2 s of full invulnerability (gas and hazards too), as Issue 12 says. Pick one. Proposal: keep the built one.
+- **G06:** register `status/overheated` (Warden): does it join the vulnerability pool with mark + Brittle? Proposal: yes.
+- **G07:** §11.7 needs a row for deployables already on a segment when it rises (mines, Frost Treads patches). Proposal: deployables despawn with no burst; friendly `zone` patches stay.
+
+### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): §11 **Revise** (bookkeeping)
+- §11.9: XP shrink → Q-091 (game-director backs your "both", floor 0.5). The spawn ramp is settled at +10%/10 s, cap +30% (difficulty moved to it), so drop the "+5%" recommendation.
+- §11.4: Hold uses A (settled, both docs agree); the multi-zone TBD → Q-098 (rec: one meter per Hold zone).
+- §11.1: boss waves get limits per Q-094 (rec: mini-boss hard limit, biome boss soft only); no enrage.
+- §11.5: gas kills **drop nothing** (`m3-wave-types.md`; digest C6). Same for the live floor.
+- §11.7: summons vs doors, recommend ignore; combat-designer settles (C8). §11.10: numbers settled at 50% / 2 s / 2 s, no pulse in M3 (C1). Lockdown AI "zones" → **sectors** (glossary).
+
 ### 2026-11-06 qa-lead (M2 QA plan, `docs/qa/test-plans/m2-build-craft.md`)
 - **G08:** Cryo-Lattice's cooldown is "20 f per weapon"; built per weapon ID, so two copies share it (your 2026-11-06 note). Proposal: per weapon copy (owner + loadout slot), the same key as the BUG-0002 zone fix. Please make §1 "Effect cooldown" say which.
 - Targeting Eye: "focus dies with the target". Please add that a despawned or off-screen focus target reverts autos the same tick and a new enemy never inherits it (TP-M2-76).

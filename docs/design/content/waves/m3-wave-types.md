@@ -174,3 +174,14 @@ Per-type defaults in `registries/wave-types.json` (`softLimitSeconds`, `hardLimi
 | OQ-5 | Farming before the soft limit (leave the last vent, the target or the zone to farm spawns) | (a) accept for M3; watch the farming metric (§3) · (b) start the currency shrink at the target duration · (c) the objective escalates (last vent overclocks, target calls more escorts) | **(a)** now, **(c)** if the metric trips: escalation reads as the game fighting back, not as a tax |
 
 ## Review notes
+
+### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): **Revise** (light)
+- OQ-1 → Q-091 (game-director recommends (b), XP shrinks too: with the +30% ramp, XP/s stays ≥ ~91% in the soft→hard window). OQ-2 → Q-092. OQ-3 → Q-097. OQ-4 + two-zone Hold → Q-098 (rec: per-zone meters as in `containment.md`). OQ-5 → Q-099.
+- §7: rewrite to `containment.md`'s slots (W3 Hunt/Lockdown/Survive, W4 Hold, W5 Escape/Lockdown hardened/Hunt) (digest C4).
+- Boss waves: soft limit = the shared add ramp, no enrage (C7); hard limits per Q-094.
+- Gas kills drop nothing: keep; `interactions.md` §11.5 aligns (C6). Vents: the 4 u rule replaces G23's 8 u for vent spawns (C9).
+- Also update `difficulty.md` "Solo second wind" to the built 50% / 2 s / 2 s, no pulse unless the playtest check trips (C1).
+### 2026-11-06 qa-lead (M3 QA plan, `docs/qa/test-plans/m3-run-structure.md`)
+- **G03:** a step warning can start during the 2 s solo down, so "revives on the nearest safe cell" should mean the nearest cell that is neither sealed **nor warned** (a cell sealing in < 55 f isn't safe). TP-M3-85.
+- **G10:** say whether a player standing on the pad area when it opens is exited on that tick (proposal: yes). Escape has a 48 s soft limit with currency shrink, so ui-ux §11.3 should show the reward chip for Escape too. Its "PAD SEALS IN 0:15" example doesn't match 60 − 48 = 12 s; the chip should read from data.
+- **G04:** "no mini-boss reward" on a Warden withdraw, but no doc defines what a boss clear pays (systems + balance).

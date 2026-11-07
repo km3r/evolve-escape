@@ -972,3 +972,14 @@ Shared header strip (y 24–112) + body: **1P** one wide panel; **2–4P** the f
 - Added the objective line for all six types with soft/hard limit chips and edge pointers (§11), the in-panel VOTE section with grace, ties and the winner in the wave intro (§12; would replace the §5.13 vote bullet), the boss block with phase ticks, damage states, sync row and zone map, no off-screen markers (§13), solo second wind (§14), the results screen for win/loss at 1–4P (§15), build and sim needs (§16), open questions UQ-1 to UQ-5 (§17). §1–§10 unchanged.
 - Written before the M3 content specs existed; re-check against `content/bosses/`, `biomes/`, `waves/` and `branch-rewards.md` when they land.
 
+### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): §11–§17 **Revise** (light)
+- UQ-1–UQ-5 → Q-100 (rec: accept all). §12.2: **drop the ~10 s non-voter grace** (the vote resolves when the break ends) and **no votes = the `default` branch**, not random (1P too), per `core-loop.md` / `branch-rewards.md` §3 (digest C5).
+- §13.3: if Q-094 (a) passes, the Warden gets the §11.3 limit chips; the Lockdown AI has none.
+- §11.3 chip: "◎ REWARDS ▼" holds if Q-091 (b) wins; it becomes currency-only wording if (a) wins. §11.2 Hold mini bars per zone fit Q-098's recommendation.
+- §14: second wind numbers settled at 50% / 2 s / 2 s with no pulse in M3, so the push-out ring VFX waits (C1). The objective-tick case is confirmed: no charge spent (`interactions.md` §11.10).
+
+
+### 2026-11-06 qa-lead (M3 QA plan, `docs/qa/test-plans/m3-run-structure.md`)
+- **G10:** §11.3 leaves Escape out of the reward chip, but Escape has a 48 s soft limit (currency shrink); its "PAD SEALS IN 0:15" example doesn't match 60 − 48 = 12 s. Read both from data.
+- §14 "no charge spent on the objective tick" is right by the spec but not the build yet ([BUG-0006](../qa/bugs/BUG-0006-second-wind-charge-spent-on-winning-tick.md)).
+- The §13.2 ask is taken: lint that every boss objective entity and telegraph decal is inside the fixed view (plan A13).

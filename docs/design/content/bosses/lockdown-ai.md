@@ -184,3 +184,17 @@ Grey-box 40 × 26 arena; the 8 door segments as flow-field toggles with push-out
 - **Live floor**: hostile hazard floor, `zone`, untyped, hurts enemies, no kill credit (AI-triggered); layer order below decals and revive markers.
 - **Revive door drop**: going out (with a team charge) drops the segments between marker and nearest active teammate for ≤ 6 s.
 - Reused verbs from `warden-unit.md`: `verb/sweep-beam`, `verb/expanding-ring`, `verb/deploy`.
+
+## Review notes
+
+### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): **Approve** (non-blocking fixes)
+- Open questions 1 and 2 → Q-094 (no hard limit, rec (a)) and Q-095 (i) (anti-stall, rec yes).
+- Call the door regions **sectors** (glossary; "zone" collides with Hold zones and `zone` damage).
+- Revive-across-doors needs co-op revives: schedule it in M5, not Issue 15.
+- Summons vs doors: `interactions.md` §11.7 recommends summons ignore doors; combat-designer settles it (digest C8). Terminals take area/zone ticks but not DoT (objective targets hold no statuses, C9).
+- Live-floor kills credit nobody and drop nothing (C6). Watch the 4P phase 3 squint test before Issue 15 ships.
+
+### 2026-11-06 qa-lead (M3 QA plan, `docs/qa/test-plans/m3-run-structure.md`)
+- **G07 push-out holes:** a solo body exactly on the line (the tie rule needs a teammate); a push target that's taken (terminal, body, live floor); a solo **down** body; a deployed Sentry; deployables on the segment (mines, Frost Treads patches). Proposal: solo tie → the side with the lit terminal, else north/west; push to the nearest free spot; down bodies and Sentries push like any body; deployables on the segment despawn with no burst; friendly `zone` patches stay. TP-M3-86, charter C1.
+- **G08 sync timing:** are terminals dark during an open window (no pre-arming)? Is the window length (by A) fixed when it opens? Does a threshold reset every terminal? Proposal: yes to all three. TP-M3-69, 81.
+- **G02:** the built solo second wind marks the player out during the down. If the plug-in counts "players not out", A = 0 and min(0, sectors) = 0 opens the core. The need must stay 1 during a solo down. TP-M3-88.
