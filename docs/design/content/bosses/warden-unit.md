@@ -52,13 +52,23 @@ HP clamps at each threshold (overflow damage is lost), then the **breather**: 12
 
 Target length: the wave runs **55–80 s** (target ~70 s, `difficulty.md` budget), including ~5 s intro.
 
+## Limits (decided, Q-094; values in data)
+| Limit | Value | What happens |
+|---|---|---|
+| Soft | **100 s** (`m3-wave-types.md`) | the shared add ramp only. **No enrage** (digest C7); rewards never shrink (Q-091) |
+| **Hard** | **~150 s** | **the Warden withdraws**: on the limit tick it turns untargetable, fires its jump jets and leaves through the north gate (voice: "Recall order received."); adds despawn (wave-end order). The wave **fails**, the run continues |
+
+- **Clock:** the wave clock includes the intro and keeps running through the 120 f breathers; a limit on a threshold tick fails the wave (a threshold clamp isn't the objective, qa G05). If the Warden dies on the limit tick, it's a clear (same-tick order, `core-loop.md`).
+- **Cost** (Q-092): lost: the mini-boss clear reward (what it pays is TBD: systems-designer, qa G04). Kept: XP and currency earned, the floor pull-in, the break and its shop (Q-093).
+- The withdraw never adds time: it plays under the 1.5 s "WAVE FAILED" banner.
+
 ## Attacks
 All wind-ups ≥ 24 f at every difficulty (lint). Danger shapes are ground decals in enemy hue with hazard-stripe edges, on the top layer (`levels-and-bosses.md` layer order). The Warden is never interrupted (§5.8).
 
 | Attack | Phase | Wind-up @60 | Danger shape | Counterplay | Audio cue |
 |---|---|---|---|---|---|
 | **Sweep beam** | 1–2 | **40 f** | sector r 12 from the Warden: 180° (P1) / 270° (P2), centred on the target; bright start edge + direction arrow. Beam 0.6 u wide rotates over 72 f (P1) / 90 f (P2) | move beyond 12 u, put a pillar between you, or **dash across the beam** toward the swept side (passing the beam takes ~5 f at 6 u from the pivot; i-frames are 8). Dashing *along* it fails | capacitor whine rising, a baton "clack" when rotation starts |
-| **Overheat** (after each Sweep) | 1–3 | — | heat vents glow on its back; the body takes **+25% damage for 60 f** | the punish window for burst and charged aimed shots | steam hiss, cooling ticks |
+| **Overheat** (after each Sweep; kept, Q-095) | 1–3 | — | heat vents glow on its back; the body takes **+25% damage for 60 f** | the punish window for burst and charged aimed shots | steam hiss, cooling ticks |
 | **Ram charge** | 1–3 | **45 f** | lane 2.4 u wide from the Warden to the first wall or pillar (≤ 26 u), arrow; a lock marker under the target player | step or dash sideways out of the lane (walking 6 u/s clears 2.4 u in the wind-up). **Bait it**: into a wall = 60 f recovery (big punish); into a pillar = the pillar breaks, 40 f recovery; max distance with no impact = 30 f | three accelerating lock-on chirps on the target, then a hydraulic hiss on "go" |
 | **Chained charge** | 3 | **30 f** per re-aim (charge 2 and 3) | the next lane is drawn from where the last one stopped, at the start of its re-aim | same as the charge; the chain's last impact is followed by a Shock ring | one chirp per re-aim, pitch rising |
 | **Shock ring** | 2–3 | **36 f**, starting on the charge's impact frame (it runs alongside the Warden's recovery) | circle at the charge's stop point: thin inner pulse + max-radius outline r 10. The ring is 1 u thick and expands from r 1.5 to 10 at 9 u/s (~63 f) | **dash through the ring** as it reaches you, or be > 10 u away | crackle building on the baton, a heavy thud on release |
@@ -80,7 +90,7 @@ All wind-ups ≥ 24 f at every difficulty (lint). Danger shapes are ground decal
 Light, from the gates, out of the wave's budget: **TBD (difficulty)** (budget, per-type caps, timing; `docs/design/content/waves/m3-wave-types.md`).
 | Phase | Adds |
 |---|---|
-| 1 | Sentry deploy (2 pods at 1P), a trickle of Crawlers |
+| 1 | Sentry deploy (2 pods at A = 1), a trickle of Crawlers |
 | 2 | Sentry deploy on entry, Guards, Crawlers |
 | 3 | Crawler streams (fodder for auto builds, contact pressure during the chains); no new deploys |
 
@@ -94,7 +104,7 @@ Mini-bosses follow `interactions.md` §5.8 (and §4.4) exactly; nothing is resta
 - Shield projectors never bubble it (`enemies.md`).
 
 ## Co-op mechanics
-None. The Warden is a pattern fight. It only uses active players A for **targeting**:
+None. The Warden is a pattern fight. Its count-based pieces scale the number of things by active players A, not just HP (Q-097): Sentry pods per deploy and chain targets. It uses A for **targeting**:
 - Each attack picks a target among active players by the normal targeting score (Threat applies). With A ≥ 2 it never picks the same player for two charges in a row.
 - A Chained charge targets min(A, 3) different players in turn; at A = 1 all three go after you.
 - An out player is never a target; an attack already winding up on them finishes on its locked lane (`enemies.md` interrupt rule).
@@ -106,8 +116,9 @@ Numbers use the run's player count N; mechanics use active players A.
 |---|---|---|---|---|---|
 | Warden HP × | 1.0 | 1.7 | 2.3 | 2.9 | N (`difficulty.md`) |
 | Base HP (1P, Normal) | 3,500–5,500 (~4,500) | | | | assumes ~110–140 single-target DPS per player at W3 end and ~45–55 s of uptime (balance confirms) |
-| Pods per deploy | 2 | 2 | 3 | 3 | N, capped by Sentry `maxAlive` |
+| Pods per deploy | 2 | 2 | 3 | 3 | **A** at deploy time (was N), capped by Sentry `maxAlive` (by N) |
 | Add budget | TBD (difficulty) | | | | N |
+| Soft / hard limit | 100 / ~150 s | same | same | same | flat |
 | Attack cadence, wind-ups, shapes | same | same | same | same | patterns stay learnable |
 | Chain targets | 1 player ×3 | 2 players | 3 players | 3 of 4 | min(A, 3) |
 | Camera | fixed arena-fit at every count | | | | |
@@ -131,19 +142,22 @@ Numbers use the run's player count N; mechanics use active players A.
 - **All pillars gone in phase 1:** players hide too early. Accepted (their choice), but if playtests show it every time, give pillars back between phases (TBD).
 - **4P bullet density:** 3 Sentries + Guards + beams. Guard: the Sentry cap and one Warden attack at a time; art's squint test.
 - **Bots** stuck hiding behind pillars or failing to dash across beams; bot behaviour must dash perpendicular to the beam.
-- **Long fight for weak teams.** Whether a mini-boss wave has a hard limit is open question 1 below.
+- **Long fight for weak teams:** capped by the ~150 s hard limit (withdraw). Check: < 2% of Warden fights hit it (bot sim).
 
 ## Smallest prototype
-Grey-box yard (36 × 24, 4 breakable pillars), the Warden with Sweep, Charge and Shock ring only (no deploy, no adds), fixed camera. 1 human + 1 bot. Log per attack: hits taken, dash used (yes/no, direction vs. the beam), pillars broken per phase. Test the three wind-ups at 30 / 36 / 45 f to find where the dash reads. Then add Sentry deploy and run bots at 1P and 4P to confirm the fight ends in 55–80 s at the HP range above.
+Grey-box yard (36 × 24, 4 breakable pillars), the Warden with Sweep, Charge and Shock ring only (no deploy, no adds), fixed camera, the hard-limit withdraw. 1 human + 1 bot. Log per attack: hits taken, dash used (yes/no, direction vs. the beam), pillars broken per phase. Test the three wind-ups at 30 / 36 / 45 f to find where the dash reads. Then add Sentry deploy and run bots at 1P and 4P to confirm the fight ends in 55–80 s at the HP range above.
 
-## Open questions (for the user)
-1. **Does the mini-boss wave have a hard limit?** (a) No limit: fight until it dies or you wipe. (b) Hard limit like any wave (Q-063): the Warden "withdraws", the wave counts as failed (no clear bonus), and the run continues. (c) Hard limit = run lost. **Recommendation: (b)**. It matches Q-063 for every other wave, never takes the run on a timer, and gives the bot runner a stall guard. The value is TBD (difficulty).
-2. **Overheat window (+25% damage taken for 60 f after each sweep).** Q-027 says weak points aren't a focus. This is a whole-body timing window, not a weak point. (a) Keep it: it gives burst and charged aimed weapons a moment (pillar 2). (b) Drop it: fewer variables. **Recommendation: (a).**
+## Decisions (user, 2026-11-06)
+- **Q-094:** hard limit ~150 s; the Warden withdraws, the wave fails, the run continues (see Limits).
+- **Q-095 (ii):** the Overheat window stays (+25% damage taken for 60 f after each sweep).
+- **Q-097:** pods per deploy and chain targets follow A.
+- Open: what a mini-boss clear pays (systems, qa G04).
 
 ## Needs registration (for systems-designer; `interactions.md`)
 - **Boss attack verbs** (plug-ins by ID; the Lockdown AI reuses them): `verb/sweep-beam` (rotating beam, sector decal, one hit per player per sweep, blocked by `cover`), `verb/charge` (lane decal, impact → recovery by what it hit: wall / cover / none), `verb/expanding-ring` (ring decal, one hit per player), `verb/deploy` (landing decals, spawns an enemy ID at each point).
 - **Charge breaks cover:** a `breaksCover` flag on an attack; the broken cell becomes floor and the flow field rebuilds.
-- **Overheat:** a boss self-status `status/overheated` (+X% damage taken, fixed duration; not a player-applied status, so not a stun or freeze under §5.8).
+- **Overheat:** a boss self-status `status/overheated` (+X% damage taken, fixed duration; not a player-applied status, so not a stun or freeze under §5.8). Proposal (qa G06): it joins the vulnerability pool (cap +60%) with mark and Brittle; systems confirms.
+- **Boss withdraw at the hard limit** (shared with the Lockdown AI): the boss turns untargetable on the limit tick, the wave fails, the boss reward is skipped.
 - **Phase armor change:** a phase may set boss armor (stacks with shred as normal, floor 0).
 - **Charge speed is not movement:** an attack's travel speed ignores the enemy move-speed pool (chill, Frosted, haste).
 - **Boss framework rules:** HP clamps at phase thresholds (overflow lost); 120 f breather (shielded, no new adds, alive adds act); fixed arena-fit camera for boss waves; attack scheduler with one attack in flight and a minimum gap.
@@ -158,3 +172,6 @@ Grey-box yard (36 × 24, 4 breakable pillars), the Warden with Sweep, Charge and
 - **G05:** with Q-094 (a), say that the wave clock keeps running through the 120 f breathers, and that a limit on the threshold tick fails the wave (a threshold clamp isn't an objective). TP-M3-83.
 - **G06:** Overheat (+25% damage taken) needs a `status/overheated` row in `interactions.md` §11, saying whether it joins the vulnerability pool (cap +60%) with mark + Brittle. Proposal: it joins the pool. TP-M3-94, charter C6.
 - **G04:** the hard-limit row says "no mini-boss reward", but no doc says what clearing the Warden pays.
+
+### 2026-11-06 level-boss-designer: revised for Q-094, Q-095, Q-097
+- Changed: new Limits section (soft 100 s add ramp only, no enrage, no reward shrink; **hard ~150 s → withdraw, wave failed, run continues**; clock runs through breathers, G05); Overheat marked kept; pods per deploy follow A (Q-097); `status/overheated` joins the vulnerability pool (G06 proposal); open questions replaced by a Decisions section. Still open: the clear reward (G04).

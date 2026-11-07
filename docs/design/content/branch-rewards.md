@@ -29,11 +29,11 @@ A choice point needs a reason to pick each branch. Every reward should be worth 
 **Not player-scaled:** every grant above is paid in full to each player at every player count (`difficulty.md` "fixed currency rewards ×1.0"). Income per kill is already flat per player (Q-052), so these stay flat too.
 
 ### 1.3 Payment and the wave-end order
-Inserted into `core-loop.md`'s wave-end order as **step 2b**, after pull-in, only if the wave **succeeded**:
+Inserted into `core-loop.md`'s wave-end order as **step 2b**, after pull-in, only if the wave **succeeded** (the Exchange is the one exception, §5):
 1. Objective met → stop (unchanged).
 2. Pull-in of floor currency (unchanged).
-**2b. Branch reward:** Extra money credited; Extra XP added; Bonus item pick marked for queueing; Special shop / Exchange flag set for this break.
-3. Out players return · 4. partial heal · 5. `on-wave-end` (Lockbox interest **does** see Extra money; its 15 cap bounds it) · 6. level-ups queued (Extra XP levels included), **then the Bonus item pick** · 7. break opens (special rules / trading active).
+**2b. Wave payouts:** first the fast-clear **time bonus** (Q-099; numbers in `m3-wave-types.md`, rules in `interactions.md` §11.9), then the **branch reward**: Extra money credited; Extra XP added; Bonus item pick marked for queueing; Special shop / Exchange flag set for this break.
+3. Out players return · 4. partial heal · 5. `on-wave-end` (Lockbox interest **does** see Extra money and the time bonus; its 15 cap bounds it) · 6. level-ups queued (Extra XP levels included), **then the Bonus item pick** · 7. break opens (special rules / trading active).
 
 Each reward applies **once** (Issue 9 test). Out players at wave end get the full reward (they return at step 3). "Continue without Pn" (Q-064): frozen wallet, no grants, no pick.
 
@@ -64,6 +64,7 @@ Data block `specialShop` in `shop.json` (Issue 10). Applies to **every player's*
 
 ### 1.6 Exchange
 - A normal shop plus the trading actions of `coop.md` §4 (gift, pool, pass), for that break.
+- **Opens even after a failed wave** (Q-093: "failing doesn't close the shop"); tax and fees as usual.
 - **M3:** the row and its validity rule ship (so story 61 is testable); the reward plug-in is a stub that opens a normal shop and logs "trading: M5".
 
 ## 2. Valid rewards by player count (story 61)
@@ -107,14 +108,15 @@ A 2P run where one player left for good therefore never sees the Exchange again.
 
 **Levers, in order:** pairing (a stronger reward rides a harder wave), then amounts, then pool rules (e.g. Extra XP never at the last point before a boss). Why Extra XP is the main risk: an extra mutation pick is a turning point; three of them change the run more than currency does.
 
-## 5. Failing at the hard limit (Q-063)
+## 5. Failing at the hard limit (Q-063, Q-092, Q-093)
+User: "Only survival is needed to move on, but reward based on success of wave type."
 - A wave still running at its hard limit **fails** (same-tick order: objective → wipe → hard limit). The run continues; the break opens.
-- **The branch reward is lost, all or nothing** (a Hunt with 1 of 2 targets dead still fails). Step 2b is skipped: no Extra money, no Extra XP, no item pick, and the Special shop opens as a **normal** shop. The vote card's reward shows "lost" on the wave-end banner.
+- **Lost (Q-092), and nothing else:** the branch reward, all or nothing (a Hunt with 1 of 2 targets dead still fails), and an escaped Hunt target's reward. Step 2b is skipped: no time bonus (a failed wave is never fast), no Extra money, no Extra XP, no item pick, and the Special shop opens as a **normal** shop. The wave-end banner shows the reward as "lost".
 - **Kept:** everything earned by kills (collected currency, the pull-in of floor currency, XP and the levels it gave), `on-wave-end` effects (Lockbox), the partial heal, out players returning.
-- **Exchange on a failed wave:** see OQ-1 below (proposal: trading still opens).
+- **Exchange: still opens** (Q-093). Failing never closes the shop, and trading moves power between players without adding any. The banner shows "Exchange open". Data: the row's *paysOnFail* `true` (§8).
 
 ## 6. Player-facing explanation
-"Vote for the next fight. Each card shows the wave and its prize; clear the wave to get the prize."
+"Vote for the next fight. Each card shows the wave and its prize. Survive to move on; complete the wave's goal to get the prize. (The Exchange opens either way.)"
 
 ## 7. Co-op summary
 | Thing | Per player / shared | 1P | 2–4P |
@@ -123,7 +125,7 @@ A 2P run where one player left for good therefore never sees the Exchange again.
 | Extra money, Extra XP | per player, full amount | full | full each |
 | Bonus item pick | per player (own cards) | one pick | one pick each |
 | Special shop | per player shop, same rules for all | yes | yes |
-| Exchange | shared break feature | hidden | shown |
+| Exchange | shared break feature; opens on a failed wave too | hidden | shown |
 | Out at wave end | full reward | — | yes |
 | Continue without Pn | no vote, no reward | — | — |
 
@@ -141,10 +143,11 @@ A 2P run where one player left for good therefore never sees the Exchange again.
   { "id": "branch-reward/special-shop", "display": "Special shop", "logic": "reward/shop-rules",
     "params": { "rules": "specialShop" } },
   { "id": "branch-reward/exchange",     "display": "Exchange",     "logic": "reward/exchange",
+    "paysOnFail": true,
     "conditions": [ { "id": "branch-condition/min-active-players", "min": 2 } ] }
 ] }
 ```
-- `logic` = a **reward plug-in** registered by ID (`reward/…`), with a contract test: it pays at step 2b, step 6 or "this break" and is skipped on a failed wave. A new reward = a new row (+ a plug-in only if its logic is new).
+- `logic` = a **reward plug-in** registered by ID (`reward/…`), with a contract test: it pays at step 2b, step 6 or "this break" and is skipped on a failed wave unless its row sets *paysOnFail* (default `false`; only the Exchange, Q-093). A new reward = a new row (+ a plug-in only if its logic is new).
 - `conditions` = **condition plug-ins** (`branch-condition/…`). Future ones (e.g. "needs a fusable pair") are new IDs, not code edits in the vote.
 - Biome slots refer to rewards by ID: `{ "wave": "wave/…", "reward": "branch-reward/extra-money", "default": true }`. Lint: unknown reward ID; slot with no `default`; two branches with the same reward.
 - Special shop numbers live in `shop.json` → `specialShop` (`offers`, `tierWaveShift`, `lastBandWeights`, `recipeCard`, `itemRarity3Mult`, `fusionFeeDiscount`, `reviveCharge`).
@@ -161,14 +164,15 @@ Bot runner over Biome 1 with `--bot-vote reward/<id>` per reward at 1P and 4P: i
 - **A 10 s vote timer after everyone is ready:** dropped; it delays the wave, and readying without a vote is already a choice.
 
 ## Open / TBD
-- **OQ-1 (for `open-questions.md`, user decision): does a failed wave close the Exchange?**
-  Options: (a) yes, the Exchange is the wave's reward and Q-063 says no wave rewards; (b) **no, trading still opens** (fees and tax still apply); the extra shop perks stay lost. **Recommendation: (b).** Trading moves power between players and adds none, and a team that just failed is the team that most needs to fix a broken loadout (co-op is the default case, pillar 5).
+- ~~OQ-1: does a failed wave close the Exchange?~~ **Decided (Q-093, 2026-11-06): no**, trading still opens (fees and tax apply). Folded into §1.6, §5, §8.
 - TBD (balance): every number above; the §4 checks; Extra money vs `economy-m2.md`'s ~10% branch share.
 - TBD (`difficulty-designer`, `level-boss-designer`): branch pools and pairings for Biome 1's two points (`content/waves/m3-wave-types.md`, biome spec); the Normal branch's lower budget.
 - TBD (Issue 10 scope): revive charge card in the M3 solo special shop.
 - TBD (`ui-ux-designer`): vote section, pips, "reward lost" banner, item pick card.
 
 ## Review notes
+
+**Revision 2026-11-06 (Q-092, Q-093, Q-099), systems-designer:** §5 now follows Q-092 (a fail costs only the branch reward and a Hunt target's reward) and Q-093 (the Exchange still opens after a fail; new row field *paysOnFail*, §8). OQ-1 closed. §1.3 step 2b pays the fast-clear time bonus first, then the branch reward; Lockbox sees both. §6 wording follows the user's "only survival is needed to move on". Still TBD: time-bonus numbers (difficulty-designer).
 
 ### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): **Approve**
 - OQ-1 (Exchange on a failed wave) → Q-093; game-director recommends (a) "closes" against this spec's (b), so "clear the wave to get the prize" has no exception. M5 only.

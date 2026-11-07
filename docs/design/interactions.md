@@ -582,7 +582,7 @@ All tagged `tier:evolved`; budget = family·delivery·element·mode. Every recip
 | Content fields | mutation `exclusiveTo`, `offerWeight`; item `unique`, `rarity`; Evolved hybrid `parts` (auto/aimed, each with delivery and element) |
 
 ## 11. M3 registry (Proposed, 2026-11-06)
-Specs: `content/branch-rewards.md` (systems); `content/waves/m3-wave-types.md` (difficulty), the Biome 1 spec and `content/bosses/warden-unit.md` / `lockdown-ai.md` (level-boss) were not written yet at registration, so rows they decide are marked TBD. **No new §1 tags:** no mutation or item filters on anything M3 adds. Everything below is a registry, a data field or a plug-in ID (rule 9). *Italics* = data fields.
+Specs: `content/branch-rewards.md` (systems); `content/waves/m3-wave-types.md` (difficulty); `content/biomes/containment.md`, `content/bosses/warden-unit.md` / `lockdown-ai.md` (level-boss). Revised 2026-11-06 for the user's Q-091 to Q-099 and the M3 digest (`docs/reviews/2026-11-06-m3-specs-digest.md`). **No new §1 tags:** no mutation or item filters on anything M3 adds. Everything below is a registry, a data field or a plug-in ID (rule 9). *Italics* = data fields.
 
 ### 11.1 Wave objectives as plug-ins
 | Topic | Rule |
@@ -590,7 +590,8 @@ Specs: `content/branch-rewards.md` (systems); `content/waves/m3-wave-types.md` (
 | **Registry** | `wave-types.json`: each type names an `objective/<id>` plug-in. M3: `survive`, `purge`, `hunt`, `hold`, `lockdown`, `escape`, `boss` (mini-boss and biome-boss slots: ends when every *bossTarget* is dead). A new wave type = a new row + plug-in, no core-loop edit |
 | **Contract** | `Evaluate(tick)` runs at the end of the tick (after damage, deaths and the queue budget) and returns `running` \| `succeeded` \| `failed`; `HudText()` feeds the objective line. Reads its params from wave data, **players up** for requirements and the **run count** for numbers (Q-060). Contract test per plug-in |
 | **Same-tick order** | Objective → wipe → hard limit (`core-loop.md`); ties go to the players |
-| **Limits** | Soft/hard limit seconds are wave data (`difficulty.md`); the limit logic is **shared** (§11.9), not per plug-in. Timed types (Survive, boss waves) have none (assumption; level-boss confirms for bosses); Escape's hard limit = its seal timer |
+| **Limits** | Soft/hard limit seconds are wave data (`difficulty.md`); the limit logic is **shared** (§11.9), not per plug-in. Survive (timed) has none; Escape's hard limit = its seal timer. **Boss waves have a hard limit too (Q-094):** the Warden ~150 s (it withdraws, wave failed, run continues); the Lockdown AI's value and what a failed biome boss means: TBD (level-boss-designer). A boss soft limit is the shared one (add ramp only), **no enrage** (digest C7) |
+| **Time bonus** | A fast clear of an untimed wave pays a small bonus at wave end (Q-099). Shared logic, wave data *timeBonus* (§11.9) |
 | **Triggers** | `on-wave-start` / `on-wave-end` fire for every type, on **success and on fail** (boundaries, not rewards: Lockbox still pays on a failed wave). No `on-objective` trigger yet: add it to §1 when a mutation needs it |
 | **Purge counting** | Every enemy death in the wave counts, credited or not (DoT, reaction, hazard, summon kills). Despawns and vent recycles (`levels-and-bosses.md` unreachable rule) don't. Enemy field *countsForQuota* (default true) for future splitters/spawners |
 
@@ -618,26 +619,26 @@ New data registry **`target-kinds`**: `target-kind/enemy` (default) and **`targe
 |---|---|
 | **What they are** | Normal enemies with `enemy:elite` (+ elite traits from wave data) and the field *huntTarget* (marker + HUD). The marker is **not** `status/mark`: no vulnerability |
 | **Effects** | Everything works as on any elite: `on-hit`, statuses, reactions, `on-kill`, `on-death`, the §5.8 elite flags (freeze/stun/displace ×0.5). A Shield projector can bubble one. Slice mutations filtering `enemy:elite` apply |
-| **HP and rewards** | Hunt HP row (`difficulty.md`); elite reward ×3 (`progression.json`), × the soft-limit factor (§11.9) |
+| **HP and rewards** | Hunt HP row (`difficulty.md`): +1 target at 3P+, the same total HP split across them (Q-097). Elite reward ×3 (`progression.json`), never shrunk (Q-091) |
 | **Auto targeting** | No extra priority (Hunt rewards burst and aimed builds; the marker guides players). Targeting Eye as usual |
 | **Last target dies** | The wave succeeds at the end of that tick; `on-kill` effects resolved in that tick stand; queued follow-ups are cleared at wave end (`core-loop.md`) |
-| **Hard limit** | Targets **escape**: despawn with no `on-death`, no credit, no drops |
+| **Hard limit** | Targets **escape**: despawn with no `on-death`, no credit, no drops, so their reward is lost (Q-092). Targets already killed keep theirs |
 
 ### 11.4 Hold zones
 | Topic | Rule |
 |---|---|
-| **Charges** | While ≥ 1 player who is **up** stands in it (body centre inside). Rate `base × (0.5 + 0.5 × inZone / playersUp)`. **TBD (difficulty):** `difficulty.md` divides by the run count `n`; Q-060 says requirements adapt to players up, so this recommends `playersUp` (else a team with one player out can never reach full rate) |
+| **Charges** | While ≥ 1 player who is **up** stands in it (body centre inside). Rate `base × (0.5 + 0.5 × min(k, A) / A)`, k = players up inside, A = active players (Q-060, Q-098; both docs agree, digest C3) |
 | **Counts** | A dashing or i-framed player (position only); a teammate channelling a revive inside the zone |
 | **Doesn't count** | Out bodies and revive markers; a solo player during the second-wind down; summons, deployables; enemies (no contesting in M3, assumption) |
 | **Effects** | Zones aren't targets and carry no tags. Proximity effects work as usual: stacking (pack bonus) vs splitting (Lone wolf) is the intended choice. Nothing reads "in zone" in M3 |
-| **Multi-zone** | TBD (level-boss / difficulty): one shared bar, or each zone its own |
+| **Multi-zone** | **One meter per Hold zone; all must fill** (Q-098). Each zone uses the formula above with its own k; a player counts for the zone their centre is in (zones never overlap: lint). Charge needed per zone: wave data (difficulty) |
 
 ### 11.5 Escape: gas, the pad, exited players
 **Gas (sealed cells)**
 | Topic | Rule |
 |---|---|
 | **Kind** | Environment hazard: *damageKind* `zone` + new field *damageSource* `environment` (not an enemy attack). Dash and revive i-frames don't stop it; it **never fires `on-hurt`** (no Myo 3 / Reactive Plating farm in gas). Recommendation: % max HP per second that **skips dodge and DR**, so a tank can't camp it (TBD: difficulty/level own the number, combat the §5.10 order) |
-| **Pursuers** | Gas damages them. Not player damage: no kill credit, no `on-kill`; `on-death` effects still fire (they don't need credit). XP and currency drop as usual; currency stranded in sealed cells comes in with the wave-end pull-in |
+| **Pursuers** | Gas damages them. An **environment kill**: no kill credit, no `on-kill`, **drops nothing** (no XP, no currency; digest C6), so luring pursuers into gas isn't free income. `on-death` effects still fire (they don't need credit). The Lockdown AI's live floor follows the same rule. Currency dropped earlier in a cell that seals still comes in with the wave-end pull-in |
 | **Player things in gas** | Deployables, zones and summons unaffected (assumption: they have no HP in the slice) |
 | **Markers** | A revive marker on a sealing cell slides to the nearest open cell (M5); a second wind stands up on the nearest open cell |
 
@@ -650,18 +651,18 @@ New data registry **`target-kinds`**: `target-kind/enemy` (default) and **`targe
 | **Wave end** | When every player who's up has exited; a straggler going out re-checks at the end of that tick |
 
 ### 11.6 Branch rewards
-Full rules: `content/branch-rewards.md`. Registry **`branch-rewards`** (rows: `branch-reward/normal`, `extra-money`, `extra-xp`, `bonus-item`, `special-shop`, `exchange`), each naming a **`reward/…` plug-in** and optional **`branch-condition/…` plug-ins** (`min-active-players`: Exchange needs 2). Voting is the break command `vote(player, slot, branch | null)`.
+Full rules: `content/branch-rewards.md`. Registry **`branch-rewards`** (rows: `branch-reward/normal`, `extra-money`, `extra-xp`, `bonus-item`, `special-shop`, `exchange`), each naming a **`reward/…` plug-in** and optional **`branch-condition/…` plug-ins** (`min-active-players`: Exchange needs 2). Voting is the break command `vote(player, slot, branch | null)`. Paid at wave-end step 2b, after the time bonus (§11.9). **A failed wave loses the branch reward** (Q-092), **except the Exchange, which still opens** (Q-093; row field *paysOnFail*).
 
 ### 11.7 Lockdown AI: doors, terminals, core
 | Thing | Rule |
 |---|---|
 | **Doors block** | Movement of players and enemies (flow-field obstacle, rebuilt on change), **incl. dash, knockback, pull and throws** (a displaced body stops at the door) |
 | **Doors don't block** | Shots both ways (projectiles, beams, lobs, areas, enemy bullets), aura reach, jolt chain jumps, reaction radii, **proximity distances** (pack bonus, Lone wolf, Taunt Gland, support ranges: straight line), currency pickup pull (pickups fly over doors). Rule of thumb: doors block bodies, nothing else |
-| **Summons** | Recommendation: ignore doors (leashed to the owner; otherwise stranded). TBD: combat-designer |
+| **Summons** | Recommendation: ignore doors (leashed to the owner; a stranded drone reads as a bug). TBD: combat-designer settles (digest C8; `lockdown-ai.md` says doors block them) |
 | **A segment rising on a body** | Pushes it to the side its centre is on. TBD: level-boss spec |
-| **Terminals** | `target-kind/objective` (§11.2); targetable only **while lit**. Sync needs hits on min(A, zones) terminals in different zones (`levels-and-bosses.md`) |
+| **Terminals** | `target-kind/objective` (§11.2); targetable only **while lit**. Sync needs hits on min(A, sectors) terminals in different **sectors** (the door regions; glossary), one fewer after 3 failed syncs in a row, min 1 (anti-stall, Q-095). Zone and area ticks hit them; no DoT (no statuses, §11.2; digest C9) |
 | **Core** | The boss body (`enemy:boss`, §5.8). Outside its damage window it is **immune** (§11.8); autos skip it |
-| **Revive across doors** | `levels-and-bosses.md` (segment opens) |
+| **Revive across doors** | `levels-and-bosses.md` (segment opens). Built in **M5** with co-op revives, not Issue 15 (digest) |
 
 ### 11.8 Immune state: boss phase breather, closed core
 New data state **`state/immune`**. Not a status, not `status/shield`: it never touches the vulnerability, shield or absorb rules. The ~2 s phase breather ("shielded", no new adds) and the closed Lockdown AI core use it.
@@ -674,18 +675,34 @@ New data state **`state/immune`**. Not a status, not `status/shield`: it never t
 | **Phase gate** | One burst can't skip a phase: HP never drops below the next threshold in one go; damage past it is discarded, then the breather starts. Matters most for 4P burst on a mark + Brittle pool |
 | **Breather** | ~2 s; adds already up keep fighting; no new adds (`levels-and-bosses.md`) |
 
-### 11.9 Soft and hard limits: currency per kill
-| Topic | Rule (recommendation) |
+### 11.9 Soft and hard limits; fast-clear time bonus
+**Soft and hard limits**
+| Topic | Rule |
 |---|---|
-| **Factor** | `m(t) = max(floor, 1 − 0.1 × t/10)`, t = seconds past the soft limit, applied **at the kill tick** to that kill's currency **and XP**, after the player-count and elite multipliers |
-| **TBD (difficulty): reconcile** | `core-loop.md` and Issue 4 say currency only, floor 0.5; `difficulty.md` says XP and currency, floor 0.3. **Recommendation: both, floor 0.5.** Leaving XP whole makes stalling an XP farm (the spawn ramp raises kills per second); a 0.3 floor punishes a slow team twice. Spawn ramp: `core-loop.md` +10%/10 s vs `difficulty.md` +5%/10 s capped ×1.3; recommend difficulty's. Check: income per second past the soft limit **falls**, so stalling never pays |
-| **Not shrunk** | Currency already on the floor (value fixed at drop; the pull-in pays it in full), branch rewards, Lockbox and other `on-wave-end` grants, boss rewards |
-| **Shrunk too** | Any future per-kill `effect:economy` grant (none in the slice), so no item escapes it |
-| **`on-kill` effects** | Fire normally (combat, not reward) |
-| **Hard limit** | The wave fails (Q-063): branch reward lost (`branch-rewards.md` §5); kills already made keep their rewards; Hunt targets escape, vents close, Hold charge is lost. Escape at its seal timer: TBD (level-boss / difficulty) |
+| **Soft limit = spawn ramp only** | Spawns +10% per full 10 s past the soft limit, cap +30% (`m3-wave-types.md` §3, built). Escape: no ramp (the gas is the ramp), so with no shrink its 48 s soft limit now does nothing: TBD (difficulty), drop it or give it a job. Boss waves: the same add ramp, no enrage (digest C7) |
+| **Rewards never shrink** (Q-091) | XP and currency per kill, elite and Hunt rewards, floor currency, branch rewards, the time bonus, Lockbox and other `on-wave-end` grants, boss rewards. There is **no m(t) factor**; Issue 4's currency shrink and `shrinkXp` flag go (data: remove, or factor 1.0) |
+| **Future per-kill `effect:economy` grants** | Not shrunk either (nothing is) |
+| **`on-kill` effects** | Fire normally |
+| **Stalling guard** | Past the soft limit, kills per second rise by up to +30%, so stalling there pays a little more per second. What limits it: the hard limit (a fail costs the branch reward, Q-092), the time bonus already lost, the alive cap, and the farming metric (`m3-wave-types.md` §3): if it trips, the objective escalates (Q-099 option (c), not decided). TBD (balance): income per second in the soft-to-hard window vs the branch reward at stake |
+| **Hard limit** | The wave fails (Q-063). **Lost (Q-092):** the branch reward (`branch-rewards.md` §5) and a Hunt target's reward (it escapes). **Kept:** XP and currency earned, the pull-in, Lockbox and other `on-wave-end` effects, partial heal, out players returning; **the Exchange still opens** (Q-093). Vents close, Hold charge is lost. "Only survival is needed to move on, but reward based on success of wave type" (user). Escape at its seal timer: TBD (level-boss / difficulty) |
+| **Boss hard limits** (Q-094) | Warden ~150 s: withdraws, wave failed, no mini-boss reward, run continues. Lockdown AI: TBD (level-boss-designer proposes the limit and what a failed biome boss means) |
+
+**Fast-clear time bonus (Q-099; numbers: `difficulty-designer` in `m3-wave-types.md`)**
+| Topic | Rule (proposal) |
+|---|---|
+| **What** | A small grant to each player for clearing an **untimed** wave before its bonus time. Currency (assumption; difficulty may choose XP or a curve). Intent: a nudge against farming spawns before the soft limit, not a second income stream |
+| **Which waves** | Wave data *timeBonus* (bonus time + amount); absent = none. Purge, Hunt, Hold, Lockdown. Not Survive (timed). TBD (difficulty): Escape (the pad timing is mostly fixed) and boss waves (they have their own rewards) |
+| **Clock** | The wave clock the limits use; pauses (unplug, menu) freeze it. Measured at the success tick |
+| **When paid** | **Wave-end step 2b, first**, then the branch reward. Success only (a failed wave is never fast) |
+| **Co-op** | Per player, full amount at every N (fixed rewards ×1.0, like branch rewards). Out players at wave end get it; "continue without Pn" doesn't |
+| **Lockbox** | Pays at step 5, so its 10% of wallet **sees** the bonus, the same as Extra money; the max 15 per wave caps it. Additive |
+| **Extra money / Extra XP** | Independent and additive. If the bonus is XP, it is added before the level queue (step 6), like Extra XP |
+| **Wave modifiers** | "Double currency": TBD (difficulty). Recommendation: doesn't double fixed grants (bonus, branch rewards) |
+| **Triggers** | Fires no `on-X` trigger and reads no stats; no recursion guard needed. Future "+% currency" stats don't scale it (fixed grant) |
+| **HUD** | Wave-end banner line; TBD (ui-ux): whether the bonus time shows during the wave |
 
 ### 11.10 Solo second wind
-A **down** state, solo only, while a charge is left (Q-054, Q-061). **TBD (difficulty / Issue 12): numbers disagree.** `core-loop.md` / Issue 12: back at 50% after ~2 s, ~2 s invulnerability. `difficulty.md`: 1.5 s down, 40%, 1.5 s invulnerability + a 4 u no-damage knockback pulse that clears bullets. The rules below hold for either.
+A **down** state, solo only, while a charge is left (Q-054, Q-061). **Numbers settled (digest C1):** back at 50% after ~2 s, ~2 s invulnerability (as built in Issue 12). **No stand-up pulse in M3**; its row stays on file in case the M3 playtest trips difficulty's check (≥ 25% of second winds die within 10 s).
 | Topic | Rule (recommendation) |
 |---|---|
 | **Trigger** | The end-of-tick wipe check: solo, HP 0, charge left → spend it, enter down. If the objective is met the same tick, the wave succeeds and **no charge is spent** (back at step 3) |
@@ -697,7 +714,7 @@ A **down** state, solo only, while a charge is left (Q-054, Q-061). **TBD (diffi
 | **Deployables, zones, applied DoT** | Keep working and crediting; their `on-kill` effects fire |
 | **Focus target** (Targeting Eye) | Cleared at the down |
 | **Overclocked heat** | **Reset to 0**; a latched or running vent is cancelled (no `on-self-disable`); the 300 f lockout timer keeps running. Same as wave end |
-| **Stand-up pulse** (if kept) | A system effect: no damage, no `on-hit`, not a cascade root. Knockback obeys resist flags (bosses immune, elites ×0.5); a forced move ≥ 0.5 u interrupts wind-ups as usual; clears enemy bullets in radius |
+| **Stand-up pulse** (on file; not in M3) | A system effect: no damage, no `on-hit`, not a cascade root. Knockback obeys resist flags (bosses immune, elites ×0.5); a forced move ≥ 0.5 u interrupts wind-ups as usual; clears enemy bullets in radius |
 | **After** | Stand-up i-frames are hit-only (§5.10 step 1; zone ticks still land); stand on the nearest open cell if the spot is a hazard or sealed |
 | **Never** | `on-hurt` during the down; a second wind at 2P+ |
 
@@ -714,20 +731,22 @@ A **down** state, solo only, while a charge is left (Q-054, Q-061). **TBD (diffi
 | Targeting Eye | hand-aimed hit on an objective target | Sets focus; autos join | override (preference) | 120 f; ends on shut | Proposed |
 | continuous cycles | objective target hits | No Overclocked heat (needs an enemy hit) | gate | §5.11 | Proposed |
 | Hunt target | elite rules, procs, Shield projector | All as a normal elite | — | §5.8 elite flags | Proposed |
-| Hunt hard limit | its death effects | Escapes: no `on-death`, credit, drops | override | — | Proposed |
+| Hunt hard limit | its death effects, its reward | Escapes: no `on-death`, credit, drops; reward lost | override | — | Decided (Q-092) |
 | Hold charge | out bodies, markers, down solo player, summons | Don't count | gate | — | Proposed |
-| Hold charge rate | players up vs run count | `inZone / playersUp` | per formula | TBD difficulty | Proposed |
+| Hold charge rate | players up vs run count | `0.5 + 0.5 × min(k, A)/A` | per formula | — | Decided (Q-098) |
+| Hold, two zones | each other | One meter per zone, all must fill | gate | zones don't overlap (lint) | Decided (Q-098) |
 | gas (`environment` zone) | `on-hurt`, i-frames | Never fires `on-hurt`; i-frames don't stop it | gate | — | Proposed |
 | gas | §5.10 dodge/DR | Recommend % max HP, skips dodge and DR | override | TBD combat/difficulty | TBD |
-| gas | pursuers | Damages them; no credit or `on-kill`; drops as usual | — | pull-in collects stranded currency | Proposed |
+| gas, live floor (environment) | pursuers | Damages them; no credit or `on-kill`; **drops nothing** | gate | `on-death` still fires | Proposed (digest C6) |
 | exited player | enemy damage, targeting | Invulnerable, untargetable | override | — | Proposed |
 | exited player | offensive and support effects | All work | — | wave ends when all up players exit | Proposed |
 | Lockdown AI door | movement, dash, displacement | Blocks | override | flow-field rebuild budget | Proposed |
 | Lockdown AI door | shots, auras, chains, radii, proximity, pickups | Doesn't block | — | — | Proposed |
 | `state/immune` | damage, `on-hit`, statuses, lifesteal | All 0 / none | override | — | Proposed |
 | boss phase threshold | overkill damage | Discarded at the threshold | cap | one phase per burst | Proposed |
-| soft limit `m(t)` | currency and XP per kill | × m(t) at the kill tick | multiplicative | floor 0.5 (TBD 0.3) | Proposed |
-| soft limit | floor pickups, fixed rewards, `on-wave-end` grants | Not shrunk | — | — | Proposed |
+| soft limit | XP, currency and every other reward | Never shrink | — | — | Decided (Q-091) |
+| soft limit | spawn rate | +10% per full 10 s | multiplicative | cap +30%; Escape none; bosses: add ramp, no enrage | Proposed |
+| boss wave | hard limit | Warden withdraws, wave failed; Lockdown AI TBD | override | ~150 s (Warden) | Decided (Q-094); TBD level-boss |
 | second wind (down) | buffs, cooldowns | Keep running | — | — | Proposed |
 | second wind (down) | auras / summons / deployables | Stop / act / persist | — | — | Proposed |
 | second wind (down) | Overclocked heat, focus target | Reset to 0 / cleared | override | lockout timer runs | Proposed |
@@ -736,13 +755,23 @@ A **down** state, solo only, while a charge is left (Q-054, Q-061). **TBD (diffi
 | Extra XP | level queue | May add a stat or mutation pick | additive | 0.5–1.0 level; §4 dominance check | Proposed |
 | Special shop discount | Recipe Scanner | `stat/fusion-fee` −40% each | additive | floor 25% | Proposed |
 | Special shop | locks | Card and price carry over; discount doesn't | gate | one break | Proposed |
-| failed wave | branch reward | Lost, all or nothing | override | Exchange: OQ-1 | Proposed |
+| failed wave | branch reward | Lost, all or nothing | override | — | Decided (Q-092) |
+| failed wave | Exchange | Still opens (trading, tax and fees as usual) | override | *paysOnFail* | Decided (Q-093) |
+| failed wave | earned XP and currency, pull-in, Lockbox, heal, returns | Kept | — | — | Decided (Q-092) |
+| time bonus | wave result | Success only, before the bonus time | gate | untimed waves with *timeBonus* | Decided (Q-099); numbers TBD difficulty |
+| time bonus | Lockbox | Lockbox (step 5) sees it | additive | Lockbox max 15 | Proposed |
+| time bonus | branch reward | Both paid at step 2b, bonus first | additive | — | Proposed |
+| time bonus | player count, "+% currency" stats | Full per player; not scaled | — | fixed grant | Proposed |
+| time bonus | "double currency" modifier | Recommend not doubled | — | — | TBD difficulty |
 
 ### 11.12 Degenerate builds (M3)
 | Build | Why it's dangerous | Limit |
 |---|---|---|
 | Proc or lifesteal farm on a vent (chance procs, Ricochet, Cryo-Lattice, lifesteal on a long-lived sponge) | infinite hits on a target that never fights back | objective targets fire no `on-hit` and no lifesteal (§11.2) |
-| Stall past the soft limit to farm kills | the spawn ramp raises kills per second | m(t) on currency **and** XP; income per second falls; the hard limit costs the branch reward |
+| Stall past the soft limit to farm kills | the spawn ramp raises kills per second, and rewards never shrink (Q-091) | ramp cap +30% and the alive cap; the hard limit costs the branch reward; the time bonus is already lost; farming metric → objective escalates if it trips (Q-099 (c), not decided). TBD balance |
+| Farm before the soft limit (leave the last vent or target alive) | free kills at the normal rate | time bonus (Q-099) pays for finishing early; farming metric |
+| Speed-clear snowball (strong build takes the time bonus every wave) | rich get richer | bonus small and flat, not player-scaled; Lockbox max 15 |
+| Lure pursuers into gas or the live floor | free kills | environment kills drop nothing (digest C6) |
 | Exit-camping (exited player farms pursuers while a teammate dawdles) | invulnerable damage dealer | seal steps, soft and hard limits; the dawdler isn't safe |
 | Bulwark camping gas or a hazard on armor + DR | tank ignores the arena | gas as % max HP skipping dodge and DR (TBD), no `on-hurt` |
 | 4P mark + Brittle burst skipping a boss phase | breaks phase design | phase gate (§11.8) |
@@ -756,11 +785,13 @@ A **down** state, solo only, while a charge is left (Q-054, Q-061). **TBD (diffi
 | Registries | `branch-rewards`; `target-kinds` (`target-kind/enemy`, `target-kind/objective`) |
 | Plug-ins | `objective/purge`, `/hunt`, `/hold`, `/lockdown`, `/escape`, `/boss`; `reward/none`, `/grant-currency`, `/grant-xp`, `/item-pick`, `/shop-rules`, `/exchange` (M3 stub); `branch-condition/min-active-players` |
 | States | `state/immune`, `state/exited`, `state/down` (solo second wind) |
-| Fields | enemy *countsForQuota*, *huntTarget*; objective target *hp*, *armor*, *autoTarget* `fallback`; damage *damageSource* `environment`; biome branch *reward*, *default*, slot *fallback*; `shop.json` *specialShop* block |
+| Fields | enemy *countsForQuota*, *huntTarget*; objective target *hp*, *armor*, *autoTarget* `fallback`; damage *damageSource* `environment`; biome branch *reward*, *default*, slot *fallback*; branch reward *paysOnFail*; wave *timeBonus*; `shop.json` *specialShop* block. Removed: soft-limit currency/XP shrink (`shrinkXp`) |
 | Commands | break command `vote` |
 | Tags | none |
 
 ## Review notes
+
+**Revision 2026-11-06 (Q-091 to Q-099 + M3 digest bookkeeping), systems-designer:** §11.9 rewritten: the soft limit only ramps spawns, nothing shrinks (Q-091; m(t) removed); a fail costs only the branch reward and a Hunt target's reward (Q-092); the Exchange still opens after a fail (Q-093); new fast-clear time bonus at step 2b, before the branch reward, seen by Lockbox (Q-099). Boss hard limits (Q-094), Hold `min(k, A)/A` + one meter per zone (Q-098), Hunt +1 at 3P+ (Q-097), anti-stall (Q-095), environment kills drop nothing (C6), sectors, summons-vs-doors note (C8), second-wind numbers and no pulse (C1). Still TBD: Lockdown AI limit, Escape seal-timer fail, time-bonus numbers and Escape/boss eligibility, gas vs dodge/DR.
 
 ### 2026-11-06 qa-lead (M3 QA plan, `docs/qa/test-plans/m3-run-structure.md`)
 - **G01 (§11.10 "no charge spent on the objective tick"):** the build spends the charge at damage time (`World.Revive.cs` `OnPlayerOut`), before the objective check. [BUG-0006](../qa/bugs/BUG-0006-second-wind-charge-spent-on-winning-tick.md).

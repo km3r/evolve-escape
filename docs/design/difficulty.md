@@ -39,17 +39,18 @@ Per biome: W1 W2 [choice] W3 mini-boss wave W4 [choice] W5, then the biome boss 
 |---|---|---|---|---|---|
 | Survive | timer 45 s (40–55) | budget `120 × slotMult × playerMult` | 45 s | — | timer |
 | Purge | quota `60 × slotMult` (67 → 106) | ×1.25 | 50 s | 70 s | 100 s |
-| Hunt | 1 → 2 marked targets, HP 540 → 1,150 each | ×0.75 + escort packs | 50 s | 70 s | 100 s |
-| Hold | 40 s of full-rate charge | ×1.10 | 55 s | 75 s | 110 s |
-| Lockdown | 3 → 4 vents, HP 300 → 700 | ×1.15 × (0.4 + 0.6 × open share) | 55 s | 75 s | 110 s |
-| Escape | 4 gas steps every 12 s, 90 f warning, gas 15% max HP/s | ×1.00 (chasers) | ~42 s | 48 s (last step) | 60 s |
+| Hunt | 1 → 2 marked targets (+1 at 3P+), HP 540 → 1,150 each | ×0.75 + escort packs | 50 s | 70 s | 100 s |
+| Hold | 40 s of full-rate charge; 2 zones = one meter each, all fill | ×1.10 | 55 s | 75 s | 110 s |
+| Lockdown | 3 → 4 vents (+1 at 3P+), HP 300 → 700 | ×1.15 × (0.4 + 0.6 × open share) | 55 s | 75 s | 110 s |
+| Escape | 4 gas steps every 12 s, 90 f warning, gas 15% max HP/s | ×1.00 (chasers) | ~42 s | 48 s (HUD only) | 60 s |
 
-- Untimed types spend at a rate: a 15 s ramp to a plateau, then flat until the objective ends. Lengths are the same at every `n`; quotas, targets, vents and HP scale (3P+ adds a Hunt target and a vent instead of only more HP; spec OQ-3).
-- **Soft limit (proposal, spec OQ-1; replaces this doc's earlier floor-30% / +5% curve):** currency per kill −10% per full 10 s (floor 50%); **XP not shrunk**; spawn rate +10% per full 10 s (cap +30%; none in Escape).
-- **Hard limit:** the wave fails (Q-063), the run continues; it costs the branch reward (and a Hunt target's reward), keeping earned XP/currency and the floor pull-in (spec OQ-2).
-- Hold rate (single zone) = `base × (0.5 + 0.5 × min(k, A)/A)`, replacing the `inZone/n` rule in the co-op table below: requirements follow active players `A` (Q-060).
+- Untimed types spend at a rate: a 15 s ramp to a plateau, then flat until the objective ends. Lengths are the same at every `n`; quotas, targets, vents and HP scale, and 3P+ adds a Hunt target and a vent, total HP split (Q-097).
+- **Soft limit (Q-091):** XP and currency **never shrink**; the soft limit only ramps spawns, +10% per full 10 s (cap +30%; none in Escape). Built in `progression.json` (`currencyStep 0`, `shrinkXp false`).
+- **Quick-clear bonus (Q-099):** Purge, Hunt, Hold and Lockdown pay a small flat currency bonus to each player (≈ 15% of the wave's income) when cleared by the target time, fading −25% per 5 s to 0 at the soft limit. Farming stays allowed. Spec §3.1.
+- **Hard limit:** the wave fails (Q-063), the run continues; it costs only the branch reward (and a Hunt target's reward); earned XP and currency, the pull-in and Lockbox are kept (Q-092).
+- Hold rate per zone = `base × (0.5 + 0.5 × min(k, A)/A)`, one meter per zone, all must fill (Q-098), replacing the `inZone/n` rule: requirements follow active players `A` (Q-060).
 
-Check: < 10% of untimed waves pass the soft limit; < 2% hit the hard limit; run deaths in waves past it are no higher than in neighbouring waves.
+Check: < 10% of untimed waves pass the soft limit; < 2% hit the hard limit; run deaths in waves past it are no higher than in neighbouring waves; full quick-clear bonus in 40–60% of eligible waves.
 
 ## Spawn budget (draft formula, to tune)
 `budget(biome, slot) = B0 × S^(biome − 1) × (1 + g)^(slot − 1) × typeMult × playerMult(n) × modeMult × ascensionMult`
@@ -88,11 +89,11 @@ Checks: capped time ≤ 20% of a Survive wave at 4P W5 (sim); elite TTK ≤ 6 s 
 | Hunt target HP (total) × | 1.0 | 1.6 | 2.1 | 2.6 | split over +1 target at 3P+; escorts from the budget |
 | Purge quota × | 1.0 | 1.6 | 2.1 | 2.6 | = `playerMult`, so wave length holds |
 | Lockdown vent HP (total) × | 1.0 | 1.6 | 2.1 | 2.6 | = `playerMult`, split over +1 vent at 3P+ (`m3-wave-types.md`) |
-| Hold charge rate | 1.0 | see rule | see rule | see rule | `base × (0.5 + 0.5 × min(k, A)/A)` (k up players inside, A active); charge needed is the same for every `n` |
+| Hold charge rate | 1.0 | see rule | see rule | see rule | per zone `base × (0.5 + 0.5 × min(k, A)/A)` (k up players inside, A active); total charge the same for every `n`; with 2 zones each needs 0.5 (1P) / 0.75 (2P+) of it (spec) |
 | Escape seal speed × | 1.0 | 1.0 | 1.0 | 1.0 | pursuers from the budget |
 | **XP per kill ×** | 1.0 | 0.63 | 0.48 | 0.38 | `1 / playerMult`; every player still gets the full (scaled) XP of each kill → ~20 levels at any `n` (Q-052) |
 | **Currency per kill ×** | 1.0 | 1.25 | 1.43 | 1.54 | `n / playerMult` → flat per-player income (Q-052) |
-| Fixed currency rewards (Extra money branch, wave bonuses) | 1.0 | 1.0 | 1.0 | 1.0 | paid to each player in full |
+| Fixed currency rewards (Extra money branch, quick-clear bonus) | 1.0 | 1.0 | 1.0 | 1.0 | paid to each player in full |
 | Shared pickups (heals, rerolls) per wave × | 1.0 | 1.3 | 1.6 | 1.9 | heals hit everyone nearby, so less than linear |
 | Revive charges (run-wide start pool) | 1 | 2 | 3 | 4 | decided (Q-038, Q-061) |
 | Bought revive charge price (team total, split across wallets, Q-054) × | 1.0 | 1.6 | 2.1 | 2.6 | per-player share ≈ 1.0 / 0.8 / 0.7 / 0.65 |
@@ -105,7 +106,7 @@ Checks: run-end level per player 20 ± 1 at every `n`; per-player currency per w
 - **Wave-end order (proposal):** wave ends → remaining enemies despawn → uncollected currency is pulled in → **out players return at 50% max HP** → partial heal (25% max HP) for everyone → level-up picks and shop. So a returning player starts the shop at 75%. Check: deaths in the first 15 s of the next wave are within ±20% between returners and survivors; if being out beats limping, drop the return to 35%.
 
 ### Solo second wind (Q-054)
-In solo a revive charge triggers automatically at 0 HP (proposal): down for 1.5 s (invulnerable), then back up at **40% max HP** with 1.5 s of invulnerability and a no-damage knockback pulse (~4 units) that also clears enemy bullets in that radius. It spends the charge. No charge left = run over. Co-op never gets a second wind (everyone out = run over). Check: < 25% of second winds end in a death within 10 s.
+In solo a revive charge triggers automatically at 0 HP: down for **2 s** (invulnerable), then back up at **50% max HP** with **2 s** of invulnerability (built, Issue 12; digest C1). It spends the charge. No charge left = run over. Co-op never gets a second wind (everyone out = run over). **No knockback pulse in M3**; the pulse rules in `interactions.md` §11.10 stay on file and come back only if the check trips. Check: < 25% of second winds end in a death within 10 s.
 
 ## Base modes (draft)
 | Mode | Intent | Knobs |
@@ -140,7 +141,7 @@ Enemy shots are a real dodge layer, readable and timed around the dash's cooldow
 Run-ending spikes · late-run snowballing · death spirals · one player carrying, or one becoming irrelevant · branch rewards that are always or never picked (Extra XP and Special shop especially).
 
 ## Open / TBD
-- *Decided:* 4P revive pool is 4 (Q-061); friendly fire is the top ascension level (Q-062); a wave at its hard limit fails (no wave rewards) and the run continues (Q-063); mechanics adapt to players still up while numbers use the run count (Q-060).
+- *Decided:* 4P revive pool is 4 (Q-061); friendly fire is the top ascension level (Q-062); a wave at its hard limit fails and the run continues (Q-063), costing only the branch reward (Q-092); rewards never shrink past the soft limit (Q-091); mechanics adapt to players still up while numbers use the run count (Q-060).
 - Dash numbers (tune in prototype) · revive channel time and base charge price · target TTK per enemy archetype · `g`, `S`, `B0` (balance sim).
 
 ## Review notes
@@ -164,3 +165,5 @@ Run-ending spikes · late-run snowballing · death spirals · one player carryin
 ### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): **Revise** (light)
 - "Solo second wind" still says 40% / 1.5 s + pulse. Settled: the built **50% HP, 2 s down, 2 s invulnerability**, no pulse in M3; add the pulse only if the playtest trips your "< 25% die within 10 s" check (digest C1).
 - OQ-1–OQ-5 → Q-091, Q-092, Q-097, Q-098, Q-099. Boss soft limits = add ramp, no enrage; boss hard limits → Q-094.
+
+**Revision 2026-11-06 (Q-091 to Q-099):** wave summary follows the user's decisions: no reward shrink past the soft limit (spawn ramp only), fail = branch reward only, +1 Hunt target / vent at 3P+, Hold one meter per zone, new quick-clear bonus (spec §3.1); fixed-rewards row names it. Solo second wind set to the built 50% / 2 s / 2 s with no pulse in M3 (C1).

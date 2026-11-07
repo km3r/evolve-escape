@@ -39,7 +39,7 @@ Each wave has one objective. Untimed types have a **soft limit** (see below).
 | **Lockdown** | close spawn vents by damaging them | all vents shut | aimed weapons close vents from range |
 | **Escape** | reach the exit while the arena seals | **everyone exits** (every player who isn't out; out players come along), or timer | move as a group |
 
-**Soft limit (proposal):** past it, rewards shrink instead of spawns ramping hard: currency per kill −10% per 10 s (floor 50%), plus a gentle spawn ramp (+10% per 10 s). Avoids death spirals; difficulty-designer tunes.
+**Soft limit (Q-091):** past it, spawns ramp gently (+10% per full 10 s, cap +30%; difficulty-designer tunes). **XP and currency never shrink.** The hard limit then fails the wave (Q-063, Q-092). **Time bonus (Q-099):** clearing an untimed wave fast pays a small bonus at wave end (numbers: `content/waves/m3-wave-types.md`), so farming spawns before the soft limit isn't free.
 
 Wave **modifiers** (fog, alarms, power cuts, double currency) can roll on top of any type.
 
@@ -63,7 +63,7 @@ Voting (proposal): vote cards sit in each player's break panel, so voting happen
 ### Wave-end order (proposal)
 1. Objective met: spawns stop; remaining enemies despawn without drops; the event queue is cleared (details below).
 2. **Pull-in:** uncollected currency on the floor is pulled in and **split evenly among all players** (run count, out players included).
-2b. **Branch reward** (only if the wave succeeded): Extra money and Extra XP credited, the Bonus item pick marked, Special shop / Exchange set for this break (`content/branch-rewards.md` §1.3). A failed wave skips it (Q-063).
+2b. **Wave payouts** (only if the wave succeeded): first the **time bonus** for a fast clear (Q-099; `interactions.md` §11.9), then the **branch reward**: Extra money and Extra XP credited, the Bonus item pick marked, Special shop / Exchange set for this break (`content/branch-rewards.md` §1.3). A failed wave skips 2b and costs nothing else (Q-092: "Only survival is needed to move on, but reward based on success of wave type"); **the Exchange still opens** (Q-093).
 3. **Out players return at 50% HP.**
 4. **Partial heal:** everyone heals 25% of max HP (proposal; clamped).
 5. `trigger:on-wave-end` effects resolve (all players).
@@ -135,7 +135,7 @@ Then step 2 (pull-in). Rule for future effects: an effect that should pay out at
 - **Wipe:** everyone out at the same time ends the run.
 
 ## Run economy levers (tuned by balance-analyst)
-Currency and XP per kill (and player-count scaling) · per wave type · shop price growth · reroll cost growth · sell-back ratio · fusion fee · high-tier fusion refund · revive charge price · branch reward sizes · partial-heal amount · soft-limit reward shrink.
+Currency and XP per kill (and player-count scaling) · per wave type · shop price growth · reroll cost growth · sell-back ratio · fusion fee · high-tier fusion refund · revive charge price · branch reward sizes · partial-heal amount · soft-limit spawn ramp · fast-clear time bonus.
 
 ## Review notes
 
@@ -152,6 +152,8 @@ Currency and XP per kill (and player-count scaling) · per wave type · shop pri
 **Revision 2026-11-04 (M1 QA gaps G18, G19):** added the same-tick order (objective before wipe before hard limit; ties go to the players) and what stops at wave end (projectiles, deployables, DoTs, the event queue incl. carry-over are cleared with no effect; dash, vent and heat reset). Routine calls inside Q-011/Q-063, so no open question.
 
 **Revision 2026-11-06 (M3 Issue 1):** choice points now point to `content/branch-rewards.md`; wave-end step 2b (branch reward) added; the vote resolves when the break ends (the ~10 s grace is dropped). M3 interactions (objectives, vents, Hold, Escape, doors, boss breather, soft/hard limits, second wind): `interactions.md` §11. TBD (difficulty-designer): this doc's soft limit (currency only, floor 50%, +10%/10 s) and second wind (50%, ~2 s) disagree with `difficulty.md` (XP + currency, floor 30%, +5%/10 s cap ×1.3; 40%, 1.5 s + pulse). Recommendation in §11.9–11.10: currency and XP, floor 0.5, difficulty's ramp; difficulty-designer owns the second-wind numbers.
+
+**Revision 2026-11-06 (Q-091 to Q-093, Q-099):** soft limit now ramps spawns only, XP and currency never shrink (Q-091); step 2b is "wave payouts": time bonus for a fast untimed clear (Q-099), then the branch reward; a failed wave loses only that (Q-092) and the Exchange still opens (Q-093). Economy levers updated. Still TBD: time-bonus numbers (difficulty-designer).
 
 ### 2026-11-06 qa-lead (M2 QA plan, `docs/qa/test-plans/m2-build-craft.md`)
 - **G01 (user decision):** the build force-readies the last player when the 2P+ nudge ends; Q-051 and "The break" say it never forces (BUG-0003). Proposal: fix the build; the optional hard cap stays the only forcing rule.
