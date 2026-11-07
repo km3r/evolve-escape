@@ -622,27 +622,29 @@ Needed: `PreviewWeapon(player, offer)` → behaviour summary, **DPS estimate** (
 Filed as 2026-11-06 Review notes in `docs/art/style-guide.md`: (first note) Taunt Gland aura, Targeting Eye focus, Brittle, Frost Treads and Rot Grinder patches, Shard Spine shards, which part of a two-part hybrid is firing; (second note, user direction) **body-slot icons** (§2), **weapon readiness on the model** incl. hybrid hand parts (§4), the **in-world HP bar** look, and select assets (roster tiles, locked silhouette, turntable, role icons). UI side: Brittle gets a pip on elites/bosses; nothing else adds HUD.
 
 ---
-# M3 additions (Proposed 2026-11-06)
-Sources: `core-loop.md` (wave types, choice points, wave-end order), `levels-and-bosses.md` (frame, layouts, boss rules, Lockdown AI), `difficulty.md` (limits, second wind). The M3 content specs (`content/bosses/`, `biomes/`, `waves/`, `branch-rewards.md`) didn't exist when this was written; text and numbers here are placeholders that come from data. **The UI shows sim values and never restates numbers.** Where two design docs disagree (below), the UI just reads data.
+# M3 additions (Proposed 2026-11-06; revised to Q-091–Q-094 and Q-100 the same day)
+Sources: `core-loop.md` (wave types, choice points, wave-end order), `levels-and-bosses.md` (frame, layouts), `difficulty.md` (second wind), `content/waves/m3-wave-types.md` (limits, quick-clear bonus), `content/bosses/warden-unit.md` and `lockdown-ai.md` (hard limits, withdraw), `content/branch-rewards.md` (rewards, fail rules), and the user's Q-091–Q-100. Text and numbers in examples are placeholders that come from data. **The UI shows sim values and never restates numbers.**
 
 **Wave-type glyphs** (placeholders; art draws them, never a player shape, element pictogram or weapon badge): Survive ⧗ hourglass · Purge ✕ tally · Hunt ⊛ target chevron · Hold ⬡ zone · Lockdown ▦ vent grille · Escape ⇥ exit · Mini-boss / Boss ♜ (crown on the mini-boss). Branch-reward glyphs: Normal — · Extra money ◎+ · Extra XP ⇧+ · Bonus item ▣ · Special shop ★◎ · Exchange ⇄. All come from the wave-type and branch-reward registries (`icon`, `displayName`, `hudGoal`, `howTo`, `cardText`), so a new type or reward needs no UI code (rule 9).
 
 ## 11. Objective line (all wave types)
-**Purpose:** one team-wide line that says what ends this wave, how close you are and what being slow costs. Objectives are team-wide, so there's **one line at every player count**; it doesn't change with 1–4P.
+**Purpose:** one team-wide line that says what ends this wave, how close you are, how long until the limit, and what a quick clear pays. Objectives are team-wide, so there's **one line at every player count**; it doesn't change with 1–4P.
 
-**Priority:** (1) type + progress, (2) the hard-limit countdown when it runs, (3) shrinking rewards past the soft limit, (4) the branch reward at stake, (5) where you are in the biome.
+**Priority:** (1) type + progress, (2) the fail countdown when it runs, (3) the limit track (wave clock vs target, soft and hard marks), (4) the quick-clear bonus, (5) the branch reward at stake, (6) where you are in the biome.
 
 ### 11.1 Layout
-Top center, inside the 5% safe zone, between the top corner panels: box ≤ **40% width** (512 px at 1280) × ≤ 12% height. Row 0: location, 22 px grey · row 1: glyph + type + progress, type 26 px, numbers **30 px** · row 2 (only when something applies): status chips, 24 px. Text has a 2 px shadow, as built. Boss waves swap rows 1–2 for the boss block (§13).
+Top center, inside the 5% safe zone, between the top corner panels: box ≤ **40% width** (512 px at 1280) × ≤ 14% height. Row 0: location, 22 px grey · row 1: glyph + type + progress, type 26 px, numbers **30 px** · row 2: the **limit track** + one chip on its right (bonus or fail countdown, §11.3), 24 px; Survive has no row 2 · row 3 (2 s only): transient chips (requirement change, OVERTIME), 22 px. Text has a 2 px shadow, as built. Boss waves swap rows 1–2 for the boss block (§13).
 ```
 +------------------------------------- 5% safe zone -------------------------------------+
 | [● P1 Baseline]            W3 · CONTAINMENT · ▣ Bonus item                [▲ P2 ...]  |
 | [HP ▓▓▓▓░ 84 ⚕ ◎120 ⇧1]    ⊛ HUNT · TARGETS 1 / 2   ⊛̶ ⊛                               |
-|                            [◎ REWARDS ▼ 80%] [✗ FAILS IN 0:18 · lose ▣]              |
+|                            LIMIT ├▬▬▬▬▬▬◆·│·│·┊╱╱╱╱╱╱╱╱┤✗   ◎ +6 · 0:04               |
 |                                                                                        |
 |            ⊛ ← target chevron + elite pip row                        ⊛▶ edge pointer  |
 | [■ P3 ...]                                                                [◆ P4 ...]  |
 +----------------------------------------------------------------------------------------+
+track legend: ▬ wave clock so far · ◆ target time (full bonus up to here) · │ bonus fade steps
+              ┊ soft limit · ╱ overtime (hatched) · ✗ hard limit (fail)
 ```
 - **Row 0** "W3 · CONTAINMENT" (+ the branch reward glyph and name if this wave came from a choice). In the break strip the same line becomes "W3 of Containment · next: MINI-BOSS · Warden Unit" (Issue 2).
 - **Wave intro** (the existing 3-s "WAVE n" beat): type + `hudGoal` big at top center, 36 px ("HUNT · Kill the marked targets"); the **first time a type appears in a profile**, plus one `howTo` line, 26 px, 4 s ("Shoot vents until they shut"). Then it shrinks into the line (0.3 s; instant with reduced motion).
@@ -650,7 +652,7 @@ Top center, inside the 5% safe zone, between the top corner panels: box ≤ **40
 ### 11.2 Per type
 | Type | Row 1 | In the world | Edge pointer (§11.4) | Done / failed |
 |---|---|---|---|---|
-| **Survive** ⧗ | "SURVIVE · 0:42" counting down; last 10 s: the number grows 30→36 px + tick sound | — | — | timer 0 = clear (no limits) |
+| **Survive** ⧗ | "SURVIVE · 0:42" counting down; last 10 s: the number grows 30→36 px + tick sound | — | — | timer 0 = clear (no limits, no limit track) |
 | **Purge** ✕ | "PURGE · 37 / 60" + 4 px bar under it (quota from the run's player count) | — | — | quota met |
 | **Hunt** ⊛ | "HUNT · TARGETS 1 / 2" + one pip per target (alive ⊛, dead ⊛̶) | hostile target chevron over each target + its elite pip row/HP bar; spawn telegraph as for any elite | each living target | last one dies · at the hard limit "TARGET ESCAPED" |
 | **Hold** ⬡ | "HOLD · 64%" + bar; 2–3 zones: one mini bar per zone labelled A/B/C (same letter on the floor decal) + the shapes of players in it ("A ▓▓▓░ ●▲") | zone decal fills as a ring; ▶ moving stripes when charging, ‖ still when paused (motion, not color) | each zone not full | all full |
@@ -660,106 +662,183 @@ Top center, inside the 5% safe zone, between the top corner panels: box ≤ **40
 - **Exited** (Escape) also shows in the player's corner panel as "✔ EXITED". Out players never block, never show as "waiting".
 - Requirement changes are announced: when A changes (someone out/revived), the line updates at once and a 2 s chip says why ("■ P3 out · ..."). Same rule as bosses (§13).
 
-### 11.3 Soft and hard limits (untimed types: Purge, Hunt, Hold, Lockdown; Escape uses its seal steps)
-| State | Shows | Audio / visual twin |
+### 11.3 Limit track, quick-clear bonus and fail countdown (Q-100 UQ-2, Q-091, Q-092, Q-099)
+An **always-on limit track** on every wave with a hard limit: Purge, Hunt, Hold, Lockdown, Escape, and both bosses (§13, Q-094). It is a **warning about failing**, never a timer to wait out, so it shares nothing with the Survive countdown:
+
+| | Survive countdown (the goal) | Limit track (a warning) |
 |---|---|---|
-| Before the soft limit − 10 s | nothing extra (pillar 1: the line stays clean) | — |
-| Soft limit in ≤ 10 s | chip "◎ REWARDS DROP IN 0:10" | none |
-| Past the soft limit | chip **"◎ REWARDS ▼ 80%"**: the live per-kill multiplier from the sim; steps as it drops | one soft cue at the soft limit; the chip appears with it |
-| Hard limit in ≤ 20 s (data `hardWarnSeconds`) | chip **"✗ FAILS IN 0:18"** (30 px digits, 2 px frame, frame pulses 60↔100% at 1 Hz, no flash) + "· lose ▣ Bonus item" if a branch reward is at stake | tick each second for the last 5 s; digits are the visual |
-| Hard limit | banner (in place of "WAVE CLEAR", same 1.5 s) **"✗ WAVE FAILED · target escaped / time · no wave reward"**; then the break opens as usual (Q-063) | fail sting + the banner |
-| Escape | "SEAL n / m · next 0:08" is the clock; after the last step "PAD SEALS IN 0:15" is the hard-limit chip above | seal warnings are art decals (90 f) |
-- Never color alone: ▼ + %, ✗ + text. The chips sit on row 2, so the objective itself never moves.
-- At the break, the strip states the failure once: "W4 failed · no branch reward" (losses are never hidden, §1).
+| Where | row 1: it *is* the objective | row 2, under the objective |
+| Label | ⧗ "SURVIVE" | the word **"LIMIT"** + a **✗ end cap** |
+| Shape | big digits (30 px) counting **down** to a win | a thin rail filling **left → right** toward a fail; **no digits** until the fail countdown |
+| Colour / texture | white digits, no bar | grey rail; the overtime part (soft → hard) **hatched** with the hostile warning stripes; ✗ cap and fail chip in the limit token `ui.limit` (art; never a player colour, pickup gold or plain white) |
+| End | 0 = WAVE CLEAR | ✗ = WAVE FAILED |
+| Waves | Survive only | every other type; never Survive |
+- Survive never gets a rail; the limit never shows big digits outside the "✗ FAILS IN" chip. The words differ too (SURVIVE vs LIMIT / FAILS IN), so it reads apart in greyscale and at a glance.
+
+**Track anatomy** (800p; positions come from data: `targetSeconds`, `softLimitSeconds`, `hardLimitSeconds`)
+| Part | Spec |
+|---|---|
+| Rail | 288 × 6 px (≈ 60% of the box), 1.5 px frame; spans wave start → hard limit. "LIMIT" 22 px grey to its left |
+| Fill | the sim's wave clock, 4 px light grey; hatched once it passes the soft mark |
+| ◆ target mark | 14 px, at the target time; only on waves with a quick-clear bonus (Purge, Hunt, Hold, Lockdown). Full bonus while the fill is left of it |
+| │ fade steps | small ticks between ◆ and the soft mark, one per bonus step (`fadeStepSeconds`) |
+| ┊ soft mark | dashed 14 px tick; past it spawns ramp (Q-091: XP and currency never shrink) |
+| ✗ end cap | 18 px ✗ in a frame at the hard limit |
+| Escape | no ◆; ▮ ticks at each seal step; ┊ = the last step reaching the pad ring (HUD marker only, no ramp); ✗ = the pad seals |
+
+**States** (one chip at the right of the track; the bonus chip and the fail chip never show together: if data ever overlaps them, the fail chip wins)
+| Wave clock | Chip | Audio / visual twin |
+|---|---|---|
+| start → 10 s before the target | bonus chip **"◎ +6 · 0:22"** at 60% opacity: what each player gets, time left to the target. Coin glyph + white number (§2) | — |
+| last 10 s before the target | the same chip at full opacity | none (a bonus never makes noise; pillar 1) |
+| target → soft (fade) | **"◎ +4 ▼ · 0:03"**: amount now + time to the next step; each step the number drops with a small ▼ pop (reduced motion: no pop) | — |
+| soft limit | bonus chip shows "◎ +0" struck for 1 s, then leaves; row 3 chip **"OVERTIME · more enemies"** 2 s | one soft cue; the chip is its twin |
+| last `hardWarnSeconds` (~20 s) | fail chip **"✗ FAILS IN 0:18"** (30 px digits, 2 px frame, the frame and ✗ cap pulse 60↔100% at 1 Hz, no flash) + "· lose ▣ Bonus item" if a branch reward is at stake; Hunt adds "· target escapes". Wording per type from `hudFailText` (Escape "✗ PAD SEALS IN 0:12"; bosses §13) | tick each second for the last 5 s; the digits are the visual |
+| objective done | track freezes 0.3 s at the clear point → banner | — |
+
+**Wave-end banners** (1.5 s, in place of the plain banner; then the break opens as usual)
+| Result | Banner |
+|---|---|
+| Clear | "WAVE CLEAR" + sub-lines from the sim: "QUICK CLEAR · ◎ +6" (2P+: "◎ +6 each") if earned, the branch reward ("▣ Bonus item ✔") |
+| Failed (Q-063, Q-092) | **"✗ WAVE FAILED · time"** (Hunt: "· target escaped") + "▣ Bonus item lost · XP and ◎ kept" (the sim's lost list; nothing at stake: "XP and ◎ kept"). At an Exchange branch: "⇄ Exchange still opens" (Q-093) |
+- The break strip states a failure once: "W4 failed · ▣ Bonus item lost" (or "· ⇄ Exchange still open"); losses are never hidden (§1). A quick clear is listed once the same way.
+- Never color alone: ◆ ┊ ✗ are shapes, overtime is a texture, every number has a word or glyph. Row 2 is always there on limited waves, so the objective row never moves when a chip changes.
+- The retired "◎ REWARDS DROP IN" / "◎ REWARDS ▼ %" chips are gone (Q-091).
 
 ### 11.4 Edge pointers (waves only; never in boss fights)
 The camera can zoom in (closest zoom at 1P, ≥ 60% of the arena at 2P+, combat), so an objective can sit outside the **current** view even though it's inside F.
 - When an objective entity is outside the view: a 36 px pointer at the view edge, inside the 5% safe zone, on the line from the screen center: objective glyph + a ▶ notch pointing at it. Hostile things (targets, open vents) use the hostile frame, places (zones, pad) the objective frame (art sets both; never a player color).
 - Max 4 at once, nearest first; none for anything on screen; they fade out (0.2 s) as the thing enters view. Off in boss waves (fixed arena-fit framing; §13) and in Survive/Purge (nothing to point at).
-- See UQ-3 for whether the camera should frame objectives instead.
+- Decided (Q-100 UQ-3): pointers now, **and** the camera frames Hunt targets and the open Escape pad (ask to combat-designer, who owns the camera). Pointers stay for everything else and as the fallback.
 
 ### 11.5 Input, edge cases, accessibility
-- **No input** on the line; Pause shows the full objective text, the limits ("soft 70 s · hard 100 s") and the branch reward (Pause › Wave).
-- **Edge cases:** objective met on the same tick everyone went out → "WAVE CLEAR" (objective first, `core-loop.md` G19); disconnect → pause, the countdown freezes, 3-s resume; 4P Hold with all four in one zone → "A ▓▓░ ●▲■◆" fits (4 shapes × 22 px); an unknown objective type from an add-on → the generic renderer (row 1 = `displayName` + its progress kind: timer, counter, bar, pip list, player roster), never a crash.
-- **Accessibility:** glyph + word for every type; the countdown and fail chip have a visual twin for every sound; text scale 150% drops row 0 first, then the reward name (glyph stays); subtitles for the fail sting ("[alarm: wave failed]").
+- **No input** on the line; Pause › Wave shows the full objective text, the limits in words ("◆ by 0:50 for ◎ +6 each · more enemies after 1:10 · ✗ fails at 1:40 · failing loses ▣ Bonus item; XP and ◎ are kept") and the branch reward.
+- **Edge cases:** objective met on the same tick everyone went out → "WAVE CLEAR" (objective first, `core-loop.md` G19); objective met on the target tick → full bonus (sim decides); disconnect → pause, the track and chips freeze, 3-s resume; 4P Hold with all four in one zone → "A ▓▓░ ●▲■◆" fits (4 shapes × 22 px); an unknown objective type from an add-on → the generic renderer (row 1 = `displayName` + its progress kind: timer, counter, bar, pip list, player roster; row 2 = the track if it has limits), never a crash.
+- **Accessibility:** glyph + word for every type; every sound (soft cue, fail ticks) has a visual twin; the track reads by shape and texture (◆ ┊ ✗, hatch), so colorblind modes need no change; text scale 150% drops row 0 first, then the "LIMIT" word (rail, ✗ cap and hatch stay), then the reward name (glyph stays); subtitles for the fail sting ("[alarm: wave failed]").
 
 ## 12. Choice-point vote (break before W3 and W5)
-**Purpose:** pick the next wave (type + reward) without stopping anyone's shopping. Replaces §5.13's "full shared screen after everyone is ready" if approved (UQ-1); follows `core-loop.md`'s proposal (vote cards in each player's panel).
+**Purpose:** the team picks the next wave (type + reward) together on **one shared vote board**, each player with a cursor and vote pip in their own colour + shape (Q-100 UQ-1), then shops knowing where it's going (pillar 3). When approved, this replaces the §5.13 vote bullet and the §7 "Vote" row.
 
-**Priority:** (1) the 2–3 branch cards (wave type, reward), (2) where your vote is, (3) where the others' votes are, (4) time left in the grace, (5) the tougher-wave warning.
+**Priority:** (1) the 2–3 branch cards (wave type, reward), (2) your cursor and vote, (3) the others' votes, (4) who is still deciding + time left, (5) the tougher-wave warning and what failing costs.
 
-### 12.1 VOTE section
-At a choice break only, the section strip gains **VOTE** before READY: `LB  PICKS · SHOP · LOADOUT · VOTE · READY  RB`. READY stays last (Q-083), so "RB … A" still readies from anywhere. The strip badge shows `VOTE ☐` until you vote, then `VOTE ✔`.
-
-**Branch card** (same grid rules as §5.3; 2 or 3 cards, centered; only valid branches exist: the sim's branch list never contains Exchange in solo, and the UI never greys out a hidden card)
-| # | Part | Example |
-|---|---|---|
-| 1 | wave glyph + type | ⊛ HUNT |
-| 2 | `hudGoal`, 1 line | Kill 2 marked elites |
-| 3 | modifier / "tougher" chip | ☠ ELITE escorts |
-| 4 | reward glyph + name | ★◎ SPECIAL SHOP |
-| 5 | reward `cardText`, 1–2 lines | after this wave: rare stock, cheaper fusions |
-| 6 | **voter row** | one shape marker per player who voted for it, slot order, each in its color + shape; yours has a bracket |
-
-**2P** (P1 has voted Hunt; P2 hovers Purge, not voted yet)
+### 12.1 When it shows
 ```
-+== next: CHOICE · ⊛ HUNT ● · ✕ PURGE — · ⧗ SURVIVE — · votes 1 / 2 =========================+
-+-- ● P1 Baseline ◎86 Lv6 ☐ ---------------+ +-- ▲ P2 Bulwark ◎54 Lv6 ☐ -------------------+
-| PICKS · SHOP · LOADOUT · [VOTE ✔] · READY | | PICKS · SHOP · LOADOUT · [VOTE ☐] · READY    |
-| NEXT WAVE · W3 · you voted ⊛ HUNT         | | NEXT WAVE · W3 · not voted                    |
-| ┌⊛ HUNT ──┐┌✕ PURGE ─┐┌⧗ SURVIVE┐         | | ┌⊛ HUNT ──┐┌✕ PURGE ─┐┌⧗ SURVIVE┐            |
-| │2 elites ││quota    ││45 s     │         | | │2 elites ││quota    ││45 s     │            |
-| │☠ ELITE  ││         ││         │         | | │☠ ELITE  ││         ││         │            |
-| │★◎SPECIAL││◎+ EXTRA ││— NORMAL │         | | │★◎SPECIAL││◎+ EXTRA ││— NORMAL │            |
-| │ SHOP    ││ MONEY   ││         │         | | │ SHOP    ││ MONEY   ││         │            |
-| │[●]      ││         ││         │         | | │●        ││  (focus)││         │            |
-| └─────────┘└─────────┘└─────────┘         | | └─────────┘└═════════┘└─────────┘            |
-| Hunt · rare stock + cheaper fusions after | | Purge · +currency this wave                  |
-| Ⓐ Vote  Ⓨ Details  LB/RB Section          | | Ⓐ Vote  Ⓨ Details  LB/RB Section             |
-+-------------------------------------------+ +----------------------------------------------+
+choice break:  wave ends ─► "WAVE CLEAR" / "✗ WAVE FAILED" banner 1.5 s
+  ─► VOTE BOARD: full screen, shared. Each player votes (Ⓐ) or picks "later" (Ⓑ).
+       Closes when every player has voted or chosen later (2P+: or after voteBoardSeconds)
+  ─► panels slide in (0.3 s): PICKS · SHOP · LOADOUT · READY as §5; the strip shows the tally
+  ─► everyone ready ─┬─ everyone voted ─────────────────────────────────────► resolve
+                     └─ someone hasn't (2P+) ─► VOTE BOARD again: LAST CALL ~10 s ─► resolve
+  ─► "WAVE n" intro names the winner
 ```
-| Layout (800p) | Card | Text |
+- **Why at the start:** you shop knowing the next wave (a Hunt wants single-target damage, an Escape wants speed); the vote becomes one short team beat the couch talks through; and the board never shares the screen with anyone's panel, so "modals stay home" (§1) holds: the board is a phase, not an overlay. Cost: a few seconds at 2 of the 6 breaks in a biome.
+- Normal breaks never show the board.
+- **Board timer (2P+ only):** `voteBoardSeconds` (~20 s, data, proposal) from the board opening, so one undecided player can't hold everyone's shopping. At 0, undecided players become "later": nothing is forced or lost, they get the last call.
+
+### 12.2 Layout (800p; the same at 1–4P)
+3P example: P1 and P3 voted Hunt, P2 is choosing (bracket on Hunt), timer running.
+```
++ CHOOSE THE NEXT WAVE · W3 of Containment            ● ✔   ▲ …   ■ ✔         ▓▓▓▓▓▓░░ 0:14 +  y 24–80
+|                                                                                               |
+|  ●┌─────────────────────┐▲  ┌─────────────────────┐  ┌─────────────────────┐                 |  y 104–600
+|   │ ⊛ HUNT              │   │ ✕ PURGE             │  │ ⧗ SURVIVE           │                 |
+|   │ Kill 2 marked elites│   │ Kill the quota      │  │ Last 45 s           │                 |
+|   │ ☠ ELITE escorts     │   │                     │  │                     │                 |
+|   │ ◆ goal 0:50 · ✗ 1:40│   │ ◆ goal 0:50 · ✗ 1:40│  │ no limit            │                 |
+|   │─────────────────────│   │─────────────────────│  │─────────────────────│                 |
+|   │ ★◎ SPECIAL SHOP     │   │ ◎+ EXTRA MONEY      │  │ — NORMAL            │                 |
+|   │ after this wave:    │   │ more currency at    │  │ no extra prize      │                 |
+|   │ rare stock, cheaper │   │ wave end            │  │                     │                 |
+|   │ fusions             │   │                     │  │                     │                 |
+|   │ clear it to earn it │   │ clear it to earn it │  │ plays if nobody votes│                |
+|   │ Arena: Cell Block   │   │ Arena: Intake       │  │ Arena: Yard         │                 |
+|   │ ●  ■                │   │                     │  │                     │  ← voter row    |
+|  ■└─────────────────────┘   └─────────────────────┘  └─────────────────────┘                 |
++-- ● P1 ------------------+-- ▲ P2 -----------------+-- ■ P3 keyboard --------+               +  y 640
+| ✔ ⊛ HUNT                 | choosing…               | ✔ ⊛ HUNT                |               |
+| Ⓐ move vote  Ⓑ clear     | Ⓐ Vote  Ⓑ Later         | Enter move  Bksp clear  |               |
++--------------------------+-------------------------+-------------------------+---------------+  y 776
+```
+| Region | Box (800p) | Content |
 |---|---|---|
-| 1P | 230 × 300, in the section body; build column unchanged | rows 1–6, 24–26 px |
-| 2P | 185 × 240 | rows 1–6, 22–24 px |
-| 3P / 4P | 185 × 180 | rows 1, 3, 4, 6 (goal and reward text → summary line + modal) |
-| 150% text | the §5.11 focus layout (one card + "◀ 2/3 ▶") | |
-- **Shared strip / 3P quadrant:** each branch glyph + its voter shapes, "votes n / m", then the grace timer (§12.2). Everyone can see everyone's vote at all times (open votes: the couch talks).
-- **Detail modal (Y):** the wave type's `howTo`, limits ("soft 70 s · hard 100 s · failing loses the reward"), modifiers, the full reward text (Special shop: "next break only"), and the arena name.
+| **Top strip** | x 38–1242, y 24–80 | title 36 px "CHOOSE THE NEXT WAVE · W3 of Containment" · each player's shape + state (✔ voted · … choosing · ⏭ later) 26 px · board timer 2P+: draining bar + digits 30 px. Last call: "LAST CALL · 0:08 · waiting on ▲ P2" |
+| **Branch cards** | 3 × 360 × 496 (2 cards: 2 × 420), 24 px gaps, centered, y 104–600 | table below |
+| **Player row** | 4 × 295 × 136 at the select column positions (x 38 / 341 / 644 / 947, §6.2), y 640–776 | shape + "P1" + device, state line 26 px ("✔ ⊛ HUNT" / "choosing…" / "⏭ later"), ≤ 2 hints in that player's glyphs 22 px. 2 px player-colour frame. Unused slots stay empty (count locked, no join prompt) |
 
-### 12.2 Rules and timing
-| Situation | What happens |
-|---|---|
-| Voting | any time in the break, in any order with shopping; A on another card moves your vote; voting never readies or un-readies you |
-| You press READY without a vote | the first A moves focus to VOTE with a panel toast "Vote first · Ⓐ on READY again to skip"; a second A readies without a vote (one extra press, never a block; mirrors "picks carry over") |
-| Everyone ready and everyone voted | resolves at once |
-| **2–4P:** everyone ready, someone hasn't voted | **grace** `voteGraceSeconds` (~10 s): strip "Vote · 0:10 · waiting on ■ P3"; the non-voter's panel jumps to VOTE with the banner "Vote for the next wave · 0:10" (draining bar). Voted players may still change their vote. At 0 it resolves with the votes cast |
-| **1P** | no timer (no countdowns at 1P, §5.10): your vote decides; readying without one (two presses) picks at random, labelled |
-| Majority | the winning card's frame thickens; the others dim to 40% |
-| **Tie** | 1 s "TIE" sweep between the tied cards in every panel and the strip, then it lands (the sim already picked; the animation is cosmetic); label "TIE · random" |
-| Nobody voted | random among all valid branches, label "NO VOTES · random" |
-| Then | panels slide out; the "WAVE n" intro shows the winner: "W3 · ⊛ HUNT · ★◎ Special shop · chosen by ● ▲" (or "tie · random") |
-- Non-voters don't count. "Continue without Pn" players don't vote and aren't waited on. Hard cap on (§5.10) and it ends: unvoted players are skipped, it resolves.
-- **Disconnect:** pause; the grace freezes; +3 s on resume (§6.11).
+**Branch card** (all text from data: wave type `icon`, `displayName`, `hudGoal`, `howTo`, limits; branch reward `icon`, `displayName`, `cardText`; arena name)
+| # | Part | Size | Example |
+|---|---|---|---|
+| 1 | wave glyph + type | 36 px | ⊛ HUNT |
+| 2 | `hudGoal` (+ `howTo` the first time a type appears in the profile) | 26 px, ≤ 2 lines | Kill 2 marked elites |
+| 3 | modifier / tougher chip | 24 px | ☠ ELITE escorts |
+| 4 | limits, with the track's glyphs (§11.3) | 22 px | "◆ goal 0:50 · ✗ 1:40" · Survive "no limit" |
+| 5 | reward glyph + name | 30 px | ★◎ SPECIAL SHOP |
+| 6 | reward `cardText` | 24 px, ≤ 3 lines | after this wave: rare stock, cheaper fusions |
+| 7 | prize rule | 22 px grey | "clear it to earn it" (Q-092) · Exchange: "opens even if you fail" (Q-093) · the `default` branch adds "plays if nobody votes" |
+| 8 | arena | 22 px grey | Arena: Cell Block |
+| 9 | **voter row** | 36 px | one solid pip per voter (their shape, 28 px, in their colour, dark outline), slot order |
+- **Cursor** = the select corner bracket (§6.3): a 3 px L-bracket 22 × 22 in the player's colour with their shape inside, at a **fixed corner per slot** (P1 top-left, P2 top-right, P3 bottom-left, P4 bottom-right), so four cursors on one card never overlap. A cursor shows where you're looking; a pip shows your vote.
+- **Leader:** the card with most votes gets a 3 px frame; a tie frames all tied cards + "TIE" on each.
+- **No detail modal on the board:** the cards carry everything, and a modal on a shared board would cover someone. Only valid branches appear (the sim's list; Exchange is hidden at 1 active player); the UI never greys out a hidden card.
+- Player colour only as brackets, pips and thin frames (§2).
 
-### 12.3 Input (VOTE section; Q-083 model)
+### 12.3 Input (board; every player at once; Q-083 roles)
 | Role | Pad | KBM | Does |
 |---|---|---|---|
-| Move | d-pad / LS ← → | arrows / A D / hover | focus a branch card |
-| Confirm | A | Enter / click | vote for it (moves your marker) |
-| Detail | Y | Tab | branch modal (◀▶ walks the branches, as §5.4) |
-| Back | B | Backspace | modal → else un-ready (as everywhere; a vote isn't withdrawn, only moved) |
-| Alt | X | L | — |
-| Section | LB / RB | Q / E | as §5.3 |
+| Move | d-pad / LS ← → (no wrap) | arrows / A D / mouse hover | moves your bracket |
+| Confirm | A | Enter / click | vote for the focused card; on another card it moves your vote |
+| Back | B | Backspace | voted → clear your vote · choosing → "later" · later → choosing |
+| Alt, Detail, LB / RB, View | — | — | unused on the board (no sections, no modals) |
+| Pause | Start | Esc | shared pause; board timers freeze |
+- 0.5 s input guard when the board opens (mashing through the wave-end banner can't vote); a held button from the wave needs a release.
+- KBM mouse is confined to the card band; hovering moves that player's bracket only. Pads are independent (mixed input works as in select).
+- Voting counts as done for the opening board; while it's open you can still move or clear your vote.
 
-### 12.4 States
-| State | Card / strip | Enter | Exit |
+### 12.4 Rules and timing
+| Situation | What happens |
+|---|---|
+| Voting | only on the board (opening and last call); a vote never readies or un-readies you |
+| During the shop | **shared strip** (2P, 4P) / **3P shared quadrant** (three mini cards: wave glyph, reward glyph, voter pips): each branch + its voters, the leader marked ▸ ("▸ ⊛ HUNT ● ■ · ✕ PURGE — · no vote: ▲"), "TIE" when tied. Votes are open: the couch talks |
+| Changing your mind mid-shop (2P+) | the board can't reopen during shopping (it would take everyone's screen). The READY section shows "Vote: ⊛ HUNT · Ⓧ clear my vote" (Alt is unused in READY, §7): clearing makes you a non-voter, so the last call opens for you |
+| **Ready without a vote** (UQ-5, Q-100) | allowed. **2P+:** the READY button says "Ready · no vote yet · you'll get a last call"; one press, no prompt (the last call is the safety net, so the old "first A jumps to VOTE" isn't needed). **1P:** §12.5 |
+| Everyone ready, everyone voted | resolves at once; no board |
+| **2P+: everyone ready, someone hasn't voted** | **LAST CALL** (`voteGraceSeconds`, ~10 s; Q-100 "keep the grace for now"): the board reopens for everyone with "LAST CALL · 0:10 · waiting on ▲ P2" + draining bar; non-voters' player rows pulse 60↔100% (1 Hz, no flash). Voted players may move their votes. A non-voter's B = "no vote" (done). Ends when every non-voter has voted or said no vote, or at 0 → resolves with the votes cast |
+| Winner (`branch-rewards.md` §3) | most votes cast. **Tie** → random among the tied (sim): a 1 s sweep between the tied cards, then it lands, label "TIE · random". **No votes** → the `default` branch, label "NO VOTES · default" (not random) |
+| Then | the "WAVE n" intro names it: "W3 · ⊛ HUNT · ★◎ Special shop · chosen by ● ■" (or "tie · random" / "no votes · default"). With no last call, a tie's sweep plays in the intro line instead (between the tied glyphs) |
+| Hard cap on (§5.10) ends the break | no last call: unvoted players are skipped; resolves |
+| "Continue without Pn" | no vote, player row "left", never waited on |
+| Disconnect | pause over the board or the panels; board and last-call timers freeze; +3 s on resume (§6.11) |
+
+### 12.5 Solo (1P): simpler
+- The board opens at the start of the choice break with only P1's row; **no timer, no last call** (your choice is the only vote; Q-100).
+- A votes and closes the board at once (0.5 s confirm on the card). B = "later" closes it without a vote.
+- The whole screen is yours, so the READY section's row is "Vote: ⊛ HUNT · Ⓧ change" (or "No vote · Ⓧ vote"): X reopens the board, which closes again on A or B.
+- **Ready without a vote:** the READY button says "Ready · no vote · plays ⧗ SURVIVE (default)". The first A opens the board in ready mode, once per break: "Ⓐ vote and ready · Ⓧ ready without voting · Ⓑ back". One extra press, never a block, and "RB RB A" can't skip the vote by accident.
+
+### 12.6 States
+| Player state | Player row | Exit |
+|---|---|---|
+| Choosing | "choosing…" | A → Voted · B → Later (opening) / No vote (last call) · board timer 0 → Later |
+| Voted | "✔ ⊛ HUNT" + pip | A on another card → Voted (moved) · B → Choosing |
+| Later | "⏭ later" | B → Choosing · A on a card → Voted |
+| No vote (last call) | "— no vote" | A on a card → Voted |
+
+| Screen state | Shows | Enter | Exit |
 |---|---|---|---|
-| Open | cards, no markers | choice break opens | first vote |
-| Voting | markers move | a vote | all ready → Grace or Resolve |
-| Grace (2P+) | timer in strip + the non-voter's banner | all ready, a vote missing | all voted or 0 → Resolve |
-| Resolve | winner highlight (+ 1 s tie sweep) | — | → wave intro |
-- **Accessibility:** shapes on every marker (no color alone); the tie sweep is a moving highlight, no flicker; with flash/motion reduction the result shows directly with its label; the grace has the draining bar as the twin of the countdown ticks.
+| Board | the board, timer 2P+ | choice break opens | all Voted/Later, or timer 0 → Shop |
+| Shop | panels + tally in the strip / 3P quadrant | board closes | all ready → Resolve (all voted) or Last call (2P+, a vote missing) |
+| Last call (2P+) | the board, "LAST CALL" + timer | all ready, a vote missing | every non-voter Voted / No vote, or 0 → Resolve |
+| Resolve | winner frame (+ 1 s tie sweep) on the board, or in the wave intro | — | → wave intro |
+
+### 12.7 Edge cases and accessibility
+| Case | Behaviour |
+|---|---|
+| 4 players on one card | 4 brackets at 4 corners; 4 pips fit the voter row (4 × 28 + gaps < 360) |
+| Only 2 branches | 2 × 420 px cards, same rules |
+| A player was out at wave end | back for the break; votes like anyone |
+| Text 150% | rows 8 and the `howTo` line drop first, then `cardText` to 2 lines; the board never scrolls (Q-084) |
+| Unknown wave type or reward from an add-on | the card renders from registry fields (`icon`, `displayName`, `hudGoal`, `cardText`); never a crash |
+- Shapes on every bracket and pip; states are words (✔, choosing…, later, no vote), never colour; the tie sweep is a moving highlight, no flicker; with flash/motion reduction the result shows directly with its label; board and last-call timers are a draining bar + digits, the twin of the tick sounds.
 
 ## 13. Boss UI (mini-boss and biome boss)
 **Purpose:** how far the fight is, what phase you're in, when damage counts, and what the co-op mechanic needs right now.
@@ -767,17 +846,19 @@ At a choice break only, the section strip gains **VOTE** before READY: `LB  PICK
 **Priority:** (1) the telegraphs (art, not HUD), (2) whether the boss can be damaged now (shielded / sealed / open), (3) the sync requirement and its window, (4) HP and phase, (5) name.
 
 ### 13.1 Boss block (replaces objective rows 1–2 in boss waves)
-Top center, ≤ **46% width** (590 px at 1280), ≤ 14% height, inside the safe zone and between the corner panels.
+Top center, ≤ **46% width** (590 px at 1280), ≤ 15% height, inside the safe zone and between the corner panels.
 ```
 Warden Unit (phase 2, breather)
 ┌ ♜ MINI-BOSS · WARDEN UNIT ────────────────────────────────┐
 │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│▓▓▓▓▓▓▓▓▓▓░░░░░░░░│░░░░░░░░░░░░░░░░░ │  ← ticks at phase thresholds
 │ PHASE 2 / 3                                  ⛨ SHIELDED   │
+│ LIMIT ├▬▬▬▬▬▬▬▬▬▬▬▬┊╱╱╱╱╱╱╱╱┤✗                              │  ← limit track (§11.3), no ◆
 └───────────────────────────────────────────────────────────┘
-Lockdown AI (phase 2, a sync running, A = 2)
+Lockdown AI (phase 2, a sync running, A = 2, past the soft limit)
 ┌ ♜ BOSS · LOCKDOWN AI ─────────────────────────────────────┐
 │ ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│▒▒▒▒▒▒▒▒▒▒▒▒░░░░░░░│░░░░░░░░░░░░░░░ │  ← dimmed + ⊘ while the core is sealed
 │ PHASE 2 / 3 · SYNC 1 / 2 · 0:02 ▓▓▓░  [✔│◉]  needs 2      │  ← zone map: one cell per zone
+│ LIMIT ├▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬┊╱╱╱┤✗                              │
 └───────────────────────────────────────────────────────────┘
 ```
 | Part | Spec |
@@ -785,11 +866,12 @@ Lockdown AI (phase 2, a sync running, A = 2)
 | Name row | glyph + "MINI-BOSS"/"BOSS" + name, 26 px |
 | **HP bar** | full block width × 18 px fill (2.2%), white on 50% black, 1.5 px frame; lag chunk light grey 0.4 s (as §4); **phase ticks** = 3 px dark notches standing 4 px out of the bar, at the data thresholds (`phases[].hpThreshold`); the next threshold's tick is white and taller. No HP number by default (setting *Boss HP %*: Off / On) |
 | Phase row | "PHASE 2 / 3" + the damage state on the right |
-| Damage state | **open** (normal) · **⛨ SHIELDED** (breather: hatched overlay over the fill) · **⊘ CORE SEALED · hit a lit terminal** (Lockdown AI: fill dimmed 40%) · **CORE OPEN 0:04** (window: draining 4 px bar under the HP bar). Hits that do nothing show a ⛨ spark, no damage numbers |
+| Damage state | **open** (normal) · **⛨ SHIELDED** (breather: hatched overlay over the fill) · **⊘ CORE SEALED · hit a lit terminal** (Lockdown AI: fill dimmed 40%) · **CORE OPEN 0:04** (window: draining 4 px bar under the HP bar) · **▲ OVERHEATED** (Warden, its 60 f window after each sweep, Q-095; the word only, the vents' glow is art) (proposal). Hits that do nothing show a ⛨ spark, no damage numbers |
+| **Limit track** | the §11.3 track as the block's last row, 6 px rail: no ◆ and no bonus (none on boss waves); ┊ = the soft limit (shared add ramp, no enrage); ✗ = the hard limit (Q-094). Fail chip in the last `hardWarnSeconds` at the row's right: **"✗ WITHDRAWS IN 0:18 · lose the boss reward"** (`hudFailText`). Past the soft limit: row-3-style chip under the block "OVERTIME · more adds" 2 s |
 | **Sync** (Lockdown AI ph. 2–3) | "SYNC 1 / 2 · 0:02" + window bar + **zone map**: a 24 px tall glyph shaped like the current door layout (1 cell in ph. 1, 2 halves, then 2×2): ◉ lit terminal, ✔ hit in this window, ○ not lit; + "needs n" = min(A, zones). Ph. 1 shows "TERMINAL LIT" + the map |
 - **Breather** (~2 s, data): "PHASE 2" 36 px under the block for 1.5 s with the sting's subtitle ("[klaxon]"), ⛨ SHIELDED on, the new segment brightens. Never over the arena center.
 - **Boss intro:** during the 3-s wave intro, name 49 px + epithet 26 px ("WARDEN UNIT · security mech"); the boss is already visible in the arena (art). Subtitles for any intro line (§8).
-- **Requirement changes (A changes):** "needs 2 → needs 1" updates at once with a 2 s chip "▲ P2 out · sync needs 1"; a missed sync shows "SYNC MISSED · next window 4 s" (2 s). The game never hides a rule change (pillar 1).
+- **Requirement changes (A changes):** "needs 2 → needs 1" updates at once with a 2 s chip "▲ P2 out · sync needs 1"; a missed sync shows "SYNC MISSED · next window 4 s" (2 s); the anti-stall drop (Q-095) shows "3 syncs missed · one terminal fewer · needs 1" (2 s) and the zone map loses the cell. The game never hides a rule change (pillar 1).
 - **In the world (asks to art):** lit terminal = beacon + ring in the objective frame; hit in a window = ✔ over it + the window ring draining + the hitter's shape (small; useful for the couch call-out); door segments about to drop/seal use the hostile stripes. Revive-across-doors uses the door warning only, no HUD.
 
 ### 13.2 Off-screen markers: none
@@ -803,7 +885,7 @@ Boss waves use **fixed arena-fit framing** and every terminal, the core, adds' s
 | Everyone but one out mid-sync | the sync converts at once (rule); the chip says so |
 | Boss dies during a breather / window | normal kill → "♜ WARDEN UNIT DOWN" 1.5 s (replaces WAVE CLEAR), then the break |
 | Disconnect | pause; window and sync timers freeze (sim) |
-| Boss hard limit | none assumed (TBD: level-boss-designer). If one is added, the §11.3 chips apply |
+| Boss hard limit (Q-094; both bosses, times from data: Warden ~150 s, Lockdown AI 240 s) | on the limit tick the boss withdraws (untargetable at once; the animation plays under the banner, never adds time). Banner 1.5 s in place of "WAVE FAILED": **"✗ WARDEN UNIT WITHDREW · mini-boss reward lost · XP and ◎ kept"** → the break as usual. Lockdown AI: **"✗ LOCKDOWN AI WITHDREW · boss reward lost"** → in M3 (Biome 1 is the run) the results screen as **survived, boss not defeated** (§15), not a loss |
 - **Accessibility:** states are words + glyph + texture (hatch, dim), never hue; sync timer = bar + digits; all boss audio cues already have art telegraphs (§8); flash reduction tones down the phase-change light change (art) but keeps the "PHASE 2" text.
 
 ## 14. Solo second wind (1P only)
@@ -811,12 +893,12 @@ Boss waves use **fixed arena-fit framing** and every terminal, the core, adds' s
 | State | Corner panel | At the character | Duration |
 |---|---|---|---|
 | **Ready** | ⚕ pip (26 px, solid white) right of the HP bar | — | — |
-| **Down** (0 HP, charge left) | HP "0", the pip flies to the character (0.3 s) | collapse (art) · the identity ring becomes a **countdown ring** filling clockwise · "SECOND WIND" 36 px above · world desaturates to 40% over 0.3 s (no flash, no white-out) · in-world HP bar hidden | data down time (`difficulty.md` 1.5 s / `core-loop.md` ~2 s: data decides) |
-| **Back up** | HP fills to the return HP | push-out ring VFX (combat: knockback pulse) · color returns 0.3 s · HP bar shows the return HP for 2 s · i-frames: steady bright outline (instead of a blink when flash reduction is on) | i-frames from data |
+| **Down** (0 HP, charge left) | HP "0", the pip flies to the character (0.3 s) | collapse (art) · the identity ring becomes a **countdown ring** filling clockwise · "SECOND WIND" 36 px above · world desaturates to 40% over 0.3 s (no flash, no white-out) · in-world HP bar hidden | data down time (settled: 2 s → 50% HP, 2 s i-frames; digest C1) |
+| **Back up** | HP fills to the return HP | no push-out pulse in M3 (digest C1; the ring VFX waits for it) · color returns 0.3 s · HP bar shows the return HP for 2 s · i-frames: steady bright outline (instead of a blink when flash reduction is on) | i-frames from data |
 | **Spent** | pip hollow + crossed ⚕̸; for 3 s a chip "LAST LIFE" under the panel | low-HP rules as usual (§4) | rest of the run |
 | **Lost** (0 HP, no charge) | — | slow desaturate (0.8 s) + "SUBJECT LOST" 49 px → results (§15) | ~2 s |
 - 2P+: no pip, no second wind (team charges `⚕ ×n` arrive with revives in M5).
-- **Edge cases:** 0 HP on the tick the objective is met → the wave succeeds first (G19); the UI assumes the charge isn't spent (TBD: systems confirms); second wind during a boss breather or window → timers keep running (sim); pause during Down → frozen, resumes the ring; disconnect → pause as always.
+- **Edge cases:** 0 HP on the tick the objective is met → the wave succeeds first (G19) and the charge isn't spent (confirmed, `interactions.md` §11.10; build: BUG-0006); second wind during a boss breather or window → timers keep running (sim); pause during Down → frozen, resumes the ring; disconnect → pause as always.
 - **Input:** none during Down (inputs ignored, a held RT is ignored until released when back up, as after the break).
 - **Accessibility:** a "second wind" sound always has the text and ring as its twin; no flash, no shake beyond the setting; reduced motion = no pip flight.
 
@@ -827,12 +909,15 @@ Boss waves use **fixed arena-fit framing** and every terminal, the core, adds' s
 
 ### 15.1 Flow
 ```
-win: boss dies ─► "♜ LOCKDOWN AI DOWN" 1.5 s ─► "CONTAINMENT CLEARED" 2 s ─┐
-loss: wipe (or solo, no charge) ─► "SUBJECT(S) LOST" 2 s ─────────────────────┴─► RESULTS (1.0 s input guard)
-RESULTS ─► every player Ⓐ ✔ (1P: Ⓐ goes at once) ─► CHARACTER SELECT, same team, last characters hovered, not ready (§6.1)
+win:      boss dies ─► "♜ LOCKDOWN AI DOWN" 1.5 s ─► "CONTAINMENT CLEARED" 2 s ───────────┐
+survived: boss hard limit ─► "✗ LOCKDOWN AI WITHDREW" 1.5 s ─► "CONTAINMENT SURVIVED" 2 s ┤
+loss:     wipe (or solo, no charge) ─► "SUBJECT(S) LOST" 2 s ──────────────────────────────┴─► RESULTS (1.0 s input guard)
+RESULTS ─► any one player Ⓐ "Same team again" ─► "▲ P2: back to select in 2 · Ⓑ cancels" (1P: at once)
+        ─► CHARACTER SELECT, same team, last characters hovered, not ready (§6.1)
         ─► Start › Main menu (hold Ⓐ) ─► main menu, team unjoined
 ```
-- In M3 the run is Biome 1, so clearing its boss is the win. Later a biome clear continues the run; results only follow the final boss or a loss.
+- In M3 the run is Biome 1, so clearing its boss is the win; a Lockdown AI withdraw (Q-094, `lockdown-ai.md`) ends the run as **survived, boss not defeated**, which is not a loss. Later a biome clear or withdraw continues the run; results only follow the final boss or a loss.
+- **One player's confirm leaves** (Q-100 UQ-4). The 2 s named countdown (`resultsLaunchSeconds`) is the same pattern as the select launch: it lets someone still reading say "wait" with B, without anyone having to confirm. (proposal)
 - **Input guard:** 1.0 s where presses do nothing (mashing from the fight can't skip the screen); held buttons need a release.
 
 ### 15.2 Layout (800p)
@@ -856,19 +941,19 @@ Shared header strip (y 24–112) + body: **1P** one wide panel; **2–4P** the f
 4P (header as above; loss)
 + RUN OVER · lost in W4 of Containment · 7:12 · waves 3 / 7 -------------------------------+
 | W1 ⧗✔  W2 ✕✔  ◇◎+  W3 ✕✔  ♜✔  W4 ⬡☠  ·  ·  ·                ◇ RESEARCH DATA · M4     |
-+-- ● P1 Baseline Lv9 ✔ -+-- ▲ P2 Bulwark Lv9 --+-- ■ P3 Overclk Lv9 -+-- ◆ P4 Cryo F. Lv9 -+
++-- ● P1 Baseline Lv9 ---+-- ▲ P2 Bulwark Lv9 --+-- ■ P3 Overclk Lv9 -+-- ◆ P4 Cryo F. Lv9 -+
 | [⟳SMG T2][⌖Rail T2]    | [⟳Saw T2][⟳Prod T1]  | [⌖Flare T2][— ]     | [⟳SMG T2][⟳Mine T1] |
 | [⟳Tesla T1][ — ]       | [ — ][ — ]           | [ — ][ — ]          | [ — ][ — ]          |
 | {body} Eye·Hydra·Spring| {body} Taunt·Plating | {body} Relay        | {body} Lattice·Treads|
 | Neural 2★ · Myo 1     | Myo 2★              | Volt 1              | Cryo 2★            |
 | 4 serums · 2 items     | 3 serums · 1 item    | 4 serums · 3 items  | 3 serums · 2 items  |
-| ✔ AGAIN · Ⓑ undo       | Ⓐ Again  Ⓨ Build     | Ⓐ Again  Ⓨ Build    | Enter Again Tab Build|
+| Ⓐ Again  Ⓨ Build       | Ⓐ Again  Ⓨ Build     | Ⓐ Again  Ⓨ Build    | Enter Again Tab Build|
 +------------------------+----------------------+---------------------+---------------------+
 ```
 | Part | Content |
 |---|---|
-| **Outcome** (header, 36 px) | win "CONTAINMENT CLEARED" · loss "RUN OVER · lost in W4 of Containment" · + run time (sim ticks incl. breaks, excl. pause) + difficulty |
-| **Run track** (26 px glyphs) | one entry per slot: wave glyph + ✔ cleared / ✗ failed (hard limit) / ☠ lost here / · not reached; choice points ◇ + the won reward's glyph; "waves 6 / 7 · 1 failed" = fights cleared / fights in the biome |
+| **Outcome** (header, 36 px) | win "CONTAINMENT CLEARED" · survived "CONTAINMENT SURVIVED · Lockdown AI withdrew" · loss "RUN OVER · lost in W4 of Containment" · + run time (sim ticks incl. breaks, excl. pause) + difficulty |
+| **Run track** (26 px glyphs) | one entry per slot: wave glyph + ✔ cleared / ✗ failed (hard limit; a boss withdraw is ♜✗) / ☠ lost here / · not reached; choice points ◇ + the won reward's glyph; "waves 6 / 7 · 1 failed" = fights cleared / fights in the biome. A failed wave only lost its prize (Q-092), so nothing else on the screen changes for it |
 | **Build** (per player) | weapon tiles (mode badge, short name, tier, Evolved double frame, element glyph), 4 implant rows (`{slot}` + name) or the `{body}` map + short names at 4P, strain chips with ★, serums and items (names at 1P, counts at 3–4P; full list in the Build details modal), level |
 | **Research data** | a fixed row "◇ RESEARCH DATA · — arrives in M4", grey: the space is final so M4 only fills it (team total; the profile is per install) |
 - Duplicate characters: slot color + shape tell them apart, as everywhere.
@@ -876,8 +961,8 @@ Shared header strip (y 24–112) + body: **1P** one wide panel; **2–4P** the f
 ### 15.3 Input
 | Role | Pad | KBM | Does |
 |---|---|---|---|
-| Confirm | A | Enter | ✔ "Again" for this player (1P: goes to select at once) |
-| Back | B | Backspace | modal → else undo ✔ |
+| Confirm | A | Enter | "Same team again" for everyone: starts the 2 s countdown, named after who pressed (1P: goes to select at once; 2P+: A during the countdown does nothing) |
+| Back | B | Backspace | modal → else cancel the countdown (any player) |
 | Detail | Y | Tab | **Build details** modal in your own column: the §5.4 Build sheet, final state, paged with LB/RB (Q/E) |
 | Menu | Start / Menu | Esc | shared inline menu in the header (like run setup §6.5): [Main menu (hold Ⓐ)] [Quit to desktop (hold Ⓐ)]; one editor at a time |
 | Move | — | — | nothing to move between outside a modal |
@@ -885,40 +970,47 @@ Shared header strip (y 24–112) + body: **1P** one wide panel; **2–4P** the f
 ### 15.4 States and edge cases
 | Case | Behaviour |
 |---|---|
-| 2–4P, some ✔ | header list "● ✔ ▲ … ■ ✔ ◆ ✔ · waiting on ▲ P2"; no timer, no nudge (nothing is running; the couch talks) |
-| All ✔ | "Back to select in 2 · Ⓑ cancels" (same pattern as the select launch), then select with the same team |
-| A "continued without" player | column shows their frozen build + "left at W3"; not required to ✔; not joined in select |
-| Disconnect at results | column greyed "controller disconnected · 0:10"; counts as not ✔; after 10 s the slot drops and the rest may go on (select compacts, §6.9) |
+| Nobody presses | the screen waits; no timer, no nudge (nothing is running; the couch talks) |
+| One player presses A | header "▲ P2: back to select in 2 · Ⓑ cancels" (30 px, tick per second with the number as its twin); any B cancels ("● P1 cancelled", 2 s); at 0 every open modal closes and select opens with the same team |
+| A "continued without" player | column shows their frozen build + "left at W3"; can't start the countdown; not joined in select |
+| Disconnect at results | column greyed "controller disconnected"; blocks nothing and cancels a running countdown; select then holds that slot 10 s (§6.9). 1P: the usual disconnect pause |
 | New pad presses A | toast "Join at character select" (Same team again opens it) |
 | Long item lists, 150% text | counts on the card; the full list only in the modal (no scrolling, Q-084) |
 | Solo loss after second wind | normal loss; the run track shows ☠ on that wave |
-- **Accessibility:** no timers to beat; ✔/✗/☠ are glyphs, not colors; reduced motion = no count-up or slide; all text ≥ 22 px; the outcome sting has the header text as its twin.
+- **Accessibility:** no timers to beat (the countdown only follows a press and any player can cancel it); ✔/✗/☠ are glyphs, not colors; reduced motion = no count-up or slide; all text ≥ 22 px; the outcome sting has the header text as its twin.
 
 ## 16. M3 build and sim needs
 **Client** (`WaveHud.cs`, `BreakScreen.cs`, `Ui.cs`, new `ResultsScreen.cs`):
-1. `WaveHud.Objective` (one string today) → a structured objective block (§11) rendered generically from the plug-in's HUD data; wave intro with `hudGoal` / first-time `howTo`; limit chips; edge pointers.
-2. Boss block (§13) with phase ticks, damage states, sync row and zone map; "DOWN" banner.
+1. `WaveHud.Objective` (one string today) → a structured objective block (§11) rendered generically from the plug-in's HUD data; wave intro with `hudGoal` / first-time `howTo`; the **limit track** with ◆ / fade steps / ┊ / ✗ and the bonus or fail chip; clear and fail banners with sub-lines; edge pointers.
+2. Boss block (§13) with phase ticks, damage states, sync row, zone map and the limit track; "DOWN" and "WITHDREW" banners.
 3. Second wind pip and the Down/Back up states (§14).
-4. VOTE section in the break (§12) + strip tally + grace banner + tie sweep; winner in the wave intro.
-5. Results screen (§15) + the "Back to select" countdown; self-test reaches it (Issue 16).
+4. **Vote board** (§12): a full-screen break phase before the panels and again as the last call, per-player brackets and pips, player row, board timer; READY-section vote row (clear / 1P change); strip and 3P-quadrant tally; tie sweep; winner in the wave intro.
+5. Results screen (§15) with the three outcomes and the one-press, cancelable "back to select" countdown; self-test reaches it (Issue 16).
 
 **Sim queries** (tech-architect; UI does no math, §1):
-- `ObjectiveHud(world)` → type id, progress kind (timer / counter / bar / pip list / roster) and values, sub-items (targets, zones with occupant slots, vents, pad slots), soft/hard limit times, the live reward multiplier, the branch reward at stake, world-marker entities. Part of the objective plug-in contract, so a new type gets a HUD for free.
-- `VoteState` → valid branches (display data), vote per player, ready per player, grace left, result + reason (majority / tie / no votes).
-- `BossHud` → name, phase index/count, thresholds, HP fraction, damage state, sync need (min(A, zones)), zone layout + per-zone terminal state, window left, last-miss widening.
-- `SecondWind(player)` → charges, state, time left. `RunResult` → outcome, end slot, slot outcomes, time, per-player build snapshot, research (null until M4).
-- Data fields: wave types `displayName`, `icon`, `hudGoal`, `howTo`; branch rewards `displayName`, `icon`, `cardText`; run `voteGraceSeconds`, `hardWarnSeconds`, `resultsLaunchSeconds`.
+- `ObjectiveHud(world)` → type id, progress kind (timer / counter / bar / pip list / roster) and values, sub-items (targets, zones with occupant slots, vents, pad slots), the wave clock, target / soft / hard times, step ticks (Escape), the quick-clear bonus now + time to its next step (or 0), the branch reward at stake, world-marker entities. Part of the objective plug-in contract, so a new type gets a HUD for free. `WaveResult` → cleared / failed + reason, the lost list (Q-092), bonus paid, Exchange open.
+- `VoteState` → valid branches (display data, `default` flag), board phase (board / shop / last call / resolved), per-player state (choosing / voted + branch / later / no vote) and ready, board or last-call time left, leader(s), result + reason (majority / tie / no votes → default).
+- `BossHud` → name, phase index/count, thresholds, HP fraction, damage state (incl. Overheated), sync need (min(A, zones)), zone layout + per-zone terminal state, window left, last-miss widening, anti-stall drops, the limit times.
+- `SecondWind(player)` → charges, state, time left. `RunResult` → outcome (cleared / survived / lost), end slot, slot outcomes (incl. withdraw), time, per-player build snapshot, research (null until M4).
+- Data fields: wave types `displayName`, `icon`, `hudGoal`, `howTo`, `hudFailText`; branch rewards `displayName`, `icon`, `cardText`; run `voteBoardSeconds`, `voteGraceSeconds`, `hardWarnSeconds`, `resultsLaunchSeconds`; `progression.json` `timeBonus` (read for the chip, never recomputed).
 
-**Doc conflicts the UI doesn't settle (owners: difficulty-designer, systems-designer):** soft-limit floor 50% currency only (`core-loop.md`) vs 30% XP + currency (`difficulty.md`); second wind ~2 s → 50% HP (`core-loop.md`, Issue 12) vs 1.5 s → 40% HP + bullet-clearing pulse (`difficulty.md`).
+**Doc conflicts the UI doesn't settle:** `branch-rewards.md` §3 still has vote cards in each player's panel and no grace (resolve when the break ends); Q-100 changed both (shared board, ~10 s last call). Owner: systems-designer. Settled since the first draft: the soft-limit floor (Q-091: nothing shrinks) and second wind (2 s → 50% HP, 2 s i-frames).
 
-## 17. M3 open questions (for the user, via game-director)
-| # | Question | Options | Recommendation |
+## 17. M3 UI decisions (Q-100, user 2026-11-06) and what's still open
+| # | Question | Decided | Where |
 |---|---|---|---|
-| **UQ-1** | Where the vote happens | (a) **VOTE section in each panel**, vote while shopping, ~10 s grace only for non-voters once all are ready (`core-loop.md`) · (b) a full shared vote screen after everyone is ready (§5.13 today) · (c) both: panel votes, then a short shared confirm | **(a)**: nobody waits on a separate screen (pillar 5); votes stay visible on every card and in the strip; "modals stay home" holds. (b) adds ~10 s to every choice break |
-| **UQ-2** | How visible limits are before they bite | (a) **warnings only**: a chip 10 s before the soft limit, the live reward % after it, a fail countdown for the last 20 s · (b) an always-on "time / soft / hard" track under the objective · (c) nothing until the fail countdown | **(a)**: keeps the line clean while it doesn't matter (pillar 1) and still warns before anything is lost |
-| **UQ-3** | Objectives outside a zoomed-in view (waves; bosses are fixed-framed) | (a) **edge pointers** (§11.4) · (b) the camera adds objective entities as framing points (combat owns the camera) · (c) no zoom-in during objective waves | **(a) now, (b) asked of combat for Hunt targets and the open Escape pad**: pointers cost nothing to the camera; framing the two "go there" objectives avoids chasing arrows |
-| **UQ-4** | Who leaves the results screen | (a) **each player ✔ "Again"**, then a 2-s cancelable countdown (1P: at once) · (b) any player's A starts select | **(a)**: the results screen is where people read their builds; one player mashing A shouldn't take that away. Mirrors select (Q-090) |
-| **UQ-5** | Readying without a vote | (a) **first A on READY jumps to VOTE, a second A readies anyway** · (b) READY is blocked until you vote · (c) no special handling (readying unvoted is silent) | **(a)**: never a block (like carried-over picks), but nobody skips the vote by accident with "RB RB RB A" |
+| **UQ-1** | Where the vote happens | **One shared vote board**, each player selecting in their own colour (changed from the in-panel proposal). Board opens first at a choice break, then again as the last call | §12 |
+| **UQ-2** | How visible limits are | **Always-on limit track**, clearly a fail warning, not a Survive timer (changed from warnings only); carries the quick-clear bonus (Q-099) | §11.3, §13.1 |
+| **UQ-3** | Objectives outside a zoomed-in view | **As proposed:** edge pointers + combat frames Hunt targets and the open Escape pad | §11.4 |
+| **UQ-4** | Who leaves results | **One player's confirm** (changed from everyone ✔) | §15 |
+| **UQ-5** | Ready without a vote | **Allowed.** 2P+: no prompt (the last call catches it); 1P: the first A opens the board in ready mode | §12.4, §12.5 |
+| Grace | ~10 s for non-voters once all are ready | **Kept for now** (2P+ only; solo has none) | §12.4 |
+
+Still open (not user questions unless a playtest says so):
+- `voteBoardSeconds` (~20 s): whether the opening board needs a timer at all, and its length (playtest). New with the shared board.
+- The results countdown (2 s, any B cancels) sits on top of "one player's confirm"; drop it if the user wants an instant exit (game-director to check).
+- Mid-shop vote changes at 2P+ only by clearing your vote (READY section) and voting in the last call; a "reopen the board" input waits for playtests.
+- "▲ OVERHEATED" damage-state word for the Warden (§13.1): keep only if the vents' glow doesn't read (art + playtest).
 
 ## Open / TBD
 - Colorblind check of the adopted player colors (art + ui); amber vs pickup gold.
@@ -931,7 +1023,7 @@ Shared header strip (y 24–112) + body: **1P** one wide panel; **2–4P** the f
 - Live model renders vs pre-rendered portraits in select (tech, Deck perf).
 - Unlock-by-research inside select or only in RESEARCH (§6.4).
 - Build peek in waves (hold View / Tab): later, if playtests ask (Q-087).
-- **M3:** UQ-1 to UQ-5 (§17); wave-type and branch-reward glyphs (art); boss hard limit (level-boss-designer); second wind on the objective tick spends the charge or not (systems); "killed by" line on the results screen (needs a sim death cause; later); check §11–§15 against the M3 content specs once they land.
+- **M3:** the §17 open items; wave-type and branch-reward glyphs and the `ui.limit` token (art); `branch-rewards.md` §3 to follow Q-100 (systems); "killed by" line on the results screen (needs a sim death cause; later); the final boss's withdraw rule (Biome 3, not M3).
 
 ## Review notes
 
@@ -983,3 +1075,8 @@ Shared header strip (y 24–112) + body: **1P** one wide panel; **2–4P** the f
 - **G10:** §11.3 leaves Escape out of the reward chip, but Escape has a 48 s soft limit (currency shrink); its "PAD SEALS IN 0:15" example doesn't match 60 − 48 = 12 s. Read both from data.
 - §14 "no charge spent on the objective tick" is right by the spec but not the build yet ([BUG-0006](../qa/bugs/BUG-0006-second-wind-charge-spent-on-winning-tick.md)).
 - The §13.2 ask is taken: lint that every boss objective entity and telegraph decal is inside the fixed view (plan A13).
+
+### 2026-11-06 ui-ux-designer (revised to Q-100 and Q-091–Q-094) → §11–§17 still Proposed; §1–§10 unchanged
+- §12 rewritten: **one shared vote board**, a full-screen phase that opens first at a choice break (vote or "later"; 2P+ board timer ~20 s, proposal), then panels, then a **~10 s last call** for non-voters once all are ready (2P+); per-player colour brackets and pips; ready without a vote allowed; no votes → `default`; solo simpler (no timer, no last call, X reopens the board).
+- §11.3: **always-on limit track** (LIMIT + ✗ cap, fills toward a fail, hatched overtime) distinct from the Survive countdown; quick-clear bonus on the track (◆, fade steps, chip) replaces the "rewards ▼" chips; fail banners say only the prize is lost, XP and ◎ kept, Exchange still opens. §11.4 UQ-3 decided.
+- §13: both bosses get the track and withdraw banners; anti-stall chip. §14: second wind numbers settled. §15: one player's A + 2 s cancelable countdown; "survived" outcome. §16–§17 updated.
