@@ -199,7 +199,7 @@ public sealed partial class World
         if (e.FrozenTicks > 0) return true;
         if (e.Statuses == null) return false;
         for (int s = 0; s < e.Statuses.Length; s++)
-            if (e.Statuses[s] != null && _content.Statuses[s].Logic?.Use == "status-logic/freeze" && IsFrosted(e, s)) return true;
+            if (e.Statuses[s] != null && _content.StatusLogic(s)?.Logic.Freezes == true && IsFrosted(e, s)) return true;
         return false;
     }
 

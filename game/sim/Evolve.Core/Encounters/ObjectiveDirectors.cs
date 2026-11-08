@@ -135,8 +135,8 @@ public sealed class HuntObjective : ObjectiveType<HuntParams>, IObjectiveDirecto
         if (!(p.TargetHp > 0f)) v.Error("targetHp", "must be > 0");
         if (p.HpMultiplier.Length != 4) v.Error("hpMultiplier", "needs 4 values (1-4 players)");
         if (p.TargetPool.Length == 0) v.Error("targetPool", "needs at least one enemy");
-        foreach (string e in p.TargetPool) if (!v.HasId(e)) v.Error("targetPool", $"unknown enemy '{e}'");
-        if (p.EscortEnemy != null && !v.HasId(p.EscortEnemy)) v.Error("escortEnemy", $"unknown enemy '{p.EscortEnemy}'");
+        foreach (string e in p.TargetPool) if (!v.HasEnemy(e)) v.Error("targetPool", $"unknown enemy '{e}'");
+        if (p.EscortEnemy != null && !v.HasEnemy(p.EscortEnemy)) v.Error("escortEnemy", $"unknown enemy '{p.EscortEnemy}'");
         if (Array.Exists(p.Sockets, so => so.Length != 2)) v.Error("sockets", "each socket is [x, y]");
         if (p.Escorts.Length is not (1 or 4)) v.Error("escorts", "1 value or 4");
         if (p.StaggerSeconds <= 0f || p.FirstSeconds < 0f) v.Error("staggerSeconds", "stagger > 0, first >= 0");
@@ -263,7 +263,7 @@ public sealed class LockdownObjective : ObjectiveType<LockdownParams>, IObjectiv
         foreach (int n in p.Vents) if (n > p.Sockets.Length) v.Error("vents", $"{n} vents but only {p.Sockets.Length} sockets");
         if (!(p.VentHp > 0f)) v.Error("ventHp", "must be > 0");
         if (p.HpMultiplier.Length != 4) v.Error("hpMultiplier", "needs 4 values (1-4 players)");
-        if (!v.HasId(p.VentEnemy)) v.Error("ventEnemy", $"unknown enemy '{p.VentEnemy}'");
+        if (!v.HasEnemy(p.VentEnemy)) v.Error("ventEnemy", $"unknown enemy '{p.VentEnemy}'");
         if (p.OutputFloor is < 0f or > 1f) v.Error("outputFloor", "must be 0-1");
     }
 
@@ -412,7 +412,7 @@ public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDir
 
     protected override void Validate(BossWaveParams p, ParamValidation v)
     {
-        if (!v.HasId(p.Boss)) v.Error("boss", $"unknown enemy '{p.Boss}'");
+        if (!v.HasEnemy(p.Boss)) v.Error("boss", $"unknown enemy '{p.Boss}'");
         if (p.At.Length != 2) v.Error("at", "[x, y]");
         if (Array.Exists(p.Gates, g => g.Length != 2)) v.Error("gates", "each gate is [x, y]");
     }

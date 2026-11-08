@@ -931,7 +931,7 @@ public sealed partial class World
         // §4.8: an application that completes a pair fires that reaction instead of adding stacks.
         if (canReact && owner >= 0 && TryReact(ref e, s, owner, weapon, cause, frozenOnly: false)) return true;
         bool wasFrozen = e.FrozenTicks > 0;
-        bool freezes = _content.Statuses[s].Logic?.Use == "status-logic/freeze";
+        bool freezes = _content.StatusLogic(s)?.Logic.Freezes == true;
         bool wasFrosted = freezes && e.Statuses != null && IsFrosted(e, s);
         e.Statuses ??= new StatusSlot?[_content.Statuses.Count];
         StatusSlot slot = e.Statuses[s] ??= new StatusSlot(s) { TickTimer = _statusIntervalTicks[s] };
@@ -2993,6 +2993,7 @@ public sealed partial class World
         MixObjectiveHash(ref h);
         MixProgressionHash(ref h);
         MixPickHash(ref h);
+        MixExtrasHash(ref h);
         MixMutationHash(ref h);
         MixShopHash(ref h);
         MixImplantHash(ref h);

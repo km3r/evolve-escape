@@ -1,6 +1,6 @@
 # Open questions (decision queue)
 
-Owner: game-director · Last updated: 2026-11-06
+Owner: game-director · Last updated: 2026-11-07
 
 Decisions that need the user. Agents add entries here instead of deciding big things themselves. **Bold** items block the most work.
 
@@ -8,6 +8,8 @@ Decisions that need the user. Agents add entries here instead of deciding big th
 | ID | Question | Blocks | Recommendation | Status |
 |---|---|---|---|---|
 | **Q-073** | **Generated model textures vs. palette swatches.** `docs/art/pipeline.md` §2 says to discard generated textures and UV faces to palette swatches; the user now wants AI textures for models. Options: (a) keep generated textures (snapped to the master palette, at class-sized resolution); (b) palette swatches only (AI textures only for concept/reference); (c) per class: generated textures for big organic hero pieces (characters, bosses, backgrounds), swatches for crowds, weapons and kit | art-director's style guide; assetgen recipes | **(c)**: crowds and kit stay cheap and consistent, hero pieces get detail. Needs the golden set to judge | Open (added 2026-11-03) |
+| **Q-101** | **When to pay the architecture debt** (`docs/tech/2026-11-07-architecture-review-m3.md`): R2 move spawning/budget out of World, R3 generic arena features + named arena layouts (shrinks the objective-world interface), R4 run controller with break actions queued at tick boundaries. Options: (a) a short hardening milestone (M3.5) before M4; (b) each refactor becomes a prerequisite issue of the milestone that needs it (R2 + quick wins at the start of M4, R3 + R4 before the M5 co-op and boss work); (c) after the first playable | M4 breakdown; Biome 2 and its bosses; netcode readiness | **(b)**, tech-architect (medium confidence); switch to (a) if Biome 2 content starts before M5. R1 (state-coverage guard) is already done | Open (added 2026-11-07) |
+| **Q-102** | **Profile IDs whose content isn't installed** (an add-on removed): (a) keep them dormant and write them back, so reinstalling restores unlocks and discoveries; (b) drop them on the next save (today) | M4 profile format and migrations | **(a)**, tech-architect (high confidence): no lost progress on a beta rollback or an add-on toggle | Open (added 2026-11-07) |
 
 Smaller numbers (tax rates, channel times, dash distances, prices) are not user questions. The owning agent proposes them and the balance-analyst tunes them.
 

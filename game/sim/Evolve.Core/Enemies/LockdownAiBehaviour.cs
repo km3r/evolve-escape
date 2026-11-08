@@ -60,7 +60,7 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
 
     protected override void Validate(LockdownAiAttackParams p, ParamValidation v)
     {
-        if (!v.HasId(p.DeployEnemy)) v.Error("deployEnemy", $"unknown enemy '{p.DeployEnemy}'");
+        if (!v.HasEnemy(p.DeployEnemy)) v.Error("deployEnemy", $"unknown enemy '{p.DeployEnemy}'");
         if (p.Pods.Length != 4) v.Error("pods", "needs 4 values (1-4 players up)");
         if (p.StripeWidth <= 0f || p.LaneWidth < 2f) v.Error("laneWidth", "stripes > 0; safe lanes at least 2 u");
         if (!(p.LiveFloorEvery > 0f)) v.Error("liveFloorEvery", "must be > 0");

@@ -58,8 +58,8 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
 
     protected override void Validate(LockdownAiParams p, ParamValidation v)
     {
-        if (!v.HasId(p.Core)) v.Error("core", $"unknown enemy '{p.Core}'");
-        if (!v.HasId(p.Terminal)) v.Error("terminal", $"unknown enemy '{p.Terminal}'");
+        if (!v.HasEnemy(p.Core)) v.Error("core", $"unknown enemy '{p.Core}'");
+        if (!v.HasEnemy(p.Terminal)) v.Error("terminal", $"unknown enemy '{p.Terminal}'");
         if (p.Terminals.Length != 4 || Array.Exists(p.Terminals, t => t.Length != 2)) v.Error("terminals", "4 sockets [x, y], NE SE SW NW");
         if (!(p.OverrideDamage > 0f)) v.Error("overrideDamage", "must be > 0");
         if (p.SyncSeconds.Length != 4 || p.WindowSeconds.Length == 0) v.Error("syncSeconds", "syncSeconds needs 4 values; windowSeconds at least 1");

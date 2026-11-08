@@ -64,6 +64,8 @@ public interface IStatusLogic
     Type ParamsType { get; }
     void Validate(object parameters, ParamValidation validation);
     void OnStacksAdded(object parameters, IStatusContext context);
+    /// <summary>This logic freezes its target (Frost Lattice, Brittle and reactions ask for "a freezing status", not an ID).</summary>
+    bool Freezes => false;
 }
 
 public abstract class StatusLogic<TParams> : IStatusLogic where TParams : class
@@ -94,9 +96,10 @@ public sealed record FreezeParams
 /// <c>status-logic/freeze</c>: at the threshold the enemy freezes and the stacks are consumed (a simple freeze-lock
 /// guard: it has to build up again). Resist multipliers by tag; 0 means it never freezes (it keeps the slow).
 /// </summary>
-public sealed class FreezeLogic : StatusLogic<FreezeParams>
+public sealed class FreezeLogic : StatusLogic<FreezeParams>, IStatusLogic
 {
     public override string Id => "status-logic/freeze";
+    public bool Freezes => true;
 
     protected override void Validate(FreezeParams p, ParamValidation v)
     {

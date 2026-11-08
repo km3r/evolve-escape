@@ -68,7 +68,7 @@ public sealed class WardenBehaviour : EnemyBehaviour<WardenParams>
 
     protected override void Validate(WardenParams p, ParamValidation v)
     {
-        if (!v.HasId(p.DeployEnemy)) v.Error("deployEnemy", $"unknown enemy '{p.DeployEnemy}'");
+        if (!v.HasEnemy(p.DeployEnemy)) v.Error("deployEnemy", $"unknown enemy '{p.DeployEnemy}'");
         if (p.Pods.Length != 4) v.Error("pods", "needs 4 values (1-4 players up)");
         if (p.SweepHalfDegrees.Length == 0 || p.SweepTicks.Length == 0 || p.GapTicks.Length == 0) v.Error("sweepTicks", "phase arrays need values");
         if (p.ChargeSpeed <= 0f || p.RingSpeed <= 0f) v.Error("chargeSpeed", "speeds must be > 0");

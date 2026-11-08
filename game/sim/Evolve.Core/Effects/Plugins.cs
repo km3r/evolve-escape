@@ -66,6 +66,9 @@ public sealed class ParamValidation
     /// <summary>Any loaded content or registry ID (<c>status/…</c>, <c>stat/…</c>, <c>enemy/…</c>, …).</summary>
     public bool HasId(string id) => _ids.Contains(id);
 
+    /// <summary>An enemy ID that exists (the kind is checked too, so a weapon ID in an enemy field is an error).</summary>
+    public bool HasEnemy(string id) => id.StartsWith("enemy/", StringComparison.Ordinal) && _ids.Contains(id);
+
     public bool HasStatus(string id) => id.StartsWith("status/", StringComparison.Ordinal) && _ids.Contains(id);
     public bool HasStat(string id) => id.StartsWith("stat/", StringComparison.Ordinal) && _ids.Contains(id);
 
