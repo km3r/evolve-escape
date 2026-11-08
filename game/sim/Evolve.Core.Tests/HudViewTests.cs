@@ -32,6 +32,7 @@ public class HudViewTests
     {
         RunSession s = Biome1();
         WinAndReady(s); // W2: the Purge (target 50, soft 70, hard 100)
+        Assert.True(s.Console("drop weapon 1").Ok); // unarmed: the quota can't end the wave before the 51 s read
         Assert.Equal("wave-type/purge", s.World.Wave!.Value.Type);
         WaveLimitView l = s.World.WaveLimits!.Value;
         Assert.Equal(Seconds(50), l.Target);
@@ -40,7 +41,7 @@ public class HudViewTests
         Assert.Equal(Seconds(5), l.FadeStep);
         Assert.True(l.BonusNow > 0);
         Assert.Equal(l.Target - l.Elapsed, l.TicksToStep); // before the target: time left to it
-        while (s.World.Wave!.Value.ElapsedTicks < Seconds(51)) s.Step(Idle);
+        TestSteps.Until(s, () => s.World.Wave!.Value.ElapsedTicks >= Seconds(51), Seconds(60), "51 s into the Purge");
         l = s.World.WaveLimits!.Value;
         Assert.Equal(l.Target + l.FadeStep - l.Elapsed, l.TicksToStep); // the first fade step
         Assert.True(l.BonusNext < l.BonusNow);

@@ -18,7 +18,7 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 ```
 $godot = "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
 
-dotnet test game/Evolve.slnx                                                  # sim tests
+dotnet test game/Evolve.slnx --blame-hang-timeout 3m                          # sim tests (a hung test fails instead of hanging)
 dotnet run --project game/tools/Evolve.Runner -c Release -- validate          # list every content error (exit 1 on errors)
 dotnet run --project game/tools/Evolve.Runner -c Release -- smoke             # content round-trip + replay check
 dotnet run --project game/tools/Evolve.Runner -c Release -- replay <file>     # verify a replay (exit 0 = all checkpoints match)

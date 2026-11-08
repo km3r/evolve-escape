@@ -71,10 +71,10 @@ public class BiomeContentTests
         Assert.True(s.Console("run goto 5").Ok); // the Hold (no starvation guard, unlike the Purge)
         WaveBudgetDef b = TestContent.Base.Wave("wave/checkpoint-hold").Def.Spawns.Budget!;
         float rate = b.Rate!.Value;
-        while (s.World.Wave!.Value.ElapsedTicks < Seconds(16f)) s.Step(Idle); // 15 s of ramp after the 1 s delay
+        TestSteps.Until(s, () => s.World.Wave!.Value.ElapsedTicks >= Seconds(16f), Seconds(20f), "16 s into the Hold"); // 15 s of ramp after the 1 s delay
         float ramped = s.World.WaveThreatTarget;
         Assert.InRange(ramped, rate * 0.65f * 15f * 0.97f, rate * 0.65f * 15f * 1.03f); // ∫ 0.3 → 1 over 15 s = 0.65 × 15 s
-        while (s.World.Wave!.Value.ElapsedTicks < Seconds(26f)) s.Step(Idle);
+        TestSteps.Until(s, () => s.World.Wave!.Value.ElapsedTicks >= Seconds(26f), Seconds(15f), "26 s into the Hold");
         Assert.InRange(s.World.WaveThreatTarget - ramped, rate * 10f * 0.97f, rate * 10f * 1.03f); // the plateau
     }
 

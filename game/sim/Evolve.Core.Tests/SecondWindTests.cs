@@ -42,7 +42,7 @@ public class SecondWindTests
         RunSession s = Run(1);
         World w = s.World;
         w.DamagePlayer(0, 10000f);
-        for (int t = 0; t < 5 * SimConstants.TickRate && w.IsInvulnerable(0) || w.IsOut(0); t++) s.Step(Idle);
+        for (int t = 0; t < 5 * SimConstants.TickRate && (w.IsInvulnerable(0) || w.IsOut(0)); t++) s.Step(Idle); // bounded (QA review: precedence)
         for (int t = 0; t < 3 * SimConstants.TickRate && w.IsInvulnerable(0); t++) s.Step(Idle);
         w.DamagePlayer(0, 10000f);
         s.Step(Idle);

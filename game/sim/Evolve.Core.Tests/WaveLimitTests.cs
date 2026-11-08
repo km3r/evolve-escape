@@ -45,7 +45,7 @@ public class WaveLimitTests
         }
         int full = Drop() + Drop() + Drop() + Drop();
         float targetBefore = w.WaveThreatTarget;
-        while (w.WaveSoftLimitTicksLeft > 0) s.Step(Idle);
+        TestSteps.Until(s, () => w.WaveSoftLimitTicksLeft <= 0, 120 * SimConstants.TickRate, "the soft limit");
         s.Step(Idle);
         Assert.Equal(1f, w.WaveRewardScale, 3);
         Assert.Equal(full, Drop() + Drop() + Drop() + Drop());

@@ -141,7 +141,8 @@ public class SelectStateTests
         int slot = s.Join();
         int locked = s.Roster.ToList().FindIndex(c => s.IsLocked(c));
         Assert.True(locked >= 0);
-        while (s.Cursor(slot) != locked) s.Move(slot, 1);
+        for (int k = 0; k < s.Entries && s.Cursor(slot) != locked; k++) s.Move(slot, 1);
+        Assert.Equal(locked, s.Cursor(slot));
         Assert.Equal("Locked", s.Confirm(slot).Reason);
         Assert.False(s.IsReady(slot));
     }
@@ -151,7 +152,8 @@ public class SelectStateTests
     {
         SelectState s = New("character/bulwark");
         int slot = s.Join();
-        while (s.Cursor(slot) != s.RandomIndex) s.Move(slot, 1);
+        for (int k = 0; k < s.Entries && s.Cursor(slot) != s.RandomIndex; k++) s.Move(slot, 1);
+        Assert.Equal(s.RandomIndex, s.Cursor(slot));
         Assert.True(s.Confirm(slot).Ok);
         Assert.Equal(["character/bulwark"], s.Picks);
     }

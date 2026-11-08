@@ -112,7 +112,7 @@ public class SurviveWaveTests
     public void WaveEnd_DespawnsEverything()
     {
         World w = Make(1);
-        while (w.Wave!.Value.Status == Encounters.ObjectiveStatus.Running) w.Step(Idle);
+        TestSteps.Until(w, () => w.Wave!.Value.Status != Encounters.ObjectiveStatus.Running, 120 * SimConstants.TickRate, "the wave to end");
         Assert.Equal(Encounters.ObjectiveStatus.Success, w.Wave!.Value.Status);
         Assert.Empty(w.Enemies.ToArray());
         Assert.Empty(w.Telegraphs.ToArray());
