@@ -29,6 +29,7 @@ public sealed class ResultsScreen
     private string _toast = "";
     private double _toastUntil;
     private int _menuBy = -1;
+    private readonly bool[] _details = new bool[SimConstants.MaxPlayers]; // the Build details view, per player (§15.3)
 
     public ResultsScreen(Node parent)
     {
@@ -56,10 +57,19 @@ public sealed class ResultsScreen
         _openedAt = _time;
         _launchBy = -1;
         _menuBy = -1;
+        Array.Clear(_details);
         foreach (MenuEdges e in _e) e.Reset();
     }
 
     public void Close() => _layer.Visible = false;
+
+    private readonly Queue<string>[] _script = [new(), new(), new(), new()];
+
+    /// <summary>Scripted presses for a slot after the input guard (agents' screenshots): "Y", "wait:0.5 A".</summary>
+    public void Script(int slot, string keys)
+    {
+        foreach (string k in keys.Split(' ', StringSplitOptions.RemoveEmptyEntries)) _script[slot].Enqueue(k);
+    }
 
     /// <summary>Per frame while open. Returns what the players chose.</summary>
     public ResultsAction Update(double delta, Func<int, MenuButtons> buttons)
@@ -80,6 +90,9 @@ public sealed class ResultsScreen
         {
             if (!w.IsActive(p)) continue;
             MenuEdges e = _e[p];
+            if (_time - _openedAt >= Guard && _script[p].Count > 0 && !_script[p].Peek().StartsWith("wait", StringComparison.Ordinal))
+                e.Inject(_script[p].Dequeue().ToLowerInvariant() switch { "a" => Btn.A, "b" => Btn.B, "y" => Btn.Y, _ => Btn.Start });
+            else if (_time - _openedAt >= Guard && _script[p].Count > 0) _script[p].Dequeue();
             e.Update(buttons(p), (float)delta);
             if (_time - _openedAt < Guard) continue; // mashing from the fight can't skip the screen
             if (_menuBy == p)
@@ -88,6 +101,8 @@ public sealed class ResultsScreen
                 if (e.Pressed(Btn.B) || e.Pressed(Btn.Start)) _menuBy = -1;
                 continue;
             }
+            if (_details[p]) { if (e.Pressed(Btn.B) || e.Pressed(Btn.Y)) _details[p] = false; continue; } // a modal takes this player's input
+            if (e.Pressed(Btn.Y)) { _details[p] = true; continue; }
             if (e.Pressed(Btn.Start) && _menuBy < 0) { _menuBy = p; continue; }
             if (!IsConnected(p)) continue; // a disconnected slot can't start or cancel anything
             if (e.Pressed(Btn.B) && _launchBy >= 0)
@@ -221,6 +236,7 @@ public sealed class ResultsScreen
         if (n == 1)
         {
             Column(c, w, 0, new Rect2(38, 124, 780, 540), 1);
+            if (_details[0]) Details(c, w, 0, new Rect2(38, 124, 780, 540));
             var res = new Rect2(830, 124, 412, 540);
             Ui.Box(c, res, Ui.Panel, Ui.Rule, 1, 6);
             Ui.Text(c, res.Position + new Vector2(16, 14), "◇ RESEARCH DATA", 26, Ui.Txt2, Ui.Bold);
@@ -231,7 +247,11 @@ public sealed class ResultsScreen
             Ui.Text(c, new Vector2(head.End.X - 300, 128), "◇ RESEARCH DATA · M4", 22, Ui.Off);
             float[] cols = [38, 341, 644, 947];
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
-                if (w.IsActive(p)) Column(c, w, p, new Rect2(cols[p], 160, 295, 504), n);
+                if (w.IsActive(p))
+                {
+                    Column(c, w, p, new Rect2(cols[p], 160, 295, 504), n);
+                    if (_details[p]) Details(c, w, p, new Rect2(cols[p], 160, 295, 504));
+                }
         }
         // Hints.
         var bar = new Rect2(38, 676, 1204, 100);
@@ -240,7 +260,7 @@ public sealed class ResultsScreen
         if (_menuBy >= 0)
             Ui.Hints(c, bar.Position + new Vector2(16, 30), 40, [("A", "Hold: main menu"), ("B", "Back")], Ui.IsKeyboard(DeviceOf(_menuBy)), 26, bar.End.X);
         else if (_time - _openedAt >= Guard && n == 1)
-            Ui.Hints(c, bar.Position + new Vector2(16, 30), 40, [("A", "Same team again"), ("Start", "Menu")], kb, 26, bar.End.X);
+            Ui.Hints(c, bar.Position + new Vector2(16, 30), 40, [("A", "Same team again"), ("Y", "Build details"), ("Start", "Menu")], kb, 26, bar.End.X);
         else if (_time - _openedAt >= Guard)
         {
             // 2P+: each player's own glyphs under their column (§15.2).
@@ -248,9 +268,44 @@ public sealed class ResultsScreen
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
                 if (w.IsActive(p))
                     Ui.Hints(c, new Vector2(cols[p] + 8, bar.Position.Y + 30), 40,
-                             IsConnected(p) ? [("A", "Again"), ("Start", "Menu")] : [], Ui.IsKeyboard(DeviceOf(p)), 22, cols[p] + 290);
+                             IsConnected(p) ? [("A", "Again"), ("Y", "Build"), ("Start", "Menu")] : [], Ui.IsKeyboard(DeviceOf(p)), 22, cols[p] + 290);
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
                 if (w.IsActive(p) && !IsConnected(p)) Ui.Text(c, new Vector2(cols[p] + 8, bar.Position.Y + 36), "controller disconnected", 22, Ui.Off);
+        }
+    }
+
+    /// <summary>Build details (§15.3): the full final build in the player's own column; Ⓑ or Ⓨ closes it.</summary>
+    private static void Details(CanvasItem c, World w, int p, Rect2 r)
+    {
+        Ui.Box(c, r, Ui.ModalBg with { A = 1f }, Ui.PlayerColor(p), 2, 6); // opaque: the column underneath must not show through
+        float x = r.Position.X + 14, y = r.Position.Y + 10, wmax = r.Size.X - 28;
+        var lines = new List<(string Text, bool Head)> { ("BUILD DETAILS", true) };
+        lines.Add(("Weapons", true));
+        for (int i = 0; i < w.WeaponCount(p); i++)
+        {
+            WeaponSlot ws = w.WeaponAt(p, i);
+            WeaponDef wd = w.Content.WeaponList[ws.Weapon];
+            lines.Add(($"{wd.Display} {(Ui.IsEvolved(wd.Tags) ? "EVO" : "T" + ws.Tier)} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()}", false));
+        }
+        var implants = Ui.BodySlots.Where(sl => w.ImplantIn(p, sl) != null).Select(sl => $"{Ui.SlotWord(sl)}: {w.Content.Mutation(w.ImplantIn(p, sl)!).Display}").ToList();
+        lines.Add(("Implants", true));
+        lines.AddRange(implants.Count > 0 ? implants.Select(t => (t, false)) : [("—", false)]);
+        var strains = w.Content.StrainList.Where(st => w.StrainCount(p, st.Tag) > 0)
+            .Select(st => $"{st.Display} {w.StrainCount(p, st.Tag)}{new string('★', w.ActiveSetBonuses(p).Count(k => k.StartsWith(st.Id + "#", StringComparison.Ordinal)))}").ToList();
+        lines.Add(("Strains", true));
+        lines.AddRange(strains.Count > 0 ? strains.Select(t => (t, false)) : [("—", false)]);
+        var serums = w.Mutations(p).Where(id => w.Content.Mutation(id).Kind == MutationKind.Serum).GroupBy(x => x)
+            .Select(g => w.Content.Mutation(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : "")).ToList();
+        lines.Add(("Serums", true));
+        lines.AddRange(serums.Count > 0 ? serums.Select(t => (t, false)) : [("—", false)]);
+        var items = w.Items(p).GroupBy(x => x).Select(g => w.Content.Item(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : "")).ToList();
+        lines.Add(("Items", true));
+        lines.AddRange(items.Count > 0 ? items.Select(t => (t, false)) : [("—", false)]);
+        foreach ((string text, bool head) in lines)
+        {
+            if (y > r.End.Y - 30) { Ui.Text(c, new Vector2(x, y), "…", 22, Ui.Txt2); break; }
+            Ui.Text(c, new Vector2(x, y), text, 22, head ? Ui.Txt2 : Ui.Txt, head ? Ui.Bold : null, wmax);
+            y += head ? 30 : 26;
         }
     }
 

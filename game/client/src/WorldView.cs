@@ -66,6 +66,22 @@ public sealed class WorldView
 
     public Camera3D Camera { get; }
 
+    private Godot.Environment? _env;
+    private float _saturation = 1f;
+
+    /// <summary>World colour saturation (1 = normal): the solo second wind drains it to 40% while down (ui-ux §14).</summary>
+    public float Saturation
+    {
+        get => _saturation;
+        set
+        {
+            if (_env == null || MathF.Abs(value - _saturation) < 1e-3f) return;
+            _saturation = value;
+            _env.AdjustmentEnabled = value < 0.999f;
+            _env.AdjustmentSaturation = value;
+        }
+    }
+
     public int VisibleEnemies => _enemyMM.VisibleInstanceCount;
     public int VisibleProjectiles => _coreMM.VisibleInstanceCount;
     public int VisibleTrails => _trailMM.VisibleInstanceCount;
@@ -105,7 +121,7 @@ public sealed class WorldView
 
         root.AddChild(new WorldEnvironment
         {
-            Environment = new Godot.Environment
+            Environment = _env = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Color,
                 BackgroundColor = new Color(0.06f, 0.07f, 0.08f),

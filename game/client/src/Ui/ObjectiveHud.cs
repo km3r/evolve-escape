@@ -33,6 +33,17 @@ public sealed class ObjectiveHud
     private string _bossName = "";
     private double _bannerLen = BannerSeconds;
 
+    /// <summary>Whether this profile has played a wave type before (the intro's first-time "how to"), and marking it seen.</summary>
+    public Func<string, bool> SeenBefore { get; set; } = _ => true;
+    public Action<string> MarkSeen { get; set; } = _ => { };
+
+    public const double IntroSeconds = 3.0, HowToSeconds = 4.0;
+    private int _introSlot = -2;
+    private string _introWave = "";
+    private double _introAt = -99;
+    private string[] _intro = [];
+    private bool _introHowTo;
+
     /// <summary>The last boss seen this run (results name it).</summary>
     public string BossName => _bossName;
 
@@ -44,6 +55,8 @@ public sealed class ObjectiveHud
         _bannerAt = -99;
         _bossName = "";
         _lastPhase = _lastNeeded = -1;
+        _introSlot = -2;
+        _introWave = "";
     }
     private string _reqChip = "";
 
@@ -85,10 +98,65 @@ public sealed class ObjectiveHud
             _reqAt = _time;
         }
         _lastNeeded = needed;
+        // A new wave starts: the intro (§11.1): type + goal big, the first time a type appears its "how to" too.
+        if (!w.InBreak && w.Wave is WaveView wv0 && wv0.Status == ObjectiveStatus.Running && wv0.ElapsedTicks < SimConstants.TickRate
+            && ((w.Run?.WaveIndex ?? -1) != _introSlot || wv0.Id != _introWave))
+        {
+            _introSlot = w.Run?.WaveIndex ?? -1;
+            _introWave = wv0.Id;
+            _introAt = _time;
+            _intro = IntroLines(w, wv0, out _introHowTo);
+        }
+        if (w.Setup.PlayerCount == 1) _view.Saturation = w.SecondWindTicksLeft(0) >= 0 ? 0.4f : 1f; // §14: the world desaturates while down
         // Solo second wind spent: "LAST LIFE" under the panel for 3 s.
         bool down = w.Setup.PlayerCount == 1 && w.SecondWindTicksLeft(0) >= 0;
         if (_wasDown && !down && !w.IsOut(0)) _lastLifeAt = _time;
         _wasDown = down;
+    }
+
+    /// <summary>The intro's lines: [title, goal, vote line, how-to] (empty strings are skipped).</summary>
+    private string[] IntroLines(World w, WaveView wave, out bool howTo)
+    {
+        WaveTypeDef type = TypeOf(w, wave);
+        howTo = type.HowTo != null && !SeenBefore(type.Id);
+        MarkSeen(type.Id);
+        if (w.BossBar is BossBarView bar)
+        {
+            EnemyDef def = w.Content.EnemyList[w.Enemies.ToArray().First(e => e.Id == bar.EnemyId).Def];
+            return [bar.Name.ToUpperInvariant(), def.Epithet ?? "", "", howTo ? type.HowTo! : ""];
+        }
+        string label = w.Run is RunView rv && rv.BiomeId != null ? SlotLabel(w, rv.WaveIndex) + " · " : "";
+        string vote = "";
+        if (w.Run is RunView r && w.SlotAt(r.WaveIndex).IsChoice)
+        {
+            VoteResult res = w.VoteResultAt(r.WaveIndex);
+            string reward = RewardAtStake(w, r.WaveIndex) ?? "";
+            string[] shapes = ["●", "▲", "■", "◆"];
+            string who = string.Concat(Enumerable.Range(0, 4).Where(p => (res.VoterMask & (1 << p)) != 0).Select(p => shapes[p]));
+            string why = res.Reason switch { VoteReason.Tie => "tie · random", VoteReason.NoVotes => "no votes · default", _ => who.Length > 0 ? "chosen by " + who : "" };
+            vote = string.Join(" · ", new[] { reward, why }.Where(x => x.Length > 0));
+        }
+        return [$"{label}{type.Icon} {type.Display.ToUpperInvariant()}", type.HudGoal ?? "", vote, howTo ? type.HowTo! : ""];
+    }
+
+    private void IntroDraw(UiCanvas c, World w)
+    {
+        double since = _time - _introAt;
+        double len = _introHowTo ? HowToSeconds : IntroSeconds;
+        if (since >= len || _intro.Length == 0) return;
+        Vector2 size = c.DesignSize;
+        float y = size.Y * 0.27f;
+        bool boss = w.BossBar != null;
+        float a = (float)Math.Clamp(Math.Min(since, len - since) / 0.3, 0, 1);
+        if (since < IntroSeconds)
+        {
+            Centered(c, size.X / 2, y, _intro[0], boss ? 49 : 36, Ui.Txt with { A = a }, Ui.Bold);
+            y += boss ? 60 : 46;
+            if (_intro[1].Length > 0) { Centered(c, size.X / 2, y, _intro[1], 26, Ui.Txt with { A = a }); y += 34; }
+            if (_intro[2].Length > 0) { Centered(c, size.X / 2, y, _intro[2], 22, Ui.Txt2 with { A = a }); y += 30; }
+        }
+        else y += boss ? 60 + 34 : 46 + 34 + (_intro[2].Length > 0 ? 30 : 0);
+        if (_intro[3].Length > 0) Centered(c, size.X / 2, y, _intro[3], 26, new Color("#7FE3FF") with { A = a }, Ui.Bold);
     }
 
     /// <summary>"LAST LIFE" chip time for the corner panel (3 s after the second wind).</summary>
@@ -187,6 +255,7 @@ public sealed class ObjectiveHud
                 ObjectiveBlock(c, w, top);
             }
         }
+        if (running) IntroDraw(c, w);
         BannerDraw(c, w);
     }
 
@@ -503,9 +572,7 @@ public sealed class ObjectiveHud
         if (w.Setup.PlayerCount != 1) return;
         int left = w.SecondWindTicksLeft(0);
         if (left < 0) return;
-        Vector2 size = c.DesignSize;
-        c.DrawRect(new Rect2(-3000, -3000, size.X + 6000, size.Y + 6000), new Color(0.12f, 0.12f, 0.14f, 0.45f)); // the world dims (no flash)
-        Camera3D cam = _view.Camera;
+        Camera3D cam = _view.Camera; // the world desaturates (WorldView.Saturation, set in Update): no flash, no dim
         Vector3 body = _view.PlayerPosition(0);
         if (cam.IsPositionBehind(body)) return;
         Vector2 at = c.ToDesign(cam.UnprojectPosition(body with { Y = 0.05f }));

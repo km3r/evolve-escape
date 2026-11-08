@@ -817,7 +817,7 @@ public sealed partial class BreakScreen
         {
             // The next wave sits right-aligned before the currency, only when it fits.
             RunView run = w.Run!.Value;
-            string next = $"next: WAVE {run.WaveIndex + 2}/{run.WaveCount} · {NextWaveName(w)}";
+            string next = $"next: {NextWaveName(w)}";
             float nw = Ui.Width(next, 22);
             if (rightStart - x - 16 >= nw) Ui.TextMid(c, new Vector2(t.O.X + rightStart - nw, chipR.Position.Y - 4), 38, next, 22, Ui.Txt2);
         }

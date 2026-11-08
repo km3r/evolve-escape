@@ -21,6 +21,8 @@ public sealed record ProfileData
     public string[] Unlocks { get; init; } = [];
     /// <summary>Fusion recipes the player has discovered, by ID.</summary>
     public string[] DiscoveredRecipes { get; init; } = [];
+    /// <summary>Wave types this profile has played (the wave intro's first-time "how to" line, ui-ux §11.1).</summary>
+    public string[] SeenWaveTypes { get; init; } = [];
     public int ResearchData { get; init; }
     public Dictionary<string, string> Settings { get; init; } = new();
 }

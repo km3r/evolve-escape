@@ -118,7 +118,7 @@ public partial class Main : Node3D
         _objective = Hud.CreateObjective(this);
         _hud.Position = new Vector2(64, 230); // dev text, below the P1 corner panel and its build strip
         _panels = new Ui.WaveHud(this, _view);
-        _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _input.Router.IsConnected(slot) };
+        _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode != Mode.Playing || _input.Router.IsConnected(slot) }; // only joined play has controllers to lose
         // --ui-keyboard: show keyboard glyphs for P1 in the demo (agents' screenshots of the keyboard layout).
         bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
         _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => kbGlyphs && slot == 0 ? Evolve.Core.Input.DeviceId.KeyboardMouse : _input.Router.DeviceInSlot(slot) };
@@ -257,6 +257,8 @@ public partial class Main : Node3D
         {
             _results.BossName = _panels.Objectives.BossName;
             _results.Open(rw);
+            foreach (string keys in Args(OS.GetCmdlineUserArgs(), "--results-keys")) // "<player>:<keys>" (agents' screenshots)
+                if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _results.Script(who - 1, keys[(at + 1)..]);
         }
         UpdateBreak(uiDelta, uiPaused);
         UpdateHud();
@@ -280,6 +282,7 @@ public partial class Main : Node3D
     }
 
     private string _profilePath = "";
+    private readonly System.Collections.Generic.HashSet<string> _seenTypes = new(StringComparer.Ordinal);
     private Evolve.Core.Profile.ProfileData _profile = new();
 
     /// <summary>The player profile (recipe discovery, Issue 13): IDs only; removed content is skipped with a notice.</summary>
@@ -290,6 +293,14 @@ public partial class Main : Node3D
         _profile = loaded.Profile;
         foreach (string notice in loaded.Notices) GD.Print("profile: " + notice);
         _breaks.Discovered.UnionWith(_profile.DiscoveredRecipes);
+        _seenTypes.UnionWith(_profile.SeenWaveTypes);
+        _panels.Objectives.SeenBefore = _seenTypes.Contains;
+        _panels.Objectives.MarkSeen = id =>
+        {
+            if (!_seenTypes.Add(id)) return;
+            _profile = _profile with { SeenWaveTypes = [.. _seenTypes.OrderBy(x => x, StringComparer.Ordinal)] };
+            if (_mode != Mode.Demo) Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile);
+        };
     }
 
     /// <summary>A fusion discovers its recipe for good (presentation-only meta, saved at once).</summary>

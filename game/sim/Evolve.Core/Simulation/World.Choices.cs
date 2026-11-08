@@ -11,6 +11,12 @@ namespace Evolve.Core.Simulation;
 /// are random (votes stream), no votes means the default branch. The winning branch's reward is paid at wave-end step 2b
 /// of that wave, only if the wave succeeded (a hard-limit fail loses it, Q-063).
 /// </summary>
+/// <summary>Why a choice resolved the way it did.</summary>
+public enum VoteReason { None, Majority, Tie, NoVotes }
+
+/// <summary>A resolved vote: the reason and a bitmask of the players who voted for the winner.</summary>
+public readonly record struct VoteResult(VoteReason Reason, int VoterMask);
+
 public sealed partial class World
 {
     /// <summary>Per player: the branch index voted for in the upcoming choice slot, or −1.</summary>
@@ -23,6 +29,11 @@ public sealed partial class World
 
     /// <summary>A player's current vote (branch index in <see cref="SlotAt"/>), −1 for none, or <see cref="NoVote"/>.</summary>
     public int VoteOf(int slot) => _vote[slot];
+
+    /// <summary>How a choice slot's vote resolved (ui-ux §12.4: the wave intro says it): who voted for the winner, and why it won.</summary>
+    public VoteResult VoteResultAt(int slot) => slot >= 0 && slot < _voteResults.Length ? _voteResults[slot] : default;
+
+    private VoteResult[] _voteResults = [];
 
     /// <summary>A player chose not to vote (the last call's "no vote", ui-ux §12.4): counts for nothing, but they're done.</summary>
     public const int NoVote = -2;
@@ -88,6 +99,7 @@ public sealed partial class World
     private void ResolveVote(int index)
     {
         if (index >= _slots.Count || !_slots[index].IsChoice) { Array.Fill(_vote, -1); return; }
+        if (_voteResults.Length != _slots.Count) _voteResults = new VoteResult[_slots.Count];
         IReadOnlyList<int> valid = ValidBranches(index);
         var counts = new Dictionary<int, int>();
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -112,6 +124,12 @@ public sealed partial class World
             chosen = tied.Count == 1 ? tied[0] : tied[Rng.System(RngSystem.Votes).NextInt(tied.Count)];
         }
         _chosenBranch[index] = chosen;
+        int mask = 0;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_active[p] && _vote[p] == chosen) mask |= 1 << p;
+        int top = 0, topCount = 0;
+        foreach (int c in counts.Values) { if (c > top) { top = c; topCount = 1; } else if (c == top) topCount++; }
+        _voteResults[index] = new VoteResult(counts.Count == 0 ? VoteReason.NoVotes : topCount > 1 ? VoteReason.Tie : VoteReason.Majority, mask);
         Array.Fill(_vote, -1);
     }
 
@@ -134,6 +152,7 @@ public sealed partial class World
     {
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _vote[p]);
         foreach (char ch in _breakShopRules ?? "") StateHash.Mix(ref h, ch);
+        foreach (VoteResult r in _voteResults) { StateHash.Mix(ref h, (int)r.Reason); StateHash.Mix(ref h, r.VoterMask); }
     }
 
     private sealed class RewardContext(World world) : IRewardContext
