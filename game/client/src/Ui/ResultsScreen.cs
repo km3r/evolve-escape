@@ -43,6 +43,12 @@ public sealed class ResultsScreen
     /// <summary>The device of each slot, for button glyphs.</summary>
     public Func<int, Evolve.Core.Input.DeviceId?> DeviceOf { get; set; } = _ => null;
 
+    /// <summary>Whether a slot's controller is connected (a disconnect cancels the countdown, §15.4).</summary>
+    public Func<int, bool> IsConnected { get; set; } = _ => true;
+
+    /// <summary>The final boss's name as the HUD saw it (results name who withdrew).</summary>
+    public string BossName { get; set; } = "";
+
     public void Open(World w)
     {
         _w = w;
@@ -62,6 +68,14 @@ public sealed class ResultsScreen
         if (!Visible || _w is not World w) return ResultsAction.None;
         _canvas.QueueRedraw();
         float launch = w.Run is RunView rv ? w.Content.Run(rv.Id).ResultsLaunchSeconds : 2f;
+        if (_launchBy >= 0 && _menuBy >= 0) _launchAt += delta; // the menu holds the countdown
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_launchBy >= 0 && w.IsActive(p) && !IsConnected(p))
+            {
+                _launchBy = -1;
+                _toast = $"P{p + 1}'s controller disconnected";
+                _toastUntil = _time + 2;
+            }
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!w.IsActive(p)) continue;
@@ -75,6 +89,7 @@ public sealed class ResultsScreen
                 continue;
             }
             if (e.Pressed(Btn.Start) && _menuBy < 0) { _menuBy = p; continue; }
+            if (!IsConnected(p)) continue; // a disconnected slot can't start or cancel anything
             if (e.Pressed(Btn.B) && _launchBy >= 0)
             {
                 _launchBy = -1;
@@ -109,13 +124,14 @@ public sealed class ResultsScreen
         return $"{s / 60}:{s % 60:00}";
     }
 
-    private static string Outcome(World w)
+    private string _bossName => BossName;
+
+    private string Outcome(World w)
     {
         RunView run = w.Run!.Value;
         RunSlot last = w.SlotAt(Math.Min(run.WaveIndex, run.WaveCount - 1));
         string biome = last.BiomeId is string b ? w.Content.Biome(b).Display : "the run";
-        string boss = w.Content.Wave(w.WaveIdAt(run.WaveCount - 1)).Def.Display;
-        if (boss.IndexOf(": ", StringComparison.Ordinal) is int colon && colon >= 0) boss = boss[(colon + 2)..]; // "Biome boss: Lockdown AI" 
+        string boss = _bossName.Length > 0 ? _bossName : "the boss";
         string head = w.RunOutcome switch
         {
             RunOutcome.Cleared => $"{biome.ToUpperInvariant()} CLEARED",
@@ -173,8 +189,8 @@ public sealed class ResultsScreen
         var items = w.Items(p);
         if (n == 1)
         {
-            if (serums.Count > 0) lines.Add("Serums: " + string.Join(" · ", serums.GroupBy(x => x).Select(g => w.Content.Mutation(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : ""))));
-            if (items.Count > 0) lines.Add("Items: " + string.Join(" · ", items.GroupBy(x => x).Select(g => w.Content.Item(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : ""))));
+            lines.Add("Serums: " + (serums.Count == 0 ? "—" : string.Join(" · ", serums.GroupBy(x => x).Select(g => w.Content.Mutation(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : "")))));
+            lines.Add("Items: " + (items.Count == 0 ? "—" : string.Join(" · ", items.GroupBy(x => x).Select(g => w.Content.Item(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : "")))));
         }
         else lines.Add($"{serums.Count} serum{(serums.Count == 1 ? "" : "s")} · {items.Count} item{(items.Count == 1 ? "" : "s")}");
         return lines;
@@ -223,8 +239,19 @@ public sealed class ResultsScreen
         bool kb = Ui.IsKeyboard(DeviceOf(0));
         if (_menuBy >= 0)
             Ui.Hints(c, bar.Position + new Vector2(16, 30), 40, [("A", "Hold: main menu"), ("B", "Back")], Ui.IsKeyboard(DeviceOf(_menuBy)), 26, bar.End.X);
-        else if (_time - _openedAt >= Guard)
+        else if (_time - _openedAt >= Guard && n == 1)
             Ui.Hints(c, bar.Position + new Vector2(16, 30), 40, [("A", "Same team again"), ("Start", "Menu")], kb, 26, bar.End.X);
+        else if (_time - _openedAt >= Guard)
+        {
+            // 2P+: each player's own glyphs under their column (§15.2).
+            float[] cols = [38, 341, 644, 947];
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                if (w.IsActive(p))
+                    Ui.Hints(c, new Vector2(cols[p] + 8, bar.Position.Y + 30), 40,
+                             IsConnected(p) ? [("A", "Again"), ("Start", "Menu")] : [], Ui.IsKeyboard(DeviceOf(p)), 22, cols[p] + 290);
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                if (w.IsActive(p) && !IsConnected(p)) Ui.Text(c, new Vector2(cols[p] + 8, bar.Position.Y + 36), "controller disconnected", 22, Ui.Off);
+        }
     }
 
     private static void Column(CanvasItem c, World w, int p, Rect2 r, int n)
@@ -250,7 +277,7 @@ public sealed class ResultsScreen
             Ui.Box(c, t, Ui.Tile, evolved ? Colors.White : Ui.CardLine, evolved ? 3 : 1, 5);
             Ui.Draw(c, Ui.ModeIcon(wd.Tags), t.Position + new Vector2(8, 16), 20, Ui.Txt);
             string tier = evolved ? "EVO" : $"T{ws.Tier}";
-            Ui.TextMid(c, t.Position + new Vector2(34, 0), th, Ui.Fit(wd.Display, 22, Ui.Body, tw - 34 - 44), 22, Ui.Txt);
+            Ui.TextMid(c, t.Position + new Vector2(34, 0), th, Ui.Fit(Ui.ShortName(wd.Display), 22, Ui.Body, tw - 34 - 44), 22, Ui.Txt);
             Ui.TextMid(c, new Vector2(t.End.X - 40, t.Position.Y), th, tier, 22, Ui.Txt2, Ui.Bold, 34, HorizontalAlignment.Right);
         }
         y += (slots + perRow - 1) / perRow * (th + 8) + 10;

@@ -24,7 +24,7 @@ public sealed partial class BreakScreen
     private readonly int[] _boardFocus = new int[4];
 
     /// <summary>The board shows: its opening phase, or the last call (everyone ready, a 2P+ vote missing).</summary>
-    private bool BoardShown(World w) => w.VoteSlot >= 0 && (_boardOpen || LastCall(w));
+    private bool BoardShown(World w) => w.VoteSlot >= 0 && w.ValidBranches(w.VoteSlot).Count > 0 && (_boardOpen || LastCall(w));
 
     private static bool LastCall(World w) => w.VoteGraceTicksLeft >= 0;
 
@@ -119,6 +119,7 @@ public sealed partial class BreakScreen
         }
         else if (e.Pressed(Btn.B))
         {
+            if (solo) { BoardClose(); return; } // solo: B closes the board, keeping any vote (§12.5)
             if (LastCall(w))
             {
                 if (vote >= 0) Send(p, new BreakCommand(p, "action/vote", Index: -1));
@@ -155,7 +156,7 @@ public sealed partial class BreakScreen
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!w.IsActive(p)) continue;
-            Ui.Draw(c, Ui.Shape(p), new Vector2(sx, 32), 24, Ui.PlayerColor(p));
+            Ui.Draw(c, Ui.Shape(p), new Vector2(sx, 32), 26, Ui.PlayerColor(p));
             Ui.Text(c, new Vector2(sx + 28, 28), StateGlyph(w, p), 26, Ui.Txt, Ui.Bold);
             sx += 74;
         }
@@ -240,10 +241,11 @@ public sealed partial class BreakScreen
         BranchDef b = w.BranchAt(vs, branch);
         CompiledWave wave = w.Content.Wave(b.Wave);
         WaveTypeDef t = wave.Type;
-        Ui.Box(c, r, Ui.Card, leader ? Colors.White : Ui.CardLine, leader ? 3 : 1, 8);
+        Ui.Box(c, r, Ui.Card, Ui.CardLine, 1, 8); // the leader is a tag, not a white frame (it read as focus)
         float x = r.Position.X + 22, y = r.Position.Y + 18, wmax = r.Size.X - 44;
         Ui.Text(c, new Vector2(x, y), $"{t.Icon} {t.Display.ToUpperInvariant()}", 36, Ui.Txt, Ui.Bold, wmax);
-        if (tie) Ui.Text(c, new Vector2(r.End.X - 22 - Ui.Width("TIE", 22, Ui.Bold), y + 10), "TIE", 22, Ui.Txt, Ui.Bold);
+        string tag = tie ? "TIE" : leader ? "▸ LEADING" : "";
+        if (tag.Length > 0) Ui.Text(c, new Vector2(r.End.X - 22 - Ui.Width(tag, 22, Ui.Bold), r.End.Y - 50), tag, 22, Ui.Txt, Ui.Bold);
         y += 50;
         foreach (string line in Ui.Wrap(t.HudGoal ?? wave.Def.Display, 26, wmax, 2)) { Ui.Text(c, new Vector2(x, y), line, 26, Ui.Txt); y += 32; }
         y += 6;
@@ -258,7 +260,7 @@ public sealed partial class BreakScreen
         y += 42;
         foreach (string line in Ui.Wrap(rw?.CardText ?? "No extra prize", 24, wmax, 3)) { Ui.Text(c, new Vector2(x, y), line, 24, Ui.Txt); y += 30; }
         y += 8;
-        string rule = rw?.Logic == "reward/exchange" ? "opens even if you fail" : rw == null || rw.Logic == "reward/none" ? "" : "clear it to earn it";
+        string rule = rw is { KeptOnFail: true } ? "opens even if you fail" : rw == null || !rw.Prize ? "" : "clear it to earn it";
         if (b.Default) rule = rule.Length > 0 ? rule + " · plays if nobody votes" : "plays if nobody votes";
         if (rule.Length > 0) foreach (string line in Ui.Wrap(rule, 22, wmax, 2)) { Ui.Text(c, new Vector2(x, y), line, 22, Ui.Txt2); y += 28; }
         // Voter row: one solid pip per voter, slot order.
@@ -280,13 +282,14 @@ public sealed partial class BreakScreen
     /// <summary>The select corner bracket in the player's colour, at a fixed corner per slot (P1 top-left … P4 bottom-right).</summary>
     private static void Bracket(CanvasItem c, Rect2 r, int p)
     {
+        // 36 px, 4 px thick, inside the card's corner, with a 20 px shape (UI review: visible from the couch).
         Color col = Ui.PlayerColor(p);
         bool right = p is 1 or 3, bottom = p >= 2;
-        float x = right ? r.End.X + 4 : r.Position.X - 4, y = bottom ? r.End.Y + 4 : r.Position.Y - 4;
+        float x = right ? r.End.X - 3 : r.Position.X + 3, y = bottom ? r.End.Y - 3 : r.Position.Y + 3;
         float sx = right ? -1 : 1, sy = bottom ? -1 : 1;
-        c.DrawLine(new Vector2(x, y), new Vector2(x + 22 * sx, y), col, 3);
-        c.DrawLine(new Vector2(x, y), new Vector2(x, y + 22 * sy), col, 3);
-        Ui.Draw(c, Ui.Shape(p), new Vector2(x + (right ? -18 : 4), y + (bottom ? -18 : 4)), 14, col);
+        c.DrawLine(new Vector2(x, y), new Vector2(x + 36 * sx, y), col, 4);
+        c.DrawLine(new Vector2(x, y), new Vector2(x, y + 36 * sy), col, 4);
+        Ui.Draw(c, Ui.Shape(p), new Vector2(x + (right ? -26 : 6), y + (bottom ? -26 : 6)), 20, col);
     }
 
     /// <summary>"▸ ⊛ HUNT ● ■ · ✕ PURGE — · no vote: ▲" for the shared strip (2P, 4P) and the 3P quadrant (§12.4).</summary>

@@ -6,7 +6,8 @@
       "display": "Normal",
       "logic": "reward/none",
       "icon": "—",
-      "cardText": "No extra prize"
+      "cardText": "No extra prize",
+      "prize": false
     },
     {
       "id": "branch-reward/extra-money",
@@ -84,7 +85,8 @@
         }
       ],
       "icon": "⇄",
-      "cardText": "After this wave: trade with each other (taxed)"
+      "cardText": "After this wave: trade with each other (taxed)",
+      "keptOnFail": true
     }
   ]
 }

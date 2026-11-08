@@ -31,12 +31,26 @@ public sealed class ObjectiveHud
     private bool _wasOvertime, _wasDown;
     private int _lastPhase = -1, _lastNeeded = -1;
     private string _bossName = "";
+    private double _bannerLen = BannerSeconds;
+
+    /// <summary>The last boss seen this run (results name it).</summary>
+    public string BossName => _bossName;
+
+    /// <summary>A new run (or back to select): forget the last run's banners and run end.</summary>
+    public void Reset()
+    {
+        _lastEnded = -1;
+        _runEndAt = -99;
+        _bannerAt = -99;
+        _bossName = "";
+        _lastPhase = _lastNeeded = -1;
+    }
     private string _reqChip = "";
 
     public ObjectiveHud(WorldView view) => _view = view;
 
     /// <summary>True while a wave-end banner shows (the break panels wait for it).</summary>
-    public bool BannerUp => _time - _bannerAt < BannerSeconds;
+    public bool BannerUp => _time - _bannerAt < _bannerLen;
 
     /// <summary>True once the run is over and its banners have played (the results screen opens).</summary>
     public bool RunEndShown(World w) => w.RunOutcome != RunOutcome.Running && _runEndAt > -99 && _time - _runEndAt >= OutcomeLength(w);
@@ -46,7 +60,8 @@ public sealed class ObjectiveHud
     public void Update(World w, double delta)
     {
         _time += delta;
-        if (w.BossBar is BossBarView bar) _bossName = bar.Name;
+        BossBarView? boss = w.BossBar; // read once (it scans the enemies)
+        if (boss is BossBarView bar) _bossName = bar.Name;
         // Wave end: one banner per ended slot (the sim's outcome record), then the break or the run end.
         if (w.LastEndedSlot != _lastEnded && w.LastEndedSlot >= 0)
         {
@@ -55,12 +70,11 @@ public sealed class ObjectiveHud
             if (ended) Banner(w, _lastEnded);
         }
         if (w.RunOutcome != RunOutcome.Running && _runEndAt < -98) _runEndAt = _time;
-        if (w.Run is RunView rv && rv.Phase == RunPhase.Wave && rv.WaveIndex == 0 && w.Tick < 3) { _lastEnded = -1; _runEndAt = -99; } // a new run
         // Soft limit passed: the OVERTIME chip (2 s); boss phase changes: "PHASE n" (1.5 s).
         bool over = w.WaveLimits is WaveLimitView l && l.Soft >= 0 && l.Elapsed >= l.Soft && w.Wave?.Status == ObjectiveStatus.Running;
         if (over && !_wasOvertime) _overtimeAt = _time;
         _wasOvertime = over;
-        int phase = w.BossBar?.Phase ?? -1;
+        int phase = boss?.Phase ?? -1;
         if (phase > 0 && phase != _lastPhase) _phaseAt = _time;
         _lastPhase = phase;
         // Requirement changes are announced (§11.2, §13.1): the sync need changed because A changed.
@@ -83,6 +97,7 @@ public sealed class ObjectiveHud
     private void Banner(World w, int slot)
     {
         _bannerAt = _time;
+        _bannerLen = BannerSeconds;
         SlotOutcome o = w.SlotOutcomes[slot];
         RunSlot rs = w.SlotAt(slot);
         string? reward = RewardAtStake(w, slot);
@@ -102,20 +117,21 @@ public sealed class ObjectiveHud
                 if (isBoss && boss.Length > 0)
                 {
                     _bannerTitle = $"✗ {boss} WITHDREW";
-                    _bannerSub = $"{(rs.Role == "mini-boss" ? "mini-boss" : "boss")} reward lost · XP and ◎ kept";
+                    _bannerSub = $"{rs.Role} reward lost · XP and ◎ kept";
                 }
                 else
                 {
                     WaveTypeDef type = w.Content.Wave(w.WaveIdAt(slot)).Type;
-                    _bannerTitle = "✗ WAVE FAILED · time" + (type.HudFailBanner is string extra ? " · " + extra : "");
-                    bool exchange = rs.IsChoice && w.BranchAt(slot, o.Branch).Reward is string rid && w.Content.BranchReward(rid).Def.Logic == "reward/exchange";
-                    _bannerSub = exchange ? "⇄ Exchange still opens · XP and ◎ kept"
+                    _bannerTitle = "✗ WAVE FAILED · out of time" + (type.HudFailBanner is string extra ? " · " + extra : "");
+                    BranchRewardDef? kept = rs.IsChoice && w.BranchAt(slot, o.Branch).Reward is string rid ? w.Content.BranchReward(rid).Def : null;
+                    _bannerSub = kept is { KeptOnFail: true } ? $"{kept.Icon} {kept.Display} still opens · XP and ◎ kept"
                         : reward != null ? $"{reward} lost · XP and ◎ kept" : "XP and ◎ kept";
                 }
                 break;
             case SlotResult.Lost:
                 _bannerTitle = n == 1 ? "SUBJECT LOST" : "SUBJECTS LOST";
                 _bannerSub = "";
+                _bannerLen = OutcomeSeconds; // §15.1: the loss banner holds 2 s, then results
                 break;
         }
         _outcome = w.RunOutcome switch
@@ -150,7 +166,7 @@ public sealed class ObjectiveHud
         BranchDef b = w.BranchAt(slot, w.ChosenBranch(slot));
         if (b.Reward is not string id) return null;
         BranchRewardDef r = w.Content.BranchReward(id).Def;
-        return r.Logic == "reward/none" ? null : $"{r.Icon} {r.Display}";
+        return r.Prize ? $"{r.Icon} {r.Display}" : null;
     }
 
     // ------------------------------------------------------------------ drawing
@@ -194,6 +210,13 @@ public sealed class ObjectiveHud
         if (w.Wave is not WaveView wave) return;
         WaveTypeDef type = TypeOf(w, wave);
         float cx = c.DesignSize.X / 2, y = top;
+        List<ObjectiveZone> zones = ZoneRows(w);
+        string? consequence = LimitConsequence(w, type);
+        bool failing = w.WaveLimits is WaveLimitView fl && fl.Hard - fl.Elapsed <= fl.HardWarn;
+        // A 55% plate behind the block (UI review): the floor and adds never sit under the text.
+        float h = (w.Run != null ? 28 : 0) + 34 + (wave.Progress >= 0f && type.LimitTrack ? 10 : 0) + (zones.Count > 0 ? 30 : 0)
+                  + (type.LimitTrack ? 32 : 0) + (failing && consequence != null ? 28 : 0) + (_time - _overtimeAt < ChipSeconds ? 28 : 0);
+        Plate(c, cx, y, 600, h);
         // Row 0: where you are (+ the branch reward at stake).
         if (w.Run is RunView rv)
         {
@@ -208,18 +231,21 @@ public sealed class ObjectiveHud
         string line = $"{type.Icon}  {wave.Text}";
         Centered(c, cx, y, line, 26, Ui.Txt, Ui.Bold);
         y += 34;
-        if (wave.Progress >= 0f)
+        if (wave.Progress >= 0f && type.LimitTrack) // Survive's timer is the goal: no bar (§11.3)
         {
             float bw = 260, bx = cx - bw / 2;
             c.DrawRect(new Rect2(bx, y, bw, 4), new Color(0, 0, 0, 0.6f));
             c.DrawRect(new Rect2(bx, y, bw * Math.Clamp(wave.Progress, 0f, 1f), 4), Ui.Txt);
             y += 10;
         }
+        // Hold: one mini meter per zone with the shapes of the players in it (§11.2).
+        if (zones.Count > 0) { ZoneRow(c, w, zones, cx, y); y += 30; }
         // Row 2: the limit track on every wave but Survive (§11.3).
         if (type.LimitTrack && w.WaveLimits is WaveLimitView l)
         {
             LimitRow(c, w, l, type, cx, y, showTarget: l.Target >= 0);
             y += 32;
+            if (failing && consequence != null) { Centered(c, cx, y, consequence, 22, Ui.Txt, Ui.Bold); y += 28; }
         }
         // Row 3 (2 s): OVERTIME.
         if (_time - _overtimeAt < ChipSeconds) Centered(c, cx, y, "OVERTIME · more enemies", 22, Limit, Ui.Bold);
@@ -239,8 +265,7 @@ public sealed class ObjectiveHud
         if (hardLeft <= l.HardWarn)
         {
             fail = true;
-            chip = $"✗ {type.HudFailText} {Clock(hardLeft)}";
-            if (w.Run is RunView rv && RewardAtStake(w, rv.WaveIndex) is string rw) chip += $" · lose {rw}";
+            chip = $"✗ {type.HudFailText} {Clock(hardLeft)}"; // what's lost goes on the row below (§11.3, UI review)
             chipCol = Limit;
         }
         else if (showTarget && l.Soft >= 0 && l.Elapsed < l.Soft)
@@ -256,8 +281,7 @@ public sealed class ObjectiveHud
             chipCol = Ui.Txt2;
         }
         float chipW = chip.Length > 0 ? Ui.Width(chip, fail ? 26 : 24, Ui.Bold) + (fail ? 16 : 30) : 0;
-        float total = labelW + railW + 28 + (chipW > 0 ? 14 + chipW : 0);
-        float x = cx - total / 2;
+        float x = cx - (labelW + railW + 28) / 2; // the rail never moves when a chip appears
         Ui.Text(c, new Vector2(x, y), "LIMIT", 22, Ui.Txt2);
         var rail = new Rect2(x + labelW, y + 11, railW, railH);
         Track(c, rail, l, showTarget);
@@ -327,7 +351,11 @@ public sealed class ObjectiveHud
     private void BossBlock(UiCanvas c, World w, BossBarView bar, float top)
     {
         float bw = MathF.Min(590, c.DesignSize.X * 0.46f), x = (c.DesignSize.X - bw) / 2, y = top;
-        string role = w.Run is RunView rv && rv.Role == "mini-boss" ? "MINI-BOSS" : "BOSS";
+        string role = (w.Run?.Role ?? "boss").ToUpperInvariant();
+        WaveTypeDef btype = TypeOf(w, w.Wave!.Value);
+        string? consequence = LimitConsequence(w, btype);
+        bool failing = w.WaveLimits is WaveLimitView fl && fl.Hard - fl.Elapsed <= fl.HardWarn;
+        Plate(c, c.DesignSize.X / 2, y, bw + 24, 34 + 24 + 28 + (w.Wave?.Sync != null ? 30 : 0) + 34 + (failing && consequence != null ? 28 : 0));
         ShadowText(c, new Vector2(x, y), $"♜ {role} · {bar.Name.ToUpperInvariant()}", 26, Ui.Txt, Ui.Bold);
         y += 34;
         var hp = new Rect2(x, y, bw, 18);
@@ -361,8 +389,9 @@ public sealed class ObjectiveHud
         }
         if (w.WaveLimits is WaveLimitView l)
         {
-            LimitRow(c, w, l, TypeOf(w, w.Wave!.Value), c.DesignSize.X / 2, y, showTarget: false);
+            LimitRow(c, w, l, btype, c.DesignSize.X / 2, y, showTarget: false);
             y += 34;
+            if (failing && consequence != null) { Centered(c, c.DesignSize.X / 2, y, consequence, 22, Ui.Txt, Ui.Bold); y += 28; }
         }
         if (_time - _overtimeAt < ChipSeconds) { Centered(c, c.DesignSize.X / 2, y, "OVERTIME · more adds", 22, Limit, Ui.Bold); y += 28; }
         if (_time - _reqAt < ChipSeconds) { Centered(c, c.DesignSize.X / 2, y, _reqChip, 22, Ui.Txt, Ui.Bold); y += 28; }
@@ -372,14 +401,14 @@ public sealed class ObjectiveHud
     /// <summary>"SYNC 1 / 2 · 0:02 ▓▓░ [✓│◉] needs 2": the window, then a zone map shaped like the door layout.</summary>
     private static void SyncRow(CanvasItem c, SyncView s, float x, float y, float bw)
     {
-        int armedSectors = Enumerable.Range(0, 4).Where(i => s.Terminals[i] == 2).Select(i => s.TerminalSectors[i]).Distinct().Count();
+        int armedSectors = s.ArmedSectors;
         string label = s.CoreOpen ? "CORE OPEN" : s.Sectors == 1 ? (s.Terminals.Any(t => t == 1) ? "TERMINAL LIT" : "TERMINAL DARK")
             : s.WindowLeft >= 0 ? $"SYNC {armedSectors} / {s.Needed} · {s.WindowLeft:0.0}" : $"SYNC 0 / {s.Needed}";
         float lx = x + ShadowWidth(c, new Vector2(x, y), label);
         // Zone map: 1 cell, 2 halves (north / south), or 2 × 2; each cell ◉ lit, ✓ armed, ○ dark.
-        float cell = 26, mx = lx + 16;
+        float cell = 30, mx = lx + 16;
         int cols = s.Sectors >= 4 ? 2 : 1, rows = s.Sectors >= 2 ? 2 : 1;
-        float mapW = cols * cell, mapH = 24;
+        float mapW = cols * cell, mapH = rows == 2 ? 36 : 26;
         var map = new Rect2(mx, y, mapW, mapH);
         c.DrawRect(map, new Color(0, 0, 0, 0.5f));
         for (int sec = 0; sec < s.Sectors; sec++)
@@ -391,7 +420,7 @@ public sealed class ObjectiveHud
             for (int i = 0; i < 4; i++) if (s.TerminalSectors[i] == sec) best = Math.Max(best, s.Terminals[i]);
             string g = best == 2 ? "✓" : best == 1 ? "◉" : "○";
             c.DrawRect(r, new Color(0.65f, 0.67f, 0.72f), false, 1f);
-            Ui.TextMid(c, r.Position, r.Size.Y, g, rows == 2 ? 12 : 18, best == 0 ? Ui.Off : Ui.Txt, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
+            Ui.TextMid(c, r.Position, r.Size.Y, g, rows == 2 ? 16 : 20, best == 0 ? Ui.Off : Ui.Txt, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
         }
         string need = $"needs {s.Needed}" + (s.StallDrops > 0 ? $" ({s.StallDrops} fewer after missed syncs)" : "");
         Ui.Text(c, new Vector2(map.End.X + 14, y), need, 22, Ui.Txt2);
@@ -399,7 +428,7 @@ public sealed class ObjectiveHud
         {
             float barX = map.End.X + 14 + Ui.Width(need, 22) + 14, barW = MathF.Max(40, x + bw - barX);
             c.DrawRect(new Rect2(barX, y + 10, barW, 4), new Color(0, 0, 0, 0.6f));
-            c.DrawRect(new Rect2(barX, y + 10, barW * Math.Clamp(s.WindowLeft / 4f, 0f, 1f), 4), Ui.Txt);
+            c.DrawRect(new Rect2(barX, y + 10, barW * Math.Clamp(s.WindowLeft / MathF.Max(0.1f, s.WindowTotal), 0f, 1f), 4), Ui.Txt);
         }
     }
 
@@ -419,6 +448,9 @@ public sealed class ObjectiveHud
         ReadOnlySpan<EnemyState> enemies = w.Enemies;
         if (w.Wave is not WaveView wave) return;
         string zoneGlyph = TypeOf(w, wave).Icon;
+        int zoneCount = 0;
+        foreach (ObjectiveZone z in w.ObjectiveZones) if (z.Goal) zoneCount++;
+        int zoneIndex = -1;
         foreach (EnemyState e in enemies)
         {
             bool marked = w.IsMarked(e.Id);
@@ -432,14 +464,16 @@ public sealed class ObjectiveHud
         }
         foreach (ObjectiveZone z in w.ObjectiveZones)
         {
-            if (!z.Goal || z.Fill >= 1f) continue;
+            if (!z.Goal) continue;
+            zoneIndex++;
+            if (z.Fill >= 1f) continue;
             var at = new Vector3(z.X, 0.1f, -z.Y);
             if (cam.IsPositionBehind(at)) continue;
-            things.Add((c.ToDesign(cam.UnprojectPosition(at)), false, zoneGlyph));
+            things.Add((c.ToDesign(cam.UnprojectPosition(at)), false, zoneCount >= 2 ? ((char)('A' + zoneIndex)).ToString() : zoneGlyph));
         }
         Vector2 size = c.DesignSize;
         // Inside the safe zone, clear of the objective block (top) and the corner panels (top and bottom rows).
-        var safe = new Rect2(size.X * 0.05f + 24, 170, size.X * 0.9f - 48, size.Y * 0.95f - 110 - 170);
+        var safe = new Rect2(size.X * 0.05f + 24, 210, size.X * 0.9f - 48, size.Y * 0.95f - 110 - 210); // below the objective plate
         Vector2 mid = size / 2;
         foreach (var t in things.Where(t => !safe.HasPoint(t.Screen)).OrderBy(t => (t.Screen - mid).LengthSquared()).Take(4))
         {
@@ -457,7 +491,7 @@ public sealed class ObjectiveHud
 
     private static void Chevron(CanvasItem c, Vector2 s)
     {
-        Vector2 a = s + new Vector2(-10, -22), b = s + new Vector2(0, -10), d = s + new Vector2(10, -22);
+        Vector2 a = s + new Vector2(-14, -52), b = s + new Vector2(0, -36), d = s + new Vector2(14, -52); // above the elite's HP bar
         c.DrawPolyline([a, b, d], new Color(0, 0, 0, 0.8f), 6f, true);
         c.DrawPolyline([a, b, d], Hostile, 3.5f, true);
     }
@@ -489,10 +523,10 @@ public sealed class ObjectiveHud
     {
         double since = _time - _bannerAt;
         Vector2 size = c.DesignSize;
-        float cy = size.Y * 0.36f;
-        if (since < BannerSeconds && _bannerTitle.Length > 0)
+        float cy = size.Y * 0.25f; // above the characters (UI review)
+        if (since < _bannerLen && _bannerTitle.Length > 0)
         {
-            float a = (float)Math.Clamp(Math.Min(since, BannerSeconds - since) / 0.15, 0, 1);
+            float a = (float)Math.Clamp(Math.Min(since, _bannerLen - since) / 0.15, 0, 1);
             float tw = MathF.Max(Ui.Width(_bannerTitle, 49, Ui.Bold), Ui.Width(_bannerSub, 26)) + 80;
             Ui.Box(c, new Rect2(size.X / 2 - tw / 2, cy - 16, tw, _bannerSub.Length > 0 ? 112 : 80), new Color(0.055f, 0.059f, 0.078f, 0.82f * a), null, 0, 8);
             Color tc = _bannerTitle.StartsWith('✗') ? Limit : Ui.Txt;
@@ -506,6 +540,53 @@ public sealed class ObjectiveHud
             float tw = Ui.Width(_outcome, 49, Ui.Bold) + 80;
             Ui.Box(c, new Rect2(size.X / 2 - tw / 2, cy - 16, tw, 80), new Color(0.055f, 0.059f, 0.078f, 0.85f), null, 0, 8);
             Centered(c, size.X / 2, cy, _outcome, 49, Ui.Txt, Ui.Bold);
+        }
+    }
+
+    private static void Plate(CanvasItem c, float cx, float y, float w, float h) =>
+        Ui.Box(c, new Rect2(cx - w / 2, y - 6, w, h + 10), new Color(0.04f, 0.045f, 0.06f, 0.55f), null, 0, 8);
+
+    /// <summary>What a fail costs, for the row under the fail chip: the branch reward, or a boss slot's reward by its role.</summary>
+    private static string? LimitConsequence(World w, WaveTypeDef type)
+    {
+        if (w.Run is not RunView rv) return null;
+        string? lost = RewardAtStake(w, rv.WaveIndex) is string rw ? $"lose {rw}" : rv.Role != null ? $"lose the {rv.Role} reward" : null;
+        if (lost == null) return type.HudFailBanner is string fb ? fb : null;
+        return type.HudFailBanner is string extra ? $"{extra} · {lost}" : lost;
+    }
+
+    /// <summary>The objective's goal zones when there are two or more (Hold): one meter each (§11.2).</summary>
+    private static List<ObjectiveZone> ZoneRows(World w)
+    {
+        var zones = new List<ObjectiveZone>();
+        foreach (ObjectiveZone z in w.ObjectiveZones) if (z.Goal) zones.Add(z);
+        if (zones.Count < 2) zones.Clear();
+        return zones;
+    }
+
+    /// <summary>"A ▓▓▓░ ●▲   B ▓░░░ ■": letter, meter, and the shapes of the up players inside each zone.</summary>
+    private static void ZoneRow(CanvasItem c, World w, List<ObjectiveZone> zones, float cx, float y)
+    {
+        const float meterW = 90, slotW = 200;
+        float x = cx - zones.Count * slotW / 2;
+        for (int i = 0; i < zones.Count; i++)
+        {
+            ObjectiveZone z = zones[i];
+            float zx = x + i * slotW;
+            ShadowText(c, new Vector2(zx, y), ((char)('A' + i)).ToString(), 22, Ui.Txt, Ui.Bold);
+            var bar = new Rect2(zx + 22, y + 9, meterW, 8);
+            c.DrawRect(bar, new Color(0, 0, 0, 0.6f));
+            c.DrawRect(new Rect2(bar.Position, new Vector2(meterW * Math.Clamp(z.Fill, 0f, 1f), 8)), Ui.Txt);
+            c.DrawRect(bar, new Color(0.65f, 0.67f, 0.72f), false, 1f);
+            float sx = bar.End.X + 8;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!w.IsActive(p) || w.IsOut(p)) continue;
+                (float px, float py) = w.Position(p);
+                if ((px - z.X) * (px - z.X) + (py - z.Y) * (py - z.Y) > z.Radius * z.Radius) continue;
+                Ui.Draw(c, Ui.Shape(p), new Vector2(sx, y + 3), 18, Ui.PlayerColor(p));
+                sx += 20;
+            }
         }
     }
 

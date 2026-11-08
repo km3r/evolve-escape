@@ -118,7 +118,7 @@ public partial class Main : Node3D
         _objective = Hud.CreateObjective(this);
         _hud.Position = new Vector2(64, 230); // dev text, below the P1 corner panel and its build strip
         _panels = new Ui.WaveHud(this, _view);
-        _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot) };
+        _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _input.Router.IsConnected(slot) };
         // --ui-keyboard: show keyboard glyphs for P1 in the demo (agents' screenshots of the keyboard layout).
         bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
         _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => kbGlyphs && slot == 0 ? Evolve.Core.Input.DeviceId.KeyboardMouse : _input.Router.DeviceInSlot(slot) };
@@ -214,12 +214,15 @@ public partial class Main : Node3D
         if (_mode == Mode.Playing) _input.Poll();
         if (_mode == Mode.Playing && _session?.World.Run == null && RunOver(out _) && RestartPressed())
         {
+            SaveReplay(); // the finished scene's replay, as the results flow does
             _runSeed++;
             StartRun(_input.Router.JoinedCount, Mode.Playing); // a single-wave scene: same players, new seed
         }
+        bool uiPaused = _mode == Mode.Playing && _input.Router.Paused; // a disconnect pause freezes the UI's timers too (§12.4, §15.4)
+        double uiDelta = uiPaused ? 0 : delta;
         if (_results.Visible)
         {
-            Ui.ResultsAction chosen = _results.Update(delta, MenuButtonsFor);
+            Ui.ResultsAction chosen = _results.Update(uiDelta, uiPaused ? _ => default : MenuButtonsFor);
             if (_mode == Mode.Playing) switch (chosen)
             {
                 case Ui.ResultsAction.SameTeam: BackToSelect(sameTeam: true); return;
@@ -249,9 +252,13 @@ public partial class Main : Node3D
         _view.Render(world, (float)(_accumulator / SimConstants.TickSeconds), (float)delta);
         double uploadMs = System.Diagnostics.Stopwatch.GetElapsedTime(r0).TotalMilliseconds;
         _overlay.Update(world);
-        _panels.Update(world, delta);
-        if (_session?.World is World rw && rw.Run != null && !_results.Visible && _panels.Objectives.RunEndShown(rw)) _results.Open(rw);
-        UpdateBreak(delta);
+        _panels.Update(world, uiDelta);
+        if (_session?.World is World rw && rw.Run != null && !_results.Visible && _panels.Objectives.RunEndShown(rw))
+        {
+            _results.BossName = _panels.Objectives.BossName;
+            _results.Open(rw);
+        }
+        UpdateBreak(uiDelta, uiPaused);
         UpdateHud();
         bool breakOpen = _breaks.Visible; // the break panels replace the corner HUD (ui-ux §5.1)
         _hud.Visible = !breakOpen;
@@ -298,7 +305,7 @@ public partial class Main : Node3D
     }
 
     /// <summary>Break panels (M2): joined players act through the session; the scripted demo readies up like a bot.</summary>
-    private void UpdateBreak(double delta)
+    private void UpdateBreak(double delta, bool paused = false)
     {
         if (_session == null) return;
         bool scripted = _uiKeys.Length > 0;
@@ -309,7 +316,7 @@ public partial class Main : Node3D
             foreach (string keys in _uiKeys) // "<player>:<keys>", once per break
                 if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _breaks.Script(who - 1, keys[(at + 1)..]);
         }
-        _breaks.Update(_session.World, delta, MenuButtonsFor, c => _session.Act(c));
+        _breaks.Update(_session.World, delta, paused ? _ => default : MenuButtonsFor, c => _session.Act(c));
     }
 
     /// <summary>Held menu buttons for a slot's device (none in the scripted demo or for an empty slot).</summary>
@@ -340,7 +347,7 @@ public partial class Main : Node3D
     /// <summary>A or Start on any pad, or Enter (edge-triggered).</summary>
     private bool RestartPressed()
     {
-        bool down = Input.IsPhysicalKeyPressed(Key.Enter);
+        bool down = !_input.KeyboardSuppressed && Input.IsPhysicalKeyPressed(Key.Enter); // Enter in the console isn't a restart
         foreach (int pad in Input.GetConnectedJoypads())
             down |= Input.IsJoyButtonPressed(pad, JoyButton.A) || Input.IsJoyButtonPressed(pad, JoyButton.Start);
         bool pressed = down && !_prevRestart;
@@ -439,6 +446,7 @@ public partial class Main : Node3D
         else if (_arenaId != null)
             setup = setup with { Arena = _arenaId };
         _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
+        _panels.Objectives.Reset(); // a new run's HUD starts clean (no banner or results from the last one)
         if (mode == Mode.Demo) _session.Console("god on"); // scripted demo for screenshots: P1 must not die
         foreach (string line in _consoleLines) // --console "<line>" (repeatable): set up a scene for agents
         {
@@ -453,13 +461,17 @@ public partial class Main : Node3D
     /// </summary>
     private void BackToSelect(bool sameTeam)
     {
-        var devices = Enumerable.Range(0, SimConstants.MaxPlayers).Select(_input.Router.DeviceInSlot).Where(d => d != null).Select(d => d!.Value).ToList();
+        // Only connected controllers re-join (a pad that died at results would block the launch, §15.4).
+        var devices = Enumerable.Range(0, SimConstants.MaxPlayers)
+            .Where(s => _input.Router.DeviceInSlot(s) != null && _input.Router.IsConnected(s))
+            .Select(s => _input.Router.DeviceInSlot(s)!.Value).ToList();
         string[] last = _characters;
         SaveReplay();
         _results.Close();
         _session = null;
         _panels.Visible = false;
         _panels.Update(null, 0);
+        _panels.Objectives.Reset();
         _input.Router.EndRun();
         _runSeed++;
         _scriptedBreak = -1;

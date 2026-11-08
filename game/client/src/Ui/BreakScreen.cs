@@ -96,6 +96,7 @@ public sealed partial class BreakScreen
         _wasInBreak = inBreak;
         if (!inBreak) return;
         bool board = BoardShown(w);
+        if (!board && _boardWasShown) foreach (Panel ps in _p) ps.E.Reset(); // the last call's press must not act in the panels
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!w.IsActive(p)) continue;
@@ -106,7 +107,6 @@ public sealed partial class BreakScreen
             else Handle(w, p, s);
         }
         if (board) BoardTick(w);
-        else if (_boardWasShown) foreach (Panel s in _p) s.E.Reset(); // the last call's press must not act in the panels
         _boardWasShown = board;
         _canvas.QueueRedraw();
     }
@@ -611,7 +611,7 @@ public sealed partial class BreakScreen
         else
         {
             x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, "next ", 22, Ui.Txt2);
-            Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, $"WAVE {run.WaveIndex + 2}/{run.WaveCount} · {NextWaveName(w)}", 22, Ui.Txt, Ui.Bold);
+            Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, NextWaveName(w), 22, Ui.Txt, Ui.Bold, r.GetCenter().X - 100 - x); // clear of the ready list
         }
         ReadyList(c, w, new Vector2(r.GetCenter().X - 90, r.Position.Y), r.Size.Y);
         string waiting = Waiting(w);
@@ -625,7 +625,8 @@ public sealed partial class BreakScreen
         RunView run = w.Run!.Value;
         Ui.Text(c, r.Position + new Vector2(16, 14), "NEXT", 22, Ui.Txt2, Ui.Bold);
         if (w.VoteSlot >= 0) Ui.Text(c, r.Position + new Vector2(16, 42), Tally(w), 22, Ui.Txt, Ui.Bold, 564);
-        else Ui.Text(c, r.Position + new Vector2(16, 42), $"WAVE {run.WaveIndex + 2}/{run.WaveCount} · {NextWaveName(w)}", 28, Ui.Txt, Ui.Bold);
+        else Ui.Text(c, r.Position + new Vector2(16, 42), NextWaveName(w), 28, Ui.Txt, Ui.Bold, 564);
+        if (w.SpecialShopOpen) Ui.Text(c, r.Position + new Vector2(16, 248), "★◎ SPECIAL SHOP this break", 22, Ui.Txt, Ui.Bold);
         Ui.Text(c, r.Position + new Vector2(16, 100), "READY", 22, Ui.Txt2, Ui.Bold);
         for (int p = 0; p < 3; p++)
         {
@@ -650,13 +651,16 @@ public sealed partial class BreakScreen
 
     private static string NextWaveName(World w)
     {
+        // One numbering scheme with the HUD (UI review): "W4 · ⬡ HOLD", "♜ BOSS · Lockdown AI", "W5 · your vote".
         RunView run = w.Run!.Value;
         if (run.WaveIndex + 1 >= run.WaveCount) return "";
-        RunSlot next = w.SlotAt(run.WaveIndex + 1);
-        if (next.Role != null) return next.Role.ToUpperInvariant(); // MINI-BOSS, BOSS (M3 biomes)
-        string id = w.WaveIdAt(run.WaveIndex + 1);
-        string word = id[(id.LastIndexOf('-') + 1)..];
-        return next.IsChoice ? $"CHOICE ({word.ToUpperInvariant()})" : word.ToUpperInvariant();
+        int index = run.WaveIndex + 1;
+        RunSlot next = w.SlotAt(index);
+        string label = next.BiomeId != null ? ObjectiveHud.SlotLabel(w, index) : $"WAVE {index + 1}/{run.WaveCount}";
+        if (next.IsChoice) return $"{label} · your vote";
+        CompiledWave cw = w.Content.Wave(w.WaveIdAt(index));
+        if (next.Role != null) return $"♜ {label} · {cw.Def.Display}";
+        return $"{label} · {cw.Type.Icon} {cw.Type.Display.ToUpperInvariant()}";
     }
 
     private static void ReadyList(CanvasItem c, World w, Vector2 pos, float h)
@@ -843,6 +847,7 @@ public sealed partial class BreakScreen
             string badge = i switch
             {
                 0 => w.PendingPicks(p).Count > 0 || w.CurrentOffer(p) != null ? $" ⇧{Math.Max(1, w.PendingPicks(p).Count)}" : " ✓",
+                1 => w.SpecialShopOpen ? " ★" : "", // the Special shop this break (UI review)
                 2 => Crafts(w, p).Count(x => x.Kind is CraftKind.Combine or CraftKind.Fuse) is int k && k > 0 ? $" ⛓{k}" : "",
                 3 => w.IsReady(p) ? " ✓" : "",
                 _ => "",
@@ -1029,7 +1034,7 @@ public sealed partial class BreakScreen
         {
             ItemDef it = w.Content.Item(o.Id);
             CardFrame(c, r, Icon.Item, "ITEM", null, focus, dim, p, Ui.CardItem, !afford);
-            rib = !afford ? $"⊘ need {o.Price - w.Currency(p)}" : it.Unique ? "unique" : "permanent";
+            rib = !afford ? Need(r, o.Price - w.Currency(p)) : it.Unique ? "unique" : "permanent";
             ribStrong = !afford;
             disabled = !afford;
             Name(c, r, it.Display, l, null);
@@ -1045,7 +1050,7 @@ public sealed partial class BreakScreen
             CardFrame(c, r, Ui.ModeIcon(wd.Tags), Ui.ModeWord(wd.Tags), elem, focus, dim, p, Ui.Card, disabled, aimed: wd.Tags.Contains(EngineTags.ModeAimed));
             Name(c, r, wd.Display, l, o.Tier);
             rib = full && twin < 0 ? "⊘ FULL"
-                : !afford ? $"⊘ need {o.Price - w.Currency(p)}"
+                : !afford ? Need(r, o.Price - w.Currency(p))
                 : twin >= 0 ? (small ? "→ T" + (o.Tier + 1) : $"→ combines to T{o.Tier + 1}")
                 : pv.TwinIndex >= 0 ? "twin ×2"
                 : pv.Partners.Any(x => x.OwnedIndex >= 0) ? "⛓ FUSES"
@@ -1099,6 +1104,9 @@ public sealed partial class BreakScreen
         if (element != null) Ui.Element(c, element, new Vector2(r.End.X - 30, r.Position.Y + 7), 22);
         if (focus) Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
     }
+
+    /// <summary>"⊘ need 11", or "⊘ 11" on a narrow card (the 5-card Special shop) so the amount never clips.</summary>
+    private static string Need(Rect2 card, int amount) => card.Size.X < 130 ? $"⊘ {amount}" : $"⊘ need {amount}";
 
     private static void Ribbon(CanvasItem c, Rect2 r, string text, int fs, bool strong)
     {
@@ -1180,7 +1188,7 @@ public sealed partial class BreakScreen
         c.DrawDashedLine(new Vector2(r.Position.X, r.End.Y), r.Position, col, 1, 5);
     }
 
-    private static string ShortName(string display) => display.Replace("Security ", "").Replace("Cryo Mine Layer", "Mine Layer");
+    private static string ShortName(string display) => Ui.ShortName(display);
 
     private string TileName(World w, int p, int i)
     {

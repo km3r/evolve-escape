@@ -1,6 +1,6 @@
 {
   "id": "wave/warden-unit",
-  "display": "Mini-boss: Warden Unit",
+  "display": "Warden Unit",
   "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Mini-boss in the yard: adds 0.4 x r(mini) from the gates; target ~70, soft 100 (shared add ramp, no enrage), hard 150 (withdraw).",
   "type": "wave-type/boss",
   "params": {

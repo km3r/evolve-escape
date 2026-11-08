@@ -327,8 +327,14 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         var sectors = new int[4];
         for (int i = 0; i < 4; i++) { terminals[i] = (int)m[i]; sectors[i] = SectorOf(i, ph); }
         bool open = (int)m[9] == Open;
+        int armed = 0;
+        for (int sec = 0; sec < 4; sec++)
+            for (int i = 0; i < 4; i++)
+                if (terminals[i] == 2 && sectors[i] == sec) { armed++; break; }
+        float total = p.SyncSeconds[Math.Clamp(ctx.PlayersUp, 1, 4) - 1] + m[13];
         var sync = new SyncView(Sectors(ph), Needed(ctx.PlayersUp, ph, (int)m[12]), terminals, sectors,
-                                m[10] >= 0 ? m[10] / SimConstants.TickRate : -1f, open, open ? m[8] / SimConstants.TickRate : 0f, (int)m[12]);
+                                m[10] >= 0 ? m[10] / SimConstants.TickRate : -1f, open, open ? m[8] / SimConstants.TickRate : 0f, (int)m[12],
+                                total, armed);
         return new(ObjectiveStatus.Running, text, -1f, sync);
     }
 }

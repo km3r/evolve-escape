@@ -142,6 +142,7 @@ public sealed class WaveHud
         {
             GasDraw(c, w);
             ObjectiveZonesDraw(c, w);
+            if (w.GasAreas.Count > 0 || w.Doors.Count > 0) Identity(c, w); // the tint recolours bodies: ring + shape on top (§2)
         }
         if (w.Wave != null) Objectives.Paint(c, w); // in a break: only the wave-end banner, before the break panels open
         else if (Objective.Length > 0)
@@ -233,6 +234,30 @@ public sealed class WaveHud
         foreach (Evolve.Core.Simulation.Rect d in w.Doors)
             Area(new Evolve.Core.Encounters.ObjectiveArea(d.MinX, d.MinY, d.MaxX, d.MaxY), new Color(1f, 0.25f, 0.3f, 0.35f), new Color(1f, 0.35f, 0.4f, 0.95f));
         foreach (var a in w.DoorWarnings) Area(a, new Color(0, 0, 0, 0), new Color(1f, 0.85f, 0.2f, 0.95f));
+    }
+
+    /// <summary>Each up player's identity ring and shape, drawn over world tints (gas, doors) so colour + shape survive.</summary>
+    private void Identity(UiCanvas c, World w)
+    {
+        Camera3D cam = _view.Camera;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!w.IsActive(p) || w.IsOut(p)) continue;
+            Vector3 body = _view.PlayerPosition(p);
+            if (cam.IsPositionBehind(body)) continue;
+            Color pc = Ui.PlayerColor(p);
+            const int seg = 24;
+            var ring = new Vector2[seg + 1];
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i * MathF.Tau / seg;
+                ring[i] = c.ToDesign(cam.UnprojectPosition(new Vector3(body.X + MathF.Cos(a) * 0.7f, 0.06f, body.Z + MathF.Sin(a) * 0.7f)));
+            }
+            c.DrawPolyline(ring, new Color(0, 0, 0, 0.7f), 5f, true);
+            c.DrawPolyline(ring, pc, 3f, true);
+            Vector2 head = c.ToDesign(cam.UnprojectPosition(body + new Vector3(0, 1.25f, 0)));
+            Ui.Draw(c, Ui.Shape(p), head - new Vector2(9, 18), 18, pc);
+        }
     }
 
     /// <summary>Objective zones (Hold, M3 Issue 6): a ring on the floor with a fill arc for the meter (ui-ux §11 refines it).</summary>

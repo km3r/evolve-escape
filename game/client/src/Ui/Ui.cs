@@ -48,6 +48,9 @@ public static class Ui
 
     /// <summary>The loaded content (set once at startup): element glyphs and colours, body slots come from its registries.</summary>
     public static ContentSet? Content { get; set; }
+    /// <summary>A weapon's short tile name (break tiles, results). TBD: a <c>short</c> field on weapons (content as data).</summary>
+    public static string ShortName(string display) => display.Replace("Security ", "").Replace("Cryo Mine Layer", "Mine Layer");
+
     public static Icon Shape(int slot) => slot switch { 0 => Icon.Circle, 1 => Icon.Triangle, 2 => Icon.Square, _ => Icon.Diamond };
 
     // ------------------------------------------------------------------ text

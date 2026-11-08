@@ -1151,6 +1151,10 @@ public sealed record BranchRewardDef
     public string Icon { get; init; } = "—";
     /// <summary>What the reward does, for the vote card (≤ 3 short lines).</summary>
     public string? CardText { get; init; }
+    /// <summary>False for "no extra prize" (Normal): the HUD names no reward at stake.</summary>
+    public bool Prize { get; init; } = true;
+    /// <summary>The reward still happens if the wave fails (the Exchange, Q-093): the HUD says so instead of "lost".</summary>
+    public bool KeptOnFail { get; init; }
 }
 
 public sealed record BranchConditionDef

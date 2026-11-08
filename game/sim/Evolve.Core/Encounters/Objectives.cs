@@ -29,7 +29,8 @@ public readonly record struct ObjectiveResult(ObjectiveStatus Status, string Tex
 /// each terminal's state (0 dark, 1 lit, 2 armed this window) and sector, how many sectors must arm, the sync window left
 /// (seconds, −1 when none runs), and whether the core is open (with its time left).
 /// </summary>
-public sealed record SyncView(int Sectors, int Needed, int[] Terminals, int[] TerminalSectors, float WindowLeft, bool CoreOpen, float OpenLeft, int StallDrops);
+public sealed record SyncView(int Sectors, int Needed, int[] Terminals, int[] TerminalSectors, float WindowLeft, bool CoreOpen, float OpenLeft, int StallDrops,
+                              float WindowTotal = 0f, int ArmedSectors = 0);
 
 /// <summary>
 /// A wave type's objective (ADR-0003 §5: <c>IObjectiveType</c>), registered by ID and referenced from
@@ -81,7 +82,7 @@ public sealed class SurviveObjective : ObjectiveType<SurviveParams>
         float left = p.Seconds - ctx.ElapsedSeconds;
         return left <= 0f
             ? new(ObjectiveStatus.Success, "Survived", 1f)
-            : new(ObjectiveStatus.Running, $"SURVIVE  {MathF.Ceiling(left):0}s", Math.Clamp(ctx.ElapsedSeconds / p.Seconds, 0f, 1f));
+            : new(ObjectiveStatus.Running, $"SURVIVE · {(int)MathF.Ceiling(left) / 60}:{(int)MathF.Ceiling(left) % 60:00}", Math.Clamp(ctx.ElapsedSeconds / p.Seconds, 0f, 1f));
     }
 }
 
