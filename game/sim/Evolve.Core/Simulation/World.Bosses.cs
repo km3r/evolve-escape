@@ -18,6 +18,8 @@ public sealed partial class World
 {
     private static bool IsBoss(EnemyDef def) => def.Boss != null;
 
+    private readonly Dictionary<int, float[]> _bossThresholds = [];
+
     /// <summary>The bar for the first living boss, or null.</summary>
     public BossBarView? BossBar
     {
@@ -27,8 +29,12 @@ public sealed partial class World
             {
                 EnemyDef def = _content.EnemyList[e.Def];
                 if (e.Dead || def.Boss is not BossDef b) continue;
-                var thresholds = new List<float>();
-                for (int i = 1; i < b.Phases.Length; i++) thresholds.Add(b.Phases[i].FromHp);
+                if (!_bossThresholds.TryGetValue(e.Def, out float[]? thresholds))
+                {
+                    thresholds = new float[Math.Max(0, b.Phases.Length - 1)];
+                    for (int i = 1; i < b.Phases.Length; i++) thresholds[i - 1] = b.Phases[i].FromHp;
+                    _bossThresholds[e.Def] = thresholds; // derived from content, lookup only (not state)
+                }
                 return new BossBarView(e.Id, def.Display, MathF.Max(0f, e.Hp), e.MaxHp, thresholds, e.BossPhase, e.BreatherTicks > 0,
                                        b.Phases.Length, e.Shelled, e.VulnTicks > 0);
             }

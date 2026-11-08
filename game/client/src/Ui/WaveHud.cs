@@ -217,16 +217,21 @@ public sealed class WaveHud
     }
 
     /// <summary>Escape gas (M3 Issue 8): sealed areas tinted, the next step's band outlined as a warning (ui-ux §11 refines it).</summary>
+    private readonly Vector3[] _quad3 = new Vector3[4];
+    private readonly Vector2[] _quad2 = new Vector2[4], _ring5 = new Vector2[5];
+
     private void GasDraw(UiCanvas c, World w)
     {
         Camera3D cam = _view.Camera;
         void Area(Evolve.Core.Encounters.ObjectiveArea a, Color fill, Color edge)
         {
-            Vector3[] corners = [new(a.MinX, 0.05f, -a.MinY), new(a.MaxX, 0.05f, -a.MinY), new(a.MaxX, 0.05f, -a.MaxY), new(a.MinX, 0.05f, -a.MaxY)];
-            foreach (Vector3 v in corners) if (cam.IsPositionBehind(v)) return;
-            Vector2[] pts = corners.Select(v => c.ToDesign(cam.UnprojectPosition(v))).ToArray();
-            if (fill.A > 0f) c.DrawColoredPolygon(pts, fill);
-            c.DrawPolyline([.. pts, pts[0]], edge, 3f, true);
+            _quad3[0] = new(a.MinX, 0.05f, -a.MinY); _quad3[1] = new(a.MaxX, 0.05f, -a.MinY);
+            _quad3[2] = new(a.MaxX, 0.05f, -a.MaxY); _quad3[3] = new(a.MinX, 0.05f, -a.MaxY);
+            foreach (Vector3 v in _quad3) if (cam.IsPositionBehind(v)) return;
+            for (int i = 0; i < 4; i++) _quad2[i] = _ring5[i] = c.ToDesign(cam.UnprojectPosition(_quad3[i]));
+            _ring5[4] = _ring5[0];
+            if (fill.A > 0f) c.DrawColoredPolygon(_quad2, fill);
+            c.DrawPolyline(_ring5, edge, 3f, true);
         }
         foreach (var a in w.GasAreas) Area(a, new Color(0.35f, 0.9f, 0.3f, 0.28f), new Color(0.45f, 1f, 0.35f, 0.9f));
         foreach (var a in w.GasWarnings) Area(a, new Color(0, 0, 0, 0), new Color(1f, 0.85f, 0.2f, 0.95f));

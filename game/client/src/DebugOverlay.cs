@@ -45,6 +45,7 @@ public sealed class DebugOverlay
         if (key && !_prevKey) _label.Visible = !_label.Visible;
         _prevKey = key;
         world.ProcLog.Enabled = _label.Visible; // the log only records while someone can read it
+        world.ExplainHits = _label.Visible;     // and hit breakdowns are only written for it (perf review)
         _log.Visible = _label.Visible;
         if (!_label.Visible || !world.IsActive(0)) return;
 

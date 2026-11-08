@@ -93,6 +93,7 @@ public static class EconomySim
         });
         if (o.God) session.Console("god all on");
         World w = session.World;
+        w.ExplainHits = false; // nobody reads hit breakdowns in a sweep
         var rows = new List<EconomyRow>();
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         int limit = o.MaxSecondsPerWave * SimConstants.TickRate * content.RunSlotCount(o.Run);

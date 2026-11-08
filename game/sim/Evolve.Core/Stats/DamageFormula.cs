@@ -28,7 +28,8 @@ public readonly record struct HitInput(
     IReadOnlyList<ModifierDef> AttackerModifiers,
     float TargetArmor,
     float CritRoll,
-    float Vulnerability = 0f);
+    float Vulnerability = 0f,
+    bool Explain = true);
 
 /// <summary>
 /// The damage formula, in the fixed order from interactions.md §2. Stats are found by role in the <see cref="StatRegistry"/>.
@@ -56,8 +57,9 @@ public static class DamageFormula
         StatDef? damageStat = stats.ByRole(StatRole.Damage);
         float flat = 0f, increased = damageStat?.Default ?? 0f, more = 1f;
         if (damageStat == null) return (flat, increased, more);
-        foreach (ModifierDef m in mods)
+        for (int mi = 0; mi < mods.Count; mi++) // index loop: no boxed enumerator (perf review)
         {
+            ModifierDef m = mods[mi];
             if (m.Stat != damageStat.Id || !TagFilter.Matches(m.Filter, weaponTags, out float strength)) continue;
             float v = m.Value * strength;
             switch (m.Op)
@@ -84,18 +86,19 @@ public static class DamageFormula
 
         // 2. + flat added damage
         dmg += flat;
-        steps.Add(new DamageStep(2, "+ flat", dmg, Fmt($"+{flat:0.##}")));
+        bool x = hit.Explain;
+        steps.Add(new DamageStep(2, "+ flat", dmg, x ? Fmt($"+{flat:0.##}") : ""));
 
         // 3. × (1 + increased pool), with one family stat
         (float family, StatDef? familyStat) = FamilyBonus(stats, mods, ctx);
-        string familyNote = familyStat == null ? "no family stat" : Fmt($"{familyStat.Display} {family:+0%;-0%;+0%}");
+        string familyNote = !x ? "" : familyStat == null ? "no family stat" : Fmt($"{familyStat.Display} {family:+0%;-0%;+0%}");
         float pool = IncreasedPool(damageStat, increased, family);
         dmg *= 1f + pool;
-        steps.Add(new DamageStep(3, "× increased", dmg, Fmt($"×{1f + pool:0.###} (damage {increased:+0%;-0%;+0%}, {familyNote})")));
+        steps.Add(new DamageStep(3, "× increased", dmg, x ? Fmt($"×{1f + pool:0.###} (damage {increased:+0%;-0%;+0%}, {familyNote})") : ""));
 
         // 4. × each "more" multiplier
         dmg *= more;
-        steps.Add(new DamageStep(4, "× more", dmg, Fmt($"×{more:0.###}")));
+        steps.Add(new DamageStep(4, "× more", dmg, x ? Fmt($"×{more:0.###}") : ""));
 
         // 5. × crit
         StatDef? cc = stats.ByRole(StatRole.CritChance), cm = stats.ByRole(StatRole.CritMultiplier);
@@ -103,17 +106,17 @@ public static class DamageFormula
         float mult = cm != null ? StatEvaluator.Evaluate(cm, mods, ctx).Value : 1f;
         bool crit = hit.CritRoll < chance;
         if (crit) dmg *= mult;
-        steps.Add(new DamageStep(5, "× crit", dmg, Fmt($"{(crit ? $"CRIT ×{mult:0.##}" : "no crit")} (chance {chance:0%})")));
+        steps.Add(new DamageStep(5, "× crit", dmg, x ? Fmt($"{(crit ? $"CRIT ×{mult:0.##}" : "no crit")} (chance {chance:0%})") : ""));
 
         // 6. × target modifiers
         float armor = MathF.Max(0f, hit.TargetArmor);
         float reduction = 1f - ArmorFactor(stats, armor);
         dmg *= (1f - reduction) * (1f + hit.Vulnerability);
-        steps.Add(new DamageStep(6, "× target", dmg, Fmt($"armor {armor:0.#} → −{reduction:0%}; vulnerability ×{1f + hit.Vulnerability:0.##}")));
+        steps.Add(new DamageStep(6, "× target", dmg, x ? Fmt($"armor {armor:0.#} → −{reduction:0%}; vulnerability ×{1f + hit.Vulnerability:0.##}") : ""));
 
         // 7. clamp
         dmg = MathF.Max(stats.DamageRules.MinDamage, dmg);
-        steps.Add(new DamageStep(7, "clamp", dmg, Fmt($"min {stats.DamageRules.MinDamage:0.##}")));
+        steps.Add(new DamageStep(7, "clamp", dmg, x ? Fmt($"min {stats.DamageRules.MinDamage:0.##}") : ""));
 
         return new DamageResult(dmg, crit, steps);
     }

@@ -56,9 +56,15 @@ public sealed partial class World
     /// <summary>Apply a new set of closed doors: flow field cells, then push every body out of a door that rose.</summary>
     private void ApplyDoors(IReadOnlyList<ObjectiveArea> closed)
     {
+        if (closed.Count == _doorsApplied.Count)
+        {
+            bool same = true;
+            for (int i = 0; i < closed.Count && same; i++)
+                same = _doorsApplied.Contains(new Rect(closed[i].MinX, closed[i].MinY, closed[i].MaxX, closed[i].MaxY, false));
+            if (same) return; // unchanged: no allocation on the common tick
+        }
         var next = new List<Rect>();
         foreach (ObjectiveArea a in closed) next.Add(new Rect(a.MinX, a.MinY, a.MaxX, a.MaxY, false));
-        if (next.Count == _doorsApplied.Count && next.TrueForAll(_doorsApplied.Contains)) return;
         foreach (Rect r in _doorsApplied) _flow.SetDynamic(r, false);
         foreach (Rect r in next) _flow.SetDynamic(r, true);
         _enemyFlow = _objFlow = null; // the bots' fields rebuild with the new doors

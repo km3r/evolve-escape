@@ -207,7 +207,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
                     if (m[i] == 1 && !w.IsUp((int)m[4 + i])) { m[i] = 2; m[4 + i] = -1; } // broken = armed
                 int needed = Needed(up, phase, (int)m[12]);
                 int armedSectors = 0, armedAny = 0;
-                var seen = new bool[4];
+                Span<bool> seen = stackalloc bool[4];
                 for (int i = 0; i < 4; i++)
                     if (m[i] == 2)
                     {

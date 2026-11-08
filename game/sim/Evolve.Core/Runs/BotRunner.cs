@@ -164,6 +164,7 @@ public static class BotRunner
             BeforeStep = o.BeforeStep == null ? null : tick => o.BeforeStep(seed, tick),
         });
         World w = session.World;
+        w.ExplainHits = false; // nobody reads hit breakdowns in a sweep
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         var times = new List<double>(o.MaxSeconds * SimConstants.TickRate);
         int kills = 0, deaths = 0, cleared = 0;

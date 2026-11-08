@@ -20,8 +20,9 @@ public static class StatEvaluator
         float flat = 0f, increased = 0f, more = 1f, diminishing = 1f, max = stat.Default;
         float? set = null;
 
-        foreach (ModifierDef m in modifiers)
+        for (int mi = 0; mi < modifiers.Count; mi++) // index loop: no boxed enumerator (perf review)
         {
+            ModifierDef m = modifiers[mi];
             if (m.Stat != stat.Id) continue;
             if (!TagFilter.Matches(m.Filter, context, out float strength)) continue;
             float v = m.Value * strength;

@@ -125,6 +125,21 @@ public class ReviewFixTests
     }
 
     [Fact]
+    public void HitExplanations_DontChangeTheSim()
+    {
+        ulong Run(bool explain)
+        {
+            RunSession s = Biome1(2);
+            s.World.ExplainHits = explain;
+            s.Console("god all on");
+            var cmds = new PlayerCommand[SimConstants.MaxPlayers];
+            for (int t = 0; t < Seconds(30f); t++) { Bots.BotInput.Fill(s.World, cmds); s.Step(cmds); }
+            return s.World.ComputeHash();
+        }
+        Assert.Equal(Run(true), Run(false));
+    }
+
+    [Fact]
     public void ReviewFixes_ReplayBitForBit()
     {
         RunSession s = Biome1(2);

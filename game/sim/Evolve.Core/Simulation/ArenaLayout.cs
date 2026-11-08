@@ -25,6 +25,7 @@ public sealed class ArenaLayout
         Width = width;
         Depth = depth;
         Obstacles = obstacles;
+        _obs = obstacles;
         PlayerSpawns = spawns;
     }
 
@@ -35,6 +36,9 @@ public sealed class ArenaLayout
     public float HalfWidth => Width * 0.5f;
     public float HalfDepth => Depth * 0.5f;
     public IReadOnlyList<Rect> Obstacles { get; }
+
+    /// <summary>The same obstacles as an array: the per-shot checks loop it without allocating (perf review).</summary>
+    private readonly Rect[] _obs;
     public IReadOnlyList<(float X, float Y)> PlayerSpawns { get; }
 
     private readonly List<Rect> _doors = [];
@@ -81,7 +85,7 @@ public sealed class ArenaLayout
     /// <summary>True if a point is inside any obstacle (grown by <paramref name="pad"/>).</summary>
     public bool Blocked(float x, float y, float pad = 0f)
     {
-        foreach (Rect r in Obstacles)
+        foreach (Rect r in _obs)
             if (r.Contains(x, y, pad)) return true;
         foreach (Rect r in _doors)
             if (r.Contains(x, y, pad)) return true;
@@ -92,7 +96,7 @@ public sealed class ArenaLayout
     public bool StopsShot(float x, float y)
     {
         if (!InBounds(x, y)) return true;
-        foreach (Rect r in Obstacles)
+        foreach (Rect r in _obs)
             if (r.BlocksShots && r.Contains(x, y)) return true;
         return false;
     }
@@ -101,7 +105,7 @@ public sealed class ArenaLayout
     public bool ShotClear(float x0, float y0, float x1, float y1)
     {
         float dx = x1 - x0, dy = y1 - y0;
-        foreach (Rect r in Obstacles)
+        foreach (Rect r in _obs)
         {
             if (!r.BlocksShots) continue;
             // Slab test of the segment against the rectangle.

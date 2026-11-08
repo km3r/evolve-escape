@@ -530,19 +530,28 @@ public sealed partial class World
     /// </summary>
     public (float X, float Y) PathToNearestObjectiveTarget(float x, float y)
     {
-        var points = new List<(float X, float Y)>();
+        bool any = false;
         foreach (EnemyState e in _enemies)
-            if (!e.Dead && !e.Shelled && _content.EnemyList[e.Def].ObjectiveTarget) points.Add((e.X, e.Y));
-        if (points.Count == 0) return (0f, 0f);
+            if (!e.Dead && !e.Shelled && _content.EnemyList[e.Def].ObjectiveTarget) { any = true; break; }
+        if (!any) return (0f, 0f);
         int bucket = Tick / FlowRebuildTicks;
         if (_objFlow == null || _objFlowTick != bucket)
         {
+            var points = new List<(float X, float Y)>(); // only on a rebuild (every few ticks)
+            foreach (EnemyState e in _enemies)
+                if (!e.Dead && !e.Shelled && _content.EnemyList[e.Def].ObjectiveTarget) points.Add((e.X, e.Y));
             _objFlow ??= new FlowField(_arena, clearance: PlayerRadius * 0.8f);
             _objFlow.Build(points.ToArray());
             _objFlowTick = bucket;
         }
         return _objFlow.Direction(x, y);
     }
+
+    /// <summary>
+    /// Write the text of each hit's damage breakdown (the F3 overlay, proc logs, tests). Off in play: the numbers are
+    /// identical, only the per-hit strings are skipped (perf review). Not sim state.
+    /// </summary>
+    public bool ExplainHits { get; set; } = true;
 
     /// <summary>Test switch: resolve projectile hits by checking every enemy instead of the grid. Same results, slower.</summary>
     public bool BruteForceCollisions { get; set; }
@@ -1998,7 +2007,8 @@ public sealed partial class World
         if (e.Dead) return 0f;
         WeaponDef weapon = _content.WeaponList[weaponIndex];
         DamageResult hit = DamageFormula.Resolve(_content.Stats, new HitInput(
-            weapon.Stats.Damage * damageScale, EffectiveTags(owner, weaponIndex), _modifiers[owner], EffectiveArmor(e), Rng.System(RngSystem.Combat).NextFloat(), Vulnerability(e)));
+            weapon.Stats.Damage * damageScale, EffectiveTags(owner, weaponIndex), _modifiers[owner], EffectiveArmor(e), Rng.System(RngSystem.Combat).NextFloat(), Vulnerability(e),
+            ExplainHits));
         _lastHit[owner] = hit;
         _lastHitWeapon[owner] = weaponIndex;
 
@@ -2016,7 +2026,7 @@ public sealed partial class World
         if (toHp < hit.Final)
         {
             // Step 8 (shield-projector spec): the bubble absorbs after the clamp; the breakdown shows it.
-            hit = hit with { Final = toHp, Steps = [.. hit.Steps, new DamageStep(8, "shield", toHp, Fmt($"bubble absorbed {hit.Final - toHp:0.##}"))] };
+            hit = hit with { Final = toHp, Steps = [.. hit.Steps, new DamageStep(8, "shield", toHp, ExplainHits ? Fmt($"bubble absorbed {hit.Final - toHp:0.##}") : "")] };
             _lastHit[owner] = hit;
         }
         e.Hp -= toHp;
@@ -3257,8 +3267,9 @@ public sealed partial class World
         private bool SharesBehaviour(in EnemyState o)
         {
             if (_behaviour == null) return false;
-            foreach (Enemies.CompiledBehaviour b in world._content.EnemyBehaviours(o.Def))
-                if (ReferenceEquals(b.Behaviour, _behaviour)) return true;
+            IReadOnlyList<Enemies.CompiledBehaviour> list = world._content.EnemyBehaviours(o.Def);
+            for (int i = 0; i < list.Count; i++) // an index loop: no boxed enumerator per ally checked (perf review)
+                if (ReferenceEquals(list[i].Behaviour, _behaviour)) return true;
             return false;
         }
 
