@@ -107,6 +107,27 @@ public class RunFixtureTests
     }
 
     [Fact]
+    public void TheSpecialShop_AlwaysOffersAnUncommonItem_WhenItOffersItems()
+    {
+        int shopsWithItems = 0;
+        for (ulong seed = 1; seed <= 30; seed++)
+        {
+            var s = new RunSession(Content.Value, new WorldSetup { PlayerCount = 1, Run = "run/fixture", Seed = seed, PlayerWeapons = ["weapon/security-smg"] });
+            s.Console("god all on");
+            s.Console("wave win");
+            s.Act(new BreakCommand(0, "action/vote", Index: 0));
+            ReadyAndStep(s);
+            s.Console("wave win");
+            Assert.True(s.World.SpecialShopOpen);
+            var items = s.World.ShopOffers(0).ToArray().Where(o => o is ShopOffer { Kind: ShopOfferKind.Item }).Select(o => Content.Value.Item(o!.Value.Id)).ToList();
+            if (items.Count == 0) continue;
+            shopsWithItems++;
+            Assert.Contains(items, it => it.Rarity >= 2);
+        }
+        Assert.True(shopsWithItems > 0);
+    }
+
+    [Fact]
     public void TheFixtureRun_ReplaysBitForBit()
     {
         RunSession s = Run();

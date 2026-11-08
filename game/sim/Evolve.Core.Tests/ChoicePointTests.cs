@@ -151,6 +151,23 @@ public class ChoicePointTests
     }
 
     [Fact]
+    public void BonusItemCards_AlwaysIncludeAnUncommonOrBetter()
+    {
+        for (ulong seed = 1; seed <= 25; seed++)
+        {
+            RunSession s = AtFirstChoice(1, seed);
+            s.Act(new BreakCommand(0, "action/vote", Index: 0)); // Hunt + Bonus item
+            ReadyAll(s);
+            Win(s);
+            for (int guard = 0; guard < 10 && s.World.CurrentOffer(0) is PickOffer o && o.Kind != PickKind.Item; guard++)
+                s.Act(new BreakCommand(0, "action/pick", Index: 0));
+            PickOffer offer = s.World.CurrentOffer(0)!;
+            Assert.Equal(PickKind.Item, offer.Kind);
+            Assert.Contains(offer.Cards, c => TestContent.Base.Item(c.Id).Rarity >= 2);
+        }
+    }
+
+    [Fact]
     public void ExtraXp_GrantsAShareOfTheNextLevel()
     {
         RunSession s = AtFirstChoice();

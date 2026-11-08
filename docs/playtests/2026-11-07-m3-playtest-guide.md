@@ -38,11 +38,13 @@ About 45–60 min, solo (2P if a second pad is handy). The goal is the **run**: 
 Use **[the M3 playtest checklist](../qa/test-plans/m3-run-structure.md#m3-playtest-checklist-issue-18-by-hand-in-the-exported-build)** and its **deferred M2 checklist** right under it. Note your biome time from the results screen (target ~11.7 min including breaks).
 
 ## 5. Known gaps (don't report these)
-- Greybox everything; no attack audio or VFX beyond telegraphs; boss pillars and Escape crates don't break.
-- The wave intro doesn't show the first-time "how to" line; no build-details modal on results; no tie-sweep animation.
-- Hunt targets pay no extra reward; Hold doesn't send more enemies at the empty zone; the Lockdown AI's adds come from all four vents, not only occupied sectors.
+- Greybox everything; no attack audio or VFX beyond telegraphs.
+- The Warden pays no clear reward yet (Q-103).
+- No tie-sweep animation on the vote; the wave intro says "tie · random".
 - 2P+ revives arrive in M5 (out players return at wave end).
-- Bot sweep says the **hardened Lockdown** is the hardest W5 at 1P (fails ~40% for bots): tell us if it felt unfair.
+- Bot sweep says the **hardened Lockdown** is the hardest W5 at 1P (fails ~40–50% for bots): tell us if it felt unfair.
+
+New since the first export (2026-11-08): the wave intro and first-time "how to" lines, breakable pillars (Warden yard) and crates (Escape), Hunt targets pay a reward, a fixed camera in boss fights, results Build details (Y / Tab).
 
 ## 6. After
 Keep `%APPDATA%\Godot\app_userdata\Evolve\replays\last.replay.json` (the pre-export one is backed up as `last.replay.pre-m3-export.json`). Paste your notes into `/playtest-debrief`.

@@ -321,6 +321,8 @@ public sealed record ItemDef
 {
     public required string Id { get; init; }
     public required string Display { get; init; }
+    /// <summary>1 common · 2 uncommon · 3 rare (branch-rewards.md: Bonus item weights, the Special shop's rare stock).</summary>
+    public int Rarity { get; init; } = 1;
     public string Description { get; init; } = "";
     public string[] Tags { get; init; } = [];
     public int Price { get; init; }
@@ -1015,6 +1017,10 @@ public sealed record SpecialShopDef
     public bool RecipeCard { get; init; } = true;
     /// <summary>Added to the fusion-fee discount (0.4 = −40%); the fee still floors at 25%.</summary>
     public float FusionFeeDiscount { get; init; } = 0.4f;
+    /// <summary>Rarity-3 items roll this many times as often (branch-rewards.md §1.5: ×2).</summary>
+    public float ItemRarity3Mult { get; init; } = 2f;
+    /// <summary>If any item card is on offer, at least one has this rarity or higher (0 = no rule).</summary>
+    public int MinItemRarity { get; init; } = 2;
 }
 
 public sealed record ShopTierOddsDef

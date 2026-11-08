@@ -17,22 +17,16 @@ Fixed 2026-11-06: BUG-0006 (second wind charge on a winning tick), BUG-0003 (nud
 - Lockdown AI at 1P runs long (bot median 147 s vs ~125 s target). Non-god solo bots still die in W1.
 
 ## Not built yet in M3 (don't report as bugs)
-From `docs/plan/issues/m3-run-structure.md` ("Left" / "Not built") and the playtest guide §5.
+From `docs/plan/issues/m3-run-structure.md`. Updated 2026-11-08 after the M3 finishing pass (main session).
 | Area | Missing |
 |---|---|
-| Look and sound | greybox everything; no attack audio or VFX beyond telegraphs; world dims instead of desaturating on a solo down |
-| Arenas | Warden yard pillars and Escape crates don't break |
-| Hunt | targets pay no extra reward |
-| Hold | no extra enemies at an unfilled zone (vents ×2) |
-| Lockdown | no spawn bursts every ~2.5 s |
-| Escape | alive cap isn't scaled by the open-area share |
-| Warden Unit | no clear reward (QA G04 undecided); bots don't dash its beam |
-| Lockdown AI | adds come from all four vents, not only occupied sectors; the live floor doesn't hurt adds |
-| Special shop | item rarity weighting (needs an item `rarity` field) |
+| Look and sound | greybox everything; no attack audio or VFX beyond telegraphs |
+| Warden Unit | no clear reward yet (Q-103 waits on the user) |
 | Branches | Exchange is a stub (M5); the Hunt + Exchange branch only shows at 2P+ |
-| UI | no first-time "how to" line in the wave intro; no build-details modal on results; no tie-sweep animation |
+| Items | rarity comes from price bands (≤ 25 common, ≤ 55 uncommon, rare above): an assumption for the balance pass |
+| UI | no tie-sweep animation (the intro says "tie · random"); 5-card Special shop names are 18 px at 3–4P (a layout is proposed in ui-ux review notes) |
 | Co-op | 2P+ marker revives and revive-across-doors arrive in M5 (out players return at wave end) |
-| Tooling | runner has no `--bot-vote` policies or `--force-branch` (bots rotate branches by seed); no stall detector beyond the tick cap |
+| Tooling | runner has no `--force-branch` (bots rotate branches by seed); no stall detector beyond the tick cap |
 | Out of M3 | wave modifiers, Easy/Hard, research data (results show a placeholder), Biomes 2–3 |
 
 ## Not built yet in M2 (don't report as bugs)

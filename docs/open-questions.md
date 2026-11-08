@@ -1,6 +1,6 @@
 # Open questions (decision queue)
 
-Owner: game-director · Last updated: 2026-11-07
+Owner: game-director · Last updated: 2026-11-08
 
 Decisions that need the user. Agents add entries here instead of deciding big things themselves. **Bold** items block the most work.
 
@@ -8,6 +8,7 @@ Decisions that need the user. Agents add entries here instead of deciding big th
 | ID | Question | Blocks | Recommendation | Status |
 |---|---|---|---|---|
 | **Q-073** | **Generated model textures vs. palette swatches.** `docs/art/pipeline.md` §2 says to discard generated textures and UV faces to palette swatches; the user now wants AI textures for models. Options: (a) keep generated textures (snapped to the master palette, at class-sized resolution); (b) palette swatches only (AI textures only for concept/reference); (c) per class: generated textures for big organic hero pieces (characters, bosses, backgrounds), swatches for crowds, weapons and kit | art-director's style guide; assetgen recipes | **(c)**: crowds and kit stay cheap and consistent, hero pieces get detail. Needs the golden set to judge | Open (added 2026-11-03) |
+| **Q-103** | **What clearing a boss pays** (QA G04): no doc defines the mini-boss or biome-boss clear reward, yet a withdraw "loses" it and the HUD says so. Options: (a) a fixed currency grant per player, like Extra money at that wave (~32 at the Warden, ~45 at the Lockdown AI); (b) a free item pick (3 cards, at least one uncommon), like Bonus item; (c) mini-boss: an item pick; biome boss: nothing extra in M3 (the run ends there) and research data from M4 | Boss balance; the withdraw banner's "reward lost" line; M4 research data | **(c)**: the mid-biome item pick shapes the boss build, and the biome boss's reward belongs with M4's meta (systems-designer and balance-analyst size it) | Open (added 2026-11-08) |
 
 Smaller numbers (tax rates, channel times, dash distances, prices) are not user questions. The owning agent proposes them and the balance-analyst tunes them.
 

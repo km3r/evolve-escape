@@ -88,7 +88,7 @@ public sealed partial class World
         _offer[slot] = front.Kind switch
         {
             PickKind.Stat => new PickOffer(PickKind.Stat, front.Level, RollStatCards(slot, front.Level)),
-            PickKind.Item => new PickOffer(PickKind.Item, front.Level, RollItemCards(slot, front.Level)),
+            PickKind.Item => new PickOffer(PickKind.Item, front.Level, RollItemCards(slot, front.Level, front.RarityWeights, front.MinRarity)),
             _ => new PickOffer(PickKind.Mutation, front.Level, RollMutationCards(slot)),
         };
         if (_offer[slot] is { Kind: PickKind.Item, Cards.Count: 0 })

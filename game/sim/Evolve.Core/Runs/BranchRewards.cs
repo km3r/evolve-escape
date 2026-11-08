@@ -15,7 +15,7 @@ public interface IRewardContext
     /// <summary>XP from the player's level to the next.</summary>
     float XpToNext(int slot);
     /// <summary>Queue a free item pick of <paramref name="cards"/> cards after the level-up picks (step 6).</summary>
-    void QueueItemPick(int slot, int cards);
+    void QueueItemPick(int slot, int cards, int[] rarityWeights, int minRarity);
     /// <summary>This break uses a named shop rule block (<c>specialShop</c>, Issue 10). Unknown names are ignored.</summary>
     void SetBreakShopRules(string rules);
     void Log(string text);
@@ -121,6 +121,10 @@ public sealed class GrantXpReward : BranchReward<GrantXpRewardParams>
 public sealed record ItemPickRewardParams
 {
     public int Cards { get; init; } = 3;
+    /// <summary>Card weights by item rarity 1 / 2 / 3 (branch-rewards.md §1.4: 40 / 45 / 15). Empty = equal.</summary>
+    public int[] RarityWeights { get; init; } = [];
+    /// <summary>At least one card of this rarity or higher (0 = no rule).</summary>
+    public int MinRarityCard { get; init; }
 }
 
 /// <summary><c>reward/item-pick</c>: Bonus item, a free pick of a few item cards after the level-ups (§1.4).</summary>
@@ -131,12 +135,13 @@ public sealed class ItemPickReward : BranchReward<ItemPickRewardParams>
     protected override void Validate(ItemPickRewardParams p, ParamValidation v)
     {
         if (p.Cards is < 1 or > 5) v.Error("cards", "must be 1-5");
+        if (p.RarityWeights.Length is not (0 or 3) || Array.Exists(p.RarityWeights, x => x < 0)) v.Error("rarityWeights", "3 weights >= 0 (rarity 1-3), or none");
     }
 
     protected override void Pay(ItemPickRewardParams p, IRewardContext c)
     {
         for (int s = 0; s < Simulation.SimConstants.MaxPlayers; s++)
-            if (c.Gets(s)) c.QueueItemPick(s, p.Cards);
+            if (c.Gets(s)) c.QueueItemPick(s, p.Cards, p.RarityWeights, p.MinRarityCard);
     }
 }
 

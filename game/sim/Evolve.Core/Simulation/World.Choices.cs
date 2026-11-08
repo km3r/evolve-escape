@@ -162,26 +162,49 @@ public sealed partial class World
         public void GrantCurrency(int slot, int amount) { if (Gets(slot) && amount > 0) world.AddCurrency(slot, amount); }
         public void GrantXp(int slot, float xp) { if (Gets(slot)) world.GiveXp(slot, xp); }
         public float XpToNext(int slot) => world.XpToNext(slot);
-        public void QueueItemPick(int slot, int cards) { if (Gets(slot)) world._picks[slot].Add(new PendingPick(cards, PickKind.Item)); }
+        public void QueueItemPick(int slot, int cards, int[] rarityWeights, int minRarity)
+        {
+            if (Gets(slot)) world._picks[slot].Add(new PendingPick(cards, PickKind.Item, rarityWeights, minRarity));
+        }
         public void SetBreakShopRules(string rules) => world._breakShopRules = rules;
         public void Log(string text) { if (world.ProcLog.Enabled) world.ProcLog.Add(world.Tick, 0, "branch reward: " + text); }
     }
 
     /// <summary>Bonus item cards (branch-rewards.md §1.4): distinct stocked items the player doesn't hold as unique, on the
-    /// player's own stream. M3: no rarity weights yet (items have no rarity field; Issue 17).</summary>
-    private List<PickCard> RollItemCards(int slot, int count)
+    /// player's own stream, weighted by rarity, with at least one card of the minimum rarity when the pool has one.</summary>
+    private List<PickCard> RollItemCards(int slot, int count, int[]? rarityWeights = null, int minRarity = 0)
     {
         var pool = new List<ItemDef>();
         foreach (ItemDef item in _content.ItemList)
             if (item.Price > 0 && !(item.Unique && _ownedItems[slot].Contains(item.Id))) pool.Add(item);
         ref Pcg32 rng = ref Rng.Player(slot);
-        var cards = new List<PickCard>();
+        var picked = new List<ItemDef>();
         for (int c = 0; c < count && pool.Count > 0; c++)
         {
-            int i = rng.NextInt(pool.Count);
-            cards.Add(new PickCard(pool[i].Id, 1, 0f, ModifierOp.Flat));
+            int i = WeightedItem(pool, ref rng, it => rarityWeights is { Length: 3 } wts ? wts[Math.Clamp(it.Rarity, 1, 3) - 1] : 1f);
+            picked.Add(pool[i]);
             pool.RemoveAt(i);
         }
-        return cards;
+        if (minRarity > 0 && picked.Count > 0 && !picked.Exists(it => it.Rarity >= minRarity))
+        {
+            var better = pool.FindAll(it => it.Rarity >= minRarity);
+            if (better.Count > 0) picked[^1] = better[rng.NextInt(better.Count)]; // the guaranteed card replaces the last roll
+        }
+        return picked.ConvertAll(it => new PickCard(it.Id, 1, 0f, ModifierOp.Flat));
+    }
+
+    /// <summary>An index into <paramref name="pool"/> drawn by weight (all weights 0 → uniform).</summary>
+    private static int WeightedItem(List<ItemDef> pool, ref Pcg32 rng, Func<ItemDef, float> weight)
+    {
+        float total = 0f;
+        foreach (ItemDef it in pool) total += MathF.Max(0f, weight(it));
+        if (total <= 0f) return rng.NextInt(pool.Count);
+        float r = rng.NextFloat() * total;
+        for (int i = 0; i < pool.Count; i++)
+        {
+            r -= MathF.Max(0f, weight(pool[i]));
+            if (r < 0f) return i;
+        }
+        return pool.Count - 1;
     }
 }

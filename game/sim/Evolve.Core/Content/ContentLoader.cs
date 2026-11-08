@@ -901,6 +901,7 @@ public static class ContentLoader
     {
         ValidateTags(item.Tags, file, tags, report);
         if (item.Price < 0) report.Error(file, "price", "must be >= 0");
+        if (item.Rarity is < 1 or > 3) report.Error(file, "rarity", "must be 1-3");
         ValidateModifiers(item.Modifiers, "modifiers", file, tags, stats, report);
         ValidateCountModifiers(item.CountModifiers, file, stats, report);
     }

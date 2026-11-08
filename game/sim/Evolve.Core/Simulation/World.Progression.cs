@@ -10,7 +10,7 @@ namespace Evolve.Core.Simulation;
 public enum PickKind { Stat, Mutation, Item }
 
 /// <summary>A pick earned by a level-up and not taken yet; picks carry over between breaks, in level order.</summary>
-public readonly record struct PendingPick(int Level, PickKind Kind);
+public readonly record struct PendingPick(int Level, PickKind Kind, int[]? RarityWeights = null, int MinRarity = 0);
 
 /// <summary>A currency drop on the floor (M2 Issue 3). Whoever touches it gets it; the magnet pulls only toward the nearest player.</summary>
 public struct PickupState

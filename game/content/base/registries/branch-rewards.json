@@ -59,7 +59,13 @@
       "display": "Bonus item",
       "logic": "reward/item-pick",
       "params": {
-        "cards": 3
+        "cards": 3,
+        "rarityWeights": [
+          40,
+          45,
+          15
+        ],
+        "minRarityCard": 2
       },
       "icon": "▣",
       "cardText": "Pick one of 3 items after this wave"

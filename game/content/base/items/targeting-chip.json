@@ -16,5 +16,6 @@
       }
     }
   ],
-  "notes": "M0 test item, kept for tests and the console; not in the M2 item specs, so price 0 keeps it out of the shop."
+  "notes": "M0 test item, kept for tests and the console; not in the M2 item specs, so price 0 keeps it out of the shop.",
+  "rarity": 1
 }

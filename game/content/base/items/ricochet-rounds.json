@@ -27,5 +27,6 @@
       ]
     }
   ],
-  "notes": "Spec: docs/design/content/items/ricochet-rounds.md (Approved 2026-11-05)."
+  "notes": "Spec: docs/design/content/items/ricochet-rounds.md (Approved 2026-11-05).",
+  "rarity": 3
 }

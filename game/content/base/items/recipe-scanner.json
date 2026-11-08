@@ -13,5 +13,6 @@
   ],
   "unique": true,
   "revealsRecipes": true,
-  "notes": "Spec: docs/design/content/items/recipe-scanner.md (Approved 2026-11-05)."
+  "notes": "Spec: docs/design/content/items/recipe-scanner.md (Approved 2026-11-05).",
+  "rarity": 2
 }

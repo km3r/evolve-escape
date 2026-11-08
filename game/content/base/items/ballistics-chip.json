@@ -11,5 +11,6 @@
       "value": 0.1
     }
   ],
-  "notes": "Spec: docs/design/content/items/ballistics-chip.md (Approved 2026-11-05)."
+  "notes": "Spec: docs/design/content/items/ballistics-chip.md (Approved 2026-11-05).",
+  "rarity": 1
 }

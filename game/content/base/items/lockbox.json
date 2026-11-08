@@ -17,5 +17,6 @@
       ]
     }
   ],
-  "notes": "Spec: docs/design/content/items/lockbox.md (Approved 2026-11-05)."
+  "notes": "Spec: docs/design/content/items/lockbox.md (Approved 2026-11-05).",
+  "rarity": 2
 }

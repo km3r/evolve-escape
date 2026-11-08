@@ -164,7 +164,9 @@ public sealed partial class World
             bool item = items.Count > 0 && (weapons.Count == 0 || rng.NextFloat() < rules.ItemChance);
             if (item)
             {
-                ItemDef it = items[rng.NextInt(items.Count)];
+                ItemDef it = SpecialShopOpen
+                    ? items[WeightedItem(items, ref rng, x => x.Rarity >= 3 ? rules.SpecialShop.ItemRarity3Mult : 1f)] // rare stock
+                    : items[rng.NextInt(items.Count)];
                 items.Remove(it);
                 _shop[slot][i] = new ShopOffer(ShopOfferKind.Item, it.Id, 0, Inflate(it.Price), false);
             }
@@ -176,6 +178,26 @@ public sealed partial class World
                 _shop[slot][i] = new ShopOffer(ShopOfferKind.Weapon, wd.Id, tier, WeaponPrice(tier), false);
             }
             else _shop[slot][i] = null;
+        }
+        if (SpecialShopOpen && rules.SpecialShop.MinItemRarity > 0)
+        {
+            // If items are on offer, at least one is uncommon or better (branch-rewards.md §1.5).
+            bool anyItem = false, good = false;
+            int lowest = -1;
+            for (int i = 0; i < OfferCount; i++)
+                if (_shop[slot][i] is ShopOffer { Kind: ShopOfferKind.Item } so)
+                {
+                    anyItem = true;
+                    int r = _content.Item(so.Id).Rarity;
+                    if (r >= rules.SpecialShop.MinItemRarity) good = true;
+                    else if (!so.Locked) lowest = i;
+                }
+            var better = items.FindAll(x => x.Rarity >= rules.SpecialShop.MinItemRarity);
+            if (anyItem && !good && lowest >= 0 && better.Count > 0)
+            {
+                ItemDef up = better[rng.NextInt(better.Count)];
+                _shop[slot][lowest] = new ShopOffer(ShopOfferKind.Item, up.Id, 0, Inflate(up.Price), false);
+            }
         }
         if (SpecialShopOpen && rules.SpecialShop.RecipeCard) PlaceRecipeCard(slot, ref rng, odds);
         // Early shops always offer a weapon (C10): if none rolled, the last unlocked item card becomes one.
