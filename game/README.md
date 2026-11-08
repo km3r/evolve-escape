@@ -30,7 +30,10 @@ dotnet run --project game/tools/Evolve.Runner -c Release -- economy --players 1 
 dotnet build game/client/Evolve.Client.csproj                                 # client C# build
 & $godot --headless --path game/client --import                               # first run / after adding assets
 & $godot --headless --path game/client -- --selftest                          # engine smoke test (exit 0 = pass)
-& $godot --path game/client                                                   # character select: A / Enter joins, A readies, the run starts 3 s after all are ready
+& $godot --path game/client                                                   # main menu (ui-ux §18): PLAY → character select (A / Enter joins, A readies, the run starts 3 s after all are ready), HELP, SETTINGS, QUIT (hold A)
+& $godot --path game/client -- --skip-menu                                    # straight to character select (agents; --fake-pads / --select-keys skip the menu too)
+& $godot --path game/client -- --menu-keys "down down A down" --screenshot m.png --quit   # scripted menu presses (keys as --ui-keys); settings aren't saved unless --profile
+& $godot --path game/client -- --profile <file>                              # a scratch profile (settings, discoveries) instead of the player's own
 & $godot --path game/client -- --demo --overlay --item item/ballistics-chip   # scripted P1, F3 overlay (stats, damage breakdown, proc log), test item
 & $godot --path game/client -- --demo --weapon weapon/flare-pistol --weapon weapon/security-smg   # P1's loadout (repeat --weapon, up to 4)
 & $godot --path game/client -- --demo --character character/bulwark --overlay   # P1 plays a character (in joined play it overrides P1's pick)
@@ -54,6 +57,7 @@ pwsh game/tools/bench.ps1 -Smoke                                              # 
 - Content is found next to the exe (exported builds) or in `game/content/` (editor runs, runner), unless `--content` is given.
 - Invalid content: dev builds show the error list and don't start (headless: exit 2); release builds load the last valid content (cached after every good load) and log why.
 - Aimed weapons: right stick aims (full rate along the stick); let go and they keep the last direction for a 12-tick grace, RT holds it (focus), then they auto-fire at the nearest enemy at 45% rate (fallback). Mouse aims only while the left button is held. Numbers: `content/base/registries/combat.json`.
+- Main menu (ui-ux §18, Proposed): any pad or the keyboard drives it; the device that confirms PLAY joins as P1. Settings (display mode, window size, volume, mute, screen shake, build strip, boss HP %) apply live and are saved in the profile's `settings` when you leave Settings, quit or close the window; `--mute` and `--shake` override them for one session. F11 / Alt+Enter toggles fullscreen. Screenshot and bench runs keep their own window size.
 - Joined play: character select (ui-ux §6), then Cellblock A with the placeholder wave (or `--run`); at 0 HP (or when the wave ends) A / Enter restarts with a new seed.
 - UI (ui-ux.md, Approved 2026-11-06): break screen, in-wave HUD and select are code-drawn in `client/src/Ui/` at 1280×800 design size, scaled to the window. Break: LB/RB sections, A confirm, B back, X lock (hold X sells), Y details, View/C build sheet; keyboard Enter/Backspace/L/Tab/Q/E/C.
 - Controls: pad LT dash, RT focus/fire, LB interact, RB reserved; keyboard WASD, Space dash, E interact, mouse aims while the left button is held. An unplugged pad pauses until it reconnects.

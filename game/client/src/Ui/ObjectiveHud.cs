@@ -37,6 +37,9 @@ public sealed class ObjectiveHud
     public Func<string, bool> SeenBefore { get; set; } = _ => true;
     public Action<string> MarkSeen { get; set; } = _ => { };
 
+    /// <summary>Setting <i>Boss HP %</i> (ui-ux §13.1, §18): the boss's HP as a percentage at the right of the name row.</summary>
+    public bool BossHpPercent { get; set; }
+
     public const double IntroSeconds = 3.0, HowToSeconds = 4.0;
     private int _introSlot = -2;
     private string _introWave = "";
@@ -425,10 +428,15 @@ public sealed class ObjectiveHud
         bool failing = w.WaveLimits is WaveLimitView fl && fl.Hard - fl.Elapsed <= fl.HardWarn;
         Plate(c, c.DesignSize.X / 2, y, bw + 24, 34 + 24 + 28 + (w.Wave?.Sync != null ? 30 : 0) + 34 + (failing && consequence != null ? 28 : 0));
         ShadowText(c, new Vector2(x, y), $"♜ {role} · {bar.Name.ToUpperInvariant()}", 26, Ui.Txt, Ui.Bold);
+        float share = Math.Clamp(bar.Hp / MathF.Max(1f, bar.MaxHp), 0f, 1f);
+        if (BossHpPercent)
+        {
+            string pct = $"{MathF.Ceiling(share * 100f):0}%"; // never shows 0% while the boss stands
+            ShadowText(c, new Vector2(x + bw - Ui.Width(pct, 26, Ui.Bold), y), pct, 26, Ui.Txt, Ui.Bold);
+        }
         y += 34;
         var hp = new Rect2(x, y, bw, 18);
         c.DrawRect(hp, new Color(0, 0, 0, 0.5f));
-        float share = Math.Clamp(bar.Hp / MathF.Max(1f, bar.MaxHp), 0f, 1f);
         Color fill = bar.Shelled ? new Color(0.95f, 0.95f, 0.95f, 0.6f) : Ui.Txt; // dimmed while sealed
         c.DrawRect(new Rect2(hp.Position, new Vector2(hp.Size.X * share, hp.Size.Y)), fill);
         if (bar.Breather) Hatch(c, new Rect2(hp.Position, new Vector2(hp.Size.X * share, hp.Size.Y)), new Color(0.3f, 0.6f, 1f, 0.9f));

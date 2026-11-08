@@ -48,7 +48,7 @@ public struct MenuButtons
         m.Set(Btn.Down, K(Key.S) || K(Key.Down));
         m.Set(Btn.Left, K(Key.A) || K(Key.Left));
         m.Set(Btn.Right, K(Key.D) || K(Key.Right));
-        m.Set(Btn.A, K(Key.Enter) || K(Key.KpEnter));
+        m.Set(Btn.A, (K(Key.Enter) || K(Key.KpEnter)) && !K(Key.Alt)); // Alt+Enter toggles fullscreen (§18.5), never confirms
         m.Set(Btn.B, K(Key.Backspace));
         m.Set(Btn.X, K(Key.L));
         m.Set(Btn.Y, K(Key.Tab));

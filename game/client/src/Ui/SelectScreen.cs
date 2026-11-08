@@ -51,6 +51,9 @@ public sealed class SelectScreen
 
     public SelectState State => _state;
 
+    /// <summary>Run setup › Main menu was held, or the last joined player left (ui-ux §6.5, §18.1): the client closes select and opens the main menu.</summary>
+    public bool MainMenuChosen { get; private set; }
+
     /// <summary>Keyboard suppressed (debug console open): the keyboard player's keys don't count (R19).</summary>
     public bool KeyboardSuppressed { get; set; }
 
@@ -94,6 +97,7 @@ public sealed class SelectScreen
             RunScript(s, delta);
             _edges[s].Update(MenuButtons.Read(d, KeyboardSuppressed), (float)delta);
             if (Handle(s)) return false; // the slot left; indices moved
+            if (MainMenuChosen) return false;
         }
         if (_state.Notice != null) { Toast(_state.Notice); _state.Notice = null; }
         _canvas.QueueRedraw();
@@ -157,7 +161,7 @@ public sealed class SelectScreen
             if (e.Pressed(Btn.LB) || e.Pressed(Btn.Left) && _setupField == 0) _setupField = Math.Max(0, _setupField - 1);
             if (e.Pressed(Btn.RB)) _setupField = Math.Min(2, _setupField + 1);
             if (_setupField == 1 && (e.StepX != 0)) Toast("Only NORMAL until difficulty tiers exist");
-            if (_setupField == 0 && e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds) Toast("Main menu: not built yet");
+            if (_setupField == 0 && e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds) MainMenuChosen = true;
             return false;
         }
         if (_modal[s] != Modal.None)
@@ -188,6 +192,7 @@ public sealed class SelectScreen
             int left = s;
             Shift(left);
             _state.Leave(left);
+            if (_state.Players == 0) MainMenuChosen = true; // the last player left: back to the main menu (§18.1)
             return true;
         }
         return false;
@@ -261,7 +266,7 @@ public sealed class SelectScreen
             }
             string help = _setupField switch
             {
-                0 => "Back to the main menu (not built yet).",
+                0 => "Back to the main menu: everyone leaves.",
                 1 => "One team difficulty. Only NORMAL until the tiers exist.",
                 _ => "Ascension unlocks later.",
             };

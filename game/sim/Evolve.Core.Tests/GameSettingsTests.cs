@@ -1,0 +1,89 @@
+using Evolve.Core.Profile;
+
+namespace Evolve.Core.Tests;
+
+/// <summary>Main-menu settings (ui-ux §18): defaults, forgiving reads, clamped steps, reset, and persistence through the profile.</summary>
+public class GameSettingsTests
+{
+    [Fact]
+    public void FreshSettings_AreAllDefaults()
+    {
+        var s = new GameSettings();
+        foreach (SettingDef d in GameSettings.All)
+        {
+            Assert.True(s.IsDefault(d.Key), d.Key);
+            Assert.Equal(d.Values.Length, d.Labels.Length);
+            Assert.Contains(d.Default, d.Values);
+        }
+        Assert.Equal(1f, s.Fraction(GameSettings.Shake));
+        Assert.False(s.On(GameSettings.BossHp));
+    }
+
+    [Fact]
+    public void InvalidOrMissingValues_ReadAsTheDefault()
+    {
+        var s = new GameSettings(new Dictionary<string, string> { [GameSettings.Shake] = "37", [GameSettings.BuildStrip] = "sideways" });
+        Assert.Equal("100", s.Get(GameSettings.Shake));
+        Assert.Equal("auto", s.Get(GameSettings.BuildStrip));
+    }
+
+    [Fact]
+    public void Step_ClampsAtTheEnds()
+    {
+        var s = new GameSettings();
+        Assert.False(s.Step(GameSettings.Shake, +1)); // already 100%
+        Assert.True(s.Step(GameSettings.Shake, -1));
+        Assert.Equal(0.9f, s.Fraction(GameSettings.Shake), 3);
+        for (int i = 0; i < 20; i++) s.Step(GameSettings.Shake, -1);
+        Assert.Equal("0", s.Get(GameSettings.Shake));
+        Assert.False(s.Step(GameSettings.BossHp, -1));
+        Assert.True(s.Step(GameSettings.BossHp, +1));
+        Assert.True(s.On(GameSettings.BossHp));
+    }
+
+    [Fact]
+    public void Step_SkipsValuesThatArentAllowed()
+    {
+        var s = new GameSettings(); // window size 1280x800
+        Func<string, bool> fits = v => GameSettings.ParseResolution(v) is (int w, _) && w <= 1600; // a 1600-wide screen
+        Assert.True(s.Step(GameSettings.WindowSize, +1, fits));
+        Assert.Equal("1600x900", s.Get(GameSettings.WindowSize));
+        Assert.False(s.CanStep(GameSettings.WindowSize, +1, fits));
+        Assert.False(s.Step(GameSettings.WindowSize, +1, fits));
+        Assert.True(s.CanStep(GameSettings.WindowSize, -1, fits));
+    }
+
+    [Fact]
+    public void Reset_RestoresDefaults_AndKeepsUnknownKeys()
+    {
+        var s = new GameSettings(new Dictionary<string, string> { ["future.setting"] = "x", [GameSettings.Mute] = "true" });
+        s.ResetAll();
+        Assert.True(s.IsDefault(GameSettings.Mute));
+        Assert.Equal("x", s.ToDictionary()["future.setting"]);
+    }
+
+    [Fact]
+    public void Settings_PersistThroughTheProfile()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "evolve-tests", Guid.NewGuid().ToString("N"), "profile.json");
+        var s = new GameSettings();
+        s.Set(GameSettings.Fullscreen, "false");
+        s.Set(GameSettings.WindowSize, "1920x1080");
+        s.Step(GameSettings.Master, -1);
+        s.Step(GameSettings.Master, -1);
+        ProfileStore.Save(path, new ProfileData { Settings = s.ToDictionary() });
+
+        var loaded = new GameSettings(ProfileStore.Load(path, TestContent.Base).Profile.Settings);
+        Assert.False(loaded.On(GameSettings.Fullscreen));
+        Assert.Equal((1920, 1080), GameSettings.ParseResolution(loaded.Get(GameSettings.WindowSize)));
+        Assert.Equal(0.8f, loaded.Fraction(GameSettings.Master), 3);
+    }
+
+    [Fact]
+    public void ParseResolution_RejectsJunk()
+    {
+        Assert.Null(GameSettings.ParseResolution("big"));
+        Assert.Null(GameSettings.ParseResolution("0x800"));
+        Assert.Equal((1280, 800), GameSettings.ParseResolution("1280x800"));
+    }
+}

@@ -12,13 +12,17 @@ using Evolve.Core.Replay;
 using Evolve.Core.Scenes;
 using Evolve.Core.Simulation;
 using Godot;
+using GS = Evolve.Core.Profile.GameSettings;
 
 namespace Evolve.Client;
 
 /// <summary>
 /// Client entry point (M0). Loads content, drives a <see cref="RunSession"/> at a fixed 60 Hz, draws it with
 /// <see cref="WorldView"/>, saves a replay on exit, and can play replays back.
-///   godot --path game/client                              join screen (A / Enter to join, Start / Enter to begin)
+///   godot --path game/client                              main menu (ui-ux §18): Play → join/character select, Help, Settings, Quit
+///   godot --path game/client -- --skip-menu               straight to join/character select (agents)
+///   ... -- --menu-keys "down down A"                    scripted main-menu presses (agents' screenshots; settings aren't saved unless --profile)
+///   ... -- --profile <file>                            use a scratch profile file (agents: settings persistence checks)
 ///   godot --path game/client -- --demo                    skip joining; P1 follows a scripted path (for agents)
 ///   godot --path game/client -- --character character/bulwark   P1 plays this character (joined play skips character select)
 ///   godot --path game/client -- --replay &lt;file&gt;            watch a replay (verified first)
@@ -38,7 +42,7 @@ namespace Evolve.Client;
 /// </summary>
 public partial class Main : Node3D
 {
-    private enum Mode { Joining, Playing, Demo, Replay, Crowd, Bench }
+    private enum Mode { Menu, Joining, Playing, Demo, Replay, Crowd, Bench }
 
     private readonly PlayerCommand[] _commands = new PlayerCommand[SimConstants.MaxPlayers];
     private ContentSet _content = null!;
@@ -53,6 +57,10 @@ public partial class Main : Node3D
     private string[] _loadout = [];
     private string[] _characters = []; // picks per slot (character select or --character)
     private Ui.SelectScreen? _select;
+    private Ui.MainMenu? _menu;
+    private GS _settings = new();
+    private bool _saveSettings = true, _applyVideo = true;
+    private string[] _menuKeys = [];
     private int _fakePads;
     private string[] _selectKeys = [];
     private string? _cliCharacter;
@@ -110,8 +118,7 @@ public partial class Main : Node3D
 
         _view = new WorldView(this, _content);
         // Feedback settings (Q-043 shake slider 0-1; mute for agents and quiet testing).
-        if (Arg(args, "--shake") is string shake) _view.Feedback.ShakeSetting = float.Parse(shake, CultureInfo.InvariantCulture);
-        _view.Feedback.Muted = Array.IndexOf(args, "--mute") >= 0 || Array.IndexOf(args, "--selftest") >= 0;
+        _forceMute = Array.IndexOf(args, "--mute") >= 0;
         _input = new GodotInput { CursorDirectionForSlot = CursorDirection };
         _input.Router.AimDeadzone = _content.Combat.AimDeadzone;
         _hud = Hud.Create(this);
@@ -123,6 +130,12 @@ public partial class Main : Node3D
         bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
         _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => kbGlyphs && slot == 0 ? Evolve.Core.Input.DeviceId.KeyboardMouse : _input.Router.DeviceInSlot(slot) };
         LoadProfile();
+        _menuKeys = Args(args, "--menu-keys");
+        // Agents' runs never touch the player's saved settings, and screenshots/bench keep their own window size.
+        _saveSettings = _menuKeys.Length == 0 || Arg(args, "--profile") != null;
+        _applyVideo = _screenshotPath == null && Array.IndexOf(args, "--bench") < 0 && DisplayServer.GetName() != "headless";
+        _shakeOverride = Arg(args, "--shake") is string sh ? float.Parse(sh, CultureInfo.InvariantCulture) : null;
+        ApplySettings();
         _fakePads = Arg(args, "--fake-pads") is string fp ? Math.Clamp(int.Parse(fp, CultureInfo.InvariantCulture), 0, 4) : 0; // virtual joined pads (agents)
         _selectKeys = Args(args, "--select-keys"); // "1:right A": scripted select presses per player
         _uiKeys = Args(args, "--ui-keys"); // "1:RB Y": scripted break presses per player (agents' screenshots)
@@ -190,7 +203,9 @@ public partial class Main : Node3D
         else if (Array.IndexOf(args, "--bench") >= 0) StartBench(args);
         else if (Array.IndexOf(args, "--crowd") >= 0) StartCrowd();
         else if (Array.IndexOf(args, "--demo") >= 0) StartRun(_demoPlayers, Mode.Demo);
-        else _mode = Mode.Joining;
+        // Agents' select runs (--fake-pads, --select-keys, --fake-keyboard) go straight to select, as before the menu existed.
+        else if (Array.IndexOf(args, "--skip-menu") >= 0 || _fakePads > 0 || _selectKeys.Length > 0 || Array.IndexOf(args, "--fake-keyboard") >= 0) _mode = Mode.Joining;
+        else OpenMenu();
 
         GD.Print($"Evolve | runtime {RuntimeInformation.FrameworkDescription} | {RenderingServer.GetVideoAdapterName()} | content {_content.Fingerprint} | {_mode}");
     }
@@ -203,6 +218,12 @@ public partial class Main : Node3D
         _console.Update();
         _input.KeyboardSuppressed = _console.IsOpen;
 
+        if (_mode == Mode.Menu)
+        {
+            UpdateMenu(delta);
+            MaybeScreenshot();
+            return;
+        }
         if (_mode == Mode.Joining)
         {
             UpdateSelect(delta);
@@ -226,7 +247,7 @@ public partial class Main : Node3D
             if (_mode == Mode.Playing) switch (chosen)
             {
                 case Ui.ResultsAction.SameTeam: BackToSelect(sameTeam: true); return;
-                case Ui.ResultsAction.MainMenu: BackToSelect(sameTeam: false); return;
+                case Ui.ResultsAction.MainMenu: BackToMenu(); return;
             }
         }
         bool paused = _mode == Mode.Playing && _input.Router.Paused;
@@ -284,13 +305,17 @@ public partial class Main : Node3D
     private string _profilePath = "";
     private readonly System.Collections.Generic.HashSet<string> _seenTypes = new(StringComparer.Ordinal);
     private Evolve.Core.Profile.ProfileData _profile = new();
+    private string[] _profileNotices = [];
 
     /// <summary>The player profile (recipe discovery, Issue 13): IDs only; removed content is skipped with a notice.</summary>
     private void LoadProfile()
     {
-        _profilePath = Path.Combine(ContentPaths.UserDir("profile"), "profile.json");
+        // --profile <file>: a scratch profile for agents (saves go there, never to the player's own).
+        _profilePath = Arg(OS.GetCmdlineUserArgs(), "--profile") ?? Path.Combine(ContentPaths.UserDir("profile"), "profile.json");
         var loaded = Evolve.Core.Profile.ProfileStore.Load(_profilePath, _content);
         _profile = loaded.Profile;
+        _settings = new GS(_profile.Settings);
+        _profileNotices = [.. loaded.Notices];
         foreach (string notice in loaded.Notices) GD.Print("profile: " + notice);
         _breaks.Discovered.UnionWith(_profile.DiscoveredRecipes);
         _seenTypes.UnionWith(_profile.SeenWaveTypes);
@@ -417,12 +442,23 @@ public partial class Main : Node3D
             _select = new Ui.SelectScreen(this, _content, _input.Router);
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
             for (int i = 0; i < _fakePads; i++) _select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
+            if (_joinOnSelect is DeviceId first) _select.Join(first); // joining resets its edges: the PLAY press is swallowed
+            _joinOnSelect = null;
             foreach (string keys in _selectKeys)
                 if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _select.Script(who - 1, keys[(at + 1)..]);
         }
         _input.Poll(); // hotplug only (ManualJoin)
         _select.KeyboardSuppressed = _input.KeyboardSuppressed;
-        if (!_select.Update(delta, _input.Devices)) return;
+        if (!_select.Update(delta, _input.Devices))
+        {
+            if (!_select.MainMenuChosen) return;
+            _select.Close(); // run setup › Main menu (hold A): everyone joined leaves
+            _select = null;
+            _input.Router.EndRun(); // frees every slot
+            _input.ManualJoin = false;
+            OpenMenu();
+            return;
+        }
         _characters = _select.State.Picks;
         if (_cliCharacter != null) _characters[0] = _cliCharacter;
         _select.Close();
@@ -477,15 +513,7 @@ public partial class Main : Node3D
             .Where(s => _input.Router.DeviceInSlot(s) != null && _input.Router.IsConnected(s))
             .Select(s => _input.Router.DeviceInSlot(s)!.Value).ToList();
         string[] last = _characters;
-        SaveReplay();
-        _results.Close();
-        _session = null;
-        _panels.Visible = false;
-        _panels.Update(null, 0);
-        _panels.Objectives.Reset();
-        _input.Router.EndRun();
-        _runSeed++;
-        _scriptedBreak = -1;
+        EndSession();
         _mode = Mode.Joining;
         _input.ManualJoin = true;
         _select = new Ui.SelectScreen(this, _content, _input.Router);
@@ -496,6 +524,141 @@ public partial class Main : Node3D
             if (slot < 0 || i >= last.Length) continue;
             for (int k = 0; k < _select.State.Entries && _select.State.Shown(slot)?.Id != last[i]; k++) _select.State.Move(slot, +1);
         }
+    }
+
+    /// <summary>The finished run's replay is saved, its screens close, and every slot frees.</summary>
+    private void EndSession()
+    {
+        SaveReplay();
+        _results.Close();
+        _session = null;
+        _panels.Visible = false;
+        _panels.Update(null, 0);
+        _panels.Objectives.Reset();
+        _input.Router.EndRun();
+        _runSeed++;
+        _scriptedBreak = -1;
+    }
+
+    /// <summary>Results › Main menu (ui-ux §15.3, §18.1): the run ends and the main menu opens on PLAY.</summary>
+    private void BackToMenu()
+    {
+        EndSession();
+        _input.ManualJoin = false;
+        OpenMenu();
+    }
+
+    // ------------------------------------------------------------------ main menu and settings (ui-ux §18)
+
+    private bool _forceMute, _settingsDirty;
+    private float? _shakeOverride;
+    private DeviceId? _joinOnSelect;
+
+    private void OpenMenu()
+    {
+        _mode = Mode.Menu;
+        if (_menu == null)
+        {
+            string version = ProjectSettings.GetSetting("application/config/version", "dev").AsString();
+            _menu = new Ui.MainMenu(this, _settings)
+            {
+                Changed = OnSettingChanged,
+                LeftSettings = SaveSettings,
+                FitsScreen = FitsScreen,
+                BuildLine = $"v{version} · M3 · content {_content.Fingerprint[..Math.Min(8, _content.Fingerprint.Length)]}",
+            };
+            _menu.Notices.AddRange(_profileNotices); // shown once, on the first home visit (§18.7)
+        }
+        _menu.Open();
+        foreach (string keys in _menuKeys) _menu.Script(keys);
+        _menuKeys = []; // once per launch
+    }
+
+    private void UpdateMenu(double delta)
+    {
+        _input.Poll(); // hotplug only: nobody joins in the menu
+        Ui.MenuAction action = _menu!.Update(delta, _input.Devices, _input.KeyboardSuppressed);
+        if (action == Ui.MenuAction.Play)
+        {
+            _menu.Close();
+            _joinOnSelect = _menu.ActedBy; // the device that confirmed PLAY joins as P1 (§18.2, Q-104)
+            _mode = Mode.Joining; // UpdateSelect builds the select screen next frame
+        }
+        else if (action == Ui.MenuAction.Quit)
+        {
+            SaveSettings();
+            _stopped = true;
+            GetTree().Quit(0);
+        }
+    }
+
+    private void OnSettingChanged(string key)
+    {
+        ApplySettings(key == "" ? null : key);
+        _settingsDirty = true; // saved on leaving Settings, on quit and on window close (§18.5)
+    }
+
+    private void SaveSettings()
+    {
+        if (!_settingsDirty || !_saveSettings || _profilePath == "") return;
+        _settingsDirty = false;
+        _profile = _profile with { Settings = _settings.ToDictionary() };
+        Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile);
+        GD.Print("settings saved");
+    }
+
+    /// <summary>F11 / Alt+Enter toggles fullscreen anywhere and writes the setting (§18.5).</summary>
+    public override void _Input(InputEvent e)
+    {
+        if (_stopped || _content == null || e is not InputEventKey { Pressed: true, Echo: false } k) return;
+        if (k.PhysicalKeycode != Key.F11 && !(k.AltPressed && k.PhysicalKeycode is Key.Enter or Key.KpEnter)) return;
+        _settings.Set(GS.Fullscreen, _settings.On(GS.Fullscreen) ? "false" : "true");
+        OnSettingChanged(GS.Fullscreen);
+        SaveSettings();
+        GetViewport().SetInputAsHandled();
+    }
+
+    private bool FitsScreen(string size)
+    {
+        if (GS.ParseResolution(size) is not (int w, int h)) return false;
+        if (DisplayServer.GetName() == "headless") return true;
+        Vector2I usable = DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen()).Size;
+        return w <= usable.X && h <= usable.Y;
+    }
+
+    /// <summary>Apply one setting (or all, at start-up) to the engine and the HUD. CLI flags (--mute, --shake) win for the session.</summary>
+    private void ApplySettings(string? key = null)
+    {
+        bool All(string k) => key == null || key == k;
+        GS s = _settings;
+        if (All(GS.Master) || All(GS.Mute))
+        {
+            float v = s.Fraction(GS.Master);
+            bool muted = _forceMute || s.On(GS.Mute) || v <= 0f;
+            AudioServer.SetBusVolumeDb(0, Mathf.LinearToDb(Math.Max(v, 0.0001f)));
+            AudioServer.SetBusMute(0, muted);
+            _view.Feedback.Muted = muted; // also skips picking voices
+        }
+        if (All(GS.Shake)) _view.Feedback.ShakeSetting = _shakeOverride ?? s.Fraction(GS.Shake);
+        if (All(GS.BuildStrip)) _panels.BuildStrip = s.Get(GS.BuildStrip) switch { "on" => true, "off" => false, _ => null };
+        if (All(GS.BossHp)) _panels.Objectives.BossHpPercent = s.On(GS.BossHp);
+        if (_applyVideo && (All(GS.Fullscreen) || All(GS.WindowSize))) ApplyVideo();
+    }
+
+    private void ApplyVideo()
+    {
+        if (_settings.On(GS.Fullscreen))
+        {
+            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); // borderless at the screen's own resolution
+            return;
+        }
+        if (DisplayServer.WindowGetMode() != DisplayServer.WindowMode.Windowed) DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+        if (GS.ParseResolution(_settings.Get(GS.WindowSize)) is not (int w, int h)) return;
+        // Never bigger than the screen's usable area (a saved 1440p window on a 1080p screen would hang off it).
+        Rect2I usable = DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen());
+        var size = new Vector2I(Math.Min(w, usable.Size.X), Math.Min(h, usable.Size.Y));
+        DisplayServer.WindowSetSize(size);
+        DisplayServer.WindowSetPosition(usable.Position + (usable.Size - size) / 2);
     }
 
     /// <summary>One sim tick in the current mode. Returns false when there is nothing more to step.</summary>
@@ -623,7 +786,11 @@ public partial class Main : Node3D
         }
     }
 
-    public override void _ExitTree() => SaveReplay();
+    public override void _ExitTree()
+    {
+        SaveReplay();
+        SaveSettings(); // Alt+F4 / window close / Steam "Exit" (§18.7): only if something changed
+    }
 
     private void SaveReplay()
     {
@@ -720,7 +887,18 @@ public partial class Main : Node3D
             bool launched = false;
             for (int f = 0; f < 600 && !launched; f++) launched = select.Update(1.0 / 60.0, []);
             select.Close();
-            bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok;
+            // Main menu (ui-ux §18): every page builds and the scripted walk (help, settings, reset, quit, play) works at 0–4 pads.
+            int menus = 0, menuChecks = 0;
+            for (int pads = 0; pads <= 4; pads++)
+            {
+                var menu = new Ui.MainMenu(this, new GS());
+                int got = menu.Exercise(pads);
+                menuChecks += got;
+                if (got == Ui.MainMenu.HelpPages.Count + GS.All.Count + 10) menus++;
+            }
+            bool menuOk = menus == 5;
+            GD.Print($"{(menuOk ? "PASS" : "FAIL")}  ui: main menu built and walked at {menus}/5 pad counts (0–4), {menuChecks} checks");
+            bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk;
             GD.Print($"{(ok ? "PASS" : "FAIL")}  ui: break screen {checks} checks at 1–4P; select joined 4, readied and launched ({string.Join(", ", select.State.Picks)})");
             return ok;
         }
