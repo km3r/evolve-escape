@@ -119,7 +119,7 @@ public class HuntTests
         World w = HuntWave(1);
         for (int t = 0; t < 5 * SimConstants.TickRate; t++) w.Step(Idle);
         Assert.Equal(ObjectiveStatus.Running, w.Wave!.Value.Status);
-        Assert.Equal("HUNT  0 / 1", w.Wave!.Value.Text);
+        Assert.Equal("HUNT · TARGETS 0 / 1", w.Wave!.Value.Text);
         w.KillEnemy(w.MarkedTargets[0], 0);
         w.Step(Idle);
         Assert.Equal(ObjectiveStatus.Success, w.Wave!.Value.Status);

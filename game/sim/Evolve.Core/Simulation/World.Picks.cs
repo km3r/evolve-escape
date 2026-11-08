@@ -160,7 +160,7 @@ public sealed partial class World
                 StateHash.Mix(ref h, -1);
                 continue;
             }
-            StateHash.Mix(ref h, o.Level * 2 + (int)o.Kind);
+            StateHash.Mix(ref h, o.Level * 4 + (int)o.Kind);
             foreach (PickCard c in o.Cards)
             {
                 StateHash.Mix(ref h, c.Id);

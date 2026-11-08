@@ -121,7 +121,7 @@ Cross-doc conflicts the digest already settles (C1–C10) aren't repeated here. 
 |---|---|---|---|---|---|
 | TP-M3-49 | solo | 0 HP, then 0 HP again | charge spent; back at 50% after 2 s, invulnerable 2 s; second time = lost | ✓ `Solo_FirstDeath…`, `Solo_SecondDeath…` | |
 | TP-M3-50 | 2P | 0 HP | 2 charges, no second wind | ✓ `TwoPlayers_HaveTwoCharges…` | |
-| TP-M3-51 | down at wave end | | back at wave end; charge stays spent | ✓ `WaveEnd_DuringASecondWind…` | |
+| TP-M3-51 | down at wave end | | back at wave end; charge **kept** (spent only on stand-up, BUG-0006 fix) | ✓ `WaveEnd_DuringASecondWind…` | |
 | TP-M3-52 | during the down | auras, summons, deployables, heat, focus, Reactive Plating | §11.10 table (auras stop, summons act, heat 0 without a pulse, focus cleared, buffs run) | U | |
 | TP-M3-53 | HUD | | pip ready/spent, ring, "SECOND WIND", "LAST LIFE", "SUBJECT LOST" → results | M | |
 
@@ -264,8 +264,18 @@ Existing console: `spawn`, `give …`, `drop weapon`, `god`, `seed`, `zone acid`
 | F3 rows: objective state, A vs N, Hold rate, limit clock + reward factor, sync need/window/fails, door states, flow-field rebuild ms | see what the sim decided | all |
 | Runner: stall detector (no objective progress for 30 s → report, with seed) | Issue 17 "no stalls" | 72, 75 |
 
+## Coverage status (2026-11-07, after Issue 17; 564 sim tests)
+| Set | Automated | Partial | Manual only | Uncovered |
+|---|---|---|---|---|
+| Functional 01–77 | 17 | 34 | 7 (04, 13, 17, 35, 41, 53, 60) | 19 |
+| Edge 81–100 | 1 (91) | 8 | 1 (96) | 10 |
+| Automation A1–A15 | 0 | 12 | — | 3 (A11, A12, A14) |
+- **Uncovered, built (highest risk first):** 88/85 solo down vs objectives (G02), 68 + 81 A change and wave end mid-sync, 16/22 Hunt/Hold hard-limit fail, 47/48/98 reward order with Lockbox / level queue / fail, 90/89/93 same-tick ends, 33 pursuer fronts, 27 vent camping, 52 second-wind side effects, 57 Warden targeting, 06 Purge kill sources, 42 Bonus item with < 3 items, 21/28/34 layout lints, 62 door rebuild bench, 82 exited player at wave end, 97 Special shop fee floor.
+- **Uncovered, not built:** 58, 95 (pillars), 71 (per-sector vents), 45 (revive card). 12 is moot after Q-091 (no reward shrink).
+- **Manual only:** the playtest checklist, matrix R1–R19, charters C1–C8. R20 ≈ the `economy` sweep.
+
 ## Regression additions
-Add to `docs/qa/regression.md` after the M3 playtest:
+Added to `docs/qa/regression.md` 2026-11-07 (with the real automation status):
 | ID | Area | Check | Automated? |
 |---|---|---|---|
 | TP-M3-01/03 | Biome | every slot in order; replay bit-for-bit | yes |

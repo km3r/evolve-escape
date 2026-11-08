@@ -133,7 +133,7 @@ public sealed partial class World
     private void MixChoiceHash(ref ulong h)
     {
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _vote[p]);
-        StateHash.Mix(ref h, _breakShopRules?.Length ?? 0);
+        foreach (char ch in _breakShopRules ?? "") StateHash.Mix(ref h, ch);
     }
 
     private sealed class RewardContext(World world) : IRewardContext

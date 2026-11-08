@@ -373,6 +373,7 @@ public sealed partial class World
         _flow = new FlowField(_arena);
         _grid = NewGrid(_arena);
         _enemyFlow = _objFlow = null; // the bots' fields were built on the old arena
+        _drones.Clear(); // drones re-form at their owners on the new arena
         ClearAppliedDoors();
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
@@ -915,7 +916,7 @@ public sealed partial class World
     {
         if (!_enemyIndexById.TryGetValue(enemyId, out int index)) return false;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
-        if (e.Dead || IsObjectiveTarget(e) || e.Shelled) return false; // vents have no status slots (§11.2); a closed shell takes none
+        if (e.Dead || IsObjectiveTarget(e) || Immune(e)) return false; // vents have no status slots (§11.2); a closed shell or breather takes none
 
         StatusDef def = _content.Statuses[s];
         // §4.8: an application that completes a pair fires that reaction instead of adding stacks.
@@ -1178,7 +1179,7 @@ public sealed partial class World
     {
         if (!_enemyIndexById.TryGetValue(ev.Target, out int index)) return;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
-        if (e.Dead || e.Shelled) return;
+        if (e.Dead || Immune(e)) return;
         float dmg = AbsorbShield(ref e, ev.FollowUpDamage * (1f + Vulnerability(e)) * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e)));
         e.Hp -= dmg;
         e.SinceHit = 0;
@@ -1942,7 +1943,7 @@ public sealed partial class World
             if (e.Dead) continue;
             float dx = e.X - x, dy = e.Y - y;
             float d2 = dx * dx + dy * dy;
-            if (!_arena.ShotClear(x, y, e.X, e.Y) || e.Shelled) continue; // a valid target is one you can hit (a closed shell isn't)
+            if (Immune(e) || !_arena.ShotClear(x, y, e.X, e.Y)) continue; // a valid target is one you can hit (not a closed shell or a breather)
             if (e.BossPhase >= 0 && _content.EnemyList[e.Def].Boss != null && _content.EnemyList[e.Def].ObjectiveTarget == false && e.BreatherTicks == 0 && d2 <= range * range
                 && _content.EnemyList[e.Def].Stats.MoveSpeed <= 0f)
                 openBoss = i; // an anchored boss with its shell open (the Lockdown AI's core): high priority (lockdown-ai.md core rules)
@@ -2001,7 +2002,7 @@ public sealed partial class World
         _lastHit[owner] = hit;
         _lastHitWeapon[owner] = weaponIndex;
 
-        if (e.Shelled) return 0f; // a closed shell absorbs the shot: no damage, no hit, no procs
+        if (Immune(e)) return 0f; // a closed shell or a boss breather absorbs the shot: no damage, no hit, no procs
         if (IsObjectiveTarget(e))
         {
             // A vent (interactions.md §11.2): damage only; no on-hit, no status, no credit. A hand-aimed hit still sets the focus.
@@ -2374,7 +2375,7 @@ public sealed partial class World
 
     private void DamageTick(ref EnemyState e, StatusSlot slot)
     {
-        if (e.Shelled) return; // statuses keep their timers but deal nothing while the shell is closed
+        if (Immune(e)) return; // statuses keep their timers but deal nothing while immune
         StatusDef def = _content.Statuses[slot.Status];
         float armorFactor = DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
         // Per owner (index 0 = no owner, 1-4 = slots): damage this tick and their newest stack, for kill credit.
@@ -2497,14 +2498,22 @@ public sealed partial class World
 
         WaveSpawnsDef spawns = wave.Def.Spawns;
         SpawnMarkedEnemies();
-        if (spawns.Budget is { Rate: float rate } rb && _waveTicks >= spawns.StartDelaySeconds * SimConstants.TickRate)
+        bool breather = BossInBreather();
+        if (spawns.Budget is WaveBudgetDef cb && cb.Rate == null)
+        {
+            // Curve budgets accrue their per-tick delta × the scales (so a soft-limit step or vent easing never jumps the total).
+            float curve = CurveTarget(cb);
+            if (!breather) _budgetAccrued += (curve - _curvePrev) * SoftLimitSpawnScale * _objSpawnScale;
+            _curvePrev = curve;
+        }
+        if (!breather && spawns.Budget is { Rate: float rate } rb && _waveTicks >= spawns.StartDelaySeconds * SimConstants.TickRate)
         {
             // Ramp, then plateau (m3-wave-types.md §1); the soft-limit ramp and the objective's output scale multiply it.
             float t = (_waveTicks - spawns.StartDelaySeconds * SimConstants.TickRate) / SimConstants.TickRate;
             float ramp = rb.RampSeconds <= 0f || t >= rb.RampSeconds ? 1f : rb.RampFrom + (1f - rb.RampFrom) * t / rb.RampSeconds;
             _budgetAccrued += rate * ramp * rb.PlayerMultiplier[Setup.PlayerCount - 1] * SoftLimitSpawnScale * _objSpawnScale * SimConstants.TickSeconds;
         }
-        if (spawns.Budget is WaveBudgetDef budget) SpendBudget(wave, budget);
+        if (spawns.Budget is WaveBudgetDef budget && !breather) SpendBudget(wave, budget); // a boss breather brings no new adds
         else if (_waveTicks >= spawns.StartDelaySeconds * SimConstants.TickRate)
         {
             _spawnCredit += spawns.PerSecond * SimConstants.TickSeconds;
@@ -2563,12 +2572,28 @@ public sealed partial class World
     private float _budgetAccrued;
     private int _lastGuardTick = -999;
 
-    private float BudgetTarget(WaveBudgetDef b)
+    private float _curvePrev;
+
+    /// <summary>A boss is in its breather (no new adds, levels-and-bosses.md boss framework).</summary>
+    private bool BossInBreather()
     {
-        if (b.Rate != null) return _budgetAccrued;
+        foreach (EnemyState e in _enemies)
+            if (!e.Dead && e.BreatherTicks > 0) return true;
+        return false;
+    }
+
+    /// <summary>Immune right now: a closed shell or a boss breather (interactions §11.8): no damage, hits, statuses or targeting.</summary>
+    private static bool Immune(in EnemyState e) => e.Shelled || e.BreatherTicks > 0;
+
+    /// <summary>The spend target: what the rate or the curve has accrued (scaled tick by tick).</summary>
+    private float BudgetTarget(WaveBudgetDef b) => _budgetAccrued;
+
+    /// <summary>The curve's unscaled cumulative target now (the total × the curve share, growing past the window when sustained).</summary>
+    private float CurveTarget(WaveBudgetDef b)
+    {
         float t = (_waveTicks - _wave!.Def.Spawns.StartDelaySeconds * SimConstants.TickRate) / (b.Seconds * SimConstants.TickRate);
         if (t <= 0f) return 0f;
-        if (t >= 1f) return b.Threat * b.PlayerMultiplier[Setup.PlayerCount - 1] * (b.Sustain ? t : 1f) * SoftLimitSpawnScale * _objSpawnScale; // sustained: keeps growing
+        if (t >= 1f) return b.Threat * b.PlayerMultiplier[Setup.PlayerCount - 1] * (b.Sustain ? t : 1f); // sustained: keeps growing
         float pos = t * (b.Curve.Length - 1);
         int i = (int)pos;
         float share = b.Curve[i] + (b.Curve[i + 1] - b.Curve[i]) * (pos - i);
@@ -2831,6 +2856,9 @@ public sealed partial class World
             StateHash.Mix(ref h, e.BreatherTicks);
             StateHash.Mix(ref h, e.VulnTicks);
             StateHash.Mix(ref h, e.Shelled ? 1 : 0);
+            StateHash.Mix(ref h, e.ShellJustClosed ? 1 : 0);
+            StateHash.Mix(ref h, e.VulnBonus);
+            StateHash.Mix(ref h, e.ArmorBreakTicks);
             StateHash.Mix(ref h, e.Target);
             StateHash.Mix(ref h, e.Elite);
             if (e.Behaviour != null)
@@ -2841,6 +2869,10 @@ public sealed partial class World
                     StateHash.Mix(ref h, b.Cooldown);
                     StateHash.Mix(ref h, b.Telegraph);
                     StateHash.Mix(ref h, b.A);
+                    StateHash.Mix(ref h, b.B);
+                    StateHash.Mix(ref h, b.C);
+                    StateHash.Mix(ref h, b.DirX);
+                    StateHash.Mix(ref h, b.DirY);
                 }
             StateHash.Mix(ref h, e.ContactCooldown);
             if (e.Statuses == null) continue;
@@ -2939,6 +2971,11 @@ public sealed partial class World
         StateHash.Mix(ref h, _spawnCredit);
         StateHash.Mix(ref h, _budgetAccrued);
         StateHash.Mix(ref h, _lastGuardTick);
+        StateHash.Mix(ref h, _curvePrev);
+        StateHash.Mix(ref h, _threatSpent);
+        StateHash.Mix(ref h, _pendingPurchase is { } pp ? pp.Enemy * 97 + pp.Elite + 1 : 0);
+        StateHash.Mix(ref h, _pendingPurchase?.Cost ?? 0f);
+        foreach (SpawnMarker m in _spawnMarkers) { StateHash.Mix(ref h, m.Enemy); StateHash.Mix(ref h, m.Elite); StateHash.Mix(ref h, m.X); StateHash.Mix(ref h, m.Y); StateHash.Mix(ref h, m.SpawnTick); }
         StateHash.Mix(ref h, (int)_waveResult.Status);
         MixRunHash(ref h);
         MixReviveHash(ref h);
@@ -2962,6 +2999,9 @@ public sealed partial class World
     private void InterruptBehaviours(ref EnemyState e)
     {
         if (e.Behaviour == null) return;
+        // Every attack decal the enemy owns goes (bosses keep beams and rings outside Telegraph); live-floor stripes are the world's.
+        int owner = e.Id;
+        _telegraphs.RemoveAll(t => t.EnemyId == owner && !IsPendingHazard(t.Id));
         for (int b = 0; b < e.Behaviour.Length; b++)
         {
             if (e.Behaviour[b].Telegraph >= 0) RemoveTelegraph(e.Behaviour[b].Telegraph);

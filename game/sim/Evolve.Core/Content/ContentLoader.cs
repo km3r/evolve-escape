@@ -189,6 +189,7 @@ public static class ContentLoader
                 shop = sr; // later packs replace it
                 string rel = Rel(root, shopPath);
                 if (sr.OffersPerBreak is < 1 or > 8) report.Error(rel, "offersPerBreak", "must be 1-8");
+                if (sr.SpecialShop.Offers is < 1 or > 8) report.Error(rel, "specialShop.offers", "must be 1-8");
                 if (sr.WeaponPrice.Length != 4 || sr.WeaponPrice.Any(p => p < 0f)) report.Error(rel, "weaponPrice", "needs 4 prices >= 0 (tiers 1-4)");
                 if (sr.ItemChance is < 0f or > 1f || sr.SellFraction is < 0f or > 1f || sr.Inflation < 0f) report.Error(rel, "itemChance", "itemChance and sellFraction in [0, 1], inflation >= 0");
                 if (sr.TierOdds.Length == 0 || sr.TierOdds.Any(t => t.Weights.Length != 4 || t.Weights.Any(w => w < 0) || t.Weights.Sum() <= 0))
@@ -923,6 +924,10 @@ public static class ContentLoader
         if (!(r.CollectRadius > 0f) || r.MagnetRadius < r.CollectRadius || r.MagnetSpeed < 0f) report.Error(file, "magnetRadius", "collectRadius > 0, magnetRadius >= collectRadius, magnetSpeed >= 0");
         if (r.MaxFloorPickups < 1) report.Error(file, "maxFloorPickups", "must be >= 1");
         if (r.XpPerThreat < 0f || r.CurrencyPerThreat < 0f || r.EliteRewardMultiplier < 0f) report.Error(file, "xpPerThreat", "rewards must be >= 0");
+        if (r.TimeBonus.AmountByWave.Length == 0 || Array.Exists(r.TimeBonus.AmountByWave, a => a.Length != 2))
+            report.Error(file, "timeBonus.amountByWave", "needs at least one [wave, amount] pair");
+        if (!(r.TimeBonus.FadeStepSeconds > 0f) || r.TimeBonus.FadeStep is <= 0f or > 1f) report.Error(file, "timeBonus", "fadeStepSeconds > 0, fadeStep in (0, 1]");
+        if (!(r.SoftLimit.StepSeconds > 0f)) report.Error(file, "softLimit.stepSeconds", "must be > 0");
     }
 
     /// <summary>The recipe graph (PRD story 53): known parents and result, no Evolved parent, no pair twice, fusesWith agrees.</summary>
@@ -1056,6 +1061,13 @@ public static class ContentLoader
                 if (s.Branches[j].Reward is string rid && !rewardIds.Contains(rid)) report.Error(file, $"{f}.branches[{j}].reward", $"unknown branch reward '{rid}'");
             }
             if (s.Branches.Count(x => x.Default) > 1) report.Error(file, $"{f}.branches", "at most one default branch");
+            if (s.Branches.Length > 0 && s.Fallback == null)
+                for (int n = 1; n <= SimConstants.MaxPlayers; n++)
+                    if (!s.Branches.Any(x => x.Reward is not string rid || rewards.FirstOrDefault(r => r.Def.Id == rid) is not CompiledBranchReward cr || cr.ValidFor(n)))
+                    {
+                        report.Error(file, $"{f}.branches", $"no branch is valid at {n} player(s) and there's no fallback");
+                        break;
+                    }
             if (s.Branches.Where(x => x.Reward != null).GroupBy(x => x.Reward).Any(g => g.Count() > 1))
                 report.Error(file, $"{f}.branches", "two branches with the same reward (branch-rewards.md §1.1)");
             if (s.Fallback is BranchDef fb)

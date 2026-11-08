@@ -17,7 +17,7 @@ public struct BehaviourState
     public int Cooldown;
     /// <summary>The behaviour's telegraph id, or -1.</summary>
     public int Telegraph;
-    public float DirX, DirY, A, B;
+    public float DirX, DirY, A, B, C;
 }
 
 /// <summary>The world as an enemy behaviour sees it, for one enemy, for one tick.</summary>

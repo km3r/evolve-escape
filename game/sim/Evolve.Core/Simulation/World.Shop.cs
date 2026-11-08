@@ -138,6 +138,7 @@ public sealed partial class World
     private void RollShop(int slot)
     {
         ShopRulesDef rules = ShopRules;
+        for (int i = OfferCount; i < _shop[slot].Length; i++) _shop[slot][i] = null; // cards past this break's count (a Special shop's 5th) go
         ref Pcg32 rng = ref Rng.Player(slot);
         int[] odds = rules.TierOdds[0].Weights;
         int oddsWave = PriceWave + (SpecialShopOpen ? rules.SpecialShop.TierWaveShift : 0); // special: better tiers

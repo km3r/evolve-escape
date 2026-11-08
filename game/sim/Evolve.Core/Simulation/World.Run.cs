@@ -173,9 +173,12 @@ public sealed partial class World
         _waveTimedOut = false;
         _voteGraceLeft = -1;
         _budgetAccrued = 0f;
+        _curvePrev = 0f;
         _lastGuardTick = -999;
         ResetObjectiveState();
-        UseArena(_wave.Def.Arena ?? _content.RunArena(_run!.Id)); // after the doors are cleared on the old arena
+        // The wave's own arena, else its biome's, else the run's (after the doors are cleared on the old arena).
+        RunSlot slot = _slots[index];
+        UseArena(_wave.Def.Arena ?? (slot.BiomeId != null ? _content.Biome(slot.BiomeId).Arena : null) ?? _content.RunArena(_run!.Id));
         Array.Clear(_ready);
     }
 
@@ -303,8 +306,8 @@ public sealed partial class World
             return;
         }
         RecordOutcome(_waveTimedOut ? SlotResult.Failed : SlotResult.Cleared);
-        PayBranchReward(); // step 2b: the chosen branch's reward, only for a won wave
-        PayTimeBonus();    // step 2b: the fast-clear bonus (Q-099)
+        PayTimeBonus();    // step 2b: the fast-clear bonus first (m3-wave-types.md §3.1), then …
+        PayBranchReward(); // … the chosen branch's reward, only for a won wave
         // core-loop.md wave-end order, steps 3–4: out players return at a share of max HP, then everyone heals a share.
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
@@ -317,6 +320,7 @@ public sealed partial class World
             }
             _hp[p] = MathF.Min(max, _hp[p] + max * _run.WaveEndHealFraction);
             _dashCooldown[p] = 0; // dash ready, i-frames end (core-loop.md "What stops at wave end")
+            _dashLeft[p] = 0;     // a dash in flight stops too
             _iframes[p] = 0;
             ClearTimedEffects(p); // effect cooldowns, timed buffs, focus target (QA plan G03)
             _invulnUntil[p] = 0;

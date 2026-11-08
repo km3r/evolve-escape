@@ -44,6 +44,12 @@ public sealed partial class World
     /// <summary>Closed doors (the arena's runtime walls that block bodies, not shots).</summary>
     public IReadOnlyList<Rect> Doors => _arena.Doors;
 
+    private bool IsPendingHazard(int telegraph)
+    {
+        foreach (PendingHazard ph in _pendingHazards) if (ph.Telegraph == telegraph) return true;
+        return false;
+    }
+
     /// <summary>A new arena (and flow field) has no doors: forget the old arena's.</summary>
     private void ClearAppliedDoors() => _doorsApplied.Clear();
 
@@ -55,6 +61,7 @@ public sealed partial class World
         if (next.Count == _doorsApplied.Count && next.TrueForAll(_doorsApplied.Contains)) return;
         foreach (Rect r in _doorsApplied) _flow.SetDynamic(r, false);
         foreach (Rect r in next) _flow.SetDynamic(r, true);
+        _enemyFlow = _objFlow = null; // the bots' fields rebuild with the new doors
         _doorsApplied.Clear();
         _doorsApplied.AddRange(next);
         _arena.SetDoors(next);
@@ -324,6 +331,7 @@ public sealed partial class World
 
         public (float X, float Y) PlayerAt(int slot) => (w._x[slot], w._y[slot]);
         public bool IsUpPlayer(int slot) => w._active[slot] && !w._out[slot];
+        public bool IsReturningPlayer(int slot) => w._active[slot] && w._out[slot] && w._secondWindAt[slot] >= 0;
         public void Exit(int slot) { if (IsUpPlayer(slot)) w._exited[slot] = true; }
         public bool IsExited(int slot) => w._exited[slot];
 

@@ -48,7 +48,7 @@ public sealed record LockdownAiAttackParams
 /// and the purge ring never overlap; the sweep never fires during a ring. The terminals, doors and windows are the wave
 /// director's (<c>objective/lockdown-ai</c>).
 /// State: Phase = step, Timer = gap/sweep/ring age, Cooldown = sweep clock, A = deploy clock, B = the beam telegraph,
-/// DirX/DirY = the sweep's start angle and span, Telegraph = the sector or ring outline.
+/// DirX/DirY = the sweep's start angle and span, C = the live-floor clock, Telegraph = the sector or ring outline.
 /// </summary>
 public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
 {
@@ -63,6 +63,8 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
         if (!v.HasId(p.DeployEnemy)) v.Error("deployEnemy", $"unknown enemy '{p.DeployEnemy}'");
         if (p.Pods.Length != 4) v.Error("pods", "needs 4 values (1-4 players up)");
         if (p.StripeWidth <= 0f || p.LaneWidth < 2f) v.Error("laneWidth", "stripes > 0; safe lanes at least 2 u");
+        if (!(p.LiveFloorEvery > 0f)) v.Error("liveFloorEvery", "must be > 0");
+        if (p.SweepEvery.Length == 0 || p.DeployEvery.Length == 0) v.Error("sweepEvery", "sweepEvery and deployEvery need at least one value");
     }
 
     protected override IEnumerable<int> WindupTicks(LockdownAiAttackParams p) => [p.SweepWindup, p.DeployWindup, p.LiveFloorWindup, p.PurgeWindup];
@@ -74,13 +76,14 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
         ctx.Hold();
         s.Cooldown++; // the sweep clock (runs through other attacks)
         s.A++;        // the deploy clock
+        s.C++;        // the live-floor clock
         switch (s.Phase)
         {
             case Idle:
                 if (s.Timer > 0) { s.Timer--; break; }
                 if (phase >= p.PurgeFromPhase && ctx.TakeShellClosed()) { StartRing(p, ref s, ctx); break; } // right after a window
                 if (s.A >= At(p.DeployEvery, phase) * SimConstants.TickRate) { Deploy(p, ref s, ctx); break; }
-                if (phase >= p.LiveFloorFromPhase && ctx.Tick % (int)(p.LiveFloorEvery * SimConstants.TickRate) == 0) { LiveFloor(p, ref s, ctx); break; }
+                if (phase >= p.LiveFloorFromPhase && s.C >= p.LiveFloorEvery * SimConstants.TickRate) { s.C = 0; LiveFloor(p, ref s, ctx); break; }
                 if (s.Cooldown >= At(p.SweepEvery, phase) * SimConstants.TickRate && ctx.TargetPlayer(out float px, out float py, out float d))
                     StartSweep(p, ref s, ctx, px, py, d);
                 break;

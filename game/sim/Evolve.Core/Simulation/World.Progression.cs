@@ -201,7 +201,7 @@ public sealed partial class World
             StateHash.Mix(ref h, _level[p]);
             StateHash.Mix(ref h, _currency[p]);
             StateHash.Mix(ref h, _picks[p].Count);
-            foreach (PendingPick k in _picks[p]) StateHash.Mix(ref h, k.Level * 2 + (int)k.Kind);
+            foreach (PendingPick k in _picks[p]) StateHash.Mix(ref h, k.Level * 4 + (int)k.Kind);
         }
         StateHash.Mix(ref h, _currencyCarry);
         StateHash.Mix(ref h, _nextPickupId);

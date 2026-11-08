@@ -39,6 +39,8 @@ public interface IObjectiveWorld
     /// <summary>Spawn a marked elite target (with a random trait) inside the frame, at least <paramref name="minPlayerDistance"/>
     /// from every player, with <paramref name="hp"/> max HP. Returns its enemy ID.</summary>
     int SpawnTarget(string enemyId, float hp, float minPlayerDistance, float[][]? sockets = null);
+    /// <summary>Out, but a solo second wind brings them back: still in the wave (Escape must wait for them).</summary>
+    bool IsReturningPlayer(int slot);
     /// <summary>Kills this wave (every kill, as the objective context counts them).</summary>
     int Kills { get; }
     /// <summary>Cap the wave's alive count from now on (Purge's crisp end); <c>int.MaxValue</c> lifts it.</summary>
@@ -135,6 +137,7 @@ public sealed class HuntObjective : ObjectiveType<HuntParams>, IObjectiveDirecto
         if (p.TargetPool.Length == 0) v.Error("targetPool", "needs at least one enemy");
         foreach (string e in p.TargetPool) if (!v.HasId(e)) v.Error("targetPool", $"unknown enemy '{e}'");
         if (p.EscortEnemy != null && !v.HasId(p.EscortEnemy)) v.Error("escortEnemy", $"unknown enemy '{p.EscortEnemy}'");
+        if (Array.Exists(p.Sockets, so => so.Length != 2)) v.Error("sockets", "each socket is [x, y]");
         if (p.Escorts.Length is not (1 or 4)) v.Error("escorts", "1 value or 4");
         if (p.StaggerSeconds <= 0f || p.FirstSeconds < 0f) v.Error("staggerSeconds", "stagger > 0, first >= 0");
     }
@@ -160,7 +163,7 @@ public sealed class HuntObjective : ObjectiveType<HuntParams>, IObjectiveDirecto
         int total = Count(p.Targets, ctx.PlayerCount);
         int dead = ctx.State.Spawned - ctx.MarkedAlive;
         if (ctx.State.Spawned >= total && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, "Targets down", 1f);
-        return new(ObjectiveStatus.Running, $"HUNT  {dead} / {total}", dead / (float)total);
+        return new(ObjectiveStatus.Running, $"HUNT · TARGETS {dead} / {total}", dead / (float)total);
     }
 }
 
@@ -357,6 +360,7 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
         int remaining = 0;
         for (int slot = 0; slot < SimConstants.MaxPlayers; slot++)
         {
+            if (w.IsReturningPlayer(slot)) { remaining++; continue; } // a solo second wind: not done until they stand up and exit
             if (!w.IsUpPlayer(slot)) continue;
             (float x, float y) = w.PlayerAt(slot);
             float dx = x - p.Pad[0], dy = y - p.Pad[1];
@@ -376,10 +380,15 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
     {
         bool open = ctx.State.Charge >= 1f;
         if (open && ctx.State.Spawned == 0 && ctx.PlayersUp > 0) return new(ObjectiveStatus.Success, "Escaped", 1f);
-        if (!open) return new(ObjectiveStatus.Running, $"ESCAPE  gas {ctx.State.Counter} / {p.Steps} · pad opens after {p.PadOpensAfterStep}",
-                              ctx.State.Counter / (float)p.Steps * 0.5f);
+        if (!open)
+        {
+            int next = Math.Max(0, (ctx.State.Counter + 1) * (int)(p.StepSeconds * SimConstants.TickRate) - ctx.ElapsedTicks);
+            int secs = (int)MathF.Ceiling(next / (float)SimConstants.TickRate);
+            return new(ObjectiveStatus.Running, $"ESCAPE · SEAL {ctx.State.Counter} / {p.Steps} · next {secs / 60}:{secs % 60:00}",
+                       ctx.State.Counter / (float)p.Steps * 0.5f);
+        }
         int exited = ctx.PlayersUp - ctx.State.Spawned;
-        return new(ObjectiveStatus.Running, $"ESCAPE  PAD OPEN · {exited} / {ctx.PlayersUp} on the lift", 0.5f + 0.5f * exited / Math.Max(1, ctx.PlayersUp));
+        return new(ObjectiveStatus.Running, $"ESCAPE · PAD OPEN · {Math.Max(0, exited)} / {ctx.PlayersUp} on the lift", 0.5f + 0.5f * Math.Max(0, exited) / Math.Max(1, ctx.PlayersUp));
     }
 }
 

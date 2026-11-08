@@ -64,6 +64,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         if (!(p.OverrideDamage > 0f)) v.Error("overrideDamage", "must be > 0");
         if (p.SyncSeconds.Length != 4 || p.WindowSeconds.Length == 0) v.Error("syncSeconds", "syncSeconds needs 4 values; windowSeconds at least 1");
         if (p.DoorWarningTicks < 60) v.Error("doorWarningTicks", "every door change has at least 60 f of warning");
+        if (p.SegmentDropEvery.Length != 4) v.Error("segmentDropEvery", "needs 4 values (1-4 players up)");
     }
 
     private static int Sectors(int phase) => phase == 0 ? 1 : phase == 1 ? 2 : 4;

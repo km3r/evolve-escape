@@ -83,6 +83,7 @@ public class LockdownAiTests
     public void TwoPlayers_NeedTwoSectors_AFailedSyncResets_AndThreeFailsDropTheNeed()
     {
         World w = Fight(players: 2);
+        for (int p = 1; p <= 2; p++) Assert.True(Debug.DebugConsole.Execute(w, $"drop weapon 1 {p}").Ok); // only scripted kills arm terminals
         Steps(w, Seconds(8.2f));
         w.KillEnemy(Lit(w)[0], 0);
         w.Step(Idle);

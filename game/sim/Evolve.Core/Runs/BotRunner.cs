@@ -21,7 +21,7 @@ public sealed record BotRunOptions
     /// <summary>A run (<c>run/…</c>, M2) instead of a single wave: bots play every wave and ready up in the breaks.</summary>
     public string? Run { get; init; }
     /// <summary>The arena; null = the open floor.</summary>
-    public string? Arena { get; init; } = "arena/cellblock-a";
+    public string? Arena { get; init; } // null: each wave's own arena (M3); a value forces one arena
     /// <summary>
     /// The loadout every bot starts with (up to the weapon slots). Default: Flare Pistol + Security SMG. Null = the
     /// character's starting weapons (needs <see cref="Character"/>).
