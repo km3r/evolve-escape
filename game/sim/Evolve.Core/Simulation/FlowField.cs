@@ -34,10 +34,18 @@ public sealed class FlowField
             for (int c = 0; c < Columns; c++)
             {
                 (float x, float y) = CellCentre(c, r);
-                _static[r * Columns + c] = arena.Blocked(x, y, clearance);
+                _static[r * Columns + c] = arena.BlockedStatic(x, y, clearance);
             }
         Array.Fill(_distance, Unreachable);
+        _clearance = clearance;
+        for (int i = 0; i < arena.BreakableCount; i++)
+            if (arena.BreakableUp(i)) SetDynamic(Grow(arena.Breakable(i)), true); // up cover blocks; a break unblocks it
     }
+
+    private readonly float _clearance;
+
+    /// <summary>A rectangle grown by this field's clearance (dynamic cells match the fixed ones).</summary>
+    public Rect Grow(Rect r) => r with { MinX = r.MinX - _clearance, MinY = r.MinY - _clearance, MaxX = r.MaxX + _clearance, MaxY = r.MaxY + _clearance };
 
     public float CellSize { get; }
     public int Columns { get; }

@@ -581,6 +581,8 @@ public sealed record CameraRulesDef
     public float PlayerHeight { get; init; } = 1.7f;
     public float PlayerWidth { get; init; } = 1f;
     public string? Notes { get; init; }
+    /// <summary>Waves: the frame always shows at least this share of the arena's area (levels-and-bosses.md: ≥ 60%). 0 = off.</summary>
+    public float MinArenaShare { get; init; }
 }
 
 // ---------------------------------------------------------------- effects, statuses, elements (M0 Issue 8)
@@ -809,6 +811,10 @@ public sealed record WaveTypeDef
     public string? HudFailBanner { get; init; }
     /// <summary>Whether the HUD shows the LIMIT track (false for Survive: its timer is the goal, ui-ux §11.3).</summary>
     public bool LimitTrack { get; init; } = true;
+    /// <summary>Boss fights: a fixed frame that fits the whole arena, so every telegraph is on screen (levels-and-bosses.md).</summary>
+    public bool CameraArenaFit { get; init; }
+    /// <summary>The camera also frames this type's objectives when it can (Hunt targets, the open Escape pad; Q-100 UQ-3).</summary>
+    public bool CameraFramesObjectives { get; init; }
 }
 
 /// <summary>
@@ -1196,6 +1202,9 @@ public sealed record ArenaObstacleDef
     public required float Width { get; init; }
     public required float Depth { get; init; }
     public bool BlocksShots { get; init; } = true;
+    /// <summary>Breakable cover (the Warden yard's pillars, the dock's crates): HP from shots and rams; 0 = permanent.
+    /// Broken cover stays broken for the wave and is back at the next wave start.</summary>
+    public float Hp { get; init; }
 }
 
 public sealed record ArenaPointDef

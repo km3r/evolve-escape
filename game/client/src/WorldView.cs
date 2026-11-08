@@ -252,6 +252,7 @@ public sealed class WorldView
         Feedback.Frame(delta);
         _time += delta;
         EnsureArena(world.Arena);
+        UpdateCover(world.Arena);
         ReadFills(world);
         RenderPlayers(world, alpha);
         RenderEnemies(world, alpha);
@@ -855,6 +856,29 @@ public sealed class WorldView
                 Position = new Vector3((r.MinX + r.MaxX) / 2f, h / 2f, -(r.MinY + r.MaxY) / 2f),
             });
         }
+        // Breakable cover (pillars, crates): warmer and a little shorter than walls, so it reads as "this can go".
+        _cover.Clear();
+        var breakMat = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.5f, 0.42f) };
+        for (int i = 0; i < layout.BreakableCount; i++)
+        {
+            Rect r = layout.Breakable(i);
+            var mesh = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(r.MaxX - r.MinX, 1.1f, r.MaxY - r.MinY) },
+                MaterialOverride = breakMat,
+                Position = new Vector3((r.MinX + r.MaxX) / 2f, 0.55f, -(r.MinY + r.MaxY) / 2f),
+            };
+            _arena.AddChild(mesh);
+            _cover.Add(mesh);
+        }
+    }
+
+    private readonly List<MeshInstance3D> _cover = [];
+
+    /// <summary>Broken cover disappears (rubble is flat floor, warden-unit.md); it's back when the next wave restores it.</summary>
+    private void UpdateCover(ArenaLayout layout)
+    {
+        for (int i = 0; i < _cover.Count && i < layout.BreakableCount; i++) _cover[i].Visible = layout.BreakableUp(i);
     }
 
     /// <summary>The last shot direction of the player's first held (aimed or hybrid) weapon, or null.</summary>

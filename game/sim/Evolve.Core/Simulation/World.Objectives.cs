@@ -33,8 +33,12 @@ public sealed partial class World
             if (Tick < h.ImpactTick) continue;
             _pendingHazards.RemoveAt(i);
             RemoveTelegraph(h.Telegraph);
-            AddZone(hostile: true, (h.Area.MinX + h.Area.MaxX) * 0.5f, (h.Area.MinY + h.Area.MaxY) * 0.5f,
-                    (h.Area.MaxX - h.Area.MinX) * 0.5f, (h.Area.MaxY - h.Area.MinY) * 0.5f, h.Damage, h.LiveTicks);
+            AddZone(new ZoneState
+            {
+                Hostile = true, HurtsEnemies = true, X = (h.Area.MinX + h.Area.MaxX) * 0.5f, Y = (h.Area.MinY + h.Area.MaxY) * 0.5f,
+                HalfWidth = (h.Area.MaxX - h.Area.MinX) * 0.5f, HalfDepth = (h.Area.MaxY - h.Area.MinY) * 0.5f,
+                Damage = h.Damage, RemainingTicks = h.LiveTicks, Owner = -1, Weapon = -1, Status = -1,
+            });
         }
     }
 
@@ -167,6 +171,7 @@ public sealed partial class World
     }
 
     private int _objAliveCap = int.MaxValue;
+    private int _spawnBurstTicks;
 
     /// <summary>
     /// A Hunt socket (containment.md): among free sockets (no live marked target within 2 u), the one farthest from the
@@ -236,6 +241,7 @@ public sealed partial class World
     {
         _objState = default;
         _objAliveCap = int.MaxValue;
+        _spawnBurstTicks = 0;
         _marked.Clear();
         _objZones.Clear();
         _objSpawnPoints.Clear();
@@ -289,6 +295,7 @@ public sealed partial class World
         foreach (int id in _marked) StateHash.Mix(ref h, id);
         StateHash.Mix(ref h, _objSpawnScale);
         StateHash.Mix(ref h, _objAliveCap);
+        StateHash.Mix(ref h, _spawnBurstTicks);
         foreach (ObjectiveArea a in _gas) { StateHash.Mix(ref h, a.MinX); StateHash.Mix(ref h, a.MaxX); }
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _exited[p] ? 1 : 0);
         foreach (PendingHazard ph in _pendingHazards) { StateHash.Mix(ref h, ph.Telegraph); StateHash.Mix(ref h, ph.ImpactTick); }
@@ -407,7 +414,12 @@ public sealed partial class World
 
         public void LimitAlive(int maxAlive) => w._objAliveCap = Math.Max(0, maxAlive);
 
-        public int SpawnTarget(string enemyId, float hp, float minPlayerDistance, float[][]? sockets = null)
+        public System.Collections.Generic.IReadOnlyList<float[]> SpawnPoints => w._wave?.Def.Spawns.Points ?? [];
+        public int AliveCap => w.WaveAliveCap;
+        public void SetSpawnBurst(int ticks) => w._spawnBurstTicks = Math.Max(0, ticks);
+        public IReadOnlyList<ObjectiveZone> Zones => w._objZones;
+
+        public int SpawnTarget(string enemyId, float hp, float minPlayerDistance, float[][]? sockets = null, float rewardThreat = 0f)
         {
             ref Pcg32 rng = ref w.Rng.System(RngSystem.Encounters);
             (float x, float y) = sockets != null ? w.SocketPoint(sockets, minPlayerDistance) : w.InsideSpawnPoint(ref rng, minPlayerDistance);
@@ -417,6 +429,8 @@ public sealed partial class World
             float baseHp = def.Stats.Hp * (elite >= 0 ? w._content.Combat.EliteHpMultiplier : 1f);
             int id = w.SpawnEnemy(enemyId, x, y, elite, hp / MathF.Max(1f, baseHp));
             w._marked.Add(id);
+            if (rewardThreat > 0f && w._enemyIndexById.TryGetValue(id, out int k))
+                System.Runtime.InteropServices.CollectionsMarshal.AsSpan(w._enemies)[k].RewardThreat = rewardThreat;
             return id;
         }
 

@@ -51,6 +51,9 @@ public struct EnemyState
     public int VulnTicks;
     /// <summary>A closed shell (the Lockdown AI's core): no damage, statuses or hit events; never an auto target.</summary>
     public bool Shelled;
+    /// <summary>A kill reward set by its objective (a Hunt target, m3-wave-types.md): threat-equivalent XP and currency
+    /// instead of the archetype's (and no elite ×3). 0 = the normal reward.</summary>
+    public float RewardThreat;
     /// <summary>Set when the shell closes after being open; its behaviour takes it once (the purge ring).</summary>
     internal bool ShellJustClosed;
     internal int ArmorBreakTicks;
@@ -384,6 +387,25 @@ public sealed partial class World
         }
     }
 
+    /// <summary>Damage a breakable piece of cover; a break unblocks its cells for pathing (bodies walk through rubble).</summary>
+    private void DamageCover(int i, float damage)
+    {
+        if (!_arena.DamageBreakable(i, damage)) return;
+        _flow.SetDynamic(_flow.Grow(_arena.Breakable(i)), false);
+        _enemyFlow = _objFlow = null;
+        Rect r = _arena.Breakable(i);
+        _events.Add(new SimEvent(SimEventType.Mechanic, -1, -1, (r.MinX + r.MaxX) * 0.5f, (r.MinY + r.MaxY) * 0.5f, 20f)); // amount 20: cover broke (feedback)
+    }
+
+    /// <summary>A new wave: every piece of cover is back (and blocks again).</summary>
+    private void RestoreCover()
+    {
+        for (int i = 0; i < _arena.BreakableCount; i++)
+            if (!_arena.BreakableUp(i)) _flow.SetDynamic(_flow.Grow(_arena.Breakable(i)), true);
+        _arena.RestoreBreakables();
+        _enemyFlow = _objFlow = null;
+    }
+
     /// <summary>The arena now in play (null = the open floor).</summary>
     public string? ArenaId => _arenaId;
 
@@ -609,7 +631,24 @@ public sealed partial class World
     public string EnemyDefId(int defIndex) => _content.EnemyList[defIndex].Id;
 
     /// <summary>The frame the camera should show now: it fits every player, from closest zoom to max zoom-out.</summary>
-    public CameraFrame CameraTarget => _camera.Frame(PlayerPositions());
+    public CameraFrame CameraTarget
+    {
+        get
+        {
+            // Boss waves: a fixed arena-fit frame. Waves: the players, never less than the arena share, plus the
+            // objectives this wave type frames when they fit (Hunt targets, the open Escape pad).
+            if (_wave != null && _wave.Type.CameraArenaFit) return _camera.FitArea(_arena.Width, _arena.Depth);
+            float floor = _wave != null ? _camera.SizeForShare(_arena.Width, _arena.Depth, _content.Camera.MinArenaShare) : 0f;
+            if (_wave == null || !_wave.Type.CameraFramesObjectives) return _camera.Frame(PlayerPositions(), floor, []);
+            Span<(float X, float Y)> extras = stackalloc (float X, float Y)[8];
+            int n = 0;
+            foreach (int id in _marked)
+                if (n < extras.Length && _enemyIndexById.TryGetValue(id, out int k) && !_enemies[k].Dead) extras[n++] = (_enemies[k].X, _enemies[k].Y);
+            foreach (Encounters.ObjectiveZone z in _objZones)
+                if (n < extras.Length && z.Goal && z.Fill >= 1f) extras[n++] = (z.X, z.Y); // an open pad
+            return _camera.Frame(PlayerPositions(), floor, extras[..n]);
+        }
+    }
 
     /// <summary>The damage breakdown of this player's most recent hit (debug overlay), or null.</summary>
     public DamageResult? LastHit(int slot) => _lastHit[slot];
@@ -1524,6 +1563,18 @@ public sealed partial class World
                 for (int p = 0; p < SimConstants.MaxPlayers; p++)
                     if (_active[p] && !_out[p] && ZoneTickDue(z, p, z.Contains(_x[p], _y[p], 0f)))
                         DamagePlayer(p, z.Damage, -1, DamageKind.Zone);
+                if (!z.HurtsEnemies) continue;
+                // The Lockdown AI's live floor hurts adds too: an environment kill credits nobody and drops nothing (digest C6).
+                for (int i = 0; i < enemies.Length; i++)
+                {
+                    ref EnemyState e = ref enemies[i];
+                    if (e.Dead || IsObjectiveTarget(e) || Immune(e) || _content.EnemyList[e.Def].Boss != null) continue;
+                    if (!ZoneTickDue(z, 16 + e.Id, z.Contains(e.X, e.Y, 0f))) continue;
+                    e.Hp -= z.Damage;
+                    if (e.Hp > 0f) continue;
+                    e.Dead = true;
+                    _events.Add(new SimEvent(SimEventType.Kill, -1, e.Id, e.X, e.Y, 0f, -1));
+                }
                 continue;
             }
             if (z.Copy != 0)
@@ -1983,6 +2034,8 @@ public sealed partial class World
             pr.Y += pr.VY * SimConstants.TickSeconds;
             if (--pr.Life <= 0 || _arena.StopsShot(pr.X, pr.Y))
             {
+                int cover = _arena.BreakableAt(pr.X, pr.Y);
+                if (cover >= 0) DamageCover(cover, _content.WeaponList[pr.Weapon].Stats.Damage * MathF.Max(0.1f, pr.Scale));
                 pr.Dead = true;
                 continue;
             }
@@ -2238,6 +2291,8 @@ public sealed partial class World
             // Stop at the first wall along the line.
             for (float t = 0.5f; t <= length; t += 0.5f)
                 if (world._arena.StopsShot(X + dirX * t, Y + dirY * t)) { reach = t; break; }
+            if (reach < length && world._arena.BreakableAt(X + dirX * reach, Y + dirY * reach) is int cover && cover >= 0)
+                world.DamageCover(cover, world._content.WeaponList[Weapon].Stats.Damage * damageScale * TierScale); // a beam chips cover too
             var hits = new List<(float Along, int Index)>();
             for (int i = 0; i < world._enemies.Count; i++)
             {
@@ -2523,7 +2578,8 @@ public sealed partial class World
             float ramp = rb.RampSeconds <= 0f || t >= rb.RampSeconds ? 1f : rb.RampFrom + (1f - rb.RampFrom) * t / rb.RampSeconds;
             _budgetAccrued += rate * ramp * rb.PlayerMultiplier[Setup.PlayerCount - 1] * SoftLimitSpawnScale * _objSpawnScale * SimConstants.TickSeconds;
         }
-        if (spawns.Budget is WaveBudgetDef budget && !breather) SpendBudget(wave, budget); // a boss breather brings no new adds
+        bool burstTick = _spawnBurstTicks <= 0 || _waveTicks % _spawnBurstTicks == 0; // Lockdown: vents spit in bursts
+        if (spawns.Budget is WaveBudgetDef budget && !breather && burstTick) SpendBudget(wave, budget); // a boss breather brings no new adds
         else if (_waveTicks >= spawns.StartDelaySeconds * SimConstants.TickRate)
         {
             _spawnCredit += spawns.PerSecond * SimConstants.TickSeconds;
@@ -2867,6 +2923,7 @@ public sealed partial class World
             StateHash.Mix(ref h, e.VulnTicks);
             StateHash.Mix(ref h, e.Shelled ? 1 : 0);
             StateHash.Mix(ref h, e.ShellJustClosed ? 1 : 0);
+            StateHash.Mix(ref h, e.RewardThreat);
             StateHash.Mix(ref h, e.VulnBonus);
             StateHash.Mix(ref h, e.ArmorBreakTicks);
             StateHash.Mix(ref h, e.Target);
@@ -2958,6 +3015,7 @@ public sealed partial class World
             StateHash.Mix(ref h, z.X);
             StateHash.Mix(ref h, z.Y);
             StateHash.Mix(ref h, z.RemainingTicks);
+            StateHash.Mix(ref h, z.HurtsEnemies ? 1 : 0);
         }
         foreach ((long key, int next) in _copyNextTick)
         {
@@ -3052,6 +3110,8 @@ public sealed partial class World
             b.Y += b.VY * SimConstants.TickSeconds;
             if (--b.Life <= 0 || _arena.StopsShot(b.X, b.Y))
             {
+                int cover = _arena.BreakableAt(b.X, b.Y);
+                if (cover >= 0) DamageCover(cover, b.Damage); // enemy fire breaks cover too
                 b.Dead = true;
                 continue;
             }
@@ -3227,6 +3287,17 @@ public sealed partial class World
             world._telegraphs.Add(t);
             world._pendingBursts.Add((t.Id, damage, kind));
             world._events.Add(new SimEvent(SimEventType.Telegraph, -1, Me.Id, Me.X, Me.Y, windup));
+        }
+
+        public bool BreakCover(float x, float y, float radius)
+        {
+            bool broke = false;
+            for (int i = world._arena.BreakableAt(x, y, radius); i >= 0; i = world._arena.BreakableAt(x, y, radius))
+            {
+                world.DamageCover(i, world._arena.BreakableHp(i) + 1f);
+                broke = true;
+            }
+            return broke;
         }
 
         public float RayLength(float dirX, float dirY, float max)

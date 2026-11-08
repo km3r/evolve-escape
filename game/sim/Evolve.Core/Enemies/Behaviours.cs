@@ -23,6 +23,8 @@ public struct BehaviourState
 /// <summary>The world as an enemy behaviour sees it, for one enemy, for one tick.</summary>
 public interface IEnemyContext
 {
+    /// <summary>Break any breakable cover within <paramref name="radius"/> of a point (a ram impact). True if something broke.</summary>
+    bool BreakCover(float x, float y, float radius) => false;
     ContentSet Content { get; }
     int Tick { get; }
     int EnemyId { get; }

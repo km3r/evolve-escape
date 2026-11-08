@@ -61,6 +61,29 @@ public static class BotInput
             HoldZone(world, p, px, py, commands);
             PushObjectives(world, p, px, py, range, commands);
             AimAtObjective(world, p, px, py, commands);
+            DodgeBeams(world, p, px, py, commands);
+        }
+    }
+
+    /// <summary>
+    /// Boss beams (the Warden's sweep, the Lockdown AI's laser; warden-unit.md: "dash across the beam"): when a live beam
+    /// from a boss passes within reach, dash across it (perpendicular), so the dash i-frames carry the bot through.
+    /// </summary>
+    private static void DodgeBeams(World world, int p, float px, float py, Span<PlayerCommand> commands)
+    {
+        if (world.BossBar is not Simulation.BossBarView bar) return;
+        foreach (TelegraphState t in world.Telegraphs)
+        {
+            if (t.EnemyId != bar.EnemyId || t.Shape != TelegraphShape.Line || world.Tick < t.ImpactTick) continue;
+            // Distance from the bot to the beam segment.
+            float lx = px - t.X, ly = py - t.Y;
+            float along = Math.Clamp(lx * t.DirX + ly * t.DirY, 0f, t.Length);
+            float cx = t.X + t.DirX * along - px, cy = t.Y + t.DirY * along - py;
+            if (cx * cx + cy * cy > 1.6f * 1.6f) continue;
+            float side = (lx * -t.DirY + ly * t.DirX) >= 0f ? 1f : -1f; // across the beam, through it
+            PlayerCommand c = commands[p];
+            commands[p] = new PlayerCommand(t.DirY * side, -t.DirX * side, c.AimX, c.AimY, c.Buttons | (uint)Input.CommandButtons.Dash);
+            return;
         }
     }
 

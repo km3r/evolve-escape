@@ -13,7 +13,7 @@ public class StateCoverageTests
     /// <summary>Fields <see cref="World.ComputeHash"/> mixes (by name, read from the Mix*Hash methods when this list was made).</summary>
     private static readonly string[] Hashed =
     [
-        "_pendingBursts", "_patches", "_weaponZones",
+        "_pendingBursts", "_patches", "_weaponZones", "_spawnBurstTicks",
         "<Rng>k__BackingField",
         "<Tick>k__BackingField",
         "_active",

@@ -72,16 +72,43 @@ public sealed class CameraRules
     public float PlayerHeightPixels(float size, float screenHeight) =>
         (Def.PlayerHeight * CosPitch + Def.PlayerWidth * SinPitch) * screenHeight / size;
 
-    public CameraFrame Frame(in CameraPlayers players)
+    public CameraFrame Frame(in CameraPlayers players) => Frame(players, 0f, []);
+
+    /// <summary>
+    /// The players' frame, at least <paramref name="minSize"/> (the arena-share floor), widened to also show
+    /// <paramref name="extras"/> (objectives) when that still fits the max zoom; players always win over extras.
+    /// </summary>
+    public CameraFrame Frame(in CameraPlayers players, float minSize, ReadOnlySpan<(float X, float Y)> extras)
     {
-        if (players.Mask == 0) return Make(0f, 0f, Def.MinSize, false);
+        float floor = Math.Clamp(MathF.Max(Def.MinSize, minSize), Def.MinSize, Def.MaxSize);
+        if (players.Mask == 0) return Make(0f, 0f, floor, false);
         (float minX, float maxX, float minY, float maxY) = Bounds(players, -1);
-        float need = MathF.Max((maxX - minX + 2f * Def.Margin) / Def.ReferenceAspect,
-                               (maxY - minY + 2f * Def.Margin) * SinPitch);
+        float need = Need(minX, maxX, minY, maxY);
+        if (extras.Length > 0)
+        {
+            float ax = minX, bx = maxX, ay = minY, by = maxY;
+            foreach ((float x, float y) in extras) { ax = MathF.Min(ax, x); bx = MathF.Max(bx, x); ay = MathF.Min(ay, y); by = MathF.Max(by, y); }
+            float withExtras = Need(ax, bx, ay, by);
+            if (withExtras <= Def.MaxSize) { (minX, maxX, minY, maxY, need) = (ax, bx, ay, by, withExtras); }
+        }
         bool atMax = need >= Def.MaxSize;
-        float size = Math.Clamp(need, Def.MinSize, Def.MaxSize);
+        float size = Math.Clamp(need, floor, Def.MaxSize);
         return Make((minX + maxX) * 0.5f, (minY + maxY) * 0.5f, size, atMax);
     }
+
+    /// <summary>A fixed frame over a whole area centred on (0, 0): boss fights (levels-and-bosses.md arena-fit rule).</summary>
+    public CameraFrame FitArea(float width, float depth)
+    {
+        float need = MathF.Max(width / Def.ReferenceAspect, depth * SinPitch);
+        return Make(0f, 0f, Math.Clamp(need, Def.MinSize, Def.MaxSize), need >= Def.MaxSize);
+    }
+
+    /// <summary>The smallest size whose frame covers <paramref name="share"/> of a width × depth area (0 when share is 0).</summary>
+    public float SizeForShare(float width, float depth, float share) =>
+        share <= 0f ? 0f : MathF.Sqrt(share * width * depth * SinPitch / Def.ReferenceAspect);
+
+    private float Need(float minX, float maxX, float minY, float maxY) =>
+        MathF.Max((maxX - minX + 2f * Def.Margin) / Def.ReferenceAspect, (maxY - minY + 2f * Def.Margin) * SinPitch);
 
     /// <summary>
     /// Clamp a player's next position so the group never spans more than the wall. If the others already span more

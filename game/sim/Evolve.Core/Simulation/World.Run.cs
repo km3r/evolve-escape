@@ -179,6 +179,7 @@ public sealed partial class World
         // The wave's own arena, else its biome's, else the run's (after the doors are cleared on the old arena).
         RunSlot slot = _slots[index];
         UseArena(_wave.Def.Arena ?? (slot.BiomeId != null ? _content.Biome(slot.BiomeId).Arena : null) ?? _content.RunArena(_run!.Id));
+        RestoreCover(); // broken pillars and crates are back for the next fight
         Array.Clear(_ready);
     }
 

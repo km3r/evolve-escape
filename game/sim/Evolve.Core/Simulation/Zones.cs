@@ -30,6 +30,8 @@ public struct ZoneState
     public int Status;
     /// <summary>Slow (0–1) a friendly zone puts on enemies inside it, 0 = none.</summary>
     public float Slow;
+    /// <summary>A hostile zone that also hurts enemies (the live floor): no credit, no drops.</summary>
+    public bool HurtsEnemies;
     /// <summary>
     /// The weapon copy that made it (owner × 8 + loadout slot + 1; 0 = none). Zones of one copy share one tick timer per
     /// enemy, so overlapping clouds or pools tick an enemy once per interval (BUG-0002, spore-pod.md "Overlap").

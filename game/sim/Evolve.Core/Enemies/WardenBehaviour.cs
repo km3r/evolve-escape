@@ -29,6 +29,8 @@ public sealed record WardenParams
     public float ChargeMax { get; init; } = 26f;
     public float ChargeDamage { get; init; } = 28f;
     public int WallRecovery { get; init; } = 60;
+    /// <summary>A charge into a pillar breaks it and recovers faster than a wall (warden-unit.md: 40 f).</summary>
+    public int PillarRecovery { get; init; } = 40;
     public int MissRecovery { get; init; } = 30;
     /// <summary>From this phase on, charges come in chains of <see cref="ChainLength"/>.</summary>
     public int ChainFromPhase { get; init; } = 2;
@@ -75,7 +77,7 @@ public sealed class WardenBehaviour : EnemyBehaviour<WardenParams>
     }
 
     protected override IEnumerable<int> WindupTicks(WardenParams p) => [p.SweepWindup, p.ChargeWindup, p.ChainWindup, p.RingWindup, p.DeployWindup];
-    protected override IEnumerable<int> RecoveryTicks(WardenParams p) => [p.OverheatTicks, p.WallRecovery, p.MissRecovery];
+    protected override IEnumerable<int> RecoveryTicks(WardenParams p) => [p.OverheatTicks, p.WallRecovery, p.MissRecovery, p.PillarRecovery];
 
     private static int Last(float a) => (int)a % 4;
     private static int Repeats(float a) => (int)a / 4 % 4;
@@ -152,13 +154,14 @@ public sealed class WardenBehaviour : EnemyBehaviour<WardenParams>
                 ctx.EndTelegraph(s.Telegraph);
                 s.Telegraph = -1;
                 bool wall = s.B < p.ChargeMax - 0.1f;
+                bool pillar = wall && ctx.BreakCover(ctx.X + s.DirX * (ctx.Radius + 0.6f), ctx.Y + s.DirY * (ctx.Radius + 0.6f), 0.7f);
                 if (s.Timer > 1 && ctx.TargetPlayer(out float cx, out float cy, out float cd)) // the next link of a chain
                 {
                     StartCharge(p, ref s, ctx, cx, cy, cd, s.Timer - 1, p.ChainWindup);
                     return;
                 }
                 int ring = phase >= p.RingFromPhase ? ctx.BeginTelegraph(TelegraphShape.Circle, 1f, 0f, p.RingMax, 0f, p.RingWindup) : -1;
-                Recover(ref s, wall ? p.WallRecovery : p.MissRecovery, ring);
+                Recover(ref s, pillar ? p.PillarRecovery : wall ? p.WallRecovery : p.MissRecovery, ring);
                 return;
 
             case Recovering:

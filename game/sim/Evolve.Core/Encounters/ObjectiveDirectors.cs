@@ -38,7 +38,15 @@ public interface IObjectiveWorld
     int PlayersUp { get; }
     /// <summary>Spawn a marked elite target (with a random trait) inside the frame, at least <paramref name="minPlayerDistance"/>
     /// from every player, with <paramref name="hp"/> max HP. Returns its enemy ID.</summary>
-    int SpawnTarget(string enemyId, float hp, float minPlayerDistance, float[][]? sockets = null);
+    int SpawnTarget(string enemyId, float hp, float minPlayerDistance, float[][]? sockets = null, float rewardThreat = 0f);
+    /// <summary>The wave's own spawn vents or gates (data), for objectives that weight them.</summary>
+    System.Collections.Generic.IReadOnlyList<float[]> SpawnPoints { get; }
+    /// <summary>The wave's alive cap at this player count (before any objective limit).</summary>
+    int AliveCap { get; }
+    /// <summary>Spend the spawn budget only every this many ticks (bursts); 0 = every tick.</summary>
+    void SetSpawnBurst(int ticks);
+    /// <summary>The zones shown this tick so far (Hold reads its own meters back).</summary>
+    System.Collections.Generic.IReadOnlyList<ObjectiveZone> Zones { get; }
     /// <summary>Out, but a solo second wind brings them back: still in the wave (Escape must wait for them).</summary>
     bool IsReturningPlayer(int slot);
     /// <summary>Kills this wave (every kill, as the objective context counts them).</summary>
@@ -101,6 +109,9 @@ public sealed record HuntParams
 {
     /// <summary>Targets by run player count (1 value or 4): Q-097, more things at 3P+.</summary>
     public required int[] Targets { get; init; }
+    /// <summary>Threat-equivalent XP and currency per base target (m3-wave-types.md: 20 × slotMult); at 3P+ the same
+    /// total splits over the targets. Replaces the elite ×3 for targets; lost if they escape. 0 = the body's normal reward.</summary>
+    public float RewardThreat { get; init; }
     /// <summary>Target sockets [x, y] (containment.md H1–H3): a free one farthest from the team, ≥ minPlayerDistance from
     /// every player when possible. Empty = any open point inside the frame.</summary>
     public float[][] Sockets { get; init; } = [];
@@ -152,7 +163,8 @@ public sealed class HuntObjective : ObjectiveType<HuntParams>, IObjectiveDirecto
         if (w.ElapsedTicks < s.NextTick && !lastDead) return;
         int baseCount = p.Targets[0];
         float hpEach = p.TargetHp * baseCount * p.HpMultiplier[Math.Clamp(w.PlayerCount, 1, 4) - 1] / total;
-        int id = w.SpawnTarget(p.TargetPool[s.Spawned % p.TargetPool.Length], hpEach, p.MinPlayerDistance, p.Sockets.Length > 0 ? p.Sockets : null);
+        int id = w.SpawnTarget(p.TargetPool[s.Spawned % p.TargetPool.Length], hpEach, p.MinPlayerDistance, p.Sockets.Length > 0 ? p.Sockets : null,
+                               p.RewardThreat * baseCount / total);
         if (p.EscortEnemy != null) w.SpawnNear(p.EscortEnemy, Count(p.Escorts, w.PlayerCount), id, 2.5f);
         s.Spawned++;
         s.NextTick = w.ElapsedTicks + (int)(p.StaggerSeconds * SimConstants.TickRate);
@@ -179,6 +191,8 @@ public sealed record HoldParams
     public float[] ZoneRadius { get; init; } = [3f, 3.5f, 4f, 4.5f];
     /// <summary>The rate's floor share: <c>base + (1 − base) × min(k, A) / A</c> (Q-098: 0.5).</summary>
     public float BaseShare { get; init; } = 0.5f;
+    /// <summary>The wave's vent nearest each unfilled zone spawns this many times as often (m3-wave-types.md: ×2). 1 = off.</summary>
+    public int UnfilledZoneVentWeight { get; init; } = 2;
 }
 
 /// <summary>
@@ -216,7 +230,31 @@ public sealed class HoldObjective : ObjectiveType<HoldParams>, IObjectiveDirecto
                 s.Meters[i] = MathF.Min(1f, s.Meters[i] + perTick * (p.BaseShare + (1f - p.BaseShare) * Math.Min(k, a) / a));
             w.ShowZone(x, y, r, s.Meters[i], goal: s.Meters[i] < 1f);
         }
+    
+        WeightVents((HoldParams)parameters, w);
     }
+    /// <summary>Spawns favour the vent nearest each unfilled zone (pressure where the team must go).</summary>
+    private static void WeightVents(HoldParams p, IObjectiveWorld w)
+    {
+        System.Collections.Generic.IReadOnlyList<float[]> pts = w.SpawnPoints;
+        if (pts.Count == 0 || p.UnfilledZoneVentWeight <= 1) return;
+        var list = new System.Collections.Generic.List<(float X, float Y)>();
+        foreach (float[] pt in pts) list.Add((pt[0], pt[1]));
+        foreach (ObjectiveZone z in w.Zones)
+        {
+            if (!z.Goal || z.Fill >= 1f) continue;
+            int best = 0;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < pts.Count; i++)
+            {
+                float dx = pts[i][0] - z.X, dy = pts[i][1] - z.Y, d = dx * dx + dy * dy;
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            for (int r = 1; r < p.UnfilledZoneVentWeight; r++) list.Add((pts[best][0], pts[best][1]));
+        }
+        w.SetSpawns(list, 1f);
+    }
+
 
     protected override ObjectiveResult Evaluate(HoldParams p, in ObjectiveContext ctx)
     {
@@ -245,6 +283,8 @@ public sealed record LockdownParams
     public float OutputFloor { get; init; } = 0.4f;
     /// <summary>A vent with a player this close passes its spawns to the other open vents.</summary>
     public float QuietRadius { get; init; } = 4f;
+    /// <summary>Vents spit their share in bursts this often (m3-wave-types.md: ~2.5 s). 0 = every tick.</summary>
+    public float BurstSeconds { get; init; } = 2.5f;
 }
 
 /// <summary>
@@ -288,6 +328,7 @@ public sealed class LockdownObjective : ObjectiveType<LockdownParams>, IObjectiv
         int up = open.Count + quiet.Count;
         if (open.Count == 0) open = quiet; // every open vent camped: they all keep spawning
         w.SetSpawns(open, p.OutputFloor + (1f - p.OutputFloor) * up / total);
+        w.SetSpawnBurst((int)(p.BurstSeconds * SimConstants.TickRate));
     }
 
     protected override ObjectiveResult Evaluate(LockdownParams p, in ObjectiveContext ctx)
@@ -311,6 +352,8 @@ public sealed record EscapeParams
     public float GasMaxHpPerSecond { get; init; } = 0.15f;
     /// <summary>Pad radius by player count (1 value or 4).</summary>
     public float[] PadRadius { get; init; } = [2f, 2.5f, 3f, 3.5f];
+    /// <summary>The alive cap scales by the open (unsealed) share of the arena, never below this (m3-wave-types.md: 40%).</summary>
+    public float OpenAreaFloor { get; init; } = 0.4f;
 }
 
 /// <summary>
@@ -374,6 +417,11 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
         float fx = p.Pad[0] >= 0f ? front.MaxX - 1f : front.MinX + 1f;
         (float _, float hd) = w.ArenaHalf;
         w.SetSpawns([(fx, -hd * 0.6f), (fx, 0f), (fx, hd * 0.6f)], 1f);
+        // Fewer chasers as the arena closes (the open share of its width), never below the floor.
+        (float hw2, float _) = w.ArenaHalf;
+        float sealedW = gas.Count > 0 ? gas[0].MaxX - gas[0].MinX : 0f;
+        float openShare = Math.Clamp(1f - sealedW / MathF.Max(1f, 2f * hw2), 0f, 1f);
+        w.LimitAlive(Math.Max(1, (int)(w.AliveCap * MathF.Max(p.OpenAreaFloor, openShare))));
     }
 
     protected override ObjectiveResult Evaluate(EscapeParams p, in ObjectiveContext ctx)

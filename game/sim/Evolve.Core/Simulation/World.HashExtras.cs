@@ -31,6 +31,7 @@ public sealed partial class World
             StateHash.Mix(ref h, _fills[p].Count);
         }
         StateHash.Mix(ref h, _nextMineId);
+        for (int i = 0; i < _arena.BreakableCount; i++) StateHash.Mix(ref h, _arena.BreakableHp(i));
         foreach (var b in _pendingBursts) { StateHash.Mix(ref h, b.Telegraph); StateHash.Mix(ref h, b.Damage); StateHash.Mix(ref h, (int)b.Kind); }
         foreach (var pz in _patches) { StateHash.Mix(ref h, pz.Owner); StateHash.Mix(ref h, pz.Zone); }
         foreach (var wz in _weaponZones) { StateHash.Mix(ref h, (int)(wz.Key >> 32)); StateHash.Mix(ref h, (int)wz.Key); StateHash.Mix(ref h, wz.Zone); }

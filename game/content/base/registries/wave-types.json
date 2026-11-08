@@ -6,16 +6,16 @@
     { "id": "wave-type/purge", "display": "Purge", "objective": "objective/purge", "icon": "✕",
       "hudGoal": "Kill the quota", "howTo": "Every kill counts toward the quota" },
     { "id": "wave-type/hunt", "display": "Hunt", "objective": "objective/hunt", "icon": "⊛",
-      "hudGoal": "Kill the marked targets", "howTo": "Follow the markers to the elites", "hudFailText": "TARGET ESCAPES IN", "hudFailBanner": "target escaped" },
+      "hudGoal": "Kill the marked targets", "howTo": "Follow the markers to the elites", "hudFailText": "TARGET ESCAPES IN", "hudFailBanner": "target escaped", "cameraFramesObjectives": true },
     { "id": "wave-type/hold", "display": "Hold", "objective": "objective/hold", "icon": "⬡",
       "hudGoal": "Fill every zone", "howTo": "Stand in a zone to charge it; more players charge faster" },
     { "id": "wave-type/lockdown", "display": "Lockdown", "objective": "objective/lockdown", "icon": "▦",
       "hudGoal": "Shut every vent", "howTo": "Shoot vents until they shut" },
     { "id": "wave-type/escape", "display": "Escape", "objective": "objective/escape", "icon": "⇥",
-      "hudGoal": "Reach the pad ahead of the gas", "howTo": "The gas seals the arena step by step: get everyone onto the pad", "hudFailText": "PAD SEALS IN" },
+      "hudGoal": "Reach the pad ahead of the gas", "howTo": "The gas seals the arena step by step: get everyone onto the pad", "hudFailText": "PAD SEALS IN", "cameraFramesObjectives": true },
     { "id": "wave-type/boss", "display": "Mini-boss", "objective": "objective/boss", "icon": "♜",
-      "hudGoal": "Destroy the mini-boss", "hudFailText": "WITHDRAWS IN" },
+      "hudGoal": "Destroy the mini-boss", "hudFailText": "WITHDRAWS IN", "cameraArenaFit": true },
     { "id": "wave-type/lockdown-ai", "display": "Biome boss", "objective": "objective/lockdown-ai", "icon": "♜",
-      "hudGoal": "Break lit terminals to open the core", "howTo": "Arm terminals in different sectors at the same time", "hudFailText": "WITHDRAWS IN" }
+      "hudGoal": "Break lit terminals to open the core", "howTo": "Arm terminals in different sectors at the same time", "hudFailText": "WITHDRAWS IN", "cameraArenaFit": true }
   ]
 }

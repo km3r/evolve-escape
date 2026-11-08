@@ -114,11 +114,12 @@ public sealed partial class World
         EnemyDef def = _content.EnemyList[e.Def];
         ProgressionRulesDef r = Progression;
         int n = Setup.PlayerCount - 1;
-        float elite = e.Elite >= 0 ? r.EliteRewardMultiplier : 1f;
-        float xp = (def.Xp ?? def.ThreatCost * r.XpPerThreat) * r.XpMultiplier[n] * elite * (r.SoftLimit.ShrinkXp ? WaveRewardScale : 1f);
+        bool own = e.RewardThreat > 0f; // an objective's reward (a Hunt target) replaces the archetype's and the elite ×3
+        float elite = !own && e.Elite >= 0 ? r.EliteRewardMultiplier : 1f;
+        float xp = (own ? e.RewardThreat * r.XpPerThreat : def.Xp ?? def.ThreatCost * r.XpPerThreat) * r.XpMultiplier[n] * elite * (r.SoftLimit.ShrinkXp ? WaveRewardScale : 1f);
         for (int p = 0; p < SimConstants.MaxPlayers; p++) GiveXp(p, xp);
 
-        _currencyCarry += (def.Currency ?? def.ThreatCost * r.CurrencyPerThreat) * r.CurrencyMultiplier[n] * elite * WaveRewardScale; // soft limit
+        _currencyCarry += (own ? e.RewardThreat * r.CurrencyPerThreat : def.Currency ?? def.ThreatCost * r.CurrencyPerThreat) * r.CurrencyMultiplier[n] * elite * WaveRewardScale; // soft limit
         int amount = (int)_currencyCarry;
         if (amount <= 0) return;
         _currencyCarry -= amount;

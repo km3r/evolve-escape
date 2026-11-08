@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using Evolve.Core.Content;
@@ -57,15 +58,58 @@ public sealed class ArenaLayout
 
     public static ArenaLayout From(ArenaDef def)
     {
-        var obstacles = new Rect[def.Obstacles.Length];
-        for (int i = 0; i < obstacles.Length; i++)
+        var obstacles = new List<Rect>();
+        var breakables = new List<(Rect Rect, float Hp)>();
+        foreach (ArenaObstacleDef o in def.Obstacles)
         {
-            ArenaObstacleDef o = def.Obstacles[i];
-            obstacles[i] = new Rect(o.X - o.Width / 2f, o.Y - o.Depth / 2f, o.X + o.Width / 2f, o.Y + o.Depth / 2f, o.BlocksShots);
+            var r = new Rect(o.X - o.Width / 2f, o.Y - o.Depth / 2f, o.X + o.Width / 2f, o.Y + o.Depth / 2f, o.BlocksShots);
+            if (o.Hp > 0f) breakables.Add((r, o.Hp));
+            else obstacles.Add(r);
         }
         var spawns = new (float, float)[def.PlayerSpawns.Length];
         for (int i = 0; i < spawns.Length; i++) spawns[i] = (def.PlayerSpawns[i].X, def.PlayerSpawns[i].Y);
-        return new ArenaLayout(def.Id, def.Width, def.Depth, obstacles, spawns);
+        var layout = new ArenaLayout(def.Id, def.Width, def.Depth, [.. obstacles], spawns);
+        layout._breakRects = [.. breakables.Select(b => b.Rect)];
+        layout._breakMax = [.. breakables.Select(b => b.Hp)];
+        layout._breakHp = [.. layout._breakMax];
+        return layout;
+    }
+
+    // ---------------------------------------------------------------- breakable cover (M3: warden-unit.md pillars, freight-dock crates)
+    private Rect[] _breakRects = [];
+    private float[] _breakMax = [], _breakHp = [];
+
+    /// <summary>Breakable cover pieces (up or broken). While up they block bodies, pathing (as dynamic cells) and shots.</summary>
+    public int BreakableCount => _breakRects.Length;
+    public Rect Breakable(int i) => _breakRects[i];
+    public bool BreakableUp(int i) => _breakHp[i] > 0f;
+    public float BreakableHp(int i) => _breakHp[i];
+
+    /// <summary>Every piece back to full HP (a new wave).</summary>
+    internal void RestoreBreakables() => Array.Copy(_breakMax, _breakHp, _breakMax.Length);
+
+    /// <summary>The up piece containing a point (grown by <paramref name="pad"/>), or −1.</summary>
+    internal int BreakableAt(float x, float y, float pad = 0f)
+    {
+        for (int i = 0; i < _breakRects.Length; i++)
+            if (_breakHp[i] > 0f && _breakRects[i].Contains(x, y, pad)) return i;
+        return -1;
+    }
+
+    /// <summary>Damage a piece; true if this broke it.</summary>
+    internal bool DamageBreakable(int i, float damage)
+    {
+        if (_breakHp[i] <= 0f) return false;
+        _breakHp[i] = MathF.Max(0f, _breakHp[i] - damage);
+        return _breakHp[i] <= 0f;
+    }
+
+    /// <summary>Permanent obstacles only (the flow field's fixed cells; breakables and doors are dynamic cells).</summary>
+    internal bool BlockedStatic(float x, float y, float pad)
+    {
+        foreach (Rect r in _obs)
+            if (r.Contains(x, y, pad)) return true;
+        return false;
     }
 
     /// <summary>No arena: an open floor exactly the size of the max-zoom frame.</summary>
@@ -89,7 +133,7 @@ public sealed class ArenaLayout
             if (r.Contains(x, y, pad)) return true;
         foreach (Rect r in _doors)
             if (r.Contains(x, y, pad)) return true;
-        return false;
+        return BreakableAt(x, y, pad) >= 0;
     }
 
     /// <summary>True if a point is inside a wall that stops projectiles, or outside the arena.</summary>
@@ -98,16 +142,19 @@ public sealed class ArenaLayout
         if (!InBounds(x, y)) return true;
         foreach (Rect r in _obs)
             if (r.BlocksShots && r.Contains(x, y)) return true;
-        return false;
+        int b = BreakableAt(x, y);
+        return b >= 0 && _breakRects[b].BlocksShots;
     }
 
     /// <summary>True if a straight shot from (x0, y0) to (x1, y1) crosses no wall that stops projectiles.</summary>
     public bool ShotClear(float x0, float y0, float x1, float y1)
     {
         float dx = x1 - x0, dy = y1 - y0;
-        foreach (Rect r in _obs)
+        for (int k = 0; k < _obs.Length + _breakRects.Length; k++)
         {
-            if (!r.BlocksShots) continue;
+            bool cover = k >= _obs.Length;
+            Rect r = cover ? _breakRects[k - _obs.Length] : _obs[k];
+            if (!r.BlocksShots || (cover && _breakHp[k - _obs.Length] <= 0f)) continue;
             // Slab test of the segment against the rectangle.
             float t0 = 0f, t1 = 1f;
             if (!Clip(-dx, x0 - r.MinX, ref t0, ref t1) || !Clip(dx, r.MaxX - x0, ref t0, ref t1) ||
@@ -138,9 +185,10 @@ public sealed class ArenaLayout
     public (float X, float Y) Resolve(float x, float y, float radius)
     {
         for (int pass = 0; pass < 2; pass++)
-            for (int k = 0; k < Obstacles.Count + _doors.Count; k++)
+            for (int k = 0; k < Obstacles.Count + _doors.Count + _breakRects.Length; k++)
             {
-                Rect r = k < Obstacles.Count ? Obstacles[k] : _doors[k - Obstacles.Count];
+                if (k >= Obstacles.Count + _doors.Count && _breakHp[k - Obstacles.Count - _doors.Count] <= 0f) continue; // broken cover
+                Rect r = k < Obstacles.Count ? Obstacles[k] : k < Obstacles.Count + _doors.Count ? _doors[k - Obstacles.Count] : _breakRects[k - Obstacles.Count - _doors.Count];
                 float cx = Math.Clamp(x, r.MinX, r.MaxX), cy = Math.Clamp(y, r.MinY, r.MaxY);
                 float dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
                 if (d2 >= radius * radius) continue;

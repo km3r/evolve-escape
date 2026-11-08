@@ -38,6 +38,9 @@ public sealed record LockdownAiParams
     public float[] SegmentDropEvery { get; init; } = [6f, 10f, 10f, 10f];
     public float SegmentDownSeconds { get; init; } = 8f;
     public int MaxSegmentsDown { get; init; } = 2;
+    /// <summary>Add vents [x, y], one per quadrant: adds come only from vents in occupied sectors, weighted by the up players
+    /// in each (lockdown-ai.md "Adds"). Empty = the wave's own spawn points, unweighted.</summary>
+    public float[][] Vents { get; init; } = [[7f, 12f], [7f, -12f], [-7f, -12f], [-7f, 12f]];
 }
 
 /// <summary>
@@ -65,6 +68,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         if (p.SyncSeconds.Length != 4 || p.WindowSeconds.Length == 0) v.Error("syncSeconds", "syncSeconds needs 4 values; windowSeconds at least 1");
         if (p.DoorWarningTicks < 60) v.Error("doorWarningTicks", "every door change has at least 60 f of warning");
         if (p.SegmentDropEvery.Length != 4) v.Error("segmentDropEvery", "needs 4 values (1-4 players up)");
+        if (Array.Exists(p.Vents, x => x.Length != 2)) v.Error("vents", "each vent is [x, y]");
     }
 
     private static int Sectors(int phase) => phase == 0 ? 1 : phase == 1 ? 2 : 4;
@@ -250,6 +254,27 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         }
         for (int i = 0; i < 4; i++)
             w.ShowZone(p.Terminals[i][0], p.Terminals[i][1], 1.2f, m[i] / 2f, goal: m[i] == 1);
+        OccupiedVents(p, w, phase);
+    }
+
+    /// <summary>A point's sector by phase: phase 1 one sector; phase 2 north (0) / south (1); phase 3 the quadrant (NE, SE, SW, NW).</summary>
+    private static int SectorAt(float x, float y, int phase) =>
+        phase == 0 ? 0 : phase == 1 ? (y >= 0f ? 0 : 1) : x >= 0f ? (y >= 0f ? 0 : 1) : (y >= 0f ? 3 : 2);
+
+    private static void OccupiedVents(LockdownAiParams p, IObjectiveWorld w, int phase)
+    {
+        if (p.Vents.Length == 0) return;
+        Span<int> upIn = stackalloc int[4];
+        int up = 0;
+        for (int slot = 0; slot < SimConstants.MaxPlayers; slot++)
+            if (w.IsUpPlayer(slot)) { (float x, float y) = w.PlayerAt(slot); upIn[SectorAt(x, y, phase)]++; up++; }
+        var points = new List<(float X, float Y)>();
+        foreach (float[] v in p.Vents)
+        {
+            int weight = up == 0 ? 1 : upIn[SectorAt(v[0], v[1], phase)];
+            for (int k = 0; k < weight; k++) points.Add((v[0], v[1]));
+        }
+        if (points.Count > 0) w.SetSpawns(points, 1f);
     }
 
     private static void Light(LockdownAiParams p, float[] m, IObjectiveWorld w, int phase)

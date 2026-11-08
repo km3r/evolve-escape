@@ -1,7 +1,7 @@
 {
   "id": "arena/warden-yard",
   "display": "Exercise Yard",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). warden-unit.md: 36 x 24, four pillars at (±8, ±5) (cover; breakable pillars are a later pass), gates at (0, ±12) and (±18, 0).",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). warden-unit.md: 36 x 24, four pillars at (±8, ±5) (breakable: 800 HP; a ram charge breaks one), gates at (0, ±12) and (±18, 0).",
   "width": 36,
   "depth": 24,
   "obstacles": [
@@ -9,25 +9,29 @@
       "x": -8,
       "y": 5,
       "width": 2,
-      "depth": 2
+      "depth": 2,
+      "hp": 800
     },
     {
       "x": 8,
       "y": 5,
       "width": 2,
-      "depth": 2
+      "depth": 2,
+      "hp": 800
     },
     {
       "x": -8,
       "y": -5,
       "width": 2,
-      "depth": 2
+      "depth": 2,
+      "hp": 800
     },
     {
       "x": 8,
       "y": -5,
       "width": 2,
-      "depth": 2
+      "depth": 2,
+      "hp": 800
     }
   ],
   "playerSpawns": [
