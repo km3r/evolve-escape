@@ -1,6 +1,6 @@
 # UI / UX
 
-Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-06
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-08
 
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 
@@ -1012,6 +1012,149 @@ Still open (not user questions unless a playtest says so):
 - Mid-shop vote changes at 2P+ only by clearing your vote (READY section) and voting in the last call; a "reopen the board" input waits for playtests.
 - "▲ OVERHEATED" damage-state word for the Warden (§13.1): keep only if the vents' glow doesn't read (art + playtest).
 
+## 18. Main menu
+**Status: Proposed** (ui-ux-designer, 2026-11-08; §1–§17 keep their status). Where this changes approved §6.1 / §6.9 / §6.11 lines, it says so; the approved text stands until the user signs off.
+
+**Purpose:** the first screen and the way home: start a run in one press, learn the controls, set global options, quit. **Priority:** (1) PLAY, (2) which device the screen hears (hint glyphs, device chips), (3) Help, (4) Settings, (5) Quit, (6) version.
+
+### 18.1 Flow (M3/M4-now)
+```
+launch ─► MAIN MENU  PLAY · HELP · SETTINGS · QUIT        (no title screen; any device drives; proposal; Q-104)
+            PLAY  ─► CHARACTER SELECT (SelectScreen), the device that confirmed PLAY joins as ● P1 (press swallowed)
+            HELP  ─► Help pages ─Ⓑ─► menu (focus HELP)       SETTINGS ─► Settings ─Ⓑ─► menu (focus SETTINGS, saved)
+            QUIT  ─► hold Ⓐ 0.5 s ─► save if dirty ─► exit
+back to the menu (focus PLAY, team unjoined, router EndRun, replay saved first):
+  results  Start › "Main menu (hold Ⓐ)"   (today BackToSelect(sameTeam:false) → empty select; change to the menu)
+  select   run setup "Main menu (hold Ⓐ)" (today a "not built yet" toast) · the last joined player leaves (§6.9)
+  TBD: Pause › "Quit to menu (hold Ⓐ)" once pause exists: the run ends without results, replay saved, team unjoined
+       (TBD systems, M4: does an abandoned run grant research?)
+```
+- **Changes to §6.1:** no TITLE step (Q-104); **no joining at the menu** (join stays in select, §6.11 "title/main menu" → "select" only); HELP added. **RESEARCH is hidden until M4**, then inserted after PLAY (5 items; geometry below already fits it).
+- Entering the menu from anywhere calls `MenuEdges.Reset()` on every device: a hold-Ⓐ that brought you here must be released before it counts.
+- Dev args that jump into a run, select, self-test or screenshots skip the menu (unchanged). Agents need `--menu-keys "down A"` (scripted presses, like `--ui-keys`) to screenshot Help and Settings (proposal).
+
+### 18.2 Who controls it
+- **Shared menu, one focus, no owner.** Every connected device (each pad + the keyboard/mouse) gets its own `MenuEdges` (as select's `_free` map) and **any of them** moves the focus and confirms (proposal; Q-105). Nobody is a player here; no player colours or shapes on this screen.
+- **PLAY joins the confirming device** as ● P1 in select (proposal; Q-104). Everyone else presses Ⓐ / Enter in select (§6.6). A keyboard that clicked PLAY for a pad player: the pad joins as ▲ P2, the keyboard holds Backspace to leave, the pad compacts to ● P1 (§6.9).
+- **Same frame, two devices:** devices are read in a fixed order (keyboard, then pads by index); the first one with a press or step this frame acts, the rest of that frame's menu input is dropped. A hold belongs to the device that started it; any focus move (from any device) cancels it.
+- **Hint glyphs** follow the **last device that sent input** (pad type / Deck / keyboard). Mouse movement counts as keyboard.
+- **Timings** are `MenuEdges`: holds 0.5 s (`HoldSeconds`), d-pad/LS repeat after 0.35 s at 8/s, LS threshold 0.6.
+
+| Role | Pad | Keyboard | Mouse | Home | Help | Settings |
+|---|---|---|---|---|---|---|
+| Move | d-pad / LS ↑↓ | W/S, ↑/↓ | hover (only after it moves ≥ 8 px) | item; no wrap | — | row; no wrap, skips disabled rows |
+| Change / page | d-pad / LS ←→, LB/RB | A/D, ←/→, Q/E | click ◀ ▶ or a tab | — | page (no wrap) | value, live (no wrap; ends dim) |
+| Confirm | A | Enter | click | open item; QUIT needs hold | — | Reset row needs hold |
+| Hold confirm | hold A 0.5 s | hold Enter | hold LMB | QUIT | — | Reset to defaults |
+| Back | B | Backspace / Esc | right-click | focus jumps to QUIT (never quits) | → home | → home (saves) |
+| Start / View / X / Y | — | — | — | nothing | nothing | nothing |
+- Mouse cursor shows on mouse movement and hides on any pad or key input (proposal). A resting cursor over an item never steals focus from a pad.
+- Debug console open: keyboard suppressed (R19), as everywhere.
+
+### 18.3 Layout (1280×800 design space; `UiCanvas { Center = true }`)
+Background `#0d1117` + select's soft vignette, bled to the window edge (16:9 shows ~71 px more background each side; the 1280 layout stays centred, never widens). Text and focusables inside the **§1 3% menu inset** (x 38–1242, y 24–776), like select and results, so screens don't jump between each other. Only white/grey tokens: no player colours.
+```
++-------------------------------------------------------------------- v0.3.0 · M3 · 8d79d3c +  y 24 (22 px Off, right-aligned 1242)
+|                                                                                            |
+|  EVOLVE                                    x 80, y 136, Bold 96 px, Txt                    |
+|  [ WORKING TITLE ]                         chip x 84, y 252, h 32, 22 px Txt2, 1 px Rule   |
+|                                                                                            |
+| ┏━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                               |
+| ┃▸ PLAY                    ┃  y 360      item box x 64–424 (360 × 56), pitch 64             |
+| ┗━━━━━━━━━━━━━━━━━━━━━━━━━━┛             text Bold 36 px at x 104; ▸ 30 px at x 76         |
+|    HELP                       y 424                                    (right area x 560–  |
+|    SETTINGS                   y 488                                     1242: background   |
+|    QUIT                 ◔     y 552  (hold ring at x 392)               only in M3; notice |
+|                                                                         card, §18.7)       |
+|  Join and pick your subjects · 1–4 players, one screen     y 632, 24 px Txt2 (16 px below  |
+|                                                            the last item)                  |
+|                                         [⊕ Xbox pad] [⊕ Xbox pad] [⌨ Keyboard]  y 688      |
+| Ⓐ Select   ✥ Move                                                         y 744–776       |
++--------------------------------------------------------------------------------------------+
+```
+| Part | Spec |
+|---|---|
+| **Wordmark** | "EVOLVE" Bold 96 px (12%), Txt, placeholder until a real title (CLAUDE.md); tag chip "WORKING TITLE" |
+| **Items** | unfocused: text Txt2, no box · **focused: `Card` fill, 2 px `Txt` frame, radius 6, ▸ marker, text Txt** (white frame = focus, as in the break) · M4: RESEARCH at y 424, the rest shift 64 down (QUIT y 616, help line y 696) |
+| **Item help** | one line, 24 px Txt2: PLAY "Join and pick your subjects · 1–4 players, one screen" · HELP "Controls and how a run works" · SETTINGS "Display, sound, screen shake and HUD" · QUIT "Hold Ⓐ to quit to desktop" (glyph of the last device) |
+| **Hold ring** | 24 px, 3 px stroke, `Txt` over a `Rule` track, at the focused row's right end; fills clockwise over 0.5 s; release drains it at once (§15.3 pattern) |
+| **Device chips** | right-aligned at x 1242, y 688, h 32, 22 px Txt2 on `Card`, 1 px `CardLine`: one per connected device (pad type glyph + "Xbox pad" / "PS pad" / "Steam Deck", "Keyboard"); the newest chip gets a 2 px Txt frame for 2 s. Shows the couch their pads are seen before select |
+| **Version** | top-right, 22 px Off: `application/config/version` + "· M3 ·" + short git hash (TBD tech: stamped at export) |
+| **Hint bar** | x 38, y 744, h 32, 24 px, glyph + word, ≤ 3 actions (home: Select · Move, + "hold Ⓐ Quit" on QUIT; Help: Page · Back; Settings: Move · ◀▶ Change · Back, + "hold Ⓐ Reset" on that row) |
+| **Toast** | centred at x 640, y 80–120 (above the wordmark, clear of the chips), 24 px on the select toast box, 2 s ("Controller connected", "Settings reset") |
+
+### 18.4 Help (full-screen page, 4 pages, no scrolling: Q-084)
+Header y 24–72: "HELP" Bold 36 at x 38 · page tabs centred, 24 px (current Txt + 2 px underline, others Off), "LB ◀" / "▶ RB" at the tab row's ends · "2 / 4" 24 px Txt2 right · 1 px `Rule` at y 88. Body x 38–1242, y 104–720. Controls pages: two columns 586 px wide (x 38 and x 656), heading Bold 30 at y 104, rows from y 152 at a 44 px pitch: glyph (36 px drawn icon, never a font glyph) + action word 26 px Txt. **Glyph + word always.** Opens on page 1, or page 2 when the last device was the keyboard. Help text lives in data (`content/ui/help.json`, proposal) and binds come from the input map, so a remap or a new mechanic is a data edit.
+
+| # | Page | Content |
+|---|---|---|
+| 1 | **Controller** | IN A WAVE: LS Move · RS Aim (aimed weapons) · RT Focus / fire · LT Dash (short, dodges hits) · LB Interact · RB — (reserved) · Start Menu (break, results; pause later) ‖ IN MENUS (select, break, results): Ⓐ Confirm · ready · Ⓑ Back · un-ready · hold Ⓑ Leave (select) · Ⓧ Lock card · Controls (select) · hold Ⓧ Sell · Ⓨ Details · LB/RB Sections · pages · View Build sheet · Start Run setup (select). Footer 24 px Txt2: "Aimed weapons fire on their own, slower, when you don't aim." |
+| 2 | **Keyboard & mouse** | IN A WAVE: WASD Move · Mouse Aim (while LMB is held) · LMB Fire / focus · Space Dash · E Interact · RMB — (reserved) · Esc Menu ‖ IN MENUS: Enter Confirm · Backspace Back · hold Backspace Leave · L Lock · Controls · hold L Sell · Tab Details · Q/E Sections · pages · C Build sheet · Esc Run setup · mouse hover + click. Footer: "One keyboard player at a time; everyone else on pads." |
+| 3 | **The run** | 5 blocks (icon 36 + heading Bold 30 + ≤ 2 lines 26 px): **Waves** short arena fights; the goal is at the top (survive, purge, hunt, hold, lockdown, escape); out of time = you lose that wave's prize, not the run · **The break** after every wave: picks, shop, combine and fuse, then READY; everyone shops at once · **Levels** alternate a stat pick and a mutation pick · **Route votes** before waves 3 and 5: each player votes; most votes wins · **Bosses** a mini-boss mid-biome, the biome boss at the end |
+| 4 | **Staying alive** | **HP** in your corner and over your character · **Dash** through bullets · **Your colour + shape** marks your character, panels and cursor · **Solo:** one second wind per run (back up at half HP) · **2+ players:** at 0 HP you're out until the wave ends (revives arrive later); everyone out = run over |
+- Pages 3–4 wording follows what the build has; update with revives (M5) and pause.
+
+### 18.5 Settings (global; profile `Settings` dictionary, string values)
+Header "SETTINGS" Bold 36 at (38, 24). Rows: box x 160–1120 (960 × 48), pitch 56; label 26 px Txt at x 184; value area x 760–1096: ◀ at x 768 and ▶ at x 1072 (24 px, Txt on the focused row, Off elsewhere and at a range end), value Bold 26 px centred; percentages add a 10-pip bar (136 px) left of the number. Group headings 22 px Off caps. Focus as the menu items. Help line for the focused row y 664, 24 px Txt2. Rows are built from a list of definitions (key, label, kind, values, default, help, apply), so a new setting is one entry (rule 9).
+
+| y | Group · row | Key | Values (default **bold**) | Applies to (today's build) | Help line |
+|---|---|---|---|---|---|
+| 104 | DISPLAY | | | | |
+| 136 | Display mode | `video.fullscreen` | **true** (Fullscreen) / false (Windowed) | `DisplayServer.WindowSetMode(Fullscreen ↔ Windowed)` (borderless) | "Fullscreen uses your screen's own resolution." |
+| 192 | Window size | `video.windowSize` | 1280x720 / **1280x800** / 1600x900 / 1920x1080 / 2560x1440, only sizes that fit the screen's usable area | `WindowSetSize` + centre on the current screen. Disabled (Off text "native", skipped by focus) in fullscreen | "Size of the window when not fullscreen." |
+| 248 | SOUND | | | | |
+| 280 | Master volume | `audio.master` | 0–100 step 10, **100** | master bus `SetBusVolumeDb(0, LinearToDb(v/100))`; plays a tick at the new level | "Everything you hear." |
+| 336 | Mute | `audio.mute` | **false** / true | master bus mute (+ `Feedback.Muted`); volume value dims with "muted" | "Silence all sound." |
+| 392 | SCREEN & HUD | | | | |
+| 424 | Screen shake | `fx.shake` | 0–100 step 10, **100** | `Feedback.ShakeSetting = v/100` (Q-043); a change previews a 0.3 s shake of the page at the new strength | "0% turns screen shake off." |
+| 480 | Build strip (in waves) | `hud.buildStrip` | **auto** / on / off | `WaveHud.BuildStrip` = null / true / false (auto = solo only) | "Your weapons and implants under your corner panel." |
+| 536 | Boss HP % | `hud.bossHpPercent` | **false** / true | new: "64%" 26 px at the right of the boss block's name row (§13.1) | "Show the boss's health as a number." |
+| 600 | Reset to defaults | — | hold Ⓐ 0.5 s (ring) | every row above, live; toast "Settings reset" | "Hold Ⓐ to put every setting back." |
+- **Not built in the HUD yet** (`fx.flashReduction`, `fx.reducedMotion`, `ui.textScale` 100/125/150, `ui.colorblind` off/deutan/protan/tritan, `ui.screenMargin` 0–5%): **hidden as rows**; one footer line at y 704, 22 px Off: "Coming later: flash reduction · reduced motion · text size · colorblind modes · screen margin" (proposal; Q-106). Each becomes a row when its HUD support lands.
+- **Live apply** on every ←/→. **Saved** on leaving Settings and on the window close request (`NotificationWMCloseRequest`), only if something changed (atomic `ProfileStore.Save`). Missing or unparsable values → the default, rewritten on the next save.
+- **At boot** settings apply before the first frame. Command-line `--mute`, `--shake`, `--screenshot`, `--selftest` override for that session and are never saved; screenshot/self-test runs force windowed 1280×800 (assumption).
+- **Resolution safety: no revert countdown** (proposal): fullscreen is borderless at the native size and the window list only offers sizes that fit, so no option can leave the screen unreadable; the same row undoes it. **F11 / Alt+Enter** toggles fullscreen anywhere and writes `video.fullscreen` (proposal; cheap).
+- **Per-player settings are not here** (remap, aim assist, deadzones, fire mode, hold/toggle, vibration): select's Controls modal (§6.5) and Pause › Controls (§8), saved per device.
+
+### 18.6 Quit
+- QUIT focused: hint "hold Ⓐ Quit". **Hold A / Enter / LMB 0.5 s** with the ring; release cancels. **Press-twice also works**, since on this screen there is no player whose hold/press-twice option could apply (§8): a tap half-fills the ring and the item help becomes "Press Ⓐ again to quit"; a second A **0.3–1.5 s** later quits (sooner is ignored as a mash; later, or any focus move, resets).
+- B / Backspace / Esc on home only moves focus to QUIT; nothing ever quits on a tap. Complete → save if dirty → `GetTree().Quit()`.
+
+### 18.7 States, edge cases and devices
+| State | Enter | Exit |
+|---|---|---|
+| Home | launch; back from Help/Settings; results / select / (pause) return | PLAY → select · HELP · SETTINGS · QUIT hold → exit |
+| Help (page n) | HELP | B → home (focus HELP) |
+| Settings (row n) | SETTINGS | B → home (focus SETTINGS), save if dirty |
+| Notice | profile load notices (restored backup, skipped add-on IDs) on the first home visit | card at x 760–1242, y 360–520 (`ModalBg`, 1 px `CardLine`, 24 px text, ≤ 4 lines); A / click dismisses; the menu works under it (focus stays on the list) (proposal) |
+
+| Case | Behaviour |
+|---|---|
+| No controller | keyboard + mouse do everything; keyboard glyphs; select's "keyboard: Enter or click" prompt as usual |
+| Pad unplugged (any page, e.g. Settings) | nothing pauses (nobody owns the menu); its chip goes; its hold cancels; toast "Controller disconnected" 2 s; unsaved changes stay in memory |
+| Pad plugged in | chip appears (2 s frame) + toast "Controller connected"; its `MenuEdges` primed, so a button held while plugging doesn't fire; it can drive at once |
+| Alt+F4 / window close / Steam "Exit" | close request → save if dirty → quit. Settings are also safe if the process is killed outside Settings (already saved on leave) |
+| Steam Deck | built-in controls are one pad (Deck glyphs); 1280×800 = design space 1:1; fullscreen default; Window size disabled; QUIT hold works with the Deck's A |
+| 1280×720 / 1080p / 16:9 | scales by height (`UiCanvas`); layout centred; background bleeds |
+| Two devices press at once | §18.2 order rule; the second device's press is dropped that frame (no double confirm) |
+| Mouse moving while a pad navigates | the mouse takes focus only after moving ≥ 8 px over an item; pad input hides the cursor and keeps its focus |
+| Mashing from results | the entry reset needs a release; focus starts on PLAY, so two quick A's go to select, never quit |
+| 5+ devices | the menu doesn't care; select caps at 4 (§6.8) |
+
+### 18.8 By player count (connected pads; rule 5)
+| Pads | What differs |
+|---|---|
+| 0 (KBM) | keyboard glyphs; one "Keyboard" chip |
+| 1 | the usual solo couch / Deck case: that pad drives and joins as P1 on PLAY |
+| 2–4 | same menu; one chip per pad; any pad drives (Q-105); only the PLAY device is joined, the rest press Ⓐ in select, whose empty columns invite them (pillar 5) |
+No camera, no split, no per-player panels: the screen is identical at every count.
+
+### 18.9 Accessibility (this screen)
+- Text ≥ 22 px (version, chips, footer), body 24–26, items 36, wordmark 96. Layout holds 150% text later (48 px rows fit 39 px text; item boxes grow to 64).
+- Focus = fill + white frame + ▸, never colour alone; disabled = Off text + skipped; greyscale-safe (white/grey only, no player hues).
+- Holds have press-twice; ring + label as the twin of any hold sound. Focus/confirm sounds always pair with the frame change; volume and shake changes preview themselves (tick, shake).
+- No timers, no motion except the 0.3 s shake preview (respects the shake value itself; later reduced motion drops it).
+
 ## Open / TBD
 - Colorblind check of the adopted player colors (art + ui); amber vs pickup gold.
 - DPS-estimate model for weapon/fusion previews (balance-analyst).
@@ -1090,3 +1233,11 @@ Still open (not user questions unless a playtest says so):
 - **§11.4 + frame rule:** objective entities (Hold zones) and boss bodies sit under the HUD bands (shots 07, 10). Proposal: the arena frame F excludes the top HUD band (~15%) and the corner panels, and pointers treat "under the HUD" as off-screen (the build already does). Ask to level-boss-designer and combat-designer.
 - **§11.3 banner wording:** change "✗ WAVE FAILED · time" to "· out of time".
 - **§15.2:** results weapon tiles use the weapon's short name (the build cuts names to "Sec…" at 4P).
+
+### 2026-11-08 ui-ux-designer (main menu) → §18 Proposed
+- New §18: main menu (PLAY · HELP · SETTINGS · QUIT; RESEARCH hidden until M4) with flow and return paths (results, select run setup, last player leaves, Pause TBD), shared any-device control, 4 help pages, 7 global settings with profile keys and live apply, hold-Ⓐ quit, layout at 1280×800, edge cases, player counts and accessibility. §1–§17 unchanged.
+- Proposals that change approved §6.1/§6.11 text are sent to game-director as Q-104 (no title screen; the PLAY device joins as P1), Q-105 (any device drives the menu) and Q-106 (hide not-yet-built settings behind one "coming later" line).
+
+### 2026-11-08 main session (implementation, branch `claude/main-menu-4e79dd`)
+- §18 is built as proposed (Q-104 (a), Q-105 (a), Q-106 (a)): `client/src/Ui/MainMenu.cs`, settings model `sim/Evolve.Core/Profile/GameSettings.cs` (keys as §18.5), boss HP % on the boss name row (§13.1). Results › Main menu, select › run setup › Main menu (hold A) and the last select player leaving all return to the menu.
+- Differences from the text: no volume tick yet (no UI sound cue exists; audio-designer); help text is in code, not `content/ui/help.json` (TBD with remapping); the version line is `config/version` + "M3" + the content fingerprint (no git hash stamped at export yet); settings also save on F11 / Alt+Enter; right-click is back. Agents: `--skip-menu`, `--menu-keys`, `--profile <file>`.
