@@ -1054,6 +1054,8 @@ public static class ContentLoader
             BiomeSlotDef s = b.Slots[i];
             string f = $"slots[{i}]";
             if ((s.Wave == null) == (s.Branches.Length == 0)) { report.Error(file, f, "a slot has a wave or branches (one, not both)"); continue; }
+            if (s.Reward != null && s.Branches.Length > 0) report.Error(file, $"{f}.reward", "a choice slot's rewards belong to its branches");
+            if (s.Reward != null && !rewardIds.Contains(s.Reward)) report.Error(file, $"{f}.reward", $"unknown branch reward '{s.Reward}'");
             if (s.Wave != null && !waves.ContainsKey(s.Wave)) report.Error(file, $"{f}.wave", $"unknown wave '{s.Wave}'");
             if (s.Branches.Length == 1) report.Warn(file, $"{f}.branches", "a choice with one branch is no choice");
             for (int j = 0; j < s.Branches.Length; j++)

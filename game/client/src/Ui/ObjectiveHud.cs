@@ -185,7 +185,7 @@ public sealed class ObjectiveHud
                 if (isBoss && boss.Length > 0)
                 {
                     _bannerTitle = $"✗ {boss} WITHDREW";
-                    _bannerSub = $"{rs.Role} reward lost · XP and ◎ kept";
+                    _bannerSub = $"{reward ?? rs.Role + " reward"} lost · XP and ◎ kept";
                 }
                 else
                 {
@@ -230,9 +230,8 @@ public sealed class ObjectiveHud
     public static string? RewardAtStake(World w, int slot)
     {
         RunSlot rs = w.SlotAt(slot);
-        if (!rs.IsChoice) return null;
-        BranchDef b = w.BranchAt(slot, w.ChosenBranch(slot));
-        if (b.Reward is not string id) return null;
+        string? id = rs.IsChoice ? w.BranchAt(slot, w.ChosenBranch(slot)).Reward : rs.Reward; // Q-103: bosses pay a clear reward
+        if (id == null) return null;
         BranchRewardDef r = w.Content.BranchReward(id).Def;
         return r.Prize ? $"{r.Icon} {r.Display}" : null;
     }

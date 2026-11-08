@@ -1141,6 +1141,9 @@ public sealed record BiomeSlotDef
     public BranchDef? Fallback { get; init; }
     /// <summary>What the slot is for, shown in the HUD and break (e.g. <c>mini-boss</c>, <c>boss</c>). Null = a normal wave.</summary>
     public string? Role { get; init; }
+    /// <summary>A fixed slot's clear reward (a <c>branch-reward/…</c> ID; Q-103: bosses pay a free item pick). Paid only
+    /// when the fight is won; a withdraw at the hard limit loses it. Choice slots use their branch's reward instead.</summary>
+    public string? Reward { get; init; }
 }
 
 /// <summary>A choice-point branch: the wave it plays and the reward it pays (a <c>branch-reward/…</c> ID, M3 Issue 9).</summary>

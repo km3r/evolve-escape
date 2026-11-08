@@ -136,12 +136,14 @@ public sealed partial class World
     /// <summary>The wave of a choice slot, through its chosen branch (the fallback included).</summary>
     private string ChoiceWave(int index) => BranchAt(index, _chosenBranch[index]).Wave;
 
-    /// <summary>Wave-end step 2b (branch-rewards.md §1.3): pay the chosen branch's reward, only if the wave succeeded.</summary>
+    /// <summary>Wave-end step 2b (branch-rewards.md §1.3): pay the chosen branch's reward (or a fixed slot's clear reward), only if the wave succeeded.</summary>
     private void PayBranchReward()
     {
         _breakShopRules = null;
-        if (_waveTimedOut || !_slots[_waveIndex].IsChoice) return;
-        if (BranchAt(_waveIndex, _chosenBranch[_waveIndex]).Reward is not string id) return;
+        if (_waveTimedOut) return;
+        RunSlot slot = _slots[_waveIndex];
+        string? id = slot.IsChoice ? BranchAt(_waveIndex, _chosenBranch[_waveIndex]).Reward : slot.Reward; // Q-103: a boss slot's clear reward
+        if (id == null) return;
         CompiledBranchReward r = _content.BranchReward(id);
         r.Logic.Pay(r.Params, new RewardContext(this));
         if (_waveIndex < _outcomes.Length) _outcomes[_waveIndex] = _outcomes[_waveIndex] with { RewardPaid = true };

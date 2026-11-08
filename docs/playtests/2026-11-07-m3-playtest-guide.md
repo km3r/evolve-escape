@@ -39,12 +39,11 @@ Use **[the M3 playtest checklist](../qa/test-plans/m3-run-structure.md#m3-playte
 
 ## 5. Known gaps (don't report these)
 - Greybox everything; no attack audio or VFX beyond telegraphs.
-- The Warden pays no clear reward yet (Q-103).
 - No tie-sweep animation on the vote; the wave intro says "tie · random".
 - 2P+ revives arrive in M5 (out players return at wave end).
 - Bot sweep says the **hardened Lockdown** is the hardest W5 at 1P (fails ~40–50% for bots): tell us if it felt unfair.
 
-New since the first export (2026-11-08): the wave intro and first-time "how to" lines, breakable pillars (Warden yard) and crates (Escape), Hunt targets pay a reward, a fixed camera in boss fights, results Build details (Y / Tab).
+New since the first export (2026-11-08): the wave intro and first-time "how to" lines, breakable pillars (Warden yard) and crates (Escape), Hunt targets pay a reward, a boss clear pays a free item pick (Q-103), a fixed camera in boss fights, results Build details (Y / Tab).
 
 ## 6. After
 Keep `%APPDATA%\Godot\app_userdata\Evolve\replays\last.replay.json` (the pre-export one is backed up as `last.replay.pre-m3-export.json`). Paste your notes into `/playtest-debrief`.

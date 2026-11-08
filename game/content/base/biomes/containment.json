@@ -1,7 +1,7 @@
 {
   "id": "biome/containment",
   "display": "Containment",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W1 W2 [Choice 1] W3 mini-boss W4 [Choice 2] W5 boss. Each wave names its arena (cellblock-a, checkpoint, freight-dock, warden-yard, lockdown-core).",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W1 W2 [Choice 1] W3 mini-boss W4 [Choice 2] W5 boss. Each wave names its arena (cellblock-a, checkpoint, freight-dock, warden-yard, lockdown-core). Boss slots pay a free item pick on a clear (Q-103); a withdraw loses it.",
   "arena": "arena/cellblock-a",
   "slots": [
     {
@@ -33,7 +33,8 @@
     },
     {
       "wave": "wave/warden-unit",
-      "role": "mini-boss"
+      "role": "mini-boss",
+      "reward": "branch-reward/bonus-item"
     },
     {
       "wave": "wave/checkpoint-hold"
@@ -61,7 +62,8 @@
     },
     {
       "wave": "wave/lockdown-ai",
-      "role": "boss"
+      "role": "boss",
+      "reward": "branch-reward/bonus-item"
     }
   ]
 }

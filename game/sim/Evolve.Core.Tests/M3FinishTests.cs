@@ -192,6 +192,41 @@ public class M3FinishTests
         Assert.True(v.Ok, v.ToString());
     }
 
+    // ---------------------------------------------------------------- Q-103: boss clear rewards
+
+    private static RunSession AtTheWarden()
+    {
+        var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = 1, Run = "run/biome-1", Seed = 3, PlayerWeapons = ["weapon/security-smg"] });
+        s.Console("god all on");
+        Assert.True(s.Console("run goto 4").Ok);
+        Assert.Equal("mini-boss", s.World.Run!.Value.Role);
+        return s;
+    }
+
+    [Fact]
+    public void ClearingTheWarden_PaysAFreeItemPick()
+    {
+        RunSession s = AtTheWarden();
+        Assert.True(s.Console("wave win").Ok);
+        Assert.True(s.World.SlotOutcomes[3].RewardPaid);
+        for (int guard = 0; guard < 10 && s.World.CurrentOffer(0) is PickOffer o && o.Kind != PickKind.Item; guard++)
+            Assert.True(s.Act(new Runs.BreakCommand(0, "action/pick", Index: 0)).Ok);
+        Assert.Equal(PickKind.Item, s.World.CurrentOffer(0)!.Kind);
+    }
+
+    [Fact]
+    public void ATimedOutWarden_LosesItsReward()
+    {
+        RunSession s = AtTheWarden();
+        int hard = s.World.WaveLimits!.Value.Hard;
+        Assert.True(s.Console($"wave time {hard / (float)SimConstants.TickRate - 0.05f}").Ok);
+        TestSteps.Until(s, () => s.World.InBreak, 30, "the withdraw");
+        Assert.True(s.World.WaveTimedOut);
+        Assert.False(s.World.SlotOutcomes[3].RewardPaid);
+        Assert.DoesNotContain(s.World.PendingPicks(0), pk => pk.Kind == PickKind.Item);
+        Assert.False(s.World.CurrentOffer(0) is { Kind: PickKind.Item });
+    }
+
     // ---------------------------------------------------------------- bots
 
     [Fact]

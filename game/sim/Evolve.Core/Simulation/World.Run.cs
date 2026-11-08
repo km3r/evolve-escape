@@ -35,7 +35,8 @@ public readonly record struct RunView(string Id, RunPhase Phase, int WaveIndex, 
 /// One fight of a run (M3 Issue 2): a fixed wave, or a choice between branches. Flat M2 runs are one slot per wave and no
 /// biome. <see cref="Biome"/> is the biome's index in the run (-1 for flat runs).
 /// </summary>
-public readonly record struct RunSlot(int Biome, string? BiomeId, int IndexInBiome, int BiomeSlotCount, string? Wave, BranchDef[] Branches, string? Role)
+public readonly record struct RunSlot(int Biome, string? BiomeId, int IndexInBiome, int BiomeSlotCount, string? Wave, BranchDef[] Branches, string? Role,
+                                     string? Reward = null)
 {
     public bool IsChoice => Branches.Length > 0;
 }
@@ -147,7 +148,7 @@ public sealed partial class World
         {
             BiomeDef biome = _content.Biome(run.Biomes[b]);
             for (int i = 0; i < biome.Slots.Length; i++)
-                _slots.Add(new RunSlot(b, biome.Id, i, biome.Slots.Length, biome.Slots[i].Wave, biome.Slots[i].Branches, biome.Slots[i].Role));
+                _slots.Add(new RunSlot(b, biome.Id, i, biome.Slots.Length, biome.Slots[i].Wave, biome.Slots[i].Branches, biome.Slots[i].Role, biome.Slots[i].Reward));
         }
         _chosenBranch = new int[_slots.Count];
         _outcomes = new SlotOutcome[_slots.Count];

@@ -21,7 +21,6 @@ From `docs/plan/issues/m3-run-structure.md`. Updated 2026-11-08 after the M3 fin
 | Area | Missing |
 |---|---|
 | Look and sound | greybox everything; no attack audio or VFX beyond telegraphs |
-| Warden Unit | no clear reward yet (Q-103 waits on the user) |
 | Branches | Exchange is a stub (M5); the Hunt + Exchange branch only shows at 2P+ |
 | Items | rarity comes from price bands (≤ 25 common, ≤ 55 uncommon, rare above): an assumption for the balance pass |
 | UI | no tie-sweep animation (the intro says "tie · random"); 5-card Special shop names are 18 px at 3–4P (a layout is proposed in ui-ux review notes) |
