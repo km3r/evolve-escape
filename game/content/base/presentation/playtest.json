@@ -1,0 +1,224 @@
+{
+  "notes": "Temporary playtest scenarios (ui-ux §18.10). Remove before anything public. Owner: qa-lead. Console lines must run at 1P and 2P (MenuDocsTests), so gifts (currency, XP, weapons) go to P1 only; 'god all on' covers everyone. XP gifts match the 1P bot sweep (docs/balance/2026-11-07-biome1-bot-sweep.md): L2 by slot 3-4, L4 by slot 6, L5 by slot 7.",
+  "guide": {
+    "title": "How to playtest",
+    "players": "1–2",
+    "minutes": 60,
+    "summary": "About an hour: one full run, then the scenarios in list order. Note the wave, the clock and what felt off; paste it into /playtest-debrief.",
+    "pages": [
+      {
+        "heading": "Order",
+        "blocks": [
+          { "icon": "check", "heading": "1. Full run first", "text": "Full Biome 1 run, no console. Vote Hunt at Choice 1 and Escape at Choice 2. Note your biome time on the results screen." },
+          { "icon": "star", "heading": "2. The run pieces", "text": "Choice 1, Warden Unit, Limits and Choice 2, Lockdown AI, in that order. This time vote Lockdown, then hardened Lockdown." },
+          { "icon": "evolved", "heading": "3. Builds", "text": "Build-craft sandbox, then Elements and reactions: combine, fuse, take mutations, mix elements on one target." },
+          { "icon": "chain", "heading": "4. Co-op, if a 2nd pad is handy", "text": "Co-op and controllers: split up, vote apart, die once, unplug a pad mid-wave, in the shop and during the vote." },
+          { "icon": "lock", "heading": "Known gaps: don't report", "text": "Greybox art, little sound, Exchange is a stub, 2P+ revives come in M5, no combine or fusion preview." }
+        ]
+      },
+      {
+        "heading": "Notes and tools",
+        "blocks": [
+          { "icon": "check", "heading": "Take notes as you go", "text": "Wave, clock, what felt off, in your own words. \"W4 1:10, lost track of zone B\" is perfect. Feelings count." },
+          { "icon": "square", "heading": "F3 and the console", "text": "F3: P1's stats, damage breakdown and proc log. The ` key opens the console; \"help\" lists commands (e.g. god all on)." },
+          { "icon": "diamond", "heading": "Keep the replay", "text": "Each session saves %APPDATA%\\Godot\\app_userdata\\Evolve\\replays\\last.replay.json; the next overwrites it. Copy it after a bug." },
+          { "icon": "triangle", "heading": "Unfair is a finding", "text": "Hardened Lockdown solo and the Lockdown AI's length are on balance watch: say if they felt unfair or dragged." },
+          { "icon": "star", "heading": "After: /playtest-debrief", "text": "Paste your notes and the replay path into /playtest-debrief. It sorts them into findings with an owner and a priority." }
+        ]
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "playtest/full-run",
+      "title": "Full Biome 1 run",
+      "players": "1–4",
+      "minutes": 15,
+      "summary": "The whole biome, W1 to the Lockdown AI, with no console. The baseline for everything else: play it first.",
+      "try": [
+        "No console, no god mode; Baseline is a good first pick",
+        "Vote Hunt at Choice 1 and Escape at Choice 2",
+        "Late in the run, die once on purpose: second wind, then LAST LIFE",
+        "At results: Y / Tab shows build details, A = same team again"
+      ],
+      "watch": [
+        "Was each goal clear from the top line within ~5 s of the wave start?",
+        "Biome time on the results screen (target ~11.7 min)",
+        "Any break that took longer than ~45 s, and why",
+        "Anything unfair: note the wave and the clock"
+      ],
+      "launch": { "run": "run/biome-1" }
+    },
+    {
+      "id": "playtest/choice-1",
+      "title": "Choice 1: vote and branches",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "The break before slot 3 with the vote board up: Hunt + Bonus item, Lockdown + Extra money, or Survive. Play one, judge the reward.",
+      "try": [
+        "Ready once without voting (two presses): which branch did you get?",
+        "Vote Lockdown (Extra money) or Hunt (Bonus item) and play it",
+        "Relaunch for the other branch",
+        "2P: let the 20 s board timer run out; ready early to see LAST CALL",
+        "+100 currency and 2 levels are P1 only (catch-up for skipped waves)"
+      ],
+      "watch": [
+        "Which reward you wanted, and why",
+        "Bonus item pick: worth the harder wave?",
+        "Hunt: could you find the target (marker, edge pointer)?",
+        "Lockdown: the far vent with autos only. Too easy, fair, impossible?"
+      ],
+      "launch": { "run": "run/biome-1", "console": ["run goto 2", "wave win", "give currency 100", "give xp 200"] }
+    },
+    {
+      "id": "playtest/warden-unit",
+      "title": "Warden Unit mini-boss",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "The break before the Warden (slot 4) with a W3-sized wallet. Shop, then fight it in the Exercise Yard.",
+      "try": [
+        "Spend the +150 currency and take 2 level picks (P1 only), then ready",
+        "Walk the ram charge sideways, dash through the shock ring",
+        "Hide behind the pillars from the sweep beam; they break",
+        "Relaunch: once with autos only, once with an aimed weapon"
+      ],
+      "watch": [
+        "Did every attack read before it hit?",
+        "Did the pillars matter?",
+        "Fight length (bots: ~1 min median). Too long, too short?",
+        "The win pays a free item pick: did it feel worth it?"
+      ],
+      "launch": { "run": "run/biome-1", "console": ["run goto 3", "wave win", "give currency 150", "give xp 200"] }
+    },
+    {
+      "id": "playtest/limits-choice-2",
+      "title": "Limits, Hold and Choice 2",
+      "players": "1–4",
+      "minutes": 7,
+      "summary": "W4 Hold with the clock at 0:50 and god mode on, so you can idle and watch the limit track run out. Then the Choice 2 vote.",
+      "try": [
+        "Stay out of both zones: bonus ends 0:55, soft limit 1:15, fails 1:50",
+        "Or relaunch and play it: is moving between A and B a choice or a chore?",
+        "In the break: console \"god all off\", then vote hardened Lockdown",
+        "+230 currency and 4 levels are P1 only: try the Special shop",
+        "2P+: a third branch shows (Hunt + Exchange; Exchange is a stub)"
+      ],
+      "watch": [
+        "Did the chips warn you in time? Did the fail feel fair (run goes on)?",
+        "Hardened Lockdown solo: fair or unfair? (bots fail it ~40%)",
+        "Special shop: worth the harder wave?",
+        "Escape (other run): each gas warning enough? Pad read as \"go here\"?"
+      ],
+      "launch": { "run": "run/biome-1", "console": ["run goto 5", "wave time 50", "god all on", "give currency 230", "give xp 480"] }
+    },
+    {
+      "id": "playtest/lockdown-ai",
+      "title": "Lockdown AI boss",
+      "players": "1–4",
+      "minutes": 7,
+      "summary": "The break before the biome boss (slot 7) with a late-run wallet. Build up, then take on the Lockdown AI in its core.",
+      "try": [
+        "Spend the +400 currency and 5 level picks (P1 only), then ready",
+        "Hit a lit terminal to open the core, then shoot the core",
+        "Mind the doors, the sweep laser, the turrets and the live floor",
+        "Die once on purpose: second wind, then LAST LIFE",
+        "Win or lose, read the results (skipped waves count as won here)"
+      ],
+      "watch": [
+        "Was \"hit a lit terminal\" clear? A door rising on you: fair?",
+        "Live floor and Purge ring: readable in the crowd?",
+        "Fight length: bots take ~2.5 min solo (target ~2). Did it drag?",
+        "The boss block: HP ticks, CORE SEALED / OPEN, \"needs n\". Clear?"
+      ],
+      "launch": { "run": "run/biome-1", "console": ["run goto 6", "wave win", "give currency 400", "give xp 660"] }
+    },
+    {
+      "id": "playtest/build-craft",
+      "title": "Build-craft sandbox",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "The break after W1 with 300 currency, two T1 SMGs to combine, a T2 Railgun and Tesla Coil that fuse, and 2 level picks.",
+      "try": [
+        "Combine the SMGs; fuse Railgun + Tesla Coil into the Coilgun (fee 40)",
+        "Take both picks (a stat, then a mutation); reroll each once",
+        "Shop: buy, sell, reroll, lock (X); ready into W2 (god mode is on)",
+        "Then: console \"give weapon cattle-prod 1 2\" and \"... cryo-grenade 1 2\"",
+        "Loadout, currency and levels are P1 only; god mode is on for all"
+      ],
+      "watch": [
+        "Combine and fusion: clear before you confirmed? (no preview yet)",
+        "Coilgun idle vs aimed by hand: does the hybrid feel different?",
+        "Mutations: could you tell a serum from an implant?",
+        "Next run: does the fused recipe's hint now show exactly?"
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "console": [
+          "wave win",
+          "drop weapon 1",
+          "give weapon security-smg",
+          "give weapon security-smg",
+          "give weapon railgun 1 2",
+          "give weapon tesla-coil 1 2",
+          "give currency 300",
+          "level",
+          "level",
+          "god all on"
+        ]
+      }
+    },
+    {
+      "id": "playtest/elements",
+      "title": "Elements and reactions",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "W1 with one weapon per element (Thermal, Shock, Cryo, Toxic), god mode on, and Brutes to test reactions on.",
+      "try": [
+        "Stack two elements on one target: Overload, Combust, Conduct, ...",
+        "Freeze a Brute with the Cryo Grenade, then shock it: Shatter",
+        "F3: the proc log names each reaction as it fires",
+        "More targets: \"spawn brute 3\" or \"spawn brute 1 elite armored\"",
+        "\"wave time 0\" restarts the Survive clock; loadout is P1 only"
+      ],
+      "watch": [
+        "Could you tell which reaction fired without the overlay?",
+        "Which pairs felt strong, and which did nothing you could see?",
+        "Shatter: was freezing first worth the setup?",
+        "Two aimed weapons overlap on the model (BUG-0001, known)"
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "console": [
+          "drop weapon 1",
+          "give weapon flare-pistol",
+          "give weapon tesla-coil",
+          "give weapon cryo-grenade",
+          "give weapon spore-pod",
+          "god all on",
+          "spawn brute 3"
+        ]
+      }
+    },
+    {
+      "id": "playtest/coop",
+      "title": "Co-op and controllers",
+      "players": "2–4",
+      "minutes": 8,
+      "summary": "Two or more players from W2 (Purge) into the Choice 1 break. Checks the shared screen, the vote and pad unplugs.",
+      "try": [
+        "Split up: the camera should stop at max zoom, not cut anyone off",
+        "Let one player die: out until the wave ends (revives come in M5)",
+        "Unplug a pad mid-wave, in the shop and during the vote; replug",
+        "Vote different branches; let the 20 s board timer run out",
+        "Swap two pads' USB ports: does each still drive the same player?"
+      ],
+      "watch": [
+        "After a replug: anything lost, bought or pressed twice?",
+        "Could each player find themselves and their panel at a glance?",
+        "Per-player money and shared pickups: clear who got what?",
+        "Tie vote: the intro says \"tie · random\" (no animation yet)"
+      ],
+      "launch": { "run": "run/biome-1", "console": ["run goto 2"] }
+    }
+  ]
+}

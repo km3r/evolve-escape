@@ -54,6 +54,9 @@ public sealed class SelectScreen
     /// <summary>Run setup › Main menu was held, or the last joined player left (ui-ux §6.5, §18.1): the client closes select and opens the main menu.</summary>
     public bool MainMenuChosen { get; private set; }
 
+    /// <summary>A line under the title, e.g. "PLAYTEST · Warden Unit" for a playtest scenario (ui-ux §18.10).</summary>
+    public string? Banner { get; set; }
+
     /// <summary>Keyboard suppressed (debug console open): the keyboard player's keys don't count (R19).</summary>
     public bool KeyboardSuppressed { get; set; }
 
@@ -274,6 +277,7 @@ public sealed class SelectScreen
         }
         else
         {
+            if (Banner != null) Ui.Text(c, new Vector2(38, 76), Banner, 22, Ui.Txt2, Ui.Bold, 1204);
             float bw = Ui.Width($"{_state.Difficulty} · Run setup", 26);
             Ui.Text(c, new Vector2(1242 - bw, 30), $"{_state.Difficulty} · Run setup", 26, Ui.Txt2);
         }

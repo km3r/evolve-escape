@@ -3,26 +3,31 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Evolve.Core.Input;
+using Evolve.Core.Menus;
 using Evolve.Core.Profile;
 using Godot;
 
 namespace Evolve.Client.Ui;
 
-public enum MenuAction { None, Play, Quit }
+public enum MenuAction { None, Play, Playtest, Quit }
 
 /// <summary>
-/// The main menu (ui-ux.md §18, Proposed 2026-11-08): PLAY → join/character select (the confirming device joins as P1),
-/// HELP (4 pages, no scrolling), SETTINGS (global, live, saved in the profile) and QUIT (hold A, or press twice).
-/// One shared focus with no owner (Q-105): every connected device drives it, read keyboard first then pads by index, and
-/// the first press in a frame wins. Glyphs follow the device used last; the mouse takes focus only after it moves.
+/// The title and main menu (ui-ux.md §18, Proposed): a "Press any button" title at launch (Q-104: that device joins
+/// select as P1), then PLAY · PLAYTEST (temporary) · HELP (topics from help.json + content) · SETTINGS (global, live,
+/// saved in the profile) · QUIT (hold A, or press twice). One shared focus with no owner (Q-105): every connected device
+/// drives it, read keyboard first then pads by index, and the first press in a frame wins. Glyphs follow the device used
+/// last; the mouse takes focus only after it moves.
 /// </summary>
-public sealed class MainMenu
+public sealed partial class MainMenu
 {
-    private enum Page { Main, Help, Settings }
+    private enum Page { Title, Main, Help, Playtest, Settings }
 
-    private static readonly string[] Items = ["PLAY", "HELP", "SETTINGS", "QUIT"];
-    private const int Quit = 3;
-    private const float TapMin = 0.3f, TapMax = 1.5f, MouseSlop = 8f, BlockGap = 18f;
+    /// <summary>The items on the list: PLAYTEST only while playtest.json has scenarios (dropping the file removes it, §18.10).</summary>
+    private int[] Shown => Playtest.Scenarios.Length > 0 ? [ItemPlay, ItemPlaytest, ItemHelp, ItemSettings, Quit] : [ItemPlay, ItemHelp, ItemSettings, Quit];
+
+    private static readonly string[] Items = ["PLAY", "PLAYTEST", "HELP", "SETTINGS", "QUIT"];
+    private const int ItemPlay = 0, ItemPlaytest = 1, ItemHelp = 2, ItemSettings = 3, Quit = 4;
+    private const float TapMin = 0.3f, TapMax = 1.5f, MouseSlop = 8f;
 
     private readonly CanvasLayer _layer;
     private readonly UiCanvas _canvas;
@@ -33,7 +38,7 @@ public sealed class MainMenu
     private readonly Queue<string> _script = new();
     private double _scriptWait;
     private Page _page;
-    private int _focus, _helpPage, _row;
+    private int _focus, _row;
     private MenuEdges? _holdBy; // a hold belongs to the device that started it (§18.2)
     private float _hold;        // 0–1
     private double _tapAt = -99; // press-twice: the first tap's time (§18.6)
@@ -43,6 +48,7 @@ public sealed class MainMenu
     private string _toast = "";
     private double _toastUntil;
     private double _shakeUntil;
+    private bool _titleArmed;
 
     public MainMenu(Node parent, GameSettings settings)
     {
@@ -62,22 +68,35 @@ public sealed class MainMenu
     /// <summary>Whether a window size fits the screen (only those are offered, §18.5).</summary>
     public Func<string, bool> FitsScreen { get; set; } = _ => true;
 
-    /// <summary>Top-right build line (version · milestone · content).</summary>
+    /// <summary>Version · milestone · content.</summary>
     public string BuildLine { get; set; } = "";
 
     /// <summary>Profile load notices (restored backup, skipped add-on IDs): a card on the first home visit (§18.7).</summary>
     public List<string> Notices { get; } = [];
 
-    /// <summary>The device that confirmed the last action (PLAY joins it as P1); null for scripted presses.</summary>
+    /// <summary>The device that confirmed the last action (PLAY joins it); null for scripted presses.</summary>
     public DeviceId? ActedBy { get; private set; }
+
+    /// <summary>The device that pressed a button on the title: it joins select as P1 (Q-104).</summary>
+    public DeviceId? TitleDevice { get; private set; }
 
     public bool Visible => _layer.Visible;
 
+    /// <summary>Launch: the "Press any button" title first.</summary>
+    public void OpenTitle()
+    {
+        Open();
+        _page = Page.Title;
+        _titleArmed = false;
+        TitleDevice = null;
+    }
+
+    /// <summary>The menu, focus on PLAY (back from results or select: never the title, §18.1).</summary>
     public void Open()
     {
         _layer.Visible = true;
         _page = Page.Main;
-        _focus = 0;
+        _focus = ItemPlay;
         CancelHold();
         _mouse = new Vector2(-1, -1);
         foreach (MenuEdges e in _edges.Values) e.Reset(); // a hold that brought us here must be released first (§18.1)
@@ -91,7 +110,7 @@ public sealed class MainMenu
         if (DisplayServer.GetName() != "headless") Input.MouseMode = Input.MouseModeEnum.Visible;
     }
 
-    /// <summary>Scripted presses (agents' screenshots, the self-test): "down down A", "wait:0.5", "hold:A".</summary>
+    /// <summary>Scripted presses (agents' screenshots, the self-test): "A down down A", "wait:0.5", "hold:A". The title takes the first.</summary>
     public void Script(string keys)
     {
         foreach (string k in keys.Split(' ', StringSplitOptions.RemoveEmptyEntries)) _script.Enqueue(k);
@@ -114,8 +133,6 @@ public sealed class MainMenu
         }
         RunScript(delta);
         _scriptEdges.Update(default, (float)delta);
-        bool acted = false;
-        MenuAction act = Handle(_scriptEdges, null, ref acted);
         foreach (DeviceId d in _devices)
         {
             if (!_edges.TryGetValue(d, out MenuEdges? e))
@@ -125,10 +142,18 @@ public sealed class MainMenu
                 if (d.Kind == DeviceKind.Pad && _time > 0.5) Toast("Controller connected");
             }
             e.Update(MenuButtons.Read(d, keyboardSuppressed), (float)delta);
-            if (act == MenuAction.None) act = Handle(e, d, ref acted);
         }
-        if (act == MenuAction.None) act = Mouse(delta, acted);
-        if (act == MenuAction.None) act = UpdateHold();
+        MenuAction act = MenuAction.None;
+        if (_page == Page.Title) TitleInput(keyboardSuppressed);
+        else
+        {
+            bool acted = false;
+            act = Handle(_scriptEdges, null, ref acted);
+            foreach (DeviceId d in _devices)
+                if (act == MenuAction.None) act = Handle(_edges[d], d, ref acted);
+            if (act == MenuAction.None) act = Mouse(delta, acted);
+            if (act == MenuAction.None) act = UpdateHold();
+        }
         if (_time < _shakeUntil)
         {
             float k = (float)((_shakeUntil - _time) / 0.3) * _settings.Fraction(GameSettings.Shake) * 8f; // preview at the new strength
@@ -162,6 +187,47 @@ public sealed class MainMenu
         return e.StepX != 0 || e.StepY != 0;
     }
 
+    // ------------------------------------------------------------------ title (§18.1, Q-104)
+
+    /// <summary>Any pad button, any key or a click dismisses the title; that device becomes P1 in select.</summary>
+    private void TitleInput(bool keyboardSuppressed)
+    {
+        if (AnyInput(_scriptEdges)) { DismissTitle(null); return; }
+        if (DisplayServer.GetName() == "headless") return;
+        bool any = Input.IsAnythingPressed();
+        if (!_titleArmed) { _titleArmed = !any; return; } // whatever was held at launch must be released first
+        if (!any) return;
+        foreach (DeviceId d in _devices.Where(d => d.Kind == DeviceKind.Pad))
+        {
+            bool pressed = Input.GetJoyAxis(d.Index, JoyAxis.TriggerLeft) > 0.6f || Input.GetJoyAxis(d.Index, JoyAxis.TriggerRight) > 0.6f;
+            for (int b = 0; b < (int)JoyButton.SdlMax && !pressed; b++) pressed = Input.IsJoyButtonPressed(d.Index, (JoyButton)b);
+            if (pressed) { DismissTitle(d); return; }
+        }
+        // A key or a mouse button. Not F11 / Alt+Enter (fullscreen) or the console key (§18.1); sticks never count (drift).
+        if (Input.IsPhysicalKeyPressed(Key.F11) || Input.IsPhysicalKeyPressed(Key.Alt) || Input.IsPhysicalKeyPressed(Key.Quoteleft)) return;
+        if (!keyboardSuppressed && (Input.IsAnythingPressed() && !AnyPadButton())) DismissTitle(DeviceId.KeyboardMouse);
+    }
+
+    private bool AnyPadButton()
+    {
+        foreach (int pad in Input.GetConnectedJoypads())
+            for (int b = 0; b < (int)JoyButton.SdlMax; b++)
+                if (Input.IsJoyButtonPressed(pad, (JoyButton)b)) return true;
+        return false;
+    }
+
+    private void DismissTitle(DeviceId? by)
+    {
+        TitleDevice = by;
+        if (by != null) _last = by;
+        _page = Page.Main;
+        _focus = ItemPlay;
+        foreach (MenuEdges e in _edges.Values) e.Reset(); // the press is swallowed
+        _mouse = new Vector2(-1, -1);
+    }
+
+    // ------------------------------------------------------------------ input
+
     /// <summary>One device's presses. Only the first device with input this frame acts (§18.2).</summary>
     private MenuAction Handle(MenuEdges e, DeviceId? d, ref bool acted)
     {
@@ -172,17 +238,25 @@ public sealed class MainMenu
         HideCursor(); // pad or key input hides the cursor; mouse movement brings it back
         // Esc is "Start" in the shared key map; here it means back (§18.2), and a pad's Start does nothing.
         bool back = e.Pressed(Btn.B) || (d is { Kind: DeviceKind.KeyboardMouse } && e.Pressed(Btn.Start));
+        int page = e.StepX != 0 ? e.StepX : e.Pressed(Btn.RB) ? 1 : e.Pressed(Btn.LB) ? -1 : 0;
         if (Notices.Count > 0 && _page == Page.Main && e.Pressed(Btn.A)) { Notices.Clear(); return MenuAction.None; } // A dismisses the card first
         switch (_page)
         {
             case Page.Main:
-                if (e.StepY != 0) MoveFocus(Math.Clamp(_focus + e.StepY, 0, Items.Length - 1));
+                if (e.StepY != 0) MoveFocus(Shown[Math.Clamp(Array.IndexOf(Shown, _focus) + e.StepY, 0, Shown.Length - 1)]);
                 else if (e.Pressed(Btn.A)) return Choose(e);
                 else if (back) MoveFocus(Quit); // never quits on a tap
                 break;
             case Page.Help:
-                if (e.StepX != 0 || e.Pressed(Btn.LB) || e.Pressed(Btn.RB))
-                    _helpPage = Math.Clamp(_helpPage + (e.StepX != 0 ? e.StepX : e.Pressed(Btn.RB) ? 1 : -1), 0, HelpPages.Count - 1);
+                if (e.StepY != 0) MoveTopic(e.StepY);
+                else if (page != 0) TurnHelpPage(page);
+                else if (e.Pressed(Btn.A)) TurnHelpPage(+1); // A reads on (§18.4)
+                else if (back) Back();
+                break;
+            case Page.Playtest:
+                if (e.StepY != 0) MoveScenario(e.StepY);
+                else if (page != 0) TurnGuidePage(page);
+                else if (e.Pressed(Btn.A)) return LaunchScenario();
                 else if (back) Back();
                 break;
             case Page.Settings:
@@ -199,9 +273,10 @@ public sealed class MainMenu
     {
         switch (_focus)
         {
-            case 0: return MenuAction.Play;
-            case 1: _page = Page.Help; _helpPage = _last is { Kind: DeviceKind.KeyboardMouse } ? 1 : 0; break;
-            case 2: _page = Page.Settings; _row = 0; break;
+            case ItemPlay: return MenuAction.Play;
+            case ItemPlaytest: _page = Page.Playtest; _ptRow = 0; _ptPage = 0; break;
+            case ItemHelp: OpenHelp(); break;
+            case ItemSettings: _page = Page.Settings; _row = 0; break;
             default: return StartHold(e);
         }
         CancelHold();
@@ -217,7 +292,7 @@ public sealed class MainMenu
     private void Back()
     {
         if (_page == Page.Settings) LeftSettings();
-        _focus = _page == Page.Help ? 1 : 2;
+        _focus = _page switch { Page.Help => ItemHelp, Page.Playtest => ItemPlaytest, _ => ItemSettings };
         _page = Page.Main;
         CancelHold();
     }
@@ -302,7 +377,8 @@ public sealed class MainMenu
     private bool _mouseDown, _rightDown, _mouseActive;
     private float _mouseHeld;
     private int _mouseHoldItem = -1;
-    private readonly List<(Rect2 Rect, int Item, int Dir)> _hits = []; // filled while painting; -2 = back, -1 = paging, ≤ -10 = a help tab
+    /// <summary>Click targets, filled while painting: Item ≥ 0 = an item/row/topic/scenario; -2 = back; -1 = paging by Dir.</summary>
+    private readonly List<(Rect2 Rect, int Item, int Dir)> _hits = [];
 
     private MenuAction Mouse(double dt, bool acted)
     {
@@ -325,23 +401,31 @@ public sealed class MainMenu
         foreach (var h in _hits) if (h.Rect.HasPoint(m)) hit = h;
         if (hit is not { } t) return MenuAction.None;
         _last = DeviceId.KeyboardMouse;
-        if (_page == Page.Main && t.Item >= 0) MoveFocus(t.Item);
-        if (_page == Page.Settings && t.Item >= 0 && _row != t.Item && Enabled(t.Item)) { _row = t.Item; CancelHold(); }
+        if (t.Item >= 0)
+            switch (_page) // hover focuses
+            {
+                case Page.Main: MoveFocus(t.Item); break;
+                case Page.Settings when _row != t.Item && Enabled(t.Item): _row = t.Item; CancelHold(); break;
+            }
         if (!click) return MenuAction.None;
         if (Notices.Count > 0 && _page == Page.Main) { Notices.Clear(); return MenuAction.None; }
+        if (t.Item == -2) { Back(); return MenuAction.None; }
         switch (_page)
         {
             case Page.Main:
                 if (t.Item == Quit) { MenuAction a = StartHold(null); _mouseHoldItem = Quit; return a; }
                 return Choose(null);
             case Page.Help:
-                if (t.Item == -2) Back();
-                else if (t.Item <= -10) _helpPage = Math.Clamp(-t.Item - 10, 0, HelpPages.Count - 1); // a tab
-                else _helpPage = Math.Clamp(_helpPage + t.Dir, 0, HelpPages.Count - 1);
+                if (t.Item >= 0) { _topic = t.Item; _topicPage = 0; }
+                else TurnHelpPage(t.Dir);
+                break;
+            case Page.Playtest:
+                if (t.Item >= 0 && t.Item == _ptRow && t.Dir == 1) return LaunchScenario(); // the Launch button
+                if (t.Item >= 0) { _ptRow = t.Item; _ptPage = 0; }
+                else TurnGuidePage(t.Dir);
                 break;
             case Page.Settings:
-                if (t.Item == -2) Back();
-                else if (t.Item == ResetRow) { StartHold(null); _mouseHoldItem = ResetRow; }
+                if (t.Item == ResetRow) { StartHold(null); _mouseHoldItem = ResetRow; }
                 else if (t.Dir != 0) StepRow(t.Dir);
                 break;
         }
@@ -361,60 +445,23 @@ public sealed class MainMenu
         _toastUntil = _time + 2.0;
     }
 
-    // ------------------------------------------------------------------ help content (§18.4)
-
-    /// <summary>A help page: controls pages have two columns of (glyph, word) rows; run pages have (icon, heading, text) blocks.</summary>
-    public sealed record HelpPage(string Tab, bool Keyboard, (string Heading, (string Key, string Word)[] Rows)[] Columns,
-                                  (Icon Icon, string Heading, string Text)[] Blocks, string Footer);
-
-    /// <summary>TBD: move to data with the input map (<c>content/ui/help.json</c>, §18.4) once remapping exists.</summary>
-    public static readonly IReadOnlyList<HelpPage> HelpPages =
-    [
-        new("Controller", false,
-        [
-            ("IN A WAVE", [("LS", "Move"), ("RS", "Aim (aimed weapons)"), ("RT", "Focus / fire"), ("LT", "Dash (short, dodges hits)"), ("LB", "Interact"), ("RB", "reserved"), ("Start", "Menu (break, results)")]),
-            ("IN MENUS", [("A", "Confirm · ready"), ("B", "Back · un-ready"), ("hold B", "Leave (select)"), ("X", "Lock card · Controls"), ("hold X", "Sell"), ("Y", "Details"), ("LB RB", "Sections · pages"), ("View", "Build sheet"), ("Start", "Run setup (select)")]),
-        ], [], "Aimed weapons fire on their own, slower, when you don't aim."),
-        new("Keyboard & mouse", true,
-        [
-            ("IN A WAVE", [("WASD", "Move"), ("Mouse", "Aim (while LMB is held)"), ("LMB", "Fire / focus"), ("Space", "Dash"), ("E", "Interact"), ("RMB", "reserved"), ("Esc", "Menu (break, results)")]),
-            ("IN MENUS", [("Enter", "Confirm · ready"), ("Bksp", "Back · un-ready"), ("hold Bksp", "Leave (select)"), ("L", "Lock card · Controls"), ("hold L", "Sell"), ("Tab", "Details"), ("Q E", "Sections · pages"), ("C", "Build sheet"), ("Esc", "Run setup (select)")]),
-        ], [], "One keyboard player at a time; everyone else on pads. Menus also take the mouse."),
-        new("The run", false, [],
-        [
-            (Icon.Aimed, "Waves", "Short arena fights. The goal is at the top: survive, purge, hunt, hold, lockdown, escape. Out of time loses that wave's prize, not the run."),
-            (Icon.Coin, "The break", "After every wave: picks, shop, combine and fuse, then READY. Everyone shops at once."),
-            (Icon.Stat, "Levels", "Level-ups alternate a stat pick and a mutation pick: serums stack, implants fill your 4 body slots."),
-            (Icon.Check, "Route votes", "Before waves 3 and 5 each player votes on where to go next. Most votes wins."),
-            (Icon.Star, "Bosses", "A mini-boss in the middle of the biome, the biome boss at the end."),
-        ], ""),
-        new("Staying alive", false, [],
-        [
-            (Icon.Implant, "HP", "In your corner panel and over your character."),
-            (Icon.Auto, "Dash", "Dash through bullets: a short dash with a moment of invulnerability."),
-            (Icon.Circle, "Your colour + shape", "Marks your character, your panels and your cursor."),
-            (Icon.Serum, "Solo", "One second wind per run: back up at half HP."),
-            (Icon.Diamond, "2+ players", "At 0 HP you're out until the wave ends. Everyone out = the run is over."),
-        ], ""),
-    ];
-
     // ------------------------------------------------------------------ headless check (self-test)
 
     /// <summary>
-    /// Walks every page with scripted presses at <paramref name="pads"/> connected pads (plus the keyboard): Help paged
-    /// to the end, every setting stepped, reset held, quit by hold and by press-twice, play. Returns checks passed.
-    /// Pass a scratch <see cref="GameSettings"/>: nothing here saves.
+    /// Walks the title and every page with scripted presses at <paramref name="pads"/> connected pads (plus the
+    /// keyboard): every help topic and page, every playtest entry, every setting stepped, reset held, quit by hold and
+    /// by press-twice, play. Returns (passed, expected). Pass a scratch <see cref="GameSettings"/>: nothing here saves.
     /// </summary>
-    public int Exercise(int pads)
+    public (int Passed, int Expected) Exercise(int pads)
     {
-        int checks = 0;
+        int checks = 0, expected = 0;
+        void Check(bool ok) { expected++; if (ok) checks++; }
         var devices = Enumerable.Range(0, pads).Select(i => DeviceId.Pad(90 + i)).Append(DeviceId.KeyboardMouse).ToList();
-        foreach (HelpPage p in HelpPages) checks += p.Columns.Sum(c => c.Rows.Length) + p.Blocks.Length > 0 ? 1 : 0;
-        foreach (SettingDef d in Rows) checks += d.Labels.Length == d.Values.Length && _settings.Label(d.Key).Length > 0 ? 1 : 0;
+        foreach (SettingDef d in Rows) Check(d.Labels.Length == d.Values.Length && _settings.Label(d.Key).Length > 0);
         int Run(string keys)
         {
             Script(keys);
-            for (int f = 0, after = 0; f < 3000 && after < 3; f++) // until the script has drained, plus a few frames
+            for (int f = 0, after = 0; f < 6000 && after < 3; f++) // until the script has drained, plus a few frames
             {
                 MenuAction a = Update(1.0 / 60.0, devices, false);
                 if (a != MenuAction.None) return (int)a;
@@ -422,28 +469,45 @@ public sealed class MainMenu
             }
             return 0;
         }
-        Open();
-        Run("down A"); // HELP
-        if (_page == Page.Help) checks++;
-        Run(string.Join(' ', Enumerable.Repeat("RB", HelpPages.Count + 1)));
-        if (_helpPage == HelpPages.Count - 1) checks++;
-        Run("B down A"); // back (focus HELP), down, SETTINGS
-        if (_page == Page.Settings) checks++;
+        OpenTitle();
+        Run("Start");
+        Check(_page == Page.Main && _focus == ItemPlay);
+        // Help: every topic, every page.
+        Run("down down A");
+        Check(_page == Page.Help);
+        int pagesSeen = 0;
+        for (int t = 0; t < Topics.Count; t++)
+        {
+            for (int p = 0; p < Topics[t].Pages.Count; p++)
+            {
+                if (_topic == t && _topicPage == p && HelpPageLines(Topics[t].Pages[p]) > 0) pagesSeen++;
+                if (p < Topics[t].Pages.Count - 1) Run("RB");
+            }
+            Run("down");
+        }
+        Check(pagesSeen == Topics.Sum(t => t.Pages.Count));
+        Run("B up A"); // home (focus HELP), up, PLAYTEST
+        Check(_page == Page.Playtest);
+        int entries = 0;
+        for (int i = 0; i < PlaytestEntries; i++) { if (_ptRow == i && PlaytestLines(i) > 0) entries++; Run("down"); }
+        Check(entries == PlaytestEntries);
+        Run("B down down A"); // home (focus PLAYTEST), down down, SETTINGS
+        Check(_page == Page.Settings);
         string before = string.Join(",", _settings.ToDictionary().OrderBy(k => k.Key).Select(k => k.Value));
         Run(string.Join(' ', Enumerable.Repeat("left down", Rows.Count + 1)));
-        if (before != string.Join(",", _settings.ToDictionary().OrderBy(k => k.Key).Select(k => k.Value))) checks++;
-        if (_row == ResetRow) checks++;
+        Check(before != string.Join(",", _settings.ToDictionary().OrderBy(k => k.Key).Select(k => k.Value)));
+        Check(_row == ResetRow);
         Run("hold:A");
-        if (Rows.All(d => _settings.IsDefault(d.Key))) checks++;
+        Check(Rows.All(d => _settings.IsDefault(d.Key)));
         Run("B down"); // home, focus SETTINGS → QUIT
-        if (_page == Page.Main && _focus == Quit) checks++;
-        if (Run("A wait:2") == 0 && Run("hold:A") == (int)MenuAction.Quit) checks++; // a tap alone never quits; the hold does
+        Check(_page == Page.Main && _focus == Quit);
+        Check(Run("A wait:2") == 0 && Run("hold:A") == (int)MenuAction.Quit); // a tap alone never quits; the hold does
         Open();
-        if (Run("down down down A wait:0.5 A") == (int)MenuAction.Quit) checks++; // press twice
+        Check(Run("down down down down A wait:0.5 A") == (int)MenuAction.Quit); // press twice
         Open();
-        if (Run("A") == (int)MenuAction.Play) checks++;
+        Check(Run("A") == (int)MenuAction.Play);
         Close();
-        return checks;
+        return (checks, expected);
     }
 
     // ================================================================== drawing (§18.3, 1280×800, 3% inset x 38–1242)
@@ -457,14 +521,16 @@ public sealed class MainMenu
         for (int i = 0; i < 6; i++) c.DrawCircle(new Vector2(640, 80), 900 - i * 120, new Color(0.11f, 0.14f, 0.18f, 0.08f));
         switch (_page)
         {
+            case Page.Title: PaintTitle(c); break;
             case Page.Main: PaintMain(c); break;
             case Page.Help: PaintHelp(c); break;
+            case Page.Playtest: PaintPlaytest(c); break;
             case Page.Settings: PaintSettings(c); break;
         }
         if (_time < _toastUntil)
         {
             float w = Ui.Width(_toast, 24) + 32;
-            var r = new Rect2(640 - w / 2, 80, w, 40);
+            var r = new Rect2(640 - w / 2, 96, w, 40); // under the device chips (§18.3)
             Ui.Box(c, r, new Color(0.08f, 0.09f, 0.11f, 0.97f), Ui.Txt2, 1, 5);
             Ui.TextMid(c, r.Position + new Vector2(16, 0), 40, _toast, 24, Ui.Txt);
         }
@@ -478,17 +544,33 @@ public sealed class MainMenu
         if (share > 0f) c.DrawArc(m, 12, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * share, 24, Ui.Txt, 3, true);
     }
 
+    private static void WorkingTitleChip(CanvasItem c, float x, float y)
+    {
+        float cw = Ui.Width("WORKING TITLE", 22) + 24;
+        Ui.Box(c, new Rect2(x, y, cw, 32), Colors.Transparent, Ui.Rule, 1, 4);
+        Ui.TextMid(c, new Vector2(x, y), 32, "WORKING TITLE", 22, Ui.Txt2, null, cw, HorizontalAlignment.Center);
+    }
+
+    private void PaintTitle(UiCanvas c)
+    {
+        // Placeholder wordmark (CLAUDE.md: "Evolve" is a working title; pick a real one before anything public).
+        Ui.Text(c, new Vector2(0, 236), "EVOLVE", 96, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
+        WorkingTitleChip(c, 640 - (Ui.Width("WORKING TITLE", 22) + 24) / 2, 352);
+        float a = 0.8f + 0.2f * MathF.Sin((float)_time * Mathf.Tau); // 60↔100% at 1 Hz, no flash
+        Ui.Text(c, new Vector2(0, 520), "Press any button", 36, Ui.Txt with { A = a }, Ui.Bold, Ui.W, HorizontalAlignment.Center);
+        Ui.Text(c, new Vector2(0, 572), "controller, keyboard or mouse", 22, Ui.Txt2, null, Ui.W, HorizontalAlignment.Center);
+        if (BuildLine.Length > 0) Ui.Text(c, new Vector2(1242 - Ui.Width(BuildLine, 22), 752), BuildLine, 22, Ui.Off);
+    }
+
     private void PaintMain(UiCanvas c)
     {
         if (BuildLine.Length > 0) Ui.Text(c, new Vector2(1242 - Ui.Width(BuildLine, 22), 24), BuildLine, 22, Ui.Off);
-        // Placeholder wordmark (CLAUDE.md: "Evolve" is a working title; pick a real one before anything public).
         Ui.Text(c, new Vector2(80, 136), "EVOLVE", 96, Ui.Txt, Ui.Bold);
-        float cw = Ui.Width("WORKING TITLE", 22) + 24;
-        Ui.Box(c, new Rect2(84, 252, cw, 32), Colors.Transparent, Ui.Rule, 1, 4);
-        Ui.TextMid(c, new Vector2(84, 252), 32, "WORKING TITLE", 22, Ui.Txt2, null, cw, HorizontalAlignment.Center);
-        for (int i = 0; i < Items.Length; i++)
+        WorkingTitleChip(c, 84, 252);
+        for (int row = 0; row < Shown.Length; row++)
         {
-            var r = new Rect2(64, 360 + i * 64, 360, 56);
+            int i = Shown[row];
+            var r = new Rect2(64, 360 + row * 64, 360, 56);
             _hits.Add((r, i, 0));
             bool on = i == _focus;
             if (on)
@@ -497,15 +579,22 @@ public sealed class MainMenu
                 Ui.TextMid(c, new Vector2(76, r.Position.Y), 56, "▸", 30, Ui.Txt, Ui.Bold);
             }
             Ui.TextMid(c, new Vector2(104, r.Position.Y), 56, Items[i], 36, on ? Ui.Txt : Ui.Txt2, Ui.Bold);
+            if (i == ItemPlaytest) // temporary: say so on the item itself
+            {
+                float tw = Ui.Width("TEMP", 20, Ui.Bold) + 14, tx = 104 + Ui.Width(Items[i], 36, Ui.Bold) + 14;
+                Ui.Box(c, new Rect2(tx, r.Position.Y + 15, tw, 26), Colors.Transparent, Ui.Rule, 1, 4);
+                Ui.TextMid(c, new Vector2(tx, r.Position.Y + 15), 26, "TEMP", 20, Ui.Txt2, Ui.Bold, tw, HorizontalAlignment.Center);
+            }
             if (i == Quit && on) RingAt(c, new Vector2(392, r.Position.Y + 28), Ring);
         }
-        // Item help, 16 px under QUIT; QUIT names the glyph of the device used last.
-        Vector2 hp = new(64, 632);
+        // Item help, under QUIT; QUIT names the glyph of the device used last.
+        Vector2 hp = new(64, 696);
         switch (_focus)
         {
-            case 0: Ui.Text(c, hp, "Join and pick your subjects · 1–4 players, one screen", 24, Ui.Txt2); break;
-            case 1: Ui.Text(c, hp, "Controls and how a run works", 24, Ui.Txt2); break;
-            case 2: Ui.Text(c, hp, "Display, sound, screen shake and HUD", 24, Ui.Txt2); break;
+            case ItemPlay: Ui.Text(c, hp, "Join and pick your subjects · 1–4 players, one screen", 24, Ui.Txt2); break;
+            case ItemPlaytest: Ui.Text(c, hp, "Guided scenarios for playtests: jump to a boss, a vote, a build sandbox", 24, Ui.Txt2); break;
+            case ItemHelp: Ui.Text(c, hp, "Controls, and how the game's systems work", 24, Ui.Txt2); break;
+            case ItemSettings: Ui.Text(c, hp, "Display, sound, screen shake and HUD", 24, Ui.Txt2); break;
             default:
                 bool again = _tapAt > 0;
                 float x = hp.X + Ui.Text(c, hp, again ? "Press " : "Hold ", 24, Ui.Txt2) + 4;
@@ -513,13 +602,13 @@ public sealed class MainMenu
                 Ui.Text(c, new Vector2(x, hp.Y), again ? "again to quit" : "to quit to desktop", 24, Ui.Txt2);
                 break;
         }
-        DeviceChips(c);
+        DeviceChips(c, 56);
         if (Notices.Count > 0) NoticeCard(c);
         HintBar(c, _focus == Quit ? [("hold A", "Quit"), ("↑↓", "Move")] : [("A", "Select"), ("↑↓", "Move")]);
     }
 
-    /// <summary>One chip per connected device, right-aligned at y 688; the newest gets a white frame for 2 s.</summary>
-    private void DeviceChips(UiCanvas c)
+    /// <summary>One chip per connected device, right-aligned; the newest gets a white frame for 2 s.</summary>
+    private void DeviceChips(UiCanvas c, float y)
     {
         float x = 1242;
         foreach (DeviceId d in _devices.OrderBy(d => d.Kind == DeviceKind.KeyboardMouse ? 99 : d.Index).Reverse())
@@ -527,11 +616,11 @@ public sealed class MainMenu
             string name = DeviceName(d);
             float w = 12 + 28 + Ui.Width(name, 22) + 14;
             x -= w;
-            var r = new Rect2(x, 688, w, 32);
+            var r = new Rect2(x, y, w, 32);
             bool fresh = _seenAt.TryGetValue(d, out double at) && _time - at < 2.0 && at > 0.5;
             Ui.Box(c, r, Ui.Card, fresh ? Ui.Txt : Ui.CardLine, fresh ? 2 : 1, 5);
-            DeviceIcon(c, new Vector2(x + 12, 694), d.Kind == DeviceKind.KeyboardMouse);
-            Ui.TextMid(c, new Vector2(x + 44, 688), 32, name, 22, Ui.Txt2);
+            DeviceIcon(c, new Vector2(x + 12, y + 6), d.Kind == DeviceKind.KeyboardMouse);
+            Ui.TextMid(c, new Vector2(x + 44, y), 32, name, 22, Ui.Txt2);
             x -= 10;
         }
     }
@@ -573,80 +662,17 @@ public sealed class MainMenu
         Ui.Hints(c, new Vector2(r.Position.X + 16, r.End.Y - 38), 30, [("A", "Dismiss")], Kb, 22, r.End.X - 16);
     }
 
-    private void PaintHelp(UiCanvas c)
+    /// <summary>A page header: title at (38, 24), an optional right-side note, the rule at y 88.</summary>
+    private static void Header(UiCanvas c, string title, string? right = null)
     {
-        _helpPage = Math.Clamp(_helpPage, 0, HelpPages.Count - 1);
-        HelpPage p = HelpPages[_helpPage];
-        Ui.Text(c, new Vector2(38, 24), "HELP", 36, Ui.Txt, Ui.Bold);
-        // Tabs, centred: LB ◀ tab · tab · tab · tab ▶ RB.
-        const int fs = 24;
-        float tabsW = HelpPages.Sum(t => Ui.Width(t.Tab, fs)) + (HelpPages.Count - 1) * 32;
-        float lbW = Ui.ButtonWidth("LB", Kb, 30), rbW = Ui.ButtonWidth("RB", Kb, 30);
-        float x = 640 - tabsW / 2;
-        Ui.Button(c, new Vector2(x - 40 - lbW, 33), "LB", Kb, 30);
-        Ui.TextMid(c, new Vector2(x - 32, 32), 32, "◀", 22, _helpPage > 0 ? Ui.Txt2 : Ui.Rule);
-        _hits.Add((new Rect2(x - 48 - lbW, 24, lbW + 40, 48), -1, -1));
-        for (int i = 0; i < HelpPages.Count; i++)
-        {
-            float w = Ui.Width(HelpPages[i].Tab, fs);
-            bool on = i == _helpPage;
-            Ui.TextMid(c, new Vector2(x, 32), 32, HelpPages[i].Tab, fs, on ? Ui.Txt : Ui.Off, on ? Ui.Bold : null);
-            if (on) c.DrawRect(new Rect2(x, 66, w, 2), Ui.Txt);
-            _hits.Add((new Rect2(x - 8, 24, w + 16, 48), -10 - i, 0));
-            x += w + 32;
-        }
-        Ui.TextMid(c, new Vector2(x - 20, 32), 32, "▶", 22, _helpPage < HelpPages.Count - 1 ? Ui.Txt2 : Ui.Rule);
-        Ui.Button(c, new Vector2(x + 8, 33), "RB", Kb, 30);
-        _hits.Add((new Rect2(x - 24, 24, rbW + 40, 48), -1, +1));
-        string n = $"{_helpPage + 1} / {HelpPages.Count}";
-        Ui.Text(c, new Vector2(1242 - Ui.Width(n, 24), 34), n, 24, Ui.Txt2);
+        Ui.Text(c, new Vector2(38, 24), title, 36, Ui.Txt, Ui.Bold);
+        if (right != null) Ui.Text(c, new Vector2(1242 - Ui.Width(right, 22), 34), right, 22, Ui.Txt2);
         c.DrawLine(new Vector2(38, 88), new Vector2(1242, 88), Ui.Rule, 1);
-
-        if (p.Columns.Length > 0)
-        {
-            for (int col = 0; col < p.Columns.Length; col++)
-            {
-                float cx = col == 0 ? 38 : 656;
-                Ui.Text(c, new Vector2(cx, 104), p.Columns[col].Heading, 30, Ui.Txt, Ui.Bold);
-                float y = 152;
-                foreach ((string key, string word) in p.Columns[col].Rows)
-                {
-                    float gx = cx;
-                    string k = key;
-                    if (k.StartsWith("hold ", StringComparison.Ordinal))
-                    {
-                        gx += Ui.TextMid(c, new Vector2(gx, y), 36, "hold", 22, Ui.Txt2) + 6;
-                        k = k[5..];
-                    }
-                    foreach (string part in k.Split(' ')) gx += Ui.Button(c, new Vector2(gx, y), part, p.Keyboard, 36) + 6;
-                    Ui.TextMid(c, new Vector2(cx + 190, y), 36, word, 26, word == "reserved" ? Ui.Off : Ui.Txt, null, 586 - 190);
-                    y += 44;
-                }
-            }
-            Ui.Text(c, new Vector2(38, 664), p.Footer, 24, Ui.Txt2, null, 1204);
-        }
-        else
-        {
-            float y = 108;
-            foreach ((Icon icon, string heading, string text) in p.Blocks)
-            {
-                Ui.Draw(c, icon, new Vector2(38, y + 2), 36, Ui.Txt);
-                Ui.Text(c, new Vector2(96, y), heading, 30, Ui.Txt, Ui.Bold);
-                List<string> lines = Ui.Wrap(text, 26, 1242 - 96, 2);
-                for (int i = 0; i < lines.Count; i++) Ui.Text(c, new Vector2(96, y + 42 + i * 32), lines[i], 26, Ui.Txt2);
-                y += 42 + lines.Count * 32 + BlockGap;
-            }
-        }
-        HintBar(c, [("LB", ""), ("RB", "Page"), ("B", "Back")]);
-        _hits.Add((new Rect2(38, 744, 300, 32), -2, 0));
     }
 
     private void PaintSettings(UiCanvas c)
     {
-        Ui.Text(c, new Vector2(38, 24), "SETTINGS", 36, Ui.Txt, Ui.Bold);
-        const string note = "for everyone · saved when you leave";
-        Ui.Text(c, new Vector2(1242 - Ui.Width(note, 22), 34), note, 22, Ui.Txt2);
-        c.DrawLine(new Vector2(38, 88), new Vector2(1242, 88), Ui.Rule, 1);
+        Header(c, "SETTINGS", "for everyone · saved when you leave");
         float y = 104;
         string group = "";
         for (int i = 0; i <= ResetRow; i++)

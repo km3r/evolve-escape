@@ -1,11 +1,12 @@
 # M3 playtest guide (Run structure: Biome 1)
 
-Status: Draft · Owner: qa-lead · Last updated: 2026-11-07
+Status: Draft · Owner: qa-lead · Last updated: 2026-11-08
 
 About 45–60 min, solo (2P if a second pad is handy). The goal is the **run**: objectives, choices, limits, bosses, results. It also covers the deferred M2 build-craft checklist. Build checks all pass (self-test in the exported build, 564 sim tests, 50-seed bot sweep).
 
 ## 1. Launch
 - Build: `game\build\windows\Evolve.exe` (content folder next to it).
+- **Fastest path: the main menu's PLAYTEST section** (ui-ux §18.10): "How to playtest" plus 8 scenarios, each starting at the right slot with a matching build (data: `game/content/base/presentation/playtest.json`). Play them in list order; the rest of this guide still applies.
 - Plain launch: join (pad **A** / **Enter**), pick a character, ready. **Joined play now starts the Biome 1 run** (`run/biome-1`); no flags needed.
 - With the debug overlay: `game\build\windows\Evolve.exe -- --overlay`
 - Results screen: **A / Enter** = same team again (back to select), **Start / Esc** then hold **A** = main menu.
@@ -30,9 +31,9 @@ About 45–60 min, solo (2P if a second pad is handy). The goal is the **run**: 
 |---|---|
 | `run goto 4` | win every wave up to slot 4 and start it (1 = W1 … 4 = Warden, 5 = W4 Hold, 7 = boss) |
 | `wave time 60` | set the running wave's clock (see the limit track, the fail chip) |
-| `wave win` / `wave lose` | end the wave |
+| `wave win` / `wave lose` | end the wave; **`wave lose` is a wipe (the run ends)**. For a hard-limit fail (run goes on) use `wave time` near the limit |
 | `branch force 2` | in a choice break: play branch 2 |
-| `god on`, `give weapon railgun 2`, `give currency 300` | as before |
+| `god on`, `give weapon railgun 1 2` (P1, tier 2), `give currency 300` | as before; the number after a weapon ID is the **player**, the tier comes after it |
 
 ## 4. Checklist
 Use **[the M3 playtest checklist](../qa/test-plans/m3-run-structure.md#m3-playtest-checklist-issue-18-by-hand-in-the-exported-build)** and its **deferred M2 checklist** right under it. Note your biome time from the results screen (target ~11.7 min including breaks).

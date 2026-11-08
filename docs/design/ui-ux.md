@@ -1013,86 +1013,122 @@ Still open (not user questions unless a playtest says so):
 - "▲ OVERHEATED" damage-state word for the Warden (§13.1): keep only if the vents' glow doesn't read (art + playtest).
 
 ## 18. Main menu
-**Status: Proposed** (ui-ux-designer, 2026-11-08; §1–§17 keep their status). Where this changes approved §6.1 / §6.9 / §6.11 lines, it says so; the approved text stands until the user signs off.
+**Status: Proposed** (ui-ux-designer, 2026-11-08, revised the same day after Q-104 to Q-106; §1–§17 keep their status). Where this changes approved §6.1 / §6.9 / §6.11 lines, it says so; the approved text stands until the user signs off.
 
-**Purpose:** the first screen and the way home: start a run in one press, learn the controls, set global options, quit. **Priority:** (1) PLAY, (2) which device the screen hears (hint glyphs, device chips), (3) Help, (4) Settings, (5) Quit, (6) version.
+**Purpose:** the first screen and the way home: start a run in one press, learn the controls and the rules, set global options, run guided playtests (temporary), quit. **Priority:** (1) PLAY, (2) which device the screen hears (hint glyphs, device chips), (3) Help, (4) Playtest, (5) Settings, (6) Quit, (7) version.
 
 ### 18.1 Flow (M3/M4-now)
 ```
-launch ─► MAIN MENU  PLAY · HELP · SETTINGS · QUIT        (no title screen; any device drives; proposal; Q-104)
-            PLAY  ─► CHARACTER SELECT (SelectScreen), the device that confirmed PLAY joins as ● P1 (press swallowed)
-            HELP  ─► Help pages ─Ⓑ─► menu (focus HELP)       SETTINGS ─► Settings ─Ⓑ─► menu (focus SETTINGS, saved)
-            QUIT  ─► hold Ⓐ 0.5 s ─► save if dirty ─► exit
-back to the menu (focus PLAY, team unjoined, router EndRun, replay saved first):
-  results  Start › "Main menu (hold Ⓐ)"   (today BackToSelect(sameTeam:false) → empty select; change to the menu)
-  select   run setup "Main menu (hold Ⓐ)" (today a "not built yet" toast) · the last joined player leaves (§6.9)
-  TBD: Pause › "Quit to menu (hold Ⓐ)" once pause exists: the run ends without results, replay saved, team unjoined
-       (TBD systems, M4: does an abandoned run grant research?)
+launch ─► TITLE "Press any button" (any device; its press is swallowed; it becomes the TITLE DEVICE)  Q-104 (b)
+       ─► MAIN MENU  PLAY · PLAYTEST · HELP · SETTINGS · QUIT     (any device drives: Q-105 (a))
+            PLAY     ─► CHARACTER SELECT: the title device joins as ● P1; if another device confirmed PLAY, it joins next
+            PLAYTEST ─► scenario list (§18.10) ─Ⓐ─► CHARACTER SELECT with a PLAYTEST banner (join rule as PLAY)
+            HELP     ─► topics (§18.4) ─Ⓑ─► menu (focus HELP)     SETTINGS ─► Settings ─Ⓑ─► menu (focus SETTINGS, saved)
+            QUIT     ─► hold Ⓐ 0.5 s ─► save if dirty ─► exit
+back to the MENU, never the title (focus PLAY, team unjoined, router EndRun, replay saved first):
+  results  Start › "Main menu (hold Ⓐ)"  ·  select run setup "Main menu (hold Ⓐ)"  ·  the last joined player leaves (§6.9)
+  TBD: Pause › "Quit to menu (hold Ⓐ)" once pause exists (TBD systems, M4: does an abandoned run grant research?)
 ```
-- **Changes to §6.1:** no TITLE step (Q-104); **no joining at the menu** (join stays in select, §6.11 "title/main menu" → "select" only); HELP added. **RESEARCH is hidden until M4**, then inserted after PLAY (5 items; geometry below already fits it).
-- Entering the menu from anywhere calls `MenuEdges.Reset()` on every device: a hold-Ⓐ that brought you here must be released before it counts.
-- Dev args that jump into a run, select, self-test or screenshots skip the menu (unchanged). Agents need `--menu-keys "down A"` (scripted presses, like `--ui-keys`) to screenshot Help and Settings (proposal).
+- **Title device:** remembered from the title press until the first PLAY / Launch, then cleared; returning to the menu never re-arms it, so later PLAYs join only the confirming device as ● P1. If the title device is unplugged before PLAY, it isn't joined and the PLAY device becomes ● P1.
+- **Changes to §6.1:** the menu has no owner (Q-105) and **no joining at the menu** (join stays in select, §6.11 "title/main menu" → "select" only); HELP and PLAYTEST added. **RESEARCH is hidden until M4**, then inserted after PLAY (geometry in §18.3).
+- Entering the title or the menu calls `MenuEdges.Reset()` on every device: a button held at boot (e.g. Steam's launch press) or a hold-Ⓐ that brought you here must be released before it counts.
+- Dev args that jump into a run, select, self-test or screenshots skip the title and the menu (`--skip-menu`). `--menu-keys`: the first scripted key dismisses the title (proposal).
 
 ### 18.2 Who controls it
-- **Shared menu, one focus, no owner.** Every connected device (each pad + the keyboard/mouse) gets its own `MenuEdges` (as select's `_free` map) and **any of them** moves the focus and confirms (proposal; Q-105). Nobody is a player here; no player colours or shapes on this screen.
-- **PLAY joins the confirming device** as ● P1 in select (proposal; Q-104). Everyone else presses Ⓐ / Enter in select (§6.6). A keyboard that clicked PLAY for a pad player: the pad joins as ▲ P2, the keyboard holds Backspace to leave, the pad compacts to ● P1 (§6.9).
-- **Same frame, two devices:** devices are read in a fixed order (keyboard, then pads by index); the first one with a press or step this frame acts, the rest of that frame's menu input is dropped. A hold belongs to the device that started it; any focus move (from any device) cancels it.
+- **Shared menu, one focus, no owner.** Every connected device (each pad + the keyboard/mouse) gets its own `MenuEdges` (as select's `_free` map) and **any of them** moves the focus and confirms (Q-105 (a), decided). Nobody is a player here; no player colours or shapes on these screens.
+- **Joining on PLAY / Launch** (Q-104 (b), decided): the title device joins as ● P1; a different confirming device joins as ▲ P2 (both presses swallowed). Everyone else presses Ⓐ / Enter in select (§6.6). A keyboard that pressed the title by accident: it holds Backspace in select to leave and the pads compact (§6.9).
+- **Same frame, two devices:** devices are read in a fixed order (keyboard, then pads by index); the first one with a press or step this frame acts, the rest of that frame's menu input is dropped (on the title, that first device is the title device). A hold belongs to the device that started it; any focus move (from any device) cancels it.
 - **Hint glyphs** follow the **last device that sent input** (pad type / Deck / keyboard). Mouse movement counts as keyboard.
 - **Timings** are `MenuEdges`: holds 0.5 s (`HoldSeconds`), d-pad/LS repeat after 0.35 s at 8/s, LS threshold 0.6.
 
-| Role | Pad | Keyboard | Mouse | Home | Help | Settings |
-|---|---|---|---|---|---|---|
-| Move | d-pad / LS ↑↓ | W/S, ↑/↓ | hover (only after it moves ≥ 8 px) | item; no wrap | — | row; no wrap, skips disabled rows |
-| Change / page | d-pad / LS ←→, LB/RB | A/D, ←/→, Q/E | click ◀ ▶ or a tab | — | page (no wrap) | value, live (no wrap; ends dim) |
-| Confirm | A | Enter | click | open item; QUIT needs hold | — | Reset row needs hold |
-| Hold confirm | hold A 0.5 s | hold Enter | hold LMB | QUIT | — | Reset to defaults |
-| Back | B | Backspace / Esc | right-click | focus jumps to QUIT (never quits) | → home | → home (saves) |
-| Start / View / X / Y | — | — | — | nothing | nothing | nothing |
+| Role | Pad | Keyboard | Mouse | Home | Help | Playtest | Settings |
+|---|---|---|---|---|---|---|---|
+| Move | d-pad / LS ↑↓ | W/S, ↑/↓ | hover (only after it moves ≥ 8 px) | item; no wrap | topic; skips headings, no wrap; page resets to 1 | entry; no wrap | row; no wrap, skips disabled rows |
+| Change / page | d-pad / LS ←→, LB/RB | A/D, ←/→, Q/E | wheel, or click the page count | — | page (no wrap) | page (no wrap) | value, live (no wrap; ends dim) |
+| Confirm | A | Enter | click | open item; QUIT needs hold | next page (stops at the last) | **Launch** (not on the guide or an unavailable entry) | Reset row needs hold |
+| Hold confirm | hold A 0.5 s | hold Enter | hold LMB | QUIT | — | — | Reset to defaults |
+| Back | B | Backspace / Esc | right-click | focus jumps to QUIT (never quits) | → home | → home (focus PLAYTEST) | → home (saves) |
+| Start / View / X / Y | — | — | — | nothing | nothing | nothing | nothing |
+- **Title:** every pad button (d-pad and LT/RT past 0.6 included; stick tilt doesn't count, so drift can't skip it), every key, and any mouse click dismisses. **B and Esc dismiss too and never quit** (the title has no quit; Alt+F4 / window close work). Exceptions: F11 / Alt+Enter toggle fullscreen and the `` ` `` console key opens the console; neither dismisses.
 - Mouse cursor shows on mouse movement and hides on any pad or key input (proposal). A resting cursor over an item never steals focus from a pad.
 - Debug console open: keyboard suppressed (R19), as everywhere.
 
 ### 18.3 Layout (1280×800 design space; `UiCanvas { Center = true }`)
-Background `#0d1117` + select's soft vignette, bled to the window edge (16:9 shows ~71 px more background each side; the 1280 layout stays centred, never widens). Text and focusables inside the **§1 3% menu inset** (x 38–1242, y 24–776), like select and results, so screens don't jump between each other. Only white/grey tokens: no player colours.
+Background `#0d1117` + select's soft vignette, bled to the window edge (16:9 shows ~71 px more background each side; the 1280 layout stays centred, never widens). Text and focusables inside the **§1 3% menu inset** (x 38–1242, y 24–776), like select and results, so screens don't jump between each other. Only white/grey tokens: no player colours. Same background on every §18 page.
+
+**Title** (build target):
 ```
-+-------------------------------------------------------------------- v0.3.0 · M3 · 8d79d3c +  y 24 (22 px Off, right-aligned 1242)
++--------------------------------------------------------------------------------------------+
 |                                                                                            |
+|                                       EVOLVE                 Bold 96, centred, top y 236   |
+|                                  [ WORKING TITLE ]           chip centred, y 352, h 32     |
+|                                                                                            |
+|                                  Press any button            Bold 36 Txt, centred, y 520   |
+|                            controller, keyboard or mouse     22 px Txt2, centred, y 572    |
+|                                                                                            |
+|                                                                   v0.3.0 · M3 · 1a2b3c4   |  22 px Off, right edge 1242, y 752
++--------------------------------------------------------------------------------------------+
+```
+- "Press any button" opacity pulses 60 ↔ 100% at 1 Hz (sine, no flash; static 100% once reduced motion exists). No hint bar, no chips; toasts as home. No timeout, no attract mode.
+
+**Home:**
+```
++---------------------------------------------------------------------- v0.3.0 · M3 · 1a2b3c4 +  y 24 (22 px Off, right-aligned 1242)
+|                                                   [⊕ Xbox pad] [⊕ Xbox pad] [⌨ Keyboard]   |  y 56, h 32 (chips)
+|                                      (toast y 96–136)                                      |
 |  EVOLVE                                    x 80, y 136, Bold 96 px, Txt                    |
 |  [ WORKING TITLE ]                         chip x 84, y 252, h 32, 22 px Txt2, 1 px Rule   |
-|                                                                                            |
 | ┏━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                               |
 | ┃▸ PLAY                    ┃  y 360      item box x 64–424 (360 × 56), pitch 64             |
 | ┗━━━━━━━━━━━━━━━━━━━━━━━━━━┛             text Bold 36 px at x 104; ▸ 30 px at x 76         |
-|    HELP                       y 424                                    (right area x 560–  |
-|    SETTINGS                   y 488                                     1242: background   |
-|    QUIT                 ◔     y 552  (hold ring at x 392)               only in M3; notice |
-|                                                                         card, §18.7)       |
-|  Join and pick your subjects · 1–4 players, one screen     y 632, 24 px Txt2 (16 px below  |
-|                                                            the last item)                  |
-|                                         [⊕ Xbox pad] [⊕ Xbox pad] [⌨ Keyboard]  y 688      |
+|    PLAYTEST                   y 424                                    (right area x 560–  |
+|    HELP                       y 488                                     1242: background   |
+|    SETTINGS                   y 552                                     only; notice card, |
+|    QUIT                 ◔     y 616  (hold ring at x 392)               §18.7)             |
+|  Join and pick your subjects · 1–4 players, one screen     y 696, 24 px Txt2 (24 px below  |
+|                                                            the last item box)              |
 | Ⓐ Select   ✥ Move                                                         y 744–776       |
 +--------------------------------------------------------------------------------------------+
 ```
 | Part | Spec |
 |---|---|
 | **Wordmark** | "EVOLVE" Bold 96 px (12%), Txt, placeholder until a real title (CLAUDE.md); tag chip "WORKING TITLE" |
-| **Items** | unfocused: text Txt2, no box · **focused: `Card` fill, 2 px `Txt` frame, radius 6, ▸ marker, text Txt** (white frame = focus, as in the break) · M4: RESEARCH at y 424, the rest shift 64 down (QUIT y 616, help line y 696) |
-| **Item help** | one line, 24 px Txt2: PLAY "Join and pick your subjects · 1–4 players, one screen" · HELP "Controls and how a run works" · SETTINGS "Display, sound, screen shake and HUD" · QUIT "Hold Ⓐ to quit to desktop" (glyph of the last device) |
+| **Items** | at y 360 + 64·i · unfocused: text Txt2, no box · **focused: `Card` fill, 2 px `Txt` frame, radius 6, ▸ marker, text Txt** (white frame = focus, as in the break) · PLAYTEST shows only while its data exists (§18.10); without it the others close up (QUIT y 552, help y 632) · M4 RESEARCH after PLAY: with PLAYTEST still there (6 items) items start at y 328 at a 60 px pitch (QUIT y 628, help y 708) |
+| **Item help** | one line, 24 px Txt2: PLAY "Join and pick your subjects · 1–4 players, one screen" · PLAYTEST "Guided test scenarios · test builds only" · HELP "Controls and how the game works" · SETTINGS "Display, sound, screen shake and HUD" · QUIT "Hold Ⓐ to quit to desktop" (glyph of the last device) |
 | **Hold ring** | 24 px, 3 px stroke, `Txt` over a `Rule` track, at the focused row's right end; fills clockwise over 0.5 s; release drains it at once (§15.3 pattern) |
-| **Device chips** | right-aligned at x 1242, y 688, h 32, 22 px Txt2 on `Card`, 1 px `CardLine`: one per connected device (pad type glyph + "Xbox pad" / "PS pad" / "Steam Deck", "Keyboard"); the newest chip gets a 2 px Txt frame for 2 s. Shows the couch their pads are seen before select |
-| **Version** | top-right, 22 px Off: `application/config/version` + "· M3 ·" + short git hash (TBD tech: stamped at export) |
-| **Hint bar** | x 38, y 744, h 32, 24 px, glyph + word, ≤ 3 actions (home: Select · Move, + "hold Ⓐ Quit" on QUIT; Help: Page · Back; Settings: Move · ◀▶ Change · Back, + "hold Ⓐ Reset" on that row) |
-| **Toast** | centred at x 640, y 80–120 (above the wordmark, clear of the chips), 24 px on the select toast box, 2 s ("Controller connected", "Settings reset") |
+| **Device chips** | home only, right-aligned at x 1242, **y 56** (under the version line), h 32, 22 px Txt2 on `Card`, 1 px `CardLine`, 8 px gaps: one per connected device (pad type glyph + "Xbox pad" / "PS pad" / "Steam Deck", "Keyboard"); the newest chip gets a 2 px Txt frame for 2 s. 5 chips ≈ 700 px, so they stay right of x 540 |
+| **Version** | home: top-right y 24 · title: bottom-right y 752 · 22 px Off: `application/config/version` + "· M3 ·" + build ID (git hash once stamped at export; content fingerprint today) |
+| **Hint bar** | x 38, y 744, h 32, 24 px, glyph + word, ≤ 3 actions (home: Select · Move, + "hold Ⓐ Quit" on QUIT; Help §18.4; Playtest §18.10; Settings: Move · ◀▶ Change · Back, + "hold Ⓐ Reset" on that row) |
+| **Toast** | centred at x 640, **y 96–136** (moved down from 80–120: the chips now end at y 88), 24 px on the select toast box (opaque), 2 s ("Controller connected", "Settings reset"). On Help/Playtest/Settings it may briefly cover the pane title; that's accepted for 2 s |
 
-### 18.4 Help (full-screen page, 4 pages, no scrolling: Q-084)
-Header y 24–72: "HELP" Bold 36 at x 38 · page tabs centred, 24 px (current Txt + 2 px underline, others Off), "LB ◀" / "▶ RB" at the tab row's ends · "2 / 4" 24 px Txt2 right · 1 px `Rule` at y 88. Body x 38–1242, y 104–720. Controls pages: two columns 586 px wide (x 38 and x 656), heading Bold 30 at y 104, rows from y 152 at a 44 px pitch: glyph (36 px drawn icon, never a font glyph) + action word 26 px Txt. **Glyph + word always.** Opens on page 1, or page 2 when the last device was the keyboard. Help text lives in data (`content/ui/help.json`, proposal) and binds come from the input map, so a remap or a new mechanic is a data edit.
-
-| # | Page | Content |
-|---|---|---|
-| 1 | **Controller** | IN A WAVE: LS Move · RS Aim (aimed weapons) · RT Focus / fire · LT Dash (short, dodges hits) · LB Interact · RB — (reserved) · Start Menu (break, results; pause later) ‖ IN MENUS (select, break, results): Ⓐ Confirm · ready · Ⓑ Back · un-ready · hold Ⓑ Leave (select) · Ⓧ Lock card · Controls (select) · hold Ⓧ Sell · Ⓨ Details · LB/RB Sections · pages · View Build sheet · Start Run setup (select). Footer 24 px Txt2: "Aimed weapons fire on their own, slower, when you don't aim." |
-| 2 | **Keyboard & mouse** | IN A WAVE: WASD Move · Mouse Aim (while LMB is held) · LMB Fire / focus · Space Dash · E Interact · RMB — (reserved) · Esc Menu ‖ IN MENUS: Enter Confirm · Backspace Back · hold Backspace Leave · L Lock · Controls · hold L Sell · Tab Details · Q/E Sections · pages · C Build sheet · Esc Run setup · mouse hover + click. Footer: "One keyboard player at a time; everyone else on pads." |
-| 3 | **The run** | 5 blocks (icon 36 + heading Bold 30 + ≤ 2 lines 26 px): **Waves** short arena fights; the goal is at the top (survive, purge, hunt, hold, lockdown, escape); out of time = you lose that wave's prize, not the run · **The break** after every wave: picks, shop, combine and fuse, then READY; everyone shops at once · **Levels** alternate a stat pick and a mutation pick · **Route votes** before waves 3 and 5: each player votes; most votes wins · **Bosses** a mini-boss mid-biome, the biome boss at the end |
-| 4 | **Staying alive** | **HP** in your corner and over your character · **Dash** through bullets · **Your colour + shape** marks your character, panels and cursor · **Solo:** one second wind per run (back up at half HP) · **2+ players:** at 0 HP you're out until the wave ends (revives arrive later); everyone out = run over |
-- Pages 3–4 wording follows what the build has; update with revives (M5) and pause.
+### 18.4 Help (topic list + pane, no scrolling: Q-084)
+Expanded on the user's ask (2026-11-08: "detail some of the game mechanics"). **All text is data:** `content/base/presentation/help.json` (groups → topics → pages; schema in its `notes` and the file itself). `generate` topics are built from the registries (wave types, elements, reactions, strains, branch rewards), so new content shows up in Help with no text edit (rule 9). Fusion pairs are never listed: recipes are hinted and discovered.
+```
++ HELP                                                                                       +  y 24, Bold 36
++--------------------------------------------------------------------------------------------+  rule y 88
+| CONTROLS            | Choices & rewards                                            1 / 3   |  title Bold 30 y 104 · count 24 Txt2
+|┏━━━━━━━━━━━━━━━━━━┓ |                                                                      |
+|┃ Controller       ┃ | [✓] The vote board                                                   |  blocks from y 152, pitch 112:
+|┗━━━━━━━━━━━━━━━━━━┛ |     At a choice break a board opens first. Move your bracket to a    |   icon 36 at x 350
+|  Keyboard & mouse   |     branch and press A to vote. B votes later.                       |   heading Bold 30 at x 408
+| THE RUN             | [⛓] Branches                                                         |   ≤ 2 lines 26 px Txt2, w 834
+|  The run            |     …                                                                |
+|  Wave types         |  (≤ 5 blocks)                                                        |
+|  …                  |                                                                      |
+| Ⓑ Back  ↑↓ Topic  ◀▶ Page                                                                  |  y 744
++--------------------------------------------------------------------------------------------+
+```
+| Part | Spec |
+|---|---|
+| **Header** | "HELP" Bold 36 at (38, 24) · 1 px `Rule` at y 88 |
+| **Topic list** | x 38–318, from y 104. Group headings 22 px Off caps, 30 px tall, not focusable · topics 24 px Txt2 in 34 px rows (text x 50) · **focused topic: `Card` fill + 2 px `Txt` frame, text Txt** · 4 groups + ≤ 14 topics = 596 px, ends at y 700 |
+| **Pane** | x 350–1242. Topic title Bold 30 Txt at y 104 · page count "1 / 2" 24 px Txt2 right-aligned at 1242 (hidden on one-page topics) · body from y 152 |
+| **Controls pages** (`device` pad / keyboard) | page heading ("IN A WAVE") 22 px Off caps at y 152 · ≤ 9 rows from y 192 at a 44 px pitch: glyph drawn at x 350 (36 px, never a font glyph; keycaps for key names) + word 26 px Txt at x 540 · footer 24 px Txt2 at y 604, ≤ 2 lines. **Glyph + word always** |
+| **Block pages** | ≤ 5 blocks at y 152 + 112·i: icon 36 at x 350 · heading Bold 30 Txt at x 408 · ≤ 2 lines 26 px Txt2 under it, width 834 (≈ 130 characters). Generated topics: static `pages` first, then 5 generated blocks per page |
+| **Hint bar** | "Ⓑ Back · ↑↓ Topic · ◀▶ Page" (Page in Off on one-page topics, so the bar never shifts) |
+- Opens on **Controller**, or **Keyboard & mouse** when the keyboard was used last; changing topic resets to page 1. A on a topic = next page (convenience; stops at the last).
+- Topics (help.json): **CONTROLS** Controller · Keyboard & mouse (2 pages each: in a wave / in menus) · **THE RUN** The run (2: run shape, limits) · Wave types (generated) · Choices & rewards (vote page + generated rewards) · Bosses · **YOUR BUILD** Weapons · Combine & fusion · Elements (intro + generated) · Reactions (generated) · Mutations & strains (intro + generated strains) · Level-ups & shop (2) · **SURVIVAL & CO-OP** Staying alive · Playing together. 14 topics; a 15th needs a second column or a merge (layout limit).
+- **Text follows the build** (M3): revives, trading and cross-player reactions are named as "later"; edit help.json when they land. Binds are static text until remapping exists (TBD: read them from the input map then).
 
 ### 18.5 Settings (global; profile `Settings` dictionary, string values)
 Header "SETTINGS" Bold 36 at (38, 24). Rows: box x 160–1120 (960 × 48), pitch 56; label 26 px Txt at x 184; value area x 760–1096: ◀ at x 768 and ▶ at x 1072 (24 px, Txt on the focused row, Off elsewhere and at a range end), value Bold 26 px centred; percentages add a 10-pip bar (136 px) left of the number. Group headings 22 px Off caps. Focus as the menu items. Help line for the focused row y 664, 24 px Txt2. Rows are built from a list of definitions (key, label, kind, values, default, help, apply), so a new setting is one entry (rule 9).
@@ -1110,7 +1146,7 @@ Header "SETTINGS" Bold 36 at (38, 24). Rows: box x 160–1120 (960 × 48), pitch
 | 480 | Build strip (in waves) | `hud.buildStrip` | **auto** / on / off | `WaveHud.BuildStrip` = null / true / false (auto = solo only) | "Your weapons and implants under your corner panel." |
 | 536 | Boss HP % | `hud.bossHpPercent` | **false** / true | new: "64%" 26 px at the right of the boss block's name row (§13.1) | "Show the boss's health as a number." |
 | 600 | Reset to defaults | — | hold Ⓐ 0.5 s (ring) | every row above, live; toast "Settings reset" | "Hold Ⓐ to put every setting back." |
-- **Not built in the HUD yet** (`fx.flashReduction`, `fx.reducedMotion`, `ui.textScale` 100/125/150, `ui.colorblind` off/deutan/protan/tritan, `ui.screenMargin` 0–5%): **hidden as rows**; one footer line at y 704, 22 px Off: "Coming later: flash reduction · reduced motion · text size · colorblind modes · screen margin" (proposal; Q-106). Each becomes a row when its HUD support lands.
+- **Not built in the HUD yet** (`fx.flashReduction`, `fx.reducedMotion`, `ui.textScale` 100/125/150, `ui.colorblind` off/deutan/protan/tritan, `ui.screenMargin` 0–5%): **hidden as rows**; one footer line at y 704, 22 px Off: "Coming later: flash reduction · reduced motion · text size · colorblind modes · screen margin" (Q-106 (a), decided). Each becomes a row when its HUD support lands.
 - **Live apply** on every ←/→. **Saved** on leaving Settings and on the window close request (`NotificationWMCloseRequest`), only if something changed (atomic `ProfileStore.Save`). Missing or unparsable values → the default, rewritten on the next save.
 - **At boot** settings apply before the first frame. Command-line `--mute`, `--shake`, `--screenshot`, `--selftest` override for that session and are never saved; screenshot/self-test runs force windowed 1280×800 (assumption).
 - **Resolution safety: no revert countdown** (proposal): fullscreen is borderless at the native size and the window list only offers sizes that fit, so no option can leave the screen unreadable; the same row undoes it. **F11 / Alt+Enter** toggles fullscreen anywhere and writes `video.fullscreen` (proposal; cheap).
@@ -1123,13 +1159,18 @@ Header "SETTINGS" Bold 36 at (38, 24). Rows: box x 160–1120 (960 × 48), pitch
 ### 18.7 States, edge cases and devices
 | State | Enter | Exit |
 |---|---|---|
-| Home | launch; back from Help/Settings; results / select / (pause) return | PLAY → select · HELP · SETTINGS · QUIT hold → exit |
-| Help (page n) | HELP | B → home (focus HELP) |
+| Title | launch only | any press (§18.2) → home, focus PLAY; that device = title device |
+| Home | the title; back from Help/Playtest/Settings; results / select / (pause) return | PLAY → select · PLAYTEST · HELP · SETTINGS · QUIT hold → exit |
+| Help (topic t, page n) | HELP | B → home (focus HELP) |
+| Playtest (entry e, page n) | PLAYTEST | A → select (scenario attached) · B → home (focus PLAYTEST) |
 | Settings (row n) | SETTINGS | B → home (focus SETTINGS), save if dirty |
-| Notice | profile load notices (restored backup, skipped add-on IDs) on the first home visit | card at x 760–1242, y 360–520 (`ModalBg`, 1 px `CardLine`, 24 px text, ≤ 4 lines); A / click dismisses; the menu works under it (focus stays on the list) (proposal) |
+| Notice | profile load notices (restored backup, skipped add-on IDs) on the first home visit (after the title) | card at x 760–1242, y 360–520 (`ModalBg`, 1 px `CardLine`, 24 px text, ≤ 4 lines); A / click dismisses; the menu works under it (focus stays on the list) (proposal) |
 
 | Case | Behaviour |
 |---|---|
+| Title: pad plugged in / unplugged | toast only; plugging in never dismisses (primed edges); the title stays until a press |
+| Title: the title device is unplugged at home | nothing visible; PLAY joins the confirming device as ● P1 (§18.1) |
+| Title pressed by the mouse | the keyboard/mouse device is the title device (● P1 at select) |
 | No controller | keyboard + mouse do everything; keyboard glyphs; select's "keyboard: Enter or click" prompt as usual |
 | Pad unplugged (any page, e.g. Settings) | nothing pauses (nobody owns the menu); its chip goes; its hold cancels; toast "Controller disconnected" 2 s; unsaved changes stay in memory |
 | Pad plugged in | chip appears (2 s frame) + toast "Controller connected"; its `MenuEdges` primed, so a button held while plugging doesn't fire; it can drive at once |
@@ -1145,15 +1186,54 @@ Header "SETTINGS" Bold 36 at (38, 24). Rows: box x 160–1120 (960 × 48), pitch
 | Pads | What differs |
 |---|---|
 | 0 (KBM) | keyboard glyphs; one "Keyboard" chip |
-| 1 | the usual solo couch / Deck case: that pad drives and joins as P1 on PLAY |
-| 2–4 | same menu; one chip per pad; any pad drives (Q-105); only the PLAY device is joined, the rest press Ⓐ in select, whose empty columns invite them (pillar 5) |
-No camera, no split, no per-player panels: the screen is identical at every count.
+| 1 | the usual solo couch / Deck case: the title press comes from that pad, it drives and joins as ● P1 |
+| 2–4 | same menu; one chip per pad; any pad drives (Q-105); at PLAY the title device (● P1) and the confirming device (▲ P2, if different) are joined, the rest press Ⓐ in select, whose empty columns invite them (pillar 5) |
+No camera, no split, no per-player panels: every §18 screen is identical at every count.
 
-### 18.9 Accessibility (this screen)
-- Text ≥ 22 px (version, chips, footer), body 24–26, items 36, wordmark 96. Layout holds 150% text later (48 px rows fit 39 px text; item boxes grow to 64).
-- Focus = fill + white frame + ▸, never colour alone; disabled = Off text + skipped; greyscale-safe (white/grey only, no player hues).
+### 18.9 Accessibility (these screens)
+- Text ≥ 22 px (version, chips, headings, footers), body 24–26, items 36, wordmark 96. Help and Playtest have no scrolling; long content pages. Layout holds 150% text later on home and Settings (48 px rows fit 39 px text; item boxes grow to 64); Help/Playtest at 150% need fewer blocks per page (TBD: 3 blocks, lists in two pages).
+- Focus = fill + white frame + ▸, never colour alone; disabled/unavailable = Off text (+ the reason in words); greyscale-safe (white/grey only, no player hues; element glyphs carry shapes, §2).
 - Holds have press-twice; ring + label as the twin of any hold sound. Focus/confirm sounds always pair with the frame change; volume and shake changes preview themselves (tick, shake).
-- No timers, no motion except the 0.3 s shake preview (respects the shake value itself; later reduced motion drops it).
+- No timers. Motion: the title's 1 Hz opacity pulse (no flash, never below 60%) and the 0.3 s shake preview; reduced motion (later) drops both.
+
+### 18.10 Playtest (temporary: remove before anything public)
+User ask (2026-11-08): "add a temporary 'play test' section where we can guide through a play test / launch premade scenarios". **Purpose:** a tester reads how to playtest, then starts a premade situation (a boss, a choice, a build) without console commands. **Priority:** (1) the scenario and what to try, (2) Launch / not available, (3) what to watch for, (4) the guide.
+```
++ PLAYTEST  [TEMPORARY · test builds]                                                       +  y 24 Bold 36 · chip 22 px Txt2, 1 px Rule
++--------------------------------------------------------------------------------------------+  rule y 88
+|┏━━━━━━━━━━━━━━━━━━━━━━━━┓ | Lockdown AI (biome boss)                                1 / 1   |  title Bold 30 y 104
+|┃ How to playtest        ┃ | 2–4 players · ~6 min                                            |  meta 24 Txt2 y 148
+|┃ Read first             ┃ | Start at the biome boss with a mid-run build. Learn the         |  summary ≤ 2 lines 24 px, y 184
+|┗━━━━━━━━━━━━━━━━━━━━━━━━┛ | terminal sync and the core windows.                             |
+|  Full run                  | TRY                                                             |  22 Off caps, y 272
+|  1–4 players · ~12 min     | · Break two lit terminals in different sectors together          |  ≤ 5 lines 24 px from y 304, pitch 34
+|  Lockdown AI (biome boss)  | · …                                                             |
+|  2–4 players · ~6 min      | WATCH FOR                                                       |  y 498
+|  …  (≤ 8 scenarios)        | · Do you know where the next lit terminal is?                   |  ≤ 4 lines from y 530
+|                            | Not available: missing weapon/coilgun      (only when it is)    |  24 px Txt y 696
+| Ⓐ Launch  ✥ Move  Ⓑ Back                                                                   |  y 744
++--------------------------------------------------------------------------------------------+
+```
+| Part | Spec |
+|---|---|
+| **List** | x 38–398, 64 px rows from y 104 (entry 1 + ≤ 8 scenarios = 9 rows, ends y 680): title 24 px Bold (Txt2; Txt when focused; ≤ 24 characters, then …) + meta 22 px Txt2 ("1–2 players · ~15 min"). Focus as Help. Unavailable: meta becomes "not available" in Off |
+| **Entry 1: How to playtest** | the guide (from the qa-lead playtest guide: what to do, console shortcuts, known gaps, where the replay is, `/playtest-debrief`). Same pane parts, meta "Read first"; paged; **no Launch** (the hint bar drops it) |
+| **Pane** | x 430–1242 (812 px): title Bold 30 at y 104 · "1 / 2" right-aligned (multi-page only) · meta 24 px Txt2 · summary ≤ 2 lines 24 px Txt · "TRY" 22 px Off caps + ≤ 5 bullet lines 24 px · "WATCH FOR" + ≤ 4 bullet lines · status line at y 696 · more text = more pages (LB/RB, ←/→) |
+| **Hint bar** | "Ⓐ Launch · ✥ Move · Ⓑ Back"; on paged entries "Ⓐ Launch · ◀▶ Page · Ⓑ Back"; no Launch on entry 1 or an unavailable scenario |
+- **Data:** `content/base/presentation/playtests.json` (`PlaytestDoc` in `Evolve.Core/Menus/MenuDocs.cs`): a guide (title, players, minutes, summary, pages) + ≤ 8 scenarios (id, title, players "1–2", minutes, summary, try, watch, launch = a run, or a wave + arena, plus console lines run once at start: `run goto 7`, `give weapon …`; recorded sim commands, so replays stay valid). Meta line = "<players> players · ~<minutes> min". Text: qa-lead. **PLAYTEST shows on the menu only while this file exists** (proposal); a public build drops the file, and the item goes with it.
+- **Launch:** A → character select exactly as PLAY (§18.1 join rule). The select top strip's title becomes **"PLAYTEST · <title>"** (Bold 30, fits to the room left, then …); everyone joins and picks as usual (a scenario never overrides picks; its summary may suggest one). Ready-up → the run starts with the scenario setup. The in-wave dev line shows "PLAYTEST · <title>". Results → Main menu as usual (focus PLAY); results "Same team again" keeps the scenario (banner stays). Leaving select (last player leaves, run setup › Main menu) drops the scenario.
+- **Not available:** a scenario whose run, wave or arena ID is missing from the loaded content shows "Not available: <reason>" (e.g. "no run run/biome-2") at y 696 and can't launch; it stays focusable so the reason is readable.
+
+| Case | Behaviour |
+|---|---|
+| Fewer or more players than the meta says (a 2P scenario launched solo) | allowed; the meta line is advice, never a gate (select caps at 4) |
+| 4 players | as PLAY; everyone joins in select; one confirms in the list |
+| No scenarios in the file | the list shows the guide only |
+| More than 8 scenarios | the first 8 show; the validator warns |
+| Pad unplugged in the list | as home (toast; nothing pauses) |
+| A scenario's start command fails at run start (e.g. `run goto` past the run's end) | the run starts plainly at wave 1; toast "Playtest setup failed: <command>" in select's toast style; logged |
+- **Profile:** playtest runs save replays as usual; whether they count for recipe discoveries and (M4) research is Q-107 (proposal: they don't).
+- Suggested starter scenarios (qa-lead's call): Full run · Warden Unit (mini-boss) · Lockdown AI (biome boss, 2–4P) · Hardened Lockdown at Choice 2 · Elements and reactions (an element kit, god mode) · Fusion bench (two fusable tier-2 parents and the fee: it reveals a recipe, so Q-107 matters) · Overclocked heat · 4-player stress.
 
 ## Open / TBD
 - Colorblind check of the adopted player colors (art + ui); amber vs pickup gold.
@@ -1241,3 +1321,13 @@ No camera, no split, no per-player panels: the screen is identical at every coun
 ### 2026-11-08 main session (implementation, branch `claude/main-menu-4e79dd`)
 - §18 is built as proposed (Q-104 (a), Q-105 (a), Q-106 (a)): `client/src/Ui/MainMenu.cs`, settings model `sim/Evolve.Core/Profile/GameSettings.cs` (keys as §18.5), boss HP % on the boss name row (§13.1). Results › Main menu, select › run setup › Main menu (hold A) and the last select player leaving all return to the menu.
 - Differences from the text: no volume tick yet (no UI sound cue exists; audio-designer); help text is in code, not `content/ui/help.json` (TBD with remapping); the version line is `config/version` + "M3" + the content fingerprint (no git hash stamped at export yet); settings also save on F11 / Alt+Enter; right-click is back. Agents: `--skip-menu`, `--menu-keys`, `--profile <file>`.
+
+### 2026-11-08 ui-ux-designer (revised after Q-104 (b), Q-105 (a), Q-106 (a) and two user asks) → §18 still Proposed
+- **Title** "Press any button" before the menu (§18.1, §18.3): the title device joins select as ● P1 but doesn't own the menu; a different PLAY device joins next. B / Esc dismiss the title too (they're "any button"); they never quit. Return paths still go to the menu, never the title.
+- **Menu:** PLAY · PLAYTEST · HELP · SETTINGS · QUIT (y 360 + 64·i, help line y 696); device chips moved top-right (y 56), toast to y 96–136 so the two don't touch; 6-item geometry for M4 RESEARCH.
+- **Help (§18.4) rewritten** ("detail some of the game mechanics"): topic list + pane, 14 topics in 4 groups, text in `content/base/presentation/help.json`, generated topics from the registries; recipes stay undisclosed.
+- **New §18.10 Playtest** (temporary): guide entry + ≤ 8 scenarios, Launch through select with a PLAYTEST banner, not-available state, player-count cases. Profile effect of playtest runs → Q-107 (to game-director).
+
+### 2026-11-08 main session (implementation, round 2)
+- Built the revised §18: title (Q-104 (b) with Q-105 (a)), PLAYTEST between PLAY and HELP (hidden when playtest.json has no scenarios), Help as topics + pages from `presentation/help.json` and the registries (`Evolve.Core.Menus.HelpBook`), scenarios from `presentation/playtest.json` (qa-lead). Same team again keeps the scenario; a failed setup line starts the run plainly and the HUD line says so; scenario runs don't write the profile (Q-107 (a), open).
+- Not built: the hint bar's "◀▶ Page" stays hidden (not dimmed) on one-page topics; the 6-item geometry for RESEARCH waits for M4.

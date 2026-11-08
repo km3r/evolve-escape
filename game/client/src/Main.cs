@@ -203,9 +203,9 @@ public partial class Main : Node3D
         else if (Array.IndexOf(args, "--bench") >= 0) StartBench(args);
         else if (Array.IndexOf(args, "--crowd") >= 0) StartCrowd();
         else if (Array.IndexOf(args, "--demo") >= 0) StartRun(_demoPlayers, Mode.Demo);
-        // Agents' select runs (--fake-pads, --select-keys, --fake-keyboard) go straight to select, as before the menu existed.
-        else if (Array.IndexOf(args, "--skip-menu") >= 0 || _fakePads > 0 || _selectKeys.Length > 0 || Array.IndexOf(args, "--fake-keyboard") >= 0) _mode = Mode.Joining;
-        else OpenMenu();
+        // Agents' select runs (--fake-pads, --select-keys, --fake-keyboard) go straight to select, unless --menu-keys drives the menu first.
+        else if (Array.IndexOf(args, "--skip-menu") >= 0 || _menuKeys.Length == 0 && (_fakePads > 0 || _selectKeys.Length > 0 || Array.IndexOf(args, "--fake-keyboard") >= 0)) _mode = Mode.Joining;
+        else OpenMenu(title: true);
 
         GD.Print($"Evolve | runtime {RuntimeInformation.FrameworkDescription} | {RenderingServer.GetVideoAdapterName()} | content {_content.Fingerprint} | {_mode}");
     }
@@ -324,7 +324,7 @@ public partial class Main : Node3D
         {
             if (!_seenTypes.Add(id)) return;
             _profile = _profile with { SeenWaveTypes = [.. _seenTypes.OrderBy(x => x, StringComparer.Ordinal)] };
-            if (_mode != Mode.Demo) Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile);
+            if (_mode != Mode.Demo && _scenario == null) Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile); // Q-107: scenarios don't count
         };
     }
 
@@ -336,7 +336,7 @@ public partial class Main : Node3D
             if (e.Type != SimEventType.Fused) continue;
             if (Evolve.Core.Runs.RecipeHints.MadeBy(_content, _content.WeaponList[e.EntityId].Id) is not RecipeDef r || !_breaks.Discovered.Add(r.Id)) continue;
             _profile = _profile with { DiscoveredRecipes = [.. _breaks.Discovered.OrderBy(x => x, StringComparer.Ordinal)] };
-            if (_mode != Mode.Demo) Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile);
+            if (_mode != Mode.Demo && _scenario == null) Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile); // Q-107: scenarios don't count
         }
     }
 
@@ -442,8 +442,9 @@ public partial class Main : Node3D
             _select = new Ui.SelectScreen(this, _content, _input.Router);
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
             for (int i = 0; i < _fakePads; i++) _select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
-            if (_joinOnSelect is DeviceId first) _select.Join(first); // joining resets its edges: the PLAY press is swallowed
-            _joinOnSelect = null;
+            foreach (DeviceId d in _joinOnSelect) _select.Join(d); // joining resets its edges: the PLAY press is swallowed
+            _joinOnSelect.Clear();
+            _select.Banner = ScenarioBanner;
             foreach (string keys in _selectKeys)
                 if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _select.Script(who - 1, keys[(at + 1)..]);
         }
@@ -456,6 +457,7 @@ public partial class Main : Node3D
             _select = null;
             _input.Router.EndRun(); // frees every slot
             _input.ManualJoin = false;
+            EndScenario();
             OpenMenu();
             return;
         }
@@ -495,10 +497,18 @@ public partial class Main : Node3D
         _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
         _panels.Objectives.Reset(); // a new run's HUD starts clean (no banner or results from the last one)
         if (mode == Mode.Demo) _session.Console("god on"); // scripted demo for screenshots: P1 must not die
+        _scenarioFailed = null;
         foreach (string line in _consoleLines) // --console "<line>" (repeatable): set up a scene for agents
         {
             Evolve.Core.Debug.DebugResult result = _session.Console(line);
             GD.Print($"console> {line}: {result.Output.Split('\n')[0]}");
+            if (!result.Ok && _scenario != null) { _scenarioFailed = line; break; }
+        }
+        if (_scenarioFailed != null)
+        {
+            // §18.10: a scenario whose setup fails starts plainly instead (the HUD line says which line failed).
+            _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
+            GD.PrintErr($"playtest scenario {_scenario!.Id}: '{_scenarioFailed}' failed; starting plainly");
         }
     }
 
@@ -516,7 +526,7 @@ public partial class Main : Node3D
         EndSession();
         _mode = Mode.Joining;
         _input.ManualJoin = true;
-        _select = new Ui.SelectScreen(this, _content, _input.Router);
+        _select = new Ui.SelectScreen(this, _content, _input.Router) { Banner = ScenarioBanner }; // same team keeps the scenario
         if (!sameTeam) return;
         for (int i = 0; i < devices.Count; i++)
         {
@@ -545,6 +555,7 @@ public partial class Main : Node3D
     {
         EndSession();
         _input.ManualJoin = false;
+        EndScenario();
         OpenMenu();
     }
 
@@ -552,13 +563,18 @@ public partial class Main : Node3D
 
     private bool _forceMute, _settingsDirty;
     private float? _shakeOverride;
-    private DeviceId? _joinOnSelect;
+    private readonly System.Collections.Generic.List<DeviceId> _joinOnSelect = [];
+    private Evolve.Core.Menus.PlaytestScenarioDef? _scenario;
+    private (string? Run, string? Wave, string? Arena, string[] Console) _cliScene;
 
-    private void OpenMenu()
+    private static string MenuFile(string name) => Path.Combine(ContentPaths.ContentRoot(), "base", "presentation", name);
+
+    private void OpenMenu(bool title = false)
     {
         _mode = Mode.Menu;
         if (_menu == null)
         {
+            _cliScene = (_runId, _waveId, _arenaId, _consoleLines); // a playtest scenario replaces these, then restores them
             string version = ProjectSettings.GetSetting("application/config/version", "dev").AsString();
             _menu = new Ui.MainMenu(this, _settings)
             {
@@ -566,10 +582,21 @@ public partial class Main : Node3D
                 LeftSettings = SaveSettings,
                 FitsScreen = FitsScreen,
                 BuildLine = $"v{version} · M3 · content {_content.Fingerprint[..Math.Min(8, _content.Fingerprint.Length)]}",
+                Unavailable = s => s.Unavailable(_content),
             };
+            try
+            {
+                _menu.Topics = Evolve.Core.Menus.HelpBook.Build(Evolve.Core.Menus.HelpDoc.Load(MenuFile("help.json")), _content);
+                _menu.Playtest = Evolve.Core.Menus.PlaytestDoc.Load(MenuFile("playtest.json"));
+            }
+            catch (Exception e) when (e is System.Text.Json.JsonException or IOException)
+            {
+                GD.PrintErr($"menu data: {e.Message}"); // help/playtest fall back to a "missing" page; the menu still works
+            }
             _menu.Notices.AddRange(_profileNotices); // shown once, on the first home visit (§18.7)
         }
-        _menu.Open();
+        if (title) _menu.OpenTitle();
+        else _menu.Open();
         foreach (string keys in _menuKeys) _menu.Script(keys);
         _menuKeys = []; // once per launch
     }
@@ -578,10 +605,14 @@ public partial class Main : Node3D
     {
         _input.Poll(); // hotplug only: nobody joins in the menu
         Ui.MenuAction action = _menu!.Update(delta, _input.Devices, _input.KeyboardSuppressed);
-        if (action == Ui.MenuAction.Play)
+        if (action is Ui.MenuAction.Play or Ui.MenuAction.Playtest)
         {
             _menu.Close();
-            _joinOnSelect = _menu.ActedBy; // the device that confirmed PLAY joins as P1 (§18.2, Q-104)
+            // The title's device joins as P1 (Q-104); the device that confirmed joins next if it's a different one (Q-105).
+            _joinOnSelect.Clear();
+            foreach (DeviceId? d in new[] { _menu.TitleDevice, _menu.ActedBy })
+                if (d is DeviceId id && _input.Devices.Contains(id) && !_joinOnSelect.Contains(id)) _joinOnSelect.Add(id);
+            if (action == Ui.MenuAction.Playtest && _menu.ChosenScenario is { } s) StartScenario(s);
             _mode = Mode.Joining; // UpdateSelect builds the select screen next frame
         }
         else if (action == Ui.MenuAction.Quit)
@@ -591,6 +622,35 @@ public partial class Main : Node3D
             GetTree().Quit(0);
         }
     }
+
+    /// <summary>A playtest scenario (ui-ux §18.10): select as usual, then the run starts with its setup and console lines.</summary>
+    private void StartScenario(Evolve.Core.Menus.PlaytestScenarioDef s)
+    {
+        _scenario = s;
+        _profileSnapshot = ([.. _breaks.Discovered], [.. _seenTypes]); // Q-107 (a): restored when the scenario ends
+        _runId = s.Launch.Run;
+        _waveId = s.Launch.Wave;
+        _arenaId = s.Launch.Arena;
+        _consoleLines = s.Launch.Console;
+        GD.Print($"playtest scenario: {s.Id}");
+    }
+
+    private void EndScenario()
+    {
+        if (_scenario == null) return;
+        _scenario = null;
+        _breaks.Discovered.Clear();
+        _breaks.Discovered.UnionWith(_profileSnapshot.Recipes);
+        _seenTypes.Clear();
+        _seenTypes.UnionWith(_profileSnapshot.Seen);
+        (_runId, _waveId, _arenaId, _consoleLines) = _cliScene;
+    }
+
+    private string? _scenarioFailed;
+    private (string[] Recipes, string[] Seen) _profileSnapshot = ([], []);
+
+    private string? ScenarioBanner => _scenario == null ? null
+        : $"PLAYTEST · {_scenario.Title}" + (_scenarioFailed != null ? $"  (setup line '{_scenarioFailed}' failed: started plainly)" : "");
 
     private void OnSettingChanged(string key)
     {
@@ -743,6 +803,7 @@ public partial class Main : Node3D
             case Mode.Joining: // the select screen draws everything
                 break;
             case Mode.Playing:
+                if (_scenario != null) sb.AppendLine(ScenarioBanner);
                 if (r.Paused) sb.AppendLine("PAUSED: a controller disconnected. Reconnect it to continue.");
                 break;
             case Mode.Demo:
@@ -887,17 +948,25 @@ public partial class Main : Node3D
             bool launched = false;
             for (int f = 0; f < 600 && !launched; f++) launched = select.Update(1.0 / 60.0, []);
             select.Close();
-            // Main menu (ui-ux §18): every page builds and the scripted walk (help, settings, reset, quit, play) works at 0–4 pads.
+            // Main menu (ui-ux §18): the title and every page build, and the scripted walk (every help topic and page, every
+            // playtest entry, settings, reset, quit, play) works at 0–4 pads. The shipped help and playtest files load and fit.
+            Evolve.Core.Menus.HelpDoc help = Evolve.Core.Menus.HelpDoc.Load(MenuFile("help.json"));
+            Evolve.Core.Menus.PlaytestDoc playtest = Evolve.Core.Menus.PlaytestDoc.Load(MenuFile("playtest.json"));
+            var topics = Evolve.Core.Menus.HelpBook.Build(help, content);
+            var issues = Evolve.Core.Menus.HelpBook.Check(help);
+            issues.AddRange(playtest.Scenarios.Where(sc => sc.Unavailable(content) != null).Select(sc => $"{sc.Id}: {sc.Unavailable(content)}"));
+            if (help.Groups.Length == 0) issues.Add("help.json missing or empty");
+            if (playtest.Scenarios.Length == 0) issues.Add("playtest.json missing or empty");
             int menus = 0, menuChecks = 0;
             for (int pads = 0; pads <= 4; pads++)
             {
-                var menu = new Ui.MainMenu(this, new GS());
-                int got = menu.Exercise(pads);
+                var menu = new Ui.MainMenu(this, new GS()) { Topics = topics, Playtest = playtest, Unavailable = sc => sc.Unavailable(content) };
+                (int got, int want) = menu.Exercise(pads);
                 menuChecks += got;
-                if (got == Ui.MainMenu.HelpPages.Count + GS.All.Count + 10) menus++;
+                if (got == want) menus++;
             }
-            bool menuOk = menus == 5;
-            GD.Print($"{(menuOk ? "PASS" : "FAIL")}  ui: main menu built and walked at {menus}/5 pad counts (0–4), {menuChecks} checks");
+            bool menuOk = menus == 5 && issues.Count == 0;
+            GD.Print($"{(menuOk ? "PASS" : "FAIL")}  ui: title + main menu walked at {menus}/5 pad counts (0–4), {menuChecks} checks; help {topics.Count} topics / {topics.Sum(t => t.Pages.Count)} pages; playtest {playtest.Scenarios.Length} scenarios{(issues.Count > 0 ? "; " + string.Join("; ", issues) : "")}");
             bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk;
             GD.Print($"{(ok ? "PASS" : "FAIL")}  ui: break screen {checks} checks at 1–4P; select joined 4, readied and launched ({string.Join(", ", select.State.Picks)})");
             return ok;
