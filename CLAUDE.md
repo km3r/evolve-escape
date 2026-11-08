@@ -117,4 +117,4 @@ art-src/                  asset briefs; raw generation runs in gen/ (gitignored)
 - Markdown everywhere. File names in kebab-case. Content specs live at `docs/design/content/<type>/<name>.md`.
 - Every doc starts with: title, `Status:`, `Owner:`, `Last updated:` (YYYY-MM-DD).
 - Platform: Windows dev machine. Scripts should run in both PowerShell and Git Bash, or say which one they need.
-- Git: repo on `main`, no remote yet. Commit at finished milestones.
+- Git: repo on `main`, remote `origin` = https://github.com/km3r/evolveAssault (private). Commit at finished milestones; push only when the user asks.
