@@ -50,6 +50,8 @@ public sealed class SelectScreen
         parent.AddChild(_layer);
         _canvas = new UiCanvas(Paint);
         _layer.AddChild(_canvas);
+        // A click that is still held from the menu (PLAY / Launch by mouse) must be released before it counts here.
+        if (DisplayServer.GetName() != "headless") _mouseDown = Input.IsMouseButtonPressed(MouseButton.Left) || Input.IsMouseButtonPressed(MouseButton.Right);
     }
 
     public SelectState State => _state;
@@ -97,6 +99,7 @@ public sealed class SelectScreen
             e.Update(MenuButtons.Read(d, KeyboardSuppressed), (float)delta);
             if (e.Pressed(Btn.A)) Join(d);
         }
+        MouseInput();
         for (int s = 0; s < SimConstants.MaxPlayers; s++)
         {
             if (!_state.IsJoined(s) || _devices[s] is not DeviceId d) continue;
@@ -109,6 +112,71 @@ public sealed class SelectScreen
         _canvas.QueueRedraw();
         return _state.Tick((float)delta);
     }
+
+    // ------------------------------------------------------------------ mouse (ui-ux §6.6; BUG-0009)
+
+    private const float MouseSlop = 8f;
+    private Vector2 _mouseFrom = new(-1, -1);
+    private bool _mouseDown;
+
+    /// <summary>
+    /// The keyboard/mouse device's mouse: a left click joins it (as Enter does); once joined, hovering a roster tile moves
+    /// its bracket, a click on a tile readies (as Enter), a right-click opens Controls (as L). Clicks elsewhere do nothing.
+    /// Presses are injected into that slot's edges, so they follow the same rules as keys.
+    /// </summary>
+    private void MouseInput()
+    {
+        Vector2 m;
+        bool left, right;
+        if (_fakeMouse is { } f) (m, left, right) = f; // the self-test's mouse
+        else
+        {
+            if (DisplayServer.GetName() == "headless" || KeyboardSuppressed) return;
+            m = _canvas.ToDesign(_canvas.GetViewport().GetMousePosition());
+            left = Input.IsMouseButtonPressed(MouseButton.Left);
+            right = Input.IsMouseButtonPressed(MouseButton.Right);
+        }
+        bool click = left && !_mouseDown, rclick = right && !_mouseDown;
+        _mouseDown = left || right;
+        bool moved = _mouseFrom.X >= 0 && m.DistanceTo(_mouseFrom) >= MouseSlop;
+        if (_mouseFrom.X < 0 || moved) _mouseFrom = m; // the first frame only notes where it is
+        int slot = _router.SlotOf(DeviceId.KeyboardMouse);
+        if (slot < 0 || !_state.IsJoined(slot))
+        {
+            if (click) Join(DeviceId.KeyboardMouse);
+            return;
+        }
+        if ((moved || click || rclick) && _fakeMouse == null) Input.MouseMode = Input.MouseModeEnum.Visible;
+        int tile = TileAt(m);
+        bool free = _modal[slot] == Modal.None && _setupBy != slot && !_state.IsReady(slot);
+        if (tile >= 0 && free && (moved || click) && _state.Cursor(slot) != tile)
+            for (int k = 0; k < _state.Entries && _state.Cursor(slot) != tile; k++) _state.Move(slot, _state.Cursor(slot) < tile ? +1 : -1);
+        if (click && tile >= 0) _edges[slot].Inject(Btn.A);
+        else if (rclick && (tile >= 0 || ColumnRect(slot).HasPoint(m))) _edges[slot].Inject(Btn.X);
+    }
+
+    private (Vector2 At, bool Left, bool Right)? _fakeMouse;
+
+    /// <summary>Self-test: the mouse is here with these buttons held (design pixels) from now on, instead of the real one.</summary>
+    public void FakeMouse(Vector2 at, bool left = false, bool right = false) => _fakeMouse = (at, left, right);
+
+    /// <summary>The centre of a roster tile in design pixels (self-test).</summary>
+    public Vector2 TileCentre(int i) => TileRect(i).GetCenter();
+
+    private Rect2 TileRect(int i)
+    {
+        int n = _state.Entries;
+        float total = n * Tile + (n - 1) * TileGap, x0 = 640 - total / 2;
+        return new Rect2(x0 + i * (Tile + TileGap), RosterY, Tile, Tile);
+    }
+
+    private int TileAt(Vector2 m)
+    {
+        for (int i = 0; i < _state.Entries; i++) if (TileRect(i).HasPoint(m)) return i;
+        return -1;
+    }
+
+    private static Rect2 ColumnRect(int s) => new(ColumnX[s], ColumnY, ColumnW, ColumnH);
 
     /// <summary>Keep the slot → device map in step with the router (a pad unplugged while joining leaves at once).</summary>
     private void Reconcile()
@@ -355,7 +423,7 @@ public sealed class SelectScreen
                 x += Ui.Button(c, new Vector2(x, r.GetCenter().Y + 2), "A", false, 28) + 6;
                 Ui.Text(c, new Vector2(x, r.GetCenter().Y), "to join", 26, Ui.Txt, Ui.Bold);
                 bool kbJoined = _devices.Any(d => d is { Kind: DeviceKind.KeyboardMouse });
-                if (!kbJoined) Ui.Text(c, new Vector2(r.Position.X, r.GetCenter().Y + 40), "keyboard: Enter", 22, Ui.Txt2, null, r.Size.X, HorizontalAlignment.Center);
+                if (!kbJoined) Ui.Text(c, new Vector2(r.Position.X, r.GetCenter().Y + 40), "keyboard: Enter or click", 22, Ui.Txt2, null, r.Size.X, HorizontalAlignment.Center);
             }
             return;
         }

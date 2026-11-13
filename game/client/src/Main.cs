@@ -952,6 +952,22 @@ public partial class Main : Node3D
             bool launched = false;
             for (int f = 0; f < 600 && !launched; f++) launched = select.Update(1.0 / 60.0, []);
             select.Close();
+            // Select by mouse (ui-ux §6.6, BUG-0009): a click joins the keyboard/mouse, hover moves its bracket, a click on a tile readies.
+            var mouseRouter = new SlotRouter();
+            var mouseSelect = new Ui.SelectScreen(this, content, mouseRouter);
+            void Frames(int n) { for (int f = 0; f < n; f++) mouseSelect.Update(1.0 / 60.0, []); }
+            mouseSelect.FakeMouse(new Vector2(640, 600)); Frames(2);
+            mouseSelect.FakeMouse(new Vector2(640, 600), left: true); Frames(2);
+            mouseSelect.FakeMouse(new Vector2(640, 600)); Frames(2);
+            int mouseSlot = mouseRouter.SlotOf(Evolve.Core.Input.DeviceId.KeyboardMouse);
+            Vector2 tile2 = mouseSelect.TileCentre(2);
+            mouseSelect.FakeMouse(tile2); Frames(2);
+            bool hovered = mouseSlot == 0 && mouseSelect.State.Cursor(0) == 2;
+            mouseSelect.FakeMouse(tile2, left: true); Frames(2);
+            mouseSelect.FakeMouse(tile2); Frames(2);
+            bool mouseOk = hovered && mouseSelect.State.IsReady(0);
+            mouseSelect.Close();
+            GD.Print($"{(mouseOk ? "PASS" : "FAIL")}  ui: select by mouse (click joins, hover moves, click readies): slot {mouseSlot}, hovered {hovered}, ready {mouseSelect.State.IsReady(Math.Max(0, mouseSlot))}");
             // Main menu (ui-ux §18): the title and every page build, and the scripted walk (every help topic and page, every
             // playtest entry, settings, reset, quit, play) works at 0–4 pads. The shipped help and playtest files load and fit.
             Evolve.Core.Menus.HelpDoc help = Evolve.Core.Menus.HelpDoc.Load(MenuFile("help.json"));
@@ -971,7 +987,7 @@ public partial class Main : Node3D
             }
             bool menuOk = menus == 5 && issues.Count == 0;
             GD.Print($"{(menuOk ? "PASS" : "FAIL")}  ui: title + main menu walked at {menus}/5 pad counts (0–4), {menuChecks} checks; help {topics.Count} topics / {topics.Sum(t => t.Pages.Count)} pages; playtest {playtest.Scenarios.Length} scenarios{(issues.Count > 0 ? "; " + string.Join("; ", issues) : "")}");
-            bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk;
+            bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk && mouseOk;
             GD.Print($"{(ok ? "PASS" : "FAIL")}  ui: break screen {checks} checks at 1–4P; select joined 4, readied and launched ({string.Join(", ", select.State.Picks)})");
             return ok;
         }
