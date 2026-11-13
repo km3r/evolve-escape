@@ -28,7 +28,7 @@ public class BossTests
     {
         World w = WardenWave(players);
         Assert.Equal(2400f * scale, w.BossBar!.Value.MaxHp, 0); // warden-unit.json (human-strength retune 2026-11-13)
-        Assert.Equal([0.65f, 0.30f], w.BossBar!.Value.Thresholds);
+        Assert.Equal([0.65f, 0.35f], w.BossBar!.Value.Thresholds); // phase 3 from 35% (warden-unit.md 2026-11-13)
     }
 
     [Fact]

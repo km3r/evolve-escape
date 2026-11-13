@@ -32,6 +32,8 @@ public sealed record WardenParams
     /// <summary>A charge into a pillar breaks it and recovers faster than a wall (warden-unit.md: 40 f).</summary>
     public int PillarRecovery { get; init; } = 40;
     public int MissRecovery { get; init; } = 30;
+    /// <summary>Jammed (warden-unit.md, 2026-11-13): a charge stopped by a wall (not a pillar, not mid-chain) makes it take this much more damage for its wall recovery. 0 = off.</summary>
+    public float JamBonus { get; init; }
     /// <summary>From this phase on, charges come in chains of <see cref="ChainLength"/>.</summary>
     public int ChainFromPhase { get; init; } = 2;
     public int ChainLength { get; init; } = 3;
@@ -160,6 +162,7 @@ public sealed class WardenBehaviour : EnemyBehaviour<WardenParams>
                     StartCharge(p, ref s, ctx, cx, cy, cd, s.Timer - 1, p.ChainWindup);
                     return;
                 }
+                if (wall && !pillar && p.JamBonus > 0f) ctx.SetVulnerable(p.JamBonus, p.WallRecovery); // Jammed: the punish window
                 int ring = phase >= p.RingFromPhase ? ctx.BeginTelegraph(TelegraphShape.Circle, 1f, 0f, p.RingMax, 0f, p.RingWindup) : -1;
                 Recover(ref s, pillar ? p.PillarRecovery : wall ? p.WallRecovery : p.MissRecovery, ring);
                 return;
