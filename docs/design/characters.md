@@ -1,6 +1,6 @@
 # Characters (test subjects)
 
-Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last updated: 2026-11-04
+Status: Draft (direction decided 2026-11-03). **"Team roles" role registry: Proposed 2026-11-13** (debrief C3) · Owner: systems-designer · Last updated: 2026-11-13
 
 ## Direction (decided)
 - Characters are escaped **test subjects**. Each has:
@@ -26,6 +26,8 @@ Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last 
 | | Lifesteal | % chance to heal on hit |
 | | Armor | damage reduction `a/(a+15)` (diminishing); combined with Threat DR multiplicatively and clamped at `playerDrCap` 0.65, dodge separate (`interactions.md` §5.10) |
 | | Dodge | % chance to avoid a hit (max 60%, proposal) |
+| | Heal drop chance (`stat/heal-drop-chance`, new 2026-11-13) | % more heal drops from **your** kills (Q-108; `coop.md` "Heal pickups"); no source yet |
+| | Heal pickup power (`stat/heal-pickup-power`, new 2026-11-13) | % more healing **you** get from heal pickups; no source yet |
 | Offense | Damage % | applies to everything |
 | | Firearm / Melee / Bio / Tech damage | one per `family:`; dual-family Evolved weapons use the higher |
 | | Attack speed % | |
@@ -41,19 +43,22 @@ Status: Draft (direction decided 2026-11-03) · Owner: systems-designer · Last 
 Names are working titles; lab-themed names can come later.
 
 ## Team roles
-| Role | Leans on | Example rule ideas |
-|---|---|---|
-| Tank | Max HP, Armor, Threat | "Enemies near you target you first; +30% armor" |
-| Support | Support power, Regen | "Your heals also grant attack speed; −20% damage" |
-| Damage | damage stats, Crit | "`mode:aimed` weapons +40% damage; −1 weapon slot" |
-| Control | elements, Range | "Statuses last 50% longer; slower move speed" |
+| Role (ID) | Display | Leans on | Example rule ideas |
+|---|---|---|---|
+| `role/balanced` | Balanced | nothing in particular | no modifiers (Baseline) |
+| `role/tank` | Tank | Max HP, Armor, Threat | "Enemies near you target you first; +30% armor" |
+| `role/support` | Support | Support power, Regen | "Your heals also grant attack speed; −20% damage" |
+| `role/damage` | Damage | damage stats, Crit | "`mode:aimed` weapons +40% damage; −1 weapon slot" |
+| `role/control` | Control | elements, Range | "Statuses last 50% longer; slower move speed" |
 
 Roles are a lean, not a lock. Every support effect has a self-version or reduced solo effect (`coop.md`).
+
+**Role registry (Proposed 2026-11-13, debrief F09/C3; rule 9).** Roles are rows in `registries/roles.json`, not strings in code: `id`, `display`, `blurb` (one line for the select Details), `accent` (select-screen colour). A character's `role` field holds a role ID. "Any" is retired as both ID and word: Baseline becomes **`role/balanced`, shown "Balanced"** (upper-cased where the select screen upper-cases labels). Roles are **not tags**: no mutation, item or offer filters on them (offers lean by `strainLean`). A 6th role = one row. Unknown role IDs fail the content lint.
 
 ## Character concept seeds (for reaction; ~5 per role at launch)
 | Name (working) | Role | Rule / mechanic | Solo | Notes |
 |---|---|---|---|---|
-| **Subject 01 "Baseline"** | any | No modifiers. Starter and tutorial character. | — | |
+| **Subject 01 "Baseline"** | balanced | No modifiers. Starter and tutorial character. | — | |
 | **Bulwark** | tank | +armor, +Threat, −move speed (`content/characters/bulwark.md`) | Threat DR applies to every **`targeted`** attack (all enemies target you); untargeted bursts, hazards and zones are not reduced (G21) | Threat DR clamp 30%; order per `interactions.md` §5.10 (i-frames → dodge → armor → Threat DR → combined clamp `playerDrCap` 0.65 → min 1); move malus stays above the hasted-elite cap |
 | **Medic Specimen** | support | picking up currency pulses a heal to allies in range | the pulse heals you at 50% | pulse cooldown (proposal 1 s) |
 | **Overclocked** | damage | heat gauge: firing builds heat for +fire rate; at 100% you **vent** | same | **Telegraph:** gauge flashes and an audio tick from 80% heat. **Vent:** weapons stop and −50% move speed for **≤ 45 frames** (36–45, proposal 42); dash still works at full distance; the vent latches at 100% and a dash only delays it (`interactions.md` §5.11). **Cooldown:** after a vent, heat can't pass 90% for **300 frames** (the global self-disable lockout). Spec: `content/characters/overclocked.md` |
@@ -66,7 +71,7 @@ Roles are a lean, not a lock. Every support effect has a self-version or reduced
 Base **4 slots**; some characters have more or fewer (e.g. a specialist with 2 slots and +damage).
 
 ## Leveling up
-Every player gets each kill's XP, scaled per kill by the run's player count (Q-052). Levels alternate: **odd = stat pick**, **even = mutation pick**, so ~20 levels give ~10 stat picks and ~10 mutations at any player count (`progression.md`).
+Every player gets each kill's XP, scaled per kill by the run's player count (Q-052). Levels alternate: **odd = stat pick**, **even = mutation pick**, so ~20 levels give ~10 stat picks and ~10 mutations at any player count (`progression.md`). Before W1 each player also takes a starting implant and a starting serum, weighted by the character's strain lean and exclusives (Q-110, `progression.md` §2.1), so a character's identity shows from the first wave.
 
 ## Balance between characters
 - Each character is balanced to be **viable on Normal solo** and to contribute to a 4-player team.
@@ -103,5 +108,7 @@ Exact stat list and names · challenge list. Character-exclusive mutations: slic
 ### 2026-11-06 ui-ux-designer (character select, `ui-ux.md` §6)
 - The select column shows per character: role, stat modifiers (signed, ≤ 3 lines), a **short rule** (≤ 60 characters; full rule in a Details modal), starting weapon, strain lean, and for locked characters the unlock condition + progress. Proposed data fields: `role`, `statMods` (structured), `ruleShort`, `startingWeapon`, `strainLean`, `unlock` (type, text, progress), `bio`. Please confirm or rename; Overclocked and Cryo Failure need their unlock conditions settled for M4 (their specs have TBD proposals).
 - Locked characters are shown (silhouette + condition) to give goals between runs; duplicates stay allowed; a "Random" tile picks among unlocked only.
+
+**Revision 2026-11-13 (M3 playtest F09, F14):** roles become a data registry (`role/balanced` "Balanced" replaces "any"); starting picks noted under Leveling up. ui-ux §6 field `role` now holds a role ID (display from the registry). Proposed.
 
 **Revision 2026-11-04:** folded the registration notes into the body: Overclocked vent ≤ 45 frames and 300-frame lockout (was ~0.8 s / 6 s); Cryo Failure row now states freeze at 5 stacks + the global re-freeze lockout and boss Frosted; Threat vs shooters removed from Open/TBD (decided: yes, `combat-and-controls.md`, `enemies.md`). G21: Bulwark row and the Threat stat row limit DR to `targeted` attacks. Combined DR clamp left pending (m1-qa-gaps). Then applied QA gap decisions G05–G07 / DR clamp: Armor stat row and Bulwark row use the §5.10 order and `playerDrCap` 0.65; Overclocked row notes the vent latch and full dash distance (§5.11); TBD removed from Open.

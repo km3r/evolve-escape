@@ -1,6 +1,6 @@
 # Difficulty
 
-Status: Draft (structure decided 2026-11-03; numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-06
+Status: Proposed (human-strength baseline, 2026-11-13; structure decided 2026-11-03; other numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-13
 
 ## Structure (decided)
 - **Easy / Normal / Hard**, available from the start.
@@ -55,6 +55,7 @@ Check: < 10% of untimed waves pass the soft limit; < 2% hit the hard limit; run 
 ## Spawn budget (draft formula, to tune)
 `budget(biome, slot) = B0 × S^(biome − 1) × (1 + g)^(slot − 1) × typeMult × playerMult(n) × modeMult × ascensionMult`
 - `slot` = 1–6 (W1, W2, W3, mini-boss wave, W4, W5). Proposal: `g = 0.12`, `S = 1.8`. The mini-boss's threat cost comes out of its wave's budget.
+- **Proposed 2026-11-13 (C1):** `B0` 120 → **100**, plus a W1 onboarding factor **×0.9** (W1 = 90). Table below is still the ×120 baseline; see [Human-strength baseline](#human-strength-baseline-proposed-2026-11-13-playtest-c1).
 - Enemies are bought by threat cost. Spawns follow an intensity curve (slow start, peak at 70–85% of the wave).
 
 | Slot → | W1 | W2 | W3 | Mini-boss | W4 | W5 |
@@ -85,10 +86,10 @@ Checks: capped time ≤ 20% of a Survive wave at 4P W5 (sim); elite TTK ≤ 6 s 
 | Spawn budget × (`playerMult`) | 1.0 | 1.6 | 2.1 | 2.6 | more enemies first |
 | Enemy HP × | 1.0 | 1.1 | 1.2 | 1.3 | spongier second |
 | Elite chance × | 1.0 | 1.15 | 1.3 | 1.45 | |
-| Boss and mini-boss HP × | 1.0 | 1.7 | 2.3 | 2.9 | |
-| Hunt target HP (total) × | 1.0 | 1.6 | 2.1 | 2.6 | split over +1 target at 3P+; escorts from the budget |
+| Boss and mini-boss HP × | 1.0 | 1.7 | 2.3 | 2.9 | proposed 1.8 / 2.6 / 3.3 (C1, G1) |
+| Hunt target HP (total) × | 1.0 | 1.6 | 2.1 | 2.6 | split over +1 target at 3P+; escorts from the budget; proposed 1.8 / 2.5 / 3.2 (C1, G2) |
 | Purge quota × | 1.0 | 1.6 | 2.1 | 2.6 | = `playerMult`, so wave length holds |
-| Lockdown vent HP (total) × | 1.0 | 1.6 | 2.1 | 2.6 | = `playerMult`, split over +1 vent at 3P+ (`m3-wave-types.md`) |
+| Lockdown vent HP (total) × | 1.0 | 1.6 | 2.1 | 2.6 | = `playerMult`, split over +1 vent at 3P+ (`m3-wave-types.md`); proposed 1.8 / 2.5 / 3.2 (C1, G2) |
 | Hold charge rate | 1.0 | see rule | see rule | see rule | per zone `base × (0.5 + 0.5 × min(k, A)/A)` (k up players inside, A active); total charge the same for every `n`; with 2 zones each needs 0.5 (1P) / 0.75 (2P+) of it (spec) |
 | Escape seal speed × | 1.0 | 1.0 | 1.0 | 1.0 | pursuers from the budget |
 | **XP per kill ×** | 1.0 | 0.63 | 0.48 | 0.38 | `1 / playerMult`; every player still gets the full (scaled) XP of each kill → ~20 levels at any `n` (Q-052) |
@@ -108,12 +109,122 @@ Checks: run-end level per player 20 ± 1 at every `n`; per-player currency per w
 ### Solo second wind (Q-054)
 In solo a revive charge triggers automatically at 0 HP: down for **2 s** (invulnerable), then back up at **50% max HP** with **2 s** of invulnerability (built, Issue 12; digest C1). It spends the charge. No charge left = run over. Co-op never gets a second wind (everyone out = run over). **No knockback pulse in M3**; the pulse rules in `interactions.md` §11.10 stay on file and come back only if the check trips. Check: < 25% of second winds end in a death within 10 s.
 
+## Human-strength baseline (Proposed 2026-11-13, playtest C1)
+**Why.** Every Biome 1 number was checked against bots that hand-aim every shot, start with two weapons and never die. In the 2026-11-13 playtest (F03–F07), a human on Normal did roughly **0.3–0.45× the bots' boss damage** (assumption: estimated from one player). From now on **Normal is tuned against a `human-normal` bot profile**. The perfect bot stays for regressions, performance and the Hard anchor. User decision: C1 covers **the whole biome**.
+
+### What today's bots do (`sim/Evolve.Core/Bots/BotInput.cs`, `BotBreak.cs`, `Runs/EconomySim.cs`)
+| Behaviour | Today | Human reality |
+|---|---|---|
+| Hand aim | exact direction to the nearest enemy on **every tick** it's in range and clear, so aimed weapons are never on fallback | the stick idles most of the time (fallback = 0.45 rate); aim has error |
+| Retarget | instant | ~0.25 s |
+| Objectives | hand-aims at vents, lit terminals and the open core on the tick they come into reach | notices late, splits attention with the horde |
+| Dodge | **only boss beams**, perfect timing (dashes on the beam's active frames); charges, lunges, rings, sniper and Brute hits are never dodged | dodges some of everything, late |
+| Spacing | holds 0.35–0.75 of max range and strafes | kites wider, retreats when low |
+| Loadout | `economy` hardcodes Flare Pistol + Security SMG | the **character's one starting weapon** (Baseline: SMG only ≈ 45% of the bots' W1 DPS). This alone explains most of F03/F04 |
+| Survival | `economy` runs `god all on`: HP lost was never measured | real |
+| Pickups | the wave-end pull-in collects all floor currency, so collection doesn't change income at 1P (in co-op it only changes the split) | no knob needed until heal drops (Q-108) |
+
+### Bot profiles (knobs and values)
+Code: a `BotProfile` record read by `BotInput.Fill`. Values go in data (proposal: `registries/bot-profiles.json`; `tech-architect` places it). Randomness is a hash of (seed, slot, tick bucket), **never a sim RNG stream**, so the sim stays deterministic and replays (command logs) are unaffected.
+
+| Knob | `perfect` (today) | `human-normal` v0 | `novice` (Easy anchor) | How it works in `BotInput` |
+|---|---|---|---|---|
+| `loadout` | Flare + SMG | **character start** | character start | runner/economy setup (`Weapons = null`, `--character`) |
+| `god` | on (economy) | **off** | off | runner option |
+| `handAimShare` | 1.0 | **0.35** | 0.15 | on/off spells (mean on 2.0 s / off 3.7 s at 0.35). Off = aim (0,0) → fallback. Spells, not per-tick coin flips (the 12-tick grace would hide those) |
+| `objectiveAimShare` | 1.0 | **0.7** | 0.5 | the same spells while a vent, lit terminal or open core is in reach (replaces `handAimShare` there) |
+| `objectiveNoticeTicks` | 0 | **45** | 75 | delay after a target becomes valid (vent in reach, terminal lit, core opens) before the bot aims at or walks to it |
+| `aimErrorDeg` | 0 | **7** (SD, redrawn every 12 ticks, clamp ±20) | 12 | rotate the aim vector; no lead (bots don't lead today either) |
+| `retargetTicks` | 0 | **15** | 24 | when the nearest target changes, keep the old aim this long |
+| `reactionTicks` | 0 | **18** | 24 | a telegraph is ignored until it has existed this long |
+| `dodgeChance` (beams) | 1.0 | **0.6** | 0.35 | one roll per telegraph; on a fail the bot doesn't react |
+| `dodgeChance` (other telegraphs) | 0 today → **0.95** | **0.5** | 0.3 | **new generic dodge** (code): step out of lane, circle or sector shapes, dash if a walk can't clear it in time. The perfect profile gets it too |
+| `standoff` (share of max range) | 0.35–0.75 | **0.5–0.95** | 0.6–1.0 | wider kiting: more misses and more out-of-range time for short weapons |
+| `retreatBelowHp` | — | **0.4** | 0.5 | below this HP share, back away from the nearest enemy in 2 s spells (autos keep firing) |
+| Break policy | `BotBreak` (fuse, combine, buy cheapest/twin, picks) | unchanged | unchanged | the shop isn't the gap: the scenario players had bot-level currency |
+
+Three knobs are uncertain and get fitted: `handAimShare`, `aimErrorDeg` and `dodgeChance` (other). The rest stay fixed.
+
+### Calibration: reproduce the 2026-11-13 playtest on today's content
+Run `human-normal` before any retune: character Baseline, god off, 50 seeds, same setups the playtester had (the scenario console lines from `presentation/playtest.json`, then one bot shop).
+
+| Setup | Playtest | `human-normal` must land in | `perfect` sanity |
+|---|---|---|---|
+| `run/biome-1`, W1 | "overwhelmed", couldn't buy anything | threat killed 30–50 of 120 · currency after W1 15–22 (< 21 in ≥ 50% of seeds) · level 0 in ≥ 50% · alive ≥ 25 at 40 s · HP lost ≥ 40% or second wind in ≥ 20% | ~39 currency (2 weapons) |
+| `playtest/warden-unit` (goto 3, +150, +200 XP) | "only phase 3", "more than a minute" | reaches phase 3 in ≥ 70% · kills it inside 150 s in ≤ 30% · report the split between death and withdraw (the note is ambiguous) | median 60–76 s |
+| `playtest/lockdown-ai` (goto 6, +400, +660 XP) | half HP in 240 s | core HP at the limit: median 40–60% · withdraw in ≥ 80% | median 84–150 s |
+
+Fit order: `handAimShare` (moves boss and vent damage most), then `aimErrorDeg` (all hand-aimed damage), then `dodgeChance` (HP lost and deaths). Freeze the result as **`human-normal` v1**. Calibration rests on one player (assumption), so treat the bands as wide. **Re-fit after every playtest** against the per-wave human stats line (debrief "Metrics to watch"). Don't fit to cover unreadability: if F19 (telegraph vs attack) is still open, missed dodges are art's to fix (`art-director`), not HP to cut.
+
+### Targets: Normal, 1P, `human-normal` v1 (medians, ≥ 50 seeds, god off)
+HP lost is per wave, as a share of max HP, before the wave-end heal.
+
+| Slot | Wave | Clear time (target) | p90 | Hard-limit hits | HP lost | Other |
+|---|---|---|---|---|---|---|
+| W1 | Survive | 45 (timer) | — | — | 15–35% | **currency after W1 ≥ 25** (p25 ≥ 21 = one T1 weapon) · **level ≥ 1 in ≥ 90%** · alive at 40 s ≤ 20 · threat killed ≥ 50% of spawned |
+| W2 | Purge | 45–55 (50) | ≤ 70 | ≤ 2% | 20–40% | full quick-clear bonus in 40–60% |
+| W3 | Hunt | 45–55 (50) | ≤ 70 | ≤ 2% | 20–40% | |
+| W3 | Lockdown | 50–60 (55) | ≤ 75 | ≤ 2% | 20–40% | each vent 6–10 s of focused fire |
+| W3 | Survive c1 | 45 | — | — | 20–40% | |
+| Mini | Warden Unit | **60–80 (70)** incl. intro | ≤ 100 | withdraw ≤ 5% | 30–55% | deaths ≤ 10% · every phase ≥ 15 s · phase 3 ≤ 25 s |
+| W4 | Hold | 50–60 (55) | ≤ 75 | ≤ 2% | 25–45% | |
+| W5 | Escape | ~42 | — | ≤ 2% | 25–45% | gas included |
+| W5 | Lockdown hardened | 50–65 (55) | ≤ 75 | ≤ 5% | 30–50% | |
+| W5 | Hunt ×2 (2P+ only) | 45–55 at 2P | ≤ 70 | ≤ 2% | 25–45% | |
+| Boss | Lockdown AI | **110–140 (125)** incl. 8 s intro | ≤ 180 | withdraw ≤ 5% | 30–55% | 6–9 core windows |
+
+**Biome:** boss killed and run not lost in 55–75% of seeds · run lost ≤ 20% · no slot with more than 2× the average share of run deaths (spike check) · second wind used in 30–60% of runs · fight time 444 ± 45 s · run-end level ≥ 6.
+
+**2–4P** (every slot `human-normal`): clear-time medians within ±15% of the 1P target; per-player HP lost within ±10 points of 1P; per-player currency per wave within ±10% of 1P; boss and mini-boss within their 1P bands. **Mixed 2P** (`human-normal` + `novice`): wave length ≤ 1.2× an all-normal team; the novice is out ≤ 25% of wave time (carry check).
+
+**Mode anchors:** **Easy** = `novice` lands in the bands above; **Hard** = `perfect` (with dodge) lands in them within ±15%. That gives Hard a measurable job and doubles as the snowball check: on Normal, `perfect` bots must still lose ≥ 10% HP per wave from W4 on.
+
+### Knobs to move (first guesses; sweep the range, re-sweep after each group)
+Metric moves are for 1P `human-normal` unless noted. **Code** = needs a code change; everything else is data.
+
+| # | Knob (file) | Now | First guess | Sweep | Should move |
+|---|---|---|---|---|---|
+| A1 | `B0` for every budget and rate (all `waves/*.json`; untimed `rate = typeMult × budget(slot) / 40 s`) | 120 | **100** (all ×0.833): W2 Purge 3.5 · W3 Hunt 2.34, Lockdown 3.59, Survive c1 125 · Warden adds 1.4 · W4 Hold 4.32 · W5 Escape 4.4, hardened 5.06, Hunt ×2 3.3 | 90–110 | alive mean −15–20% per wave; HP lost −5–10 points per wave |
+| A2 | W1 onboarding factor (`cellblock-survive` threat) | 120 | **90** (A1 × 0.9) | 80–100 | alive at 40 s ~40 → ≤ 20 |
+| A3 | Purge `Q0` (`cellblock-purge` quota, `m3-wave-types.md` §2) | 60 (W2 67) | **50** (W2 56 / 90 / 118 / 146) | 45–55 | W2 clear ~62 → ~50 s |
+| B1 | W1 enemy HP (`cellblock-survive` `enemyHpMultiplier`) | 1.0/1.1/1.2/1.3 | **0.8/0.88/0.96/1.04** | 0.7–0.9 | Crawler 20 → 16 HP = 4 SMG hits, not 5; W1 threat killed +20–25% |
+| B2 | W1 pool weights (Crawler/Guard/Lunger) | 10/3/3 | **10/3/2** | 1–3 | W1 HP lost −5 points (fewer 12-damage lunges) |
+| C1 | `currencyPerThreat` (`progression.json`; balance-analyst) | 0.5 | **0.6** | 0.55–0.7 | W1 currency ~18 → ≥ 25 together with B1; makes up the A1 cut for later waves |
+| C2 | `xpPerThreat` (balance-analyst) | 1.0 | **1.2** | 1.1–1.3 | run-end level held after A1 |
+| C3 | `levelXpBase` (balance-analyst) | 60 | **50** | 45–60 | level ≥ 1 after W1 in 60% → ≥ 90% |
+| D1 | Vent HP (`ventHp`: W3 lockdown, hardened, test fixture; spec W2/W3/W4/W5) | 300/400/600/700 | **×0.65 → 200/260/390/450** | ×0.5–0.8 | vent break 13 → ~8.5 s; W3 Lockdown ~75 → 55 s; hardened hard-limit hits → ≤ 5% |
+| D2 | Hunt target HP (`targetHp`; spec W2/W3/W4/W5) | 540/800/900/1,150 | **×0.75 → 400/600/680/860** | ×0.65–0.9 | Hunt clear → 50 s |
+| E1 | Warden HP (`enemies/warden-unit.json`) | 4,500 | **2,400** | 2,000–3,200 | with E2, EHP −50%; mini median → 65–80 s, withdraw ≤ 5% |
+| E2 | Warden armor by phase | 6/6/2 | **5/5/0** | 4–6 / 0–2 | +7% damage in P1–2 and +13% in P3 (armor constant 15) |
+| E3 | Warden `ChainLength` (behaviour params) | 3 | **2** (every A; **code** if it should be 2 at A = 1 and 3 at A ≥ 2) | 2–3 | phase-3 deaths −50%; phase 3 ≤ 25 s |
+| E4 | Warden `GapTicks` P3 | 30 | **40** | 30–45 | phase-3 HP lost −10 points |
+| F1 | Lockdown AI core HP (`enemies/lockdown-core.json`) | 5,800 | **2,400** | 2,000–3,200 | from "half HP at 240 s" to a 110–140 s median clear (with F2–F3) |
+| F2 | Core windows (`lockdown-ai.json` params `windowSeconds` / `soloWindowSeconds`) | 5/6/6 · solo 5 | **7/7/7 · solo 7** | 6–7 (spec range 4–7) | damage per window +40%; −2 windows |
+| F3 | `overrideDamage` · `relightSeconds` | 80 · 3 | **60 · 2** | 60–80 · 2–3 | cycle −1.5 s each; phase 1 −15% |
+| F4 | Lockdown AI adds (`threat` per 60 s) | 60 | **50** (A1) | 40–60 | HP lost −5 points |
+| G1 | Boss and mini-boss HP × by N (`hpByPlayers`) | 1.0/1.7/2.3/2.9 | **1.0/1.8/2.6/3.3** | ±0.2 | 4P boss length was 0.5× of 1P (bots) → within ±15% |
+| G2 | Hunt and vent HP totals × by N (`m3-wave-types.md` §4) | = playerMult 1.6/2.1/2.6 | **1.8/2.5/3.2** | ±0.2 | 4P Lockdown was 0.3–0.5× of 1P (bots) → within ±15% |
+| H1 | Enemy damage (second pass only, if HP-lost bands still miss after A–F) | Lunger 12, Brute 25 | Lunger 10, Brute 20 | — | HP lost −5 points per wave |
+| H2 | Vents as normal-priority auto targets within 4 u (**code**, `combat-designer`'s call) | autos only with no enemy in range | — | — | an alternative to cutting D1 further |
+
+Not moved: spawn `playerMult`, enemy HP × by N, the W1 timer, soft/hard limits (they're the safety net; the targets above put p90 under the soft limit).
+
+Boss numbers E1–F4 fall outside the ranges in `warden-unit.md` (3,500–5,500) and `lockdown-ai.md` (4,500–7,000). Those ranges assumed 110–140 DPS per player, which is bot DPS. `level-boss-designer` re-bases them once the sweep confirms.
+
+### Runner work this needs (code, `tech-architect` / main session)
+- `--profile perfect|human-normal|novice` on `run` and `economy`. `economy` also needs `--character` (its loadout is hardcoded today) and god off for difficulty sweeps.
+- `--scenario <playtest id>`: runs a scenario's console lines, then plays on.
+- `--set` for any content def field (`wave/…`, `enemy/…`). Today it only reaches the `progression` and `shop` registries.
+- Metrics per wave and player: HP lost, second winds and deaths, alive mean and peak, threat killed vs spawned, boss time per phase and HP at the end (death / withdraw / clear), vent break times. Currency and level per break already exist.
+
 ## Base modes (draft)
 | Mode | Intent | Knobs |
 |---|---|---|
 | Easy | learn the game; casual couch nights | −30% budget, telegraphs ×1.2, +1 revive charge |
 | Normal | the intended experience | baseline |
 | Hard | for players who've won Normal | +30% budget, faster elites, fewer heal drops (telegraphs unchanged) |
+
+Anchors (proposed 2026-11-13): Easy is checked with the `novice` profile, Normal with `human-normal`, Hard with `perfect`, all against the same per-slot bands (see the human-strength baseline).
 
 ## Telegraphs
 Normal ≈ **30 frames** (60 fps) for the fastest attacks. Multipliers stack, the result rounds up, then clamps to an **absolute floor of 24 frames** that no mode, ascension or modifier can break. Example: Easy 36 · Normal 30 · Ascension 2 → 26. `qa-lead`: lint every attack's final telegraph ≥ 24 frames.
@@ -167,3 +278,12 @@ Run-ending spikes · late-run snowballing · death spirals · one player carryin
 - OQ-1–OQ-5 → Q-091, Q-092, Q-097, Q-098, Q-099. Boss soft limits = add ramp, no enrage; boss hard limits → Q-094.
 
 **Revision 2026-11-06 (Q-091 to Q-099):** wave summary follows the user's decisions: no reward shrink past the soft limit (spawn ramp only), fail = branch reward only, +1 Hunt target / vent at 3P+, Hold one meter per zone, new quick-clear bonus (spec §3.1); fixed-rewards row names it. Solo second wind set to the built 50% / 2 s / 2 s with no pulse in M3 (C1).
+
+**Revision 2026-11-13 (playtest debrief C1, F03–F07; user: "c1 retuning might need to apply to all"):** new section "Human-strength baseline". It covers what today's bots do vs a human (perfect aim at full rate, two starting weapons, beam-only dodge, god-mode sweeps), the `perfect` / `human-normal` / `novice` bot profiles with knob values, the calibration against this playtest, Normal 1P targets per slot plus 2–4P, mixed-team and mode-anchor checks, and first-guess knob moves across the whole biome (B0 120 → 100, W1 ×0.9 and HP ×0.8, vents ×0.65, Hunt ×0.75, Warden 2,400 HP, Lockdown AI 2,400 HP with 7 s windows, boss/objective HP by N). Status → Proposed. Needs: level-boss-designer (boss ranges), balance-analyst (C1–C3 economy), tech-architect (profile registry, runner flags).
+
+### 2026-11-13 level-boss-designer (playtest C1 / C12: boss structure vs your knobs E1–F4)
+Boss **structure** changes, Proposed in `content/bosses/warden-unit.md` and `lockdown-ai.md`, that shorten the fights without touching HP. They overlap some of your knobs, so please **sweep HP (E1, F1) after they land**, or the cut gets stacked twice (estimates are mine, at today's HP):
+- **Warden** (≈ −15–20% length): **Jammed** after a wall slam (recovery 60 → 90 f, +50% damage taken); Overdrive at **35%** (was 30%) with **armor 0** (agrees with your E2's phase-3 value; your P1–2 armor 5 is yours to sweep); **1 Sentry pod at A = 1**. **E3** chain length 2 at every A: accepted as a sweep knob (no code); keep 3 if phase 3 lands inside your "≤ 25 s" band without it. **E4** P3 gap 40 f: fine.
+- **Lockdown AI** (≈ −25–30%): windows **7 / 8 / 8, solo 7** (your F2 is 7/7/7; I'd keep 8 s for a **synced** window, since syncing is the co-op skill it rewards; spec range widened to 5–9 s); relight 3 → 2 s (= F3); fail relight 2 → 1.5 s; phase-2 regroup 6 → 3 s with terminals lighting as the seal warning starts (dead time ~9.5 → ~4 s); new **Meltdown** at 10% (shell open for good). `overrideDamage` 60 (F3) is inside the spec range: fine. Your "6–9 core windows" check matches my 2 / 2 / 2 + Meltdown.
+- Base-HP ranges in the boss specs get re-based by me once your sweep settles, as you note.
+- **Vents (W3 / W5, D1):** the checkpoint cover no longer shadows vents (bA, V2 and the pocket wall moved, `containment.md`), and V4 is a shorter walk. Measure vent break time after the move before committing D1's ×0.65.

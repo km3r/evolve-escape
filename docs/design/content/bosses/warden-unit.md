@@ -1,6 +1,6 @@
 # Boss: Warden Unit
 
-Status: Approved (user, 2026-11-07) · Owner: level-boss-designer · Last updated: 2026-11-07
+Status: Approved (user, 2026-11-07); **revision Proposed 2026-11-13** (playtest F05; C1): wall-slam Jammed window, Overdrive at 35% with armor 0, 1 pod solo · Owner: level-boss-designer · Last updated: 2026-11-13
 
 Biome 1 mini-boss, a fixed slot right after W3 (`levels-and-bosses.md`, Q-037). Units: 1 u = 1 m, frames at 60 fps (`combat-and-controls.md`). Numbers here are ranges; data holds the values (ADR-0003). Damage values are combat-designer's to tune; this spec gives only tiers: **light** 6–10, **medium** 12–18, **heavy** 20–30 (for scale, a Guard round is 6 and a Brute sweep is 25).
 
@@ -46,11 +46,19 @@ HP clamps at each threshold (overflow damage is lost), then the **breather**: 12
 
 | Phase | HP | Teaches | Tests | Twist | Transition cue |
 |---|---|---|---|---|---|
-| 1 Teach | 100–65% | Sweep (180°), single Charge, one Sentry deploy at phase start | the three readings, one at a time, with long gaps | — | "Warden Unit online. Return to your cells." |
-| 2 Test | 65–30% | Shock ring after every charge (at the impact point) | Sweep widens to 270°; deploy again on entry; Guards from the gates | the ring reaches a player beside the lane ~40 f after impact, but the dash cooldown is 90 f, so you can't dash both: **walk the charge, dash the ring** | klaxon ×2, amber, "Non-compliance logged." |
-| 3 Twist | 30–0% | **Overdrive**: armor plates blow off | Charges come in **chains of 3**; Twin sweep replaces Sweep; Crawler streams from the gates | it's faster and meaner but **softer** (armor drops), so pushing damage is the answer | red lights, plates fly off, "Lethal force authorized." |
+| 1 Teach | 100–65% | Sweep (180°), single Charge, one Sentry deploy at phase start; **a charge baited into a wall Jams it** | the three readings, one at a time, with long gaps | — | "Warden Unit online. Return to your cells." |
+| 2 Test | 65–35% | Shock ring after every charge (at the impact point) | Sweep widens to 270°; deploy again on entry; Guards from the gates | the ring reaches a player beside the lane ~40 f after impact, but the dash cooldown is 90 f, so you can't dash both: **walk the charge, dash the ring** | klaxon ×2, amber, "Non-compliance logged." |
+| 3 Twist | **35–0%** (was 30) | **Overdrive**: armor plates blow off (**armor 0**, was 2) | Charges come in **chains of 3** (2–3: difficulty sweep E3); Twin sweep replaces Sweep; Crawler streams from the gates | it's faster and meaner but **softer** (no armor), so pushing damage is the answer | red lights, plates fly off, "Lethal force authorized." |
 
-Target length: the wave runs **55–80 s** (target ~70 s, `difficulty.md` budget), including ~5 s intro.
+Target length: the wave runs **55–80 s** (target ~70 s, `difficulty.md` budget), including ~5 s intro, **for a human-strength team** (C1), not the bots.
+
+**Shortening the fight for a human without cutting HP (Proposed 2026-11-13, F05: "more than a minute"; reached phase 3 only).** A human loses uptime to dodging and chasing; the fix is to make the dash lesson pay out in damage, not to shrink the boss:
+| Change | Why | Effect (estimate, human) |
+|---|---|---|
+| **Jammed** after a wall slam: recovery 60 → **90 f** and **+50% damage taken** for those 90 f | "bait it into the wall" becomes the fight's main punish; melee and autos get a still target | +8–12% average damage (a wall slam every ~8–10 s) |
+| Overdrive at **35%** (was 30%) with **armor 0** (was 2) | more of the HP sits in the soft phase, the story's "plates blow off" made literal | ~5% less effective HP (armor 6 = −29%, 2 = −12%, 0 = none) |
+| Sentry pods at A = 1: **1** (was 2) | a solo human spent ~8–10 s per deploy on two Sentries while dodging | ~5 s per fight at 1P |
+Together ~15–20% shorter at the same HP. That doesn't close the bot-to-human gap alone; base HP is retuned by difficulty-designer after this lands (review note in `difficulty.md`).
 
 ## Limits (decided, Q-094; values in data)
 | Limit | Value | What happens |
@@ -69,7 +77,8 @@ All wind-ups ≥ 24 f at every difficulty (lint). Danger shapes are ground decal
 |---|---|---|---|---|---|
 | **Sweep beam** | 1–2 | **40 f** | sector r 12 from the Warden: 180° (P1) / 270° (P2), centred on the target; bright start edge + direction arrow. Beam 0.6 u wide rotates over 72 f (P1) / 90 f (P2) | move beyond 12 u, put a pillar between you, or **dash across the beam** toward the swept side (passing the beam takes ~5 f at 6 u from the pivot; i-frames are 8). Dashing *along* it fails | capacitor whine rising, a baton "clack" when rotation starts |
 | **Overheat** (after each Sweep; kept, Q-095) | 1–3 | — | heat vents glow on its back; the body takes **+25% damage for 60 f** | the punish window for burst and charged aimed shots | steam hiss, cooling ticks |
-| **Ram charge** | 1–3 | **45 f** | lane 2.4 u wide from the Warden to the first wall or pillar (≤ 26 u), arrow; a lock marker under the target player | step or dash sideways out of the lane (walking 6 u/s clears 2.4 u in the wind-up). **Bait it**: into a wall = 60 f recovery (big punish); into a pillar = the pillar breaks, 40 f recovery; max distance with no impact = 30 f | three accelerating lock-on chirps on the target, then a hydraulic hiss on "go" |
+| **Ram charge** | 1–3 | **45 f** | lane 2.4 u wide from the Warden to the first wall or pillar (≤ 26 u), arrow; a lock marker under the target player | step or dash sideways out of the lane (walking 6 u/s clears 2.4 u in the wind-up). **Bait it**: into a wall = **Jammed** (90 f recovery, +50% damage taken: the big punish); into a pillar = the pillar breaks, 40 f recovery, no Jam; max distance with no impact = 30 f | three accelerating lock-on chirps on the target, then a hydraulic hiss on "go" |
+| **Jammed** (after a wall slam; Proposed 2026-11-13) | 1–3 | — | no danger shape (a state, not an attack): the ram arm sticks in the wall and the head sparks, a "stuck" pose readable by silhouette; self-status in the vulnerability pool (cap +60%), like Overheat | unload: charged aimed shots, melee, everything | metal crunch, then a grinding motor trying to pull free |
 | **Chained charge** | 3 | **30 f** per re-aim (charge 2 and 3) | the next lane is drawn from where the last one stopped, at the start of its re-aim | same as the charge; the chain's last impact is followed by a Shock ring | one chirp per re-aim, pitch rising |
 | **Shock ring** | 2–3 | **36 f**, starting on the charge's impact frame (it runs alongside the Warden's recovery) | circle at the charge's stop point: thin inner pulse + max-radius outline r 10. The ring is 1 u thick and expands from r 1.5 to 10 at 9 u/s (~63 f) | **dash through the ring** as it reaches you, or be > 10 u away | crackle building on the baton, a heavy thud on release |
 | **Sentry deploy** | 1 (start), 2 (entry) | **45 f** | landing rings r 1.2 at each pod point (≥ 4 u from players, not on pillars or gates); pod impact inside the ring | leave the ring; then the Sentry rises (60 f, harmless) and spins up (30 f, `sentry.md`): kill it while it rises, or out-turn its fan | mortar thunk per pod, falling whistle |
@@ -79,7 +88,7 @@ All wind-ups ≥ 24 f at every difficulty (lint). Danger shapes are ground decal
 | Attack | `form` | `damageKind` | `targeted` | `heavy` | Damage tier |
 |---|---|---|---|---|---|
 | Sweep beam / Twin sweep | beam | hit (multi-frame; each sweep hits a player at most once) | yes | yes (recovery = the 60 f Overheat) | medium |
-| Ram charge (each link) | strike | hit (multi-frame body) | yes | yes (30–60 f recovery) | heavy |
+| Ram charge (each link) | strike | hit (multi-frame body) | yes | yes (30 / 40 / 90 f recovery: miss / pillar / wall + Jammed) | heavy |
 | Shock ring | area | hit (one instance per player) | no | no | medium |
 | Pod impact | area | hit | no | no | light |
 | Contact (walking) | contact | hit | yes | no | light |
@@ -90,7 +99,7 @@ All wind-ups ≥ 24 f at every difficulty (lint). Danger shapes are ground decal
 Light, from the gates, out of the wave's budget: **TBD (difficulty)** (budget, per-type caps, timing; `docs/design/content/waves/m3-wave-types.md`).
 | Phase | Adds |
 |---|---|
-| 1 | Sentry deploy (2 pods at A = 1), a trickle of Crawlers |
+| 1 | Sentry deploy (1 pod at A = 1, was 2), a trickle of Crawlers |
 | 2 | Sentry deploy on entry, Guards, Crawlers |
 | 3 | Crawler streams (fodder for auto builds, contact pressure during the chains); no new deploys |
 
@@ -100,7 +109,7 @@ Sentries deploy only up to the Sentry `maxAlive` (2 / 3 / 3 / 4). All adds despa
 Mini-bosses follow `interactions.md` §5.8 (and §4.4) exactly; nothing is restated or tuned here. What it means for this fight:
 - Frosted slows its walk between attacks, never the charge or any wind-up.
 - No knockback, pull or stun moves it or breaks a telegraph, so the patterns stay learnable.
-- **Armor:** 5–8 (6 start) in phases 1–2, **0–3 (2 start) in phase 3**. Armor shred (corrode, Thermal shock) has a real job here.
+- **Armor:** 5–8 (6 start) in phases 1–2, **0 in phase 3** (was 0–3, start 2; revised 2026-11-13). Armor shred (corrode, Thermal shock) has its job in phases 1–2.
 - Shield projectors never bubble it (`enemies.md`).
 
 ## Co-op mechanics
@@ -116,7 +125,8 @@ Numbers use the run's player count N; mechanics use active players A.
 |---|---|---|---|---|---|
 | Warden HP × | 1.0 | 1.7 | 2.3 | 2.9 | N (`difficulty.md`) |
 | Base HP (1P, Normal) | 3,500–5,500 (~4,500) | | | | assumes ~110–140 single-target DPS per player at W3 end and ~45–55 s of uptime (balance confirms) |
-| Pods per deploy | 2 | 2 | 3 | 3 | **A** at deploy time (was N), capped by Sentry `maxAlive` (by N) |
+| Pods per deploy | **1** (was 2) | 2 | 3 | 3 | **A** at deploy time (was N), capped by Sentry `maxAlive` (by N) |
+| Jammed (wall slam) | +50%, 90 f | same | same | same | flat (with A ≥ 2 the Warden never charges the same player twice in a row, so baiting rotates) |
 | Add budget | TBD (difficulty) | | | | N |
 | Soft / hard limit | 100 / ~150 s | same | same | same | flat |
 | Attack cadence, wind-ups, shapes | same | same | same | same | patterns stay learnable |
@@ -129,11 +139,11 @@ Numbers use the run's player count N; mechanics use active players A.
 |---|---|---|
 | Low mobility (Bulwark, slow builds) | no extra dashes | every attack can be walked out of in its wind-up (lane 2.4 u, sweep reach 12 u); pillars block the beams; Threat DR soaks the targeted hits |
 | Low single-target damage (wide auto AoE) | one big target | the Warden is big (r 1.6), so AoE and pierce hit it; Overheat (+25%) and phase 3 armor drop; adds keep autos fed |
-| Melee / short range (Bone Saw, Cattle Prod) | must stand close | Overheat and wall-slam recovery (60 f) are close-range punish windows; bait charges into walls |
+| Melee / short range (Bone Saw, Cattle Prod) | must stand close | Overheat and Jammed (90 f, +50%) are close-range punish windows; bait charges into walls |
 | Pure aimed | turrets and Crawlers pull attention | aimed shots kill Sentries while they rise; fallback fire handles the Crawlers |
 | DoT / Cryo | no freeze | DoT ticks normally; Frosted enables Shatter (§5.8) |
 
-**Aimed-weapon moments:** time charged shots (Railgun) into the 60 f Overheat and the wall-slam recovery; snipe Sentry pods while they rise. **Auto jobs:** Sentries, gate adds, Crawler streams in phase 3.
+**Aimed-weapon moments:** time charged shots (Railgun) into the 60 f Overheat and the 90 f Jammed window; snipe Sentry pods while they rise. **Auto jobs:** Sentries, gate adds, Crawler streams in phase 3.
 
 ## Expected failure modes
 - **Dash spam** dodges everything. Guard: the 90 f dash cooldown vs. phase 2's charge → ring combo (one of the two must be walked) and phase 3 chains.
@@ -142,7 +152,9 @@ Numbers use the run's player count N; mechanics use active players A.
 - **All pillars gone in phase 1:** players hide too early. Accepted (their choice), but if playtests show it every time, give pillars back between phases (TBD).
 - **4P bullet density:** 3 Sentries + Guards + beams. Guard: the Sentry cap and one Warden attack at a time; art's squint test.
 - **Bots** stuck hiding behind pillars or failing to dash across beams; bot behaviour must dash perpendicular to the beam.
-- **Long fight for weak teams:** capped by the ~150 s hard limit (withdraw). Check: < 2% of Warden fights hit it (bot sim).
+- **Long fight for weak teams:** capped by the ~150 s hard limit (withdraw). Check: < 2% of Warden fights hit it (bot sim, **human-strength** setting, C1).
+- **Jammed is too generous** (wall-hugging bait loops): the Warden charges only when the target has no line of sight or is > 12 u away, so a player can't force charges at will. If bot logs show > 50% of damage inside Jammed windows, drop it to +35%.
+- **Corner Jam + ring:** a wall slam next to a cornered player still fires the Shock ring (P2+); the Jam rewards whoever is *not* pinned. Accepted.
 
 ## Smallest prototype
 Grey-box yard (36 × 24, 4 breakable pillars), the Warden with Sweep, Charge and Shock ring only (no deploy, no adds), fixed camera, the hard-limit withdraw. 1 human + 1 bot. Log per attack: hits taken, dash used (yes/no, direction vs. the beam), pillars broken per phase. Test the three wind-ups at 30 / 36 / 45 f to find where the dash reads. Then add Sentry deploy and run bots at 1P and 4P to confirm the fight ends in 55–80 s at the HP range above.
@@ -155,6 +167,7 @@ Grey-box yard (36 × 24, 4 breakable pillars), the Warden with Sweep, Charge and
 
 ## Needs registration (for systems-designer; `interactions.md`)
 - **Boss attack verbs** (plug-ins by ID; the Lockdown AI reuses them): `verb/sweep-beam` (rotating beam, sector decal, one hit per player per sweep, blocked by `cover`), `verb/charge` (lane decal, impact → recovery by what it hit: wall / cover / none), `verb/expanding-ring` (ring decal, one hit per player), `verb/deploy` (landing decals, spawns an enemy ID at each point).
+- **Jammed** (2026-11-13): boss self-status `status/jammed` (+X% damage taken for the wall recovery), applied when a charge (or a chain's **last** link) stops on a wall, not on a pillar or a miss; joins the vulnerability pool with Overheat, mark and Brittle.
 - **Charge breaks cover:** a `breaksCover` flag on an attack; the broken cell becomes floor and the flow field rebuilds.
 - **Overheat:** a boss self-status `status/overheated` (+X% damage taken, fixed duration; not a player-applied status, so not a stun or freeze under §5.8). Proposal (qa G06): it joins the vulnerability pool (cap +60%) with mark and Brittle; systems confirms.
 - **Boss withdraw at the hard limit** (shared with the Lockdown AI): the boss turns untargetable on the limit tick, the wave fails, the boss reward is skipped.
@@ -172,6 +185,10 @@ Grey-box yard (36 × 24, 4 breakable pillars), the Warden with Sweep, Charge and
 - **G05:** with Q-094 (a), say that the wave clock keeps running through the 120 f breathers, and that a limit on the threshold tick fails the wave (a threshold clamp isn't an objective). TP-M3-83.
 - **G06:** Overheat (+25% damage taken) needs a `status/overheated` row in `interactions.md` §11, saying whether it joins the vulnerability pool (cap +60%) with mark + Brittle. Proposal: it joins the pool. TP-M3-94, charter C6.
 - **G04:** the hard-limit row says "no mini-boss reward", but no doc says what clearing the Warden pays.
+
+### 2026-11-13 level-boss-designer: playtest revision (F05; C1) — **Proposed**
+- Structure, not HP: **Jammed** after a wall slam (recovery 60 → 90 f, +50% damage taken, vulnerability pool); Overdrive at 35% (was 30%) with armor 0 (was 2); 1 Sentry pod at A = 1 (was 2). Estimated −15–20% fight length at the same HP for a human. Needs a `status/jammed` row in `interactions.md` §11 (systems), same pool as `status/overheated`.
+- Base HP stays with difficulty-designer (C1 retune against a human-strength baseline; note in `difficulty.md`).
 
 ### 2026-11-06 level-boss-designer: revised for Q-094, Q-095, Q-097
 - Changed: new Limits section (soft 100 s add ramp only, no enrage, no reward shrink; **hard ~150 s → withdraw, wave failed, run continues**; clock runs through breathers, G05); Overheat marked kept; pods per deploy follow A (Q-097); `status/overheated` joins the vulnerability pool (G06 proposal); open questions replaced by a Decisions section. Still open: the clear reward (G04).

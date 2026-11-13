@@ -1,0 +1,92 @@
+using System;
+
+namespace Evolve.Core.Bots;
+
+/// <summary>
+/// How well a bot plays (difficulty.md "Human-strength baseline", playtest 2026-11-13 C1). <see cref="Perfect"/> is the
+/// original bot: hand-aims every tick, dodges boss beams every time. The human profiles hand-aim in spells, aim with an
+/// error, notice objectives late, dodge some telegraphs, keep a longer standoff and back off when hurt.
+/// Every random draw is a hash of (run seed, slot, salt, time bucket), never a sim RNG stream, so bots stay a pure
+/// function of the world state and runs stay replayable. Not modelled yet (difficulty.md v0 knobs): the objective notice
+/// delay and the retarget delay (they need bot memory; the objective share stands in for both). Test tooling, not game content: values are tuned here against
+/// the playtest bands in difficulty.md, then frozen as a version.
+/// </summary>
+public sealed record BotProfile
+{
+    public string Id { get; init; } = "perfect";
+
+    /// <summary>Share of time the bot hand-aims at enemies (the rest is the aimed weapons' fallback).</summary>
+    public float HandAimShare { get; init; } = 1f;
+    /// <summary>Length of one hand-aim on/off draw. Long enough that the 12-tick aim grace doesn't hide the off spells.</summary>
+    public int AimSpellTicks { get; init; } = 60;
+    /// <summary>Share of time the bot hand-aims at an objective target (vents, terminals, the open core) once it has noticed it.</summary>
+    public float ObjectiveAimShare { get; init; } = 1f;
+    /// <summary>Aim error: a standard deviation in degrees, redrawn every <see cref="AimErrorTicks"/>, clamped at ±<see cref="AimErrorClampDeg"/>.</summary>
+    public float AimErrorDeg { get; init; }
+    public int AimErrorTicks { get; init; } = 12;
+    public float AimErrorClampDeg { get; init; } = 20f;
+    /// <summary>Chance to dash across a boss beam (one draw per beam).</summary>
+    public float BeamDodgeChance { get; init; } = 1f;
+    /// <summary>Chance to step out of any other telegraph that covers the bot (one draw per telegraph; 0 = never tries).</summary>
+    public float TelegraphDodgeChance { get; init; }
+    /// <summary>The bot reacts to a telegraph only this many ticks after it appears.</summary>
+    public int ReactionTicks { get; init; }
+    /// <summary>Standoff band as shares of the longest weapon range: closer than near backs off, farther than far walks in.</summary>
+    public float StandoffNear { get; init; } = 0.35f;
+    public float StandoffFar { get; init; } = 0.75f;
+    /// <summary>Below this share of max HP the bot backs away from the nearest enemy (0 = never).</summary>
+    public float RetreatBelowHp { get; init; }
+    /// <summary>Kiting: enemies inside this radius push the bot away (weighted by closeness), with a pull back from the arena
+    /// edge so it doesn't pin itself to a wall (0 = off: the original bots stand in the crowd and strafe).</summary>
+    public float KiteRadius { get; init; }
+    /// <summary>Chance (drawn every 15 ticks) to sidestep enemy bullets that would hit within 0.6 s (0 = never).</summary>
+    public float BulletDodgeChance { get; init; }
+    /// <summary>How strongly the bot keeps its planned move while kiting (0 = pure flight).</summary>
+    public float KiteKeep { get; init; } = 0.4f;
+
+    /// <summary>True for the original bot: Fill keeps its exact old behaviour (golden hash, tests).</summary>
+    public bool IsPerfect => Id == "perfect";
+
+    public static readonly BotProfile Perfect = new();
+
+    /// <summary>A typical human on Normal (v0, difficulty.md): fitted against the 2026-11-13 playtest.</summary>
+    public static readonly BotProfile HumanNormal = new()
+    {
+        Id = "human-normal", HandAimShare = 0.35f, ObjectiveAimShare = 0.7f, AimErrorDeg = 7f,
+        BeamDodgeChance = 0.6f, TelegraphDodgeChance = 0.5f, ReactionTicks = 18, StandoffNear = 0.5f, StandoffFar = 0.95f,
+        RetreatBelowHp = 0.4f, KiteRadius = 3.0f, BulletDodgeChance = 0.6f,
+    };
+
+    /// <summary>A new player (the Easy anchor).</summary>
+    public static readonly BotProfile Novice = new()
+    {
+        Id = "novice", HandAimShare = 0.15f, ObjectiveAimShare = 0.5f, AimErrorDeg = 12f,
+        BeamDodgeChance = 0.35f, TelegraphDodgeChance = 0.3f, ReactionTicks = 24, StandoffNear = 0.6f, StandoffFar = 1.0f,
+        RetreatBelowHp = 0.5f, KiteRadius = 2.5f, BulletDodgeChance = 0.35f,
+    };
+
+    /// <summary>A strong player (the Hard anchor): the original perfect aim, with kiting and reliable dodges.</summary>
+    public static readonly BotProfile Skilled = new()
+    {
+        Id = "skilled", BeamDodgeChance = 1f, TelegraphDodgeChance = 0.95f, ReactionTicks = 8, RetreatBelowHp = 0.3f, KiteRadius = 3.5f, BulletDodgeChance = 0.9f,
+    };
+
+    public static BotProfile ByName(string name) => name switch
+    {
+        "perfect" => Perfect,
+        "human-normal" or "human" => HumanNormal,
+        "novice" => Novice,
+        "skilled" => Skilled,
+        _ => throw new ArgumentException($"unknown bot profile '{name}' (perfect, skilled, human-normal, novice)"),
+    };
+
+    /// <summary>A uniform draw in [0, 1) from (seed, slot, salt, bucket).</summary>
+    internal static float Draw(ulong seed, int slot, ulong salt, long bucket)
+    {
+        ulong z = seed * 0x9E3779B97F4A7C15UL ^ (ulong)slot * 0xBF58476D1CE4E5B9UL ^ salt * 0x94D049BB133111EBUL ^ (ulong)bucket;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+        z ^= z >> 31;
+        return (z >> 40) / (float)(1UL << 24);
+    }
+}

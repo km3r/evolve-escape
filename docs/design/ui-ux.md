@@ -1,8 +1,10 @@
 # UI / UX
 
-Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-08
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-13
 
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
+>
+> **M3 playtest changes: §19 Proposed (2026-11-13)** from the debrief's approved C2–C6, BUG-0009/0010 and Q-108–Q-110. Approved lines that §19 changes carry a "**→ §19.x (Proposed)**" pointer; the only in-place edit is the role word ANY → BALANCED (the user's own word, C3).
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -59,12 +61,12 @@ Element glyphs and core colors: style guide §5 (Thermal flame · Cryo hex shard
 | `mode:auto` | ⟳ "AUTO" | rounded |
 | `mode:aimed` | ⌖ "AIMED" | notched |
 | `mode:hybrid` | ⟳│⌖ "HYBRID" | rounded top, notched bottom |
-| `tier:evolved` | adds a double frame + "EVOLVED" | — |
+| `tier:evolved` | adds a double frame + "EVOLVED" (**→ §19.8 (Proposed):** tier label E1–E3) | — |
 
 Hybrid help line: "Fires on its own; aim it for its hand part. Counts as auto and aimed for mutations, at half strength."
 
 ### Team-role icons (character select)
-Tank shield · Damage crosshair · Support cross in a circle · Control spiral · Any (Baseline) four small dots (assumption; art draws them). Never solid geometric (those are players), never an element pictogram. Always with the role word.
+Tank shield · Damage crosshair · Support cross in a circle · Control spiral · **Balanced** (Baseline; role ID `any`, word changed from "ANY" by the user 2026-11-13, §19.2) four small dots (assumption; art draws them). Never solid geometric (those are players), never an element pictogram. Always with the role word, which comes from the role registry's `displayName`, never the upper-cased ID.
 
 ## 3. Controls in waves
 | Action | Pad (Q-055) | KBM (Q-056) |
@@ -157,6 +159,7 @@ Builds only change in the break, so waves show build state **once, at the wave i
 
 ### Damage numbers
 Off / **Own only** (own near zone, radius ≈ 25% of screen height) / All / Merged (one total per enemy per 0.5 s). Defaults 1–2P All, 3–4P Own only. DoT ticks merge; cap ~40 on screen; crits and reactions first.
+- Objective target HP bars **→ §19.1**, heal pickups and their HUD cue **→ §19.9** (both Proposed).
 
 ## 5. The break (M2 build-craft screens)
 ### 5.1 Flow
@@ -231,7 +234,7 @@ Shared info: next wave + type, who is ready (shapes with ✔ / …), nudge count
 ### 5.3 Panel anatomy and focus
 | Part | Content | Rule |
 |---|---|---|
-| **Header** (fixed) | shape + "P1" + character · `◎ 86` (◎ = coin glyph, white; written `$` in this doc) · Lv + XP bar · **ready chip** (☐ / ✔ READY) · at 4P: mini loadout (4 mode icons + tier digit) + `{body}` map | never covered; the 2P+ nudge banner sits under it |
+| **Header** (fixed) | shape + "P1" + character · `◎ 86` (◎ = coin glyph, white; written `$` in this doc) · Lv + XP bar · **ready chip** (☐ / ✔ READY; **→ §19.4 (Proposed):** a focusable button, ↑ from any section) · at 4P: mini loadout (4 mode icons + tier digit) + `{body}` map | never covered; the 2P+ nudge banner sits under it |
 | **Section strip** | `LB  PICKS ⇧1 · SHOP · LOADOUT ⛓1 · READY  RB` | badges: ⇧n picks waiting (✓ none), ⛓n crafts possible now, ✔ ready |
 | **Section body** | the section's cards and rows | d-pad grid |
 | **Summary lines** | focused thing: name + behaviour, then the one most important preview (ribbon/compare or the top delta; a loss always wins) | 1P 2 lines · 2P 2 · 3P/4P 1 |
@@ -256,6 +259,8 @@ Shared info: next wave + type, who is ready (shapes with ✔ / …), nudge count
 | 2P | **580 × 608** at panel x + 8, y 116 (−32 under a nudge banner) | section strip + body + build strip of that half | header, nudge banner, hint bar | 1–2 / 2 |
 | 3P / 4P | **580 × 272** at quadrant x + 8, quadrant y + 42 | strip + body of that quadrant | header, hint bar; other quadrants and the shared strip untouched | 2–3 / 3–4 |
 | any, 125–150% text | same boxes | | | +1–2 pages (auto-paginated, never scrolled) |
+
+**→ §19.4 (Proposed):** the 1P and 2P boxes shrink to a content-fit height (playtest F23 "weapon detail popup a little too big").
 
 - **Look:** 96% opaque dark panel, 2 px frame in the player color, title row (mode badge, name, tier, element, price right, page dots "● ○"), section labels 22 px grey caps, body 22–24 px white. Open/close 0.12 s fade (instant with reduced motion). The section behind dims to 40%.
 - **Pagination rule:** page 1 always holds what decides the purchase: behaviour, DPS estimate, every **loss**, the twin/combine/fuse line. Later pages: mutations that apply in full, recipes and hints, tags.
@@ -308,6 +313,7 @@ Shared info: next wave + type, who is ready (shapes with ✔ / …), nudge count
 | **Serum** | badge "SERUM" (flask) · name · strain chip · **set progress** "Myo 1→2 ★" (★ = completes a set; set text in the modal) · card text (modal at 4P) · **trade-off line** ▼ ("▼ Firearms −8% damage") · "Baseline only" chip for exclusives |
 | **Implant** | badge "IMPLANT · {arms} ARMS" (icon only at 4P) · same as serum · free slot: "→ empty {arms}" · full slot: **"⚠ replaces Hydra Gland"** |
 - Section header: "LEVEL 6 · MUTATION · 1 of 2 waiting". Implant slot icons + strain chips under the cards (1P/2P; 4P on ⧉).
+- **→ §19.2 (Proposed):** serum and implant cards get distinct frames (pill vs square + header band), the kind word at every layout. **→ §19.7 (Proposed):** the starting implant and serum picks before W1.
 
 ### 5.6 Implant replace confirm (modal inside the panel)
 A on a "replaces" card (or in its detail modal) opens it; same boxes as §5.4.
@@ -344,6 +350,7 @@ Row 1: **4 offer cards**. Row 2: **↻ Reroll $4 · then $6**. Row 3 (1P/2P): yo
 - **Lock:** Ⓧ toggles, free, instant (no hold).
 - **Compare without leaving the offer:** focusing a weapon card outlines the owned tile it combines with, fuses with or duplicates; the summary says "vs your Security SMG T1"; the modal's ◀▶ walks all 4 offers.
 - **Sell is weapons only** (Q-079).
+- **→ §19.2 (Proposed):** weapon cards add MELEE / RANGED and a family line. **→ §19.8 (Proposed):** "⛓ FUSE IN" and "▲ FEEDS E1→E2" ribbons (Q-109).
 
 ### 5.8 LOADOUT (combine, fuse, sell)
 Row 1: **weapon tiles** (mode badge, short name, tier, element glyph native/filled, Evolved double frame; empty = "—"). Row 2+: **craft list** (one line each), sorted: possible now → blocked → hints.
@@ -367,6 +374,7 @@ FUSE · Railgun T2 + Tesla Coil T2
   Irreversible · Evolved weapons never fuse or combine again      hold Ⓐ Fuse  Ⓑ Back
 ```
 - Combine preview: "Security SMG T1 → T2 · damage ×1.5 · frees 1 slot · sell value $9 → $20".
+- **→ §19.8 (Proposed, Q-109):** a FEED entry type (parent copy → Evolved tier up); the preview's last line becomes "Irreversible · Evolved weapons never fuse again; feed a parent to tier up".
 - **Result visibility (Q-085, decided):** owning both parents shows the Evolved name, mode, parts and preview, discovered or not. A shop offer that would complete a pair you own the other half of shows the same (ui reading of Q-085; game-director to confirm). Unowned pairs stay hints.
 
 ### 5.9 Previews (before → after)
@@ -409,7 +417,7 @@ FUSE · Railgun T2 + Tesla Coil T2
 |---|---|
 | 4 players at once | independent cursors, sections and modals; nothing waits on another panel |
 | Modal open when the panel shrinks or grows | can't happen mid-break (count locked); text scale changes apply at the next open |
-| Disconnect mid-break | pause overlay over everything; panels, nudge and hard cap freeze; **a running hold is cancelled, the modal stays open**, nothing auto-confirms (R13); on reconnect focus is where it was |
+| Disconnect mid-break | pause overlay over everything (layout **→ §19.5 (Proposed)**); panels, nudge and hard cap freeze; **a running hold is cancelled, the modal stays open**, nothing auto-confirms (R13); on reconnect focus is where it was |
 | Hotplug a new pad | no new panel (count locked); toast "Run in progress · join next run" (R18) |
 | "Continue without Pn" | that panel shows "left", counts as ready |
 | Player was out at wave end | back at 50% (+25%); break is normal |
@@ -436,6 +444,7 @@ boot ─► TITLE "Press any button"  (any device; that device becomes P1)
      ─► every joined player ready ─► "Starting on NORMAL in 3 · Ⓑ cancels" ─► player count locks (Q-053) ─► run
 results ─► Ⓐ "Same team again" ─► select with everyone still joined, last characters hovered, not ready
 ```
+- **Superseded in part:** §18.1 removed joining at the main menu, and the build joins nobody there (BUG-0007 fix). **If early join at the menu is ever built, it must join through select's own state** (`SelectState.Join` + the column's device map), never only the router: a device joined only in the router is ignored by select, which was BUG-0007. Results' exits **→ §19.3 (Proposed)**.
 - **Nobody presses "start"** (Q-090, decided). The run launches when every joined player (≥ 1) is ready, after a countdown (data `selectLaunchSeconds`, 2–4 s; proposal 3) that **names the difficulty**: "Starting on HARD in 3 · Ⓑ cancels" (+ "A2" when ascension > 0), so a last-second change can't slip past anyone. Any un-ready, join, leave, disconnect or run-setup change cancels it. **1P:** A again during the countdown starts at once. 2P+: no skip (so a friend can still grab a pad).
 - **"All ready"** = every joined slot is ✔ (a held, disconnected slot counts as not ready).
 - **Steam Deck:** the built-in controls are one pad with Deck glyphs; whoever presses first at the title is P1 (on a Deck, usually the built-in controls). External pads join as P2–P4. Touch screen unused (assumption).
@@ -448,11 +457,11 @@ Example: P1 (Deck built-in) ready as Baseline · P2 (pad) browsing Bulwark · P3
 |                    ●✔─────┐┌─────▲┐┌──────┐┌──────┐┌──────┐                             |
 |                    │(01)  ││(Bulw)││▓▓🔒▓▓││▓▓🔒▓▓││  ?   │  120 px tiles; each player's |  y 132–252
 |                    │      ││      ││(Over)││(Cryo)││random│  bracket at its own corner   |
-|                    └··ANY─┘└🛡────┘■⌖────┘└@─────┘└──────┘  (role icon bottom-left)     |
+|                    └··BAL─┘└🛡────┘■⌖────┘└@─────┘└──────┘  (role icon bottom-left)     |
 +-- ● P1 Deck  ✔ READY -+-- ▲ P2 pad -----------+-- ■ P3 keyboard ------+- - ◆ P4 - - - - - - +  y 320
 | (model, ready pose)   | (model, turntable)    | (dark silhouette, 🔒) |                      |
 |                       |                       |                       |          ◆           |
-| BASELINE       ·· ANY | BULWARK      🛡 TANK  | OVERCLOCKED  ⌖ DAMAGE |   Press Ⓐ to join    |
+| BASELINE  ·· BALANCED | BULWARK      🛡 TANK  | OVERCLOCKED  ⌖ DAMAGE |   Press Ⓐ to join    |
 | No modifiers: the     | Armor +6 ▲            | 🔒 LOCKED · Unlock:   |                      |
 |  reference subject    | Threat +150% ▲        |  clear biome 1 with   |                      |
 |                       | Move speed −6% ▼      |  4 weapons · best 3/4 |                      |
@@ -490,7 +499,7 @@ Example: P1 (Deck built-in) ready as Baseline · P2 (pad) browsing Bulwark · P3
 | 6 | **Starting weapon + lean** | 2 × 30 px · 22 px | weapon with mode badge (⟳ / ⌖) and element glyph (Cryo Failure's SMG shows Cryo in a dashed circle = filled) · "Leans: Myo" strain chips (Baseline "none (broad)") |
 | 7 | **Hint bar** | 36 px · 22 px | ≤ 3 actions: Ⓐ Ready · Ⓨ Details · Ⓧ Controls (ready: Ⓑ Not ready · Ⓨ Details) |
 - **Locked** (M4): rows 4–5 become the unlock box: "🔒 LOCKED · Unlock: <condition>" + progress ("best: 3/4 weapons", or "Research ◇120 · you have 80"); the rule and weapon show dimmed at 60% (goals between runs, PRD story 34). A does nothing but bump the tile + "Locked · Ⓨ for how to unlock" (2 s). Unlocks are profile-wide (one profile per install), so locked is locked for everyone. TBD: unlock by research right here (hold Ⓐ) or only in RESEARCH (proposal: RESEARCH only in M4).
-- **Empty slot:** dashed frame in that slot's color at 40%, the slot shape 48 px, "Press Ⓐ to join" 26 px, "keyboard: Enter or click" 22 px (hidden when a KBM player has joined).
+- **Empty slot:** dashed frame in that slot's color at 40%, the slot shape 48 px, "Press Ⓐ to join" 26 px, "keyboard: Enter or click" 22 px (hidden when a KBM player has joined). **→ §19.6 (Proposed):** two lines "Keyboard: Enter" / "Mouse: click here".
 - At 2+ players, the last not-ready player's header shows "everyone else is ready" (no timer: the couch talks).
 
 ### 6.5 Modals in select (inside the player's own column, below its header: 279 × 404; never over the roster or another column)
@@ -515,7 +524,7 @@ Example: P1 (Deck built-in) ready as Baseline · P2 (pad) browsing Bulwark · P3
 | Page | LB / RB | Q / E, wheel | modal pages |
 | Run setup | Start / Menu | Esc | shared run bar |
 | View | — | — | unused (assumption) |
-- **KBM mouse** is confined to the roster band ∪ its own column; hover moves its bracket; clicks elsewhere do nothing.
+- **KBM mouse** is confined to the roster band ∪ its own column; hover moves its bracket; clicks elsewhere do nothing. Buildable as written (BUG-0009); precisions for unjoined clicks, modals and run setup **→ §19.6 (Proposed)**.
 - One KBM max (one keyboard device). An unjoined device's B, X, Y or Start does nothing.
 
 ### 6.7 States and transitions
@@ -560,7 +569,7 @@ Example: P1 (Deck built-in) ready as Baseline · P2 (pad) browsing Bulwark · P3
 
 ### 6.11 Devices and disconnect in a run (Q-053, Q-064)
 - **Join** only at the title/main menu and character select; count locks at run start.
-- **Disconnect (any time):** pause; "▲ P2's controller disconnected · reconnect it, or press A on any free controller to take over ▲ P2". All timers freeze. Resume: 3-s countdown in waves; vote +3 s. Option "continue without Pn" (Q-064).
+- **Disconnect (any time):** pause; "▲ P2's controller disconnected · reconnect it, or press A on any free controller to take over ▲ P2". All timers freeze. Resume: 3-s countdown in waves; vote +3 s. Option "continue without Pn" (Q-064). Buildable layout, inputs and where it shows (waves, break, vote; not results) **→ §19.5 (Proposed)**; "continue without" is hidden in solo.
 - **Reassign mid-run:** Pause › Controllers. KBM counts as one device.
 - **KBM cursor:** in waves the aim reticle; in break and select confined to that player's panel/column (+ the roster in select).
 
@@ -656,7 +665,7 @@ track legend: ▬ wave clock so far · ◆ target time (full bonus up to here) �
 | **Purge** ✕ | "PURGE · 37 / 60" + 4 px bar under it (quota from the run's player count) | — | — | quota met |
 | **Hunt** ⊛ | "HUNT · TARGETS 1 / 2" + one pip per target (alive ⊛, dead ⊛̶) | hostile target chevron over each target + its elite pip row/HP bar; spawn telegraph as for any elite | each living target | last one dies · at the hard limit "TARGET ESCAPED" |
 | **Hold** ⬡ | "HOLD · 64%" + bar; 2–3 zones: one mini bar per zone labelled A/B/C (same letter on the floor decal) + the shapes of players in it ("A ▓▓▓░ ●▲") | zone decal fills as a ring; ▶ moving stripes when charging, ‖ still when paused (motion, not color) | each zone not full | all full |
-| **Lockdown** ▦ | "LOCKDOWN · VENTS 2 / 5 SHUT" + one pip per vent (open ▦, shut ⊗) | open vent: hostile grille glow + HP ring; shut: ⊗ glyph, dims, stops spawning | each open vent | last vent shut |
+| **Lockdown** ▦ | "LOCKDOWN · VENTS 2 / 5 SHUT" + one pip per vent (open ▦, shut ⊗) | open vent: hostile grille glow + HP ring (**→ §19.1 (Proposed):** an objective HP bar instead, + an HP sliver under each pip); shut: ⊗ glyph, dims, stops spawning | each open vent | last vent shut |
 | **Escape** ⇥ | before the pad opens: "ESCAPE · SEAL 2 / 4 · next 0:08" · after: "PAD OPEN · ON PAD ● ▲ · ■ ◆" (exited ✔ solid, still out on the floor hollow, out players greyed "comes along") | seal stripes 90 f ahead (level rule); pad ring with **one shape slot per player who isn't out**, filling as each exits; exited players get a steady outline | the pad, once it's open | every player who isn't out is on the pad |
 
 - **Exited** (Escape) also shows in the player's corner panel as "✔ EXITED". Out players never block, never show as "waiting".
@@ -777,7 +786,7 @@ choice break:  wave ends ─► "WAVE CLEAR" / "✗ WAVE FAILED" banner 1.5 s
 | 7 | prize rule | 22 px grey | "clear it to earn it" (Q-092) · Exchange: "opens even if you fail" (Q-093) · the `default` branch adds "plays if nobody votes" |
 | 8 | arena | 22 px grey | Arena: Cell Block |
 | 9 | **voter row** | 36 px | one solid pip per voter (their shape, 28 px, in their colour, dark outline), slot order |
-- **Cursor** = the select corner bracket (§6.3): a 3 px L-bracket 22 × 22 in the player's colour with their shape inside, at a **fixed corner per slot** (P1 top-left, P2 top-right, P3 bottom-left, P4 bottom-right), so four cursors on one card never overlap. A cursor shows where you're looking; a pip shows your vote.
+- **Cursor** = the select corner bracket (§6.3): a 3 px L-bracket 22 × 22 in the player's colour with their shape inside, at a **fixed corner per slot** (P1 top-left, P2 top-right, P3 bottom-left, P4 bottom-right), so four cursors on one card never overlap. A cursor shows where you're looking; a pip shows your vote. **→ §19.4 (Proposed):** bigger brackets, a lifted looked-at card, a votes band and the 1P confirm beat (F16 "vote highlight a little non obvious").
 - **Leader:** the card with most votes gets a 3 px frame; a tie frames all tied cards + "TIE" on each.
 - **No detail modal on the board:** the cards carry everything, and a modal on a shared board would cover someone. Only valid branches appear (the sim's list; Exchange is hidden at 1 active player); the UI never greys out a hidden card.
 - Player colour only as brackets, pips and thin frames (§2).
@@ -905,6 +914,8 @@ Boss waves use **fixed arena-fit framing** and every terminal, the core, adds' s
 ## 15. Results screen (win or loss, 1–4P)
 **Purpose:** close the run, show what each player built, start again fast (pillar 5).
 
+**→ §19.3 (Proposed):** the exit becomes three plain options, Retry · Character select · Menu, with no hold (F15). The Start menu and "Same team again" below are replaced once that's signed off.
+
 **Priority:** (1) outcome + where it ended, (2) "Same team again", (3) each player's build, (4) time and waves cleared, (5) research data (placeholder until M4).
 
 ### 15.1 Flow
@@ -1026,7 +1037,7 @@ launch ─► TITLE "Press any button" (any device; its press is swallowed; it b
             HELP     ─► topics (§18.4) ─Ⓑ─► menu (focus HELP)     SETTINGS ─► Settings ─Ⓑ─► menu (focus SETTINGS, saved)
             QUIT     ─► hold Ⓐ 0.5 s ─► save if dirty ─► exit
 back to the MENU, never the title (focus PLAY, team unjoined, router EndRun, replay saved first):
-  results  Start › "Main menu (hold Ⓐ)"  ·  select run setup "Main menu (hold Ⓐ)"  ·  the last joined player leaves (§6.9)
+  results  Start › "Main menu (hold Ⓐ)" (→ §19.3: MAIN MENU button, no hold)  ·  select run setup "Main menu (hold Ⓐ)"  ·  the last joined player leaves (§6.9)
   TBD: Pause › "Quit to menu (hold Ⓐ)" once pause exists (TBD systems, M4: does an abandoned run grant research?)
 ```
 - **Title device:** remembered from the title press until the first PLAY / Launch, then cleared; returning to the menu never re-arms it, so later PLAYs join only the confirming device as ● P1. If the title device is unplugged before PLAY, it isn't joined and the PLAY device becomes ● P1.
@@ -1235,6 +1246,248 @@ User ask (2026-11-08): "add a temporary 'play test' section where we can guide t
 - **Profile:** playtest runs save replays as usual; whether they count for recipe discoveries and (M4) research is Q-107 (proposal: they don't).
 - Suggested starter scenarios (qa-lead's call): Full run · Warden Unit (mini-boss) · Lockdown AI (biome boss, 2–4P) · Hardened Lockdown at Choice 2 · Elements and reactions (an element kit, god mode) · Fusion bench (two fusable tier-2 parents and the fee: it reveals a recipe, so Q-107 matters) · Overclocked heat · 4-player stress.
 
+## 19. M3 playtest changes (2026-11-13)
+**Status: Proposed** (ui-ux-designer, 2026-11-13). Sources: `docs/playtests/2026-11-13-m3-debrief.md` (C2–C6 approved by the user, findings F06, F08–F10, F14–F17, F23, F25), [BUG-0009](../qa/bugs/BUG-0009-select-no-mouse-input.md), [BUG-0010](../qa/bugs/BUG-0010-no-disconnect-pause-overlay.md), and Q-108 / Q-109 / Q-110 (decided). Positions are in the 1280×800 design space (`UiCanvas`), like the rest of this doc. Text in examples is placeholder; values come from data and sim queries (§1 "sim is the source").
+
+### 19.1 Objective target HP bars (C2, F06)
+**Purpose:** show how much damage a destructible objective still needs ("vents seem a little too spongey and need a health bar"). **Generalized:** any enemy whose def sets `objectiveTarget` (Lockdown vents today) and every Hunt-marked target gets the same bar. Bosses keep the boss block (§13); regular enemies and elites get nothing new.
+
+| Part | Spec (800p) |
+|---|---|
+| Anchor | screen point above the entity's top (data `hudAnchorHeight`, default = model height) − 10 px. Vents are static, so their bars never move. A Hunt target's chevron moves up 14 px to sit above the bar |
+| Box | **100 × 24 px**: a 24 × 24 glyph cap on the left (wave glyph ▦ / ⊛, 18 px, white on 70% black, 2 px hostile frame) + a **72 × 10 px bar** centred vertically to its right (4 px gap) |
+| Bar | 2 px frame in the hostile token (the §11.4 edge-pointer hostile frame, never a player colour), 1 px dark gap, **6 px fill white `#F2F2F2` on 60% black**, quarter ticks (1 px dark). Lag chunk light grey 0.4 s then drains (as §4). Fixed size at every zoom (it must read at max zoom-out) |
+| Visible | **always** while the target is alive and on screen, full HP included (it says "this can be broken"). Not drawn where it would fall under the top HUD band or a corner panel (the edge pointer covers that case, §11.4) |
+| Hit | the frame brightens to white for 0.1 s per hit (no flash; off with flash reduction). Damage numbers follow the normal setting (§4) |
+| Invulnerable (data, if any) | fill hatched + ⛨ 14 px on the cap |
+| Destroyed / shut | fill drains to 0, the cap becomes ⊗ for 1 s, then fades 0.3 s |
+| Objective line | each pip in row 1 (§11.2: vents ▦, Hunt ⊛) gets a **22 × 4 px HP sliver** 2 px under it (white on 60% black). Shut / dead pips have none. So off-screen targets' HP reads too |
+| Edge pointer | unchanged (no HP on the 36 px pointer) |
+- **1–4P:** identical; at 3P+ there's one more vent (Q-097), so up to 5 bars; they never overlap because vents are placed apart (level rule).
+- **Later (art, F06/C11):** damage stages on the vent model (e.g. at 66% and 33%). The bar stays when they land.
+- **Accessibility:** white fill and a shaped glyph cap, no red/green; reads in greyscale; colorblind modes change nothing; no text.
+
+### 19.2 Readable labels (C3: F09, F10, F14)
+**(a) Role word.** The role word comes from the role registry's `displayName` (systems-designer), never `Role.ToUpperInvariant()`. Role `any` displays **BALANCED**.
+| Where | Spec |
+|---|---|
+| Roster tile (120 px) | role word 22 px Bold, centred, tile bottom − 28 px ("BALANCED" ≈ 108 px at 22 px Bold: fits). On the 96 px two-row roster (launch) the icon only |
+| Column row 3 (§6.4) | role icon + word 22 px right of the name; the name steps 30 → 24 px when it doesn't fit (as built) |
+| Details modal page 1 | "Role: Balanced · good at everything, best at nothing" (role `hint`, data) |
+
+**(b) Melee / Ranged + family line (F10).** "Melee" today is a *family* (`family:melee`, "not a range rule"), so the card needs a separate reach word.
+- **Reach** comes from the sim (`PreviewWeapon.Reach`: melee / ranged / both). Data: a `reach` field on the delivery tag values (proposal: `strike` → melee; `projectile`, `beam`, `area`, `summon`, `deployable` → ranged), overridable per weapon. systems-designer + combat-designer confirm the mapping.
+- **Reach glyphs** (art; placeholders): `{melee}` a swing arc over a short blade · `{ranged}` an arrow with two trailing dashes. Never a player shape, element pictogram or mode badge. Always with the word where there's room.
+- **Family line**: "{family displayName}: {family hint}", e.g. "Tech: drones and devices". The words are **systems-designer's** (being written for the family registry: `displayName`, `hint`); until they exist the client shows the tags.json `description`.
+
+| Layout | Shop weapon card | Summary line | Detail modal |
+|---|---|---|---|
+| 1P (191 × 230) | new line under the name (card y + 100, or + 70 when the name is 1 line): `{ranged}` 20 px + "RANGED · Tech" 22 px Txt2 | "Attack Drone T1 · RANGED · auto summon · ≈ 21 DPS (est.)" | page 1, line 2: "RANGED · summon · 2/s · range 8 m"; line 3: the family line |
+| 2P (137 × 200) | same line, glyph + "RANGED" 22 px Bold Txt2 (no family) | same | same |
+| 3P / 4P (137 × 128; 110 with 5 cards) | glyph only, 20 px, on the tier row at card x + 44 (right of "T1") | same (the word lives here) | same |
+- Both reaches (some Evolved hybrids): "MELEE + RANGED", and the behaviour line says which part is which. Owned weapon tiles show no reach (no room); their modal does.
+
+**(c) Serum vs implant cards (F14).** Distinct by frame shape, a band and the word, never by hue:
+| | **Serum** | **Implant** |
+|---|---|---|
+| Corners | **pill**, radius 16 | **square**, radius 2 |
+| Top | no band; flask glyph 22 px + "SERUM" 22 px Bold Txt2 at card (10, 8) | a **32 px solid header band** (`CardBand` ≈ `#2a313c`, art token) across the card top: slot icon 26 px + "IMPLANT · ARMS" 22 px Bold Txt (3P/4P: "IMPLANT" + icon) |
+| Frame | 1 px `CardLine` (focus: 3 px white, as all cards) | 2 px `CardLine` (focus: 3 px white) |
+| Bottom | "stacks" 22 px Txt2 above the ribbon (when no ribbon) | ribbon "→ empty {arms}" / "⚠ replaces Hydra Gland" (as built) |
+| Detail modal title | flask + "SERUM · FOCUS SERUM" | slot icon + "IMPLANT · ARMS · HYDRA GLAND" |
+- The kind word shows at **every** layout (the build hides "IMPLANT" at 3P/4P today). The summary line starts with the kind: "IMPLANT {arms} · Neural 1 → 2 ★ · …" / "SERUM · Myo 1 → 2 · …".
+- Level-up offers stay mixed (2 serums + 1 implant, Q-110), so the implant must stand out in the row: band + square corners do it at 2.5 m and in greyscale. Pick cards never show weapons, and "square" is not the weapon "notched" corner, so the shape languages don't collide.
+
+### 19.3 Results exit: Retry · Character select · Menu (C4, F15)
+Replaces §15.1's "Same team again" + Start › "Main menu (hold Ⓐ)" and §15.3's Confirm/Menu rows. Header, run track, columns and Build details stay as built.
+```
++-- results bar x 38–1242, y 676–776 (as built) ---------------------------------------------+
+|  ┏━━━━━━━━━━━━━━━━━━━━━━━━━┓   ┌─────────────────────────┐   ┌─────────────────────────┐     |
+|  ┃▸      RETRY             ┃   │    CHARACTER SELECT     │   │       MAIN MENU         │     |  y 688–744
+|  ┗━━━━━━━━━━━━━━━━━━━━━━━━━┛   └─────────────────────────┘   └─────────────────────────┘     |
+|  x 76–436                      x 460–820                     x 844–1204                      |
+|              ◀▶ Choose   Ⓐ Confirm   Ⓨ Build details                                         |  y 750, 22 px Txt2, centred
++---------------------------------------------------------------------------------------------+
+```
+| Part | Spec |
+|---|---|
+| Buttons | 3 × 360 × 56, 24 px gaps, y 688. Label Bold 30, centred. Unfocused: `Card` fill, 1 px `CardLine`, text Txt2. **Focused:** `Card` fill + 2 px Txt frame + ▸ 30 px at x + 16, text Txt, and the 18 px shape of the player who last moved the focus at the button's top-left (−9, −11) in their colour |
+| Hint line | y 750, 22 px Txt2, centred, glyphs of the last device that sent input. 2P+: the per-column hint rows go; each column keeps one line "Ⓨ Build" (that player's glyph) at its bottom, column y 628 |
+| Countdown (2P+) | header outcome text is replaced (as built) by "▲ P2: Retry in 2 · Ⓑ cancels" / "… Character select in 2 …" / "… Main menu in 2 …" (30 px, data `resultsLaunchSeconds`) |
+
+| Input | Pad | KBM | Does |
+|---|---|---|---|
+| Move | d-pad / LS ← → (no wrap) | ← → / A D, mouse hover | one **shared** focus, any joined connected player moves it (the §18.2 pattern); starts on RETRY. Locked during a countdown |
+| Confirm | A | Enter / click | 1P: at once. 2P+: starts the named 2 s countdown (any B cancels, as built) |
+| Back | B | Backspace | modal → else cancel the countdown → else nothing |
+| Detail | Y | Tab | Build details in your own column (as built) |
+| Start | — | Esc | nothing (the inline menu is gone; Quit to desktop lives in the main menu) |
+- **No holds anywhere** on this screen. The 1.0 s input guard stays.
+
+| Option | Does |
+|---|---|
+| **RETRY** | same slots, devices, characters, difficulty and playtest scenario, **new seed**, straight into the run (no select): load → starting picks (§19.7) → W1 |
+| **CHARACTER SELECT** | today's "Same team again": select with the team joined, last characters hovered, nobody ready |
+| **MAIN MENU** | main menu, team unjoined, focus PLAY (§18.1) |
+- **Retry unavailable** when a slot "left" (continue without) or is disconnected: label in Off + 22 px sub-line "▲ P2 left"; A shows the toast "▲ P2 left the run · use Character select" (2 s). Still focusable, so the reason reads. (Retrying with fewer players would re-colour slots without asking.)
+- **TBD (user request): "more fun stats" on this page later** (per player: damage dealt, kills, best weapon, HP healed, revives, money spent, …). Space: the 1P right column (x 830–1242, y 124–664, shared with Research data) and, at 2P+, a page 2 of Build details. The same numbers serve the debrief's human-vs-bot metric. Needs a sim `RunStats` query.
+
+### 19.4 Break: READY from any tab, vote highlight, smaller detail modal (C5)
+**(a) READY from any tab (F17: "make the top right ready selectable so any page can ready as well").** The header ready chip (§5.3) becomes a focusable button.
+| Layout | Chip box | Font |
+|---|---|---|
+| 1P | x 1110–1242, y 30–66 (132 × 36) | 22 px Bold |
+| 2P | 132 × 34, right edge = panel right − 12, y 79–113 (P1 x 490–622 · P2 x 1098–1230) | 22 px Bold |
+| 3P / 4P | 120 × 30, right edge = quadrant right − 12, y quadrant + 8 (TL x 502–622, y 32–62 · BL y 432–462) | 22 px Bold |
+- Content: 16 px hollow box ☐ (not ready) or ✔ (ready) + "READY". States: not ready = 2 px `#4a5260` frame, text Txt2 · ready = 2 px player-colour frame, Txt · **focused** = 3 px white frame + the player's 18 px shape at its top-left (−9, −11), exactly like a focused card · ready + focused = white frame + ✔.
+- **Reach it:** d-pad / LS **↑ on the top row of any section** (or any ↑ / ↓ in a section with nothing focusable) moves focus to the chip. ↓ returns to that section's remembered focus. LB / RB from the chip change section as usual and leave the chip. KBM: hover = focus, click = A. Not focusable while a modal is open.
+- **A on the chip = A on the READY button** (§5.10): not ready → ready (1P choice break without a vote: the §12.5 ready-mode board, once per break); ready → not ready. B un-readies anywhere, as now.
+- While the chip is focused, the **summary line shows the READY summary** ("◎86 unspent · 1 pick waiting (carries over) · 1 card locked"), so the warnings are seen before A. Hint bar: "Ⓐ Ready · ↓ Back" (ready: "Ⓐ Not ready · ↓ Back").
+- The READY tab stays (RB RB RB A still works).
+
+**(b) Clearer vote highlight (F16).** Changes to §12.2 (board and last call):
+| # | Element | Spec |
+|---|---|---|
+| 1 | Cursor bracket | **56 px arms, 5 px thick**, inside the card corner, shape **26 px** (built: 36 / 4 / 20) |
+| 2 | Looked-at card | any card under ≥ 1 cursor: fill `CardHi` (≈ +10% lightness, art token) and **lifted 8 px** (y 96–592). **1P only:** plus the 3 px white focus frame, and the other cards dim to 70%. 2P+: no white frame (it couldn't say whose) and no dimming |
+| 3 | Votes band | replaces the bare voter row: a band at card bottom (x card + 12 → end − 12, y end − 72 → end − 12, 60 px tall), `Strip` fill, radius 4. "VOTES" 22 px Off at left · pips **32 px** (solid shape, player colour, dark outline) · "▸ LEADING" / "TIE" 22 px Bold right-aligned. No votes: "no votes" 22 px Off |
+| 4 | Your vote (1P) | the band also shows "✔ YOUR VOTE" 26 px Bold after the pip |
+| 5 | 1P confirm beat | §12.5's "0.5 s confirm on the card" (not built: the board closes on the press): on A the pip drops in (scale 1.3 → 1 over 0.15 s), "✔ YOUR VOTE" shows, the other cards dim to 50%, then the board closes at 0.5 s. Input ignored during the beat. Reduced motion: no scale |
+- Branch card text above the band moves up by 20 px (the band is taller than the old voter row): arena line at card y + 396 at most (it must end above the band at y + 424).
+
+**(c) Smaller detail modal (F23).**
+| Layout | Built | Proposed |
+|---|---|---|
+| 1P | 784 × 592 at (46, 120) | **600 wide, content-fit height (min 240, max 456)**, x 138–738 (centred on the 800 px section body), top y 132. The weapon tiles row (y ≥ 616) and the build column stay visible |
+| 2P | 580 × 608 (566 under a nudge) | **548 wide, content-fit height (min 220, max 456)**, x panel + 24, top = panel y + 48 (+ 42 under a nudge). The tiles row (panel y + 514) stays visible |
+| 3P / 4P | 580 × 272 | unchanged |
+- **Height** = title row 40 + lines × 30 + 24 padding (+ 26 with a hold bar), clamped. Computed for the opened item; on ◀▶ to a neighbour it **only grows, never shrinks** while the modal is open (no jumping).
+- **Type** in 1P/2P modals: title 26 px Bold (1P was 28), body 22 px at a 30 px pitch, section labels 22 px Bold caps (built: 20, below the §1 minimum).
+- **Weapon page order:** page 1: behaviour sentence · reach line (§19.2) · family line · DPS line · slots / combine / FUSE IN / FEEDS line · every loss. Page 2: WITH YOUR BUILD · FUSES WITH. Last page: TAGS (22 px). Fewer lines per page means more pages, never scrolling.
+
+### 19.5 Disconnect pause overlay (C6, F08, BUG-0010)
+**Where:** waves (incl. intro, banners, second wind, boss phases), break panels and modals, vote board and last call. **Not:** title / main menu (toast only, §18.7), select (the column's Disconnected state, §6.7), results (below).
+```
+                      full screen: 60% black dim over everything (bleeds to the window edge)
++------------------------------- card x 290–990, y 232–568 -------------------------------+
+|  ▲  P2'S CONTROLLER DISCONNECTED                                                         |  shape 44 px at (322, 256) · title Bold 36 at (382, 258)
+|     Plug it back in, or press Ⓐ / Enter on any free controller                           |  26 px Txt at x 322, y 320, width 636, ≤ 2 lines, pitch 34
+|     to take over ▲ P2.                                                                   |
+|  ─────────────────────────────────────────────────────────────────────────────────────  |  1 px Rule, y 404
+|  PAUSED · all timers stopped                                                             |  22 px Txt2, y 420
+|  ┌───────────────────────────────────────────────────────────────────────────────────┐  |  2P+ only: button x 322–958, y 464–520
+|  │ hold Ⓧ   Continue without ▲ P2                                               ◔    │  |  26 px Bold; 24 px hold ring at x 926
+|  └───────────────────────────────────────────────────────────────────────────────────┘  |
+|  ▲ P2 sits out the rest of this run. Their money is frozen; enemy numbers stay the same. |  22 px Off, y 532
++------------------------------------------------------------------------------------------+
+```
+| Part | Spec |
+|---|---|
+| Card | `ModalBg` 96%, radius 8, **3 px frame in the dropped player's colour** (2+ dropped: Txt2) |
+| Solo | the same rows without the button and its help line: card **y 300–534**, rows shifted +68 (shape y 324, body y 388, rule y 472, PAUSED y 488) |
+| 2+ dropped | title "2 CONTROLLERS DISCONNECTED", one row per dropped player under it (shape 32 px + "▲ P2 · Xbox pad", 26 px, pitch 40); every row below and the card bottom move down 40 px per extra player; the button reads "Continue without ▲ P2 ■ P3" |
+| No free device | (every connected device is already in a slot) the body becomes "Plug it back in to continue." |
+| Glyphs | "Ⓐ / Enter" lists the glyph of every *free* device kind (pad A; Enter only if the keyboard isn't in a slot); the button uses the glyph of the last joined device that sent input |
+
+| Who | Input | Does |
+|---|---|---|
+| the dropped pad | reconnects | slot restored → Resuming |
+| any **free** device (a pad in no slot; the keyboard if KBM isn't joined) | A / Enter / left click | **takes over** the lowest dropped slot (the slot keeps character, build and wallet; the controls profile is that device's, §6.5). Toast "▲ P2 is now on Xbox pad" 2 s. → Resuming when no slot is still dropped |
+| any **joined, connected** player (2P+) | **hold X 0.5 s** (KBM hold L; press-twice option, §8) | **continue without** every dropped slot (Q-064: out for the run, the run keeps its player count, wallet frozen) → Resuming |
+| anyone | anything else | nothing: Start / Esc don't open pause, B does nothing |
+- **"Continue without" is hidden in solo** (answer to qa, BUG-0010: it would end the run), and also whenever every active player is dropped (it would leave no one). Hold X, not A, so a joined player's A can never be confused with a take-over.
+
+| Resume | Spec |
+|---|---|
+| Waves | the card becomes "RESUMING IN 3" Bold 49 centred at y 360 + "▲ P2 is back" (or "… is now on Xbox pad" / "… sat out") 26 px at y 424; the dim fades 60% → 0 over the 3 s; one tick per second (audio) with the digit as its twin; the sim stays paused until 0. A new disconnect during the count returns to the card |
+| Break, vote, last call | the overlay closes at once (no count). Vote board / last-call timer +3 s (§12.4). Holds running at the pause were cancelled; modals stayed open (§5.12) |
+| After "continue without" | wave: their character leaves the arena (and revive markers go); break: their panel frame greys, "LEFT", counts as ready (§5.12); vote: "left", never waited on; results: "left at W3" (§15.4) |
+- **Results** (no timers run there): no overlay at any player count. The column shows "controller disconnected" (as built), a running countdown cancels, and any free device's A takes over the slot (toast). The results screen must ignore the router pause (today `Main` feeds it no buttons while paused, so nothing works until the pad returns). 1P: the header line reads "P1's controller disconnected · press Ⓐ on any controller".
+- **Edge cases:** debug console open → the overlay still draws, keyboard stays suppressed (R19); a free pad's A during "RESUMING" → nothing; two dropped and one taken over → the card updates to the one left; KBM can't disconnect.
+- **Accessibility:** shape + "P2" + words, never colour alone; the hold has press-twice; any disconnect sound has the card as its twin; no flash; text ≥ 22 px.
+
+### 19.6 Select: mouse rules, prompt, ready marks (BUG-0009, qa-lead)
+**§6.6 mouse rules are buildable as written** (most is in `SelectScreen.MouseInput` now). Precisions:
+| Mouse case | Does |
+|---|---|
+| KBM not joined | a left click on **any Empty column** joins (the lowest free slot, as Enter). Clicks on the roster or the strip do nothing (the build joins on any click: tighten). A click still held from the menu needs a release (built) |
+| Browsing | hover a roster tile (after ≥ 8 px of movement) moves the bracket; left click a tile = move there + ready (as Enter); right-click a tile or your own column = Controls (as L); clicks on other columns do nothing |
+| Ready | hover doesn't move the locked bracket; clicks on tiles do nothing; un-ready is Backspace |
+| Modal open (own column) | wheel = page; left click outside the modal but inside your column = Back; tiles ignore clicks |
+| Run setup | left click on the run bar = open (as Esc); click a field to focus it, click its ◀ / ▶ to change; "Main menu" still needs hold LMB 0.5 s (it unjoins everyone) |
+| Cursor | shows on mouse movement, hides on key or pad input (§18.2 rule) |
+
+**Empty-slot prompt (fix):** in the first free column only (as built): line 1 "Press Ⓐ to join" 26 px Bold at the column's centre y; **line 2 "Keyboard: Enter"** and **line 3 "Mouse: click here"**, 22 px Txt2, centred, at centre y + 40 and + 68 (≤ 200 px each, fits the 295 px column). Lines 2–3 hide once a KBM player has joined. Other empty columns show only their faint shape but still take the click.
+
+**Ready marks: "…" → a hollow box.** The "…" read as truncated text. In every ready list (select top strip, break shared strip, 3P shared quadrant, vote board strip) "not ready" / "still choosing" is a **hollow square 18 px with a 2 px Txt2 stroke** (the header chip's ☐); ready / voted = ✔. Vote board: choosing ☐ · later ⏭ · no vote — · voted ✔. Player rows drop the trailing ellipsis ("choosing", not "choosing…"). Example strip: "● ✔  ▲ ☐  ■ ☐ · waiting on ▲ P2 ■ P3" (the build's "waiting on P2" adds the shape).
+
+### 19.7 Starting picks before wave 1 (Q-110)
+Each player picks **an implant, then a serum**, before W1, in the break screen's PICKS section (one screen model, §5.2).
+```
+select launch / Retry ─► W1 arena loads (frozen, players at spawn; no WAVE CLEAR banner)
+  ─► PRE-RUN BREAK: panels slide in (0.3 s); shared strip / 1P header: "BEFORE WAVE 1 · pick a starting implant, then a serum"
+       PICKS  "START · IMPLANT · 1 of 2"  ─Ⓐ─►  "START · SERUM · 2 of 2"  ─Ⓐ─►  focus moves to READY (0.3 s)
+  ─► everyone ready ─► "WAVE 1" intro 3 s (+ a recap chip if the two picks complete a set, §4) ─► W1
+```
+| Part | Spec |
+|---|---|
+| Tabs | PICKS · SHOP · LOADOUT · READY stay (stable positions). SHOP and LOADOUT are dimmed (Off) and skipped by LB / RB; a mouse click on them shows "Shop opens after wave 1" in the body (assumption: no starting shop; systems-designer confirms) |
+| Opening focus | PICKS card 1 |
+| Summary line 1 | "START · IMPLANT · 1 of 2", then "START · SERUM · 2 of 2" (replaces "LEVEL n · MUTATION") |
+| Implant offer | implant cards (§19.2c; count from data, 3 assumed); every slot is empty, so the ribbon reads "→ empty {slot}". Exclusive implants carry their chip |
+| Serum offer | serum cards (§19.2c), same count rule |
+| Explainer (first time per profile) | one line under the cards, 22 px Txt2 (1P / 2P; at 3P / 4P on modal page 1): implants "Implants take a body slot · strong, passive · 4 slots" · serums "Serums stack without limit · smaller effects" (data: a mutation-kind `hint`, systems-designer words) |
+| Reroll | the normal button and rules (cost from data; "need N" when short) |
+| Ready with picks left | allowed; they carry into the W1 break like any pick (core-loop). READY button: "Ready · 2 starting picks waiting (carry over)" |
+| Header | Lv 0, no XP bar change; the 1P build column / 2P build strip shows the implant as soon as it's picked |
+- **1–4P:** the same flow, everyone at their own pace; 2P+ nudge as §5.10 (never forced); the hard cap, if on, auto-resolves the picks (never an implant replace: none can happen here).
+- No vote; a disconnect uses §19.5. Retry and Character select → a new run, so the pre-run break happens again.
+- TBD (qa-lead + systems): playtest scenarios that start past W1 (`run goto`) skip the pre-run break unless the scenario asks for it (proposal).
+
+### 19.8 Fuse from the shop and Evolved tiers (Q-109)
+**Shop card states** (added to §5.7; ribbon priority: → combines to T2 · **⛓ FUSE IN** · **▲ FEEDS** · twin ×2 · ★n):
+| State | Ribbon | Summary line | A |
+|---|---|---|---|
+| Offer is a recipe partner of a held weapon, both at the minimum tier | **⛓ FUSE IN** | "⛓ Fuse in: + your Security SMG T2 → GUNSHIP DRONE · ◎31 + fee 46" | opens the **fuse-in preview** |
+| Partner, but a tier is too low | "⛓ T2+" (Txt2) | "Fuses with your Security SMG once both are T2+" | buys normally |
+| Offer is a parent of a held Evolved below E3 | **▲ FEEDS E1→E2** | "Feeds your Gunship Drone E1 → E2 · ≈ ×1.3 DPS (est.)" | loadout full: buys and feeds in one press (as buy-and-combine, Q-082) · free slot: buys into the slot; LOADOUT then lists a FEED entry |
+| Held Evolved at E3 | (none for feeding) | "Gunship Drone is at E3 (max)" | normal buy |
+- **Fuse-in preview** = the craft preview modal (§5.8; boxes per §19.4c), title "FUSE IN · Attack Drone (shop) + your Security SMG T2": result name, mode, "E1", ≈ DPS (est.) vs the stronger parent, build links, "Weapons 4/4 → 4/4 · no free slot needed", "◎ 31 + fee 46 = 77 · ◎86 → ◎9", "Irreversible". Several held partners: a row "Fuse with ◀ Security SMG T2 ▶" (← → change it; ◀▶ neighbour offers are off inside this preview).
+- Inputs in it: **hold A 0.5 s** = buy + fuse · **X** = what plain A would have done, labelled ("Ⓧ Buy only" / "Ⓧ Buy and combine"; hidden when that isn't possible, e.g. loadout full with no twin) · B = back. Short of money: hold A disabled, reason "need ◎12 (price + fee)".
+- **Evolved tier label E1 / E2 / E3** wherever a tier shows: weapon tiles (replaces "EVOLVED"), shop cards, the 3P/4P header minis ("E1"), results tiles (replaces "EVO"), modal titles ("· EVOLVED E2"). The double frame stays the Evolved marker. Owned Evolved modal: "E2 of 3 · feed a Security SMG or an Attack Drone (T2+) to reach E3" (parents and rule from the sim).
+- **LOADOUT entry FEED:** "FEED Security SMG T2 → Gunship Drone E1 → E2 · free" → preview (hold A). Blocked: "… · Gunship Drone is at E3 (max)".
+- Wave-intro recap chip (§4) also on a tier-up: "▣ Gunship E2".
+
+### 19.9 Heal pickups (Q-108)
+Rare drops; one heal is shared with players nearby (coop.md). Asks to art-director; the UI rule is what must hold:
+| | Currency | **Heal** |
+|---|---|---|
+| Shape | coin disc, flat on the floor | **white cross ✚ in a rounded capsule**, upright, hovering 0.4 m with a 1 Hz bob |
+| Colour | pickup gold `#FFC83D` | white core `#F2F2F2` + dark outline; soft white ground ring at 30% |
+| Size | small, many | ≥ 1.5 × a coin (≥ 22 px tall at the 48 px player height) |
+| Motion | magnets to players | no magnet (assumption; systems-designer) |
+- Never a player colour (mint P3, amber P2), never an element pictogram; cross vs disc reads in greyscale and every colorblind mode.
+- **Spawn:** rare, so a 1 s soft light column above it + a sound (audio); the column is the sound's twin. No edge pointer.
+- **Pickup:** an expanding white ring to the share radius (0.4 s; reduced motion: a static ring for 0.3 s). Each healed player's in-world HP bar shows the growth (Auto shows it 2 s, §4) and their corner panel shows "+12" 22 px white with a 14 px ✚ right of the HP number for 0.8 s. No new widget, no heal numbers in the damage-number layer.
+- **1–4P:** identical; with 4 players, only those inside the radius show "+n".
+- `stat/heal-drop-chance` and `stat/heal-pickup-power` show in the Build sheet's Utility group once registered (no UI code: the stat registry).
+
+### 19.10 Sim and data needs
+- **Objective targets:** `ObjectiveHud` sub-items add per target: id, glyph, HP fraction, invulnerable flag; data `hudAnchorHeight` on enemy defs (optional).
+- **Labels:** role registry `displayName`, `hint`, `icon`; family registry `displayName`, `hint` (systems-designer words); delivery tag `reach` + per-weapon override; `PreviewWeapon.Reach`; mutation-kind `hint`.
+- **Results:** `Retry` = the last `RunSetup` with a new seed (playtest scenario kept); `CanRetry` → reason; later `RunStats(player)`.
+- **Disconnect:** router `DroppedSlots`, `TakeOver(slot, device)`; sim command `action/continue-without` (Q-064) for replays; the resume count is client-side.
+- **Starting picks:** `PickOffer.Source` (level / start / bonus item) + its index "1 of 2"; the start-pick queue at run start; run data flag for a starting shop (default off).
+- **Fusion (Q-109):** `PreviewFuseIn(player, offer, ownedIndex)`, `action/fuse-in`, `EvolvedTier(player, slot)` + max, `PreviewFeed`, `action/feed`, buy-and-feed on a full loadout.
+- **Heal pickups:** a pickup kind in data with its visuals (art) and the share radius from coop data.
+
+### 19.11 Still open
+- Reach mapping per delivery and per weapon (systems + combat); family `hint` words (systems).
+- Whether the pre-run break has a shop (systems; assumption: no).
+- Results countdown at 2P+ kept at 2 s (as approved for Same team again); drop it if the user wants instant exits.
+- Feed rules (which parent tier feeds, the E-tier multiplier) and the Evolved power pass (systems + balance; Q-109).
+- Heal pickup magnet and full-HP behaviour (systems).
+
 ## Open / TBD
 - Colorblind check of the adopted player colors (art + ui); amber vs pickup gold.
 - DPS-estimate model for weapon/fusion previews (balance-analyst).
@@ -1246,6 +1499,7 @@ User ask (2026-11-08): "add a temporary 'play test' section where we can guide t
 - Live model renders vs pre-rendered portraits in select (tech, Deck perf).
 - Unlock-by-research inside select or only in RESEARCH (§6.4).
 - Build peek in waves (hold View / Tab): later, if playtests ask (Q-087).
+- **M3 playtest:** the §19.11 items.
 - **M3:** the §17 open items; wave-type and branch-reward glyphs and the `ui.limit` token (art); `branch-rewards.md` §3 to follow Q-100 (systems); "killed by" line on the results screen (needs a sim death cause; later); the final boss's withdraw rule (Biome 3, not M3).
 
 ## Review notes
@@ -1327,6 +1581,10 @@ User ask (2026-11-08): "add a temporary 'play test' section where we can guide t
 - **Menu:** PLAY · PLAYTEST · HELP · SETTINGS · QUIT (y 360 + 64·i, help line y 696); device chips moved top-right (y 56), toast to y 96–136 so the two don't touch; 6-item geometry for M4 RESEARCH.
 - **Help (§18.4) rewritten** ("detail some of the game mechanics"): topic list + pane, 14 topics in 4 groups, text in `content/base/presentation/help.json`, generated topics from the registries; recipes stay undisclosed.
 - **New §18.10 Playtest** (temporary): guide entry + ≤ 8 scenarios, Launch through select with a PLAYTEST banner, not-available state, player-count cases. Profile effect of playtest runs → Q-107 (to game-director).
+
+### 2026-11-13 ui-ux-designer (M3 playtest debrief C2–C6, BUG-0009/0010, Q-108–Q-110) → §19 Proposed
+- New §19: objective target HP bars (vents, Hunt targets) + pip slivers; role word BALANCED (edited in place in §2/§6.2, the user's word); MELEE / RANGED + family line on weapon cards; serum (pill) vs implant (square + band) cards; results Retry · Character select · Menu, no hold, "fun stats" TBD; READY chip focusable from any tab; bigger vote brackets, votes band, 1P confirm beat; content-fit 1P/2P detail modal; buildable disconnect overlay (hidden "continue without" in solo; hold X); select mouse precisions + two-line join prompt; hollow-box not-ready mark replacing "…"; pre-W1 starting implant + serum picks; fuse-in from the shop and E1–E3 tiers; heal pickup look and HUD cue; sim/data needs.
+- Pointers "→ §19.x (Proposed)" added to §2, §4, §5.3–§5.8, §5.12, §6.1, §6.4, §6.6, §6.11, §11.2, §12.2 and §15; approved text otherwise unchanged. §6.1 notes that any future early join at the menu must go through select's state (BUG-0007).
 
 ### 2026-11-08 main session (implementation, round 2)
 - Built the revised §18: title (Q-104 (b) with Q-105 (a)), PLAYTEST between PLAY and HELP (hidden when playtest.json has no scenarios), Help as topics + pages from `presentation/help.json` and the registries (`Evolve.Core.Menus.HelpBook`), scenarios from `presentation/playtest.json` (qa-lead). Same team again keeps the scenario; a failed setup line starts the run plainly and the HUD line says so; scenario runs don't write the profile (Q-107 (a), open).

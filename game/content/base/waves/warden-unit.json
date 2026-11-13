@@ -1,7 +1,7 @@
 {
   "id": "wave/warden-unit",
   "display": "Warden Unit",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Mini-boss in the yard: adds 0.4 x r(mini) from the gates; target ~70, soft 100 (shared add ramp, no enrage), hard 150 (withdraw).",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Mini-boss in the yard: adds 0.4 x r(mini) from the gates; target ~70, soft 100 (shared add ramp, no enrage), hard 150 (withdraw). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 1.68 -> 1.4 (B0 120 -> 100).",
   "type": "wave-type/boss",
   "params": {
     "boss": "enemy/warden-unit",
@@ -60,7 +60,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 1.68,
+      "rate": 1.4,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [

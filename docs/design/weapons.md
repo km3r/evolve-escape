@@ -1,6 +1,6 @@
 # Weapons
 
-Status: Draft · Owner: combat-designer · Last updated: 2026-11-04
+Status: Draft · Owner: combat-designer · Last updated: 2026-11-13
 
 Units and frame conventions: `combat-and-controls.md`. Numbers are proposals; real values go in data (ADR-0003).
 
@@ -29,7 +29,7 @@ Units and frame conventions: `combat-and-controls.md`. Numbers are proposals; re
 | Attention | none | right stick (or RT focus, or LMB) |
 | Damage profile | steady, spread across targets | **higher burst** per shot |
 | Effects | standard | **1–2 unique effects** from: pierce · charge · ricochet · knockback lane · pull · lob over cover · mark |
-| Safety | covers you while you dodge | when idle, falls back to **−55% rate** with no unique effects |
+| Safety | covers you while you dodge | when idle, falls back to **−55% rate** with no unique effects; fast ones fire it as paired volleys (`combat-and-controls.md` "Fallback read") |
 
 ### eDPS targets (proposal; balance-analyst confirms with the aim bench)
 Relative to an auto of the same tier (= 1.00). Hit efficiency *h* = damage landed by hand ÷ damage auto targeting would land.
@@ -55,6 +55,7 @@ Fires its auto part all the time (no fallback penalty). Aiming **adds** the aime
 | Summon / deployable stats | the owner's **live** stats at hit time; tag filters match the source weapon's tags; owner-body stats never apply. Each drone shot, aura pulse, pod lob and mine **placement** is an Overclocked attack cycle (builds heat, stops during a vent) (§5.6). Continuous cycles (saw revolution, aura pulse) heat only if they hit ≥ 1 enemy (§5.11) |
 | Dropping a weapon (G24) | summons despawn at once; auras stop at once; placed mines, clouds, pools and applied DoT **persist** to their lifetime or wave end, credited by **owner + weapon ID** (never slot index); projectiles in flight finish (`interactions.md` §5.6) |
 | Multi-part strikes (G16) | each part (a saw) hits a given enemy at most once per cycle (revolution, swing) (`combat-and-controls.md` Weapon hit rules) |
+| Fallback volley (M3 C10) | weapon data `fallback.volley` (default 1) and `fallback.volleyGapTicks` (default 6): on fallback, `mode:aimed` weapons with volley 2 fire pairs 6 f apart at the same average rate. Slice: Flare Pistol, Incinerator, Acid Sprayer = 2. Rule: a weapon whose fallback interval is ≤ 90 f gets 2; slower ones stay 1 (a 4 s gap reads as broken) |
 | Aim-state changes mid-cycle (G08) | the remaining cooldown rescales by the rate ratio (fallback → by hand × 0.45, back ÷ 0.45); if grace ends mid-charge the charge is lost and an uncharged fallback shot follows (`combat-and-controls.md`) |
 | Thrown / knocked enemies | Gravity Gun throws, Sledge lanes and similar effects **damage the enemies they hit**, credited to the player (it's a player effect, not an enemy attack; `enemies.md`) |
 
@@ -119,19 +120,55 @@ This replaces the earlier per-player tint proposal.
 ## Elements and reactions (draft; status and cascade rules owned by systems)
 Every element hit applies its status implicitly (`interactions.md` §4.3): weapon data sets only `statusStacks` (default 1) and `statusEvery` (default 1); the proc coefficient gates (> 0) but never scales it, and aimed fallback shots still apply it. Freeze threshold, duration and the re-freeze lockout live in §4.4 (`freezeAt` **5**), not here.
 
+### Element identity: one verb each (M3 C13 / F24; Proposed)
+F24: "Elements need a little more fleshing out to feel more intuitive/useful." What the M3 build shows the player:
+- **Statuses blend into one tint.** The enemy shader averages the colors of every status it holds, so burn + corrode reads as olive, not "two elements primed". The per-element looks in the style guide (§5, §10) aren't built yet.
+- **Every reaction looks and sounds the same:** one generic ring in a blended color for 0.4 s, one shared cue and no name. The style guide §9 shapes aren't built yet.
+- **Reaction damage follows the triggering hit**, so fast, low-damage triggers make tiny payoffs: an Incinerator tick (2.7) triggers a Combust for ≈ 2 damage, a Tesla arc (6) a Shatter for 12.
+- **Two verbs do nothing on most slice enemies.** Corrode's job is armor shred and Thermal shock's is armor break, but only the Brute (5) and armored elites have armor.
+- **The slow is too small to see:** chill is −7% per stack.
+
+Each element gets **one verb** the player can say out loud, one job against enemies, and one read on the enemy:
+| Element | Verb | What it does (player line, `elements.json` `blurb`) | Job (which enemies) | Read on the enemy (art, style guide §5) |
+|---|---|---|---|---|
+| Thermal | **Burn** | "Burns: damage over time that stacks to 5." | high-HP targets; keeps hurting while you dodge | flames climb from the feet; taller with stacks |
+| Cryo | **Freeze** | "Slows; 5 stacks freeze it and cancel its attack." | chargers and wind-ups (Lunger, Brute): a freeze breaks a telegraph | frost on the top surfaces; ice shell when frozen |
+| Shock | **Chain** | "Each hit arcs to 2 nearby enemies." | packs | yellow strobe + jitter; visible arcs |
+| Toxic | **Weaken** | "Weakens: +3% damage taken per stack, and melts armor." | armored enemies, elites, bosses; it helps the whole team | darkened body, green drip |
+
+**Readability requirements** (combat asks; art-director and ui-ux own the looks):
+| # | Requirement | Value |
+|---|---|---|
+| R1 | Statuses are **layered, never averaged**: two statuses on one enemy are both visible | 4 shader channels (burn, chill, jolt, corrode = stacks ÷ max, chill 1.0 = frozen), per style guide §15 |
+| R2 | Stack count reads at 1 / 3 / 5 | intensity steps, not hue |
+| R3 | Each reaction has its **own shape and sound**, plus its **name** | shapes: style guide §9; name popup 36 f (feel budget, `combat-and-controls.md`); one cue per reaction ID |
+| R4 | Reaction damage numbers stand out | 1.3× size, in the reaction's color pair |
+| R5 | Shop and detail cards show the element **glyph + verb** ("Thermal · Burn") | `elements.json` `verb`, `blurb` (ui-ux) |
+
+**Number proposals** (combat side; the status and reaction rows are systems-designer's data, `interactions.md` §4.9, so these need their OK before they're built):
+| Row | Today | Proposal | Why |
+|---|---|---|---|
+| Chill `slowPerStack` | 0.07 | **0.10** (range 0.08–0.12) | −7% isn't visible. 4 stacks during the lockout = −40%: clearly slowed, still not a near-stop (floor 0.5× and boss cap 0.3 unchanged) |
+| Jolt chain `jumps` / `damageShare` | 1 / 0.4 | **2 / 0.3** | two arcs read as "chain". Total chain damage 0.4 → 0.6 of the hit in packs (+14% for a shock weapon in a pack); 0 change on a lone target |
+| Corrode | shred 2/stack + 0.04 DoT | **+ `vulnerabilityPerStack` 0.03** (5 stacks = +15%, into the vulnerability pool, cap +60%) | gives Toxic a verb that works on every enemy and on bosses, and makes it a team element (allies cash in). **Rule change: systems + balance** |
+| Thermal shock `damageFraction` | 0.5 | **1.0** (range 0.8–1.2) | its armor break is invisible on 0-armor enemies, so the burst has to be the payoff. Still below Shatter (2.0, needs a freeze) |
+| Reaction damage base | the triggering hit after step 4 | **max(that, `reactionBaseFloor` 10 × the triggering slot's tier damage)** | fast or zone triggers (Incinerator 2.7, Acid 2.7, Spore tick 4.5, Tesla 6) make payoffs worth noticing; Railgun, Flare, Grenade are unchanged. The per-target 0.5 s cooldown and per-victim blast cap still bound it. **Formula change: systems + balance** (watch the Spore + Incinerator Combust loop, §8) |
+
+Burn, Combust, Overload, Conduct, Frostbite and Shatter numbers stay. Conduct gets better for free: it now spreads Weaken.
+
 | Element | Status on hit | Combat-side number proposals (status rows are systems' data) | Lab flavor |
 |---|---|---|---|
 | Thermal | burn (DoT) | **hit snapshot**: `dotFraction` **0.10** (range 0.08–0.12) of the applying hit after step 4, per stack per second; cap 5, 180 f (§4.6, §4.9) | incinerators, plasma |
-| Cryo | chill → freeze at `freezeAt` (§4.4) | slow per stack: §4.4 | coolant, liquid nitrogen |
-| Shock | jolt (chains to nearby) | chain: 1 jump, 2.5 u, 30–50% of the hit, coefficient ×0.5; chain hits don't react (Volt 3 lifts it) | tesla, stun tech |
-| Toxic | corrode (armor down, DoT) | shred **2** armor per stack (range 2–3; cap 5 stacks, floor 0) plus a **0.04** `dotFraction` snapshot DoT (0.03–0.05) (§4.6, §4.9) | acids, pathogens |
+| Cryo | chill → freeze at `freezeAt` (§4.4) | slow per stack: §4.4; proposal **0.10** (above) | coolant, liquid nitrogen |
+| Shock | jolt (chains to nearby) | chain: **2 jumps** (was 1), 2.5 u, **30%** of the hit (was 40%), coefficient ×0.5; chain hits don't react (Volt 3 lifts it) | tesla, stun tech |
+| Toxic | corrode (weaken, armor down, DoT) | shred **2** armor per stack (range 2–3; cap 5 stacks, floor 0) plus a **0.04** `dotFraction` snapshot DoT (0.03–0.05) (§4.6, §4.9); proposal **+3% damage taken per stack** (above) | acids, pathogens |
 
 | Combo | Reaction | Effect (draft) |
 |---|---|---|
 | Cryo + Shock | **Shatter** | big burst on frozen targets |
 | Thermal + Toxic | **Combust** | explosion that spreads burn |
 | Shock + Toxic | **Conduct** | corrosion jumps along shock chains |
-| Thermal + Cryo | **Thermal shock** | armor break |
+| Thermal + Cryo | **Thermal shock** | burst + armor break (proposal: burst 0.5 → 1.0, above) |
 | Thermal + Shock | **Overload** (proposal) | EMP burst: brief stun, strips shields |
 | Cryo + Toxic | **Frostbite** (proposal) | lingering acid-ice patch (friendly zone) that slows and corrodes |
 
@@ -169,11 +206,15 @@ Cones (Incinerator, Acid Sprayer) sit **below the 1.9× aimed paper target** on 
 Fire mode · targeting rule · damage profile · rate · range band · projectile behavior · tags (namespaced) · upgrade hooks · feel (recoil, shake within budget, hit-stop yes/no) · readability (shape, element core, owner trail) · 1–4P notes.
 
 ## Open / TBD
+- C13 number proposals (chill 0.10, jolt 2 × 0.3, Weaken 3%/stack, Thermal shock 1.0, reaction floor 10) wait on systems-designer and a balance pass.
+- At 1P a reaction needs two element sources (two element weapons, or a serum fill). Systems-designer to consider whether the early shop should nudge a second element (Q-076 rule).
 - Overload and Frostbite still need a paper test.
 - Balance confirms the eDPS table and hybrid power. Art confirms the element shapes.
 - Balance check: the lowered damage steps leave T4 single target at 1.4× (Acid), 1.8× (Incinerator) and 2.1× (Tesla) of T1. If those read as dead upgrades, the alternative is slower count growth (e.g. +1 only at T3 and T4) with steeper damage.
 
 ## Review notes
+
+**Revision 2026-11-13 (M3 playtest C10 + C13, approved for build):** Fallback volley row (`fallback.volley`, slice Flare / Incinerator / Acid = 2). New "Element identity: one verb each" section: Burn / Freeze / Chain / Weaken, readability requirements R1–R5 (layered statuses, a shape, sound and name per reaction, glyph + verb on cards), and number proposals for systems-designer (chill 0.10, jolt 2 jumps × 0.3, corrode +3% damage taken per stack, Thermal shock 1.0, reaction base floor 10 × tier). Review note left in `interactions.md`.
 
 ### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
 - Aimed-vs-auto eDPS target contradicts the −40% fallback at low skill (see combat notes).

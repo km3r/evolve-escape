@@ -1,14 +1,14 @@
 {
   "id": "wave/cellblock-purge",
   "display": "Purge: Cellblock A",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W2: quota round(60 x 1.12) x playerMult; rate 1.25 x Survive; starvation guard; ends crisp (the objective caps alive at remaining + 5).",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W2: quota round(60 x 1.12) x playerMult; rate 1.25 x Survive; starvation guard; ends crisp (the objective caps alive at remaining + 5). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 4.2 -> 3.5 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): quota Q0 60 -> 50: 67/107/141/174 -> 56/90/118/146.",
   "type": "wave-type/purge",
   "params": {
     "quota": [
-      67,
-      107,
-      141,
-      174
+      56,
+      90,
+      118,
+      146
     ]
   },
   "spawns": {
@@ -55,7 +55,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 4.2,
+      "rate": 3.5,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [

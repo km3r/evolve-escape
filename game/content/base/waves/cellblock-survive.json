@@ -1,7 +1,7 @@
 {
   "id": "wave/cellblock-survive",
   "display": "Survive: Cellblock A",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W1: Crawler, Guard, Lunger; budget 120 x playerMult over 40 s, out of the vents.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W1: Crawler, Guard, Lunger; budget 120 x playerMult over 40 s, out of the vents. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): threat 120 -> 90. enemyHpMultiplier 1.0/1.1/1.2/1.3 -> 0.8/0.88/0.96/1.04; Lunger weight 3 -> 2.",
   "type": "wave-type/survive",
   "params": {
     "seconds": 45
@@ -15,7 +15,7 @@
     "poolWeights": [
       10,
       3,
-      3
+      2
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,
@@ -48,7 +48,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "threat": 120,
+      "threat": 90,
       "seconds": 40,
       "curve": [
         0,
@@ -76,10 +76,10 @@
         240
       ],
       "enemyHpMultiplier": [
-        1.0,
-        1.1,
-        1.2,
-        1.3
+        0.8,
+        0.88,
+        0.96,
+        1.04
       ],
       "eliteChance": 0.04,
       "eliteChanceMultiplier": [

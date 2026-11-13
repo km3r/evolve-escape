@@ -1,6 +1,8 @@
 # Style guide
 
-Status: Draft · Owner: art-director · Last updated: 2026-11-04
+Status: Draft · Owner: art-director · Last updated: 2026-11-13
+
+> **Revision 2026-11-13 (M3 playtest F19, F06, F22, F11; C2, C7, C11 approved):** telegraph vs attack is now its own rule in [`vfx-language.md`](vfx-language.md) (Proposed): an outline warns, solid light hurts. It **replaces §7's "last 6 frames flash white"** with an edge-only final beat. Vent damage stages, the Lockdown core's sealed/open states and the heal pickup are in [`asset-list.md`](asset-list.md) (Proposed). §3, §5, §7 and §9 below point to them.
 
 > **Revision 2026-11-04 (user's direction, after the first three AI blockouts):** "Let's make the style more minimalist, with a more animated look." Read as an animated-film / cartoon look, not more literal animation. The faceted low-poly look is replaced by **minimalist cartoon** (§0). The camera, the readability hierarchy and the reserved colors are unchanged. The Bulwark, Brute and Railgun blockouts predate this revision and don't match it (busy textures, many small parts, muddy on the dark floor); regenerate them before they can join the golden set.
 > **Revision 2026-11-04 (M1 playtest, C3; user's direction):** "make the models more minimal, less polygons (can redo the already created ones when we do a larger batch)". Even fewer shapes and much lower triangle budgets (character 2,000, heavy enemy 1,000, weapon 300; `pipeline.md` §5, `classes.json`), and a tighter `concept` prompt. **Bulwark, Brute and Railgun are regenerated in the next larger asset batch, not now**; until then they stay as placeholders and can't join the golden set.
@@ -83,7 +85,7 @@ Value is CIE L* (0–100), measured on a grayscale screenshot.
 | 2 | **Players** | 60–80 | body ≤ 50% saturation; the player color shows only on ring, rim and outline | toon + player-color rim | dark outline + ground ring | above all player VFX; X-ray when occluded | ground ring |
 | 3 | **Enemies** | 35–55 | ≤ 40%, plus one emissive hostile accent (eyes or lights) | toon + rim | silhouette + dark outline | normal | blob shadow when hovering |
 | 4 | **Player projectiles and VFX** | 50–75 at 80% default opacity | element color in the core, owner color in the trail | `unshaded`, alpha blend (not additive: four players' additive stacks blow out to white) | **never a dark rim** | below enemy bullets and telegraphs | — |
-| 5 | **Pickups** | 70–85 | reserved pickup gold; white | lit + emissive accent | unique silhouette | above the ground | bob 0.15 u at 1 Hz + slow spin |
+| 5 | **Pickups** | 70–85 (heal ~97) | reserved pickup gold; white (heal: white + soft teal accent, `asset-list.md` §3) | lit + emissive accent | unique silhouette | above the ground | bob 0.15 u at 1 Hz; currency spins, heal doesn't (it breathes) |
 | 6 | **Ground and decoration** | ground 15–35; decoration within ±8 of the ground | ≤ 25% | toon, no specular, flat colors; large-scale tile or panel pattern only, no high-frequency texture | none | bottom | — |
 
 **Grayscale and squint test** (every new asset and every VFX; pass/fail): run at max zoom with 4 players, the maximum enemy count and a full VFX load. **Pass** = in grayscale and blurred (squinting), a fresh viewer can point to (a) every enemy attack, (b) their own character, (c) the enemy mass, and (d) pickups, each within ~1 s. Any failure blocks the asset.
@@ -94,7 +96,7 @@ Friend and foe are told apart by **edge and shape first**, hue second, so it sti
 | | **Hostile** (anything that can hurt a player) | **Friendly** (player-made areas, auras, patches) |
 |---|---|---|
 | Edge | **hard, crisp, bright line ≥ 3 px at max zoom with a dark outer rim** | **soft feathered edge**, no line (optionally a thin dashed line in the owner color, ≤ 1.5 px) |
-| Fill | hostile red, translucent, diagonal hazard stripes; a telegraph fill grows toward the impact | ≤ 35% opacity element tint with scattered element glyphs (§5) |
+| Fill | hostile red, translucent; a telegraph fill grows toward the impact (≤ 0.28, no stripes); live hazards have diagonal stripes; the hit itself is solid (`vfx-language.md`) | ≤ 35% opacity element tint with scattered element glyphs (§5) |
 | Shape | angular allowed, with tick marks or notches | rounded, blobby only |
 | Motion | telegraph: the fill shows the time to impact; persistent hazard: stripes crawl slowly inward | slow drift or swirl outward |
 | Draw order | on top; never covered by anything | under enemies and players; never over a hostile shape |
@@ -109,7 +111,7 @@ Friend and foe are told apart by **edge and shape first**, hue second, so it sti
 | Use | Color (proposal) | Rule |
 |---|---|---|
 | **Hostile** | hot red-magenta `#FF2D55`, white-hot center, dark rim `#1A0A10` | only enemy attacks, hazards, enemy accent lights, elite rings. Never on players, elements, pickups or biome lighting |
-| Pickups | gold `#FFC83D` (currency), white (heal, reroll) | only pickups |
+| Pickups | gold `#FFC83D` (currency), white (heal `#F4FFFA` with teal `#5FD6C0` accent; reroll) | only pickups. Heal is never red (reserved; a red cross is also a protected emblem) |
 | Non-elemental player hits | white `#F2F2F2` | — |
 
 ### Player colors (input for `ui-ux-designer`, who owns player identity)
@@ -141,7 +143,8 @@ The ring is a soft circle under the character with the shape marker at its front
 
 ## 7. Telegraphs, bullets and wave modifiers
 - Telegraph decals and enemy bullets use `render_mode unshaded, fog_disabled` and are emissive, so **fog and power-cut modifiers never dim them**. Telegraph edges use `depth_test_disabled` with the top render priority.
-- **Telegraph shapes:** circle (slam), cone/arc (sweep), line/rect (lunge, sniper), expanding ring (shockwave), landing marker (lob: a circle with a shrinking inner ring). The edge appears at full strength on frame 0, the fill shows progress to impact, and the last 6 frames flash white. Timing follows the brief (Normal ≈ 30 frames, floor 24).
+- **Telegraph shapes:** circle (slam), cone/arc (sweep), line/rect (lunge, sniper), expanding ring (shockwave), landing marker (lob: a circle with a shrinking inner ring). The edge appears at full strength on frame 0 and a progress front shows the time to impact. Timing follows the brief (Normal ≈ 30 frames, floor 24).
+- **Telegraph vs attack (revised 2026-11-13, Proposed):** see [`vfx-language.md`](vfx-language.md). An outline on the floor warns; solid white-hot light with some height is the hit. The last 6 frames now brighten and widen **only the edge** (the old whole-area white flash made the warning brighter than the hit). Stripes mean live floor only.
 - **Power cut:** dims the lit layers (ground, props, enemy bodies). Enemy accent lights, player rings, player rims, telegraphs and bullets stay emissive. Enemies are harder to see, but their attacks never are.
 - **Fog:** affects the ground, props and enemy bodies. Its density is capped so enemy silhouettes keep ≥ 15 L* contrast against the ground within 12 u of any player. It never affects layers 1–2.
 - **Alarm modifier:** a white/amber rotating light, never a hostile-red flood.
@@ -166,7 +169,9 @@ The ring is a soft circle under the character with the shape marker at its front
 ## 9. VFX language (summary; `vfx-language.md` later)
 | Meaning | Shape | Color | Motion |
 |---|---|---|---|
-| Danger | hard rimmed shapes, stripes | hostile red | fill timer, white flash at impact |
+| Danger: telegraph | hard rimmed outline, see-through fill (≤ 0.28) | hostile red, hot edge | progress front; the edge widens in the last 6 frames (`vfx-language.md`) |
+| Danger: attack | solid shape with height; stripes only for live floor | white-hot core, hostile-red sheath | 10-frame strike, or a shimmering beam / band while it lasts |
+| Cancelled attack | the outline only | gray | fades and shrinks over 8 frames |
 | Heal | "+" crosses, soft motes | white + soft teal | rising, slow |
 | Buff | upward chevrons, ring around the feet | owner color | spins once, ≤ 0.5 s |
 | Debuff (on a player) | downward chevrons | desaturated gray-purple | sinks |

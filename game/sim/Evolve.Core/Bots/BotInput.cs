@@ -12,8 +12,9 @@ namespace Evolve.Core.Bots;
 public static class BotInput
 {
     /// <summary>Write bot commands into <paramref name="commands"/> for every active slot in <paramref name="slotMask"/>.</summary>
-    public static void Fill(World world, Span<PlayerCommand> commands, int slotMask = 0b1111)
+    public static void Fill(World world, Span<PlayerCommand> commands, int slotMask = 0b1111, BotProfile? profile = null)
     {
+        BotProfile prof = profile ?? BotProfile.Perfect;
         ReadOnlySpan<EnemyState> enemies = world.Enemies;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
@@ -50,18 +51,128 @@ public static class BotInput
             // Aim at the nearest enemy when it's in reach and in the clear, so aimed weapons get hand-aimed shots.
             bool canAim = d <= range && world.Arena.ShotClear(px, py, ex, ey);
             float aimX = canAim ? tx : 0f, aimY = canAim ? ty : 0f;
-            if (d > range * 0.75f || !world.Arena.ShotClear(px, py, ex, ey))
+            if (d > range * prof.StandoffFar || !world.Arena.ShotClear(px, py, ex, ey))
             {
                 // Walk around walls toward the nearest enemy; straight at it when the path says we're there.
                 (float fx, float fy) = world.PathToNearestEnemy(px, py);
                 commands[p] = fx == 0f && fy == 0f ? new PlayerCommand(tx, ty, aimX, aimY, 0u) : new PlayerCommand(fx, fy, aimX, aimY, 0u);
             }
-            else if (d < range * 0.35f) commands[p] = new PlayerCommand(-tx, -ty, aimX, aimY, 0u);
+            else if (d < range * prof.StandoffNear) commands[p] = new PlayerCommand(-tx, -ty, aimX, aimY, 0u);
             else commands[p] = new PlayerCommand(-ty * side, tx * side, aimX, aimY, 0u); // strafe
             HoldZone(world, p, px, py, commands);
+            (float enemyAimX, float enemyAimY) = (commands[p].AimX, commands[p].AimY);
             PushObjectives(world, p, px, py, range, commands);
             AimAtObjective(world, p, px, py, commands);
-            DodgeBeams(world, p, px, py, commands);
+            if (prof.IsPerfect)
+            {
+                DodgeBeams(world, p, px, py, commands, prof);
+                continue;
+            }
+            bool objectiveAim = commands[p].AimX != enemyAimX || commands[p].AimY != enemyAimY;
+            Handicap(world, p, tx, ty, objectiveAim, commands, prof);
+            if (!DodgeBeams(world, p, px, py, commands, prof)) DodgeTelegraphs(world, p, px, py, commands, prof);
+        }
+    }
+
+    // ------------------------------------------------------------------ human-strength handicaps (difficulty.md C1)
+
+    private const ulong SaltAim = 1, SaltObjective = 2, SaltError = 3, SaltBeam = 4, SaltDodge = 5, SaltBullet = 6;
+
+    /// <summary>The soonest enemy bullet that would pass within reach in the next 0.6 s: step off its line (null = none).</summary>
+    private static (float X, float Y)? Sidestep(World world, int p)
+    {
+        (float px, float py) = world.Position(p);
+        float best = 0.6f;
+        (float X, float Y)? dir = null;
+        foreach (EnemyBulletState b in world.EnemyBullets)
+        {
+            float rx = px - b.X, ry = py - b.Y, vv = b.VX * b.VX + b.VY * b.VY;
+            if (vv < 1e-4f) continue;
+            float t = (rx * b.VX + ry * b.VY) / vv;
+            if (t <= 0.05f || t >= best) continue;
+            float mx = rx - b.VX * t, my = ry - b.VY * t;
+            float reach = b.Radius + 0.7f;
+            if (mx * mx + my * my > reach * reach) continue;
+            float v = MathF.Sqrt(vv), side = (mx * -b.VY + my * b.VX) >= 0f ? 1f : -1f; // away from the line, on the side we're on
+            best = t;
+            dir = (-b.VY / v * side, b.VX / v * side);
+        }
+        return dir;
+    }
+
+    /// <summary>Hand-aim in spells (else the aimed weapons fall back), aim with an error, back off when hurt.</summary>
+    private static void Handicap(World world, int p, float tx, float ty, bool objectiveAim, Span<PlayerCommand> commands, BotProfile prof)
+    {
+        ulong seed = world.Setup.Seed;
+        long tick = world.Tick;
+        PlayerCommand c = commands[p];
+        float share = objectiveAim ? prof.ObjectiveAimShare : prof.HandAimShare;
+        float aimX = c.AimX, aimY = c.AimY;
+        if ((aimX != 0f || aimY != 0f) && BotProfile.Draw(seed, p, objectiveAim ? SaltObjective : SaltAim, tick / Math.Max(1, prof.AimSpellTicks)) >= share)
+            aimX = aimY = 0f; // not aiming by hand this spell: fallback fire
+        if ((aimX != 0f || aimY != 0f) && prof.AimErrorDeg > 0f)
+        {
+            long bucket = tick / Math.Max(1, prof.AimErrorTicks);
+            // About normal: the sum of three uniforms (variance 1/4), times 2 for a unit standard deviation.
+            float n = (BotProfile.Draw(seed, p, SaltError, bucket * 3) + BotProfile.Draw(seed, p, SaltError, bucket * 3 + 1)
+                       + BotProfile.Draw(seed, p, SaltError, bucket * 3 + 2) - 1.5f) * 2f;
+            float deg = Math.Clamp(n * prof.AimErrorDeg, -prof.AimErrorClampDeg, prof.AimErrorClampDeg);
+            float rad = deg * MathF.PI / 180f, cs = MathF.Cos(rad), sn = MathF.Sin(rad);
+            (aimX, aimY) = (aimX * cs - aimY * sn, aimX * sn + aimY * cs);
+        }
+        float moveX = c.MoveX, moveY = c.MoveY;
+        if (prof.KiteRadius > 0f) (moveX, moveY) = Kite(world, p, moveX, moveY, prof);
+        if (prof.BulletDodgeChance > 0f && BotProfile.Draw(seed, p, SaltBullet, tick / 15) < prof.BulletDodgeChance
+            && Sidestep(world, p) is (float sx, float sy)) (moveX, moveY) = (sx, sy);
+        if (prof.RetreatBelowHp > 0f && world.Hp(p) < world.MaxHp(p) * prof.RetreatBelowHp) (moveX, moveY) = (-tx, -ty);
+        commands[p] = new PlayerCommand(moveX, moveY, aimX, aimY, c.Buttons);
+    }
+
+    /// <summary>Push away from enemies inside the kite radius (closer = stronger), keep some of the planned move, and pull
+    /// back toward the middle near the arena edge. Objective targets and shelled enemies don't push.</summary>
+    private static (float X, float Y) Kite(World world, int p, float moveX, float moveY, BotProfile prof)
+    {
+        (float px, float py) = world.Position(p);
+        float rx = 0f, ry = 0f, r = prof.KiteRadius;
+        foreach (EnemyState e in world.Enemies)
+        {
+            if (e.Dead || e.Shelled || world.Content.EnemyList[e.Def].ObjectiveTarget) continue;
+            float dx = px - e.X, dy = py - e.Y, d = MathF.Sqrt(dx * dx + dy * dy);
+            if (d >= r || d < 1e-3f) continue;
+            float w = 1f - d / r;
+            rx += dx / d * w;
+            ry += dy / d * w;
+        }
+        float hw = world.Arena.HalfWidth, hd = world.Arena.HalfDepth, edge = 3f;
+        if (hw > edge && MathF.Abs(px) > hw - edge) rx -= MathF.Sign(px) * (MathF.Abs(px) - (hw - edge)) / edge;
+        if (hd > edge && MathF.Abs(py) > hd - edge) ry -= MathF.Sign(py) * (MathF.Abs(py) - (hd - edge)) / edge;
+        if (rx * rx + ry * ry < 0.04f) return (moveX, moveY);
+        float x = rx + moveX * prof.KiteKeep, y = ry + moveY * prof.KiteKeep, m = MathF.Sqrt(x * x + y * y);
+        return m < 1e-4f ? (moveX, moveY) : (x / m, y / m);
+    }
+
+    /// <summary>Step out of a telegraph covering the bot (boss beams: <see cref="DodgeBeams"/>), after the reaction delay, if the draw says so.</summary>
+    private static void DodgeTelegraphs(World world, int p, float px, float py, Span<PlayerCommand> commands, BotProfile prof)
+    {
+        if (prof.TelegraphDodgeChance <= 0f) return;
+        foreach (TelegraphState t in world.Telegraphs)
+        {
+            if (world.Tick < t.StartTick + prof.ReactionTicks || world.Tick >= t.ImpactTick || !t.Contains(px, py, 0.5f)) continue;
+            if (BotProfile.Draw(world.Setup.Seed, p, SaltDodge, t.Id) >= prof.TelegraphDodgeChance) continue;
+            float ox, oy;
+            if (t.Shape == TelegraphShape.Line)
+            {
+                float side = ((px - t.X) * -t.DirY + (py - t.Y) * t.DirX) >= 0f ? 1f : -1f;
+                (ox, oy) = (-t.DirY * side, t.DirX * side);
+            }
+            else
+            {
+                float dx = px - t.X, dy = py - t.Y, dd = MathF.Sqrt(dx * dx + dy * dy);
+                (ox, oy) = dd < 1e-3f ? (1f, 0f) : (dx / dd, dy / dd);
+            }
+            PlayerCommand c = commands[p];
+            commands[p] = new PlayerCommand(ox, oy, c.AimX, c.AimY, c.Buttons);
+            return;
         }
     }
 
@@ -69,9 +180,9 @@ public static class BotInput
     /// Boss beams (the Warden's sweep, the Lockdown AI's laser; warden-unit.md: "dash across the beam"): when a live beam
     /// from a boss passes within reach, dash across it (perpendicular), so the dash i-frames carry the bot through.
     /// </summary>
-    private static void DodgeBeams(World world, int p, float px, float py, Span<PlayerCommand> commands)
+    private static bool DodgeBeams(World world, int p, float px, float py, Span<PlayerCommand> commands, BotProfile prof)
     {
-        if (world.BossBar is not Simulation.BossBarView bar) return;
+        if (world.BossBar is not Simulation.BossBarView bar) return false;
         foreach (TelegraphState t in world.Telegraphs)
         {
             if (t.EnemyId != bar.EnemyId || t.Shape != TelegraphShape.Line || world.Tick < t.ImpactTick) continue;
@@ -80,11 +191,13 @@ public static class BotInput
             float along = Math.Clamp(lx * t.DirX + ly * t.DirY, 0f, t.Length);
             float cx = t.X + t.DirX * along - px, cy = t.Y + t.DirY * along - py;
             if (cx * cx + cy * cy > 1.6f * 1.6f) continue;
+            if (!prof.IsPerfect && BotProfile.Draw(world.Setup.Seed, p, SaltBeam, t.Id) >= prof.BeamDodgeChance) continue;
             float side = (lx * -t.DirY + ly * t.DirX) >= 0f ? 1f : -1f; // across the beam, through it
             PlayerCommand c = commands[p];
             commands[p] = new PlayerCommand(t.DirY * side, -t.DirX * side, c.AimX, c.AimY, c.Buttons | (uint)Input.CommandButtons.Dash);
-            return;
+            return true;
         }
+        return false;
     }
 
     /// <summary>

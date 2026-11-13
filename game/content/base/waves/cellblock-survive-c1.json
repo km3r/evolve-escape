@@ -1,7 +1,7 @@
 {
   "id": "wave/cellblock-survive-c1",
   "display": "Survive: Cellblock A (W3)",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 1 C (Normal, the default): the safe pick; budget 150 x playerMult, Brute added.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 1 C (Normal, the default): the safe pick; budget 150 x playerMult, Brute added. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): threat 150 -> 125.",
   "type": "wave-type/survive",
   "params": {
     "seconds": 45
@@ -52,7 +52,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "threat": 150,
+      "threat": 125,
       "seconds": 40,
       "curve": [
         0,

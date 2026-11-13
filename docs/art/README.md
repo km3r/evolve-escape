@@ -15,7 +15,8 @@ Owner: art-director · Status: Draft · Last updated: 2026-11-03
 | `style-guide.md` | camera proposal, shading, the readability hierarchy in 3D, the hostile/friendly edge rule, colors, elements, the projectile rule, enemies and elites, implants, Evolved weapons, biome palettes, animation, per-instance crowd data, the VFX budget and bench | Draft |
 | `pipeline.md` | the AI-assisted pipeline, style consistency, naming, budgets per class, content-volume estimate | Draft |
 | `licenses.md` | the provenance and license ledger, tool terms, the Steam AI disclosure | Draft |
-| `vfx-language.md`, `asset-list.md` | planned | — |
+| `vfx-language.md` | telegraph vs attack (an outline warns, solid light hurts): fill, edge, motion, timing, 4-player rules, greybox vs model plan (M3 playtest F19) | Proposed |
+| `asset-list.md` | asset specs with greybox stand-ins: spawn vent damage stages, Lockdown core sealed/open, heal vs currency pickups (M3 playtest F06, F22, F11) | Proposed |
 
 ## Decide before any modeling
 - [ ] **Camera** (`style-guide.md` §1): orthographic, 60° pitch, max zoom set by a 48 px minimum player height at 1280×800. Needs the user's OK and a camera test in the spike.

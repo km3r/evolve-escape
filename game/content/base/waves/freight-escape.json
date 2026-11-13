@@ -1,7 +1,7 @@
 {
   "id": "wave/freight-escape",
   "display": "Escape: Freight Dock",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 A (Extra XP): 4 gas steps at 12 s, pad opens after step 3; chasers only. No quick-clear bonus and no soft-limit ramp (the gas is the ramp).",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 A (Extra XP): 4 gas steps at 12 s, pad opens after step 3; chasers only. No quick-clear bonus and no soft-limit ramp (the gas is the ramp). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 5.28 -> 4.4 (B0 120 -> 100).",
   "type": "wave-type/escape",
   "params": {
     "pad": [
@@ -64,7 +64,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 5.28,
+      "rate": 4.4,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [

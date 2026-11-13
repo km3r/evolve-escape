@@ -1,7 +1,7 @@
 {
   "id": "wave/checkpoint-hold",
   "display": "Hold: Checkpoint",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W4: two zones A and B 17.3 u apart, one meter each (Q-098); rate 1.10 x Survive. Not built: vents near an unfilled zone x2.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W4: two zones A and B 17.3 u apart, one meter each (Q-098); rate 1.10 x Survive. Not built: vents near an unfilled zone x2. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 5.181 -> 4.32 (B0 120 -> 100).",
   "type": "wave-type/hold",
   "params": {
     "zones": [
@@ -77,7 +77,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 5.181,
+      "rate": 4.32,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [

@@ -1,7 +1,7 @@
 {
   "id": "wave/cellblock-hunt-hard",
   "display": "Hunt (2 targets): Cellblock A",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 C (Exchange, 2P+): 2 marked elites (3 at 3P+), 1,150 HP each at 1P, staggered.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 C (Exchange, 2P+): 2 marked elites (3 at 3P+), 1,150 HP each at 1P, staggered. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 3.96 -> 3.3 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): targetHp 1150 -> 860.",
   "type": "wave-type/hunt",
   "params": {
     "targets": [
@@ -10,7 +10,7 @@
       3,
       3
     ],
-    "targetHp": 1150,
+    "targetHp": 860,
     "targetPool": [
       "enemy/brute",
       "enemy/guard",
@@ -87,7 +87,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 3.96,
+      "rate": 3.3,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [

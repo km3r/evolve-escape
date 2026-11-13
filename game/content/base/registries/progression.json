@@ -1,9 +1,49 @@
 {
-  "notes": "M2 Issue 3: XP, levels and currency (core-loop.md, coop.md, Q-052). Values follow docs/design/content/economy-m2.md (Proposed): currency 0.5 per threat; xpToNext(L) = 0.18 x B0 x (L + 4) with B0 = 120 (W1 1P budget) -> base 86 + 22 per level. 2026-11-13 (user, playtest): base 60 so level 1 lands inside W1 at 1P (at 86 the 1P bots ended W1 at level 0 in 10/10 seeds; W1 1P XP is 70-86). balance-analyst tunes.",
-  "timeBonus": { "amountByWave": [[2, 5], [3, 6], [6, 8], [9, 11], [12, 14], [15, 20], [18, 25]], "fadeStepSeconds": 5, "fadeStep": 0.25 },
-  "softLimit": { "stepSeconds": 10, "currencyStep": 0, "currencyFloor": 1, "spawnStep": 0.1, "spawnCap": 0.3, "shrinkXp": false },
-  "xpPerThreat": 1.0,
-  "currencyPerThreat": 0.5,
+  "notes": "M2 Issue 3: XP, levels and currency (core-loop.md, coop.md, Q-052). Values follow docs/design/content/economy-m2.md (Proposed): currency 0.5 per threat; xpToNext(L) = 0.18 x B0 x (L + 4) with B0 = 120 (W1 1P budget) -> base 86 + 22 per level. 2026-11-13 (user, playtest): base 60 so level 1 lands inside W1 at 1P (at 86 the 1P bots ended W1 at level 0 in 10/10 seeds; W1 1P XP is 70-86). balance-analyst tunes. 2026-11-13 human-strength retune (difficulty.md C1 group C, balance-analyst to confirm): currencyPerThreat 0.5 -> 0.6, xpPerThreat 1.0 -> 1.2, levelXpBase 60 -> 50.",
+  "timeBonus": {
+    "amountByWave": [
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        6
+      ],
+      [
+        6,
+        8
+      ],
+      [
+        9,
+        11
+      ],
+      [
+        12,
+        14
+      ],
+      [
+        15,
+        20
+      ],
+      [
+        18,
+        25
+      ]
+    ],
+    "fadeStepSeconds": 5,
+    "fadeStep": 0.25
+  },
+  "softLimit": {
+    "stepSeconds": 10,
+    "currencyStep": 0,
+    "currencyFloor": 1,
+    "spawnStep": 0.1,
+    "spawnCap": 0.3,
+    "shrinkXp": false
+  },
+  "xpPerThreat": 1.2,
+  "currencyPerThreat": 0.6,
   "xpMultiplier": [
     1.0,
     0.63,
@@ -17,7 +57,7 @@
     1.54
   ],
   "eliteRewardMultiplier": 3.0,
-  "levelXpBase": 60,
+  "levelXpBase": 50,
   "levelXpStep": 22,
   "collectRadius": 0.9,
   "magnetRadius": 3.0,

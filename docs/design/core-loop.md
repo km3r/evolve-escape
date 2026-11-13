@@ -1,6 +1,6 @@
 # Core loop
 
-Status: Draft (direction decided 2026-11-03; numbers are proposals) · Owner: systems-designer · Last updated: 2026-11-06
+Status: Draft (direction decided 2026-11-03; numbers are proposals). **Prep break, shop fuse/feed and heal pickup lines: Proposed 2026-11-13** (Q-108 to Q-110) · Owner: systems-designer · Last updated: 2026-11-13
 
 ## Setting in one line
 You are escaped **test subjects** fighting your way out of a research facility: through Containment, the Overgrown Labs and the Core (names are placeholders). Mutations are serums and implants; weapons are stolen guns, lab tools, bio-weapons and tech.
@@ -17,6 +17,7 @@ You are escaped **test subjects** fighting your way out of a research facility: 
 
 ## Run outline (decided, Q-037)
 ```
+PREP BREAK  each player: implant pick, then serum pick (Q-110; progression.md §2.1)
 BIOME 1  Containment
   W1  W2  [CHOICE]  W3  MINI-BOSS WAVE  W4  [CHOICE]  W5  BIOME BOSS
 BIOME 2  Overgrown Labs   (same shape)
@@ -88,6 +89,7 @@ Step 1 in detail. Nothing below fires an effect, deals damage or gives credit:
 | Statuses and DoTs | gone with their enemies; no ticks |
 | **Event queue** (incl. carry-over from the per-tick budget) | **cleared**, logged in the proc log. Kills that already happened keep their credit and the `on-kill` effects resolved in their tick |
 | Summons | despawn; they return at the next wave start |
+| Heal pickups on the floor (Q-108) | vanish, no heal (only currency is pulled in) |
 | Dash, i-frames, aim grace, vent (incl. its warning), heat | end; dash ready, heat 0 (Overclocked) |
 | Revive channel | aborts, no charge spent (`combat-and-controls.md`) |
 
@@ -100,9 +102,14 @@ Then step 2 (pull-in). Rule for future effects: an effect that should pay out at
 - **Optional hard cap** in settings (off by default; proposal values 45 / 60 / 90 s). When it ends: pending picks carry over, open trades cancel, currency stays.
 - Then `trigger:on-wave-start` and the next wave.
 
+### The prep break (Proposed 2026-11-13, Q-110)
+- Opens once at run start, before slot 0. The same break screen with **only the picks panel**: the starting implant pick, then the starting serum pick (`progression.md` §2.1). No shop, sell or fuse (nobody has currency); the vote appears only if slot 0 is a choice point.
+- None of the wave-end steps run (no payouts, heals or `on-wave-end`). Ready, nudge, hard cap and carry-over work as in any break. Target ≤ 15 s.
+- Prices and reroll costs read wave 1 (the price wave is never below 1).
+
 ## Shop (decided: every wave + special shops)
 - Every player shops at once in their own panel, with their own wallet.
-- Actions: buy, sell, reroll (cost rises with each use), lock an offer, **fuse** two owned weapons.
+- Actions: buy, sell, reroll (cost rises with each use), lock an offer, **fuse** two owned weapons, **buy and fuse** a recipe partner card into a held weapon, **feed** a parent copy into its Evolved weapon (from the loadout or a card). Fuse and feed need no free slot (Q-109; `progression.md` §4.1–4.2).
 - **Special shops** have rare stock and cheaper fusions.
 - **Stock (Q-016):** weapons plus a moderate number of items, plain stat items and build-defining rule items.
 - Trading happens only at the **Exchange** (`coop.md`).
@@ -110,7 +117,7 @@ Then step 2 (pull-in). Rule for future effects: an effect that should pay out at
 ## Drops and progression inside a run (decided)
 - **XP:** every player gets each kill's XP, nothing to pick up. **XP and currency per kill scale by the run's player count** (Q-052), so each player still reaches ~20 levels and per-player income stays flat. Proposal: XP per kill ÷ spawnMult(n); currency per kill × n ÷ spawnMult(n) (spawnMult from `difficulty.md`).
 - **Currency drops as pickups**, per player (whoever touches it). Pickup range only pulls toward the nearest player (`coop.md`).
-- **Shared team pickups:** heals for everyone nearby; rerolls (each player gets a free reroll token, proposal). Revive charges are never dropped.
+- **Shared team pickups:** heals for everyone nearby (rare: ≈ 1.2% per kill, 20% per elite, max 2–4 per wave by player count; full rules `coop.md` "Heal pickups", Q-108); rerolls (each player gets a free reroll token, proposal). Revive charges are never dropped.
 - Level-ups alternate stat pick / mutation pick (`progression.md`).
 
 ## Player count (Q-053)
@@ -122,7 +129,7 @@ Then step 2 (pull-in). Rule for future effects: an effect that should pay out at
 
 ## Healing (decided: all four sources)
 1. **Stats:** HP regen and lifesteal.
-2. **Heal pickups:** occasional drops, more from elites.
+2. **Heal pickups:** rare drops, more from elites; shared by everyone up near the pickup; chance and amount are stats (`stat/heal-drop-chance`, `stat/heal-pickup-power`) for later items and picks (Q-108; `coop.md`).
 3. **Partial heal between waves:** 25% of max HP (proposal), step 4 of the wave-end order.
 4. **Support builds** heal teammates (`coop.md`).
 
@@ -135,7 +142,7 @@ Then step 2 (pull-in). Rule for future effects: an effect that should pay out at
 - **Wipe:** everyone out at the same time ends the run.
 
 ## Run economy levers (tuned by balance-analyst)
-Currency and XP per kill (and player-count scaling) · per wave type · shop price growth · reroll cost growth · sell-back ratio · fusion fee · high-tier fusion refund · revive charge price · branch reward sizes · partial-heal amount · soft-limit spawn ramp · fast-clear time bonus.
+Currency and XP per kill (and player-count scaling) · per wave type · shop price growth · reroll cost growth · sell-back ratio · fusion fee · Evolved level points and multipliers (replaces the high-tier fusion refund) · heal drop chance, amount and caps · starting free reroll tokens · revive charge price · branch reward sizes · partial-heal amount · soft-limit spawn ramp · fast-clear time bonus.
 
 ## Review notes
 
@@ -148,6 +155,8 @@ Currency and XP per kill (and player-count scaling) · per wave type · shop pri
 - Solo revive charge has no use; who pays for bought team charges; shared reroll pickups (Q-054).
 
 **Revision 2026-11-03:** resolved ~35 min budget (Q-050), break flow with queued picks, nudge and hard cap (Q-051), per-kill scaling (Q-052), locked player count and unplug pause (Q-053), solo second wind and split charge cost (Q-054), stand-on-marker revive (Q-055), wave-end order, "everyone exits", out players vs Hold/Escape, soft limit shrinks rewards, mini-boss fixed slot; still open: branch dominance check (balance), all numbers, permanent player leave mid-run (user question).
+
+**Revision 2026-11-13 (M3 playtest; Q-108 to Q-110):** prep break before W1 for the starting picks; shop actions gain buy-and-fuse and feed; heal pickups detailed and added to "What stops at wave end"; economy levers updated. Proposed.
 
 **Revision 2026-11-04 (M1 QA gaps G18, G19):** added the same-tick order (objective before wipe before hard limit; ties go to the players) and what stops at wave end (projectiles, deployables, DoTs, the event queue incl. carry-over are cleared with no effect; dash, vent and heat reset). Routine calls inside Q-011/Q-063, so no open question.
 

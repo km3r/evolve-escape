@@ -1,6 +1,6 @@
 # Biome: Containment (Biome 1)
 
-Status: Approved (user, 2026-11-07) · Owner: level-boss-designer · Last updated: 2026-11-07
+Status: Approved (user, 2026-11-07); **checkpoint revision Proposed 2026-11-13** (playtest C12 / F20) · Owner: level-boss-designer · Last updated: 2026-11-13
 
 Cell blocks and security checkpoints; the first biome of the run (`levels-and-bosses.md`). Units: 1 u = 1 m, frames at 60 fps. Arena coordinates are centred on (0, 0), x to the east, y to the north. **Spawn budgets, soft and hard limits, wave timings, pool weights, elite chances and per-type counts (targets, vents) are set by difficulty** in `docs/design/content/waves/m3-wave-types.md`; this spec owns the slots, branches, arenas and layouts (digest C4). Biome time budget: ~11.7 min (`difficulty.md`).
 
@@ -93,21 +93,33 @@ Three sockets cover every Hunt count: targets stagger, so at most 3 are alive at
 
 Pathing: the pockets north of W1, south of W2 and north of W3 each have a vent within ~6 u (V5, V2, V3), so they're never quiet. Corners are reachable from two vents and in Guard lines. Watch: Crawlers bunching on the railing's ends (flow-field test).
 
-### checkpoint (new, 41 × 26)
-Purpose: a security checkpoint. Hold zones with a bench on one side (cover against Sniper drones while you stand in the zone); a walled pocket in the SE hides the far vent.
+### checkpoint (41 × 26; revised 2026-11-13, Proposed)
+Purpose: a security checkpoint. Hold zones with a bench at the edge (cover against Sniper drones while you stand in the zone); a walled pocket in the SE hides the far vent.
 ```
-+---------------------V2--------------------------+   A, B = Hold zones: A (-9, 1), B (8, 4); 17.3 u apart
-|                                  ==bB==   V5*   |   bA = bench (-9, -3) 4x1, bB = bench (8, 8.5) 4x1 (cover)
-V1                                 ( B )           |   K  = pocket wall y = -5, x 8 to 20.5 (cover)
-|        ( A )                                     |   V1 (-20.5, 9), V2 (2, 13), V3 (-10, -13),
-|        ==bA==                                    |   V4 (20.5, -9.5) in the pocket, V5* (20.5, 6) lockdown-5 only
-|                              KKKKKKKKKKKKKKKKKKKK|
-|                              (mouth)        V4   |
-+-------------V3-----------------------------------+
+y=13 +-----------------V2------------------------+   A, B = Hold zones: A (-9, 1), B (8, 4); 17.3 u apart
+     |                           ==bB==          |   bA = bench (-14.5, -3) 4x1  (was -9, -3)
+     V1                                     V5*  |   bB = bench (8, 8.5) 4x1   (unchanged)
+     |          ( A )            ( B )           |   K  = pocket wall y = -5, x 11.5 to 20.5 (was x 8 to 20.5)
+     |                                           |   V1 (-20.5, 9), V2 (-3, 13) (was 2, 13), V3 (-10, -13),
+     |   ==bA==                                  |   V4 (20.5, -9.5) in the pocket, V5* (20.5, 6) lockdown-5 only
+     |                                KKKKKKKKKKK|   (data sockets sit 1 u inside the wall: V1 (-19.5, 9), etc.)
+     |                  start       (mouth)   V4 |
+y=-13+---------V3--------------------------------+
 ```
+**Why it changed (F20: "pillars were nice but sometimes made some vents very hard").** Three cover pieces sat on vent lines: bA stood 9 u straight north of V3 (its shadow covered zone A and the NW floor, ~11% of the arena) and shadowed V1 from the start; bB stood 7 u from V2 (its shadow covered the east floor between B and the pocket, ~9%); the long pocket wall made V4 a trek into the pocket for autos. The cover stays; only its placement against vents moves.
+
+**Cover-vs-vent rule (all arenas with shoot-objectives, `levels-and-bosses.md`):** a free-standing cover piece (long side ≤ 4 u) stands ≥ 2.5 × its long side from every live socket (4 u bench → ≥ 10 u; 2 u pillar → ≥ 5 u), and no cover sits on the line from a socket to a **hub** (arena centre r 4, each Hold zone, the player start). Longer walls (the pocket wall K) are layout walls: only the line-of-sight share test applies. After the change: bA is 10.1 u from V3 and 13.0 u from V1; bB is 11.5 u from V2 and 11.8 u from V5. Estimated shadows after the change (the property test confirms):
+
+| Vent | Shadowed by | Shadow area (est.) | Clear line of sight from |
+|---|---|---|---|
+| V1 | bA: a strip SSE of it toward V3 | ~5% | ~93%, every hub |
+| V2 | bB: a strip along the east wall, y 2–7 | ~4% | ~94%, every hub |
+| V3 | bA: a wedge into the NW corner | ~7% | ~92%, every hub (zone A now clear) |
+| V4 (far) | K, by design | ~50% | ~50%: the south-west half; aimed range (≤ 15 u) from the mouth area, auto range (≤ 11 u) from x ≥ 8.5 **outside** the pocket |
+| V5 | bB: a thin strip along the north wall | ~2% | ~97%, every hub |
 | Feature | Players | Enemies | Blocks aimed shots? | Changes between waves? |
 |---|---|---|---|---|
-| Benches bA, bB (cover) | break Sniper and Guard lines next to a zone | path around | yes | no |
+| Benches bA, bB (cover) | break Sniper and Guard lines at a zone's edge (bA at A's SW rim, bB north of B) | path around | yes | no |
 | Pocket wall K (cover) | hides V4 | path around | yes | no |
 | Hold zones A, B (`hold`) | see **Hold rule** below; radius by N (`m3-wave-types.md` multi-zone, 2.5–3.25 u) | target the zones (spawns aimed at zones) | — | Hold only |
 | Lockdown vents | shoot shut; aimed and auto weapons (auto at low priority). Live sets below | spawn until shut | — | Lockdown only |
@@ -128,9 +140,11 @@ V1                                 ( B )           |   K  = pocket wall y = -5, 
 | `lockdown-5` (W5 hardened) | 4: V1–V4 | 5: + V5 |
 V4 (the far vent) is live in every set. Lint: never more live vents than the layout has sockets.
 
-**The far vent (V4):** from the main floor it has clear line of sight only through the pocket mouth (x ≈ 8, y −5.5 to −13), **12.5–15 u away: aimed range** (Railgun 15). Autos (~11 u) need a **1.5–4 u walk into the pocket mouth**, past the wall's end where Guards have a crossfire. Verify in the greybox by measuring line of sight and distance from every main-floor cell (property test).
+**The far vent (V4)** (revised 2026-11-13): with K shortened to x 11.5–20.5, V4 has line of sight from the south-west half of the floor (every cell with y < 0.25 − 0.5x west of the mouth), including the start and zone A. It's **19–22 u from the start: aimed range after a ~4–7 u walk east** (Railgun 15). Autos (~11 u) need a **walk to the mouth** (x 8.5–11.5, y −6 to −12), not into the pocket; Guards there still have a crossfire. It stays the layout's "short walk past cover" vent (`levels-and-bosses.md` Lockdown rule).
 
-Pathing: the pocket (12.5 × 7.5) opens only to the west through a 7.5 u mouth: wide enough that it's not a chokepoint, and V4 sits inside it. After V4 is shut (Lockdown) the pocket corner is in Guard lines from the mouth; nothing in the pocket helps an objective, so camping it gains nothing. Hold zones A and B never touch the pocket.
+**Property test (build):** on a 0.5 u grid of walkable cells, for each live socket of `lockdown-4` and `lockdown-5`: clear line-of-sight share ≥ **75%** (far vent ≥ **40%**); every hub has line of sight to every non-far live vent; the far vent has ≥ 1 cell **outside the pocket** within 11 u with line of sight. Run it on Hold spawn points too (a Hold vent behind cover is fine, but log it).
+
+Pathing: the pocket (now 9 × 7.5) opens only to the west through a 7.5 u mouth: wide enough that it's not a chokepoint, and V4 sits inside it. After V4 is shut (Lockdown) the pocket corner is in Guard lines from the mouth; nothing in the pocket helps an objective, so camping it gains nothing. Hold zones A and B never touch the pocket (B's rim is ≥ 5.75 u from K). bA now leaves a 4 u lane to the west wall: no trap, both V1 and V3 reach it; its east end (x −12.5) sits 0.75–1 u off zone A's rim, so it's cover at the zone's SW edge.
 
 ### freight-dock (new, 41 × 24)
 Purpose: Escape. Quarantine gas pushes the team east to the freight lift.
@@ -181,7 +195,8 @@ Count-based objectives add things at 3P+ instead of only adding HP (Q-097); tota
 
 ## Expected failure modes
 - **Lockdown twice in a run** (C1 then C2 hardened): accepted for M3; the hardened version has a tougher mix and more elites. Revisit after the playtest.
-- **V4 too easy or impossible for autos:** depends on weapon ranges; the line-of-sight property test guards it.
+- **V4 too easy or impossible for autos:** depends on weapon ranges; the line-of-sight property test guards it. After the 2026-11-13 move, watch the opposite risk: if V4 now dies first in most runs, move K's end back to x 10 (one step at a time).
+- **Cover blocking vents** (F20): the cover-vs-vent rule and the property test guard it. Next playtest metric: time to break each vent and how often cover blocked the shot (debrief "Metrics").
 - **Escape stragglers:** a slow player on a 4P team gets gassed while three sit on the pad. Exited players keep firing to cover them; test that pursuers don't swarm the last player unfairly.
 - **Hold solo** alternates zones: the walk (~17 u, ~3 s) adds a little time; check in the bot sim. **Hold 3 + 1 split** at 4P: the lone player's zone sets the pace; a nudge to rebalance is the intended lesson.
 - **Hunt socket crowding** at 3P+: three targets on three sockets; if the team stands between sockets, the 10 u rule may hold a marker. Bot-sim check: no target waits more than 3 s.
@@ -217,6 +232,11 @@ The biome as data: the 8 slots with placeholder waves in cellblock-a, both choic
 ### 2026-11-06 qa-lead (M3 QA plan, `docs/qa/test-plans/m3-run-structure.md`)
 - **G11:** Choice 2 Hunt names 2 bodies (elite Brute + elite Guard); with Q-097 (a) at 3P+ there's a third target. Proposal: drawn from the wave's `targetPool`.
 - Playtest steering (wave-types §7 asks): Run A votes Hunt + Escape, Run B votes Lockdown + Lockdown (hardened), so two solo runs see all six types (checklist in the plan).
+
+### 2026-11-13 level-boss-designer: checkpoint revised for playtest F20 (C12, user-approved direction) — **Proposed**
+- bA (−9, −3) → (−14.5, −3); V2 (2, 13) → (−3, 13) (data (2, 12) → (−3, 12)); pocket wall K x 8–20.5 → 11.5–20.5. Cover kept, sizes unchanged.
+- New cover-vs-vent rule (≥ 2.5 × long side from live sockets, never on a socket-to-hub line) and a line-of-sight property test.
+- Hold layout unchanged except V2's spawn point moving with the socket.
 
 ### 2026-11-06 level-boss-designer: revised for Q-092, Q-093, Q-096, Q-097, Q-098 and the digest
 - Changed: vent counts follow wave-types with live-vent sets per layout (V4 always live; +1 at 3P+); Hunt targets stagger, +1 at 3P+, drawn from `targetPool` (G11), 10 u socket rule; pad radius by N; vents use the 4 u rule (C9); gas kills drop nothing (C6); Hold = one meter per zone at `0.5 + 0.5 × k/A`, all must fill (with a timing table); failed fights lose only their reward and the Exchange still opens; boss hard limits noted in the slot table; door regions called sectors; open questions replaced by a Decisions section.

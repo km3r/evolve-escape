@@ -1,6 +1,6 @@
 # Levels and bosses
 
-Status: Draft (direction decided 2026-11-03) · Owner: level-boss-designer · Last updated: 2026-11-04
+Status: Draft (direction decided 2026-11-03); **playtest additions Proposed 2026-11-13** (cover vs vents, arena-changer variety, boss uptime rules, Lockdown AI summary) · Owner: level-boss-designer · Last updated: 2026-11-13
 
 ## Goal
 "A tad more complexity" than Brotato's single flat arena, while keeping the quick, readable feel of a wave arena. Arenas and bosses should create decisions, not just look different.
@@ -59,6 +59,13 @@ Let **F** = the play frame at max zoom-out (art sets the zoom and world size; `d
 - Destructible cover has HP and breaks under fire from either side.
 - Tech note: per-cell flags `walkable`, `blocksShots`, `hazard`; lobs ignore `blocksShots`.
 
+### Cover vs shoot-objectives (Proposed 2026-11-13, playtest F20)
+Cover is good (playtest: "pillars were nice"), but a cover piece close to a vent throws a wide shadow: the shadow's width grows with (distance to the shooter ÷ distance to the cover). The M3 checkpoint had a bench 9 u from a vent shadowing ~11% of the arena, including a Hold zone.
+- **Distance:** a free-standing cover piece (long side ≤ 4 u) stands ≥ **2.5 × its long side** from every socket that can be a shoot-objective (vents, Hunt sockets, terminals): 4 u bench → ≥ 10 u, 2 u pillar → ≥ 5 u. Longer walls are layout walls, judged by the share rule only.
+- **Hub lines:** no cover on the straight line from such a socket to a **hub** (arena centre r 4, each Hold zone, the player start).
+- **Share:** each live vent has clear line of sight from ≥ 75% of walkable cells; the layout's one "far" vent from ≥ 40%, and from ≥ 1 cell outside its pocket within auto range (11 u).
+- **Check:** a content property test on a 0.5 u grid for every Lockdown layout (and logged for Hold spawn points). Lobs, `area` and `strike` ignore cover, so the test uses straight shots.
+
 ### Hazards
 - **Hazards hurt enemies too** (with `enemies.md`). They deal **untyped damage and apply no element status** (proposal), so they don't feed reactions or the cascade queue.
 - Kill credit: a hazard a player triggered (shot gas tank) credits that player; passive hazard kills credit nobody (no on-kill procs).
@@ -71,6 +78,7 @@ Let **F** = the play frame at max zoom-out (art sets the zoom and world size; `d
 - Anything that changes the walkable map mid-fight (doors, moving walls, floods, live floors, broken cover) is a **dynamic obstacle in the flow field**. Walls and doors = impassable; hazard cells = high cost (enemies route around but cross if it's the only way, and take damage).
 - Each change is telegraphed ≥ 60 frames ahead; the field updates by the time it goes live (proposal: rebuild during the telegraph).
 - Enemies caught on a sealing cell are pushed to the nearest open side, never inside a wall.
+- **Vary the pattern, never the language** (Proposed 2026-11-13, F21: "door raising clear, could be more variable"). An arena changer varies *which* pieces change, *how many*, *when* (a random interval inside a range) and *in what order* (alternate, weighted deck, no immediate repeat), as named sets in data. The warning look, sound and duration stay the same for every pattern, so variety never costs readability. Each pattern is one more test row, so 3–4 patterns per changer.
 - **Unreachable enemies** (no path to any player) walk to their zone's vent and recycle there after 3 s, re-spawning in an occupied zone; budget is kept (proposal). This prevents door pile-ups and empty "safe zones".
 - **No safe corners:** every standable cell is reachable by a flow path from at least one vent and is in some ranged enemy's line. Each arena spec lists its corners and how they're covered.
 
@@ -98,6 +106,8 @@ Let **F** = the play frame at max zoom-out (art sets the zoom and world size; `d
 - Build checks, not walls: each boss names the weakness it checks and the route for builds that lack it.
 - Every boss gives aimed players a precise target and auto builds a job (adds, vents, area denial).
 - Arena changes follow the frame, hazard and pathing rules above.
+- **Fight length is tuned for humans, through uptime first** (Proposed 2026-11-13, F05 / F07: both bosses ran long for a human while bots were on target). Before cutting HP, check the boss's **damage uptime**: the share of the fight where it can take full damage. Levers, in order: (1) the dodge lesson pays out (a baited miss opens a vulnerable window); (2) gated bosses (shells, windows) keep the open share ≥ ~50% of each cycle; (3) dead time between cycles ≤ ~4 s; (4) the last ~10% of HP never costs another full cycle (a finale where the gate fails). HP is then set by difficulty against a human-strength baseline (C1).
+- **State reads from the body:** a gated boss's closed / open / closing state must be visible on the model by silhouette and motion, not only on the HUD bar (F22; first spec: `lockdown-ai.md` "Core state readability").
 
 ### Co-op mechanics when players are out
 - **Numbers scale by the run's player count N** (boss HP, adds, damage; Q-053). **Mechanic requirements adapt to active players A** (not out), so a mechanic is never impossible:
@@ -118,7 +128,7 @@ Let **F** = the play frame at max zoom-out (art sets the zoom and world size; `d
 ## Bosses (concepts; full specs go in `content/bosses/`)
 | Boss | Slot | Style | Core idea | Checks / route | Fewer active players |
 |---|---|---|---|---|---|
-| **Warden Unit** | B1 mini | pattern | Security mech: sweeping laser, turret deploys, dash-able charge. Teaches the dash. | dodging / turrets give autos a job | n/a (no co-op mechanic) |
+| **Warden Unit** | B1 mini | pattern | Security mech: sweeping laser, turret deploys, dash-able charge. Teaches the dash; a charge baited into a wall **Jams** it (punish window) | dodging / turrets give autos a job | n/a (no co-op mechanic) |
 | **Lockdown AI** | B1 boss | arena changer + co-op | One arena carved into zones by doors (below) | spread vs. aimed range | terminals needed = min(A, zones); sync window widens |
 | **The Brood** | B2 mini | co-op | Two linked mutants (ranged + melee) that pull apart; kill the second within a window of the first or it **enrages** (faster, not invulnerable) | split damage / burst | window 12 / 9 / 7 / 6 s at A = 1 / 2 / 3 / 4 (proposal) |
 | **Specimen Zero** | B2 boss | pattern + arena | Giant failed experiment; phase 2 floods the floor with acid, leaving islands; spits bullet patterns | mobility / lobs reach it from islands | ≥ 3 islands, each fits 2 players, gaps ≤ 1 dash |
@@ -138,9 +148,12 @@ No separate rooms. Force-field doors rise along a cross and carve **one arena in
 ```
 | Phase (HP) | Doors | Mechanic | Attacks (wind-up @60 fps · shape · counterplay) |
 |---|---|---|---|
-| 1 Teach (100–70%) | open | Corner terminals light in turn; damage a lit one to open the core for ~5 s | Turret deploy (45 f · ring marker · kill or avoid its arc) · Sweep laser (40 f · line · dash through) |
-| 2 Test (70–35%) | one line → 2 halves | min(A, 2) terminals on different sides, hit within the sync window, open the core | + Door seal (90 f · striped door line · pick your side) |
-| 3 Twist (35–0%) | cross → 4 quadrants; one door segment drops every ~10 s (60 f warning) | min(A, 4) terminals in different quadrants within the window | + Live floor in one quadrant (60 f · stripes that leave safe lanes · stand in a lane) · Purge ring (36 f · expanding ring · dash through) |
+| 1 Teach (100–70%) | open | Corner terminals light in turn; damage a lit one to open the core for ~7 s | Turret deploy (45 f · ring marker · kill or avoid its arc) · Sweep laser (40 f · line · dash through) |
+| 2 Test (70–35%) | one line → 2 halves; **horizontal and vertical alternate** at each reseal | min(A, 2) terminals on different sides, hit within the sync window, open the core (~8 s) | + Door seal (90 f · striped door line · read the split, pick your side) |
+| 3 Twist (35–10%) | cross → 4 quadrants; **door patterns** (single / pair / ring / hub) every 8–12 s (60 f warning) | min(A, 4) terminals in different quadrants within the window | + Live floor in one quadrant (60 f · stripes that leave safe lanes · stand in a lane) · Purge ring (36 f · expanding ring · dash through) |
+| Meltdown (10–0%) | all drop | the shell fails: the core stays open until it dies | Sweep · Purge ring every 5 s |
+
+*(2026-11-13, Proposed: windows 5/6 → 7/8 s, door variety and Meltdown; full rules in `content/bosses/lockdown-ai.md`.)*
 
 - **Sync window:** 3 s at A = 2, 4 s at A = 3–4 (proposal). Each failed sync widens it by 1 s (anti-stall). A = 1: any single terminal opens the core for a shorter window, and door segments drop more often so a solo player can rotate.
 - **Revive across doors:** when a player goes out, the door segment between their marker and the nearest active teammate opens (60 f warning) until the revive ends or 6 s pass.
@@ -162,6 +175,10 @@ No separate rooms. Force-field doors rise along a cross and carve **one arena in
 - Co-op boss mechanics (hold a switch, kill both close together) break when players are out; boss resist flags.
 - Mid-fight hazards (floods, live floors) must not cover telegraph decals; arena changers need dynamic obstacles in the flow field; decide whether height matters (cover vs lob).
 - **Revision 2026-11-03:** resolved mini-boss fixed slot after W3, one-frame rule for all arenas/objectives, Lockdown AI zones-in-one-arena and Escape shrink-to-exit, out-player fallbacks (min(A, n), widening windows, timer plates), hazard/telegraph/revive layer order, flow-field dynamic obstacles, height visual-only with `cover` + lobs, 11–12 min biome budget, boss resist flags; still open: F in world units (art), arena pool size, full boss specs, interactions registration, user confirmation that mechanics may adapt to active players while numbers use run count (Q-053).
+
+### 2026-11-13 level-boss-designer: M3 playtest (debrief F05, F07, F20, F21, F22; C1 / C11 / C12, user-approved) — **Proposed**
+- New: "Cover vs shoot-objectives" (distance, hub lines, line-of-sight share, property test); "Vary the pattern, never the language" for arena changers; boss rules on human-strength length via uptime first, and boss state read from the body.
+- Lockdown AI summary updated (windows, alternating phase-2 line, phase-3 door patterns, Meltdown). Specs: `content/biomes/containment.md` (checkpoint), `content/bosses/lockdown-ai.md`, `content/bosses/warden-unit.md`.
 
 ### 2026-11-03 systems-designer (M1 Issue 1, registration): align boss resist flags
 Three docs disagreed (`enemies.md`, here, `interactions.md` §5.8). §5.8 now holds one aligned table; please align "Boss resist flags" to it (level-boss-designer):

@@ -41,7 +41,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--budget-ms X] [--report <md>] | golden [--update] | economy [--run <id>] [--seeds N] [--players 1,4] [--set <registry.field>=a,b,c] [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--budget-ms X] [--report <md>] | golden [--update] | economy [--run <id>] [--seeds N] [--players 1,4] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|human-normal|novice [--god]] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
     return code;
 }
 
@@ -167,6 +167,9 @@ static int Economy(string[] args)
         if (Opt(args, "--first-seed") is string first) o = o with { FirstSeed = ulong.Parse(first, inv) };
         if (Opt(args, "--players") is string players) o = o with { Players = players.Split(',').Select(x => int.Parse(x, inv)).ToArray() };
         if (Array.IndexOf(args, "--no-god") >= 0) o = o with { God = false };
+        if (Opt(args, "--profile") is string profile) o = o with { Profile = Evolve.Core.Bots.BotProfile.ByName(profile), God = Array.IndexOf(args, "--god") >= 0 };
+        if (Opt(args, "--character") is string ch) o = o with { Character = ch };
+        o = o with { Console = args.Select((a, i) => (a, i)).Where(x => x.a == "--console" && x.i + 1 < args.Length).Select(x => args[x.i + 1]).ToArray() };
         if (Opt(args, "--set") is string set)
         {
             string[] kv = set.Split('=', 2);

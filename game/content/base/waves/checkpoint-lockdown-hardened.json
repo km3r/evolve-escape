@@ -1,7 +1,7 @@
 {
   "id": "wave/checkpoint-lockdown-hardened",
   "display": "Lockdown (hardened): Checkpoint",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 B (Special shop): layout lockdown-5, live V1-V4 (+ V5 at 3P+); hardened = tougher mix and elite chance x1.5.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 B (Special shop): layout lockdown-5, live V1-V4 (+ V5 at 3P+); hardened = tougher mix and elite chance x1.5. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 6.072 -> 5.06 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): ventHp 700 -> 450.",
   "type": "wave-type/lockdown",
   "params": {
     "sockets": [
@@ -32,7 +32,7 @@
       5,
       5
     ],
-    "ventHp": 700,
+    "ventHp": 450,
     "ventEnemy": "enemy/vent",
     "outputFloor": 0.4,
     "quietRadius": 4
@@ -81,7 +81,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 6.072,
+      "rate": 5.06,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [

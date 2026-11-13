@@ -1,7 +1,7 @@
 {
   "id": "wave/checkpoint-lockdown",
   "display": "Lockdown: Checkpoint",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 1 B (Extra money): layout lockdown-4, live V1 V2 V4 (+ V3 at 3P+); the far vent V4 is in every set.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 1 B (Extra money): layout lockdown-4, live V1 V2 V4 (+ V3 at 3P+); the far vent V4 is in every set. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 4.312 -> 3.59 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): ventHp 400 -> 260.",
   "type": "wave-type/lockdown",
   "params": {
     "sockets": [
@@ -28,7 +28,7 @@
       4,
       4
     ],
-    "ventHp": 400,
+    "ventHp": 260,
     "ventEnemy": "enemy/vent",
     "outputFloor": 0.4,
     "quietRadius": 4
@@ -69,7 +69,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 4.312,
+      "rate": 3.59,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [

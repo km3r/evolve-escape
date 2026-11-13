@@ -1,6 +1,6 @@
 # Interactions: tag registry, formula order, interaction matrix
 
-Status: Draft · Owner: systems-designer · Last updated: 2026-11-06
+Status: Draft. **§12 and the rows marked 2026-11-13: Proposed** (Q-108 to Q-110, debrief C3) · Owner: systems-designer · Last updated: 2026-11-13
 
 This is the control center for system interactions. Every mechanic, weapon, item, stat, status and enemy trait must be registered here before it counts as designed (CLAUDE.md, rule 4).
 
@@ -12,7 +12,7 @@ Effects refer to **tags**, never to specific item names. The list below is **clo
 | `mode:` | `auto` | weapon | Picks its own targets and fires without input | exactly 1 mode per weapon |
 | | `aimed` | weapon | Fires toward the right stick (or the cursor while fire is held, Q-056); falls back to auto at a penalty when idle (Q-005) | |
 | | `hybrid` | weapon (Evolved only) | From an auto + aimed recipe. Counts as **both** `mode:auto` and `mode:aimed` for mutations, at **half strength** for each (§5.3) | |
-| `family:` | `firearm`, `melee`, `bio`, `tech` | weapon | Weapon family; sets which family damage stat applies (`characters.md`). `melee` = the "melee & tools" family, **not** a range rule | 1; 2 only on Evolved (higher stat only, §2) |
+| `family:` | `firearm`, `melee`, `bio`, `tech` | weapon | Weapon family; sets which family damage stat applies (`characters.md`). `melee` = the "melee & tools" family, **not** a range rule (the range word on cards comes from `delivery:`, §12.4) | 1; 2 only on Evolved (higher stat only, §2) |
 | `delivery:` | `projectile` | weapon, effect | Spawns objects that travel (incl. harpoons, lobs) | 1; **2 on a base weapon only if both are real** (it travels *and* its damaging hit is a second shape, e.g. Cryo Grenade `projectile`+`area`), with a balance note in the spec. Evolved: §5.4 |
 | | `beam` | weapon, effect | Instant line or continuous ray | |
 | | `area` | weapon, effect | Hits everything in a shape (clouds, slams, pulses, bursts) | |
@@ -41,7 +41,7 @@ Effects refer to **tags**, never to specific item names. The list below is **clo
 | `mutation:` | `serum`, `implant` | mutation | Serum = unlimited; implant = takes a body slot | exactly 1 |
 | `slot:` | `head`, `arms`, `torso`, `legs` | implant | Implant body slot; one implant per slot | exactly 1 on implants |
 | `strain:` | `cryo`, `pyro`, `neural`, `myo`, `hive`, `cardio`, `toxin`, `volt` | mutation | Mutation **strain** (was "family"); set bonuses at 2 and 3 | exactly 1 |
-| `tier:` | `1`, `2`, `3`, `4`, `evolved` | weapon | Weapon tier; `evolved` = fusion result, never fuses again (no `fused` alias) | exactly 1 |
+| `tier:` | `1`, `2`, `3`, `4`, `evolved` | weapon | Weapon tier; `evolved` = fusion result (no `fused` alias). It is never a recipe parent; it rises E1 → E3 by feeding parent copies (2026-11-13, §12.3). The **Evolved level is a data field, not a tag** | exactly 1 |
 | `enemy:` | `elite`, `boss` | enemy | `boss` covers mini-bosses and biome bosses; carries resist flags (§5.8) | 0–1 |
 
 Removed: `fused` (use `tier:evolved`), the duplicate `melee` (now `family:melee` vs `delivery:strike`), `elemental:<x>` (now `element:`), `implant:<slot>` (now `slot:`), `family:<x>` for mutations (now `strain:`), `ally` (now `effect:support`), `dash` (now `trigger:on-dash`). `blade` is **not** a tag: recipe hints use real tags (e.g. "fuses with a `family:melee` `mode:aimed` weapon").
@@ -60,6 +60,11 @@ Removed: `fused` (use `tier:evolved`), the duplicate `melee` (now `family:melee`
 | **Effect cooldown** (M2) | effect field `cooldownFrames`, per owner per effect ID (per weapon where the spec says so) | Recursion/proc guard next to coefficient and depth (§3) |
 | **Offer fields** (M2) | mutation `exclusiveTo: character/<id>`; mutation `offerWeight`; item `unique`, item `rarity` (1–3; not a `tier:` tag, which is weapons only) | `economy-m2.md` §2, §6 |
 | `enemy:heavy` | in `game/content/base/registries/tags.json`, not in this table | TBD: register here (combat-designer's Brute ring) or remove from data |
+| **Character roles** (2026-11-13) | `roles` registry (`registries/roles.json`): `role/balanced`, `/tank`, `/support`, `/damage`, `/control`; character field `role` | Display word, blurb and accent colour live on the row. No filter reads roles (§12.4) |
+| **Shared pickups** (2026-11-13) | `progression.json` `healPickups` block, ID `pickup/heal` | Not a tag; no `trigger:` fires on pickup. Heals are not `effect:support` (§12.1) |
+| **Evolved level** (2026-11-13) | held-weapon fields *level* (E1–E3) and *feedPoints*; generic table `combat.json` `evolved` | Not a tag; mutations never filter on it (§12.3) |
+| **Card words** (2026-11-13) | tag value fields *display*, *blurb* (`family:` values), *reach* (`delivery:` values) in `tags.json` | Presentation text in the registry, not code (§12.4) |
+| **Pick restrictions** (2026-11-13) | pending-pick field *only* (`serum` \| `implant`); `progression.json` `startingPicks` | Starting picks (§12.2) |
 
 ## 2. Damage formula order
 Every damage instance resolves in this order, with no exceptions:
@@ -249,6 +254,8 @@ Balance check: low-damage triggers (Tesla arc, Cattle Prod, fallback shots) make
 | Reaction damage (M2: `stat/reaction-damage`) | additive pool, applied to reaction damage only (§4.2) | TBD (balance) |
 | Fusion fee (M2: `stat/fusion-fee`) | additive (items + special shop) | final fee ≥ 25% of base |
 | Chain reacts (M2: `stat/chain-can-react`) | flag (0/1), `set` | Volt-line 3 only |
+| Heal drop chance (2026-11-13: `stat/heal-drop-chance`) | additive %; read from the **kill-credit owner**; chance = base × (1 + stat) × player-count × difficulty | stat −100% / +300%; final chance ≤ 50% per death; per-wave and floor caps (§12.1) |
+| Heal pickup power (2026-11-13: `stat/heal-pickup-power`) | additive %; read from **each healed player** | stat −50% / +200%; one pickup heals ≤ 40% of max HP |
 
 ### 5.2 Character restriction rule
 A character that "can't use `family:X`" can't hold **any** weapon carrying `family:X`, including Evolved weapons with it as a second family. Such shop offers are greyed out, recipes with that result are blocked for that player, and Exchange passes are blocked (no auto-sell). Character rules read tags only, never names.
@@ -259,7 +266,7 @@ A character that "can't use `family:X`" can't hold **any** weapon carrying `fami
 ### 5.4 Tag budget for Evolved weapons
 Max 2 `family:`, 2 `element:`, 2 `delivery:`, 1 `mode:`, plus `effect:pierce` if the recipe grants it (proposal). Anything wider needs a balance-analyst sign-off in the recipe spec. `effect:status` (the lint marker for an explicit extra status, e.g. Cryoflare Beacon's mark) sits outside the budget (M2 clarification); no slice mutation filters on it. Slice budgets: `docs/design/content/evolved/` (Cryoflare Beacon is exactly at the limit).
 
-**Evolved power target** (M2, all recipes): per-wave eDPS ≈ **1.3–1.5× the stronger parent at T4**, in one slot, independent of parent tier (`economy-m2.md` §4). Napalm Lance's own lower bound is stricter (≥ 1.3× the pair per slot, `napalm-lance.md`).
+**Evolved power target** (M2, all recipes; **revised 2026-11-13, Q-109**): the authored weapon data is the **E3** reference, per-wave eDPS ≈ **1.3–1.5× the stronger parent at T4**, in one slot. Lower levels scale by the generic `combat.json` `evolved.tierDamage` (proposal E1 0.5, E2 0.73), so **E*n* ≈ 1.25–1.4× the stronger parent at T(*n*+1)** (`progression.md` §4.1). "Independent of parent tier" is retired. Napalm Lance's own lower bound is stricter (≥ 1.3× the pair per slot, `napalm-lance.md`); it holds at every level because the E curve mirrors the base tier curve (balance confirms at E1 as well as E3).
 
 **Dual-element parts** (M2): an Evolved weapon may split its two elements **by part** instead of alternating per hit (Shatter Baton: jabs Shock, slams Cryo; Cryoflare Beacon: flares Thermal, mines Cryo). Each hit still carries one element. A recipe may also restrict the fallback to one element (Napalm Lance: fallback Toxic only), so a self-reaction needs hand aim.
 
@@ -324,6 +331,8 @@ Replaces the old §5.8 (heavy slow −40% incl. attack speed, half duration; stu
 |---|---|
 | Currency drops | Per player; whoever touches it. Pickup range pulls a drop only toward the **nearest** player. End-of-wave pull-in splits evenly (`coop.md`) |
 | XP | Every player gets each kill's XP; XP per kill scales by run player count (Q-052) |
+| Heal pickups (2026-11-13) | Shared: whoever touches it, every up player within 5 u heals by their own max HP and power stat; drop chance from the killer's stat (§12.1) |
+| Starting picks, Evolved levels (2026-11-13) | Per player (§12.2, §12.3) |
 | Player out (0 HP) | Revive by standing on the marker with a team charge; otherwise back at wave end. Summons: 5 s grace then dormant; auras stop; applied DoT keeps ticking and crediting them |
 | `effect:support` buffs | Apply to all players in range; the same source type doesn't stack across players (strongest applies) |
 | Pack bonus | Counts allies in range (max 3); it's a self-buff, so the no-stack rule doesn't apply. Two pack effects of the same type on one player don't stack |
@@ -789,9 +798,110 @@ A **down** state, solo only, while a charge is left (Q-054, Q-061). **Numbers se
 | Commands | break command `vote` |
 | Tags | none |
 
+## 12. M3 playtest registry (Proposed, 2026-11-13)
+User decisions Q-108 (heal pickups), Q-109 (fusion rework), Q-110 (starting picks) and debrief C3 (card words). Specs: `coop.md` "Heal pickups", `progression.md` §2.1, §3.1a, §4.1–4.2, `characters.md` "Team roles". **No new §1 tags, no new `trigger:`.** Everything is a registry row, a data field or a break action (rule 9). *Italics* = data fields.
+
+### 12.1 Heal pickups (Q-108)
+| Topic | Rule |
+|---|---|
+| **Data** | `progression.json` *healPickups*: *id* `pickup/heal`, *chance* 0.012, *eliteChance* 0.2, *chanceMultiplier* [1.0, 0.81, 0.76, 0.73], *maxChance* 0.5, *maxPerWave* [2, 3, 3, 4], *maxOnFloor* 3, *healFraction* 0.15, *maxHealFraction* 0.4, *radius* 5, *collectRadius* 0.9 (proposals; ranges in `coop.md`) |
+| **Stats** | `stat/heal-drop-chance` (role *healDropChance*, percent, default 0, min −1, max 3), `stat/heal-pickup-power` (role *healPickupPower*, percent, default 0, min −0.5, max 2). No source in M3 |
+| **Roll** | Once per enemy death that drops currency (same path); `chance` or `eliteChance` × (1 + killer's drop stat) × *chanceMultiplier*[n] × difficulty, clamp *maxChance*; a dedicated drop RNG stream so spawn rolls don't shift |
+| **Recursion** | None possible: collecting fires no trigger, deals no damage and starts no cascade event. If an `on-pickup` trigger is ever added, its effects may never cause a drop in the same chain (no self-trigger, §3) |
+
+### 12.2 Starting picks (Q-110)
+| Topic | Rule |
+|---|---|
+| **Data** | `progression.json` *startingPicks*: `[{ "kind": "mutation", "only": "implant" }, { "kind": "mutation", "only": "serum" }]`, *startingFreeRerolls* 1, *freeRerollMax* 3 |
+| **Offer** | Pending pick at level 0 with *only*; the offer draws `serums + implants` (3) cards of that kind with the normal weights (lean, exclusive, weight, dead-offer filter) |
+| **Power rule** | Implant ≈ 2× a serum (`progression.md` §3.1a); level-scaled implant effects (*perLevel*) must reach the band at level 0 |
+
+### 12.3 Evolved levels and fusing from the shop (Q-109)
+| Topic | Rule |
+|---|---|
+| **Data** | `combat.json` *evolved*: *tierDamage* [0.5, 0.73, 1.0], *levelPoints* [4, 8, 16], *pointsByTier* [1, 2, 4, 8]; `shop.json` *evolvedSellTierOffset* 1 (replaces *evolvedSellTier*), *fusionRefundShare* retired |
+| **Formula** | The Evolved multiplier **replaces** the tier multiplier at §2 step 1 (base damage) for every damage source of the weapon: hybrid auto part, summons, deployables; DoT snapshots follow (§4.6). No new formula step |
+| **Not a tag** | The level never changes the weapon's tags, so it can't widen what mutations it catches (tag budget §5.4 unchanged) |
+| **Recursion** | None: feeding and fusing are break actions, not events |
+
+### 12.4 Card words: roles, families, reach (debrief C3)
+| Thing | Rule |
+|---|---|
+| **Role** | Registry row; Baseline = `role/balanced`, display "Balanced". "Any" retired. Roles are not tags: nothing filters on them |
+| **Family words** | `tags.json` `family:` values gain *display* and *blurb* for cards and Help: **Firearm**: "Guns: bullets, beams and grenades" · **Melee**: "Saws, prods and batons: hits up close" · **Bio**: "Sprays, flames and spores" · **Tech**: "Drones and devices: coils, mines and turrets". TBD (combat-designer, owns the family names): final wording |
+| **Reach word** | From `delivery:` tags, never from the family: a weapon with `delivery:strike` reads **Melee** (its main hit needs you close); every other delivery (`projectile`, `beam`, `area`, `summon`, `deployable`) reads **Ranged**. Data: `delivery:` values gain *reach* (`melee` \| `ranged`), so a new delivery is one field. Optional sub-word "short" when base *range* < 4.5 u (Tesla Coil, Incinerator 3.8; ui-ux decides). Evolved and hybrids: same rule over all their deliveries (Shatter Baton, Rot Grinder: Melee) |
+| **Same word twice** | Bone Saw is family Melee and reach Melee: the card shows it once (ui-ux layout) |
+
+### 12.5 Matrix rows (2026-11-13)
+| A | B | Interaction | Combine rule | Guard / cap | Status |
+|---|---|---|---|---|---|
+| heal pickup drop | kill credit | Killer's `stat/heal-drop-chance` scales the roll; no credit = 0 | multiplicative on base | ≤ 50% per death; per-wave and floor caps | Proposed |
+| heal pickup drop | run player count | *chanceMultiplier*; *maxPerWave* by n | multiplicative | [2, 3, 3, 4] per wave | Proposed |
+| heal pickup drop | difficulty | × chance and × *maxPerWave* (round, min 1) | multiplicative | — | TBD: difficulty registry (difficulty-designer) |
+| heal pickup drop | environment kills, objective targets, wave-end despawns, Hunt escapes | No roll | gate | — | Proposed |
+| heal pickup drop | soft-limit spawn ramp | More deaths, more rolls | — | *maxPerWave* | Proposed |
+| heal pickup | out, down (second wind), exited players | Can't collect; not healed | gate | — | Proposed |
+| heal pickup | everyone in radius at full HP | Not collected; stays | gate | floor cap 3 | Proposed |
+| heal pickup | `stat/pickup-range` | Scales the collect radius; no magnet drift | additive | screen-relative max | Proposed |
+| heal pickup | heal amount | Each recipient's own max HP × (1 + own `stat/heal-pickup-power`) | per formula | ≤ 40% max HP; no overheal | Proposed |
+| heal pickup | Support power, `effect:support` no-stack | Neither applies (not a player source) | — | — | Proposed |
+| heal pickup | `on-hurt`, lifesteal, Medic Specimen's currency pulse | None fire | — | — | Proposed |
+| heal pickup | overheal effects (Cardio 3 "heals overheal into shields") | TBD: counts as a heal for heal-triggered effects (proposal: yes) | — | 25% max HP shield cap | TBD (Cardio is post-slice) |
+| heal pickup | wave end | Vanishes, no effect | override | — | Proposed |
+| starting pick | mutation offer rules | Same weights and filters, one kind only | gate | ≥ 1 card or a mixed offer | Proposed |
+| starting pick | strain sets | Counts toward sets | threshold | watch W1 2-sets (balance) | Proposed |
+| free reroll token | reroll cost counter | Spent before currency on any pick or shop reroll; doesn't advance the counter | override | hold max 3 | Proposed |
+| `perLevel` implant effects | starting pick at level 0 | Must reach the implant band at level 0 | — | §3.1a | Proposed |
+| fusion | parent tiers | Points sum → start level, rest is progress; no refund | additive (points) | E3 | Proposed |
+| parent copy | its Evolved weapon | Feed: adds points (any tier) | additive (points) | E3; overflow lost, shown | Proposed |
+| Evolved level | damage | × *tierDamage*[E−1] at step 1, all parts | replaces tier ×  | — | Proposed |
+| Evolved level | tags, mutation filters | None | — | not a tag | Proposed |
+| shop weapon card | held recipe partner | Buy-fuse: price + fee, no slot; always confirms | — | both ≥ `fusionMinTier`; §5.2 ban on the result | Proposed |
+| shop weapon card | held Evolved below E3 | Buy-feed: free, no slot | — | full loadout + one free outcome = automatic, else chooser | Proposed |
+| Evolved weapon | another recipe | Never a parent | gate | — | Decided (Q-109) |
+| Evolved weapon | sell, Exchange pass | Sells as tier E+1; pass keeps level and points | — | pass fee from sell value | Proposed |
+| `stat/fusion-fee` (Recipe Scanner, special shop) | feeding | Fee only on the fuse; feeds are free | — | floor 25% | Proposed |
+| special-shop recipe card | held Evolved below E3 | May be a feed card | — | one recipe card per shop | Proposed |
+| role, family blurb, reach word | rules, filters | Display only | — | — | Proposed |
+
+### 12.6 Degenerate builds (2026-11-13)
+| Build | Why it's dangerous | Limit |
+|---|---|---|
+| Stall past the soft limit to farm heals | more deaths, more rolls | *maxPerWave* per wave; heals vanish at wave end |
+| Max `stat/heal-drop-chance` + 6 drones on a packed wave | heal on most kills | final chance ≤ 50%; *maxPerWave*; *maxOnFloor* 3 |
+| 4P stacking on every heal | one pickup heals 4 players | intended (proximity choice); 15% each, caps scale under linear |
+| Full-HP player body-blocks heals | griefing or accident | not collected while everyone in radius is full |
+| Buy-feed rush to E3 off cheap T1 copies | top tier early | 16 points (= two T4 parents); copies cost the same as tiering a base weapon |
+| Fuse two T4s for an instant E3 | old "1.3–1.5× T4" spike | same cost as any path; E3 is the old M2 target, not above it |
+| E3 Cryoflare Beacon (tag budget at the limit) | catches 2 families + 2 elements at full power | unchanged guards (§5.4, §10.4); level never adds tags |
+| Starting implant + serum of the lean strain + an exclusive | 2-set + exclusive implant in W1 | lean ×2, exclusive ×1.5 only; one free reroll; balance checks W1 power vs the human baseline |
+| Implant buff overshoot | implants dwarf stat picks | implant band ≤ +40%; balance-analyst measures every implant |
+
+### 12.7 New things data needs (summary for the build)
+| Kind | IDs |
+|---|---|
+| Stats | `stat/heal-drop-chance`, `stat/heal-pickup-power` (new stat roles) |
+| Registries | `roles` (`role/balanced`, `/tank`, `/support`, `/damage`, `/control`) |
+| Data blocks | `progression.json` *healPickups*, *startingPicks*, *startingFreeRerolls*, *freeRerollMax*; `combat.json` *evolved*; `shop.json` *evolvedSellTierOffset*; `tags.json` *display*/*blurb* on `family:` values, *reach* on `delivery:` values |
+| State | heal pickups on the floor; per-player free reroll tokens; held weapon *level* + *feedPoints*; pending pick *only*; prep-break phase |
+| Commands | `action/buy` *Target* `add` \| `merge`; new `action/buy-fuse`; `action/combine` also feeds |
+| Tags | none |
+
 ## Review notes
 
+**Revision 2026-11-13 (M3 playtest: Q-108 to Q-110, C3), systems-designer:** new §12 (heal pickups, starting picks, Evolved levels and shop fusion, card words), two new stats in §5.1, role/pickup/Evolved-level/card-word/pick-restriction rows in the "Not tags" table, `tier:evolved` definition and §5.4 power target revised, §5.9 co-op rows. No new tags or triggers. The 2026-11-13 combat-designer element note (C13) below is still to be answered.
+
 **Revision 2026-11-06 (Q-091 to Q-099 + M3 digest bookkeeping), systems-designer:** §11.9 rewritten: the soft limit only ramps spawns, nothing shrinks (Q-091; m(t) removed); a fail costs only the branch reward and a Hunt target's reward (Q-092); the Exchange still opens after a fail (Q-093); new fast-clear time bonus at step 2b, before the branch reward, seen by Lockbox (Q-099). Boss hard limits (Q-094), Hold `min(k, A)/A` + one meter per zone (Q-098), Hunt +1 at 3P+ (Q-097), anti-stall (Q-095), environment kills drop nothing (C6), sectors, summons-vs-doors note (C8), second-wind numbers and no pulse (C1). Still TBD: Lockdown AI limit, Escape seal-timer fail, time-bonus numbers and Escape/boss eligibility, gas vs dodge/DR.
+
+### 2026-11-13 combat-designer (M3 playtest C13 / F24, elements; approved by the user for build "with the owners' specs first")
+Full reasoning: `weapons.md` "Element identity: one verb each". Presentation (layered status shader, a shape, cue and name per reaction, glyph + verb on cards) needs no change here. These need your call, since they touch §4.2 / §4.4 / §4.9 rows and `statuses.json` / `reactions.json`:
+1. **Chill `slowPerStack` 0.07 → 0.10** (§4.4 / §4.9 range 0.06–0.08 → 0.08–0.12). −7% isn't visible; 4 stacks in the lockout = −40%, floor and boss cap unchanged.
+2. **Jolt chain `jumps` 1 → 2, `damageShare` 0.4 → 0.3** (both inside the §4.9 ranges, 1–2 and 0.3–0.5). Two arcs read as "chain"; +14% for shock weapons in packs, 0 on lone targets.
+3. **Corrode gains `vulnerabilityPerStack` 0.03** (5 stacks = +15%, vulnerability pool, cap +60%), keeping shred and DoT. A **rule change**: an element status joins the vulnerability pool next to mark and Brittle (§4.5, §5.5). Why: armor is rare in the slice (Brute 5, armored elites), so corrode does almost nothing visible; "Weaken" works on every enemy and on bosses, and is a co-op verb.
+4. **Thermal shock `damageFraction` 0.5 → 1.0** (§4.9 range 0.3–0.6 → 0.8–1.2). Its armor break is invisible on 0-armor enemies.
+5. **Reaction damage floor** (§4.2 formula): base = max(the triggering hit after step 4, `reactionBaseFloor` **10** × the triggering slot's tier damage), then the reaction-damage pool and steps 6–8 as now. Fast or zone triggers (Incinerator 2.7, Acid 2.7, Spore tick 4.5, Tesla 6) make reactions of 2–12 damage today. Suggested home: a top-level `reactionBaseFloor` in `reactions.json`. Balance should check the Spore + Incinerator Combust loop (§8) with the per-victim blast cap.
+6. Optional: `elements.json` rows gain `verb` (Burn / Freeze / Chain / Weaken) and `blurb` (one player line) for cards and Help. Presentation fields, like `color` and `glyph`.
+Also, `presentation/help.json` says "Reactions across players come in a later build", but the sim already reacts on any owner's status (`World.TryReact` ignores the stack owner, matching §4.1). The Help line should be corrected (main session, with ui-ux).
 
 ### 2026-11-06 qa-lead (M3 QA plan, `docs/qa/test-plans/m3-run-structure.md`)
 - **G01 (§11.10 "no charge spent on the objective tick"):** the build spends the charge at damage time (`World.Revive.cs` `OnPlayerOut`), before the objective check. [BUG-0006](../qa/bugs/BUG-0006-second-wind-charge-spent-on-winning-tick.md).

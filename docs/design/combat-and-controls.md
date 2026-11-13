@@ -1,6 +1,6 @@
 # Combat and controls
 
-Status: Draft · Owner: combat-designer · Last updated: 2026-11-04
+Status: Draft · Owner: combat-designer · Last updated: 2026-11-13
 
 **Units:** 1 world unit = 1 m. A character is ~0.8 units across (assumption). Timings are frames at 60 fps. Every number here is a proposal or `(tune in prototype)`. Final values go in data files (ADR-0003).
 
@@ -57,7 +57,7 @@ Each weapon is `mode:auto`, `mode:aimed` or `mode:hybrid` (fusion only). Players
 | **Aiming** | right stick past the deadzone (0.25 inner, per-player setting) | LMB held: aim at the cursor | full rate toward the aim direction, all unique effects |
 | **Grace** | stick returns to idle | LMB released | full rate in the last direction for **12 frames** `(tune)`, so flicking through center doesn't drop fire |
 | **Focus** | **RT held**, stick idle | (LMB held already locks to the cursor) | full rate in the **last aimed direction**, for as long as RT is held |
-| **Fallback** | stick idle past grace, RT not held | LMB not held | auto-fire at **−55% rate** (proposal; balance confirms) using auto targeting (nearest enemy in range); **charge, mark and similar effects don't trigger** (shots fire uncharged) |
+| **Fallback** | stick idle past grace, RT not held | LMB not held | auto-fire at **−55% rate** (proposal; balance confirms) using auto targeting (nearest enemy in range, then locked); fast weapons fire it as **paired volleys** (same average rate; next section); **charge, mark and similar effects don't trigger** (shots fire uncharged) |
 
 - **Pad option "trigger fires"** (per player, off by default): the stick only aims and RT fires. Releasing RT → grace → fallback. This is exactly the KBM model, for players who prefer it. States (G09):
   | RT | Stick | State |
@@ -77,8 +77,53 @@ Each weapon is `mode:auto`, `mode:aimed` or `mode:hybrid` (fusion only). Players
 
 Shot-count tests (TP-m1-12 to 15) count with the rescale.
 - **Parity:** pad "stick past deadzone" = KBM "LMB held". Pad RT focus has no KBM button because the cursor already stays where you leave it. Neither device gets extra damage. KBM gets precision, pads get aim assist.
-- **Owner-color aim line:** while aiming, a short line (≈2 units) in the player's color shows the direction. It's the main "where am I shooting" cue.
+- **Owner-color aim line:** while aiming by hand, a short line (≈2 units) in the player's color shows the direction. It's the main "where am I shooting" cue. It is **hidden on fallback**, where a lock bracket on the target takes over (next section).
 - **Watch** `(prototype)`: RT focus as a no-attention lane lock in corridors.
+
+### Fallback read, second pass (M3 C10 / F18; Proposed)
+M1 F01 was fixed with a target lock and a feet ring (742ac53); M3 F18 says it still isn't distinct (P1, pillar 2). Why the first pass didn't land:
+- **The shots are the same.** By hand and fallback differ only in rate and missing unique effects: same projectile look, and hit-stop and heavy shake fire for any `mode:aimed` hit ≥ 20 damage, fallback included.
+- **The one cue contradicts the fire.** On fallback the dimmed arrow still points the **last hand direction**, while shots go to the lock target.
+- **The feet ring is low contrast** next to the player ring and the heat arc.
+
+**Rule: by hand = a line from you; fallback = a bracket on them.** Every channel switches on the same frame (the sim's aim-state change).
+
+| Channel | By hand (Aiming, Grace, Focus) | Fallback |
+|---|---|---|
+| **Fire pattern** (sim) | steady cadence at full rate along the aim | **Paired volleys** on weapons with `fallback.volley` 2: two shots 6 f apart, then a longer gap. Same average rate (0.45×), but a different rhythm ("da-dat … da-dat"). Slow weapons (Railgun, Cryo Grenade) stay single: their read is the plain, uncharged shot |
+| **Aim line** | owner color, **2.2 u** long, α 0.75, starts 0.5 u from the centre. On entry it draws out 0 → full over **4 f**. Grace: α fades 0.75 → 0.35 over its 12 f. Focus: plus a 0.5 u crossbar at the tip ("held") | **hidden** (retracts over 6 f). Exception (G09): "trigger fires" with the stick past the deadzone shows the dim line, α 0.3 |
+| **Target marker** | none (aim assist bends shots and draws nothing) | **lock bracket** on each locked target: 4 corner ticks on the ground, owner color α 0.85, half-size = enemy radius + 0.35 u, arms 0.3 u, 0.07 u thick. It snaps in 1.6× → 1.0× over **8 f** on each new lock. Max **2 per player** (distinct targets, lowest slot first) |
+| **Feet** | entry flash: owner-color ring r 1.1 u, α 0.6 → 0 over 8 f | **AUTO ring**: dashed (8 dashes, 50% duty), r 0.9 u, white α 0.5, rotating 90°/s, fading in over 8 f. Replaces the pulsing solid ring |
+| **Shots** | as now. **Hit-stop and heavy-hit shake only on by-hand hits** | aimed-weapon shots: core 0.7× size, α ×0.6, owner trail ×0.5 length; beam and cone streaks ×0.6 width. No hit-stop, no heavy shake |
+| **Weapon glow** | readiness glow (ui-ux §4) | 0.08 (as built) |
+| **Audio** (audio-designer) | an "engage" cue on entry; full shot sound | an "auto" cue on entry; thinner shot sound |
+
+All presentation values are `(tune in prototype)` and live in presentation data, not the sim. **KBM:** the same (LMB held = by hand). **Accessibility (ui-ux):** a per-player "aim-state cues: full / reduced" setting; reduced keeps the line and ring and hides the brackets.
+
+**Fallback volley** (sim; data in `combat.json` + weapon data):
+| Rule | Value |
+|---|---|
+| Data | weapon `fallback.volley` (int 1–4; default `fallbackVolley` **1**) and `fallback.volleyGapTicks` (default `fallbackVolleyGapTicks` **6**). Slice: **Flare Pistol 2, Incinerator 2, Acid Sprayer 2**; Railgun and Cryo Grenade 1 |
+| Cadence | Fallback interval *I* = 60 ÷ (rate × (1 + attack speed) × 0.45). Shots land at 0, *g*, … (*n*−1)*g*; the next volley starts *n* × *I* after the first shot, so the cooldown after the last shot is *n*·*I* − (*n*−1)·*g*. **Average rate is exactly the fallback rate** |
+| Examples | Flare Pistol: *I* 66.7 f → a pair every 133 f. Incinerator / Acid Sprayer: *I* 13.3 f → two pulses 6 f apart every 26.7 f (a sputter) |
+| Too fast | if *g* ≥ *I* (high attack speed), it fires steady at *I*, with no volley |
+| Target | every shot uses the fallback lock (threat override included) |
+| Nothing to hit | a follow-up with no target ends the volley; the weapon stays ready (as today) |
+| State change | To by hand: the volley ends (an unfired follow-up is dropped), then the G08 rescale. To fallback: G08 rescale, then the next shot starts a fresh volley |
+| Scope | `mode:aimed` only. Autos and hybrid auto parts never volley |
+| Balance | rate-neutral on paper; balance-analyst confirms overkill loss on the aim bench (expect < 3%) |
+
+**Co-op:** 1P sees one line or bracket set. At 2–4P each player's line and brackets are in their own color (at most 8 brackets on screen); the white AUTO ring sits at that player's feet, so it is attributable. State cues cap at 1 voice per player.
+
+**Note for audio-designer** (greybox values in `presentation/feedback.json`; final sounds are yours):
+| Cue | Event | Greybox | Mix |
+|---|---|---|---|
+| `cue/aim-engage` | aim state → by hand | rising click, 700 → 1400 Hz, 70 ms | −8 dB, priority 75, 1 voice per player, min gap 15 f |
+| `cue/aim-auto` | aim state → fallback | falling servo, 900 → 450 Hz, 110 ms | −10 dB, priority 75, 1 voice per player, min gap 15 f |
+| `cue/shot-hand` | aimed weapon fired by hand | crisp, 1400 → 1000 Hz, 40 ms | −16 dB, priority 20, 1 voice per player, min gap 4 f, duckable |
+| `cue/shot-fallback` | aimed weapon fired on fallback | dull, 500 → 400 Hz, 40 ms (low-passed in final) | −22 dB, priority 15, 1 voice per player, min gap 4 f, duckable |
+
+Intent: you should be able to hear your own state flip with your eyes on the enemies. Keep the fallback shot clearly "smaller" than the by-hand shot; auto weapons stay silent as now (F09 busy mix).
 
 ### What aiming buys (decided: burst + unique effects, no weak points)
 Aimed weapons trade attention for **higher burst** and **unique effects** (pierce, charge, ricochet, knockback lane, pull, lob over cover, mark). Autos trade those for **safety and coverage**: they work while you dodge.
@@ -132,12 +177,14 @@ Shared by every enemy; values in data (`registries/combat.json` and attack data)
 Hit-stop is **presentation only**: the sim never pauses, so there's no gameplay or determinism effect.
 | Effect | Per event | Cap when 4 players stack |
 |---|---|---|
-| **Hit-stop** | **freezes only the hit entity's visuals**, 0–3 frames, only on heavy aimed hits (charge, Railgun) and reactions. Attacker, other players and the world keep moving | 1 per entity per 20 frames; at most 8 entities frozen at once (extras skip it) |
+| **Hit-stop** | **freezes only the hit entity's visuals**, 0–3 frames, only on heavy **by-hand** aimed hits (charge, Railgun; never fallback shots, M3 C10) and reactions. Attacker, other players and the world keep moving | 1 per entity per 20 frames; at most 8 entities frozen at once (extras skip it) |
 | **Screen shake** | trauma model (0–1, decays ~0.03 per frame); translation only, max offset 0.3 units at trauma 1 | player-caused trauma capped at 0.3 total; bosses and hazards may reach 1.0. Global slider 0–100% (Q-043) |
 | **Hit flash** | 2-frame emissive tint on the hit mesh | 1 per enemy per 6 frames |
 | **Full-screen flash** | never from player effects; boss phase change ≤6 frames at ≤30% opacity | flash-reduction setting halves or removes it |
 | **Recoil** | visual kick ≤0.1 units; never moves the aim | — |
 | **Damage numbers** | ui-ux owns the setting; combat asks for merging above 10 per second per player | — |
+| **Aim-state cues** (M3 C10) | aim line or lock brackets, AUTO ring, entry flash (8 f) | ≤ 2 brackets per player (8 on screen); entry flash at most once per 15 f per player |
+| **Reaction names** (M3 C13, `weapons.md`) | a name popup ("SHATTER") for 36 f | 1 per reaction type per 30 f within 4 u (repeats merge into "×N"); ≤ 4 on screen; setting on/off (ui-ux), default on |
 
 Feedback language (element looks and sounds, own-hit vs ally-hit cues) is shared with art-director and audio-designer.
 
@@ -180,6 +227,8 @@ Feedback language (element looks and sounds, own-hit vs ally-hit cues) is shared
 |---|---|
 | Is −55% fallback right, and does aiming beat idling at low skill? | **Aim bench:** 1 player, one Railgun-like aimed + one SMG-like auto, 60 s of Crawlers + Guards. Log hit efficiency stick vs idle for 5 testers of mixed skill |
 | Grace 12 frames, RT focus, "trigger fires" | same bench, with toggles |
+| **Is fallback now unmistakable?** (M3 C10) | **Observer test:** 2 people, one plays the aim bench (Flare Pistol + Incinerator), the other watches only the player's character and calls "hand" / "auto" at 20 random state flips. Then the player does it with eyes on the enemies (audio + periphery). Pass: ≥ 18/20 called within 30 f, both ways. A/B the old cues to confirm the gain |
+| Volley pattern vs plain rate | same bench, `fallback.volley` 1 vs 2 on the Flare Pistol; ask which reads as "auto", log eDPS (balance) |
 | Aim assist cones | bench with moving dummies; Off / Low / Default / High |
 | Revive 120/80 frames, damage pause | 2 pads, flat arena, 6 Guards shooting, a fake out marker |
 | Hard wall feel and max zoom | 4 pads (or bots) in a flat arena; art's zoom candidates |
@@ -191,6 +240,8 @@ Feedback language (element looks and sounds, own-hit vs ally-hit cues) is shared
 - Balance confirms −55% and hybrid half strength.
 
 ## Review notes
+
+**Revision 2026-11-13 (M3 playtest C10 / F18, approved for build):** new "Fallback read, second pass" section: by hand = owner aim line, fallback = lock bracket + dashed AUTO ring (the dim arrow pointed the wrong way); paired fallback volleys on fast aimed weapons (`fallback.volley`, rate-neutral); fallback shots drawn smaller, no hit-stop or heavy shake on fallback hits; aim-state and shot cues (note for audio-designer); observer test in the prototype plan. Feel budget gains aim-state cue and reaction-name rows (C13). For ui-ux-designer: the aim line, brackets and ring are at-character state cues in your §4 table; please fold them in or reply here.
 
 ### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
 - Revive on A breaks the thumb rule (Q-055). Proposed layout: LT dash · RT focus/fire · LB interact · RB reserved.

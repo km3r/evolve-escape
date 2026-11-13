@@ -1,6 +1,6 @@
 # Enemies
 
-Status: Draft · Owner: combat-designer · Last updated: 2026-11-04
+Status: Draft · Owner: combat-designer · Last updated: 2026-11-13
 
 Units and frames: `combat-and-controls.md`. Numbers are proposals `(tune)`; values go in data (ADR-0003).
 
@@ -68,6 +68,33 @@ Every non-contact attack has:
 | Splitter | splits on death | splits are harmless for their first 12 frames | — | contact | hit | yes | false |
 | Burrower | surface burst | 36 (crack decal) | circle, r 2 | area | hit | yes (proposal) | false |
 | Hive node | spawn batch | 30 (vent glow) | — | — | — | — | — |
+
+### Telegraph vs hit: three layers (M3 F19; Proposed, combat side)
+F19: "attack indicators and the attacks should be clearly visually distinct." In the M3 build the brightest moment of an attack is the **telegraph's** last-6-frame white flash; then the decal vanishes and the hit itself draws nothing (only Sentry and Sniper show a firing state). So the warning looks like the hit, and the hit looks like nothing. Combat rule: every telegraphed attack shows **three layers that never share a style**, switching on exact frames. Art-director owns the looks; these are the timings and the contract.
+
+| Layer | Frames | Shape and style (contract) |
+|---|---|---|
+| **Warning** (telegraph) | wind-up start → impact − 1 | **Flat on the ground**, the exact hit area. Edge at full strength from frame 0; fill ≤ 35% opacity grows toward the impact. **Last 6 f: the edge pulses white, the fill doesn't** (recommendation to art: today the whole shape flashes white, style guide §7). Never drawn on the impact frame |
+| **Hit** (active) | impact → impact + the attack's active frames (table below); one-tick hits show for 6 f | **Raised and solid** (0.3–1.0 u above the ground, α ≥ 0.85), white-hot core + hostile red, ≥ 2× the warning fill's brightness. It moves the way the attack does (a blade sweeping, a ring expanding, a body streaking). Same footprint as the warning, never bigger |
+| **Spent** | 8 f after the hit | the outline only, desaturated grey, α 0.4 → 0. Never filled, never hostile red: "it already happened" |
+| **Cancelled** (interrupt rule) | 6 f | break fade + fizzle cue (shared rule below); no hit layer |
+
+| Attack | Hit layer | Frames |
+|---|---|---|
+| Brute sweep | a solid blade arc sweeping across the 120° arc, edge to edge | 6 |
+| Lunger lunge | body streak + afterimage along the path | the dash: 5 u ÷ 25 u/s = 12 |
+| Bloater / explosive elite burst | shockwave ring, r 0 → 2.5 | 6 |
+| Slammer slam | shockwave ring r 0 → 3, plus dust | 6 |
+| Burrower burst | debris burst, r 0 → 2 | 6 |
+| Spitter lob | impact splash r 1.5, then the hostile pool (zone style) | 6 |
+| Sniper shot | thick hard beam (style guide §6) | 4 |
+| Guard burst, Sentry fan | muzzle flash per round; the bullets are the hit. Sentry's decal ends at the first volley (M1 C6) | 3 per round |
+| Bosses, mini-bosses, arena hazards | the same three layers (level-boss-designer applies it per pattern) | per spec |
+
+- **Audio** (note for audio-designer): the warning cue plays at wind-up start (built); add a separate **impact** cue at the hit frame (a short thud or crack, not the rising warning tone), priority just under the warning cue, max 4 voices.
+- **Sim contract:** one new event when a telegraph reaches its impact tick (landed) or is removed before it (cancelled), so the client and audio don't guess (build list).
+- **Co-op:** unchanged; every player sees every layer. Players' own hit VFX never use the raised white-hot + hostile red style.
+- Smallest test: 1 player, flat arena, a Brute + Lunger + Bloater on loop; ask "warning or hit?" on 20 paused frames (pass ≥ 19/20), then the dash-success log from "Open / TBD".
 
 ## Shared enemy rules (G14)
 These used to live only in content specs. They apply to every enemy unless a spec says otherwise; values are data (`(tune in prototype)`).
@@ -170,6 +197,8 @@ Each biome mixes a few archetypes with its own variants. Wave composition belong
 - Burst grace smallest test: 1 player with a Bone Saw, 40 Crawlers + 8 Bloaters, Combust kills; log bursts taken per mass-death event (pass ≤ 2).
 
 ## Review notes
+
+**Revision 2026-11-13 (M3 playtest F19 / C11, combat side):** new "Telegraph vs hit: three layers" section: warning (flat, edge-only white pulse in the last 6 f), hit (raised, solid, white-hot, per-attack active frames), spent (grey outline, 8 f), cancelled (as before); impact cue note for audio-designer; a landed/cancelled telegraph event for the sim. For art-director: this asks you to change style guide §7 "the last 6 frames flash white" to an edge-only pulse; the looks are yours.
 
 ### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
 - Telegraph floor: Ascension 2 (−15%) takes 24 frames to ~20. Proposed: Normal ≈30 frames, absolute floor 24 no modifier can break.

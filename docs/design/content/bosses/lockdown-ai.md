@@ -1,6 +1,6 @@
 # Boss: Lockdown AI
 
-Status: Approved (user, 2026-11-07) · Owner: level-boss-designer · Last updated: 2026-11-07
+Status: Approved (user, 2026-11-07); **revision Proposed 2026-11-13** (playtest F07, F21, F22; C1 / C11 / C12): door variety, longer windows, Meltdown, core-state readability · Owner: level-boss-designer · Last updated: 2026-11-13
 
 Biome 1 boss (slot after W5). Built from `levels-and-bosses.md` "Lockdown AI (redesign for one frame)". Units: 1 u = 1 m, frames at 60 fps. Numbers are ranges; data holds the values (ADR-0003). Damage tiers as in `warden-unit.md` (**light** 6–10, **medium** 12–18, **heavy** 20–30); combat-designer tunes the values. **Sector** = a door region of this arena (glossary); not a Hold zone, and not the `zone` damage kind.
 
@@ -23,7 +23,9 @@ The facility's security AI seals the block around you. Force-field doors carve *
  y=-13 +---------v---------+---------v---------+     8 segments in total; doors are 0.5 u thick
      x=-20                x=0                x=+20
 ```
-**Sectors** are fixed by geometry, not by which doors are up: phase 1 = one sector; phase 2 = north half / south half (split by y = 0); phase 3 = four quadrants. A body's sector is the side of the line its centre is on. A dropped segment never changes sector membership.
+**Sectors** are fixed by geometry, not by which doors are up: phase 1 = one sector; phase 2 = the two halves of **the line on screen** (horizontal: north / south by y = 0; vertical: west / east by x = 0; see Door variety); phase 3 = four quadrants. A body's sector is the side of the line its centre is on. A dropped segment never changes sector membership.
+
+**Segment IDs** (data): 0 W outer, 1 W inner, 2 E inner, 3 E outer, 4 N inner, 5 N outer, 6 S inner, 7 S outer. Horizontal line = 0–3, vertical line = 4–7.
 
 ### Door rules (ready to build)
 | Rule | Value |
@@ -39,6 +41,31 @@ The facility's security AI seals the block around you. Force-field doors carve *
 | Unreachable enemies | the shared recycle rule: no path to any player for 3 s → walk to their sector's vent and respawn from a vent in an occupied sector, budget kept (`levels-and-bosses.md`) |
 | Look (with art-director) | translucent force field, enemy hue, hard hazard-stripe base; must read as **a wall you can shoot through**, never as a floor hazard |
 
+### Door variety (Proposed 2026-11-13, F21: "door raising clear, could be more variable")
+What varies: **which** doors, **how many**, **when**, and **in what order**. What never varies: the drop language (flicker + descending hum, 60 f) and the rise language (stripes + edge glow, 60 f / 90 f, push-out). Players liked that the doors read clearly; only the pattern changes.
+
+**Phase 2: the line alternates.**
+| Rule | Value |
+|---|---|
+| First line | horizontal (north / south), as before: it's the teach |
+| Each reseal | the **other** orientation (`order: alternate`): horizontal ↔ vertical (west / east, segments 4–7). Data option `random` (seeded, never the same orientation 3 times running) |
+| Sectors and sync | follow the line on screen. The switch happens on the tick the new line's 90 f Door seal warning starts; a cycle's terminals light on that same tick, so the stripes show where to stand |
+| Regroup | after each window: the line drops (60 f), stays down **3 s** (was 6), then the other line's seal warning |
+| Revive markers, push-out, tie rules | as Door rules; the vertical line's tie side is west (solo with no lit terminal) |
+
+**Phase 3: door patterns.** One pattern at a time; the next starts a random **8–12 s** (A = 1: **5–7 s**) after the last pattern's segments are all back up. Never the same pattern twice in a row. Seeded from the encounter RNG.
+| Pattern | Drops (one set picked at random) | Down | Weight | What it does |
+|---|---|---|---|---|
+| `single` | any 1 segment | 8 s | 3 | a gate between two quadrants (the M3 behaviour) |
+| `pair` | [0, 3] · [1, 2] · [4, 6] · [5, 7] | 7 s | 2 | two opposite gates: briefly two halves again, in either orientation |
+| `ring` | [0, 3, 5, 7] (every outer segment) | 5 s | 1 | the team can circle along the walls; a regroup beat |
+| `hub` | [1, 2, 4, 6] (every inner segment) | 5 s | 1 | every quadrant meets at the core: stacked teams and melee reach it and each other |
+
+- Every segment of a pattern warns and drops together, and rises together (one flow-field rebuild per change, inside the 60 f warning).
+- The Live floor still picks the busiest quadrant; a pattern can be the way out of it.
+- Revive drops (M5) are separate events and may overlap a pattern; a segment held down by either stays down.
+- Test matrix: 4 patterns × A = 1–4; push-out and the flow rebuild are the same code for any set, so the tests loop over every set.
+
 ### Terminal rules
 | Rule | Value |
 |---|---|
@@ -52,12 +79,27 @@ The facility's security AI seals the block around you. Force-field doors carve *
 ### Core rules
 | Rule | Value |
 |---|---|
-| Body | solid, r 1.8, at (0, 0); hittable from every sector. The boss HP bar (with phase ticks at 70% and 35%) is the core's HP |
+| Body | solid, r 1.8, at (0, 0); hittable from every sector. The boss HP bar (with phase ticks at 70%, 35% and 10%) is the core's HP |
 | **Closed** (default) | the shell **absorbs shots like cover**: no hit event, so no damage, statuses or procs (a spark and a "clang"). Statuses already on it keep their timers but deal 0 damage while closed. Autos never target the closed core |
 | **Open** (the window) | a normal `enemy:boss`: takes damage, statuses and procs. **High-priority** auto target for weapons in range. Shell retracts with a bright emissive core and a rising alarm; the last 60 f tick down (warning ticks, flicker) |
-| Window length | phase 1: **5 s**; phases 2–3, synced (A ≥ 2): **6 s**; phases 2–3, A = 1: **5 s** (ranges 4–7 s). Fixed by A on the tick it opens (qa G08) |
-| Thresholds | HP clamps at 70% and 35% (overflow lost); the shell closes at once and the breather starts |
+| Window length | phase 1: **7 s** (was 5); phases 2–3, synced (A ≥ 2): **8 s** (was 6); phases 2–3, A = 1: **7 s** (was 5) (ranges 5–9 s). Fixed by A on the tick it opens (qa G08). Proposed 2026-11-13 (F07): the window is the fight's uptime, so it's the structural lever |
+| Thresholds | HP clamps at 70%, 35% and 10% (overflow lost); the shell closes at once and the breather starts |
+| **Meltdown** (10–0%, Proposed 2026-11-13) | after the 10% breather the shell **blows open for good**: no terminals, every door segment drops (60 f warning), the core takes damage until it dies. See Phases |
 | Hazards | the core takes no hazard damage; it emits the Sweep laser and Purge ring |
+
+### Core state readability (Proposed 2026-11-13, F22: "core sealed mechanic needs some visual indication")
+For art-director (C11), with ui-ux (boss bar) and audio. The greybox shows only the bar and a HUD line; with real models the core itself must say its state. Readable from anywhere in the 40 × 26 arena in **< 0.5 s** with four players' VFX on screen; **sealed vs open differ in silhouette and motion**, not only hue (colourblind rule).
+
+| State | Players must read | Must be visible (shape / motion) | Audio |
+|---|---|---|---|
+| **Sealed** | "my shots do nothing here" | closed armour shutters over a dark, matte core (no emissive); every shot sparks and **visibly deflects** off the shell, with no damage numbers; boss bar greyed with a lock mark | metallic "clang" per hit (rate-limited) |
+| **Sync progress** | "how many more terminals" | **lock pips** on the shell, one per `needed` (1–4), each lights when a terminal arms; a floor conduit from each armed terminal to the core pulses toward it. A pip disappears when the anti-stall drops the need | one click per pip, a chord when the last one lights |
+| **Open** | "hit it now" | shutters retract within ~20 f; bright emissive core and a rising light column (the silhouette grows taller); bar un-greys | rising alarm |
+| **Closing** | "last second" | the last 60 f: shutters creep back, core flickers, ticks on the bar | warning ticks |
+| **Meltdown** | "open for good, finish it" | shutters blown off (gone), cracked core, red strobe on the floor around it | alarm loop |
+
+- Damage stages on the core model at 70 / 35 / 10% (pairs with F06's "damage stages on eventual models").
+- The open core must never look like a terminal (lit terminals = ring glow at floor height; the open core = vertical light column), and a sealed core must never look like cover players can hide behind (it is, for shots, but nothing should invite standing behind it).
 
 ### Sync rules (phases 2–3)
 - A cycle lights **every terminal**. The **first** terminal armed starts the **sync window**. The core opens when **`needed`** terminals in **different sectors** are armed before the window ends.
@@ -69,23 +111,27 @@ The facility's security AI seals the block around you. Force-field doors carve *
 - Out players never count; a downed body near a terminal does nothing.
 
 ## Phases
-Breather between phases: **120 f**, shell closed, no new adds, alive adds act. Cue: alarm sting, lighting change (white → amber → red), AI voice line. The door line for the next phase rises **inside the breather** with a 90 f striped warning, so players pick their side.
+Breather between phases: **120 f**, shell closed, no new adds, alive adds act. Cue: alarm sting, lighting change (white → amber → red), AI voice line. The door line for the next phase rises **inside the breather** with a 90 f striped warning, so players pick their side (into Meltdown, every segment drops instead).
 
 | Phase | HP | Doors | Teaches | Tests | Twist | Transition cue |
 |---|---|---|---|---|---|---|
 | **Intro** (~8 s) | — | open | — | — | — | "Subjects detected. Initiating lockdown." Core rises; HP bar fills |
 | **1 Teach** | 100–70% | open | one terminal lit at a time, clockwise from the one farthest from the team; arm it → core opens 5 s | Sweep laser, Turret deploy | — | "Containment breach. Sealing sector." |
-| **2 Test** | 70–35% | horizontal line (2 sectors) | split across the line (or reach across it) | sync min(A, 2); the line drops after each window and reseals: **pick your side** | Door seal | "Sector sealed. Quadrant protocol." |
-| **3 Twist** | 35–0% | full cross (4 sectors); one segment drops at a time | sync min(A, 4); rotate through dropped segments | Live floor in your quadrant; Purge ring after each window | the arena rearranges every ~10 s | core cracks, lights die, "Purge." |
+| **2 Test** | 70–35% | one line (2 sectors), **horizontal then vertical, alternating** | split across the line (or reach across it) | sync min(A, 2); the line drops after each window and the **other** line seals: **read the split, pick your side** | Door seal | "Sector sealed. Quadrant protocol." |
+| **3 Twist** | 35–10% | full cross (4 sectors); **door patterns** (single, pair, ring, hub) | sync min(A, 4); rotate through dropped segments | Live floor in your quadrant; Purge ring after each window | the arena rearranges every 8–12 s | core cracks, lights die, "Purge." |
+| **Meltdown** (Proposed) | 10–0% | every segment drops | — | the core is open for good: damage race through Sweeps and Purge rings | the shell fails | shutters blow off, red strobe, "Core integrity critical." |
 
-**Cycle per phase (proposal; timers in data):**
+**Cycle per phase (proposal; timers in data; revised 2026-11-13):**
 | Phase | Cycle |
 |---|---|
-| 1 | LIGHT one → armed → OPEN 5 s → CLOSE → relight after 3 s |
-| 2 | line up → LIGHT all → sync → OPEN 6 s → CLOSE → **line drops for 6 s** (regroup) → **Door seal** (90 f) → LIGHT all … |
-| 3 | LIGHT all → sync → OPEN 6 s → CLOSE → **Purge ring** → relight after 3 s. Independently: a **segment drop** every ~10 s (A = 1: ~6 s), each down for 8 s, at most 2 down at once |
+| 1 | LIGHT one → armed → OPEN **7 s** → CLOSE → relight after **2 s** (was 3) |
+| 2 | line up → LIGHT all → sync → OPEN **8 s** → CLOSE → the line drops (60 f), down **3 s** → the **other** line's Door seal (90 f); **terminals light as the warning starts** → sync … (was: down 6 s, light after the seal rose +1 s; ~9.5 s → ~4 s of dead time) |
+| 3 | LIGHT all → sync → OPEN **8 s** → CLOSE → **Purge ring** → relight after **2 s**. Independently: a **door pattern** every 8–12 s (A = 1: 5–7 s), one at a time |
+| Meltdown | 120 f breather → every segment drops (60 f) → shell open until the core dies; Sweep every 6 s, Purge ring every 5 s; no Live floor, no new deploys; adds keep coming |
 
-Target length: **100–150 s** of fight (target ~117 s + ~8 s intro ≈ the 125 s `difficulty.md` budget), about 2 / 3 / 3 windows per phase.
+Failed-sync relight: **1.5 s** (was 2).
+
+Target length: **100–150 s** of fight (target ~117 s + ~8 s intro ≈ the 125 s `difficulty.md` budget), about **2 / 2 / 2 windows** per phase, then Meltdown (~5–10 s). **Effect at the same HP (estimate):** the core is open ~50% of each cycle instead of ~35%, so a fight is ~25–30% shorter; the playtest's human (half the HP in 240 s) would get to ~70% in 240 s before any HP change, plus the 10% Meltdown sprint. Structure alone doesn't close the gap: the rest is HP, retuned by difficulty-designer against a human-strength baseline (C1; review note in `difficulty.md`).
 
 ## Limits (decided, Q-094; values in data)
 | Limit | Value | What happens |
@@ -106,8 +152,9 @@ All wind-ups ≥ 24 f at every difficulty (lint). Decals are top layer, enemy hu
 |---|---|---|---|---|---|
 | **Sweep laser** | 1–3 | **40 f** | sector-shaped decal from the core to the walls (r 24), 120°, centred on the target's bearing; start edge + arrow. Beam 0.6 u, rotates over 60 f, passes doors | dash **across** the beam (the Warden's lesson), or stand outside the 120° arc | core hum rising, a "scan" chirp when it rotates |
 | **Turret deploy** | 1–3 | **45 f** | ring markers r 1.2 in occupied sectors (≥ 4 u from players, ≥ 3 u from the core, not on door or terminal cells); pod impact inside | leave the ring; kill the Sentry while it rises (60 f), or avoid its fan arc | ceiling hatch clank, falling whistle |
-| **Door seal** | 2 | **90 f** | the whole horizontal line striped and glowing | **pick your side**; anyone on the line is pushed to the nearest side and takes a light hit | klaxon "whoop" ×3, servo grind |
-| **Segment drop / rise** | 3 | **60 f** each | the segment flickers (drop) / stripes (rise) | plan the rotation; don't stand in a gap when it rises | descending hum / rising hum |
+| **Door seal** | 2 | **90 f** | the whole line that is about to rise (horizontal or vertical, alternating) striped and glowing | **read the split, pick your side**; anyone on the line is pushed to the nearest side and takes a light hit | klaxon "whoop" ×3, servo grind |
+| **Door pattern drop / rise** | 3 | **60 f** each | every segment of the pattern flickers (drop) / stripes (rise) at once | plan the rotation; don't stand in a gap when it rises | descending hum / rising hum (one cue per pattern, not per segment) |
+| **Meltdown purge** | Meltdown | **36 f** | as Purge ring, every 5 s | as Purge ring | as Purge ring, alarm loop under it |
 | **Live floor** | 3 | **60 f** | one quadrant (the one with the most active players; ties random) striped: live stripes 2.5 u, safe lanes ≥ 2 u, ≥ 2 safe lanes, the terminal always on a safe lane. Live for 180 f | **stand in a lane**, or leave through a dropped segment. Hurts enemies too (lure adds onto it; those kills credit nobody and drop nothing, digest C6) | electrical buzz building, a breaker "clunk" when it goes live |
 | **Purge ring** | 3 | **36 f** | core flare + ring outline at the core; the ring (1 u thick) expands from r 2 to the walls at 12 u/s (~110 f), passes doors | **dash through it** (the Warden's lesson) | inhale "whoom", bass pulse on release |
 
@@ -120,7 +167,7 @@ All wind-ups ≥ 24 f at every difficulty (lint). Decals are top layer, enemy hu
 | Live floor | area | **zone** (entry, then every 30 f) | no | no | light per tick, untyped |
 | Purge ring | area | hit (one per player) | no | no | medium–heavy |
 
-**Scheduler rules:** one AI attack wind-up starts per 30 f at most; **Live floor and Purge ring never share active frames**; Sweep never fires during a Purge ring; ≥ 30 f from the end of one attack's active frames to the next wind-up. Sweep roughly every 6 s (P3: 8 s); deploy every ~20 s (P3: ~25 s); live floor every ~12 s.
+**Scheduler rules:** one AI attack wind-up starts per 30 f at most; **Live floor and Purge ring never share active frames**; Sweep never fires during a Purge ring; ≥ 30 f from the end of one attack's active frames to the next wind-up. Sweep roughly every 6 s (P3: 8 s; Meltdown: 6 s); deploy every ~20 s (P3: ~25 s; Meltdown: none); live floor every ~12 s in P3 only; Purge ring after each window (P3) or every 5 s (Meltdown).
 
 ## Adds
 From each quadrant's vent, **only vents in occupied sectors** (weighted by active players per sector), 30 f spawn marker, ≥ 8 u from players; if no vent qualifies the spawn waits. Budget, caps and timing: **TBD (difficulty)** (`docs/design/content/waves/m3-wave-types.md`).
@@ -140,9 +187,10 @@ The core follows `interactions.md` §5.8 (and §4.4) exactly. In this fight: it 
 
 | Mechanic | 2–4 active players | A = 1 |
 |---|---|---|
-| Terminal sync | `needed` terminals in different sectors within the window | any one terminal opens the core (5 s window) |
-| Door seal (P2) | split across the line | stay on either side; the AI's adds come from your side only |
-| Segment drops (P3) | every ~10 s | every ~6 s, so you can rotate away from the live floor |
+| Terminal sync | `needed` terminals in different sectors within the window | any one terminal opens the core (7 s window) |
+| Door seal (P2) | split across the line (orientation alternates) | stay on either side; the AI's adds come from your side only |
+| Door patterns (P3) | every 8–12 s | every 5–7 s, so you can rotate away from the live floor |
+| Meltdown | everyone converges on the core | the same |
 | Turret deploy | pods by A at deploy time (2 / 2 / 3 at A = 2 / 3 / 4), one per occupied sector first | 1 pod |
 | **Revive across doors** (**M5**, needs co-op revives; M3 ships without it) | when a player goes out (and the team has a charge), the segment(s) on the shortest path between their marker's sector and the nearest active teammate's sector drop (60 f warning) until the revive ends or 6 s pass, then rise (60 f warning, push) | — (second wind is automatic) |
 | Live floor quadrant | the most-occupied quadrant (anti-stack) | your quadrant |
@@ -155,21 +203,22 @@ Numbers use the run's player count N; mechanics use active players A.
 | | 1 | 2 | 3 | 4 | Basis |
 |---|---|---|---|---|---|
 | Core HP × | 1.0 | 1.7 | 2.3 | 2.9 | N (`difficulty.md`) |
-| Base core HP (1P, Normal) | 4,500–7,000 (~5,800) | | | | ~8 windows × ~5.3 s × ~140 single-target DPS per player at W5 (balance confirms) |
+| Base core HP (1P, Normal) | 4,500–7,000 (~5,800) | | | | ~8 windows × ~5.3 s × ~140 single-target DPS per player at W5 (balance confirms). **Retune after the 2026-11-13 structure change, against a human-strength baseline** (difficulty, C1) |
 | Pods per deploy | 1 | 2 | 2 | 3 | **A** at deploy time (was N), capped by Sentry `maxAlive` (2 / 3 / 3 / 4, by N) |
 | Add budget | TBD (difficulty) | | | | N |
 | `overrideDamage` | 60–100 | same | same | same | flat |
 | Terminals needed (P2 / P3) | 1 / 1 | 2 / 2 | 2 / 3 | 2 / 4 | max(1, min(A, sectors) − stallDrops) |
 | Sync window | — | 3 s | 4 s | 4 s | A; +1 s per failed sync (cap +4) |
-| Core window (P2–P3) | 5 s | 6 s | 6 s | 6 s | A |
-| Segment drop interval (P3) | ~6 s | ~10 s | ~10 s | ~10 s | A |
+| Core window (P1 / P2–P3) | 7 / 7 s | 7 / 8 s | 7 / 8 s | 7 / 8 s | A |
+| Door pattern interval (P3) | 5–7 s | 8–12 s | 8–12 s | 8–12 s | A |
+| Meltdown | from 10% HP | same | same | same | flat |
 | Soft / hard limit | 180 / 240 s | same | same | same | flat |
 | Wind-ups, shapes, attack cadence | same | same | same | same | learnable |
 
 ## Build checks
 | Build / team | Problem | Way through |
 |---|---|---|
-| All-auto team that stacks | can't arm terminals in other sectors | split at the 6 s regroup before the Door seal; rotate through dropped segments in P3; failed syncs widen the window and the anti-stall drops the need |
+| All-auto team that stacks | can't arm terminals in other sectors | split at the 3 s regroup before the Door seal; rotate through dropped segments in P3 (a `ring` or `hub` pattern opens everything for 5 s); failed syncs widen the window and the anti-stall drops the need |
 | Pure aimed | adds pile up in your sector | fallback fire still clears; arm two sectors' terminals from one door spot |
 | Low burst / DoT | damage only lands in windows; DoT doesn't arm terminals | more cycles (no enrage, hard limit at 240 s); DoT and chill applied in a window keep working inside it; hits from the same weapons arm terminals |
 | Melee | must reach the core | the core touches all four quadrants at the cross; melee reaches across doors |
@@ -181,6 +230,10 @@ Numbers use the run's player count N; mechanics use active players A.
 - **Everyone stacks in one sector;** only aimed builds can sync. Accepted as the build check; anti-stall guards it.
 - **Accidental early arm:** stray auto fire arms a terminal and starts a window before the team is ready. Auto range keeps this mostly in-sector; accepted (a fail widens the next window).
 - **Add pile-ups at doors:** handled by the unreachable recycle rule; test at 4P.
+- **Vertical line surprise** (P2): the first vertical reseal pushes players who stood on x = 0. The 90 f stripes show it; if the playtest shows it feels unfair, the first vertical seal gets 120 f.
+- **`ring` / `hub` make the sync trivial** for a stacked team: intended relief (5 s, weight 1 of 7); if bots show syncs cluster only in those windows, cut their weight.
+- **Meltdown too swingy:** at 4P a strong team may burn 10% in 2 s and never see it; fine. A weak team sits in Purge rings for 20+ s; if deaths spike there, stretch the purge to 7 s.
+- **Longer windows make strong teams skip phases** (overflow is lost at thresholds, so not by much); bot check: no phase ends in a single window at the human-strength baseline.
 - **Live floor + Purge ring too dense at 4P:** the scheduler forbids shared active frames; the 4P phase 3 squint test (art) must pass before Issue 15 ships.
 - **Push-out confusion** when a segment rises under a player. Playtest whether the nearest-side push feels fair; fall back to "segments never rise under a player" (delay the rise) if not.
 - **Stalls:** a team that keeps failing syncs or bots that never split. Guards: window widening, anti-stall need drop, the 240 s hard limit; bot runs at 1P and 4P must finish (Issue 15).
@@ -206,6 +259,8 @@ Grey-box 40 × 26 arena; the 8 door segments as flow-field toggles with push-out
 - **Boss withdraw at the hard limit** (shared with the Warden): the boss becomes untargetable on the limit tick, the wave fails, the boss reward is skipped.
 - **Revive door drop** (M5): going out (with a team charge) drops the segments between marker and nearest active teammate for ≤ 6 s.
 - Reused verbs from `warden-unit.md`: `verb/sweep-beam`, `verb/expanding-ring`, `verb/deploy`.
+- **Door patterns** (2026-11-13): named segment sets with weight and down time, one at a time, interval by A; phase-2 line orientation (alternate / random) and sectors that follow the line on screen. Data in the boss's params, no new verb.
+- **Meltdown** (2026-11-13): a final boss phase where the shell is permanently open and all doors drop; a timed Purge ring.
 
 ## Review notes
 
@@ -220,6 +275,11 @@ Grey-box 40 × 26 arena; the 8 door segments as flow-field toggles with push-out
 - **G07 push-out holes:** a solo body exactly on the line (the tie rule needs a teammate); a push target that's taken (terminal, body, live floor); a solo **down** body; a deployed Sentry; deployables on the segment (mines, Frost Treads patches). Proposal: solo tie → the side with the lit terminal, else north/west; push to the nearest free spot; down bodies and Sentries push like any body; deployables on the segment despawn with no burst; friendly `zone` patches stay. TP-M3-86, charter C1.
 - **G08 sync timing:** are terminals dark during an open window (no pre-arming)? Is the window length (by A) fixed when it opens? Does a threshold reset every terminal? Proposal: yes to all three. TP-M3-69, 81.
 - **G02:** the built solo second wind marks the player out during the down. If the plug-in counts "players not out", A = 0 and min(0, sectors) = 0 opens the core. The need must stay 1 during a solo down. TP-M3-88.
+
+### 2026-11-13 level-boss-designer: playtest revision (F07, F21, F22; C1 / C11 / C12) — **Proposed**
+- F21 door variety: phase 2 alternates horizontal / vertical lines (sectors follow the line on screen); phase 3 door patterns `single` / `pair` / `ring` / `hub` with a random 8–12 s interval (A = 1: 5–7 s). Same drop and rise language.
+- F07 length (structure, not HP): windows 5/6/5 → 7/8/7 s; relight 3 → 2 s; fail relight 2 → 1.5 s; phase-2 regroup 6 → 3 s with terminals lighting as the seal warning starts; new Meltdown at 10%. Estimated −25–30% fight length at the same HP; HP retune stays with difficulty (note in `difficulty.md`).
+- F22: core-state readability table for art (sealed / sync pips / open / closing / Meltdown).
 
 ### 2026-11-06 level-boss-designer: revised for Q-094, Q-095, Q-097
 - Changed: door regions renamed **sectors**; new Limits section (soft 180 s add ramp only, **hard 240 s → the AI withdraws, wave failed, biome ends without its boss reward, run continues**; slice ends "survived, boss not defeated"); anti-stall decided (`stallDrops`, reset rules); `needed = max(1, …)` (G02); turret pods follow A (Q-097); revive-across-doors moved to M5; terminals take no DoT (C9); summons vs doors deferred to combat-designer (C8); G07 push-out and G08 sync-timing proposals adopted; live-floor kills drop nothing (C6). Open questions replaced by a Decisions section.
