@@ -603,7 +603,10 @@ public partial class Main : Node3D
 
     private void UpdateMenu(double delta)
     {
-        _input.Poll(); // hotplug only: nobody joins in the menu
+        // Hotplug only: nobody joins in the menu. Without ManualJoin, Poll joined whoever pressed A / Enter here into the
+        // router, and select then skipped that device as "already joined" while its own state never had it (playtest 2026-11-13).
+        _input.ManualJoin = true;
+        _input.Poll();
         Ui.MenuAction action = _menu!.Update(delta, _input.Devices, _input.KeyboardSuppressed);
         if (action is Ui.MenuAction.Play or Ui.MenuAction.Playtest)
         {
@@ -942,6 +945,7 @@ public partial class Main : Node3D
             bool m3Ok = boards == 4 && results == 4;
             GD.Print($"{(m3Ok ? "PASS" : "FAIL")}  ui: vote board voted at {boards}/4 player counts; results screen built at {results}/4");
             var router = new SlotRouter();
+            router.TryJoin(Evolve.Core.Input.DeviceId.Pad(90)); // a stale router join (e.g. from the menu) must not block select
             var select = new Ui.SelectScreen(this, content, router);
             for (int i = 0; i < 4; i++) select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
             for (int i = 0; i < 4; i++) select.Script(i, "right A");

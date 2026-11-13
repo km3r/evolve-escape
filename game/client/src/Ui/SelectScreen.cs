@@ -42,6 +42,9 @@ public sealed class SelectScreen
         _content = content;
         _router = router;
         _router.CompactOnLeave = true;
+        // Select owns the router's slots while it is open: a slot nobody joined here (a stale join from an earlier screen)
+        // would make SlotOf(device) >= 0, so that device could never join.
+        if (_router.Phase == RouterPhase.Joining && _router.JoinedCount > 0) _router.EndRun();
         _state = new SelectState(content);
         _layer = new CanvasLayer { Layer = 4 };
         parent.AddChild(_layer);
@@ -251,7 +254,12 @@ public sealed class SelectScreen
         else mid = "waiting on " + string.Join(" ", Enumerable.Range(0, 4).Where(s => _state.IsJoined(s) && !_state.IsReady(s)).Select(s => $"P{s + 1}"));
         string[] fields = ["Main menu (hold A)", $"Difficulty ◀ {_state.Difficulty} ▶", "Ascension ◀ 0 ▶"];
         float setupW = fields.Sum(f => Ui.Width(f, 20) + 22) + 10;
-        float midMax = (_setupBy >= 0 ? 1242 - setupW : 1000) - x - 24;
+        // The run bar (right) yields its room to the countdown, which names the difficulty itself (Q-090). A fixed
+        // right edge cut "Starting on NORMAL in 3 · B cancels" to "Starting on NORMAL…" at 4P (playtest 2026-11-13).
+        string runBar = $"{_state.Difficulty} · Run setup";
+        bool showRunBar = _setupBy < 0 && !_state.Launching;
+        float right = _setupBy >= 0 ? 1242 - setupW : showRunBar ? 1242 - Ui.Width(runBar, 26) : 1242;
+        float midMax = right - x - 36;
         Ui.Text(c, new Vector2(x + 12, _state.Launching ? 26 : 30), mid, _state.Launching ? 30 : 26, Ui.Txt, _state.Launching ? Ui.Bold : null, midMax);
         if (_setupBy >= 0)
         {
@@ -278,8 +286,7 @@ public sealed class SelectScreen
         else
         {
             if (Banner != null) Ui.Text(c, new Vector2(38, 76), Banner, 22, Ui.Txt2, Ui.Bold, 1204);
-            float bw = Ui.Width($"{_state.Difficulty} · Run setup", 26);
-            Ui.Text(c, new Vector2(1242 - bw, 30), $"{_state.Difficulty} · Run setup", 26, Ui.Txt2);
+            if (showRunBar) Ui.Text(c, new Vector2(1242 - Ui.Width(runBar, 26), 30), runBar, 26, Ui.Txt2);
         }
     }
 
