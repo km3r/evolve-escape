@@ -29,6 +29,10 @@ public sealed partial class World
     private int OfferCount => SpecialShopOpen ? Math.Min(8, ShopRules.SpecialShop.Offers) : ShopRules.OffersPerBreak;
 
     /// <summary>The player's shop cards (null = bought, an empty card). Length = offers per break.</summary>
+    /// <summary>Tests: put a weapon card in a shop slot at its normal price.</summary>
+    internal void StockWeaponForTest(int slot, int index, string weaponId, int tier) =>
+        _shop[slot][index] = new ShopOffer(ShopOfferKind.Weapon, weaponId, tier, WeaponPrice(tier), false);
+
     public ReadOnlySpan<ShopOffer?> ShopOffers(int slot) => _shop[slot].AsSpan(0, Math.Min(_shop[slot].Length, OfferCount));
 
     /// <summary>A base price inflated to the current wave: <c>round(base × (1 + inflation × (w − 1)))</c>.</summary>
@@ -40,7 +44,9 @@ public sealed partial class World
     /// <summary>What selling the player's weapon at <paramref name="index"/> pays now.</summary>
     public int SellValue(int slot, int index) =>
         index >= 0 && index < _loadout[slot].Count
-            ? (int)MathF.Round(ShopRules.SellFraction * WeaponPrice(IsEvolved(_loadout[slot][index].Weapon) ? ShopRules.EvolvedSellTier : _loadout[slot][index].Tier))
+            ? (int)MathF.Round(ShopRules.SellFraction * WeaponPrice(IsEvolved(_loadout[slot][index].Weapon)
+                ? Math.Min(4, _loadout[slot][index].Tier + ShopRules.EvolvedSellTierOffset) // Q-109: an Evolved weapon sells by its level
+                : _loadout[slot][index].Tier))
             : 0;
 
     /// <summary>What the next shop reroll costs this break.</summary>
@@ -51,20 +57,28 @@ public sealed partial class World
         return Math.Max(r.Min, (int)MathF.Round(r.ShopFactor * baseCost * (1f + r.Step * _shopRerolls[slot])));
     }
 
-    internal ActionResult Buy(int slot, int index)
+    internal ActionResult Buy(int slot, int index, string? target = null)
     {
         if (index < 0 || index >= OfferCount || _shop[slot][index] is not ShopOffer o) return ActionResult.Fail("nothing to buy there");
+        int feed = -1;
         if (o.Kind == ShopOfferKind.Weapon)
         {
             if (WhyCannotHold(slot, o.Id) is string why) return ActionResult.Fail(why);
-            if (_loadout[slot].Count >= _weaponSlots[slot] && BuyCombinesInto(slot, index) < 0)
+            // Q-109: a parent copy feeds its held Evolved weapon: when asked, or with a full loadout and no twin to combine.
+            feed = FeedTargetFor(slot, _content.WeaponIndex(o.Id));
+            bool full = _loadout[slot].Count >= _weaponSlots[slot];
+            if (target == "feed" && feed < 0) return ActionResult.Fail("no Evolved weapon of yours takes this");
+            if (target != "feed" && (target == "add" || !full || BuyCombinesInto(slot, index) >= 0)) feed = -1;
+            if (target == "add" && full) return ActionResult.Fail("no free weapon slot (sell one first)");
+            if (full && feed < 0 && BuyCombinesInto(slot, index) < 0)
                 return ActionResult.Fail("no free weapon slot (sell one first)");
         }
         if (!TrySpend(slot, o.Price)) return ActionResult.Fail($"can't afford ({o.Price})");
         if (o.Kind == ShopOfferKind.Weapon)
         {
             int twin = BuyCombinesInto(slot, index);
-            if (twin >= 0)
+            if (feed >= 0) AddFeedPoints(slot, feed, FeedPoints(o.Tier));
+            else if (twin >= 0)
             {
                 // Full loadout + a twin held: the bought copy combines straight into it (QA plan G02; combining is free).
                 WeaponSlot ws = _loadout[slot][twin];

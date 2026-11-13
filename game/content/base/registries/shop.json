@@ -1,5 +1,5 @@
 {
-  "notes": "M2 Issue 8: shop stock and prices from docs/design/content/economy-m2.md §2-3 (Proposed). 4 cards per player per break, ~1 in 3 an item; weapon tier odds by wave; prices inflate 7% per wave; selling pays 40%. User direction (M1 playtest C10): the early shop always has at least one weapon (shops after waves 1-2; systems-designer to confirm the range).",
+  "notes": "M2 Issue 8: shop stock and prices from docs/design/content/economy-m2.md §2-3 (Proposed). 4 cards per player per break, ~1 in 3 an item; weapon tier odds by wave; prices inflate 7% per wave; selling pays 40%. User direction (M1 playtest C10): the early shop always has at least one weapon (shops after waves 1-2; systems-designer to confirm the range). Q-109 (2026-11-13): no fusion refund (high-tier parents give feed points); an Evolved weapon sells as a T(level+1) weapon.",
   "offersPerBreak": 4,
   "itemChance": 0.33,
   "weaponPrice": [
@@ -50,8 +50,6 @@
   ],
   "fusionFee": 40,
   "fusionMinTier": 2,
-  "fusionRefundShare": 0.5,
-  "evolvedSellTier": 3,
   "guaranteeWeaponThroughWave": 2,
   "specialShop": {
     "offers": 5,
@@ -60,5 +58,6 @@
     "fusionFeeDiscount": 0.4,
     "itemRarity3Mult": 2,
     "minItemRarity": 2
-  }
+  },
+  "evolvedSellTierOffset": 1
 }

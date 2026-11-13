@@ -562,9 +562,23 @@ public sealed record CombatRulesDef
     public float FallbackThreatRange { get; init; } = 2.75f;
     /// <summary>Per-hit damage by weapon tier T1–T4 (weapons.md shared tier curve); attack rate is flat across tiers.</summary>
     public float[] TierDamage { get; init; } = [1f, 1.5f, 2.2f, 3f];
+    /// <summary>Evolved levels E1–E3 (Q-109, progression.md §4.1).</summary>
+    public EvolvedRulesDef Evolved { get; init; } = new();
     /// <summary>Attacks marked <c>heavy</c> must recover at least this long (the punish window, G17).</summary>
     public int HeavyRecoveryMinFrames { get; init; } = 30;
     public string? Notes { get; init; }
+}
+
+/// <summary>
+/// Evolved levels (Q-109/Q-111 (a), progression.md §4.1): fusing two parents gives feed points by their tiers
+/// (<see cref="PointsByTier"/>, T1 = 1); feeding a parent copy adds its points. The level is how many of
+/// <see cref="LevelPoints"/> the points reach (at least 1); damage × <see cref="TierDamage"/> by level.
+/// </summary>
+public sealed record EvolvedRulesDef
+{
+    public float[] TierDamage { get; init; } = [0.5f, 0.73f, 1f];
+    public int[] LevelPoints { get; init; } = [4, 8, 16];
+    public int[] PointsByTier { get; init; } = [1, 2, 4, 8];
 }
 
 // ---------------------------------------------------------------- camera (M0 Issue 9)
@@ -1029,6 +1043,8 @@ public sealed record ShopRulesDef
     public float FusionRefundShare { get; init; } = 0.5f;
     /// <summary>Evolved weapons sell as this tier's price (they have no tier of their own).</summary>
     public int EvolvedSellTier { get; init; } = 3;
+    /// <summary>Q-109: an Evolved weapon sells as a base weapon at (its level + this) tier, capped at T4.</summary>
+    public int EvolvedSellTierOffset { get; init; } = 1;
     /// <summary>The Special shop branch reward's rules for one break (M3 Issue 10; branch-rewards.md §1.5).</summary>
     public SpecialShopDef SpecialShop { get; init; } = new();
     public string? Notes { get; init; }

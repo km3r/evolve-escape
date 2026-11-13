@@ -171,13 +171,16 @@ public sealed class ContentSet
     }
 
     private Dictionary<(string, string), RecipeDef> _recipes = [];
+    private Dictionary<string, RecipeDef> _recipeByResult = [];
 
     internal void SetRecipes(RecipeDef[] recipes)
     {
         RecipeList = recipes;
         _recipes = [];
+        _recipeByResult = [];
         foreach (RecipeDef r in recipes)
         {
+            _recipeByResult.TryAdd(r.Result, r);
             _recipes[(r.Parents[0], r.Parents[1])] = r;
             _recipes[(r.Parents[1], r.Parents[0])] = r;
         }
@@ -189,6 +192,9 @@ public sealed class ContentSet
 
     /// <summary>The recipe for two weapons (either order), or null.</summary>
     public RecipeDef? RecipeFor(string a, string b) => _recipes.GetValueOrDefault((a, b));
+
+    /// <summary>The recipe that makes an Evolved weapon (its parents can feed it, Q-109), or null.</summary>
+    public RecipeDef? RecipeByResult(string evolvedId) => _recipeByResult.GetValueOrDefault(evolvedId);
 
     private Dictionary<string, StrainDef> _strainByTag = [];
     private Dictionary<string, CompiledEffect[]> _setEffects = [];

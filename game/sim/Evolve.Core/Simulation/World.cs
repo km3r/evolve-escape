@@ -91,8 +91,10 @@ public struct WeaponSlot
     public float Cooldown;
     /// <summary>Direction of its last shot (the client points held weapons this way).</summary>
     public float AimX, AimY;
-    /// <summary>Weapon tier 1–4 (M2: shop stock, combine). Stat scaling per tier: Issue 10.</summary>
+    /// <summary>Weapon tier 1–4 (M2: shop stock, combine). Stat scaling per tier: Issue 10. Evolved weapons: the E-level 1–3.</summary>
     public int Tier;
+    /// <summary>Evolved weapons: feed points so far (Q-109); the level follows from them.</summary>
+    public int EvolvedPoints;
     /// <summary>
     /// The enemy an aimed weapon on fallback stays on until it dies or leaves range (M1 playtest C1); -1 = none. A
     /// threat inside <c>fallbackThreatRange</c> breaks the lock; aiming by hand clears it.
@@ -2893,6 +2895,7 @@ public sealed partial class World
             {
                 StateHash.Mix(ref h, ws.Weapon);
                 StateHash.Mix(ref h, ws.Tier);
+                StateHash.Mix(ref h, ws.EvolvedPoints);
                 StateHash.Mix(ref h, ws.LockTarget);
                 StateHash.Mix(ref h, ws.Cooldown);
                 StateHash.Mix(ref h, ws.PartCooldown);

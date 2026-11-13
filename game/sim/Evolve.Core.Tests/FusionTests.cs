@@ -42,14 +42,73 @@ public class FusionTests
         Assert.Contains("don't fuse", AtBreak(2, 2).Act(Fuse(0, 1)).Reason); // SMG + Railgun
     }
 
-    [Fact]
-    public void HighTierParents_RefundPartOfTheirExtraTiers()
+    [Theory] // Q-109 / Q-111 (a): points T1 1 · T2 2 · T3 4 · T4 8; E1/E2/E3 at 4/8/16; no refund
+    [InlineData(2, 2, 1, 4)]
+    [InlineData(3, 2, 1, 6)]
+    [InlineData(3, 3, 2, 8)]
+    [InlineData(4, 2, 2, 10)]
+    [InlineData(4, 4, 3, 16)]
+    public void TheParentsTiers_SetTheEvolvedLevel(int railTier, int teslaTier, int level, int points)
     {
-        RunSession s = AtBreak(4, 2);
-        int refund = s.World.FusionRefund(0, 1, 2), fee = s.World.FusionFee(0);
-        Assert.True(refund > 0);
+        RunSession s = AtBreak(railTier, teslaTier);
+        int fee = s.World.FusionFee(0);
         Assert.True(s.Act(Fuse(1, 2)).Ok);
-        Assert.Equal(500 - fee + refund, s.World.Currency(0));
+        WeaponSlot e = s.World.WeaponAt(0, 1);
+        Assert.Equal(level, e.Tier);
+        Assert.Equal(points, e.EvolvedPoints);
+        Assert.Equal(500 - fee, s.World.Currency(0));
+    }
+
+    [Fact]
+    public void FeedingAParentCopy_RaisesTheLevel_AndTheDamage()
+    {
+        RunSession s = AtBreak(2, 2);
+        Assert.True(s.Act(Fuse(1, 2)).Ok); // E1, 4 points
+        float e1 = s.World.TierDamage(0, 1);
+        Assert.True(s.Console("give weapon railgun 1 3").Ok); // 4 more points
+        Assert.True(s.Act(new BreakCommand(0, "action/combine", Index: 1)).Ok); // the Evolved weapon takes its parent
+        Assert.Equal(2, s.World.WeaponAt(0, 1).Tier);
+        Assert.Equal(8, s.World.WeaponAt(0, 1).EvolvedPoints);
+        Assert.Equal(2, s.World.WeaponCount(0));
+        Assert.True(s.World.TierDamage(0, 1) > e1);
+        Assert.Contains(s.World.Events.ToArray(), ev => ev.Type == SimEventType.Fed);
+    }
+
+    [Fact]
+    public void AShopCard_FusesIntoAHeldPartner_WithAFullLoadout()
+    {
+        RunSession s = AtBreak(2, 1);
+        s.Console("give weapon security-smg");
+        Assert.Equal(4, s.World.WeaponCount(0)); // full
+        s.World.StockWeaponForTest(0, 0, "weapon/tesla-coil", 2);
+        int price = s.World.ShopOffers(0)[0]!.Value.Price, fee = s.World.FusionFee(0);
+        Assert.False(s.Act(new BreakCommand(0, "action/buy-fuse", "2", 0)).Ok); // the held Tesla Coil isn't a railgun partner of itself
+        Assert.True(s.Act(new BreakCommand(0, "action/buy-fuse", "1", 0)).Ok); // railgun T2 + card Tesla Coil T2
+        Assert.Equal("weapon/coilgun", s.World.Content.WeaponList[s.World.WeaponAt(0, 1).Weapon].Id);
+        Assert.Equal(1, s.World.WeaponAt(0, 1).Tier);
+        Assert.Equal(500 - price - fee, s.World.Currency(0));
+        Assert.Null(s.World.ShopOffers(0)[0]);
+    }
+
+    [Fact]
+    public void BuyingAParent_WithAFullLoadout_FeedsTheEvolvedWeapon()
+    {
+        RunSession s = AtBreak(2, 2);
+        Assert.True(s.Act(Fuse(1, 2)).Ok); // [SMG, Coilgun E1]
+        s.Console("give weapon security-smg");
+        s.Console("give weapon flare-pistol");
+        Assert.Equal(4, s.World.WeaponCount(0)); // full: [SMG, Coilgun, SMG, Flare]
+        s.World.StockWeaponForTest(0, 0, "weapon/railgun", 2);
+        Assert.True(s.Act(new BreakCommand(0, "action/buy", Index: 0)).Ok);
+        Assert.Equal(6, s.World.WeaponAt(0, 1).EvolvedPoints);
+    }
+
+    [Fact]
+    public void AnEvolvedWeapon_SellsByItsLevel()
+    {
+        RunSession s = AtBreak(4, 4);
+        Assert.True(s.Act(Fuse(1, 2)).Ok); // E3
+        Assert.Equal((int)System.MathF.Round(s.World.Content.Shop.SellFraction * s.World.WeaponPrice(4)), s.World.SellValue(0, 1));
     }
 
     [Fact]
@@ -58,7 +117,8 @@ public class FusionTests
         RunSession s = AtBreak(2, 2);
         Assert.True(s.Act(Fuse(1, 2)).Ok);
         s.World.AddWeapon(0, "weapon/coilgun");
-        Assert.Contains("never", s.Act(new BreakCommand(0, "action/combine", Index: 1)).Reason);
+        Assert.Contains("parents", s.Act(new BreakCommand(0, "action/combine", Index: 1)).Reason); // Q-109: it takes parent copies only
+        Assert.Contains("never", s.Act(Fuse(1, 0)).Reason);
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var r = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/security-smg"], Run = "run/test-3", Seed = seed });

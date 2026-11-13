@@ -133,7 +133,7 @@ public sealed partial class World
             blocked = $"needs T{gate}+: {_content.WeaponList[low.Weapon].Display} T{low.Tier}";
         }
         else if (WhyCannotHold(slot, recipe.Result) is string why) blocked = why;
-        else if (Currency(slot) < fee) blocked = $"fee {fee} · you have {Currency(slot)} · the refund comes after the fee";
+        else if (Currency(slot) < fee) blocked = $"fee {fee} · you have {Currency(slot)}";
         WeaponDef result = _content.Weapon(recipe.Result);
         var parentTags = new HashSet<string>(EffectiveTags(slot, wa.Weapon).Concat(EffectiveTags(slot, wb.Weapon)), StringComparer.Ordinal);
         parentTags.RemoveWhere(t => t.StartsWith("tier:", StringComparison.Ordinal) || t.StartsWith("mode:", StringComparison.Ordinal));

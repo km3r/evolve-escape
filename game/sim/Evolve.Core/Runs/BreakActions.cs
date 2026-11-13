@@ -52,7 +52,18 @@ public sealed class RerollPickAction : IBreakAction
 public sealed class BuyAction : IBreakAction
 {
     public string Id => "action/buy";
-    public ActionResult Run(World world, in BreakCommand c) => world.Buy(c.Slot, c.Index);
+    public ActionResult Run(World world, in BreakCommand c) => world.Buy(c.Slot, c.Index, c.Target);
+}
+
+/// <summary><c>action/buy-fuse</c>: buy shop card <c>Index</c> and fuse it into held weapon <c>Target</c> (a number) by recipe (Q-109).</summary>
+public sealed class BuyFuseAction : IBreakAction
+{
+    public string Id => "action/buy-fuse";
+
+    public ActionResult Run(World world, in BreakCommand c) =>
+        int.TryParse(c.Target, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int held)
+            ? world.BuyFuse(c.Slot, c.Index, held)
+            : ActionResult.Fail("pick the weapon to fuse with");
 }
 
 /// <summary><c>action/sell</c>: sell the weapon at loadout index <c>Index</c> for a share of its current price.</summary>
@@ -80,7 +91,7 @@ public sealed class LockAction : IBreakAction
 public sealed class CombineAction : IBreakAction
 {
     public string Id => "action/combine";
-    public ActionResult Run(World world, in BreakCommand c) => world.Combine(c.Slot, c.Index);
+    public ActionResult Run(World world, in BreakCommand c) => world.Combine(c.Slot, c.Index, c.Target);
 }
 
 /// <summary><c>action/fuse</c>: fuse the weapons at loadout indexes <c>Index</c> and <c>Target</c> (a number) by their recipe (M2 Issue 11).</summary>

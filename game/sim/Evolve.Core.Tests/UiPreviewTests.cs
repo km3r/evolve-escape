@@ -96,7 +96,7 @@ public class UiPreviewTests
         FusePreview p = s.World.PreviewFuse(0, 1, 2)!;
         Assert.Null(p.Blocked);
         Assert.Equal("weapon/coilgun", p.ResultId);
-        Assert.True(p.Refund > 0);
+        Assert.Equal(0, p.Refund); // Q-109: no refund; high-tier parents give feed points instead
         Assert.True(s.Act(new BreakCommand(0, "action/fuse", "2", 1)).Ok);
         Assert.Equal(p.CurrencyAfter, s.World.Currency(0));
     }
@@ -105,7 +105,7 @@ public class UiPreviewTests
     public void FusePreview_GivesTheReason_BelowTierTwo_AndShortOfTheFee()
     {
         Assert.Contains("T2+", AtBreak(500, "give weapon railgun 1 1", "give weapon tesla-coil 1 2").World.PreviewFuse(0, 1, 2)!.Blocked);
-        Assert.Contains("refund comes after the fee", AtBreak(0, "give weapon railgun 1 2", "give weapon tesla-coil 1 2").World.PreviewFuse(0, 1, 2)!.Blocked);
+        Assert.Contains("you have 0", AtBreak(0, "give weapon railgun 1 2", "give weapon tesla-coil 1 2").World.PreviewFuse(0, 1, 2)!.Blocked);
         Assert.Null(AtBreak().World.PreviewFuse(0, 0, 0));
     }
 
