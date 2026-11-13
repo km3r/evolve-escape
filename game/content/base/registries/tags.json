@@ -1,5 +1,5 @@
 {
-  "notes": "Closed tag vocabulary. Mirrors docs/design/interactions.md section 1 (systems-designer owns it). Add a value here before any content uses it.",
+  "notes": "Closed tag vocabulary. Mirrors docs/design/interactions.md section 1 (systems-designer owns it). Add a value here before any content uses it. C3 (2026-11-13, systems-designer interactions.md): family display/blurb words for cards; delivery reach (strike = melee, the rest ranged).",
   "namespaces": [
     {
       "namespace": "mode",
@@ -23,19 +23,27 @@
       "values": [
         {
           "id": "firearm",
-          "description": "Firearms family"
+          "description": "Firearms family",
+          "display": "Firearm",
+          "blurb": "Guns: bullets, beams and grenades"
         },
         {
           "id": "melee",
-          "description": "Melee and tools family (not a range rule)"
+          "description": "Melee and tools family (not a range rule)",
+          "display": "Melee",
+          "blurb": "Saws, prods and batons: hits up close"
         },
         {
           "id": "bio",
-          "description": "Bio and chem family"
+          "description": "Bio and chem family",
+          "display": "Bio",
+          "blurb": "Sprays, flames and spores"
         },
         {
           "id": "tech",
-          "description": "Tech and drones family"
+          "description": "Tech and drones family",
+          "display": "Tech",
+          "blurb": "Drones and devices: coils, mines and turrets"
         }
       ]
     },
@@ -44,27 +52,33 @@
       "values": [
         {
           "id": "projectile",
-          "description": "Spawns objects that travel"
+          "description": "Spawns objects that travel",
+          "reach": "ranged"
         },
         {
           "id": "beam",
-          "description": "Instant line or continuous ray"
+          "description": "Instant line or continuous ray",
+          "reach": "ranged"
         },
         {
           "id": "area",
-          "description": "Hits everything in a shape"
+          "description": "Hits everything in a shape",
+          "reach": "ranged"
         },
         {
           "id": "strike",
-          "description": "Close-range hit around or in front of the player"
+          "description": "Close-range hit around or in front of the player",
+          "reach": "melee"
         },
         {
           "id": "summon",
-          "description": "Creates allied entities that act on their own"
+          "description": "Creates allied entities that act on their own",
+          "reach": "ranged"
         },
         {
           "id": "deployable",
-          "description": "Placed objects that stay put"
+          "description": "Placed objects that stay put",
+          "reach": "ranged"
         }
       ]
     },
@@ -122,7 +136,7 @@
         },
         {
           "id": "on-hurt",
-          "description": "When the owner loses HP to a hit (M2; interactions.md \u00a710.5)"
+          "description": "When the owner loses HP to a hit (M2; interactions.md §10.5)"
         },
         {
           "id": "on-dash-end",

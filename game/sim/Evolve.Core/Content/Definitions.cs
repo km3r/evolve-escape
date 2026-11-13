@@ -42,6 +42,12 @@ public sealed record TagValueDef
 {
     public required string Id { get; init; }
     public string Description { get; init; } = "";
+    /// <summary>The player-facing word (cards; C3 2026-11-13), e.g. family "Tech". Empty = the ID capitalised.</summary>
+    public string Display { get; init; } = "";
+    /// <summary>A one-line plain meaning for cards: "Drones and devices: coils, mines and turrets".</summary>
+    public string Blurb { get; init; } = "";
+    /// <summary>delivery values: "melee" or "ranged" (cards read MELEE / RANGED from the weapon's delivery).</summary>
+    public string? Reach { get; init; }
 }
 
 /// <summary><c>weapons/&lt;name&gt;.json</c>.</summary>
@@ -784,6 +790,22 @@ public sealed record ReactionPatchDef
 }
 
 /// <summary><c>registries/elements.json</c>.</summary>
+/// <summary>A team role (characters.md "Team roles"; C3 2026-11-13: "Balanced", not "Any"). <c>registries/roles.json</c>.</summary>
+public sealed record RoleDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    public string Blurb { get; init; } = "";
+    /// <summary>The select screen's accent for this role (hex).</summary>
+    public string Accent { get; init; } = "#9aa6b2";
+}
+
+public sealed record RoleRegistryDef
+{
+    public required RoleDef[] Roles { get; init; }
+    public string? Notes { get; init; }
+}
+
 public sealed record ElementRegistryDef
 {
     public required ElementDef[] Elements { get; init; }

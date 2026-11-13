@@ -1,7 +1,7 @@
 {
   "id": "character/bulwark",
   "display": "Bulwark",
-  "role": "tank",
+  "role": "role/tank",
   "rule": "Enemies want you (high Threat). Targeted attacks from enemies on you hit softer.",
   "description": "Slow and armored: the thing every enemy wants to hit first.",
   "startingWeapons": ["weapon/bone-saw"],

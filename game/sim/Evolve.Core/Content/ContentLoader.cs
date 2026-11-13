@@ -91,6 +91,7 @@ public static class ContentLoader
         var runs = new SortedDictionary<string, RunDef>(StringComparer.Ordinal);
         var runFiles = new Dictionary<string, string>();
         var rewardDefs = new SortedDictionary<string, (BranchRewardDef Def, string File)>(StringComparer.Ordinal);
+        var roleDefs = new SortedDictionary<string, RoleDef>(StringComparer.Ordinal);
         var biomes = new SortedDictionary<string, BiomeDef>(StringComparer.Ordinal);
         var biomeFiles = new Dictionary<string, string>();
         var recipes = new SortedDictionary<string, RecipeDef>(StringComparer.Ordinal);
@@ -138,7 +139,7 @@ public static class ContentLoader
                 if (reg != null)
                     foreach (TagNamespaceDef ns in reg.Namespaces)
                         foreach (TagValueDef v in ns.Values)
-                            tags.Add(ns.Namespace, v.Id);
+                            tags.Add(ns.Namespace, v);
             }
 
             string statsPath = Path.Combine(packDir, "registries", "stats.json");
@@ -215,6 +216,13 @@ public static class ContentLoader
             {
                 BranchRewardRegistryDef? reg = Read<BranchRewardRegistryDef>(rewardsPath, root, report);
                 if (reg != null) foreach (BranchRewardDef r in reg.BranchRewards) rewardDefs[r.Id] = (r, Rel(root, rewardsPath)); // later packs replace a row
+            }
+
+            string rolesPath = Path.Combine(packDir, "registries", "roles.json");
+            if (File.Exists(rolesPath))
+            {
+                RoleRegistryDef? reg = Read<RoleRegistryDef>(rolesPath, root, report);
+                if (reg != null) foreach (RoleDef r in reg.Roles) roleDefs[r.Id] = r; // later packs replace a row
             }
 
             string waveTypesPath = Path.Combine(packDir, "registries", "wave-types.json");
@@ -339,6 +347,9 @@ public static class ContentLoader
         foreach (EliteTraitDef t in traits.Values) ValidateTrait(t, traitFiles[t.Id], tags, enemies, report);
         if (!tags.Contains(combat.EliteTag)) report.Error("registries/combat.json", "eliteTag", $"unknown tag '{combat.EliteTag}'");
         foreach (CharacterDef c in characters.Values) ValidateCharacter(c, characterFiles[c.Id], tags, stats, weapons, elements, report);
+        if (roleDefs.Count > 0)
+            foreach (CharacterDef c in characters.Values)
+                if (!roleDefs.ContainsKey(c.Role)) report.Error(characterFiles[c.Id], "role", $"unknown role '{c.Role}' (registries/roles.json)");
         List<CompiledBranchReward> rewards = CompileBranchRewards(rewardDefs, plugins, tags, report);
         foreach (BiomeDef b in biomes.Values) ValidateBiome(b, biomeFiles[b.Id], waves, arenas, rewards, report);
         foreach (WaveDef w in waves.Values)
@@ -385,6 +396,7 @@ public static class ContentLoader
         set.SetMutations(mutations.Values.ToArray(), mutationEffects);
         set.SetStrains(strains.Values.ToArray(), setEffects);
         set.SetRecipes(recipes.Values.ToArray());
+        set.SetRoles(roleDefs.Values);
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);

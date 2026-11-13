@@ -336,6 +336,26 @@ public static class Ui
 
     public static bool IsEvolved(IReadOnlyCollection<string> tags) => Has(tags, EngineTags.TierEvolved);
 
+    /// <summary>MELEE / RANGED / MELEE + RANGED from the weapon's delivery tags (registries/tags.json <c>reach</c>; C3, user 2026-11-13).</summary>
+    public static string Reach(ContentSet c, IReadOnlyCollection<string> tags)
+    {
+        var reaches = tags.Where(t => t.StartsWith("delivery:", StringComparison.Ordinal)).Select(t => c.Tags.Def(t)?.Reach ?? "ranged").Distinct().OrderBy(r => r, StringComparer.Ordinal).ToList();
+        return reaches.Count == 0 ? "RANGED" : string.Join(" + ", reaches).ToUpperInvariant();
+    }
+
+    /// <summary>The weapon's family words ("Tech", "Bio + Melee").</summary>
+    public static string FamilyWord(ContentSet c, IReadOnlyCollection<string> tags) =>
+        string.Join(" + ", tags.Where(t => t.StartsWith("family:", StringComparison.Ordinal))
+            .Select(t => c.Tags.Def(t)?.Display is { Length: > 0 } d ? d : char.ToUpperInvariant(t[7]) + t[8..]));
+
+    /// <summary>"Tech: Drones and devices: coils, mines and turrets" (the first family with a blurb), or "".</summary>
+    public static string FamilyLine(ContentSet c, IReadOnlyCollection<string> tags)
+    {
+        foreach (string t in tags.Where(t => t.StartsWith("family:", StringComparison.Ordinal)))
+            if (c.Tags.Def(t) is TagValueDef d && d.Blurb.Length > 0) return $"{(d.Display.Length > 0 ? d.Display : d.Id)}: {d.Blurb}";
+        return "";
+    }
+
     /// <summary>An element's pictogram (data: <c>elements.json</c> <c>glyph</c>) and core colour; a plain dot when it has no glyph.</summary>
     public static (Icon Icon, Color Color) ElementIcon(string? elementTag)
     {

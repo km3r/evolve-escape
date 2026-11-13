@@ -1,7 +1,7 @@
 {
   "id": "character/baseline",
   "display": "Subject 01 \"Baseline\"",
-  "role": "any",
+  "role": "role/balanced",
   "rule": "No modifiers, no rule: the control subject.",
   "description": "The reference every other character is balanced against.",
   "startingWeapons": ["weapon/security-smg"],

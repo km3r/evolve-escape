@@ -586,7 +586,7 @@ public sealed class SelectScreen
 
     private static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
     private static string Short(string display) => display.Contains('"') ? display.Split('"')[1] : display;
-    private static string RoleWord(CharacterDef ch) => ch.Role.ToUpperInvariant();
+    private string RoleWord(CharacterDef ch) => (_content.Role(ch.Role)?.Display ?? ch.Role).ToUpperInvariant(); // registries/roles.json
 
     private static string DeviceName(DeviceId? d) => d switch
     {
@@ -596,13 +596,13 @@ public sealed class SelectScreen
     };
 
     /// <summary>A drawn stand-in for the character model (head, body, accent band): dark silhouette when locked.</summary>
-    private static void Figure(CanvasItem c, CharacterDef ch, Rect2 r, bool locked, Color? ring = null)
+    private void Figure(CanvasItem c, CharacterDef ch, Rect2 r, bool locked, Color? ring = null)
     {
-        Color accent = ch.Role switch { "tank" => new Color("#c9a15a"), "damage" => new Color("#ff8a3d"), "control" => new Color("#9FE8FF"), "support" => new Color("#9BE03A"), _ => new Color("#9aa6b2") };
+        Color accent = new(_content.Role(ch.Role)?.Accent ?? "#9aa6b2");
         Color fill = locked ? new Color("#232830") : new Color("#d9dde2");
         if (locked) accent = new Color("#2c323b");
         float s = r.Size.Y / 120f, cx = r.GetCenter().X, by = r.End.Y;
-        float bw = (ch.Role == "tank" ? 50 : ch.Role == "damage" ? 30 : 38) * s;
+        float bw = (ch.Role == "role/tank" ? 50 : ch.Role == "role/damage" ? 30 : 38) * s; // drawn stand-in widths until model renders
         if (ring is Color rc)
         {
             // The player's ground ring under the feet (flattened: seen from above at an angle).

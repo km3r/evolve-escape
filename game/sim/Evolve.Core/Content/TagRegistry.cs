@@ -11,6 +11,16 @@ public sealed class TagRegistry
 {
     private readonly Dictionary<string, HashSet<string>> _values = new();
     private readonly Dictionary<string, List<string>> _ordered = new();
+    private readonly Dictionary<string, TagValueDef> _defs = new();
+
+    /// <summary>A tag's registry row (display words, blurb, reach), or null.</summary>
+    public TagValueDef? Def(string tag) => _defs.GetValueOrDefault(tag);
+
+    internal void Add(string ns, TagValueDef def)
+    {
+        Add(ns, def.Id);
+        _defs[$"{ns}:{def.Id}"] = def; // later packs replace a row
+    }
 
     public IEnumerable<string> Namespaces => _values.Keys.OrderBy(k => k, System.StringComparer.Ordinal);
 

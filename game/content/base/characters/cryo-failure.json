@@ -1,7 +1,7 @@
 {
   "id": "character/cryo-failure",
   "display": "Cryo Failure",
-  "role": "control",
+  "role": "role/control",
   "rule": "Element-less weapons fire Cryo. +1 chill per Cryo hit, freezes last 30% longer. Less damage.",
   "description": "A cryo-sleep experiment that never fully thawed: set up the freeze, let your team break it.",
   "startingWeapons": ["weapon/security-smg"],

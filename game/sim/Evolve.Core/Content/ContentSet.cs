@@ -199,6 +199,16 @@ public sealed class ContentSet
     private Dictionary<string, StrainDef> _strainByTag = [];
     private Dictionary<string, CompiledEffect[]> _setEffects = [];
 
+    private Dictionary<string, RoleDef> _roles = [];
+
+    internal void SetRoles(IEnumerable<RoleDef> roles) => _roles = roles.ToDictionary(r => r.Id);
+
+    /// <summary>A team role from <c>registries/roles.json</c>, or null.</summary>
+    public RoleDef? Role(string id) => _roles.GetValueOrDefault(id);
+
+    /// <summary>Every role, sorted by ID.</summary>
+    public IReadOnlyList<RoleDef> Roles => _roles.Values.OrderBy(r => r.Id, StringComparer.Ordinal).ToList();
+
     internal void SetStrains(StrainDef[] strains, Dictionary<string, CompiledEffect[]> setEffects)
     {
         StrainList = strains;

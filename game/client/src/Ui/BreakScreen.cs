@@ -958,7 +958,9 @@ public sealed partial class BreakScreen
         }
         MutationDef m = w.Content.Mutation(card.Id);
         bool implant = m.Kind == MutationKind.Implant;
-        CardFrame(c, r, implant ? Icon.Implant : Icon.Serum, implant ? (small ? "" : "IMPLANT") : "SERUM", null, focus, dim, p, Ui.Card, false);
+        // C3 / §19.2: serum and implant cards differ in shape, not only the word (serum: round pill; implant: square with a band).
+        CardFrame(c, r, implant ? Icon.Implant : Icon.Serum, implant ? (small ? "IMPLANT" : $"IMPLANT · {Ui.SlotWord(m.Slot)}") : "SERUM", null, focus, dim, p, Ui.Card, false,
+                  mutation: implant ? 2 : 1);
         if (implant) Ui.BodySlot(c, r.Position + new Vector2(r.Size.X - 30, 6), 26, m.Slot);
         float yy = r.Position.Y + 38;
         foreach (string line in Ui.Wrap(m.Display, l.NameFs, r.Size.X - 20, 2, Ui.Bold))
@@ -1030,7 +1032,7 @@ public sealed partial class BreakScreen
         }
         WeaponDef wd = w.Content.Weapon(o.Id);
         WeaponPreview pv = w.PreviewWeapon(p, o.Id, o.Tier);
-        lines.Add($"{wd.Display} T{o.Tier} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()} {Delivery(wd)} · ≈ {pv.Dps:0} DPS (est.)");
+        lines.Add($"{wd.Display} T{o.Tier} · {Ui.Reach(w.Content, wd.Tags)} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()} {Delivery(wd)} · ≈ {pv.Dps:0} DPS (est.)");
         if (w.BuyCombinesInto(p, index) is int twin && twin >= 0) lines.Add($"→ combines into your {wd.Display} T{o.Tier} → T{o.Tier + 1} (free)");
         else if (pv.CannotHold is string ch) lines.Add(ch);
         else if (w.WeaponCount(p) >= w.WeaponSlotCount(p)) lines.Add("Loadout full · sell first (hold X on a weapon)");
@@ -1068,7 +1070,9 @@ public sealed partial class BreakScreen
             WeaponPreview pv = w.PreviewWeapon(p, o.Id, o.Tier);
             disabled = !afford || (full && twin < 0) || pv.CannotHold != null;
             CardFrame(c, r, Ui.ModeIcon(wd.Tags), Ui.ModeWord(wd.Tags), elem, focus, dim, p, Ui.Card, disabled, aimed: wd.Tags.Contains(EngineTags.ModeAimed));
-            Name(c, r, wd.Display, l, o.Tier);
+            float ny = Name(c, r, wd.Display, l, o.Tier);
+            if (!small) // C3: melee or ranged, and the family in plain words
+                Ui.Text(c, new Vector2(r.Position.X + 10, ny + 2), $"{Ui.Reach(w.Content, wd.Tags)} · {Ui.FamilyWord(w.Content, wd.Tags)}", 20, Ui.Txt2, Ui.Bold, r.Size.X - 20);
             rib = full && twin < 0 ? "⊘ FULL"
                 : !afford ? Need(r, o.Price - w.Currency(p))
                 : twin >= 0 ? (small ? "→ T" + (o.Tier + 1) : $"→ combines to T{o.Tier + 1}")
@@ -1090,7 +1094,7 @@ public sealed partial class BreakScreen
         if (dim || disabled) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, dim ? 0.55f : 0.35f), null, 0, 8);
     }
 
-    private static void Name(CanvasItem c, Rect2 r, string name, Lay l, int? tier)
+    private static float Name(CanvasItem c, Rect2 r, string name, Lay l, int? tier)
     {
         float y = r.Position.Y + 36, room = r.Size.X - 20;
         // Narrow cards (the Special shop's 5): step the size down until the longest word fits, never below 18 px.
@@ -1102,11 +1106,15 @@ public sealed partial class BreakScreen
             y += fs + 2;
         }
         if (tier is int t) Ui.Text(c, new Vector2(r.Position.X + 10, r.End.Y - (l.N >= 3 ? 54 : 64)), $"T{t}", l.Fs, Ui.Txt2);
+        return y;
     }
 
-    private void CardFrame(CanvasItem c, Rect2 r, Icon icon, string word, string? element, bool focus, bool dim, int p, Color fill, bool disabled, bool aimed = false)
+    private void CardFrame(CanvasItem c, Rect2 r, Icon icon, string word, string? element, bool focus, bool dim, int p, Color fill, bool disabled, bool aimed = false, int mutation = 0)
     {
-        Ui.Box(c, r, fill, focus ? Colors.White : Ui.CardLine, focus ? 3 : 1, aimed ? 2 : 8);
+        // mutation 1 = serum (pill corners, thin line), 2 = implant (square corners, thick line, a solid top band).
+        int radius = mutation == 1 ? 16 : mutation == 2 || aimed ? 2 : 8;
+        Ui.Box(c, r, fill, focus ? Colors.White : Ui.CardLine, focus ? 3 : mutation == 2 ? 2 : 1, radius);
+        if (mutation == 2) c.DrawRect(new Rect2(r.Position + new Vector2(2, 2), new Vector2(r.Size.X - 4, 32)), new Color("#2a313c"));
         if (aimed)
         {
             // Notched corners for aimed cards (shape, not colour: §2 mode badge).
@@ -1736,7 +1744,8 @@ public sealed partial class BreakScreen
         string? elem = tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
         bool evolved = Ui.IsEvolved(wd.Tags);
         if (wd.Description.Length > 0) lines.Add(new(wd.Description, fs, tx));
-        lines.Add(new($"{Delivery(wd)} · {wd.Stats.AttacksPerSecond:0.##}/s · range {wd.Stats.Range:0.#} m · {Family(wd)}", fs, t2));
+        lines.Add(new($"{Ui.Reach(w.Content, wd.Tags)} · {Delivery(wd)} · {wd.Stats.AttacksPerSecond:0.##}/s · range {wd.Stats.Range:0.#} m", fs, t2));
+        if (Ui.FamilyLine(w.Content, wd.Tags) is { Length: > 0 } fam) lines.Add(new(fam, fs, t2)); // C3: what the family means
         string idle = Math.Abs(pv.IdleDps - pv.Dps) > 0.5f ? $" · idle ≈ {pv.IdleDps:0}" : "";
         string best = pv.BestSameMode.Length > 0 ? $" · your best {Ui.ModeWord(tags).ToLowerInvariant()}: {pv.BestSameMode} ≈ {pv.BestSameModeDps:0}" : "";
         lines.Add(new($"≈ {pv.Dps:0} DPS with your stats (est.){idle}{best}", fs, tx));
