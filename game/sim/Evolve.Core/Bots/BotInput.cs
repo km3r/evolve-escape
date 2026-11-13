@@ -70,7 +70,7 @@ public static class BotInput
             }
             bool objectiveAim = commands[p].AimX != enemyAimX || commands[p].AimY != enemyAimY;
             Handicap(world, p, tx, ty, objectiveAim, commands, prof);
-            if (!DodgeBeams(world, p, px, py, commands, prof)) DodgeTelegraphs(world, p, px, py, commands, prof);
+            if (!DodgeBeams(world, p, px, py, commands, prof) && prof.KiteRadius <= 0f) DodgeTelegraphs(world, p, px, py, commands, prof); // kiting already treats noticed telegraphs as no-go floor
         }
     }
 
@@ -128,27 +128,48 @@ public static class BotInput
         commands[p] = new PlayerCommand(moveX, moveY, aimX, aimY, c.Buttons);
     }
 
-    /// <summary>Push away from enemies inside the kite radius (closer = stronger), keep some of the planned move, and pull
-    /// back toward the middle near the arena edge. Objective targets and shelled enemies don't push.</summary>
+    /// <summary>
+    /// Kiting: with enemies close, try 16 directions one step ahead and take the safest (crowd closeness squared, walls and
+    /// cover as no-go), leaning toward the planned move. A player outruns the crowd by circling, not by backing into a wall.
+    /// Objective targets and shelled enemies don't count.
+    /// </summary>
     private static (float X, float Y) Kite(World world, int p, float moveX, float moveY, BotProfile prof)
     {
         (float px, float py) = world.Position(p);
-        float rx = 0f, ry = 0f, r = prof.KiteRadius;
+        float r = prof.KiteRadius;
+        if (Danger(world, p, px, py, r, prof) < 0.15f) return (moveX, moveY);
+        float bestScore = float.MaxValue, bx = moveX, by = moveY, step = 1.5f;
+        for (int i = 0; i < 16; i++)
+        {
+            float a = i * MathF.PI / 8f, dx = MathF.Cos(a), dy = MathF.Sin(a);
+            float fx = px + dx * step, fy = py + dy * step;
+            if (!world.Arena.InBounds(fx, fy, 0.8f) || world.Arena.Blocked(fx, fy, 0.5f) || world.Arena.Blocked(px + dx * step * 0.5f, py + dy * step * 0.5f, 0.5f)) continue;
+            float score = Danger(world, p, fx, fy, r, prof) - prof.KiteKeep * 0.3f * (dx * moveX + dy * moveY);
+            // Keep away from the edge band so circling has room.
+            float hw = world.Arena.HalfWidth, hd = world.Arena.HalfDepth;
+            if (hw > 4f) score += MathF.Max(0f, MathF.Abs(fx) - (hw - 3f)) * 0.3f;
+            if (hd > 4f) score += MathF.Max(0f, MathF.Abs(fy) - (hd - 3f)) * 0.3f;
+            if (score < bestScore) { bestScore = score; bx = dx; by = dy; }
+        }
+        return (bx, by);
+    }
+
+    private static float Danger(World world, int p, float x, float y, float r, BotProfile prof)
+    {
+        float d = 0f;
+        // Telegraphs the bot has noticed (reaction delay, one dodge draw each) count as no-go floor until their dash ends.
+        foreach (TelegraphState t in world.Telegraphs)
+            if (world.Tick >= t.StartTick + prof.ReactionTicks && world.Tick < t.ImpactTick + 15 && t.Contains(x, y, 0.6f)
+                && BotProfile.Draw(world.Setup.Seed, p, SaltDodge, t.Id) < prof.TelegraphDodgeChance) d += 3f;
         foreach (EnemyState e in world.Enemies)
         {
             if (e.Dead || e.Shelled || world.Content.EnemyList[e.Def].ObjectiveTarget) continue;
-            float dx = px - e.X, dy = py - e.Y, d = MathF.Sqrt(dx * dx + dy * dy);
-            if (d >= r || d < 1e-3f) continue;
-            float w = 1f - d / r;
-            rx += dx / d * w;
-            ry += dy / d * w;
+            float dx = x - e.X, dy = y - e.Y, dist2 = dx * dx + dy * dy;
+            if (dist2 >= r * r) continue;
+            float c = 1f - MathF.Sqrt(dist2) / r;
+            d += c * c;
         }
-        float hw = world.Arena.HalfWidth, hd = world.Arena.HalfDepth, edge = 3f;
-        if (hw > edge && MathF.Abs(px) > hw - edge) rx -= MathF.Sign(px) * (MathF.Abs(px) - (hw - edge)) / edge;
-        if (hd > edge && MathF.Abs(py) > hd - edge) ry -= MathF.Sign(py) * (MathF.Abs(py) - (hd - edge)) / edge;
-        if (rx * rx + ry * ry < 0.04f) return (moveX, moveY);
-        float x = rx + moveX * prof.KiteKeep, y = ry + moveY * prof.KiteKeep, m = MathF.Sqrt(x * x + y * y);
-        return m < 1e-4f ? (moveX, moveY) : (x / m, y / m);
+        return d;
     }
 
     /// <summary>Step out of a telegraph covering the bot (boss beams: <see cref="DodgeBeams"/>), after the reaction delay, if the draw says so.</summary>
@@ -157,7 +178,7 @@ public static class BotInput
         if (prof.TelegraphDodgeChance <= 0f) return;
         foreach (TelegraphState t in world.Telegraphs)
         {
-            if (world.Tick < t.StartTick + prof.ReactionTicks || world.Tick >= t.ImpactTick || !t.Contains(px, py, 0.5f)) continue;
+            if (world.Tick < t.StartTick + prof.ReactionTicks || world.Tick >= t.ImpactTick + 15 || !t.Contains(px, py, 0.6f)) continue; // lunges and charges hit through their dash, after impact
             if (BotProfile.Draw(world.Setup.Seed, p, SaltDodge, t.Id) >= prof.TelegraphDodgeChance) continue;
             float ox, oy;
             if (t.Shape == TelegraphShape.Line)

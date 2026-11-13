@@ -23,11 +23,11 @@ public class BossTests
 
     [Theory]
     [InlineData(1, 1f)]
-    [InlineData(4, 2.9f)]
+    [InlineData(4, 3.3f)]
     public void BossHp_ScalesByThePlayerCount(int players, float scale)
     {
         World w = WardenWave(players);
-        Assert.Equal(4500f * scale, w.BossBar!.Value.MaxHp, 0);
+        Assert.Equal(2400f * scale, w.BossBar!.Value.MaxHp, 0); // warden-unit.json (human-strength retune 2026-11-13)
         Assert.Equal([0.65f, 0.30f], w.BossBar!.Value.Thresholds);
     }
 

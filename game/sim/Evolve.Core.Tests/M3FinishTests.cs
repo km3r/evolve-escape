@@ -116,7 +116,8 @@ public class M3FinishTests
         {
             w.SetPlayerPosition(0, 10f, 6f);
             w.Step(Idle);
-            foreach (SpawnMarker m in w.SpawnMarkers) { Assert.True(m.Y > 0f, $"a north-sector vent only, got y {m.Y}"); checkedMarkers++; }
+            if (t < 40) continue; // a marker placed in phase 1 (30 ticks) may still be on the floor
+            foreach (SpawnMarker m in w.SpawnMarkers) { Assert.True(m.Y > 0f, $"a north-sector vent only, got y {m.Y} at t {t}"); checkedMarkers++; }
         }
         Assert.True(checkedMarkers > 0);
     }

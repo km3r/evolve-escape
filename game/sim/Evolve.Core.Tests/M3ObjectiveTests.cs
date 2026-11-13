@@ -109,8 +109,8 @@ public class HuntTests
         }
         float two = TotalHp(2), three = TotalHp(3);
         // Q-097: the 3P total is the 3P HP multiplier on the same base, split over 2 targets instead of 1
-        Assert.Equal(800f * 1.6f, two, 0);
-        Assert.Equal(800f * 2.1f, three, 0);
+        Assert.Equal(600f * 1.6f, two, 0); // targetHp 600 (human-strength retune 2026-11-13)
+        Assert.Equal(600f * 2.1f, three, 0);
     }
 
     [Fact]

@@ -54,7 +54,7 @@ public sealed record BotProfile
     {
         Id = "human-normal", HandAimShare = 0.35f, ObjectiveAimShare = 0.7f, AimErrorDeg = 7f,
         BeamDodgeChance = 0.6f, TelegraphDodgeChance = 0.5f, ReactionTicks = 18, StandoffNear = 0.5f, StandoffFar = 0.95f,
-        RetreatBelowHp = 0.4f, KiteRadius = 3.0f, BulletDodgeChance = 0.6f,
+        RetreatBelowHp = 0.4f, KiteRadius = 5.0f, BulletDodgeChance = 0.6f,
     };
 
     /// <summary>A new player (the Easy anchor).</summary>
@@ -62,13 +62,13 @@ public sealed record BotProfile
     {
         Id = "novice", HandAimShare = 0.15f, ObjectiveAimShare = 0.5f, AimErrorDeg = 12f,
         BeamDodgeChance = 0.35f, TelegraphDodgeChance = 0.3f, ReactionTicks = 24, StandoffNear = 0.6f, StandoffFar = 1.0f,
-        RetreatBelowHp = 0.5f, KiteRadius = 2.5f, BulletDodgeChance = 0.35f,
+        RetreatBelowHp = 0.5f, KiteRadius = 4.0f, BulletDodgeChance = 0.35f,
     };
 
     /// <summary>A strong player (the Hard anchor): the original perfect aim, with kiting and reliable dodges.</summary>
     public static readonly BotProfile Skilled = new()
     {
-        Id = "skilled", BeamDodgeChance = 1f, TelegraphDodgeChance = 0.95f, ReactionTicks = 8, RetreatBelowHp = 0.3f, KiteRadius = 3.5f, BulletDodgeChance = 0.9f,
+        Id = "skilled", BeamDodgeChance = 1f, TelegraphDodgeChance = 0.95f, ReactionTicks = 8, RetreatBelowHp = 0.3f, KiteRadius = 5.5f, BulletDodgeChance = 0.9f,
     };
 
     public static BotProfile ByName(string name) => name switch
@@ -79,6 +79,23 @@ public sealed record BotProfile
         "skilled" => Skilled,
         _ => throw new ArgumentException($"unknown bot profile '{name}' (perfect, skilled, human-normal, novice)"),
     };
+
+    /// <summary>A copy with some knobs changed ("HandAimShare=0.5,KiteRadius=3"): for fitting the profile from the runner.</summary>
+    public static BotProfile With(BotProfile baseProfile, string knobs)
+    {
+        BotProfile copy = baseProfile with { Id = baseProfile.Id == "perfect" ? "custom" : baseProfile.Id };
+        foreach (string kv in knobs.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] pair = kv.Split('=', 2);
+            System.Reflection.PropertyInfo prop = typeof(BotProfile).GetProperty(pair[0])
+                ?? throw new ArgumentException($"unknown bot knob '{pair[0]}'");
+            object value = prop.PropertyType == typeof(int)
+                ? (object)int.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture)
+                : float.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture);
+            prop.SetValue(copy, value);
+        }
+        return copy;
+    }
 
     /// <summary>A uniform draw in [0, 1) from (seed, slot, salt, bucket).</summary>
     internal static float Draw(ulong seed, int slot, ulong salt, long bucket)

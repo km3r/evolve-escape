@@ -41,7 +41,8 @@ public sealed record EconomyOptions
 public sealed record EconomyRow(string Setting, int Players, ulong Seed, int Wave, int Player, int Earned, int Spent, int Left,
                                 int Level, int BestTier, bool Evolved, int Items, int Mutations, int Weapons,
                                 string WaveId = "", int WaveTicks = 0, string Result = "", int RunTicks = 0,
-                                float HpLost = 0, int Downs = 0, float BossHpLeft = -1, string RunOutcome = "");
+                                float HpLost = 0, int Downs = 0, float BossHpLeft = -1, string RunOutcome = "",
+                                string DamageBy = "");
 
 /// <summary>
 /// The economy simulator (M2 Issue 18; user request 2026-11-05): whole runs with the build-craft bots, recording the drop
@@ -154,12 +155,22 @@ public static class EconomySim
         var lastHp = new float[SimConstants.MaxPlayers];
         var wasDown = new bool[SimConstants.MaxPlayers];
         float bossLeft = -1;
+        var damageBy = new Dictionary<string, float>[SimConstants.MaxPlayers];
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) damageBy[p] = [];
+        var defOf = new Dictionary<int, int>();
         for (int p = 0; p < players; p++) lastHp[p] = w.Hp(p);
         while (w.Tick < limit && w.Run is RunView run && run.Phase is RunPhase.Wave or RunPhase.Break)
         {
             BotBreak.Act(session);
             BotInput.Fill(w, commands, profile: o.Profile);
+            foreach (EnemyState e in w.Enemies) defOf[e.Id] = e.Def;
             session.Step(commands);
+            foreach (SimEvent ev in w.Events)
+                if (ev.Type == SimEventType.PlayerHurt && ev.Amount > 0f && ev.Owner is >= 0 and < SimConstants.MaxPlayers)
+                {
+                    string src = ev.EntityId >= 0 && defOf.TryGetValue(ev.EntityId, out int def) ? w.Content.EnemyList[def].Id.Replace("enemy/", "") : "other";
+                    damageBy[ev.Owner][src] = damageBy[ev.Owner].GetValueOrDefault(src) + ev.Amount / Math.Max(1f, w.MaxHp(ev.Owner));
+                }
             if (w.Run is RunView mid && mid.Phase == RunPhase.Wave)
             {
                 for (int p = 0; p < players; p++)
@@ -177,19 +188,20 @@ public static class EconomySim
             if (w.Run is RunView now && now.Phase == RunPhase.Wave && now.WaveIndex > 0 && now.WaveIndex - 1 > recordedWave)
             {
                 recordedWave = now.WaveIndex - 1;
-                rows.AddRange(Snapshot(w, setting, players, seed, recordedWave + 1, hpLost, downs, bossLeft, ""));
+                rows.AddRange(Snapshot(w, setting, players, seed, recordedWave + 1, hpLost, downs, bossLeft, "", damageBy));
+                for (int p = 0; p < SimConstants.MaxPlayers; p++) damageBy[p] = [];
                 Array.Clear(hpLost);
                 Array.Clear(downs);
                 bossLeft = -1;
             }
         }
         if (w.Run is RunView end && end.Phase is RunPhase.Won or RunPhase.Lost && end.WaveIndex > recordedWave)
-            rows.AddRange(Snapshot(w, setting, players, seed, end.WaveIndex + 1, hpLost, downs, bossLeft, end.Phase.ToString()));
+            rows.AddRange(Snapshot(w, setting, players, seed, end.WaveIndex + 1, hpLost, downs, bossLeft, end.Phase.ToString(), damageBy));
         return rows;
     }
 
     private static IEnumerable<EconomyRow> Snapshot(World w, string setting, int players, ulong seed, int wave,
-                                                    float[] hpLost, int[] downs, float bossLeft, string outcome)
+                                                    float[] hpLost, int[] downs, float bossLeft, string outcome, Dictionary<string, float>[] damageBy)
     {
         for (int p = 0; p < players; p++)
         {
@@ -204,7 +216,8 @@ public static class EconomySim
             SlotOutcome o = wave - 1 < w.SlotOutcomes.Count ? w.SlotOutcomes[wave - 1] : default;
             yield return new EconomyRow(setting, players, seed, wave, p + 1, w.CurrencyEarned(p), w.CurrencySpent(p), w.Currency(p),
                 w.Level(p), best, evolved, w.Items(p).Count, w.Mutations(p).Count, w.WeaponCount(p),
-                w.WaveIdAt(wave - 1), o.Ticks, o.Result.ToString(), w.RunTicks, hpLost[p], downs[p], bossLeft, outcome);
+                w.WaveIdAt(wave - 1), o.Ticks, o.Result.ToString(), w.RunTicks, hpLost[p], downs[p], bossLeft, outcome,
+                string.Join(";", damageBy[p].OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => string.Create(CultureInfo.InvariantCulture, $"{kv.Key}={kv.Value:0.####}"))));
         }
     }
 
@@ -260,6 +273,16 @@ public static class EconomySim
                 sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"| {slot.Key.Wave} | {slot.Key.WaveId} | {slot.Count()} | {F(Median(secs))} | {F(secs.Max())} | {slot.Count(r => r.Result == nameof(SlotResult.Failed))} | {(slot.Any(r => r.BossHpLeft >= 0) ? $"{Median(slot.Where(r => r.BossHpLeft >= 0).Select(r => (double)r.BossHpLeft * 100).ToList()):0}%" : "")} |"));
             }
+            // Damage taken by source (share of max HP per player per wave, averaged over the waves played).
+            sb.AppendLine();
+            sb.AppendLine("Damage taken by source (max-HP shares per player-wave): " + string.Join(" · ", group
+                .GroupBy(r => r.Wave).OrderBy(x => x.Key).Select(wv =>
+                {
+                    var list = wv.ToList();
+                    var top = list.SelectMany(r => r.DamageBy.Split(';', StringSplitOptions.RemoveEmptyEntries)).Select(x => x.Split('='))
+                        .GroupBy(kv => kv[0]).Select(g => (Key: g.Key, Share: g.Sum(kv => float.Parse(kv[1], CultureInfo.InvariantCulture)) / list.Count)).OrderByDescending(x => x.Share).Take(4);
+                    return $"W{wv.Key} " + string.Join(", ", top.Select(t => string.Create(CultureInfo.InvariantCulture, $"{t.Key} {t.Share * 100:0}%")));
+                })));
             var fightTotals = fights.GroupBy(r => r.Seed).Select(g => g.Sum(r => r.WaveTicks) / (double)SimConstants.TickRate).ToList();
             var runTotals = fights.GroupBy(r => r.Seed).Select(g => g.Max(r => r.RunTicks) / (double)SimConstants.TickRate).ToList();
             int complete = fights.GroupBy(r => r.Seed).Count(g => g.Count() == g.Max(r => r.Wave));

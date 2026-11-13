@@ -36,9 +36,9 @@ public class LockdownAiTests
         w.KillEnemy(lit[0], 0); // armed
         w.Step(Idle);
         Assert.False(Core(w).Shelled);
-        Steps(w, Seconds(5.1f));
+        Steps(w, Seconds(7.1f)); // windowSeconds 7 (human-strength retune 2026-11-13)
         Assert.True(Core(w).Shelled); // the window closed
-        Steps(w, Seconds(3.1f));
+        Steps(w, Seconds(2.1f)); // relightSeconds 2
         Assert.Single(Lit(w)); // the next one, clockwise
     }
 
