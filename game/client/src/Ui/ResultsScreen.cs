@@ -7,7 +7,8 @@ using Godot;
 
 namespace Evolve.Client.Ui;
 
-public enum ResultsAction { None, SameTeam, MainMenu }
+/// <summary>The results exit (ui-ux §19.3, user 2026-11-13): Retry · Character select · Main menu, no hold.</summary>
+public enum ResultsAction { None, SameTeam, MainMenu, Retry }
 
 /// <summary>
 /// The results screen (ui-ux.md §15, M3 Issue 16): outcome + where it ended, the run track (one glyph per slot), each
@@ -28,7 +29,20 @@ public sealed class ResultsScreen
     private double _launchAt;
     private string _toast = "";
     private double _toastUntil;
-    private int _menuBy = -1;
+    /// <summary>The shared exit focus: 0 Retry, 1 Character select, 2 Main menu (§19.3).</summary>
+    private int _focus, _focusBy = -1;
+    private ResultsAction _launchKind = ResultsAction.None;
+    private static readonly string[] ExitNames = ["RETRY", "CHARACTER SELECT", "MAIN MENU"];
+    private static readonly ResultsAction[] ExitActions = [ResultsAction.Retry, ResultsAction.SameTeam, ResultsAction.MainMenu];
+
+    /// <summary>Retry needs every run player still connected (§19.3: otherwise "use Character select").</summary>
+    private bool RetryBlocked(World w, out int who)
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (w.IsActive(p) && !IsConnected(p)) { who = p; return true; }
+        who = -1;
+        return false;
+    }
     private readonly bool[] _details = new bool[SimConstants.MaxPlayers]; // the Build details view, per player (§15.3)
 
     public ResultsScreen(Node parent)
@@ -56,7 +70,9 @@ public sealed class ResultsScreen
         _layer.Visible = true;
         _openedAt = _time;
         _launchBy = -1;
-        _menuBy = -1;
+        _focus = 0;
+        _focusBy = -1;
+        _launchKind = ResultsAction.None;
         Array.Clear(_details);
         foreach (MenuEdges e in _e) e.Reset();
     }
@@ -78,7 +94,6 @@ public sealed class ResultsScreen
         if (!Visible || _w is not World w) return ResultsAction.None;
         _canvas.QueueRedraw();
         float launch = w.Run is RunView rv ? w.Content.Run(rv.Id).ResultsLaunchSeconds : 2f;
-        if (_launchBy >= 0 && _menuBy >= 0) _launchAt += delta; // the menu holds the countdown
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             if (_launchBy >= 0 && w.IsActive(p) && !IsConnected(p))
             {
@@ -91,34 +106,42 @@ public sealed class ResultsScreen
             if (!w.IsActive(p)) continue;
             MenuEdges e = _e[p];
             if (_time - _openedAt >= Guard && _script[p].Count > 0 && !_script[p].Peek().StartsWith("wait", StringComparison.Ordinal))
-                e.Inject(_script[p].Dequeue().ToLowerInvariant() switch { "a" => Btn.A, "b" => Btn.B, "y" => Btn.Y, _ => Btn.Start });
+                e.Inject(_script[p].Dequeue().ToLowerInvariant() switch { "a" => Btn.A, "b" => Btn.B, "y" => Btn.Y, "left" => Btn.Left, "right" => Btn.Right, _ => Btn.Start });
             else if (_time - _openedAt >= Guard && _script[p].Count > 0) _script[p].Dequeue();
             e.Update(buttons(p), (float)delta);
             if (_time - _openedAt < Guard) continue; // mashing from the fight can't skip the screen
-            if (_menuBy == p)
-            {
-                if (e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds) return ResultsAction.MainMenu;
-                if (e.Pressed(Btn.B) || e.Pressed(Btn.Start)) _menuBy = -1;
-                continue;
-            }
             if (_details[p]) { if (e.Pressed(Btn.B) || e.Pressed(Btn.Y)) _details[p] = false; continue; } // a modal takes this player's input
             if (e.Pressed(Btn.Y)) { _details[p] = true; continue; }
-            if (e.Pressed(Btn.Start) && _menuBy < 0) { _menuBy = p; continue; }
             if (!IsConnected(p)) continue; // a disconnected slot can't start or cancel anything
             if (e.Pressed(Btn.B) && _launchBy >= 0)
             {
                 _launchBy = -1;
+                _launchKind = ResultsAction.None;
                 _toast = $"P{p + 1} cancelled";
                 _toastUntil = _time + 2;
+                continue;
+            }
+            if (_launchBy < 0 && e.StepX != 0)
+            {
+                _focus = Math.Clamp(_focus + e.StepX, 0, 2); // no wrap
+                _focusBy = p;
             }
             else if (e.Pressed(Btn.A) && _launchBy < 0)
             {
-                if (w.Setup.PlayerCount == 1) return ResultsAction.SameTeam; // solo: at once
+                ResultsAction chosen = ExitActions[_focus];
+                if (chosen == ResultsAction.Retry && RetryBlocked(w, out int who))
+                {
+                    _toast = $"P{who + 1} left the run · use Character select";
+                    _toastUntil = _time + 2;
+                    continue;
+                }
+                if (w.Setup.PlayerCount == 1) return chosen; // solo: at once
                 _launchBy = p;
+                _launchKind = chosen;
                 _launchAt = _time;
             }
         }
-        if (_launchBy >= 0 && _time - _launchAt >= launch) return ResultsAction.SameTeam;
+        if (_launchBy >= 0 && _time - _launchAt >= launch) return _launchKind;
         return ResultsAction.None;
     }
 
@@ -226,7 +249,8 @@ public sealed class ResultsScreen
         {
             float launch = w.Content.Run(w.Run!.Value.Id).ResultsLaunchSeconds;
             int left = (int)MathF.Ceiling(launch - (float)(_time - _launchAt));
-            outcome = $"P{_launchBy + 1}: back to select in {Math.Max(0, left)} · {(Ui.IsKeyboard(DeviceOf(_launchBy)) ? "Bksp" : "Ⓑ")} cancels";
+            string what = _launchKind switch { ResultsAction.Retry => "Retry", ResultsAction.MainMenu => "Main menu", _ => "Character select" };
+            outcome = $"P{_launchBy + 1}: {what} in {Math.Max(0, left)} · {(Ui.IsKeyboard(DeviceOf(_launchBy)) ? "Bksp" : "Ⓑ")} cancels";
         }
         Ui.Text(c, head.Position + new Vector2(16, 6), outcome, 30, w.RunOutcome == RunOutcome.Lost && _launchBy < 0 ? new Color("#FF4D6D") : Ui.Txt, Ui.Bold, head.Size.X - 32);
         Ui.Text(c, head.Position + new Vector2(16, 50), Track(w), 24, Ui.Txt, null, head.Size.X - 280);
@@ -256,22 +280,23 @@ public sealed class ResultsScreen
         // Hints.
         var bar = new Rect2(38, 676, 1204, 100);
         Ui.Box(c, bar, Ui.Strip, new Color("#333a46"), 1, 6);
-        bool kb = Ui.IsKeyboard(DeviceOf(0));
-        if (_menuBy >= 0)
-            Ui.Hints(c, bar.Position + new Vector2(16, 30), 40, [("A", "Hold: main menu"), ("B", "Back")], Ui.IsKeyboard(DeviceOf(_menuBy)), 26, bar.End.X);
-        else if (_time - _openedAt >= Guard && n == 1)
-            Ui.Hints(c, bar.Position + new Vector2(16, 30), 40, [("A", "Same team again"), ("Y", "Build details"), ("Start", "Menu")], kb, 26, bar.End.X);
-        else if (_time - _openedAt >= Guard)
+        bool kb = Ui.IsKeyboard(DeviceOf(_focusBy >= 0 ? _focusBy : 0));
+        // §19.3: three plain exits, one shared focus (◀▶, A); 2P+ confirms with a short cancelable countdown.
+        bool retryBlocked = RetryBlocked(w, out int gone);
+        for (int i = 0; i < 3; i++)
         {
-            // 2P+: each player's own glyphs under their column (§15.2).
-            float[] cols = [38, 341, 644, 947];
-            for (int p = 0; p < SimConstants.MaxPlayers; p++)
-                if (w.IsActive(p))
-                    Ui.Hints(c, new Vector2(cols[p] + 8, bar.Position.Y + 30), 40,
-                             IsConnected(p) ? [("A", "Again"), ("Y", "Build"), ("Start", "Menu")] : [], Ui.IsKeyboard(DeviceOf(p)), 22, cols[p] + 290);
-            for (int p = 0; p < SimConstants.MaxPlayers; p++)
-                if (w.IsActive(p) && !IsConnected(p)) Ui.Text(c, new Vector2(cols[p] + 8, bar.Position.Y + 36), "controller disconnected", 22, Ui.Off);
+            var b = new Rect2(76 + i * 384, 688, 360, 56);
+            bool on = i == _focus && _time - _openedAt >= Guard;
+            bool off = i == 0 && retryBlocked;
+            Ui.Box(c, b, Ui.Card, on ? Ui.Txt : new Color("#3a4250"), on ? 2 : 1, 6);
+            if (on) Ui.TextMid(c, b.Position + new Vector2(16, 0), b.Size.Y, "▸", 30, Ui.Txt, Ui.Bold);
+            if (on && _focusBy >= 0) Ui.Draw(c, Ui.Shape(_focusBy), b.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(_focusBy));
+            Ui.TextMid(c, b.Position, b.Size.Y, ExitNames[i], 30, off ? Ui.Off : on ? Ui.Txt : Ui.Txt2, Ui.Bold, b.Size.X, HorizontalAlignment.Center);
+            if (off) Ui.Text(c, new Vector2(b.Position.X, b.End.Y + 2), $"P{gone + 1} left", 22, Ui.Off, null, b.Size.X, HorizontalAlignment.Center);
         }
+        if (_time - _openedAt >= Guard)
+            Ui.Hints(c, new Vector2(bar.Position.X + 16, 750), 26, [("◀▶", "Choose"), ("A", "Confirm"), ("Y", "Build details")], kb, 22, bar.End.X);
+        // TBD (user 2026-11-13): more fun stats on this page later.
     }
 
     /// <summary>Build details (§15.3): the full final build in the player's own column; Ⓑ or Ⓨ closes it.</summary>

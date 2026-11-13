@@ -673,7 +673,7 @@ public sealed partial class BreakScreen
             Ui.Draw(c, Ui.Shape(p), new Vector2(x, pos.Y + (h - 20) / 2), 20, Ui.PlayerColor(p));
             x += 24;
             if (w.IsReady(p)) Ui.Draw(c, Icon.Check, new Vector2(x, pos.Y + (h - 20) / 2), 20, Ui.Txt);
-            else Ui.TextMid(c, new Vector2(x, pos.Y), h, "…", 22, Ui.Txt2);
+            else Ui.Frame(c, new Rect2(x + 1, pos.Y + (h - 18) / 2, 18, 18), Ui.Txt2, 2f, 2); // not ready (§19.6)
             x += 34;
         }
     }

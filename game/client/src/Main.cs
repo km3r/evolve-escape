@@ -247,6 +247,7 @@ public partial class Main : Node3D
             if (_mode == Mode.Playing) switch (chosen)
             {
                 case Ui.ResultsAction.SameTeam: BackToSelect(sameTeam: true); return;
+                case Ui.ResultsAction.Retry: Retry(); return;
                 case Ui.ResultsAction.MainMenu: BackToMenu(); return;
             }
         }
@@ -534,6 +535,22 @@ public partial class Main : Node3D
             if (slot < 0 || i >= last.Length) continue;
             for (int k = 0; k < _select.State.Entries && _select.State.Shown(slot)?.Id != last[i]; k++) _select.State.Move(slot, +1);
         }
+    }
+
+    /// <summary>
+    /// Results › Retry (ui-ux §19.3): the same slots, devices, characters and scenario, a new seed, straight into the run
+    /// (no select). The finished run's replay is saved first.
+    /// </summary>
+    private void Retry()
+    {
+        var devices = Enumerable.Range(0, SimConstants.MaxPlayers)
+            .Where(s => _input.Router.DeviceInSlot(s) != null)
+            .Select(s => _input.Router.DeviceInSlot(s)!.Value).ToList();
+        EndSession(); // frees every slot (and bumps the seed)
+        foreach (DeviceId d in devices) _input.Router.TryJoin(d);
+        _input.ManualJoin = false;
+        _input.Router.Start();
+        StartRun(_input.Router.JoinedCount, Mode.Playing);
     }
 
     /// <summary>The finished run's replay is saved, its screens close, and every slot frees.</summary>

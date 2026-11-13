@@ -313,7 +313,7 @@ public sealed class SelectScreen
             Ui.Draw(c, Ui.Shape(s), new Vector2(x, 38), 22, Ui.PlayerColor(s));
             x += 26;
             if (_state.IsReady(s)) Ui.Draw(c, Icon.Check, new Vector2(x, 38), 22, Ui.Txt);
-            else Ui.Text(c, new Vector2(x, 30), "…", 26, Ui.Txt2);
+            else Ui.Frame(c, new Rect2(x + 2, 40, 18, 18), Ui.Txt2, 2f, 2); // not ready: a hollow square, not "…" (read as cut-off text; §19.6)
             x += 34;
         }
         string mid;
