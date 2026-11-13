@@ -17,7 +17,7 @@ public class BiomeContentTests
         var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = players, Run = "run/biome-1", Seed = 7,
                                                               PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray() });
         s.Console("god all on");
-        return s;
+        return s.SkipPrep();
     }
 
     [Fact]

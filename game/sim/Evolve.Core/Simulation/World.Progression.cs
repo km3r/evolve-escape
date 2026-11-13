@@ -10,7 +10,7 @@ namespace Evolve.Core.Simulation;
 public enum PickKind { Stat, Mutation, Item }
 
 /// <summary>A pick earned by a level-up and not taken yet; picks carry over between breaks, in level order.</summary>
-public readonly record struct PendingPick(int Level, PickKind Kind, int[]? RarityWeights = null, int MinRarity = 0);
+public readonly record struct PendingPick(int Level, PickKind Kind, int[]? RarityWeights = null, int MinRarity = 0, MutationKind? Only = null);
 
 /// <summary>A currency drop on the floor (M2 Issue 3). Whoever touches it gets it; the magnet pulls only toward the nearest player.</summary>
 public struct PickupState
@@ -202,7 +202,7 @@ public sealed partial class World
             StateHash.Mix(ref h, _level[p]);
             StateHash.Mix(ref h, _currency[p]);
             StateHash.Mix(ref h, _picks[p].Count);
-            foreach (PendingPick k in _picks[p]) StateHash.Mix(ref h, k.Level * 4 + (int)k.Kind);
+            foreach (PendingPick k in _picks[p]) StateHash.Mix(ref h, (k.Level * 4 + (int)k.Kind) * 3 + (k.Only is MutationKind o ? 1 + (int)o : 0));
         }
         StateHash.Mix(ref h, _currencyCarry);
         StateHash.Mix(ref h, _nextPickupId);

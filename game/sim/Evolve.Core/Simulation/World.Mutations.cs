@@ -88,7 +88,7 @@ public sealed partial class World
     /// 3 mutation cards (economy-m2.md §6): serums and implants by the offer rule, weighted by the mutation's weight ×
     /// the character's strain lean × its own exclusives; other characters' exclusives never roll; no duplicates in a roll.
     /// </summary>
-    private List<PickCard> RollMutationCards(int slot)
+    private List<PickCard> RollMutationCards(int slot, MutationKind? only = null)
     {
         MutationOfferRulesDef rules = Progression.MutationOffers;
         ref Pcg32 rng = ref Rng.Player(slot);
@@ -105,6 +105,12 @@ public sealed partial class World
         }
 
         var cards = new List<PickCard>(rules.Serums + rules.Implants);
+        if (only is MutationKind kind)
+        {
+            // A starting pick (Q-110): every card of one kind; with none valid, the usual mixed offer.
+            Draw(ref rng, pool, cards, kind, rules.Serums + rules.Implants);
+            if (cards.Count > 0) return cards;
+        }
         Draw(ref rng, pool, cards, MutationKind.Serum, rules.Serums);
         Draw(ref rng, pool, cards, MutationKind.Implant, rules.Implants);
         // A pool that runs dry fills from the other kind.

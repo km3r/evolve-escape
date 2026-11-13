@@ -16,7 +16,7 @@ public class ReviewFixTests
     {
         var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = players, Run = "run/biome-1", Seed = 4,
                                                               PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray() });
-        return s;
+        return s.SkipPrep();
     }
 
     [Fact]

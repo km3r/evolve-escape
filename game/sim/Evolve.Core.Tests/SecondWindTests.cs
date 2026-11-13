@@ -9,8 +9,8 @@ public class SecondWindTests
     private static readonly PlayerCommand[] Idle = new PlayerCommand[SimConstants.MaxPlayers];
 
     private static RunSession Run(int players) =>
-        new(TestContent.Base, new WorldSetup { PlayerCount = players, Run = "run/biome-1", Seed = 2,
-                                               PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray() });
+        new RunSession(TestContent.Base, new WorldSetup { PlayerCount = players, Run = "run/biome-1", Seed = 2,
+                                               PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray() }).SkipPrep();
 
     [Fact]
     public void Solo_FirstDeath_SpendsTheCharge_AndComesBackAtHalfHp_Invulnerable()

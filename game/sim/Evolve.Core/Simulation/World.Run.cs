@@ -87,6 +87,19 @@ public sealed partial class World
 
     public bool IsReady(int slot) => _ready[slot];
 
+    private bool _prepBreak;
+
+    /// <summary>
+    /// The prep break before the first fight (Q-110): starting picks only; the shop opens after wave 1. Wave 1's arena is
+    /// loaded and frozen; when everyone is ready, wave 1 starts fresh.
+    /// </summary>
+    public bool IsPrepBreak => _prepBreak;
+
+    /// <summary>The slot the current break leads into (the prep break: the first fight).</summary>
+    public int NextSlot => _prepBreak ? _waveIndex : _waveIndex + 1;
+
+    private static readonly string[] PrepActions = ["action/pick", "action/reroll-pick", "action/ready"];
+
     /// <summary>Mark a player ready (or not). The next wave starts at the next step once every active player is.</summary>
     public void SetReady(int slot, bool ready) => _ready[slot] = ready && _active[slot];
 
@@ -100,6 +113,7 @@ public sealed partial class World
         if (!_content.Plugins.TryGetBreakAction(command.Action, out IBreakAction action))
             return ActionResult.Fail($"unknown action '{command.Action}'");
         if (!InBreak) return ActionResult.Fail("only between waves");
+        if (_prepBreak && Array.IndexOf(PrepActions, command.Action) < 0) return ActionResult.Fail("the shop opens after wave 1");
         return action.Run(this, command);
     }
 
@@ -109,6 +123,7 @@ public sealed partial class World
     /// </summary>
     public bool EndWaveNow(bool win)
     {
+        LeavePrepBreak(); // debug skips the prep break; its picks stay pending
         if (_wave == null || _waveResult.Status != ObjectiveStatus.Running) return false;
         _waveResult = new ObjectiveResult(win ? ObjectiveStatus.Success : ObjectiveStatus.Failed, win ? "Won (debug)" : "Lost (debug)");
         if (win) EndWaveCleanup();
@@ -128,6 +143,7 @@ public sealed partial class World
     internal bool DebugGotoSlot(int index)
     {
         if (_run == null || index <= _waveIndex || index >= _slots.Count) return false;
+        LeavePrepBreak();
         while (_waveIndex < index)
         {
             if (_phase == RunPhase.Wave && !EndWaveNow(true)) return false;
@@ -154,6 +170,27 @@ public sealed partial class World
         _outcomes = new SlotOutcome[_slots.Count];
         for (int i = 0; i < _outcomes.Length; i++) _outcomes[i] = new SlotOutcome(SlotResult.NotReached, -1, false, 0);
         ResolveVote(0);
+        StartWave(0);
+        if (run.StartingPicks.Length > 0)
+        {
+            // Q-110: a prep break first. Wave 1's arena is loaded; it restarts fresh when everyone is ready.
+            _phase = RunPhase.Break;
+            _prepBreak = true;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!_active[p]) continue;
+                foreach (StartingPickDef sp in run.StartingPicks) _picks[p].Add(new PendingPick(0, PickKind.Mutation, Only: sp.Only));
+            }
+            StartBreakOffers(); // no shop: it opens after wave 1
+        }
+    }
+
+    /// <summary>End the prep break and start wave 1 fresh (ready, or a debug skip).</summary>
+    private void LeavePrepBreak()
+    {
+        if (!_prepBreak) return;
+        _prepBreak = false;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) _offer[p] = null; // offers re-roll at the next break (same RNG, picks kept)
         StartWave(0);
     }
 
@@ -360,6 +397,11 @@ public sealed partial class World
             else if (_nudgeLeft > 0) _nudgeLeft--;
         }
         else _nudgeLeft = -1;
+        if (active > 0 && AllActiveReady() && _prepBreak)
+        {
+            LeavePrepBreak();
+            return;
+        }
         if (active > 0 && AllActiveReady())
         {
             // Q-100 (user: "Keep the grace for now"): 2P+, players who haven't voted get a short grace before it resolves.
@@ -409,6 +451,7 @@ public sealed partial class World
         foreach (int c in _chosenBranch) StateHash.Mix(ref h, c);
         StateHash.Mix(ref h, _waveTimedOut ? 1 : 0);
         StateHash.Mix(ref h, _voteGraceLeft);
+        StateHash.Mix(ref h, _prepBreak ? 1 : 0);
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _ready[p] ? 1 : 0);
     }
 }

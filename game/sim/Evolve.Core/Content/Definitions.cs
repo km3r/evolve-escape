@@ -1138,8 +1138,20 @@ public sealed record RunDef
     public float HardWarnSeconds { get; init; } = 20f;
     /// <summary>Results: one player's confirm starts this countdown back to select; any player can cancel (ui-ux §15).</summary>
     public float ResultsLaunchSeconds { get; init; } = 2f;
+    /// <summary>
+    /// Picks every player makes in a prep break before the first fight (Q-110: an implant, then a serum), in order. Empty =
+    /// the run starts straight into its first wave.
+    /// </summary>
+    public StartingPickDef[] StartingPicks { get; init; } = [];
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>One prep-break pick (Q-110): a mutation pick limited to one kind (null = the usual mixed offer).</summary>
+public sealed record StartingPickDef
+{
+    public string Kind { get; init; } = "mutation";
+    public MutationKind? Only { get; init; }
 }
 
 // ---------------------------------------------------------------- biomes (M3 Issue 2)

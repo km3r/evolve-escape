@@ -93,7 +93,7 @@ public class StateCoverageTests
         "_phase",
         "_picks",
         "_pickups",
-        "_heals", "_healsThisWave", "_nextHealId",
+        "_heals", "_healsThisWave", "_nextHealId", "_prepBreak",
         "_projectiles",
         "_queue",
         "_reactionCooldown",
