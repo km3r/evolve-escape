@@ -35,6 +35,8 @@ public sealed partial class BreakScreen
         public Item Target;
         public int CraftA = -1, CraftB = -1;
         public bool CraftFuse, SheetFromDetail;
+        /// <summary>The header READY chip has focus (§19.4: ready from any section; ↑ from the top row, ↓ back).</summary>
+        public bool Chip;
         public string Toast = "";
         public double ToastUntil;
         public readonly Queue<string> Script = new();
@@ -208,18 +210,28 @@ public sealed partial class BreakScreen
             HandleModal(w, p, s);
             return;
         }
-        if (e.Pressed(Btn.LB)) Section(w, p, s, -1);
-        if (e.Pressed(Btn.RB)) Section(w, p, s, +1);
+        if (e.Pressed(Btn.LB)) { s.Chip = false; Section(w, p, s, -1); }
+        if (e.Pressed(Btn.RB)) { s.Chip = false; Section(w, p, s, +1); }
         if (e.Pressed(Btn.View)) Open(s, Modal.Sheet, default);
 
         List<Item> items = Items(w, p, s.Section, LayoutFor(w, p));
+        if (s.Chip)
+        {
+            // The READY chip: A readies from any section (user 2026-11-13); ↓ goes back to the section's focus.
+            if (e.Pressed(Btn.A)) Confirm(w, p, s, new Item(Kind.Ready, 0, 0, 0, default));
+            else if (e.Pressed(Btn.B) && w.IsReady(p)) Send(p, new BreakCommand(p, Ready, Index: 0));
+            else if (e.StepY > 0 || e.Pressed(Btn.B)) s.Chip = false;
+            return;
+        }
         if (items.Count == 0)
         {
-            if (e.Pressed(Btn.B) && w.IsReady(p)) Send(p, new BreakCommand(p, Ready, Index: 0));
+            if (e.StepY != 0) s.Chip = true;
+            else if (e.Pressed(Btn.B) && w.IsReady(p)) Send(p, new BreakCommand(p, Ready, Index: 0));
             return;
         }
         Item cur = Focused(s, items);
         int dx = e.StepX, dy = e.StepY;
+        if (dy < 0 && cur.Kind != Kind.Ready && !items.Exists(i => i.Row < cur.Row)) { s.Chip = true; return; } // ↑ from the top row
         if (dx != 0 || dy != 0) cur = Move(items, cur, dx, dy);
         s.Focus[s.Section] = (cur.Row, cur.Col);
 
@@ -720,7 +732,7 @@ public sealed partial class BreakScreen
         if (nudge is float left && l.NudgeH > 0) NudgeBanner(t, l, pc, left, w);
         Tabs(t, w, p, l, s.Section, pc);
         List<Item> items = Items(w, p, s.Section, l);
-        Item? cur = items.Count > 0 ? Focused(s, items) : null;
+        Item? cur = items.Count > 0 && !s.Chip ? Focused(s, items) : null; // the READY chip holds the focus
         bool dim = s.Modal != Modal.None;
         switch (s.Section)
         {
@@ -768,7 +780,9 @@ public sealed partial class BreakScreen
         bool ready = w.IsReady(p);
         float cw = Ui.Width("READY", 20, Ui.Bold) + 40;
         var chipR = t.R(right - cw, y + (h - 30) / 2, cw, 30);
-        Ui.Box(c, chipR, Colors.Transparent, ready ? pc : new Color("#4a5260"), 2, 5);
+        bool chipFocus = _p[p].Chip && _p[p].Modal == Modal.None;
+        Ui.Box(c, chipR, Colors.Transparent, chipFocus ? Colors.White : ready ? pc : new Color("#4a5260"), chipFocus ? 3 : 2, 5);
+        if (chipFocus) Ui.Draw(c, Ui.Shape(p), chipR.Position + new Vector2(-9, -11), 18, pc);
         if (ready) Ui.Draw(c, Icon.Check, chipR.Position + new Vector2(6, 6), 18, Ui.Txt);
         else Ui.Frame(c, new Rect2(chipR.Position + new Vector2(8, 8), new Vector2(14, 14)), Ui.Txt2, 1.5f, 2);
         Ui.TextMid(c, chipR.Position + new Vector2(28, 0), 30, "READY", 20, ready ? Ui.Txt : Ui.Txt2, Ui.Bold);
@@ -1479,6 +1493,7 @@ public sealed partial class BreakScreen
                 if (!small) items.Add(("View", "Build"));
                 break;
             default:
+                if (s.Chip) { items.Add(w.IsReady(p) ? ("B", "Not ready") : ("A", "Ready")); items.Add(("↓", "Back")); break; }
                 if (cur is Item it)
                     switch (it.Kind)
                     {
@@ -1522,8 +1537,14 @@ public sealed partial class BreakScreen
     private void DrawModal(Xf t, World w, int p, Lay l, Panel s, bool kb)
     {
         CanvasItem c = t.C;
-        Rect2 r = t.R(l.Modal);
-        Ui.Box(c, r, Ui.ModalBg, Ui.PlayerColor(p), 2, 6);
+        Rect2 slot = l.Modal;
+        if (l.N <= 2)
+        {
+            // §19.4 (user: "weapon detail popup a little too big"): narrower, and only as tall as its text (240–456 px).
+            float mw = l.N == 1 ? 600 : 548;
+            slot = new Rect2(slot.Position.X + (l.N == 1 ? (slot.Size.X - mw) / 2 : 16), slot.Position.Y + (l.N == 1 ? 36 : 0), mw, MathF.Min(slot.Size.Y, 456));
+        }
+        Rect2 r = t.R(slot);
         (string title, Icon icon, string? price, string? element, List<Line> lines, bool hold) = ModalContent(w, p, s, l);
         float x = r.Position.X + 16, y = r.Position.Y + 12;
         int tfs = l.N == 1 ? 28 : 24;
@@ -1549,6 +1570,12 @@ public sealed partial class BreakScreen
         }
         s.Pages = pages.Count;
         s.Page = Math.Clamp(s.Page, 0, s.Pages - 1);
+        if (l.N <= 2 && pages.Count == 1)
+        {
+            float used = yy - r.Position.Y + (hold ? 26 : 12) + 8;
+            r = new Rect2(r.Position, new Vector2(r.Size.X, Math.Clamp(used, 240f, r.Size.Y)));
+        }
+        Ui.Box(c, r, Ui.ModalBg, Ui.PlayerColor(p), 2, 6);
         if (s.Pages > 1)
         {
             string dots = string.Join(" ", Enumerable.Range(0, s.Pages).Select(i => i == s.Page ? "●" : "○"));
