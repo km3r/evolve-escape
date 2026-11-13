@@ -21,7 +21,7 @@ public sealed partial class BreakScreen
     private enum Modal { None, Detail, Sheet, Replace, Craft }
     private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready }
     private readonly record struct Item(Kind Kind, int Index, int Row, int Col, Rect2 Rect);
-    private enum CraftKind { Combine, Fuse, Blocked, Hint }
+    private enum CraftKind { Combine, Fuse, Blocked, Hint, Feed }
     private readonly record struct CraftEntry(CraftKind Kind, int A, int B, string Text, string? Blocked);
     private readonly record struct Line(string Text, int Size, Color Color, bool Caps = false, Icon Icon = Icon.None, Color? IconColor = null, string? Slot = null, bool Bold = false, bool Break = false);
 
@@ -35,6 +35,8 @@ public sealed partial class BreakScreen
         public Item Target;
         public int CraftA = -1, CraftB = -1;
         public bool CraftFuse, SheetFromDetail;
+        /// <summary>The craft modal is a shop fuse-in (Q-109): <see cref="CraftA"/> = the shop card, <see cref="CraftB"/> = the held partner.</summary>
+        public bool ShopFuse;
         /// <summary>The header READY chip has focus (§19.4: ready from any section; ↑ from the top row, ↓ back).</summary>
         public bool Chip;
         public string Toast = "";
@@ -276,6 +278,10 @@ public sealed partial class BreakScreen
                 if (w.CurrentOffer(p) == null && s.Modal == Modal.None) s.Section = w.IsPrepBreak ? 3 : 1; // last pick: on to the shop (prep break: READY)
                 break;
             case Kind.PickReroll: Send(p, new BreakCommand(p, "action/reroll-pick")); break;
+            case Kind.ShopCard when w.ShopFusePartner(p, cur.Index) is int held && held >= 0:
+                (s.CraftA, s.CraftB, s.CraftFuse, s.ShopFuse) = (cur.Index, held, true, true); // Q-109 fuse-in: preview, hold A
+                Open(s, Modal.Craft, cur);
+                break;
             case Kind.ShopCard: Send(p, new BreakCommand(p, "action/buy", Index: cur.Index)); break;
             case Kind.ShopReroll:
                 if (w.WhyCannotRerollShop(p) is string why) Toast(p, why);
@@ -284,11 +290,13 @@ public sealed partial class BreakScreen
             case Kind.Tile: Open(s, Modal.Detail, cur); break;
             case Kind.Craft:
                 CraftEntry c = Crafts(w, p)[cur.Index];
-                if (c.Kind is CraftKind.Combine or CraftKind.Fuse)
+                if (c.Kind == CraftKind.Feed) Send(p, new BreakCommand(p, "action/combine", "feed", c.B)); // Q-109: free, at once
+                else if (c.Kind is CraftKind.Combine or CraftKind.Fuse)
                 {
                     s.CraftA = c.A;
                     s.CraftB = c.B;
                     s.CraftFuse = c.Kind == CraftKind.Fuse;
+                    s.ShopFuse = false;
                     Open(s, Modal.Craft, cur);
                 }
                 else Toast(p, c.Blocked ?? c.Text);
@@ -355,8 +363,10 @@ public sealed partial class BreakScreen
             case Modal.Craft:
                 if (e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds)
                 {
-                    if (s.CraftFuse) Send(p, new BreakCommand(p, "action/fuse", s.CraftB.ToString(CultureInfo.InvariantCulture), s.CraftA));
+                    if (s.ShopFuse) Send(p, new BreakCommand(p, "action/buy-fuse", s.CraftB.ToString(CultureInfo.InvariantCulture), s.CraftA));
+                    else if (s.CraftFuse) Send(p, new BreakCommand(p, "action/fuse", s.CraftB.ToString(CultureInfo.InvariantCulture), s.CraftA));
                     else Send(p, new BreakCommand(p, "action/combine", Index: s.CraftA));
+                    s.ShopFuse = false;
                     s.Modal = Modal.None;
                     s.E.Reset();
                 }
@@ -563,9 +573,17 @@ public sealed partial class BreakScreen
                 if (w.PreviewFuse(p, a, b) is FusePreview f)
                 {
                     string pa = c.WeaponList[w.WeaponAt(p, a).Weapon].Display, pb = c.WeaponList[w.WeaponAt(p, b).Weapon].Display;
-                    string text = $"FUSE {pa} T{w.WeaponAt(p, a).Tier} + {pb} T{w.WeaponAt(p, b).Tier} → {c.Weapon(f.ResultId).Display} · fee {f.Fee} · refund {f.Refund}";
+                    string text = $"FUSE {pa} T{w.WeaponAt(p, a).Tier} + {pb} T{w.WeaponAt(p, b).Tier} → {c.Weapon(f.ResultId).Display} E{w.FusedLevel(w.WeaponAt(p, a).Tier, w.WeaponAt(p, b).Tier)} · fee {f.Fee}";
                     (f.Blocked == null ? now : blocked).Add(new CraftEntry(f.Blocked == null ? CraftKind.Fuse : CraftKind.Blocked, a, b, text, f.Blocked));
                 }
+        for (int i = 0; i < n; i++)
+        {
+            int copy = w.FeedCopyFor(p, i); // Q-109: a held parent copy can feed its Evolved weapon
+            if (copy < 0) continue;
+            WeaponSlot e = w.WeaponAt(p, i), cs = w.WeaponAt(p, copy);
+            int after = w.EvolvedLevelFor(e.EvolvedPoints + w.FeedPoints(cs.Tier));
+            now.Add(new CraftEntry(CraftKind.Feed, i, copy, $"FEED {c.WeaponList[cs.Weapon].Display} T{cs.Tier} → {c.WeaponList[e.Weapon].Display} E{e.Tier}→E{after} · free", null));
+        }
         IReadOnlyCollection<string> known = KnownRecipes(w, p);
         for (int i = 0; i < n; i++)
         {
@@ -1076,6 +1094,8 @@ public sealed partial class BreakScreen
             rib = full && twin < 0 ? "⊘ FULL"
                 : !afford ? Need(r, o.Price - w.Currency(p))
                 : twin >= 0 ? (small ? "→ T" + (o.Tier + 1) : $"→ combines to T{o.Tier + 1}")
+                : w.ShopFusePartner(p, index) >= 0 ? (small ? "⛓ FUSE" : "⛓ FUSE IN") // Q-109: A previews, hold A buys + fuses
+                : w.FeedTargetFor(p, w.Content.WeaponIndex(o.Id)) is int fe && fe >= 0 ? $"▲ FEEDS E{w.WeaponAt(p, fe).Tier}"
                 : pv.TwinIndex >= 0 ? "twin ×2"
                 : pv.Partners.Any(x => x.OwnedIndex >= 0) ? "⛓ FUSES"
                 : pv.Links.Count(x => x.Applies) is int k && k > 0 ? $"★{k}" : "";
@@ -1197,7 +1217,7 @@ public sealed partial class BreakScreen
         float nameW = r.Size.X - 42 - (elem != null ? 26 : 0);
         Ui.Text(c, r.Position + new Vector2(32, 5), ShortName(wd.Display), 22, Ui.Txt, Ui.Bold, nameW);
         if (elem != null) Ui.Element(c, elem, new Vector2(r.End.X - 28, r.Position.Y + 6), 20, filled);
-        Ui.Text(c, r.Position + new Vector2(10, r.Size.Y > 60 ? 36 : 32), evolved ? "EVOLVED" : $"T{ws.Tier}", 20, Ui.Txt2);
+        Ui.Text(c, r.Position + new Vector2(10, r.Size.Y > 60 ? 36 : 32), evolved ? (ws.Tier >= w.EvolvedMaxLevel ? $"E{ws.Tier} · max" : $"E{ws.Tier} · {ws.EvolvedPoints}/{w.NextLevelPoints(ws.Tier + 1)}") : $"T{ws.Tier}", 20, Ui.Txt2);
         if (focus)
         {
             Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
@@ -1791,7 +1811,7 @@ public sealed partial class BreakScreen
         }
         lines.Add(new("TAGS", fs, t2, Caps: true));
         lines.Add(new(string.Join(" · ", tags.Where(x => !x.StartsWith("tier:", StringComparison.Ordinal))), 20, t2));
-        string title = $"{Ui.ModeWord(tags)} · {wd.Display.ToUpperInvariant()} · {(evolved ? "EVOLVED" : "T" + tier)}";
+        string title = $"{Ui.ModeWord(tags)} · {wd.Display.ToUpperInvariant()} · {(evolved ? "E" + tier : "T" + tier)}";
         return (title, Ui.ModeIcon(tags), price?.ToString(CultureInfo.InvariantCulture), elem, lines, false);
     }
 
@@ -1799,6 +1819,23 @@ public sealed partial class BreakScreen
     {
         var lines = new List<Line>();
         Color tx = Ui.Txt, t2 = Ui.Txt2;
+        if (s.ShopFuse && w.ShopOffers(p)[s.CraftA] is ShopOffer so && s.CraftB < w.WeaponCount(p))
+        {
+            // Q-109 fuse-in: buy the card and fuse it straight into the held partner (no free slot needed).
+            WeaponSlot held = w.WeaponAt(p, s.CraftB);
+            string heldId = w.Content.WeaponList[held.Weapon].Id;
+            RecipeDef? rec = w.Content.RecipeFor(so.Id, heldId);
+            WeaponDef rw = w.Content.Weapon(rec!.Result);
+            int lv = w.FusedLevel(so.Tier, held.Tier), fee = w.FusionFee(p);
+            lines.Add(new($"→ {Ui.ModeWord(rw.Tags)} · {rw.Display.ToUpperInvariant()} · E{lv}", fs + 2, tx, Bold: true, Icon: Ui.ModeIcon(rw.Tags)));
+            if (rw.Description.Length > 0) lines.Add(new(rw.Description, fs, tx));
+            lines.Add(new($"{w.Content.Weapon(so.Id).Display} T{so.Tier} (shop) + your {w.Content.WeaponList[held.Weapon].Display} T{held.Tier}", fs, tx));
+            lines.Add(new($"≈ {w.EstimateDps(p, rw.Id, lv):0} DPS (est.) · no free slot needed", fs, tx));
+            lines.Add(new($"{so.Price} + fee {fee} = {so.Price + fee} · you have {w.Currency(p)}", fs + 2, tx, Bold: true, Icon: Icon.Coin));
+            if (w.Currency(p) < so.Price + fee) lines.Add(new($"need {so.Price + fee - w.Currency(p)} more", fs, tx, Icon: Icon.Ban));
+            lines.Add(new("Irreversible · Evolved weapons never fuse again; feed a parent copy to level it up", fs, t2));
+            return ($"FUSE IN · {rw.Display.ToUpperInvariant()}", Icon.Chain, null, null, lines, true);
+        }
         if (!s.CraftFuse)
         {
             CombinePreview cp = w.PreviewCombine(p, s.CraftA);
@@ -1814,18 +1851,19 @@ public sealed partial class BreakScreen
         WeaponDef res = w.Content.Weapon(f.ResultId);
         string pa = w.Content.WeaponList[w.WeaponAt(p, s.CraftA).Weapon].Display, pb = w.Content.WeaponList[w.WeaponAt(p, s.CraftB).Weapon].Display;
         string? elem = res.Tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
-        lines.Add(new($"→ {Ui.ModeWord(res.Tags)} · {res.Display.ToUpperInvariant()} · EVOLVED", fs + 2, tx, Bold: true, Icon: Ui.ModeIcon(res.Tags)));
+        int fusedLevel = w.FusedLevel(w.WeaponAt(p, s.CraftA).Tier, w.WeaponAt(p, s.CraftB).Tier);
+        lines.Add(new($"→ {Ui.ModeWord(res.Tags)} · {res.Display.ToUpperInvariant()} · E{fusedLevel}", fs + 2, tx, Bold: true, Icon: Ui.ModeIcon(res.Tags)));
         if (res.Description.Length > 0) lines.Add(new(res.Description, fs, tx));
         lines.Add(new(string.Join(" · ", res.Tags.Where(x => !x.StartsWith("tier:", StringComparison.Ordinal) && !x.StartsWith("mode:", StringComparison.Ordinal)).Select(x => x[(x.IndexOf(':') + 1)..])), fs, t2));
-        float dps = w.EstimateDps(p, f.ResultId, 1);
+        float dps = w.EstimateDps(p, f.ResultId, fusedLevel);
         float bestParent = MathF.Max(w.EstimateDps(p, w.Content.WeaponList[w.WeaponAt(p, s.CraftA).Weapon].Id, w.WeaponAt(p, s.CraftA).Tier), w.EstimateDps(p, w.Content.WeaponList[w.WeaponAt(p, s.CraftB).Weapon].Id, w.WeaponAt(p, s.CraftB).Tier));
         lines.Add(new($"≈ {dps:0} DPS (est.) · ×{dps / MathF.Max(1f, bestParent):0.#} your stronger parent", fs, tx));
         if (f.Links.Count > 0) lines.Add(new("Your build: " + string.Join(" · ", f.Links.Select(x => x.Display + (x.Applies ? " ✓" : " ✗"))), fs, t2));
         if (f.TagsDropped.Count > 0) lines.Add(new("Drops " + string.Join(", ", f.TagsDropped), fs, t2));
-        lines.Add(new($"Weapons {w.WeaponCount(p)}/{w.WeaponSlotCount(p)} → {w.WeaponCount(p) - 1}/{w.WeaponSlotCount(p)} · fee {f.Fee} · refund {f.Refund}", fs, tx));
+        lines.Add(new($"Weapons {w.WeaponCount(p)}/{w.WeaponSlotCount(p)} → {w.WeaponCount(p) - 1}/{w.WeaponSlotCount(p)} · fee {f.Fee}", fs, tx));
         lines.Add(new($"{w.Currency(p)} → {f.CurrencyAfter}", fs + 2, tx, Bold: true, Icon: Icon.Coin));
         if (f.Blocked != null) lines.Add(new(f.Blocked, fs, tx, Icon: Icon.Ban));
-        lines.Add(new("Can't be undone · an Evolved weapon never fuses or combines again", fs, t2));
+        lines.Add(new("Can't be undone · Evolved weapons never fuse again; feed a parent copy to level it up", fs, t2));
         return ($"FUSE · {pa} + {pb}", Icon.Chain, null, elem, lines, true);
     }
 

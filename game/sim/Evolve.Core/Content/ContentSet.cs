@@ -369,6 +369,6 @@ public sealed class ContentSet
     /// <summary>An item's effects, resolved at load time.</summary>
     public IReadOnlyList<CompiledEffect> ItemEffects(string itemId) => _itemEffects.TryGetValue(itemId, out CompiledEffect[]? fx) ? fx : [];
 
-    internal int WeaponIndex(string id) => _weaponIndex.TryGetValue(id, out int i) ? i : throw new KeyNotFoundException(id);
+    public int WeaponIndex(string id) => _weaponIndex.TryGetValue(id, out int i) ? i : throw new KeyNotFoundException(id);
     internal int EnemyIndex(string id) => _enemyIndex.TryGetValue(id, out int i) ? i : throw new KeyNotFoundException(id);
 }

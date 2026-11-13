@@ -47,6 +47,30 @@ public sealed partial class World
         return level;
     }
 
+    /// <summary>The level two parent tiers fuse into (Q-109), for previews.</summary>
+    public int FusedLevel(int tierA, int tierB) => EvolvedLevelFor(Math.Min(FeedPoints(tierA) + FeedPoints(tierB), _content.Combat.Evolved.LevelPoints[^1]));
+
+    /// <summary>Points needed for the next level (the top level's total at E-max).</summary>
+    public int NextLevelPoints(int level) => _content.Combat.Evolved.LevelPoints[Math.Clamp(level, 1, _content.Combat.Evolved.LevelPoints.Length) - (level >= EvolvedMaxLevel ? 1 : 0)];
+
+    /// <summary>
+    /// The held weapon a shop weapon card fuses straight into (Q-109 fuse-in: a recipe partner, not Evolved, both tiers at
+    /// the gate, the result allowed), or -1.
+    /// </summary>
+    public int ShopFusePartner(int slot, int card)
+    {
+        if (card < 0 || card >= OfferCount || _shop[slot][card] is not ShopOffer o || o.Kind != ShopOfferKind.Weapon) return -1;
+        int gate = ShopRules.FusionMinTier;
+        if (o.Tier < gate) return -1;
+        for (int i = 0; i < _loadout[slot].Count; i++)
+        {
+            WeaponSlot h = _loadout[slot][i];
+            if (IsEvolved(h.Weapon) || h.Tier < gate) continue;
+            if (_content.RecipeFor(o.Id, _content.WeaponList[h.Weapon].Id) is RecipeDef r && WhyCannotHold(slot, r.Result) == null) return i;
+        }
+        return -1;
+    }
+
     /// <summary>The top Evolved level.</summary>
     public int EvolvedMaxLevel => _content.Combat.Evolved.LevelPoints.Length;
 

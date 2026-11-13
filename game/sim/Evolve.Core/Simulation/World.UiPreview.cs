@@ -52,7 +52,8 @@ public sealed partial class World
         StatRegistry stats = _content.Stats;
         IReadOnlyList<ModifierDef> mods = _modifiers[slot];
         float[] curve = w.TierDamage ?? _content.Combat.TierDamage;
-        float tierMul = Array.IndexOf(w.Tags, EngineTags.TierEvolved) >= 0 ? 1f : curve[Math.Clamp(tier, 1, curve.Length) - 1];
+        float[] evo = _content.Combat.Evolved.TierDamage; // Q-109: an Evolved weapon's "tier" is its level E1-E3
+        float tierMul = Array.IndexOf(w.Tags, EngineTags.TierEvolved) >= 0 ? evo[Math.Clamp(tier, 1, evo.Length) - 1] : curve[Math.Clamp(tier, 1, curve.Length) - 1];
         (float flat, _, _) = DamageFormula.DamageModifiers(stats, mods, tags);
         float hit = DamageFormula.ScaleNonHit(stats, mods, tags, w.Stats.Damage * tierMul + flat);
         StatDef? cc = stats.ByRole(StatRole.CritChance), cm = stats.ByRole(StatRole.CritMultiplier), atk = stats.ByRole(StatRole.AttackSpeed);

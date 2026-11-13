@@ -310,7 +310,7 @@ public sealed class ResultsScreen
         {
             WeaponSlot ws = w.WeaponAt(p, i);
             WeaponDef wd = w.Content.WeaponList[ws.Weapon];
-            lines.Add(($"{wd.Display} {(Ui.IsEvolved(wd.Tags) ? "EVO" : "T" + ws.Tier)} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()}", false));
+            lines.Add(($"{wd.Display} {(Ui.IsEvolved(wd.Tags) ? "E" : "T") + ws.Tier} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()}", false));
         }
         var implants = Ui.BodySlots.Where(sl => w.ImplantIn(p, sl) != null).Select(sl => $"{Ui.SlotWord(sl)}: {w.Content.Mutation(w.ImplantIn(p, sl)!).Display}").ToList();
         lines.Add(("Implants", true));
@@ -356,7 +356,7 @@ public sealed class ResultsScreen
             bool evolved = Ui.IsEvolved(wd.Tags);
             Ui.Box(c, t, Ui.Tile, evolved ? Colors.White : Ui.CardLine, evolved ? 3 : 1, 5);
             Ui.Draw(c, Ui.ModeIcon(wd.Tags), t.Position + new Vector2(8, 16), 20, Ui.Txt);
-            string tier = evolved ? "EVO" : $"T{ws.Tier}";
+            string tier = evolved ? $"E{ws.Tier}" : $"T{ws.Tier}"; // Q-109: Evolved levels
             Ui.TextMid(c, t.Position + new Vector2(34, 0), th, Ui.Fit(Ui.ShortName(wd.Display), 22, Ui.Body, tw - 34 - 44), 22, Ui.Txt);
             Ui.TextMid(c, new Vector2(t.End.X - 40, t.Position.Y), th, tier, 22, Ui.Txt2, Ui.Bold, 34, HorizontalAlignment.Right);
         }
