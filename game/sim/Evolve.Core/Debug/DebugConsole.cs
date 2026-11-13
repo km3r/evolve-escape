@@ -21,6 +21,7 @@ public static class DebugConsole
         "  spawn <enemy> [count] [x y] elite <trait>   e.g. spawn brute 1 elite armored\n" +
         "  give weapon <id> [slot] [tier]  add a weapon to a player's free weapon slot (default P1, tier 1)\n" +
         "  drop weapon <n> [slot]          remove a player's n-th weapon (1-based; default P1)\n" +
+        "  drop heal [x y]                 a heal pickup (default 2 u right of P1)\n" +
         "  give item <id> [slot]           give a player an item (default P1)\n" +
         "  give mutation <id> [slot]       give a mutation (an implant replaces the one in its slot, no confirm)\n" +
         "  give xp <n> [slot]              XP (level-ups queue picks)\n" +
@@ -190,6 +191,16 @@ public static class DebugConsole
 
     private static DebugResult Drop(World world, string[] t)
     {
+        if (t.Length >= 2 && t[1] == "heal")
+        {
+            // drop heal [x y]: a heal pickup (Q-108) at a point, default 2 u right of P1.
+            (float px, float py) = world.Position(0);
+            float x = px + 2f, y = py;
+            if (t.Length >= 4 && (!float.TryParse(t[2], NumberStyles.Float, CultureInfo.InvariantCulture, out x) || !float.TryParse(t[3], NumberStyles.Float, CultureInfo.InvariantCulture, out y)))
+                return Fail("drop heal [x y]");
+            world.DropHealForTest(x, y);
+            return new DebugResult(true, $"heal pickup at ({x:0.#}, {y:0.#})");
+        }
         if (t.Length < 3 || t[1] != "weapon" || !int.TryParse(t[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n))
             return Fail("drop weapon <n> [slot]");
         if (!TrySlot(world, t, 3, out int slot, out string? error)) return Fail(error!);

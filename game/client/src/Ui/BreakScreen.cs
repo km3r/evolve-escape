@@ -123,7 +123,7 @@ public sealed partial class BreakScreen
             s.E.Reset(); // the press that ended the wave must not act here
             s.Modal = Modal.None;
             Array.Clear(s.Focus);
-            s.Section = w.CurrentOffer(p) != null ? 0 : 1; // opening focus: picks if one waits, else the shop (§5.3)
+            s.Section = w.CurrentOffer(p) != null ? 0 : w.IsPrepBreak ? 3 : 1; // opening focus: picks if one waits, else the shop (§5.3)
             s.Toast = "";
         }
     }
@@ -250,6 +250,7 @@ public sealed partial class BreakScreen
     private void Section(World w, int p, Panel s, int dir)
     {
         s.Section = Math.Clamp(s.Section + dir, 0, 3); // no wrap: RB always ends on READY (§5.3)
+        if (w.IsPrepBreak && s.Section is 1 or 2) s.Section = dir > 0 ? 3 : 0; // the prep break: picks and READY only (§19.7)
     }
 
     private void Confirm(World w, int p, Panel s, Item cur)
@@ -260,7 +261,7 @@ public sealed partial class BreakScreen
                 if (w.CurrentOffer(p) is PickOffer offer && offer.Kind == PickKind.Mutation && w.ReplacedBy(p, offer.Cards[cur.Index].Id) != null)
                     Open(s, Modal.Replace, cur);
                 else Send(p, new BreakCommand(p, "action/pick", Index: cur.Index));
-                if (w.CurrentOffer(p) == null && s.Modal == Modal.None) s.Section = 1; // last pick: on to the shop
+                if (w.CurrentOffer(p) == null && s.Modal == Modal.None) s.Section = w.IsPrepBreak ? 3 : 1; // last pick: on to the shop (prep break: READY)
                 break;
             case Kind.PickReroll: Send(p, new BreakCommand(p, "action/reroll-pick")); break;
             case Kind.ShopCard: Send(p, new BreakCommand(p, "action/buy", Index: cur.Index)); break;
@@ -334,7 +335,7 @@ public sealed partial class BreakScreen
             case Modal.Replace:
                 if (e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds)
                 {
-                    if (Send(p, new BreakCommand(p, "action/pick", "replace", s.Target.Index)).Ok && w.CurrentOffer(p) == null) s.Section = 1;
+                    if (Send(p, new BreakCommand(p, "action/pick", "replace", s.Target.Index)).Ok && w.CurrentOffer(p) == null) s.Section = w.IsPrepBreak ? 3 : 1;
                     s.Modal = Modal.None;
                     s.E.Reset();
                 }
@@ -653,8 +654,8 @@ public sealed partial class BreakScreen
     {
         // One numbering scheme with the HUD (UI review): "W4 · ⬡ HOLD", "♜ BOSS · Lockdown AI", "W5 · your vote".
         RunView run = w.Run!.Value;
-        if (run.WaveIndex + 1 >= run.WaveCount) return "";
-        int index = run.WaveIndex + 1;
+        int index = w.NextSlot; // the prep break leads into wave 1 (Q-110)
+        if (index >= run.WaveCount) return "";
         RunSlot next = w.SlotAt(index);
         string label = next.BiomeId != null ? ObjectiveHud.SlotLabel(w, index) : $"WAVE {index + 1}/{run.WaveCount}";
         if (next.IsChoice) return $"{label} · your vote";
@@ -853,7 +854,9 @@ public sealed partial class BreakScreen
                 _ => "",
             };
             var r = t.R(l.Pad + i * tw, l.TabsY, tw, l.TabsH);
-            Ui.TextMid(c, r.Position, r.Size.Y, SectionNames[i] + badge, fs, i == on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
+            bool shut = w.IsPrepBreak && i is 1 or 2; // the shop opens after wave 1 (§19.7)
+            if (shut) badge = "";
+            Ui.TextMid(c, r.Position, r.Size.Y, SectionNames[i] + badge, fs, shut ? Ui.Off : i == on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
             if (i == on) c.DrawRect(new Rect2(r.Position.X + 6, r.End.Y - 3, r.Size.X - 12, 3), pc);
         }
     }
@@ -883,7 +886,10 @@ public sealed partial class BreakScreen
             var (added, removed) = w.OfferModifiers(p, ci.Index);
             IReadOnlyList<StatChange> ch = w.PreviewStats(p, added, removed);
             string kind = offer.Kind switch { PickKind.Stat => "STAT", PickKind.Item => "BONUS ITEM", _ => "MUTATION" };
-            var lines = new List<string> { offer.Kind == PickKind.Item ? $"{kind} · free · {waiting} waiting" : $"LEVEL {offer.Level} · {kind} · {waiting} waiting" };
+            string head = offer.Kind == PickKind.Item ? $"{kind} · free · {waiting} waiting" : $"LEVEL {offer.Level} · {kind} · {waiting} waiting";
+            if (w.IsPrepBreak) // §19.7: "START · IMPLANT · 1 of 2"
+                head = $"START · {(w.Content.Mutation(offer.Cards[0].Id).Kind == Evolve.Core.Content.MutationKind.Implant ? "IMPLANT" : "SERUM")} · {3 - waiting} of 2 · before wave 1";
+            var lines = new List<string> { head };
             lines.AddRange(TopChanges(ch, 1));
             Summary(t, l, lines, dim, l.N >= 3 ? ci.Rect.End.Y + 10 : ci.Rect.End.Y + l.RowH + 18);
         }
@@ -1243,7 +1249,9 @@ public sealed partial class BreakScreen
         bool ready = w.IsReady(p);
         Ui.Box(c, r, ready ? Ui.PlayerColor(p) with { A = 0.25f } : new Color("#20262f"), Colors.White, 3, 8);
         RunView run = w.Run!.Value;
-        string label = ready ? "READY" : $"READY FOR WAVE {run.WaveIndex + 2}";
+        string label = ready ? "READY" : $"READY FOR WAVE {w.NextSlot + 1}";
+        if (!ready && w.IsPrepBreak && (w.CurrentOffer(p) != null || w.PendingPicks(p).Count > 0))
+            label = $"Ready · {Math.Max(1, w.PendingPicks(p).Count)} starting pick(s) carry over";
         if (!ready && w.VoteSlot >= 0 && w.VoteOf(p) < 0)
             label = w.Setup.PlayerCount == 1 ? $"Ready · no vote · plays {DefaultName(w)}" : "Ready · no vote yet";
         float x = r.Position.X + 20;

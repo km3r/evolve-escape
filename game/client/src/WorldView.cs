@@ -277,6 +277,7 @@ public sealed class WorldView
         RenderTelegraphs(world);
         RenderEnemyBullets(world, alpha);
         RenderPickups(world, alpha);
+        RenderHealPickups(world);
         RenderShields(world, alpha);
         UpdateFlashes();
         RenderWeaponEntities(world, alpha);
@@ -486,6 +487,13 @@ public sealed class WorldView
                 else AddStreak(e.X, e.Y, e.DX, e.DY, core, e.Amount > 0f ? 0.5f : 0.12f, e.Amount > 0f ? 0.1 : 0.12);
                 continue;
             }
+            if (e.Type == SimEventType.HealPickup)
+            {
+                // The shared heal: a mint ring out to the heal radius (who it reached), white on the collector (asset-list.md §3).
+                AddFlash(e.X, e.Y, w.HealRules?.Radius ?? 5f, new Color("#BFF5E8"), 0.4);
+                if (e.Owner >= 0) { (float px, float py) = w.Position(e.Owner); AddFlash(px, py, 0.8f, Colors.White, 0.3); }
+                continue;
+            }
             if (e.Type != SimEventType.Reaction) continue;
             ReactionDef r = _content.Reactions[(int)e.Amount];
             Color a = _content.ElementForTag(r.Elements[0]) is ElementDef ea ? new Color(ea.Color) : Colors.White;
@@ -651,6 +659,42 @@ public sealed class WorldView
             float scale = 1f + MathF.Min(0.8f, (k.Amount - 1) * 0.08f); // bigger piles read bigger
             var basis = new Basis(Vector3.Up, t * 1.5f + k.Id).Scaled(new Vector3(scale, scale, scale));
             mm.SetInstanceTransform(i, new Transform3D(basis, new Vector3(Lerp(k.PrevX, k.X, a), bob, -Lerp(k.PrevY, k.Y, a))));
+        }
+    }
+
+    private MultiMeshInstance3D? _healNode;
+
+    /// <summary>
+    /// Heal pickups (Q-108; docs/art/asset-list.md §3): a white cross with a mint glow, facing the camera (no spin), bobbing
+    /// 0.15 u at 1 Hz with a matching pulse. Never gold (currency) or red (danger).
+    /// </summary>
+    private void RenderHealPickups(World w)
+    {
+        ReadOnlySpan<HealPickupState> heals = w.HealPickups;
+        if (_healNode == null)
+        {
+            var st = new SurfaceTool();
+            st.AppendFrom(new BoxMesh { Size = new Vector3(0.62f, 0.2f, 0.14f) }, 0, Transform3D.Identity);
+            st.AppendFrom(new BoxMesh { Size = new Vector3(0.2f, 0.62f, 0.14f) }, 0, Transform3D.Identity);
+            ArrayMesh mesh = st.Commit();
+            mesh.SurfaceSetMaterial(0, new StandardMaterial3D
+            {
+                AlbedoColor = new Color("#F4FFFA"), EmissionEnabled = true, Emission = new Color("#5FD6C0"), EmissionEnergyMultiplier = 0.5f,
+                DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon, NextPass = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/outline.gdshader") },
+            });
+            _healNode = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh } };
+            _root.AddChild(_healNode);
+        }
+        MultiMesh mm = _healNode.Multimesh;
+        if (mm.InstanceCount < heals.Length) mm.InstanceCount = Math.Max(heals.Length, 8);
+        mm.VisibleInstanceCount = heals.Length;
+        float t = (float)_time;
+        Basis face = Camera.GlobalBasis;
+        for (int i = 0; i < heals.Length; i++)
+        {
+            HealPickupState k = heals[i];
+            float phase = t * Mathf.Tau + k.Id * 1.7f, scale = 1.04f + 0.04f * MathF.Sin(phase);
+            mm.SetInstanceTransform(i, new Transform3D(face.Scaled(new Vector3(scale, scale, scale)), new Vector3(k.X, 0.45f + 0.15f * MathF.Sin(phase), -k.Y)));
         }
     }
 
