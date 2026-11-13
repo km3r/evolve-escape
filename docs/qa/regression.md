@@ -1,6 +1,6 @@
 # Regression list
 
-Owner: qa-lead · Last updated: 2026-11-07
+Owner: qa-lead · Last updated: 2026-11-13
 
 Cases to re-run before every build that goes to playtest. Added from shipped test plans (`TP-*` IDs). **Automated?** names the test that covers it today; "partial" = the test exists but misses part of the check (see the 2026-11-07 coverage review in `test-plans/m3-run-structure.md` § Coverage status).
 
@@ -44,3 +44,9 @@ Every build: `dotnet test` (sim), `evolve-runner validate`, `evolve-runner golde
 | TP-M3-75 | Bots | 50 seeds × 1P/4P × every branch, 0 stalls | yes (report, not a CI gate): `economy` sweep |
 | TP-M3-87 | Same tick | objective beats wipe; no charge spent | partial: only via `wave win`, not a real last kill |
 | R8, R15, R17 | Input | unplug in a sync, a vote, a second wind | manual |
+
+## Playtest fixes (2026-11-13)
+| ID | Area | Check | Automated? |
+|---|---|---|---|
+| BUG-0007 | Front end | with **physical** input: Enter/A on the title and PLAY (and PLAYTEST › a scenario), then select joins that device and moves its cursor; also pad + keyboard both pressed in the menu, and Results › Same team again | partial: self-test starts select with a stale router join; the real-key path is manual (scripted keys skip `GodotInput.Poll`) |
+| BUG-0008 | Select | launch countdown line is whole at 1P ("· A now · B cancels") and 4P | manual (screenshot) |
