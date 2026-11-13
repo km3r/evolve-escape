@@ -1,13 +1,45 @@
 {
   "id": "enemy/guard",
   "display": "Guard",
-  "notes": "Spec: docs/design/content/enemies/guard.md (Proposed). Keeps mid range; 30 f aim line, then a 3-round burst.",
+  "notes": "Spec: docs/design/content/enemies/guard.md (Proposed). Keeps mid range; 30 f aim line, then a 3-round burst. 2026-11-13 human-strength retune (C1): burst damage 6 -> 4 per round (guards were the top damage source in every Biome 1 wave for human-strength bots).",
   "threatCost": 2,
-  "stats": { "hp": 32, "moveSpeed": 2.7, "radius": 0.45, "contactDamage": 3 },
-  "maxAlive": [8, 11, 14, 16],
+  "stats": {
+    "hp": 32,
+    "moveSpeed": 2.7,
+    "radius": 0.45,
+    "contactDamage": 3
+  },
+  "maxAlive": [
+    8,
+    11,
+    14,
+    16
+  ],
   "behaviours": [
-    { "use": "behaviour/keep-range", "params": { "min": 5, "max": 8.5 } },
-    { "use": "behaviour/burst-fire", "tokensPerTarget": 3, "params": { "triggerRange": 9, "windupTicks": 30, "rounds": 3, "roundIntervalTicks": 6,
-      "spreadDegrees": 3, "bulletSpeed": 9, "range": 10, "damage": 6, "kind": "hit", "aimLine": 2, "recoveryTicks": 20, "cooldownTicks": 150 } }
+    {
+      "use": "behaviour/keep-range",
+      "params": {
+        "min": 5,
+        "max": 8.5
+      }
+    },
+    {
+      "use": "behaviour/burst-fire",
+      "tokensPerTarget": 3,
+      "params": {
+        "triggerRange": 9,
+        "windupTicks": 30,
+        "rounds": 3,
+        "roundIntervalTicks": 6,
+        "spreadDegrees": 3,
+        "bulletSpeed": 9,
+        "range": 10,
+        "damage": 4,
+        "kind": "hit",
+        "aimLine": 2,
+        "recoveryTicks": 20,
+        "cooldownTicks": 150
+      }
+    }
   ]
 }

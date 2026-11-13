@@ -118,7 +118,7 @@ public class EnemyTests
             }
         }
         Assert.True(telegraphAt >= 0);
-        Assert.Equal(3, hurt.Count(h => h.Amount == 6f));
+        Assert.Equal(3, hurt.Count(h => h.Amount == 4f)); // guard.json burst damage 4 (human-strength retune 2026-11-13)
         Assert.All(hurt, h => Assert.True(h.Tick - telegraphAt >= 30));
     }
 
