@@ -19,11 +19,14 @@ public sealed record LockdownAiAttackParams
     // Turret deploy (all phases)
     public required string DeployEnemy { get; init; }
     public int DeployWindup { get; init; } = 45;
+    /// <summary>Seconds between deploys by boss phase (0 = none in that phase).</summary>
     public float[] DeployEvery { get; init; } = [20f, 20f, 25f];
     /// <summary>Pods by players up (A).</summary>
     public int[] Pods { get; init; } = [1, 2, 2, 3];
     // Live floor (from LiveFloorFromPhase)
     public int LiveFloorFromPhase { get; init; } = 2;
+    /// <summary>The last boss phase with a live floor (Meltdown has none, 2026-11-13).</summary>
+    public int LiveFloorUntilPhase { get; init; } = 99;
     public float LiveFloorEvery { get; init; } = 12f;
     public int LiveFloorWindup { get; init; } = 60;
     public int LiveFloorTicks { get; init; } = 180;
@@ -37,6 +40,8 @@ public sealed record LockdownAiAttackParams
     public float PurgeMax { get; init; } = 24f;
     public float PurgeSpeed { get; init; } = 12f;
     public float PurgeDamage { get; init; } = 22f;
+    /// <summary>By boss phase: also a purge ring every this many seconds (0 = only after a window closes). Meltdown: 5 s.</summary>
+    public float[] PurgeEvery { get; init; } = [0f];
     /// <summary>Frames from the end of one attack to the next wind-up.</summary>
     public int GapTicks { get; init; } = 30;
 }
@@ -82,8 +87,9 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
             case Idle:
                 if (s.Timer > 0) { s.Timer--; break; }
                 if (phase >= p.PurgeFromPhase && ctx.TakeShellClosed()) { StartRing(p, ref s, ctx); break; } // right after a window
-                if (s.A >= At(p.DeployEvery, phase) * SimConstants.TickRate) { Deploy(p, ref s, ctx); break; }
-                if (phase >= p.LiveFloorFromPhase && s.C >= p.LiveFloorEvery * SimConstants.TickRate) { s.C = 0; LiveFloor(p, ref s, ctx); break; }
+                if (At(p.PurgeEvery, phase) > 0f && s.C >= At(p.PurgeEvery, phase) * SimConstants.TickRate) { s.C = 0; StartRing(p, ref s, ctx); break; }
+                if (At(p.DeployEvery, phase) > 0f && s.A >= At(p.DeployEvery, phase) * SimConstants.TickRate) { Deploy(p, ref s, ctx); break; }
+                if (phase >= p.LiveFloorFromPhase && phase <= p.LiveFloorUntilPhase && s.C >= p.LiveFloorEvery * SimConstants.TickRate) { s.C = 0; LiveFloor(p, ref s, ctx); break; }
                 if (s.Cooldown >= At(p.SweepEvery, phase) * SimConstants.TickRate && ctx.TargetPlayer(out float px, out float py, out float d))
                     StartSweep(p, ref s, ctx, px, py, d);
                 break;

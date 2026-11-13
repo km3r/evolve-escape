@@ -143,6 +143,6 @@ public class HudViewTests
         Assert.False(sync.CoreOpen);
         BossBarView bar = w.BossBar!.Value;
         Assert.True(bar.Shelled);
-        Assert.Equal(3, bar.PhaseCount);
+        Assert.Equal(4, bar.PhaseCount); // + Meltdown at 10% (2026-11-13)
     }
 }

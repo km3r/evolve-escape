@@ -41,6 +41,28 @@ public sealed record LockdownAiParams
     /// <summary>Add vents [x, y], one per quadrant: adds come only from vents in occupied sectors, weighted by the up players
     /// in each (lockdown-ai.md "Adds"). Empty = the wave's own spawn points, unweighted.</summary>
     public float[][] Vents { get; init; } = [[7f, 12f], [7f, -12f], [-7f, -12f], [-7f, 12f]];
+    /// <summary>Phase 2 door lines (lockdown-ai.md "Door variety"): the first line and how the next is chosen.</summary>
+    public Phase2LinesDef Phase2Lines { get; init; } = new();
+    /// <summary>Phase 3 door patterns (a weighted deck, never the same twice in a row). Empty = the old random single drops.</summary>
+    public DoorPatternDef[] DoorPatterns { get; init; } = [];
+    /// <summary>Seconds between phase-3 patterns by players up (A = 1–4): [low, high] each.</summary>
+    public float[][] PatternEverySeconds { get; init; } = [[5f, 7f], [8f, 12f], [8f, 12f], [8f, 12f]];
+}
+
+/// <summary>Phase 2 door lines: <c>first</c> horizontal (the y = 0 line) or vertical; <c>order</c> alternate or random.</summary>
+public sealed record Phase2LinesDef
+{
+    public string First { get; init; } = "horizontal";
+    public string Order { get; init; } = "alternate";
+}
+
+/// <summary>A phase-3 door pattern: drop one of <see cref="Sets"/> (segment IDs 0–7) for <see cref="DownSeconds"/>.</summary>
+public sealed record DoorPatternDef
+{
+    public string Id { get; init; } = "";
+    public float Weight { get; init; } = 1f;
+    public float DownSeconds { get; init; } = 8f;
+    public int[][] Sets { get; init; } = [];
 }
 
 /// <summary>
@@ -51,13 +73,16 @@ public sealed record LockdownAiParams
 /// sync window (wider after each fail; one fewer after 3 fails in a row). The wave ends when the core dies.
 /// State (Meters): 0–3 terminal state (0 dark, 1 lit, 2 armed), 4–7 lit terminal IDs, 8 timer, 9 step, 10 sync ticks left,
 /// 11 fail streak, 12 stall drops, 13 widen seconds, 14 phase seen, 15 next phase-1 terminal, 16–23 segment timers,
-/// 24–31 segment states (0 up, 1 dropping, 2 down, 3 rising), 32 next phase-3 drop.
+/// 24–31 segment states (0 up, 1 dropping, 2 down, 3 rising, 4 absent), 32 next phase-3 drop, 33 the active pattern's
+/// down seconds, 34 the phase-2 line (0 horizontal: segments 0–3; 1 vertical: 4–7), 35 the last pattern, 36 same-line run.
+/// Boss phase 4 (Meltdown, 2026-11-13): every door drops for good, no terminals, the core stays open ("CORE EXPOSED").
 /// </summary>
 public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObjectiveDirector
 {
     public override string Id => "objective/lockdown-ai";
 
-    private const int Intro = 0, Relight = 1, Lit = 2, Open = 3, Rising = 4;
+    private const int Intro = 0, Relight = 1, Lit = 2, Open = 3, Rising = 4, MeltdownWait = 5, Exposed = 6;
+    private const int Meltdown = 3; // the boss phase index
 
     protected override void Validate(LockdownAiParams p, ParamValidation v)
     {
@@ -69,12 +94,22 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         if (p.DoorWarningTicks < 60) v.Error("doorWarningTicks", "every door change has at least 60 f of warning");
         if (p.SegmentDropEvery.Length != 4) v.Error("segmentDropEvery", "needs 4 values (1-4 players up)");
         if (Array.Exists(p.Vents, x => x.Length != 2)) v.Error("vents", "each vent is [x, y]");
+        if (p.Phase2Lines.First is not ("horizontal" or "vertical") || p.Phase2Lines.Order is not ("alternate" or "random"))
+            v.Error("phase2Lines", "first: horizontal | vertical; order: alternate | random");
+        foreach (DoorPatternDef d in p.DoorPatterns)
+            if (!(d.Weight > 0f) || !(d.DownSeconds > 0f) || d.Sets.Length == 0 || Array.Exists(d.Sets, set => set.Length == 0 || Array.Exists(set, i => i is < 0 or > 7)))
+                v.Error("doorPatterns", $"'{d.Id}': weight and downSeconds > 0, sets of segment IDs 0-7");
+        if (p.PatternEverySeconds.Length != 4 || Array.Exists(p.PatternEverySeconds, x => x.Length != 2 || x[0] > x[1]))
+            v.Error("patternEverySeconds", "4 [low, high] pairs (1-4 players up)");
     }
 
-    private static int Sectors(int phase) => phase == 0 ? 1 : phase == 1 ? 2 : 4;
+    private static int Sectors(int phase) => phase == 1 ? 2 : phase == 2 ? 4 : 1;
 
-    /// <summary>A terminal's sector: phase 2 by the y = 0 line (north 0, south 1); phase 3 its quadrant.</summary>
-    private static int SectorOf(int terminal, int phase) => phase == 1 ? (terminal is 0 or 3 ? 0 : 1) : terminal;
+    /// <summary>A terminal's sector: phase 2 by the line on screen (horizontal: north 0 / south 1; vertical: east 0 / west 1); phase 3 its quadrant.</summary>
+    private static int SectorOf(int terminal, int phase, int line) =>
+        phase == 1 ? (line == 0 ? (terminal is 0 or 3 ? 0 : 1) : (terminal is 0 or 1 ? 0 : 1)) : phase == 2 ? terminal : 0;
+
+    private static int[] LineSegments(int line) => line == 0 ? [0, 1, 2, 3] : [4, 5, 6, 7];
 
     public static int Needed(int playersUp, int phase, int stallDrops) =>
         phase == 0 ? 1 : Math.Max(1, Math.Min(Math.Max(1, playersUp), Sectors(phase)) - stallDrops);
@@ -96,7 +131,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         };
     }
 
-    private static int SegmentCount(int phase) => phase >= 2 ? 8 : phase >= 1 ? 4 : 0;
+    private static int SegmentCount(int phase) => phase >= 1 ? 8 : 0;
 
     /// <summary>The doors from the segment states: up and dropping ones are closed; dropping and rising ones warn.</summary>
     private static void ApplySegments(LockdownAiParams p, float[] m, IObjectiveWorld w, int phase)
@@ -112,20 +147,60 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         w.SetDoors(closed, warn);
     }
 
-    /// <summary>Segment timers: dropping → down → rising → up.</summary>
-    private static void TickSegments(LockdownAiParams p, float[] m, int phase, float downSeconds)
+    /// <summary>Segment timers: dropping → down → rising → up. Phase 2: a down line goes away and the next line rises. Meltdown: down for good.</summary>
+    private static void TickSegments(LockdownAiParams p, float[] m, int phase, float downSeconds, IObjectiveWorld w)
     {
         for (int i = 0; i < SegmentCount(phase); i++)
         {
             int state = (int)m[24 + i];
-            if (state == 0 || --m[16 + i] > 0) continue;
+            if (state is 0 or 4 || --m[16 + i] > 0) continue;
             switch (state)
             {
                 case 1: m[24 + i] = 2; m[16 + i] = downSeconds * SimConstants.TickRate; break;
-                case 2: m[24 + i] = 3; m[16 + i] = phase == 1 ? p.DoorWarningTicks : p.DropWarningTicks; break; // phase 2: the Door seal (90 f)
+                case 2:
+                    if (phase == 1 || phase >= Meltdown) { m[24 + i] = 4; break; } // phase 2: the next line rises below; Meltdown: gone
+                    m[24 + i] = 3; m[16 + i] = p.DropWarningTicks; break;
                 case 3: m[24 + i] = 0; break; // up again: bodies in the way are pushed out
             }
         }
+        if (phase != 1) return;
+        // Phase 2: once the old line is fully gone, the next line (alternate or seeded random, never 3 in a row) rises
+        // with the 90 f Door seal; sectors follow it from this tick.
+        foreach (int i in LineSegments((int)m[34])) if (m[24 + i] != 4) return;
+        int next = (int)m[34];
+        if (p.Phase2Lines.Order == "alternate" || m[36] >= 2) next = 1 - next;
+        else next = w.Random.NextInt(2);
+        m[36] = next == (int)m[34] ? m[36] + 1 : 1;
+        m[34] = next;
+        foreach (int i in LineSegments(next)) { m[24 + i] = 3; m[16 + i] = p.DoorWarningTicks; }
+    }
+
+    /// <summary>Phase 3: the next pattern from the deck (weighted, not the last one), one of its sets, all segments up first.</summary>
+    private static void NextPattern(LockdownAiParams p, float[] m, IObjectiveWorld w, int up)
+    {
+        for (int i = 0; i < 8; i++) if (m[24 + i] != 0) return; // wait until every segment is up
+        float total = 0f;
+        for (int k = 0; k < p.DoorPatterns.Length; k++) if (k != (int)m[35] || p.DoorPatterns.Length == 1) total += p.DoorPatterns[k].Weight;
+        float r = w.Random.NextFloat() * total;
+        int pick = 0;
+        for (int k = 0; k < p.DoorPatterns.Length; k++)
+        {
+            if (k == (int)m[35] && p.DoorPatterns.Length > 1) continue;
+            pick = k;
+            r -= p.DoorPatterns[k].Weight;
+            if (r < 0f) break;
+        }
+        DoorPatternDef d = p.DoorPatterns[pick];
+        foreach (int i in d.Sets[w.Random.NextInt(d.Sets.Length)]) Drop(p, m, i);
+        m[33] = d.DownSeconds;
+        m[35] = pick;
+        m[32] = PatternInterval(p, w, up);
+    }
+
+    private static float PatternInterval(LockdownAiParams p, IObjectiveWorld w, int up)
+    {
+        float[] range = p.PatternEverySeconds[Math.Clamp(up, 1, 4) - 1];
+        return (range[0] + w.Random.NextFloat() * (range[1] - range[0])) * SimConstants.TickRate;
     }
 
     private static void Drop(LockdownAiParams p, float[] m, int i)
@@ -134,11 +209,12 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         m[16 + i] = p.DropWarningTicks;
     }
 
-    /// <summary>Every segment of a phase's door set (phase 2: the line's 4; phase 3: the cross's 8).</summary>
-    private static List<ObjectiveArea> Doors(LockdownAiParams p, int phase, IObjectiveWorld w)
+    /// <summary>Every segment of a phase's door set (phase 2: the current line's 4; phase 3: the cross's 8; Meltdown: none).</summary>
+    private static List<ObjectiveArea> Doors(LockdownAiParams p, int phase, IObjectiveWorld w, int line)
     {
         var doors = new List<ObjectiveArea>();
-        for (int i = 0; i < SegmentCount(phase); i++) doors.Add(Segment(p, i, w));
+        if (phase == 1) foreach (int i in LineSegments(line)) doors.Add(Segment(p, i, w));
+        else if (phase == 2) for (int i = 0; i < 8; i++) doors.Add(Segment(p, i, w));
         return doors;
     }
 
@@ -147,8 +223,10 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         var p = (LockdownAiParams)parameters;
         if (s.Meters == null)
         {
-            s.Meters = new float[33];
+            s.Meters = new float[37];
             for (int i = 4; i < 8; i++) s.Meters[i] = -1;
+            s.Meters[34] = p.Phase2Lines.First == "vertical" ? 1 : 0;
+            s.Meters[35] = -1;
             s.Meters[10] = -1;
             s.Meters[15] = -1; // the first lit terminal is picked by distance
             s.Meters[8] = p.IntroSeconds * SimConstants.TickRate;
@@ -163,23 +241,38 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         int phase = w.BossPhaseOf(coreId);
         int up = Math.Max(0, w.PlayersUp);
 
-        if (phase != (int)m[14])
+        if (phase != (int)m[14] && phase >= Meltdown)
+        {
+            // Meltdown: terminals go, every door drops for good, and after the breather the core opens for the rest of the fight.
+            ClearTerminals(m, w);
+            m[14] = phase;
+            for (int i = 0; i < 8; i++) if (m[24 + i] is 0 or 3) Drop(p, m, i);
+            m[9] = MeltdownWait;
+            m[8] = 121; // the breather (120 f)
+        }
+        else if (phase != (int)m[14])
         {
             // A threshold: every terminal resets, the shell closes, the next door line rises with a warning (in the breather).
             ClearTerminals(m, w);
             w.SetShelled(coreId, true);
             m[12] = 0; // stall drops reset; the fail streak carries over
+            int prevPhase = (int)m[14];
             m[14] = phase;
             m[9] = Rising;
             m[8] = p.DoorWarningTicks;
             for (int i = 16; i < 32; i++) m[i] = 0; // every segment up
-            m[32] = p.SegmentDropEvery[Math.Clamp(up, 1, 4) - 1] * SimConstants.TickRate;
-            w.SetDoors(Doors(p, phase - 1, w), Doors(p, phase, w));
+            if (phase == 1) foreach (int i in LineSegments(1 - (int)m[34])) m[24 + i] = 4; // phase 2: only the current line exists
+            m[32] = p.DoorPatterns.Length > 0 ? PatternInterval(p, w, up) : p.SegmentDropEvery[Math.Clamp(up, 1, 4) - 1] * SimConstants.TickRate;
+            w.SetDoors(Doors(p, prevPhase, w, (int)m[34]), Doors(p, phase, w, (int)m[34]));
         }
         else if ((int)m[9] != Rising && phase >= 1)
         {
-            TickSegments(p, m, phase, phase == 1 ? p.LineDownSeconds : p.SegmentDownSeconds);
-            if (phase >= 2 && --m[32] <= 0)
+            TickSegments(p, m, phase, phase == 1 ? p.LineDownSeconds : p.DoorPatterns.Length > 0 && phase == 2 ? m[33] : p.SegmentDownSeconds, w);
+            if (phase == 2 && p.DoorPatterns.Length > 0)
+            {
+                if (--m[32] <= 0) NextPattern(p, m, w, up);
+            }
+            else if (phase == 2 && --m[32] <= 0)
             {
                 // Phase 3: the arena rearranges: one more segment drops (at most two down).
                 m[32] = p.SegmentDropEvery[Math.Clamp(up, 1, 4) - 1] * SimConstants.TickRate;
@@ -199,9 +292,16 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
                 Light(p, m, w, phase);
                 m[9] = Lit;
                 break;
+            case MeltdownWait:
+                if (--m[8] > 0) break;
+                w.SetShelled(coreId, false); // for good: no more terminals
+                m[9] = Exposed;
+                break;
+            case Exposed:
+                break;
             case Rising:
                 if (--m[8] > 0) break;
-                w.SetDoors(Doors(p, phase, w), []);
+                w.SetDoors(Doors(p, phase, w, (int)m[34]), []);
                 m[9] = Relight;
                 m[8] = p.RelightSeconds * SimConstants.TickRate;
                 break;
@@ -216,7 +316,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
                     if (m[i] == 2)
                     {
                         armedAny++;
-                        int sector = SectorOf(i, phase);
+                        int sector = SectorOf(i, phase, (int)m[34]);
                         if (!seen[sector]) { seen[sector] = true; armedSectors++; }
                     }
                 if (armedSectors >= needed)
@@ -246,32 +346,35 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
                 m[8] = p.RelightSeconds * SimConstants.TickRate;
                 if (phase == 1)
                 {
-                    // Phase 2: the line drops to regroup, then the Door seal: pick your side. Terminals relight after it.
-                    for (int i = 0; i < 4; i++) Drop(p, m, i);
-                    m[8] = p.DropWarningTicks + (p.LineDownSeconds + 1f) * SimConstants.TickRate + p.DoorWarningTicks;
+                    // Phase 2: the line drops to regroup, then the next line seals (the other way when alternating): pick your
+                    // side. Terminals relight the tick the new line's seal warning starts (2026-11-13: faster cycle).
+                    foreach (int i in LineSegments((int)m[34])) Drop(p, m, i);
+                    m[8] = p.DropWarningTicks + p.LineDownSeconds * SimConstants.TickRate;
                 }
                 break;
         }
         for (int i = 0; i < 4; i++)
             w.ShowZone(p.Terminals[i][0], p.Terminals[i][1], 1.2f, m[i] / 2f, goal: m[i] == 1);
-        OccupiedVents(p, w, phase);
+        OccupiedVents(p, w, phase, (int)m[34]);
     }
 
-    /// <summary>A point's sector by phase: phase 1 one sector; phase 2 north (0) / south (1); phase 3 the quadrant (NE, SE, SW, NW).</summary>
-    private static int SectorAt(float x, float y, int phase) =>
-        phase == 0 ? 0 : phase == 1 ? (y >= 0f ? 0 : 1) : x >= 0f ? (y >= 0f ? 0 : 1) : (y >= 0f ? 3 : 2);
+    /// <summary>A point's sector by phase: phase 1 one sector; phase 2 by the line on screen (horizontal: north 0 / south 1;
+    /// vertical: east 0 / west 1); phase 3 the quadrant (NE, SE, SW, NW); Meltdown one sector.</summary>
+    private static int SectorAt(float x, float y, int phase, int line) =>
+        phase == 1 ? (line == 0 ? (y >= 0f ? 0 : 1) : (x >= 0f ? 0 : 1))
+        : phase == 2 ? (x >= 0f ? (y >= 0f ? 0 : 1) : (y >= 0f ? 3 : 2)) : 0;
 
-    private static void OccupiedVents(LockdownAiParams p, IObjectiveWorld w, int phase)
+    private static void OccupiedVents(LockdownAiParams p, IObjectiveWorld w, int phase, int line)
     {
         if (p.Vents.Length == 0) return;
         Span<int> upIn = stackalloc int[4];
         int up = 0;
         for (int slot = 0; slot < SimConstants.MaxPlayers; slot++)
-            if (w.IsUpPlayer(slot)) { (float x, float y) = w.PlayerAt(slot); upIn[SectorAt(x, y, phase)]++; up++; }
+            if (w.IsUpPlayer(slot)) { (float x, float y) = w.PlayerAt(slot); upIn[SectorAt(x, y, phase, line)]++; up++; }
         var points = new List<(float X, float Y)>();
         foreach (float[] v in p.Vents)
         {
-            int weight = up == 0 ? 1 : upIn[SectorAt(v[0], v[1], phase)];
+            int weight = up == 0 ? 1 : upIn[SectorAt(v[0], v[1], phase, line)];
             for (int k = 0; k < weight; k++) points.Add((v[0], v[1]));
         }
         if (points.Count > 0) w.SetSpawns(points, 1f);
@@ -343,6 +446,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         {
             Open => $"CORE OPEN  {MathF.Ceiling(m[8] / SimConstants.TickRate):0}s",
             Rising => "SECTOR SEALING",
+            MeltdownWait or Exposed => "CORE EXPOSED",
             Lit when m[10] >= 0 => $"SYNC  {MathF.Ceiling(m[10] / SimConstants.TickRate):0}s · arm {Needed(ctx.PlayersUp, (int)m[14], (int)m[12])} in different sectors",
             Lit => "ARM A TERMINAL",
             _ => "LOCKDOWN AI",
@@ -350,8 +454,9 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         int ph = (int)m[14];
         var terminals = new int[4];
         var sectors = new int[4];
-        for (int i = 0; i < 4; i++) { terminals[i] = (int)m[i]; sectors[i] = SectorOf(i, ph); }
-        bool open = (int)m[9] == Open;
+        int line = m.Length > 34 ? (int)m[34] : 0;
+        for (int i = 0; i < 4; i++) { terminals[i] = (int)m[i]; sectors[i] = SectorOf(i, ph, line); }
+        bool open = (int)m[9] is Open or Exposed;
         int armed = 0;
         for (int sec = 0; sec < 4; sec++)
             for (int i = 0; i < 4; i++)

@@ -119,6 +119,12 @@ public class LockdownAiTests
             w.DamageEnemyForTest(Core(w).Id, 1e6f);
             if (phase < 2) Steps(w, 125 + 92);
         }
+        // Meltdown (10%): no terminals; after the breather the core stays open.
+        Steps(w, 125);
+        Assert.False(Core(w).Shelled);
+        Assert.Equal("CORE EXPOSED", w.Wave!.Value.Text);
+        Assert.Empty(Lit(w));
+        w.DamageEnemyForTest(Core(w).Id, 1e6f);
         w.Step(Idle);
         Assert.Equal(ObjectiveStatus.Success, w.Wave!.Value.Status);
     }
@@ -192,6 +198,25 @@ public class LockdownAiAttackTests
     }
 
     [Fact]
+    public void Phase2_TheNextDoorLine_RunsTheOtherWay()
+    {
+        (World w, _) = ToPhase(1);
+        Assert.Equal(1, w.BossBar!.Value.Phase);
+        static bool Horizontal(Rect r) => r.MaxX - r.MinX > r.MaxY - r.MinY;
+        Assert.NotEmpty(w.Doors);
+        Assert.All(w.Doors, d => Assert.True(Horizontal(d), "phase 2 opens with the horizontal line"));
+        for (int t = 0; t < Seconds(12) && !w.Enemies.ToArray().Any(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal"); t++) w.Step(Idle);
+        w.KillEnemy(w.Enemies.ToArray().First(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal").Id, 0); // solo: 1 needed
+        bool vertical = false;
+        for (int t = 0; t < Seconds(20) && !vertical; t++)
+        {
+            w.Step(Idle);
+            vertical = w.Doors.Count > 0 && w.Doors.All(d => !Horizontal(d));
+        }
+        Assert.True(vertical, "after the window the line drops and the vertical line seals");
+    }
+
+    [Fact]
     public void Phase3_SegmentsDrop_AndTheFloorGoesLive()
     {
         (World w, _) = ToPhase(2);
@@ -203,7 +228,7 @@ public class LockdownAiAttackTests
             most = Math.Min(most, w.Doors.Count);
             hostile = Math.Max(hostile, w.Zones.ToArray().Count(z => z.Hostile));
         }
-        Assert.True(most is >= 6 and < 8, $"segments drop, at most two at once (fewest up: {most})");
+        Assert.True(most is >= 4 and < 8, $"door patterns drop 1-4 segments at once (fewest up: {most})");
         Assert.True(hostile >= 2, "live floor bands");
     }
 

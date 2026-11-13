@@ -1,7 +1,7 @@
 {
   "id": "enemy/lockdown-core",
   "display": "Lockdown AI",
-  "notes": "M3 Issues 14-15: the Biome 1 boss's core (docs/design/content/bosses/lockdown-ai.md, Approved). Shelled except in its windows; phases 100/70/35%; attacks: sweep laser, turret deploy, live floor and purge ring (phase 3). XP/currency placeholders until the boss clear reward (QA G04). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): hp 5800 -> 2400, hpByPlayers -> 1.8/2.6/3.3.",
+  "notes": "M3 Issues 14-15: the Biome 1 boss's core (docs/design/content/bosses/lockdown-ai.md, Approved). Shelled except in its windows; phases 100/70/35%; attacks: sweep laser, turret deploy, live floor and purge ring (phase 3). XP/currency placeholders until the boss clear reward (QA G04). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): hp 5800 -> 2400, hpByPlayers -> 1.8/2.6/3.3. 2026-11-13: Meltdown phase at 10% (no deploys or live floor, a purge ring every 5 s; the core stays open).",
   "tags": [
     "enemy:boss"
   ],
@@ -29,6 +29,9 @@
       },
       {
         "fromHp": 0.35
+      },
+      {
+        "fromHp": 0.1
       }
     ],
     "breatherTicks": 120,
@@ -43,7 +46,26 @@
     {
       "use": "behaviour/lockdown-ai",
       "params": {
-        "deployEnemy": "enemy/sentry"
+        "deployEnemy": "enemy/sentry",
+        "sweepEvery": [
+          6,
+          6,
+          8,
+          6
+        ],
+        "deployEvery": [
+          20,
+          20,
+          25,
+          0
+        ],
+        "liveFloorUntilPhase": 2,
+        "purgeEvery": [
+          0,
+          0,
+          0,
+          5
+        ]
       }
     }
   ],
