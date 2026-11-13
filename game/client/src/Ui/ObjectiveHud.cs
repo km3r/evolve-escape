@@ -536,7 +536,8 @@ public sealed class ObjectiveHud
             if (cam.IsPositionBehind(at)) continue;
             Vector2 s = c.ToDesign(cam.UnprojectPosition(at));
             things.Add((s, true, zoneGlyph)); // the wave type's own glyph (Hunt ⊛, Lockdown ▦)
-            if (marked) Chevron(c, s);
+            ObjectiveHpBar(c, s, zoneGlyph, e.Hp / MathF.Max(1f, e.MaxHp));
+            if (marked) Chevron(c, s + new Vector2(0, -14)); // above the HP bar
         }
         foreach (ObjectiveZone z in w.ObjectiveZones)
         {
@@ -563,6 +564,23 @@ public sealed class ObjectiveHud
             Vector2 tip = p + dir * 28, side = new Vector2(-dir.Y, dir.X) * 7;
             c.DrawColoredPolygon([tip, p + dir * 19 + side, p + dir * 19 - side], frame);
         }
+    }
+
+    /// <summary>
+    /// C2 (ui-ux §19.1; user: vents "need a health bar or some form of health indication"): a fixed-size bar over every
+    /// objective target (vents, Hunt targets), always shown while alive: the wave glyph in a cap, then a 72 × 10 bar
+    /// (white fill on black, hostile frame, quarter ticks).
+    /// </summary>
+    private static void ObjectiveHpBar(CanvasItem c, Vector2 s, string glyph, float fraction)
+    {
+        var cap = new Rect2(s + new Vector2(-50, -34), new Vector2(24, 24));
+        Ui.Box(c, cap, new Color(0, 0, 0, 0.7f), Hostile, 2f, 4);
+        Ui.TextMid(c, cap.Position, cap.Size.Y, glyph, 18, Ui.Txt, Ui.Bold, cap.Size.X, HorizontalAlignment.Center);
+        var bar = new Rect2(cap.End.X + 4, cap.Position.Y + 7, 72, 10);
+        Ui.Box(c, bar, new Color(0, 0, 0, 0.6f), Hostile, 2f, 2);
+        float f = Math.Clamp(fraction, 0f, 1f);
+        if (f > 0f) c.DrawRect(new Rect2(bar.Position + new Vector2(3, 3), new Vector2((bar.Size.X - 6) * f, bar.Size.Y - 6)), new Color("#F2F2F2"));
+        for (int q = 1; q < 4; q++) c.DrawLine(new Vector2(bar.Position.X + bar.Size.X * q / 4f, bar.Position.Y + 2), new Vector2(bar.Position.X + bar.Size.X * q / 4f, bar.End.Y - 2), new Color(0, 0, 0, 0.6f), 1);
     }
 
     private static void Chevron(CanvasItem c, Vector2 s)
