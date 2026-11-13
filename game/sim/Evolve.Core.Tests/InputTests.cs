@@ -133,4 +133,21 @@ public class InputTests
         Assert.Equal(Pad2, r.DeviceInSlot(0));
         Assert.Equal(1, r.JoinedCount);
     }
+
+    [Fact]
+    public void ADroppedSlot_CanBeTakenOverByAFreeDevice()
+    {
+        var r = new SlotRouter();
+        r.TryJoin(DeviceId.Pad(0));
+        r.TryJoin(DeviceId.Pad(1));
+        r.Start();
+        r.DeviceDisconnected(DeviceId.Pad(1));
+        Assert.True(r.Paused);
+        Assert.Equal([1], r.DroppedSlots());
+        Assert.False(r.TakeOver(1, DeviceId.Pad(0))); // already has a slot
+        Assert.True(r.TakeOver(1, DeviceId.KeyboardMouse));
+        Assert.False(r.Paused);
+        Assert.Equal(DeviceId.KeyboardMouse, r.DeviceInSlot(1));
+        Assert.False(r.TakeOver(0, DeviceId.Pad(5))); // P1 is connected
+    }
 }

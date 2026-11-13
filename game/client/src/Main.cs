@@ -77,6 +77,7 @@ public partial class Main : Node3D
     private ConsoleView _console = null!;
     private Ui.WaveHud _panels = null!;
     private Ui.ResultsScreen _results = null!;
+    private Ui.DisconnectOverlay _disconnect = null!;
     private int _scriptedBreak = -1;
     private ulong _runSeed = 1;
     private bool _prevRestart;
@@ -90,6 +91,9 @@ public partial class Main : Node3D
     private double _accumulator, _elapsed;
     private string? _screenshotPath;
     private double _screenshotAt = 1.5;
+    /// <summary>Agents: --drop-slot &lt;n&gt; &lt;seconds&gt; unplugs player n's device at that time (fake pads never unplug).</summary>
+    private int _dropSlot = -1;
+    private double _dropAt;
     private bool _stopped;
 
     public override void _Ready()
@@ -115,6 +119,12 @@ public partial class Main : Node3D
         string? replayPath = Arg(args, "--replay");
         _screenshotPath = Arg(args, "--screenshot");
         if (Arg(args, "--screenshot-at") is string at) _screenshotAt = double.Parse(at, CultureInfo.InvariantCulture);
+        int dropI = Array.IndexOf(args, "--drop-slot");
+        if (dropI >= 0 && dropI + 2 < args.Length)
+        {
+            _dropSlot = int.Parse(args[dropI + 1], CultureInfo.InvariantCulture) - 1;
+            _dropAt = double.Parse(args[dropI + 2], CultureInfo.InvariantCulture);
+        }
 
         _view = new WorldView(this, _content);
         // Feedback settings (Q-043 shake slider 0-1; mute for agents and quiet testing).
@@ -125,6 +135,7 @@ public partial class Main : Node3D
         _objective = Hud.CreateObjective(this);
         _hud.Position = new Vector2(64, 230); // dev text, below the P1 corner panel and its build strip
         _panels = new Ui.WaveHud(this, _view);
+        _disconnect = new Ui.DisconnectOverlay(this);
         _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode != Mode.Playing || _input.Router.IsConnected(slot) }; // only joined play has controllers to lose
         // --ui-keyboard: show keyboard glyphs for P1 in the demo (agents' screenshots of the keyboard layout).
         bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
@@ -239,6 +250,14 @@ public partial class Main : Node3D
             _runSeed++;
             StartRun(_input.Router.JoinedCount, Mode.Playing); // a single-wave scene: same players, new seed
         }
+        if (_dropSlot >= 0 && _elapsed >= _dropAt && _mode == Mode.Playing && _input.Router.DeviceInSlot(_dropSlot) is DeviceId dropped)
+        {
+            _input.Router.DeviceDisconnected(dropped);
+            _dropSlot = -1;
+        }
+        // The disconnect pause (§19.5): the overlay holds the sim while a slot is dropped and through the resume countdown.
+        bool held = _mode == Mode.Playing && _session != null
+            && _disconnect.Update(delta, _input.Router, _input.Devices, _session.World.Run is not RunView pr || pr.Phase == RunPhase.Wave, _input.KeyboardSuppressed);
         bool uiPaused = _mode == Mode.Playing && _input.Router.Paused; // a disconnect pause freezes the UI's timers too (§12.4, §15.4)
         double uiDelta = uiPaused ? 0 : delta;
         if (_results.Visible)
@@ -251,7 +270,7 @@ public partial class Main : Node3D
                 case Ui.ResultsAction.MainMenu: BackToMenu(); return;
             }
         }
-        bool paused = _mode == Mode.Playing && _input.Router.Paused;
+        bool paused = _mode == Mode.Playing && (_input.Router.Paused || held);
 
         World? world = _session?.World ?? _replayWorld ?? _crowdWorld;
         if (world == null) return;
@@ -556,6 +575,7 @@ public partial class Main : Node3D
     /// <summary>The finished run's replay is saved, its screens close, and every slot frees.</summary>
     private void EndSession()
     {
+        _disconnect.Hide();
         SaveReplay();
         _results.Close();
         _session = null;
@@ -824,7 +844,6 @@ public partial class Main : Node3D
                 break;
             case Mode.Playing:
                 if (_scenario != null) sb.AppendLine(ScenarioBanner);
-                if (r.Paused) sb.AppendLine("PAUSED: a controller disconnected. Reconnect it to continue.");
                 break;
             case Mode.Demo:
                 sb.AppendLine("DEMO (scripted input)");
@@ -839,15 +858,6 @@ public partial class Main : Node3D
             case Mode.Replay:
                 sb.AppendLine($"REPLAY tick {_replayWorld?.Tick}/{_replayEnd}");
                 break;
-        }
-        if (_mode == Mode.Playing && r.Paused)
-        {
-            for (int i = 0; i < SimConstants.MaxPlayers; i++)
-            {
-                DeviceId? d = r.DeviceInSlot(i);
-                sb.AppendLine($"P{i + 1}: {(d == null ? "(free)" : d.Value + (r.IsConnected(i) ? "" : "  ** DISCONNECTED **"))}");
-            }
-            foreach (string line in r.Log.TakeLast(4)) sb.AppendLine("  " + line);
         }
         _objective.Text = ""; // waves draw the objective block (ui-ux §11); scenes without a wave show nothing
         if (_mode == Mode.Playing && _session?.World.Run == null && RunOver(out string why)) sb.Insert(0, why + "  (A / Enter: restart)\n");

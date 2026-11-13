@@ -152,6 +152,26 @@ public sealed class SlotRouter
         Note($"{device} unplugged: P{slot + 1} disconnected, game paused");
     }
 
+    /// <summary>
+    /// A disconnected slot taken over by a free device mid-run (ui-ux §6.11 / §19.5: "press A on any free controller to take
+    /// over"). False if the slot isn't a dropped run slot or the device already has a slot.
+    /// </summary>
+    public bool TakeOver(int slot, DeviceId device)
+    {
+        if (Phase != RouterPhase.Running || slot < 0 || slot >= _slots.Length || _slots[slot] == null || _connected[slot] || SlotOf(device) >= 0) return false;
+        Note($"{device} took over P{slot + 1} (was {_slots[slot]})");
+        _slots[slot] = device;
+        _connected[slot] = true;
+        return true;
+    }
+
+    /// <summary>Run slots whose device is disconnected, lowest first.</summary>
+    public IEnumerable<int> DroppedSlots()
+    {
+        for (int i = 0; i < _slots.Length; i++)
+            if (_slots[i] != null && !_connected[i]) yield return i;
+    }
+
     public void DeviceConnected(DeviceId device)
     {
         int slot = SlotOf(device);
