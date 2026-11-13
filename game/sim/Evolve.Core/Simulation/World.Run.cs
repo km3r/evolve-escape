@@ -164,6 +164,7 @@ public sealed partial class World
         _wave = _content.Wave(WaveIdAt(index));
         _waveResult = new ObjectiveResult(ObjectiveStatus.Running, _wave.Def.Display);
         _waveTicks = _waveKills = _waveSpawned = 0;
+        _healsThisWave = 0;
         _spawnCredit = 0f;
         _threatSpent = 0f;
         _cappedTicks = 0;

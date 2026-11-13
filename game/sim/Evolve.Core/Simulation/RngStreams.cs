@@ -12,6 +12,8 @@ public enum RngSystem
     Votes = 4,
     EliteTraits = 5,
     EnemyAi = 6,
+    /// <summary>Heal pickup drop rolls (Q-108): their own stream, so heal rolls never shift spawns or loot.</summary>
+    HealDrops = 7,
 }
 
 /// <summary>

@@ -1,5 +1,5 @@
 {
-  "notes": "M2 Issue 3: XP, levels and currency (core-loop.md, coop.md, Q-052). Values follow docs/design/content/economy-m2.md (Proposed): currency 0.5 per threat; xpToNext(L) = 0.18 x B0 x (L + 4) with B0 = 120 (W1 1P budget) -> base 86 + 22 per level. 2026-11-13 (user, playtest): base 60 so level 1 lands inside W1 at 1P (at 86 the 1P bots ended W1 at level 0 in 10/10 seeds; W1 1P XP is 70-86). balance-analyst tunes. 2026-11-13 human-strength retune (difficulty.md C1 group C, balance-analyst to confirm): currencyPerThreat 0.5 -> 0.6, xpPerThreat 1.0 -> 1.2, levelXpBase 60 -> 50.",
+  "notes": "M2 Issue 3: XP, levels and currency (core-loop.md, coop.md, Q-052). Values follow docs/design/content/economy-m2.md (Proposed): currency 0.5 per threat; xpToNext(L) = 0.18 x B0 x (L + 4) with B0 = 120 (W1 1P budget) -> base 86 + 22 per level. 2026-11-13 (user, playtest): base 60 so level 1 lands inside W1 at 1P (at 86 the 1P bots ended W1 at level 0 in 10/10 seeds; W1 1P XP is 70-86). balance-analyst tunes. 2026-11-13 human-strength retune (difficulty.md C1 group C, balance-analyst to confirm): currencyPerThreat 0.5 -> 0.6, xpPerThreat 1.0 -> 1.2, levelXpBase 60 -> 50. Q-108 heal pickups (2026-11-13, progression.md / coop.md, balance-analyst tunes): rare shared drops, healFraction of max HP to every up player in radius.",
   "timeBonus": {
     "amountByWave": [
       [
@@ -77,5 +77,27 @@
     "implants": 1,
     "leanMultiplier": 2.0,
     "exclusiveMultiplier": 1.5
+  },
+  "healPickups": {
+    "chance": 0.012,
+    "eliteChance": 0.2,
+    "chanceMultiplier": [
+      1.0,
+      0.81,
+      0.76,
+      0.73
+    ],
+    "maxChance": 0.5,
+    "maxPerWave": [
+      2,
+      3,
+      3,
+      4
+    ],
+    "maxOnFloor": 3,
+    "healFraction": 0.15,
+    "maxHealFraction": 0.4,
+    "radius": 5.0,
+    "collectRadius": 0.9
   }
 }

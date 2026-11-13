@@ -924,6 +924,13 @@ public static class ContentLoader
         if (!(r.LevelXpBase > 0f) || r.LevelXpStep < 0f) report.Error(file, "levelXpBase", "levelXpBase must be > 0 and levelXpStep >= 0");
         if (!(r.CollectRadius > 0f) || r.MagnetRadius < r.CollectRadius || r.MagnetSpeed < 0f) report.Error(file, "magnetRadius", "collectRadius > 0, magnetRadius >= collectRadius, magnetSpeed >= 0");
         if (r.MaxFloorPickups < 1) report.Error(file, "maxFloorPickups", "must be >= 1");
+        if (r.HealPickups is HealPickupRulesDef hp)
+        {
+            if (hp.Chance < 0f || hp.EliteChance < 0f || hp.MaxChance is < 0f or > 1f) report.Error(file, "healPickups", "chances must be 0..1");
+            if (hp.ChanceMultiplier.Length == 0 || hp.MaxPerWave.Length == 0) report.Error(file, "healPickups", "chanceMultiplier and maxPerWave need a value per player count");
+            if (hp.MaxOnFloor < 1 || !(hp.HealFraction > 0f) || hp.MaxHealFraction < hp.HealFraction || !(hp.Radius > 0f) || !(hp.CollectRadius > 0f))
+                report.Error(file, "healPickups", "maxOnFloor >= 1, healFraction > 0, maxHealFraction >= healFraction, radii > 0");
+        }
         if (r.XpPerThreat < 0f || r.CurrencyPerThreat < 0f || r.EliteRewardMultiplier < 0f) report.Error(file, "xpPerThreat", "rewards must be >= 0");
         if (r.TimeBonus.AmountByWave.Length == 0 || Array.Exists(r.TimeBonus.AmountByWave, a => a.Length != 2))
             report.Error(file, "timeBonus.amountByWave", "needs at least one [wave, amount] pair");

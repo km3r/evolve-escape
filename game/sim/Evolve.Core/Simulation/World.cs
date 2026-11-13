@@ -1427,6 +1427,7 @@ public sealed partial class World
         }
         _projectiles.RemoveAll(p => p.Dead);
         UpdatePickups();
+        UpdateHealPickups();
         if (_wave != null) TickWave(_wave);
         Tick++;
     }
@@ -2517,6 +2518,7 @@ public sealed partial class World
         if (e.Elite >= 0 && _content.EliteTraits[e.Elite].DeathBurst is EliteDeathBurstDef burst) EliteDeathBurst(e, burst);
         _events.Add(new SimEvent(SimEventType.Kill, credit, e.Id, e.X, e.Y, 0f, weapon));
         KillRewards(e);
+        MaybeDropHeal(e, credit);
         // Amount = the killing hit after step 4 (a reaction kill: its triggering hit), for effects that scale from it.
         var follow = new EffectEvent(Triggers.OnKill, 0, credit, weapon, e.Id, e.X, e.Y, MathF.Max(0f, cause.Amount), 1f, cause.Chain,
                                      Aimed: cause.Aimed, TargetFrozen: frozenAtDeath);
@@ -2821,6 +2823,7 @@ public sealed partial class World
         _copyNextTick.Clear();
         _queue.Clear();
         PullInCurrency();
+        _heals.Clear(); // floor heals go unused (Q-108)
         // Player projectiles, lobs and mines in flight despawn with no impact (core-loop.md "What stops at wave end").
         _projectiles.Clear();
         _lobs.Clear();
@@ -3050,6 +3053,7 @@ public sealed partial class World
         MixChoiceHash(ref h);
         MixObjectiveHash(ref h);
         MixProgressionHash(ref h);
+        MixHealHash(ref h);
         MixPickHash(ref h);
         MixExtrasHash(ref h);
         MixMutationHash(ref h);

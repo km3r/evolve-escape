@@ -32,6 +32,8 @@ public enum SimEventType : byte
     Pickup,
     /// <summary>A player fused two weapons (M2). Owner = player slot, EntityId = the Evolved weapon's index.</summary>
     Fused,
+    /// <summary>A heal pickup was collected (Q-108). Owner = collector, EntityId = pickup id, Amount = HP healed in total.</summary>
+    HealPickup,
 }
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>

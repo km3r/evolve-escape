@@ -226,6 +226,10 @@ public enum StatRole
     DamageReduction,
     /// <summary>Seconds a hand-aimed hit makes its enemy the focus target that auto weapons prefer (Targeting Eye). 0 = off.</summary>
     FocusTarget,
+    /// <summary>Heal pickup drop chance from your kills: × (1 + this) (Q-108).</summary>
+    HealDropChance,
+    /// <summary>Heal pickup amount on you: × (1 + this), up to the rules' cap (Q-108).</summary>
+    HealPickupPower,
 }
 
 /// <summary><c>registries/stats.json</c>.</summary>
@@ -960,7 +964,30 @@ public sealed record ProgressionRulesDef
     public RerollRulesDef Rerolls { get; init; } = new();
     /// <summary>How mutation offers are built (economy-m2.md §6).</summary>
     public MutationOfferRulesDef MutationOffers { get; init; } = new();
+    /// <summary>Heal pickups (Q-108); null = no heal drops.</summary>
+    public HealPickupRulesDef? HealPickups { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>
+/// Heal pickups (Q-108; coop.md "Heal pickups"): rare shared drops. Chance per kill (elites: <see cref="EliteChance"/>) ×
+/// (1 + the killer's heal-drop-chance stat) × <see cref="ChanceMultiplier"/> by player count, capped at <see cref="MaxChance"/>;
+/// at most <see cref="MaxPerWave"/> by player count per wave and <see cref="MaxOnFloor"/> on the floor. Touching one heals
+/// every up player within <see cref="Radius"/> by <see cref="HealFraction"/> × (1 + their heal-power stat) of max HP, at most
+/// <see cref="MaxHealFraction"/>; it waits on the floor while nobody near it is hurt.
+/// </summary>
+public sealed record HealPickupRulesDef
+{
+    public float Chance { get; init; } = 0.012f;
+    public float EliteChance { get; init; } = 0.2f;
+    public float[] ChanceMultiplier { get; init; } = [1f, 0.81f, 0.76f, 0.73f];
+    public float MaxChance { get; init; } = 0.5f;
+    public int[] MaxPerWave { get; init; } = [2, 3, 3, 4];
+    public int MaxOnFloor { get; init; } = 3;
+    public float HealFraction { get; init; } = 0.15f;
+    public float MaxHealFraction { get; init; } = 0.4f;
+    public float Radius { get; init; } = 5f;
+    public float CollectRadius { get; init; } = 0.9f;
 }
 
 /// <summary>

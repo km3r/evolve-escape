@@ -125,6 +125,17 @@ public static class BotInput
         if (prof.BulletDodgeChance > 0f && BotProfile.Draw(seed, p, SaltBullet, tick / 15) < prof.BulletDodgeChance
             && Sidestep(world, p) is (float sx, float sy)) (moveX, moveY) = (sx, sy);
         if (prof.RetreatBelowHp > 0f && world.Hp(p) < world.MaxHp(p) * prof.RetreatBelowHp) (moveX, moveY) = (-tx, -ty);
+        // Hurt: walk to a heal pickup within 10 u (Q-108), as a player would.
+        if (world.Hp(p) < world.MaxHp(p) * 0.7f)
+        {
+            (float px, float py) = world.Position(p);
+            float best = 100f;
+            foreach (HealPickupState h in world.HealPickups)
+            {
+                float dx = h.X - px, dy = h.Y - py, d2 = dx * dx + dy * dy;
+                if (d2 < best) { best = d2; float d = MathF.Max(1e-3f, MathF.Sqrt(d2)); (moveX, moveY) = (dx / d, dy / d); }
+            }
+        }
         commands[p] = new PlayerCommand(moveX, moveY, aimX, aimY, c.Buttons);
     }
 
