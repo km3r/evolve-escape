@@ -871,6 +871,42 @@ public sealed record DifficultyRegistryDef
     public string? Notes { get; init; }
 }
 
+/// <summary>
+/// <c>registries/meta.json</c> (meta-unlocks.md §1, M4 Issue 5): the research formula and the run-history cap. Later
+/// packs replace it. With no file loaded, runs earn no research.
+/// </summary>
+public sealed record MetaRulesDef
+{
+    public ResearchRulesDef Research { get; init; } = new();
+    /// <summary>How many run summaries the profile keeps (oldest dropped first).</summary>
+    public int RunHistoryMax { get; init; } = Profile.ProfileRules.DefaultHistoryMax;
+    public string? Notes { get; init; }
+}
+
+/// <summary>
+/// The research formula (meta-unlocks.md §1): <c>base + perSlotCleared × cleared + perSlotFailed × failed + perBossKill ×
+/// bosses + outcomeBonus[outcome]</c>, × the difficulty's <c>researchMultiplier</c> (half up, once), then the flat lost-run
+/// floor. Integers everywhere.
+/// </summary>
+public sealed record ResearchRulesDef
+{
+    public int Base { get; init; }
+    public int PerSlotCleared { get; init; }
+    public int PerSlotFailed { get; init; }
+    public int PerBossKill { get; init; }
+    /// <summary>By run outcome: <c>cleared</c>, <c>survived</c>, <c>lost</c> (missing = 0). Abandoned runs get none.</summary>
+    public Dictionary<string, int> OutcomeBonus { get; init; } = new();
+    /// <summary>A lost run that ended at least <see cref="FloorMinSlotsEnded"/> slots earns at least this (not multiplied).</summary>
+    public int LostFloor { get; init; }
+    public int FloorMinSlotsEnded { get; init; } = 1;
+    /// <summary>
+    /// Results breakdown labels by term (<c>base</c>, <c>slotsCleared</c>, <c>slotsFailed</c>, <c>bossKills</c>,
+    /// <c>outcome.cleared|survived|lost</c>, <c>multiplier</c>, <c>floor</c>, <c>none.scenario</c>, <c>none.tainted</c>).
+    /// Placeholders: <c>{n}</c> the count, <c>{difficulty}</c> and <c>{multiplier}</c>. A missing label shows the term key.
+    /// </summary>
+    public Dictionary<string, string> Labels { get; init; } = new();
+}
+
 public sealed record ElementRegistryDef
 {
     public required ElementDef[] Elements { get; init; }

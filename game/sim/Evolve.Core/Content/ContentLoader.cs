@@ -110,6 +110,7 @@ public static class ContentLoader
         var progression = new ProgressionRulesDef();
         var statPicks = new StatPickPoolDef();
         var shop = new ShopRulesDef();
+        var meta = new MetaRulesDef();
         string statPicksFile = "registries/stat-picks.json";
         var loadedPacks = new List<string>();
 
@@ -196,6 +197,13 @@ public static class ContentLoader
                 if (sr.ItemChance is < 0f or > 1f || sr.SellFraction is < 0f or > 1f || sr.Inflation < 0f) report.Error(rel, "itemChance", "itemChance and sellFraction in [0, 1], inflation >= 0");
                 if (sr.TierOdds.Length == 0 || sr.TierOdds.Any(t => t.Weights.Length != 4 || t.Weights.Any(w => w < 0) || t.Weights.Sum() <= 0))
                     report.Error(rel, "tierOdds", "each entry needs 4 weights >= 0, not all 0");
+            }
+
+            string metaPath = Path.Combine(packDir, "registries", "meta.json");
+            if (File.Exists(metaPath) && Read<MetaRulesDef>(metaPath, root, report) is MetaRulesDef mr)
+            {
+                meta = mr; // later packs replace it
+                ValidateMeta(mr, Rel(root, metaPath), report);
             }
 
             string cameraPath = Path.Combine(packDir, "registries", "camera.json");
@@ -409,6 +417,7 @@ public static class ContentLoader
         set.SetProgression(progression);
         set.SetStatPicks(statPicks);
         set.SetShop(shop);
+        set.SetMeta(meta);
         set.SetMutations(mutations.Values.ToArray(), mutationEffects);
         set.SetStrains(strains.Values.ToArray(), setEffects);
         set.SetRecipes(recipes.Values.ToArray());
@@ -976,6 +985,10 @@ public static class ContentLoader
                 if (!float.IsFinite(v) || v < 0f || (v == 0f && !zeroOk)) report.Error(file, $"{f}.{name}", zeroOk ? "must be finite and >= 0" : "must be finite and > 0");
                 else if (v != 0f && v is < 0.25f or > 4f) report.Warn(file, $"{f}.{name}", $"{v} is outside 0.25-4");
             }
+            // Research is fixed-point (‰, QA G02): more than 3 decimals would be rounded.
+            if (float.IsFinite(d.ResearchMultiplier) && d.ResearchMultiplier is >= 0f and < 1000f
+                && (decimal)d.ResearchMultiplier * 1000m is decimal permille && permille != decimal.Truncate(permille))
+                report.Warn(file, $"{f}.researchMultiplier", $"{d.ResearchMultiplier} has more than 3 decimals; research uses {Profile.ProfileRules.Permille(d.ResearchMultiplier)}‰");
             // 4. Revive pool: reviveCharges[n] + bonus >= 0 for every player count (0 warns: no second wind).
             for (int n = 1; n <= SimConstants.MaxPlayers && combat.ReviveCharges.Length > 0; n++)
             {
@@ -1017,6 +1030,35 @@ public static class ContentLoader
             report.Error(defs.Values.First().File, "difficulties", $"exactly one loaded difficulty must be the default (found {defaults})");
         foreach (IGrouping<int, (DifficultyDef Def, string File)> tie in defs.Values.GroupBy(x => x.Def.Order).Where(g => g.Count() > 1))
             report.Warn(tie.First().File, "difficulties", $"order {tie.Key} is shared by {string.Join(", ", tie.Select(x => x.Def.Id))} (sorted by ID)");
+    }
+
+    /// <summary>Research term keys a <c>labels</c> entry may name (meta-unlocks.md §1; the outcome keys come from <see cref="RunOutcome"/>).</summary>
+    internal static readonly string[] ResearchLabelKeys = ["base", "slotsCleared", "slotsFailed", "bossKills", "multiplier", "floor", "none.scenario", "none.tainted"];
+
+    /// <summary>The run outcomes <c>outcomeBonus</c> may name: every <see cref="RunOutcome"/> but Running, in lower case.</summary>
+    internal static IEnumerable<string> OutcomeKeys() =>
+        Enum.GetNames<RunOutcome>().Where(n => n != nameof(RunOutcome.Running)).Select(n => n.ToLowerInvariant());
+
+    /// <summary><c>registries/meta.json</c> (M4 Issue 5): every research term is an integer >= 0; the history keeps >= 1 run.</summary>
+    private static void ValidateMeta(MetaRulesDef m, string file, ValidationReport report)
+    {
+        ResearchRulesDef r = m.Research;
+        foreach ((string name, int v) in new[]
+                 {
+                     ("research.base", r.Base), ("research.perSlotCleared", r.PerSlotCleared), ("research.perSlotFailed", r.PerSlotFailed),
+                     ("research.perBossKill", r.PerBossKill), ("research.lostFloor", r.LostFloor), ("research.floorMinSlotsEnded", r.FloorMinSlotsEnded),
+                 })
+            if (v < 0) report.Error(file, name, "must be >= 0");
+        string[] outcomes = [.. OutcomeKeys()];
+        foreach ((string key, int v) in r.OutcomeBonus)
+        {
+            if (!outcomes.Contains(key)) report.Error(file, $"research.outcomeBonus.{key}", $"unknown outcome (known: {string.Join(", ", outcomes)})");
+            if (v < 0) report.Error(file, $"research.outcomeBonus.{key}", "must be >= 0");
+        }
+        foreach (string key in r.Labels.Keys)
+            if (!ResearchLabelKeys.Contains(key) && !outcomes.Any(o => key == "outcome." + o))
+                report.Warn(file, $"research.labels.{key}", "not a research term; it is never shown");
+        if (m.RunHistoryMax < 1) report.Error(file, "runHistoryMax", "must be >= 1");
     }
 
     private static void ValidateProgression(ProgressionRulesDef r, string file, ValidationReport report)

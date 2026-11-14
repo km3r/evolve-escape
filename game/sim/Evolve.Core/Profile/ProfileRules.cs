@@ -1,25 +1,51 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using Evolve.Core.Content;
 using Evolve.Core.Simulation;
 
 namespace Evolve.Core.Profile;
 
+/// <summary>One line of the research breakdown (ui-ux §20.4): a formula term, its label (data) and what it added.</summary>
+/// <param name="Key">The term (<c>base</c>, <c>slotsCleared</c>, <c>slotsFailed</c>, <c>bossKills</c>, <c>outcome.&lt;outcome&gt;</c>, <c>multiplier</c>, <c>floor</c>).</param>
+public sealed record ResearchLine(string Key, string Label, int Amount);
+
 /// <summary>
-/// How a run changes the profile (M4 Issue 3; meta-unlocks.md §4): a pure function of the profile, the run result and
-/// the date, so it is unit-tested without files or a world. Research (Issue 5) and challenges (Issue 8) extend it.
+/// What a run did to the profile: the new profile, the research earned, the breakdown lines (they sum to
+/// <see cref="Research"/>), and why nothing was earned (<see cref="NoResearch"/>: a scenario or debug run; null otherwise).
+/// </summary>
+public sealed record ApplyResult(ProfileData Profile, int Research, IReadOnlyList<ResearchLine> Lines, string? NoResearch = null);
+
+/// <summary>
+/// How a run changes the profile (M4 Issues 3 and 5; meta-unlocks.md §1, §4): a pure function of the profile, the run
+/// result, the date and the resolved rules (meta.json and the run's difficulty), so it is unit-tested without files or a
+/// world. Challenges (Issue 8) extend it.
 /// </summary>
 public static class ProfileRules
 {
     public const int DefaultHistoryMax = 20;
 
+    /// <summary><see cref="Apply(ProfileData, RunResult, string, MetaRulesDef, DifficultyDef?)"/> with the rules the content holds.</summary>
+    public static ApplyResult Apply(ProfileData profile, RunResult result, string date, ContentSet content) =>
+        Apply(profile, result, date, content.Meta, DifficultyOf(result, content));
+
+    /// <summary>The run's difficulty as content has it (null result field = the default; unknown = null, ×1).</summary>
+    public static DifficultyDef? DifficultyOf(RunResult result, ContentSet content) =>
+        result.Difficulty is string id ? content.Difficulty(id) : content.DefaultDifficulty;
+
     /// <summary>
     /// The profile after <paramref name="result"/> ended. Scenario runs (Q-107 (a)) and debug-tainted runs change
     /// nothing: no research, no challenge progress, no history entry, no counters.
     /// </summary>
-    public static ProfileData Apply(ProfileData profile, RunResult result, string date, int historyMax = DefaultHistoryMax)
+    public static ApplyResult Apply(ProfileData profile, RunResult result, string date, MetaRulesDef meta, DifficultyDef? difficulty)
     {
-        if (result.Scenario || result.Tainted) return profile;
-        int research = 0; // Issue 5: the research formula
+        if (result.Scenario || result.Tainted)
+        {
+            string key = result.Scenario ? "none.scenario" : "none.tainted";
+            return new ApplyResult(profile, 0, [], Label(meta.Research, key, 0, difficulty));
+        }
+        (int research, IReadOnlyList<ResearchLine> lines) = Research(result, meta.Research, difficulty);
         var summary = new RunSummary
         {
             Date = date,
@@ -28,23 +54,83 @@ public static class ProfileRules
             PlayerCount = result.PlayerCount,
             Characters = result.Characters,
             Outcome = result.Abandoned ? "abandoned" : result.Outcome.ToString().ToLowerInvariant(),
-            SlotsCleared = result.Slots.Count(s => s.Result == SlotResult.Cleared),
-            SlotsFailed = result.Slots.Count(s => s.Result == SlotResult.Failed),
+            SlotsCleared = SlotsCleared(result),
+            SlotsFailed = SlotsFailed(result),
             BossesKilled = BossesKilled(result),
             Ticks = result.Ticks,
             Research = research,
         };
         RunSummary[] history = [.. profile.RunHistory, summary];
-        int keep = Math.Max(0, historyMax);
-        return profile with
+        int keep = Math.Max(0, meta.RunHistoryMax);
+        ProfileData next = profile with
         {
-            ResearchData = profile.ResearchData + research,
-            ResearchEarnedTotal = profile.ResearchEarnedTotal + research,
+            ResearchData = AddClamped(profile.ResearchData, research),
+            ResearchEarnedTotal = AddClamped(profile.ResearchEarnedTotal, research),
             RunHistory = history.Length > keep ? history[^keep..] : history,
             RunsEnded = profile.RunsEnded + 1,
             RunsCleared = profile.RunsCleared + (result.Outcome == RunOutcome.Cleared && !result.Abandoned ? 1 : 0),
         };
+        return new ApplyResult(next, research, lines);
     }
+
+    /// <summary>
+    /// The research a run earns and its breakdown (meta-unlocks.md §1; ui-ux §20.4 <c>ResearchBreakdown</c>). Fixed-point
+    /// (QA G02): the multiplier is used in ‰ and rounded half up once, so 0.70 × 45 is exactly 32. The floor is flat and
+    /// only for a lost run that ended enough slots; an abandoned run gets neither the outcome bonus nor the floor. Scenario
+    /// and tainted runs aren't handled here (<see cref="Apply(ProfileData, RunResult, string, MetaRulesDef, DifficultyDef?)"/>).
+    /// </summary>
+    public static (int Research, IReadOnlyList<ResearchLine> Lines) Research(RunResult result, ResearchRulesDef rules, DifficultyDef? difficulty)
+    {
+        var lines = new List<ResearchLine>();
+        int cleared = SlotsCleared(result), failed = SlotsFailed(result), bosses = BossesKilled(result);
+        long raw = 0;
+        void Term(string key, int count, long amount, bool always = false)
+        {
+            if (amount == 0 && !always) return;
+            raw += amount;
+            lines.Add(new ResearchLine(key, Label(rules, key, count, difficulty), (int)amount));
+        }
+        Term("base", 0, rules.Base, always: true);
+        Term("slotsCleared", cleared, (long)rules.PerSlotCleared * cleared);
+        Term("slotsFailed", failed, (long)rules.PerSlotFailed * failed);
+        Term("bossKills", bosses, (long)rules.PerBossKill * bosses);
+        if (!result.Abandoned && result.Outcome != RunOutcome.Running)
+        {
+            string outcome = result.Outcome.ToString().ToLowerInvariant();
+            Term("outcome." + outcome, 0, rules.OutcomeBonus.GetValueOrDefault(outcome));
+        }
+
+        int permille = Permille(difficulty?.ResearchMultiplier ?? 1f);
+        long earned = (raw * permille + 500) / 1000; // half up (raw and ‰ are >= 0)
+        if (earned != raw) lines.Add(new ResearchLine("multiplier", Label(rules, "multiplier", 0, difficulty), (int)(earned - raw)));
+        if (result.Outcome == RunOutcome.Lost && !result.Abandoned && cleared + failed >= rules.FloorMinSlotsEnded && earned < rules.LostFloor)
+        {
+            lines.Add(new ResearchLine("floor", Label(rules, "floor", 0, difficulty), (int)(rules.LostFloor - earned)));
+            earned = rules.LostFloor;
+        }
+        return ((int)Math.Min(earned, int.MaxValue), lines);
+    }
+
+    /// <summary>A multiplier in ‰, half up (decimal, so 1.4f is exactly 1400).</summary>
+    public static int Permille(float multiplier) =>
+        float.IsFinite(multiplier) && multiplier > 0f
+            ? (int)Math.Min(int.MaxValue, Math.Round((decimal)multiplier * 1000m, MidpointRounding.AwayFromZero))
+            : 0;
+
+    private static string Label(ResearchRulesDef rules, string key, int count, DifficultyDef? difficulty)
+    {
+        if (!rules.Labels.TryGetValue(key, out string? text)) return key;
+        float m = difficulty?.ResearchMultiplier ?? 1f;
+        return text.Replace("{n}", count.ToString(CultureInfo.InvariantCulture))
+                   .Replace("{difficulty}", difficulty?.Display ?? "")
+                   .Replace("{multiplier}", (Permille(m) / 1000m).ToString("0.###", CultureInfo.InvariantCulture));
+    }
+
+    private static int AddClamped(int a, int b) => (int)Math.Clamp((long)a + b, 0, int.MaxValue);
+
+    public static int SlotsCleared(RunResult result) => result.Slots.Count(s => s.Result == SlotResult.Cleared);
+
+    public static int SlotsFailed(RunResult result) => result.Slots.Count(s => s.Result == SlotResult.Failed);
 
     /// <summary>Boss and mini-boss slots that ended Cleared (killed, not withdrawn).</summary>
     public static int BossesKilled(RunResult result) =>

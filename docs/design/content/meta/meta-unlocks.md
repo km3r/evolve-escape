@@ -268,3 +268,11 @@ Confirm (Issue 10): `runHistory` runs-to-first-character median ≤ 6; Steady Ha
 - **G20** Steady Hand params hard-code `count: 2` and "Reads `RunResult` only" can't call the set-bonus query G09 asks for. Proposal: `PlayerBuild` carries `activeSets` (`strain/neural#2`) and params name the set key. Card text says "you" but any player completes it ("a player holds…"). Name clashes with Sightline's rule 1.
 - **G21** Unlock flow: card order and focus when Steady Hand and Cold Storage both complete in one run; the Triage / Sightline toast should name the exclusive that comes along ("+ Stim Injectors", like "+ new recipe"); `challenge reset` should clear progress only (never revoke), `lock` relocks.
 - Plan rows TP-m4-29, 34, 43, 53 and R4 updated to the decided Q-114. New cases 80–87, E31.
+
+### 2026-11-14 main session (M4 Issue 5 built: research data)
+Interpretations (no spec text changed):
+- `registries/meta.json` holds §1's numbers plus `research.labels` (the results breakdown labels, data; `{n}`, `{difficulty}`, `{multiplier}` placeholders). Later packs replace the file. No file loaded = no research.
+- G02 adopted: the multiplier is used in ‰ (decimal, half up) and `earned = (raw × ‰ + 500) / 1000`; a `researchMultiplier` with more than 3 decimals is a loader warning. The floor line is added after the multiplier and is flat.
+- `ProfileRules.Apply(profile, result, date, meta, difficulty)` returns `ApplyResult(Profile, Research, Lines, NoResearch)`; the lines sum to the award (multiplier and floor are lines too, so Easy shows a negative multiplier line). A result with no difficulty uses the registry default; an unknown one counts ×1.
+- A run still `Running` (an abandoned run built mid-run) gets no outcome bonus. The balance and lifetime total clamp at `int.MaxValue`.
+- Demo sessions count as scenario runs ("Scenario run · no research data"). The results "Next:" goal line, the count-up and the 2P+ X modal are left for Issue 7 (they need the Lab's catalogue).

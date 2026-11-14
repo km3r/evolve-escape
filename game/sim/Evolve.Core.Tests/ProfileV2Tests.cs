@@ -188,8 +188,8 @@ public class ProfileV2Tests
     public void Apply_IsPure_AndRecordsTheRun()
     {
         var p = new ProfileData { ResearchData = 5 };
-        ProfileData a = ProfileRules.Apply(p, Result(RunOutcome.Cleared), "2026-11-14");
-        ProfileData b = ProfileRules.Apply(p, Result(RunOutcome.Cleared), "2026-11-14");
+        ProfileData a = ProfileRules.Apply(p, Result(RunOutcome.Cleared), "2026-11-14", TestContent.Base).Profile;
+        ProfileData b = ProfileRules.Apply(p, Result(RunOutcome.Cleared), "2026-11-14", TestContent.Base).Profile;
         Assert.Equal(System.Text.Json.JsonSerializer.Serialize(a), System.Text.Json.JsonSerializer.Serialize(b));
         Assert.Equal(5, p.ResearchData); // the input is untouched
         Assert.Empty(p.RunHistory);
@@ -204,14 +204,14 @@ public class ProfileV2Tests
     public void ScenarioAndDebugRuns_LeaveTheProfileAlone(bool scenario, bool tainted) // Q-107 (a)
     {
         var p = new ProfileData { ResearchData = 5, RunsEnded = 3 };
-        Assert.Same(p, ProfileRules.Apply(p, Result(scenario: scenario, tainted: tainted), "2026-11-14"));
+        Assert.Same(p, ProfileRules.Apply(p, Result(scenario: scenario, tainted: tainted), "2026-11-14", TestContent.Base).Profile);
     }
 
     [Fact]
     public void TheHistory_KeepsTheLastRuns()
     {
         var p = new ProfileData();
-        for (int i = 0; i < 25; i++) p = ProfileRules.Apply(p, Result() with { Ticks = i }, "2026-11-14");
+        for (int i = 0; i < 25; i++) p = ProfileRules.Apply(p, Result() with { Ticks = i }, "2026-11-14", TestContent.Base).Profile;
         Assert.Equal(ProfileRules.DefaultHistoryMax, p.RunHistory.Length);
         Assert.Equal(24, p.RunHistory[^1].Ticks);
         Assert.Equal(25, p.RunsEnded); // the counter isn't capped
@@ -220,7 +220,7 @@ public class ProfileV2Tests
     [Fact]
     public void AnAbandonedRun_CountsAsEnded_NotCleared()
     {
-        ProfileData p = ProfileRules.Apply(new ProfileData(), Result(RunOutcome.Cleared) with { Abandoned = true }, "2026-11-14");
+        ProfileData p = ProfileRules.Apply(new ProfileData(), Result(RunOutcome.Cleared) with { Abandoned = true }, "2026-11-14", TestContent.Base).Profile;
         Assert.Equal((1, 0), (p.RunsEnded, p.RunsCleared));
         Assert.Equal("abandoned", p.RunHistory[0].Outcome);
     }

@@ -11,8 +11,14 @@ namespace Evolve.Client.Ui;
 public enum ResultsAction { None, SameTeam, MainMenu, Retry }
 
 /// <summary>
+/// The research row of the results (ui-ux §20.4, M4 Issue 5): what <c>ProfileRules.Apply</c> returned, the balance before
+/// and after, and whether it was saved. The lines come from the sim (never UI math).
+/// </summary>
+public sealed record ResearchView(Evolve.Core.Profile.ApplyResult Applied, int Before, int After, bool Saved, bool ReadOnly);
+
+/// <summary>
 /// The results screen (ui-ux.md §15, M3 Issue 16): outcome + where it ended, the run track (one glyph per slot), each
-/// player's build, time and waves cleared, and the research-data row (a placeholder until M4). One player's Ⓐ starts a
+/// player's build, time and waves cleared, and the research-data row (M4 Issue 5). One player's Ⓐ starts a
 /// named 2 s countdown back to select with the same team (Q-100 UQ-4); any Ⓑ cancels. Start opens the menu (hold Ⓐ:
 /// main menu).
 /// </summary>
@@ -64,9 +70,55 @@ public sealed class ResultsScreen
     /// <summary>The final boss's name as the HUD saw it (results name who withdrew).</summary>
     public string BossName { get; set; } = "";
 
+    /// <summary>The run's research (set once the profile has applied the run; null until then).</summary>
+    public ResearchView? Research { get; set; }
+
+    /// <summary>The 2P+ band line / the 1P note under the total ("{rd}" = the research token, §20.1).</summary>
+    private static string ResearchNote(ResearchView r) =>
+        r.ReadOnly ? "not saved: this profile is from a newer version"
+        : !r.Saved ? "couldn't save · will retry at the main menu"
+        : "";
+
+    /// <summary>1P panel (ui-ux §20.4): +earned, the breakdown (≤ 5 lines, the rest merged), the total.</summary>
+    private void ResearchPanel(UiCanvas c, Rect2 res)
+    {
+        Ui.Text(c, res.Position + new Vector2(16, 14), "▣ RESEARCH DATA", 26, Ui.Txt2, Ui.Bold);
+        if (Research is not ResearchView r) return;
+        if (r.Applied.NoResearch is string why)
+        {
+            Ui.Text(c, res.Position + new Vector2(16, 52), why, 24, Ui.Off, null, res.Size.X - 32);
+            return;
+        }
+        Ui.Text(c, res.Position + new Vector2(16, 48), $"+{r.Applied.Research}", 49, Ui.Txt, Ui.Bold);
+        var lines = r.Applied.Lines.ToList();
+        if (lines.Count > 5)
+            lines = [.. lines.Take(4), new Evolve.Core.Profile.ResearchLine("other", "Other", lines.Skip(4).Sum(l => l.Amount))];
+        float y = res.Position.Y + 120;
+        foreach (Evolve.Core.Profile.ResearchLine l in lines)
+        {
+            string amount = l.Key == "floor" ? $"→ {r.Applied.Research}" : (l.Amount >= 0 ? "+" : "−") + Math.Abs(l.Amount);
+            Ui.Text(c, new Vector2(res.Position.X + 16, y), l.Label, 24, Ui.Txt2, null, res.Size.X - 120);
+            Ui.Text(c, new Vector2(res.End.X - 16 - Ui.Width(amount, 24), y), amount, 24, Ui.Txt2);
+            y += 28;
+        }
+        c.DrawLine(new Vector2(res.Position.X + 16, res.Position.Y + 264), new Vector2(res.End.X - 16, res.Position.Y + 264), Ui.Rule, 1);
+        Ui.Text(c, res.Position + new Vector2(16, 276), $"Total  {r.Before} → {r.After}", 26, Ui.Txt, Ui.Bold);
+        if (ResearchNote(r) is { Length: > 0 } note) Ui.Text(c, res.Position + new Vector2(16, 312), note, 22, Ui.Txt2, null, res.Size.X - 32);
+    }
+
+    /// <summary>2P+ band (ui-ux §20.4): one line, "+32 research data · total 64 → 96".</summary>
+    private string ResearchBand()
+    {
+        if (Research is not ResearchView r) return "";
+        if (r.Applied.NoResearch is string why) return "▣ " + why;
+        string note = ResearchNote(r);
+        return $"▣ +{r.Applied.Research} research data · total {r.Before} → {r.After}" + (note.Length > 0 ? " · " + note : "");
+    }
+
     public void Open(World w)
     {
         _w = w;
+        Research = null; // the caller sets it once the profile has applied the run
         _layer.Visible = true;
         _openedAt = _time;
         _launchBy = -1;
@@ -148,7 +200,7 @@ public sealed class ResultsScreen
     /// <summary>Headless check (self-test): the screen builds its text for this world without error. Returns lines drawn.</summary>
     public int Exercise(World w)
     {
-        var lines = new List<string> { Outcome(w), Track(w), Totals(w) };
+        var lines = new List<string> { Outcome(w), Track(w), Totals(w), ResearchBand() };
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             if (w.IsActive(p)) lines.AddRange(BuildLines(w, p, w.Setup.PlayerCount));
         return lines.Count(l => l.Length > 0);
@@ -264,12 +316,11 @@ public sealed class ResultsScreen
             if (_details[0]) Details(c, w, 0, new Rect2(38, 124, 780, 540));
             var res = new Rect2(830, 124, 412, 540);
             Ui.Box(c, res, Ui.Panel, Ui.Rule, 1, 6);
-            Ui.Text(c, res.Position + new Vector2(16, 14), "◇ RESEARCH DATA", 26, Ui.Txt2, Ui.Bold);
-            Ui.Text(c, res.Position + new Vector2(16, 52), "— arrives in M4", 22, Ui.Off);
+            ResearchPanel(c, res);
         }
         else
         {
-            Ui.Text(c, new Vector2(head.End.X - 300, 128), "◇ RESEARCH DATA · M4", 22, Ui.Off);
+            Ui.Text(c, new Vector2(38 + 16, 124), ResearchBand(), 24, Research?.Applied.NoResearch != null ? Ui.Off : Ui.Txt, null, 1204 - 32);
             float[] cols = [38, 341, 644, 947];
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
                 if (w.IsActive(p))

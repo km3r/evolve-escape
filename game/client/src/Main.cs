@@ -379,12 +379,17 @@ public partial class Main : Node3D
     /// </summary>
     private void RecordRunInProfile(RunSession? s)
     {
-        if (s == null || _mode == Mode.Demo) return;
-        var result = s.BuildRunResult() with { Scenario = _scenario != null };
-        var next = Evolve.Core.Profile.ProfileRules.Apply(_profile, result, DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
-        if (ReferenceEquals(next, _profile)) return;
-        _profile = next;
-        SaveProfile();
+        if (s == null) return;
+        var result = s.BuildRunResult() with { Scenario = _scenario != null || _mode == Mode.Demo };
+        var applied = Evolve.Core.Profile.ProfileRules.Apply(_profile, result, DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), _content);
+        int before = _profile.ResearchData;
+        bool saved = true;
+        if (!ReferenceEquals(applied.Profile, _profile) && _mode != Mode.Demo) // the demo never saves
+        {
+            _profile = applied.Profile;
+            saved = SaveProfile();
+        }
+        _results.Research = new Ui.ResearchView(applied, before, _profile.ResearchData, saved, _profileReadOnly);
     }
 
     /// <summary>A fusion discovers its recipe for good (presentation-only meta, saved at once).</summary>
@@ -1009,7 +1014,11 @@ public partial class Main : Node3D
                 s.Console("wave lose");
                 var res = new Ui.ResultsScreen(this);
                 res.Open(s.World);
-                if (s.World.RunOutcome == RunOutcome.Lost && res.Exercise(s.World) >= (n == 1 ? 3 : 3 + n) && s.World.SlotOutcomes[2].Result == SlotResult.Lost) results++;
+                // M4 Issue 5: the research row from the profile rules (as if untainted), lines summing to the award.
+                var applied = Evolve.Core.Profile.ProfileRules.Apply(new Evolve.Core.Profile.ProfileData(), s.BuildRunResult() with { Tainted = false }, "2026-11-14", content);
+                res.Research = new Ui.ResearchView(applied, 0, applied.Profile.ResearchData, true, false);
+                bool researchOk = applied.Research > 0 && applied.Lines.Sum(l => l.Amount) == applied.Research;
+                if (researchOk && s.World.RunOutcome == RunOutcome.Lost && res.Exercise(s.World) >= (n == 1 ? 4 : 4 + n) && s.World.SlotOutcomes[2].Result == SlotResult.Lost) results++;
             }
             bool m3Ok = boards == 4 && results == 4;
             GD.Print($"{(m3Ok ? "PASS" : "FAIL")}  ui: vote board voted at {boards}/4 player counts; results screen built at {results}/4");

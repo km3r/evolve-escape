@@ -1,0 +1,30 @@
+{
+  "notes": "Meta progression (docs/design/content/meta/meta-unlocks.md §1, M4 Issue 5). Research data per run: base + perSlotCleared x cleared + perSlotFailed x failed + perBossKill x bosses killed + outcomeBonus[outcome], x the difficulty's researchMultiplier (registries/difficulties.json; half up, once), then a lost run that ended >= floorMinSlotsEnded slots earns at least lostFloor (flat). Abandoned runs: no outcome bonus, no floor. Scenario and debug runs: 0. Labels are the results-screen breakdown ({n} = count). Balance-analyst tunes (Issue 10).",
+  "research": {
+    "base": 4,
+    "perSlotCleared": 5,
+    "perSlotFailed": 2,
+    "perBossKill": 8,
+    "outcomeBonus": {
+      "cleared": 10,
+      "survived": 4,
+      "lost": 0
+    },
+    "lostFloor": 10,
+    "floorMinSlotsEnded": 1,
+    "labels": {
+      "base": "Every run",
+      "slotsCleared": "Fights cleared · {n}",
+      "slotsFailed": "Fights failed · {n}",
+      "bossKills": "Bosses down · {n}",
+      "outcome.cleared": "Containment cleared",
+      "outcome.survived": "Survived the run",
+      "outcome.lost": "Run lost",
+      "multiplier": "{difficulty} ×{multiplier}",
+      "floor": "Minimum for a lost run",
+      "none.scenario": "Scenario run · no research data",
+      "none.tainted": "Debug run · no research data"
+    }
+  },
+  "runHistoryMax": 20
+}

@@ -159,6 +159,11 @@ public sealed class ContentSet
 
     internal void SetShop(ShopRulesDef rules) => Shop = rules;
 
+    /// <summary>The research formula and run-history cap (<c>registries/meta.json</c>, M4 Issue 5).</summary>
+    public MetaRulesDef Meta { get; private set; } = new();
+
+    internal void SetMeta(MetaRulesDef rules) => Meta = rules;
+
     private Dictionary<string, MutationDef> _mutations = [];
     private Dictionary<string, CompiledEffect[]> _mutationEffects = [];
 
