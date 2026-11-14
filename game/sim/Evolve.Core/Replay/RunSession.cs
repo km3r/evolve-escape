@@ -72,9 +72,19 @@ public sealed class RunSession
     public DebugResult Console(string line)
     {
         DebugResult result = DebugConsole.Execute(World, line);
-        if (result.Ok) _recorder.RecordConsole(World.Tick, line.Trim());
+        if (result.Ok)
+        {
+            _recorder.RecordConsole(World.Tick, line.Trim());
+            Tainted = true;
+        }
         return result;
     }
+
+    /// <summary>A debug console line ran in this session (god, give, set …): the run doesn't count for the profile.</summary>
+    public bool Tainted { get; private set; }
+
+    /// <summary>The run's result for the profile, with the session's debug flag (M4 Issue 3).</summary>
+    public Profile.RunResult BuildRunResult() => World.BuildRunResult() with { Tainted = Tainted };
 
     /// <summary>
     /// Run a break action now, between ticks (M2 Issue 2). Successful actions are recorded; rejected ones change

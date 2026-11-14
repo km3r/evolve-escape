@@ -286,6 +286,7 @@ public sealed partial class World
         SlotOutcome o = _outcomes[_waveIndex];
         _outcomes[_waveIndex] = o with { Result = result, Branch = _slots[_waveIndex].IsChoice ? _chosenBranch[_waveIndex] : -1, Ticks = _waveTicks };
         LastEndedSlot = _waveIndex;
+        SnapshotSlotBuild(_waveIndex);
     }
 
     /// <summary>Pay the fast-clear bonus to every run player (out ones too), for a won wave only.</summary>

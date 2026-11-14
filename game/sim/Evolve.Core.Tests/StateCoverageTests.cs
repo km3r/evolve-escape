@@ -180,6 +180,7 @@ public class StateCoverageTests
         "<ProcLog>k__BackingField",
         "_outcomes",
         "_runEndTick",
+        "_slotBuilds", // the run result's build snapshots: read by the profile, never by the rules
         "<LastEndedSlot>k__BackingField",
     ];
 

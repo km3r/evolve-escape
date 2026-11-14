@@ -28,8 +28,8 @@ public class HintAndRestrictionTests
         {
             ProfileStore.Save(path, new ProfileData { DiscoveredRecipes = ["recipe/coilgun", "recipe/removed-in-an-update"] });
             ProfileLoadResult r = ProfileStore.Load(path, TestContent.Base);
-            Assert.Equal(["recipe/coilgun"], r.Profile.DiscoveredRecipes);
-            Assert.Contains("recipe/removed-in-an-update", r.SkippedIds);
+            Assert.Equal(["recipe/coilgun"], ProfileStore.Installed(r.Profile.DiscoveredRecipes, TestContent.Base));
+            Assert.Contains("recipe/removed-in-an-update", r.DormantIds); // kept for when it comes back (Q-102)
         }
         finally
         {

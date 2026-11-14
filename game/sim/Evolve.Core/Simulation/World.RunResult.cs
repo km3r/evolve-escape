@@ -1,0 +1,61 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Evolve.Core.Profile;
+
+namespace Evolve.Core.Simulation;
+
+public sealed partial class World
+{
+    /// <summary>Each slot's end-of-wave build snapshot, for the run result (read by the meta, never by the rules).</summary>
+    private PlayerBuild[][] _slotBuilds = [];
+
+    private void SnapshotSlotBuild(int index)
+    {
+        if (_slotBuilds.Length != _outcomes.Length) _slotBuilds = new PlayerBuild[_outcomes.Length][];
+        if (index < 0 || index >= _slotBuilds.Length) return;
+        var players = new List<PlayerBuild>();
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!_active[p]) continue;
+            var strains = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            foreach (string id in _mutations[p])
+            {
+                string strain = _content.Mutation(id).Strain;
+                strains[strain] = strains.GetValueOrDefault(strain) + 1;
+            }
+            WeaponRecord[] weapons = [.. Enumerable.Range(0, WeaponCount(p)).Select(i => new WeaponRecord(WeaponId(p, i), WeaponAt(p, i).Tier))];
+            players.Add(new PlayerBuild(p, CharacterIdAt(p), !_out[p], strains, weapons));
+        }
+        _slotBuilds[index] = [.. players];
+    }
+
+    private string? CharacterIdAt(int p) => _character[p] >= 0 ? _content.CharacterList[_character[p]].Id : null;
+
+    /// <summary>
+    /// The run's result for the profile (M4 Issue 3). Call it once the run has ended (won or lost); before that it
+    /// describes the run so far (the client uses that for an abandoned run).
+    /// </summary>
+    public RunResult BuildRunResult()
+    {
+        if (_run == null) throw new InvalidOperationException("not a run (a single wave or scene has no run result)");
+        var slots = new SlotRecord[_slots.Count];
+        for (int i = 0; i < slots.Length; i++)
+        {
+            SlotOutcome o = _outcomes[i];
+            PlayerBuild[] builds = i < _slotBuilds.Length && _slotBuilds[i] != null ? _slotBuilds[i] : [];
+            string wave = o.Result == SlotResult.NotReached && _slots[i].IsChoice ? "" : WaveIdAt(i);
+            slots[i] = new SlotRecord(wave, _slots[i].Role, o.Result, o.Branch, o.Ticks, builds);
+        }
+        return new RunResult
+        {
+            Run = _run.Id,
+            Seed = Setup.Seed,
+            PlayerCount = Setup.PlayerCount,
+            Outcome = RunOutcome,
+            Ticks = RunTicks,
+            Characters = [.. Enumerable.Range(0, SimConstants.MaxPlayers).Where(p => _active[p]).Select(CharacterIdAt)],
+            Slots = slots,
+        };
+    }
+}

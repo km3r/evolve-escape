@@ -298,6 +298,7 @@ public partial class Main : Node3D
         {
             _results.BossName = _panels.Objectives.BossName;
             _results.Open(rw);
+            RecordRunInProfile(_session);
             foreach (string keys in Args(OS.GetCmdlineUserArgs(), "--results-keys")) // "<player>:<keys>" (agents' screenshots)
                 if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _results.Script(who - 1, keys[(at + 1)..]);
         }
@@ -326,6 +327,7 @@ public partial class Main : Node3D
     private readonly System.Collections.Generic.HashSet<string> _seenTypes = new(StringComparer.Ordinal);
     private Evolve.Core.Profile.ProfileData _profile = new();
     private string[] _profileNotices = [];
+    private bool _profileReadOnly; // the file is from a newer build: never written (M4 Issue 3)
 
     /// <summary>The player profile (recipe discovery, Issue 13): IDs only; removed content is skipped with a notice.</summary>
     private void LoadProfile()
@@ -334,18 +336,42 @@ public partial class Main : Node3D
         _profilePath = Arg(OS.GetCmdlineUserArgs(), "--profile") ?? Path.Combine(ContentPaths.UserDir("profile"), "profile.json");
         var loaded = Evolve.Core.Profile.ProfileStore.Load(_profilePath, _content);
         _profile = loaded.Profile;
+        _profileReadOnly = loaded.ReadOnly;
         _settings = new GS(_profile.Settings);
         _profileNotices = [.. loaded.Notices];
         foreach (string notice in loaded.Notices) GD.Print("profile: " + notice);
-        _breaks.Discovered.UnionWith(_profile.DiscoveredRecipes);
+        _breaks.Discovered.UnionWith(Evolve.Core.Profile.ProfileStore.Installed(_profile.DiscoveredRecipes, _content)); // dormant ones stay in _profile (Q-102)
         _seenTypes.UnionWith(_profile.SeenWaveTypes);
         _panels.Objectives.SeenBefore = _seenTypes.Contains;
         _panels.Objectives.MarkSeen = id =>
         {
             if (!_seenTypes.Add(id)) return;
             _profile = _profile with { SeenWaveTypes = [.. _seenTypes.OrderBy(x => x, StringComparer.Ordinal)] };
-            if (_mode != Mode.Demo && _scenario == null) Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile); // Q-107: scenarios don't count
+            if (_mode != Mode.Demo && _scenario == null) SaveProfile(); // Q-107: scenarios don't count
         };
+    }
+
+    /// <summary>Write the profile, unless it's read-only (a newer build's file, which is never overwritten).</summary>
+    private bool SaveProfile()
+    {
+        if (_profileReadOnly || _profilePath == "") return false;
+        if (Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile)) return true;
+        GD.Print("profile: not saved (the file is from a newer version of the game)");
+        return false;
+    }
+
+    /// <summary>
+    /// M4 Issue 3: a finished run updates the profile once, when its results open (ProfileRules). Scenario and debug
+    /// runs change nothing (Q-107 (a)); the demo never saves.
+    /// </summary>
+    private void RecordRunInProfile(RunSession? s)
+    {
+        if (s == null || _mode == Mode.Demo) return;
+        var result = s.BuildRunResult() with { Scenario = _scenario != null };
+        var next = Evolve.Core.Profile.ProfileRules.Apply(_profile, result, DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        if (ReferenceEquals(next, _profile)) return;
+        _profile = next;
+        SaveProfile();
     }
 
     /// <summary>A fusion discovers its recipe for good (presentation-only meta, saved at once).</summary>
@@ -355,8 +381,8 @@ public partial class Main : Node3D
         {
             if (e.Type != SimEventType.Fused) continue;
             if (Evolve.Core.Runs.RecipeHints.MadeBy(_content, _content.WeaponList[e.EntityId].Id) is not RecipeDef r || !_breaks.Discovered.Add(r.Id)) continue;
-            _profile = _profile with { DiscoveredRecipes = [.. _breaks.Discovered.OrderBy(x => x, StringComparer.Ordinal)] };
-            if (_mode != Mode.Demo && _scenario == null) Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile); // Q-107: scenarios don't count
+            _profile = _profile with { DiscoveredRecipes = [.. _profile.DiscoveredRecipes.Union(_breaks.Discovered).Distinct().OrderBy(x => x, StringComparer.Ordinal)] }; // keeps dormant IDs
+            if (_mode != Mode.Demo && _scenario == null) SaveProfile(); // Q-107: scenarios don't count
         }
     }
 
@@ -703,8 +729,7 @@ public partial class Main : Node3D
         if (!_settingsDirty || !_saveSettings || _profilePath == "") return;
         _settingsDirty = false;
         _profile = _profile with { Settings = _settings.ToDictionary() };
-        Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile);
-        GD.Print("settings saved");
+        if (SaveProfile()) GD.Print("settings saved");
     }
 
     /// <summary>F11 / Alt+Enter toggles fullscreen anywhere and writes the setting (§18.5).</summary>

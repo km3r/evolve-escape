@@ -175,7 +175,7 @@ public class AddonTests
     // ---------------------------------------------------------------- saves survive removed content
 
     [Fact]
-    public void ProfileWithAddonIds_LoadsWithoutTheAddon_SkippingAndListingThem()
+    public void ProfileWithAddonIds_LoadsWithoutTheAddon_KeepingThemDormant() // Q-102
     {
         string path = Path.Combine(Path.GetTempPath(), "evolve-tests", Guid.NewGuid().ToString("N"), "profile.json");
         ProfileStore.Save(path, new ProfileData
@@ -187,11 +187,16 @@ public class AddonTests
         Assert.True(ProfileStore.Load(path, AddonContent.Set).Profile.Unlocks.Contains("weapon/sonic-emitter"));
 
         ProfileLoadResult r = ProfileStore.Load(path, TestContent.Base);
-        Assert.Equal(["weapon/flare-pistol"], r.Profile.Unlocks);
-        Assert.Empty(r.Profile.DiscoveredRecipes);
+        Assert.Equal(["weapon/flare-pistol"], ProfileStore.Installed(r.Profile.Unlocks, TestContent.Base));
+        Assert.Empty(ProfileStore.Installed(r.Profile.DiscoveredRecipes, TestContent.Base));
         Assert.Equal(40, r.Profile.ResearchData);
-        Assert.Equal(["weapon/sonic-emitter", "enemy/echo-mite", "recipe/removed-in-a-test"], r.SkippedIds);
-        Assert.Contains(r.Notices, n => n.Contains("weapon/sonic-emitter") && n.Contains("skipped"));
+        Assert.Equal(["weapon/sonic-emitter", "enemy/echo-mite", "recipe/removed-in-a-test"], r.DormantIds);
+        Assert.Contains(r.Notices, n => n.Contains("weapon/sonic-emitter") && n.Contains("kept"));
+
+        // Saved back without the add-on, then loaded with it again: nothing was lost.
+        ProfileStore.Save(path, r.Profile);
+        Assert.Contains("weapon/sonic-emitter", ProfileStore.Load(path, AddonContent.Set).Profile.Unlocks);
+        Assert.Contains("recipe/removed-in-a-test", ProfileStore.Load(path, AddonContent.Set).Profile.DiscoveredRecipes);
     }
 
     [Fact]
