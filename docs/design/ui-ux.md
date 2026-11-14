@@ -5,6 +5,8 @@ Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 20
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 >
 > **M3 playtest changes: §19 Proposed (2026-11-13)** from the debrief's approved C2–C6, BUG-0009/0010 and Q-108–Q-110. Approved lines that §19 changes carry a "**→ §19.x (Proposed)**" pointer; the only in-place edit is the role word ANY → BALANCED (the user's own word, C3).
+>
+> **M4: §20 Proposed (2026-11-13)**: difficulty pick and display, locked content in select, results research/challenge/NEW UNLOCK, the Lab, challenge completion, the accessibility subset (flash reduction, reduced motion, text size, colour-blind check). Approved lines it changes carry "**→ §20.x (Proposed)**" pointers. User questions Q-116 to Q-118.
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -498,7 +500,7 @@ Example: P1 (Deck built-in) ready as Baseline · P2 (pad) browsing Bulwark · P3
 | 5 | **Rule** | ≤ 2 lines · 22 px | data `ruleShort` (≤ 60 characters): "Enemies target you first; you take less from them." Full text in the Y modal |
 | 6 | **Starting weapon + lean** | 2 × 30 px · 22 px | weapon with mode badge (⟳ / ⌖) and element glyph (Cryo Failure's SMG shows Cryo in a dashed circle = filled) · "Leans: Myo" strain chips (Baseline "none (broad)") |
 | 7 | **Hint bar** | 36 px · 22 px | ≤ 3 actions: Ⓐ Ready · Ⓨ Details · Ⓧ Controls (ready: Ⓑ Not ready · Ⓨ Details) |
-- **Locked** (M4): rows 4–5 become the unlock box: "🔒 LOCKED · Unlock: <condition>" + progress ("best: 3/4 weapons", or "Research ◇120 · you have 80"); the rule and weapon show dimmed at 60% (goals between runs, PRD story 34). A does nothing but bump the tile + "Locked · Ⓨ for how to unlock" (2 s). Unlocks are profile-wide (one profile per install), so locked is locked for everyone. TBD: unlock by research right here (hold Ⓐ) or only in RESEARCH (proposal: RESEARCH only in M4).
+- **Locked** (M4): rows 4–5 become the unlock box: "🔒 LOCKED · Unlock: <condition>" + progress ("best: 3/4 weapons", or "Research ◇120 · you have 80"); the rule and weapon show dimmed at 60% (goals between runs, PRD story 34). A does nothing but bump the tile + "Locked · Ⓨ for how to unlock" (2 s). Unlocks are profile-wide (one profile per install), so locked is locked for everyone. TBD: unlock by research right here (hold Ⓐ) or only in RESEARCH (proposal: RESEARCH only in M4). **→ §20.3 (Proposed); buying in select is Q-118.**
 - **Empty slot:** dashed frame in that slot's color at 40%, the slot shape 48 px, "Press Ⓐ to join" 26 px, "keyboard: Enter or click" 22 px (hidden when a KBM player has joined). **→ §19.6 (Proposed):** two lines "Keyboard: Enter" / "Mouse: click here".
 - At 2+ players, the last not-ready player's header shows "everyone else is ready" (no timer: the couch talks).
 
@@ -619,7 +621,7 @@ Example: P1 (Deck built-in) ready as Baseline · P2 (pad) browsing Bulwark · P3
 ## 8. Accessibility
 - Colorblind modes (global): deuteranopia, protanopia, tritanopia; shapes, glyphs and ▲▼ never change. Greyscale check on every screen.
 - Per player (Q-043): remapping, hold/toggle for any held input (RT, LMB, hold-to-confirm → press twice, hold-to-leave), deadzones, aim assist. Set in select (§6.5) or Pause › Controls.
-- Global: screen shake, flash reduction (nudge pulse, low-HP pulse, second wind, ready glint, reaction pops), reduced motion, text scale 100/125/150% (§5.11), damage numbers, status icons, character HP bars, build strip, wave-intro recap, ready glint strength, player VFX opacity.
+- Global: screen shake, flash reduction (nudge pulse, low-HP pulse, second wind, ready glint, reaction pops), reduced motion, text scale 100/125/150% (§5.11) (**→ §20.7.2–§20.7.4 (Proposed):** exact effects; steps 100/115/130 per Q-117), damage numbers, status icons, character HP bars, build strip, wave-intro recap, ready glint strength, player VFX opacity.
 - Visual cues for audio: nudge chime → frame pulse; recap chips carry their own text; teammate out → corner panel flash + marker pulse; charge-ready tick → ready glint; countdown tick → number; boss stingers → art telegraphs. Subtitles for boss intros.
 - Weapon readiness is model-only by direction: playtest with a low-vision check at 48 px; if it fails, the Strong glint is the first fix, not a HUD widget.
 
@@ -966,7 +968,7 @@ Shared header strip (y 24–112) + body: **1P** one wide panel; **2–4P** the f
 | **Outcome** (header, 36 px) | win "CONTAINMENT CLEARED" · survived "CONTAINMENT SURVIVED · Lockdown AI withdrew" · loss "RUN OVER · lost in W4 of Containment" · + run time (sim ticks incl. breaks, excl. pause) + difficulty |
 | **Run track** (26 px glyphs) | one entry per slot: wave glyph + ✔ cleared / ✗ failed (hard limit; a boss withdraw is ♜✗) / ☠ lost here / · not reached; choice points ◇ + the won reward's glyph; "waves 6 / 7 · 1 failed" = fights cleared / fights in the biome. A failed wave only lost its prize (Q-092), so nothing else on the screen changes for it |
 | **Build** (per player) | weapon tiles (mode badge, short name, tier, Evolved double frame, element glyph), 4 implant rows (`{slot}` + name) or the `{body}` map + short names at 4P, strain chips with ★, serums and items (names at 1P, counts at 3–4P; full list in the Build details modal), level |
-| **Research data** | a fixed row "◇ RESEARCH DATA · — arrives in M4", grey: the space is final so M4 only fills it (team total; the profile is per install) |
+| **Research data** | a fixed row "◇ RESEARCH DATA · — arrives in M4", grey: the space is final so M4 only fills it (team total; the profile is per install). **→ §20.4 (Proposed):** filled, glyph `{rd}` (◇ stays the choice-point glyph); 2P+ band grows to two rows |
 - Duplicate characters: slot color + shape tell them apart, as everywhere.
 
 ### 15.3 Input
@@ -1157,7 +1159,7 @@ Header "SETTINGS" Bold 36 at (38, 24). Rows: box x 160–1120 (960 × 48), pitch
 | 480 | Build strip (in waves) | `hud.buildStrip` | **auto** / on / off | `WaveHud.BuildStrip` = null / true / false (auto = solo only) | "Your weapons and implants under your corner panel." |
 | 536 | Boss HP % | `hud.bossHpPercent` | **false** / true | new: "64%" 26 px at the right of the boss block's name row (§13.1) | "Show the boss's health as a number." |
 | 600 | Reset to defaults | — | hold Ⓐ 0.5 s (ring) | every row above, live; toast "Settings reset" | "Hold Ⓐ to put every setting back." |
-- **Not built in the HUD yet** (`fx.flashReduction`, `fx.reducedMotion`, `ui.textScale` 100/125/150, `ui.colorblind` off/deutan/protan/tritan, `ui.screenMargin` 0–5%): **hidden as rows**; one footer line at y 704, 22 px Off: "Coming later: flash reduction · reduced motion · text size · colorblind modes · screen margin" (Q-106 (a), decided). Each becomes a row when its HUD support lands.
+- **Not built in the HUD yet** (`fx.flashReduction`, `fx.reducedMotion`, `ui.textScale` 100/125/150, `ui.colorblind` off/deutan/protan/tritan, `ui.screenMargin` 0–5%): **hidden as rows**; one footer line at y 704, 22 px Off: "Coming later: flash reduction · reduced motion · text size · colorblind modes · screen margin" (Q-106 (a), decided). Each becomes a row when its HUD support lands. **→ §20.7.1 (Proposed):** an ACCESSIBILITY page with screen shake, flash reduction, reduced motion and text size; the line keeps "colorblind modes · screen margin".
 - **Live apply** on every ←/→. **Saved** on leaving Settings and on the window close request (`NotificationWMCloseRequest`), only if something changed (atomic `ProfileStore.Save`). Missing or unparsable values → the default, rewritten on the next save.
 - **At boot** settings apply before the first frame. Command-line `--mute`, `--shake`, `--screenshot`, `--selftest` override for that session and are never saved; screenshot/self-test runs force windowed 1280×800 (assumption).
 - **Resolution safety: no revert countdown** (proposal): fullscreen is borderless at the native size and the window list only offers sizes that fit, so no option can leave the screen unreadable; the same row undoes it. **F11 / Alt+Enter** toggles fullscreen anywhere and writes `video.fullscreen` (proposal; cheap).
@@ -1488,8 +1490,342 @@ Rare drops; one heal is shared with players nearby (coop.md). Asks to art-direct
 - Feed rules (which parent tier feeds, the E-tier multiplier) and the Evolved power pass (systems + balance; Q-109).
 - Heal pickup magnet and full-HP behaviour (systems).
 
+## 20. M4: meta, unlocks, difficulty, accessibility
+**Status: Proposed** (ui-ux-designer, 2026-11-13, M4 Issue 1). Built by Issues 4–9. Aligned with `content/meta/meta-unlocks.md` (Proposed: research formula, Cold Storage, locks, profile v2) and `difficulty.md` Base modes (Proposed: `display`, `description`, `order`, `default`). Where those wait on Q-112 to Q-115, the UI here works for every answer. Positions are in the 1280×800 design space (`UiCanvas`). Example text is placeholder: all words and numbers come from data and sim queries (§1 "sim is the source").
+
+**Assumptions:** (A1) Q-114 (a): Baseline and Bulwark start, Overclocked costs research 100, Cryo Failure is unlocked by the Cold Storage challenge. (A2) Q-115 (a): only Auto-Shotgun is a locked weapon, so the slice Lab has 1 + 4 serums + 2 items + 1 subject = 8 entries for 310 research. (A3) No ascension in M4, so the run setup's Ascension field stays hidden. (A4) No pause menu in M4 (§18.1 TBD), so "abandoned run" has no UI yet. (A5) Challenges are evaluated once, at run end (meta §3), so in M4 a completion only ever shows at results.
+
+### 20.1 Shared tokens
+| Token | Glyph (art draws; placeholder in wireframes) | Rule |
+|---|---|---|
+| **Research data** | `{rd}`: a microchip pictogram (a square with 3 pins per side), white/grey | Never gold (currency) and never ◇: ◇ already means a choice point on the results run track (§15.2). The M3 "◇ RESEARCH DATA" row becomes `{rd}` |
+| **Difficulty** | `◈` + the difficulty's `display` in caps ("◈ HARD") | Words, not colour: Hard is never hostile red, Easy never green. Add-on difficulties need no art |
+| **Locked** | 🔒 closed shackle · 🔓 open-shackle outline = "you can afford this in the Lab" | Txt2 at 26 px on tiles |
+| **Challenge** | ⚑ flag | — |
+| **NEW** | chip "NEW", 22 px Bold Txt on `Card`, 1 px Txt frame | shown while the ID is in the profile's `newUnlocks`; cleared when the item gets focus in the Lab or a select bracket hovers it |
+
+### 20.2 Difficulty pick and where it shows
+**Purpose:** the team picks one difficulty before the run, and nobody can miss which one it is. **Picked in** the existing run setup (§6.5). Nothing new to learn.
+```
++ SELECT SUBJECTS     ● ✔  ▲ ☐  · waiting on ▲ P2                        ◈ NORMAL · ≡ Run setup +  y 24–72 (closed)
++ ▲ [Main menu (hold Ⓐ)]   [Difficulty  ◀  ◈ HARD  ▶]                                            +  y 24–72 (open, editor's colour + shape)
+|  Hard · More and faster threats. For teams that have beaten Normal.  · research ×1.4           |  y 72–104 help line, 22 px Txt2
+```
+| Part | Spec |
+|---|---|
+| Values | the `difficulties` registry, sorted by `order` (ties by `id`); add-on entries appear with no code (Issue 4 AC). ←/→ don't wrap; the ends dim the arrow |
+| Help line | `display` · `description` (≤ 70 characters, data) · "research ×{researchMultiplier}" (from data, never typed in). Normal: "research ×1" is hidden |
+| Default | the last difficulty used (profile `settings` key `run.difficulty`); a fresh profile gets the entry with `default: true`. If the saved ID isn't loaded (add-on removed): the default + toast "Last difficulty not installed · Normal" (3 s) |
+| Change | as built: toast "▲ P2 set HARD" (3 s), cancels a launch countdown, ready players stay ready, one editor at a time |
+| Launch | "Starting on HARD in 3 · Ⓑ cancels" (built, Q-090). The countdown is the safeguard, so there's no extra confirm |
+
+**Where the difficulty shows** (subtle: never in a wave, pillar 1. It changes no decision mid-fight):
+| Screen | Shows |
+|---|---|
+| Select | run bar "◈ NORMAL" 26 px (built) + launch countdown |
+| Wave intro (3 s) | one line under "WAVE n · TYPE": "◈ HARD" 22 px Txt2. Every wave intro, so a glance after a break confirms it |
+| In waves | **nothing** |
+| Break | 1P header and the 2P+ shared strip, right end before the ready list: "◈ HARD" 22 px Txt2. 3P shared quadrant: its title row |
+| Pause (when it exists) | the header |
+| Results | outcome line "CONTAINMENT CLEARED · 11:42 · ◈ HARD" (the "+ difficulty" of §15.2) + the research multiplier line (§20.4) |
+| Retry | keeps the difficulty (§19.3) |
+- **1–4P:** one team difficulty; any joined player edits it; every change is named. **Edge cases:** a player changes it during another's countdown → cancelled with the toast; two pads press Start → the first one edits (built); a playtest scenario never sets the difficulty (it may suggest one in its summary).
+- **Accessibility:** words only; the toast and countdown carry the change, so no sound is needed to notice it.
+
+### 20.3 Locked content in select (replaces the §6.3/§6.4 "Locked" lines)
+**Purpose:** show goals between runs (PRD story 34) without letting anyone ready on something they can't play.
+
+**Roster tile (120 px):**
+```
+┌───────────🔒┐   🔒 26 px top-right (🔓 outline when the profile can afford it now)
+│ ▓▓▓▓▓▓▓▓▓▓ │   silhouette: model in near-black (`#0b0e13`) with a 2 px Txt2 rim light
+│ ▓▓▓(sil)▓▓ │   NEW chip top-left once it's unlocked and not yet seen
+│   DAMAGE    │   role word 22 px Bold (§19.2a)
+└⌖────────{rd}┘   role icon bottom-left · unlock kind 22 px bottom-right: {rd} research or ⚑ challenge
+```
+**Player column, locked character hovered** (rows 4–5 of §6.4 become the unlock box; the model row shows the silhouette on the turntable):
+```
++-- ■ P3 keyboard -----------------+     +-- ● P1 Deck ---------------------+
+| (silhouette turntable, 🔒)       |     | (silhouette turntable, 🔒)       |
+| OVERCLOCKED        ⌖ DAMAGE      |     | CRYO FAILURE        @ CONTROL    |  name + role stay visible (it's a goal)
+| 🔒 LOCKED · RESEARCH             |     | 🔒 LOCKED · CHALLENGE            |  26 px Bold
+| {rd} 100 · you have 64           |     | ⚑ Cold Storage                   |  24 px
+| ▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░  36 more    |     | Defeat the Warden Unit while you |  bar 180 × 8 + 22 px Txt2 / condition ≤ 2 lines 22 px
+| Unlock in the LAB (main menu)    |     |  have the Cryo 2-set bonus.      |
+| (rule, 60% opacity)              |     | ▓▓▓▓▓▓▓▓▓▓░░░░░░░░  Best: Cryo 1/2|  progress from the plug-in's Progress()
+| ⌖ Flare Pistol (60%)             |     | ⟳ Security SMG (Cryo) (60%)      |
+| Ⓨ How to unlock  ✥ Move          |     | Ⓨ How to unlock  ✥ Move          |
++----------------------------------+     +----------------------------------+
+```
+| Case | Shows |
+|---|---|
+| Research, short | `{rd} 100 · you have 64` + bar + "36 more" + "Unlock in the LAB (main menu)" |
+| Research, affordable | bar full, "you have 166 · ready to unlock in the LAB", tile 🔓 |
+| Challenge | ⚑ name, condition (data text, ≤ 2 lines at 22 px; longer → "Ⓨ How to unlock"), progress bar + the plug-in's progress text |
+| Challenge with no progress yet | "Not attempted yet" in place of the bar |
+| Unlock data broken (unknown challenge; the lint should stop it) | "🔒 LOCKED · not available in this build" |
+| **A on a locked tile** | nothing is readied: the tile does a 6 px side bump (0.2 s) and the hint bar shows "Locked · Ⓨ how to unlock" for 2 s (built behaviour, kept) |
+| **Y on a locked tile** | Details opens **on the Unlock page** (§6.5 page 4 moves first for locked characters: Unlock · Overview · Stats · Kit) |
+| Character just unlocked | full model, NEW chip on the tile and "NEW" next to the name in the column until a bracket hovers it |
+- **Unlock in select?** Not in M4: buying stays in the Lab (Q-118). Select only points there.
+- **Random:** the "?" tile gets a 22 px sub-line "of 2" (the unlocked count). The column for Random reads "Random: one of your 2 unlocked subjects. Locked ones are skipped." So nobody wonders why Overclocked never comes up. All unlocked: no sub-line.
+- **1–4P:** locks and progress are per profile (one per install), so every column shows the same lock. Four players on a locked tile each see their own copy. Duplicates are allowed, so each slot always has ≥ 2 choices. Challenge credit goes to the team.
+- **Locked weapons, mutations and items get no UI in a run.** The `WorldSetup.Available` snapshot means shops, picks, starting picks, item picks, the special shop, recipe hints and Help never show them (meta §2). There is no "N locked" in a run (pillar 1, pillar 3: a teaser in the shop isn't a choice). The counts appear only where a player can act on them: the main menu LAB item (§20.5), the Lab tabs, and the results "Next" line (§20.4).
+- **Accessibility:** the lock is a glyph + words, never only a dark tile; the progress bar has its numbers; reduced motion = no bump and no turntable.
+
+### 20.4 Results: research, challenges, NEW UNLOCK (fills §15.2's reserved row)
+**Priority (added after §15's list):** (5) research earned + new total, (6) a challenge completed / its progress, (7) the next goal.
+
+**1P** (the right panel x 830–1242, y 124–664, built empty):
+```
++-- x 830–1242, y 124–664 ---------------------+
+| {rd} RESEARCH DATA                           |  26 Bold Txt2, y 138
+|   +91                                        |  Bold 49, y 172 (count-up 0.8 s)
+| Every run                     +4             |  24 px, pitch 28, from y 244: the sim's breakdown lines
+| Fights cleared · 7            +35            |   (label + amount; ≤ 5 lines, the rest merge into
+| Bosses down · 2               +16            |   "Other +n")
+| Containment cleared           +10            |
+| Hard ×1.4                     +26            |  multiplier line only when ≠ ×1
+| ──────────────────────────────────           |  rule y 388
+| Total  64 → 155                              |  26 Bold, y 400
+| Next: Overclocked · ready in the LAB 🔓      |  22 Txt2, y 436, ≤ 2 lines
+|                                              |
+| ⚑ CHALLENGE                                  |  22 Off caps, y 500
+| Cold Storage · Best: Cryo 2/2  ✔ COMPLETE    |  24 Bold, y 530
+| ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ by ■ P3                 |  bar 220 × 8, y 566 (+ who, 2P+)
+| ★ NEW UNLOCK: Cryo Failure (subject)         |  24 Bold, y 596, after the reveal docks
++----------------------------------------------+
+```
+**2P–4P** (the M3 line at y 128 becomes a two-row band; columns move from y 160 to **y 204–664**, 460 px tall, still enough for the 4P build, §15.2):
+```
++ RUN OVER · lost in W4 of Containment · 7:12 · ◈ NORMAL ---------------------------------+  header y 24–112
+| {rd} +32 research data · total 64 → 96 · next: Overclocked, 4 more                        |  y 124–156, 24 px Txt
+| ⚑ Cold Storage · Best: Cryo 1/2 (this run 1/2)                                            |  y 160–192, 24 px Txt2
++-- ● P1 Baseline Lv9 ---+-- ▲ P2 Bulwark Lv9 --+-- …                                       +  columns y 204–664
+```
+- 2P+: the breakdown opens in your own column with **X "Research"** (a modal, the same lines as 1P; "modals stay home"). Column hint: "Ⓨ Build · Ⓧ Research". 1P: X does nothing (it's already on screen).
+- **Breakdown lines** come from a sim query (`ResearchBreakdown(RunResult)` → label key + amount), never UI math. Labels are data (meta formula terms).
+- **Next goal** (sim `NextGoal(profile)`): if anything is affordable, "Next: <cheapest affordable> · ready in the LAB 🔓" (+ "and n more"). Otherwise the cheapest research unlock: "next: Overclocked, 17 more". Everything unlocked: hidden.
+- **Challenge line:** a completed challenge first; else the one whose progress changed this run; else the nearest to completion. 1P ≤ 2 challenges, 2P+ 1 (+ "· 1 more in the LAB"). It never says "failed".
+
+| Case | Research line |
+|---|---|
+| Normal run | as above |
+| Lost early (floor applies) | "Minimum for a lost run → 10" as the breakdown's last line (the floor is a formula term, so it's in the breakdown) |
+| Wipe before any slot ended | "+4" (the base still pays); never a 0 for a real run under the meta formula |
+| Scenario or debug-tainted run | "{rd} Scenario run · no research data" / "Debug run · no research data" 24 px Off; no challenge line (meta rule 5, Q-107 (a)) |
+| Profile read-only (a save from a newer version, Issue 3) | "+65 · **not saved**: this profile is from a newer version" 24 px Txt; the Next line hides |
+| Save failed | "+65 · couldn't save · will retry at the main menu" (the profile stays dirty; tech-architect confirms) |
+
+**NEW UNLOCK moment** (a challenge just completed; the only unlock that can happen at results in M4):
+```
+                 dim 60% over the screen (the header stays readable)
++------------------------ x 340–940, y 250–550 ------------------------+
+|                          NEW UNLOCK                                  |  Bold 36, centred, y 270
+|                 [ model / portrait 128 px: silhouette               |  y 324–452: the silhouette fills with colour
+|                   fills with colour over 0.6 s ]                     |   from the feet up (art: a "thaw" or "boot" wipe)
+|                 CRYO FAILURE  ·  @ CONTROL                           |  Bold 30, y 462
+|                 Playable now in character select                     |  24 Txt2, y 500 (weapons/serums/items: "In shops and
+|                 ⚑ Cold Storage · completed by ■ P3                   |  22 Txt2, y 526    level-ups from your next run")
+|                                                   Ⓐ OK               |  22 px, bottom-right
++----------------------------------------------------------------------+
+```
+- **When:** after the 1.0 s input guard and the research count-up (0.8 s). While the card shows, the exit buttons are inert. The **first A or B from any joined player only closes the card** (that press is swallowed, so mashing can't Retry past it). The card then shrinks into the panel line (1P) or band row 2 (2P+): "★ NEW UNLOCK: Cryo Failure (subject)".
+- **Several unlocks:** one card with up to 3 tiles of 96 px in a row, names under them, "+n more in the LAB".
+- **Focus after a subject unlock:** the exit focus starts on **CHARACTER SELECT** instead of RETRY (Retry would replay the same characters; select is where the new one is).
+- Unlocks apply **from the next run** (the snapshot never changes mid-run), and Retry is a new run, so it includes them.
+- Sound: an unlock sting (audio-designer). Its twin is the card. Reduced motion: no fill wipe or scale-in, a 0.15 s fade, and the portrait is in colour from the start.
+- **1–4P:** the same card at every count, centred (it covers the columns only while nobody can act). It names who completed the challenge when the plug-in reports a slot (meta §5).
+
+### 20.5 The Lab (main menu › LAB)
+**Purpose:** spend research data on unlocks, see what's locked and how to get it. **Priority:** (1) what's focused and whether you can afford it, (2) the research total, (3) what's locked by kind, (4) challenges and progress.
+
+**Main menu:** LAB goes right after PLAY: PLAY · LAB · PLAYTEST · HELP · SETTINGS · QUIT, using the 6-item geometry from §18.3 (y 328, pitch 60; the item was called RESEARCH there). The LAB item box shows, right-aligned inside it, "🔓 2" (22 px Txt2) when 2 entries are affordable, and a NEW chip when `newUnlocks` has entries. Item help: "Spend research data on new subjects and gear · {rd} 129".
+```
++ THE LAB                                                              {rd} 129 research data +  y 24: title Bold 36 · total Bold 30 right-aligned 1242
++--------------------------------------------------------------------------------------------+  rule y 88
+| [▸SUBJECTS 1] [WEAPONS 1] [MUTATIONS 4] [ITEMS 2] [CHALLENGES 1]  |                         |  tabs y 100–144, x 38–758
+| ┏━━━━━━━━━━━━━━━━━━━━━┓ ┌─────────────────────┐ ┌──────────────┐ |  OVERCLOCKED            |  pane x 782–1242, y 100–700
+| ┃⌖            🔓 NEW ┃ │@                  ⚑ │ │              │ |  SUBJECT · ⌖ DAMAGE     |  title Bold 30 · kind 22 Txt2
+| ┃   (silhouette 96)   ┃ │   (silhouette 96)   │ │              │ |  (model 128, turntable)  |
+| ┃ OVERCLOCKED         ┃ │ CRYO FAILURE        │ │              │ |  Firing builds heat for |  body ≤ 6 lines 24 px
+| ┃ {rd} 100        🔓  ┃ │ ⚑ Challenge         │ │              │ |  fire rate; vents.      |   (more → Ⓨ More pages)
+| ┗━━━━━━━━━━━━━━━━━━━━━┛ └─────────────────────┘ └──────────────┘ |  Starts with ⌖ Flare P. |
+|  cards 232 × 236 at x 38 / 282 / 526, y 160 / 408 (6 per page)   |  Cost   {rd} 100        |  26 Bold, y 540
+|                                                                   |  You have 129 → 29      |  24 px, y 576
+|                          ◀ 1 / 1 ▶                                |  ┌──────────────────┐   |
+|                                                                   |  │ UNLOCK  hold Ⓐ ◔ │   |  button 412 × 56, y 620
+|                                                                   |  └──────────────────┘   |
+| Every run earns research data, win or lose. Unlocks add options, never power.                 |  y 708, 22 px Txt2
+| hold Ⓐ Unlock   ✥ Move   LB/RB Tab   Ⓨ More   Ⓑ Back                                         |  y 744
++--------------------------------------------------------------------------------------------+
+```
+| Part | Spec |
+|---|---|
+| **Tabs** | one per unlockable kind in fixed order (SUBJECTS · WEAPONS · MUTATIONS · ITEMS) + CHALLENGES; label + count of locked ("MUTATIONS 4"), or ✔ when everything in it is unlocked (the tab stays, so positions never move). Add-on kinds append (≤ 6 tabs; layout limit). 22 px Bold caps, focused tab = `Card` fill + 2 px Txt frame |
+| **Card** (232 × 236) | top-left: the kind's own badge (subjects: role icon · weapons: §2 mode badge ⟳/⌖ + element glyph · mutations: the serum pill / implant band frame of §19.2c · items: rarity pips) · top-right: state glyph · centre: icon 96 px (subjects as silhouettes until unlocked) · name Bold 26, ≤ 2 lines · bottom row: price `{rd} 100` Bold 26 + state |
+| **Card states** | **affordable**: price Txt + 🔓 · **short**: price Txt2 + "need 36" 22 px Off · **challenge**: "⚑ Challenge" (no price) · **unlocked**: "✔ UNLOCKED" Txt2, the card at 70% (+ NEW chip if new). Never colour alone |
+| **Order** | affordable (cheapest first) → short (cheapest first) → challenge → unlocked. Sorted on entry only: a purchase never moves cards while you're on the screen |
+| **Paging** (Q-084) | 6 cards a page; ✥ past the right edge of a row goes to the next page, past the left edge to the previous one (no wrap at the ends); "◀ 1 / 2 ▶" at y 652 (22 px; the arrows are clickable). One page: "1 / 1" in Off |
+| **Detail pane** | title, kind line, picture 128 px, body from data (subject: role, stat mods, rule, starting weapon · weapon: behaviour, mode, reach + family line (§19.2b), element · mutation: the card text, strain chip, kind · item: card text). **Never shows fusion partners**: recipes stay discovered, not listed. More than 6 lines → pages on Y ("1 / 2" at the pane's top right) |
+| **Cost block** | affordable: "Cost {rd} 100" · "You have 129 → 29" · the UNLOCK button · short: button in Off "Need 36 more research data" · challenge: "⚑ Unlocked by a challenge: Cold Storage" + condition + progress (as in select) · unlocked: "✔ Unlocked" + where it now appears ("Pick it in character select" / "In shops and level-ups from your next run") |
+| **CHALLENGES tab** | cards: ⚑ icon, name, progress bar + text, reward thumbnail. Pane: condition, "Checked at the end of each run", progress (best), reward (its pane line), completed: "✔ Completed" |
+| **Fresh profile** | total "{rd} 0"; every card "need n"; the footer line (y 708) says how research is earned |
+
+**Buying:** hold Ⓐ 0.5 s on a focused affordable card (the ring sits on the UNLOCK button). As on QUIT (§18.6), **press-twice also works**: a tap half-fills the ring and the button reads "Press Ⓐ again to unlock"; a second A 0.3–1.5 s later buys. Research is never refunded, so it needs the same guard as other irreversible actions (§7).
+| Beat | Spec |
+|---|---|
+| Purchase (atomic: deduct + unlock + save, sim `ProfileRules.Unlock`) | the shackle opens (0.4 s), the card becomes "✔ UNLOCKED" + NEW, the total counts down 129 → 29 (0.5 s), toast "Unlocked: Overclocked · saved" (2 s, §18.3 toast spot). Input ignored for 0.5 s. Focus stays on the card |
+| Too short | A: toast "Need 36 more research data" (2 s); the ring never starts |
+| Challenge-locked | A: toast "Unlocked by a challenge · see CHALLENGES" |
+| Already unlocked | A does nothing |
+| Profile read-only (newer save) | the total shows "(read-only)"; every UNLOCK button is Off with "Read-only profile: from a newer version". Holds don't start |
+| Save fails | the purchase is rolled back in memory (nothing spent); toast "Couldn't save · nothing was spent" |
+
+| Role | Pad | Keyboard | Mouse | Does |
+|---|---|---|---|---|
+| Move | d-pad / LS | arrows / WASD | hover (after ≥ 8 px of movement) | card grid; past an edge = page |
+| Tab | LB / RB | Q / E | click a tab | kind tabs, no wrap; focus → that tab's first card |
+| Confirm | A (tap = press-twice step) | Enter | click UNLOCK | as above |
+| Hold confirm | hold A 0.5 s | hold Enter | hold LMB on UNLOCK | buy |
+| More | Y | Tab | click the pane's page count | pane page |
+| Back | B | Backspace / Esc | right-click | menu, focus LAB (an empty purchase never needs saving: each one saved at once) |
+| X / Start / View | — | — | — | nothing |
+- **1–4 pads (Q-105):** a shared screen with one focus and no owner, like the menu. Any connected device moves, tabs and buys; no player colours. A hold belongs to the device that started it, and any focus move from another device cancels it (§18.2). The balance is one per profile (meta §5), so nobody "owns" a purchase. If the couch disagrees, it talks (nothing is per-player here). A pad unplugged mid-hold: the hold cancels, toast as on home.
+- **Edge cases:** add-on content appears in its kind's tab (rule 9); a removed add-on's unlocks stay dormant and invisible (Q-102); content that became `start` in an update shows as "✔ UNLOCKED" with no NEW; more than 6 tabs → validator warning, extra kinds share a "MORE" tab (later). Debug `research add` updates the total live.
+- **Accessibility:** price + state in words and glyphs; the hold has press-twice and its ring; reduced motion = no shackle animation or count-down (values jump); text sizes per §20.7.4.
+
+### 20.6 Challenge completion: when and where it shows (pillar 1: never mid-wave)
+| When the condition is met | What shows |
+|---|---|
+| **At run end** (all of M4: Cold Storage is evaluated in `Apply`, meta §3) | results only: the challenge line + the NEW UNLOCK card (§20.4) |
+| **Mid-run** (a later plug-in that declares `midRunCheck` and reports at a slot's end) | nothing in the wave, vote or second wind. At the **next break** (panels in, after "WAVE CLEAR"): a chip in the 1P header / the 2P+ shared strip / the 3P quadrant's message row: "⚑ CHALLENGE MET · Cold Storage · unlocks after this run" 24 px Bold, `Card` with 1 px Txt frame, for 5 s, then a ⚑ glyph in the strip for the rest of the break. Results confirm it. Several at once: "⚑ 2 CHALLENGES MET" |
+| Never | "challenge failed", progress bars in a run, or a toast at the main menu |
+- The unlock never applies mid-run (snapshot). If a mid-run completion is followed by a quit, systems decides whether it is kept (TBD with `abandoned`, meta §1 rule 4; proposal: kept, saved at detection).
+- **Accessibility:** the chip is the twin of the sting (audio); no flash; it never takes focus or input.
+
+### 20.7 Accessibility subset (Issue 9; replaces the §18.5 "Coming later" line for these rows)
+#### 20.7.1 Settings: two pages
+Settings gets two tabs on LB/RB (Q-084 paging): **GENERAL** (§18.5 rows minus Screen shake) and **ACCESSIBILITY**. Tabs at x 300–700, y 28–68 (22 px Bold caps, focus as Help topics) next to the "SETTINGS" title. Screen shake moves to Accessibility, so the comfort settings sit together (§18 is Proposed, so this changes no approved text). "Reset to defaults" stays on GENERAL and resets both pages ("Reset all settings").
+```
++ SETTINGS     [ GENERAL ]  [▸ACCESSIBILITY ]                                                +  y 24
++--------------------------------------------------------------------------------------------+  rule y 88
+| COMFORT                                       |  PREVIEW                                    |  rows x 38–718 (680 × 48), pitch 56
+| ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ |  (live sample of the focused row)           |  label 26 px at x 62 · ◀ value ▶ x 470–694
+| ┃ Screen shake        ◀ ▮▮▮▮▮▮▮▮▮▮ 100% ▶   ┃ |                                             |  y 136
+| ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ |                                             |
+|   Flash reduction              ◀  OFF  ▶      |  pane x 750–1242, y 104–700, `Panel`,       |  y 192
+|   Reduced motion               ◀  OFF  ▶      |  1 px Rule                                  |  y 248
+| TEXT                                          |                                             |  y 304
+|   Text size                    ◀ 100% ▶       |                                             |  y 336
+| Coming later: colorblind modes · screen margin                                              |  y 704, 22 px Off
+| <help line for the focused row>                                                             |  y 664, 24 px Txt2
+| Ⓑ Back   ✥ Move   ◀▶ Change   LB/RB Page                                                     |  y 744
++--------------------------------------------------------------------------------------------+
+```
+| Row | Key (profile `settings`) | Values (default **bold**) | Help line | Preview pane |
+|---|---|---|---|---|
+| Screen shake | `fx.shake` | 0–100 step 10, **100** | "0% turns screen shake off." | the pane shakes 0.3 s (built) |
+| Flash reduction | `fx.flashReduction` | **off** / on | "Softens hit flashes, strobes and bright bursts." | a 2 s loop: an enemy hit, a slam strike, a Shock status, at the current setting (the loop itself obeys the flash rule below) |
+| Reduced motion | `fx.reducedMotion` | **off** / on | "Removes decorative motion. Gameplay motion stays." | a damage number + a panel slide-in at the current setting |
+| Text size | `ui.textScale` | **100** / 115 / 130 (Q-117) | "Bigger text in menus, HUD and damage numbers." | a 1P corner panel, a 2P shop card and a modal line at the chosen size; the Settings page itself re-lays out live |
+- Global, not per player (Q-043). Live apply, saved as §18.5. A setting that lands later becomes one more row definition (rule 9).
+
+#### 20.7.2 Flash reduction: exactly what changes
+**Always (any setting):** no full-screen flash, ever (Issue 9 AC); nothing larger than 10% of the screen alternates brightness faster than 3 times a second.
+**With flash reduction on:** no area larger than 10% of the screen gets more than 20% brighter within 0.25 s, and nothing anywhere alternates brightness faster than 3 times a second.
+| Effect (where built / specced) | Default | Flash reduction on |
+|---|---|---|
+| Enemy hit flash (crowd shader, ~2 frames white; `WorldView`) | full white | 35% white tint; at most once per 0.33 s per enemy |
+| Telegraph strike (2 white frames; `vfx-language.md`) | white | light hostile `#FF8FA6` (vfx-language's own rule) |
+| Player hurt flash overlay (`Feedback.HurtUntil`) | bright overlay | no overlay: the HP bar's lag chunk + a 0.2 s darkened outline |
+| Burst rings (`WorldView.AddFlash`: hits, reactions, heals) | peak opacity 100% | peak 50%, no white core |
+| Shock status strobe (~8 Hz, style guide §5) | brightness strobe | steady colour; vertex jitter only (the shape cue stays) |
+| Overclocked heat gauge warning/vent blink (8 Hz; `WorldView`, `WaveHud`) | blink | steady: warning = orange fill with 2 px diagonal hatching; vent = steady white + "VENT" on the corner gauge. **Also proposed for the default:** slow the blink to ≤ 3 Hz (8 Hz is above the flash guideline even when small) |
+| Mine arming blink | blink | steady glow + an arming ring that fills |
+| Objective target bar hit (§19.1, 0.1 s white frame) | on | off |
+| Ready glint (§4) | 6-frame glint | 50% brightness; "Strong" = steady outline instead of a pulse |
+| Muzzle flashes, crit pops, reaction-name pops (C13) | full bloom | bloom 60%; reaction names and crits appear without a white pop (scale and text stay) |
+| Big explosions, boss deaths (art) | bloom | bloom capped by the area rule above |
+| UI opacity pulses (low HP, nudge, title, vote last call) | 1 Hz, swing ≤ 40% | swing ≤ 20% |
+| Second wind | desaturate (already flash-free) | unchanged |
+
+#### 20.7.3 Reduced motion: exactly what changes
+**Rule:** it removes or replaces **decorative and UI motion**. It never touches motion that carries gameplay information: telegraph progress fronts, projectiles, enemy and player animation, knockback, dash, the ready glint, the camera follow and zoom. Screen shake is its own slider; turning reduced motion on shows the help line "Screen shake is set separately (above)".
+| Thing | Default | Reduced motion |
+|---|---|---|
+| Break panel slide-in, wave intro, banners, recap chips | slide / scale 0.3 s | cut + 0.15 s fade |
+| Select turntable, ready pose, column compaction slide | animated | static 3/4 view, no pose (✔ chip carries it), snap |
+| Locked-tile bump (§20.3), Lab shackle and count-down, results count-up | animated | none: final values at once |
+| NEW UNLOCK reveal | fill wipe + scale-in | 0.15 s fade, portrait in colour |
+| Vote pip drop (§19.4), second-wind pip flight (§14) | animated | none |
+| Damage numbers | rise + scale pop | appear in place, fade 0.4 s |
+| Pickups (heal bob 1 Hz, coin spin) | moving | static (the heal's light column stays) |
+| Low-HP pulse (HP bar + corner) | opacity pulse 1 Hz | static: fill with 2 px diagonal hatching + the HP number in Bold (the warning stays visible without motion) |
+| Nudge frame pulse, title "Press any button" pulse, last-call pulse | pulse | static: a 3 px frame / 100% opacity |
+| Ambient decorative motion (background fans, particles, idle sways; art) | on | stopped or halved |
+| Shake preview on the Settings page | on | still on (it previews the shake slider, which is separate) |
+
+#### 20.7.4 Text size: steps and what reflows
+Steps **100 / 115 / 130%** (Q-117, recommended; §1 and §8 say 100/125/150). Everything with text scales, including damage numbers and toasts. Boxes don't grow unless listed: content reflows in this order, per screen: (1) wrap onto a line the box has budget for, (2) secondary text moves into the modal or a new page (never scrolling, Q-084), (3) names truncate with "…" (the full name is always in a modal). **Numbers, prices, costs, button verbs and warnings (▼, "you lose") are never truncated or moved** (§1 "losses are never hidden").
+| Screen | 115% | 130% |
+|---|---|---|
+| In-wave corner panel | grows to 20% × 10% | grows to 22% × 11% (still inside the 5% safe zone and clear of the top-centre block); the character name drops first (shape + "P1" stay), then the currency glyph shrinks to icon-only |
+| Objective line, boss block | scale | row 3 (sub-line) drops to the wave intro |
+| In-world HP bar, rings, edge pointers | unchanged (not text) | unchanged |
+| Damage numbers | scale | scale; the on-screen cap drops from ~40 to ~30 (crits and reactions first) |
+| Break 1P / 2P | names 2 lines | 1P: 3 cards visible with ◀▶ · 2P: 2 cards with ◀▶ (§5.11's 150% rows, now at 130%) |
+| Break 3P / 4P | names 2 lines + "…" | card body → modal only; hint bars ≤ 3 actions; modals add pages. (The §5.11 single-card focus layout stays for a later 150% step) |
+| Select | — | model 96 px, rule → Details ("Ⓨ Rule"), weapon line icon + name (§6.10, now at 130%) |
+| Results | names → short names | 3P/4P serums and items as counts; the research breakdown stays in the X modal |
+| Main menu, Settings | fits (48 px rows hold 34 px text) | item boxes grow to 64 px; 6 items still fit (§18.9) |
+| Help, Playtest | 4 blocks per page | 3 blocks per page (more pages) |
+| Lab | names 2 lines | card names 2 lines + "…"; pane body pages after 4 lines |
+| Disconnect overlay, toasts | fit | card grows downward (it has room to y 640) |
+- Applies live from Settings; screens built during a run pick it up at their next open (§5.12). The self-test builds every screen at each step and fails on overflow (Issue 9 AC).
+- Steam Deck: same defaults. 22 px at 800p on the Deck's 7" screen at ~40 cm subtends about the same angle as on a 50" TV at 2.5 m.
+
+#### 20.7.5 Colour-blind check of the default palette
+**Method:** Machado et al. 2009 simulation at full severity (deuteranopia, protanopia, tritanopia), applied in linear sRGB; greyscale = Rec. 709 relative luminance Y. Hand-computed (±3 per channel); a build lint must confirm (below).
+| Colour | Normal | Deutan | Protan | Tritan | Y (grey) |
+|---|---|---|---|---|---|
+| P1 ● blue `#4A90FF` | blue | `#368AFD` blue | `#599BFF` blue | `#00AABB` teal | 0.29 |
+| P2 ▲ amber `#FFB020` | amber | `#DFC728` yellow | `#CCB400` yellow | `#FF9B97` salmon | 0.52 |
+| P3 ■ mint `#3FE0A0` | mint | `#C8C1A4` grey-khaki | `#DDCF9C` khaki | `#00DFCF` cyan | 0.57 |
+| P4 ◆ violet `#B070FF` | violet | `#4B90FC` **blue** | `#3290FF` **blue** | `#A08CAD` mauve | 0.28 |
+| Hostile `#FF2D55` | red-magenta | `#A3954F` olive | `#706A55` dark olive | `#FF003F` red | 0.24 |
+| Currency gold `#FFC83D` | gold | `#EED644` | `#E1C724` | `#FFB6AD` | 0.63 |
+| Toxic `#9BE03A` | acid green | `#E1CA4B` yellow | yellow-khaki | — | — |
+
+| Pair | Deutan | Protan | Tritan | Greyscale | Verdict |
+|---|---|---|---|---|---|
+| **P1 ● – P4 ◆** | same blue | same blue | ok | Y 0.29 vs 0.28 | **FAIL**: only the shapes tell them apart |
+| **P2 ▲ – P3 ■** | yellow vs grey-khaki, same lightness | same | ok | 0.52 vs 0.57 | **WEAK**: on thin outlines, saturation alone doesn't read |
+| P1 ● – P3 ■ | ok | ok | teal vs cyan (lightness differs) | ok | weak in tritan only |
+| P2 ▲ – gold | same | same | close | close | known; already handled (currency = white number + coin glyph, §2) |
+| P2 ▲ – Toxic | same yellow | close | ok | — | handled by the element glyph; player colour is only thin lines |
+| Hostile vs friendly ground effects | hostile turns olive, the same family as Thermal and amber | the hostile fill (≤ 0.28 alpha) nearly vanishes on dark floors | ok | — | **passes by shape** (hard bright edge, dark rim, stripes vs soft edges and glyphs; style guide §4), but the fill carries little |
+| P2/P4, P1/P2, P3/P4 | ok | ok | ok | ok | pass |
+
+**Proposed fixes:**
+1. **Player colours: a lightness ladder** (Q-116). Spread the four player colours over clearly different lightness, so they separate in greyscale and therefore in every simulation (all three mostly keep lightness). Target Y steps ≥ 0.10 apart, all ≥ 0.18 (they must read as thin lines on dark floors). Starting points for the art-director (hand-computed, to verify with the lint): P1 `#3F7FFF` (Y ≈ 0.23) · P4 `#B98AFF` (≈ 0.36) · P2 `#FFB020` (0.52, unchanged) · P3 `#6CF5B8` (≈ 0.72). Shapes stay the primary identity, as they are today.
+2. **Hostile telegraph edge** (ask to art-director): keep a 1 px white-hot inner line on telegraph edges for their whole duration (not only in the final beat), so the hostile shape reads in protanopia where the red fill vanishes.
+3. **Palette lint** (tech-architect / qa-lead): move `WorldView.PlayerColors` to data (`presentation/palette.json`) and add a test that simulates the three deficiencies + greyscale and fails if any pair of player colours is closer than ΔE2000 15 in any view, or their Y steps are < 0.10. Run it on the hostile vs player colours too.
+4. Colour-blind **modes** (`ui.colorblind`) stay "coming later" (Q-106); if Q-116 (a) passes, they mainly have to handle element colours.
+
+### 20.8 Sim, data and build needs
+- **Data:** `difficulties.json` `display`, `description`, `order`, `default`, `researchMultiplier` (difficulty.md) · unlock blocks + `challenges/*.json` with `displayName`, condition text, progress format (meta §3) · `registries/meta.json` breakdown label keys · `presentation/palette.json` (player colours, hostile) · settings keys `run.difficulty`, `fx.flashReduction`, `fx.reducedMotion`, `ui.textScale`.
+- **Sim / profile queries:** `ResearchBreakdown(runResult)` → lines + total · `NextGoal(profile)` · `LabCatalog(profile, content)` → entries by kind with state (affordable / short n / challenge / unlocked / new) and cost · `ProfileRules.Unlock(profile, id)` → ok or reason (short, challenge-only, read-only) · `ChallengeProgress(profile, id)` → current, target, text · `RunResult` challenge completions + slot credited · `Profile.ReadOnly` · `newUnlocks` mark-seen.
+- **Client:** select locked tiles/columns + Random sub-line + Details page order (`SelectScreen`); results research panel/band, X modal, NEW UNLOCK card (`ResultsScreen`); `LabScreen` (new) + menu item; Settings tabs + 3 rows + preview pane (`MainMenu`); `fx.flashReduction` and `fx.reducedMotion` read by `Feedback`, `WorldView`, `WaveHud`, `BreakScreen`, `ObjectiveHud`; `ui.textScale` through `Ui.Text` + the reflow rules above; self-test at 100/115/130.
+
+### 20.9 Still open
+- Q-116 (palette fix), Q-117 (text size steps), Q-118 (unlock from select).
+- Art: the `{rd}` chip pictogram, the silhouette shader and the colour-fill reveal, the NEW chip, the 🔓 state, the telegraph inner line, the final player hexes after Q-116.
+- Audio: the unlock sting and the Lab purchase sound (both with visual twins here).
+- Systems: whether a mid-run challenge completion survives a quit (§20.6); breakdown label words.
+
 ## Open / TBD
-- Colorblind check of the adopted player colors (art + ui); amber vs pickup gold.
+- Colorblind check of the adopted player colors (art + ui); amber vs pickup gold. **→ done in §20.7.5 (Proposed); fix is Q-116.**
 - DPS-estimate model for weapon/fusion previews (balance-analyst).
 - Launch beat after the last ready in the break (systems; §5.12).
 - Nudge duration per player count (data has one value).
@@ -1497,7 +1833,7 @@ Rare drops; one heal is shared with players nearby (coop.md). Asks to art-direct
 - Per-weapon readiness states (which weapons charge vs cool down) and whether model-only readiness reads at 48 px (combat + art, playtest).
 - HP bar default (Auto vs Always) at 1P (playtest).
 - Live model renders vs pre-rendered portraits in select (tech, Deck perf).
-- Unlock-by-research inside select or only in RESEARCH (§6.4).
+- Unlock-by-research inside select or only in RESEARCH (§6.4). **→ Q-118.**
 - Build peek in waves (hold View / Tab): later, if playtests ask (Q-087).
 - **M3 playtest:** the §19.11 items.
 - **M3:** the §17 open items; wave-type and branch-reward glyphs and the `ui.limit` token (art); `branch-rewards.md` §3 to follow Q-100 (systems); "killed by" line on the results screen (needs a sim death cause; later); the final boss's withdraw rule (Biome 3, not M3).
@@ -1589,3 +1925,9 @@ Rare drops; one heal is shared with players nearby (coop.md). Asks to art-direct
 ### 2026-11-08 main session (implementation, round 2)
 - Built the revised §18: title (Q-104 (b) with Q-105 (a)), PLAYTEST between PLAY and HELP (hidden when playtest.json has no scenarios), Help as topics + pages from `presentation/help.json` and the registries (`Evolve.Core.Menus.HelpBook`), scenarios from `presentation/playtest.json` (qa-lead). Same team again keeps the scenario; a failed setup line starts the run plainly and the HUD line says so; scenario runs don't write the profile (Q-107 (a), open).
 - Not built: the hint bar's "◀▶ Page" stays hidden (not dimmed) on one-page topics; the 6-item geometry for RESEARCH waits for M4.
+
+### 2026-11-13 ui-ux-designer (M4 Issue 1) → §20 Proposed
+- New §20: shared tokens (`{rd}` research chip instead of ◇, `◈` difficulty word, 🔒/🔓, ⚑, NEW); difficulty in run setup with the data `description` + research multiplier, shown in wave intros, break strip, pause and results, never in waves; locked tiles and columns in select (research vs challenge, progress, Random "of 2", Details opens on Unlock); results research panel (1P) / two-row band + X modal (2P+), NEW UNLOCK card that swallows the first press; the Lab (tabs by kind with counts, 6-card pages, detail pane, hold-or-press-twice to buy, atomic save, read-only and save-fail states, any device drives); challenge completion at results only in M4 (break chip for later mid-run plug-ins); Settings ACCESSIBILITY page with exact flash-reduction, reduced-motion and text-size rules; colour-blind check of the default palette.
+- Aligned with `content/meta/meta-unlocks.md` and `difficulty.md` Base modes (both Proposed the same day): Cold Storage, Overclocked 100, research formula terms, `display`/`description`/`order`.
+- Findings: P1 blue and P4 violet are the same colour under deuteranopia and protanopia and in greyscale; P2 amber vs P3 mint is weak in deuteranopia. The Overclocked heat gauge blinks at 8 Hz today (above the 3 Hz flash guideline). User questions Q-116 (palette lightness ladder), Q-117 (text steps 100/115/130), Q-118 (buy only in the Lab).
+- Pointers added to §6.4, §8, §15.2, §18.5 and Open/TBD; no approved text otherwise changed.

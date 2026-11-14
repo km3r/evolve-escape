@@ -1,6 +1,6 @@
 # Difficulty
 
-Status: Proposed (human-strength baseline, 2026-11-13; structure decided 2026-11-03; other numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-13
+Status: Proposed (Base modes spec and human-strength baseline, 2026-11-13; structure decided 2026-11-03; other numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-13
 
 ## Structure (decided)
 - **Easy / Normal / Hard**, available from the start.
@@ -53,7 +53,7 @@ Per biome: W1 W2 [choice] W3 mini-boss wave W4 [choice] W5, then the biome boss 
 Check: < 10% of untimed waves pass the soft limit; < 2% hit the hard limit; run deaths in waves past it are no higher than in neighbouring waves; full quick-clear bonus in 40–60% of eligible waves.
 
 ## Spawn budget (draft formula, to tune)
-`budget(biome, slot) = B0 × S^(biome − 1) × (1 + g)^(slot − 1) × typeMult × playerMult(n) × modeMult × ascensionMult`
+`budget(biome, slot) = B0 × S^(biome − 1) × (1 + g)^(slot − 1) × typeMult × playerMult(n) × budgetMultiplier(d) × ascensionMult`
 - `slot` = 1–6 (W1, W2, W3, mini-boss wave, W4, W5). Proposal: `g = 0.12`, `S = 1.8`. The mini-boss's threat cost comes out of its wave's budget.
 - **Proposed 2026-11-13 (C1):** `B0` 120 → **100**, plus a W1 onboarding factor **×0.9** (W1 = 90). Table below is still the ×120 baseline; see [Human-strength baseline](#human-strength-baseline-proposed-2026-11-13-playtest-c1).
 - Enemies are bought by threat cost. Spawns follow an intensity curve (slow start, peak at 70–85% of the wave).
@@ -177,7 +177,7 @@ HP lost is per wave, as a share of max HP, before the wave-end heal.
 
 **2–4P** (every slot `human-normal`): clear-time medians within ±15% of the 1P target; per-player HP lost within ±10 points of 1P; per-player currency per wave within ±10% of 1P; boss and mini-boss within their 1P bands. **Mixed 2P** (`human-normal` + `novice`): wave length ≤ 1.2× an all-normal team; the novice is out ≤ 25% of wave time (carry check).
 
-**Mode anchors:** **Easy** = `novice` lands in the bands above; **Hard** = `perfect` (with dodge) lands in them within ±15%. That gives Hard a measurable job and doubles as the snowball check: on Normal, `perfect` bots must still lose ≥ 10% HP per wave from W4 on.
+**Mode anchors:** **Easy** = `novice` lands in the bands above; **Hard** = `skilled` (perfect aim with reliable dodges) lands in them within ±15%. That gives Hard a measurable job and doubles as the snowball check: on Normal, `skilled` bots must still lose ≥ 10% HP per wave from W4 on. Per-mode bands: [Base modes](#base-modes-proposed-2026-11-13-m4-issue-1).
 
 ### Knobs to move (first guesses; sweep the range, re-sweep after each group)
 Metric moves are for 1P `human-normal` unless noted. **Code** = needs a code change; everything else is data.
@@ -217,17 +217,93 @@ Boss numbers E1–F4 fall outside the ranges in `warden-unit.md` (3,500–5,500)
 - `--set` for any content def field (`wave/…`, `enemy/…`). Today it only reaches the `progression` and `shop` registries.
 - Metrics per wave and player: HP lost, second winds and deaths, alive mean and peak, threat killed vs spawned, boss time per phase and HP at the end (death / withdraw / clear), vent break times. Currency and level per break already exist.
 
-## Base modes (draft)
-| Mode | Intent | Knobs |
-|---|---|---|
-| Easy | learn the game; casual couch nights | −30% budget, telegraphs ×1.2, +1 revive charge |
-| Normal | the intended experience | baseline |
-| Hard | for players who've won Normal | +30% budget, faster elites, fewer heal drops (telegraphs unchanged) |
+## Base modes (Proposed 2026-11-13, M4 Issue 1)
+**Idea.** Each mode is tuned so that **its anchor bot lands in the same per-slot bands** (the Normal targets above): Easy with `novice`, Normal with `human-normal` v1, Hard with `skilled` (perfect aim + reliable dodges, `BotProfile.Skilled`). Waves then last the same and feel equally tight for the player each mode is for, which is why limits and target times don't change. Pressure moves **count first, sponge second** (as in co-op), plus a few forgiveness knobs on Easy. Hard changes behaviour only lightly (faster elites); named behaviour twists are the ascension ladder's job.
 
-Anchors (proposed 2026-11-13): Easy is checked with the `novice` profile, Normal with `human-normal`, Hard with `perfect`, all against the same per-slot bands (see the human-strength baseline).
+| Mode | One line the player reads (`description`) | Anchor |
+|---|---|---|
+| Easy | "Fewer enemies, slower attacks, an extra revive. For learning the game." | `novice` |
+| Normal | "The intended challenge." (`default: true`) | `human-normal` v1 |
+| Hard | "More and faster threats. For teams that have beaten Normal." | `skilled` |
+
+All three are selectable from the start (Structure). Picked once for the team in select's run setup; stored in `WorldSetup`, the replay header and `RunResult`.
+
+### Knobs (data: `registries/difficulties.json`, one entry per difficulty; add-on packs add entries)
+Every knob field is optional; a missing field is neutral (1.0 or 0), so an add-on lists only what it changes. **Normal is all-neutral and must reproduce today's golden hash bit for bit.**
+
+| Knob | Field | Easy | Normal | Hard | Range (sweep) | Applies to |
+|---|---|---|---|---|---|---|
+| Threat budget and spawn rate × | `budgetMultiplier` | **0.70** | 1.0 | **1.30** | E 0.6–0.85 · H 1.15–1.4 | every wave's `threat` and `rate`, boss and mini-boss adds, escorts; Purge `quota` and `minAlive` (rounded, min 1) so wave length holds, as with `playerMult` |
+| Enemy HP × | `enemyHpMultiplier` | 1.0 | 1.0 | **1.10** | H 1.0–1.2 | normal enemies and adds (incl. elites, Sentries); not bosses, vents, Hunt targets or terminals |
+| Enemy damage × | `enemyDamageMultiplier` | **0.85** | 1.0 | **1.20** (Q-112) | E 0.75–1.0 · H 1.0–1.3 | every enemy- and boss-sourced hit, bullet, contact and boss hazard (live floor); not Escape gas or arena hazards |
+| Elite chance × | `eliteChanceMultiplier` | **0.75** | 1.0 | **1.50** | E 0.5–1.0 · H 1.25–2.0 | the wave's `eliteChance`; result clamps at 0.25 |
+| Elite move speed × | `eliteSpeedMultiplier` | 1.0 | 1.0 | **1.15** | H 1.1–1.25 | elite `moveSpeed` only (not dash, lunge or bullet speed, not wind-ups); clamps at `enemySpeedCap` |
+| Telegraph × | `telegraphMultiplier` | **1.20** | 1.0 | 1.0 | E 1.1–1.3 | every telegraph, see rule below |
+| Revive charges + | `reviveChargesBonus` | **+1** | 0 | 0 | E 0–1 | added to `combat.reviveCharges[n]`: Easy 2 / 3 / 4 / 5; solo = **2 second winds** on Easy, 1 otherwise |
+| Heal pickup rate × (Q-108) | `healDropMultiplier` | **1.5** | 1.0 | 1.0 (Q-112) | E 1.25–2.0 · H 0.5–1.0 | `healPickups.chance` and `eliteChance` (before the `maxChance` clamp) and `maxPerWave` (rounded up: Easy 3 / 5 / 5 / 6); not `healFraction` |
+| Boss and mini-boss HP × | `bossHpMultiplier` | **0.80** | 1.0 | **1.30** | E 0.7–0.9 · H 1.15–1.5 | the boss's `hp` (× `hpByPlayers`); not its adds |
+| Objective HP × | `objectiveHpMultiplier` | **0.80** | 1.0 | **1.20** | E 0.7–0.9 · H 1.0–1.35 | vent `ventHp` and Hunt `targetHp` totals; not terminals (their HP is the arm threshold of a sync mechanic) |
+| XP per kill × | `xpPerKillMultiplier` | **1.43** | 1.0 | **0.77** | = 1 / `budgetMultiplier` (Q-113) | `xpPerThreat` |
+| Currency per kill × | `currencyPerKillMultiplier` | **1.43** | 1.0 | **0.77** | = 1 / `budgetMultiplier` (Q-113) | `currencyPerThreat`; fixed rewards (quick-clear, branch, boss pick) unchanged |
+| Research data × | `researchMultiplier` | **0.75** | 1.0 | **1.40** | E 0.6–0.85 · H 1.25–1.6 | the meta spec's per-run research formula |
+| Bot anchor (tooling) | `anchorBotProfile` | `novice` | `human-normal` | `skilled` | — | the runner's default profile for a difficulty sweep |
+| Display | `id` · `display` · `description` · `order` · `default` | `difficulty/easy` · Easy · … · 10 | `difficulty/normal` · 20 · `true` | `difficulty/hard` · 30 | — | select, HUD, results |
+
+**Per kill vs per wave (Q-113, recommended (a)).** With per-kill rewards ÷ `budgetMultiplier`, **XP and currency per wave are the same on every difficulty** (the same normalisation co-op uses, Q-052), so prices and the level curve mean the same everywhere. Hard is rewarded with research data, not with bigger builds that refund its own difficulty. If the user picks (b), both fields are 1.0 and Easy earns ~30% less, Hard ~30% more.
+
+**Telegraph rule.** `final = max(floor, ceil(base × telegraphMultiplier × Π ascension multipliers))`, computed once per attack at run start (`RunScaling`).
+- **Enemy and boss attacks** (wind-ups, Bloater fuse, Sniper track and lock, each part scaled, floor on the total): floor **24 f**. The impact moves later; cooldowns don't change.
+- **Objective and arena warnings** (Escape gas band, door seals and patterns, live-floor drops, Hunt target marker): floor **60 f** (their validators). The warning **starts earlier; the event time doesn't move**, so Escape steps, door cycles and wave length are unchanged.
+- **Spawn markers** (enemy and vent, 30 f): scaled, floor 24 f.
+- Easy at 1.2: Guard and Sentry 30 → 36, Lunger 36 → 44, Brute 42 → 51, Lockdown AI sweep 40 → 48, purge ring 36 → 44, Escape warning 90 → 108.
+
+### Stacking with player count
+**Everything multiplies**; co-op tables (`n`) stay as they are, difficulty multiplies on top, clamps apply last. Revive charges add.
+
+| Resolved value | Easy 1 / 2 / 3 / 4P | Normal | Hard |
+|---|---|---|---|
+| Budget × (`playerMult × budgetMultiplier`) | 0.70 / 1.12 / 1.47 / 1.82 | 1.0 / 1.6 / 2.1 / 2.6 | 1.30 / 2.08 / 2.73 / 3.38 |
+| Boss HP × (`hpByPlayers × bossHpMultiplier`) | 0.80 / 1.44 / 2.08 / 2.64 | 1.0 / 1.8 / 2.6 / 3.3 | 1.30 / 2.34 / 3.38 / 4.29 |
+| Revive pool (`reviveCharges[n] + bonus`) | 2 / 3 / 4 / 5 | 1 / 2 / 3 / 4 | 1 / 2 / 3 / 4 |
+| Elite chance, Biome 1 base 4% | 3.0 / 3.5 / 3.9 / 4.4% | 4.0 / 4.6 / 5.2 / 5.8% | 6.0 / 6.9 / 7.8 / 8.7% |
+
+Formula: `knob(n, d) = waveValue × coopMult(n) × difficultyMult(d)`; one `RunScaling` object resolves both for every system (Issue 4). Out and weak players: unchanged rules (scaling by locked `n`, never by `A`). Alive caps are **not** scaled, so Hard 4P late waves spend more time at the cap; that's accepted (readability first).
+
+### Not difficulty-dependent (and why)
+| Fixed at every difficulty | Why |
+|---|---|
+| Telegraph floor 24 f (60 f objective warnings); Normal and Hard telegraphs ×1.0 | Pillar 1: faster telegraphs are a named twist (Ascension 2), never a hidden number |
+| Alive caps, per-type `maxAlive`, attack tokens, bullet speed and density, telegraph shapes, spawn distance 8 u | Pillar 1: what's on screen and how many attack at once stays readable; an escape lane always exists |
+| Elite HP × 2.25, elite threat × 3, elite visuals | elites stay a known quantity; Hard changes how often and how fast |
+| Wave structure: Survive timer, Escape steps and gas, Hold charge, vent and Hunt target counts, sync windows, terminal HP, boss phases, thresholds and attack sets | mechanics teach the same lesson at every mode; Encore (A4) owns extra boss attacks |
+| Soft / hard limits and quick-clear target times | each mode's anchor targets the same clear times, so the same limits and targets give the same 40–60% bonus rate (confirms the `m3-wave-types.md` §3.1 assumption) |
+| Prices, rerolls, shop offers, XP curve, wave-end heal 25%, return HP 50%, second-wind numbers | economy stays one model (Q-113); Lean Stock (A3) and Thin Blood (A9) own those twists |
+| Player stats, dash, friendly fire off, co-op tables | one team difficulty with no per-player scalers (Q-036) |
+
+### Loader validation (registry lint)
+1. `id` is `difficulty/<kebab>` and unique across packs; `display` ≤ 12 characters; `description` one line ≤ 70.
+2. **Exactly one** loaded entry has `default: true`; `order` ties warn (broken by `id`).
+3. Every multiplier is finite and **> 0** (error); outside 0.25–4.0 warns. `researchMultiplier` may be 0 (a practice mode).
+4. `reviveChargesBonus` is an integer and `reviveCharges[n] + bonus ≥ 0` for n = 1–4 (0 warns: no second wind).
+5. **Telegraph lint:** for every attack and objective warning × every loaded difficulty (× every ascension combo once they exist), the clamped result is ≥ its floor (guaranteed); any **unclamped** result below the floor warns "clamped by the floor". A base (Normal) wind-up under 24 f stays an error.
+6. Derived clamps warn when hit: elite chance > 0.25 for any wave × `n`; elite speed > `enemySpeedCap`.
+7. Unknown fields are errors (loader convention). `anchorBotProfile` is checked by the runner (bot profiles are tooling, not content).
+
+### Acceptance bands for the bot sweeps (Issue 10)
+1P, ≥ 50 seeds, god off, character start (Baseline), `run/biome-1`. Per-slot medians and HP lost against the Normal targets table above. **Pass** = boss killed and run not lost. Run after `human-normal` v1 is frozen; if v1 isn't ready, fit Easy and Hard as ratios to Normal, not absolutes.
+
+| Mode · anchor | Per-slot clear medians | HP lost per wave | Biome pass | Run lost | Cross-checks |
+|---|---|---|---|---|---|
+| Easy · `novice` | within ±15% of target, p90 ≤ soft limit | Normal band ±10 points | **65–85%** | ≤ 10% | `human-normal` on Easy: pass ≥ 90%, every slot median ≤ Normal's; mixed 2P (`human-normal` + `novice`): novice out ≤ 15% of wave time |
+| Normal · `human-normal` v1 | targets table | Normal bands | **55–75%** | ≤ 20% | `novice` on Normal: pass 15–45%; `skilled` on Normal: pass ≥ 90% and HP lost ≥ 10% per wave from W4 (snowball check) |
+| Hard · `skilled` | within ±15% of target, p90 ≤ soft limit | Normal band ±10 points | **45–65%** | ≤ 30% | `human-normal` on Hard: pass ≤ 25%; capped time ≤ 20% at 4P W5 |
+
+Every mode: no slot with more than 2× the average share of run deaths (spike check); 2P and 4P anchor teams' per-slot medians within ±15% of 1P; **ordering**: for each profile, pass rate on Easy ≥ Normal + 10 points and on Normal ≥ Hard + 10 points (unless both sit at the 95% ceiling). Research: for each anchor, expected research per run on its own mode ≥ the mode below (no farming Easy).
+
+**Fit order (Issue 10):** `budgetMultiplier` (alive, HP lost) → `bossHpMultiplier` and `objectiveHpMultiplier` (boss and objective times) → `enemyDamageMultiplier` and `healDropMultiplier` (HP lost, deaths) → `eliteChanceMultiplier`. Revive bonus and telegraphs stay fixed. Each knob moves only inside its range; outside it, the report says why.
 
 ## Telegraphs
-Normal ≈ **30 frames** (60 fps) for the fastest attacks. Multipliers stack, the result rounds up, then clamps to an **absolute floor of 24 frames** that no mode, ascension or modifier can break. Example: Easy 36 · Normal 30 · Ascension 2 → 26. `qa-lead`: lint every attack's final telegraph ≥ 24 frames.
+Normal ≈ **30 frames** (60 fps) for the fastest attacks. Multipliers stack, the result rounds up, then clamps to an **absolute floor of 24 frames** that no mode, ascension or modifier can break. Example: Easy 36 · Normal 30 · Ascension 2 → 26. Objective and arena warnings follow the same multipliers with their own 60-frame floor (Base modes, telegraph rule). `qa-lead`: lint every attack's final telegraph ≥ 24 frames at every difficulty.
 
 ## Ascension (draft ladder; each adds one twist with a one-line description)
 | # | Name (placeholder) | What the player reads |
@@ -287,3 +363,9 @@ Boss **structure** changes, Proposed in `content/bosses/warden-unit.md` and `loc
 - **Lockdown AI** (≈ −25–30%): windows **7 / 8 / 8, solo 7** (your F2 is 7/7/7; I'd keep 8 s for a **synced** window, since syncing is the co-op skill it rewards; spec range widened to 5–9 s); relight 3 → 2 s (= F3); fail relight 2 → 1.5 s; phase-2 regroup 6 → 3 s with terminals lighting as the seal warning starts (dead time ~9.5 → ~4 s); new **Meltdown** at 10% (shell open for good). `overrideDamage` 60 (F3) is inside the spec range: fine. Your "6–9 core windows" check matches my 2 / 2 / 2 + Meltdown.
 - Base-HP ranges in the boss specs get re-based by me once your sweep settles, as you note.
 - **Vents (W3 / W5, D1):** the checkpoint cover no longer shadows vents (bA, V2 and the pocket wall moved, `containment.md`), and V4 is a shorter walk. Measure vent break time after the move before committing D1's ×0.65.
+
+### 2026-11-13 difficulty-designer: Base modes spec (M4 Issue 1) — **Proposed**
+- "Base modes (draft)" → a build-ready spec: 13 knobs × Easy / Normal / Hard with values, sweep ranges and field names in a new `registries/difficulties.json` (one entry per difficulty; optional fields default to neutral so add-ons list only changes; Normal reproduces the golden hash).
+- Telegraph rule extended to boss attacks and objective warnings (60 f floor; warnings start earlier, events don't move). Co-op stacking: multiply, clamps last, revives add. A "not difficulty-dependent" list (pillar 1), loader lint, and acceptance bands per mode with anchors `novice` / `human-normal` v1 / `skilled` (Hard anchor changed from `perfect` to `skilled`, the profile with perfect aim and reliable dodges).
+- New user questions: **Q-112** (how Hard punishes beyond +30% enemies: damage vs heal drops) and **Q-113** (per-wave income flat across difficulties). Values in the table follow the recommendations.
+- Needs: tech-architect (`RunScaling`, registry), systems-designer (meta spec reads `researchMultiplier`), ui-ux-designer (select shows `display` + `description`), balance-analyst (Issue 10 sweeps).
