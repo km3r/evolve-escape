@@ -22,10 +22,10 @@
           "verb": "verb/extra-shots",
           "count": 2,
           "spreadDegrees": 15,
-          "damage": 0.35
+          "damage": 0.6
         }
       ]
     }
   ],
-  "notes": "Spec: docs/design/content/mutations/hydra-gland.md (Approved 2026-11-05). Copies carry the element but no weapon effects (no mark, no grenade core), half coefficient, no heat. Hybrids (every other shot) not built: mode:hybrid weapons don't qualify yet."
+  "notes": "Spec: docs/design/content/mutations/hydra-gland.md (Approved 2026-11-05). Copies carry the element but no weapon effects (no mark, no grenade core), half coefficient, no heat. Hybrids (every other shot) not built: mode:hybrid weapons don't qualify yet. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): effects.0.do.0.damage 0.35 -> 0.6."
 }

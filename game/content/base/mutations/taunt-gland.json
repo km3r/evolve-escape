@@ -1,7 +1,7 @@
 {
   "id": "mutation/taunt-gland",
   "display": "Taunt Gland",
-  "description": "+50% Threat. Allies within 6 m take 10% less damage; you take 5% less.",
+  "description": "+50% Threat. Allies within 6 m take 10% less damage; you take 20% less.",
   "kind": "implant",
   "strain": "strain:myo",
   "slot": "slot:head",
@@ -17,9 +17,9 @@
     "stat": "stat/damage-reduction",
     "radius": 6,
     "ally": 0.1,
-    "self": 0.05,
+    "self": 0.2,
     "max": 0.2,
     "scaleStat": "stat/support-power"
   },
-  "notes": "Spec: docs/design/content/mutations/taunt-gland.md (Approved 2026-11-05). The aura joins the armor x Threat DR product before the playerDrCap clamp."
+  "notes": "Spec: docs/design/content/mutations/taunt-gland.md (Approved 2026-11-05). The aura joins the armor x Threat DR product before the playerDrCap clamp. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): aura.self 0.05 -> 0.2."
 }

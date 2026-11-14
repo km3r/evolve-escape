@@ -45,9 +45,9 @@ public class PendingPieceTests
     {
         World w = Solo();
         w.GiveMutation(0, "mutation/synapse-relay");
-        Assert.Equal(1f, w.PlayerStat(0, Stat("stat/chain-jumps")).Value, 3);
+        Assert.Equal(2f, w.PlayerStat(0, Stat("stat/chain-jumps")).Value, 3); // 2 since the 2026-11-13 implant pass
         w.GiveMutation(0, "mutation/ionized-serum"); // Volt 2: +1 jump
-        Assert.Equal(2f, w.PlayerStat(0, Stat("stat/chain-jumps")).Value, 3);
+        Assert.Equal(3f, w.PlayerStat(0, Stat("stat/chain-jumps")).Value, 3);
         w.GiveMutation(0, "mutation/galvanic-serum"); // Volt 3: chains can react
         Assert.Equal(1f, w.PlayerStat(0, Stat("stat/chain-can-react")).Value, 3);
     }
@@ -251,7 +251,7 @@ public class PendingPieceTests
     }
 
     [Fact]
-    public void CryoLattice_HandAimedCritsBurstIntoFrost_OnOtherEnemies()
+    public void CryoLattice_HandAimedHitsBurstIntoFrost_OnOtherEnemies()
     {
         int NeighbourChill(bool aim, float crit)
         {
@@ -266,7 +266,7 @@ public class PendingPieceTests
         }
         Assert.True(NeighbourChill(aim: true, crit: 1f) > 0, "an aimed crit bursts");
         Assert.Equal(0, NeighbourChill(aim: false, crit: 1f)); // fallback shots never
-        Assert.Equal(0, NeighbourChill(aim: true, crit: -1f)); // no crit, no burst
+        Assert.True(NeighbourChill(aim: true, crit: -1f) > 0, "any hand-aimed hit bursts now (2026-11-13 implant pass)");
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public class PendingPieceTests
             w.GiveMutation(0, "mutation/shard-spine");
             (float x, float y) = w.Position(0);
             int target = w.SpawnEnemy("enemy/crawler", x + 3f, y);
-            int a = w.SpawnEnemy("enemy/crawler", x + 3f, y + 2.5f), b = w.SpawnEnemy("enemy/crawler", x + 3f, y - 2.5f);
+            int a = w.SpawnEnemy("enemy/brute", x + 3f, y + 2.5f), b = w.SpawnEnemy("enemy/brute", x + 3f, y - 2.5f); // tough enough to survive the stronger shards
             if (freeze) w.ApplyStatus(target, "status/chill", 0, 5);
             var hitIds = new HashSet<int>();
             for (int t = 0; t < 70 && w.Enemies.ToArray().Any(e => e.Id == target && !e.Dead); t++)
@@ -311,7 +311,7 @@ public class PendingPieceTests
         (float x, float y) = w.Position(0);
         w.SetPlayerPosition(1, x + 3f, y);
         w.Step(Idle);
-        Assert.Equal(0.05f, w.PlayerStat(0, dr).Value, 3);
+        Assert.Equal(0.20f, w.PlayerStat(0, dr).Value, 3); // 2026-11-13 implant pass
         Assert.Equal(0.10f, w.PlayerStat(1, dr).Value, 3);
         float near = w.DamagePlayer(1, 20f);
         w.SetPlayerPosition(1, x + 9f, y);

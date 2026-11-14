@@ -1,7 +1,7 @@
 {
   "id": "weapon/shatter-baton-jab",
   "display": "Shatter Baton jab",
-  "notes": "Auto part of weapon/shatter-baton: Cattle Prod jabs at the nearest enemy (~0.65x a T4 Cattle Prod hit), Shock.",
+  "notes": "Auto part of weapon/shatter-baton: Cattle Prod jabs at the nearest enemy (~0.65x a T4 Cattle Prod hit), Shock. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 21 -> 24.",
   "tags": [
     "mode:hybrid",
     "family:melee",
@@ -15,7 +15,7 @@
   "part": true,
   "inShop": false,
   "stats": {
-    "damage": 21,
+    "damage": 24,
     "attacksPerSecond": 2.2,
     "range": 3,
     "procCoefficient": 0.9

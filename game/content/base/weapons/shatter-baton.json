@@ -2,7 +2,7 @@
   "id": "weapon/shatter-baton",
   "display": "Shatter Baton",
   "description": "",
-  "notes": "Evolved. Spec: docs/design/content/evolved/shatter-baton.md (Approved 2026-11-05). Two-part hybrid: by hand a Cryo slam at the aim point (2 u, 2 stacks, +1 in the 0.8 u core); always the Shock jab (weapon/shatter-baton-jab). Jab-jolt then slam-freeze = Shatter.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/shatter-baton.md (Approved 2026-11-05). Two-part hybrid: by hand a Cryo slam at the aim point (2 u, 2 stacks, +1 in the 0.8 u core); always the Shock jab (weapon/shatter-baton-jab). Jab-jolt then slam-freeze = Shatter. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 52 -> 61.",
   "tags": [
     "mode:hybrid",
     "family:melee",
@@ -16,7 +16,7 @@
   "autoPart": "weapon/shatter-baton-jab",
   "inShop": false,
   "stats": {
-    "damage": 52,
+    "damage": 61,
     "attacksPerSecond": 0.85,
     "range": 5,
     "procCoefficient": 0.5,

@@ -1,0 +1,167 @@
+using System.Globalization;
+using System.Reflection;
+using Evolve.Core.Bots;
+using Evolve.Core.Content;
+using Evolve.Core.Replay;
+using Evolve.Core.Runs;
+using Evolve.Core.Simulation;
+
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+string Root = Path.Combine(Environment.CurrentDirectory, "game", "content"); // run from the repo root, or set EVOLVE_CONTENT
+string root = Environment.GetEnvironmentVariable("EVOLVE_CONTENT") ?? Root;
+var load = ContentLoader.Load(root);
+if (!load.Ok) { Console.WriteLine(load.Report); return 2; }
+ContentSet content = load.Content!;
+var hpField = typeof(World).GetField("_hp", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+string mode = args[0];
+if (mode == "pack") return Pack(args[1], int.Parse(args[2]), int.Parse(args[3]), args.Length > 4 ? args[4] : "human-normal", args.Length > 5 ? int.Parse(args[5]) : 12);
+if (mode == "heal") return Heal(args);
+return 2;
+
+// Config lines: label | loadout (a,b) | character or - | mutations (a+b) or - | level | tier
+int Pack(string cfgFile, int seconds, int seeds, string profileName, int K)
+{
+    BotProfile prof = BotProfile.ByName(profileName);
+    string[] mix = (Environment.GetEnvironmentVariable("PACK_MIX") ?? "crawler,crawler,guard,crawler,lunger,crawler,guard,crawler").Split(',');
+    Console.WriteLine($"pack {seconds}s x {seeds} seeds, {prof.Id}, K={K}");
+    Console.WriteLine("| label | DPS | kills/min | dmg taken/s | dps sd | dashes/min |");
+    Console.WriteLine("|---|---|---|---|---|---|");
+    foreach (string raw in File.ReadAllLines(cfgFile))
+    {
+        if (raw.Trim().Length == 0 || raw.TrimStart().StartsWith('#')) continue;
+        string[] c = raw.Split('|').Select(x => x.Trim()).ToArray();
+        string label = c[0];
+        string[] loadout = c[1].Split(',').Select(w => "weapon/" + w.Trim()).ToArray();
+        string? ch = c[2] == "-" ? null : "character/" + c[2];
+        string[] muts = c[3] == "-" ? [] : c[3].Split('+');
+        int level = int.Parse(c[4]); int tier = int.Parse(c[5]);
+        BotProfile cprof = c.Length > 6 && c[6] != "-" ? BotProfile.With(prof, c[6]) : prof;
+        double dashEvery = c.Length > 7 ? double.Parse(c[7]) : 0;
+        var dps = new List<double>(); double kills = 0, taken = 0, dashTot = 0;
+        for (int s = 1; s <= seeds; s++)
+        {
+            var session = new RunSession(content, new WorldSetup
+            {
+                PlayerCount = 1, Seed = (ulong)s,
+                PlayerCharacters = ch != null ? [ch] : [],
+                PlayerLoadouts = [loadout],
+            });
+            World w = session.World;
+            w.ExplainHits = false;
+            if (tier > 1)
+            {
+                while (w.WeaponCount(0) > 0) w.RemoveWeapon(0, 0);
+                foreach (string wid in loadout) { var r = session.Console($"give weapon {wid} 1 {tier}"); if (!r.Ok) throw new Exception(r.ToString()); }
+            }
+            for (int l = 0; l < level; l++) session.Console("level 1");
+            foreach (string m in muts) { var r = session.Console($"give mutation {m} 1"); if (!r.Ok) throw new Exception(r.ToString()); }
+            var commands = new PlayerCommand[SimConstants.MaxPlayers];
+            int spawnI = 0; double dmg = 0; int k = 0; double tk = 0; int dashes = 0;
+            float[] hp = (float[])hpField.GetValue(w)!;
+            int total = seconds * SimConstants.TickRate;
+            for (int t = 0; t < total; t++)
+            {
+                if (w.Enemies.Length < K && t % 6 == 0)
+                {
+                    (float px, float py) = w.Position(0);
+                    double a = (spawnI * 2.399963) % (2 * Math.PI);
+                    float ex = px + (float)(Math.Cos(a) * 8.5), ey = py + (float)(Math.Sin(a) * 8.5);
+                    ex = Math.Clamp(ex, -w.Arena.HalfWidth + 1f, w.Arena.HalfWidth - 1f);
+                    ey = Math.Clamp(ey, -w.Arena.HalfDepth + 1f, w.Arena.HalfDepth - 1f);
+                    w.SpawnEnemy("enemy/" + mix[spawnI % mix.Length], ex, ey);
+                    spawnI++;
+                }
+                BotInput.Fill(w, commands, profile: cprof);
+                if (dashEvery > 0 && t % (int)(dashEvery * SimConstants.TickRate) == 37)
+                {
+                    PlayerCommand pc = commands[0];
+                    float mx = pc.MoveX, my = pc.MoveY;
+                    if (mx == 0 && my == 0) { mx = 1; }
+                    commands[0] = new PlayerCommand(mx, my, pc.AimX, pc.AimY, pc.Buttons | (uint)Evolve.Core.Input.CommandButtons.Dash);
+                }
+                session.Step(commands);
+                foreach (SimEvent ev in w.Events)
+                {
+                    if (ev.Type == SimEventType.Dash && ev.Owner == 0 && t >= 5 * SimConstants.TickRate) dashes++;
+                    if (ev.Owner != 0) continue;
+                    if (t < 5 * SimConstants.TickRate) continue; // warm-up
+                    if (ev.Type is SimEventType.Hit or SimEventType.StatusTick) dmg += ev.Amount;
+                    else if (ev.Type == SimEventType.Kill) k++;
+                    else if (ev.Type == SimEventType.PlayerHurt) tk += ev.Amount;
+                }
+                if (w.IsOut(0)) throw new Exception("player out");
+                hp[0] = w.MaxHp(0); // never dies; on-hurt still fires
+            }
+            double secs = seconds - 5;
+            dps.Add(dmg / secs); kills += k / secs * 60; taken += tk / secs; dashTot += dashes / secs * 60;
+        }
+        double mean = dps.Average(), sd = Math.Sqrt(dps.Select(x => (x - mean) * (x - mean)).Sum() / Math.Max(1, dps.Count - 1));
+        Console.WriteLine($"| {label} | {mean:0.0} | {kills / seeds:0.0} | {taken / seeds:0.00} | {sd:0.0} | {dashTot / seeds:0.0} |");
+    }
+    return 0;
+}
+
+// heal <players> <seeds> <profile> [character] [path=value ...]
+int Heal(string[] a)
+{
+    int players = int.Parse(a[1]), seeds = int.Parse(a[2]);
+    BotProfile prof = BotProfile.ByName(a[3]);
+    string ch = a.Length > 4 ? a[4] : "character/baseline";
+    for (int i = 5; i < a.Length; i++) { var kv = a[i].Split('='); EconomySim.Apply(content, kv[0], double.Parse(kv[1])); }
+    var agg = new Dictionary<int, double[]>();
+    for (int s = 1; s <= seeds; s++)
+    {
+        var session = new RunSession(content, new WorldSetup { PlayerCount = players, Run = "run/biome-1", Seed = (ulong)s, PlayerCharacters = Enumerable.Repeat(ch, players).ToArray() });
+        World w = session.World; w.ExplainHits = false;
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        int limit = 300 * SimConstants.TickRate * content.RunSlotCount("run/biome-1");
+        var elite = new Dictionary<int, bool>();
+        var seenHeal = new HashSet<int>();
+        double kills = 0, ek = 0, drops = 0, col = 0, healed = 0, lost = 0, downs = 0; int waveTicks = 0;
+        var lastHp = new float[4]; var wasDown = new bool[4];
+        for (int p = 0; p < players; p++) lastHp[p] = w.Hp(p);
+        int curWave = -1;
+        void Flush(int wv)
+        {
+            if (!agg.TryGetValue(wv, out var v)) agg[wv] = v = new double[10];
+            v[0]++; v[1] += kills; v[2] += ek; v[3] += drops; v[4] += col; v[5] += healed / players; v[6] += lost / players; v[7] += downs / players; v[8] += waveTicks / (double)SimConstants.TickRate;
+        }
+        while (w.Tick < limit && w.Run is RunView run && run.Phase is RunPhase.Wave or RunPhase.Break)
+        {
+            BotBreak.Act(session);
+            BotInput.Fill(w, commands, profile: prof);
+            foreach (EnemyState e in w.Enemies) elite[e.Id] = e.Elite >= 0;
+            if (run.Phase == RunPhase.Wave && run.WaveIndex != curWave)
+            {
+                if (curWave >= 0) Flush(curWave);
+                curWave = run.WaveIndex; kills = ek = drops = col = healed = lost = downs = 0; waveTicks = 0;
+            }
+            session.Step(commands);
+            if (!(w.Run is RunView r2 && r2.Phase == RunPhase.Wave)) { for (int p = 0; p < players; p++) lastHp[p] = w.Hp(p); continue; }
+            waveTicks++;
+            foreach (SimEvent ev in w.Events)
+            {
+                if (ev.Type == SimEventType.Kill) { kills++; if (elite.GetValueOrDefault(ev.EntityId)) ek++; }
+                if (ev.Type == SimEventType.HealPickup) { col++; healed += ev.Amount / w.MaxHp(Math.Max(0, ev.Owner)); }
+            }
+            foreach (HealPickupState h in w.HealPickups) if (seenHeal.Add(h.Id)) drops++;
+            for (int p = 0; p < players; p++)
+            {
+                float hp = w.Hp(p);
+                if (hp < lastHp[p]) lost += (lastHp[p] - hp) / w.MaxHp(p);
+                bool down = w.IsOut(p) || w.SecondWindTicksLeft(p) >= 0;
+                if (down && !wasDown[p]) downs++;
+                wasDown[p] = down; lastHp[p] = hp;
+            }
+        }
+        if (curWave >= 0) Flush(curWave);
+    }
+    Console.WriteLine($"heal sweep {players}P {seeds} seeds {prof.Id} {ch}: " + string.Join(" ", a.Skip(5)));
+    Console.WriteLine("| Wave | runs | kills | elite kills | heals dropped | collected | HP healed/player | HP lost/player | downs/player | s |");
+    Console.WriteLine("|---|---|---|---|---|---|---|---|---|---|");
+    foreach (var (wv, v) in agg.OrderBy(x => x.Key))
+        Console.WriteLine($"| {wv + 1} | {v[0]} | {v[1] / v[0]:0.0} | {v[2] / v[0]:0.00} | {v[3] / v[0]:0.00} | {v[4] / v[0]:0.00} | {v[5] / v[0] * 100:0}% | {v[6] / v[0] * 100:0}% | {v[7] / v[0]:0.00} | {v[8] / v[0]:0.0} |");
+    return 0;
+}

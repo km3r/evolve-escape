@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- balance-analyst harness (2026-11-13): pack tests and heal-drop sweeps on the real sim. Not part of the game build.
+       Usage and configs: see the 2026-11-13-playtest-numbers report (Method). Run from the repo root;
+       content from env EVOLVE_CONTENT (default game/content); enemy mix from env PACK_MIX. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>evolve-pack-harness</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../game/sim/Evolve.Core/Evolve.Core.csproj" AdditionalProperties="Configuration=Release" />
+  </ItemGroup>
+</Project>

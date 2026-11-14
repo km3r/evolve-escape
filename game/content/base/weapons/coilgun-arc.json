@@ -1,7 +1,7 @@
 {
   "id": "weapon/coilgun-arc",
   "display": "Coilgun arc",
-  "notes": "Auto part of weapon/coilgun: every 30 f an arc beam to the nearest enemy within 6.5 u, pierce 2 (~0.45x a T4 Tesla Coil idle).",
+  "notes": "Auto part of weapon/coilgun: every 30 f an arc beam to the nearest enemy within 6.5 u, pierce 2 (~0.45x a T4 Tesla Coil idle). 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 12 -> 17.",
   "tags": [
     "mode:hybrid",
     "family:firearm",
@@ -14,7 +14,7 @@
   "part": true,
   "inShop": false,
   "stats": {
-    "damage": 12,
+    "damage": 17,
     "attacksPerSecond": 2,
     "range": 6.5,
     "procCoefficient": 0.35

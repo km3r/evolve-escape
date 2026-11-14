@@ -1,7 +1,7 @@
 {
   "id": "weapon/rot-grinder",
   "display": "Rot Grinder",
-  "notes": "Evolved. Spec: docs/design/content/evolved/rot-grinder.md (Approved 2026-11-05). Three Toxic saws (corrode on hit, ~1.4x a T4 Bone Saw); a hit drops a spore cloud at most once per 60 f (one revolution at base speed), cap 3.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/rot-grinder.md (Approved 2026-11-05). Three Toxic saws (corrode on hit, ~1.4x a T4 Bone Saw); a hit drops a spore cloud at most once per 60 f (one revolution at base speed), cap 3. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 26 -> 18, effects.0.do.0.damage 8 -> 5.",
   "tags": [
     "mode:auto",
     "family:melee",
@@ -11,7 +11,7 @@
     "tier:evolved"
   ],
   "stats": {
-    "damage": 26,
+    "damage": 18,
     "attacksPerSecond": 1,
     "range": 1.9,
     "procCoefficient": 0.35
@@ -38,7 +38,7 @@
           "key": "weapon/rot-grinder",
           "radius": 1.5,
           "frames": 195,
-          "damage": 8,
+          "damage": 5,
           "status": "status/corrode",
           "statusStacks": 1,
           "proc": 0.2,

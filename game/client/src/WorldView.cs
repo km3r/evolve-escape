@@ -371,23 +371,59 @@ public sealed class WorldView
             entry.Node.GlobalTransform = new Transform3D(basis, t.Shape == TelegraphShape.Line ? origin + fwd * (t.Length * 0.5f) : origin);
             int left = t.ImpactTick - w.Tick;
             entry.Material.SetShaderParameter("progress", t.Progress(w.Tick));
-            entry.Material.SetShaderParameter("flash", left > 0 && left <= 6 ? 1f : 0f);
+            // C11 (vfx-language.md): warning = outline (the last 6 frames brighten the edge only); at impact the hit itself
+            // draws hot (mode 1) for as long as the telegraph lives (beams, lunges, charges).
+            entry.Material.SetShaderParameter("mode", left <= 0 && t.Shape == TelegraphShape.Line ? 1 : 0); // a sweep sector stays a warning: the beam is the hit
+            entry.Material.SetShaderParameter("final_beat", left > 0 && left <= 6 || t.Phase == TelegraphPhase.Locked ? 1f : 0f);
+            _telegraphSeen[t.Id] = (t, w.Tick);
             // A fan that is firing (Sentry volleys) drops its decal to thin rays (M1 playtest C6); the wind-up is unchanged.
             bool firing = t.Shape == TelegraphShape.Fan && left <= 0;
             // Sniper laser (C7): thin and faint while tracking, growing with the wind-up; full width and hot once locked.
             float p01 = t.Progress(w.Tick);
             entry.Material.SetShaderParameter("t_width", t.Phase == TelegraphPhase.Tracking ? t.Width * (0.3f + 0.7f * p01) : t.Width);
-            entry.Material.SetShaderParameter("glow", t.Phase == TelegraphPhase.Tracking ? 0.5f * p01 : t.Phase == TelegraphPhase.Locked ? 1f : 0f);
+            entry.Material.SetShaderParameter("edge_alpha", t.Phase == TelegraphPhase.Tracking ? 0.4f + 0.6f * p01 : 1f);
             entry.Material.SetShaderParameter("ray_half", firing ? 0.035f : 0.12f);
             entry.Material.SetShaderParameter("faded", firing ? 1f : 0f);
         }
         foreach (int id in new List<int>(_telegraphNodes.Keys))
         {
             if (live.Contains(id)) continue;
-            _telegraphNodes[id].Node.QueueFree();
+            var gone = _telegraphNodes[id];
             _telegraphNodes.Remove(id);
+            // C11: a telegraph removed on its impact tick was an instant hit (slam, burst, shot): a white strike that cools
+            // and fades (10 f). Removed well before impact: cancelled, a grey edge fading (8 f). Already active: just goes.
+            if (_telegraphSeen.Remove(id, out var seen))
+            {
+                int leftAtEnd = seen.T.ImpactTick - seen.Tick;
+                if (leftAtEnd > 1)
+                {
+                    gone.Material.SetShaderParameter("mode", 3);
+                    _telegraphDying.Add((gone.Node, gone.Material, _time, 8.0 / 60.0, 0.9f));
+                    continue;
+                }
+                if (leftAtEnd >= 0 && seen.T.Shape != TelegraphShape.Fan)
+                {
+                    gone.Material.SetShaderParameter("mode", 2);
+                    gone.Material.RenderPriority = 22;
+                    _telegraphDying.Add((gone.Node, gone.Material, _time, 10.0 / 60.0, 1.06f));
+                    continue;
+                }
+            }
+            gone.Node.QueueFree();
+        }
+        for (int i = _telegraphDying.Count - 1; i >= 0; i--)
+        {
+            var d = _telegraphDying[i];
+            float k = (float)((_time - d.Start) / d.Life);
+            if (k >= 1f) { d.Node.QueueFree(); _telegraphDying.RemoveAt(i); continue; }
+            d.Material.SetShaderParameter("t01", k);
+            float sc = 1f + (d.EndScale - 1f) * k;
+            d.Node.Scale = new Vector3(sc, 1f, sc);
         }
     }
+
+    private readonly Dictionary<int, (TelegraphState T, int Tick)> _telegraphSeen = [];
+    private readonly List<(MeshInstance3D Node, ShaderMaterial Material, double Start, double Life, float EndScale)> _telegraphDying = [];
 
     /// <summary>Enemy bullets (greybox): hostile red, emissive, drawn above player shots.</summary>
     private void RenderEnemyBullets(World w, float a)

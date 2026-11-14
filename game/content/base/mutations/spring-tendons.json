@@ -11,9 +11,9 @@
       "do": [
         {
           "verb": "verb/area-damage",
-          "radius": 2.2,
-          "damage": 8,
-          "perLevel": 2,
+          "radius": 3.0,
+          "damage": 30,
+          "perLevel": 1,
           "knockback": 1.5,
           "react": true,
           "tags": [
@@ -24,5 +24,5 @@
       ]
     }
   ],
-  "notes": "Spec: docs/design/content/mutations/spring-tendons.md (Approved 2026-11-05). Shockwave where the dash ends, 1.5 u push."
+  "notes": "Spec: docs/design/content/mutations/spring-tendons.md (Approved 2026-11-05). Shockwave where the dash ends, 1.5 u push. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): effects.0.do.0.damage 8 -> 30, effects.0.do.0.perLevel 2 -> 1, effects.0.do.0.radius 2.2 -> 3.0."
 }
