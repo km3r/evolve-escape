@@ -75,3 +75,9 @@ Confirm: Head-slot pick share vs Targeting Eye on Sightline (expect 30–60%); m
 - **G16** The crit bonus (`when: aimed`, owner state as built) and the mark (`if: aimed`, hit flag) can disagree on one hit; they must read the same thing.
 - **G17** Hybrids: §5.3 makes a non-numeric effect fire on every other eligible event unless this spec gives a hybrid value. Proposal: every hand-aimed crit.
 - Cases 72, 76–79, E26–E28.
+
+### 2026-11-14 main session (M4 Issue 12 built)
+Interpretations (no spec text changed):
+- `verb/apply-status` takes `maxActiveTargets` (0 = no limit). Key = owner + the effect; a landed application moves the instance (the oldest target past N loses the status at once). An equal mark refreshed by this key **becomes this key's** and leaves any other key's list, so another player's later move never ends it. Not landing (vent, terminal, `state/immune`, gone) changes nothing.
+- Only the weapon's own hit applies: events with depth > 0 (bounces, chain jumps, follow-ups) and extra shot copies are skipped; none while the holder is out. Pierce: hits resolve in order, so the last qualifying one holds the mark.
+- Flare Pistol and Cryoflare Beacon don't use the field yet (adding it would change their behaviour and the hashes); TBD with combat-designer.

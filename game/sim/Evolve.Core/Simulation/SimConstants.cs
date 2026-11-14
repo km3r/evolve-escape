@@ -6,8 +6,10 @@ public static class SimConstants
     /// <summary>
     /// The sim's behaviour version, stored in every replay (M4 Issue 2). Bump it in the commit that changes the golden hash
     /// on purpose, so an older replay reports "the sim changed" instead of a bare mismatch. A pure refactor keeps it.
+    /// 2 (M4 Issue 12): every aimed condition reads the hit's origin flag (G16), so older replays with hand-aimed
+    /// projectiles, lobs, zones or mines in flight while the stick went idle can differ (the golden hash didn't change).
     /// </summary>
-    public const int SimVersion = 1;
+    public const int SimVersion = 2;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;

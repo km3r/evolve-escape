@@ -15,8 +15,9 @@ public class UnlockTests
 
     private static readonly string[] Locked =
     [
+        "character/sightline", "character/triage", // M4 Issue 12 (Q-114); their exclusives follow them
         "item/minimalist-kit", "item/ricochet-rounds", "mutation/hypertrophy-serum", "mutation/hypothermic-serum",
-        "mutation/overclock-serum", "mutation/reflex-serum", "weapon/auto-shotgun",
+        "mutation/overclock-serum", "mutation/reflex-serum", "mutation/spotter-lens", "mutation/stim-injectors", "weapon/auto-shotgun",
     ];
 
     private static string[] Fresh => UnlockRules.Available(C, []);
@@ -34,7 +35,10 @@ public class UnlockTests
     public void TheSpecTable_IsInData()
     {
         Assert.Equal(Locked, LockedIn(Fresh).Order(StringComparer.Ordinal));
-        Assert.All(C.CharacterList, ch => Assert.True(C.StartsUnlocked(ch.Id))); // Q-114: the 4 current characters start
+        Assert.All(C.CharacterList.Where(ch => ch.Id is not ("character/triage" or "character/sightline")), ch => Assert.True(C.StartsUnlocked(ch.Id))); // Q-114: the 4 current characters start
+        Assert.Equal(80, C.UnlockOf("character/triage")!.Cost);
+        Assert.Equal("challenge/steady-hand", C.UnlockOf("character/sightline")!.Challenge);
+        Assert.True(C.StartsUnlocked("mutation/stim-injectors") && C.StartsUnlocked("mutation/spotter-lens")); // own rule start; follow the character
         Assert.Equal(30, C.UnlockOf("weapon/auto-shotgun")!.Cost);
         Assert.Equal([25, 25, 25], new[] { "hypertrophy", "overclock", "reflex" }.Select(n => C.UnlockOf($"mutation/{n}-serum")!.Cost!.Value));
         Assert.Equal((35, 45), (C.UnlockOf("item/minimalist-kit")!.Cost, C.UnlockOf("item/ricochet-rounds")!.Cost));

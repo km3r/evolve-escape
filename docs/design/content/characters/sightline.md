@@ -86,3 +86,11 @@ Confirm: solo Normal clear rate vs Baseline (±10 points) per skill tier; hand-a
 - **G17** Hybrids: the −25% `mode:auto` malus has no `when`, so at 50% it hits every Coilgun hit; a hand-aimed hit nets 0, not "+12.5%". Proposal: the malus applies to hybrids only on fallback hits, or state the net per aim state.
 - **G20** Name clash: rule 1 "Steady hand" = the unlock challenge's name. Proposal: rename the rule (e.g. "Dead eye").
 - Input classification is testable: pad stick past deadzone / 12 f grace / RT focus = by hand; KB+M only while LMB is held (+12 f); "trigger fires" stick-only = fallback. Cases 69–75, E22–E25, R15–R16.
+
+### 2026-11-14 main session (M4 Issue 12 built)
+Interpretations (no spec text changed):
+- G16 for every aimed condition: `when: { aimed }` modifiers are swapped at hit time to match the hit's origin flag (`World.HitModifiers`). Projectiles and lobs already carried it; zones (weapon and effect zones), their ticks' events and mines now carry the placing shot's flag; area damage reads its cause's flag. While the flag agrees with the live aim state the live list is used unchanged, so the stats panel still shows "while aiming" values.
+- This changes behaviour for existing content too (Neural 2, Focus Serum, aimed pools and lobs landing after the stick went idle). The golden hash is unchanged; the 50-seed biome-1 sweep changes only through this rule (checked by switching it off), so `SimVersion` is 2.
+- Character modifiers now go through the same conditional path as mutation modifiers (plain ones unchanged, in order), so `when` works on characters. `when: { aimed: false }` was already supported.
+- Hybrids: the existing half-strength filter gives +12.5% hand-aimed / −12.5% otherwise (G17). Crit chance is clamped by the stat's max (1).
+- Crit-chance picks lean ×2 to Sightline. Greybox model.

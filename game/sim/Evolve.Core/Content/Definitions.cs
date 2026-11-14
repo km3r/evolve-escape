@@ -433,6 +433,11 @@ public sealed record PlayerAuraDef
     public float Self { get; init; }
     public float Max { get; init; } = float.MaxValue;
     public string? ScaleStat { get; init; }
+    /// <summary>
+    /// The share of <see cref="ScaleStat"/> the holder's own value gets (M4, Triage: self × (1 + SP × share), capped at
+    /// <see cref="Max"/>). 0 (default) = the self value is fixed.
+    /// </summary>
+    public float SelfScaleShare { get; init; }
 }
 
 public sealed record ElementFillDef
@@ -469,6 +474,8 @@ public sealed record CharacterDef
     public string? ElementFill { get; init; }
     /// <summary>Strain tags (<c>strain:…</c>) this character's mutation offers lean toward (economy-m2.md §6).</summary>
     public string[] StrainLean { get; init; } = [];
+    /// <summary>A character aura (M4, Triage): same shape and tick as a mutation's <c>aura</c>; off while the holder is out.</summary>
+    public PlayerAuraDef? Aura { get; init; }
     /// <summary>How a profile gets it (meta-unlocks.md §2, M4 Issue 6); null = it starts unlocked.</summary>
     public UnlockDef? Unlock { get; init; }
     public bool Override { get; init; }

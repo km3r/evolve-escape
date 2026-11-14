@@ -1,0 +1,22 @@
+{
+  "id": "mutation/spotter-lens",
+  "display": "Spotter Lens",
+  "description": "Hand-aimed hits: +15% crit chance and +35% crit damage. Hand-aimed crits mark the target: it takes more damage from everyone. One mark at a time.",
+  "kind": "implant",
+  "strain": "strain:neural",
+  "slot": "slot:head",
+  "tags": ["effect:status"],
+  "exclusive": "character/sightline",
+  "modifiers": [
+    { "stat": "stat/crit-chance", "op": "flat", "value": 0.15, "filter": { "all": ["mode:aimed"] }, "when": { "aimed": true } },
+    { "stat": "stat/crit-multiplier", "op": "flat", "value": 0.35, "filter": { "all": ["mode:aimed"] }, "when": { "aimed": true } }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": { "aimed": true, "crit": true },
+      "do": [ { "verb": "verb/apply-status", "status": "status/mark", "maxActiveTargets": 1 } ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/spotter-lens.md (Approved 2026-11-14), balance lever (a): crit +15%, crit multiplier +0.35 (0.25-0.5), hand-aimed. Mark = the registered status/mark; one Lens mark per player (maxActiveTargets 1, G18); only the weapon's own hand-aimed crits (no extra shots, bounces, chain jumps or follow-ups). Follows Sightline's unlock."
+}

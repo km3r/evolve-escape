@@ -86,3 +86,11 @@ Confirm: Normal 4P per-player HP lost with and without a Triage (target gap ≤ 
 - **G15** "Each keeps its own self value" vs "strongest applies": the built aura tick takes one max per stat over the holder's *self* and every other holder's *ally* value, so Triage A near Triage B (SP +50%) gets 0.75 HP/s, not 0.5 + 0.75. Proposal: keep the built rule and reword the 2+ Triages row and rule 1.
 - **G19** When regen ticks is unstated: objective-met tick, wave-end pull-in, break, boss immune breather, Escape exit; and how 0.5 HP/s (1/120 HP per tick) shows. Proposal: live wave ticks only; HP float, display floors.
 - Testable as written: 6 u range (centre to centre, ≤ 6.0 in range as built), cap 1.2, out/down/dropped stop, exited Triage still auras (§11.11), regen fires no triggers. Cases 55–65, E29–E32, R17–R20, charter C4.
+
+### 2026-11-14 main session (M4 Issue 12 built)
+Interpretations (no spec text changed):
+- `characters/triage.json` carries the spec's numbers; the character `aura` uses the mutation `PlayerAuraDef` plus `selfScaleShare` (self × (1 + SP × share), capped at `max`; 0 keeps the old fixed self value, so Taunt Gland is unchanged). Start values: ally 0.455, self 0.4025 HP/s.
+- G15 as built: one candidate list per player per stat (own character aura, own mutation auras, each other holder's ally values in range), largest wins. Range is centre to centre, ≤ 6.0 counts.
+- "Stops at once": when a holder of a **character** aura goes out, auras are re-evaluated on that tick (allies lose regen and Stim the same tick). Mutation-only holders (Taunt Gland) keep the old next-tick refresh, so existing hashes don't move.
+- G19 needed no new code: regen already runs only in live wave steps (before the objective check); breaks, the prep break and results don't step the arena. HP stays float.
+- Stat-pick leans: Max HP and HP regen cards lean ×2 to Triage (Support power not weighted, T2). Greybox model (no presentation file yet).

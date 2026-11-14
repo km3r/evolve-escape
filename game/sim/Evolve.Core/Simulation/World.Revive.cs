@@ -31,6 +31,7 @@ public sealed partial class World
     /// the player comes back, so a wave won meanwhile (even on the same tick) keeps it (BUG-0006).</summary>
     private void OnPlayerOut(int slot)
     {
+        DropAurasOf(slot); // a character aura (Triage) stops the same tick (G19)
         if (Setup.PlayerCount != 1 || _run == null) return; // 2P+ marker revives: M5
         if (ReviveCharges <= 0) return;
         _secondWindAt[slot] = Tick + (int)MathF.Round(_content.Combat.SecondWind.DelaySeconds * SimConstants.TickRate);

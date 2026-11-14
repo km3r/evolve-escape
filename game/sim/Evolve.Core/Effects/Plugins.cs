@@ -94,6 +94,14 @@ public interface IEffectContext
     /// <summary>Apply stacks of a status to an enemy, credited to <paramref name="owner"/>. Returns false if the enemy is gone.</summary>
     bool ApplyStatus(int enemyId, string statusId, int owner, int weapon, int stacks);
 
+    /// <summary>
+    /// Apply a status to the event's target from the event's player, holding at most <paramref name="maxActiveTargets"/>
+    /// targets per owner + effect (G18: a landed one moves the oldest instance off; only the weapon's own hit applies;
+    /// none while the owner is out). Returns whether it landed.
+    /// </summary>
+    bool ApplyStatusLimited(string statusId, int stacks, int maxActiveTargets) =>
+        Event.Target >= 0 && ApplyStatus(Event.Target, statusId, Event.Source, Event.Weapon, stacks);
+
     /// <summary>Queue a follow-up event at the current depth + 1 (dropped past the depth limit).</summary>
     void Raise(string trigger, int target, float amount);
 

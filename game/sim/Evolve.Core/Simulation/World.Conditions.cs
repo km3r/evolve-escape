@@ -88,6 +88,35 @@ public sealed partial class World
         return Stats.StatEvaluator.Evaluate(stat, extra ?? _modifiers[slot], []).Value;
     }
 
+    /// <summary>
+    /// The modifiers a hit uses (G16, interactions.md §13.2): <c>when: { aimed }</c> reads the hit's origin flag, set when
+    /// the shot fired and carried by projectiles, lobs, zones and mines, never the owner's live aim state. The live list
+    /// already holds the aimed-conditionals that match the owner's current state, so when the hit's flag agrees it is
+    /// returned as is (same list, same order); otherwise a copy swaps the aimed-conditionals to match the flag.
+    /// </summary>
+    internal IReadOnlyList<ModifierDef> HitModifiers(int owner, bool aimed)
+    {
+        List<ModifierDef> live = _modifiers[owner];
+        List<ModifierDef> sources = _condSources[owner];
+        if (sources.Count == 0) return live;
+        List<ModifierDef>? copy = null;
+        for (int i = 0; i < sources.Count; i++)
+        {
+            ModifierDef m = sources[i];
+            if (m.When!.Aimed is not bool want || sources.IndexOf(m) != i) continue; // each distinct modifier once
+            int have = 0, total = 0;
+            foreach (ModifierDef x in _condActive[owner]) if (ReferenceEquals(x, m)) have++;
+            foreach (ModifierDef x in sources) if (ReferenceEquals(x, m)) total++;
+            ModifierConditionDef rest = m.When with { Aimed = null };
+            int need = want == aimed && Holds(owner, rest) ? total : 0;
+            if (need == have) continue;
+            copy ??= new List<ModifierDef>(live);
+            for (int k = have; k < need; k++) copy.Add(m);
+            for (int k = need; k < have; k++) copy.Remove(m);
+        }
+        return copy ?? (IReadOnlyList<ModifierDef>)live;
+    }
+
     /// <summary>A player's value for a stat found by role (0 when the registry has no such stat).</summary>
     internal float RoleStat(int slot, StatRole role) =>
         slot >= 0 && _content.Stats.ByRole(role) is StatDef s ? PlayerStat(slot, s).Value : 0f;

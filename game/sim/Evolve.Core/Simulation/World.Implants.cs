@@ -110,7 +110,7 @@ public sealed partial class World
     internal int DamageArea(in EffectEvent cause, float x, float y, in AreaHit area)
     {
         int owner = cause.Source;
-        float scaled = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[owner], area.Tags, area.Damage) + area.Extra;
+        float scaled = DamageFormula.ScaleNonHit(_content.Stats, HitModifiers(owner, cause.Aimed), area.Tags, area.Damage) + area.Extra; // G16: the cause's origin flag
         int status = area.Status != null ? _content.StatusIndex(area.Status) : -1;
         int hits = 0;
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
@@ -150,7 +150,7 @@ public sealed partial class World
     private readonly Dictionary<string, int> _zoneKeys = new(StringComparer.Ordinal);
 
     /// <summary>A friendly zone from an effect (verb/spawn-zone). One key per owner shares a tick timer; past the cap the oldest ends.</summary>
-    internal void SpawnEffectZone(int owner, float x, float y, in ZoneSpawn spawn)
+    internal void SpawnEffectZone(int owner, float x, float y, in ZoneSpawn spawn, bool aimed = false)
     {
         if (owner < 0 || owner >= SimConstants.MaxPlayers || !_active[owner]) return;
         if (!_zoneKeys.TryGetValue(spawn.Key, out int keyId)) _zoneKeys[spawn.Key] = keyId = _zoneKeys.Count;
@@ -168,7 +168,7 @@ public sealed partial class World
             Hostile = false, X = x, Y = y, Radius = spawn.Radius, Damage = spawn.Damage, RemainingTicks = spawn.Frames,
             Owner = owner, Weapon = -1, Status = spawn.Status != null ? _content.StatusIndex(spawn.Status) : -1,
             IntervalTicks = spawn.IntervalFrames, Copy = copy, Tags = spawn.Tags, Proc = spawn.Proc,
-            StatusStacks = spawn.StatusStacks, StatusCanReact = spawn.CanReact,
+            StatusStacks = spawn.StatusStacks, StatusCanReact = spawn.CanReact, Aimed = aimed, // G16: the cause's flag
         });
     }
 

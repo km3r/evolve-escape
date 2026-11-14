@@ -45,6 +45,8 @@ public struct ZoneState
     public int StatusStacks;
     /// <summary>The zone's status can trigger reactions (effect zones: ticks are root events).</summary>
     public bool StatusCanReact;
+    /// <summary>The placing shot was hand-aimed (G16): its ticks count as hand-aimed hits, whatever the owner does later.</summary>
+    public bool Aimed;
 
     public readonly bool Contains(float px, float py, float radius)
     {

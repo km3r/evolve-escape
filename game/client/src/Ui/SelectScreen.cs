@@ -494,9 +494,10 @@ public sealed class SelectScreen
                     Ui.Text(c, new Vector2(x0, y + 58 + i * 24), line, 20, Ui.Txt2);
             y += 84;
             // A challenge's condition replaces the rule line (M4 Issue 8): the goal matters more than the preview here.
-            string below = u is { Condition.Length: > 0 } ? u.Condition : ch!.Rule;
-            foreach ((string line, int i) in Ui.Wrap(below, 22, r.Size.X - 24, 2).Select((l, i) => (l, i)))
-                Ui.Text(c, new Vector2(x0, y + i * 26), line, 22, u is { Condition.Length: > 0 } ? Ui.Txt2 : Ui.Txt2 with { A = 0.6f });
+            bool goal = u is { Condition.Length: > 0 };
+            int fs = goal ? 20 : 22; // the condition is ≤ 2 lines at 20 px (§20.3); longer → Ⓨ How to unlock
+            foreach ((string line, int i) in Ui.Wrap(goal ? u!.Condition : ch!.Rule, fs, r.Size.X - 24, 2).Select((l, i) => (l, i)))
+                Ui.Text(c, new Vector2(x0, y + i * (goal ? 24 : 26)), line, fs, goal ? Ui.Txt2 : Ui.Txt2 with { A = 0.6f });
         }
         else
         {

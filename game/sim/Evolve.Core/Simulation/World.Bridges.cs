@@ -27,24 +27,42 @@ public sealed partial class World
                 for (int s = 0; s < SimConstants.MaxPlayers; s++)
                 {
                     if (!_active[s] || _out[s]) continue; // auras stop while the holder is out (§5.6)
+                    if (_character[s] >= 0 && _content.CharacterList[_character[s]].Aura is PlayerAuraDef own) AuraCandidate(s, t, own, ref best);
                     foreach (string id in _mutations[s])
-                    {
-                        if (_content.Mutation(id).Aura is not PlayerAuraDef aura) continue;
-                        float v;
-                        if (s == t) v = aura.Self;
-                        else
-                        {
-                            float dx = _x[s] - _x[t], dy = _y[s] - _y[t];
-                            if (dx * dx + dy * dy > aura.Radius * aura.Radius) continue;
-                            float scale = aura.ScaleStat != null ? 1f + MathF.Max(0f, PlayerStat(s, _content.Stats.Get(aura.ScaleStat)).Value) : 1f;
-                            v = MathF.Min(aura.Max, aura.Ally * scale);
-                        }
-                        best ??= new Dictionary<string, float>(StringComparer.Ordinal);
-                        if (v > 0f && (!best.TryGetValue(aura.Stat, out float old) || v > old)) best[aura.Stat] = v;
-                    }
+                        if (_content.Mutation(id).Aura is PlayerAuraDef aura) AuraCandidate(s, t, aura, ref best);
                 }
             SetAuraModifiers(t, best);
         }
+    }
+
+    /// <summary>
+    /// One aura's candidate value for player <paramref name="t"/> (G15): the holder's self value, or the ally value in
+    /// range. Per player per stat the largest candidate wins, never a sum. Self × (1 + scale × selfScaleShare) when the
+    /// aura has a share (Triage), capped at max.
+    /// </summary>
+    private void AuraCandidate(int s, int t, PlayerAuraDef aura, ref Dictionary<string, float>? best)
+    {
+        float v;
+        if (s == t)
+            v = aura.SelfScaleShare > 0f && aura.ScaleStat != null
+                ? MathF.Min(aura.Max, aura.Self * (1f + MathF.Max(0f, PlayerStat(s, _content.Stats.Get(aura.ScaleStat)).Value) * aura.SelfScaleShare))
+                : aura.Self;
+        else
+        {
+            float dx = _x[s] - _x[t], dy = _y[s] - _y[t];
+            if (dx * dx + dy * dy > aura.Radius * aura.Radius) return;
+            float scale = aura.ScaleStat != null ? 1f + MathF.Max(0f, PlayerStat(s, _content.Stats.Get(aura.ScaleStat)).Value) : 1f;
+            v = MathF.Min(aura.Max, aura.Ally * scale);
+        }
+        best ??= new Dictionary<string, float>(StringComparer.Ordinal);
+        if (v > 0f && (!best.TryGetValue(aura.Stat, out float old) || v > old)) best[aura.Stat] = v;
+    }
+
+    /// <summary>A holder just went out: its auras stop at once for everyone (G19, TP-m4-60), not from the next tick.</summary>
+    private void DropAurasOf(int slot)
+    {
+        bool holds = _character[slot] >= 0 && _content.CharacterList[_character[slot]].Aura != null;
+        if (holds) TickAuras();
     }
 
     private void SetAuraModifiers(int slot, Dictionary<string, float>? values)

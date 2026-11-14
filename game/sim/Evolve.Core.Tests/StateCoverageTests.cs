@@ -62,6 +62,8 @@ public class StateCoverageTests
         "_iframes",
         "_invulnUntil",
         "_itemEffects",
+        "_keyedStatus",
+        "_keyedTargets",
         "_level",
         "_loadout",
         "_lobs",

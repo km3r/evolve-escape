@@ -1136,13 +1136,17 @@ public static partial class ContentLoader
             report.Error(file, "fill.element", $"'{m.Fill.Element}' is not an element tag");
         if (m.Exclusive != null && !characters.ContainsKey(m.Exclusive)) report.Error(file, "exclusive", $"unknown character '{m.Exclusive}'");
         if (!(m.Weight > 0f)) report.Error(file, "weight", "must be > 0");
-        if (m.Aura is PlayerAuraDef aura)
-        {
-            if (!stats.Contains(aura.Stat)) report.Error(file, "aura.stat", $"unknown stat '{aura.Stat}'");
-            if (aura.ScaleStat != null && !stats.Contains(aura.ScaleStat)) report.Error(file, "aura.scaleStat", $"unknown stat '{aura.ScaleStat}'");
-            if (!(aura.Radius > 0f)) report.Error(file, "aura.radius", "must be > 0");
-            if (aura.Ally < 0f || aura.Self < 0f || aura.Max < 0f) report.Error(file, "aura", "ally, self and max must be >= 0");
-        }
+        if (m.Aura is PlayerAuraDef aura) ValidateAura(aura, file, stats, report);
+    }
+
+    private static void ValidateAura(PlayerAuraDef aura, string file, Stats.StatRegistry stats, ValidationReport report)
+    {
+        if (!stats.Contains(aura.Stat)) report.Error(file, "aura.stat", $"unknown stat '{aura.Stat}'");
+        if (aura.ScaleStat != null && !stats.Contains(aura.ScaleStat)) report.Error(file, "aura.scaleStat", $"unknown stat '{aura.ScaleStat}'");
+        if (!(aura.Radius > 0f)) report.Error(file, "aura.radius", "must be > 0");
+        if (aura.Ally < 0f || aura.Self < 0f || aura.Max < 0f) report.Error(file, "aura", "ally, self and max must be >= 0");
+        if (aura.SelfScaleShare is < 0f or > 1f) report.Error(file, "aura.selfScaleShare", "must be 0-1");
+        if (aura.SelfScaleShare > 0f && aura.ScaleStat == null) report.Error(file, "aura.selfScaleShare", "needs a scaleStat");
     }
 
     private static void ValidateStatPicks(StatPickPoolDef pool, string file, Stats.StatRegistry stats, SortedDictionary<string, CharacterDef> characters, ValidationReport report)
@@ -1288,6 +1292,7 @@ public static partial class ContentLoader
         if (c.StartingWeapons.Length > c.WeaponSlots)
             report.Error(file, "startingWeapons", $"{c.StartingWeapons.Length} weapons don't fit in {c.WeaponSlots} weapon slots");
         ValidateModifiers(c.Modifiers, "modifiers", file, tags, stats, report);
+        if (c.Aura is PlayerAuraDef aura) ValidateAura(aura, file, stats, report);
         CheckFilterTags(c.CannotUse, "cannotUse", file, tags, report);
         for (int i = 0; i < c.StartingWeapons.Length; i++)
         {

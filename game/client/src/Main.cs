@@ -1035,6 +1035,7 @@ public partial class Main : Node3D
                 res.Research = new Ui.ResearchView(applied, 0, applied.Profile.ResearchData, true, false);
                 bool researchOk = applied.Research > 0 && applied.Lines.Sum(l => l.Amount) == applied.Research;
                 // M4 Issue 8: a completed challenge adds its line, the NEW UNLOCK line and the card.
+                res.Research = new Ui.ResearchView(applied with { Challenges = [] }, 0, applied.Profile.ResearchData, true, false);
                 int plain = res.Exercise(s.World);
                 var done = new Evolve.Core.Profile.ChallengeOutcome("challenge/cold-storage", "Cold Storage", true, n - 1, ["mutation/hypothermic-serum"],
                     [Evolve.Core.Profile.UnlockRules.UnlockLine(content, "mutation/hypothermic-serum")], new(1, 2), new(2, 2), "Best: Cryo 2/2");
@@ -1049,7 +1050,7 @@ public partial class Main : Node3D
             router.TryJoin(Evolve.Core.Input.DeviceId.Pad(90)); // a stale router join (e.g. from the menu) must not block select
             var select = new Ui.SelectScreen(this, content, router);
             for (int i = 0; i < 4; i++) select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
-            for (int i = 0; i < 4; i++) select.Script(i, "right A");
+            for (int i = 0; i < 4; i++) select.Script(i, i < 3 ? "right A" : "left A"); // P4's right is Sightline: locked on a fresh profile (M4 Issue 12)
             bool launched = false;
             for (int f = 0; f < 600 && !launched; f++) launched = select.Update(1.0 / 60.0, []);
             select.Close();

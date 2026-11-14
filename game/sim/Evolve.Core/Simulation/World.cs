@@ -148,6 +148,8 @@ public struct MineState
     public int Id, Owner, Weapon, Slot;
     public float X, Y, TriggerRadius, BurstRadius;
     public int ArmTicks;
+    /// <summary>Placed by a hand-aimed shot (G16): its burst counts as hand-aimed.</summary>
+    public bool Aimed;
 }
 
 /// <summary>An enemy bullet: hostile, stops at walls, hurts players (hit or zone kind).</summary>
@@ -335,7 +337,7 @@ public sealed partial class World
                 if (!content.HasCharacter(setup.PlayerCharacters[p])) throw new ArgumentException($"unknown character '{setup.PlayerCharacters[p]}' for slot {p}", nameof(setup));
                 character = content.Character(setup.PlayerCharacters[p]);
                 _character[p] = content.CharacterIndex(character.Id);
-                _modifiers[p].AddRange(character.Modifiers);
+                AddModifiers(p, character.Modifiers); // plain ones in order; "when" ones (Sightline) to the conditional list
                 _mechanic[p] = content.CharacterMechanic(_character[p]);
                 if (character.ElementFill != null)
                 {
@@ -1660,7 +1662,7 @@ public sealed partial class World
         {
             float dmg = z.Damage * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
             if (z.Owner >= 0 && (z.Weapon >= 0 || z.Tags != null))
-                dmg = DamageFormula.ScaleNonHit(_content.Stats, _modifiers[z.Owner], z.Weapon >= 0 ? EffectiveTags(z.Owner, z.Weapon) : z.Tags!, z.Damage)
+                dmg = DamageFormula.ScaleNonHit(_content.Stats, HitModifiers(z.Owner, z.Aimed), z.Weapon >= 0 ? EffectiveTags(z.Owner, z.Weapon) : z.Tags!, z.Damage)
                       * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
             dmg = AbsorbShield(ref e, dmg);
             e.Hp -= dmg;
@@ -1668,7 +1670,7 @@ public sealed partial class World
             _events.Add(new SimEvent(SimEventType.Hit, z.Owner, e.Id, e.X, e.Y, dmg, z.Weapon));
             // A zone tick is a root event with a low coefficient (it can apply its element; chance procs scale down).
             float proc = z.Weapon >= 0 ? _content.WeaponList[z.Weapon].Stats.ProcCoefficient : z.Proc;
-            var tick = new EffectEvent(Triggers.OnHit, 0, z.Owner, z.Weapon, e.Id, e.X, e.Y, z.Damage, proc);
+            var tick = new EffectEvent(Triggers.OnHit, 0, z.Owner, z.Weapon, e.Id, e.X, e.Y, z.Damage, proc, Aimed: z.Aimed); // G16: ticks inherit the zone's flag
             if (e.Hp <= 0f)
             {
                 Kill(ref e, z.Owner, z.Weapon, tick);
@@ -2119,7 +2121,7 @@ public sealed partial class World
         if (e.Dead) return 0f;
         WeaponDef weapon = _content.WeaponList[weaponIndex];
         DamageResult hit = DamageFormula.Resolve(_content.Stats, new HitInput(
-            weapon.Stats.Damage * damageScale, EffectiveTags(owner, weaponIndex), _modifiers[owner], EffectiveArmor(e), Rng.System(RngSystem.Combat).NextFloat(), Vulnerability(e),
+            weapon.Stats.Damage * damageScale, EffectiveTags(owner, weaponIndex), HitModifiers(owner, aimed), EffectiveArmor(e), Rng.System(RngSystem.Combat).NextFloat(), Vulnerability(e),
             ExplainHits));
         _lastHit[owner] = hit;
         _lastHitWeapon[owner] = weaponIndex;
@@ -2186,7 +2188,7 @@ public sealed partial class World
             {
                 // The cloud scales with the weapon's tier like every other hit (BUG-0011: it used the T1 value at every tier).
                 AddWeaponZone(l.Owner, l.Weapon, l.ToX, l.ToY, l.Landing.CloudRadius, l.Landing.CloudSeconds,
-                              l.Landing.CloudDamagePerTick * TierDamage(l.Owner, l.Slot), l.Landing.CloudCap, l.Slot);
+                              l.Landing.CloudDamagePerTick * TierDamage(l.Owner, l.Slot), l.Landing.CloudCap, l.Slot, l.Aimed);
                 continue;
             }
             _weaponRunner.Begin(l.Owner, l.Slot, l.Weapon, 0f, l.Aimed, 0f, 0f);
@@ -2216,17 +2218,18 @@ public sealed partial class World
             }
             if (!triggered) continue;
             _mines.RemoveAt(i);
-            _weaponRunner.Begin(m.Owner, m.Slot, m.Weapon, 0f, false, 0f, 0f);
+            _weaponRunner.Begin(m.Owner, m.Slot, m.Weapon, 0f, m.Aimed, 0f, 0f); // G16: a hand-placed mine bursts as hand-aimed
             _weaponRunner.HitCircle(m.X, m.Y, m.BurstRadius);
         }
     }
 
     /// <summary>A friendly zone owned by one weapon copy; past <paramref name="cap"/> the oldest of that copy ends.</summary>
-    internal void AddWeaponZone(int owner, int weapon, float x, float y, float radius, float seconds, float damagePerTick, int cap, int slot)
+    internal void AddWeaponZone(int owner, int weapon, float x, float y, float radius, float seconds, float damagePerTick, int cap, int slot, bool aimed = false)
     {
         int zone = AddCircleZone(hostile: false, x, y, radius, damagePerTick, (int)MathF.Round(seconds * SimConstants.TickRate), owner, weapon);
         ZoneState added = _zones[^1];
         added.Copy = owner * 8 + Math.Max(0, slot) + 1; // one tick timer per enemy per weapon copy (BUG-0002)
+        added.Aimed = aimed; // G16: the placing shot's flag
         _zones[^1] = added;
         long key = ((long)owner << 40) | ((long)slot << 32) | (uint)weapon;
         _weaponZones.Add((key, zone));
@@ -2421,12 +2424,12 @@ public sealed partial class World
         }
 
         public void Zone(float x, float y, float radius, float seconds, float damagePerTick, int cap, int intervalTicks = 0) =>
-            world.AddWeaponZone(Owner, Weapon, x, y, radius, seconds, damagePerTick * TierScale, cap, _slot);
+            world.AddWeaponZone(Owner, Weapon, x, y, radius, seconds, damagePerTick * TierScale, cap, _slot, ByHand);
 
         public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap)
         {
             (x, y) = world._arena.Resolve(x, y, 0.3f);
-            world._mines.Add(new MineState { Id = world._nextMineId++, Owner = Owner, Weapon = Weapon, Slot = _slot, X = x, Y = y, ArmTicks = armTicks, TriggerRadius = triggerRadius, BurstRadius = burstRadius });
+            world._mines.Add(new MineState { Id = world._nextMineId++, Owner = Owner, Weapon = Weapon, Slot = _slot, X = x, Y = y, ArmTicks = armTicks, TriggerRadius = triggerRadius, BurstRadius = burstRadius, Aimed = ByHand });
             var mine = world._mines.FindAll(m => m.Owner == Owner && m.Slot == _slot);
             for (int k = 0; k < mine.Count - cap; k++) world._mines.RemoveAll(m => m.Id == mine[k].Id);
         }
@@ -2819,6 +2822,7 @@ public sealed partial class World
         {
             StateHash.Mix(ref h, m.X);
             StateHash.Mix(ref h, m.ArmTicks);
+            if (m.Aimed) StateHash.Mix(ref h, 1);
         }
         foreach ((int key, (float x, float y)) in _drones)
         {
@@ -2852,6 +2856,7 @@ public sealed partial class World
             StateHash.Mix(ref h, z.Y);
             StateHash.Mix(ref h, z.RemainingTicks);
             StateHash.Mix(ref h, z.HurtsEnemies ? 1 : 0);
+            if (z.Aimed) StateHash.Mix(ref h, 1); // only when set, so content without hand-placed zones hashes as before
         }
         foreach ((long key, int next) in _copyNextTick)
         {
@@ -2888,6 +2893,7 @@ public sealed partial class World
         MixBridgeHash(ref h);
         MixHybridHash(ref h);
         MixStrainHash(ref h);
+        MixKeyedStatusHash(ref h);
         MixItemHash(ref h);
         return h;
     }
@@ -3475,6 +3481,9 @@ public sealed partial class World
         public bool ApplyStatus(int enemyId, string statusId, int owner, int weapon, int stacks) =>
             _world.ApplyStatus(enemyId, statusId, owner, stacks, weapon);
 
+        public bool ApplyStatusLimited(string statusId, int stacks, int maxActiveTargets) =>
+            _world.ApplyKeyedStatus(_current, statusId, stacks, maxActiveTargets);
+
         public void Raise(string trigger, int target, float amount) =>
             _world._queue.RaiseFollowUp(_current, _current with { Trigger = trigger, Target = target, Amount = amount });
 
@@ -3493,7 +3502,7 @@ public sealed partial class World
 
         public int DamageArea(float x, float y, in AreaHit area) => _world.DamageArea(_current, x, y, area);
 
-        public void SpawnZone(float x, float y, in ZoneSpawn zone) => _world.SpawnEffectZone(_current.Source, x, y, zone);
+        public void SpawnZone(float x, float y, in ZoneSpawn zone) => _world.SpawnEffectZone(_current.Source, x, y, zone, _current.Aimed);
 
         public int ExtraShots(int count, float spreadDegrees, float share) => _world.ExtraShots(_current, count, spreadDegrees, share);
 
