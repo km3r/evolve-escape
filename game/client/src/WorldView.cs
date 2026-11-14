@@ -487,6 +487,13 @@ public sealed class WorldView
                 else AddStreak(e.X, e.Y, e.DX, e.DY, core, e.Amount > 0f ? 0.5f : 0.12f, e.Amount > 0f ? 0.1 : 0.12);
                 continue;
             }
+            if (e.Type == SimEventType.AimState && e.Owner >= 0)
+            {
+                // C10: the switch itself is visible: white entering hand aim, the player colour dropping to auto.
+                (float ax, float ay) = w.Position(e.Owner);
+                AddFlash(ax, ay, 1.1f, e.Amount > 0f ? Colors.White : PlayerColors[e.Owner], 0.13);
+                continue;
+            }
             if (e.Type == SimEventType.HealPickup)
             {
                 // The shared heal: a mint ring out to the heal radius (who it reached), white on the collector (asset-list.md §3).
@@ -959,29 +966,80 @@ public sealed class WorldView
     /// The "auto" state cue at the character (M1 playtest C1): while aimed weapons are on fallback, a thin white ring
     /// pulses at the feet, so "the game is aiming for me" reads on the character, not just as a dimmer arrow.
     /// </summary>
+    /// <summary>
+    /// The AUTO ring (C10): 8 dashes in the player's colour at r 0.9, turning 90°/s while aimed weapons are on fallback, so
+    /// "auto" reads at the feet as motion, not just a dimmer arrow.
+    /// </summary>
     private void AutoCue(int p, Vector3 feet, bool on)
     {
         if (_autoRings[p] == null)
         {
+            Color pc = PlayerColors[p];
             _autoRingMats[p] = new StandardMaterial3D
             {
-                AlbedoColor = new Color(1f, 1f, 1f, 0.6f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                AlbedoColor = new Color(pc.R, pc.G, pc.B, 0.75f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             };
-            _autoRings[p] = new MeshInstance3D
+            var ring = new MeshInstance3D { Visible = false };
+            for (int i = 0; i < 8; i++)
             {
-                Mesh = new TorusMesh { InnerRadius = 0.86f, OuterRadius = 0.94f, Rings = 24, RingSegments = 4 },
-                MaterialOverride = _autoRingMats[p], CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            };
-            _root.AddChild(_autoRings[p]);
+                float a = i * Mathf.Tau / 8f;
+                var dash = new MeshInstance3D
+                {
+                    Mesh = new BoxMesh { Size = new Vector3(0.36f, 0.02f, 0.09f) }, MaterialOverride = _autoRingMats[p],
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                    Transform = new Transform3D(new Basis(Vector3.Up, -a - Mathf.Pi / 2f), new Vector3(MathF.Cos(a) * 0.9f, 0f, MathF.Sin(a) * 0.9f)),
+                };
+                ring.AddChild(dash);
+            }
+            _autoRings[p] = ring;
+            _root.AddChild(ring);
         }
-        MeshInstance3D ring = _autoRings[p]!;
-        ring.Visible = on;
+        MeshInstance3D r = _autoRings[p]!;
+        r.Visible = on;
         if (!on) return;
-        float pulse = 0.5f + 0.5f * MathF.Sin((float)_time * 6f);
-        ring.Position = feet + new Vector3(0f, 0.02f, 0f);
-        ring.Scale = new Vector3(1f + 0.08f * pulse, 0.12f, 1f + 0.08f * pulse);
-        _autoRingMats[p]!.AlbedoColor = new Color(1f, 1f, 1f, 0.35f + 0.4f * pulse);
+        r.Position = feet + new Vector3(0f, 0.03f, 0f);
+        r.Basis = new Basis(Vector3.Up, (float)_time * Mathf.Pi / 2f); // 90°/s
+    }
+
+    private readonly MeshInstance3D[,] _brackets = new MeshInstance3D[SimConstants.MaxPlayers, 2];
+
+    /// <summary>C10: L-shaped corner brackets in the player's colour on the enemies their aimed weapons lock on fallback (≤ 2).</summary>
+    private void LockBrackets(World w, int p, bool on)
+    {
+        var targets = new List<(float X, float Y, float R)>();
+        if (on)
+            for (int i = 0; i < w.WeaponCount(p) && targets.Count < 2; i++)
+            {
+                WeaponSlot ws = w.WeaponAt(p, i);
+                if (!_weaponAimed[ws.Weapon] || ws.LockTarget < 0) continue;
+                foreach (EnemyState e in w.Enemies)
+                    if (e.Id == ws.LockTarget && !targets.Exists(t => MathF.Abs(t.X - e.X) < 1e-3f && MathF.Abs(t.Y - e.Y) < 1e-3f))
+                        targets.Add((e.X, e.Y, _content.EnemyList[e.Def].Stats.Radius));
+            }
+        for (int k = 0; k < 2; k++)
+        {
+            if (_brackets[p, k] == null)
+            {
+                Color pc = PlayerColors[p];
+                var mat = new StandardMaterial3D { AlbedoColor = new Color(pc.R, pc.G, pc.B, 0.85f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
+                var root = new MeshInstance3D { Visible = false };
+                for (int c = 0; c < 4; c++)
+                {
+                    float sx = c % 2 == 0 ? -1 : 1, sz = c < 2 ? -1 : 1;
+                    root.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.3f, 0.02f, 0.07f) }, MaterialOverride = mat, Position = new Vector3(sx * 0.85f, 0f, sz), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+                    root.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.07f, 0.02f, 0.3f) }, MaterialOverride = mat, Position = new Vector3(sx, 0f, sz * 0.85f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+                }
+                _brackets[p, k] = root;
+                _root.AddChild(root);
+            }
+            MeshInstance3D b = _brackets[p, k];
+            b.Visible = k < targets.Count;
+            if (!b.Visible) continue;
+            float size = targets[k].R + 0.35f;
+            b.Position = new Vector3(targets[k].X, 0.06f, -targets[k].Y);
+            b.Scale = new Vector3(size, 1f, size);
+        }
     }
 
     private const int HeatSegments = 24;
@@ -1080,10 +1138,15 @@ public sealed class WorldView
             (float ax, float ay) = w.AimDirection(p);
             var dir = new Vector3(ax, 0f, -ay);
             Vector3 feet = _players[p].Position with { Y = 0.04f };
+            bool fallback = w.Aim(p) == AimState.Fallback;
+            // C10: on fallback the arrow goes (it pointed the last hand direction while shots went to the lock target);
+            // the dashed AUTO ring and brackets on the locked enemies say who the weapon is shooting.
+            arrow.Visible = !fallback;
             arrow.Position = feet + dir * 1.35f;
             arrow.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up);
-            arrow.MaterialOverride = w.Aim(p) == AimState.Fallback ? _aimDim[p] : _aimBright[p];
-            AutoCue(p, feet, w.Aim(p) == AimState.Fallback);
+            arrow.MaterialOverride = _aimBright[p];
+            AutoCue(p, feet, fallback);
+            LockBrackets(w, p, fallback);
         }
 
         float t = (float)_time;
@@ -1268,10 +1331,13 @@ public sealed class WorldView
             float cx = Lerp(p.PrevX, p.X, a), cy = Lerp(p.PrevY, p.Y, a);
             Color c = Core(p.Owner, p.Weapon);
             int o = i * ProjectileStride;
-            core[o + 0] = 1f; core[o + 1] = 0f; core[o + 2] = 0f; core[o + 3] = cx;
-            core[o + 4] = 0f; core[o + 5] = 1f; core[o + 6] = 0f; core[o + 7] = ProjectileHeight;
-            core[o + 8] = 0f; core[o + 9] = 0f; core[o + 10] = 1f; core[o + 11] = -cy;
-            core[o + 12] = c.R; core[o + 13] = c.G; core[o + 14] = c.B; core[o + 15] = ProjectileOpacity;
+            // C10: an aimed weapon's fallback shot draws at ×0.7 size and ×0.6 opacity, a hand-aimed one full.
+            bool fallbackShot = _weaponAimed[p.Weapon] && !p.Aimed;
+            float k = fallbackShot ? 0.7f : 1f, op = fallbackShot ? ProjectileOpacity * 0.6f : ProjectileOpacity;
+            core[o + 0] = k; core[o + 1] = 0f; core[o + 2] = 0f; core[o + 3] = cx;
+            core[o + 4] = 0f; core[o + 5] = k; core[o + 6] = 0f; core[o + 7] = ProjectileHeight;
+            core[o + 8] = 0f; core[o + 9] = 0f; core[o + 10] = k; core[o + 11] = -cy;
+            core[o + 12] = c.R; core[o + 13] = c.G; core[o + 14] = c.B; core[o + 15] = op;
 
             // Trail: along the velocity, behind the core, in the owner's color (<= 25% of the projectile's area).
             float speed = MathF.Sqrt(p.VX * p.VX + p.VY * p.VY);

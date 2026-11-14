@@ -103,6 +103,8 @@ public struct WeaponSlot
     /// <summary>Two-part hybrids: the auto part's cooldown and fallback lock.</summary>
     public float PartCooldown;
     public int PartLock;
+    /// <summary>C10: shots left in the current fallback volley.</summary>
+    public int VolleyLeft;
 }
 
 /// <summary>Read-only view of one projectile.</summary>
@@ -1111,7 +1113,7 @@ public sealed partial class World
                 v.Hp -= dmg;
                 v.SinceHit = 0;
                 dealtTotal += dmg;
-                _events.Add(new SimEvent(SimEventType.Hit, owner, v.Id, v.X, v.Y, dmg, weapon));
+                _events.Add(new SimEvent(SimEventType.Hit, owner, v.Id, v.X, v.Y, dmg, weapon, Flags: SimEventFlags.ReactionHit));
                 if (v.Hp <= 0f)
                 {
                     Kill(ref v, owner, weapon, reactionEvent); // the triggering player gets the credit
@@ -1839,12 +1841,27 @@ public sealed partial class World
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             bool byHand = _aim[p] != AimState.Fallback;
-            if (byHand != _wasByHand[p] && _active[p]) RescaleAimedCooldowns(p, byHand);
+            if (byHand != _wasByHand[p] && _active[p])
+            {
+                RescaleAimedCooldowns(p, byHand);
+                // C10: the switch is an event, so the client can mark it (flash, cue) the tick it happens.
+                if (!_out[p] && HoldsAimedWeapon(p)) _events.Add(new SimEvent(SimEventType.AimState, p, -1, _x[p], _y[p], byHand ? 1f : 0f));
+            }
             _wasByHand[p] = byHand;
         }
     }
 
     private readonly bool[] _wasByHand = new bool[SimConstants.MaxPlayers];
+
+    private bool HoldsAimedWeapon(int p)
+    {
+        foreach (WeaponSlot ws in _loadout[p])
+        {
+            string[] tags = _content.WeaponList[ws.Weapon].Tags;
+            if (tags.Contains(EngineTags.ModeAimed) || tags.Contains(EngineTags.ModeHybrid)) return true;
+        }
+        return false;
+    }
 
     /// <summary>
     /// G08: when a player switches between fallback and by-hand aiming, aimed weapons keep their progress through the
@@ -1857,6 +1874,7 @@ public sealed partial class World
         Span<WeaponSlot> loadout = CollectionsMarshal.AsSpan(_loadout[p]);
         for (int w = 0; w < loadout.Length; w++)
         {
+            loadout[w].VolleyLeft = 0; // C10: a switch drops the rest of a fallback volley
             if (!_content.WeaponList[loadout[w].Weapon].Tags.Contains(EngineTags.ModeAimed) || loadout[w].Cooldown <= 0f) continue;
             loadout[w].Cooldown = toHand ? loadout[w].Cooldown * ratio : loadout[w].Cooldown / ratio;
         }
@@ -1952,6 +1970,7 @@ public sealed partial class World
         if (!fired)
         {
             slot.Cooldown = 0f; // nothing to fire at: stay ready, don't bank shots
+            slot.VolleyLeft = 0;
             return;
         }
         if (weapon.ElementCycle.Length > 0 && byHand) _elementTurn[p * 8 + w] = ElementTurn(p * 8 + w) + 1;
@@ -1961,11 +1980,34 @@ public sealed partial class World
             slot.AimX = dx;
             slot.AimY = dy;
         }
-        _events.Add(new SimEvent(SimEventType.Shot, p, -1, _x[p], _y[p], 0f, slot.Weapon));
+        // Shot Amount (C10): 0 an auto weapon, 1 aimed by hand, 2 an aimed weapon on fallback.
+        float shotKind = aimedWeapon || hybrid ? (byHand ? 1f : 2f) : 0f;
+        _events.Add(new SimEvent(SimEventType.Shot, p, -1, _x[p], _y[p], shotKind, slot.Weapon, Flags: aimedShot ? SimEventFlags.ByHand : 0));
         WeaponCycle(p, slot.Weapon);
 
         float rate = weapon.Stats.AttacksPerSecond * (1f + (attackSpeed != null ? AttackSpeed(p, w) : 0f)) * rateScale;
-        slot.Cooldown += SimConstants.TickRate / MathF.Max(0.01f, rate);
+        float interval = SimConstants.TickRate / MathF.Max(0.01f, rate);
+        if (aimedWeapon && !hybrid && !byHand)
+        {
+            // C10: fallback fires in volleys (a pattern that reads as "auto"), keeping the same average rate.
+            int n = weapon.Fallback?.Volley ?? _content.Combat.FallbackVolley, g = weapon.Fallback?.VolleyGapTicks ?? _content.Combat.FallbackVolleyGapTicks;
+            if (n > 1 && g < interval)
+            {
+                if (slot.VolleyLeft <= 0)
+                {
+                    slot.VolleyLeft = n - 1;
+                    slot.Cooldown += g;
+                }
+                else
+                {
+                    slot.VolleyLeft--;
+                    slot.Cooldown += slot.VolleyLeft > 0 ? g : n * interval - (n - 1) * g;
+                }
+                return;
+            }
+        }
+        slot.VolleyLeft = 0;
+        slot.Cooldown += interval;
     }
 
     /// <summary>
@@ -2073,7 +2115,7 @@ public sealed partial class World
         {
             // A vent (interactions.md §11.2): damage only; no on-hit, no status, no credit. A hand-aimed hit still sets the focus.
             e.Hp -= hit.Final;
-            _events.Add(new SimEvent(SimEventType.Hit, owner, e.Id, x, y, hit.Final, weaponIndex));
+            _events.Add(new SimEvent(SimEventType.Hit, owner, e.Id, x, y, hit.Final, weaponIndex, Flags: aimed ? SimEventFlags.ByHand : 0));
             if (aimed) SetFocus(owner, e.Id);
             if (e.Hp <= 0f) ShutObjective(ref e);
             return hit.Final;
@@ -2087,7 +2129,7 @@ public sealed partial class World
         }
         e.Hp -= toHp;
         e.SinceHit = 0;
-        _events.Add(new SimEvent(SimEventType.Hit, owner, e.Id, x, y, hit.Final, weaponIndex));
+        _events.Add(new SimEvent(SimEventType.Hit, owner, e.Id, x, y, hit.Final, weaponIndex, Flags: aimed ? SimEventFlags.ByHand : 0));
 
         // The hit is a root event (depth 0); its on-hit effects run from the queue, never inline.
         // Amount = the hit after step 4 (before crit, armor, shield): what reactions and DoT snapshots scale from.
@@ -2899,6 +2941,7 @@ public sealed partial class World
                 StateHash.Mix(ref h, ws.LockTarget);
                 StateHash.Mix(ref h, ws.Cooldown);
                 StateHash.Mix(ref h, ws.PartCooldown);
+                StateHash.Mix(ref h, ws.VolleyLeft);
             }
             StateHash.Mix(ref h, _modifiers[p].Count);
             StateHash.Mix(ref h, _itemEffects[p].Count);

@@ -74,7 +74,8 @@ public sealed class Feedback
             {
                 case SimEventType.Hit when e.Amount > 0f:
                     Number(w, e);
-                    if (e.Weapon >= 0 && _aimedWeapon[e.Weapon] && e.Amount >= _def.HitStop.HeavyHitDamage)
+                    // C10: hit-stop and the heavy shake reward hand aim only (fallback hits no longer feel the same).
+                    if (e.Weapon >= 0 && _aimedWeapon[e.Weapon] && (e.Flags & SimEventFlags.ByHand) != 0 && e.Amount >= _def.HitStop.HeavyHitDamage)
                     {
                         HitStop.Request(e.EntityId, w.Tick, 2);
                         Shake.Add(_def.Shake.HeavyHit, playerCaused: true);

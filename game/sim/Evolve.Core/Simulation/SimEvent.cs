@@ -36,8 +36,20 @@ public enum SimEventType : byte
     HealPickup,
     /// <summary>A parent copy was fed into an Evolved weapon (Q-109). Owner = player slot, EntityId = the weapon's index, Amount = its new level.</summary>
     Fed,
+    /// <summary>A player's aimed weapons switched between hand aim and fallback (C10). Owner = player slot, Amount = 1 by hand, 0 fallback.</summary>
+    AimState,
+}
+
+/// <summary><see cref="SimEvent.Flags"/> bits (C10, combat-and-controls.md "Fallback read, second pass").</summary>
+public static class SimEventFlags
+{
+    /// <summary>A shot or hit from a weapon aimed by hand (not fallback, not auto).</summary>
+    public const int ByHand = 1;
+    /// <summary>A hit from a reaction.</summary>
+    public const int ReactionHit = 2;
 }
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>
 /// <param name="Weapon">For Shot, Hit and Kill: index into <c>ContentSet.WeaponList</c> of the weapon responsible (-1 = none).</param>
-public readonly record struct SimEvent(SimEventType Type, int Owner, int EntityId, float X, float Y, float Amount, int Weapon = -1, float DX = 0f, float DY = 0f);
+/// <param name="Flags"><see cref="SimEventFlags"/> bits (Shot and Hit: by hand; Hit: from a reaction).</param>
+public readonly record struct SimEvent(SimEventType Type, int Owner, int EntityId, float X, float Y, float Amount, int Weapon = -1, float DX = 0f, float DY = 0f, int Flags = 0);

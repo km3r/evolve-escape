@@ -1,5 +1,5 @@
 {
-  "notes": "Aiming rules (combat-and-controls.md, Aiming). Fallback -55% (proposal; balance confirms), 12-frame grace, 0.25 inner deadzone. Q-109 (2026-11-13): evolved levels E1-E3 by feed points (progression.md §4.1; balance-analyst tunes).",
+  "notes": "Aiming rules (combat-and-controls.md, Aiming). Fallback -55% (proposal; balance confirms), 12-frame grace, 0.25 inner deadzone. Q-109 (2026-11-13): evolved levels E1-E3 by feed points (progression.md §4.1; balance-analyst tunes). C10 (2026-11-13, combat-and-controls.md): aimed weapons on fallback can fire in volleys (per weapon: fallback.volley); same average rate.",
   "aimFallbackRate": 0.45,
   "aimGraceTicks": 12,
   "aimDeadzone": 0.25,
@@ -54,5 +54,7 @@
       4,
       8
     ]
-  }
+  },
+  "fallbackVolley": 1,
+  "fallbackVolleyGapTicks": 6
 }

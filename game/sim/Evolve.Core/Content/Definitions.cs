@@ -62,6 +62,8 @@ public sealed record WeaponDef
     /// same slot whether or not the player aims. The main weapon is then the aimed part: it fires only by hand.
     /// </summary>
     public string? AutoPart { get; init; }
+    /// <summary>C10: this aimed weapon's fallback volley (null = combat.json's).</summary>
+    public WeaponFallbackDef? Fallback { get; init; }
     /// <summary>A hidden part of a two-part hybrid: never stocked, dropped, fused or given on its own.</summary>
     public bool Part { get; init; }
     /// <summary>For weapons with two element tags: the element this weapon's hits carry (null = the first element tag).</summary>
@@ -570,9 +572,20 @@ public sealed record CombatRulesDef
     public float[] TierDamage { get; init; } = [1f, 1.5f, 2.2f, 3f];
     /// <summary>Evolved levels E1–E3 (Q-109, progression.md §4.1).</summary>
     public EvolvedRulesDef Evolved { get; init; } = new();
+    /// <summary>C10: aimed weapons on fallback fire in volleys of this many shots (same average rate; 1 = single shots).</summary>
+    public int FallbackVolley { get; init; } = 1;
+    /// <summary>Ticks between the shots of a fallback volley.</summary>
+    public int FallbackVolleyGapTicks { get; init; } = 6;
     /// <summary>Attacks marked <c>heavy</c> must recover at least this long (the punish window, G17).</summary>
     public int HeavyRecoveryMinFrames { get; init; } = 30;
     public string? Notes { get; init; }
+}
+
+/// <summary>An aimed weapon's fallback volley (C10): shots per volley and ticks between them; null = combat.json.</summary>
+public sealed record WeaponFallbackDef
+{
+    public int? Volley { get; init; }
+    public int? VolleyGapTicks { get; init; }
 }
 
 /// <summary>
