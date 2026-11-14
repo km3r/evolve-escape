@@ -417,6 +417,7 @@ public static partial class ContentLoader
         ValidateDifficulties(difficultyDefs, combat, compiledWaves, enemies, behaviours, report);
         Dictionary<string, UnlockDef> unlocks = ValidateUnlocks(new UnlockInputs(unlockTypes, challenges, challengeFiles, characters, characterFiles,
             weapons, weaponFiles, mutations, mutationFiles, items, itemFiles, recipes, recipeFiles, strains), report);
+        CompiledChallenge[] compiledChallenges = CompileChallenges(challenges, challengeFiles, effectCtx with { KnownIds = new HashSet<string>(knownIds.Concat(waves.Keys), StringComparer.Ordinal) });
 
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
@@ -431,7 +432,7 @@ public static partial class ContentLoader
         set.SetStatPicks(statPicks);
         set.SetShop(shop);
         set.SetMeta(meta);
-        set.SetUnlocks(unlockTypes.Values.Select(t => t.Def), challenges.Values.ToArray(), unlocks);
+        set.SetUnlocks(unlockTypes.Values.Select(t => t.Def), challenges.Values.ToArray(), unlocks, compiledChallenges);
         set.SetMutations(mutations.Values.ToArray(), mutationEffects);
         set.SetStrains(strains.Values.ToArray(), setEffects);
         set.SetRecipes(recipes.Values.ToArray());

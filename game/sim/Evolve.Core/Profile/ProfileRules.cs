@@ -15,7 +15,14 @@ public sealed record ResearchLine(string Key, string Label, int Amount);
 /// What a run did to the profile: the new profile, the research earned, the breakdown lines (they sum to
 /// <see cref="Research"/>), and why nothing was earned (<see cref="NoResearch"/>: a scenario or debug run; null otherwise).
 /// </summary>
-public sealed record ApplyResult(ProfileData Profile, int Research, IReadOnlyList<ResearchLine> Lines, string? NoResearch = null);
+public sealed record ApplyResult(ProfileData Profile, int Research, IReadOnlyList<ResearchLine> Lines, string? NoResearch = null)
+{
+    /// <summary>The challenges evaluated after research (M4 Issue 8), in registry order; empty for scenario and debug runs.</summary>
+    public IReadOnlyList<ChallengeOutcome> Challenges { get; init; } = [];
+
+    /// <summary>Everything this run unlocked (challenge completions), in the order they completed.</summary>
+    public IEnumerable<string> NewUnlocks => Challenges.SelectMany(c => c.Unlocked);
+}
 
 /// <summary>
 /// How a run changes the profile (M4 Issues 3 and 5; meta-unlocks.md §1, §4): a pure function of the profile, the run
@@ -26,9 +33,17 @@ public static class ProfileRules
 {
     public const int DefaultHistoryMax = 20;
 
-    /// <summary><see cref="Apply(ProfileData, RunResult, string, MetaRulesDef, DifficultyDef?)"/> with the rules the content holds.</summary>
-    public static ApplyResult Apply(ProfileData profile, RunResult result, string date, ContentSet content) =>
-        Apply(profile, result, date, content.Meta, DifficultyOf(result, content));
+    /// <summary>
+    /// <see cref="Apply(ProfileData, RunResult, string, MetaRulesDef, DifficultyDef?)"/> with the rules the content holds,
+    /// then the challenges (M4 Issue 8, after research; scenario and debug runs evaluate none).
+    /// </summary>
+    public static ApplyResult Apply(ProfileData profile, RunResult result, string date, ContentSet content)
+    {
+        ApplyResult applied = Apply(profile, result, date, content.Meta, DifficultyOf(result, content));
+        if (result.Scenario || result.Tainted) return applied;
+        (ProfileData next, IReadOnlyList<ChallengeOutcome> outcomes) = ChallengeRules.Evaluate(content, applied.Profile, result, date);
+        return applied with { Profile = next, Challenges = outcomes };
+    }
 
     /// <summary>The run's difficulty as content has it (null result field = the default; unknown = null, ×1).</summary>
     public static DifficultyDef? DifficultyOf(RunResult result, ContentSet content) =>

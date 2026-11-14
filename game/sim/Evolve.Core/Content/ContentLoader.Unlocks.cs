@@ -17,6 +17,39 @@ internal sealed record UnlockInputs(
 
 public static partial class ContentLoader
 {
+    /// <summary>
+    /// Resolve each challenge's plug-in (<c>use</c>) and check its parameters (M4 Issue 8). A missing <c>use</c> or bad
+    /// parameters are errors; an unknown plug-in is a warning and the challenge stays inert (never evaluated, progress
+    /// kept: meta-unlocks.md §4, a challenge whose plug-in is missing).
+    /// </summary>
+    private static CompiledChallenge[] CompileChallenges(SortedDictionary<string, ChallengeDef> challenges, Dictionary<string, string> files, EffectCompileContext ctx)
+    {
+        var result = new List<CompiledChallenge>();
+        foreach (ChallengeDef ch in challenges.Values)
+        {
+            string file = files[ch.Id];
+            if (string.IsNullOrWhiteSpace(ch.Display)) ctx.Report.Error(file, "display", "must not be empty");
+            if (ch.Use == null)
+            {
+                ctx.Report.Error(file, "use", $"needs a challenge plug-in (known: {string.Join(", ", ctx.Plugins.Challenges.Select(c => c.Id))})");
+                continue;
+            }
+            if (!ctx.Plugins.TryGetChallenge(ch.Use, out Profile.IChallengeLogic logic))
+            {
+                ctx.Report.Warn(file, "use", $"unknown challenge plug-in '{ch.Use}': the challenge is never evaluated (known: {string.Join(", ", ctx.Plugins.Challenges.Select(c => c.Id))})");
+                result.Add(new CompiledChallenge(ch, null, null));
+                continue;
+            }
+            object? p = ParsePluginParams(ch.Params, logic.ParamsType, logic.Id, file, "params", ctx.Report);
+            if (p == null) continue;
+            int before = ctx.Report.ErrorCount;
+            logic.Validate(p, new Effects.ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, "params"));
+            if (!ch.ProgressText.Contains("{current}", StringComparison.Ordinal)) ctx.Report.Warn(file, "progressText", "doesn't show {current}");
+            if (ctx.Report.ErrorCount == before) result.Add(new CompiledChallenge(ch, logic, p));
+        }
+        return [.. result];
+    }
+
     /// <summary>The <see cref="UnlockDef"/> fields an unlock type may require.</summary>
     private static readonly string[] UnlockFields = ["cost", "challenge"];
 

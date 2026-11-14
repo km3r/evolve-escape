@@ -31,6 +31,27 @@ public static class UnlockRules
         return [.. ids];
     }
 
+    /// <summary>The player-facing name of a character, weapon, mutation or item (the ID if content doesn't have it).</summary>
+    public static string Display(ContentSet content, string id) =>
+        content.CharacterList.FirstOrDefault(c => c.Id == id)?.Display
+        ?? (content.HasWeapon(id) ? content.Weapon(id).Display : null)
+        ?? content.MutationList.FirstOrDefault(m => m.Id == id)?.Display
+        ?? content.ItemList.FirstOrDefault(i => i.Id == id)?.Display
+        ?? id;
+
+    /// <summary>
+    /// The unlock line for the results and toasts (G21): "Sightline unlocked + Spotter Lens" names the exclusives that come
+    /// along with a character; a weapon with a recipe partner adds "+ new recipe".
+    /// </summary>
+    public static string UnlockLine(ContentSet content, string id)
+    {
+        var extras = new List<string>();
+        foreach (MutationDef m in content.MutationList)
+            if (m.Exclusive == id && content.StartsUnlocked(m.Id)) extras.Add(m.Display);
+        if (content.HasWeapon(id) && content.RecipeList.Any(r => r.Parents.Contains(id))) extras.Add("new recipe");
+        return $"{Display(content, id)} unlocked" + string.Concat(extras.Select(e => " + " + e));
+    }
+
     /// <summary>The available IDs of a profile (its installed unlocks).</summary>
     public static string[] Available(ContentSet content, ProfileData profile) => Available(content, profile.Unlocks);
 
@@ -53,14 +74,22 @@ public static class UnlockRules
                 have >= cost ? "ready to unlock in the LAB" : $"{(cost - have).ToString(CultureInfo.InvariantCulture)} more · unlock in the LAB (main menu)",
                 Math.Clamp(cost > 0 ? have / (float)cost : 1f, 0f, 1f), have >= cost);
         }
-        if (u.Challenge is string ch && content.Challenge(ch) is ChallengeDef cd)
-            return new UnlockCondition(type.ToUpperInvariant(), cd.Display, cd.Description, -1f, false);
+        if (u.Challenge is string ch && ChallengeRules.Status(content, profile, ch) is ChallengeStatus cs)
+        {
+            // Progress from the plug-in (M4 Issue 8): "Best: Neural 1/2", or "Not attempted yet" with no bar.
+            float fraction = cs.Attempted && cs.Evaluable && cs.Progress.Target > 0 ? Math.Clamp(cs.Progress.Current / (float)cs.Progress.Target, 0f, 1f) : -1f;
+            return new UnlockCondition(type.ToUpperInvariant(), cs.Display, cs.Text, fraction, false) { Condition = cs.Description };
+        }
         return new UnlockCondition("LOCKED", "not available in this build", "", -1f, false);
     }
 }
 
 /// <summary>A locked thing's unlock box: kind ("RESEARCH"), the main line, a detail line, progress 0–1 (−1 = none), affordable now.</summary>
-public sealed record UnlockCondition(string Kind, string Line, string Detail, float Progress, bool Affordable);
+public sealed record UnlockCondition(string Kind, string Line, string Detail, float Progress, bool Affordable)
+{
+    /// <summary>A challenge's condition text (data), for the column and the Details Unlock page; empty otherwise.</summary>
+    public string Condition { get; init; } = "";
+}
 
 /// <summary>
 /// Debug console lines that change the profile, not the sim (meta-unlocks.md §4 "Debug commands"): <c>research add
@@ -72,7 +101,9 @@ public static class ProfileConsole
     public const string Usage =
         "  research add <n>                add research data to the profile (negative takes it; never below 0)\n" +
         "  unlock <id>                     unlock content for the profile (from the next run)\n" +
-        "  lock <id>                       relock content the profile unlocked (debug)\n";
+        "  lock <id>                       relock content the profile unlocked (debug)\n" +
+        "  challenge complete <id>         complete a challenge and grant its unlocks (from the next run)\n" +
+        "  challenge reset <id>            clear a challenge's progress and completed flag (never relocks)\n";
 
     /// <summary>Null when the line isn't a profile command; else whether it worked, the new profile and a message.</summary>
     public static (bool Ok, ProfileData Profile, string Output)? Execute(ContentSet content, ProfileData profile, string line)
@@ -100,6 +131,11 @@ public static class ProfileConsole
                            $"unlocked {id} (from the next run)");
                 return !has ? (true, profile, $"'{id}' is already locked")
                     : (true, profile with { Unlocks = [.. profile.Unlocks.Where(x => x != id)], NewUnlocks = [.. profile.NewUnlocks.Where(x => x != id)] }, $"locked {id} (from the next run)");
+            }
+            case "challenge":
+            {
+                if (t.Length != 3 || t[1] is not ("complete" or "reset")) return (false, profile, "usage: challenge complete|reset <id>");
+                return t[1] == "complete" ? ChallengeRules.Complete(content, profile, t[2]) : ChallengeRules.Reset(content, profile, t[2]);
             }
             default:
                 return null;

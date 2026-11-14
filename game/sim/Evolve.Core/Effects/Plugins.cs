@@ -216,6 +216,15 @@ public sealed class PluginRegistry
 
     public IEnumerable<Runs.IBreakAction> BreakActions => _breakActions.Values;
 
+    private readonly SortedDictionary<string, Profile.IChallengeLogic> _challenges = new(StringComparer.Ordinal);
+
+    /// <summary>Challenge logic (<c>challenge/…</c>, M4 Issue 8): reads a run result, never the world.</summary>
+    public void AddChallenge(Profile.IChallengeLogic challenge) => AddTo(_challenges, challenge.Id, "challenge/", challenge);
+
+    public bool TryGetChallenge(string id, out Profile.IChallengeLogic challenge) => _challenges.TryGetValue(id, out challenge!);
+
+    public IEnumerable<Profile.IChallengeLogic> Challenges => _challenges.Values;
+
     public bool TryGetDelivery(string id, out Weapons.IWeaponDelivery delivery) => _deliveries.TryGetValue(id, out delivery!);
 
     public IEnumerable<Weapons.IWeaponDelivery> Deliveries => _deliveries.Values;
@@ -309,5 +318,6 @@ public sealed class CorePlugins : IPluginModule
         registry.AddDelivery(new Weapons.SummonDelivery());
         registry.AddDelivery(new Weapons.MineDelivery());
         registry.AddMechanic(new Characters.HeatGauge());
+        registry.AddChallenge(new Profile.BossKillWithBuildChallenge());
     }
 }

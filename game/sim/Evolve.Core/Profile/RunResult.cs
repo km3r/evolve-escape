@@ -37,6 +37,13 @@ public sealed record RunResult
 public sealed record SlotRecord(string Wave, string? Role, SlotResult Result, int Branch, int Ticks, PlayerBuild[] Players);
 
 /// <summary>A player's build at a slot's wave end (the build can't change during a fight). Empty before the slot ends.</summary>
-public sealed record PlayerBuild(int Slot, string? Character, bool Up, IReadOnlyDictionary<string, int> StrainCounts, WeaponRecord[] Weapons);
+public sealed record PlayerBuild(int Slot, string? Character, bool Up, IReadOnlyDictionary<string, int> StrainCounts, WeaponRecord[] Weapons)
+{
+    /// <summary>
+    /// The set bonuses the player held, as <c>&lt;strain tag&gt;#&lt;count&gt;</c> (<c>strain:neural#2</c>), written from the
+    /// same sim state that grants the bonus (G09, G20), so a challenge's text and its check can't drift. Sorted.
+    /// </summary>
+    public string[] ActiveSets { get; init; } = [];
+}
 
 public sealed record WeaponRecord(string Id, int Tier);

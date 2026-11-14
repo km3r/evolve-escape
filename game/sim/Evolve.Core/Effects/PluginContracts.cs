@@ -457,6 +457,79 @@ public static class PluginContracts
         return problems;
     }
 
+    /// <summary>
+    /// Check a challenge plug-in (M4 Issue 8; meta-unlocks.md §3): it evaluates a set of hand-built run results (plus
+    /// <paramref name="samples"/>) with no world and no content, twice in different orders, from no state and from the state
+    /// it wrote. Evaluate must be pure (same verdict, same state), never change the state it was given, and never throw;
+    /// Progress must give 0 ≤ current ≤ target with target ≥ 1, and current = target after a completion.
+    /// </summary>
+    public static IReadOnlyList<string> CheckChallenge(Profile.IChallengeLogic challenge, string sampleParamsJson, IEnumerable<Profile.RunResult>? samples = null)
+    {
+        var problems = new List<string>();
+        CheckId(challenge.Id, "challenge/", problems);
+        CheckState(challenge.GetType(), problems);
+        CheckState(challenge.ParamsType, problems, allowInstanceState: true);
+        object? p = ReadParams(challenge.ParamsType, sampleParamsJson, problems);
+        RejectsUnknownFields(challenge.ParamsType, sampleParamsJson, problems);
+        if (p == null) return problems;
+        try { challenge.Validate(p, ParamValidation.Standalone(null, new ValidationReport())); }
+        catch (Exception ex) { problems.Add($"Validate threw {ex.GetType().Name}: {ex.Message}"); }
+
+        List<Profile.RunResult> results = [.. SampleRunResults(), .. samples ?? []];
+        string Run(IEnumerable<Profile.RunResult> order, System.Text.Json.Nodes.JsonObject? start)
+        {
+            var trace = new System.Text.StringBuilder();
+            foreach (Profile.RunResult r in order)
+            {
+                string given = start?.ToJsonString() ?? "null";
+                Profile.ChallengeEvaluation e = challenge.Evaluate(r, start, p);
+                if ((start?.ToJsonString() ?? "null") != given) problems.Add("Evaluate changed the state it was given (return a new one)");
+                Profile.ChallengeProgress before = challenge.Progress(start, p), after = challenge.Progress(e.State, p);
+                foreach (Profile.ChallengeProgress pr in new[] { before, after })
+                    if (pr.Target < 1 || pr.Current < 0 || pr.Current > pr.Target) problems.Add($"Progress {pr.Current}/{pr.Target} is outside 0..target (target >= 1)");
+                if (e.Completed && after.Current != after.Target) problems.Add($"completed, but Progress says {after.Current}/{after.Target}");
+                if (e.Slot < -1 || e.Slot >= SimConstants.MaxPlayers) problems.Add($"credited slot {e.Slot} is not -1..{SimConstants.MaxPlayers - 1}");
+                trace.Append(System.Globalization.CultureInfo.InvariantCulture, $"{r.Seed}:{e.Completed}:{e.Slot}:{e.State?.ToJsonString()}|");
+                // And again from the state it wrote: the same verdict (a run can't count twice differently).
+                Profile.ChallengeEvaluation again = challenge.Evaluate(r, e.State, p);
+                if (again.Completed != e.Completed) problems.Add("re-evaluating a run from its own state changed the verdict");
+            }
+            return trace.ToString();
+        }
+        try
+        {
+            foreach (System.Text.Json.Nodes.JsonObject? start in new System.Text.Json.Nodes.JsonObject?[] { null, new(), new() { ["zz"] = 1 } })
+            {
+                string a = Run(results, start);
+                string b = string.Join("|", Run(Enumerable.Reverse(results), start).Split('|', StringSplitOptions.RemoveEmptyEntries).Reverse()) + "|";
+                if (a != b) problems.Add("Evaluate is not pure: the same run and state gave different results");
+            }
+        }
+        catch (Exception ex)
+        {
+            problems.Add($"Evaluate/Progress threw {ex.GetType().Name}: {ex.Message}");
+        }
+        return problems.Distinct().ToList();
+    }
+
+    /// <summary>Hand-built run results (no world): empty, abandoned, scenario-shaped, odd slots and builds.</summary>
+    private static IEnumerable<Profile.RunResult> SampleRunResults()
+    {
+        Profile.PlayerBuild Build(int slot, string? ch, bool up, int n, params string[] sets) =>
+            new(slot, ch, up, new SortedDictionary<string, int> { ["test-a"] = n, ["test-b"] = 1 }, [new Profile.WeaponRecord("weapon/x", 2)]) { ActiveSets = sets };
+        Profile.RunResult R(ulong seed, RunOutcome o, params Profile.SlotRecord[] slots) => new()
+        {
+            Run = "run/x", Seed = seed, PlayerCount = 4, Outcome = o, Ticks = 1000, Characters = ["character/a", null, "character/b", "character/a"], Slots = slots,
+        };
+        yield return R(1, RunOutcome.Lost);
+        yield return R(2, RunOutcome.Lost, new Profile.SlotRecord("", null, SlotResult.NotReached, -1, 0, []));
+        yield return R(3, RunOutcome.Cleared, new Profile.SlotRecord("wave/a", "boss", SlotResult.Cleared, -1, 900, [Build(0, "character/a", true, 2, "test-a#2"), Build(3, null, false, 3, "test-a#2", "test-a#3")]));
+        yield return R(4, RunOutcome.Survived, new Profile.SlotRecord("wave/a", "boss", SlotResult.Failed, -1, 900, [Build(1, "character/a", true, 5, "test-a#2")]));
+        yield return R(5, RunOutcome.Lost, new Profile.SlotRecord("wave/a", "mini-boss", SlotResult.Cleared, 2, 900, []),
+                       new Profile.SlotRecord("wave/b", null, SlotResult.Lost, -1, 10, [Build(2, "character/b", false, 1)]));
+        yield return R(6, RunOutcome.Running, new Profile.SlotRecord("wave/a", "boss", SlotResult.Cleared, -1, 900, [Build(0, null, true, 0)])) with { Abandoned = true };
+    }
+
     private static void CheckId(string id, string prefix, List<string> problems)
     {
         string name = id.StartsWith(prefix, StringComparison.Ordinal) ? id[prefix.Length..] : "";

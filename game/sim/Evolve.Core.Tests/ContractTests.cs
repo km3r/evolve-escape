@@ -58,6 +58,7 @@ public class ContractTests
         ["delivery/summon"] = "{\"orbitRadius\":1.8}",
         ["delivery/mine"] = "{\"cap\":4}",
         ["mechanic/heat-gauge"] = "{\"heatPerWeaponSecond\":0.05,\"ventTicks\":42}",
+        ["challenge/boss-kill-with-build"] = "{\"boss\":\"wave/a\",\"set\":\"test-a#2\"}",
     };
 
     private static PluginRegistry All => AddonContent.Plugins();
@@ -68,6 +69,16 @@ public class ContractTests
     public static IEnumerable<object[]> BehaviourIds() => All.Behaviours.Select(o => new object[] { o.Id });
     public static IEnumerable<object[]> DeliveryIds() => All.Deliveries.Select(o => new object[] { o.Id });
     public static IEnumerable<object[]> MechanicIds() => All.Mechanics.Select(o => new object[] { o.Id });
+    public static IEnumerable<object[]> ChallengeIds() => All.Challenges.Select(o => new object[] { o.Id });
+
+    [Theory]
+    [MemberData(nameof(ChallengeIds))]
+    public void EveryChallenge_PassesTheContract(string id)
+    {
+        Assert.True(Samples.TryGetValue(id, out string? sample), $"add a sample parameter object for {id} to ContractTests.Samples");
+        All.TryGetChallenge(id, out Profile.IChallengeLogic challenge);
+        Assert.Empty(PluginContracts.CheckChallenge(challenge, sample!));
+    }
 
     [Theory]
     [MemberData(nameof(MechanicIds))]

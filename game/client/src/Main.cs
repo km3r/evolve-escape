@@ -1034,6 +1034,13 @@ public partial class Main : Node3D
                 var applied = Evolve.Core.Profile.ProfileRules.Apply(new Evolve.Core.Profile.ProfileData(), s.BuildRunResult() with { Tainted = false }, "2026-11-14", content);
                 res.Research = new Ui.ResearchView(applied, 0, applied.Profile.ResearchData, true, false);
                 bool researchOk = applied.Research > 0 && applied.Lines.Sum(l => l.Amount) == applied.Research;
+                // M4 Issue 8: a completed challenge adds its line, the NEW UNLOCK line and the card.
+                int plain = res.Exercise(s.World);
+                var done = new Evolve.Core.Profile.ChallengeOutcome("challenge/cold-storage", "Cold Storage", true, n - 1, ["mutation/hypothermic-serum"],
+                    [Evolve.Core.Profile.UnlockRules.UnlockLine(content, "mutation/hypothermic-serum")], new(1, 2), new(2, 2), "Best: Cryo 2/2");
+                res.Research = new Ui.ResearchView(applied with { Challenges = [done] }, 0, applied.Profile.ResearchData, true, false);
+                researchOk &= res.Exercise(s.World) >= plain + 4;
+                res.Research = new Ui.ResearchView(applied, 0, applied.Profile.ResearchData, true, false);
                 if (researchOk && s.World.RunOutcome == RunOutcome.Lost && res.Exercise(s.World) >= (n == 1 ? 4 : 4 + n) && s.World.SlotOutcomes[2].Result == SlotResult.Lost) results++;
             }
             bool m3Ok = boards == 4 && results == 4;

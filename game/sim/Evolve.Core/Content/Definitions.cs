@@ -920,9 +920,14 @@ public sealed record ChallengeDef
     public required string Display { get; init; }
     /// <summary>The condition as the player reads it.</summary>
     public string Description { get; init; } = "";
-    /// <summary>The challenge plug-in (M4 Issue 8 registers and checks it).</summary>
+    /// <summary>The challenge plug-in (<c>challenge/…</c>, M4 Issue 8). An unknown one is a warning: the challenge is kept
+    /// but never evaluated (a profile's progress stays as it is, meta-unlocks.md §4 Q-102).</summary>
     public string? Use { get; init; }
     public System.Text.Json.JsonElement Params { get; init; }
+    /// <summary>Registry order (results lines, several completions in one run: G21); ties by ID.</summary>
+    public int Order { get; init; }
+    /// <summary>The progress text, with <c>{current}</c> and <c>{target}</c> from the plug-in's <c>Progress</c> ("Best: Cryo {current}/{target}").</summary>
+    public string ProgressText { get; init; } = "{current}/{target}";
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }

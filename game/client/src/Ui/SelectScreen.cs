@@ -493,8 +493,10 @@ public sealed class SelectScreen
                 foreach ((string line, int i) in Ui.Wrap(u.Detail, 20, r.Size.X - 24, 2).Select((l, i) => (l, i)))
                     Ui.Text(c, new Vector2(x0, y + 58 + i * 24), line, 20, Ui.Txt2);
             y += 84;
-            foreach ((string line, int i) in Ui.Wrap(ch!.Rule, 22, r.Size.X - 24, 2).Select((l, i) => (l, i)))
-                Ui.Text(c, new Vector2(x0, y + i * 26), line, 22, Ui.Txt2 with { A = 0.6f });
+            // A challenge's condition replaces the rule line (M4 Issue 8): the goal matters more than the preview here.
+            string below = u is { Condition.Length: > 0 } ? u.Condition : ch!.Rule;
+            foreach ((string line, int i) in Ui.Wrap(below, 22, r.Size.X - 24, 2).Select((l, i) => (l, i)))
+                Ui.Text(c, new Vector2(x0, y + i * 26), line, 22, u is { Condition.Length: > 0 } ? Ui.Txt2 : Ui.Txt2 with { A = 0.6f });
         }
         else
         {
@@ -573,8 +575,9 @@ public sealed class SelectScreen
             {
                 Evolve.Core.Profile.UnlockCondition? u = Evolve.Core.Profile.UnlockRules.Condition(_content, ch.Id, _profile);
                 var p4 = new List<string> { "UNLOCK", u == null ? "Not available in this build." : $"{u.Kind}: {u.Line}" };
+                if (u is { Condition.Length: > 0 }) p4.AddRange(Ui.Wrap(u.Condition, 20, r.Size.X - 24, 3));
                 if (u != null) p4.AddRange(Ui.Wrap(u.Detail, 20, r.Size.X - 24, 3));
-                p4.Add("Unlocks are bought in the LAB (main menu).");
+                p4.Add(u is { Condition.Length: > 0 } ? "Checked at the end of each run." : "Unlocks are bought in the LAB (main menu).");
                 lines.Insert(0, p4); // the Unlock page comes first for a locked subject (§20.3)
             }
         }

@@ -4,5 +4,7 @@
   "description": "Defeat the Warden Unit while a player has the Cryo 2-set bonus.",
   "use": "challenge/boss-kill-with-build",
   "params": { "boss": "wave/warden-unit", "set": "strain:cryo#2" },
-  "notes": "meta-unlocks.md §3. Unlocks Hypothermic Serum (its unlock block names this challenge). The plug-in is evaluated at run end from M4 Issue 8; until then the challenge only exists as an unlock condition."
+  "order": 2,
+  "progressText": "Best: Cryo {current}/{target}",
+  "notes": "meta-unlocks.md §3. Unlocks Hypothermic Serum (its unlock block names this challenge). Evaluated at run end in ProfileRules.Apply (M4 Issue 8); order 2 = after Steady Hand in the results and on the unlock card (G21)."
 }

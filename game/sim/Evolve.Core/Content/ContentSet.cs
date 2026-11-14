@@ -19,6 +19,9 @@ internal sealed record ContentRegistries(
     IReadOnlyList<CompiledStatusLogic?> StatusLogics,
     PluginRegistry Plugins);
 
+/// <summary>A challenge resolved at load time: its file, its plug-in and checked parameters (both null when the plug-in is missing).</summary>
+public sealed record CompiledChallenge(ChallengeDef Def, Profile.IChallengeLogic? Logic, object? Params);
+
 /// <summary>A branch reward resolved at load time: its row, logic plug-in, checked parameters and conditions.</summary>
 public sealed record CompiledBranchReward(BranchRewardDef Def, Runs.IBranchReward Logic, object Params, (Runs.IBranchCondition Condition, object Params)[] Conditions)
 {
@@ -167,14 +170,25 @@ public sealed class ContentSet
     private Dictionary<string, UnlockDef> _unlocks = new(StringComparer.Ordinal);
     private Dictionary<string, UnlockTypeDef> _unlockTypes = new(StringComparer.Ordinal);
     private ChallengeDef[] _challenges = [];
+    private CompiledChallenge[] _challengesInOrder = [];
 
-    internal void SetUnlocks(IEnumerable<UnlockTypeDef> types, ChallengeDef[] challenges, Dictionary<string, UnlockDef> unlocks)
+    internal void SetUnlocks(IEnumerable<UnlockTypeDef> types, ChallengeDef[] challenges, Dictionary<string, UnlockDef> unlocks, CompiledChallenge[] compiled)
     {
         _unlockTypes = types.ToDictionary(t => t.Id, StringComparer.Ordinal);
         _challenges = challenges;
         _unlocks = unlocks;
+        _challengesInOrder = [.. compiled.OrderBy(c => c.Def.Order).ThenBy(c => c.Def.Id, StringComparer.Ordinal)];
         _allIds.UnionWith(challenges.Select(c => c.Id));
     }
+
+    /// <summary>Every challenge with its plug-in (null if missing) and parameters, in registry order (<c>order</c>, then ID).</summary>
+    public IReadOnlyList<CompiledChallenge> ChallengesInOrder => _challengesInOrder;
+
+    public CompiledChallenge? CompiledChallenge(string id) => Array.Find(_challengesInOrder, c => c.Def.Id == id);
+
+    /// <summary>The content IDs whose <c>unlock.challenge</c> names <paramref name="challengeId"/>, sorted.</summary>
+    public string[] UnlockedBy(string challengeId) =>
+        [.. _unlocks.Where(kv => kv.Value.Challenge == challengeId).Select(kv => kv.Key).OrderBy(x => x, StringComparer.Ordinal)];
 
     /// <summary>Unlock types (<c>registries/unlock-types.json</c>), by ID.</summary>
     public IReadOnlyDictionary<string, UnlockTypeDef> UnlockTypes => _unlockTypes;

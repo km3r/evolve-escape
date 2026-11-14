@@ -70,8 +70,41 @@ public sealed class ResultsScreen
     /// <summary>The final boss's name as the HUD saw it (results name who withdrew).</summary>
     public string BossName { get; set; } = "";
 
-    /// <summary>The run's research (set once the profile has applied the run; null until then).</summary>
-    public ResearchView? Research { get; set; }
+    private ResearchView? _research;
+    /// <summary>The NEW UNLOCK card is up (ui-ux §20.4): the first A or B from any player only closes it.</summary>
+    private bool _cardOpen;
+
+    /// <summary>
+    /// The run's research and challenges (set once the profile has applied the run; null until then). A challenge that
+    /// unlocked something opens the NEW UNLOCK card; a new subject moves the exit focus to CHARACTER SELECT (§20.4).
+    /// </summary>
+    public ResearchView? Research
+    {
+        get => _research;
+        set
+        {
+            _research = value;
+            string[] unlocked = value == null ? [] : [.. value.Applied.NewUnlocks];
+            _cardOpen = unlocked.Length > 0;
+            if (_w != null && unlocked.Any(_w.Content.HasCharacter)) _focus = 1;
+        }
+    }
+
+    /// <summary>The challenges the results show (§20.4): 1P up to 2, 2P+ 1.</summary>
+    private IReadOnlyList<Evolve.Core.Profile.ChallengeOutcome> ChallengeHighlights(int n) =>
+        _research is ResearchView r && r.Applied.NoResearch == null
+            ? Evolve.Core.Profile.ChallengeRules.Highlights(r.Applied.Challenges, n == 1 ? 2 : 1)
+            : [];
+
+    /// <summary>"Cold Storage · Best: Cryo 2/2 ✔ COMPLETE · by P3" (never "failed").</summary>
+    private static string ChallengeLine(Evolve.Core.Profile.ChallengeOutcome o, int n) =>
+        $"⚑ {o.Display} · {o.Text}" + (o.Completed ? "  ✔ COMPLETE" : o.After != o.Before ? " (this run)" : "")
+        + (o.Completed && o.Slot >= 0 && n > 1 ? $" · by P{o.Slot + 1}" : "");
+
+    private string NewUnlockLine() =>
+        _research is ResearchView r && r.Applied.Challenges.SelectMany(c => c.Lines).ToArray() is { Length: > 0 } lines
+            ? "★ NEW UNLOCK: " + string.Join(" · ", lines)
+            : "";
 
     /// <summary>The 2P+ band line / the 1P note under the total ("{rd}" = the research token, §20.1).</summary>
     private static string ResearchNote(ResearchView r) =>
@@ -104,6 +137,56 @@ public sealed class ResultsScreen
         c.DrawLine(new Vector2(res.Position.X + 16, res.Position.Y + 264), new Vector2(res.End.X - 16, res.Position.Y + 264), Ui.Rule, 1);
         Ui.Text(c, res.Position + new Vector2(16, 276), $"Total  {r.Before} → {r.After}", 26, Ui.Txt, Ui.Bold);
         if (ResearchNote(r) is { Length: > 0 } note) Ui.Text(c, res.Position + new Vector2(16, 312), note, 22, Ui.Txt2, null, res.Size.X - 32);
+        // Challenges (§20.4, M4 Issue 8): up to 2 lines, then the unlock once the card has docked.
+        var highlights = ChallengeHighlights(1);
+        if (highlights.Count == 0) return;
+        Ui.Text(c, res.Position + new Vector2(16, 362), "⚑ CHALLENGE", 22, Ui.Txt2, Ui.Bold);
+        float cy = res.Position.Y + 392;
+        foreach (Evolve.Core.Profile.ChallengeOutcome o in highlights)
+            foreach (string line in Ui.Wrap(ChallengeLine(o, 1), 22, res.Size.X - 32, 2))
+            {
+                Ui.Text(c, new Vector2(res.Position.X + 16, cy), line, 22, o.Completed ? Ui.Txt : Ui.Txt2, o.Completed ? Ui.Bold : null);
+                cy += 28;
+            }
+        if (!_cardOpen && NewUnlockLine() is { Length: > 0 } nu)
+            foreach (string line in Ui.Wrap(nu, 22, res.Size.X - 32, 2))
+            {
+                Ui.Text(c, new Vector2(res.Position.X + 16, cy + 4), line, 22, Ui.Txt, Ui.Bold);
+                cy += 28;
+            }
+    }
+
+    /// <summary>The NEW UNLOCK card's text: names, where they show up, who completed it.</summary>
+    private List<string> CardLines(World w)
+    {
+        var lines = new List<string>();
+        if (_research is not ResearchView r) return lines;
+        foreach (Evolve.Core.Profile.ChallengeOutcome o in r.Applied.Challenges.Where(o => o.Unlocked.Length > 0))
+        {
+            lines.AddRange(o.Lines);
+            lines.Add(o.Unlocked.Any(w.Content.HasCharacter) ? "Playable now in character select" : "In shops and level-ups from your next run");
+            lines.Add($"⚑ {o.Display}" + (o.Slot >= 0 && w.Setup.PlayerCount > 1 ? $" · completed by P{o.Slot + 1}" : " · completed"));
+        }
+        return lines;
+    }
+
+    /// <summary>The NEW UNLOCK card (§20.4, minimal): dim, a centred box, the unlock lines, Ⓐ OK.</summary>
+    private void UnlockCard(UiCanvas c, World w)
+    {
+        c.DrawRect(new Rect2(0, 112, Ui.W, Ui.H - 112), new Color(0, 0, 0, 0.6f)); // the header stays readable
+        var box = new Rect2(340, 250, 600, 300);
+        Ui.Box(c, box, Ui.ModalBg with { A = 1f }, Ui.Txt, 2, 8);
+        Ui.Text(c, box.Position + new Vector2(0, 18), "NEW UNLOCK", 36, Ui.Txt, Ui.Bold, box.Size.X, HorizontalAlignment.Center);
+        float y = box.Position.Y + 80;
+        List<string> lines = CardLines(w);
+        for (int i = 0; i < lines.Count && y < box.End.Y - 60; i++)
+        {
+            bool head = lines[i].Contains(" unlocked", StringComparison.Ordinal);
+            Ui.Text(c, new Vector2(box.Position.X + 20, y), lines[i], head ? 30 : 22, head ? Ui.Txt : Ui.Txt2, head ? Ui.Bold : null, box.Size.X - 40, HorizontalAlignment.Center);
+            y += head ? 44 : 30;
+        }
+        bool kb = Ui.IsKeyboard(DeviceOf(0));
+        Ui.Text(c, new Vector2(box.End.X - 120, box.End.Y - 40), kb ? "Enter OK" : "Ⓐ OK", 22, Ui.Txt);
     }
 
     /// <summary>2P+ band (ui-ux §20.4): one line, "+32 research data · total 64 → 96".</summary>
@@ -119,6 +202,7 @@ public sealed class ResultsScreen
     {
         _w = w;
         Research = null; // the caller sets it once the profile has applied the run
+        _cardOpen = false;
         _layer.Visible = true;
         _openedAt = _time;
         _launchBy = -1;
@@ -153,6 +237,7 @@ public sealed class ResultsScreen
                 _toast = $"P{p + 1}'s controller disconnected";
                 _toastUntil = _time + 2;
             }
+        bool cardClosed = false;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!w.IsActive(p)) continue;
@@ -162,6 +247,12 @@ public sealed class ResultsScreen
             else if (_time - _openedAt >= Guard && _script[p].Count > 0) _script[p].Dequeue();
             e.Update(buttons(p), (float)delta);
             if (_time - _openedAt < Guard) continue; // mashing from the fight can't skip the screen
+            if (_cardOpen)
+            {
+                if (IsConnected(p) && (e.Pressed(Btn.A) || e.Pressed(Btn.B))) { _cardOpen = false; cardClosed = true; }
+                continue; // the exits are inert under the card
+            }
+            if (cardClosed) continue; // the press that closed the card is swallowed for everyone this frame
             if (_details[p]) { if (e.Pressed(Btn.B) || e.Pressed(Btn.Y)) _details[p] = false; continue; } // a modal takes this player's input
             if (e.Pressed(Btn.Y)) { _details[p] = true; continue; }
             if (!IsConnected(p)) continue; // a disconnected slot can't start or cancel anything
@@ -200,7 +291,9 @@ public sealed class ResultsScreen
     /// <summary>Headless check (self-test): the screen builds its text for this world without error. Returns lines drawn.</summary>
     public int Exercise(World w)
     {
-        var lines = new List<string> { Outcome(w), Track(w), Totals(w), ResearchBand() };
+        var lines = new List<string> { Outcome(w), Track(w), Totals(w), ResearchBand(), NewUnlockLine() };
+        lines.AddRange(ChallengeHighlights(w.Setup.PlayerCount).Select(o => ChallengeLine(o, w.Setup.PlayerCount)));
+        if (_cardOpen) lines.AddRange(CardLines(w));
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             if (w.IsActive(p)) lines.AddRange(BuildLines(w, p, w.Setup.PlayerCount));
         return lines.Count(l => l.Length > 0);
@@ -321,12 +414,17 @@ public sealed class ResultsScreen
         else
         {
             Ui.Text(c, new Vector2(38 + 16, 124), ResearchBand(), 24, Research?.Applied.NoResearch != null ? Ui.Off : Ui.Txt, null, 1204 - 32);
+            // Band row 2 (§20.4): the challenge line, or the unlock once the card has docked; columns move down to y 204.
+            var highlights = ChallengeHighlights(n);
+            string row2 = !_cardOpen && NewUnlockLine() is { Length: > 0 } nu ? nu : highlights.Count > 0 ? ChallengeLine(highlights[0], n) : "";
+            float top = row2.Length > 0 ? 204 : 160;
+            if (row2.Length > 0) Ui.Text(c, new Vector2(38 + 16, 162), row2, 24, Ui.Txt2, null, 1204 - 32);
             float[] cols = [38, 341, 644, 947];
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
                 if (w.IsActive(p))
                 {
-                    Column(c, w, p, new Rect2(cols[p], 160, 295, 504), n);
-                    if (_details[p]) Details(c, w, p, new Rect2(cols[p], 160, 295, 504));
+                    Column(c, w, p, new Rect2(cols[p], top, 295, 664 - top), n);
+                    if (_details[p]) Details(c, w, p, new Rect2(cols[p], top, 295, 664 - top));
                 }
         }
         // Hints.
@@ -348,6 +446,7 @@ public sealed class ResultsScreen
         }
         if (_time - _openedAt >= Guard)
             Ui.Hints(c, new Vector2(bar.Position.X + 16, 750), 26, [("◀▶", "Choose"), ("A", "Confirm"), ("Y", "Build details")], kb, 22, bar.End.X);
+        if (_cardOpen && _time - _openedAt >= Guard) UnlockCard(c, w);
         // TBD (user 2026-11-13): more fun stats on this page later.
     }
 

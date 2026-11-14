@@ -25,7 +25,12 @@ public sealed partial class World
                 strains[strain] = strains.GetValueOrDefault(strain) + 1;
             }
             WeaponRecord[] weapons = [.. Enumerable.Range(0, WeaponCount(p)).Select(i => new WeaponRecord(WeaponId(p, i), WeaponAt(p, i).Tier))];
-            players.Add(new PlayerBuild(p, CharacterIdAt(p), !_out[p], strains, weapons));
+            var sets = new List<string>();
+            foreach (Content.StrainDef st in _content.StrainList) // the keys RefreshSetBonuses turned on (G09)
+                foreach (Content.SetBonusDef set in st.Sets)
+                    if (_activeSets[p].Contains($"{st.Id}#{set.Count}")) sets.Add($"{st.Tag}#{set.Count}");
+            sets.Sort(StringComparer.Ordinal);
+            players.Add(new PlayerBuild(p, CharacterIdAt(p), !_out[p], strains, weapons) { ActiveSets = [.. sets] });
         }
         _slotBuilds[index] = [.. players];
     }
