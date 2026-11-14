@@ -20,7 +20,7 @@ public sealed record LoadResult(ContentSet? Content, ValidationReport Report)
 /// Loads content packs from disk (ADR-0003): <c>manifest.json</c> → each pack's <c>pack.json</c>, registries and
 /// content folders. Never throws for bad content: every problem goes into the <see cref="ValidationReport"/>.
 /// </summary>
-public static class ContentLoader
+public static partial class ContentLoader
 {
     public const int SupportedContentFormat = 1;
     public const int SupportedManifestFormat = 1;
@@ -49,6 +49,7 @@ public static class ContentLoader
         ["mutations"] = "mutation",
         ["strains"] = "strain",
         ["recipes"] = "recipe",
+        ["challenges"] = "challenge",
     };
 
     /// <summary>Stat roles the damage formula can't work without.</summary>
@@ -111,6 +112,9 @@ public static class ContentLoader
         var statPicks = new StatPickPoolDef();
         var shop = new ShopRulesDef();
         var meta = new MetaRulesDef();
+        var unlockTypes = new SortedDictionary<string, (UnlockTypeDef Def, string File)>(StringComparer.Ordinal);
+        var challenges = new SortedDictionary<string, ChallengeDef>(StringComparer.Ordinal);
+        var challengeFiles = new Dictionary<string, string>();
         string statPicksFile = "registries/stat-picks.json";
         var loadedPacks = new List<string>();
 
@@ -248,6 +252,10 @@ public static class ContentLoader
                     }
             }
 
+            string unlockTypesPath = Path.Combine(packDir, "registries", "unlock-types.json");
+            if (File.Exists(unlockTypesPath) && Read<UnlockTypeRegistryDef>(unlockTypesPath, root, report) is UnlockTypeRegistryDef utr)
+                foreach (UnlockTypeDef t in utr.UnlockTypes) unlockTypes[t.Id] = (t, Rel(root, unlockTypesPath)); // later packs replace a row
+
             string waveTypesPath = Path.Combine(packDir, "registries", "wave-types.json");
             if (File.Exists(waveTypesPath))
             {
@@ -313,6 +321,9 @@ public static class ContentLoader
                             break;
                         case "mutation":
                             AddItem(Read<MutationDef>(file, root, report), m => m.Id, m => m.Override, expectedId, rel, mutations, mutationFiles, report);
+                            break;
+                        case "challenge":
+                            AddItem(Read<ChallengeDef>(file, root, report), c => c.Id, c => c.Override, expectedId, rel, challenges, challengeFiles, report);
                             break;
                     }
                 }
@@ -404,6 +415,8 @@ public static class ContentLoader
                 if (!s.StartsWith("strain:", StringComparison.Ordinal) || !tags.Contains(s)) report.Error(characterFiles[c.Id], "strainLean", $"'{s}' is not a strain tag");
         ValidateStatPicks(statPicks, statPicksFile, stats, characters, report);
         ValidateDifficulties(difficultyDefs, combat, compiledWaves, enemies, behaviours, report);
+        Dictionary<string, UnlockDef> unlocks = ValidateUnlocks(new UnlockInputs(unlockTypes, challenges, challengeFiles, characters, characterFiles,
+            weapons, weaponFiles, mutations, mutationFiles, items, itemFiles, recipes, recipeFiles, strains), report);
 
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
@@ -418,6 +431,7 @@ public static class ContentLoader
         set.SetStatPicks(statPicks);
         set.SetShop(shop);
         set.SetMeta(meta);
+        set.SetUnlocks(unlockTypes.Values.Select(t => t.Def), challenges.Values.ToArray(), unlocks);
         set.SetMutations(mutations.Values.ToArray(), mutationEffects);
         set.SetStrains(strains.Values.ToArray(), setEffects);
         set.SetRecipes(recipes.Values.ToArray());

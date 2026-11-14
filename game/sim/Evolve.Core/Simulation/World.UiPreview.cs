@@ -94,7 +94,7 @@ public sealed partial class World
         foreach (RecipeDef r in _content.RecipeList)
         {
             int at = Array.IndexOf(r.Parents, weaponId);
-            if (at < 0) continue;
+            if (at < 0 || !RecipeAvailable(r)) continue; // hints never name a locked partner
             string other = r.Parents[1 - at];
             int owned = -1;
             for (int i = 0; i < _loadout[slot].Count && owned < 0; i++)

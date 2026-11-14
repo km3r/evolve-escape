@@ -1,6 +1,7 @@
 {
   "id": "mutation/reflex-serum",
   "display": "Reflex Serum",
+  "unlock": { "type": "research", "cost": 25 },
   "description": "Aimed weapons attack 12% faster. Auto weapons deal -8% damage.",
   "kind": "serum",
   "strain": "strain:neural",

@@ -178,7 +178,7 @@ public sealed partial class World
     {
         var pool = new List<ItemDef>();
         foreach (ItemDef item in _content.ItemList)
-            if (item.Price > 0 && !(item.Unique && _ownedItems[slot].Contains(item.Id))) pool.Add(item);
+            if (item.Price > 0 && !(item.Unique && _ownedItems[slot].Contains(item.Id)) && IsAvailable(item.Id)) pool.Add(item);
         ref Pcg32 rng = ref Rng.Player(slot);
         var picked = new List<ItemDef>();
         for (int c = 0; c < count && pool.Count > 0; c++)

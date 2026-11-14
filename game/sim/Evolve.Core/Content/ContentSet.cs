@@ -164,6 +164,36 @@ public sealed class ContentSet
 
     internal void SetMeta(MetaRulesDef rules) => Meta = rules;
 
+    private Dictionary<string, UnlockDef> _unlocks = new(StringComparer.Ordinal);
+    private Dictionary<string, UnlockTypeDef> _unlockTypes = new(StringComparer.Ordinal);
+    private ChallengeDef[] _challenges = [];
+
+    internal void SetUnlocks(IEnumerable<UnlockTypeDef> types, ChallengeDef[] challenges, Dictionary<string, UnlockDef> unlocks)
+    {
+        _unlockTypes = types.ToDictionary(t => t.Id, StringComparer.Ordinal);
+        _challenges = challenges;
+        _unlocks = unlocks;
+        _allIds.UnionWith(challenges.Select(c => c.Id));
+    }
+
+    /// <summary>Unlock types (<c>registries/unlock-types.json</c>), by ID.</summary>
+    public IReadOnlyDictionary<string, UnlockTypeDef> UnlockTypes => _unlockTypes;
+
+    /// <summary>Every challenge (<c>challenges/</c>), sorted by ID.</summary>
+    public IReadOnlyList<ChallengeDef> ChallengeList => _challenges;
+
+    public ChallengeDef? Challenge(string id) => Array.Find(_challenges, c => c.Id == id);
+
+    /// <summary>The <c>unlock</c> block of a character, weapon, mutation or item, or null (it starts unlocked).</summary>
+    public UnlockDef? UnlockOf(string id) => _unlocks.GetValueOrDefault(id);
+
+    /// <summary>
+    /// True when the content is available on a fresh profile by its own rule (no block, or a <c>start</c>-type block).
+    /// An exclusive mutation also needs its character (<see cref="Profile.UnlockRules.Available"/>).
+    /// </summary>
+    public bool StartsUnlocked(string id) =>
+        UnlockOf(id) is not UnlockDef u || (_unlockTypes.TryGetValue(u.Type, out UnlockTypeDef? t) && t.StartsUnlocked);
+
     private Dictionary<string, MutationDef> _mutations = [];
     private Dictionary<string, CompiledEffect[]> _mutationEffects = [];
 

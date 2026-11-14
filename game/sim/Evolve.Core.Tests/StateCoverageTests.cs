@@ -141,6 +141,7 @@ public class StateCoverageTests
         "_bossThresholds",
         "_slots",
         "_scaling", // RunScaling: difficulty × player count, resolved once from the setup and content
+        "_available", // the unlock snapshot: WorldSetup.Available as a set (M4 Issue 6)
         "<BruteForceCollisions>k__BackingField",
         "<ExplainHits>k__BackingField",
         // derived from hashed state (arena, wave, flow fields, grid, indexes, runners)

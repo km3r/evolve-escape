@@ -26,6 +26,7 @@ public sealed class SelectScreen
     private readonly SelectState _state;
     private readonly SlotRouter _router;
     private readonly ContentSet _content;
+    private readonly Evolve.Core.Profile.ProfileData _profile;
     private readonly MenuEdges[] _edges = [new(), new(), new(), new()];
     private readonly Dictionary<DeviceId, MenuEdges> _free = new();
     private readonly DeviceId?[] _devices = new DeviceId?[SimConstants.MaxPlayers];
@@ -37,15 +38,17 @@ public sealed class SelectScreen
     private string _toast = "";
     private double _toastUntil, _time;
 
-    public SelectScreen(Node parent, ContentSet content, SlotRouter router)
+    /// <param name="profile">The player profile: locked characters and their unlock conditions (M4 Issue 6); null = start rules only.</param>
+    public SelectScreen(Node parent, ContentSet content, SlotRouter router, Evolve.Core.Profile.ProfileData? profile = null)
     {
         _content = content;
+        _profile = profile ?? new Evolve.Core.Profile.ProfileData();
         _router = router;
         _router.CompactOnLeave = true;
         // Select owns the router's slots while it is open: a slot nobody joined here (a stale join from an earlier screen)
         // would make SlotOf(device) >= 0, so that device could never join.
         if (_router.Phase == RouterPhase.Joining && _router.JoinedCount > 0) _router.EndRun();
-        _state = new SelectState(content);
+        _state = new SelectState(content, Evolve.Core.Profile.UnlockRules.Available(content, _profile).Where(id => content.HasCharacter(id)));
         _layer = new CanvasLayer { Layer = 4 };
         parent.AddChild(_layer);
         _canvas = new UiCanvas(Paint);
@@ -379,6 +382,8 @@ public sealed class SelectScreen
             {
                 Ui.TextMid(c, r.Position, Tile, "?", 54, Ui.Txt2, Ui.Bold, Tile, HorizontalAlignment.Center);
                 Ui.Text(c, new Vector2(r.Position.X, r.End.Y - 30), "RANDOM", 20, Ui.Txt2, Ui.Bold, Tile, HorizontalAlignment.Center);
+                int open = _state.Roster.Count(x => !_state.IsLocked(x));
+                if (open < _state.Roster.Count) Ui.Text(c, new Vector2(r.Position.X, r.End.Y - 52), $"of {open}", 20, Ui.Txt2, null, Tile, HorizontalAlignment.Center); // §20.3
                 continue;
             }
             CharacterDef ch = _state.Roster[i];
@@ -472,11 +477,21 @@ public sealed class SelectScreen
         }
         else if (locked)
         {
-            // 4–5 become the unlock box (M4: conditions and progress come from the profile).
+            // 4–5 become the unlock box (ui-ux §20.3): kind, condition, progress; buying is in the Lab (Q-118, Issue 7).
+            Evolve.Core.Profile.UnlockCondition? u = Evolve.Core.Profile.UnlockRules.Condition(_content, ch!.Id, _profile);
             Ui.Draw(c, Icon.Lock, new Vector2(x0, y + 2), 20, Ui.Txt);
-            Ui.Text(c, new Vector2(x0 + 26, y), "LOCKED", 24, Ui.Txt, Ui.Bold);
-            foreach ((string line, int i) in Ui.Wrap("Unlock condition arrives with M4 unlocks.", 22, r.Size.X - 24, 2).Select((l, i) => (l, i)))
-                Ui.Text(c, new Vector2(x0, y + 30 + i * 26), line, 22, Ui.Txt2);
+            Ui.Text(c, new Vector2(x0 + 26, y), "LOCKED · " + (u?.Kind ?? "NOT AVAILABLE"), 24, Ui.Txt, Ui.Bold, r.Size.X - 50);
+            Ui.Text(c, new Vector2(x0, y + 30), u?.Line ?? "not available in this build", 22, Ui.Txt, null, r.Size.X - 24);
+            if (u is { Progress: >= 0f } pr)
+            {
+                var bar = new Rect2(x0, y + 62, r.Size.X - 24, 8);
+                c.DrawRect(bar, Ui.Rule);
+                c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * pr.Progress, bar.Size.Y)), Ui.Txt2);
+                Ui.Text(c, new Vector2(x0, y + 74), pr.Detail, 20, Ui.Txt2, null, r.Size.X - 24);
+            }
+            else if (u != null)
+                foreach ((string line, int i) in Ui.Wrap(u.Detail, 20, r.Size.X - 24, 2).Select((l, i) => (l, i)))
+                    Ui.Text(c, new Vector2(x0, y + 58 + i * 24), line, 20, Ui.Txt2);
             y += 84;
             foreach ((string line, int i) in Ui.Wrap(ch!.Rule, 22, r.Size.X - 24, 2).Select((l, i) => (l, i)))
                 Ui.Text(c, new Vector2(x0, y + i * 26), line, 22, Ui.Txt2 with { A = 0.6f });
@@ -554,7 +569,14 @@ public sealed class SelectScreen
             }
             p3.Add("Leans: " + (ch.StrainLean.Length == 0 ? "none" : string.Join(", ", ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t))));
             lines.Add(p3);
-            if (_state.IsLocked(ch)) lines.Add(["UNLOCK", "Unlock conditions and", "progress arrive with", "M4 unlocks."]);
+            if (_state.IsLocked(ch))
+            {
+                Evolve.Core.Profile.UnlockCondition? u = Evolve.Core.Profile.UnlockRules.Condition(_content, ch.Id, _profile);
+                var p4 = new List<string> { "UNLOCK", u == null ? "Not available in this build." : $"{u.Kind}: {u.Line}" };
+                if (u != null) p4.AddRange(Ui.Wrap(u.Detail, 20, r.Size.X - 24, 3));
+                p4.Add("Unlocks are bought in the LAB (main menu).");
+                lines.Insert(0, p4); // the Unlock page comes first for a locked subject (§20.3)
+            }
         }
         _page[s] = Math.Clamp(_page[s], 0, lines.Count - 1);
         float y = r.Position.Y + 10;

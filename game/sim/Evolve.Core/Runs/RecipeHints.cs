@@ -12,14 +12,19 @@ namespace Evolve.Core.Runs;
 /// </summary>
 public static class RecipeHints
 {
-    /// <summary>One line per recipe the weapon is a parent of.</summary>
-    public static IReadOnlyList<string> For(ContentSet content, string weaponId, IReadOnlyCollection<string> discovered)
+    /// <summary>
+    /// One line per recipe the weapon is a parent of. <paramref name="available"/> (the run's unlock snapshot,
+    /// <see cref="Simulation.World.IsAvailable"/>): a recipe with a locked parent is left out, so a hint never names a
+    /// locked partner (M4 Issue 6). Null = everything is available.
+    /// </summary>
+    public static IReadOnlyList<string> For(ContentSet content, string weaponId, IReadOnlyCollection<string> discovered, Func<string, bool>? available = null)
     {
         var lines = new List<string>();
         foreach (RecipeDef r in content.RecipeList)
         {
             int i = Array.IndexOf(r.Parents, weaponId);
             if (i < 0) continue;
+            if (available != null && !(available(r.Parents[0]) && available(r.Parents[1]))) continue;
             WeaponDef partner = content.Weapon(r.Parents[1 - i]);
             lines.Add(discovered.Contains(r.Id)
                 ? $"fuses with {partner.Display} → {content.Weapon(r.Result).Display}"

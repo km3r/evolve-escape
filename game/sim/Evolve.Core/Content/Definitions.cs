@@ -55,6 +55,8 @@ public sealed record WeaponDef
 {
     public required string Id { get; init; }
     public required string Display { get; init; }
+    /// <summary>How a profile gets it (meta-unlocks.md §2, M4 Issue 6); null = it starts unlocked. Never on Evolved weapons.</summary>
+    public UnlockDef? Unlock { get; init; }
     /// <summary>False keeps it out of shop stock (test or reward-only weapons).</summary>
     public bool InShop { get; init; } = true;
     /// <summary>
@@ -333,6 +335,8 @@ public sealed record ItemDef
 {
     public required string Id { get; init; }
     public required string Display { get; init; }
+    /// <summary>How a profile gets it (meta-unlocks.md §2, M4 Issue 6); null = it starts unlocked.</summary>
+    public UnlockDef? Unlock { get; init; }
     /// <summary>1 common · 2 uncommon · 3 rare (branch-rewards.md: Bonus item weights, the Special shop's rare stock).</summary>
     public int Rarity { get; init; } = 1;
     public string Description { get; init; } = "";
@@ -389,6 +393,8 @@ public sealed record MutationDef
 {
     public required string Id { get; init; }
     public required string Display { get; init; }
+    /// <summary>How a profile gets it (meta-unlocks.md §2, M4 Issue 6); null = it starts unlocked. An exclusive also needs its character.</summary>
+    public UnlockDef? Unlock { get; init; }
     /// <summary>The card text.</summary>
     public string Description { get; init; } = "";
     public required MutationKind Kind { get; init; }
@@ -463,8 +469,8 @@ public sealed record CharacterDef
     public string? ElementFill { get; init; }
     /// <summary>Strain tags (<c>strain:…</c>) this character's mutation offers lean toward (economy-m2.md §6).</summary>
     public string[] StrainLean { get; init; } = [];
-    /// <summary>False = locked (unlocks arrive in M4); locked characters don't appear in select.</summary>
-    public bool Unlocked { get; init; } = true;
+    /// <summary>How a profile gets it (meta-unlocks.md §2, M4 Issue 6); null = it starts unlocked.</summary>
+    public UnlockDef? Unlock { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -868,6 +874,56 @@ public sealed record DifficultyDef
 public sealed record DifficultyRegistryDef
 {
     public required DifficultyDef[] Difficulties { get; init; }
+    public string? Notes { get; init; }
+}
+
+// ---------------------------------------------------------------- unlocks and challenges (M4 Issue 6)
+
+/// <summary>
+/// An <c>unlock</c> block on a character, base weapon, mutation or item (meta-unlocks.md §2): how a profile gets it.
+/// <see cref="Type"/> names a row of <c>registries/unlock-types.json</c>; the row says which other field it needs.
+/// </summary>
+public sealed record UnlockDef
+{
+    public required string Type { get; init; }
+    /// <summary>Research data it costs (types that need <c>cost</c>).</summary>
+    public int? Cost { get; init; }
+    /// <summary>The challenge that grants it (<c>challenge/…</c>; types that need <c>challenge</c>).</summary>
+    public string? Challenge { get; init; }
+}
+
+/// <summary>A row of <c>registries/unlock-types.json</c>; later packs replace a row by ID.</summary>
+public sealed record UnlockTypeDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>Content with this type is available on a fresh profile (<c>start</c>).</summary>
+    public bool StartsUnlocked { get; init; }
+    /// <summary>Which <see cref="UnlockDef"/> fields the type needs: <c>cost</c>, <c>challenge</c> (others are refused).</summary>
+    public string[] Requires { get; init; } = [];
+    public string? Notes { get; init; }
+}
+
+public sealed record UnlockTypeRegistryDef
+{
+    public required UnlockTypeDef[] UnlockTypes { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>
+/// <c>challenges/&lt;name&gt;.json</c> (meta-unlocks.md §3): a goal that unlocks the content whose <c>unlock.challenge</c>
+/// names it. Its logic is a plug-in (<see cref="Use"/>, with <see cref="Params"/>), evaluated at run end (M4 Issue 8).
+/// </summary>
+public sealed record ChallengeDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The condition as the player reads it.</summary>
+    public string Description { get; init; } = "";
+    /// <summary>The challenge plug-in (M4 Issue 8 registers and checks it).</summary>
+    public string? Use { get; init; }
+    public System.Text.Json.JsonElement Params { get; init; }
+    public bool Override { get; init; }
     public string? Notes { get; init; }
 }
 

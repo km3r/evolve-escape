@@ -288,6 +288,7 @@ public sealed partial class World
         if (setup.PlayerCount < 1 || setup.PlayerCount > SimConstants.MaxPlayers)
             throw new ArgumentOutOfRangeException(nameof(setup), "PlayerCount must be 1-4");
         _scaling = RunScaling.Resolve(content, setup.PlayerCount, setup.Difficulty); // throws on an unknown difficulty
+        InitAvailable();
 
         Rng = new RngStreams(setup.Seed);
         _runner = new EffectRunner(this);

@@ -43,6 +43,8 @@ public sealed record BotRunOptions
     public Action<ulong, int>? BeforeStep { get; init; }
     /// <summary>The team's difficulty (<c>difficulty/…</c>, M4 Issue 4); null = the registry default.</summary>
     public string? Difficulty { get; init; }
+    /// <summary>The run's unlock snapshot (<see cref="WorldSetup.Available"/>); null = everything (M4 Issue 6).</summary>
+    public string[]? Available { get; init; }
 }
 
 /// <summary>One seed's result. <see cref="Error"/> is set when the run crashed.</summary>
@@ -142,6 +144,7 @@ public static class BotRunner
         Arena = o.Arena,
         Seed = seed,
         Difficulty = o.Difficulty,
+        Available = o.Available,
     };
 
     public static BotRunSummary Run(ContentSet content, BotRunOptions o)

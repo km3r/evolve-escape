@@ -604,7 +604,7 @@ public sealed partial class BreakScreen
     {
         if (!w.RevealsRecipes(p)) return Discovered;
         var all = new HashSet<string>(Discovered, StringComparer.Ordinal);
-        foreach (RecipeDef r in w.Content.RecipeList) all.Add(r.Id);
+        foreach (RecipeDef r in w.Content.RecipeList) if (w.RecipeAvailable(r)) all.Add(r.Id); // the Recipe Scanner never reveals a recipe with a locked parent
         return all;
     }
 
@@ -1833,7 +1833,7 @@ public sealed partial class BreakScreen
             // Q-109 fuse-in: buy the card and fuse it straight into the held partner (no free slot needed).
             WeaponSlot held = w.WeaponAt(p, s.CraftB);
             string heldId = w.Content.WeaponList[held.Weapon].Id;
-            RecipeDef? rec = w.Content.RecipeFor(so.Id, heldId);
+            RecipeDef? rec = w.RecipeFor(so.Id, heldId);
             WeaponDef rw = w.Content.Weapon(rec!.Result);
             int lv = w.FusedLevel(so.Tier, held.Tier), fee = w.FusionFee(p);
             lines.Add(new($"→ {Ui.ModeWord(rw.Tags)} · {rw.Display.ToUpperInvariant()} · E{lv}", fs + 2, tx, Bold: true, Icon: Ui.ModeIcon(rw.Tags)));

@@ -97,6 +97,7 @@ public sealed partial class World
         foreach (MutationDef m in _content.MutationList)
         {
             if (m.Exclusive != null && m.Exclusive != character?.Id) continue;
+            if (!IsAvailable(m.Id)) continue; // the unlock snapshot (an exclusive follows its character)
             if (IsDeadOffer(slot, m)) continue;
             float w = m.Weight;
             if (character != null && Array.IndexOf(character.StrainLean, m.Strain) >= 0) w *= rules.LeanMultiplier;

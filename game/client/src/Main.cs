@@ -455,9 +455,23 @@ public partial class Main : Node3D
         return pressed;
     }
 
-    private DebugResult RunConsole(string line) => _session != null
-        ? _session.Console(line)
-        : new DebugResult(false, "the console needs a play session (join, or --demo); replays and the crowd scene have none");
+    private DebugResult RunConsole(string line)
+    {
+        // Profile lines (research add, unlock, lock; meta-unlocks.md §4): they change the profile, not the sim, so they
+        // aren't in the replay; they apply from the next run and mark this one as a debug run.
+        if (Evolve.Core.Profile.ProfileConsole.Execute(_content, _profile, line) is var (ok, next, output))
+        {
+            if (!ok) return new DebugResult(false, output);
+            if (_profileReadOnly) return new DebugResult(false, "the profile is read-only (a newer version's save)");
+            _profile = next;
+            _session?.MarkTainted();
+            SaveProfile();
+            return new DebugResult(true, output);
+        }
+        if (_session == null) return new DebugResult(false, "the console needs a play session (join, or --demo); replays and the crowd scene have none");
+        DebugResult result = _session.Console(line);
+        return line.Trim() == "help" && result.Ok ? result with { Output = result.Output + "\nprofile (not recorded in replays):\n" + Evolve.Core.Profile.ProfileConsole.Usage } : result;
+    }
 
     /// <summary>Bench mode (M0 Issue 13): the crowd scene with bots in every slot, recorded after a warm-up.</summary>
     private void StartBench(string[] args)
@@ -503,7 +517,7 @@ public partial class Main : Node3D
         if (_select == null)
         {
             _input.ManualJoin = true;
-            _select = new Ui.SelectScreen(this, _content, _input.Router);
+            _select = new Ui.SelectScreen(this, _content, _input.Router, _profile);
             if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // defaults to the last used (§20.2)
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
             for (int i = 0; i < _fakePads; i++) _select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
@@ -551,6 +565,8 @@ public partial class Main : Node3D
             PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
             Difficulty = _difficulty, // the team's pick (select's run setup); null = the default
+            // M4 Issue 6: the profile's unlock snapshot, fixed for the run and recorded in the replay.
+            Available = Evolve.Core.Profile.UnlockRules.Available(_content, _profile),
         };
         // Joined play: the Biome 1 run (M3) unless --run, --wave or --arena picks a scene. Demo stays the fixed crawler ring
         // unless --wave or --arena is given.
@@ -593,7 +609,7 @@ public partial class Main : Node3D
         EndSession();
         _mode = Mode.Joining;
         _input.ManualJoin = true;
-        _select = new Ui.SelectScreen(this, _content, _input.Router) { Banner = ScenarioBanner }; // same team keeps the scenario
+        _select = new Ui.SelectScreen(this, _content, _input.Router, _profile) { Banner = ScenarioBanner }; // same team keeps the scenario
         if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // and the difficulty (last used)
         if (!sameTeam) return;
         for (int i = 0; i < devices.Count; i++)

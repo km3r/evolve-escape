@@ -21,13 +21,13 @@ public sealed class SelectState
     private readonly Random _rng;
     private readonly HashSet<string> _unlocked;
 
-    /// <param name="unlocked">Characters the profile has unlocked; null = the content's own <c>unlocked</c> flags.</param>
+    /// <param name="unlocked">Characters the profile can play (<see cref="Profile.UnlockRules.Available(ContentSet, IEnumerable{string})"/>); null = those that start unlocked.</param>
     /// <param name="launchSeconds">Countdown from "all ready" to the run (ui-ux §6.1: 2–4 s, proposal 3).</param>
     public SelectState(ContentSet content, IEnumerable<string>? unlocked = null, float launchSeconds = 3f, int seed = 1)
     {
         Roster = content.CharacterList;
         if (Roster.Count == 0) throw new InvalidOperationException("no characters in content");
-        _unlocked = new HashSet<string>(unlocked ?? Roster.Where(c => c.Unlocked).Select(c => c.Id), StringComparer.Ordinal);
+        _unlocked = new HashSet<string>(unlocked ?? Roster.Where(c => content.StartsUnlocked(c.Id)).Select(c => c.Id), StringComparer.Ordinal);
         if (!Roster.Any(c => _unlocked.Contains(c.Id))) throw new InvalidOperationException("no unlocked characters");
         LaunchSeconds = launchSeconds;
         _rng = new Random(seed);

@@ -18,7 +18,7 @@ public sealed class CharacterSelect
     public CharacterSelect(ContentSet content, int players)
     {
         if (players is < 1 or > SimConstants.MaxPlayers) throw new ArgumentOutOfRangeException(nameof(players));
-        Choices = content.CharacterList.Where(c => c.Unlocked).ToArray();
+        Choices = content.CharacterList.Where(c => content.StartsUnlocked(c.Id)).ToArray();
         if (Choices.Count == 0) throw new InvalidOperationException("no unlocked characters in content");
         Players = players;
     }

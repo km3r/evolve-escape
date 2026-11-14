@@ -50,6 +50,14 @@ public sealed record WorldSetup
     /// the world resolves it once into <see cref="RunScaling"/>.
     /// </summary>
     public string? Difficulty { get; init; }
+
+    /// <summary>
+    /// The IDs this run may offer (M4 Issue 6, meta-unlocks.md §2): a snapshot of the profile's available characters,
+    /// weapons, mutations and items, built once at run start (<see cref="Profile.UnlockRules.Available(Content.ContentSet, System.Collections.Generic.IEnumerable{string})"/>)
+    /// and recorded in the replay, so a replay never reads the live profile. Null = everything (old replays, the
+    /// golden scenario, the runner by default). Shops, picks, item picks, branch rewards and recipes read only this.
+    /// </summary>
+    public string[]? Available { get; init; }
 }
 
 public sealed record EnemySpawn(string Enemy, float X, float Y);

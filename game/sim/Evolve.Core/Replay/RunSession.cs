@@ -83,6 +83,9 @@ public sealed class RunSession
     /// <summary>A debug console line ran in this session (god, give, set …): the run doesn't count for the profile.</summary>
     public bool Tainted { get; private set; }
 
+    /// <summary>A debug line outside the sim ran (a profile command such as <c>unlock</c>): the run doesn't count either.</summary>
+    public void MarkTainted() => Tainted = true;
+
     /// <summary>The run's result for the profile, with the session's debug flag (M4 Issue 3).</summary>
     public Profile.RunResult BuildRunResult() => World.BuildRunResult() with { Tainted = Tainted };
 

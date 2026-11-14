@@ -178,7 +178,7 @@ public class CharacterSelectTests
     public void Select_ListsUnlocked_WrapsAndStartsWhenAllReady()
     {
         var s = new CharacterSelect(TestContent.Base, 2);
-        Assert.All(s.Choices, c => Assert.True(c.Unlocked));
+        Assert.All(s.Choices, c => Assert.True(TestContent.Base.StartsUnlocked(c.Id)));
         Assert.Contains(s.Choices, c => c.Id == "character/bulwark");
         s.Move(0, -1); // wraps to the last
         Assert.Equal(s.Choices[^1].Id, s.Current(0).Id);
@@ -200,7 +200,8 @@ public class CharacterSelectTests
         {
             ["weapons/w.json"] = TempContent.Weapon("w"),
             ["characters/new-kid.json"] = "{\"id\":\"character/new-kid\",\"display\":\"New Kid\",\"role\":\"support\",\"rule\":\"Brand new.\",\"startingWeapons\":[\"weapon/w\"]}",
-            ["characters/locked.json"] = "{\"id\":\"character/locked\",\"display\":\"Locked\",\"role\":\"any\",\"startingWeapons\":[\"weapon/w\"],\"unlocked\":false}",
+            ["characters/locked.json"] = "{\"id\":\"character/locked\",\"display\":\"Locked\",\"role\":\"any\",\"startingWeapons\":[\"weapon/w\"],\"unlock\":{\"type\":\"research\",\"cost\":80}}",
+            ["registries/unlock-types.json"] = File.ReadAllText(Path.Combine(TestContent.ContentRoot, "base", "registries", "unlock-types.json")),
         });
         LoadResult r = c.Load();
         Assert.True(r.Ok, r.Report.ToString());

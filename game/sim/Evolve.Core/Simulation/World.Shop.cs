@@ -160,10 +160,10 @@ public sealed partial class World
             if (oddsWave >= t.FromWave) odds = t.Weights;
         var items = new List<ItemDef>();
         foreach (ItemDef item in _content.ItemList)
-            if (item.Price > 0 && !(item.Unique && _ownedItems[slot].Contains(item.Id))) items.Add(item); // unique items: offered once
+            if (item.Price > 0 && !(item.Unique && _ownedItems[slot].Contains(item.Id)) && IsAvailable(item.Id)) items.Add(item); // unique items: offered once
         var weapons = new List<WeaponDef>();
         foreach (WeaponDef wd in _content.WeaponList)
-            if (wd.InShop && !IsEvolved(_content.WeaponIndex(wd.Id)) && WhyCannotHold(slot, wd.Id) == null) weapons.Add(wd); // banned families aren't rolled (economy-m2.md §2)
+            if (wd.InShop && !IsEvolved(_content.WeaponIndex(wd.Id)) && WhyCannotHold(slot, wd.Id) == null && IsAvailable(wd.Id)) weapons.Add(wd); // banned families aren't rolled (economy-m2.md §2)
 
         // No duplicate cards in one shop (locked cards count): what's already on offer leaves the pools.
         for (int i = 0; i < OfferCount; i++)
@@ -243,7 +243,7 @@ public sealed partial class World
             foreach (RecipeDef r in _content.RecipeList)
             {
                 int i = Array.IndexOf(r.Parents, held);
-                if (i < 0) continue;
+                if (i < 0 || !RecipeAvailable(r)) continue; // a recipe with a locked parent doesn't exist this run
                 string other = r.Parents[1 - i];
                 if (_content.Weapon(other).InShop && WhyCannotHold(slot, other) == null && !partners.Contains(other)) partners.Add(other);
             }

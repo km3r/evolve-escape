@@ -16,7 +16,7 @@ public sealed partial class World
     public RecipeDef? RecipeFor(int slot, int a, int b)
     {
         if (a == b || a < 0 || b < 0 || a >= _loadout[slot].Count || b >= _loadout[slot].Count) return null;
-        return _content.RecipeFor(_content.WeaponList[_loadout[slot][a].Weapon].Id, _content.WeaponList[_loadout[slot][b].Weapon].Id);
+        return RecipeFor(_content.WeaponList[_loadout[slot][a].Weapon].Id, _content.WeaponList[_loadout[slot][b].Weapon].Id);
     }
 
     /// <summary>The fusion fee now, after the player's discounts (floored at a share of the full fee).</summary>
@@ -66,7 +66,7 @@ public sealed partial class World
         {
             WeaponSlot h = _loadout[slot][i];
             if (IsEvolved(h.Weapon) || h.Tier < gate) continue;
-            if (_content.RecipeFor(o.Id, _content.WeaponList[h.Weapon].Id) is RecipeDef r && WhyCannotHold(slot, r.Result) == null) return i;
+            if (RecipeFor(o.Id, _content.WeaponList[h.Weapon].Id) is RecipeDef r && WhyCannotHold(slot, r.Result) == null) return i;
         }
         return -1;
     }
@@ -140,7 +140,7 @@ public sealed partial class World
         if (held < 0 || held >= _loadout[slot].Count) return ActionResult.Fail("no weapon there");
         WeaponSlot h = _loadout[slot][held];
         if (IsEvolved(h.Weapon)) return ActionResult.Fail("Evolved weapons never fuse again");
-        if (_content.RecipeFor(o.Id, _content.WeaponList[h.Weapon].Id) is not RecipeDef recipe) return ActionResult.Fail("these two don't fuse");
+        if (RecipeFor(o.Id, _content.WeaponList[h.Weapon].Id) is not RecipeDef recipe) return ActionResult.Fail("these two don't fuse");
         int gate = ShopRules.FusionMinTier;
         if (o.Tier < gate || h.Tier < gate) return ActionResult.Fail($"both weapons must be tier {gate}+");
         if (WhyCannotHold(slot, recipe.Result) is string why) return ActionResult.Fail(why);

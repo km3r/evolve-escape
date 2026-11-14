@@ -1,6 +1,7 @@
 {
   "id": "mutation/hypothermic-serum",
   "display": "Hypothermic Serum",
+  "unlock": { "type": "challenge", "challenge": "challenge/cold-storage" },
   "description": "Cryo weapons deal +15% damage. -4% move speed.",
   "kind": "serum",
   "strain": "strain:cryo",
