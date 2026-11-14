@@ -87,14 +87,14 @@ public class DifficultyTests
     {
         RunScaling easy = Scaling("Easy"), hard = Scaling("Hard"), normal = Scaling("Normal");
         Assert.Equal(0.7f, easy.Budget([1f, 1.6f, 2.1f, 2.6f]), 4);
-        Assert.Equal(2.08f, Scaling("Hard", 2).Budget([1f, 1.6f, 2.1f, 2.6f]), 4); // stacking table: 1.6 × 1.3
+        Assert.Equal(1.92f, Scaling("Hard", 2).Budget([1f, 1.6f, 2.1f, 2.6f]), 4); // stacking table: 1.6 × 1.2 (balance pass 2026-11-14)
         Assert.Equal(14, easy.BudgetCount(20)); // Purge quota and minAlive: rounded, min 1
         Assert.Equal(1, easy.BudgetCount(1));
         Assert.Equal(0, easy.BudgetCount(0)); // no escorts stays none
-        Assert.Equal(3, hard.BudgetCount(2));
+        Assert.Equal(6, hard.BudgetCount(5)); // 5 × 1.2
         Assert.Equal(8.5f, easy.EnemyDamage(10f), 4);
         Assert.Equal(12f, hard.EnemyDamage(10f), 4);
-        Assert.Equal(1.1f, hard.EnemyHp(1f), 4);
+        Assert.Equal(1f, hard.EnemyHp(1f), 4); // Hard enemyHpMultiplier 1.0 since the 2026-11-14 balance pass
         Assert.Equal(0.06f, hard.EliteChance(0.04f, [1f, 1f, 1f, 1f]), 4);
         Assert.Equal(0.03f, easy.EliteChance(0.04f, [1f, 1f, 1f, 1f]), 4);
         Assert.Equal(0.25f, hard.EliteChance(0.2f, [1f, 1f, 1f, 1f]), 4); // clamps at 0.25
@@ -107,10 +107,10 @@ public class DifficultyTests
         Assert.Equal([3, 5, 5, 6], new[] { 2, 3, 3, 4 }.Select(easy.HealMaxPerWave)); // rounded up
         Assert.Equal(0.018f, easy.HealChance(0.012f), 5);
         Assert.Equal(1.44f, Scaling("Easy", 2).BossHp([1f, 1.8f, 2.6f, 3.3f]), 4);
-        Assert.Equal(4.29f, Scaling("Hard", 4).BossHp([1f, 1.8f, 2.6f, 3.3f]), 4);
+        Assert.Equal(4.95f, Scaling("Hard", 4).BossHp([1f, 1.8f, 2.6f, 3.3f]), 4); // 3.3 × 1.5
         Assert.Equal(320f, easy.ObjectiveHp(400f), 3);
         Assert.Equal(1.43f, easy.XpPerKill([1f, 0.63f, 0.48f, 0.38f]), 4);
-        Assert.Equal(0.77f * 1.54f, Scaling("Hard", 4).CurrencyPerKill([1f, 1.25f, 1.43f, 1.54f]), 4);
+        Assert.Equal(0.83f * 1.54f, Scaling("Hard", 4).CurrencyPerKill([1f, 1.25f, 1.43f, 1.54f]), 4);
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public class DifficultyTests
 
     [Theory]
     [InlineData("Easy", 0.8f)]
-    [InlineData("Hard", 1.3f)]
+    [InlineData("Hard", 1.5f)]
     public void BossHp_ScalesWithTheDifficulty_OnTopOfThePlayerCount(string difficulty, float mult)
     {
         float BossMax(string d, int players)
@@ -213,7 +213,11 @@ public class DifficultyTests
     [Fact]
     public void SpawnedEnemies_GetTheEnemyHpMultiplier()
     {
-        World w = Scene("Hard", 1, "wave/cellblock-survive");
+        // Hard has enemyHpMultiplier 1.0 since the 2026-11-14 balance pass, so an add-on mode carries a non-neutral value.
+        using var temp = WithAddon(Difficulty("difficulty/spongy", "Spongy", 40, "\"enemyHpMultiplier\": 1.1"));
+        LoadResult r = temp.Load();
+        Assert.True(r.Ok, r.Report.ToString());
+        var w = new World(r.Content!, new WorldSetup { PlayerCount = 1, Seed = 5, Wave = "wave/cellblock-survive", Difficulty = "difficulty/spongy", PlayerWeapons = ["weapon/security-smg"] });
         w.SetGodMode(0, true);
         TestSteps.Until(w, () => w.Enemies.Length > 0, 1200, "the wave spawns");
         WaveBudgetDef b = C.Wave("wave/cellblock-survive").Def.Spawns.Budget!;
