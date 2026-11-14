@@ -10,7 +10,7 @@ Each milestone ends with a build you play (HITL), `/playtest-debrief`, and `/bal
 | M1 Combat feel | solo | **In progress** (Issues 2–24 done; 25 playtest played 2026-11-04, debrief in `docs/playtests/2026-11-04-m1-debrief.md`; Issue 1 specs Proposed) | `issues/m1-combat-feel.md` (25 issues) |
 | M2 Build-craft | solo | **Done** 2026-11-06 (Issues 1–16, 18, 19; the Issue 17 playtest is folded into the M3 playtest, user 2026-11-06) | `issues/m2-build-craft.md` (19 issues) |
 | M3 Run structure | solo | **In progress** (issues written 2026-11-06) | `issues/m3-run-structure.md` (18 issues) |
-| M4 Meta + difficulty | solo | Outline | — |
+| M4 Meta + difficulty | solo | **In progress** (issues written 2026-11-13) | `issues/m4-meta-difficulty.md` (11 issues) |
 | M5 Co-op | 1–4 | Outline | — |
 | M6 Art + polish | 1–4 | Outline | — |
 
