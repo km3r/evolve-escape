@@ -106,9 +106,11 @@ public static class ProfileStore
         int onDisk = FileVersion(full);
         if (onDisk > ProfileData.CurrentVersion)
         {
+            // Show what this build can read of it (fields it knows; unknown ones are ignored), read-only.
+            ProfileData shown = ReadNewer(full) ?? new ProfileData();
             notices.Add($"Your profile was saved by a newer version of the game (profile version {onDisk}). It has been left untouched: "
-                        + "this session uses a fresh profile and saves nothing.");
-            return new ProfileLoadResult(new ProfileData(), [], notices, ReadOnly: true);
+                        + "this session shows it read-only and saves nothing.");
+            return new ProfileLoadResult(shown, [], notices, ReadOnly: true);
         }
 
         ProfileData? profile = TryRead(full, out string? error);
@@ -147,6 +149,18 @@ public static class ProfileStore
         catch (Exception ex) when (ex is JsonException or FormatException or InvalidOperationException)
         {
             return 0;
+        }
+    }
+
+    private static ProfileData? ReadNewer(string path)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<ProfileData>(File.ReadAllText(path), Json);
+        }
+        catch (Exception ex) when (ex is JsonException or FormatException or InvalidOperationException or NotSupportedException)
+        {
+            return null; // a shape this build can't read: defaults
         }
     }
 

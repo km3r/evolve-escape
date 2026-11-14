@@ -84,7 +84,7 @@ public class ProfileV2Tests
         string path = WriteRaw(newer);
         ProfileLoadResult r = ProfileStore.Load(path, TestContent.Base);
         Assert.True(r.ReadOnly);
-        Assert.Equal(0, r.Profile.ResearchData); // defaults this session
+        Assert.Equal(500, r.Profile.ResearchData); // shown read-only (what this build can read of it)
         Assert.Contains(r.Notices, n => n.Contains("newer version"));
 
         Assert.False(ProfileStore.Save(path, r.Profile with { ResearchData = 1 }));
