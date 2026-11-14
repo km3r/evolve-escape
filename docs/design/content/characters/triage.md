@@ -1,6 +1,6 @@
 # Character: Triage
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-14
+Status: Approved (user, 2026-11-14) · Owner: systems-designer · Last updated: 2026-11-14
 
 ## Pitch
 A field-medicine trial subject whose skin vents a regenerative mist: weaker alone, but whoever stands near Triage keeps fighting.

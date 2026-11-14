@@ -1,6 +1,6 @@
 # Character: Sightline
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-14
+Status: Approved (user, 2026-11-14) · Owner: systems-designer · Last updated: 2026-11-14
 
 ## Pitch
 A targeting-implant trial: one eye replaced by a rangefinder. Shots you aim yourself hit hard and crit often; weapons that fire on their own are an afterthought.

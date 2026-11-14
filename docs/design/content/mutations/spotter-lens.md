@@ -1,6 +1,6 @@
 # Mutation: Spotter Lens
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-14
+Status: Approved (user, 2026-11-14) · Owner: systems-designer · Last updated: 2026-11-14
 
 | Field | Value |
 |---|---|

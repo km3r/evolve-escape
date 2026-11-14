@@ -342,3 +342,33 @@ An exported build and a playtest guide; the user plays fresh-profile to first un
 ### User stories addressed
 
 - User stories 31–36
+
+---
+
+## Issue 12: Triage and Sightline (the character unlock goals, Q-114)
+
+**Type**: AFK
+**Blocked by**: Issues 6, 8 (Sightline's challenge)
+
+### Parent PRD
+
+`docs/plan/first-playable-prd.md`
+
+### What to build
+
+The two new characters approved on 2026-11-14 (`docs/design/content/characters/triage.md`, `sightline.md`; exclusive mutations `content/mutations/stim-injectors.md`, `spotter-lens.md`; rows in `interactions.md` §13) as data, plus the small engine pieces they need: an `aura` field on characters (ally regen, self vs ally stacking per G15), `maxActive` on apply-status (Spotter Lens marks), and a hand-aimed flag stored on the shot at fire time (G16; Dead eye and Spotter Lens read it). Triage unlocks by research (80), Sightline by the Steady Hand challenge (`challenge/boss-kill-with-build`). Select, HUD and results show them like the other characters.
+
+### How to verify
+
+- **Automated**: rule tests for each character's rule and exclusive mutation at 1–4P (aura overlap, out and returning players, in-flight shots after the stick goes idle); the challenge completes from a `RunResult` and unlocks Sightline; bot sweeps with each character finish with no exceptions.
+- **Manual**: unlock both from a fresh profile and play a run with each.
+
+### Acceptance criteria
+
+- [ ] Given a fresh profile, then Triage and Sightline are locked and every other character is playable.
+- [ ] Given two Triages, then regen follows the G15 rule and never passes the cap.
+- [ ] Given a shot fired while hand-aiming, when the stick goes idle before it lands, then it still counts as hand-aimed.
+
+### User stories addressed
+
+- User story 33: characters to unlock
