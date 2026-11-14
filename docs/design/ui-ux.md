@@ -1931,3 +1931,8 @@ Steps **100 / 115 / 130%** (Q-117, recommended; §1 and §8 say 100/125/150). Ev
 - Aligned with `content/meta/meta-unlocks.md` and `difficulty.md` Base modes (both Proposed the same day): Cold Storage, Overclocked 100, research formula terms, `display`/`description`/`order`.
 - Findings: P1 blue and P4 violet are the same colour under deuteranopia and protanopia and in greyscale; P2 amber vs P3 mint is weak in deuteranopia. The Overclocked heat gauge blinks at 8 Hz today (above the 3 Hz flash guideline). User questions Q-116 (palette lightness ladder), Q-117 (text steps 100/115/130), Q-118 (buy only in the Lab).
 - Pointers added to §6.4, §8, §15.2, §18.5 and Open/TBD; no approved text otherwise changed.
+
+### 2026-11-14 qa-lead (M4 QA plan, `docs/qa/test-plans/m4-meta-difficulty.md`)
+- **G01** §20.4/§20.5 show the player's own total on a read-only (newer) profile, but Issue 3 and the in-build loader give a fresh default profile. Align once systems/tech settle it; also say what happens to settings changed in a read-only session (proposal: apply live, not saved, one notice).
+- **G10** The Lab has no "save failed" state (results has one). Proposal: nothing is spent, toast "Couldn't save · nothing spent"; plus an "already unlocked" refusal for two devices confirming the same card.
+- **G14** Issue 9 ACs need an oracle: route every flash through one call the self-test logs (area, peak, Hz), and a `Ui.Text` fit probe that reports overflow per screen × 1–4P × text step.

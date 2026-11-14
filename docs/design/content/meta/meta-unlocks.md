@@ -208,3 +208,16 @@ Code M (profile v2, Apply, unlock snapshot, one challenge plug-in, Lab) · UI M 
 - Follow-up (systems, after approval): point the "Unlock condition" rows in `overclocked.md` and `cryo-failure.md` here.
 
 ## Review notes
+
+### 2026-11-14 qa-lead (M4 QA plan, `docs/qa/test-plans/m4-meta-difficulty.md`)
+Spec gaps (proposals in the plan; none needs a new user question):
+- **G01** Newer-version save: Issue 3 and the in-build loader use a fresh default profile (read-only); ui-ux §20.4/§20.5 show the player's own total. Proposal: best-effort read of known v2 fields, read-only; defaults only if unreadable; settings apply live, unsaved, one notice.
+- **G02** Rounding: `round_half_up(raw × m)` in `double` misses half cases (Easy 0.70 × 45 = 31.4999… → 31, not 32). Proposal: fixed-point multipliers (‰ int), `earned = (raw × m‰ + 500) / 1000`.
+- **G03** The flat floor can out-earn play: on Easy, "clear W1, die in W2" (~10 per 2–3 min with menus) is about the clear rate (~4/min); a practice mode (×0) still pays 10 on a loss and 0 on a clear. Proposal: check the floor/min guard per mode with menu time (Issue 10); options `floorMinSlotsEnded` 2 or floor × multiplier.
+- **G04** "Never revoke" hole: `start` content isn't stored, so an update that adds an `unlock` block to it takes it away. Proposal: release-diff lint + migration grant.
+- **G05** Snapshot default: absent `Available` = everything (golden, pre-M4 replays, runner default); runner `--unlocks all|fresh|<file>`.
+- **G09** Cold Storage: call the same sim query that grants the set bonus, not raw `strainCounts`, so the text and the check can't drift.
+- **G10** `ProfileRules.Unlock` reasons: add already unlocked, unknown/dormant, `start`, save failed. Atomic = new profile → save → swap; on failure nothing is spent.
+- **G11** Taint: a `taints` flag on every console command (default true; read-only commands false) instead of a give/god/set list.
+- **G12** State that a crash or Alt-F4 mid-run applies nothing, and that results saves before the count-up.
+- **G13** Pool lint: run the ≥ 3 implants/serums rule for every character against "fresh + that character", not only `start` characters.

@@ -369,3 +369,10 @@ Boss **structure** changes, Proposed in `content/bosses/warden-unit.md` and `loc
 - Telegraph rule extended to boss attacks and objective warnings (60 f floor; warnings start earlier, events don't move). Co-op stacking: multiply, clamps last, revives add. A "not difficulty-dependent" list (pillar 1), loader lint, and acceptance bands per mode with anchors `novice` / `human-normal` v1 / `skilled` (Hard anchor changed from `perfect` to `skilled`, the profile with perfect aim and reliable dodges).
 - New user questions: **Q-112** (how Hard punishes beyond +30% enemies: damage vs heal drops) and **Q-113** (per-wave income flat across difficulties). Values in the table follow the recommendations.
 - Needs: tech-architect (`RunScaling`, registry), systems-designer (meta spec reads `researchMultiplier`), ui-ux-designer (select shows `display` + `description`), balance-analyst (Issue 10 sweeps).
+
+### 2026-11-14 qa-lead (M4 QA plan, `docs/qa/test-plans/m4-meta-difficulty.md`)
+- **G02** `researchMultiplier` values with no exact binary form round wrong in `double` (0.70 × 45 → 31). Hold multipliers as fixed-point.
+- **G03** Your research ordering check ("expected research per run ≥ the mode below") should also compare **research per minute** against a floor-farming policy (clear W1, wipe in W2) per mode, with menu time; a ×0 practice mode still earns the flat floor on a loss.
+- **G06** Replays store the difficulty ID only; Issue 10 retunes values in data, so older replays desync silently. Ask tech-architect for a content hash (or resolved `RunScaling`) in the header with a verifier warning.
+- **G07** `eliteSpeedMultiplier` is written as × `moveSpeed`; `interactions.md` §5 puts difficulty speed mods in the additive move-speed pool with chill. Pick one (recommend the pool). The other knobs need interaction rows (enemy damage × before DR and the vulnerability pool; projectiles that change owner; telegraph × vs stun/freeze interrupts).
+- **G08** Objective warnings that start earlier: define what happens when the scaled warning would start before the wave start or the previous step's event (proposal: clamp the start; the lint warns).
