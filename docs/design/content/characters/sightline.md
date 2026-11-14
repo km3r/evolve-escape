@@ -12,8 +12,8 @@ A targeting-implant trial: one eye replaced by a rangefinder. Shots you aim your
 | Playstyle push | **aimed-focused**: hand-aim everything, let teammates cover the flanks |
 | Tags favored | `mode:aimed`, crit; offers lean ×2 to `strain:neural` (proposal) |
 | Difficulty to play | hard (needs the right stick all the time) |
-| Unlock condition | **challenge `challenge/steady-hand`**: "Defeat the Warden Unit while you have the Neural 2-set bonus" (`meta-unlocks.md` §3, Q-114) |
-| Mechanic plug-in | none: three stat modifiers with existing `filter` and `when: aimed` fields |
+| Unlock condition | **challenge `challenge/steady-hand`**: "Defeat the Warden Unit while a player has the Neural 2-set bonus" (`meta-unlocks.md` §3, Q-114) |
+| Mechanic plug-in | none: three stat modifiers with existing `filter` and `when: aimed` fields (`aimed: false` is the one new condition value) |
 
 ## Starting kit
 | Item | Value (ranges for balance-analyst) |
@@ -21,19 +21,22 @@ A targeting-implant trial: one eye replaced by a rangefinder. Shots you aim your
 | Starting weapon | **Railgun** (aimed, firearm, beam, pierce) `(proposal)`: the precision fantasy. TBD (combat-designer): W1 solo vs swarms with one slow aimed weapon; fallback Cryo Grenade (aimed area) |
 | Hand-aimed damage | **+20% to +35%** (proposal +25%): `stat/damage` increased, filter `mode:aimed`, `when: aimed` |
 | Hand-aimed crit | **+5% to +15%** (proposal +10%): `stat/crit-chance` flat, same filter and `when` |
-| Auto damage | **−20% to −35%** (proposal −25%): `stat/damage` increased, filter `mode:auto` |
+| Auto damage | **−20% to −25%** (proposal −25%; −20% if solo Normal clear rate is below the band): `stat/damage` increased, filter `mode:auto`, **`when: { aimed: false }`** |
 | Other stats | base · 4 weapon slots · no restrictions |
 
 ## Unique rules
-1. **Steady hand.** Hits you aim **by hand** (aiming, grace or focus; `when: aimed`) get the damage and crit bonus. An aimed weapon's **idle fallback** gets neither (it isn't hand-aimed), so letting go of the stick costs twice.
-2. **Tunnel vision.** Your `mode:auto` weapons deal less damage, including their summons and deployables (the filter reads the source's tags, §5.6).
-3. **Hybrids** (`mode:hybrid`) count at half for both (§5.3): hand-aimed hits +12.5%, the auto part −12.5%.
+1. **Dead eye** (renamed from "Steady hand", G20). Hits you aim **by hand** get the damage and crit bonus. An aimed weapon's **idle fallback** gets neither, so letting go of the stick costs twice: ≈ −65% for Sightline (Baseline ≈ −55%).
+   - **"By hand" is the hit's origin flag (G16, `interactions.md` §13.2):** set when the shot fires (stick past deadzone, 12 f grace, RT focus; mouse while fire is held). Projectiles in flight, lobs, and the zones, pools and deployables they leave carry it, so a hand-thrown grenade landing after grace still counts, and a fallback shot never does.
+2. **Tunnel vision.** Your `mode:auto` weapons deal less damage, including their summons and deployables (the filter reads the source's tags, §5.6). The malus never applies to a hand-aimed hit.
+3. **Hybrids** (`mode:hybrid`, half strength §5.3; G17): a **hand-aimed** hit gets +12.5% and no malus; a fallback or auto-part hit gets −12.5% and no bonus. So a hand-aimed Coilgun nets +12.5%, not 0.
+4. Crit chance past 100% is wasted (the card shows the cap).
 
 ## Growth
 - Neural fits exactly: Neural 2 (+15% hand-aimed), Focus Serum (+8% crit hand-aimed), Hydra Gland (aimed projectiles), Neural 3 (reactions from aimed triggers).
 - Crit picks weighted up (proposal).
 - **Exclusive implant: Spotter Lens** (Head, `strain:neural`): hand-aimed crits mark the target, `content/mutations/spotter-lens.md`. Competes for Head with Targeting Eye and Synapse Relay (a real choice).
-- Recipes: Railgun → Coilgun (hybrid: half bonus, half malus).
+- Recipes: Railgun → Coilgun (hybrid: rule 3).
+- Hydra Gland never applies to the Railgun (a beam).
 
 ## Co-op role
 | Players | Notes |
@@ -50,17 +53,20 @@ Camera: none. Long-range aim doesn't move the camera; the hard wall applies.
 
 ## Worst combo
 **Boss burst (4P):** Sightline with Railgun, Focus Serum ×3, Neural 2/3, Spotter Lens, plus an ally's Flare marks and Cryo-line 3 Brittle on the boss. Limits:
-- All damage bonuses sit in the additive step-3 pool; crit chance clamps at 100%.
+- All damage bonuses sit in the additive step-3 pool; crit chance clamps at 100% (excess wasted); Spotter Lens adds +0.35 crit multiplier on hand-aimed hits (additive to the 1.5 base).
 - Marks are an instance debuff: strongest only; mark + Brittle sum into the vulnerability pool capped at **+60%** (§5.5).
 - Railgun pierce: each enemy is its own root hit with its coefficient; Spotter Lens holds **one** mark at a time.
 
-**All-aimed loadout** (4 aimed weapons, no autos): intended. The cost is the idle fallback (≈ −55%) whenever the stick rests.
+**All-aimed loadout** (4 aimed weapons, no autos): intended. The cost is the idle fallback (≈ −65% for Sightline) whenever the stick rests.
 
 ## Open / TBD
 - TBD (combat-designer): Railgun as starter (above).
-- TBD (balance-analyst): the three modifier values; the solo viability metric; crit excess past 100% (§5.1 TBD).
+- TBD (balance-analyst): solo Normal clear rate vs Baseline (±10 points) per skill tier; hand-aim share (expect ≥ 50%).
+- TBD (tech-architect): the hit origin flag replaces the owner's live aim state for `when: aimed` (G16); `when: { aimed: false }`.
 
 ## Review notes
+
+**Revision 2026-11-14 (balance + QA notes), systems-designer:** balance pass kept (+25%, +10% crit, −25% auto; −20% fallback lever); fallback cost ≈ −65%; crit excess wasted. **G16 answered**: every aimed condition reads the hit's origin flag, set at fire time and carried by projectiles, lobs, zones and deployables. **G17 answered**: auto malus has `when: { aimed: false }`; hand-aimed hybrid hits net +12.5%. **G20 answered** (name clash): rule 1 renamed "Dead eye".
 
 ### 2026-11-14 balance-analyst (`/new-content` step 4, desk check): **Pass; one fix in Spotter Lens**
 Method: hand model; Railgun hand 47.25 × pierce × accuracy vs idle 45 × 0.45 (`aimFallbackRate`), crit ×1.5, skill novice/median/high = hand-aim 15/35/90%, accuracy 40/65/90% `(assumption)`; calibrated to 2026-11-13 pack (SMG+Rail 61.3). Seed 20261114.

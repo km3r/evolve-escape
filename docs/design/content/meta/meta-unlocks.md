@@ -65,8 +65,8 @@ Without it, runs leave nothing behind (pillar 5: "losing feels like *again!*" ne
 |---|---|---|
 | Earn rate | ~5 / min on a clear; an early wipe ~3–4 / min. **Guard: floor per minute < clear per minute** | ~5 / min (≈ 21 slots + 6 bosses ≈ 170 per clear). Same per-minute rate, so costs are priced **in minutes of play** |
 | First research unlock (cheapest, 25) | after run 2–3 (~25–35 min) | — |
-| Triage (100), the first character unlock | run 4–6 for a new player (~1 h); about 2 clears' worth | launch characters: TBD (roster; Q-119) |
-| Everything research can buy in the slice (285) | 8–11 runs (~1.5–2.25 h) | — |
+| Triage (80), the first character unlock | run 4–5 saving for it (~30 min); **≤ run 8 (~1 h) even if the 25s are bought first**. The Lab lists Triage as the headline goal (ui-ux §20) | launch characters: TBD (roster; Q-119) |
+| Everything research can buy in the slice (265) | 8–10 runs (~1.25–2 h) | — |
 | Steady Hand (Sightline) | 1–3 deliberate attempts once the player tries it; typically met in the first 1.5 h | — |
 | Cold Storage (Hypothermic Serum) | 1–3 deliberate attempts | — |
 | Variety target | a new player has 4 characters on run 1 and a new character within ~1 h, either path | — |
@@ -105,10 +105,10 @@ Each character, base weapon, mutation and item file may carry an `unlock` block.
 | Bulwark | tank | starts unlocked |
 | Cryo Failure | control | starts unlocked |
 | Overclocked | damage | starts unlocked |
-| **Triage** (new) | support | **research 100** (80–150) |
+| **Triage** (new) | support | **research 80** (70–120) |
 | **Sightline** (new) | damage (aimed) | **challenge** `challenge/steady-hand` (§3) |
 
-Why this split: Sightline's challenge teaches hand-aimed play and the Neural strain, which is her whole identity (differentiator 1), and previews her. Triage by research is the "you'll get there" goal; a support is the role a fresh roster lacks, so the cost stays at ~1 h. Their starters (Spore Pod, Railgun) stay unlocked for everyone; exclusives (Stim Injectors, Spotter Lens) follow their character.
+Why this split: Sightline's challenge teaches hand-aimed play and the Neural strain, which is her whole identity (differentiator 1), and previews her. Triage by research is the "you'll get there" goal; a support is the role a fresh roster lacks, so the cost sits at the bottom of the range (80) to land within ~1 h whatever the player buys first. Their starters (Spore Pod, Railgun) stay unlocked for everyone; exclusives (Stim Injectors, Spotter Lens) follow their character.
 
 ### 2.1 What gets locked: the principle (Q-115)
 Recipe reachability is **not** a criterion: a locked parent just hides its recipes until it unlocks (§2 unlock rule). Content is lockable when it passes **all** of these:
@@ -132,7 +132,7 @@ Applied today: Auto-Shotgun passes as a variant (a second close-range firearm au
 | `item/minimalist-kit` | item, r2 | research | 35 (25–50) | a rule item that defines a named build (pillar 3), not a stat chip |
 | `item/ricochet-rounds` | item, r3 | research | 45 (35–60) | same; the only rarity 3 |
 | (implicit) Stim Injectors, Spotter Lens | exclusive implants | follow Triage / Sightline | — | no own rule |
-| **Total research catalogue** | | | **185** here + Triage 100 = **285** | |
+| **Total research catalogue** | | | **185** here + Triage 80 = **265** | |
 
 **Pool check (fresh profile, any of the 4 starters):**
 | Strain | Still offered | Set bonuses |
@@ -152,8 +152,8 @@ Both use **one plug-in**, `challenge/boss-kill-with-build`, with different data:
 | Field | Steady Hand | Cold Storage |
 |---|---|---|
 | ID | `challenge/steady-hand` | `challenge/cold-storage` |
-| Text | "Defeat the Warden Unit while you have the Neural 2-set bonus." | "Defeat the Warden Unit while you have the Cryo 2-set bonus." |
-| Params (`challenges/<id>.json`) | `{ "boss": "wave/warden-unit", "strainAtLeast": { "strain": "strain:neural", "count": 2 } }` | same with `strain:cryo` |
+| Text | "Defeat the Warden Unit while a player has the Neural 2-set bonus." | "Defeat the Warden Unit while a player has the Cryo 2-set bonus." |
+| Params (`challenges/<id>.json`) | `{ "boss": "wave/warden-unit", "set": "strain:neural#2" }` | `{ "boss": "wave/warden-unit", "set": "strain:cryo#2" }` |
 | Unlocks | `character/sightline` (her file holds `unlock.challenge`); Spotter Lens comes with her | `mutation/hypothermic-serum` |
 | Fresh-profile sources | Focus Serum (re-offers, stacks), Hydra Gland, Targeting Eye (rare); aimed weapons for the Neural 2 bonus to matter. Reflex stays locked; Adaptive Cortex counts for Baseline | Coolant Serum, Frost Treads, Cryo-Lattice (+ Shard Spine for Cryo Failure); Cryo Grenade, Cryo Mine Layer |
 | Progress | "Best: Neural 1/2" | "Best: Cryo 1/2" |
@@ -161,16 +161,17 @@ Both use **one plug-in**, `challenge/boss-kill-with-build`, with different data:
 **Shared rules (the plug-in):**
 | Field | Value |
 |---|---|
-| Exact condition | `RunResult` has a slot whose wave is `params.boss` with result **Cleared** (killed, not withdrawn), and in that slot's end snapshot **any player** holds the strain set (G09: the same sim query that grants the set bonus, not raw `strainCounts`). Any difficulty, player count and character. Scenario and tainted runs are skipped |
-| Reads | `RunResult` only: slot `wave`, `result`, per-player `strainCounts` |
-| Single run? | Yes. Progress = **best count held at a boss kill** (0 before any kill), stored as `progress: {"best": n}` |
-| Doable | Two picks of the strain across the starting implant, the starting serum and level picks up to W3, plus the free reroll token. Target (balance): ≥ 50% success per deliberate attempt for a bot that favours the strain; by accident is fine |
-| On completion | Evaluated once at run end (Apply), after research; completes once; results line "Challenge complete: Steady Hand · Sightline unlocked" + toast; "new" badge on the tile |
+| Exact condition | `RunResult` has a slot whose wave is `params.boss` with result **Cleared** (killed, not withdrawn), and in that slot's end snapshot **any player's** `activeSets` contains `params.set`. Any difficulty, player count and character. Scenario and tainted runs are skipped |
+| Reads (G20) | `RunResult` only: slot `wave`, `result`, per-player **`activeSets`** (new: set keys `<strain>#<tier>`, e.g. `strain:neural#2`, written at the snapshot by the **same sim query that grants the bonus**, so text and check can't drift, G09) and `strainCounts` (progress display only). No hard-coded count: the set key names the tier |
+| Single run? | Yes. Progress = **best count of that strain held at a boss kill** (0 before any kill), stored as `progress: {"best": n}`, target = the key's tier |
+| Doable | Two picks of the strain across the starting implant, the starting serum and level picks up to W3, plus the free reroll token. Target (balance): ≥ 50% success per deliberate attempt for a bot that favours the strain; by accident is fine (balance measures Steady Hand's by-accident rate) |
+| On completion (G21) | Evaluated once at run end (Apply), after research; completes once. Results line + toast name what comes along: "Challenge complete: Steady Hand · Sightline unlocked + Spotter Lens" (research unlocks likewise: "Triage unlocked + Stim Injectors"; a weapon adds "+ new recipe"). Several completions in one run: one line and one toast each, in challenge-registry order (data order). "New" badge on each tile. Card layout, focus and toast queue timing: ui-ux §20 |
+| Debug (G21) | `challenge reset <id>` clears progress and the completed flag only, **never revokes** the unlock; completing it again grants nothing and shows no toast. `lock <id>` relocks (debug only) |
 | Optional params (later challenges) | `role`, `character`, `onlyMode`, `minDifficulty` |
 
 Why these: they read straight from the run result (no counters), don't depend on player count, and teach strains (differentiator 2) by previewing what they unlock. Steady Hand previews Sightline's aimed identity. Cold Storage stays (it already existed) and now unlocks the Cryo trade-off serum; if M4 scope needs one challenge only, drop Cold Storage and Hypothermic returns to research 25. Rejected: "freeze 150 enemies" (a counter that scales with spawns), "clear Biome 1 holding 4 weapons" (incidental), "beat the Warden holding only aimed weapons" (the plug-in would need weapon tags from content, not only `RunResult`; revisit if wanted).
 
-**`RunResult` needs (Issue 3):** per slot `{wave, role, result, players[]: {character, strainCounts, weapons[{id, tier}], up}}`, snapshotted at that slot's wave end (the build can't change during a fight). Plug-in contract: `Evaluate(runResult, state, params) → (state, completed)` and `Progress(state, params) → (current, target)`. Contract test per `docs/tech/extending.md`.
+**`RunResult` needs (Issue 3):** per slot `{wave, role, result, players[]: {character, strainCounts, activeSets, weapons[{id, tier}], up}}`, snapshotted at that slot's wave end (the build can't change during a fight). Plug-in contract: `Evaluate(runResult, state, params) → (state, completed)` and `Progress(state, params) → (current, target)`. Contract test per `docs/tech/extending.md`.
 
 ## 4. Profile fields (v2, Issue 3)
 | Field | Type | Notes |
@@ -235,6 +236,8 @@ Code M (profile v2, Apply, unlock snapshot, one challenge plug-in, Lab; characte
 ## Review notes
 
 **Revision 2026-11-14 (Q-114, Q-115), systems-designer:** all 4 current characters start; Triage (support, research 100) and Sightline (aimed damage, challenge Steady Hand) are the character unlocks; Cold Storage now unlocks Hypothermic Serum (out of the research list); research catalogue 310 → 285; pacing table updated. New §2.1 locking principle on design grounds (sidegrade, teach later, whole fresh pool, variety); recipe reachability is no longer a criterion: recipes with a locked parent are unavailable and hints never name a locked partner; the recipe lint is a warning that lists them. §3 generalised to two challenges on one plug-in (G09 adopted: same query as the set bonus). G13 adopted in the pool lint. New Q-119.
+
+**Revision 2026-11-14 (balance pacing + QA new-content notes), systems-designer:** Triage 100 → **80** (70–120), catalogue 265, pacing rows updated (≤ run 8 even buying 25s first; Lab headlines Triage, ui-ux). **G20 answered**: params name a set key (`strain:neural#2`); `RunResult` gains per-player `activeSets` from the bonus query; text says "a player"; Sightline's rule renamed "Dead eye". **G21 answered**: toasts name the exclusive, one line/toast per completion in registry order (layout and focus: ui-ux §20), `challenge reset` never revokes, `lock` relocks.
 
 ### 2026-11-14 qa-lead (M4 QA plan, `docs/qa/test-plans/m4-meta-difficulty.md`)
 Spec gaps (proposals in the plan; none needs a new user question):

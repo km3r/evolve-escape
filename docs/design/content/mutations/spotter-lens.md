@@ -7,22 +7,36 @@ Status: Proposed · Owner: systems-designer · Last updated: 2026-11-14
 | Kind / strain / slot | implant · `strain:neural` · `slot:head` |
 | Tags | `mutation:implant` `strain:neural` `slot:head` `trigger:on-hit` `effect:status` |
 | Exclusive | **Sightline only** (`exclusiveTo: character/sightline`); available when Sightline is unlocked |
-| Card text | +10% crit chance on hand-aimed hits. Hand-aimed crits mark the target: it takes more damage from everyone. One mark at a time. |
+| Card text | Hand-aimed hits: +15% crit chance and +35% crit damage. Hand-aimed crits mark the target: it takes more damage from everyone. One mark at a time. |
 
 ## Why
 Turns Sightline's crits into a team call-out ("hit that one"): a co-op verb from the most selfish character, and a solo payoff on bosses.
 
 ## Rules
-- Modifier: `stat/crit-chance` +10%, filter `mode:aimed`, `when: aimed`.
-- Effect: `trigger:on-hit`, `if: { aimed: true, crit: true }` → `verb/apply-status` **`status/mark`** (the registered mark: same value and duration as Flare Pistol's, `statuses.json`). No new status, no new number.
-- **One Lens mark at a time:** a new mark ends the previous Lens mark. Needs the pending `maxActive` param on `verb/apply-status` (also wanted by Flare Pistol's "1 mark per weapon" and Cryoflare Beacon), keyed per owner + mutation.
-- Only the weapon's **own** hand-aimed hits qualify: Hydra Gland extra shots, Ricochet bounces, chain jumps and reactions never mark (they are follow-ups or carry "no unique effects").
+- Modifiers (filter `mode:aimed`, `when: aimed`): `stat/crit-chance` **+15%**, `stat/crit-multiplier` **+0.35** (additive to the 1.5 base).
+- Effect: `trigger:on-hit`, `if: { aimed: true, crit: true }` → `verb/apply-status` **`status/mark`** (the registered mark: same value and duration as Flare Pistol's, `statuses.json`). No new status.
+- **Hand-aimed (G16):** the modifiers and the mark read the **same** flag, the hit's origin flag (`interactions.md` §13.2), so they never disagree on one hit.
+- **Hybrids (G17):** every hand-aimed crit of a `mode:hybrid` weapon marks (this spec's hybrid value; no alternation). The modifiers are numeric, so half strength (§5.3).
+- Only the weapon's **own** hand-aimed hits qualify: Hydra Gland extra shots, Ricochet bounces, chain jumps and reactions never mark (follow-ups or "no unique effects").
 - Recursion: applying a status deals no damage and fires no `on-hit`, so it can't chain (§3).
+
+**One Lens mark at a time (G18).** Param name: **`maxActiveTargets`** 1 (Flare Pistol's name; used for Cryoflare Beacon too), keyed per owner + mutation.
+| Case | Rule |
+|---|---|
+| Target already has a **stronger** mark | the Lens mark doesn't land; it doesn't count, and your previous Lens mark stays |
+| Target has an **equal** mark (any owner) | refresh its duration; it becomes your Lens mark (the previous one ends) |
+| Re-crit on your current Lens target | refresh |
+| Several qualifying crits in one tick (Railgun pierce) | the **last** in hit order holds the mark; earlier ones from that tick end |
+| Non-enemy targets (vents, terminals, other `target-kinds`), anything in `state/immune` (§11.8) | never marked. Hunt targets (normal elites) and bosses are |
+| Implant replaced, holder out or downed | the current mark runs to expiry; no new ones |
 
 | Value | Range → balance |
 |---|---|
-| Crit | +5–15% (implant band ≈ 2× a serum, `progression.md` §3.1a; Focus Serum is +8%) |
+| Crit | +15% (balance lever (a)) |
+| Crit multiplier | +0.25–0.5 (proposal +0.35) |
 | Mark | registry `status/mark` (unchanged) |
+
+Watch (balance): lever (a) reaches ≈ +14% at median skill, still under the +25–40% implant bar. The hand-aim gate is the identity, so the sim decides; if it stays under, next lever is (b) "any hand-aimed hit marks, 30–60 f cooldown" (overlaps Flare Pistol's verb, so only if needed).
 
 ## Interactions
 | With | How | Guard |
@@ -39,10 +53,12 @@ Sightline at high crit marking every boss window while allies stack Brittle: bou
 ## Co-op
 | Players | Notes |
 |---|---|
-| 1 | +10% crit and a mark that helps your own autos and later shots |
+| 1 | +15% crit, +0.35 crit damage, and a mark that helps your own autos and later shots |
 | 2–4 | The mark buffs everyone on that target; one marked enemy per Sightline |
 
 ## Review notes
+
+**Revision 2026-11-14 (balance + QA notes), systems-designer:** balance lever (a) adopted: crit +15% and crit multiplier +0.35 (0.25–0.5); lever (b) kept as the fallback. **G16 answered** (one origin flag for modifier and mark). **G17 answered** (every hand-aimed hybrid crit marks). **G18 answered** (edge table; param `maxActiveTargets`).
 
 ### 2026-11-14 balance-analyst (`/new-content` step 4, desk check): **Below the implant bar**
 Model: crit gain on the hand-aimed share + mark (+20%, 4 s) uptime = 1 − e^(−hand crits/s × 4); Railgun 1/s; skill as in the Sightline note. Seed 20261114.

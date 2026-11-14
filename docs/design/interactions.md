@@ -54,7 +54,7 @@ Removed: `fused` (use `tier:evolved`), the duplicate `melee` (now `family:melee`
 | Statuses | `statuses` registry (`statuses.json`): 4 element statuses (one slot each, §4.1) + non-element statuses (§4.5) | `status/mark`, `status/shield` registered in M1 |
 | Enemy resist flags | data fields `resist.*` (§5.8) | New: `resist.displace: immune` (knockback, pull, throw) for anchored enemies (Sentry) |
 | Enemy roles (support, tank…) | not registered | Add an `enemy-role` registry only when a mutation needs to filter on it |
-| **Conditional modifiers** (M2) | modifier field `when`: `aimed` (hit aimed by hand: aiming, grace, focus), `triggerAimed` (the reaction's triggering hit was aimed by hand), `ownerHpAbove` (fraction), `targetState` (`frozen` = frozen or Frosted) | Evaluated at hit time by the stat evaluator. Users: Neural 2/3, Focus Serum, Overclock Serum. Needs tech-architect (ADR-0003 §3 has `filter` only) |
+| **Conditional modifiers** (M2) | modifier field `when`: `aimed` (hit aimed by hand: aiming, grace, focus; read from the hit's origin flag set at fire time, `true` or `false`, §13.2 G16), `triggerAimed` (the reaction's triggering hit was aimed by hand), `ownerHpAbove` (fraction), `targetState` (`frozen` = frozen or Frosted) | Evaluated at hit time by the stat evaluator. Users: Neural 2/3, Focus Serum, Overclock Serum. Needs tech-architect (ADR-0003 §3 has `filter` only) |
 | **Effect conditions** (M2) | effect `if` field `crit` (the hit crit) and `targetState` | Users: Cryo-Lattice, Shard Spine |
 | **Count sources** (M2) | modifier/damage field `perCount: { source, amount }`; `count-source` plug-in registry: `count/strains-held`, `count/empty-weapon-slots`, `count/player-level` | Users: Adaptive Cortex, Minimalist Kit, level-scaled mutation damage (Spring Tendons, Frost Treads, Discharge Coil). Damage params also take `perStat` (Myo 3: armor) |
 | **Effect cooldown** (M2) | effect field `cooldownFrames`, per owner per effect ID (per weapon where the spec says so) | Recursion/proc guard next to coefficient and depth (§3) |
@@ -893,46 +893,50 @@ Q-114: two new unlockable characters. Specs: `content/characters/triage.md`, `si
 ### 13.1 Registry
 | Item | Tags (+ data) | Key interactions | Worst combo | Limit |
 |---|---|---|---|---|
-| Triage (`role/support`) | *stats: −damage, +Support power*; *character `aura`* (new field, same shape as the mutation `aura`): `stat/hp-regen` ally 0.5 × (1 + SP), max 1.2, self 0.5, 6 u | regen pool; aura no-stack; out/down stops it | 4P turtle with Bulwark + Taunt Gland | aura `max`; flat HP/s; `playerDrCap` untouched |
-| Sightline (`role/damage`) | *stats:* `stat/damage` +25% filter `mode:aimed` *when aimed*; `stat/crit-chance` +10% same; `stat/damage` −25% filter `mode:auto` | hand-aimed only (fallback excluded); hybrid half; auto malus reaches summons/deployables | crit-stacked Railgun on a marked boss | additive pool; crit ≤ 100%; vuln. +60% |
-| Stim Injectors (Triage only) | `mutation:implant` `strain:myo` `slot:arms` `effect:support` `effect:proximity`; *aura `stat/attack-speed` ally 0.1, self 0.2, max 0.25* | attack-speed pool; Overclocked heat | 4P stacked on Triage + Overclocked + Adrenal | aura `max`; vent |
-| Spotter Lens (Sightline only) | `mutation:implant` `strain:neural` `slot:head` `trigger:on-hit` `effect:status`; *crit +10% when aimed*; on-hit *if aimed, crit* → `verb/apply-status` `status/mark`, *maxActive 1* | mark pool; Flare mark; Brittle | boss marks + Brittle | strongest only; one Lens mark per player; +60% |
+| Triage (`role/support`) | *stats: damage −9%, Support power +30%*; *character `aura`* (new field, same shape as the mutation `aura`): `stat/hp-regen` ally 0.35 × (1 + SP), max 0.9, self 0.35 × (1 + SP × *selfScaleShare* 0.5), 6 u | regen pool; aura no-stack; out/down stops it | 4P turtle with Bulwark + Taunt Gland | aura `max`; flat HP/s; sustain target; `playerDrCap` untouched |
+| Sightline (`role/damage`) | *stats:* `stat/damage` +25% filter `mode:aimed` *when aimed*; `stat/crit-chance` +10% same; `stat/damage` −25% filter `mode:auto` *when aimed: false* | hand-aimed only (fallback excluded); hybrid half; auto malus reaches summons/deployables | crit-stacked Railgun on a marked boss | additive pool; crit ≤ 100% (excess wasted); vuln. +60% |
+| Stim Injectors (Triage only) | `mutation:implant` `strain:myo` `slot:arms` `effect:support` `effect:proximity`; *aura `stat/attack-speed` ally 0.1, self 0.25, max 0.25* | attack-speed pool; Overclocked heat | 4P stacked on Triage + Overclocked + Adrenal | aura `max`; vent |
+| Spotter Lens (Sightline only) | `mutation:implant` `strain:neural` `slot:head` `trigger:on-hit` `effect:status`; *crit +15%, crit multiplier +0.35, when aimed*; on-hit *if aimed, crit* → `verb/apply-status` `status/mark`, *maxActiveTargets 1* | mark pool; Flare mark; Brittle | boss marks + Brittle | strongest only; one Lens mark per player; +60% |
 
 ### 13.2 Matrix rows
 | A | B | Interaction | Combine rule | Guard / cap | Status |
 |---|---|---|---|---|---|
-| character `aura` (Triage) | allies within radius | Same aura tick as mutation auras; holder gets *self* | additive into the ally's stat | strongest same-stat aura per player; stops when the holder is out or down | Proposed |
-| Triage aura (`stat/hp-regen`) | ally's own regen | Adds to it | additive | aura *max* 1.2 HP/s; no regen past max HP; none while out | Proposed |
+| **hand-aimed condition** (`when: aimed`, `if: aimed`, `triggerAimed`) | every hit | Reads the hit's **origin flag**, set when the shot fires (stick past deadzone, 12 f grace, RT focus; mouse while fire held). Projectiles in flight, lobs, and the zones, pools and deployables they leave carry it; zone ticks inherit it. Never the owner's live aim state (G16) | gate | one flag per hit, so modifiers and effects agree; affects Neural 2/3, Focus Serum, Flare mark too | Proposed (build reads live state today) |
+| auras on one player (character or mutation) | each other | Per player per stat: the **largest** candidate (own *self*, each other holder's *ally* value in range), never a sum (G15, as built) | max | each aura's *max* | Proposed |
+| character `aura` (Triage) | allies within radius | Same aura tick as mutation auras | additive into the player's stat | stops when the holder is out or down | Proposed |
+| Triage aura (`stat/hp-regen`) | player's own regen | Adds to it | additive | *max* 0.9 HP/s; no regen past max HP | Proposed |
+| HP regen (any source) | sim time | Ticks on every live wave tick for up players (incl. exited Escape players and boss breathers), before the objective check; never in prep, breaks or after the wave's end tick; float HP, bar floors (G19) | — | — | Proposed |
 | HP regen (any source) | `on-hurt`, lifesteal, heal pickups, heal-triggered effects | Regen fires nothing | — | TBD: Cardio "on heal" effects (proposal: regen doesn't count) | Proposed |
-| Support power | Triage aura, Stim Injectors, Taunt Gland | Scales the **ally** value only; *self* is fixed | multiplicative on ally value | each aura's *max* | Proposed |
-| Stim Injectors | ally attack-speed pool | +10% ally, +20% self | additive | *max* 0.25; strongest per stat | Proposed |
+| Support power | Triage aura, Stim Injectors, Taunt Gland | Scales the **ally** value; *self* × (1 + SP × *selfScaleShare*) (Triage 0.5; others 0) | multiplicative | each aura's *max* | Proposed |
+| Stim Injectors | attack-speed pool | +10% ally, +25% self | additive | *max* 0.25; largest candidate per player | Proposed |
 | Stim Injectors | Overclocked heat | More cycles/s → more heat/s | — | vent, 300 f lockout | Proposed |
 | Sightline hand-aimed bonus | aimed fallback (stick idle) | No bonus | gate (`when: aimed`) | — | Proposed |
-| Sightline auto malus | `mode:auto` weapons, their summons and deployables | −25% | additive pool (negative) | `stat/damage` min −0.9 | Proposed |
-| Sightline modifiers | `mode:hybrid` | Both at half (§5.3) | ×0.5 each | — | Proposed |
-| Sightline modifiers | Hydra Gland extra shots | Get the hand-aimed bonus if the parent shot was hand-aimed | additive | extra shots ×0.35 base | Proposed |
-| Spotter Lens | hand-aimed crit (weapon's own hit) | Applies `status/mark` | trigger | one Lens mark per player (*maxActive*); follow-ups, extra shots, bounces never mark | Proposed |
+| Sightline auto malus | `mode:auto` weapons, their summons and deployables | −25% on hits that aren't hand-aimed | additive pool (negative) | `stat/damage` min −0.9 | Proposed |
+| Sightline modifiers | `mode:hybrid` | Half strength (§5.3): hand-aimed hit +12.5% (no malus); fallback or auto-part hit −12.5% (no bonus) (G17) | ×0.5 | — | Proposed |
+| Sightline modifiers | Hydra Gland extra shots | Inherit the parent shot's origin flag | additive | extra shots ×0.6 base (data); Railgun is a beam, so none | Proposed |
+| Spotter Lens | hand-aimed crit (weapon's own hit; every hybrid crit) | Applies `status/mark` | trigger | one Lens mark per player (*maxActiveTargets*); follow-ups, extra shots, bounces never mark | Proposed |
 | Spotter Lens mark | Flare mark, Brittle | Same type: strongest; other types sum | additive pool | +60% | Proposed |
-| `verb/apply-status` *maxActive* | Spotter Lens, Flare Pistol, Cryoflare Beacon | Newest replaces the oldest active instance from that key | override | per owner + source key | Proposed (pending build) |
+| `verb/apply-status` *maxActiveTargets* | Spotter Lens, Flare Pistol, Cryoflare Beacon | A landed application moves the key's instance to the new target. Stronger existing mark: doesn't land, old stays. Equal: refresh, becomes yours. Same tick, several: last in hit order. Non-enemy targets and `state/immune`: never. Source gone or owner out: runs to expiry (G18) | override | per owner + source key | Proposed (pending build) |
 
 ### 13.3 Degenerate builds
 | Build | Why it's dangerous | Limit |
 |---|---|---|
-| 4P: Triage (+ Stim Injectors) + Bulwark (Taunt Gland), team stacked, Myo armor | sustain + DR make the team unkillable | regen *max*, flat HP/s; `playerDrCap` 0.65; Hard enemy damage ×1.2; check: team regen ≤ 30% of damage taken per wave (Normal 4P) |
-| 2+ Triages | double regen | strongest same-stat aura per player |
+| 4P: Triage (+ Stim Injectors) + Bulwark (Taunt Gland), team stacked, Myo armor | sustain + DR make the team unkillable | regen *max* 0.9, flat HP/s; `playerDrCap` 0.65; Hard enemy damage ×1.2; sustain target (`triage.md`): team regen ≤ 40% of damage taken typical, ≤ 70% turtle, HP-lost gap ≤ 15 points (Normal 4P) |
+| 2+ Triages | double regen | largest candidate per player, never a sum |
 | Sightline: Railgun + Focus ×3 + Neural 2/3 + Spotter Lens on a boss with ally marks + Brittle | burst spike | additive pool; crit ≤ 100%; strongest-only mark; +60% pool |
 | 4 Sightlines | 4 marks on one boss | strongest only per enemy |
 
 ### 13.4 New things data needs
 | Kind | IDs |
 |---|---|
-| Content fields | character *aura* (same `PlayerAuraDef`); `verb/apply-status` *maxActive* |
+| Content fields | character *aura* (same `PlayerAuraDef`) + aura *selfScaleShare*; `verb/apply-status` *maxActiveTargets*; modifier `when: { aimed: false }` |
+| Sim | hit origin aim flag carried by projectiles, lobs, zones, deployables (G16) |
 | Characters, mutations | `character/triage`, `character/sightline`; `mutation/stim-injectors`, `mutation/spotter-lens` |
 | Tags, stats, statuses, triggers | none |
 
 ## Review notes
 
-**Revision 2026-11-14 (Q-114, M4 characters), systems-designer:** new §13: Triage (support, regen aura as a character `aura` field), Sightline (aimed specialist, modifiers only), exclusives Stim Injectors and Spotter Lens; 13 matrix rows, 4 degenerate builds. No new tags. Pending build pieces: character *aura*, `apply-status` *maxActive*.
+**Revision 2026-11-14 (Q-114, M4 characters), systems-designer:** new §13: Triage (support, regen aura as a character `aura` field), Sightline (aimed specialist, modifiers only), exclusives Stim Injectors and Spotter Lens; 13 matrix rows, 4 degenerate builds. No new tags. Pending build pieces: character *aura*, `apply-status` *maxActive*. **Then (balance + QA notes):** numbers synced to the specs; **G15** (largest candidate per stat, never a sum), **G16** (hit origin aim flag for every aimed condition), **G17** (hybrid net per aim state), **G18** (`maxActiveTargets` edges; one name), **G19** (regen on live wave ticks) answered in §13.2; Hydra extra-shot share 0.35 → 0.6 (data).
 
 **Revision 2026-11-13 (M3 playtest: Q-108 to Q-110, C3), systems-designer:** new §12 (heal pickups, starting picks, Evolved levels and shop fusion, card words), two new stats in §5.1, role/pickup/Evolved-level/card-word/pick-restriction rows in the "Not tags" table, `tier:evolved` definition and §5.4 power target revised, §5.9 co-op rows. No new tags or triggers. The 2026-11-13 combat-designer element note (C13) below is still to be answered.
 

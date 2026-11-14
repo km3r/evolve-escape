@@ -12,26 +12,29 @@ A field-medicine trial subject whose skin vents a regenerative mist: weaker alon
 | Playstyle push | auto-focused; positioning near allies is the skill |
 | Tags favored | `family:bio` (starter), `effect:support`; offers lean ×2 to `strain:myo` (proposal; moves to `strain:cardio` once that strain has content) |
 | Difficulty to play | easy |
-| Unlock condition | **research 100** (80–150), `meta-unlocks.md` §2 (Q-114) |
-| Mechanic plug-in | none. The aura reuses the mutation `aura` block (Taunt Gland) as a **new character field `aura`**, same shape and same aura tick (tech-architect: small loader + tick change, no new plug-in) |
+| Unlock condition | **research 80** (70–120), `meta-unlocks.md` §2 (Q-114) |
+| Mechanic plug-in | none. The aura reuses the mutation `aura` block (Taunt Gland) as a **new character field `aura`**, same shape and same aura tick, plus a new aura param *selfScaleShare* (tech-architect: small loader + tick change, no new plug-in) |
 
 ## Starting kit
 | Item | Value (ranges for balance-analyst) |
 |---|---|
-| Starting weapon | **Spore Pod** (auto, bio, area, Toxic) `(proposal)`: hands-free, so attention goes to positioning; corrode is a team verb; first `family:bio` starter. TBD (combat-designer): W1 solo clear speed with Spore Pod at −damage; fallback Attack Drone |
-| Damage % | **−10% to −15%** (proposal −12%), step-3 pool |
-| Support power | **+25% to +75%** (proposal +50%): scales the aura's ally value |
+| Starting weapon | **Spore Pod** (auto, bio, area, Toxic) `(proposal)`: hands-free, so attention goes to positioning; corrode is a team verb; first `family:bio` starter. TBD (combat-designer): W1 solo clear speed with Spore Pod; its cloud cap wastes attack speed past ~+16% (F10) |
+| Damage % | **−8% to −10%** (proposal −9%) while Spore Pod is the starter; recheck after F10 |
+| Support power | **+25% to +35%** (proposal +30%) |
 | Other stats | base · 4 weapon slots · no restrictions |
 
 ## Unique rules
-1. **Mending mist** (aura, `effect:support` `effect:proximity`): allies within **6 u** (5–7) get **+0.5 HP/s** (0.3–0.8) `stat/hp-regen` × (1 + Triage's Support power), capped at **1.2 HP/s** (`max`). Triage gets a fixed **+0.5 HP/s** (`self`, not scaled; solo rule).
-   - Intent: in range, an ally regains about one heal pickup (15% max HP) per ~30 s. Flat HP/s, so it never scales with max HP.
-   - Same-stat auras don't stack on one player: strongest applies (existing aura rule). Two Triages don't double it.
+1. **Mending mist** (aura, `effect:support` `effect:proximity`): allies within **6 u** (5–7) get **+0.35 HP/s** (0.3–0.4) `stat/hp-regen` × (1 + Triage's Support power), capped at **0.9 HP/s** (0.8–1.0, `max`). Triage gets **0.35 HP/s** (0.35–0.4) × (1 + Support power ÷ 2) (*selfScaleShare* 0.5: `characters.md` "self-heals at half rate", so Support power is never dead solo).
+   - Start values: ally 0.46 HP/s, self 0.40 HP/s. Flat HP/s, never % of max HP.
+   - **Stacking (G15, as built):** per player and per stat, the aura value is the **largest** of the candidates (their own *self* if they hold the aura, and each other holder's *ally* value in range), **never a sum**. Two Triages near each other each get max(own self, the other's ally value).
+   - **When it ticks (G19):** on every live wave tick, for players who are up (incl. exited Escape players and boss breathers), before the objective check; never in the prep break, breaks, or after the wave's end tick (pull-in, results). HP is a float; the bar floors, so 0.46 HP/s shows as whole points.
    - Stops at once when Triage is out or downed (§5.6, §11.10). Out allies get nothing; regen never exceeds max HP.
-   - Not a heal pickup and fires no trigger (no `on-hurt`, no lifesteal, no "on heal" effects). TBD (Cardio, post-slice): whether regen counts as a heal for heal-triggered effects (proposal: no; it's a stat).
+   - Not a heal pickup and fires no trigger (no `on-hurt`, no lifesteal, no "on heal" effects). TBD (Cardio, post-slice): whether regen counts as a heal (proposal: no; it's a stat).
+
+**Sustain target (decided here, T1):** on Normal 4P, team HP restored by regen ≤ **40%** of team damage taken per wave at typical spacing and ≤ **70%** in a full turtle; per-player HP lost per wave with a Triage stays within **15 points** of the same team without one. A support should visibly keep people alive; the turtle pays with proximity, and difficulty keeps its bands. The start values above land at ≈ 39% / 70% (balance desk check); the sim confirms.
 
 ## Growth
-- Support power, HP regen and Max HP picks weighted up (proposal).
+- HP regen and Max HP picks weighted up (proposal). Support power picks **not** weighted up until the SP stat cards are reviewed (balance T2).
 - No element fill. Myo lean: Myo 2 (+4 armor) keeps Triage alive near the front.
 - **Exclusive implant: Stim Injectors** (Arms, `strain:myo`): an attack-speed aura, `content/mutations/stim-injectors.md`. Arms is the only body slot with no Myo implant today.
 - Recipes as normal: Spore Pod → Rot Grinder (with Bone Saw).
@@ -39,9 +42,9 @@ A field-medicine trial subject whose skin vents a regenerative mist: weaker alon
 ## Co-op role
 | Players | Notes |
 |---|---|
-| 1 | Self regen 0.5 HP/s + Stim self value. Must be viable on Normal solo (balance metric: solo Normal clear rate within the character band vs Baseline) |
+| 1 | Self regen 0.40 HP/s (Support power counts at half) + Stim self value. Must be viable on Normal solo (balance metric: solo Normal clear rate within the character band vs Baseline) |
 | 2–4 | Allies within 6 u regen; standing together vs splitting (Hold, Lockdown sectors) is a real choice. Pairs with Bulwark (both want the team close) |
-| 2+ Triages | Strongest aura per stat applies; each keeps its own self value. Best spread over two groups |
+| 2+ Triages | Largest candidate per stat (own self or another's ally value), never a sum. Best spread over two groups |
 | Out / downed | Aura stops at once; resumes on revive or stand-up. TBD (M5): a faster revive channel for Triage (revive markers land in M5) |
 
 Camera: none. The aura ring is a faint owner-colour circle like Taunt Gland's (ui-ux: 4 rings in 4P must not hide telegraphs, pillar 1).
@@ -52,19 +55,21 @@ Camera: none. The aura ring is a faint owner-colour circle like Taunt Gland's (u
 
 ## Worst combo
 **4P turtle:** Triage + Stim Injectors + Bulwark (Taunt Gland) with the team stacked on the tank, everyone on Myo armor. Limits:
-- Ally regen capped at 1.2 HP/s whatever the Support power; flat, not % of max HP.
+- Ally regen capped at 0.9 HP/s whatever the Support power; flat, not % of max HP; never summed across sources.
 - DR stays inside `playerDrCap` 0.65 (§5.10); regen doesn't touch it.
 - Proximity cost: everyone stands in the crowd the tank pulls; Hard's enemy damage ×1.2 (Q-112).
-- Check (balance): on Normal 4P, team HP restored by regen ≤ 30% of team damage taken per wave (proposal metric).
+- Check (balance): the sustain target above (≤ 40% typical, ≤ 70% turtle, ≤ 15-point HP-lost gap).
 
 **Solo stall:** regen while stalling past the soft limit. Not a damage exploit: the spawn ramp raises pressure, and the hard limit ends the wave.
 
 ## Open / TBD
 - TBD (combat-designer): Spore Pod as starter (above).
-- TBD (balance-analyst): regen values, Support power start, cap, the 30% metric.
-- TBD (tech-architect): character `aura` field (same `PlayerAuraDef`; the tick reads character + mutations).
+- TBD (balance-analyst): confirm the sustain target in the sim; solo Normal clear rate within ±10 points of Baseline.
+- TBD (tech-architect): character `aura` field (same `PlayerAuraDef`; the tick reads character + mutations) and *selfScaleShare* (self × (1 + SP × share)).
 
 ## Review notes
+
+**Revision 2026-11-14 (balance + QA notes), systems-designer:** T1 answered: suggested ranges adopted (ally 0.35, SP +30%, max 0.9) and the sustain target set at ≤ 40% typical / ≤ 70% turtle / ≤ 15-point gap (my call; no user question). T2 answered: self 0.35 × (1 + SP/2); SP picks not weighted up. T3 / **G15 answered**: largest candidate per stat, never a sum (as built). T4 answered: damage −8 to −10%. **G19 answered**: live wave ticks only, players up, float HP. Cost 100 → 80.
 
 ### 2026-11-14 balance-analyst (`/new-content` step 4, desk check): **Revise numbers**
 Method: hand model on the 2026-11-13 pack data (Baseline SMG 23.4 DPS, Spore Pod 21.0), the `difficulty.md` HP-lost bands (20–40% per wave, waves ≈ 55 s), human-normal in-range share 40% (typical) / 90% (turtle) `(assumption)`. Sketch seed 20261114; no sim (the character `aura` isn't built).
