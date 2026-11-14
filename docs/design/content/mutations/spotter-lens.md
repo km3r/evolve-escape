@@ -43,3 +43,19 @@ Sightline at high crit marking every boss window while allies stack Brittle: bou
 | 2–4 | The mark buffs everyone on that target; one marked enemy per Sightline |
 
 ## Review notes
+
+### 2026-11-14 balance-analyst (`/new-content` step 4, desk check): **Below the implant bar**
+Model: crit gain on the hand-aimed share + mark (+20%, 4 s) uptime = 1 − e^(−hand crits/s × 4); Railgun 1/s; skill as in the Sightline note. Seed 20261114.
+| Values | Novice | Median | High |
+|---|---|---|---|
+| Proposed (+10%, L0) | +2% | **+7%** | +16% |
+| Late (crit 45% before Lens) | +4% | +11% | +21% |
+| +15% crit and +0.25 `stat/crit-multiplier` (hand-aimed) | +5% | +14% | +28% |
+Bar: +25–40% (§3.1a). The co-op mark adds about +5% to the team on one target at median, and it's redundant with a Flare Pistol ally (strongest only). This is the hand-aim gate again (2026-11-13 F5). Levers: (a) number: crit **+15%** and crit multiplier **+0.25–0.5** hand-aimed (existing stat, same filter); (b) design (systems-designer): **any** hand-aimed hit marks, with a 30–60 f cooldown, the way Cryo-Lattice was fixed. That gives median ≈ +15% and, with (a), ≈ +21%, but it overlaps Flare Pistol's verb. Bounds hold either way: strongest only, one Lens mark, +60% pool.
+Confirm: Head-slot pick share vs Targeting Eye on Sightline (expect 30–60%); mark uptime on bosses.
+
+### 2026-11-14 qa-lead (new-content QA check; cases TP-m4-55 to 89 in `docs/qa/test-plans/m4-meta-difficulty.md`)
+- **G18** `maxActive` edges undefined: a Lens crit on a target that already holds an equal or stronger mark (does it count as the active Lens mark and end the previous one? refresh?); a re-crit on the same target; several crits in one Railgun pierce; marks on vents, terminals, Hunt targets, the Lockdown core and immune bosses (§11.8); the mark after a replace or the holder going out. Proposal: counts only if it lands (equal refreshes); same target = refresh; pierce = last qualifying hit in hit order; enemies only, none while immune; existing mark runs to expiry. Field name: `maxActive` here, `maxActiveTargets` in Flare Pistol; pick one.
+- **G16** The crit bonus (`when: aimed`, owner state as built) and the mark (`if: aimed`, hit flag) can disagree on one hit; they must read the same thing.
+- **G17** Hybrids: §5.3 makes a non-numeric effect fire on every other eligible event unless this spec gives a hybrid value. Proposal: every hand-aimed crit.
+- Cases 72, 76–79, E26–E28.

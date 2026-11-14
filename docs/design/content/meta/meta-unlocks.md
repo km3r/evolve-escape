@@ -248,3 +248,20 @@ Spec gaps (proposals in the plan; none needs a new user question):
 - **G11** Taint: a `taints` flag on every console command (default true; read-only commands false) instead of a give/god/set list.
 - **G12** State that a crash or Alt-F4 mid-run applies nothing, and that results saves before the count-up.
 - **G13** Pool lint: run the ≥ 3 implants/serums rule for every character against "fresh + that character", not only `start` characters.
+
+### 2026-11-14 balance-analyst (research pacing, desk check; Monte Carlo seed 20261114, 4,000 careers)
+Model: Normal; first 5 runs mostly wipes at W2–W4 (first-5 average 22, inside the 20–30 assumption), later runs 25% clears; earnings from §1 examples; fight + break minutes from `difficulty.md` (menus excluded).
+| Policy | Triage (100) | All 285 |
+|---|---|---|
+| Save for Triage first | run 4–6 (median 5, ~35 min) | runs 9–11 (~80–90 min) |
+| Buy cheap unlocks first | **run 9–11 (~85 min)** | runs 9–11 |
+- The total of 285 fits "8–11 runs". Play time runs about 1.3–1.5 h before menus, the fast end of 1.5–2.25 h. OK.
+- **Risk:** the "first unlock after run 2–3" target teaches players to buy 25s first, which pushes Triage past ~1 h. Suggest Triage **80** (bottom of range; total 265) and/or the Lab lists Triage as the headline goal. Sightline covers the "within ~1 h" target only if Steady Hand lands; measure its accidental rate.
+- Floor guard holds on Normal: a wipe earns ~2.9/min against ~5.0/min for a clear. Easy and practice per qa-lead G03.
+- Locked-content check: Triage and Sightline are sidegrades (Sightline ×0.91–1.03 on a mixed loadout; Triage trades damage for sustain). Neither strictly beats a starter.
+Confirm (Issue 10): `runHistory` runs-to-first-character median ≤ 6; Steady Hand by-accident rate.
+
+### 2026-11-14 qa-lead (new-content QA check; cases TP-m4-55 to 89 in `docs/qa/test-plans/m4-meta-difficulty.md`)
+- **G20** Steady Hand params hard-code `count: 2` and "Reads `RunResult` only" can't call the set-bonus query G09 asks for. Proposal: `PlayerBuild` carries `activeSets` (`strain/neural#2`) and params name the set key. Card text says "you" but any player completes it ("a player holds…"). Name clashes with Sightline's rule 1.
+- **G21** Unlock flow: card order and focus when Steady Hand and Cold Storage both complete in one run; the Triage / Sightline toast should name the exclusive that comes along ("+ Stim Injectors", like "+ new recipe"); `challenge reset` should clear progress only (never revoke), `lock` relocks.
+- Plan rows TP-m4-29, 34, 43, 53 and R4 updated to the decided Q-114. New cases 80–87, E31.

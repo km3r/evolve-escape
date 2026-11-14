@@ -65,3 +65,19 @@ Camera: none. The aura ring is a faint owner-colour circle like Taunt Gland's (u
 - TBD (tech-architect): character `aura` field (same `PlayerAuraDef`; the tick reads character + mutations).
 
 ## Review notes
+
+### 2026-11-14 balance-analyst (`/new-content` step 4, desk check): **Revise numbers**
+Method: hand model on the 2026-11-13 pack data (Baseline SMG 23.4 DPS, Spore Pod 21.0), the `difficulty.md` HP-lost bands (20–40% per wave, waves ≈ 55 s), human-normal in-range share 40% (typical) / 90% (turtle) `(assumption)`. Sketch seed 20261114; no sim (the character `aura` isn't built).
+| # | Sev. | Finding | Suggested range |
+|---|---|---|---|
+| T1 | High | **4P sustain overshoots the spec's own 30% metric.** At 0.5 × (1 + 0.5) = 0.75 HP/s an ally regains ~16 HP/wave typical, ~37 turtle; with Triage's self 28 HP, team regen ≈ **64% (typical) / 98% (turtle)** of damage taken at the design bands. The metric only passes today (~25%) because bots lose 60–100% HP per wave; it fails as difficulty reaches its bands. Intent ("1 pickup per 30 s") and the 30% cap can't both hold | ally **0.3–0.4** (0.35), Support power start **+25–35%** (+30%), `max` **0.8–1.0**. Gives 41% / 72%. Either accept that or set the metric to ≤ 40% typical, ≤ 70% turtle (support fantasy; Hard ×1.2 dmg). Design call → systems-designer |
+| T2 | Med | **Support power is dead in solo and weak in co-op.** Self is fixed, so solo SP cards do nothing, against `characters.md` ("scales your self-heals at half rate"). A 12% SP card in 4P ≈ +0.09 HP/s team at 50% range share, about 0.3× a 0.35 regen card: a trap, and the spec weights it up | self **0.35–0.4** × (1 + SP/2); don't weight SP up until SP cards are reviewed |
+| T3 | Med | **Self + received aura.** "Each keeps its own self value" lets 2 Triages reach 0.5 + 0.75 = 1.25 HP/s, past `max` | per player: max(own self, strongest received ally), never the sum |
+| T4 | Low | **Starting DPS lowest on the roster.** Spore Pod × 0.88 ≈ 18.5 DPS = 0.79× Baseline (Cryo Failure 0.90×). Spore Pod T2–T4 bug (F10) and its cloud cap (attack speed past +16% wasted, see Stim Injectors) | damage **−8% to −10%** while Spore Pod is the starter; recheck after F10 |
+Solo: self 0.5 HP/s ≈ +27% EHP per wave, +62% on a 125 s boss (vs Bulwark ≈ +40–65%). Fine. Not strictly better than any starter (no-permanent-power check passes).
+Confirm: Normal 4P per-player HP lost with and without a Triage (target gap ≤ 15 points); team regen/damage-taken ratio from the heal sweep; solo Normal clear rate within ±10 points of Baseline.
+
+### 2026-11-14 qa-lead (new-content QA check; cases TP-m4-55 to 89 in `docs/qa/test-plans/m4-meta-difficulty.md`)
+- **G15** "Each keeps its own self value" vs "strongest applies": the built aura tick takes one max per stat over the holder's *self* and every other holder's *ally* value, so Triage A near Triage B (SP +50%) gets 0.75 HP/s, not 0.5 + 0.75. Proposal: keep the built rule and reword the 2+ Triages row and rule 1.
+- **G19** When regen ticks is unstated: objective-met tick, wave-end pull-in, break, boss immune breather, Escape exit; and how 0.5 HP/s (1/120 HP per tick) shows. Proposal: live wave ticks only; HP float, display floors.
+- Testable as written: 6 u range (centre to centre, ≤ 6.0 in range as built), cap 1.2, out/down/dropped stop, exited Triage still auras (§11.11), regen fires no triggers. Cases 55–65, E29–E32, R17–R20, charter C4.

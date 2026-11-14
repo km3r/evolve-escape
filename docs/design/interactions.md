@@ -938,6 +938,13 @@ Q-114: two new unlockable characters. Specs: `content/characters/triage.md`, `si
 
 **Revision 2026-11-06 (Q-091 to Q-099 + M3 digest bookkeeping), systems-designer:** §11.9 rewritten: the soft limit only ramps spawns, nothing shrinks (Q-091; m(t) removed); a fail costs only the branch reward and a Hunt target's reward (Q-092); the Exchange still opens after a fail (Q-093); new fast-clear time bonus at step 2b, before the branch reward, seen by Lockbox (Q-099). Boss hard limits (Q-094), Hold `min(k, A)/A` + one meter per zone (Q-098), Hunt +1 at 3P+ (Q-097), anti-stall (Q-095), environment kills drop nothing (C6), sectors, summons-vs-doors note (C8), second-wind numbers and no pulse (C1). Still TBD: Lockdown AI limit, Escape seal-timer fail, time-bonus numbers and Escape/boss eligibility, gas vs dodge/DR.
 
+### 2026-11-14 qa-lead (new-content QA check; cases TP-m4-55 to 89 in `docs/qa/test-plans/m4-meta-difficulty.md`)
+- **G15** §13.2 "strongest same-stat aura per player": state that the holder's *self* value is one candidate in that max (as built in `TickAuras`), so a Triage near another Triage gets max(self, ally), never the sum.
+- **G16** §1 `when: aimed` "hit aimed by hand" vs the build reading the owner's current aim state; `if: aimed` reads the hit flag. Needs one rule (proposal: the hit's origin flag; deployables and zones carry the placing shot's flag). Affects Neural 2 and Focus Serum too.
+- **G17** Row "Sightline modifiers × `mode:hybrid`": with no `when` on the malus, a hand-aimed hybrid hit nets 0. State the net per aim state.
+- **G18** Row "`verb/apply-status` *maxActive*": define lands-vs-blocked, same-target refresh, pierce order, non-enemy and immune targets; one field name with Flare's `maxActiveTargets`.
+- **G19** Add a row: regen ticks only on live wave ticks (none on wave end, break, immune breather).
+
 ### 2026-11-14 qa-lead (M4 QA plan, `docs/qa/test-plans/m4-meta-difficulty.md`)
 - **G07** Difficulty knobs (`difficulty.md` Base modes) have no rows here. Conflict: §5's enemy move-speed row puts "difficulty/ascension speed mods" in the additive pool, while `eliteSpeedMultiplier` is specced as × `moveSpeed`. Missing rows: enemy damage × (source side, before DR and the vulnerability pool; dropped when a projectile changes owner; effect on `on-hurt` amounts like Reactive Plating and Myo 3), telegraph × vs stun/freeze interrupts, budget × vs the soft-limit spawn ramp. Charter C3 in the plan tests these.
 

@@ -42,3 +42,14 @@ Triage's mist keeps allies alive; this makes standing near Triage pay off for da
 | 2–4 | Allies within 6 u +10% (up to +25% with Support power) |
 
 ## Review notes
+
+### 2026-11-14 balance-analyst (`/new-content` step 4, desk check)
+- **Solo is below the implant bar.** Self +20% rate ≈ 1.4× Adrenal (+14% DPS measured); §3.1a wants 1.75–2.5×. On Spore Pod it caps sooner: clouds alive = rate × 3.7 s, `cloudCap` 3, so attack speed past **+16%** adds nothing (likely related to F10). Suggest self **+25%** (top of range); check Spore Pod in the pack harness.
+- **Co-op is in band.** Ally +10% × 1.3–1.5 = +13–15%. Team value ≈ (20 + 45 × in-range share)% of one player's DPS ≈ +38–42% at 40–50% range share. Max +25% fine. Overclocked: bounded by vent and lockout.
+- Same stacking rule as Triage T3: a player gets max(own self, strongest received), never the sum (2 Triages would give +35%).
+Confirm: pick rate when offered 50–85%; 4P team DPS with a Triage holding it vs without.
+
+### 2026-11-14 qa-lead (new-content QA check; cases TP-m4-55 to 89 in `docs/qa/test-plans/m4-meta-difficulty.md`)
+- **G15** Self +20% competes in the same per-stat max as another Triage's ally value (up to +25%) as built; the "Second Triage: strongest applies" row should say the holder's self is one of the candidates.
+- Card text says "6 m"; data and specs say 6 u (Taunt Gland has the same wording). Fine if m = u; say so once in the glossary.
+- Testable as written: ally +10% × (1 + SP) ≤ +25%, Overclocked vent, summons use the owner's live rate (owner's position), replace removes it at once. Cases 59, 62, 66–68, R19.
