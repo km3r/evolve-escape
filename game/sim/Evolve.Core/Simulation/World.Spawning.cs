@@ -10,7 +10,7 @@ public sealed partial class World
     /// <summary>
     /// Wave spawning and the threat budget (M3 architecture review R2; M4 Issue 2): the spend curve or rate, the
     /// starvation guard, per-type caps, spawn points and floor markers. A pure move out of <see cref="World"/>: the same
-    /// RNG draws and hash order as before. Difficulty knobs (difficulty.md Base modes) plug in here.
+    /// RNG draws and hash order as before. Difficulty knobs (difficulty.md Base modes) come from <see cref="RunScaling"/>.
     /// </summary>
     /// <remarks>It still reads the world (enemies, players, arena, the objective's caps and vents) through <c>w</c>;
     /// narrowing that to an interface is a later step, once R3 settles arena features.</remarks>
@@ -80,7 +80,7 @@ public sealed partial class World
                 // Ramp, then plateau (m3-wave-types.md §1); the soft-limit ramp and the objective's output scale multiply it.
                 float t = (w._waveTicks - spawns.StartDelaySeconds * SimConstants.TickRate) / SimConstants.TickRate;
                 float ramp = rb.RampSeconds <= 0f || t >= rb.RampSeconds ? 1f : rb.RampFrom + (1f - rb.RampFrom) * t / rb.RampSeconds;
-                _budgetAccrued += rate * ramp * rb.PlayerMultiplier[w.Setup.PlayerCount - 1] * w.SoftLimitSpawnScale * w._objSpawnScale * SimConstants.TickSeconds;
+                _budgetAccrued += rate * ramp * w._scaling.Budget(rb.PlayerMultiplier) * w.SoftLimitSpawnScale * w._objSpawnScale * SimConstants.TickSeconds;
             }
             bool burstTick = BurstTicks <= 0 || w._waveTicks % BurstTicks == 0; // Lockdown: vents spit in bursts
             if (spawns.Budget is WaveBudgetDef budget && !breather && burstTick) SpendBudget(wave, budget); // a boss breather brings no new adds
@@ -95,7 +95,7 @@ public sealed partial class World
                     if (pick < 0) break; // every type is at its cap: wait
                     _spawnCredit -= 1f;
                     (float x, float y) = spawns.Points.Length > 0 ? DataSpawnPoint(ref rng, spawns) : EdgeSpawnPoint(ref rng, spawns.MinPlayerDistance);
-                    Queue(pick, -1, x, y, 1f, spawns.SpawnMarkerTicks);
+                    Queue(pick, -1, x, y, w._scaling.EnemyHp(1f), w._scaling.SpawnMarker(spawns.SpawnMarkerTicks));
                 }
                 if (_spawnCredit > 1f) _spawnCredit = 1f; // at the alive cap: don't bank a burst
             }
@@ -117,17 +117,18 @@ public sealed partial class World
         {
             float t = (w._waveTicks - w._wave!.Def.Spawns.StartDelaySeconds * SimConstants.TickRate) / (b.Seconds * SimConstants.TickRate);
             if (t <= 0f) return 0f;
-            if (t >= 1f) return b.Threat * b.PlayerMultiplier[w.Setup.PlayerCount - 1] * (b.Sustain ? t : 1f); // sustained: keeps growing
+            if (t >= 1f) return b.Threat * w._scaling.Budget(b.PlayerMultiplier) * (b.Sustain ? t : 1f); // sustained: keeps growing
             float pos = t * (b.Curve.Length - 1);
             int i = (int)pos;
             float share = b.Curve[i] + (b.Curve[i + 1] - b.Curve[i]) * (pos - i);
-            return b.Threat * b.PlayerMultiplier[w.Setup.PlayerCount - 1] * share;
+            return b.Threat * w._scaling.Budget(b.PlayerMultiplier) * share;
         }
 
         /// <summary>Spend the threat budget up to the curve (difficulty.md spawn rules, G23).</summary>
         private void SpendBudget(CompiledWave wave, WaveBudgetDef b)
         {
-            int n = w.Setup.PlayerCount - 1;
+            RunScaling sc = w._scaling;
+            int maxAlive = sc.ByPlayers(b.MaxAlive);
             float target = BudgetTarget(b);
             ref Pcg32 rng = ref w.Rng.System(RngSystem.Spawns);
             bool capped = false;
@@ -138,7 +139,7 @@ public sealed partial class World
                     int enemy = PickFromPool(wave, ref rng);
                     int elite = -1;
                     float cost = w._content.EnemyList[enemy].ThreatCost;
-                    if (rng.NextFloat() < b.EliteChance * b.EliteChanceMultiplier[n] && w.RollEliteTrait(w._content.EnemyList[enemy].Id) is string trait)
+                    if (rng.NextFloat() < sc.EliteChance(b.EliteChance, b.EliteChanceMultiplier) && w.RollEliteTrait(w._content.EnemyList[enemy].Id) is string trait)
                     {
                         elite = w._content.EliteTraitIndex(trait);
                         cost *= b.EliteThreatMultiplier;
@@ -149,10 +150,10 @@ public sealed partial class World
                 if (_threatSpent + c > target + 1e-4f)
                 {
                     // Starvation guard (Purge): below the floor of alive enemies the next purchase is due now, at most 10/s.
-                    bool starving = b.MinAlive.Length == 4 && w._enemies.Count + _spawnMarkers.Count < b.MinAlive[n]
+                    bool starving = b.MinAlive.Length == 4 && w._enemies.Count + _spawnMarkers.Count < sc.BudgetCount(sc.ByPlayers(b.MinAlive))
                                     && w._waveTicks - _lastGuardTick >= SimConstants.TickRate / 10
                                     && w._waveTicks >= wave.Def.Spawns.StartDelaySeconds * SimConstants.TickRate
-                                    && w._enemies.Count + _spawnMarkers.Count < Math.Min(b.MaxAlive[n], w._objAliveCap);
+                                    && w._enemies.Count + _spawnMarkers.Count < Math.Min(maxAlive, w._objAliveCap);
                     if (!starving) break;
                     _lastGuardTick = w._waveTicks;
                     target = _threatSpent + c;
@@ -165,7 +166,7 @@ public sealed partial class World
                     _pendingPurchase = (other, -1, w._content.EnemyList[other].ThreatCost);
                     continue;
                 }
-                if (w._enemies.Count + _spawnMarkers.Count >= Math.Min(b.MaxAlive[n], w._objAliveCap))
+                if (w._enemies.Count + _spawnMarkers.Count >= Math.Min(maxAlive, w._objAliveCap))
                 {
                     capped = true;
                     _threatSpent = MathF.Max(_threatSpent, target - c); // paused: hold one purchase, drop the rest (no catch-up)
@@ -175,7 +176,7 @@ public sealed partial class World
                 (float x, float y) = w._objSpawnPoints.Count > 0 ? VentSpawnPoint(ref placement) // Lockdown: out of the open vents
                     : wave.Def.Spawns.Points.Length > 0 ? DataSpawnPoint(ref placement, wave.Def.Spawns) // the arena's vents / gates
                     : EdgeSpawnPoint(ref placement, wave.Def.Spawns.MinPlayerDistance);
-                Queue(e, el, x, y, b.EnemyHpMultiplier[n], wave.Def.Spawns.SpawnMarkerTicks);
+                Queue(e, el, x, y, sc.EnemyHp(sc.ByPlayers(b.EnemyHpMultiplier)), sc.SpawnMarker(wave.Def.Spawns.SpawnMarkerTicks));
                 _threatSpent += c;
                 _pendingPurchase = null;
             }
@@ -195,7 +196,7 @@ public sealed partial class World
 
         /// <summary>True if one more of this type would break its per-type cap this wave (G23).</summary>
         private bool TypeCapped(CompiledWave wave, int def) =>
-            wave.TypeCaps != null && wave.TypeCaps.TryGetValue(def, out int[]? caps) && AliveOfType(def) >= caps[w.Setup.PlayerCount - 1];
+            wave.TypeCaps != null && wave.TypeCaps.TryGetValue(def, out int[]? caps) && AliveOfType(def) >= w._scaling.ByPlayers(caps);
 
         /// <summary>
         /// Re-pick (Spawns stream) among pool types under their cap that cost at most <paramref name="maxCost"/>, by pool

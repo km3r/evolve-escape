@@ -209,6 +209,23 @@ public sealed class ContentSet
     /// <summary>Every role, sorted by ID.</summary>
     public IReadOnlyList<RoleDef> Roles => _roles.Values.OrderBy(r => r.Id, StringComparer.Ordinal).ToList();
 
+    private DifficultyDef[] _difficulties = [];
+
+    internal void SetDifficulties(IEnumerable<DifficultyDef> difficulties)
+    {
+        _difficulties = difficulties.OrderBy(d => d.Order).ThenBy(d => d.Id, StringComparer.Ordinal).ToArray();
+        _allIds.UnionWith(_difficulties.Select(d => d.Id));
+    }
+
+    /// <summary>Every difficulty (<c>registries/difficulties.json</c>, M4 Issue 4), sorted by <c>order</c>, ties by ID. Empty when no pack has one.</summary>
+    public IReadOnlyList<DifficultyDef> Difficulties => _difficulties;
+
+    /// <summary>A difficulty by ID, or null.</summary>
+    public DifficultyDef? Difficulty(string id) => Array.Find(_difficulties, d => d.Id == id);
+
+    /// <summary>The entry marked <c>default</c> (the loader guarantees exactly one when any is loaded), or null with no registry.</summary>
+    public DifficultyDef? DefaultDifficulty => Array.Find(_difficulties, d => d.Default);
+
     internal void SetStrains(StrainDef[] strains, Dictionary<string, CompiledEffect[]> setEffects)
     {
         StrainList = strains;

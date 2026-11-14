@@ -18,14 +18,8 @@ public sealed partial class World
     /// <summary>The team's revive charges left this run.</summary>
     public int ReviveCharges => _reviveCharges < 0 ? StartingCharges : _reviveCharges;
 
-    private int StartingCharges
-    {
-        get
-        {
-            int[] c = _content.Combat.ReviveCharges;
-            return c.Length == 0 ? 0 : c[Math.Clamp(Setup.PlayerCount, 1, c.Length) - 1];
-        }
-    }
+    /// <summary>The run's starting pool: <c>combat.reviveCharges[n]</c> + the difficulty's bonus (Easy +1).</summary>
+    private int StartingCharges => _scaling.ReviveCharges(_content.Combat.ReviveCharges);
 
     /// <summary>Ticks until this player's second wind brings them back, or −1 if none is pending.</summary>
     public int SecondWindTicksLeft(int slot) => _secondWindAt[slot] < 0 ? -1 : Math.Max(0, _secondWindAt[slot] - Tick);

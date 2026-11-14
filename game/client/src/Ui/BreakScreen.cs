@@ -642,12 +642,19 @@ public sealed partial class BreakScreen
         else
         {
             x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, "next ", 22, Ui.Txt2);
-            Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, NextWaveName(w), 22, Ui.Txt, Ui.Bold, r.GetCenter().X - 100 - x); // clear of the ready list
+            Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, NextWaveName(w), 22, Ui.Txt, Ui.Bold, r.GetCenter().X - 100 - DifficultyRoom(w) - x); // clear of the ready list
         }
+        // §20.2: the difficulty word, right end before the ready list.
+        string diffWord = ObjectiveHud.DifficultyWord(w);
+        if (diffWord.Length > 0)
+            Ui.TextMid(c, new Vector2(r.GetCenter().X - 100 - DifficultyRoom(w), r.Position.Y), r.Size.Y, diffWord, 22, Ui.Txt2, null, DifficultyRoom(w) - 8, HorizontalAlignment.Right);
         ReadyList(c, w, new Vector2(r.GetCenter().X - 90, r.Position.Y), r.Size.Y);
         string waiting = Waiting(w);
         if (waiting.Length > 0) Ui.TextMid(c, new Vector2(r.End.X - 380, r.Position.Y), r.Size.Y, waiting, 22, Ui.Txt, null, 366, HorizontalAlignment.Right);
     }
+
+    /// <summary>Room the difficulty word takes in the 2P+ shared strip (0 with none).</summary>
+    private static float DifficultyRoom(World w) => ObjectiveHud.DifficultyWord(w) is { Length: > 0 } d ? Ui.Width(d, 22) + 20 : 0f;
 
     private void SharedQuadrant(CanvasItem c, World w)
     {
@@ -655,6 +662,7 @@ public sealed partial class BreakScreen
         Ui.Box(c, r, Ui.Panel, new Color("#333a46"), 1, 6);
         RunView run = w.Run!.Value;
         Ui.Text(c, r.Position + new Vector2(16, 14), "NEXT", 22, Ui.Txt2, Ui.Bold);
+        Ui.Text(c, r.Position + new Vector2(16, 14), ObjectiveHud.DifficultyWord(w), 22, Ui.Txt2, null, 564, HorizontalAlignment.Right); // §20.2: its title row
         if (w.VoteSlot >= 0) Ui.Text(c, r.Position + new Vector2(16, 42), Tally(w), 22, Ui.Txt, Ui.Bold, 564);
         else Ui.Text(c, r.Position + new Vector2(16, 42), NextWaveName(w), 28, Ui.Txt, Ui.Bold, 564);
         if (w.SpecialShopOpen) Ui.Text(c, r.Position + new Vector2(16, 248), "★◎ SPECIAL SHOP this break", 22, Ui.Txt, Ui.Bold);
@@ -850,7 +858,8 @@ public sealed partial class BreakScreen
         {
             // The next wave sits right-aligned before the currency, only when it fits.
             RunView run = w.Run!.Value;
-            string next = $"next: {NextWaveName(w)}";
+            string difficulty = ObjectiveHud.DifficultyWord(w);
+            string next = $"next: {NextWaveName(w)}" + (difficulty.Length > 0 ? $" · {difficulty}" : "");
             float nw = Ui.Width(next, 22);
             if (rightStart - x - 16 >= nw) Ui.TextMid(c, new Vector2(t.O.X + rightStart - nw, chipR.Position.Y - 4), 38, next, 22, Ui.Txt2);
         }

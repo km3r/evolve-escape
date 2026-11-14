@@ -15,7 +15,8 @@ public readonly record struct ObjectiveContext(
     int PlayersUp,
     int PlayerCount,
     ObjectiveState State = default,
-    int MarkedAlive = 0)
+    int MarkedAlive = 0,
+    RunScaling? Scaling = null)
 {
     public float ElapsedSeconds => ElapsedTicks / (float)SimConstants.TickRate;
 }
@@ -100,7 +101,7 @@ public sealed class PurgeObjective : ObjectiveType<PurgeParams>, IObjectiveDirec
 
     public void Tick(object parameters, ref ObjectiveState state, IObjectiveWorld world)
     {
-        int need = QuotaFor((PurgeParams)parameters, world.PlayerCount);
+        int need = QuotaFor((PurgeParams)parameters, world.PlayerCount, world.Scaling);
         world.LimitAlive(Math.Max(1, need - world.Kills + CrispMargin));
     }
 
@@ -113,12 +114,16 @@ public sealed class PurgeObjective : ObjectiveType<PurgeParams>, IObjectiveDirec
             if (q < 1) v.Error("quota", "every quota must be >= 1");
     }
 
-    public static int QuotaFor(PurgeParams p, int playerCount) =>
-        p.Quota.Length == 1 ? p.Quota[0] : p.Quota[Math.Clamp(playerCount, 1, 4) - 1];
+    /// <summary>The kill quota at a player count, × the difficulty's budget (rounded, min 1) so wave length holds.</summary>
+    public static int QuotaFor(PurgeParams p, int playerCount, RunScaling? scaling = null)
+    {
+        int q = p.Quota.Length == 1 ? p.Quota[0] : p.Quota[Math.Clamp(playerCount, 1, 4) - 1];
+        return scaling?.BudgetCount(q) ?? q;
+    }
 
     protected override ObjectiveResult Evaluate(PurgeParams p, in ObjectiveContext ctx)
     {
-        int need = QuotaFor(p, ctx.PlayerCount);
+        int need = QuotaFor(p, ctx.PlayerCount, ctx.Scaling);
         return ctx.Kills >= need
             ? new(ObjectiveStatus.Success, "Purged", 1f)
             : new(ObjectiveStatus.Running, $"PURGE  {ctx.Kills} / {need}", ctx.Kills / (float)need);

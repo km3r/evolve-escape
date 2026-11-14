@@ -176,7 +176,8 @@ public sealed class ResultsScreen
             RunOutcome.Survived => $"{biome.ToUpperInvariant()} SURVIVED · {boss} withdrew",
             _ => $"RUN OVER · lost in {ObjectiveHud.SlotLabel(w, Math.Min(run.WaveIndex, run.WaveCount - 1))} of {biome}",
         };
-        return $"{head} · {Clock(w.RunTicks)} · Normal";
+        string difficulty = ObjectiveHud.DifficultyWord(w);
+        return difficulty.Length > 0 ? $"{head} · {Clock(w.RunTicks)} · {difficulty}" : $"{head} · {Clock(w.RunTicks)}";
     }
 
     /// <summary>"W1 ⧗✓ W2 ✕✓ ◇★◎ W3 ⊛✓ ♜✓ …": wave glyph + ✓ cleared / ✗ failed / ☠ lost / · not reached; choice points ◇ + the reward.</summary>

@@ -140,6 +140,7 @@ public class StateCoverageTests
         "_eliteTags",
         "_bossThresholds",
         "_slots",
+        "_scaling", // RunScaling: difficulty × player count, resolved once from the setup and content
         "<BruteForceCollisions>k__BackingField",
         "<ExplainHits>k__BackingField",
         // derived from hashed state (arena, wave, flow fields, grid, indexes, runners)

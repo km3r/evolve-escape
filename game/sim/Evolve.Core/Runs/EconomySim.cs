@@ -35,6 +35,8 @@ public sealed record EconomyOptions
     public string? Character { get; init; }
     /// <summary>Console lines run once at the start (a playtest scenario's setup: <c>run goto 4</c>, <c>give currency 300</c>).</summary>
     public string[] Console { get; init; } = [];
+    /// <summary>The team's difficulty (<c>difficulty/…</c>, M4 Issue 4); null = the registry default.</summary>
+    public string? Difficulty { get; init; }
 }
 
 /// <summary>One player at the end of one break (after that break's purchases): the run's totals so far.</summary>
@@ -136,7 +138,7 @@ public static class EconomySim
     {
         var session = new RunSession(content, new WorldSetup
         {
-            PlayerCount = players, Run = o.Run, Seed = seed,
+            PlayerCount = players, Run = o.Run, Seed = seed, Difficulty = o.Difficulty,
             PlayerCharacters = o.Character != null ? Enumerable.Repeat(o.Character, players).ToArray() : [],
             PlayerLoadouts = o.Character != null ? [] : Enumerable.Repeat(new[] { "weapon/flare-pistol", "weapon/security-smg" }, players).ToArray(),
         });

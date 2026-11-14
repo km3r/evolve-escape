@@ -273,6 +273,7 @@ public sealed partial class World
     {
         public int ElapsedTicks => w._waveTicks;
         public int PlayerCount => w.Setup.PlayerCount;
+        public RunScaling Scaling => w._scaling;
         public int PlayersUp
         {
             get
@@ -358,7 +359,7 @@ public sealed partial class World
         public int SpawnObjective(string enemyId, float x, float y, float hp)
         {
             EnemyDef def = w._content.Enemy(enemyId);
-            int id = w.SpawnEnemy(enemyId, x, y, -1, hp / MathF.Max(1f, def.Stats.Hp));
+            int id = w.SpawnEnemy(enemyId, x, y, -1, w._scaling.ObjectiveHp(hp) / MathF.Max(1f, def.Stats.Hp)); // vents: objectiveHpMultiplier
             w._marked.Add(id);
             return id;
         }
@@ -394,7 +395,7 @@ public sealed partial class World
             int elite = trait != null ? w._content.EliteTraitIndex(trait) : -1;
             EnemyDef def = w._content.Enemy(enemyId);
             float baseHp = def.Stats.Hp * (elite >= 0 ? w._content.Combat.EliteHpMultiplier : 1f);
-            int id = w.SpawnEnemy(enemyId, x, y, elite, hp / MathF.Max(1f, baseHp));
+            int id = w.SpawnEnemy(enemyId, x, y, elite, w._scaling.ObjectiveHp(hp) / MathF.Max(1f, baseHp)); // Hunt targets: objectiveHpMultiplier
             w._marked.Add(id);
             if (rewardThreat > 0f && w._enemyIndexById.TryGetValue(id, out int k))
                 System.Runtime.InteropServices.CollectionsMarshal.AsSpan(w._enemies)[k].RewardThreat = rewardThreat;
@@ -403,12 +404,13 @@ public sealed partial class World
 
         public void SpawnNear(string enemyId, int count, int nearEnemyId, float radius)
         {
+            count = w._scaling.BudgetCount(count); // escorts come from the budget: × budgetMultiplier (rounded, min 1)
             if (count <= 0 || !w._enemyIndexById.TryGetValue(nearEnemyId, out int i)) return;
             EnemyState near = w._enemies[i];
             for (int k = 0; k < count; k++)
             {
                 float a = k * MathF.Tau / count;
-                w.SpawnEnemy(enemyId, near.X + MathF.Cos(a) * radius, near.Y + MathF.Sin(a) * radius, -1);
+                w.SpawnEnemy(enemyId, near.X + MathF.Cos(a) * radius, near.Y + MathF.Sin(a) * radius, -1, w._scaling.EnemyHp(1f));
             }
         }
     }

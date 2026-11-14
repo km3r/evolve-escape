@@ -92,6 +92,7 @@ public static class ContentLoader
         var runFiles = new Dictionary<string, string>();
         var rewardDefs = new SortedDictionary<string, (BranchRewardDef Def, string File)>(StringComparer.Ordinal);
         var roleDefs = new SortedDictionary<string, RoleDef>(StringComparer.Ordinal);
+        var difficultyDefs = new SortedDictionary<string, (DifficultyDef Def, string File)>(StringComparer.Ordinal);
         var biomes = new SortedDictionary<string, BiomeDef>(StringComparer.Ordinal);
         var biomeFiles = new Dictionary<string, string>();
         var recipes = new SortedDictionary<string, RecipeDef>(StringComparer.Ordinal);
@@ -223,6 +224,20 @@ public static class ContentLoader
             {
                 RoleRegistryDef? reg = Read<RoleRegistryDef>(rolesPath, root, report);
                 if (reg != null) foreach (RoleDef r in reg.Roles) roleDefs[r.Id] = r; // later packs replace a row
+            }
+
+            string difficultiesPath = Path.Combine(packDir, "registries", "difficulties.json");
+            if (File.Exists(difficultiesPath))
+            {
+                DifficultyRegistryDef? reg = Read<DifficultyRegistryDef>(difficultiesPath, root, report);
+                string rel = Rel(root, difficultiesPath);
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                if (reg != null)
+                    foreach (DifficultyDef d in reg.Difficulties)
+                    {
+                        if (!seen.Add(d.Id)) report.Error(rel, $"difficulties[{d.Id}]", "listed twice in one file");
+                        difficultyDefs[d.Id] = (d, rel); // later packs replace a row
+                    }
             }
 
             string waveTypesPath = Path.Combine(packDir, "registries", "wave-types.json");
@@ -380,6 +395,7 @@ public static class ContentLoader
             foreach (string s in c.StrainLean)
                 if (!s.StartsWith("strain:", StringComparison.Ordinal) || !tags.Contains(s)) report.Error(characterFiles[c.Id], "strainLean", $"'{s}' is not a strain tag");
         ValidateStatPicks(statPicks, statPicksFile, stats, characters, report);
+        ValidateDifficulties(difficultyDefs, combat, compiledWaves, enemies, behaviours, report);
 
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
@@ -397,6 +413,7 @@ public static class ContentLoader
         set.SetStrains(strains.Values.ToArray(), setEffects);
         set.SetRecipes(recipes.Values.ToArray());
         set.SetRoles(roleDefs.Values);
+        set.SetDifficulties(difficultyDefs.Values.Select(d => d.Def));
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
@@ -926,6 +943,80 @@ public static class ContentLoader
             if (!World.CountSources.ContainsKey(mods[i].Count))
                 report.Error(file, $"countModifiers[{i}].count", $"unknown count '{mods[i].Count}' (known: {string.Join(", ", World.CountSources.Keys)})");
         }
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex DifficultyIdPattern = new("^difficulty/[a-z0-9]+(-[a-z0-9]+)*$");
+
+    /// <summary>
+    /// The difficulties registry lint (difficulty.md "Loader validation"): rules 1–4 and 6, plus a warning-only telegraph
+    /// pass (rule 5). Unknown fields are already errors (rule 7).
+    /// </summary>
+    private static void ValidateDifficulties(SortedDictionary<string, (DifficultyDef Def, string File)> defs, CombatRulesDef combat,
+                                             List<CompiledWave> waves, SortedDictionary<string, EnemyDef> enemies,
+                                             List<Enemies.CompiledBehaviour[]> behaviours, ValidationReport report)
+    {
+        if (defs.Count == 0) return;
+        foreach ((DifficultyDef d, string file) in defs.Values)
+        {
+            string f = $"difficulties[{d.Id}]";
+            // 1. ID, display and description.
+            if (!DifficultyIdPattern.IsMatch(d.Id)) report.Error(file, $"{f}.id", "must be difficulty/<kebab-case>");
+            if (string.IsNullOrWhiteSpace(d.Display) || d.Display.Length > 12) report.Error(file, $"{f}.display", "1-12 characters");
+            if (d.Description.Length > 70 || d.Description.Contains('\n')) report.Error(file, $"{f}.description", "one line, at most 70 characters");
+            // 3. Multipliers: finite and > 0 (research may be 0); outside 0.25-4 warns.
+            foreach ((string name, float v) in new[]
+                     {
+                         ("budgetMultiplier", d.BudgetMultiplier), ("enemyHpMultiplier", d.EnemyHpMultiplier), ("enemyDamageMultiplier", d.EnemyDamageMultiplier),
+                         ("eliteChanceMultiplier", d.EliteChanceMultiplier), ("eliteSpeedMultiplier", d.EliteSpeedMultiplier), ("telegraphMultiplier", d.TelegraphMultiplier),
+                         ("healDropMultiplier", d.HealDropMultiplier), ("bossHpMultiplier", d.BossHpMultiplier), ("objectiveHpMultiplier", d.ObjectiveHpMultiplier),
+                         ("xpPerKillMultiplier", d.XpPerKillMultiplier), ("currencyPerKillMultiplier", d.CurrencyPerKillMultiplier), ("researchMultiplier", d.ResearchMultiplier),
+                     })
+            {
+                bool zeroOk = name == "researchMultiplier";
+                if (!float.IsFinite(v) || v < 0f || (v == 0f && !zeroOk)) report.Error(file, $"{f}.{name}", zeroOk ? "must be finite and >= 0" : "must be finite and > 0");
+                else if (v != 0f && v is < 0.25f or > 4f) report.Warn(file, $"{f}.{name}", $"{v} is outside 0.25-4");
+            }
+            // 4. Revive pool: reviveCharges[n] + bonus >= 0 for every player count (0 warns: no second wind).
+            for (int n = 1; n <= SimConstants.MaxPlayers && combat.ReviveCharges.Length > 0; n++)
+            {
+                int pool = combat.ReviveCharges[Math.Min(n, combat.ReviveCharges.Length) - 1] + d.ReviveChargesBonus;
+                if (pool < 0) report.Error(file, $"{f}.reviveChargesBonus", $"leaves {pool} revive charges at {n}P");
+                else if (pool == 0) report.Warn(file, $"{f}.reviveChargesBonus", $"leaves no revive charge at {n}P (no second wind)");
+            }
+            // 6. Derived clamps that the difficulty hits.
+            foreach (CompiledWave w in waves)
+            {
+                if (w.Def.Spawns.Budget is not WaveBudgetDef b || b.EliteChanceMultiplier.Length != SimConstants.MaxPlayers) continue;
+                for (int n = 0; n < SimConstants.MaxPlayers; n++)
+                    if (b.EliteChance * b.EliteChanceMultiplier[n] * d.EliteChanceMultiplier > Simulation.RunScaling.EliteChanceClamp)
+                    {
+                        report.Warn(file, $"{f}.eliteChanceMultiplier", $"{w.Def.Id} at {n + 1}P: elite chance clamps at {Simulation.RunScaling.EliteChanceClamp}");
+                        break;
+                    }
+            }
+            if (d.EliteSpeedMultiplier != 1f)
+                foreach (EnemyDef e in enemies.Values)
+                    if (e.Stats.MoveSpeed * d.EliteSpeedMultiplier > combat.EnemySpeedCap)
+                        report.Warn(file, $"{f}.eliteSpeedMultiplier", $"{e.Id} as an elite clamps at enemySpeedCap {combat.EnemySpeedCap}");
+            // 5. Telegraph lint (warning only): a scaled wind-up or spawn marker that the floor has to clamp.
+            if (d.TelegraphMultiplier < 1f)
+            {
+                int floor = combat.TelegraphFloorTicks, clamped = 0;
+                foreach (Enemies.CompiledBehaviour[] list in behaviours)
+                    foreach (Enemies.CompiledBehaviour cb in list)
+                        foreach (int t in cb.Behaviour.WindupTicks(cb.Params))
+                            if (Simulation.RunScaling.ScaleTicks(t, d.TelegraphMultiplier) < floor) clamped++;
+                foreach (CompiledWave w in waves)
+                    if (w.Def.Spawns.SpawnMarkerTicks > 0 && Simulation.RunScaling.ScaleTicks(w.Def.Spawns.SpawnMarkerTicks, d.TelegraphMultiplier) < floor) clamped++;
+                if (clamped > 0) report.Warn(file, $"{f}.telegraphMultiplier", $"{clamped} telegraph(s) are clamped by the {floor}-tick floor");
+            }
+        }
+        // 2. Exactly one default; order ties warn (broken by ID).
+        int defaults = defs.Values.Count(x => x.Def.Default);
+        if (defaults != 1)
+            report.Error(defs.Values.First().File, "difficulties", $"exactly one loaded difficulty must be the default (found {defaults})");
+        foreach (IGrouping<int, (DifficultyDef Def, string File)> tie in defs.Values.GroupBy(x => x.Def.Order).Where(g => g.Count() > 1))
+            report.Warn(tie.First().File, "difficulties", $"order {tie.Key} is shared by {string.Join(", ", tie.Select(x => x.Def.Id))} (sorted by ID)");
     }
 
     private static void ValidateProgression(ProgressionRulesDef r, string file, ValidationReport report)

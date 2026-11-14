@@ -819,6 +819,58 @@ public sealed record RoleRegistryDef
     public string? Notes { get; init; }
 }
 
+/// <summary>
+/// A base difficulty (difficulty.md "Base modes", M4 Issue 4). <c>registries/difficulties.json</c>; later packs replace a row
+/// by ID. Every knob is optional and neutral when absent (multipliers 1, bonuses 0), so an add-on lists only what it changes.
+/// The sim reads it through <see cref="Simulation.RunScaling"/>, never directly.
+/// </summary>
+public sealed record DifficultyDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>The one line the player reads in run setup (≤ 70 characters).</summary>
+    public string Description { get; init; } = "";
+    /// <summary>Sort order in select (ties by ID).</summary>
+    public int Order { get; init; }
+    /// <summary>Exactly one loaded entry is the default (a fresh profile, old replays, the runner).</summary>
+    public bool Default { get; init; }
+    /// <summary>Threat budget and spawn rate ×, boss adds and escorts, Purge quota and minAlive (rounded, min 1).</summary>
+    public float BudgetMultiplier { get; init; } = 1f;
+    /// <summary>Normal enemies and adds (incl. elites); not bosses or objective targets.</summary>
+    public float EnemyHpMultiplier { get; init; } = 1f;
+    /// <summary>Every enemy- and boss-sourced hit, bullet, contact and boss hazard; not gas or arena hazards.</summary>
+    public float EnemyDamageMultiplier { get; init; } = 1f;
+    /// <summary>The wave's elite chance ×; the result never exceeds 0.25 (or the unscaled chance, if that is higher).</summary>
+    public float EliteChanceMultiplier { get; init; } = 1f;
+    /// <summary>Elite walking speed ×, clamped at <c>combat.enemySpeedCap</c>; not dashes or bullets.</summary>
+    public float EliteSpeedMultiplier { get; init; } = 1f;
+    /// <summary>Every telegraph × (rounded up), floored at the telegraph floor (24 f; objective warnings 60 f).</summary>
+    public float TelegraphMultiplier { get; init; } = 1f;
+    /// <summary>Added to <c>combat.reviveCharges[n]</c>.</summary>
+    public int ReviveChargesBonus { get; init; }
+    /// <summary>Heal pickup chance (before the max-chance clamp) and max per wave (rounded up) ×.</summary>
+    public float HealDropMultiplier { get; init; } = 1f;
+    /// <summary>Boss and mini-boss HP × (on top of <c>hpByPlayers</c>); not their adds.</summary>
+    public float BossHpMultiplier { get; init; } = 1f;
+    /// <summary>Vent and Hunt target HP totals ×; not terminals.</summary>
+    public float ObjectiveHpMultiplier { get; init; } = 1f;
+    /// <summary>XP per kill × (Q-113 (a): 1 / budget, so XP per wave holds).</summary>
+    public float XpPerKillMultiplier { get; init; } = 1f;
+    /// <summary>Currency per kill × (Q-113 (a): 1 / budget); fixed rewards unchanged.</summary>
+    public float CurrencyPerKillMultiplier { get; init; } = 1f;
+    /// <summary>Research data × (meta spec, M4 Issue 5). May be 0 (a practice mode).</summary>
+    public float ResearchMultiplier { get; init; } = 1f;
+    /// <summary>Tooling: the runner's default bot profile for a sweep of this difficulty (checked by the runner).</summary>
+    public string? AnchorBotProfile { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record DifficultyRegistryDef
+{
+    public required DifficultyDef[] Difficulties { get; init; }
+    public string? Notes { get; init; }
+}
+
 public sealed record ElementRegistryDef
 {
     public required ElementDef[] Elements { get; init; }

@@ -13,7 +13,7 @@ using Evolve.Core.Simulation;
 //   evolve-runner validate [--content <dir>]          list every content error and warning (exit 1 on errors)
 //   evolve-runner smoke  [--content <dir>]            load content, run the crawler-ring scene, verify its replay
 //   evolve-runner replay <file> [--content <dir>]     re-simulate a replay and check every checkpoint hash
-//   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>]
+//   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>]
 //                                                    bots play the wave once per seed; per-run table + summary
 //   evolve-runner golden [--update]                  compare the fixed scenario's hash with game/tools/golden-hash.txt
 // Exit codes: 0 ok, 1 check failed (or budget breach), 2 bad content or arguments, 3 sim crash (bundle written).
@@ -41,7 +41,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | golden [--update] | economy [--run <id>] [--seeds N] [--players 1,4] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | golden [--update] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
     return code;
 }
 
@@ -59,7 +59,21 @@ static int Validate(string[] args)
     Console.WriteLine(result.Report);
     if (result.Ok)
         Console.WriteLine($"OK: {result.Content!.WeaponList.Count} weapons, {result.Content.EnemyList.Count} enemies, fingerprint {result.Content.Fingerprint}");
-    return result.Report.HasErrors ? 1 : 0;
+    // Difficulty lint rule 7: anchor bot profiles are tooling, so the runner checks them, not the loader.
+    int badAnchors = 0;
+    foreach (DifficultyDef d in result.Content?.Difficulties ?? [])
+    {
+        if (d.AnchorBotProfile == null) continue;
+        try { Evolve.Core.Bots.BotProfile.ByName(d.AnchorBotProfile); }
+        catch (ArgumentException ex) { Console.WriteLine($"ERROR registries/difficulties.json [{d.Id}.anchorBotProfile]: {ex.Message}"); badAnchors++; }
+    }
+    return result.Report.HasErrors || badAnchors > 0 ? 1 : 0;
+}
+
+static int UnknownDifficulty(ContentSet content, string id)
+{
+    Console.Error.WriteLine($"unknown difficulty '{id}' (known: {string.Join(", ", content.Difficulties.Select(d => d.Id))})");
+    return 2;
 }
 
 static int Smoke(string[] args)
@@ -117,6 +131,11 @@ static int RunBots(string[] args)
         if (Opt(args, "--run") is string run) o = o with { Run = run };
         if (Array.IndexOf(args, "--god") >= 0) o = o with { God = true };
         if (Opt(args, "--force-branch") is string fb) o = o with { ForceBranch = int.Parse(fb, System.Globalization.CultureInfo.InvariantCulture) };
+        if (Opt(args, "--difficulty") is string difficulty)
+        {
+            if (content.Difficulty(difficulty) == null) return UnknownDifficulty(content, difficulty);
+            o = o with { Difficulty = difficulty };
+        }
         if (Opt(args, "--character") is string character)
         {
             if (!content.HasCharacter(character))
@@ -178,6 +197,11 @@ static int Economy(string[] args)
         if (Opt(args, "--profile") is string profile) o = o with { Profile = Evolve.Core.Bots.BotProfile.ByName(profile), God = Array.IndexOf(args, "--god") >= 0 };
         if (Opt(args, "--profile-set") is string ps) o = o with { Profile = Evolve.Core.Bots.BotProfile.With(o.Profile, ps) };
         if (Opt(args, "--character") is string ch) o = o with { Character = ch };
+        if (Opt(args, "--difficulty") is string difficulty)
+        {
+            if (content.Difficulty(difficulty) == null) return UnknownDifficulty(content, difficulty);
+            o = o with { Difficulty = difficulty };
+        }
         o = o with { Console = args.Select((a, i) => (a, i)).Where(x => x.a == "--console" && x.i + 1 < args.Length).Select(x => args[x.i + 1]).ToArray() };
         if (Opt(args, "--set") is string set)
         {

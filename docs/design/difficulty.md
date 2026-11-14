@@ -376,3 +376,17 @@ Boss **structure** changes, Proposed in `content/bosses/warden-unit.md` and `loc
 - **G06** Replays store the difficulty ID only; Issue 10 retunes values in data, so older replays desync silently. Ask tech-architect for a content hash (or resolved `RunScaling`) in the header with a verifier warning.
 - **G07** `eliteSpeedMultiplier` is written as × `moveSpeed`; `interactions.md` §5 puts difficulty speed mods in the additive move-speed pool with chill. Pick one (recommend the pool). The other knobs need interaction rows (enemy damage × before DR and the vulnerability pool; projectiles that change owner; telegraph × vs stun/freeze interrupts).
 - **G08** Objective warnings that start earlier: define what happens when the scaled warning would start before the wave start or the previous step's event (proposal: clamp the start; the lint warns).
+
+### 2026-11-14 main session (M4 Issue 4 build: `registries/difficulties.json`, `RunScaling`)
+Built with Q-112 (a) and Q-113 (a). Normal reproduces the golden hash and the 50-seed sweep bit for bit. Readings chosen where the spec left room (owner: confirm or change):
+- **G07 elite speed:** × the elite's walking speed after slows and haste, clamped at `enemySpeedCap` (never lowered if already above it); dashes, lunges and bullets unchanged. Not the additive pool.
+- **G08 warnings:** the Escape warning starts earlier, clamped to the wave start / previous seal; the seal tick never moves. Lockdown AI door and drop warnings are state-machine timers that start at their trigger (threshold, window end, pattern pick), so per G08 they can't start earlier: unscaled.
+- **Live floor** (Lockdown AI stripe) is treated as a boss attack: warning × telegraph with the 24 f floor, its impact moves later; its damage takes `enemyDamageMultiplier`.
+- **Floors never raise a base:** spawn markers and warnings use `max(min(base, floor), ceil(base × m))`; attack wind-ups use `max(24, ceil(base × m))` (as before at ×1). Ticks use decimal maths (1.2 × 30 = 36).
+- **Sniper:** the whole telegraph is scaled (floor on the total); the track part is scaled separately, so lock = total − track.
+- **Elite chance clamp:** a difficulty never raises the chance past 0.25 or past the unscaled chance, whichever is higher (test content with chance 1 stays 1).
+- **Budget counts** (Purge quota, `minAlive`, Hunt escorts): round half away from zero, min 1; 0 stays 0. Boss adds come out of the scaled wave budget; ability adds (Warden/AI deploy) keep their counts (attack sets don't change), but get `enemyHpMultiplier`.
+- **Enemy HP** applies to budget, per-second and ability spawns and escorts; not bosses, vents, Hunt targets, terminals or console spawns.
+- **Enemy damage** is applied at the source (hit, ring, body, bullet at fire time, contact, fuse and elite death bursts, boss hazards), before armor and DR. Escape gas and arena zones are unchanged.
+- **Heal drops:** chance × before the `maxChance` clamp; `maxPerWave` × rounded up.
+- **Not built here:** `researchMultiplier` is loaded and validated only (Issue 5); `run.difficulty` isn't saved to the profile yet (the client keeps the last pick for the session and retry); G06 content-hash warning not added (replays already carry the content fingerprint).

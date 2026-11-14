@@ -35,6 +35,8 @@ public interface IObjectiveWorld
 {
     int ElapsedTicks { get; }
     int PlayerCount { get; }
+    /// <summary>The run's difficulty × player count (M4 Issue 4). Default: neutral.</summary>
+    RunScaling Scaling => RunScaling.Neutral;
     int PlayersUp { get; }
     /// <summary>Spawn a marked elite target (with a random trait) inside the frame, at least <paramref name="minPlayerDistance"/>
     /// from every player, with <paramref name="hp"/> max HP. Returns its enemy ID.</summary>
@@ -396,7 +398,10 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
         var gas = new System.Collections.Generic.List<ObjectiveArea>();
         var warn = new System.Collections.Generic.List<ObjectiveArea>();
         if (s.Counter > 0) gas.Add(Sealed(p, w, s.Counter, r));
-        if (s.Counter < p.Steps && w.ElapsedTicks >= (s.Counter + 1) * stepTicks - p.WarningTicks) warn.Add(Sealed(p, w, s.Counter + 1, r));
+        // The warning × the difficulty starts earlier; the seal doesn't move. It never starts before the wave start or the
+        // previous seal (G08).
+        int warnFrom = Math.Max(s.Counter * stepTicks, (s.Counter + 1) * stepTicks - w.Scaling.Warning(p.WarningTicks));
+        if (s.Counter < p.Steps && w.ElapsedTicks >= warnFrom) warn.Add(Sealed(p, w, s.Counter + 1, r));
         w.SetGas(gas, warn, p.GasMaxHpPerSecond);
         bool open = s.Counter >= p.PadOpensAfterStep;
         w.ShowZone(p.Pad[0], p.Pad[1], r, open ? 1f : 0f, goal: true);

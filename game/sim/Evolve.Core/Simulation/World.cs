@@ -271,6 +271,15 @@ public sealed partial class World
     private readonly WaveSpawner _spawner;
     private ObjectiveResult _waveResult;
 
+    /// <summary>Difficulty × player count, resolved once (M4 Issue 4). Derived from the setup: not state.</summary>
+    private readonly RunScaling _scaling;
+
+    /// <summary>The run's resolved difficulty and player-count scaling.</summary>
+    public RunScaling Scaling => _scaling;
+
+    /// <summary>The resolved difficulty ID (null when no difficulty registry is loaded).</summary>
+    public string? DifficultyId => _scaling.DifficultyId;
+
     public World(ContentSet content, WorldSetup setup)
     {
         _content = content;
@@ -278,6 +287,7 @@ public sealed partial class World
         _spawner = new WaveSpawner(this);
         if (setup.PlayerCount < 1 || setup.PlayerCount > SimConstants.MaxPlayers)
             throw new ArgumentOutOfRangeException(nameof(setup), "PlayerCount must be 1-4");
+        _scaling = RunScaling.Resolve(content, setup.PlayerCount, setup.Difficulty); // throws on an unknown difficulty
 
         Rng = new RngStreams(setup.Seed);
         _runner = new EffectRunner(this);
@@ -1694,7 +1704,7 @@ public sealed partial class World
                 if (!_active[p] || _out[p] || _contactGrace[p] > 0) continue; // ignored contacts don't use the enemy's delay
                 float dx = _x[p] - e.X, dy = _y[p] - e.Y;
                 if (dx * dx + dy * dy >= reach * reach) continue;
-                DamagePlayer(p, stats.ContactDamage, e.Id, DamageKind.Hit, targeted: true);
+                DamagePlayer(p, _scaling.EnemyDamage(stats.ContactDamage), e.Id, DamageKind.Hit, targeted: true);
                 _contactGrace[p] = _content.Combat.ContactGraceTicks;
                 e.ContactCooldown = Math.Max(1, (int)MathF.Round(stats.ContactCooldownSeconds * SimConstants.TickRate));
                 break; // one player per contact
@@ -1752,6 +1762,8 @@ public sealed partial class World
             if (e.Elite >= 0 && !_enemyRunner.ClaimDash && _content.EliteTraits[e.Elite].MoveSpeedBonus != 0f)
                 speed = MathF.Min(MathF.Max(speed * (1f + _content.EliteTraits[e.Elite].MoveSpeedBonus), speed * _content.Combat.EnemySpeedFloor),
                                   MathF.Max(speed, _content.Combat.EnemySpeedCap));
+            // Difficulty: elites walk faster (eliteSpeedMultiplier), clamped at the speed cap; dashes keep their own speed (G07).
+            if (e.Elite >= 0 && !_enemyRunner.ClaimDash) speed = _scaling.EliteSpeed(speed, _content.Combat.EnemySpeedCap);
 
             // Nearest living player.
             float best = float.MaxValue, px = 0f, py = 0f;
@@ -2583,14 +2595,14 @@ public sealed partial class World
         float radius = b.Radius;
         foreach ((string tag, float r) in b.RadiusByTag)
             if (Array.IndexOf(EnemyTags(e), tag) >= 0) radius = MathF.Max(radius, r);
-        int windup = Math.Max(b.FuseTicks, _content.Combat.TelegraphFloorTicks);
+        int windup = _scaling.AttackTelegraph(b.FuseTicks);
         var t = new TelegraphState
         {
             Id = _nextTelegraphId++, EnemyId = -1, Shape = TelegraphShape.Circle, X = e.X, Y = e.Y, DirX = 0f, DirY = 1f,
             Length = radius, StartTick = Tick, ImpactTick = Tick + windup,
         };
         _telegraphs.Add(t);
-        _pendingBursts.Add((t.Id, b.Damage, DamageKind.Hit));
+        _pendingBursts.Add((t.Id, _scaling.EnemyDamage(b.Damage), DamageKind.Hit));
         _events.Add(new SimEvent(SimEventType.Telegraph, -1, e.Id, e.X, e.Y, windup));
     }
 
@@ -2619,7 +2631,7 @@ public sealed partial class World
         TickGas(); // last tick's gas, before the director moves it
         _objZones.Clear();
         if (wave.Objective is IObjectiveDirector director) director.Tick(wave.ObjectiveParams, ref _objState, _objWorld); // M3: Hunt, Hold …
-        var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive);
+        var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive, _scaling);
         _waveResult = wave.Objective.Evaluate(wave.ObjectiveParams, ctx);
         if (_waveResult.Status == ObjectiveStatus.Running && up == 0)
             _waveResult = new ObjectiveResult(ObjectiveStatus.Failed, "Everyone is out");
@@ -2644,7 +2656,7 @@ public sealed partial class World
     public float WaveThreatTarget => _wave?.Def.Spawns.Budget is WaveBudgetDef ? _spawner.Target : 0f;
 
     /// <summary>The wave's alive cap for this run's player count.</summary>
-    public int WaveAliveCap => _wave?.Def.Spawns.Budget is WaveBudgetDef b ? b.MaxAlive[Setup.PlayerCount - 1] : _wave?.Def.Spawns.MaxAlive ?? 0;
+    public int WaveAliveCap => _wave?.Def.Spawns.Budget is WaveBudgetDef b ? _scaling.ByPlayers(b.MaxAlive) : _wave?.Def.Spawns.MaxAlive ?? 0;
 
     /// <summary>Immune right now: a closed shell or a boss breather (interactions §11.8): no damage, hits, statuses or targeting.</summary>
     private static bool Immune(in EnemyState e) => e.Shelled || e.BreatherTicks > 0;
@@ -3054,7 +3066,7 @@ public sealed partial class World
 
         public int BeginTelegraph(TelegraphShape shape, float dirX, float dirY, float length, float width, int windupTicks, int count = 0)
         {
-            int windup = Math.Max(windupTicks, world._content.Combat.TelegraphFloorTicks); // the floor holds even at runtime
+            int windup = world._scaling.AttackTelegraph(windupTicks); // × the difficulty; the floor holds even at runtime
             var t = new TelegraphState
             {
                 Id = world._nextTelegraphId++, EnemyId = Me.Id, Shape = shape, X = Me.X, Y = Me.Y, DirX = dirX, DirY = dirY,
@@ -3095,14 +3107,14 @@ public sealed partial class World
 
         public void DelayedBurst(float radius, int windupTicks, float damage, DamageKind kind)
         {
-            int windup = Math.Max(windupTicks, world._content.Combat.TelegraphFloorTicks);
+            int windup = world._scaling.AttackTelegraph(windupTicks);
             var t = new TelegraphState
             {
                 Id = world._nextTelegraphId++, EnemyId = -1, Shape = TelegraphShape.Circle, X = Me.X, Y = Me.Y, DirX = 0f, DirY = 1f,
                 Length = radius, StartTick = world.Tick, ImpactTick = world.Tick + windup,
             };
             world._telegraphs.Add(t);
-            world._pendingBursts.Add((t.Id, damage, kind));
+            world._pendingBursts.Add((t.Id, world._scaling.EnemyDamage(damage), kind));
             world._events.Add(new SimEvent(SimEventType.Telegraph, -1, Me.Id, Me.X, Me.Y, windup));
         }
 
@@ -3206,7 +3218,7 @@ public sealed partial class World
             {
                 if (!world._active[p] || world._out[p] || !t.Contains(world._x[p], world._y[p], PlayerRadius)) continue;
                 if (!world._telegraphHits.Add(((long)t.Id << 4) | (uint)p)) continue; // once per telegraph
-                world.DamagePlayer(p, damage, Me.Id, kind, targeted);
+                world.DamagePlayer(p, world._scaling.EnemyDamage(damage), Me.Id, kind, targeted);
                 if (knockback > 0f && !world._out[p])
                 {
                     float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = MathF.Max(1e-4f, MathF.Sqrt(dx * dx + dy * dy));
@@ -3226,7 +3238,7 @@ public sealed partial class World
             world._enemyBullets.Add(new EnemyBulletState
             {
                 X = Me.X, Y = Me.Y, PrevX = Me.X, PrevY = Me.Y, VX = dirX / len * speed, VY = dirY / len * speed,
-                Radius = radius, Damage = damage, Life = Math.Max(1, lifeTicks), EnemyId = Me.Id, Kind = kind,
+                Radius = radius, Damage = world._scaling.EnemyDamage(damage), Life = Math.Max(1, lifeTicks), EnemyId = Me.Id, Kind = kind,
             });
         }
 
@@ -3241,6 +3253,7 @@ public sealed partial class World
 
         public int BossPhase => Me.BossPhase;
         public int PlayerCount => world.Setup.PlayerCount;
+        public RunScaling Scaling => world._scaling;
         public int PlayersUp
         {
             get
@@ -3263,7 +3276,7 @@ public sealed partial class World
                 float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = MathF.Sqrt(dx * dx + dy * dy);
                 if (d + PlayerRadius < inner || d - PlayerRadius > outer) continue;
                 if (!world._telegraphHits.Add(((long)t.Id << 4) | (uint)p)) continue; // once per telegraph
-                world.DamagePlayer(p, damage, Me.Id, kind, targeted: false);
+                world.DamagePlayer(p, world._scaling.EnemyDamage(damage), Me.Id, kind, targeted: false);
                 hits++;
             }
             return hits;
@@ -3282,7 +3295,7 @@ public sealed partial class World
                 float dx = world._x[p] - me.X, dy = world._y[p] - me.Y, r = reach + PlayerRadius;
                 if (dx * dx + dy * dy > r * r) continue;
                 if (!world._telegraphHits.Add(((long)t.Id << 4) | (uint)p)) continue;
-                world.DamagePlayer(p, damage, me.Id, kind, targeted: true);
+                world.DamagePlayer(p, world._scaling.EnemyDamage(damage), me.Id, kind, targeted: true);
                 hits++;
             }
             return hits;
@@ -3291,7 +3304,7 @@ public sealed partial class World
         public void SpawnAdd(string enemyId, float x, float y, int markerTicks)
         {
             (x, y) = world._arena.Resolve(x, y, world._content.Enemy(enemyId).Stats.Radius);
-            world._spawner.Queue(world._content.EnemyIndex(enemyId), -1, x, y, 1f, Math.Max(1, markerTicks));
+            world._spawner.Queue(world._content.EnemyIndex(enemyId), -1, x, y, world._scaling.EnemyHp(1f), Math.Max(1, world._scaling.SpawnMarker(markerTicks)));
         }
 
         public void SetVulnerable(float bonus, int ticks)
@@ -3314,7 +3327,7 @@ public sealed partial class World
 
         public void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick)
         {
-            int windup = Math.Max(warnTicks, world._content.Combat.TelegraphFloorTicks);
+            int windup = world._scaling.AttackTelegraph(warnTicks); // a boss hazard: scaled like an attack (its impact moves)
             float cy = (minY + maxY) * 0.5f;
             var t = new TelegraphState
             {
@@ -3323,7 +3336,7 @@ public sealed partial class World
                 TokenKey = -1, TokenTarget = -1,
             };
             world._telegraphs.Add(t);
-            world._pendingHazards.Add(new PendingHazard(t.Id, new Rect(minX, minY, maxX, maxY, false), t.ImpactTick, liveTicks, damagePerTick));
+            world._pendingHazards.Add(new PendingHazard(t.Id, new Rect(minX, minY, maxX, maxY, false), t.ImpactTick, liveTicks, world._scaling.EnemyDamage(damagePerTick)));
         }
     }
 

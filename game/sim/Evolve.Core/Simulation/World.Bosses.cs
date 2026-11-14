@@ -46,7 +46,7 @@ public sealed partial class World
     internal int SpawnBoss(string enemyId, float x, float y)
     {
         EnemyDef def = _content.Enemy(enemyId);
-        float scale = def.Boss is BossDef b ? b.HpByPlayers[Math.Clamp(Setup.PlayerCount, 1, 4) - 1] : 1f;
+        float scale = def.Boss is BossDef b ? _scaling.BossHp(b.HpByPlayers) : 1f; // × the difficulty's bossHpMultiplier
         return SpawnEnemy(enemyId, x, y, -1, scale);
     }
 

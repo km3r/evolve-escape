@@ -35,10 +35,10 @@ public sealed partial class World
     {
         if (HealRules is not HealPickupRulesDef r || _wave == null) return; // waves only (not the demo ring)
         int n = Math.Clamp(Setup.PlayerCount, 1, SimConstants.MaxPlayers) - 1;
-        if (_healsThisWave >= Math.Max(1, r.MaxPerWave[Math.Min(n, r.MaxPerWave.Length - 1)]) || _heals.Count >= r.MaxOnFloor) return;
+        if (_healsThisWave >= Math.Max(1, _scaling.HealMaxPerWave(r.MaxPerWave[Math.Min(n, r.MaxPerWave.Length - 1)])) || _heals.Count >= r.MaxOnFloor) return;
         float bonus = credit is >= 0 and < SimConstants.MaxPlayers && _content.Stats.ByRole(StatRole.HealDropChance) is StatDef s ? PlayerStat(credit, s).Value : 0f;
         float chance = (e.Elite >= 0 ? r.EliteChance : r.Chance) * (1f + bonus) * r.ChanceMultiplier[Math.Min(n, r.ChanceMultiplier.Length - 1)];
-        chance = Math.Min(chance, r.MaxChance);
+        chance = Math.Min(_scaling.HealChance(chance), r.MaxChance); // difficulty × before the clamp (Q-108)
         if (!(Rng.System(RngSystem.HealDrops).NextFloat() < chance)) return;
         float x = Math.Clamp(e.X, -_arena.HalfWidth + 1f, _arena.HalfWidth - 1f), y = Math.Clamp(e.Y, -_arena.HalfDepth + 1f, _arena.HalfDepth - 1f);
         _heals.Add(new HealPickupState { Id = _nextHealId++, X = x, Y = y });

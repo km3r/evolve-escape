@@ -61,6 +61,10 @@ public interface IEnemyContext
     /// <summary>Show a telegraph; impact comes after <paramref name="windupTicks"/> (never fewer than the floor). Returns its id.</summary>
     int BeginTelegraph(TelegraphShape shape, float dirX, float dirY, float length, float width, int windupTicks, int count = 0);
 
+    /// <summary>The run's difficulty × player count (M4 Issue 4): <see cref="BeginTelegraph"/> already scales its wind-up;
+    /// a behaviour that times part of a telegraph itself (the Sniper's track) scales that part here. Default: neutral.</summary>
+    RunScaling Scaling => RunScaling.Neutral;
+
     /// <summary>True once the telegraph's impact tick has come.</summary>
     bool TelegraphReady(int telegraph);
 

@@ -126,7 +126,7 @@ public sealed class ObjectiveHud
         if (w.BossBar is BossBarView bar)
         {
             EnemyDef def = w.Content.EnemyList[w.Enemies.ToArray().First(e => e.Id == bar.EnemyId).Def];
-            return [bar.Name.ToUpperInvariant(), def.Epithet ?? "", "", howTo ? type.HowTo! : ""];
+            return [bar.Name.ToUpperInvariant(), def.Epithet ?? "", DifficultyWord(w), howTo ? type.HowTo! : ""];
         }
         string label = w.Run is RunView rv && rv.BiomeId != null ? SlotLabel(w, rv.WaveIndex) + " · " : "";
         string vote = "";
@@ -139,6 +139,7 @@ public sealed class ObjectiveHud
             string why = res.Reason switch { VoteReason.Tie => "tie · random", VoteReason.NoVotes => "no votes · default", _ => who.Length > 0 ? "chosen by " + who : "" };
             vote = string.Join(" · ", new[] { reward, why }.Where(x => x.Length > 0));
         }
+        vote = string.Join(" · ", new[] { vote, DifficultyWord(w) }.Where(x => x.Length > 0)); // §20.2: every wave intro names the difficulty
         return [$"{label}{type.Icon} {type.Display.ToUpperInvariant()}", type.HudGoal ?? "", vote, howTo ? type.HowTo! : ""];
     }
 
@@ -220,6 +221,10 @@ public sealed class ObjectiveHud
     /// A slot's label in its biome (containment.md): waves count W1…W5 and boss slots are named by role, so the slot after
     /// the mini-boss is "W4", not the 5th fight. Returns "MINI-BOSS" / "BOSS" for boss slots.
     /// </summary>
+    /// <summary>"◈ HARD": the run's difficulty word (ui-ux §20.1/§20.2), or "" with no difficulty registry. Never drawn in a wave.</summary>
+    public static string DifficultyWord(World w) =>
+        w.DifficultyId is string id && w.Content.Difficulty(id) is DifficultyDef d ? $"◈ {d.Display.ToUpperInvariant()}" : "";
+
     public static string SlotLabel(World w, int slot)
     {
         RunSlot s = w.SlotAt(slot);

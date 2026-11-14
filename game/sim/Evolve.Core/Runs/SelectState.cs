@@ -31,6 +31,8 @@ public sealed class SelectState
         if (!Roster.Any(c => _unlocked.Contains(c.Id))) throw new InvalidOperationException("no unlocked characters");
         LaunchSeconds = launchSeconds;
         _rng = new Random(seed);
+        Difficulties = content.Difficulties;
+        _difficulty = Math.Max(0, Array.IndexOf([.. Difficulties], content.DefaultDifficulty));
     }
 
     /// <summary>Every character, in content order. The roster has one more entry after these: Random (<see cref="RandomIndex"/>).</summary>
@@ -39,8 +41,26 @@ public sealed class SelectState
     public int Entries => Roster.Count + 1;
     public float LaunchSeconds { get; }
 
-    /// <summary>The shared run setting (placeholder until difficulty tiers exist: only NORMAL).</summary>
-    public string Difficulty { get; private set; } = "NORMAL";
+    private int _difficulty;
+
+    /// <summary>The difficulties to pick from (registry order: <c>order</c>, ties by ID; add-on entries included).</summary>
+    public IReadOnlyList<DifficultyDef> Difficulties { get; }
+
+    /// <summary>The shared run setting (ui-ux §20.2): the picked difficulty, or null when no registry is loaded.</summary>
+    public DifficultyDef? CurrentDifficulty => Difficulties.Count > 0 ? Difficulties[_difficulty] : null;
+
+    /// <summary>The picked difficulty's ID for <see cref="WorldSetup.Difficulty"/> (null = the default / none).</summary>
+    public string? DifficultyId => CurrentDifficulty?.Id;
+
+    /// <summary>The picked difficulty's name in caps, as select shows it ("NORMAL").</summary>
+    public string Difficulty => (CurrentDifficulty?.Display ?? "Normal").ToUpperInvariant();
+
+    /// <summary>The picked difficulty's one line (data).</summary>
+    public string DifficultyDescription => CurrentDifficulty?.Description ?? "";
+
+    /// <summary>True when the difficulty can step that way (the list doesn't wrap).</summary>
+    public bool CanStepDifficulty(int direction) =>
+        Difficulties.Count > 0 && _difficulty + Math.Sign(direction) is int i && i >= 0 && i < Difficulties.Count && direction != 0;
 
     /// <summary>Seconds left in the launch countdown, or a negative number when not counting.</summary>
     public float Countdown { get; private set; } = -1f;
@@ -134,12 +154,25 @@ public sealed class SelectState
         return true;
     }
 
-    /// <summary>Change the shared run setting (placeholder: only NORMAL exists, so this cycles one value).</summary>
-    public void SetDifficulty(string difficulty, int bySlot)
+    /// <summary>Step the shared difficulty left or right (no wrap). Any change is named and restarts a countdown.</summary>
+    public bool StepDifficulty(int direction, int bySlot)
     {
-        if (difficulty == Difficulty) return;
-        Difficulty = difficulty;
-        Cancel($"P{bySlot + 1} set {difficulty}");
+        if (!CanStepDifficulty(direction)) return false;
+        _difficulty += Math.Sign(direction);
+        Cancel($"P{bySlot + 1} set {Difficulty}");
+        return true;
+    }
+
+    /// <summary>Set the shared difficulty by ID (the last one used, retry). False when it isn't loaded (an add-on was removed).</summary>
+    public bool SetDifficulty(string id, int bySlot = -1)
+    {
+        int i = -1;
+        for (int k = 0; k < Difficulties.Count; k++) if (Difficulties[k].Id == id) i = k;
+        if (i < 0) return false;
+        if (i == _difficulty) return true;
+        _difficulty = i;
+        Cancel(bySlot >= 0 ? $"P{bySlot + 1} set {Difficulty}" : null);
+        return true;
     }
 
     /// <summary>1P only: skip the countdown (A again).</summary>

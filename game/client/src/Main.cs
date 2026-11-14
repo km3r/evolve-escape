@@ -64,6 +64,8 @@ public partial class Main : Node3D
     private int _fakePads;
     private string[] _selectKeys = [];
     private string? _cliCharacter;
+    /// <summary>The team's difficulty (select's run setup, or --difficulty); null = the registry default. Kept for retry and the next select.</summary>
+    private string? _difficulty;
     private string[] _consoleLines = [];
     private string? _arenaId;
     private string? _waveId;
@@ -192,6 +194,17 @@ public partial class Main : Node3D
             }
             _characters = [character]; // P1's character in the demo; in joined play it overrides P1's pick
             _cliCharacter = character;
+        }
+        if (Arg(args, "--difficulty") is string difficulty) // M4 Issue 4: a difficulty for demo runs and select's starting value
+        {
+            if (_content.Difficulty(difficulty) == null)
+            {
+                GD.PrintErr($"unknown difficulty '{difficulty}'");
+                _stopped = true;
+                GetTree().Quit(2);
+                return;
+            }
+            _difficulty = difficulty;
         }
         _loadout = Args(args, "--weapon"); // repeatable: P1's starting loadout, up to 4
         foreach (string weapon in _loadout)
@@ -486,6 +499,7 @@ public partial class Main : Node3D
         {
             _input.ManualJoin = true;
             _select = new Ui.SelectScreen(this, _content, _input.Router);
+            if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // defaults to the last used (§20.2)
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
             for (int i = 0; i < _fakePads; i++) _select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
             foreach (DeviceId d in _joinOnSelect) _select.Join(d); // joining resets its edges: the PLAY press is swallowed
@@ -508,6 +522,7 @@ public partial class Main : Node3D
             return;
         }
         _characters = _select.State.Picks;
+        _difficulty = _select.State.DifficultyId;
         if (_cliCharacter != null) _characters[0] = _cliCharacter;
         _select.Close();
         _select = null;
@@ -530,6 +545,7 @@ public partial class Main : Node3D
             PlayerCharacters = picked ? Enumerable.Range(0, players).Select(i => _characters[Math.Min(i, _characters.Length - 1)]).ToArray() : [],
             PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
+            Difficulty = _difficulty, // the team's pick (select's run setup); null = the default
         };
         // Joined play: the Biome 1 run (M3) unless --run, --wave or --arena picks a scene. Demo stays the fixed crawler ring
         // unless --wave or --arena is given.
@@ -573,6 +589,7 @@ public partial class Main : Node3D
         _mode = Mode.Joining;
         _input.ManualJoin = true;
         _select = new Ui.SelectScreen(this, _content, _input.Router) { Banner = ScenarioBanner }; // same team keeps the scenario
+        if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // and the difficulty (last used)
         if (!sameTeam) return;
         for (int i = 0; i < devices.Count; i++)
         {

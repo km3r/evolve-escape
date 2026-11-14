@@ -41,6 +41,8 @@ public sealed record BotRunOptions
     public int? ForceBranch { get; init; }
     /// <summary>Test hook: called with (seed, tick) before each step, e.g. to inject a fault.</summary>
     public Action<ulong, int>? BeforeStep { get; init; }
+    /// <summary>The team's difficulty (<c>difficulty/…</c>, M4 Issue 4); null = the registry default.</summary>
+    public string? Difficulty { get; init; }
 }
 
 /// <summary>One seed's result. <see cref="Error"/> is set when the run crashed.</summary>
@@ -139,6 +141,7 @@ public static class BotRunner
         Run = o.Run,
         Arena = o.Arena,
         Seed = seed,
+        Difficulty = o.Difficulty,
     };
 
     public static BotRunSummary Run(ContentSet content, BotRunOptions o)

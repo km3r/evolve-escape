@@ -234,7 +234,7 @@ public sealed class SelectScreen
             if (e.Pressed(Btn.B) || e.Pressed(Btn.Start)) _setupBy = -1;
             if (e.Pressed(Btn.LB) || e.Pressed(Btn.Left) && _setupField == 0) _setupField = Math.Max(0, _setupField - 1);
             if (e.Pressed(Btn.RB)) _setupField = Math.Min(2, _setupField + 1);
-            if (_setupField == 1 && (e.StepX != 0)) Toast("Only NORMAL until difficulty tiers exist");
+            if (_setupField == 1 && e.StepX != 0) _state.StepDifficulty(e.StepX, s); // the toast comes from the state's notice
             if (_setupField == 0 && e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds) MainMenuChosen = true;
             return false;
         }
@@ -270,6 +270,14 @@ public sealed class SelectScreen
             return true;
         }
         return false;
+    }
+
+    /// <summary>Run setup's help line for the difficulty (ui-ux §20.2): display · description · research × (hidden at ×1). All data.</summary>
+    private string DifficultyHelp()
+    {
+        if (_state.CurrentDifficulty is not DifficultyDef d) return "One team difficulty.";
+        string research = d.ResearchMultiplier != 1f ? $" · research ×{d.ResearchMultiplier.ToString("0.##", CultureInfo.InvariantCulture)}" : "";
+        return $"{d.Display} · {d.Description}{research}";
     }
 
     private void Toast(string text)
@@ -320,11 +328,12 @@ public sealed class SelectScreen
         if (_state.Players == 0) mid = "press A or Enter to join";
         else if (_state.Launching) mid = $"Starting on {_state.Difficulty} in {MathF.Ceiling(_state.Countdown):0} · {(_state.Players == 1 ? "A now · " : "")}B cancels";
         else mid = "waiting on " + string.Join(" ", Enumerable.Range(0, 4).Where(s => _state.IsJoined(s) && !_state.IsReady(s)).Select(s => $"P{s + 1}"));
-        string[] fields = ["Main menu (hold A)", $"Difficulty ◀ {_state.Difficulty} ▶", "Ascension ◀ 0 ▶"];
+        string arrowL = _state.CanStepDifficulty(-1) ? "◀" : "  ", arrowR = _state.CanStepDifficulty(+1) ? "▶" : "  "; // the ends: no arrow (no wrap)
+        string[] fields = ["Main menu (hold A)", $"Difficulty {arrowL} ◈ {_state.Difficulty} {arrowR}", "Ascension ◀ 0 ▶"];
         float setupW = fields.Sum(f => Ui.Width(f, 20) + 22) + 10;
         // The run bar (right) yields its room to the countdown, which names the difficulty itself (Q-090). A fixed
         // right edge cut "Starting on NORMAL in 3 · B cancels" to "Starting on NORMAL…" at 4P (playtest 2026-11-13).
-        string runBar = $"{_state.Difficulty} · Run setup";
+        string runBar = $"◈ {_state.Difficulty} · Run setup";
         bool showRunBar = _setupBy < 0 && !_state.Launching;
         float right = _setupBy >= 0 ? 1242 - setupW : showRunBar ? 1242 - Ui.Width(runBar, 26) : 1242;
         float midMax = right - x - 36;
@@ -346,7 +355,7 @@ public sealed class SelectScreen
             string help = _setupField switch
             {
                 0 => "Back to the main menu: everyone leaves.",
-                1 => "One team difficulty. Only NORMAL until the tiers exist.",
+                1 => DifficultyHelp(),
                 _ => "Ascension unlocks later.",
             };
             Ui.Text(c, new Vector2(38, 76), $"P{_setupBy + 1} is changing the run: {help}", 22, Ui.Txt2, null, 1204, HorizontalAlignment.Right);

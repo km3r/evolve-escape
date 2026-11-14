@@ -52,6 +52,7 @@ public sealed partial class World
             Run = _run.Id,
             Seed = Setup.Seed,
             PlayerCount = Setup.PlayerCount,
+            Difficulty = _scaling.DifficultyId,
             Outcome = RunOutcome,
             Ticks = RunTicks,
             Characters = [.. Enumerable.Range(0, SimConstants.MaxPlayers).Where(p => _active[p]).Select(CharacterIdAt)],

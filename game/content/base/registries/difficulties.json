@@ -1,0 +1,48 @@
+{
+  "notes": "Base modes (difficulty.md 'Base modes', M4 Issue 4). Every knob is optional and neutral when absent; Normal is all-neutral (golden hash). Q-112 (a): Hard enemy damage x1.2, heal drops x1.0. Q-113 (a): XP and currency per kill = 1 / budgetMultiplier, so per-wave income is the same on every difficulty.",
+  "difficulties": [
+    {
+      "id": "difficulty/easy",
+      "display": "Easy",
+      "description": "Fewer enemies, slower attacks, an extra revive. For learning the game.",
+      "order": 10,
+      "budgetMultiplier": 0.7,
+      "enemyDamageMultiplier": 0.85,
+      "eliteChanceMultiplier": 0.75,
+      "telegraphMultiplier": 1.2,
+      "reviveChargesBonus": 1,
+      "healDropMultiplier": 1.5,
+      "bossHpMultiplier": 0.8,
+      "objectiveHpMultiplier": 0.8,
+      "xpPerKillMultiplier": 1.43,
+      "currencyPerKillMultiplier": 1.43,
+      "researchMultiplier": 0.75,
+      "anchorBotProfile": "novice"
+    },
+    {
+      "id": "difficulty/normal",
+      "display": "Normal",
+      "description": "The intended challenge.",
+      "order": 20,
+      "default": true,
+      "anchorBotProfile": "human-normal"
+    },
+    {
+      "id": "difficulty/hard",
+      "display": "Hard",
+      "description": "More and faster threats. For teams that have beaten Normal.",
+      "order": 30,
+      "budgetMultiplier": 1.3,
+      "enemyHpMultiplier": 1.1,
+      "enemyDamageMultiplier": 1.2,
+      "eliteChanceMultiplier": 1.5,
+      "eliteSpeedMultiplier": 1.15,
+      "bossHpMultiplier": 1.3,
+      "objectiveHpMultiplier": 1.2,
+      "xpPerKillMultiplier": 0.77,
+      "currencyPerKillMultiplier": 0.77,
+      "researchMultiplier": 1.4,
+      "anchorBotProfile": "skilled"
+    }
+  ]
+}

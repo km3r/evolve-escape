@@ -44,6 +44,12 @@ public sealed record WorldSetup
 
     /// <summary>The arena (<c>arena/…</c>). Null = an open floor the size of the max-zoom frame (fixed test scenes).</summary>
     public string? Arena { get; init; }
+
+    /// <summary>
+    /// The team's difficulty (<c>difficulty/…</c>, M4 Issue 4). Null = the registry's default (old replays, the runner);
+    /// the world resolves it once into <see cref="RunScaling"/>.
+    /// </summary>
+    public string? Difficulty { get; init; }
 }
 
 public sealed record EnemySpawn(string Enemy, float X, float Y);
