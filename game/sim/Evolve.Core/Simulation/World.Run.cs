@@ -202,18 +202,12 @@ public sealed partial class World
         _waveResult = new ObjectiveResult(ObjectiveStatus.Running, _wave.Def.Display);
         _waveTicks = _waveKills = _waveSpawned = 0;
         _healsThisWave = 0;
-        _spawnCredit = 0f;
-        _threatSpent = 0f;
-        _cappedTicks = 0;
-        _pendingPurchase = null;
         _phase = RunPhase.Wave;
         _breakTicks = 0;
         _nudgeLeft = -1;
         _waveTimedOut = false;
         _voteGraceLeft = -1;
-        _budgetAccrued = 0f;
-        _curvePrev = 0f;
-        _lastGuardTick = -999;
+        _spawner.StartWave();
         ResetObjectiveState();
         // The wave's own arena, else its biome's, else the run's (after the doors are cleared on the old arena).
         RunSlot slot = _slots[index];

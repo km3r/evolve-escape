@@ -35,6 +35,10 @@ public sealed record BotRunOptions
     /// <summary>Safety stop if a wave never ends (per wave for runs).</summary>
     public int MaxSeconds { get; init; } = 300;
     public string? CrashDirectory { get; init; }
+    /// <summary>Every player is invulnerable (console <c>god all on</c>, recorded so replays match): for pacing and coverage sweeps.</summary>
+    public bool God { get; init; }
+    /// <summary>1-based: every choice point plays this branch (console <c>branch force</c>), whatever the bots vote.</summary>
+    public int? ForceBranch { get; init; }
     /// <summary>Test hook: called with (seed, tick) before each step, e.g. to inject a fault.</summary>
     public Action<ulong, int>? BeforeStep { get; init; }
 }
@@ -69,6 +73,8 @@ public sealed record BotRunResult(
     public string Loadout { get; init; } = "";
     /// <summary>What the bots picked, bought, combined and fused, with counts.</summary>
     public IReadOnlyDictionary<string, int> Choices { get; init; } = new Dictionary<string, int>();
+    /// <summary>The branch each choice slot played, 1-based, in slot order (run sweeps; empty for a single wave).</summary>
+    public int[] Branches { get; init; } = [];
 
     public bool Crashed => Error != null;
 }
@@ -165,6 +171,8 @@ public static class BotRunner
         });
         World w = session.World;
         w.ExplainHits = false; // nobody reads hit breakdowns in a sweep
+        if (o.God) session.Console("god all on");
+        int forcedSlot = -1;
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         var times = new List<double>(o.MaxSeconds * SimConstants.TickRate);
         int kills = 0, deaths = 0, cleared = 0;
@@ -176,6 +184,11 @@ public static class BotRunner
             int limit = o.MaxSeconds * SimConstants.TickRate * (o.Run != null ? content.RunSlotCount(o.Run) : 1);
             while (w.Tick < limit && !Finished(w))
             {
+                if (o.ForceBranch is int fb && w.VoteSlot >= 0 && w.VoteSlot != forcedSlot)
+                {
+                    forcedSlot = w.VoteSlot;
+                    if (!session.Console($"branch force {fb}").Ok) choices[$"force-branch {fb}: none at slot {forcedSlot + 1}"] = 1;
+                }
                 BotBreak.Act(session, log: choices);
                 BotInput.Fill(w, commands);
                 long t0 = Stopwatch.GetTimestamp();
@@ -218,6 +231,7 @@ public static class BotRunner
             Mutations = Enumerable.Range(0, o.Players).Sum(p => w.Mutations(p).Count),
             Loadout = string.Join(" ", Enumerable.Range(0, w.WeaponCount(0)).Select(i => $"{w.WeaponId(0, i).Replace("weapon/", "")}T{w.WeaponAt(0, i).Tier}")),
             Choices = choices,
+            Branches = [.. w.SlotOutcomes.Where(x => x.Branch >= 0).Select(x => x.Branch + 1)],
         };
     }
 

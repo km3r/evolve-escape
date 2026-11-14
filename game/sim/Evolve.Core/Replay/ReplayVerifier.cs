@@ -13,11 +13,18 @@ public sealed record ReplayVerifyResult(
     string? ExpectedHash,
     string? ActualHash,
     string FinalHash,
-    int EndTick)
+    int EndTick,
+    int RecordedSimVersion = SimConstants.SimVersion)
 {
+    /// <summary>The replay was recorded by this sim version (else a mismatch is expected: the rules changed since).</summary>
+    public bool SimMatches => RecordedSimVersion == SimConstants.SimVersion;
+
+    private string SimNote => SimMatches ? ""
+        : $" (warning: recorded with sim version {(RecordedSimVersion == 0 ? "0 (before versioning)" : RecordedSimVersion.ToString(System.Globalization.CultureInfo.InvariantCulture))}, this build is {SimConstants.SimVersion}: the sim changed since)";
+
     public override string ToString() => Ok
-        ? $"replay OK: {CheckpointsChecked} checkpoints match over {EndTick} ticks (final {FinalHash}){(ContentMatches ? "" : " (warning: content differs from recording)")}"
-        : $"replay MISMATCH at tick {MismatchTick}: expected {ExpectedHash}, got {ActualHash}{(ContentMatches ? "" : " (content differs from recording)")}";
+        ? $"replay OK: {CheckpointsChecked} checkpoints match over {EndTick} ticks (final {FinalHash}){(ContentMatches ? "" : " (warning: content differs from recording)")}{SimNote}"
+        : $"replay MISMATCH at tick {MismatchTick}: expected {ExpectedHash}, got {ActualHash}{(ContentMatches ? "" : " (content differs from recording)")}{SimNote}";
 }
 
 /// <summary>Plays a replay headlessly and checks every checkpoint hash.</summary>
@@ -39,12 +46,12 @@ public static class ReplayVerifier
                 string got = world.ComputeHash().ToString("X16");
                 if (got != want)
                     return new ReplayVerifyResult(false, content.Fingerprint == replay.ContentFingerprint, checkedCount,
-                                                  world.Tick, want, got, got, replay.EndTick);
+                                                  world.Tick, want, got, got, replay.EndTick, replay.SimVersion);
                 checkedCount++;
             }
         }
 
         return new ReplayVerifyResult(true, content.Fingerprint == replay.ContentFingerprint, checkedCount,
-                                      null, null, null, world.ComputeHash().ToString("X16"), replay.EndTick);
+                                      null, null, null, world.ComputeHash().ToString("X16"), replay.EndTick, replay.SimVersion);
     }
 }

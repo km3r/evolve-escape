@@ -3,6 +3,12 @@ namespace Evolve.Core.Simulation;
 /// <summary>Fixed simulation constants. Everything tunable lives in content data instead (ADR-0003).</summary>
 public static class SimConstants
 {
+    /// <summary>
+    /// The sim's behaviour version, stored in every replay (M4 Issue 2). Bump it in the commit that changes the golden hash
+    /// on purpose, so an older replay reports "the sim changed" instead of a bare mismatch. A pure refactor keeps it.
+    /// </summary>
+    public const int SimVersion = 1;
+
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;
 

@@ -38,6 +38,7 @@ public sealed class ReplayRecorder
     public ReplayData Build(string contentFingerprint, WorldSetup setup, int endTick, string? note = null) => new()
     {
         ContentFingerprint = contentFingerprint,
+        SimVersion = SimConstants.SimVersion,
         Setup = setup,
         EndTick = endTick,
         Commands = [.. _changes],

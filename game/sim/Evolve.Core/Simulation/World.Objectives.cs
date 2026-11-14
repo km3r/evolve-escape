@@ -171,7 +171,6 @@ public sealed partial class World
     }
 
     private int _objAliveCap = int.MaxValue;
-    private int _spawnBurstTicks;
 
     /// <summary>
     /// A Hunt socket (containment.md): among free sockets (no live marked target within 2 u), the one farthest from the
@@ -213,35 +212,11 @@ public sealed partial class World
         return _arena.Resolve(sockets[pick][0], sockets[pick][1], _maxEnemyRadius);
     }
 
-    /// <summary>A spawn vent or gate from the wave's data (≥ the point distance from every player; else the farthest), jittered.</summary>
-    private (float X, float Y) DataSpawnPoint(ref Pcg32 rng, WaveSpawnsDef spawns)
-    {
-        float[][] pts = spawns.Points;
-        Span<int> ok = stackalloc int[pts.Length];
-        int count = 0, far = 0;
-        float farD = -1f;
-        for (int i = 0; i < pts.Length; i++)
-        {
-            float near = float.MaxValue;
-            for (int p = 0; p < SimConstants.MaxPlayers; p++)
-            {
-                if (!_active[p]) continue;
-                float dx = pts[i][0] - _x[p], dy = pts[i][1] - _y[p];
-                near = MathF.Min(near, MathF.Sqrt(dx * dx + dy * dy));
-            }
-            if (near >= spawns.PointMinPlayerDistance) ok[count++] = i;
-            if (near > farD) { farD = near; far = i; }
-        }
-        int pick = count > 0 ? ok[rng.NextInt(count)] : far;
-        float a = rng.NextFloat() * MathF.Tau;
-        return _arena.Resolve(pts[pick][0] + MathF.Cos(a) * 1.2f, pts[pick][1] + MathF.Sin(a) * 1.2f, _maxEnemyRadius);
-    }
-
     private void ResetObjectiveState()
     {
         _objState = default;
         _objAliveCap = int.MaxValue;
-        _spawnBurstTicks = 0;
+        _spawner.BurstTicks = 0;
         _marked.Clear();
         _objZones.Clear();
         _objSpawnPoints.Clear();
@@ -277,14 +252,6 @@ public sealed partial class World
         return best;
     }
 
-    /// <summary>A spawn point next to one of the open vents (the objective's spawn points), jittered.</summary>
-    private (float X, float Y) VentSpawnPoint(ref Pcg32 rng)
-    {
-        (float x, float y) = _objSpawnPoints[rng.NextInt(_objSpawnPoints.Count)];
-        float a = rng.NextFloat() * MathF.Tau;
-        return _arena.Resolve(x + MathF.Cos(a) * 1.5f, y + MathF.Sin(a) * 1.5f, _maxEnemyRadius);
-    }
-
     private void MixObjectiveHash(ref ulong h)
     {
         StateHash.Mix(ref h, _objState.Spawned);
@@ -295,7 +262,7 @@ public sealed partial class World
         foreach (int id in _marked) StateHash.Mix(ref h, id);
         StateHash.Mix(ref h, _objSpawnScale);
         StateHash.Mix(ref h, _objAliveCap);
-        StateHash.Mix(ref h, _spawnBurstTicks);
+        StateHash.Mix(ref h, _spawner.BurstTicks);
         foreach (ObjectiveArea a in _gas) { StateHash.Mix(ref h, a.MinX); StateHash.Mix(ref h, a.MaxX); }
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _exited[p] ? 1 : 0);
         foreach (PendingHazard ph in _pendingHazards) { StateHash.Mix(ref h, ph.Telegraph); StateHash.Mix(ref h, ph.ImpactTick); }
@@ -416,7 +383,7 @@ public sealed partial class World
 
         public System.Collections.Generic.IReadOnlyList<float[]> SpawnPoints => w._wave?.Def.Spawns.Points ?? [];
         public int AliveCap => w.WaveAliveCap;
-        public void SetSpawnBurst(int ticks) => w._spawnBurstTicks = Math.Max(0, ticks);
+        public void SetSpawnBurst(int ticks) => w._spawner.BurstTicks = Math.Max(0, ticks);
         public IReadOnlyList<ObjectiveZone> Zones => w._objZones;
 
         public int SpawnTarget(string enemyId, float hp, float minPlayerDistance, float[][]? sockets = null, float rewardThreat = 0f)

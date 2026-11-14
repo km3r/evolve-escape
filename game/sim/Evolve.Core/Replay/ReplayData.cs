@@ -15,6 +15,8 @@ public sealed record ReplayData
 
     public int Format { get; init; } = CurrentFormat;
     public required string ContentFingerprint { get; init; }
+    /// <summary><see cref="SimConstants.SimVersion"/> at recording; 0 in replays made before it existed.</summary>
+    public int SimVersion { get; init; }
     public required WorldSetup Setup { get; init; }
     /// <summary>Number of completed ticks.</summary>
     public required int EndTick { get; init; }

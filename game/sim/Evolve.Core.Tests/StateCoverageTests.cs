@@ -13,7 +13,7 @@ public class StateCoverageTests
     /// <summary>Fields <see cref="World.ComputeHash"/> mixes (by name, read from the Mix*Hash methods when this list was made).</summary>
     private static readonly string[] Hashed =
     [
-        "_pendingBursts", "_patches", "_weaponZones", "_spawnBurstTicks", "_voteResults",
+        "_pendingBursts", "_patches", "_weaponZones", "_spawner", "_voteResults",
         "<Rng>k__BackingField",
         "<Tick>k__BackingField",
         "_active",
@@ -25,7 +25,6 @@ public class StateCoverageTests
         "_auraMods",
         "_breakShopRules",
         "_breakTicks",
-        "_budgetAccrued",
         "_buffs",
         "_burstGrace",
         "_character",
@@ -36,7 +35,6 @@ public class StateCoverageTests
         "_countMods",
         "_currency",
         "_currencyCarry",
-        "_curvePrev",
         "_dashBuffered",
         "_dashCooldown",
         "_dashHeld",
@@ -64,7 +62,6 @@ public class StateCoverageTests
         "_iframes",
         "_invulnUntil",
         "_itemEffects",
-        "_lastGuardTick",
         "_level",
         "_loadout",
         "_lobs",
@@ -89,7 +86,6 @@ public class StateCoverageTests
         "_out",
         "_ownedItems",
         "_pendingHazards",
-        "_pendingPurchase",
         "_phase",
         "_picks",
         "_pickups",
@@ -105,14 +101,11 @@ public class StateCoverageTests
         "_shieldLeash",
         "_shop",
         "_shopRerolls",
-        "_spawnCredit",
-        "_spawnMarkers",
         "_spent",
         "_statRerolls",
         "_statusHitCount",
         "_telegraphHits",
         "_telegraphs",
-        "_threatSpent",
         "_vote",
         "_voteGraceLeft",
         "_wasByHand",
@@ -188,7 +181,6 @@ public class StateCoverageTests
         "_outcomes",
         "_runEndTick",
         "<LastEndedSlot>k__BackingField",
-        "_cappedTicks",
     ];
 
     [Fact]
@@ -201,5 +193,28 @@ public class StateCoverageTests
         string[] gone = known.Where(f => !fields.Contains(f)).OrderBy(f => f, StringComparer.Ordinal).ToArray();
         Assert.True(missing.Length == 0, "new World fields: mix them in ComputeHash (state) or list them in NotState with a reason: " + string.Join(", ", missing));
         Assert.True(gone.Length == 0, "fields no longer on World: remove them from the lists: " + string.Join(", ", gone));
+    }
+
+    /// <summary>The wave spawner (R2) is World state too: its fields are mixed by its own MixHash, or listed here.</summary>
+    private static readonly string[] SpawnerHashed =
+        ["_spawnMarkers", "_spawnCredit", "_threatSpent", "_pendingPurchase", "_budgetAccrued", "_lastGuardTick", "_curvePrev", "BurstTicks"];
+
+    private static readonly string[] SpawnerNotState =
+    [
+        "<w>P", // the owning World (the primary-constructor capture)
+        "_cappedTicks", // a bot report counter, never read by the rules
+    ];
+
+    [Fact]
+    public void EveryWaveSpawnerField_IsHashed_OrListedAsNotState()
+    {
+        Type spawner = typeof(World).GetNestedType("WaveSpawner", BindingFlags.NonPublic)!;
+        var fields = spawner.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                            .Select(f => f.Name).ToHashSet();
+        var known = SpawnerHashed.Concat(SpawnerNotState).ToHashSet();
+        string missing = string.Join(", ", fields.Where(f => !known.Contains(f)));
+        string gone = string.Join(", ", known.Where(f => !fields.Contains(f)));
+        Assert.True(missing == "", "new WaveSpawner fields: mix them in its MixHash or list them as not state: " + missing);
+        Assert.True(gone == "", "fields no longer on WaveSpawner: remove them from the lists: " + gone);
     }
 }
