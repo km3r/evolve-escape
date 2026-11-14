@@ -1,6 +1,6 @@
 # Characters (test subjects)
 
-Status: Draft (direction decided 2026-11-03). **"Team roles" role registry: Proposed 2026-11-13** (debrief C3) · Owner: systems-designer · Last updated: 2026-11-13
+Status: Draft (direction decided 2026-11-03). **"Team roles" role registry: Proposed 2026-11-13** (debrief C3) · Owner: systems-designer · Last updated: 2026-11-14
 
 ## Direction (decided)
 - Characters are escaped **test subjects**. Each has:
@@ -65,6 +65,8 @@ Roles are a lean, not a lock. Every support effect has a self-version or reduced
 | **Cryo Failure** | control | **element-less weapons get Cryo** (a character fill, first in order); +1 chill stack per Cryo application and +30% freeze duration; −damage | same | Native-element weapons keep their own element, so a Shock weapon doesn't Shatter every hit; reactions still obey the 0.5 s per-type cooldown. **Freeze at 5 chill stacks**; after any freeze ends (incl. Shatter) the **global re-freeze lockout** `max(90–120 f, freeze length)` holds chill at 4, so freeze uptime ≤ 50% per enemy (`interactions.md` §4.4). Bosses: Frosted, not frozen (§5.8). Spec: `content/characters/cryo-failure.md` |
 | **Swarm Host** | control | can't use `family:firearm`; gains a drone every 2 levels (cap 6; extras refresh the oldest) | same | Can't hold **Gunship Drone** (`family:tech`+`firearm`) by the restriction rule |
 | **The Gambler** | damage | +luck; shop prices randomize each visit (proposal ±30%) | same | **Locked offers keep the price they were locked at.** Uses the player's own RNG stream |
+| **Triage** (M4, Proposed) | support | allies within 6 u regenerate HP (aura, scales with Support power); −damage. Exclusive: Stim Injectors (attack-speed aura). Spec: `content/characters/triage.md` | self regen at a fixed value | research unlock (`meta-unlocks.md`) |
+| **Sightline** (M4, Proposed) | damage | hand-aimed hits +damage and +crit; `mode:auto` weapons −damage. Exclusive: Spotter Lens (hand-aimed crits mark). Spec: `content/characters/sightline.md` | same | challenge unlock "Steady Hand" |
 | **Twin** | support | links to the nearest ally in range (proposal 8 units): each gives the other **10% of their BASE stats** (character base only; no items, mutations or picks) | a weak self-echo: +5% of own base stats (proposal) | Received shares are never shared onward, so Twin + Twin is fine: each gets 10% of the other's base, no loop |
 
 ## Weapon slots
@@ -79,12 +81,12 @@ Every player gets each kill's XP, scaled per kill by the run's player count (Q-0
 - Team stats (Threat, Support power) must never be a dead stat in solo (see the stat table).
 
 ## Unlocks (mix, decided)
-- **Starters (Q-046):** 4, one per role.
+- **Starters (Q-046):** 4, one per role. **Slice (Q-114, 2026-11-14):** Baseline, Bulwark, Cryo Failure and Overclocked start; Triage (research) and Sightline (challenge) are the unlocks (`content/meta/meta-unlocks.md`). With 5 roles, the full-game starter count is Q-119.
 - **Challenges:** "Win with any tank", "Reach biome 2 with only `family:melee` weapons", …
 - **Research data** (between-runs currency, name TBD): spent on characters, weapons, items and cosmetics.
 
 ## Open / TBD
-Exact stat list and names · challenge list. Character-exclusive mutations: slice set Proposed (M2): Shard Spine (Cryo Failure), Taunt Gland (Bulwark), Discharge Coil (Overclocked), Adaptive Cortex Serum (Baseline) (`content/mutations/`, `progression.md` §7a).
+Exact stat list and names · challenge list. Character-exclusive mutations: slice set Proposed (M2): Shard Spine (Cryo Failure), Taunt Gland (Bulwark), Discharge Coil (Overclocked), Adaptive Cortex Serum (Baseline) (`content/mutations/`, `progression.md` §7a); M4 (Proposed): Stim Injectors (Triage), Spotter Lens (Sightline).
 
 ## Review notes
 

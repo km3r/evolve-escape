@@ -12,7 +12,7 @@ A subject whose nervous system was pushed past spec: the longer you fire, the fa
 | Playstyle push | hybrid; rewards sustained fire and timing dashes to manage heat |
 | Tags favored | attack-speed stat picks; offers weighted toward `strain:volt` and `strain:neural` (proposal) |
 | Difficulty to play | medium |
-| Unlock condition | unlockable in M4 (Q-070). TBD (proposal): "clear biome 1 holding 4 weapons at once" |
+| Unlock condition | available at start (Q-114, 2026-11-14; `content/meta/meta-unlocks.md` §2) |
 | Mechanic plug-in | `mechanic/heat-gauge` (`ICharacterMechanic`, M1 Issue 19) |
 
 ## Starting kit
@@ -63,7 +63,7 @@ A subject whose nervous system was pushed past spec: the longer you fire, the fa
 - **4 fast autos + attack-speed stacking:** self-limiting (vents more often), but check uptime math: target ≥70% weapon uptime at max stacking (proposal).
 
 ## Open / TBD
-- TBD: unlock challenge (M4).
+- Settled (Q-114): starts unlocked; no unlock challenge.
 - Settled (`interactions.md` §5.11): G05 vent latch (rule 4 Dash row), G06 continuous cycles heat only on a hit (rule 1), G07 dash keeps full distance in a vent (rule 4 Effect row).
 - Settled (`interactions.md` §5.6): the fire-rate bonus applies to summons' own fire rate (they use the owner's live attack speed), and drone shots, aura pulses, pod lobs and mine placements build heat and stop during a vent.
 

@@ -1,6 +1,6 @@
 # Interactions: tag registry, formula order, interaction matrix
 
-Status: Draft. **§12 and the rows marked 2026-11-13: Proposed** (Q-108 to Q-110, debrief C3) · Owner: systems-designer · Last updated: 2026-11-13
+Status: Draft. **§12 and the rows marked 2026-11-13: Proposed** (Q-108 to Q-110, debrief C3); **§13 Proposed 2026-11-14** (Q-114 characters) · Owner: systems-designer · Last updated: 2026-11-14
 
 This is the control center for system interactions. Every mechanic, weapon, item, stat, status and enemy trait must be registered here before it counts as designed (CLAUDE.md, rule 4).
 
@@ -887,7 +887,52 @@ User decisions Q-108 (heal pickups), Q-109 (fusion rework), Q-110 (starting pick
 | Commands | `action/buy` *Target* `add` \| `merge`; new `action/buy-fuse`; `action/combine` also feeds |
 | Tags | none |
 
+## 13. M4 characters registry (Proposed, 2026-11-14)
+Q-114: two new unlockable characters. Specs: `content/characters/triage.md`, `sightline.md`; `content/mutations/stim-injectors.md`, `spotter-lens.md`. **No new §1 tags, triggers, stats or statuses.** *Italics* = data fields.
+
+### 13.1 Registry
+| Item | Tags (+ data) | Key interactions | Worst combo | Limit |
+|---|---|---|---|---|
+| Triage (`role/support`) | *stats: −damage, +Support power*; *character `aura`* (new field, same shape as the mutation `aura`): `stat/hp-regen` ally 0.5 × (1 + SP), max 1.2, self 0.5, 6 u | regen pool; aura no-stack; out/down stops it | 4P turtle with Bulwark + Taunt Gland | aura `max`; flat HP/s; `playerDrCap` untouched |
+| Sightline (`role/damage`) | *stats:* `stat/damage` +25% filter `mode:aimed` *when aimed*; `stat/crit-chance` +10% same; `stat/damage` −25% filter `mode:auto` | hand-aimed only (fallback excluded); hybrid half; auto malus reaches summons/deployables | crit-stacked Railgun on a marked boss | additive pool; crit ≤ 100%; vuln. +60% |
+| Stim Injectors (Triage only) | `mutation:implant` `strain:myo` `slot:arms` `effect:support` `effect:proximity`; *aura `stat/attack-speed` ally 0.1, self 0.2, max 0.25* | attack-speed pool; Overclocked heat | 4P stacked on Triage + Overclocked + Adrenal | aura `max`; vent |
+| Spotter Lens (Sightline only) | `mutation:implant` `strain:neural` `slot:head` `trigger:on-hit` `effect:status`; *crit +10% when aimed*; on-hit *if aimed, crit* → `verb/apply-status` `status/mark`, *maxActive 1* | mark pool; Flare mark; Brittle | boss marks + Brittle | strongest only; one Lens mark per player; +60% |
+
+### 13.2 Matrix rows
+| A | B | Interaction | Combine rule | Guard / cap | Status |
+|---|---|---|---|---|---|
+| character `aura` (Triage) | allies within radius | Same aura tick as mutation auras; holder gets *self* | additive into the ally's stat | strongest same-stat aura per player; stops when the holder is out or down | Proposed |
+| Triage aura (`stat/hp-regen`) | ally's own regen | Adds to it | additive | aura *max* 1.2 HP/s; no regen past max HP; none while out | Proposed |
+| HP regen (any source) | `on-hurt`, lifesteal, heal pickups, heal-triggered effects | Regen fires nothing | — | TBD: Cardio "on heal" effects (proposal: regen doesn't count) | Proposed |
+| Support power | Triage aura, Stim Injectors, Taunt Gland | Scales the **ally** value only; *self* is fixed | multiplicative on ally value | each aura's *max* | Proposed |
+| Stim Injectors | ally attack-speed pool | +10% ally, +20% self | additive | *max* 0.25; strongest per stat | Proposed |
+| Stim Injectors | Overclocked heat | More cycles/s → more heat/s | — | vent, 300 f lockout | Proposed |
+| Sightline hand-aimed bonus | aimed fallback (stick idle) | No bonus | gate (`when: aimed`) | — | Proposed |
+| Sightline auto malus | `mode:auto` weapons, their summons and deployables | −25% | additive pool (negative) | `stat/damage` min −0.9 | Proposed |
+| Sightline modifiers | `mode:hybrid` | Both at half (§5.3) | ×0.5 each | — | Proposed |
+| Sightline modifiers | Hydra Gland extra shots | Get the hand-aimed bonus if the parent shot was hand-aimed | additive | extra shots ×0.35 base | Proposed |
+| Spotter Lens | hand-aimed crit (weapon's own hit) | Applies `status/mark` | trigger | one Lens mark per player (*maxActive*); follow-ups, extra shots, bounces never mark | Proposed |
+| Spotter Lens mark | Flare mark, Brittle | Same type: strongest; other types sum | additive pool | +60% | Proposed |
+| `verb/apply-status` *maxActive* | Spotter Lens, Flare Pistol, Cryoflare Beacon | Newest replaces the oldest active instance from that key | override | per owner + source key | Proposed (pending build) |
+
+### 13.3 Degenerate builds
+| Build | Why it's dangerous | Limit |
+|---|---|---|
+| 4P: Triage (+ Stim Injectors) + Bulwark (Taunt Gland), team stacked, Myo armor | sustain + DR make the team unkillable | regen *max*, flat HP/s; `playerDrCap` 0.65; Hard enemy damage ×1.2; check: team regen ≤ 30% of damage taken per wave (Normal 4P) |
+| 2+ Triages | double regen | strongest same-stat aura per player |
+| Sightline: Railgun + Focus ×3 + Neural 2/3 + Spotter Lens on a boss with ally marks + Brittle | burst spike | additive pool; crit ≤ 100%; strongest-only mark; +60% pool |
+| 4 Sightlines | 4 marks on one boss | strongest only per enemy |
+
+### 13.4 New things data needs
+| Kind | IDs |
+|---|---|
+| Content fields | character *aura* (same `PlayerAuraDef`); `verb/apply-status` *maxActive* |
+| Characters, mutations | `character/triage`, `character/sightline`; `mutation/stim-injectors`, `mutation/spotter-lens` |
+| Tags, stats, statuses, triggers | none |
+
 ## Review notes
+
+**Revision 2026-11-14 (Q-114, M4 characters), systems-designer:** new §13: Triage (support, regen aura as a character `aura` field), Sightline (aimed specialist, modifiers only), exclusives Stim Injectors and Spotter Lens; 13 matrix rows, 4 degenerate builds. No new tags. Pending build pieces: character *aura*, `apply-status` *maxActive*.
 
 **Revision 2026-11-13 (M3 playtest: Q-108 to Q-110, C3), systems-designer:** new §12 (heal pickups, starting picks, Evolved levels and shop fusion, card words), two new stats in §5.1, role/pickup/Evolved-level/card-word/pick-restriction rows in the "Not tags" table, `tier:evolved` definition and §5.4 power target revised, §5.9 co-op rows. No new tags or triggers. The 2026-11-13 combat-designer element note (C13) below is still to be answered.
 

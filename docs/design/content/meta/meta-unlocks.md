@@ -1,8 +1,8 @@
 # Mechanic: Meta progression and unlocks (research data, locked content, challenges)
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-13
+Status: Proposed · Owner: systems-designer · Last updated: 2026-11-14
 
-Source: M4 Issue 1 (`docs/plan/issues/m4-meta-difficulty.md`), PRD stories 32–36. Built by Issues 3, 5, 6, 7, 8; tuned by Issue 10. User decisions: **Q-114** (starters), **Q-115** (locked weapons vs recipes). Assumes Q-107 **(a)** (built that way).
+Source: M4 Issue 1 (`docs/plan/issues/m4-meta-difficulty.md`), PRD stories 32–36. Built by Issues 3, 5, 6, 7, 8; tuned by Issue 10. User decisions (2026-11-14): **Q-114** all 4 current characters start; two new characters (Triage, Sightline) are the character unlocks. **Q-115** lock only Auto-Shotgun for now; what gets locked is decided on design grounds (§2.1), not recipe reachability. Assumes Q-107 **(a)** (built that way).
 
 ## Problem it solves
 Without it, runs leave nothing behind (pillar 5: "losing feels like *again!*" needs a reason). It gives goals between runs while keeping the hard rule from `characters.md`: **no permanent power. Unlocks add options, never strength.**
@@ -10,11 +10,11 @@ Without it, runs leave nothing behind (pillar 5: "losing feels like *again!*" ne
 ## Content today (counted from `game/content/base/`)
 | Kind | Count | Notes |
 |---|---|---|
-| Characters | 4 | Baseline (balanced), Bulwark (tank), Cryo Failure (control), Overclocked (damage) |
-| Base weapons (shop) | 13 | the 12 slice weapons + Auto-Shotgun (M0 test weapon, in the shop pool). **12 of 13 are a recipe parent** (each in exactly one recipe); only Auto-Shotgun is in none |
+| Characters | 4 + 2 for M4 | Baseline (balanced), Bulwark (tank), Cryo Failure (control), Overclocked (damage); **new (Proposed):** Triage (support, `content/characters/triage.md`), Sightline (damage, aimed, `sightline.md`) |
+| Base weapons (shop) | 13 | the 12 slice weapons + Auto-Shotgun (M0 test weapon, in the shop pool). 12 of 13 are a recipe parent; only Auto-Shotgun is in none |
 | Evolved weapons | 6 (+3 part files, `inShop: false`) | Coilgun, Rot Grinder, Napalm Lance, Gunship Drone, Shatter Baton, Cryoflare Beacon |
 | Recipes | 6 | one partner per weapon in the slice |
-| Mutations | 20 (10 serums, 10 implants) | 5 per strain (Cryo, Myo, Volt, Neural). **Character-exclusive:** Shard Spine (Cryo Failure), Taunt Gland (Bulwark), Discharge Coil (Overclocked), Adaptive Cortex Serum (Baseline). **Trade-offs:** Hypothermic (Cryo), Hypertrophy (Myo), Overclock (Volt), Reflex (Neural): one per strain |
+| Mutations | 20 (10 serums, 10 implants) + 2 for M4 | 5 per strain (Cryo, Myo, Volt, Neural). **Character-exclusive:** Shard Spine (Cryo Failure), Taunt Gland (Bulwark), Discharge Coil (Overclocked), Adaptive Cortex Serum (Baseline); **new:** Stim Injectors (Triage, Myo, Arms), Spotter Lens (Sightline, Neural, Head). **Trade-offs:** Hypothermic (Cryo), Hypertrophy (Myo), Overclock (Volt), Reflex (Neural): one per strain |
 | Items | 11 | rarity 1: 4 family chips, Riot Vest, Magnet Glove, Targeting Chip · rarity 2: Lockbox, Recipe Scanner, Minimalist Kit · rarity 3: Ricochet Rounds |
 
 ## 1. Research data per run
@@ -65,9 +65,11 @@ Without it, runs leave nothing behind (pillar 5: "losing feels like *again!*" ne
 |---|---|---|
 | Earn rate | ~5 / min on a clear; an early wipe ~3–4 / min. **Guard: floor per minute < clear per minute** | ~5 / min (≈ 21 slots + 6 bosses ≈ 170 per clear). Same per-minute rate, so costs are priced **in minutes of play** |
 | First research unlock (cheapest, 25) | after run 2–3 (~25–35 min) | — |
-| Overclocked (100) | run 4–6 for a new player (~1 h); 2 clears | launch characters: TBD when the roster exists |
-| Everything research can buy in the slice (310) | 8–12 runs (~1.5–2.5 h) | — |
-| Cold Storage challenge | 1–3 deliberate attempts | — |
+| Triage (100), the first character unlock | run 4–6 for a new player (~1 h); about 2 clears' worth | launch characters: TBD (roster; Q-119) |
+| Everything research can buy in the slice (285) | 8–11 runs (~1.5–2.25 h) | — |
+| Steady Hand (Sightline) | 1–3 deliberate attempts once the player tries it; typically met in the first 1.5 h | — |
+| Cold Storage (Hypothermic Serum) | 1–3 deliberate attempts | — |
+| Variety target | a new player has 4 characters on run 1 and a new character within ~1 h, either path | — |
 
 Assumption: a new player's first 5 runs average ~20–30 (wipes around the Warden and W4), later runs ~45–65.
 
@@ -80,7 +82,8 @@ Each character, base weapon, mutation and item file may carry an `unlock` block.
 "unlock": { "type": "challenge", "challenge": "challenge/cold-storage" }
 ```
 - Types are a registry (`registries/unlock-types.json`: `start`, `research`, `challenge`); a new type = a row + plug-in.
-- **Not lockable:** Evolved weapons and recipes. A recipe is available when both parents are. Lint error if an Evolved weapon has an `unlock` block.
+- **Not lockable:** Evolved weapons and recipes. Lint error if an Evolved weapon has an `unlock` block.
+- **Recipes follow their parents (Q-115):** a recipe is available only when **both** parents are. A recipe with a locked parent is simply unavailable until it unlocks: no hint, no Recipe Scanner reveal, no special-shop recipe card, no buy-fuse. A weapon's hint **never points to a locked partner**; with no available partner the card shows no hint. Unlocking the parent makes the recipe appear (a bonus, shown on the unlock toast as "+ new recipe").
 - **Exclusive mutations** follow their character: available when the character is unlocked (and their own rule, normally `start`, passes).
 - **Snapshot:** `WorldSetup.Available` (the set of available IDs) is built from the profile at run start and recorded in the replay. Shop, level picks, starting picks, item picks, branch rewards, the special shop's recipe card, recipe hints and select read only the snapshot. It never changes mid-run.
 
@@ -88,61 +91,84 @@ Each character, base weapon, mutation and item file may carry an `unlock` block.
 | Rule | Severity |
 |---|---|
 | Every `startingWeapons` entry of every character is `start` | error |
-| Every recipe has both parents `start` (fresh profile reaches every recipe) | warning (becomes an error if Q-115 (a) is approved) |
+| Recipes unavailable on a fresh profile (a parent not `start`) | **warning that lists them** (recipe + locked parent), never an error (Q-115) |
 | Every strain has ≥ 3 `start` non-exclusive mutations | error |
-| For each `start` character: ≥ 3 offerable implants and ≥ 3 offerable serums (starting picks, §2.1 of `progression.md`) | error |
+| For **every** character, against "fresh profile + that character" (G13): ≥ 3 offerable implants and ≥ 3 offerable serums (starting picks, §2.1 of `progression.md`) | error |
+| Every locking rule in §2.1 that data can check: element, mode-per-family and strain-set floors | error |
 | `unlock.challenge` names an existing challenge; every challenge unlocks ≥ 1 ID | error |
 | `research.cost` > 0 | error |
 
-### Characters (conflict, see Q-114)
-| Character | Role | Rule (recommended, Q-114 (a) = Q-070 + PRD) |
+### Characters (Q-114 decided)
+| Character | Role | Rule |
 |---|---|---|
 | Baseline | balanced | starts unlocked |
 | Bulwark | tank | starts unlocked |
-| Cryo Failure | control | **challenge** `challenge/cold-storage` (§3) |
-| Overclocked | damage | **research 100** (80–150) |
+| Cryo Failure | control | starts unlocked |
+| Overclocked | damage | starts unlocked |
+| **Triage** (new) | support | **research 100** (80–150) |
+| **Sightline** (new) | damage (aimed) | **challenge** `challenge/steady-hand` (§3) |
 
-Why this split: Cryo Failure's challenge teaches the Cryo strain, which is her whole identity. Overclocked by research is the "you'll get there" goal. Flare Pistol (Overclocked's starter) stays unlocked for everyone.
+Why this split: Sightline's challenge teaches hand-aimed play and the Neural strain, which is her whole identity (differentiator 1), and previews her. Triage by research is the "you'll get there" goal; a support is the role a fresh roster lacks, so the cost stays at ~1 h. Their starters (Spore Pod, Railgun) stay unlocked for everyone; exclusives (Stim Injectors, Spotter Lens) follow their character.
+
+### 2.1 What gets locked: the principle (Q-115)
+Recipe reachability is **not** a criterion: a locked parent just hides its recipes until it unlocks (§2 unlock rule). Content is lockable when it passes **all** of these:
+| # | Rule | Why |
+|---|---|---|
+| 1 | **Sidegrade, not power.** A trade-off, a rule changer or a variant; never strictly better than an unlocked alternative (balance check) | no permanent power (`characters.md`) |
+| 2 | **Teach later.** Its value depends on something a first run doesn't teach yet: giving something up (trade-off serums), build rules (slot planning: Minimalist Kit), rarity 3, a second weapon of a role the fresh pool already covers | pillar 5: run 1 reads clearly |
+| 3 | **The fresh pool stays whole.** Every element, auto and aimed in ≥ 2 families each, every strain's 2- and 3-set, every starter kit (lint, §2) | differentiators 1 and 2 on run 1 |
+| 4 | **Variety in the goals.** Locks spread across kinds (character, weapon, serum, item); at most ~25% of any one pool locked | each unlock feels different |
+
+Applied today: Auto-Shotgun passes as a variant (a second close-range firearm auto next to the SMG; rule 2). Further weapon locks wait for more weapons (user, Q-115 "for now"); when they come, they're picked by these rules, and the lint warning lists the recipes they hide.
 
 ### Weapons, mutations, items (fresh profile)
-| ID | Kind | Rule | Cost (range) | Why this one |
+| ID | Kind | Rule | Cost (range) | Why this one (§2.1) |
 |---|---|---|---|---|
-| `weapon/auto-shotgun` | weapon | research | 30 (25–45) | The **only base weapon outside every recipe**, so locking it keeps all 6 recipes reachable. Locking ~3 conflicts with recipe reachability: **Q-115** |
-| `mutation/hypothermic-serum` | serum, Cryo | research | 25 (20–40) | All four trade-off serums: a fresh profile sees pure upgrades only, and trade-offs (sidegrades by definition) arrive as options. One per strain, so each strain keeps 3+ |
-| `mutation/hypertrophy-serum` | serum, Myo | research | 25 (20–40) | same |
+| `weapon/auto-shotgun` | weapon | research | 30 (25–45) | a variant of a role the fresh pool covers (SMG); no recipe hidden |
+| `mutation/hypothermic-serum` | serum, Cryo | **challenge** `challenge/cold-storage` | — | trade-off (rule 2); Cold Storage keeps teaching the Cryo strain now that Cryo Failure starts |
+| `mutation/hypertrophy-serum` | serum, Myo | research | 25 (20–40) | trade-off serums: a fresh profile sees pure upgrades; one per strain, so each strain keeps 3+ |
 | `mutation/overclock-serum` | serum, Volt | research | 25 (20–40) | same |
 | `mutation/reflex-serum` | serum, Neural | research | 25 (20–40) | same |
 | `item/minimalist-kit` | item, r2 | research | 35 (25–50) | a rule item that defines a named build (pillar 3), not a stat chip |
 | `item/ricochet-rounds` | item, r3 | research | 45 (35–60) | same; the only rarity 3 |
-| (implicit) Shard Spine, Discharge Coil | exclusive implants | follow Cryo Failure / Overclocked | — | no own rule |
-| **Total research catalogue** | | | **210** here + Overclocked 100 = **310** | |
+| (implicit) Stim Injectors, Spotter Lens | exclusive implants | follow Triage / Sightline | — | no own rule |
+| **Total research catalogue** | | | **185** here + Triage 100 = **285** | |
 
-**Reachability check (fresh profile, Baseline or Bulwark):**
+**Pool check (fresh profile, any of the 4 starters):**
 | Strain | Still offered | Set bonuses |
 |---|---|---|
-| Cryo | Coolant, Frost Treads, Cryo-Lattice | 2 and 3 reachable (serums re-offer and stack) |
+| Cryo | Coolant, Frost Treads, Cryo-Lattice (+ Shard Spine for Cryo Failure) | 2 and 3 reachable (serums re-offer and stack) |
 | Myo | Adrenal, Spring Tendons, Reactive Plating (+ Taunt Gland for Bulwark) | yes |
-| Volt | Galvanic, Ionized, Synapse Relay | yes |
+| Volt | Galvanic, Ionized, Synapse Relay (+ Discharge Coil for Overclocked) | yes |
 | Neural | Focus, Hydra Gland, Targeting Eye (+ Adaptive Cortex for Baseline) | yes |
-- Implants offerable: 7 (Bulwark 8); serums: 5 (Baseline 6). Starting picks are fine.
-- Recipes: 6 of 6. Elements: all 4, every reaction reachable. Aimed weapons: all 5 + 3 hybrids.
-- Starter kits (SMG, Bone Saw, Adaptive Cortex, Taunt Gland) are all `start`.
+- Implants offerable: 7, plus the character's own exclusive implant (Bulwark, Cryo Failure, Overclocked 8); serums: 5 (Baseline 6). Starting picks are fine. Unlocked Triage / Sightline: 8 implants each.
+- Recipes: 6 of 6 today (informational only; the lint warning lists any hidden one). Elements: all 4, every reaction reachable. Aimed weapons: all 5 + 3 hybrids.
+- Starter kits (SMG, Bone Saw, Flare Pistol, Spore Pod, Railgun; the exclusives) are all `start`.
 - Watch: the serum pool drops from 10 to 6, about 40% fewer (balance-analyst: offer variety in the first runs). The special shop's item floor (`minItemRarity` 2) leaves 2 items (Lockbox, Recipe Scanner). TBD (balance): the empty card slots fall back to weapons.
 
-## 3. The first challenge: **Cold Storage**
+## 3. Challenges: **Steady Hand** and **Cold Storage**
+Both use **one plug-in**, `challenge/boss-kill-with-build`, with different data: the second challenge is a data file, not code (rule 9).
 
+| Field | Steady Hand | Cold Storage |
+|---|---|---|
+| ID | `challenge/steady-hand` | `challenge/cold-storage` |
+| Text | "Defeat the Warden Unit while you have the Neural 2-set bonus." | "Defeat the Warden Unit while you have the Cryo 2-set bonus." |
+| Params (`challenges/<id>.json`) | `{ "boss": "wave/warden-unit", "strainAtLeast": { "strain": "strain:neural", "count": 2 } }` | same with `strain:cryo` |
+| Unlocks | `character/sightline` (her file holds `unlock.challenge`); Spotter Lens comes with her | `mutation/hypothermic-serum` |
+| Fresh-profile sources | Focus Serum (re-offers, stacks), Hydra Gland, Targeting Eye (rare); aimed weapons for the Neural 2 bonus to matter. Reflex stays locked; Adaptive Cortex counts for Baseline | Coolant Serum, Frost Treads, Cryo-Lattice (+ Shard Spine for Cryo Failure); Cryo Grenade, Cryo Mine Layer |
+| Progress | "Best: Neural 1/2" | "Best: Cryo 1/2" |
+
+**Shared rules (the plug-in):**
 | Field | Value |
 |---|---|
-| ID / plug-in | `challenge/cold-storage` · plug-in `challenge/boss-kill-with-build` |
-| Text | "Defeat the Warden Unit while you have the Cryo 2-set bonus." |
-| Exact condition | `RunResult` has a slot whose wave is `wave/warden-unit` with result **Cleared** (killed, not withdrawn), and in that slot's end snapshot **any player** has `strainCounts["strain:cryo"] ≥ 2`. Any difficulty, any player count, any character. Scenario and tainted runs are skipped |
-| Params (data, `challenges/cold-storage.json`) | `{ "boss": "wave/warden-unit", "strainAtLeast": { "strain": "strain:cryo", "count": 2 } }`. Optional plug-in params for later challenges: `role`, `character`, `onlyMode`, `minDifficulty` |
-| Unlocks | `character/cryo-failure` (her file holds `unlock.challenge`). Shard Spine comes with her |
-| Single run? | Yes. Progress display: **best Cryo count held at a Warden kill**, "Best: Cryo 1/2" (0 before any Warden kill). Stored as the plug-in's `progress: {"best": n}` |
-| Doable from a fresh profile | Cryo sources stay unlocked (Coolant Serum, Frost Treads, Cryo-Lattice; Cryo Grenade, Cryo Mine Layer). Two cryo picks across the starting implant, the starting serum and level picks up to W3, plus the free reroll token. Target (balance): ≥ 50% success per deliberate attempt for a bot that favours Cryo; it may happen by accident, and that's fine |
-| On completion | Evaluated once, at run end (Apply), after research. It completes once; results line "Challenge complete: Cold Storage · Cryo Failure unlocked" + toast; the tile gets a "new" badge |
+| Exact condition | `RunResult` has a slot whose wave is `params.boss` with result **Cleared** (killed, not withdrawn), and in that slot's end snapshot **any player** holds the strain set (G09: the same sim query that grants the set bonus, not raw `strainCounts`). Any difficulty, player count and character. Scenario and tainted runs are skipped |
+| Reads | `RunResult` only: slot `wave`, `result`, per-player `strainCounts` |
+| Single run? | Yes. Progress = **best count held at a boss kill** (0 before any kill), stored as `progress: {"best": n}` |
+| Doable | Two picks of the strain across the starting implant, the starting serum and level picks up to W3, plus the free reroll token. Target (balance): ≥ 50% success per deliberate attempt for a bot that favours the strain; by accident is fine |
+| On completion | Evaluated once at run end (Apply), after research; completes once; results line "Challenge complete: Steady Hand · Sightline unlocked" + toast; "new" badge on the tile |
+| Optional params (later challenges) | `role`, `character`, `onlyMode`, `minDifficulty` |
 
-Why this one: it reads directly from the run result (no counters), it doesn't depend on player count (a "freeze N enemies" counter would), and it teaches strains (differentiator 2) by previewing the character it unlocks. Rejected alternatives: "freeze 150 enemies in a run" (`cryo-failure.md` TBD) needs a counter that scales with spawn count; "clear Biome 1 holding 4 weapons" (`overclocked.md` TBD) is incidental for most players.
+Why these: they read straight from the run result (no counters), don't depend on player count, and teach strains (differentiator 2) by previewing what they unlock. Steady Hand previews Sightline's aimed identity. Cold Storage stays (it already existed) and now unlocks the Cryo trade-off serum; if M4 scope needs one challenge only, drop Cold Storage and Hypothermic returns to research 25. Rejected: "freeze 150 enemies" (a counter that scales with spawns), "clear Biome 1 holding 4 weapons" (incidental), "beat the Warden holding only aimed weapons" (the plug-in would need weapon tags from content, not only `RunResult`; revisit if wanted).
 
 **`RunResult` needs (Issue 3):** per slot `{wave, role, result, players[]: {character, strainCounts, weapons[{id, tier}], up}}`, snapshotted at that slot's wave end (the build can't change during a fight). Plug-in contract: `Evaluate(runResult, state, params) → (state, completed)` and `Progress(state, params) → (current, target)`. Contract test per `docs/tech/extending.md`.
 
@@ -168,21 +194,21 @@ The profile is **per install** (couch co-op shares one machine). Everything here
 | | 1P | 2P | 3P | 4P |
 |---|---|---|---|---|
 | Research | one award per run, same formula | same; **no player-count factor** (difficulty already scales per count, so outcomes are comparable) | same | same |
-| Challenge credit | the player | **any** player meeting the condition completes it for the profile; results name who ("P3 completed Cold Storage") | same | same |
+| Challenge credit | the player | **any** player meeting the condition completes it for the profile; results name who ("P3 completed Steady Hand") | same | same |
 | Locked characters | not pickable | not pickable by anyone; duplicates allowed, so every slot still has a choice | same | same |
 | Out at 0 HP | — | an out player's build still counts in the boss-slot snapshot (they hold it) | same | same |
 | "Continue without Pn" | — | the run's research is unaffected; the dropped player's snapshots stay in earlier slots | same | same |
 | Spending | the Lab, any connected device (Q-105) | same; one shared balance | same | same |
-4P makes Cold Storage easier (4 builds can qualify). That's accepted, because an unlock is an option, not power.
+4P makes both challenges easier (4 builds can qualify). That's accepted, because an unlock is an option, not power. The two new characters' in-run co-op rules are in their specs (`content/characters/triage.md`, `sightline.md`).
 
 ## Player-facing explanation
 "Every run earns research data, even a loss. Spend it in the Lab on new subjects, serums and gear. Some subjects only break out when you pull off a challenge."
 
-## Interactions (meta only; no new tags, stats or in-run mechanics, so nothing is added to `interactions.md`)
+## Interactions (meta only; the two new characters and their exclusives are registered in `interactions.md` §13)
 | Interacts with | How | Guard / cap |
 |---|---|---|
 | Shop, level picks, starting picks, item picks, branch rewards, special-shop recipe card | filtered by `WorldSetup.Available` | pool-size lint (§2); fewer than needed → "show what there is" (existing rule) |
-| Recipe hints, Recipe Scanner, fusion | a recipe exists only when both parents are available | Evolved and recipes not lockable |
+| Recipe hints, Recipe Scanner, fusion | a recipe exists only when both parents are available; hints never name a locked partner | Evolved and recipes not lockable; lint warning lists hidden recipes |
 | Exclusive mutations | available with their character | — |
 | Character select, Random | locked shown with condition + progress; Random picks unlocked only | ui-ux §6 |
 | Difficulty | `researchMultiplier` | floor not multiplied; `difficulty.md` check: expected research per run on a mode ≥ the mode below (no farming Easy) |
@@ -193,7 +219,7 @@ The profile is **per install** (couch co-op shares one machine). Everything here
 **Degenerate cases (meta):** farming the floor with fast wipes (floor needs 1 finished slot; floor/min < clear/min); farming Easy (×0.75; difficulty-designer's ordering check); farming scenarios or debug (0); quit-farming (no floor, no bonus). In runs: none, because locked content is sidegrades and rule items. **Balance-analyst check:** no locked ID strictly beats an unlocked alternative.
 
 ## Cost
-Code M (profile v2, Apply, unlock snapshot, one challenge plug-in, Lab) · UI M (Lab, locked tiles, results line) · content S (8 `unlock` blocks, 1 challenge file, `meta.json`) · art S (lock icon, "new" badge) · testing M (seed sweep: no locked ID offered).
+Code M (profile v2, Apply, unlock snapshot, one challenge plug-in, Lab; character `aura` field and `apply-status` *maxActive* for the new characters) · UI M (Lab, locked tiles, results line) · content M (8 `unlock` blocks, 2 challenge files, `meta.json`, 2 characters + 2 exclusive implants) · art M (lock icon, "new" badge, 2 character models + 2 kit pieces) · testing M (seed sweep: no locked ID offered; hint never names a locked partner).
 
 ## Alternatives considered
 - Research per player: rejected. There is one profile per install, and 4P would farm 4×.
@@ -201,13 +227,14 @@ Code M (profile v2, Apply, unlock snapshot, one challenge plug-in, Lab) · UI M 
 - A research fallback for the challenge character: not in M4 (TBD after playtest).
 
 ## Open / TBD
-- **Q-114** (user): starter count. **Q-115** (user): locked weapons vs recipe reachability. Under Q-114 (b), all 4 become `start`, Overclocked's cost is removed and Cold Storage instead unlocks Hypothermic Serum (it then leaves the research list).
+- Settled 2026-11-14: Q-114 (4 starters + Triage, Sightline), Q-115 (Auto-Shotgun only; principle §2.1). `overclocked.md` and `cryo-failure.md` now say "available at start".
 - TBD (tech-architect): `tainted` and `abandoned` on `RunResult`; per-slot build snapshot.
-- TBD (balance-analyst): every number above against the pacing targets; the special-shop item floor after locks; Cold Storage success rate.
-- TBD (full game): Q-046 says "4, one per role", but roles are now 5 with `role/balanced`. Settle with the launch roster.
-- Follow-up (systems, after approval): point the "Unlock condition" rows in `overclocked.md` and `cryo-failure.md` here.
+- TBD (balance-analyst): every number above against the pacing targets; the special-shop item floor after locks; Steady Hand and Cold Storage success rates; no locked ID strictly beats an unlocked one.
+- **Q-119** (user): full-game starters with 5 roles (Q-046 says "4, one per role").
 
 ## Review notes
+
+**Revision 2026-11-14 (Q-114, Q-115), systems-designer:** all 4 current characters start; Triage (support, research 100) and Sightline (aimed damage, challenge Steady Hand) are the character unlocks; Cold Storage now unlocks Hypothermic Serum (out of the research list); research catalogue 310 → 285; pacing table updated. New §2.1 locking principle on design grounds (sidegrade, teach later, whole fresh pool, variety); recipe reachability is no longer a criterion: recipes with a locked parent are unavailable and hints never name a locked partner; the recipe lint is a warning that lists them. §3 generalised to two challenges on one plug-in (G09 adopted: same query as the set bonus). G13 adopted in the pool lint. New Q-119.
 
 ### 2026-11-14 qa-lead (M4 QA plan, `docs/qa/test-plans/m4-meta-difficulty.md`)
 Spec gaps (proposals in the plan; none needs a new user question):
