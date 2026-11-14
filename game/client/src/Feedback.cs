@@ -82,6 +82,7 @@ public sealed class Feedback
                     }
                     break;
                 case SimEventType.Reaction:
+                    ReactionName(w, e);
                     HitStop.Request(e.EntityId, w.Tick, 3);
                     Shake.Add(_def.Shake.Reaction, playerCaused: true);
                     break;
@@ -114,6 +115,14 @@ public sealed class Feedback
             label.Position += new Vector3(0f, rise * (float)delta, 0f);
             label.Modulate = label.Modulate with { A = 1f - t * t };
         }
+        for (int i = _reactionNames.Count - 1; i >= 0; i--)
+        {
+            var r = _reactionNames[i];
+            float t = (float)((_time - r.Born) / 0.8);
+            if (t >= 1f) { r.Label.QueueFree(); _reactionNames.RemoveAt(i); continue; }
+            r.Label.Position += new Vector3(0f, 1.0f * (float)delta, 0f);
+            r.Label.Modulate = r.Label.Modulate with { A = t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f };
+        }
         for (int p = 0; p < _merged.Length; p++)
         {
             if (_merged[p].Label is not Label3D m || _time < _merged[p].Until) continue;
@@ -131,9 +140,49 @@ public sealed class Feedback
         return new Vector3(MathF.Sin(t * 47f) * o, 0f, MathF.Cos(t * 53f) * o);
     }
 
+    private readonly List<(Label3D Label, double Born, int Reaction, float X, float Y, int Count)> _reactionNames = [];
+
+    /// <summary>
+    /// C13 (weapons.md "Element identity"): a reaction says its name where it fired, in the blend of its two elements'
+    /// colours, rising 0.8 u; the same reaction within 4 u and 0.5 s merges into "×N"; at most 4 on screen.
+    /// </summary>
+    private void ReactionName(World w, in SimEvent e)
+    {
+        int id = (int)e.Amount;
+        if (id < 0 || id >= _content.Reactions.Count) return;
+        for (int i = 0; i < _reactionNames.Count; i++)
+        {
+            var r = _reactionNames[i];
+            if (r.Reaction != id || _time - r.Born > 0.5 || MathF.Abs(r.X - e.X) > 4f || MathF.Abs(r.Y - e.Y) > 4f) continue;
+            r.Count++;
+            r.Label.Text = $"{_content.Reactions[id].Display.ToUpperInvariant()} ×{r.Count}";
+            _reactionNames[i] = r;
+            return;
+        }
+        if (_reactionNames.Count >= 4) { _reactionNames[0].Label.QueueFree(); _reactionNames.RemoveAt(0); }
+        ReactionDef def = _content.Reactions[id];
+        Color a = _content.ElementForTag(def.Elements[0]) is ElementDef ea ? new Color(ea.Color) : Colors.White;
+        Color b = _content.ElementForTag(def.Elements[1]) is ElementDef eb ? new Color(eb.Color) : Colors.White;
+        Label3D label = MakeLabel(30, a.Lerp(b, 0.5f));
+        label.OutlineModulate = Colors.White;
+        label.OutlineSize = 8;
+        label.Text = def.Display.ToUpperInvariant();
+        label.Position = new Vector3(e.X, 2.2f, -e.Y);
+        _reactionNames.Add((label, _time, id, e.X, e.Y, 1));
+    }
+
     private void Number(World w, in SimEvent e)
     {
         var at = new Vector3(e.X, 1.6f, -e.Y);
+        if ((e.Flags & SimEventFlags.ReactionHit) != 0)
+        {
+            // A reaction's damage stands out and never folds into the running total (C13).
+            Label3D big = MakeLabel(34, new Color("#FFE08A"));
+            big.Text = MathF.Round(e.Amount).ToString("0");
+            big.Position = at;
+            _numbers.Add((big, _time, 1.4f));
+            return;
+        }
         if (_merger.ShouldMerge(e.Owner, w.Tick))
         {
             // Over the rate: one running total per player, refreshed while it keeps coming.
