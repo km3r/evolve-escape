@@ -49,6 +49,7 @@ public sealed class SelectScreen
         // would make SlotOf(device) >= 0, so that device could never join.
         if (_router.Phase == RouterPhase.Joining && _router.JoinedCount > 0) _router.EndRun();
         _state = new SelectState(content, Evolve.Core.Profile.UnlockRules.Available(content, _profile).Where(id => content.HasCharacter(id)));
+        _new.UnionWith(_profile.NewUnlocks.Where(content.HasCharacter));
         _layer = new CanvasLayer { Layer = 4 };
         parent.AddChild(_layer);
         _canvas = new UiCanvas(Paint);
@@ -58,6 +59,11 @@ public sealed class SelectScreen
     }
 
     public SelectState State => _state;
+
+    /// <summary>A NEW subject was hovered by a bracket: the client clears it in the profile (M4 Issue 7).</summary>
+    public Action<string> Seen { get; set; } = _ => { };
+
+    private readonly HashSet<string> _new = new(StringComparer.Ordinal);
 
     /// <summary>Run setup › Main menu was held, or the last joined player left (ui-ux §6.5, §18.1): the client closes select and opens the main menu.</summary>
     public bool MainMenuChosen { get; private set; }
@@ -112,6 +118,9 @@ public sealed class SelectScreen
             if (MainMenuChosen) return false;
         }
         if (_state.Notice != null) { Toast(_state.Notice); _state.Notice = null; }
+        // NEW (§20.1, M4 Issue 7): a just-unlocked subject keeps its chip until a bracket hovers it.
+        for (int s = 0; s < SimConstants.MaxPlayers; s++)
+            if (_state.IsJoined(s) && _state.Shown(s) is CharacterDef shown && _new.Remove(shown.Id)) Seen(shown.Id);
         _canvas.QueueRedraw();
         return _state.Tick((float)delta);
     }
@@ -391,6 +400,12 @@ public sealed class SelectScreen
             Figure(c, ch, new Rect2(r.Position + new Vector2(10, 8), new Vector2(Tile - 20, Tile - 36)), locked);
             Ui.Text(c, new Vector2(r.Position.X, r.End.Y - 28), RoleWord(ch), 20, Ui.Txt2, Ui.Bold, Tile, HorizontalAlignment.Center);
             if (locked) Ui.Draw(c, Icon.Lock, r.Position + new Vector2(Tile - 28, 8), 20, Ui.Txt);
+            if (_new.Contains(ch.Id)) // NEW chip top-left (§20.3), 1 px Txt frame on Card
+            {
+                float nw = Ui.Width("NEW", 20, Ui.Bold) + 10, nh = Ui.LineH(20);
+                Ui.Box(c, new Rect2(r.Position + new Vector2(6, 6), new Vector2(nw, nh)), Ui.Card, Ui.Txt, 1, 4);
+                Ui.TextMid(c, r.Position + new Vector2(6, 6), nh, "NEW", 20, Ui.Txt, Ui.Bold, nw, HorizontalAlignment.Center);
+            }
         }
         // Cursor brackets: a fixed corner per slot so four players on one tile never overlap (§6.3).
         for (int s = 0; s < SimConstants.MaxPlayers; s++)
@@ -631,9 +646,12 @@ public sealed class SelectScreen
     };
 
     /// <summary>A drawn stand-in for the character model (head, body, accent band): dark silhouette when locked.</summary>
-    private void Figure(CanvasItem c, CharacterDef ch, Rect2 r, bool locked, Color? ring = null)
+    private void Figure(CanvasItem c, CharacterDef ch, Rect2 r, bool locked, Color? ring = null) => Figure(c, _content, ch, r, locked, ring);
+
+    /// <summary>The stand-in figure (select, the Lab's subject cards): dark silhouette when locked.</summary>
+    internal static void Figure(CanvasItem c, ContentSet content, CharacterDef ch, Rect2 r, bool locked, Color? ring = null)
     {
-        Color accent = new(_content.Role(ch.Role)?.Accent ?? "#9aa6b2");
+        Color accent = new(content.Role(ch.Role)?.Accent ?? "#9aa6b2");
         Color fill = locked ? new Color("#232830") : new Color("#d9dde2");
         if (locked) accent = new Color("#2c323b");
         float s = r.Size.Y / 120f, cx = r.GetCenter().X, by = r.End.Y;

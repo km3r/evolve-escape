@@ -389,7 +389,8 @@ public partial class Main : Node3D
             _profile = applied.Profile;
             saved = SaveProfile();
         }
-        _results.Research = new Ui.ResearchView(applied, before, _profile.ResearchData, saved, _profileReadOnly);
+        _results.Research = new Ui.ResearchView(applied, before, _profile.ResearchData, saved, _profileReadOnly,
+            _profileReadOnly ? null : Evolve.Core.Profile.LabRules.Next(_content, _profile)); // M4 Issue 7: the "Next:" goal
     }
 
     /// <summary>A fusion discovers its recipe for good (presentation-only meta, saved at once).</summary>
@@ -517,7 +518,7 @@ public partial class Main : Node3D
         if (_select == null)
         {
             _input.ManualJoin = true;
-            _select = new Ui.SelectScreen(this, _content, _input.Router, _profile);
+            _select = new Ui.SelectScreen(this, _content, _input.Router, _profile) { Seen = id => MarkSeen([id]) };
             if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // defaults to the last used (§20.2)
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
             for (int i = 0; i < _fakePads; i++) _select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
@@ -609,7 +610,7 @@ public partial class Main : Node3D
         EndSession();
         _mode = Mode.Joining;
         _input.ManualJoin = true;
-        _select = new Ui.SelectScreen(this, _content, _input.Router, _profile) { Banner = ScenarioBanner }; // same team keeps the scenario
+        _select = new Ui.SelectScreen(this, _content, _input.Router, _profile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]) }; // same team keeps the scenario
         if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // and the difficulty (last used)
         if (!sameTeam) return;
         for (int i = 0; i < devices.Count; i++)
@@ -695,11 +696,47 @@ public partial class Main : Node3D
                 GD.PrintErr($"menu data: {e.Message}"); // help/playtest fall back to a "missing" page; the menu still works
             }
             _menu.Notices.AddRange(_profileNotices); // shown once, on the first home visit (§18.7)
+            _menu.Lab = new Ui.LabHost // M4 Issue 7: the Lab spends the live profile's research; every purchase saves at once
+            {
+                Content = _content,
+                Profile = () => _profile,
+                ReadOnly = () => _profileReadOnly,
+                Buy = LabBuy,
+                Seen = MarkSeen,
+            };
         }
         if (title) _menu.OpenTitle();
         else _menu.Open();
         foreach (string keys in _menuKeys) _menu.Script(keys);
         _menuKeys = []; // once per launch
+    }
+
+    /// <summary>
+    /// The Lab's atomic purchase (ui-ux §20.5, QA G10): deduct + unlock + save as one step; the new profile is swapped in
+    /// only after the save succeeded, so a failed save spends nothing. Scripted menu runs without --profile never write
+    /// the player's own file (the purchase stays in memory); --profile-save-fails is the fault hook (TP-m4-39).
+    /// </summary>
+    private Evolve.Core.Profile.BuyResult LabBuy(string id)
+    {
+        bool failSaves = Array.IndexOf(OS.GetCmdlineUserArgs(), "--profile-save-fails") >= 0;
+        var r = Evolve.Core.Profile.LabRules.Purchase(_content, _profile, id, next =>
+        {
+            if (failSaves || _profilePath == "") return false;
+            if (!_saveSettings) { GD.Print("lab: purchase kept in memory (scripted run without --profile)"); return true; }
+            return Evolve.Core.Profile.ProfileStore.Save(_profilePath, next);
+        }, _profileReadOnly);
+        if (r.Ok) _profile = r.Profile;
+        GD.Print($"lab: {id}: {(r.Ok ? "unlocked and saved" : r.Reason)}");
+        return r;
+    }
+
+    /// <summary>NEW seen in the Lab or select (§20.1): cleared in the profile and saved.</summary>
+    private void MarkSeen(System.Collections.Generic.IEnumerable<string> ids)
+    {
+        var next = Evolve.Core.Profile.LabRules.MarkSeen(_profile, ids);
+        if (ReferenceEquals(next, _profile)) return;
+        _profile = next;
+        if (_saveSettings && _scenario == null) SaveProfile();
     }
 
     private void UpdateMenu(double delta)
@@ -708,7 +745,9 @@ public partial class Main : Node3D
         // router, and select then skipped that device as "already joined" while its own state never had it (playtest 2026-11-13).
         _input.ManualJoin = true;
         _input.Poll();
-        Ui.MenuAction action = _menu!.Update(delta, _input.Devices, _input.KeyboardSuppressed);
+        // --fake-pads with --menu-keys: virtual pads show as connected devices (agents' 1–4 pad screenshots of the menu and Lab).
+        var devices = _fakePads > 0 ? _input.Devices.Concat(Enumerable.Range(0, _fakePads).Select(i => DeviceId.Pad(90 + i))).ToList() : _input.Devices.ToList();
+        Ui.MenuAction action = _menu!.Update(delta, devices, _input.KeyboardSuppressed);
         if (action is Ui.MenuAction.Play or Ui.MenuAction.Playtest)
         {
             _menu.Close();
@@ -1087,7 +1126,42 @@ public partial class Main : Node3D
                 menuChecks += got;
                 if (got == want) menus++;
             }
-            bool menuOk = menus == 5 && issues.Count == 0;
+            // The Lab (M4 Issue 7, ui-ux §20.5): built from the menu and walked at 1–4 pads on a scratch profile (tabs, a
+            // refused short buy, a challenge card, press-twice and hold buys, back to LAB); read-only and save-fail refuse.
+            int labs = 0, labChecks = 0;
+            for (int pads = 1; pads <= 4; pads++)
+            {
+                var labProfile = new Evolve.Core.Profile.ProfileData { ResearchData = 60 };
+                var menu = new Ui.MainMenu(this, new GS()) { Topics = topics, Playtest = playtest, Unavailable = sc => sc.Unavailable(content) };
+                menu.Lab = new Ui.LabHost
+                {
+                    Content = content,
+                    Profile = () => labProfile,
+                    Buy = id =>
+                    {
+                        var r = Evolve.Core.Profile.LabRules.Purchase(content, labProfile, id, _ => true);
+                        if (r.Ok) labProfile = r.Profile;
+                        return r;
+                    },
+                    Seen = ids => labProfile = Evolve.Core.Profile.LabRules.MarkSeen(labProfile, ids),
+                };
+                (int got, int want) = menu.ExerciseLab(pads);
+                labChecks += got;
+                if (got == want && want >= 9) labs++;
+            }
+            var richProfile = new Evolve.Core.Profile.ProfileData { ResearchData = 500 };
+            Ui.LabHost Refusing(bool readOnly) => new()
+            {
+                Content = content,
+                Profile = () => richProfile,
+                ReadOnly = () => readOnly,
+                Buy = id => Evolve.Core.Profile.LabRules.Purchase(content, richProfile, id, _ => false, readOnly),
+            };
+            bool readOnlyOk = new Ui.MainMenu(this, new GS()) { Lab = Refusing(true) }.ExerciseLabRefusal(Evolve.Core.Profile.LabRules.Reason(Evolve.Core.Profile.BuyStatus.ReadOnly, 0));
+            bool saveFailOk = new Ui.MainMenu(this, new GS()) { Lab = Refusing(false) }.ExerciseLabRefusal(Evolve.Core.Profile.LabRules.Reason(Evolve.Core.Profile.BuyStatus.SaveFailed, 0));
+            bool labOk = labs == 4 && readOnlyOk && saveFailOk;
+            GD.Print($"{(labOk ? "PASS" : "FAIL")}  ui: the Lab walked at {labs}/4 pad counts (1–4), {labChecks} checks; read-only refuses {readOnlyOk}; a failed save spends nothing {saveFailOk}");
+            bool menuOk = menus == 5 && issues.Count == 0 && labOk;
             GD.Print($"{(menuOk ? "PASS" : "FAIL")}  ui: title + main menu walked at {menus}/5 pad counts (0–4), {menuChecks} checks; help {topics.Count} topics / {topics.Sum(t => t.Pages.Count)} pages; playtest {playtest.Scenarios.Length} scenarios{(issues.Count > 0 ? "; " + string.Join("; ", issues) : "")}");
             bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk && mouseOk;
             GD.Print($"{(ok ? "PASS" : "FAIL")}  ui: break screen {checks} checks at 1–4P; select joined 4, readied and launched ({string.Join(", ", select.State.Picks)})");

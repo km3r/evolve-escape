@@ -14,7 +14,8 @@ public enum ResultsAction { None, SameTeam, MainMenu, Retry }
 /// The research row of the results (ui-ux §20.4, M4 Issue 5): what <c>ProfileRules.Apply</c> returned, the balance before
 /// and after, and whether it was saved. The lines come from the sim (never UI math).
 /// </summary>
-public sealed record ResearchView(Evolve.Core.Profile.ApplyResult Applied, int Before, int After, bool Saved, bool ReadOnly);
+/// <param name="Next">The next goal after this run (<c>LabRules.Next</c>; M4 Issue 7), or null (everything unlocked, or read-only).</param>
+public sealed record ResearchView(Evolve.Core.Profile.ApplyResult Applied, int Before, int After, bool Saved, bool ReadOnly, Evolve.Core.Profile.NextGoal? Next = null);
 
 /// <summary>
 /// The results screen (ui-ux.md §15, M3 Issue 16): outcome + where it ended, the run track (one glyph per slot), each
@@ -50,6 +51,7 @@ public sealed class ResultsScreen
         return false;
     }
     private readonly bool[] _details = new bool[SimConstants.MaxPlayers]; // the Build details view, per player (§15.3)
+    private readonly bool[] _researchModal = new bool[SimConstants.MaxPlayers]; // 2P+: the research breakdown in the player's column (§20.4, X)
 
     public ResultsScreen(Node parent)
     {
@@ -112,8 +114,11 @@ public sealed class ResultsScreen
         : !r.Saved ? "couldn't save · will retry at the main menu"
         : "";
 
-    /// <summary>1P panel (ui-ux §20.4): +earned, the breakdown (≤ 5 lines, the rest merged), the total.</summary>
-    private void ResearchPanel(UiCanvas c, Rect2 res)
+    /// <summary>
+    /// 1P panel (ui-ux §20.4): +earned, the breakdown (≤ 5 lines, the rest merged), the total, the next goal, then the
+    /// challenges. The 2P+ X modal draws the same research lines (<paramref name="challenges"/> false).
+    /// </summary>
+    private void ResearchPanel(UiCanvas c, Rect2 res, bool challenges = true)
     {
         Ui.Text(c, res.Position + new Vector2(16, 14), "▣ RESEARCH DATA", 26, Ui.Txt2, Ui.Bold);
         if (Research is not ResearchView r) return;
@@ -136,12 +141,19 @@ public sealed class ResultsScreen
         }
         c.DrawLine(new Vector2(res.Position.X + 16, res.Position.Y + 264), new Vector2(res.End.X - 16, res.Position.Y + 264), Ui.Rule, 1);
         Ui.Text(c, res.Position + new Vector2(16, 276), $"Total  {r.Before} → {r.After}", 26, Ui.Txt, Ui.Bold);
-        if (ResearchNote(r) is { Length: > 0 } note) Ui.Text(c, res.Position + new Vector2(16, 312), note, 22, Ui.Txt2, null, res.Size.X - 32);
+        float ny = res.Position.Y + 312;
+        if (ResearchNote(r) is { Length: > 0 } note)
+            foreach (string line in Ui.Wrap(note, 22, res.Size.X - 32, 2)) { Ui.Text(c, new Vector2(res.Position.X + 16, ny), line, 22, Ui.Txt2); ny += 26; }
+        // The next goal (§20.4, M4 Issue 7): hidden on a read-only profile and when everything is unlocked.
+        if (r.Next is Evolve.Core.Profile.NextGoal next && !r.ReadOnly)
+            foreach (string line in Ui.Wrap(next.Text, 22, res.Size.X - 32, 2)) { Ui.Text(c, new Vector2(res.Position.X + 16, ny), line, 22, Ui.Txt2); ny += 26; }
+        if (!challenges) return;
         // Challenges (§20.4, M4 Issue 8): up to 2 lines, then the unlock once the card has docked.
         var highlights = ChallengeHighlights(1);
         if (highlights.Count == 0) return;
-        Ui.Text(c, res.Position + new Vector2(16, 362), "⚑ CHALLENGE", 22, Ui.Txt2, Ui.Bold);
-        float cy = res.Position.Y + 392;
+        float hy = Math.Max(res.Position.Y + 362, ny + 10);
+        Ui.Text(c, new Vector2(res.Position.X + 16, hy), "⚑ CHALLENGE", 22, Ui.Txt2, Ui.Bold);
+        float cy = hy + 30;
         foreach (Evolve.Core.Profile.ChallengeOutcome o in highlights)
             foreach (string line in Ui.Wrap(ChallengeLine(o, 1), 22, res.Size.X - 32, 2))
             {
@@ -195,7 +207,8 @@ public sealed class ResultsScreen
         if (Research is not ResearchView r) return "";
         if (r.Applied.NoResearch is string why) return "▣ " + why;
         string note = ResearchNote(r);
-        return $"▣ +{r.Applied.Research} research data · total {r.Before} → {r.After}" + (note.Length > 0 ? " · " + note : "");
+        string next = r.Next is Evolve.Core.Profile.NextGoal g && !r.ReadOnly ? " · " + char.ToLowerInvariant(g.Text[0]) + g.Text[1..] : "";
+        return $"▣ +{r.Applied.Research} research data · total {r.Before} → {r.After}" + (note.Length > 0 ? " · " + note : next);
     }
 
     public void Open(World w)
@@ -210,6 +223,7 @@ public sealed class ResultsScreen
         _focusBy = -1;
         _launchKind = ResultsAction.None;
         Array.Clear(_details);
+        Array.Clear(_researchModal);
         foreach (MenuEdges e in _e) e.Reset();
     }
 
@@ -243,7 +257,7 @@ public sealed class ResultsScreen
             if (!w.IsActive(p)) continue;
             MenuEdges e = _e[p];
             if (_time - _openedAt >= Guard && _script[p].Count > 0 && !_script[p].Peek().StartsWith("wait", StringComparison.Ordinal))
-                e.Inject(_script[p].Dequeue().ToLowerInvariant() switch { "a" => Btn.A, "b" => Btn.B, "y" => Btn.Y, "left" => Btn.Left, "right" => Btn.Right, _ => Btn.Start });
+                e.Inject(_script[p].Dequeue().ToLowerInvariant() switch { "a" => Btn.A, "b" => Btn.B, "x" => Btn.X, "y" => Btn.Y, "left" => Btn.Left, "right" => Btn.Right, _ => Btn.Start });
             else if (_time - _openedAt >= Guard && _script[p].Count > 0) _script[p].Dequeue();
             e.Update(buttons(p), (float)delta);
             if (_time - _openedAt < Guard) continue; // mashing from the fight can't skip the screen
@@ -254,7 +268,9 @@ public sealed class ResultsScreen
             }
             if (cardClosed) continue; // the press that closed the card is swallowed for everyone this frame
             if (_details[p]) { if (e.Pressed(Btn.B) || e.Pressed(Btn.Y)) _details[p] = false; continue; } // a modal takes this player's input
+            if (_researchModal[p]) { if (e.Pressed(Btn.B) || e.Pressed(Btn.X)) _researchModal[p] = false; continue; }
             if (e.Pressed(Btn.Y)) { _details[p] = true; continue; }
+            if (e.Pressed(Btn.X) && w.Setup.PlayerCount > 1 && _research != null) { _researchModal[p] = true; continue; } // 1P: already on screen
             if (!IsConnected(p)) continue; // a disconnected slot can't start or cancel anything
             if (e.Pressed(Btn.B) && _launchBy >= 0)
             {
@@ -291,7 +307,7 @@ public sealed class ResultsScreen
     /// <summary>Headless check (self-test): the screen builds its text for this world without error. Returns lines drawn.</summary>
     public int Exercise(World w)
     {
-        var lines = new List<string> { Outcome(w), Track(w), Totals(w), ResearchBand(), NewUnlockLine() };
+        var lines = new List<string> { Outcome(w), Track(w), Totals(w), ResearchBand(), NewUnlockLine(), _research?.Next?.Text ?? "" };
         lines.AddRange(ChallengeHighlights(w.Setup.PlayerCount).Select(o => ChallengeLine(o, w.Setup.PlayerCount)));
         if (_cardOpen) lines.AddRange(CardLines(w));
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -425,6 +441,7 @@ public sealed class ResultsScreen
                 {
                     Column(c, w, p, new Rect2(cols[p], top, 295, 664 - top), n);
                     if (_details[p]) Details(c, w, p, new Rect2(cols[p], top, 295, 664 - top));
+                    else if (_researchModal[p]) ResearchModal(c, p, new Rect2(cols[p], top, 295, 664 - top));
                 }
         }
         // Hints.
@@ -445,9 +462,19 @@ public sealed class ResultsScreen
             if (off) Ui.Text(c, new Vector2(b.Position.X, b.End.Y + 2), $"P{gone + 1} left", 22, Ui.Off, null, b.Size.X, HorizontalAlignment.Center);
         }
         if (_time - _openedAt >= Guard)
-            Ui.Hints(c, new Vector2(bar.Position.X + 16, 750), 26, [("◀▶", "Choose"), ("A", "Confirm"), ("Y", "Build details")], kb, 22, bar.End.X);
+            Ui.Hints(c, new Vector2(bar.Position.X + 16, 750), 26, n > 1 && _research != null
+                ? [("◀▶", "Choose"), ("A", "Confirm"), ("Y", "Build"), ("X", "Research")]
+                : [("◀▶", "Choose"), ("A", "Confirm"), ("Y", "Build details")], kb, 22, bar.End.X);
         if (_cardOpen && _time - _openedAt >= Guard) UnlockCard(c, w);
         // TBD (user 2026-11-13): more fun stats on this page later.
+    }
+
+    /// <summary>2P+ research breakdown (§20.4): the 1P panel's lines as a modal in the player's own column; Ⓑ or Ⓧ closes it.</summary>
+    private void ResearchModal(UiCanvas c, int p, Rect2 r)
+    {
+        Ui.Box(c, r, Ui.ModalBg with { A = 1f }, Ui.PlayerColor(p), 2, 6);
+        ResearchPanel(c, r, challenges: false);
+        Ui.Hints(c, new Vector2(r.Position.X + 14, r.End.Y - 38), 28, [("B", "Close")], Ui.IsKeyboard(DeviceOf(p)), 22, r.End.X - 14);
     }
 
     /// <summary>Build details (§15.3): the full final build in the player's own column; Ⓑ or Ⓨ closes it.</summary>

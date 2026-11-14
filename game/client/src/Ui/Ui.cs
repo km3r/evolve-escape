@@ -14,6 +14,7 @@ public enum Icon
     Auto, Aimed, Hybrid, Item, Stat, Serum, Implant, // badges
     Cryo, Shock, Thermal, Toxic,                  // element glyphs
     Coin, Star, Chain, Lock, Check, Ban, Reroll, Evolved,
+    Unlock, Flag, Chip,                           // M4: open shackle (affordable), challenge ⚑, research data {rd} (ui-ux §20.1)
 }
 
 /// <summary>
@@ -54,6 +55,15 @@ public static class Ui
     public static Icon Shape(int slot) => slot switch { 0 => Icon.Circle, 1 => Icon.Triangle, 2 => Icon.Square, _ => Icon.Diamond };
 
     // ------------------------------------------------------------------ text
+
+    /// <summary>The text size setting (ui-ux §20.7.4, Q-117: 1.0 / 1.15 / 1.3): every size passed to the text calls is scaled by it.</summary>
+    public static float TextScale { get; set; } = 1f;
+
+    /// <summary>A design font size at the current text size.</summary>
+    public static int Scaled(int size) => TextScale == 1f ? size : (int)MathF.Round(size * TextScale);
+
+    /// <summary>The line pitch for a font size at the current text size (24 px text → 28 px at 100%).</summary>
+    public static float LineH(int size) => MathF.Ceiling(size * 1.17f * TextScale);
 
     public static float Width(string s, int size, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, size).X;
 
@@ -320,6 +330,27 @@ public static class Ui
                 c.DrawArc(m, r * 0.65f, -0.5f, 4.4f, 18, col, lw, true);
                 Vector2 e = m + new Vector2(MathF.Cos(-0.5f), MathF.Sin(-0.5f)) * r * 0.65f;
                 c.DrawColoredPolygon([e + new Vector2(-r * 0.05f, -r * 0.45f), e + new Vector2(r * 0.4f, r * 0.05f), e + new Vector2(-r * 0.35f, r * 0.15f)], col);
+                break;
+            case Icon.Unlock: // open shackle, outlined body: "you can afford this in the Lab" (§20.1)
+                c.DrawArc(m + new Vector2(r * 0.38f, -r * 0.42f), r * 0.32f, Mathf.Pi, Mathf.Tau, 10, col, lw, true);
+                c.DrawLine(m + new Vector2(r * 0.7f, -r * 0.42f), m + new Vector2(r * 0.7f, -r * 0.2f), col, lw);
+                c.DrawRect(new Rect2(m + new Vector2(-r * 0.6f, -r * 0.15f), new Vector2(r * 1.2f, r * 0.95f)), col, false, lw);
+                break;
+            case Icon.Flag:
+                c.DrawLine(m + new Vector2(-r * 0.55f, -r * 0.85f), m + new Vector2(-r * 0.55f, r * 0.85f), col, lw);
+                c.DrawColoredPolygon([m + new Vector2(-r * 0.5f, -r * 0.85f), m + new Vector2(r * 0.7f, -r * 0.5f), m + new Vector2(-r * 0.5f, -r * 0.1f)], col);
+                break;
+            case Icon.Chip: // a square with 3 pins per side
+                c.DrawRect(new Rect2(m - new Vector2(r, r) * 0.5f, new Vector2(r, r)), col, false, lw);
+                c.DrawRect(new Rect2(m - new Vector2(r, r) * 0.2f, new Vector2(r, r) * 0.4f), col);
+                for (int i = -1; i <= 1; i++)
+                {
+                    float o = i * r * 0.3f;
+                    c.DrawLine(m + new Vector2(o, -r * 0.5f), m + new Vector2(o, -r * 0.8f), col, lw * 0.8f);
+                    c.DrawLine(m + new Vector2(o, r * 0.5f), m + new Vector2(o, r * 0.8f), col, lw * 0.8f);
+                    c.DrawLine(m + new Vector2(-r * 0.5f, o), m + new Vector2(-r * 0.8f, o), col, lw * 0.8f);
+                    c.DrawLine(m + new Vector2(r * 0.5f, o), m + new Vector2(r * 0.8f, o), col, lw * 0.8f);
+                }
                 break;
             case Icon.Evolved:
                 c.DrawRect(new Rect2(pos + new Vector2(lw, lw), new Vector2(s - 2 * lw, s - 2 * lw)), col, false, lw);

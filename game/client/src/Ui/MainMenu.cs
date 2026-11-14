@@ -20,13 +20,17 @@ public enum MenuAction { None, Play, Playtest, Quit }
 /// </summary>
 public sealed partial class MainMenu
 {
-    private enum Page { Title, Main, Help, Playtest, Settings }
+    private enum Page { Title, Main, Help, Playtest, Settings, Lab }
 
-    /// <summary>The items on the list: PLAYTEST only while playtest.json has scenarios (dropping the file removes it, §18.10).</summary>
-    private int[] Shown => Playtest.Scenarios.Length > 0 ? [ItemPlay, ItemPlaytest, ItemHelp, ItemSettings, Quit] : [ItemPlay, ItemHelp, ItemSettings, Quit];
+    /// <summary>
+    /// The items on the list: LAB after PLAY when the Lab has a host (M4, §20.5); PLAYTEST only while playtest.json has
+    /// scenarios (dropping the file removes it, §18.10).
+    /// </summary>
+    private int[] Shown => new[] { ItemPlay, ItemLab, ItemPlaytest, ItemHelp, ItemSettings, Quit }
+        .Where(i => (i != ItemLab || Lab != null) && (i != ItemPlaytest || Playtest.Scenarios.Length > 0)).ToArray();
 
-    private static readonly string[] Items = ["PLAY", "PLAYTEST", "HELP", "SETTINGS", "QUIT"];
-    private const int ItemPlay = 0, ItemPlaytest = 1, ItemHelp = 2, ItemSettings = 3, Quit = 4;
+    private static readonly string[] Items = ["PLAY", "PLAYTEST", "HELP", "SETTINGS", "QUIT", "LAB"];
+    private const int ItemPlay = 0, ItemPlaytest = 1, ItemHelp = 2, ItemSettings = 3, Quit = 4, ItemLab = 5;
     private const float TapMin = 0.3f, TapMax = 1.5f, MouseSlop = 8f;
 
     private readonly CanvasLayer _layer;
@@ -259,6 +263,9 @@ public sealed partial class MainMenu
                 else if (e.Pressed(Btn.A)) return LaunchScenario();
                 else if (back) Back();
                 break;
+            case Page.Lab:
+                LabInput(e, back);
+                break;
             case Page.Settings:
                 if (e.StepY != 0) MoveRow(e.StepY);
                 else if (e.StepX != 0) StepRow(e.StepX);
@@ -276,6 +283,7 @@ public sealed partial class MainMenu
             case ItemPlay: return MenuAction.Play;
             case ItemPlaytest: _page = Page.Playtest; _ptRow = 0; _ptPage = 0; break;
             case ItemHelp: OpenHelp(); break;
+            case ItemLab: OpenLab(); break;
             case ItemSettings: _page = Page.Settings; _row = 0; break;
             default: return StartHold(e);
         }
@@ -292,7 +300,7 @@ public sealed partial class MainMenu
     private void Back()
     {
         if (_page == Page.Settings) LeftSettings();
-        _focus = _page switch { Page.Help => ItemHelp, Page.Playtest => ItemPlaytest, _ => ItemSettings };
+        _focus = _page switch { Page.Help => ItemHelp, Page.Playtest => ItemPlaytest, Page.Lab => ItemLab, _ => ItemSettings };
         _page = Page.Main;
         CancelHold();
     }
@@ -312,12 +320,12 @@ public sealed partial class MainMenu
 
     private MenuAction UpdateHold()
     {
-        bool target = _page == Page.Main && _focus == Quit || _page == Page.Settings && _row == ResetRow;
+        bool target = _page == Page.Main && _focus == Quit || _page == Page.Settings && _row == ResetRow || LabHoldTarget;
         if (!target) { CancelHold(); return MenuAction.None; }
         if (_time - _tapAt > TapMax) _tapAt = -99;
         float held = _holdBy?.HeldFor(Btn.A) ?? 0f;
         if (_scriptEdges.HeldFor(Btn.A) > 0f) held = _scriptEdges.HeldFor(Btn.A); // a scripted hold:A completes at once
-        if (_mouseHoldItem == (_page == Page.Main ? Quit : ResetRow)) held = MathF.Max(held, _mouseHeld);
+        if (_mouseHoldItem == (_page switch { Page.Main => Quit, Page.Lab => LabUnlockHit, _ => ResetRow })) held = MathF.Max(held, _mouseHeld);
         _hold = MathF.Min(1f, held / MenuEdges.HoldSeconds);
         if (_hold < 1f) return MenuAction.None;
         CancelHold();
@@ -327,6 +335,7 @@ public sealed partial class MainMenu
     private MenuAction Complete()
     {
         if (_page == Page.Main) return MenuAction.Quit;
+        if (_page == Page.Lab) { LabBuy(); return MenuAction.None; }
         _settings.ResetAll();
         Changed("");
         Toast("Settings reset");
@@ -406,6 +415,7 @@ public sealed partial class MainMenu
             {
                 case Page.Main: MoveFocus(t.Item); break;
                 case Page.Settings when _row != t.Item && Enabled(t.Item): _row = t.Item; CancelHold(); break;
+                case Page.Lab: LabMouse(t.Item, t.Dir, false); break;
             }
         if (!click) return MenuAction.None;
         if (Notices.Count > 0 && _page == Page.Main) { Notices.Clear(); return MenuAction.None; }
@@ -423,6 +433,9 @@ public sealed partial class MainMenu
                 if (t.Item >= 0 && t.Item == _ptRow && t.Dir == 1) return LaunchScenario(); // the Launch button
                 if (t.Item >= 0) { _ptRow = t.Item; _ptPage = 0; }
                 else TurnGuidePage(t.Dir);
+                break;
+            case Page.Lab:
+                LabMouse(t.Item, t.Dir, true);
                 break;
             case Page.Settings:
                 if (t.Item == ResetRow) { StartHold(null); _mouseHoldItem = ResetRow; }
@@ -526,6 +539,7 @@ public sealed partial class MainMenu
             case Page.Help: PaintHelp(c); break;
             case Page.Playtest: PaintPlaytest(c); break;
             case Page.Settings: PaintSettings(c); break;
+            case Page.Lab: PaintLab(c); break;
         }
         if (_time < _toastUntil)
         {
@@ -567,34 +581,42 @@ public sealed partial class MainMenu
         if (BuildLine.Length > 0) Ui.Text(c, new Vector2(1242 - Ui.Width(BuildLine, 22), 24), BuildLine, 22, Ui.Off);
         Ui.Text(c, new Vector2(80, 136), "EVOLVE", 96, Ui.Txt, Ui.Bold);
         WorkingTitleChip(c, 84, 252);
+        // §18.3: 5 items at y 360 + 64·i (help y 696); 6 items (M4 LAB) at y 328 + 60·i (help y 708).
+        bool six = Shown.Length >= 6;
+        float top = six ? 328 : 360, pitch = six ? 60 : 64, boxH = six ? 54 : 56;
         for (int row = 0; row < Shown.Length; row++)
         {
             int i = Shown[row];
-            var r = new Rect2(64, 360 + row * 64, 360, 56);
+            var r = new Rect2(64, top + row * pitch, 360, boxH);
             _hits.Add((r, i, 0));
             bool on = i == _focus;
             if (on)
             {
                 Ui.Box(c, r, Ui.Card, Ui.Txt, 2, 6);
-                Ui.TextMid(c, new Vector2(76, r.Position.Y), 56, "▸", 30, Ui.Txt, Ui.Bold);
+                Ui.TextMid(c, new Vector2(76, r.Position.Y), boxH, "▸", 30, Ui.Txt, Ui.Bold);
             }
-            Ui.TextMid(c, new Vector2(104, r.Position.Y), 56, Items[i], 36, on ? Ui.Txt : Ui.Txt2, Ui.Bold);
+            Ui.TextMid(c, new Vector2(104, r.Position.Y), boxH, Items[i], 36, on ? Ui.Txt : Ui.Txt2, Ui.Bold);
             if (i == ItemPlaytest) // temporary: say so on the item itself
             {
                 float tw = Ui.Width("TEMP", 20, Ui.Bold) + 14, tx = 104 + Ui.Width(Items[i], 36, Ui.Bold) + 14;
                 Ui.Box(c, new Rect2(tx, r.Position.Y + 15, tw, 26), Colors.Transparent, Ui.Rule, 1, 4);
                 Ui.TextMid(c, new Vector2(tx, r.Position.Y + 15), 26, "TEMP", 20, Ui.Txt2, Ui.Bold, tw, HorizontalAlignment.Center);
             }
-            if (i == Quit && on) RingAt(c, new Vector2(392, r.Position.Y + 28), Ring);
+            if (i == ItemLab) LabItemBadges(c, r);
+            if (i == Quit && on) RingAt(c, new Vector2(392, r.Position.Y + boxH / 2), Ring);
         }
         // Item help, under QUIT; QUIT names the glyph of the device used last.
-        Vector2 hp = new(64, 696);
+        Vector2 hp = new(64, six ? 708 : 696);
         switch (_focus)
         {
             case ItemPlay: Ui.Text(c, hp, "Join and pick your subjects · 1–4 players, one screen", 24, Ui.Txt2); break;
             case ItemPlaytest: Ui.Text(c, hp, "Guided scenarios for playtests: jump to a boss, a vote, a build sandbox", 24, Ui.Txt2); break;
             case ItemHelp: Ui.Text(c, hp, "Controls, and how the game's systems work", 24, Ui.Txt2); break;
-            case ItemSettings: Ui.Text(c, hp, "Display, sound, screen shake and HUD", 24, Ui.Txt2); break;
+            case ItemSettings: Ui.Text(c, hp, "Display, sound, accessibility and HUD", 24, Ui.Txt2); break;
+            case ItemLab:
+                float lx = hp.X + Ui.Text(c, hp, "Spend research data on new subjects and gear · ", 24, Ui.Txt2);
+                Research(c, new Vector2(lx, hp.Y), Lab!.Profile().ResearchData.ToString(CultureInfo.InvariantCulture) + (Lab.ReadOnly() ? " (read-only)" : ""), 24, Ui.Txt2);
+                break;
             default:
                 bool again = _tapAt > 0;
                 float x = hp.X + Ui.Text(c, hp, again ? "Press " : "Hold ", 24, Ui.Txt2) + 4;
@@ -605,6 +627,28 @@ public sealed partial class MainMenu
         DeviceChips(c, 56);
         if (Notices.Count > 0) NoticeCard(c);
         HintBar(c, _focus == Quit ? [("hold A", "Quit"), ("↑↓", "Move")] : [("A", "Select"), ("↑↓", "Move")]);
+    }
+
+    /// <summary>
+    /// The LAB item's right end (§20.5): 🔓 n when n unlocks are affordable, else 🔒 n still locked (M4 Issue 7: the
+    /// locked count), and a NEW chip while the profile has unseen unlocks.
+    /// </summary>
+    private void LabItemBadges(UiCanvas c, Rect2 r)
+    {
+        if (Lab == null) return;
+        ProfileData p = Lab.Profile();
+        int afford = LabRules.Affordable(Lab.Content, p), locked = LabRules.Locked(Lab.Content, p);
+        float x = r.End.X - 14;
+        if (afford > 0 || locked > 0)
+        {
+            string n = (afford > 0 ? afford : locked).ToString(CultureInfo.InvariantCulture);
+            x -= Ui.Width(n, 22);
+            Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, n, 22, Ui.Txt2);
+            x -= 26;
+            Ui.Draw(c, afford > 0 ? Icon.Unlock : Icon.Lock, new Vector2(x, r.Position.Y + r.Size.Y / 2 - 11), 22, Ui.Txt2);
+            x -= 10;
+        }
+        if (LabRules.NewInstalled(Lab.Content, p).Length > 0) NewChip(c, new Vector2(x, r.Position.Y + (r.Size.Y - Ui.LineH(22) - 2) / 2));
     }
 
     /// <summary>One chip per connected device, right-aligned; the newest gets a white frame for 2 s.</summary>

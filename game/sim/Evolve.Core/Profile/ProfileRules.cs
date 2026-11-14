@@ -45,6 +45,31 @@ public static class ProfileRules
         return applied with { Profile = next, Challenges = outcomes };
     }
 
+    /// <summary>
+    /// Buy <paramref name="id"/> with research data (M4 Issue 7; ui-ux §20.5, Q-118: only in the Lab). Pure: on success the
+    /// returned profile has the cost deducted, the ID in <c>unlocks</c> and in <c>newUnlocks</c>; otherwise it is the same
+    /// profile with the reason (QA G10): read-only (a newer build's save), unknown or dormant (content doesn't have it, or
+    /// it isn't lockable), starts unlocked, already unlocked, challenge-only, or short (never goes negative). Saving is
+    /// the caller's: <see cref="LabRules.Purchase"/> makes deduct + unlock + save one step.
+    /// </summary>
+    public static BuyResult Buy(ProfileData profile, string id, ContentSet content, bool readOnly = false)
+    {
+        BuyResult No(BuyStatus s, int cost = 0, int need = 0) => new(s, profile, cost, need, LabRules.Reason(s, need));
+        if (readOnly) return No(BuyStatus.ReadOnly);
+        if (!content.Contains(id) || !UnlockRules.IsLockable(content, id)) return No(BuyStatus.Unknown);
+        if (profile.Unlocks.Contains(id, StringComparer.Ordinal)) return No(BuyStatus.AlreadyUnlocked);
+        if (content.StartsUnlocked(id)) return No(BuyStatus.StartsUnlocked);
+        if (content.UnlockOf(id)?.Cost is not int cost || cost <= 0) return No(BuyStatus.ChallengeOnly);
+        if (profile.ResearchData < cost) return No(BuyStatus.Short, cost, cost - profile.ResearchData);
+        ProfileData next = profile with
+        {
+            ResearchData = profile.ResearchData - cost,
+            Unlocks = [.. profile.Unlocks.Append(id).OrderBy(x => x, StringComparer.Ordinal)],
+            NewUnlocks = [.. profile.NewUnlocks.Append(id).Distinct()],
+        };
+        return new BuyResult(BuyStatus.Ok, next, cost, 0, "");
+    }
+
     /// <summary>The run's difficulty as content has it (null result field = the default; unknown = null, ×1).</summary>
     public static DifficultyDef? DifficultyOf(RunResult result, ContentSet content) =>
         result.Difficulty is string id ? content.Difficulty(id) : content.DefaultDifficulty;
