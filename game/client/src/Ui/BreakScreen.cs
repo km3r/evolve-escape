@@ -87,6 +87,23 @@ public sealed partial class BreakScreen
         foreach (string k in keys.Split(' ', StringSplitOptions.RemoveEmptyEntries)) _p[slot].Script.Enqueue(k);
     }
 
+    /// <summary>Text-fit probe (self-test): hide the panels again.</summary>
+    internal void ProbeHide() => _layer.Visible = false;
+
+    /// <summary>Text-fit probe (self-test): every player on <paramref name="section"/>, or the build sheet open.</summary>
+    internal void ProbeState(int section, bool sheet)
+    {
+        foreach (Panel s in _p)
+        {
+            s.Section = section;
+            s.Modal = sheet ? Modal.Sheet : Modal.None;
+            s.Page = 0;
+            s.Chip = false;
+            Array.Clear(s.Focus);
+        }
+        _canvas.QueueRedraw();
+    }
+
     public void Update(World w, double delta, Func<int, MenuButtons> buttons, Func<BreakCommand, ActionResult> act)
     {
         _time += delta;
@@ -676,15 +693,13 @@ public sealed partial class BreakScreen
         }
         string waiting = Waiting(w);
         if (waiting.Length > 0) Ui.Text(c, r.Position + new Vector2(16, 196), waiting, 26, Ui.Txt, null, 564);
-        Ui.Text(c, r.Position + new Vector2(16, 300), "Team glance", 22, Ui.Txt2);
-        float gx = r.Position.X + 140;
+        float gx = r.Position.X + 16 + Ui.Text(c, r.Position + new Vector2(16, 300), "Team glance", 22, Ui.Txt2) + 16;
         for (int p = 0; p < 3; p++)
         {
             int sets = w.ActiveSetBonuses(p).Count;
             int evolved = Enumerable.Range(0, w.WeaponCount(p)).Count(i => IsEvolved(w, w.WeaponAt(p, i).Weapon));
             Ui.Draw(c, Ui.Shape(p), new Vector2(gx, r.Position.Y + 300), 22, Ui.PlayerColor(p));
-            Ui.Text(c, new Vector2(gx + 28, r.Position.Y + 298), $"★{sets} ▣{evolved}", 22, Ui.Txt);
-            gx += 140;
+            gx += 28 + Ui.Text(c, new Vector2(gx + 28, r.Position.Y + 298), $"★{sets} ▣{evolved}", 22, Ui.Txt) + 24;
         }
     }
 
@@ -745,12 +760,14 @@ public sealed partial class BreakScreen
         bool kb = Ui.IsKeyboard(DeviceOf(p));
         float? nudge = NudgeFor(w, p);
         // Frame: 2 px in the player's colour; at the nudge's 0 it pulses gently (60↔100%, 1 Hz, no flash).
-        float pulse = nudge is 0f ? 0.6f + 0.4f * (0.5f + 0.5f * MathF.Sin((float)_time * Mathf.Tau)) : 1f;
+        // Reduced motion (§20.7.3): a static 3 px frame instead of the pulse; flash reduction halves the swing (A11y.Pulse).
+        float pulse = nudge is 0f ? A11y.Pulse(_time, 0.4f) : 1f;
+        float fw = nudge is 0f && A11y.ReducedMotion ? 3 : 2;
         if (l.N == 1)
         {
-            Ui.Box(c, l.Frame, Ui.Panel, pc with { A = pulse }, 2, 8);
+            Ui.Box(c, l.Frame, Ui.Panel, pc with { A = pulse }, fw, 8);
         }
-        else Ui.Box(c, l.Panel, Ui.Panel, pc with { A = pulse }, 2, 6);
+        else Ui.Box(c, l.Panel, Ui.Panel, pc with { A = pulse }, fw, 6);
 
         Vector2 o = l.Panel.Position;
         var t = new Xf(c, o);
@@ -869,7 +886,7 @@ public sealed partial class BreakScreen
     {
         CanvasItem c = t.C;
         var r = t.R(l.Pad, l.NudgeY, l.Panel.Size.X - 2 * l.Pad, l.NudgeH);
-        float pulse = left <= 0f ? 0.5f + 0.5f * MathF.Sin((float)_time * Mathf.Tau) : 0f;
+        float pulse = left <= 0f ? (A11y.ReducedMotion ? 1f : 1f - A11y.Pulse(_time, 0.4f)) / 0.4f : 0f; // 0–1 (static white with reduced motion)
         Ui.Box(c, r, new Color("#191b22"), pc.Lerp(Colors.White, pulse * 0.4f), 2, 5);
         string text = left > 0f ? $"Everyone else is ready · {(int)left / 60}:{(int)left % 60:00}" : "everyone else is ready and waiting on you";
         Ui.TextMid(c, r.Position + new Vector2(12, 0), r.Size.Y, text, 22, Ui.Txt, Ui.Bold, r.Size.X - 24);
@@ -948,10 +965,11 @@ public sealed partial class BreakScreen
             float y = r.Position.Y + 38;
             string desc = BreakSections.Describe(w.Content, card);
             string valuePart = desc.Split("  ")[0];
-            foreach (string line in Ui.Wrap(valuePart, l.NameFs, r.Size.X - 20, small ? 2 : 3, Ui.Bold))
+            float statBottom = r.End.Y - (small ? 8 : 34) - Ui.Pitch(26);
+            foreach (string line in Ui.Wrap(valuePart, l.NameFs, r.Size.X - 20, Ui.LinesIn(y, statBottom, Ui.Pitch(l.NameFs + 4), small ? 2 : 3), Ui.Bold))
             {
-                Ui.Text(c, new Vector2(r.Position.X + 10, y), line, l.NameFs, Ui.Txt, Ui.Bold);
-                y += l.NameFs + 4;
+                Ui.Text(c, new Vector2(r.Position.X + 10, y), line, l.NameFs, Ui.Txt, Ui.Bold, r.Size.X - 20);
+                y += Ui.Pitch(l.NameFs + 4);
             }
             string roman = card.Tier switch { 1 => "I", 2 => "II", _ => "III" };
             Ui.Text(c, new Vector2(r.Position.X + 10, y + 2), $"tier {roman} {new string('▮', card.Tier)}", 22, Ui.Txt2);
@@ -972,14 +990,14 @@ public sealed partial class BreakScreen
             float iy = r.Position.Y + 38;
             foreach (string line in Ui.Wrap(item.Display, l.NameFs, r.Size.X - 20, 2, Ui.Bold))
             {
-                Ui.Text(c, new Vector2(r.Position.X + 10, iy), line, l.NameFs, Ui.Txt, Ui.Bold);
-                iy += l.NameFs + 4;
+                Ui.Text(c, new Vector2(r.Position.X + 10, iy), line, l.NameFs, Ui.Txt, Ui.Bold, r.Size.X - 20);
+                iy += Ui.Pitch(l.NameFs + 4);
             }
             if (!small)
-                foreach (string line in Ui.Wrap(item.Description, 22, r.Size.X - 20, 4))
+                foreach (string line in Ui.Wrap(item.Description, 22, r.Size.X - 20, Ui.LinesIn(iy + 4, r.End.Y - 8, Ui.Pitch(26), 4)))
                 {
                     Ui.Text(c, new Vector2(r.Position.X + 10, iy + 4), line, 22, Ui.Txt2);
-                    iy += 26;
+                    iy += Ui.Pitch(26);
                 }
             return;
         }
@@ -990,10 +1008,12 @@ public sealed partial class BreakScreen
                   mutation: implant ? 2 : 1);
         if (implant) Ui.BodySlot(c, r.Position + new Vector2(r.Size.X - 30, 6), 26, m.Slot);
         float yy = r.Position.Y + 38;
-        foreach (string line in Ui.Wrap(m.Display, l.NameFs, r.Size.X - 20, 2, Ui.Bold))
+        string ribText = w.ReplacedBy(p, card.Id) is string was ? $"⚠ replaces {w.Content.Mutation(was).Display}" : implant ? "→" : m.Exclusive != null ? "exclusive" : "";
+        float mutBottom = r.End.Y - (ribText.Length > 0 ? Ui.Pitch(l.Fs) + 14 : 4);
+        foreach (string line in Ui.Wrap(m.Display, l.NameFs, r.Size.X - 20, Ui.LinesIn(yy, mutBottom - Ui.Pitch(28), Ui.Pitch(l.NameFs + 3), 2), Ui.Bold))
         {
-            Ui.Text(c, new Vector2(r.Position.X + 10, yy), line, l.NameFs, Ui.Txt, Ui.Bold);
-            yy += l.NameFs + 3;
+            Ui.Text(c, new Vector2(r.Position.X + 10, yy), line, l.NameFs, Ui.Txt, Ui.Bold, r.Size.X - 20);
+            yy += Ui.Pitch(l.NameFs + 3);
         }
         StrainDef? strain = w.Content.StrainForTag(m.Strain);
         string? old = w.ReplacedBy(p, card.Id);
@@ -1001,14 +1021,14 @@ public sealed partial class BreakScreen
         int next = now + 1 - (old != null && w.Content.Mutation(old).Strain == m.Strain ? 1 : 0);
         bool completes = strain != null && strain.Sets.Any(s => now < s.Count && next >= s.Count);
         string strainLine = strain != null ? $"{strain.Display} {now}→{next}{(completes ? " ★" : "")}" : "";
-        Ui.Text(c, new Vector2(r.Position.X + 10, yy + 2), strainLine, 22, completes ? Ui.Txt : Ui.Txt2, completes ? Ui.Bold : null);
-        yy += 28;
-        if (!small)
+        Ui.Text(c, new Vector2(r.Position.X + 10, yy + 2), strainLine, 22, completes ? Ui.Txt : Ui.Txt2, completes ? Ui.Bold : null, r.Size.X - 20);
+        yy += Ui.Pitch(28);
+        if (!small && mutBottom - yy >= Ui.Pitch(25))
         {
-            foreach (string line in Ui.Wrap(m.Description, 22, r.Size.X - 20, 3))
+            foreach (string line in Ui.Wrap(m.Description, 22, r.Size.X - 20, Ui.LinesIn(yy, mutBottom, Ui.Pitch(25), 3)))
             {
                 Ui.Text(c, new Vector2(r.Position.X + 10, yy), line, 22, Ui.Txt2);
-                yy += 25;
+                yy += Ui.Pitch(25);
             }
         }
         string rib = old != null ? $"⚠ replaces {w.Content.Mutation(old).Display}" : implant ? $"→ empty {Ui.SlotWord(m.Slot).ToLowerInvariant()}" : m.Exclusive != null ? "exclusive" : "";
@@ -1098,7 +1118,7 @@ public sealed partial class BreakScreen
             disabled = !afford || (full && twin < 0) || pv.CannotHold != null;
             CardFrame(c, r, Ui.ModeIcon(wd.Tags), Ui.ModeWord(wd.Tags), elem, focus, dim, p, Ui.Card, disabled, aimed: wd.Tags.Contains(EngineTags.ModeAimed));
             float ny = Name(c, r, wd.Display, l, o.Tier);
-            if (!small) // C3: melee or ranged, and the family in plain words
+            if (!small && ny + Ui.Pitch(24) <= r.End.Y - Ui.Pitch(64)) // C3: melee or ranged, and the family in plain words (when it has the room)
                 Ui.Text(c, new Vector2(r.Position.X + 10, ny + 2), $"{Ui.Reach(w.Content, wd.Tags)} · {Ui.FamilyWord(w.Content, wd.Tags)}", 20, Ui.Txt2, Ui.Bold, r.Size.X - 20);
             rib = full && twin < 0 ? "⊘ FULL"
                 : !afford ? Need(r, o.Price - w.Currency(p))
@@ -1113,7 +1133,7 @@ public sealed partial class BreakScreen
         // Price (struck when short), bottom right above the ribbon.
         string price = o.Price.ToString(CultureInfo.InvariantCulture);
         float pw = Ui.Width(price, l.PriceFs, Ui.Bold);
-        float py = r.End.Y - (small ? 54 : 64);
+        float py = r.End.Y - Ui.Pitch(small ? 54 : 64);
         Vector2 pp = new(r.End.X - 10 - pw, py);
         Ui.Text(c, pp, price, l.PriceFs, afford ? Ui.Txt : Ui.Txt2, Ui.Bold);
         Ui.Draw(c, Icon.Coin, pp + new Vector2(-22, l.PriceFs * 0.25f), 18, afford ? Ui.Txt : Ui.Txt2);
@@ -1129,12 +1149,13 @@ public sealed partial class BreakScreen
         // Narrow cards (the Special shop's 5): step the size down until the longest word fits, never below 18 px.
         int fs = l.NameFs;
         while (fs > 18 && name.Split(' ').Any(word => Ui.Width(word, fs, Ui.Bold) > room)) fs -= 2;
-        foreach (string line in Ui.Wrap(name, fs, room, 2, Ui.Bold))
+        float rowTop = r.End.Y - Ui.Pitch(l.N >= 3 ? 54 : 64); // the tier / price row: names stop above it (§20.7.4)
+        foreach (string line in Ui.Wrap(name, fs, room, Ui.LinesIn(y, rowTop, Ui.Pitch(fs + 2), 2), Ui.Bold))
         {
             Ui.Text(c, new Vector2(r.Position.X + 10, y), line, fs, Ui.Txt, Ui.Bold, room);
-            y += fs + 2;
+            y += Ui.Pitch(fs + 2);
         }
-        if (tier is int t) Ui.Text(c, new Vector2(r.Position.X + 10, r.End.Y - (l.N >= 3 ? 54 : 64)), $"T{t}", l.Fs, Ui.Txt2);
+        if (tier is int t) Ui.Text(c, new Vector2(r.Position.X + 10, rowTop), $"T{t}", l.Fs, Ui.Txt2);
         return y;
     }
 
@@ -1167,7 +1188,7 @@ public sealed partial class BreakScreen
 
     private static void Ribbon(CanvasItem c, Rect2 r, string text, int fs, bool strong)
     {
-        float y = r.End.Y - fs - 14;
+        float y = r.End.Y - Ui.Pitch(fs) - 14;
         c.DrawLine(new Vector2(r.Position.X + 8, y), new Vector2(r.End.X - 8, y), new Color("#343c49"), 1);
         Ui.Text(c, new Vector2(r.Position.X + 10, y + 5), text, fs, strong ? Ui.Txt : Ui.Txt2, strong ? Ui.Bold : null, r.Size.X - 20);
     }

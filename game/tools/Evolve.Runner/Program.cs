@@ -67,7 +67,16 @@ static int Validate(string[] args)
         try { Evolve.Core.Bots.BotProfile.ByName(d.AnchorBotProfile); }
         catch (ArgumentException ex) { Console.WriteLine($"ERROR registries/difficulties.json [{d.Id}.anchorBotProfile]: {ex.Message}"); badAnchors++; }
     }
-    return result.Report.HasErrors || badAnchors > 0 ? 1 : 0;
+    // Palette lint (ui-ux §20.7.5, M4 Issue 9): presentation data, so the runner checks it, not the loader.
+    string palette = Path.Combine(root, "base", "presentation", "palette.json");
+    int badPalette = 0;
+    if (File.Exists(palette))
+        foreach (string issue in Evolve.Core.Feedback.PaletteLint.Check(Evolve.Core.Feedback.PaletteDef.Load(palette)))
+        {
+            Console.WriteLine($"ERROR presentation/palette.json: {issue}");
+            badPalette++;
+        }
+    return result.Report.HasErrors || badAnchors > 0 || badPalette > 0 ? 1 : 0;
 }
 
 static int UnknownDifficulty(ContentSet content, string id)

@@ -112,15 +112,20 @@ public sealed class Feedback
                 _numbers.RemoveAt(i);
                 continue;
             }
-            label.Position += new Vector3(0f, rise * (float)delta, 0f);
-            label.Modulate = label.Modulate with { A = 1f - t * t };
+            // Reduced motion (§20.7.3): numbers appear in place and fade over 0.4 s; otherwise they rise.
+            if (A11y.ReducedMotion) label.Modulate = label.Modulate with { A = Math.Clamp(1f - (t - 1f / 3f) * 1.5f, 0f, 1f) };
+            else
+            {
+                label.Position += new Vector3(0f, rise * (float)delta, 0f);
+                label.Modulate = label.Modulate with { A = 1f - t * t };
+            }
         }
         for (int i = _reactionNames.Count - 1; i >= 0; i--)
         {
             var r = _reactionNames[i];
             float t = (float)((_time - r.Born) / 0.8);
             if (t >= 1f) { r.Label.QueueFree(); _reactionNames.RemoveAt(i); continue; }
-            r.Label.Position += new Vector3(0f, 1.0f * (float)delta, 0f);
+            if (!A11y.ReducedMotion) r.Label.Position += new Vector3(0f, 1.0f * (float)delta, 0f);
             r.Label.Modulate = r.Label.Modulate with { A = t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f };
         }
         for (int p = 0; p < _merged.Length; p++)
@@ -164,7 +169,7 @@ public sealed class Feedback
         Color a = _content.ElementForTag(def.Elements[0]) is ElementDef ea ? new Color(ea.Color) : Colors.White;
         Color b = _content.ElementForTag(def.Elements[1]) is ElementDef eb ? new Color(eb.Color) : Colors.White;
         Label3D label = MakeLabel(30, a.Lerp(b, 0.5f));
-        label.OutlineModulate = Colors.White;
+        label.OutlineModulate = A11y.FlashReduction ? new Color(0.1f, 0.1f, 0.12f) : Colors.White; // flash reduction: no white pop (§20.7.2)
         label.OutlineSize = 8;
         label.Text = def.Display.ToUpperInvariant();
         label.Position = new Vector3(e.X, 2.2f, -e.Y);
@@ -204,7 +209,7 @@ public sealed class Feedback
     {
         var label = new Label3D
         {
-            FontSize = size, Modulate = color, OutlineSize = 6, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            FontSize = (int)MathF.Round(size * Ui.Ui.TextScale), Modulate = color, OutlineSize = 6, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, // damage numbers follow the text size (§20.7.4)
             NoDepthTest = true, PixelSize = 0.02f, RenderPriority = 5,
         };
         _root.AddChild(label);

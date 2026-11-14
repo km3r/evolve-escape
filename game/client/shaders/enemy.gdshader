@@ -33,13 +33,15 @@ void vertex() {
 	v_status = COLOR;
 }
 
+uniform bool steady_status = false; // flash reduction (ui-ux §20.7.2): no status strobe
+
 void fragment() {
 	vec3 col = base_color;
 
 	// Status: a glow climbing from the feet, flickering (Thermal's look, style guide §5; greybox for every element).
 	float strength = clamp(v_status.a, 0.0, 1.0);
 	float climb = smoothstep(0.55, -0.5, v_local.y - strength * 0.6);
-	float flicker = 0.75 + 0.25 * sin(TIME * 17.0 + v_local.y * 11.0 + v_local.x * 5.0);
+	float flicker = steady_status ? 0.9 : 0.75 + 0.25 * sin(TIME * 17.0 + v_local.y * 11.0 + v_local.x * 5.0); // flash reduction: steady
 	float s = strength * climb * flicker;
 	col = mix(col, v_status.rgb, s * 0.8);
 	vec3 emission = v_status.rgb * s * 0.7;

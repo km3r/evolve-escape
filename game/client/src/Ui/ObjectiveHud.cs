@@ -151,7 +151,7 @@ public sealed class ObjectiveHud
         Vector2 size = c.DesignSize;
         float y = size.Y * 0.27f;
         bool boss = w.BossBar != null;
-        float a = (float)Math.Clamp(Math.Min(since, len - since) / 0.3, 0, 1);
+        float a = (float)Math.Clamp(Math.Min(since, len - since) / (A11y.ReducedMotion ? 0.15 : 0.3), 0, 1); // reduced motion: a 0.15 s fade
         if (since < IntroSeconds)
         {
             Centered(c, size.X / 2, y, _intro[0], boss ? 49 : 36, Ui.Txt with { A = a }, Ui.Bold);
@@ -369,7 +369,7 @@ public sealed class ObjectiveHud
         float chx = cap.End.X + 14;
         if (fail)
         {
-            float pulse = 0.6f + 0.4f * (0.5f + 0.5f * MathF.Sin((float)_time * Mathf.Tau));
+            float pulse = A11y.Pulse(_time, 0.4f);
             var fr = new Rect2(chx, y - 4, chipW, 34);
             Ui.Box(c, fr, new Color(0, 0, 0, 0.6f), Limit with { A = pulse }, 2f, 4);
             Ui.TextMid(c, fr.Position + new Vector2(8, 0), fr.Size.Y, chip, 26, Ui.Txt, Ui.Bold);

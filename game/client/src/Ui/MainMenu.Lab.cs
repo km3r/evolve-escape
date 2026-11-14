@@ -189,12 +189,9 @@ public sealed partial class MainMenu
     {
         int now = LabProfile.ResearchData;
         double t = _time - _labCountAt;
-        if (ReducedMotion || t >= 0.5 || _labCountEnd != now) return now;
+        if (A11y.ReducedMotion || t >= 0.5 || _labCountEnd != now) return now;
         return (int)MathF.Round(Mathf.Lerp(_labCountStart, _labCountEnd, (float)(t / 0.5)));
     }
-
-    /// <summary>Reduced motion (ui-ux §20.7.3): no count-downs or shackle animation.</summary>
-    public bool ReducedMotion { get; set; }
 
     // ------------------------------------------------------------------ headless check (self-test)
 
@@ -356,17 +353,20 @@ public sealed partial class MainMenu
             int locked = t < LabRules.Kinds.Count ? catalog[t].Locked : _labOrder[t].Count(id => ChallengeRules.Status(content, profile, id) is { Completed: false });
             labels.Add(((t < LabRules.Kinds.Count ? TabWord(LabRules.Kinds[t]) : "CHALLENGES") + (locked > 0 ? " " + locked.ToString(CultureInfo.InvariantCulture) : ""), locked == 0));
         }
+        // The tab row has 720 px: gaps tighten first, then the labels keep their 100% size (Ui.Text steps back to fit).
         float pad = 14, gap = 8, x = 38;
-        float need = labels.Sum(l => Ui.Width(l.Text, 22, Ui.Bold) + 2 * pad + (l.Done ? 22 : 0)) + gap * (labels.Count - 1);
-        if (need > 720) { pad = 8; gap = 4; }
+        Func<string, int, Font, float> width = Ui.Width;
+        float Need() => labels.Sum(l => width(l.Text, 22, Ui.Bold) + 2 * pad + (l.Done ? 22 : 0)) + gap * (labels.Count - 1);
+        if (Need() > 720) { pad = 8; gap = 4; }
+        if (Need() > 720) width = Ui.BaseWidth;
         for (int t = 0; t < LabTabs; t++)
         {
-            float w = Ui.Width(labels[t].Text, 22, Ui.Bold) + 2 * pad + (labels[t].Done ? 22 : 0);
+            float w = width(labels[t].Text, 22, Ui.Bold) + 2 * pad + (labels[t].Done ? 22 : 0);
             var r = new Rect2(x, 100, w, 44);
             bool on = t == _labTab;
             if (on) Ui.Box(c, r, Ui.Card, Ui.Txt, 2, 6);
             else Ui.Frame(c, r, Ui.Rule, 1, 6);
-            float tx = x + pad + Ui.TextMid(c, new Vector2(x + pad, 100), 44, labels[t].Text, 22, on ? Ui.Txt : Ui.Txt2, Ui.Bold);
+            float tx = x + pad + Ui.TextMid(c, new Vector2(x + pad, 100), 44, labels[t].Text, 22, on ? Ui.Txt : Ui.Txt2, Ui.Bold, w - 2 * pad - (labels[t].Done ? 22 : 0) + 1);
             if (labels[t].Done) Ui.Draw(c, Icon.Check, new Vector2(tx + 4, 112), 18, on ? Ui.Txt : Ui.Txt2);
             _hits.Add((r, LabTabHit + t, 0));
             x += w + gap;

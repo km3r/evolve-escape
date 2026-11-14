@@ -389,16 +389,17 @@ public sealed class SelectScreen
             Ui.Box(c, r, new Color("#1a2029"), new Color("#333c49"), 1, 8);
             if (i == _state.RandomIndex)
             {
-                Ui.TextMid(c, r.Position, Tile, "?", 54, Ui.Txt2, Ui.Bold, Tile, HorizontalAlignment.Center);
-                Ui.Text(c, new Vector2(r.Position.X, r.End.Y - 30), "RANDOM", 20, Ui.Txt2, Ui.Bold, Tile, HorizontalAlignment.Center);
                 int open = _state.Roster.Count(x => !_state.IsLocked(x));
+                // The "?" sits above the "of N" sub-line when there is one (it grows with the text size, §20.7.4).
+                Ui.TextMid(c, r.Position, open < _state.Roster.Count ? Tile - 52 : Tile, "?", 54, Ui.Txt2, Ui.Bold, Tile, HorizontalAlignment.Center);
+                Ui.Text(c, new Vector2(r.Position.X, r.End.Y - 30), "RANDOM", 20, Ui.Txt2, Ui.Bold, Tile, HorizontalAlignment.Center);
                 if (open < _state.Roster.Count) Ui.Text(c, new Vector2(r.Position.X, r.End.Y - 52), $"of {open}", 20, Ui.Txt2, null, Tile, HorizontalAlignment.Center); // §20.3
                 continue;
             }
             CharacterDef ch = _state.Roster[i];
             bool locked = _state.IsLocked(ch);
             Figure(c, ch, new Rect2(r.Position + new Vector2(10, 8), new Vector2(Tile - 20, Tile - 36)), locked);
-            Ui.Text(c, new Vector2(r.Position.X, r.End.Y - 28), RoleWord(ch), 20, Ui.Txt2, Ui.Bold, Tile, HorizontalAlignment.Center);
+            Ui.Text(c, new Vector2(r.Position.X + 20, r.End.Y - 28), RoleWord(ch), 20, Ui.Txt2, Ui.Bold, Tile - 40, HorizontalAlignment.Center); // clear of the bracket corners
             if (locked) Ui.Draw(c, Icon.Lock, r.Position + new Vector2(Tile - 28, 8), 20, Ui.Txt);
             if (_new.Contains(ch.Id)) // NEW chip top-left (§20.3), 1 px Txt frame on Card
             {

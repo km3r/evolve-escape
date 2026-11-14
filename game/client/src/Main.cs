@@ -113,8 +113,8 @@ public partial class Main : Node3D
 
         if (Array.IndexOf(args, "--selftest") >= 0)
         {
-            _stopped = true; // Quit takes effect after this frame; _Process must not run the normal modes meanwhile.
-            GetTree().Quit(SelfTest());
+            _stopped = true; // _Process runs only the frame checks (text fit, flash rules) after the synchronous part.
+            StartFrameChecks(SelfTest());
             return;
         }
 
@@ -236,6 +236,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
+        if (StepFrameChecks()) return;
         if (_stopped || _content == null) return;
         _elapsed += delta;
         long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -842,6 +843,10 @@ public partial class Main : Node3D
             _view.Feedback.Muted = muted; // also skips picking voices
         }
         if (All(GS.Shake)) _view.Feedback.ShakeSetting = _shakeOverride ?? s.Fraction(GS.Shake);
+        // M4 Issue 9 (ui-ux §20.7): global comfort settings, read by every screen and effect; text size applies live.
+        if (All(GS.FlashReduction)) A11y.FlashReduction = s.On(GS.FlashReduction);
+        if (All(GS.ReducedMotion)) A11y.ReducedMotion = s.On(GS.ReducedMotion);
+        if (All(GS.TextScale)) Ui.Ui.TextScale = int.Parse(s.Get(GS.TextScale), CultureInfo.InvariantCulture) / 100f;
         if (All(GS.BuildStrip)) _panels.BuildStrip = s.Get(GS.BuildStrip) switch { "on" => true, "off" => false, _ => null };
         if (All(GS.BossHp)) _panels.Objectives.BossHpPercent = s.On(GS.BossHp);
         if (_applyVideo && (All(GS.Fullscreen) || All(GS.WindowSize))) ApplyVideo();
@@ -1031,7 +1036,7 @@ public partial class Main : Node3D
         GD.Print($"{(modelsOk ? "PASS" : "FAIL")}  presentation: {models.Count} model(s) load ({string.Join(", ", models)}){(modelsOk ? "" : "; " + string.Join("; ", shipped.Warnings))}");
         bool uiOk = SelfTestUi(content);
         bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && uiOk;
-        GD.Print(ok ? "SELFTEST PASS" : "SELFTEST FAIL");
+        GD.Print(ok ? "sync checks PASS (frame checks next)" : "sync checks FAIL (frame checks next)");
         return ok ? 0 : 1;
     }
 

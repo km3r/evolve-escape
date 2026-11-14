@@ -186,6 +186,7 @@ public sealed class ResultsScreen
     private void UnlockCard(UiCanvas c, World w)
     {
         c.DrawRect(new Rect2(0, 112, Ui.W, Ui.H - 112), new Color(0, 0, 0, 0.6f)); // the header stays readable
+        Ui.Probe?.Cover(c, new Rect2(0, 112, Ui.W, Ui.H - 112)); // the screen under the card is out of play (text-fit probe)
         var box = new Rect2(340, 250, 600, 300);
         Ui.Box(c, box, Ui.ModalBg with { A = 1f }, Ui.Txt, 2, 8);
         Ui.Text(c, box.Position + new Vector2(0, 18), "NEW UNLOCK", 36, Ui.Txt, Ui.Bold, box.Size.X, HorizontalAlignment.Center);
@@ -228,6 +229,15 @@ public sealed class ResultsScreen
     }
 
     public void Close() => _layer.Visible = false;
+
+    /// <summary>Text-fit probe (self-test): past the input guard, with the NEW UNLOCK card, a research modal or build details up.</summary>
+    internal void ProbeState(bool card, bool research, bool details)
+    {
+        _openedAt = _time - 2 * Guard;
+        _cardOpen = card;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) { _researchModal[p] = research; _details[p] = details; }
+        _canvas.QueueRedraw();
+    }
 
     private readonly Queue<string>[] _script = [new(), new(), new(), new()];
 

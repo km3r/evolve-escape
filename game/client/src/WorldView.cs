@@ -19,7 +19,18 @@ namespace Evolve.Client;
 public sealed class WorldView
 {
     /// <summary>Player colors (style guide review notes: P1 blue, P2 amber, P3 mint, P4 violet).</summary>
-    public static readonly Color[] PlayerColors = [new("#4A90FF"), new("#FFB020"), new("#3FE0A0"), new("#B070FF")];
+    /// <summary>The player colours P1–P4 from <c>presentation/palette.json</c> (Q-116 lightness ladder, M4 Issue 9; linted).</summary>
+    public static readonly Color[] PlayerColors = LoadPalette();
+
+    private static Color[] LoadPalette()
+    {
+        Evolve.Core.Feedback.PaletteDef p;
+        try { p = Evolve.Core.Feedback.PaletteDef.Load(System.IO.Path.Combine(ContentPaths.ContentRoot(), "base", "presentation", "palette.json")); }
+        catch (Exception e) when (e is System.Text.Json.JsonException or System.IO.IOException) { GD.PrintErr($"palette.json: {e.Message}"); p = new(); }
+        var colors = new Color[SimConstants.MaxPlayers];
+        for (int i = 0; i < colors.Length; i++) colors[i] = new Color(i < p.Players.Length ? p.Players[i] : "#FFFFFF");
+        return colors;
+    }
 
     private static readonly Color NeutralCore = new("#F2F2F2");
     private const int EnemyStride = 20;      // 12 transform + 4 color + 4 custom
@@ -201,6 +212,7 @@ public sealed class WorldView
 
         var enemyMesh = new CapsuleMesh { Radius = 0.4f, Height = 1.0f, RadialSegments = 8, Rings = 2 };
         var enemyMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/enemy.gdshader") };
+        _enemyMaterial = enemyMaterial;
         // Elite trait overlay colors (bitfield value = trait index + 1; the shader holds up to 7 traits).
         var eliteColors = new Vector3[8];
         for (int t = 0; t < content.EliteTraits.Count && t < 7; t++)
@@ -263,10 +275,16 @@ public sealed class WorldView
     }
 
     /// <summary>Draw the world, interpolating between the previous and current tick by <paramref name="alpha"/> (0..1).</summary>
+    private ShaderMaterial? _enemyMaterial;
+    private readonly Dictionary<int, double> _hitFlashAt = [];
+
     public void Render(World world, float alpha, float delta)
     {
         Feedback.Frame(delta);
         _time += delta;
+        // Flash reduction (§20.7.2): status glows hold steady (the Shock strobe), vertex motion stays.
+        _enemyMaterial?.SetShaderParameter("steady_status", A11y.FlashReduction);
+        A11y.Flash("status-glow", 0.002f, 0.6f, A11y.FlashReduction ? 0f : 2.7f);
         EnsureArena(world.Arena);
         UpdateCover(world.Arena);
         ReadFills(world);
@@ -375,6 +393,7 @@ public sealed class WorldView
             // draws hot (mode 1) for as long as the telegraph lives (beams, lunges, charges).
             entry.Material.SetShaderParameter("mode", left <= 0 && t.Shape == TelegraphShape.Line ? 1 : 0); // a sweep sector stays a warning: the beam is the hit
             entry.Material.SetShaderParameter("final_beat", left > 0 && left <= 6 || t.Phase == TelegraphPhase.Locked ? 1f : 0f);
+            entry.Material.SetShaderParameter("reduce_flash", A11y.FlashReduction);
             _telegraphSeen[t.Id] = (t, w.Tick);
             // A fan that is firing (Sentry volleys) drops its decal to thin rays (M1 playtest C6); the wind-up is unchanged.
             bool firing = t.Shape == TelegraphShape.Fan && left <= 0;
@@ -417,6 +436,10 @@ public sealed class WorldView
             float k = (float)((_time - d.Start) / d.Life);
             if (k >= 1f) { d.Node.QueueFree(); _telegraphDying.RemoveAt(i); continue; }
             d.Material.SetShaderParameter("t01", k);
+            d.Material.SetShaderParameter("reduce_flash", A11y.FlashReduction);
+            Aabb box = d.Node.GetAabb();
+            float area = MathF.Min(1f, box.Size.X * box.Size.Z * d.Node.Scale.X * d.Node.Scale.Z / 900f);
+            d.Material.SetShaderParameter("strike_gain", A11y.Flash("telegraph-strike", area, 0.95f, 0f) / 0.95f);
             float sc = 1f + (d.EndScale - 1f) * k;
             d.Node.Scale = new Vector3(sc, 1f, sc);
         }
@@ -615,7 +638,9 @@ public sealed class WorldView
         Pool(_mineNodes, mines.Length, () => new CylinderMesh { TopRadius = 0.3f, BottomRadius = 0.35f, Height = 0.12f, RadialSegments = 10 });
         for (int i = 0; i < _mineNodes.Count; i++)
         {
-            _mineNodes[i].Visible = i < mines.Length && (mines[i].ArmTicks == 0 || (int)(_time * 8) % 2 == 0);
+            // Arming blink at 2.5 Hz (under 3 Hz); flash reduction: steady (§20.7.2).
+            _mineNodes[i].Visible = i < mines.Length && (mines[i].ArmTicks == 0 || A11y.FlashReduction || A11y.Blink(_time));
+            if (i < mines.Length && mines[i].ArmTicks > 0) A11y.Flash("mine-arming", 0.001f, 1f, A11y.FlashReduction ? 0f : (float)A11y.BlinkHz);
             if (i >= mines.Length) continue;
             _mineNodes[i].Position = new Vector3(mines[i].X, 0.06f, -mines[i].Y);
             _mineNodes[i].MaterialOverride = CoreMaterial(mines[i].Owner, mines[i].Weapon);
@@ -664,10 +689,27 @@ public sealed class WorldView
         _modelHitOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 1f, 1f, 0.7f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
         _modelFrozenOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(0.82f, 0.95f, 1f, 0.6f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
         _modelHostileRim ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/hostile_rim.gdshader") };
-        m.MaterialOverlay = e.SinceHit < 3 ? _modelHitOverlay : e.FrozenTicks > 0 ? _modelFrozenOverlay : _modelHostileRim;
+        _modelHitOverlay.AlbedoColor = new Color(1f, 1f, 1f, A11y.FlashReduction ? 0.25f : 0.7f);
+        m.MaterialOverlay = HitFlash(e.Id, e.SinceHit) > 0f ? _modelHitOverlay : e.FrozenTicks > 0 ? _modelFrozenOverlay : _modelHostileRim;
     }
 
     private StandardMaterial3D? _modelHitOverlay, _modelFrozenOverlay;
+
+    /// <summary>
+    /// An enemy's hit flash, 0–1 (§20.7.2): full white for ~2 frames; with flash reduction a 35% tint, at most once per
+    /// 0.33 s per enemy (so a fast weapon can't strobe it).
+    /// </summary>
+    private float HitFlash(int id, int sinceHit)
+    {
+        if (sinceHit >= 3) return 0f;
+        float full = MathF.Max(0f, 1f - sinceHit / 3f);
+        if (!A11y.FlashReduction) { A11y.Flash("enemy-hit", 0.003f, full, 10f); return full; }
+        if (_hitFlashAt.Count > 4096) _hitFlashAt.Clear();
+        if (!_hitFlashAt.TryGetValue(id, out double at) || (_time - at >= 0.33 && sinceHit == 0)) _hitFlashAt[id] = at = _time;
+        float v = _time - at < 2.0 / 60.0 ? 0.35f : 0f;
+        A11y.Flash("enemy-hit", 0.003f, v, 3f);
+        return v;
+    }
     private ShaderMaterial? _modelHostileRim;
 
     private readonly List<MeshInstance3D> _spawnMarks = [];
@@ -698,9 +740,10 @@ public sealed class WorldView
         for (int i = 0; i < pickups.Length; i++)
         {
             PickupState k = pickups[i];
-            float bob = 0.35f + 0.15f * MathF.Sin(t * Mathf.Tau + k.Id * 1.7f);
+            bool still = A11y.ReducedMotion; // reduced motion: no bob, no spin (§20.7.3)
+            float bob = still ? 0.35f : 0.35f + 0.15f * MathF.Sin(t * Mathf.Tau + k.Id * 1.7f);
             float scale = 1f + MathF.Min(0.8f, (k.Amount - 1) * 0.08f); // bigger piles read bigger
-            var basis = new Basis(Vector3.Up, t * 1.5f + k.Id).Scaled(new Vector3(scale, scale, scale));
+            var basis = new Basis(Vector3.Up, (still ? 0f : t * 1.5f) + k.Id).Scaled(new Vector3(scale, scale, scale));
             mm.SetInstanceTransform(i, new Transform3D(basis, new Vector3(Lerp(k.PrevX, k.X, a), bob, -Lerp(k.PrevY, k.Y, a))));
         }
     }
@@ -736,7 +779,7 @@ public sealed class WorldView
         for (int i = 0; i < heals.Length; i++)
         {
             HealPickupState k = heals[i];
-            float phase = t * Mathf.Tau + k.Id * 1.7f, scale = 1.04f + 0.04f * MathF.Sin(phase);
+            float phase = A11y.ReducedMotion ? 0f : t * Mathf.Tau + k.Id * 1.7f, scale = 1.04f + 0.04f * MathF.Sin(phase); // reduced motion: still
             mm.SetInstanceTransform(i, new Transform3D(face.Scaled(new Vector3(scale, scale, scale)), new Vector3(k.X, 0.45f + 0.15f * MathF.Sin(phase), -k.Y)));
         }
     }
@@ -868,7 +911,7 @@ public sealed class WorldView
                 _streaks.RemoveAt(i);
                 continue;
             }
-            material.AlbedoColor = material.AlbedoColor with { A = 0.85f * (1f - t) };
+            material.AlbedoColor = material.AlbedoColor with { A = (A11y.FlashReduction ? 0.5f : 0.85f) * (1f - t) }; // muzzle / beam: bloom 60% with flash reduction
         }
         for (int i = _flashes.Count - 1; i >= 0; i--)
         {
@@ -882,7 +925,9 @@ public sealed class WorldView
             }
             float s = radius * (0.3f + 0.7f * t);
             node.Scale = new Vector3(s, 0.3f, s);
-            material.AlbedoColor = material.AlbedoColor with { A = 1f - t };
+            // Flash reduction: peak 50% (§20.7.2); bigger rings are capped by the area rule (A11y.Flash).
+            float peak = A11y.Flash("burst-ring", MathF.Min(1f, radius * radius * MathF.PI / 900f), A11y.FlashReduction ? 0.5f : 1f, 0f);
+            material.AlbedoColor = material.AlbedoColor with { A = peak * (1f - t) };
         }
     }
 
@@ -1108,7 +1153,9 @@ public sealed class WorldView
                 _root.AddChild(_heatArc[p]![i]);
             }
         }
-        bool blink = ((int)(_time * 8.0) & 1) == 0;
+        // 2.5 Hz (under 3 Hz, §20.7.2); flash reduction: steady warning red / steady white while venting.
+        bool blink = A11y.FlashReduction || A11y.Blink(_time);
+        if (m.Active || m.Warning) A11y.Flash("heat-arc", 0.004f, 1f, A11y.FlashReduction ? 0f : (float)A11y.BlinkHz);
         int lit = m.Active ? HeatSegments : (int)MathF.Round(Math.Clamp(m.Gauge, 0f, 1f) * HeatSegments);
         StandardMaterial3D mat = m.Active ? (blink ? _heatVentMat! : _heatMat!) : m.Warning ? (blink ? _heatWarnMat! : _heatMat!) : _heatMat!;
         for (int i = 0; i < HeatSegments; i++)
@@ -1142,7 +1189,9 @@ public sealed class WorldView
             body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : w.IsDashing(p) ? new Vector3(0.8f, 0.85f, 1.4f) : Vector3.One;
             body.Transparency = w.IFrames(p) > 0 ? 0.35f : 0f;
             _hurtOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 0.25f, 0.25f, 0.65f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
-            body.MaterialOverlay = _time < Feedback.HurtUntil[p] ? _hurtOverlay : null; // hurt flash
+            bool hurt = _time < Feedback.HurtUntil[p];
+            if (hurt) A11y.Flash("player-hurt", 0.01f, A11y.FlashReduction ? 0f : 0.65f, 0f);
+            body.MaterialOverlay = hurt && !A11y.FlashReduction ? _hurtOverlay : null; // hurt flash; flash reduction: the HP bar's lag chunk carries it
             if (_playerModelEntry[p] is PresentationEntry entry && _playerModel[p] is MeshInstance3D model)
             {
                 // Feet on the floor, facing the aim (glTF forward is +Z). The ring and poses still come from the pivot.
@@ -1340,7 +1389,7 @@ public sealed class WorldView
             float phase = e.Id * 0.618034f + e.AnimTicks * (1.6f / SimConstants.TickRate); // CPU-driven: freeze stops it
             b[o + 16] = stopPhase >= 0f ? stopPhase : phase - MathF.Floor(phase);
             b[o + 17] = e.Elite >= 0 ? Math.Min(7, e.Elite + 1) : 0; // bitfield bits 0-2: elite trait + 1 (style guide §15)
-            b[o + 18] = MathF.Max(0f, 1f - e.SinceHit / 3f);      // hit flash, ~2 frames
+            b[o + 18] = HitFlash(e.Id, e.SinceHit);                // hit flash, ~2 frames (35%, at most 3 a second with flash reduction)
             b[o + 19] = 0f;
         }
         RenderingServer.MultimeshSetBuffer(_enemyMM.GetRid(), b);

@@ -1,0 +1,206 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Evolve.Core.Content;
+using Evolve.Core.Input;
+using Evolve.Core.Profile;
+using Evolve.Core.Simulation;
+using Evolve.Core.Scenes;
+using Evolve.Core.Replay;
+using Godot;
+using GS = Evolve.Core.Profile.GameSettings;
+
+namespace Evolve.Client;
+
+/// <summary>
+/// The self-test's frame-based checks (M4 Issue 9, QA G14), run after the synchronous self-test because drawing needs
+/// frames: the text-fit probe draws every screen (menu pages, the Lab, Settings, select, the break, results and the wave
+/// HUD) at 1–4 players and at each text size (100 / 115 / 130%) and fails on text that runs off the screen, overlaps other
+/// text, or trims a number; then the flash log checks the flash rules with flash reduction off and on.
+/// </summary>
+public partial class Main
+{
+    private IEnumerator<bool>? _probeRun;
+    private int _probeExit;
+
+    /// <summary>Starts the frame-based self-test checks; <paramref name="exit"/> is the synchronous part's result.</summary>
+    private void StartFrameChecks(int exit)
+    {
+        _probeExit = exit;
+        _probeRun = FrameChecks();
+    }
+
+    /// <summary>Per frame while the frame checks run; quits with the combined exit code when they're done.</summary>
+    private bool StepFrameChecks()
+    {
+        if (_probeRun == null) return false;
+        if (!_probeRun.MoveNext())
+        {
+            _probeRun = null;
+            GD.Print(_probeExit == 0 ? "SELFTEST PASS" : "SELFTEST FAIL");
+            GetTree().Quit(_probeExit);
+        }
+        return true;
+    }
+
+    private sealed record Shot(string Name, Action Show, Action? Hide = null);
+
+    private IEnumerator<bool> FrameChecks()
+    {
+        ContentSet content = _content;
+        var probe = new Ui.FitProbe();
+        var issues = new List<string>();
+        var perScale = new Dictionary<float, int>();
+        int shots = 0, drawn = 0;
+        float[] scales = [.. GS.TextScales.Select(v => int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) / 100f)];
+        foreach (float scale in scales)
+        {
+            Ui.Ui.TextScale = scale;
+            int before = issues.Count;
+            foreach (Shot shot in Shots(content))
+            {
+                Ui.Ui.Probe = probe;
+                shot.Show();
+                probe.Clear();
+                yield return true; // drawn at the end of this frame
+                yield return true;
+                shots++;
+                if (probe.Count > 0) drawn++;
+                issues.AddRange(probe.Issues($"{scale * 100:0}% {shot.Name}"));
+                Ui.Ui.Probe = null;
+                shot.Hide?.Invoke();
+            }
+            perScale[scale] = issues.Count - before;
+        }
+        Ui.Ui.TextScale = 1f;
+        bool fitOk = issues.Count == 0 && drawn == shots && shots > 0;
+        GD.Print($"{(fitOk ? "PASS" : "FAIL")}  ui text fit: {shots} screen states drawn ({drawn} with text) at {string.Join(" / ", scales.Select(s => $"{s * 100:0}%"))}; issues {string.Join(" / ", scales.Select(s => perScale[s]))}");
+        foreach (string i in issues.Take(60)) GD.Print("        " + i);
+        if (issues.Count > 60) GD.Print($"        … {issues.Count - 60} more");
+
+        // Flash rules (§20.7.2): the crowd scene with every flash routed through A11y.Flash, off and on.
+        bool flashOk = true;
+        foreach (bool reduce in new[] { false, true })
+        {
+            A11y.FlashReduction = reduce;
+            A11y.Log = [];
+            var world = new World(content, CrowdScene.Setup());
+            var holder = new Node3D();
+            AddChild(holder);
+            var view = new WorldView(holder, content);
+            var commands = new PlayerCommand[SimConstants.MaxPlayers];
+            for (int t = 0; t < 240; t++)
+            {
+                CrowdScene.TopUp(world);
+                world.Step(commands);
+                view.OnStep(world);
+                view.Render(world, 1f, (float)SimConstants.TickSeconds);
+                if (t % 4 == 0) yield return true;
+            }
+            List<string> bad = A11y.Violations(A11y.Log, reduce);
+            bool ok = bad.Count == 0 && A11y.Log.Count > 0;
+            flashOk &= ok;
+            GD.Print($"{(ok ? "PASS" : "FAIL")}  flash rules (flash reduction {(reduce ? "on" : "off")}): {A11y.Log.Count} kinds logged ({string.Join(", ", A11y.Log.Keys.Order())}){(bad.Count > 0 ? "; " + string.Join("; ", bad) : "")}");
+            holder.QueueFree();
+        }
+        A11y.FlashReduction = false;
+        A11y.Log = null;
+        if (!fitOk || !flashOk) _probeExit = 1;
+    }
+
+    /// <summary>Every screen state the probe draws (built fresh per text size, so layouts that cache sizes rebuild).</summary>
+    private IEnumerable<Shot> Shots(ContentSet content)
+    {
+        // Main menu pages, Settings and the Lab (a scratch profile with research to spend and one NEW unlock).
+        var labProfile = new ProfileData { ResearchData = 129, Unlocks = ["item/minimalist-kit"], NewUnlocks = ["item/minimalist-kit"] };
+        var menu = new Ui.MainMenu(this, new GS())
+        {
+            Topics = Evolve.Core.Menus.HelpBook.Build(Evolve.Core.Menus.HelpDoc.Load(MenuFile("help.json")), content),
+            Playtest = Evolve.Core.Menus.PlaytestDoc.Load(MenuFile("playtest.json")),
+            Unavailable = sc => sc.Unavailable(content),
+            BuildLine = "v0.0.0 · M4 · content 00000000",
+            Lab = new Ui.LabHost { Content = content, Profile = () => labProfile, Buy = id => LabRules.Purchase(content, labProfile, id, _ => true) },
+        };
+        DeviceId[] pads = [.. Enumerable.Range(0, 4).Select(i => DeviceId.Pad(90 + i)), DeviceId.KeyboardMouse];
+        foreach ((string name, Action show) in menu.ProbeStates(pads))
+            yield return new Shot("menu " + name, () => { show(); menu.Redraw(); });
+        menu.Close();
+
+        // Select at 1–4 joined, P1 on a locked subject (its unlock box).
+        for (int n = 1; n <= 4; n++)
+        {
+            int count = n;
+            Ui.SelectScreen? sel = null;
+            yield return new Shot($"select {n}P", () =>
+            {
+                sel = new Ui.SelectScreen(this, content, new SlotRouter(), new ProfileData { ResearchData = 30 });
+                for (int i = 0; i < count; i++) sel.Join(DeviceId.Pad(90 + i));
+                int locked = Enumerable.Range(0, sel.State.Entries).FirstOrDefault(k => sel.State.Roster.Count > k && sel.State.IsLocked(sel.State.Roster[k]));
+                for (int k = 0; k < locked; k++) sel.State.Move(0, +1);
+                sel.Update(1.0 / 60.0, []);
+            }, () => sel?.Close());
+        }
+
+        // The break at 1–4P (two seeds, so different shop cards): every section, then the build sheet.
+        for (int k = 0; k < 8; k++)
+        {
+            int n = k % 4 + 1;
+            var s = new RunSession(content, new WorldSetup { Seed = (ulong)(k + 1), PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/test-3" });
+            foreach (string line in new[] { "give currency 300", "give weapon railgun 1 2", "give weapon tesla-coil 1 2", "give mutation hydra-gland 1", "level", "level", "wave win" })
+                s.Console(line);
+            var screen = new Ui.BreakScreen(this) { OpenDelay = 0 };
+            screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
+            for (int section = 0; section <= 4; section++)
+            {
+                int sec = section;
+                yield return new Shot($"break {n}P seed {k + 1} {(sec < 4 ? "section " + sec : "build sheet")}", () =>
+                {
+                    screen.ProbeState(Math.Min(sec, 3), sec == 4);
+                    screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
+                });
+            }
+            screen.ProbeHide();
+        }
+
+        // Results at 1–4P after a lost run: research + a completed challenge (the NEW UNLOCK card), the card docked,
+        // the 2P+ research modal and build details.
+        for (int n = 1; n <= 4; n++)
+        {
+            var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/biome-1" });
+            s.Console("god all on");
+            s.Console("wave win");
+            for (int p = 0; p < n; p++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/ready"));
+            s.Step(new PlayerCommand[SimConstants.MaxPlayers]);
+            s.Console("wave lose");
+            var res = new Ui.ResultsScreen(this);
+            res.Open(s.World);
+            ApplyResult applied = ProfileRules.Apply(new ProfileData(), s.BuildRunResult() with { Tainted = false }, "2026-11-14", content);
+            var done = new ChallengeOutcome("challenge/cold-storage", "Cold Storage", true, n - 1, ["mutation/hypothermic-serum"],
+                [UnlockRules.UnlockLine(content, "mutation/hypothermic-serum")], new(1, 2), new(2, 2), "Best: Cryo 2/2");
+            res.Research = new Ui.ResearchView(applied with { Challenges = [done] }, 64, 64 + applied.Research, true, false, LabRules.Next(content, applied.Profile));
+            int count = n;
+            yield return new Shot($"results {n}P card", () => res.ProbeState(card: true, research: false, details: false));
+            yield return new Shot($"results {n}P", () => res.ProbeState(card: false, research: false, details: false));
+            if (count > 1) yield return new Shot($"results {n}P research", () => res.ProbeState(card: false, research: true, details: false));
+            yield return new Shot($"results {n}P details", () => res.ProbeState(card: false, research: false, details: true));
+            res.Close();
+        }
+
+        // The wave HUD at 1–4P (corner panels, objective, in-world HP bars).
+        for (int n = 1; n <= 4; n++)
+        {
+            var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/biome-1" });
+            s.Console("god all on");
+            var holder = new Node3D();
+            AddChild(holder);
+            var view = new WorldView(holder, content);
+            var hud = new Ui.WaveHud(this, view) { Visible = true };
+            for (int t = 0; t < 120; t++) s.Step(new PlayerCommand[SimConstants.MaxPlayers]);
+            yield return new Shot($"wave HUD {n}P", () =>
+            {
+                view.Render(s.World, 1f, 1f / 60f);
+                hud.Update(s.World, 1.0 / 60.0);
+            }, () => { hud.Update(null, 0); holder.QueueFree(); });
+        }
+    }
+}

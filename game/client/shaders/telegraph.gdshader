@@ -22,6 +22,11 @@ uniform float rim_width = 0.07;
 uniform float ray_half = 0.12;
 uniform float faded = 0.0;
 uniform bool reduce_flash = false;
+// Flash reduction caps a big strike's brightness (ui-ux §20.7.2 area rule): the strike's alpha is scaled by this.
+uniform float strike_gain = 1.0;
+// The lighter inner line inside the dark rim (ui-ux §20.7.5 fix 2): kept for the telegraph's whole life, so the hostile
+// shape reads where the red fill vanishes (protanopia).
+uniform float inner_line = 0.05;
 
 const vec3 C_HOSTILE = vec3(1.0, 0.176, 0.333);
 const vec3 C_HOT = vec3(1.0, 0.88, 0.9);
@@ -74,17 +79,19 @@ void fragment() {
 		// Strike: white-hot for the first fifth, then cooling to hostile and fading.
 		float k = clamp((t01 - 0.2) / 0.3, 0.0, 1.0);
 		col = t01 < 0.2 ? white : mix(white, C_HOSTILE, k);
-		alpha = t01 < 0.2 ? 0.95 : 0.75 * (1.0 - (t01 - 0.2) / 0.8);
+		alpha = (t01 < 0.2 ? 0.95 : 0.75 * (1.0 - (t01 - 0.2) / 0.8)) * strike_gain;
 		if (t01 < 0.2 && d > -rim_width) col = C_RIM;
+		else if (d > -rim_width - inner_line) { col = C_HOT; }
 	} else if (mode == 1) {
 		// Active: the hit is happening. Lines get a white core down the middle; round shapes a solid hot fill.
 		if (d > -rim_width) { col = C_RIM; alpha = 1.0; }
+		else if (d > -rim_width - inner_line) { col = C_HOT; alpha = 1.0; }
 		else if (shape == 0) { col = across < 0.5 ? white : C_HOSTILE; alpha = across < 0.5 ? 0.95 : 0.85; }
 		else { col = mix(C_HOSTILE, white, 0.6); alpha = 0.85; }
 	} else {
 		// Warning: outline first; the fill is faint, firmer where the progress has reached; a thin front shows the charge.
 		if (d > -rim_width) { col = C_RIM; alpha = edge_alpha; }
-		else if (d > -rim_width - edge) { col = mix(C_HOT, white, final_beat); alpha = edge_alpha; }
+		else if (d > -rim_width - edge) { col = mix(C_HOT, white, final_beat); alpha = d > -rim_width - inner_line ? max(edge_alpha, 0.8) : edge_alpha; }
 		else {
 			col = C_HOSTILE;
 			alpha = along <= reach ? 0.28 : 0.08;

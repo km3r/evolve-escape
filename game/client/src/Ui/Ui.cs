@@ -62,37 +62,69 @@ public static class Ui
     /// <summary>A design font size at the current text size.</summary>
     public static int Scaled(int size) => TextScale == 1f ? size : (int)MathF.Round(size * TextScale);
 
+    /// <summary>A design distance that follows the text (a line pitch, a row offset), scaled by the text size; exact at 100%.</summary>
+    public static float Pitch(float px) => TextScale == 1f ? px : MathF.Round(px * TextScale);
+
+    /// <summary>
+    /// How many lines of pitch <paramref name="pitch"/> fit between <paramref name="top"/> and <paramref name="bottom"/>
+    /// (at least 1, at most <paramref name="max"/>): longer text then ends in "…" (ui-ux §20.7.4 reflow rule 3).
+    /// </summary>
+    public static int LinesIn(float top, float bottom, float pitch, int max) => Math.Clamp((int)((bottom - top + 0.5f) / MathF.Max(1f, pitch)), 1, max);
+
     /// <summary>The line pitch for a font size at the current text size (24 px text → 28 px at 100%).</summary>
     public static float LineH(int size) => MathF.Ceiling(size * 1.17f * TextScale);
 
-    public static float Width(string s, int size, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, size).X;
+    /// <summary>The width of <paramref name="s"/> at a design size without the text size (what a box was laid out for).</summary>
+    public static float BaseWidth(string s, int size, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, size).X;
 
-    /// <summary>Draw text with its top-left at <paramref name="pos"/>; trims with "…" past <paramref name="maxW"/>. Returns the drawn width.</summary>
+    /// <summary>The width of <paramref name="s"/> at a design size (scaled by <see cref="TextScale"/>).</summary>
+    public static float Width(string s, int size, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, Scaled(size)).X;
+
+    /// <summary>
+    /// Draw text with its top-left at <paramref name="pos"/>, at the design <paramref name="size"/> scaled by the text
+    /// size setting. With <paramref name="maxW"/>: a scaled string that doesn't fit first steps back toward the design
+    /// size (the box has the budget for that), and only then trims with "…" (ui-ux §20.7.4 reflow). Returns the drawn width.
+    /// </summary>
     public static float Text(CanvasItem c, Vector2 pos, string s, int size, Color color, Font? f = null, float maxW = -1f, HorizontalAlignment align = HorizontalAlignment.Left)
     {
         f ??= Body;
         if (string.IsNullOrEmpty(s)) return 0f;
-        if (maxW > 0f) s = Fit(s, size, f, maxW);
-        float w = f.GetStringSize(s, HorizontalAlignment.Left, -1, size).X;
+        int px = Scaled(size);
+        bool trimmed = false;
+        if (maxW > 0f)
+        {
+            while (px > size && f.GetStringSize(s, HorizontalAlignment.Left, -1, px).X > maxW) px--;
+            string fit = FitAt(s, px, f, maxW);
+            trimmed = fit != s;
+            s = fit;
+        }
+        float w = f.GetStringSize(s, HorizontalAlignment.Left, -1, px).X;
         float x = align switch
         {
             HorizontalAlignment.Center when maxW > 0f => pos.X + (maxW - w) * 0.5f,
             HorizontalAlignment.Right when maxW > 0f => pos.X + maxW - w,
             _ => pos.X,
         };
-        c.DrawString(f, new Vector2(x, pos.Y + f.GetAscent(size)), s, HorizontalAlignment.Left, -1, size, color);
+        c.DrawString(f, new Vector2(x, pos.Y + f.GetAscent(px)), s, HorizontalAlignment.Left, -1, px, color);
+        if (Probe != null && color.A > 0.05f) Probe.Text(c, new Rect2(x, pos.Y, w, f.GetHeight(px)), s, trimmed);
         return w;
     }
+
+    /// <summary>The self-test's text-fit probe (Issue 9 AC, QA G14): set it and every text and opaque box drawn is recorded.</summary>
+    public static FitProbe? Probe { get; set; }
 
     /// <summary>Text centred vertically in a row of height <paramref name="h"/>.</summary>
     public static float TextMid(CanvasItem c, Vector2 pos, float h, string s, int size, Color color, Font? f = null, float maxW = -1f, HorizontalAlignment align = HorizontalAlignment.Left)
     {
         f ??= Body;
-        float lineH = f.GetHeight(size);
+        float lineH = f.GetHeight(Scaled(size));
         return Text(c, new Vector2(pos.X, pos.Y + (h - lineH) * 0.5f), s, size, color, f, maxW, align);
     }
 
-    public static string Fit(string s, int size, Font f, float maxW)
+    /// <summary>Trim <paramref name="s"/> with "…" to fit <paramref name="maxW"/> at a design size (scaled).</summary>
+    public static string Fit(string s, int size, Font f, float maxW) => FitAt(s, Scaled(size), f, maxW);
+
+    private static string FitAt(string s, int size, Font f, float maxW)
     {
         if (f.GetStringSize(s, HorizontalAlignment.Left, -1, size).X <= maxW) return s;
         for (int n = s.Length - 1; n > 0; n--)
@@ -136,6 +168,7 @@ public static class Ui
         Box_.AntiAliasing = true;
         Box_.DrawCenter = fill.A > 0f;
         c.DrawStyleBox(Box_, r);
+        if (Probe != null && fill.A >= 0.9f) Probe.Cover(c, r);
     }
 
     public static void Frame(CanvasItem c, Rect2 r, Color border, float bw, int radius = 6) => Box(c, r, Colors.Transparent, border, bw, radius);
@@ -235,6 +268,16 @@ public static class Ui
 
     /// <summary>Draw an icon in a square of side <paramref name="s"/> at <paramref name="pos"/> (top-left).</summary>
     public static void Draw(CanvasItem c, Icon icon, Vector2 pos, float s, Color col)
+    {
+        if (Probe != null && icon != Icon.None && col.A > 0.05f && _drawDepth == 0) Probe.Text(c, new Rect2(pos + new Vector2(s, s) * 0.15f, new Vector2(s, s) * 0.7f), $"[{icon}]", false);
+        _drawDepth++;
+        try { DrawIcon(c, icon, pos, s, col); }
+        finally { _drawDepth--; }
+    }
+
+    [ThreadStatic] private static int _drawDepth; // a composite icon (Hybrid) is one icon to the probe
+
+    private static void DrawIcon(CanvasItem c, Icon icon, Vector2 pos, float s, Color col)
     {
         Vector2 m = pos + new Vector2(s, s) * 0.5f;
         float r = s * 0.5f, lw = MathF.Max(1.5f, s * 0.1f);

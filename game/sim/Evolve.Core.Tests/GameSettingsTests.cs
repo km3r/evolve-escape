@@ -54,6 +54,29 @@ public class GameSettingsTests
     }
 
     [Fact]
+    public void AccessibilityPage_HasTheSpecRows_AndRoundTripsThroughTheProfile() // M4 Issue 9, ui-ux §20.7.1, TP-m4-47
+    {
+        Assert.Equal([GameSettings.Shake, GameSettings.FlashReduction, GameSettings.ReducedMotion, GameSettings.TextScale],
+            GameSettings.OnPage(GameSettings.Accessibility).Select(d => d.Key));
+        Assert.DoesNotContain(GameSettings.OnPage(GameSettings.General), d => d.Key == GameSettings.Shake);
+        Assert.Equal(GameSettings.All.Count, GameSettings.Pages.Sum(p => GameSettings.OnPage(p).Count));
+        Assert.Equal(["100", "115", "130"], GameSettings.Def(GameSettings.TextScale).Values); // Q-117
+        var s = new GameSettings();
+        Assert.False(s.On(GameSettings.FlashReduction) || s.On(GameSettings.ReducedMotion));
+        Assert.Equal("100", s.Get(GameSettings.TextScale));
+        Assert.True(s.Step(GameSettings.TextScale, +1) && s.Step(GameSettings.TextScale, +1) && !s.Step(GameSettings.TextScale, +1));
+        s.Set(GameSettings.FlashReduction, "true");
+        s.Set(GameSettings.ReducedMotion, "true");
+        string path = Path.Combine(Path.GetTempPath(), "evolve-tests", Guid.NewGuid().ToString("N"), "profile.json");
+        ProfileStore.Save(path, new ProfileData { Settings = s.ToDictionary() });
+        var back = new GameSettings(ProfileStore.Load(path, TestContent.Base).Profile.Settings);
+        Assert.Equal(("true", "true", "130"), (back.Get(GameSettings.FlashReduction), back.Get(GameSettings.ReducedMotion), back.Get(GameSettings.TextScale)));
+        back.ResetAll(); // "Reset all settings" covers both pages
+        Assert.All(GameSettings.All, d => Assert.True(back.IsDefault(d.Key)));
+        Assert.DoesNotContain("text size", GameSettings.ComingLater);
+    }
+
+    [Fact]
     public void Reset_RestoresDefaults_AndKeepsUnknownKeys()
     {
         var s = new GameSettings(new Dictionary<string, string> { ["future.setting"] = "x", [GameSettings.Mute] = "true" });

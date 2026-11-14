@@ -158,7 +158,7 @@ public sealed partial class MainMenu
             if (act == MenuAction.None) act = Mouse(delta, acted);
             if (act == MenuAction.None) act = UpdateHold();
         }
-        if (_time < _shakeUntil)
+        if (_time < _shakeUntil && !(_page == Page.Settings && _setPage == 1)) // the Accessibility page shakes only its preview pane
         {
             float k = (float)((_shakeUntil - _time) / 0.3) * _settings.Fraction(GameSettings.Shake) * 8f; // preview at the new strength
             _canvas.Position = new Vector2(MathF.Sin((float)_time * 90f), MathF.Cos((float)_time * 70f)) * k;
@@ -269,6 +269,7 @@ public sealed partial class MainMenu
             case Page.Settings:
                 if (e.StepY != 0) MoveRow(e.StepY);
                 else if (e.StepX != 0) StepRow(e.StepX);
+                else if (e.Pressed(Btn.RB) || e.Pressed(Btn.LB)) SettingsPage(e.Pressed(Btn.RB) ? 1 : -1);
                 else if (e.Pressed(Btn.A) && _row == ResetRow) StartHold(e);
                 else if (back) Back();
                 break;
@@ -284,7 +285,7 @@ public sealed partial class MainMenu
             case ItemPlaytest: _page = Page.Playtest; _ptRow = 0; _ptPage = 0; break;
             case ItemHelp: OpenHelp(); break;
             case ItemLab: OpenLab(); break;
-            case ItemSettings: _page = Page.Settings; _row = 0; break;
+            case ItemSettings: _page = Page.Settings; _row = 0; _setPage = 0; break;
             default: return StartHold(e);
         }
         CancelHold();
@@ -355,28 +356,44 @@ public sealed partial class MainMenu
 
     // ------------------------------------------------------------------ settings rows (§18.5)
 
-    private static IReadOnlyList<SettingDef> Rows => GameSettings.All;
-    private static int ResetRow => Rows.Count;
+    /// <summary>The Settings page (ui-ux §20.7.1): 0 GENERAL (with "Reset all settings"), 1 ACCESSIBILITY.</summary>
+    private int _setPage;
+    private IReadOnlyList<SettingDef> Rows => GameSettings.OnPage(GameSettings.Pages[_setPage]);
+    /// <summary>"Reset to defaults" sits on GENERAL only and resets both pages; on ACCESSIBILITY there is no such row.</summary>
+    private int ResetRow => _setPage == 0 ? Rows.Count : -100;
+    private int LastRow => _setPage == 0 ? Rows.Count : Rows.Count - 1;
 
-    private bool Enabled(int row) => row >= ResetRow || !(Rows[row].Key == GameSettings.WindowSize && _settings.On(GameSettings.Fullscreen));
+    private bool Enabled(int row) => row == ResetRow || row >= 0 && row < Rows.Count && !(Rows[row].Key == GameSettings.WindowSize && _settings.On(GameSettings.Fullscreen));
+
+    private void SettingsPage(int dir)
+    {
+        int to = Math.Clamp(_setPage + dir, 0, GameSettings.Pages.Length - 1); // no wrap
+        if (to == _setPage) return;
+        _setPage = to;
+        _row = 0;
+        _previewAt = _time;
+        CancelHold();
+    }
 
     private Func<string, bool>? Allowed(SettingDef d) => d.Key == GameSettings.WindowSize ? FitsScreen : null;
 
     private void MoveRow(int dir)
     {
         int r = _row + dir;
-        while (r >= 0 && r <= ResetRow && !Enabled(r)) r += dir; // disabled rows are skipped
-        if (r < 0 || r > ResetRow) return;
+        while (r >= 0 && r <= LastRow && !Enabled(r)) r += dir; // disabled rows are skipped
+        if (r < 0 || r > LastRow) return;
+        _previewAt = _time;
         _row = r;
         CancelHold();
     }
 
     private void StepRow(int dir)
     {
-        if (_row >= ResetRow || !Enabled(_row)) return;
+        if (_row == ResetRow || _row >= Rows.Count || !Enabled(_row)) return;
         SettingDef d = Rows[_row];
         if (!_settings.Step(d.Key, dir, Allowed(d))) return;
         if (d.Key == GameSettings.Shake) _shakeUntil = _time + 0.3;
+        _previewAt = _time;
         Changed(d.Key);
     }
 
@@ -438,7 +455,8 @@ public sealed partial class MainMenu
                 LabMouse(t.Item, t.Dir, true);
                 break;
             case Page.Settings:
-                if (t.Item == ResetRow) { StartHold(null); _mouseHoldItem = ResetRow; }
+                if (t.Item >= SettingsTabHit) SettingsPage(t.Item - SettingsTabHit - _setPage);
+                else if (t.Item == ResetRow) { StartHold(null); _mouseHoldItem = ResetRow; }
                 else if (t.Dir != 0) StepRow(t.Dir);
                 break;
         }
@@ -458,6 +476,50 @@ public sealed partial class MainMenu
         _toastUntil = _time + 2.0;
     }
 
+    /// <summary>
+    /// Text-fit probe (self-test): every page state to draw once: title, home, each Help topic page, each Playtest entry,
+    /// both Settings pages with each row focused, and each Lab tab (when the Lab has a host).
+    /// </summary>
+    internal List<(string Name, Action Show)> ProbeStates(IEnumerable<DeviceId> devices)
+    {
+        _devices = [.. devices];
+        var states = new List<(string, Action)>
+        {
+            ("title", () => { Open(); _page = Page.Title; }),
+            ("home", () => { Open(); _focus = Lab != null ? ItemLab : ItemPlay; }),
+        };
+        for (int t = 0; t < Topics.Count; t++)
+            for (int p = 0; p < Topics[t].Pages.Count; p++)
+            {
+                int tt = t, pp = p;
+                states.Add(($"help {Topics[t].Title} {p + 1}", () => { Open(); _page = Page.Help; _topic = tt; _topicPage = pp; }));
+            }
+        for (int i = 0; i < PlaytestEntries; i++)
+        {
+            int ii = i;
+            states.Add(($"playtest {i}", () => { Open(); _page = Page.Playtest; _ptRow = ii; _ptPage = 0; }));
+        }
+        for (int pg = 0; pg < GameSettings.Pages.Length; pg++)
+        {
+            int n = GameSettings.OnPage(GameSettings.Pages[pg]).Count + (pg == 0 ? 1 : 0);
+            for (int r = 0; r < n; r++)
+            {
+                int ppg = pg, rr = r;
+                states.Add(($"settings {GameSettings.Pages[pg]} row {r}", () => { Open(); _page = Page.Settings; _setPage = ppg; _row = rr; _previewAt = _time - 0.55; }));
+            }
+        }
+        if (Lab != null)
+            for (int t = 0; t < LabRules.Kinds.Count + 1; t++)
+            {
+                int tt = t;
+                states.Add(($"lab tab {t}", () => { Open(); OpenLab(); _labTab = tt; _labCard = -1; FocusLabCard(0); }));
+            }
+        return states;
+    }
+
+    /// <summary>Redraw now (the probe draws a state without running input).</summary>
+    internal void Redraw() => _canvas.QueueRedraw();
+
     // ------------------------------------------------------------------ headless check (self-test)
 
     /// <summary>
@@ -470,7 +532,7 @@ public sealed partial class MainMenu
         int checks = 0, expected = 0;
         void Check(bool ok) { expected++; if (ok) checks++; }
         var devices = Enumerable.Range(0, pads).Select(i => DeviceId.Pad(90 + i)).Append(DeviceId.KeyboardMouse).ToList();
-        foreach (SettingDef d in Rows) Check(d.Labels.Length == d.Values.Length && _settings.Label(d.Key).Length > 0);
+        foreach (SettingDef d in GameSettings.All) Check(d.Labels.Length == d.Values.Length && _settings.Label(d.Key).Length > 0);
         int Run(string keys)
         {
             Script(keys);
@@ -510,8 +572,17 @@ public sealed partial class MainMenu
         Run(string.Join(' ', Enumerable.Repeat("left down", Rows.Count + 1)));
         Check(before != string.Join(",", _settings.ToDictionary().OrderBy(k => k.Key).Select(k => k.Value)));
         Check(_row == ResetRow);
+        // ACCESSIBILITY (§20.7.1): RB opens it; every row steps (shake down, the rest up); LB back; Reset covers both pages.
+        Run("RB");
+        Check(_setPage == 1 && _row == 0 && Rows.Count == 4);
+        Run("left down right down right down right right");
+        Check(!_settings.IsDefault(GameSettings.Shake) && _settings.On(GameSettings.FlashReduction) && _settings.On(GameSettings.ReducedMotion) && _settings.Get(GameSettings.TextScale) == "130");
+        Check(PreviewLines() > 0);
+        Run("LB");
+        Check(_setPage == 0);
+        Run(string.Join(' ', Enumerable.Repeat("down", Rows.Count + 1)));
         Run("hold:A");
-        Check(Rows.All(d => _settings.IsDefault(d.Key)));
+        Check(GameSettings.All.All(d => _settings.IsDefault(d.Key)));
         Run("B down"); // home, focus SETTINGS → QUIT
         Check(_page == Page.Main && _focus == Quit);
         Check(Run("A wait:2") == 0 && Run("hold:A") == (int)MenuAction.Quit); // a tap alone never quits; the hold does
@@ -570,7 +641,7 @@ public sealed partial class MainMenu
         // Placeholder wordmark (CLAUDE.md: "Evolve" is a working title; pick a real one before anything public).
         Ui.Text(c, new Vector2(0, 236), "EVOLVE", 96, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
         WorkingTitleChip(c, 640 - (Ui.Width("WORKING TITLE", 22) + 24) / 2, 352);
-        float a = 0.8f + 0.2f * MathF.Sin((float)_time * Mathf.Tau); // 60↔100% at 1 Hz, no flash
+        float a = A11y.Pulse(_time, 0.4f); // 60↔100% at 1 Hz, no flash; static with reduced motion (§20.7.3)
         Ui.Text(c, new Vector2(0, 520), "Press any button", 36, Ui.Txt with { A = a }, Ui.Bold, Ui.W, HorizontalAlignment.Center);
         Ui.Text(c, new Vector2(0, 572), "controller, keyboard or mouse", 22, Ui.Txt2, null, Ui.W, HorizontalAlignment.Center);
         if (BuildLine.Length > 0) Ui.Text(c, new Vector2(1242 - Ui.Width(BuildLine, 22), 752), BuildLine, 22, Ui.Off);
@@ -595,10 +666,11 @@ public sealed partial class MainMenu
                 Ui.Box(c, r, Ui.Card, Ui.Txt, 2, 6);
                 Ui.TextMid(c, new Vector2(76, r.Position.Y), boxH, "▸", 30, Ui.Txt, Ui.Bold);
             }
-            Ui.TextMid(c, new Vector2(104, r.Position.Y), boxH, Items[i], 36, on ? Ui.Txt : Ui.Txt2, Ui.Bold);
+            float ix = LabelX(76, 104) + (Ui.Width("▸", 30, Ui.Bold) - Ui.Width("▸", 22, Ui.Bold)); // the ▸ grows with the text size
+            Ui.TextMid(c, new Vector2(ix, r.Position.Y), boxH, Items[i], 36, on ? Ui.Txt : Ui.Txt2, Ui.Bold);
             if (i == ItemPlaytest) // temporary: say so on the item itself
             {
-                float tw = Ui.Width("TEMP", 20, Ui.Bold) + 14, tx = 104 + Ui.Width(Items[i], 36, Ui.Bold) + 14;
+                float tw = Ui.Width("TEMP", 20, Ui.Bold) + 14, tx = ix + Ui.Width(Items[i], 36, Ui.Bold) + 14;
                 Ui.Box(c, new Rect2(tx, r.Position.Y + 15, tw, 26), Colors.Transparent, Ui.Rule, 1, 4);
                 Ui.TextMid(c, new Vector2(tx, r.Position.Y + 15), 26, "TEMP", 20, Ui.Txt2, Ui.Bold, tw, HorizontalAlignment.Center);
             }
@@ -716,7 +788,9 @@ public sealed partial class MainMenu
 
     private void PaintSettings(UiCanvas c)
     {
+        if (_setPage == 1) { PaintAccessibility(c); return; }
         Header(c, "SETTINGS", "for everyone · saved when you leave");
+        SettingsTabs(c);
         float y = 104;
         string group = "";
         for (int i = 0; i <= ResetRow; i++)
@@ -739,12 +813,12 @@ public sealed partial class MainMenu
             _hits.Add((r, i, 0));
             if (i == ResetRow)
             {
-                Ui.TextMid(c, new Vector2(184, r.Position.Y), 48, "Reset to defaults", 26, on ? Ui.Txt : Ui.Txt2, on ? Ui.Bold : null);
+                Ui.TextMid(c, new Vector2(LabelX(166, 184), r.Position.Y), 48, "Reset to defaults", 26, on ? Ui.Txt : Ui.Txt2, on ? Ui.Bold : null);
                 if (on) RingAt(c, new Vector2(1084, r.Position.Y + 24), Ring);
                 continue;
             }
             SettingDef d = Rows[i];
-            Ui.TextMid(c, new Vector2(184, r.Position.Y), 48, d.Label, 26, !enabled ? Ui.Off : on ? Ui.Txt : Ui.Txt2, on ? Ui.Bold : null);
+            Ui.TextMid(c, new Vector2(LabelX(166, 184), r.Position.Y), 48, d.Label, 26, !enabled ? Ui.Off : on ? Ui.Txt : Ui.Txt2, on ? Ui.Bold : null, 560);
             float my = r.Position.Y + 24;
             if (!enabled)
             {
@@ -770,13 +844,16 @@ public sealed partial class MainMenu
         {
             float x = 38 + Ui.Text(c, new Vector2(38, 664), "Hold ", 24, Ui.Txt2) + 4;
             x += Ui.Button(c, new Vector2(x, 664), "A", Kb, 28) + 6;
-            Ui.Text(c, new Vector2(x, 664), "to put every setting back. Controls per player are in select.", 24, Ui.Txt2);
+            Ui.Text(c, new Vector2(x, 664), "to put every setting back (both pages). Controls per player are in select.", 24, Ui.Txt2);
         }
         else Ui.Text(c, new Vector2(38, 664), Rows[_row].Help, 24, Ui.Txt2, null, 1204);
         Ui.Text(c, new Vector2(38, 704), "Coming later: " + string.Join(" · ", GameSettings.ComingLater), 22, Ui.Off, null, 1204);
-        HintBar(c, _row == ResetRow ? [("hold A", "Reset"), ("↑↓", "Move"), ("B", "Back")] : [("↑↓", "Move"), ("◀▶", "Change"), ("B", "Back")]);
+        HintBar(c, _row == ResetRow ? [("hold A", "Reset"), ("↑↓", "Move"), ("LB", ""), ("RB", "Page"), ("B", "Back")] : [("↑↓", "Move"), ("◀▶", "Change"), ("LB", ""), ("RB", "Page"), ("B", "Back")]);
         _hits.Add((new Rect2(900, 744, 342, 32), -2, 0));
     }
+
+    /// <summary>A row label's x: the design x, pushed right when the ▸ marker grows with the text size (§20.7.4).</summary>
+    private static float LabelX(float marker, float x) => MathF.Max(x, marker + Ui.Width("▸", 22, Ui.Bold) + 4);
 
     private static void Arrow(CanvasItem c, Vector2 m, int dir, Color col) =>
         c.DrawColoredPolygon([m + new Vector2(dir * 10, 0), m + new Vector2(-dir * 8, -11), m + new Vector2(-dir * 8, 11)], col);

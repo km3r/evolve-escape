@@ -14,6 +14,9 @@ public enum SettingKind { Choice, Percent }
 public sealed record SettingDef(string Key, string Group, string Label, SettingKind Kind, string[] Values, string[] Labels, string Default, string Help)
 {
     public int DefaultIndex => Math.Max(0, Array.IndexOf(Values, Default));
+
+    /// <summary>The Settings page it sits on (ui-ux §20.7.1: GENERAL or ACCESSIBILITY).</summary>
+    public string Page { get; init; } = GameSettings.General;
 }
 
 /// <summary>
@@ -25,7 +28,15 @@ public sealed record SettingDef(string Key, string Group, string Label, SettingK
 public sealed class GameSettings
 {
     public const string Fullscreen = "video.fullscreen", WindowSize = "video.windowSize", Master = "audio.master", Mute = "audio.mute",
-        Shake = "fx.shake", BuildStrip = "hud.buildStrip", BossHp = "hud.bossHpPercent";
+        Shake = "fx.shake", BuildStrip = "hud.buildStrip", BossHp = "hud.bossHpPercent",
+        FlashReduction = "fx.flashReduction", ReducedMotion = "fx.reducedMotion", TextScale = "ui.textScale";
+
+    /// <summary>The Settings pages in tab order (ui-ux §20.7.1).</summary>
+    public const string General = "GENERAL", Accessibility = "ACCESSIBILITY";
+    public static readonly string[] Pages = [General, Accessibility];
+
+    /// <summary>Text size steps in percent (Q-117: 100 / 115 / 130).</summary>
+    public static readonly string[] TextScales = ["100", "115", "130"];
 
     private static string[] Percents(int step) => Enumerable.Range(0, 100 / step + 1).Select(i => (i * step).ToString(CultureInfo.InvariantCulture)).ToArray();
     private static string[] PercentLabels(int step) => Percents(step).Select(v => v + "%").ToArray();
@@ -34,20 +45,26 @@ public sealed class GameSettings
     /// <summary>Window sizes offered when not fullscreen (the client offers only those that fit the screen).</summary>
     public static readonly string[] WindowSizes = ["1280x720", "1280x800", "1600x900", "1920x1080", "2560x1440"];
 
-    /// <summary>Every setting in page order (§18.5).</summary>
+    /// <summary>Every setting in page order (§18.5; the ACCESSIBILITY page §20.7.1: screen shake moved there).</summary>
     public static readonly IReadOnlyList<SettingDef> All =
     [
         new(Fullscreen, "DISPLAY", "Display mode", SettingKind.Choice, Bool, ["Windowed", "Fullscreen"], "true", "Fullscreen uses your screen's own resolution."),
         new(WindowSize, "DISPLAY", "Window size", SettingKind.Choice, WindowSizes, WindowSizes.Select(r => r.Replace("x", " × ")).ToArray(), "1280x800", "Size of the window when not fullscreen."),
         new(Master, "SOUND", "Master volume", SettingKind.Percent, Percents(10), PercentLabels(10), "100", "Everything you hear."),
         new(Mute, "SOUND", "Mute", SettingKind.Choice, Bool, ["Off", "On"], "false", "Silence all sound."),
-        new(Shake, "SCREEN & HUD", "Screen shake", SettingKind.Percent, Percents(10), PercentLabels(10), "100", "0% turns screen shake off."),
         new(BuildStrip, "SCREEN & HUD", "Build strip (in waves)", SettingKind.Choice, ["auto", "on", "off"], ["Auto", "On", "Off"], "auto", "Your weapons and implants under your corner panel. Auto: solo only."),
         new(BossHp, "SCREEN & HUD", "Boss HP %", SettingKind.Choice, Bool, ["Off", "On"], "false", "Show the boss's health as a number."),
+        new(Shake, "COMFORT", "Screen shake", SettingKind.Percent, Percents(10), PercentLabels(10), "100", "0% turns screen shake off.") { Page = Accessibility },
+        new(FlashReduction, "COMFORT", "Flash reduction", SettingKind.Choice, Bool, ["Off", "On"], "false", "Softens hit flashes, strobes and bright bursts.") { Page = Accessibility },
+        new(ReducedMotion, "COMFORT", "Reduced motion", SettingKind.Choice, Bool, ["Off", "On"], "false", "Removes decorative motion. Gameplay motion stays.") { Page = Accessibility },
+        new(TextScale, "TEXT", "Text size", SettingKind.Choice, TextScales, [.. TextScales.Select(v => v + "%")], "100", "Bigger text in menus, HUD and damage numbers.") { Page = Accessibility },
     ];
 
-    /// <summary>Settings the HUD can't honour yet: no rows, one "Coming later" line (§18.5, Q-106).</summary>
-    public static readonly string[] ComingLater = ["flash reduction", "reduced motion", "text size", "colorblind modes", "screen margin"];
+    /// <summary>The settings on one page, in order.</summary>
+    public static IReadOnlyList<SettingDef> OnPage(string page) => [.. All.Where(d => d.Page == page)];
+
+    /// <summary>Settings the HUD can't honour yet: no rows, one "Coming later" line (§18.5, Q-106; §20.7 built the rest).</summary>
+    public static readonly string[] ComingLater = ["colorblind modes", "screen margin"];
 
     private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
 
