@@ -49,4 +49,5 @@ Every build: `dotnet test` (sim), `evolve-runner validate`, `evolve-runner golde
 | ID | Area | Check | Automated? |
 |---|---|---|---|
 | BUG-0007 | Front end | with **physical** input: Enter/A on the title and PLAY (and PLAYTEST › a scenario), then select joins that device and moves its cursor; also pad + keyboard both pressed in the menu, and Results › Same team again | partial: self-test starts select with a stale router join; the real-key path is manual (scripted keys skip `GodotInput.Poll`) |
+| BUG-0011 | Weapons | Spore Pod cloud damage scales with tier; Hydra Gland and Cryo-Lattice work with Cryo Grenade | automated (Bug0011Tests) |
 | BUG-0008 | Select | launch countdown line is whole at 1P ("· A now · B cancels") and 4P | manual (screenshot) |

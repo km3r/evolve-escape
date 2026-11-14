@@ -2170,7 +2170,9 @@ public sealed partial class World
             _lobs.RemoveAt(i);
             if (l.Landing.CloudRadius > 0f)
             {
-                AddWeaponZone(l.Owner, l.Weapon, l.ToX, l.ToY, l.Landing.CloudRadius, l.Landing.CloudSeconds, l.Landing.CloudDamagePerTick, l.Landing.CloudCap, 0);
+                // The cloud scales with the weapon's tier like every other hit (BUG-0011: it used the T1 value at every tier).
+                AddWeaponZone(l.Owner, l.Weapon, l.ToX, l.ToY, l.Landing.CloudRadius, l.Landing.CloudSeconds,
+                              l.Landing.CloudDamagePerTick * TierDamage(l.Owner, l.Slot), l.Landing.CloudCap, l.Slot);
                 continue;
             }
             _weaponRunner.Begin(l.Owner, l.Slot, l.Weapon, 0f, l.Aimed, 0f, 0f);

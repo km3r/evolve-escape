@@ -12,6 +12,7 @@ Open bugs that playtesters should know about. Link each bug file in `bugs/`.
 | [BUG-0010](bugs/BUG-0010-no-disconnect-pause-overlay.md) | S3 | an unplugged controller pauses the run with only a small text line; plug it back in to continue |
 | — | — | +max HP stat cards add max HP but not current HP (M2 plan G04 still open; Riot Vest fixed, BUG-0004) |
 
+Fixed 2026-11-13: BUG-0011 (Spore Pod clouds ignored the weapon tier). Not reproduced: Hydra Gland / Cryo-Lattice with Cryo Grenade (both fire).
 Fixed 2026-11-13 (f01fce2): BUG-0007 (select ignored devices that pressed A / Enter in the menu), BUG-0008 (countdown cut off).
 
 Fixed 2026-11-06: BUG-0006 (second wind charge on a winning tick), BUG-0003 (nudge forced ready), BUG-0004 (Riot Vest current HP), BUG-0005 (console help).
