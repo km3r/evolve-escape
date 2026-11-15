@@ -83,7 +83,11 @@ public sealed partial class WorldView
             skel.AddChild(att);
             float s = size / (mt.SizeBy == "width" ? pieceW : pieceH) * entry.Scale * (_playerModelEntry[player]?.ImplantScale ?? 1f);
             var basis = new Basis(Vector3.Up, Mathf.DegToRad(entry.YawDegrees)).Scaled(new Vector3(s * side, s, s)); // mirrored pair
-            Vector3 centre = basis * (box.Position + box.Size * 0.5f); // the mesh origin is its bottom centre
+            // Bone-fitted pieces are centred on the anchor; crown pieces put their rim (the mesh bottom) on it, so parts
+            // standing up from a cap (Volt's prongs) don't push the cap down into the head.
+            Vector3 centre = basis * (mt.Fit == "crown"
+                ? box.Position + new Vector3(box.Size.X * 0.5f, 0f, box.Size.Z * 0.5f)
+                : box.Position + box.Size * 0.5f);
             var piece = new MeshInstance3D { Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.On };
             att.AddChild(piece);
             piece.Transform = skel.GetBoneGlobalRest(bone).AffineInverse() * new Transform3D(basis, at - centre);

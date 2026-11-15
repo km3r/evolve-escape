@@ -8,7 +8,7 @@ One file per review round: `YYYY-MM-DD-<batch>-r<n>.md` (e.g. `2026-11-14-b0-r1.
 | Round | Date | Batch | Assets | Decisions asked | Result | File |
 |---|---|---|---|---|---|---|
 | B0 r1 | 2026-11-14 | B0 style anchors | Baseline, Crawler, Security SMG | plan; Q-121, Q-122; concept picks; Q-073 A/B/C; Q-120 motion | Crawler, SMG accepted; Q-073 C; rig "invest now"; Baseline revise | [2026-11-14-b0-r1.md](2026-11-14-b0-r1.md) |
-| B1b r1–r2 | 2026-11-15 | B1b implants | Myo kit (4 pieces), Bulwark v3 | concepts; AI pieces; simplified; Bulwark fit | Myo kit (primitives) and Bulwark v3 accepted | [2026-11-15-b1b-r1.md](2026-11-15-b1b-r1.md) |
+| B1b r1–r2 | 2026-11-15 | B1b implants | Myo kit (4 pieces), Bulwark v3 | concepts; AI pieces; simplified; Bulwark fit | Myo kit (primitives) and Bulwark v3 accepted; r3: Cryo, Neural, Volt kits accepted (**B1b closed**, 16 pieces) | [2026-11-15-b1b-r1.md](2026-11-15-b1b-r1.md) |
 | B1a r1 | 2026-11-15 | B1a characters | Cryo Failure, Overclocked, Triage, Sightline | concept picks; lineup of 6; in game; Sightline lens | all 4 accepted; lens glint accent | [2026-11-15-b1a-r1.md](2026-11-15-b1a-r1.md) |
 | B0 r3 | 2026-11-15 | B0 r2 redo | Bulwark, Brute, Railgun | concept picks; before/after | Bulwark, Railgun accepted; Brute v3 (club over the shoulder, 2,000 tris) accepted; **B0 closed** | [2026-11-15-b0-r3.md](2026-11-15-b0-r3.md) |
 | B0 r2–r6 | 2026-11-14 | B0 style anchors | Baseline + the character rig | options; C vs B; clips; "glitchy" root causes; top coverage | Q-073 amended (characters = snapped texture); Baseline accepted after r6 | [2026-11-14-b0-r2.md](2026-11-14-b0-r2.md) |
@@ -42,7 +42,8 @@ From 2026-11-15 every run's `provenance.json` records `pipeline`: the git commit
 | chr_baseline | 757e014 (the code committed with it) | yes, at 757e014 |
 | enm_crawler, wpn_security-smg | B0 r1 working code before 757e014 (flat palette by k-means, sRGB re-encode) | no: only the committed `.glb` is authoritative |
 | chr_bulwark | v3 (B1b r2): mesh 20261115-043618, palette and rig re-run with the hue-weighted snap (the commit after b8e2fe9) | yes, at that commit |
-| imp_myo-* | built by `kit.py` from `art-src/implant/myo-kit.json` (no GPU) | yes, deterministic |
+| imp_myo-* | built by `kit.py` from `art-src/implant/myo-kit.json` (no GPU), before the segment-scaling change | the committed `.glb` is authoritative (a rebuild now gives fewer triangles, same look) |
+| imp_cryo-*, imp_neural-*, imp_volt-* | `kit.py` from `art-src/implant/strains-kit.json` | yes, deterministic |
 | wpn_railgun | f3eb821-era code (quantile calibration) | no: only the committed `.glb` is authoritative |
 | enm_brute | 23d9b4f | yes, at 23d9b4f |
 | chr_cryo-failure, chr_overclocked, chr_triage, chr_sightline | 50165f1 | yes, at 50165f1 |

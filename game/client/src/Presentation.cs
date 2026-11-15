@@ -53,8 +53,8 @@ public sealed record PresentationEntry
 /// <summary>
 /// An implant piece's mount. <c>bone</c> = shared-biped bone name; with <c>mirror</c> the piece is a pair on the
 /// <c>.L</c> and <c>.R</c> bones; <c>next</c> + <c>along</c> slide the anchor toward another bone (thigh → shin, 0–1);
-/// <c>fit</c> = "crown" (centred on the head mesh's crown, <c>size</c> × its width, top at <c>offset[1]</c> × size below
-/// the crown) or "bone"; otherwise <c>size</c> and <c>offset</c> are fractions of the character's height (offset x points
+/// <c>fit</c> = "crown" (centred on the head mesh's crown, <c>size</c> × its width, the piece's rim <c>offset[1]</c> × size
+/// below the top of the head) or "bone"; otherwise <c>size</c> and <c>offset</c> are fractions of the character's height (offset x points
 /// outward on mirrored pieces); <c>sizeBy</c> = "width" or "height"; <c>depth</c> "back" measures offset z from the back.
 /// </summary>
 public sealed record MountDef

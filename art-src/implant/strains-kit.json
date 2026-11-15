@@ -1,0 +1,448 @@
+{
+  "_doc": "Cryo, Neural and Volt strain kits (M6 B1b r3), built from primitives by tools/assetgen/blender/kit.py like the accepted Myo kit. Each strain has its own shape language so it reads without colour (style guide section 11): Cryo = coolant tanks and glass tubes, Neural = lens nodes and wiring, Volt = coils and prongs. One small accent per piece in the strain colour (cryo ice, neural white-cyan, shock yellow). -Y is the front.",
+  "cryo-head": {
+    "parts": [
+      {
+        "shape": "dome",
+        "radius": 0.12,
+        "squash": 0.85,
+        "colour": "steel-light"
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.03,
+        "length": 0.06,
+        "axis": "y",
+        "at": [
+          0,
+          0.02,
+          0.1
+        ],
+        "colour": "cryo"
+      }
+    ]
+  },
+  "cryo-torso": {
+    "parts": [
+      {
+        "shape": "capsule",
+        "radius": 0.065,
+        "length": 0.17,
+        "axis": "z",
+        "at": [
+          -0.075,
+          0,
+          0.15
+        ],
+        "colour": "steel-light"
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.065,
+        "length": 0.17,
+        "axis": "z",
+        "at": [
+          0.075,
+          0,
+          0.15
+        ],
+        "colour": "steel-light"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.24,
+          0.06,
+          0.05
+        ],
+        "bevel": 0.015,
+        "at": [
+          0,
+          0,
+          0.15
+        ],
+        "colour": "cryo"
+      }
+    ]
+  },
+  "cryo-arms": {
+    "parts": [
+      {
+        "shape": "capsule",
+        "radius": 0.06,
+        "length": 0.08,
+        "axis": "x",
+        "at": [
+          0,
+          0,
+          0.06
+        ],
+        "colour": "steel-light"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.062,
+        "thickness": 0.012,
+        "height": 0.03,
+        "at": [
+          0,
+          0,
+          0.06
+        ],
+        "rotate": [
+          0,
+          90,
+          0
+        ],
+        "colour": "cryo"
+      }
+    ]
+  },
+  "cryo-legs": {
+    "parts": [
+      {
+        "shape": "capsule",
+        "radius": 0.065,
+        "length": 0.08,
+        "axis": "z",
+        "at": [
+          0,
+          0,
+          0.11
+        ],
+        "colour": "steel-light"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.068,
+        "thickness": 0.014,
+        "height": 0.03,
+        "at": [
+          0,
+          0,
+          0.11
+        ],
+        "colour": "cryo"
+      }
+    ]
+  },
+  "neural-head": {
+    "parts": [
+      {
+        "shape": "dome",
+        "radius": 0.12,
+        "squash": 0.75,
+        "colour": "pale"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.04,
+        "squash": 1.0,
+        "at": [
+          0.05,
+          -0.04,
+          0.07
+        ],
+        "colour": "neural"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.03,
+        "squash": 1.0,
+        "at": [
+          -0.05,
+          0.02,
+          0.075
+        ],
+        "colour": "neural"
+      }
+    ]
+  },
+  "neural-torso": {
+    "parts": [
+      {
+        "shape": "box",
+        "size": [
+          0.22,
+          0.08,
+          0.2
+        ],
+        "bevel": 0.035,
+        "at": [
+          0,
+          0,
+          0.1
+        ],
+        "colour": "pale"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.035,
+        "at": [
+          -0.06,
+          -0.04,
+          0.16
+        ],
+        "colour": "neural"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.035,
+        "at": [
+          0.06,
+          -0.04,
+          0.16
+        ],
+        "colour": "neural"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.035,
+        "at": [
+          0,
+          -0.04,
+          0.06
+        ],
+        "colour": "neural"
+      }
+    ]
+  },
+  "neural-arms": {
+    "parts": [
+      {
+        "shape": "ring",
+        "radius": 0.07,
+        "thickness": 0.02,
+        "height": 0.05,
+        "at": [
+          0,
+          0,
+          0.05
+        ],
+        "colour": "pale"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.035,
+        "at": [
+          0,
+          -0.07,
+          0.05
+        ],
+        "colour": "neural"
+      }
+    ]
+  },
+  "neural-legs": {
+    "parts": [
+      {
+        "shape": "ring",
+        "radius": 0.07,
+        "thickness": 0.02,
+        "height": 0.06,
+        "at": [
+          0,
+          0,
+          0.1
+        ],
+        "colour": "pale"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.035,
+        "at": [
+          0,
+          -0.07,
+          0.1
+        ],
+        "colour": "neural"
+      }
+    ]
+  },
+  "volt-head": {
+    "parts": [
+      {
+        "shape": "dome",
+        "radius": 0.12,
+        "squash": 0.75,
+        "colour": "grey-dark"
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.018,
+        "length": 0.07,
+        "axis": "z",
+        "at": [
+          -0.045,
+          0.01,
+          0.11
+        ],
+        "colour": "grey-mid"
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.018,
+        "length": 0.07,
+        "axis": "z",
+        "at": [
+          0.045,
+          0.01,
+          0.11
+        ],
+        "colour": "grey-mid"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.028,
+        "at": [
+          -0.045,
+          0.01,
+          0.16
+        ],
+        "colour": "shock"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.028,
+        "at": [
+          0.045,
+          0.01,
+          0.16
+        ],
+        "colour": "shock"
+      }
+    ]
+  },
+  "volt-torso": {
+    "parts": [
+      {
+        "shape": "capsule",
+        "radius": 0.06,
+        "length": 0.14,
+        "axis": "z",
+        "at": [
+          -0.07,
+          0,
+          0.13
+        ],
+        "colour": "grey-dark"
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.06,
+        "length": 0.14,
+        "axis": "z",
+        "at": [
+          0.07,
+          0,
+          0.13
+        ],
+        "colour": "grey-dark"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.063,
+        "thickness": 0.012,
+        "height": 0.03,
+        "at": [
+          -0.07,
+          0,
+          0.17
+        ],
+        "colour": "shock"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.063,
+        "thickness": 0.012,
+        "height": 0.03,
+        "at": [
+          0.07,
+          0,
+          0.17
+        ],
+        "colour": "shock"
+      }
+    ]
+  },
+  "volt-arms": {
+    "parts": [
+      {
+        "shape": "ring",
+        "radius": 0.07,
+        "thickness": 0.025,
+        "height": 0.03,
+        "at": [
+          0,
+          0,
+          0.02
+        ],
+        "colour": "grey-dark"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.07,
+        "thickness": 0.025,
+        "height": 0.03,
+        "at": [
+          0,
+          0,
+          0.06
+        ],
+        "colour": "shock"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.07,
+        "thickness": 0.025,
+        "height": 0.03,
+        "at": [
+          0,
+          0,
+          0.1
+        ],
+        "colour": "grey-dark"
+      }
+    ]
+  },
+  "volt-legs": {
+    "parts": [
+      {
+        "shape": "ring",
+        "radius": 0.072,
+        "thickness": 0.022,
+        "height": 0.03,
+        "at": [
+          0,
+          0,
+          0.07
+        ],
+        "colour": "grey-dark"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.072,
+        "thickness": 0.022,
+        "height": 0.03,
+        "at": [
+          0,
+          0,
+          0.11
+        ],
+        "colour": "shock"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.072,
+        "thickness": 0.022,
+        "height": 0.03,
+        "at": [
+          0,
+          0,
+          0.15
+        ],
+        "colour": "grey-dark"
+      }
+    ]
+  }
+}

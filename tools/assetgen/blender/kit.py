@@ -57,7 +57,8 @@ def build(part):
     shape, at = part["shape"], part.get("at", [0, 0, 0])
     if shape == "dome":
         r = part["radius"]
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=r, location=(0, 0, 0))
+        seg = max(10, min(24, round(24 * r / 0.12)))  # small domes (lens nodes, prong tips) need fewer segments
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=max(6, seg // 2), radius=r, location=(0, 0, 0))
         o = bpy.context.object
         cut = part.get("cut", 0.0) * r  # keep everything above z = -cut
         for v in o.data.vertices:
@@ -74,14 +75,15 @@ def build(part):
             m.segments = 3
             bpy.ops.object.modifier_apply(modifier=m.name)
     elif shape == "ring":
-        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=part["radius"], depth=part["height"], location=(0, 0, 0))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=part["radius"], depth=part["height"], location=(0, 0, 0))
         o = bpy.context.object
         m = o.modifiers.new("shell", "SOLIDIFY")
         m.thickness = part["thickness"]
         bpy.ops.object.modifier_apply(modifier=m.name)
     elif shape == "capsule":
         r, length = part["radius"], part["length"]
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=r, location=(0, 0, 0))
+        seg = max(10, min(20, round(20 * r / 0.07)))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=max(6, seg // 2), radius=r, location=(0, 0, 0))
         o = bpy.context.object
         for v in o.data.vertices:
             v.co.z += math.copysign(length / 2, v.co.z)
