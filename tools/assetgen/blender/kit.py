@@ -13,6 +13,8 @@ shapes (sizes in metres; the client resizes the piece to the character, so only 
   cylinder radius, length, axis, bevel, at
   cone     radius, radius2, length, axis, at  (axis "x": radius at the +x end, radius2 at the -x end = the muzzle)
   ring/cylinder/cone take "axis"; every shape takes "rotate" [x, y, z] degrees
+  dome/ring/cylinder/cone take "segments": fewer sides = flat faceted walls (M6 B3, user: "flatten some of the walls so
+  the curve doesn't use the whole budget"); default scales with the size
 Output: <out_dir>/<prefix>_<name>.glb (prefix: the spec's "_prefix", default "imp"), origin at the bottom centre.
 """
 
@@ -60,8 +62,8 @@ def build(part):
     shape, at = part["shape"], part.get("at", [0, 0, 0])
     if shape == "dome":
         r = part["radius"]
-        seg = max(10, min(24, round(24 * r / 0.12)))  # small domes (lens nodes, prong tips) need fewer segments
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=max(6, seg // 2), radius=r, location=(0, 0, 0))
+        seg = part.get("segments") or max(10, min(24, round(24 * r / 0.12)))  # small domes (lens nodes) need fewer
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=max(4, seg // 2), radius=r, location=(0, 0, 0))
         o = bpy.context.object
         cut = part.get("cut", 0.0) * r  # keep everything above z = -cut
         for v in o.data.vertices:
@@ -78,7 +80,7 @@ def build(part):
             m.segments = 3
             bpy.ops.object.modifier_apply(modifier=m.name)
     elif shape == "ring":
-        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=part["radius"], depth=part["height"], location=(0, 0, 0))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=part.get("segments", 20), radius=part["radius"], depth=part["height"], location=(0, 0, 0))
         o = bpy.context.object
         m = o.modifiers.new("shell", "SOLIDIFY")
         m.thickness = part["thickness"]
@@ -97,7 +99,7 @@ def build(part):
             o.rotation_euler = (math.radians(90), 0, 0)
     elif shape in ("cylinder", "cone"):
         r = part["radius"]
-        seg = max(8, min(20, round(20 * r / 0.07)))
+        seg = part.get("segments") or max(8, min(20, round(20 * r / 0.07)))
         if shape == "cylinder":
             bpy.ops.mesh.primitive_cylinder_add(vertices=seg, radius=r, depth=part["length"], location=(0, 0, 0))
         else:  # cone: radius at the -axis end, radius2 at the +axis end

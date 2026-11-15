@@ -88,6 +88,15 @@
     ]
   },
 
+  "machine-rebuild": {
+    "about": "M6 B3: hard-surface enemies (Sentry, Sniper Drone) from an existing raw Pixal3D mesh (brief.source_mesh) without the GPU: finer voxel remesh, light smoothing so barrels and lenses survive, planar dissolve so flat walls cost little, smooth-by-angle shading that keeps creases.",
+    "steps": [
+      { "use": "mesh.load", "path": "{brief.source_mesh}" },
+      { "use": "mesh.decimate", "triangles": "{class.triangles}", "shading": "smooth", "relax": 1, "post_relax": 0, "remesh": 0.01, "unblock": 4, "planar": 4 },
+      { "use": "mesh.palette", "mode": "flat", "concept": "{brief.source_image}" }
+    ]
+  },
+
   "creature-recolour": {
     "about": "M6 B3: re-run only the flat palette on an existing creature mesh (brief.source_mesh: an earlier run's decimated GLB) without the GPU, for colour fixes (brief.swatches, palette rules).",
     "steps": [

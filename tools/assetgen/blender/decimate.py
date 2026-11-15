@@ -1,6 +1,6 @@
 """Blender headless: import a GLB, decimate to a triangle budget, export GLB.
 
-blender --background --factory-startup --python decimate.py -- in.glb out.glb <triangles> <report.json> [shading] [relax] [post_relax] [normal_smooth] [srgb_fix] [remesh] [skin]
+blender --background --factory-startup --python decimate.py -- in.glb out.glb <triangles> <report.json> [shading] [relax] [post_relax] [normal_smooth] [srgb_fix] [remesh] [skin] [unblock] [planar]
 
 shading: "flat" (faceted, the default), "smooth" (smooth by angle, keeps creases: hard-surface) or "soft" (everything
 smooth: organic shapes; M6 B0 user note "too jagged and rough"). relax: Laplacian smoothing iterations before the
@@ -16,6 +16,10 @@ skin (N voxels, 0 = off): solid fill before the remesh: the surface is voxelised
 outside is flood-filled and everything else becomes solid, so a hollow paper-thin shell remeshes as one solid body
 (M6 B3: the Bloater's sac is a hollow double wall open at the top; a plain remesh made a one-voxel wall that the decimate
 shattered into a lattice). Closing also webs over concave gaps narrower than N voxels, so it is per-brief opt-in.
+unblock: smoothing passes that iron out the solid fill's voxel terraces (default 20; hard-surface machines use fewer so
+barrels and lenses survive). planar (degrees, 0 = off): before the collapse decimate, merge near-flat areas into a few
+big faces, so flat walls cost almost nothing and the budget goes to the curves and details (M6 B3, user on the Sentry:
+"flatten some of the walls so the curve doesn't use the whole budget").
 
 Keeps the generated texture (UVs survive a collapse decimate). Turns Pixal3D's -Z-forward output to +Z-forward.
 Origin goes to the feet (min Z, centred XY),
@@ -36,6 +40,8 @@ normal_smooth = int(argv[7]) if len(argv) > 7 else 0
 srgb_fix = (argv[8] == "1") if len(argv) > 8 else False
 remesh = float(argv[9]) if len(argv) > 9 else 0.0
 skin = int(argv[10]) if len(argv) > 10 else 0
+unblock = int(argv[11]) if len(argv) > 11 else 20
+planar = float(argv[12]) if len(argv) > 12 else 0.0
 if shading not in ("flat", "smooth", "soft"):
     raise SystemExit(f"shading must be flat, smooth or soft, not {shading}")
 
@@ -201,10 +207,10 @@ if remesh > 0:
     obj.data.remesh_voxel_size = remesh * max(obj.dimensions)
     obj.data.use_remesh_fix_poles = True
     bpy.ops.object.voxel_remesh()
-    if skin:
+    if skin and unblock > 0:
         # The solid fill's block faces leave voxel terraces the remesh keeps; iron them out.
         sm = obj.modifiers.new("unblock", "LAPLACIANSMOOTH")
-        sm.iterations = 20
+        sm.iterations = unblock
         sm.lambda_factor = 0.5
         sm.use_volume_preserve = True
         bpy.ops.object.modifier_apply(modifier=sm.name)
@@ -215,6 +221,17 @@ if relax > 0:
     sm.lambda_factor = 0.2  # was 0.5: Laplacian smoothing shrinks thin parts (M6 B0 r2: the Brute's club vanished)
     sm.use_volume_preserve = True
     bpy.ops.object.modifier_apply(modifier=sm.name)
+if planar > 0:
+    import math
+    pm = obj.modifiers.new("planar", "DECIMATE")
+    pm.decimate_type = "DISSOLVE"
+    pm.angle_limit = math.radians(planar)
+    bpy.ops.object.modifier_apply(modifier=pm.name)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.quads_convert_to_tris(quad_method="BEAUTY", ngon_method="BEAUTY")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    before = tris(obj)
 if before > target:
     mod = obj.modifiers.new("decimate", "DECIMATE")
     mod.decimate_type = "COLLAPSE"
@@ -309,5 +326,5 @@ if normal_smooth > 0:
     obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True)
 with open(report, "w") as f:
-    json.dump({"welded_vertices": [welded_from, welded_to], "stray_islands_faces": strays, "srgb_fixed": srgb_fixed, "triangles_before": before, "triangles_after": after, "shading": shading, "relax": relax, "post_relax": post_relax, "normal_smooth": normal_smooth, "remesh": remesh, "skin_solid_voxels": skin_removed,
+    json.dump({"welded_vertices": [welded_from, welded_to], "stray_islands_faces": strays, "srgb_fixed": srgb_fixed, "triangles_before": before, "triangles_after": after, "shading": shading, "relax": relax, "post_relax": post_relax, "normal_smooth": normal_smooth, "remesh": remesh, "skin_solid_voxels": skin_removed, "unblock": unblock, "planar": planar,
                "height_m": round(max(zs) - mz, 4)}, f)

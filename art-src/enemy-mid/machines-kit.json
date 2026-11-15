@@ -1,0 +1,46 @@
+{
+  "_doc": "M6 B3 (user: 'Let's try with both ai and primitives'): the Sentry and Sniper Drone built from primitives by tools/assetgen/blender/kit.py, following the user's picked v2 concepts (sentry s7411, sniper-drone s7511); chosen over the AI versions (user: 'Primitives look good for both'). Blender frame: z up, the front (barrel) along -Y, metres at game size (presentation scale = 0.4 / the sim radius). Faceted domes and discs (low 'segments') keep the walls flat so the budget goes to the barrel, lens and base (user: 'flatten some of the walls so the curve doesn't use the whole budget'). Enemy value band; the lens is the hostile accent.",
+  "_prefix": "enm",
+
+  "sentry": { "parts": [
+    { "shape": "cylinder", "radius": 0.7, "length": 0.12, "segments": 12, "bevel": 0.02, "at": [0, 0, 0.06], "colour": "grey-dark" },
+    { "shape": "cylinder", "radius": 0.6, "length": 0.08, "segments": 12, "at": [0, 0, 0.16], "colour": "grey-mid" },
+    { "shape": "dome", "radius": 0.5, "squash": 0.85, "segments": 10, "at": [0, 0, 0.2], "colour": "grey-mid" },
+    { "shape": "cylinder", "radius": 0.13, "length": 0.05, "segments": 10, "at": [0, 0, 0.62], "colour": "grey-dark" },
+    { "shape": "ring", "radius": 0.5, "thickness": 0.045, "height": 0.07, "segments": 10, "at": [0, 0, 0.25], "colour": "grey-dark" },
+    { "shape": "box", "size": [0.09, 0.34, 0.22], "bevel": 0.02, "at": [0.47, 0.02, 0.33], "colour": "grey-dark" },
+    { "shape": "box", "size": [0.09, 0.34, 0.22], "bevel": 0.02, "at": [-0.47, 0.02, 0.33], "colour": "grey-dark" },
+    { "shape": "box", "size": [0.32, 0.1, 0.12], "bevel": 0.02, "at": [0, 0.44, 0.33], "colour": "grey-dark" },
+    { "shape": "box", "size": [0.1, 0.12, 0.06], "at": [0.62, 0, 0.15], "colour": "grey-mid" },
+    { "shape": "box", "size": [0.1, 0.12, 0.06], "at": [-0.62, 0, 0.15], "colour": "grey-mid" },
+    { "shape": "box", "size": [0.12, 0.1, 0.06], "at": [0, 0.62, 0.15], "colour": "grey-mid" },
+    { "shape": "box", "size": [0.12, 0.1, 0.06], "at": [0.44, -0.44, 0.15], "rotate": [0, 0, 45], "colour": "grey-mid" },
+    { "shape": "box", "size": [0.12, 0.1, 0.06], "at": [-0.44, -0.44, 0.15], "rotate": [0, 0, -45], "colour": "grey-mid" },
+    { "shape": "cylinder", "radius": 0.19, "length": 0.14, "segments": 10, "axis": "y", "at": [0, -0.42, 0.38], "colour": "grey-dark" },
+    { "shape": "cylinder", "radius": 0.13, "length": 0.34, "segments": 10, "axis": "y", "at": [0, -0.62, 0.38], "colour": "grey-mid" },
+    { "shape": "cylinder", "radius": 0.16, "length": 0.07, "segments": 10, "axis": "y", "at": [0, -0.8, 0.38], "colour": "grey-dark" },
+    { "shape": "dome", "radius": 0.11, "squash": 0.5, "segments": 10, "rotate": [90, 0, 0], "at": [0, -0.835, 0.38], "colour": "hostile" }
+  ] },
+
+  "sniper-drone": { "parts": [
+    { "shape": "dome", "radius": 0.28, "squash": 0.7, "segments": 12, "at": [0, 0, 0.12], "colour": "grey-mid" },
+    { "shape": "dome", "radius": 0.28, "squash": 0.4, "segments": 12, "rotate": [180, 0, 0], "at": [0, 0, 0.12], "colour": "grey-dark" },
+    { "shape": "cylinder", "radius": 0.13, "length": 0.04, "segments": 10, "at": [0, 0, 0.32], "colour": "grey-dark" },
+    { "shape": "cylinder", "radius": 0.16, "length": 0.05, "segments": 12, "at": [0.38, 0.26, 0.18], "colour": "grey-dark" },
+    { "shape": "cylinder", "radius": 0.16, "length": 0.05, "segments": 12, "at": [-0.38, 0.26, 0.18], "colour": "grey-dark" },
+    { "shape": "cylinder", "radius": 0.16, "length": 0.05, "segments": 12, "at": [0.38, -0.22, 0.18], "colour": "grey-dark" },
+    { "shape": "cylinder", "radius": 0.16, "length": 0.05, "segments": 12, "at": [-0.38, -0.22, 0.18], "colour": "grey-dark" },
+    { "shape": "box", "size": [0.36, 0.06, 0.04], "rotate": [0, 0, 34], "at": [0.2, 0.13, 0.17], "colour": "grey-dark" },
+    { "shape": "box", "size": [0.36, 0.06, 0.04], "rotate": [0, 0, -34], "at": [-0.2, 0.13, 0.17], "colour": "grey-dark" },
+    { "shape": "box", "size": [0.36, 0.06, 0.04], "rotate": [0, 0, -30], "at": [0.2, -0.11, 0.17], "colour": "grey-dark" },
+    { "shape": "box", "size": [0.36, 0.06, 0.04], "rotate": [0, 0, 30], "at": [-0.2, -0.11, 0.17], "colour": "grey-dark" },
+    { "shape": "cylinder", "radius": 0.05, "length": 0.03, "segments": 8, "at": [0.38, 0.26, 0.22], "colour": "grey-mid" },
+    { "shape": "cylinder", "radius": 0.05, "length": 0.03, "segments": 8, "at": [-0.38, 0.26, 0.22], "colour": "grey-mid" },
+    { "shape": "cylinder", "radius": 0.05, "length": 0.03, "segments": 8, "at": [0.38, -0.22, 0.22], "colour": "grey-mid" },
+    { "shape": "cylinder", "radius": 0.05, "length": 0.03, "segments": 8, "at": [-0.38, -0.22, 0.22], "colour": "grey-mid" },
+    { "shape": "cylinder", "radius": 0.095, "length": 0.1, "segments": 10, "axis": "y", "at": [0, -0.29, 0.12], "colour": "grey-dark" },
+    { "shape": "cylinder", "radius": 0.065, "length": 0.42, "segments": 10, "axis": "y", "at": [0, -0.54, 0.12], "colour": "grey-mid" },
+    { "shape": "cylinder", "radius": 0.085, "length": 0.07, "segments": 10, "axis": "y", "at": [0, -0.78, 0.12], "colour": "grey-dark" },
+    { "shape": "dome", "radius": 0.065, "squash": 0.5, "segments": 10, "rotate": [90, 0, 0], "at": [0, -0.815, 0.12], "colour": "hostile" }
+  ] }
+}

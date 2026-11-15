@@ -94,7 +94,8 @@ def decimate(job, s: dict, inputs: list[Path]) -> list[Path]:
         cmd = [str(blender), "--background", "--factory-startup", "--python", str(script), "--",
                str(src), str(dest), str(target), str(report), shading, str(relax), str(post_relax), str(normal_smooth),
                "1" if s.get("srgb_fix") else "0", str(float(s.get("remesh", 0))),
-               str(int(job.brief.get("skin", 0)))]  # a brief's "skin" (voxels): hollow shells become one solid body
+               str(int(job.brief.get("skin", 0))),  # a brief's "skin" (voxels): hollow shells become one solid body
+               str(int(s.get("unblock", 20))), str(float(s.get("planar", 0)))]
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
         if res.returncode != 0 or not dest.exists():
             raise RuntimeError(f"Blender decimate failed ({res.returncode}):\n{res.stdout[-3000:]}\n{res.stderr[-3000:]}")
