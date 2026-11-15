@@ -95,4 +95,5 @@ Plan for M6 items 1–5 (`docs/plan/milestones.md`). Principles: small batches, 
 - **2026-11-15 (main session): B1a closed** (all 6 characters modelled, rigged and accepted; lineup in `reviews/2026-11-15-b1a-r1.md`). Next: Q-123 (select portraits) and **B1b implants** (Myo first); then B2 weapons, B3 enemies, B4 kit, B5 VFX.
 - **2026-11-15 (main session): B1b direction set.** Implants are **built from 2–3 primitives** (`blender/kit.py`, one JSON spec per strain), with the AI concepts only as design reference (user: "drastically simplify them so it is less noisy"). Bulwark redone (v3) to fit the cast so kit pieces sit right. Q-123 decided: live 3D model in character select. Next: Cryo, Neural, Volt kits (no GPU), then the 3D select portraits, then B2.
 - **2026-11-15 (main session): B1b closed** (16 implant pieces, primitives, mount rules as data). Next: the live 3D character-select models (Q-123), then **B2** weapons + Evolved.
+- **2026-11-15 (main session): B2 closed** (13 base + 6 Evolved weapons, all primitives; held weapons sit in the hands with an aim pose). Q-123 implemented. Next: **B3** enemies + elites + bosses, then B4 arena kit, then B5 VFX.
 
