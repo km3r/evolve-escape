@@ -1,0 +1,7 @@
+{
+  "id": "enemy/shield-projector",
+  "model": "res://art/enemies/enm_shield-projector.glb",
+  "scale": 1.6,
+  "yOffset": 0,
+  "notes": "M6 B3 r1 accepted 2026-11-15: brief v1, concept seed 7603 (user pick 3), mesh run 20261115-132515, 1,200 tris (enemy-mid), flat pal_master v2 in the enemy value band, hostile-red emitter."
+}

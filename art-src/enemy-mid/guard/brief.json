@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "recipe": "creature-3d-from-image",
+  "look": "Stylized 3D game creature model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
+  "subject": "lab security guard: a stocky upright armoured humanoid in chunky riot armour, a big rounded riot helmet with one glowing red horizontal visor slit, broad rounded shoulder pads, holding a short chunky rifle forward with both hands",
+  "motif": "lab security, dark slate blue-grey armour, charcoal rifle and boots, the glowing red visor slit is the only bright accent",
+  "pose": "standing with the rifle held forward, three-quarter front view from above at about 40 degrees, showing the top and the back",
+  "negative": "face, skin, text, logos, shading, shadows",
+  "variants": 4,
+  "seed": 7301,
+  "_history": "v1 (M6 B3, 2026-11-15): AI pipeline like the accepted Brute v3 (user: 'Ai pipeline, continue on b3'); unlit vinyl-toy concept, high three-quarter view, flat pal_master colours in the enemy value band, hostile-red accent. Visual notes from docs/design/content/enemies/guard.md. r1 colour fix: swatches limited to steel, steel-mid, grey-dark (the body drifted to plain grey). r1 colour fix 2: swatches steel-mid (dark shadow flecks all over the armour; one armour colour, the outline and toon bands carry the form). r2 (user: 'Lunger bloater and guard are too jagged and noisy'): rebuilt from the same Pixal3D mesh with the new voxel remesh cleanup, enemy-mid budget 2,000.",
+  "source_image": "art-src/enemy-mid/guard/gen/20261115-104850/final/guard_s7304_cut.png",
+  "source_mesh": "art-src/enemy-mid/guard/gen/20261115-131112/03_mesh.pixal3d/guard_cut.glb",
+  "swatches": [
+    "steel-mid"
+  ]
+}

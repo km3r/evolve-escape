@@ -1,6 +1,6 @@
 """Blender headless: import a GLB, decimate to a triangle budget, export GLB.
 
-blender --background --factory-startup --python decimate.py -- in.glb out.glb <triangles> <report.json> [shading] [relax] [post_relax] [normal_smooth] [srgb_fix]
+blender --background --factory-startup --python decimate.py -- in.glb out.glb <triangles> <report.json> [shading] [relax] [post_relax] [normal_smooth] [srgb_fix] [remesh] [skin]
 
 shading: "flat" (faceted, the default), "smooth" (smooth by angle, keeps creases: hard-surface) or "soft" (everything
 smooth: organic shapes; M6 B0 user note "too jagged and rough"). relax: Laplacian smoothing iterations before the
@@ -8,6 +8,14 @@ decimate (0 = none); it irons out the lumpy surface Pixal3D gives organic shapes
 the decimate, for the saw-tooth edges a collapse decimate leaves on rounded forms. normal_smooth: shade with normals
 taken from a copy smoothed this many times (custom normals), so the toon ramp's hard light/shadow step follows the big
 forms instead of every lump of the AI surface (M6 B0 r5: the "glitchy" blotches on the Baseline's suit).
+remesh: voxel size as a fraction of the model's largest dimension (0 = off). The surface is rebuilt as one closed
+voxel shell before the relax and decimate, which drops Pixal3D's torn folds, holes and inner flaps (M6 B3, user: the
+Lunger, Bloater and Guard were "too jagged and noisy"); the UVs and material come back afterwards by nearest-surface
+transfer from the original, so the texture colours (and the palette step) still work.
+skin (N voxels, 0 = off): solid fill before the remesh: the surface is voxelised, gaps up to N voxels are closed, the
+outside is flood-filled and everything else becomes solid, so a hollow paper-thin shell remeshes as one solid body
+(M6 B3: the Bloater's sac is a hollow double wall open at the top; a plain remesh made a one-voxel wall that the decimate
+shattered into a lattice). Closing also webs over concave gaps narrower than N voxels, so it is per-brief opt-in.
 
 Keeps the generated texture (UVs survive a collapse decimate). Turns Pixal3D's -Z-forward output to +Z-forward.
 Origin goes to the feet (min Z, centred XY),
@@ -26,6 +34,8 @@ relax = int(argv[5]) if len(argv) > 5 else 0
 post_relax = int(argv[6]) if len(argv) > 6 else 0
 normal_smooth = int(argv[7]) if len(argv) > 7 else 0
 srgb_fix = (argv[8] == "1") if len(argv) > 8 else False
+remesh = float(argv[9]) if len(argv) > 9 else 0.0
+skin = int(argv[10]) if len(argv) > 10 else 0
 if shading not in ("flat", "smooth", "soft"):
     raise SystemExit(f"shading must be flat, smooth or soft, not {shading}")
 
@@ -103,6 +113,102 @@ def tris(o):
 
 
 before = tris(obj)
+source = None
+skin_removed = 0
+if remesh > 0:
+    source = obj.copy()
+    source.data = obj.data.copy()
+    bpy.context.scene.collection.objects.link(source)
+    # The voxel rebuild needs a closed, outward-facing surface: an inconsistent face winding or an open crack turns
+    # into holes (M6 B3: the Bloater came out as a lattice). Close small holes and point every face outward first.
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    if skin:
+        # Solid fill: voxelise the surface, close gaps up to `skin` voxels wide (dilate), flood-fill the outside from
+        # the grid border, call everything else solid, shrink back (erode), and rebuild the mesh as the solid's
+        # block faces; the voxel remesh and relax below then smooth the blocks into one closed skin.
+        import numpy as np
+        vox = remesh * max(obj.dimensions)
+        bm.verts.ensure_lookup_table()
+        co = np.array([list(v.co) for v in bm.verts])
+        lo = co.min(0) - (skin + 3) * vox
+        dims = np.ceil((co.max(0) + (skin + 3) * vox - lo) / vox).astype(int) + 1
+        surf = np.zeros(dims, bool)
+        for f in bm.faces:
+            vs = [np.array(list(v.co)) for v in f.verts]
+            for i in range(1, len(vs) - 1):
+                a_, b_, c_ = vs[0], vs[i], vs[i + 1]
+                k = int(max(np.linalg.norm(b_ - a_), np.linalg.norm(c_ - a_), np.linalg.norm(c_ - b_)) / (0.4 * vox)) + 1
+                u, w = np.meshgrid(np.arange(k + 1), np.arange(k + 1))
+                m = (u + w) <= k
+                u, w = u[m] / k, w[m] / k
+                pts = a_ + np.outer(u, b_ - a_) + np.outer(w, c_ - a_)
+                idx = np.floor((pts - lo) / vox).astype(int)
+                surf[idx[:, 0], idx[:, 1], idx[:, 2]] = True
+
+        def grow(mask, n):
+            for _ in range(n):
+                g = mask.copy()
+                g[1:] |= mask[:-1]; g[:-1] |= mask[1:]
+                g[:, 1:] |= mask[:, :-1]; g[:, :-1] |= mask[:, 1:]
+                g[:, :, 1:] |= mask[:, :, :-1]; g[:, :, :-1] |= mask[:, :, 1:]
+                mask = g
+            return mask
+        wall = grow(surf, skin)
+        out = np.zeros(dims, bool)
+        out[0, :, :] = out[-1, :, :] = out[:, 0, :] = out[:, -1, :] = out[:, :, 0] = out[:, :, -1] = True
+        out &= ~wall
+        while True:
+            nxt = grow(out, 1) & ~wall
+            if nxt.sum() == out.sum():
+                break
+            out = nxt
+        solid = ~grow(out, skin)  # erode the solid back by the closing distance
+        bm.clear()
+        vmap = {}
+
+        def vert(i, j, k):
+            key_ = (i, j, k)
+            if key_ not in vmap:
+                vmap[key_] = bm.verts.new((lo[0] + i * vox, lo[1] + j * vox, lo[2] + k * vox))
+            return vmap[key_]
+        pad = np.pad(solid, 1)
+        for ax in range(3):
+            for sgn in (1, -1):
+                nb = np.roll(pad, -sgn, axis=ax)[1:-1, 1:-1, 1:-1]
+                for i, j, k in np.argwhere(solid & ~nb):
+                    c0 = [i, j, k]
+                    c0[ax] += 1 if sgn > 0 else 0
+                    o1, o2 = [(ax + 1) % 3, (ax + 2) % 3]
+                    quad = []
+                    for d1, d2 in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                        q = list(c0)
+                        q[o1] += d1
+                        q[o2] += d2
+                        quad.append(vert(*q))
+                    if sgn < 0:
+                        quad.reverse()
+                    try:
+                        bm.faces.new(quad)
+                    except ValueError:
+                        pass
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        skin_removed = int(solid.sum())
+    bmesh.ops.holes_fill(bm, edges=bm.edges, sides=0 if skin else 64)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.remesh_voxel_size = remesh * max(obj.dimensions)
+    obj.data.use_remesh_fix_poles = True
+    bpy.ops.object.voxel_remesh()
+    if skin:
+        # The solid fill's block faces leave voxel terraces the remesh keeps; iron them out.
+        sm = obj.modifiers.new("unblock", "LAPLACIANSMOOTH")
+        sm.iterations = 20
+        sm.lambda_factor = 0.5
+        sm.use_volume_preserve = True
+        bpy.ops.object.modifier_apply(modifier=sm.name)
+    before = tris(obj)
 if relax > 0:
     sm = obj.modifiers.new("relax", "LAPLACIANSMOOTH")
     sm.iterations = relax
@@ -122,6 +228,19 @@ if post_relax > 0:
     sm.use_volume_preserve = True
     bpy.ops.object.modifier_apply(modifier=sm.name)
 after = tris(obj)
+if source is not None:
+    # Texture coordinates and material back from the original surface (the remesh has neither).
+    obj.data.materials.clear()
+    for m in source.data.materials:
+        obj.data.materials.append(m)
+    obj.data.uv_layers.new(name=source.data.uv_layers.active.name)
+    dt = obj.modifiers.new("uvs", "DATA_TRANSFER")
+    dt.object = source
+    dt.use_loop_data = True
+    dt.data_types_loops = {"UV"}
+    dt.loop_mapping = "POLYINTERP_NEAREST"
+    bpy.ops.object.modifier_apply(modifier=dt.name)
+    bpy.data.objects.remove(source, do_unlink=True)
 
 # Pixal3D faces glTF -Z (verified 2026-11-04 by rendering both sides); turn it 180 degrees about up so every
 # output is +Z-forward, as pipeline.md section 4 requires.
@@ -190,5 +309,5 @@ if normal_smooth > 0:
     obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True)
 with open(report, "w") as f:
-    json.dump({"welded_vertices": [welded_from, welded_to], "stray_islands_faces": strays, "srgb_fixed": srgb_fixed, "triangles_before": before, "triangles_after": after, "shading": shading, "relax": relax, "post_relax": post_relax, "normal_smooth": normal_smooth,
+    json.dump({"welded_vertices": [welded_from, welded_to], "stray_islands_faces": strays, "srgb_fixed": srgb_fixed, "triangles_before": before, "triangles_after": after, "shading": shading, "relax": relax, "post_relax": post_relax, "normal_smooth": normal_smooth, "remesh": remesh, "skin_solid_voxels": skin_removed,
                "height_m": round(max(zs) - mz, 4)}, f)

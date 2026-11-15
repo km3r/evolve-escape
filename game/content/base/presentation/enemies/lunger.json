@@ -1,0 +1,8 @@
+{
+  "id": "enemy/lunger",
+  "model": "res://art/enemies/enm_lunger.glb",
+  "scale": 1.4,
+  "yOffset": 0,
+  "yawDegrees": -40,
+  "notes": "M6 B3 r2 accepted 2026-11-15: brief v1, concept seed 7101 (user pick 1), mesh run 20261115-135541, 2,000 tris (enemy-mid), voxel-remesh cleanup (recipe creature-rebuild from the same Pixal3D mesh), flat pal_master v2 in the enemy value band, hostile-red eye bar raised off the surface (brief glow_raise 0.03)."
+}

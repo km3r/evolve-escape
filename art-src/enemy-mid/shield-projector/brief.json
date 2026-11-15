@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "recipe": "creature-3d-from-image",
+  "look": "Stylized 3D game robot model, chunky designer vinyl toy, matte plastic, simple geometric forms",
+  "subject": "lab shield projector robot: a tall thin walking pylon robot on three thin spindly legs, a tall narrow body column, a wide shallow round dish on top tilted upward, a glowing red emitter orb in the centre of the dish",
+  "motif": "lab machine, dark gunmetal grey legs and body, pale grey dish, the glowing red emitter orb is the only bright accent",
+  "pose": "standing, three-quarter front view from above at about 40 degrees, showing the top and the back",
+  "negative": "person, human, text, shading, shadows",
+  "variants": 4,
+  "seed": 7601,
+  "_history": "v1 (M6 B3, 2026-11-15): AI pipeline like the accepted Brute v3 (user: 'Ai pipeline, continue on b3'); unlit vinyl-toy concept, high three-quarter view, flat pal_master colours in the enemy value band, hostile-red accent. Visual notes from docs/design/content/enemies/shield-projector.md.",
+  "source_image": "art-src/enemy-mid/shield-projector/gen/20261115-105020/final/shield-projector_s7603_cut.png",
+  "source_mesh": "art-src/enemy-mid/shield-projector/gen/20261115-132043/04_mesh.decimate/enm_shield-projector.glb"
+}

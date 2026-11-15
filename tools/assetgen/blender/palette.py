@@ -1,6 +1,6 @@
 """Blender headless: snap a textured GLB to the master palette (docs/art/m6-art-plan.md section 3a, Q-073).
 
-blender --background --factory-startup --python palette.py -- in.glb out.glb <palette.json> <class> <mode> <report.json> [min_island] [max_colours]
+blender --background --factory-startup --python palette.py -- in.glb out.glb <palette.json> <class> <mode> <report.json> [min_island] [max_colours] [concept|-] [swatch,ids|-] [glow_raise]
 
 mode "texture" (Q-073 option B): every texel of the generated texture is snapped to its nearest palette colour; UVs stay.
 mode "flat"    (option C): each face takes the nearest palette colour of its average texture colour; colour islands
@@ -25,6 +25,8 @@ src, dst, pal_path, cls, mode, report = argv[:6]
 min_island = float(argv[6]) if len(argv) > 6 else 0.02
 max_colours = int(argv[7]) if len(argv) > 7 else 5
 concept = argv[8] if len(argv) > 8 and argv[8] != "-" else None
+only = set(argv[9].split(",")) if len(argv) > 9 and argv[9] != "-" else None
+glow_raise = float(argv[10]) if len(argv) > 10 else 0.0
 EMISSIVE_DE = 14.0
 if mode not in ("texture", "flat"):
     raise SystemExit(f"mode must be texture or flat, not {mode}")
@@ -33,6 +35,14 @@ pal = json.load(open(pal_path))
 sw_px, cols = pal["swatch_px"], pal["columns"]
 swatches = [s for s in pal["swatches"]]
 allowed = [i for i, s in enumerate(swatches) if not s.get("use") or cls in s["use"]]
+# Enemy classes (those the hostile swatch is for) glow only hostile red: style guide section 5 reserves it for enemy
+# accents, and element colours mean player effects (M6 B3: the Lunger's red-orange eye stripe snapped to thermal).
+if any(s["id"] == "hostile" and cls in s.get("use", []) for s in swatches):
+    allowed = [i for i in allowed if not swatches[i].get("emissive") or swatches[i]["id"] == "hostile"]
+# A brief's "swatches" list limits the body colours for that asset (M6 B3: the Lunger's dark violet sits just under the
+# enemy value band and drifted to grey); glow swatches still follow the rules above.
+if only:
+    allowed = [i for i in allowed if swatches[i]["id"] in only or swatches[i].get("emissive")]
 
 
 def hex_rgb(h):
@@ -277,6 +287,16 @@ else:
                 if ra != rb:
                     par[rb] = ra
         min_area = 0.01 * areas.sum()
+        # Concept materials that will glow (eyes, visors, lenses): their regions are small by nature, so they are never
+        # folded away as specks (M6 B3: the Guard's visor slit merged into its helmet).
+        mat_lab = srgb_to_lab(mat_rgb)
+        glow_mat = np.zeros(len(mat_rgb), bool)
+        for e in em_idx:
+            de = np.linalg.norm(mat_lab - pal_lab[e], axis=-1)
+            glow_mat |= (de < match_de[e]) & (np.hypot(mat_lab[:, 1], mat_lab[:, 2]) >= 0.6 * np.hypot(*pal_lab[e, 1:]))
+
+        def glow_region(mean):
+            return glow_mat[np.argmin((((mean * wl)[None] - mat_cen) ** 2).sum(-1))]
         for _ in range(20):  # fold small regions into their closest neighbouring region
             reg = np.array([root(i) for i in range(len(par))])
             r_area = Counter()
@@ -292,7 +312,7 @@ else:
                     nb[reg[b_]].add(reg[a_])
             changed = 0
             for r in sorted(r_area, key=lambda r: r_area[r]):
-                if r_area[r] >= min_area or not nb[r] or root(r) != r:
+                if r_area[r] >= min_area or not nb[r] or root(r) != r or glow_region(r_mean[r]):
                     continue
                 tgt = min(nb[r], key=lambda q: np.linalg.norm(r_mean[root(q)] - r_mean[r]))
                 par[r] = root(tgt)
@@ -383,6 +403,39 @@ else:
         if not changed:
             break
 
+    # Even out colour edges (M6 B3, user: "too jagged and noisy"; the Bloater's blister had a spiky outline): a face
+    # whose neighbours mostly share another colour takes it, which shaves spikes and fills notches along every colour
+    # border. Small glowing islands (eyes, lamps; < 40 faces) are left exactly as they are.
+    protect = np.zeros(len(face_sw), bool)
+    seen = np.zeros(len(face_sw), bool)
+    for f0 in range(len(face_sw)):
+        if seen[f0] or not emissive[face_sw[f0]]:
+            continue
+        comp, stack = [], [f0]
+        seen[f0] = True
+        while stack:
+            f = stack.pop()
+            comp.append(f)
+            for n in nbrs[f]:
+                if not seen[n] and face_sw[n] == face_sw[f0]:
+                    seen[n] = True
+                    stack.append(n)
+        if len(comp) < 40:
+            protect[comp] = True
+    for _ in range(4):
+        new = face_sw.copy()
+        for f in range(len(face_sw)):
+            if protect[f]:
+                continue
+            others = Counter(face_sw[n] for n in nbrs[f] if face_sw[n] != face_sw[f] and not protect[n])
+            if others:
+                top, cnt = others.most_common(1)[0]
+                if cnt * 2 > len(nbrs[f]) or (cnt >= 2 and len(nbrs[f]) <= 3):
+                    new[f] = top
+        if np.array_equal(new, face_sw):
+            break
+        face_sw = new
+
     # pal_master.png: one swatch per cell, rows of `columns`; v runs bottom-up in Blender.
     rows = -(-len(swatches) // cols)
     PW, PH = cols * sw_px, rows * sw_px
@@ -422,6 +475,104 @@ else:
     me.materials.append(make_mat("pal_master_glow", True))
     for p in me.polygons:
         p.material_index = 1 if emissive[face_sw[p.index]] else 0
+    if glow_raise > 0:
+        # Glow raised off the surface (M6 B3, user: the Lunger's "eye bar protrude out a bit rather than just be a
+        # surface texture"): the glowing faces are extruded outward along their normals by glow_raise x the model's
+        # size, and the new side walls glow too, so an eye bar or visor reads as a raised part with its own outline.
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.faces.ensure_lookup_table()
+        region = [f for f in bm.faces if f.material_index == 1]
+        if region:
+            dist = glow_raise * max(obj.dimensions)
+            uvl = bm.loops.layers.uv.active
+            glow_uv = region[0].loops[0][uvl].uv.copy()
+            # Clean band: the glow faces follow the mesh's triangles, so their outline is ragged. Fit a slab to them
+            # (its normal is the direction they spread least in), cut the mesh along the slab's two faces near the
+            # glow, and make every face inside the slab and near the old glow the new band: straight, even edges.
+            pts = np.array([list(f.calc_center_median()) for f in region])
+            wts = np.array([f.calc_area() for f in region])
+            c = (pts * wts[:, None]).sum(0) / wts.sum()
+            cov = ((pts - c).T * wts) @ (pts - c) / wts.sum()
+            evals, evecs = np.linalg.eigh(cov)
+            n = evecs[:, 0]
+            # Which way the glow faces (area-weighted mean normal): band faces must face within ~60 degrees of it, so
+            # the band stays on the front of the head and doesn't run onto side parts such as ears (M6 B3, user:
+            # "Lunger eye protrusion shouldn't be on ears").
+            facing = sum((f.normal * f.calc_area() for f in region), region[0].normal * 0)
+            facing = facing.normalized() if facing.length > 0 else None
+            half = max(float(np.percentile(np.abs((pts - c) @ n), 85)), 0.004 * max(obj.dimensions))
+            lo, hi = pts.min(0), pts.max(0)
+            pad = 0.25 * (hi - lo) + 2 * half
+            near = [f for f in bm.faces if np.all(np.abs(np.array(list(f.calc_center_median())) - (lo + hi) / 2) <= (hi - lo) / 2 + pad)]
+            from mathutils import Vector
+            for sgn in (1, -1):
+                geom = list({e for f in near if f.is_valid for e in f.edges} | {v for f in near if f.is_valid for v in f.verts} | {f for f in near if f.is_valid})
+                bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector(c + sgn * half * n), plane_no=Vector(n))
+                near = [f for f in bm.faces if np.all(np.abs(np.array(list(f.calc_center_median())) - (lo + hi) / 2) <= (hi - lo) / 2 + pad)]
+            from mathutils.kdtree import KDTree
+            kd = KDTree(len(pts))
+            for i, q in enumerate(pts):
+                kd.insert(Vector(q), i)
+            kd.balance()
+            reach = 2.5 * half + 0.03 * max(obj.dimensions)
+            band = set()
+            for f in near:
+                m = np.array(list(f.calc_center_median()))
+                if abs((m - c) @ n) <= half and kd.find(Vector(m))[2] <= reach and (facing is None or f.normal.dot(facing) >= 0.5):
+                    band.add(f)
+            # Keep the band's main piece(s): stray bits cut off from it (a speck on an ear) go back to the body.
+            comps, left_ = [], set(band)
+            while left_:
+                stack = [left_.pop()]
+                comp = set(stack)
+                while stack:
+                    f = stack.pop()
+                    for e in f.edges:
+                        for g in e.link_faces:
+                            if g in left_:
+                                left_.discard(g)
+                                comp.add(g)
+                                stack.append(g)
+                comps.append(comp)
+            big = max(sum(f.calc_area() for f in comp) for comp in comps)
+            band = set().union(*[comp for comp in comps if sum(f.calc_area() for f in comp) >= 0.25 * big])
+            # Old glow faces outside the band take a neighbouring body colour.
+            for _ in range(10):
+                left = [f for f in bm.faces if f.material_index == 1 and f not in band]
+                if not left:
+                    break
+                for f in left:
+                    body = [g for e in f.edges for g in e.link_faces if g.material_index == 0 and g not in band]
+                    if body:
+                        f.material_index = 0
+                        for lp in f.loops:
+                            lp[uvl].uv = body[0].loops[0][uvl].uv
+            for f in band:
+                f.material_index = 1
+                for lp in f.loops:
+                    lp[uvl].uv = glow_uv
+            region = list(band)
+            key = lambda co: (round(co.x, 6), round(co.y, 6), round(co.z, 6))
+            normals = {}  # outward direction per band vertex, keyed by position (extrusion makes new verts there)
+            for f in region:
+                for v in f.verts:
+                    normals[key(v.co)] = normals.get(key(v.co), f.normal * 0) + f.normal
+            res = bmesh.ops.extrude_face_region(bm, geom=region)
+            for v in [g for g in res["geom"] if isinstance(g, bmesh.types.BMVert)]:
+                nv = normals.get(key(v.co))
+                if nv is not None and nv.length > 0:
+                    v.co += nv.normalized() * dist
+                for f in v.link_faces:
+                    f.material_index = 1
+                    for lp in f.loops:
+                        lp[uvl].uv = glow_uv
+            bmesh.ops.triangulate(bm, faces=bm.faces)
+            bm.to_mesh(me)
+            stats["glow_raise_m"] = round(dist, 4)
+            stats["glow_band_faces"] = len(region)
+        bm.free()
     used = Counter(int(i) for i in face_sw)
     stats["swatches"] = {swatches[i]["id"]: round(c / len(face_sw), 4) for i, c in used.most_common()}
     stats["min_island_faces"] = limit

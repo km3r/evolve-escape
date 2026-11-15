@@ -9,6 +9,7 @@ One file per review round: `YYYY-MM-DD-<batch>-r<n>.md` (e.g. `2026-11-14-b0-r1.
 |---|---|---|---|---|---|---|
 | B0 r1 | 2026-11-14 | B0 style anchors | Baseline, Crawler, Security SMG | plan; Q-121, Q-122; concept picks; Q-073 A/B/C; Q-120 motion | Crawler, SMG accepted; Q-073 C; rig "invest now"; Baseline revise | [2026-11-14-b0-r1.md](2026-11-14-b0-r1.md) |
 | B2 r1 | 2026-11-15 | B2 weapons | 13 base weapons (primitives) + aim pose | approach; in game held/orbit; held fix | all 13 accepted; r2: 6 Evolved accepted (**B2 closed**) | [2026-11-15-b2-r1.md](2026-11-15-b2-r1.md) |
+| B3 r1 | 2026-11-15 | B3 mid enemies | 6 mid enemies, AI pipeline (enemy-mid class) | concepts; meshes; remesh rebuild; Lunger eye bar | Lunger, Guard, Shield Projector accepted; Bloater open; Sentry, Sniper Drone v2 concepts picked | [2026-11-15-b3-r1.md](2026-11-15-b3-r1.md) |
 | Q-123 | 2026-11-15 | select portraits | live 3D models in select and the Lab | decided "Live 3D model"; implemented (`Ui/Portraits.cs`): idle clip, slow sway, locked = dark silhouette; screenshot `img/q123/` | shown with this round's report | — |
 | B1b r1–r2 | 2026-11-15 | B1b implants | Myo kit (4 pieces), Bulwark v3 | concepts; AI pieces; simplified; Bulwark fit | Myo kit (primitives) and Bulwark v3 accepted; r3: Cryo, Neural, Volt kits accepted (**B1b closed**, 16 pieces) | [2026-11-15-b1b-r1.md](2026-11-15-b1b-r1.md) |
 | B1a r1 | 2026-11-15 | B1a characters | Cryo Failure, Overclocked, Triage, Sightline | concept picks; lineup of 6; in game; Sightline lens | all 4 accepted; lens glint accent | [2026-11-15-b1a-r1.md](2026-11-15-b1a-r1.md) |
@@ -49,6 +50,8 @@ From 2026-11-15 every run's `provenance.json` records `pipeline`: the git commit
 | wpn_railgun | f3eb821-era code (quantile calibration) | no: only the committed `.glb` is authoritative |
 | enm_brute | 23d9b4f | yes, at 23d9b4f |
 | chr_cryo-failure, chr_overclocked, chr_triage, chr_sightline | 50165f1 | yes, at 50165f1 |
+| enm_lunger, enm_guard | the B3 r1 commit (remesh, glow band, edge smoothing) | yes, at that commit (`creature-rebuild` from the raw Pixal3D runs on disk) |
+| enm_shield-projector | mid-B3 code before the remesh and edge smoothing | no: only the committed `.glb` is authoritative |
 
 Rule from here on: a committed asset is authoritative; re-running a newer pipeline on it is a new version that needs its own review.
 

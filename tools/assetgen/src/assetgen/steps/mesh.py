@@ -56,13 +56,27 @@ def _placeholder_glb(dest: Path) -> None:
     dest.write_bytes(struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body)
 
 
+@step("mesh.load")
+def load(job, s: dict, inputs: list[Path]) -> list[Path]:
+    """CPU: start from an existing mesh (a GLB under the repo, e.g. an earlier run's decimated mesh), so later CPU steps
+    (palette, rig) can be re-run without the GPU (M6 B3: colour fixes on accepted meshes)."""
+    src = job.resolve(s["path"])
+    dest = job.step_dir / src.name
+    shutil.copy2(src, dest)
+    job.record(step="mesh.load", source=str(src), file=dest.name)
+    return [dest]
+
+
 @step("mesh.decimate")
 def decimate(job, s: dict, inputs: list[Path]) -> list[Path]:
     """Blender headless: optional relax, collapse-decimate to the class triangle budget, keep the generated texture,
-    flat or smooth shading (settings `shading`, `relax`), export GLB.
+    flat or smooth shading (settings `shading`, `relax`, `post_relax`, `normal_smooth`, `remesh`: voxel rebuild first,
+    as a fraction of the model's size), export GLB.
     The final files get the pipeline.md naming: <prefix>_<name>[_<variant>].glb."""
     blender = Path(job.cfg["blender"])
     target = int(s.get("triangles", job.cls.get("triangles", 5000)))
+    if job.brief.get("glow_raise"):
+        target = int(target * 0.8)  # the palette step's raised glow band (cut + extruded walls) needs ~20% of the budget
     shading = str(s.get("shading", "flat"))
     relax = int(s.get("relax", 0))
     post_relax = int(s.get("post_relax", 0))
@@ -79,7 +93,8 @@ def decimate(job, s: dict, inputs: list[Path]) -> list[Path]:
             raise FileNotFoundError(f"Blender not found at {blender} (set 'blender' in config.local.json)")
         cmd = [str(blender), "--background", "--factory-startup", "--python", str(script), "--",
                str(src), str(dest), str(target), str(report), shading, str(relax), str(post_relax), str(normal_smooth),
-               "1" if s.get("srgb_fix") else "0"]
+               "1" if s.get("srgb_fix") else "0", str(float(s.get("remesh", 0))),
+               str(int(job.brief.get("skin", 0)))]  # a brief's "skin" (voxels): hollow shells become one solid body
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
         if res.returncode != 0 or not dest.exists():
             raise RuntimeError(f"Blender decimate failed ({res.returncode}):\n{res.stdout[-3000:]}\n{res.stderr[-3000:]}")
@@ -111,7 +126,8 @@ classes their swatch allows."""
         cmd = [str(blender), "--background", "--factory-startup", "--python", str(script), "--", str(src), str(dest),
                str(pal), job.brief["class"], mode, str(report), str(s.get("min_island", 0.02)),
                str(job.brief.get("materials", s.get("max_colours", 5))),  # a brief's "materials" wins (Bulwark: 5)
-               concept]
+               concept, ",".join(job.brief.get("swatches", [])) or "-",  # a brief's "swatches" limit the colours
+               str(float(job.brief.get("glow_raise", 0)))]  # and "glow_raise" lifts glowing parts off the surface
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
         if res.returncode != 0 or not dest.exists():
             raise RuntimeError(f"Blender palette failed ({res.returncode}):\n{res.stdout[-3000:]}\n{res.stderr[-3000:]}")

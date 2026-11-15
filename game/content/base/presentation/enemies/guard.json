@@ -1,0 +1,28 @@
+{
+  "id": "enemy/guard",
+  "model": "res://art/enemies/enm_guard.glb",
+  "scale": 1.7,
+  "yOffset": 0,
+  "yawDegrees": -15,
+  "accents": [
+    [
+      -0.055,
+      0.66,
+      0.112,
+      0.045
+    ],
+    [
+      0.0,
+      0.66,
+      0.127,
+      0.05
+    ],
+    [
+      0.055,
+      0.66,
+      0.112,
+      0.045
+    ]
+  ],
+  "notes": "M6 B3 r2 accepted 2026-11-15: brief v1, concept seed 7304 (user pick 4), mesh run 20261115-135346, 2,000 tris (enemy-mid), voxel-remesh cleanup (recipe creature-rebuild from the same Pixal3D mesh), flat pal_master v2 in the enemy value band, one armour colour (steel-mid); Pixal3D didn't paint the visor slit, so it is three hostile accents here."
+}
