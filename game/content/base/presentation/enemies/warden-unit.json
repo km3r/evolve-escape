@@ -1,0 +1,7 @@
+{
+  "id": "enemy/warden-unit",
+  "model": "res://art/bosses/bos_warden-unit.glb",
+  "scale": 0.25,
+  "yOffset": 0,
+  "notes": "M6 B3 boss r1 accepted 2026-11-15 (user: 'Accept them all'): built from primitives by tools/assetgen/blender/kit.py (spec art-src/boss/bosses-kit.json); 2548 tris, flat pal_master colours, riot-control mech: ram arm (+x), shock-baton arm (-x), hostile visor slit and alarm lamp, ochre hazard bands. Built at game size: scale = 0.4 / the sim radius. Static for now (no rig yet)."
+}

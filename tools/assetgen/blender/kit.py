@@ -13,7 +13,12 @@ shapes (sizes in metres; the client resizes the piece to the character, so only 
   cylinder radius, length, axis, bevel, at
   cone     radius, radius2, length, axis, at  (axis "x": radius at the +x end, radius2 at the -x end = the muzzle)
   ring/cylinder/cone take "axis"; every shape takes "rotate" [x, y, z] degrees
-  dome/ring/capsule/cylinder/cone take "segments": fewer sides = flat faceted walls (M6 B3, user: "flatten some of the walls so
+  shell    radius, thickness, az [from, to] degrees (around z, 0 = +x), polar [from, to] degrees (from the top): a thick
+           slice of a dome, e.g. an iris petal (M6 B3 Lockdown Core)
+  "pivot" [x, y, z]: "rotate" turns the part about this point of its own frame instead of its origin (a petal's hinge);
+  "offset" [x, y, z]: moves the part within its own frame before "rotate" (a lamp on a petal turns with the petal);
+  "spin" degrees: a last turn about the z axis through the origin, before "at" (place copies around a centre)
+  dome/ring/capsule/cylinder/cone/shell take "segments": fewer sides = flat faceted walls (M6 B3, user: "flatten some of the walls so
   the curve doesn't use the whole budget"); default scales with the size
 Output: <out_dir>/<prefix>_<name>.glb (prefix: the spec's "_prefix", default "imp"), origin at the bottom centre.
 """
@@ -110,11 +115,61 @@ def build(part):
             m.width = part["bevel"]
             m.segments = 2
             bpy.ops.object.modifier_apply(modifier=m.name)
+    elif shape == "shell":
+        import bmesh
+        r, t = part["radius"], part["thickness"]
+        a0, a1 = [math.radians(v) for v in part.get("az", [0, 90])]
+        p0, p1 = [math.radians(v) for v in part.get("polar", [0, 90])]
+        nu = part.get("segments") or 12
+        nv = max(3, round(nu * (p1 - p0) / max(1e-3, a1 - a0)))
+        bm = bmesh.new()
+
+        def pt(i, j, rad):
+            a, p = a0 + (a1 - a0) * i / nu, p0 + (p1 - p0) * j / nv
+            return (rad * math.sin(p) * math.cos(a), rad * math.sin(p) * math.sin(a), rad * math.cos(p))
+        outer = [[bm.verts.new(pt(i, j, r)) for j in range(nv + 1)] for i in range(nu + 1)]
+        inner = [[bm.verts.new(pt(i, j, r - t)) for j in range(nv + 1)] for i in range(nu + 1)]
+        for i in range(nu):
+            for j in range(nv):
+                bm.faces.new((outer[i][j], outer[i + 1][j], outer[i + 1][j + 1], outer[i][j + 1]))
+                bm.faces.new((inner[i][j + 1], inner[i + 1][j + 1], inner[i + 1][j], inner[i][j]))
+        for i in range(nu):  # top and bottom edges
+            bm.faces.new((outer[i][0], inner[i][0], inner[i + 1][0], outer[i + 1][0]))
+            bm.faces.new((outer[i + 1][nv], inner[i + 1][nv], inner[i][nv], outer[i][nv]))
+        for j in range(nv):  # side edges
+            bm.faces.new((outer[0][j + 1], inner[0][j + 1], inner[0][j], outer[0][j]))
+            bm.faces.new((outer[nu][j], inner[nu][j], inner[nu][j + 1], outer[nu][j + 1]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new("shell")
+        bm.to_mesh(me)
+        bm.free()
+        o = bpy.data.objects.new("shell", me)
+        bpy.context.scene.collection.objects.link(o)
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
     else:
         raise SystemExit(f"unknown shape {shape}")
     if shape in ("cylinder", "cone", "ring") and part.get("axis"):
         o.rotation_euler = {"x": (0, math.radians(-90), 0), "y": (math.radians(90), 0, 0), "z": (0, 0, 0)}[part["axis"]]
+    if part.get("offset"):
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        ox, oy, oz = part["offset"]
+        for v in o.data.vertices:
+            v.co.x += ox; v.co.y += oy; v.co.z += oz
+    pivot = part.get("pivot")
+    if pivot:  # turn about the pivot: move it to the origin first, back after the rotation
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        for v in o.data.vertices:
+            v.co.x -= pivot[0]; v.co.y -= pivot[1]; v.co.z -= pivot[2]
     o.rotation_euler = [a + math.radians(d) for a, d in zip(o.rotation_euler, part.get("rotate", [0, 0, 0]))]
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    if pivot:
+        for v in o.data.vertices:
+            v.co.x += pivot[0]; v.co.y += pivot[1]; v.co.z += pivot[2]
+    if part.get("spin"):
+        o.rotation_euler = (0, 0, math.radians(part["spin"]))
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     o.location = at
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     return finish(o, part)

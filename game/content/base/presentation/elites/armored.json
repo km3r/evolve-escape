@@ -1,0 +1,5 @@
+{
+  "id": "elite-trait/armored",
+  "overlay": "plates",
+  "notes": "M6 B3: the elite overlay style (shaders/elite_overlay.gdshader, style guide §8); colour from the trait's data."
+}

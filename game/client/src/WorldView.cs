@@ -748,7 +748,36 @@ public sealed partial class WorldView
         _modelFrozenOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(0.82f, 0.95f, 1f, 0.6f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
         _modelHostileRim ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/hostile_rim.gdshader") };
         _modelHitOverlay.AlbedoColor = new Color(1f, 1f, 1f, A11y.FlashReduction ? 0.25f : 0.7f);
-        m.MaterialOverlay = HitFlash(e.Id, e.SinceHit) > 0f ? _modelHitOverlay : e.FrozenTicks > 0 ? _modelFrozenOverlay : _modelHostileRim;
+        Material rim = e.Elite >= 0 && EliteOverlay(e.Elite) is ShaderMaterial elite ? elite : _modelHostileRim;
+        if (rim != _modelHostileRim) m.SetInstanceShaderParameter("urgency", e.MaxHp > 0f ? 1f - Math.Clamp(e.Hp / e.MaxHp, 0f, 1f) : 0f);
+        m.MaterialOverlay = HitFlash(e.Id, e.SinceHit) > 0f ? _modelHitOverlay : e.FrozenTicks > 0 ? _modelFrozenOverlay : rim;
+    }
+
+    private readonly Dictionary<int, ShaderMaterial?> _eliteOverlays = [];
+
+    /// <summary>
+    /// The overlay for an elite trait (style guide §8: elites differ by a shader overlay only): the style from the
+    /// trait's presentation entry (<see cref="PresentationEntry.Overlay"/>), the colour from the trait's data; null
+    /// (plain hostile rim) when the trait has no style.
+    /// </summary>
+    private ShaderMaterial? EliteOverlay(int trait)
+    {
+        if (_eliteOverlays.TryGetValue(trait, out ShaderMaterial? cached)) return cached;
+        ShaderMaterial? mat = null;
+        if (trait < _content.EliteTraits.Count && Presentation.Entry(_content.EliteTraits[trait].Id)?.Overlay is string style)
+        {
+            int code = style switch { "plates" => 1, "streaks" => 2, "pulse" => 3, _ => 0 };
+            if (code == 0) Presentation.Warnings.Add($"{_content.EliteTraits[trait].Id}: unknown elite overlay '{style}'; using the plain rim");
+            else
+            {
+                mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/elite_overlay.gdshader") };
+                mat.SetShaderParameter("style", code);
+                mat.SetShaderParameter("trait_color", new Color(_content.EliteTraits[trait].Color));
+                mat.SetShaderParameter("accent_color", HostileColor);
+            }
+        }
+        _eliteOverlays[trait] = mat;
+        return mat;
     }
 
     private StandardMaterial3D? _modelHitOverlay, _modelFrozenOverlay;
@@ -867,14 +896,41 @@ public sealed partial class WorldView
     private readonly List<MeshInstance3D> _eliteRings = [];
     private StandardMaterial3D? _eliteRingMat;
 
-    /// <summary>A hostile ground ring under every elite (style guide §8; greybox: a flat red torus).</summary>
+    private ArrayMesh? _notchedRing;
+
+    /// <summary>A flat ring (radius 1 = outer) broken by <paramref name="notches"/> evenly spaced gaps, each
+    /// <paramref name="gap"/> of its sector: the elite's "notched hostile ground ring" (style guide §8).</summary>
+    private static ArrayMesh NotchedRing(float inner, float outer, int notches, float gap)
+    {
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        const int steps = 8;
+        float sector = Mathf.Tau / notches;
+        for (int k = 0; k < notches; k++)
+        {
+            float a0 = k * sector + sector * gap * 0.5f, a1 = (k + 1) * sector - sector * gap * 0.5f;
+            for (int j = 0; j < steps; j++)
+            {
+                float t0 = Mathf.Lerp(a0, a1, j / (float)steps), t1 = Mathf.Lerp(a0, a1, (j + 1) / (float)steps);
+                Vector3 i0 = new(inner * Mathf.Cos(t0), 0f, inner * Mathf.Sin(t0)), o0 = new(outer * Mathf.Cos(t0), 0f, outer * Mathf.Sin(t0));
+                Vector3 i1 = new(inner * Mathf.Cos(t1), 0f, inner * Mathf.Sin(t1)), o1 = new(outer * Mathf.Cos(t1), 0f, outer * Mathf.Sin(t1));
+                st.SetNormal(Vector3.Up);
+                st.AddVertex(i0); st.AddVertex(o0); st.AddVertex(o1);
+                st.AddVertex(i0); st.AddVertex(o1); st.AddVertex(i1);
+            }
+        }
+        return st.Commit();
+    }
+
+    /// <summary>A notched hostile ground ring under every elite (style guide §8).</summary>
     private void RenderEliteRings(World w, float a)
     {
         ReadOnlySpan<EnemyState> enemies = w.Enemies;
         int n = 0;
         foreach (EnemyState e in enemies) if (e.Elite >= 0) n++;
-        _eliteRingMat ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 0.18f, 0.33f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
-        Pool(_eliteRings, n, () => new TorusMesh { InnerRadius = 0.85f, OuterRadius = 1f, Rings = 16, RingSegments = 4 });
+        _eliteRingMat ??= new StandardMaterial3D { AlbedoColor = HostileColor, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+        _notchedRing ??= NotchedRing(0.8f, 1f, 6, 0.18f);
+        Pool(_eliteRings, n, () => _notchedRing);
         int i = 0;
         foreach (EnemyState e in enemies)
         {

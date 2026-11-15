@@ -46,6 +46,11 @@ public sealed record PresentationEntry
     /// <summary>The model's own correction: yaw, then uniform scale.</summary>
     public Basis Fix => new Basis(Vector3.Up, Mathf.DegToRad(YawDegrees)).Scaled(new Vector3(Scale, Scale, Scale));
     public string? Notes { get; init; }
+    /// <summary>
+    /// Elite traits (<c>presentation/elites/*.json</c>, id = the trait's id): the overlay style drawn on elite model enemies,
+    /// "plates", "streaks" or "pulse" (shaders/elite_overlay.gdshader; style guide §8). The colour is the trait's own.
+    /// </summary>
+    public string? Overlay { get; init; }
     /// <summary>Implant kit pieces: where the piece sits on a character (rule 9: data, not code). See <see cref="MountDef"/>.</summary>
     public MountDef? Mount { get; init; }
 }

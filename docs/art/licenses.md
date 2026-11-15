@@ -147,3 +147,8 @@ Re-check every row before any release, and log the date checked.
   | Asset | Source / tool | Prompt or URL | License | Date | Notes |
   |---|---|---|---|---|---|
   | enemy/bloater (`res://art/enemies/enm_bloater.glb`) | Blender 5.1 primitives via `tools/assetgen/blender/kit.py` (spec `art-src/enemy-mid/bloater-kit.json`) | spec file; design from FLUX concept run 20261115-143143 seed 7221 | own work (Blender is GPL, tool only) | 2026-11-15 | no AI in the model; 1,576 tris |
+- **2026-11-15 (main session, M6 B3 bosses, accepted by the user):** proposed rows. No AI involved: built from primitives.
+  | Asset | Source / tool | Prompt or URL | License | Date | Notes |
+  |---|---|---|---|---|---|
+  | enemy/warden-unit (`res://art/bosses/bos_warden-unit.glb`) | Blender 5.1 primitives via `tools/assetgen/blender/kit.py` (spec `art-src/boss/bosses-kit.json`) | spec file | own work (Blender is GPL, tool only) | 2026-11-15 | no AI involved; 2,548 tris |
+  | enemy/lockdown-core (`res://art/bosses/bos_lockdown-core.glb`) | Blender 5.1 primitives via `tools/assetgen/blender/kit.py` (spec `art-src/boss/bosses-kit.json`) | spec file | own work (Blender is GPL, tool only) | 2026-11-15 | no AI involved; 2,632 tris (sealed pose) |
