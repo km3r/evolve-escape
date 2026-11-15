@@ -64,4 +64,16 @@ public class MenuDocsTests
         Assert.Equal("no run run/nope", s.Unavailable(TestContent.Base));
         Assert.Equal("run/biome-1", new PlaytestScenarioDef { Id = "a", Title = "A" }.Setup(1, []).Run);
     }
+
+    [Fact]
+    public void AScenario_CanPresetADifficulty_AndOpenEveryUnlock() // M4 playtest
+    {
+        var hard = new PlaytestScenarioDef { Id = "a", Title = "A", Launch = new PlaytestLaunchDef { Difficulty = "difficulty/hard", Unlocks = "all" } };
+        Assert.Null(hard.Unavailable(TestContent.Base));
+        Assert.Equal("difficulty/hard", hard.Setup(1, []).Difficulty);
+        Assert.True(hard.Launch.AllUnlocked);
+        Assert.Equal("no difficulty difficulty/nope",
+            new PlaytestScenarioDef { Id = "b", Title = "B", Launch = new PlaytestLaunchDef { Difficulty = "difficulty/nope" } }.Unavailable(TestContent.Base));
+        Assert.NotNull(new PlaytestScenarioDef { Id = "c", Title = "C", Launch = new PlaytestLaunchDef { Unlocks = "some" } }.Unavailable(TestContent.Base));
+    }
 }

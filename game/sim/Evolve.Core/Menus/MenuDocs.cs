@@ -139,6 +139,13 @@ public sealed record PlaytestLaunchDef
     public string? Arena { get; init; }
     /// <summary>Debug console lines run once when the session starts (recorded in the replay).</summary>
     public string[] Console { get; init; } = [];
+    /// <summary>A difficulty ID to preset in select (the team can still change it); null = the last pick.</summary>
+    public string? Difficulty { get; init; }
+    /// <summary><c>all</c>: every character and offer is available for this scenario, whatever the profile has unlocked.</summary>
+    public string? Unlocks { get; init; }
+
+    /// <summary>The scenario ignores the profile's unlocks (<see cref="Unlocks"/> is <c>all</c>).</summary>
+    public bool AllUnlocked => Unlocks == "all";
 }
 
 public sealed record PlaytestScenarioDef
@@ -158,6 +165,8 @@ public sealed record PlaytestScenarioDef
         if (Launch.Run != null && !c.HasRun(Launch.Run)) return $"no run {Launch.Run}";
         if (Launch.Wave != null && !c.HasWave(Launch.Wave)) return $"no wave {Launch.Wave}";
         if (Launch.Arena != null && !c.HasArena(Launch.Arena)) return $"no arena {Launch.Arena}";
+        if (Launch.Difficulty != null && c.Difficulty(Launch.Difficulty) == null) return $"no difficulty {Launch.Difficulty}";
+        if (Launch.Unlocks is not (null or "all")) return $"unlocks must be \"all\" or absent, not {Launch.Unlocks}";
         return null;
     }
 
@@ -170,6 +179,7 @@ public sealed record PlaytestScenarioDef
         Run = Launch.Run ?? (Launch.Wave == null ? "run/biome-1" : null),
         Wave = Launch.Run == null ? Launch.Wave : null,
         Arena = Launch.Arena ?? (Launch.Run == null && Launch.Wave != null ? "arena/cellblock-a" : null),
+        Difficulty = Launch.Difficulty,
     };
 }
 

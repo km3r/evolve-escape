@@ -519,8 +519,9 @@ public partial class Main : Node3D
         if (_select == null)
         {
             _input.ManualJoin = true;
-            _select = new Ui.SelectScreen(this, _content, _input.Router, _profile) { Seen = id => MarkSeen([id]) };
-            if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // defaults to the last used (§20.2)
+            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Seen = id => MarkSeen([id]) };
+            if (_scenario?.Launch.Difficulty is string sd) _select.State.SetDifficulty(sd); // a scenario presets it
+            else if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // defaults to the last used (§20.2)
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
             for (int i = 0; i < _fakePads; i++) _select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
             foreach (DeviceId d in _joinOnSelect) _select.Join(d); // joining resets its edges: the PLAY press is swallowed
@@ -568,7 +569,7 @@ public partial class Main : Node3D
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
             Difficulty = _difficulty, // the team's pick (select's run setup); null = the default
             // M4 Issue 6: the profile's unlock snapshot, fixed for the run and recorded in the replay.
-            Available = Evolve.Core.Profile.UnlockRules.Available(_content, _profile),
+            Available = _scenario?.Launch.AllUnlocked == true ? null : Evolve.Core.Profile.UnlockRules.Available(_content, _profile), // null = everything
         };
         // Joined play: the Biome 1 run (M3) unless --run, --wave or --arena picks a scene. Demo stays the fixed crawler ring
         // unless --wave or --arena is given.
@@ -611,7 +612,7 @@ public partial class Main : Node3D
         EndSession();
         _mode = Mode.Joining;
         _input.ManualJoin = true;
-        _select = new Ui.SelectScreen(this, _content, _input.Router, _profile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]) }; // same team keeps the scenario
+        _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]) }; // same team keeps the scenario
         if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // and the difficulty (last used)
         if (!sameTeam) return;
         for (int i = 0; i < devices.Count; i++)
@@ -684,7 +685,7 @@ public partial class Main : Node3D
                 Changed = OnSettingChanged,
                 LeftSettings = SaveSettings,
                 FitsScreen = FitsScreen,
-                BuildLine = $"v{version} · M3 · content {_content.Fingerprint[..Math.Min(8, _content.Fingerprint.Length)]}",
+                BuildLine = $"v{version} · M4 · content {_content.Fingerprint[..Math.Min(8, _content.Fingerprint.Length)]}",
                 Unavailable = s => s.Unavailable(_content),
             };
             try
@@ -791,6 +792,11 @@ public partial class Main : Node3D
     }
 
     private string? _scenarioFailed;
+
+    /// <summary>The profile select reads: an "all unlocks" playtest scenario sees every character (nothing is saved).</summary>
+    private Evolve.Core.Profile.ProfileData SelectProfile => _scenario?.Launch.AllUnlocked == true
+        ? _profile with { Unlocks = [.. _profile.Unlocks.Union(_content.CharacterList.Select(c => c.Id))] }
+        : _profile;
     private (string[] Recipes, string[] Seen) _profileSnapshot = ([], []);
 
     private string? ScenarioBanner => _scenario == null ? null
