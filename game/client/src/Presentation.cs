@@ -28,6 +28,12 @@ public sealed record PresentationEntry
     /// (x = the model's left, y = up from the feet, z = forward). Missing: on the left shoulder, from the mesh bounds.
     /// </summary>
     public float[]? Patch { get; init; }
+    /// <summary>
+    /// Enemies: hostile-red glow points (style guide §8: every enemy has an emissive hostile feature), each
+    /// <c>[x, y, z, size]</c> in the model's own units (as exported: +Z forward, feet at 0), e.g. eyes the generator
+    /// didn't paint. Drawn unlit, so fog and power cuts never hide them.
+    /// </summary>
+    public float[][]? Accents { get; init; }
     /// <summary>Characters: procedural motion amount (Q-120 (a)): 0 = still, 1 = full bob, lean and waddle.</summary>
     public float Motion { get; init; } = 1f;
 

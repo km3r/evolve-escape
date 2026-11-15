@@ -1,6 +1,7 @@
 {
   "_doc": "pal_master v1 (M6 B0, 2026-11-14; proposal until the user accepts B0). Source of truth for the palette snap step (blender/palette.py) and pal_master.png. Colours from docs/art/style-guide.md section 5 and 11. 'use' limits a swatch to some asset classes: hostile red only on enemies/bosses (style-guide section 5), pickup gold only on pickups. 'emissive' swatches get an unshaded glow material. Rows are 8 swatches; new swatches go on new rows so existing UVs never move.",
-  "version": 1,
+  "version": 2,
+  "_v2_doc": "v2 (2026-11-15, M6 B0 r3): mutant-deep (L* ~36), a dark violet inside the enemy value band (mutant-dark is below it, so the Brute's shadowed violet fell to neutral grey); umber (L* ~35), a dark brown inside the band (the Brute's club fell to grey: the other browns are L* 42+). New swatches go on new rows; v1 UVs stay valid.",
   "_match_doc": "match_de (optional, emissive swatches): how close a colour must be (CIE dE) to become this glow swatch; default 14. Pure white needs 4, or every light grey surface glows (M6 B0 r2 Railgun); hostile red takes any strong red on an enemy (35: a concept's orange-red eyes are the hostile accent).",
   "_value_doc": "value_bands: allowed CIE L* range per asset class for non-emissive swatches (docs/art/style-guide.md section 3: enemies 35-55, +-5 tolerance (assumption)), so a pale generated texture can't make an enemy read like a pickup or a white hit. Classes without a band use the whole palette.",
   "value_bands": { "enemy-swarm": [30, 60], "enemy-heavy": [30, 60], "miniboss": [30, 60], "boss": [30, 60] },
@@ -41,6 +42,9 @@
     { "id": "neural",       "hex": "#CFF6FF", "emissive": true },
     { "id": "light",        "hex": "#FFFFFF", "emissive": true, "match_de": 4 },
     { "id": "hostile",      "hex": "#FF2D55", "emissive": true, "match_de": 35, "use": ["enemy-swarm", "enemy-heavy", "miniboss", "boss"] },
-    { "id": "gold",         "hex": "#FFC83D", "emissive": true, "use": ["pickup"] }
+    { "id": "gold",         "hex": "#FFC83D", "emissive": true, "use": ["pickup"] },
+
+    { "id": "mutant-deep",  "hex": "#5E4E72" },
+    { "id": "umber",        "hex": "#6A4A35" }
   ]
 }

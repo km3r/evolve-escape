@@ -93,22 +93,24 @@ def nearest(rgb):
     em = d.copy()
     em[:, ~emissive] = np.inf
     best_em = em.argmin(1)
-    use_em = em[np.arange(len(d)), best_em] < match_de[best_em]
+    sat_ok = np.hypot(lab[:, 1], lab[:, 2]) >= 0.6 * np.hypot(pal_lab[best_em, 1], pal_lab[best_em, 2])
+    use_em = (em[np.arange(len(d)), best_em] < match_de[best_em]) & sat_ok
     return np.where(use_em, best_em, best_plain)
 
 
 def calibrate(rgb, weights, concept_fg):
-    """Match the generated colours' distribution to the concept's, per channel (area/texel-weighted quantile mapping).
-    Pixal3D's albedo brightness varies per asset (texture-vs-concept exponent 0.89-1.69 over 7 meshes, M6 B0 r2), so
-    the unlit concept is the colour reference. Keeps the texture's structure, takes the concept's values."""
-    out = np.empty_like(rgb)
+    """Shift the generated colours toward the concept's: weighted mean and spread matched per Lab channel (Reinhard
+    colour transfer). Pixal3D's albedo brightness varies per asset (texture-vs-concept exponent 0.89-1.69 over 7
+    meshes, M6 B0 r2), so the unlit concept is the colour reference. Mean/spread rather than quantile matching: a
+    small accent (the Brute's red eyes) owns the top of a channel in the concept, and quantile matching handed its
+    values to whatever large area holds those ranks in the texture (the club, M6 B0 r3)."""
     w = weights / weights.sum()
-    for c in range(3):
-        order = np.argsort(rgb[:, c])
-        cdf = np.cumsum(w[order]) - w[order] / 2
-        q = np.sort(concept_fg[:, c])
-        out[order, c] = q[np.clip((cdf * (len(q) - 1)).astype(int), 0, len(q) - 1)]
-    return out
+    t = srgb_to_lab(rgb)
+    c = srgb_to_lab(concept_fg)
+    mt = (t * w[:, None]).sum(0)
+    st = np.sqrt((((t - mt) ** 2) * w[:, None]).sum(0)) + 1e-6
+    mc, sc = c.mean(0), c.std(0) + 1e-6
+    return np.clip(lab_to_srgb((t - mt) / st * sc + mc), 0, 1)
 
 
 def concept_pixels(path):
@@ -138,6 +140,26 @@ def concept_materials(path, k):
             if (lb == c).any():
                 cen[c] = flab[lb == c].mean(0)
     mat = np.array([np.median(fg[lb == c], 0) if (lb == c).any() else fg[0] for c in range(k)])
+    # Shading clusters: even an unlit concept keeps soft shading, so one chromatic material splits into a light and
+    # a dark cluster and the model alternates between them (M6 B0 r3 Brute). Merge chromatic clusters with the same
+    # hue (< 25 degrees) and similar saturation (ratio < 1.8); neutral greys stay apart (Baseline's suit vs vest), and
+    # so do a saturated accent and a dull material of the same hue (red eyes vs a brown club).
+    lab = srgb_to_lab(mat)
+    C = np.hypot(lab[:, 1], lab[:, 2])
+    hue = np.degrees(np.arctan2(lab[:, 2], lab[:, 1]))
+    size = np.array([(lb == c).sum() for c in range(k)])
+    parent = list(range(k))
+    for i in range(k):
+        for j in range(i + 1, k):
+            dh = abs((hue[i] - hue[j] + 180) % 360 - 180)
+            if C[i] > 15 and C[j] > 15 and dh < 25 and max(C[i], C[j]) / min(C[i], C[j]) < 1.8:
+                parent[j] = parent[i] if size[parent[i]] >= size[j] else parent[j]
+                if size[j] > size[parent[i]]:
+                    parent[i] = j
+    roots = sorted({parent[i] for i in range(k)})
+    remap = np.array([roots.index(parent[i]) for i in range(k)])
+    mat = mat[roots]
+    cen = np.array([cen[np.nonzero(remap == r)[0]].mean(0) for r in range(len(roots))])
     return mat, cen, wl
 
 
@@ -228,12 +250,69 @@ else:
     if concept:
         # Materials from the unlit concept (true, saturated colours; the generated texture is paler and grever):
         # each face goes to its nearest concept material, then works on that material's colour (M6 B0 r2 Brute).
-        mat_rgb, mat_cen, wl = concept_materials(concept, max_colours + 2)
-        flab = srgb_to_lab(calibrate(face_rgb, areas, concept_pixels(concept))) * wl
-        face_rgb = mat_rgb[np.argmin(((flab[:, None] - mat_cen[None]) ** 2).sum(-1), 1)]
+        mat_rgb, mat_cen, wl = concept_materials(concept, max_colours)
+        cal_lab = srgb_to_lab(calibrate(face_rgb, areas, concept_pixels(concept)))
+        # Segment, then classify (M6 B0 r3): the generated colours are unreliable face by face (baked shading,
+        # brightness drift), but its material edges are reliable. Grow regions over neighbouring faces whose colours
+        # differ by < SEG_DE (gradual shading chains together, material edges split), fold small regions into their
+        # closest neighbour, then give each region the concept material of its area-weighted mean colour.
+        SEG_DE = 7.0
+        ef = defaultdict(list)
+        for poly in me.polygons:
+            for ek in poly.edge_keys:
+                ef[ek].append(poly.index)
+        pairs = [(fs[0], fs[1]) for fs in ef.values() if len(fs) == 2]
+        par = list(range(len(cal_lab)))
+
+        def root(i):
+            while par[i] != i:
+                par[i] = par[par[i]]
+                i = par[i]
+            return i
+        for a_, b_ in pairs:
+            if np.linalg.norm(cal_lab[a_] - cal_lab[b_]) < SEG_DE:
+                ra, rb = root(a_), root(b_)
+                if ra != rb:
+                    par[rb] = ra
+        min_area = 0.01 * areas.sum()
+        for _ in range(20):  # fold small regions into their closest neighbouring region
+            reg = np.array([root(i) for i in range(len(par))])
+            r_area = Counter()
+            r_sum = defaultdict(lambda: np.zeros(3))
+            for i, r in enumerate(reg):
+                r_area[r] += areas[i]
+                r_sum[r] += cal_lab[i] * areas[i]
+            r_mean = {r: r_sum[r] / r_area[r] for r in r_area}
+            nb = defaultdict(set)
+            for a_, b_ in pairs:
+                if reg[a_] != reg[b_]:
+                    nb[reg[a_]].add(reg[b_])
+                    nb[reg[b_]].add(reg[a_])
+            changed = 0
+            for r in sorted(r_area, key=lambda r: r_area[r]):
+                if r_area[r] >= min_area or not nb[r] or root(r) != r:
+                    continue
+                tgt = min(nb[r], key=lambda q: np.linalg.norm(r_mean[root(q)] - r_mean[r]))
+                par[r] = root(tgt)
+                changed += 1
+            if not changed:
+                break
+        reg = np.array([root(i) for i in range(len(par))])
+        face_mat = np.zeros(len(reg), int)
+        for r in set(reg):
+            m = reg == r
+            mean = (cal_lab[m] * areas[m, None]).sum(0) / areas[m].sum()
+            face_mat[m] = np.argmin((((mean * wl)[None] - mat_cen) ** 2).sum(-1))
+        face_rgb = mat_rgb[face_mat]
+        stats["segments"] = int(len(set(reg)))
         orig_lab = srgb_to_lab(face_rgb)
         stats["concept_materials_rgb"] = [[round(float(c), 3) for c in m] for m in mat_rgb]
     de_em = np.linalg.norm(orig_lab[:, None, :] - pal_lab[None, em_idx, :], axis=-1)
+    # A glow swatch also needs the colour to be at least 60% as saturated as the swatch: dE alone let a dark brown
+    # club pass as hostile red (M6 B0 r3).
+    chroma = np.hypot(orig_lab[:, 1], orig_lab[:, 2])[:, None]
+    sw_chroma = np.hypot(pal_lab[em_idx, 1], pal_lab[em_idx, 2])[None, :]
+    de_em = np.where(chroma >= 0.6 * sw_chroma, de_em, np.inf)
     is_em = (de_em < match_de[em_idx][None, :]).any(1) if len(em_idx) else np.zeros(len(face_rgb), bool)
     em_choice = em_idx[de_em.argmin(1)] if len(em_idx) else np.zeros(len(face_rgb), int)
     lab = srgb_to_lab(into_band(face_rgb))

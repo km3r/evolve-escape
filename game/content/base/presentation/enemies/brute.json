@@ -1,7 +1,8 @@
 {
   "id": "enemy/brute",
   "model": "res://art/enemies/enm_brute.glb",
-  "scale": 1.25,
+  "scale": 1.12,
   "yOffset": 0,
-  "notes": "AI blockout, club gripped in the right fist (concept run 20261104-140118 seed 4000, mesh run 20261104-140345), smooth, 1,500 tris, re-decimated +Z-forward (Pixal3D faces -Z), not yet cleaned up; licenses.md review notes. 0.77 m raw incl. the raised club x the radius scale (2.0) x 1.25."
+  "accents": [[-0.05, 0.39, 0.27, 0.06], [0.05, 0.39, 0.27, 0.06]],
+  "notes": "M6 B0 r3 (review in progress): brief v3 (unlit concept 20261115-021056 seed 6413, mesh 20261115-021946), 2,000 tris (heavy budget), flat pal_master v2 from the concept's materials (segmented, then classified): violet, umber club, dark cuffs. Pixal3D didn't paint the eyes (hidden under the hump in the concept), so they are hostile accents here. Raw 0.715 m wide x the radius scale (2.0) x1.12 = 1.6 m = the sim's 0.8 radius."
 }

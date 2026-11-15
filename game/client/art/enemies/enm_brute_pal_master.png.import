@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxiqnf7525gqp"
-path="res://.godot/imported/enm_brute_Image_0.png-4209691a03198d3544f3c5b879c323e3.ctex"
+uid="uid://by1046j1rjekd"
+path="res://.godot/imported/enm_brute_pal_master.png-7e53c96cd70f43b7d5e99fcdcab28c87.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "538a6194d3bd01a17f468b6680be4151"
+"md5": "d3da92e295e009fde0ca41d346db7ec3"
 }
 
 [deps]
 
-source_file="res://art/enemies/enm_brute_Image_0.png"
-dest_files=["res://.godot/imported/enm_brute_Image_0.png-4209691a03198d3544f3c5b879c323e3.ctex"]
+source_file="res://art/enemies/enm_brute_pal_master.png"
+dest_files=["res://.godot/imported/enm_brute_pal_master.png-7e53c96cd70f43b7d5e99fcdcab28c87.ctex"]
 
 [params]
 

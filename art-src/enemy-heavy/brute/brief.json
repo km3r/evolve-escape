@@ -1,7 +1,13 @@
 {
-  "recipe": "model-3d",
-  "subject": "brute mutant: a hulking hunched lab creature gripping a huge simple club in its right fist, the club handle clearly held inside the closed hand, a tiny head sunk between massive shoulders, a single broken metal restraint cuff",
-  "motif": "failed experiment, muted grey-violet skin, the hostile pink accent on its eyes",
+  "version": 3,
+  "recipe": "creature-3d-from-image",
+  "look": "Stylized 3D game creature model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
+  "subject": "brute mutant: a hulking hunched lab creature with enormous rounded shoulders and a broad back, a small head sunk low between the shoulders with two big glowing red eyes, short thick legs, its right fist raising one huge simple club up over its shoulder ready to swing, the club as big as its torso",
+  "motif": "failed experiment, dark muted violet mutant skin, dark charcoal restraint cuffs on the wrists, a plain dark brown club, the glowing red eyes are the only bright accent",
+  "pose": "standing hunched with the club raised over the right shoulder, three-quarter front view from above at about 40 degrees, showing the top of the head, the shoulders, the back and the club",
+  "negative": "person, human, armour, text, shading, shadows",
   "variants": 4,
-  "seed": 4000
+  "seed": 6413,
+  "_history": "v1 (M1, 2026-11-04): shaded Pixar-style concept, 1,500 tris, reads as a dark lump at max zoom. v2 (M6 B0 r2): vinyl-toy look, unlit, high three-quarter view, flat palette in the enemy value band. v2 rejected (user: 'The brute model needs a new attempt'; club held forward read as a stub from above, pale violet). v3: club raised over the shoulder, darker violet, bigger red eyes, head sunk between the shoulders.",
+  "source_image": "art-src/enemy-heavy/brute/gen/20261115-021056/final/brute_s6413_cut.png"
 }

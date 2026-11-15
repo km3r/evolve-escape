@@ -33,6 +33,20 @@ public sealed class WorldView
         return colors;
     }
 
+    /// <summary>The reserved hostile colour (palette.json <c>hostile</c>; style guide §5): enemy accents.</summary>
+    public static readonly Color HostileColor = LoadHostile();
+
+    private static Color LoadHostile()
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(ContentPaths.ContentRoot(), "base", "presentation", "palette.json")));
+            if (doc.RootElement.TryGetProperty("hostile", out var h) && h.GetString() is string hex) return new Color(hex);
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or System.IO.IOException) { GD.PrintErr($"palette.json: {e.Message}"); }
+        return new Color("#FF2D55");
+    }
+
     private static readonly Color NeutralCore = new("#F2F2F2");
     private const int EnemyStride = 20;      // 12 transform + 4 color + 4 custom
     private const int ProjectileStride = 16; // 12 transform + 4 color
@@ -683,6 +697,31 @@ public sealed class WorldView
 
     private readonly Dictionary<List<MeshInstance3D>, int> _modelUsed = [];
 
+    private StandardMaterial3D? _accentMat;
+
+    /// <summary>Hostile-red glow points from presentation data (<c>accents</c>), as children so they follow the model.</summary>
+    private void AddAccents(Node3D model, PresentationEntry entry)
+    {
+        if (entry.Accents is not { Length: > 0 } accents) return;
+        _accentMat ??= new StandardMaterial3D
+        {
+            AlbedoColor = HostileColor, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            DisableFog = true, RenderPriority = 1,
+        };
+        foreach (float[] a in accents)
+        {
+            if (a.Length != 4) continue;
+            model.AddChild(new MeshInstance3D
+            {
+                Mesh = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 4 },
+                MaterialOverride = _accentMat,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Position = new Vector3(a[0], a[1], a[2]),
+                Scale = new Vector3(a[3], a[3], a[3]),
+            });
+        }
+    }
+
     private void PlaceModelEnemy(in EnemyState e, float cx, float cy, float fx, float fz, float sc)
     {
         if (!_modelEnemies.TryGetValue(e.Def, out List<MeshInstance3D>? pool)) _modelEnemies[e.Def] = pool = [];
@@ -692,6 +731,7 @@ public sealed class WorldView
             var node = new MeshInstance3D { Mesh = _enemyModel[e.Def] };
             _root.AddChild(node);
             pool.Add(node);
+            AddAccents(node, Presentation.Entry(_content.EnemyList[e.Def].Id)!);
         }
         MeshInstance3D m = pool[used];
         _modelUsed[pool] = used + 1;
