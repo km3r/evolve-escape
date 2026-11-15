@@ -13,7 +13,12 @@
   },
   "variants": 4,
   "seed": 6300,
-  "_history": "v1 (M1, 2026-11-04): 'big broad test subject ... one bold yellow hazard stripe', Pixar-style, shaded concept, 4,842 tris. v2 (M6 B0 r2): Baseline's vinyl-toy look, unlit, high three-quarter view, steel-blue armour instead of the yellow stripe (clashes with P2 amber and Shock yellow).",
+  "_history": "v1 (M1, 2026-11-04): 'big broad test subject ... one bold yellow hazard stripe', Pixar-style, shaded concept, 4,842 tris. v2 (M6 B0 r2): Baseline's vinyl-toy look, unlit, high three-quarter view, steel-blue armour instead of the yellow stripe (clashes with P2 amber and Shock yellow). Rig: neck 0.76 / chest 0.69 / shoulder 0.71 set by hand (the sunk head has no neck waist; measured: skin starts at 76% of the height).",
   "materials": 5,
-  "source_image": "art-src/character/bulwark/gen/20261115-011003/final/bulwark_s6301_cut.png"
+  "source_image": "art-src/character/bulwark/gen/20261115-011003/final/bulwark_s6301_cut.png",
+  "rig": {
+    "neck": 0.76,
+    "chest": 0.69,
+    "shoulder": 0.71
+  }
 }

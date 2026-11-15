@@ -1000,8 +1000,28 @@ public sealed class WorldView
         float[] spec = e.Patch is { Length: 4 } given ? given : DefaultPatch(model, e.Scale);
         // The child sits inside the model's Fix (yaw + scale): undo it so the spec is in metres in the model's frame.
         Basis inv = e.Fix.Inverse();
-        patch.Transform = new Transform3D(inv * Basis.Identity.Scaled(new Vector3(spec[3], spec[3] * 0.4f, spec[3])),
-                                          inv * new Vector3(spec[0], spec[1], spec[2]));
+        var local = new Transform3D(inv * Basis.Identity.Scaled(new Vector3(spec[3], spec[3] * 0.4f, spec[3])),
+                                    inv * new Vector3(spec[0], spec[1], spec[2]));
+        patch.Transform = local;
+        // Rigged: ride on the left upper-arm bone, so the patch moves with the arm instead of floating at the rig root.
+        if (_playerRig[p] is Node3D rig && rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault() is Skeleton3D skel)
+        {
+            int bone = skel.FindBone("upperarm.L");
+            if (bone < 0) bone = skel.FindBone("upperarm_L");
+            if (bone >= 0)
+            {
+                if (skel.GetNodeOrNull<BoneAttachment3D>("PatchMount") is not BoneAttachment3D att)
+                {
+                    att = new BoneAttachment3D { Name = "PatchMount", BoneName = skel.GetBoneName(bone) };
+                    skel.AddChild(att);
+                }
+                patch.GetParent()?.RemoveChild(patch);
+                att.AddChild(patch);
+                // rig-root space -> skeleton space -> the bone's rest frame (the attachment follows the posed bone).
+                Transform3D skelFromRig = skel.GlobalTransform.AffineInverse() * rig.GlobalTransform;
+                patch.Transform = skel.GetBoneGlobalRest(bone).AffineInverse() * (skelFromRig * local);
+            }
+        }
     }
 
     /// <summary>Default patch: on top of the model's left shoulder (x +28% of the width, 80% of the height).</summary>
@@ -1392,6 +1412,9 @@ public sealed class WorldView
                 (float ax, float ay) = w.Aim(p) == AimState.Aiming ? w.AimDirection(p) : HeldAim(w, p) ?? (x - px, y - py);
                 float len = MathF.Sqrt(ax * ax + ay * ay);
                 if (len > 1e-3f) _facing[p] = (ax / len, -ay / len);
+                // Downed rigged characters fall side-on to the camera: a body lying feet-toward-the-camera is
+                // foreshortened from 60 degrees above and reads as a short standing figure (M6 live-motion check).
+                if (isOut && _playerAnim[p] != null) _facing[p] = (1f, 0f);
                 (float fx, float fz) = _facing[p];
                 var facing = new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz));
                 bool rigged = _playerAnim[p] != null;

@@ -166,6 +166,30 @@ def run(cfg: Config, brief: dict, brief_path: Path, **kw) -> Job:
     return job
 
 
+def pipeline_version() -> dict:
+    """The code that made an asset (M6: accepted assets must stay reproducible while the pipeline keeps changing):
+    the git commit, whether tools/assetgen had uncommitted edits, and a hash of the Blender scripts, step code and
+    data actually used, so a run made with uncommitted edits can still be matched to its code later."""
+    import hashlib
+    import subprocess
+    from .config import TOOL_DIR
+    h = hashlib.sha256()
+    for sub in ("blender", "src/assetgen", "data"):
+        for f in sorted((TOOL_DIR / sub).rglob("*")):
+            if f.is_file() and f.suffix in (".py", ".json"):
+                h.update(f.relative_to(TOOL_DIR).as_posix().encode())
+                h.update(f.read_bytes())
+    out = {"code_sha256": h.hexdigest()[:16]}
+    try:
+        git = ["git", "-C", str(TOOL_DIR)]
+        out["git_commit"] = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True, timeout=10).stdout.strip()
+        dirty = subprocess.run(git + ["status", "--porcelain", "--", "."], capture_output=True, text=True, timeout=10).stdout
+        out["uncommitted_edits"] = bool(dirty.strip())
+    except (OSError, subprocess.SubprocessError):
+        out["git_commit"] = None
+    return out
+
+
 def _write_provenance(job: Job, brief: dict, started: float, status: str, files: list[Path]) -> None:
     cfg = job.cfg
     models = {m: cfg["models"][m] for m in sorted(job.models) if m in cfg["models"]}
@@ -175,7 +199,7 @@ def _write_provenance(job: Job, brief: dict, started: float, status: str, files:
         "dry_run": job.dry_run, "started": datetime.fromtimestamp(started).isoformat(timespec="seconds"),
         "seconds": round(time.time() - started, 1),
         "governor": {"tenant": cfg["governor"]["tenant"], "tier": job.tier or cfg["governor"]["default_tier"]},
-        "tool": "tools/assetgen", "models": models, "steps": job.records, "warnings": job.warnings,
+        "tool": "tools/assetgen", "pipeline": pipeline_version(), "models": models, "steps": job.records, "warnings": job.warnings,
         "final": [f.name for f in files] if status == "ok" else [],
     }
     (job.run_dir / "provenance.json").write_text(json.dumps(prov, indent=2), encoding="utf-8")

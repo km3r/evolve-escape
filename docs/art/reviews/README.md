@@ -32,3 +32,18 @@ Date: YYYY-MM-DD · Shown by: art-director · Verdicts by: user
 
 - **Verdicts:** Accept (moves on to done-criteria) · Revise (same concept, with notes) · Reject (new concepts) · Escalate (after round 3: hand blockout, rethought brief, or keep the greybox; the user picks).
 - **Pre-check** is art-director's pass/fail against plan §2, with the reason for each F. Assets that fail are fixed before the round is shown.
+
+## Pipeline version per accepted asset
+From 2026-11-15 every run's `provenance.json` records `pipeline`: the git commit, whether `tools/assetgen` had uncommitted edits, and a hash of the code and data used. Assets accepted before that:
+
+| Asset | Made with the pipeline at | Reproducible by re-running? |
+|---|---|---|
+| chr_baseline | 757e014 (the code committed with it) | yes, at 757e014 |
+| enm_crawler, wpn_security-smg | B0 r1 working code before 757e014 (flat palette by k-means, sRGB re-encode) | no: only the committed `.glb` is authoritative |
+| chr_bulwark | rig re-run 2026-11-15 after 50165f1 (head-width rigid head, neck 0.76 override); palette from f3eb821-era code (quantile calibration) | rig yes from the commit after 50165f1; palette no |
+| wpn_railgun | f3eb821-era code (quantile calibration) | no: only the committed `.glb` is authoritative |
+| enm_brute | 23d9b4f | yes, at 23d9b4f |
+| chr_cryo-failure, chr_overclocked, chr_triage, chr_sightline | 50165f1 | yes, at 50165f1 |
+
+Rule from here on: a committed asset is authoritative; re-running a newer pipeline on it is a new version that needs its own review.
+

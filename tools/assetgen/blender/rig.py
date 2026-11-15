@@ -222,8 +222,12 @@ bpy.ops.object.modifier_apply(modifier=dt.name)
 # Baseline v4). Above the neck only the head bone counts, blended over +-3% of the height.
 head_vg = body.vertex_groups["head"]
 n0, n1 = (f["neck"] - 0.03) * H, (f["neck"] + 0.03) * H
+# Only the head itself: within the crown's width (measured from the top 8% of the height, +20%). A sunk head sits
+# between shoulder plates at the same height (Bulwark), and a height-only rule glued the plates to the head.
+crown = [abs(v.co.x) for v in body.data.vertices if v.co.z > 0.92 * H]
+head_hw = f.get("head_halfwidth", (max(crown) * 1.2 / W) if crown else 1.0) * W
 for v in body.data.vertices:
-    if v.co.z <= n0:
+    if v.co.z <= n0 or abs(v.co.x) > head_hw:
         continue
     t = min(1.0, (v.co.z - n0) / (n1 - n0))
     for g in v.groups:
@@ -470,6 +474,6 @@ bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True, export_animations=True,
                           export_animation_mode="NLA_TRACKS", export_skins=True)
 with open(report, "w") as fh:
-    json.dump({"regions": region_report, "ground_fix_m": ground_fix, "fitted": fitted, "skin": skin, "proxy_vertices": proxy_n, "bones": len(arm.bones), "clips": [c[0] for c in clips], "height_m": round(H, 4),
+    json.dump({"head_halfwidth_m": round(head_hw, 4), "regions": region_report, "ground_fix_m": ground_fix, "fitted": fitted, "skin": skin, "proxy_vertices": proxy_n, "bones": len(arm.bones), "clips": [c[0] for c in clips], "height_m": round(H, 4),
                "weighted_proxy_vertices": weighted}, fh)
 print("RIG", skin, len(arm.bones))
