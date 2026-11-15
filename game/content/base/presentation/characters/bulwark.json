@@ -1,7 +1,7 @@
 {
   "id": "character/bulwark",
   "model": "res://art/characters/chr_bulwark.glb",
-  "scale": 2.4,
+  "scale": 2.126,
   "yOffset": 0,
-  "notes": "M6 B0 r2 (review in progress): brief v2 (unlit concept 20261115-011003 seed 6301, mesh 20261115-015245), 4,000 tris, texture calibrated to the concept and snapped to pal_master (5 concept materials), head region skin-light, shared biped + clips. Rig re-run 2026-11-15: neck 0.76 (brief override; the sunk head has no neck waist) and a head-width-limited rigid head (the shoulder plates no longer follow the head). Raw 0.75 m x2.4 = 1.8 m (the tank stands a bit taller than the 1.7 m standard)."
+  "notes": "M6 B1b r2 Bulwark v3 (review in progress): closer to the cast (head on a neck, moderate plates; user: 'adjust the character itself to fit closer to other characters'). Unlit concept 20261115-043335 seed 6323, mesh 20261115-043618, 4,000 tris, rigged. Raw 0.8232 m x2.126 = 1.75 m."
 }

@@ -1,0 +1,121 @@
+"""Blender headless: build implant kit pieces from a few primitive shapes (M6 B1b, user: "drastically simplify them so
+it is less noisy"). AI meshes of small hard-surface pieces are thin shells that shatter when decimated; a piece made of
+2-3 smooth primitives in flat palette colours reads cleanly at 48 px. The AI concept stays the design reference.
+
+blender --background --factory-startup --python kit.py -- <spec.json> <out_dir> <palette.json>
+
+spec.json: {"<piece name>": {"parts": [{"shape": ..., "colour": swatch id, ...}, ...]}, ...}
+shapes (sizes in metres; the client resizes the piece to the character, so only proportions matter):
+  dome     radius, squash (height / radius), cut (0 = hemisphere), at [x, y, z]
+  box      size [x, y, z], bevel, at
+  ring     radius, thickness, height, at, squash (height of a dome band, if "dome_band": true)
+  capsule  radius, length, axis "x"|"y"|"z", at
+Output: <out_dir>/imp_<name>.glb, origin at the bottom centre, +Z (glTF) forward.
+"""
+
+import json
+import math
+import os
+import sys
+
+import bpy
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+spec, out_dir, pal_path = json.load(open(argv[0])), argv[1], argv[2]
+pal = {s["id"]: s for s in json.load(open(pal_path))["swatches"]}
+
+
+def srgb_lin(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def material(sid):
+    name = f"pal_{sid}"
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    h = pal[sid]["hex"].lstrip("#")
+    rgb = [srgb_lin(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4)]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*rgb, 1)
+    b.inputs["Roughness"].default_value = 1.0
+    if pal[sid].get("emissive"):
+        b.inputs["Emission Color"].default_value = (*rgb, 1)
+        b.inputs["Emission Strength"].default_value = 1.0
+    return m
+
+
+def finish(obj, part):
+    obj.data.materials.append(material(part["colour"]))
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    return obj
+
+
+def build(part):
+    shape, at = part["shape"], part.get("at", [0, 0, 0])
+    if shape == "dome":
+        r = part["radius"]
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=r, location=(0, 0, 0))
+        o = bpy.context.object
+        cut = part.get("cut", 0.0) * r  # keep everything above z = -cut
+        for v in o.data.vertices:
+            v.co.z = max(v.co.z, -cut)
+        o.scale.z = part.get("squash", 1.0)
+    elif shape == "box":
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0))
+        o = bpy.context.object
+        o.scale = part["size"]
+        bpy.ops.object.transform_apply(scale=True)
+        if part.get("bevel"):
+            m = o.modifiers.new("bevel", "BEVEL")
+            m.width = part["bevel"]
+            m.segments = 3
+            bpy.ops.object.modifier_apply(modifier=m.name)
+    elif shape == "ring":
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=part["radius"], depth=part["height"], location=(0, 0, 0))
+        o = bpy.context.object
+        m = o.modifiers.new("shell", "SOLIDIFY")
+        m.thickness = part["thickness"]
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    elif shape == "capsule":
+        r, length = part["radius"], part["length"]
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=r, location=(0, 0, 0))
+        o = bpy.context.object
+        for v in o.data.vertices:
+            v.co.z += math.copysign(length / 2, v.co.z)
+        ax = part.get("axis", "z")
+        if ax == "x":
+            o.rotation_euler = (0, math.radians(90), 0)
+        elif ax == "y":
+            o.rotation_euler = (math.radians(90), 0, 0)
+    else:
+        raise SystemExit(f"unknown shape {shape}")
+    o.rotation_euler = [a + math.radians(d) for a, d in zip(o.rotation_euler, part.get("rotate", [0, 0, 0]))]
+    o.location = at
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return finish(o, part)
+
+
+report = {}
+for name, piece in spec.items():
+    if name.startswith("_"):
+        continue
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    objs = [build(p) for p in piece["parts"]]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    o = bpy.context.object
+    zs = [v.co.z for v in o.data.vertices]
+    for v in o.data.vertices:
+        v.co.z -= min(zs)
+    # Blender -Y is the front (glTF +Z); specs are written with -Y as the front too.
+    tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    dst = os.path.join(out_dir, f"imp_{name}.glb")
+    bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True)
+    report[name] = {"triangles": tris, "parts": len(piece["parts"])}
+print("KIT", json.dumps(report))

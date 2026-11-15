@@ -82,10 +82,12 @@ def into_band(rgb, weights=None):
     return lab_to_srgb(lab)
 
 
-def nearest(rgb):
-    """Index of the nearest allowed swatch for each colour (N, 3) in sRGB 0-1."""
+def nearest(rgb, hue_weight=1.0):
+    """Index of the nearest allowed swatch for each colour (N, 3) in sRGB 0-1. hue_weight > 1 counts the a/b (hue)
+    difference more than lightness: material colours keep their hue (M6 B1b: Bulwark's navy armour, L* 19, snapped
+    to neutral charcoal at L* 18 rather than steel-dark at L* 23)."""
     lab = srgb_to_lab(rgb)
-    d = np.linalg.norm(lab[:, None, :] - pal_lab[None, :, :], axis=-1)
+    d = np.linalg.norm((lab[:, None, :] - pal_lab[None, :, :]) * np.array([1.0, hue_weight, hue_weight]), axis=-1)
     d[:, ~allowed_mask] = np.inf
     plain = d.copy()
     plain[:, emissive] = np.inf
@@ -192,7 +194,7 @@ if mode == "texture":
     uniq, inv = np.unique((flat * 255).round().astype(np.uint8), axis=0, return_inverse=True)
     if concept:
         mat_rgb, cen, wl = concept_materials(concept, max_colours)
-        mat_sw = nearest(into_band(mat_rgb))
+        mat_sw = nearest(into_band(mat_rgb), hue_weight=2.0)
         live = flat.reshape(-1, 3).max(-1) >= 0.03  # atlas padding doesn't count
         counts = np.bincount(inv.reshape(-1)[live], minlength=len(uniq)).astype(float) + 1e-6
         ucal = calibrate(uniq / 255.0, counts, concept_pixels(concept))

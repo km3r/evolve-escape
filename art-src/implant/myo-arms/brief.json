@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "recipe": "prop-3d-from-image",
+  "look": "Stylized 3D game prop model, chunky designer vinyl toy, matte plastic, simple geometric forms",
+  "subject": "one chunky shoulder implant piece on its own, no person: a thick rounded dark steel-grey armour pauldron over a bulging flesh-tan muscle pad, seen as an object",
+  "motif": "Myo strain bio-implant: muscle bulk and armour plates, flesh-tan muscle pads, dark steel-grey armour, one small accent strip in a lighter tan",
+  "negative": "person, body, mannequin, head, face, hands, text, logo, glowing, red, green",
+  "pose": "the piece alone, three-quarter view from above at about 40 degrees, no person or body",
+  "variants": 4,
+  "seed": 6972,
+  "_history": "v1 (M6 B1b, 2026-11-15): Myo strain kit piece (style guide section 11: one piece per strain per body slot; Myo = muscle bulk, armour plates, flesh tan). Unlit concept, high three-quarter view. Pick: seed 6972.",
+  "source_image": "art-src/implant/myo-arms/gen/20261115-035436/final/myo-arms_s6972_cut.png"
+}

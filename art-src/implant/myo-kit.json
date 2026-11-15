@@ -1,0 +1,118 @@
+{
+  "_doc": "Myo strain kit, built from primitives by tools/assetgen/blender/kit.py (M6 B1b r2, user: 'drastically simplify them so it is less noisy'). Design reference: the picked AI concepts (head #2 helmet, torso #1 framed pack, arms #2 flat dome pauldron, legs #0 cuff). Myo = muscle bulk + armour plates: flesh-tan pads, dark armour, 2-3 shapes per piece. -Y is the front. r2b: the head cap is dark armour with a tan band (a tan cap vanished on skin-tone heads).",
+  "myo-head": {
+    "parts": [
+      {
+        "shape": "dome",
+        "radius": 0.12,
+        "squash": 0.85,
+        "cut": 0.0,
+        "colour": "grey-dark"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.122,
+        "thickness": 0.02,
+        "height": 0.03,
+        "at": [
+          0,
+          0,
+          0.012
+        ],
+        "colour": "skin-tan"
+      }
+    ]
+  },
+  "myo-torso": {
+    "parts": [
+      {
+        "shape": "box",
+        "size": [
+          0.26,
+          0.12,
+          0.3
+        ],
+        "bevel": 0.04,
+        "at": [
+          0,
+          0,
+          0.15
+        ],
+        "colour": "charcoal"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.11,
+        "squash": 1.25,
+        "cut": 0.9,
+        "at": [
+          0,
+          0.07,
+          0.15
+        ],
+        "rotate": [
+          -90,
+          0,
+          0
+        ],
+        "colour": "skin-tan"
+      }
+    ]
+  },
+  "myo-arms": {
+    "parts": [
+      {
+        "shape": "dome",
+        "radius": 0.1,
+        "squash": 0.7,
+        "cut": 0.1,
+        "at": [
+          0,
+          0,
+          0.02
+        ],
+        "colour": "grey-dark"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.1,
+        "thickness": 0.016,
+        "height": 0.03,
+        "at": [
+          0,
+          0,
+          0.02
+        ],
+        "colour": "skin-tan"
+      }
+    ]
+  },
+  "myo-legs": {
+    "parts": [
+      {
+        "shape": "capsule",
+        "radius": 0.07,
+        "length": 0.08,
+        "axis": "z",
+        "at": [
+          0,
+          0,
+          0.11
+        ],
+        "colour": "skin-tan"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.075,
+        "thickness": 0.018,
+        "height": 0.09,
+        "at": [
+          0,
+          0,
+          0.11
+        ],
+        "colour": "grey-dark"
+      }
+    ]
+  }
+}

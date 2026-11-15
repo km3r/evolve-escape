@@ -1,0 +1,18 @@
+{
+  "id": "implant/myo-arms",
+  "model": "res://art/implants/imp_myo-arms.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "notes": "M6 B1b r2 (accepted 2026-11-15): built from 2 primitives by tools/assetgen/blender/kit.py from art-src/implant/myo-kit.json (user: 'drastically simplify'); flat pal_master colours. Mounted by WorldView.Implants on the slot's bone, sized from the character's skeleton.",
+  "mount": {
+    "bone": "upperarm",
+    "mirror": true,
+    "size": 0.3,
+    "sizeBy": "width",
+    "offset": [
+      0.05,
+      0.03,
+      0
+    ]
+  }
+}

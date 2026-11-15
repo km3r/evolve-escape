@@ -38,12 +38,36 @@ public sealed record PresentationEntry
     /// <summary>The accents' colour (hex); default the reserved hostile red. Characters use other colours (Sightline's
     /// white lens glint), never hostile red.</summary>
     public string? AccentColor { get; init; }
+    /// <summary>Characters: size of worn implant kit pieces (style guide §11 per-character socket scale); 1 = default.</summary>
+    public float ImplantScale { get; init; } = 1f;
     /// <summary>Characters: procedural motion amount (Q-120 (a)): 0 = still, 1 = full bob, lean and waddle.</summary>
     public float Motion { get; init; } = 1f;
 
     /// <summary>The model's own correction: yaw, then uniform scale.</summary>
     public Basis Fix => new Basis(Vector3.Up, Mathf.DegToRad(YawDegrees)).Scaled(new Vector3(Scale, Scale, Scale));
     public string? Notes { get; init; }
+    /// <summary>Implant kit pieces: where the piece sits on a character (rule 9: data, not code). See <see cref="MountDef"/>.</summary>
+    public MountDef? Mount { get; init; }
+}
+
+/// <summary>
+/// An implant piece's mount. <c>bone</c> = shared-biped bone name; with <c>mirror</c> the piece is a pair on the
+/// <c>.L</c> and <c>.R</c> bones; <c>next</c> + <c>along</c> slide the anchor toward another bone (thigh → shin, 0–1);
+/// <c>fit</c> = "crown" (centred on the head mesh's crown, <c>size</c> × its width, top at <c>offset[1]</c> × size below
+/// the crown) or "bone"; otherwise <c>size</c> and <c>offset</c> are fractions of the character's height (offset x points
+/// outward on mirrored pieces); <c>sizeBy</c> = "width" or "height"; <c>depth</c> "back" measures offset z from the back.
+/// </summary>
+public sealed record MountDef
+{
+    public string Bone { get; init; } = "chest";
+    public string? Next { get; init; }
+    public float Along { get; init; }
+    public bool Mirror { get; init; }
+    public string Fit { get; init; } = "bone";
+    public float Size { get; init; } = 0.2f;
+    public string SizeBy { get; init; } = "width";
+    public float[] Offset { get; init; } = [0f, 0f, 0f];
+    public string? Depth { get; init; }
 }
 
 /// <summary>

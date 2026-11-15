@@ -17,7 +17,7 @@ namespace Evolve.Client;
 /// </list>
 /// Colors come from the element registry by ID, never from a hardcoded element list. Sim (x, y) maps to Godot (x, 0, -y).
 /// </summary>
-public sealed class WorldView
+public sealed partial class WorldView
 {
     /// <summary>Player colors (style guide review notes: P1 blue, P2 amber, P3 mint, P4 violet).</summary>
     /// <summary>The player colours P1–P4 from <c>presentation/palette.json</c> (Q-116 lightness ladder, M4 Issue 9; linted).</summary>
@@ -1424,6 +1424,7 @@ public sealed class WorldView
                 if (_playerRig[p] is Node3D rigRoot) rigRoot.Transform = place;
                 else model.Transform = place;
                 if (rigged) Animate(w, p, isOut);
+                if (rigged) UpdateImplants(w, p);
                 model.Transparency = body.Transparency;
                 model.MaterialOverlay = body.MaterialOverlay;
             }
