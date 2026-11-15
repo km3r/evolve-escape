@@ -1,6 +1,6 @@
 """Blender headless: render GLBs side by side from the game camera's angle (orthographic, 60 degrees down, facing +Z).
 
-blender --background --factory-startup --python lineup.py -- out.png <mode> <px_per_m> a.glb [b.glb ...]
+blender --background --factory-startup --python lineup.py -- [--yaw=<deg>] out.png <mode> <px_per_m> a.glb [b.glb ...]
 
 mode "colour": workbench render with the model's texture colours (flat lighting) on the floor grey.
 mode "silhouette": black fill on white (the 48 px silhouette lineup, docs/art/m6-art-plan.md section 2).
@@ -14,6 +14,9 @@ import sys
 import bpy
 
 argv = sys.argv[sys.argv.index("--") + 1:]
+yaw = 0.0
+if argv and argv[0].startswith("--yaw="):  # optional: turn every model (degrees), e.g. 180 for a back view
+    yaw = float(argv.pop(0).split("=", 1)[1])
 out, mode, ppm, files = argv[0], argv[1], float(argv[2]), argv[3:]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -23,6 +26,10 @@ widths, heights = [], []
 for f in files:
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=f)
+    for o in [o for o in bpy.data.objects if o not in before and o.parent is None]:
+        o.rotation_mode = "XYZ"
+        o.rotation_euler.z += math.radians(yaw)
+    bpy.context.view_layer.update()
     objs = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
     xs = [(o.matrix_world @ v.co).x for o in objs for v in o.data.vertices]
     zs = [(o.matrix_world @ v.co).z for o in objs for v in o.data.vertices]

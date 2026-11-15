@@ -1,8 +1,8 @@
 {
   "id": "weapon/railgun",
   "model": "res://art/weapons/wpn_railgun.glb",
-  "scale": 1.6,
+  "scale": 1.2,
   "yOffset": 0,
   "yawDegrees": -90,
-  "notes": "AI blockout, 'very simple chunky' brief (concept run 20261104-140214 seed 4001, mesh run 20261104-140556), 600 tris, not yet cleaned up; licenses.md review notes. Barrel along -X in the +Z-forward mesh; yaw -90 points it along the aim; x1.6 so it reads at max zoom."
+  "notes": "M6 B0 r2 (review in progress): brief v2 (unlit concept 20261115-011135 seed 6503, mesh 20261115-015753), 600 tris, flat pal_master colours, white glow (no element). Barrel along -X; yaw -90 points it along the aim; 0.9 m raw x1.2."
 }

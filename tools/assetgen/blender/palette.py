@@ -52,6 +52,7 @@ def srgb_to_lab(rgb):
 pal_rgb = np.array([hex_rgb(s["hex"]) for s in swatches])
 pal_lab = srgb_to_lab(pal_rgb)
 emissive = np.array([bool(s.get("emissive")) for s in swatches])
+match_de = np.array([float(s.get("match_de", EMISSIVE_DE)) for s in swatches])
 allowed_mask = np.zeros(len(swatches), bool)
 allowed_mask[allowed] = True
 band = pal.get("value_bands", {}).get(cls)
@@ -92,8 +93,52 @@ def nearest(rgb):
     em = d.copy()
     em[:, ~emissive] = np.inf
     best_em = em.argmin(1)
-    use_em = em[np.arange(len(d)), best_em] < EMISSIVE_DE
+    use_em = em[np.arange(len(d)), best_em] < match_de[best_em]
     return np.where(use_em, best_em, best_plain)
+
+
+def calibrate(rgb, weights, concept_fg):
+    """Match the generated colours' distribution to the concept's, per channel (area/texel-weighted quantile mapping).
+    Pixal3D's albedo brightness varies per asset (texture-vs-concept exponent 0.89-1.69 over 7 meshes, M6 B0 r2), so
+    the unlit concept is the colour reference. Keeps the texture's structure, takes the concept's values."""
+    out = np.empty_like(rgb)
+    w = weights / weights.sum()
+    for c in range(3):
+        order = np.argsort(rgb[:, c])
+        cdf = np.cumsum(w[order]) - w[order] / 2
+        q = np.sort(concept_fg[:, c])
+        out[order, c] = q[np.clip((cdf * (len(q) - 1)).astype(int), 0, len(q) - 1)]
+    return out
+
+
+def concept_pixels(path):
+    cimg = bpy.data.images.load(path)
+    cw, chh = cimg.size
+    cpx = np.array(cimg.pixels[:], dtype=np.float32).reshape(chh, cw, -1)
+    return cpx[cpx[..., 3] > 0.5][:, :3]
+
+
+def concept_materials(path, k):
+    """The unlit concept's flat colours as k materials: area-sampled k-means (++ seeding, so small accents such as
+    eyes get a centre) in Lab with hue weighted over lightness. Returns (median sRGB per material, centres, weights)."""
+    cimg = bpy.data.images.load(path)
+    cw, chh = cimg.size
+    cpx = np.array(cimg.pixels[:], dtype=np.float32).reshape(chh, cw, -1)
+    fg = cpx[cpx[..., 3] > 0.5][:, :3]
+    fg = fg[np.random.default_rng(0).choice(len(fg), min(len(fg), 40000), replace=False)]
+    wl = np.array([1.0, 3.0, 3.0])
+    flab = srgb_to_lab(fg) * wl
+    cen = flab[np.random.default_rng(1).choice(len(flab), 1)]
+    while len(cen) < k:
+        d2 = np.min(((flab[:, None] - cen[None]) ** 2).sum(-1), 1)
+        cen = np.vstack([cen, flab[np.random.default_rng(len(cen)).choice(len(flab), 1, p=d2 / d2.sum())]])
+    for _ in range(25):
+        lb = np.argmin(((flab[:, None] - cen[None]) ** 2).sum(-1), 1)
+        for c in range(k):
+            if (lb == c).any():
+                cen[c] = flab[lb == c].mean(0)
+    mat = np.array([np.median(fg[lb == c], 0) if (lb == c).any() else fg[0] for c in range(k)])
+    return mat, cen, wl
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -124,26 +169,12 @@ if mode == "texture":
     flat = px[..., :3].reshape(-1, 3)
     uniq, inv = np.unique((flat * 255).round().astype(np.uint8), axis=0, return_inverse=True)
     if concept:
-        cimg = bpy.data.images.load(concept)
-        cw, chh = cimg.size
-        cpx = np.array(cimg.pixels[:], dtype=np.float32).reshape(chh, cw, -1)
-        fg = cpx[cpx[..., 3] > 0.5][:, :3]
-        fg = fg[np.random.default_rng(0).choice(len(fg), min(len(fg), 40000), replace=False)]
-        wl = np.array([1.0, 3.0, 3.0])  # unlit concepts (r6): lightness differences are real material differences
-        flab = srgb_to_lab(fg) * wl
-        k = max_colours
-        cen = flab[np.random.default_rng(1).choice(len(flab), 1)]
-        while len(cen) < k:  # k-means++ seeding so small accents (an ID stripe) get a centre
-            d2 = np.min(((flab[:, None] - cen[None]) ** 2).sum(-1), 1)
-            cen = np.vstack([cen, flab[np.random.default_rng(len(cen)).choice(len(flab), 1, p=d2 / d2.sum())]])
-        for _ in range(25):
-            lb = np.argmin(((flab[:, None] - cen[None]) ** 2).sum(-1), 1)
-            for c in range(k):
-                if (lb == c).any():
-                    cen[c] = flab[lb == c].mean(0)
-        mat_rgb = np.array([np.median(fg[lb == c], 0) if (lb == c).any() else fg[0] for c in range(k)])
+        mat_rgb, cen, wl = concept_materials(concept, max_colours)
         mat_sw = nearest(into_band(mat_rgb))
-        ulab = srgb_to_lab(uniq / 255.0) * wl
+        live = flat.reshape(-1, 3).max(-1) >= 0.03  # atlas padding doesn't count
+        counts = np.bincount(inv.reshape(-1)[live], minlength=len(uniq)).astype(float) + 1e-6
+        ucal = calibrate(uniq / 255.0, counts, concept_pixels(concept))
+        ulab = srgb_to_lab(ucal) * wl
         idx = mat_sw[np.argmin(((ulab[:, None] - cen[None]) ** 2).sum(-1), 1)]
         stats["concept_materials"] = [swatches[i]["id"] for i in mat_sw]
     else:
@@ -190,21 +221,35 @@ else:
     # range but keeps its hue), then only the `max_colours` swatches with the most area survive; the other faces move
     # to their nearest survivor. (k-means clustering before this mixed shadowed skin into the grey suit, M6 B0.)
     areas = np.array([p.area for p in me.polygons])
-    lab = srgb_to_lab(face_rgb)
+    # Accents first, on the original colours (M6 B0 r2: the band remap below darkened the Brute's red eyes before
+    # this test, and the colour cap dropped them for their tiny area). Accents are always kept.
+    em_idx = np.nonzero(emissive & allowed_mask)[0]
+    orig_lab = srgb_to_lab(face_rgb)
+    if concept:
+        # Materials from the unlit concept (true, saturated colours; the generated texture is paler and grever):
+        # each face goes to its nearest concept material, then works on that material's colour (M6 B0 r2 Brute).
+        mat_rgb, mat_cen, wl = concept_materials(concept, max_colours + 2)
+        flab = srgb_to_lab(calibrate(face_rgb, areas, concept_pixels(concept))) * wl
+        face_rgb = mat_rgb[np.argmin(((flab[:, None] - mat_cen[None]) ** 2).sum(-1), 1)]
+        orig_lab = srgb_to_lab(face_rgb)
+        stats["concept_materials_rgb"] = [[round(float(c), 3) for c in m] for m in mat_rgb]
+    de_em = np.linalg.norm(orig_lab[:, None, :] - pal_lab[None, em_idx, :], axis=-1)
+    is_em = (de_em < match_de[em_idx][None, :]).any(1) if len(em_idx) else np.zeros(len(face_rgb), bool)
+    em_choice = em_idx[de_em.argmin(1)] if len(em_idx) else np.zeros(len(face_rgb), int)
+    lab = srgb_to_lab(into_band(face_rgb))
     wts = np.array([1.0, 2.5, 2.5])
     d = np.linalg.norm((lab[:, None, :] - pal_lab[None, :, :]) * wts, axis=-1)
     d[:, ~allowed_mask] = np.inf
-    em_far = d[:, emissive] / 2.5 >= EMISSIVE_DE  # emissive only when already close (unweighted-ish)
-    de = d[:, emissive]
-    de[em_far] = np.inf
-    d[:, emissive] = de
+    d[:, emissive] = np.inf
     face_sw = d.argmin(1)
     by_area = Counter()
     for f, sw_i in enumerate(face_sw):
-        by_area[int(sw_i)] += areas[f]
+        if not is_em[f]:
+            by_area[int(sw_i)] += areas[f]
     keep = [i for i, _ in by_area.most_common(max_colours)]
     dk = d[:, keep]
     face_sw = np.array(keep)[dk.argmin(1)]
+    face_sw[is_em] = em_choice[is_em]
 
     # Adjacency through shared edges.
     edge_faces = defaultdict(list)
@@ -222,7 +267,9 @@ else:
     for _ in range(5):
         new = face_sw.copy()
         for f in range(len(face_sw)):
-            votes = Counter([face_sw[f]] + [face_sw[n] for n in nbrs[f]])
+            if emissive[face_sw[f]]:
+                continue  # accents stay put and don't vote
+            votes = Counter([face_sw[f]] + [face_sw[n] for n in nbrs[f] if not emissive[face_sw[n]]])
             top, cnt = votes.most_common(1)[0]
             if cnt * 2 > sum(votes.values()):
                 new[f] = top
@@ -245,7 +292,7 @@ else:
                         seen[n] = True
                         stack.append(n)
             # Small glowing islands (eyes, lamps) are the point of the accent: keep them unless they're specks.
-            keep = limit // 3 if emissive[face_sw[f0]] else limit
+            keep = 1 if emissive[face_sw[f0]] else limit  # accents (eyes, lamps) are never merged away
             if len(comp) >= keep:
                 continue
             border = Counter(face_sw[n] for f in comp for n in nbrs[f] if face_sw[n] != face_sw[f0])

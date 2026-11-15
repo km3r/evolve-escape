@@ -78,7 +78,8 @@ def decimate(job, s: dict, inputs: list[Path]) -> list[Path]:
         if not blender.exists():
             raise FileNotFoundError(f"Blender not found at {blender} (set 'blender' in config.local.json)")
         cmd = [str(blender), "--background", "--factory-startup", "--python", str(script), "--",
-               str(src), str(dest), str(target), str(report), shading, str(relax), str(post_relax), str(normal_smooth)]
+               str(src), str(dest), str(target), str(report), shading, str(relax), str(post_relax), str(normal_smooth),
+               "1" if s.get("srgb_fix") else "0"]
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
         if res.returncode != 0 or not dest.exists():
             raise RuntimeError(f"Blender decimate failed ({res.returncode}):\n{res.stdout[-3000:]}\n{res.stderr[-3000:]}")
@@ -108,7 +109,8 @@ classes their swatch allows."""
         if concept != "-":
             concept = str(job.resolve(concept))
         cmd = [str(blender), "--background", "--factory-startup", "--python", str(script), "--", str(src), str(dest),
-               str(pal), job.brief["class"], mode, str(report), str(s.get("min_island", 0.02)), str(s.get("max_colours", 5)),
+               str(pal), job.brief["class"], mode, str(report), str(s.get("min_island", 0.02)),
+               str(job.brief.get("materials", s.get("max_colours", 5))),  # a brief's "materials" wins (Bulwark: 5)
                concept]
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
         if res.returncode != 0 or not dest.exists():

@@ -57,7 +57,7 @@
   },
 
   "character-3d-from-image": {
-    "about": "M6 B0 character chain: an unlit concept (brief.source_image) -> cutout -> Pixal3D -> weld, relax, decimate to the class budget, soft shading, sRGB fix -> texture snapped to pal_master with the concept's flat colours as the materials (Q-073: characters) -> shared biped rig + clip set (Q-120 (b)).",
+    "about": "M6 B0 character chain: an unlit concept (brief.source_image) -> cutout -> Pixal3D -> weld, drop stray islands, relax, decimate to the class budget, soft shading -> texture calibrated to the concept and snapped to pal_master with the concept's flat colours as the materials (Q-073: characters) -> shared biped rig + clip set (Q-120 (b)).",
     "steps": [
       { "use": "image.load", "path": "{brief.source_image}" },
       { "use": "image.cutout" },
@@ -65,6 +65,28 @@
       { "use": "mesh.decimate", "triangles": "{class.triangles}", "shading": "soft", "relax": 4, "post_relax": 2 },
       { "use": "mesh.palette", "mode": "texture", "max_colours": 3, "concept": "{brief.source_image}" },
       { "use": "mesh.rig" }
+    ]
+  },
+
+  "creature-3d-from-image": {
+    "about": "M6 enemies and bosses: an unlit concept (brief.source_image) -> cutout -> Pixal3D -> weld, drop stray islands, gentle relax, decimate to the class budget, soft shading -> flat pal_master colour blocks from the concept's materials, in the class value band (Q-073: every class but characters).",
+    "steps": [
+      { "use": "image.load", "path": "{brief.source_image}" },
+      { "use": "image.cutout" },
+      { "use": "mesh.pixal3d", "texture_size": "{class.texture}" },
+      { "use": "mesh.decimate", "triangles": "{class.triangles}", "shading": "soft", "relax": 1, "post_relax": 1 },
+      { "use": "mesh.palette", "mode": "flat", "concept": "{brief.source_image}" }
+    ]
+  },
+
+  "prop-3d-from-image": {
+    "about": "M6 weapons, implants and kit (hard surface): an unlit concept (brief.source_image) -> cutout -> Pixal3D -> weld, drop stray islands, decimate to the class budget (no relax: keeps corners), smooth-by-angle shading -> flat pal_master colour blocks from the concept's materials.",
+    "steps": [
+      { "use": "image.load", "path": "{brief.source_image}" },
+      { "use": "image.cutout" },
+      { "use": "mesh.pixal3d", "texture_size": "{class.texture}" },
+      { "use": "mesh.decimate", "triangles": "{class.triangles}", "shading": "smooth", "relax": 0 },
+      { "use": "mesh.palette", "mode": "flat", "concept": "{brief.source_image}" }
     ]
   },
 

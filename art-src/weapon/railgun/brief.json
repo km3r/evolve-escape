@@ -1,8 +1,12 @@
 {
-  "recipe": "model-3d",
-  "subject": "a very simple chunky railgun on its own, no person: one thick boxy body, two thick copper rails, one big glowing blue core, a stubby stock, almost no small parts, a long thick blocky silhouette",
-  "motif": "improvised lab equipment, hazard stripes",
-  "negative": "person, human, hands, arms, mannequin, body, character",
+  "version": 2,
+  "recipe": "prop-3d-from-image",
+  "look": "Stylized 3D game prop model, chunky designer vinyl toy, matte plastic, simple geometric forms",
+  "subject": "a very simple chunky railgun on its own, no person and no hands: one thick boxy body, two thick parallel rails as the barrel, a short stubby stock, one small white glowing light on the side",
+  "motif": "sci-fi lab security gear, light grey body with dark charcoal rails, simple and toy-like",
+  "negative": "person, hands, holding, blue, text, logo",
   "variants": 4,
-  "seed": 4000
+  "seed": 6500,
+  "_history": "v1 (M1, 2026-11-04): 'very simple chunky railgun ... one big glowing blue core' (blue reads as Cryo; the Railgun has no element). v2 (M6 B0 r2): white glow (non-elemental, style guide section 5), light body to contrast with the dark SMG, unlit concept, 600 tris.",
+  "source_image": "art-src/weapon/railgun/gen/20261115-011135/final/railgun_s6503_cut.png"
 }

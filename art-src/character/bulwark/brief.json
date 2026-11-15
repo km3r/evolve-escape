@@ -1,7 +1,19 @@
 {
-  "recipe": "model-3d",
-  "subject": "Bulwark: a big, broad escaped test subject with a small round head and a simple cartoon face (two small dot eyes under a heavy flat brow, no nose or mouth detail), huge rounded shoulder plates and a slab-like chest plate over a grey jumpsuit, stocky legs, the widest silhouette of the cast",
-  "motif": "sci-fi lab escape, scavenged security gear, one bold yellow hazard stripe as the accent",
+  "version": 2,
+  "recipe": "character-3d-from-image",
+  "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
+  "subject": "Bulwark: a big broad escaped test subject built like a tank, toy-like chunky proportions, the widest figure of the cast: a small round shaved head in a pale skin tone sunk between two huge rounded riot-armour shoulder plates, two small black dot eyes, no nose, no mouth, no ears, a thick slab chest plate, short thick stocky legs, big dark charcoal mitten gloves and big blocky dark charcoal boots",
+  "motif": "sci-fi lab escape, scavenged security armour: dark steel-blue armour plates over a light grey jumpsuit, one white stripe on each shoulder plate",
+  "negative": "yellow, orange, realistic face, nose, ears, hair, smile, teeth, weapon, animated film character",
+  "regions": {
+    "head": {
+      "to": "skin-light",
+      "keep_darker_than": 40
+    }
+  },
   "variants": 4,
-  "seed": 4000
+  "seed": 6300,
+  "_history": "v1 (M1, 2026-11-04): 'big broad test subject ... one bold yellow hazard stripe', Pixar-style, shaded concept, 4,842 tris. v2 (M6 B0 r2): Baseline's vinyl-toy look, unlit, high three-quarter view, steel-blue armour instead of the yellow stripe (clashes with P2 amber and Shock yellow).",
+  "materials": 5,
+  "source_image": "art-src/character/bulwark/gen/20261115-011003/final/bulwark_s6301_cut.png"
 }

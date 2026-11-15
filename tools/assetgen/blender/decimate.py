@@ -25,6 +25,7 @@ shading = argv[4] if len(argv) > 4 else "flat"
 relax = int(argv[5]) if len(argv) > 5 else 0
 post_relax = int(argv[6]) if len(argv) > 6 else 0
 normal_smooth = int(argv[7]) if len(argv) > 7 else 0
+srgb_fix = (argv[8] == "1") if len(argv) > 8 else False
 if shading not in ("flat", "smooth", "soft"):
     raise SystemExit(f"shading must be flat, smooth or soft, not {shading}")
 
@@ -53,6 +54,49 @@ bpy.ops.mesh.remove_doubles(threshold=0.0005)
 bpy.ops.object.mode_set(mode="OBJECT")
 welded_to = len(obj.data.vertices)
 
+# Stray islands (M6 B0 r2: the Railgun came with a loose 0.25 m sliver half a metre off the gun): drop every loose
+# part whose bounds don't touch the largest part's bounds (grown by 10%). Parts that overlap it stay: a held club or
+# a separate head is often its own island.
+import bmesh
+bm = bmesh.new()
+bm.from_mesh(obj.data)
+bm.faces.ensure_lookup_table()
+seen, islands = set(), []
+for fa in bm.faces:
+    if fa in seen:
+        continue
+    stack, isl = [fa], []
+    seen.add(fa)
+    while stack:
+        x = stack.pop()
+        isl.append(x)
+        for e in x.edges:
+            for g in e.link_faces:
+                if g not in seen:
+                    seen.add(g)
+                    stack.append(g)
+    islands.append(isl)
+
+
+def box(isl):
+    cs = [v.co for q in isl for v in q.verts]
+    return [min(c[i] for c in cs) for i in range(3)], [max(c[i] for c in cs) for i in range(3)]
+
+
+islands.sort(key=len, reverse=True)
+lo, hi = box(islands[0])
+pad = [0.1 * (hi[i] - lo[i]) for i in range(3)]
+strays, doomed = [], set()
+for isl in islands[1:]:
+    a, b = box(isl)
+    if any(b[i] < lo[i] - pad[i] or a[i] > hi[i] + pad[i] for i in range(3)):
+        strays.append(len(isl))
+        doomed.update(v for q in isl for v in q.verts)
+if doomed:
+    bmesh.ops.delete(bm, geom=list(doomed), context="VERTS")
+bm.to_mesh(obj.data)
+bm.free()
+
 
 def tris(o):
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
@@ -62,7 +106,7 @@ before = tris(obj)
 if relax > 0:
     sm = obj.modifiers.new("relax", "LAPLACIANSMOOTH")
     sm.iterations = relax
-    sm.lambda_factor = 0.5
+    sm.lambda_factor = 0.2  # was 0.5: Laplacian smoothing shrinks thin parts (M6 B0 r2: the Brute's club vanished)
     sm.use_volume_preserve = True
     bpy.ops.object.modifier_apply(modifier=sm.name)
 if before > target:
@@ -74,7 +118,7 @@ if before > target:
 if post_relax > 0:
     sm = obj.modifiers.new("post_relax", "LAPLACIANSMOOTH")
     sm.iterations = post_relax
-    sm.lambda_factor = 0.3
+    sm.lambda_factor = 0.15
     sm.use_volume_preserve = True
     bpy.ops.object.modifier_apply(modifier=sm.name)
 after = tris(obj)
@@ -95,11 +139,12 @@ for v in obj.data.vertices:
     v.co.z -= mz
 obj.location = (0, 0, 0)
 
-# Pixal3D writes a linear-light albedo into a texture tagged sRGB, so everything comes out about gamma 2.2 too dark
-# (M6 B0: concept mean 0.50, texture mean 0.25 = 0.5^2.2; the light grey Baseline jumpsuit looked near-black).
-# Re-encode the base colour with the sRGB curve. Only the base colour: metal/roughness maps are non-colour data.
+# Optional fixed sRGB re-encode (off by default since M6 B0 r2). B0 r1 read a too-dark Baseline texture as "linear
+# albedo tagged sRGB" (concept 0.50 vs texture 0.25 = 0.5^2.2), but measured on 7 meshes the texture-vs-concept
+# exponent ranges 0.89-1.69: Pixal3D's albedo brightness varies per asset. palette.py now calibrates each texture to
+# its concept instead (`concept` setting).
 srgb_fixed = []
-for mat in obj.data.materials:
+for mat in (obj.data.materials if srgb_fix else []):
     if not (mat and mat.use_nodes):
         continue
     for n in mat.node_tree.nodes:
@@ -145,5 +190,5 @@ if normal_smooth > 0:
     obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True)
 with open(report, "w") as f:
-    json.dump({"welded_vertices": [welded_from, welded_to], "srgb_fixed": srgb_fixed, "triangles_before": before, "triangles_after": after, "shading": shading, "relax": relax, "post_relax": post_relax, "normal_smooth": normal_smooth,
+    json.dump({"welded_vertices": [welded_from, welded_to], "stray_islands_faces": strays, "srgb_fixed": srgb_fixed, "triangles_before": before, "triangles_after": after, "shading": shading, "relax": relax, "post_relax": post_relax, "normal_smooth": normal_smooth,
                "height_m": round(max(zs) - mz, 4)}, f)
