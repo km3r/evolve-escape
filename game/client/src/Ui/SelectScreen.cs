@@ -475,7 +475,7 @@ public sealed class SelectScreen
         bool locked = ch != null && _state.IsLocked(ch);
         Rect2 body = new(r.Position.X + 8, y + 4, r.Size.X - 16, r.Size.Y - 48 - 40);
         if (_modal[s] != Modal.None) { ModalDraw(c, s, body, ch, kb); HintBar(c, s, r, kb); return; }
-        // 2 Model (a drawn stand-in until model renders exist: art ask).
+        // 2 Model: the live in-game model (Q-123 (a)).
         if (random) Ui.TextMid(c, new Vector2(r.Position.X, y), 128, "?", 72, Ui.Txt2, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
         else Figure(c, ch!, new Rect2(r.GetCenter().X - 60, y + 4, 120, 120), locked, pc);
         y += 132;
@@ -646,12 +646,27 @@ public sealed class SelectScreen
         _ => "",
     };
 
-    /// <summary>A drawn stand-in for the character model (head, body, accent band): dark silhouette when locked.</summary>
+    /// <summary>The character's live model (Q-123), or a drawn stand-in: dark silhouette when locked.</summary>
     private void Figure(CanvasItem c, CharacterDef ch, Rect2 r, bool locked, Color? ring = null) => Figure(c, _content, ch, r, locked, ring);
 
     /// <summary>The stand-in figure (select, the Lab's subject cards): dark silhouette when locked.</summary>
     internal static void Figure(CanvasItem c, ContentSet content, CharacterDef ch, Rect2 r, bool locked, Color? ring = null)
     {
+        // Q-123 (a): the live in-game model when the character has one; this drawn stand-in otherwise.
+        if (Portraits.Get(ch.Id) is Texture2D live)
+        {
+            float lcx = r.GetCenter().X, lby = r.End.Y, ls = r.Size.Y / 120f;
+            if (ring is Color lrc)
+            {
+                var lp = new Vector2[25];
+                for (int i = 0; i < 25; i++) lp[i] = new Vector2(lcx + MathF.Cos(i * Mathf.Tau / 24) * 38 * ls, lby - 3 * ls + MathF.Sin(i * Mathf.Tau / 24) * 8 * ls);
+                c.DrawPolyline(lp, lrc, 3, true);
+            }
+            float side = Mathf.Min(r.Size.X, r.Size.Y) * 0.86f; // head room: the column puts a status line right above
+            var dst = new Rect2(lcx - side / 2, lby - side, side, side);
+            c.DrawTextureRect(live, dst, false, locked ? new Color(0.09f, 0.1f, 0.12f) : Colors.White); // locked: a dark silhouette
+            return;
+        }
         Color accent = new(content.Role(ch.Role)?.Accent ?? "#9aa6b2");
         Color fill = locked ? new Color("#232830") : new Color("#d9dde2");
         if (locked) accent = new Color("#2c323b");
