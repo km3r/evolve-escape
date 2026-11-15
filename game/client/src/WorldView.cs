@@ -728,6 +728,11 @@ public sealed partial class WorldView
 
     private void PlaceModelEnemy(in EnemyState e, float cx, float cy, float fx, float fz, float sc)
     {
+        if (Presentation.PartsFor(_content.EnemyList[e.Def].Id) is PackedScene parts)
+        {
+            PlacePartsEnemy(e, parts, cx, cy, fx, fz, sc);
+            return;
+        }
         if (!_modelEnemies.TryGetValue(e.Def, out List<MeshInstance3D>? pool)) _modelEnemies[e.Def] = pool = [];
         int used = _modelUsed.GetValueOrDefault(pool);
         if (used == pool.Count)
@@ -1661,6 +1666,7 @@ public sealed partial class WorldView
 
     private void RenderEnemies(World w, float a)
     {
+        PrepareParts(w);
         ReadOnlySpan<EnemyState> enemies = w.Enemies;
         int n = enemies.Length;
         EnsureEnemies(n);
@@ -1740,6 +1746,7 @@ public sealed partial class WorldView
             for (int k = _modelUsed.GetValueOrDefault(pool); k < pool.Count; k++) pool[k].Visible = false;
         }
         _modelUsed.Clear();
+        EndPartsFrame();
         RenderEliteRings(w, a);
         RenderSpawnMarkers(w);
         _enemyMM.VisibleInstanceCount = n;

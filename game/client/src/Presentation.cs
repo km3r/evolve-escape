@@ -51,8 +51,67 @@ public sealed record PresentationEntry
     /// "plates", "streaks" or "pulse" (shaders/elite_overlay.gdshader; style guide §8). The colour is the trait's own.
     /// </summary>
     public string? Overlay { get; init; }
+    /// <summary>
+    /// A shelled boss whose petals open (the Lockdown Core; <c>docs/art/asset-list.md</c> §2): the model's nodes
+    /// <c>petal_N</c> / <c>lamp_N</c> (hinged at their base, local −Z = outward tilt) and <c>core</c> are moved by the
+    /// sim's shell state. Null for every other model.
+    /// </summary>
+    public IrisDef? Iris { get; init; }
+    /// <summary>
+    /// A walking mech boss (the Warden Unit): the model's nodes <c>leg_0</c>/<c>leg_1</c> (hinged at the hips),
+    /// <c>arm_ram</c>/<c>arm_baton</c> (at the shoulders) and <c>body</c> move with its walk, its attack telegraphs and
+    /// its jammed window. Null for every other model.
+    /// </summary>
+    public MechDef? Mech { get; init; }
     /// <summary>Implant kit pieces: where the piece sits on a character (rule 9: data, not code). See <see cref="MountDef"/>.</summary>
     public MountDef? Mount { get; init; }
+}
+
+/// <summary>
+/// Iris motion (asset-list §2): petals splay to <c>Open</c> degrees over <c>OpenFrames</c> when the shell opens, creep
+/// back to <c>Warn</c> over the last second of the window (the shell is the timer), slam shut in <c>SealFrames</c>;
+/// from boss phase 2 one petal hangs <c>Skew</c> degrees off (damage). Frames at 60 fps.
+/// </summary>
+public sealed record IrisDef
+{
+    public float Open { get; init; } = 50f;
+    public float Warn { get; init; } = 35f;
+    public float OpenFrames { get; init; } = 12f;
+    public float SealFrames { get; init; } = 6f;
+    public float Skew { get; init; } = 8f;
+}
+
+/// <summary>
+/// Mech motion (M6 B3, the Warden Unit; values in degrees, metres of the model, seconds): legs swing ±<c>Stride</c> over a
+/// <c>StepLength</c> of ground with a body <c>Bob</c>. <c>Poses</c> are rules, first match wins, from a telegraph this
+/// enemy shows (shape "Line", "Arc", "Circle" or "Fan", optional width range) to a pose: "ram" (the ram arm pulls back
+/// <c>RamPull</c> during the wind-up and drives <c>RamThrust</c> forward on impact), "baton" (the baton arm rises
+/// <c>BatonRaise</c> to charge), "beam" (the body turns to face the telegraph, baton level: the sweep beam) or
+/// "overhead" (the baton goes up <c>OverheadRaise</c>, then slams down). While its jammed window is open
+/// (the sim's vulnerability timer) it leans <c>JamLean</c> forward with the ram out and shudders.
+/// </summary>
+public sealed record MechDef
+{
+    public float Stride { get; init; } = 22f;
+    public float StepLength { get; init; } = 1.6f;
+    public float Bob { get; init; } = 0.06f;
+    public float RamPull { get; init; } = 0.45f;
+    public float RamThrust { get; init; } = 0.6f;
+    public float BatonRaise { get; init; } = 30f;
+    public float OverheadRaise { get; init; } = 95f;
+    public float JamLean { get; init; } = 14f;
+    /// <summary>Extra turn (degrees) in the "beam" pose so the baton tip, not the body's centre, lines up with the beam.</summary>
+    public float BeamYaw { get; init; }
+    public List<MechPose> Poses { get; init; } = [];
+}
+
+/// <summary>One <see cref="MechDef.Poses"/> rule: a telegraph of <c>Shape</c> whose width is within [MinWidth, MaxWidth].</summary>
+public sealed record MechPose
+{
+    public string Shape { get; init; } = "";
+    public float MinWidth { get; init; }
+    public float MaxWidth { get; init; } = float.MaxValue;
+    public string Pose { get; init; } = "";
 }
 
 /// <summary>
@@ -199,6 +258,22 @@ public sealed class Presentation
         _rigs[id] = rig;
         return rig;
     }
+
+    private readonly Dictionary<string, PackedScene?> _parts = [];
+
+    /// <summary>The model scene for an entry whose parts move (<see cref="PresentationEntry.Iris"/>, <see cref="PresentationEntry.Mech"/>), else null.</summary>
+    public PackedScene? PartsFor(string id)
+    {
+        if (_parts.TryGetValue(id, out PackedScene? cached)) return cached;
+        PackedScene? parts = null;
+        if (MeshFor(id) != null && _entries[id] is { Model: string path } pe && (pe.Iris != null || pe.Mech != null) && GD.Load<Resource>(path) is PackedScene scene)
+            parts = scene;
+        _parts[id] = parts;
+        return parts;
+    }
+
+    /// <summary>The toon look and outline (as <see cref="MeshFor"/> gives them) on one part of a multi-part model.</summary>
+    public Mesh StyledPart(Mesh part, string id) => _entries.TryGetValue(id, out PresentationEntry? e) ? Styled(part, e) : part;
 
     private static Mesh? FirstMesh(PackedScene scene)
     {

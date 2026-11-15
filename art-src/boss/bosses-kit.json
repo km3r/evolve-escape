@@ -1,5 +1,5 @@
 {
- "_doc": "M6 B3 (user: 'Continue both'): the bosses built from primitives by tools/assetgen/blender/kit.py (hard-surface machines read better from primitives than from Pixal3D; B3 lesson). Blender frame: z up, front -Y, metres at game size (presentation scale = 0.4 / the sim radius). Warden Unit: riot-control mech (docs/design/content/bosses/warden-unit.md): ram arm (+x), shock-baton arm (-x), visor and alarm lamp in hostile red, ochre hazard bands. Lockdown Core (docs/art/asset-list.md section 2): plinth, eye core, four iris petals with hostile lock lamps; 'lockdown-core' is the sealed pose (core dark: asset-list says the sealed core shows no glow), 'lockdown-core-open' the open window (petals splayed 50 degrees about their base hinges); the client animates between them later from the sim state.",
+ "_doc": "M6 B3 (user: 'Continue both'): the bosses built from primitives by tools/assetgen/blender/kit.py (hard-surface machines read better from primitives than from Pixal3D; B3 lesson). Blender frame: z up, front -Y, metres at game size (presentation scale = 0.4 / the sim radius). Warden Unit: riot-control mech (docs/design/content/bosses/warden-unit.md): ram arm (+x), shock-baton arm (-x), visor and alarm lamp in hostile red, ochre hazard bands. Lockdown Core (docs/art/asset-list.md section 2): plinth, eye core, four iris petals with hostile lock lamps; 'lockdown-core' is the sealed pose (core dark: asset-list says the sealed core shows no glow), 'lockdown-core-open' the open window (petals splayed 50 degrees about their base hinges); the client animates between them later from the sim state. The sealed piece is exported in groups (base, core, petal_0-3, lamp_0-3; each petal and its lamp hinge at their base, local +y = the hinge axis) so the client can open the iris. The Warden is exported in groups (body, leg_0/leg_1 hinged at the hips, arm_ram/arm_baton at the shoulders) for the client's mech motion.",
  "_prefix": "bos",
  "warden-unit": {
   "parts": [
@@ -16,7 +16,8 @@
      -0.12,
      0.15
     ],
-    "colour": "grey-dark"
+    "colour": "grey-dark",
+    "group": "leg_0"
    },
    {
     "shape": "box",
@@ -31,7 +32,8 @@
      -0.12,
      0.15
     ],
-    "colour": "grey-dark"
+    "colour": "grey-dark",
+    "group": "leg_1"
    },
    {
     "shape": "cylinder",
@@ -43,7 +45,8 @@
      0,
      0.8
     ],
-    "colour": "grey-dark"
+    "colour": "grey-dark",
+    "group": "leg_0"
    },
    {
     "shape": "cylinder",
@@ -55,7 +58,8 @@
      0,
      0.8
     ],
-    "colour": "grey-dark"
+    "colour": "grey-dark",
+    "group": "leg_1"
    },
    {
     "shape": "dome",
@@ -67,7 +71,8 @@
      -0.08,
      1.3
     ],
-    "colour": "steel-mid"
+    "colour": "steel-mid",
+    "group": "leg_0"
    },
    {
     "shape": "dome",
@@ -79,7 +84,8 @@
      -0.08,
      1.3
     ],
-    "colour": "steel-mid"
+    "colour": "steel-mid",
+    "group": "leg_1"
    },
    {
     "shape": "box",
@@ -94,7 +100,8 @@
      0,
      1.6
     ],
-    "colour": "grey-dark"
+    "colour": "grey-dark",
+    "group": "body"
    },
    {
     "shape": "box",
@@ -109,7 +116,8 @@
      0.05,
      2.45
     ],
-    "colour": "steel"
+    "colour": "steel",
+    "group": "body"
    },
    {
     "shape": "box",
@@ -124,7 +132,8 @@
      -0.74,
      2.45
     ],
-    "colour": "steel-mid"
+    "colour": "steel-mid",
+    "group": "body"
    },
    {
     "shape": "box",
@@ -138,7 +147,8 @@
      -0.84,
      2.13
     ],
-    "colour": "ochre"
+    "colour": "ochre",
+    "group": "body"
    },
    {
     "shape": "box",
@@ -152,7 +162,8 @@
      -0.84,
      2.77
     ],
-    "colour": "ochre"
+    "colour": "ochre",
+    "group": "body"
    },
    {
     "shape": "box",
@@ -167,7 +178,8 @@
      0.98,
      2.5
     ],
-    "colour": "grey-dark"
+    "colour": "grey-dark",
+    "group": "body"
    },
    {
     "shape": "cylinder",
@@ -179,7 +191,8 @@
      1.05,
      3.2
     ],
-    "colour": "grey-mid"
+    "colour": "grey-mid",
+    "group": "body"
    },
    {
     "shape": "cylinder",
@@ -191,7 +204,8 @@
      1.05,
      3.2
     ],
-    "colour": "grey-mid"
+    "colour": "grey-mid",
+    "group": "body"
    },
    {
     "shape": "box",
@@ -206,7 +220,8 @@
      -0.28,
      3.4
     ],
-    "colour": "steel-mid"
+    "colour": "steel-mid",
+    "group": "body"
    },
    {
     "shape": "box",
@@ -220,7 +235,8 @@
      -0.67,
      3.44
     ],
-    "colour": "hostile"
+    "colour": "hostile",
+    "group": "body"
    },
    {
     "shape": "cylinder",
@@ -232,7 +248,8 @@
      -0.2,
      3.73
     ],
-    "colour": "grey-dark"
+    "colour": "grey-dark",
+    "group": "body"
    },
    {
     "shape": "dome",
@@ -243,7 +260,8 @@
      -0.2,
      3.79
     ],
-    "colour": "hostile"
+    "colour": "hostile",
+    "group": "body"
    },
    {
     "shape": "dome",
@@ -255,7 +273,8 @@
      0.05,
      2.95
     ],
-    "colour": "steel-mid"
+    "colour": "steel-mid",
+    "group": "body"
    },
    {
     "shape": "dome",
@@ -267,7 +286,8 @@
      0.05,
      2.95
     ],
-    "colour": "steel-mid"
+    "colour": "steel-mid",
+    "group": "body"
    },
    {
     "shape": "cylinder",
@@ -279,7 +299,8 @@
      0,
      2.35
     ],
-    "colour": "grey-dark"
+    "colour": "grey-dark",
+    "group": "arm_ram"
    },
    {
     "shape": "cylinder",
@@ -292,7 +313,8 @@
      -0.6,
      1.9
     ],
-    "colour": "grey-mid"
+    "colour": "grey-mid",
+    "group": "arm_ram"
    },
    {
     "shape": "cylinder",
@@ -305,7 +327,8 @@
      -1.5,
      1.9
     ],
-    "colour": "grey"
+    "colour": "grey",
+    "group": "arm_ram"
    },
    {
     "shape": "box",
@@ -320,7 +343,8 @@
      -1.9,
      1.9
     ],
-    "colour": "steel"
+    "colour": "steel",
+    "group": "arm_ram"
    },
    {
     "shape": "box",
@@ -334,7 +358,8 @@
      -2.06,
      2.15
     ],
-    "colour": "ochre"
+    "colour": "ochre",
+    "group": "arm_ram"
    },
    {
     "shape": "cylinder",
@@ -346,7 +371,8 @@
      0,
      2.35
     ],
-    "colour": "grey-dark"
+    "colour": "grey-dark",
+    "group": "arm_baton"
    },
    {
     "shape": "box",
@@ -361,7 +387,8 @@
      -0.45,
      1.85
     ],
-    "colour": "steel"
+    "colour": "steel",
+    "group": "arm_baton"
    },
    {
     "shape": "cylinder",
@@ -374,7 +401,8 @@
      -1.75,
      1.85
     ],
-    "colour": "grey-dark"
+    "colour": "grey-dark",
+    "group": "arm_baton"
    },
    {
     "shape": "cylinder",
@@ -387,7 +415,8 @@
      -1.0,
      1.85
     ],
-    "colour": "grey-mid"
+    "colour": "grey-mid",
+    "group": "arm_baton"
    },
    {
     "shape": "cylinder",
@@ -400,9 +429,40 @@
      -2.7,
      1.85
     ],
-    "colour": "hostile"
+    "colour": "hostile",
+    "group": "arm_baton"
    }
-  ]
+  ],
+  "groups": {
+   "leg_0": {
+    "origin": [
+     0.78,
+     0,
+     1.45
+    ]
+   },
+   "leg_1": {
+    "origin": [
+     -0.78,
+     0,
+     1.45
+    ]
+   },
+   "arm_ram": {
+    "origin": [
+     1.45,
+     0,
+     2.7
+    ]
+   },
+   "arm_baton": {
+    "origin": [
+     -1.45,
+     0,
+     2.7
+    ]
+   }
+  }
  },
  "lockdown-core": {
   "parts": [
@@ -417,7 +477,8 @@
      0,
      0.175
     ],
-    "colour": "grey-dark"
+    "colour": "grey-dark",
+    "group": "base"
    },
    {
     "shape": "cylinder",
@@ -429,7 +490,8 @@
      0,
      0.45
     ],
-    "colour": "steel"
+    "colour": "steel",
+    "group": "base"
    },
    {
     "shape": "dome",
@@ -441,7 +503,8 @@
      0,
      1.15
     ],
-    "colour": "charcoal"
+    "colour": "charcoal",
+    "group": "core"
    },
    {
     "shape": "shell",
@@ -472,7 +535,8 @@
      0,
      0.55
     ],
-    "colour": "grey-mid"
+    "colour": "grey-mid",
+    "group": "petal_0"
    },
    {
     "shape": "box",
@@ -502,7 +566,8 @@
      1.49,
      0,
      0.08
-    ]
+    ],
+    "group": "petal_0"
    },
    {
     "shape": "dome",
@@ -530,7 +595,8 @@
      0.6807337660395416,
      0,
      1.2602740096454441
-    ]
+    ],
+    "group": "lamp_0"
    },
    {
     "shape": "shell",
@@ -561,7 +627,8 @@
      0,
      0.55
     ],
-    "colour": "grey-mid"
+    "colour": "grey-mid",
+    "group": "petal_1"
    },
    {
     "shape": "box",
@@ -591,7 +658,8 @@
      1.49,
      0,
      0.08
-    ]
+    ],
+    "group": "petal_1"
    },
    {
     "shape": "dome",
@@ -619,7 +687,8 @@
      0.6807337660395416,
      0,
      1.2602740096454441
-    ]
+    ],
+    "group": "lamp_1"
    },
    {
     "shape": "shell",
@@ -650,7 +719,8 @@
      0,
      0.55
     ],
-    "colour": "grey-mid"
+    "colour": "grey-mid",
+    "group": "petal_2"
    },
    {
     "shape": "box",
@@ -680,7 +750,8 @@
      1.49,
      0,
      0.08
-    ]
+    ],
+    "group": "petal_2"
    },
    {
     "shape": "dome",
@@ -708,7 +779,8 @@
      0.6807337660395416,
      0,
      1.2602740096454441
-    ]
+    ],
+    "group": "lamp_2"
    },
    {
     "shape": "shell",
@@ -739,7 +811,8 @@
      0,
      0.55
     ],
-    "colour": "grey-mid"
+    "colour": "grey-mid",
+    "group": "petal_3"
    },
    {
     "shape": "box",
@@ -769,7 +842,8 @@
      1.49,
      0,
      0.08
-    ]
+    ],
+    "group": "petal_3"
    },
    {
     "shape": "dome",
@@ -797,9 +871,76 @@
      0.6807337660395416,
      0,
      1.2602740096454441
-    ]
+    ],
+    "group": "lamp_3"
    }
-  ]
+  ],
+  "groups": {
+   "petal_0": {
+    "origin": [
+     1.0253,
+     1.0253,
+     0.55
+    ],
+    "spin": 45
+   },
+   "lamp_0": {
+    "origin": [
+     1.0253,
+     1.0253,
+     0.55
+    ],
+    "spin": 45
+   },
+   "petal_1": {
+    "origin": [
+     -1.0253,
+     1.0253,
+     0.55
+    ],
+    "spin": 135
+   },
+   "lamp_1": {
+    "origin": [
+     -1.0253,
+     1.0253,
+     0.55
+    ],
+    "spin": 135
+   },
+   "petal_2": {
+    "origin": [
+     -1.0253,
+     -1.0253,
+     0.55
+    ],
+    "spin": 225
+   },
+   "lamp_2": {
+    "origin": [
+     -1.0253,
+     -1.0253,
+     0.55
+    ],
+    "spin": 225
+   },
+   "petal_3": {
+    "origin": [
+     1.0253,
+     -1.0253,
+     0.55
+    ],
+    "spin": 315
+   },
+   "lamp_3": {
+    "origin": [
+     1.0253,
+     -1.0253,
+     0.55
+    ],
+    "spin": 315
+   }
+  }
  },
  "lockdown-core-open": {
   "parts": [

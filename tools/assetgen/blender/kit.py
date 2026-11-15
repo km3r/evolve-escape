@@ -20,6 +20,9 @@ shapes (sizes in metres; the client resizes the piece to the character, so only 
   "spin" degrees: a last turn about the z axis through the origin, before "at" (place copies around a centre)
   dome/ring/capsule/cylinder/cone/shell take "segments": fewer sides = flat faceted walls (M6 B3, user: "flatten some of the walls so
   the curve doesn't use the whole budget"); default scales with the size
+Groups (M6 B3 Lockdown Core): parts with "group": "<name>" are joined per group into separate named objects (the rest
+into "body"), so the client can move them; the piece's "groups": {"<name>": {"origin": [x, y, z], "spin": deg}} puts
+that object's origin at the hinge and turns its local +x to face `spin` degrees (local +y is then the hinge axis).
 Output: <out_dir>/<prefix>_<name>.glb (prefix: the spec's "_prefix", default "imp"), origin at the bottom centre.
 """
 
@@ -181,17 +184,38 @@ for name, piece in spec.items():
         continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     objs = [build(p) for p in piece["parts"]]
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.join()
-    o = bpy.context.object
-    zs = [v.co.z for v in o.data.vertices]
-    for v in o.data.vertices:
-        v.co.z -= min(zs)
+    groups = {}
+    for part, o in zip(piece["parts"], objs):
+        groups.setdefault(part.get("group", "body"), []).append(o)
+    joined = []
+    for gname, members in groups.items():
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in members:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = members[0]
+        if len(members) > 1:
+            bpy.ops.object.join()
+        o = bpy.context.object
+        o.name = o.data.name = gname if len(groups) > 1 else name
+        joined.append(o)
+    floor = min(v.co.z for o in joined for v in o.data.vertices)  # origin at the bottom centre of the whole piece
+    for o in joined:
+        for v in o.data.vertices:
+            v.co.z -= floor
+        g = piece.get("groups", {}).get(o.name)
+        if g:  # origin at the hinge, local +x facing `spin`
+            ox, oy, oz = g["origin"][0], g["origin"][1], g["origin"][2] - floor
+            a = -math.radians(g.get("spin", 0))
+            for v in o.data.vertices:
+                x, y = v.co.x - ox, v.co.y - oy
+                v.co.x, v.co.y, v.co.z = x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a), v.co.z - oz
+            o.location = (ox, oy, oz)
+            o.rotation_euler = (0, 0, -a)
     # Blender -Y is the front (glTF +Z); specs are written with -Y as the front too.
-    tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    tris = sum(len(p.vertices) - 2 for o in joined for p in o.data.polygons)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in joined:
+        o.select_set(True)
     dst = os.path.join(out_dir, f"{spec.get('_prefix', 'imp')}_{name}.glb")
     bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True)
     report[name] = {"triangles": tris, "parts": len(piece["parts"])}
