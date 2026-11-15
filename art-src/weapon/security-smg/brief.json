@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "recipe": "model-3d",
+  "subject": "a compact chunky security submachine gun on its own, no person and no hands: one thick boxy body, a short thick barrel, one straight thick magazine, a stubby stock, dark gunmetal grey with a light grey top and one small white glowing light strip on the side",
+  "motif": "sci-fi lab security gear, simple and toy-like",
+  "negative": "person, hands, holding, text, logo",
+  "variants": 4,
+  "seed": 6200
+}

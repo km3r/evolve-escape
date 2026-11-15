@@ -23,6 +23,14 @@ public sealed record PresentationEntry
     /// <summary>Dark cartoon outline width in world units; 0 = none.</summary>
     public float Outline { get; init; } = 0.05f;
 
+    /// <summary>
+    /// Characters: the player-colour identity patch (Q-121 (b)) as <c>[x, y, z, size]</c> in metres in the model's own frame
+    /// (x = the model's left, y = up from the feet, z = forward). Missing: on the left shoulder, from the mesh bounds.
+    /// </summary>
+    public float[]? Patch { get; init; }
+    /// <summary>Characters: procedural motion amount (Q-120 (a)): 0 = still, 1 = full bob, lean and waddle.</summary>
+    public float Motion { get; init; } = 1f;
+
     /// <summary>The model's own correction: yaw, then uniform scale.</summary>
     public Basis Fix => new Basis(Vector3.Up, Mathf.DegToRad(YawDegrees)).Scaled(new Vector3(Scale, Scale, Scale));
     public string? Notes { get; init; }
@@ -121,12 +129,36 @@ public sealed class Presentation
                 b.SpecularMode = BaseMaterial3D.SpecularModeEnum.Toon;
                 b.Metallic = 0f;
                 b.Roughness = 1f;
+                // Cast a ground shadow but don't receive shadows: on a lumpy generated surface the sun's shadow map
+                // self-shadows into black zebra blotches (M6 B0 r5, user: "still glitchy"). Toon bands carry the form.
+                b.DisableReceiveShadows = true;
             }
             m ??= new StandardMaterial3D();
             if (outline != null) m.NextPass = outline;
             mesh.SurfaceSetMaterial(i, m);
         }
         return mesh;
+    }
+
+    private readonly Dictionary<string, PackedScene?> _rigs = [];
+
+    /// <summary>
+    /// The model scene when it is rigged (a Skeleton3D with an AnimationPlayer: Q-120 (b), the shared biped and clip set
+    /// from <c>tools/assetgen/blender/rig.py</c>), else null. Loaded once.
+    /// </summary>
+    public PackedScene? RigFor(string id)
+    {
+        if (_rigs.TryGetValue(id, out PackedScene? cached)) return cached;
+        PackedScene? rig = null;
+        if (MeshFor(id) != null && _entries[id].Model is string path && GD.Load<Resource>(path) is PackedScene scene)
+        {
+            Node probe = scene.Instantiate();
+            if (probe.FindChildren("*", "Skeleton3D", true, false).Count > 0 && probe.FindChildren("*", "AnimationPlayer", true, false).Count > 0)
+                rig = scene;
+            probe.Free();
+        }
+        _rigs[id] = rig;
+        return rig;
     }
 
     private static Mesh? FirstMesh(PackedScene scene)

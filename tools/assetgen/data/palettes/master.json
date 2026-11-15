@@ -1,0 +1,45 @@
+{
+  "_doc": "pal_master v1 (M6 B0, 2026-11-14; proposal until the user accepts B0). Source of truth for the palette snap step (blender/palette.py) and pal_master.png. Colours from docs/art/style-guide.md section 5 and 11. 'use' limits a swatch to some asset classes: hostile red only on enemies/bosses (style-guide section 5), pickup gold only on pickups. 'emissive' swatches get an unshaded glow material. Rows are 8 swatches; new swatches go on new rows so existing UVs never move.",
+  "version": 1,
+  "_value_doc": "value_bands: allowed CIE L* range per asset class for non-emissive swatches (docs/art/style-guide.md section 3: enemies 35-55, +-5 tolerance (assumption)), so a pale generated texture can't make an enemy read like a pickup or a white hit. Classes without a band use the whole palette.",
+  "value_bands": { "enemy-swarm": [30, 60], "enemy-heavy": [30, 60], "miniboss": [30, 60], "boss": [30, 60] },
+  "swatch_px": 32,
+  "columns": 8,
+  "swatches": [
+    { "id": "ink",          "hex": "#14121A" },
+    { "id": "charcoal",     "hex": "#2B2D35" },
+    { "id": "grey-dark",    "hex": "#474B55" },
+    { "id": "grey-mid",     "hex": "#6B707A" },
+    { "id": "grey",         "hex": "#9097A0" },
+    { "id": "grey-light",   "hex": "#B8BEC6" },
+    { "id": "pale",         "hex": "#DADFE4" },
+    { "id": "white",        "hex": "#F2F2F2" },
+
+    { "id": "skin-light",   "hex": "#F1C9A5" },
+    { "id": "skin-tan",     "hex": "#C98E66" },
+    { "id": "skin-brown",   "hex": "#8A5A3C" },
+    { "id": "skin-dark",    "hex": "#5A3A2A" },
+    { "id": "mutant-pale",  "hex": "#B7A2C4" },
+    { "id": "mutant",       "hex": "#7D6A8F" },
+    { "id": "mutant-dark",  "hex": "#4A3F58" },
+    { "id": "wine",         "hex": "#6E3A4A" },
+
+    { "id": "steel-dark",   "hex": "#2E3A48" },
+    { "id": "steel",        "hex": "#3C4A5C" },
+    { "id": "steel-mid",    "hex": "#5D7186" },
+    { "id": "steel-light",  "hex": "#8FA6B8" },
+    { "id": "teal-dark",    "hex": "#2E4646" },
+    { "id": "olive",        "hex": "#55664A" },
+    { "id": "ochre",        "hex": "#B08A4E" },
+    { "id": "rust",         "hex": "#8A5236" },
+
+    { "id": "thermal",      "hex": "#FF7A1A", "emissive": true },
+    { "id": "cryo",         "hex": "#9FE8FF", "emissive": true },
+    { "id": "shock",        "hex": "#FFF05A", "emissive": true },
+    { "id": "toxic",        "hex": "#9BE03A", "emissive": true },
+    { "id": "neural",       "hex": "#CFF6FF", "emissive": true },
+    { "id": "light",        "hex": "#FFFFFF", "emissive": true },
+    { "id": "hostile",      "hex": "#FF2D55", "emissive": true, "use": ["enemy-swarm", "enemy-heavy", "miniboss", "boss"] },
+    { "id": "gold",         "hex": "#FFC83D", "emissive": true, "use": ["pickup"] }
+  ]
+}

@@ -1,0 +1,32 @@
+# Art review log
+
+Status: Draft · Owner: art-director · Last updated: 2026-11-14
+
+One file per review round: `YYYY-MM-DD-<batch>-r<n>.md` (e.g. `2026-11-14-b0-r1.md`). The loop and the pass/fail checklist are in [`../m6-art-plan.md`](../m6-art-plan.md) §2 and §4. Only the user gives verdicts. Committed screenshots go in `img/<round-id>/` (one accepted 4P + grayscale pair per round, JPEG ≤ 1280 px, ≤ 250 KB); working shots stay in the gitignored `art-src/<class>/<name>/gen/review-r<n>/`.
+
+## Rounds
+| Round | Date | Batch | Assets | Decisions asked | Result | File |
+|---|---|---|---|---|---|---|
+| B0 r1 | 2026-11-14 | B0 style anchors | Baseline, Crawler, Security SMG | plan; Q-121, Q-122; concept picks; Q-073 A/B/C; Q-120 motion | Crawler, SMG accepted; Q-073 C; rig "invest now"; Baseline revise | [2026-11-14-b0-r1.md](2026-11-14-b0-r1.md) |
+| B0 r2–r6 | 2026-11-14 | B0 style anchors | Baseline + the character rig | options; C vs B; clips; "glitchy" root causes; top coverage | Q-073 amended (characters = snapped texture); Baseline accepted after r6 | [2026-11-14-b0-r2.md](2026-11-14-b0-r2.md) |
+
+## Round file template
+```markdown
+# Art review <batch> r<n>
+
+Date: YYYY-MM-DD · Shown by: art-director · Verdicts by: user
+
+## Asked this round
+- (decisions, e.g. "Q-073: A / B / C on Baseline, Crawler, SMG")
+
+## Entries
+| Asset | Version (brief vN · concept run#variant · mesh run) | Screenshots (1P · 4P · gray · before/after) | AD pre-check (gray / squint / silhouette / budget) | Verdict | Next change |
+|---|---|---|---|---|---|
+| chr_baseline | b1 · c<run>#<n> · m<run> | `art-src/.../gen/review-r1/…` | P / P / P / P (reasons if F) | Accept · Revise · Reject · Escalate | (the user's notes, turned into the vN+1 brief change) |
+
+## Notes
+- (round count per asset; an asset at round 3 without an Accept is escalated, plan §4)
+```
+
+- **Verdicts:** Accept (moves on to done-criteria) · Revise (same concept, with notes) · Reject (new concepts) · Escalate (after round 3: hand blockout, rethought brief, or keep the greybox; the user picks).
+- **Pre-check** is art-director's pass/fail against plan §2, with the reason for each F. Assets that fail are fixed before the round is shown.

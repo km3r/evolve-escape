@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
@@ -76,6 +77,8 @@ public sealed class WorldView
     private double _time;
 
     public Camera3D Camera { get; }
+    /// <summary>Dev flag <c>--camera-size</c>: pin the orthographic size (art review shots at max zoom 28.6 or closest 18). Display only.</summary>
+    public float? CameraSizeOverride { get; set; }
 
     private Godot.Environment? _env;
     private float _saturation = 1f;
@@ -110,9 +113,20 @@ public sealed class WorldView
     private readonly Material?[] _playerGreyboxMat = new Material?[SimConstants.MaxPlayers];
     /// <summary>A character model, as a child of the body pivot (so the ring and the out/dash poses stay as they are).</summary>
     private readonly MeshInstance3D?[] _playerModel = new MeshInstance3D?[SimConstants.MaxPlayers];
+    // Rigged characters (Q-120 (b)): the instanced scene root (posed like a static model) and its clip player.
+    private readonly Node3D?[] _playerRig = new Node3D?[SimConstants.MaxPlayers];
+    private readonly string?[] _playerRigId = new string?[SimConstants.MaxPlayers];
+    private readonly AnimationPlayer?[] _playerAnim = new AnimationPlayer?[SimConstants.MaxPlayers];
+    private readonly bool[] _wasOut = new bool[SimConstants.MaxPlayers];
     private readonly PresentationEntry?[] _playerModelEntry = new PresentationEntry?[SimConstants.MaxPlayers];
     private const float BodyCentre = 0.85f;
     private readonly (float X, float Z)[] _facing = [(0f, 1f), (0f, 1f), (0f, 1f), (0f, 1f)];
+    // Procedural character motion (Q-120 (a), M6 B0): smoothed move amount 0-1, stride phase, the move direction.
+    private readonly float[] _moveAmt = new float[SimConstants.MaxPlayers];
+    private readonly float[] _stride = new float[SimConstants.MaxPlayers];
+    private readonly (float X, float Z)[] _moveDir = [(0f, 1f), (0f, 1f), (0f, 1f), (0f, 1f)];
+    private readonly MeshInstance3D?[] _patch = new MeshInstance3D?[SimConstants.MaxPlayers];
+    private double _animTime = -1;
     private readonly Dictionary<int, List<MeshInstance3D>> _modelEnemies = [];
 
     private readonly Dictionary<int, (float X, float Y, float Phase)> _stopPose = [];
@@ -883,13 +897,71 @@ public sealed class WorldView
             _players[p].Mesh = model == null ? _playerGreybox[p] : null; // the pivot keeps the ring; the model is a child
             _players[p].MaterialOverride = _playerGreyboxMat[p];
             _playerModelEntry[p] = model != null ? Presentation.Entry(id!) : null;
-            if (model != null)
+            PackedScene? rig = id != null && model != null ? Presentation.RigFor(id) : null;
+            if (_playerRig[p] != null && (rig == null || _playerRigId[p] != id))
+            {
+                _patch[p]?.GetParent()?.RemoveChild(_patch[p]!);
+                _playerRig[p]!.QueueFree();
+                _playerRig[p] = null;
+                _playerAnim[p] = null;
+                _playerModel[p] = null;
+            }
+            if (rig != null && _playerRig[p] == null)
+            {
+                // Rigged: instance the scene; its skinned mesh gets the styled (toon + outline) copy of itself.
+                if (_playerModel[p] != null) { _playerModel[p]!.QueueFree(); _playerModel[p] = null; }
+                var node = (Node3D)rig.Instantiate();
+                _players[p].AddChild(node);
+                _playerRig[p] = node;
+                _playerRigId[p] = id;
+                _playerModel[p] = node.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().First();
+                _playerModel[p]!.Mesh = model;
+                _playerAnim[p] = node.FindChildren("*", "AnimationPlayer", true, false).OfType<AnimationPlayer>().First();
+                foreach (string clip in new[] { "idle", "run" })
+                    if (ClipName(_playerAnim[p]!, clip) is string name) _playerAnim[p]!.GetAnimation(name).LoopMode = Animation.LoopModeEnum.Linear;
+            }
+            else if (rig == null && model != null)
             {
                 if (_playerModel[p] == null) _players[p].AddChild(_playerModel[p] = new MeshInstance3D());
                 _playerModel[p]!.Mesh = model;
             }
-            if (_playerModel[p] != null) _playerModel[p]!.Visible = model != null;
+            if (_playerRig[p] != null) _playerRig[p]!.Visible = model != null;
+            else if (_playerModel[p] != null) _playerModel[p]!.Visible = model != null;
+            if (model != null) SetPatch(p, model, _playerModelEntry[p]!);
         }
+    }
+
+    /// <summary>
+    /// The player-colour identity patch on a character model (Q-121 (b): ring + rim + one small patch, at most 10% of the
+    /// body): a flat outlined badge at the entry's <c>patch</c> point, in the model's frame so it turns and moves with it.
+    /// </summary>
+    private void SetPatch(int p, Mesh model, PresentationEntry e)
+    {
+        _patch[p] ??= new MeshInstance3D
+        {
+            Mesh = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 12, Rings = 6 },
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = PlayerColors[p], ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                NextPass = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/outline.gdshader") },
+            },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        MeshInstance3D patch = _patch[p]!;
+        patch.GetParent()?.RemoveChild(patch);
+        ((Node3D?)_playerRig[p] ?? _playerModel[p]!).AddChild(patch);
+        float[] spec = e.Patch is { Length: 4 } given ? given : DefaultPatch(model, e.Scale);
+        // The child sits inside the model's Fix (yaw + scale): undo it so the spec is in metres in the model's frame.
+        Basis inv = e.Fix.Inverse();
+        patch.Transform = new Transform3D(inv * Basis.Identity.Scaled(new Vector3(spec[3], spec[3] * 0.4f, spec[3])),
+                                          inv * new Vector3(spec[0], spec[1], spec[2]));
+    }
+
+    /// <summary>Default patch: on top of the model's left shoulder (x +28% of the width, 80% of the height).</summary>
+    private static float[] DefaultPatch(Mesh model, float scale)
+    {
+        Aabb box = model.GetAabb();
+        return [box.Size.X * 0.28f * scale, (box.Position.Y + box.Size.Y * 0.8f) * scale, 0f, 0.26f];
     }
 
     private StandardMaterial3D DroneMaterial(int owner)
@@ -953,6 +1025,7 @@ public sealed class WorldView
         _camX += (target.CenterX - _camX) * k;
         _camY += (target.CenterY - _camY) * k;
         _camSize += (target.Size - _camSize) * k;
+        if (CameraSizeOverride is float pinned) _camSize = pinned; // --camera-size (art screenshots); the sim's camera wall is unchanged
         _camReady = true;
 
         Camera.Size = _camSize;
@@ -1172,6 +1245,77 @@ public sealed class WorldView
         }
     }
 
+    /// <summary>
+    /// Procedural motion for a static character mesh (Q-120 (a), docs/art/m6-art-plan.md section 3b): a hop per step and
+    /// a lean into the move, a small waddle, a breathe when still, a stretch along the dash, a flinch when hurt and a
+    /// tip-over when out. Presentation only: it reads the world, never writes it. Returns a world-space pose and lift.
+    /// </summary>
+    private (Basis Pose, Vector3 Lift) Pose(World w, int p, float dx, float dy, bool isOut, float amount, bool rigged = false)
+    {
+        float dt = _animTime < 0 ? 0f : (float)Math.Clamp(_time - _animTime, 0.0, 0.1);
+        float step = MathF.Sqrt(dx * dx + dy * dy);
+        float speed = step * SimConstants.TickRate; // u/s
+        _moveAmt[p] += (Math.Clamp(speed / 4.5f, 0f, 1f) - _moveAmt[p]) * Math.Min(1f, dt * 12f);
+        if (speed > 0.2f) _moveDir[p] = (dx / step, -dy / step);
+        float m = _moveAmt[p] * amount;
+        _stride[p] = (_stride[p] + dt * (3.5f + 4.5f * _moveAmt[p]) * MathF.PI) % (MathF.Tau * 2f);
+        (float mx, float mz) = _moveDir[p];
+        var moveDir = new Vector3(mx, 0f, mz);
+        var side = new Vector3(mz, 0f, -mx); // tipping about this axis leans toward moveDir
+        if (rigged) return (new Basis(side, Mathf.DegToRad(6f) * (isOut ? 0f : m)), Vector3.Zero); // clips do the rest; a small lean
+        if (isOut) return (new Basis(side, Mathf.DegToRad(80f)), new Vector3(0f, 0.15f, 0f));
+        Basis pose = Basis.Identity;
+        var lift = Vector3.Zero;
+        // Run: a hop per step (two per stride), a lean into the move, a small roll side to side.
+        lift.Y += m * 0.07f * MathF.Abs(MathF.Sin(_stride[p]));
+        pose = new Basis(side, Mathf.DegToRad(9f) * m) * pose;
+        pose = new Basis(moveDir, Mathf.DegToRad(5f) * m * MathF.Sin(_stride[p])) * pose;
+        // Still: a slow breathe.
+        float breathe = 1f + 0.02f * amount * (1f - _moveAmt[p]) * MathF.Sin((float)_time * 2.4f + p);
+        pose = Basis.Identity.Scaled(new Vector3(1f, breathe, 1f)) * pose;
+        // Dash: stretched along the move, squashed down.
+        if (w.IsDashing(p))
+        {
+            var frame = new Basis(side, Vector3.Up, moveDir);
+            pose = frame * Basis.Identity.Scaled(new Vector3(0.85f, 0.85f, 1.3f)) * frame.Inverse() * pose;
+        }
+        // Hurt: a quick flinch back (reduced motion: none).
+        if (_time < Feedback.HurtUntil[p] && !A11y.ReducedMotion) pose = new Basis(side, Mathf.DegToRad(-10f)) * pose;
+        return (pose, lift);
+    }
+
+    /// <summary>
+    /// Picks the clip of a rigged character from the world (Q-120 (b); clip set from rig.py): down when out, revive
+    /// when back in, dash, hit (a short flinch), run (sped up with the move speed) or idle. Presentation only.
+    /// </summary>
+    private void Animate(World w, int p, bool isOut)
+    {
+        AnimationPlayer anim = _playerAnim[p]!;
+        string current = anim.CurrentAnimation.ToString();
+        string want;
+        if (isOut) want = "down";
+        else if (_wasOut[p] || (current == ClipName(anim, "revive") && anim.IsPlaying())) want = "revive";
+        else if (w.IsDashing(p)) want = "dash";
+        else if (_time < Feedback.HurtUntil[p] && !A11y.ReducedMotion) want = "hit";
+        else want = _moveAmt[p] > 0.15f ? "run" : "idle";
+        _wasOut[p] = isOut;
+        anim.SpeedScale = want == "run" ? Math.Clamp(0.5f + _moveAmt[p], 0.6f, 1.5f) : 1f;
+        if (ClipName(anim, want) is not string name || current == name) return;
+        if (!isOut && current == ClipName(anim, "down") && want != "revive") return; // finish the get-up first
+        anim.Play(name, customBlend: want is "hit" or "dash" ? 0.05 : 0.15);
+    }
+
+    /// <summary>The clip whose name is <paramref name="clip"/> or ends with it (importers may prefix names).</summary>
+    private static string? ClipName(AnimationPlayer anim, string clip)
+    {
+        foreach (StringName n in anim.GetAnimationList())
+        {
+            string s = n.ToString();
+            if (s == clip || s.EndsWith("|" + clip, StringComparison.Ordinal) || s.EndsWith("/" + clip, StringComparison.Ordinal)) return s;
+        }
+        return null;
+    }
+
     private void RenderPlayers(World w, float a)
     {
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -1194,6 +1338,7 @@ public sealed class WorldView
             body.MaterialOverlay = hurt && !A11y.FlashReduction ? _hurtOverlay : null; // hurt flash; flash reduction: the HP bar's lag chunk carries it
             if (_playerModelEntry[p] is PresentationEntry entry && _playerModel[p] is MeshInstance3D model)
             {
+                body.Scale = Vector3.One; // models pose themselves below (the greybox squash would skew them)
                 // Feet on the floor, facing the aim (glTF forward is +Z). The ring and poses still come from the pivot.
                 // Facing: the stick aim while aiming; else the way a held weapon last fired (so the body is behind the
                 // gun, never the gun out of its back); else the way it moves. It keeps its last facing when still.
@@ -1201,12 +1346,20 @@ public sealed class WorldView
                 float len = MathF.Sqrt(ax * ax + ay * ay);
                 if (len > 1e-3f) _facing[p] = (ax / len, -ay / len);
                 (float fx, float fz) = _facing[p];
-                model.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)) * entry.Fix,
-                                                  new Vector3(0f, -BodyCentre + entry.YOffset, 0f));
+                var facing = new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz));
+                bool rigged = _playerAnim[p] != null;
+                (Basis pose, Vector3 lift) = Pose(w, p, x - px, y - py, isOut, entry.Motion, rigged);
+                // Feet on the floor from wherever the pivot is (it drops to 0.2 u while out, for the greybox's flattened capsule).
+                var place = new Transform3D(pose * facing * entry.Fix, new Vector3(0f, -body.Position.Y + entry.YOffset, 0f) + lift);
+                if (_playerRig[p] is Node3D rigRoot) rigRoot.Transform = place;
+                else model.Transform = place;
+                if (rigged) Animate(w, p, isOut);
                 model.Transparency = body.Transparency;
                 model.MaterialOverlay = body.MaterialOverlay;
             }
         }
+
+        _animTime = _time;
 
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {

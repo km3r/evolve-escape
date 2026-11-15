@@ -82,7 +82,7 @@ class Job:
         return [self.base_seed + i for i in range(int(self.brief.get("variants", 1)))]
 
     def prompt(self, template_id: str) -> str:
-        fields = {"motif": "", **self.cls, **self.brief}
+        fields = {"motif": "", "look": self.cfg.prompts.get("default_look", ""), "lighting": self.cfg.prompts.get("default_lighting", ""), **self.cls, **self.brief}
         try:
             text = self.cfg.prompts[template_id].format_map(fields)
         except KeyError as e:

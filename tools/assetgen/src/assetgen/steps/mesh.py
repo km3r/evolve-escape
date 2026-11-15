@@ -65,8 +65,10 @@ def decimate(job, s: dict, inputs: list[Path]) -> list[Path]:
     target = int(s.get("triangles", job.cls.get("triangles", 5000)))
     shading = str(s.get("shading", "flat"))
     relax = int(s.get("relax", 0))
-    if shading not in ("flat", "smooth"):
-        raise ValueError(f"mesh.decimate: shading must be flat or smooth, not {shading!r}")
+    post_relax = int(s.get("post_relax", 0))
+    normal_smooth = int(s.get("normal_smooth", 0))
+    if shading not in ("flat", "smooth", "soft"):
+        raise ValueError(f"mesh.decimate: shading must be flat, smooth or soft, not {shading!r}")
     script = TOOL_DIR / "blender" / "decimate.py"
     outs = []
     for i, src in enumerate(inputs):
@@ -76,11 +78,71 @@ def decimate(job, s: dict, inputs: list[Path]) -> list[Path]:
         if not blender.exists():
             raise FileNotFoundError(f"Blender not found at {blender} (set 'blender' in config.local.json)")
         cmd = [str(blender), "--background", "--factory-startup", "--python", str(script), "--",
-               str(src), str(dest), str(target), str(report), shading, str(relax)]
+               str(src), str(dest), str(target), str(report), shading, str(relax), str(post_relax), str(normal_smooth)]
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
         if res.returncode != 0 or not dest.exists():
             raise RuntimeError(f"Blender decimate failed ({res.returncode}):\n{res.stdout[-3000:]}\n{res.stderr[-3000:]}")
         info = json.loads(report.read_text()) if report.exists() else {}
         job.record(step="mesh.decimate", source=src.name, file=dest.name, target_triangles=target, **info)
+        outs.append(dest)
+    return outs
+
+
+@step("mesh.palette")
+def palette(job, s: dict, inputs: list[Path]) -> list[Path]:
+    """Blender headless: snap the generated texture to the master palette (Q-073; docs/art/m6-art-plan.md section 3a).
+    Settings: `mode` "texture" (option B: texels snapped, UVs kept) or "flat" (option C: <= `max_colours` flat colour
+    blocks per shape, small islands merged, swatch UVs into pal_master), `palette` (a data/palettes/*.json name),
+    `min_island` (fraction of faces), `concept` (texture mode: the concept image whose flat colours define the materials,
+which strips the light and shadow baked into the generated texture). Hostile red and pickup gold only apply to the
+classes their swatch allows."""
+    blender = Path(job.cfg["blender"])
+    mode = str(s.get("mode", "flat"))
+    pal = TOOL_DIR / "data" / "palettes" / f"{s.get('palette', 'master')}.json"
+    script = TOOL_DIR / "blender" / "palette.py"
+    outs = []
+    for src in inputs:
+        dest = job.step_dir / src.name
+        report = job.step_dir / f"{src.stem}.palette.json"
+        concept = s.get("concept") or "-"
+        if concept != "-":
+            concept = str(job.resolve(concept))
+        cmd = [str(blender), "--background", "--factory-startup", "--python", str(script), "--", str(src), str(dest),
+               str(pal), job.brief["class"], mode, str(report), str(s.get("min_island", 0.02)), str(s.get("max_colours", 5)),
+               concept]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+        if res.returncode != 0 or not dest.exists():
+            raise RuntimeError(f"Blender palette failed ({res.returncode}):\n{res.stdout[-3000:]}\n{res.stderr[-3000:]}")
+        info = json.loads(report.read_text()) if report.exists() else {}
+        job.record(step="mesh.palette", source=src.name, file=dest.name, palette=pal.name, **info)
+        outs.append(dest)
+    return outs
+
+
+@step("mesh.rig")
+def rig(job, s: dict, inputs: list[Path]) -> list[Path]:
+    """Blender headless: rig a character on the shared biped and key the shared clip set (Q-120 (b); blender/rig.py).
+    Joints are fitted to the mesh; a brief can override them with "rig": {...} (fractions of the height)."""
+    blender = Path(job.cfg["blender"])
+    script = TOOL_DIR / "blender" / "rig.py"
+    outs = []
+    for src in inputs:
+        dest = job.step_dir / src.name
+        report = job.step_dir / f"{src.stem}.rig.json"
+        extra = dict(job.brief.get("rig") or {})
+        if job.brief.get("regions"):  # per-body-part colours (blender/rig.py "region colours")
+            extra["regions"] = job.brief["regions"]
+            extra["palette"] = str(TOOL_DIR / "data" / "palettes" / f"{s.get('palette', 'master')}.json")
+        overrides = "-"
+        if extra:
+            overrides = str(job.step_dir / "rig.overrides.json")
+            Path(overrides).write_text(json.dumps(extra))
+        cmd = [str(blender), "--background", "--factory-startup", "--python", str(script), "--", str(src), str(dest),
+               str(report), overrides]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+        if res.returncode != 0 or not dest.exists():
+            raise RuntimeError(f"Blender rig failed ({res.returncode}): " + res.stdout[-3000:] + res.stderr[-3000:])
+        info = json.loads(report.read_text()) if report.exists() else {}
+        job.record(step="mesh.rig", source=src.name, file=dest.name, **info)
         outs.append(dest)
     return outs

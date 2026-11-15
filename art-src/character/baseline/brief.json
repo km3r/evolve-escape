@@ -1,0 +1,22 @@
+{
+  "version": 7,
+  "recipe": "character-3d-from-image",
+  "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
+  "subject": "<ref_image_0> the exact same character as the reference image, identical design, proportions, colors and pose: Baseline, an escaped lab test subject with a big round shaved head in a pale skin tone, one dark stripe across the top of the head, two small black dot eyes, a light grey one-piece jumpsuit with a dark charcoal vest, dark charcoal mitten gloves and boots",
+  "motif": "sci-fi lab escape, clean and plain",
+  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view",
+  "negative": "shading, shadows, highlights, gradients, realistic face, nose, ears, hair",
+  "references": [
+    "art-src/character/baseline/gen/20261114-190825/final/baseline_s6031_cut.png"
+  ],
+  "variants": 4,
+  "seed": 6040,
+  "source_image": "art-src/character/baseline/gen/20261114-201522/final/baseline_s6041_cut.png",
+  "regions": {
+    "head": {
+      "to": "skin-light",
+      "keep_darker_than": 40
+    }
+  },
+  "_history": "b1 Pixar-y (rejected) -> b2 vinyl toy A4 -> b4 shaved head + vest, concept #2 picked -> b5 the same design unlit (reference image), unlit #2 (seed 6041) meshed -> b7 + head region colour. Review log: docs/art/reviews/2026-11-14-b0-r2.md"
+}

@@ -1,7 +1,9 @@
 {
+  "version": 2,
   "recipe": "model-3d",
-  "subject": "crawler mutant: a small hunched six-legged lab creature with a swollen glowing back sac",
-  "motif": "failed experiment, sickly green bioluminescence",
+  "subject": "crawler mutant: a small low hunched six-legged lab creature, one big rounded body shaped like an upturned bowl, a small blunt head with two glowing red dot eyes, six short thick stubby legs, one swollen rounded sac on its back",
+  "motif": "failed experiment, pale grey-violet skin, dark grey legs, the glowing red eyes are the only bright accent",
+  "pose": "standing on all six legs, three-quarter front view from slightly above",
   "variants": 4,
-  "seed": 1000
+  "seed": 6100
 }

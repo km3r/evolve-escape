@@ -17,6 +17,7 @@ Owner: art-director · Status: Draft · Last updated: 2026-11-03
 | `licenses.md` | the provenance and license ledger, tool terms, the Steam AI disclosure | Draft |
 | `vfx-language.md` | telegraph vs attack (an outline warns, solid light hurts): fill, edge, motion, timing, 4-player rules, greybox vs model plan (M3 playtest F19) | Proposed |
 | `asset-list.md` | asset specs with greybox stand-ins: spawn vent damage stages, Lockdown core sealed/open, heal vs currency pickups (M3 playtest F06, F22, F11) | Proposed |
+| `m6-art-plan.md` | M6 art batches (B0 style anchors → B5 VFX), per-class acceptance checklist, B0 decisions, the review loop, revision tracking, done criteria; log in `reviews/` | Proposed |
 
 ## Decide before any modeling
 - [ ] **Camera** (`style-guide.md` §1): orthographic, 60° pitch, max zoom set by a 48 px minimum player height at 1280×800. Needs the user's OK and a camera test in the spike.

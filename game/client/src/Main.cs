@@ -129,6 +129,7 @@ public partial class Main : Node3D
         }
 
         _view = new WorldView(this, _content);
+        if (Arg(args, "--camera-size") is string cs) _view.CameraSizeOverride = float.Parse(cs, CultureInfo.InvariantCulture); // art review shots
         // Feedback settings (Q-043 shake slider 0-1; mute for agents and quiet testing).
         _forceMute = Array.IndexOf(args, "--mute") >= 0;
         _input = new GodotInput { CursorDirectionForSlot = CursorDirection };
@@ -183,17 +184,19 @@ public partial class Main : Node3D
             GetTree().Quit(2);
             return;
         }
-        if (Arg(args, "--character") is string character)
+        if (Args(args, "--character") is { Length: > 0 } characters)
         {
-            if (!_content.HasCharacter(character))
+            foreach (string character in characters)
             {
+                if (_content.HasCharacter(character)) continue;
                 GD.PrintErr($"unknown character '{character}'");
                 _stopped = true;
                 GetTree().Quit(2);
                 return;
             }
-            _characters = [character]; // P1's character in the demo; in joined play it overrides P1's pick
-            _cliCharacter = character;
+            // P1's character in the demo; repeat the flag for P2..P4 (art lineups). In joined play the first overrides P1's pick.
+            _characters = characters;
+            _cliCharacter = characters[0];
         }
         if (Arg(args, "--difficulty") is string difficulty) // M4 Issue 4: a difficulty for demo runs and select's starting value
         {
@@ -563,7 +566,7 @@ public partial class Main : Node3D
             PlayerCount = players,
             // With characters, each starts with its own weapons (--weapon still overrides P1's loadout).
             PlayerWeapons = picked ? [] : Enumerable.Repeat("weapon/security-smg", players).ToArray(),
-            // --character sets P1 only: extra demo players get the same one (joined play has a pick per player).
+            // --character sets P1 (repeat it for P2..P4); extra demo players reuse the last one (joined play has a pick per player).
             PlayerCharacters = picked ? Enumerable.Range(0, players).Select(i => _characters[Math.Min(i, _characters.Length - 1)]).ToArray() : [],
             PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing

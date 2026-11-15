@@ -1,7 +1,12 @@
 {
   "_doc": "Prompt templates. {field} comes from the brief, then the asset class (classes.json). Keep the fixed parts fixed: they are what makes assets look like one game. Look: minimalist cartoon, docs/art/style-guide.md section 0 (revised 2026-11-04, user's direction). The view direction comes from the class's 'pose'. Concept revised 2026-11-04 (user: 'make the models more minimal, less polygons'): asks for three to six chunky shapes in positive terms, because naming unwanted parts (straps, panels) tends to add them.",
 
-  "concept": "Stylized 3D cartoon game asset in the style of a modern animated film, {subject}, {motif}, extremely minimal design built from only three to six big chunky simple shapes, toy-like simplicity, exaggerated readable silhouette, large smooth unbroken rounded surfaces, flat solid colors with soft toon shading, limited palette of three or four colors plus one accent color, almost no detail, no small parts, no texture noise, clean silhouette readable from a 60-degree top-down view, {size_class}, {pose}, the whole subject in frame, centered, no text or logos, plain flat light grey background, orthographic view, even lighting.",
+  "_lighting_doc": "Concepts for 3D are unlit (M6 B0 r6 root cause): a shaded concept gets its painted light and shadow baked into the Pixal3D albedo, then the game shades it again, which showed as black and white blotches on the Baseline. The game adds the toon shading.",
+  "default_lighting": "flat unlit base colors only, every material one solid color, no shading, no shadows, no highlights, no ambient occlusion, even flat lighting",
+
+  "default_look": "Stylized 3D cartoon game asset in the style of a modern animated film",
+
+  "concept": "{look}, {subject}, {motif}, extremely minimal design built from only three to six big chunky simple shapes, toy-like simplicity, exaggerated readable silhouette, large smooth unbroken rounded surfaces, {lighting}, limited palette of three or four colors plus one accent color, almost no detail, no small parts, no texture noise, clean silhouette readable from a 60-degree top-down view, {size_class}, {pose}, the whole subject in frame, centered, no text or logos, plain flat light grey background, orthographic view, even lighting.",
 
   "icon": "Game UI icon of {subject}, {motif}, sci-fi lab-escape theme, stylized 3D cartoon render, minimalist simple bold shapes, smooth surfaces, flat solid colors with soft toon shading, dark outline, strong rim light, one saturated accent color, very little detail, centered with generous margin, single object, no text, no letters, no frame, plain flat light grey background.",
 

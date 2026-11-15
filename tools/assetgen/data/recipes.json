@@ -56,6 +56,18 @@
     ]
   },
 
+  "character-3d-from-image": {
+    "about": "M6 B0 character chain: an unlit concept (brief.source_image) -> cutout -> Pixal3D -> weld, relax, decimate to the class budget, soft shading, sRGB fix -> texture snapped to pal_master with the concept's flat colours as the materials (Q-073: characters) -> shared biped rig + clip set (Q-120 (b)).",
+    "steps": [
+      { "use": "image.load", "path": "{brief.source_image}" },
+      { "use": "image.cutout" },
+      { "use": "mesh.pixal3d", "texture_size": "{class.texture}" },
+      { "use": "mesh.decimate", "triangles": "{class.triangles}", "shading": "soft", "relax": 4, "post_relax": 2 },
+      { "use": "mesh.palette", "mode": "texture", "max_colours": 3, "concept": "{brief.source_image}" },
+      { "use": "mesh.rig" }
+    ]
+  },
+
   "sfx": {
     "about": "Sound effect: MOSS-SoundEffect, then trim, normalize, fade and encode for Godot.",
     "steps": [

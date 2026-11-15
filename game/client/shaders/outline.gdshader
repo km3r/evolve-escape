@@ -5,10 +5,17 @@ render_mode unshaded, cull_front, specular_disabled;
 
 uniform vec3 color : source_color = vec3(0.078, 0.071, 0.102); // #14121A (style guide §2)
 uniform float width = 0.05;
+// Pushes the hull away from the camera (world units), so it shows at the silhouette but hides behind the model's own
+// front surfaces where parts overlap (arms over the torso, a running leg): without it the hull pokes through as black
+// scribbles inside the body (M6 B0 r4, user: "still glitchy").
+uniform float depth_push = 0.12;
 
 void vertex() {
 	float s = max(length(MODEL_MATRIX[0].xyz), 1e-4);
 	VERTEX += NORMAL * width / s;
+	vec4 view = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	view.z -= depth_push;
+	POSITION = PROJECTION_MATRIX * view;
 }
 
 void fragment() {
