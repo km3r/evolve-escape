@@ -141,6 +141,7 @@ public sealed partial class WorldView
     private readonly (float X, float Z)[] _moveDir = [(0f, 1f), (0f, 1f), (0f, 1f), (0f, 1f)];
     private readonly MeshInstance3D?[] _patch = new MeshInstance3D?[SimConstants.MaxPlayers];
     private double _animTime = -1;
+    private double _animDt; // this frame's step for the manually driven clip players
     private readonly Dictionary<int, List<MeshInstance3D>> _modelEnemies = [];
 
     private readonly Dictionary<int, (float X, float Y, float Phase)> _stopPose = [];
@@ -1367,9 +1368,47 @@ public sealed partial class WorldView
         else want = _moveAmt[p] > 0.15f ? "run" : "idle";
         _wasOut[p] = isOut;
         anim.SpeedScale = want == "run" ? Math.Clamp(0.5f + _moveAmt[p], 0.6f, 1.5f) : 1f;
-        if (ClipName(anim, want) is not string name || current == name) return;
-        if (!isOut && current == ClipName(anim, "down") && want != "revive") return; // finish the get-up first
-        anim.Play(name, customBlend: want is "hit" or "dash" ? 0.05 : 0.15);
+        // The clip clock is ours (manual), so the aim pose below always lands after the clip's pose for this frame.
+        anim.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+        if (ClipName(anim, want) is string name && current != name && !(!isOut && current == ClipName(anim, "down") && want != "revive"))
+            anim.Play(name, customBlend: want is "hit" or "dash" ? 0.05 : 0.15);
+        anim.Advance(_animDt);
+        int held = 0;
+        if (!isOut && want is not ("dash" or "down" or "revive"))
+            for (int i = 0; i < w.WeaponCount(p); i++) if (_weaponHeld[w.WeaponAt(p, i).Weapon]) held++;
+        AimArms(p, held);
+    }
+
+    /// <summary>
+    /// Aim pose (M6 B2): an arm holding a weapon points forward along the body's facing (the body already faces the aim),
+    /// slightly down; the forearm continues straight. Right arm for the first held weapon, left for the second.
+    /// Overrides the clip's pose for those bones only. Presentation only.
+    /// </summary>
+    private void AimArms(int p, int held)
+    {
+        if (_playerRig[p] is not Node3D rig || rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault() is not Skeleton3D skel) return;
+        for (int k = 0; k < Math.Min(held, 2); k++)
+        {
+            string side = k == 0 ? "R" : "L";
+            int upper = Bone(skel, $"upperarm.{side}"), fore = Bone(skel, $"forearm.{side}");
+            if (upper < 0 || fore < 0) continue;
+            var want = new Vector3(k == 0 ? -0.15f : 0.15f, -0.35f, 1f).Normalized(); // skeleton space: +Z is the model's front
+            Point(skel, upper, want);
+            Point(skel, fore, want);
+        }
+    }
+
+    /// <summary>Turns a bone so its axis (Godot bones point along +Y) points along <paramref name="dir"/> in skeleton space.</summary>
+    private static void Point(Skeleton3D skel, int bone, Vector3 dir)
+    {
+        Transform3D global = skel.GetBoneGlobalPose(bone);
+        var from = global.Basis.Y.Normalized();
+        if (from.Dot(dir) > 0.9999f) return;
+        Vector3 axis = from.Cross(dir);
+        Basis desired = axis.LengthSquared() < 1e-8f ? global.Basis : new Basis(axis.Normalized(), from.AngleTo(dir)) * global.Basis;
+        int parent = skel.GetBoneParent(bone);
+        Basis parentGlobal = parent >= 0 ? skel.GetBoneGlobalPose(parent).Basis : Basis.Identity;
+        skel.SetBonePoseRotation(bone, (parentGlobal.Inverse() * desired).Orthonormalized().GetRotationQuaternion());
     }
 
     /// <summary>The clip whose name is <paramref name="clip"/> or ends with it (importers may prefix names).</summary>
@@ -1385,6 +1424,7 @@ public sealed partial class WorldView
 
     private void RenderPlayers(World w, float a)
     {
+        _animDt = _animTime < 0 ? 0 : Math.Clamp(_time - _animTime, 0.0, 0.1);
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             MeshInstance3D body = _players[p];
@@ -1494,8 +1534,14 @@ public sealed partial class WorldView
                     dir = new Vector3(slot.AimX, 0f, -slot.AimY);
                     // Each held weapon gets its own spot (C4 / BUG-0001): spread sideways across the aim, outer ones a bit back.
                     Vector3 side = dir.LengthSquared() > 1e-6f ? Vector3.Up.Cross(dir).Normalized() : Vector3.Right;
-                    float lane = heldIndex++ - (held - 1) * 0.5f;
-                    pos = centre + dir * (0.75f - 0.15f * MathF.Abs(lane)) + side * (0.5f * lane) + new Vector3(0f, -0.15f, 0f);
+                    float lane = heldIndex - (held - 1) * 0.5f;
+                    // Rigged characters hold the first two in their hands (right, then left), read from the posed
+                    // skeleton each frame (M6 B2: held weapons floated 0.75 m in front of the body). Extras keep a spot.
+                    if (heldIndex < 2 && Hand(p, heldIndex == 0 ? "R" : "L") is Vector3 hand)
+                        pos = hand + dir.Normalized() * 0.22f; // grip at the hand, barrel clear of big heads when aiming up-screen
+                    else
+                        pos = centre + dir * (0.55f - 0.1f * MathF.Abs(lane)) + side * (0.4f * lane) + new Vector3(0f, -0.25f, 0f);
+                    heldIndex++;
                 }
                 else
                 {
@@ -1508,6 +1554,22 @@ public sealed partial class WorldView
                 m.MaterialOverlay = _weaponHeld[slot.Weapon] ? ReadinessGlow(w, p, i, slot) : null;
             }
         }
+    }
+
+    /// <summary>
+    /// World position of a rigged character's hand: the forearm bone's posed origin (the elbow) plus the bone's own axis
+    /// times the upper arm's length (Godot bones carry no tail; the shared biped's forearm is about as long as its upper arm).
+    /// </summary>
+    private Vector3? Hand(int p, string side)
+    {
+        if (_playerRig[p] is not Node3D rig || rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault() is not Skeleton3D skel) return null;
+        int fore = skel.FindBone($"forearm.{side}"), upper = skel.FindBone($"upperarm.{side}");
+        if (fore < 0) fore = skel.FindBone($"forearm_{side}");
+        if (upper < 0) upper = skel.FindBone($"upperarm_{side}");
+        if (fore < 0 || upper < 0) return null;
+        Transform3D f = skel.GetBoneGlobalPose(fore);
+        float len = (f.Origin - skel.GetBoneGlobalPose(upper).Origin).Length();
+        return skel.GlobalTransform * (f.Origin + f.Basis.Y.Normalized() * len);
     }
 
     /// <summary>

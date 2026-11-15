@@ -1,8 +1,8 @@
 {
   "id": "weapon/security-smg",
   "model": "res://art/weapons/wpn_security-smg.glb",
-  "scale": 0.8,
+  "scale": 1.0,
   "yOffset": 0,
   "yawDegrees": -90,
-  "notes": "M6 B0 accepted 2026-11-14: brief v1 (concept 20261114-181703 seed 6202, mesh run 20261114-182941), 590 tris (weapon budget 600), flat pal_master v1 colours. Barrel along -X; yaw -90 points it along the aim; 0.96 m raw x0.8. Review log: docs/art/reviews/2026-11-14-b0-r1.md."
+  "notes": "M6 B2 accepted 2026-11-15: built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json); business end along -X, yaw -90 points it along the aim; one emissive part in the element colour (white = none)."
 }

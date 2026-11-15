@@ -10,7 +10,10 @@ shapes (sizes in metres; the client resizes the piece to the character, so only 
   box      size [x, y, z], bevel, at
   ring     radius, thickness, height, at, squash (height of a dome band, if "dome_band": true)
   capsule  radius, length, axis "x"|"y"|"z", at
-Output: <out_dir>/imp_<name>.glb, origin at the bottom centre, +Z (glTF) forward.
+  cylinder radius, length, axis, bevel, at
+  cone     radius, radius2, length, axis, at  (axis "x": radius at the +x end, radius2 at the -x end = the muzzle)
+  ring/cylinder/cone take "axis"; every shape takes "rotate" [x, y, z] degrees
+Output: <out_dir>/<prefix>_<name>.glb (prefix: the spec's "_prefix", default "imp"), origin at the bottom centre.
 """
 
 import json
@@ -92,8 +95,23 @@ def build(part):
             o.rotation_euler = (0, math.radians(90), 0)
         elif ax == "y":
             o.rotation_euler = (math.radians(90), 0, 0)
+    elif shape in ("cylinder", "cone"):
+        r = part["radius"]
+        seg = max(8, min(20, round(20 * r / 0.07)))
+        if shape == "cylinder":
+            bpy.ops.mesh.primitive_cylinder_add(vertices=seg, radius=r, depth=part["length"], location=(0, 0, 0))
+        else:  # cone: radius at the -axis end, radius2 at the +axis end
+            bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=r, radius2=part.get("radius2", 0.0), depth=part["length"], location=(0, 0, 0))
+        o = bpy.context.object
+        if part.get("bevel"):
+            m = o.modifiers.new("bevel", "BEVEL")
+            m.width = part["bevel"]
+            m.segments = 2
+            bpy.ops.object.modifier_apply(modifier=m.name)
     else:
         raise SystemExit(f"unknown shape {shape}")
+    if shape in ("cylinder", "cone", "ring") and part.get("axis"):
+        o.rotation_euler = {"x": (0, math.radians(-90), 0), "y": (math.radians(90), 0, 0), "z": (0, 0, 0)}[part["axis"]]
     o.rotation_euler = [a + math.radians(d) for a, d in zip(o.rotation_euler, part.get("rotate", [0, 0, 0]))]
     o.location = at
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -117,7 +135,7 @@ for name, piece in spec.items():
         v.co.z -= min(zs)
     # Blender -Y is the front (glTF +Z); specs are written with -Y as the front too.
     tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
-    dst = os.path.join(out_dir, f"imp_{name}.glb")
+    dst = os.path.join(out_dir, f"{spec.get('_prefix', 'imp')}_{name}.glb")
     bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True)
     report[name] = {"triangles": tris, "parts": len(piece["parts"])}
 print("KIT", json.dumps(report))
