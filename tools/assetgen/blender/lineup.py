@@ -1,6 +1,6 @@
 """Blender headless: render GLBs side by side from the game camera's angle (orthographic, 60 degrees down, facing +Z).
 
-blender --background --factory-startup --python lineup.py -- [--yaw=<deg>] out.png <mode> <px_per_m> a.glb [b.glb ...]
+blender --background --factory-startup --python lineup.py -- [--yaw=<deg>] out.png <mode> <px_per_m> a.glb[@scale] [b.glb[@scale] ...]
 
 mode "colour": workbench render with the model's texture colours (flat lighting) on the floor grey.
 mode "silhouette": black fill on white (the 48 px silhouette lineup, docs/art/m6-art-plan.md section 2).
@@ -24,8 +24,13 @@ scene = bpy.context.scene
 x = 0.0
 widths, heights = [], []
 for f in files:
+    scale = 1.0
+    if "@" in f:  # "model.glb@2.4": the presentation scale, so a lineup shows game sizes
+        f, scale = f.rsplit("@", 1)[0], float(f.rsplit("@", 1)[1])
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=f)
+    for o in [o for o in bpy.data.objects if o not in before and o.parent is None]:
+        o.scale = [c * scale for c in o.scale]
     for o in [o for o in bpy.data.objects if o not in before and o.parent is None]:
         o.rotation_mode = "XYZ"
         o.rotation_euler.z += math.radians(yaw)

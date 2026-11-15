@@ -29,11 +29,15 @@ public sealed record PresentationEntry
     /// </summary>
     public float[]? Patch { get; init; }
     /// <summary>
-    /// Enemies: hostile-red glow points (style guide §8: every enemy has an emissive hostile feature), each
+    /// Glow points: on enemies, hostile red (style guide §8: every enemy has an emissive hostile feature); on characters,
+    /// an identity mark the camera can't otherwise see (Sightline's lens). Each
     /// <c>[x, y, z, size]</c> in the model's own units (as exported: +Z forward, feet at 0), e.g. eyes the generator
     /// didn't paint. Drawn unlit, so fog and power cuts never hide them.
     /// </summary>
     public float[][]? Accents { get; init; }
+    /// <summary>The accents' colour (hex); default the reserved hostile red. Characters use other colours (Sightline's
+    /// white lens glint), never hostile red.</summary>
+    public string? AccentColor { get; init; }
     /// <summary>Characters: procedural motion amount (Q-120 (a)): 0 = still, 1 = full bob, lean and waddle.</summary>
     public float Motion { get; init; } = 1f;
 

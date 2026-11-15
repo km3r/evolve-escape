@@ -61,13 +61,21 @@ class Comfy:
              interrupted: Callable[[], bool] = lambda: False) -> dict:
         """Block until the prompt finishes; return its history entry."""
         deadline = time.monotonic() + timeout_s
+        slow_since = None
         while time.monotonic() < deadline:
             try:
                 hist = self._call("GET", f"/history/{prompt_id}", timeout=10)
+                slow_since = None
             except OSError:
                 if interrupted():          # server killed after an interrupt: that's the preemption
                     raise Interrupted("ComfyUI stopped while the GPU was being handed back") from None
-                raise
+                # ComfyUI can stall its HTTP replies while a node holds the GIL (Pixal3D's texture bake): one slow
+                # poll used to fail the whole job (M6 B1a, Sightline). Keep polling; give up after 5 min of no reply.
+                slow_since = slow_since or time.monotonic()
+                if time.monotonic() - slow_since > 300:
+                    raise
+                time.sleep(poll_s)
+                continue
             entry = hist.get(prompt_id)
             if entry:
                 status = entry.get("status", {})

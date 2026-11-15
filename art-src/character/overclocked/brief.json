@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "recipe": "character-3d-from-image",
+  "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
+  "subject": "Overclocked: a jittery escaped test subject whose nervous system was pushed past spec, toy-like chunky proportions, slimmer than the others: a round shaved head in a dark brown skin tone with two small white dot eyes, no nose, no mouth, a gunmetal grey one-piece jumpsuit, a row of five big flat metal cooling fins standing up from the upper back and shoulders like a radiator crest, thin cable bundles on the arms, dark charcoal mitten gloves and boots",
+  "motif": "sci-fi lab escape, exposed hardware, the cooling fins are bare steel grey with white tips",
+  "negative": "realistic face, nose, ears, hair strands, smile, teeth, weapon, text, logo, animated film character, orange, yellow, fire, glowing",
+  "variants": 4,
+  "seed": 6703,
+  "_history": "v1 (M6 B1a, 2026-11-15): unlit vinyl-toy concept in Baseline's look, default high three-quarter view; the readable-from-above feature comes from the character spec's visual identity. Region colour TBD per pick (skin tone differs per character). Pick: concept 20261115-023319 seed 6703.",
+  "materials": 5,
+  "source_image": "art-src/character/overclocked/gen/20261115-023319/final/overclocked_s6703_cut.png"
+}

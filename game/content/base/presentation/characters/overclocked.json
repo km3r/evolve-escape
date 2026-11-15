@@ -1,0 +1,7 @@
+{
+  "id": "character/overclocked",
+  "model": "res://art/characters/chr_overclocked.glb",
+  "scale": 2.3,
+  "yOffset": 0,
+  "notes": "M6 B1a (review in progress): brief v1 (unlit concept 20261115-023319 seed 6703, mesh 20261115-030820), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.88 m including the fin crest x2.3: the body stands ~1.7 m and the fins rise above it."
+}

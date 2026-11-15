@@ -8,6 +8,7 @@ One file per review round: `YYYY-MM-DD-<batch>-r<n>.md` (e.g. `2026-11-14-b0-r1.
 | Round | Date | Batch | Assets | Decisions asked | Result | File |
 |---|---|---|---|---|---|---|
 | B0 r1 | 2026-11-14 | B0 style anchors | Baseline, Crawler, Security SMG | plan; Q-121, Q-122; concept picks; Q-073 A/B/C; Q-120 motion | Crawler, SMG accepted; Q-073 C; rig "invest now"; Baseline revise | [2026-11-14-b0-r1.md](2026-11-14-b0-r1.md) |
+| B1a r1 | 2026-11-15 | B1a characters | Cryo Failure, Overclocked, Triage, Sightline | concept picks; lineup of 6; in game; Sightline lens | all 4 accepted; lens glint accent | [2026-11-15-b1a-r1.md](2026-11-15-b1a-r1.md) |
 | B0 r3 | 2026-11-15 | B0 r2 redo | Bulwark, Brute, Railgun | concept picks; before/after | Bulwark, Railgun accepted; Brute v3 (club over the shoulder, 2,000 tris) accepted; **B0 closed** | [2026-11-15-b0-r3.md](2026-11-15-b0-r3.md) |
 | B0 r2–r6 | 2026-11-14 | B0 style anchors | Baseline + the character rig | options; C vs B; clips; "glitchy" root causes; top coverage | Q-073 amended (characters = snapped texture); Baseline accepted after r6 | [2026-11-14-b0-r2.md](2026-11-14-b0-r2.md) |
 

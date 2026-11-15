@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "recipe": "character-3d-from-image",
+  "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
+  "subject": "Sightline: a lean escaped targeting-implant test subject in a crouched ready stance, toy-like proportions but the slimmest of the cast: a round head in a medium brown skin tone half covered by a dark olive hood, one oversized round ocular implant lens replacing the right eye, a big chunky lens housing sticking out to the side with a small white glint, one small black dot left eye, no nose, no mouth, a dark olive one-piece jumpsuit with an ochre scarf, dark charcoal mitten gloves and boots",
+  "motif": "sci-fi lab escape, scout gear, muted olive and ochre, the white lens glint is the only bright accent",
+  "negative": "realistic face, nose, ears, hair strands, smile, teeth, weapon, text, logo, animated film character, rifle, gun, red lens, blue lens",
+  "variants": 4,
+  "seed": 6903,
+  "_history": "v1 (M6 B1a, 2026-11-15): unlit vinyl-toy concept in Baseline's look, default high three-quarter view; the readable-from-above feature comes from the character spec's visual identity. Region colour TBD per pick (skin tone differs per character). Pick: concept 20261115-023421 seed 6903.",
+  "materials": 5,
+  "source_image": "art-src/character/sightline/gen/20261115-023421/final/sightline_s6903_cut.png"
+}

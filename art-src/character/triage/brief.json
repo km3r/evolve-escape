@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "recipe": "character-3d-from-image",
+  "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
+  "subject": "Triage: an escaped field-medicine test subject, toy-like chunky proportions: a round head in a tan skin tone wearing a plain dark wine-coloured surgical cap, two small black dot eyes, no nose, no mouth, an off-white one-piece jumpsuit, a dark wine-coloured medical harness across the chest, two round clear IV bags on short poles on the back with thin tubes looping to the arms, small vent nozzles on the shoulders, dark charcoal mitten gloves and boots",
+  "motif": "sci-fi lab escape, improvised medical gear, muted wine and off-white, no cross symbols",
+  "negative": "realistic face, nose, ears, hair strands, smile, teeth, weapon, text, logo, animated film character, red cross, cross symbol, bright red, teal, green, mint",
+  "variants": 4,
+  "seed": 6803,
+  "_history": "v1 (M6 B1a, 2026-11-15): unlit vinyl-toy concept in Baseline's look, default high three-quarter view; the readable-from-above feature comes from the character spec's visual identity. Region colour TBD per pick (skin tone differs per character). Pick: concept 20261115-023349 seed 6803. Pixal3D painted the wine cap too dark (snapped to charcoal like the gloves): region rule head-cap restores it.",
+  "materials": 5,
+  "source_image": "art-src/character/triage/gen/20261115-023349/final/triage_s6803_cut.png",
+  "regions": {
+    "head-cap": {
+      "region": "head",
+      "from": [
+        "charcoal"
+      ],
+      "above": 0.85,
+      "to": "wine"
+    }
+  }
+}

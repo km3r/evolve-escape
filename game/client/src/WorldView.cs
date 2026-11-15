@@ -697,24 +697,27 @@ public sealed class WorldView
 
     private readonly Dictionary<List<MeshInstance3D>, int> _modelUsed = [];
 
-    private StandardMaterial3D? _accentMat;
+    private readonly Dictionary<string, StandardMaterial3D> _accentMats = [];
 
-    /// <summary>Hostile-red glow points from presentation data (<c>accents</c>), as children so they follow the model.</summary>
+    /// <summary>Glow points from presentation data (<c>accents</c>, <c>accentColor</c>), as children so they follow the model.</summary>
     private void AddAccents(Node3D model, PresentationEntry entry)
     {
-        if (entry.Accents is not { Length: > 0 } accents) return;
-        _accentMat ??= new StandardMaterial3D
-        {
-            AlbedoColor = HostileColor, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            DisableFog = true, RenderPriority = 1,
-        };
+        if (entry.Accents is not { Length: > 0 } accents || model.HasMeta("accents")) return;
+        model.SetMeta("accents", true);
+        string hex = entry.AccentColor ?? HostileColor.ToHtml(false);
+        if (!_accentMats.TryGetValue(hex, out StandardMaterial3D? mat))
+            _accentMats[hex] = mat = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(hex), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                DisableFog = true, RenderPriority = 1,
+            };
         foreach (float[] a in accents)
         {
             if (a.Length != 4) continue;
             model.AddChild(new MeshInstance3D
             {
                 Mesh = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 4 },
-                MaterialOverride = _accentMat,
+                MaterialOverride = mat,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 Position = new Vector3(a[0], a[1], a[2]),
                 Scale = new Vector3(a[3], a[3], a[3]),
@@ -967,7 +970,11 @@ public sealed class WorldView
             }
             if (_playerRig[p] != null) _playerRig[p]!.Visible = model != null;
             else if (_playerModel[p] != null) _playerModel[p]!.Visible = model != null;
-            if (model != null) SetPatch(p, model, _playerModelEntry[p]!);
+            if (model != null)
+            {
+                SetPatch(p, model, _playerModelEntry[p]!);
+                AddAccents((Node3D?)_playerRig[p] ?? _playerModel[p]!, _playerModelEntry[p]!);
+            }
         }
     }
 

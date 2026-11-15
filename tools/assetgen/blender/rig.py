@@ -55,7 +55,22 @@ def fit():
             width[i] = sl[:, 0].max() - sl[:, 0].min()
     got = {}
     lo, hi = int(0.45 * bins), int(0.85 * bins)
-    if np.isfinite(width[lo:hi]).any():
+    # Neck = a waist in the width profile: narrower than the head above it and the shoulders below it. The plain
+    # minimum picked the rounding top of a big toy head (neck 0.842 = the range edge on Cryo Failure and Triage,
+    # M6 B1a), so the head bone covered only the crown.
+    best = None
+    for i in range(lo, hi):
+        if not np.isfinite(width[i]):
+            continue
+        above = width[i + 1:bins]
+        below = width[max(0, i - int(0.25 * bins)):i]
+        if (np.isfinite(above).any() and np.nanmax(above) > 1.15 * width[i]
+                and np.isfinite(below).any() and np.nanmax(below) > 1.15 * width[i]):
+            if best is None or width[i] < width[best]:
+                best = i
+    if best is not None:
+        got["neck"] = (best + 0.5) / bins
+    elif np.isfinite(width[lo:hi]).any():
         got["neck"] = (lo + int(np.nanargmin(width[lo:hi])) + 0.5) / bins
     # Crotch: cast rays front to back along the centre line; the highest height with no hit is the gap between legs.
     from mathutils.bvhtree import BVHTree
@@ -281,32 +296,47 @@ if f.get("regions") and f.get("palette"):
         best = max(v.groups, key=lambda g: g.weight).group if v.groups else None
         vert_region.append(REGION_OF.get(names.get(best), "torso"))
     uvl = body.data.uv_layers.active.data
-    masks = {r: np.zeros((IH, IW), bool) for r in f["regions"]}
+    zs_all = [v.co.z for v in body.data.vertices]
+    z_lo, z_span = min(zs_all), max(zs_all) - min(zs_all)
     yy, xx = np.mgrid[0:IH, 0:IW]
+    poly_region = []
     for poly in body.data.polygons:
         votes = [vert_region[i] for i in poly.vertices]
-        reg = max(set(votes), key=votes.count)
-        if reg not in masks:
-            continue
-        uv = np.array([uvl[li].uv[:] for li in poly.loop_indices]) * [IW, IH]
-        for k in range(1, len(uv) - 1):  # fan triangles; rasterize each into the region mask (+1 px pad)
-            a, b, c = uv[0], uv[k], uv[k + 1]
-            x0, x1 = int(max(0, min(a[0], b[0], c[0]) - 1)), int(min(IW - 1, max(a[0], b[0], c[0]) + 1))
-            y0, y1 = int(max(0, min(a[1], b[1], c[1]) - 1)), int(min(IH - 1, max(a[1], b[1], c[1]) + 1))
-            if x1 < x0 or y1 < y0:
+        poly_region.append(max(set(votes), key=votes.count))
+    # A rule: {"to": swatch, "region": body part (default: the rule's key), "keep_darker_than": L* (default 40, or none
+    # when "from" is given), "from": [swatch ids] (only texels already that colour), "above"/"below": height fractions}.
+    # e.g. Triage's cap: {"head-cap": {"region": "head", "from": ["charcoal"], "above": 0.85, "to": "wine"}}.
+    for key, rule in f["regions"].items():
+        region = rule.get("region", key)
+        above, below = float(rule.get("above", 0.0)), float(rule.get("below", 1.01))
+        mask = np.zeros((IH, IW), bool)
+        for poly, reg in zip(body.data.polygons, poly_region):
+            h = (poly.center.z - z_lo) / z_span
+            if reg != region or not above <= h <= below:
                 continue
-            X, Yp = xx[y0:y1 + 1, x0:x1 + 1] + 0.5, yy[y0:y1 + 1, x0:x1 + 1] + 0.5
-            d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
-            if abs(d) < 1e-9:
-                continue
-            l1 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Yp - c[1])) / d
-            l2 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Yp - c[1])) / d
-            inside = (l1 >= -0.05) & (l2 >= -0.05) & (1 - l1 - l2 >= -0.05)
-            masks[reg][y0:y1 + 1, x0:x1 + 1] |= inside
-    for reg, rule in f["regions"].items():
-        m = masks[reg] & (Lstar > float(rule.get("keep_darker_than", 40)))
-        px[m, :3] = sw_rgb[rule["to"]]
-        region_report[reg] = {"to": rule["to"], "texels": int(m.sum())}
+            uv = np.array([uvl[li].uv[:] for li in poly.loop_indices]) * [IW, IH]
+            for k in range(1, len(uv) - 1):  # fan triangles; rasterize each (+ a small pad)
+                a, b, c = uv[0], uv[k], uv[k + 1]
+                x0, x1 = int(max(0, min(a[0], b[0], c[0]) - 1)), int(min(IW - 1, max(a[0], b[0], c[0]) + 1))
+                y0, y1 = int(max(0, min(a[1], b[1], c[1]) - 1)), int(min(IH - 1, max(a[1], b[1], c[1]) + 1))
+                if x1 < x0 or y1 < y0:
+                    continue
+                X, Yp = xx[y0:y1 + 1, x0:x1 + 1] + 0.5, yy[y0:y1 + 1, x0:x1 + 1] + 0.5
+                d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+                if abs(d) < 1e-9:
+                    continue
+                l1 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Yp - c[1])) / d
+                l2 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Yp - c[1])) / d
+                mask[y0:y1 + 1, x0:x1 + 1] |= (l1 >= -0.05) & (l2 >= -0.05) & (1 - l1 - l2 >= -0.05)
+        if rule.get("from"):
+            src = np.zeros((IH, IW), bool)
+            for sid in rule["from"]:
+                src |= (np.abs(rgb - np.array(sw_rgb[sid])) < 0.02).all(-1)
+            mask &= src
+        if "keep_darker_than" in rule or not rule.get("from"):
+            mask &= Lstar > float(rule.get("keep_darker_than", 40))
+        px[mask, :3] = sw_rgb[rule["to"]]
+        region_report[key] = {"to": rule["to"], "texels": int(mask.sum())}
     img.pixels[:] = px.reshape(-1)
     img.pack()
 

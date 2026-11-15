@@ -1,0 +1,7 @@
+{
+  "id": "character/cryo-failure",
+  "model": "res://art/characters/chr_cryo-failure.glb",
+  "scale": 2.247,
+  "yOffset": 0,
+  "notes": "M6 B1a (review in progress): brief v1 (unlit concept 20261115-023205 seed 6601, mesh 20261115-030455), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.7564 m x2.247 = 1.7 m."
+}

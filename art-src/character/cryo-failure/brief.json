@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "recipe": "character-3d-from-image",
+  "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
+  "subject": "Cryo Failure: an escaped cryo-sleep test subject who never fully thawed, toy-like chunky proportions: a big round bald head in a pale blue-grey skin tone with two small black dot eyes, no nose, no mouth, a dark slate-grey one-piece jumpsuit, a big rounded cryo-pod canister strapped on the back like a backpack with a frosted white glass window, one forearm crusted in chunky white ice, thick short limbs, big dark charcoal mitten gloves and boots",
+  "motif": "sci-fi lab escape, cold storage gear, small pale ice-blue frost accents only on the canister window and the iced arm",
+  "negative": "realistic face, nose, ears, hair strands, smile, teeth, weapon, text, logo, animated film character, bright blue suit, mint, green",
+  "variants": 4,
+  "seed": 6601,
+  "_history": "v1 (M6 B1a, 2026-11-15): unlit vinyl-toy concept in Baseline's look, default high three-quarter view; the readable-from-above feature comes from the character spec's visual identity. Region colour TBD per pick (skin tone differs per character). Pick: concept 20261115-023205 seed 6601.",
+  "materials": 5,
+  "source_image": "art-src/character/cryo-failure/gen/20261115-023205/final/cryo-failure_s6601_cut.png"
+}

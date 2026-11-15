@@ -142,7 +142,7 @@ def concept_materials(path, k):
     mat = np.array([np.median(fg[lb == c], 0) if (lb == c).any() else fg[0] for c in range(k)])
     # Shading clusters: even an unlit concept keeps soft shading, so one chromatic material splits into a light and
     # a dark cluster and the model alternates between them (M6 B0 r3 Brute). Merge chromatic clusters with the same
-    # hue (< 25 degrees) and similar saturation (ratio < 1.8); neutral greys stay apart (Baseline's suit vs vest), and
+    # hue (< 15 degrees) and similar saturation (ratio < 1.5; B1a: 25 / 1.8 chained Sightline's olive, ochre and skin into one); neutral greys stay apart (Baseline's suit vs vest), and
     # so do a saturated accent and a dull material of the same hue (red eyes vs a brown club).
     lab = srgb_to_lab(mat)
     C = np.hypot(lab[:, 1], lab[:, 2])
@@ -152,7 +152,7 @@ def concept_materials(path, k):
     for i in range(k):
         for j in range(i + 1, k):
             dh = abs((hue[i] - hue[j] + 180) % 360 - 180)
-            if C[i] > 15 and C[j] > 15 and dh < 25 and max(C[i], C[j]) / min(C[i], C[j]) < 1.8:
+            if C[i] > 15 and C[j] > 15 and dh < 15 and max(C[i], C[j]) / min(C[i], C[j]) < 1.5:
                 parent[j] = parent[i] if size[parent[i]] >= size[j] else parent[j]
                 if size[j] > size[parent[i]]:
                     parent[i] = j
