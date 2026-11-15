@@ -143,3 +143,7 @@ Re-check every row before any release, and log the date checked.
   |---|---|---|---|---|---|
   | enemy/sentry (`res://art/enemies/enm_sentry.glb`) | Blender 5.1 primitives via `tools/assetgen/blender/kit.py` (spec `art-src/enemy-mid/machines-kit.json`) | spec file; design from FLUX concept run 20261115-134130 seed 7411 | own work (Blender is GPL, tool only) | 2026-11-15 | no AI in the model; 1,184 tris |
   | enemy/sniper-drone (`res://art/enemies/enm_sniper-drone.glb`) | Blender 5.1 primitives via `tools/assetgen/blender/kit.py` (spec `art-src/enemy-mid/machines-kit.json`) | spec file; design from FLUX concept seed 7511 | own work (Blender is GPL, tool only) | 2026-11-15 | no AI in the model; 800 tris |
+- **2026-11-15 (main session, M6 B3 Bloater, accepted by the user):** proposed row. No AI in the shipped model: built from primitives (the AI concept was the design reference).
+  | Asset | Source / tool | Prompt or URL | License | Date | Notes |
+  |---|---|---|---|---|---|
+  | enemy/bloater (`res://art/enemies/enm_bloater.glb`) | Blender 5.1 primitives via `tools/assetgen/blender/kit.py` (spec `art-src/enemy-mid/bloater-kit.json`) | spec file; design from FLUX concept run 20261115-143143 seed 7221 | own work (Blender is GPL, tool only) | 2026-11-15 | no AI in the model; 1,576 tris |

@@ -13,7 +13,7 @@ shapes (sizes in metres; the client resizes the piece to the character, so only 
   cylinder radius, length, axis, bevel, at
   cone     radius, radius2, length, axis, at  (axis "x": radius at the +x end, radius2 at the -x end = the muzzle)
   ring/cylinder/cone take "axis"; every shape takes "rotate" [x, y, z] degrees
-  dome/ring/cylinder/cone take "segments": fewer sides = flat faceted walls (M6 B3, user: "flatten some of the walls so
+  dome/ring/capsule/cylinder/cone take "segments": fewer sides = flat faceted walls (M6 B3, user: "flatten some of the walls so
   the curve doesn't use the whole budget"); default scales with the size
 Output: <out_dir>/<prefix>_<name>.glb (prefix: the spec's "_prefix", default "imp"), origin at the bottom centre.
 """
@@ -87,7 +87,7 @@ def build(part):
         bpy.ops.object.modifier_apply(modifier=m.name)
     elif shape == "capsule":
         r, length = part["radius"], part["length"]
-        seg = max(10, min(20, round(20 * r / 0.07)))
+        seg = part.get("segments") or max(10, min(20, round(20 * r / 0.07)))
         bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=max(6, seg // 2), radius=r, location=(0, 0, 0))
         o = bpy.context.object
         for v in o.data.vertices:

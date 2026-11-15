@@ -1,0 +1,268 @@
+{
+  "_doc": "M6 B3 (user: 'Let's try bloater w primatives'): the Bloater built from primitives by tools/assetgen/blender/kit.py after the user's v2 concept 1 (seed 7221): one olive round belly, four glowing hostile pustules in violet rims on top, a small violet head sunk into the front with two red eyes, stubby legs and arms. Blender frame: z up, front -Y, metres at game size (presentation scale = 0.4 / the 0.6 sim radius).",
+  "_prefix": "enm",
+  "bloater": {
+    "parts": [
+      {
+        "shape": "dome",
+        "radius": 0.72,
+        "squash": 0.95,
+        "cut": 1,
+        "segments": 18,
+        "at": [
+          0,
+          0,
+          0.95
+        ],
+        "colour": "olive"
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.15,
+        "length": 0.14,
+        "axis": "z",
+        "at": [
+          0.3,
+          0.02,
+          0.2
+        ],
+        "colour": "mutant-deep",
+        "segments": 10
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.15,
+        "length": 0.14,
+        "axis": "z",
+        "at": [
+          -0.3,
+          0.02,
+          0.2
+        ],
+        "colour": "mutant-deep",
+        "segments": 10
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.09,
+        "length": 0.18,
+        "axis": "z",
+        "rotate": [
+          0,
+          -20,
+          0
+        ],
+        "at": [
+          0.76,
+          -0.05,
+          0.6
+        ],
+        "colour": "mutant-deep",
+        "segments": 10
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.09,
+        "length": 0.18,
+        "axis": "z",
+        "rotate": [
+          0,
+          20,
+          0
+        ],
+        "at": [
+          -0.76,
+          -0.05,
+          0.6
+        ],
+        "colour": "mutant-deep",
+        "segments": 10
+      },
+      {
+        "shape": "dome",
+        "radius": 0.21,
+        "squash": 0.9,
+        "cut": 1,
+        "segments": 12,
+        "at": [
+          0,
+          -0.62,
+          0.62
+        ],
+        "colour": "mutant-deep"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.045,
+        "segments": 8,
+        "rotate": [
+          90,
+          0,
+          0
+        ],
+        "at": [
+          0.075,
+          -0.815,
+          0.66
+        ],
+        "colour": "hostile"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.045,
+        "segments": 8,
+        "rotate": [
+          90,
+          0,
+          0
+        ],
+        "at": [
+          -0.075,
+          -0.815,
+          0.66
+        ],
+        "colour": "hostile"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.19,
+        "thickness": 0.035,
+        "height": 0.07,
+        "segments": 12,
+        "rotate": [
+          33.5,
+          0,
+          0.0
+        ],
+        "at": [
+          0.0,
+          -0.392,
+          1.512
+        ],
+        "colour": "mutant-deep"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.16,
+        "squash": 0.75,
+        "segments": 10,
+        "rotate": [
+          33.5,
+          0,
+          0.0
+        ],
+        "at": [
+          0.0,
+          -0.398,
+          1.52
+        ],
+        "colour": "hostile"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.16,
+        "thickness": 0.035,
+        "height": 0.07,
+        "segments": 12,
+        "rotate": [
+          37.8,
+          0,
+          -101.3
+        ],
+        "at": [
+          -0.426,
+          0.085,
+          1.483
+        ],
+        "colour": "mutant-deep"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.13,
+        "squash": 0.75,
+        "segments": 10,
+        "rotate": [
+          37.8,
+          0,
+          -101.3
+        ],
+        "at": [
+          -0.432,
+          0.086,
+          1.491
+        ],
+        "colour": "hostile"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.16,
+        "thickness": 0.035,
+        "height": 0.07,
+        "segments": 12,
+        "rotate": [
+          37.8,
+          0,
+          101.3
+        ],
+        "at": [
+          0.426,
+          0.085,
+          1.483
+        ],
+        "colour": "mutant-deep"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.13,
+        "squash": 0.75,
+        "segments": 10,
+        "rotate": [
+          37.8,
+          0,
+          101.3
+        ],
+        "at": [
+          0.432,
+          0.086,
+          1.491
+        ],
+        "colour": "hostile"
+      },
+      {
+        "shape": "ring",
+        "radius": 0.16,
+        "thickness": 0.035,
+        "height": 0.07,
+        "segments": 12,
+        "rotate": [
+          29.9,
+          0,
+          180.0
+        ],
+        "at": [
+          0.0,
+          0.354,
+          1.534
+        ],
+        "colour": "mutant-deep"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.13,
+        "squash": 0.75,
+        "segments": 10,
+        "rotate": [
+          29.9,
+          0,
+          180.0
+        ],
+        "at": [
+          0.0,
+          0.359,
+          1.543
+        ],
+        "colour": "hostile"
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "enemy/bloater",
+  "model": "res://art/enemies/enm_bloater.glb",
+  "scale": 0.667,
+  "yOffset": 0,
+  "notes": "M6 B3 r4 accepted 2026-11-15 (user: 'Let's try bloater w primatives', then 'Approved'): built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/bloater-kit.json) after the user's v2 concept 1 (seed 7221); 1,576 tris, flat pal_master colours: olive belly, violet head, arms and legs, four hostile pustules in violet rims, red eyes. Built at game size: scale = 0.4 / the 0.6 sim radius."
+}
