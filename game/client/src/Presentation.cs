@@ -84,6 +84,11 @@ public sealed record PresentationEntry
     public string? Remnant { get; init; }
     /// <summary>Damage stages: chips thrown when a stage breaks (with a 2-frame white flash; asset-list §1). 0 = none.</summary>
     public int StageChips { get; init; }
+    /// <summary>
+    /// M6 B5 r4: frames before a spawn on this enemy (a spawn marker within 1.5 u, the vent) over which its glow brightens
+    /// toward white (asset-list §1 "spawn charge"); 0 = none.
+    /// </summary>
+    public int SpawnCharge { get; init; }
     /// <summary>Remnants: a white dust ring this wide when the remnant lands (0 = none), and a steam puff.</summary>
     public float RemnantRing { get; init; }
     public bool RemnantSteam { get; init; }
@@ -196,6 +201,12 @@ public sealed record StageDef
 {
     public float Below { get; init; }
     public string Model { get; init; } = "";
+    /// <summary>M6 B5 r4: the stage's glow behaviour, "flicker" (~6 Hz, uneven) or "stutter" (drops out 3 frames every ~0.5 s); null = steady.</summary>
+    public string? Glow { get; init; }
+    /// <summary>Seconds between smoke puffs (0 = none).</summary>
+    public float SmokeEvery { get; init; }
+    /// <summary>A dark crack decal of this radius on the floor around it (0 = none).</summary>
+    public float Crack { get; init; }
 }
 
 /// <summary>

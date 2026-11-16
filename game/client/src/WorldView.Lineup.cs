@@ -1,5 +1,6 @@
 using System;
 using Evolve.Core.Content;
+using Evolve.Core.Simulation;
 using Godot;
 
 namespace Evolve.Client;
@@ -15,6 +16,16 @@ public sealed partial class WorldView
     /// <summary>"elements" (cores, bullets, status looks) or "reactions" (each reaction's burst, re-fired every second).</summary>
     public string VfxLineupPage { get; set; } = "elements";
     private double _lineupFire;
+    private readonly System.Collections.Generic.List<(MeshInstance3D Node, StageDef? Stage, float X, float Y)> _lineupVents = [];
+
+    private int FindEnemy(string id)
+    {
+        for (int e = 0; e < _content.EnemyList.Count; e++) if (_content.EnemyList[e].Id == id) return e;
+        return 0;
+    }
+
+    private static void LineupLabel(Node3D root, string text, float x, float y) =>
+        root.AddChild(new Label3D { Text = text, FontSize = 40, PixelSize = 0.01f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Position = new Vector3(x, 0.05f, -y), Modulate = new Color(0.85f, 0.87f, 0.9f) });
     private bool _lineupBuilt;
     private Node3D? _lineup;
 
@@ -26,6 +37,20 @@ public sealed partial class WorldView
         if (MathF.Abs(dir.Y) < 1e-4f) return;
         Vector3 hit = from + dir * (-from.Y / dir.Y);
         _lineup.Position = new Vector3(hit.X, 0f, hit.Z);
+        if (VfxLineupPage == "attacks")
+        {
+            for (int i = 0; i < _lineupVents.Count; i++)
+            {
+                (MeshInstance3D m, StageDef? st, float lx, float ly) = _lineupVents[i];
+                float charge = i == 0 ? (float)Math.Clamp(((_time % 1.0) - 0.5) / 0.5, 0.0, 1.0) : 0f; // 30 f of charge each second
+                VentLook(m, -1 - i, hit.X + lx, -hit.Z + ly, st, charge);
+            }
+            if (_time >= _lineupFire)
+            {
+                _lineupFire = _time + 1.0;
+                ShockWall(new TelegraphState { Id = 1, X = hit.X + 5.5f, Y = -hit.Z + 3.2f, Length = 2.2f, Shape = TelegraphShape.Circle });
+            }
+        }
         if (VfxLineupPage == "markers" && _time >= _lineupFire)
         {
             _lineupFire = _time + 1.0;
@@ -53,6 +78,31 @@ public sealed partial class WorldView
         var root = new Node3D { Name = "VfxLineup" };
         _root.AddChild(root);
         _lineup = root;
+        if (VfxLineupPage == "attacks")
+        {
+            // A beam bar (the line attack while it hurts), a slam spot (re-fired: shock wall + debris), and the vent:
+            // intact charging every second, damaged, critical (lineup ids are negative so live vents never clash).
+            var bar = FxMesh(new BoxMesh { Size = Vector3.One }, _barMat ??= AttackMat(false));
+            bar.Transform = new Transform3D(new Basis(Vector3.Back * 1.2f, Vector3.Up * BarHeight, Vector3.Right * 7f), new Vector3(-2.5f, BarHeight * 0.5f, -3.2f));
+            root.AddChild(bar);
+            LineupLabel(root, "beam / lunge bar", -2.5f, 1.9f);
+            LineupLabel(root, "slam: shock wall + debris", 5.5f, 1.9f);
+            PresentationEntry? vent = Presentation.Entry("enemy/vent");
+            if (vent?.Stages == null || Presentation.MeshFor("enemy/vent") is not Mesh intact) return;
+            string[] names = ["intact, spawn charge", "damaged (flicker)", "critical (stutter, smoke)"];
+            for (int i = 0; i < 3; i++)
+            {
+                Mesh mesh = i == 0 ? intact : Presentation.StagedMesh("enemy/vent", vent.Stages[i - 1].Below - 0.01f) ?? intact;
+                var m = new MeshInstance3D { Mesh = mesh, MaterialOverlay = _modelHostileRim ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/hostile_rim.gdshader") } };
+                root.AddChild(m);
+                float x = -5f + 5f * i, y = -2.6f;
+                float vsc = _content.EnemyList[FindEnemy("enemy/vent")].Stats.Radius / 0.4f;
+                m.Transform = new Transform3D(Basis.Identity.Scaled(new Vector3(vsc, vsc, vsc)) * vent.Fix, new Vector3(x, vent.YOffset, -y));
+                _lineupVents.Add((m, i == 0 ? null : vent.Stages[i - 1], x, y));
+                LineupLabel(root, names[i], x, y - 1.6f);
+            }
+            return;
+        }
         if (VfxLineupPage == "markers")
         {
             // Friendly areas, one per element (r 1.6, no glyphs: user B5 r3), along the top; the heal ring + motes and a level-up burst below.

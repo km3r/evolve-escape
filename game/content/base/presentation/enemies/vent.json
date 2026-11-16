@@ -6,14 +6,20 @@
   "stages": [
     {
       "below": 0.67,
-      "model": "res://art/kit/env_containment-vent-damaged.glb"
+      "model": "res://art/kit/env_containment-vent-damaged.glb",
+      "glow": "flicker",
+      "crack": 1.2
     },
     {
       "below": 0.34,
-      "model": "res://art/kit/env_containment-vent-critical.glb"
+      "model": "res://art/kit/env_containment-vent-critical.glb",
+      "glow": "stutter",
+      "smokeEvery": 1.2,
+      "crack": 1.6
     }
   ],
-  "notes": "M6 B4: the spawn vent (asset-list section 1) from the Containment kit; damage stages by HP (intact > 67%, damaged, critical < 34%). When it dies the shut model stays as a remnant for the rest of the wave (the shutter drops in 6 frames; WorldView.Props.cs). Built at game size: scale = 0.4 / the 0.9 sim radius. Stage breaks flash white for 2 frames and throw 5 chips; the shutter lands with a 1.6 u dust ring and a steam puff.",
+  "spawnCharge": 30,
+  "notes": "M6 B4: the spawn vent (asset-list section 1) from the Containment kit; damage stages by HP (intact > 67%, damaged, critical < 34%). When it dies the shut model stays as a remnant for the rest of the wave (the shutter drops in 6 frames; WorldView.Props.cs). Built at game size: scale = 0.4 / the 0.9 sim radius. Stage breaks flash white for 2 frames and throw 5 chips; the shutter lands with a 1.6 u dust ring and a steam puff. M6 B5 r4: the grille glow brightens toward white over the 30 frames before a spawn on it (spawnCharge, from the spawn markers); damaged flickers ~6 Hz with a 1.2 u crack decal; critical stutters, puffs smoke every 1.2 s, crack 1.6 u (asset-list section 1).",
   "remnant": "res://art/kit/env_containment-vent-shut.glb",
   "stageChips": 5,
   "remnantRing": 1.6,

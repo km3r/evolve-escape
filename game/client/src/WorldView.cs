@@ -321,6 +321,7 @@ public sealed partial class WorldView
         RenderProjectiles(world, alpha);
         RenderZones(world);
         RenderTelegraphs(world);
+        RenderAttackVolumes(world); // M6 B5 r4
         RenderEnemyBullets(world, alpha);
         RenderPickups(world, alpha);
         RenderHealPickups(world);
@@ -453,6 +454,7 @@ public sealed partial class WorldView
                 }
                 if (leftAtEnd >= 0 && seen.T.Shape != TelegraphShape.Fan)
                 {
+                    if (seen.T.Shape == TelegraphShape.Circle) ShockWall(seen.T); // M6 B5 r4: the slam's shock wall + debris
                     gone.Material.SetShaderParameter("mode", 2);
                     gone.Material.RenderPriority = 22;
                     _telegraphDying.Add((gone.Node, gone.Material, _time, 10.0 / 60.0, 1.06f));
@@ -712,6 +714,7 @@ public sealed partial class WorldView
         _modelUsed[pool] = used + 1;
         PresentationEntry entry = Presentation.Entry(_content.EnemyList[e.Def].Id)!;
         if (entry.Stages != null && Presentation.StagedMesh(entry.Id, e.MaxHp > 0f ? e.Hp / e.MaxHp : 1f) is Mesh staged && m.Mesh != staged) m.Mesh = staged;
+        if (entry.Stages != null && _renderWorld != null) VentFx(m, e, entry, _renderWorld); // M6 B5 r4: glow, crack, smoke
         m.Visible = true;
         m.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)).Scaled(new Vector3(sc, sc, sc)) * entry.Fix,
                                       new Vector3(cx, entry.YOffset, -cy));
@@ -1722,8 +1725,11 @@ public sealed partial class WorldView
         if (_heatArc[p] is MeshInstance3D[] segs) foreach (MeshInstance3D s in segs) s.Visible = false;
     }
 
+    private World? _renderWorld;
+
     private void RenderEnemies(World w, float a)
     {
+        _renderWorld = w;
         PrepareParts(w);
         ReadOnlySpan<EnemyState> enemies = w.Enemies;
         int n = enemies.Length;
@@ -1805,6 +1811,7 @@ public sealed partial class WorldView
         }
         _modelUsed.Clear();
         EndPartsFrame();
+        EndVentFrame();
         RenderProps(w);
         RenderEliteRings(w, a);
         RenderSpawnMarkers(w);
