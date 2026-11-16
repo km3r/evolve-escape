@@ -58,8 +58,8 @@ public sealed partial class WorldView
     private readonly Node3D _root;
     private readonly ContentSet _content;
     private readonly CameraRules _rules;
-    private readonly MultiMesh _enemyMM, _coreMM, _trailMM;
-    private float[] _enemyBuf = [], _coreBuf = [], _trailBuf = [];
+    private readonly MultiMesh _enemyMM, _trailMM;
+    private float[] _enemyBuf = [], _trailBuf = [];
     private int _enemyCap, _projCap;
     private readonly MeshInstance3D[] _players = new MeshInstance3D[SimConstants.MaxPlayers];
     private readonly MeshInstance3D[,] _weapons = new MeshInstance3D[SimConstants.MaxPlayers, 8];
@@ -111,7 +111,7 @@ public sealed partial class WorldView
     }
 
     public int VisibleEnemies => _enemyMM.VisibleInstanceCount;
-    public int VisibleProjectiles => _coreMM.VisibleInstanceCount;
+    public int VisibleProjectiles => _visibleShots;
     public int VisibleTrails => _trailMM.VisibleInstanceCount;
 
     /// <summary>Hit feedback and sounds (presentation only, M1 Issue 23).</summary>
@@ -263,10 +263,7 @@ public sealed partial class WorldView
         };
         root.AddChild(new MultiMeshInstance3D { Multimesh = _enemyMM });
 
-        var coreMesh = new SphereMesh { Radius = 0.13f, Height = 0.26f, RadialSegments = 6, Rings = 3 };
-        coreMesh.Material = ProjectileMaterial(renderPriority: 1);
-        _coreMM = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = coreMesh, CustomAabb = bounds };
-        root.AddChild(new MultiMeshInstance3D { Multimesh = _coreMM, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        BuildVfx(root, bounds); // element cores, halos, status looks (M6 B5)
 
         // Trail: a thin box along -Z of its own basis, scaled to TrailLength, sitting behind the core.
         var trailMesh = new BoxMesh { Size = new Vector3(0.07f, 0.03f, 1f) };
@@ -313,6 +310,8 @@ public sealed partial class WorldView
         _time += delta;
         // Flash reduction (§20.7.2): status glows hold steady (the Shock strobe), vertex motion stays.
         _enemyMaterial?.SetShaderParameter("steady_status", A11y.FlashReduction);
+        _modelHostileRim?.SetShaderParameter("steady_status", A11y.FlashReduction);
+        foreach (ShaderMaterial? m in _eliteOverlays.Values) m?.SetShaderParameter("steady_status", A11y.FlashReduction);
         A11y.Flash("status-glow", 0.002f, 0.6f, A11y.FlashReduction ? 0f : 2.7f);
         EnsureArena(world.Arena);
         UpdateCover(world.Arena);
@@ -327,8 +326,11 @@ public sealed partial class WorldView
         RenderHealPickups(world);
         RenderShields(world, alpha);
         UpdateFlashes();
+        UpdateFx();
         RenderWeaponEntities(world, alpha);
         UpdateCamera(world, delta);
+        if (VfxLineup && !_lineupBuilt) BuildLineup(); // --vfx-lineup (art review)
+        FollowLineup();
     }
 
     /// <summary>
@@ -477,45 +479,6 @@ public sealed partial class WorldView
     private readonly Dictionary<int, (TelegraphState T, int Tick)> _telegraphSeen = [];
     private readonly List<(MeshInstance3D Node, ShaderMaterial Material, double Start, double Life, float EndScale)> _telegraphDying = [];
 
-    /// <summary>Enemy bullets (greybox): hostile red, emissive, drawn above player shots.</summary>
-    private void RenderEnemyBullets(World w, float a)
-    {
-        if (_bulletMM == null)
-        {
-            var mesh = new SphereMesh { Radius = 0.22f, Height = 0.44f, RadialSegments = 8, Rings = 4 };
-            mesh.Material = new StandardMaterial3D
-            {
-                AlbedoColor = new Color("#FF2D55"),
-                EmissionEnabled = true,
-                Emission = new Color("#FF2D55"),
-                EmissionEnergyMultiplier = 1.5f,
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                RenderPriority = 5,
-            };
-            _bulletMM = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, CustomAabb = new Aabb(new Vector3(-60f, -2f, -45f), new Vector3(120f, 6f, 90f)) };
-            _root.AddChild(new MultiMeshInstance3D { Multimesh = _bulletMM, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-        }
-        ReadOnlySpan<EnemyBulletState> bullets = w.EnemyBullets;
-        int n = bullets.Length;
-        if (n > _bulletCap)
-        {
-            _bulletCap = NextPow2(n);
-            _bulletMM.InstanceCount = _bulletCap;
-            _bulletBuf = new float[_bulletCap * 12];
-        }
-        for (int i = 0; i < n; i++)
-        {
-            ref readonly EnemyBulletState b = ref bullets[i];
-            float s = b.Radius / 0.22f;
-            int o = i * 12;
-            _bulletBuf[o + 0] = s; _bulletBuf[o + 1] = 0f; _bulletBuf[o + 2] = 0f; _bulletBuf[o + 3] = Lerp(b.PrevX, b.X, a);
-            _bulletBuf[o + 4] = 0f; _bulletBuf[o + 5] = s; _bulletBuf[o + 6] = 0f; _bulletBuf[o + 7] = 0.7f;
-            _bulletBuf[o + 8] = 0f; _bulletBuf[o + 9] = 0f; _bulletBuf[o + 10] = s; _bulletBuf[o + 11] = -Lerp(b.PrevY, b.Y, a);
-        }
-        if (_bulletCap > 0) RenderingServer.MultimeshSetBuffer(_bulletMM.GetRid(), _bulletBuf);
-        _bulletMM.VisibleInstanceCount = n;
-    }
-
     private MultiMesh? _shieldMM;
     private float[] _shieldBuf = [];
     private int _shieldCap;
@@ -590,10 +553,7 @@ public sealed partial class WorldView
                 continue;
             }
             if (e.Type != SimEventType.Reaction) continue;
-            ReactionDef r = _content.Reactions[(int)e.Amount];
-            Color a = _content.ElementForTag(r.Elements[0]) is ElementDef ea ? new Color(ea.Color) : Colors.White;
-            Color b = _content.ElementForTag(r.Elements[1]) is ElementDef eb ? new Color(eb.Color) : Colors.White;
-            AddFlash(e.X, e.Y, MathF.Max(1.2f, r.Radius), a.Lerp(b, 0.5f), 0.4);
+            ReactionFx((int)e.Amount, e.X, e.Y, w, e.EntityId); // the pair's burst (M6 B5 r2)
         }
     }
 
@@ -757,6 +717,7 @@ public sealed partial class WorldView
         Material rim = e.Elite >= 0 && EliteOverlay(e.Elite) is ShaderMaterial elite ? elite : _modelHostileRim;
         if (rim != _modelHostileRim) m.SetInstanceShaderParameter("urgency", e.MaxHp > 0f ? 1f - Math.Clamp(e.Hp / e.MaxHp, 0f, 1f) : 0f);
         m.MaterialOverlay = HitFlash(e.Id, e.SinceHit) > 0f || PropFlash(e.Id) ? _modelHitOverlay : e.FrozenTicks > 0 ? _modelFrozenOverlay : rim;
+        SetStatusLook(m, e, (m.Mesh?.GetAabb().Size.Y ?? 1f) * sc * entry.Scale);
     }
 
     private readonly Dictionary<int, ShaderMaterial?> _eliteOverlays = [];
@@ -993,6 +954,7 @@ public sealed partial class WorldView
         _coreMats.Clear();
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             _fillCore[p] = w.IsActive(p) && w.Character(p)?.ElementFill is string tag && _content.ElementForTag(tag) is ElementDef el ? new Color(el.Color) : null;
+        ReadFillKinds(w);
         // Character models (presentation data); the greybox capsule otherwise.
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
@@ -1842,43 +1804,6 @@ public sealed partial class WorldView
         _enemyMM.VisibleInstanceCount = n;
     }
 
-    private void RenderProjectiles(World w, float a)
-    {
-        ReadOnlySpan<ProjectileState> shots = w.Projectiles;
-        int n = shots.Length;
-        EnsureProjectiles(n);
-        float[] core = _coreBuf, trail = _trailBuf;
-
-        for (int i = 0; i < n; i++)
-        {
-            ref readonly ProjectileState p = ref shots[i];
-            float cx = Lerp(p.PrevX, p.X, a), cy = Lerp(p.PrevY, p.Y, a);
-            Color c = Core(p.Owner, p.Weapon);
-            int o = i * ProjectileStride;
-            // C10: an aimed weapon's fallback shot draws at ×0.7 size and ×0.6 opacity, a hand-aimed one full.
-            bool fallbackShot = _weaponAimed[p.Weapon] && !p.Aimed;
-            float k = fallbackShot ? 0.7f : 1f, op = fallbackShot ? ProjectileOpacity * 0.6f : ProjectileOpacity;
-            core[o + 0] = k; core[o + 1] = 0f; core[o + 2] = 0f; core[o + 3] = cx;
-            core[o + 4] = 0f; core[o + 5] = k; core[o + 6] = 0f; core[o + 7] = ProjectileHeight;
-            core[o + 8] = 0f; core[o + 9] = 0f; core[o + 10] = k; core[o + 11] = -cy;
-            core[o + 12] = c.R; core[o + 13] = c.G; core[o + 14] = c.B; core[o + 15] = op;
-
-            // Trail: along the velocity, behind the core, in the owner's color (<= 25% of the projectile's area).
-            float speed = MathF.Sqrt(p.VX * p.VX + p.VY * p.VY);
-            float dx = speed > 1e-5f ? p.VX / speed : 1f, dz = speed > 1e-5f ? -p.VY / speed : 0f;
-            Color oc = PlayerColors[p.Owner];
-            // Columns: X = (dz, 0, -dx) (width), Y = up, Z = (dx, 0, dz) * length.
-            trail[o + 0] = dz; trail[o + 1] = 0f; trail[o + 2] = dx * TrailLength; trail[o + 3] = cx - dx * TrailLength * 0.5f;
-            trail[o + 4] = 0f; trail[o + 5] = 1f; trail[o + 6] = 0f; trail[o + 7] = ProjectileHeight;
-            trail[o + 8] = -dx; trail[o + 9] = 0f; trail[o + 10] = dz * TrailLength; trail[o + 11] = -cy - dz * TrailLength * 0.5f;
-            trail[o + 12] = oc.R; trail[o + 13] = oc.G; trail[o + 14] = oc.B; trail[o + 15] = ProjectileOpacity * 0.85f;
-        }
-        RenderingServer.MultimeshSetBuffer(_coreMM.GetRid(), core);
-        RenderingServer.MultimeshSetBuffer(_trailMM.GetRid(), trail);
-        _coreMM.VisibleInstanceCount = n;
-        _trailMM.VisibleInstanceCount = n;
-    }
-
     private void EnsureEnemies(int n)
     {
         if (n <= _enemyCap) return;
@@ -1891,9 +1816,7 @@ public sealed partial class WorldView
     {
         if (n <= _projCap) return;
         _projCap = NextPow2(n);
-        _coreMM.InstanceCount = _projCap;
         _trailMM.InstanceCount = _projCap;
-        _coreBuf = new float[_projCap * ProjectileStride];
         _trailBuf = new float[_projCap * ProjectileStride];
     }
 

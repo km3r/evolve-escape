@@ -87,7 +87,10 @@ public sealed partial class WorldView
         bool breather = e.BreatherTicks > 0;
         if (breather) _breatherOverlay.AlbedoColor = new Color(1f, 1f, 1f, 0.12f + 0.12f * MathF.Sin((float)_time * Mathf.Tau));
         foreach (MeshInstance3D m in p.Meshes)
+        {
             m.MaterialOverlay = flash ? _modelHitOverlay : breather && m != p.Core ? _breatherOverlay : _modelHostileRim;
+            SetStatusLook(m, e, _content.EnemyList[e.Def].Stats.Radius * 2.5f); // element status looks (M6 B5); parts: about the body height
+        }
     }
 
     private PartsNode BuildParts(PackedScene scene, string id)

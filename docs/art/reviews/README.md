@@ -11,6 +11,8 @@ One file per review round: `YYYY-MM-DD-<batch>-r<n>.md` (e.g. `2026-11-14-b0-r1.
 | B2 r1 | 2026-11-15 | B2 weapons | 13 base weapons (primitives) + aim pose | approach; in game held/orbit; held fix | all 13 accepted; r2: 6 Evolved accepted (**B2 closed**) | [2026-11-15-b2-r1.md](2026-11-15-b2-r1.md) |
 | B3 r1 | 2026-11-15 | B3 mid enemies | 6 mid enemies, AI pipeline (enemy-mid class) | concepts; meshes; remesh rebuild; Lunger eye bar | all 6 accepted: Lunger, Guard, Shield Projector (AI); Sentry, Sniper Drone, Bloater (primitives); r4: elites + both bosses accepted; r5: boss motion accepted (**B3 closed**) | [2026-11-15-b3-r1.md](2026-11-15-b3-r1.md) |
 | B4 r1 | 2026-11-15 | B4 Containment kit | 6-piece slice, primitives vs AI | proposal; primitives from concepts; value treatments | primitives designed from the AI concepts, cream a little darker (Q-124); wired into the 5 Containment arenas; r3/r4 floor, boundary walls, vent effects, terminal sites, door (**B4 closed**) | [2026-11-15-b4-r1.md](2026-11-15-b4-r1.md) |
+| B5 r1 | 2026-11-15 | B5 VFX: elements | element projectile cores + dual halo, enemy bullets, status looks on model enemies; iGPU bench | r1 looks | cores and status looks accepted; bullet rim thicker (3.5 px); r1b Crawler rebuilt from primitives, accepted | [2026-11-15-b5-r1.md](2026-11-15-b5-r1.md) |
+| B5 r2 | 2026-11-15 | B5 VFX: reactions | six reaction bursts (shards, hex ring, blast, crack, chain, bloom) | r2 looks | all six accepted | [2026-11-15-b5-r2.md](2026-11-15-b5-r2.md) |
 | Q-123 | 2026-11-15 | select portraits | live 3D models in select and the Lab | decided "Live 3D model"; implemented (`Ui/Portraits.cs`): idle clip, slow sway, locked = dark silhouette; screenshot `img/q123/` | shown with this round's report | — |
 | B1b r1–r2 | 2026-11-15 | B1b implants | Myo kit (4 pieces), Bulwark v3 | concepts; AI pieces; simplified; Bulwark fit | Myo kit (primitives) and Bulwark v3 accepted; r3: Cryo, Neural, Volt kits accepted (**B1b closed**, 16 pieces) | [2026-11-15-b1b-r1.md](2026-11-15-b1b-r1.md) |
 | B1a r1 | 2026-11-15 | B1a characters | Cryo Failure, Overclocked, Triage, Sightline | concept picks; lineup of 6; in game; Sightline lens | all 4 accepted; lens glint accent | [2026-11-15-b1a-r1.md](2026-11-15-b1a-r1.md) |
@@ -44,7 +46,8 @@ From 2026-11-15 every run's `provenance.json` records `pipeline`: the git commit
 | Asset | Made with the pipeline at | Reproducible by re-running? |
 |---|---|---|
 | chr_baseline | 757e014 (the code committed with it) | yes, at 757e014 |
-| enm_crawler, wpn_security-smg | B0 r1 working code before 757e014 (flat palette by k-means, sRGB re-encode) | no: only the committed `.glb` is authoritative |
+| wpn_security-smg | B0 r1 working code before 757e014 (flat palette by k-means, sRGB re-encode) | no: only the committed `.glb` is authoritative |
+| enm_crawler (v2, B5 r1b) | `kit.py` from `art-src/enemy-swarm/crawler-kit.json` (the B0 AI model is replaced) | yes, deterministic |
 | chr_bulwark | v3 (B1b r2): mesh 20261115-043618, palette and rig re-run with the hue-weighted snap (the commit after b8e2fe9) | yes, at that commit |
 | imp_myo-* | built by `kit.py` from `art-src/implant/myo-kit.json` (no GPU), before the segment-scaling change | the committed `.glb` is authoritative (a rebuild now gives fewer triangles, same look) |
 | imp_cryo-*, imp_neural-*, imp_volt-* | `kit.py` from `art-src/implant/strains-kit.json` | yes, deterministic |

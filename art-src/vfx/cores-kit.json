@@ -1,0 +1,35 @@
+{
+  "_doc": "M6 B5 r1: player projectile cores by element (style guide §5 'Element = core color + core shape', §6). Built from primitives by tools/assetgen/blender/kit.py; the client centres each piece, points its front (-Y here, +Z in Godot) along the shot's velocity and colours it in the shader (the swatch is ignored). Blender frame: z up, front -Y, metres at game size (≈ the old 0.26 m sphere core). Flat-ish pieces lie in the ground plane so the 60° camera sees their shape.",
+  "_prefix": "vfx",
+  "core-orb": {
+    "parts": [
+      {"shape": "dome", "radius": 0.13, "cut": 1, "segments": 8, "at": [0, 0, 0], "colour": "cream"}
+    ]
+  },
+  "core-flame": {
+    "parts": [
+      {"shape": "dome", "radius": 0.11, "cut": 1, "segments": 8, "at": [0, -0.05, 0], "colour": "cream"},
+      {"shape": "cone", "radius": 0.0, "radius2": 0.105, "length": 0.24, "axis": "y", "segments": 8, "at": [0, 0.07, 0], "colour": "cream"}
+    ]
+  },
+  "core-shard": {
+    "parts": [
+      {"shape": "cone", "radius": 0.095, "radius2": 0.0, "length": 0.2, "axis": "y", "segments": 6, "at": [0, -0.1, 0], "colour": "cream"},
+      {"shape": "cone", "radius": 0.0, "radius2": 0.095, "length": 0.12, "axis": "y", "segments": 6, "at": [0, 0.06, 0], "colour": "cream"}
+    ]
+  },
+  "core-bolt": {
+    "parts": [
+      {"shape": "box", "size": [0.06, 0.15, 0.06], "rotate": [0, 0, 38], "at": [0.03, -0.11, 0], "colour": "cream"},
+      {"shape": "box", "size": [0.06, 0.15, 0.06], "rotate": [0, 0, -38], "at": [-0.0, 0.0, 0], "colour": "cream"},
+      {"shape": "box", "size": [0.06, 0.15, 0.06], "rotate": [0, 0, 38], "at": [-0.03, 0.11, 0], "colour": "cream"}
+    ]
+  },
+  "core-drops": {
+    "parts": [
+      {"shape": "dome", "radius": 0.085, "cut": 1, "segments": 8, "at": [0, -0.07, 0], "colour": "cream"},
+      {"shape": "dome", "radius": 0.065, "cut": 1, "segments": 8, "at": [-0.075, 0.05, 0], "colour": "cream"},
+      {"shape": "dome", "radius": 0.065, "cut": 1, "segments": 8, "at": [0.075, 0.05, 0], "colour": "cream"}
+    ]
+  }
+}

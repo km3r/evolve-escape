@@ -1,7 +1,7 @@
 {
   "id": "enemy/crawler",
   "model": "res://art/enemies/enm_crawler.glb",
-  "scale": 1.08,
+  "scale": 1.0,
   "yOffset": 0,
-  "notes": "M6 B0 accepted 2026-11-14: brief v2 (concept 20261114-181633 seed 6103, mesh run 20261114-182701), 295 tris, flat pal_master v1 colours in the enemy value band. Footprint 0.74 m x1.08 = the 0.8 m sim diameter. Review log: docs/art/reviews/2026-11-14-b0-r1.md."
+  "notes": "M6 B5 r1b (user: 'The crawler looks a little too noisy/jagged, lets revamp that'): rebuilt from primitives by kit.py (art-src/enemy-swarm/crawler-kit.json) after the accepted B0 concept (20261114-181633 seed 6103): bowl body, back sac, small head with hostile eyes, six stubby legs; 296 tris, built at game size (0.8 m footprint = the 0.4 sim radius), so scale 1. Was: the B0 AI model (Pixal3D, 295 tris; review docs/art/reviews/2026-11-14-b0-r1.md)."
 }

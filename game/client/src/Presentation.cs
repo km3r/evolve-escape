@@ -91,6 +91,37 @@ public sealed record PresentationEntry
     public List<SiteDef>? Sites { get; init; }
     /// <summary>Implant kit pieces: where the piece sits on a character (rule 9: data, not code). See <see cref="MountDef"/>.</summary>
     public MountDef? Mount { get; init; }
+    /// <summary>
+    /// Elements (<c>presentation/elements/*.json</c>, M6 B5; style guide §5): the projectile core's motion, "flicker",
+    /// "sparkle", "jitter" or "drip" (shaders/projectile_core.gdshader). The core mesh is <see cref="Model"/>.
+    /// </summary>
+    public string? CoreMotion { get; init; }
+    /// <summary>Elements: the status look on model enemies, "rise", "frost", "strobe" or "spots" (shaders/status_look.gdshaderinc).</summary>
+    public string? StatusLook { get; init; }
+    /// <summary>
+    /// Reactions (<c>presentation/reactions/*.json</c>, M6 B5 r2; style guide §9): the burst look, "shards", "blast",
+    /// "chain", "crack", "hexring" or "bloom" (WorldView.Reactions.cs), its size in metres when the reaction has no radius,
+    /// and how long it lasts.
+    /// </summary>
+    public string? Burst { get; init; }
+    public float BurstSize { get; init; } = 1.2f;
+    public float BurstSeconds { get; init; } = 0.4f;
+    /// <summary>Enemy bullets (<c>presentation/vfx/enemy-bullet.json</c>; style guide §6).</summary>
+    public BulletDef? Bullet { get; init; }
+}
+
+/// <summary>
+/// Enemy bullet look (style guide §6): camera-facing, white-hot centre (<c>Core</c> of the radius), hostile body, a dark rim
+/// of <c>RimPixels</c>. A pill stretched <c>PillStretch</c>× along its flight above <c>PillSpeed</c> u/s; the heavy large
+/// orb (an inner ring) from <c>LargeRadius</c>.
+/// </summary>
+public sealed record BulletDef
+{
+    public float PillSpeed { get; init; } = 12f;
+    public float PillStretch { get; init; } = 2.2f;
+    public float LargeRadius { get; init; } = 0.35f;
+    public float Core { get; init; } = 0.45f;
+    public float RimPixels { get; init; } = 2f;
 }
 
 /// <summary>
@@ -264,6 +295,7 @@ public sealed class Presentation
     {
         if (!e.Toon && e.Outline <= 0f) return source;
         if (source.Duplicate() is not ArrayMesh mesh) return source;
+        mesh = MergeFlat(mesh);
         ShaderMaterial? outline = null;
         if (e.Outline > 0f)
         {
@@ -289,6 +321,46 @@ public sealed class Presentation
             mesh.SurfaceSetMaterial(i, m);
         }
         return mesh;
+    }
+
+    /// <summary>
+    /// Flat-colour models (kit.py primitives: one untextured material per palette swatch) as one vertex-coloured surface,
+    /// plus one per emissive colour (hostile eyes): fewer draw calls per enemy (M6 B5 iGPU bench: the primitive Crawler's
+    /// 4 surfaces doubled main-thread time with ~270 on screen). Textured or single-surface models are left as they are.
+    /// </summary>
+    private static ArrayMesh MergeFlat(ArrayMesh mesh)
+    {
+        int n = mesh.GetSurfaceCount();
+        if (n < 2 || mesh.GetBlendShapeCount() > 0) return mesh;
+        for (int i = 0; i < n; i++)
+            if (mesh.SurfaceGetMaterial(i) is not BaseMaterial3D m || m.AlbedoTexture != null || mesh.SurfaceGetPrimitiveType(i) != Mesh.PrimitiveType.Triangles) return mesh;
+        var groups = new List<(string Key, SurfaceTool St, BaseMaterial3D Mat)>();
+        for (int i = 0; i < n; i++)
+        {
+            var mat = (BaseMaterial3D)mesh.SurfaceGetMaterial(i);
+            Godot.Collections.Array arrays = mesh.SurfaceGetArrays(i);
+            var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            var cols = new Color[verts.Length];
+            System.Array.Fill(cols, mat.AlbedoColor);
+            arrays[(int)Mesh.ArrayType.Color] = cols;
+            var tmp = new ArrayMesh();
+            tmp.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            string key = mat.EmissionEnabled ? "e" + mat.Emission.ToHtml() + mat.EmissionEnergyMultiplier : "flat";
+            int g = groups.FindIndex(x => x.Key == key);
+            if (g < 0) { groups.Add((key, new SurfaceTool(), mat)); g = groups.Count - 1; }
+            groups[g].St.AppendFrom(tmp, 0, Transform3D.Identity);
+        }
+        var merged = new ArrayMesh();
+        foreach ((_, SurfaceTool st, BaseMaterial3D first) in groups)
+        {
+            st.Commit(merged);
+            var mat = (BaseMaterial3D)first.Duplicate();
+            mat.AlbedoColor = Colors.White;
+            mat.VertexColorUseAsAlbedo = true;
+            mat.VertexColorIsSrgb = true;
+            merged.SurfaceSetMaterial(merged.GetSurfaceCount() - 1, mat);
+        }
+        return merged;
     }
 
     private readonly Dictionary<string, PackedScene?> _rigs = [];
