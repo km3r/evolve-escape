@@ -82,6 +82,11 @@ public sealed record PresentationEntry
     public FloorDef? Floor { get; init; }
     /// <summary>Enemies: a model left where it died until the wave ends (the vent's shutter; asset-list §1).</summary>
     public string? Remnant { get; init; }
+    /// <summary>Damage stages: chips thrown when a stage breaks (with a 2-frame white flash; asset-list §1). 0 = none.</summary>
+    public int StageChips { get; init; }
+    /// <summary>Remnants: a white dust ring this wide when the remnant lands (0 = none), and a steam puff.</summary>
+    public float RemnantRing { get; init; }
+    public bool RemnantSteam { get; init; }
     /// <summary>Waves (<c>presentation/waves/*.json</c>, id = the wave's id): models on its objective zones.</summary>
     public List<SiteDef>? Sites { get; init; }
     /// <summary>Implant kit pieces: where the piece sits on a character (rule 9: data, not code). See <see cref="MountDef"/>.</summary>

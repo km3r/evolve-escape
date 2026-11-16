@@ -1,5 +1,5 @@
 {
- "_doc": "M6 B4 (user: 'Let's do the primitives from ai concepts'): the Containment kit built from primitives by tools/assetgen/blender/kit.py, designed after the AI concepts in art-src/stage-kit/containment-*/ (wall 2, pillar 1, cover 2, crate 1, vent 2, terminal 2): cream panels (L* ~78, user: 'A. cream but just a little darker') with grey-light inset frames, chunky teal corner caps, teal plinths, dark steel rails. Departure from the concepts: wall tops stay cream with dark edge rails (the 60-degree camera mostly sees tops, and a dark top would vanish into the dark floor). Blender frame: z up, front -Y, metres at game size (walls 1.2 tall, low cover 0.5, breakables 1.1). Walls and low cover are 2 m segments that tile to an obstacle's length. Vent stages follow asset-list section 1 (intact 3 louvers; damaged 1 gone + 1 bent; critical 1 left bent, frame tilted; shut: plate over the pit, glow off). Terminal: dark and lit screens.",
+ "_doc": "M6 B4 (user: 'Let's do the primitives from ai concepts'): the Containment kit built from primitives by tools/assetgen/blender/kit.py, designed after the AI concepts in art-src/stage-kit/containment-*/ (wall 2, pillar 1, cover 2, crate 1, vent 2, terminal 2): cream panels (L* ~78, user: 'A. cream but just a little darker') with grey-light inset frames, chunky teal corner caps, teal plinths, dark steel rails. Departure from the concepts: wall tops stay cream with dark edge rails (the 60-degree camera mostly sees tops, and a dark top would vanish into the dark floor). Blender frame: z up, front -Y, metres at game size (walls 1.2 tall, low cover 0.5, breakables 1.1). Walls and low cover are 2 m segments that tile to an obstacle's length. Vent stages follow asset-list section 1 (intact 3 louvers; damaged 1 gone + 1 bent; critical 1 left bent, frame tilted; shut: plate over the pit, glow off). Terminal: dark and lit screens. Door (role 'door'; no arena data uses doors yet): a 4 m frame, cream posts on teal plinths, two sliding cream panels with a teal band, a white status light.",
  "_prefix": "env",
  "containment-wall": {
   "parts": [
@@ -1453,6 +1453,181 @@
      0,
      0
     ]
+   }
+  ]
+ },
+ "containment-door": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     1.0,
+     0.2
+    ],
+    "at": [
+     1.75,
+     0,
+     0.1
+    ],
+    "colour": "teal",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     1.0,
+     0.2
+    ],
+    "at": [
+     -1.75,
+     0,
+     0.1
+    ],
+    "colour": "teal",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.46,
+     0.92,
+     1.0
+    ],
+    "at": [
+     1.75,
+     0,
+     0.7
+    ],
+    "colour": "cream",
+    "bevel": 0.04,
+    "bevel_segments": 2
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.46,
+     0.92,
+     1.0
+    ],
+    "at": [
+     -1.75,
+     0,
+     0.7
+    ],
+    "colour": "cream",
+    "bevel": 0.04,
+    "bevel_segments": 2
+   },
+   {
+    "shape": "box",
+    "size": [
+     4.0,
+     1.0,
+     0.1
+    ],
+    "at": [
+     0,
+     0,
+     1.25
+    ],
+    "colour": "grey-dark",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.48,
+     0.3,
+     1.0
+    ],
+    "at": [
+     0.75,
+     0,
+     0.6
+    ],
+    "colour": "cream",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.48,
+     0.3,
+     1.0
+    ],
+    "at": [
+     -0.75,
+     0,
+     0.6
+    ],
+    "colour": "cream",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.48,
+     0.32,
+     0.12
+    ],
+    "at": [
+     0.75,
+     0,
+     0.35
+    ],
+    "colour": "teal"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.48,
+     0.32,
+     0.12
+    ],
+    "at": [
+     -0.75,
+     0,
+     0.35
+    ],
+    "colour": "teal"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.04,
+     0.34,
+     1.0
+    ],
+    "at": [
+     0,
+     0,
+     0.6
+    ],
+    "colour": "grey-dark"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.07,
+    "squash": 0.5,
+    "segments": 8,
+    "rotate": [
+     90,
+     0,
+     0
+    ],
+    "at": [
+     1.75,
+     -0.47,
+     1.05
+    ],
+    "colour": "light"
    }
   ]
  }

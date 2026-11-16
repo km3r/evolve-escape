@@ -756,7 +756,7 @@ public sealed partial class WorldView
         _modelHitOverlay.AlbedoColor = new Color(1f, 1f, 1f, A11y.FlashReduction ? 0.25f : 0.7f);
         Material rim = e.Elite >= 0 && EliteOverlay(e.Elite) is ShaderMaterial elite ? elite : _modelHostileRim;
         if (rim != _modelHostileRim) m.SetInstanceShaderParameter("urgency", e.MaxHp > 0f ? 1f - Math.Clamp(e.Hp / e.MaxHp, 0f, 1f) : 0f);
-        m.MaterialOverlay = HitFlash(e.Id, e.SinceHit) > 0f ? _modelHitOverlay : e.FrozenTicks > 0 ? _modelFrozenOverlay : rim;
+        m.MaterialOverlay = HitFlash(e.Id, e.SinceHit) > 0f || PropFlash(e.Id) ? _modelHitOverlay : e.FrozenTicks > 0 ? _modelFrozenOverlay : rim;
     }
 
     private readonly Dictionary<int, ShaderMaterial?> _eliteOverlays = [];
@@ -1269,7 +1269,9 @@ public sealed partial class WorldView
             float seg = length / n;
             for (int k = 0; k < n; k++) Place(mesh, r, seg / kit.Segment, -length / 2f + seg * (k + 0.5f), alongX);
         }
-        // Boundary walls from the kit, at the greybox heights (far 1.2, sides 0.8, the camera-side wall 0.3; style guide §2).
+        // Boundary walls from the kit at the greybox heights (far 1.2, sides 0.8, the camera-side wall 0.3; style guide
+        // §2), 1 m thick just outside the play area (so their tops read as walls, like the inside ones), in segments of
+        // twice the kit's (fewer joins along the long edges); the sides run the full depth so the corners close.
         float hw = _arenaW / 2f, hd = _arenaD / 2f;
         void Boundary(Rect r, float height)
         {
@@ -1277,8 +1279,8 @@ public sealed partial class WorldView
             float pieceHeight = height >= 1f ? 1.2f : 0.5f;
             float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY;
             bool alongX = w >= d;
-            float length = alongX ? w : d;
-            int n = Math.Max(1, (int)MathF.Round(length / kit.Segment));
+            float length = alongX ? w : d, segment = kit.Segment * 2f;
+            int n = Math.Max(1, (int)MathF.Round(length / segment));
             float seg = length / n;
             for (int k = 0; k < n; k++)
             {
@@ -1286,10 +1288,10 @@ public sealed partial class WorldView
                 node.Scale = new Vector3(node.Scale.X, height / pieceHeight, node.Scale.Z);
             }
         }
-        Boundary(new Rect(-hw - 0.5f, hd, hw + 0.5f, hd + 0.5f, true), 1.2f);   // far (screen top; sim +y)
-        Boundary(new Rect(-hw - 0.5f, -hd - 0.5f, hw + 0.5f, -hd, true), 0.3f); // near (screen bottom): low so it never hides anything
-        Boundary(new Rect(-hw - 0.5f, -hd, -hw, hd, true), 0.8f);
-        Boundary(new Rect(hw, -hd, hw + 0.5f, hd, true), 0.8f);
+        Boundary(new Rect(-hw, hd, hw, hd + 1f, true), 1.2f);            // far (screen top; sim +y)
+        Boundary(new Rect(-hw, -hd - 1f, hw, -hd, true), 0.3f);          // near (screen bottom): low so it never hides anything
+        Boundary(new Rect(-hw - 1f, -hd - 1f, -hw, hd + 1f, true), 0.8f); // sides, full depth: they close the corners
+        Boundary(new Rect(hw, -hd - 1f, hw + 1f, hd + 1f, true), 0.8f);
         foreach (Rect r in layout.Obstacles)
         {
             float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY;

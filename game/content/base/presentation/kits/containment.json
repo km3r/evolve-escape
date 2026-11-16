@@ -7,9 +7,10 @@
     "cover": "res://art/kit/env_containment-cover.glb",
     "pillar": "res://art/kit/env_containment-pillar.glb",
     "breakable": "res://art/kit/env_containment-pillar.glb",
-    "crate": "res://art/kit/env_containment-crate.glb"
+    "crate": "res://art/kit/env_containment-crate.glb",
+    "door": "res://art/kit/env_containment-door.glb"
   },
-  "notes": "M6 B4: the Containment arena kit (primitives after the AI concepts; spec art-src/stage-kit/containment-kit.json). Built at game size; WorldView.BuildKit tiles and fits pieces to the arena's obstacle rectangles. Floor: 2 m panels (shaders/panel_floor.gdshader), L* ~25 with darker seams; boundary walls from the wall and cover pieces at the greybox heights.",
+  "notes": "M6 B4: the Containment arena kit (primitives after the AI concepts; spec art-src/stage-kit/containment-kit.json). Built at game size; WorldView.BuildKit tiles and fits pieces to the arena's obstacle rectangles. Floor: 2 m panels (shaders/panel_floor.gdshader), L* ~25 with darker seams; boundary walls from the wall and cover pieces at the greybox heights. 'door' is ready for arena data that has doors (not placed yet).",
   "floor": {
     "color": "#373E42",
     "seam": "#2B3134",
