@@ -1,13 +1,16 @@
 # Export the Windows release build and ship the content folder next to it (ADR-0003 §1). PowerShell 7+.
 #   pwsh game/tools/export.ps1            export to game/build/windows and run the exported self-test
+#   pwsh game/tools/export.ps1 -Folder windows-next    export to game/build/windows-next instead
 param(
     [string]$Godot = "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe",
-    [switch]$SkipSelfTest
+    [switch]$SkipSelfTest,
+    # Another folder under game/build (e.g. while the game is running from the default one and locks its files)
+    [string]$Folder = "windows"
 )
 $ErrorActionPreference = "Stop"
 $game = Split-Path $PSScriptRoot -Parent
 $client = Join-Path $game "client"
-$out = Join-Path $game "build\windows"
+$out = Join-Path $game (Join-Path "build" $Folder)
 
 dotnet build (Join-Path $client "Evolve.Client.csproj") -nologo -v q | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "client build failed" }
