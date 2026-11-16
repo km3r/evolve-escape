@@ -264,6 +264,7 @@ public sealed partial class WorldView
         root.AddChild(new MultiMeshInstance3D { Multimesh = _enemyMM });
 
         BuildVfx(root, bounds); // element cores, halos, status looks (M6 B5)
+        BuildMuzzle(); // shots leave their weapon (WorldView.Muzzle.cs)
 
         // Trail: a thin box along -Z of its own basis, scaled to TrailLength, sitting behind the core.
         var trailMesh = new BoxMesh { Size = new Vector3(0.07f, 0.03f, 1f) };
@@ -317,6 +318,7 @@ public sealed partial class WorldView
         UpdateCover(world.Arena);
         ReadFills(world);
         RenderPlayers(world, alpha);
+        RenderMuzzleFlashes(world);
         RenderEnemies(world, alpha);
         RenderProjectiles(world, alpha);
         RenderZones(world);
@@ -532,13 +534,14 @@ public sealed partial class WorldView
     public void OnStep(World w)
     {
         Feedback.OnStep(w);
+        TrackShots(w); // new shots start at their weapon's muzzle (WorldView.Muzzle.cs)
         foreach (SimEvent e in w.Events)
         {
             if (e.Type == SimEventType.Attack)
             {
                 Color core = e.Weapon >= 0 ? Core(e.Owner, e.Weapon) : Colors.White;
                 if (e.Amount < 0f) AddFlash(e.X, e.Y, -e.Amount, core, 0.25); // a burst ring
-                else AddStreak(e.X, e.Y, e.DX, e.DY, core, e.Amount > 0f ? 0.5f : 0.12f, e.Amount > 0f ? 0.1 : 0.12);
+                else AddStreak(e.X, e.Y, e.DX, e.DY, core, e.Amount > 0f ? 0.5f : 0.12f, e.Amount > 0f ? 0.1 : 0.12, StreakMuzzle(w, e));
                 continue;
             }
             if (e.Type == SimEventType.AimState && e.Owner >= 0)
@@ -590,9 +593,9 @@ public sealed partial class WorldView
     private readonly List<(MeshInstance3D Node, StandardMaterial3D Material, double Born, double Life)> _streaks = [];
 
     /// <summary>A brief line from one point to another (beam, arc, strike, cone pulse), in the weapon's core color.</summary>
-    private void AddStreak(float x0, float y0, float x1, float y1, Color color, float width, double seconds)
+    private void AddStreak(float x0, float y0, float x1, float y1, Color color, float width, double seconds, Vector3? start = null)
     {
-        var from = new Vector3(x0, 0.6f, -y0);
+        var from = start ?? new Vector3(x0, 0.6f, -y0); // start: the firing weapon's muzzle, when it came from one
         var to = new Vector3(x1, 0.6f, -y1);
         float len = from.DistanceTo(to);
         if (len < 0.05f) return;
@@ -1639,11 +1642,12 @@ public sealed partial class WorldView
             {
                 MeshInstance3D m = _weapons[p, i];
                 m.Visible = i < count;
-                if (!m.Visible) continue;
+                if (!m.Visible) { HideWeapon(p, i); continue; }
                 WeaponSlot slot = w.WeaponAt(p, i);
                 if (!_weaponHeld[slot.Weapon] && _weaponModel[slot.Weapon] == null)
                 {
                     m.Visible = false;
+                    HideWeapon(p, i);
                     continue;
                 }
                 Mesh? model = _weaponModel[slot.Weapon];
@@ -1672,6 +1676,7 @@ public sealed partial class WorldView
                     dir = new Vector3(-Mathf.Sin(angle), 0f, Mathf.Cos(angle)); // tangent: they sweep around
                     pos = centre + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.05f + new Vector3(0f, 0.1f, 0f);
                 }
+                PlaceWeapon(p, i, slot.Weapon, !_weaponHeld[slot.Weapon], centre, ref pos, ref dir); // face the shot, kick, note the muzzle
                 m.Position = pos;
                 if (dir.LengthSquared() > 1e-6f) m.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up) * fix;
                 m.MaterialOverlay = _weaponHeld[slot.Weapon] ? ReadinessGlow(w, p, i, slot) : null;
