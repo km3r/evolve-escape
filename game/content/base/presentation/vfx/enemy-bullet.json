@@ -5,7 +5,8 @@
     "pillStretch": 2.2,
     "largeRadius": 0.35,
     "core": 0.45,
-    "rimPixels": 3.5
+    "rimPixels": 3.5,
+    "rimCap": 0.25
   },
-  "notes": "M6 B5 r1 (style guide §6): enemy bullets are camera-facing quads, white-hot centre (`core` = its share of the radius), hostile red body, a dark rim of `rimPixels` screen pixels (3.5: user B5 r1 'up the black trim a little'; was 2). Orb by default; a pill stretched `pillStretch`x along its flight when faster than `pillSpeed` u/s; from `largeRadius` the heavy large orb (a second ring in the body). Drawn a little over the true radius, never under it."
+  "notes": "M6 B5 r1 (style guide §6): enemy bullets are camera-facing quads, white-hot centre (`core` = its share of the radius), hostile red body, a dark rim of `rimPixels` screen pixels (3.5: user B5 r1 'up the black trim a little'; was 2). Orb by default; a pill stretched `pillStretch`x along its flight when faster than `pillSpeed` u/s; from `largeRadius` the heavy large orb (a second ring in the body). Drawn a little over the true radius, never under it. B5 lock: the rim is capped at rimCap of the radius, so at max zoom (~11 px bullets) it thins to ~1.5 px and the red body stays readable."
 }

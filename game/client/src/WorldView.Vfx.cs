@@ -203,6 +203,7 @@ public sealed partial class WorldView
             mat.SetShaderParameter("hostile", HostileColor);
             mat.SetShaderParameter("core", _bullet.Core);
             mat.SetShaderParameter("rim_pixels", _bullet.RimPixels);
+            mat.SetShaderParameter("rim_cap", _bullet.RimCap);
             _bulletMM = new MultiMesh
             {
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new QuadMesh { Size = Vector2.One },

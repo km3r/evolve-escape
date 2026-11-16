@@ -158,6 +158,7 @@ public sealed partial class WorldView
         mat.SetShaderParameter("hostile", HostileColor);
         mat.SetShaderParameter("core", _bullet.Core);
         mat.SetShaderParameter("rim_pixels", _bullet.RimPixels);
+        mat.SetShaderParameter("rim_cap", _bullet.RimCap);
         root.AddChild(new MultiMeshInstance3D { Multimesh = bullets, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         (string Name, float Radius, float Aspect)[] kinds = [("orb", 0.2f, 1f), ("pill", 0.2f, _bullet.PillStretch), ("large", MathF.Max(0.4f, _bullet.LargeRadius), 1f)];
         Basis cam = Camera.GlobalBasis;

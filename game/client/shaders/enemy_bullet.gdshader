@@ -9,6 +9,8 @@ uniform vec3 hostile : source_color = vec3(1.0, 0.176, 0.333);
 uniform vec3 rim_color : source_color = vec3(0.10, 0.04, 0.063);
 uniform float core = 0.45;
 uniform float rim_pixels = 2.0;
+// The rim never takes more than this share of the radius (B5 lock: at max zoom a 3.5 px rim ate the red body).
+uniform float rim_cap = 0.25;
 
 varying float v_aspect;
 varying float v_large;
@@ -26,7 +28,7 @@ void fragment() {
 	vec2 q = vec2(max(abs(p.x) - half_len, 0.0), p.y);
 	float d = length(q); // 0 at the spine, 1 at the edge
 	float px = max(fwidth(d), 1e-4);
-	float rim = rim_pixels * px;
+	float rim = min(rim_pixels * px, rim_cap);
 	if (d > 1.0) discard;
 	vec3 col = hostile;
 	// White-hot centre with a soft step into the red body.

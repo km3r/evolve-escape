@@ -127,6 +127,8 @@ public sealed record BulletDef
     public float LargeRadius { get; init; } = 0.35f;
     public float Core { get; init; } = 0.45f;
     public float RimPixels { get; init; } = 2f;
+    /// <summary>The rim's largest share of the bullet's radius (B5 lock: keeps the red body readable at max zoom).</summary>
+    public float RimCap { get; init; } = 0.25f;
 }
 
 /// <summary>
