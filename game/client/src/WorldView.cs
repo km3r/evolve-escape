@@ -550,6 +550,12 @@ public sealed partial class WorldView
                 // The shared heal: a mint ring out to the heal radius (who it reached), white on the collector (asset-list.md §3).
                 AddFlash(e.X, e.Y, w.HealRules?.Radius ?? 5f, new Color("#BFF5E8"), 0.4);
                 if (e.Owner >= 0) { (float px, float py) = w.Position(e.Owner); AddFlash(px, py, 0.8f, Colors.White, 0.3); }
+                HealMotes(w, e.X, e.Y); // M6 B5 r3: rising "+" on every healed player
+                continue;
+            }
+            if (e.Type == SimEventType.LevelUp && e.Owner >= 0)
+            {
+                LevelUpBurst(w, e.Owner); // M6 B5 r3 (style guide §9: a ring burst at the feet in the owner colour, <= 0.5 s)
                 continue;
             }
             if (e.Type != SimEventType.Reaction) continue;
@@ -833,9 +839,10 @@ public sealed partial class WorldView
         for (int i = 0; i < heals.Length; i++)
         {
             HealPickupState k = heals[i];
-            float phase = A11y.ReducedMotion ? 0f : t * Mathf.Tau + k.Id * 1.7f, scale = 1.04f + 0.04f * MathF.Sin(phase); // reduced motion: still
+            float phase = A11y.ReducedMotion ? 0f : t * Mathf.Tau + k.Id * 1.7f, scale = (1.04f + 0.04f * MathF.Sin(phase)) * HealPop(k); // reduced motion: still
             mm.SetInstanceTransform(i, new Transform3D(face.Scaled(new Vector3(scale, scale, scale)), new Vector3(k.X, 0.45f + 0.15f * MathF.Sin(phase), -k.Y)));
         }
+        HealRings(w, heals); // M6 B5 r3: the shared-radius ring at 2P+ (asset-list §3)
     }
 
     private void RenderSpawnMarkers(World w)

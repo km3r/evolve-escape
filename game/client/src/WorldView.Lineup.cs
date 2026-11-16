@@ -26,6 +26,13 @@ public sealed partial class WorldView
         if (MathF.Abs(dir.Y) < 1e-4f) return;
         Vector3 hit = from + dir * (-from.Y / dir.Y);
         _lineup.Position = new Vector3(hit.X, 0f, hit.Z);
+        if (VfxLineupPage == "markers" && _time >= _lineupFire)
+        {
+            _lineupFire = _time + 1.0;
+            for (int i = 0; i < 3; i++) Mote(new Vector3(hit.X - 5f + (i - 1) * 0.35f, 1.0f + 0.15f * i, hit.Z + 2.6f), i == 1 ? new Color("#5FD6C0") : new Color("#F4FFFA"), 0.08f * i);
+            AddFlash(hit.X + 5f, -(hit.Z + 2.6f), 1.5f, PlayerColors[0], 0.45);
+            AddFlash(hit.X + 5f, -(hit.Z + 2.6f), 0.9f, Colors.White, 0.25);
+        }
         if (VfxLineupPage == "reactions" && _time >= _lineupFire)
         {
             _lineupFire = _time + 1.0;
@@ -46,6 +53,21 @@ public sealed partial class WorldView
         var root = new Node3D { Name = "VfxLineup" };
         _root.AddChild(root);
         _lineup = root;
+        if (VfxLineupPage == "markers")
+        {
+            // The heal ring with motes and a level-up burst (user B5 r3: no element glyphs on friendly areas).
+            root.AddChild(new Label3D { Text = "heal (2P+ ring, + motes)", FontSize = 40, PixelSize = 0.01f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Position = new Vector3(-5f, 0.05f, 4.6f), Modulate = new Color(0.85f, 0.87f, 0.9f) });
+            root.AddChild(new Label3D { Text = "level up", FontSize = 40, PixelSize = 0.01f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Position = new Vector3(5f, 0.05f, 4.6f), Modulate = new Color(0.85f, 0.87f, 0.9f) });
+            var ring = FxMesh(new QuadMesh { Size = Vector2.One }, new ShaderMaterial { Shader = _softDisc ??= GD.Load<Shader>("res://shaders/soft_disc.gdshader"), RenderPriority = -1 });
+            ((ShaderMaterial)ring.MaterialOverride).SetShaderParameter("tint", new Color(0.96f, 1f, 0.98f, 0.22f));
+            ((ShaderMaterial)ring.MaterialOverride).SetShaderParameter("feather", 0.08f);
+            ((ShaderMaterial)ring.MaterialOverride).SetShaderParameter("inner", 0.94f);
+            ring.RotationDegrees = new Vector3(-90f, 0f, 0f);
+            ring.Position = new Vector3(-5f, 0.025f, 2.6f);
+            ring.Scale = new Vector3(3.2f, 3.2f, 1f);
+            root.AddChild(ring);
+            return;
+        }
         if (VfxLineupPage == "reactions")
         {
             for (int i = 0; i < _content.Reactions.Count; i++)

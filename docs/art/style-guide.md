@@ -96,7 +96,7 @@ Friend and foe are told apart by **edge and shape first**, hue second, so it sti
 | | **Hostile** (anything that can hurt a player) | **Friendly** (player-made areas, auras, patches) |
 |---|---|---|
 | Edge | **hard, crisp, bright line ≥ 3 px at max zoom with a dark outer rim** | **soft feathered edge**, no line (optionally a thin dashed line in the owner color, ≤ 1.5 px) |
-| Fill | hostile red, translucent; a telegraph fill grows toward the impact (≤ 0.28, no stripes); live hazards have diagonal stripes; the hit itself is solid (`vfx-language.md`) | ≤ 35% opacity element tint with scattered element glyphs (§5) |
+| Fill | hostile red, translucent; a telegraph fill grows toward the impact (≤ 0.28, no stripes); live hazards have diagonal stripes; the hit itself is solid (`vfx-language.md`) | ≤ 35% opacity element tint (no glyphs: user, M6 B5 r3 "element glyph unneeded") |
 | Shape | angular allowed, with tick marks or notches | rounded, blobby only |
 | Motion | telegraph: the fill shows the time to impact; persistent hazard: stripes crawl slowly inward | slow drift or swirl outward |
 | Draw order | on top; never covered by anything | under enemies and players; never over a hostile shape |
