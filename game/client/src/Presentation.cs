@@ -98,6 +98,14 @@ public sealed record PresentationEntry
     public string? CoreMotion { get; init; }
     /// <summary>Elements: the status look on model enemies, "rise", "frost", "strobe" or "spots" (shaders/status_look.gdshaderinc).</summary>
     public string? StatusLook { get; init; }
+    /// <summary>
+    /// Reactions (<c>presentation/reactions/*.json</c>, M6 B5 r2; style guide §9): the burst look, "shards", "blast",
+    /// "chain", "crack", "hexring" or "bloom" (WorldView.Reactions.cs), its size in metres when the reaction has no radius,
+    /// and how long it lasts.
+    /// </summary>
+    public string? Burst { get; init; }
+    public float BurstSize { get; init; } = 1.2f;
+    public float BurstSeconds { get; init; } = 0.4f;
     /// <summary>Enemy bullets (<c>presentation/vfx/enemy-bullet.json</c>; style guide §6).</summary>
     public BulletDef? Bullet { get; init; }
 }

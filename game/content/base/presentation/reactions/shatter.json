@@ -1,0 +1,7 @@
+{
+  "id": "reaction/shatter",
+  "burst": "shards",
+  "burstSize": 1.2,
+  "burstSeconds": 0.45,
+  "notes": "M6 B5 r2 (style guide §9 reactions, ≤ 0.5 s): angular shards burst outward in the pair's colours (Cryo ice, Shock yellow, white), spinning and falling. Colours are the pair's element colours."
+}

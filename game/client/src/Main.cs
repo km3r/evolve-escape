@@ -131,7 +131,11 @@ public partial class Main : Node3D
         _view = new WorldView(this, _content);
         Ui.Portraits.Init(this, _view.Presentation); // live 3D models in character select and the Lab (Q-123)
         if (Arg(args, "--camera-size") is string cs) _view.CameraSizeOverride = float.Parse(cs, CultureInfo.InvariantCulture); // art review shots
-        if (Array.IndexOf(args, "--vfx-lineup") >= 0) _view.VfxLineup = true; // art review: every core, bullet and status look (M6 B5)
+        if (Array.IndexOf(args, "--vfx-lineup") >= 0) // art review (M6 B5): "elements" (default) or "reactions"
+        {
+            _view.VfxLineup = true;
+            if (Arg(args, "--vfx-lineup") is string page && !page.StartsWith("--", StringComparison.Ordinal)) _view.VfxLineupPage = page;
+        }
         if (Arg(args, "--implant-kit") is string kitStrain) _view.ImplantKitOverride = kitStrain; // art review: every player wears that strain's kit
         // Feedback settings (Q-043 shake slider 0-1; mute for agents and quiet testing).
         _forceMute = Array.IndexOf(args, "--mute") >= 0;

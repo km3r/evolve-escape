@@ -326,6 +326,7 @@ public sealed partial class WorldView
         RenderHealPickups(world);
         RenderShields(world, alpha);
         UpdateFlashes();
+        UpdateFx();
         RenderWeaponEntities(world, alpha);
         UpdateCamera(world, delta);
         if (VfxLineup && !_lineupBuilt) BuildLineup(); // --vfx-lineup (art review)
@@ -552,10 +553,7 @@ public sealed partial class WorldView
                 continue;
             }
             if (e.Type != SimEventType.Reaction) continue;
-            ReactionDef r = _content.Reactions[(int)e.Amount];
-            Color a = _content.ElementForTag(r.Elements[0]) is ElementDef ea ? new Color(ea.Color) : Colors.White;
-            Color b = _content.ElementForTag(r.Elements[1]) is ElementDef eb ? new Color(eb.Color) : Colors.White;
-            AddFlash(e.X, e.Y, MathF.Max(1.2f, r.Radius), a.Lerp(b, 0.5f), 0.4);
+            ReactionFx((int)e.Amount, e.X, e.Y, w, e.EntityId); // the pair's burst (M6 B5 r2)
         }
     }
 

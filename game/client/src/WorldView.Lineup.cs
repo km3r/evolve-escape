@@ -12,6 +12,9 @@ namespace Evolve.Client;
 public sealed partial class WorldView
 {
     public bool VfxLineup { get; set; }
+    /// <summary>"elements" (cores, bullets, status looks) or "reactions" (each reaction's burst, re-fired every second).</summary>
+    public string VfxLineupPage { get; set; } = "elements";
+    private double _lineupFire;
     private bool _lineupBuilt;
     private Node3D? _lineup;
 
@@ -23,6 +26,18 @@ public sealed partial class WorldView
         if (MathF.Abs(dir.Y) < 1e-4f) return;
         Vector3 hit = from + dir * (-from.Y / dir.Y);
         _lineup.Position = new Vector3(hit.X, 0f, hit.Z);
+        if (VfxLineupPage == "reactions" && _time >= _lineupFire)
+        {
+            _lineupFire = _time + 1.0;
+            for (int i = 0; i < _content.Reactions.Count; i++)
+            {
+                (float lx, float ly) = ReactionSpot(i);
+                float wx = hit.X + lx, wy = -hit.Z + ly;
+                // Conduct's lineup targets: three points around it (live play re-picks them from the enemies).
+                var chain = new System.Collections.Generic.List<Vector3> { new(wx + 1.6f, 0f, -(wy + 0.9f)), new(wx - 1.5f, 0f, -(wy + 1.0f)), new(wx + 0.3f, 0f, -(wy - 1.7f)) };
+                ReactionFx(i, wx, wy, null, -1, chain);
+            }
+        }
     }
 
     private void BuildLineup()
@@ -31,6 +46,15 @@ public sealed partial class WorldView
         var root = new Node3D { Name = "VfxLineup" };
         _root.AddChild(root);
         _lineup = root;
+        if (VfxLineupPage == "reactions")
+        {
+            for (int i = 0; i < _content.Reactions.Count; i++)
+            {
+                (float lx, float ly) = ReactionSpot(i);
+                root.AddChild(new Label3D { Text = _content.Reactions[i].Display, FontSize = 40, PixelSize = 0.012f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Position = new Vector3(lx, 0.05f, -(ly - 2.6f)), Modulate = new Color(0.85f, 0.87f, 0.9f) });
+            }
+            return;
+        }
 
         // Row 1: cores flying right (+x), neutral first, then each element, then a dual-element shot (cryo core, thermal halo).
         // The dual sample is the first dual-element weapon in the content (its core kind and halo colour).
@@ -87,6 +111,9 @@ public sealed partial class WorldView
             Label(root, k == 0 ? "no status" : _content.Elements[k - 1].Display, x, y - 0.75f);
         }
     }
+
+    /// <summary>Reaction lineup spots: three across, two rows, clear of the screen centre's player.</summary>
+    private static (float X, float Y) ReactionSpot(int i) => (-6f + 6f * (i % 3), i < 3 ? 3.4f : -2.6f);
 
     private static MultiMeshInstance3D OneShot(Mesh mesh, Material mat, float x, float y, Color c, float alpha, float scale = 1f)
     {
