@@ -2,6 +2,7 @@
 #   pwsh game/tools/bench.ps1                                   20 s on the default GPU at 1920x1080
 #   pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Label igpu-800p
 #   pwsh game/tools/bench.ps1 -Art -Label art                 the crowd with the first models (Bulwark, Brute)
+#   pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Vfx base -Label vfx    the §16 VFX scene (also powercut, boss)
 #   pwsh game/tools/bench.ps1 -Smoke                            3 s run; checks the report and CSV columns (exit 1 on failure)
 # Results append to game/build/bench/bench.md (one Markdown row per run) plus one CSV of frame timings per run.
 param(
@@ -13,7 +14,8 @@ param(
     [string]$Label = "bench",
     [string]$Out = "",
     [switch]$Smoke,
-    [switch]$Art
+    [switch]$Art,
+    [string]$Vfx = ""
 )
 $ErrorActionPreference = "Stop"
 $game = Split-Path $PSScriptRoot -Parent
@@ -31,7 +33,8 @@ if ($LASTEXITCODE -ne 0) { throw "client build failed" }
 $engineArgs = @("--path", $project, "--resolution", $Resolution)
 if ($GpuIndex -ge 0) { $engineArgs += @("--gpu-index", "$GpuIndex") }
 $gameArgs = @("--", "--bench", "--bench-seconds", "$Seconds", "--bench-warmup", "$Warmup", "--bench-label", $Label, "--bench-out", $Out)
-if ($Art) { $gameArgs += "--bench-art" }  # Bulwarks + Brutes: the first models on screen (M1 Issue 24)
+if ($Art) { $gameArgs += "--bench-art" }
+if ($Vfx) { $gameArgs += @("--bench-vfx", $Vfx) }  # M6 B5 lock: the style guide §16 VFX scene (base | powercut | boss)  # Bulwarks + Brutes: the first models on screen (M1 Issue 24)
 & $Godot @engineArgs @gameArgs 2>&1 | Select-String -Pattern "^BENCH|^\| $Label |bench report|ERROR" | ForEach-Object { $_.Line }
 if ($LASTEXITCODE -ne 0) { Write-Error "bench exited with $LASTEXITCODE"; exit 1 }
 

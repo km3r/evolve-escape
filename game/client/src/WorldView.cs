@@ -332,6 +332,7 @@ public sealed partial class WorldView
         UpdateCamera(world, delta);
         if (VfxLineup && !_lineupBuilt) BuildLineup(); // --vfx-lineup (art review)
         FollowLineup();
+        BenchVfxFrame(world, delta); // --bench-vfx (M6 B5 lock)
     }
 
     /// <summary>

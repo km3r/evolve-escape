@@ -263,6 +263,7 @@ public sealed partial class WorldView
             look = _statusLook[s];
             c = _statusColor[s];
         }
+        if (best <= 0f && BenchStatus(e, out Color bc, out int bl)) { best = 0.8f; c = bc; look = bl; } // §16 bench load
         // Only push changes: three instance uniforms on every model enemy every frame cost main-thread time (iGPU bench).
         var now = (new Color(c.R, c.G, c.B, best), look, height);
         if (_statusSet.TryGetValue(g, out var was) && was == now) return;

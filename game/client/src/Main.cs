@@ -85,6 +85,8 @@ public partial class Main : Node3D
     private bool _prevRestart;
     private BenchRecorder? _bench;
     private bool _benchArt;
+    private static readonly string[] BenchLoadoutA = ["weapon/tesla-coil", "weapon/rot-grinder", "weapon/coilgun", "weapon/incinerator"];
+    private static readonly string[] BenchLoadoutB = ["weapon/tesla-coil", "weapon/bone-saw", "weapon/railgun", "weapon/acid-sprayer"];
     private string _benchLabel = "bench", _benchOut = "";
     private Rid _viewportRid;
     private double _simMs;
@@ -496,6 +498,8 @@ public partial class Main : Node3D
             "bench.md");
         _bench = new BenchRecorder(warmup, seconds);
         _benchArt = Array.IndexOf(args, "--bench-art") >= 0; // Bulwarks + Brutes: the first models on screen (Issue 24)
+        // M6 B5 lock (style guide §16): VFX-heavy loadouts + the client-side VFX load; "base", "powercut" or "boss".
+        if (Arg(args, "--bench-vfx") is string vfx && !vfx.StartsWith("--", StringComparison.Ordinal)) _view.BenchVfx = vfx;
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); // measure the real frame cost
         Engine.MaxFps = 0;
         StartCrowd();
@@ -927,7 +931,10 @@ public partial class Main : Node3D
     private void StartCrowd()
     {
         _mode = Mode.Crowd;
-        _crowdWorld = new World(_content, _benchArt ? CrowdScene.ArtSetup() : CrowdScene.Setup());
+        WorldSetup setup = _benchArt ? CrowdScene.ArtSetup() : CrowdScene.Setup();
+        // §16: each player with 4 VFX-heavy weapons (2 auras, 1 beam, 1 spray).
+        if (_view.BenchVfx != null) setup = setup with { PlayerLoadouts = [BenchLoadoutA, BenchLoadoutB, BenchLoadoutA, BenchLoadoutB] };
+        _crowdWorld = new World(_content, setup);
         _view.AddGroundEffect(-3.2f, -3.2f, 2.4f, hostile: false, new Color("#9BE03A"));
         _view.AddGroundEffect(3.2f, -3.2f, 2.4f, hostile: true, Colors.White);
     }
