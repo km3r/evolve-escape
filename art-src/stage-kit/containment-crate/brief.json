@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "recipe": "prop-3d-from-image",
+  "look": "Stylized 3D game environment prop, chunky designer toy style, matte plastic, simple geometric forms",
+  "subject": "a heavy sealed specimen crate: a chunky box with thick reinforced corner caps, plain off-white panels, muted teal corner caps, one small round status light",
+  "motif": "Containment biome, clean research lab, off-white and muted teal, no text or logos",
+  "pose": "the object alone, three-quarter view from above at about 40 degrees, showing the top and two sides",
+  "negative": "person, text, logo, shading, shadows, clutter",
+  "variants": 2,
+  "seed": 8401,
+  "_history": "v1 (M6 B4 proposal, 2026-11-15; user: 'Do a proposal for both primatives and ai pipeline'): the AI half of the B4 kit slice. Proposal mesh from concept containment-crate_s8401_cut.png (picked for a closed, chunky shape).",
+  "source_image": "art-src/stage-kit/containment-crate/gen/20261115-154017/final/containment-crate_s8401_cut.png"
+}

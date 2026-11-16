@@ -63,6 +63,21 @@ public sealed record PresentationEntry
     /// its jammed window. Null for every other model.
     /// </summary>
     public MechDef? Mech { get; init; }
+    /// <summary>
+    /// Damage stages (asset-list §1, the spawn vent): below each <c>below</c> fraction of max HP the model becomes that
+    /// stage's <c>model</c>. Ordered from the highest threshold down.
+    /// </summary>
+    public List<StageDef>? Stages { get; init; }
+    /// <summary>Arenas (<c>presentation/arenas/*.json</c>, id = the arena's id): the kit entry its obstacles are built from.</summary>
+    public string? Kit { get; init; }
+    /// <summary>
+    /// Kits (<c>presentation/kits/*.json</c>): models by role, "wall" and "cover" (segments of <see cref="Segment"/>
+    /// metres, tiled along an obstacle's length), "pillar" (square obstacles), "breakable" (square breakable cover) and
+    /// "crate" (smaller breakable cover). Pieces are built at game size, 1 m deep. Arena dressing is ground-layer:
+    /// no outline (style guide §2).
+    /// </summary>
+    public Dictionary<string, string>? Pieces { get; init; }
+    public float Segment { get; init; } = 2f;
     /// <summary>Implant kit pieces: where the piece sits on a character (rule 9: data, not code). See <see cref="MountDef"/>.</summary>
     public MountDef? Mount { get; init; }
 }
@@ -112,6 +127,13 @@ public sealed record MechPose
     public float MinWidth { get; init; }
     public float MaxWidth { get; init; } = float.MaxValue;
     public string Pose { get; init; } = "";
+}
+
+/// <summary>One <see cref="PresentationEntry.Stages"/> step: below <c>Below</c> × max HP, show <c>Model</c>.</summary>
+public sealed record StageDef
+{
+    public float Below { get; init; }
+    public string Model { get; init; } = "";
 }
 
 /// <summary>
@@ -274,6 +296,33 @@ public sealed class Presentation
 
     /// <summary>The toon look and outline (as <see cref="MeshFor"/> gives them) on one part of a multi-part model.</summary>
     public Mesh StyledPart(Mesh part, string id) => _entries.TryGetValue(id, out PresentationEntry? e) ? Styled(part, e) : part;
+
+    private readonly Dictionary<(string Path, string Style), Mesh?> _pathMeshes = [];
+
+    /// <summary>A model by path (kit pieces, damage stages), styled like the entry <paramref name="styleId"/>. Loaded once.</summary>
+    public Mesh? MeshAt(string path, string styleId)
+    {
+        if (_pathMeshes.TryGetValue((path, styleId), out Mesh? cached)) return cached;
+        Mesh? mesh = null;
+        if (!ResourceLoader.Exists(path)) Warn($"{styleId}: model '{path}' is missing");
+        else
+        {
+            mesh = GD.Load<Resource>(path) switch { Mesh m => m, PackedScene scene => FirstMesh(scene), _ => null };
+            if (mesh != null && _entries.TryGetValue(styleId, out PresentationEntry? e)) mesh = Styled(mesh, e);
+        }
+        _pathMeshes[(path, styleId)] = mesh;
+        return mesh;
+    }
+
+    /// <summary>The model for an enemy at this HP fraction: its last damage stage passed, else its own model.</summary>
+    public Mesh? StagedMesh(string id, float hpFraction)
+    {
+        Mesh? mesh = MeshFor(id);
+        if (_entries.TryGetValue(id, out PresentationEntry? e) && e.Stages != null)
+            foreach (StageDef st in e.Stages)
+                if (hpFraction < st.Below && MeshAt(st.Model, id) is Mesh staged) mesh = staged;
+        return mesh;
+    }
 
     private static Mesh? FirstMesh(PackedScene scene)
     {

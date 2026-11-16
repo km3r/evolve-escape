@@ -18,10 +18,17 @@ public class AssetLedgerTests
                 foreach (string file in Directory.GetFiles(kind, "*.json"))
                 {
                     using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(file));
-                    if (!doc.RootElement.TryGetProperty("model", out JsonElement model) || model.ValueKind != JsonValueKind.String) continue;
                     string id = doc.RootElement.GetProperty("id").GetString()!;
                     // A ledger row names the content ID (or the model path) in its first column.
-                    if (!ledger.Contains($"| {id}") && !ledger.Contains(model.GetString()!)) missing.Add($"{id} ({model.GetString()})");
+                    if (doc.RootElement.TryGetProperty("model", out JsonElement model) && model.ValueKind == JsonValueKind.String
+                        && !ledger.Contains($"| {id}") && !ledger.Contains(model.GetString()!)) missing.Add($"{id} ({model.GetString()})");
+                    // Kit pieces and damage-stage models (M6 B4) each need their own row, by model path.
+                    if (doc.RootElement.TryGetProperty("pieces", out JsonElement pieces) && pieces.ValueKind == JsonValueKind.Object)
+                        foreach (JsonProperty piece in pieces.EnumerateObject())
+                            if (piece.Value.GetString() is string path && !ledger.Contains(path)) missing.Add($"{id} {piece.Name} ({path})");
+                    if (doc.RootElement.TryGetProperty("stages", out JsonElement stages) && stages.ValueKind == JsonValueKind.Array)
+                        foreach (JsonElement stage in stages.EnumerateArray())
+                            if (stage.TryGetProperty("model", out JsonElement sm) && sm.GetString() is string path && !ledger.Contains(path)) missing.Add($"{id} stage ({path})");
                 }
         }
         Assert.True(missing.Count == 0, "add licenses.md ledger rows for: " + string.Join(", ", missing));

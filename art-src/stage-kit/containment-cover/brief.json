@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "recipe": "prop-3d-from-image",
+  "look": "Stylized 3D game environment prop, chunky designer toy style, matte plastic, simple geometric forms",
+  "subject": "a low lab barrier: a long low chunky barrier block with sloped sides, plain off-white faces, one muted teal stripe, dark steel feet",
+  "motif": "Containment biome, clean research lab, off-white and muted teal, no text or logos",
+  "pose": "the object alone, three-quarter view from above at about 40 degrees, showing the top and two sides",
+  "negative": "person, text, logo, shading, shadows, clutter",
+  "variants": 2,
+  "seed": 8301,
+  "_history": "v1 (M6 B4 proposal, 2026-11-15; user: 'Do a proposal for both primatives and ai pipeline'): the AI half of the B4 kit slice. Proposal mesh from concept containment-cover_s8302_cut.png (picked for a closed, chunky shape).",
+  "source_image": "art-src/stage-kit/containment-cover/gen/20261115-154002/final/containment-cover_s8302_cut.png"
+}

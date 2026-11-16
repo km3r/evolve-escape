@@ -745,6 +745,7 @@ public sealed partial class WorldView
         MeshInstance3D m = pool[used];
         _modelUsed[pool] = used + 1;
         PresentationEntry entry = Presentation.Entry(_content.EnemyList[e.Def].Id)!;
+        if (entry.Stages != null && Presentation.StagedMesh(entry.Id, e.MaxHp > 0f ? e.Hp / e.MaxHp : 1f) is Mesh staged && m.Mesh != staged) m.Mesh = staged;
         m.Visible = true;
         m.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)).Scaled(new Vector3(sc, sc, sc)) * entry.Fix,
                                       new Vector3(cx, entry.YOffset, -cy));
@@ -1194,6 +1195,11 @@ public sealed partial class WorldView
         Wall(-hw - 0.25f, 0f, 0.5f, _arenaD, 0.8f);
         Wall(hw + 0.25f, 0f, 0.5f, _arenaD, 0.8f);
 
+        if (layout.Id != null && Presentation.Entry(layout.Id)?.Kit is string kitId && Presentation.Entry(kitId) is { Pieces: not null } kit)
+        {
+            BuildKit(layout, kit);
+            return;
+        }
         // Obstacles: walls that stop shots are 1.2 u (the playable-space maximum); low cover is 0.5 u and lighter.
         var coverMat = new StandardMaterial3D { AlbedoColor = new Color(0.46f, 0.48f, 0.5f) };
         foreach (Rect r in layout.Obstacles)
@@ -1224,6 +1230,56 @@ public sealed partial class WorldView
     }
 
     private readonly List<MeshInstance3D> _cover = [];
+
+    /// <summary>
+    /// Arena obstacles from the arena's kit (M6 B4; presentation data, rule 9): low cover and walls are tiled from 2 m
+    /// segments along their long side (each stretched a little to fit), square walls are pillars, square breakable
+    /// cover is the "breakable" piece and smaller breakable cover the "crate". Pieces are 1 m deep and scaled to the
+    /// obstacle's depth. Presentation only: the sim's rectangles are unchanged.
+    /// </summary>
+    private void BuildKit(ArenaLayout layout, PresentationEntry kit)
+    {
+        Mesh? Piece(string role) => kit.Pieces!.TryGetValue(role, out string? path) ? Presentation.MeshAt(path, kit.Id) : null;
+        MeshInstance3D Place(Mesh mesh, Rect r, float lengthScale, float along, bool alongX)
+        {
+            float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY, cx = (r.MinX + r.MaxX) / 2f, cy = (r.MinY + r.MaxY) / 2f;
+            float depth = alongX ? d : w;
+            var basis = alongX ? Basis.Identity : new Basis(Vector3.Up, Mathf.Pi / 2f);
+            var pos = alongX ? new Vector3(cx + along, 0f, -cy) : new Vector3(cx, 0f, -(cy + along));
+            var node = new MeshInstance3D { Mesh = mesh, Transform = new Transform3D(basis.Scaled(new Vector3(lengthScale, 1f, depth)), pos) };
+            _arena!.AddChild(node);
+            return node;
+        }
+        void Tiled(Mesh mesh, Rect r)
+        {
+            float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY;
+            bool alongX = w >= d;
+            float length = alongX ? w : d;
+            int n = Math.Max(1, (int)MathF.Round(length / kit.Segment));
+            float seg = length / n;
+            for (int k = 0; k < n; k++) Place(mesh, r, seg / kit.Segment, -length / 2f + seg * (k + 0.5f), alongX);
+        }
+        foreach (Rect r in layout.Obstacles)
+        {
+            float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY;
+            if (!r.BlocksShots && Piece("cover") is Mesh cover) Tiled(cover, r);
+            else if (MathF.Abs(w - d) < 0.3f && Piece("pillar") is Mesh pillar) Place(pillar, r, w / 2f, 0f, true).Scale = new Vector3(w / 2f, 1f, d / 2f);
+            else if (Piece("wall") is Mesh wall) Tiled(wall, r);
+        }
+        _cover.Clear();
+        for (int i = 0; i < layout.BreakableCount; i++)
+        {
+            Rect r = layout.Breakable(i);
+            float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY;
+            bool big = MathF.Min(w, d) >= 1.5f;
+            Mesh? mesh = Piece(big ? "breakable" : "crate");
+            float unit = big ? 2f : 1.1f;
+            mesh ??= new BoxMesh { Size = new Vector3(unit, 1.1f, unit), Material = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.5f, 0.42f) } }; // keep _cover in step with the sim's breakables
+            MeshInstance3D node = Place(mesh, r, 1f, 0f, true);
+            node.Scale = new Vector3(w / unit, 1f, d / unit);
+            _cover.Add(node);
+        }
+    }
 
     /// <summary>Broken cover disappears (rubble is flat floor, warden-unit.md); it's back when the next wave restores it.</summary>
     private void UpdateCover(ArenaLayout layout)

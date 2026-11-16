@@ -1,0 +1,7 @@
+{
+  "id": "enemy/terminal",
+  "model": "res://art/kit/env_containment-terminal-lit.glb",
+  "scale": 0.667,
+  "yOffset": 0,
+  "notes": "M6 B4: a lit Lockdown terminal (the enemy exists only while lit) from the Containment kit. The dark model (env_containment-terminal) is for the unlit sites (not wired yet). Built at game size: scale = 0.4 / the 0.6 sim radius."
+}

@@ -7,7 +7,7 @@ blender --background --factory-startup --python kit.py -- <spec.json> <out_dir> 
 spec.json: {"<piece name>": {"parts": [{"shape": ..., "colour": swatch id, ...}, ...]}, ...}
 shapes (sizes in metres; the client resizes the piece to the character, so only proportions matter):
   dome     radius, squash (height / radius), cut (0 = hemisphere), at [x, y, z]
-  box      size [x, y, z], bevel, at
+  box      size [x, y, z], bevel, bevel_segments (default 3; 1 = one flat chamfer), at
   ring     radius, thickness, height, at, squash (height of a dome band, if "dome_band": true)
   capsule  radius, length, axis "x"|"y"|"z", at
   cylinder radius, length, axis, bevel, at
@@ -85,7 +85,7 @@ def build(part):
         if part.get("bevel"):
             m = o.modifiers.new("bevel", "BEVEL")
             m.width = part["bevel"]
-            m.segments = 3
+            m.segments = part.get("bevel_segments", 3)  # 1 = a single flat chamfer (cheap; M6 B4 kit pieces)
             bpy.ops.object.modifier_apply(modifier=m.name)
     elif shape == "ring":
         bpy.ops.mesh.primitive_cylinder_add(vertices=part.get("segments", 20), radius=part["radius"], depth=part["height"], location=(0, 0, 0))

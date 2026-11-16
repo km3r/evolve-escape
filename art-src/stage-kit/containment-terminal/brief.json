@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "recipe": "prop-3d-from-image",
+  "look": "Stylized 3D game environment prop, chunky designer toy style, matte plastic, simple geometric forms",
+  "subject": "a lab control terminal console: a chunky pedestal with a slanted screen on top, plain off-white body, muted teal trim, a glowing pale cyan screen",
+  "motif": "Containment biome, clean research lab, off-white and muted teal, no text or logos",
+  "pose": "the object alone, three-quarter view from above at about 40 degrees, showing the top and two sides",
+  "negative": "person, text, logo, shading, shadows, clutter",
+  "variants": 2,
+  "seed": 8601,
+  "_history": "v1 (M6 B4 proposal, 2026-11-15; user: 'Do a proposal for both primatives and ai pipeline'): the AI half of the B4 kit slice. Proposal mesh from concept containment-terminal_s8602_cut.png (picked for a closed, chunky shape).",
+  "source_image": "art-src/stage-kit/containment-terminal/gen/20261115-154047/final/containment-terminal_s8602_cut.png"
+}
