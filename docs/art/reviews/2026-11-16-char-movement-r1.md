@@ -71,5 +71,5 @@ Review tooling (client flags, presentation only): `--motion-demo` (every demo pl
 
 | Item | Verdict (user's words) |
 |---|---|
-| SMG / orbiting weapons r2 | pending |
+| SMG / orbiting weapons r2 | accepted ("Accept"); merged with the weapon-visuals muzzle swing and kick from main |
 
