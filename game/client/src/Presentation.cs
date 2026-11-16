@@ -177,6 +177,10 @@ public sealed record GaitDef
     public float Shiver { get; init; } = 0f;
     /// <summary>When still, a foot this far from its place steps back under the body (u).</summary>
     public float Settle { get; init; } = 0.12f;
+    /// <summary>How far a hand turns a held weapon toward its own target, away from the body's facing (degrees): out to
+    /// its own side, and across the body. Beyond that the weapon stops at the edge, so it never points out of the back.</summary>
+    public float ArmReach { get; init; } = 120f;
+    public float ArmCross { get; init; } = 60f;
 }
 
 /// <summary>

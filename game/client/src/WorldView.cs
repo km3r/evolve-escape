@@ -1516,15 +1516,16 @@ public sealed partial class WorldView
         if (!isOut && want is not ("dash" or "down" or "revive"))
             for (int i = 0; i < w.WeaponCount(p); i++) if (_weaponHeld[w.WeaponAt(p, i).Weapon]) held++;
         if (_gaits[p] != null) GaitBones(p, !isOut && want is not ("dash" or "down" or "revive"), held, gait, (float)_animDt);
-        AimArms(p, held);
+        AimArms(w, p, held, gait);
     }
 
     /// <summary>
-    /// Aim pose (M6 B2): an arm holding a weapon points forward along the body's facing (the body already faces the aim),
-    /// slightly down; the forearm continues straight. Right arm for the first held weapon, left for the second.
-    /// Overrides the clip's pose for those bones only. Presentation only.
+    /// Aim pose (M6 B2): an arm holding a weapon points along that weapon's own aim, slightly down; the forearm continues
+    /// straight. Right arm for the first held weapon, left for the second. The body faces the stick while aiming, and an
+    /// auto weapon keeps shooting its own target, so the arm turns toward that target as far as it can reach
+    /// (<see cref="HeldYaw"/>): the gun never points out of the back. Overrides the clip's pose for those bones only.
     /// </summary>
-    private void AimArms(int p, int held)
+    private void AimArms(World w, int p, int held, GaitDef gait)
     {
         Skeleton3D? skel = _gaits[p]?.Skel;
         if (skel == null && (_playerRig[p] is not Node3D rig || (skel = rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault()) == null)) return;
@@ -1533,10 +1534,41 @@ public sealed partial class WorldView
             string side = k == 0 ? "R" : "L";
             int upper = Bone(skel, $"upperarm.{side}"), fore = Bone(skel, $"forearm.{side}");
             if (upper < 0 || fore < 0) continue;
-            var want = new Vector3(k == 0 ? -0.15f : 0.15f, -0.35f, 1f).Normalized(); // skeleton space: +Z is the model's front
+            // Smoothed toward the weapon's reachable direction, so switching targets swings the arm instead of snapping it.
+            float target = HeldYaw(w, p, k, gait);
+            _armYaw[p, k] += Mathf.Wrap(target - _armYaw[p, k], -MathF.PI, MathF.PI) * Math.Min(1f, 18f * (float)_animDt);
+            var want = new Basis(Vector3.Up, _armYaw[p, k]) * new Vector3(k == 0 ? -0.15f : 0.15f, -0.35f, 1f).Normalized(); // skeleton space: +Z is the model's front
             Point(skel, upper, want);
             Point(skel, fore, want);
         }
+    }
+
+    private readonly float[,] _armYaw = new float[SimConstants.MaxPlayers, 2];
+    /// <summary>Orbiting weapons' shown heading (radians, Godot atan2(x, z)) per player and slot, eased toward their aim.</summary>
+    private const int OrbitSlots = 8;
+    private readonly float[,] _orbitAim = new float[SimConstants.MaxPlayers, OrbitSlots];
+    private readonly bool[,] _orbitAimSet = new bool[SimConstants.MaxPlayers, OrbitSlots];
+
+    /// <summary>
+    /// The <paramref name="k"/>-th held weapon's last shot direction relative to the body's facing (radians about up,
+    /// + = toward the model's left), clamped to what its arm reaches: the right hand (k 0) out to its right by
+    /// <see cref="GaitDef.ArmReach"/> and across the body by <see cref="GaitDef.ArmCross"/>; the left hand mirrored.
+    /// 0 when the weapon hasn't fired yet.
+    /// </summary>
+    private float HeldYaw(World w, int p, int k, GaitDef gait)
+    {
+        int n = 0;
+        for (int i = 0; i < w.WeaponCount(p); i++)
+        {
+            WeaponSlot slot = w.WeaponAt(p, i);
+            if (!_weaponHeld[slot.Weapon] || n++ != k) continue;
+            if (slot.AimX * slot.AimX + slot.AimY * slot.AimY < 1e-6f) return 0f;
+            (float fx, float fz) = _facing[p];
+            float rel = Mathf.Wrap(MathF.Atan2(slot.AimX, -slot.AimY) - MathF.Atan2(fx, fz), -MathF.PI, MathF.PI);
+            float reach = Mathf.DegToRad(gait.ArmReach), cross = Mathf.DegToRad(gait.ArmCross);
+            return k == 0 ? Math.Clamp(rel, -reach, cross) : Math.Clamp(rel, -cross, reach);
+        }
+        return 0f;
     }
 
     /// <summary>Turns a bone so its axis (Godot bones point along +Y) points along <paramref name="dir"/> in skeleton space.</summary>
@@ -1704,7 +1736,12 @@ public sealed partial class WorldView
                     // Rigged characters hold the first two in their hands (right, then left), read from the posed
                     // skeleton each frame (M6 B2: held weapons floated 0.75 m in front of the body). Extras keep a spot.
                     if (heldIndex < 2 && Hand(p, heldIndex == 0 ? "R" : "L") is Vector3 hand)
+                    {
+                        // In the hand it points where the arm points: its aim, clamped to the arm's reach (never out of the back).
+                        (float hfx, float hfz) = _facing[p];
+                        dir = new Basis(Vector3.Up, _armYaw[p, heldIndex]) * new Vector3(hfx, 0f, hfz);
                         pos = hand + dir.Normalized() * 0.22f; // grip at the hand, barrel clear of big heads when aiming up-screen
+                    }
                     else
                         pos = centre + dir * (0.55f - 0.1f * MathF.Abs(lane)) + side * (0.4f * lane) + new Vector3(0f, -0.25f, 0f);
                     heldIndex++;
@@ -1712,7 +1749,14 @@ public sealed partial class WorldView
                 else
                 {
                     float angle = t * 1.4f + orbitIndex++ * Mathf.Tau / Math.Max(1, orbiting);
-                    dir = new Vector3(-Mathf.Sin(angle), 0f, Mathf.Cos(angle)); // tangent: they sweep around
+                    // Pointing where it shoots (its last shot), else along the body's facing; turned smoothly. It used to point
+                    // along its circle, so behind the character it stuck out of the back (user: "the smg pointing out the back").
+                    (float ofx, float ofz) = _facing[p];
+                    float want = slot.AimX * slot.AimX + slot.AimY * slot.AimY > 1e-6f ? MathF.Atan2(slot.AimX, -slot.AimY) : MathF.Atan2(ofx, ofz);
+                    int os = Math.Min(i, OrbitSlots - 1);
+                    if (!_orbitAimSet[p, os]) { _orbitAim[p, os] = want; _orbitAimSet[p, os] = true; }
+                    _orbitAim[p, os] += Mathf.Wrap(want - _orbitAim[p, os], -MathF.PI, MathF.PI) * Math.Min(1f, 14f * (float)_animDt);
+                    dir = new Vector3(MathF.Sin(_orbitAim[p, os]), 0f, MathF.Cos(_orbitAim[p, os]));
                     pos = centre + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.05f + new Vector3(0f, 0.1f, 0f);
                 }
                 m.Position = pos;

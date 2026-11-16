@@ -27,6 +27,8 @@ def run(chars, a, tmp):
            "--demo", "--demo-players", str(len(chars)), "--motion-demo", "--console", "god all on", "--camera-size", a.camera_size,
            "--screenshot", os.path.join(tmp, "f.png"), "--screenshot-series", ",".join(f"{t - 0.001:.4f}" for t in times),
            "--quit", "--mute"] + [x for x in a.extra.split() if x]
+    for line in a.console:
+        cmd += ["--console", line]
     for ch in chars:
         cmd += ["--character", "character/" + ch.replace("character/", "")]
     out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
@@ -52,6 +54,7 @@ def main():
     ap.add_argument("--colors", type=int, default=64)
     ap.add_argument("--label", default="")
     ap.add_argument("--extra", default="")
+    ap.add_argument("--console", action="append", default=[], help="a console line for the scene (repeatable), e.g. 'spawn crawler 5 -8 0'")
     ap.add_argument("--compare", action="store_true", help="rows = characters, columns = before (--no-gait) and after")
     a = ap.parse_args()
     tmp = os.path.splitext(a.out)[0] + "_frames"

@@ -15,7 +15,7 @@ All six are rigged on the shared 13-bone biped with the six `rig.py` clips (idle
 | Dash lunges sideways | all | the dash clip plays toward the facing (the aim), not the dash direction |
 | No weight on start or stop | all | an instant clip switch (0.15 s blend); the only procedural motion on rigged characters was a fixed 6° lean (`motion` is unused when rigged) |
 | No per-character flavour | all | the same clip on everyone |
-| Held auto weapon can point out of the back | Baseline (Security SMG) | **not fixed (B2 rule):** a held auto weapon points at its own target; when the stick aims elsewhere the body faces the stick. Logged for a follow-up |
+| Weapon pointing out of the back | Baseline (Security SMG) | first logged as a held-weapon rule; corrected in r2: the SMG is `mode:auto`, so it **orbits**, and orbiting weapons pointed along their circle (tangent), so behind the character it stuck out of the back. Fixed in r2 (below) |
 
 ## Change (r1)
 Procedural locomotion on top of the clips (`game/client/src/WorldView.Gait.cs`; values per character in `presentation/characters/*.json` `gait`, defaults in `GaitDef`):
@@ -62,3 +62,14 @@ Review tooling (client flags, presentation only): `--motion-demo` (every demo pl
 | Overclocked | accepted ("Accept all", after the enemy round) | none |
 | Sightline | accepted ("Accept all", after the enemy round) | none |
 | Triage | accepted ("Accept all", after the enemy round) | none |
+
+## r2: the SMG pointing out of the back (user: "fix the smg pointing out the back")
+- **Orbiting weapons** (every `mode:auto` weapon: Baseline's and Cryo Failure's Security SMG) now point where they last fired, or along the body's facing before their first shot. They turn smoothly (WorldView.cs). They still circle the body, but behind the character they aim past it, never out of its back.
+- **Held weapons**, a related edge: the arm holding a held weapon turns toward that weapon's own aim (eased), within its reach: 120° out to its side and 60° across the body (`GaitDef.ArmReach` / `ArmCross`). The weapon in the hand points the same way, so a second held weapon firing elsewhere can't point backwards either.
+- Shown: Baseline, the motion loop with two Guards to shoot at; before (the committed build) beside after.
+- Checks: 786 tests pass, golden PASS, self-test PASS.
+
+| Item | Verdict (user's words) |
+|---|---|
+| SMG / orbiting weapons r2 | pending |
+
