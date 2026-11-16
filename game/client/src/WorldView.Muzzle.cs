@@ -1,0 +1,285 @@
+using System;
+using Evolve.Core.Simulation;
+using Godot;
+
+namespace Evolve.Client;
+
+/// <summary>
+/// Shots leave the weapon that fired them (presentation only; tunables in <c>presentation/vfx/muzzle.json</c>, rule 9).
+/// The sim fires every shot from the body centre; the client starts each new shot at its weapon's muzzle and blends it
+/// onto the sim's path over <see cref="MuzzleDef.BlendSeconds"/>. An orbiting weapon swings to face the way it fired,
+/// every weapon kicks back a little, and a short flash sits on the muzzle. Beam, cone and arc streaks start there too.
+/// <para>
+/// Which weapon fired a shot: <see cref="ProjectileState.Slot"/>. Which shots are new: the sim keeps its projectile list
+/// in order (survivors in order, new shots appended), and each step sets a survivor's previous position to its last
+/// position, so <see cref="TrackShots"/> pairs this step's list with the last one exactly after every step.
+/// </para>
+/// </summary>
+public sealed partial class WorldView
+{
+    private MuzzleDef _muzzle = new();
+
+    // Per shot, index-aligned with World.Projectiles after the last OnStep.
+    private float[] _trkX = [], _trkY = [], _trkPX = [], _trkPY = [];
+    private Vector3[] _trkOff = [];
+    private int[] _trkBorn = [];
+    private int _trkN = -1, _trkTick = -1;
+    private World? _trkWorld;
+    // Scratch for the swap.
+    private float[] _nX = [], _nY = [], _nPX = [], _nPY = [];
+    private Vector3[] _nOff = [];
+    private int[] _nBorn = [];
+
+    // Per weapon slot (player × loadout slot), from the last rendered frame.
+    private const int MuzzleSlots = 8;
+    private readonly bool[,] _mzValid = new bool[SimConstants.MaxPlayers, MuzzleSlots];
+    private readonly Vector3[,] _mzPivot = new Vector3[SimConstants.MaxPlayers, MuzzleSlots]; // weapon origin − body centre
+    private readonly Vector3[,] _mzWorld = new Vector3[SimConstants.MaxPlayers, MuzzleSlots];
+    private readonly Vector3[,] _mzFireDir = new Vector3[SimConstants.MaxPlayers, MuzzleSlots];
+    private readonly double[,] _mzFireAt = new double[SimConstants.MaxPlayers, MuzzleSlots];
+    private readonly double[,] _mzFlashAt = new double[SimConstants.MaxPlayers, MuzzleSlots];
+    /// <summary>Flash reduction (§20.7.2): nothing alternates faster than 3 Hz, so a slot flashes at most every third of a second.</summary>
+    private const double ReducedFlashGap = 1.0 / 3.0;
+    private readonly int[,] _mzWeapon = new int[SimConstants.MaxPlayers, MuzzleSlots];
+    private Vector3?[] _muzzleTip = [];
+
+    private MultiMesh? _flashMM;
+    private readonly float[] _flashBuf = new float[SimConstants.MaxPlayers * MuzzleSlots * 16];
+
+    private void BuildMuzzle()
+    {
+        _muzzle = Presentation.Entry("vfx/muzzle")?.Muzzle ?? new MuzzleDef();
+        _muzzleTip = new Vector3?[_content.WeaponList.Count];
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            for (int i = 0; i < MuzzleSlots; i++) _mzFireAt[p, i] = _mzFlashAt[p, i] = double.NegativeInfinity;
+    }
+
+    /// <summary>The muzzle in the weapon node's aim frame (−Z = forward): the front face of the posed model's bounds.</summary>
+    private Vector3 MuzzleTip(int weapon)
+    {
+        if (_muzzleTip[weapon] is Vector3 tip) return tip;
+        Mesh mesh = _weaponModel[weapon] ?? _weaponGreybox;
+        Basis fix = _weaponModel[weapon] != null ? Presentation.Entry(_content.WeaponList[weapon].Id)!.Fix : Basis.Identity;
+        Aabb box = mesh.GetAabb();
+        Vector3 min = new(float.MaxValue, float.MaxValue, float.MaxValue), max = -min;
+        for (int c = 0; c < 8; c++)
+        {
+            Vector3 v = fix * box.GetEndpoint(c);
+            min = min.Min(v);
+            max = max.Max(v);
+        }
+        tip = new Vector3((min.X + max.X) * 0.5f, (min.Y + max.Y) * 0.5f, min.Z + _muzzle.TipInset);
+        _muzzleTip[weapon] = tip;
+        return tip;
+    }
+
+    /// <summary>
+    /// Weapon placement hook (RenderPlayers): an orbiting weapon swings to face the way it last fired and eases back to its
+    /// tangent; every weapon kicks back along its fire direction. Records where the weapon and its muzzle are this frame.
+    /// </summary>
+    private void PlaceWeapon(int p, int i, int weapon, bool orbiting, Vector3 centre, ref Vector3 pos, ref Vector3 dir)
+    {
+        if (i >= MuzzleSlots) return;
+        float since = (float)(_time - _mzFireAt[p, i]);
+        Vector3 fire = _mzFireDir[p, i];
+        if (since >= 0f && fire.LengthSquared() > 1e-6f)
+        {
+            if (orbiting)
+            {
+                float hold = _muzzle.FaceSeconds, back = MathF.Max(1e-3f, _muzzle.ReturnSeconds);
+                float face = since <= hold ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (since - hold) / back);
+                if (face > 0f)
+                {
+                    Vector3 blended = dir.Normalized() * (1f - face) + fire * face;
+                    dir = blended.LengthSquared() > 1e-4f ? blended : fire;
+                }
+            }
+            float kick = _muzzle.RecoilSeconds > 0f ? 1f - Math.Clamp(since / _muzzle.RecoilSeconds, 0f, 1f) : 0f;
+            pos -= fire * (_muzzle.Recoil * kick * kick);
+        }
+        _mzValid[p, i] = true;
+        _mzWeapon[p, i] = weapon;
+        _mzPivot[p, i] = pos - centre;
+        if (dir.LengthSquared() > 1e-6f) _mzWorld[p, i] = pos + Basis.LookingAt(dir.Normalized(), Vector3.Up) * MuzzleTip(weapon);
+    }
+
+    private void HideWeapon(int p, int i)
+    {
+        if (i < MuzzleSlots) _mzValid[p, i] = false;
+    }
+
+    /// <summary>
+    /// After every sim step: pair this step's shots with the last step's (in order) and give each new shot fired from a
+    /// weapon slot its muzzle offset. Marks the slot as just fired (for the swing, kick and flash).
+    /// </summary>
+    private void TrackShots(World w)
+    {
+        ReadOnlySpan<ProjectileState> shots = w.Projectiles;
+        int n = shots.Length;
+        if (_nX.Length < n)
+        {
+            int cap = NextPow2(Math.Max(n, 64));
+            _nX = new float[cap]; _nY = new float[cap]; _nPX = new float[cap]; _nPY = new float[cap];
+            _nOff = new Vector3[cap]; _nBorn = new int[cap];
+        }
+        bool continuous = ReferenceEquals(w, _trkWorld) && _trkN >= 0;
+        int old = continuous ? _trkN : 0, j = 0;
+        for (int k = 0; k < n; k++)
+        {
+            ref readonly ProjectileState s = ref shots[k];
+            // Survivors keep their order: skip the last step's shots that died until this one's predecessor turns up.
+            int found = -1;
+            for (int probe = j; probe < old; probe++)
+            {
+                bool moved = s.PrevX == _trkX[probe] && s.PrevY == _trkY[probe];
+                bool still = s.PrevX == _trkPX[probe] && s.PrevY == _trkPY[probe] && s.X == _trkX[probe] && s.Y == _trkY[probe];
+                if (moved || still) { found = probe; break; }
+            }
+            if (found >= 0)
+            {
+                _nOff[k] = _trkOff[found];
+                _nBorn[k] = _trkBorn[found];
+                j = found + 1;
+            }
+            else
+            {
+                _nOff[k] = continuous ? NewShotOffset(w, s) : Vector3.Zero;
+                _nBorn[k] = w.Tick;
+                j = old; // everything after the first new shot is new too
+            }
+            _nX[k] = s.X; _nY[k] = s.Y; _nPX[k] = s.PrevX; _nPY[k] = s.PrevY;
+        }
+        (_trkX, _nX) = (_nX, _trkX);
+        (_trkY, _nY) = (_nY, _trkY);
+        (_trkPX, _nPX) = (_nPX, _trkPX);
+        (_trkPY, _nPY) = (_nPY, _trkPY);
+        (_trkOff, _nOff) = (_nOff, _trkOff);
+        (_trkBorn, _nBorn) = (_nBorn, _trkBorn);
+        _trkN = n;
+        _trkTick = w.Tick;
+        _trkWorld = w;
+    }
+
+    /// <summary>A new shot's offset from its sim spawn point to its weapon's muzzle (zero when it didn't leave a drawn weapon).</summary>
+    private Vector3 NewShotOffset(World w, in ProjectileState s)
+    {
+        int p = s.Owner, i = s.Slot;
+        if (p < 0 || p >= SimConstants.MaxPlayers || i < 0 || i >= MuzzleSlots || !w.IsActive(p) || !_mzValid[p, i] || _mzWeapon[p, i] != s.Weapon) return Vector3.Zero;
+        // Only shots from the body (not ones that start elsewhere: drones, splits).
+        (float px, float py) = w.Position(p);
+        if (MathF.Abs(s.PrevX - px) > 0.05f || MathF.Abs(s.PrevY - py) > 0.05f) return Vector3.Zero;
+        Vector3 dir = FireDirection(w, p, i, s.VX, s.VY);
+        MarkFired(w, p, i, dir);
+        Vector3 muzzle = _mzPivot[p, i] + Basis.LookingAt(dir, Vector3.Up) * MuzzleTip(s.Weapon);
+        return muzzle + new Vector3(0f, BodyCentre - ProjectileHeight, 0f);
+    }
+
+    /// <summary>The slot's own aim (the centre of a spread) when the sim set one, else the shot's flight.</summary>
+    private static Vector3 FireDirection(World w, int p, int i, float vx, float vy)
+    {
+        WeaponSlot slot = w.WeaponAt(p, i);
+        var d = new Vector3(slot.AimX, 0f, -slot.AimY);
+        if (d.LengthSquared() < 1e-6f) d = new Vector3(vx, 0f, -vy);
+        return d.LengthSquared() > 1e-8f ? d.Normalized() : Vector3.Forward;
+    }
+
+    private void MarkFired(World w, int p, int i, Vector3 dir)
+    {
+        if (_mzFireAt[p, i] == _time && _mzFireDir[p, i] == dir) return; // pellets of one spread: one swing, one flash
+        _mzFireAt[p, i] = _time;
+        _mzFireDir[p, i] = dir;
+        if (!A11y.FlashReduction || _time - _mzFlashAt[p, i] >= ReducedFlashGap) _mzFlashAt[p, i] = _time;
+    }
+
+    /// <summary>
+    /// A streak (beam, cone pulse, arc) from a player's body: the muzzle of the slot holding that weapon that fired this
+    /// step (the highest cooldown), or null when it didn't come from a drawn weapon.
+    /// </summary>
+    private Vector3? StreakMuzzle(World w, in SimEvent e)
+    {
+        int p = e.Owner;
+        if (p < 0 || p >= SimConstants.MaxPlayers || e.Weapon < 0 || !w.IsActive(p)) return null;
+        (float px, float py) = w.Position(p);
+        if (MathF.Abs(e.X - px) > 0.05f || MathF.Abs(e.Y - py) > 0.05f) return null;
+        int best = -1;
+        float cd = float.NegativeInfinity;
+        for (int i = 0; i < Math.Min(w.WeaponCount(p), MuzzleSlots); i++)
+        {
+            WeaponSlot slot = w.WeaponAt(p, i);
+            if (slot.Weapon != e.Weapon || !_mzValid[p, i]) continue;
+            float c = MathF.Max(slot.Cooldown, slot.PartCooldown);
+            if (c > cd) { cd = c; best = i; }
+        }
+        if (best < 0) return null;
+        var d = new Vector3(e.DX - e.X, 0f, -(e.DY - e.Y));
+        if (d.LengthSquared() < 1e-6f) return null;
+        d = d.Normalized();
+        MarkFired(w, p, best, d);
+        return new Vector3(px, BodyCentre, -py) +_mzPivot[p, best] + Basis.LookingAt(d, Vector3.Up) * MuzzleTip(e.Weapon);
+    }
+
+    /// <summary>
+    /// A shot's draw offset this frame (render alpha <paramref name="a"/>): its muzzle offset fading out over the blend,
+    /// and how much of its trail shows (none at the muzzle, all once on the sim path).
+    /// </summary>
+    private Vector3 ShotOffset(World w, int index, int n, float a, out float trail)
+    {
+        trail = 1f;
+        if (!ReferenceEquals(w, _trkWorld) || _trkN != n || _trkTick != w.Tick || index >= n) return Vector3.Zero;
+        Vector3 off = _trkOff[index];
+        if (off == Vector3.Zero) return off;
+        float age = ((w.Tick - _trkBorn[index]) + a) * SimConstants.TickSeconds;
+        float blend = MathF.Max(1e-3f, _muzzle.BlendSeconds);
+        if (age >= blend) return Vector3.Zero;
+        float t = Mathf.SmoothStep(0f, 1f, Math.Clamp(age / blend, 0f, 1f));
+        trail = t;
+        return off * (1f - t);
+    }
+
+    /// <summary>The muzzle flashes: one short glow per slot that just fired, riding on the muzzle.</summary>
+    private void RenderMuzzleFlashes(World w)
+    {
+        if (_flashMM == null)
+        {
+            var mat = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                VertexColorUseAsAlbedo = true,
+                RenderPriority = 2,
+            };
+            _flashMM = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true,
+                Mesh = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 4 },
+                InstanceCount = SimConstants.MaxPlayers * MuzzleSlots,
+                CustomAabb = new Aabb(new Vector3(-60f, -2f, -45f), new Vector3(120f, 6f, 90f)),
+            };
+            _root.AddChild(new MultiMeshInstance3D { Multimesh = _flashMM, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        }
+        float life = MathF.Max(1e-3f, _muzzle.FlashSeconds);
+        float peak = A11y.FlashReduction ? 0.5f : 1f;
+        int count = 0;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            for (int i = 0; i < MuzzleSlots; i++)
+            {
+                float t = (float)(_time - _mzFlashAt[p, i]) / life;
+                if (t < 0f || t >= 1f || !_mzValid[p, i] || !w.IsActive(p) || w.IsOut(p)) continue;
+                int weapon = _mzWeapon[p, i];
+                float rate = _content.WeaponList[weapon].Stats.AttacksPerSecond;
+                float shown = A11y.Flash("muzzle", 0.0005f, peak, A11y.FlashReduction ? MathF.Min(rate, 3f) : rate);
+                float s = _muzzle.FlashSize * (1f - 0.45f * t);
+                Color c = _weaponCore[weapon].Lerp(Colors.White, 0.55f);
+                float k = shown * (1f - t);
+                Vector3 at = _mzWorld[p, i];
+                int o = count++ * 16;
+                _flashBuf[o + 0] = s; _flashBuf[o + 1] = 0f; _flashBuf[o + 2] = 0f; _flashBuf[o + 3] = at.X;
+                _flashBuf[o + 4] = 0f; _flashBuf[o + 5] = s; _flashBuf[o + 6] = 0f; _flashBuf[o + 7] = at.Y;
+                _flashBuf[o + 8] = 0f; _flashBuf[o + 9] = 0f; _flashBuf[o + 10] = s; _flashBuf[o + 11] = at.Z;
+                _flashBuf[o + 12] = c.R; _flashBuf[o + 13] = c.G; _flashBuf[o + 14] = c.B; _flashBuf[o + 15] = k;
+            }
+        if (count > 0) RenderingServer.MultimeshSetBuffer(_flashMM.GetRid(), _flashBuf);
+        _flashMM.VisibleInstanceCount = count;
+    }
+}

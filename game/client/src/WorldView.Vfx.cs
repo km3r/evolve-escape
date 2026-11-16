@@ -143,6 +143,11 @@ public sealed partial class WorldView
         {
             ref readonly ProjectileState p = ref shots[i];
             float cx = Lerp(p.PrevX, p.X, a), cy = Lerp(p.PrevY, p.Y, a);
+            // A new shot starts at its weapon's muzzle and blends onto the sim path (WorldView.Muzzle.cs).
+            Vector3 off = ShotOffset(w, i, n, a, out float trailShare);
+            cx += off.X;
+            cy -= off.Z;
+            float h = ProjectileHeight + off.Y, tl = TrailLength * trailShare;
             Color c = Core(p.Owner, p.Weapon);
             // C10: an aimed weapon's fallback shot draws at ×0.7 size and ×0.6 opacity, a hand-aimed one full.
             bool fallbackShot = _weaponAimed[p.Weapon] && !p.Aimed;
@@ -152,16 +157,17 @@ public sealed partial class WorldView
 
             // Core: the element's shape pointing along the flight (basis X = (dz, 0, -dx), Y = up, Z = (dx, 0, dz)).
             CoreSet set = _cores[_shotKind[i]];
-            WriteShot(set.Buf, set.Count++ * ProjectileStride, k, dx, dz, cx, cy, c, op);
+            WriteShot(set.Buf, set.Count++ * ProjectileStride, k, dx, dz, cx, cy, h, c, op);
             if (_weaponHalo[p.Weapon].A > 0f)
-                WriteShot(_halo.Buf, _halo.Count++ * ProjectileStride, k, dx, dz, cx, cy, _weaponHalo[p.Weapon], op);
+                WriteShot(_halo.Buf, _halo.Count++ * ProjectileStride, k, dx, dz, cx, cy, h, _weaponHalo[p.Weapon], op);
 
-            // Trail: along the velocity, behind the core, in the owner's color (<= 25% of the projectile's area).
+            // Trail: along the velocity, behind the core, in the owner's color (<= 25% of the projectile's area). It grows
+            // out of the muzzle while a new shot blends onto its path.
             int o = i * ProjectileStride;
             Color oc = PlayerColors[p.Owner];
-            trail[o + 0] = dz; trail[o + 1] = 0f; trail[o + 2] = dx * TrailLength; trail[o + 3] = cx - dx * TrailLength * 0.5f;
-            trail[o + 4] = 0f; trail[o + 5] = 1f; trail[o + 6] = 0f; trail[o + 7] = ProjectileHeight;
-            trail[o + 8] = -dx; trail[o + 9] = 0f; trail[o + 10] = dz * TrailLength; trail[o + 11] = -cy - dz * TrailLength * 0.5f;
+            trail[o + 0] = dz; trail[o + 1] = 0f; trail[o + 2] = dx * tl; trail[o + 3] = cx - dx * tl * 0.5f;
+            trail[o + 4] = 0f; trail[o + 5] = 1f; trail[o + 6] = 0f; trail[o + 7] = h;
+            trail[o + 8] = -dx; trail[o + 9] = 0f; trail[o + 10] = dz * tl; trail[o + 11] = -cy - dz * tl * 0.5f;
             trail[o + 12] = oc.R; trail[o + 13] = oc.G; trail[o + 14] = oc.B; trail[o + 15] = ProjectileOpacity * 0.85f;
         }
         foreach (CoreSet set in _cores) Flush(set);
@@ -175,10 +181,10 @@ public sealed partial class WorldView
     private int[] _shotKind = [];
     private bool _flashSetting;
 
-    private static void WriteShot(float[] b, int o, float k, float dx, float dz, float cx, float cy, Color c, float alpha)
+    private static void WriteShot(float[] b, int o, float k, float dx, float dz, float cx, float cy, float h, Color c, float alpha)
     {
         b[o + 0] = dz * k; b[o + 1] = 0f; b[o + 2] = dx * k; b[o + 3] = cx;
-        b[o + 4] = 0f; b[o + 5] = k; b[o + 6] = 0f; b[o + 7] = ProjectileHeight;
+        b[o + 4] = 0f; b[o + 5] = k; b[o + 6] = 0f; b[o + 7] = h;
         b[o + 8] = -dx * k; b[o + 9] = 0f; b[o + 10] = dz * k; b[o + 11] = -cy;
         b[o + 12] = c.R; b[o + 13] = c.G; b[o + 14] = c.B; b[o + 15] = alpha;
     }
