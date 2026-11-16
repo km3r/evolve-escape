@@ -74,8 +74,8 @@ public sealed partial class WorldView
     }
 
     /// <summary>
-    /// Weapon placement hook (RenderPlayers): an orbiting weapon swings to face the way it last fired and eases back to its
-    /// tangent; every weapon kicks back along its fire direction. Records where the weapon and its muzzle are this frame.
+    /// Weapon placement hook (RenderPlayers): an orbiting weapon swings to face the way it last fired and eases back to its resting
+    /// direction (its eased aim, M6 movement r2); every weapon kicks back along its fire direction. Records where the weapon and its muzzle are this frame.
     /// </summary>
     private void PlaceWeapon(int p, int i, int weapon, bool orbiting, Vector3 centre, ref Vector3 pos, ref Vector3 dir)
     {
