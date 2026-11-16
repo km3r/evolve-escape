@@ -55,7 +55,16 @@ public sealed partial class WorldView
         _lineup = root;
         if (VfxLineupPage == "markers")
         {
-            // The heal ring with motes and a level-up burst (user B5 r3: no element glyphs on friendly areas).
+            // Friendly areas, one per element (r 1.6, no glyphs: user B5 r3), along the top; the heal ring + motes and a level-up burst below.
+            for (int i = 0; i < _content.Elements.Count; i++)
+            {
+                float x = -6f + 4f * i, y = 3f;
+                MeshInstance3D z = AddGroundEffect(0f, 0f, 1.6f, 1.6f, false, new Color(_content.Elements[i].Color), rectangle: false);
+                z.GetParent().RemoveChild(z);
+                root.AddChild(z);
+                z.Position = new Vector3(x, 0.02f, -y);
+                root.AddChild(new Label3D { Text = _content.Elements[i].Display + " area", FontSize = 40, PixelSize = 0.01f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Position = new Vector3(x, 0.05f, -(y - 2.1f)), Modulate = new Color(0.85f, 0.87f, 0.9f) });
+            }
             root.AddChild(new Label3D { Text = "heal (2P+ ring, + motes)", FontSize = 40, PixelSize = 0.01f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Position = new Vector3(-5f, 0.05f, 4.6f), Modulate = new Color(0.85f, 0.87f, 0.9f) });
             root.AddChild(new Label3D { Text = "level up", FontSize = 40, PixelSize = 0.01f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Position = new Vector3(5f, 0.05f, 4.6f), Modulate = new Color(0.85f, 0.87f, 0.9f) });
             var ring = FxMesh(new QuadMesh { Size = Vector2.One }, new ShaderMaterial { Shader = _softDisc ??= GD.Load<Shader>("res://shaders/soft_disc.gdshader"), RenderPriority = -1 });
