@@ -91,6 +91,29 @@ public sealed record PresentationEntry
     public List<SiteDef>? Sites { get; init; }
     /// <summary>Implant kit pieces: where the piece sits on a character (rule 9: data, not code). See <see cref="MountDef"/>.</summary>
     public MountDef? Mount { get; init; }
+    /// <summary>
+    /// Elements (<c>presentation/elements/*.json</c>, M6 B5; style guide §5): the projectile core's motion, "flicker",
+    /// "sparkle", "jitter" or "drip" (shaders/projectile_core.gdshader). The core mesh is <see cref="Model"/>.
+    /// </summary>
+    public string? CoreMotion { get; init; }
+    /// <summary>Elements: the status look on model enemies, "rise", "frost", "strobe" or "spots" (shaders/status_look.gdshaderinc).</summary>
+    public string? StatusLook { get; init; }
+    /// <summary>Enemy bullets (<c>presentation/vfx/enemy-bullet.json</c>; style guide §6).</summary>
+    public BulletDef? Bullet { get; init; }
+}
+
+/// <summary>
+/// Enemy bullet look (style guide §6): camera-facing, white-hot centre (<c>Core</c> of the radius), hostile body, a dark rim
+/// of <c>RimPixels</c>. A pill stretched <c>PillStretch</c>× along its flight above <c>PillSpeed</c> u/s; the heavy large
+/// orb (an inner ring) from <c>LargeRadius</c>.
+/// </summary>
+public sealed record BulletDef
+{
+    public float PillSpeed { get; init; } = 12f;
+    public float PillStretch { get; init; } = 2.2f;
+    public float LargeRadius { get; init; } = 0.35f;
+    public float Core { get; init; } = 0.45f;
+    public float RimPixels { get; init; } = 2f;
 }
 
 /// <summary>

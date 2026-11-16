@@ -1,0 +1,9 @@
+{
+  "id": "element/shock",
+  "model": "res://art/vfx/vfx_core-bolt.glb",
+  "toon": false,
+  "outline": 0,
+  "coreMotion": "jitter",
+  "statusLook": "strobe",
+  "notes": "M6 B5 r1 (style guide §5 element table): zigzag bolt that jitters and strobes at 8 Hz (steady with flash reduction); on an enemy a yellow strobe with a small jitter. Core mesh from art-src/vfx/cores-kit.json; colour = the element's own."
+}

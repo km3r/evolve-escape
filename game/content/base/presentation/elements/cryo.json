@@ -1,0 +1,9 @@
+{
+  "id": "element/cryo",
+  "model": "res://art/vfx/vfx_core-shard.glb",
+  "toon": false,
+  "outline": 0,
+  "coreMotion": "sparkle",
+  "statusLook": "frost",
+  "notes": "M6 B5 r1 (style guide §5 element table): hexagonal shard, still, a white glint now and then; on an enemy frost on the upward faces with sparkles (freeze keeps the pale ice shell). Core mesh from art-src/vfx/cores-kit.json; colour = the element's own."
+}

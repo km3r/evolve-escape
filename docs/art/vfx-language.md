@@ -49,7 +49,7 @@ Answers M3 playtest F19 / C11 (approved 2026-11-13): "attack indicators and the 
 | Expanding ring (`Circle` + band; Warden, Purge) | the full disk outline (where the ring will reach) | **only the band** is solid: inside it (already passed) is clear floor; outside it stays telegraph (still to come, fill 0.08 + outline) | `HitPlayersInRing(inner, outer)` |
 | Sniper (`Line`, tracking → locked → shot) | tracking: width 30% → 100%, edge alpha 0.4 → 1; **locked: edge white and 0.18 u, fill stays 0.28** | the shot: a 10-frame strike along the line | `HitPlayersInTelegraph` once |
 | Sentry fan (`Fan`) | rays outline | firing: rays drop to thin, 50% (as now); the **bullets** are the attack | bullets |
-| Enemy bullets | — | already attacks: white-hot centre, hostile-red body, 2 px dark rim (§6 of the style guide; greybox is a plain red sphere today) | — |
+| Enemy bullets | — | already attacks: white-hot centre, hostile-red body, ~3.5 px dark rim (§6 of the style guide; built in M6 B5 r1) | — |
 | Live floor stripe (`Line` → zone) | line outline + front | the live zone (stronger stripes), opened by a strike | pending hazard → zone |
 
 ## 3. Four players, max enemies

@@ -8,6 +8,9 @@ shader_type spatial;
 //   style 3 "pulse":   a hot core glow pulsing in the trait colour, faster as the enemy nears death (explosive)
 render_mode unshaded, blend_mix, cull_back, depth_draw_never;
 
+// M6 B5: the element status look draws under the trait overlay.
+#include "res://shaders/status_look.gdshaderinc"
+
 uniform vec3 accent_color : source_color = vec3(1.0, 0.176, 0.333);
 uniform vec3 trait_color : source_color = vec3(1.0);
 uniform int style = 0;
@@ -18,6 +21,7 @@ varying vec3 world_pos;
 varying vec3 local_pos;
 
 void vertex() {
+	VERTEX = status_vertex(VERTEX, NORMAL);
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	local_pos = VERTEX;
 }
@@ -48,6 +52,8 @@ void fragment() {
 		col = mix(accent_color, mix(trait_color, vec3(1.0, 0.95, 0.85), p * 0.5), core);
 		a = max(a, core * (0.2 + 0.5 * p));
 	}
-	ALBEDO = col;
-	ALPHA = clamp(a, 0.0, 1.0);
+	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	vec4 o = status_over(vec4(col, clamp(a, 0.0, 1.0)), status_layer(world_pos.y - NODE_POSITION_WORLD.y, up, world_pos, facing));
+	ALBEDO = o.rgb;
+	ALPHA = o.a;
 }

@@ -138,7 +138,7 @@ The ring is a soft circle under the character with the shape marker at its front
 ## 6. Projectile rule (settles the review's projectile-color disagreement)
 - **Element = core color + core shape. Owner = a thin trail or outline in the player color** (≤ 25% of the projectile's screen area). Non-elemental cores are white. A per-player tint alone would hide the element, which makes reactions and cross-player combos unreadable.
 - **Player projectiles:** ≤ 0.7× the smallest enemy bullet, no dark rim, alpha blend.
-- **Enemy bullets:** camera-facing quads with a white-hot center, hostile red body and a 2 px dark rim. Shapes are **orb** (standard), **pill** (fast) and **large orb** (heavy), and only enemies use them. Enemy beams: a thin hostile sight line during the telegraph, then a thick hard beam.
+- **Enemy bullets:** camera-facing quads with a white-hot center, hostile red body and a ~3.5 px dark rim (user, B5 r1: "up the black trim a little"; was 2 px). Shapes are **orb** (standard), **pill** (fast) and **large orb** (heavy), and only enemies use them. Enemy beams: a thin hostile sight line during the telegraph, then a thick hard beam.
 - **Setting: "Player VFX opacity"** 25–100%, default 80% (global, Q-043). It applies to player projectiles, areas and auras. It never applies to telegraphs, enemy bullets or player rings.
 
 ## 7. Telegraphs, bullets and wave modifiers
