@@ -78,6 +78,12 @@ public sealed record PresentationEntry
     /// </summary>
     public Dictionary<string, string>? Pieces { get; init; }
     public float Segment { get; init; } = 2f;
+    /// <summary>Kits: the arena floor, large panels with seams (style guide §3 layer 6: no high-frequency texture).</summary>
+    public FloorDef? Floor { get; init; }
+    /// <summary>Enemies: a model left where it died until the wave ends (the vent's shutter; asset-list §1).</summary>
+    public string? Remnant { get; init; }
+    /// <summary>Waves (<c>presentation/waves/*.json</c>, id = the wave's id): models on its objective zones.</summary>
+    public List<SiteDef>? Sites { get; init; }
     /// <summary>Implant kit pieces: where the piece sits on a character (rule 9: data, not code). See <see cref="MountDef"/>.</summary>
     public MountDef? Mount { get; init; }
 }
@@ -127,6 +133,26 @@ public sealed record MechPose
     public float MinWidth { get; init; }
     public float MaxWidth { get; init; } = float.MaxValue;
     public string Pose { get; init; } = "";
+}
+
+/// <summary>A kit's floor: <c>Color</c> panels <c>Panel</c> metres square, <c>Seam</c> lines between them, every other
+/// panel <c>Checker</c> lighter (a faint large-scale pattern for scale and speed).</summary>
+public sealed record FloorDef
+{
+    public string Color { get; init; } = "#333A3D";
+    public string Seam { get; init; } = "#2A3033";
+    public float Panel { get; init; } = 2f;
+    public float Checker { get; init; } = 0.03f;
+}
+
+/// <summary>One <see cref="PresentationEntry.Sites"/> rule: on objective zones of <c>Radius</c>, show <c>Model</c>
+/// (at <c>Scale</c>), unless an enemy <c>Unless</c> stands on that zone.</summary>
+public sealed record SiteDef
+{
+    public float Radius { get; init; }
+    public string Model { get; init; } = "";
+    public float Scale { get; init; } = 1f;
+    public string? Unless { get; init; }
 }
 
 /// <summary>One <see cref="PresentationEntry.Stages"/> step: below <c>Below</c> × max HP, show <c>Model</c>.</summary>

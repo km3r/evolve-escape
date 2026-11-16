@@ -9,5 +9,11 @@
     "breakable": "res://art/kit/env_containment-pillar.glb",
     "crate": "res://art/kit/env_containment-crate.glb"
   },
-  "notes": "M6 B4: the Containment arena kit (primitives after the AI concepts; spec art-src/stage-kit/containment-kit.json). Built at game size; WorldView.BuildKit tiles and fits pieces to the arena's obstacle rectangles."
+  "notes": "M6 B4: the Containment arena kit (primitives after the AI concepts; spec art-src/stage-kit/containment-kit.json). Built at game size; WorldView.BuildKit tiles and fits pieces to the arena's obstacle rectangles. Floor: 2 m panels (shaders/panel_floor.gdshader), L* ~25 with darker seams; boundary walls from the wall and cover pieces at the greybox heights.",
+  "floor": {
+    "color": "#373E42",
+    "seam": "#2B3134",
+    "panel": 2,
+    "checker": 0.05
+  }
 }

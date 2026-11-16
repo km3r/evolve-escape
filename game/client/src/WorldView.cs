@@ -1172,6 +1172,12 @@ public sealed partial class WorldView
         _arenaD = layout.Depth;
         _arena = new Node3D();
         _root.AddChild(_arena);
+        PresentationEntry? kitEntry = layout.Id != null && Presentation.Entry(layout.Id)?.Kit is string kid && Presentation.Entry(kid) is { Pieces: not null } ke ? ke : null;
+        if (kitEntry != null)
+        {
+            BuildKit(layout, kitEntry);
+            return;
+        }
 
         // Ground: L* 15-35, low saturation (style guide §3, layer 6), with a faint 1 u grid for scale.
         _arena.AddChild(new MeshInstance3D
@@ -1195,11 +1201,6 @@ public sealed partial class WorldView
         Wall(-hw - 0.25f, 0f, 0.5f, _arenaD, 0.8f);
         Wall(hw + 0.25f, 0f, 0.5f, _arenaD, 0.8f);
 
-        if (layout.Id != null && Presentation.Entry(layout.Id)?.Kit is string kitId && Presentation.Entry(kitId) is { Pieces: not null } kit)
-        {
-            BuildKit(layout, kit);
-            return;
-        }
         // Obstacles: walls that stop shots are 1.2 u (the playable-space maximum); low cover is 0.5 u and lighter.
         var coverMat = new StandardMaterial3D { AlbedoColor = new Color(0.46f, 0.48f, 0.5f) };
         foreach (Rect r in layout.Obstacles)
@@ -1240,13 +1241,22 @@ public sealed partial class WorldView
     private void BuildKit(ArenaLayout layout, PresentationEntry kit)
     {
         Mesh? Piece(string role) => kit.Pieces!.TryGetValue(role, out string? path) ? Presentation.MeshAt(path, kit.Id) : null;
+        // Floor: large panels with seams (kit data), or the greybox ground colour.
+        FloorDef floor = kit.Floor ?? new FloorDef();
+        var floorMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/panel_floor.gdshader") };
+        floorMat.SetShaderParameter("base_color", new Color(floor.Color));
+        floorMat.SetShaderParameter("seam_color", new Color(floor.Seam));
+        floorMat.SetShaderParameter("panel", floor.Panel);
+        floorMat.SetShaderParameter("checker", floor.Checker);
+        _arena!.AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(_arenaW, _arenaD) }, MaterialOverride = floorMat });
         MeshInstance3D Place(Mesh mesh, Rect r, float lengthScale, float along, bool alongX)
         {
             float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY, cx = (r.MinX + r.MaxX) / 2f, cy = (r.MinY + r.MaxY) / 2f;
             float depth = alongX ? d : w;
             var basis = alongX ? Basis.Identity : new Basis(Vector3.Up, Mathf.Pi / 2f);
             var pos = alongX ? new Vector3(cx + along, 0f, -cy) : new Vector3(cx, 0f, -(cy + along));
-            var node = new MeshInstance3D { Mesh = mesh, Transform = new Transform3D(basis.Scaled(new Vector3(lengthScale, 1f, depth)), pos) };
+            // Scale in the piece's own frame (length along its x, depth along its z), then turn it.
+            var node = new MeshInstance3D { Mesh = mesh, Transform = new Transform3D(basis * Basis.FromScale(new Vector3(lengthScale, 1f, depth)), pos) };
             _arena!.AddChild(node);
             return node;
         }
@@ -1259,6 +1269,27 @@ public sealed partial class WorldView
             float seg = length / n;
             for (int k = 0; k < n; k++) Place(mesh, r, seg / kit.Segment, -length / 2f + seg * (k + 0.5f), alongX);
         }
+        // Boundary walls from the kit, at the greybox heights (far 1.2, sides 0.8, the camera-side wall 0.3; style guide §2).
+        float hw = _arenaW / 2f, hd = _arenaD / 2f;
+        void Boundary(Rect r, float height)
+        {
+            if (Piece(height >= 1f ? "wall" : "cover") is not Mesh mesh) return;
+            float pieceHeight = height >= 1f ? 1.2f : 0.5f;
+            float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY;
+            bool alongX = w >= d;
+            float length = alongX ? w : d;
+            int n = Math.Max(1, (int)MathF.Round(length / kit.Segment));
+            float seg = length / n;
+            for (int k = 0; k < n; k++)
+            {
+                MeshInstance3D node = Place(mesh, r, seg / kit.Segment, -length / 2f + seg * (k + 0.5f), alongX);
+                node.Scale = new Vector3(node.Scale.X, height / pieceHeight, node.Scale.Z);
+            }
+        }
+        Boundary(new Rect(-hw - 0.5f, hd, hw + 0.5f, hd + 0.5f, true), 1.2f);   // far (screen top; sim +y)
+        Boundary(new Rect(-hw - 0.5f, -hd - 0.5f, hw + 0.5f, -hd, true), 0.3f); // near (screen bottom): low so it never hides anything
+        Boundary(new Rect(-hw - 0.5f, -hd, -hw, hd, true), 0.8f);
+        Boundary(new Rect(hw, -hd, hw + 0.5f, hd, true), 0.8f);
         foreach (Rect r in layout.Obstacles)
         {
             float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY;
@@ -1803,6 +1834,7 @@ public sealed partial class WorldView
         }
         _modelUsed.Clear();
         EndPartsFrame();
+        RenderProps(w);
         RenderEliteRings(w, a);
         RenderSpawnMarkers(w);
         _enemyMM.VisibleInstanceCount = n;

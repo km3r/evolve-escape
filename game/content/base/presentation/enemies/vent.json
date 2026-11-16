@@ -13,5 +13,6 @@
       "model": "res://art/kit/env_containment-vent-critical.glb"
     }
   ],
-  "notes": "M6 B4: the spawn vent (asset-list section 1) from the Containment kit; damage stages by HP (intact > 67%, damaged, critical < 34%). The shut model (env_containment-vent-shut) needs a remnant after the vent dies (not wired yet). Built at game size: scale = 0.4 / the 0.9 sim radius."
+  "notes": "M6 B4: the spawn vent (asset-list section 1) from the Containment kit; damage stages by HP (intact > 67%, damaged, critical < 34%). When it dies the shut model stays as a remnant for the rest of the wave (the shutter drops in 6 frames; WorldView.Props.cs). Built at game size: scale = 0.4 / the 0.9 sim radius.",
+  "remnant": "res://art/kit/env_containment-vent-shut.glb"
 }
