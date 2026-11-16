@@ -3,6 +3,128 @@
   "model": "res://art/enemies/enm_lunger.glb",
   "scale": 1.4,
   "yOffset": 0,
-  "yawDegrees": -40,
-  "notes": "M6 B3 r2 accepted 2026-11-15: brief v1, concept seed 7101 (user pick 1), mesh run 20261115-135541, 2,000 tris (enemy-mid), voxel-remesh cleanup (recipe creature-rebuild from the same Pixal3D mesh), flat pal_master v2 in the enemy value band, hostile-red eye bar raised off the surface (brief glow_raise 0.03)."
+  "yawDegrees": 0,
+  "creature": {
+    "stepLength": 0.75,
+    "turn": 9,
+    "lean": 5,
+    "accelLean": 6,
+    "stiffness": 14,
+    "damping": 0.5,
+    "bob": 0.03,
+    "roll": 3,
+    "breathe": 0.03,
+    "breatheRate": 0.9,
+    "flinch": 8,
+    "bones": [
+      {
+        "bone": "leg_FL",
+        "swing": 28
+      },
+      {
+        "bone": "leg_HR",
+        "swing": 28
+      },
+      {
+        "bone": "leg_FR",
+        "swing": 28,
+        "phase": 0.5
+      },
+      {
+        "bone": "leg_HL",
+        "swing": 28,
+        "phase": 0.5
+      },
+      {
+        "bone": "head",
+        "swing": 6,
+        "double": true,
+        "idle": 4,
+        "idleRate": 0.6
+      },
+      {
+        "bone": "tail",
+        "swing": 10,
+        "idle": 18,
+        "idleRate": 1.4
+      }
+    ],
+    "poses": [
+      {
+        "shape": "Line",
+        "stage": "windup",
+        "crouch": 0.07,
+        "lean": 7,
+        "shake": 1.5,
+        "bones": {
+          "leg_HL": [
+            -22,
+            0,
+            0
+          ],
+          "leg_HR": [
+            -22,
+            0,
+            0
+          ],
+          "leg_FL": [
+            -10,
+            0,
+            0
+          ],
+          "leg_FR": [
+            -10,
+            0,
+            0
+          ],
+          "tail": [
+            -20,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "shape": "Line",
+        "stage": "active",
+        "stretch": 0.2,
+        "lean": -4,
+        "bones": {
+          "leg_FL": [
+            -45,
+            0,
+            0
+          ],
+          "leg_FR": [
+            -45,
+            0,
+            0
+          ],
+          "leg_HL": [
+            40,
+            0,
+            0
+          ],
+          "leg_HR": [
+            40,
+            0,
+            0
+          ],
+          "head": [
+            -10,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "shape": "Line",
+        "stage": "recover",
+        "recover": 0.5,
+        "lean": 6,
+        "crouch": 0.03
+      }
+    ]
+  },
+  "notes": "M6 B3 r2 accepted 2026-11-15: brief v1, concept seed 7101 (user pick 1), mesh run 20261115-135541, 2,000 tris (enemy-mid), voxel-remesh cleanup (recipe creature-rebuild from the same Pixal3D mesh), flat pal_master v2 in the enemy value band, hostile-red eye bar raised off the surface (brief glow_raise 0.03). M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../lunger/creature-rig.json); the model yaw is baked into the mesh (presentation yaw 0, accents turned with it); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs)."
 }

@@ -1,6 +1,6 @@
 # Art review log
 
-Status: Draft · Owner: art-director · Last updated: 2026-11-14
+Status: Draft · Owner: art-director · Last updated: 2026-11-16
 
 One file per review round: `YYYY-MM-DD-<batch>-r<n>.md` (e.g. `2026-11-14-b0-r1.md`). The loop and the pass/fail checklist are in [`../m6-art-plan.md`](../m6-art-plan.md) §2 and §4. Only the user gives verdicts. Committed screenshots go in `img/<round-id>/` (one accepted 4P + grayscale pair per round, JPEG ≤ 1280 px, ≤ 250 KB); working shots stay in the gitignored `art-src/<class>/<name>/gen/review-r<n>/`.
 
@@ -16,6 +16,8 @@ One file per review round: `YYYY-MM-DD-<batch>-r<n>.md` (e.g. `2026-11-14-b0-r1.
 | B5 r3 | 2026-11-15 | B5 VFX: markers | friendly-area glyphs, heal pickup states, level-up burst | r3 looks | glyphs dropped ("element glyph unneeded"); heal states and level-up burst kept | [2026-11-15-b5-r3.md](2026-11-15-b5-r3.md) |
 | B5 r4 | 2026-11-16 | B5 VFX: attacks, vent | beam/lunge bar, slam shock wall + debris, vent spawn charge, stage flicker/stutter, crack, smoke | r4 looks | bar given character (wavy core, pulses, dark rim); accepted | [2026-11-16-b5-r4.md](2026-11-16-b5-r4.md) |
 | B5 lock | 2026-11-16 | B5 VFX lock | §16 VFX bench (base, power cut, boss) and the squint check | bullet rim cap; close B5 | bench passes (133 fps / 1% low 128 / GPU 6.64 ms); bullet rim capped at 25% of the radius; **B5 closed** | [2026-11-16-b5-lock.md](2026-11-16-b5-lock.md) |
+| Char movement r1 | 2026-11-16 | M6 movement | all 6 characters: procedural gait (planted feet, IK, lean spring, turn, dash facing), per-character flavour in data | per-character verdict | all 6 accepted | [2026-11-16-char-movement-r1.md](2026-11-16-char-movement-r1.md) |
+| Enemy movement r1–r2 | 2026-11-16 | M6 movement | 8 moving enemies: own small rigs (`rig_enemy.py`), distance-driven legs, lean, turn, attack poses; iGPU bench 141 / 120 | per-enemy verdict | r2: Crawler calmed (half the step rate); all 8 accepted | [2026-11-16-enemy-movement-r1.md](2026-11-16-enemy-movement-r1.md) |
 | Q-123 | 2026-11-15 | select portraits | live 3D models in select and the Lab | decided "Live 3D model"; implemented (`Ui/Portraits.cs`): idle clip, slow sway, locked = dark silhouette; screenshot `img/q123/` | shown with this round's report | — |
 | B1b r1–r2 | 2026-11-15 | B1b implants | Myo kit (4 pieces), Bulwark v3 | concepts; AI pieces; simplified; Bulwark fit | Myo kit (primitives) and Bulwark v3 accepted; r3: Cryo, Neural, Volt kits accepted (**B1b closed**, 16 pieces) | [2026-11-15-b1b-r1.md](2026-11-15-b1b-r1.md) |
 | B1a r1 | 2026-11-15 | B1a characters | Cryo Failure, Overclocked, Triage, Sightline | concept picks; lineup of 6; in game; Sightline lens | all 4 accepted; lens glint accent | [2026-11-15-b1a-r1.md](2026-11-15-b1a-r1.md) |

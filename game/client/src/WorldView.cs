@@ -93,6 +93,14 @@ public sealed partial class WorldView
     public Camera3D Camera { get; }
     /// <summary>Dev flag <c>--camera-size</c>: pin the orthographic size (art review shots at max zoom 28.6 or closest 18). Display only.</summary>
     public float? CameraSizeOverride { get; set; }
+    /// <summary>Art review only (--camera-pitch): a different camera pitch in degrees, e.g. 10 for a side view of a gait.</summary>
+    public float? CameraPitchOverride { get; set; }
+    /// <summary>Art review (<c>--camera-enemy</c>): the camera centres on the first enemy instead of the players.</summary>
+    public bool CameraFollowEnemy { get; set; }
+    /// <summary>Art review only (--no-gait): rigged characters move the pre-gait way (run clip, snapped facing), for before/after.</summary>
+    public bool GaitEnabled { get; set; } = true;
+    /// <summary>Art review only (--motion-demo): draws a player as out (down pose, then revive) while the sim has them standing.</summary>
+    public Func<int, bool>? ReviewOut { get; set; }
 
     private Godot.Environment? _env;
     private float _saturation = 1f;
@@ -984,6 +992,7 @@ public sealed partial class WorldView
                 _playerRig[p] = null;
                 _playerAnim[p] = null;
                 _playerModel[p] = null;
+                _gaits[p] = null;
             }
             if (rig != null && _playerRig[p] == null)
             {
@@ -998,6 +1007,7 @@ public sealed partial class WorldView
                 _playerAnim[p] = node.FindChildren("*", "AnimationPlayer", true, false).OfType<AnimationPlayer>().First();
                 foreach (string clip in new[] { "idle", "run" })
                     if (ClipName(_playerAnim[p]!, clip) is string name) _playerAnim[p]!.GetAnimation(name).LoopMode = Animation.LoopModeEnum.Linear;
+                _gaits[p] = GaitEnabled ? MakeGait(node, _playerModel[p]!) : null; // procedural locomotion over the clips (WorldView.Gait.cs)
             }
             else if (rig == null && model != null)
             {
@@ -1123,6 +1133,7 @@ public sealed partial class WorldView
     private void UpdateCamera(World world, float delta)
     {
         CameraFrame target = world.CameraTarget;
+        if (CameraFollowEnemy && world.Enemies.Length > 0) target = target with { CenterX = world.Enemies[0].X, CenterY = world.Enemies[0].Y }; // art review (--camera-enemy)
         float ease = _content.Camera.EaseSeconds;
         float k = !_camReady || ease <= 0f ? 1f : 1f - MathF.Exp(-delta * 3f / ease); // ~95% of the way in EaseSeconds
         _camX += (target.CenterX - _camX) * k;
@@ -1133,6 +1144,11 @@ public sealed partial class WorldView
 
         Camera.Size = _camSize;
         var forward = new Vector3(0f, -_rules.SinPitch, -_rules.CosPitch);
+        if (CameraPitchOverride is float pitch)
+        {
+            Camera.RotationDegrees = new Vector3(-pitch, 0f, 0f);
+            forward = new Vector3(0f, -MathF.Sin(Mathf.DegToRad(pitch)), -MathF.Cos(Mathf.DegToRad(pitch)));
+        }
         Camera.Position = new Vector3(_camX, 0f, -_camY) - forward * 60f + Feedback.ShakeOffset();
     }
 
@@ -1479,7 +1495,7 @@ public sealed partial class WorldView
     /// Picks the clip of a rigged character from the world (Q-120 (b); clip set from rig.py): down when out, revive
     /// when back in, dash, hit (a short flinch), run (sped up with the move speed) or idle. Presentation only.
     /// </summary>
-    private void Animate(World w, int p, bool isOut)
+    private void Animate(World w, int p, bool isOut, GaitDef gait)
     {
         AnimationPlayer anim = _playerAnim[p]!;
         string current = anim.CurrentAnimation.ToString();
@@ -1488,7 +1504,7 @@ public sealed partial class WorldView
         else if (_wasOut[p] || (current == ClipName(anim, "revive") && anim.IsPlaying())) want = "revive";
         else if (w.IsDashing(p)) want = "dash";
         else if (_time < Feedback.HurtUntil[p] && !A11y.ReducedMotion) want = "hit";
-        else want = _moveAmt[p] > 0.15f ? "run" : "idle";
+        else want = _gaits[p] != null ? "idle" : _moveAmt[p] > 0.15f ? "run" : "idle"; // with a gait, the legs are procedural over idle
         _wasOut[p] = isOut;
         anim.SpeedScale = want == "run" ? Math.Clamp(0.5f + _moveAmt[p], 0.6f, 1.5f) : 1f;
         // The clip clock is ours (manual), so the aim pose below always lands after the clip's pose for this frame.
@@ -1499,6 +1515,7 @@ public sealed partial class WorldView
         int held = 0;
         if (!isOut && want is not ("dash" or "down" or "revive"))
             for (int i = 0; i < w.WeaponCount(p); i++) if (_weaponHeld[w.WeaponAt(p, i).Weapon]) held++;
+        if (_gaits[p] != null) GaitBones(p, !isOut && want is not ("dash" or "down" or "revive"), held, gait, (float)_animDt);
         AimArms(p, held);
     }
 
@@ -1509,7 +1526,8 @@ public sealed partial class WorldView
     /// </summary>
     private void AimArms(int p, int held)
     {
-        if (_playerRig[p] is not Node3D rig || rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault() is not Skeleton3D skel) return;
+        Skeleton3D? skel = _gaits[p]?.Skel;
+        if (skel == null && (_playerRig[p] is not Node3D rig || (skel = rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault()) == null)) return;
         for (int k = 0; k < Math.Min(held, 2); k++)
         {
             string side = k == 0 ? "R" : "L";
@@ -1545,6 +1563,13 @@ public sealed partial class WorldView
         return null;
     }
 
+    /// <summary>Art review frame series: where player <paramref name="p"/>'s body is on screen (null when inactive).</summary>
+    public Vector2? PlayerScreen(int p) => _players[p].Visible ? Camera.UnprojectPosition(_players[p].GlobalPosition) : null;
+    /// <summary>Art review: a sim position on screen.</summary>
+    public Vector2 WorldScreen(float x, float y) => Camera.UnprojectPosition(new Vector3(x, 0.3f, -y));
+
+    private static readonly GaitDef DefaultGait = new();
+
     private void RenderPlayers(World w, float a)
     {
         _animDt = _animTime < 0 ? 0 : Math.Clamp(_time - _animTime, 0.0, 0.1);
@@ -1555,7 +1580,7 @@ public sealed partial class WorldView
             if (!body.Visible) continue;
             var (px, py) = w.PreviousPosition(p);
             var (x, y) = w.Position(p);
-            bool isOut = w.IsOut(p);
+            bool isOut = w.IsOut(p) || ReviewOut?.Invoke(p) == true;
             body.Position = new Vector3(Lerp(px, x, a), isOut ? 0.2f : BodyCentre, -Lerp(py, y, a));
             if (ShowHeatArc) RenderHeatArc(w, p, new Vector3(body.Position.X, 0.02f, body.Position.Z));
             else HideHeatArc(p);
@@ -1574,19 +1599,37 @@ public sealed partial class WorldView
                 // gun, never the gun out of its back); else the way it moves. It keeps its last facing when still.
                 (float ax, float ay) = w.Aim(p) == AimState.Aiming ? w.AimDirection(p) : HeldAim(w, p) ?? (x - px, y - py);
                 float len = MathF.Sqrt(ax * ax + ay * ay);
-                if (len > 1e-3f) _facing[p] = (ax / len, -ay / len);
+                bool rigged = _playerAnim[p] != null;
+                GaitDef gait = entry.Gait ?? DefaultGait;
+                bool dashing = w.IsDashing(p);
+                if (rigged && _gaits[p] != null)
+                {
+                    // Turn at the character's rate (no snapping); a dash faces where it goes, so its lunge reads.
+                    float mx = x - px, my = y - py, ml = MathF.Sqrt(mx * mx + my * my);
+                    if (dashing && ml > 1e-3f) TurnToward(p, (mx / ml, -my / ml), 40f, (float)_animDt);
+                    else if (len > 1e-3f) TurnToward(p, (ax / len, -ay / len), gait.Turn, (float)_animDt);
+                }
+                else if (len > 1e-3f) _facing[p] = (ax / len, -ay / len);
                 // Downed rigged characters fall side-on to the camera: a body lying feet-toward-the-camera is
                 // foreshortened from 60 degrees above and reads as a short standing figure (M6 live-motion check).
-                if (isOut && _playerAnim[p] != null) _facing[p] = (1f, 0f);
+                if (isOut && rigged) _facing[p] = (1f, 0f);
                 (float fx, float fz) = _facing[p];
                 var facing = new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz));
-                bool rigged = _playerAnim[p] != null;
-                (Basis pose, Vector3 lift) = Pose(w, p, x - px, y - py, isOut, entry.Motion, rigged);
+                Basis pose;
+                Vector3 lift;
+                if (rigged && _gaits[p] != null)
+                {
+                    AnimationPlayer anim = _playerAnim[p]!;
+                    bool reviving = _wasOut[p] || (ClipName(anim, "revive") is string rv && anim.CurrentAnimation == rv && anim.IsPlaying());
+                    (pose, float drop) = GaitBody(p, body.Position with { Y = 0f }, _facing[p], !isOut && !dashing && !reviving, dashing, gait, (float)_animDt);
+                    lift = new Vector3(0f, -drop, 0f);
+                }
+                else (pose, lift) = Pose(w, p, x - px, y - py, isOut, entry.Motion, rigged);
                 // Feet on the floor from wherever the pivot is (it drops to 0.2 u while out, for the greybox's flattened capsule).
                 var place = new Transform3D(pose * facing * entry.Fix, new Vector3(0f, -body.Position.Y + entry.YOffset, 0f) + lift);
                 if (_playerRig[p] is Node3D rigRoot) rigRoot.Transform = place;
                 else model.Transform = place;
-                if (rigged) Animate(w, p, isOut);
+                if (rigged) Animate(w, p, isOut, gait);
                 if (rigged) UpdateImplants(w, p);
                 model.Transparency = body.Transparency;
                 model.MaterialOverlay = body.MaterialOverlay;
@@ -1787,7 +1830,8 @@ public sealed partial class WorldView
             if (_enemyModel[e.Def] != null)
             {
                 // A model enemy draws as its own node (few on screen: the Brute in M1); the crowd instance is hidden.
-                PlaceModelEnemy(e, cx, cy, fx, fz, sc);
+                // Creatures (M6 enemy movement) walk, turn and pose themselves.
+                if (!PlaceCreature(w, e, cx, cy, sc)) PlaceModelEnemy(e, cx, cy, fx, fz, sc);
                 sc = 0f;
             }
             b[o + 0] = fz * sc; b[o + 1] = 0f; b[o + 2] = fx * sc; b[o + 3] = cx;
@@ -1811,6 +1855,7 @@ public sealed partial class WorldView
             for (int k = _modelUsed.GetValueOrDefault(pool); k < pool.Count; k++) pool[k].Visible = false;
         }
         _modelUsed.Clear();
+        EndCreatureFrame();
         EndPartsFrame();
         EndVentFrame();
         RenderProps(w);

@@ -3,5 +3,19 @@
   "model": "res://art/characters/chr_overclocked.glb",
   "scale": 2.3,
   "yOffset": 0,
+  "gait": {
+    "stride": 1.0,
+    "duty": 0.78,
+    "lift": 0.12,
+    "bounce": 0.05,
+    "crouch": 0.08,
+    "lean": 15,
+    "accelLean": 10,
+    "stiffness": 20,
+    "damping": 0.35,
+    "sway": 2,
+    "armSwing": 40,
+    "turn": 30
+  },
   "notes": "M6 B1a (review in progress): brief v1 (unlit concept 20261115-023319 seed 6703, mesh 20261115-030820), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.88 m including the fin crest x2.3: the body stands ~1.7 m and the fins rise above it."
 }

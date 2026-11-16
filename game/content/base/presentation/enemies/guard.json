@@ -3,26 +3,98 @@
   "model": "res://art/enemies/enm_guard.glb",
   "scale": 1.7,
   "yOffset": 0,
-  "yawDegrees": -15,
+  "yawDegrees": 0,
   "accents": [
     [
-      -0.055,
+      -0.0821,
       0.66,
-      0.112,
+      0.0939,
       0.045
     ],
     [
-      0.0,
+      -0.0329,
       0.66,
-      0.127,
+      0.1227,
       0.05
     ],
     [
-      0.055,
+      0.0241,
       0.66,
-      0.112,
+      0.1224,
       0.045
     ]
   ],
-  "notes": "M6 B3 r2 accepted 2026-11-15: brief v1, concept seed 7304 (user pick 4), mesh run 20261115-135346, 2,000 tris (enemy-mid), voxel-remesh cleanup (recipe creature-rebuild from the same Pixal3D mesh), flat pal_master v2 in the enemy value band, one armour colour (steel-mid); Pixal3D didn't paint the visor slit, so it is three hostile accents here."
+  "creature": {
+    "face": "target",
+    "stepLength": 0.95,
+    "turn": 7,
+    "lean": 5,
+    "accelLean": 5,
+    "stiffness": 11,
+    "damping": 0.6,
+    "bob": 0.025,
+    "roll": 3,
+    "breathe": 0.015,
+    "flinch": 7,
+    "bones": [
+      {
+        "bone": "leg_L",
+        "swing": 25
+      },
+      {
+        "bone": "leg_R",
+        "swing": 25,
+        "phase": 0.5
+      },
+      {
+        "bone": "spine",
+        "twist": 5
+      },
+      {
+        "bone": "head",
+        "idle": 4,
+        "idleRate": 0.4
+      }
+    ],
+    "poses": [
+      {
+        "shape": "Line",
+        "stage": "windup",
+        "lean": -3,
+        "crouch": 0.02,
+        "bones": {
+          "spine": [
+            -5,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "shape": "Line",
+        "stage": "active",
+        "shake": 2,
+        "bones": {
+          "spine": [
+            -7,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "shape": "Line",
+        "stage": "recover",
+        "recover": 0.3,
+        "bones": {
+          "spine": [
+            -3,
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "notes": "M6 B3 r2 accepted 2026-11-15: brief v1, concept seed 7304 (user pick 4), mesh run 20261115-135346, 2,000 tris (enemy-mid), voxel-remesh cleanup (recipe creature-rebuild from the same Pixal3D mesh), flat pal_master v2 in the enemy value band, one armour colour (steel-mid); Pixal3D didn't paint the visor slit, so it is three hostile accents here. M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../guard/creature-rig.json); the model yaw is baked into the mesh (presentation yaw 0, accents turned with it); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs)."
 }

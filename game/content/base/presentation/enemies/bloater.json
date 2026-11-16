@@ -3,5 +3,63 @@
   "model": "res://art/enemies/enm_bloater.glb",
   "scale": 0.667,
   "yOffset": 0,
-  "notes": "M6 B3 r4 accepted 2026-11-15 (user: 'Let's try bloater w primatives', then 'Approved'): built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/bloater-kit.json) after the user's v2 concept 1 (seed 7221); 1,576 tris, flat pal_master colours: olive belly, violet head, arms and legs, four hostile pustules in violet rims, red eyes. Built at game size: scale = 0.4 / the 0.6 sim radius."
+  "creature": {
+    "stepLength": 0.75,
+    "turn": 5,
+    "lean": 3,
+    "accelLean": 3,
+    "stiffness": 6,
+    "damping": 0.3,
+    "bob": 0.04,
+    "roll": 7,
+    "breathe": 0.035,
+    "breatheRate": 0.7,
+    "flinch": 5,
+    "bones": [
+      {
+        "bone": "leg_L",
+        "swing": 28
+      },
+      {
+        "bone": "leg_R",
+        "swing": 28,
+        "phase": 0.5
+      },
+      {
+        "bone": "arm_L",
+        "swing": 22,
+        "phase": 0.5,
+        "idle": 10,
+        "idleRate": 0.9
+      },
+      {
+        "bone": "arm_R",
+        "swing": 22,
+        "idle": 10,
+        "idleRate": 0.9
+      }
+    ],
+    "poses": [
+      {
+        "shape": "Circle",
+        "stage": "windup",
+        "grow": 0.22,
+        "squash": -0.08,
+        "shake": 7,
+        "bones": {
+          "arm_L": [
+            0,
+            0,
+            -35
+          ],
+          "arm_R": [
+            0,
+            0,
+            35
+          ]
+        }
+      }
+    ]
+  },
+  "notes": "M6 B3 r4 accepted 2026-11-15 (user: 'Let's try bloater w primatives', then 'Approved'): built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/bloater-kit.json) after the user's v2 concept 1 (seed 7221); 1,576 tris, flat pal_master colours: olive belly, violet head, arms and legs, four hostile pustules in violet rims, red eyes. Built at game size: scale = 0.4 / the 0.6 sim radius. M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../bloater/creature-rig.json); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs)."
 }

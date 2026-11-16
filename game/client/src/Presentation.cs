@@ -42,6 +42,10 @@ public sealed record PresentationEntry
     public float ImplantScale { get; init; } = 1f;
     /// <summary>Characters: procedural motion amount (Q-120 (a)): 0 = still, 1 = full bob, lean and waddle.</summary>
     public float Motion { get; init; } = 1f;
+    /// <summary>Rigged characters: how they walk and run (M6 character movement). Null = <see cref="GaitDef"/>'s defaults.</summary>
+    public GaitDef? Gait { get; init; }
+    /// <summary>Model enemies: how they walk, turn and pose for attacks (M6 enemy movement). Null = a rigid model.</summary>
+    public CreatureDef? Creature { get; init; }
 
     /// <summary>The model's own correction: yaw, then uniform scale.</summary>
     public Basis Fix => new Basis(Vector3.Up, Mathf.DegToRad(YawDegrees)).Scaled(new Vector3(Scale, Scale, Scale));
@@ -129,6 +133,130 @@ public sealed record BulletDef
     public float RimPixels { get; init; } = 2f;
     /// <summary>The rim's largest share of the bullet's radius (B5 lock: keeps the red body readable at max zoom).</summary>
     public float RimCap { get; init; } = 0.25f;
+}
+
+/// <summary>
+/// Procedural locomotion for a rigged character (M6 character movement; <c>WorldView.Gait.cs</c>). Feet are planted in
+/// the world and stepped by distance travelled (two-bone IK), so they never slide whatever the move and aim directions;
+/// the body leans into the move on a spring (weight on start and stop). Units: world units (u), degrees, seconds.
+/// Each character's values are its flavour (presentation/characters/*.json); the defaults are Baseline's neutral jog.
+/// </summary>
+public sealed record GaitDef
+{
+    /// <summary>Ground covered per step at full speed (u). Shortened at low speed and capped by what the legs can reach.</summary>
+    public float Stride { get; init; } = 1.0f;
+    /// <summary>Share of a cycle each foot is in the air (0.4 walk … 0.75 bounding run; above 0.5 both feet leave the ground).</summary>
+    public float Duty { get; init; } = 0.74f;
+    /// <summary>Foot lift at mid-swing (u).</summary>
+    public float Lift { get; init; } = 0.1f;
+    /// <summary>Hips dip at each landing (u).</summary>
+    public float Bounce { get; init; } = 0.045f;
+    /// <summary>Hips lower at full speed (u): a running crouch, which also gives the legs more reach.</summary>
+    public float Crouch { get; init; } = 0.06f;
+    /// <summary>Lean into the move at full speed (degrees).</summary>
+    public float Lean { get; init; } = 9f;
+    /// <summary>Extra lean from speeding up or slowing down (degrees at a hard start or stop).</summary>
+    public float AccelLean { get; init; } = 8f;
+    /// <summary>Lean spring: natural frequency (rad/s) and damping ratio (below 1 rocks past upright on a stop).</summary>
+    public float Stiffness { get; init; } = 14f;
+    public float Damping { get; init; } = 0.45f;
+    /// <summary>Hips roll toward the planted leg (degrees): a waddle.</summary>
+    public float Sway { get; init; } = 2.5f;
+    /// <summary>Share of the angle between aim and move that the hips turn toward the move (strafe, backpedal); and its cap.</summary>
+    public float Twist { get; init; } = 0.6f;
+    public float MaxTwist { get; init; } = 50f;
+    /// <summary>Free arms swing against the legs (degrees each way at full speed).</summary>
+    public float ArmSwing { get; init; } = 28f;
+    /// <summary>Feet apart, as a multiple of the rig's own hip width.</summary>
+    public float Stance { get; init; } = 1f;
+    /// <summary>How fast the body turns to a new facing (1/s; higher = snappier).</summary>
+    public float Turn { get; init; } = 18f;
+    /// <summary>Second foot lifts this much less and lands this much harder (0–1): a limp.</summary>
+    public float Limp { get; init; } = 0f;
+    /// <summary>A fast tremor through the chest and head (degrees), strongest when still.</summary>
+    public float Shiver { get; init; } = 0f;
+    /// <summary>When still, a foot this far from its place steps back under the body (u).</summary>
+    public float Settle { get; init; } = 0.12f;
+}
+
+/// <summary>
+/// Enemy movement (M6; <c>WorldView.Creatures.cs</c>). Body motion works on any model; <see cref="Bones"/> needs a rigged
+/// one (<c>tools/assetgen/blender/rig_enemy.py</c>). Units: world units (u), degrees, seconds. Angles in the model's
+/// frame: pitch + = nose down, yaw + = turn to its left, roll + = tip to its right.
+/// </summary>
+public sealed record CreatureDef
+{
+    /// <summary>Ground covered per full gait cycle (u): the legs' phase advances by distance, so steps match the ground.</summary>
+    public float StepLength { get; init; } = 0.6f;
+    /// <summary>What it faces: "move" (its walk), "target" (its target player) or "none" (fixed; turrets turn <see cref="AimBone"/>).</summary>
+    public string Face { get; init; } = "move";
+    /// <summary>Faces its attack's direction while showing one (not circles).</summary>
+    public bool FaceAttack { get; init; } = true;
+    /// <summary>Turn rate (1/s; higher = snappier). Doubled while striking.</summary>
+    public float Turn { get; init; } = 8f;
+    /// <summary>Lean into the move at full speed, extra lean from speeding up or stopping (degrees), and the lean spring
+    /// (natural frequency rad/s, damping ratio; below 1 rocks past upright on a stop).</summary>
+    public float Lean { get; init; } = 6f;
+    public float AccelLean { get; init; } = 4f;
+    public float Stiffness { get; init; } = 12f;
+    public float Damping { get; init; } = 0.5f;
+    /// <summary>Body rises this much (u) twice per cycle at full speed, and rolls side to side (degrees) once per cycle.</summary>
+    public float Bob { get; init; } = 0.03f;
+    public float Roll { get; init; } = 3f;
+    /// <summary>A slow height pulse (fraction of height, per second): breathing, always on.</summary>
+    public float Breathe { get; init; } = 0.02f;
+    public float BreatheRate { get; init; } = 0.5f;
+    /// <summary>A float up and down (u, cycles per second): hovering machines.</summary>
+    public float Hover { get; init; }
+    public float HoverRate { get; init; } = 0.6f;
+    /// <summary>Tips back this far (degrees) on a hit, recovering in ~0.2 s.</summary>
+    public float Flinch { get; init; } = 6f;
+    /// <summary>A bone turned toward the attack or the target (a turret), relative to the body.</summary>
+    public string? AimBone { get; init; }
+    public List<CreatureBone> Bones { get; init; } = [];
+    /// <summary>Attack poses, by the telegraph it shows; all matching rules add up.</summary>
+    public List<CreaturePose> Poses { get; init; } = [];
+}
+
+/// <summary>One posed bone. Per gait cycle (at full speed; scaled down when slower): <c>Swing</c> degrees along the move
+/// (+ = the bone's tip forward), <c>Lift</c> degrees up while it swings forward (legs that point out sideways), <c>Twist</c>
+/// degrees of yaw, offset by <c>Phase</c> (0–1) and twice per cycle when <c>Double</c>. <c>Idle</c> degrees of roll
+/// sway at <c>IdleRate</c> Hz while standing; <c>Rest</c> [pitch, yaw, roll] is a constant offset.</summary>
+public sealed record CreatureBone
+{
+    public string Bone { get; init; } = "";
+    public float Swing { get; init; }
+    public float Lift { get; init; }
+    public float Twist { get; init; }
+    public float Phase { get; init; }
+    public bool Double { get; init; }
+    public float Idle { get; init; }
+    public float IdleRate { get; init; } = 0.7f;
+    public float[]? Rest { get; init; }
+}
+
+/// <summary>
+/// An attack pose: for a telegraph of <c>Shape</c> ("Line", "Circle", "Arc", "Fan"; null = any) whose width is within
+/// [MinWidth, MaxWidth], at <c>Stage</c> "windup" (eases in with the wind-up), "active" (while it strikes, held
+/// <c>Hold</c> s after) or "recover" (after the hold, fading over <c>Recover</c> s). <c>Lean</c> degrees forward,
+/// <c>Crouch</c> u down, <c>Squash</c> (flatter and wider), <c>Grow</c> (uniform), <c>Stretch</c> (longer along its
+/// facing), <c>Shake</c> degrees of fast tremor, and <c>Bones</c>: bone → [pitch, yaw, roll] degrees.
+/// </summary>
+public sealed record CreaturePose
+{
+    public string? Shape { get; init; }
+    public float MinWidth { get; init; }
+    public float MaxWidth { get; init; } = float.MaxValue;
+    public string Stage { get; init; } = "windup";
+    public float Hold { get; init; } = 0.12f;
+    public float Recover { get; init; } = 0.4f;
+    public float Lean { get; init; }
+    public float Crouch { get; init; }
+    public float Squash { get; init; }
+    public float Grow { get; init; }
+    public float Stretch { get; init; }
+    public float Shake { get; init; }
+    public Dictionary<string, float[]>? Bones { get; init; }
 }
 
 /// <summary>

@@ -9,5 +9,6 @@
     0.0,
     0.3
   ],
+  "gait": {},
   "notes": "M6 B0 accepted 2026-11-14: brief v7 (unlit concept 20261114-201522 seed 6041, mesh run 20261114-201700), 3,999 tris, texture snapped to pal_master (3 concept materials), head region skin-light, shared 13-bone biped + 6 clips (rig.py). Raw height 0.85 m; scale x2.0 to the 1.7 u standard. Review log: docs/art/reviews/2026-11-14-b0-r2.md."
 }

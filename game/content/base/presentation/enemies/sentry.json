@@ -3,5 +3,54 @@
   "model": "res://art/enemies/enm_sentry.glb",
   "scale": 0.571,
   "yOffset": 0,
-  "notes": "M6 B3 accepted 2026-11-15 (user: 'Primitives look good for both'): built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/machines-kit.json) after the user's v2 concept; 1184 tris, flat pal_master colours, dome, stepped base, side plates, rear vent, thick barrel, hostile lens. Built at game size: scale = 0.4 / the sim radius."
+  "creature": {
+    "face": "none",
+    "aimBone": "turret",
+    "turn": 6,
+    "lean": 0,
+    "accelLean": 0,
+    "bob": 0,
+    "roll": 0,
+    "breathe": 0,
+    "flinch": 3,
+    "poses": [
+      {
+        "shape": "Fan",
+        "stage": "windup",
+        "shake": 0.8,
+        "bones": {
+          "barrel": [
+            -6,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "shape": "Fan",
+        "stage": "active",
+        "shake": 1.6,
+        "bones": {
+          "barrel": [
+            -3,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "shape": "Fan",
+        "stage": "recover",
+        "recover": 0.6,
+        "bones": {
+          "barrel": [
+            7,
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "notes": "M6 B3 accepted 2026-11-15 (user: 'Primitives look good for both'): built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/machines-kit.json) after the user's v2 concept; 1184 tris, flat pal_master colours, dome, stepped base, side plates, rear vent, thick barrel, hostile lens. Built at game size: scale = 0.4 / the sim radius. M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../sentry/creature-rig.json); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs)."
 }

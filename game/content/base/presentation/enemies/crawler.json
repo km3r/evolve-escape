@@ -3,5 +3,59 @@
   "model": "res://art/enemies/enm_crawler.glb",
   "scale": 1.0,
   "yOffset": 0,
-  "notes": "M6 B5 r1b (user: 'The crawler looks a little too noisy/jagged, lets revamp that'): rebuilt from primitives by kit.py (art-src/enemy-swarm/crawler-kit.json) after the accepted B0 concept (20261114-181633 seed 6103): bowl body, back sac, small head with hostile eyes, six stubby legs; 296 tris, built at game size (0.8 m footprint = the 0.4 sim radius), so scale 1. Was: the B0 AI model (Pixal3D, 295 tris; review docs/art/reviews/2026-11-14-b0-r1.md)."
+  "creature": {
+    "stepLength": 0.8,
+    "turn": 8,
+    "lean": 4,
+    "accelLean": 3,
+    "stiffness": 12,
+    "damping": 0.6,
+    "bob": 0.008,
+    "roll": 1,
+    "breathe": 0.02,
+    "breatheRate": 0.5,
+    "flinch": 10,
+    "bones": [
+      {
+        "bone": "leg_L0",
+        "swing": 26,
+        "lift": 12
+      },
+      {
+        "bone": "leg_R1",
+        "swing": 26,
+        "lift": 12
+      },
+      {
+        "bone": "leg_L2",
+        "swing": 26,
+        "lift": 12
+      },
+      {
+        "bone": "leg_R0",
+        "swing": 26,
+        "lift": 12,
+        "phase": 0.5
+      },
+      {
+        "bone": "leg_L1",
+        "swing": 26,
+        "lift": 12,
+        "phase": 0.5
+      },
+      {
+        "bone": "leg_R2",
+        "swing": 26,
+        "lift": 12,
+        "phase": 0.5
+      },
+      {
+        "bone": "head",
+        "twist": 3,
+        "idle": 2,
+        "idleRate": 0.6
+      }
+    ]
+  },
+  "notes": "M6 B5 r1b (user: 'The crawler looks a little too noisy/jagged, lets revamp that'): rebuilt from primitives by kit.py (art-src/enemy-swarm/crawler-kit.json) after the accepted B0 concept (20261114-181633 seed 6103): bowl body, back sac, small head with hostile eyes, six stubby legs; 296 tris, built at game size (0.8 m footprint = the 0.4 sim radius), so scale 1. Was: the B0 AI model (Pixal3D, 295 tris; review docs/art/reviews/2026-11-14-b0-r1.md). M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../crawler/creature-rig.json); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs). Enemy movement r2 (user: crawler 'moving too fast ... too busy with a bunch on screen'): half the step rate (step length 0.4 -> 0.8 u), smaller lift, calmer head, slower breathing and turning."
 }

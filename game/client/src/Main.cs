@@ -95,6 +95,11 @@ public partial class Main : Node3D
     private double _accumulator, _elapsed;
     private string? _screenshotPath;
     private double _screenshotAt = 1.5;
+    // Art review: --screenshot-series "2,2.2,2.4" saves <path>_00.png, _01.png, ... at those times (one run, many frames).
+    private double[] _screenshotSeries = [];
+    private int _seriesIndex;
+    private bool _motionDemo;
+    private bool _enemyDemo;
     /// <summary>Agents: --drop-slot &lt;n&gt; &lt;seconds&gt; unplugs player n's device at that time (fake pads never unplug).</summary>
     private int _dropSlot = -1;
     private double _dropAt;
@@ -123,6 +128,10 @@ public partial class Main : Node3D
         string? replayPath = Arg(args, "--replay");
         _screenshotPath = Arg(args, "--screenshot");
         if (Arg(args, "--screenshot-at") is string at) _screenshotAt = double.Parse(at, CultureInfo.InvariantCulture);
+        if (Arg(args, "--screenshot-series") is string series)
+            _screenshotSeries = Array.ConvertAll(series.Split(','), v => double.Parse(v, CultureInfo.InvariantCulture));
+        _motionDemo = Array.IndexOf(args, "--motion-demo") >= 0; // art review: every demo player runs MotionDemo's loop
+        _enemyDemo = Array.IndexOf(args, "--enemy-demo") >= 0; // art review: P1 walks a slow circle; enemies come from --console spawn
         int dropI = Array.IndexOf(args, "--drop-slot");
         if (dropI >= 0 && dropI + 2 < args.Length)
         {
@@ -132,6 +141,10 @@ public partial class Main : Node3D
 
         _view = new WorldView(this, _content);
         Ui.Portraits.Init(this, _view.Presentation); // live 3D models in character select and the Lab (Q-123)
+        if (Array.IndexOf(args, "--no-gait") >= 0) _view.GaitEnabled = false; // art review: the old motion, for before/after
+        if (Array.IndexOf(args, "--no-creature") >= 0) _view.CreatureMotion = false; // art review: rigid enemies, for before/after
+        if (Array.IndexOf(args, "--camera-enemy") >= 0) _view.CameraFollowEnemy = true; // art review: the camera follows the first enemy
+        if (Arg(args, "--camera-pitch") is string cpitch) _view.CameraPitchOverride = float.Parse(cpitch, CultureInfo.InvariantCulture); // art review: side views
         if (Arg(args, "--camera-size") is string cs) _view.CameraSizeOverride = float.Parse(cs, CultureInfo.InvariantCulture); // art review shots
         if (Array.IndexOf(args, "--vfx-lineup") >= 0) // art review (M6 B5): "elements" (default) or "reactions"
         {
@@ -594,6 +607,8 @@ public partial class Main : Node3D
             setup = setup with { Arena = _arenaId ?? "arena/cellblock-a", Enemies = [], Wave = _waveId ?? "wave/cellblock-survive" };
         else if (_arenaId != null)
             setup = setup with { Arena = _arenaId };
+        if (mode == Mode.Demo && (_motionDemo || _enemyDemo) && _waveId == null) setup = setup with { Enemies = [] }; // motion review: no crowd in the way
+        if (mode == Mode.Demo && _motionDemo) _view.ReviewOut = p => _session != null && MotionDemo.IsOut(_session.World.Tick, p);
         _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
         _panels.Objectives.Reset(); // a new run's HUD starts clean (no banner or results from the last one)
         if (mode == Mode.Demo) _session.Console("god on"); // scripted demo for screenshots: P1 must not die
@@ -893,7 +908,9 @@ public partial class Main : Node3D
     {
         if (_session != null)
         {
-            if (_mode == Mode.Demo) SkeletonInput.Fill(_session.World.Tick, _commands);
+            if (_mode == Mode.Demo && _motionDemo) MotionDemo.Fill(_session.World.Tick, _commands);
+            else if (_mode == Mode.Demo && _enemyDemo) MotionDemo.FillCircle(_session.World.Tick, _commands);
+            else if (_mode == Mode.Demo) SkeletonInput.Fill(_session.World.Tick, _commands);
             else _input.Gather(_commands);
             try
             {
@@ -996,6 +1013,21 @@ public partial class Main : Node3D
 
     private void MaybeScreenshot()
     {
+        if (_screenshotPath != null && _seriesIndex < _screenshotSeries.Length)
+        {
+            if (_elapsed < _screenshotSeries[_seriesIndex]) return;
+            string framePath = $"{System.IO.Path.ChangeExtension(_screenshotPath, null)}_{_seriesIndex:00}.png";
+            Error frameErr = GetViewport().GetTexture().GetImage().SavePng(framePath);
+            GD.Print($"screenshot {(frameErr == Error.Ok ? "saved" : "FAILED " + frameErr)}: {framePath} at {_elapsed:0.000} tick {_session?.World.Tick}");
+            for (int p = 0; p < SimConstants.MaxPlayers; p++) // review sheets crop each player from these
+                if (_view.PlayerScreen(p) is Vector2 at) GD.Print(FormattableString.Invariant($"frame {_seriesIndex} player {p} screen {at.X:0} {at.Y:0}"));
+            if (_session != null && _session.World.Enemies.Length > 0) // enemy review (--enemy-demo) crops the first enemy
+                GD.Print(FormattableString.Invariant($"frame {_seriesIndex} enemy screen {_view.WorldScreen(_session.World.Enemies[0].X, _session.World.Enemies[0].Y).X:0} {_view.WorldScreen(_session.World.Enemies[0].X, _session.World.Enemies[0].Y).Y:0}"));
+            if (++_seriesIndex < _screenshotSeries.Length) return;
+            _screenshotPath = null;
+            if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--quit") >= 0) { _stopped = true; GetTree().Quit(0); }
+            return;
+        }
         if (_screenshotPath == null || _elapsed < _screenshotAt) return;
         Error err = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
         GD.Print($"screenshot {(err == Error.Ok ? "saved" : "FAILED " + err)}: {_screenshotPath}");
