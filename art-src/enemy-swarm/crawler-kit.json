@@ -1,0 +1,177 @@
+{
+  "_doc": "M6 B5 r1b (user: 'The crawler looks a little too noisy/jagged, lets revamp that'): the Crawler rebuilt from primitives by tools/assetgen/blender/kit.py after its accepted B0 concept (c20261114-181633 seed 6103): one round bowl body, a swollen sac on the back, a small blunt head with two hostile eyes, six short thick legs. Blender frame: z up, front -Y, metres at game size (0.8 m footprint = the sim's 0.4 radius). Swarm budget 300 tris: 5-sided legs, box eyes.",
+  "_prefix": "enm",
+  "crawler": {
+    "parts": [
+      {
+        "shape": "dome",
+        "radius": 0.3,
+        "squash": 0.8,
+        "cut": 0.25,
+        "segments": 10,
+        "at": [
+          0,
+          0.04,
+          0.2
+        ],
+        "colour": "mutant"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.135,
+        "squash": 0.8,
+        "cut": 0.3,
+        "segments": 8,
+        "at": [
+          0,
+          0.07,
+          0.41
+        ],
+        "colour": "mutant-pale"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.115,
+        "squash": 0.78,
+        "cut": 0.5,
+        "segments": 8,
+        "at": [
+          0,
+          -0.29,
+          0.2
+        ],
+        "colour": "mutant"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.05,
+          0.03,
+          0.05
+        ],
+        "at": [
+          -0.048,
+          -0.392,
+          0.225
+        ],
+        "colour": "hostile"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.05,
+          0.03,
+          0.05
+        ],
+        "at": [
+          0.048,
+          -0.392,
+          0.225
+        ],
+        "colour": "hostile"
+      },
+      {
+        "shape": "cylinder",
+        "radius": 0.066,
+        "length": 0.24,
+        "segments": 5,
+        "rotate": [
+          -20,
+          30,
+          0
+        ],
+        "at": [
+          -0.31,
+          -0.16,
+          0.1
+        ],
+        "colour": "mutant-dark"
+      },
+      {
+        "shape": "cylinder",
+        "radius": 0.066,
+        "length": 0.24,
+        "segments": 5,
+        "rotate": [
+          0,
+          30,
+          0
+        ],
+        "at": [
+          -0.31,
+          0.03,
+          0.1
+        ],
+        "colour": "mutant-dark"
+      },
+      {
+        "shape": "cylinder",
+        "radius": 0.066,
+        "length": 0.24,
+        "segments": 5,
+        "rotate": [
+          20,
+          30,
+          0
+        ],
+        "at": [
+          -0.31,
+          0.21,
+          0.1
+        ],
+        "colour": "mutant-dark"
+      },
+      {
+        "shape": "cylinder",
+        "radius": 0.066,
+        "length": 0.24,
+        "segments": 5,
+        "rotate": [
+          -20,
+          -30,
+          0
+        ],
+        "at": [
+          0.31,
+          -0.16,
+          0.1
+        ],
+        "colour": "mutant-dark"
+      },
+      {
+        "shape": "cylinder",
+        "radius": 0.066,
+        "length": 0.24,
+        "segments": 5,
+        "rotate": [
+          0,
+          -30,
+          0
+        ],
+        "at": [
+          0.31,
+          0.03,
+          0.1
+        ],
+        "colour": "mutant-dark"
+      },
+      {
+        "shape": "cylinder",
+        "radius": 0.066,
+        "length": 0.24,
+        "segments": 5,
+        "rotate": [
+          20,
+          -30,
+          0
+        ],
+        "at": [
+          0.31,
+          0.21,
+          0.1
+        ],
+        "colour": "mutant-dark"
+      }
+    ]
+  }
+}
