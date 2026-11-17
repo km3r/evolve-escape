@@ -252,6 +252,9 @@ public sealed class PauseMenu
         _countBy = -1;
     }
 
+    /// <summary>Auto-pause while the card is up: a running hold or countdown cancels (G06); the card stays.</summary>
+    public void CancelCountdown() => CancelHold();
+
     private void CancelHold()
     {
         _holdBy = null;

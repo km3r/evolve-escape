@@ -86,6 +86,14 @@ public partial class Main : Node3D
     private bool _runRecorded;
     /// <summary>The run was abandoned from the pause menu: the sim stays held behind the results (pause-menu §7).</summary>
     private bool _abandoned;
+    /// <summary>Auto-pause (pause-menu §5): a frame longer than this pauses (Deck suspend, a debugger, an OS hitch).</summary>
+    private const double LongFrameSeconds = 0.5; // TBD (tech-architect): move to presentation data with the other client tunables
+    /// <summary>The long-frame check arms only after this many steady frames in a run, so a load or RESTART never trips it (G05).</summary>
+    private const int SteadyFramesToArm = 30;
+    private int _steadyFrames;
+    /// <summary>Agents: --fake-hitch &lt;s&gt; makes one frame at that time 2 s long; --fake-focus-out &lt;s&gt; sends a focus loss then.</summary>
+    private double _fakeHitchAt = -1, _fakeFocusOutAt = -1;
+    private string _autoPause = ""; // a reason waiting for the next frame (focus loss arrives as a notification)
     /// <summary>Agents: --pause-at &lt;seconds&gt;[:&lt;player&gt;[:abandon|restart]] opens the pause menu then, as that player (default 1), optionally on a confirm card.</summary>
     private double _pauseAt = -1;
     private int _pauseAtSlot;
@@ -142,6 +150,8 @@ public partial class Main : Node3D
             _screenshotSeries = Array.ConvertAll(series.Split(','), v => double.Parse(v, CultureInfo.InvariantCulture));
         _motionDemo = Array.IndexOf(args, "--motion-demo") >= 0; // art review: every demo player runs MotionDemo's loop
         _enemyDemo = Array.IndexOf(args, "--enemy-demo") >= 0; // art review: P1 walks a slow circle; enemies come from --console spawn
+        if (Arg(args, "--fake-hitch") is string fh) _fakeHitchAt = double.Parse(fh, CultureInfo.InvariantCulture);
+        if (Arg(args, "--fake-focus-out") is string ff) _fakeFocusOutAt = double.Parse(ff, CultureInfo.InvariantCulture);
         if (Arg(args, "--pause-at") is string pa)
         {
             string[] parts = pa.Split(':');
@@ -324,6 +334,19 @@ public partial class Main : Node3D
             bool canPause = !_results.Visible && !RunOver(out _);
             bool inWave = pw.Run is not RunView rv || rv.Phase == RunPhase.Wave;
             bool before = _pause.Holding;
+            // Auto-pause (§5): focus loss (setting) and long frames (always). A long frame's time is dropped: the sim
+            // doesn't step this frame, and the accumulator starts again from 0.
+            if (_fakeHitchAt >= 0 && _elapsed >= _fakeHitchAt) { delta = 2.0; _fakeHitchAt = -1; GD.Print($"fake hitch: a 2 s frame at tick {pw.Tick}"); }
+            if (_fakeFocusOutAt >= 0 && _elapsed >= _fakeFocusOutAt) { _fakeFocusOutAt = -1; _Notification((int)NotificationApplicationFocusOut); }
+            bool longFrame = delta > LongFrameSeconds && _steadyFrames >= SteadyFramesToArm;
+            _steadyFrames = delta > LongFrameSeconds ? 0 : _steadyFrames + 1;
+            if (longFrame) { _autoPause = "resumed from sleep"; _accumulator = 0; }
+            if (_autoPause.Length > 0)
+            {
+                if (canPause && !_pause.Holding && !held && !_input.Router.Paused) _pause.OpenBy(-1, null, _autoPause);
+                else _pause.CancelCountdown(); // a hold or countdown on the confirm card cancels (G06)
+                _autoPause = "";
+            }
             if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.ProbeShow(pw, Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1), abandon: _pauseAtCard == "abandon", restart: _pauseAtCard == "restart"); _pauseAt = -1; if (_pauseAtCard is "help" or "settings") _pause.ProbeSub(_pauseAtCard == "settings"); if (_pauseAtCard is "builds" or "wave") _pause.ProbeItem(_pauseAtCard); if (_pauseAtCard is "abandon-now" or "restart-now") { AbandonRun(_pauseAtCard == "restart-now"); return; } } // "-now": confirmed at once (agents, with --profile <scratch>)
             pausing = _pause.Update(delta, _input.Router, _input.KeyboardSuppressed, canPause, inWave, pw, held || _input.Router.Paused);
             if (pausing != before) GD.Print(pausing ? $"pause: game held at tick {pw.Tick}" : $"pause: resumed at tick {pw.Tick}");
@@ -647,6 +670,8 @@ public partial class Main : Node3D
 
     private void StartRun(int players, Mode mode)
     {
+        _steadyFrames = 0;
+        _autoPause = "";
         _runRecorded = false;
         _abandoned = false;
         _results.Abandoned = false;
@@ -1168,6 +1193,7 @@ public partial class Main : Node3D
     /// </summary>
     public override void _Notification(int what)
     {
+        if (what == NotificationApplicationFocusOut && _settings.On(GS.PauseOnFocusLoss)) _autoPause = "window lost focus"; // also the Steam overlay today
         if (what != NotificationWMCloseRequest) return;
         if (_mode == Mode.Playing && _session?.World is World ew && ew.Run != null && !_runRecorded)
         {

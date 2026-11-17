@@ -19,7 +19,7 @@ Order = dependency order. Each issue is a thin vertical slice that ships somethi
 | 4 | Restart run | AFK | 3 | Done 2026-11-17 |
 | 5 | HELP and SETTINGS from pause | AFK | 2 | Done 2026-11-17 (the focus-loss setting row moved to Issue 7) |
 | 6 | BUILDS and WAVE pages | AFK | 2 | Done 2026-11-17 |
-| 7 | Auto-pause: focus loss, Steam overlay, Deck suspend | AFK | 2 | Not started |
+| 7 | Auto-pause: focus loss, Steam overlay, Deck suspend | AFK | 2 | Done 2026-11-17 (Steam overlay = focus loss until Steamworks; thresholds are client consts, TBD data) |
 | 8 | Pause playtest check | HITL | 1–7 | Not started |
 
 Issues 2's sim/timer/presentation freeze doesn't depend on the open questions, so it can start before Issue 1 closes. 3, 5, 6 and 7 can run in parallel after 2 (5 and 6 both touch the pause overlay's page switch: land one first or agree the page interface).
