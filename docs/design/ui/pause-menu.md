@@ -1,6 +1,6 @@
 # Mechanic: In-run pause menu
 
-Status: Proposed · Owner: ui-ux-designer · Last updated: 2026-11-16
+Status: Approved (user, 2026-11-16) · Owner: ui-ux-designer · Last updated: 2026-11-16
 
 Source: 2026-11-16 M4 playtest, finding F10 (user: "We need a pause menu"). Fills the TBDs in `ui-ux.md` §3 (Start = pause), §4 (Pause › Builds), §6.11 (Pause › Controllers), §8 (Pause › Controls), §11.5 (Pause › Wave), §18.1 ("Quit to menu once pause exists") and `content/meta/meta-unlocks.md` §1.4 (abandoned run). Kept in its own file so it doesn't collide with other open `ui-ux.md` work; it moves into `ui-ux.md` (or stays here as the screen file, `ui/README.md`) once Approved.
 

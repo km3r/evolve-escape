@@ -1,6 +1,6 @@
 # In-run pause menu: issues
 
-Spec: `docs/design/ui/pause-menu.md` (Proposed) · Source: 2026-11-16 M4 playtest, F10 · Created: 2026-11-16
+Spec: `docs/design/ui/pause-menu.md` (Approved by the user 2026-11-16) · Source: 2026-11-16 M4 playtest, F10 · Created: 2026-11-16
 
 Order = dependency order. Each issue is a thin vertical slice that ships something playable on its own. Q-130 to Q-133 were decided by the user on 2026-11-16 (all as recommended), so Issues 2–7 are settled.
 
@@ -13,7 +13,7 @@ Order = dependency order. Each issue is a thin vertical slice that ships somethi
 
 | # | Title | Type | Blocked by | Status |
 |---|---|---|---|---|
-| 1 | Pause spec approval + QA plan | HITL | — | Not started |
+| 1 | Pause spec approval + QA plan | HITL | — | In progress (spec approved; QA plan to do) |
 | 2 | Start pauses and resumes the run | AFK | — | Not started |
 | 3 | Abandon run → profile → results | AFK | 2 | Not started |
 | 4 | Restart run | AFK | 3 | Not started |
