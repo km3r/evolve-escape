@@ -89,6 +89,7 @@ public class StateCoverageTests
         "_out",
         "_ownedItems",
         "_pendingHazards",
+        "_hazardZones",
         "_phase",
         "_picks",
         "_pickups",

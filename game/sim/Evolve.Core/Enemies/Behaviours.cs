@@ -136,6 +136,10 @@ public interface IEnemyContext
     /// <paramref name="liveTicks"/> that hurts players (zone damage: dash i-frames don't help).</summary>
     void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick);
 
+    /// <summary>Ends this enemy's live-floor bands now: warnings not yet live are cancelled (their telegraphs go), live
+    /// zones go. Nothing happens if it has none.</summary>
+    void EndHazardStripes();
+
     /// <summary>A point inside the arena at least <paramref name="minPlayerDistance"/> from every player.</summary>
     (float X, float Y) FreePoint(float minPlayerDistance);
 }
@@ -161,6 +165,10 @@ public interface IEnemyBehaviour
 
     /// <summary>The enemy has just been killed (by players or itself); last chance for death effects.</summary>
     void OnKilled(object parameters, ref BehaviourState state, IEnemyContext context);
+
+    /// <summary>A boss phase has just started (<see cref="IEnemyContext.BossPhase"/> is the new one), after its attacks were
+    /// interrupted and before its breather. Behaviours don't tick during the breather, so phase-bound clean-up goes here.</summary>
+    void OnBossPhase(object parameters, ref BehaviourState state, IEnemyContext context);
 }
 
 public abstract class EnemyBehaviour<TParams> : IEnemyBehaviour where TParams : class
@@ -172,7 +180,9 @@ public abstract class EnemyBehaviour<TParams> : IEnemyBehaviour where TParams : 
     IEnumerable<int> IEnemyBehaviour.RecoveryTicks(object parameters) => RecoveryTicks((TParams)parameters);
     void IEnemyBehaviour.Tick(object parameters, ref BehaviourState state, IEnemyContext context) => Tick((TParams)parameters, ref state, context);
     void IEnemyBehaviour.OnKilled(object parameters, ref BehaviourState state, IEnemyContext context) => OnKilled((TParams)parameters, ref state, context);
+    void IEnemyBehaviour.OnBossPhase(object parameters, ref BehaviourState state, IEnemyContext context) => OnBossPhase((TParams)parameters, ref state, context);
     protected virtual void OnKilled(TParams parameters, ref BehaviourState state, IEnemyContext context) { }
+    protected virtual void OnBossPhase(TParams parameters, ref BehaviourState state, IEnemyContext context) { }
     protected virtual void Validate(TParams parameters, ParamValidation validation) { }
     protected virtual IEnumerable<int> WindupTicks(TParams parameters) => [];
     protected virtual IEnumerable<int> RecoveryTicks(TParams parameters) => [];

@@ -322,6 +322,41 @@ public class LockdownAiAttackTests
     }
 
     [Fact]
+    public void ALiveFloor_StillRunningWhenMeltdownStarts_EndsAtOnce()
+    {
+        (World w, int core) = ToPhase(2);
+        static bool LiveFloor(World w) => w.Zones.ToArray().Any(z => z.Hostile && z.HurtsEnemies);
+        bool crossed = false;
+        for (int cycle = 0; cycle < 6 && !crossed; cycle++)
+        {
+            // Open a window, then wait inside it for a live floor (its warning or the live bands) and cross into Meltdown.
+            for (int t = 0; t < Seconds(12) && !w.Enemies.ToArray().Any(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal"); t++) w.Step(Idle);
+            w.KillEnemy(w.Enemies.ToArray().First(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal").Id, 0);
+            w.Step(Idle);
+            w.Step(Idle);
+            for (int t = 0; t < Seconds(10) && !w.Enemies.ToArray().First(e => e.Id == core).Shelled; t++)
+            {
+                w.Step(Idle);
+                if (!LiveFloor(w)) continue;
+                w.DamageEnemyForTest(core, 1e6f); // 10%: Meltdown
+                crossed = true;
+                break;
+            }
+        }
+        Assert.True(crossed, "a live floor ran during a window");
+        w.Step(Idle);
+        w.Step(Idle);
+        Assert.Equal(3, w.BossBar!.Value.Phase);
+        Assert.False(LiveFloor(w), "Meltdown has no live floor: the one still running ends");
+        Assert.DoesNotContain(w.Telegraphs.ToArray(), t => t.EnemyId == core); // nor any band still in its warning
+        for (int t = 0; t < Seconds(8); t++)
+        {
+            w.Step(Idle);
+            Assert.False(LiveFloor(w), $"no live floor in Meltdown (tick {t})");
+        }
+    }
+
+    [Fact]
     public void Meltdown_ShutsTheShellForTheBreather_ThenStaysOpen_WithNoClosingWarning()
     {
         (World w, int core) = ToPhase(3);

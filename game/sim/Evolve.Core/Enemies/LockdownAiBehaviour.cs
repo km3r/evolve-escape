@@ -143,6 +143,13 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
         }
     }
 
+    /// <summary>A phase with no live floor (Meltdown) ends the one still running, warning or live, instead of letting it
+    /// carry on into that phase (user 2026-11-17: "the area effect that lingered").</summary>
+    protected override void OnBossPhase(LockdownAiAttackParams p, ref BehaviourState s, IEnemyContext ctx)
+    {
+        if (ctx.BossPhase > p.LiveFloorUntilPhase) ctx.EndHazardStripes();
+    }
+
     private static void Done(LockdownAiAttackParams p, ref BehaviourState s)
     {
         s.Phase = Idle;
