@@ -19,7 +19,7 @@ namespace Evolve.Client.Ui;
 public sealed partial class BreakScreen
 {
     private enum Modal { None, Detail, Sheet, Replace, Craft }
-    private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready, TradeTo, TradeAmount, TradeSend, TradeIn, TradeOut }
+    private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready, TradeTo, TradeAmount, TradeSend, TradeIn, TradeOut, ChargeBuy }
     private readonly record struct Item(Kind Kind, int Index, int Row, int Col, Rect2 Rect);
     private enum CraftKind { Combine, Fuse, Blocked, Hint, Feed }
     /// <summary>A LOADOUT craft row. <paramref name="Short"/>: shorter forms, longest first, for a row too narrow for
@@ -43,6 +43,8 @@ public sealed partial class BreakScreen
         public bool ShopFuse;
         /// <summary>The header READY chip has focus (§19.4: ready from any section; ↑ from the top row, ↓ back).</summary>
         public bool Chip;
+        /// <summary>The request banner has focus (ui-ux §22.5: ↑ from the top row; ↑ again = the ready chip).</summary>
+        public bool Banner;
         public string Toast = "";
         public double ToastUntil;
         public readonly Queue<string> Script = new();
@@ -297,6 +299,18 @@ public sealed partial class BreakScreen
         if (e.Pressed(Btn.View)) Open(s, Modal.Sheet, default);
 
         List<Item> items = Items(w, p, s.Section, LayoutFor(w, p));
+        if (s.Banner)
+        {
+            if (RequestFor(w, p) is not Request rq) s.Banner = false;
+            else
+            {
+                if (e.Pressed(Btn.A)) Send(p, rq.Accept);
+                else if (e.Pressed(Btn.X)) Send(p, rq.Decline);
+                else if (e.StepY < 0) { s.Banner = false; s.Chip = true; }
+                else if (e.StepY > 0 || e.Pressed(Btn.B)) s.Banner = false;
+                return;
+            }
+        }
         if (s.Chip)
         {
             // The READY chip: A readies from any section (user 2026-11-13); ↓ goes back to the section's focus.
@@ -314,7 +328,12 @@ public sealed partial class BreakScreen
         Item cur = Focused(s, items);
         int dx = e.StepX, dy = e.StepY;
         if (dx != 0 && cur.Kind is Kind.TradeTo or Kind.TradeAmount) { TradeAdjust(w, p, s, cur.Kind, dx); dx = 0; } // ←→ change the value
-        if (dy < 0 && cur.Kind != Kind.Ready && !items.Exists(i => i.Row < cur.Row)) { s.Chip = true; return; } // ↑ from the top row
+        if (dy < 0 && cur.Kind != Kind.Ready && !items.Exists(i => i.Row < cur.Row)) // ↑ from the top row: the request banner, else the ready chip
+        {
+            if (RequestFor(w, p) != null) s.Banner = true;
+            else s.Chip = true;
+            return;
+        }
         if (dx != 0 || dy != 0) cur = Move(items, cur, dx, dy);
         s.Focus[s.Section] = (cur.Row, cur.Col);
 
@@ -329,6 +348,8 @@ public sealed partial class BreakScreen
             if (w.IsReady(p)) Send(p, new BreakCommand(p, Ready, Index: 0));
         }
         else if (cur.Kind == Kind.ShopCard && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/lock", Index: cur.Index));
+        else if (cur.Kind == Kind.ChargeBuy && e.Pressed(Btn.X) && w.PendingChargeBuy is ChargePurchase mine && mine.Initiator == p)
+            Send(p, new BreakCommand(p, "action/charge-cancel"));
         else if (cur.Kind == Kind.TradeIn && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/trade-answer", "decline", cur.Index));
         else if (cur.Kind == Kind.TradeOut && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/trade-cancel", Index: cur.Index));
         else if (cur.Kind == Kind.TradeAmount && e.Pressed(Btn.X)) s.GiftAmount = s.GiftAmount >= w.Currency(p) ? w.Content.Shop.Exchange.MinAmount : w.Currency(p); // all ↔ minimum
@@ -369,6 +390,13 @@ public sealed partial class BreakScreen
                     Toast(p, "Gift sent · waiting for an answer");
                 break;
             case Kind.TradeIn: Send(p, new BreakCommand(p, "action/trade-answer", "accept", cur.Index)); break;
+            case Kind.ChargeBuy:
+                if (w.PendingChargeBuy is ChargePurchase pending)
+                {
+                    if (pending.Initiator != p && pending.Shares[p] >= 0 && (pending.ConfirmedMask & (1 << p)) == 0) Send(p, new BreakCommand(p, "action/charge-answer", "accept"));
+                }
+                else if (Send(p, new BreakCommand(p, "action/charge-buy")).Ok && w.Setup.PlayerCount > 1) Toast(p, "Asked the team · waiting");
+                break;
             case Kind.ShopCard when w.ShopFusePartner(p, cur.Index) is int held && held >= 0:
                 (s.CraftA, s.CraftB, s.CraftFuse, s.ShopFuse) = (cur.Index, held, true, true); // Q-109 fuse-in: preview, hold A
                 Open(s, Modal.Craft, cur);
@@ -533,7 +561,7 @@ public sealed partial class BreakScreen
     private Lay LayoutFor(World w, int p)
     {
         int n = w.Setup.PlayerCount;
-        bool nudge = NudgeFor(w, p) != null;
+        bool nudge = NudgeFor(w, p) != null || RequestFor(w, p) != null;
         var l = new Lay { N = n, Nudge = nudge };
         if (n == 1)
         {
@@ -621,6 +649,8 @@ public sealed partial class BreakScreen
                 for (int i = 0; i < offers.Length; i++)
                     if (offers[i] != null) items.Add(new Item(Kind.ShopCard, i, 0, i, new Rect2(x0 + i * (l.Card.X + l.CardGap), l.BodyY, l.Card)));
                 items.Add(new Item(Kind.ShopReroll, 0, 1, 0, new Rect2(x0, l.RowY, l.RerollW, l.RowH)));
+                if (w.ChargeOfferNow.Offered) // M5 Issue 3 (ui-ux §22.2): the team revive charge, right of Reroll
+                    items.Add(new Item(Kind.ChargeBuy, 0, 1, 1, new Rect2(x0 + l.RerollW + 10, l.RowY, l.N >= 3 ? 250 : 262, l.RowH)));
                 if (l.ShopTiles || l.BuildStrip)
                     for (int i = 0; i < w.WeaponCount(p); i++)
                         items.Add(new Item(Kind.Tile, i, 2, i, TileRect(l, i)));
@@ -884,7 +914,8 @@ public sealed partial class BreakScreen
             DrawModal(t, w, p, l, s, kb);
             return;
         }
-        if (nudge is float left && l.NudgeH > 0) NudgeBanner(t, l, pc, left, w);
+        if (l.NudgeH > 0 && RequestFor(w, p) is Request req) RequestBanner(t, l, pc, req, s.Banner && s.Modal == Modal.None, w);
+        else if (nudge is float left && l.NudgeH > 0) NudgeBanner(t, l, pc, left, w);
         Tabs(t, w, p, l, s.Section, pc);
         List<Item> items = Items(w, p, s.Section, l);
         Item? cur = items.Count > 0 && !s.Chip ? Focused(s, items) : null; // the READY chip holds the focus
@@ -1185,14 +1216,17 @@ public sealed partial class BreakScreen
         Item reroll = items.First(x => x.Kind == Kind.ShopReroll);
         string? why = w.WhyCannotRerollShop(p);
         RerollButton(t, l, reroll.Rect, w.ShopRerollCost(p), why, cur is Item cr && cr.Kind == Kind.ShopReroll, dim, p);
+        bool charge = false;
+        foreach (Item ch in items)
+            if (ch.Kind == Kind.ChargeBuy) { ChargeButton(t, w, p, l, ch.Rect, cur is Item cc && cc.Kind == Kind.ChargeBuy, dim); charge = true; }
         if (l.ShopTiles || l.BuildStrip)
             for (int i = 0; i < w.SlotsShown(p); i++)
                 WeaponTile(t, w, p, TileRect(l, i), i, cur is Item ct && ct.Kind == Kind.Tile && ct.Index == i, dim, OutlineFor(w, p, cur), l);
         // Summary for the focused card.
         if (cur is Item ci && ci.Kind == Kind.ShopCard && offers[ci.Index] is ShopOffer fo)
         {
-            float y = l.N >= 3 ? l.RowY : l.SummaryY;
-            Summary(t, l, ShopSummary(w, p, fo, ci.Index), dim, y);
+            float y = l.N >= 3 ? l.RowY + (charge ? l.RowH + 4 : 0) : l.SummaryY;
+            Summary(t, l, ShopSummary(w, p, fo, ci.Index), dim, y, beside: !charge);
         }
         else if (cur is Item ct2 && ct2.Kind == Kind.Tile)
             Summary(t, l, [$"{TileName(w, p, ct2.Index)} · hold {(Ui.IsKeyboard(DeviceOf(p)) ? "L" : "X")} sells for {w.SellValue(p, ct2.Index)}"], dim, l.N >= 3 ? l.RowY : l.SummaryY);
@@ -1846,6 +1880,11 @@ public sealed partial class BreakScreen
                         case Kind.ShopCard: items.Add(("A", "Buy")); items.Add(("X", "Lock")); items.Add(("Y", "Details")); break;
                         case Kind.Tile: items.Add(("hold X", "Sell")); items.Add(("Y", "Details")); break;
                         case Kind.Craft: items.Add(("A", "Preview")); break;
+                        case Kind.ChargeBuy: items.Add(w.PendingChargeBuy is ChargePurchase cp && cp.Initiator == p ? ("X", "Cancel") : ("A", "Buy")); break;
+                        case Kind.TradeIn: items.Add(("A", "Take")); items.Add(("X", "No")); break;
+                        case Kind.TradeOut: items.Add(("X", "Cancel")); break;
+                        case Kind.TradeTo: case Kind.TradeAmount: items.Add(("←→", "Change")); break;
+                        case Kind.TradeSend: items.Add(("A", "Send")); break;
                         case Kind.Ready: items.Add(w.IsReady(p) ? ("B", "Not ready") : ("A", "Ready")); items.Add(("Y", "Build")); break;
                     }
                 if (!small) items.Add(("View", "Build"));

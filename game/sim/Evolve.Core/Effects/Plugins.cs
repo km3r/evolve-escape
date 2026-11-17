@@ -317,6 +317,9 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBreakAction(new Runs.GiftAction());
         registry.AddBreakAction(new Runs.TradeAnswerAction());
         registry.AddBreakAction(new Runs.TradeCancelAction());
+        registry.AddBreakAction(new Runs.ChargeBuyAction());
+        registry.AddBreakAction(new Runs.ChargeAnswerAction());
+        registry.AddBreakAction(new Runs.ChargeCancelAction());
         registry.AddBreakAction(new Runs.CombineAction());
         registry.AddBreakAction(new Runs.FuseAction());
         registry.AddDelivery(new Weapons.ProjectileDelivery());

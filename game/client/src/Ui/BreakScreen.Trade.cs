@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Evolve.Core.Runs;
 using Evolve.Core.Simulation;
 using Godot;
 
@@ -109,6 +110,65 @@ public sealed partial class BreakScreen
         c.DrawRect(new Rect2(r.Position.X + 4, r.End.Y - 5, (r.Size.X - 8) * left, 4), Ui.Txt2);
     }
 
+    /// <summary>A request waiting on this player (ui-ux §22.5): a charge purchase first, else the oldest gift.</summary>
+    private readonly record struct Request(string Text, BreakCommand Accept, BreakCommand Decline, int ExpiresAt, float TotalTicks);
+
+    private static Request? RequestFor(World w, int p)
+    {
+        var inv = CultureInfo.InvariantCulture;
+        if (w.PendingChargeBuy is ChargePurchase b && b.Initiator != p && b.Shares[p] >= 0 && (b.ConfirmedMask & (1 << p)) == 0)
+            return new Request(string.Create(inv, $"✚ P{b.Initiator + 1}: +1 revive charge · you pay {b.Shares[p]} · Ⓐ Yes · Ⓧ No"),
+                new BreakCommand(p, "action/charge-answer", "accept"), new BreakCommand(p, "action/charge-answer", "decline"),
+                b.ExpiresAt, w.Content.Shop.ReviveCharge.ConfirmSeconds * SimConstants.TickRate);
+        int waiting = 0;
+        TradeRequest? first = null;
+        foreach (TradeRequest t in w.Trades)
+            if (t.To == p) { waiting++; first ??= t; }
+        if (first is not TradeRequest g) return null;
+        string more = waiting > 1 ? string.Create(inv, $" · 1 of {waiting}") : "";
+        return new Request(string.Create(inv, $"✉ P{g.From + 1} gifts you {g.Amount - w.TradeTax(g.Amount)} (after tax) · Ⓐ Take · Ⓧ No{more}"),
+            new BreakCommand(p, "action/trade-answer", "accept", g.Id), new BreakCommand(p, "action/trade-answer", "decline", g.Id),
+            g.ExpiresAt, w.Content.Shop.Exchange.RequestSeconds * SimConstants.TickRate);
+    }
+
+    private void RequestBanner(Xf t, Lay l, Color pc, Request r, bool focus, World w)
+    {
+        CanvasItem c = t.C;
+        var box = t.R(l.Pad, l.NudgeY, l.Panel.Size.X - 2 * l.Pad, l.NudgeH);
+        Ui.Box(c, box, new Color("#191b22"), focus ? Colors.White : pc, focus ? 3 : 2, 5);
+        Ui.TextMid(c, box.Position + new Vector2(12, 0), box.Size.Y - 4, r.Text, l.N >= 3 ? 22 : 24, Ui.Txt, Ui.Bold, box.Size.X - 24);
+        float left = Math.Clamp((r.ExpiresAt - w.Tick) / MathF.Max(1f, r.TotalTicks), 0f, 1f);
+        c.DrawRect(new Rect2(box.Position + new Vector2(2, box.Size.Y - 6), new Vector2((box.Size.X - 4) * left, 4)), pc);
+    }
+
+    /// <summary>The SHOP's team revive-charge button (ui-ux §22.2, greybox): your share, or the pending answers.</summary>
+    private void ChargeButton(Xf t, World w, int p, Lay l, Rect2 local, bool focus, bool dim)
+    {
+        CanvasItem c = t.C;
+        Rect2 r = t.R(local);
+        ChargeOffer o = w.ChargeOfferNow;
+        var inv = CultureInfo.InvariantCulture;
+        string text;
+        bool off = false;
+        if (w.PendingChargeBuy is ChargePurchase b)
+        {
+            int payers = 0, yes = 0;
+            for (int q = 0; q < SimConstants.MaxPlayers; q++)
+                if (b.Shares[q] >= 0) { payers++; if ((b.ConfirmedMask & (1 << q)) != 0) yes++; }
+            text = string.Create(inv, $"WAITING · {yes}/{payers} said yes");
+        }
+        else
+        {
+            int mine = o.Shares.Length > p && o.Shares[p] >= 0 ? o.Shares[p] : o.Price;
+            text = o.Blocked is string why ? $"✚ {why}"
+                : w.Setup.PlayerCount == 1 ? string.Create(inv, $"✚ +1 SECOND WIND · {o.Price}")
+                : string.Create(inv, $"✚ +1 CHARGE · you pay {mine}");
+            off = o.Blocked != null;
+        }
+        Ui.Box(c, r, new Color("#20262f"), focus ? Colors.White : new Color("#3a4250"), focus ? 3 : 1, 6);
+        Ui.TextMid(c, r.Position + new Vector2(10, 0), r.Size.Y, text, l.N >= 3 ? 20 : 22, off || dim ? Ui.Txt2 : Ui.Txt, Ui.Bold, r.Size.X - 16);
+    }
+
     /// <summary>Outcome toasts in both panels (ui-ux §22.3 "Outcomes"), from this tick's trade events.</summary>
     private void TradeToasts(World w)
     {
@@ -125,6 +185,19 @@ public sealed partial class BreakScreen
                 case TradeEvent.Expired: Toast(from, "No answer · nothing sent"); break;
                 case TradeEvent.Cancelled: if (to >= 0) Toast(to, string.Create(inv, $"P{from + 1} cancelled the gift")); break;
             }
+        }
+        foreach (SimEvent e in w.Events)
+        {
+            if (e.Type != SimEventType.ChargeBuy) continue;
+            string? text = (TradeEvent)e.Flags switch
+            {
+                TradeEvent.Accepted => string.Create(CultureInfo.InvariantCulture, $"✚ revive charge bought · ✚ ×{w.ReviveCharges}"),
+                TradeEvent.Declined => string.Create(CultureInfo.InvariantCulture, $"P{e.EntityId + 1} said no · nothing paid"),
+                TradeEvent.Cancelled or TradeEvent.Expired => "revive charge cancelled · nothing paid",
+                _ => null,
+            };
+            if (text == null) continue;
+            for (int q = 0; q < SimConstants.MaxPlayers; q++) if (w.IsActive(q)) Toast(q, text);
         }
     }
 }

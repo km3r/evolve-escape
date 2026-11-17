@@ -40,6 +40,8 @@ public enum SimEventType : byte
     AimState,
     /// <summary>An Exchange request changed (M5 Issue 6). Owner = sender, EntityId = request id, Amount = what arrived (accepted) or was offered (sent), Weapon = receiver, Flags = (int)<see cref="TradeEvent"/>.</summary>
     Trade,
+    /// <summary>A team revive-charge purchase changed (M5 Issue 3). Owner = initiator, EntityId = who declined/cancelled (-1), Amount = price, Flags = (int)<see cref="TradeEvent"/> (Accepted = bought).</summary>
+    ChargeBuy,
 }
 
 /// <summary><see cref="SimEvent.Flags"/> bits (C10, combat-and-controls.md "Fallback read, second pass").</summary>

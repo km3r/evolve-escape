@@ -150,6 +150,33 @@ public sealed class TradeCancelAction : IBreakAction
     public ActionResult Run(World world, in BreakCommand c) => world.CancelTrade(c.Slot, c.Index);
 }
 
+/// <summary><c>action/charge-buy</c> (M5 Issue 3): start a team revive-charge purchase (solo: buy it).</summary>
+public sealed class ChargeBuyAction : IBreakAction
+{
+    public string Id => "action/charge-buy";
+    public ActionResult Run(World world, in BreakCommand c) => world.StartChargeBuy(c.Slot);
+}
+
+/// <summary><c>action/charge-answer</c>: <c>Target</c> "accept" or "decline" the pending charge purchase.</summary>
+public sealed class ChargeAnswerAction : IBreakAction
+{
+    public string Id => "action/charge-answer";
+
+    public ActionResult Run(World world, in BreakCommand c) => c.Target switch
+    {
+        "accept" => world.AnswerChargeBuy(c.Slot, true),
+        "decline" => world.AnswerChargeBuy(c.Slot, false),
+        _ => ActionResult.Fail("accept or decline"),
+    };
+}
+
+/// <summary><c>action/charge-cancel</c>: the initiator withdraws the pending charge purchase.</summary>
+public sealed class ChargeCancelAction : IBreakAction
+{
+    public string Id => "action/charge-cancel";
+    public ActionResult Run(World world, in BreakCommand c) => world.WithdrawChargeBuy(c.Slot);
+}
+
 /// <summary><c>action/vote</c>: vote for branch <c>Index</c> of the upcoming choice point (−1 clears the vote, −2 = no vote; M3 Issue 9).</summary>
 public sealed class VoteAction : IBreakAction
 {

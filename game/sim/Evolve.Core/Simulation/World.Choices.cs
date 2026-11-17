@@ -46,10 +46,13 @@ public sealed partial class World
         get
         {
             int n = 0;
-            for (int p = 0; p < SimConstants.MaxPlayers; p++) if (_active[p]) n++;
-            return n; // "continue without Pn" (M5) will subtract departed players here
+            for (int p = 0; p < SimConstants.MaxPlayers; p++) if (InRun(p)) n++;
+            return n;
         }
     }
+
+    /// <summary>An active player who hasn't left the run ("continue without Pn", M5 Issue 8).</summary>
+    private bool InRun(int p) => _active[p];
 
     /// <summary>The branches of a choice slot that may show (story 61), as indexes into <see cref="RunSlot.Branches"/>; the
     /// slot's fallback (index = branch count) fills in when fewer than 2 are valid.</summary>
@@ -141,11 +144,13 @@ public sealed partial class World
     {
         _breakShopRules = null;
         CloseExchange();
-        if (_waveTimedOut) return;
+        CloseChargeShop();
         RunSlot slot = _slots[_waveIndex];
         string? id = slot.IsChoice ? BranchAt(_waveIndex, _chosenBranch[_waveIndex]).Reward : slot.Reward; // Q-103: a boss slot's clear reward
         if (id == null) return;
         CompiledBranchReward r = _content.BranchReward(id);
+        if (_waveTimedOut && !r.Def.KeptOnFail) return; // Q-093: the Exchange opens even after a failed wave
+        _breakSellsCharge = r.Def.SellsReviveCharge;
         r.Logic.Pay(r.Params, new RewardContext(this));
         if (_waveIndex < _outcomes.Length) _outcomes[_waveIndex] = _outcomes[_waveIndex] with { RewardPaid = true };
         _events.Add(new SimEvent(SimEventType.WaveEnd, -1, _waveIndex, 0f, 0f, 2f)); // amount 2 = a branch reward paid (HUD banner)

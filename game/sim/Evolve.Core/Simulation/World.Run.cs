@@ -198,6 +198,7 @@ public sealed partial class World
     private void StartWave(int index)
     {
         CloseExchange(); // the break ends: pending requests end with nothing moved
+        CloseChargeShop();
         _waveIndex = index;
         _wave = _content.Wave(WaveIdAt(index));
         _waveResult = new ObjectiveResult(ObjectiveStatus.Running, _wave.Def.Display);
@@ -379,6 +380,7 @@ public sealed partial class World
     {
         _breakTicks++;
         TickTrades();
+        TickChargeBuy();
         int active = 0, ready = 0;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {

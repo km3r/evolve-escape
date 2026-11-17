@@ -1264,6 +1264,8 @@ public sealed record ShopRulesDef
     public int EvolvedSellTierOffset { get; init; } = 1;
     /// <summary>The Special shop branch reward's rules for one break (M3 Issue 10; branch-rewards.md §1.5).</summary>
     public SpecialShopDef SpecialShop { get; init; } = new();
+    /// <summary>Team revive-charge purchases (M5 Issue 3, coop.md "Buying revive charges").</summary>
+    public ReviveChargeShopDef ReviveCharge { get; init; } = new();
     /// <summary>Exchange trading (M5 Issues 6-7, coop.md §4).</summary>
     public ExchangeDef Exchange { get; init; } = new();
     /// <summary>Q-140 (a): weapon cards that fit what the player holds get more weight. Null = uniform draws.</summary>
@@ -1280,6 +1282,20 @@ public sealed record ShopRulesDef
 /// so they make up about <see cref="TargetShare"/> of weapon draws, the weight clamped to [<see cref="MinMultiplier"/>,
 /// <see cref="MaxMultiplier"/>]. A share instead of a fixed multiplier keeps the pull the same as the pool grows.
 /// </summary>
+/// <summary>Revive-charge price and flow (coop.md "Buying revive charges"; balance-analyst tunes in M5 Issue 9).</summary>
+public sealed record ReviveChargeShopDef
+{
+    /// <summary>Base price = this × a T3 weapon's price this wave (1.0–2.0).</summary>
+    public float T3PriceMult { get; init; } = 1.5f;
+    /// <summary>By paying players (players still in), 1–4.</summary>
+    public float[] TeamPriceMult { get; init; } = [1f, 1.6f, 2.1f, 2.6f];
+    /// <summary>+this × base per charge already bought this run (0–0.5).</summary>
+    public float RisePerBuy { get; init; } = 0.25f;
+    public int MaxPerBreak { get; init; } = 1;
+    public float ConfirmSeconds { get; init; } = 15f;
+    public string? Notes { get; init; }
+}
+
 /// <summary>Exchange trading numbers (coop.md §4; balance-analyst tunes in M5 Issue 9).</summary>
 public sealed record ExchangeDef
 {
@@ -1494,6 +1510,8 @@ public sealed record BranchRewardDef
     public BranchConditionDef[] Conditions { get; init; } = [];
     /// <summary>Vote-card glyph (ui-ux §12.2), e.g. "★". Display only.</summary>
     public string Icon { get; init; } = "—";
+    /// <summary>The break after this branch sells team revive charges (M5 Issue 3, Q-150: the Special shop).</summary>
+    public bool SellsReviveCharge { get; init; }
     /// <summary>What the reward does, for the vote card (≤ 3 short lines).</summary>
     public string? CardText { get; init; }
     /// <summary>False for "no extra prize" (Normal): the HUD names no reward at stake.</summary>

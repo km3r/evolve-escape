@@ -78,7 +78,8 @@
         "rules": "specialShop"
       },
       "icon": "★◎",
-      "cardText": "After this wave: 5 offers, rarer stock, a recipe card, cheaper fusions"
+      "cardText": "After this wave: 5 offers, rarer stock, a recipe card, cheaper fusions, a team revive charge",
+      "sellsReviveCharge": true
     },
     {
       "id": "branch-reward/exchange",

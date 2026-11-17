@@ -2910,6 +2910,7 @@ public sealed partial class World
         MixRunHash(ref h);
         MixReviveHash(ref h);
         MixExchangeHash(ref h);
+        MixChargeHash(ref h);
         MixChoiceHash(ref h);
         MixObjectiveHash(ref h);
         MixProgressionHash(ref h);
