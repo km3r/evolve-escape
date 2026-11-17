@@ -339,7 +339,7 @@ public sealed class SelectScreen
         string mid;
         if (_state.Players == 0) mid = "press A or Enter to join";
         else if (_state.Launching) mid = $"Starting on {_state.Difficulty} in {MathF.Ceiling(_state.Countdown):0} · {(_state.Players == 1 ? "A now · " : "")}B cancels";
-        else mid = "waiting on " + string.Join(" ", Enumerable.Range(0, 4).Where(s => _state.IsJoined(s) && !_state.IsReady(s)).Select(s => $"P{s + 1}"));
+        else mid = "waiting on " + string.Join(" ", Enumerable.Range(0, 4).Where(s => _state.IsJoined(s) && !_state.IsReady(s)).Select(s => $"P{s + 1}")); // shortened below if the room is short
         string arrowL = _state.CanStepDifficulty(-1) ? "◀" : "  ", arrowR = _state.CanStepDifficulty(+1) ? "▶" : "  "; // the ends: no arrow (no wrap)
         string[] fields = ["Main menu (hold A)", $"Difficulty {arrowL} ◈ {_state.Difficulty} {arrowR}", "Ascension ◀ 0 ▶"];
         float setupW = fields.Sum(f => Ui.Width(f, 20) + 22) + 10;
@@ -349,6 +349,12 @@ public sealed class SelectScreen
         bool showRunBar = _setupBy < 0 && !_state.Launching;
         float right = _setupBy >= 0 ? 1242 - setupW : showRunBar ? 1242 - Ui.Width(runBar, 26) : 1242;
         float midMax = right - x - 36;
+        if (!_state.Launching && _state.Players > 0)
+        {
+            // The ready boxes beside the shapes already say who; the words shorten instead of trimming (playtest 2026-11-16 F5).
+            int left = mid.Split(' ').Length - 2;
+            mid = Ui.First(midMax, 26, null, mid, $"waiting on {left}", $"{left} not ready", "");
+        }
         Ui.Text(c, new Vector2(x + 12, _state.Launching ? 26 : 30), mid, _state.Launching ? 30 : 26, Ui.Txt, _state.Launching ? Ui.Bold : null, midMax);
         if (_setupBy >= 0)
         {
@@ -399,7 +405,9 @@ public sealed class SelectScreen
             CharacterDef ch = _state.Roster[i];
             bool locked = _state.IsLocked(ch);
             Figure(c, ch, new Rect2(r.Position + new Vector2(10, 8), new Vector2(Tile - 20, Tile - 36)), locked);
-            Ui.Text(c, new Vector2(r.Position.X + 20, r.End.Y - 28), RoleWord(ch), 20, Ui.Txt2, Ui.Bold, Tile - 40, HorizontalAlignment.Center); // clear of the bracket corners
+            // Between the P3/P4 bracket shapes (x+1..13); one size for every tile, stepped down until the longest fits (F5).
+            int rolePx = Ui.CommonPx(_state.Roster.Select(RoleWord), 20, Tile - 28, Ui.Bold);
+            Ui.TextAt(c, new Vector2(r.Position.X + 14, r.End.Y - 28), RoleWord(ch), rolePx, Ui.Txt2, Ui.Bold, Tile - 28, HorizontalAlignment.Center);
             if (locked) Ui.Draw(c, Icon.Lock, r.Position + new Vector2(Tile - 28, 8), 20, Ui.Txt);
             if (_new.Contains(ch.Id)) // NEW chip top-left (§20.3), 1 px Txt frame on Card
             {
@@ -464,8 +472,17 @@ public sealed class SelectScreen
         // 1 Header: shape + P1 · device · ready chip.
         Ui.Draw(c, Ui.Shape(s), new Vector2(x0, y + 6), 24, pc);
         float hx = x0 + 30 + Ui.Text(c, new Vector2(x0 + 30, y + 2), $"P{s + 1}", 26, Ui.Txt, Ui.Bold) + 10;
-        Ui.Text(c, new Vector2(hx, y + 6), DeviceName(_devices[s]), 20, Ui.Txt2, null, 140);
         var chip = new Rect2(r.End.X - 12 - (ready ? 100 : 30), y + 4, ready ? 100 : 30, 30);
+        // The role sits in the header, left of the ready chip, so the name below gets the column's full width (F5).
+        CharacterDef? shown = _state.Shown(s);
+        string role = shown == null ? "" : RoleWord(shown);
+        string device = DeviceName(_devices[s]);
+        float deviceW = MathF.Min(140, Ui.Width(device, 20));
+        float roleRoom = chip.Position.X - 12 - hx - deviceW - 12;
+        // One size in every column (the longest role word decides), so BALANCED and TANK match.
+        int rolePx = Ui.CommonPx(_state.Roster.Select(RoleWord), 22, roleRoom);
+        if (role.Length > 0) Ui.TextAt(c, new Vector2(hx + deviceW + 12, y + 5), role, rolePx, Ui.Txt2, null, roleRoom, HorizontalAlignment.Right);
+        Ui.Text(c, new Vector2(hx, y + 6), device, 20, Ui.Txt2, null, 140);
         Ui.Box(c, chip, Colors.Transparent, ready ? pc : new Color("#4a5260"), 2, 5);
         if (ready) { Ui.Draw(c, Icon.Check, chip.Position + new Vector2(6, 6), 18, Ui.Txt); Ui.TextMid(c, chip.Position + new Vector2(28, 0), 30, "READY", 20, Ui.Txt, Ui.Bold); }
         y += 40;
@@ -481,15 +498,14 @@ public sealed class SelectScreen
         y += 132;
         // 3 Name + role.
         string name = random ? "RANDOM" : Short(ch!.Display).ToUpperInvariant();
-        float roleW = random ? 0 : Ui.Width(RoleWord(ch!), 22) + 10;
-        int nameFs = Ui.Width(name, 30, Ui.Bold) > r.Size.X - 24 - roleW ? 24 : 30;
-        Ui.Text(c, new Vector2(x0, y + (30 - nameFs) / 2f), name, nameFs, Ui.Txt, Ui.Bold, r.Size.X - 24 - roleW);
-        if (!random) Ui.Text(c, new Vector2(r.End.X - 12 - roleW + 10, y + 6), RoleWord(ch!), 22, Ui.Txt2);
-        y += 40;
+        int nameFs = Ui.Width(name, 30, Ui.Bold) > r.Size.X - 24 ? 24 : 30;
+        Ui.Text(c, new Vector2(x0, y + (30 - nameFs) / 2f), name, nameFs, Ui.Txt, Ui.Bold, r.Size.X - 24);
+        y += Ui.Pitch(40);
+        // The bottom rows (weapon, leans) stack up from the hint bar, so the rule gets whatever is left (§20.7.4).
+        float leansY = r.End.Y - 44 - Ui.LineH(22), weaponY = leansY - Ui.LineH(22) - 6;
         if (random)
         {
-            Ui.Text(c, new Vector2(x0, y), "A random unlocked subject,", 22, Ui.Txt2);
-            Ui.Text(c, new Vector2(x0, y + 26), "shown to the team at once.", 22, Ui.Txt2);
+            Ui.Para(c, new Vector2(x0, y), "A random unlocked subject, shown to the team at once.", 22, Ui.Txt2, r.Size.X - 24, weaponY - y);
         }
         else if (locked)
         {
@@ -497,36 +513,33 @@ public sealed class SelectScreen
             Evolve.Core.Profile.UnlockCondition? u = Evolve.Core.Profile.UnlockRules.Condition(_content, ch!.Id, _profile);
             Ui.Draw(c, Icon.Lock, new Vector2(x0, y + 2), 20, Ui.Txt);
             Ui.Text(c, new Vector2(x0 + 26, y), "LOCKED · " + (u?.Kind ?? "NOT AVAILABLE"), 24, Ui.Txt, Ui.Bold, r.Size.X - 50);
-            Ui.Text(c, new Vector2(x0, y + 30), u?.Line ?? "not available in this build", 22, Ui.Txt, null, r.Size.X - 24);
+            y += Ui.Pitch(30);
+            Ui.Text(c, new Vector2(x0, y), u?.Line ?? "not available in this build", 22, Ui.Txt, null, r.Size.X - 24);
+            y += Ui.Pitch(30);
             if (u is { Progress: >= 0f } pr)
             {
-                var bar = new Rect2(x0, y + 62, r.Size.X - 24, 8);
+                var bar = new Rect2(x0, y + 2, r.Size.X - 24, 8);
                 c.DrawRect(bar, Ui.Rule);
                 c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * pr.Progress, bar.Size.Y)), Ui.Txt2);
-                Ui.Text(c, new Vector2(x0, y + 74), pr.Detail, 20, Ui.Txt2, null, r.Size.X - 24);
+                y += 14;
+                y += Ui.Para(c, new Vector2(x0, y), pr.Detail, 20, Ui.Txt2, r.Size.X - 24, Ui.LineH(20)) + 4;
             }
-            else if (u != null)
-                foreach ((string line, int i) in Ui.Wrap(u.Detail, 20, r.Size.X - 24, 2).Select((l, i) => (l, i)))
-                    Ui.Text(c, new Vector2(x0, y + 58 + i * 24), line, 20, Ui.Txt2);
-            y += 84;
+            else if (u != null) y += Ui.Para(c, new Vector2(x0, y), u.Detail, 20, Ui.Txt2, r.Size.X - 24, 2 * Ui.LineH(20)) + 4;
             // A challenge's condition replaces the rule line (M4 Issue 8): the goal matters more than the preview here.
             bool goal = u is { Condition.Length: > 0 };
-            int fs = goal ? 20 : 22; // the condition is ≤ 2 lines at 20 px (§20.3); longer → Ⓨ How to unlock
-            foreach ((string line, int i) in Ui.Wrap(goal ? u!.Condition : ch!.Rule, fs, r.Size.X - 24, 2).Select((l, i) => (l, i)))
-                Ui.Text(c, new Vector2(x0, y + i * (goal ? 24 : 26)), line, fs, goal ? Ui.Txt2 : Ui.Txt2 with { A = 0.6f });
+            RuleOrPointer(c, x0, y, r.Size.X - 24, weaponY - y, goal ? u!.Condition : ch!.Rule, goal ? 20 : 22, goal ? Ui.Txt2 : Ui.Txt2 with { A = 0.6f }, goal ? "How to unlock → Info" : "Rule → Info");
         }
         else
         {
             // 4 Stat modifiers (≤ 3 lines, ▲/▼).
             List<string> mods = Mods(ch!);
-            if (mods.Count == 0) mods.AddRange(Ui.Wrap("No modifiers: the reference subject", 22, r.Size.X - 24, 2));
-            foreach ((string m, int i) in mods.Take(3).Select((m, i) => (m, i))) Ui.Text(c, new Vector2(x0, y + i * 26), m, 22, Ui.Txt, null, r.Size.X - 24);
-            y += 84;
-            // 5 Rule (≤ 2 lines).
-            foreach ((string line, int i) in Ui.Wrap(ch!.Rule.Length > 0 ? ch.Rule : "No rule.", 22, r.Size.X - 24, 2).Select((l, i) => (l, i)))
-                Ui.Text(c, new Vector2(x0, y + i * 26), line, 22, Ui.Txt2);
+            if (mods.Count == 0) y += Ui.Para(c, new Vector2(x0, y), "No modifiers: the reference subject", 22, Ui.Txt, r.Size.X - 24, 2 * Ui.LineH(22));
+            foreach (string m in mods.Take(3)) { Ui.Text(c, new Vector2(x0, y), m, 22, Ui.Txt, null, r.Size.X - 24); y += Ui.LineH(22); }
+            y += 6;
+            // 5 Rule: as many lines as the column has left; too long → "Rule → Info" (the Info modal has it, §20.7.4 rule 2).
+            RuleOrPointer(c, x0, y, r.Size.X - 24, weaponY - y, ch!.Rule.Length > 0 ? ch.Rule : "No rule.", 22, Ui.Txt2, "Rule → Info");
         }
-        y = r.Position.Y + 352;
+        y = weaponY;
         if (!random)
         {
             // 6 Starting weapon + lean.
@@ -540,7 +553,7 @@ public sealed class SelectScreen
                 if (elem != null) Ui.Element(c, elem, new Vector2(wx, y + 1), 22, ch.ElementFill != null && !wd.Tags.Contains(elem));
             }
             string lean = ch.StrainLean.Length == 0 ? "none (broad)" : string.Join(" · ", ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t));
-            Ui.Text(c, new Vector2(x0, y + 32), "Leans: " + lean, 22, Ui.Txt2, null, r.Size.X - 24);
+            Ui.Text(c, new Vector2(x0, leansY), "Leans: " + lean, 22, Ui.Txt2, null, r.Size.X - 24);
         }
         // Leave ring: holding B fills the header shape's ring (release cancels).
         float hold = !ready ? _edges[s].HeldFor(Btn.B) / LeaveSeconds : 0f;
@@ -610,6 +623,15 @@ public sealed class SelectScreen
             first = false;
             if (y > r.End.Y - 24) break;
         }
+    }
+
+    /// <summary>A rule or goal in the room left (wrapping, then down to 18 px); if it still doesn't fit, a pointer to the Info modal.</summary>
+    private static void RuleOrPointer(CanvasItem c, float x, float y, float w, float h, string text, int size, Color color, string pointer)
+    {
+        if (h < Ui.MinPx) return;
+        Ui.Block b = Ui.Layout(text, size, w, h);
+        if (b.Fits) Ui.Draw(c, new Vector2(x, y), b, color, w);
+        else Ui.Text(c, new Vector2(x, y), pointer, 20, Ui.Txt2, null, w);
     }
 
     private bool EveryoneElseReady(int s)

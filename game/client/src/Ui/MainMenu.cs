@@ -489,7 +489,7 @@ public sealed partial class MainMenu
             ("home", () => { Open(); _focus = Lab != null ? ItemLab : ItemPlay; }),
         };
         for (int t = 0; t < Topics.Count; t++)
-            for (int p = 0; p < Topics[t].Pages.Count; p++)
+            for (int p = 0; p < ShownTopic(t).Pages.Count; p++)
             {
                 int tt = t, pp = p;
                 states.Add(($"help {Topics[t].Title} {p + 1}", () => { Open(); _page = Page.Help; _topic = tt; _topicPage = pp; }));
@@ -498,6 +498,12 @@ public sealed partial class MainMenu
         {
             int ii = i;
             states.Add(($"playtest {i}", () => { Open(); _page = Page.Playtest; _ptRow = ii; _ptPage = 0; }));
+            if (i == 0)
+                for (int g = 1; g < GuidePageCount; g++)
+                {
+                    int gg = g;
+                    states.Add(($"playtest 0 page {g + 1}", () => { Open(); _page = Page.Playtest; _ptRow = 0; _ptPage = gg; }));
+                }
         }
         for (int pg = 0; pg < GameSettings.Pages.Length; pg++)
         {
@@ -553,14 +559,14 @@ public sealed partial class MainMenu
         int pagesSeen = 0;
         for (int t = 0; t < Topics.Count; t++)
         {
-            for (int p = 0; p < Topics[t].Pages.Count; p++)
+            for (int p = 0; p < ShownTopic(t).Pages.Count; p++)
             {
-                if (_topic == t && _topicPage == p && HelpPageLines(Topics[t].Pages[p]) > 0) pagesSeen++;
-                if (p < Topics[t].Pages.Count - 1) Run("RB");
+                if (_topic == t && _topicPage == p && HelpPageLines(ShownTopic(t).Pages[p]) > 0) pagesSeen++;
+                if (p < ShownTopic(t).Pages.Count - 1) Run("RB");
             }
             Run("down");
         }
-        Check(pagesSeen == Topics.Sum(t => t.Pages.Count));
+        Check(pagesSeen == Enumerable.Range(0, Topics.Count).Sum(t => ShownTopic(t).Pages.Count));
         Run("B up A"); // home (focus HELP), up, PLAYTEST
         Check(_page == Page.Playtest);
         int entries = 0;

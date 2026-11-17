@@ -33,7 +33,47 @@ public sealed partial class MainMenu
         _topicPage = 0;
     }
 
-    private void TurnHelpPage(int dir) => _topicPage = Math.Clamp(_topicPage + dir, 0, Topics[_topic].Pages.Count - 1);
+    private void TurnHelpPage(int dir) => _topicPage = Math.Clamp(_topicPage + dir, 0, ShownTopic(_topic).Pages.Count - 1);
+
+    private const float HelpTop = 152, HelpBottom = 732;
+    private readonly Dictionary<(int Topic, float Scale), HelpTopicView> _shownTopics = [];
+
+    /// <summary>
+    /// A topic as drawn at the current text size: blocks keep their full text (wrapping as needed), and a page whose
+    /// blocks don't fit the pane continues on a new page (§20.7.4 rule 2: more pages, never "…"; playtest 2026-11-16 F5).
+    /// </summary>
+    private HelpTopicView ShownTopic(int t)
+    {
+        if (_shownTopics.TryGetValue((t, Ui.TextScale), out HelpTopicView? v)) return v;
+        var pages = new List<HelpPageView>();
+        foreach (HelpPageView p in Topics[t].Pages)
+        {
+            float top = p.Heading != null ? 192 + p.Controls.Length * 44 : HelpTop + p.Controls.Length * 44;
+            float bottom = p.Footer == null ? HelpBottom : p.Controls.Length > 0 ? 604 : 718 - Ui.Layout(p.Footer, 24, PaneW, 99).Height;
+            var chunk = new List<HelpBlockView>();
+            float y = top;
+            bool first = true;
+            foreach (HelpBlockView b in p.Blocks)
+            {
+                float h = HelpBlockHeight(b);
+                if (y + h > bottom && (chunk.Count > 0 || !first))
+                {
+                    pages.Add(first ? p with { Blocks = [.. chunk] } : new HelpPageView(null, [], [.. chunk], null));
+                    first = false;
+                    chunk.Clear();
+                    y = HelpTop;
+                    bottom = HelpBottom;
+                }
+                chunk.Add(b);
+                y += h;
+            }
+            pages.Add(first ? p : new HelpPageView(null, [], [.. chunk], null));
+        }
+        return _shownTopics[(t, Ui.TextScale)] = Topics[t] with { Pages = pages };
+    }
+
+    /// <summary>A block's height: heading, its wrapped text, a gap (112 px for two lines at 100%, as §18.4).</summary>
+    private static float HelpBlockHeight(HelpBlockView b) => Ui.Pitch(38) + Ui.Layout(b.Text, 26, PaneW - 58, 9999).Height + 12;
 
     /// <summary>How many lines a page draws (the self-test's "it builds" check; drawing itself needs a frame).</summary>
     private static int HelpPageLines(HelpPageView p) =>
@@ -52,7 +92,7 @@ public sealed partial class MainMenu
     private void PaintHelp(UiCanvas c)
     {
         _topic = Math.Clamp(_topic, 0, Topics.Count - 1);
-        HelpTopicView topic = Topics[_topic];
+        HelpTopicView topic = ShownTopic(_topic);
         _topicPage = Math.Clamp(_topicPage, 0, topic.Pages.Count - 1);
         Header(c, "HELP");
         // Topic list, grouped.
@@ -119,15 +159,14 @@ public sealed partial class MainMenu
             else if (IconByName(b.Icon) is Icon ic && ic != Icon.None) Ui.Draw(c, ic, new Vector2(PaneX, y + 2), 34, Ui.Txt);
             else if (!string.IsNullOrEmpty(b.Glyph)) Ui.TextMid(c, new Vector2(PaneX, y), 38, b.Glyph, 30, Ui.Txt, Ui.Bold, 38, HorizontalAlignment.Center);
             Ui.Text(c, new Vector2(PaneX + 58, y), b.Heading, 28, Ui.Txt, Ui.Bold, PaneW - 58);
-            List<string> lines = Ui.Wrap(b.Text, 26, PaneW - 58, 2);
-            for (int i = 0; i < lines.Count; i++) Ui.Text(c, new Vector2(PaneX + 58, y + 38 + i * 30), lines[i], 26, Ui.Txt2);
-            y += 112; // §18.4: blocks at 152 + 112·i
+            Ui.Para(c, new Vector2(PaneX + 58, y + Ui.Pitch(38)), b.Text, 26, Ui.Txt2, PaneW - 58, HelpBottom - y - Ui.Pitch(38));
+            y += HelpBlockHeight(b); // §18.4: blocks at 152 + 112·i at 100%; taller blocks push the rest to the next page
         }
         if (page.Footer != null)
         {
-            List<string> foot = Ui.Wrap(page.Footer, 24, PaneW, 2);
-            float fy = page.Controls.Length > 0 ? 604 : 718 - foot.Count * 30; // §18.4: under the controls at 604
-            for (int i = 0; i < foot.Count; i++) Ui.Text(c, new Vector2(PaneX, fy + i * 30), foot[i], 24, Ui.Txt2);
+            Ui.Block foot = Ui.Layout(page.Footer, 24, PaneW, 99);
+            float fy = page.Controls.Length > 0 ? 604 : 718 - foot.Height; // §18.4: under the controls at 604
+            Ui.Draw(c, new Vector2(PaneX, fy), foot, Ui.Txt2, PaneW);
         }
         HintBar(c, topic.Pages.Count > 1 ? [("↑↓", "Topic"), ("◀▶", "Page"), ("B", "Back")] : [("↑↓", "Topic"), ("B", "Back")]);
         _hits.Add((new Rect2(1000, 744, 242, 32), -2, 0));

@@ -44,7 +44,7 @@ public sealed class FitProbe
     private static bool IsNumber(string s) => s.Any(char.IsDigit) && !s.Any(char.IsLetter);
 
     /// <summary>
-    /// Visible text cut short with "…" (by <see cref="Ui.Text"/> or <see cref="Ui.Wrap"/>), for the trim report
+    /// Visible text cut short with "…" (by <see cref="Ui.Text"/>, <see cref="Ui.Layout"/> or <see cref="Ui.Wrap"/>); the self-test fails on any
     /// (playtest 2026-11-16 F5: labels and descriptions must not end in "…").
     /// </summary>
     public IEnumerable<string> Trimmed() =>

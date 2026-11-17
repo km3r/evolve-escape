@@ -16,7 +16,7 @@ namespace Evolve.Client;
 /// The self-test's frame-based checks (M4 Issue 9, QA G14), run after the synchronous self-test because drawing needs
 /// frames: the text-fit probe draws every screen (menu pages, the Lab, Settings, select, the break, results and the wave
 /// HUD) at 1–4 players and at each text size (100 / 115 / 130%) and fails on text that runs off the screen, overlaps other
-/// text, or trims a number; then the flash log checks the flash rules with flash reduction off and on.
+/// text, trims a number or ends any text in "…"; then the flash log checks the flash rules with flash reduction off and on.
 /// </summary>
 public partial class Main
 {
@@ -79,8 +79,13 @@ public partial class Main
         GD.Print($"{(fitOk ? "PASS" : "FAIL")}  ui text fit: {shots} screen states drawn ({drawn} with text) at {string.Join(" / ", scales.Select(s => $"{s * 100:0}%"))}; issues {string.Join(" / ", scales.Select(s => perScale[s]))}");
         foreach (string i in issues.Take(60)) GD.Print("        " + i);
         if (issues.Count > 60) GD.Print($"        … {issues.Count - 60} more");
-        GD.Print($"INFO  ui text trims: {trims.Count} texts end in '…'");
-        foreach (string t in trims.Take(200)) GD.Print("        " + t);
+        // Playtest 2026-11-16 F5: no visible text may end in "…" (labels wrap, step down to Ui.MinPx, page or move to a
+        // modal instead). No allow-list: the UI draws no player-typed text yet; add one here, with its reason, when it does.
+        bool trimOk = trims.Count == 0;
+        GD.Print($"{(trimOk ? "PASS" : "FAIL")}  ui text trims: {trims.Count} texts end in '…' at {string.Join(" / ", scales.Select(s => $"{s * 100:0}%"))}");
+        foreach (string t in trims.Take(60)) GD.Print("        " + t);
+        if (trims.Count > 60) GD.Print($"        … {trims.Count - 60} more");
+        fitOk &= trimOk;
 
         // Flash rules (§20.7.2): the crowd scene with every flash routed through A11y.Flash, off and on.
         bool flashOk = true;

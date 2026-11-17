@@ -31,7 +31,7 @@ dotnet run --project game/tools/Evolve.Runner -c Release -- economy --run run/te
 dotnet run --project game/tools/Evolve.Runner -c Release -- economy --players 1 --set progression.currencyPerThreat=0.4,0.5,0.6   # sweep one rules field (progression.* or shop.*) without editing data
 dotnet build game/client/Evolve.Client.csproj                                 # client C# build
 & $godot --headless --path game/client --import                               # first run / after adding assets
-& $godot --headless --path game/client -- --selftest                          # engine smoke test + frame checks: text fit at 100/115/130%, flash rules (exit 0 = pass)
+& $godot --headless --path game/client -- --selftest                          # engine smoke test + frame checks: text fit at 100/115/130% (overflow, overlap, any "…" fails), flash rules (exit 0 = pass)
 & $godot --path game/client                                                   # title ("press any button"), then the main menu (ui-ux §18): PLAY → character select (A / Enter joins, A readies, the run starts 3 s after all are ready), PLAYTEST (temporary scenarios), HELP, SETTINGS, QUIT (hold A)
 & $godot --path game/client -- --skip-menu                                    # straight to character select (agents; --fake-pads / --select-keys skip the menu too)
 & $godot --path game/client -- --menu-keys "A down A down" --screenshot m.png --quit   # scripted presses (keys as --ui-keys; the first one dismisses the title); settings aren't saved unless --profile

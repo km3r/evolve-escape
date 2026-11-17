@@ -81,19 +81,58 @@ public static class Ui
     public static float Width(string s, int size, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, Scaled(size)).X;
 
     /// <summary>
+    /// The smallest size text steps down to before it wraps, pages or moves to a modal (playtest 2026-11-16 F5: no "…"
+    /// on labels or descriptions). 18 px is the smallest text the UI already uses for names (§5.11 narrow cards).
+    /// </summary>
+    public const int MinPx = 18;
+
+    /// <summary>Whether <paramref name="s"/> fits <paramref name="maxW"/> on one line at the smallest size <see cref="Text"/> steps down to.</summary>
+    public static bool Fits(string s, int size, float maxW, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, FloorPx(size)).X <= maxW;
+
+    /// <summary>The first of <paramref name="options"/> (longest first) that fits on one line; the last one otherwise.</summary>
+    public static string First(float maxW, int size, Font? f, params string[] options) => options.FirstOrDefault(o => Fits(o, size, maxW, f)) ?? options[^1];
+
+    /// <summary>The floor for a design size: <see cref="MinPx"/>, or the size itself when it is already smaller.</summary>
+    public static int FloorPx(int size) => Math.Min(size, MinPx);
+
+    /// <summary>
     /// Draw text with its top-left at <paramref name="pos"/>, at the design <paramref name="size"/> scaled by the text
-    /// size setting. With <paramref name="maxW"/>: a scaled string that doesn't fit first steps back toward the design
-    /// size (the box has the budget for that), and only then trims with "…" (ui-ux §20.7.4 reflow). Returns the drawn width.
+    /// size setting. With <paramref name="maxW"/>: a string that doesn't fit steps down (through the design size) to
+    /// <see cref="MinPx"/>, and only then trims with "…" (the probe fails on that). Returns the drawn width.
     /// </summary>
     public static float Text(CanvasItem c, Vector2 pos, string s, int size, Color color, Font? f = null, float maxW = -1f, HorizontalAlignment align = HorizontalAlignment.Left)
     {
         f ??= Body;
         if (string.IsNullOrEmpty(s)) return 0f;
         int px = Scaled(size);
+        if (maxW > 0f)
+            while (px > FloorPx(size) && f.GetStringSize(s, HorizontalAlignment.Left, -1, px).X > maxW) px--;
+        return TextPx(c, pos, s, px, color, f, maxW, align);
+    }
+
+    /// <summary>
+    /// One pixel size for a set of labels that sit side by side (role words in select): the largest, from the scaled
+    /// <paramref name="size"/> down to <see cref="MinPx"/>, at which every one fits <paramref name="maxW"/>, so they match.
+    /// </summary>
+    public static int CommonPx(IEnumerable<string> labels, int size, float maxW, Font? f = null)
+    {
+        f ??= Body;
+        var list = labels.ToList();
+        int px = Scaled(size);
+        while (px > FloorPx(size) && list.Any(s => f.GetStringSize(s, HorizontalAlignment.Left, -1, px).X > maxW)) px--;
+        return px;
+    }
+
+    /// <summary>Draw text at an exact pixel size from <see cref="CommonPx"/> (no further scaling).</summary>
+    public static float TextAt(CanvasItem c, Vector2 pos, string s, int px, Color color, Font? f = null, float maxW = -1f, HorizontalAlignment align = HorizontalAlignment.Left)
+        => string.IsNullOrEmpty(s) ? 0f : TextPx(c, pos, s, px, color, f ?? Body, maxW, align);
+
+    /// <summary>Draw text at an exact pixel size (already scaled); with <paramref name="maxW"/> it trims with "…" as a last resort.</summary>
+    private static float TextPx(CanvasItem c, Vector2 pos, string s, int px, Color color, Font f, float maxW, HorizontalAlignment align)
+    {
         bool trimmed = false;
         if (maxW > 0f)
         {
-            while (px > size && f.GetStringSize(s, HorizontalAlignment.Left, -1, px).X > maxW) px--;
             string fit = FitAt(s, px, f, maxW);
             trimmed = fit != s;
             s = fit;
@@ -108,6 +147,74 @@ public static class Ui
         c.DrawString(f, new Vector2(x, pos.Y + f.GetAscent(px)), s, HorizontalAlignment.Left, -1, px, color);
         if (Probe != null && color.A > 0.05f) Probe.Text(c, new Rect2(x, pos.Y, w, f.GetHeight(px)), s, trimmed);
         return w;
+    }
+
+    /// <summary>
+    /// Text laid out in a box: wrapped <see cref="Lines"/> at pixel size <see cref="Px"/> with line pitch <see cref="Pitch"/>.
+    /// <see cref="Fits"/> is false when even <see cref="MinPx"/> needs more lines than the box holds (the last line is then
+    /// trimmed: callers move the text to a modal or a page instead, ui-ux §20.7.4 rule 2).
+    /// </summary>
+    public sealed record Block(List<string> Lines, int Px, float Pitch, bool Fits, Font Font)
+    {
+        public float Height => Lines.Count * Pitch;
+    }
+
+    /// <summary>The line pitch for an exact pixel size (22 px → 26).</summary>
+    public static float PitchPx(int px) => MathF.Ceiling(px * 1.18f);
+
+    /// <summary>
+    /// Lay <paramref name="s"/> out in a box <paramref name="maxW"/> wide and <paramref name="maxH"/> tall (and at most
+    /// <paramref name="maxLines"/> lines): the scaled size first, then smaller sizes down to <see cref="MinPx"/>, wrapping
+    /// at word breaks; a word wider than the box counts as not fitting at that size (ui-ux §20.7.4 reflow rule 1).
+    /// </summary>
+    public static Block Layout(string s, int size, float maxW, float maxH, Font? f = null, int maxLines = 99, float restW = -1f)
+    {
+        f ??= Body;
+        Block? last = null;
+        for (int px = Scaled(size); px >= FloorPx(size); px--)
+        {
+            float pitch = PitchPx(px);
+            int lines = Math.Min((int)((maxH + 0.5f) / pitch), maxLines); // 0 when even one line is taller than the box
+            List<string>? wrapped = WrapPx(s, px, maxW, f, restW: restW);
+            if (wrapped != null && wrapped.Count <= lines) return new Block(wrapped, px, pitch, true, f);
+            if (px == FloorPx(size))
+            {
+                lines = Math.Max(1, lines);
+                List<string> cut = WrapPx(s, px, maxW, f, force: true, restW: restW)!;
+                if (cut.Count > lines) { cut[lines - 1] = FitAt(string.Join(" ", cut.Skip(lines - 1)), px, f, lines > 1 && restW > 0 ? restW : maxW); cut.RemoveRange(lines, cut.Count - lines); }
+                last = new Block(cut, px, pitch, false, f);
+            }
+        }
+        return last!;
+    }
+
+    /// <summary>Draw a laid-out block (line by line from <paramref name="pos"/>); returns its height. <paramref name="restW"/>: the width of lines after the first.</summary>
+    public static float Draw(CanvasItem c, Vector2 pos, Block b, Color color, float maxW, HorizontalAlignment align = HorizontalAlignment.Left, float restW = -1f)
+    {
+        float y = pos.Y;
+        for (int i = 0; i < b.Lines.Count; i++) { TextPx(c, new Vector2(pos.X, y), b.Lines[i], b.Px, color, b.Font, i > 0 && restW > 0 ? restW : maxW, align); y += b.Pitch; }
+        return b.Height;
+    }
+
+    /// <summary>Lay out and draw in one step (see <see cref="Layout"/>); returns the height used.</summary>
+    public static float Para(CanvasItem c, Vector2 pos, string s, int size, Color color, float maxW, float maxH, Font? f = null, int maxLines = 99, HorizontalAlignment align = HorizontalAlignment.Left)
+        => Draw(c, pos, Layout(s, size, maxW, maxH, f, maxLines), color, maxW, align);
+
+    /// <summary>Word-wrap at an exact pixel size; null when one word alone is wider than the box (unless <paramref name="force"/>).</summary>
+    private static List<string>? WrapPx(string s, int px, float maxW, Font f, bool force = false, float restW = -1f)
+    {
+        var lines = new List<string>();
+        string line = "";
+        foreach (string word in s.Split(' '))
+        {
+            float w = lines.Count > 0 && restW > 0 ? restW : maxW;
+            if (!force && f.GetStringSize(word, HorizontalAlignment.Left, -1, px).X > (restW > 0 ? MathF.Min(maxW, restW) : maxW)) return null;
+            string next = line.Length == 0 ? word : line + " " + word;
+            if (line.Length > 0 && f.GetStringSize(next, HorizontalAlignment.Left, -1, px).X > w) { lines.Add(line); line = word; }
+            else line = next;
+        }
+        if (line.Length > 0) lines.Add(line);
+        return lines;
     }
 
     /// <summary>The self-test's text-fit probe (Issue 9 AC, QA G14): set it and every text and opaque box drawn is recorded.</summary>
