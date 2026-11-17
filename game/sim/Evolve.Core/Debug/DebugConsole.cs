@@ -32,6 +32,9 @@ public static class DebugConsole
         "  wave win|lose                   end the current wave now (runs go to the break, or end)\n" +
         "  wave time <s>                   set the running wave's clock to s seconds (limits, bonus, Survive timer)\n" +
         "  run goto <n>                    win every wave up to run slot n (1-based) and start it (votes resolve as usual)\n" +
+        "  out <slot>                      put a player out now (2P+ runs: leaves a revive marker)\n" +
+        "  revive <slot>                   bring an out player back now (full HP, no charge spent)\n" +
+        "  charges <n>                     set the team's revive charges\n" +
         "  vote <p> <n>                    in a break: vote for branch n of the next choice point (0 clears)\n" +
         "  branch force <n>                in a break: the next choice point plays branch n\n" +
         "  seed                            show the seed\n" +
@@ -59,6 +62,9 @@ public static class DebugConsole
             "level" => LevelUp(world, t),
             "vote" => Vote(world, t),
             "branch" => Branch(world, t),
+            "out" => SetOut(world, t, true),
+            "revive" => SetOut(world, t, false),
+            "charges" => Charges(world, t),
             _ => Fail($"unknown command '{t[0]}'"),
         };
     }
@@ -77,6 +83,24 @@ public static class DebugConsole
     {
         if (t.Length != 3 || t[1] != "force" || !int.TryParse(t[2], out int b)) return Fail("branch force <n, 1-based>");
         return world.ForceBranch(b - 1) ? new DebugResult(true, $"the next choice plays branch {b}") : Fail("no such branch (or no choice point after this break)");
+    }
+
+    /// <summary><c>out &lt;slot&gt;</c> / <c>revive &lt;slot&gt;</c> (M5 Issue 2): force a down or a return.</summary>
+    private static DebugResult SetOut(World world, string[] t, bool isOut)
+    {
+        if (t.Length != 2 || !TrySlot(world, t, 1, out int slot, out string? error)) return Fail(isOut ? "out <slot 1-4>" : "revive <slot 1-4>");
+        if (world.IsOut(slot) == isOut) return Fail($"P{slot + 1} is already {(isOut ? "out" : "up")}");
+        if (isOut) world.ForceOut(slot);
+        else world.SetPlayerOut(slot, false);
+        return new DebugResult(true, $"P{slot + 1} is {(isOut ? "out" : "back up")}");
+    }
+
+    /// <summary><c>charges &lt;n&gt;</c>: set the team's revive charges.</summary>
+    private static DebugResult Charges(World world, string[] t)
+    {
+        if (t.Length != 2 || !int.TryParse(t[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) || n < 0) return Fail("charges <n ≥ 0>");
+        world.SetReviveCharges(n);
+        return new DebugResult(true, $"revive charges: {world.ReviveCharges}");
     }
 
     private static DebugResult LevelUp(World world, string[] t)

@@ -13,7 +13,7 @@ Order = dependency order. Much of M5 already exists from M0–M4 and the playtes
 | # | Title | Type | Blocked by | Status |
 |---|---|---|---|---|
 | 1 | M5 specs check + co-op QA plan + 4P bot harness | HITL | — | Done 2026-11-17 (user answered Q-150, Q-151, Q-155–Q-157, Q-159; QA gaps G01–G19 go to their owners in the issue that needs them) |
-| 2 | Marker revives (2P+) | AFK | 1 | Not started |
+| 2 | Marker revives (2P+) | AFK | 1 | Done 2026-11-17 (`MarkerReviveTests`, harness revives; golden hash updated for the new revive state) |
 | 3 | Buying revive charges, split cost | AFK | 2 | Not started |
 | 4 | Cross-player reaction credit + proc-chain log | AFK | 1 | Not started |
 | 5 | Adaptive mechanics: requirements follow players up | AFK | 2 | Not started |

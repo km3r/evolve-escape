@@ -65,11 +65,13 @@ public static class BotInput
             AimAtObjective(world, p, px, py, commands);
             if (prof.IsPerfect)
             {
+                GoRevive(world, p, px, py, commands);
                 DodgeBeams(world, p, px, py, commands, prof);
                 continue;
             }
             bool objectiveAim = commands[p].AimX != enemyAimX || commands[p].AimY != enemyAimY;
             Handicap(world, p, tx, ty, objectiveAim, commands, prof);
+            GoRevive(world, p, px, py, commands); // a revive beats kiting; dodges below still win
             if (!DodgeBeams(world, p, px, py, commands, prof) && prof.KiteRadius <= 0f) DodgeTelegraphs(world, p, px, py, commands, prof); // kiting already treats noticed telegraphs as no-go floor
         }
     }
@@ -308,6 +310,48 @@ public static class BotInput
         if (d <= zone.Radius * 0.6f) return; // inside: fight as usual
         PlayerCommand c = commands[p];
         commands[p] = new PlayerCommand(dx / d, dy / d, c.AimX, c.AimY, c.Buttons);
+    }
+
+    /// <summary>
+    /// M5 Issue 2: each usable revive marker draws the nearest up bot (ties to the lower slot), which walks into the ring
+    /// and stays near its centre while still firing. A bot already channelling keeps its marker.
+    /// </summary>
+    private static void GoRevive(World world, int p, float px, float py, Span<PlayerCommand> commands)
+    {
+        if (!world.MarkerRevivesOn || world.ReviveCharges <= 0) return;
+        int target = world.RevivingMarker(p);
+        if (target < 0)
+        {
+            float best = float.MaxValue;
+            for (int m = 0; m < SimConstants.MaxPlayers; m++)
+            {
+                if (!world.HasReviveMarker(m) || NearestReviver(world, m) != p) continue;
+                (float mx, float my) = world.Position(m);
+                float d2 = (mx - px) * (mx - px) + (my - py) * (my - py);
+                if (d2 < best) (best, target) = (d2, m);
+            }
+        }
+        if (target < 0) return;
+        (float tx, float ty) = world.Position(target);
+        float dx = tx - px, dy = ty - py, d = MathF.Sqrt(dx * dx + dy * dy);
+        if (d <= world.Content.Combat.Revive.Radius * 0.4f) commands[p] = new PlayerCommand(0f, 0f, commands[p].AimX, commands[p].AimY, commands[p].Buttons);
+        else commands[p] = new PlayerCommand(dx / d, dy / d, commands[p].AimX, commands[p].AimY, commands[p].Buttons);
+    }
+
+    /// <summary>The up player nearest this marker (-1 none).</summary>
+    private static int NearestReviver(World world, int m)
+    {
+        (float mx, float my) = world.Position(m);
+        float best = float.MaxValue;
+        int who = -1;
+        for (int r = 0; r < SimConstants.MaxPlayers; r++)
+        {
+            if (!world.IsActive(r) || world.IsOut(r)) continue;
+            (float rx, float ry) = world.Position(r);
+            float d2 = (mx - rx) * (mx - rx) + (my - ry) * (my - ry);
+            if (d2 < best) (best, who) = (d2, r);
+        }
+        return who;
     }
 
     private static PlayerCommand Toward(float dx, float dy, float speed)

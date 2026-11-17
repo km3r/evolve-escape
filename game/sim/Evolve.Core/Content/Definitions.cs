@@ -542,11 +542,29 @@ public sealed record SecondWindDef
     public float InvulnSeconds { get; init; } = 2f;
 }
 
+/// <summary>2P+ marker revives (coop.md "Revives at 2P+", M5 Issue 2; Q-151): stand in the ring to channel; one team
+/// charge is spent on completion.</summary>
+public sealed record ReviveDef
+{
+    /// <summary>Ring radius around the downed body (inclusive, QA G19).</summary>
+    public float Radius { get; init; } = 1.5f;
+    public float ChannelSeconds { get; init; } = 2f;
+    /// <summary>Speed with 2+ revivers in the ring (no further gain).</summary>
+    public float GroupSpeed { get; init; } = 1.5f;
+    /// <summary>Each landed hit on a reviver freezes progress this long (restarts, doesn't stack).</summary>
+    public float HitPauseSeconds { get; init; } = 0.5f;
+    /// <summary>With nobody in the ring, progress holds this long, then resets to 0.</summary>
+    public float LeaveGraceSeconds { get; init; } = 1f;
+    public float HpFraction { get; init; } = 0.5f;
+    public float InvulnSeconds { get; init; } = 1.5f;
+}
+
 public sealed record CombatRulesDef
 {
     /// <summary>The run-wide team revive pool by the run's player count (Q-061: 1/2/3/4).</summary>
     public int[] ReviveCharges { get; init; } = [1, 2, 3, 4];
     public SecondWindDef SecondWind { get; init; } = new();
+    public ReviveDef Revive { get; init; } = new();
     /// <summary>Aimed weapons on fallback fire at this share of their rate (−55% → 0.45).</summary>
     public float AimFallbackRate { get; init; } = 0.45f;
     /// <summary>Ticks after the stick goes idle that aimed weapons keep firing in the last direction.</summary>

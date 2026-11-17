@@ -223,7 +223,7 @@
                 { "icon": "auto", "heading": "Dash", "text": "A short dash with a moment of invulnerability. It dodges attacks, but not zones like gas or a live floor." },
                 { "icon": "triangle", "heading": "Telegraphs", "text": "Every enemy attack shows its shape on the floor first. Step out of it, or dash through as it fires." },
                 { "icon": "serum", "heading": "Solo: second wind", "text": "Once per run you get back up at half HP after a moment. The pip next to Lv shows if you still have it." },
-                { "icon": "diamond", "heading": "2+ players", "text": "At 0 HP you're out until the wave ends, then you're back. Everyone out = run over. Revives come later." }
+                { "icon": "diamond", "heading": "2+ players", "text": "At 0 HP you leave a revive marker. A teammate standing in its ring for 2 s brings you back and spends one team revive charge; getting hit pauses it. With no charges left you're back at wave end. Everyone out = run over." }
               ]
             }
           ]

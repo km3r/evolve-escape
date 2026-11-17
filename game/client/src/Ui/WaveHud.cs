@@ -144,6 +144,7 @@ public sealed class WaveHud
         {
             GasDraw(c, w);
             ObjectiveZonesDraw(c, w);
+            ReviveHud.Markers(c, w, _view.Camera, _view.PlayerPosition); // M5 Issue 2: 2P+ revive markers
             if (w.GasAreas.Count > 0 || w.Doors.Count > 0) Identity(c, w); // the tint recolours bodies: ring + shape on top (§2)
         }
         if (w.Wave != null) Objectives.Paint(c, w); // in a break: only the wave-end banner, before the break panels open
@@ -195,7 +196,7 @@ public sealed class WaveHud
         Ui.Draw(c, Ui.Shape(p), new Vector2(x, at.Y + 9), 20, isOut ? Ui.Off : pc);
         string name = w.Character(p)?.Display ?? $"P{p + 1}";
         if (name.Contains('"')) name = name.Split('"')[1];
-        string right = isOut ? "OUT" : w.IsGod(p) ? $"GOD · Lv {w.Level(p)}" : $"Lv {w.Level(p)}";
+        string right = isOut ? (w.ReviveProgress(p) > 0f ? "REVIVING" : "OUT") : w.IsGod(p) ? $"GOD · Lv {w.Level(p)}" : $"Lv {w.Level(p)}";
         float rw = Ui.Width(right, 22);
         float pipW = w.Setup.PlayerCount == 1 && w.Run != null ? 26 : 0;
         Ui.Text(c, new Vector2(r.End.X - 10 - rw, at.Y + 5), right, 22, Ui.Txt2);

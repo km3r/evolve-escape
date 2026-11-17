@@ -35,6 +35,19 @@ public class CoopHarnessTests
     }
 
     [Fact]
+    public void FourPlayers_BotsReviveEachOther_AndEveryReviveSpendsACharge()
+    {
+        // M5 Issue 2 harness check (QA H2): 2P+ bots walk to markers and channel them.
+        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
+        {
+            Seeds = 1, FirstSeed = 3, Players = 4, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = 50,
+        });
+        BotRunResult r = Assert.Single(s.Runs);
+        Assert.True(r.Revives > 0, $"downs {r.Deaths}, revives {r.Revives}");
+        Assert.Equal(r.Revives, r.ChargesSpent);
+    }
+
+    [Fact]
     public void Solo_SecondWind_IsCountedAsARevive()
     {
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions

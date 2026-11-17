@@ -693,11 +693,23 @@ public sealed partial class World
         if (gain > 0f && _active[slot] && !_out[slot]) _hp[slot] = MathF.Min(MaxHp(slot), _hp[slot] + gain);
     }
 
-    /// <summary>Mark a player out (or back in). Revives arrive in M5; tests and the debug console use this.</summary>
+    /// <summary>Mark a player out (or back in) at once, outside the rules (tests). At 2P+ an out body is a revive marker;
+    /// back in skips the channel and spends nothing.</summary>
     public void SetPlayerOut(int slot, bool isOut)
     {
         _out[slot] = isOut && _active[slot];
-        if (!_out[slot] && _active[slot] && _hp[slot] <= 0f) _hp[slot] = MaxHp(slot); // brought back (debug; revives in M5)
+        if (!_out[slot] && _active[slot] && _hp[slot] <= 0f) _hp[slot] = MaxHp(slot); // brought back (debug)
+    }
+
+    /// <summary>A down as the rules make one (console <c>out</c>, M5 Issue 2): HP 0, the out event, auras drop, and the
+    /// solo second wind or the 2P+ revive marker starts.</summary>
+    public void ForceOut(int slot)
+    {
+        if (!_active[slot] || _out[slot]) return;
+        _hp[slot] = 0f;
+        _out[slot] = true;
+        _events.Add(new SimEvent(SimEventType.PlayerOut, slot, -1, _x[slot], _y[slot], 0f));
+        OnPlayerOut(slot);
     }
 
     /// <summary>The player's aim state this tick (aimed weapons).</summary>
@@ -795,6 +807,7 @@ public sealed partial class World
             _hp[slot] -= dealt;
             _lastTaken[slot] = new PlayerDamageTaken(amount, rA, rT, total, dealt, sourceEnemyId, targeted);
             if (dealt > 0f) _queue.RaiseRoot(new EffectEvent(EngineTags.OnHurt, 0, slot, -1, sourceEnemyId, _x[slot], _y[slot], dealt, 1f));
+            if (dealt > 0f) _hurtSinceRevive[slot] = true; // a landed hit pauses the revive this player channels (Q-151)
         }
         _events.Add(new SimEvent(SimEventType.PlayerHurt, slot, sourceEnemyId, _x[slot], _y[slot], dealt));
         if (_hp[slot] <= 0f)
@@ -1831,7 +1844,7 @@ public sealed partial class World
     {
         var players = new CameraPlayers();
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
-            if (_active[p]) players.Set(p, _x[p], _y[p]);
+            if (_active[p] && !(_out[p] && MarkerRevivesOn && ReviveCharges <= 0)) players.Set(p, _x[p], _y[p]); // a locked marker isn't framed (Q-157)
         return players;
     }
 
@@ -2629,7 +2642,8 @@ public sealed partial class World
         _spawner.Tick(wave);
 
         TickSecondWinds();
-        int up = PlayersUpOrReturning(); // a pending second wind isn't a wipe
+        int revived = TickMarkerRevives(); // 2P+ channels; completions apply after the objective (a win the same tick aborts them)
+        int up = PlayersUpOrReturning() + System.Numerics.BitOperations.PopCount((uint)revived); // a pending second wind or completing revive isn't a wipe
         // Same-tick order (core-loop.md, G19): the objective first, so a win and a wipe on one tick is a win; then the
         // wipe check (a core rule, never an objective's); then the hard limit. Ties go to the players.
         TickGas(); // last tick's gas, before the director moves it
@@ -2637,6 +2651,7 @@ public sealed partial class World
         if (wave.Objective is IObjectiveDirector director) director.Tick(wave.ObjectiveParams, ref _objState, _objWorld); // M3: Hunt, Hold …
         var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive, _scaling);
         _waveResult = wave.Objective.Evaluate(wave.ObjectiveParams, ctx);
+        if (_waveResult.Status == ObjectiveStatus.Running && revived != 0) ApplyMarkerRevives(revived); // ties with a wipe go to the players
         if (_waveResult.Status == ObjectiveStatus.Running && up == 0)
             _waveResult = new ObjectiveResult(ObjectiveStatus.Failed, "Everyone is out");
         if (_waveResult.Status == ObjectiveStatus.Running && _waveTicks >= wave.Def.HardLimitSeconds * SimConstants.TickRate)

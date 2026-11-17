@@ -17,6 +17,15 @@
     "hpFraction": 0.5,
     "invulnSeconds": 2
   },
+  "revive": {
+    "radius": 1.5,
+    "channelSeconds": 2,
+    "groupSpeed": 1.5,
+    "hitPauseSeconds": 0.5,
+    "leaveGraceSeconds": 1,
+    "hpFraction": 0.5,
+    "invulnSeconds": 1.5
+  },
   "threatDrPerPoint": 0.1,
   "threatDrMax": 0.3,
   "targetRepickTicks": 60,

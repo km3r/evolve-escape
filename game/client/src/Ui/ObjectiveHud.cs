@@ -293,6 +293,7 @@ public sealed class ObjectiveHud
         float h = (w.Run != null ? 28 : 0) + 34 + (wave.Progress >= 0f && type.LimitTrack ? 10 : 0) + (zones.Count > 0 ? 30 : 0)
                   + (type.LimitTrack ? 32 : 0) + (failing && consequence != null ? 28 : 0) + (_time - _overtimeAt < ChipSeconds ? 28 : 0);
         Plate(c, cx, y, 600, h);
+        if (w.MarkerRevivesOn) ReviveHud.Charges(c, w, new Vector2(cx + 300 - 12 - ReviveHud.ChargesWidth(w), y + 2)); // M5: team revive charges, top right of the block (ui-ux §22.1)
         // Row 0: where you are (+ the branch reward at stake).
         if (w.Run is RunView rv)
         {
