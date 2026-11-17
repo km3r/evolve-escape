@@ -15,13 +15,16 @@ public enum Icon
     Cryo, Shock, Thermal, Toxic,                  // element glyphs
     Coin, Star, Chain, Lock, Check, Ban, Reroll, Evolved,
     Unlock, Flag, Chip,                           // M4: open shackle (affordable), challenge ⚑, research data {rd} (ui-ux §20.1)
+    Bullet, Blade, Leaf, Gear,                    // F14 family pictograms (ui-ux §21.2; drawn in a tag outline)
+    Shard, Coil, Fiber, Neuron,                   // F14 strain pictograms (drawn dark on the strain chip)
+    Link,                                         // F14 pairing mark ○–○
 }
 
 /// <summary>
 /// The code-built UI kit (ui-ux.md §1–§2): design space is 1280×800 (Steam Deck); <see cref="UiCanvas"/> scales it to
 /// the window by height. Colours are tokens here; player colours come from <see cref="WorldView.PlayerColors"/>.
 /// </summary>
-public static class Ui
+public static partial class Ui
 {
     public const float W = 1280f, H = 800f;
 
@@ -399,6 +402,7 @@ public static class Ui
                 c.DrawRect(new Rect2(pos + new Vector2(lw, lw), new Vector2(s - 2 * lw, s - 2 * lw)), col, false, lw);
                 c.DrawRect(new Rect2(pos + new Vector2(lw * 3, lw * 3), new Vector2(s - 6 * lw, s - 6 * lw)), col, false, lw);
                 break;
+            default: DrawBuildIcon(c, icon, m, r, lw, col); break;
         }
     }
 

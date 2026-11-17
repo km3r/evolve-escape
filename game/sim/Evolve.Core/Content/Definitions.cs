@@ -48,6 +48,8 @@ public sealed record TagValueDef
     public string Blurb { get; init; } = "";
     /// <summary>delivery values: "melee" or "ranged" (cards read MELEE / RANGED from the weapon's delivery).</summary>
     public string? Reach { get; init; }
+    /// <summary>The UI pictogram name for this tag (ui-ux §21; mode, family, mutation kind). Missing = no icon.</summary>
+    public string? Glyph { get; init; }
 }
 
 /// <summary><c>weapons/&lt;name&gt;.json</c>.</summary>
@@ -370,6 +372,10 @@ public sealed record StrainDef
     /// <summary>The <c>strain:</c> tag its mutations carry.</summary>
     public required string Tag { get; init; }
     public SetBonusDef[] Sets { get; init; } = [];
+    /// <summary>Chip colour, <c>#RRGGBB</c> (ui-ux §21: a filled chip with a dark pictogram; palette lint <c>buildLint</c>).</summary>
+    public string? Color { get; init; }
+    /// <summary>The chip's pictogram name (ui-ux §21). Unknown or missing = the display word's first letter.</summary>
+    public string? Glyph { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -1238,7 +1244,42 @@ public sealed record ShopRulesDef
     public int EvolvedSellTierOffset { get; init; } = 1;
     /// <summary>The Special shop branch reward's rules for one break (M3 Issue 10; branch-rewards.md §1.5).</summary>
     public SpecialShopDef SpecialShop { get; init; } = new();
+    /// <summary>Q-140 (a): weapon cards that fit what the player holds get more weight. Null = uniform draws.</summary>
+    public ShopAffinityDef? Affinity { get; init; }
+    /// <summary>Q-140 (a): cards per break drawn from tag values (a namespace, e.g. family) the player holds none of. Null = none.</summary>
+    public ShopExploreDef? Explore { get; init; }
+    /// <summary>Q-140 (a): after this many breaks with no on-build weapon card, the next break shows one. Null = no pity.</summary>
+    public ShopPityDef? Pity { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>
+/// Q-140 (a), balance 2026-11-16-shop-odds.md R5: on-build weapons (any <see cref="Match"/> plug-in says so) are weighted
+/// so they make up about <see cref="TargetShare"/> of weapon draws, the weight clamped to [<see cref="MinMultiplier"/>,
+/// <see cref="MaxMultiplier"/>]. A share instead of a fixed multiplier keeps the pull the same as the pool grows.
+/// </summary>
+public sealed record ShopAffinityDef
+{
+    public float TargetShare { get; init; } = 0.33f;
+    public float MinMultiplier { get; init; } = 1f;
+    public float MaxMultiplier { get; init; } = 4f;
+    /// <summary>Affinity plug-in IDs (<c>OfferAffinity.Matchers</c>): <c>affinity/held-copy</c>, <c>affinity/recipe-partner</c>.</summary>
+    public string[] Match { get; init; } = ["affinity/held-copy", "affinity/recipe-partner"];
+}
+
+public sealed record ShopExploreDef
+{
+    /// <summary>Cards per break (0 = off). The last unlocked card that isn't on-build becomes one when none rolled.</summary>
+    public int Slots { get; init; } = 1;
+    /// <summary>The tag namespace that counts as "new": a weapon none of whose values in it the player holds.</summary>
+    public string Namespace { get; init; } = "family";
+}
+
+public sealed record ShopPityDef
+{
+    public int Breaks { get; init; } = 3;
+    /// <summary>A Special shop (its recipe card) resets the count.</summary>
+    public bool ResetOnSpecial { get; init; } = true;
 }
 
 public sealed record SpecialShopDef
@@ -1282,6 +1323,10 @@ public sealed record MutationOfferRulesDef
     public int Implants { get; init; } = 1;
     public float LeanMultiplier { get; init; } = 2f;
     public float ExclusiveMultiplier { get; init; } = 1.5f;
+    /// <summary>Q-140 (a): mutations of a strain the player holds (and hasn't completed every set of) weigh this much more. 1 = off.</summary>
+    public float OwnedStrainMultiplier { get; init; } = 1f;
+    /// <summary>Q-140 (a): after this many offers with no card of a held, unfinished strain, the next offer has one. 0 = off.</summary>
+    public int PityOffers { get; init; }
 }
 
 /// <summary><c>registries/stat-picks.json</c>: the odd-level stat cards (economy-m2.md §8). Later packs replace it.</summary>

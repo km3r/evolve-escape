@@ -1,5 +1,5 @@
 {
-  "notes": "M2 Issue 3: XP, levels and currency (core-loop.md, coop.md, Q-052). Values follow docs/design/content/economy-m2.md (Proposed): currency 0.5 per threat; xpToNext(L) = 0.18 x B0 x (L + 4) with B0 = 120 (W1 1P budget) -> base 86 + 22 per level. 2026-11-13 (user, playtest): base 60 so level 1 lands inside W1 at 1P (at 86 the 1P bots ended W1 at level 0 in 10/10 seeds; W1 1P XP is 70-86). balance-analyst tunes. 2026-11-13 human-strength retune (difficulty.md C1 group C, balance-analyst to confirm): currencyPerThreat 0.5 -> 0.6, xpPerThreat 1.0 -> 1.2, levelXpBase 60 -> 50. Q-108 heal pickups (2026-11-13, progression.md / coop.md, balance-analyst tunes): rare shared drops, healFraction of max HP to every up player in radius. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): healPickups.chance 0.012 -> 0.025; levelXpBase 50 -> 45 (currencyPerThreat 0.6 and xpPerThreat 1.2 signed off).",
+  "notes": "M2 Issue 3: XP, levels and currency (core-loop.md, coop.md, Q-052). Values follow docs/design/content/economy-m2.md (Proposed): currency 0.5 per threat; xpToNext(L) = 0.18 x B0 x (L + 4) with B0 = 120 (W1 1P budget) -> base 86 + 22 per level. 2026-11-13 (user, playtest): base 60 so level 1 lands inside W1 at 1P (at 86 the 1P bots ended W1 at level 0 in 10/10 seeds; W1 1P XP is 70-86). balance-analyst tunes. 2026-11-13 human-strength retune (difficulty.md C1 group C, balance-analyst to confirm): currencyPerThreat 0.5 -> 0.6, xpPerThreat 1.0 -> 1.2, levelXpBase 60 -> 50. Q-108 heal pickups (2026-11-13, progression.md / coop.md, balance-analyst tunes): rare shared drops, healFraction of max HP to every up player in radius. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): healPickups.chance 0.012 -> 0.025; levelXpBase 50 -> 45 (currencyPerThreat 0.6 and xpPerThreat 1.2 signed off). Q-140 (a) (user, 2026-11-16): mutationOffers.ownedStrainMultiplier 2 (strains you hold and haven't finished) and pityOffers 3 (an open-strain card after 3 offers without one); reverses economy-m2 §6 \"no extra weight toward held strains\".",
   "timeBonus": {
     "amountByWave": [
       [
@@ -76,7 +76,9 @@
     "serums": 2,
     "implants": 1,
     "leanMultiplier": 2.0,
-    "exclusiveMultiplier": 1.5
+    "exclusiveMultiplier": 1.5,
+    "ownedStrainMultiplier": 2.0,
+    "pityOffers": 3
   },
   "healPickups": {
     "chance": 0.025,

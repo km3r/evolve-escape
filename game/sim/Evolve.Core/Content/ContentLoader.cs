@@ -201,6 +201,16 @@ public static partial class ContentLoader
                 if (sr.ItemChance is < 0f or > 1f || sr.SellFraction is < 0f or > 1f || sr.Inflation < 0f) report.Error(rel, "itemChance", "itemChance and sellFraction in [0, 1], inflation >= 0");
                 if (sr.TierOdds.Length == 0 || sr.TierOdds.Any(t => t.Weights.Length != 4 || t.Weights.Any(w => w < 0) || t.Weights.Sum() <= 0))
                     report.Error(rel, "tierOdds", "each entry needs 4 weights >= 0, not all 0");
+                if (sr.Affinity is ShopAffinityDef af)
+                {
+                    if (af.TargetShare is <= 0f or >= 1f) report.Error(rel, "affinity.targetShare", "must be in (0, 1)");
+                    if (af.MinMultiplier <= 0f || af.MaxMultiplier < af.MinMultiplier) report.Error(rel, "affinity.minMultiplier", "need 0 < minMultiplier <= maxMultiplier");
+                    foreach (string id in af.Match)
+                        if (!Simulation.OfferAffinity.Matchers.ContainsKey(id))
+                            report.Error(rel, "affinity.match", $"unknown affinity plug-in '{id}' (known: {string.Join(", ", Simulation.OfferAffinity.Matchers.Keys)})");
+                }
+                if (sr.Explore is { Slots: < 0 } || sr.Explore?.Slots > sr.OffersPerBreak) report.Error(rel, "explore.slots", "must be 0..offersPerBreak");
+                if (sr.Pity is { Breaks: < 1 }) report.Error(rel, "pity.breaks", "must be >= 1");
             }
 
             string metaPath = Path.Combine(packDir, "registries", "meta.json");
@@ -396,12 +406,17 @@ public static partial class ContentLoader
             mutationEffects[m.Id] = CompileEffects(m.Effects, m.Id, mutationFiles[m.Id], effectCtx, ref nextEffectKey);
         }
         ValidateRecipes(recipes, recipeFiles, weapons, report);
+        if (shop.Explore is { Slots: > 0 } ex && !tags.Namespaces.Contains(ex.Namespace))
+            report.Error("registries/shop.json", "explore.namespace", $"'{ex.Namespace}' is not a tag namespace");
         var setEffects = new Dictionary<string, CompiledEffect[]>();
         foreach (StrainDef st in strains.Values)
         {
             string sf = strainFiles[st.Id];
             if (!st.Tag.StartsWith("strain:", StringComparison.Ordinal) || !tags.Contains(st.Tag)) report.Error(sf, "tag", $"'{st.Tag}' is not a strain tag");
             if (strains.Values.Count(o => o.Tag == st.Tag) > 1) report.Error(sf, "tag", $"another strain already uses '{st.Tag}'");
+            // ui-ux §21: every strain shows as a coloured chip with a pictogram (the palette lint checks the colours).
+            if (st.Color == null || !IsHexColor(st.Color)) report.Error(sf, "color", $"'{st.Color}' must be a #RRGGBB color (the strain chip, ui-ux §21)");
+            if (string.IsNullOrWhiteSpace(st.Glyph)) report.Error(sf, "glyph", "needs a pictogram name (the strain chip, ui-ux §21)");
             for (int i = 0; i < st.Sets.Length; i++)
             {
                 SetBonusDef bonus = st.Sets[i];

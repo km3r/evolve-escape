@@ -1,12 +1,14 @@
 # UI / UX
 
-Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-13
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-16
 
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 >
 > **M3 playtest changes: §19 Proposed (2026-11-13)** from the debrief's approved C2–C6, BUG-0009/0010 and Q-108–Q-110. Approved lines that §19 changes carry a "**→ §19.x (Proposed)**" pointer; the only in-place edit is the role word ANY → BALANCED (the user's own word, C3).
 >
 > **M4: §20 Proposed (2026-11-13)**: difficulty pick and display, locked content in select, results research/challenge/NEW UNLOCK, the Lab, challenge completion, the accessibility subset (flash reduction, reduced motion, text size, colour-blind check). Approved lines it changes carry "**→ §20.x (Proposed)**" pointers. User questions Q-116 to Q-118.
+>
+> **Build legibility (playtest F14): §21 Proposed (2026-11-16)**: icon language (strain chips, family tags, pairing marks), the build lint, and the HELP "Icons at a glance" legend.
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -1824,6 +1826,72 @@ Steps **100 / 115 / 130%** (Q-117, recommended; §1 and §8 say 100/125/150). Ev
 - Audio: the unlock sting and the Lab purchase sound (both with visual twins here).
 - Systems: whether a mid-run challenge completion survives a quit (§20.6); breakdown label words.
 
+## 21. Build legibility: icon language and pairing marks (F14)
+Status: **Proposed (2026-11-16)**, from playtest F14 (P1): "Item, serum and weapon interactions need icons and colour so they feel intuitive. Add an at-a-glance guide to HELP." Approved lines it changes carry "**→ §21.x (Proposed)**" in this section only (§5.5, §5.7 ★n, §18.4 topic list).
+
+### 21.1 One resolver, data only (rule 9)
+- Any tag → icon through one client resolver. Sources: `elements.json` (colour + glyph, existing) · `strains/*.json` gain `color` + `glyph` · `tags.json` values gain `glyph` (mode, family, mutation kind). No strain, family or element is named in code.
+- Glyph IDs map to drawn pictograms (never font glyphs). **Unknown glyph:** the display word's first letter, drawn in the same frame, so new content always shows something; `validate` **warns** on every fallback so it never ships silently.
+
+### 21.2 Shape families (extends §2; they never overlap)
+| Family | Look | Notes |
+|---|---|---|
+| Element | bare pictogram in the element colour (existing) | filled = dashed circle (§2) |
+| Reaction | pictogram in a hex frame (existing) | |
+| **Strain** | **solid colour-filled pill chip** (26 px tall) with a dark pictogram (`#10141A`, art token) | cryo shard · volt coil · myo fibre · neural neuron; later pyro ember, hive comb, cardio heart, toxin drop. Always filled: the serum *card* pill (§19.2c) is an outline at card scale |
+| **Family** | white pictogram in a 1.5 px white **tag outline** (price-tag pentagon, point right) | firearm bullet · melee blade · bio leaf · tech gear. Framed so it never reads as a serum/item icon, a reach glyph (§19.2b) or a keycap |
+| Mode | badge + word (existing) | |
+| Serum / implant / item | white icons (existing) | |
+| **Pairing mark** | **link: two hollow rings joined by a bar ○–○**, 2 px stroke | never solid circles (● is P1); distinct from ⛓ fuse, ★ set, ⊘ blocked |
+- **★ means a strain set, only.** The §5.7 "★n" ribbon (n of your mutations/items apply) retires: the link mark replaces it (**→ §21.4**).
+- **Set progress pips are bars** ▮▮▯ (as tier pips, §5.5), not circles.
+
+### 21.3 Strain colours and the build lint
+| Strain | Hex (art-director confirms) | Shares a hue with |
+|---|---|---|
+| Cryo | `#9FE8FF` | element Cryo (on purpose: "cryo strain likes cryo weapons"; chip vs bare glyph tells them apart) |
+| Volt | `#FFF05A` | element Shock (same reason) |
+| Myo | `#FF8FA3` | — |
+| Neural | `#C49BFF` | close to P4 violet (thin frame vs filled chip; see TBD) |
+- **Lint** (`palette.json` `buildLint`, run by `validate`), §20.7.5 method: within elements and within strains, ΔE2000 ≥ 12 normal and ≥ 5 under deutan/protan/tritan · strain fill ≥ 4.5:1 contrast with the dark glyph (Y ≥ 0.3 does it) · glyph IDs unique within a group. Cross-group pairs (strain vs element, strain vs player) are **reported, not failed**.
+- Today: strains min ΔE 13.8 (deutan) pass; elements min 5.7 (protan Shock/Toxic) pass, the glyph carries it.
+
+### 21.4 Pairing marks (sim-computed, per player)
+`World.ShopPairings(player)` / `PickPairings(player)` return the marks; the UI only draws them (§1 "sim is the source"; testable headless). Each panel shows its own player's build at 1–4P; teammates' builds don't count yet (TBD).
+| Card | Marks |
+|---|---|
+| Weapon | ⛓ fuses with a held weapon · twin (combines with a held twin) · ▲ feeds an Evolved · **boosted by** an owned mutation (strain chip) / item (item icon) / active set (★ in the strain colour) whose filter matches · **reaction** with an element already in your loadout (the **reaction's hex glyph**, not two element glyphs: that reads as a dual-element weapon) |
+| Item / mutation / stat with a weapon filter | ○–○ + N "fits N of your weapons" · filtered and fits none: ○–○ 0 in Txt2 + "fits none of your weapons" (a warning, never hidden, never ⊘: buying is still allowed) |
+| Mutation | strain chip + bar pips toward the next set · ★ when it completes one · element fill → the reaction hex if it reacts with your loadout |
+- **Placement:** one mark row directly above the tier/price row. The action ribbon (§5.7/§19.8: combines, FUSE IN, FEEDS, twin) stays as is; at 3P/4P its icon is the row's first mark.
+| | 1P (191 × 230) | 2P (137 × 200) | 3P / 4P (137 × 128; 110 with 5 cards) |
+|---|---|---|---|
+| Mark size | 26 px | 22 px | 22 px |
+| Max marks | 5, then "+n" | 3, then "+n" | 3, then "+n" (all text sizes; "+n" is 22 px text, scales) |
+- **Words:** the focused card's summary line spells them out: "Pairs: boosted by Focus Serum · Frostbite with your Cryo Mines". Priority stays a loss first (§1), then the action line, then pairs; at 3P/4P (1 line) pairs fall to the modal when they don't fit.
+- **Detail modal:** the §5.4 "WITH YOUR BUILD" rows use the same marks (✓/½/✗ + strain chip / item icon / ★), so card and modal speak one language.
+
+### 21.5 Build view
+- Build column (1P), build strip (2P) and Build sheet page 1: each strain as chip + count + bar pips + next-set text ("Neural 2 ▮▮▯ · 3-set: …").
+- 3P/4P: **no new header item** (the header is full at 130%); chips with counts live in the Build sheet and, at 3P, the BR team glance.
+- Weapon tiles (1P/2P) add the family tag glyph; header minis don't.
+
+### 21.6 HELP: "Icons at a glance" (**→ §18.4**)
+- First topic in **YOUR BUILD**. To stay at 14 topics (§18.4 layout limit), **Elements and Reactions merge** into "Elements & reactions" (generated pages concatenate).
+- New **legend page** type: two columns (x 350 and 796, 430 px each); section heading 22 px Off caps (30 px row) · rows 36 px: icon 26 px + word 24 px Txt + optional 22 px Txt2 hint.
+- Sections: Weapon modes · Families · Elements · Strains · Card marks (⛓ fuse, twin, ▲ feed, ★ set, ○–○ fits/boosted, reaction hex, ⊘ blocked) · Main interactions (element + element → reaction; strain sets at 2/3; recipe pairs are hinted, never listed).
+- Generated from the registries (`help.json` names the generator), so new strains and elements appear with no text edit. One page at 100%; when a page overflows (115/130% text, more strains) whole sections move to the next page, never split, never scrolled (Q-084).
+
+### 21.7 Accessibility and checks
+- Colour never alone: every mark has a glyph and the summary line has the words; strain chips also differ by pictogram; the lint covers the three deficiencies.
+- Screenshot pass at 1P–4P, 100% and 130% text, 1280×800 and 1280×720; the self-test fails on mark-row overflow.
+
+### 21.8 Still open
+- TBD (art): final strain hexes, all pictograms (strain, family tag, link mark), Neural vs P4 violet once Q-116 settles.
+- TBD (art + ui): the ▲ "feeds" glyph collides with P2's ▲ (pre-existing, §19.8); proposal: a stemmed up-arrow.
+- TBD (systems): teammate pairings (cross-player reactions, support items) once cross-player reactions land; whether stat cards ever carry weapon filters.
+- TBD: a legend reachable from the break (last Build sheet page?) if playtests show players leave the shop to check Help.
+
 ## Open / TBD
 - Colorblind check of the adopted player colors (art + ui); amber vs pickup gold. **→ done in §20.7.5 (Proposed); fix is Q-116.**
 - DPS-estimate model for weapon/fusion previews (balance-analyst).
@@ -1836,6 +1904,7 @@ Steps **100 / 115 / 130%** (Q-117, recommended; §1 and §8 say 100/125/150). Ev
 - Unlock-by-research inside select or only in RESEARCH (§6.4). **→ Q-118.**
 - Build peek in waves (hold View / Tab): later, if playtests ask (Q-087).
 - **M3 playtest:** the §19.11 items.
+- **Build legibility (F14):** the §21.8 items.
 - **M3:** the §17 open items; wave-type and branch-reward glyphs and the `ui.limit` token (art); `branch-rewards.md` §3 to follow Q-100 (systems); "killed by" line on the results screen (needs a sim death cause; later); the final boss's withdraw rule (Biome 3, not M3).
 
 ## Review notes

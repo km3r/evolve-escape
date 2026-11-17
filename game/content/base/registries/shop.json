@@ -1,5 +1,5 @@
 {
-  "notes": "M2 Issue 8: shop stock and prices from docs/design/content/economy-m2.md §2-3 (Proposed). 4 cards per player per break, ~1 in 3 an item; weapon tier odds by wave; prices inflate 7% per wave; selling pays 40%. User direction (M1 playtest C10): the early shop always has at least one weapon (shops after waves 1-2; systems-designer to confirm the range). Q-109 (2026-11-13): no fusion refund (high-tier parents give feed points); an Evolved weapon sells as a T(level+1) weapon.",
+  "notes": "M2 Issue 8: shop stock and prices from docs/design/content/economy-m2.md §2-3 (Proposed). 4 cards per player per break, ~1 in 3 an item; weapon tier odds by wave; prices inflate 7% per wave; selling pays 40%. User direction (M1 playtest C10): the early shop always has at least one weapon (shops after waves 1-2; systems-designer to confirm the range). Q-109 (2026-11-13): no fusion refund (high-tier parents give feed points); an Evolved weapon sells as a T(level+1) weapon. Q-140 (a) (user, 2026-11-16; balance docs/balance/2026-11-16-shop-odds.md R5 + pity): affinity weights copies and recipe partners of held weapons to ~33% of weapon draws (x1-x4); explore: 1 card per break from a family the player holds none of; pity: after 3 break-start shops with no on-build weapon card, the next has one (a Special shop resets it).",
   "offersPerBreak": 4,
   "itemChance": 0.33,
   "weaponPrice": [
@@ -59,5 +59,22 @@
     "itemRarity3Mult": 2,
     "minItemRarity": 2
   },
-  "evolvedSellTierOffset": 1
+  "evolvedSellTierOffset": 1,
+  "affinity": {
+    "targetShare": 0.33,
+    "minMultiplier": 1,
+    "maxMultiplier": 4,
+    "match": [
+      "affinity/held-copy",
+      "affinity/recipe-partner"
+    ]
+  },
+  "explore": {
+    "slots": 1,
+    "namespace": "family"
+  },
+  "pity": {
+    "breaks": 3,
+    "resetOnSpecial": true
+  }
 }
