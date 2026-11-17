@@ -53,6 +53,7 @@ public sealed partial class World
     /// <summary>Add (or with a negative amount, take) currency. Never below 0. Debug, tests and break actions use it.</summary>
     public void AddCurrency(int slot, int amount)
     {
+        if (_left[slot]) return; // frozen wallet (M5 Issue 8)
         int before = _currency[slot];
         _currency[slot] = Math.Max(0, before + amount);
         if (_currency[slot] > before) _earned[slot] += _currency[slot] - before;
@@ -71,6 +72,7 @@ public sealed partial class World
 
     private void Earn(int slot, int amount)
     {
+        if (_left[slot]) return; // frozen wallet
         _currency[slot] += amount;
         _earned[slot] += amount;
     }
@@ -87,7 +89,7 @@ public sealed partial class World
     /// <summary>Give one player XP; level-ups queue picks.</summary>
     public void GiveXp(int slot, float xp)
     {
-        if (!_active[slot] || !(xp > 0f)) return;
+        if (!_active[slot] || _left[slot] || !(xp > 0f)) return; // a player who left gets no XP
         _xp[slot] += xp;
         while (_xp[slot] >= XpToNext(slot))
         {
@@ -185,10 +187,10 @@ public sealed partial class World
         foreach (PickupState k in _pickups) total += k.Amount;
         _pickups.Clear();
         if (total == 0) return;
-        int players = Setup.PlayerCount, share = total / players, rest = total % players;
+        int players = Math.Max(1, PlayersInRun), share = total / players, rest = total % players; // players still in (coop.md)
         for (int p = 0, given = 0; p < SimConstants.MaxPlayers; p++)
         {
-            if (!_active[p]) continue;
+            if (!InRun(p)) continue;
             Earn(p, share + (given++ < rest ? 1 : 0)); // the remainder goes in slot order
         }
     }

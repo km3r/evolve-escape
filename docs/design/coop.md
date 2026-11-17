@@ -275,3 +275,8 @@ A sim command **`leave(player)`**, logged and replayed. Offered from the disconn
 ### 2026-11-17 M5 Issue 6 build note (main session)
 - "Held" money is built as escrow: it leaves the wallet at send and comes back if nothing moves (so no other break spend can touch it); the UI shows it as an outgoing request. Tax is integer per-mille maths (`exchange.taxRate` read as per-mille, QA G08). An answer on the expiry tick wins (G18). The Exchange opens only when ≥ 2 players are still in at wave end (G11: else a normal shop).
 
+### 2026-11-17 M5 Issue 8 build note (main session)
+- One command for both entry paths (QA G13): the sim's `leave <slot>` (console line, recorded in replays). The disconnect overlay keeps "hold X 0.5 s" (no countdown: the dropped player can't object); Pause › PLAYERS uses hold A + the 2 s countdown any B cancels (Q-159). The router frees the slot (no rejoin).
+- G14: both leaves are allowed; the PLAYERS card says "this ends the run" when everyone else still in is out. A leave by the last unready player ends the break on the next tick.
+- Their on-X effects stop at once (the effect runner skips their events); lingering damage still lands. Summons are not modelled as entities yet, so "summons despawn" has nothing to act on.
+

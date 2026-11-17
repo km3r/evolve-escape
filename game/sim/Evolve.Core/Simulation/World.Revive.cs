@@ -74,7 +74,7 @@ public sealed partial class World
 
     /// <summary>True while this slot's revive marker is on the floor (2P+, out, mid-wave).</summary>
     public bool HasReviveMarker(int slot) =>
-        MarkerRevivesOn && _active[slot] && _out[slot] && _wave != null && _waveResult.Status == ObjectiveStatus.Running;
+        MarkerRevivesOn && _active[slot] && _out[slot] && !_left[slot] && _wave != null && _waveResult.Status == ObjectiveStatus.Running;
 
     /// <summary>The marker's channel progress 0..1 (0 without a marker).</summary>
     public float ReviveProgress(int slot) => HasReviveMarker(slot) ? _reviveProgress[slot] : 0f;
@@ -116,14 +116,14 @@ public sealed partial class World
         ReviveDef rv = _content.Combat.Revive;
         float r2 = rv.Radius * rv.Radius;
         for (int m = 0; m < SimConstants.MaxPlayers; m++)
-            if (_active[m] && _out[m] && InGas(_x[m], _y[m])) (_x[m], _y[m]) = OutOfGas(_x[m], _y[m]); // bad ground: slide, progress kept
+            if (_active[m] && _out[m] && !_left[m] && InGas(_x[m], _y[m])) (_x[m], _y[m]) = OutOfGas(_x[m], _y[m]); // bad ground: slide, progress kept
         for (int r = 0; r < SimConstants.MaxPlayers; r++)
         {
             if (!_active[r] || _out[r] || _exited[r] || _secondWindAt[r] >= 0) continue;
             float best = float.MaxValue;
             for (int m = 0; m < SimConstants.MaxPlayers; m++)
             {
-                if (!_active[m] || !_out[m]) continue;
+                if (!_active[m] || !_out[m] || _left[m]) continue; // a player who left has no marker
                 float dx = _x[m] - _x[r], dy = _y[m] - _y[r], d2 = dx * dx + dy * dy;
                 if (d2 <= r2 && d2 < best) (best, _reviverOf[r]) = (d2, m);
             }
@@ -132,7 +132,7 @@ public sealed partial class World
         int channelTicks = Math.Max(1, Ticks(rv.ChannelSeconds));
         for (int m = 0; m < SimConstants.MaxPlayers; m++)
         {
-            if (!_active[m] || !_out[m]) continue;
+            if (!_active[m] || !_out[m] || _left[m]) continue;
             int n = 0;
             for (int r = 0; r < SimConstants.MaxPlayers; r++)
             {

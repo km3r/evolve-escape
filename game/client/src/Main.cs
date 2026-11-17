@@ -324,7 +324,8 @@ public partial class Main : Node3D
         }
         // The disconnect pause (§19.5): the overlay holds the sim while a slot is dropped and through the resume countdown.
         bool held = _mode == Mode.Playing && _session != null
-            && _disconnect.Update(delta, _input.Router, _input.Devices, _session.World.Run is not RunView pr || pr.Phase == RunPhase.Wave, _input.KeyboardSuppressed);
+            && _disconnect.Update(delta, _input.Router, _input.Devices, _session.World.Run is not RunView pr || pr.Phase == RunPhase.Wave, _input.KeyboardSuppressed,
+                                  _session.World, slot => { _session.Console($"leave {slot + 1}"); _input.Router.Release(slot); }); // M5 Issue 8: continue without
         // The pause menu (design/ui/pause-menu.md): any joined player's Start / Esc in a wave or the break. It waits under
         // the disconnect overlay; while it's up (and through its 1 s READY in waves) the sim, UI timers and presentation hold.
         bool pausing = false;
@@ -354,6 +355,9 @@ public partial class Main : Node3D
             {
                 case Ui.PauseAction.Abandon: AbandonRun(restart: false); return;
                 case Ui.PauseAction.Restart: AbandonRun(restart: true); return;
+                case Ui.PauseAction.Leave: // M5 Issue 8: recorded like any sim command; their pad becomes free
+                    if (_session.Console($"leave {_pause.LeaveSlot + 1}").Ok) _input.Router.Release(_pause.LeaveSlot);
+                    break;
                 case Ui.PauseAction.Builds:
                     _pauseSheets ??= new Ui.BreakScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot) };
                     _pauseSheets.ShowSheets(pw, layer: 5);

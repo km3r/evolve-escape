@@ -110,6 +110,7 @@ public sealed partial class World
     public ActionResult Act(in BreakCommand command)
     {
         if (command.Slot is < 0 or >= SimConstants.MaxPlayers || !_active[command.Slot]) return ActionResult.Fail("no such player");
+        if (_left[command.Slot]) return ActionResult.Fail("you left the run");
         if (!_content.Plugins.TryGetBreakAction(command.Action, out IBreakAction action))
             return ActionResult.Fail($"unknown action '{command.Action}'");
         if (!InBreak) return ActionResult.Fail("only between waves");
@@ -348,7 +349,7 @@ public sealed partial class World
         // core-loop.md wave-end order, steps 3–4: out players return at a share of max HP, then everyone heals a share.
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
-            if (!_active[p]) continue;
+            if (!_active[p] || _left[p]) continue; // a player who left stays out
             float max = MaxHp(p);
             if (_out[p])
             {
@@ -384,7 +385,7 @@ public sealed partial class World
         int active = 0, ready = 0;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
-            if (!_active[p]) continue;
+            if (!InRun(p)) continue; // a player who left counts as ready (never waited on)
             active++;
             if (_ready[p]) ready++;
         }
@@ -426,7 +427,7 @@ public sealed partial class World
         int active = 0, unvoted = 0;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
-            if (!_active[p]) continue;
+            if (!InRun(p)) continue;
             active++;
             if (VoteOf(p) == -1) unvoted++; // NoVote (−2) is a decision: the last call doesn't wait on it
         }
@@ -436,7 +437,7 @@ public sealed partial class World
     private bool AllActiveReady()
     {
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
-            if (_active[p] && !_ready[p]) return false;
+            if (InRun(p) && !_ready[p]) return false;
         return true;
     }
 

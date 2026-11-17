@@ -77,6 +77,24 @@ public class InputTests
     }
 
     [Fact]
+    public void ContinueWithout_ReleasesTheDroppedSlot_AndEndsThePause()
+    {
+        // M5 Issue 8: after "continue without P2" the slot no longer holds the disconnect pause; P2's pad is free.
+        var r = new SlotRouter();
+        r.TryJoin(Pad0);
+        r.TryJoin(Pad1);
+        r.Start();
+        r.DeviceDisconnected(Pad1);
+        Assert.True(r.Paused);
+        r.Release(1);
+        Assert.False(r.Paused);
+        Assert.Empty(r.DroppedSlots());
+        r.DeviceConnected(Pad1);
+        Assert.Equal(-1, r.SlotOf(Pad1)); // no rejoin
+        Assert.Contains(r.Log, l => l.Contains("left the run"));
+    }
+
+    [Fact]
     public void UnplugMidRun_PausesUntilTheSamePadReconnects()
     {
         var r = new SlotRouter();

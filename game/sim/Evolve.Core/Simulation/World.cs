@@ -1855,7 +1855,7 @@ public sealed partial class World
     {
         var players = new CameraPlayers();
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
-            if (_active[p] && !(_out[p] && MarkerRevivesOn && ReviveCharges <= 0)) players.Set(p, _x[p], _y[p]); // a locked marker isn't framed (Q-157)
+            if (_active[p] && !_left[p] && !(_out[p] && MarkerRevivesOn && ReviveCharges <= 0)) players.Set(p, _x[p], _y[p]); // a locked marker isn't framed (Q-157); a player who left isn't either
         return players;
     }
 
@@ -2911,6 +2911,7 @@ public sealed partial class World
         MixReviveHash(ref h);
         MixExchangeHash(ref h);
         MixChargeHash(ref h);
+        MixLeaveHash(ref h);
         MixChoiceHash(ref h);
         MixObjectiveHash(ref h);
         MixProgressionHash(ref h);
@@ -3564,7 +3565,7 @@ public sealed partial class World
         private void HandleEvent(EffectEvent ev)
         {
             if (ev.FollowUpDamage > 0f) _world.ApplyFollowUpHit(ev); // a deferred hit (chain jump) lands first
-            if (ev.Source < 0) return;
+            if (ev.Source < 0 || _world._left[ev.Source]) return; // a player who left: their on-X effects never fire again
             if (ev.Weapon >= 0 && !ev.Extra) Run(ev, _world._content.WeaponEffects(ev.Weapon)); // extra copies: no unique effects
             Run(ev, _world._itemEffects[ev.Source]);
             _current = default;

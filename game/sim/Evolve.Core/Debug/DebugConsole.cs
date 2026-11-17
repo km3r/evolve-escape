@@ -34,6 +34,7 @@ public static class DebugConsole
         "  run goto <n>                    win every wave up to run slot n (1-based) and start it (votes resolve as usual)\n" +
         "  out <slot>                      put a player out now (2P+ runs: leaves a revive marker)\n" +
         "  revive <slot>                   bring an out player back now (full HP, no charge spent)\n" +
+        "  leave <slot>                    continue without that player for the rest of the run\n" +
         "  charges <n>                     set the team's revive charges\n" +
         "  vote <p> <n>                    in a break: vote for branch n of the next choice point (0 clears)\n" +
         "  branch force <n>                in a break: the next choice point plays branch n\n" +
@@ -65,6 +66,7 @@ public static class DebugConsole
             "out" => SetOut(world, t, true),
             "revive" => SetOut(world, t, false),
             "charges" => Charges(world, t),
+            "leave" => Leave(world, t),
             _ => Fail($"unknown command '{t[0]}'"),
         };
     }
@@ -89,10 +91,21 @@ public static class DebugConsole
     private static DebugResult SetOut(World world, string[] t, bool isOut)
     {
         if (t.Length != 2 || !TrySlot(world, t, 1, out int slot, out string? error)) return Fail(isOut ? "out <slot 1-4>" : "revive <slot 1-4>");
+        if (world.HasLeft(slot)) return Fail($"P{slot + 1} left the run");
         if (world.IsOut(slot) == isOut) return Fail($"P{slot + 1} is already {(isOut ? "out" : "up")}");
         if (isOut) world.ForceOut(slot);
         else world.SetPlayerOut(slot, false);
         return new DebugResult(true, $"P{slot + 1} is {(isOut ? "out" : "back up")}");
+    }
+
+    /// <summary><c>leave &lt;slot&gt;</c> (M5 Issue 8): continue without that player for the rest of the run.</summary>
+    private static DebugResult Leave(World world, string[] t)
+    {
+        if (t.Length != 2 || !int.TryParse(t[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int s) || s is < 1 or > SimConstants.MaxPlayers)
+            return Fail("leave <slot 1-4>");
+        if (world.WhyCannotLeave(s - 1) is string why) return Fail(why);
+        world.LeaveRun(s - 1);
+        return new DebugResult(true, $"continuing without P{s}");
     }
 
     /// <summary><c>charges &lt;n&gt;</c>: set the team's revive charges.</summary>

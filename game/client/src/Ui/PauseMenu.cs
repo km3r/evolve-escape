@@ -8,7 +8,7 @@ using Godot;
 namespace Evolve.Client.Ui;
 
 /// <summary>What the pause menu asks Main to do this frame.</summary>
-public enum PauseAction { None, Abandon, Restart, Help, Settings, Builds }
+public enum PauseAction { None, Abandon, Restart, Help, Settings, Builds, Leave }
 
 /// <summary>
 /// The in-run pause menu (`docs/design/ui/pause-menu.md`). Any joined, connected player's Start / Esc opens it in waves
@@ -20,7 +20,7 @@ public enum PauseAction { None, Abandon, Restart, Help, Settings, Builds }
 public sealed class PauseMenu
 {
     public const double ReadySeconds = 1.0, CountdownSeconds = 2.0;
-    private enum Item { Resume, Builds, Wave, Help, Settings, Restart, Abandon }
+    private enum Item { Resume, Builds, Wave, Help, Settings, Players, Restart, Abandon }
     private static readonly Dictionary<Item, (string Label, string Help)> Text = new()
     {
         [Item.Resume] = ("RESUME", "Back to the run."),
@@ -28,6 +28,7 @@ public sealed class PauseMenu
         [Item.Wave] = ("WAVE", "This wave's goal and time limits."),
         [Item.Help] = ("HELP", "Controls and rules."),
         [Item.Settings] = ("SETTINGS", "Sound, display and accessibility."),
+        [Item.Players] = ("PLAYERS", "Who's in; continue without someone."),
         [Item.Restart] = ("RESTART RUN", "Same team, new seed; counts as abandoned."),
         [Item.Abandon] = ("ABANDON RUN", "End the run now (counts as abandoned)."),
     };
@@ -55,6 +56,10 @@ public sealed class PauseMenu
     private int _countBy = -1;
     private (string Headline, string Breakdown, bool Scored) _preview;
     private PauseAction _pending;
+    private int _leaveSlot = -1;
+
+    /// <summary>The player to continue without, when <see cref="Take"/> returned <see cref="PauseAction.Leave"/>.</summary>
+    public int LeaveSlot { get; private set; } = -1;
 
     public PauseMenu(Node parent)
     {
@@ -190,6 +195,13 @@ public sealed class PauseMenu
             case Item.Wave: _sub = item; break;
             case Item.Help: _sub = item; _pending = PauseAction.Help; break;
             case Item.Settings: _sub = item; _pending = PauseAction.Settings; break;
+            case Item.Players:
+                _leaveSlot = NextLeaver(-1, +1);
+                if (_leaveSlot < 0) break; // nobody can leave (the last player in)
+                _confirm = item;
+                _cardFocus = 0;
+                CancelHold();
+                break;
             case Item.Restart when RestartBlocked?.Invoke() != null: break; // Off, the help line says why
             case Item.Restart:
             case Item.Abandon:
@@ -224,12 +236,13 @@ public sealed class PauseMenu
             MenuEdges e = _edges[d];
             int dx = e.StepX;
             bool a = e.Pressed(Btn.A), b = e.Pressed(Btn.B), start = e.Pressed(Btn.Start);
-            if (dx == 0 && !a && !b && !start) continue;
+            if (dx == 0 && !a && !b && !start && (e.StepY == 0 || _confirm != Item.Players)) continue;
             _last = d;
             _mover = slot;
             if (start) { CloseCard(); Close(inWave); }
             else if (b) CloseCard();
             else if (dx != 0) { _cardFocus = Math.Clamp(_cardFocus + dx, 0, 1); CancelHold(); }
+            else if (e.StepY != 0 && _confirm == Item.Players) { _leaveSlot = NextLeaver(_leaveSlot, e.StepY); CancelHold(); }
             else if (_cardFocus == 0) CloseCard();
             else if (_tapAt >= 0 && _time - _tapAt >= 0.3) Confirmed(slot); // the second press (0.3–1.5 s)
             else if (_tapAt < 0) { _tapAt = _time; _holdBy = d; }
@@ -247,9 +260,31 @@ public sealed class PauseMenu
 
     private void Fire()
     {
+        if (_confirm == Item.Players)
+        {
+            _pending = PauseAction.Leave;
+            LeaveSlot = _leaveSlot;
+            CloseCard();
+            Items(_world!);
+            _focus = 0;
+            return;
+        }
         _pending = _confirm == Item.Restart ? PauseAction.Restart : PauseAction.Abandon;
         _countLeft = 0;
         _countBy = -1;
+    }
+
+    /// <summary>The next player (from <paramref name="from"/>, in <paramref name="dir"/>) the sim lets leave, or -1.</summary>
+    private int NextLeaver(int from, int dir)
+    {
+        if (_world == null) return -1;
+        for (int i = 1; i <= SimConstants.MaxPlayers; i++)
+        {
+            int q = ((from + dir * i) % SimConstants.MaxPlayers + SimConstants.MaxPlayers) % SimConstants.MaxPlayers;
+            if (from < 0) q = (i - 1) % SimConstants.MaxPlayers;
+            if (_world.WhyCannotLeave(q) == null) return q;
+        }
+        return -1;
     }
 
     /// <summary>Auto-pause while the card is up: a running hold or countdown cancels (G06); the card stays.</summary>
@@ -277,7 +312,9 @@ public sealed class PauseMenu
         _items.Add(Item.Resume);
         _items.Add(Item.Builds);
         if (_inWave && w.Wave != null) _items.Add(Item.Wave);
-        _items.AddRange([Item.Help, Item.Settings, Item.Restart, Item.Abandon]);
+        _items.AddRange([Item.Help, Item.Settings]);
+        if (w.Setup.PlayerCount > 1) _items.Add(Item.Players); // M5 Issue 8 (pause-menu §9, Q-159): hidden in solo
+        _items.AddRange([Item.Restart, Item.Abandon]);
         _waveWords = ObjectiveHud.WaveWords(w);
     }
 
@@ -382,6 +419,11 @@ public sealed class PauseMenu
         float x0 = big ? 280 : 360, x1 = big ? 1000 : 920, y0 = big ? 40 : 80, y1 = big ? 760 : 720;
         float titleY = big ? 64 : 104, runY = big ? 124 : 156, ruleY = big ? 164 : 192, itemY = big ? 176 : 208;
         float itemH = big ? 64 : 52, pitch = big ? 72 : 60, helpY = big ? 684 : 636, hintY = big ? 724 : 672;
+        if (_items.Count >= 8) // pause-menu §9: 8 items (a 2P+ wave with PLAYERS) pack tighter, the card grows
+        {
+            if (big) (y0, y1, titleY, runY, ruleY, itemY, itemH, pitch, helpY, hintY) = (24, 776, 48, 104, 144, 156, 60, 66, 690, 730);
+            else (y1, itemH, pitch, helpY, hintY) = (744, 50, 56, 664, 700);
+        }
         float left = x0 + 32, right = x1 - 32;
         bool kb = _last is { Kind: DeviceKind.KeyboardMouse };
         Color frame = _opener >= 0 && _reason.Length == 0 ? Ui.PlayerColor(_opener) : Ui.Txt2;
@@ -457,6 +499,7 @@ public sealed class PauseMenu
 
     private void PaintCard(UiCanvas c, Item card, bool kb)
     {
+        if (card == Item.Players) { PaintLeaveCard(c, kb); return; }
         bool restart = card == Item.Restart;
         Dim(c, 0.5f); // the pause card stays behind, dimmed
         bool big = Ui.TextScale > 1.05f;
@@ -511,5 +554,58 @@ public sealed class PauseMenu
             Ui.Text(c, new Vector2(left + 30, sy), status, 26, Ui.Txt, Ui.Bold, w - 30);
         }
         else Ui.Text(c, new Vector2(left, sy), status, 24, Ui.Txt2, null, w);
+    }
+
+    /// <summary>
+    /// The continue-without card (pause-menu §9 greybox, Q-159): ↑↓ picks the player, the button needs a hold (or two
+    /// presses), and at 2P+ the 2 s countdown any joined player's B cancels, the named player's too.
+    /// </summary>
+    private void PaintLeaveCard(UiCanvas c, bool kb)
+    {
+        Dim(c, 0.5f);
+        float x0 = 320, x1 = 960, y0 = 216, y1 = 584, left = x0 + 32, right = x1 - 32, w = right - left;
+        Ui.Box(c, new Rect2(x0, y0, x1 - x0, y1 - y0), Ui.ModalBg, Ui.Off, 3, 8);
+        int who = _leaveSlot;
+        Ui.Text(c, new Vector2(left, y0 + 24), $"CONTINUE WITHOUT P{who + 1}?", 36, Ui.Txt, Ui.Bold, w);
+        float y = y0 + 84;
+        Ui.Draw(c, Ui.Shape(who), new Vector2(left, y + 2), 26, Ui.PlayerColor(who));
+        Ui.Text(c, new Vector2(left + 36, y), $"P{who + 1} · ↑↓ to pick another player", 24, Ui.Txt2, null, w - 36);
+        y += 44;
+        string[] lines =
+        [
+            "Out for the rest of the run. No rejoin.",
+            "Their money freezes; revives skip them.",
+            "Enemies keep the run's player count.",
+        ];
+        foreach (string line in lines) { Ui.Text(c, new Vector2(left, y), line, 24, Ui.Txt, null, w); y += 32; }
+        bool endsRun = true;
+        if (_world != null)
+            for (int q = 0; q < SimConstants.MaxPlayers; q++)
+                if (q != who && _world.IsActive(q) && !_world.HasLeft(q) && !_world.IsOut(q)) endsRun = false;
+        if (endsRun && _inWave) Ui.Text(c, new Vector2(left, y + 4), "Everyone else is out: this ends the run.", 24, Ui.Txt, Ui.Bold, w); // QA G14
+        float by = y1 - 112, bh = 56, bw = (w - 24) / 2;
+        bool counting = _countLeft > 0;
+        for (int i = 0; i < 2; i++)
+        {
+            var r = new Rect2(left + i * (bw + 24), by, bw, bh);
+            bool on = _cardFocus == i;
+            Ui.Box(c, r, Ui.Card, on ? Ui.Txt : Ui.CardLine, on ? 2 : 1, 6);
+            float x = r.Position.X + 16;
+            if (on) { Ui.TextMid(c, new Vector2(x, r.Position.Y), bh, "▸", 26, Ui.Txt, Ui.Bold); x += Ui.Width("▸", 26, Ui.Bold) + 10; }
+            if (i == 1) x += Ui.Button(c, new Vector2(x, r.Position.Y + (bh - 30) / 2), "A", kb, 24) + 8;
+            Ui.TextMid(c, new Vector2(x, r.Position.Y), bh, i == 0 ? "CANCEL" : "LEAVE", 26, on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.End.X - x - 40);
+            if (i == 1)
+            {
+                float p = _holdBy is DeviceId h && _edges.TryGetValue(h, out MenuEdges? e) ? Math.Min(1f, e.HeldFor(Btn.A) / MenuEdges.HoldSeconds) : 0f;
+                if (_tapAt >= 0) p = Math.Max(p, 0.5f);
+                if (counting) p = 1f;
+                var centre = new Vector2(r.End.X - 24, r.Position.Y + bh / 2);
+                c.DrawArc(centre, 10, 0, Mathf.Tau, 24, Ui.CardLine, 3);
+                if (p > 0) c.DrawArc(centre, 10, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * p, 24, Ui.Txt, 3);
+            }
+        }
+        string status = counting ? $"P{_countBy + 1}: P{who + 1} leaves in {Math.Ceiling(_countLeft):0} · B cancels"
+            : _cardFocus == 0 ? "Back to the pause menu." : _tapAt >= 0 ? "Press A again to continue without them" : "Hold A, or press A twice.";
+        Ui.Text(c, new Vector2(left, y1 - 44), status, 24, counting ? Ui.Txt : Ui.Txt2, counting ? Ui.Bold : null, w);
     }
 }

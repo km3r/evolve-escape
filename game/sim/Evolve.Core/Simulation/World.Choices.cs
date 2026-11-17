@@ -52,7 +52,7 @@ public sealed partial class World
     }
 
     /// <summary>An active player who hasn't left the run ("continue without Pn", M5 Issue 8).</summary>
-    private bool InRun(int p) => _active[p];
+    private bool InRun(int p) => _active[p] && !_left[p];
 
     /// <summary>The branches of a choice slot that may show (story 61), as indexes into <see cref="RunSlot.Branches"/>; the
     /// slot's fallback (index = branch count) fills in when fewer than 2 are valid.</summary>
@@ -166,7 +166,7 @@ public sealed partial class World
     private sealed class RewardContext(World world) : IRewardContext
     {
         public int Wave => world.PriceWave;
-        public bool Gets(int slot) => slot >= 0 && slot < SimConstants.MaxPlayers && world._active[slot];
+        public bool Gets(int slot) => slot >= 0 && slot < SimConstants.MaxPlayers && world.InRun(slot); // a player who left gets nothing
         public void GrantCurrency(int slot, int amount) { if (Gets(slot) && amount > 0) world.AddCurrency(slot, amount); }
         public void GrantXp(int slot, float xp) { if (Gets(slot)) world.GiveXp(slot, xp); }
         public float XpToNext(int slot) => world.XpToNext(slot);

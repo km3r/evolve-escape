@@ -165,6 +165,18 @@ public sealed class SlotRouter
         return true;
     }
 
+    /// <summary>
+    /// "Continue without Pn" (M5 Issue 8): free a run slot for good. Its device (if any) becomes a free device; the slot
+    /// no longer holds the disconnect pause. No rejoin.
+    /// </summary>
+    public void Release(int slot)
+    {
+        if (Phase != RouterPhase.Running || slot < 0 || slot >= _slots.Length || _slots[slot] == null) return;
+        Note($"P{slot + 1} left the run ({_slots[slot]} is free)");
+        _slots[slot] = null;
+        _connected[slot] = false;
+    }
+
     /// <summary>Run slots whose device is disconnected, lowest first.</summary>
     public IEnumerable<int> DroppedSlots()
     {
