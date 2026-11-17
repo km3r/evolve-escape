@@ -100,19 +100,24 @@ public static partial class Ui
                     c.DrawPolyline(pts, col, lw * 1.2f, true);
                 }
                 break;
-            case Icon.Neuron:
-                c.DrawCircle(m, r * 0.28f, col);
-                foreach (float a in new[] { -2.4f, -0.7f, 0.9f, 2.4f })
+            case Icon.Neuron: // a cell body with two forked dendrites up and one long axon down (never an X: that reads as "cancel")
+            {
+                Vector2 body = m + new Vector2(0, -r * 0.1f);
+                c.DrawCircle(body, r * 0.3f, col);
+                c.DrawLine(body, m + new Vector2(0, r * 0.9f), col, lw * 1.3f);
+                foreach (float sx in new[] { -1f, 1f })
                 {
-                    Vector2 d = new(MathF.Cos(a), MathF.Sin(a));
-                    c.DrawLine(m + d * r * 0.25f, m + d * r * 0.78f, col, lw * 1.2f);
-                    c.DrawCircle(m + d * r * 0.78f, r * 0.13f, col);
+                    Vector2 fork = body + new Vector2(sx * r * 0.45f, -r * 0.45f);
+                    c.DrawLine(body, fork, col, lw * 1.2f);
+                    c.DrawLine(fork, fork + new Vector2(sx * r * 0.3f, r * 0.05f), col, lw * 1.1f);
+                    c.DrawLine(fork, fork + new Vector2(0, -r * 0.3f), col, lw * 1.1f);
                 }
                 break;
-            case Icon.Link: // ○–○: two hollow rings and a bar (never solid: ● is P1)
-                c.DrawArc(m + new Vector2(-r * 0.5f, 0), r * 0.3f, 0, Mathf.Tau, 14, col, lw, true);
-                c.DrawArc(m + new Vector2(r * 0.5f, 0), r * 0.3f, 0, Mathf.Tau, 14, col, lw, true);
-                c.DrawLine(m + new Vector2(-r * 0.2f, 0), m + new Vector2(r * 0.2f, 0), col, lw);
+            }
+            case Icon.Link: // fits: a bridge |—| (two posts and a span; no rings, so it never reads as ⛓ or as a digit)
+                c.DrawLine(m + new Vector2(-r * 0.7f, -r * 0.5f), m + new Vector2(-r * 0.7f, r * 0.5f), col, lw * 1.5f);
+                c.DrawLine(m + new Vector2(r * 0.7f, -r * 0.5f), m + new Vector2(r * 0.7f, r * 0.5f), col, lw * 1.5f);
+                c.DrawLine(m + new Vector2(-r * 0.7f, 0), m + new Vector2(r * 0.7f, 0), col, lw * 1.5f);
                 break;
         }
     }
@@ -183,16 +188,21 @@ public static partial class Ui
         }
         if (Content?.Reactions.FirstOrDefault(x => x.Id == key) is ReactionDef rd)
         {
-            // Reaction: a hex frame (ui-ux §2) around the pair's two element glyphs. TBD (art): one pictogram per reaction.
+            // Reaction (ui-ux §2 hex frame): a bold hex, its left half in one element's colour and its right half in the
+            // other's, around a white spark. TBD (art): one pictogram per reaction.
             Vector2 m = pos + new Vector2(s, s) * 0.5f;
-            var hex = new Vector2[7];
-            for (int i = 0; i < 7; i++) hex[i] = m + new Vector2(MathF.Cos(i * Mathf.Tau / 6), MathF.Sin(i * Mathf.Tau / 6)) * s * 0.5f;
-            c.DrawPolyline(hex, tint ?? Txt, 1.5f, true);
-            if (rd.Elements.Length >= 2)
+            float rr = s * 0.48f, w2 = MathF.Max(2f, s * 0.1f);
+            Vector2 V(int i) => m + new Vector2(MathF.Cos(i * Mathf.Tau / 6 - Mathf.Pi / 2), MathF.Sin(i * Mathf.Tau / 6 - Mathf.Pi / 2)) * rr;
+            Color ca = rd.Elements.Length > 0 ? ElementIcon(rd.Elements[0]).Color : Txt, cb = rd.Elements.Length > 1 ? ElementIcon(rd.Elements[1]).Color : Txt;
+            c.DrawPolyline([V(0), V(5), V(4), V(3)], ca, w2, true); // left half
+            c.DrawPolyline([V(0), V(1), V(2), V(3)], cb, w2, true); // right half
+            var spark = new Vector2[8];
+            for (int i = 0; i < 8; i++)
             {
-                Element(c, rd.Elements[0], pos + new Vector2(s * 0.12f, s * 0.12f), s * 0.42f);
-                Element(c, rd.Elements[1], pos + new Vector2(s * 0.46f, s * 0.46f), s * 0.42f);
+                float a = -Mathf.Pi / 2 + i * Mathf.Pi / 4;
+                spark[i] = m + new Vector2(MathF.Cos(a), MathF.Sin(a)) * (i % 2 == 0 ? rr * 0.62f : rr * 0.2f);
             }
+            c.DrawColoredPolygon(spark, tint ?? Txt);
             return s;
         }
         LetterIn(c, new Rect2(pos, new Vector2(s, s)), key, s, tint ?? Txt);
@@ -256,10 +266,10 @@ public static partial class Ui
         return Math.Max(0, x - pos.X - gap);
     }
 
-    private static float PairMarkWidth(Pairing p, float s) => p.Kind switch
+    public static float PairMarkWidth(Pairing p, float s) => p.Kind switch
     {
         PairingKind.BoostedBy => p.Icon != null && p.Icon.StartsWith("strain:", StringComparison.Ordinal) && p.Icon2 != "set" ? TagMarkWidth(p.Icon, s) : s,
-        PairingKind.Fits or PairingKind.FitsNone => s + 2 + Width(p.Count.ToString(), 20, Bold),
+        PairingKind.Fits or PairingKind.FitsNone => s + 5 + Width(p.Count.ToString(), 20, Bold),
         PairingKind.Twin => Width("×2", 20, Bold),
         PairingKind.Strain => TagMarkWidth(p.Icon ?? "strain:", s),
         _ => s,
@@ -286,7 +296,7 @@ public static partial class Ui
             {
                 Color col = p.Kind == PairingKind.Fits ? Txt : Txt2;
                 Draw(c, Icon.Link, pos, s, col);
-                TextMid(c, pos + new Vector2(s + 2, 0), s, p.Count.ToString(), 20, col, Bold);
+                TextMid(c, pos + new Vector2(s + 5, 0), s, p.Count.ToString(), 20, col, Bold);
                 break;
             }
         }

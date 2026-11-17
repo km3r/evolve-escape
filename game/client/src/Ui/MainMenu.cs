@@ -489,7 +489,7 @@ public sealed partial class MainMenu
             ("home", () => { Open(); _focus = Lab != null ? ItemLab : ItemPlay; }),
         };
         for (int t = 0; t < Topics.Count; t++)
-            for (int p = 0; p < Topics[t].Pages.Count; p++)
+            for (int p = 0; p < PagesOf(Topics[t]).Count; p++)
             {
                 int tt = t, pp = p;
                 states.Add(($"help {Topics[t].Title} {p + 1}", () => { Open(); _page = Page.Help; _topic = tt; _topicPage = pp; }));
@@ -553,10 +553,10 @@ public sealed partial class MainMenu
         int pagesSeen = 0;
         for (int t = 0; t < Topics.Count; t++)
         {
-            for (int p = 0; p < Topics[t].Pages.Count; p++)
+            for (int p = 0; p < PagesOf(Topics[t]).Count; p++)
             {
-                if (_topic == t && _topicPage == p && HelpPageLines(Topics[t].Pages[p]) > 0) pagesSeen++;
-                if (p < Topics[t].Pages.Count - 1) Run("RB");
+                if (_topic == t && _topicPage == p && HelpPageLines(PagesOf(Topics[t])[p]) > 0) pagesSeen++;
+                if (p < PagesOf(Topics[t]).Count - 1) Run("RB");
             }
             Run("down");
         }

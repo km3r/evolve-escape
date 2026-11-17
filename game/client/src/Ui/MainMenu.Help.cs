@@ -33,27 +33,105 @@ public sealed partial class MainMenu
         _topicPage = 0;
     }
 
-    private void TurnHelpPage(int dir) => _topicPage = Math.Clamp(_topicPage + dir, 0, Topics[_topic].Pages.Count - 1);
+    private void TurnHelpPage(int dir) => _topicPage = Math.Clamp(_topicPage + dir, 0, PagesOf(Topics[_topic]).Count - 1);
+
+    // ---------------------------------------------------------------- the icon legend (ui-ux §21.6)
+
+    private const float LegendTop = 152, LegendBottom = 720, LegendColW = 430;
+    private static readonly float[] LegendColX = [PaneX, 796];
+
+    /// <summary>Marks the column break inside a laid-out legend page (client-only sentinel).</summary>
+    private static readonly HelpLegendSection ColumnBreak = new("", []);
+
+    /// <summary>
+    /// A topic's pages at the current text size: a legend page becomes as many two-column pages as it needs, whole
+    /// sections moving to the next column or page (never split, never scrolled: Q-084).
+    /// </summary>
+    private static List<HelpPageView> PagesOf(HelpTopicView t)
+    {
+        if (!t.Pages.Any(p => p.Legend is { Length: > 0 })) return t.Pages as List<HelpPageView> ?? t.Pages.ToList();
+        var pages = new List<HelpPageView>();
+        foreach (HelpPageView p in t.Pages)
+        {
+            if (p.Legend is not { Length: > 0 } legend) { pages.Add(p); continue; }
+            var cols = new List<List<HelpLegendSection>> { new() };
+            float used = 0;
+            foreach (HelpLegendSection sec in legend)
+            {
+                float h = SectionHeight(sec);
+                if (used + h > LegendBottom - LegendTop && cols[^1].Count > 0) { cols.Add([]); used = 0; }
+                cols[^1].Add(sec);
+                used += h;
+            }
+            for (int i = 0; i < cols.Count; i += 2)
+                pages.Add(p with { Legend = [.. cols[i], .. i + 1 < cols.Count ? [ColumnBreak, .. cols[i + 1]] : Array.Empty<HelpLegendSection>()] });
+        }
+        return pages;
+    }
+
+    private static float SectionHeight(HelpLegendSection s) => Ui.Pitch(28) + s.Rows.Sum(r => RowLayout(r).Height) + 6;
+
+    /// <summary>A legend row: the hint sits after the word when it fits, else wraps under it (never cut with "…").</summary>
+    private static (List<string> HintLines, bool Below, float Height) RowLayout(HelpLegendRow r)
+    {
+        float icon = KeyRoom(r.Key);
+        float wordW = Ui.Width(r.Word, 24, Ui.Bold);
+        if (r.Hint.Length == 0) return ([], false, Ui.Pitch(30));
+        float beside = LegendColW - icon - wordW - 12;
+        if (Ui.Width(r.Hint, 22) <= beside) return ([r.Hint], false, Ui.Pitch(30));
+        List<string> lines = Ui.Wrap(r.Hint, 22, LegendColW - icon, 3);
+        return (lines, true, Ui.Pitch(30) + lines.Count * Ui.Pitch(26));
+    }
+
+    /// <summary>The icon column: 24 px marks, wider for a strain chip or a family tag.</summary>
+    private static float KeyRoom(string key) => MathF.Max(36, Ui.TagMarkWidth(key, 24) + 10);
+
+    private static void LegendKey(CanvasItem c, string key, Vector2 pos, float s)
+    {
+        if (key.StartsWith("icon:", StringComparison.Ordinal)) Ui.Draw(c, Ui.IconByName(key[5..]), pos, s, Ui.Txt);
+        else if (key == "pair:twin") Ui.TextMid(c, pos, s, "×2", 22, Ui.Txt, Ui.Bold);
+        else if (key == "pair:fits") Ui.Draw(c, Icon.Link, pos, s, Ui.Txt);
+        else Ui.TagMark(c, key, pos, s);
+    }
+
+    private static void PaintLegend(CanvasItem c, HelpLegendSection[] sections)
+    {
+        int col = 0;
+        float y = LegendTop;
+        foreach (HelpLegendSection sec in sections)
+        {
+            if (ReferenceEquals(sec, ColumnBreak)) { col = 1; y = LegendTop; continue; }
+            float x = LegendColX[col];
+            Ui.TextMid(c, new Vector2(x, y), Ui.Pitch(28), sec.Title.ToUpperInvariant(), 22, Ui.Off, Ui.Bold, LegendColW);
+            y += Ui.Pitch(28);
+            foreach (HelpLegendRow r in sec.Rows)
+            {
+                var (hint, below, h) = RowLayout(r);
+                float rowH = Ui.Pitch(30), room = KeyRoom(r.Key);
+                LegendKey(c, r.Key, new Vector2(x, y + (rowH - 24) / 2), 24);
+                float wx = x + room;
+                float ww = Ui.TextMid(c, new Vector2(wx, y), rowH, r.Word, 24, Ui.Txt, Ui.Bold, LegendColW - room);
+                if (hint.Count > 0 && !below) Ui.TextMid(c, new Vector2(wx + ww + 12, y), rowH, hint[0], 22, Ui.Txt2, null, LegendColW - room - ww - 12);
+                if (below)
+                    for (int i = 0; i < hint.Count; i++) Ui.Text(c, new Vector2(wx, y + rowH + i * Ui.Pitch(26) - 4), hint[i], 22, Ui.Txt2, null, LegendColW - room);
+                y += h;
+            }
+            y += 6;
+        }
+    }
 
     /// <summary>How many lines a page draws (the self-test's "it builds" check; drawing itself needs a frame).</summary>
-    private static int HelpPageLines(HelpPageView p) =>
+    private static int HelpPageLines(HelpPageView p) => (p.Legend?.Sum(s => s.Rows.Length) ?? 0) +
         p.Controls.Length + p.Blocks.Sum(b => 1 + Ui.Wrap(b.Text, 26, PaneW - 58, 2).Count) + (p.Footer != null ? 1 : 0);
 
-    private static Icon IconByName(string? name) => name switch
-    {
-        "aimed" => Icon.Aimed, "auto" => Icon.Auto, "hybrid" => Icon.Hybrid, "coin" => Icon.Coin, "stat" => Icon.Stat,
-        "check" => Icon.Check, "star" => Icon.Star, "implant" => Icon.Implant, "serum" => Icon.Serum, "circle" => Icon.Circle,
-        "triangle" => Icon.Triangle, "square" => Icon.Square, "diamond" => Icon.Diamond, "item" => Icon.Item, "chain" => Icon.Chain,
-        "lock" => Icon.Lock, "reroll" => Icon.Reroll, "evolved" => Icon.Evolved, "cryo" => Icon.Cryo, "shock" => Icon.Shock,
-        "thermal" => Icon.Thermal, "toxic" => Icon.Toxic, "ban" => Icon.Ban,
-        _ => Icon.None,
-    };
+    private static Icon IconByName(string? name) => Ui.IconByName(name);
 
     private void PaintHelp(UiCanvas c)
     {
         _topic = Math.Clamp(_topic, 0, Topics.Count - 1);
         HelpTopicView topic = Topics[_topic];
-        _topicPage = Math.Clamp(_topicPage, 0, topic.Pages.Count - 1);
+        List<HelpPageView> topicPages = PagesOf(topic);
+        _topicPage = Math.Clamp(_topicPage, 0, topicPages.Count - 1);
         Header(c, "HELP");
         // Topic list, grouped.
         float y = 104;
@@ -76,18 +154,19 @@ public sealed partial class MainMenu
         c.DrawLine(new Vector2(PaneX - 16, 104), new Vector2(PaneX - 16, 720), Ui.Rule, 1);
         // The pane: title, page count, then controls or blocks.
         Ui.Text(c, new Vector2(PaneX, 100), topic.Title, 30, Ui.Txt, Ui.Bold, PaneW - 120);
-        if (topic.Pages.Count > 1)
+        if (topicPages.Count > 1)
         {
-            string n = $"{_topicPage + 1} / {topic.Pages.Count}";
+            string n = $"{_topicPage + 1} / {topicPages.Count}";
             float nw = Ui.Width(n, 24);
             Ui.Text(c, new Vector2(1242 - nw, 104), n, 24, Ui.Txt2);
             Ui.TextMid(c, new Vector2(1242 - nw - 56, 100), 36, "◀", 22, _topicPage > 0 ? Ui.Txt2 : Ui.Rule);
-            Ui.TextMid(c, new Vector2(1242 - nw - 30, 100), 36, "▶", 22, _topicPage < topic.Pages.Count - 1 ? Ui.Txt2 : Ui.Rule);
+            Ui.TextMid(c, new Vector2(1242 - nw - 30, 100), 36, "▶", 22, _topicPage < topicPages.Count - 1 ? Ui.Txt2 : Ui.Rule);
             _hits.Add((new Rect2(1242 - nw - 64, 96, 30, 44), -1, -1));
             _hits.Add((new Rect2(1242 - nw - 34, 96, 30 + nw, 44), -1, +1));
         }
-        HelpPageView page = topic.Pages[_topicPage];
+        HelpPageView page = topicPages[_topicPage];
         y = 152;
+        if (page.Legend is { Length: > 0 } legendPage) PaintLegend(c, legendPage);
         if (page.Heading != null)
         {
             Ui.Text(c, new Vector2(PaneX, y), page.Heading, 22, Ui.Off, Ui.Bold);
@@ -129,7 +208,7 @@ public sealed partial class MainMenu
             float fy = page.Controls.Length > 0 ? 604 : 718 - foot.Count * 30; // §18.4: under the controls at 604
             for (int i = 0; i < foot.Count; i++) Ui.Text(c, new Vector2(PaneX, fy + i * 30), foot[i], 24, Ui.Txt2);
         }
-        HintBar(c, topic.Pages.Count > 1 ? [("↑↓", "Topic"), ("◀▶", "Page"), ("B", "Back")] : [("↑↓", "Topic"), ("B", "Back")]);
+        HintBar(c, topicPages.Count > 1 ? [("↑↓", "Topic"), ("◀▶", "Page"), ("B", "Back")] : [("↑↓", "Topic"), ("B", "Back")]);
         _hits.Add((new Rect2(1000, 744, 242, 32), -2, 0));
     }
 }

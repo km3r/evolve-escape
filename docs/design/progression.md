@@ -252,6 +252,7 @@ Each weapon has 2–3 partners, so ≈1.25× as many recipes as base weapons. Wi
 | Early set bonus | starting implant + serum of the lean strain → 2-set in W1 | lean weight ×2 only; balance check (§2.1) |
 
 ## Review notes
+- **2026-11-16 (build-legibility session, Q-140 decided (a)):** shop affinity / explore / pity and mutation-offer weighting toward held strains are in data (see `economy-m2.md` review notes). Two balance-analyst findings for systems-designer (`docs/balance/2026-11-16-shop-odds.md`): (1) 18 recipes over ~40 launch weapons is ~0.9 partners per weapon, not the 2–3 in §4; (2) repeated serums make an on-lean 3-set near-certain (92–100% by W12) while off-lean is ~2× harder: decide whether stacked serums should count fully toward sets.
 
 ### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
 - 4P leveling: ~28 levels / ~14 mutations vs ~20 / ~10 (Q-052).

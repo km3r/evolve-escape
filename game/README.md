@@ -27,7 +27,7 @@ dotnet run --project game/tools/Evolve.Runner -c Release -- run --seeds 10 --pla
 dotnet run --project game/tools/Evolve.Runner -c Release -- run --run run/biome-1 --seeds 50 --players 2 --god --hashes   # one "seed hash" line per run: diff before/after a refactor (a pure move changes none); --force-branch N plays branch N at every choice
 dotnet run --project game/tools/Evolve.Runner -c Release -- run --run run/biome-1 --seeds 10 --players 4 --unlocks fresh   # bots with a fresh profile's unlock snapshot (default: all; M4 Issue 6)
 dotnet run --project game/tools/Evolve.Runner -c Release -- golden            # fixed scenario vs game/tools/golden-hash.txt (--update after intended changes)
-dotnet run --project game/tools/Evolve.Runner -c Release -- economy --run run/test-3 --seeds 20 --players 1,4 --csv game/build/economy/run.csv   # economy sim (M2): income vs prices per wave
+dotnet run --project game/tools/Evolve.Runner -c Release -- economy --run run/test-3 --seeds 20 --players 1,4 --csv game/build/economy/run.csv   # economy sim (M2): income vs prices per wave; also prints the shop-odds check (Q-140: on-build share, new-family card, longest dry run)
 dotnet run --project game/tools/Evolve.Runner -c Release -- economy --players 1 --set progression.currencyPerThreat=0.4,0.5,0.6   # sweep one rules field (progression.* or shop.*) without editing data
 dotnet build game/client/Evolve.Client.csproj                                 # client C# build
 & $godot --headless --path game/client --import                               # first run / after adding assets
