@@ -1,8 +1,6 @@
-# Evolve (working title)
+# Evolve
 
 A local co-op action roguelite for 1–4 players, in the spirit of Brotato: short arena waves, a shop after every wave, and builds that grow through a run.
-
-> "Evolve" is a placeholder name (it is also a 2015 Turtle Rock game). A real title comes before anything public.
 
 ## What the project is
 

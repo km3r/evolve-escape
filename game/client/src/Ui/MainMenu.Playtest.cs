@@ -42,8 +42,44 @@ public sealed partial class MainMenu
 
     private void TurnGuidePage(int dir)
     {
-        if (_ptRow == 0) _ptPage = Math.Clamp(_ptPage + dir, 0, Math.Max(0, Guide.Pages.Length - 1));
+        if (_ptRow == 0) _ptPage = Math.Clamp(_ptPage + dir, 0, GuidePages().Count - 1);
     }
+
+    private const float GuideTop = 148, GuideBottom = 716;
+    private readonly Dictionary<float, List<List<HelpBlockDef>>> _guidePages = [];
+
+    /// <summary>
+    /// The guide's pages at the current text size: the author's page breaks, plus a new page wherever the wrapped blocks
+    /// run out of room (§20.7.4 rule 2: more pages, never "…"; playtest 2026-11-16 F5).
+    /// </summary>
+    private List<List<HelpBlockDef>> GuidePages()
+    {
+        if (_guidePages.TryGetValue(Ui.TextScale, out List<List<HelpBlockDef>>? cached)) return cached;
+        var pages = new List<List<HelpBlockDef>>();
+        float y = GuideTop + GuideSummaryHeight();
+        foreach (var p in Guide.Pages)
+        {
+            var cur = new List<HelpBlockDef>();
+            foreach (HelpBlockDef b in p.Blocks)
+            {
+                float h = GuideBlockHeight(b);
+                if (y + h > GuideBottom && cur.Count > 0) { pages.Add(cur); cur = []; y = GuideTop; }
+                cur.Add(b);
+                y += h;
+            }
+            pages.Add(cur);
+            y = GuideTop;
+        }
+        if (pages.Count == 0) pages.Add([]);
+        return _guidePages[Ui.TextScale] = pages;
+    }
+
+    private float GuideSummaryHeight() => Guide.Summary.Length > 0 ? Ui.Layout(Guide.Summary, 24, PtPaneW, 9999).Height + 8 : 0;
+
+    private static float GuideBlockHeight(HelpBlockDef b) => Ui.Pitch(34) + Ui.Layout(b.Text, 24, PtPaneW - 48, 9999).Height + 12;
+
+    /// <summary>The guide's page count at the current text size (the self-test's probe walks each).</summary>
+    internal int GuidePageCount => GuidePages().Count;
 
     private MenuAction LaunchScenario()
     {
@@ -95,7 +131,7 @@ public sealed partial class MainMenu
     {
         PlaytestGuideDef g = Guide;
         Ui.Text(c, new Vector2(PtPaneX, 100), g.Title, 30, Ui.Txt, Ui.Bold, PtPaneW - 120);
-        int pages = Math.Max(1, g.Pages.Length);
+        int pages = GuidePages().Count;
         _ptPage = Math.Clamp(_ptPage, 0, pages - 1);
         if (pages > 1)
         {
@@ -105,18 +141,17 @@ public sealed partial class MainMenu
         }
         float y = 148;
         if (_ptPage == 0 && g.Summary.Length > 0)
-            foreach (string line in Ui.Wrap(g.Summary, 24, PtPaneW, 2)) { Ui.Text(c, new Vector2(PtPaneX, y), line, 24, Ui.Txt2); y += 30; }
-        if (_ptPage == 0 && g.Summary.Length > 0) y += 8;
-        if (g.Pages.Length > 0)
-            foreach (HelpBlockDef b in g.Pages[_ptPage].Blocks)
-            {
-                if (IconByName(b.Icon) is Icon ic && ic != Icon.None) Ui.Draw(c, ic, new Vector2(PtPaneX, y + 2), 30, Ui.Txt);
-                Ui.Text(c, new Vector2(PtPaneX + 48, y), b.Heading, 26, Ui.Txt, Ui.Bold, PtPaneW - 48);
-                List<string> lines = Ui.Wrap(b.Text, 24, PtPaneW - 48, 2);
-                for (int i = 0; i < lines.Count; i++) Ui.Text(c, new Vector2(PtPaneX + 48, y + 34 + i * 28), lines[i], 24, Ui.Txt2);
-                y += 34 + lines.Count * 28 + 12;
-                if (y > 700) break;
-            }
+        {
+            Ui.Para(c, new Vector2(PtPaneX, y), g.Summary, 24, Ui.Txt2, PtPaneW, 9999);
+            y += GuideSummaryHeight();
+        }
+        foreach (HelpBlockDef b in GuidePages()[_ptPage])
+        {
+            if (IconByName(b.Icon) is Icon ic && ic != Icon.None) Ui.Draw(c, ic, new Vector2(PtPaneX, y + 2), 30, Ui.Txt);
+            Ui.Text(c, new Vector2(PtPaneX + 48, y), b.Heading, 26, Ui.Txt, Ui.Bold, PtPaneW - 48);
+            Ui.Para(c, new Vector2(PtPaneX + 48, y + Ui.Pitch(34)), b.Text, 24, Ui.Txt2, PtPaneW - 48, 9999);
+            y += GuideBlockHeight(b);
+        }
         HintBar(c, pages > 1 ? [("↑↓", "Scenario"), ("◀▶", "Page"), ("B", "Back")] : [("↑↓", "Scenario"), ("B", "Back")]);
         _hits.Add((new Rect2(1000, 744, 242, 32), -2, 0));
     }
@@ -127,18 +162,23 @@ public sealed partial class MainMenu
         Ui.Text(c, new Vector2(PtPaneX, 100), s.Title, 30, Ui.Txt, Ui.Bold, PtPaneW);
         Ui.Text(c, new Vector2(PtPaneX, 140), Meta(s.Players, s.Minutes), 22, Ui.Txt2);
         float y = 176;
-        foreach (string line in Ui.Wrap(s.Summary, 24, PtPaneW, 2)) { Ui.Text(c, new Vector2(PtPaneX, y), line, 24, Ui.Txt); y += 30; }
-        y += 12;
+        y += Ui.Para(c, new Vector2(PtPaneX, y), s.Summary, 24, Ui.Txt, PtPaneW, 3 * Ui.LineH(24)) + 12;
+        // The lists wrap (never "…", F5); at big text sizes they step down until both fit above the Launch button.
+        float ListsHeight(int fs) =>
+            new[] { (s.Try, 5), (s.Watch, 4) }.Where(l => l.Item1.Length > 0)
+                .Sum(l => Ui.Pitch(32) + l.Item1.Take(l.Item2).Sum(line => Ui.Layout(line, fs, PtPaneW - 22, 2 * Ui.LineH(fs)).Height + 4) + 12);
+        int listFs = 24;
+        while (listFs > Ui.MinPx && y + ListsHeight(listFs) > 656) listFs--;
         void List(string heading, string[] lines, int max)
         {
             if (lines.Length == 0) return;
             Ui.Text(c, new Vector2(PtPaneX, y), heading, 22, Ui.Off, Ui.Bold);
-            y += 32;
+            y += Ui.Pitch(32);
             foreach (string line in lines.Take(max))
             {
-                c.DrawCircle(new Vector2(PtPaneX + 6, y + 15), 3.5f, Ui.Txt2);
-                Ui.Text(c, new Vector2(PtPaneX + 22, y), line, 24, Ui.Txt2, null, PtPaneW - 22);
-                y += 30;
+                Ui.Block lb = Ui.Layout(line, listFs, PtPaneW - 22, 2 * Ui.LineH(listFs));
+                c.DrawCircle(new Vector2(PtPaneX + 6, y + lb.Pitch * 0.5f), 3.5f, Ui.Txt2);
+                y += Ui.Draw(c, new Vector2(PtPaneX + 22, y), lb, Ui.Txt2, PtPaneW - 22) + 4;
             }
             y += 12;
         }

@@ -111,7 +111,9 @@ public sealed partial class BreakScreen
         _act = act;
         if (w.InBreak && !_breakSeen) { _breakSeen = true; _breakAt = _time; }
         if (!w.InBreak) _breakSeen = false;
-        bool inBreak = w.InBreak && _time - _breakAt >= OpenDelay;
+        // The prep break (before W1) has no wave-end banner to wait for: its picks open on the first frame, so a new run
+        // doesn't show the stage and then pop the menu over it (playtest 2026-11-16 F7).
+        bool inBreak = w.InBreak && (w.IsPrepBreak || _time - _breakAt >= OpenDelay);
         _layer.Visible = inBreak;
         if (inBreak && !_wasInBreak) OpenBreak(w);
         _wasInBreak = inBreak;
@@ -143,6 +145,7 @@ public sealed partial class BreakScreen
             Panel s = _p[p];
             s.E.Reset(); // the press that ended the wave must not act here
             s.Modal = Modal.None;
+            s.Chip = false; // READY from the last break must not carry over (playtest 2026-11-16 F8)
             Array.Clear(s.Focus);
             s.Section = w.CurrentOffer(p) != null ? 0 : w.IsPrepBreak ? 3 : 1; // opening focus: picks if one waits, else the shop (§5.3)
             s.Toast = "";
@@ -514,6 +517,10 @@ public sealed partial class BreakScreen
             l.CraftH = 32; l.HintY = 318; l.HintH = 30;
             l.Modal = new Rect2(8, 42, 580, 272);
             l.Fs = 22; l.NameFs = 22; l.PriceFs = 24;
+            // Bigger text sizes: the cards grow by what the tier / price rows grow, so names keep their 2 lines (§20.7.4, F5).
+            float grow = Ui.Pitch(54) - 54;
+            l.Card.Y += grow;
+            l.Pick.Y += grow;
         }
         // The Special shop's 5th card (M3 Issue 10): the row keeps its width, cards get narrower.
         int offerCount = w.ShopOffers(p).Length;
@@ -689,7 +696,7 @@ public sealed partial class BreakScreen
             Vector2 at = r.Position + new Vector2(16 + p * 120, 132);
             Ui.Draw(c, Ui.Shape(p), at, 34, Ui.PlayerColor(p));
             Ui.Draw(c, w.IsReady(p) ? Icon.Check : Icon.None, at + new Vector2(42, 2), 30, Ui.Txt);
-            if (!w.IsReady(p)) Ui.Text(c, at + new Vector2(42, -2), "…", 30, Ui.Txt2);
+            if (!w.IsReady(p)) Ui.Frame(c, new Rect2(at + new Vector2(46, 6), new Vector2(22, 22)), Ui.Txt2, 2f, 2); // not ready: a hollow box, not "…" (§19.6)
         }
         string waiting = Waiting(w);
         if (waiting.Length > 0) Ui.Text(c, r.Position + new Vector2(16, 196), waiting, 26, Ui.Txt, null, 564);
@@ -847,7 +854,9 @@ public sealed partial class BreakScreen
         if (nameMax < 70 && xpW > 0) { nameMax += xpW; xpW = 0; } // the XP bar goes before the name gets too short
         Ui.Draw(c, Ui.Shape(p), t.P(x, y + (h - fs) / 2), fs, pc);
         x += fs + 8;
-        x += Ui.TextMid(c, t.P(x, y), h, $"P{p + 1} {ch}", fs, Ui.Txt, Ui.Bold, MathF.Max(40, nameMax)) + 12;
+        // The character name drops before anything is cut (shape + "P1" stay; §20.7.4 corner panel rule).
+        string who = Ui.First(MathF.Max(40, nameMax), fs, Ui.Bold, $"P{p + 1} {ch}", $"P{p + 1}");
+        x += Ui.TextMid(c, t.P(x, y), h, who, fs, Ui.Txt, Ui.Bold, MathF.Max(40, nameMax)) + 12;
         x += Ui.TextMid(c, t.P(x, y), h, lv, 22, Ui.Txt2) + 8;
         if (xpW > 0)
         {
@@ -967,11 +976,7 @@ public sealed partial class BreakScreen
             string desc = BreakSections.Describe(w.Content, card);
             string valuePart = desc.Split("  ")[0];
             float statBottom = r.End.Y - (small ? 8 : 34) - Ui.Pitch(26);
-            foreach (string line in Ui.Wrap(valuePart, l.NameFs, r.Size.X - 20, Ui.LinesIn(y, statBottom, Ui.Pitch(l.NameFs + 4), small ? 2 : 3), Ui.Bold))
-            {
-                Ui.Text(c, new Vector2(r.Position.X + 10, y), line, l.NameFs, Ui.Txt, Ui.Bold, r.Size.X - 20);
-                y += Ui.Pitch(l.NameFs + 4);
-            }
+            y += Ui.Draw(c, new Vector2(r.Position.X + 10, y), Ui.Layout(valuePart, l.NameFs, r.Size.X - 20, statBottom - y, Ui.Bold, small ? 2 : 3), Ui.Txt, r.Size.X - 20);
             string roman = card.Tier switch { 1 => "I", 2 => "II", _ => "III" };
             Ui.Text(c, new Vector2(r.Position.X + 10, y + 2), $"tier {roman} {new string('▮', card.Tier)}", 22, Ui.Txt2);
             if (!small && w.Content.Stats.Contains(card.Id))
@@ -989,19 +994,10 @@ public sealed partial class BreakScreen
             ItemDef item = w.Content.Item(card.Id);
             CardFrame(c, r, Icon.Item, small ? "" : "ITEM", null, focus, dim, p, Ui.Card, false);
             float iy = r.Position.Y + 38;
-            foreach (string line in Ui.Wrap(item.Display, l.NameFs, r.Size.X - 20, 2, Ui.Bold))
-            {
-                Ui.Text(c, new Vector2(r.Position.X + 10, iy), line, l.NameFs, Ui.Txt, Ui.Bold, r.Size.X - 20);
-                iy += Ui.Pitch(l.NameFs + 4);
-            }
+            iy += Ui.Draw(c, new Vector2(r.Position.X + 10, iy), Ui.Layout(item.Display, l.NameFs, r.Size.X - 20, 2 * Ui.Pitch(l.NameFs + 4), Ui.Bold, 2), Ui.Txt, r.Size.X - 20);
             IReadOnlyList<Pairing> imarks = w.PickPairings(p, it.Index);
             float ibottom = imarks.Count > 0 ? r.End.Y - MarkSize(l) - 12 : r.End.Y - 8;
-            if (!small)
-                foreach (string line in Ui.Wrap(item.Description, 22, r.Size.X - 20, Ui.LinesIn(iy + 4, ibottom, Ui.Pitch(26), 4)))
-                {
-                    Ui.Text(c, new Vector2(r.Position.X + 10, iy + 4), line, 22, Ui.Txt2);
-                    iy += Ui.Pitch(26);
-                }
+            if (!small) MoreOrText(c, new Vector2(r.Position.X + 10, iy + 4), item.Description, r.Size.X - 20, ibottom - iy - 4);
             if (imarks.Count > 0 && r.End.Y - MarkSize(l) - 8 >= iy) Ui.PairMarks(c, imarks, new Vector2(r.Position.X + 10, r.End.Y - MarkSize(l) - 8), MarkSize(l), MaxMarks(l), r.Size.X - 20);
             return;
         }
@@ -1014,11 +1010,7 @@ public sealed partial class BreakScreen
         float yy = r.Position.Y + 38;
         string ribText = w.ReplacedBy(p, card.Id) is string was ? $"⚠ replaces {w.Content.Mutation(was).Display}" : implant ? "→" : m.Exclusive != null ? "exclusive" : "";
         float mutBottom = r.End.Y - (ribText.Length > 0 ? Ui.Pitch(l.Fs) + 14 : 4);
-        foreach (string line in Ui.Wrap(m.Display, l.NameFs, r.Size.X - 20, Ui.LinesIn(yy, mutBottom - Ui.Pitch(28), Ui.Pitch(l.NameFs + 3), 2), Ui.Bold))
-        {
-            Ui.Text(c, new Vector2(r.Position.X + 10, yy), line, l.NameFs, Ui.Txt, Ui.Bold, r.Size.X - 20);
-            yy += Ui.Pitch(l.NameFs + 3);
-        }
+        yy += Ui.Draw(c, new Vector2(r.Position.X + 10, yy), Ui.Layout(m.Display, l.NameFs, r.Size.X - 20, mutBottom - Ui.Pitch(28) - yy, Ui.Bold, 2), Ui.Txt, r.Size.X - 20);
         StrainDef? strain = w.Content.StrainForTag(m.Strain);
         string? old = w.ReplacedBy(p, card.Id);
         int now = strain != null ? w.StrainCount(p, m.Strain) : 0;
@@ -1045,17 +1037,22 @@ public sealed partial class BreakScreen
             float my = mutBottom - MarkSize(l) - 4;
             if (my >= yy) { Ui.PairMarks(c, rest, new Vector2(r.Position.X + 10, my), MarkSize(l), MaxMarks(l), r.Size.X - 20); mutBottom = my - 2; }
         }
-        if (!small && mutBottom - yy >= Ui.Pitch(25))
-        {
-            foreach (string line in Ui.Wrap(m.Description, 22, r.Size.X - 20, Ui.LinesIn(yy, mutBottom, Ui.Pitch(25), 3)))
-            {
-                Ui.Text(c, new Vector2(r.Position.X + 10, yy), line, 22, Ui.Txt2);
-                yy += Ui.Pitch(25);
-            }
-        }
+        if (!small && mutBottom - yy >= Ui.MinPx) MoreOrText(c, new Vector2(r.Position.X + 10, yy), m.Description, r.Size.X - 20, mutBottom - yy);
         string rib = old != null ? $"⚠ replaces {w.Content.Mutation(old).Display}" : implant ? $"→ empty {Ui.SlotWord(m.Slot).ToLowerInvariant()}" : m.Exclusive != null ? "exclusive" : "";
         if (small && old == null && rest.Count > 0) MarkRibbon(c, r, rest);
         else if (rib.Length > 0) Ribbon(c, r, rib, l.Fs, old != null);
+    }
+
+    /// <summary>
+    /// A card's description in the room left (wrapping, then down to 18 px); if it still doesn't fit, a pointer to the
+    /// Details modal instead of a cut-off line (§20.7.4 rule 2, playtest 2026-11-16 F5).
+    /// </summary>
+    private static void MoreOrText(CanvasItem c, Vector2 pos, string text, float w, float h)
+    {
+        if (h < Ui.MinPx || text.Length == 0) return;
+        Ui.Block b = Ui.Layout(text, 22, w, h);
+        if (b.Fits) Ui.Draw(c, pos, b, Ui.Txt2, w);
+        else Ui.Text(c, pos, "more → Details", 20, Ui.Txt2, null, w);
     }
 
     private void DrawShop(Xf t, World w, int p, Lay l, List<Item> items, Item? cur, bool dim)
@@ -1231,15 +1228,11 @@ public sealed partial class BreakScreen
     private static float Name(CanvasItem c, Rect2 r, string name, Lay l, int? tier)
     {
         float y = r.Position.Y + 36, room = r.Size.X - 20;
-        // Narrow cards (the Special shop's 5): step the size down until the longest word fits, never below 18 px.
-        int fs = l.NameFs;
-        while (fs > 18 && name.Split(' ').Any(word => Ui.Width(word, fs, Ui.Bold) > room)) fs -= 2;
-        float rowTop = r.End.Y - Ui.Pitch(l.N >= 3 ? 54 : 64); // the tier / price row: names stop above it (§20.7.4)
-        foreach (string line in Ui.Wrap(name, fs, room, Ui.LinesIn(y, rowTop, Ui.Pitch(fs + 2), 2), Ui.Bold))
-        {
-            Ui.Text(c, new Vector2(r.Position.X + 10, y), line, fs, Ui.Txt, Ui.Bold, room);
-            y += Ui.Pitch(fs + 2);
-        }
+        // Two lines above the tier / price row, stepping down to 18 px (narrow cards, big text); then the short name (§20.7.4, F5).
+        float rowTop = r.End.Y - Ui.Pitch(l.N >= 3 ? 54 : 64);
+        Ui.Block b = Ui.Layout(name, l.NameFs, room, rowTop - y, Ui.Bold, 2);
+        if (!b.Fits) b = Ui.Layout(Ui.ShortName(name), l.NameFs, room, rowTop - y, Ui.Bold, 2);
+        y += Ui.Draw(c, new Vector2(r.Position.X + 10, y), b, Ui.Txt, room);
         if (tier is int t) Ui.Text(c, new Vector2(r.Position.X + 10, rowTop), $"T{t}", l.Fs, Ui.Txt2);
         return y;
     }
@@ -1329,12 +1322,29 @@ public sealed partial class BreakScreen
         Ui.Draw(c, Ui.ModeIcon(tags), r.Position + new Vector2(8, 7), 20, Ui.Txt);
         string? elem = tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
         bool filled = elem != null && !wd.Tags.Contains(elem);
-        float nameW = r.Size.X - 42 - (elem != null ? 26 : 0);
-        Ui.Text(c, r.Position + new Vector2(32, 5), ShortName(wd.Display), 22, Ui.Txt, Ui.Bold, nameW);
-        if (elem != null) Ui.Element(c, elem, new Vector2(r.End.X - 28, r.Position.Y + 6), 20, filled);
-        if (l.N <= 2 && r.Size.Y > 60 && tags.FirstOrDefault(x => x.StartsWith("family:", StringComparison.Ordinal)) is string fam) // ui-ux §21.5
-            Ui.TagMark(c, fam, new Vector2(r.End.X - Ui.TagMarkWidth(fam, 22) - 8, r.End.Y - 30), 22, Ui.Txt2);
-        Ui.Text(c, r.Position + new Vector2(10, r.Size.Y > 60 ? 36 : 32), evolved ? (ws.Tier >= w.EvolvedMaxLevel ? $"E{ws.Tier} · max" : $"E{ws.Tier} · {ws.EvolvedPoints}/{w.NextLevelPoints(ws.Tier + 1)}") : $"T{ws.Tier}", 20, Ui.Txt2);
+        // Row 1: mode + name; row 2: tier, then the element. A name too long for row 1 wraps into row 2 beside the
+        // tier, which moves right (F5: tiles cut "Tesla Coil" to "Tesla…").
+        string tier = evolved ? (ws.Tier >= w.EvolvedMaxLevel ? $"E{ws.Tier} · max" : $"E{ws.Tier} · {ws.EvolvedPoints}/{w.NextLevelPoints(ws.Tier + 1)}") : $"T{ws.Tier}";
+        float row2 = r.Size.Y > 60 ? 36 : 32, nameW = r.Size.X - 40, tierW = Ui.Width(tier, 20) + (elem != null ? 26 : 0);
+        string name = ShortName(wd.Display);
+        Ui.Block one = Ui.Layout(name, 22, nameW, Ui.LineH(22), Ui.Bold, 1);
+        if (one.Fits)
+        {
+            Ui.Draw(c, r.Position + new Vector2(32, 5), one, Ui.Txt, nameW);
+            float tw = Ui.Text(c, r.Position + new Vector2(10, row2), tier, 20, Ui.Txt2);
+            if (elem != null) Ui.Element(c, elem, new Vector2(r.Position.X + 16 + tw, r.Position.Y + row2 + 1), 20, filled);
+            if (l.N <= 2 && r.Size.Y > 60 && tags.FirstOrDefault(x => x.StartsWith("family:", StringComparison.Ordinal)) is string fam) // ui-ux §21.5
+                Ui.TagMark(c, fam, new Vector2(r.End.X - Ui.TagMarkWidth(fam, 22) - 8, r.End.Y - 30), 22, Ui.Txt2);
+        }
+        else
+        {
+            float restW = r.Size.X - 32 - 10 - tierW - 6;
+            Ui.Block two = Ui.Layout(name, 22, nameW, 2 * Ui.LineH(20), Ui.Bold, 2, restW);
+            Ui.Draw(c, r.Position + new Vector2(32, 5), two with { Pitch = row2 - 3 }, Ui.Txt, nameW, restW: restW); // line 2 on the tier row
+            float tx = r.End.X - 10 - tierW;
+            float tw = Ui.Text(c, new Vector2(tx, r.Position.Y + row2), tier, 20, Ui.Txt2);
+            if (elem != null) Ui.Element(c, elem, new Vector2(tx + tw + 6, r.Position.Y + row2 + 1), 20, filled);
+        }
         if (focus)
         {
             Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
@@ -1533,8 +1543,10 @@ public sealed partial class BreakScreen
         // The strains end where KEY STATS (header, 6 rows) and the sheet button still fit; next-set text drops first.
         float strainLimit = r.End.Y - 52 - 34 - 6 * 27f;
         List<StrainRow> rows = StrainRows(w, p);
-        float rowStep = MathF.Max(27, Ui.Pitch(26)), lineStep = MathF.Max(24, Ui.Pitch(23));
-        bool withText = y + rows.Sum(sr => rowStep + (sr.Next != null ? Ui.Wrap($"{sr.Next.Count}: {sr.Next.Description.TrimEnd('.')}", 20, 322, 3).Count * lineStep : 0)) <= strainLimit;
+        float rowStep = MathF.Max(27, Ui.Pitch(26));
+        Ui.Block? NextText(StrainRow sr) => sr.Next == null ? null : Ui.Layout($"{sr.Next.Count}: {sr.Next.Description.TrimEnd('.')}", 20, 322, 3 * Ui.LineH(20) + 2, null, 3);
+        bool withText = y + rows.Sum(sr => rowStep + (NextText(sr) is { } b ? b.Lines.Count * b.Pitch : 0)) <= strainLimit
+            && rows.All(sr => NextText(sr) is not { Fits: false });
         foreach (StrainRow sr in rows)
         {
             if (y + rowStep > strainLimit) break;
@@ -1543,12 +1555,7 @@ public sealed partial class BreakScreen
             sx += Ui.Text(c, new Vector2(sx, y), $"{sr.Strain.Display} {sr.Count}{new string('★', sr.Sets)}", 22, sr.Sets > 0 ? Ui.Txt : Ui.Txt2, sr.Sets > 0 ? Ui.Bold : null, 200) + 8;
             if (sr.Next != null) Ui.Pips(c, new Vector2(sx, y + 1), 22, sr.Count, sr.Next.Count, Ui.StrainColor(sr.Strain.Tag));
             y += rowStep;
-            if (sr.Next != null && withText)
-                foreach (string part in Ui.Wrap($"{sr.Next.Count}: {sr.Next.Description.TrimEnd('.')}", 20, 322, 3))
-                {
-                    Ui.Text(c, new Vector2(x + 30, y), part, 20, Ui.Txt2, null, 322);
-                    y += lineStep;
-                }
+            if (withText && NextText(sr) is { } nb) y += Ui.Draw(c, new Vector2(x + 30, y), nb, Ui.Txt2, 322);
         }
         y += 6;
         Ui.Text(c, new Vector2(x, y), "KEY STATS", 20, Ui.Txt2, Ui.Bold);
@@ -1612,20 +1619,6 @@ public sealed partial class BreakScreen
             rows.Add(new StrainRow(s, n, sets, s.Sets.OrderBy(x => x.Count).FirstOrDefault(x => x.Count > n)));
         }
         return rows;
-    }
-
-    private static List<string> StrainLines(World w, int p)
-    {
-        var lines = new List<string>();
-        foreach (StrainDef s in w.Content.StrainList)
-        {
-            int n = w.StrainCount(p, s.Tag);
-            if (n == 0) continue;
-            int sets = w.ActiveSetBonuses(p).Count(k => k.StartsWith(s.Id + "#", StringComparison.Ordinal));
-            SetBonusDef? next = s.Sets.FirstOrDefault(x => x.Count > n);
-            lines.Add($"{s.Display} {n}{new string('★', sets)}{(next != null ? $" → {next.Count}: {next.Description.TrimEnd('.')}" : "")}");
-        }
-        return lines;
     }
 
     private void BuildStrip(Xf t, World w, int p, Lay l)
