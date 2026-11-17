@@ -323,13 +323,28 @@ public partial class Main : Node3D
             bool canPause = !_results.Visible && !RunOver(out _);
             bool inWave = pw.Run is not RunView rv || rv.Phase == RunPhase.Wave;
             bool before = _pause.Holding;
-            if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.ProbeShow(pw, Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1), abandon: _pauseAtCard == "abandon", restart: _pauseAtCard == "restart"); _pauseAt = -1; if (_pauseAtCard is "abandon-now" or "restart-now") { AbandonRun(_pauseAtCard == "restart-now"); return; } } // "-now": confirmed at once (agents, with --profile <scratch>)
+            if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.ProbeShow(pw, Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1), abandon: _pauseAtCard == "abandon", restart: _pauseAtCard == "restart"); _pauseAt = -1; if (_pauseAtCard is "help" or "settings") _pause.ProbeSub(_pauseAtCard == "settings"); if (_pauseAtCard is "abandon-now" or "restart-now") { AbandonRun(_pauseAtCard == "restart-now"); return; } } // "-now": confirmed at once (agents, with --profile <scratch>)
             pausing = _pause.Update(delta, _input.Router, _input.KeyboardSuppressed, canPause, inWave, pw, held || _input.Router.Paused);
             if (pausing != before) GD.Print(pausing ? $"pause: game held at tick {pw.Tick}" : $"pause: resumed at tick {pw.Tick}");
             switch (_pause.Take())
             {
                 case Ui.PauseAction.Abandon: AbandonRun(restart: false); return;
                 case Ui.PauseAction.Restart: AbandonRun(restart: true); return;
+                case Ui.PauseAction.Help: EnsureMenu().OpenPage(settings: false); break;
+                case Ui.PauseAction.Settings: EnsureMenu().OpenPage(settings: true); break;
+            }
+            // Pause › HELP / SETTINGS: the main menu's page, driven by the joined players (free pads do nothing).
+            if (_pause.SubPage && _menu is { Visible: true } && !(held || _input.Router.Paused))
+            {
+                var joined = Enumerable.Range(0, SimConstants.MaxPlayers)
+                    .Where(s => _input.Router.DeviceInSlot(s) != null && _input.Router.IsConnected(s))
+                    .Select(s => _input.Router.DeviceInSlot(s)!.Value).ToList();
+                Ui.MenuAction sub = _menu.Update(delta, joined, _input.KeyboardSuppressed);
+                if (sub is Ui.MenuAction.Back or Ui.MenuAction.Resume)
+                {
+                    _menu.Close();
+                    _pause.SubPageClosed(resume: sub == Ui.MenuAction.Resume, inWave);
+                }
             }
         }
         bool uiPaused = _mode == Mode.Playing && (_input.Router.Paused || pausing); // a disconnect or menu pause freezes the UI's timers too (§12.4, §15.4)
@@ -715,6 +730,7 @@ public partial class Main : Node3D
     /// <summary>The finished run's replay is saved, its screens close, and every slot frees.</summary>
     private void EndSession()
     {
+        if (_pause.SubPage) _menu?.Close(); // a pause page never outlives its run
         _disconnect.Hide();
         _pause.Hide();
         SaveReplay();
@@ -793,6 +809,16 @@ public partial class Main : Node3D
     private void OpenMenu(bool title = false)
     {
         _mode = Mode.Menu;
+        EnsureMenu();
+        if (title) _menu!.OpenTitle();
+        else _menu!.Open();
+        foreach (string keys in _menuKeys) _menu.Script(keys);
+        _menuKeys = []; // once per launch
+    }
+
+    /// <summary>The main menu, built once (also for the pause menu's HELP / SETTINGS in runs that skipped it).</summary>
+    private Ui.MainMenu EnsureMenu()
+    {
         if (_menu == null)
         {
             _cliScene = (_runId, _waveId, _arenaId, _consoleLines); // a playtest scenario replaces these, then restores them
@@ -824,10 +850,7 @@ public partial class Main : Node3D
                 Seen = MarkSeen,
             };
         }
-        if (title) _menu.OpenTitle();
-        else _menu.Open();
-        foreach (string keys in _menuKeys) _menu.Script(keys);
-        _menuKeys = []; // once per launch
+        return _menu;
     }
 
     /// <summary>

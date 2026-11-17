@@ -17,7 +17,7 @@ Order = dependency order. Each issue is a thin vertical slice that ships somethi
 | 2 | Start pauses and resumes the run | AFK | — | Done 2026-11-17 (needs a couch check with real pads) |
 | 3 | Abandon run → profile → results | AFK | 2 | Done 2026-11-17 |
 | 4 | Restart run | AFK | 3 | Done 2026-11-17 |
-| 5 | HELP and SETTINGS from pause | AFK | 2 | Not started |
+| 5 | HELP and SETTINGS from pause | AFK | 2 | Done 2026-11-17 (the focus-loss setting row moved to Issue 7) |
 | 6 | BUILDS and WAVE pages | AFK | 2 | Not started |
 | 7 | Auto-pause: focus loss, Steam overlay, Deck suspend | AFK | 2 | Not started |
 | 8 | Pause playtest check | HITL | 1–7 | Not started |

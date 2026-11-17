@@ -8,7 +8,7 @@ using Godot;
 namespace Evolve.Client.Ui;
 
 /// <summary>What the pause menu asks Main to do this frame.</summary>
-public enum PauseAction { None, Abandon, Restart }
+public enum PauseAction { None, Abandon, Restart, Help, Settings }
 
 /// <summary>
 /// The in-run pause menu (`docs/design/ui/pause-menu.md`). Any joined, connected player's Start / Esc opens it in waves
@@ -20,10 +20,12 @@ public enum PauseAction { None, Abandon, Restart }
 public sealed class PauseMenu
 {
     public const double ReadySeconds = 1.0, CountdownSeconds = 2.0;
-    private enum Item { Resume, Restart, Abandon }
+    private enum Item { Resume, Help, Settings, Restart, Abandon }
     private static readonly Dictionary<Item, (string Label, string Help)> Text = new()
     {
         [Item.Resume] = ("RESUME", "Back to the run."),
+        [Item.Help] = ("HELP", "Controls and rules."),
+        [Item.Settings] = ("SETTINGS", "Sound, display and accessibility."),
         [Item.Restart] = ("RESTART RUN", "Same team, new seed; counts as abandoned."),
         [Item.Abandon] = ("ABANDON RUN", "End the run now (counts as abandoned)."),
     };
@@ -31,7 +33,8 @@ public sealed class PauseMenu
     private readonly CanvasLayer _layer;
     private readonly UiCanvas _canvas;
     private readonly Dictionary<DeviceId, MenuEdges> _edges = new();
-    private readonly List<Item> _items = [Item.Resume, Item.Restart, Item.Abandon];
+    private readonly List<Item> _items = [Item.Resume, Item.Help, Item.Settings, Item.Restart, Item.Abandon];
+    private Item? _sub; // HELP / SETTINGS: Main shows the main menu's page; the card waits under it
     private bool _open;
     private double _readyLeft, _time;
     private int _focus, _opener = -1, _mover = -1, _players = 1;
@@ -67,6 +70,18 @@ public sealed class PauseMenu
 
     /// <summary>The sim must not step: the card is up or the READY count runs.</summary>
     public bool Holding => _open || _readyLeft > 0;
+
+    /// <summary>HELP or SETTINGS is open over the card: Main drives that page; the card neither reads input nor draws.</summary>
+    public bool SubPage => _sub != null;
+
+    /// <summary>The page closed: B returns to the card (focus on its item), Start / Esc resumes.</summary>
+    public void SubPageClosed(bool resume, bool inWave)
+    {
+        if (_sub is Item i) _focus = Math.Max(0, _items.IndexOf(i));
+        _sub = null;
+        foreach (MenuEdges e in _edges.Values) e.Reset(); // the B / Start that closed the page must be released first
+        if (resume) Close(inWave);
+    }
 
     /// <summary>The action chosen this frame (consumed on read).</summary>
     public PauseAction Take()
@@ -122,6 +137,7 @@ public sealed class PauseMenu
             Redraw();
             return Holding;
         }
+        if (_sub != null) { Redraw(); return Holding; }
         if (_confirm != null) UpdateCard(delta, devices, inWave);
         else UpdateRoot(devices, inWave);
         Redraw();
@@ -151,6 +167,8 @@ public sealed class PauseMenu
         switch (item)
         {
             case Item.Resume: Close(inWave); break;
+            case Item.Help: _sub = item; _pending = PauseAction.Help; break;
+            case Item.Settings: _sub = item; _pending = PauseAction.Settings; break;
             case Item.Restart when RestartBlocked?.Invoke() != null: break; // Off, the help line says why
             case Item.Restart:
             case Item.Abandon:
@@ -238,6 +256,7 @@ public sealed class PauseMenu
         _mover = slot;
         _reason = reason;
         _confirm = null;
+        _sub = null;
         CancelHold();
         if (device != null) _last = device;
     }
@@ -246,6 +265,7 @@ public sealed class PauseMenu
     public void Close(bool inWave)
     {
         _open = false;
+        _sub = null;
         _confirm = null;
         CancelHold();
         _readyLeft = inWave ? ReadySeconds : 0;
@@ -257,10 +277,18 @@ public sealed class PauseMenu
         _open = false;
         _readyLeft = 0;
         _confirm = null;
+        _sub = null;
         _pending = PauseAction.None;
         CancelHold();
         _edges.Clear();
         _layer.Visible = false;
+    }
+
+    /// <summary>Agents' screenshots: open HELP or SETTINGS as if chosen on the card.</summary>
+    public void ProbeSub(bool settings)
+    {
+        _focus = _items.IndexOf(settings ? Item.Settings : Item.Help);
+        Activate(_items[_focus], true);
     }
 
     /// <summary>Self-test fit probe: draw the card, READY or a confirm card for a world without input.</summary>
@@ -302,7 +330,7 @@ public sealed class PauseMenu
 
     private void Paint(UiCanvas c)
     {
-        if (!Holding) return;
+        if (!Holding || _sub != null) return;
         if (!_open)
         {
             // READY (Q-131): the dim fades 60% → 0 over 1 s.
