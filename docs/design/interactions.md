@@ -1,6 +1,6 @@
 # Interactions: tag registry, formula order, interaction matrix
 
-Status: Draft. **§12 and the rows marked 2026-11-13: Proposed** (Q-108 to Q-110, debrief C3); **§13 Proposed 2026-11-14** (Q-114 characters) · Owner: systems-designer · Last updated: 2026-11-14
+Status: Draft. **§12 and the rows marked 2026-11-13: Proposed** (Q-108 to Q-110, debrief C3); **§13 Proposed 2026-11-14** (Q-114 characters); **§14 pause registered 2026-11-17** (spec Approved) · Owner: systems-designer · Last updated: 2026-11-17
 
 This is the control center for system interactions. Every mechanic, weapon, item, stat, status and enemy trait must be registered here before it counts as designed (CLAUDE.md, rule 4).
 
@@ -934,7 +934,35 @@ Q-114: two new unlockable characters. Specs: `content/characters/triage.md`, `si
 | Characters, mutations | `character/triage`, `character/sightline`; `mutation/stim-injectors`, `mutation/spotter-lens` |
 | Tags, stats, statuses, triggers | none |
 
+## 14. Pause (menu / disconnect / auto) (registered 2026-11-17; spec Approved)
+Spec: `docs/design/ui/pause-menu.md` §4–§8; Q-130 to Q-135 decided; built. **No new tags, triggers, stats, statuses or sim commands.** Covers the menu pause, the disconnect pause and auto-pause (focus loss, a frame > 0.5 s).
+
+### 14.1 Rules
+| Topic | Rule |
+|---|---|
+| **Where** | Client only: the client stops stepping the sim. No sim command, no tick, nothing in the replay; the state hash equals the same inputs unpaused |
+| **Sim clocks** | All freeze, because no tick runs: wave clock and soft/hard limits, quick-clear bonus, revive channels, effect and dash cooldowns, DoTs, timed self-buffs, summons, boss timers, solo second-wind down, break nudge, vote grace and last call |
+| **Resume** (Q-135) | No top-up: every timer resumes with the time it had (the disconnect overlay's planned +3 s is dropped). Waves: 1 s READY with the sim still held; breaks: none |
+| **Held input** | Fire and dash held through a pause are ignored until released. The filter runs in the client input layer **before** the replay recorder, so the replay holds the filtered input |
+| **Presentation** | Particles, hit-stop, shake and gait freeze with the sim; game sounds hold |
+| **Abandon** (pause › ABANDON / RESTART, or a window close mid-run) (Q-134) | `RunResult.Abandoned`: no outcome bonus, no lost-run floor. A run that ended no slot (cleared or failed) earns 0 research; `research.base` is 0. Discoveries and cumulative challenge progress kept; outcome challenges can't complete. Replay saved with an `ended: abandoned` note. Scenario/debug runs earn 0 as before |
+| **Co-op** (Q-133) | Anyone can pause, incl. out and down players. One player's abandon starts a 2 s countdown that any player's B cancels. A disconnect, focus loss or long frame cancels holds and that countdown |
+
+### 14.2 Matrix rows
+| A | B | Interaction | Combine rule | Guard / cap | Status |
+|---|---|---|---|---|---|
+| pause (any kind) | every sim timer and `on-X` trigger | No tick → nothing advances or fires | override (freeze) | no top-up on resume | Approved (built) |
+| pause | fast-clear time bonus (§11.9), hard limit | Wave clock frozen, so pausing can't save or lose the bonus or cause a fail | — | — | Approved (built) |
+| pause | replay / determinism | Not recorded; input filtered before the recorder | — | by construction: a paused frame never steps the sim (no hash test yet) | Approved (built) |
+| held fire / dash | resume, READY | Ignored until released, so no free volley or dash on resume | gate | — | Approved (built) |
+| abandon | research, challenges | Research for finished fights only (no outcome bonus, no floor; 0 if no slot ended); cumulative progress kept, outcome challenges blocked | override | — | Approved (built) |
+| abandon countdown | disconnect, focus loss, long frame, any player's B | Cancels the countdown (and holds) | override | 2 s countdown | Approved (built) |
+
+**Degenerate use:** pause-scumming timers (pause to plan dodges, wait out a cooldown) gains nothing, since all sim time freezes together; the READY beat removes a resume-frame advantage. Abandon to dodge a loss earns less than losing (0 vs the lost-run floor).
+
 ## Review notes
+
+**Revision 2026-11-17 (pause, qa-lead G11), systems-designer:** new §14 registers pause (menu, disconnect, auto) and abandon from the Approved pause spec and Q-130 to Q-135: client-only, every sim clock freezes, no top-up, held-input filter before the recorder, abandon earns 0 research. §11.9 wave-clock wording unchanged (consistent).
 
 **Revision 2026-11-14 (Q-114, M4 characters), systems-designer:** new §13: Triage (support, regen aura as a character `aura` field), Sightline (aimed specialist, modifiers only), exclusives Stim Injectors and Spotter Lens; 13 matrix rows, 4 degenerate builds. No new tags. Pending build pieces: character *aura*, `apply-status` *maxActive*. **Then (balance + QA notes):** numbers synced to the specs; **G15** (largest candidate per stat, never a sum), **G16** (hit origin aim flag for every aimed condition), **G17** (hybrid net per aim state), **G18** (`maxActiveTargets` edges; one name), **G19** (regen on live wave ticks) answered in §13.2; Hydra extra-shot share 0.35 → 0.6 (data).
 
