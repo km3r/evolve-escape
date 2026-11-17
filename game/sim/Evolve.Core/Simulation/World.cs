@@ -3356,8 +3356,10 @@ public sealed partial class World
                 TokenKey = -1, TokenTarget = -1,
             };
             world._telegraphs.Add(t);
-            world._pendingHazards.Add(new PendingHazard(t.Id, new Rect(minX, minY, maxX, maxY, false), t.ImpactTick, liveTicks, world._scaling.EnemyDamage(damagePerTick)));
+            world._pendingHazards.Add(new PendingHazard(t.Id, Me.Id, new Rect(minX, minY, maxX, maxY, false), t.ImpactTick, liveTicks, world._scaling.EnemyDamage(damagePerTick)));
         }
+
+        public void EndHazardStripes() => world.EndHazards(Me.Id);
     }
 
     /// <summary>The <see cref="IStatusContext"/> status logic plug-ins see; reused, one call at a time.</summary>

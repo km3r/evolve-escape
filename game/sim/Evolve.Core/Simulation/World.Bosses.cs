@@ -62,6 +62,15 @@ public sealed partial class World
         e.BossPhase++;
         e.BreatherTicks = b.BreatherTicks;
         InterruptBehaviours(ref e);
+        if (e.Behaviour != null && _enemyIndexById.TryGetValue(e.Id, out int index))
+        {
+            IReadOnlyList<Enemies.CompiledBehaviour> behaviours = _content.EnemyBehaviours(e.Def);
+            for (int k = 0; k < behaviours.Count; k++)
+            {
+                _enemyRunner.Begin(index, behaviours[k].Behaviour, k);
+                behaviours[k].Behaviour.OnBossPhase(behaviours[k].Params, ref e.Behaviour[k], _enemyRunner);
+            }
+        }
         _events.Add(new SimEvent(SimEventType.Mechanic, -1, e.Id, e.X, e.Y, 10f + e.BossPhase)); // amount 10+n: boss phase n starts (HUD, audio)
         return true;
     }

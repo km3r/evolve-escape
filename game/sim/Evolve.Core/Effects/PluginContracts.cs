@@ -206,6 +206,7 @@ public static class PluginContracts
         public bool TakeShellClosed() => false;
         public void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick) =>
             Calls.Add($"{Tick} stripe {minY:0.#}-{maxY:0.#}");
+        public void EndHazardStripes() => Calls.Add($"{Tick} end stripes");
     }
 
     /// <summary>

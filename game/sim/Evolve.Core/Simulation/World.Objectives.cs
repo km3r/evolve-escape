@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using Evolve.Core.Content;
 using Evolve.Core.Encounters;
 
@@ -21,8 +22,9 @@ public sealed partial class World
     private readonly List<ObjectiveArea> _doorWarnings = [];
     private readonly List<Rect> _doorsApplied = [];
 
-    private readonly record struct PendingHazard(int Telegraph, Rect Area, int ImpactTick, int LiveTicks, float Damage);
+    private readonly record struct PendingHazard(int Telegraph, int Owner, Rect Area, int ImpactTick, int LiveTicks, float Damage);
     private readonly List<PendingHazard> _pendingHazards = [];
+    private readonly List<(int Owner, int Zone)> _hazardZones = []; // live-floor zones by the enemy that made them
 
     /// <summary>Live-floor bands whose warning has run out become hostile zones (players take zone damage inside).</summary>
     private void TickPendingHazards()
@@ -33,13 +35,45 @@ public sealed partial class World
             if (Tick < h.ImpactTick) continue;
             _pendingHazards.RemoveAt(i);
             RemoveTelegraph(h.Telegraph);
-            AddZone(new ZoneState
+            int zone = AddZone(new ZoneState
             {
                 Hostile = true, HurtsEnemies = true, X = (h.Area.MinX + h.Area.MaxX) * 0.5f, Y = (h.Area.MinY + h.Area.MaxY) * 0.5f,
                 HalfWidth = (h.Area.MaxX - h.Area.MinX) * 0.5f, HalfDepth = (h.Area.MaxY - h.Area.MinY) * 0.5f,
                 Damage = h.Damage, RemainingTicks = h.LiveTicks, Owner = -1, Weapon = -1, Status = -1,
             });
+            _hazardZones.Add((h.Owner, zone));
         }
+        // Forget zones that ran out on their own.
+        if (_hazardZones.Count > 0) _hazardZones.RemoveAll(hz => ZoneIndex(hz.Zone) < 0);
+    }
+
+    /// <summary>
+    /// Ends every live-floor band <paramref name="owner"/> made: its pending warnings are cancelled now (the telegraph goes,
+    /// so the client shows a fizzle) and its live zones expire on the next zone tick (not removed here: this can run from
+    /// damage while zones are being ticked). The Lockdown AI calls it when a boss phase with no live floor starts
+    /// (Meltdown), so one started late in phase 3 doesn't carry on into it.
+    /// </summary>
+    private void EndHazards(int owner)
+    {
+        for (int i = _pendingHazards.Count - 1; i >= 0; i--)
+        {
+            if (_pendingHazards[i].Owner != owner) continue;
+            RemoveTelegraph(_pendingHazards[i].Telegraph);
+            _pendingHazards.RemoveAt(i);
+        }
+        for (int i = _hazardZones.Count - 1; i >= 0; i--)
+        {
+            if (_hazardZones[i].Owner != owner) continue;
+            int z = ZoneIndex(_hazardZones[i].Zone);
+            if (z >= 0) CollectionsMarshal.AsSpan(_zones)[z].RemainingTicks = 1;
+            _hazardZones.RemoveAt(i);
+        }
+    }
+
+    private int ZoneIndex(int id)
+    {
+        for (int i = 0; i < _zones.Count; i++) if (_zones[i].Id == id) return i;
+        return -1;
     }
 
     /// <summary>Doors about to rise or drop (striped warning, at least 60 f ahead), for the HUD.</summary>
@@ -239,6 +273,7 @@ public sealed partial class World
         _doorWarnings.Clear();
         ApplyDoors([]);
         _pendingHazards.Clear();
+        _hazardZones.Clear();
     }
 
     /// <summary>A point inside the frame, at least <paramref name="minDistance"/> from every player (else the farthest tried).</summary>
@@ -278,6 +313,7 @@ public sealed partial class World
         foreach (ObjectiveArea a in _gas) { StateHash.Mix(ref h, a.MinX); StateHash.Mix(ref h, a.MaxX); }
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _exited[p] ? 1 : 0);
         foreach (PendingHazard ph in _pendingHazards) { StateHash.Mix(ref h, ph.Telegraph); StateHash.Mix(ref h, ph.ImpactTick); }
+        foreach ((int owner, int zone) in _hazardZones) { StateHash.Mix(ref h, owner); StateHash.Mix(ref h, zone); }
         foreach ((float x, float y) in _objSpawnPoints) { StateHash.Mix(ref h, x); StateHash.Mix(ref h, y); }
     }
 
