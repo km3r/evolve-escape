@@ -2,7 +2,7 @@
 
 Spec: `docs/design/ui/pause-menu.md` (Proposed) · Source: 2026-11-16 M4 playtest, F10 · Created: 2026-11-16
 
-Order = dependency order. Each issue is a thin vertical slice that ships something playable on its own. Issues 2–7 follow the Q-130 to Q-133 recommendations until the user answers; a different answer changes one issue, not the order.
+Order = dependency order. Each issue is a thin vertical slice that ships something playable on its own. Q-130 to Q-133 were decided by the user on 2026-11-16 (all as recommended), so Issues 2–7 are settled.
 
 **Cross-cutting rules for every issue:**
 - **The sim never knows about pause.** Pause = the client doesn't call `Step`. No new sim command, no tick, no replay entry; the golden hash never changes because of pause.
@@ -37,7 +37,7 @@ Issues 2's sim/timer/presentation freeze doesn't depend on the open questions, s
 - **Manual**: the user approves the spec (or asks for changes); the spec moves to Approved.
 
 ### Acceptance criteria
-- [ ] Given the spec, when the user has answered Q-130–Q-133, then the spec reflects each answer and its status is Approved.
+- [x] Given the spec, when the user has answered Q-130–Q-133 (2026-11-16), then the spec reflects each answer and its status is Approved.
 - [ ] Given the QA plan, then each issue below has cases and automation candidates.
 
 ---

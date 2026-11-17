@@ -4,7 +4,7 @@ Status: Proposed · Owner: ui-ux-designer · Last updated: 2026-11-16
 
 Source: 2026-11-16 M4 playtest, finding F10 (user: "We need a pause menu"). Fills the TBDs in `ui-ux.md` §3 (Start = pause), §4 (Pause › Builds), §6.11 (Pause › Controllers), §8 (Pause › Controls), §11.5 (Pause › Wave), §18.1 ("Quit to menu once pause exists") and `content/meta/meta-unlocks.md` §1.4 (abandoned run). Kept in its own file so it doesn't collide with other open `ui-ux.md` work; it moves into `ui-ux.md` (or stays here as the screen file, `ui/README.md`) once Approved.
 
-User questions: **Q-130 to Q-133** (`docs/open-questions.md`). Lines marked (Q-13x) follow the recommendation until the user answers.
+User questions **Q-130 to Q-133 decided** by the user 2026-11-16 (`docs/open-questions.md`), each as recommended: anyone drives, 1 s READY, results marked abandoned, a cancelable co-op countdown for abandon/restart.
 
 ## Problem it solves
 A run is ~35 min. Today the only way to stop it is to unplug a pad (the disconnect pause) and the only way to leave it is to lose or close the window. Players need to step away, change a setting (volume, shake, text size) or read HELP mid-run, check their build during a wave (Q-087 made Pause › Builds the only full build view in waves), and leave or restart a bad run on purpose. Serves pillar "co-op is the default": one player's real-life interruption shouldn't cost the team the run.
@@ -195,10 +195,10 @@ A run is ~35 min. Today the only way to stop it is to unplug a pad (the disconne
 Issue 2 alone (Start pauses and resumes, sim + timers + presentation freeze, replay hash unchanged) on a 2-pad couch session: does anyone get hit coming out of a pause? If yes, lengthen READY before building the rest.
 
 ## Alternatives considered
-- **Opener owns the menu** (others locked out until they resume): clearer who's in charge, but strands the team if the opener walks off. Kept as Q-130 (b).
+- **Opener owns the menu** (others locked out until they resume): clearer who's in charge, but strands the team if the opener walks off. Rejected (Q-130).
 - **Per-player pause / time keeps running for others** (Brotato-style solo menus in co-op): breaks the shared screen and the one-world sim. Rejected.
-- **No resume countdown:** fastest, but bullets on screen resume instantly. Q-131 (a).
-- **Abandon needs every player to confirm:** fair but slow at 4P; the 2 s cancel window gives a veto. Q-133 (b).
+- **No resume countdown:** fastest, but bullets on screen resume instantly. Rejected (Q-131).
+- **Abandon needs every player to confirm:** fair but slow at 4P; the 2 s cancel window gives a veto. Rejected (Q-133).
 - **Quit to desktop in pause:** one more destructive item for little gain; the main menu has QUIT. Not offered.
 
 ## Open / TBD
