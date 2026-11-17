@@ -1,8 +1,8 @@
 # Wave types pass: a richer Escape, and a check of the others
 
-Status: Proposed · Owner: level-boss-designer (drafted by the wave-types session, with difficulty-designer's numbers from `m3-wave-types.md`) · Last updated: 2026-11-16
+Status: Proposed (option B chosen by the user 2026-11-17, Q-125; built) · Owner: level-boss-designer (drafted by the wave-types session, with difficulty-designer's numbers from `m3-wave-types.md`) · Last updated: 2026-11-17
 
-Playtest 2026-11-16 F4 (P0): *"Escape stage type doesn't seem right. Not sure what to do beyond stand on the circle."* This doc says why, gives four options for Escape with a recommendation, and does a lighter pass on the other types. The user picks in **Q-125** (`docs/open-questions.md`). Values here are intent and ranges; data holds the numbers (rule 6).
+Playtest 2026-11-16 F4 (P0): *"Escape stage type doesn't seem right. Not sure what to do beyond stand on the circle."* This doc says why, gives four options for Escape with a recommendation, and does a lighter pass on the other types. **Decided (Q-125, 2026-11-17): B.** The user also wants C (push the lift cart) kept as an idea for a separate wave type later (§5). Values here are intent and ranges; data holds the numbers (rule 6).
 
 ## 1. Why Escape reads as "stand on the circle"
 
@@ -49,9 +49,9 @@ x: -20.5     -11      -3       5        14   20.5
 | Panel HP (1P) | **~6 s** of half the median loadout's DPS: ~160 / 200 / 240 for B1/B2/B3 at W5 (120–300) | × playerMult(N), split over the panels (Q-097 pattern). difficulty-designer tunes |
 | Forced open | if the gas seals the band in front of a closed bulkhead, the door opens at that seal tick | worst case is today's Escape plus a gas tick; never a trap |
 | Lift | **opens when B3 opens** (not on a timer). Pad drawn as a closed lift (no goal ring) until then | removes the "circle that does nothing" |
-| Ambush | when a door opens, the band beyond gets a small pack from its wall vents (V3–V6), paid from the budget | going fast isn't free; pressure from ahead as well as behind |
+| Ambush | the wall vents (V3–V6) in the open stretch ahead (past the gas, before the first closed door) join the gas-side spawn points, paid from the same budget | going fast isn't free; pressure from ahead as well as behind |
 | Time bonus | Escape becomes eligible (the existing `timeBonus`): target **~32 s**, bonus below it | speed pays; resolves the `interactions.md` §11.9 TBD |
-| Soft limit | the last step reaching the pad ring (48 s) stays a HUD marker | unchanged |
+| Soft limit | **48 s** (the last step reaches the pad ring), now in data: it ends the time bonus and starts the shared soft-limit ramp (+10%/10 s spawns, rewards shrink) for the last 12 s | gives the soft limit the job `interactions.md` §11.9 asked for |
 | Expected length | fast team ~25–30 s, median ~35–40 s, slow ≤ 48 s + walk | today: always 36–48 s |
 
 **Co-op:** at 1–2P one panel per bulkhead (centre). At 3–4P two (north and south end), both needed: the team naturally splits across the 24 u band and regroups at the door, inside one frame. Exited players still cover the last ones. Out players don't block a panel or the lift.
@@ -76,5 +76,13 @@ x: -20.5     -11      -3       5        14   20.5
 ## 4. Recommendation
 
 **B, Bulkhead breakout**, with the Purge elite-count idea parked until the next playtest. It gives Escape a clear one-step-at-a-time goal, makes speed and positioning matter, plays on one shared screen at 1–4P, and builds as plug-in + data on existing door, terminal and gas mechanics. If the user wants the smallest change now, A is a half-day fix but leaves F4 mostly open.
+
+## 5. As built (2026-11-17) and follow-ups
+
+- **Plug-in + data only.** `objective/escape` takes optional `bulkheads` (x, hp, panel sockets), `panels` by N, `panelEnemy`, `panelHpMultiplier`, `doorThickness`, `forceOpenMargin`. No bulkheads = the old timed pad (`wave/cellblock-escape` fixture unchanged). Doors use the existing door rules (bodies blocked, shots pass), panels are `enemy/terminal` objective targets, both already drawn by the client. No core-loop edit.
+- **Freight Dock data:** bulkheads at x −11 / −3 / 5, panel HP 180 / 220 / 260 at 1P (assumption), sockets alternate north/south (the solo panel is the first), `targetSeconds` 32, `softLimitSeconds` 48.
+- **Bots (Biome 1 run, Escape forced, 8 seeds, perfect bots):** waves cleared avg 1P 12.1 (was 11.5), 4P 15.0 (was 14.0). Wave-only 4P: 10/10 cleared at ~19.5 s (was 7/10 at ~35 s). Kills per run fall ~15–20% because the wave is shorter.
+- **Follow-ups (owners):** difficulty-designer: panel HP and the 32 s target against the human-strength profile (perfect 4P bots clear in ~20 s); `m3-wave-types.md` Escape table. level-boss-designer: `containment.md` freight-dock table and `levels-and-bosses.md` Escape section. systems-designer: register bulkheads and release panels in `interactions.md` §11.5 (review note left there). ui-ux / art: the doors reuse the Lockdown AI's red door draw; a bulkhead look of their own is TBD.
+- **Idea kept (user): "push the lift cart"** (option C) as a separate wave type later: a moving escort zone, gas tied to the cart's progress. Would be its own `objective/<id>` plug-in.
 
 ## Review notes
