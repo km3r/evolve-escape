@@ -81,6 +81,7 @@ public partial class Main : Node3D
     private Ui.ResultsScreen _results = null!;
     private Ui.DisconnectOverlay _disconnect = null!;
     private Ui.PauseMenu _pause = null!;
+    private Ui.BreakScreen? _pauseSheets; // Pause › BUILDS: its own instance, so the break's panels keep their state
     /// <summary>This run's result is in the profile (once per run: the results path, an abandon or a window close; G04).</summary>
     private bool _runRecorded;
     /// <summary>The run was abandoned from the pause menu: the sim stays held behind the results (pause-menu §7).</summary>
@@ -323,15 +324,24 @@ public partial class Main : Node3D
             bool canPause = !_results.Visible && !RunOver(out _);
             bool inWave = pw.Run is not RunView rv || rv.Phase == RunPhase.Wave;
             bool before = _pause.Holding;
-            if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.ProbeShow(pw, Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1), abandon: _pauseAtCard == "abandon", restart: _pauseAtCard == "restart"); _pauseAt = -1; if (_pauseAtCard is "help" or "settings") _pause.ProbeSub(_pauseAtCard == "settings"); if (_pauseAtCard is "abandon-now" or "restart-now") { AbandonRun(_pauseAtCard == "restart-now"); return; } } // "-now": confirmed at once (agents, with --profile <scratch>)
+            if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.ProbeShow(pw, Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1), abandon: _pauseAtCard == "abandon", restart: _pauseAtCard == "restart"); _pauseAt = -1; if (_pauseAtCard is "help" or "settings") _pause.ProbeSub(_pauseAtCard == "settings"); if (_pauseAtCard is "builds" or "wave") _pause.ProbeItem(_pauseAtCard); if (_pauseAtCard is "abandon-now" or "restart-now") { AbandonRun(_pauseAtCard == "restart-now"); return; } } // "-now": confirmed at once (agents, with --profile <scratch>)
             pausing = _pause.Update(delta, _input.Router, _input.KeyboardSuppressed, canPause, inWave, pw, held || _input.Router.Paused);
             if (pausing != before) GD.Print(pausing ? $"pause: game held at tick {pw.Tick}" : $"pause: resumed at tick {pw.Tick}");
             switch (_pause.Take())
             {
                 case Ui.PauseAction.Abandon: AbandonRun(restart: false); return;
                 case Ui.PauseAction.Restart: AbandonRun(restart: true); return;
+                case Ui.PauseAction.Builds:
+                    _pauseSheets ??= new Ui.BreakScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot) };
+                    _pauseSheets.ShowSheets(pw, layer: 5);
+                    break;
                 case Ui.PauseAction.Help: EnsureMenu().OpenPage(settings: false); break;
                 case Ui.PauseAction.Settings: EnsureMenu().OpenPage(settings: true); break;
+            }
+            if (_pause.SubPage && _pauseSheets is { SheetsOnly: true } && !(held || _input.Router.Paused))
+            {
+                int r = _pauseSheets.UpdateSheets(pw, delta, MenuButtonsFor);
+                if (r != 0) _pause.SubPageClosed(resume: r == 2, inWave);
             }
             // Pause › HELP / SETTINGS: the main menu's page, driven by the joined players (free pads do nothing).
             if (_pause.SubPage && _menu is { Visible: true } && !(held || _input.Router.Paused))
@@ -731,6 +741,7 @@ public partial class Main : Node3D
     private void EndSession()
     {
         if (_pause.SubPage) _menu?.Close(); // a pause page never outlives its run
+        _pauseSheets?.HideSheets();
         _disconnect.Hide();
         _pause.Hide();
         SaveReplay();

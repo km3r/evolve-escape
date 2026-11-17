@@ -8,7 +8,7 @@ using Godot;
 namespace Evolve.Client.Ui;
 
 /// <summary>What the pause menu asks Main to do this frame.</summary>
-public enum PauseAction { None, Abandon, Restart, Help, Settings }
+public enum PauseAction { None, Abandon, Restart, Help, Settings, Builds }
 
 /// <summary>
 /// The in-run pause menu (`docs/design/ui/pause-menu.md`). Any joined, connected player's Start / Esc opens it in waves
@@ -20,10 +20,12 @@ public enum PauseAction { None, Abandon, Restart, Help, Settings }
 public sealed class PauseMenu
 {
     public const double ReadySeconds = 1.0, CountdownSeconds = 2.0;
-    private enum Item { Resume, Help, Settings, Restart, Abandon }
+    private enum Item { Resume, Builds, Wave, Help, Settings, Restart, Abandon }
     private static readonly Dictionary<Item, (string Label, string Help)> Text = new()
     {
         [Item.Resume] = ("RESUME", "Back to the run."),
+        [Item.Builds] = ("BUILDS", "Every player's weapons and mutations."),
+        [Item.Wave] = ("WAVE", "This wave's goal and time limits."),
         [Item.Help] = ("HELP", "Controls and rules."),
         [Item.Settings] = ("SETTINGS", "Sound, display and accessibility."),
         [Item.Restart] = ("RESTART RUN", "Same team, new seed; counts as abandoned."),
@@ -33,7 +35,10 @@ public sealed class PauseMenu
     private readonly CanvasLayer _layer;
     private readonly UiCanvas _canvas;
     private readonly Dictionary<DeviceId, MenuEdges> _edges = new();
-    private readonly List<Item> _items = [Item.Resume, Item.Help, Item.Settings, Item.Restart, Item.Abandon];
+    private readonly List<Item> _items = [];
+    private bool _inWave;
+    private List<string> _waveWords = [];
+    private World? _world;
     private Item? _sub; // HELP / SETTINGS: Main shows the main menu's page; the card waits under it
     private bool _open;
     private double _readyLeft, _time;
@@ -99,7 +104,10 @@ public sealed class PauseMenu
     public bool Update(double delta, SlotRouter router, bool keyboardSuppressed, bool canOpen, bool inWave, World world, bool overlayUp)
     {
         _time += delta;
+        _inWave = inWave;
+        _world = world;
         _players = Math.Max(1, world.Setup.PlayerCount);
+        if (_items.Count == 0) Items(world);
         // Edges for every joined, connected device, in the fixed order (keyboard, then pads by index; §18.2).
         var devices = new List<(DeviceId Device, int Slot)>();
         for (int s = 0; s < SimConstants.MaxPlayers; s++)
@@ -137,6 +145,17 @@ public sealed class PauseMenu
             Redraw();
             return Holding;
         }
+        if (_sub == Item.Wave)
+        {
+            // WAVE: B back to the card, Start / Esc resumes (any joined player).
+            foreach ((DeviceId d, _) in devices)
+            {
+                if (_edges[d].Pressed(Btn.Start)) { _last = d; Close(inWave); break; }
+                if (_edges[d].Pressed(Btn.B)) { _last = d; _focus = _items.IndexOf(Item.Wave); _sub = null; break; }
+            }
+            Redraw();
+            return Holding;
+        }
         if (_sub != null) { Redraw(); return Holding; }
         if (_confirm != null) UpdateCard(delta, devices, inWave);
         else UpdateRoot(devices, inWave);
@@ -167,6 +186,8 @@ public sealed class PauseMenu
         switch (item)
         {
             case Item.Resume: Close(inWave); break;
+            case Item.Builds: _sub = item; _pending = PauseAction.Builds; break;
+            case Item.Wave: _sub = item; break;
             case Item.Help: _sub = item; _pending = PauseAction.Help; break;
             case Item.Settings: _sub = item; _pending = PauseAction.Settings; break;
             case Item.Restart when RestartBlocked?.Invoke() != null: break; // Off, the help line says why
@@ -246,9 +267,21 @@ public sealed class PauseMenu
         CancelHold();
     }
 
+    /// <summary>The root items: WAVE only in a wave (the rest close up, §2).</summary>
+    private void Items(World w)
+    {
+        _items.Clear();
+        _items.Add(Item.Resume);
+        _items.Add(Item.Builds);
+        if (_inWave && w.Wave != null) _items.Add(Item.Wave);
+        _items.AddRange([Item.Help, Item.Settings, Item.Restart, Item.Abandon]);
+        _waveWords = ObjectiveHud.WaveWords(w);
+    }
+
     /// <summary>Open the card for a player (their Start), or for anyone with a reason (auto-pause; Issue 7).</summary>
     public void OpenBy(int slot, DeviceId? device = null, string reason = "")
     {
+        if (_world != null) Items(_world);
         _open = true;
         _readyLeft = 0;
         _focus = 0;
@@ -295,6 +328,8 @@ public sealed class PauseMenu
     public void ProbeShow(World w, int opener, string reason = "", bool ready = false, bool restart = false, bool abandon = false, bool countdown = false)
     {
         _runLine = RunLine(w);
+        _world = w;
+        _inWave = w.Wave != null;
         _players = Math.Max(1, w.Setup.PlayerCount);
         OpenBy(opener, null, reason);
         if (ready) Close(inWave: true);
@@ -322,15 +357,16 @@ public sealed class PauseMenu
         if (w.Run is not RunView r) return clock;
         string biome = r.BiomeId is string b ? w.Content.Biome(b).Display : "Run";
         string difficulty = ObjectiveHud.DifficultyWord(w);
-        string line = $"{biome} · W{r.WaveIndex + 1} of {r.WaveCount}" + (difficulty.Length > 0 ? $" · {difficulty}" : "") + $" · {clock}";
-        return line.Length <= 40 || difficulty.Length == 0 ? line : $"{biome} · W{r.WaveIndex + 1} of {r.WaveCount} · {clock}"; // drop the difficulty first
+        string slot = ObjectiveHud.SlotLabel(w, Math.Min(r.WaveIndex, r.WaveCount - 1));
+        string line = $"{biome} · {slot}" + (difficulty.Length > 0 ? $" · {difficulty}" : "") + $" · {clock}";
+        return line.Length <= 40 || difficulty.Length == 0 ? line : $"{biome} · {slot} · {clock}"; // drop the difficulty first
     }
 
     private static void Dim(UiCanvas c, float a) => c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, a));
 
     private void Paint(UiCanvas c)
     {
-        if (!Holding || _sub != null) return;
+        if (!Holding || (_sub != null && _sub != Item.Wave)) return;
         if (!_open)
         {
             // READY (Q-131): the dim fades 60% → 0 over 1 s.
@@ -361,6 +397,11 @@ public sealed class PauseMenu
         Ui.Text(c, new Vector2(left, runY), _runLine, 22, Ui.Txt2, null, right - left);
         c.DrawLine(new Vector2(left, ruleY), new Vector2(right, ruleY), Ui.Rule, 1);
 
+        if (_sub == Item.Wave)
+        {
+            PaintWave(c, left, right, itemY, helpY, hintY, kb);
+            return;
+        }
         string? blocked = RestartBlocked?.Invoke();
         for (int i = 0; i < _items.Count; i++)
         {
@@ -384,6 +425,31 @@ public sealed class PauseMenu
             PaintCard(c, card, kb);
         }
         else Ui.Hints(c, new Vector2(left, hintY), 32, [("A", "Select"), ("B", "Resume"), ("↑↓", "Move")], kb, 24, right);
+    }
+
+    /// <summary>WAVE (§2, ui-ux §11.5): the objective and its limits in words, in place of the items.</summary>
+    private void PaintWave(UiCanvas c, float left, float right, float top, float helpY, float hintY, bool kb)
+    {
+        float y = top;
+        Ui.Text(c, new Vector2(left, y), "WAVE", 30, Ui.Txt, Ui.Bold);
+        y += Ui.LineH(30) + 8;
+        for (int i = 0; i < _waveWords.Count && y < helpY - Ui.LineH(26); i++)
+            foreach (string line in Ui.Wrap(_waveWords[i], 26, right - left, 3))
+            {
+                if (y >= helpY - Ui.LineH(26)) break;
+                Ui.Text(c, new Vector2(left, y), line, 26, i == 0 ? Ui.Txt : Ui.Txt2, null, right - left);
+                y += Ui.LineH(26) + 4;
+            }
+        Ui.Hints(c, new Vector2(left, hintY), 32, [("B", "Back"), ("Start", "Resume")], kb, 24, right);
+    }
+
+    /// <summary>Agents' screenshots: open BUILDS or WAVE as if chosen on the card.</summary>
+    public void ProbeItem(string which)
+    {
+        Item item = which == "builds" ? Item.Builds : Item.Wave;
+        if (!_items.Contains(item)) return;
+        _focus = _items.IndexOf(item);
+        Activate(item, true);
     }
 
     private void PaintCard(UiCanvas c, Item card, bool kb)
