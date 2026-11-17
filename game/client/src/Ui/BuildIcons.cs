@@ -397,6 +397,24 @@ public static partial class Ui
     public static string PairLine(IEnumerable<Pairing> marks)
     {
         List<string> words = Ranked(marks).Where(p => p.Kind != PairingKind.Strain).Select(PairWords).ToList();
-        return words.Count == 0 ? "" : "Pairs: " + string.Join(" · ", words);
+        return words.Count == 0 ? "" : PairPrefix + string.Join(" · ", words);
+    }
+
+    private const string PairPrefix = "Pairs: ";
+
+    /// <summary>
+    /// A <see cref="PairLine"/> too wide for <paramref name="maxW"/> keeps its first pairs and ends "+N" (as the marks
+    /// do) instead of a "…" (playtest 2026-11-16 F5). Any other text comes back unchanged.
+    /// </summary>
+    public static string PairLineFit(string line, int size, float maxW, Font f)
+    {
+        if (!line.StartsWith(PairPrefix, StringComparison.Ordinal) || Fits(line, size, maxW, f)) return line;
+        string[] parts = line[PairPrefix.Length..].Split(" · ");
+        for (int keep = parts.Length - 1; keep >= 1; keep--)
+        {
+            string s = PairPrefix + string.Join(" · ", parts.Take(keep)) + $" +{parts.Length - keep}";
+            if (Fits(s, size, maxW, f)) return s;
+        }
+        return $"Pairs: {parts.Length}";
     }
 }

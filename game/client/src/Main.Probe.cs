@@ -155,7 +155,10 @@ public partial class Main
         {
             int n = k % 4 + 1;
             var s = new RunSession(content, new WorldSetup { Seed = (ulong)(k + 1), PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/test-3" });
-            foreach (string line in new[] { "give currency 300", "give weapon railgun 1 2", "give weapon tesla-coil 1 2", "give mutation hydra-gland 1", "level", "level", "wave win" })
+            // Seeds 5–8 hold long names with elements, and an Evolved tier (2P tile "Cryo Gre…", 2026-11-17).
+            string[] guns = k < 4 ? ["give weapon railgun 1 2", "give weapon tesla-coil 1 2"] : ["give weapon cryo-grenade 1 2", "give weapon cryoflare-beacon 1 1", "give weapon cattle-prod 1 2"];
+            string[] lines = ["give currency 300", .. guns, "give mutation hydra-gland 1", "level", "level", "wave win"];
+            foreach (string line in lines)
                 s.Console(line);
             var screen = new Ui.BreakScreen(this) { OpenDelay = 0 };
             screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));

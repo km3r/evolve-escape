@@ -22,7 +22,9 @@ public sealed partial class BreakScreen
     private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready }
     private readonly record struct Item(Kind Kind, int Index, int Row, int Col, Rect2 Rect);
     private enum CraftKind { Combine, Fuse, Blocked, Hint, Feed }
-    private readonly record struct CraftEntry(CraftKind Kind, int A, int B, string Text, string? Blocked);
+    /// <summary>A LOADOUT craft row. <paramref name="Short"/>: shorter forms, longest first, for a row too narrow for
+    /// <paramref name="Text"/> (no "…": playtest 2026-11-16 F5); Details always shows the full text.</summary>
+    private readonly record struct CraftEntry(CraftKind Kind, int A, int B, string Text, string? Blocked, string[]? Short = null);
     private readonly record struct Line(string Text, int Size, Color Color, bool Caps = false, Icon Icon = Icon.None, Color? IconColor = null, string? Slot = null, bool Bold = false, bool Break = false, string? Tag = null);
 
     private sealed class Panel
@@ -641,7 +643,8 @@ public sealed partial class BreakScreen
             CombinePreview cp = w.PreviewCombine(p, i);
             string name = c.WeaponList[w.WeaponAt(p, i).Weapon].Display;
             string text = $"COMBINE 2× {name} T{cp.FromTier} → T{cp.ToTier} · free";
-            (cp.Blocked == null ? now : blocked).Add(new CraftEntry(cp.Blocked == null ? CraftKind.Combine : CraftKind.Blocked, i, partner, text, cp.Blocked));
+            string[] shortText = [$"COMBINE {Ui.ShortName(name)} → T{cp.ToTier} · free", $"COMBINE → T{cp.ToTier}"];
+            (cp.Blocked == null ? now : blocked).Add(new CraftEntry(cp.Blocked == null ? CraftKind.Combine : CraftKind.Blocked, i, partner, text, cp.Blocked, shortText));
         }
         for (int a = 0; a < n; a++)
             for (int b = a + 1; b < n; b++)
@@ -649,7 +652,10 @@ public sealed partial class BreakScreen
                 {
                     string pa = c.WeaponList[w.WeaponAt(p, a).Weapon].Display, pb = c.WeaponList[w.WeaponAt(p, b).Weapon].Display;
                     string text = $"FUSE {pa} T{w.WeaponAt(p, a).Tier} + {pb} T{w.WeaponAt(p, b).Tier} → {c.Weapon(f.ResultId).Display} E{w.FusedLevel(w.WeaponAt(p, a).Tier, w.WeaponAt(p, b).Tier)} · fee {f.Fee}";
-                    (f.Blocked == null ? now : blocked).Add(new CraftEntry(f.Blocked == null ? CraftKind.Fuse : CraftKind.Blocked, a, b, text, f.Blocked));
+                    string result = c.Weapon(f.ResultId).Display;
+                    int lv = w.FusedLevel(w.WeaponAt(p, a).Tier, w.WeaponAt(p, b).Tier);
+                    string[] shortText = [$"FUSE {Ui.ShortName(pa)} + {Ui.ShortName(pb)} → {result} · fee {f.Fee}", $"FUSE → {result} E{lv} · fee {f.Fee}", $"FUSE → {result}"];
+                    (f.Blocked == null ? now : blocked).Add(new CraftEntry(f.Blocked == null ? CraftKind.Fuse : CraftKind.Blocked, a, b, text, f.Blocked, shortText));
                 }
         for (int i = 0; i < n; i++)
         {
@@ -657,7 +663,9 @@ public sealed partial class BreakScreen
             if (copy < 0) continue;
             WeaponSlot e = w.WeaponAt(p, i), cs = w.WeaponAt(p, copy);
             int after = w.EvolvedLevelFor(e.EvolvedPoints + w.FeedPoints(cs.Tier));
-            now.Add(new CraftEntry(CraftKind.Feed, i, copy, $"FEED {c.WeaponList[cs.Weapon].Display} T{cs.Tier} → {c.WeaponList[e.Weapon].Display} E{e.Tier}→E{after} · free", null));
+            string ed = c.WeaponList[e.Weapon].Display;
+            now.Add(new CraftEntry(CraftKind.Feed, i, copy, $"FEED {c.WeaponList[cs.Weapon].Display} T{cs.Tier} → {ed} E{e.Tier}→E{after} · free", null,
+                [$"FEED → {ed} E{e.Tier}→E{after} · free", $"FEED → E{after}"]));
         }
         IReadOnlyCollection<string> known = KnownRecipes(w, p);
         for (int i = 0; i < n; i++)
@@ -1408,10 +1416,14 @@ public sealed partial class BreakScreen
         {
             float restW = r.Size.X - 32 - 10 - tierW - 6;
             Ui.Block two = Ui.Layout(name, 22, nameW, 2 * Ui.LineH(20), Ui.Bold, 2, restW);
-            Ui.Draw(c, r.Position + new Vector2(32, 5), two with { Pitch = row2 - 3 }, Ui.Txt, nameW, restW: restW); // line 2 on the tier row
-            float tx = r.End.X - 10 - tierW;
-            float tw = Ui.Text(c, new Vector2(tx, r.Position.Y + row2), tier, 20, Ui.Txt2);
-            if (elem != null) Ui.Element(c, elem, new Vector2(tx + tw + 6, r.Position.Y + row2 + 1), 20, filled);
+            if (two.Fits && restW > 0) // restW <= 0 (a long Evolved tier) would make Layout ignore the tier row
+            {
+                Ui.Draw(c, r.Position + new Vector2(32, 5), two with { Pitch = row2 - 3 }, Ui.Txt, nameW, restW: restW); // line 2 on the tier row
+                float tx = r.End.X - 10 - tierW;
+                float tw = Ui.Text(c, new Vector2(tx, r.Position.Y + row2), tier, 20, Ui.Txt2);
+                if (elem != null) Ui.Element(c, elem, new Vector2(tx + tw + 6, r.Position.Y + row2 + 1), 20, filled);
+            }
+            else WrappedTile(c, r, name, tier, evolved ? $"E{ws.Tier}" : tier, elem, filled, row2);
         }
         if (focus)
         {
@@ -1420,6 +1432,51 @@ public sealed partial class BreakScreen
             if (hold > 0f) c.DrawRect(new Rect2(r.Position.X + 4, r.End.Y - 6, (r.Size.X - 8) * MathF.Min(1f, hold), 4), Colors.White);
         }
         if (dim) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, 0.55f), null, 0, 6);
+    }
+
+    /// <summary>
+    /// A narrow tile (2P–4P) whose name won't wrap beside the tier (2P "Cryo Gre…", 2026-11-17). Tried in order, the
+    /// first where both name lines fit whole: the element on row 1's right end (the name's second line then starts under
+    /// the mode icon), or kept after the tier; with the full tier, then an Evolved tier without its points ("E2": the
+    /// points stay in Details and the loadout). Nothing fits: the last try is drawn and the self-test's trim check fails.
+    /// </summary>
+    private static void WrappedTile(CanvasItem c, Rect2 r, string name, string tier, string shortTier, string? elem, bool filled, float row2)
+    {
+        string[] tiers = tier == shortTier ? [tier] : [tier, shortTier];
+        bool[] tops = elem != null ? [true, false] : [false];
+        foreach (string t in tiers)
+            foreach (bool top in tops)
+            {
+                float tierW = Ui.Width(t, 20) + (elem != null && !top ? 26 : 0);
+                float w1 = r.Size.X - 42 - (top ? 26 : 0), w2 = r.Size.X - 20 - tierW - 6;
+                Ui.Block? split = SplitName(name, w1, w2);
+                if (split == null && !(t == tiers[^1] && top == tops[^1])) continue;
+                Ui.Block two = split ?? Ui.Layout(name, 22, w1, 2 * Ui.LineH(20), Ui.Bold, 2, w2);
+                Ui.Draw(c, r.Position + new Vector2(32, 5), two with { Lines = two.Lines.Take(1).ToList() }, Ui.Txt, w1);
+                if (two.Lines.Count > 1) Ui.Draw(c, r.Position + new Vector2(10, row2 - 1), two with { Lines = two.Lines.Skip(1).ToList() }, Ui.Txt, w2);
+                float tx = r.End.X - 10 - tierW;
+                float tw = Ui.Text(c, new Vector2(tx, r.Position.Y + row2), t, 20, Ui.Txt2);
+                if (elem != null) Ui.Element(c, elem, top ? new Vector2(r.End.X - 28, r.Position.Y + 6) : new Vector2(tx + tw + 6, r.Position.Y + row2 + 1), 20, filled);
+                return;
+            }
+    }
+
+    /// <summary>Split a name at a word break into two whole lines, <paramref name="w1"/> and <paramref name="w2"/> wide,
+    /// at the scaled size or smaller (down to Ui.MinPx); null when no split fits.</summary>
+    private static Ui.Block? SplitName(string name, float w1, float w2)
+    {
+        string[] words = name.Split(' ');
+        if (words.Length < 2 || w1 <= 0 || w2 <= 0) return null;
+        for (int px = Ui.Scaled(22); px >= Ui.FloorPx(22); px--)
+        {
+            float W(string x) => Ui.Bold.GetStringSize(x, HorizontalAlignment.Left, -1, px).X;
+            for (int k = words.Length - 1; k >= 1; k--)
+            {
+                string l1 = string.Join(' ', words[..k]), l2 = string.Join(' ', words[k..]);
+                if (W(l1) <= w1 && W(l2) <= w2) return new Ui.Block([l1, l2], px, Ui.PitchPx(px), true, Ui.Bold);
+            }
+        }
+        return null;
     }
 
     private static void DashedBox(CanvasItem c, Rect2 r)
@@ -1468,7 +1525,9 @@ public sealed partial class BreakScreen
             Ui.Box(c, r, ce2.Kind == CraftKind.Hint ? Colors.Transparent : Ui.Card, focus ? Colors.White : Ui.CardLine, focus ? 3 : 1, 5);
             float x = r.Position.X + 10;
             Ui.Draw(c, ce2.Kind == CraftKind.Hint ? Icon.Chain : possible ? (ce2.Kind == CraftKind.Fuse ? Icon.Chain : Icon.Stat) : Icon.Ban, new Vector2(x, r.Position.Y + (r.Size.Y - 18) / 2), 18, possible ? Ui.Txt : Ui.Txt2);
-            Ui.TextMid(c, new Vector2(x + 26, r.Position.Y), r.Size.Y, ce2.Kind == CraftKind.Blocked ? $"{ce2.Text} · {ce2.Blocked}" : ce2.Text, 22, possible ? Ui.Txt : Ui.Txt2, possible ? Ui.Bold : null, r.Size.X - 46);
+            string[] forms = [ce2.Text, .. ce2.Short ?? []];
+            if (ce2.Kind == CraftKind.Blocked) forms = [.. forms.Select(s => $"{s} · {ce2.Blocked}"), .. forms];
+            Ui.TextMid(c, new Vector2(x + 26, r.Position.Y), r.Size.Y, Ui.First(r.Size.X - 46, 22, possible ? Ui.Bold : Ui.Body, forms), 22, possible ? Ui.Txt : Ui.Txt2, possible ? Ui.Bold : null, r.Size.X - 46);
             if (focus) Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
             if (dim) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, 0.55f), null, 0, 5);
         }
@@ -1530,7 +1589,7 @@ public sealed partial class BreakScreen
                 float rw = small && rows.Count > 0 ? full : full - (x0 - l.Pad);
                 if (rows.Count == maxRows - 1)
                 {
-                    rows.Add((rest, bold, rx, rw)); // last row: what's left, trimmed with "…" when drawn
+                    rows.Add((Ui.PairLineFit(rest, size, rw, bold ? Ui.Bold : Ui.Body), bold, rx, rw)); // last row: what's left (a pair list ends "+N")
                     break;
                 }
                 string first = FirstLine(rest, size, rw, bold ? Ui.Bold : Ui.Body);
@@ -1969,7 +2028,7 @@ public sealed partial class BreakScreen
             case Kind.Craft:
             {
                 List<CraftEntry> crafts = Crafts(w, p);
-                if (it.Index < crafts.Count) lines.Add(new(crafts[it.Index].Text, fs, tx));
+                if (it.Index < crafts.Count) lines.Add(new(crafts[it.Index].Kind == CraftKind.Blocked ? $"{crafts[it.Index].Text} · {crafts[it.Index].Blocked}" : crafts[it.Index].Text, fs, tx));
                 return ("CRAFT", Icon.Chain, null, null, lines, false);
             }
         }
