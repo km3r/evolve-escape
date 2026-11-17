@@ -81,6 +81,10 @@ public interface IEnemyContext
     /// A burst that outlives the enemy: a circle telegraph at its position now, and the hit at impact (death bursts).
     /// </summary>
     void DelayedBurst(float radius, int windupTicks, float damage, DamageKind kind);
+    /// <summary>As <see cref="DelayedBurst"/>, at a point (a dropped pod's impact ring).</summary>
+    void DelayedBurstAt(float x, float y, float radius, int windupTicks, float damage, DamageKind kind);
+    /// <summary>Presentation: show a circle telegraph as an expanding ring at this radius (its start radius in the wind-up).</summary>
+    void SetTelegraphRing(int telegraph, float radius);
 
     /// <summary>Distance from the enemy along a direction to the first wall that stops shots (at most <paramref name="max"/>).</summary>
     float RayLength(float dirX, float dirY, float max);

@@ -27,6 +27,11 @@ uniform float strike_gain = 1.0;
 // The lighter inner line inside the dark rim (ui-ux §20.7.5 fix 2): kept for the telegraph's whole life, so the hostile
 // shape reads where the red fill vanishes (protanopia).
 uniform float inner_line = 0.05;
+// Expanding ring (purge ring, Warden ring; lockdown-boss pass 2026-11-16): the ring's radius now (-1 = not a ring). The
+// circle then shows only its outer edge (how far the ring will travel), a faint fill, and the 1 u band where the ring is:
+// a hot outline while it charges at its start radius, solid white-hot while it travels.
+uniform float ring_r = -1.0;
+uniform float ring_half = 0.5;
 
 const vec3 C_HOSTILE = vec3(1.0, 0.176, 0.333);
 const vec3 C_HOT = vec3(1.0, 0.88, 0.9);
@@ -70,7 +75,18 @@ void fragment() {
 	float edge = mix(0.12, 0.18, final_beat);
 	vec3 col;
 	float alpha;
-	if (mode == 3) {
+	if (shape == 1 && ring_r >= 0.0 && mode <= 1) {
+		float band = abs(along - ring_r) - ring_half; // < 0 inside the ring band
+		if (band < 0.0) {
+			if (band > -rim_width) { col = C_RIM; alpha = 1.0; }
+			else if (mode == 1) { col = white; alpha = 0.95; }
+			else { col = mix(C_HOT, white, final_beat); alpha = 0.55 + 0.4 * progress; }
+		} else if (d > -rim_width) { col = C_RIM; alpha = edge_alpha * 0.8; }
+		else if (d > -rim_width - inner_line) { col = C_HOT; alpha = 0.6; }
+		else { col = C_HOSTILE; alpha = along < ring_r ? 0.0 : 0.06; } // behind the ring is safe again
+		ALBEDO = col;
+		ALPHA = alpha;
+	} else if (mode == 3) {
 		// Fizzle: the edge only, grey, fading.
 		if (d < -rim_width - edge) discard;
 		col = C_FIZZLE;

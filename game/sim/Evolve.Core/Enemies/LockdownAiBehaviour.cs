@@ -23,6 +23,9 @@ public sealed record LockdownAiAttackParams
     public float[] DeployEvery { get; init; } = [20f, 20f, 25f];
     /// <summary>Pods by players up (A).</summary>
     public int[] Pods { get; init; } = [1, 2, 2, 3];
+    /// <summary>Pod impact: a light hit in the ring marker where the Sentry lands (lockdown-ai.md "Turret deploy").</summary>
+    public float PodRadius { get; init; } = 1.2f;
+    public float PodDamage { get; init; } = 8f;
     // Live floor (from LiveFloorFromPhase)
     public int LiveFloorFromPhase { get; init; } = 2;
     /// <summary>The last boss phase with a live floor (Meltdown has none, 2026-11-13).</summary>
@@ -67,6 +70,7 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
     {
         if (!v.HasEnemy(p.DeployEnemy)) v.Error("deployEnemy", $"unknown enemy '{p.DeployEnemy}'");
         if (p.Pods.Length != 4) v.Error("pods", "needs 4 values (1-4 players up)");
+        if (!(p.PodRadius > 0f) || p.PodDamage < 0f) v.Error("podRadius", "podRadius > 0, podDamage >= 0");
         if (p.StripeWidth <= 0f || p.LaneWidth < 2f) v.Error("laneWidth", "stripes > 0; safe lanes at least 2 u");
         if (!(p.LiveFloorEvery > 0f)) v.Error("liveFloorEvery", "must be > 0");
         if (p.SweepEvery.Length == 0 || p.DeployEvery.Length == 0) v.Error("sweepEvery", "sweepEvery and deployEvery need at least one value");
@@ -158,6 +162,7 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
     private static void StartRing(LockdownAiAttackParams p, ref BehaviourState s, IEnemyContext ctx)
     {
         s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Circle, 1f, 0f, p.PurgeMax, 0f, p.PurgeWindup);
+        ctx.SetTelegraphRing(s.Telegraph, p.PurgeStart); // the ring charges at the core, then travels (shown by the decal)
         s.Phase = RingWind;
     }
 
@@ -167,6 +172,7 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
         for (int i = 0; i < pods; i++)
         {
             (float x, float y) = ctx.FreePoint(4f);
+            ctx.DelayedBurstAt(x, y, p.PodRadius, p.DeployWindup, p.PodDamage, DamageKind.Hit); // the ring marker, then the impact
             ctx.SpawnAdd(p.DeployEnemy, x, y, p.DeployWindup);
         }
         s.A = 0;

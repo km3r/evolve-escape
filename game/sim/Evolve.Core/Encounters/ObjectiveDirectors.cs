@@ -83,8 +83,9 @@ public interface IObjectiveWorld
     bool InBreather(int enemyId);
     /// <summary>Close (true) or open an enemy's shell: closed, it takes no damage, statuses or hits and isn't targeted.</summary>
     void SetShelled(int enemyId, bool closed);
-    /// <summary>The closed doors from now on (bodies only; shots pass). Bodies inside a rising door are pushed out.</summary>
-    void SetDoors(System.Collections.Generic.IReadOnlyList<ObjectiveArea> closed, System.Collections.Generic.IReadOnlyList<ObjectiveArea> warning);
+    /// <summary>The closed doors from now on (bodies only; shots pass). Bodies inside a rising door are pushed out; a player
+    /// pushed out takes <paramref name="pushDamage"/> (a light hit; i-frames dodge it, the push still happens).</summary>
+    void SetDoors(System.Collections.Generic.IReadOnlyList<ObjectiveArea> closed, System.Collections.Generic.IReadOnlyList<ObjectiveArea> warning, float pushDamage = 0f);
     /// <summary>Spawn a plain objective target (not marked, e.g. a lit terminal). Returns its enemy ID.</summary>
     int SpawnUnmarked(string enemyId, float x, float y, float hp);
     /// <summary>Remove an objective target without effect (a terminal going dark).</summary>

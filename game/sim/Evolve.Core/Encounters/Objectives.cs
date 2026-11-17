@@ -28,7 +28,7 @@ public readonly record struct ObjectiveResult(ObjectiveStatus Status, string Tex
 /// <summary>
 /// A boss objective's co-op mechanic for the HUD (ui-ux §13.1, the Lockdown AI): the door layout's sectors (1, 2 or 4),
 /// each terminal's state (0 dark, 1 lit, 2 armed this window) and sector, how many sectors must arm, the sync window left
-/// (seconds, −1 when none runs), and whether the core is open (with its time left).
+/// (seconds, −1 when none runs), and whether the core is open (with its time left; +∞ while it is open for good, Meltdown).
 /// </summary>
 public sealed record SyncView(int Sectors, int Needed, int[] Terminals, int[] TerminalSectors, float WindowLeft, bool CoreOpen, float OpenLeft, int StallDrops,
                               float WindowTotal = 0f, int ArmedSectors = 0);

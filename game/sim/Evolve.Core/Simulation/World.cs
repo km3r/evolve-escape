@@ -3100,6 +3100,15 @@ public sealed partial class World
             world._telegraphs[i] = t;
         }
 
+        public void SetTelegraphRing(int telegraph, float radius)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            if (i < 0) return;
+            TelegraphState t = world._telegraphs[i];
+            t.Ring = radius;
+            world._telegraphs[i] = t;
+        }
+
         public void MoveTelegraph(int telegraph, float x, float y, float dirX, float dirY)
         {
             int i = world.TelegraphIndex(telegraph);
@@ -3112,12 +3121,14 @@ public sealed partial class World
             world._telegraphs[i] = t;
         }
 
-        public void DelayedBurst(float radius, int windupTicks, float damage, DamageKind kind)
+        public void DelayedBurst(float radius, int windupTicks, float damage, DamageKind kind) => DelayedBurstAt(Me.X, Me.Y, radius, windupTicks, damage, kind);
+
+        public void DelayedBurstAt(float x, float y, float radius, int windupTicks, float damage, DamageKind kind)
         {
             int windup = world._scaling.AttackTelegraph(windupTicks);
             var t = new TelegraphState
             {
-                Id = world._nextTelegraphId++, EnemyId = -1, Shape = TelegraphShape.Circle, X = Me.X, Y = Me.Y, DirX = 0f, DirY = 1f,
+                Id = world._nextTelegraphId++, EnemyId = -1, Shape = TelegraphShape.Circle, X = x, Y = y, DirX = 0f, DirY = 1f,
                 Length = radius, StartTick = world.Tick, ImpactTick = world.Tick + windup,
             };
             world._telegraphs.Add(t);
@@ -3276,6 +3287,8 @@ public sealed partial class World
             int i = world.TelegraphIndex(telegraph);
             if (i < 0 || world.Tick < world._telegraphs[i].ImpactTick) return 0;
             TelegraphState t = world._telegraphs[i];
+            t.Ring = (inner + outer) * 0.5f; // presentation: where the ring is now
+            world._telegraphs[i] = t;
             int hits = 0;
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
