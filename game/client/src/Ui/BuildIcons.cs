@@ -196,17 +196,93 @@ public static partial class Ui
             Color ca = rd.Elements.Length > 0 ? ElementIcon(rd.Elements[0]).Color : Txt, cb = rd.Elements.Length > 1 ? ElementIcon(rd.Elements[1]).Color : Txt;
             c.DrawPolyline([V(0), V(5), V(4), V(3)], ca, w2, true); // left half
             c.DrawPolyline([V(0), V(1), V(2), V(3)], cb, w2, true); // right half
-            var spark = new Vector2[8];
-            for (int i = 0; i < 8; i++)
+            if (!ReactionGlyph(c, rd.Glyph, pos, s, ca, cb))
             {
-                float a = -Mathf.Pi / 2 + i * Mathf.Pi / 4;
-                spark[i] = m + new Vector2(MathF.Cos(a), MathF.Sin(a)) * (i % 2 == 0 ? rr * 0.62f : rr * 0.2f);
+                var spark = new Vector2[8];
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = -Mathf.Pi / 2 + i * Mathf.Pi / 4;
+                    spark[i] = m + new Vector2(MathF.Cos(a), MathF.Sin(a)) * (i % 2 == 0 ? rr * 0.62f : rr * 0.2f);
+                }
+                c.DrawColoredPolygon(spark, tint ?? Txt);
             }
-            c.DrawColoredPolygon(spark, tint ?? Txt);
             return s;
         }
         LetterIn(c, new Rect2(pos, new Vector2(s, s)), key, s, tint ?? Txt);
         return s;
+    }
+
+    /// <summary>The reaction pictogram names <see cref="ReactionGlyph"/> draws (the self-test checks content against them).</summary>
+    public static readonly IReadOnlySet<string> ReactionGlyphs = new HashSet<string>(StringComparer.Ordinal) { "shards", "burst", "hops", "split-shield", "pulse", "frost-drop" };
+
+    /// <summary>The reaction pictograms (art style guide §5, unit square, centre 0.5), coloured by the reaction's own pair:
+    /// <paramref name="a"/> = its first element, <paramref name="b"/> = its second. False for an unknown glyph.</summary>
+    private static bool ReactionGlyph(CanvasItem c, string? glyph, Vector2 pos, float s, Color a, Color b)
+    {
+        Vector2 P(float x, float y) => pos + new Vector2(x, y) * s;
+        float w = MathF.Max(2f, s * 0.09f);
+        Color card = Card;
+        switch (glyph)
+        {
+            case "shards": // a white rhombus cut by two cracks
+                c.DrawColoredPolygon([P(0.5f, 0.2f), P(0.7f, 0.5f), P(0.5f, 0.8f), P(0.3f, 0.5f)], Txt);
+                c.DrawLine(P(0.5f, 0.5f), P(0.36f, 0.34f), card, w);
+                c.DrawLine(P(0.5f, 0.5f), P(0.62f, 0.7f), card, w);
+                return true;
+            case "burst": // 8 rays from a hollow centre: long ones white, short ones the first element
+                for (int i = 0; i < 8; i++)
+                {
+                    float ang = i * Mathf.Pi / 4;
+                    Vector2 d = new(MathF.Cos(ang), MathF.Sin(ang));
+                    bool straight = i % 2 == 0;
+                    c.DrawLine(P(0.5f, 0.5f) + d * s * 0.1f, P(0.5f, 0.5f) + d * s * (straight ? 0.32f : 0.22f), straight ? Txt : a, w);
+                }
+                return true;
+            case "hops": // three white diamonds joined by two arches in the first element's colour
+            {
+                foreach (float x in new[] { 0.22f, 0.5f, 0.78f })
+                    c.DrawColoredPolygon([P(x, 0.59f), P(x + 0.07f, 0.66f), P(x, 0.73f), P(x - 0.07f, 0.66f)], Txt);
+                for (int k = 0; k < 2; k++)
+                {
+                    float x0 = 0.22f + k * 0.28f;
+                    var arch = new Vector2[9];
+                    for (int i = 0; i < 9; i++)
+                    {
+                        float t = i / 8f;
+                        arch[i] = P(x0 + t * 0.28f, 0.66f - MathF.Sin(t * Mathf.Pi) * 0.32f);
+                    }
+                    c.DrawPolyline(arch, a, w, true);
+                }
+                return true;
+            }
+            case "split-shield": // a shield split by a zigzag, halves pulled apart: left the first element, right the second
+                c.DrawColoredPolygon([P(0.23f, 0.24f), P(0.47f, 0.24f), P(0.42f, 0.36f), P(0.49f, 0.48f), P(0.42f, 0.6f), P(0.45f, 0.74f), P(0.23f, 0.5f)], a);
+                c.DrawColoredPolygon([P(0.53f, 0.24f), P(0.77f, 0.24f), P(0.77f, 0.5f), P(0.55f, 0.8f), P(0.52f, 0.6f), P(0.59f, 0.48f), P(0.52f, 0.36f)], b);
+                return true;
+            case "pulse": // a white core and arcs left and right: inner white, outer the second element ("((◆))")
+                c.DrawColoredPolygon([P(0.5f, 0.42f), P(0.58f, 0.5f), P(0.5f, 0.58f), P(0.42f, 0.5f)], Txt);
+                foreach ((float r, Color col) in new[] { (0.18f, Txt), (0.3f, b) })
+                {
+                    float span = 40f * Mathf.Pi / 180f;
+                    c.DrawArc(P(0.5f, 0.5f), s * r, -span, span, 8, col, w, true);
+                    c.DrawArc(P(0.5f, 0.5f), s * r, Mathf.Pi - span, Mathf.Pi + span, 8, col, w, true);
+                }
+                return true;
+            case "frost-drop": // a drop in the second element's colour with a white band of icicle teeth
+            {
+                var drop = new List<Vector2> { P(0.5f, 0.2f) };
+                for (int i = 0; i <= 8; i++)
+                {
+                    float ang = -0.1f + i / 8f * (Mathf.Pi + 0.2f);
+                    drop.Add(P(0.5f + MathF.Cos(ang) * 0.16f, 0.52f + MathF.Sin(ang) * 0.12f) with { });
+                }
+                drop.Reverse(1, drop.Count - 1);
+                c.DrawColoredPolygon([.. drop], b);
+                c.DrawColoredPolygon([P(0.36f, 0.62f), P(0.42f, 0.8f), P(0.5f, 0.64f), P(0.58f, 0.8f), P(0.64f, 0.62f)], Txt);
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void LetterIn(CanvasItem c, Rect2 r, string word, float s, Color col)

@@ -1290,6 +1290,7 @@ User ask (2026-11-08): "add a temporary 'play test' section where we can guide t
 | 2P (137 × 200) | same line, glyph + "RANGED" 22 px Bold Txt2 (no family) | same | same |
 | 3P / 4P (137 × 128; 110 with 5 cards) | glyph only, 20 px, on the tier row at card x + 44 (right of "T1") | same (the word lives here) | same |
 - Both reaches (some Evolved hybrids): "MELEE + RANGED", and the behaviour line says which part is which. Owned weapon tiles show no reach (no room); their modal does.
+- **Card reach line never truncates** (2026-11-16, F5: 2P drew "RANGED · B…"; replaces the 2P row's wording). 1P/2P, one line, width = card − 20 px, measured at the live text scale; first that fits wins: (1) "RANGED · Bio" 20 px Bold Txt2 · (2) "RANGED" + the §21.2 family tag glyph 22 px (6 px gap) · (3) "RANGED" alone · (4) no line. The summary line and modal keep the words. Expected: 1P = (1) at 100/130%; 2P = (2) at 100%, (3) at 130%; hybrids "MELEE + RANGED" fall to (4) at 2P. Self-test fails on any "…" here.
 
 **(c) Serum vs implant cards (F14).** Distinct by frame shape, a band and the word, never by hue:
 | | **Serum** | **Implant** |

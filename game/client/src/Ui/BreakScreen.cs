@@ -1150,11 +1150,8 @@ public sealed partial class BreakScreen
             float ny = Name(c, r, wd.Display, l, o.Tier);
             contentBottom = ny;
             float famRoom = marks.Count > 0 && !small ? MarkRowY(r, l) : r.End.Y - Ui.Pitch(64);
-            if (!small && ny + Ui.Pitch(24) <= famRoom) // C3: melee or ranged, and the family in plain words (when it has the room)
-            {
-                Ui.Text(c, new Vector2(r.Position.X + 10, ny + 2), $"{Ui.Reach(w.Content, wd.Tags)} · {Ui.FamilyWord(w.Content, wd.Tags)}", 20, Ui.Txt2, Ui.Bold, r.Size.X - 20);
+            if (!small && ny + Ui.Pitch(24) <= famRoom && ReachLine(c, w, wd, new Vector2(r.Position.X + 10, ny + 2), r.Size.X - 20)) // C3
                 contentBottom = ny + Ui.Pitch(24);
-            }
             rib = full && twin < 0 ? "⊘ FULL"
                 : !afford ? Need(r, o.Price - w.Currency(p))
                 : twin >= 0 ? (small ? "→ T" + (o.Tier + 1) : $"→ combines to T{o.Tier + 1}")
@@ -1192,6 +1189,27 @@ public sealed partial class BreakScreen
             if (rib.Length > 0) Ribbon(c, r, rib, small ? 20 : l.Fs, ribStrong);
         }
         if (dim || disabled) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, dim ? 0.55f : 0.35f), null, 0, 8);
+    }
+
+    /// <summary>
+    /// The reach + family line (C3; ui-ux §19.2(b), F5 2026-11-16): the first that fits on one line at the live text size,
+    /// never cut with "…": "RANGED · Bio", "RANGED" + the family tag glyph, "RANGED" alone, or nothing. True if drawn.
+    /// </summary>
+    private static bool ReachLine(CanvasItem c, World w, WeaponDef wd, Vector2 pos, float room)
+    {
+        string reach = Ui.Reach(w.Content, wd.Tags), words = $"{reach} · {Ui.FamilyWord(w.Content, wd.Tags)}";
+        if (Ui.Width(words, 20, Ui.Bold) <= room)
+        {
+            Ui.Text(c, pos, words, 20, Ui.Txt2, Ui.Bold, room);
+            return true;
+        }
+        float rw = Ui.Width(reach, 20, Ui.Bold);
+        if (rw > room) return false;
+        Ui.Text(c, pos, reach, 20, Ui.Txt2, Ui.Bold, room);
+        string? fam = wd.Tags.FirstOrDefault(x => x.StartsWith("family:", StringComparison.Ordinal));
+        if (fam != null && rw + 6 + Ui.TagMarkWidth(fam, 22) <= room)
+            Ui.TagMark(c, fam, pos + new Vector2(rw + 6, (Ui.LineH(20) - 22) / 2), 22, Ui.Txt2);
+        return true;
     }
 
     /// <summary>ui-ux §21.4: marks are 26 px at 1P, 22 px at 2P–4P; 5 then "+n" at 1P, 3 at 2P–4P.</summary>

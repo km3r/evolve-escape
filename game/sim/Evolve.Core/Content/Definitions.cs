@@ -785,6 +785,8 @@ public sealed record ReactionDef
     public bool RequiresFrozen { get; init; }
     /// <summary>Damage = this × the triggering hit after step 4; then armor and shield. No crit.</summary>
     public float DamageFraction { get; init; }
+    /// <summary>The UI pictogram in the reaction's hex (art style guide §5 "UI build icons", ui-ux §21.2). Unknown or missing = a spark.</summary>
+    public string? Glyph { get; init; }
     /// <summary>0 = the target only; otherwise every enemy within this radius (target included).</summary>
     public float Radius { get; init; }
     public string? SpreadStatus { get; init; }

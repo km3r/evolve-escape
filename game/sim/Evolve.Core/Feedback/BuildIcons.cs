@@ -22,6 +22,8 @@ public static class BuildIcons
         "bullet", "blade", "leaf", "gear",
         // mode and mutation kind
         "auto", "aimed", "hybrid", "serum", "implant",
+        // reactions (art style guide §5: drawn in the two-colour hex)
+        "shards", "burst", "hops", "split-shield", "pulse", "frost-drop",
     };
 
     /// <summary>Every glyph name in content that the client can't draw (each falls back to a letter).</summary>
@@ -32,6 +34,8 @@ public static class BuildIcons
             if (e.Glyph != null && !Glyphs.Contains(e.Glyph)) list.Add($"registries/elements.json [{e.Id}.glyph]: '{e.Glyph}' is not a drawn pictogram; shows the letter {e.Display[0]}");
         foreach (StrainDef s in c.StrainList)
             if (s.Glyph != null && !Glyphs.Contains(s.Glyph)) list.Add($"strains [{s.Id}.glyph]: '{s.Glyph}' is not a drawn pictogram; shows the letter {s.Display[0]}");
+        foreach (ReactionDef r in c.Reactions)
+            if (r.Glyph != null && !Glyphs.Contains(r.Glyph)) list.Add($"registries/reactions.json [{r.Id}.glyph]: '{r.Glyph}' is not a drawn pictogram; shows a spark");
         foreach (string ns in c.Tags.Namespaces)
             foreach (string v in c.Tags.Values(ns))
                 if (c.Tags.Def($"{ns}:{v}") is TagValueDef d && d.Glyph != null && !Glyphs.Contains(d.Glyph))
