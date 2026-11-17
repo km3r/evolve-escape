@@ -28,7 +28,7 @@ public sealed record SettingDef(string Key, string Group, string Label, SettingK
 public sealed class GameSettings
 {
     public const string Fullscreen = "video.fullscreen", WindowSize = "video.windowSize", Master = "audio.master", Mute = "audio.mute",
-        Shake = "fx.shake", BuildStrip = "hud.buildStrip", BossHp = "hud.bossHpPercent",
+        Shake = "fx.shake", BuildStrip = "hud.buildStrip", BossHp = "hud.bossHpPercent", PauseOnFocusLoss = "ui.pauseOnFocusLoss",
         FlashReduction = "fx.flashReduction", ReducedMotion = "fx.reducedMotion", TextScale = "ui.textScale";
 
     /// <summary>The Settings pages in tab order (ui-ux §20.7.1).</summary>
@@ -54,6 +54,7 @@ public sealed class GameSettings
         new(Mute, "SOUND", "Mute", SettingKind.Choice, Bool, ["Off", "On"], "false", "Silence all sound."),
         new(BuildStrip, "SCREEN & HUD", "Build strip (in waves)", SettingKind.Choice, ["auto", "on", "off"], ["Auto", "On", "Off"], "auto", "Your weapons and implants under your corner panel. Auto: solo only."),
         new(BossHp, "SCREEN & HUD", "Boss HP %", SettingKind.Choice, Bool, ["Off", "On"], "false", "Show the boss's health as a number."),
+        new(PauseOnFocusLoss, "SCREEN & HUD", "Pause when unfocused", SettingKind.Choice, Bool, ["Off", "On"], "true", "Pause the run when the game window loses focus."),
         new(Shake, "COMFORT", "Screen shake", SettingKind.Percent, Percents(10), PercentLabels(10), "100", "0% turns screen shake off.") { Page = Accessibility },
         new(FlashReduction, "COMFORT", "Flash reduction", SettingKind.Choice, Bool, ["Off", "On"], "false", "Softens hit flashes, strobes and bright bursts.") { Page = Accessibility },
         new(ReducedMotion, "COMFORT", "Reduced motion", SettingKind.Choice, Bool, ["Off", "On"], "false", "Removes decorative motion. Gameplay motion stays.") { Page = Accessibility },

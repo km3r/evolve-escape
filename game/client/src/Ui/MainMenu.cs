@@ -9,7 +9,7 @@ using Godot;
 
 namespace Evolve.Client.Ui;
 
-public enum MenuAction { None, Play, Playtest, Quit }
+public enum MenuAction { None, Play, Playtest, Quit, Back, Resume }
 
 /// <summary>
 /// The title and main menu (ui-ux.md §18, Proposed): a "Press any button" title at launch (Q-104: that device joins
@@ -98,6 +98,9 @@ public sealed partial class MainMenu
     /// <summary>The menu, focus on PLAY (back from results or select: never the title, §18.1).</summary>
     public void Open()
     {
+        _embedded = false;
+        _embeddedResult = MenuAction.None;
+        _layer.Layer = 6;
         _layer.Visible = true;
         _page = Page.Main;
         _focus = ItemPlay;
@@ -107,8 +110,27 @@ public sealed partial class MainMenu
         _scriptEdges.Reset();
     }
 
+    /// <summary>
+    /// The pause menu's HELP / SETTINGS (pause-menu §2, Issue 5): the same page, drawn under the disconnect overlay. B on the
+    /// page returns <see cref="MenuAction.Back"/> (Settings saves first, as always); Start / Esc returns
+    /// <see cref="MenuAction.Resume"/>.
+    /// </summary>
+    public void OpenPage(bool settings)
+    {
+        Open();
+        _embedded = true;
+        _layer.Layer = 5;
+        _focus = settings ? ItemSettings : ItemHelp;
+        Choose(null);
+    }
+
+    private bool _embedded;
+    private MenuAction _embeddedResult;
+
     public void Close()
     {
+        _embedded = false;
+        _layer.Layer = 6;
         _layer.Visible = false;
         _canvas.Position = Vector2.Zero;
         if (DisplayServer.GetName() != "headless") Input.MouseMode = Input.MouseModeEnum.Visible;
@@ -157,6 +179,7 @@ public sealed partial class MainMenu
                 if (act == MenuAction.None) act = Handle(_edges[d], d, ref acted);
             if (act == MenuAction.None) act = Mouse(delta, acted);
             if (act == MenuAction.None) act = UpdateHold();
+            if (_embeddedResult != MenuAction.None) { act = _embeddedResult; _embeddedResult = MenuAction.None; }
         }
         if (_time < _shakeUntil && !(_page == Page.Settings && _setPage == 1)) // the Accessibility page shakes only its preview pane
         {
@@ -242,6 +265,11 @@ public sealed partial class MainMenu
         HideCursor(); // pad or key input hides the cursor; mouse movement brings it back
         // Esc is "Start" in the shared key map; here it means back (§18.2), and a pad's Start does nothing.
         bool back = e.Pressed(Btn.B) || (d is { Kind: DeviceKind.KeyboardMouse } && e.Pressed(Btn.Start));
+        if (_embedded && e.Pressed(Btn.Start)) // pause: Start / Esc always resumes (pause-menu §2)
+        {
+            if (_page == Page.Settings) LeftSettings();
+            return MenuAction.Resume;
+        }
         int page = e.StepX != 0 ? e.StepX : e.Pressed(Btn.RB) ? 1 : e.Pressed(Btn.LB) ? -1 : 0;
         if (Notices.Count > 0 && _page == Page.Main && e.Pressed(Btn.A)) { Notices.Clear(); return MenuAction.None; } // A dismisses the card first
         switch (_page)
@@ -301,6 +329,7 @@ public sealed partial class MainMenu
     private void Back()
     {
         if (_page == Page.Settings) LeftSettings();
+        if (_embedded) { _embeddedResult = MenuAction.Back; CancelHold(); return; }
         _focus = _page switch { Page.Help => ItemHelp, Page.Playtest => ItemPlaytest, Page.Lab => ItemLab, _ => ItemSettings };
         _page = Page.Main;
         CancelHold();

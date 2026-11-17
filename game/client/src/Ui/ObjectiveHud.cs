@@ -329,6 +329,30 @@ public sealed class ObjectiveHud
 
     private static WaveTypeDef TypeOf(World w, WaveView wave) => w.Content.Wave(wave.Id).Type;
 
+    /// <summary>
+    /// Pause › WAVE (ui-ux §11.5, pause-menu §2): the objective and its limits in words, from the same sim views the
+    /// HUD draws ("◆ by 0:50 for ◎ +6 each · more enemies after 1:10 · ✗ fails at 1:40 · failing: lose ▣ Bonus item").
+    /// </summary>
+    public static List<string> WaveWords(World w)
+    {
+        var lines = new List<string>();
+        if (w.Wave is not WaveView wave) return lines;
+        WaveTypeDef type = TypeOf(w, wave);
+        static string T(int ticks) { int s = Math.Max(0, ticks) / SimConstants.TickRate; return $"{s / 60}:{s % 60:00}"; }
+        lines.Add($"{type.Icon} {type.Display.ToUpperInvariant()}: {type.HudGoal ?? w.Content.Wave(wave.Id).Def.Display}");
+        lines.Add(wave.Text);
+        if (w.WaveLimits is WaveLimitView l)
+        {
+            lines.Add($"Time in this wave: {T(l.Elapsed)}");
+            int n = w.Setup.PlayerCount;
+            if (l.Target >= 0 && w.WaveTimeBonusNow > 0) lines.Add($"◆ Clear it by {T(l.Target)} for ◎ +{w.WaveTimeBonusNow}{(n > 1 ? " each" : "")}");
+            if (l.Soft >= 0) lines.Add($"More enemies after {T(l.Soft)}");
+            if (l.Hard > 0) lines.Add($"✗ The wave fails at {T(l.Hard)}");
+            if (l.Hard > 0 && LimitConsequence(w, type) is string lose) lines.Add($"Failing: {lose}");
+        }
+        return lines;
+    }
+
     /// <summary>"LIMIT ├▬▬◆·│·│┊╱╱┤✗" + one chip on its right (bonus or fail), centred on <paramref name="cx"/>.</summary>
     private void LimitRow(CanvasItem c, World w, WaveLimitView l, WaveTypeDef type, float cx, float y, bool showTarget)
     {

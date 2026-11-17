@@ -87,6 +87,57 @@ public sealed partial class BreakScreen
         foreach (string k in keys.Split(' ', StringSplitOptions.RemoveEmptyEntries)) _p[slot].Script.Enqueue(k);
     }
 
+    // ---- Pause › BUILDS (pause-menu §3): a separate instance shows every player's Build sheet, read-only, in a wave too.
+    private bool _sheetsOnly;
+
+    /// <summary>The pause's BUILDS page is up.</summary>
+    public bool SheetsOnly => _sheetsOnly;
+
+    /// <summary>Open every active player's Build sheet in their panel (break geometry for the player count).</summary>
+    public void ShowSheets(World w, int layer)
+    {
+        _w = w;
+        _sheetsOnly = true;
+        _layer.Layer = layer;
+        foreach (Panel s in _p)
+        {
+            s.Modal = Modal.Sheet;
+            s.SheetFromDetail = false;
+            s.Page = 0;
+            s.E.Reset(); // the A that opened BUILDS must be released first
+        }
+        _layer.Visible = true;
+        _canvas.QueueRedraw();
+    }
+
+    /// <summary>Per frame on BUILDS: each player pages their own sheet (LB/RB). Returns 1 when anyone's B closes it, 2 on Start / Esc (resume).</summary>
+    public int UpdateSheets(World w, double delta, Func<int, MenuButtons> buttons)
+    {
+        _time += delta;
+        _w = w;
+        int result = 0;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!w.IsActive(p)) continue;
+            Panel s = _p[p];
+            s.E.Update(buttons(p), (float)delta);
+            if (s.E.Pressed(Btn.Start)) result = 2;
+            else if (s.E.Pressed(Btn.B) && result == 0) result = 1;
+            else if (s.E.Pressed(Btn.LB)) s.Page = Math.Max(0, s.Page - 1);
+            else if (s.E.Pressed(Btn.RB)) s.Page = Math.Min(s.Pages - 1, s.Page + 1);
+        }
+        if (result != 0) HideSheets();
+        else _canvas.QueueRedraw();
+        return result;
+    }
+
+    public void HideSheets()
+    {
+        _sheetsOnly = false;
+        foreach (Panel s in _p) { s.Modal = Modal.None; s.Page = 0; }
+        _layer.Visible = false;
+    }
+
     /// <summary>Text-fit probe (self-test): hide the panels again.</summary>
     internal void ProbeHide() => _layer.Visible = false;
 
@@ -636,8 +687,15 @@ public sealed partial class BreakScreen
 
     private void Paint(UiCanvas c)
     {
-        if (_w is not World w || !w.InBreak) return;
+        if (_w is not World w || !(w.InBreak || _sheetsOnly)) return;
         c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, 0.7f)); // the arena behind: frozen, dimmed (any aspect)
+        if (_sheetsOnly)
+        {
+            c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color("#0d1117") with { A = 0.9f }); // nothing of the break or HUD under the sheets
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                if (w.IsActive(p)) PanelDraw(c, w, p);
+            return;
+        }
         if (BoardShown(w))
         {
             c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, 0.2f));
@@ -779,6 +837,13 @@ public sealed partial class BreakScreen
         Vector2 o = l.Panel.Position;
         var t = new Xf(c, o);
         Header(t, w, p, l);
+        if (_sheetsOnly)
+        {
+            // Pause › BUILDS: the header and the sheet only (no sections, no ready or nudge state; read-only).
+            Hints(t, w, p, l, s, null, kb);
+            DrawModal(t, w, p, l, s, kb);
+            return;
+        }
         if (nudge is float left && l.NudgeH > 0) NudgeBanner(t, l, pc, left, w);
         Tabs(t, w, p, l, s.Section, pc);
         List<Item> items = Items(w, p, s.Section, l);
@@ -828,14 +893,17 @@ public sealed partial class BreakScreen
         // Right: the ready chip, then the currency to its left.
         float right = l.Panel.Size.X - l.Pad;
         bool ready = w.IsReady(p);
-        float cw = Ui.Width("READY", 20, Ui.Bold) + 40;
+        float cw = _sheetsOnly ? 0 : Ui.Width("READY", 20, Ui.Bold) + 40; // Pause › BUILDS: no ready chip (nothing to ready mid-run)
         var chipR = t.R(right - cw, y + (h - 30) / 2, cw, 30);
         bool chipFocus = _p[p].Chip && _p[p].Modal == Modal.None;
-        Ui.Box(c, chipR, Colors.Transparent, chipFocus ? Colors.White : ready ? pc : new Color("#4a5260"), chipFocus ? 3 : 2, 5);
-        if (chipFocus) Ui.Draw(c, Ui.Shape(p), chipR.Position + new Vector2(-9, -11), 18, pc);
-        if (ready) Ui.Draw(c, Icon.Check, chipR.Position + new Vector2(6, 6), 18, Ui.Txt);
-        else Ui.Frame(c, new Rect2(chipR.Position + new Vector2(8, 8), new Vector2(14, 14)), Ui.Txt2, 1.5f, 2);
-        Ui.TextMid(c, chipR.Position + new Vector2(28, 0), 30, "READY", 20, ready ? Ui.Txt : Ui.Txt2, Ui.Bold);
+        if (!_sheetsOnly)
+        {
+            Ui.Box(c, chipR, Colors.Transparent, chipFocus ? Colors.White : ready ? pc : new Color("#4a5260"), chipFocus ? 3 : 2, 5);
+            if (chipFocus) Ui.Draw(c, Ui.Shape(p), chipR.Position + new Vector2(-9, -11), 18, pc);
+            if (ready) Ui.Draw(c, Icon.Check, chipR.Position + new Vector2(6, 6), 18, Ui.Txt);
+            else Ui.Frame(c, new Rect2(chipR.Position + new Vector2(8, 8), new Vector2(14, 14)), Ui.Txt2, 1.5f, 2);
+            Ui.TextMid(c, chipR.Position + new Vector2(28, 0), 30, "READY", 20, ready ? Ui.Txt : Ui.Txt2, Ui.Bold);
+        }
         string cur = w.Currency(p).ToString(CultureInfo.InvariantCulture);
         float cwid = Ui.Width(cur, l.PriceFs - 2, Ui.Bold);
         float coinX = chipR.Position.X - 12 - cwid;

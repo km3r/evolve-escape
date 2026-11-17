@@ -86,6 +86,7 @@ public static class ProfileRules
             return new ApplyResult(profile, 0, [], Label(meta.Research, key, 0, difficulty));
         }
         (int research, IReadOnlyList<ResearchLine> lines) = Research(result, meta.Research, difficulty);
+        string? noResearch = SlotsCleared(result) + SlotsFailed(result) == 0 ? Label(meta.Research, "none.noFights", 0, difficulty) : null;
         var summary = new RunSummary
         {
             Date = date,
@@ -110,7 +111,7 @@ public static class ProfileRules
             RunsEnded = profile.RunsEnded + 1,
             RunsCleared = profile.RunsCleared + (result.Outcome == RunOutcome.Cleared && !result.Abandoned ? 1 : 0),
         };
-        return new ApplyResult(next, research, lines);
+        return new ApplyResult(next, research, lines, noResearch);
     }
 
     /// <summary>
@@ -130,7 +131,8 @@ public static class ProfileRules
             raw += amount;
             lines.Add(new ResearchLine(key, Label(rules, key, count, difficulty), (int)amount));
         }
-        Term("base", 0, rules.Base, always: true);
+        if (cleared + failed == 0) return (0, lines); // no fight finished, no research (Q-134): no base, bonus or floor
+        Term("base", 0, rules.Base);
         Term("slotsCleared", cleared, (long)rules.PerSlotCleared * cleared);
         Term("slotsFailed", failed, (long)rules.PerSlotFailed * failed);
         Term("bossKills", bosses, (long)rules.PerBossKill * bosses);

@@ -171,6 +171,21 @@ public partial class Main
             screen.ProbeHide();
         }
 
+        // The pause card (design/ui/pause-menu.md §2): opened by P1 and by P4 in a 4P run, an auto-pause reason, and READY.
+        {
+            var s = new RunSession(content, new WorldSetup { PlayerCount = 4, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", 4).ToArray(), Run = "run/biome-1" });
+            var pause = new Ui.PauseMenu(this);
+            yield return new Shot("pause by P1", () => pause.ProbeShow(s.World, 0), pause.Hide);
+            yield return new Shot("pause by P4", () => pause.ProbeShow(s.World, 3), pause.Hide);
+            yield return new Shot("pause auto", () => pause.ProbeShow(s.World, -1, "window lost focus"), pause.Hide);
+            yield return new Shot("pause ready", () => pause.ProbeShow(s.World, 0, ready: true), pause.Hide);
+            pause.Preview = () => ("Research data +14", "Fights cleared · 2 +10 · Fights failed · 2 +4 · Hard ×1.4 +6", true);
+            yield return new Shot("pause abandon card", () => pause.ProbeShow(s.World, 1, abandon: true), pause.Hide);
+            yield return new Shot("pause restart countdown", () => pause.ProbeShow(s.World, 2, restart: true, countdown: true), pause.Hide);
+            pause.Preview = () => ("No fight finished · no research data", "", false);
+            yield return new Shot("pause abandon, no research", () => pause.ProbeShow(s.World, 0, abandon: true), pause.Hide);
+        }
+
         // Results at 1–4P after a lost run: research + a completed challenge (the NEW UNLOCK card), the card docked,
         // the 2P+ research modal and build details.
         for (int n = 1; n <= 4; n++)

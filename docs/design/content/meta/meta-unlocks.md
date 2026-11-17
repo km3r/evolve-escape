@@ -33,14 +33,14 @@ Without it, runs leave nothing behind (pillar 5: "losing feels like *again!*" ne
    ```
    `slotsEnded` = cleared + failed. The slot a team wipes in counts as neither.
 3. **Floor:** a lost run that finished at least 1 slot gets at least `lostFloor`. The floor is flat (not multiplied by difficulty), so an Easy run still moves.
-4. **Abandoned run** (quit from pause, once pause exists; ui-ux §17 TBD): earns `raw` without the outcome bonus and **without the floor**. That way quitting is never better than playing on.
+4. **Abandoned run** (quit from pause, once pause exists; ui-ux §17 TBD): earns `raw` without the outcome bonus and **without the floor**. **Any run that ended no slot (cleared or failed) earns 0** (Q-134, user 2026-11-17), so restarting at the starting picks pays nothing. That way quitting is never better than playing on.
 5. **Scenario runs (Q-107 (a)) and debug-tainted runs** (any `give`/`god`/`set` console command, or runner `--god`) earn **0**. The results line says why ("Scenario run · no research data"). TBD: tech-architect adds a `tainted` flag to `RunResult`.
 6. Rounding: half up to an integer, once, after the multiplier. Research is an integer everywhere.
 
 ### Data homes
 | Field | File | Proposal | Range | Owner |
 |---|---|---|---|---|
-| `research.base` | `registries/meta.json` (new) | 4 | 0–8 | systems → balance |
+| `research.base` | `registries/meta.json` (new) | **0** (Q-134, user 2026-11-17: no starting research) | 0–8 | systems → balance |
 | `research.perSlotCleared` | same | 5 | 4–6 | same |
 | `research.perSlotFailed` | same | 2 | 1–3 | same |
 | `research.perBossKill` | same | 8 | 6–12 | same |
