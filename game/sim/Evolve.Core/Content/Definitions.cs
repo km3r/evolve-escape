@@ -1264,6 +1264,8 @@ public sealed record ShopRulesDef
     public int EvolvedSellTierOffset { get; init; } = 1;
     /// <summary>The Special shop branch reward's rules for one break (M3 Issue 10; branch-rewards.md §1.5).</summary>
     public SpecialShopDef SpecialShop { get; init; } = new();
+    /// <summary>Exchange trading (M5 Issues 6-7, coop.md §4).</summary>
+    public ExchangeDef Exchange { get; init; } = new();
     /// <summary>Q-140 (a): weapon cards that fit what the player holds get more weight. Null = uniform draws.</summary>
     public ShopAffinityDef? Affinity { get; init; }
     /// <summary>Q-140 (a): cards per break drawn from tag values (a namespace, e.g. family) the player holds none of. Null = none.</summary>
@@ -1278,6 +1280,21 @@ public sealed record ShopRulesDef
 /// so they make up about <see cref="TargetShare"/> of weapon draws, the weight clamped to [<see cref="MinMultiplier"/>,
 /// <see cref="MaxMultiplier"/>]. A share instead of a fixed multiplier keeps the pull the same as the pool grows.
 /// </summary>
+/// <summary>Exchange trading numbers (coop.md §4; balance-analyst tunes in M5 Issue 9).</summary>
+public sealed record ExchangeDef
+{
+    /// <summary>Tax on gifts and pool shares: tax(x) = ceil(rate × x). Range 10–30%.</summary>
+    public float TaxRate { get; init; } = 0.2f;
+    /// <summary>The rate as an exact integer per-mille, so the tax is integer maths (QA G08).</summary>
+    public int TaxPerMille => (int)System.MathF.Round(TaxRate * 1000f);
+    public int MinAmount { get; init; } = 5;
+    public float PassFeeRate { get; init; } = 0.2f;
+    public float RequestSeconds { get; init; } = 15f;
+    public int MaxOutgoing { get; init; } = 1;
+    public int MaxIncoming { get; init; } = 3;
+    public string? Notes { get; init; }
+}
+
 public sealed record ShopAffinityDef
 {
     public float TargetShare { get; init; } = 0.33f;

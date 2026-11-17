@@ -19,7 +19,7 @@ namespace Evolve.Client.Ui;
 public sealed partial class BreakScreen
 {
     private enum Modal { None, Detail, Sheet, Replace, Craft }
-    private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready }
+    private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready, TradeTo, TradeAmount, TradeSend, TradeIn, TradeOut }
     private readonly record struct Item(Kind Kind, int Index, int Row, int Col, Rect2 Rect);
     private enum CraftKind { Combine, Fuse, Blocked, Hint, Feed }
     /// <summary>A LOADOUT craft row. <paramref name="Short"/>: shorter forms, longest first, for a row too narrow for
@@ -31,7 +31,9 @@ public sealed partial class BreakScreen
     {
         public readonly MenuEdges E = new();
         public int Section;
-        public readonly (int Row, int Col)[] Focus = new (int, int)[4];
+        public readonly (int Row, int Col)[] Focus = new (int, int)[5];
+        /// <summary>The TRADE gift composer (M5 Issue 6): receiver slot (-1 = first teammate) and amount.</summary>
+        public int GiftTo = -1, GiftAmount = 20;
         public Modal Modal;
         public int Page, Pages = 1;
         public Item Target;
@@ -48,7 +50,11 @@ public sealed partial class BreakScreen
     }
 
     private const string Ready = "action/ready";
-    private static readonly string[] SectionNames = ["PICKS", "SHOP", "LOADOUT", "READY"];
+    private static readonly string[] SectionNames = ["PICKS", "SHOP", "LOADOUT", "READY", "TRADE"];
+    /// <summary>Section 4 (TRADE, M5 Issue 6) sits between LOADOUT and READY, only while the Exchange is open (ui-ux §22.3).</summary>
+    private const int TradeSection = 4;
+
+    private static int[] SectionOrder(World w) => w.ExchangeOpen ? [0, 1, 2, TradeSection, 3] : [0, 1, 2, 3];
 
     private readonly CanvasLayer _layer;
     private readonly UiCanvas _canvas;
@@ -183,6 +189,7 @@ public sealed partial class BreakScreen
             else Handle(w, p, s);
         }
         if (board) BoardTick(w);
+        TradeToasts(w); // M5 Issue 6: gift outcomes in both panels
         _boardWasShown = board;
         _canvas.QueueRedraw();
     }
@@ -306,6 +313,7 @@ public sealed partial class BreakScreen
         }
         Item cur = Focused(s, items);
         int dx = e.StepX, dy = e.StepY;
+        if (dx != 0 && cur.Kind is Kind.TradeTo or Kind.TradeAmount) { TradeAdjust(w, p, s, cur.Kind, dx); dx = 0; } // ←→ change the value
         if (dy < 0 && cur.Kind != Kind.Ready && !items.Exists(i => i.Row < cur.Row)) { s.Chip = true; return; } // ↑ from the top row
         if (dx != 0 || dy != 0) cur = Move(items, cur, dx, dy);
         s.Focus[s.Section] = (cur.Row, cur.Col);
@@ -321,6 +329,9 @@ public sealed partial class BreakScreen
             if (w.IsReady(p)) Send(p, new BreakCommand(p, Ready, Index: 0));
         }
         else if (cur.Kind == Kind.ShopCard && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/lock", Index: cur.Index));
+        else if (cur.Kind == Kind.TradeIn && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/trade-answer", "decline", cur.Index));
+        else if (cur.Kind == Kind.TradeOut && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/trade-cancel", Index: cur.Index));
+        else if (cur.Kind == Kind.TradeAmount && e.Pressed(Btn.X)) s.GiftAmount = s.GiftAmount >= w.Currency(p) ? w.Content.Shop.Exchange.MinAmount : w.Currency(p); // all ↔ minimum
         else if (cur.Kind == Kind.Ready && e.Pressed(Btn.X) && w.VoteSlot >= 0)
         {
             if (w.Setup.PlayerCount == 1) BoardOpen(w); // solo: X reopens the board
@@ -336,7 +347,9 @@ public sealed partial class BreakScreen
 
     private void Section(World w, int p, Panel s, int dir)
     {
-        s.Section = Math.Clamp(s.Section + dir, 0, 3); // no wrap: RB always ends on READY (§5.3)
+        int[] order = SectionOrder(w);
+        int at = Math.Max(0, Array.IndexOf(order, s.Section));
+        s.Section = order[Math.Clamp(at + dir, 0, order.Length - 1)]; // no wrap: RB always ends on READY (§5.3)
         if (w.IsPrepBreak && s.Section is 1 or 2) s.Section = dir > 0 ? 3 : 0; // the prep break: picks and READY only (§19.7)
     }
 
@@ -351,6 +364,11 @@ public sealed partial class BreakScreen
                 if (w.CurrentOffer(p) == null && s.Modal == Modal.None) s.Section = w.IsPrepBreak ? 3 : 1; // last pick: on to the shop (prep break: READY)
                 break;
             case Kind.PickReroll: Send(p, new BreakCommand(p, "action/reroll-pick")); break;
+            case Kind.TradeSend:
+                if (Send(p, new BreakCommand(p, "action/gift", s.GiftAmount.ToString(System.Globalization.CultureInfo.InvariantCulture), GiftReceiver(w, p, s))).Ok)
+                    Toast(p, "Gift sent · waiting for an answer");
+                break;
+            case Kind.TradeIn: Send(p, new BreakCommand(p, "action/trade-answer", "accept", cur.Index)); break;
             case Kind.ShopCard when w.ShopFusePartner(p, cur.Index) is int held && held >= 0:
                 (s.CraftA, s.CraftB, s.CraftFuse, s.ShopFuse) = (cur.Index, held, true, true); // Q-109 fuse-in: preview, hold A
                 Open(s, Modal.Craft, cur);
@@ -618,6 +636,20 @@ public sealed partial class BreakScreen
             case 3:
                 items.Add(new Item(Kind.Ready, 0, 0, 0, new Rect2(x0, l.BodyY, l.BodyW, l.N >= 3 ? 64 : 84)));
                 break;
+            case TradeSection:
+                if (!w.ExchangeOpen) break;
+                float rh = l.N >= 3 ? 34 : 40, width = l.N == 1 ? l.BodyW : l.Panel.Size.X - 2 * l.Pad, y = l.BodyY;
+                int row = 0;
+                foreach (TradeRequest t in w.Trades) // requests waiting for you first: they're the time-limited ones
+                    if (t.To == p) { items.Add(new Item(Kind.TradeIn, t.Id, row++, 0, new Rect2(x0, y, width, rh))); y += rh + 6; }
+                foreach (Kind k in new[] { Kind.TradeTo, Kind.TradeAmount, Kind.TradeSend })
+                {
+                    items.Add(new Item(k, 0, row++, 0, new Rect2(x0, y, k == Kind.TradeSend ? MathF.Min(width, 260) : width, rh)));
+                    y += rh + 6;
+                }
+                foreach (TradeRequest t in w.Trades)
+                    if (t.From == p) { items.Add(new Item(Kind.TradeOut, t.Id, row++, 0, new Rect2(x0, y, width, rh))); y += rh + 6; }
+                break;
         }
         return items;
     }
@@ -863,6 +895,7 @@ public sealed partial class BreakScreen
             case 1: DrawShop(t, w, p, l, items, cur, dim); break;
             case 2: DrawLoadout(t, w, p, l, items, cur, dim, s); break;
             case 3: DrawReady(t, w, p, l, items, cur); break;
+            case TradeSection: DrawTrade(t, w, p, l, items, cur, s); break;
         }
         if (l.BuildColumn) BuildColumn(t, w, p, s, cur);
         if (l.BuildStrip && s.Section != 2 && s.Section != 1) BuildStrip(t, w, p, l);
@@ -983,20 +1016,23 @@ public sealed partial class BreakScreen
     {
         CanvasItem c = t.C;
         float width = l.N == 1 ? l.BodyW : l.Panel.Size.X - 2 * l.Pad;
-        float tw = width / 4f;
+        int[] order = SectionOrder(w);
+        float tw = width / order.Length;
         c.DrawLine(t.P(l.Pad, l.TabsY + l.TabsH), t.P(l.Pad + width, l.TabsY + l.TabsH), Ui.Rule, 1);
-        int fs = l.N >= 3 ? 20 : 22;
-        for (int i = 0; i < 4; i++)
+        int fs = l.N >= 3 || order.Length > 4 ? 20 : 22;
+        for (int pos = 0; pos < order.Length; pos++)
         {
+            int i = order[pos];
             string badge = i switch
             {
                 0 => w.PendingPicks(p).Count > 0 || w.CurrentOffer(p) != null ? $" ⇧{Math.Max(1, w.PendingPicks(p).Count)}" : " ✓",
                 1 => w.SpecialShopOpen ? " ★" : "", // the Special shop this break (UI review)
                 2 => Crafts(w, p).Count(x => x.Kind is CraftKind.Combine or CraftKind.Fuse) is int k && k > 0 ? $" ⛓{k}" : "",
                 3 => w.IsReady(p) ? " ✓" : "",
+                TradeSection => w.Trades.Count(x => x.To == p) is int inbox && inbox > 0 ? $" ✉{inbox}" : "",
                 _ => "",
             };
-            var r = t.R(l.Pad + i * tw, l.TabsY, tw, l.TabsH);
+            var r = t.R(l.Pad + pos * tw, l.TabsY, tw, l.TabsH);
             bool shut = w.IsPrepBreak && i is 1 or 2; // the shop opens after wave 1 (§19.7)
             if (shut) badge = "";
             Ui.TextMid(c, r.Position, r.Size.Y, SectionNames[i] + badge, fs, shut ? Ui.Off : i == on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.Size.X, HorizontalAlignment.Center);

@@ -119,6 +119,37 @@ public sealed class ReadyAction : IBreakAction
     }
 }
 
+/// <summary><c>action/gift</c> (M5 Issue 6): offer <c>Target</c> currency (a number) to player <c>Index</c> (0-based slot).</summary>
+public sealed class GiftAction : IBreakAction
+{
+    public string Id => "action/gift";
+
+    public ActionResult Run(World world, in BreakCommand c) =>
+        int.TryParse(c.Target, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int amount)
+            ? world.SendGift(c.Slot, c.Index, amount)
+            : ActionResult.Fail("pick an amount");
+}
+
+/// <summary><c>action/trade-answer</c>: answer request <c>Index</c> (its id): <c>Target</c> "accept" or "decline".</summary>
+public sealed class TradeAnswerAction : IBreakAction
+{
+    public string Id => "action/trade-answer";
+
+    public ActionResult Run(World world, in BreakCommand c) => c.Target switch
+    {
+        "accept" => world.AnswerTrade(c.Slot, c.Index, true),
+        "decline" => world.AnswerTrade(c.Slot, c.Index, false),
+        _ => ActionResult.Fail("accept or decline"),
+    };
+}
+
+/// <summary><c>action/trade-cancel</c>: the sender withdraws request <c>Index</c> (its id).</summary>
+public sealed class TradeCancelAction : IBreakAction
+{
+    public string Id => "action/trade-cancel";
+    public ActionResult Run(World world, in BreakCommand c) => world.CancelTrade(c.Slot, c.Index);
+}
+
 /// <summary><c>action/vote</c>: vote for branch <c>Index</c> of the upcoming choice point (−1 clears the vote, −2 = no vote; M3 Issue 9).</summary>
 public sealed class VoteAction : IBreakAction
 {

@@ -18,6 +18,8 @@ public interface IRewardContext
     void QueueItemPick(int slot, int cards, int[] rarityWeights, int minRarity);
     /// <summary>This break uses a named shop rule block (<c>specialShop</c>, Issue 10). Unknown names are ignored.</summary>
     void SetBreakShopRules(string rules);
+    /// <summary>Open Exchange trading for this break (M5 Issue 6); a no-op when fewer than 2 players are still in.</summary>
+    void OpenExchange();
     void Log(string text);
 }
 
@@ -158,11 +160,16 @@ public sealed class ShopRulesReward : BranchReward<ShopRulesRewardParams>
     protected override void Pay(ShopRulesRewardParams p, IRewardContext c) => c.SetBreakShopRules(p.Rules);
 }
 
-/// <summary><c>reward/exchange</c>: a normal shop plus trading. Trading is M5; until then a stub that logs it.</summary>
+/// <summary><c>reward/exchange</c>: a normal shop plus trading (M5 Issue 6, coop.md §4): gifts with a tax, answered in each receiver's panel.</summary>
 public sealed class ExchangeReward : BranchReward<NoParams>
 {
     public override string Id => "reward/exchange";
-    protected override void Pay(NoParams p, IRewardContext c) => c.Log("exchange: trading arrives in M5 (a normal shop for now)");
+
+    protected override void Pay(NoParams p, IRewardContext c)
+    {
+        c.OpenExchange();
+        c.Log("exchange: trading open this break");
+    }
 }
 
 /// <summary>A branch validity check (<c>branch-condition/…</c>, story 61): invalid branches never show.</summary>

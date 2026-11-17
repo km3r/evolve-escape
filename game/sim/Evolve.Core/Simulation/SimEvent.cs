@@ -38,6 +38,8 @@ public enum SimEventType : byte
     Fed,
     /// <summary>A player's aimed weapons switched between hand aim and fallback (C10). Owner = player slot, Amount = 1 by hand, 0 fallback.</summary>
     AimState,
+    /// <summary>An Exchange request changed (M5 Issue 6). Owner = sender, EntityId = request id, Amount = what arrived (accepted) or was offered (sent), Weapon = receiver, Flags = (int)<see cref="TradeEvent"/>.</summary>
+    Trade,
 }
 
 /// <summary><see cref="SimEvent.Flags"/> bits (C10, combat-and-controls.md "Fallback read, second pass").</summary>

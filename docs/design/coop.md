@@ -272,3 +272,6 @@ A sim command **`leave(player)`**, logged and replayed. Offered from the disconn
 - Built as the QA proposals: **G05** the revive step runs after this tick's damage and downs and before the objective; completions apply after the objective (a win the same tick aborts them, no charge) and before the wipe check. **G09** same-tick completions resolve in the downed player's slot order. **G15** stand-up invulnerability is full (as the second wind). **G16** no push-out ring is drawn. **G19** the ring edge is inclusive (≤ radius).
 - Marker revives run in runs only (single test waves keep "out until wave end"); a marker on gas slides out (other hazard cells: TBD with Issue 5's door rules).
 
+### 2026-11-17 M5 Issue 6 build note (main session)
+- "Held" money is built as escrow: it leaves the wallet at send and comes back if nothing moves (so no other break spend can touch it); the UI shows it as an outgoing request. Tax is integer per-mille maths (`exchange.taxRate` read as per-mille, QA G08). An answer on the expiry tick wins (G18). The Exchange opens only when ≥ 2 players are still in at wave end (G11: else a normal shop).
+

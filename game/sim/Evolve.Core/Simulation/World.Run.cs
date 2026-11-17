@@ -197,6 +197,7 @@ public sealed partial class World
     /// <summary>Load the run's wave at <paramref name="index"/> with fresh wave state.</summary>
     private void StartWave(int index)
     {
+        CloseExchange(); // the break ends: pending requests end with nothing moved
         _waveIndex = index;
         _wave = _content.Wave(WaveIdAt(index));
         _waveResult = new ObjectiveResult(ObjectiveStatus.Running, _wave.Def.Display);
@@ -377,6 +378,7 @@ public sealed partial class World
     private void TickBreak()
     {
         _breakTicks++;
+        TickTrades();
         int active = 0, ready = 0;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {

@@ -140,6 +140,7 @@ public sealed partial class World
     private void PayBranchReward()
     {
         _breakShopRules = null;
+        CloseExchange();
         if (_waveTimedOut) return;
         RunSlot slot = _slots[_waveIndex];
         string? id = slot.IsChoice ? BranchAt(_waveIndex, _chosenBranch[_waveIndex]).Reward : slot.Reward; // Q-103: a boss slot's clear reward
@@ -169,6 +170,7 @@ public sealed partial class World
             if (Gets(slot)) world._picks[slot].Add(new PendingPick(cards, PickKind.Item, rarityWeights, minRarity));
         }
         public void SetBreakShopRules(string rules) => world._breakShopRules = rules;
+        public void OpenExchange() => world.OpenExchange();
         public void Log(string text) { if (world.ProcLog.Enabled) world.ProcLog.Add(world.Tick, 0, "branch reward: " + text); }
     }
 
