@@ -43,6 +43,14 @@ public sealed class FitProbe
 
     private static bool IsNumber(string s) => s.Any(char.IsDigit) && !s.Any(char.IsLetter);
 
+    /// <summary>
+    /// Visible text cut short with "…" (by <see cref="Ui.Text"/> or <see cref="Ui.Wrap"/>), for the trim report
+    /// (playtest 2026-11-16 F5: labels and descriptions must not end in "…").
+    /// </summary>
+    public IEnumerable<string> Trimmed() =>
+        _texts.Where(t => (t.Trimmed || t.S.EndsWith('…')) && !_covers.Any(cv => cv.Canvas == t.Canvas && cv.Order > t.Order
+                     && Area(cv.R.Intersection(Body(t.R))) >= 0.5f * Area(Body(t.R)))).Select(t => t.S);
+
     /// <summary>What doesn't fit on <paramref name="screen"/> (one line per problem; empty = it fits).</summary>
     public List<string> Issues(string screen)
     {

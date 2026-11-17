@@ -51,6 +51,7 @@ public partial class Main
         var probe = new Ui.FitProbe();
         var issues = new List<string>();
         var perScale = new Dictionary<float, int>();
+        var trims = new SortedSet<string>(StringComparer.Ordinal);
         int shots = 0, drawn = 0;
         float[] scales = [.. GS.TextScales.Select(v => int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) / 100f)];
         foreach (float scale in scales)
@@ -67,6 +68,7 @@ public partial class Main
                 shots++;
                 if (probe.Count > 0) drawn++;
                 issues.AddRange(probe.Issues($"{scale * 100:0}% {shot.Name}"));
+                foreach (string t in probe.Trimmed()) trims.Add($"{scale * 100:0}% {shot.Name}: '{t}'");
                 Ui.Ui.Probe = null;
                 shot.Hide?.Invoke();
             }
@@ -77,6 +79,8 @@ public partial class Main
         GD.Print($"{(fitOk ? "PASS" : "FAIL")}  ui text fit: {shots} screen states drawn ({drawn} with text) at {string.Join(" / ", scales.Select(s => $"{s * 100:0}%"))}; issues {string.Join(" / ", scales.Select(s => perScale[s]))}");
         foreach (string i in issues.Take(60)) GD.Print("        " + i);
         if (issues.Count > 60) GD.Print($"        … {issues.Count - 60} more");
+        GD.Print($"INFO  ui text trims: {trims.Count} texts end in '…'");
+        foreach (string t in trims.Take(200)) GD.Print("        " + t);
 
         // Flash rules (§20.7.2): the crowd scene with every flash routed through A11y.Flash, off and on.
         bool flashOk = true;

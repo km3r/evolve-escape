@@ -111,7 +111,9 @@ public sealed partial class BreakScreen
         _act = act;
         if (w.InBreak && !_breakSeen) { _breakSeen = true; _breakAt = _time; }
         if (!w.InBreak) _breakSeen = false;
-        bool inBreak = w.InBreak && _time - _breakAt >= OpenDelay;
+        // The prep break (before W1) has no wave-end banner to wait for: its picks open on the first frame, so a new run
+        // doesn't show the stage and then pop the menu over it (playtest 2026-11-16 F7).
+        bool inBreak = w.InBreak && (w.IsPrepBreak || _time - _breakAt >= OpenDelay);
         _layer.Visible = inBreak;
         if (inBreak && !_wasInBreak) OpenBreak(w);
         _wasInBreak = inBreak;
@@ -143,6 +145,7 @@ public sealed partial class BreakScreen
             Panel s = _p[p];
             s.E.Reset(); // the press that ended the wave must not act here
             s.Modal = Modal.None;
+            s.Chip = false; // READY from the last break must not carry over (playtest 2026-11-16 F8)
             Array.Clear(s.Focus);
             s.Section = w.CurrentOffer(p) != null ? 0 : w.IsPrepBreak ? 3 : 1; // opening focus: picks if one waits, else the shop (§5.3)
             s.Toast = "";
