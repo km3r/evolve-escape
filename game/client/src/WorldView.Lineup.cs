@@ -78,6 +78,30 @@ public sealed partial class WorldView
         var root = new Node3D { Name = "VfxLineup" };
         _root.AddChild(root);
         _lineup = root;
+        if (VfxLineupPage == "warden")
+        {
+            // F1 review: a sweep (one beam crossing 180 degrees), the twin sweep (two opposite beams turning), and a
+            // charge (the ram look running 9 u, then resting), on grey stand-in bodies at the Warden's size.
+            var grey = new StandardMaterial3D { AlbedoColor = new Color(0.45f, 0.47f, 0.52f), DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon };
+            foreach ((float x, float y) in new[] { (-7f, 1.5f), (7f, 1.5f) })
+                root.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 1.1f, BottomRadius = 1.3f, Height = 1.4f }, MaterialOverride = grey, Position = new Vector3(x, 0.7f, -y) });
+            _lineupRamBody = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 1.1f, BottomRadius = 1.3f, Height = 1.4f }, MaterialOverride = grey };
+            _root.AddChild(_lineupRamBody);
+            LineupLabel(root, "sweep", -7f, -0.5f);
+            LineupLabel(root, "twin sweep", 7f, -0.5f);
+            LineupLabel(root, "charge", 0f, -7.6f);
+            return;
+        }
+        if (VfxLineupPage == "statuses")
+        {
+            // F12 review: every model enemy (up to six, smallest first) in each status look, at full strength.
+            var ids = new System.Collections.Generic.List<(float H, string Id)>();
+            for (int e = 0; e < _content.EnemyList.Count; e++)
+                if (_enemyModel[e] is Mesh mm && _content.EnemyList[e].Boss == null) ids.Add((mm.GetAabb().Size.Y * _enemyScale[e], _content.EnemyList[e].Id));
+            ids.Sort();
+            for (int r = 0; r < Math.Min(6, ids.Count); r++) StatusRow(root, ids[r].Id, 6f - 2.6f * r, 2.4f, r == 0);
+            return;
+        }
         if (VfxLineupPage == "attacks")
         {
             // A beam bar (the line attack while it hurts), a slam spot (re-fired: shock wall + debris), and the vent:
@@ -171,15 +195,21 @@ public sealed partial class WorldView
         }
 
         // Row 3: a crawler per status look (none first), at full strength.
+        StatusRow(root, "enemy/crawler", -1.6f, 1.6f, true);
+    }
+
+    /// <summary>One enemy model per status look (none first), at full strength, centred on the lineup.</summary>
+    private void StatusRow(Node3D root, string id, float y, float step, bool labels)
+    {
         int def = -1;
-        for (int e = 0; e < _content.EnemyList.Count; e++) if (_content.EnemyList[e].Id == "enemy/crawler") def = e;
+        for (int e = 0; e < _content.EnemyList.Count; e++) if (_content.EnemyList[e].Id == id) def = e;
         if (def < 0 || _enemyModel[def] is not Mesh crawler) return;
-        PresentationEntry pe = Presentation.Entry("enemy/crawler")!;
+        PresentationEntry pe = Presentation.Entry(id)!;
         _modelHostileRim ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/hostile_rim.gdshader") };
         float sc = _enemyScale[def];
         for (int k = 0; k <= _content.Elements.Count; k++)
         {
-            float x = -3.2f + 1.6f * k, y = -1.6f;
+            float x = -step * _content.Elements.Count * 0.5f + step * k;
             var m = new MeshInstance3D { Mesh = crawler, MaterialOverlay = _modelHostileRim };
             root.AddChild(m);
             m.Transform = new Transform3D(new Basis(Vector3.Right, Vector3.Up, Vector3.Back).Scaled(new Vector3(sc, sc, sc)) * pe.Fix, new Vector3(x, pe.YOffset, -y));
@@ -189,9 +219,38 @@ public sealed partial class WorldView
                 m.SetInstanceShaderParameter("status_color", new Color(c.R, c.G, c.B, 1f));
                 m.SetInstanceShaderParameter("status_look", (float)LookCode(Presentation.Entry(_content.Elements[k - 1].Id)?.StatusLook));
                 m.SetInstanceShaderParameter("status_height", crawler.GetAabb().Size.Y * sc * pe.Scale);
+                if (m.IsInsideTree()) m.SetInstanceShaderParameter("status_body", StatusBody(m));
             }
-            Label(root, k == 0 ? "no status" : _content.Elements[k - 1].Display, x, y - 0.75f);
+            if (labels) Label(root, k == 0 ? "no status" : _content.Elements[k - 1].Display, x, y - 0.75f);
         }
+    }
+
+    private MeshInstance3D? _lineupRamBody;
+
+    /// <summary>The "warden" page's attacks, fed through the live path (<see cref="LineFx"/>) with lineup-only ids.</summary>
+    private void LineupAttackFx()
+    {
+        if (VfxLineupPage != "warden" || _lineup == null) return;
+        Vector3 c = _lineup.Position;
+        float t = (float)_time, cx = c.X, cy = -c.Z;
+        // Sweep: 180 degrees in 1.2 s, then 0.4 s off (the real one: 72-90 frames across its sector).
+        float k = t % 1.6f / 1.2f;
+        if (k <= 1f) LineFx(Tele(-101, cx - 7f, cy + 1.5f, Mathf.Pi * (0.1f + k), 6f, 0.6f), "sweep", default, 0f);
+        // Twin sweep: two opposite beams turning together (counter-clockwise).
+        float a2 = t * 2.1f;
+        LineFx(Tele(-102, cx + 7f, cy + 1.5f, a2, 6f, 0.6f), "sweep", default, 0f);
+        LineFx(Tele(-103, cx + 7f, cy + 1.5f, a2 + Mathf.Pi, 6f, 0.6f), "sweep", default, 0f);
+        // Charge: 9 u in 0.6 s (the real one: 16 u/s), then 0.6 s at rest; hit radius = Warden radius + half the charge width.
+        float r = t % 1.2f / 0.6f;
+        if (_lineupRamBody != null)
+        {
+            float bx = cx - 4.5f + 9f * MathF.Min(r, 1f), by = cy - 5.5f;
+            _lineupRamBody.Position = new Vector3(bx, 0.7f, -by);
+            if (r <= 1f) LineFx(Tele(-104, cx - 4.5f, by, 0f, 9f, 2.4f), "ram", new Vector3(bx, 0f, -by), 1.6f + 1.2f);
+        }
+
+        static TelegraphState Tele(int id, float x, float y, float angle, float len, float width) =>
+            new() { Id = id, X = x, Y = y, DirX = MathF.Cos(angle), DirY = MathF.Sin(angle), Length = len, Width = width, Shape = TelegraphShape.Line };
     }
 
     /// <summary>Reaction lineup spots: three across, two rows, clear of the screen centre's player.</summary>

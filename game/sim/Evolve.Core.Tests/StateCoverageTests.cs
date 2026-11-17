@@ -72,6 +72,7 @@ public class StateCoverageTests
         "_mines",
         "_modifiers",
         "_mutationRerolls",
+        "_mutationDry", // Q-140 mutation pity (MixMutationHash)
         "_mutations",
         "_nextEnemyId",
         "_nextMineId",
@@ -103,6 +104,7 @@ public class StateCoverageTests
         "_shieldLeash",
         "_shop",
         "_shopRerolls",
+        "_shopDry", // Q-140 shop pity (MixShopHash)
         "_spent",
         "_statRerolls",
         "_statusHitCount",

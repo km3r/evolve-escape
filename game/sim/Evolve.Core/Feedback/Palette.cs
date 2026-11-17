@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -16,6 +17,8 @@ public sealed record PaletteDef
     public string[] Players { get; init; } = ["#3F7FFF", "#FFB020", "#6CF5B8", "#B98AFF"];
     public string Hostile { get; init; } = "#FF2D55";
     public PaletteLintDef Lint { get; init; } = new();
+    /// <summary>The build-icon colours' lint (ui-ux §21, F14): elements among elements, strains among strains.</summary>
+    public BuildLintDef BuildLint { get; init; } = new();
     public string? Notes { get; init; }
 
     private static readonly JsonSerializerOptions Json = new()
@@ -38,6 +41,22 @@ public sealed record PaletteLintDef
     public float MinLuminanceStep { get; init; } = 0.10f;
     /// <summary>Every player colour is at least this bright (thin lines on dark floors).</summary>
     public float MinLuminance { get; init; } = 0.18f;
+}
+
+/// <summary>
+/// The build-icon lint (ui-ux §21, F14). Colour is the second cue there (the pictogram is the first), so the bar is lower
+/// than for players: within one group (elements, strains), every pair differs by <see cref="MinDeltaE"/> in normal vision
+/// and <see cref="MinDeltaECvd"/> under each deficiency, each colour has at least <see cref="MinContrast"/> (WCAG ratio)
+/// against <see cref="Ink"/> (the dark pictogram on a strain chip; the same check keeps a bare element glyph bright on a
+/// dark card), and no two share a pictogram.
+/// </summary>
+public sealed record BuildLintDef
+{
+    public float MinDeltaE { get; init; } = 12f;
+    public float MinDeltaECvd { get; init; } = 5f;
+    public float MinContrast { get; init; } = 4.5f;
+    /// <summary>The chip pictogram colour (ui-ux §21.2 art token).</summary>
+    public string Ink { get; init; } = "#10141A";
 }
 
 /// <summary>
@@ -90,6 +109,36 @@ public static class PaletteLint
                 double h = DeltaE(p.Players[a], p.Hostile, view);
                 if (h < l.MinDeltaE) issues.Add($"{view}: P{a + 1} {p.Players[a]} vs hostile {p.Hostile} ΔE2000 {h:0.0} < {l.MinDeltaE:0}");
             }
+        }
+        return issues;
+    }
+
+    /// <summary>
+    /// The build-icon lint for one group (<paramref name="group"/> = "elements", "strains"): colours from content
+    /// (<c>elements.json</c>, <c>strains/*.json</c>), thresholds from <see cref="PaletteDef.BuildLint"/>.
+    /// </summary>
+    public static List<string> CheckGroup(string group, IReadOnlyList<(string Name, string Hex, string? Glyph)> members, BuildLintDef l)
+    {
+        var issues = new List<string>();
+        var ok = new List<(string Name, string Hex)>();
+        foreach ((string name, string hex, _) in members)
+        {
+            if (!TryParse(hex, out _)) { issues.Add($"{group}: {name} '{hex}' is not a #RRGGBB colour"); continue; }
+            double ratio = (Luminance(hex) + 0.05) / (Luminance(l.Ink) + 0.05);
+            if (ratio < l.MinContrast) issues.Add($"{group}: {name} {hex}: contrast {ratio:0.0}:1 with ink {l.Ink} < {l.MinContrast:0.0}:1 (too dark for its pictogram)");
+            ok.Add((name, hex));
+        }
+        foreach (var dup in members.Where(m => !string.IsNullOrEmpty(m.Glyph)).GroupBy(m => m.Glyph).Where(g => g.Count() > 1))
+            issues.Add($"{group}: {string.Join(" and ", dup.Select(m => m.Name))} share the pictogram '{dup.Key}'");
+        foreach (string view in Views)
+        {
+            float min = view == "normal" ? l.MinDeltaE : l.MinDeltaECvd;
+            for (int a = 0; a < ok.Count; a++)
+                for (int b = a + 1; b < ok.Count; b++)
+                {
+                    double d = DeltaE(ok[a].Hex, ok[b].Hex, view);
+                    if (d < min) issues.Add($"{group} {view}: {ok[a].Name} {ok[a].Hex} vs {ok[b].Name} {ok[b].Hex} ΔE2000 {d:0.0} < {min:0}");
+                }
         }
         return issues;
     }

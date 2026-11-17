@@ -68,6 +68,14 @@ public sealed record PresentationEntry
     /// </summary>
     public MechDef? Mech { get; init; }
     /// <summary>
+    /// How this enemy's line attacks look while they hurt (playtest 2026-11-16 F1), chosen like <see cref="MechPose"/>
+    /// (telegraph shape and width range, first match): "bar" (a hot bar over the lane: a beam, a lunge; the default),
+    /// "sweep" (the bar plus a fading afterimage fan over the arc it just swept, so a turning beam reads as one sweep) or
+    /// "ram" (the body is the attack: a hot plow arc at its hit radius, speed streaks along the path behind it and
+    /// scraping debris; the lane stays a warning outline, since only the passing body hurts).
+    /// </summary>
+    public AttackLookDef[]? AttackLooks { get; init; }
+    /// <summary>
     /// Damage stages (asset-list §1, the spawn vent): below each <c>below</c> fraction of max HP the model becomes that
     /// stage's <c>model</c>. Ordered from the highest threshold down.
     /// </summary>
@@ -123,13 +131,13 @@ public sealed record PresentationEntry
 
 /// <summary>
 /// Player shots leave the weapon that fired them (presentation only): a new shot starts at the muzzle (the front of the
-/// weapon model, <c>TipInset</c> m back) and blends onto the sim's path over <c>BlendSeconds</c>. An orbiting weapon faces
+/// weapon model, <c>TipInset</c> m back) and runs straight onto the sim's path, meeting it <c>ConvergeDistance</c> m out. An orbiting weapon faces
 /// the way it fired for <c>FaceSeconds</c>, then eases back to its orbit tangent over <c>ReturnSeconds</c>; every weapon
 /// kicks back <c>Recoil</c> m over <c>RecoilSeconds</c>; a flash of <c>FlashSize</c> m sits on the muzzle for <c>FlashSeconds</c>.
 /// </summary>
 public sealed record MuzzleDef
 {
-    public float BlendSeconds { get; init; } = 0.12f;
+    public float ConvergeDistance { get; init; } = 4f;
     public float TipInset { get; init; } = 0.04f;
     public float FaceSeconds { get; init; } = 0.35f;
     public float ReturnSeconds { get; init; } = 0.3f;
@@ -322,6 +330,14 @@ public sealed record MechDef
 }
 
 /// <summary>One <see cref="MechDef.Poses"/> rule: a telegraph of <c>Shape</c> whose width is within [MinWidth, MaxWidth].</summary>
+public sealed record AttackLookDef
+{
+    public string Shape { get; init; } = "Line";
+    public float MinWidth { get; init; }
+    public float MaxWidth { get; init; } = float.MaxValue;
+    public string Look { get; init; } = "bar";
+}
+
 public sealed record MechPose
 {
     public string Shape { get; init; } = "";
@@ -367,7 +383,10 @@ public sealed record StageDef
 /// An implant piece's mount. <c>bone</c> = shared-biped bone name; with <c>mirror</c> the piece is a pair on the
 /// <c>.L</c> and <c>.R</c> bones; <c>next</c> + <c>along</c> slide the anchor toward another bone (thigh → shin, 0–1);
 /// <c>fit</c> = "crown" (centred on the head mesh's crown, <c>size</c> × its width, the piece's rim <c>offset[1]</c> × size
-/// below the top of the head) or "bone"; otherwise <c>size</c> and <c>offset</c> are fractions of the character's height (offset x points
+/// below the top of the head), "limb" (playtest 2026-11-16 F13: the piece wraps the limb segment from <c>bone</c> to
+/// <c>next</c>, or to its first child bone: its height runs along the segment, at most <c>size</c> × the segment's length,
+/// its width at most <c>girth</c> × the limb's own thickness (measured from the skinned mesh), centred at <c>along</c>
+/// and kept inside the segment, so it bends with that bone only; <c>offset</c> is in limb radii) or "bone"; otherwise <c>size</c> and <c>offset</c> are fractions of the character's height (offset x points
 /// outward on mirrored pieces); <c>sizeBy</c> = "width" or "height"; <c>depth</c> "back" measures offset z from the back.
 /// </summary>
 public sealed record MountDef
@@ -381,6 +400,8 @@ public sealed record MountDef
     public string SizeBy { get; init; } = "width";
     public float[] Offset { get; init; } = [0f, 0f, 0f];
     public string? Depth { get; init; }
+    /// <summary>"limb" fit: the piece's width as a multiple of the limb's diameter (a cuff sits a little proud of it).</summary>
+    public float Girth { get; init; } = 1.2f;
 }
 
 /// <summary>

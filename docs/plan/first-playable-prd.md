@@ -230,3 +230,6 @@ Interface stability: **Content schemas** and the **Effects verb library** will c
 - **Co-op comes late** by the user's choice. Because the sim has 4 slots from M0 and bots fill them in tests, the M5 risk is mostly UI and feel, not architecture.
 - **Each milestone is broken into issues** with `/prd-to-issues` (or `/issue-to-tasks` per issue). The agents own their areas as in `CLAUDE.md`.
 - **Release builds** are exported with the command-line export proven in the spike. The handheld kit pattern from the spike is reused for handheld checks.
+
+## Review notes
+- **2026-11-17 (build-legibility session, Q-141 decided (a)):** each base weapon gets **2 fusion partners** at launch, so recipes ≈ base weapons: **~30 Evolved** with Q-049's ~30 base weapons (up to ~40 if the base pool grows; TBD in `progression.md` Content math), not ~35–45. The validator rule "2–3 partners at full scale" should read "2 partners at full scale". Owner to update the body.

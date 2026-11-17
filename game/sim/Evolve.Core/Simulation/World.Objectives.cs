@@ -58,7 +58,7 @@ public sealed partial class World
     private void ClearAppliedDoors() => _doorsApplied.Clear();
 
     /// <summary>Apply a new set of closed doors: flow field cells, then push every body out of a door that rose.</summary>
-    private void ApplyDoors(IReadOnlyList<ObjectiveArea> closed)
+    private void ApplyDoors(IReadOnlyList<ObjectiveArea> closed, float pushDamage = 0f)
     {
         if (closed.Count == _doorsApplied.Count)
         {
@@ -69,6 +69,15 @@ public sealed partial class World
         }
         var next = new List<Rect>();
         foreach (ObjectiveArea a in closed) next.Add(new Rect(a.MinX, a.MinY, a.MaxX, a.MaxY, false));
+        // A player inside a door that just went solid (not one that was already up) takes the push hit (lockdown-ai.md).
+        System.Span<bool> caught = stackalloc bool[SimConstants.MaxPlayers];
+        if (pushDamage > 0f)
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (!_active[p] || _out[p]) continue;
+                foreach (Rect r in next)
+                    if (!_doorsApplied.Contains(r) && r.Contains(_x[p], _y[p], PlayerRadius)) { caught[p] = true; break; }
+            }
         foreach (Rect r in _doorsApplied) _flow.SetDynamic(r, false);
         foreach (Rect r in next) _flow.SetDynamic(r, true);
         _enemyFlow = _objFlow = null; // the bots' fields rebuild with the new doors
@@ -77,7 +86,10 @@ public sealed partial class World
         _arena.SetDoors(next);
         // Push-out (lockdown-ai.md door rules): nobody stays inside a door that went solid.
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
             if (_active[p]) (_x[p], _y[p]) = _arena.Resolve(_x[p], _y[p], PlayerRadius);
+            if (caught[p]) DamagePlayer(p, _scaling.EnemyDamage(pushDamage), -1, DamageKind.Hit, targeted: false);
+        }
         System.Span<EnemyState> enemies = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_enemies);
         for (int i = 0; i < enemies.Length; i++)
             if (!enemies[i].Dead) (enemies[i].X, enemies[i].Y) = _arena.Resolve(enemies[i].X, enemies[i].Y, EnemyRadius(enemies[i]));
@@ -327,9 +339,9 @@ public sealed partial class World
             e.Shelled = closed;
         }
 
-        public void SetDoors(IReadOnlyList<ObjectiveArea> closed, IReadOnlyList<ObjectiveArea> warning)
+        public void SetDoors(IReadOnlyList<ObjectiveArea> closed, IReadOnlyList<ObjectiveArea> warning, float pushDamage = 0f)
         {
-            w.ApplyDoors(closed);
+            w.ApplyDoors(closed, pushDamage);
             w._doorWarnings.Clear();
             w._doorWarnings.AddRange(warning);
         }

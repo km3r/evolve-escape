@@ -31,6 +31,8 @@ public sealed record LockdownAiParams
     public float DoorHalfThickness { get; init; } = 0.25f;
     public float CoreRadius { get; init; } = 1.8f;
     public int DoorWarningTicks { get; init; } = 90;
+    /// <summary>A player inside a door segment when it goes solid is pushed out and takes this (a light hit, lockdown-ai.md).</summary>
+    public float DoorPushDamage { get; init; } = 8f;
     /// <summary>Phase 2: after each window the line drops for this long (regroup), then reseals with the 90 f Door seal.</summary>
     public float LineDownSeconds { get; init; } = 6f;
     public int DropWarningTicks { get; init; } = 60;
@@ -92,6 +94,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         if (!(p.OverrideDamage > 0f)) v.Error("overrideDamage", "must be > 0");
         if (p.SyncSeconds.Length != 4 || p.WindowSeconds.Length == 0) v.Error("syncSeconds", "syncSeconds needs 4 values; windowSeconds at least 1");
         if (p.DoorWarningTicks < 60) v.Error("doorWarningTicks", "every door change has at least 60 f of warning");
+        if (p.DoorPushDamage < 0f) v.Error("doorPushDamage", "must be >= 0");
         if (p.SegmentDropEvery.Length != 4) v.Error("segmentDropEvery", "needs 4 values (1-4 players up)");
         if (Array.Exists(p.Vents, x => x.Length != 2)) v.Error("vents", "each vent is [x, y]");
         if (p.Phase2Lines.First is not ("horizontal" or "vertical") || p.Phase2Lines.Order is not ("alternate" or "random"))
@@ -144,7 +147,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
             if (state is 0 or 1) closed.Add(Segment(p, i, w));
             if (state is 1 or 3) warn.Add(Segment(p, i, w));
         }
-        w.SetDoors(closed, warn);
+        w.SetDoors(closed, warn, p.DoorPushDamage);
     }
 
     /// <summary>Segment timers: dropping → down → rising → up. Phase 2: a down line goes away and the next line rises. Meltdown: down for good.</summary>
@@ -244,7 +247,9 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         if (phase != (int)m[14] && phase >= Meltdown)
         {
             // Meltdown: terminals go, every door drops for good, and after the breather the core opens for the rest of the fight.
+            // The shell shuts for the breather like any threshold (it was open: the window that crossed 10%), then blows open.
             ClearTerminals(m, w);
+            w.SetShelled(coreId, true);
             m[14] = phase;
             for (int i = 0; i < 8; i++) if (m[24 + i] is 0 or 3) Drop(p, m, i);
             m[9] = MeltdownWait;
@@ -263,7 +268,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
             for (int i = 16; i < 32; i++) m[i] = 0; // every segment up
             if (phase == 1) foreach (int i in LineSegments(1 - (int)m[34])) m[24 + i] = 4; // phase 2: only the current line exists
             m[32] = p.DoorPatterns.Length > 0 ? PatternInterval(p, w, up) : p.SegmentDropEvery[Math.Clamp(up, 1, 4) - 1] * SimConstants.TickRate;
-            w.SetDoors(Doors(p, prevPhase, w, (int)m[34]), Doors(p, phase, w, (int)m[34]));
+            w.SetDoors(Doors(p, prevPhase, w, (int)m[34]), Doors(p, phase, w, (int)m[34]), p.DoorPushDamage);
         }
         else if ((int)m[9] != Rising && phase >= 1)
         {
@@ -301,7 +306,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
                 break;
             case Rising:
                 if (--m[8] > 0) break;
-                w.SetDoors(Doors(p, phase, w, (int)m[34]), []);
+                w.SetDoors(Doors(p, phase, w, (int)m[34]), [], p.DoorPushDamage);
                 m[9] = Relight;
                 m[8] = p.RelightSeconds * SimConstants.TickRate;
                 break;
@@ -463,7 +468,8 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
                 if (terminals[i] == 2 && sectors[i] == sec) { armed++; break; }
         float total = p.SyncSeconds[Math.Clamp(ctx.PlayersUp, 1, 4) - 1] + m[13];
         var sync = new SyncView(Sectors(ph), Needed(ctx.PlayersUp, ph, (int)m[12]), terminals, sectors,
-                                m[10] >= 0 ? m[10] / SimConstants.TickRate : -1f, open, open ? m[8] / SimConstants.TickRate : 0f, (int)m[12],
+                                m[10] >= 0 ? m[10] / SimConstants.TickRate : -1f, open,
+                                (int)m[9] == Exposed ? float.PositiveInfinity : open ? m[8] / SimConstants.TickRate : 0f, (int)m[12], // Meltdown: no closing warning
                                 total, armed);
         return new(ObjectiveStatus.Running, text, -1f, sync);
     }

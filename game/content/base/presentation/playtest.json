@@ -101,7 +101,7 @@
       "watch": [
         "Was \"hit a lit terminal\" clear? A door rising on you: fair?",
         "Flash reduction: still readable? Anything still too flashy?",
-        "Fight length: bots take ~2.5 min solo (target ~2). Did it drag?",
+        "Harder now (2026-11-16): ~1.5–2 min solo for a strong build. Too long, too hard, or fair? Did the purge ring and pod drops read?",
         "The difficulty name in the break and results: noticed it?"
       ],
       "launch": { "run": "run/biome-1", "console": ["run goto 6", "wave win", "give currency 400", "give xp 660"] }

@@ -6,15 +6,16 @@
   "mount": {
     "bone": "thigh",
     "next": "shin",
-    "along": 0.35,
+    "along": 0.5,
     "mirror": true,
-    "size": 0.24,
-    "sizeBy": "width",
+    "size": 0.7,
     "offset": [
-      0.07,
+      0,
       0,
       0
-    ]
+    ],
+    "fit": "limb",
+    "girth": 1.2
   },
-  "notes": "M6 B1b r3 (review in progress): neural kit piece built from primitives by tools/assetgen/blender/kit.py (spec art-src/implant/strains-kit.json); flat pal_master colours, strain accent per style guide section 11."
+  "notes": "M6 B1b r3 (review in progress): neural kit piece built from primitives by tools/assetgen/blender/kit.py (spec art-src/implant/strains-kit.json); flat pal_master colours, strain accent per style guide section 11. 2026-11-16 (playtest F13): limb fit, sized from the limb segment and its thickness, not the body height."
 }

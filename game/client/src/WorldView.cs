@@ -330,6 +330,7 @@ public sealed partial class WorldView
         RenderEnemies(world, alpha);
         RenderProjectiles(world, alpha);
         RenderZones(world);
+        RenderDoors(world); // Lockdown AI force fields
         RenderTelegraphs(world);
         RenderAttackVolumes(world); // M6 B5 r4
         RenderEnemyBullets(world, alpha);
@@ -370,25 +371,38 @@ public sealed partial class WorldView
         return node;
     }
 
-    /// <summary>Sim zones as ground decals (hostile = hard edge, friendly = soft, tinted by the zone's element or status).</summary>
+    /// <summary>
+    /// Sim zones as ground decals (hostile = hard edge, friendly = soft, tinted by the zone's element or status). The live
+    /// floor (a hostile zone that hurts enemies too) is electrified: arcs, a strike as it goes live, and its hot edge
+    /// burning down with the time it has left (user 2026-11-17: "the area effect that lingered wasn't clear").
+    /// </summary>
     private void RenderZones(World w)
     {
         var live = new HashSet<int>();
         foreach (ZoneState z in w.Zones)
         {
             live.Add(z.Id);
-            if (_zoneNodes.ContainsKey(z.Id)) continue;
-            Color tint = new(0.8f, 0.9f, 0.8f);
-            if (z.Weapon >= 0) tint = Core(z.Owner, z.Weapon);
-            else if (z.Status >= 0 && z.Status < _statusColor.Length) tint = _statusColor[z.Status];
-            _zoneNodes[z.Id] = z.Radius > 0f
-                ? AddGroundEffect(z.X, z.Y, z.Radius, z.Radius, z.Hostile, tint, rectangle: false)
-                : AddGroundEffect(z.X, z.Y, z.HalfWidth, z.HalfDepth, z.Hostile, tint, rectangle: true);
+            if (!_zoneNodes.TryGetValue(z.Id, out MeshInstance3D? node))
+            {
+                Color tint = new(0.8f, 0.9f, 0.8f);
+                if (z.Weapon >= 0) tint = Core(z.Owner, z.Weapon);
+                else if (z.Status >= 0 && z.Status < _statusColor.Length) tint = _statusColor[z.Status];
+                node = _zoneNodes[z.Id] = z.Radius > 0f
+                    ? AddGroundEffect(z.X, z.Y, z.Radius, z.Radius, z.Hostile, tint, rectangle: false)
+                    : AddGroundEffect(z.X, z.Y, z.HalfWidth, z.HalfDepth, z.Hostile, tint, rectangle: true);
+                if (z.Hostile && z.HurtsEnemies)
+                {
+                    ((ShaderMaterial)node.MaterialOverride).SetShaderParameter("style", 1);
+                    _liveFloors[z.Id] = new LiveFloorView { Born = _time, NextSpark = _time };
+                }
+            }
+            if (_liveFloors.TryGetValue(z.Id, out LiveFloorView? lf)) LiveFloorFrame(z, node, lf);
         }
         foreach (int id in new List<int>(_zoneNodes.Keys))
         {
             if (live.Contains(id)) continue;
-            _zoneNodes[id].QueueFree();
+            if (_liveFloors.Remove(id)) LiveFloorEnd(_zoneNodes[id]);
+            else _zoneNodes[id].QueueFree();
             _zoneNodes.Remove(id);
         }
     }
@@ -427,14 +441,40 @@ public sealed partial class WorldView
             var fwd = new Vector3(t.DirX, 0f, -t.DirY);
             if (fwd.LengthSquared() < 1e-6f) fwd = Vector3.Forward;
             fwd = fwd.Normalized();
-            var basis = new Basis(Vector3.Up.Cross(fwd).Normalized(), Vector3.Up, fwd);
             Vector3 origin = new(t.X, 0.05f, -t.Y);
-            entry.Node.GlobalTransform = new Transform3D(basis, t.Shape == TelegraphShape.Line ? origin + fwd * (t.Length * 0.5f) : origin);
             int left = t.ImpactTick - w.Tick;
+            int lookDef = -1;
+            string look = t.Shape == TelegraphShape.Line ? AttackLook(t, w.Enemies, out lookDef) : "";
+            // A charge (F1 r2): the lane marks the charge's true hit area, the path swept by the body's hit circle (radius
+            // = body radius + half the charge width), so it is that wide and runs that far past the end of the path. Once
+            // the charge is under way it is only an indicator: it keeps just the path still ahead of the body and shrinks as
+            // the body eats it; the body's plow is the attack. No full-length bar during the charge.
+            float back = 0f, end = t.Length, wide = t.Width;
+            if (look == "ram")
+            {
+                float hitR = (lookDef >= 0 ? _content.EnemyList[lookDef].Stats.Radius : 1f) + t.Width * 0.5f;
+                wide = hitR * 2f;
+                end = t.Length + hitR;
+                if (left <= 0)
+                    foreach (EnemyState e in w.Enemies)
+                    {
+                        if (e.Id != t.EnemyId) continue;
+                        back = Math.Clamp(new Vector3(e.X - t.X, 0f, t.Y - e.Y).Dot(fwd), 0f, end - 0.05f);
+                        break;
+                    }
+            }
+            float shown = end - back;
+            var basis = new Basis(Vector3.Up.Cross(fwd).Normalized() * (wide / MathF.Max(t.Width, 1e-3f)), Vector3.Up, fwd * (shown / MathF.Max(t.Length, 1e-3f)));
+            entry.Node.GlobalTransform = new Transform3D(basis, t.Shape == TelegraphShape.Line ? origin + fwd * (back + shown * 0.5f) : origin);
+            if (t.Shape == TelegraphShape.Line) entry.Material.SetShaderParameter("t_length", shown);
             entry.Material.SetShaderParameter("progress", t.Progress(w.Tick));
             // C11 (vfx-language.md): warning = outline (the last 6 frames brighten the edge only); at impact the hit itself
             // draws hot (mode 1) for as long as the telegraph lives (beams, lunges, charges).
-            entry.Material.SetShaderParameter("mode", left <= 0 && t.Shape == TelegraphShape.Line ? 1 : 0); // a sweep sector stays a warning: the beam is the hit
+            // A sweep sector stays a warning (the beam is the hit); so does a charge's lane (F1: the passing body is the hit).
+            // An expanding ring (Lockdown purge): the band is the hit, not the disc.
+            bool ring = t.Shape == TelegraphShape.Circle && t.Ring > 0f;
+            entry.Material.SetShaderParameter("mode", left <= 0 && (t.Shape == TelegraphShape.Line && look != "ram" || ring) ? 1 : 0);
+            entry.Material.SetShaderParameter("ring_r", ring ? t.Ring : -1f);
             entry.Material.SetShaderParameter("final_beat", left > 0 && left <= 6 || t.Phase == TelegraphPhase.Locked ? 1f : 0f);
             entry.Material.SetShaderParameter("reduce_flash", A11y.FlashReduction);
             _telegraphSeen[t.Id] = (t, w.Tick);
@@ -442,7 +482,7 @@ public sealed partial class WorldView
             bool firing = t.Shape == TelegraphShape.Fan && left <= 0;
             // Sniper laser (C7): thin and faint while tracking, growing with the wind-up; full width and hot once locked.
             float p01 = t.Progress(w.Tick);
-            entry.Material.SetShaderParameter("t_width", t.Phase == TelegraphPhase.Tracking ? t.Width * (0.3f + 0.7f * p01) : t.Width);
+            entry.Material.SetShaderParameter("t_width", t.Phase == TelegraphPhase.Tracking ? wide * (0.3f + 0.7f * p01) : wide);
             entry.Material.SetShaderParameter("edge_alpha", t.Phase == TelegraphPhase.Tracking ? 0.4f + 0.6f * p01 : 1f);
             entry.Material.SetShaderParameter("ray_half", firing ? 0.035f : 0.12f);
             entry.Material.SetShaderParameter("faded", firing ? 1f : 0f);

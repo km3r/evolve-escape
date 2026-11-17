@@ -23,7 +23,7 @@ public sealed partial class BreakScreen
     private readonly record struct Item(Kind Kind, int Index, int Row, int Col, Rect2 Rect);
     private enum CraftKind { Combine, Fuse, Blocked, Hint, Feed }
     private readonly record struct CraftEntry(CraftKind Kind, int A, int B, string Text, string? Blocked);
-    private readonly record struct Line(string Text, int Size, Color Color, bool Caps = false, Icon Icon = Icon.None, Color? IconColor = null, string? Slot = null, bool Bold = false, bool Break = false);
+    private readonly record struct Line(string Text, int Size, Color Color, bool Caps = false, Icon Icon = Icon.None, Color? IconColor = null, string? Slot = null, bool Bold = false, bool Break = false, string? Tag = null);
 
     private sealed class Panel
     {
@@ -162,7 +162,9 @@ public sealed partial class BreakScreen
         _act = act;
         if (w.InBreak && !_breakSeen) { _breakSeen = true; _breakAt = _time; }
         if (!w.InBreak) _breakSeen = false;
-        bool inBreak = w.InBreak && _time - _breakAt >= OpenDelay;
+        // The prep break (before W1) has no wave-end banner to wait for: its picks open on the first frame, so a new run
+        // doesn't show the stage and then pop the menu over it (playtest 2026-11-16 F7).
+        bool inBreak = w.InBreak && (w.IsPrepBreak || _time - _breakAt >= OpenDelay);
         _layer.Visible = inBreak;
         if (inBreak && !_wasInBreak) OpenBreak(w);
         _wasInBreak = inBreak;
@@ -194,6 +196,7 @@ public sealed partial class BreakScreen
             Panel s = _p[p];
             s.E.Reset(); // the press that ended the wave must not act here
             s.Modal = Modal.None;
+            s.Chip = false; // READY from the last break must not carry over (playtest 2026-11-16 F8)
             Array.Clear(s.Focus);
             s.Section = w.CurrentOffer(p) != null ? 0 : w.IsPrepBreak ? 3 : 1; // opening focus: picks if one waits, else the shop (§5.3)
             s.Toast = "";
@@ -565,6 +568,10 @@ public sealed partial class BreakScreen
             l.CraftH = 32; l.HintY = 318; l.HintH = 30;
             l.Modal = new Rect2(8, 42, 580, 272);
             l.Fs = 22; l.NameFs = 22; l.PriceFs = 24;
+            // Bigger text sizes: the cards grow by what the tier / price rows grow, so names keep their 2 lines (§20.7.4, F5).
+            float grow = Ui.Pitch(54) - 54;
+            l.Card.Y += grow;
+            l.Pick.Y += grow;
         }
         // The Special shop's 5th card (M3 Issue 10): the row keeps its width, cards get narrower.
         int offerCount = w.ShopOffers(p).Length;
@@ -747,7 +754,7 @@ public sealed partial class BreakScreen
             Vector2 at = r.Position + new Vector2(16 + p * 120, 132);
             Ui.Draw(c, Ui.Shape(p), at, 34, Ui.PlayerColor(p));
             Ui.Draw(c, w.IsReady(p) ? Icon.Check : Icon.None, at + new Vector2(42, 2), 30, Ui.Txt);
-            if (!w.IsReady(p)) Ui.Text(c, at + new Vector2(42, -2), "…", 30, Ui.Txt2);
+            if (!w.IsReady(p)) Ui.Frame(c, new Rect2(at + new Vector2(46, 6), new Vector2(22, 22)), Ui.Txt2, 2f, 2); // not ready: a hollow box, not "…" (§19.6)
         }
         string waiting = Waiting(w);
         if (waiting.Length > 0) Ui.Text(c, r.Position + new Vector2(16, 196), waiting, 26, Ui.Txt, null, 564);
@@ -915,7 +922,9 @@ public sealed partial class BreakScreen
         if (nameMax < 70 && xpW > 0) { nameMax += xpW; xpW = 0; } // the XP bar goes before the name gets too short
         Ui.Draw(c, Ui.Shape(p), t.P(x, y + (h - fs) / 2), fs, pc);
         x += fs + 8;
-        x += Ui.TextMid(c, t.P(x, y), h, $"P{p + 1} {ch}", fs, Ui.Txt, Ui.Bold, MathF.Max(40, nameMax)) + 12;
+        // The character name drops before anything is cut (shape + "P1" stay; §20.7.4 corner panel rule).
+        string who = Ui.First(MathF.Max(40, nameMax), fs, Ui.Bold, $"P{p + 1} {ch}", $"P{p + 1}");
+        x += Ui.TextMid(c, t.P(x, y), h, who, fs, Ui.Txt, Ui.Bold, MathF.Max(40, nameMax)) + 12;
         x += Ui.TextMid(c, t.P(x, y), h, lv, 22, Ui.Txt2) + 8;
         if (xpW > 0)
         {
@@ -1017,6 +1026,7 @@ public sealed partial class BreakScreen
                 head = $"START · {(w.Content.Mutation(offer.Cards[0].Id).Kind == Evolve.Core.Content.MutationKind.Implant ? "IMPLANT" : "SERUM")} · {3 - waiting} of 2 · before wave 1";
             var lines = new List<string> { head };
             lines.AddRange(TopChanges(ch, 1));
+            if (Ui.PairLine(w.PickPairings(p, ci.Index)) is { Length: > 0 } pl) lines.Add(pl);
             Summary(t, l, lines, dim, l.N >= 3 ? ci.Rect.End.Y + 10 : ci.Rect.End.Y + l.RowH + 18);
         }
     }
@@ -1034,11 +1044,7 @@ public sealed partial class BreakScreen
             string desc = BreakSections.Describe(w.Content, card);
             string valuePart = desc.Split("  ")[0];
             float statBottom = r.End.Y - (small ? 8 : 34) - Ui.Pitch(26);
-            foreach (string line in Ui.Wrap(valuePart, l.NameFs, r.Size.X - 20, Ui.LinesIn(y, statBottom, Ui.Pitch(l.NameFs + 4), small ? 2 : 3), Ui.Bold))
-            {
-                Ui.Text(c, new Vector2(r.Position.X + 10, y), line, l.NameFs, Ui.Txt, Ui.Bold, r.Size.X - 20);
-                y += Ui.Pitch(l.NameFs + 4);
-            }
+            y += Ui.Draw(c, new Vector2(r.Position.X + 10, y), Ui.Layout(valuePart, l.NameFs, r.Size.X - 20, statBottom - y, Ui.Bold, small ? 2 : 3), Ui.Txt, r.Size.X - 20);
             string roman = card.Tier switch { 1 => "I", 2 => "II", _ => "III" };
             Ui.Text(c, new Vector2(r.Position.X + 10, y + 2), $"tier {roman} {new string('▮', card.Tier)}", 22, Ui.Txt2);
             if (!small && w.Content.Stats.Contains(card.Id))
@@ -1056,17 +1062,11 @@ public sealed partial class BreakScreen
             ItemDef item = w.Content.Item(card.Id);
             CardFrame(c, r, Icon.Item, small ? "" : "ITEM", null, focus, dim, p, Ui.Card, false);
             float iy = r.Position.Y + 38;
-            foreach (string line in Ui.Wrap(item.Display, l.NameFs, r.Size.X - 20, 2, Ui.Bold))
-            {
-                Ui.Text(c, new Vector2(r.Position.X + 10, iy), line, l.NameFs, Ui.Txt, Ui.Bold, r.Size.X - 20);
-                iy += Ui.Pitch(l.NameFs + 4);
-            }
-            if (!small)
-                foreach (string line in Ui.Wrap(item.Description, 22, r.Size.X - 20, Ui.LinesIn(iy + 4, r.End.Y - 8, Ui.Pitch(26), 4)))
-                {
-                    Ui.Text(c, new Vector2(r.Position.X + 10, iy + 4), line, 22, Ui.Txt2);
-                    iy += Ui.Pitch(26);
-                }
+            iy += Ui.Draw(c, new Vector2(r.Position.X + 10, iy), Ui.Layout(item.Display, l.NameFs, r.Size.X - 20, 2 * Ui.Pitch(l.NameFs + 4), Ui.Bold, 2), Ui.Txt, r.Size.X - 20);
+            IReadOnlyList<Pairing> imarks = w.PickPairings(p, it.Index);
+            float ibottom = imarks.Count > 0 ? r.End.Y - MarkSize(l) - 12 : r.End.Y - 8;
+            if (!small) MoreOrText(c, new Vector2(r.Position.X + 10, iy + 4), item.Description, r.Size.X - 20, ibottom - iy - 4);
+            if (imarks.Count > 0 && r.End.Y - MarkSize(l) - 8 >= iy) Ui.PairMarks(c, imarks, new Vector2(r.Position.X + 10, r.End.Y - MarkSize(l) - 8), MarkSize(l), MaxMarks(l), r.Size.X - 20);
             return;
         }
         MutationDef m = w.Content.Mutation(card.Id);
@@ -1078,29 +1078,49 @@ public sealed partial class BreakScreen
         float yy = r.Position.Y + 38;
         string ribText = w.ReplacedBy(p, card.Id) is string was ? $"⚠ replaces {w.Content.Mutation(was).Display}" : implant ? "→" : m.Exclusive != null ? "exclusive" : "";
         float mutBottom = r.End.Y - (ribText.Length > 0 ? Ui.Pitch(l.Fs) + 14 : 4);
-        foreach (string line in Ui.Wrap(m.Display, l.NameFs, r.Size.X - 20, Ui.LinesIn(yy, mutBottom - Ui.Pitch(28), Ui.Pitch(l.NameFs + 3), 2), Ui.Bold))
-        {
-            Ui.Text(c, new Vector2(r.Position.X + 10, yy), line, l.NameFs, Ui.Txt, Ui.Bold, r.Size.X - 20);
-            yy += Ui.Pitch(l.NameFs + 3);
-        }
+        yy += Ui.Draw(c, new Vector2(r.Position.X + 10, yy), Ui.Layout(m.Display, l.NameFs, r.Size.X - 20, mutBottom - Ui.Pitch(28) - yy, Ui.Bold, 2), Ui.Txt, r.Size.X - 20);
         StrainDef? strain = w.Content.StrainForTag(m.Strain);
         string? old = w.ReplacedBy(p, card.Id);
         int now = strain != null ? w.StrainCount(p, m.Strain) : 0;
         int next = now + 1 - (old != null && w.Content.Mutation(old).Strain == m.Strain ? 1 : 0);
         bool completes = strain != null && strain.Sets.Any(s => now < s.Count && next >= s.Count);
-        string strainLine = strain != null ? $"{strain.Display} {now}→{next}{(completes ? " ★" : "")}" : "";
-        Ui.Text(c, new Vector2(r.Position.X + 10, yy + 2), strainLine, 22, completes ? Ui.Txt : Ui.Txt2, completes ? Ui.Bold : null, r.Size.X - 20);
-        yy += Ui.Pitch(28);
-        if (!small && mutBottom - yy >= Ui.Pitch(25))
+        // ui-ux §21.2: the strain chip, then "Cryo 1→2" (the name drops on narrow cards), bar pips toward the next set, ★ when one completes.
+        IReadOnlyList<Pairing> mmarks = w.PickPairings(p, it.Index);
+        if (strain != null)
         {
-            foreach (string line in Ui.Wrap(m.Description, 22, r.Size.X - 20, Ui.LinesIn(yy, mutBottom, Ui.Pitch(25), 3)))
-            {
-                Ui.Text(c, new Vector2(r.Position.X + 10, yy), line, 22, Ui.Txt2);
-                yy += Ui.Pitch(25);
-            }
+            float sx = r.Position.X + 10, chipH = 22;
+            sx += Ui.TagMark(c, strain.Tag, new Vector2(sx, yy + 2), chipH) + 6;
+            string words = (small ? "" : strain.Display + " ") + $"{now}→{next}";
+            if (Ui.Width(words, 22, completes ? Ui.Bold : Ui.Body) > r.End.X - sx - 40) words = $"{now}→{next}";
+            sx += Ui.Text(c, new Vector2(sx, yy + 2), words, 22, completes ? Ui.Txt : Ui.Txt2, completes ? Ui.Bold : null, r.End.X - sx - 8) + 6;
+            if (mmarks.FirstOrDefault(x => x.Kind == PairingKind.Strain) is { Of: > 0 } sp && r.End.X - sx >= sp.Of * 9 + 4)
+                sx += Ui.Pips(c, new Vector2(sx, yy + 2), chipH, sp.Count, sp.Of, Ui.StrainColor(strain.Tag)) + 6;
+            if (completes && r.End.X - sx >= 24) Ui.Draw(c, Icon.Star, new Vector2(sx, yy + 2), 22, Ui.StrainColor(strain.Tag));
         }
+        yy += Ui.Pitch(28);
+        // The other marks (fits N of your weapons, reactions from a fill): above the ribbon, or in it at 3P/4P.
+        List<Pairing> rest = mmarks.Where(x => x.Kind is not (PairingKind.Strain or PairingKind.SetBonus)).ToList();
+        if (rest.Count > 0 && !small)
+        {
+            float my = mutBottom - MarkSize(l) - 4;
+            if (my >= yy) { Ui.PairMarks(c, rest, new Vector2(r.Position.X + 10, my), MarkSize(l), MaxMarks(l), r.Size.X - 20); mutBottom = my - 2; }
+        }
+        if (!small && mutBottom - yy >= Ui.MinPx) MoreOrText(c, new Vector2(r.Position.X + 10, yy), m.Description, r.Size.X - 20, mutBottom - yy);
         string rib = old != null ? $"⚠ replaces {w.Content.Mutation(old).Display}" : implant ? $"→ empty {Ui.SlotWord(m.Slot).ToLowerInvariant()}" : m.Exclusive != null ? "exclusive" : "";
-        if (rib.Length > 0) Ribbon(c, r, rib, l.Fs, old != null);
+        if (small && old == null && rest.Count > 0) MarkRibbon(c, r, rest);
+        else if (rib.Length > 0) Ribbon(c, r, rib, l.Fs, old != null);
+    }
+
+    /// <summary>
+    /// A card's description in the room left (wrapping, then down to 18 px); if it still doesn't fit, a pointer to the
+    /// Details modal instead of a cut-off line (§20.7.4 rule 2, playtest 2026-11-16 F5).
+    /// </summary>
+    private static void MoreOrText(CanvasItem c, Vector2 pos, string text, float w, float h)
+    {
+        if (h < Ui.MinPx || text.Length == 0) return;
+        Ui.Block b = Ui.Layout(text, 22, w, h);
+        if (b.Fits) Ui.Draw(c, pos, b, Ui.Txt2, w);
+        else Ui.Text(c, pos, "more → Details", 20, Ui.Txt2, null, w);
     }
 
     private void DrawShop(Xf t, World w, int p, Lay l, List<Item> items, Item? cur, bool dim)
@@ -1143,6 +1163,7 @@ public sealed partial class BreakScreen
             lines.Add($"{it.Display}: {it.Description}");
             List<string> ch = TopChanges(w.PreviewStats(p, it.Modifiers), 1);
             if (ch.Count > 0) lines.Add(ch[0]);
+            if (Ui.PairLine(w.ShopPairings(p, index)) is { Length: > 0 } ip) lines.Add(ip);
             return lines;
         }
         WeaponDef wd = w.Content.Weapon(o.Id);
@@ -1155,6 +1176,8 @@ public sealed partial class BreakScreen
         else if (pv.Partners.FirstOrDefault(x => x.OwnedIndex >= 0) is { Recipe: not null } fp)
             lines.Add($"⛓ + your {w.Content.Weapon(fp.PartnerId).Display} → {w.Content.Weapon(fp.Recipe.Result).Display}");
         else if (pv.BestSameMode.Length > 0) lines.Add($"vs your {pv.BestSameMode} ≈ {pv.BestSameModeDps:0} DPS");
+        // ui-ux §21.4: the marks in words (fusion and twin already have their own line above).
+        if (Ui.PairLine(w.ShopPairings(p, index).Where(x => x.Kind is not (PairingKind.Fuse or PairingKind.Twin or PairingKind.Feed))) is { Length: > 0 } pl) lines.Add(pl);
         return lines;
     }
 
@@ -1167,6 +1190,9 @@ public sealed partial class BreakScreen
         bool ribStrong = true;
         string? elem = null;
         bool disabled = false;
+        IReadOnlyList<Pairing> marks = w.ShopPairings(p, index); // ui-ux §21.4
+        float contentBottom = r.Position.Y + 36;
+        bool stateRib = false;
         if (o.Kind == ShopOfferKind.Item)
         {
             ItemDef it = w.Content.Item(o.Id);
@@ -1174,7 +1200,8 @@ public sealed partial class BreakScreen
             rib = !afford ? Need(r, o.Price - w.Currency(p)) : it.Unique ? "unique" : "permanent";
             ribStrong = !afford;
             disabled = !afford;
-            Name(c, r, it.Display, l, null);
+            contentBottom = Name(c, r, it.Display, l, null);
+            stateRib = !afford;
         }
         else
         {
@@ -1186,8 +1213,10 @@ public sealed partial class BreakScreen
             disabled = !afford || (full && twin < 0) || pv.CannotHold != null;
             CardFrame(c, r, Ui.ModeIcon(wd.Tags), Ui.ModeWord(wd.Tags), elem, focus, dim, p, Ui.Card, disabled, aimed: wd.Tags.Contains(EngineTags.ModeAimed));
             float ny = Name(c, r, wd.Display, l, o.Tier);
-            if (!small && ny + Ui.Pitch(24) <= r.End.Y - Ui.Pitch(64)) // C3: melee or ranged, and the family in plain words (when it has the room)
-                Ui.Text(c, new Vector2(r.Position.X + 10, ny + 2), $"{Ui.Reach(w.Content, wd.Tags)} · {Ui.FamilyWord(w.Content, wd.Tags)}", 20, Ui.Txt2, Ui.Bold, r.Size.X - 20);
+            contentBottom = ny;
+            float famRoom = marks.Count > 0 && !small ? MarkRowY(r, l) : r.End.Y - Ui.Pitch(64);
+            if (!small && ny + Ui.Pitch(24) <= famRoom && ReachLine(c, w, wd, new Vector2(r.Position.X + 10, ny + 2), r.Size.X - 20)) // C3
+                contentBottom = ny + Ui.Pitch(24);
             rib = full && twin < 0 ? "⊘ FULL"
                 : !afford ? Need(r, o.Price - w.Currency(p))
                 : twin >= 0 ? (small ? "→ T" + (o.Tier + 1) : $"→ combines to T{o.Tier + 1}")
@@ -1195,8 +1224,9 @@ public sealed partial class BreakScreen
                 : w.FeedTargetFor(p, w.Content.WeaponIndex(o.Id)) is int fe && fe >= 0 ? $"▲ FEEDS E{w.WeaponAt(p, fe).Tier}"
                 : pv.TwinIndex >= 0 ? "twin ×2"
                 : pv.Partners.Any(x => x.OwnedIndex >= 0) ? "⛓ FUSES"
-                : pv.Links.Count(x => x.Applies) is int k && k > 0 ? $"★{k}" : "";
+                : ""; // §21.2: the old "★n" (n of your mutations/items apply) is now the ○–○ / boosted-by marks
             ribStrong = rib.Length > 0;
+            stateRib = (full && twin < 0) || !afford;
         }
         // Price (struck when short), bottom right above the ribbon.
         string price = o.Price.ToString(CultureInfo.InvariantCulture);
@@ -1207,22 +1237,70 @@ public sealed partial class BreakScreen
         Ui.Draw(c, Icon.Coin, pp + new Vector2(-22, l.PriceFs * 0.25f), 18, afford ? Ui.Txt : Ui.Txt2);
         if (!afford) c.DrawLine(pp + new Vector2(-2, l.PriceFs * 0.6f), pp + new Vector2(pw + 2, l.PriceFs * 0.6f), Ui.Txt2, 2);
         if (o.Locked) Ui.Draw(c, Icon.Lock, new Vector2(r.End.X - (elem != null ? 50 : 28), r.Position.Y + 8), 18, Ui.Txt);
-        if (rib.Length > 0) Ribbon(c, r, rib, small ? 20 : l.Fs, ribStrong);
+        if (small && !stateRib && marks.Count > 0) MarkRibbon(c, r, marks); // 3P/4P: the ribbon is the mark row (its action icon first)
+        else if (small && marks.Count > 0)
+        {
+            // 3P/4P with a state to say (need N, full): the state stays (short form "⊘ 20", as on narrow cards), the strongest mark after it.
+            if (!afford && rib.StartsWith("⊘ need ", StringComparison.Ordinal)) rib = "⊘ " + rib[7..];
+            Ribbon(c, r, rib, 20, ribStrong);
+            Pairing top = Ui.Ranked(marks).First();
+            float tw = Ui.Width(rib, 20, ribStrong ? Ui.Bold : Ui.Body), mw = Ui.PairMarkWidth(top, 22);
+            if (r.Position.X + 10 + tw + 8 + mw <= r.End.X - 10)
+                Ui.PairMark(c, top, new Vector2(r.End.X - 10 - mw, r.End.Y - Ui.Pitch(20) - 14 + 3), 22);
+        }
+        else
+        {
+            if (!small && marks.Count > 0 && MarkRowY(r, l) >= contentBottom) Ui.PairMarks(c, marks, new Vector2(r.Position.X + 10, MarkRowY(r, l)), MarkSize(l), MaxMarks(l), r.Size.X - 20);
+            if (rib.Length > 0) Ribbon(c, r, rib, small ? 20 : l.Fs, ribStrong);
+        }
         if (dim || disabled) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, dim ? 0.55f : 0.35f), null, 0, 8);
+    }
+
+    /// <summary>
+    /// The reach + family line (C3; ui-ux §19.2(b), F5 2026-11-16): the first that fits on one line at the live text size,
+    /// never cut with "…": "RANGED · Bio", "RANGED" + the family tag glyph, "RANGED" alone, or nothing. True if drawn.
+    /// </summary>
+    private static bool ReachLine(CanvasItem c, World w, WeaponDef wd, Vector2 pos, float room)
+    {
+        string reach = Ui.Reach(w.Content, wd.Tags), words = $"{reach} · {Ui.FamilyWord(w.Content, wd.Tags)}";
+        if (Ui.Width(words, 20, Ui.Bold) <= room)
+        {
+            Ui.Text(c, pos, words, 20, Ui.Txt2, Ui.Bold, room);
+            return true;
+        }
+        float rw = Ui.Width(reach, 20, Ui.Bold);
+        if (rw > room) return false;
+        Ui.Text(c, pos, reach, 20, Ui.Txt2, Ui.Bold, room);
+        string? fam = wd.Tags.FirstOrDefault(x => x.StartsWith("family:", StringComparison.Ordinal));
+        if (fam != null && rw + 6 + Ui.TagMarkWidth(fam, 22) <= room)
+            Ui.TagMark(c, fam, pos + new Vector2(rw + 6, (Ui.LineH(20) - 22) / 2), 22, Ui.Txt2);
+        return true;
+    }
+
+    /// <summary>ui-ux §21.4: marks are 26 px at 1P, 22 px at 2P–4P; 5 then "+n" at 1P, 3 at 2P–4P.</summary>
+    private static float MarkSize(Lay l) => l.N <= 1 ? 26 : 22;
+
+    private static int MaxMarks(Lay l) => l.N <= 1 ? 5 : 3;
+
+    /// <summary>The mark row's top: directly above the tier / price row.</summary>
+    private static float MarkRowY(Rect2 r, Lay l) => r.End.Y - Ui.Pitch(l.N >= 3 ? 54 : 64) - MarkSize(l) - 6;
+
+    /// <summary>3P/4P: the ribbon line with the card's marks in place of words.</summary>
+    private static void MarkRibbon(CanvasItem c, Rect2 r, IReadOnlyList<Pairing> marks)
+    {
+        float y = r.End.Y - Ui.Pitch(20) - 14;
+        c.DrawLine(new Vector2(r.Position.X + 8, y), new Vector2(r.End.X - 8, y), new Color("#343c49"), 1);
+        Ui.PairMarks(c, marks, new Vector2(r.Position.X + 10, y + 3), 22, 3, r.Size.X - 20);
     }
 
     private static float Name(CanvasItem c, Rect2 r, string name, Lay l, int? tier)
     {
         float y = r.Position.Y + 36, room = r.Size.X - 20;
-        // Narrow cards (the Special shop's 5): step the size down until the longest word fits, never below 18 px.
-        int fs = l.NameFs;
-        while (fs > 18 && name.Split(' ').Any(word => Ui.Width(word, fs, Ui.Bold) > room)) fs -= 2;
-        float rowTop = r.End.Y - Ui.Pitch(l.N >= 3 ? 54 : 64); // the tier / price row: names stop above it (§20.7.4)
-        foreach (string line in Ui.Wrap(name, fs, room, Ui.LinesIn(y, rowTop, Ui.Pitch(fs + 2), 2), Ui.Bold))
-        {
-            Ui.Text(c, new Vector2(r.Position.X + 10, y), line, fs, Ui.Txt, Ui.Bold, room);
-            y += Ui.Pitch(fs + 2);
-        }
+        // Two lines above the tier / price row, stepping down to 18 px (narrow cards, big text); then the short name (§20.7.4, F5).
+        float rowTop = r.End.Y - Ui.Pitch(l.N >= 3 ? 54 : 64);
+        Ui.Block b = Ui.Layout(name, l.NameFs, room, rowTop - y, Ui.Bold, 2);
+        if (!b.Fits) b = Ui.Layout(Ui.ShortName(name), l.NameFs, room, rowTop - y, Ui.Bold, 2);
+        y += Ui.Draw(c, new Vector2(r.Position.X + 10, y), b, Ui.Txt, room);
         if (tier is int t) Ui.Text(c, new Vector2(r.Position.X + 10, rowTop), $"T{t}", l.Fs, Ui.Txt2);
         return y;
     }
@@ -1312,10 +1390,29 @@ public sealed partial class BreakScreen
         Ui.Draw(c, Ui.ModeIcon(tags), r.Position + new Vector2(8, 7), 20, Ui.Txt);
         string? elem = tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
         bool filled = elem != null && !wd.Tags.Contains(elem);
-        float nameW = r.Size.X - 42 - (elem != null ? 26 : 0);
-        Ui.Text(c, r.Position + new Vector2(32, 5), ShortName(wd.Display), 22, Ui.Txt, Ui.Bold, nameW);
-        if (elem != null) Ui.Element(c, elem, new Vector2(r.End.X - 28, r.Position.Y + 6), 20, filled);
-        Ui.Text(c, r.Position + new Vector2(10, r.Size.Y > 60 ? 36 : 32), evolved ? (ws.Tier >= w.EvolvedMaxLevel ? $"E{ws.Tier} · max" : $"E{ws.Tier} · {ws.EvolvedPoints}/{w.NextLevelPoints(ws.Tier + 1)}") : $"T{ws.Tier}", 20, Ui.Txt2);
+        // Row 1: mode + name; row 2: tier, then the element. A name too long for row 1 wraps into row 2 beside the
+        // tier, which moves right (F5: tiles cut "Tesla Coil" to "Tesla…").
+        string tier = evolved ? (ws.Tier >= w.EvolvedMaxLevel ? $"E{ws.Tier} · max" : $"E{ws.Tier} · {ws.EvolvedPoints}/{w.NextLevelPoints(ws.Tier + 1)}") : $"T{ws.Tier}";
+        float row2 = r.Size.Y > 60 ? 36 : 32, nameW = r.Size.X - 40, tierW = Ui.Width(tier, 20) + (elem != null ? 26 : 0);
+        string name = ShortName(wd.Display);
+        Ui.Block one = Ui.Layout(name, 22, nameW, Ui.LineH(22), Ui.Bold, 1);
+        if (one.Fits)
+        {
+            Ui.Draw(c, r.Position + new Vector2(32, 5), one, Ui.Txt, nameW);
+            float tw = Ui.Text(c, r.Position + new Vector2(10, row2), tier, 20, Ui.Txt2);
+            if (elem != null) Ui.Element(c, elem, new Vector2(r.Position.X + 16 + tw, r.Position.Y + row2 + 1), 20, filled);
+            if (l.N <= 2 && r.Size.Y > 60 && tags.FirstOrDefault(x => x.StartsWith("family:", StringComparison.Ordinal)) is string fam) // ui-ux §21.5
+                Ui.TagMark(c, fam, new Vector2(r.End.X - Ui.TagMarkWidth(fam, 22) - 8, r.End.Y - 30), 22, Ui.Txt2);
+        }
+        else
+        {
+            float restW = r.Size.X - 32 - 10 - tierW - 6;
+            Ui.Block two = Ui.Layout(name, 22, nameW, 2 * Ui.LineH(20), Ui.Bold, 2, restW);
+            Ui.Draw(c, r.Position + new Vector2(32, 5), two with { Pitch = row2 - 3 }, Ui.Txt, nameW, restW: restW); // line 2 on the tier row
+            float tx = r.End.X - 10 - tierW;
+            float tw = Ui.Text(c, new Vector2(tx, r.Position.Y + row2), tier, 20, Ui.Txt2);
+            if (elem != null) Ui.Element(c, elem, new Vector2(tx + tw + 6, r.Position.Y + row2 + 1), 20, filled);
+        }
         if (focus)
         {
             Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
@@ -1511,12 +1608,23 @@ public sealed partial class BreakScreen
             y += 34;
         }
         y += 4;
-        foreach (string line in StrainLines(w, p))
-            foreach (string part in Ui.Wrap(line, 22, 352, 2, line.Contains('★') ? Ui.Bold : Ui.Body))
-            {
-                Ui.Text(c, new Vector2(x, y), part, 22, line.Contains('★') ? Ui.Txt : Ui.Txt2, line.Contains('★') ? Ui.Bold : null, 352);
-                y += 27;
-            }
+        // The strains end where KEY STATS (header, 6 rows) and the sheet button still fit; next-set text drops first.
+        float strainLimit = r.End.Y - 52 - 34 - 6 * 27f;
+        List<StrainRow> rows = StrainRows(w, p);
+        float rowStep = MathF.Max(27, Ui.Pitch(26));
+        Ui.Block? NextText(StrainRow sr) => sr.Next == null ? null : Ui.Layout($"{sr.Next.Count}: {sr.Next.Description.TrimEnd('.')}", 20, 322, 3 * Ui.LineH(20) + 2, null, 3);
+        bool withText = y + rows.Sum(sr => rowStep + (NextText(sr) is { } b ? b.Lines.Count * b.Pitch : 0)) <= strainLimit
+            && rows.All(sr => NextText(sr) is not { Fits: false });
+        foreach (StrainRow sr in rows)
+        {
+            if (y + rowStep > strainLimit) break;
+            // ui-ux §21.5: chip + count + bar pips toward the next set + the next set's text.
+            float sx = x + Ui.TagMark(c, sr.Strain.Tag, new Vector2(x, y + 1), 22) + 6;
+            sx += Ui.Text(c, new Vector2(sx, y), $"{sr.Strain.Display} {sr.Count}{new string('★', sr.Sets)}", 22, sr.Sets > 0 ? Ui.Txt : Ui.Txt2, sr.Sets > 0 ? Ui.Bold : null, 200) + 8;
+            if (sr.Next != null) Ui.Pips(c, new Vector2(sx, y + 1), 22, sr.Count, sr.Next.Count, Ui.StrainColor(sr.Strain.Tag));
+            y += rowStep;
+            if (withText && NextText(sr) is { } nb) y += Ui.Draw(c, new Vector2(x + 30, y), nb, Ui.Txt2, 322);
+        }
         y += 6;
         Ui.Text(c, new Vector2(x, y), "KEY STATS", 20, Ui.Txt2, Ui.Bold);
         y += 28;
@@ -1562,18 +1670,23 @@ public sealed partial class BreakScreen
         return null;
     }
 
-    private static List<string> StrainLines(World w, int p)
+    private readonly record struct StrainRow(StrainDef Strain, int Count, int Sets, SetBonusDef? Next)
     {
-        var lines = new List<string>();
+        public string Words => $"{Strain.Display} {Count}{new string('★', Sets)}{(Next != null ? $" → {Next.Count}: {Next.Description.TrimEnd('.')}" : "")}";
+    }
+
+    /// <summary>The player's strains (count, active sets, the next set), in registry order.</summary>
+    private static List<StrainRow> StrainRows(World w, int p)
+    {
+        var rows = new List<StrainRow>();
         foreach (StrainDef s in w.Content.StrainList)
         {
             int n = w.StrainCount(p, s.Tag);
             if (n == 0) continue;
             int sets = w.ActiveSetBonuses(p).Count(k => k.StartsWith(s.Id + "#", StringComparison.Ordinal));
-            SetBonusDef? next = s.Sets.FirstOrDefault(x => x.Count > n);
-            lines.Add($"{s.Display} {n}{new string('★', sets)}{(next != null ? $" → {next.Count}: {next.Description.TrimEnd('.')}" : "")}");
+            rows.Add(new StrainRow(s, n, sets, s.Sets.OrderBy(x => x.Count).FirstOrDefault(x => x.Count > n)));
         }
-        return lines;
+        return rows;
     }
 
     private void BuildStrip(Xf t, World w, int p, Lay l)
@@ -1594,8 +1707,18 @@ public sealed partial class BreakScreen
             x += Ui.Text(c, t.P(x, y + 3), name.Length > 12 ? name.Split(' ')[0] : name, 22, Ui.Txt) + 14;
         }
         if (x == l.Pad) Ui.Text(c, t.P(x, y + 3), "No implants yet", 22, Ui.Off);
-        List<string> strains = StrainLines(w, p).Select(s => s.Split(" → ")[0]).ToList();
-        Ui.Text(c, t.P(l.Pad, y + 36), strains.Count > 0 ? "Strains  " + string.Join(" · ", strains) : "No strains yet", 22, strains.Count > 0 ? Ui.Txt : Ui.Off, null, l.Panel.Size.X - 2 * l.Pad);
+        List<StrainRow> strains = StrainRows(w, p);
+        if (strains.Count == 0) Ui.Text(c, t.P(l.Pad, y + 36), "No strains yet", 22, Ui.Off, null, l.Panel.Size.X - 2 * l.Pad);
+        float sx = l.Pad;
+        foreach (StrainRow sr in strains)
+        {
+            // ui-ux §21.5: chip + count (+ ★ per active set).
+            string n = $"{sr.Count}{new string('★', sr.Sets)}";
+            float need = Ui.TagMarkWidth(sr.Strain.Tag, 22) + 6 + Ui.Width(n, 22, Ui.Bold) + 14;
+            if (sx + need > l.Panel.Size.X - l.Pad) break;
+            sx += Ui.TagMark(c, sr.Strain.Tag, t.P(sx, y + 37), 22) + 6;
+            sx += Ui.Text(c, t.P(sx, y + 36), n, 22, Ui.Txt, Ui.Bold) + 14;
+        }
     }
 
     // ---------------------------------------------------------------- hints
@@ -1685,7 +1808,7 @@ public sealed partial class BreakScreen
             if (ln.Break && pages[^1].Count > 0) { pages.Add([]); yy = top; continue; }
             if (ln.Break) continue;
             int size = ln.Caps ? 20 : ln.Size;
-            float indent = ln.Icon != Icon.None || ln.Slot != null ? 30 : 0;
+            float indent = ln.Tag != null ? Ui.TagMarkWidth(ln.Tag, 20) + 8 : ln.Icon != Icon.None || ln.Slot != null ? 30 : 0;
             foreach (string part in Ui.Wrap(ln.Text, size, r.Size.X - 32 - indent, 8, ln.Bold || ln.Caps ? Ui.Bold : Ui.Body))
             {
                 float h = size + (ln.Caps ? 14 : 8);
@@ -1726,7 +1849,8 @@ public sealed partial class BreakScreen
             if (ln.Caps) { yy += 6; Ui.Text(c, new Vector2(lx, yy), text, 20, new Color("#A0A8B4"), Ui.Bold); yy += size + 8; continue; }
             if (ln.Icon != Icon.None) Ui.Draw(c, ln.Icon, new Vector2(lx, yy + (size - 20) / 2f + 2), 20, ln.IconColor ?? ln.Color);
             if (ln.Slot != null) Ui.BodySlot(c, new Vector2(lx + (ln.Icon != Icon.None ? 0 : 0), yy), size + 2, ln.Slot);
-            float indent = ln.Icon != Icon.None || ln.Slot != null ? 30 : 0;
+            if (ln.Tag != null) Ui.TagMark(c, ln.Tag, new Vector2(lx, yy + (size - 20) / 2f + 2), 20, ln.IconColor);
+            float indent = ln.Tag != null ? Ui.TagMarkWidth(ln.Tag, 20) + 8 : ln.Icon != Icon.None || ln.Slot != null ? 30 : 0;
             Ui.Text(c, new Vector2(lx + indent, yy), text, size, ln.Color, ln.Bold ? Ui.Bold : null, r.Size.X - 32 - indent);
             yy += size + 8;
         }
@@ -1985,9 +2109,9 @@ public sealed partial class BreakScreen
                 : new("— empty", fs, Ui.Off, Slot: slot));
         }
         lines.Add(new("STRAINS", fs, t2, Caps: true));
-        List<string> strains = StrainLines(w, p);
+        List<StrainRow> strains = StrainRows(w, p);
         if (strains.Count == 0) lines.Add(new("None yet", fs, Ui.Off));
-        foreach (string st in strains) lines.Add(new(st, fs, st.Contains('★') ? tx : t2));
+        foreach (StrainRow st in strains) lines.Add(new(st.Words, fs, st.Sets > 0 ? tx : t2, Tag: st.Strain.Tag));
         IReadOnlyList<string> items = w.Items(p);
         if (items.Count > 0)
         {

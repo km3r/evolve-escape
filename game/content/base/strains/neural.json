@@ -2,6 +2,8 @@
   "id": "strain/neural",
   "display": "Neural",
   "tag": "strain:neural",
+  "color": "#C49BFF",
+  "glyph": "neuron",
   "sets": [
     {
       "count": 2,

@@ -83,8 +83,9 @@ public interface IObjectiveWorld
     bool InBreather(int enemyId);
     /// <summary>Close (true) or open an enemy's shell: closed, it takes no damage, statuses or hits and isn't targeted.</summary>
     void SetShelled(int enemyId, bool closed);
-    /// <summary>The closed doors from now on (bodies only; shots pass). Bodies inside a rising door are pushed out.</summary>
-    void SetDoors(System.Collections.Generic.IReadOnlyList<ObjectiveArea> closed, System.Collections.Generic.IReadOnlyList<ObjectiveArea> warning);
+    /// <summary>The closed doors from now on (bodies only; shots pass). Bodies inside a rising door are pushed out; a player
+    /// pushed out takes <paramref name="pushDamage"/> (a light hit; i-frames dodge it, the push still happens).</summary>
+    void SetDoors(System.Collections.Generic.IReadOnlyList<ObjectiveArea> closed, System.Collections.Generic.IReadOnlyList<ObjectiveArea> warning, float pushDamage = 0f);
     /// <summary>Spawn a plain objective target (not marked, e.g. a lit terminal). Returns its enemy ID.</summary>
     int SpawnUnmarked(string enemyId, float x, float y, float hp);
     /// <summary>Remove an objective target without effect (a terminal going dark).</summary>
@@ -356,6 +357,28 @@ public sealed record EscapeParams
     public float[] PadRadius { get; init; } = [2f, 2.5f, 3f, 3.5f];
     /// <summary>The alive cap scales by the open (unsealed) share of the arena, never below this (m3-wave-types.md: 40%).</summary>
     public float OpenAreaFloor { get; init; } = 0.4f;
+    /// <summary>Bulkhead breakout (wave-types-pass.md §2.1, Q-125 B): full-depth doors across the gas axis, in order toward
+    /// the pad. Each opens when its release panels are broken, or by force when the gas seals up to it. With bulkheads the
+    /// lift opens when the last one opens (not on a timer). Empty = the timed pad (<see cref="PadOpensAfterStep"/>).</summary>
+    public EscapeBulkhead[] Bulkheads { get; init; } = [];
+    /// <summary>Release panels per bulkhead by run player count (1 value or 4): the first N of a bulkhead's sockets.</summary>
+    public int[] Panels { get; init; } = [1, 1, 2, 2];
+    public string PanelEnemy { get; init; } = "enemy/terminal";
+    /// <summary>A bulkhead's total panel HP × this by player count, split evenly over its panels (Q-097 pattern).</summary>
+    public float[] PanelHpMultiplier { get; init; } = [1f, 1.6f, 2.1f, 2.6f];
+    /// <summary>Door depth along the gas axis (units).</summary>
+    public float DoorThickness { get; init; } = 0.6f;
+    /// <summary>A closed bulkhead is forced open once the sealed gas reaches within this of it.</summary>
+    public float ForceOpenMargin { get; init; } = 1.5f;
+}
+
+/// <summary>One Escape bulkhead: its line on the gas axis, its panels' total HP at 1P and its panel sockets [x, y] on the
+/// team's side (the first is the solo one).</summary>
+public sealed record EscapeBulkhead
+{
+    public required float X { get; init; }
+    public required float Hp { get; init; }
+    public required float[][] Panels { get; init; }
 }
 
 /// <summary>
@@ -376,6 +399,22 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
         if (p.PadOpensAfterStep < 0 || p.PadOpensAfterStep > p.Steps) v.Error("padOpensAfterStep", "must be 0..steps");
         if (p.GasMaxHpPerSecond is <= 0f or > 1f) v.Error("gasMaxHpPerSecond", "must be above 0, at most 1");
         if (p.PadRadius.Length is not (1 or 4)) v.Error("padRadius", "1 value or 4");
+        if (p.Bulkheads.Length == 0) return;
+        if (p.Panels.Length is not (1 or 4) || Array.Exists(p.Panels, n => n < 1)) v.Error("panels", "1 value or 4, each >= 1");
+        if (p.PanelHpMultiplier.Length != 4) v.Error("panelHpMultiplier", "needs 4 values (1-4 players)");
+        if (!v.HasEnemy(p.PanelEnemy)) v.Error("panelEnemy", $"unknown enemy '{p.PanelEnemy}'");
+        if (!(p.DoorThickness > 0f) || p.ForceOpenMargin < 0f) v.Error("doorThickness", "doorThickness > 0, forceOpenMargin >= 0");
+        int most = 0;
+        foreach (int n in p.Panels) most = Math.Max(most, n);
+        float dir = p.Pad.Length == 2 && p.Pad[0] < 0f ? -1f : 1f, last = float.NegativeInfinity;
+        foreach (EscapeBulkhead b in p.Bulkheads)
+        {
+            if (!(b.Hp > 0f)) v.Error("bulkheads", "hp must be > 0");
+            if (b.Panels.Length < most || Array.Exists(b.Panels, so => so.Length != 2)) v.Error("bulkheads", $"each needs >= {most} panel sockets [x, y]");
+            if (dir * b.X <= last) v.Error("bulkheads", "in order toward the pad");
+            last = dir * b.X;
+            if (p.Pad.Length == 2 && dir * b.X >= dir * p.Pad[0]) v.Error("bulkheads", "every bulkhead sits before the pad");
+        }
     }
 
     private static float Radius(EscapeParams p, int players) => p.PadRadius.Length == 1 ? p.PadRadius[0] : p.PadRadius[Math.Clamp(players, 1, 4) - 1];
@@ -403,8 +442,14 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
         int warnFrom = Math.Max(s.Counter * stepTicks, (s.Counter + 1) * stepTicks - w.Scaling.Warning(p.WarningTicks));
         if (s.Counter < p.Steps && w.ElapsedTicks >= warnFrom) warn.Add(Sealed(p, w, s.Counter + 1, r));
         w.SetGas(gas, warn, p.GasMaxHpPerSecond);
-        bool open = s.Counter >= p.PadOpensAfterStep;
-        w.ShowZone(p.Pad[0], p.Pad[1], r, open ? 1f : 0f, goal: true);
+        bool bulkheads = p.Bulkheads.Length > 0;
+        float dir = p.Pad[0] >= 0f ? 1f : -1f;
+        // The sealed front's inner edge (the far edge before the first step).
+        float gasFront = gas.Count > 0 ? (dir > 0f ? gas[0].MaxX : gas[0].MinX) : -dir * w.ArenaHalf.HalfWidth;
+        float doorLine = bulkheads ? Breakout(p, ref s, w, gasFront) : float.NaN;
+        bool open = bulkheads ? float.IsNaN(doorLine) : s.Counter >= p.PadOpensAfterStep;
+        // Timed pad: shown from the start. Bulkheads: no ring until the lift opens (a ring that does nothing reads as the goal).
+        if (open || !bulkheads) w.ShowZone(p.Pad[0], p.Pad[1], r, open ? 1f : 0f, goal: true);
         int remaining = 0;
         for (int slot = 0; slot < SimConstants.MaxPlayers; slot++)
         {
@@ -421,7 +466,13 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
         ObjectiveArea front = gas.Count > 0 ? gas[0] : Sealed(p, w, 0, r);
         float fx = p.Pad[0] >= 0f ? front.MaxX - 1f : front.MinX + 1f;
         (float _, float hd) = w.ArenaHalf;
-        w.SetSpawns([(fx, -hd * 0.6f), (fx, 0f), (fx, hd * 0.6f)], 1f);
+        var spawns = new System.Collections.Generic.List<(float X, float Y)> { (fx, -hd * 0.6f), (fx, 0f), (fx, hd * 0.6f) };
+        // Bulkheads: the wall vents in the open stretch ahead (past the gas, before the first closed door) join in, so an
+        // opened door can let pursuers in from the front too.
+        if (bulkheads)
+            foreach (float[] pt in w.SpawnPoints)
+                if (dir * pt[0] > dir * gasFront && (float.IsNaN(doorLine) || dir * pt[0] < dir * doorLine)) spawns.Add((pt[0], pt[1]));
+        w.SetSpawns(spawns, 1f);
         // Fewer chasers as the arena closes (the open share of its width), never below the floor.
         (float hw2, float _) = w.ArenaHalf;
         float sealedW = gas.Count > 0 ? gas[0].MaxX - gas[0].MinX : 0f;
@@ -429,10 +480,55 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
         w.LimitAlive(Math.Max(1, (int)(w.AliveCap * MathF.Max(p.OpenAreaFloor, openShare))));
     }
 
+    /// <summary>
+    /// Bulkheads (wave-types-pass.md §2.1): light the next closed bulkhead's panels; open it when they're all broken or when
+    /// the gas front reaches it (its panels go dark); keep the rest closed. Meters[i] = 1 once bulkhead i is open; NextTick =
+    /// bulkheads whose panels have spawned. Returns the first closed bulkhead's line, or NaN when all are open.
+    /// </summary>
+    private static float Breakout(EscapeParams p, ref ObjectiveState s, IObjectiveWorld w, float gasFront)
+    {
+        int k = p.Bulkheads.Length, n = HuntObjective.Count(p.Panels, w.PlayerCount);
+        s.Meters ??= new float[k];
+        float dir = p.Pad[0] >= 0f ? 1f : -1f;
+        int opened = 0;
+        while (opened < k && s.Meters[opened] >= 1f) opened++;
+        while (opened < k)
+        {
+            EscapeBulkhead b = p.Bulkheads[opened];
+            if (s.NextTick <= opened)
+            {
+                float hpEach = b.Hp * p.Panels[0] * p.PanelHpMultiplier[Math.Clamp(w.PlayerCount, 1, 4) - 1] / n;
+                for (int j = 0; j < n; j++) w.SpawnObjective(p.PanelEnemy, b.Panels[j][0], b.Panels[j][1], hpEach);
+                s.NextTick = opened + 1;
+            }
+            bool broken = true;
+            for (int j = 0; j < n; j++) broken &= !w.IsUp(w.MarkedId(opened * n + j));
+            bool forced = dir * gasFront >= dir * b.X - p.ForceOpenMargin;
+            if (!broken && !forced) break;
+            if (!broken) for (int j = 0; j < n; j++) w.Remove(w.MarkedId(opened * n + j)); // emergency release: panels go dark
+            s.Meters[opened] = 1f;
+            opened++;
+        }
+        float hd = w.ArenaHalf.HalfDepth, t = p.DoorThickness * 0.5f;
+        var closed = new System.Collections.Generic.List<ObjectiveArea>();
+        for (int i = opened; i < k; i++) closed.Add(new ObjectiveArea(p.Bulkheads[i].X - t, -hd, p.Bulkheads[i].X + t, hd));
+        w.SetDoors(closed, []);
+        return opened < k ? p.Bulkheads[opened].X : float.NaN;
+    }
+
     protected override ObjectiveResult Evaluate(EscapeParams p, in ObjectiveContext ctx)
     {
         bool open = ctx.State.Charge >= 1f;
         if (open && ctx.State.Spawned == 0 && ctx.PlayersUp > 0) return new(ObjectiveStatus.Success, "Escaped", 1f);
+        if (!open && p.Bulkheads.Length > 0)
+        {
+            int k = p.Bulkheads.Length, done = 0;
+            if (ctx.State.Meters is float[] m) foreach (float v in m) if (v >= 1f) done++;
+            int next = Math.Max(0, (ctx.State.Counter + 1) * (int)(p.StepSeconds * SimConstants.TickRate) - ctx.ElapsedTicks);
+            int secs = (int)MathF.Ceiling(next / (float)SimConstants.TickRate);
+            string gasIn = ctx.State.Counter < p.Steps ? $" · gas {secs / 60}:{secs % 60:00}" : "";
+            return new(ObjectiveStatus.Running, $"ESCAPE · OPEN BULKHEAD {Math.Min(done + 1, k)} / {k}{gasIn}", done / (float)k * 0.5f);
+        }
         if (!open)
         {
             int next = Math.Max(0, (ctx.State.Counter + 1) * (int)(p.StepSeconds * SimConstants.TickRate) - ctx.ElapsedTicks);

@@ -1,6 +1,6 @@
 # Style guide
 
-Status: Draft · Owner: art-director · Last updated: 2026-11-13
+Status: Draft · Owner: art-director · Last updated: 2026-11-16
 
 > **Revision 2026-11-13 (M3 playtest F19, F06, F22, F11; C2, C7, C11 approved):** telegraph vs attack is now its own rule in [`vfx-language.md`](vfx-language.md) (Proposed): an outline warns, solid light hurts. It **replaces §7's "last 6 frames flash white"** with an edge-only final beat. Vent damage stages, the Lockdown core's sealed/open states and the heal pickup are in [`asset-list.md`](asset-list.md) (Proposed). §3, §5, §7 and §9 below point to them.
 
@@ -134,6 +134,29 @@ The ring is a soft circle under the character with the shape marker at its front
 
 - Luminance steps (Shock > Cryo > Toxic > Thermal) and distinct **motion** keep the elements apart in grayscale and for colorblind players. Colorblind modes (global, Q-043) remap the hues; shape and motion never change.
 - **Dual-element Evolved weapons:** the core takes the first element's color and shape, with a halo in the second element's color.
+
+### UI build icons: strain chips and shape families (art-owned; ui-ux §21, 2026-11-16)
+| Strain | Chip fill | Pictogram (ink `#10141A` on the fill) |
+|---|---|---|
+| Cryo | `#9FE8FF` | shard |
+| Volt | `#FFF05A` | coil |
+| Myo | `#FF8FA3` | fibre |
+| Neural | `#C49BFF` | neuron (soma + branching dendrites; never a plain X) |
+- Confirmed 2026-11-16. Cryo/Volt share the Cryo/Shock element hues on purpose; the filled chip vs the bare glyph separates them. Values live in `game/content/base/strains/*.json`; `palette.json` `buildLint` gates them (ΔE2000 ≥ 12 normal, ≥ 5 deutan/protan/tritan, ≥ 4.5:1 vs ink). New strains (pyro, hive, cardio, toxin) must pass the same lint and get a unique pictogram.
+- **Shape families never overlap:** element = bare pictogram in element colour · reaction = pictogram in a hex frame · strain = solid filled pill + ink pictogram · family = white pictogram in a white price-tag outline (firearm bullet, melee blade, bio leaf, tech gear) · mode = badge + word · serum/implant/item = white icons · pairing "fits" = two hollow rings joined by a bar. ★ = strain set only; solid circles stay reserved for P1.
+- Pictograms are drawn vector shapes (`game/client/src/Ui/BuildIcons.cs`), never font glyphs; minimum 2 px stroke at 22 px.
+- TBD: Neural chip vs P4 violet once Q-116 settles; the "feeds" ▲ vs P2 ▲ collision (ui-ux §21.8).
+
+**Reaction pictograms** (inside the two-colour hex frame; 22–26 px; unit square, centre 0.5,0.5; keep inside r ≤ 0.32; strokes ≥ 2 px, gaps ≥ 0.08 so they survive at 22 px). Data: `glyph` per reaction in `reactions.json`; an unknown name falls back to the current spark.
+
+| Reaction | `glyph` | Geometry | Colour |
+|---|---|---|---|
+| Shatter | `shards` | filled rhombus (0.5,0.2)(0.7,0.5)(0.5,0.8)(0.3,0.5) cut into 3 pieces by two 2 px card-colour (`#1b2029`) cracks from (0.5,0.5) to (0.36,0.34) and to (0.62,0.7) | white |
+| Combust | `burst` | 8 rays, 2 px, from r 0.1 out to r 0.32 (N/E/S/W) and r 0.22 (diagonals); hollow centre, no fill (never a ★) | long white, short thermal |
+| Conduct | `hops` | 3 filled diamonds (half 0.07) at (0.22,0.66)(0.5,0.66)(0.78,0.66), joined by two 2 px arches peaking at y 0.34; no ovals (never ⛓) | diamonds white, arches shock |
+| Thermal shock | `split-shield` | shield (0.28,0.24)(0.72,0.24)(0.72,0.5)(0.5,0.8)(0.28,0.5) split at x 0.5 by a zigzag; halves pulled ±0.05 apart, both filled | left thermal, right cryo |
+| Overload | `pulse` | filled diamond core (half 0.08) + arcs r 0.18 and r 0.3, each ±40° around left and right: "((◆))"; never full rings | core and inner arcs white, outer shock |
+| Frostbite | `frost-drop` | filled drop: tip (0.5,0.2), widest x 0.34–0.66 at y 0.52, bottom = 3 icicle teeth (0.36,0.62)(0.42,0.8)(0.5,0.64)(0.58,0.8)(0.64,0.62) | toxic body, white teeth band ≥ 2 px |
 
 ## 6. Projectile rule (settles the review's projectile-color disagreement)
 - **Element = core color + core shape. Owner = a thin trail or outline in the player color** (≤ 25% of the projectile's screen area). Non-elemental cores are white. A per-player tint alone would hide the element, which makes reactions and cross-player combos unreadable.

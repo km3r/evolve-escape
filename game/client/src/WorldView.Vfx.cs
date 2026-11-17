@@ -143,8 +143,8 @@ public sealed partial class WorldView
         {
             ref readonly ProjectileState p = ref shots[i];
             float cx = Lerp(p.PrevX, p.X, a), cy = Lerp(p.PrevY, p.Y, a);
-            // A new shot starts at its weapon's muzzle and blends onto the sim path (WorldView.Muzzle.cs).
-            Vector3 off = ShotOffset(w, i, n, a, out float trailShare);
+            // A new shot starts at its weapon's muzzle and runs straight onto the sim path (WorldView.Muzzle.cs).
+            Vector3 off = ShotOffset(w, i, n, a, MathF.Sqrt(p.VX * p.VX + p.VY * p.VY), out float trailShare);
             cx += off.X;
             cy -= off.Z;
             float h = ProjectileHeight + off.Y, tl = TrailLength * trailShare;
@@ -278,5 +278,18 @@ public sealed partial class WorldView
         g.SetInstanceShaderParameter("status_color", now.Item1);
         g.SetInstanceShaderParameter("status_look", (float)look);
         g.SetInstanceShaderParameter("status_height", height);
+        g.SetInstanceShaderParameter("status_body", StatusBody(g));
+    }
+
+    /// <summary>
+    /// The body ellipsoid for the overlays' smooth normal (F12): centre height, horizontal and vertical radius in metres
+    /// around the node, from the model's own bounds and the node's scale.
+    /// </summary>
+    private static Vector3 StatusBody(GeometryInstance3D g)
+    {
+        Aabb box = g.GetAabb();
+        Vector3 sc = g.GlobalTransform.Basis.Scale;
+        float s = MathF.Max(sc.X, sc.Z);
+        return new Vector3((box.Position.Y + box.Size.Y * 0.5f) * sc.Y, MathF.Max(box.Size.X, box.Size.Z) * 0.5f * s, MathF.Max(0.05f, box.Size.Y * 0.5f * sc.Y));
     }
 }
