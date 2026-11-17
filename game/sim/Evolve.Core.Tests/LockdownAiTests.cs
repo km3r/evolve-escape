@@ -248,4 +248,93 @@ public class LockdownAiAttackTests
         }
         Assert.True(ring, "the purge ring after the window");
     }
+
+    // ---- 2026-11-16 lockdown boss pass (playtest M4 F2): the moves that didn't work or didn't show ----
+
+    [Fact]
+    public void ThePurgeRing_ShowsWhereTheRingIs_AndHitsAPlayerItReaches()
+    {
+        (World w, int core) = ToPhase(2);
+        for (int t = 0; t < Seconds(12) && !w.Enemies.ToArray().Any(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal"); t++) w.Step(Idle);
+        w.KillEnemy(w.Enemies.ToArray().First(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal").Id, 0);
+        w.Step(Idle);
+        for (int t = 0; t < Seconds(9) && !w.Enemies.ToArray().First(e => e.Id == core).Shelled; t++) w.Step(Idle);
+        TelegraphState ring = default;
+        for (int t = 0; t < Seconds(4) && ring.Id == 0; t++)
+        {
+            w.Step(Idle);
+            ring = w.Telegraphs.ToArray().FirstOrDefault(tg => tg.Shape == TelegraphShape.Circle && tg.Length >= 20f);
+        }
+        Assert.True(ring.Id != 0, "a purge ring after the window");
+        Assert.Equal(2f, ring.Ring, 0.01f); // the wind-up shows the ring charging at its start radius, not a full-arena disc
+        w.SetPlayerPosition(0, 9f, 3f);      // ~9.5 u out: the ring reaches it ~0.6 s after impact
+        float last = ring.Ring;
+        bool grew = false, hit = false;
+        for (int t = 0; t < Seconds(3) && w.Telegraphs.ToArray().Any(tg => tg.Id == ring.Id); t++)
+        {
+            w.SetPlayerPosition(0, 9f, 3f);
+            w.Step(Idle);
+            TelegraphState now = w.Telegraphs.ToArray().FirstOrDefault(tg => tg.Id == ring.Id);
+            if (now.Id == 0) break;
+            grew |= now.Ring > last + 1f;
+            hit |= w.Events.Any(e => e.Type == SimEventType.PlayerHurt && e.EntityId == core);
+        }
+        Assert.True(grew, "the ring's radius travels outward (the client draws the band there)");
+        Assert.True(hit, "the ring hits a player it passes");
+    }
+
+    [Fact]
+    public void ATurretDeploy_MarksThePodsImpactRing_ThenTheSentryLandsInIt()
+    {
+        (World w, _) = ToPhase(0);
+        TelegraphState pod = default;
+        for (int t = 0; t < Seconds(25) && pod.Id == 0; t++)
+        {
+            w.Step(Idle);
+            pod = w.Telegraphs.ToArray().FirstOrDefault(tg => tg.Shape == TelegraphShape.Circle && tg.EnemyId < 0 && tg.Length < 2f);
+        }
+        Assert.True(pod.Id != 0, "a pod impact ring (r 1.2) before the Sentry lands");
+        Assert.True(pod.ImpactTick - pod.StartTick >= 45, "the pod's wind-up is the deploy wind-up");
+        for (int t = 0; t < 50; t++) w.Step(Idle);
+        Assert.Contains(w.Enemies.ToArray(), e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/sentry"
+                                                 && MathF.Abs(e.X - pod.X) < 1.2f && MathF.Abs(e.Y - pod.Y) < 1.2f);
+    }
+
+    [Fact]
+    public void ADoorRisingUnderAPlayer_PushesThemOut_WithALightHit()
+    {
+        (World w, int core) = ToPhase(0);
+        for (int t = 0; t < Seconds(12) && !w.Enemies.ToArray().Any(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal"); t++) w.Step(Idle);
+        w.KillEnemy(w.Enemies.ToArray().First(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal").Id, 0);
+        w.Step(Idle);
+        w.Step(Idle);
+        w.DamageEnemyForTest(core, 1e6f); // 70%: phase 2's horizontal line rises in the breather (90 f)
+        bool pushedHit = false;
+        for (int t = 0; t < 120 && w.Doors.Count == 0; t++)
+        {
+            w.SetPlayerPosition(0, 6f, 0f); // standing on the line (E inner segment)
+            w.Step(Idle);
+            pushedHit |= w.Events.Any(e => e.Type == SimEventType.PlayerHurt && e.EntityId < 0);
+        }
+        Assert.NotEmpty(w.Doors);
+        Assert.True(MathF.Abs(w.Position(0).Y) > 0.25f, "pushed off the line");
+        Assert.True(pushedHit, "the push-out is a light hit");
+    }
+
+    [Fact]
+    public void Meltdown_ShutsTheShellForTheBreather_ThenStaysOpen_WithNoClosingWarning()
+    {
+        (World w, int core) = ToPhase(3);
+        Assert.Equal(3, w.BossBar!.Value.Phase);
+        Assert.False(w.Enemies.ToArray().First(e => e.Id == core).Shelled); // the breather is over: open for good
+        Assert.True(float.IsPositiveInfinity(w.Wave!.Value.Sync!.OpenLeft), "no window timer: the core never closes again");
+        (World w2, int core2) = ToPhase(2);
+        for (int t = 0; t < Seconds(12) && !w2.Enemies.ToArray().Any(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal"); t++) w2.Step(Idle);
+        w2.KillEnemy(w2.Enemies.ToArray().First(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal").Id, 0);
+        w2.Step(Idle);
+        w2.Step(Idle);
+        w2.DamageEnemyForTest(core2, 1e6f); // 10%: Meltdown's breather
+        w2.Step(Idle);
+        Assert.True(w2.Enemies.ToArray().First(e => e.Id == core2).Shelled, "the shell shuts for the breather, then blows open");
+    }
 }

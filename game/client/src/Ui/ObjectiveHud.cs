@@ -457,6 +457,7 @@ public sealed class ObjectiveHud
         ShadowText(c, new Vector2(x, y), $"PHASE {bar.Phase + 1} / {bar.PhaseCount}", 22, Ui.Txt, Ui.Bold);
         SyncView? sync = w.Wave?.Sync;
         string state = bar.Breather ? "⛨ SHIELDED"
+            : sync is { CoreOpen: true } && float.IsPositiveInfinity(sync.OpenLeft) ? "CORE EXPOSED" // Meltdown: open for good
             : sync is { CoreOpen: true } ? $"CORE OPEN {sync.OpenLeft:0.0}"
             : bar.Shelled ? "⊘ CORE SEALED · hit a lit terminal"
             : bar.Vulnerable ? "▲ OVERHEATED"

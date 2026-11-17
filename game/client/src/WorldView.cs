@@ -434,7 +434,9 @@ public sealed partial class WorldView
             entry.Material.SetShaderParameter("progress", t.Progress(w.Tick));
             // C11 (vfx-language.md): warning = outline (the last 6 frames brighten the edge only); at impact the hit itself
             // draws hot (mode 1) for as long as the telegraph lives (beams, lunges, charges).
-            entry.Material.SetShaderParameter("mode", left <= 0 && t.Shape == TelegraphShape.Line ? 1 : 0); // a sweep sector stays a warning: the beam is the hit
+            bool ring = t.Shape == TelegraphShape.Circle && t.Ring > 0f; // an expanding ring: the band is the hit, not the disc
+            entry.Material.SetShaderParameter("mode", left <= 0 && (t.Shape == TelegraphShape.Line || ring) ? 1 : 0); // a sweep sector stays a warning: the beam is the hit
+            entry.Material.SetShaderParameter("ring_r", ring ? t.Ring : -1f);
             entry.Material.SetShaderParameter("final_beat", left > 0 && left <= 6 || t.Phase == TelegraphPhase.Locked ? 1f : 0f);
             entry.Material.SetShaderParameter("reduce_flash", A11y.FlashReduction);
             _telegraphSeen[t.Id] = (t, w.Tick);

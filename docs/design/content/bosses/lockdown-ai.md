@@ -1,6 +1,6 @@
 # Boss: Lockdown AI
 
-Status: Approved (user, 2026-11-07); **revision Proposed 2026-11-13** (playtest F07, F21, F22; C1 / C11 / C12): door variety, longer windows, Meltdown, core-state readability · Owner: level-boss-designer · Last updated: 2026-11-13
+Status: Approved (user, 2026-11-07); **revision Proposed 2026-11-13** (playtest F07, F21, F22; C1 / C11 / C12): door variety, longer windows, Meltdown, core-state readability; **boss pass 2026-11-16 (M4 F2): fixes + retune, Proposed** · Owner: level-boss-designer · Last updated: 2026-11-16
 
 Biome 1 boss (slot after W5). Built from `levels-and-bosses.md` "Lockdown AI (redesign for one frame)". Units: 1 u = 1 m, frames at 60 fps. Numbers are ranges; data holds the values (ADR-0003). Damage tiers as in `warden-unit.md` (**light** 6–10, **medium** 12–18, **heavy** 20–30); combat-designer tunes the values. **Sector** = a door region of this arena (glossary); not a Hold zone, and not the `zone` damage kind.
 
@@ -162,12 +162,12 @@ All wind-ups ≥ 24 f at every difficulty (lint). Decals are top layer, enemy hu
 | Attack | `form` | `damageKind` | `targeted` | `heavy` | Damage tier |
 |---|---|---|---|---|---|
 | Sweep laser | beam | hit (one per player per sweep) | yes | yes (≥ 30 f recovery) | medium |
-| Pod impact | area | hit | no | no | light |
+| Pod impact | area (r 1.2 u) | hit | no | no | light (8) |
 | Door seal / segment rise push | strike | hit | no | no | light |
 | Live floor | area | **zone** (entry, then every 30 f) | no | no | light per tick, untyped |
 | Purge ring | area | hit (one per player) | no | no | medium–heavy |
 
-**Scheduler rules:** one AI attack wind-up starts per 30 f at most; **Live floor and Purge ring never share active frames**; Sweep never fires during a Purge ring; ≥ 30 f from the end of one attack's active frames to the next wind-up. Sweep roughly every 6 s (P3: 8 s; Meltdown: 6 s); deploy every ~20 s (P3: ~25 s; Meltdown: none); live floor every ~12 s in P3 only; Purge ring after each window (P3) or every 5 s (Meltdown).
+**Scheduler rules:** one AI attack wind-up starts per 30 f at most; **Live floor and Purge ring never share active frames**; Sweep never fires during a Purge ring; ≥ 30 f from the end of one attack's active frames to the next wind-up. Sweep roughly every 6 s (P3: 8 s; Meltdown: 6 s); deploy every ~16 s (P3: ~20 s; Meltdown: none); live floor every ~10 s in P3 only; Purge ring after each window (P3) or every 5 s (Meltdown).
 
 ## Adds
 From each quadrant's vent, **only vents in occupied sectors** (weighted by active players per sector), 30 f spawn marker, ≥ 8 u from players; if no vent qualifies the spawn waits. Budget, caps and timing: **TBD (difficulty)** (`docs/design/content/waves/m3-wave-types.md`).
@@ -234,6 +234,7 @@ Numbers use the run's player count N; mechanics use active players A.
 - **`ring` / `hub` make the sync trivial** for a stacked team: intended relief (5 s, weight 1 of 7); if bots show syncs cluster only in those windows, cut their weight.
 - **Meltdown too swingy:** at 4P a strong team may burn 10% in 2 s and never see it; fine. A weak team sits in Purge rings for 20+ s; if deaths spike there, stretch the purge to 7 s.
 - **Longer windows make strong teams skip phases** (overflow is lost at thresholds, so not by much); bot check: no phase ends in a single window at the human-strength baseline.
+- **Live floor quadrant (build deviation, 2026-11-16):** the build picks the quadrant of the player nearest the core, not the busiest one. Same result at 1P; for co-op the busiest-quadrant rule is still TBD (keep or adopt nearest-to-core after a 4P playtest).
 - **Live floor + Purge ring too dense at 4P:** the scheduler forbids shared active frames; the 4P phase 3 squint test (art) must pass before Issue 15 ships.
 - **Push-out confusion** when a segment rises under a player. Playtest whether the nearest-side push feels fair; fall back to "segments never rise under a player" (delay the rise) if not.
 - **Stalls:** a team that keeps failing syncs or bots that never split. Guards: window widening, anti-stall need drop, the 240 s hard limit; bot runs at 1P and 4P must finish (Issue 15).
@@ -263,6 +264,22 @@ Grey-box 40 × 26 arena; the 8 door segments as flow-field toggles with push-out
 - **Meltdown** (2026-11-13): a final boss phase where the shell is permanently open and all doors drop; a timed Purge ring.
 
 ## Review notes
+
+### 2026-11-16 boss pass (playtest M4 F2: "too easy; animations too quick or missing; unique moves don't all work")
+Report and before/after frames: `docs/reviews/2026-11-16-lockdown-ai-pass.md`.
+- **Fixed (sim + greybox client):**
+  - Purge ring: the decal flooded the arena and the ring was never drawn. It now shows the ring charging at r 2, then travelling.
+  - Turret deploy: it had no pod impact ring or hit. Now a ring r 1.2 (45 f), then a light hit.
+  - Door rise: it had no push hit. Now a light hit (8) on push-out.
+  - Meltdown: the shell stayed open through the breather and the core showed its closing warning forever. Now it seals for the breather, then shows "CORE EXPOSED".
+- **Retuned (data):**
+  - Core HP 2400 → 4500 (this spec's range floor).
+  - Deploy every 20/20/25 → 16/16/20 s; live floor 12 → 10 s.
+  - New fields: `podRadius` 1.2, `podDamage` 8, `doorPushDamage` 8.
+  - Effect: `skilled` bot kill time solo Normal 60 → ~95–99 s, and every phase now needs 2+ windows.
+  - Watch: `human-normal` hits the hard limit in 17% of runs (check: < 2%).
+- **Body updates for the owner:** Scheduler rules "deploy every ~20 s (P3: ~25 s)" → ~16 s (P3: ~20 s); "live floor every ~12 s" → ~10 s; the Pod impact row gets r 1.2 / light 8. Deviation kept: the live floor picks the nearest-to-core player's quadrant, not the busiest.
+- **Art (M6 session):** core wind-up poses (Sweep hum, Purge flare), a pod drop visual, ring band styling, and the sealed core reading pale in phases 2+.
 
 ### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): **Approve** (non-blocking fixes)
 - Open questions 1 and 2 → Q-094 (no hard limit, rec (a)) and Q-095 (i) (anti-stall, rec yes).

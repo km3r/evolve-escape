@@ -164,6 +164,7 @@ public sealed class WardenBehaviour : EnemyBehaviour<WardenParams>
                 }
                 if (wall && !pillar && p.JamBonus > 0f) ctx.SetVulnerable(p.JamBonus, p.WallRecovery); // Jammed: the punish window
                 int ring = phase >= p.RingFromPhase ? ctx.BeginTelegraph(TelegraphShape.Circle, 1f, 0f, p.RingMax, 0f, p.RingWindup) : -1;
+                if (ring >= 0) ctx.SetTelegraphRing(ring, p.RingStart); // presentation: the ring's start radius
                 Recover(ref s, pillar ? p.PillarRecovery : wall ? p.WallRecovery : p.MissRecovery, ring);
                 return;
 

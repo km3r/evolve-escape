@@ -23,6 +23,9 @@ public struct TelegraphState
     public float X, Y, DirX, DirY;
     public float Length, Width;
     public int Count;
+    /// <summary>Presentation only (not hashed, never changes a hit): an expanding ring's radius now (0 = not a ring). Set at
+    /// the ring's start radius during its wind-up and by every ring hit check while it travels.</summary>
+    public float Ring;
     public int StartTick, ImpactTick;
     /// <summary>Attack-token bookkeeping (G23): which enemy type + behaviour slot holds it, on which player; -1 = none.</summary>
     public int TokenKey, TokenTarget;
