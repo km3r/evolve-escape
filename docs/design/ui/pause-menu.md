@@ -1,0 +1,213 @@
+# Mechanic: In-run pause menu
+
+Status: Proposed · Owner: ui-ux-designer · Last updated: 2026-11-16
+
+Source: 2026-11-16 M4 playtest, finding F10 (user: "We need a pause menu"). Fills the TBDs in `ui-ux.md` §3 (Start = pause), §4 (Pause › Builds), §6.11 (Pause › Controllers), §8 (Pause › Controls), §11.5 (Pause › Wave), §18.1 ("Quit to menu once pause exists") and `content/meta/meta-unlocks.md` §1.4 (abandoned run). Kept in its own file so it doesn't collide with other open `ui-ux.md` work; it moves into `ui-ux.md` (or stays here as the screen file, `ui/README.md`) once Approved.
+
+User questions: **Q-130 to Q-133** (`docs/open-questions.md`). Lines marked (Q-13x) follow the recommendation until the user answers.
+
+## Problem it solves
+A run is ~35 min. Today the only way to stop it is to unplug a pad (the disconnect pause) and the only way to leave it is to lose or close the window. Players need to step away, change a setting (volume, shake, text size) or read HELP mid-run, check their build during a wave (Q-087 made Pause › Builds the only full build view in waves), and leave or restart a bad run on purpose. Serves pillar "co-op is the default": one player's real-life interruption shouldn't cost the team the run.
+
+## Rules
+
+### 1. Opening and who controls it
+| Rule | Value |
+|---|---|
+| **Opens with** | Start / Menu (pad) or Esc (keyboard) from **any joined, connected player**, including out (spectating) and second-wind-down players (`coop.md` "pause still works") |
+| **Where** | waves (incl. wave intro, banners, boss phase breathers), the break (panels, modals, vote board, last call), the starting picks (§19.7) |
+| **Not** | title, main menu, select (Start has its own meaning there), **results** (no timers; Start does nothing, §19.3), during the disconnect overlay (§19.5: Start does nothing there), debug console open (keyboard suppressed, R19; pads still open it) |
+| **Shared pause** | the whole game stops for everyone; there is one menu on the shared screen |
+| **Who drives** (Q-130) | **shared focus, no owner**, like the main menu (§18.2) and results (§19.3): any joined, connected player moves the focus and confirms; the 18 px shape of the player who last moved it sits at the focused item's top-left. Same-frame rule from §18.2 (first device in fixed order wins). A hold belongs to the device that started it; any focus move cancels it |
+| **Title shows who paused** | "PAUSED" + "by ▲ P2" in the title row's right slot (shape + colour + word) and the card frame in that player's colour. Auto-pause (§5) puts the reason in the same slot ("window lost focus", "Steam overlay", "resumed from sleep", 26 px Txt2) and the frame is Txt2 (no player) |
+| **Per-player pages** | BUILDS: every player drives their own sheet in their own quadrant at once (§3). All other pages use the shared focus |
+| **Free devices** | a pad in no slot does nothing in the pause menu (it can only act in the disconnect overlay) |
+
+### 2. Root menu (layout at 1280×800, `UiCanvas { Center = true }`)
+```
+                full screen: 60% black dim over the frozen world (bleeds to the edge)
++------------- card x 360–920, y 80–720 (560 × 640), ModalBg 96%, radius 8, 3 px frame in the opener's colour -------------+
+|  PAUSED                                                           by ▲ P2          |  Bold 36 at (392, 104) · right slot 26 px, right-aligned at 888
+|  Containment · W3 of 6 · Normal · 12:34                                            |  22 px Txt2 at y 156, ≤ 40 characters (run time = sim ticks)
+|  ───────────────────────────────────────────────────────────────────────────────  |  1 px Rule y 192
+|  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  |  items x 392–888 (496 × 52), pitch 60, from y 208
+|  ┃▸ RESUME                                                                      ┃  |  label Bold 30 at x + 52; ▸ 30 px at x + 16
+|  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  |  focus as §18.3 (Card fill + 2 px Txt frame + ▸, text Txt)
+|    BUILDS                                                                          |  y 268
+|    WAVE            (waves only; hidden elsewhere, the rest close up)               |  y 328
+|    HELP                                                                            |  y 388
+|    SETTINGS                                                                        |  y 448
+|    RESTART RUN                                                                     |  y 508
+|    ABANDON RUN                                                                     |  y 568 (ends 620; 6 items end 560)
+|  help line for the focused item                                                    |  24 px Txt2 at y 636, one line ≤ 40 characters
+|  Ⓐ Select   Ⓑ Resume   ↑↓ Move                                                    |  hint bar 24 px at y 672, glyphs of the last device that sent input
++------------------------------------------------------------------------------------+  card bottom 720 (inside the 3% inset y 24–776)
+```
+| Item | Does | Help line |
+|---|---|---|
+| **RESUME** | resume (§4). Focus starts here every time the menu opens | "Back to the run." |
+| **BUILDS** | the Build sheet for every player (§3) | "Every player's weapons and mutations." |
+| **WAVE** | the full objective text and limits in words (§11.5, as specced there). Waves only | "This wave's goal and time limits." |
+| **HELP** | the main menu's Help page (§18.4), unchanged; B returns to the pause root (focus HELP) | "Controls and rules." |
+| **SETTINGS** | the main menu's Settings pages (§18.5 + §20.7), unchanged, live apply, saved on leaving; B returns to the root (focus SETTINGS) | "Sound, display and accessibility." |
+| **RESTART RUN** | A → confirm card (§6, the hold is there) → new run with the same team (§19.3 RETRY rules) | "Same team, new seed; counts as abandoned." |
+| **ABANDON RUN** | A → confirm card (§6, the hold is there) → the run ends as **abandoned** (§7) | "End the run now (counts as abandoned)." |
+- **One guard, not two:** the root items open the confirm card on a plain A; the hold lives only on the card's destructive button. Focus starts on RESUME, so a mashed A resumes and can never reach a destructive action.
+- **Later, not in this build (no dead items):** CONTROLS (per-player remap, hold/toggle, deadzones, aim assist; §8) when per-player controls exist; CONTROLLERS (swap devices between slots without a disconnect; §6.11) when someone asks for it: today the disconnect overlay's take-over covers the real case. **No "Quit to desktop"**: abandon, then QUIT in the main menu; Alt+F4 / window close still work (§8).
+- **Text size 130%** (Q-117): the card widens to x 280–1000 (content 656 wide) and grows to y 40–760: title Bold 47 at y 64 · run line 29 px at y 124 (≤ 40 characters; drop the difficulty first) · rule y 164 · items 656 × 64 at pitch 72 from y 176 (7th ends 672) · help line 31 px at y 684 · hint bar 31 px at y 724. All inside the 3% inset.
+
+| Input (root) | Pad | KBM | Does |
+|---|---|---|---|
+| Move | d-pad / LS ↑↓ (repeat as §18.2) | ↑↓ / W S, mouse hover (≥ 8 px move) | item; no wrap |
+| Confirm | A | Enter / click | open the item (RESTART / ABANDON open the confirm card) |
+| Back | B | Backspace / right-click | resume |
+| Start | Start | Esc | resume (from any page: Start / Esc always resumes; B steps back one page). Exception: during a §6 countdown only B acts |
+| Other | X, Y, LB/RB, View, triggers | — | nothing on the root |
+
+### 3. BUILDS page
+- The Build sheet (§5.4) of each player at full size: 1P centred; 2P halves; 3–4P quadrants, as the break panels (§5.2). Each player pages **their own** sheet with LB/RB (Q/E) and leaves nothing behind: **B from anyone** returns everyone to the root (focus BUILDS).
+- A disconnected or "left" player's quadrant shows their sheet greyed with "LEFT" / "DISCONNECTED" (Bold 26 Txt + their shape, never the grey alone); an out player's sheet is normal (they still own the build).
+- Read-only: nothing can be bought, sold or swapped here. Pages, never scrolling (the sheet's own paging).
+- Hint bar (shared, y 744): "Ⓑ Back · LB/RB Page" in the last device's glyphs; each quadrant's page count "1 / 3" 22 px Txt2 at its top right.
+
+### 4. What a pause does
+| System | While paused | On resume |
+|---|---|---|
+| **Sim** | the client stops calling `Step` (the disconnect pause's path, `Main.cs` `paused`). The sim never knows: no command, no tick. Every sim clock (wave clock, limits, quick-clear bonus, revive channels, cooldowns, DoTs, boss timers, run time) is frozen because no tick runs | the accumulator restarts at 0 (no catch-up burst) |
+| **Replay** | nothing recorded: replays are per-tick input, so a run paused 10 times replays and hashes **identically** to the same inputs unpaused. Pause is never in the replay | — |
+| **Client UI timers** | frozen (`uiDelta = 0`, as the disconnect pause): break nudge and hard cap, vote board, last call, wave-intro banner, toasts, results countdown n/a | a break / vote / last-call timer under 3 s is **topped up to 3 s** (proposal: so a resume never lands on a timeout; unlike the disconnect's flat +3 s, §19.5, so pausing can't farm time) |
+| **Holds in progress** | cancelled (hold-to-confirm, hold-to-leave, Sell) | the button must be released and pressed again |
+| **Break modals and focus** | a detail modal, the vote board, last call and each player's panel focus **stay as they were** under the pause (modals stay home, §5.12) | everything is exactly where it was; nothing reopens or resets |
+| **Held fire / dash** | ignored | RT/LMB and LT/Space held at resume are ignored until released (§7 rule "a held RT from the wave is ignored until released"), so nobody dashes or fires into the countdown |
+| **Presentation** | **frozen too**: `WorldView.Render` gets delta 0 (particles, gait, hit-stop, screen shake, recoil, damage numbers hold still). Today the disconnect pause still passes the real delta: fix both | resumes from where it stopped |
+| **Vibration** | stopped at once | not replayed |
+| **Audio** | SFX bus paused (voices stop where they are, not cut with a click: 50 ms fade); music, if any, −12 dB with a low-pass; **UI sounds** (focus, confirm, Settings volume tick) on a UI bus that is never paused | SFX resume; music back to level over 0.3 s |
+| **Mouse** | in waves the reticle hides and the OS cursor shows for the menu | the reticle returns at the cursor's position |
+
+**Resume** (Q-131): **waves** (incl. intro, boss breathers, second wind): a **1 s "READY"** countdown. The card closes at once, "READY" Bold 49 at the screen centre, the dim fades 60% → 0 over 1 s, then the sim steps. Start / Esc during it reopens the menu. **Break, vote, starting picks:** no countdown; the menu closes and the panels work at once. The disconnect pause keeps its 3 s count (§19.5): an unplanned stop deserves more warning than a chosen one.
+
+### 5. Auto-pause (focus loss, Steam overlay, Deck suspend)
+| Trigger | When | Does |
+|---|---|---|
+| **Window loses focus** (`NotificationApplicationFocusOut`) | in a wave or the break, setting on | opens the pause menu, "PAUSED" + "window lost focus" in the right slot, no opener shape, Txt2 frame (anyone drives). Regaining focus does **not** resume (the player resumes on purpose) |
+| **Steam overlay opens** (Shift+Tab, Steam button) | same | same, reason "Steam overlay". Today it arrives as a focus loss; when Steamworks lands, also hook `GameOverlayActivated` (some overlay modes keep focus). TBD: tech-architect, with the Steam integration |
+| **Long frame** (Steam Deck suspend/resume, a debugger break, a multi-second OS hitch) | any frame delta **> 0.5 s** during a run (proposal; data) | the time is **dropped** (today: clamped to 0.25 s, which runs ~15 ticks blind after a resume), then the pause menu opens, reason "resumed from sleep" |
+| **Pad drops while suspended** | Bluetooth pads often reconnect late after a Deck resume | the disconnect overlay (§19.5) draws **over** the pause menu; once every slot is back, the overlay closes and the pause menu is still there (no 3 s count, since the game is still paused) |
+- **Setting:** SCREEN & HUD › *Pause when the game loses focus* `ui.pauseOnFocusLoss` **true** / false (§18.5 row list; one definition entry). The long-frame pause is always on (it protects the run, not a preference).
+- Not in the main menu, select or results (nothing to protect; §18.7 "nothing pauses").
+
+### 6. Restart and abandon confirm
+```
+          the pause card stays behind, dimmed to 50%; its hint bar (y 672) shows the card's actions
++-------- confirm card x 320–960, y 216–584 (640 × 368), ModalBg, radius 8, 3 px Off frame (never a player colour) --------+
+|  ABANDON RUN?                                                                         |  Bold 36 at (352, 240)
+|  The run ends now. Research data +14                                                  |  line A 26 px Txt, y 292, ≤ 44 characters
+|  base 4 · 2 waves cleared 10                                                          |  22 px Txt2, y 328, ≤ 2 lines at pitch 28 (the sim's ResearchBreakdown)
+|  Lost: outcome bonus · lost-run floor                                                 |  line B 26 px Txt, y 392 (losses never hidden, §1)
+|  Kept: discoveries · challenge progress                                               |  line C 26 px Txt2, y 426
+|  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   ┌───────────────────────────┐                        |  buttons 276 × 56, y 472: x 352–628 · x 652–928
+|  ┃▸ CANCEL                   ┃   │ hold Ⓐ  ABANDON        ◔  │                        |  labels Bold 26; "hold Ⓐ" 24 px Txt2; ring 24 px at x 892 (§18.3)
+|  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   └───────────────────────────┘                        |  focus starts on CANCEL
+|  Hold Ⓐ, or press Ⓐ twice.                                                            |  status line 24 px Txt2, y 544 (card bottom 584)
++---------------------------------------------------------------------------------------+
+```
+- The research line is a **sim query** (`ProfileRules.Research` on the current `RunResult` with `Abandoned = true`), never UI math. Scenario and debug-tainted runs: line A "Scenario run · no research data" (meta-unlocks §1.5); the breakdown and line B rows stay empty (rows never move).
+- **RESTART's card:** title "RESTART RUN?" · line A "Counts as abandoned. Research data +14" · breakdown · line B "Lost: outcome bonus · lost-run floor" · line C "Same team and characters · new seed" · buttons CANCEL / "hold Ⓐ RESTART".
+- **Status line:** CANCEL focused: "Back to the pause menu." · destructive button focused: "Hold Ⓐ, or press Ⓐ twice." · after one tap: "Press Ⓐ again to abandon" (§18.6 timing 0.3–1.5 s) · countdown: "▲ P2: abandoning in 2 · Ⓑ cancels" Bold 26 Txt (shape in colour + "P2"). Glyphs follow the last device that sent input.
+- **Press-twice always works** here (§18.6): per-player hold/toggle settings don't exist yet; when they do (CONTROLS, §8), the pressing player's option applies.
+- **2P+ (Q-133):** one player's hold starts a **2 s countdown** on the status line that **any** joined player's B cancels (the §19.3 results pattern). Focus and every other input lock during it (Start / Esc too). 1P: the hold acts at once.
+- **RESTART unavailable** when a slot "left" (continue without) or is disconnected, as RETRY (§19.3): the root item in Off text, still focusable so the reason reads; its help line "▲ P2 left the run: use ABANDON instead"; A does nothing.
+- A disconnect during the countdown cancels it (the overlay goes on top).
+
+| Input (confirm card) | Pad | KBM | Does |
+|---|---|---|---|
+| Move | d-pad / LS ←→ | ←→ / A D, mouse hover | CANCEL ↔ destructive button; no wrap; cancels a running hold |
+| Confirm | A on CANCEL | Enter / click | back to the root, focus on the item that opened the card |
+| Hold confirm | hold A 0.5 s (or press twice) on the destructive button | hold Enter / LMB | 1P: act now · 2P+: start the 2 s countdown |
+| Back | B | Backspace / right-click | countdown running: cancel it (any joined player) · else back to the root (focus stays home on RESTART / ABANDON) |
+| Start | Start | Esc | close the card and resume (nothing during a countdown) |
+
+### 7. Abandoning and the profile
+| Step | Rule |
+|---|---|
+| **Result** | `RunSession.BuildRunResult() with { Abandoned = true }` at the current tick; `Outcome` stays `Running`. `ProfileRules` already handles it: history outcome "abandoned", `RunsEnded + 1`, no `RunsCleared`, research = raw **without** the outcome bonus and **without** the floor (meta-unlocks §1.4), so abandoning is never better than playing on and losing |
+| **Discoveries** | recipes found, wave types seen, mutations seen: **kept** (they happened; same as a lost run) |
+| **Challenges** | progress that already counted (cumulative counters) is kept; challenges that need a run outcome ("clear Biome 1 with …") can't complete. Completion still only shows at results, never mid-run (§20.6) |
+| **Replay** | saved with an end marker `ended: abandoned` at the last tick (metadata, not an input); the verifier replays to that tick and checks the hash as usual |
+| **Then** (Q-132) | the **results screen** with outcome "RUN ABANDONED · W3 of Containment" + run time, the research line (§20.4) and RETRY · CHARACTER SELECT · MAIN MENU (§19.3). **RESTART** skips results: abandon is recorded, then straight into the new run (load → starting picks → W1) |
+| **Scenario / playtest runs** | earn 0 (Q-107); restart re-runs the same scenario |
+
+### 8. Edge cases
+| Case | Behaviour |
+|---|---|
+| Two players press Start on the same frame | one menu opens; the first device in the fixed order is the opener (§18.2) |
+| Start pressed during the 1 s READY | reopens the menu; the sim never stepped |
+| Pad unplugged while paused | the disconnect overlay draws over the menu (§5 row). "Continue without" works from there as usual |
+| Pad unplugged during the READY count | back to paused: the disconnect overlay, then the pause menu |
+| The opener's slot goes "left" | the title keeps "by ▲ P2" greyed; nothing else changes (no owner) |
+| Pause on the tick a wave ends / the run ends | the sim finished that tick; the pause opens over the wave-end banner or results-in-transit. If the run is already over (results about to open), Start does nothing |
+| Window close / Alt+F4 / Steam "Exit" mid-run | treated as **abandon**: record the abandoned result and save the replay, then quit (no confirm: closing the window is the confirm). A crash records nothing |
+| Settings → Display mode changes while paused | applies live; the world behind re-renders at the new size, still frozen |
+| Debug console opened while paused | keyboard goes to the console (R19); pads still drive the menu |
+| Solo second wind down | can pause; the down's own timers are sim ticks, so they freeze |
+| Pausing to "read" the frozen field | allowed. The 60% dim keeps it from being free scouting (proposal); no limit on how often |
+
+## Player-facing explanation
+"Press Start (Esc) to pause. Anyone can pause; the whole game stops." One line in HELP › Controls and the select screen's control hints.
+
+## Interactions
+| Interacts with | How | Guard / cap |
+|---|---|---|
+| Disconnect pause (§19.5) | both stop the sim; the overlay always draws over the menu | the router's disconnect state and the menu's pause are two flags, either holds the sim |
+| Break timers, vote, last call (§5.10, §12.4) | frozen | +3 s only when < 3 s left on resume |
+| Revive channel, Hold zones, Escape pad, limits, quick-clear bonus | sim ticks: frozen | none needed |
+| Research, challenges, run history (meta-unlocks) | abandon = `Abandoned` result | abandoned ≤ lost |
+| Replays and the golden hash | none | a self-test pauses N frames mid-wave and checks the hash equals the unpaused replay |
+| Settings (§18.5, §20.7) | same pages, live | saved on leaving the page |
+| Hit-stop, screen shake, particles (presentation) | delta 0 | — |
+
+## Co-op
+| Players | What differs |
+|---|---|
+| **1P** | Start pauses; restart/abandon act on the hold (no countdown); BUILDS centred. Auto-pause matters most here (Deck) |
+| **2P** | shared focus; BUILDS in halves; abandon/restart = one player's hold + 2 s countdown, any B cancels |
+| **3–4P** | as 2P; BUILDS in quadrants; the opener's shape and colour on the card frame tell the room who stopped the game |
+| **Out / down players** | can pause and drive the menu (they're still joined) |
+| **"Left" players** | can't (their slot has no device); their BUILDS quadrant greys |
+- One shared screen, no camera effect: the world freezes under the dim; the camera doesn't move.
+
+## Accessibility
+- Text ≥ 22 px everywhere (run line, breakdown, page counts); items Bold 30, title Bold 36, READY Bold 49. Everything inside the §1 3% inset at 1280×800 (Deck 1:1); 720p and 16:9 scale by height.
+- Never colour alone: the opener is shape + "P2" + colour; focus is fill + white frame + ▸; unavailable is Off text + the reason in words; LEFT / DISCONNECTED are words; the confirm frame is Off (no meaning in its hue).
+- Every hold has press-twice and a ring + label; any pause / resume / countdown sound has the card or digit as its visual twin; UI sounds stay audible while the SFX bus is paused.
+- No flash: the dim and READY fade over 1 s; with reduced motion (§20.7) READY shows static for 1 s with no fade. Screen shake and hit-stop are frozen, never replayed on resume.
+- No scrolling: HELP and Settings page as in §18.4–§18.5; BUILDS pages per player.
+
+## Cost
+| Area | Size | Notes |
+|---|---|---|
+| Code | M | pause flag + sim/UI/presentation freeze (S); menu overlay (S); hosting Help/Settings outside `MainMenu` (M: they are `MainMenu` partials today); BUILDS (S–M: reuse the break's Build sheet); abandon/restart + results (S); auto-pause (S) |
+| UI | S | one card + a confirm card, both from existing parts |
+| Audio | S | SFX/UI bus split (`Feedback` uses one voice pool today) |
+| Testing | M | input matrix 1–4P × pad/KBM, disconnect × pause, Deck suspend, replay hash |
+
+## Smallest test
+Issue 2 alone (Start pauses and resumes, sim + timers + presentation freeze, replay hash unchanged) on a 2-pad couch session: does anyone get hit coming out of a pause? If yes, lengthen READY before building the rest.
+
+## Alternatives considered
+- **Opener owns the menu** (others locked out until they resume): clearer who's in charge, but strands the team if the opener walks off. Kept as Q-130 (b).
+- **Per-player pause / time keeps running for others** (Brotato-style solo menus in co-op): breaks the shared screen and the one-world sim. Rejected.
+- **No resume countdown:** fastest, but bullets on screen resume instantly. Q-131 (a).
+- **Abandon needs every player to confirm:** fair but slow at 4P; the 2 s cancel window gives a veto. Q-133 (b).
+- **Quit to desktop in pause:** one more destructive item for little gain; the main menu has QUIT. Not offered.
+
+## Open / TBD
+- TBD (tech-architect, with Steamworks): `GameOverlayActivated` hook; whether Steam Input's own pause binding needs mapping.
+- TBD (audio-designer): pause duck values and the UI bus once there is music.
+- TBD (qa-lead): `/qa-plan` for this spec (Issue 1).
+- CONTROLS and CONTROLLERS pages land with per-player controls (§8) and when device swapping is asked for.
+- TBD (ui-ux): character budgets (run line ≤ 40, help line ≤ 40, confirm line A ≤ 44) assume ~0.5 em average Latin width; recheck with the shipped font and any localisation. The 130% layout follows Q-117; §18.5 still lists `ui.textScale` 100/125/150, so a 150% step would need fewer items per card (TBD with §20.7).
+- TBD (ui-ux): whether the root's RESTART / ABANDON items need a visual "destructive" marker beyond their help line (the confirm card carries the losses today).
+
+## Review notes
+- 2026-11-16 · ui-ux-designer (owner pass): card was too narrow for the run line, help lines and 130% text and too cramped at the bottom → card x 360–920, y 80–720, items 496 × 52 from y 208 (7th ends 620), help y 636, hints y 672; 130% layout recomputed inside the inset. Root RESTART / ABANDON now open the confirm on A (one hold, on the card, not two). Confirm card resized to x 320–960, y 216–584 with every row placed, CANCEL instead of KEEP PLAYING (it returns to the menu), a status line for press-twice and the countdown, a Kept line, and an input table. Auto-pause reason moved to the title's right slot (it didn't fit the title). Break modals and focus stay home under a pause; pause top-up is to 3 s, not +3 s. Added BUILDS hint bar and an Accessibility section. Section numbers and Q-130–Q-133 unchanged.
