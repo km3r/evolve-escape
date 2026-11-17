@@ -1,6 +1,6 @@
 # Interactions: tag registry, formula order, interaction matrix
 
-Status: Draft. **§12 and the rows marked 2026-11-13: Proposed** (Q-108 to Q-110, debrief C3); **§13 Proposed 2026-11-14** (Q-114 characters); **§14 pause registered 2026-11-17** (spec Approved) · Owner: systems-designer · Last updated: 2026-11-17
+Status: Draft. **§12 and the rows marked 2026-11-13: Proposed** (Q-108 to Q-110, debrief C3); **§13 Proposed 2026-11-14** (Q-114 characters); **§14 pause registered 2026-11-17** (spec Approved); **§15 and the §5.9 out row: Proposed 2026-11-17 (M5 Issue 1)** · Owner: systems-designer · Last updated: 2026-11-17
 
 This is the control center for system interactions. Every mechanic, weapon, item, stat, status and enemy trait must be registered here before it counts as designed (CLAUDE.md, rule 4).
 
@@ -333,7 +333,8 @@ Replaces the old §5.8 (heavy slow −40% incl. attack speed, half duration; stu
 | XP | Every player gets each kill's XP; XP per kill scales by run player count (Q-052) |
 | Heal pickups (2026-11-13) | Shared: whoever touches it, every up player within 5 u heals by their own max HP and power stat; drop chance from the killer's stat (§12.1) |
 | Starting picks, Evolved levels (2026-11-13) | Per player (§12.2, §12.3) |
-| Player out (0 HP) | Revive by standing on the marker with a team charge; otherwise back at wave end. Summons: 5 s grace then dormant; auras stop; applied DoT keeps ticking and crediting them |
+| Player out (0 HP) | Revive by standing on the marker with a team charge; otherwise back at wave end. Summons: 5 s grace then dormant; auras stop; applied DoT keeps ticking and crediting them. Their `on-X` effects fire outward only; self-effects do nothing while out (*Proposed 2026-11-17, §15*) |
+| Player left ("continue without", Q-064) | Out for good, wallet frozen, never counted for requirements, votes or the wipe; persisting things deal damage but fire no `on-X` (*Proposed 2026-11-17, §15*) |
 | `effect:support` buffs | Apply to all players in range; the same source type doesn't stack across players (strongest applies) |
 | Pack bonus | Counts allies in range (max 3); it's a self-buff, so the no-stack rule doesn't apply. Two pack effects of the same type on one player don't stack |
 | Scaling basis | The run's player count, locked at run start (Q-053) |
@@ -960,7 +961,73 @@ Spec: `docs/design/ui/pause-menu.md` §4–§8; Q-130 to Q-135 decided; built. *
 
 **Degenerate use:** pause-scumming timers (pause to plan dodges, wait out a cooldown) gains nothing, since all sim time freezes together; the READY beat removes a resume-frame advantage. Abandon to dodge a loss earns less than losing (0 vs the lost-run floor).
 
+## 15. M5 co-op registry (Proposed 2026-11-17, M5 Issue 1)
+Specs: `coop.md` "Revives at 2P+", "Buying revive charges", "Credit details", "Sharing and trading", "Continue without Pn". **No new §1 tags, no new `trigger:`, no new stats.** Everything is a data block, a state or a sim/break command (rule 9). *Italics* = data fields.
+
+### 15.1 Registry
+| Thing | Kind | Notes |
+|---|---|---|
+| Revive marker + channel | sim state per out player (progress, grace, hit pause) | Not an entity, not a target, no tags. Data `combat.json` *revive* |
+| `state/left` | player state | Set by the `leave` command; never cleared |
+| Held money / held weapon / held card | per-player break state | Set by a pending Exchange request or charge purchase; released on any end |
+| Commands | `leave(player)` (sim, any time); break commands `exchange-send`, `exchange-answer`, `exchange-cancel`, `charge-buy`, `charge-answer` | Logged and replayed; rejected (no change) when invalid, e.g. from a left player |
+| Branch-reward field *sellsReviveCharge* | `branch-rewards.json` row field | TBD Q-150 which rows set it |
+
+### 15.2 Trigger payloads and the proc-chain log (M5 Issue 4)
+| Trigger | Payload (what the effect can read) |
+|---|---|
+| `on-kill` | credited player; victim (entity, tags, position, `enemy:` flags); killing source (weapon ID, summon/deployable/zone ID with its source weapon, `reaction/<id>`, `status/<id>` for a DoT); the killing instance's proc coefficient (DoT 0) and depth |
+| `on-reaction` | triggering player; reaction ID; target and position; the triggering hit's source (as above), coefficient and depth; the consumed stacks' owners per element; flag *allyFirst* (`coop.md` "Credit details") |
+| Proc-chain log line | tick; chain root ID; depth; event kind (hit, status applied, reaction, kill, dropped by depth, carried by budget); source player + source ID; **appliers** of consumed stacks; **trigger** player; **credit** player; budget carry-over. Debug overlay only; never in the state hash |
+
+### 15.3 Matrix rows
+| A | B | Interaction | Combine rule | Guard / cap | Status |
+|---|---|---|---|---|---|
+| revive channel | reviver count | ×`groupSpeed` at 2+ | override (no further gain) | one charge per completion | Proposed |
+| revive channel | damage on a reviver | Progress frozen `hitPauseSeconds` | override (restart, no stack) | dodged / i-framed hits don't count | TBD Q-151 |
+| revive channel | nobody in the ring | Holds `leaveGraceSeconds`, then resets | gate | — | TBD Q-151 |
+| revive channel | objective met same tick | Aborts, no charge | override | ties to the players | Proposed |
+| revive channel | wipe same tick | Completes first, then the wipe check | override | ties to the players | Proposed |
+| revive channel | wave end, pause | Aborts, no charge / freezes | override | — | Proposed |
+| revive marker | hazard floors, gas, sealing cells, closed doors | Slides to nearest safe cell, progress kept | override | a safe cell always exists (level rule) | Proposed |
+| revive marker | enemies, targeting, Hold charge | Ignored; never charges a zone | gate | — | Proposed |
+| revive (stand-up) | invulnerability | Full for `invulnSeconds`, as the built second wind. TBD: §11.10 says stand-up i-frames are hit-only; the build is full for both. Recommendation: full (the marker is always on a safe cell) | override | — | TBD qa/combat |
+| revive | push-out pulse | None in M5 (combat lists 2.5 u) | — | §11.10 pulse on file | TBD combat |
+| bought charge | price | base × team mult by paying players × (1 + rise × bought) | multiplicative | 1 per break; Costly Lives ×2 | Proposed |
+| bought charge | short wallets | Pay what you have; gap re-split, remainder in slot order | — | blocked if team total < price | Decided (Q-065) |
+| out owner | own `on-X` effects | Fire outward; self-effects do nothing | gate | — | Proposed |
+| left owner | persisting deployables, zones, DoTs | Keep dealing damage; credit counts for drops and quotas; `on-X` never fires | gate | until lifetime or wave end | Proposed |
+| left owner | summons, auras, support buffs, pack counts | Stop at once (no grace) | override | — | Proposed |
+| left player | pull-in, splits, Exchange, votes, A, wipe | Excluded | gate | scaling keeps run count | Proposed (Q-064) |
+| gift | tax | Receiver gets X − ceil(rate × X) | subtractive | `minAmount` | Proposed |
+| pool share | tax | Contributor pays share + ceil(rate × share) | additive | initiator's part untaxed | Proposed |
+| weapon pass | fee vs tax | fee = max(rate × price, taxRate × sellValue) | max | lint `passFeeRate ≥ taxRate × sellFraction` | Proposed |
+| weapon pass | filled element | Dropped; re-checks the receiver's fills | override | native and baked kept | Proposed |
+| Exchange request | ready, break end, leave | Ready doesn't touch it; break end or a leave cancels it | gate | 900-tick expiry; 1 out / 3 in | Proposed |
+
+### 15.4 Degenerate builds
+| Build | Why it's dangerous | Limit |
+|---|---|---|
+| Buy → pass → sell to dodge the gift tax | free money transfer | fee ≥ taxRate × sellValue (lint); buying costs full price |
+| Funnel the whole team's money into one carry | one player at 2–4× income | 20% tax on every move; Exchange only at a branch; pools cost the same tax |
+| Stack-revive with 4 players on one marker | instant revives | `groupSpeed` caps at 2 revivers |
+| Revive tanking: a Bulwark channels through damage | free revives under fire | hit pause per landed damage (Q-151) |
+| Leave to farm: a 4P team "continues without" a player to share their kills | more currency per head | spawns and currency per kill keep the run count, so each remaining player gains at most a share of one player's pickups; pool unchanged but full-n pressure stays |
+| Hold-money griefing (start a charge purchase to freeze teammates' money) | blocks shopping | anyone declines at once; 15 s expiry; 1 per break |
+| Out-player procs (on-kill heal while out) | sustain from the floor | self-effects do nothing while out |
+
+### 15.5 New things data needs (summary for the build)
+| Kind | IDs |
+|---|---|
+| Data blocks | `combat.json` *revive* {*radius*, *channelSeconds*, *groupSpeed*, *hitPauseSeconds*, *leaveGraceSeconds*, *hpFraction*, *invulnSeconds*}; `shop.json` *reviveCharge* {*t3PriceMult*, *teamPriceMult*, *risePerBuy*, *maxPerBreak*, *confirmSeconds*}; `shop.json` *exchange* {*taxRate*, *minAmount*, *passFeeRate*, *requestSeconds*, *maxOutgoing*, *maxIncoming*}; `branch-rewards.json` row *sellsReviveCharge* |
+| States | `state/left`; revive channel per marker; holds |
+| Commands | `leave`; break commands above |
+| Lints | `passFeeRate ≥ taxRate × sellFraction`; revive numbers > 0; `groupSpeed ≥ 1` |
+| Tags, triggers, stats | none |
+
 ## Review notes
+
+**Revision 2026-11-17 (M5 Issue 1 specs check), systems-designer:** new §15 registers 2P+ revives, bought charges, `on-kill`/`on-reaction` payloads and the proc-chain log fields, Exchange tax/fee/holds, and "continue without Pn" (`state/left`, `leave`), with matrix rows, degenerate builds and data blocks. §5.9 gains the out-owner self-effect rule and a left-player row. §5.7 and §4.2 checked against `coop.md`: consistent, no change. Open: Q-150, Q-151 (drafted for the user); stand-up invulnerability kind (§11.10 text vs build) and the push-out pulse (combat). Proposed.
 
 **Revision 2026-11-17 (pause, qa-lead G11), systems-designer:** new §14 registers pause (menu, disconnect, auto) and abandon from the Approved pause spec and Q-130 to Q-135: client-only, every sim clock freezes, no top-up, held-input filter before the recorder, abandon earns 0 research. §11.9 wave-clock wording unchanged (consistent).
 

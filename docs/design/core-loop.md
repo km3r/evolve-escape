@@ -1,6 +1,6 @@
 # Core loop
 
-Status: Draft (direction decided 2026-11-03; numbers are proposals). **Prep break, shop fuse/feed and heal pickup lines: Proposed 2026-11-13** (Q-108 to Q-110) · Owner: systems-designer · Last updated: 2026-11-13
+Status: Draft (direction decided 2026-11-03; numbers are proposals). **Prep break, shop fuse/feed and heal pickup lines: Proposed 2026-11-13** (Q-108 to Q-110). **Revive line and pull-in step: Proposed 2026-11-17 (M5 Issue 1)** · Owner: systems-designer · Last updated: 2026-11-17
 
 ## Setting in one line
 You are escaped **test subjects** fighting your way out of a research facility: through Containment, the Overgrown Labs and the Core (names are placeholders). Mutations are serums and implants; weapons are stolen guns, lab tools, bio-weapons and tech.
@@ -63,7 +63,7 @@ Voting (proposal): vote cards sit in each player's break panel, so voting happen
 ## Wave end and the break (Q-051)
 ### Wave-end order (proposal)
 1. Objective met: spawns stop; remaining enemies despawn without drops; the event queue is cleared (details below).
-2. **Pull-in:** uncollected currency on the floor is pulled in and **split evenly among all players** (run count, out players included).
+2. **Pull-in:** uncollected currency on the floor is pulled in and **split evenly among all players still in** (out players included; "continue without" players excluded, *Proposed 2026-11-17, M5 Issue 1*).
 2b. **Wave payouts** (only if the wave succeeded): first the **time bonus** for a fast clear (Q-099; `interactions.md` §11.9), then the **branch reward**: Extra money and Extra XP credited, the Bonus item pick marked, Special shop / Exchange set for this break (`content/branch-rewards.md` §1.3). A failed wave skips 2b and costs nothing else (Q-092: "Only survival is needed to move on, but reward based on success of wave type"); **the Exchange still opens** (Q-093).
 3. **Out players return at 50% HP.**
 4. **Partial heal:** everyone heals 25% of max HP (proposal; clamped).
@@ -135,9 +135,9 @@ Then step 2 (pull-in). Rule for future effects: an effect that should pay out at
 
 ## Going down and reviving (decided)
 - At 0 HP a player is **out** (spectates, Q-017).
-- **Mid-wave revive (co-op):** a teammate **stands on the revive marker** to channel (~2 s, proposal; no button, Q-055). Leaving the marker pauses progress; taking damage doesn't interrupt (proposal). The team charge is spent when the channel completes. The revived player comes back at 50% HP with ~1 s invulnerability (proposal).
+- **Mid-wave revive (co-op):** a teammate **stands on the revive marker** to channel (~2 s, proposal; no button, Q-055). The team charge is spent when the channel completes. The revived player comes back at 50% HP with ~1.5 s invulnerability (proposal). *Proposed 2026-11-17 (M5 Issue 1):* full rules, incl. what damage and leaving the ring do (TBD Q-151), are in `coop.md` "Revives at 2P+"; this line no longer sets them.
 - **Solo:** the charge triggers an **automatic second wind** (Q-054): back up at 50% HP after ~2 s, with ~2 s invulnerability (proposal).
-- **Charges:** run-wide team pool, no refill (Q-038): 1 / 2 / 3 / 4 for 1 / 2 / 3 / 4 players (Q-061). Extras are expensive buys (mainly special shops); **the cost is split across all wallets** (Q-054); a player who can't afford their share pays what they can and the others cover the rest (Q-065; flow in `coop.md`).
+- **Charges:** run-wide team pool, no refill (Q-038): 1 / 2 / 3 / 4 for 1 / 2 / 3 / 4 players (Q-061). Extras are expensive buys (mainly special shops; where exactly: TBD Q-150); **the cost is split across all wallets** (Q-054); a player who can't afford their share pays what they can and the others cover the rest (Q-065; flow in `coop.md`).
 - **Fallback:** anyone not revived returns at wave end (step 3 above).
 - **Wipe:** everyone out at the same time ends the run.
 
@@ -157,6 +157,8 @@ Currency and XP per kill (and player-count scaling) · per wave type · shop pri
 **Revision 2026-11-03:** resolved ~35 min budget (Q-050), break flow with queued picks, nudge and hard cap (Q-051), per-kill scaling (Q-052), locked player count and unplug pause (Q-053), solo second wind and split charge cost (Q-054), stand-on-marker revive (Q-055), wave-end order, "everyone exits", out players vs Hold/Escape, soft limit shrinks rewards, mini-boss fixed slot; still open: branch dominance check (balance), all numbers, permanent player leave mid-run (user question).
 
 **Revision 2026-11-13 (M3 playtest; Q-108 to Q-110):** prep break before W1 for the starting picks; shop actions gain buy-and-fuse and feed; heal pickups detailed and added to "What stops at wave end"; economy levers updated. Proposed.
+
+**Revision 2026-11-17 (M5 Issue 1), systems-designer:** the mid-wave revive line now points to `coop.md` "Revives at 2P+" (it had said damage doesn't interrupt and leaving pauses, against `combat-and-controls.md`; the user decides in Q-151); invulnerability ~1.5 s (combat's 90 f). Pull-in splits among players still in ("continue without"). Proposed.
 
 **Revision 2026-11-04 (M1 QA gaps G18, G19):** added the same-tick order (objective before wipe before hard limit; ties go to the players) and what stops at wave end (projectiles, deployables, DoTs, the event queue incl. carry-over are cleared with no effect; dash, vent and heat reset). Routine calls inside Q-011/Q-063, so no open question.
 

@@ -1,6 +1,6 @@
 # UI / UX
 
-Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-16
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-17
 
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 >
@@ -9,6 +9,8 @@ Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 20
 > **M4: §20 Proposed (2026-11-13)**: difficulty pick and display, locked content in select, results research/challenge/NEW UNLOCK, the Lab, challenge completion, the accessibility subset (flash reduction, reduced motion, text size, colour-blind check). Approved lines it changes carry "**→ §20.x (Proposed)**" pointers. User questions Q-116 to Q-118.
 >
 > **Build legibility (playtest F14): §21 Proposed (2026-11-16)**: icon language (strain chips, family tags, pairing marks), the build lint, and the HELP "Icons at a glance" legend.
+>
+> **M5 co-op: §22 Proposed (2026-11-17, M5 Issue 1)**: revive marker and charge counter, team charge buys, the Exchange TRADE section and request banner, continue without Pn (+ `ui/pause-menu.md` §9), the proc-chain debug overlay. Draft questions Q-157 to Q-159.
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -153,6 +155,7 @@ Builds only change in the break, so waves show build state **once, at the wave i
 - Settings: *Build strip* Auto (1P on, 2P+ off) / On / Off · *Wave-intro recap* On / Off (global).
 
 ### Revive (M5; Q-055, Q-038, Q-054)
+**→ §22.1 (Proposed 2026-11-17, M5 Issue 1):** full marker, channel, locked, layer-order, counter and corner-panel spec.
 | State | Shows |
 |---|---|
 | Player out (2P+) | corner panel grey "OUT · spectating"; in-world HP bar hidden; **revive marker** (shape, color, ⚕) with a dashed ring = revive radius |
@@ -423,7 +426,7 @@ FUSE · Railgun T2 + Tesla Coil T2
 | Modal open when the panel shrinks or grows | can't happen mid-break (count locked); text scale changes apply at the next open |
 | Disconnect mid-break | pause overlay over everything (layout **→ §19.5 (Proposed)**); panels, nudge and hard cap freeze; **a running hold is cancelled, the modal stays open**, nothing auto-confirms (R13); on reconnect focus is where it was |
 | Hotplug a new pad | no new panel (count locked); toast "Run in progress · join next run" (R18) |
-| "Continue without Pn" | that panel shows "left", counts as ready |
+| "Continue without Pn" | that panel shows "left", counts as ready (**→ §22.4 (Proposed 2026-11-17)**) |
 | Player was out at wave end | back at 50% (+25%); break is normal |
 | Ready player in a modal when the last player readies | the wave starts on that tick (G05): the modal closes without acting. TBD (systems): a ~2-s "launching" beat in the strip where Ⓑ un-ready cancels |
 | Debug console open (R19) | Enter/keys never reach panels: built (`KeyboardSuppressed`). Residual: keys held when the console closes must not count as a fresh press |
@@ -433,6 +436,7 @@ FUSE · Railgun T2 + Tesla Coil T2
 ### 5.13 Later breaks (out of M2 scope; unchanged in intent)
 - **Exchange trades (Q-044):** a TRADE section appears between LOADOUT and READY only at an Exchange. Handshake: initiator picks action → target → amount/weapon → preview (tax/fee) → Send; receiver accepts in their own panel (inbox ✉n on their TRADE tab); atomic. Max 3 incoming / 1 outgoing per player; pending requests expire at break end.
 - **Team buys (Q-054, Q-065):** "TEAM BUY · $X split n ways" card; every other player accepts in their own panel; short players pay what they have, the rest split. 1P: a normal buy.
+- **→ §22.2 / §22.3 / §22.5 (Proposed 2026-11-17, M5 Issue 1):** the charge-buy button and split modal, the TRADE section, composers and request banner replace the two bullets above.
 - **Choice-point vote (Q-024, Q-025):** full shared screen after everyone is ready; each player's shape marker moves between branch cards; A confirms, B un-confirms; ~10 s (2P+); majority of confirmed votes, ties random (1 s flicker), nobody voted → random among all, labelled.
 
 ## 6. Title, join, character select and devices
@@ -574,6 +578,7 @@ Example: P1 (Deck built-in) ready as Baseline · P2 (pad) browsing Bulwark · P3
 ### 6.11 Devices and disconnect in a run (Q-053, Q-064)
 - **Join** only at the title/main menu and character select; count locks at run start.
 - **Disconnect (any time):** pause; "▲ P2's controller disconnected · reconnect it, or press A on any free controller to take over ▲ P2". All timers freeze. Resume: 3-s countdown in waves; vote +3 s. Option "continue without Pn" (Q-064). Buildable layout, inputs and where it shows (waves, break, vote; not results) **→ §19.5 (Proposed)**; "continue without" is hidden in solo.
+- **Continue without from the pause menu, and what the left slot shows everywhere: → §22.4 (Proposed 2026-11-17, M5 Issue 1).**
 - **Reassign mid-run:** Pause › Controllers. KBM counts as one device.
 - **KBM cursor:** in waves the aim reticle; in break and select confined to that player's panel/column (+ the roster in select).
 
@@ -1406,7 +1411,7 @@ Replaces §15.1's "Same team again" + Start › "Main menu (hold Ⓐ)" and §15.
 |---|---|
 | Waves | the card becomes "RESUMING IN 3" Bold 49 centred at y 360 + "▲ P2 is back" (or "… is now on Xbox pad" / "… sat out") 26 px at y 424; the dim fades 60% → 0 over the 3 s; one tick per second (audio) with the digit as its twin; the sim stays paused until 0. A new disconnect during the count returns to the card |
 | Break, vote, last call | the overlay closes at once (no count). Vote board / last-call timer +3 s (§12.4). Holds running at the pause were cancelled; modals stayed open (§5.12) |
-| After "continue without" | wave: their character leaves the arena (and revive markers go); break: their panel frame greys, "LEFT", counts as ready (§5.12); vote: "left", never waited on; results: "left at W3" (§15.4) |
+| After "continue without" | wave: their character leaves the arena (and revive markers go); break: their panel frame greys, "LEFT", counts as ready (§5.12); vote: "left", never waited on; results: "left at W3" (§15.4). Full table and the pause-menu entry **→ §22.4 (Proposed 2026-11-17)** |
 - **Results** (no timers run there): no overlay at any player count. The column shows "controller disconnected" (as built), a running countdown cancels, and any free device's A takes over the slot (toast). The results screen must ignore the router pause (today `Main` feeds it no buttons while paused, so nothing works until the pad returns). 1P: the header line reads "P1's controller disconnected · press Ⓐ on any controller".
 - **Edge cases:** debug console open → the overlay still draws, keyboard stays suppressed (R19); a free pad's A during "RESUMING" → nothing; two dropped and one taken over → the card updates to the one left; KBM can't disconnect.
 - **Accessibility:** shape + "P2" + words, never colour alone; the hold has press-twice; any disconnect sound has the card as its twin; no flash; text ≥ 22 px.
@@ -1887,6 +1892,138 @@ Status: **Proposed (2026-11-16)**, from playtest F14 (P1): "Item, serum and weap
 - Colour never alone: every mark has a glyph and the summary line has the words; strain chips also differ by pictogram; the lint covers the three deficiencies.
 - Screenshot pass at 1P–4P, 100% and 130% text, 1280×800 and 1280×720; the self-test fails on mark-row overflow.
 
+## 22. M5 co-op: revives, team charge buys, the Exchange, continue without
+Status: **Proposed (2026-11-17, M5 Issue 1)**. Serves Issues 2–8 of `docs/plan/issues/m5-coop.md`. Fills §4 "Revive", §5.13 (Exchange, team buys) and the "continue without" rows of §5.12/§6.11/§19.5; those carry "**→ §22.x**" pointers. Rules come from `coop.md` (being revised: tax, fee, price, expiry), `combat-and-controls.md` "Revive" and "Shared camera", `levels-and-bosses.md` layer order. **Every amount, share, tax, fee, time and limit on these screens is a sim query or data value; the UI never computes or restates one** (§1). Numbers below are placeholders.
+
+### 22.1 Revive marker (Issue 2; 2P+ only, solo stays §14)
+| Part | Spec (800p, at the 48 px minimum player height) |
+|---|---|
+| **Ring** (ground decal) | radius = the sim's revive radius (data; 1.5 u ≈ 40 px at max zoom). Dashed 3 px ring in the **player colour** + 1 px dark outline both sides (reads on any floor), inner disc 15% black. No colour fill (§2) |
+| **Beacon** (upright billboard at the body) | the player's **solid shape 28 px** with a white ⚕ cross 14 px inside its lower edge, on a 4 px player-colour light column 0.8 m tall. Bobs 2 px at 1 Hz (static with reduced motion). Visible through floods, fog and power cuts (`levels-and-bosses.md`) |
+| **Channel progress** | a **white 5 px arc on the ring**, filling clockwise from 12 o'clock at the sim's rate (single or multi-reviver speed; the UI only draws `progress 0–1`). Each reviver's shape (16 px, their colour, dark outline) sits on the ring at 12 o'clock, side by side in slot order: one shape = one reviver, two shapes = the faster rate |
+| **Paused** (a reviver was hit; sim `paused`) | arc at 50% opacity + hatched, a "⏸" 16 px at the arc head; resumes in place. No flash |
+| **Reset** (nobody on it) | arc drains to 0 over 0.2 s (presentation only; instant with reduced motion) |
+| **Done** | ⚕ flies from the top-center counter to the marker (0.3 s; none with reduced motion), ring and beacon vanish, the push-out ring and i-frame outline are combat/art; HP bar shows the return HP 2 s (§4). Chip under the counter 2 s: "▲ P2 back · ⚕ ×1" |
+| **Locked: 0 charges** | ring turns **solid grey** (Txt2, no player colour), beacon cross becomes ⚕̸ (crossed), shape stays in colour (identity). Label "BACK AT WAVE END" 22 px under the beacon for 2 s when it locks and whenever a teammate enters 2 × the radius; no channel starts |
+| **Layer order** | ring decal: above hazard floors (gas, floods, live floor), **below telegraph decals** (`levels-and-bosses.md` hard rule), below units. Beacon: above enemies, gas/fog volumes and player VFX; below in-world HP bars, damage numbers and the HUD. A telegraph over a marker covers the ring, never the beacon |
+| **Two markers overlapping** | both rings draw; beacons closer than 40 px nudge apart sideways (±20 px, screen space) so both shapes read; each ring has its own arc. Which marker a reviver standing in both channels is a sim rule: TBD (combat-designer; proposal: nearest centre only, so one charge at a time) |
+| **Marker moved** (a hazard covers it) | slides with the sim (progress kept); 0.2 s ease, no pop |
+| **On screen** | the camera frames every marker (`combat-and-controls.md`), so revivable markers are always on screen: **no edge pointers**. Whether a locked marker still pins the camera: **TBD (Q-157)** |
+
+| Top-center counter `⚕ ×n` (2P+; 26 px, right of the wave line, §4) | Shows |
+|---|---|
+| n ≥ 1 | white "⚕ ×2" |
+| spent | number ticks down with a 0.2 s scale pulse (1.0 → 1.2 → 1.0; none with reduced motion) as the ⚕ flies to the marker |
+| 0 | "⚕ ×0" in Txt2 with the cross struck through; a 2 s chip "no revives left · back at wave end" the moment it hits 0 |
+| bought (break) | the break strip shows the same counter; +1 ticks up when a buy completes (§22.2) |
+
+| Corner panel (2P+) | Shows |
+|---|---|
+| Out, charges left | frame and HP bar in Txt2, HP "0", line "OUT · revive on your marker" 22 px; currency kept (out players still share the wave-end pull-in) |
+| Being revived | line "REVIVING" + a 40 × 6 px white bar mirroring the arc (the downed player's own glance) |
+| Out, 0 charges | "OUT · back at wave end" |
+| Back | normal panel; low-HP rules as usual |
+| Left (§22.4) | "LEFT" + frozen ◎ (Txt2) |
+- **Input while out:** none, except pause (§7 "Out (spectating)").
+- **Everyone out** → "SUBJECTS LOST" → results (§15). **Wave ends mid-channel** → arc drains, nothing spent, back at wave end.
+- **Audio hooks** (audio-designer; each with its visual twin): player down (team-audible, per-slot pitch; twin = corner flash + beacon appears) · channel start/loop/stop (twin = arc) · channel paused (twin = ⏸) · revive done (twin = ⚕ flight + chip) · charge spent (twin = counter tick) · last charge gone (twin = ⚕ ×0 chip).
+- **Adaptive requirements (Issue 5):** the §13.1 "needs n" chip already shows each change; no new HUD.
+
+### 22.2 Buying a revive charge (Issue 3)
+**Where:** SHOP section, row 2, a second button right of Reroll, **only when the sim offers a charge this break** (`ChargeOffer`; hidden otherwise, never greyed with no reason): `[↻ Reroll ◎4] [⚕ +1 CHARGE · ◎20 each]` (2P+: the even share; 1P: "⚕ +1 SECOND WIND · ◎80"). Disabled with the sim's reason: "team can't afford", "a buy is already waiting".
+
+| Step | Initiator's panel | Every other active player's panel |
+|---|---|---|
+| A on the button | preview modal (§5.4 boxes): "TEAM REVIVE CHARGE · ⚕ ×2 → ×3 · price ◎80" + **one row per player**: shape + "pays ◎20" (or "has ◎12 · pays ◎12" and the others' "pays ◎23 (+3 cover)") + their ◎ before → after. Ⓐ Ask the team · Ⓑ Back | — |
+| Sent | button becomes "⚕ waiting ● ✔ ▲ ☐ ■ ☐ · Ⓧ Cancel" with a draining bar (expiry from data) | **request banner** (§22.5): "⚕ ● P1: +1 revive charge · you pay ◎20 · Ⓐ Yes Ⓧ No" |
+| Others answer | marks turn ✔ / ✕ live | Y on the banner = the same split modal, read-only |
+| All yes | toast 2 s "⚕ ×3 · you paid ◎23" in **every** payer's panel; strip counter +1 | same toast with their amount |
+| Anyone says no | toast "■ P3 said no · nothing paid" in every involved panel | same |
+| Cancel / expire / break ends | toast "revive charge cancelled · nothing paid" | banner closes, same toast |
+- **Shares are live** while waiting: if a wallet changes, every row and banner updates to the sim's new split; a player who already said yes and whose share **rises** goes back to ☐ and is asked again ("share changed: ◎23"). If the team can no longer pay, the buy cancels with "team can't afford". TBD (systems-designer, `coop.md`): whether a yes **holds** the money instead (then the header shows "◎86 · ◎20 held" and shares never move). The UI draws either.
+- **Ready:** **TBD (Q-158)**; the UI proposal: readying never cancels, the READY button warns "Ready · 1 request waiting on you (cancels if the wave starts)". **Disconnect:** frozen with everything. **A player continued without:** they're dropped from the split; if they were the only one not yet answered, the sim re-asks nobody and completes or cancels by its rule.
+- **1P:** one press on the button opens the same modal with one row; Ⓐ buys at once (a normal purchase, no request).
+
+### 22.3 The Exchange: TRADE section (Issues 6–7)
+Only at an Exchange break and only with ≥ 2 active players (the sim's `ExchangeOpen`; solo never sees it). A **TRADE** tab sits between LOADOUT and READY: `PICKS · SHOP · LOADOUT · TRADE ✉1 · READY` (✉n = requests waiting for you). RB RB RB RB A still readies.
+```
+4P quadrant (596 × 352), TRADE focused, one incoming request, one outgoing gift
++- ● P1 Baseline ◎46 Lv6 ⌖2⟳2⟳1· {body} ☐ ---------------------+
+| ✉ ■ P3 passes you ⌖ Railgun T2 · Ⓐ Take Ⓧ No       ▓▓▓▓░░ |  request banner, 32 px (§22.5)
+| PICKS · SHOP · LOADOUT · [TRADE ✉1] · READY                    |
+| ┌ GIFT ◎ ─────────┐┌ POOL A BUY ─────┐┌ PASS A WEAPON ───┐   |  3 action cards 185 × 96
+| │ to a teammate   ││ the team chips  ││ to a teammate    │   |
+| │ tax ◎ per gift  ││ in for your buy ││ you pay a fee    │   |
+| └─────────────────┘└─────────────────┘└──────────────────┘   |
+| OUT  gift ◎40 → ▲ P2 · waiting ▓▓▓░ · Ⓧ Cancel              |  outgoing row (focusable)
+| Gifts are taxed; nothing moves until they say yes.            |  summary line
+| Ⓐ Open  Ⓨ Details  ⧉ Build                                     |
++---------------------------------------------------------------+
+```
+**Composer modals** (§5.4 boxes; rows move with ↑↓, values change with ←→; Ⓐ Send, Ⓑ Back). All preview lines are sim queries, recomputed on every change:
+| Action | Rows | Preview line(s) |
+|---|---|---|
+| **Gift** | To ◀ ▲ P2 ▶ · Amount ◀ ◎40 ▶ | "You pay ◎40 · tax ◎8 · ▲ P2 gets ◎32" · "◎86 → ◎46" |
+| **Pool a buy** | Offer ◀ your shop card ▶ (unaffordable cards first) · You pay ◀ ◎30 ▶ (default: all you have, up to the price) | "Railgun T2 ◎62 · you ◎30 · need ◎32 from the team" · "each teammate is asked for ◎11 + tax" |
+| **Pass a weapon** | Weapon ◀ your tile ▶ · To ◀ ■ P3 ▶ | "Fee ◎9 (you pay) · ◎86 → ◎77" · receiver line from the sim: "■ P3: Weapons 2/4 → 3/4" / "combines with their Railgun T2 → T3" |
+- **Amount picker:** ←→ = ± the sim's step; held: repeat after 0.35 s (≈ 8/s), ×5 step after 1.5 s; Ⓧ toggles all ↔ minimum; clamped to the sim's min/max. KBM: ← → / A D, wheel ± step, L = all/min. No text entry.
+- **Receiver picker:** shapes of teammates in slot order; a teammate who can't take it stays in the row **greyed with the reason** in the preview line (stable positions): "■ P3 loadout full", "◆ P4 can't use melee" (character restriction), "▲ P2 has 3 requests waiting", "◆ P4 left". Ⓐ Send is disabled while the selection is blocked; its reason is in the hint bar.
+- **Blocked actions** (card greyed, reason as the card's last line): already 1 outgoing ("one trade at a time"; limit from data), "you need at least one weapon" (pass), "no shop cards" (pool), "◎0" (gift).
+- **Outgoing row:** one per pending request: kind, receiver, amount, expiry bar, Ⓧ Cancel (Alt, matching Lock). Pool row: "POOL Railgun T2 · ◎30 + ▲ ◎11 ✔ + ■ ☐ + ◆ ✕ = ◎41 / 62". When pledges cover the price the row becomes "FUNDED · Ⓐ Buy now" (the initiator's A commits; everything moves at once). While a pool waits, its shop card is auto-locked with a "POOL" ribbon; a passed weapon's tile shows "→ ■ P3" and can't be sold, fused or passed again.
+- **Receiver side:** every request arrives as a **request banner** (§22.5). Gift: "✉ ● P1 gifts you ◎32 (after tax)". Pass: "✉ ● P1 passes you ⌖ Railgun T2"; Ⓨ opens the **weapon detail modal for the receiver's build** (DPS with their stats, their links, slots, combine line), so they compare without leaving. Pool: "✉ ▲ P2 asks ◎11 for Railgun T2 · you pay ◎14"; Ⓐ pledges the asked amount, Ⓨ opens a modal with an Amount row (◀ ▶) and "you pay ◎11 + tax ◎3 = ◎14".
+- **Outcomes** (2 s toast in both panels, sim reason): accepted "▲ P2 took ◎32" · refused "▲ P2 said no · nothing sent" · expired "no answer · nothing sent" · cancelled · "break ended · nothing sent" (hard cap) · "can't any more: ◎ too low / slots full" (state changed before accept; the receiver's Ⓐ is disabled with that reason, Ⓧ still refuses).
+- **When the other player readies or the break ends:** **TBD (Q-158)** (same proposal as §22.2; a ready receiver still sees the banner and can answer, G05). Hard cap (§5.10): every pending request cancels, toasts as above.
+
+### 22.4 Continue without Pn (Issue 8)
+**Entry points:** the disconnect overlay (§19.5, hold Ⓧ, unchanged) and **Pause › PLAYERS** (`docs/design/ui/pause-menu.md` §9, Proposed): a row per slot, A → confirm card, hold Ⓐ, 2P+ 2 s countdown any B cancels. Who may remove whom: **TBD (Q-159)**. Hidden in solo and when it would leave no active player.
+
+| Where | What the left player's slot shows |
+|---|---|
+| Wave | character, marker and summons leave the arena (fade 0.3 s); corner panel stays in place (no reflow): shape + "P2 · LEFT" + frozen ◎ in Txt2, no HP bar; camera ignores them |
+| Break | panel frame Txt2, header "▲ P2 · LEFT · ◎54 frozen", body dimmed 40% with the Build summary (read-only), no tabs, never nudged; strip ready list "▲ left" (counts as ready) |
+| Team buy / Exchange | not in splits or receiver pickers (greyed "left"); their pending requests cancel with "▲ P2 left · nothing sent" |
+| Vote board | player row "left", no bracket, never waited on (§12.4) |
+| Pause › BUILDS | greyed sheet "LEFT" (pause §3) |
+| Results | frozen build + "left at W3" (§15.4) |
+- **Down to one active player:** the confirm card warns "You'll play on alone: nobody can revive you" (no second wind: the run keeps its player count); the TRADE tab and charge splits disappear (sim).
+
+### 22.5 Request banner (shared by §22.2 and §22.3)
+| Rule | Spec |
+|---|---|
+| Place | under the panel header, the nudge banner's slot, full panel width − 16. 2P: 36 px, text 24 px; 3P/4P: 32 px, text 22 px. Never a modal, never steals focus |
+| Content | glyph (⚕ / ✉) + sender shape + one line + inline "Ⓐ Yes/Take · Ⓧ No" (player's own glyphs) + expiry bar (draining, 4 px, along the bottom). More than one: the oldest shows + "1 of 3" |
+| Focus | **↑ from the top row of any section** lands on the banner, ↑ again on the ready chip (§19.4); ↓ returns. On the banner: Ⓐ accept · Ⓧ refuse · Ⓨ details modal · B back to the section. KBM: click the inline Yes/No; hover = focus |
+| With the nudge | the banner takes the slot; the nudge keeps the frame pulse and the strip line, and its banner returns once no request waits |
+| Text fit | the sim's numbers + names must fit 22 px in 580 px. Fallback order (no "…", self-test rule): drop "(after tax)" → character name → item tier; the full text is always in the Ⓨ modal. Fit probe states to add: banner × each request kind × 2P/3P/4P × 100/115/130% |
+
+### 22.6 Debug overlay: proc-chain log (Issue 4; dev only)
+- Toggle: console `overlay procs` (and `overlay procs P2` to filter by player). Never in release menus; not in the fit probe.
+- **Log panel:** right edge, 420 px wide, last 12 events, 20 px mono, newest on top, 70% black: `t 4312 · ⬡Shatter · Guard#41 · applied ●(Cryo ×2) · trigger ▲ · credit ▲ · 38 dmg`. Kill rows: `kill · Crawler#7 · ■ DoT(Thermal) · applier out`. On-reaction triggers fired: `→ trigger:on-reaction ▲`.
+- **World tag:** 1 s over the target: reaction glyph + "● → ▲ ✔▲" (applier → trigger, credit), 18 px.
+- Reads a sim event stream (below); the overlay does no attribution itself, so it doubles as the test oracle's view.
+
+### 22.7 Sim must report (for Issues 2–8)
+- **Revive:** per out player: marker position, radius, `progress` 0–1, revivers (slots), `paused`, `locked` (0 charges), marker moved; team `ReviveCharges`; events: down, channel start/stop/pause, revive done (who, by whom, return HP), charge spent, last charge gone.
+- **Charge buy:** `ChargeOffer` (available this break, total price, reason if disabled); `PreviewChargeSplit` (per player: share, has, pays, cover); live `ChargeBuyState` (initiator, answers, shares, held amounts if any, expiry left); result + reason.
+- **Exchange:** `ExchangeOpen`; limits (max in/out, expiry) from data; `PreviewGift(from, to, amount)` → tax, received, min/max/step, blocked reason; `PreviewPool(p, offer, own)` → need, asked per teammate; `PreviewPledge(p, pool, amount)` → tax, total; `PreviewPass(p, slot, to)` → fee, receiver result (slot / combine / blocked + reason); `TradeRequests(p)` in/out with kind, parties, amounts, state, expiry left; outcome events with reasons.
+- **Continue without:** per slot `Left` + frozen wallet; `CanContinueWithout(slot)` + reason; active-player count; "leaves one active" flag.
+- **Proc log:** `ReactionEvent` (tick, target, reaction, consumed stacks with owners, trigger, credit, damage, on-reaction fired) and `KillEvent` (target, credit, cause: hit / reaction / DoT / summon, applier out).
+
+### 22.8 By player count, edge cases, accessibility
+| Players | Differences |
+|---|---|
+| 1 | no marker (second wind §14), no top-center counter, charge buy = a normal purchase, no TRADE, no PLAYERS item |
+| 2 | one possible reviver; banners 36 px; the sole teammate is the only receiver (picker shows one shape) |
+| 3 | 3P shared quadrant shows ⚕ ×n and "✉ 2 pending" under the ready list |
+| 4 | three markers possible at once; banner text at the 22 px fit limit (fit probe) |
+- **Edge cases:** pause or disconnect freezes channels, expiries and countdowns (sim ticks); a running hold cancels, banners and modals stay (§5.12) · a request answered on the tick it expires → the sim's order wins, the toast says what happened · the receiver continued-without mid-request → cancelled, toast · two requests to one receiver from the same sender aren't possible (1 outgoing).
+- **Accessibility:** ring states are shape + texture (dashed colour / solid grey / hatched pause), never hue alone; ⚕̸ and words for locked; every toast and banner carries words; the expiry bar has the digits in the Ⓨ modal; amount pickers accept press-and-hold or repeated presses (no fast input needed); no flash; reduced motion removes the flight, pulse, bob and drain animations.
+
+### 22.9 Questions for the user (drafts; not yet in `open-questions.md`)
+- **Q-157** Does a locked marker (team at 0 charges) still pin the camera? (combat-designer owns the camera; §22.1)
+- **Q-158** What does readying do to a pending charge buy or Exchange request? (systems-designer, `coop.md`; §22.2, §22.3)
+- **Q-159** From Pause › PLAYERS, who may "continue without" a connected player? (ui-ux + systems; pause-menu §9)
+
 ### 21.8 Still open
 - TBD (art): final strain hexes, all pictograms (strain, family tag, link mark), Neural vs P4 violet once Q-116 settles.
 - TBD (art + ui): the ▲ "feeds" glyph collides with P2's ▲ (pre-existing, §19.8); proposal: a stemmed up-arrow.
@@ -1906,6 +2043,7 @@ Status: **Proposed (2026-11-16)**, from playtest F14 (P1): "Item, serum and weap
 - Build peek in waves (hold View / Tab): later, if playtests ask (Q-087).
 - **M3 playtest:** the §19.11 items.
 - **Build legibility (F14):** the §21.8 items.
+- **M5 (§22):** Q-157 to Q-159; held money vs live shares for charge buys (systems); two overlapping markers (combat); Exchange glyphs for GIFT / POOL / PASS (art; words carry them until then); audio hooks (audio-designer).
 - **M3:** the §17 open items; wave-type and branch-reward glyphs and the `ui.limit` token (art); `branch-rewards.md` §3 to follow Q-100 (systems); "killed by" line on the results screen (needs a sim death cause; later); the final boss's withdraw rule (Biome 3, not M3).
 
 ## Review notes
@@ -2039,3 +2177,6 @@ Built, and **proposes changes to §20.7.4** (body unchanged; the owner decides):
 - Break: 3P/4P shop and pick cards grow by what the price row grows at 115/130% (+8/+16 px) so names keep 2 lines; names fall back to the short name. The C3 mode line ("RANGED · Bio") shows only when it fits whole (Details has it). Pick and mutation descriptions that don't fit show "more → Details". Weapon tiles (2P strip, loadout): the element glyph moves next to the tier; a name too long for row 1 wraps into row 2 and the tier moves right. Header: the character name drops before anything is cut ("P1"). 3P shared quadrant: not-ready is the hollow box (§19.6), not "…".
 - Help and the Playtest guide re-page by measured height at each text size (more pages, never "…"; §20.7.4 "Help, Playtest" row). Playtest scenario lists wrap and step down together to fit above Launch.
 - Results: research labels wrap beside their amount (2P+ modal: "Minimum for a lost run"), and the total moves down with them; challenge/unlock lines get 3 lines; build details end in "+N more", not "…"; results weapon tiles wrap or step down. Lab: card and challenge names 2 lines stepping down; "Unlocks …" wraps into the card's free room.
+
+### 2026-11-17 ui-ux-designer (M5 Issue 1 specs check) → §22 Proposed
+- **Revision 2026-11-17:** checked §4 Revive, §5.12, §5.13, §6.11 and §19.5 against M5 Issues 2–8; gaps filled in new §22: marker ring/beacon/arc/paused/locked states, layer order vs telegraphs and hazards, overlapping markers, the `⚕ ×n` counter states, the out corner panel, audio hooks (22.1); charge buy button, split modal, live shares, outcomes, solo (22.2); TRADE tab, gift/pool/pass composers, amount and receiver pickers, blocked reasons, outgoing row, receiver views, outcomes (22.3); continue-without everywhere (22.4); one request banner for all incoming asks (22.5); proc-chain dev overlay (22.6); a sim-report list (22.7). Pointers added in §4, §5.12, §5.13, §6.11, §19.5. Pause menu: new §9 PLAYERS page (Proposed). Draft questions Q-157 (locked marker and camera), Q-158 (readying vs pending requests), Q-159 (who may continue without whom). All numbers are sim/data values; `coop.md` is being revised in parallel.

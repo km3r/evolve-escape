@@ -1,6 +1,6 @@
 # Mechanic: In-run pause menu
 
-Status: Approved (user, 2026-11-16) · Owner: ui-ux-designer · Last updated: 2026-11-16
+Status: Approved (user, 2026-11-16); §9 Proposed (2026-11-17, M5 Issue 1) · Owner: ui-ux-designer · Last updated: 2026-11-17
 
 Source: 2026-11-16 M4 playtest, finding F10 (user: "We need a pause menu"). Fills the TBDs in `ui-ux.md` §3 (Start = pause), §4 (Pause › Builds), §6.11 (Pause › Controllers), §8 (Pause › Controls), §11.5 (Pause › Wave), §18.1 ("Quit to menu once pause exists") and `content/meta/meta-unlocks.md` §1.4 (abandoned run). Kept in its own file so it doesn't collide with other open `ui-ux.md` work; it moves into `ui-ux.md` (or stays here as the screen file, `ui/README.md`) once Approved.
 
@@ -52,6 +52,7 @@ A run is ~35 min. Today the only way to stop it is to unplug a pad (the disconne
 | **SETTINGS** | the main menu's Settings pages (§18.5 + §20.7), unchanged, live apply, saved on leaving; B returns to the root (focus SETTINGS) | "Sound, display and accessibility." |
 | **RESTART RUN** | A → confirm card (§6, the hold is there) → new run with the same team (§19.3 RETRY rules) | "Same team, new seed; counts as abandoned." |
 | **ABANDON RUN** | A → confirm card (§6, the hold is there) → the run ends as **abandoned** (§7) | "End the run now (counts as abandoned)." |
+- **→ §9 (Proposed 2026-11-17, M5 Issue 1):** a **PLAYERS** item between SETTINGS and RESTART RUN (2P+ only) and the 8-item geometry.
 - **One guard, not two:** the root items open the confirm card on a plain A; the hold lives only on the card's destructive button. Focus starts on RESUME, so a mashed A resumes and can never reach a destructive action.
 - **Later, not in this build (no dead items):** CONTROLS (per-player remap, hold/toggle, deadzones, aim assist; §8) when per-player controls exist; CONTROLLERS (swap devices between slots without a disconnect; §6.11) when someone asks for it: today the disconnect overlay's take-over covers the real case. **No "Quit to desktop"**: abandon, then QUIT in the main menu; Alt+F4 / window close still work (§8).
 - **Text size 130%** (Q-117): the card widens to x 280–1000 (content 656 wide) and grows to y 40–760: title Bold 47 at y 64 · run line 29 px at y 124 (≤ 40 characters; drop the difficulty first) · rule y 164 · items 656 × 64 at pitch 72 from y 176 (7th ends 672) · help line 31 px at y 684 · hint bar 31 px at y 724. All inside the 3% inset.
@@ -154,6 +155,23 @@ A run is ~35 min. Today the only way to stop it is to unplug a pad (the disconne
 | Solo second wind down | can pause; the down's own timers are sim ticks, so they freeze |
 | Pausing to "read" the frozen field | allowed. The 60% dim keeps it from being free scouting (proposal); no limit on how often |
 
+### 9. PLAYERS page and continue without (Proposed 2026-11-17, M5 Issue 1)
+Serves M5 Issue 8 ("offered from the disconnect overlay and the pause menu, with a confirm"; Q-064). What the left slot shows elsewhere: `ui-ux.md` §22.4.
+- **Root item PLAYERS** (2P+ only; hidden in solo): help line "Who's in; continue without someone." With 8 items (a 2P+ wave) the root packs to items 496 × 50 at pitch 56 from y 208 (8th ends 650), help line y 664, hint bar y 700, card bottom 744. 130%: card y 24–776, title y 48, run line y 104, rule y 144, items 656 × 60 at pitch 66 from y 156 (8th ends 678), help y 690, hints y 730. Fewer items use the §2 geometry.
+- **Page** (same card, shared focus): one row per run slot, 496 × 52, pitch 60 from y 208: shape 26 px + "P2" + character + device glyph + state word: playing · out · DISCONNECTED · LEFT at W3. B returns to the root (focus PLAYERS).
+```
+  PLAYERS                                                      by ● P1
+  ● P1  Baseline      ⓧ pad      playing
+  ▲ P2  Bulwark       ⓧ pad      out
+▸ ■ P3  Overclocked   ⌨          playing        ← focused
+  ◆ P4  Cryo Failure  —          LEFT at W3
+  Ⓐ Continue without ■ P3   Ⓑ Back
+```
+- **Rows:** A on a playing, out or disconnected row opens the confirm card. A LEFT row is Off text, "already left"; the **last active player's** row is Off, "last player in · use ABANDON". Which rows any given player may act on: **TBD (Q-159)**.
+- **Confirm card** (§6 geometry and inputs): title "CONTINUE WITHOUT ■ P3?" · line A "■ P3 sits out the rest of this run." · breakdown (22 px) "Money frozen at ◎54 · build kept for results" · line B "Enemies stay at 3-player numbers." · line C "Revives, votes and trades skip ■ P3." (when it leaves one active player: "You'll play on alone: nobody can revive you.") · buttons CANCEL / "hold Ⓐ CONTINUE". **2P+ countdown:** 2 s "● P1: continuing without ■ P3 in 2 · Ⓑ cancels"; any joined player's B cancels, **including ■ P3's own**. Then the sim command `action/continue-without` (replayed) and the menu returns to the root; resume follows §4 (READY in a wave).
+- **Edge cases:** the named player disconnects during the countdown → the disconnect overlay goes on top and the countdown cancels (G06); that overlay's own hold X still works · the named slot is mid-revive channel → the channel aborts, nothing spent, their marker goes · an Exchange request involving them cancels with a toast (`ui-ux.md` §22.3).
+- **Accessibility:** shape + "P3" + state words; the hold has press-twice; the countdown digit is the twin of its tick.
+
 ## Player-facing explanation
 "Press Start (Esc) to pause. Anyone can pause; the whole game stops." One line in HELP › Controls and the select screen's control hints.
 
@@ -225,3 +243,4 @@ Issue 2 alone (Start pauses and resumes, sim + timers + presentation freeze, rep
 - 2026-11-16 · qa-lead, G10 **needs a decision (meta-unlocks owner)**: if an abandon with 0 waves cleared still earns base research (§6 example "base 4"), a restart loop at the starting picks out-earns a clear. Proposal: 0 waves cleared → 0 research.
 - 2026-11-16 · qa-lead, G11: `interactions.md` has no pause rows beyond §11.9's wave clock. Add a "Pause (menu / disconnect / auto)" group: second-wind down, revive channel, held-input filter, disconnect +3 s, presentation (systems-designer).
 - 2026-11-17 · main session, at the user's direction ("fix the risks"; Q-134, Q-135 decided): G01 → no top-up, sim timers resume as they were (§4); G02 menu clocks row; G03 READY only in a wave phase; G04 window close only abandons a Running, unrecorded run; G05 long-frame check armed after 30 steady frames; G06 focus loss / long frame cancel holds and the countdown; G07 the closing press is consumed; G08 held-input filter before the recorder; G09 scenario restarts keep their seed; G10 → Q-134 (no starting research, no finished fight = 0). G11 (pause rows in `interactions.md`) left to systems-designer.
+- 2026-11-17 · ui-ux-designer (M5 Issue 1, revision): added §9 PLAYERS page with continue-without (Proposed) and a pointer in §2; root geometry for 8 items at 100% and 130%. The approved §1–§8 text is otherwise unchanged. Open: Q-159 (who may remove whom).

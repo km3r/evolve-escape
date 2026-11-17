@@ -1,6 +1,6 @@
 # Levels and bosses
 
-Status: Draft (direction decided 2026-11-03); **playtest additions Proposed 2026-11-13** (cover vs vents, arena-changer variety, boss uptime rules, Lockdown AI summary) · Owner: level-boss-designer · Last updated: 2026-11-13
+Status: Draft (direction decided 2026-11-03); **playtest additions Proposed 2026-11-13** (cover vs vents, arena-changer variety, boss uptime rules, Lockdown AI summary); **players-up rules Proposed 2026-11-17** (M5 Issue 1) · Owner: level-boss-designer · Last updated: 2026-11-17
 
 ## Goal
 "A tad more complexity" than Brotato's single flat arena, while keeping the quick, readable feel of a wave arena. Arenas and bosses should create decisions, not just look different.
@@ -109,14 +109,46 @@ Cover is good (playtest: "pillars were nice"), but a cover piece close to a vent
 - **Fight length is tuned for humans, through uptime first** (Proposed 2026-11-13, F05 / F07: both bosses ran long for a human while bots were on target). Before cutting HP, check the boss's **damage uptime**: the share of the fight where it can take full damage. Levers, in order: (1) the dodge lesson pays out (a baited miss opens a vulnerable window); (2) gated bosses (shells, windows) keep the open share ≥ ~50% of each cycle; (3) dead time between cycles ≤ ~4 s; (4) the last ~10% of HP never costs another full cycle (a finale where the gate fails). HP is then set by difficulty against a human-strength baseline (C1).
 - **State reads from the body:** a gated boss's closed / open / closing state must be visible on the model by silhouette and motion, not only on the HUD bar (F22; first spec: `lockdown-ai.md` "Core state readability").
 
-### Co-op mechanics when players are out
-- **Numbers scale by the run's player count N** (boss HP, adds, damage; Q-053). **Mechanic requirements adapt to active players A** (not out), so a mechanic is never impossible:
-  - "N players must…" becomes "min(A, needed) players must…".
-  - Hold-the-switch/plate mechanics fall back to a **timer** (the plate self-charges at half speed when nobody's on it, proposal) or a single-player version.
-  - Sync windows ("kill both close together", "hit terminals together") **widen as A drops**.
-- The switch happens at once when A changes (a player goes out mid-hold → that hold converts to the fallback). A revived player brings the co-op version back at the next mechanic cycle.
-- A downed body never counts as standing on a plate or in a zone.
-- Losing a teammate costs their damage, never makes the fight unwinnable.
+### Co-op mechanics when players are out (Proposed 2026-11-17, M5 Issue 1; Q-060 decided)
+**Two counts.** **N** = the run's player count, fixed at run start: boss and enemy HP, the add budget and alive caps, quotas, and the number and HP of vents, Hunt targets and Escape panels (Q-053, Q-097). **A** = players up, read every tick: mechanic requirements use **min(required, A)**. A never changes an N-scaled number. Losing a teammate costs their damage, never makes a fight unwinnable.
+
+**Who counts as up (A)**
+| State | In A? | Counts in a zone / on a plate / near a vent? |
+|---|---|---|
+| Up (incl. a teammate channelling a revive) | yes | yes, by body centre |
+| Out (2P+): on a marker, being channelled, or spectating | no, until the revive completes | **never: a downed body never counts** |
+| Solo second-wind down (~2 s) | no; every requirement floors at 1, so A = 0 never opens or completes anything (qa G02) | never. Escape still waits for them (built `IsReturningPlayer`) |
+| Exited (Escape, on the lift) | yes (up, invulnerable, locked) | done for Escape; can't revive anyone |
+| Left the run ("continue without Pn", Q-064) | no, for the rest of the run; never a target, never revived, never "returning" | never |
+
+**When A changes**
+| Event | Counters ("k things", "need n") | Timers (windows, intervals) |
+|---|---|---|
+| **A drops** (down, left) | recomputed the same tick. Progress already made stays (armed terminals, meters, exits). If progress meets the lower need, it **completes on that tick** | a running timer keeps its length (no timer ever shortens); the next one uses the new A |
+| **A rises** (revive mid-cycle) | never raises a running requirement: the cycle's need is **latched at the lowest A seen this cycle** and the new A applies **from the next cycle**. Rate mechanics (Hold): the revived player counts in k at once, in A after a grace | the next timer uses the new A |
+| **A = 0** | 2P+: everyone out = run over (wipe check after the objective, `core-loop.md`). Solo: the second wind runs; requirements floor at 1, so nothing completes for free | — |
+
+**Biome 1 slice: every requirement** (full rules in the linked specs; data in `game/content/base/`)
+| Mechanic | 1 / 2 / 3 / 4P, all up | With fewer up | Drop mid-cycle | Revive mid-cycle | Data home (range) |
+|---|---|---|---|---|---|
+| Survive, Purge, Hunt, Lockdown vents (W1–W5) | timer · quota by N · targets 1/1/2/2 by N · vents 3/3/4/4 by N | none: any player, any kill or damage | — | — | `waves/*.json` `quota[4]`, `targets[4]`, `vents[4]` |
+| Lockdown vent "camped" | vent quiet while an **up** player is within 4 u | live | a downed camper unquiets it that tick | — | `quietRadius` 4 (3–5) |
+| **Hold** (W4) | rate per zone `base + (1 − base) × min(k, A)/A`; all meters fill | k = up bodies inside, A live | rate rescales that tick; meters never decay | counts in k at once, in A only after the grace | `checkpoint-hold.json` **`reviveGraceSeconds` 5 (3–8), new**; `zoneShare[4]` by N: **TBD (Q-155)** |
+| **Escape panels** (W5 branch) | 1/1/2/2 per bulkhead by N, damage | none: both panels are 8 u from the band centre (≤ 11 u auto range) | — | — | `freight-escape.json` `panels[4]` |
+| **Escape exit** | every up player exited | live | the downed player stops blocking that tick; if every other up player has exited, the wave clears and they return at wave end (no charge spent) | the revived player must exit too | — |
+| **Warden** pods | 1/2/3/3 | by A at deploy | a deploy in flight keeps its pods | next deploy | `enemies/warden-unit.json` `pods[4]` (Q-156) |
+| **Warden** charge targets | never the same player twice in a row at A ≥ 2; a chain targets min(A, 3) players | by A at chain start | an attack winding up on them finishes on its locked lane; the next link picks another up player | next chain | `chainLength` 2–3 |
+| **Lockdown AI** sync (P2 / P3) | `needed` 1/2/2/2 · 1/2/3/4 | `max(1, min(A, sectors) − stallDrops)`, latched per cycle | opens on that tick if armed sectors ≥ new need | need rises at the next Light | `waves/lockdown-ai.json` |
+| Lockdown AI sync window | — / 3 / 4 / 4 s (+1 s per fail, cap +4) | by A when the first terminal arms | keeps its length | next | `syncSeconds[4]` (3–5) |
+| Lockdown AI core window | P1 7 s; P2–3 8 s, A = 1: 7 s | by A at open | keeps its length | next | `windowSeconds[]`, `soloWindowSeconds` (5–9) |
+| Lockdown AI door patterns (P3) | every 5–7 s at A = 1, else 8–12 s | by A at each roll | next roll | next roll | `patternEverySeconds[4]` |
+| Lockdown AI pods | 1/2/2/3 | by A at deploy | as Warden | next deploy | `enemies/lockdown-core.json` `pods[4]` (Q-156) |
+| Lockdown AI adds, live floor | adds only from sectors with up bodies, weighted by them; live floor in the busiest (up) quadrant | where, not how many (budget by N) | next spawn / next floor | same | — |
+| **Revive across doors** (Lockdown AI, M5) | segments on the shortest path between the marker's sector and the nearest up teammate drop | on going out with a charge left | — | rise when the revive ends or the time passes (60 f warning, push) | **`reviveDoorSeconds` 6 (4–8), new**; warning `dropWarningTicks` 60 |
+| Meltdown | none | — | — | — | — |
+
+- **Plates and hold-switches** (none in Biome 1; Biome 2+): fall back to a **timer** (self-charge at half speed when nobody's on it, proposal) or a single-player version; sync windows ("kill both close together") widen as A drops.
+- **Issue 5 tests:** every row at N = 4 with A = 3 / 2 / 1, once dropping mid-cycle and once reviving mid-cycle; at N = 1 a second wind mid-cycle (need stays 1); a downed body parked on each zone, vent radius and terminal; a "continue without Pn" mid-cycle; N-scaled HP, budget and counts unchanged throughout.
 
 ### Boss resist flags
 **Single source of truth: `interactions.md` §5.8** (and §4.4 for chill/freeze). Mini-bosses and biome bosses use the same rule; numbers are not restated here. Design intent only:
@@ -164,10 +196,14 @@ No separate rooms. Force-field doors rise along a cross and carve **one arena in
 ## Open / TBD
 - Arena pool size per biome (proposal: 3 wave arenas + 1 per boss; each extra arena multiplies the test matrix).
 - *Decided (Q-066):* **F ≈ 46 × 33 world units** (48 px minimum player height at 1280×800, `docs/art/style-guide.md`). Arenas must fit inside it.
-- *Decided (Q-060):* mechanic requirements adapt to players still up (min(required, players up)); HP and spawns keep the run count.
+- *Decided (Q-060):* mechanic requirements adapt to players still up (min(required, players up)); HP and spawns keep the run count. Per-mechanic rules: "Co-op mechanics when players are out". **TBD (Q-155):** Hold's per-zone charge share by N or A. **TBD (Q-156):** deploy pods by A (boss specs, Q-097) vs "spawns keep the run count".
 - Full specs for all six bosses in `content/bosses/`; register cover, hazard floors, terminals and resist flags in `interactions.md` (systems).
 
 ## Review notes
+
+### 2026-11-17 level-boss-designer: M5 Issue 1 specs check (Q-060) — **Proposed**
+- **Revision 2026-11-17:** "Co-op mechanics when players are out" rewritten: N vs A, who counts as up (out, second wind, exited, left the run), drop vs revive rules (drops recompute at once and may complete; revives apply from the next cycle; timers never shorten; requirements floor at 1), and one row per Biome 1 requirement with its data home. New data fields: Hold `reviveGraceSeconds` (3–8, start 5), Lockdown AI `reviveDoorSeconds` (4–8, start 6). Open: Q-155 (Hold zone share), Q-156 (deploy pods vs "spawns keep N").
+- Build findings for Issue 5 (sim): Lockdown AI need is live, not latched per cycle, so a revive raises it mid-cycle; HUD need reads up-or-returning while the sim reads up; Hold has no revive grace; Warden charge/chain targets don't rotate across players; revive-across-doors not built; Issue 2 must not reuse the second-wind timer for marker downs (Escape would wait on them).
 
 ### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
 - Mini-boss "can be a branch" contradicts Q-037's fixed slot (and makes it skippable).

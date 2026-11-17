@@ -45,6 +45,9 @@ public sealed record BotRunOptions
     public string? Difficulty { get; init; }
     /// <summary>The run's unlock snapshot (<see cref="WorldSetup.Available"/>); null = everything (M4 Issue 6).</summary>
     public string[]? Available { get; init; }
+    /// <summary>How well the bots play (<see cref="BotProfile"/>); the default perfect bot rarely goes down, so co-op
+    /// revive sweeps (M5) use a human profile.</summary>
+    public BotProfile Profile { get; init; } = BotProfile.Perfect;
 }
 
 /// <summary>One seed's result. <see cref="Error"/> is set when the run crashed.</summary>
@@ -79,6 +82,16 @@ public sealed record BotRunResult(
     public IReadOnlyDictionary<string, int> Choices { get; init; } = new Dictionary<string, int>();
     /// <summary>The branch each choice slot played, 1-based, in slot order (run sweeps; empty for a single wave).</summary>
     public int[] Branches { get; init; } = [];
+    /// <summary>Co-op harness (M5 Issue 1): players coming back mid-wave (second wind, marker revive), revive charges
+    /// spent and bought, and whether the run ended in a wipe (lost with every player out). <see cref="Deaths"/> counts
+    /// downs only.</summary>
+    public int Revives { get; init; }
+    public int ChargesSpent { get; init; }
+    public int ChargesBought { get; init; }
+    public int ChargesLeft { get; init; }
+    public bool Wiped { get; init; }
+    /// <summary>Downs per slot, e.g. "2/0/1/3".</summary>
+    public string DownsBySlot { get; init; } = "";
 
     public bool Crashed => Error != null;
 }
@@ -92,13 +105,13 @@ public sealed record BotRunSummary(BotRunOptions Options, IReadOnlyList<BotRunRe
     {
         var sb = new StringBuilder();
         string F(double v) => v.ToString("0.000", CultureInfo.InvariantCulture);
-        sb.AppendLine(Fmt($"# Bot run: {Runs.Count} seeds × {Options.Players} players, {Options.Run ?? Options.Wave}"));
+        sb.AppendLine(Fmt($"# Bot run: {Runs.Count} seeds × {Options.Players} players, {Options.Run ?? Options.Wave}{(Options.Profile.IsPerfect ? "" : $" ({Options.Profile.Id} bots)")}"));
         sb.AppendLine();
         bool run = Options.Run != null;
-        sb.AppendLine("| Seed | Outcome | Game time s | Kills | Spawned | Threat 10/20/30 s/end (capped s) | Deaths (first at s) | Sim ms/tick avg / p99 / max | Queue peak | Dropped | Final hash | Error |" + (run ? " Waves | Level | $ left | Mutations | Loadout (P1) |" : ""));
-        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|" + (run ? "---|---|---|---|---|" : ""));
+        sb.AppendLine("| Seed | Outcome | Game time s | Kills | Spawned | Threat 10/20/30 s/end (capped s) | Downs (first at s) | Downs by slot | Revives | Charges spent / bought / left | Wipe | Sim ms/tick avg / p99 / max | Queue peak | Dropped | Final hash | Error |" + (run ? " Waves | Level | $ left | Mutations | Loadout (P1) |" : ""));
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|" + (run ? "---|---|---|---|---|" : ""));
         foreach (BotRunResult r in Runs)
-            sb.AppendLine(Fmt($"| {r.Seed} | {r.Outcome} | {r.GameSeconds:0.0} | {r.Kills} | {r.Spawned} | {string.Join("/", r.ThreatOverTime.Select(t => t.ToString("0", CultureInfo.InvariantCulture)))} ({r.CappedSeconds:0.0}) | {r.Deaths}{(r.Deaths > 0 ? $" ({r.FirstDeathSeconds:0.0})" : "")} | {F(r.AvgMsPerTick)} / {F(r.P99MsPerTick)} / {F(r.MaxMsPerTick)} | {r.QueuePeak} | {r.Dropped} | {r.FinalHash} | {r.Error ?? ""} |")
+            sb.AppendLine(Fmt($"| {r.Seed} | {r.Outcome} | {r.GameSeconds:0.0} | {r.Kills} | {r.Spawned} | {string.Join("/", r.ThreatOverTime.Select(t => t.ToString("0", CultureInfo.InvariantCulture)))} ({r.CappedSeconds:0.0}) | {r.Deaths}{(r.Deaths > 0 ? $" ({r.FirstDeathSeconds:0.0})" : "")} | {r.DownsBySlot} | {r.Revives} | {r.ChargesSpent} / {r.ChargesBought} / {r.ChargesLeft} | {(r.Wiped ? "wipe" : "")} | {F(r.AvgMsPerTick)} / {F(r.P99MsPerTick)} / {F(r.MaxMsPerTick)} | {r.QueuePeak} | {r.Dropped} | {r.FinalHash} | {r.Error ?? ""} |")
                           + (run ? Fmt($" {r.WavesCleared} | {r.AvgLevel:0.0} | {r.CurrencyLeft} | {r.Mutations} | {r.Loadout} |") : ""));
         sb.AppendLine();
         var ok = Runs.Where(r => !r.Crashed).ToList();
@@ -106,7 +119,7 @@ public sealed record BotRunSummary(BotRunOptions Options, IReadOnlyList<BotRunRe
             ? Fmt($"{Runs.Count(r => r.Outcome == "success")}/{Runs.Count} runs won (waves cleared avg {(Runs.Count > 0 ? Runs.Average(r => r.WavesCleared) : 0):0.0})")
             : Fmt($"{Runs.Count(r => r.Outcome == "success")}/{Runs.Count} waves cleared");
         sb.AppendLine(Fmt($"**Summary:** {cleared}, {Runs.Count(r => r.Crashed)} crashed. ") +
-                      (ok.Count > 0 ? Fmt($"Kills avg {ok.Average(r => r.Kills):0.0}; sim ms/tick avg {F(ok.Average(r => r.AvgMsPerTick))}, worst p99 {F(ok.Max(r => r.P99MsPerTick))} (budget {F(Options.BudgetMsPerTick)}); queue peak {ok.Max(r => r.QueuePeak)}.") : ""));
+                      (ok.Count > 0 ? Fmt($"Kills avg {ok.Average(r => r.Kills):0.0}; downs {ok.Sum(r => r.Deaths)}, revives {ok.Sum(r => r.Revives)}, charges spent {ok.Sum(r => r.ChargesSpent)}, wipes {ok.Count(r => r.Wiped)}/{ok.Count}; sim ms/tick avg {F(ok.Average(r => r.AvgMsPerTick))}, worst p99 {F(ok.Max(r => r.P99MsPerTick))} (budget {F(Options.BudgetMsPerTick)}); queue peak {ok.Max(r => r.QueuePeak)}.") : ""));
         if (run)
         {
             // Pick and buy rates across seeds (story 59): what bots chose, most often first.
@@ -184,6 +197,8 @@ public static class BotRunner
         int kills = 0, deaths = 0, cleared = 0;
         var choices = new Dictionary<string, int>();
         float firstDeath = 0f;
+        int revives = 0, spent = 0, bought = 0, charges = w.ReviveCharges;
+        var downsBy = new int[o.Players];
         var threat = new List<float>();
         try
         {
@@ -196,7 +211,7 @@ public static class BotRunner
                     if (!session.Console($"branch force {fb}").Ok) choices[$"force-branch {fb}: none at slot {forcedSlot + 1}"] = 1;
                 }
                 BotBreak.Act(session, log: choices);
-                BotInput.Fill(w, commands);
+                BotInput.Fill(w, commands, profile: o.Profile);
                 long t0 = Stopwatch.GetTimestamp();
                 session.Step(commands);
                 times.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
@@ -205,8 +220,15 @@ public static class BotRunner
                 {
                     if (e.Type == SimEventType.WaveEnd) cleared++;
                     if (e.Type == SimEventType.Kill) kills++;
-                    if (e.Type == SimEventType.PlayerOut && deaths++ == 0) firstDeath = w.Tick / (float)SimConstants.TickRate;
+                    if (e.Type != SimEventType.PlayerOut) continue;
+                    if (e.Amount > 0f) { revives++; continue; } // amount 1 = back up mid-wave (second wind, marker revive)
+                    if (e.Owner < o.Players) downsBy[e.Owner]++;
+                    if (deaths++ == 0) firstDeath = w.Tick / (float)SimConstants.TickRate;
                 }
+                int now = w.ReviveCharges;
+                if (now < charges) spent += charges - now;
+                else bought += now - charges;
+                charges = now;
             }
         }
         catch (SimCrashException crash)
@@ -238,6 +260,12 @@ public static class BotRunner
             Loadout = string.Join(" ", Enumerable.Range(0, w.WeaponCount(0)).Select(i => $"{w.WeaponId(0, i).Replace("weapon/", "")}T{w.WeaponAt(0, i).Tier}")),
             Choices = choices,
             Branches = [.. w.SlotOutcomes.Where(x => x.Branch >= 0).Select(x => x.Branch + 1)],
+            Revives = revives,
+            ChargesSpent = spent,
+            ChargesBought = bought,
+            ChargesLeft = w.ReviveCharges,
+            Wiped = outcome == "failed" && Enumerable.Range(0, o.Players).All(p => !w.IsActive(p) || w.IsOut(p)),
+            DownsBySlot = string.Join("/", downsBy),
         };
     }
 

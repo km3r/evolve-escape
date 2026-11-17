@@ -1,0 +1,47 @@
+using Evolve.Core.Bots;
+using Evolve.Core.Runs;
+
+namespace Evolve.Core.Tests;
+
+/// <summary>
+/// M5 Issue 1: the co-op bot harness. Seeded 1–4P runs of the Biome 1 run with human-strength bots play to the end and
+/// report downs, revives, charges spent and wipes. Marker revives (Issue 2) add 2P+ revives to the same counters.
+/// </summary>
+public class CoopHarnessTests
+{
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void SeededRun_Finishes_AndReportsDownsRevivesAndWipes(int players)
+    {
+        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
+        {
+            Seeds = 1, FirstSeed = 3, Players = players, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = 50,
+        });
+        BotRunResult r = Assert.Single(s.Runs);
+        Assert.Null(r.Error);
+        Assert.Contains(r.Outcome, new[] { "success", "failed" }); // the run reached its end, never the safety stop
+        Assert.True(r.Deaths > 0, "novice bots go down at least once");
+        Assert.Equal(r.Deaths, r.DownsBySlot.Split('/').Sum(int.Parse));
+        Assert.Equal(players, r.DownsBySlot.Split('/').Length);
+        Assert.True(r.Revives <= r.Deaths);
+        Assert.Equal(r.Revives, r.ChargesSpent); // every mid-wave return spends one team charge
+        Assert.True(!r.Wiped || r.Outcome == "failed");
+        string md = s.ToMarkdown();
+        Assert.Contains("| Revives |", md);
+        Assert.Contains("wipes", md);
+    }
+
+    [Fact]
+    public void Solo_SecondWind_IsCountedAsARevive()
+    {
+        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
+        {
+            Seeds = 2, Players = 1, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = 50,
+        });
+        Assert.All(s.Runs, r => Assert.Equal(1, r.Revives)); // one starting charge, used by the second wind
+        Assert.All(s.Runs, r => Assert.Equal(0, r.ChargesLeft));
+    }
+}
