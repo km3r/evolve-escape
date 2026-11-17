@@ -87,8 +87,7 @@ public sealed partial class WorldView
             root.AddChild(c);
             prev = p;
         }
-        _root.AddChild(root);
-        AddFx(root, life, (_, t) =>
+        AddFx(root, life, (_, t) => // AddFx parents it
         {
             core.AlbedoColor = core.AlbedoColor with { A = 1f - t * t };
             glow.AlbedoColor = glow.AlbedoColor with { A = 0.6f * (1f - t) };
