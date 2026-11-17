@@ -1,5 +1,5 @@
 {
-  "notes": "Help pages (ui-ux §18.4). Static text here; 'generate' topics are built from the content registries so they stay in sync.",
+  "notes": "Help pages (ui-ux §18.4). Static text here; 'generate' topics are built from the content registries so they stay in sync. F14 (2026-11-16, ui-ux §21.6): 'Icons at a glance' (generate 'legend') is built from legend.sections: 'from' sections read the registries (tags:<namespace>, elements, strains), so new content appears with no text edit; legend.text holds optional short hints by key. Elements and Reactions merged into one topic ('elements+reactions') to stay at 14 topics.",
   "groups": [
     {
       "title": "CONTROLS",
@@ -129,6 +129,7 @@
     {
       "title": "YOUR BUILD",
       "topics": [
+        { "id": "icons", "title": "Icons at a glance", "generate": "legend" },
         {
           "id": "weapons", "title": "Weapons",
           "pages": [
@@ -158,7 +159,7 @@
           ]
         },
         {
-          "id": "elements", "title": "Elements", "generate": "elements",
+          "id": "elements", "title": "Elements & reactions", "generate": "elements+reactions",
           "pages": [
             {
               "blocks": [
@@ -171,7 +172,6 @@
             }
           ]
         },
-        { "id": "reactions", "title": "Reactions", "generate": "reactions" },
         {
           "id": "mutations", "title": "Mutations & strains", "generate": "strains",
           "pages": [
@@ -258,5 +258,43 @@
     "element/cryo": "Chill: slows; at full stacks the enemy freezes for a moment (bosses don't freeze).",
     "element/shock": "Jolt: your hits arc to a nearby enemy for part of the damage.",
     "element/toxic": "Corrode: slow damage over time that strips armor with each stack."
+  },
+  "legend": {
+    "sections": [
+      { "title": "Weapon modes", "from": "tags:mode" },
+      { "title": "Families", "from": "tags:family" },
+      { "title": "Elements", "from": "elements" },
+      { "title": "Strains", "from": "strains" },
+      {
+        "title": "Card marks",
+        "rows": [
+          { "key": "icon:chain", "word": "Fuses", "hint": "with a weapon you hold" },
+          { "key": "pair:twin", "word": "Twin", "hint": "combines to the next tier" },
+          { "key": "icon:evolved", "word": "Feeds", "hint": "your Evolved weapon" },
+          { "key": "icon:star", "word": "Set", "hint": "completes a strain set" },
+          { "key": "first:strain", "word": "Boosted", "hint": "by a mutation or item" },
+          { "key": "pair:fits", "word": "Fits", "hint": "N of your weapons (0 = none)" },
+          { "key": "first:reaction", "word": "Reacts", "hint": "with an element you hold" },
+          { "key": "icon:ban", "word": "Blocked", "hint": "can't buy or take it now" }
+        ]
+      },
+      {
+        "title": "Main interactions",
+        "rows": [
+          { "key": "first:reaction", "word": "Reactions", "hint": "two elements on one enemy" },
+          { "key": "first:strain", "word": "Strain sets", "hint": "bonus at 2 and 3" },
+          { "key": "icon:chain", "word": "Recipes", "hint": "two T2+ weapons fuse" }
+        ]
+      }
+    ],
+    "text": {
+      "mode:auto": "fires on its own",
+      "mode:aimed": "right stick aims it",
+      "mode:hybrid": "both, at half strength",
+      "family:firearm": "bullets, beams, grenades",
+      "family:melee": "hits up close",
+      "family:bio": "sprays, flames, spores",
+      "family:tech": "drones, coils, mines"
+    }
   }
 }

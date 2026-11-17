@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Runs;
 
@@ -19,6 +20,38 @@ public sealed partial class World
 {
     private readonly ShopOffer?[][] _shop = [new ShopOffer?[8], new ShopOffer?[8], new ShopOffer?[8], new ShopOffer?[8]];
     private readonly int[] _shopRerolls = new int[SimConstants.MaxPlayers];
+    /// <summary>Q-140 shop pity: breaks in a row whose shop showed no on-build weapon card.</summary>
+    private readonly int[] _shopDry = new int[SimConstants.MaxPlayers];
+
+    /// <summary>Q-140: weapon IDs that are on-build for this player (an affinity plug-in in shop.json says so).</summary>
+    public HashSet<string> OnBuildWeapons(int slot)
+    {
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        string[] match = ShopRules.Affinity?.Match ?? (ShopRules.Pity != null ? new ShopAffinityDef().Match : []);
+        if (match.Length == 0) return set;
+        var held = new List<string>();
+        foreach (WeaponSlot ws in _loadout[slot]) held.Add(_content.WeaponList[ws.Weapon].Id);
+        var ctx = new AffinityContext(_content, held, RecipeAvailable);
+        foreach (WeaponDef wd in _content.WeaponList)
+            foreach (string id in match)
+                if (OfferAffinity.Matchers.TryGetValue(id, out var fn) && fn(ctx, wd)) { set.Add(wd.Id); break; }
+        return set;
+    }
+
+    /// <summary>Q-140 explore: true when the player holds no weapon sharing a value in the explore namespace with this one.</summary>
+    private bool IsNewTo(int slot, WeaponDef wd, string ns)
+    {
+        string prefix = ns + ":";
+        bool any = false;
+        foreach (string t in wd.Tags)
+        {
+            if (!t.StartsWith(prefix, StringComparison.Ordinal)) continue;
+            any = true;
+            foreach (WeaponSlot ws in _loadout[slot])
+                if (Array.IndexOf(EffectiveTags(slot, ws.Weapon), t) >= 0) return false;
+        }
+        return any;
+    }
 
     private ShopRulesDef ShopRules => _content.Shop;
 
@@ -129,7 +162,7 @@ public sealed partial class World
         int cost = ShopRerollCost(slot);
         if (!TrySpend(slot, cost)) return ActionResult.Fail($"can't afford ({cost})");
         _shopRerolls[slot]++;
-        RollShop(slot);
+        RollShop(slot, breakStart: false);
         return ActionResult.Done;
     }
 
@@ -145,11 +178,15 @@ public sealed partial class World
     {
         Array.Clear(_shopRerolls);
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
-            if (_active[p]) RollShop(p);
+            if (_active[p]) RollShop(p, breakStart: true);
     }
 
-    /// <summary>Replace every card that isn't locked (bought cards included) with a new roll.</summary>
-    private void RollShop(int slot)
+    /// <summary>
+    /// Replace every card that isn't locked (bought cards included) with a new roll. Q-140 (a): weapon draws lean toward
+    /// on-build weapons (<c>affinity</c>), one card shows a family the player doesn't hold (<c>explore</c>), and a run of
+    /// break-start shops with nothing on-build ends in one that has a card (<c>pity</c>).
+    /// </summary>
+    private void RollShop(int slot, bool breakStart = true)
     {
         ShopRulesDef rules = ShopRules;
         for (int i = OfferCount; i < _shop[slot].Length; i++) _shop[slot][i] = null; // cards past this break's count (a Special shop's 5th) go
@@ -164,6 +201,9 @@ public sealed partial class World
         var weapons = new List<WeaponDef>();
         foreach (WeaponDef wd in _content.WeaponList)
             if (wd.InShop && !IsEvolved(_content.WeaponIndex(wd.Id)) && WhyCannotHold(slot, wd.Id) == null && IsAvailable(wd.Id)) weapons.Add(wd); // banned families aren't rolled (economy-m2.md §2)
+
+        HashSet<string> onBuild = OnBuildWeapons(slot);
+        float k = rules.Affinity is ShopAffinityDef af ? OfferAffinity.Multiplier(af, weapons.Count(x => onBuild.Contains(x.Id)), weapons.Count) : 1f;
 
         // No duplicate cards in one shop (locked cards count): what's already on offer leaves the pools.
         for (int i = 0; i < OfferCount; i++)
@@ -186,12 +226,36 @@ public sealed partial class World
             }
             else if (weapons.Count > 0)
             {
-                WeaponDef wd = weapons[rng.NextInt(weapons.Count)];
+                WeaponDef wd = rules.Affinity != null
+                    ? weapons[WeightedIndex(weapons, ref rng, x => onBuild.Contains(x.Id) ? k : 1f)]
+                    : weapons[rng.NextInt(weapons.Count)];
                 weapons.Remove(wd);
                 int tier = RollTier(ref rng, odds) + 1;
                 _shop[slot][i] = new ShopOffer(ShopOfferKind.Weapon, wd.Id, tier, WeaponPrice(tier), false);
             }
             else _shop[slot][i] = null;
+        }
+        // Explore (Q-140): if no card is new to the player, the last unlocked card that isn't on-build becomes one.
+        var placed = new HashSet<int>();
+        if (rules.Explore is { Slots: > 0 } ex)
+        {
+            int have = 0;
+            for (int i = 0; i < OfferCount; i++)
+                if (_shop[slot][i] is ShopOffer { Kind: ShopOfferKind.Weapon } so && IsNewTo(slot, _content.Weapon(so.Id), ex.Namespace)) { have++; placed.Add(i); }
+            for (int i = OfferCount - 1; i >= 0 && have < ex.Slots; i--)
+            {
+                if (placed.Contains(i) || _shop[slot][i] is ShopOffer { Locked: true }
+                    || _shop[slot][i] is ShopOffer { Kind: ShopOfferKind.Weapon } on && onBuild.Contains(on.Id)) continue;
+                var fresh = weapons.FindAll(x => IsNewTo(slot, x, ex.Namespace));
+                if (fresh.Count == 0) break;
+                WeaponDef wd = fresh[rng.NextInt(fresh.Count)];
+                weapons.Remove(wd);
+                if (_shop[slot][i] is ShopOffer { Kind: ShopOfferKind.Weapon } back) ReturnToPool(weapons, back.Id);
+                int tier = RollTier(ref rng, odds) + 1;
+                _shop[slot][i] = new ShopOffer(ShopOfferKind.Weapon, wd.Id, tier, WeaponPrice(tier), false);
+                placed.Add(i);
+                have++;
+            }
         }
         if (SpecialShopOpen && rules.SpecialShop.MinItemRarity > 0)
         {
@@ -214,6 +278,7 @@ public sealed partial class World
             }
         }
         if (SpecialShopOpen && rules.SpecialShop.RecipeCard) PlaceRecipeCard(slot, ref rng, odds);
+        if (rules.Pity is ShopPityDef pity) ShopPity(slot, pity, breakStart, onBuild, weapons, placed, ref rng, odds);
         // Early shops always offer a weapon (C10): if none rolled, the last unlocked item card becomes one.
         if (PriceWave <= rules.GuaranteeWeaponThroughWave && weapons.Count > 0)
         {
@@ -229,6 +294,53 @@ public sealed partial class World
                 hasWeapon = true;
             }
         }
+    }
+
+    /// <summary>
+    /// Q-140 shop pity: a shop that shows an on-build weapon card (or a Special shop) resets the count; a break-start shop
+    /// with none adds one, and at <see cref="ShopPityDef.Breaks"/> its last free card becomes an on-build weapon.
+    /// </summary>
+    private void ShopPity(int slot, ShopPityDef pity, bool breakStart, HashSet<string> onBuild, List<WeaponDef> pool, HashSet<int> keep, ref Pcg32 rng, int[] odds)
+    {
+        bool shown = false;
+        for (int i = 0; i < OfferCount; i++)
+            if (_shop[slot][i] is ShopOffer { Kind: ShopOfferKind.Weapon } so && onBuild.Contains(so.Id)) shown = true;
+        if (shown || (SpecialShopOpen && pity.ResetOnSpecial))
+        {
+            _shopDry[slot] = 0;
+            return;
+        }
+        var candidates = pool.FindAll(x => onBuild.Contains(x.Id));
+        if (!breakStart || candidates.Count == 0) return;
+        if (++_shopDry[slot] < pity.Breaks) return;
+        for (int i = OfferCount - 1; i >= 0; i--)
+        {
+            if (keep.Contains(i) || _shop[slot][i] is ShopOffer { Locked: true }) continue;
+            WeaponDef wd = candidates[rng.NextInt(candidates.Count)];
+            int tier = RollTier(ref rng, odds) + 1;
+            _shop[slot][i] = new ShopOffer(ShopOfferKind.Weapon, wd.Id, tier, WeaponPrice(tier), false);
+            _shopDry[slot] = 0;
+            return;
+        }
+    }
+
+    private void ReturnToPool(List<WeaponDef> pool, string id)
+    {
+        WeaponDef wd = _content.Weapon(id);
+        if (!pool.Contains(wd)) pool.Add(wd);
+    }
+
+    private static int WeightedIndex<T>(List<T> list, ref Pcg32 rng, Func<T, float> weight)
+    {
+        float total = 0f;
+        foreach (T x in list) total += weight(x);
+        float r = rng.NextFloat() * total;
+        for (int i = 0; i < list.Count; i++)
+        {
+            r -= weight(list[i]);
+            if (r < 0f) return i;
+        }
+        return list.Count - 1;
     }
 
     /// <summary>Special shop: one unlocked card becomes a fusion partner of a weapon the player holds at the fusion tier
@@ -264,6 +376,7 @@ public sealed partial class World
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             StateHash.Mix(ref h, _shopRerolls[p]);
+            StateHash.Mix(ref h, _shopDry[p]);
             foreach (ShopOffer? o in _shop[p])
             {
                 if (o is not ShopOffer s)

@@ -52,4 +52,25 @@ public class PaletteTests
         // Deuteranopia maps the old P4 violet near the old P1 blue (ui-ux §20.7.5 table).
         Assert.True(PaletteLint.DeltaE("#4A90FF", "#B070FF", "deuteranopia") < 5);
     }
+
+    [Fact]
+    public void ShippedBuildIconColours_PassTheBuildLint()
+    {
+        // F14 (ui-ux §21): element and strain colours come from content; thresholds from palette.json buildLint.
+        BuildLintDef bl = PaletteDef.Load(File_).BuildLint;
+        var c = TestContent.Base;
+        List<string> issues = PaletteLint.CheckGroup("elements", c.Elements.Select(e => (e.Display, e.Color, e.Glyph)).ToList(), bl);
+        issues.AddRange(PaletteLint.CheckGroup("strains", c.StrainList.Select(s => (s.Display, s.Color ?? "", s.Glyph)).ToList(), bl));
+        Assert.True(issues.Count == 0, string.Join("\n", issues));
+    }
+
+    [Fact]
+    public void BuildLint_CatchesCloseColoursDarkChipsAndSharedPictograms()
+    {
+        var bl = new BuildLintDef();
+        List<string> issues = PaletteLint.CheckGroup("strains", [("A", "#FF8FA3", "fiber"), ("B", "#FF8FA5", "fiber"), ("C", "#202020", "x")], bl);
+        Assert.Contains(issues, i => i.Contains("normal") && i.Contains("A") && i.Contains("B"));
+        Assert.Contains(issues, i => i.Contains("share the pictogram 'fiber'"));
+        Assert.Contains(issues, i => i.Contains("too dark"));
+    }
 }

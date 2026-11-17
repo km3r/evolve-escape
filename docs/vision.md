@@ -59,3 +59,4 @@ Assets are **mostly AI-generated** (Q-058), held together by a style guide, with
 ### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
 - Direction holds. Run length may change from ~30 to ~35 min (Q-050).
 - **Revision 2026-11-03:** resolved run length ~35 min (Q-050), run-start player lock (Q-053), mouse/keyboard aiming (Q-056), passive implants as strain kit pieces (Q-055, Q-057), AI-heavy asset sourcing (Q-058), hard camera wall (Q-059); pillars unchanged; still open: pillars await user confirmation.
+- **2026-11-17 (build-legibility session, Q-141 decided (a)):** each base weapon gets **2 fusion partners** at launch, so recipes ≈ base weapons: **~30 Evolved** with Q-049's ~30 base weapons (up to ~40 if the base pool grows; TBD in `progression.md` Content math), not ~35–45. The art-scope line's Evolved count changes. Owner to update the body.

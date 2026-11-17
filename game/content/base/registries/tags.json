@@ -1,19 +1,22 @@
 {
-  "notes": "Closed tag vocabulary. Mirrors docs/design/interactions.md section 1 (systems-designer owns it). Add a value here before any content uses it. C3 (2026-11-13, systems-designer interactions.md): family display/blurb words for cards; delivery reach (strike = melee, the rest ranged).",
+  "notes": "Closed tag vocabulary. Mirrors docs/design/interactions.md section 1 (systems-designer owns it). Add a value here before any content uses it. C3 (2026-11-13, systems-designer interactions.md): family display/blurb words for cards; F14 (2026-11-16, ui-ux §21): glyph = the UI pictogram for mode, family and mutation kind (presentation only); delivery reach (strike = melee, the rest ranged).",
   "namespaces": [
     {
       "namespace": "mode",
       "values": [
         {
           "id": "auto",
+          "glyph": "auto",
           "description": "Picks its own targets and fires without input"
         },
         {
           "id": "aimed",
+          "glyph": "aimed",
           "description": "Fires toward the right stick (or the cursor while fire is held); weak auto fallback when idle"
         },
         {
           "id": "hybrid",
+          "glyph": "hybrid",
           "description": "Evolved only: counts as both auto and aimed for mutations, at half strength each"
         }
       ]
@@ -23,24 +26,28 @@
       "values": [
         {
           "id": "firearm",
+          "glyph": "bullet",
           "description": "Firearms family",
           "display": "Firearm",
           "blurb": "Guns: bullets, beams and grenades"
         },
         {
           "id": "melee",
+          "glyph": "blade",
           "description": "Melee and tools family (not a range rule)",
           "display": "Melee",
           "blurb": "Saws, prods and batons: hits up close"
         },
         {
           "id": "bio",
+          "glyph": "leaf",
           "description": "Bio and chem family",
           "display": "Bio",
           "blurb": "Sprays, flames and spores"
         },
         {
           "id": "tech",
+          "glyph": "gear",
           "description": "Tech and drones family",
           "display": "Tech",
           "blurb": "Drones and devices: coils, mines and turrets"
@@ -198,10 +205,12 @@
       "values": [
         {
           "id": "serum",
+          "glyph": "serum",
           "description": "Unlimited kind of mutation"
         },
         {
           "id": "implant",
+          "glyph": "implant",
           "description": "Takes a body slot"
         }
       ]

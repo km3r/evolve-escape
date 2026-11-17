@@ -1221,6 +1221,9 @@ public partial class Main : Node3D
             bool saveFailOk = new Ui.MainMenu(this, new GS()) { Lab = Refusing(false) }.ExerciseLabRefusal(Evolve.Core.Profile.LabRules.Reason(Evolve.Core.Profile.BuyStatus.SaveFailed, 0));
             bool labOk = labs == 4 && readOnlyOk && saveFailOk;
             GD.Print($"{(labOk ? "PASS" : "FAIL")}  ui: the Lab walked at {labs}/4 pad counts (1–4), {labChecks} checks; read-only refuses {readOnlyOk}; a failed save spends nothing {saveFailOk}");
+            // ui-ux §21.1: every pictogram name content may use is drawn (else it falls back to a letter).
+            foreach (string g in Evolve.Core.Feedback.BuildIcons.Glyphs)
+                if (!Ui.Ui.Glyphs.ContainsKey(g) && !Ui.Ui.ReactionGlyphs.Contains(g)) issues.Add($"build glyph '{g}' has no drawn pictogram");
             bool menuOk = menus == 5 && issues.Count == 0 && labOk;
             GD.Print($"{(menuOk ? "PASS" : "FAIL")}  ui: title + main menu walked at {menus}/5 pad counts (0–4), {menuChecks} checks; help {topics.Count} topics / {topics.Sum(t => t.Pages.Count)} pages; playtest {playtest.Scenarios.Length} scenarios{(issues.Count > 0 ? "; " + string.Join("; ", issues) : "")}");
             bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk && mouseOk;

@@ -2,6 +2,8 @@
   "id": "strain/cryo",
   "display": "Cryo",
   "tag": "strain:cryo",
+  "color": "#9FE8FF",
+  "glyph": "shard",
   "sets": [
     {
       "count": 2,

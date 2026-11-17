@@ -8,8 +8,9 @@ public static class SimConstants
     /// on purpose, so an older replay reports "the sim changed" instead of a bare mismatch. A pure refactor keeps it.
     /// 2 (M4 Issue 12): every aimed condition reads the hit's origin flag (G16), so older replays with hand-aimed
     /// projectiles, lobs, zones or mines in flight while the stick went idle can differ (the golden hash didn't change).
+    /// 3 (Q-140, 2026-11-16): shop affinity / explore / pity and mutation-offer weighting / pity change offer rolls.
     /// </summary>
-    public const int SimVersion = 2;
+    public const int SimVersion = 3;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;
