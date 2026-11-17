@@ -212,6 +212,9 @@ public sealed class ResultsScreen
         return $"▣ +{r.Applied.Research} research data · total {r.Before} → {r.After}" + (note.Length > 0 ? " · " + note : next);
     }
 
+    /// <summary>The run was abandoned from the pause menu: the header says so (pause-menu §7, Q-132). Main resets it per run.</summary>
+    public bool Abandoned { get; set; }
+
     public void Open(World w)
     {
         _w = w;
@@ -341,7 +344,7 @@ public sealed class ResultsScreen
         RunSlot last = w.SlotAt(Math.Min(run.WaveIndex, run.WaveCount - 1));
         string biome = last.BiomeId is string b ? w.Content.Biome(b).Display : "the run";
         string boss = _bossName.Length > 0 ? _bossName : "the boss";
-        string head = w.RunOutcome switch
+        string head = Abandoned ? $"RUN ABANDONED · {ObjectiveHud.SlotLabel(w, Math.Min(run.WaveIndex, run.WaveCount - 1))} of {biome}" : w.RunOutcome switch
         {
             RunOutcome.Cleared => $"{biome.ToUpperInvariant()} CLEARED",
             RunOutcome.Survived => $"{biome.ToUpperInvariant()} SURVIVED · {boss} withdrew",

@@ -170,6 +170,11 @@ public partial class Main
             yield return new Shot("pause by P4", () => pause.ProbeShow(s.World, 3), pause.Hide);
             yield return new Shot("pause auto", () => pause.ProbeShow(s.World, -1, "window lost focus"), pause.Hide);
             yield return new Shot("pause ready", () => pause.ProbeShow(s.World, 0, ready: true), pause.Hide);
+            pause.Preview = () => ("Research data +14", "Fights cleared · 2 +10 · Fights failed · 2 +4 · Hard ×1.4 +6", true);
+            yield return new Shot("pause abandon card", () => pause.ProbeShow(s.World, 1, abandon: true), pause.Hide);
+            yield return new Shot("pause restart countdown", () => pause.ProbeShow(s.World, 2, restart: true, countdown: true), pause.Hide);
+            pause.Preview = () => ("No fight finished · no research data", "", false);
+            yield return new Shot("pause abandon, no research", () => pause.ProbeShow(s.World, 0, abandon: true), pause.Hide);
         }
 
         // Results at 1–4P after a lost run: research + a completed challenge (the NEW UNLOCK card), the card docked,

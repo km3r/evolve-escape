@@ -15,8 +15,8 @@ Order = dependency order. Each issue is a thin vertical slice that ships somethi
 |---|---|---|---|---|
 | 1 | Pause spec approval + QA plan | HITL | — | Done (QA plan `docs/qa/test-plans/pause-menu.md`; Q-134, Q-135 open) |
 | 2 | Start pauses and resumes the run | AFK | — | Done 2026-11-17 (needs a couch check with real pads) |
-| 3 | Abandon run → profile → results | AFK | 2 | Not started |
-| 4 | Restart run | AFK | 3 | Not started |
+| 3 | Abandon run → profile → results | AFK | 2 | Done 2026-11-17 |
+| 4 | Restart run | AFK | 3 | Done 2026-11-17 |
 | 5 | HELP and SETTINGS from pause | AFK | 2 | Not started |
 | 6 | BUILDS and WAVE pages | AFK | 2 | Not started |
 | 7 | Auto-pause: focus loss, Steam overlay, Deck suspend | AFK | 2 | Not started |

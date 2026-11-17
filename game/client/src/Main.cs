@@ -81,9 +81,14 @@ public partial class Main : Node3D
     private Ui.ResultsScreen _results = null!;
     private Ui.DisconnectOverlay _disconnect = null!;
     private Ui.PauseMenu _pause = null!;
-    /// <summary>Agents: --pause-at &lt;seconds&gt;[:&lt;player&gt;] opens the pause menu then, as that player (default 1).</summary>
+    /// <summary>This run's result is in the profile (once per run: the results path, an abandon or a window close; G04).</summary>
+    private bool _runRecorded;
+    /// <summary>The run was abandoned from the pause menu: the sim stays held behind the results (pause-menu §7).</summary>
+    private bool _abandoned;
+    /// <summary>Agents: --pause-at &lt;seconds&gt;[:&lt;player&gt;[:abandon|restart]] opens the pause menu then, as that player (default 1), optionally on a confirm card.</summary>
     private double _pauseAt = -1;
     private int _pauseAtSlot;
+    private string _pauseAtCard = ""; // "abandon" / "restart": open that confirm card too (screenshots)
     private int _scriptedBreak = -1;
     private ulong _runSeed = 1;
     private bool _prevRestart;
@@ -141,6 +146,7 @@ public partial class Main : Node3D
             string[] parts = pa.Split(':');
             _pauseAt = double.Parse(parts[0], CultureInfo.InvariantCulture);
             _pauseAtSlot = parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) - 1 : 0;
+            _pauseAtCard = parts.Length > 2 ? parts[2] : "";
         }
         int dropI = Array.IndexOf(args, "--drop-slot");
         if (dropI >= 0 && dropI + 2 < args.Length)
@@ -171,7 +177,7 @@ public partial class Main : Node3D
         _hud.Position = new Vector2(64, 230); // dev text, below the P1 corner panel and its build strip
         _panels = new Ui.WaveHud(this, _view);
         _disconnect = new Ui.DisconnectOverlay(this);
-        _pause = new Ui.PauseMenu(this);
+        _pause = new Ui.PauseMenu(this) { Preview = AbandonPreview, RestartBlocked = RestartBlocked };
         _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode != Mode.Playing || _input.Router.IsConnected(slot) }; // only joined play has controllers to lose
         // --ui-keyboard: show keyboard glyphs for P1 in the demo (agents' screenshots of the keyboard layout).
         bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
@@ -317,9 +323,14 @@ public partial class Main : Node3D
             bool canPause = !_results.Visible && !RunOver(out _);
             bool inWave = pw.Run is not RunView rv || rv.Phase == RunPhase.Wave;
             bool before = _pause.Holding;
-            if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.OpenBy(Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1)); _pauseAt = -1; }
+            if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.ProbeShow(pw, Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1), abandon: _pauseAtCard == "abandon", restart: _pauseAtCard == "restart"); _pauseAt = -1; if (_pauseAtCard is "abandon-now" or "restart-now") { AbandonRun(_pauseAtCard == "restart-now"); return; } } // "-now": confirmed at once (agents, with --profile <scratch>)
             pausing = _pause.Update(delta, _input.Router, _input.KeyboardSuppressed, canPause, inWave, pw, held || _input.Router.Paused);
             if (pausing != before) GD.Print(pausing ? $"pause: game held at tick {pw.Tick}" : $"pause: resumed at tick {pw.Tick}");
+            switch (_pause.Take())
+            {
+                case Ui.PauseAction.Abandon: AbandonRun(restart: false); return;
+                case Ui.PauseAction.Restart: AbandonRun(restart: true); return;
+            }
         }
         bool uiPaused = _mode == Mode.Playing && (_input.Router.Paused || pausing); // a disconnect or menu pause freezes the UI's timers too (§12.4, §15.4)
         double uiDelta = uiPaused ? 0 : delta;
@@ -333,7 +344,7 @@ public partial class Main : Node3D
                 case Ui.ResultsAction.MainMenu: BackToMenu(); return;
             }
         }
-        bool paused = _mode == Mode.Playing && (_input.Router.Paused || held || pausing);
+        bool paused = _mode == Mode.Playing && (_input.Router.Paused || held || pausing || _abandoned);
         if (paused) _input.BlockHeldActions(); // fire / dash held through a pause are ignored until released (pause-menu §4, G08)
         _view.Feedback.Paused = paused; // game sounds hold where they are
 
@@ -429,10 +440,11 @@ public partial class Main : Node3D
     /// M4 Issue 3: a finished run updates the profile once, when its results open (ProfileRules). Scenario and debug
     /// runs change nothing (Q-107 (a)); the demo never saves.
     /// </summary>
-    private void RecordRunInProfile(RunSession? s)
+    private void RecordRunInProfile(RunSession? s, bool abandoned = false)
     {
-        if (s == null) return;
-        var result = s.BuildRunResult() with { Scenario = _scenario != null || _mode == Mode.Demo };
+        if (s == null || _runRecorded) return;
+        _runRecorded = true;
+        var result = s.BuildRunResult() with { Scenario = _scenario != null || _mode == Mode.Demo, Abandoned = abandoned };
         var applied = Evolve.Core.Profile.ProfileRules.Apply(_profile, result, DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), _content);
         int before = _profile.ResearchData;
         bool saved = true;
@@ -610,6 +622,9 @@ public partial class Main : Node3D
 
     private void StartRun(int players, Mode mode)
     {
+        _runRecorded = false;
+        _abandoned = false;
+        _results.Abandoned = false;
         _mode = mode;
         bool picked = _characters.Length > 0;
         WorldSetup setup = DemoScenes.CrawlerRing() with
@@ -684,12 +699,13 @@ public partial class Main : Node3D
     /// Results › Retry (ui-ux §19.3): the same slots, devices, characters and scenario, a new seed, straight into the run
     /// (no select). The finished run's replay is saved first.
     /// </summary>
-    private void Retry()
+    private void Retry(bool keepSeed = false)
     {
         var devices = Enumerable.Range(0, SimConstants.MaxPlayers)
             .Where(s => _input.Router.DeviceInSlot(s) != null)
             .Select(s => _input.Router.DeviceInSlot(s)!.Value).ToList();
         EndSession(); // frees every slot (and bumps the seed)
+        if (keepSeed) _runSeed--; // a playtest scenario restarts on its own seed (pause-menu §7, G09)
         foreach (DeviceId d in devices) _input.Router.TryJoin(d);
         _input.ManualJoin = false;
         _input.Router.Start();
@@ -710,6 +726,49 @@ public partial class Main : Node3D
         _input.Router.EndRun();
         _runSeed++;
         _scriptedBreak = -1;
+    }
+
+    /// <summary>
+    /// Pause › ABANDON or RESTART confirmed (pause-menu §6–§7): the run is recorded as abandoned (no outcome bonus, no
+    /// floor, nothing without a finished fight), its replay saved with an end marker. Abandon opens results as "RUN
+    /// ABANDONED" (Q-132) with the sim held behind it; restart goes straight into a new run with the same team.
+    /// </summary>
+    private void AbandonRun(bool restart)
+    {
+        if (_session == null) return;
+        World w = _session.World;
+        _pause.Hide();
+        _abandoned = true;
+        GD.Print($"pause: run {(restart ? "restarted" : "abandoned")} at tick {w.Tick}");
+        if (w.Run == null) { if (restart) Retry(); else BackToMenu(); return; } // a single-wave scene: nothing to record
+        if (restart)
+        {
+            RecordRunInProfile(_session, abandoned: true);
+            Retry(keepSeed: _scenario != null);
+            return;
+        }
+        _results.Abandoned = true;
+        _results.BossName = _panels.Objectives.BossName;
+        _results.Open(w);
+        RecordRunInProfile(_session, abandoned: true);
+    }
+
+    /// <summary>The confirm card's research line (pause-menu §6): the profile rules on this run as if abandoned now.</summary>
+    private (string Headline, string Breakdown, bool Scored) AbandonPreview()
+    {
+        if (_session == null) return ("", "", false);
+        var result = _session.BuildRunResult() with { Scenario = _scenario != null || _mode == Mode.Demo, Abandoned = true };
+        var applied = Evolve.Core.Profile.ProfileRules.Apply(_profile, result, "preview", _content); // pure: nothing is saved
+        if (applied.NoResearch is string why && applied.Research == 0) return (why, "", false);
+        return ($"Research data +{applied.Research}", string.Join(" · ", applied.Lines.Select(l => $"{l.Label} {l.Amount:+0;-0;0}")), true);
+    }
+
+    /// <summary>RESTART needs every slot's controller (as results › RETRY, ui-ux §19.3).</summary>
+    private string? RestartBlocked()
+    {
+        for (int s = 0; s < SimConstants.MaxPlayers; s++)
+            if (_input.Router.DeviceInSlot(s) != null && !_input.Router.IsConnected(s)) return $"P{s + 1} is disconnected";
+        return null;
     }
 
     /// <summary>Results › Main menu (ui-ux §15.3, §18.1): the run ends and the main menu opens on PLAY.</summary>
@@ -1068,6 +1127,21 @@ public partial class Main : Node3D
         }
     }
 
+    /// <summary>
+    /// Window close / Alt+F4 / Steam "Exit" mid-run counts as abandoning (pause-menu §8); after the run ended it records
+    /// the real outcome, once (G04). Only a real close request: scripted <c>--quit</c> runs and the self-test never write
+    /// a run into the profile.
+    /// </summary>
+    public override void _Notification(int what)
+    {
+        if (what != NotificationWMCloseRequest) return;
+        if (_mode == Mode.Playing && _session?.World is World ew && ew.Run != null && !_runRecorded)
+        {
+            _abandoned = ew.RunOutcome == RunOutcome.Running;
+            RecordRunInProfile(_session, _abandoned);
+        }
+    }
+
     public override void _ExitTree()
     {
         SaveReplay();
@@ -1078,7 +1152,7 @@ public partial class Main : Node3D
     {
         if (_session == null) return;
         string path = Path.Combine(ContentPaths.UserDir("replays"), "last.replay.json");
-        ReplayFile.Save(path, _session.BuildReplay($"client {_mode} session"));
+        ReplayFile.Save(path, _session.BuildReplay($"client {_mode} session" + (_abandoned ? " · ended: abandoned" : "")));
         GD.Print($"replay saved ({_session.World.Tick} ticks): {path}");
     }
 
