@@ -35,25 +35,25 @@ public class ResearchTests
     public void MetaJson_LoadsTheSpecNumbers()
     {
         ResearchRulesDef r = Meta.Research;
-        Assert.Equal((4, 5, 2, 8, 10, 1), (r.Base, r.PerSlotCleared, r.PerSlotFailed, r.PerBossKill, r.LostFloor, r.FloorMinSlotsEnded));
+        Assert.Equal((0, 5, 2, 8, 10, 1), (r.Base, r.PerSlotCleared, r.PerSlotFailed, r.PerBossKill, r.LostFloor, r.FloorMinSlotsEnded));
         Assert.Equal((10, 4, 0), (r.OutcomeBonus["cleared"], r.OutcomeBonus["survived"], r.OutcomeBonus["lost"]));
         Assert.Equal(20, Meta.RunHistoryMax);
     }
 
     // The spec's examples table (Normal; slice of 7 slots).
     [Theory]
-    [InlineData(0, SlotResult.Lost, RunOutcome.Lost, 4)]      // wipe in W1: no slot ended, no floor
-    [InlineData(1, SlotResult.Lost, RunOutcome.Lost, 10)]     // wipe in W2: 9 → floor 10
-    [InlineData(3, SlotResult.Lost, RunOutcome.Lost, 19)]     // wipe at the Warden
-    [InlineData(6, SlotResult.Lost, RunOutcome.Lost, 42)]     // wipe at the Lockdown AI (Warden killed)
-    [InlineData(6, SlotResult.Failed, RunOutcome.Survived, 48)] // the AI withdrew
-    [InlineData(7, SlotResult.Cleared, RunOutcome.Cleared, 65)]
+    [InlineData(0, SlotResult.Lost, RunOutcome.Lost, 0)]      // wipe in W1: no slot ended, nothing (Q-134)
+    [InlineData(1, SlotResult.Lost, RunOutcome.Lost, 10)]     // wipe in W2: 5 → floor 10
+    [InlineData(3, SlotResult.Lost, RunOutcome.Lost, 15)]     // wipe at the Warden
+    [InlineData(6, SlotResult.Lost, RunOutcome.Lost, 38)]     // wipe at the Lockdown AI (Warden killed)
+    [InlineData(6, SlotResult.Failed, RunOutcome.Survived, 44)] // the AI withdrew
+    [InlineData(7, SlotResult.Cleared, RunOutcome.Cleared, 61)]
     public void TheSpecExamples_OnNormal(int cleared, SlotResult end, RunOutcome outcome, int expected)
     {
         (int research, IReadOnlyList<ResearchLine> lines) = R(Slice(cleared, end, outcome));
         Assert.Equal(expected, research);
         Assert.Equal(research, lines.Sum(l => l.Amount)); // the breakdown sums to the award (TP-m4-25)
-        Assert.Equal("base", lines[0].Key);
+        Assert.DoesNotContain(lines, l => l.Key == "base"); // base is 0 (Q-134): no line
         Assert.DoesNotContain(lines, l => l.Key == "multiplier"); // ×1 has no multiplier line
     }
 
@@ -61,20 +61,20 @@ public class ResearchTests
     public void AClear_OnHardAndEasy()
     {
         RunResult clear = Slice(7, SlotResult.Cleared, RunOutcome.Cleared);
-        Assert.Equal(91, R(clear, Diff("Hard")).Research);  // 65 × 1.4
-        Assert.Equal(49, R(clear, Diff("Easy")).Research);  // 65 × 0.75 = 48.75 → 49
+        Assert.Equal(85, R(clear, Diff("Hard")).Research);  // 61 × 1.4 = 85.4
+        Assert.Equal(46, R(clear, Diff("Easy")).Research);  // 61 × 0.75 = 45.75 → 46
         ResearchLine m = R(clear, Diff("Hard")).Lines.Single(l => l.Key == "multiplier");
-        Assert.Equal((26, "Hard ×1.4"), (m.Amount, m.Label));
-        Assert.Equal(-16, R(clear, Diff("Easy")).Lines.Single(l => l.Key == "multiplier").Amount);
+        Assert.Equal((24, "Hard ×1.4"), (m.Amount, m.Label));
+        Assert.Equal(-15, R(clear, Diff("Easy")).Lines.Single(l => l.Key == "multiplier").Amount);
     }
 
     [Fact]
     public void Rounding_IsExactHalfUp_InFixedPoint() // QA G02, E07
     {
-        RunResult nine = Slice(1, SlotResult.NotReached, RunOutcome.Running, abandoned: true); // raw 9, no bonus, no floor
-        Assert.Equal(9, R(nine).Research);
+        RunResult nine = Slice(1, SlotResult.NotReached, RunOutcome.Running, abandoned: true); // raw 5, no bonus, no floor
+        Assert.Equal(5, R(nine).Research);
         var rules = new ResearchRulesDef { Base = 45 };
-        RunResult bare = Slice(0, SlotResult.NotReached, RunOutcome.Running, abandoned: true);
+        RunResult bare = Slice(1, SlotResult.NotReached, RunOutcome.Running, abandoned: true); // one slot ended; these rules pay only base
         Assert.Equal(32, ProfileRules.Research(bare, rules, Mult(0.70f)).Research); // 31.5 → 32 (double math gives 31)
         Assert.Equal(7, ProfileRules.Research(bare, rules with { Base = 9 }, Mult(0.75f)).Research); // 6.75 → 7
         Assert.Equal(91, ProfileRules.Research(bare, rules with { Base = 65 }, Mult(1.4f)).Research);
@@ -94,21 +94,21 @@ public class ResearchTests
     [Fact]
     public void TheFloor_IsFlat_AfterTheMultiplier() // TP-m4-23
     {
-        RunResult w2 = Slice(1, SlotResult.Lost, RunOutcome.Lost); // raw 9
+        RunResult w2 = Slice(1, SlotResult.Lost, RunOutcome.Lost); // raw 5
         (int easy, IReadOnlyList<ResearchLine> lines) = R(w2, Diff("Easy"));
-        Assert.Equal(10, easy); // 9 × 0.75 = 6.75 → 7 → floor 10
+        Assert.Equal(10, easy); // 5 × 0.75 = 3.75 → 4 → floor 10
         Assert.Equal("floor", lines[^1].Key);
         Assert.Equal(10, lines.Sum(l => l.Amount));
         Assert.Equal(10, R(w2, Mult(0f)).Research); // a practice mode (×0) still gets the floor on a loss (G03 is Issue 10's call)
         Assert.Equal(0, R(Slice(7, SlotResult.Cleared, RunOutcome.Cleared), Mult(0f)).Research);
-        Assert.Equal(6, R(Slice(0, SlotResult.Lost, RunOutcome.Lost), Diff("Hard")).Research); // W1 wipe: base only (4 × 1.4 = 5.6 → 6), never the floor
+        Assert.Equal(0, R(Slice(0, SlotResult.Lost, RunOutcome.Lost), Diff("Hard")).Research); // W1 wipe: nothing, never the floor (Q-134)
     }
 
     [Fact]
     public void AnAbandonedRun_GetsNoOutcomeBonus_AndNoFloor() // TP-m4-24
     {
-        Assert.Equal(9, R(Slice(1, SlotResult.Lost, RunOutcome.Lost, abandoned: true)).Research); // no floor
-        Assert.Equal(55, R(Slice(7, SlotResult.Cleared, RunOutcome.Cleared, abandoned: true)).Research); // no +10
+        Assert.Equal(5, R(Slice(1, SlotResult.Lost, RunOutcome.Lost, abandoned: true)).Research); // no floor
+        Assert.Equal(51, R(Slice(7, SlotResult.Cleared, RunOutcome.Cleared, abandoned: true)).Research); // no +10
         Assert.DoesNotContain(R(Slice(7, SlotResult.Cleared, RunOutcome.Cleared, abandoned: true)).Lines, l => l.Key.StartsWith("outcome.", StringComparison.Ordinal));
     }
 
@@ -135,11 +135,11 @@ public class ResearchTests
         Assert.Equal(System.Text.Json.JsonSerializer.Serialize(a.Profile), System.Text.Json.JsonSerializer.Serialize(b.Profile));
         Assert.Equal(a.Lines, b.Lines);
         Assert.Equal(5, p.ResearchData); // the input is untouched
-        Assert.Equal((91, 96, 141), (a.Research, a.Profile.ResearchData, a.Profile.ResearchEarnedTotal));
-        Assert.Equal(91, a.Profile.RunHistory[^1].Research);
+        Assert.Equal((85, 90, 135), (a.Research, a.Profile.ResearchData, a.Profile.ResearchEarnedTotal));
+        Assert.Equal(85, a.Profile.RunHistory[^1].Research);
         Assert.Null(a.NoResearch);
         // A null difficulty in the result = the registry's default (Normal, ×1).
-        Assert.Equal(65, ProfileRules.Apply(p, hard with { Difficulty = null }, "2026-11-14", TestContent.Base).Research);
+        Assert.Equal(61, ProfileRules.Apply(p, hard with { Difficulty = null }, "2026-11-14", TestContent.Base).Research);
     }
 
     [Fact]
@@ -190,5 +190,15 @@ public class ResearchTests
         Assert.True(r.Tainted);
         ApplyResult a = ProfileRules.Apply(new ProfileData(), r with { Tainted = false }, "2026-11-14", TestContent.Base);
         Assert.Equal(10, a.Research); // W1 cleared, wiped in W2: 9 → the floor
+    }
+
+    [Fact]
+    public void NoFightFinished_EarnsNothing_AndSaysWhy() // Q-134: a restart loop at the starting picks pays 0
+    {
+        RunResult abandonedAtPicks = Slice(0, SlotResult.NotReached, RunOutcome.Running, abandoned: true);
+        Assert.Equal(0, ProfileRules.Research(abandonedAtPicks, Meta.Research with { Base = 9 }, Diff("Hard")).Research); // even with a base
+        ApplyResult a = ProfileRules.Apply(new ProfileData(), abandonedAtPicks, "2026-11-17", TestContent.Base);
+        Assert.Equal((0, "No fight finished · no research data", 1), (a.Research, a.NoResearch, a.Profile.RunsEnded)); // still a run in history
+        Assert.Null(ProfileRules.Apply(new ProfileData(), Slice(1, SlotResult.Lost, RunOutcome.Lost), "2026-11-17", TestContent.Base).NoResearch);
     }
 }

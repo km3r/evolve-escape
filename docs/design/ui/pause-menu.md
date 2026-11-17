@@ -75,23 +75,25 @@ A run is ~35 min. Today the only way to stop it is to unplug a pad (the disconne
 |---|---|---|
 | **Sim** | the client stops calling `Step` (the disconnect pause's path, `Main.cs` `paused`). The sim never knows: no command, no tick. Every sim clock (wave clock, limits, quick-clear bonus, revive channels, cooldowns, DoTs, boss timers, run time) is frozen because no tick runs | the accumulator restarts at 0 (no catch-up burst) |
 | **Replay** | nothing recorded: replays are per-tick input, so a run paused 10 times replays and hashes **identically** to the same inputs unpaused. Pause is never in the replay | — |
-| **Client UI timers** | frozen (`uiDelta = 0`, as the disconnect pause): break nudge and hard cap, vote board, last call, wave-intro banner, toasts, results countdown n/a | a break / vote / last-call timer under 3 s is **topped up to 3 s** (proposal: so a resume never lands on a timeout; unlike the disconnect's flat +3 s, §19.5, so pausing can't farm time) |
+| **Game timers** | frozen. The break nudge and the vote grace / last call are **sim** ticks (in the state hash), so they freeze because no tick runs; client-side game timers (vote board, wave-intro banner, toasts) get `uiDelta = 0` | **no top-up** (Q-135): every timer resumes with the time it had. The disconnect overlay's +3 s (§19.5) goes too |
+| **Menu clocks** (G02) | **real time** keeps running only for the pause UI itself: the READY count, the 2 s abandon countdown, hold rings, the press-twice window, focus repeat | — |
 | **Holds in progress** | cancelled (hold-to-confirm, hold-to-leave, Sell) | the button must be released and pressed again |
+| **The closing press** (G07) | — | the B / A / Start that closes the card is **consumed**: every device's menu edges are primed, so it never reaches a break panel, the vote board or the wave. The press-twice memory resets when a card closes |
 | **Break modals and focus** | a detail modal, the vote board, last call and each player's panel focus **stay as they were** under the pause (modals stay home, §5.12) | everything is exactly where it was; nothing reopens or resets |
-| **Held fire / dash** | ignored | RT/LMB and LT/Space held at resume are ignored until released (§7 rule "a held RT from the wave is ignored until released"), so nobody dashes or fires into the countdown |
+| **Held fire / dash** | ignored | RT/LMB and LT/Space held at resume are ignored until released (§7 rule "a held RT from the wave is ignored until released"), so nobody dashes or fires into the countdown. **The filter sits in the client input layer, before the replay recorder** (G08): the recorded input is the filtered one, so replays match what played |
 | **Presentation** | **frozen too**: `WorldView.Render` gets delta 0 (particles, gait, hit-stop, screen shake, recoil, damage numbers hold still). Today the disconnect pause still passes the real delta: fix both | resumes from where it stopped |
 | **Vibration** | stopped at once | not replayed |
 | **Audio** | SFX bus paused (voices stop where they are, not cut with a click: 50 ms fade); music, if any, −12 dB with a low-pass; **UI sounds** (focus, confirm, Settings volume tick) on a UI bus that is never paused | SFX resume; music back to level over 0.3 s |
 | **Mouse** | in waves the reticle hides and the OS cursor shows for the menu | the reticle returns at the cursor's position |
 
-**Resume** (Q-131): **waves** (incl. intro, boss breathers, second wind): a **1 s "READY"** countdown. The card closes at once, "READY" Bold 49 at the screen centre, the dim fades 60% → 0 over 1 s, then the sim steps. Start / Esc during it reopens the menu. **Break, vote, starting picks:** no countdown; the menu closes and the panels work at once. The disconnect pause keeps its 3 s count (§19.5): an unplanned stop deserves more warning than a chosen one.
+**Resume** (Q-131): READY runs **if and only if the sim phase at resume is a wave** (incl. intro, boss breathers, second wind; G03). A pause opened over the wave-end banner resumes without it. In waves: a **1 s "READY"** countdown. The card closes at once, "READY" Bold 49 at the screen centre, the dim fades 60% → 0 over 1 s, then the sim steps. Start / Esc during it reopens the menu. **Break, vote, starting picks:** no countdown; the menu closes and the panels work at once. The disconnect pause keeps its 3 s count (§19.5): an unplanned stop deserves more warning than a chosen one.
 
 ### 5. Auto-pause (focus loss, Steam overlay, Deck suspend)
 | Trigger | When | Does |
 |---|---|---|
 | **Window loses focus** (`NotificationApplicationFocusOut`) | in a wave or the break, setting on | opens the pause menu, "PAUSED" + "window lost focus" in the right slot, no opener shape, Txt2 frame (anyone drives). Regaining focus does **not** resume (the player resumes on purpose) |
 | **Steam overlay opens** (Shift+Tab, Steam button) | same | same, reason "Steam overlay". Today it arrives as a focus loss; when Steamworks lands, also hook `GameOverlayActivated` (some overlay modes keep focus). TBD: tech-architect, with the Steam integration |
-| **Long frame** (Steam Deck suspend/resume, a debugger break, a multi-second OS hitch) | any frame delta **> 0.5 s** during a run (proposal; data) | the time is **dropped** (today: clamped to 0.25 s, which runs ~15 ticks blind after a resume), then the pause menu opens, reason "resumed from sleep" |
+| **Long frame** (Steam Deck suspend/resume, a debugger break, a multi-second OS hitch) | any frame delta **> 0.5 s** during a run (proposal; data), **armed only after 30 steady frames** in a wave or break (data; G05), so a load, arena switch or RESTART never trips it | the time is **dropped** (today: clamped to 0.25 s, which runs ~15 ticks blind after a resume), then the pause menu opens, reason "resumed from sleep" |
 | **Pad drops while suspended** | Bluetooth pads often reconnect late after a Deck resume | the disconnect overlay (§19.5) draws **over** the pause menu; once every slot is back, the overlay closes and the pause menu is still there (no 3 s count, since the game is still paused) |
 - **Setting:** SCREEN & HUD › *Pause when the game loses focus* `ui.pauseOnFocusLoss` **true** / false (§18.5 row list; one definition entry). The long-frame pause is always on (it protects the run, not a preference).
 - Not in the main menu, select or results (nothing to protect; §18.7 "nothing pauses").
@@ -102,7 +104,7 @@ A run is ~35 min. Today the only way to stop it is to unplug a pad (the disconne
 +-------- confirm card x 320–960, y 216–584 (640 × 368), ModalBg, radius 8, 3 px Off frame (never a player colour) --------+
 |  ABANDON RUN?                                                                         |  Bold 36 at (352, 240)
 |  The run ends now. Research data +14                                                  |  line A 26 px Txt, y 292, ≤ 44 characters
-|  base 4 · 2 waves cleared 10                                                          |  22 px Txt2, y 328, ≤ 2 lines at pitch 28 (the sim's ResearchBreakdown)
+|  Fights cleared · 2 +10                                                               |  22 px Txt2, y 328, ≤ 2 lines at pitch 28 (the sim's ResearchBreakdown)
 |  Lost: outcome bonus · lost-run floor                                                 |  line B 26 px Txt, y 392 (losses never hidden, §1)
 |  Kept: discoveries · challenge progress                                               |  line C 26 px Txt2, y 426
 |  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   ┌───────────────────────────┐                        |  buttons 276 × 56, y 472: x 352–628 · x 652–928
@@ -117,7 +119,7 @@ A run is ~35 min. Today the only way to stop it is to unplug a pad (the disconne
 - **Press-twice always works** here (§18.6): per-player hold/toggle settings don't exist yet; when they do (CONTROLS, §8), the pressing player's option applies.
 - **2P+ (Q-133):** one player's hold starts a **2 s countdown** on the status line that **any** joined player's B cancels (the §19.3 results pattern). Focus and every other input lock during it (Start / Esc too). 1P: the hold acts at once.
 - **RESTART unavailable** when a slot "left" (continue without) or is disconnected, as RETRY (§19.3): the root item in Off text, still focusable so the reason reads; its help line "▲ P2 left the run: use ABANDON instead"; A does nothing.
-- A disconnect during the countdown cancels it (the overlay goes on top).
+- A disconnect, a focus loss or a long frame during the countdown or a hold cancels it (G06); the overlay or the auto-pause title goes on top.
 
 | Input (confirm card) | Pad | KBM | Does |
 |---|---|---|---|
@@ -130,12 +132,12 @@ A run is ~35 min. Today the only way to stop it is to unplug a pad (the disconne
 ### 7. Abandoning and the profile
 | Step | Rule |
 |---|---|
-| **Result** | `RunSession.BuildRunResult() with { Abandoned = true }` at the current tick; `Outcome` stays `Running`. `ProfileRules` already handles it: history outcome "abandoned", `RunsEnded + 1`, no `RunsCleared`, research = raw **without** the outcome bonus and **without** the floor (meta-unlocks §1.4), so abandoning is never better than playing on and losing |
+| **Result** | `RunSession.BuildRunResult() with { Abandoned = true }` at the current tick; `Outcome` stays `Running`. `ProfileRules` already handles it: history outcome "abandoned", `RunsEnded + 1`, no `RunsCleared`, research = raw **without** the outcome bonus and **without** the floor (meta-unlocks §1.4), so abandoning is never better than playing on and losing. **No fight finished = 0 research** and there is no starting research (Q-134): line A reads "No fight finished · no research data", so a restart loop at the starting picks pays nothing |
 | **Discoveries** | recipes found, wave types seen, mutations seen: **kept** (they happened; same as a lost run) |
 | **Challenges** | progress that already counted (cumulative counters) is kept; challenges that need a run outcome ("clear Biome 1 with …") can't complete. Completion still only shows at results, never mid-run (§20.6) |
 | **Replay** | saved with an end marker `ended: abandoned` at the last tick (metadata, not an input); the verifier replays to that tick and checks the hash as usual |
 | **Then** (Q-132) | the **results screen** with outcome "RUN ABANDONED · W3 of Containment" + run time, the research line (§20.4) and RETRY · CHARACTER SELECT · MAIN MENU (§19.3). **RESTART** skips results: abandon is recorded, then straight into the new run (load → starting picks → W1) |
-| **Scenario / playtest runs** | earn 0 (Q-107); restart re-runs the same scenario |
+| **Scenario / playtest runs** | earn 0 (Q-107); restart re-runs the same scenario **with the same seed** (G09; a normal restart gets a new seed) |
 
 ### 8. Edge cases
 | Case | Behaviour |
@@ -146,7 +148,7 @@ A run is ~35 min. Today the only way to stop it is to unplug a pad (the disconne
 | Pad unplugged during the READY count | back to paused: the disconnect overlay, then the pause menu |
 | The opener's slot goes "left" | the title keeps "by ▲ P2" greyed; nothing else changes (no owner) |
 | Pause on the tick a wave ends / the run ends | the sim finished that tick; the pause opens over the wave-end banner or results-in-transit. If the run is already over (results about to open), Start does nothing |
-| Window close / Alt+F4 / Steam "Exit" mid-run | treated as **abandon**: record the abandoned result and save the replay, then quit (no confirm: closing the window is the confirm). A crash records nothing |
+| Window close / Alt+F4 / Steam "Exit" mid-run | treated as **abandon**: record the abandoned result and save the replay, then quit (no confirm: closing the window is the confirm). **Only while the run's outcome is still Running and nothing was recorded yet** (G04): a close after the run ended records the real outcome once. A crash records nothing |
 | Settings → Display mode changes while paused | applies live; the world behind re-renders at the new size, still frozen |
 | Debug console opened while paused | keyboard goes to the console (R19); pads still drive the menu |
 | Solo second wind down | can pause; the down's own timers are sim ticks, so they freeze |
@@ -222,3 +224,4 @@ Issue 2 alone (Start pauses and resumes, sim + timers + presentation freeze, rep
 - 2026-11-16 · qa-lead, G09: §2 says restart uses a "new seed"; §7 says a scenario restart "re-runs the same scenario". Proposal: scenarios keep their seed.
 - 2026-11-16 · qa-lead, G10 **needs a decision (meta-unlocks owner)**: if an abandon with 0 waves cleared still earns base research (§6 example "base 4"), a restart loop at the starting picks out-earns a clear. Proposal: 0 waves cleared → 0 research.
 - 2026-11-16 · qa-lead, G11: `interactions.md` has no pause rows beyond §11.9's wave clock. Add a "Pause (menu / disconnect / auto)" group: second-wind down, revive channel, held-input filter, disconnect +3 s, presentation (systems-designer).
+- 2026-11-17 · main session, at the user's direction ("fix the risks"; Q-134, Q-135 decided): G01 → no top-up, sim timers resume as they were (§4); G02 menu clocks row; G03 READY only in a wave phase; G04 window close only abandons a Running, unrecorded run; G05 long-frame check armed after 30 steady frames; G06 focus loss / long frame cancel holds and the countdown; G07 the closing press is consumed; G08 held-input filter before the recorder; G09 scenario restarts keep their seed; G10 → Q-134 (no starting research, no finished fight = 0). G11 (pause rows in `interactions.md`) left to systems-designer.

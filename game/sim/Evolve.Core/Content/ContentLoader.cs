@@ -1048,7 +1048,7 @@ public static partial class ContentLoader
     }
 
     /// <summary>Research term keys a <c>labels</c> entry may name (meta-unlocks.md §1; the outcome keys come from <see cref="RunOutcome"/>).</summary>
-    internal static readonly string[] ResearchLabelKeys = ["base", "slotsCleared", "slotsFailed", "bossKills", "multiplier", "floor", "none.scenario", "none.tainted"];
+    internal static readonly string[] ResearchLabelKeys = ["base", "slotsCleared", "slotsFailed", "bossKills", "multiplier", "floor", "none.scenario", "none.tainted", "none.noFights"];
 
     /// <summary>The run outcomes <c>outcomeBonus</c> may name: every <see cref="RunOutcome"/> but Running, in lower case.</summary>
     internal static IEnumerable<string> OutcomeKeys() =>
