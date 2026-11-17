@@ -15,7 +15,7 @@ Order = dependency order. Much of M5 already exists from M0–M4 and the playtes
 | 1 | M5 specs check + co-op QA plan + 4P bot harness | HITL | — | Done 2026-11-17 (user answered Q-150, Q-151, Q-155–Q-157, Q-159; QA gaps G01–G19 go to their owners in the issue that needs them) |
 | 2 | Marker revives (2P+) | AFK | 1 | Done 2026-11-17 (`MarkerReviveTests`, harness revives; golden hash updated for the new revive state) |
 | 3 | Buying revive charges, split cost | AFK | 2 | Not started |
-| 4 | Cross-player reaction credit + proc-chain log | AFK | 1 | Not started |
+| 4 | Cross-player reaction credit + proc-chain log | AFK | 1 | Done 2026-11-17 (`CoopCreditTests`; credit rules were already built in M1, this adds the ally-first flag, credit/trigger/applier log fields and kill lines) |
 | 5 | Adaptive mechanics: requirements follow players up | AFK | 2 | Not started |
 | 6 | Exchange 1: gift currency (tax, handshake) | AFK | 1 | Not started |
 | 7 | Exchange 2: pool for a buy, pass a weapon | AFK | 6 | Not started |

@@ -47,7 +47,8 @@ public readonly record struct EffectEvent(
     bool Crit = false,
     bool TargetFrozen = false,
     int Slot = -1,
-    bool Extra = false);
+    bool Extra = false,
+    bool AllyFirst = false); // on-reaction: a consumed stack of the status already on the target belongs to another player (coop.md "Credit details")
 
 /// <summary>
 /// The deferred event queue (interactions.md §3). Follow-ups never run inside the event that caused them: they are

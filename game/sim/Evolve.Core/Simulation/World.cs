@@ -1095,6 +1095,7 @@ public sealed partial class World
         int depth = (cause?.Depth ?? 0) + 1;
         float triggerDamage = cause?.Amount ?? 0f; // the triggering hit after step 4
         string consumed = ProcLog.Enabled ? ConsumedText(target, other) : "";
+        bool allyFirst = AllyApplied(target, other, owner);
 
         // Consume both statuses; consuming the freezing status thaws a frozen enemy (§4.4).
         if (target.Statuses != null)
@@ -1104,7 +1105,8 @@ public sealed partial class World
         }
         if (target.FrozenTicks > 0 && (target.FreezeStatus == applied || target.FreezeStatus == other)) Thaw(ref target);
 
-        var reactionEvent = new EffectEvent(Triggers.OnReaction, depth, owner, weapon, target.Id, target.X, target.Y, triggerDamage, (cause?.ProcCoefficient ?? 1f) * 0.5f, cause?.Chain);
+        var reactionEvent = new EffectEvent(Triggers.OnReaction, depth, owner, weapon, target.Id, target.X, target.Y, triggerDamage, (cause?.ProcCoefficient ?? 1f) * 0.5f, cause?.Chain,
+                                            AllyFirst: allyFirst);
         _events.Add(new SimEvent(SimEventType.Reaction, owner, target.Id, target.X, target.Y, index, weapon));
         float tx = target.X, ty = target.Y;
         int targetId = target.Id;
@@ -1208,8 +1210,17 @@ public sealed partial class World
         }
 
         if (ProcLog.Enabled)
-            ProcLog.Add(Tick, depth, Fmt($"{PlayerName(owner)} triggers {r.Id} on enemy#{targetId} (consumed {consumed}) → {dealtTotal:0.##} dmg to {victims.Count} enemies"));
+            ProcLog.Add(Tick, depth, Fmt($"{PlayerName(owner)} triggers {r.Id} on enemy#{targetId} (consumed {consumed}) · trigger {PlayerName(owner)} · credit {PlayerName(owner)}{(allyFirst ? " · ally first" : "")} → {dealtTotal:0.##} dmg to {victims.Count} enemies"));
         if (cause is EffectEvent c) _queue.RaiseFollowUp(c, reactionEvent with { Depth = c.Depth });
+    }
+
+    /// <summary>"An ally applied the first element": any stack of the status already on the target has another owner.</summary>
+    private static bool AllyApplied(in EnemyState e, int other, int trigger)
+    {
+        if (e.Statuses?[other] is not StatusSlot slot) return false;
+        foreach (StatusStack st in slot.StackList)
+            if (st.Owner != trigger) return true;
+        return false;
     }
 
     private string ConsumedText(in EnemyState e, int other)
@@ -2593,6 +2604,8 @@ public sealed partial class World
         }
         if (e.Elite >= 0 && _content.EliteTraits[e.Elite].DeathBurst is EliteDeathBurstDef burst) EliteDeathBurst(e, burst);
         _events.Add(new SimEvent(SimEventType.Kill, credit, e.Id, e.X, e.Y, 0f, weapon));
+        if (ProcLog.Enabled) // M5 Issue 4: who got the kill (reactions, DoTs and summons credit their owner, out or not)
+            ProcLog.Add(Tick, cause.Depth, Fmt($"kill enemy#{e.Id} → credit {(credit >= 0 ? PlayerName(credit) : "none")}{(IsOutSafe(credit) ? " (out)" : "")} · via {(cause.Trigger.Length > 0 ? cause.Trigger : cause.ProcCoefficient == 0f ? "DoT" : "hit")}"));
         KillRewards(e);
         MaybeDropHeal(e, credit);
         // Amount = the killing hit after step 4 (a reaction kill: its triggering hit), for effects that scale from it.
