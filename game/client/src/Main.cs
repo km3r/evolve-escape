@@ -80,6 +80,10 @@ public partial class Main : Node3D
     private Ui.WaveHud _panels = null!;
     private Ui.ResultsScreen _results = null!;
     private Ui.DisconnectOverlay _disconnect = null!;
+    private Ui.PauseMenu _pause = null!;
+    /// <summary>Agents: --pause-at &lt;seconds&gt;[:&lt;player&gt;] opens the pause menu then, as that player (default 1).</summary>
+    private double _pauseAt = -1;
+    private int _pauseAtSlot;
     private int _scriptedBreak = -1;
     private ulong _runSeed = 1;
     private bool _prevRestart;
@@ -132,6 +136,12 @@ public partial class Main : Node3D
             _screenshotSeries = Array.ConvertAll(series.Split(','), v => double.Parse(v, CultureInfo.InvariantCulture));
         _motionDemo = Array.IndexOf(args, "--motion-demo") >= 0; // art review: every demo player runs MotionDemo's loop
         _enemyDemo = Array.IndexOf(args, "--enemy-demo") >= 0; // art review: P1 walks a slow circle; enemies come from --console spawn
+        if (Arg(args, "--pause-at") is string pa)
+        {
+            string[] parts = pa.Split(':');
+            _pauseAt = double.Parse(parts[0], CultureInfo.InvariantCulture);
+            _pauseAtSlot = parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) - 1 : 0;
+        }
         int dropI = Array.IndexOf(args, "--drop-slot");
         if (dropI >= 0 && dropI + 2 < args.Length)
         {
@@ -161,6 +171,7 @@ public partial class Main : Node3D
         _hud.Position = new Vector2(64, 230); // dev text, below the P1 corner panel and its build strip
         _panels = new Ui.WaveHud(this, _view);
         _disconnect = new Ui.DisconnectOverlay(this);
+        _pause = new Ui.PauseMenu(this);
         _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode != Mode.Playing || _input.Router.IsConnected(slot) }; // only joined play has controllers to lose
         // --ui-keyboard: show keyboard glyphs for P1 in the demo (agents' screenshots of the keyboard layout).
         bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
@@ -297,7 +308,20 @@ public partial class Main : Node3D
         // The disconnect pause (§19.5): the overlay holds the sim while a slot is dropped and through the resume countdown.
         bool held = _mode == Mode.Playing && _session != null
             && _disconnect.Update(delta, _input.Router, _input.Devices, _session.World.Run is not RunView pr || pr.Phase == RunPhase.Wave, _input.KeyboardSuppressed);
-        bool uiPaused = _mode == Mode.Playing && _input.Router.Paused; // a disconnect pause freezes the UI's timers too (§12.4, §15.4)
+        // The pause menu (design/ui/pause-menu.md): any joined player's Start / Esc in a wave or the break. It waits under
+        // the disconnect overlay; while it's up (and through its 1 s READY in waves) the sim, UI timers and presentation hold.
+        bool pausing = false;
+        if (_mode == Mode.Playing && _session != null)
+        {
+            World pw = _session.World;
+            bool canPause = !_results.Visible && !RunOver(out _);
+            bool inWave = pw.Run is not RunView rv || rv.Phase == RunPhase.Wave;
+            bool before = _pause.Holding;
+            if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.OpenBy(Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1)); _pauseAt = -1; }
+            pausing = _pause.Update(delta, _input.Router, _input.KeyboardSuppressed, canPause, inWave, pw, held || _input.Router.Paused);
+            if (pausing != before) GD.Print(pausing ? $"pause: game held at tick {pw.Tick}" : $"pause: resumed at tick {pw.Tick}");
+        }
+        bool uiPaused = _mode == Mode.Playing && (_input.Router.Paused || pausing); // a disconnect or menu pause freezes the UI's timers too (§12.4, §15.4)
         double uiDelta = uiPaused ? 0 : delta;
         if (_results.Visible)
         {
@@ -309,7 +333,9 @@ public partial class Main : Node3D
                 case Ui.ResultsAction.MainMenu: BackToMenu(); return;
             }
         }
-        bool paused = _mode == Mode.Playing && (_input.Router.Paused || held);
+        bool paused = _mode == Mode.Playing && (_input.Router.Paused || held || pausing);
+        if (paused) _input.BlockHeldActions(); // fire / dash held through a pause are ignored until released (pause-menu §4, G08)
+        _view.Feedback.Paused = paused; // game sounds hold where they are
 
         World? world = _session?.World ?? _replayWorld ?? _crowdWorld;
         if (world == null) return;
@@ -329,7 +355,7 @@ public partial class Main : Node3D
         }
 
         long r0 = System.Diagnostics.Stopwatch.GetTimestamp();
-        _view.Render(world, (float)(_accumulator / SimConstants.TickSeconds), (float)delta);
+        _view.Render(world, (float)(_accumulator / SimConstants.TickSeconds), paused ? 0f : (float)delta); // presentation freezes with the sim (pause-menu §4)
         double uploadMs = System.Diagnostics.Stopwatch.GetElapsedTime(r0).TotalMilliseconds;
         _overlay.Update(world);
         _panels.Update(world, uiDelta);
@@ -443,7 +469,9 @@ public partial class Main : Node3D
             foreach (string keys in _uiKeys) // "<player>:<keys>", once per break
                 if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _breaks.Script(who - 1, keys[(at + 1)..]);
         }
-        _breaks.Update(_session.World, delta, paused ? _ => default : MenuButtonsFor, c => _session.Act(c));
+        // Paused: the break's edges are suppressed, so a button held through the pause (the B / Start that closed it)
+        // must be released before it counts (pause-menu §4, G07); running holds cancel.
+        _breaks.Update(_session.World, delta, paused ? _ => new Ui.MenuButtons { Suppressed = true } : MenuButtonsFor, c => _session.Act(c));
     }
 
     /// <summary>Held menu buttons for a slot's device (none in the scripted demo or for an empty slot).</summary>
@@ -672,6 +700,7 @@ public partial class Main : Node3D
     private void EndSession()
     {
         _disconnect.Hide();
+        _pause.Hide();
         SaveReplay();
         _results.Close();
         _session = null;

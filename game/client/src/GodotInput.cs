@@ -82,9 +82,40 @@ public sealed class GodotInput
 
     public void Gather(PlayerCommand[] commands) => Router.Gather(Read, commands);
 
+    private readonly HashSet<DeviceId> _fireBlocked = [], _dashBlocked = [];
+
+    /// <summary>
+    /// A pause is up: fire and dash held now are ignored until that device releases them (pause-menu §4, G08). Applied in
+    /// <see cref="Read"/>, so the replay records the filtered input.
+    /// </summary>
+    public void BlockHeldActions()
+    {
+        foreach (DeviceId d in Devices) { _fireBlocked.Add(d); _dashBlocked.Add(d); }
+    }
+
+    private DeviceState Filter(DeviceId id, DeviceState s)
+    {
+        if (_fireBlocked.Contains(id))
+        {
+            if (s.RightTrigger > HeldTrigger || s.MouseFire) { s.RightTrigger = 0f; s.MouseFire = false; }
+            else _fireBlocked.Remove(id);
+        }
+        if (_dashBlocked.Contains(id))
+        {
+            if (s.LeftTrigger > HeldTrigger || s.Dash) { s.LeftTrigger = 0f; s.Dash = false; }
+            else _dashBlocked.Remove(id);
+        }
+        return s;
+    }
+
+    /// <summary>A trigger below this counts as released for the pause filter.</summary>
+    private const float HeldTrigger = 0.1f;
+
     // Menu input for the break and select screens lives in Ui/MenuInput.cs (MenuButtons + MenuEdges).
 
-    private DeviceState Read(DeviceId id)
+    private DeviceState Read(DeviceId id) => Filter(id, ReadRaw(id));
+
+    private DeviceState ReadRaw(DeviceId id)
     {
         if (id.Kind == DeviceKind.Pad)
         {

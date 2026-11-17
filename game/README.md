@@ -47,6 +47,7 @@ dotnet build game/client/Evolve.Client.csproj                                 # 
 & $godot --path game/client -- --demo --screenshot shot.png --screenshot-at 2 # windowed run + one screenshot (add --quit to exit after it)
 & $godot --path game/client -- --demo --demo-players 4 --run run/test-3 --console "wave win" --ui-keys "1:RB Y" --screenshot b.png --quit   # 4P break, P1 scripted (keys: up down left right A B X Y LB RB View, hold:A, wait:0.5)
 & $godot --path game/client -- --fake-pads 3 --select-keys "1:A" --select-keys "2:right Start" --screenshot s.png --quit                   # character select with 3 virtual pads
+& $godot --path game/client -- --fake-pads 2 --select-keys "1:A" --select-keys "2:A" --pause-at 9:2 --screenshot p.png --screenshot-at 10 --quit   # the pause menu, opened by P2 at 9 s (log: "pause: game held at tick N")
 & $godot --path game/client -- --content <dir>                                # use another content folder (e.g. a broken copy)
 & $godot --path game/client -- --replay <file>                                # watch a replay (verified first)
 pwsh game/tools/export.ps1                                                    # export + copy content + exported self-test

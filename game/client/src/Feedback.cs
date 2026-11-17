@@ -33,6 +33,19 @@ public sealed class Feedback
     /// <summary>Shake setting 0–1 (Q-043 slider; <c>--shake</c>).</summary>
     public float ShakeSetting { get; set; } = 1f;
     public bool Muted { get; set; }
+
+    /// <summary>A pause holds every playing game sound where it is and resumes it after (pause-menu §4).</summary>
+    public bool Paused
+    {
+        get => _paused;
+        set
+        {
+            if (value == _paused) return;
+            _paused = value;
+            foreach (AudioStreamPlayer v in _voices) v.StreamPaused = value;
+        }
+    }
+    private bool _paused;
     /// <summary>Render time until which each player's hurt flash shows.</summary>
     public double[] HurtUntil { get; } = new double[SimConstants.MaxPlayers];
 
