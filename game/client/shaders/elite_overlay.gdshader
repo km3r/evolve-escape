@@ -27,10 +27,15 @@ void vertex() {
 }
 
 void fragment() {
-	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float rim = pow(1.0 - facing, 4.0);
+	// F12: the smooth body-shape normal, not the facet's (status_look.gdshaderinc).
+	vec3 local = world_pos - NODE_POSITION_WORLD;
+	vec3 sn = shape_normal(local);
+	float facing = clamp(dot(normalize((VIEW_MATRIX * vec4(sn, 0.0)).xyz), VIEW), 0.0, 1.0);
+	float rim = pow(1.0 - facing, 6.0); // F12: as hostile_rim (smooth normal: tighter, lighter)
+	// Inner and concave faces (a grille floor, an armpit) sit inside the smooth shape facing away from it: no rim there.
+	rim *= smoothstep(0.15, 0.55, dot((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, sn));
 	vec3 col = accent_color;
-	float a = rim * 0.6;
+	float a = rim * 0.5;
 	if (style == 1) {
 		float f = fract(world_pos.y / 0.3);
 		float band = step(0.45, f);
@@ -52,8 +57,7 @@ void fragment() {
 		col = mix(accent_color, mix(trait_color, vec3(1.0, 0.95, 0.85), p * 0.5), core);
 		a = max(a, core * (0.2 + 0.5 * p));
 	}
-	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	vec4 o = status_over(vec4(col, clamp(a, 0.0, 1.0)), status_layer(world_pos.y - NODE_POSITION_WORLD.y, up, world_pos, facing));
+	vec4 o = status_over(vec4(col, clamp(a, 0.0, 1.0)), status_layer(local.y, sn.y, local, facing));
 	ALBEDO = o.rgb;
 	ALPHA = o.a;
 }

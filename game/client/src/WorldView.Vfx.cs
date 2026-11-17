@@ -278,5 +278,18 @@ public sealed partial class WorldView
         g.SetInstanceShaderParameter("status_color", now.Item1);
         g.SetInstanceShaderParameter("status_look", (float)look);
         g.SetInstanceShaderParameter("status_height", height);
+        g.SetInstanceShaderParameter("status_body", StatusBody(g));
+    }
+
+    /// <summary>
+    /// The body ellipsoid for the overlays' smooth normal (F12): centre height, horizontal and vertical radius in metres
+    /// around the node, from the model's own bounds and the node's scale.
+    /// </summary>
+    private static Vector3 StatusBody(GeometryInstance3D g)
+    {
+        Aabb box = g.GetAabb();
+        Vector3 sc = g.GlobalTransform.Basis.Scale;
+        float s = MathF.Max(sc.X, sc.Z);
+        return new Vector3((box.Position.Y + box.Size.Y * 0.5f) * sc.Y, MathF.Max(box.Size.X, box.Size.Z) * 0.5f * s, MathF.Max(0.05f, box.Size.Y * 0.5f * sc.Y));
     }
 }

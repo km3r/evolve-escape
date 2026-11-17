@@ -26,34 +26,191 @@ public sealed partial class WorldView
         return m;
     }
 
-    /// <summary>A bar over every line telegraph past its impact (the hit is happening): base on the true area, 0.4 u tall.</summary>
+    private readonly HashSet<int> _lineLive = [];
+
+    /// <summary>
+    /// Every line telegraph past its impact (the hit is happening) in its enemy's attack look (F1): "bar" a hot bar over
+    /// the true area, 0.4 u tall; "sweep" the bar plus the afterimage fan; "ram" only the plow on the body (its lane decal
+    /// stays an indicator, trimmed to the path ahead of the body, in RenderTelegraphs).
+    /// </summary>
     private void RenderAttackVolumes(World w)
     {
-        _barMat ??= AttackMat(false);
-        _barMat.SetShaderParameter("reduce_flash", A11y.FlashReduction);
-        var live = new HashSet<int>();
+        _lineLive.Clear();
+        ReadOnlySpan<EnemyState> enemies = w.Enemies;
         foreach (TelegraphState t in w.Telegraphs)
         {
             if (t.Shape != TelegraphShape.Line || w.Tick < t.ImpactTick) continue;
-            live.Add(t.Id);
-            if (!_bars.TryGetValue(t.Id, out MeshInstance3D? bar))
+            string look = AttackLook(t, enemies, out int def);
+            Vector3 body = new(t.X, 0f, -t.Y);
+            float hitR = 0f;
+            if (look == "ram")
             {
-                bar = FxMesh(new BoxMesh { Size = Vector3.One }, _barMat);
-                _root.AddChild(bar);
-                _bars[t.Id] = bar;
+                foreach (EnemyState e in enemies) if (e.Id == t.EnemyId) { body = new Vector3(e.X, 0f, -e.Y); break; }
+                hitR = (def >= 0 ? _content.EnemyList[def].Stats.Radius : 1f) + t.Width * 0.5f; // the passing body's hit radius
             }
-            var fwd = new Vector3(t.DirX, 0f, -t.DirY);
-            if (fwd.LengthSquared() < 1e-6f) fwd = Vector3.Forward;
-            fwd = fwd.Normalized();
-            Vector3 side = Vector3.Up.Cross(fwd).Normalized();
-            Vector3 mid = new Vector3(t.X, BarHeight * 0.5f, -t.Y) + fwd * (t.Length * 0.5f);
-            bar.Transform = new Transform3D(new Basis(side * t.Width, Vector3.Up * BarHeight, fwd * t.Length), mid);
+            LineFx(t, look, body, hitR);
         }
+        LineupAttackFx(); // review page "warden": synthetic attacks through the same path
+        EndLineFx();
+    }
+
+    /// <summary>The attack look for a line telegraph from its enemy's presentation data (default "bar").</summary>
+    private string AttackLook(in TelegraphState t, ReadOnlySpan<EnemyState> enemies, out int def)
+    {
+        def = -1;
+        foreach (EnemyState e in enemies) if (e.Id == t.EnemyId) { def = e.Def; break; }
+        if (def < 0 || Presentation.Entry(_content.EnemyList[def].Id)?.AttackLooks is not { } looks) return "bar";
+        string shape = t.Shape.ToString();
+        foreach (AttackLookDef l in looks)
+            if (l.Shape == shape && t.Width >= l.MinWidth && t.Width <= l.MaxWidth) return l.Look;
+        return "bar";
+    }
+
+    private sealed class SweepFx
+    {
+        public required MeshInstance3D Fan;
+        public required ShaderMaterial Mat;
+        public float Angle, Rate;
+        public double Seen;
+    }
+
+    private sealed class RamFx
+    {
+        public required MeshInstance3D Plow;
+        public required ShaderMaterial PlowMat;
+        public double NextChip;
+    }
+
+    private readonly Dictionary<int, SweepFx> _sweeps = [];
+    private readonly Dictionary<int, RamFx> _rams = [];
+    private Shader? _trailShader;
+    private ArrayMesh? _plowMesh;
+
+    /// <summary>One active line attack this frame. <paramref name="body"/> = the attacker (ram), <paramref name="hitR"/> its hit radius.</summary>
+    private void LineFx(in TelegraphState t, string look, Vector3 body, float hitR)
+    {
+        _lineLive.Add(t.Id);
+        var fwd = new Vector3(t.DirX, 0f, -t.DirY);
+        if (fwd.LengthSquared() < 1e-6f) fwd = Vector3.Forward;
+        fwd = fwd.Normalized();
+        Vector3 side = Vector3.Up.Cross(fwd).Normalized();
+        if (look == "ram")
+        {
+            RamLook(t.Id, body, fwd, side, hitR);
+            return;
+        }
+        _barMat ??= AttackMat(false);
+        _barMat.SetShaderParameter("reduce_flash", A11y.FlashReduction);
+        if (!_bars.TryGetValue(t.Id, out MeshInstance3D? bar))
+        {
+            bar = FxMesh(new BoxMesh { Size = Vector3.One }, _barMat);
+            _root.AddChild(bar);
+            _bars[t.Id] = bar;
+        }
+        Vector3 mid = new Vector3(t.X, BarHeight * 0.5f, -t.Y) + fwd * (t.Length * 0.5f);
+        bar.Transform = new Transform3D(new Basis(side * t.Width, Vector3.Up * BarHeight, fwd * t.Length), mid);
+        if (look == "sweep") SweepLook(t);
+    }
+
+    /// <summary>The fan behind a turning beam: the arc it crossed in the last ~0.18 s (its turn rate, smoothed).</summary>
+    private void SweepLook(in TelegraphState t)
+    {
+        float angle = MathF.Atan2(t.DirY, t.DirX);
+        if (!_sweeps.TryGetValue(t.Id, out SweepFx? s))
+        {
+            var mat = new ShaderMaterial { Shader = _trailShader ??= GD.Load<Shader>("res://shaders/attack_trail.gdshader"), RenderPriority = 21 };
+            mat.SetShaderParameter("hostile", HostileColor);
+            var fan = FxMesh(new PlaneMesh { Size = Vector2.One }, mat);
+            _root.AddChild(fan);
+            _sweeps[t.Id] = s = new SweepFx { Fan = fan, Mat = mat, Angle = angle, Seen = _time };
+        }
+        float dt = (float)(_time - s.Seen);
+        if (dt > 1e-4f)
+        {
+            float da = Mathf.Wrap(angle - s.Angle, -MathF.PI, MathF.PI);
+            s.Rate += (da / dt - s.Rate) * MathF.Min(1f, dt * 12f);
+        }
+        s.Angle = angle;
+        s.Seen = _time;
+        float trail = Math.Clamp(s.Rate * 0.18f, -1.2f, 1.2f);
+        s.Fan.Position = new Vector3(t.X, 0.03f, -t.Y);
+        s.Fan.Scale = new Vector3(t.Length * 2f, 1f, t.Length * 2f);
+        s.Mat.SetShaderParameter("beam_angle", angle);
+        s.Mat.SetShaderParameter("trail", trail);
+        s.Mat.SetShaderParameter("radius", t.Length);
+        s.Fan.Visible = MathF.Abs(trail) > 0.02f;
+    }
+
+    /// <summary>A charge: the plow arc ahead of the body at its hit radius, and chips scraping off its front.</summary>
+    private void RamLook(int id, Vector3 body, Vector3 fwd, Vector3 side, float hitR)
+    {
+        if (!_rams.TryGetValue(id, out RamFx? r))
+        {
+            var plowMat = AttackMat(false);
+            plowMat.SetShaderParameter("ram", true);
+            var plow = FxMesh(_plowMesh ??= PlowMesh(), plowMat);
+            _root.AddChild(plow);
+            _rams[id] = r = new RamFx { Plow = plow, PlowMat = plowMat, NextChip = _time };
+        }
+        r.PlowMat.SetShaderParameter("reduce_flash", A11y.FlashReduction);
+        const float plowH = 0.5f; // at most 0.5 u (vfx-language.md section 1)
+        r.Plow.Transform = new Transform3D(new Basis(side * hitR, Vector3.Up * plowH, fwd * hitR), body);
+        if (_time >= r.NextChip && !A11y.ReducedMotion)
+        {
+            r.NextChip = _time + 0.08;
+            Vector3 p = body + fwd * hitR * 0.9f + side * hitR * (Hash01((int)(_time * 60.0) + id) - 0.5f) * 1.4f;
+            AddChips(p.X, -p.Z, 2, (int)(_time * 997.0) + id);
+        }
+    }
+
+    /// <summary>Drops the effects of line attacks that ended: bars and plows go, fans fade out over 0.2 s.</summary>
+    private void EndLineFx()
+    {
         foreach (int id in new List<int>(_bars.Keys))
         {
-            if (live.Contains(id)) continue;
+            if (_lineLive.Contains(id)) continue;
             _bars[id].QueueFree();
             _bars.Remove(id);
+        }
+        foreach (int id in new List<int>(_sweeps.Keys))
+        {
+            if (_lineLive.Contains(id)) continue;
+            SweepFx s = _sweeps[id];
+            _sweeps.Remove(id);
+            s.Fan.GetParent()?.RemoveChild(s.Fan);
+            AddFx(s.Fan, 0.2, (_, k) => s.Mat.SetShaderParameter("fade", k));
+        }
+        foreach (int id in new List<int>(_rams.Keys))
+        {
+            if (_lineLive.Contains(id)) continue;
+            _rams[id].Plow.QueueFree();
+            _rams.Remove(id);
+        }
+    }
+
+    /// <summary>The plow: an open arc band of radius 1 (1.3 at the top) spanning +-75 degrees ahead (+Z), 0 to 1 tall, UV.x along the arc, UV.y up.</summary>
+    private static ArrayMesh PlowMesh()
+    {
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        const int n = 24;
+        float span = Mathf.DegToRad(75f);
+        for (int i = 0; i < n; i++)
+        {
+            float a0 = -span + 2f * span * i / n, a1 = -span + 2f * span * (i + 1) / n;
+            var p0 = new Vector3(MathF.Sin(a0), 0f, MathF.Cos(a0));
+            var p1 = new Vector3(MathF.Sin(a1), 0f, MathF.Cos(a1));
+            float u0 = i / (float)n, u1 = (i + 1) / (float)n;
+            V(p0, u0, 0f); V(p1, u1, 0f); V(p1, u1, 1f);
+            V(p0, u0, 0f); V(p1, u1, 1f); V(p0, u0, 1f);
+        }
+        return st.Commit();
+
+        void V(Vector3 p, float u, float v)
+        {
+            st.SetUV(new Vector2(u, v));
+            st.SetNormal(p);
+            st.AddVertex(p * (1f + 0.3f * v) + Vector3.Up * v); // flares outward toward the top: a bow wave, seen from above
         }
     }
 

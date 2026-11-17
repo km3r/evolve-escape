@@ -34,5 +34,17 @@
       }
     ],
     "beamYaw": 28
-  }
+  },
+  "attackLooks": [
+    {
+      "shape": "Line",
+      "maxWidth": 1.5,
+      "look": "sweep"
+    },
+    {
+      "shape": "Line",
+      "minWidth": 1.5,
+      "look": "ram"
+    }
+  ]
 }

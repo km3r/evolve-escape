@@ -67,7 +67,43 @@ public sealed partial class WorldView
                 origin = origin.Lerp(skel.GetBoneGlobalRest(nb).Origin, mt.Along);
             float size = mt.Size * bodyH;
             Vector3 at;
-            if (mt.Fit == "crown")
+            Basis along = Basis.Identity; // "limb": turns the piece's height onto the limb segment
+            float stretch = 1f;           // "limb": the piece's height scale relative to its width scale
+            if (mt.Fit == "limb")
+            {
+                // Fit the limb segment itself (F13): a piece sized from the whole body overran short limbs (Bulwark's
+                // 0.1 u thigh wore a 0.15 u cuff across the knee), so it couldn't bend with the leg.
+                Vector3 a = skel.GetBoneGlobalRest(bone).Origin;
+                int endBone = mt.Next != null ? Bone(skel, Sided(mt.Next)) : -1;
+                if (endBone < 0 && skel.GetBoneChildren(bone) is { Length: > 0 } kids) endBone = kids[0];
+                Vector3 b = endBone >= 0 ? skel.GetBoneGlobalRest(endBone).Origin : a + Vector3.Down * 0.25f * bodyH;
+                float len = Mathf.Max((b - a).Length(), 1e-3f);
+                Vector3 dir = (b - a) / len;
+                float radius = LimbRadius(player, skel, bone, a, b);
+                if (mt.Mirror && Bone(skel, $"{mt.Bone}.{(side > 0 ? "R" : "L")}") is int twin and >= 0)
+                {
+                    // The same thickness on both sides (skin weights are rarely exactly mirrored).
+                    Vector3 ta = skel.GetBoneGlobalRest(twin).Origin;
+                    radius = Mathf.Max(radius, LimbRadius(player, skel, twin, ta, ta + (b - a)));
+                }
+                // Generated meshes weight coat skirts and tanks to the limbs too: keep the cuff to a limb's size.
+                radius = Mathf.Clamp(radius, 0.04f * bodyH, 0.085f * bodyH);
+                // The width always wraps the limb; the height takes at most `size` of the segment, flattening the
+                // piece into a band on a short limb rather than letting it cross the joint.
+                float sw = mt.Girth * 2f * radius / pieceW;
+                float sh = Mathf.Min(sw, mt.Size * len / pieceH);
+                stretch = sh / sw;
+                float halfShare = Mathf.Min(0.5f, sh * pieceH * 0.5f / len);
+                float t = Mathf.Clamp(mt.Along, halfShare, 1f - halfShare);
+                at = a + (b - a) * t;
+                Vector3 outward = new Vector3(side, 0f, 0f);
+                outward = (outward - dir * outward.Dot(dir)).Normalized();
+                at += outward * mt.Offset[0] * radius + Vector3.Up * mt.Offset[1] * radius;
+                // The shortest turn taking "down" onto the limb: an upright piece lies along the limb, top toward the joint.
+                if (dir.Dot(Vector3.Down) > -0.999f) along = new Basis(new Quaternion(Vector3.Down, dir));
+                size = sw * (mt.SizeBy == "width" ? pieceW : pieceH);
+            }
+            else if (mt.Fit == "crown")
             {
                 // Fit to the head mesh itself (bone origins sit at the neck, off the head's centre).
                 (Vector3 c, float w) = Crown(player, origin.Y, top);
@@ -82,7 +118,7 @@ public sealed partial class WorldView
             var att = new BoneAttachment3D { BoneName = skel.GetBoneName(bone) };
             skel.AddChild(att);
             float s = size / (mt.SizeBy == "width" ? pieceW : pieceH) * entry.Scale * (_playerModelEntry[player]?.ImplantScale ?? 1f);
-            var basis = new Basis(Vector3.Up, Mathf.DegToRad(entry.YawDegrees)).Scaled(new Vector3(s * side, s, s)); // mirrored pair
+            var basis = along * new Basis(Vector3.Up, Mathf.DegToRad(entry.YawDegrees)).Scaled(new Vector3(s * side, s * stretch, s)); // mirrored pair
             // Bone-fitted pieces are centred on the anchor; crown pieces put their rim (the mesh bottom) on it, so parts
             // standing up from a cap (Volt's prongs) don't push the cap down into the head.
             Vector3 centre = basis * (mt.Fit == "crown"
@@ -114,6 +150,52 @@ public sealed partial class WorldView
             }
         }
         return n == 0 ? (new Vector3(0f, topY, 0f), (topY - neckY) * 0.9f) : (sum / n, maxX - minX);
+    }
+
+    /// <summary>
+    /// How thick a limb is around the segment a → b: the median distance from the segment's axis of the rest
+    /// mesh vertices mostly weighted to <paramref name="bone"/> (or, without skin data, of the vertices beside the
+    /// segment on its side of the body). Falls back to a quarter of the segment's length.
+    /// </summary>
+    private float LimbRadius(int player, Skeleton3D skel, int bone, Vector3 a, Vector3 b)
+    {
+        float len = Mathf.Max((b - a).Length(), 1e-3f);
+        Vector3 dir = (b - a) / len;
+        if (_playerModel[player] is not MeshInstance3D mi || mi.Mesh is not Mesh m) return 0.25f * len;
+        var binds = new HashSet<int>();
+        if (mi.Skin is Skin skin)
+            for (int i = 0; i < skin.GetBindCount(); i++)
+            {
+                int sb = skin.GetBindBone(i);
+                if (sb < 0) sb = skel.FindBone(skin.GetBindName(i));
+                if (sb == bone) binds.Add(i);
+            }
+        var dists = new List<float>();
+        for (int sIdx = 0; sIdx < m.GetSurfaceCount(); sIdx++)
+        {
+            var arrays = m.SurfaceGetArrays(sIdx);
+            var verts = (Vector3[])arrays[(int)Mesh.ArrayType.Vertex];
+            int[]? bones = arrays[(int)Mesh.ArrayType.Bones].VariantType == Variant.Type.PackedInt32Array ? (int[])arrays[(int)Mesh.ArrayType.Bones] : null;
+            float[]? weights = arrays[(int)Mesh.ArrayType.Weights].VariantType == Variant.Type.PackedFloat32Array ? (float[])arrays[(int)Mesh.ArrayType.Weights] : null;
+            int per = bones != null && verts.Length > 0 ? bones.Length / verts.Length : 0;
+            for (int v = 0; v < verts.Length; v++)
+            {
+                if (binds.Count > 0 && per > 0 && weights != null)
+                {
+                    int best = 0;
+                    for (int k = 1; k < per; k++) if (weights[v * per + k] > weights[v * per + best]) best = k;
+                    if (!binds.Contains(bones![v * per + best])) continue;
+                }
+                else if (Mathf.Sign(verts[v].X) != Mathf.Sign(a.X) && Mathf.Abs(a.X) > 1e-3f) continue;
+                Vector3 d = verts[v] - a;
+                float t = d.Dot(dir) / len;
+                if (t < 0.15f || t > 0.85f) continue;
+                dists.Add((d - dir * (t * len)).Length());
+            }
+        }
+        if (dists.Count < 8) return 0.25f * len;
+        dists.Sort();
+        return dists[dists.Count / 2];
     }
 
     private static int Bone(Skeleton3D skel, string name)
