@@ -886,14 +886,17 @@ public sealed partial class BreakScreen
         // Right: the ready chip, then the currency to its left.
         float right = l.Panel.Size.X - l.Pad;
         bool ready = w.IsReady(p);
-        float cw = Ui.Width("READY", 20, Ui.Bold) + 40;
+        float cw = _sheetsOnly ? 0 : Ui.Width("READY", 20, Ui.Bold) + 40; // Pause › BUILDS: no ready chip (nothing to ready mid-run)
         var chipR = t.R(right - cw, y + (h - 30) / 2, cw, 30);
         bool chipFocus = _p[p].Chip && _p[p].Modal == Modal.None;
-        Ui.Box(c, chipR, Colors.Transparent, chipFocus ? Colors.White : ready ? pc : new Color("#4a5260"), chipFocus ? 3 : 2, 5);
-        if (chipFocus) Ui.Draw(c, Ui.Shape(p), chipR.Position + new Vector2(-9, -11), 18, pc);
-        if (ready) Ui.Draw(c, Icon.Check, chipR.Position + new Vector2(6, 6), 18, Ui.Txt);
-        else Ui.Frame(c, new Rect2(chipR.Position + new Vector2(8, 8), new Vector2(14, 14)), Ui.Txt2, 1.5f, 2);
-        Ui.TextMid(c, chipR.Position + new Vector2(28, 0), 30, "READY", 20, ready ? Ui.Txt : Ui.Txt2, Ui.Bold);
+        if (!_sheetsOnly)
+        {
+            Ui.Box(c, chipR, Colors.Transparent, chipFocus ? Colors.White : ready ? pc : new Color("#4a5260"), chipFocus ? 3 : 2, 5);
+            if (chipFocus) Ui.Draw(c, Ui.Shape(p), chipR.Position + new Vector2(-9, -11), 18, pc);
+            if (ready) Ui.Draw(c, Icon.Check, chipR.Position + new Vector2(6, 6), 18, Ui.Txt);
+            else Ui.Frame(c, new Rect2(chipR.Position + new Vector2(8, 8), new Vector2(14, 14)), Ui.Txt2, 1.5f, 2);
+            Ui.TextMid(c, chipR.Position + new Vector2(28, 0), 30, "READY", 20, ready ? Ui.Txt : Ui.Txt2, Ui.Bold);
+        }
         string cur = w.Currency(p).ToString(CultureInfo.InvariantCulture);
         float cwid = Ui.Width(cur, l.PriceFs - 2, Ui.Bold);
         float coinX = chipR.Position.X - 12 - cwid;
