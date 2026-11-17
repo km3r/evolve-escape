@@ -330,6 +330,7 @@ public sealed partial class WorldView
         RenderEnemies(world, alpha);
         RenderProjectiles(world, alpha);
         RenderZones(world);
+        RenderDoors(world); // Lockdown AI force fields
         RenderTelegraphs(world);
         RenderAttackVolumes(world); // M6 B5 r4
         RenderEnemyBullets(world, alpha);
@@ -370,29 +371,53 @@ public sealed partial class WorldView
         return node;
     }
 
-    /// <summary>Sim zones as ground decals (hostile = hard edge, friendly = soft, tinted by the zone's element or status).</summary>
+    /// <summary>
+    /// Sim zones as ground decals (hostile = hard edge, friendly = soft, tinted by the zone's element or status). The live
+    /// floor (a hostile zone that hurts enemies too) is electrified: arcs, a strike as it goes live, and its hot edge
+    /// burning down with the time it has left (user 2026-11-17: "the area effect that lingered wasn't clear").
+    /// </summary>
     private void RenderZones(World w)
     {
         var live = new HashSet<int>();
         foreach (ZoneState z in w.Zones)
         {
             live.Add(z.Id);
-            if (_zoneNodes.ContainsKey(z.Id)) continue;
-            Color tint = new(0.8f, 0.9f, 0.8f);
-            if (z.Weapon >= 0) tint = Core(z.Owner, z.Weapon);
-            else if (z.Status >= 0 && z.Status < _statusColor.Length) tint = _statusColor[z.Status];
-            _zoneNodes[z.Id] = z.Radius > 0f
-                ? AddGroundEffect(z.X, z.Y, z.Radius, z.Radius, z.Hostile, tint, rectangle: false)
-                : AddGroundEffect(z.X, z.Y, z.HalfWidth, z.HalfDepth, z.Hostile, tint, rectangle: true);
+            if (!_zoneNodes.TryGetValue(z.Id, out MeshInstance3D? node))
+            {
+                Color tint = new(0.8f, 0.9f, 0.8f);
+                if (z.Weapon >= 0) tint = Core(z.Owner, z.Weapon);
+                else if (z.Status >= 0 && z.Status < _statusColor.Length) tint = _statusColor[z.Status];
+                node = _zoneNodes[z.Id] = z.Radius > 0f
+                    ? AddGroundEffect(z.X, z.Y, z.Radius, z.Radius, z.Hostile, tint, rectangle: false)
+                    : AddGroundEffect(z.X, z.Y, z.HalfWidth, z.HalfDepth, z.Hostile, tint, rectangle: true);
+                if (z.Hostile && z.HurtsEnemies)
+                {
+                    ((ShaderMaterial)node.MaterialOverride).SetShaderParameter("style", 1);
+                    _liveFloors[z.Id] = (_time, MathF.Max(1, z.RemainingTicks));
+                }
+            }
+            if (_liveFloors.TryGetValue(z.Id, out var lf))
+            {
+                var m = (ShaderMaterial)node.MaterialOverride;
+                float age = (float)(_time - lf.Born), k = 1f - age / (10f / 60f);
+                // The go-live strike (vfx-language.md §1): 2 frames white, 8 fading; about 9% of the screen at the fit camera.
+                float peak = A11y.Flash("live-floor-strike", 0.09f, 1f, 0f);
+                m.SetShaderParameter("strike", k <= 0f ? 0f : peak * (age < 2f / 60f ? 1f : k));
+                m.SetShaderParameter("left01", z.RemainingTicks < 0 ? 1f : Math.Clamp(z.RemainingTicks / lf.Total, 0f, 1f));
+                m.SetShaderParameter("reduce_flash", A11y.FlashReduction);
+                A11y.Flash("live-floor-arcs", 0.01f, 0.6f, A11y.FlashReduction ? 0f : 8f);
+            }
         }
         foreach (int id in new List<int>(_zoneNodes.Keys))
         {
             if (live.Contains(id)) continue;
             _zoneNodes[id].QueueFree();
             _zoneNodes.Remove(id);
+            _liveFloors.Remove(id);
         }
     }
 
+    private readonly Dictionary<int, (double Born, float Total)> _liveFloors = [];
     private readonly Dictionary<int, MeshInstance3D> _zoneNodes = [];
     private readonly Dictionary<int, (MeshInstance3D Node, ShaderMaterial Material)> _telegraphNodes = [];
     private MultiMesh? _bulletMM;

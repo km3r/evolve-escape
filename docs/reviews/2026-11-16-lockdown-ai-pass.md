@@ -34,3 +34,9 @@ Changes: core HP 2400 → **4500** (the floor of the spec's 4,500–7,000 range)
 - Bots die more (`skilled` 20% → 50%): their main damage source is the core's sweep and ring, which bots don't dash through. Humans dodge telegraphs, so this overstates the threat for people.
 - 2P runs ~30% longer than 1P (`hpByPlayers` 1.8), before and after; that's for difficulty-designer.
 - Art (sent to the M6 art session): core wind-up poses (sweep hum, purge flare), a pod drop visual, restyling the ring band, and the sealed core looking pale in phases 2+ (likely status looks overriding the dark shell).
+
+## Follow-up 2026-11-17: door and live-floor readability (user: "update the wall model, not obvious what is happening"; "the area effect that lingered wasn't clear")
+Presentation only; the sim is unchanged. Handed to the M6 art session to restyle (it owns art).
+- **Doors** (`WorldView.Doors.cs`, `force_field.gdshader`): a 1.2 u red force field in the world replaces the flat HUD tint. It has a hot top edge, a white base, ribs and climbing scan bands, and it slams up in 6 f with a flash. Red light spills on the floor both sides, so the vertical line reads end-on. A dark floor rail with lights stays for the wave once a line has been used. Rise warning: amber chevrons plus an amber ghost of the wall. Drop warning: the field blinks at 2.5 Hz, then sinks in 8 f. Shots: `2026-11-17-lockdown-doors-warning.png`, `-closed.png`.
+- **Live floor** (`ground_effect.gdshader` style 1): stripes at 0.30–0.55 (vfx-language §1) and white arcs crackling along the bands (8 Hz; they drift with flash reduction). A strike as it goes live, capped at 0.7 alpha so bodies stay visible. The hot edge burns down like a fuse with the time left. Shot: `2026-11-17-lockdown-live-floor.png`.
+- Not verified: the new flash kinds (`door-*`, `live-floor-*`) aren't covered by the selftest's flash log, because its scenes have no Lockdown.
