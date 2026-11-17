@@ -13,7 +13,7 @@ Order = dependency order. Each issue is a thin vertical slice that ships somethi
 
 | # | Title | Type | Blocked by | Status |
 |---|---|---|---|---|
-| 1 | Pause spec approval + QA plan | HITL | — | In progress (spec approved; QA plan to do) |
+| 1 | Pause spec approval + QA plan | HITL | — | Done (QA plan `docs/qa/test-plans/pause-menu.md`; Q-134, Q-135 open) |
 | 2 | Start pauses and resumes the run | AFK | — | Not started |
 | 3 | Abandon run → profile → results | AFK | 2 | Not started |
 | 4 | Restart run | AFK | 3 | Not started |
@@ -38,7 +38,7 @@ Issues 2's sim/timer/presentation freeze doesn't depend on the open questions, s
 
 ### Acceptance criteria
 - [x] Given the spec, when the user has answered Q-130–Q-133 (2026-11-16), then the spec reflects each answer and its status is Approved.
-- [ ] Given the QA plan, then each issue below has cases and automation candidates.
+- [x] Given the QA plan, then each issue below has cases and automation candidates.
 
 ---
 
