@@ -1,6 +1,6 @@
 # Open questions (decision queue)
 
-Owner: game-director · Last updated: 2026-11-13
+Owner: game-director · Last updated: 2026-11-16
 
 Decisions that need the user. Agents add entries here instead of deciding big things themselves. **Bold** items block the most work.
 
@@ -31,6 +31,7 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 ## Decided
 | ID | Question | Answer | Date |
 |---|---|---|---|
+| Q-125 | What should the Escape wave be? (`content/waves/wave-types-pass.md`, playtest 2026-11-16 F4) | **(B) bulkhead breakout**: break each bulkhead's release panel to open the door ahead of the gas; the last door opens the lift; speed earns the time bonus. Built on `wave/freight-escape`. (C) "push the lift cart" is kept as an idea for a **separate wave type** later (user) | 2026-11-17 |
 | Q-001 | Engine | **Godot 4.7.x .NET (C#)**: ADR-0001 accepted after the spike. Unity half not run. | 2026-11-03 |
 | Q-002 | Target platforms | PC (Steam) + Steam Deck. Consoles maybe later, through a porter. | 2026-11-03 |
 | Q-003 | Max local players | 4 | 2026-11-03 |
