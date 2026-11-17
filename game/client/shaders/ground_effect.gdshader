@@ -5,9 +5,11 @@
 //   Friendly (player-made areas): a soft feathered blobby edge, no line, <= 35% opacity element tint, slow swirl.
 //   style 1 (hostile, the Lockdown AI live floor; user 2026-11-17 "the area effect that lingered wasn't clear"): an
 //     electrified floor. Stronger stripes (0.30-0.55, vfx-language.md section 1 "Live floor"), white-hot arcs crackling
-//     along it, a 10-frame strike as it goes live (`strike`), and the hot edge burns down like a fuse with the time it
-//     has left (`left01`), so the edge that's gone shows how soon the floor dies.
-//   style 2 (door warning, lockdown-ai.md "Rise"): amber and black chevrons crawling along a door that is about to rise.
+//     along it, a 10-frame strike as it goes live (`strike`). Its end is announced, not guessed: `ending` (0 -> 1 over
+//     the last 0.5 s) blinks the whole floor at 2.5 Hz (dims with flash reduction), and `fade` (0 -> 1) is the
+//     power-down after it dies: the arcs stop at once and the stripes drain in 12 frames.
+//   style 2 (door warning, lockdown-ai.md "Rise"): amber/black hazard stripes on the rail (|across| < `core_half`), and
+//     amber arrows on the floor either side pointing away from it (a rising door pushes bodies off the line).
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
@@ -19,8 +21,10 @@ uniform vec2 half_size = vec2(2.5, 2.5);
 uniform float edge_width = 0.12;
 uniform float rim_width = 0.08;
 uniform int style = 0;
-uniform float left01 = 1.0;
 uniform float strike = 0.0;
+uniform float ending = 0.0;
+uniform float fade = 0.0;
+uniform float core_half = 0.37;
 uniform bool reduce_flash = false;
 
 const vec3 HOSTILE = vec3(1.0, 0.176, 0.333);
@@ -30,14 +34,6 @@ const vec3 AMBER = vec3(1.0, 0.78, 0.15);
 
 float hash(float n) { return fract(sin(n) * 43758.5453); }
 float noise(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(i), hash(i + 1.0), f) * 2.0 - 1.0; }
-
-// Clockwise position around a rectangle's outline, 0..1, from its -x,+y corner.
-float perimeter01(vec2 p, vec2 h) {
-	float dx = h.x - abs(p.x), dy = h.y - abs(p.y), s;
-	if (dy < dx) s = p.y > 0.0 ? p.x + h.x : 2.0 * h.x + 2.0 * h.y + (h.x - p.x);
-	else s = p.x > 0.0 ? 2.0 * h.x + (h.y - p.y) : 4.0 * h.x + 2.0 * h.y + (p.y + h.y);
-	return s / (4.0 * (h.x + h.y));
-}
 
 // A crackling arc along the x axis at height y0 (units), white-hot core with a glow.
 float arc(vec2 q, float y0, float amp, float seed) {
@@ -59,14 +55,28 @@ void fragment() {
 	vec2 p = (UV - 0.5) * half_size * 2.0; // units from the centre
 	float d = shape_distance(p);
 	if (style == 2) {
-		// Door warning: amber/black chevrons pointing along the door, crawling, with a hard amber edge.
+		// Door warning: hazard stripes on the rail, push arrows either side (pointing away), both crawling.
 		if (d > 0.0) discard;
 		bool lx = half_size.x >= half_size.y;
 		float along = lx ? p.x : p.y, across = lx ? p.y : p.x;
-		float chev = step(0.5, fract(along * 0.8 + abs(across) * 0.8 - TIME * 1.2));
-		if (d > -rim_width) { ALBEDO = HOSTILE_RIM; ALPHA = 1.0; }
-		else if (d > -rim_width - edge_width) { ALBEDO = AMBER; ALPHA = 1.0; }
-		else { ALBEDO = mix(vec3(0.08, 0.07, 0.05), AMBER, chev); ALPHA = mix(0.55, 0.8, chev); }
+		float ac = abs(across);
+		if (ac < core_half) {
+			float cd = ac - core_half; // the stripe band's own edge
+			float stripe = step(0.5, fract((along + across) * 1.6 - TIME * 0.8));
+			if (cd > -rim_width) { ALBEDO = HOSTILE_RIM; ALPHA = 1.0; }
+			else { ALBEDO = mix(vec3(0.08, 0.07, 0.05), AMBER, stripe); ALPHA = mix(0.75, 0.95, stripe); }
+		} else {
+			// Arrows every 1.4 u along the line, pointing away from it, sliding outward and fading with distance.
+			float out_ = ac - core_half;                       // 0 at the band's edge
+			float span = max(0.01, (lx ? half_size.y : half_size.x) - core_half);
+			float u = fract(along / 1.4) - 0.5;                // -0.5..0.5 across one arrow cell
+			float v = fract(out_ / span * 1.0 - TIME * 1.1);   // 0..1 outward, sliding
+			float head = abs(u) * 1.6 + v * 0.9;               // a chevron pointing outward (its tip is the far end)
+			float arrow = step(0.62, head) * (1.0 - step(0.86, head)) * step(abs(u), 0.32);
+			if (arrow < 0.5) discard;
+			ALBEDO = AMBER;
+			ALPHA = 0.85 * (1.0 - smoothstep(0.3, 1.0, out_ / span));
+		}
 	} else if (hostile && style == 1) {
 		if (d > 0.0) discard;
 		bool lx = half_size.x >= half_size.y;
@@ -76,24 +86,23 @@ void fragment() {
 			ALBEDO = HOSTILE_RIM;
 			ALPHA = 1.0;
 		} else if (d > -rim_width - edge_width * 1.5) {
-			// The fuse: the hot edge is left only on the share of the outline that matches the time left.
-			float at = rectangle ? perimeter01(p, half_size) : fract(atan(p.x, p.y) / 6.2831853 + 1.0);
-			bool lit = at < left01;
-			float tip = 1.0 - smoothstep(0.0, 0.012, abs(at - left01));
-			ALBEDO = lit ? mix(HOSTILE_HOT, vec3(1.0), tip) : HOSTILE * 0.55;
-			ALPHA = lit ? 1.0 : 0.8;
+			ALBEDO = HOSTILE_HOT;
+			ALPHA = 1.0;
 		} else {
 			float stripe = step(0.5, fract((p.x + p.y) * 0.9 - d * 0.25 + TIME * 0.35));
 			// Arcs re-strike at 8 Hz (thin lines, far under 10% of the screen); flash reduction lets them drift instead.
 			float seed = reduce_flash ? TIME * 0.6 : floor(TIME * 8.0) * 7.31;
 			float e = arc(q, hw * 0.35, hw * 0.3, seed) + arc(q, -hw * 0.35, hw * 0.3, seed + 3.7);
-			e = clamp(e, 0.0, 1.0);
+			e = clamp(e, 0.0, 1.0) * step(fade, 0.0); // a power-down: the arcs stop at once
 			vec3 col = mix(HOSTILE, HOSTILE_HOT, e);
 			// The strike lights the floor, never hides who stands on it: white at most 0.7 over the stripes.
 			col = mix(col, vec3(1.0), strike * 0.8);
 			ALBEDO = col;
 			ALPHA = max(max(mix(0.30, 0.55, stripe), e * 0.95), strike * 0.7);
 		}
+		// The end: the last 0.5 s blink (flash reduction: a steady dim instead); then the whole floor drains.
+		float off = ending > 0.0 ? (reduce_flash ? 0.45 : 0.35 * step(0.5, fract(TIME * 2.5))) : 0.0;
+		ALPHA *= (1.0 - off) * (1.0 - fade);
 	} else if (hostile) {
 		if (d > 0.0) discard;
 		if (d > -rim_width) {

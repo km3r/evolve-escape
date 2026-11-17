@@ -1,10 +1,12 @@
 // Lockdown AI doors (lockdown-ai.md "Door rules"; user 2026-11-17: "update the wall model, not obvious what is
 // happening"). Drawn on a unit box that the client scales to the door's true rectangle (0.5 u thick) and height.
-//   mode 0 = field:  a closed door. A translucent hostile-red force field (it blocks bodies; every shot passes): a hot
-//                    top edge (what the 60 degree camera reads first), a white-hot base where it leaves the rail,
-//                    emitter ribs every metre and scan bands climbing. `flash` whitens it as it slams up; `dropping`
-//                    blinks it at 2.5 Hz (the spec's drop flicker) with bands running down; `fade` runs it out.
-//   mode 1 = ghost:  a door about to rise. Amber outline of the wall that is coming (top edge + ribs), pulsing.
+//   mode 0 = field:  a closed door: a cage of laser bars between the steel posts (WorldView.Doors.cs). It blocks bodies;
+//                    every shot passes, so it is see-through: upright hot bars every 0.4 u (from the steep camera, upright
+//                    strokes are what read as height; strands along the wall read as floor stripes) over a faint red
+//                    sheet, a hot top rail (what the 60 degree camera reads first), a white-hot base where it leaves the
+//                    rail, scan bands climbing. `flash` whitens it as it slams up; `dropping` blinks it at 2.5 Hz (the
+//                    spec's drop flicker) with bands running down; `fade` runs it out.
+//   mode 1 = ghost:  a door about to rise: every other bar in amber, a front climbing up them; no sheet.
 //   mode 2 = rail:   the floor track a door rises from: dark steel with lights along it (`light`, `light_on`), kept
 //                    for the whole wave once a door has used it, so players learn where the lines are.
 //   mode 3 = spill:  red light thrown on the floor both sides of a closed door (a plane `spill` u wider each side), so a
@@ -45,8 +47,13 @@ void vertex() {
 
 float band(float p) { return smoothstep(0.0, 0.1, p) * (1.0 - smoothstep(0.1, 0.4, p)); }
 
+// An upright laser bar every `pitch` metres along the wall: a hot core with a soft glow, 0..1.
+float bars(float along, float pitch) {
+	float d = abs(fract(along / pitch) - 0.5) * pitch; // metres from the nearest bar
+	return clamp((1.0 - smoothstep(0.025, 0.045, d)) + 0.4 * (1.0 - smoothstep(0.045, 0.12, d)), 0.0, 1.0);
+}
+
 void fragment() {
-	float rib = step(0.94, abs(fract(v_along + 0.5) - 0.5) * 2.0); // a thin rib on every whole metre
 	if (mode == 3) {
 		vec2 q = abs(v_rel) - half_size;
 		float d = length(max(q, 0.0));
@@ -61,27 +68,31 @@ void fragment() {
 		ALBEDO = col;
 		ALPHA = 1.0;
 	} else if (mode == 1) {
-		// Ghost: where the wall will stand. Top edge and ribs in amber, a faint sheet, pulsing at 2.5 Hz.
-		float pulse = reduce_flash ? 0.85 : 0.65 + 0.35 * step(0.5, fract(TIME * 2.5));
-		float top = smoothstep(0.9, 0.96, v_up) + v_top;
-		float a = 0.12 + 0.75 * clamp(top + rib, 0.0, 1.0);
-		ALBEDO = mix(amber, vec3(1.0), 0.25 * clamp(top, 0.0, 1.0));
-		ALPHA = a * pulse * (1.0 - fade);
+		// Ghost: every other bar of the cage that is coming, amber, a front climbing up them, pulsing at 2.5 Hz.
+		if (v_top > 0.5) discard;
+		float pulse = reduce_flash ? 0.85 : 0.55 + 0.45 * step(0.5, fract(TIME * 2.5));
+		float b = bars(v_along, 0.8);
+		float climb = 1.0 - smoothstep(0.0, 0.25, v_up - fract(TIME * 1.2));
+		float s = b * max(0.35, climb) * (1.0 - smoothstep(0.85, 1.0, v_up));
+		if (s < 0.05) discard;
+		ALBEDO = mix(amber, vec3(1.0), 0.55 * b); // paler than the amber stripes under it
+		ALPHA = s * 0.9 * pulse * (1.0 - fade);
 	} else {
 		float dir = dropping ? 1.0 : -1.0;
 		float scan = band(fract(v_up * 2.0 + dir * TIME * 0.9));
-		float lines = 0.5 + 0.5 * step(0.5, fract(v_up * 14.0));
 		vec3 col = hostile;
-		float a = 0.26 + 0.06 * lines;
-		col = mix(col, hot, scan * 0.6);
-		a += scan * 0.25;
-		col = mix(col, hot, rib * 0.8);
-		a = max(a, rib * 0.75);
+		float a = 0.16;
+		col = mix(col, hot, scan * 0.5);
+		a += scan * 0.16;
+		// The bars, with a shimmer running up them.
+		float s = bars(v_along, 0.4) * (0.8 + 0.2 * sin(v_up * 12.0 + dir * TIME * 10.0));
+		col = mix(col, hot, s);
+		a = max(a, s * 0.9);
 		// White-hot base where it leaves the rail, hot top edge.
 		float base = 1.0 - smoothstep(0.0, 0.18, v_up);
 		col = mix(col, vec3(1.0), base * 0.8);
 		a = max(a, base * 0.85);
-		float top = smoothstep(0.92, 0.97, v_up);
+		float top = smoothstep(0.88, 0.95, v_up);
 		col = mix(col, hot, top);
 		a = max(a, top * 0.95);
 		if (v_top > 0.5) {

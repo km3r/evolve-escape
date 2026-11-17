@@ -1,6 +1,6 @@
 # Art review log
 
-Status: Draft · Owner: art-director · Last updated: 2026-11-16
+Status: Draft · Owner: art-director · Last updated: 2026-11-17
 
 One file per review round: `YYYY-MM-DD-<batch>-r<n>.md` (e.g. `2026-11-14-b0-r1.md`). The loop and the pass/fail checklist are in [`../m6-art-plan.md`](../m6-art-plan.md) §2 and §4. Only the user gives verdicts. Committed screenshots go in `img/<round-id>/` (one accepted 4P + grayscale pair per round, JPEG ≤ 1280 px, ≤ 250 KB); working shots stay in the gitignored `art-src/<class>/<name>/gen/review-r<n>/`.
 
@@ -18,6 +18,7 @@ One file per review round: `YYYY-MM-DD-<batch>-r<n>.md` (e.g. `2026-11-14-b0-r1.
 | B5 lock | 2026-11-16 | B5 VFX lock | §16 VFX bench (base, power cut, boss) and the squint check | bullet rim cap; close B5 | bench passes (133 fps / 1% low 128 / GPU 6.64 ms); bullet rim capped at 25% of the radius; **B5 closed** | [2026-11-16-b5-lock.md](2026-11-16-b5-lock.md) |
 | Char movement r1 | 2026-11-16 | M6 movement | all 6 characters: procedural gait (planted feet, IK, lean spring, turn, dash facing), per-character flavour in data | per-character verdict; r2 SMG | all 6 accepted; r2: orbiting weapons (SMG) point where they fire, accepted | [2026-11-16-char-movement-r1.md](2026-11-16-char-movement-r1.md) |
 | M4 fixes r1 | 2026-11-16 | playtest F1, F12, F13 | Warden charge (ram look, lane = true hit area, indicator only while charging) and sweep (afterimage fan, pointed beam); smooth status looks and rim; limb-fitted implants | per-fix verdict | Accepted 2026-11-17 (F1 after r2) | [2026-11-16-m4-fixes-r1.md](2026-11-16-m4-fixes-r1.md) |
+| Lockdown r1 | 2026-11-17 | Lockdown AI doors + live floor (user: walls unclear, lingering area unclear) | doors as a laser-bar cage between steel posts with state lamps; rise warning stripes + push arrows; live floor sparks, end blink, power-down | readability verdict | Accepted 2026-11-17 | [2026-11-17-lockdown-r1.md](2026-11-17-lockdown-r1.md) |
 | Enemy movement r1–r2 | 2026-11-16 | M6 movement | 8 moving enemies: own small rigs (`rig_enemy.py`), distance-driven legs, lean, turn, attack poses; iGPU bench 141 / 120 | per-enemy verdict | r2: Crawler calmed (half the step rate); all 8 accepted | [2026-11-16-enemy-movement-r1.md](2026-11-16-enemy-movement-r1.md) |
 | Q-123 | 2026-11-15 | select portraits | live 3D models in select and the Lab | decided "Live 3D model"; implemented (`Ui/Portraits.cs`): idle clip, slow sway, locked = dark silhouette; screenshot `img/q123/` | shown with this round's report | — |
 | B1b r1–r2 | 2026-11-15 | B1b implants | Myo kit (4 pieces), Bulwark v3 | concepts; AI pieces; simplified; Bulwark fit | Myo kit (primitives) and Bulwark v3 accepted; r3: Cryo, Neural, Volt kits accepted (**B1b closed**, 16 pieces) | [2026-11-15-b1b-r1.md](2026-11-15-b1b-r1.md) |

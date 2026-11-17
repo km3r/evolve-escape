@@ -393,31 +393,20 @@ public sealed partial class WorldView
                 if (z.Hostile && z.HurtsEnemies)
                 {
                     ((ShaderMaterial)node.MaterialOverride).SetShaderParameter("style", 1);
-                    _liveFloors[z.Id] = (_time, MathF.Max(1, z.RemainingTicks));
+                    _liveFloors[z.Id] = new LiveFloorView { Born = _time, NextSpark = _time };
                 }
             }
-            if (_liveFloors.TryGetValue(z.Id, out var lf))
-            {
-                var m = (ShaderMaterial)node.MaterialOverride;
-                float age = (float)(_time - lf.Born), k = 1f - age / (10f / 60f);
-                // The go-live strike (vfx-language.md §1): 2 frames white, 8 fading; about 9% of the screen at the fit camera.
-                float peak = A11y.Flash("live-floor-strike", 0.09f, 1f, 0f);
-                m.SetShaderParameter("strike", k <= 0f ? 0f : peak * (age < 2f / 60f ? 1f : k));
-                m.SetShaderParameter("left01", z.RemainingTicks < 0 ? 1f : Math.Clamp(z.RemainingTicks / lf.Total, 0f, 1f));
-                m.SetShaderParameter("reduce_flash", A11y.FlashReduction);
-                A11y.Flash("live-floor-arcs", 0.01f, 0.6f, A11y.FlashReduction ? 0f : 8f);
-            }
+            if (_liveFloors.TryGetValue(z.Id, out LiveFloorView? lf)) LiveFloorFrame(z, node, lf);
         }
         foreach (int id in new List<int>(_zoneNodes.Keys))
         {
             if (live.Contains(id)) continue;
-            _zoneNodes[id].QueueFree();
+            if (_liveFloors.Remove(id)) LiveFloorEnd(_zoneNodes[id]);
+            else _zoneNodes[id].QueueFree();
             _zoneNodes.Remove(id);
-            _liveFloors.Remove(id);
         }
     }
 
-    private readonly Dictionary<int, (double Born, float Total)> _liveFloors = [];
     private readonly Dictionary<int, MeshInstance3D> _zoneNodes = [];
     private readonly Dictionary<int, (MeshInstance3D Node, ShaderMaterial Material)> _telegraphNodes = [];
     private MultiMesh? _bulletMM;
