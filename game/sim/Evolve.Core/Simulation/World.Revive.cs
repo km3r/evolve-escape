@@ -24,6 +24,19 @@ public sealed partial class World
     private readonly int[] _reviverOf = [-1, -1, -1, -1];
     /// <summary>A landed hit since the last revive step (Q-151: a hit on a reviver pauses the channel).</summary>
     private readonly bool[] _hurtSinceRevive = new bool[SimConstants.MaxPlayers];
+    /// <summary>The tick each player last came back up mid-wave (revive or second wind); far in the past otherwise. Rate
+    /// mechanics count a revived player in A only after a grace (levels-and-bosses.md, Q-155).</summary>
+    private readonly int[] _upSince = [NeverUp, NeverUp, NeverUp, NeverUp];
+    private const int NeverUp = -1_000_000;
+
+    /// <summary>Up players who have been up for at least <paramref name="ticks"/> (a revive restarts the count).</summary>
+    public int PlayersUpFor(int ticks)
+    {
+        int n = 0;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_active[p] && !_out[p] && Tick - _upSince[p] >= ticks) n++;
+        return n;
+    }
 
     /// <summary>The team's revive charges left this run.</summary>
     public int ReviveCharges => _reviveCharges < 0 ? StartingCharges : _reviveCharges;
@@ -63,6 +76,7 @@ public sealed partial class World
             if (InGas(_x[p], _y[p])) (_x[p], _y[p]) = OutOfGas(_x[p], _y[p]); // stand up on open floor (QA G03)
             _hp[p] = MaxHp(p) * sw.HpFraction;
             _invulnUntil[p] = Tick + Ticks(sw.InvulnSeconds);
+            _upSince[p] = Tick;
             _events.Add(new SimEvent(SimEventType.PlayerOut, p, -2, _x[p], _y[p], 1f)); // EntityId −2 + amount 1 = back up
         }
     }
@@ -176,6 +190,7 @@ public sealed partial class World
             _hp[m] = MaxHp(m) * rv.HpFraction;
             _invulnUntil[m] = Tick + Ticks(rv.InvulnSeconds); // full invulnerability, as the second wind (QA G15)
             _dashCooldown[m] = 0;
+            _upSince[m] = Tick;
             if (_mechanic[m] != null) _mechState[m] = Characters.MechanicState.Fresh; // heat 0
             _events.Add(new SimEvent(SimEventType.PlayerOut, m, -3, _x[m], _y[m], 1f, Flags: Revivers(m))); // EntityId −3 + amount 1 = marker revive
         }
@@ -197,6 +212,7 @@ public sealed partial class World
     private void ClearSecondWinds()
     {
         Array.Fill(_secondWindAt, -1);
+        Array.Fill(_upSince, NeverUp); // everyone starts the next wave settled
         Array.Clear(_reviveProgress);
         Array.Clear(_reviveGrace);
         Array.Clear(_revivePauseUntil);
@@ -216,6 +232,7 @@ public sealed partial class World
             StateHash.Mix(ref h, _revivePauseUntil[p]);
             StateHash.Mix(ref h, _reviverOf[p]);
             StateHash.Mix(ref h, _hurtSinceRevive[p]);
+            StateHash.Mix(ref h, _upSince[p]);
         }
     }
 }

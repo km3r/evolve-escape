@@ -332,6 +332,7 @@ public sealed partial class World
             }
         }
         public int MarkedAlive => w.MarkedAlive;
+        public int PlayersUpFor(int ticks) => w.PlayersUpFor(ticks);
 
         public int PlayersInside(float x, float y, float radius)
         {

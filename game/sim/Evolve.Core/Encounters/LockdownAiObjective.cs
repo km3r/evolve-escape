@@ -226,7 +226,8 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         var p = (LockdownAiParams)parameters;
         if (s.Meters == null)
         {
-            s.Meters = new float[37];
+            s.Meters = new float[38];
+            s.Meters[37] = -1; // the sync need's latched A (M5 Issue 5): the lowest A this cycle; -1 = not latched yet
             for (int i = 4; i < 8; i++) s.Meters[i] = -1;
             s.Meters[34] = p.Phase2Lines.First == "vertical" ? 1 : 0;
             s.Meters[35] = -1;
@@ -314,7 +315,10 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
             {
                 for (int i = 0; i < 4; i++)
                     if (m[i] == 1 && !w.IsUp((int)m[4 + i])) { m[i] = 2; m[4 + i] = -1; } // broken = armed
-                int needed = Needed(up, phase, (int)m[12]);
+                // Q-060: the need follows A down at once (progress made still counts) but never rises mid-cycle: it is
+                // latched at the lowest A since the terminals lit and resets at the next Light (levels-and-bosses.md).
+                m[37] = m[37] < 0 ? up : Math.Min(m[37], up);
+                int needed = Needed((int)m[37], phase, (int)m[12]);
                 int armedSectors = 0, armedAny = 0;
                 Span<bool> seen = stackalloc bool[4];
                 for (int i = 0; i < 4; i++)
@@ -385,8 +389,12 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         if (points.Count > 0) w.SetSpawns(points, 1f);
     }
 
+    /// <summary>The A the HUD shows the need for: the sim's latched A (the director counts up players only), else live.</summary>
+    private static int NeedA(float[] m, ObjectiveContext ctx) => m.Length > 37 && m[37] >= 0 ? (int)m[37] : ctx.PlayersUp;
+
     private static void Light(LockdownAiParams p, float[] m, IObjectiveWorld w, int phase)
     {
+        m[37] = -1; // a new cycle: the need reads A afresh
         if (phase == 0)
         {
             int i = m[15] < 0 ? Farthest(p, w) : (int)m[15]; // the first one: the farthest from the team
@@ -452,7 +460,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
             Open => $"CORE OPEN  {MathF.Ceiling(m[8] / SimConstants.TickRate):0}s",
             Rising => "SECTOR SEALING",
             MeltdownWait or Exposed => "CORE EXPOSED",
-            Lit when m[10] >= 0 => $"SYNC  {MathF.Ceiling(m[10] / SimConstants.TickRate):0}s · arm {Needed(ctx.PlayersUp, (int)m[14], (int)m[12])} in different sectors",
+            Lit when m[10] >= 0 => $"SYNC  {MathF.Ceiling(m[10] / SimConstants.TickRate):0}s · arm {Needed(NeedA(m, ctx), (int)m[14], (int)m[12])} in different sectors",
             Lit => "ARM A TERMINAL",
             _ => "LOCKDOWN AI",
         };
@@ -466,8 +474,8 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         for (int sec = 0; sec < 4; sec++)
             for (int i = 0; i < 4; i++)
                 if (terminals[i] == 2 && sectors[i] == sec) { armed++; break; }
-        float total = p.SyncSeconds[Math.Clamp(ctx.PlayersUp, 1, 4) - 1] + m[13];
-        var sync = new SyncView(Sectors(ph), Needed(ctx.PlayersUp, ph, (int)m[12]), terminals, sectors,
+        float total = p.SyncSeconds[Math.Clamp(NeedA(m, ctx), 1, 4) - 1] + m[13];
+        var sync = new SyncView(Sectors(ph), Needed(NeedA(m, ctx), ph, (int)m[12]), terminals, sectors,
                                 m[10] >= 0 ? m[10] / SimConstants.TickRate : -1f, open,
                                 (int)m[9] == Exposed ? float.PositiveInfinity : open ? m[8] / SimConstants.TickRate : 0f, (int)m[12], // Meltdown: no closing warning
                                 total, armed);

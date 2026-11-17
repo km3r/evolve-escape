@@ -64,6 +64,7 @@ public class StateCoverageTests
         "_reviveProgress",
         "_exchangeOpen",
         "_left",
+        "_upSince",
         "_breakSellsCharge",
         "_chargesBoughtRun",
         "_chargesBoughtBreak",

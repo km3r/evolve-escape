@@ -38,6 +38,8 @@ public interface IObjectiveWorld
     /// <summary>The run's difficulty × player count (M4 Issue 4). Default: neutral.</summary>
     RunScaling Scaling => RunScaling.Neutral;
     int PlayersUp { get; }
+    /// <summary>Up players who have been up at least <paramref name="ticks"/> (a revive restarts it; M5 Issue 5). Default: <see cref="PlayersUp"/>.</summary>
+    int PlayersUpFor(int ticks) => PlayersUp;
     /// <summary>Spawn a marked elite target (with a random trait) inside the frame, at least <paramref name="minPlayerDistance"/>
     /// from every player, with <paramref name="hp"/> max HP. Returns its enemy ID.</summary>
     int SpawnTarget(string enemyId, float hp, float minPlayerDistance, float[][]? sockets = null, float rewardThreat = 0f);
@@ -196,6 +198,8 @@ public sealed record HoldParams
     public float BaseShare { get; init; } = 0.5f;
     /// <summary>The wave's vent nearest each unfilled zone spawns this many times as often (m3-wave-types.md: ×2). 1 = off.</summary>
     public int UnfilledZoneVentWeight { get; init; } = 2;
+    /// <summary>A revived player counts in A only after this long (they count in k at once; levels-and-bosses.md, 3–8 s).</summary>
+    public float ReviveGraceSeconds { get; init; } = 5f;
 }
 
 /// <summary>
@@ -223,8 +227,10 @@ public sealed class HoldObjective : ObjectiveType<HoldParams>, IObjectiveDirecto
         var p = (HoldParams)parameters;
         s.Meters ??= new float[p.Zones.Length];
         float r = Pick(p.ZoneRadius, w.PlayerCount);
-        int a = Math.Max(1, w.PlayersUp);
-        float perTick = 1f / (p.ChargeSeconds * Pick(p.ZoneShare, w.PlayerCount) * SimConstants.TickRate);
+        // Q-060 / Q-155 (b): A = players up (a revived player after the grace), read live, for the rate and the zone share;
+        // the meters keep their fill as a fraction. Zone radius stays by the run count.
+        int a = Math.Max(1, w.PlayersUpFor((int)MathF.Round(p.ReviveGraceSeconds * SimConstants.TickRate)));
+        float perTick = 1f / (p.ChargeSeconds * Pick(p.ZoneShare, a) * SimConstants.TickRate);
         for (int i = 0; i < p.Zones.Length; i++)
         {
             float x = p.Zones[i][0], y = p.Zones[i][1];

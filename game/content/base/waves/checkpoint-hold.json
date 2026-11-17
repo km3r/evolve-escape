@@ -15,6 +15,7 @@
       ]
     ],
     "chargeSeconds": 40,
+    "reviveGraceSeconds": 5,
     "zoneShare": [
       0.5,
       0.75,

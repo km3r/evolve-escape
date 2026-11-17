@@ -223,3 +223,8 @@ Three docs disagreed (`enemies.md`, here, `interactions.md` §5.8). §5.8 now ho
 - `resist.stun`: none on all bosses (≤ 6 f flinch, never shifts timers), matching Issue 13.
 - `resist.overload`: no stun, burst damage, strips 25–50% (50) of the boss's own shield, adds' bubbles fully.
 - **Revision 2026-11-04:** "Boss resist flags" table replaced by a pointer to `interactions.md` §5.8 / §4.4 plus design intent (mini-boss 30% freeze / 25% stun / 60% Shatter dropped; −35% Frosted figure removed in favour of §5.8's "chill slow at max, ≥ −30%"). Added rule: no boss mechanic may depend on displacing a boss. No disagreement with §5.8.
+
+### 2026-11-17 M5 Issue 5 build note (main session; for level-boss-designer)
+- Built: Hold reads A live with `reviveGraceSeconds` 5 (data) for both the rate and `zoneShare` (Q-155 b); the Lockdown AI sync need is latched at the lowest A since the terminals lit and resets at Light, and its HUD now reads the sim's latched A (code finding 2). Pods already follow A at deploy (Q-156 a). Downed bodies never count in zones (test).
+- Not built yet: Warden "never the same player twice in a row; a chain targets min(A, 3) players" (needs a target-other-player call on the enemy context) and "Revive across doors" (`reviveDoorSeconds`).
+
