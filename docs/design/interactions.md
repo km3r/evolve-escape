@@ -971,7 +971,7 @@ Specs: `coop.md` "Revives at 2P+", "Buying revive charges", "Credit details", "S
 | `state/left` | player state | Set by the `leave` command; never cleared |
 | Held money / held weapon / held card | per-player break state | Set by a pending Exchange request or charge purchase; released on any end |
 | Commands | `leave(player)` (sim, any time); break commands `exchange-send`, `exchange-answer`, `exchange-cancel`, `charge-buy`, `charge-answer` | Logged and replayed; rejected (no change) when invalid, e.g. from a left player |
-| Branch-reward field *sellsReviveCharge* | `branch-rewards.json` row field | TBD Q-150 which rows set it |
+| Branch-reward field *sellsReviveCharge* | `branch-rewards.json` row field | Special-shop rows only (Q-150) |
 
 ### 15.2 Trigger payloads and the proc-chain log (M5 Issue 4)
 | Trigger | Payload (what the effect can read) |
@@ -984,8 +984,8 @@ Specs: `coop.md` "Revives at 2P+", "Buying revive charges", "Credit details", "S
 | A | B | Interaction | Combine rule | Guard / cap | Status |
 |---|---|---|---|---|---|
 | revive channel | reviver count | ×`groupSpeed` at 2+ | override (no further gain) | one charge per completion | Proposed |
-| revive channel | damage on a reviver | Progress frozen `hitPauseSeconds` | override (restart, no stack) | dodged / i-framed hits don't count | TBD Q-151 |
-| revive channel | nobody in the ring | Holds `leaveGraceSeconds`, then resets | gate | — | TBD Q-151 |
+| revive channel | damage on a reviver | Progress frozen `hitPauseSeconds` | override (restart, no stack) | dodged / i-framed hits don't count | Q-151 (c) |
+| revive channel | nobody in the ring | Holds `leaveGraceSeconds`, then resets | gate | — | Q-151 (c) |
 | revive channel | objective met same tick | Aborts, no charge | override | ties to the players | Proposed |
 | revive channel | wipe same tick | Completes first, then the wipe check | override | ties to the players | Proposed |
 | revive channel | wave end, pause | Aborts, no charge / freezes | override | — | Proposed |

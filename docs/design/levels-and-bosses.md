@@ -196,7 +196,7 @@ No separate rooms. Force-field doors rise along a cross and carve **one arena in
 ## Open / TBD
 - Arena pool size per biome (proposal: 3 wave arenas + 1 per boss; each extra arena multiplies the test matrix).
 - *Decided (Q-066):* **F ≈ 46 × 33 world units** (48 px minimum player height at 1280×800, `docs/art/style-guide.md`). Arenas must fit inside it.
-- *Decided (Q-060):* mechanic requirements adapt to players still up (min(required, players up)); HP and spawns keep the run count. Per-mechanic rules: "Co-op mechanics when players are out". **TBD (Q-155):** Hold's per-zone charge share by N or A. **TBD (Q-156):** deploy pods by A (boss specs, Q-097) vs "spawns keep the run count".
+- *Decided (Q-060):* mechanic requirements adapt to players still up (min(required, players up)); HP and spawns keep the run count. Per-mechanic rules: "Co-op mechanics when players are out". *Decided 2026-11-17 (user):* **Q-155 (b)** Hold's per-zone charge share follows A, read live (meter keeps its fill as a fraction; a revived player joins A after the grace). **Q-156 (a)** deploy pods follow A at deploy; "spawns keep the run count" means the add budget and caps.
 - Full specs for all six bosses in `content/bosses/`; register cover, hazard floors, terminals and resist flags in `interactions.md` (systems).
 
 ## Review notes

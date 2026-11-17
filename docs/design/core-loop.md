@@ -137,7 +137,7 @@ Then step 2 (pull-in). Rule for future effects: an effect that should pay out at
 - At 0 HP a player is **out** (spectates, Q-017).
 - **Mid-wave revive (co-op):** a teammate **stands on the revive marker** to channel (~2 s, proposal; no button, Q-055). The team charge is spent when the channel completes. The revived player comes back at 50% HP with ~1.5 s invulnerability (proposal). *Proposed 2026-11-17 (M5 Issue 1):* full rules, incl. what damage and leaving the ring do (TBD Q-151), are in `coop.md` "Revives at 2P+"; this line no longer sets them.
 - **Solo:** the charge triggers an **automatic second wind** (Q-054): back up at 50% HP after ~2 s, with ~2 s invulnerability (proposal).
-- **Charges:** run-wide team pool, no refill (Q-038): 1 / 2 / 3 / 4 for 1 / 2 / 3 / 4 players (Q-061). Extras are expensive buys (mainly special shops; where exactly: TBD Q-150); **the cost is split across all wallets** (Q-054); a player who can't afford their share pays what they can and the others cover the rest (Q-065; flow in `coop.md`).
+- **Charges:** run-wide team pool, no refill (Q-038): 1 / 2 / 3 / 4 for 1 / 2 / 3 / 4 players (Q-061). Extras are expensive buys (mainly special shops; Special shop breaks only, Q-150); **the cost is split across all wallets** (Q-054); a player who can't afford their share pays what they can and the others cover the rest (Q-065; flow in `coop.md`).
 - **Fallback:** anyone not revived returns at wave end (step 3 above).
 - **Wipe:** everyone out at the same time ends the run.
 

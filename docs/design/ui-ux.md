@@ -1908,7 +1908,7 @@ Status: **Proposed (2026-11-17, M5 Issue 1)**. Serves Issues 2–8 of `docs/plan
 | **Layer order** | ring decal: above hazard floors (gas, floods, live floor), **below telegraph decals** (`levels-and-bosses.md` hard rule), below units. Beacon: above enemies, gas/fog volumes and player VFX; below in-world HP bars, damage numbers and the HUD. A telegraph over a marker covers the ring, never the beacon |
 | **Two markers overlapping** | both rings draw; beacons closer than 40 px nudge apart sideways (±20 px, screen space) so both shapes read; each ring has its own arc. Which marker a reviver standing in both channels is a sim rule: TBD (combat-designer; proposal: nearest centre only, so one charge at a time) |
 | **Marker moved** (a hazard covers it) | slides with the sim (progress kept); 0.2 s ease, no pop |
-| **On screen** | the camera frames every marker (`combat-and-controls.md`), so revivable markers are always on screen: **no edge pointers**. Whether a locked marker still pins the camera: **TBD (Q-157)** |
+| **On screen** | the camera frames every marker (`combat-and-controls.md`), so revivable markers are always on screen: **no edge pointers**. A locked marker (team at 0 charges) is **not** framed (Q-157 decided (b)): it may leave the screen, with no edge pointer |
 
 | Top-center counter `⚕ ×n` (2P+; 26 px, right of the wave line, §4) | Shows |
 |---|---|
@@ -1941,7 +1941,7 @@ Status: **Proposed (2026-11-17, M5 Issue 1)**. Serves Issues 2–8 of `docs/plan
 | Anyone says no | toast "■ P3 said no · nothing paid" in every involved panel | same |
 | Cancel / expire / break ends | toast "revive charge cancelled · nothing paid" | banner closes, same toast |
 - **Shares are live** while waiting: if a wallet changes, every row and banner updates to the sim's new split; a player who already said yes and whose share **rises** goes back to ☐ and is asked again ("share changed: ◎23"). If the team can no longer pay, the buy cancels with "team can't afford". TBD (systems-designer, `coop.md`): whether a yes **holds** the money instead (then the header shows "◎86 · ◎20 held" and shares never move). The UI draws either.
-- **Ready:** **TBD (Q-158)**; the UI proposal: readying never cancels, the READY button warns "Ready · 1 request waiting on you (cancels if the wave starts)". **Disconnect:** frozen with everything. **A player continued without:** they're dropped from the split; if they were the only one not yet answered, the sim re-asks nobody and completes or cancels by its rule.
+- **Ready:** **readying never cancels** (`coop.md` §4; Q-158 dropped); the UI proposal: readying never cancels, the READY button warns "Ready · 1 request waiting on you (cancels if the wave starts)". **Disconnect:** frozen with everything. **A player continued without:** they're dropped from the split; if they were the only one not yet answered, the sim re-asks nobody and completes or cancels by its rule.
 - **1P:** one press on the button opens the same modal with one row; Ⓐ buys at once (a normal purchase, no request).
 
 ### 22.3 The Exchange: TRADE section (Issues 6–7)
@@ -1972,10 +1972,10 @@ Only at an Exchange break and only with ≥ 2 active players (the sim's `Exchang
 - **Outgoing row:** one per pending request: kind, receiver, amount, expiry bar, Ⓧ Cancel (Alt, matching Lock). Pool row: "POOL Railgun T2 · ◎30 + ▲ ◎11 ✔ + ■ ☐ + ◆ ✕ = ◎41 / 62". When pledges cover the price the row becomes "FUNDED · Ⓐ Buy now" (the initiator's A commits; everything moves at once). While a pool waits, its shop card is auto-locked with a "POOL" ribbon; a passed weapon's tile shows "→ ■ P3" and can't be sold, fused or passed again.
 - **Receiver side:** every request arrives as a **request banner** (§22.5). Gift: "✉ ● P1 gifts you ◎32 (after tax)". Pass: "✉ ● P1 passes you ⌖ Railgun T2"; Ⓨ opens the **weapon detail modal for the receiver's build** (DPS with their stats, their links, slots, combine line), so they compare without leaving. Pool: "✉ ▲ P2 asks ◎11 for Railgun T2 · you pay ◎14"; Ⓐ pledges the asked amount, Ⓨ opens a modal with an Amount row (◀ ▶) and "you pay ◎11 + tax ◎3 = ◎14".
 - **Outcomes** (2 s toast in both panels, sim reason): accepted "▲ P2 took ◎32" · refused "▲ P2 said no · nothing sent" · expired "no answer · nothing sent" · cancelled · "break ended · nothing sent" (hard cap) · "can't any more: ◎ too low / slots full" (state changed before accept; the receiver's Ⓐ is disabled with that reason, Ⓧ still refuses).
-- **When the other player readies or the break ends:** **TBD (Q-158)** (same proposal as §22.2; a ready receiver still sees the banner and can answer, G05). Hard cap (§5.10): every pending request cancels, toasts as above.
+- **When the other player readies or the break ends:** **readying never cancels** (`coop.md` §4; Q-158 dropped) (same proposal as §22.2; a ready receiver still sees the banner and can answer, G05). Hard cap (§5.10): every pending request cancels, toasts as above.
 
 ### 22.4 Continue without Pn (Issue 8)
-**Entry points:** the disconnect overlay (§19.5, hold Ⓧ, unchanged) and **Pause › PLAYERS** (`docs/design/ui/pause-menu.md` §9, Proposed): a row per slot, A → confirm card, hold Ⓐ, 2P+ 2 s countdown any B cancels. Who may remove whom: **TBD (Q-159)**. Hidden in solo and when it would leave no active player.
+**Entry points:** the disconnect overlay (§19.5, hold Ⓧ, unchanged) and **Pause › PLAYERS** (`docs/design/ui/pause-menu.md` §9, Proposed): a row per slot, A → confirm card, hold Ⓐ, 2P+ 2 s countdown any B cancels. Who may remove whom: **anyone** (Q-159 decided (b)), behind the countdown any B cancels. Hidden in solo and when it would leave no active player.
 
 | Where | What the left player's slot shows |
 |---|---|
@@ -2020,9 +2020,9 @@ Only at an Exchange break and only with ≥ 2 active players (the sim's `Exchang
 - **Accessibility:** ring states are shape + texture (dashed colour / solid grey / hatched pause), never hue alone; ⚕̸ and words for locked; every toast and banner carries words; the expiry bar has the digits in the Ⓨ modal; amount pickers accept press-and-hold or repeated presses (no fast input needed); no flash; reduced motion removes the flight, pulse, bob and drain animations.
 
 ### 22.9 Questions for the user (drafts; not yet in `open-questions.md`)
-- **Q-157** Does a locked marker (team at 0 charges) still pin the camera? (combat-designer owns the camera; §22.1)
-- **Q-158** What does readying do to a pending charge buy or Exchange request? (systems-designer, `coop.md`; §22.2, §22.3)
-- **Q-159** From Pause › PLAYERS, who may "continue without" a connected player? (ui-ux + systems; pause-menu §9)
+- **Q-157** *Decided (b):* a locked marker no longer pins the camera. Does a locked marker (team at 0 charges) still pin the camera? (combat-designer owns the camera; §22.1)
+- **Q-158** *Dropped (coop.md settles it: readying never cancels).* What does readying do to a pending charge buy or Exchange request? (systems-designer, `coop.md`; §22.2, §22.3)
+- **Q-159** *Decided (b):* anyone, with the cancelable countdown. From Pause › PLAYERS, who may "continue without" a connected player? (ui-ux + systems; pause-menu §9)
 
 ### 21.8 Still open
 - TBD (art): final strain hexes, all pictograms (strain, family tag, link mark), Neural vs P4 violet once Q-116 settles.
@@ -2043,7 +2043,7 @@ Only at an Exchange break and only with ≥ 2 active players (the sim's `Exchang
 - Build peek in waves (hold View / Tab): later, if playtests ask (Q-087).
 - **M3 playtest:** the §19.11 items.
 - **Build legibility (F14):** the §21.8 items.
-- **M5 (§22):** Q-157 to Q-159; held money vs live shares for charge buys (systems); two overlapping markers (combat); Exchange glyphs for GIFT / POOL / PASS (art; words carry them until then); audio hooks (audio-designer).
+- **M5 (§22):** Q-157/Q-159 decided, Q-158 dropped; held money vs live shares for charge buys (systems); two overlapping markers (combat); Exchange glyphs for GIFT / POOL / PASS (art; words carry them until then); audio hooks (audio-designer).
 - **M3:** the §17 open items; wave-type and branch-reward glyphs and the `ui.limit` token (art); `branch-rewards.md` §3 to follow Q-100 (systems); "killed by" line on the results screen (needs a sim death cause; later); the final boss's withdraw rule (Biome 3, not M3).
 
 ## Review notes

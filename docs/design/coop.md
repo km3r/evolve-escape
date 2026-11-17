@@ -45,7 +45,7 @@ Rare in-wave drops that heal everyone near them. Shared on purpose: grabbing one
 **Stats for later items and picks** (registered now, not in the stat-pick pool for M3): `stat/heal-drop-chance` (your kills drop heals more often) and `stat/heal-pickup-power` (heal pickups heal you more). TBD (balance): whether Luck adds to `stat/heal-drop-chance` (characters.md says Luck affects drops).
 
 ## Revives at 2P+ (Proposed 2026-11-17, M5 Issue 1)
-Builds on `combat-and-controls.md` "Revive" (combat owns feel) and `core-loop.md` "Going down and reviving". Where those two disagreed (damage, leaving the ring, i-frames), this table is the build rule and Q-151 asks the user. New data block **`combat.json` `revive`** (all new fields). Frames at 60 ticks/s.
+Builds on `combat-and-controls.md` "Revive" (combat owns feel) and `core-loop.md` "Going down and reviving". Where those two disagreed (damage, leaving the ring, i-frames), this table is the build rule (Q-151 decided (c), 2026-11-17). New data block **`combat.json` `revive`** (all new fields). Frames at 60 ticks/s.
 
 **Numbers** (proposal; range; data)
 | Number | Proposal (range) | Data home |
@@ -53,8 +53,8 @@ Builds on `combat-and-controls.md` "Revive" (combat owns feel) and `core-loop.md
 | Revive radius (body centre inside) | **1.5 u** (1.2–2.0) | `combat.json` `revive.radius` (new) |
 | Channel time, 1 reviver | **2.0 s** = 120 ticks (1.5–3.0) | `revive.channelSeconds` (new) |
 | Speed with 2+ revivers (no further gain) | **×1.5** → 80 ticks (1.0–1.5) | `revive.groupSpeed` (new) |
-| Pause per damage taken by a reviver (TBD Q-151) | **0.5 s** (0–0.5) | `revive.hitPauseSeconds` (new) |
-| Grace with nobody in the ring before progress resets (TBD Q-151) | **1.0 s** (0–1.5) | `revive.leaveGraceSeconds` (new) |
+| Pause per damage taken by a reviver (Q-151) | **0.5 s** (0–0.5) | `revive.hitPauseSeconds` (new) |
+| Grace with nobody in the ring before progress resets (Q-151) | **1.0 s** (0–1.5) | `revive.leaveGraceSeconds` (new) |
 | Return HP | **50%** of max (35–60%; difficulty's returner check) | `revive.hpFraction` (new) |
 | Invulnerability after the revive | **1.5 s** = 90 ticks (1.0–2.0); full, same kind as the built second wind | `revive.invulnSeconds` (new) |
 | Wave-end return (no revive) | 50% (existing) | `runs/<run>.json` `returnHpFraction` (existing) |
@@ -67,8 +67,8 @@ Builds on `combat-and-controls.md` "Revive" (combat owns feel) and `core-loop.md
 | **Marker on bad ground** | Created or later covered by a hazard floor, gas, a sealing Escape cell or a closed Lockdown door cell → slides to the nearest safe walkable cell; **progress kept**. Doors across the reviver's path: `levels-and-bosses.md` "Revive across doors" |
 | **Who channels** | Any player who is **up** (not out, not in a second-wind down, not exited, not left) with their body centre inside the radius. No button, free movement and firing inside the ring. Dashing counts by position (a dash ending inside still counts) |
 | **Progress** | Rises every tick at least one reviver is inside: 1/channelTicks, ×`groupSpeed` with 2+. Several revivers share one progress bar and one charge |
-| **Damage on a reviver** (TBD Q-151) | Any damage instance that lands (≥ 1 after §5.10; dodged and i-framed hits don't) freezes progress for `hitPauseSeconds` (restarts on each hit; doesn't stack). Nothing is lost |
-| **Nobody inside** (TBD Q-151) | Progress holds for `leaveGraceSeconds`, then resets to 0. A reviver who goes out stops counting at once |
+| **Damage on a reviver** (Q-151) | Any damage instance that lands (≥ 1 after §5.10; dodged and i-framed hits don't) freezes progress for `hitPauseSeconds` (restarts on each hit; doesn't stack). Nothing is lost |
+| **Nobody inside** (Q-151) | Progress holds for `leaveGraceSeconds`, then resets to 0. A reviver who goes out stops counting at once |
 | **Overlapping rings** | A reviver channels **one** marker: the nearest centre, ties to the lower slot. Two markers can still progress at once with two revivers |
 | **Charge** | Spent on **completion** only. Nothing is reserved at start. Two channels completing on one tick resolve in slot order; when the pool hits 0, other channels stop and reset |
 | **0 charges** | Marker shows it (crossed ⚕, ui-ux); standing on it does nothing; the player returns at wave end |
@@ -85,7 +85,7 @@ Builds on `combat-and-controls.md` "Revive" (combat owns feel) and `core-loop.md
 | **2–4P** | As above; 2P has only one possible reviver, so a 2P "both out" is always a wipe |
 
 ## Buying revive charges (Proposed 2026-11-17, M5 Issue 1; Q-038, Q-054, Q-065)
-**Where:** TBD (Q-150). Recommendation: as a team card in **Special shop and Exchange** breaks, via a new branch-reward row field **`sellsReviveCharge`** (`branch-rewards.json`, new), so a new break kind opts in with data.
+**Where (decided Q-150, 2026-11-17):** as a team card in **Special shop breaks only** (not the Exchange), via a new branch-reward row field **`sellsReviveCharge`** (`branch-rewards.json`, new), so a new break kind opts in with data.
 
 **Numbers** (new block **`shop.json` `reviveCharge`**)
 | Number | Proposal (range) | Data home |
@@ -109,7 +109,7 @@ Price = `round(t3Price(w) × t3PriceMult × teamPriceMult[k] × (1 + risePerBuy 
 | **Done** | Last confirm: shares are paid, +1 charge to the pool at once |
 | **Cancel** (nothing paid, holds released) | Anyone declines; the initiator cancels; `confirmSeconds` pass; the break ends (everyone ready or the hard cap); **any player leaves** ("continue without", even mid-confirm; the initiator may start again with the new split) |
 | **Ready** | Readying doesn't confirm, decline or block. A pending purchase never delays the wave |
-| **1P** | One press, pays all, no prompt (TBD Q-150: whether solo shops sell it at all) |
+| **1P** | One press, pays all, no prompt (Special shops sell it in solo too: a bought charge is another second wind, Q-150) |
 
 ## Ownership and credit
 - **Kill credit:** the player whose hit (or reaction trigger) dealt the killing damage. DoT and lingering patches credit the player who applied them, even if that player is out (`interactions.md` §5.7).
@@ -242,7 +242,7 @@ A sim command **`leave(player)`**, logged and replayed. Offered from the disconn
 
 ## Open / TBD
 - Tax rate, pass fee, charge price and revive numbers: proposals above; balance-analyst confirms in M5 Issue 9.
-- TBD (Q-150): where revive charges are sold. TBD (Q-151): what damage and leaving the ring do to a channel.
+- *Decided 2026-11-17 (user):* Q-150 (a) revive charges are sold at Special shop breaks only; Q-151 (c) each landed hit on a reviver pauses the channel 0.5 s, an empty ring holds progress 1 s, then resets.
 - TBD (combat-designer): `combat-and-controls.md` "Revive" lists a 2.5 u push-out on revive and second wind; M5 ships none (matches the built second wind and difficulty's check). Please align or object.
 - Friendly fire: off; an ascension level turns it on (Q-042, decided).
 - *Decided (Q-064):* a player who must leave for good → **"continue without Pn"** (rules above).
