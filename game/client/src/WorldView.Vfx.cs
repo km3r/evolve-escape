@@ -143,8 +143,8 @@ public sealed partial class WorldView
         {
             ref readonly ProjectileState p = ref shots[i];
             float cx = Lerp(p.PrevX, p.X, a), cy = Lerp(p.PrevY, p.Y, a);
-            // A new shot starts at its weapon's muzzle and blends onto the sim path (WorldView.Muzzle.cs).
-            Vector3 off = ShotOffset(w, i, n, a, out float trailShare);
+            // A new shot starts at its weapon's muzzle and runs straight onto the sim path (WorldView.Muzzle.cs).
+            Vector3 off = ShotOffset(w, i, n, a, MathF.Sqrt(p.VX * p.VX + p.VY * p.VY), out float trailShare);
             cx += off.X;
             cy -= off.Z;
             float h = ProjectileHeight + off.Y, tl = TrailLength * trailShare;

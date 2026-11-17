@@ -131,13 +131,13 @@ public sealed record PresentationEntry
 
 /// <summary>
 /// Player shots leave the weapon that fired them (presentation only): a new shot starts at the muzzle (the front of the
-/// weapon model, <c>TipInset</c> m back) and blends onto the sim's path over <c>BlendSeconds</c>. An orbiting weapon faces
+/// weapon model, <c>TipInset</c> m back) and runs straight onto the sim's path, meeting it <c>ConvergeDistance</c> m out. An orbiting weapon faces
 /// the way it fired for <c>FaceSeconds</c>, then eases back to its orbit tangent over <c>ReturnSeconds</c>; every weapon
 /// kicks back <c>Recoil</c> m over <c>RecoilSeconds</c>; a flash of <c>FlashSize</c> m sits on the muzzle for <c>FlashSeconds</c>.
 /// </summary>
 public sealed record MuzzleDef
 {
-    public float BlendSeconds { get; init; } = 0.12f;
+    public float ConvergeDistance { get; init; } = 4f;
     public float TipInset { get; init; } = 0.04f;
     public float FaceSeconds { get; init; } = 0.35f;
     public float ReturnSeconds { get; init; } = 0.3f;

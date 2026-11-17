@@ -6,8 +6,9 @@ namespace Evolve.Client;
 
 /// <summary>
 /// Shots leave the weapon that fired them (presentation only; tunables in <c>presentation/vfx/muzzle.json</c>, rule 9).
-/// The sim fires every shot from the body centre; the client starts each new shot at its weapon's muzzle and blends it
-/// onto the sim's path over <see cref="MuzzleDef.BlendSeconds"/>. An orbiting weapon swings to face the way it fired,
+/// The sim fires every shot from the body centre; the client starts each new shot at its weapon's muzzle and draws it on a
+/// straight line that meets the sim's path <see cref="MuzzleDef.ConvergeDistance"/> m out (linear, so it never curves:
+/// playtest 2026-11-16 F11, the eased blend read as a bending bullet). An orbiting weapon swings to face the way it fired,
 /// every weapon kicks back a little, and a short flash sits on the muzzle. Beam, cone and arc streaks start there too.
 /// <para>
 /// Which weapon fired a shot: <see cref="ProjectileState.Slot"/>. Which shots are new: the sim keeps its projectile list
@@ -219,19 +220,19 @@ public sealed partial class WorldView
     }
 
     /// <summary>
-    /// A shot's draw offset this frame (render alpha <paramref name="a"/>): its muzzle offset fading out over the blend,
-    /// and how much of its trail shows (none at the muzzle, all once on the sim path).
+    /// A shot's draw offset this frame (render alpha <paramref name="a"/>, flight speed <paramref name="speed"/> m/s): its
+    /// muzzle offset shrinking linearly with the distance flown, so the drawn shot runs straight from the muzzle to the sim
+    /// path; and how much of its trail shows (none at the muzzle, all once on the sim path).
     /// </summary>
-    private Vector3 ShotOffset(World w, int index, int n, float a, out float trail)
+    private Vector3 ShotOffset(World w, int index, int n, float a, float speed, out float trail)
     {
         trail = 1f;
         if (!ReferenceEquals(w, _trkWorld) || _trkN != n || _trkTick != w.Tick || index >= n) return Vector3.Zero;
         Vector3 off = _trkOff[index];
         if (off == Vector3.Zero) return off;
         float age = ((w.Tick - _trkBorn[index]) + a) * SimConstants.TickSeconds;
-        float blend = MathF.Max(1e-3f, _muzzle.BlendSeconds);
-        if (age >= blend) return Vector3.Zero;
-        float t = Mathf.SmoothStep(0f, 1f, Math.Clamp(age / blend, 0f, 1f));
+        float t = Math.Clamp(age * speed / MathF.Max(0.1f, _muzzle.ConvergeDistance), 0f, 1f); // linear: a straight line
+        if (t >= 1f) return Vector3.Zero;
         trail = t;
         return off * (1f - t);
     }

@@ -489,7 +489,7 @@ public sealed partial class MainMenu
             ("home", () => { Open(); _focus = Lab != null ? ItemLab : ItemPlay; }),
         };
         for (int t = 0; t < Topics.Count; t++)
-            for (int p = 0; p < Topics[t].Pages.Count; p++)
+            for (int p = 0; p < ShownTopic(t).Pages.Count; p++)
             {
                 int tt = t, pp = p;
                 states.Add(($"help {Topics[t].Title} {p + 1}", () => { Open(); _page = Page.Help; _topic = tt; _topicPage = pp; }));
@@ -498,6 +498,12 @@ public sealed partial class MainMenu
         {
             int ii = i;
             states.Add(($"playtest {i}", () => { Open(); _page = Page.Playtest; _ptRow = ii; _ptPage = 0; }));
+            if (i == 0)
+                for (int g = 1; g < GuidePageCount; g++)
+                {
+                    int gg = g;
+                    states.Add(($"playtest 0 page {g + 1}", () => { Open(); _page = Page.Playtest; _ptRow = 0; _ptPage = gg; }));
+                }
         }
         for (int pg = 0; pg < GameSettings.Pages.Length; pg++)
         {
@@ -553,14 +559,14 @@ public sealed partial class MainMenu
         int pagesSeen = 0;
         for (int t = 0; t < Topics.Count; t++)
         {
-            for (int p = 0; p < Topics[t].Pages.Count; p++)
+            for (int p = 0; p < ShownTopic(t).Pages.Count; p++)
             {
-                if (_topic == t && _topicPage == p && HelpPageLines(Topics[t].Pages[p]) > 0) pagesSeen++;
-                if (p < Topics[t].Pages.Count - 1) Run("RB");
+                if (_topic == t && _topicPage == p && HelpPageLines(ShownTopic(t).Pages[p]) > 0) pagesSeen++;
+                if (p < ShownTopic(t).Pages.Count - 1) Run("RB");
             }
             Run("down");
         }
-        Check(pagesSeen == Topics.Sum(t => t.Pages.Count));
+        Check(pagesSeen == Enumerable.Range(0, Topics.Count).Sum(t => ShownTopic(t).Pages.Count));
         Run("B up A"); // home (focus HELP), up, PLAYTEST
         Check(_page == Page.Playtest);
         int entries = 0;
@@ -629,18 +635,9 @@ public sealed partial class MainMenu
         if (share > 0f) c.DrawArc(m, 12, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * share, 24, Ui.Txt, 3, true);
     }
 
-    private static void WorkingTitleChip(CanvasItem c, float x, float y)
-    {
-        float cw = Ui.Width("WORKING TITLE", 22) + 24;
-        Ui.Box(c, new Rect2(x, y, cw, 32), Colors.Transparent, Ui.Rule, 1, 4);
-        Ui.TextMid(c, new Vector2(x, y), 32, "WORKING TITLE", 22, Ui.Txt2, null, cw, HorizontalAlignment.Center);
-    }
-
     private void PaintTitle(UiCanvas c)
     {
-        // Placeholder wordmark (CLAUDE.md: "Evolve" is a working title; pick a real one before anything public).
         Ui.Text(c, new Vector2(0, 236), "EVOLVE", 96, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
-        WorkingTitleChip(c, 640 - (Ui.Width("WORKING TITLE", 22) + 24) / 2, 352);
         float a = A11y.Pulse(_time, 0.4f); // 60↔100% at 1 Hz, no flash; static with reduced motion (§20.7.3)
         Ui.Text(c, new Vector2(0, 520), "Press any button", 36, Ui.Txt with { A = a }, Ui.Bold, Ui.W, HorizontalAlignment.Center);
         Ui.Text(c, new Vector2(0, 572), "controller, keyboard or mouse", 22, Ui.Txt2, null, Ui.W, HorizontalAlignment.Center);
@@ -651,7 +648,6 @@ public sealed partial class MainMenu
     {
         if (BuildLine.Length > 0) Ui.Text(c, new Vector2(1242 - Ui.Width(BuildLine, 22), 24), BuildLine, 22, Ui.Off);
         Ui.Text(c, new Vector2(80, 136), "EVOLVE", 96, Ui.Txt, Ui.Bold);
-        WorkingTitleChip(c, 84, 252);
         // §18.3: 5 items at y 360 + 64·i (help y 696); 6 items (M4 LAB) at y 328 + 60·i (help y 708).
         bool six = Shown.Length >= 6;
         float top = six ? 328 : 360, pitch = six ? 60 : 64, boxH = six ? 54 : 56;

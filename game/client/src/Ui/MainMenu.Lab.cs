@@ -460,14 +460,12 @@ public sealed partial class MainMenu
         if (e.IsNew || _labSeenNow.Contains(e.Id)) NewChip(c, new Vector2(p.X + CardW - 12, p.Y + 42));
         // Bottom row, name (≤ 2 lines) above it, the picture fills what's left (96 px at 100%; smaller at 130%, §20.7.4).
         float by = r.End.Y - 8 - Ui.LineH(24);
-        List<string> name = Ui.Wrap(e.Display, 26, CardW - 24, 2, Ui.Bold);
-        float ny = by - 4 - name.Count * Ui.LineH(26);
+        Ui.Block name = Ui.Layout(e.Display, 26, CardW - 24, 2 * Ui.LineH(26), Ui.Bold, 2); // 2 lines, stepping down; never "…" (F5)
+        float ny = by - 4 - name.Height;
         float picH = Math.Clamp(ny - 4 - (p.Y + 40), 40, 96);
         Picture(c, e, new Rect2(p + new Vector2(CardW / 2 - picH / 2, 40), new Vector2(picH, picH)), txt);
-        foreach (string line in name)
         {
-            Ui.Text(c, new Vector2(p.X + 12, ny), line, 26, txt, Ui.Bold, CardW - 24);
-            ny += Ui.LineH(26);
+            ny += Ui.Draw(c, new Vector2(p.X + 12, ny), name, txt, CardW - 24);
         }
         // Bottom row: price + state, in words and glyphs (never colour alone).
         switch (e.State)
@@ -671,12 +669,12 @@ public sealed partial class MainMenu
         Ui.Draw(c, Icon.Flag, p + new Vector2(12, 10), 26, txt);
         Ui.Draw(c, cs.Completed ? Icon.Check : Icon.Lock, p + new Vector2(CardW - 38, 10), 26, txt);
         float ny = p.Y + 48;
-        foreach (string line in Ui.Wrap(cs.Display, 26, CardW - 24, 2, Ui.Bold)) { Ui.Text(c, new Vector2(p.X + 12, ny), line, 26, txt, Ui.Bold, CardW - 24); ny += Ui.LineH(26); }
+        ny += Ui.Para(c, new Vector2(p.X + 12, ny), cs.Display, 26, txt, CardW - 24, 2 * Ui.LineH(26), Ui.Bold, 2);
         // Reward thumbnails: names of what it unlocks.
         string[] rewards = [.. content.UnlockedBy(cs.Id).Select(id => UnlockRules.Display(content, id))];
         float ry = p.Y + 120;
         if (rewards.Length > 0)
-            foreach (string line in Ui.Wrap("Unlocks " + string.Join(", ", rewards), 22, CardW - 24, 2)) { Ui.Text(c, new Vector2(p.X + 12, ry), line, 22, Ui.Txt2 with { A = a }); ry += Ui.LineH(22); }
+            Ui.Para(c, new Vector2(p.X + 12, ry), "Unlocks " + string.Join(", ", rewards), 22, Ui.Txt2 with { A = a }, CardW - 24, r.End.Y - 12 - Ui.LineH(24) - ry); // wraps into the room above the progress line (F5)
         ProgressLine(c, new Vector2(p.X + 12, r.End.Y - 8 - Ui.LineH(24)), CardW - 24, cs);
     }
 

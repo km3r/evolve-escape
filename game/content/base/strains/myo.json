@@ -2,6 +2,8 @@
   "id": "strain/myo",
   "display": "Myo",
   "tag": "strain:myo",
+  "color": "#FF8FA3",
+  "glyph": "fiber",
   "sets": [
     {
       "count": 2,

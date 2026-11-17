@@ -76,6 +76,24 @@ static int Validate(string[] args)
             Console.WriteLine($"ERROR presentation/palette.json: {issue}");
             badPalette++;
         }
+    // Build-icon colours (ui-ux §21, F14): element and strain colours live with their content, thresholds in palette.json.
+    if (result.Content is ContentSet built)
+    {
+        var bl = Evolve.Core.Feedback.PaletteDef.Load(palette).BuildLint;
+        var groups = new[]
+        {
+            ("elements", built.Elements.Select(e => (e.Display, e.Color, e.Glyph)).ToList()),
+            ("strains", built.StrainList.Select(s => (s.Display, s.Color ?? "", s.Glyph)).ToList()),
+        };
+        // ui-ux §21.1: a glyph name the client can't draw falls back to a letter; say so (a warning, not an error).
+        foreach (string w in Evolve.Core.Feedback.BuildIcons.Fallbacks(built)) Console.WriteLine($"WARNING {w}");
+        foreach (var (name, members) in groups)
+            foreach (string issue in Evolve.Core.Feedback.PaletteLint.CheckGroup(name, members, bl))
+            {
+                Console.WriteLine($"ERROR presentation/palette.json [buildLint]: {issue}");
+                badPalette++;
+            }
+    }
     return result.Report.HasErrors || badAnchors > 0 || badPalette > 0 ? 1 : 0;
 }
 

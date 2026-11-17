@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Stats;
 
@@ -102,6 +103,7 @@ public sealed partial class World
             float w = m.Weight;
             if (character != null && Array.IndexOf(character.StrainLean, m.Strain) >= 0) w *= rules.LeanMultiplier;
             if (m.Exclusive != null) w *= rules.ExclusiveMultiplier;
+            if (rules.OwnedStrainMultiplier != 1f && IsOpenStrain(slot, m.Strain)) w *= rules.OwnedStrainMultiplier; // Q-140 (a)
             pool.Add((m, w));
         }
 
@@ -116,6 +118,7 @@ public sealed partial class World
         Draw(ref rng, pool, cards, MutationKind.Implant, rules.Implants);
         // A pool that runs dry fills from the other kind.
         Draw(ref rng, pool, cards, null, rules.Serums + rules.Implants - cards.Count);
+        if (rules.PityOffers > 0) MutationPity(slot, rules.PityOffers, pool, cards, ref rng);
         return cards;
 
         static void Draw(ref Pcg32 rng, List<(MutationDef M, float Weight)> pool, List<PickCard> cards, MutationKind? kind, int count)
@@ -141,10 +144,51 @@ public sealed partial class World
         }
     }
 
+    /// <summary>Q-140 mutation pity: offers in a row with no card of a strain the player holds and hasn't finished.</summary>
+    private readonly int[] _mutationDry = new int[SimConstants.MaxPlayers];
+
+    /// <summary>A strain the player holds at least one of, with a set still to complete.</summary>
+    private bool IsOpenStrain(int slot, string strainTag)
+    {
+        int n = StrainCount(slot, strainTag);
+        return n > 0 && _content.StrainForTag(strainTag) is StrainDef s && s.Sets.Any(x => x.Count > n);
+    }
+
+    /// <summary>
+    /// Q-140 (a): an offer with a card of an open strain resets the count; one without adds one, and at
+    /// <paramref name="after"/> the last card of the same kind as an open-strain candidate becomes that candidate.
+    /// </summary>
+    private void MutationPity(int slot, int after, List<(MutationDef M, float Weight)> pool, List<PickCard> cards, ref Pcg32 rng)
+    {
+        if (cards.Any(c => IsOpenStrain(slot, _content.Mutation(c.Id).Strain)))
+        {
+            _mutationDry[slot] = 0;
+            return;
+        }
+        var candidates = pool.FindAll(x => IsOpenStrain(slot, x.M.Strain));
+        if (candidates.Count == 0) return;
+        if (++_mutationDry[slot] < after) return;
+        float total = 0f;
+        foreach (var x in candidates) total += x.Weight;
+        float r = rng.NextFloat() * total;
+        MutationDef pick = candidates[^1].M;
+        foreach (var x in candidates)
+        {
+            r -= x.Weight;
+            if (r < 0f) { pick = x.M; break; }
+        }
+        int at = cards.FindLastIndex(c => _content.Mutation(c.Id).Kind == pick.Kind);
+        if (at < 0) at = cards.Count - 1;
+        if (at < 0) return;
+        cards[at] = new PickCard(pick.Id, 0, 0f, ModifierOp.Flat);
+        _mutationDry[slot] = 0;
+    }
+
     private void MixMutationHash(ref ulong h)
     {
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
+            StateHash.Mix(ref h, _mutationDry[p]);
             StateHash.Mix(ref h, _mutations[p].Count);
             foreach (string m in _mutations[p]) StateHash.Mix(ref h, m);
         }

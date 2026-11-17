@@ -44,7 +44,7 @@ public sealed record EconomyRow(string Setting, int Players, ulong Seed, int Wav
                                 int Level, int BestTier, bool Evolved, int Items, int Mutations, int Weapons,
                                 string WaveId = "", int WaveTicks = 0, string Result = "", int RunTicks = 0,
                                 float HpLost = 0, int Downs = 0, float BossHpLeft = -1, string RunOutcome = "",
-                                string DamageBy = "");
+                                string DamageBy = "", int ShopWeapons = 0, int ShopOnBuild = 0, int ShopFresh = 0, int ShopCards = 0);
 
 /// <summary>
 /// The economy simulator (M2 Issue 18; user request 2026-11-05): whole runs with the build-craft bots, recording the drop
@@ -161,8 +161,14 @@ public static class EconomySim
         for (int p = 0; p < SimConstants.MaxPlayers; p++) damageBy[p] = [];
         var defOf = new Dictionary<int, int>();
         for (int p = 0; p < players; p++) lastHp[p] = w.Hp(p);
+        // Q-140 check: what each player's shop showed when the break opened (before the bots buy or reroll).
+        var shop = new (int Weapons, int OnBuild, int Fresh, int Cards)[SimConstants.MaxPlayers];
+        bool wasBreak = false;
         while (w.Tick < limit && w.Run is RunView run && run.Phase is RunPhase.Wave or RunPhase.Break)
         {
+            if (w.InBreak && !wasBreak)
+                for (int p = 0; p < players; p++) shop[p] = ShopShown(w, p);
+            wasBreak = w.InBreak;
             BotBreak.Act(session);
             BotInput.Fill(w, commands, profile: o.Profile);
             foreach (EnemyState e in w.Enemies) defOf[e.Id] = e.Def;
@@ -190,7 +196,8 @@ public static class EconomySim
             if (w.Run is RunView now && now.Phase == RunPhase.Wave && now.WaveIndex > 0 && now.WaveIndex - 1 > recordedWave)
             {
                 recordedWave = now.WaveIndex - 1;
-                rows.AddRange(Snapshot(w, setting, players, seed, recordedWave + 1, hpLost, downs, bossLeft, "", damageBy));
+                rows.AddRange(Snapshot(w, setting, players, seed, recordedWave + 1, hpLost, downs, bossLeft, "", damageBy, shop));
+                Array.Clear(shop);
                 for (int p = 0; p < SimConstants.MaxPlayers; p++) damageBy[p] = [];
                 Array.Clear(hpLost);
                 Array.Clear(downs);
@@ -198,12 +205,40 @@ public static class EconomySim
             }
         }
         if (w.Run is RunView end && end.Phase is RunPhase.Won or RunPhase.Lost && end.WaveIndex > recordedWave)
-            rows.AddRange(Snapshot(w, setting, players, seed, end.WaveIndex + 1, hpLost, downs, bossLeft, end.Phase.ToString(), damageBy));
+            rows.AddRange(Snapshot(w, setting, players, seed, end.WaveIndex + 1, hpLost, downs, bossLeft, end.Phase.ToString(), damageBy, shop));
         return rows;
     }
 
+    /// <summary>
+    /// Q-140: a player's shop as the break opens: weapon cards, how many are on-build (affinity plug-ins), how many show a
+    /// value of the explore namespace the player holds none of, and all cards.
+    /// </summary>
+    private static (int Weapons, int OnBuild, int Fresh, int Cards) ShopShown(World w, int p)
+    {
+        HashSet<string> onBuild = w.OnBuildWeapons(p);
+        string? ns = w.Content.Shop.Explore?.Namespace;
+        var held = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < w.WeaponCount(p); i++) held.UnionWith(w.EffectiveTags(p, w.WeaponAt(p, i).Weapon));
+        int weapons = 0, ob = 0, fresh = 0, cards = 0;
+        foreach (ShopOffer? o in w.ShopOffers(p))
+        {
+            if (o is not ShopOffer so) continue;
+            cards++;
+            if (so.Kind != ShopOfferKind.Weapon) continue;
+            weapons++;
+            if (onBuild.Contains(so.Id)) ob++;
+            if (ns != null)
+            {
+                var vals = w.Content.Weapon(so.Id).Tags.Where(t => t.StartsWith(ns + ":", StringComparison.Ordinal)).ToList();
+                if (vals.Count > 0 && !vals.Any(held.Contains)) fresh++;
+            }
+        }
+        return (weapons, ob, fresh, cards);
+    }
+
     private static IEnumerable<EconomyRow> Snapshot(World w, string setting, int players, ulong seed, int wave,
-                                                    float[] hpLost, int[] downs, float bossLeft, string outcome, Dictionary<string, float>[] damageBy)
+                                                    float[] hpLost, int[] downs, float bossLeft, string outcome, Dictionary<string, float>[] damageBy,
+                                                    (int Weapons, int OnBuild, int Fresh, int Cards)[] shop)
     {
         for (int p = 0; p < players; p++)
         {
@@ -219,15 +254,16 @@ public static class EconomySim
             yield return new EconomyRow(setting, players, seed, wave, p + 1, w.CurrencyEarned(p), w.CurrencySpent(p), w.Currency(p),
                 w.Level(p), best, evolved, w.Items(p).Count, w.Mutations(p).Count, w.WeaponCount(p),
                 w.WaveIdAt(wave - 1), o.Ticks, o.Result.ToString(), w.RunTicks, hpLost[p], downs[p], bossLeft, outcome,
-                string.Join(";", damageBy[p].OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => string.Create(CultureInfo.InvariantCulture, $"{kv.Key}={kv.Value:0.####}"))));
+                string.Join(";", damageBy[p].OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => string.Create(CultureInfo.InvariantCulture, $"{kv.Key}={kv.Value:0.####}"))),
+                shop[p].Weapons, shop[p].OnBuild, shop[p].Fresh, shop[p].Cards);
         }
     }
 
     public static string ToCsv(IEnumerable<EconomyRow> rows)
     {
-        var sb = new StringBuilder("setting,players,seed,wave,player,earned,spent,left,level,best_tier,evolved,items,mutations,weapons,wave_id,wave_s,result,hp_lost,downs,boss_hp_left,run_outcome\n");
+        var sb = new StringBuilder("setting,players,seed,wave,player,earned,spent,left,level,best_tier,evolved,items,mutations,weapons,wave_id,wave_s,result,hp_lost,downs,boss_hp_left,run_outcome,shop_weapons,shop_on_build,shop_fresh,shop_cards\n");
         foreach (EconomyRow r in rows)
-            sb.Append(CultureInfo.InvariantCulture, $"{r.Setting},{r.Players},{r.Seed},{r.Wave},{r.Player},{r.Earned},{r.Spent},{r.Left},{r.Level},{r.BestTier},{(r.Evolved ? 1 : 0)},{r.Items},{r.Mutations},{r.Weapons},{r.WaveId},{r.WaveTicks / (double)SimConstants.TickRate:0.0},{r.Result},{r.HpLost:0.00},{r.Downs},{r.BossHpLeft:0.00},{r.RunOutcome}\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{r.Setting},{r.Players},{r.Seed},{r.Wave},{r.Player},{r.Earned},{r.Spent},{r.Left},{r.Level},{r.BestTier},{(r.Evolved ? 1 : 0)},{r.Items},{r.Mutations},{r.Weapons},{r.WaveId},{r.WaveTicks / (double)SimConstants.TickRate:0.0},{r.Result},{r.HpLost:0.00},{r.Downs},{r.BossHpLeft:0.00},{r.RunOutcome},{r.ShopWeapons},{r.ShopOnBuild},{r.ShopFresh},{r.ShopCards}\n");
         return sb.ToString();
     }
 
@@ -262,6 +298,24 @@ public static class EconomySim
             string Ms(double? v) => v is double d ? F(d) : "never";
             sb.AppendLine();
             sb.AppendLine($"First T2 weapon: wave {Ms(First(r => r.BestTier >= 2))} · first T3: wave {Ms(First(r => r.BestTier >= 3))} · first fusion: wave {Ms(First(r => r.Evolved))} · runs: {runs.Count}");
+            // Q-140 check (shop.json affinity / explore / pity): what the shops showed as each break opened.
+            var shops = group.Where(r => r.ShopCards > 0).ToList();
+            if (shops.Count > 0)
+            {
+                int longest = 0;
+                foreach (var rs in runs)
+                {
+                    int dry = 0;
+                    foreach (EconomyRow r in rs.Where(r => r.ShopCards > 0).OrderBy(r => r.Wave))
+                    {
+                        dry = r.ShopOnBuild > 0 ? 0 : dry + 1;
+                        longest = Math.Max(longest, dry);
+                    }
+                }
+                double share = shops.Sum(r => r.ShopOnBuild) / (double)Math.Max(1, shops.Sum(r => r.ShopWeapons));
+                sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
+                    $"Shops (Q-140): on-build weapon cards {share * 100:0}% of weapon cards · shops with an on-build card {shops.Count(r => r.ShopOnBuild > 0) * 100 / shops.Count}% · with a new-family card {shops.Count(r => r.ShopFresh > 0) * 100 / shops.Count}% · longest run of shops with nothing on-build: {longest}"));
+            }
             // M3 Issue 17: time per fight (median over seeds) by the wave that played, fails at the hard limit, and the run total.
             var fights = group.Where(r => r.Player == 1 && r.WaveId.Length > 0).ToList();
             if (fights.Count == 0) continue;

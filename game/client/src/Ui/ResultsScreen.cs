@@ -135,13 +135,16 @@ public sealed class ResultsScreen
         foreach (Evolve.Core.Profile.ResearchLine l in lines)
         {
             string amount = l.Key == "floor" ? $"→ {r.Applied.Research}" : (l.Amount >= 0 ? "+" : "−") + Math.Abs(l.Amount);
-            Ui.Text(c, new Vector2(res.Position.X + 16, y), l.Label, 24, Ui.Txt2, null, res.Size.X - 120);
-            Ui.Text(c, new Vector2(res.End.X - 16 - Ui.Width(amount, 24), y), amount, 24, Ui.Txt2);
-            y += 28;
+            // The label gets what the amount leaves and wraps (the 295 px 2P+ modal cut "Minimum for a lost run", F5).
+            float aw = Ui.Width(amount, 24);
+            Ui.Text(c, new Vector2(res.End.X - 16 - aw, y), amount, 24, Ui.Txt2);
+            float lh = Ui.Para(c, new Vector2(res.Position.X + 16, y), l.Label, 24, Ui.Txt2, res.Size.X - 44 - aw, 2 * Ui.LineH(24));
+            y += MathF.Max(28, lh + 2);
         }
-        c.DrawLine(new Vector2(res.Position.X + 16, res.Position.Y + 264), new Vector2(res.End.X - 16, res.Position.Y + 264), Ui.Rule, 1);
-        Ui.Text(c, res.Position + new Vector2(16, 276), $"Total  {r.Before} → {r.After}", 26, Ui.Txt, Ui.Bold);
-        float ny = res.Position.Y + 312;
+        float rule = MathF.Max(res.Position.Y + 264, y + 4); // wrapped labels push the total down instead of under it
+        c.DrawLine(new Vector2(res.Position.X + 16, rule), new Vector2(res.End.X - 16, rule), Ui.Rule, 1);
+        Ui.Text(c, new Vector2(res.Position.X + 16, rule + 12), $"Total  {r.Before} → {r.After}", 26, Ui.Txt, Ui.Bold);
+        float ny = rule + 48;
         if (ResearchNote(r) is { Length: > 0 } note)
             foreach (string line in Ui.Wrap(note, 22, res.Size.X - 32, 2)) { Ui.Text(c, new Vector2(res.Position.X + 16, ny), line, 22, Ui.Txt2); ny += 26; }
         // The next goal (§20.4, M4 Issue 7): hidden on a read-only profile and when everything is unlocked.
@@ -155,17 +158,9 @@ public sealed class ResultsScreen
         Ui.Text(c, new Vector2(res.Position.X + 16, hy), "⚑ CHALLENGE", 22, Ui.Txt2, Ui.Bold);
         float cy = hy + 30;
         foreach (Evolve.Core.Profile.ChallengeOutcome o in highlights)
-            foreach (string line in Ui.Wrap(ChallengeLine(o, 1), 22, res.Size.X - 32, 2))
-            {
-                Ui.Text(c, new Vector2(res.Position.X + 16, cy), line, 22, o.Completed ? Ui.Txt : Ui.Txt2, o.Completed ? Ui.Bold : null);
-                cy += 28;
-            }
+            cy += Ui.Para(c, new Vector2(res.Position.X + 16, cy), ChallengeLine(o, 1), 22, o.Completed ? Ui.Txt : Ui.Txt2, res.Size.X - 32, 3 * Ui.LineH(22), o.Completed ? Ui.Bold : Ui.Body);
         if (!_cardOpen && NewUnlockLine() is { Length: > 0 } nu)
-            foreach (string line in Ui.Wrap(nu, 22, res.Size.X - 32, 2))
-            {
-                Ui.Text(c, new Vector2(res.Position.X + 16, cy + 4), line, 22, Ui.Txt, Ui.Bold);
-                cy += 28;
-            }
+            Ui.Para(c, new Vector2(res.Position.X + 16, cy + 4), nu, 22, Ui.Txt, res.Size.X - 32, 3 * Ui.LineH(22), Ui.Bold);
     }
 
     /// <summary>The NEW UNLOCK card's text: names, where they show up, who completed it.</summary>
@@ -516,7 +511,7 @@ public sealed class ResultsScreen
         lines.AddRange(items.Count > 0 ? items.Select(t => (t, false)) : [("—", false)]);
         foreach ((string text, bool head) in lines)
         {
-            if (y > r.End.Y - 30) { Ui.Text(c, new Vector2(x, y), "…", 22, Ui.Txt2); break; }
+            if (y > r.End.Y - 30) { Ui.Text(c, new Vector2(x, y), $"+{lines.Count - lines.FindIndex(l => l.Text == text && l.Head == head)} more", 22, Ui.Txt2); break; } // a count, not "…" (F5)
             Ui.Text(c, new Vector2(x, y), text, 22, head ? Ui.Txt2 : Ui.Txt, head ? Ui.Bold : null, wmax);
             y += head ? 30 : 26;
         }
@@ -545,7 +540,8 @@ public sealed class ResultsScreen
             Ui.Box(c, t, Ui.Tile, evolved ? Colors.White : Ui.CardLine, evolved ? 3 : 1, 5);
             Ui.Draw(c, Ui.ModeIcon(wd.Tags), t.Position + new Vector2(8, 16), 20, Ui.Txt);
             string tier = evolved ? $"E{ws.Tier}" : $"T{ws.Tier}"; // Q-109: Evolved levels
-            Ui.TextMid(c, t.Position + new Vector2(34, 0), th, Ui.Fit(Ui.ShortName(wd.Display), 22, Ui.Body, tw - 34 - 44), 22, Ui.Txt);
+            Ui.Block nb = Ui.Layout(Ui.ShortName(wd.Display), 22, tw - 34 - 44, th - 6, Ui.Body, 2); // wraps or steps down, never "…" (F5)
+            Ui.Draw(c, t.Position + new Vector2(34, (th - nb.Height) / 2), nb, Ui.Txt, tw - 34 - 44);
             Ui.TextMid(c, new Vector2(t.End.X - 40, t.Position.Y), th, tier, 22, Ui.Txt2, Ui.Bold, 34, HorizontalAlignment.Right);
         }
         y += (slots + perRow - 1) / perRow * (th + 8) + 10;

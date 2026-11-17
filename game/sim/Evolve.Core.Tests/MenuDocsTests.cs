@@ -16,8 +16,21 @@ public class MenuDocsTests
         Assert.Empty(HelpBook.Check(doc));
         List<HelpTopicView> topics = HelpBook.Build(doc, TestContent.Base);
         Assert.All(topics, t => Assert.NotEmpty(t.Pages));
-        Assert.All(topics.SelectMany(t => t.Pages), p => Assert.True(p.Controls.Length > 0 || p.Blocks.Length > 0));
+        Assert.All(topics.SelectMany(t => t.Pages), p => Assert.True(p.Controls.Length > 0 || p.Blocks.Length > 0 || p.Legend is { Length: > 0 }));
         Assert.Contains(topics, t => t.Keyboard); // a keyboard controls topic
+    }
+
+    [Fact]
+    public void IconLegend_IsBuiltFromTheRegistries()
+    {
+        // F14 (ui-ux §21.6): every element, strain and family in content shows in the legend with no text edit.
+        HelpDoc doc = HelpDoc.Load(Presentation("help.json"));
+        HelpTopicView icons = Assert.Single(HelpBook.Build(doc, TestContent.Base), t => t.Id == "icons");
+        string[] keys = icons.Pages.SelectMany(p => p.Legend ?? []).SelectMany(s => s.Rows).Select(r => r.Key).ToArray();
+        Assert.All(TestContent.Base.Elements, e => Assert.Contains(e.Tag, keys));
+        Assert.All(TestContent.Base.StrainList, s => Assert.Contains(s.Tag, keys));
+        Assert.All(TestContent.Base.Tags.Values("family"), f => Assert.Contains("family:" + f, keys));
+        Assert.DoesNotContain(keys, k => k.StartsWith("first:", StringComparison.Ordinal)); // resolved to real content
     }
 
     [Fact]

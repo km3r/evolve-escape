@@ -46,6 +46,30 @@ public sealed record HelpTopicDef
     public string? Generate { get; init; }
 }
 
+/// <summary>
+/// One legend section (ui-ux §21.6): <see cref="From"/> builds its rows from content (<c>tags:&lt;namespace&gt;</c>,
+/// <c>elements</c>, <c>strains</c>), else <see cref="Rows"/> lists them. A row key is a tag, a reaction ID,
+/// <c>icon:&lt;name&gt;</c>, <c>pair:&lt;kind&gt;</c>, or <c>first:reaction</c> / <c>first:strain</c> (the first in content).
+/// </summary>
+public sealed record HelpLegendSectionDef
+{
+    public required string Title { get; init; }
+    public string? From { get; init; }
+    public HelpLegendRow[] Rows { get; init; } = [];
+}
+
+public sealed record HelpLegendDef
+{
+    public HelpLegendSectionDef[] Sections { get; init; } = [];
+    /// <summary>Short hints by key (tag, element ID, strain ID) for generated rows; none = the word alone.</summary>
+    public Dictionary<string, string> Text { get; init; } = new();
+}
+
+/// <summary>A legend row: the icon key, the word, a short hint (one line; the client never truncates it silently).</summary>
+public sealed record HelpLegendRow(string Key, string Word, string Hint = "");
+
+public sealed record HelpLegendSection(string Title, HelpLegendRow[] Rows);
+
 public sealed record HelpGroupDef
 {
     public required string Title { get; init; }
@@ -60,6 +84,8 @@ public sealed record HelpDoc
     public Dictionary<string, string> ReactionText { get; init; } = new();
     /// <summary>One line per element ID (the status it applies).</summary>
     public Dictionary<string, string> ElementText { get; init; } = new();
+    /// <summary>The "Icons at a glance" legend (ui-ux §21.6): sections from registries or listed rows.</summary>
+    public HelpLegendDef Legend { get; init; } = new();
 
     public static HelpDoc Load(string path) => MenuJson.Read<HelpDoc>(path) ?? new HelpDoc();
 }
@@ -67,7 +93,7 @@ public sealed record HelpDoc
 /// <summary>A ready-to-draw help block: a named icon, or a text glyph (wave types, rewards), or element glyphs.</summary>
 public sealed record HelpBlockView(string? Icon, string? Glyph, string[] Elements, string Heading, string Text);
 
-public sealed record HelpPageView(string? Heading, HelpControlDef[] Controls, HelpBlockView[] Blocks, string? Footer);
+public sealed record HelpPageView(string? Heading, HelpControlDef[] Controls, HelpBlockView[] Blocks, string? Footer, HelpLegendSection[]? Legend = null);
 
 public sealed record HelpTopicView(string Group, string Id, string Title, bool Keyboard, IReadOnlyList<HelpPageView> Pages);
 
@@ -92,6 +118,40 @@ public static class HelpBook
             ["branchRewards"] = (c, _) => c.BranchRewardList.Select(b => new HelpBlockView(null, b.Def.Icon, [], b.Def.Display, b.Def.CardText ?? "")),
         };
 
+    /// <summary>The legend's sections, rows resolved from content (ui-ux §21.6). The client pages them by text size.</summary>
+    public static HelpLegendSection[] Legend(ContentSet c, HelpDoc d)
+    {
+        string Hint(string key) => d.Legend.Text.TryGetValue(key, out string? t) ? t : "";
+        static string Cap(string id) => id.Length > 0 ? char.ToUpperInvariant(id[0]) + id[1..] : id;
+        var list = new List<HelpLegendSection>();
+        foreach (HelpLegendSectionDef s in d.Legend.Sections)
+        {
+            IEnumerable<HelpLegendRow> rows = s.From switch
+            {
+                "elements" => c.Elements.Select(e => new HelpLegendRow(e.Tag, e.Display, Hint(e.Id) is { Length: > 0 } h ? h : e.Status != null ? $"applies {Cap(Words(e.Status))}" : "")),
+                "strains" => c.StrainList.Select(st => new HelpLegendRow(st.Tag, st.Display, Hint(st.Id) is { Length: > 0 } h ? h : "sets at " + string.Join(" and ", st.Sets.OrderBy(x => x.Count).Select(x => x.Count)))),
+                string f when f.StartsWith("tags:", StringComparison.Ordinal) => c.Tags.Values(f[5..]).Select(v =>
+                {
+                    string key = $"{f[5..]}:{v}";
+                    TagValueDef? def = c.Tags.Def(key);
+                    return new HelpLegendRow(key, def?.Display is { Length: > 0 } dd ? dd : Cap(v), Hint(key));
+                }),
+                _ => s.Rows.Select(r => r with
+                {
+                    Key = r.Key switch
+                    {
+                        "first:reaction" => c.Reactions.Count > 0 ? c.Reactions[0].Id : "icon:link",
+                        "first:strain" => c.StrainList.Count > 0 ? c.StrainList[0].Tag : "icon:serum",
+                        _ => r.Key,
+                    },
+                }),
+            };
+            HelpLegendRow[] arr = rows.ToArray();
+            if (arr.Length > 0) list.Add(new HelpLegendSection(s.Title, arr));
+        }
+        return list.ToArray();
+    }
+
     public static List<HelpTopicView> Build(HelpDoc doc, ContentSet content)
     {
         var topics = new List<HelpTopicView>();
@@ -100,8 +160,15 @@ public static class HelpBook
             {
                 var pages = t.Pages.Select(p => new HelpPageView(p.Heading, p.Controls,
                     p.Blocks.Select(b => new HelpBlockView(b.Icon, null, [], b.Heading, b.Text)).ToArray(), p.Footer)).ToList();
-                if (t.Generate != null && Generators.TryGetValue(t.Generate, out var gen))
+                // "a+b" concatenates generators (Elements & reactions, §21.6), each starting on a new page.
+                foreach (string part in (t.Generate ?? "").Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 {
+                    if (part == "legend")
+                    {
+                        pages.Add(new HelpPageView(null, [], [], null, Legend(content, doc)));
+                        continue;
+                    }
+                    if (!Generators.TryGetValue(part, out var gen)) continue;
                     List<HelpBlockView> blocks = gen(content, doc).ToList();
                     for (int i = 0; i < blocks.Count; i += BlocksPerPage)
                         pages.Add(new HelpPageView(null, [], blocks.Skip(i).Take(BlocksPerPage).ToArray(), null));
@@ -118,7 +185,8 @@ public static class HelpBook
         var issues = new List<string>();
         foreach (HelpTopicDef t in doc.Groups.SelectMany(g => g.Topics))
         {
-            if (t.Generate != null && !Generators.ContainsKey(t.Generate)) issues.Add($"{t.Id}: unknown generate '{t.Generate}'");
+            foreach (string part in (t.Generate ?? "").Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                if (part != "legend" && !Generators.ContainsKey(part)) issues.Add($"{t.Id}: unknown generate '{part}'");
             foreach (HelpPageDef p in t.Pages)
             {
                 if (p.Controls.Length > 9) issues.Add($"{t.Id}: {p.Controls.Length} controls on a page (max 9)");
