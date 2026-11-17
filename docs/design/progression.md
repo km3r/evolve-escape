@@ -1,6 +1,6 @@
 # Progression: mutations + weapon fusion
 
-Status: Draft (structure decided by the user 2026-11-03; numbers and content are proposals). **§2.1, §3.1a and §4 revised 2026-11-13: Proposed** (Q-109, Q-110) · Owner: systems-designer · Last updated: 2026-11-13
+Status: Draft (structure decided by the user 2026-11-03; numbers and content are proposals). **§2.1, §3.1a and §4 revised 2026-11-13: Proposed** (Q-109, Q-110) · Owner: systems-designer · Last updated: 2026-11-17
 
 Tags below use the closed registry in `interactions.md` §1.
 
@@ -92,6 +92,7 @@ Look at or above it: Hydra Gland (+70% on aimed projectile weapons), Shard Spine
 ### 3.2 Rules
 - **Some mutations have trade-offs** (decided): most are pure upgrades, some are strong with a clear cost, e.g. *Thermal Core* (Torso): your element-less weapons get Thermal; −10% max HP.
 - **Strains with set bonuses at 2 and 3** (decided; "strain" = mutation family, renamed so it doesn't clash with weapon families). Every mutation has exactly one `strain:` tag. With ~10 mutations, a player completes about 2–3 sets.
+- **Repeated serums count toward sets** (decided Q-142 (c), 2026-11-17): every copy counts, so one serum taken 3× gives a 3-set as well as its stacked effect. The lean-strain set is character identity. Off-lean sets are made easier through data, not a new rule: the held-strain weight and the pity count in `progression.json` `mutationOffers` (balance-analyst sets the values). Fallback, used only if balance-analyst's "repeats counted once" check shows that repeats add ≥ 10 pp to on-lean 3-set odds: a 3-set needs ≥ 2 distinct mutations (Q-142 (b)).
 - **Offers** (decided): one shared pool, **weighted toward the character's role and theme**, plus a few **character-exclusive** mutations.
 
 ### 3.3 Element fills (order and lifetime)
@@ -140,7 +141,8 @@ Q-109 (user, 2026-11-13) adds **fuse from the shop** and **Evolved levels**, and
 
 | Rule | Decision |
 |---|---|
-| **Which pairs** | **Specific recipes only.** Each weapon has **2–3 fusion partners**. |
+| **Which pairs** | **Specific recipes only.** At launch, each base weapon has **2 fusion partners** (decided Q-141 (a), 2026-11-17). The Biome 1 slice keeps its 6 recipes (at most 1 partner per weapon, PRD). Q-141 is a launch-content decision. |
+| **Hybrid tag-catch guard** | With ~1 recipe per base weapon there are many more `mode:hybrid` and dual-family results, so more weapons catch both modes' and both families' mutations. Guards: the §5.4 tag budget (`interactions.md`) with no exceptions unless balance-analyst signs off; hybrid mode at half strength; every recipe review names its worst tag-catch build and compares the mutations it catches with those its stronger parent catches; hybrids are spread across families and strains so that no strain's mutations land on many of them. Proposal: hybrids make up about ⅓ of recipes or fewer (assumption; balance-analyst confirms). |
 | **Result** | A hand-made **Evolved** weapon (`tier:evolved`) with its own effect, **unique model** (Q-057), VFX and sound. It starts at an **Evolved level** E1–E3 (§4.1). |
 | **Requirements** | Both weapons **tier 2 or higher** (`shop.json` `fusionMinTier`), plus a **currency fee** (`fusionFee`, cheaper at special shops). |
 | **Power** (revised) | Set by the **Evolved level**, which comes from what went in (§4.1). At equal investment an Evolved weapon is worth **≈ 1.25–1.4× its stronger parent per slot**. Replaces "independent of parent tier" and the high-tier refund: extra parent tiers now carry over as feed points, so fusing high tiers is never a trap. |
@@ -210,7 +212,7 @@ Why points and not one copy per level: every parent copy bought is progress (fix
 - **Tag budget:** exactly at the limit (2 family, 2 delivery, 2 element, 1 mode). Risk: catches firearm, tech, Thermal and Cryo mutations at once, plus mark × armor break on bosses in 4P. balance-analyst reviews before M2. Deployable cap: max 2 per weapon applies to mines unless the recipe spec raises it (TBD: combat-designer).
 
 ### Content math
-Each weapon has 2–3 partners, so ≈1.25× as many recipes as base weapons. With **about 30 base weapons** (Q-049), that's ≈35–45 Evolved weapons, each with a **unique model** (Q-057): the biggest content cost in the game.
+Each recipe uses 2 parents and each weapon has 2 partners, so **recipes ≈ base weapons** (Q-141 (a)). Each Evolved weapon has a **unique model** (Q-057), which makes this the biggest content cost in the game. Q-049 decided **about 30 base weapons**, which gives ≈30 recipes and Evolved weapons. Q-141 says ~40 because the balance model assumed a 40-weapon pool. **Plan for up to ~40.** TBD: launch base-weapon count, 30 (Q-049) or 40 (shop-odds model); the Evolved count follows 1:1.
 
 ## 5. Elements and reactions
 - One element per base weapon; two only via fusion (Q-040). Fills follow §3.3.
@@ -223,7 +225,7 @@ Each weapon has 2–3 partners, so ≈1.25× as many recipes as base weapons. Wi
 
 ## 7. Other systems this touches
 - **UI:** picks queued in the shop panel; implant body-slot display; replace confirm with lost set bonus; `hybrid` badge; recipe hints and highlight on recipe-completing offers.
-- **Art (Q-057):** implants = one kit piece per strain per slot (~32); Evolved weapons = unique models (~35–45).
+- **Art (Q-057):** implants = one kit piece per strain per slot (~32); Evolved weapons = unique models (~30–40, 1 per base weapon, Q-141).
 - **Interactions:** `mutation:`, `slot:`, `strain:`, `tier:evolved`, `mode:hybrid` (`interactions.md`).
 
 ## 7a. M2 slice content and numbers (Proposed, 2026-11-04)
@@ -240,11 +242,11 @@ Each weapon has 2–3 partners, so ≈1.25× as many recipes as base weapons. Wi
 ## 8. Risks
 | Risk | Watch for | Guard |
 |---|---|---|
-| Evolved weapons catching every mutation | 4+ matchable tags plus matching serums | tag budget; recipe review |
+| Evolved weapons catching every mutation | 4+ matchable tags plus matching serums; more hybrids at ~1 recipe per weapon (Q-141) | tag budget; recipe review; hybrid tag-catch guard (§4) |
 | Self-reacting Evolved weapons | reactions every hit | element alternation; 0.5 s per-type cooldown |
 | Drone floods | Hive Spine (~18 by the end), Hive 2, Swarm Host | cap 6 per player; extras refresh the oldest |
 | Choice overload between waves | stat + mutation picks + shop + fusion × 4 | one pick per level; picks queued in the shop panel; carry-over |
-| Content cost | ~35–45 unique Evolved models + ~32 implant pieces | ~30 base weapons (Q-049); AI-assisted pipeline (Q-058) |
+| Content cost | ~30–40 unique Evolved models + ~32 implant pieces | ~30 base weapons (Q-049), 2 partners each (Q-141); AI-assisted pipeline (Q-058) |
 | Losing a good implant by accident | replacing a full slot | confirm with what's lost |
 | Accidental fusion from a shop card | buy-fuse is irreversible | the chooser/confirm always shows for a fuse (§4.2) |
 | Feed rush to E3 | special-shop feed cards + cheap T1 copies | 16 points to E3 (= two T4 parents); one recipe/feed card per special shop |
@@ -254,6 +256,7 @@ Each weapon has 2–3 partners, so ≈1.25× as many recipes as base weapons. Wi
 ## Review notes
 - **2026-11-16 (build-legibility session, Q-140 decided (a)):** shop affinity / explore / pity and mutation-offer weighting toward held strains are in data (see `economy-m2.md` review notes). Two balance-analyst findings for systems-designer (`docs/balance/2026-11-16-shop-odds.md`): (1) 18 recipes over ~40 launch weapons is ~0.9 partners per weapon, not the 2–3 in §4; (2) repeated serums make an on-lean 3-set near-certain (92–100% by W12) while off-lean is ~2× harder: decide whether stacked serums should count fully toward sets.
 - **2026-11-16 systems-designer:** both findings are now user questions in `docs/open-questions.md`: **Q-141** (partners per weapon; recommend every base weapon ≥ 1 partner plus ~6 hubs with 2–3, ~24–28 recipes) and **Q-142** (serum repeats and sets; recommend keeping repeats, lifting off-lean odds in data, and adopting "3-set needs ≥ 2 distinct" only if a re-run shows repeats drive the on-lean odds). §4 "2–3 partners" and Content math stay as written until Q-141 is decided.
+- **2026-11-17 systems-designer (user decided Q-141 (a), Q-142 (c)):** §4 now reads 2 partners per base weapon at launch and adds the hybrid tag-catch guard. Content math now reads recipes ≈ base weapons (TBD: 30 per Q-049 or 40). The slice keeps its 6 recipes. §3.2 states that repeated serums count toward sets; off-lean odds are lifted in `mutationOffers` data, with fallback (b) only if the balance check passes the 10 pp bar. §7 and §8 counts updated.
 
 ### 2026-11-03 whole-design review: **Revise** (full report: `docs/reviews/2026-11-03-whole-design.md`)
 - 4P leveling: ~28 levels / ~14 mutations vs ~20 / ~10 (Q-052).
