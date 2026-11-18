@@ -199,6 +199,10 @@ public static partial class ContentLoader
                 if (sr.SpecialShop.Offers is < 1 or > 8) report.Error(rel, "specialShop.offers", "must be 1-8");
                 if (sr.WeaponPrice.Length != 4 || sr.WeaponPrice.Any(p => p < 0f)) report.Error(rel, "weaponPrice", "needs 4 prices >= 0 (tiers 1-4)");
                 if (sr.ItemChance is < 0f or > 1f || sr.SellFraction is < 0f or > 1f || sr.Inflation < 0f) report.Error(rel, "itemChance", "itemChance and sellFraction in [0, 1], inflation >= 0");
+                // coop.md §4 fee ≥ tax guard: passing a weapon must never beat selling it and gifting the money.
+                if (sr.Exchange.PassFeeRate < sr.Exchange.TaxRate * sr.SellFraction)
+                    report.Error(rel, "exchange.passFeeRate", $"must be ≥ taxRate × sellFraction ({sr.Exchange.TaxRate * sr.SellFraction:0.###})");
+                if (sr.Exchange.TaxRate is < 0f or >= 1f) report.Error(rel, "exchange.taxRate", "must be in [0, 1)");
                 if (sr.TierOdds.Length == 0 || sr.TierOdds.Any(t => t.Weights.Length != 4 || t.Weights.Any(w => w < 0) || t.Weights.Sum() <= 0))
                     report.Error(rel, "tierOdds", "each entry needs 4 weights >= 0, not all 0");
                 if (sr.Affinity is ShopAffinityDef af)

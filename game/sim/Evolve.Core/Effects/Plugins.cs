@@ -315,6 +315,10 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBreakAction(new Runs.RerollShopAction());
         registry.AddBreakAction(new Runs.LockAction());
         registry.AddBreakAction(new Runs.GiftAction());
+        registry.AddBreakAction(new Runs.PassAction());
+        registry.AddBreakAction(new Runs.PoolAction());
+        registry.AddBreakAction(new Runs.PoolAnswerAction());
+        registry.AddBreakAction(new Runs.PoolCancelAction());
         registry.AddBreakAction(new Runs.TradeAnswerAction());
         registry.AddBreakAction(new Runs.TradeCancelAction());
         registry.AddBreakAction(new Runs.ChargeBuyAction());

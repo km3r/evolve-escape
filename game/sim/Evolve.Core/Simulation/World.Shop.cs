@@ -93,6 +93,7 @@ public sealed partial class World
     internal ActionResult Buy(int slot, int index, string? target = null)
     {
         if (index < 0 || index >= OfferCount || _shop[slot][index] is not ShopOffer o) return ActionResult.Fail("nothing to buy there");
+        if (_pool is TradePool pb && pb.Initiator == slot && pb.Card == index) return ActionResult.Fail("the team is pooling for this one");
         int feed = -1;
         if (o.Kind == ShopOfferKind.Weapon)
         {
@@ -169,6 +170,7 @@ public sealed partial class World
     internal ActionResult ToggleLock(int slot, int index)
     {
         if (index < 0 || index >= OfferCount || _shop[slot][index] is not ShopOffer o) return ActionResult.Fail("nothing to lock there");
+        if (_pool is TradePool pb && pb.Initiator == slot && pb.Card == index) return ActionResult.Fail("held for the pool");
         _shop[slot][index] = o with { Locked = !o.Locked };
         return ActionResult.Done;
     }

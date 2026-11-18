@@ -18,7 +18,7 @@ Order = dependency order. Much of M5 already exists from M0–M4 and the playtes
 | 4 | Cross-player reaction credit + proc-chain log | AFK | 1 | Done 2026-11-17 (`CoopCreditTests`; credit rules were already built in M1, this adds the ally-first flag, credit/trigger/applier log fields and kill lines) |
 | 5 | Adaptive mechanics: requirements follow players up | AFK | 2 | Partly done 2026-11-17 (`AdaptiveRequirementTests`: Hold by A with revive grace, Q-155 b; Lockdown sync need latched per cycle, HUD matches the sim). Left: Warden charge-target rotation / min(A, 3) chain targets, and Lockdown "revive across doors" |
 | 6 | Exchange 1: gift currency (tax, handshake) | AFK | 1 | Done 2026-11-17 (`ExchangeGiftTests`; TRADE tab greybox; the §22.5 request banner landed with Issue 3) |
-| 7 | Exchange 2: pool for a buy, pass a weapon | AFK | 6 | Not started |
+| 7 | Exchange 2: pool for a buy, pass a weapon | AFK | 6 | Done 2026-11-17 (`ExchangeTradeTests`; TRADE composer with GIFT / PASS / POOL; pool asks the same amount of every teammate in the UI, the sim takes any per-teammate asks) |
 | 8 | Continue without Pn | AFK | 2 | Done 2026-11-17 (`LeaveTests`; console/sim `leave <slot>`; disconnect overlay hold X; Pause › PLAYERS card, not yet seen in a screenshot) |
 | 9 | Balance pass: co-op economy, charges, tax and fees | AFK | 2–8 | Not started |
 | 10 | M5 couch playtest | HITL | 1–9 | Not started |

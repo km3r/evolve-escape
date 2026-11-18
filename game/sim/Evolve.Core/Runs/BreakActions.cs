@@ -130,6 +130,54 @@ public sealed class GiftAction : IBreakAction
             : ActionResult.Fail("pick an amount");
 }
 
+/// <summary><c>action/pass</c> (M5 Issue 7): pass loadout weapon <c>Target</c> (a number) to player <c>Index</c> (0-based slot) for the fee.</summary>
+public sealed class PassAction : IBreakAction
+{
+    public string Id => "action/pass";
+
+    public ActionResult Run(World world, in BreakCommand c) =>
+        int.TryParse(c.Target, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int weapon)
+            ? world.SendPass(c.Slot, c.Index, weapon)
+            : ActionResult.Fail("pick a weapon");
+}
+
+/// <summary><c>action/pool</c> (M5 Issue 7): pool for shop card <c>Index</c>; <c>Target</c> = the ask per player slot, "0,20,15,0".</summary>
+public sealed class PoolAction : IBreakAction
+{
+    public string Id => "action/pool";
+
+    public ActionResult Run(World world, in BreakCommand c)
+    {
+        string[] parts = (c.Target ?? "").Split(',');
+        var asks = new int[SimConstants.MaxPlayers];
+        if (parts.Length != asks.Length) return ActionResult.Fail("one ask per player");
+        for (int i = 0; i < asks.Length; i++)
+            if (!int.TryParse(parts[i], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out asks[i]))
+                return ActionResult.Fail("asks are numbers");
+        return world.StartPool(c.Slot, c.Index, asks);
+    }
+}
+
+/// <summary><c>action/pool-answer</c>: <c>Target</c> "accept" (pay your share + tax) or "decline" (the pool cancels).</summary>
+public sealed class PoolAnswerAction : IBreakAction
+{
+    public string Id => "action/pool-answer";
+
+    public ActionResult Run(World world, in BreakCommand c) => c.Target switch
+    {
+        "accept" => world.AnswerPool(c.Slot, true),
+        "decline" => world.AnswerPool(c.Slot, false),
+        _ => ActionResult.Fail("accept or decline"),
+    };
+}
+
+/// <summary><c>action/pool-cancel</c>: the buyer withdraws the pool.</summary>
+public sealed class PoolCancelAction : IBreakAction
+{
+    public string Id => "action/pool-cancel";
+    public ActionResult Run(World world, in BreakCommand c) => world.CancelPool(c.Slot);
+}
+
 /// <summary><c>action/trade-answer</c>: answer request <c>Index</c> (its id): <c>Target</c> "accept" or "decline".</summary>
 public sealed class TradeAnswerAction : IBreakAction
 {

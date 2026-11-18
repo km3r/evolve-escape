@@ -280,3 +280,7 @@ A sim command **`leave(player)`**, logged and replayed. Offered from the disconn
 - G14: both leaves are allowed; the PLAYERS card says "this ends the run" when everyone else still in is out. A leave by the last unready player ends the break on the next tick.
 - Their on-X effects stop at once (the effect runner skips their events); lingering damage still lands. Summons are not modelled as entities yet, so "summons despawn" has nothing to act on.
 
+### 2026-11-17 M5 Issue 7 build note (main session; for systems-designer)
+- Pass: the weapon leaves the sender's loadout at send (held) with the fee; confirm re-checks the receiver (free slot, character restriction) and is refused with the reason until they free a slot. Tier and Evolved points travel; per-weapon state resets. Fee = max(ceil(passFeeRate x shop price), tax(sell value)); content lint `passFeeRate >= taxRate x sellFraction` added to the data validator (QA G04 still open: a pass that would combine with a twin is treated as needing a free slot).
+- Pool: buyer's part held at send, card locked with its price fixed; each yes holds share + tax; the last yes is refused until the buyer has room (weapons); one no, a cancel, expiry or break end returns everything and restores the card's lock. Built for per-teammate asks in the sim; the greybox UI asks every teammate the same amount (G03 partial pledges and edits not built).
+

@@ -51,6 +51,7 @@ public sealed partial class World
             Refund(t, TradeEvent.Cancelled);
         }
         if (_chargeBuy != null) CancelChargeBuy(TradeEvent.Cancelled, slot);
+        if (_pool is TradePool pool && (pool.Initiator == slot || pool.Asks[slot] > 0)) EndPool(TradeEvent.Cancelled, slot);
         if (PlayersInRun < 2) _exchangeOpen = false;
         _events.Add(new SimEvent(SimEventType.PlayerLeft, slot, -1, _x[slot], _y[slot], 0f));
         if (ProcLog.Enabled) ProcLog.Add(Tick, 0, Fmt($"{PlayerName(slot)} left the run (wallet frozen at {_currency[slot]})"));

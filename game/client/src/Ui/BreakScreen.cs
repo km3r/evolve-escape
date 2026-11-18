@@ -19,7 +19,7 @@ namespace Evolve.Client.Ui;
 public sealed partial class BreakScreen
 {
     private enum Modal { None, Detail, Sheet, Replace, Craft }
-    private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready, TradeTo, TradeAmount, TradeSend, TradeIn, TradeOut, ChargeBuy }
+    private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready, TradeTo, TradeAmount, TradeSend, TradeIn, TradeOut, ChargeBuy, TradeMode, TradePick }
     private readonly record struct Item(Kind Kind, int Index, int Row, int Col, Rect2 Rect);
     private enum CraftKind { Combine, Fuse, Blocked, Hint, Feed }
     /// <summary>A LOADOUT craft row. <paramref name="Short"/>: shorter forms, longest first, for a row too narrow for
@@ -34,6 +34,8 @@ public sealed partial class BreakScreen
         public readonly (int Row, int Col)[] Focus = new (int, int)[5];
         /// <summary>The TRADE gift composer (M5 Issue 6): receiver slot (-1 = first teammate) and amount.</summary>
         public int GiftTo = -1, GiftAmount = 20;
+        /// <summary>The composer's kind (0 gift, 1 pass, 2 pool) and its pick (loadout weapon / shop card).</summary>
+        public int TradeMode, PassWeapon, PoolCard;
         public Modal Modal;
         public int Page, Pages = 1;
         public Item Target;
@@ -327,7 +329,7 @@ public sealed partial class BreakScreen
         }
         Item cur = Focused(s, items);
         int dx = e.StepX, dy = e.StepY;
-        if (dx != 0 && cur.Kind is Kind.TradeTo or Kind.TradeAmount) { TradeAdjust(w, p, s, cur.Kind, dx); dx = 0; } // ←→ change the value
+        if (dx != 0 && cur.Kind is Kind.TradeTo or Kind.TradeAmount or Kind.TradeMode or Kind.TradePick) { TradeAdjust(w, p, s, cur.Kind, dx); dx = 0; } // ←→ change the value
         if (dy < 0 && cur.Kind != Kind.Ready && !items.Exists(i => i.Row < cur.Row)) // ↑ from the top row: the request banner, else the ready chip
         {
             if (RequestFor(w, p) != null) s.Banner = true;
@@ -350,8 +352,10 @@ public sealed partial class BreakScreen
         else if (cur.Kind == Kind.ShopCard && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/lock", Index: cur.Index));
         else if (cur.Kind == Kind.ChargeBuy && e.Pressed(Btn.X) && w.PendingChargeBuy is ChargePurchase mine && mine.Initiator == p)
             Send(p, new BreakCommand(p, "action/charge-cancel"));
-        else if (cur.Kind == Kind.TradeIn && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/trade-answer", "decline", cur.Index));
-        else if (cur.Kind == Kind.TradeOut && e.Pressed(Btn.X)) Send(p, new BreakCommand(p, "action/trade-cancel", Index: cur.Index));
+        else if (cur.Kind == Kind.TradeIn && e.Pressed(Btn.X))
+            Send(p, cur.Index < 0 ? new BreakCommand(p, "action/pool-answer", "decline") : new BreakCommand(p, "action/trade-answer", "decline", cur.Index));
+        else if (cur.Kind == Kind.TradeOut && e.Pressed(Btn.X))
+            Send(p, cur.Index < 0 ? new BreakCommand(p, "action/pool-cancel") : new BreakCommand(p, "action/trade-cancel", Index: cur.Index));
         else if (cur.Kind == Kind.TradeAmount && e.Pressed(Btn.X)) s.GiftAmount = s.GiftAmount >= w.Currency(p) ? w.Content.Shop.Exchange.MinAmount : w.Currency(p); // all ↔ minimum
         else if (cur.Kind == Kind.Ready && e.Pressed(Btn.X) && w.VoteSlot >= 0)
         {
@@ -386,10 +390,11 @@ public sealed partial class BreakScreen
                 break;
             case Kind.PickReroll: Send(p, new BreakCommand(p, "action/reroll-pick")); break;
             case Kind.TradeSend:
-                if (Send(p, new BreakCommand(p, "action/gift", s.GiftAmount.ToString(System.Globalization.CultureInfo.InvariantCulture), GiftReceiver(w, p, s))).Ok)
-                    Toast(p, "Gift sent · waiting for an answer");
+                if (Send(p, SendCommand(w, p, s)).Ok) Toast(p, "Sent · waiting for an answer");
                 break;
-            case Kind.TradeIn: Send(p, new BreakCommand(p, "action/trade-answer", "accept", cur.Index)); break;
+            case Kind.TradeIn:
+                Send(p, cur.Index < 0 ? new BreakCommand(p, "action/pool-answer", "accept") : new BreakCommand(p, "action/trade-answer", "accept", cur.Index));
+                break;
             case Kind.ChargeBuy:
                 if (w.PendingChargeBuy is ChargePurchase pending)
                 {
@@ -670,15 +675,18 @@ public sealed partial class BreakScreen
                 if (!w.ExchangeOpen) break;
                 float rh = l.N >= 3 ? 34 : 40, width = l.N == 1 ? l.BodyW : l.Panel.Size.X - 2 * l.Pad, y = l.BodyY;
                 int row = 0;
+                if (w.PendingPool is TradePool ask && ask.Asks[p] > 0 && (ask.PaidMask & (1 << p)) == 0)
+                { items.Add(new Item(Kind.TradeIn, -1, row++, 0, new Rect2(x0, y, width, rh))); y += rh + 6; } // a pool ask (id −1)
                 foreach (TradeRequest t in w.Trades) // requests waiting for you first: they're the time-limited ones
                     if (t.To == p) { items.Add(new Item(Kind.TradeIn, t.Id, row++, 0, new Rect2(x0, y, width, rh))); y += rh + 6; }
-                foreach (Kind k in new[] { Kind.TradeTo, Kind.TradeAmount, Kind.TradeSend })
+                foreach (Kind k in ComposerRows(_p[p]))
                 {
                     items.Add(new Item(k, 0, row++, 0, new Rect2(x0, y, k == Kind.TradeSend ? MathF.Min(width, 260) : width, rh)));
                     y += rh + 6;
                 }
                 foreach (TradeRequest t in w.Trades)
                     if (t.From == p) { items.Add(new Item(Kind.TradeOut, t.Id, row++, 0, new Rect2(x0, y, width, rh))); y += rh + 6; }
+                if (w.PendingPool?.Initiator == p) { items.Add(new Item(Kind.TradeOut, -1, row++, 0, new Rect2(x0, y, width, rh))); y += rh + 6; }
                 break;
         }
         return items;
@@ -1883,7 +1891,7 @@ public sealed partial class BreakScreen
                         case Kind.ChargeBuy: items.Add(w.PendingChargeBuy is ChargePurchase cp && cp.Initiator == p ? ("X", "Cancel") : ("A", "Buy")); break;
                         case Kind.TradeIn: items.Add(("A", "Take")); items.Add(("X", "No")); break;
                         case Kind.TradeOut: items.Add(("X", "Cancel")); break;
-                        case Kind.TradeTo: case Kind.TradeAmount: items.Add(("←→", "Change")); break;
+                        case Kind.TradeTo: case Kind.TradeAmount: case Kind.TradeMode: case Kind.TradePick: items.Add(("←→", "Change")); break;
                         case Kind.TradeSend: items.Add(("A", "Send")); break;
                         case Kind.Ready: items.Add(w.IsReady(p) ? ("B", "Not ready") : ("A", "Ready")); items.Add(("Y", "Build")); break;
                     }
