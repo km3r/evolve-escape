@@ -59,6 +59,7 @@ public class MenuDocsTests
             Assert.True(s.Try.Length <= 5 && s.Watch.Length <= 4, s.Id);
             foreach (int players in new[] { 1, 2 })
             {
+                if (players == 1 && s.Players.StartsWith('2')) continue; // a 2-4 player scenario (M5: the Exchange, revives) can't run solo
                 var session = new RunSession(TestContent.Base, s.Setup(players, []));
                 foreach (string line in s.Launch.Console)
                 {
