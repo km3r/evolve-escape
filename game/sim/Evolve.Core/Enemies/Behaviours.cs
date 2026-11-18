@@ -38,6 +38,17 @@ public interface IEnemyContext
     /// <summary>Nearest living player; false if none.</summary>
     bool TargetPlayer(out float x, out float y, out float distance);
 
+    /// <summary>
+    /// The nearest living player whose slot is not in <paramref name="excludeMask"/> (bit n = slot n); when every living
+    /// player is excluded, the nearest living player. <paramref name="slot"/> is the one picked (-1 if none). Co-op
+    /// behaviours use it to spread attacks over the players up (levels-and-bosses.md, M5 Issue 5). Default: no exclusion.
+    /// </summary>
+    bool TargetPlayerExcluding(int excludeMask, out float x, out float y, out float distance, out int slot)
+    {
+        slot = -1;
+        return TargetPlayer(out x, out y, out distance);
+    }
+
     /// <summary>True if a shot from the enemy to (x, y) crosses no wall that stops shots.</summary>
     bool ClearShot(float x, float y);
 

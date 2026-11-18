@@ -139,4 +139,51 @@ public class AdaptiveRequirementTests
         w.Step(Idle);
         Assert.Equal(1, w.Wave!.Value.Sync!.Needed); // latched until the next Light
     }
+
+    // ---------------------------------------------------------------- Warden charge targets
+
+    /// <summary>The player a charge telegraph points at: the one whose direction from the boss matches the line best.</summary>
+    private static List<int> ChargeTargets(World w, int ticks)
+    {
+        var seen = new HashSet<int>();
+        var targets = new List<int>();
+        for (int t = 0; t < ticks; t++)
+        {
+            w.Step(Idle);
+            foreach (TelegraphState tg in w.Telegraphs)
+            {
+                if (tg.Shape != TelegraphShape.Line || tg.Width < 1.5f || !seen.Add(tg.Id)) continue; // a charge lane (2.4 wide; sweep beams are 0.6)
+                int best = -1;
+                float bestDot = 0.9f;
+                for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                {
+                    if (!w.IsActive(p) || w.IsOut(p)) continue;
+                    (float px, float py) = w.Position(p);
+                    float dx = px - tg.X, dy = py - tg.Y, d = MathF.Sqrt(dx * dx + dy * dy);
+                    float dot = d < 1e-3f ? 0f : (dx * tg.DirX + dy * tg.DirY) / d;
+                    if (dot > bestDot) (best, bestDot) = (p, dot);
+                }
+                if (best >= 0) targets.Add(best);
+            }
+        }
+        return targets;
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void Warden_NeverChargesTheSamePlayerTwiceInARow(int players)
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = players, Wave = "wave/warden-unit", Seed = 12,
+                                                         PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray() });
+        for (int p = 0; p < players; p++) w.SetGodMode(p, true);
+        w.Step(Idle);
+        // The players stand spread out around the arena centre, so each charge lane points at one of them.
+        float[][] spots = [[-10f, -6f], [10f, -6f], [-10f, 6f], [10f, 6f]];
+        for (int p = 0; p < players; p++) w.SetPlayerPosition(p, spots[p][0], spots[p][1]);
+        List<int> targets = ChargeTargets(w, 60 * SimConstants.TickRate);
+        Assert.True(targets.Count >= 3, $"the Warden charged {targets.Count} times");
+        for (int i = 1; i < targets.Count; i++) Assert.True(targets[i - 1] != targets[i], string.Join(",", targets));
+    }
 }
+

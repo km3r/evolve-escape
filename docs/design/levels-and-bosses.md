@@ -227,4 +227,5 @@ Three docs disagreed (`enemies.md`, here, `interactions.md` §5.8). §5.8 now ho
 ### 2026-11-17 M5 Issue 5 build note (main session; for level-boss-designer)
 - Built: Hold reads A live with `reviveGraceSeconds` 5 (data) for both the rate and `zoneShare` (Q-155 b); the Lockdown AI sync need is latched at the lowest A since the terminals lit and resets at Light, and its HUD now reads the sim's latched A (code finding 2). Pods already follow A at deploy (Q-156 a). Downed bodies never count in zones (test).
 - Not built yet: Warden "never the same player twice in a row; a chain targets min(A, 3) players" (needs a target-other-player call on the enemy context) and "Revive across doors" (`reviveDoorSeconds`).
+- Also built (Issue 5, later): the Warden never charges the same player twice in a row while 2+ are up, and a chain's links go at players not yet hit in it (once everyone up was hit, anyone but the player just charged), through a new `IEnemyContext.TargetPlayerExcluding` (default: no exclusion, so add-ons are unchanged; the enemy's own Threat-weighted pick stands unless excluded). The Lockdown "revive across doors" rule is still not built.
 

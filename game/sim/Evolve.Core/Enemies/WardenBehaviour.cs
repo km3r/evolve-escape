@@ -108,11 +108,23 @@ public sealed class WardenBehaviour : EnemyBehaviour<WardenParams>
                     ctx.MoveAlongFlow();
                     return;
                 }
+                // Co-op (M5 Issue 5): a charge never goes at the same player twice in a row while 2+ are up. The sweep keeps
+                // aiming at the current target.
+                int lastCharged = (int)s.C >> 8 is int lc && lc > 0 ? lc - 1 : -1;
+                int chargeSlot = -1;
+                float cx0 = px, cy0 = py, cd0 = d;
+                if (ctx.PlayersUp >= 2 && lastCharged >= 0 && ctx.TargetPlayerExcluding(1 << lastCharged, out float ex, out float ey, out float ed, out chargeSlot))
+                    (cx0, cy0, cd0) = (ex, ey, ed);
                 bool sweep = ctx.ClearShot(px, py) && d <= p.SweepRadius;
                 int last = Last(s.A), reps = Repeats(s.A);
                 if (reps >= 1 && last == (sweep ? 1 : 2)) sweep = !sweep; // never the same attack three times in a row
                 if (sweep) StartSweep(p, ref s, ctx, phase, px, py, d);
-                else StartCharge(p, ref s, ctx, px, py, d, phase >= p.ChainFromPhase ? p.ChainLength : 1, p.ChargeWindup);
+                else
+                {
+                    if (chargeSlot < 0) ctx.TargetPlayerExcluding(0, out cx0, out cy0, out cd0, out chargeSlot); // the enemy's own pick
+                    s.C = (chargeSlot + 1 << 8) | (chargeSlot >= 0 ? 1 << chargeSlot : 0); // last charged slot + this chain's victims
+                    StartCharge(p, ref s, ctx, cx0, cy0, cd0, phase >= p.ChainFromPhase ? p.ChainLength : 1, p.ChargeWindup);
+                }
                 int next = sweep ? 1 : 2;
                 s.A = History(next, next == last ? Math.Min(3, reps + 1) : 0, Deployed(s.A));
                 return;
@@ -157,8 +169,17 @@ public sealed class WardenBehaviour : EnemyBehaviour<WardenParams>
                 s.Telegraph = -1;
                 bool wall = s.B < p.ChargeMax - 0.1f;
                 bool pillar = wall && ctx.BreakCover(ctx.X + s.DirX * (ctx.Radius + 0.6f), ctx.Y + s.DirY * (ctx.Radius + 0.6f), 0.7f);
-                if (s.Timer > 1 && ctx.TargetPlayer(out float cx, out float cy, out float cd)) // the next link of a chain
+                // The next link of a chain: a player not yet hit in it while there is one (so a chain covers min(A, 3) players);
+                // once everyone up has been hit, anyone but the player just charged (never twice in a row).
+                int victims = (int)s.C & 0xF, lastLink = ((int)s.C >> 8) - 1;
+                if (s.Timer > 1 && ctx.TargetPlayerExcluding(victims, out float cx, out float cy, out float cd, out int linkSlot))
                 {
+                    if (linkSlot >= 0 && (victims & 1 << linkSlot) != 0) // everyone up was hit: start a new round
+                    {
+                        victims = lastLink >= 0 ? 1 << lastLink : 0;
+                        if (ctx.PlayersUp >= 2 && lastLink >= 0) ctx.TargetPlayerExcluding(victims, out cx, out cy, out cd, out linkSlot);
+                    }
+                    if (linkSlot >= 0) s.C = ((linkSlot + 1) << 8) | victims | 1 << linkSlot;
                     StartCharge(p, ref s, ctx, cx, cy, cd, s.Timer - 1, p.ChainWindup);
                     return;
                 }

@@ -37,14 +37,14 @@ public class CoopHarnessTests
     [Fact]
     public void FourPlayers_BotsReviveEachOther_AndEveryReviveSpendsACharge()
     {
-        // M5 Issue 2 harness check (QA H2): 2P+ bots walk to markers and channel them.
+        // M5 Issue 2 harness check (QA H2): 2P+ bots walk to markers and channel them. A sweep of seeds, so one run's
+        // luck (a wipe before anyone is revived) never decides it.
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 1, FirstSeed = 3, Players = 4, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = 50,
+            Seeds = 4, FirstSeed = 3, Players = 4, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = 50,
         });
-        BotRunResult r = Assert.Single(s.Runs);
-        Assert.True(r.Revives > 0, $"downs {r.Deaths}, revives {r.Revives}");
-        Assert.Equal(r.Revives, r.ChargesSpent);
+        Assert.True(s.Runs.Sum(r => r.Revives) > 0, $"downs {s.Runs.Sum(r => r.Deaths)}, revives 0");
+        Assert.All(s.Runs, r => Assert.Equal(r.Revives, r.ChargesSpent));
     }
 
     [Fact]

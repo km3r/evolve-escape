@@ -3079,6 +3079,40 @@ public sealed partial class World
             return best != float.MaxValue;
         }
 
+        public bool TargetPlayerExcluding(int excludeMask, out float x, out float y, out float distance, out int slot)
+        {
+            int cur = Me.Target; // the enemy's own pick (Threat-weighted) stands unless it is excluded
+            if (cur >= 0 && world._active[cur] && !world._out[cur] && !world._left[cur] && (excludeMask & (1 << cur)) == 0)
+            {
+                (x, y, slot) = (world._x[cur], world._y[cur], cur);
+                float tx = x - Me.X, ty = y - Me.Y;
+                distance = MathF.Sqrt(tx * tx + ty * ty);
+                return true;
+            }
+            for (int pass = 0; pass < 2; pass++) // pass 0 honours the mask; pass 1 (everyone excluded) takes anyone
+            {
+                float best = float.MaxValue;
+                slot = -1;
+                x = y = 0f;
+                for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                {
+                    if (!world._active[p] || world._out[p] || world._left[p]) continue;
+                    if (pass == 0 && (excludeMask & (1 << p)) != 0) continue;
+                    float dx = world._x[p] - Me.X, dy = world._y[p] - Me.Y, d2 = dx * dx + dy * dy;
+                    if (d2 >= best) continue;
+                    best = d2;
+                    (x, y, slot) = (world._x[p], world._y[p], p);
+                }
+                if (slot >= 0)
+                {
+                    distance = MathF.Sqrt(best);
+                    return true;
+                }
+            }
+            (x, y, slot, distance) = (0f, 0f, -1, float.MaxValue);
+            return false;
+        }
+
         public bool ClearShot(float x, float y) => world._arena.ShotClear(Me.X, Me.Y, x, y);
 
         public void MoveAlongFlow(float speedScale = 1f)
