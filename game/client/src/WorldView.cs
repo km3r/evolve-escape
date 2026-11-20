@@ -234,12 +234,14 @@ public sealed partial class WorldView
             {
                 AlbedoColor = PlayerColors[p].Lightened(0.45f) with { A = 0.7f }, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                VertexColorUseAsAlbedo = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled, // indicator meshes carry their own fades (G6)
             };
             _aimDim[p] = new StandardMaterial3D
             {
                 AlbedoColor = PlayerColors[p].Darkened(0.35f) with { A = 0.3f },
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                VertexColorUseAsAlbedo = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
             };
             _aimArrows[p] = new MeshInstance3D { Mesh = arrowMesh, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             root.AddChild(_aimArrows[p]);
@@ -273,6 +275,7 @@ public sealed partial class WorldView
 
         BuildVfx(root, bounds); // element cores, halos, status looks (M6 B5)
         BuildMuzzle(); // shots leave their weapon (WorldView.Muzzle.cs)
+        BuildLooks(root, bounds); // per-weapon shot, muzzle, streak and aim looks (WorldView.Looks.cs, G6)
 
         // Trail: a thin box along -Z of its own basis, scaled to TrailLength, sitting behind the core.
         var trailMesh = new BoxMesh { Size = new Vector3(0.07f, 0.03f, 1f) };
@@ -589,7 +592,7 @@ public sealed partial class WorldView
             {
                 Color core = e.Weapon >= 0 ? Core(e.Owner, e.Weapon) : Colors.White;
                 if (e.Amount < 0f) AddFlash(e.X, e.Y, -e.Amount, core, 0.25); // a burst ring
-                else AddStreak(e.X, e.Y, e.DX, e.DY, core, e.Amount > 0f ? 0.5f : 0.12f, e.Amount > 0f ? 0.1 : 0.12, StreakMuzzle(w, e));
+                else AddAttackStreak(w, e, core); // beam, bolt or bar in the weapon's look; a cone as its wedge (G6)
                 continue;
             }
             if (e.Type == SimEventType.AimState && e.Owner >= 0)
@@ -667,12 +670,13 @@ public sealed partial class WorldView
     }
 
     private readonly List<MeshInstance3D> _lobNodes = [], _mineNodes = [], _droneNodes = [], _sawNodes = [];
+    private readonly Mesh _lobSphere = new SphereMesh { Radius = 0.22f, Height = 0.44f, RadialSegments = 8, Rings = 4 };
 
     /// <summary>Lobs on a parabola, mines (blinking while arming), drones and orbiting saws, from the sim each frame.</summary>
     private void RenderWeaponEntities(World w, float a)
     {
         ReadOnlySpan<LobState> lobs = w.Lobs;
-        Pool(_lobNodes, lobs.Length, () => new SphereMesh { Radius = 0.22f, Height = 0.44f, RadialSegments = 8, Rings = 4 });
+        Pool(_lobNodes, lobs.Length, () => _lobSphere);
         for (int i = 0; i < _lobNodes.Count; i++)
         {
             _lobNodes[i].Visible = i < lobs.Length;
@@ -680,7 +684,14 @@ public sealed partial class WorldView
             LobState l = lobs[i];
             float t = Math.Clamp((l.Elapsed + a) / MathF.Max(1, l.Duration), 0f, 1f);
             float x = Lerp(l.FromX, l.ToX, t), y = Lerp(l.FromY, l.ToY, t);
-            _lobNodes[i].Position = new Vector3(x, 0.6f + 4f * t * (1f - t) * 2.5f, -y);
+            // The weapon's own lob shape (G6: canister, pod, shard), tumbling end over end along its flight; else the orb.
+            Mesh? shape = ShapeMesh(_look[l.Weapon].Shot);
+            _lobNodes[i].Mesh = shape ?? _lobSphere;
+            var flight = new Vector3(l.ToX - l.FromX, 0f, -(l.ToY - l.FromY));
+            Basis turn = shape != null && flight.LengthSquared() > 1e-6f
+                ? Basis.LookingAt(flight.Normalized(), Vector3.Up) * new Basis(Vector3.Right, -t * Mathf.Tau * 1.5f)
+                : Basis.Identity;
+            _lobNodes[i].Transform = new Transform3D(turn, new Vector3(x, 0.6f + 4f * t * (1f - t) * 2.5f, -y));
             _lobNodes[i].MaterialOverride = CoreMaterial(l.Owner, l.Weapon);
         }
         ReadOnlySpan<MineState> mines = w.Mines;
@@ -694,13 +705,12 @@ public sealed partial class WorldView
             _mineNodes[i].Position = new Vector3(mines[i].X, 0.06f, -mines[i].Y);
             _mineNodes[i].MaterialOverride = CoreMaterial(mines[i].Owner, mines[i].Weapon);
         }
-        Pool(_droneNodes, w.Drones.Count, () => new BoxMesh { Size = new Vector3(0.4f, 0.2f, 0.4f) });
+        Pool(_droneNodes, w.Drones.Count, () => _droneBox);
         int d = 0;
         foreach ((int key, (float x, float y)) in w.Drones)
         {
             _droneNodes[d].Visible = w.IsActive(key / 8) && !w.IsOut(key / 8);
-            _droneNodes[d].Position = new Vector3(x, 1.5f, -y);
-            _droneNodes[d].MaterialOverride = DroneMaterial(key / 8);
+            PlaceDrone(w, _droneNodes[d], key, x, y); // its weapon's model (G9: it was a plain box)
             d++;
         }
         for (; d < _droneNodes.Count; d++) _droneNodes[d].Visible = false;
@@ -1723,6 +1733,7 @@ public sealed partial class WorldView
             if (!hasAimed)
             {
                 if (_autoRings[p] != null) _autoRings[p]!.Visible = false;
+                HideAimRing(p);
                 continue;
             }
             (float ax, float ay) = w.AimDirection(p);
@@ -1732,8 +1743,8 @@ public sealed partial class WorldView
             // C10: on fallback the arrow goes (it pointed the last hand direction while shots went to the lock target);
             // the dashed AUTO ring and brackets on the locked enemies say who the weapon is shooting.
             arrow.Visible = !fallback;
-            arrow.Position = feet + dir * 1.35f;
-            arrow.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up);
+            if (fallback) HideAimRing(p);
+            else PlaceAim(w, p, arrow, feet, dir); // the hand-aimed weapon's indicator: chevron, laser, cone or lob arc (G6)
             arrow.MaterialOverride = _aimBright[p];
             AutoCue(p, feet, fallback);
             LockBrackets(w, p, fallback);
@@ -1750,7 +1761,7 @@ public sealed partial class WorldView
             {
                 int wi = w.WeaponAt(p, i).Weapon;
                 if (_weaponHeld[wi]) held++;
-                else if (_weaponModel[wi] != null) orbiting++;
+                else if (_weaponModel[wi] != null && !IsDroneSlot(w, p, i)) orbiting++;
             }
             int orbitIndex = 0, heldIndex = 0;
             for (int i = 0; i < _weapons.GetLength(1); i++)
@@ -1759,7 +1770,8 @@ public sealed partial class WorldView
                 m.Visible = i < count;
                 if (!m.Visible) { HideWeapon(p, i); continue; }
                 WeaponSlot slot = w.WeaponAt(p, i);
-                if (!_weaponHeld[slot.Weapon] && _weaponModel[slot.Weapon] == null)
+                // A drone weapon is drawn as the drone itself (RenderWeaponEntities), not a second orbiting copy (G9).
+                if (!_weaponHeld[slot.Weapon] && (_weaponModel[slot.Weapon] == null || IsDroneSlot(w, p, i)))
                 {
                     m.Visible = false;
                     HideWeapon(p, i);

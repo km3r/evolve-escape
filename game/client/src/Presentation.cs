@@ -127,6 +127,48 @@ public sealed record PresentationEntry
     public BulletDef? Bullet { get; init; }
     /// <summary>Shots leaving their weapon (<c>presentation/vfx/muzzle.json</c>; WorldView.Muzzle.cs).</summary>
     public MuzzleDef? Muzzle { get; init; }
+    /// <summary>A weapon's own shot, trail, muzzle, streak and aim looks (<c>presentation/weapons/*.json</c>; WorldView.Looks.cs).</summary>
+    public WeaponLookDef? Look { get; init; }
+    /// <summary>Named shot shapes a weapon look picks by key (<c>presentation/vfx/shot-shapes.json</c>).</summary>
+    public Dictionary<string, ShotShapeDef>? Shapes { get; init; }
+}
+
+/// <summary>
+/// One weapon's looks (playtest 2026-11-17 G6: "aim and some weapons are just bar indicators/shots"). Every field is optional;
+/// the defaults draw what the weapon drew before. Kinds are registry keys read by WorldView.Looks.cs, so a new style is one
+/// new case plus data, never a core-loop edit.
+/// </summary>
+public sealed record WeaponLookDef
+{
+    /// <summary>Shot (and lob) shape: a key in <c>vfx/shot-shapes</c>; null = the element's core.</summary>
+    public string? Shot { get; init; }
+    /// <summary>Shot stretch along the flight and across it (1 = the shape's own size).</summary>
+    public float ShotLength { get; init; } = 1f;
+    public float ShotWidth { get; init; } = 1f;
+    /// <summary>Trail length and width multipliers (0 length = no trail).</summary>
+    public float TrailLength { get; init; } = 1f;
+    public float TrailWidth { get; init; } = 1f;
+    /// <summary>Muzzle flash: "burst" (glow), "cone" (wide spray), "ring" (a ring around the barrel), "star" (cross flare) or "none".</summary>
+    public string Muzzle { get; init; } = "burst";
+    public float MuzzleSize { get; init; } = 1f;
+    /// <summary>Beam, strike and arc streaks: "bar" (flat line), "beam" (hot core in a glow sheath), "bolt" (jagged arc). Cones always draw as a wedge.</summary>
+    public string Streak { get; init; } = "bar";
+    public float StreakWidth { get; init; } = 1f;
+    /// <summary>
+    /// Hand-aim indicator: "chevron", "laser" (sight line out to range), "cone" (the spray's width out to range) or "lob" (an
+    /// arc to the landing ring). Range, cone width and landing radius come from the weapon's own content data, never from here.
+    /// </summary>
+    public string Aim { get; init; } = "chevron";
+}
+
+/// <summary>A shot shape built from one primitive: "sphere", "capsule", "cylinder", "prism" (a 4-sided spike) or "box".</summary>
+public sealed record ShotShapeDef
+{
+    public string Mesh { get; init; } = "sphere";
+    /// <summary>Half-width in metres.</summary>
+    public float Radius { get; init; } = 0.1f;
+    /// <summary>Length along the flight in metres.</summary>
+    public float Length { get; init; } = 0.2f;
 }
 
 /// <summary>

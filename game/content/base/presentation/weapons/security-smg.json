@@ -4,5 +4,12 @@
   "scale": 1.0,
   "yOffset": 0,
   "yawDegrees": -90,
+  "look": {
+    "shot": "tracer",
+    "trailLength": 1.5,
+    "trailWidth": 0.6,
+    "muzzle": "star",
+    "muzzleSize": 0.9
+  },
   "notes": "M6 B2 accepted 2026-11-15: built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json); business end along -X, yaw -90 points it along the aim; one emissive part in the element colour (white = none)."
 }
