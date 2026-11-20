@@ -177,11 +177,19 @@
           "pages": [
             {
               "blocks": [
-                { "icon": "serum", "heading": "Serums", "text": "No limit: take as many as you like. Some are only offered to one character." },
-                { "icon": "implant", "heading": "Implants", "text": "Passive parts for your 4 body slots: head, arms, torso, legs. A new one in a full slot replaces the old one." },
-                { "icon": "check", "heading": "Replacing", "text": "Before an implant is replaced, the card shows what you'd lose, including a set bonus." },
-                { "icon": "chain", "heading": "Tags", "text": "Mutations change every weapon that shares their tag: aimed, melee, Shock and so on. Some trade a bonus for a cost." },
-                { "icon": "star", "heading": "Strains", "text": "Mutations come in strains. Own 2 or 3 from one strain for its set bonuses, listed after this page." }
+                { "icon": "serum", "heading": "Mutation picks", "text": "Every other level-up offers 2 serums and 1 implant; take one. Your character's own strain, and strains you've started, come up more often." },
+                { "icon": "serum", "heading": "Serums", "text": "Round cards. No limit: take as many as you like, the same one again too. Each copy stacks its effect and counts for its strain. Some are only offered to one character." },
+                { "icon": "implant", "heading": "Implants", "text": "Square cards. Passive parts for your 4 body slots: head, arms, torso and legs. They show on your subject. A new one in a full slot replaces the old one." },
+                { "icon": "chain", "heading": "Tags", "text": "Mutations change every weapon that shares their tag: aimed, melee, Shock and so on. Some trade a bonus for a cost." }
+              ]
+            },
+            {
+              "blocks": [
+                { "icon": "star", "heading": "Strains", "text": "Every mutation belongs to one strain, shown by its coloured chip. Count your mutations in each strain; serum copies count too." },
+                { "icon": "star", "heading": "Set bonuses", "text": "Have 2 from one strain and its 2-set bonus turns on. Have 3 and the 3-set bonus turns on as well. They stay on while you keep the count." },
+                { "icon": "check", "heading": "Before you pick", "text": "A card shows the strain count, like 1→2, and ★ SET when it turns a set on. The line under the cards says what the set does, or how many more you need." },
+                { "icon": "ban", "heading": "Losing a set", "text": "Replacing an implant can drop a strain below a set. The card warns you first and shows what you'd lose." },
+                { "icon": "item", "heading": "Checking your build", "text": "BUILD lists each strain with every set: active, or how many more. The full build sheet has the same list. Each strain's sets follow on the next pages." }
               ]
             }
           ]

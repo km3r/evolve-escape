@@ -181,6 +181,7 @@ public partial class Main : Node3D
         if (Arg(args, "--implant-kit") is string kitStrain) _view.ImplantKitOverride = kitStrain; // art review: every player wears that strain's kit
         // Feedback settings (Q-043 shake slider 0-1; mute for agents and quiet testing).
         _forceMute = Array.IndexOf(args, "--mute") >= 0;
+        WorldView.DirtOff = Array.IndexOf(args, "--no-dirt") >= 0; // stage dirt (G10) off, to compare screenshots
         _input = new GodotInput { CursorDirectionForSlot = CursorDirection };
         _input.Router.AimDeadzone = _content.Combat.AimDeadzone;
         _hud = Hud.Create(this);

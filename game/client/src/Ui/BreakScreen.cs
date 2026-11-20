@@ -1108,6 +1108,7 @@ public sealed partial class BreakScreen
             if (w.IsPrepBreak) // §19.7: "START · IMPLANT · 1 of 2"
                 head = $"START · {(w.Content.Mutation(offer.Cards[0].Id).Kind == Evolve.Core.Content.MutationKind.Implant ? "IMPLANT" : "SERUM")} · {3 - waiting} of 2 · before wave 1";
             var lines = new List<string> { head };
+            if (offer.Kind == PickKind.Mutation && SetLine(w, p, offer.Cards[ci.Index].Id) is string setLine) lines.Add(setLine); // G5
             lines.AddRange(TopChanges(ch, 1));
             if (Ui.PairLine(w.PickPairings(p, ci.Index)) is { Length: > 0 } pl) lines.Add(pl);
             Summary(t, l, lines, dim, l.N >= 3 ? ci.Rect.End.Y + 10 : ci.Rect.End.Y + l.RowH + 18);
@@ -1160,7 +1161,10 @@ public sealed partial class BreakScreen
         if (implant) Ui.BodySlot(c, r.Position + new Vector2(r.Size.X - 30, 6), 26, m.Slot);
         float yy = r.Position.Y + 38;
         string ribText = w.ReplacedBy(p, card.Id) is string was ? $"⚠ replaces {w.Content.Mutation(was).Display}" : implant ? "→" : m.Exclusive != null ? "exclusive" : "";
-        float mutBottom = r.End.Y - (ribText.Length > 0 ? Ui.Pitch(l.Fs) + 14 : 4);
+        IReadOnlyList<Pairing> mmarks = w.PickPairings(p, it.Index);
+        // At 3P/4P the other marks sit in the ribbon (MarkRibbon), so they need its room too (3P 130%: the chip ran into them).
+        bool markRib = small && ribText.Length == 0 && mmarks.Any(x => x.Kind is not (PairingKind.Strain or PairingKind.SetBonus));
+        float mutBottom = r.End.Y - (ribText.Length > 0 ? Ui.Pitch(l.Fs) + 14 : markRib ? Ui.Pitch(20) + 16 : 4);
         yy += Ui.Draw(c, new Vector2(r.Position.X + 10, yy), Ui.Layout(m.Display, l.NameFs, r.Size.X - 20, mutBottom - Ui.Pitch(28) - yy, Ui.Bold, 2), Ui.Txt, r.Size.X - 20);
         StrainDef? strain = w.Content.StrainForTag(m.Strain);
         string? old = w.ReplacedBy(p, card.Id);
@@ -1168,7 +1172,6 @@ public sealed partial class BreakScreen
         int next = now + 1 - (old != null && w.Content.Mutation(old).Strain == m.Strain ? 1 : 0);
         bool completes = strain != null && strain.Sets.Any(s => now < s.Count && next >= s.Count);
         // ui-ux §21.2: the strain chip, then "Cryo 1→2" (the name drops on narrow cards), bar pips toward the next set, ★ when one completes.
-        IReadOnlyList<Pairing> mmarks = w.PickPairings(p, it.Index);
         if (strain != null)
         {
             float sx = r.Position.X + 10, chipH = 22;
@@ -1178,7 +1181,12 @@ public sealed partial class BreakScreen
             sx += Ui.Text(c, new Vector2(sx, yy + 2), words, 22, completes ? Ui.Txt : Ui.Txt2, completes ? Ui.Bold : null, r.End.X - sx - 8) + 6;
             if (mmarks.FirstOrDefault(x => x.Kind == PairingKind.Strain) is { Of: > 0 } sp && r.End.X - sx >= sp.Of * 9 + 4)
                 sx += Ui.Pips(c, new Vector2(sx, yy + 2), chipH, sp.Count, sp.Of, Ui.StrainColor(strain.Tag)) + 6;
-            if (completes && r.End.X - sx >= 24) Ui.Draw(c, Icon.Star, new Vector2(sx, yy + 2), 22, Ui.StrainColor(strain.Tag));
+            if (completes && r.End.X - sx - 8 >= 24 + Ui.Width("SET", 20, Ui.Bold)) // G5: say it, not only ★
+            {
+                Ui.Draw(c, Icon.Star, new Vector2(sx, yy + 2), 22, Ui.StrainColor(strain.Tag));
+                Ui.TextMid(c, new Vector2(sx + 24, yy + 2), 22, "SET", 20, Ui.StrainColor(strain.Tag), Ui.Bold);
+            }
+            else if (completes && r.End.X - sx >= 24) Ui.Draw(c, Icon.Star, new Vector2(sx, yy + 2), 22, Ui.StrainColor(strain.Tag));
         }
         yy += Ui.Pitch(28);
         // The other marks (fits N of your weapons, reactions from a fill): above the ribbon, or in it at 3P/4P.
@@ -1189,7 +1197,9 @@ public sealed partial class BreakScreen
             if (my >= yy) { Ui.PairMarks(c, rest, new Vector2(r.Position.X + 10, my), MarkSize(l), MaxMarks(l), r.Size.X - 20); mutBottom = my - 2; }
         }
         if (!small && mutBottom - yy >= Ui.MinPx) MoreOrText(c, new Vector2(r.Position.X + 10, yy), m.Description, r.Size.X - 20, mutBottom - yy);
-        string rib = old != null ? $"⚠ replaces {w.Content.Mutation(old).Display}" : implant ? $"→ empty {Ui.SlotWord(m.Slot).ToLowerInvariant()}" : m.Exclusive != null ? "exclusive" : "";
+        string rib = old != null
+            ? Ui.First(r.Size.X - 20, l.Fs, Ui.Bold, $"⚠ replaces {w.Content.Mutation(old).Display}", $"⚠ replaces {Ui.ShortName(w.Content.Mutation(old).Display)}", "⚠ replaces", "⚠")
+            : implant ? $"→ empty {Ui.SlotWord(m.Slot).ToLowerInvariant()}" : m.Exclusive != null ? "exclusive" : "";
         if (small && old == null && rest.Count > 0) MarkRibbon(c, r, rest);
         else if (rib.Length > 0) Ribbon(c, r, rib, l.Fs, old != null);
     }
@@ -1655,12 +1665,15 @@ public sealed partial class BreakScreen
         float full = l.N == 1 ? l.BodyW : l.Panel.Size.X - 2 * l.Pad;
         int maxRows = small ? 2 : 3;
         var rows = new List<(string Text, bool Bold, float X, float W)>();
+        float RowW(int k) => small && k > 0 ? full : full - (x0 - l.Pad);
+        int RowsFor(string s, int size, Font f, int from) => SummaryRows(s, size, f, RowW(from), RowW(from + 1));
         for (int li = 0; li < lines.Count && rows.Count < maxRows; li++)
         {
             if (string.IsNullOrEmpty(lines[li])) continue;
             bool bold = li == 0;
             int size = bold ? l.Fs : 22;
-            string rest = lines[li];
+            string[] forms = lines[li].Split(Forms);
+            string rest = forms.FirstOrDefault(f => RowsFor(f, size, bold ? Ui.Bold : Ui.Body, rows.Count) <= maxRows - rows.Count) ?? forms[^1];
             while (rest.Length > 0 && rows.Count < maxRows)
             {
                 float rx = small && rows.Count > 0 ? l.Pad : x0;
@@ -1682,6 +1695,23 @@ public sealed partial class BreakScreen
             (string text, bool bold, float rx, float rw) = rows[i];
             Ui.Text(c, t.P(rx, yy), text, bold ? l.Fs : 22, dim ? Ui.Txt2 : bold ? Ui.Txt : Ui.Txt2, bold ? Ui.Bold : null, rw);
         }
+    }
+
+    /// <summary>Separates a summary line's shorter forms, longest first (G5: the set line).</summary>
+    private const char Forms = '\u001F';
+
+    /// <summary>Rows <paramref name="s"/> takes in <see cref="Summary"/> from row <paramref name="from"/> (int.MaxValue when a word alone overflows).</summary>
+    private int SummaryRows(string s, int size, Font f, float firstW, float restW)
+    {
+        int n = 0;
+        while (s.Length > 0)
+        {
+            string first = FirstLine(s, size, n == 0 ? firstW : restW, f);
+            if (!Ui.Fits(first, size, n == 0 ? firstW : restW, f)) return int.MaxValue;
+            s = s[first.Length..].TrimStart();
+            n++;
+        }
+        return n;
     }
 
     /// <summary>The longest run of whole words from the start of <paramref name="s"/> that fits <paramref name="width"/>.</summary>
@@ -1749,18 +1779,30 @@ public sealed partial class BreakScreen
         float strainLimit = r.End.Y - 52 - 34 - 6 * 27f;
         List<StrainRow> rows = StrainRows(w, p);
         float rowStep = MathF.Max(27, Ui.Pitch(26));
-        Ui.Block? NextText(StrainRow sr) => sr.Next == null ? null : Ui.Layout($"{sr.Next.Count}: {sr.Next.Description.TrimEnd('.')}", 20, 322, 3 * Ui.LineH(20) + 2, null, 3);
-        bool withText = y + rows.Sum(sr => rowStep + (NextText(sr) is { } b ? b.Lines.Count * b.Pitch : 0)) <= strainLimit
-            && rows.All(sr => NextText(sr) is not { Fits: false });
+        // G5: under each strain, its sets in words ("★ 2 active: …", "3, 1 more: …"); if they don't all fit, only the next
+        // set's line; then none (the build sheet always has them all).
+        List<(SetBonusDef Set, Ui.Block Text)> SetTexts(StrainRow sr, bool all) =>
+            [.. sr.Strain.Sets.OrderBy(x => x.Count).Where(x => all || x == sr.Next)
+                .Select(x => (x, Ui.Layout($"{(sr.Count >= x.Count ? "★ " : "")}{x.Count}, {SetState(x.Count, sr.Count, sr.Count)}: {x.Description.TrimEnd('.')}", 20, 322, 3 * Ui.LineH(20) + 2, null, 3)))];
+        bool Room(bool all) => y + rows.Sum(sr => rowStep + SetTexts(sr, all).Sum(b => b.Text.Lines.Count * b.Text.Pitch)) <= strainLimit
+            && rows.All(sr => SetTexts(sr, all).All(b => b.Text.Fits));
+        bool allSets = Room(true), withText = allSets || Room(false);
         foreach (StrainRow sr in rows)
         {
             if (y + rowStep > strainLimit) break;
             // ui-ux §21.5: chip + count + bar pips toward the next set + the next set's text.
             float sx = x + Ui.TagMark(c, sr.Strain.Tag, new Vector2(x, y + 1), 22) + 6;
             sx += Ui.Text(c, new Vector2(sx, y), $"{sr.Strain.Display} {sr.Count}{new string('★', sr.Sets)}", 22, sr.Sets > 0 ? Ui.Txt : Ui.Txt2, sr.Sets > 0 ? Ui.Bold : null, 200) + 8;
-            if (sr.Next != null) Ui.Pips(c, new Vector2(sx, y + 1), 22, sr.Count, sr.Next.Count, Ui.StrainColor(sr.Strain.Tag));
+            if (sr.Next != null) sx += Ui.Pips(c, new Vector2(sx, y + 1), 22, sr.Count, sr.Next.Count, Ui.StrainColor(sr.Strain.Tag)) + 8;
+            if (!withText) // G5: no room for the set texts, so at least how close the next set is
+            {
+                string near = sr.Next != null ? $"{sr.Next.Count}-set in {sr.Next.Count - sr.Count}" : "all sets on";
+                if (Ui.Fits(near, 20, x + 322 - sx, Ui.Body)) Ui.TextMid(c, new Vector2(sx, y), 24, near, 20, Ui.Txt2);
+            }
             y += rowStep;
-            if (withText && NextText(sr) is { } nb) y += Ui.Draw(c, new Vector2(x + 30, y), nb, Ui.Txt2, 322);
+            if (withText)
+                foreach ((SetBonusDef set, Ui.Block nb) in SetTexts(sr, allSets))
+                    y += Ui.Draw(c, new Vector2(x + 30, y), nb, sr.Count >= set.Count ? Ui.Txt : Ui.Txt2, 322);
         }
         y += 6;
         Ui.Text(c, new Vector2(x, y), "KEY STATS", 20, Ui.Txt2, Ui.Bold);
@@ -1807,9 +1849,34 @@ public sealed partial class BreakScreen
         return null;
     }
 
-    private readonly record struct StrainRow(StrainDef Strain, int Count, int Sets, SetBonusDef? Next)
+    private readonly record struct StrainRow(StrainDef Strain, int Count, int Sets, SetBonusDef? Next);
+
+    /// <summary>A set's state in words (G5), <paramref name="now"/> before a pick and <paramref name="next"/> after it (equal outside a pick).</summary>
+    private static string SetState(int count, int now, int next) =>
+        now >= count && next >= count ? "active"
+        : next >= count ? "turns on with this pick"
+        : now >= count ? "turns off with this pick"
+        : now == next ? $"{count - now} more"
+        : $"{count - next} more after this";
+
+    /// <summary>
+    /// The pick summary's set line for a mutation card (G5): a set this pick turns on or off, else the next set and how
+    /// many more it needs. Shorter forms follow after <see cref="Forms"/>; null for a mutation with no strain.
+    /// </summary>
+    private static string? SetLine(World w, int p, string mutationId)
     {
-        public string Words => $"{Strain.Display} {Count}{new string('★', Sets)}{(Next != null ? $" → {Next.Count}: {Next.Description.TrimEnd('.')}" : "")}";
+        MutationDef m = w.Content.Mutation(mutationId);
+        if (w.Content.StrainForTag(m.Strain) is not StrainDef st) return null;
+        string? old = w.ReplacedBy(p, mutationId);
+        int now = w.StrainCount(p, m.Strain), next = now + 1 - (old != null && w.Content.Mutation(old).Strain == m.Strain ? 1 : 0);
+        if (old != null && w.Content.Mutation(old).Strain is string os && os != m.Strain && w.Content.StrainForTag(os) is StrainDef ost
+            && ost.Sets.OrderByDescending(x => x.Count).FirstOrDefault(x => w.StrainCount(p, os) >= x.Count && w.StrainCount(p, os) - 1 < x.Count) is SetBonusDef lost)
+            return string.Join(Forms, $"⚠ {ost.Display} {lost.Count}-set turns off: {lost.Description.TrimEnd('.')}", $"⚠ {ost.Display} {lost.Count}-set turns off (Y: Details)", $"⚠ {ost.Display} set off");
+        if (st.Sets.OrderBy(x => x.Count).FirstOrDefault(x => now < x.Count && next >= x.Count) is SetBonusDef on)
+            return string.Join(Forms, $"★ {st.Display} {on.Count}-set turns on: {on.Description.TrimEnd('.')}", $"★ {st.Display} {on.Count}-set turns on (Y: Details)", $"★ {st.Display} set on");
+        if (st.Sets.OrderBy(x => x.Count).FirstOrDefault(x => next < x.Count) is SetBonusDef nx)
+            return string.Join(Forms, $"{st.Display} {now} → {next} · {nx.Count}-set at {nx.Count}, {nx.Count - next} more: {nx.Description.TrimEnd('.')}", $"{st.Display} {now} → {next} · {nx.Count}-set in {nx.Count - next} more", $"{st.Display} {now} → {next}");
+        return $"{st.Display} {now} → {next} · every set active";
     }
 
     /// <summary>The player's strains (count, active sets, the next set), in registry order.</summary>
@@ -2030,7 +2097,7 @@ public sealed partial class BreakScreen
                 int next = now + 1 - (old.Strain == nu.Strain ? 1 : 0);
                 StrainDef? st = w.Content.StrainForTag(nu.Strain);
                 SetBonusDef? gained = st?.Sets.FirstOrDefault(x => now < x.Count && next >= x.Count);
-                lines.Add(new($"You gain: {S(nu)} {now} → {next}{(gained != null ? $" · {S(nu)} {gained.Count}-set ON: {gained.Description}" : "")}", fs, t2));
+                lines.Add(new($"You gain: {S(nu)} {now} → {next}{(gained != null ? $" · {S(nu)} {gained.Count}-set turns on: {gained.Description}" : "")}", fs, t2));
                 var (a, rm) = w.OfferModifiers(p, s.Target.Index);
                 foreach (string d in TopChanges(w.PreviewStats(p, a, rm), 6)) lines.Add(new(d, fs, d.StartsWith('▼') ? tx : t2));
                 return ($"REPLACE {Ui.SlotWord(nu.Slot)} IMPLANT?", Icon.Implant, null, null, lines, true);
@@ -2096,12 +2163,9 @@ public sealed partial class BreakScreen
                 if (st != null)
                 {
                     int now = w.StrainCount(p, m.Strain), next = now + 1 - (old != null && w.Content.Mutation(old).Strain == m.Strain ? 1 : 0);
-                    lines.Add(new($"{st.Display} {now} → {next}", fs, tx, Bold: true));
-                    foreach (SetBonusDef set in st.Sets)
-                    {
-                        string state = now < set.Count && next >= set.Count ? "ON" : now >= set.Count ? "on" : "at " + set.Count;
-                        lines.Add(new($"{st.Display} {set.Count}-set ({state}): {set.Description}", fs, now < set.Count && next >= set.Count ? tx : t2, Icon: Icon.Star, IconColor: next >= set.Count ? tx : Ui.Off));
-                    }
+                    lines.Add(new($"{st.Display} strain: you have {now}, {next} after this pick", fs, tx, Bold: true, Tag: st.Tag));
+                    foreach (SetBonusDef set in st.Sets.OrderBy(x => x.Count))
+                        lines.Add(new($"{set.Count}-set, {SetState(set.Count, now, next)}: {set.Description}", fs, next >= set.Count ? tx : t2, Icon: Icon.Star, IconColor: next >= set.Count ? Ui.StrainColor(st.Tag) : Ui.Off));
                 }
                 List<string> deltas = TopChanges(ch, 8);
                 if (deltas.Count > 0) lines.Add(new("STATS", fs, t2, Caps: true));
@@ -2253,7 +2317,12 @@ public sealed partial class BreakScreen
         lines.Add(new("STRAINS", fs, t2, Caps: true));
         List<StrainRow> strains = StrainRows(w, p);
         if (strains.Count == 0) lines.Add(new("None yet", fs, Ui.Off));
-        foreach (StrainRow st in strains) lines.Add(new(st.Words, fs, st.Sets > 0 ? tx : t2, Tag: st.Strain.Tag));
+        foreach (StrainRow st in strains) // G5: every set, active or how many more
+        {
+            lines.Add(new($"{st.Strain.Display} {st.Count}", fs, tx, Bold: true, Tag: st.Strain.Tag));
+            foreach (SetBonusDef set in st.Strain.Sets.OrderBy(x => x.Count))
+                lines.Add(new($"{set.Count}-set, {SetState(set.Count, st.Count, st.Count)}: {set.Description}", fs, st.Count >= set.Count ? tx : t2, Icon: Icon.Star, IconColor: st.Count >= set.Count ? Ui.StrainColor(st.Strain.Tag) : Ui.Off));
+        }
         IReadOnlyList<string> items = w.Items(p);
         if (items.Count > 0)
         {

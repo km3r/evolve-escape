@@ -821,6 +821,7 @@ public static partial class ContentLoader
         if (c.WallInset is < 0f or >= 0.5f) report.Error(file, "wallInset", "must be in [0, 0.5)");
         if (!(c.ReferenceAspect > 0f)) report.Error(file, "referenceAspect", "must be > 0");
         if (c.EaseSeconds < 0f) report.Error(file, "easeSeconds", "must be >= 0");
+        if (c.MaxPanSpeed < 0f || c.MaxZoomSpeed < 0f) report.Error(file, "maxPanSpeed", "maxPanSpeed and maxZoomSpeed must be >= 0 (0 = no cap)");
     }
 
     private static void ValidateArena(ArenaDef a, string file, CameraRulesDef cameraDef, ValidationReport report)

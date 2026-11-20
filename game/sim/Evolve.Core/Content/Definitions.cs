@@ -661,6 +661,11 @@ public sealed record CameraRulesDef
     public float ReferenceAspect { get; init; } = 1.6f;
     /// <summary>Client-side easing of the framing, in seconds.</summary>
     public float EaseSeconds { get; init; } = 0.3f;
+    /// <summary>Client-side cap on the framing's pan speed (units/s), so a jump in the target (an objective entering or leaving
+    /// the frame, e.g. the next Escape panel) glides instead of snapping. Above normal player speed. 0 = no cap.</summary>
+    public float MaxPanSpeed { get; init; }
+    /// <summary>The same cap on zoom (orthographic size units/s). 0 = no cap.</summary>
+    public float MaxZoomSpeed { get; init; }
     /// <summary>The standard character used by the minimum-height rule.</summary>
     public float PlayerHeight { get; init; } = 1.7f;
     public float PlayerWidth { get; init; } = 1f;

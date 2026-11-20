@@ -1,7 +1,7 @@
 {
   "id": "wave/freight-escape",
   "display": "Escape: Freight Dock",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 A (Extra XP): 4 gas steps at 12 s, pad opens after step 3; chasers only. No quick-clear bonus and no soft-limit ramp (the gas is the ramp). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 5.28 -> 4.4 (B0 120 -> 100). 2026-11-17 bulkhead breakout (wave-types-pass.md §2.1, Q-125 B, user): 3 bulkheads on the step lines, one release panel each (two at 3P+, alternating north/south); the lift opens when the last bulkhead opens; panel HP 180/220/260 at 1P (assumption, difficulty-designer tunes); time bonus target 32 s, soft limit 48 s (the last step reaches the pad ring).",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 A (Extra XP): 4 gas steps at 12 s, pad opens after step 3; chasers only. No quick-clear bonus and no soft-limit ramp (the gas is the ramp). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 5.28 -> 4.4 (B0 120 -> 100). 2026-11-17 bulkhead breakout (wave-types-pass.md §2.1, Q-125 B, user): 3 bulkheads on the step lines, one release panel each (two at 3P+, alternating north/south); the lift opens when the last bulkhead opens; panel HP 180/220/260 at 1P (assumption, difficulty-designer tunes); time bonus target 32 s, soft limit 48 s (the last step reaches the pad ring). 2026-11-20 (playtest 2026-11-17 G7, \"still a little too easy\"): small step, rate 4.4 -> 4.84 (+10%), panel HP 180/220/260 -> 210/250/300 (~+15%).",
   "type": "wave-type/escape",
   "params": {
     "pad": [
@@ -20,9 +20,9 @@
       3.5
     ],
     "bulkheads": [
-      { "x": -11, "hp": 180, "panels": [[-12.2, 8], [-12.2, -8]] },
-      { "x": -3, "hp": 220, "panels": [[-4.2, -8], [-4.2, 8]] },
-      { "x": 5, "hp": 260, "panels": [[3.8, 8], [3.8, -8]] }
+      { "x": -11, "hp": 210, "panels": [[-12.2, 8], [-12.2, -8]] },
+      { "x": -3, "hp": 250, "panels": [[-4.2, -8], [-4.2, 8]] },
+      { "x": 5, "hp": 300, "panels": [[3.8, 8], [3.8, -8]] }
     ],
     "panels": [1, 1, 2, 2],
     "panelEnemy": "enemy/terminal",
@@ -72,7 +72,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 4.4,
+      "rate": 4.84,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [
