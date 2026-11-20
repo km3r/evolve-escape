@@ -1179,9 +1179,18 @@ public sealed partial class WorldView
         if (CameraFollowEnemy && world.Enemies.Length > 0) target = target with { CenterX = world.Enemies[0].X, CenterY = world.Enemies[0].Y }; // art review (--camera-enemy)
         float ease = _content.Camera.EaseSeconds;
         float k = !_camReady || ease <= 0f ? 1f : 1f - MathF.Exp(-delta * 3f / ease); // ~95% of the way in EaseSeconds
-        _camX += (target.CenterX - _camX) * k;
-        _camY += (target.CenterY - _camY) * k;
-        _camSize += (target.Size - _camSize) * k;
+        float mx = (target.CenterX - _camX) * k, my = (target.CenterY - _camY) * k, ms = (target.Size - _camSize) * k;
+        if (_camReady)
+        {
+            // Speed caps (camera.json): a target that jumps (the next Escape panel, a Hunt target appearing) pans instead of snapping.
+            float pan = _content.Camera.MaxPanSpeed * delta, step = MathF.Sqrt(mx * mx + my * my);
+            if (pan > 0f && step > pan) { mx *= pan / step; my *= pan / step; }
+            float zoom = _content.Camera.MaxZoomSpeed * delta;
+            if (zoom > 0f) ms = Math.Clamp(ms, -zoom, zoom);
+        }
+        _camX += mx;
+        _camY += my;
+        _camSize += ms;
         if (CameraSizeOverride is float pinned) _camSize = pinned; // --camera-size (art screenshots); the sim's camera wall is unchanged
         _camReady = true;
 
