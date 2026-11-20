@@ -300,3 +300,8 @@ Report and before/after frames: `docs/reviews/2026-11-16-lockdown-ai-pass.md`.
 
 ### 2026-11-06 level-boss-designer: revised for Q-094, Q-095, Q-097
 - Changed: door regions renamed **sectors**; new Limits section (soft 180 s add ramp only, **hard 240 s → the AI withdraws, wave failed, biome ends without its boss reward, run continues**; slice ends "survived, boss not defeated"); anti-stall decided (`stallDrops`, reset rules); `needed = max(1, …)` (G02); turret pods follow A (Q-097); revive-across-doors moved to M5; terminals take no DoT (C9); summons vs doors deferred to combat-designer (C8); G07 push-out and G08 sync-timing proposals adopted; live-floor kills drop nothing (C6). Open questions replaced by a Decisions section.
+
+- **2026-11-20 (Lockdown boss session, playtest 2026-11-17 G1/G2)**, for the owner to fold into the body:
+  - G1: every attack now has a visible source (client only): a sweep emitter turret on the crown, a purge vent ring at the base, pods lobbed from a hatch on the core, and live-floor conduits from the core to the bands.
+  - G2: damage and sweep cadence went up a small step: sweep 18, purge 25, live floor 7, pod 10; sweepEvery 5.5/5.5/7/5.5. HP is unchanged.
+  - Suggested body changes: the "Sweep laser / Purge ring / Turret deploy / Live floor" telegraph rows could name the source and its wind-up. Details are in `docs/reviews/2026-11-16-lockdown-ai-pass.md` (2026-11-20 section).

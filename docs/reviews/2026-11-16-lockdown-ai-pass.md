@@ -40,3 +40,26 @@ Presentation only; the sim is unchanged. Handed to the M6 art session to restyle
 - **Doors** (`WorldView.Doors.cs`, `force_field.gdshader`): a 1.2 u red force field in the world replaces the flat HUD tint. It has a hot top edge, a white base, ribs and climbing scan bands, and it slams up in 6 f with a flash. Red light spills on the floor both sides, so the vertical line reads end-on. A dark floor rail with lights stays for the wave once a line has been used. Rise warning: amber chevrons plus an amber ghost of the wall. Drop warning: the field blinks at 2.5 Hz, then sinks in 8 f. Shots: `2026-11-17-lockdown-doors-warning.png`, `-closed.png`.
 - **Live floor** (`ground_effect.gdshader` style 1): stripes at 0.30–0.55 (vfx-language §1) and white arcs crackling along the bands (8 Hz; they drift with flash reduction). A strike as it goes live, capped at 0.7 alpha so bodies stay visible. The hot edge burns down like a fuse with the time left. Shot: `2026-11-17-lockdown-live-floor.png`.
 - Not verified: the new flash kinds (`door-*`, `live-floor-*`) aren't covered by the selftest's flash log, because its scenes have no Lockdown.
+
+## Follow-up 2026-11-20: attack sources and a small step harder (playtest 2026-11-17 G1, G2)
+Source: `docs/playtests/2026-11-17-playtest-debrief.md`. The user said: "main boss attack does not look like it coming from anything. a little too easy now". Frames: `2026-11-20-lockdown-attack-sources.jpg`. Top row: sweep wind-up, sweep beam, pod in the hatch. Bottom row: pod lobbed, purge vent charging, live-floor feed. Last row: the pod's flight.
+
+**G1: every attack comes out of something** (client only, `WorldView.CoreSources.cs` + `conduit.gdshader`; reads the core's telegraphs, so it never disagrees with the hit. The shared telegraph decals are untouched.)
+| Attack | Source | Wind-up on the source |
+|---|---|---|
+| Sweep laser | an emitter turret on the core's crown that tracks the nearest player | swings to the beam's start edge while its lens charges red → white; then turns with the beam, with a hot bar dropping from its muzzle to the floor beam |
+| Purge ring | a vent ring round the core's base (dim red at rest) | heats to white and pulls in over the 36 f; the ring leaves from it |
+| Turret deploy | a hatch on the core | the pod rises out of it (first 30%), then is lobbed in an arc onto its impact ring, landing on the impact tick |
+| Live floor | a floor conduit from the core to each band | the power front runs out along it and reaches the band as it goes live; it stays lit while the band is live |
+| Doors | the floor rails (2026-11-17) | unchanged |
+
+**G2: a small step harder, through threat rather than HP.** More HP would push slow teams into the 240 s limit (`human-normal` already withdraws 17–20%). Data: sweepDamage 16 → 18, purgeDamage 22 → 25, liveFloorDamage 6 → 7, podDamage 8 → 10, sweepEvery 6/6/8/6 → 5.5/5.5/7/5.5 s. All are within the spec's damage tiers. Boss scenario, Normal, 30 seeds:
+
+| | before | after |
+|---|---|---|
+| `skilled` real: died / HP lost (median) | 53% / 144% | 63% / 156% |
+| `skilled` god kill time (median / p90) | 91.7 / 114.1 s | 89.8 / 132.4 s |
+| `human-normal` god kill time; withdraws | 142.8 s; 20% | 161.9 s; 17% |
+| 2P `skilled` god kill time | 119.2 s | 117.1 s |
+
+Fight length is about the same (the spread is seed noise); damage taken is up about 8%. Bots don't dodge, so the death rates overstate it; the user's next playtest is the check.

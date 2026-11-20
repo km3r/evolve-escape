@@ -331,6 +331,7 @@ public sealed partial class WorldView
         RenderProjectiles(world, alpha);
         RenderZones(world);
         RenderDoors(world); // Lockdown AI force fields
+        RenderCoreSources(world); // Lockdown AI: where each attack comes from (G1)
         RenderTelegraphs(world);
         RenderAttackVolumes(world); // M6 B5 r4
         RenderEnemyBullets(world, alpha);
