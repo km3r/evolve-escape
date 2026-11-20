@@ -114,7 +114,7 @@ public static class HelpBook
                 (string.Join(" + ", r.Elements.Select(t => c.ElementForTag(t)?.Display ?? t)) + ": " +
                  (d.ReactionText.TryGetValue(r.Id, out string? t) ? t : "")).TrimEnd(' ', ':'))),
             ["strains"] = (c, _) => c.StrainList.Select(s => new HelpBlockView("implant", null, [], s.Display,
-                string.Join(" · ", s.Sets.OrderBy(x => x.Count).Select(x => $"{x.Count}: {x.Description}")))),
+                string.Join(" · ", s.Sets.OrderBy(x => x.Count).Select(x => $"{x.Count}-set: {x.Description}")))),
             ["branchRewards"] = (c, _) => c.BranchRewardList.Select(b => new HelpBlockView(null, b.Def.Icon, [], b.Def.Display, b.Def.CardText ?? "")),
         };
 

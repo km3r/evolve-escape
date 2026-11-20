@@ -1,6 +1,6 @@
 # Boss: Lockdown AI
 
-Status: Approved (user, 2026-11-07); **revision Proposed 2026-11-13** (playtest F07, F21, F22; C1 / C11 / C12): door variety, longer windows, Meltdown, core-state readability; **boss pass 2026-11-16 (M4 F2): fixes + retune, Proposed** · Owner: level-boss-designer · Last updated: 2026-11-16
+Status: Approved (user, 2026-11-07); **revision Proposed 2026-11-13** (playtest F07, F21, F22; C1 / C11 / C12): door variety, longer windows, Meltdown, core-state readability; **boss pass 2026-11-16 (M4 F2): fixes + retune, Proposed**; **2026-11-20 (playtest 2026-11-17 G1 / G2): attack sources, door and live-floor looks, damage step, Proposed** · Owner: level-boss-designer · Last updated: 2026-11-20
 
 Biome 1 boss (slot after W5). Built from `levels-and-bosses.md` "Lockdown AI (redesign for one frame)". Units: 1 u = 1 m, frames at 60 fps. Numbers are ranges; data holds the values (ADR-0003). Damage tiers as in `warden-unit.md` (**light** 6–10, **medium** 12–18, **heavy** 20–30); combat-designer tunes the values. **Sector** = a door region of this arena (glossary); not a Hold zone, and not the `zone` damage kind.
 
@@ -34,22 +34,22 @@ The facility's security AI seals the block around you. Force-field doors carve *
 | **What passes** | **All damage**, both ways: player and enemy bullets, beams, lobs, areas, strikes, melee that reaches across. Doors are never `cover`; auto weapons target through them (line of sight ignores doors) |
 | Pickups | ignore doors (magnet pull and wave-end pull-in go straight through) |
 | Flow field | a closed segment is an impassable dynamic obstacle; rebuilt during its warning (every change has ≥ 60 f warning) so the field is current when the door goes live |
-| **Rise** (closing) | warning decal: hazard stripes along the segment + edge glow, **60 f** (90 f for the phase-2 Door seal and phase-transition lines). When it goes solid, every body overlapping it is **pushed to the nearest free spot on the nearest side**, never inside the door. Players pushed take a **light hit** (i-frames ignore it; the push still happens) |
+| **Rise** (closing) | warning: amber chevrons along the segment + an amber **ghost of the wall**, **60 f** (90 f for the phase-2 Door seal and phase-transition lines). When it goes solid, every body overlapping it is **pushed to the nearest free spot on the nearest side**, never inside the door. Players pushed take a **light hit** (i-frames ignore it; the push still happens) |
 | Push-out ties and edge cases (qa G07) | a body exactly on the line: a player goes to their nearest active teammate's side; solo, to the side with a lit terminal, else north / west; an enemy goes to its target's side. Down bodies and Sentries push like any body. Deployables on the segment (mines, Frost Treads patches) despawn with no burst; friendly `zone` patches stay |
-| **Drop** (opening) | 60 f warning (segment flickers, descending hum); harmless |
+| **Drop** (opening) | 60 f warning (the field blinks at ~2.5 Hz, descending hum), then sinks into its rail; harmless |
 | Revive markers | snap ≥ 1.6 u from any door line, so a marker's 1.5 u radius never straddles a closed door |
 | Unreachable enemies | the shared recycle rule: no path to any player for 3 s → walk to their sector's vent and respawn from a vent in an occupied sector, budget kept (`levels-and-bosses.md`) |
-| Look (with art-director) | translucent force field, enemy hue, hard hazard-stripe base; must read as **a wall you can shoot through**, never as a floor hazard |
+| Look (with art-director) | a translucent red force field (~1.2 u tall) that **rises out of a floor rail**: hot top edge, white base, red light spilled on the floor both sides (so the line reads end-on); slams up with a flash. The rail stays visible for the wave once its line has been used. Must read as **a wall you can shoot through**, never as a floor hazard. Greybox 2026-11-17; art-director restyles (M6) |
 
 ### Door variety (Proposed 2026-11-13, F21: "door raising clear, could be more variable")
-What varies: **which** doors, **how many**, **when**, and **in what order**. What never varies: the drop language (flicker + descending hum, 60 f) and the rise language (stripes + edge glow, 60 f / 90 f, push-out). Players liked that the doors read clearly; only the pattern changes.
+What varies: **which** doors, **how many**, **when**, and **in what order**. What never varies: the drop language (blink + descending hum, 60 f) and the rise language (amber chevrons + ghost wall, 60 f / 90 f, push-out). Players liked that the doors read clearly; only the pattern changes.
 
 **Phase 2: the line alternates.**
 | Rule | Value |
 |---|---|
 | First line | horizontal (north / south), as before: it's the teach |
 | Each reseal | the **other** orientation (`order: alternate`): horizontal ↔ vertical (west / east, segments 4–7). Data option `random` (seeded, never the same orientation 3 times running) |
-| Sectors and sync | follow the line on screen. The switch happens on the tick the new line's 90 f Door seal warning starts; a cycle's terminals light on that same tick, so the stripes show where to stand |
+| Sectors and sync | follow the line on screen. The switch happens on the tick the new line's 90 f Door seal warning starts; a cycle's terminals light on that same tick, so the warning shows where to stand |
 | Regroup | after each window: the line drops (60 f), stays down **3 s** (was 6), then the other line's seal warning |
 | Revive markers, push-out, tie rules | as Door rules; the vertical line's tie side is west (solo with no lit terminal) |
 
@@ -111,12 +111,12 @@ For art-director (C11), with ui-ux (boss bar) and audio. The greybox shows only 
 - Out players never count; a downed body near a terminal does nothing.
 
 ## Phases
-Breather between phases: **120 f**, shell closed, no new adds, alive adds act. Cue: alarm sting, lighting change (white → amber → red), AI voice line. The door line for the next phase rises **inside the breather** with a 90 f striped warning, so players pick their side (into Meltdown, every segment drops instead).
+Breather between phases: **120 f**, shell closed, no new adds, alive adds act. Cue: alarm sting, lighting change (white → amber → red), AI voice line. The door line for the next phase rises **inside the breather** with a 90 f rise warning, so players pick their side (into Meltdown, every segment drops instead).
 
 | Phase | HP | Doors | Teaches | Tests | Twist | Transition cue |
 |---|---|---|---|---|---|---|
 | **Intro** (~8 s) | — | open | — | — | — | "Subjects detected. Initiating lockdown." Core rises; HP bar fills |
-| **1 Teach** | 100–70% | open | one terminal lit at a time, clockwise from the one farthest from the team; arm it → core opens 5 s | Sweep laser, Turret deploy | — | "Containment breach. Sealing sector." |
+| **1 Teach** | 100–70% | open | one terminal lit at a time, clockwise from the one farthest from the team; arm it → core opens 7 s | Sweep laser, Turret deploy | — | "Containment breach. Sealing sector." |
 | **2 Test** | 70–35% | one line (2 sectors), **horizontal then vertical, alternating** | split across the line (or reach across it) | sync min(A, 2); the line drops after each window and the **other** line seals: **read the split, pick your side** | Door seal | "Sector sealed. Quadrant protocol." |
 | **3 Twist** | 35–10% | full cross (4 sectors); **door patterns** (single, pair, ring, hub) | sync min(A, 4); rotate through dropped segments | Live floor in your quadrant; Purge ring after each window | the arena rearranges every 8–12 s | core cracks, lights die, "Purge." |
 | **Meltdown** (Proposed) | 10–0% | every segment drops | — | the core is open for good: damage race through Sweeps and Purge rings | the shell fails | shutters blow off, red strobe, "Core integrity critical." |
@@ -127,7 +127,7 @@ Breather between phases: **120 f**, shell closed, no new adds, alive adds act. C
 | 1 | LIGHT one → armed → OPEN **7 s** → CLOSE → relight after **2 s** (was 3) |
 | 2 | line up → LIGHT all → sync → OPEN **8 s** → CLOSE → the line drops (60 f), down **3 s** → the **other** line's Door seal (90 f); **terminals light as the warning starts** → sync … (was: down 6 s, light after the seal rose +1 s; ~9.5 s → ~4 s of dead time) |
 | 3 | LIGHT all → sync → OPEN **8 s** → CLOSE → **Purge ring** → relight after **2 s**. Independently: a **door pattern** every 8–12 s (A = 1: 5–7 s), one at a time |
-| Meltdown | 120 f breather → every segment drops (60 f) → shell open until the core dies; Sweep every 6 s, Purge ring every 5 s; no Live floor, no new deploys; adds keep coming |
+| Meltdown | 120 f breather → every segment drops (60 f) → shell open until the core dies; Sweep every ~5.5 s, Purge ring every 5 s; no Live floor, no new deploys; adds keep coming |
 
 Failed-sync relight: **1.5 s** (was 2).
 
@@ -148,26 +148,30 @@ Target length: **100–150 s** of fight (target ~117 s + ~8 s intro ≈ the 125 
 ## Attacks
 All wind-ups ≥ 24 f at every difficulty (lint). Decals are top layer, enemy hue, hazard-stripe edges; they draw over the live floor and through doors.
 
-| Attack | Phase | Wind-up @60 | Danger shape | Counterplay | Audio cue |
-|---|---|---|---|---|---|
-| **Sweep laser** | 1–3 | **40 f** | sector-shaped decal from the core to the walls (r 24), 120°, centred on the target's bearing; start edge + arrow. Beam 0.6 u, rotates over 60 f, passes doors | dash **across** the beam (the Warden's lesson), or stand outside the 120° arc | core hum rising, a "scan" chirp when it rotates |
-| **Turret deploy** | 1–3 | **45 f** | ring markers r 1.2 in occupied sectors (≥ 4 u from players, ≥ 3 u from the core, not on door or terminal cells); pod impact inside | leave the ring; kill the Sentry while it rises (60 f), or avoid its fan arc | ceiling hatch clank, falling whistle |
-| **Door seal** | 2 | **90 f** | the whole line that is about to rise (horizontal or vertical, alternating) striped and glowing | **read the split, pick your side**; anyone on the line is pushed to the nearest side and takes a light hit | klaxon "whoop" ×3, servo grind |
-| **Door pattern drop / rise** | 3 | **60 f** each | every segment of the pattern flickers (drop) / stripes (rise) at once | plan the rotation; don't stand in a gap when it rises | descending hum / rising hum (one cue per pattern, not per segment) |
-| **Meltdown purge** | Meltdown | **36 f** | as Purge ring, every 5 s | as Purge ring | as Purge ring, alarm loop under it |
-| **Live floor** | 3 | **60 f** | one quadrant (the one with the most active players; ties random) striped: live stripes 2.5 u, safe lanes ≥ 2 u, ≥ 2 safe lanes, the terminal always on a safe lane. Live for 180 f | **stand in a lane**, or leave through a dropped segment. Hurts enemies too (lure adds onto it; those kills credit nobody and drop nothing, digest C6) | electrical buzz building, a breaker "clunk" when it goes live |
-| **Purge ring** | 3 | **36 f** | core flare + ring outline at the core; the ring (1 u thick) expands from r 2 to the walls at 12 u/s (~110 f), passes doors | **dash through it** (the Warden's lesson) | inhale "whoom", bass pulse on release |
+**Every attack comes out of something (playtest G1, 2026-11-20).** Each attack has a visible **source** on the core or the floor, and the wind-up plays on it as well as on the decal. The source reads the core's telegraph, so it never disagrees with the hit. The shared decals stay as they are. Sources are greybox (client); art-director restyles them (M6).
 
-**Attack data fields:**
+| Attack | Phase | Wind-up @60 | Source (wind-up on it) | Danger shape | Counterplay | Audio cue |
+|---|---|---|---|---|---|---|
+| **Sweep laser** | 1–3 | **40 f** | **emitter turret on the core's crown**, tracking the nearest player at rest. Wind-up: swings to the beam's start edge while its lens charges red → white. Active: turns with the beam, a hot bar dropping from its muzzle to the floor beam | sector-shaped decal from the core to the walls (r 24), 120°, centred on the target's bearing; start edge + arrow. Beam 0.6 u, rotates over 60 f, passes doors | dash **across** the beam (the Warden's lesson), or stand outside the 120° arc | core hum rising, a "scan" chirp when it rotates |
+| **Turret deploy** | 1–3 | **45 f** | **hatch on the core**: the pod rises out of it (first ~30% of the wind-up), then is lobbed in an arc onto its impact ring, landing on the impact tick | ring markers r 1.2 in occupied sectors (≥ 4 u from players, ≥ 3 u from the core, not on door or terminal cells); pod impact inside | leave the ring (follow the lob); kill the Sentry while it rises (60 f), or avoid its fan arc | hatch clank, falling whistle |
+| **Door seal** | 2 | **90 f** | the **floor rails** the line rises from | the whole line about to rise (horizontal or vertical, alternating): amber chevrons + an amber ghost of the wall | **read the split, pick your side**; anyone on the line is pushed to the nearest side and takes a light hit | klaxon "whoop" ×3, servo grind |
+| **Door pattern drop / rise** | 3 | **60 f** each | the floor rails | every segment of the pattern blinks (drop) / shows chevrons + ghost wall (rise) at once | plan the rotation; don't stand in a gap when it rises | descending hum / rising hum (one cue per pattern, not per segment) |
+| **Meltdown purge** | Meltdown | **36 f** | as Purge ring | as Purge ring, every 5 s | as Purge ring | as Purge ring, alarm loop under it |
+| **Live floor** | 3 | **60 f** | **a floor conduit from the core to each band**: the power front runs out along it and reaches the band as it goes live; it stays lit while the band is live | one quadrant (the one with the most active players; ties random; see the build deviation in Failure modes) striped: live stripes 2.5 u, safe lanes ≥ 2 u, ≥ 2 safe lanes, the terminal always on a safe lane. Live for 180 f; white arcs crackle along the bands and the hot edge burns down like a fuse with the time left | **stand in a lane**, or leave through a dropped segment. Hurts enemies too (lure adds onto it; those kills credit nobody and drop nothing, digest C6) | electrical buzz building, a breaker "clunk" when it goes live |
+| **Purge ring** | 3 | **36 f** | **vent ring round the core's base** (dim red at rest): heats to white and pulls in over the 36 f; the ring leaves from it | ring outline charging at r 2; the ring (1 u thick) expands to the walls at 12 u/s (~110 f), clear behind it, passes doors | **dash through it** (the Warden's lesson) | inhale "whoom", bass pulse on release |
+
+**Attack data fields** (data holds the values; the 2026-11-20 values in brackets, all inside the tiers):
 | Attack | `form` | `damageKind` | `targeted` | `heavy` | Damage tier |
 |---|---|---|---|---|---|
-| Sweep laser | beam | hit (one per player per sweep) | yes | yes (≥ 30 f recovery) | medium |
-| Pod impact | area (r 1.2 u) | hit | no | no | light (8) |
-| Door seal / segment rise push | strike | hit | no | no | light |
-| Live floor | area | **zone** (entry, then every 30 f) | no | no | light per tick, untyped |
-| Purge ring | area | hit (one per player) | no | no | medium–heavy |
+| Sweep laser | beam | hit (one per player per sweep) | yes | yes (≥ 30 f recovery) | medium (18) |
+| Pod impact | area (r 1.2 u) | hit | no | no | light (10) |
+| Door seal / segment rise push | strike | hit | no | no | light (8) |
+| Live floor | area | **zone** (entry, then every 30 f) | no | no | light per tick (7), untyped |
+| Purge ring | area | hit (one per player) | no | no | medium–heavy (25) |
 
-**Scheduler rules:** one AI attack wind-up starts per 30 f at most; **Live floor and Purge ring never share active frames**; Sweep never fires during a Purge ring; ≥ 30 f from the end of one attack's active frames to the next wind-up. Sweep roughly every 6 s (P3: 8 s; Meltdown: 6 s); deploy every ~16 s (P3: ~20 s; Meltdown: none); live floor every ~10 s in P3 only; Purge ring after each window (P3) or every 5 s (Meltdown).
+G2 (2026-11-20, "a little too easy now"): the step up is **threat, not HP**. More HP pushes slow teams into the 240 s limit; damage and sweep cadence don't.
+
+**Scheduler rules:** one AI attack wind-up starts per 30 f at most; **Live floor and Purge ring never share active frames**; Sweep never fires during a Purge ring; ≥ 30 f from the end of one attack's active frames to the next wind-up. Sweep roughly every 5.5 s (P3: 7 s; Meltdown: 5.5 s); deploy every ~16 s (P3: ~20 s; Meltdown: none); live floor every ~10 s in P3 only; Purge ring after each window (P3) or every 5 s (Meltdown).
 
 ## Adds
 From each quadrant's vent, **only vents in occupied sectors** (weighted by active players per sector), 30 f spawn marker, ≥ 8 u from players; if no vent qualifies the spawn waits. Budget, caps and timing: **TBD (difficulty)** (`docs/design/content/waves/m3-wave-types.md`).
@@ -202,8 +206,8 @@ Numbers use the run's player count N; mechanics use active players A.
 
 | | 1 | 2 | 3 | 4 | Basis |
 |---|---|---|---|---|---|
-| Core HP × | 1.0 | 1.7 | 2.3 | 2.9 | N (`difficulty.md`) |
-| Base core HP (1P, Normal) | 4,500–7,000 (~5,800) | | | | ~8 windows × ~5.3 s × ~140 single-target DPS per player at W5 (balance confirms). **Retune after the 2026-11-13 structure change, against a human-strength baseline** (difficulty, C1) |
+| Core HP × | 1.0 | 1.8 | 2.6 | 3.3 | N (`difficulty.md`; data `hpByPlayers`, 2026-11-13 retune) |
+| Base core HP (1P, Normal) | 4,500–7,000 (data: 4,500, the range floor, since 2026-11-16; unchanged 2026-11-20) | | | | ~8 windows × ~5.3 s × ~140 single-target DPS per player at W5 (balance confirms). Retuned against a human-strength baseline (difficulty, C1) |
 | Pods per deploy | 1 | 2 | 2 | 3 | **A** at deploy time (was N), capped by Sentry `maxAlive` (2 / 3 / 3 / 4, by N) |
 | Add budget | TBD (difficulty) | | | | N |
 | `overrideDamage` | 60–100 | same | same | same | flat |
@@ -230,7 +234,7 @@ Numbers use the run's player count N; mechanics use active players A.
 - **Everyone stacks in one sector;** only aimed builds can sync. Accepted as the build check; anti-stall guards it.
 - **Accidental early arm:** stray auto fire arms a terminal and starts a window before the team is ready. Auto range keeps this mostly in-sector; accepted (a fail widens the next window).
 - **Add pile-ups at doors:** handled by the unreachable recycle rule; test at 4P.
-- **Vertical line surprise** (P2): the first vertical reseal pushes players who stood on x = 0. The 90 f stripes show it; if the playtest shows it feels unfair, the first vertical seal gets 120 f.
+- **Vertical line surprise** (P2): the first vertical reseal pushes players who stood on x = 0. The 90 f chevrons and ghost wall show it; if the playtest shows it feels unfair, the first vertical seal gets 120 f.
 - **`ring` / `hub` make the sync trivial** for a stacked team: intended relief (5 s, weight 1 of 7); if bots show syncs cluster only in those windows, cut their weight.
 - **Meltdown too swingy:** at 4P a strong team may burn 10% in 2 s and never see it; fine. A weak team sits in Purge rings for 20+ s; if deaths spike there, stretch the purge to 7 s.
 - **Longer windows make strong teams skip phases** (overflow is lost at thresholds, so not by much); bot check: no phase ends in a single window at the human-strength baseline.
@@ -300,3 +304,10 @@ Report and before/after frames: `docs/reviews/2026-11-16-lockdown-ai-pass.md`.
 
 ### 2026-11-06 level-boss-designer: revised for Q-094, Q-095, Q-097
 - Changed: door regions renamed **sectors**; new Limits section (soft 180 s add ramp only, **hard 240 s → the AI withdraws, wave failed, biome ends without its boss reward, run continues**; slice ends "survived, boss not defeated"); anti-stall decided (`stallDrops`, reset rules); `needed = max(1, …)` (G02); turret pods follow A (Q-097); revive-across-doors moved to M5; terminals take no DoT (C9); summons vs doors deferred to combat-designer (C8); G07 push-out and G08 sync-timing proposals adopted; live-floor kills drop nothing (C6). Open questions replaced by a Decisions section.
+
+### 2026-11-20 Lockdown boss session (playtest 2026-11-17 G1 / G2): **folded into the body 2026-11-20** (level-boss-designer)
+Folded: a Source column in the Attacks table (G1); door rise / drop looks and the floor rail (review follow-up 2026-11-17) in Door rules and Door variety; live-floor arcs and fuse edge; damage values in the data-fields table and the threat-not-HP note (G2); sweep cadence 5.5 / 5.5 / 7 / 5.5 s in the scheduler and Meltdown cycle; the HP rows matched to data (4,500; `hpByPlayers` 1.8 / 2.6 / 3.3). Also fixed: phase 1 window "5 s" → 7 s in the Phases table. The 2026-11-16 note's body updates were already in.
+- Original note:
+  - G1: every attack now has a visible source (client only): a sweep emitter turret on the crown, a purge vent ring at the base, pods lobbed from a hatch on the core, and live-floor conduits from the core to the bands.
+  - G2: damage and sweep cadence went up a small step: sweep 18, purge 25, live floor 7, pod 10; sweepEvery 5.5/5.5/7/5.5. HP is unchanged.
+  - Suggested body changes: the "Sweep laser / Purge ring / Turret deploy / Live floor" telegraph rows could name the source and its wind-up. Details are in `docs/reviews/2026-11-16-lockdown-ai-pass.md` (2026-11-20 section).
