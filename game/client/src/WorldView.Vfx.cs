@@ -122,15 +122,17 @@ public sealed partial class WorldView
         float[] trail = _trailBuf;
         // Size each core set to its own share (a full-size buffer per set would upload 6× the data every frame).
         if (_shotKind.Length < n) _shotKind = new int[NextPow2(n)];
+        if (_shotSet.Length < n) _shotSet = new CoreSet[NextPow2(n)];
         int halos = 0;
-        foreach (CoreSet set in _cores) set.Count = 0;
+        foreach (CoreSet set in _allSets) set.Count = 0;
         for (int i = 0; i < n; i++)
         {
             int kind = _shotKind[i] = Kind(shots[i].Owner, shots[i].Weapon);
-            _cores[kind].Count++;
+            CoreSet shotSet = _shotSet[i] = ShotSet(kind, shots[i].Weapon); // the weapon's own shape (G6), else the element core
+            shotSet.Count++;
             if (_weaponHalo[shots[i].Weapon].A > 0f) halos++;
         }
-        foreach (CoreSet set in _cores) { Ensure(set, set.Count); set.Count = 0; }
+        foreach (CoreSet set in _allSets) { Ensure(set, set.Count); set.Count = 0; }
         Ensure(_halo!, halos);
         _halo!.Count = 0;
         if (_flashSetting != A11y.FlashReduction)
@@ -147,7 +149,8 @@ public sealed partial class WorldView
             Vector3 off = ShotOffset(w, i, n, a, MathF.Sqrt(p.VX * p.VX + p.VY * p.VY), out float trailShare);
             cx += off.X;
             cy -= off.Z;
-            float h = ProjectileHeight + off.Y, tl = TrailLength * trailShare;
+            WeaponLookDef look = _look[p.Weapon];
+            float h = ProjectileHeight + off.Y, tl = TrailLength * trailShare * look.TrailLength, tw = look.TrailWidth;
             Color c = Core(p.Owner, p.Weapon);
             // C10: an aimed weapon's fallback shot draws at ×0.7 size and ×0.6 opacity, a hand-aimed one full.
             bool fallbackShot = _weaponAimed[p.Weapon] && !p.Aimed;
@@ -156,21 +159,21 @@ public sealed partial class WorldView
             float dx = speed > 1e-5f ? p.VX / speed : 1f, dz = speed > 1e-5f ? -p.VY / speed : 0f;
 
             // Core: the element's shape pointing along the flight (basis X = (dz, 0, -dx), Y = up, Z = (dx, 0, dz)).
-            CoreSet set = _cores[_shotKind[i]];
-            WriteShot(set.Buf, set.Count++ * ProjectileStride, k, dx, dz, cx, cy, h, c, op);
+            CoreSet set = _shotSet[i];
+            WriteShot(set.Buf, set.Count++ * ProjectileStride, k * look.ShotWidth, k * look.ShotLength, dx, dz, cx, cy, h, c, op);
             if (_weaponHalo[p.Weapon].A > 0f)
-                WriteShot(_halo.Buf, _halo.Count++ * ProjectileStride, k, dx, dz, cx, cy, h, _weaponHalo[p.Weapon], op);
+                WriteShot(_halo.Buf, _halo.Count++ * ProjectileStride, k, k, dx, dz, cx, cy, h, _weaponHalo[p.Weapon], op);
 
             // Trail: along the velocity, behind the core, in the owner's color (<= 25% of the projectile's area). It grows
             // out of the muzzle while a new shot blends onto its path.
             int o = i * ProjectileStride;
             Color oc = PlayerColors[p.Owner];
-            trail[o + 0] = dz; trail[o + 1] = 0f; trail[o + 2] = dx * tl; trail[o + 3] = cx - dx * tl * 0.5f;
+            trail[o + 0] = dz * tw; trail[o + 1] = 0f; trail[o + 2] = dx * tl; trail[o + 3] = cx - dx * tl * 0.5f;
             trail[o + 4] = 0f; trail[o + 5] = 1f; trail[o + 6] = 0f; trail[o + 7] = h;
-            trail[o + 8] = -dx; trail[o + 9] = 0f; trail[o + 10] = dz * tl; trail[o + 11] = -cy - dz * tl * 0.5f;
+            trail[o + 8] = -dx * tw; trail[o + 9] = 0f; trail[o + 10] = dz * tl; trail[o + 11] = -cy - dz * tl * 0.5f;
             trail[o + 12] = oc.R; trail[o + 13] = oc.G; trail[o + 14] = oc.B; trail[o + 15] = ProjectileOpacity * 0.85f;
         }
-        foreach (CoreSet set in _cores) Flush(set);
+        foreach (CoreSet set in _allSets) Flush(set);
         Flush(_halo);
         RenderingServer.MultimeshSetBuffer(_trailMM.GetRid(), trail);
         _trailMM.VisibleInstanceCount = n;
@@ -181,11 +184,12 @@ public sealed partial class WorldView
     private int[] _shotKind = [];
     private bool _flashSetting;
 
-    private static void WriteShot(float[] b, int o, float k, float dx, float dz, float cx, float cy, float h, Color c, float alpha)
+    /// <summary>One core instance: <paramref name="kw"/> across the flight (X, Y), <paramref name="kl"/> along it (Z).</summary>
+    private static void WriteShot(float[] b, int o, float kw, float kl, float dx, float dz, float cx, float cy, float h, Color c, float alpha)
     {
-        b[o + 0] = dz * k; b[o + 1] = 0f; b[o + 2] = dx * k; b[o + 3] = cx;
-        b[o + 4] = 0f; b[o + 5] = k; b[o + 6] = 0f; b[o + 7] = h;
-        b[o + 8] = -dx * k; b[o + 9] = 0f; b[o + 10] = dz * k; b[o + 11] = -cy;
+        b[o + 0] = dz * kw; b[o + 1] = 0f; b[o + 2] = dx * kl; b[o + 3] = cx;
+        b[o + 4] = 0f; b[o + 5] = kw; b[o + 6] = 0f; b[o + 7] = h;
+        b[o + 8] = -dx * kw; b[o + 9] = 0f; b[o + 10] = dz * kl; b[o + 11] = -cy;
         b[o + 12] = c.R; b[o + 13] = c.G; b[o + 14] = c.B; b[o + 15] = alpha;
     }
 

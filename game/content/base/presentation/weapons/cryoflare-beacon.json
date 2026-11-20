@@ -4,5 +4,11 @@
   "scale": 1.0,
   "yOffset": 0,
   "yawDegrees": -90,
+  "look": {
+    "trailLength": 1.2,
+    "muzzle": "burst",
+    "muzzleSize": 1.2,
+    "aim": "laser"
+  },
   "notes": "M6 B2 accepted 2026-11-15: Evolved, built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/evolved-kit.json): one shape from each parent + a signature part."
 }

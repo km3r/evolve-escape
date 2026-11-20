@@ -43,6 +43,7 @@ namespace Evolve.Client;
 public partial class Main : Node3D
 {
     private enum Mode { Menu, Joining, Playing, Demo, Replay, Crowd, Bench }
+    private (float X, float Y)? _demoAim;
 
     private readonly PlayerCommand[] _commands = new PlayerCommand[SimConstants.MaxPlayers];
     private ContentSet _content = null!;
@@ -205,6 +206,9 @@ public partial class Main : Node3D
         _selectKeys = Args(args, "--select-keys"); // "1:right A": scripted select presses per player
         _uiKeys = Args(args, "--ui-keys"); // "1:RB Y": scripted break presses per player (agents' screenshots)
         if (Arg(args, "--demo-players") is string dp) _demoPlayers = Math.Clamp(int.Parse(dp, CultureInfo.InvariantCulture), 1, 4);
+        // "--demo-aim 0.6,0.8": every demo player holds the right stick that way (agents' screenshots of hand-aim looks).
+        if (Arg(args, "--demo-aim") is string da && da.Split(',') is [string ax, string ay])
+            _demoAim = (float.Parse(ax, CultureInfo.InvariantCulture), float.Parse(ay, CultureInfo.InvariantCulture));
         _overlay = new DebugOverlay(this, visible: Array.IndexOf(args, "--overlay") >= 0);
         _console = new ConsoleView(this, RunConsole);
         _viewportRid = GetViewport().GetViewportRid();
@@ -1063,6 +1067,8 @@ public partial class Main : Node3D
             if (_mode == Mode.Demo && _motionDemo) MotionDemo.Fill(_session.World.Tick, _commands);
             else if (_mode == Mode.Demo && _enemyDemo) MotionDemo.FillCircle(_session.World.Tick, _commands);
             else if (_mode == Mode.Demo) SkeletonInput.Fill(_session.World.Tick, _commands);
+            if (_mode == Mode.Demo && _demoAim is (float dax, float day))
+                for (int i = 0; i < _commands.Length; i++) _commands[i] = _commands[i] with { AimX = dax, AimY = day };
             else _input.Gather(_commands);
             try
             {
@@ -1257,8 +1263,18 @@ public partial class Main : Node3D
             if (e.Model != null && shipped.MeshFor(e.Id) != null) models.Add(e.Id);
         bool modelsOk = shipped.Warnings.Count == 0;
         GD.Print($"{(modelsOk ? "PASS" : "FAIL")}  presentation: {models.Count} model(s) load ({string.Join(", ", models)}){(modelsOk ? "" : "; " + string.Join("; ", shipped.Warnings))}");
+        // G9 (playtest 2026-11-17, "just an orbiting cube"): every weapon, character and enemy has a model (or a parts scene),
+        // so none can fall back to the greybox box unnoticed; and every weapon look names known shapes and styles (G6).
+        var noModel = new System.Collections.Generic.List<string>();
+        foreach (string id in content.WeaponList.Select(d => d.Id).Concat(content.CharacterList.Select(d => d.Id)).Concat(content.EnemyList.Select(d => d.Id)))
+            if (shipped.MeshFor(id) == null && shipped.PartsFor(id) == null) noModel.Add(id);
+        bool coverOk = noModel.Count == 0;
+        GD.Print($"{(coverOk ? "PASS" : "FAIL")}  presentation: every weapon, character and enemy has a model{(coverOk ? "" : " (greybox: " + string.Join(", ", noModel) + ")")}");
+        System.Collections.Generic.List<string> lookProblems = WorldView.LookProblems(content, shipped);
+        bool looksOk = lookProblems.Count == 0;
+        GD.Print($"{(looksOk ? "PASS" : "FAIL")}  presentation: weapon looks use known shapes and styles{(looksOk ? "" : " (" + string.Join("; ", lookProblems) + ")")}");
         bool uiOk = SelfTestUi(content);
-        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && uiOk;
+        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && coverOk && looksOk && uiOk;
         GD.Print(ok ? "sync checks PASS (frame checks next)" : "sync checks FAIL (frame checks next)");
         return ok ? 0 : 1;
     }
