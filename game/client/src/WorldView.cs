@@ -323,6 +323,7 @@ public sealed partial class WorldView
         foreach (ShaderMaterial? m in _eliteOverlays.Values) m?.SetShaderParameter("steady_status", A11y.FlashReduction);
         A11y.Flash("status-glow", 0.002f, 0.6f, A11y.FlashReduction ? 0f : 2.7f);
         EnsureArena(world.Arena);
+        EnsureDirt(world);
         UpdateCover(world.Arena);
         ReadFills(world);
         RenderPlayers(world, alpha);
@@ -1204,6 +1205,7 @@ public sealed partial class WorldView
         _arenaD = layout.Depth;
         _arena = new Node3D();
         _root.AddChild(_arena);
+        _dirtKey = null; // the old dirt went with the old arena node
         PresentationEntry? kitEntry = layout.Id != null && Presentation.Entry(layout.Id)?.Kit is string kid && Presentation.Entry(kid) is { Pieces: not null } ke ? ke : null;
         if (kitEntry != null)
         {
