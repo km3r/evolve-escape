@@ -1,5 +1,6 @@
 {
   "id": "arena/freight-dock",
   "kit": "kit/containment",
-  "notes": "M6 B4: Containment biome arena; obstacles from kit/containment."
+  "notes": "M6 B4: Containment biome arena; obstacles from kit/containment.",
+  "dirtSet": "dirt/yard"
 }
