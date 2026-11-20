@@ -73,6 +73,8 @@ public interface IObjectiveWorld
     /// <summary>A player's position (any state).</summary>
     (float X, float Y) PlayerAt(int slot);
     bool IsUpPlayer(int slot);
+    /// <summary>A 2P+ revive marker for this slot that can still be used (the team has a charge; M5). Default: none.</summary>
+    bool ReviveMarkerOpen(int slot) => false;
     /// <summary>Lock a player on the pad: exited (no movement, invulnerable, still firing).</summary>
     void Exit(int slot);
     bool IsExited(int slot);

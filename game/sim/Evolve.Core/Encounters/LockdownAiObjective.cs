@@ -36,6 +36,12 @@ public sealed record LockdownAiParams
     /// <summary>Phase 2: after each window the line drops for this long (regroup), then reseals with the 90 f Door seal.</summary>
     public float LineDownSeconds { get; init; } = 6f;
     public int DropWarningTicks { get; init; } = 60;
+    /// <summary>
+    /// Revive across doors (M5, lockdown-ai.md): when a player goes out with a charge left, the segments on the shortest
+    /// path between their marker's sector and the nearest up teammate's open (after the drop warning) for at most this
+    /// long, or until the revive ends, then rise with the usual warning and push (4–8 s).
+    /// </summary>
+    public float ReviveDoorSeconds { get; init; } = 6f;
     /// <summary>Phase 3: one segment drops every this many seconds (by A: solo faster), for <see cref="SegmentDownSeconds"/>, at most 2 down.</summary>
     public float[] SegmentDropEvery { get; init; } = [6f, 10f, 10f, 10f];
     public float SegmentDownSeconds { get; init; } = 8f;
@@ -136,6 +142,130 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
 
     private static int SegmentCount(int phase) => phase >= 1 ? 8 : 0;
 
+    // Revive across doors (M5): an overlay on the segment states. Per segment: hold state (0 none, 1 opening warning,
+    // 2 held open, 3 closing warning), its timer and the downed slot it opened for; per player: their down was handled.
+    private const int RevState = 38, RevTimer = 46, RevHandled = 54, RevMarker = 58;
+
+    /// <summary>The two segments of the arm between two neighbouring quadrants (phase 3), inner first.</summary>
+    private static int[] Arm(int a, int b) => (Math.Min(a, b), Math.Max(a, b)) switch
+    {
+        (0, 1) => [2, 3], // NE / SE: the east arm
+        (1, 2) => [6, 7], // SE / SW: the south arm
+        (2, 3) => [0, 1], // SW / NW: the west arm
+        _ => [4, 5],      // NW / NE: the north arm
+    };
+
+    private static (float X, float Y) Centre(ObjectiveArea a) => ((a.MinX + a.MaxX) * 0.5f, (a.MinY + a.MaxY) * 0.5f);
+
+    /// <summary>True while a segment blocks bodies once the revive overlay is applied.</summary>
+    private static bool Closed(float[] m, int i) => m[24 + i] is 0 or 1 && m[RevState + i] is 0 or 1;
+
+    /// <summary>
+    /// The segments to open between two points: none in the same sector; the line's segment nearest their midpoint in
+    /// phase 2; one segment per crossed arm in phase 3 (the shorter way round for opposite quadrants). Arms that already
+    /// have an open segment need nothing.
+    /// </summary>
+    private static List<int> PathSegments(LockdownAiParams p, float[] m, IObjectiveWorld w, int phase, (float X, float Y) a, (float X, float Y) b)
+    {
+        int line = (int)m[34];
+        int sa = SectorAt(a.X, a.Y, phase, line), sb = SectorAt(b.X, b.Y, phase, line);
+        var path = new List<int>();
+        if (sa == sb) return path;
+        (float mx, float my) = ((a.X + b.X) * 0.5f, (a.Y + b.Y) * 0.5f);
+        int Nearest(int[] arm, out float dist)
+        {
+            int best = arm[0];
+            dist = float.MaxValue;
+            foreach (int i in arm)
+            {
+                if (!Closed(m, i)) { dist = 0f; return -1; } // already open: nothing to drop on this arm
+                (float cx, float cy) = Centre(Segment(p, i, w));
+                float d = (cx - mx) * (cx - mx) + (cy - my) * (cy - my);
+                if (d < dist) (best, dist) = (i, d);
+            }
+            return best;
+        }
+        if (phase == 1)
+        {
+            int s = Nearest(LineSegments(line), out _);
+            if (s >= 0) path.Add(s);
+            return path;
+        }
+        if (((sa - sb) & 3) is 1 or 3) // neighbouring quadrants: one arm
+        {
+            int s = Nearest(Arm(sa, sb), out _);
+            if (s >= 0) path.Add(s);
+            return path;
+        }
+        // Opposite quadrants: through either neighbour; take the way whose doors sit nearer the pair.
+        int best1 = -1, best2 = -1;
+        float bestCost = float.MaxValue;
+        foreach (int via in new[] { (sa + 1) & 3, (sa + 3) & 3 })
+        {
+            int s1 = Nearest(Arm(sa, via), out float d1), s2 = Nearest(Arm(via, sb), out float d2);
+            if (d1 + d2 < bestCost) (best1, best2, bestCost) = (s1, s2, d1 + d2);
+        }
+        if (best1 >= 0) path.Add(best1);
+        if (best2 >= 0) path.Add(best2);
+        return path;
+    }
+
+    /// <summary>
+    /// Per tick (phases 2–3): a new 2P+ down with a charge left opens the doors between the marker and the nearest up
+    /// teammate (60 f warning); each held segment rises again (60 f warning, then the push) when that revive ends or after
+    /// <see cref="LockdownAiParams.ReviveDoorSeconds"/>. A segment held down by a pattern or by a revive stays down.
+    /// </summary>
+    private static void TickReviveDoors(LockdownAiParams p, float[] m, IObjectiveWorld w, int phase)
+    {
+        for (int s = 0; s < SimConstants.MaxPlayers; s++)
+        {
+            if (!w.ReviveMarkerOpen(s)) { m[RevHandled + s] = 0; continue; }
+            if (m[RevHandled + s] != 0) continue;
+            m[RevHandled + s] = 1;
+            (float X, float Y) at = w.PlayerAt(s), mate = default;
+            float best = float.MaxValue;
+            for (int q = 0; q < SimConstants.MaxPlayers; q++)
+            {
+                if (q == s || !w.IsUpPlayer(q)) continue;
+                (float qx, float qy) = w.PlayerAt(q);
+                float d = (qx - at.X) * (qx - at.X) + (qy - at.Y) * (qy - at.Y);
+                if (d < best) (best, mate) = (d, (qx, qy));
+            }
+            if (best == float.MaxValue) continue; // nobody up to come
+            foreach (int i in PathSegments(p, m, w, phase, at, mate))
+            {
+                m[RevMarker + i] = s;
+                if (m[RevState + i] == 3) { m[RevState + i] = 2; m[RevTimer + i] = p.ReviveDoorSeconds * SimConstants.TickRate; } // still open: hold again
+                else { m[RevState + i] = 1; m[RevTimer + i] = p.DropWarningTicks; }
+            }
+        }
+        for (int i = 0; i < 8; i++)
+        {
+            switch ((int)m[RevState + i])
+            {
+                case 1:
+                    if (--m[RevTimer + i] > 0) break;
+                    m[RevState + i] = 2;
+                    m[RevTimer + i] = p.ReviveDoorSeconds * SimConstants.TickRate;
+                    break;
+                case 2:
+                    if (--m[RevTimer + i] > 0 && w.ReviveMarkerOpen((int)m[RevMarker + i])) break; // the revive ended, or time's up
+                    m[RevState + i] = 3;
+                    m[RevTimer + i] = p.DropWarningTicks;
+                    break;
+                case 3:
+                    if (--m[RevTimer + i] <= 0) m[RevState + i] = 0; // closes (if its own state is up): bodies in it are pushed
+                    break;
+            }
+        }
+    }
+
+    /// <summary>A phase change or Meltdown: every revive hold ends at once (the new doors take over).</summary>
+    private static void ClearReviveDoors(float[] m)
+    {
+        for (int i = 0; i < 8; i++) { m[RevState + i] = 0; m[RevTimer + i] = 0; m[RevMarker + i] = 0; }
+    }
+
     /// <summary>The doors from the segment states: up and dropping ones are closed; dropping and rising ones warn.</summary>
     private static void ApplySegments(LockdownAiParams p, float[] m, IObjectiveWorld w, int phase)
     {
@@ -143,9 +273,10 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         var warn = new List<ObjectiveArea>();
         for (int i = 0; i < SegmentCount(phase); i++)
         {
-            int state = (int)m[24 + i];
-            if (state is 0 or 1) closed.Add(Segment(p, i, w));
-            if (state is 1 or 3) warn.Add(Segment(p, i, w));
+            int state = (int)m[24 + i], hold = (int)m[RevState + i];
+            bool baseClosed = state is 0 or 1;
+            if (Closed(m, i)) closed.Add(Segment(p, i, w));
+            if (state is 1 or 3 || (baseClosed && hold is 1 or 3)) warn.Add(Segment(p, i, w)); // revive drops warn like any drop
         }
         w.SetDoors(closed, warn, p.DoorPushDamage);
     }
@@ -181,7 +312,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
     /// <summary>Phase 3: the next pattern from the deck (weighted, not the last one), one of its sets, all segments up first.</summary>
     private static void NextPattern(LockdownAiParams p, float[] m, IObjectiveWorld w, int up)
     {
-        for (int i = 0; i < 8; i++) if (m[24 + i] != 0) return; // wait until every segment is up
+        for (int i = 0; i < 8; i++) if (m[24 + i] != 0 || m[RevState + i] != 0) return; // wait until every segment is up (revive holds too)
         float total = 0f;
         for (int k = 0; k < p.DoorPatterns.Length; k++) if (k != (int)m[35] || p.DoorPatterns.Length == 1) total += p.DoorPatterns[k].Weight;
         float r = w.Random.NextFloat() * total;
@@ -226,7 +357,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         var p = (LockdownAiParams)parameters;
         if (s.Meters == null)
         {
-            s.Meters = new float[38];
+            s.Meters = new float[RevMarker + 8];
             s.Meters[37] = -1; // the sync need's latched A (M5 Issue 5): the lowest A this cycle; -1 = not latched yet
             for (int i = 4; i < 8; i++) s.Meters[i] = -1;
             s.Meters[34] = p.Phase2Lines.First == "vertical" ? 1 : 0;
@@ -253,6 +384,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
             w.SetShelled(coreId, true);
             m[14] = phase;
             for (int i = 0; i < 8; i++) if (m[24 + i] is 0 or 3) Drop(p, m, i);
+            ClearReviveDoors(m);
             m[9] = MeltdownWait;
             m[8] = 121; // the breather (120 f)
         }
@@ -267,6 +399,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
             m[9] = Rising;
             m[8] = p.DoorWarningTicks;
             for (int i = 16; i < 32; i++) m[i] = 0; // every segment up
+            ClearReviveDoors(m);
             if (phase == 1) foreach (int i in LineSegments(1 - (int)m[34])) m[24 + i] = 4; // phase 2: only the current line exists
             m[32] = p.DoorPatterns.Length > 0 ? PatternInterval(p, w, up) : p.SegmentDropEvery[Math.Clamp(up, 1, 4) - 1] * SimConstants.TickRate;
             w.SetDoors(Doors(p, prevPhase, w, (int)m[34]), Doors(p, phase, w, (int)m[34]), p.DoorPushDamage);
@@ -274,6 +407,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         else if ((int)m[9] != Rising && phase >= 1)
         {
             TickSegments(p, m, phase, phase == 1 ? p.LineDownSeconds : p.DoorPatterns.Length > 0 && phase == 2 ? m[33] : p.SegmentDownSeconds, w);
+            if (phase < Meltdown) TickReviveDoors(p, m, w, phase); // M5: doors open between a downed player and help
             if (phase == 2 && p.DoorPatterns.Length > 0)
             {
                 if (--m[32] <= 0) NextPattern(p, m, w, up);

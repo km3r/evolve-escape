@@ -16,6 +16,7 @@
     "relightSeconds": 2,
     "failRelightSeconds": 1.5,
     "lineDownSeconds": 3,
+    "reviveDoorSeconds": 6,
     "doorPushDamage": 8,
     "phase2Lines": {
       "first": "horizontal",

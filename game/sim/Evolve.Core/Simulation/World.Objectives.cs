@@ -361,6 +361,7 @@ public sealed partial class World
 
         public (float X, float Y) PlayerAt(int slot) => (w._x[slot], w._y[slot]);
         public bool IsUpPlayer(int slot) => w._active[slot] && !w._out[slot];
+        public bool ReviveMarkerOpen(int slot) => w.HasReviveMarker(slot) && w.ReviveCharges > 0;
         public bool IsReturningPlayer(int slot) => w._active[slot] && w._out[slot] && w._secondWindAt[slot] >= 0;
         public void Exit(int slot) { if (IsUpPlayer(slot)) w._exited[slot] = true; }
         public bool IsExited(int slot) => w._exited[slot];
