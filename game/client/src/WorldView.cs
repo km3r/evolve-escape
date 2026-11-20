@@ -695,15 +695,15 @@ public sealed partial class WorldView
             _lobNodes[i].MaterialOverride = CoreMaterial(l.Owner, l.Weapon);
         }
         ReadOnlySpan<MineState> mines = w.Mines;
-        Pool(_mineNodes, mines.Length, () => new CylinderMesh { TopRadius = 0.3f, BottomRadius = 0.35f, Height = 0.12f, RadialSegments = 10 });
+        Pool(_mineNodes, mines.Length, () => _droneBox);
         for (int i = 0; i < _mineNodes.Count; i++)
         {
-            // Arming blink at 2.5 Hz (under 3 Hz); flash reduction: steady (§20.7.2).
-            _mineNodes[i].Visible = i < mines.Length && (mines[i].ArmTicks == 0 || A11y.FlashReduction || A11y.Blink(_time));
-            if (i < mines.Length && mines[i].ArmTicks > 0) A11y.Flash("mine-arming", 0.001f, 1f, A11y.FlashReduction ? 0f : (float)A11y.BlinkHz);
+            _mineNodes[i].Visible = i < mines.Length;
             if (i >= mines.Length) continue;
-            _mineNodes[i].Position = new Vector3(mines[i].X, 0.06f, -mines[i].Y);
-            _mineNodes[i].MaterialOverride = CoreMaterial(mines[i].Owner, mines[i].Weapon);
+            // Arming blink at 2.5 Hz (under 3 Hz) on the light only; flash reduction: steady (§20.7.2).
+            bool lightOn = mines[i].ArmTicks == 0 || A11y.FlashReduction || A11y.Blink(_time);
+            if (mines[i].ArmTicks > 0) A11y.Flash("mine-arming", 0.001f, 1f, A11y.FlashReduction ? 0f : (float)A11y.BlinkHz);
+            PlaceMine(_mineNodes[i], mines[i], lightOn); // steel puck, prongs, light, trigger ring (WorldView.Looks.cs)
         }
         Pool(_droneNodes, w.Drones.Count, () => _droneBox);
         int d = 0;
@@ -715,14 +715,12 @@ public sealed partial class WorldView
         }
         for (; d < _droneNodes.Count; d++) _droneNodes[d].Visible = false;
         IReadOnlyList<(int Owner, int Weapon, float X, float Y)> saws = w.WeaponMarkers;
-        Pool(_sawNodes, saws.Count, () => new CylinderMesh { TopRadius = 0.4f, BottomRadius = 0.4f, Height = 0.06f, RadialSegments = 6 });
+        Pool(_sawNodes, saws.Count, () => _droneBox);
         for (int i = 0; i < _sawNodes.Count; i++)
         {
             _sawNodes[i].Visible = i < saws.Count;
             if (i >= saws.Count) continue;
-            _sawNodes[i].Position = new Vector3(saws[i].X, 0.55f, -saws[i].Y);
-            _sawNodes[i].RotationDegrees = new Vector3(0f, (float)(_time * 720.0 % 360.0), 0f);
-            _sawNodes[i].MaterialOverride = CoreMaterial(saws[i].Owner, saws[i].Weapon);
+            PlaceSaw(_sawNodes[i], saws[i].Owner, saws[i].Weapon, saws[i].X, saws[i].Y); // toothed blade (WorldView.Looks.cs)
         }
     }
 
@@ -1761,7 +1759,7 @@ public sealed partial class WorldView
             {
                 int wi = w.WeaponAt(p, i).Weapon;
                 if (_weaponHeld[wi]) held++;
-                else if (_weaponModel[wi] != null && !IsDroneSlot(w, p, i)) orbiting++;
+                else if (_weaponModel[wi] != null && !IsDroneSlot(w, p, i) && !HasSaws(w, p, wi)) orbiting++;
             }
             int orbitIndex = 0, heldIndex = 0;
             for (int i = 0; i < _weapons.GetLength(1); i++)
@@ -1771,7 +1769,8 @@ public sealed partial class WorldView
                 if (!m.Visible) { HideWeapon(p, i); continue; }
                 WeaponSlot slot = w.WeaponAt(p, i);
                 // A drone weapon is drawn as the drone itself (RenderWeaponEntities), not a second orbiting copy (G9).
-                if (!_weaponHeld[slot.Weapon] && (_weaponModel[slot.Weapon] == null || IsDroneSlot(w, p, i)))
+                // Same for saws: the blades are the weapon.
+                if (!_weaponHeld[slot.Weapon] && (_weaponModel[slot.Weapon] == null || IsDroneSlot(w, p, i) || HasSaws(w, p, slot.Weapon)))
                 {
                     m.Visible = false;
                     HideWeapon(p, i);

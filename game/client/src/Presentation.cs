@@ -159,6 +159,13 @@ public sealed record WeaponLookDef
     /// arc to the landing ring). Range, cone width and landing radius come from the weapon's own content data, never from here.
     /// </summary>
     public string Aim { get; init; } = "chevron";
+    /// <summary>
+    /// Orbiting saws and mines (WorldView.Looks.cs): a saw is a toothed steel blade with a glowing hub (its size is the
+    /// delivery's <c>sawRadius</c>), a mine a steel puck with prongs and a light. Points = the blade's teeth or the mine's
+    /// prongs; rough = alternate teeth hooked deeper (a grinder) and prongs bent up like spikes.
+    /// </summary>
+    public int DeployPoints { get; init; } = 10;
+    public bool DeployRough { get; init; }
 }
 
 /// <summary>A shot shape built from one primitive: "sphere", "capsule", "cylinder", "prism" (a 4-sided spike) or "box".</summary>

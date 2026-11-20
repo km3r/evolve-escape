@@ -451,4 +451,138 @@ public sealed partial class WorldView
     }
 
     private readonly Mesh _droneBox = new BoxMesh { Size = new Vector3(0.4f, 0.2f, 0.4f) };
+
+    // ---- Saws and mines -------------------------------------------------------------------------------------------
+    // Two surfaces each: 0 = steel body, 1 = the light in the weapon's core colour (set per node with surface overrides).
+
+    private readonly Dictionary<int, Mesh> _bladeMeshes = [], _mineMeshes = [];
+    private StandardMaterial3D? _steelMat, _lightOffMat, _triggerMat;
+
+    private StandardMaterial3D SteelMaterial() => _steelMat ??= new StandardMaterial3D
+    {
+        AlbedoColor = new Color(0.56f, 0.6f, 0.66f), Metallic = 0.4f, Roughness = 0.45f,
+        DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon, SpecularMode = BaseMaterial3D.SpecularModeEnum.Toon,
+        // Double-sided, no outline hull: on a 6 cm blade the hull sat over the face like a black lid.
+        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+    };
+
+    /// <summary>A mine's light while it blinks off: dark glass, so the body stays put and only the light pulses.</summary>
+    private StandardMaterial3D LightOffMaterial() => _lightOffMat ??= new StandardMaterial3D { AlbedoColor = new Color(0.16f, 0.18f, 0.22f) };
+
+    /// <summary>
+    /// An orbiting saw as a toothed steel blade (it was a flat hexagon in the core colour): radius from the delivery's
+    /// <c>sawRadius</c> (what it hits), <see cref="WeaponLookDef.DeployPoints"/> teeth, a glowing hub and an inner rim light.
+    /// </summary>
+    private Mesh BladeMesh(int weapon)
+    {
+        if (_bladeMeshes.TryGetValue(weapon, out Mesh? m)) return m;
+        WeaponLookDef look = _look[weapon];
+        float r = _content.WeaponDelivery(weapon).Params is OrbitParams op ? op.SawRadius : 0.4f;
+        int teeth = Math.Clamp(look.DeployPoints, 3, 32);
+        const float Half = 0.03f;
+        // Outline: each tooth rises from the root to its tip and drops back (a sawtooth).
+        var ring = new List<Vector2>();
+        for (int t = 0; t < teeth; t++)
+        {
+            float a0 = Mathf.Tau * t / teeth, a1 = Mathf.Tau * (t + 0.7f) / teeth;
+            float root = r * (look.DeployRough && t % 2 == 1 ? 0.66f : 0.78f);
+            ring.Add(new Vector2(MathF.Cos(a0), MathF.Sin(a0)) * root);
+            ring.Add(new Vector2(MathF.Cos(a1), MathF.Sin(a1)) * r);
+        }
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        for (int k = 0; k < ring.Count; k++)
+        {
+            Vector2 a = ring[k], b = ring[(k + 1) % ring.Count];
+            Vector3 ta = new(a.X, Half, a.Y), tb = new(b.X, Half, b.Y), ba = new(a.X, -Half, a.Y), bb = new(b.X, -Half, b.Y);
+            st.SetNormal(Vector3.Up); st.AddVertex(new Vector3(0f, Half, 0f)); st.AddVertex(tb); st.AddVertex(ta);
+            st.SetNormal(Vector3.Down); st.AddVertex(new Vector3(0f, -Half, 0f)); st.AddVertex(ba); st.AddVertex(bb);
+            Vector3 n = new Vector3(b.Y - a.Y, 0f, -(b.X - a.X)).Normalized();
+            st.SetNormal(n); st.AddVertex(ta); st.AddVertex(tb); st.AddVertex(bb);
+            st.SetNormal(n); st.AddVertex(ta); st.AddVertex(bb); st.AddVertex(ba);
+        }
+        ArrayMesh mesh = st.Commit();
+        // Light: a hub cap and a thin ring inside the teeth (the core colour reads as the blade's element).
+        var lit = new SurfaceTool();
+        lit.AppendFrom(new CylinderMesh { TopRadius = r * 0.28f, BottomRadius = r * 0.28f, Height = 0.1f, RadialSegments = 10, Rings = 1 }, 0, Transform3D.Identity);
+        lit.AppendFrom(new TorusMesh { InnerRadius = r * 0.5f, OuterRadius = r * 0.58f, Rings = 24, RingSegments = 3 }, 0,
+            new Transform3D(Basis.Identity.Scaled(new Vector3(1f, 0.5f, 1f)), new Vector3(0f, Half + 0.005f, 0f)));
+        lit.Commit(mesh);
+        _bladeMeshes[weapon] = mesh;
+        return mesh;
+    }
+
+    /// <summary>A mine as a steel puck with <see cref="WeaponLookDef.DeployPoints"/> prongs (spikes when rough) and a light dome on top.</summary>
+    private Mesh MineMesh(int weapon)
+    {
+        if (_mineMeshes.TryGetValue(weapon, out Mesh? m)) return m;
+        WeaponLookDef look = _look[weapon];
+        int prongs = Math.Clamp(look.DeployPoints, 0, 12);
+        var st = new SurfaceTool();
+        st.AppendFrom(new CylinderMesh { TopRadius = 0.26f, BottomRadius = 0.32f, Height = 0.12f, RadialSegments = 12, Rings = 1 }, 0, Transform3D.Identity);
+        for (int k = 0; k < prongs; k++)
+        {
+            var yaw = new Basis(Vector3.Up, Mathf.Tau * k / prongs + 0.4f);
+            if (look.DeployRough)
+            {
+                // A spike leaning out and up (point first along +Y before the lean).
+                var lean = new Basis(Vector3.Right, 0.9f);
+                st.AppendFrom(new CylinderMesh { TopRadius = 0f, BottomRadius = 0.05f, Height = 0.24f, RadialSegments = 4, Rings = 1 }, 0,
+                    new Transform3D(yaw * lean, yaw * new Vector3(0f, 0.09f, 0.3f)));
+            }
+            else
+                st.AppendFrom(new BoxMesh { Size = new Vector3(0.06f, 0.05f, 0.16f) }, 0, new Transform3D(yaw, yaw * new Vector3(0f, 0f, 0.36f)));
+        }
+        ArrayMesh mesh = st.Commit();
+        var lit = new SurfaceTool();
+        lit.AppendFrom(new SphereMesh { Radius = 0.13f, Height = 0.13f, RadialSegments = 10, Rings = 4, IsHemisphere = true }, 0,
+            new Transform3D(Basis.Identity, new Vector3(0f, 0.06f, 0f)));
+        lit.Commit(mesh);
+        _mineMeshes[weapon] = mesh;
+        return mesh;
+    }
+
+    /// <summary>A placed mine: its body, its light (dark while the arming blink is off) and, once armed, a faint ring at its trigger radius.</summary>
+    private void PlaceMine(MeshInstance3D node, in MineState mine, bool lightOn)
+    {
+        node.Mesh = MineMesh(mine.Weapon);
+        node.MaterialOverride = null;
+        node.SetSurfaceOverrideMaterial(0, SteelMaterial());
+        node.SetSurfaceOverrideMaterial(1, lightOn ? CoreMaterial(mine.Owner, mine.Weapon) : LightOffMaterial());
+        node.Position = new Vector3(mine.X, 0.06f, -mine.Y);
+        if (node.GetChildCount() == 0)
+            node.AddChild(new MeshInstance3D
+            {
+                Mesh = new TorusMesh { InnerRadius = 0.94f, OuterRadius = 1f, Rings = 32, RingSegments = 3 },
+                MaterialOverride = _triggerMat ??= new StandardMaterial3D
+                {
+                    AlbedoColor = new Color(1f, 1f, 1f, 0.3f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                },
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Position = new Vector3(0f, -0.04f, 0f),
+            });
+        var trigger = (MeshInstance3D)node.GetChild(0);
+        trigger.Visible = mine.ArmTicks == 0;
+        trigger.Scale = new Vector3(mine.TriggerRadius, 1f, mine.TriggerRadius);
+    }
+
+    /// <summary>An orbiting saw: the toothed blade spinning about its hub.</summary>
+    private void PlaceSaw(MeshInstance3D node, int owner, int weapon, float x, float y)
+    {
+        node.Mesh = BladeMesh(weapon);
+        node.MaterialOverride = null;
+        node.SetSurfaceOverrideMaterial(0, SteelMaterial());
+        node.SetSurfaceOverrideMaterial(1, CoreMaterial(owner, weapon));
+        node.Position = new Vector3(x, 0.55f, -y);
+        node.RotationDegrees = new Vector3(0f, -(float)(_time * 720.0 % 360.0), 0f);
+    }
+
+    /// <summary>True when the weapon has saws out for this player: the saws are the weapon, so its orbiting copy is not drawn.</summary>
+    private static bool HasSaws(World w, int p, int weapon)
+    {
+        foreach ((int owner, int wi, _, _) in w.WeaponMarkers)
+            if (owner == p && wi == weapon) return true;
+        return false;
+    }
 }
