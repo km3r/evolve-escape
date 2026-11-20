@@ -3109,6 +3109,17 @@ public sealed partial class World
             world._telegraphs[i] = t;
         }
 
+        public void SetTelegraphSweep(int telegraph, float from, float turn, int beams = 1)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            if (i < 0) return;
+            TelegraphState t = world._telegraphs[i];
+            t.SweepFrom = from;
+            t.SweepTurn = turn;
+            t.SweepBeams = Math.Max(1, beams);
+            world._telegraphs[i] = t;
+        }
+
         public void MoveTelegraph(int telegraph, float x, float y, float dirX, float dirY)
         {
             int i = world.TelegraphIndex(telegraph);

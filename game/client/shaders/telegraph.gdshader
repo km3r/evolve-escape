@@ -31,7 +31,27 @@ uniform float inner_line = 0.05;
 // circle then shows only its outer edge (how far the ring will travel), a faint fill, and the 1 u band where the ring is:
 // a hot outline while it charges at its start radius, solid white-hot while it travels.
 uniform float ring_r = -1.0;
+// A sweep's sector (shape 2; playtest 2026-11-17 G4 "indicators for sweep attacks should indicate direction"):
+// `sweep_turn` = how far each beam turns (radians, + = toward +a; 0 = not a sweep), `sweep_from` = where the first beam
+// starts (radians from forward, same sense as `a`), `sweep_beams` = beams spread evenly (2 = twin). The wind-up then fills
+// from each start edge in the direction the beam will travel (not outward from the centre), chevrons crawl that way, and
+// each start edge is drawn hot: you see where the beam begins and where it goes.
+uniform float sweep_from = 0.0;
+uniform float sweep_turn = 0.0;
+uniform int sweep_beams = 1;
 uniform float ring_half = 0.5;
+
+// Sweep direction arrows (G4): one ring of separate filled arrowheads at 60% of the radius, 3 u apart along the arc, each
+// 1.4 u wide and 1 u long, pointing the way the beam turns and crawling that way. `rel` = radians turned from the start;
+// distance along is measured on the ring itself (rel * ring radius), so the arrows don't shear as the angle grows.
+float sweep_arrows(float rel, float r, float reach_r) {
+	float rc = reach_r * 0.6, acr = r - rc, along = rel * rc;
+	if (abs(acr) > 0.75) return 0.0;
+	float u = (fract(along / 3.0 - TIME * 0.45) - 0.5) * 3.0; // metres from the cell's middle, along the turn
+	float tip = 0.5 - abs(acr) * 1.4 - u;                     // > 0 behind the arrow's slanted front edges
+	float back = u + 0.5;                                      // > 0 ahead of its flat back
+	return smoothstep(0.0, 0.06, tip) * smoothstep(0.0, 0.06, back);
+}
 
 const vec3 C_HOSTILE = vec3(1.0, 0.176, 0.333);
 const vec3 C_HOT = vec3(1.0, 0.88, 0.9);
@@ -43,6 +63,8 @@ void fragment() {
 	float along;   // how far "in" this point is (line: along it; round shapes: radius)
 	float reach;   // the progress front's position in the same units
 	float across = 1.0; // line: |across| / half-width (the active core is the middle of the beam)
+	float chev = 0.0;   // sweep: direction chevrons (0..1)
+	float start = 0.0;  // sweep: on a beam's start edge (0..1)
 	if (shape == 0) {
 		vec2 p = vec2((UV.x - 0.5) * t_width, UV.y * t_length);
 		vec2 q = abs(p - vec2(0.0, t_length * 0.5)) - vec2(t_width * 0.5, t_length * 0.5);
@@ -69,6 +91,15 @@ void fragment() {
 		}
 		along = r;
 		reach = progress * t_length;
+		if (shape == 2 && sweep_turn != 0.0) {
+			// Angle travelled from the nearest beam's start, in the beam's direction: 0 at its start edge.
+			float dir = sign(sweep_turn), span = 6.2831853 / float(max(sweep_beams, 1));
+			float rel = mod((a - sweep_from) * dir, span);
+			along = rel * r;                         // metres travelled at this radius
+			reach = progress * abs(sweep_turn) * r;
+			chev = sweep_arrows(rel, r, t_length);
+			start = 1.0 - smoothstep(0.05, 0.11, along);
+		}
 	}
 	if (d > 0.0) discard;
 	vec3 white = reduce_flash ? vec3(1.0, 0.56, 0.65) : vec3(1.0);
@@ -112,6 +143,8 @@ void fragment() {
 			col = C_HOSTILE;
 			alpha = along <= reach ? 0.28 : 0.08;
 			if (progress > 0.0 && progress < 1.0 && abs(along - reach) < 0.04) { col = C_HOT; alpha = 0.8; }
+			if (chev > 0.0) { col = mix(col, white, 0.6 * chev); alpha = max(alpha, 0.85 * chev); }
+			if (start > 0.0) { col = mix(col, white, start); alpha = max(alpha, 0.9 * start); }
 		}
 	}
 	ALBEDO = col;

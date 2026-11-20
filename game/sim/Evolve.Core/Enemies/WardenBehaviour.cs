@@ -202,6 +202,10 @@ public sealed class WardenBehaviour : EnemyBehaviour<WardenParams>
         s.DirY = 2f * half;
         s.B = ctx.BeginTelegraph(TelegraphShape.Line, MathF.Cos(s.DirX), MathF.Sin(s.DirX), p.SweepRadius, p.SweepWidth, p.SweepWindup);
         s.Cooldown = twin ? ctx.BeginTelegraph(TelegraphShape.Line, -MathF.Cos(s.DirX), -MathF.Sin(s.DirX), p.SweepRadius, p.SweepWidth, p.SweepWindup) : -1;
+        // Presentation: where each beam starts and which way it turns (G3, G4).
+        ctx.SetTelegraphSweep(s.Telegraph, s.DirX, s.DirY, twin ? 2 : 1);
+        ctx.SetTelegraphSweep((int)s.B, s.DirX, s.DirY);
+        if (twin) ctx.SetTelegraphSweep(s.Cooldown, s.DirX + MathF.PI, s.DirY);
         s.Phase = SweepWind;
     }
 
