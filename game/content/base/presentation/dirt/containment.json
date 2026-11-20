@@ -1,0 +1,23 @@
+{
+  "id": "dirt/containment",
+  "notes": "G10 stage dirt for the Containment biome (docs/art/stage-dirt.md). Per wave a dirtiness is drawn from 'dirtiness' (0.3 = almost clean, 1 = grimy) and one mood is picked; both scale the counts below. Counts: floor kinds per 100 m2 of floor, edge and wall kinds per 10 m of edge / wall. Sizes in metres. Colours are capped at 25% saturation and strength at 0.5 in code (style guide section 3, layer 6), so nothing here can look like a hazard or an element.",
+  "dirt": {
+    "dirtiness": [0.3, 1.0],
+    "moods": [
+      { "name": "grimy", "weight": 1, "kinds": { "stain": 1.8, "edge": 1.5, "streak": 1.6, "scorch": 0.4, "puddle": 0.5 } },
+      { "name": "scorched", "weight": 1, "kinds": { "scorch": 3.5, "chips": 2.0, "stain": 0.7, "puddle": 0.3 } },
+      { "name": "flooded", "weight": 1, "kinds": { "puddle": 3.5, "streak": 1.4, "scorch": 0.3, "scuff": 0.6 } },
+      { "name": "worn", "weight": 1, "kinds": { "scuff": 2.6, "skid": 2.0, "chips": 1.6, "stain": 0.6, "puddle": 0.4 } }
+    ],
+    "kinds": [
+      { "name": "edge", "shape": "edge", "place": "edge", "count": [0.7, 1.5], "size": [2.0, 5.0], "elongation": [0.35, 0.9], "color": "#0f1213", "alpha": [0.22, 0.4] },
+      { "name": "stain", "shape": "stain", "place": "floor", "count": [0.8, 2.0], "size": [1.0, 3.0], "elongation": [0.6, 1.0], "color": "#13171a", "alpha": [0.18, 0.36] },
+      { "name": "puddle", "shape": "puddle", "place": "floor", "count": [0.2, 0.6], "size": [1.4, 3.2], "elongation": [0.5, 0.85], "color": "#56666c", "alpha": [0.26, 0.4] },
+      { "name": "scorch", "shape": "scorch", "place": "floor", "count": [0.15, 0.45], "size": [1.2, 2.8], "elongation": [0.7, 1.0], "color": "#0a0b0c", "alpha": [0.3, 0.5] },
+      { "name": "scuff", "shape": "scuff", "place": "floor", "count": [0.7, 1.8], "size": [1.2, 2.8], "elongation": [0.14, 0.26], "color": "#7a8286", "alpha": [0.14, 0.26] },
+      { "name": "skid", "shape": "scuff", "place": "floor", "count": [0.4, 1.0], "size": [1.4, 3.0], "elongation": [0.12, 0.22], "color": "#0c0e0f", "alpha": [0.2, 0.34] },
+      { "name": "chips", "shape": "chips", "place": "floor", "count": [0.5, 1.2], "size": [0.25, 0.45], "color": "#5c6468", "alpha": [0.34, 0.5], "cluster": [3, 6], "spread": 0.9 },
+      { "name": "streak", "shape": "streak", "place": "wall", "count": [0.5, 1.4], "size": [0.5, 1.1], "elongation": [0.25, 0.5], "color": "#0d0f10", "alpha": [0.26, 0.44] }
+    ]
+  }
+}
