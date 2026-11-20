@@ -39,6 +39,8 @@ uniform float ring_r = -1.0;
 uniform float sweep_from = 0.0;
 uniform float sweep_turn = 0.0;
 uniform int sweep_beams = 1;
+// The sweep's sector fading out as the beams start (r2): alpha × (1 - t01).
+uniform bool fading = false;
 uniform float ring_half = 0.5;
 
 // Sweep direction arrows (G4): one ring of separate filled arrowheads at 60% of the radius, 3 u apart along the arc, each
@@ -79,7 +81,8 @@ void fragment() {
 		if (shape == 1) {
 			d = r - t_length;
 		} else if (shape == 2) {
-			d = max(r - t_length, (abs(a) - t_width) * r);
+			// A full circle (a twin sweep's sector) is a circle: no seam drawn behind (sweeps r2, "an extra division").
+			d = t_width >= 3.14159 ? r - t_length : max(r - t_length, (abs(a) - t_width) * r);
 		} else {
 			float best = 1e3;
 			for (int i = 0; i < 9; i++) {
@@ -143,10 +146,15 @@ void fragment() {
 			col = C_HOSTILE;
 			alpha = along <= reach ? 0.28 : 0.08;
 			if (progress > 0.0 && progress < 1.0 && abs(along - reach) < 0.04) { col = C_HOT; alpha = 0.8; }
+			if (sweep_turn != 0.0 && shape == 2) {
+				// A sweep: the fill flows in behind a soft front (no hot line), so the only straight lines are the beams' start edges.
+				col = C_HOSTILE;
+				alpha = mix(0.08, 0.28, 1.0 - smoothstep(reach - 1.5, reach, along));
+			}
 			if (chev > 0.0) { col = mix(col, white, 0.6 * chev); alpha = max(alpha, 0.85 * chev); }
 			if (start > 0.0) { col = mix(col, white, start); alpha = max(alpha, 0.9 * start); }
 		}
 	}
 	ALBEDO = col;
-	ALPHA = alpha * mix(1.0, 0.5, faded);
+	ALPHA = alpha * mix(1.0, 0.5, faded) * (fading ? 1.0 - t01 : 1.0);
 }

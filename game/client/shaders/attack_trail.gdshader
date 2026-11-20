@@ -47,7 +47,7 @@ void fragment() {
 	if (sweep_turn != 0.0) {
 		float dir = sign(sweep_turn), total = abs(sweep_turn);
 		float rel = mod((atan(d.y, d.x) - sweep_from) * dir, 6.2831853);
-		if (rel > total + 0.01 || r > radius) discard;
+		if (rel > total || r > radius) discard; // no overlap: a twin sweep's halves meet without a doubled line
 		float prog = mod((beam_angle - sweep_from) * dir, 6.2831853);
 		if (prog > total) prog = prog - total < 6.2831853 - prog ? total : 0.0;
 		float inner = smoothstep(0.6, 1.6, r);
@@ -56,7 +56,7 @@ void fragment() {
 		float a;
 		if (rel <= prog) {
 			float k = clamp(1.0 - (prog - rel) / 1.2, 0.0, 1.0); // swept: the afterimage
-			a = max(pow(k, 1.6) * 0.38, 0.05) * inner;
+			a = max(pow(k, 1.6) * 0.38, 0.07) * inner; // the oldest trail = the fill still ahead: no seam where two beams meet
 			col = mix(hostile, hot, k * 0.7);
 		} else {
 			float chev = sweep_arrows(rel, r, radius);    // still to come: arrows pointing along the turn

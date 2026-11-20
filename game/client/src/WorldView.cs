@@ -511,6 +511,13 @@ public sealed partial class WorldView
                     _telegraphDying.Add((gone.Node, gone.Material, _time, 8.0 / 60.0, 0.9f));
                     continue;
                 }
+                if (leftAtEnd >= 0 && seen.T.Shape == TelegraphShape.Arc && seen.T.SweepTurn != 0f)
+                {
+                    // A sweep's sector (r2): the beams are the hit, so no strike; the warning fades out as they start.
+                    gone.Material.SetShaderParameter("fading", true);
+                    _telegraphDying.Add((gone.Node, gone.Material, _time, 0.25, 1f));
+                    continue;
+                }
                 if (leftAtEnd >= 0 && seen.T.Shape != TelegraphShape.Fan)
                 {
                     if (seen.T.Shape == TelegraphShape.Circle) ShockWall(seen.T); // M6 B5 r4: the slam's shock wall + debris
