@@ -92,6 +92,10 @@ public sealed record PresentationEntry
     public float Segment { get; init; } = 2f;
     /// <summary>Kits: the arena floor, large panels with seams (style guide §3 layer 6: no high-frequency texture).</summary>
     public FloorDef? Floor { get; init; }
+    /// <summary>Arenas: the dirt set (<c>presentation/dirt/*.json</c>) this arena's floor and walls get each wave (G10, docs/art/stage-dirt.md). None = a clean floor.</summary>
+    public string? DirtSet { get; init; }
+    /// <summary>Dirt sets (<c>presentation/dirt/*.json</c>): what kinds of grime there are and how much. See <see cref="Evolve.Client.DirtDef"/>.</summary>
+    public DirtDef? Dirt { get; init; }
     /// <summary>Enemies: a model left where it died until the wave ends (the vent's shutter; asset-list §1).</summary>
     public string? Remnant { get; init; }
     /// <summary>Damage stages: chips thrown when a stage breaks (with a 2-frame white flash; asset-list §1). 0 = none.</summary>

@@ -160,6 +160,8 @@ public partial class Main
             string[] lines = ["give currency 300", .. guns, "give mutation hydra-gland 1", "level", "level", "wave win"];
             foreach (string line in lines)
                 s.Console(line);
+            // Seeds 5–8 take P1's stat pick, so PICKS shows a mutation pick (its strain row and set line, G5 2026-11-17).
+            if (k >= 4 && s.World.CurrentOffer(0) is { Kind: PickKind.Stat }) s.Act(new Evolve.Core.Runs.BreakCommand(0, "action/pick", null, 0));
             var screen = new Ui.BreakScreen(this) { OpenDelay = 0 };
             screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
             for (int section = 0; section <= 4; section++)
