@@ -163,6 +163,8 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
         s.DirX = aim - half;
         s.DirY = 2f * half;
         s.B = ctx.BeginTelegraph(TelegraphShape.Line, MathF.Cos(s.DirX), MathF.Sin(s.DirX), p.SweepRadius, p.SweepWidth, p.SweepWindup);
+        ctx.SetTelegraphSweep(s.Telegraph, s.DirX, s.DirY); // presentation: where the beam starts and which way it turns (G4)
+        ctx.SetTelegraphSweep((int)s.B, s.DirX, s.DirY);
         s.Phase = SweepWind;
     }
 

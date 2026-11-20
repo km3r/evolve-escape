@@ -168,6 +168,7 @@ public static class PluginContracts
         public void DelayedBurst(float radius, int windupTicks, float damage, DamageKind kind) => Calls.Add($"{Tick} burst {radius} {windupTicks}");
         public void DelayedBurstAt(float x, float y, float radius, int windupTicks, float damage, DamageKind kind) => Calls.Add($"{Tick} burst {radius} {windupTicks}");
         public void SetTelegraphRing(int telegraph, float radius) { }
+        public void SetTelegraphSweep(int telegraph, float from, float turn, int beams = 1) { }
         public float RayLength(float dirX, float dirY, float max) => max;
         public bool NearestAlly(out float x, out float y, out float distance)
         {

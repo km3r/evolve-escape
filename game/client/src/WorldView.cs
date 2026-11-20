@@ -480,6 +480,14 @@ public sealed partial class WorldView
             bool ring = t.Shape == TelegraphShape.Circle && t.Ring > 0f;
             entry.Material.SetShaderParameter("mode", left <= 0 && (t.Shape == TelegraphShape.Line && look != "ram" || ring) ? 1 : 0);
             entry.Material.SetShaderParameter("ring_r", ring ? t.Ring : -1f);
+            // A sweep's sector (G4): where the beam starts, relative to the sector's forward, and which way it turns.
+            bool sweep = t.Shape == TelegraphShape.Arc && t.SweepTurn != 0f;
+            entry.Material.SetShaderParameter("sweep_turn", sweep ? t.SweepTurn : 0f);
+            if (sweep)
+            {
+                entry.Material.SetShaderParameter("sweep_from", Mathf.Wrap(t.SweepFrom - MathF.Atan2(t.DirY, t.DirX), -MathF.PI, MathF.PI));
+                entry.Material.SetShaderParameter("sweep_beams", Math.Max(1, t.SweepBeams));
+            }
             entry.Material.SetShaderParameter("final_beat", left > 0 && left <= 6 || t.Phase == TelegraphPhase.Locked ? 1f : 0f);
             entry.Material.SetShaderParameter("reduce_flash", A11y.FlashReduction);
             _telegraphSeen[t.Id] = (t, w.Tick);
@@ -506,6 +514,13 @@ public sealed partial class WorldView
                 {
                     gone.Material.SetShaderParameter("mode", 3);
                     _telegraphDying.Add((gone.Node, gone.Material, _time, 8.0 / 60.0, 0.9f));
+                    continue;
+                }
+                if (leftAtEnd >= 0 && seen.T.Shape == TelegraphShape.Arc && seen.T.SweepTurn != 0f)
+                {
+                    // A sweep's sector (r2): the beams are the hit, so no strike; the warning fades out as they start.
+                    gone.Material.SetShaderParameter("fading", true);
+                    _telegraphDying.Add((gone.Node, gone.Material, _time, 0.25, 1f));
                     continue;
                 }
                 if (leftAtEnd >= 0 && seen.T.Shape != TelegraphShape.Fan)

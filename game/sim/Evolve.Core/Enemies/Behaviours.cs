@@ -96,6 +96,9 @@ public interface IEnemyContext
     void DelayedBurstAt(float x, float y, float radius, int windupTicks, float damage, DamageKind kind);
     /// <summary>Presentation: show a circle telegraph as an expanding ring at this radius (its start radius in the wind-up).</summary>
     void SetTelegraphRing(int telegraph, float radius);
+    /// <summary>Presentation: this telegraph is a sweep (or one of its beams) that starts at <paramref name="from"/> (radians)
+    /// and turns <paramref name="turn"/> (signed, + counter-clockwise), with <paramref name="beams"/> beams spread evenly.</summary>
+    void SetTelegraphSweep(int telegraph, float from, float turn, int beams = 1);
 
     /// <summary>Distance from the enemy along a direction to the first wall that stops shots (at most <paramref name="max"/>).</summary>
     float RayLength(float dirX, float dirY, float max);

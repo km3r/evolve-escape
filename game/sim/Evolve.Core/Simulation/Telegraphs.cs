@@ -26,6 +26,13 @@ public struct TelegraphState
     /// <summary>Presentation only (not hashed, never changes a hit): an expanding ring's radius now (0 = not a ring). Set at
     /// the ring's start radius during its wind-up and by every ring hit check while it travels.</summary>
     public float Ring;
+    /// <summary>Presentation only (not hashed, never changes a hit): a sweep. <see cref="SweepFrom"/> = the angle (radians, x
+    /// right, y up) a beam starts at, <see cref="SweepTurn"/> = how far it turns (signed: + counter-clockwise; 0 = not a
+    /// sweep), <see cref="SweepBeams"/> = beams spread evenly around (2 = a twin sweep: the second starts opposite). Set on
+    /// the sweep's sector during its wind-up and on each beam, so the decal can show which way it travels (G4) and the whole
+    /// area one sweep covers (G3).</summary>
+    public float SweepFrom, SweepTurn;
+    public int SweepBeams;
     public int StartTick, ImpactTick;
     /// <summary>Attack-token bookkeeping (G23): which enemy type + behaviour slot holds it, on which player; -1 = none.</summary>
     public int TokenKey, TokenTarget;

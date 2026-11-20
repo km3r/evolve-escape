@@ -55,15 +55,18 @@ public sealed partial class WorldView
     }
 
     /// <summary>The attack look for a line telegraph from its enemy's presentation data (default "bar").</summary>
+    /// <remarks>A beam the sim marks as a sweep (<see cref="TelegraphState.SweepTurn"/>) defaults to "sweep" (G3, G4: any
+    /// sweeping beam shows its whole sweep and where it is going), unless its presentation data says otherwise.</remarks>
     private string AttackLook(in TelegraphState t, ReadOnlySpan<EnemyState> enemies, out int def)
     {
         def = -1;
+        string fallback = t.Shape == TelegraphShape.Line && t.SweepTurn != 0f ? "sweep" : "bar";
         foreach (EnemyState e in enemies) if (e.Id == t.EnemyId) { def = e.Def; break; }
-        if (def < 0 || Presentation.Entry(_content.EnemyList[def].Id)?.AttackLooks is not { } looks) return "bar";
+        if (def < 0 || Presentation.Entry(_content.EnemyList[def].Id)?.AttackLooks is not { } looks) return fallback;
         string shape = t.Shape.ToString();
         foreach (AttackLookDef l in looks)
             if (l.Shape == shape && t.Width >= l.MinWidth && t.Width <= l.MaxWidth) return l.Look;
-        return "bar";
+        return fallback;
     }
 
     private sealed class SweepFx
@@ -138,7 +141,10 @@ public sealed partial class WorldView
         s.Mat.SetShaderParameter("beam_angle", angle);
         s.Mat.SetShaderParameter("trail", trail);
         s.Mat.SetShaderParameter("radius", t.Length);
-        s.Fan.Visible = MathF.Abs(trail) > 0.02f;
+        // A sweep that says where it started and how far it turns (G3): the whole sweep, not just the recent wedge.
+        s.Mat.SetShaderParameter("sweep_turn", t.SweepTurn);
+        s.Mat.SetShaderParameter("sweep_from", t.SweepFrom);
+        s.Fan.Visible = t.SweepTurn != 0f || MathF.Abs(trail) > 0.02f;
     }
 
     /// <summary>A charge: the plow arc ahead of the body at its hit radius, and chips scraping off its front.</summary>
