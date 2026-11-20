@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Evolve.Core.Simulation;
 using Godot;
 
@@ -44,8 +45,6 @@ public sealed partial class WorldView
     private readonly int[,] _mzWeapon = new int[SimConstants.MaxPlayers, MuzzleSlots];
     private Vector3?[] _muzzleTip = [];
 
-    private MultiMesh? _flashMM;
-    private readonly float[] _flashBuf = new float[SimConstants.MaxPlayers * MuzzleSlots * 16];
 
     private void BuildMuzzle()
     {
@@ -237,50 +236,45 @@ public sealed partial class WorldView
         return off * (1f - t);
     }
 
-    /// <summary>The muzzle flashes: one short glow per slot that just fired, riding on the muzzle.</summary>
+    /// <summary>
+    /// The muzzle flashes: one short flash per slot that just fired, riding on the muzzle, in its weapon's style
+    /// (<see cref="WeaponLookDef.Muzzle"/>: a glow, a spray fan, a ring round the barrel or a cross flare; G6).
+    /// </summary>
     private void RenderMuzzleFlashes(World w)
     {
-        if (_flashMM == null)
-        {
-            var mat = new StandardMaterial3D
-            {
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                BlendMode = BaseMaterial3D.BlendModeEnum.Add,
-                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                VertexColorUseAsAlbedo = true,
-                RenderPriority = 2,
-            };
-            _flashMM = new MultiMesh
-            {
-                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true,
-                Mesh = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 4 },
-                InstanceCount = SimConstants.MaxPlayers * MuzzleSlots,
-                CustomAabb = new Aabb(new Vector3(-60f, -2f, -45f), new Vector3(120f, 6f, 90f)),
-            };
-            _root.AddChild(new MultiMeshInstance3D { Multimesh = _flashMM, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-        }
         float life = MathF.Max(1e-3f, _muzzle.FlashSeconds);
         float peak = A11y.FlashReduction ? 0.5f : 1f;
-        int count = 0;
+        foreach (string style in MuzzleStyles) _flashCount[style] = 0;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             for (int i = 0; i < MuzzleSlots; i++)
             {
                 float t = (float)(_time - _mzFlashAt[p, i]) / life;
                 if (t < 0f || t >= 1f || !_mzValid[p, i] || !w.IsActive(p) || w.IsOut(p)) continue;
                 int weapon = _mzWeapon[p, i];
+                WeaponLookDef look = _look[weapon];
+                if (look.Muzzle == "none") continue;
                 float rate = _content.WeaponList[weapon].Stats.AttacksPerSecond;
                 float shown = A11y.Flash("muzzle", 0.0005f, peak, A11y.FlashReduction ? MathF.Min(rate, 3f) : rate);
-                float s = _muzzle.FlashSize * (1f - 0.45f * t);
+                string style = Array.IndexOf(MuzzleStyles, look.Muzzle) >= 0 ? look.Muzzle : "burst";
+                (MultiMesh mm, float[] buf) = FlashSet(style);
+                float s = _muzzle.FlashSize * look.MuzzleSize * (style == "ring" ? 0.6f + 0.6f * t : 1f - 0.45f * t);
                 Color c = _weaponCore[weapon].Lerp(Colors.White, 0.55f);
                 float k = shown * (1f - t);
-                Vector3 at = _mzWorld[p, i];
-                int o = count++ * 16;
-                _flashBuf[o + 0] = s; _flashBuf[o + 1] = 0f; _flashBuf[o + 2] = 0f; _flashBuf[o + 3] = at.X;
-                _flashBuf[o + 4] = 0f; _flashBuf[o + 5] = s; _flashBuf[o + 6] = 0f; _flashBuf[o + 7] = at.Y;
-                _flashBuf[o + 8] = 0f; _flashBuf[o + 9] = 0f; _flashBuf[o + 10] = s; _flashBuf[o + 11] = at.Z;
-                _flashBuf[o + 12] = c.R; _flashBuf[o + 13] = c.G; _flashBuf[o + 14] = c.B; _flashBuf[o + 15] = k;
+                Vector3 at = _mzWorld[p, i], fd = _mzFireDir[p, i];
+                Basis b = (fd.LengthSquared() > 1e-6f ? Basis.LookingAt(fd.Normalized(), Vector3.Up) : Basis.Identity).Scaled(new Vector3(s, s, s));
+                int o = _flashCount[style]++ * 16;
+                buf[o + 0] = b.X.X; buf[o + 1] = b.Y.X; buf[o + 2] = b.Z.X; buf[o + 3] = at.X;
+                buf[o + 4] = b.X.Y; buf[o + 5] = b.Y.Y; buf[o + 6] = b.Z.Y; buf[o + 7] = at.Y;
+                buf[o + 8] = b.X.Z; buf[o + 9] = b.Y.Z; buf[o + 10] = b.Z.Z; buf[o + 11] = at.Z;
+                buf[o + 12] = c.R; buf[o + 13] = c.G; buf[o + 14] = c.B; buf[o + 15] = k;
             }
-        if (count > 0) RenderingServer.MultimeshSetBuffer(_flashMM.GetRid(), _flashBuf);
-        _flashMM.VisibleInstanceCount = count;
+        foreach ((string style, (MultiMesh mm, float[] buf)) in _flashSets)
+        {
+            int count = _flashCount.GetValueOrDefault(style);
+            if (count > 0) RenderingServer.MultimeshSetBuffer(mm.GetRid(), buf);
+            mm.VisibleInstanceCount = count;
+        }
     }
+
+    private readonly Dictionary<string, int> _flashCount = [];
 }
