@@ -1,6 +1,6 @@
 # Wave types pass: a richer Escape, and a check of the others
 
-Status: Proposed (option B chosen by the user 2026-11-17, Q-125; built) · Owner: level-boss-designer (drafted by the wave-types session, with difficulty-designer's numbers from `m3-wave-types.md`) · Last updated: 2026-11-17
+Status: Proposed (option B chosen by the user 2026-11-17, Q-125; built) · Owner: level-boss-designer (drafted by the wave-types session, with difficulty-designer's numbers from `m3-wave-types.md`) · Last updated: 2026-11-20
 
 Playtest 2026-11-16 F4 (P0): *"Escape stage type doesn't seem right. Not sure what to do beyond stand on the circle."* This doc says why, gives four options for Escape with a recommendation, and does a lighter pass on the other types. **Decided (Q-125, 2026-11-17): B.** The user also wants C (push the lift cart) kept as an idea for a separate wave type later (§5). Values here are intent and ranges; data holds the numbers (rule 6).
 
@@ -83,6 +83,7 @@ x: -20.5     -11      -3       5        14   20.5
 - **Freight Dock data:** bulkheads at x −11 / −3 / 5, panel HP 180 / 220 / 260 at 1P (assumption), sockets alternate north/south (the solo panel is the first), `targetSeconds` 32, `softLimitSeconds` 48.
 - **Bots (Biome 1 run, Escape forced, 8 seeds, perfect bots):** waves cleared avg 1P 12.1 (was 11.5), 4P 15.0 (was 14.0). Wave-only 4P: 10/10 cleared at ~19.5 s (was 7/10 at ~35 s). Kills per run fall ~15–20% because the wave is shorter.
 - **Follow-ups (owners):** difficulty-designer: panel HP and the 32 s target against the human-strength profile (perfect 4P bots clear in ~20 s); `m3-wave-types.md` Escape table. level-boss-designer: `containment.md` freight-dock table and `levels-and-bosses.md` Escape section. systems-designer: register bulkheads and release panels in `interactions.md` §11.5 (review note left there). ui-ux / art: the doors reuse the Lockdown AI's red door draw; a bulkhead look of their own is TBD.
+- **Playtest 2026-11-17 G7 (2026-11-20):** "still a little too easy" → small step in data: spawn rate 4.4 → 4.84 (+10%), panel HP 180/220/260 → 210/250/300 (~+15%); bots in the full Biome 1 run with Escape forced: 1P waves cleared 13.4 → 13.0, 4P unchanged (15.0). "Jumpy when moving to the next door" → the camera: Escape frames the lit panel, and the next panel appears ~8 u ahead on the other side, so the camera target jumped 8–9 u in one tick and the 0.3 s ease snapped to it (players, gas and doors don't move anyone). Fix: `camera.json` `maxPanSpeed` 16 u/s and `maxZoomSpeed` 10/s (client), so objective changes glide. Not yet felt by a human.
 - **Idea kept (user): "push the lift cart"** (option C) as a separate wave type later: a moving escort zone, gas tied to the cart's progress. Would be its own `objective/<id>` plug-in.
 
 ## Review notes
