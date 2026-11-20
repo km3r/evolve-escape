@@ -13,10 +13,11 @@ public class FeedbackTests
     [Fact]
     public void FeedbackFile_Loads_AndEveryEventHasACue()
     {
-        FeedbackDef d = Def;
-        foreach (SimEventType t in new[] { SimEventType.Hit, SimEventType.Kill, SimEventType.Telegraph, SimEventType.Dash, SimEventType.PlayerHurt, SimEventType.Reaction, SimEventType.Mechanic })
-            Assert.Contains(d.Cues, c => c.Event == t);
-        Assert.Equal(d.Cues.Max(c => c.Priority), d.Cues.Single(c => c.Event == SimEventType.Telegraph).Priority);
+        var map = new SoundMap(Def);
+        Assert.Empty(map.Problems);
+        foreach (SimEventType t in new[] { SimEventType.Hit, SimEventType.Kill, SimEventType.Telegraph, SimEventType.Dash, SimEventType.PlayerHurt, SimEventType.Reaction })
+            Assert.True(map.Audible(map.Resolve(SoundKeys.ForEvent(t)!)), $"{t} has no audible cue");
+        Assert.True(map.Audible(map.Resolve("mechanic/warning")));
     }
 
     [Fact]
