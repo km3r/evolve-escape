@@ -1,6 +1,6 @@
 # Difficulty
 
-Status: Proposed (Base modes spec and human-strength baseline, 2026-11-13; structure decided 2026-11-03; other numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-13
+Status: Proposed (Base modes spec and human-strength baseline, 2026-11-13; structure decided 2026-11-03; other numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-20
 
 ## Structure (decided)
 - **Easy / Normal / Hard**, available from the start.
@@ -86,7 +86,7 @@ Checks: capped time ≤ 20% of a Survive wave at 4P W5 (sim); elite TTK ≤ 6 s 
 | Spawn budget × (`playerMult`) | 1.0 | 1.6 | 2.1 | 2.6 | more enemies first |
 | Enemy HP × | 1.0 | 1.1 | 1.2 | 1.3 | spongier second |
 | Elite chance × | 1.0 | 1.15 | 1.3 | 1.45 | |
-| Boss and mini-boss HP × | 1.0 | 1.7 | 2.3 | 2.9 | proposed 1.8 / 2.6 / 3.3 (C1, G1) |
+| Boss and mini-boss HP × (`hpByPlayers`) | 1.0 | 1.8 | 2.6 | 3.3 | in data since 2026-11-13 (C1, G1; was 1.7 / 2.3 / 2.9) |
 | Hunt target HP (total) × | 1.0 | 1.6 | 2.1 | 2.6 | split over +1 target at 3P+; escorts from the budget; proposed 1.8 / 2.5 / 3.2 (C1, G2) |
 | Purge quota × | 1.0 | 1.6 | 2.1 | 2.6 | = `playerMult`, so wave length holds |
 | Lockdown vent HP (total) × | 1.0 | 1.6 | 2.1 | 2.6 | = `playerMult`, split over +1 vent at 3P+ (`m3-wave-types.md`); proposed 1.8 / 2.5 / 3.2 (C1, G2) |
