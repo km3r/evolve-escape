@@ -20,7 +20,7 @@ Order = dependency order. Much of M5 already exists from M0–M4 and the playtes
 | 6 | Exchange 1: gift currency (tax, handshake) | AFK | 1 | Done 2026-11-17 (`ExchangeGiftTests`; TRADE tab greybox; the §22.5 request banner landed with Issue 3) |
 | 7 | Exchange 2: pool for a buy, pass a weapon | AFK | 6 | Done 2026-11-17 (`ExchangeTradeTests`; TRADE composer with GIFT / PASS / POOL; pool asks the same amount of every teammate in the UI, the sim takes any per-teammate asks) |
 | 8 | Continue without Pn | AFK | 2 | Done 2026-11-17 (`LeaveTests`; console/sim `leave <slot>`; disconnect overlay hold X; Pause › PLAYERS card, not yet seen in a screenshot) |
-| 9 | Balance pass: co-op economy, charges, tax and fees | AFK | 2–8 | Report done 2026-11-17 (`docs/balance/2026-11-17-m5-coop.md`, proposals only: no revive, charge price, tax or fee change; Q-152 asks about boss reward scaling) |
+| 9 | Balance pass: co-op economy, charges, tax and fees | AFK | 2–8 | Report done 2026-11-17 (`docs/balance/2026-11-17-m5-coop.md`, proposals only: no revive, charge price, tax or fee change; Q-152 (a) applied 2026-11-20: boss rewards by player count) |
 | 10 | M5 couch playtest | HITL | 1–9 | Not started |
 
 Issues 2, 4 and 6 can run in parallel once Issue 1 is done.

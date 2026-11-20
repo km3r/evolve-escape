@@ -87,4 +87,18 @@ public class ValidationTests
         Assert.False(r.Result.Ok);
         Assert.False(r.UsedFallback);
     }
+
+    [Theory]
+    [InlineData("[1, 1.6, 2.1]")]
+    [InlineData("[1, 0, 2.1, 2.6]")]
+    public void RewardByPlayers_NeedsFourPositiveValues(string values) // Q-152 (a)
+    {
+        using var c = new TempContent().Pack("p", new()
+        {
+            ["weapons/w.json"] = TempContent.Weapon("w"),
+            ["enemies/boss.json"] = TempContent.Enemy("boss", extra: $",\"rewardByPlayers\":{values}"),
+        });
+        Assert.Contains(c.Load().Report.Errors, e => e.Field == "rewardByPlayers");
+    }
 }
+

@@ -131,6 +131,12 @@ public sealed record EnemyDef
     public float? Xp { get; init; }
     /// <summary>Currency per kill before player-count scaling; null = threatCost × <c>currencyPerThreat</c>.</summary>
     public float? Currency { get; init; }
+    /// <summary>
+    /// Q-152 (a): multiplies this enemy's XP and currency by the run's player count, 1–4 (e.g. [1, 1.6, 2.1, 2.6], the
+    /// spawn multiplier). For enemies whose count doesn't scale with players (bosses), so each player still gets what a
+    /// solo player would after the per-kill division (Q-052). Null = ×1 at every count.
+    /// </summary>
+    public float[]? RewardByPlayers { get; init; }
     public required EnemyStatsDef Stats { get; init; }
     /// <summary>Behaviour plug-ins, run in order each tick; the last movement claim wins (ADR-0003 §5). None = chase.</summary>
     public EnemyBehaviourDef[] Behaviours { get; init; } = [];

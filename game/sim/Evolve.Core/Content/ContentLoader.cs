@@ -1429,6 +1429,8 @@ public static partial class ContentLoader
         }
         if (e.Stats.MoveSpeed < 0) report.Error(file, "stats.moveSpeed", "must be >= 0");
         if (e.ThreatCost < 0) report.Error(file, "threatCost", "must be >= 0");
+        if (e.RewardByPlayers is float[] rb && (rb.Length != SimConstants.MaxPlayers || Array.Exists(rb, x => !(x > 0f))))
+            report.Error(file, "rewardByPlayers", "4 values (1-4 players), each > 0");
     }
 
     private static void ValidateTags(string[] itemTags, string file, TagRegistry tags, ValidationReport report)

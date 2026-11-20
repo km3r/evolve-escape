@@ -117,6 +117,8 @@ public sealed partial class World
         ProgressionRulesDef r = Progression;
         bool own = e.RewardThreat > 0f; // an objective's reward (a Hunt target) replaces the archetype's and the elite ×3
         float elite = !own && e.Elite >= 0 ? r.EliteRewardMultiplier : 1f;
+        // Q-152 (a): enemies whose count doesn't scale with the players (bosses) pay up by the run's player count.
+        if (def.RewardByPlayers is float[] byPlayers) elite *= byPlayers[Math.Clamp(Setup.PlayerCount, 1, byPlayers.Length) - 1];
         float xp = (own ? e.RewardThreat * r.XpPerThreat : def.Xp ?? def.ThreatCost * r.XpPerThreat) * _scaling.XpPerKill(r.XpMultiplier) * elite * (r.SoftLimit.ShrinkXp ? WaveRewardScale : 1f);
         for (int p = 0; p < SimConstants.MaxPlayers; p++) GiveXp(p, xp);
 

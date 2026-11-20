@@ -113,4 +113,34 @@ public class BossTests
         Assert.True(s.World.WaveTimedOut);
         Assert.Null(s.World.BossBar); // it left
     }
+
+    /// <summary>XP gained across one call, allowing one level-up in between.</summary>
+    private static float XpGained(World w, int p, Action act)
+    {
+        int level = w.Level(p);
+        float xp = w.Xp(p), toNext = w.XpToNext(p);
+        act();
+        return w.Level(p) == level ? w.Xp(p) - xp : toNext - xp + w.Xp(p);
+    }
+
+    [Fact]
+    public void ABossPaysEachPlayer_AboutTheSoloReward_AtEveryPlayerCount()
+    {
+        // Q-152 (a): rewardByPlayers [1, 1.6, 2.1, 2.6] cancels the per-kill division by the player count (Q-052).
+        float Gain(int players)
+        {
+            World w = WardenWave(players);
+            int id = w.BossBar!.Value.EnemyId;
+            for (int k = 0; k < 2; k++)
+            {
+                w.DamageEnemyForTest(id, 1e6f);
+                for (int t = 0; t < 125; t++) w.Step(Idle);
+            }
+            return XpGained(w, 0, () => w.DamageEnemyForTest(id, 1e6f)); // the killing blow, last phase
+        }
+        float solo = Gain(1);
+        Assert.True(solo > 0f);
+        for (int n = 2; n <= 4; n++) Assert.InRange(Gain(n), solo * 0.9f, solo * 1.1f);
+    }
 }
+
