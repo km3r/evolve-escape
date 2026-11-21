@@ -180,3 +180,4 @@ Passion-project fit: each phase ships something playable, so stopping after any 
 ### 2026-11-21 user decisions (main session)
 - Q-160–Q-164 decided (see §8). UI: the redesign moves from piecemeal re-skins (N2–N4) to one all-screens pass in N2, which grows N2 to ~1.5 SME. Art: a review tool joins N1. Bosses: custom behaviour is allowed in a structured, data-declared form (ADR-0004 to be revised).
 - The user is away from the desk, so the N0 playtest and SFX listening run alongside N1 rather than before it.
+- Perf branch merged into main (user, 2026-11-21); the SFX branch waits until the user can listen. N1 PRD: `n1-foundations-prd.md`; issues (breakdown Proposed): `issues/n1-foundations.md`, with the SFX-overlapping issues marked.
