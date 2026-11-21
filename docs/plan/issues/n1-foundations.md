@@ -1,6 +1,6 @@
 # N1 Foundations: issues
 
-Parent PRD: `docs/plan/n1-foundations-prd.md` · Phase outline: `docs/plan/next-phase-roadmap.md` §3 · Created: 2026-11-21 · **Breakdown Proposed: awaiting the user's approval**
+Parent PRD: `docs/plan/n1-foundations-prd.md` · Phase outline: `docs/plan/next-phase-roadmap.md` §3 · Created: 2026-11-21 · **Breakdown Approved by the user 2026-11-21**
 
 Numbers are IDs; the table is in working order (A → D, see **Working order** below). N1 changes seams, not content: Biome 1 must play the same at the end, except for the aimed-feel and elements polish.
 
