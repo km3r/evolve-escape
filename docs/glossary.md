@@ -1,6 +1,6 @@
 # Glossary
 
-Owner: game-director · Last updated: 2026-11-06
+Owner: game-director · Last updated: 2026-11-20
 
 Use these terms in every doc. If a term is missing, add it here instead of inventing a synonym.
 
@@ -77,5 +77,10 @@ Use these terms in every doc. If a term is missing, add it here instead of inven
 | Breather | The ~2 s shielded pause between boss phases; no new adds | phase transition (loosely) |
 | Sync | Lockdown AI: arming terminals in min(A, sectors) different sectors inside one window to open the core | |
 | Wind-up | A telegraph's length in frames (floor 24) | cast time |
+| Arena feature | A generic sim entity in an arena (kind ID, shape, flags such as `blocksBodies` / `hurts`, warning ticks, presentation key) that replaces bespoke hazards like gas, doors and live floor (ADR-0004) | hazard object, prop (for sim entities) |
+| Boss pattern | A boss's phases and weighted attacks written as data (telegraph shape, wind-up, verbs) (ADR-0004) | boss script |
+| Enemy variant | A biome re-skin of an existing enemy (a palette row plus one kitbash part), with the same behaviour; it doesn't count as a new enemy | new enemy, biome enemy |
+| Anchor / volume asset | Art review tiers (Q-164): an *anchor* (the first asset of a class per biome, every character, every boss) gets a full review round; *volume* assets are reviewed on contact sheets and accepted by exception | — |
+| N0–N6 | Next-phase milestones (`plan/next-phase-roadmap.md`). M0–M6 are first-playable milestones; B0–B5 are M6 art batches | "B1 Biome 2" (content batches in planning notes; say N3) |
 | eDPS | Effective damage per second after accuracy and uptime | |
 | TTK | Time to kill | |
