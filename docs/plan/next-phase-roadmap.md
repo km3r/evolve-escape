@@ -1,18 +1,18 @@
 # Next phase roadmap: from the Biome 1 slice to 1.0
 
-Status: Proposed · Owner: game-director · Last updated: 2026-11-20
+Status: Proposed · Owner: game-director · Last updated: 2026-11-21
 
 Inputs: next-phase notes from tech-architect, art-director, ui-ux-designer, systems-designer and balance-analyst (2026-11-20, summarized here), [ADR-0004](../decisions/0004-encounter-features-and-boss-patterns.md), [ADR-0005](../decisions/0005-binary-asset-storage.md), and the M1–M5 and 2026-11-17 debriefs. Decisions: Q-160–Q-173 in [`open-questions.md`](../open-questions.md).
 
 ## Verdict
 **Go, with foundations before volume.** Content roughly triples next. Each boss or hazard built on today's seams would have to be ported again later (~1,000 lines of C# per boss), and the art, UI and balance tools don't have their lints or gates yet. So the plan spends one phase on foundations (N1). After that, every content phase is mostly data and review work.
 
-Before N1 can start, two things must happen: N0 closes the slice (`claude/m6-sfx-8d4b71` and `claude/m6-perf-239442` merge, then the M6 couch playtest), and the user answers the **bold** questions (Q-160–Q-164).
+The five questions that blocked N1 (Q-160–Q-164) were decided on 2026-11-21. **N1 starts now.** N0's couch playtest and SFX listening wait until the user is back at the desk and run alongside N1. Only the bot v1 freeze (it needs playtest replays) and the Q-143–Q-146 audio choices wait on them.
 
 Naming: phases are **N0–N6**. M0–M6 are first-playable milestones, and B0–B5 are M6 art batches (see the glossary).
 
 ## 1. Goal and what "done" means
-**Goal:** a **1.0-minimum full run**. That means 3 biomes, 6 bosses, the decided systems at full width, one consistent look, a redesigned UI, and a pipeline where new content is just data. This plan assumes Q-160 (b).
+**Goal:** a **1.0-minimum full run**. That means 3 biomes, 6 bosses, the decided systems at full width, one consistent look, a redesigned UI, and a pipeline where new content is just data. Q-160 (b), decided 2026-11-21.
 
 **Done when:**
 - A couch of 1–4 players finishes a ~35-min run (3 × 6 waves, 6 bosses) on Easy, Normal and Hard, plus A1–A5.
@@ -24,7 +24,7 @@ Naming: phases are **N0–N6**. M0–M6 are first-playable milestones, and B0–
 - Music and real SFX are in. There is a Steam build that can be uploaded but isn't released.
 
 ### Scope per content kind
-D = decided (Q-ID) · A = assumption · 1.0 minimum assumes Q-160 (b).
+D = decided (Q-ID) · A = assumption · 1.0 minimum per Q-160 (b).
 
 | Kind | Slice today | 1.0 minimum | Launch target | Stretch |
 |---|---|---|---|---|
@@ -58,37 +58,37 @@ D = decided (Q-ID) · A = assumption · 1.0 minimum assumes Q-160 (b).
 | **Larger scope** | A full 3-biome run at the 1.0 bar | Biome chain and cross-biome scaling, plus the transition break (M) · wave-modifier registry and plug-ins (M) · Biome 2 content (XL) · Biome 3 and the final boss (XL) · late-run clamp pass (M) · ascension A1–A5 (M) · codex, run history and challenge triggers (M each) · characters to 12–14 (L) | systems-designer, combat-designer, level-boss-designer, difficulty-designer |
 | **Polish** | The differentiators *feel* distinct, and nothing janky is left | Aimed vs idle fallback (M, Q-165) · new-game load shows the stage before the initial picks (S) · elements more intuitive: per-element impact sparks, reaction readouts, a first-element hint (M; M3 C13) · open 2026-11-17 items: G1 Lockdown attack source, core wind-ups and sealed-core look, G5 strain-set clarity, G6 24 Evolved signature visuals, G8 mutation help (S–M each) · death and spawn grammar (M) · telegraph audit for every new attack (S per boss) · audio: decide Q-143–Q-146, buses and sliders (S), real SFX (M), music (L, Q-171) | combat-designer, art-director, ui-ux-designer, audio-designer |
 | **Balance** | Tools that scale to 3–5× content, with gates we can trust | Bot policies as plug-ins (T3) and `human-normal` v1 frozen against playtest replays (M) · `--jobs` and JSONL output (S) · CI bands (T5, S–M) · power card on `validate --balance` (T1, M) · pairwise mutation × weapon sweep (T2, M) · replay telemetry (T4, M) · odds and economy model in C# (T6, S) · co-op batches (T7, S) · ascension curves (T8, M) · degenerate-build hunter (T9, L, after Biome 2) | balance-analyst (+ tech-architect, qa-lead) |
-| **Art consistency** | ~270 new assets that look like one game | Style-guide gap fill: budgets, Biome 2–3 palette rows, new strain hexes, non-biped and boss rig standard, icon standard, `vfx_` naming (S each) · golden set: add Lunger, Warden, an icon sheet, then one 6-piece slice per biome (M) · one `assetgen lint` gate (triangles, pivot, palette, reserved hues, value band, silhouette IoU, sockets, provenance, coverage) (M) · biome-accent guardrail: ΔE ≥ 15 from player, element and reserved hues (S) · two-tier review (S process, Q-164) · volume batches (L per biome) | art-director |
+| **Art consistency** | ~270 new assets that look like one game | Style-guide gap fill: budgets, Biome 2–3 palette rows, new strain hexes, non-biped and boss rig standard, icon standard, `vfx_` naming (S each) · golden set: add Lunger, Warden, an icon sheet, then one 6-piece slice per biome (M) · one `assetgen lint` gate (triangles, pivot, palette, reserved hues, value band, silhouette IoU, sockets, provenance, coverage) (M) · biome-accent guardrail: ΔE ≥ 15 from player, element and reserved hues (S) · two-tier review (S process, Q-164) · art review tool: contact sheets beside the golden set with lint results, accept/reject capture, review log (M, Q-164) · volume batches (L per biome) | art-director |
 | **Content pipeline** | Adding content means writing data, not editing code (rule 9) | The rule-9 refactors in §5 (L total) · `check.ps1` single gate (S) · presentation lint: reject unknown fields, coverage, Godot-free records (S–M) · interaction lint `tags.json` ↔ `interactions.md` (S) · regroup `interactions.md` by system and generate rows from tags (M) · `evolve-runner new <kind>` (S) · schemas and `dump --resolved` (M) · `--gallery <kind>` and `--boss <id> --phase n` (M) · frozen-fixture goldens per wave type, boss and player count (M) · `SimMath` wrapper (M, A) | tech-architect, systems-designer, qa-lead |
-| **UI redesign** | One readable design system across 1–4P and Deck | Tokens in `presentation/ui-theme.json` plus a lint (S) · 22 px floor fix (S) · bundled font and SVG icon atlas (M) · screen router (M) · components and a gallery screen (L) · `ui-matrix` contact sheets (M) · re-skins: menu, settings, pause, results, select (M), HUD (M), break (L) · contextual hints (M, Q-168) · launch accessibility: remap, reassign, element CVD modes, 150% text, damage-number options, subtitles (L total) · new screens: codex, history, ascension, credits, loading (S–M each) | ui-ux-designer (+ tech-architect, art-director) |
+| **UI redesign** | One readable design system across 1–4P and Deck | Tokens in `presentation/ui-theme.json` plus a lint (S) · 22 px floor fix (S) · bundled font and SVG icon atlas (M) · screen router (M) · components and a gallery screen (L) · `ui-matrix` contact sheets (M) · one coordinated redesign pass over every existing screen, HUD and break included, in N2 against a launch-size stress fixture (XL, Q-162) · contextual hints (M, Q-168) · launch accessibility: remap, reassign, element CVD modes, 150% text, damage-number options, subtitles (L total) · new screens: codex, history, ascension, credits, loading (S–M each) | ui-ux-designer (+ tech-architect, art-director) |
 
 Steam and Deck (Q-172) cut across all of these. Owners are tech-architect and qa-lead: Linux export preset, Steamworks binding spike, Steam Input, achievements, mid-run suspend, Deck glyphs and a Deck bench.
 
 ## 3. Phases
 Each phase starts with `/qa-plan` and ends in a playable build, a playtest, `/playtest-debrief` and `/balance-pass` (same as the M phases). SME = slice-milestone equivalent, about one of M1–M5 (15–20 issues).
 
-**Planning defaults, not decisions:** this table assumes Q-161 (a), Q-162 (b), Q-163 (b), Q-164 (b), Q-165 (b), Q-166 (a) and Q-172 (a). If Q-161 lands on (b), N1 dissolves into prerequisite issues inside N2–N4. If Q-163 lands on (a), N1 shrinks by ~0.5 SME and each new boss in N3–N4 grows by about the same.
+**Decided:** Q-160 (b), Q-161 (a), Q-162 (b, all screens at once), Q-163 (b, widened), Q-164 (b + review tool). **Planning defaults, not decisions:** Q-165 (b), Q-166 (a) and Q-172 (a).
 
 | Phase | Playable build at the end | What lands (by area) | Exit gate | Size |
 |---|---|---|---|---|
-| **N0 Close the slice** | First playable, done | Merge the SFX and perf branches · **M6 done-criteria couch playtest** · keep every replay (calibration data for bot v1) · polish: fix the new-game load jank · user answers Q-160–Q-164 | M6 bars met, or their gaps logged as N1 issues | S (0.3) |
-| **N1 Foundations** | Biome 1, same content, rebuilt on the new seams; aimed feel pass | **Pipeline:** ADR-0004 spike, then port both bosses, gas, doors and live floor; cue event; deployable store; `defaults.json`; roles registry; `check.ps1`; presentation and interaction lints; `new` scaffolding; frozen goldens · **Balance:** T3, bot v1 freeze, `--jobs`, T5 warn-only, T6 · **Art:** gap fill, golden set, lint gate, references approved (Q-164) · **UI:** tokens and lint, font, icon atlas, router, UI-tech spike (Q-166) · **Polish:** aimed vs fallback (Q-165), elements pass 1 · **Audio:** Q-143–Q-146, buses and sliders · **Steam:** Linux preset and binding spike (Q-172) | ADR-0004 pass bar met; the add-on fixture gains a data-only boss and a data-only feature; `check.ps1` green; bot v1 inside the N0 playtest band | L (1.5) |
-| **N2 Biome 1 at launch density** | Biome 1 with ~13 recipes, wave modifiers and new menus | **Scope:** second recipe partners for the slice weapons (~7 Evolved), +4 items, 2 wave modifiers, strain tracker for 8 strains, recipe book v1 · **Balance:** T1 and T2, warnings on PRs · **Art:** first volume batch (7 Evolved and their signatures), icons per Q-169 · **UI:** components, gallery, `ui-matrix`; re-skin menu, settings, pause, results and select; hints · **Audio:** real core SFX (Q-145) | Every new ID passes lints; no T2 outlier left unexplained | M–L (1) |
-| **N3 Biome 2: Overgrown Labs** | A 2-biome run (~23 min); Specimen Zero is the temporary final boss | **Scope:** biome chain and scaling; 5 arenas, 5 enemies, +1 elite, Brood and Specimen Zero as data patterns, 6 weapons, 6 recipes, Pyro and Toxin strains (8 kit pieces, ~10 mutations), 2 characters, +8 items · **Art:** Biome 2 golden slice (anchor), then volume · **UI:** HUD re-skin, boss intro cards · **Balance:** per-biome calibration, T4 telemetry, T7 · **Audio:** first music (Q-171) · **Tech:** per-biome threaded model load, handheld bench, MultiMesh swarms if needed; ADR-0005 checkpoint (Q-173) | 2-biome bands met; 60 fps at 4P with Biome 2 crowds | XL (2) |
-| **N4 Biome 3 and the final boss** | The full 35-min run, with a win | **Scope:** clamp pass *first*; Core biome: 5 arenas, 5 enemies, Twin Overseers and the Director (weapon-copy plug-in), 5 weapons, ~5 recipes, Hive and Cardio, 3 characters, +8 items, ending · **UI:** break re-skin (the pool is now near full, Q-162) · **Balance:** full-run bands, T5 fails on milestone builds · **Tech:** mid-run suspend (Q-172) | Full-run win rates inside the Q-170 targets; run length 35 ± 5 min | XL (2) |
+| **N0 Close the slice** (runs alongside N1) | First playable, done | Merge the SFX and perf branches (before the N1 refactors touch the same files) · **M6 done-criteria couch playtest** when the user is at the desk · keep every replay (calibration data for bot v1) · polish: fix the new-game load jank | M6 bars met, or their gaps logged as N1 issues | S (0.3) |
+| **N1 Foundations** | Biome 1, same content, rebuilt on the new seams; aimed feel pass | **Pipeline:** ADR-0004 spike (data patterns plus structured custom behaviours, Q-163), then port both bosses, gas, doors and live floor; cue event; deployable store; `defaults.json`; roles registry; `check.ps1`; presentation and interaction lints; `new` scaffolding; frozen goldens · **Balance:** T3, `--jobs`, T6; bot v1 freeze and T5 warn-only once N0 replays exist · **Art:** gap fill, golden set, lint gate, art review tool, references approved (Q-164) · **UI:** UI-tech spike (Q-166), tokens and lint, font, icon atlas, router, components, gallery, `ui-matrix`; every screen's redesign mocked on the gallery for one review · **Polish:** aimed vs fallback (Q-165), elements pass 1 · **Audio:** buses and sliders; Q-143–Q-146 when the user can listen · **Steam:** Linux preset and binding spike (Q-172) | ADR-0004 pass bar met; the add-on fixture gains a data-only boss and a data-only feature; `check.ps1` green; bot v1 inside the N0 playtest band (carried into N2 if the playtest hasn't happened) | L (1.5) |
+| **N2 Biome 1 at launch density** | Biome 1 with ~13 recipes, wave modifiers and new menus | **Scope:** second recipe partners for the slice weapons (~7 Evolved), +4 items, 2 wave modifiers, strain tracker for 8 strains, recipe book v1 · **Balance:** T1 and T2, warnings on PRs · **Art:** first volume batch (7 Evolved and their signatures), icons per Q-169 · **UI:** the all-screens redesign in one pass (menu, select, HUD, level-up, break with fusion and Exchange, vote, pause, results, Lab, settings, help), the break laid out against a launch-size stress fixture (~30 weapons, 15+ stats, 8 strains); hints · **Audio:** real core SFX (Q-145) | Every new ID passes lints; no T2 outlier left unexplained; every screen passes the `ui-matrix` | L (1.5) |
+| **N3 Biome 2: Overgrown Labs** | A 2-biome run (~23 min); Specimen Zero is the temporary final boss | **Scope:** biome chain and scaling; 5 arenas, 5 enemies, +1 elite, Brood and Specimen Zero as data patterns, 6 weapons, 6 recipes, Pyro and Toxin strains (8 kit pieces, ~10 mutations), 2 characters, +8 items · **Art:** Biome 2 golden slice (anchor), then volume · **UI:** boss intro cards; break fit re-check at the real pool · **Balance:** per-biome calibration, T4 telemetry, T7 · **Audio:** first music (Q-171) · **Tech:** per-biome threaded model load, handheld bench, MultiMesh swarms if needed; ADR-0005 checkpoint (Q-173) | 2-biome bands met; 60 fps at 4P with Biome 2 crowds | XL (2) |
+| **N4 Biome 3 and the final boss** | The full 35-min run, with a win | **Scope:** clamp pass *first*; Core biome: 5 arenas, 5 enemies, Twin Overseers and the Director (weapon-copy plug-in), 5 weapons, ~5 recipes, Hive and Cardio, 3 characters, +8 items, ending · **UI:** break fit re-check at the near-full pool (no re-skin, Q-162) · **Balance:** full-run bands, T5 fails on milestone builds · **Tech:** mid-run suspend (Q-172) | Full-run win rates inside the Q-170 targets; run length 35 ± 5 min | XL (2) |
 | **N5 Replay layer and release polish = 1.0 minimum** | A 1.0 release candidate | **Scope:** A1–A5, characters to 12–14, challenges to 15, items to 35, codex, run history, Lab v2 · **UI:** accessibility backlog, credits, loading screen, Deck pass, Training Cell (cut first) · **Balance:** T8, T9 · **Audio:** remaining music, final mix · **Steam:** Steam Input, achievements, Remote Play Together check · **Polish:** telegraph and death/spawn audit, content-wide flash lint | Every §1 "done" line is true; fresh-player couch test passes | L (1.5–2) |
 | N6 Launch target (post-1.0, stretch) | Updates | Roster to ~20, weapons to ~30, A6–A10 (friendly fire), daily seed, then Endless; mod packs with assets (deferred) | — | L–XL (2+) |
 
-**Total to 1.0: ~8–9 SME**, slightly more than the whole first playable (M0–M6). N3 and N4 dominate.
+**Total to 1.0: ~8.5–9.5 SME**, slightly more than the whole first playable (M0–M6). N3 and N4 dominate.
 
 ## 4. Dependencies
 | Work | Needs first | Why |
 |---|---|---|
 | Biome 2–3 bosses and hazards | ADR-0004 port (Q-163), R3 arena features, cue event | Otherwise every boss is ~1,000 lines of bespoke code, ported again later |
 | Mass content (N2 onward) | `check.ps1`, presentation and interaction lints, `new` scaffolding, frozen goldens | At 3× content, silent typos and an untraceable matrix are the failure mode |
-| Screen re-skins | Tokens, lint, font, icon atlas, components gallery, UI tech (Q-166) | Re-skinning before the system exists means doing it twice |
-| Break (shop) re-skin | Components, plus the pool near launch size (end of N3) | The shop layout depends on ~30 weapons and 15+ stats (Q-162) |
-| CI balance gates | T3 policies, then bot v1 frozen on N0 replays, then T5 warn-only | An uncalibrated bot makes every band meaningless |
+| All-screens redesign (N2) | Tokens, lint, font, icon atlas, components gallery, UI tech (Q-166), section registry (§5 #6) | Redesigning before the system exists means doing it twice; one pass keeps the screens coherent (Q-162) |
+| Break (shop) layout | Components, plus a launch-size stress fixture pack | The real pool only arrives in N3–N4; the fixture stands in so the layout isn't redone (Q-162) |
+| CI balance gates | T3 policies, then bot v1 frozen on N0 replays (the playtest can happen any time in N1), then T5 warn-only | An uncalibrated bot makes every band meaningless |
 | Art volume batches | Gap fill, golden set, lint gate, review tiers (Q-164) | Drift gets caught by lints, not by the user |
 | A biome's art volume | That biome's golden slice approved (anchor) | One approved reference per biome before any volume |
 | Ascension | Wave-modifier registry, a winnable full run (N4) | Ascension is stacked modifiers on top of a win |
@@ -97,7 +97,7 @@ Each phase starts with `/qa-plan` and ends in a playable build, a playtest, `/pl
 ```mermaid
 graph LR
   N0[N0 close slice] --> N1[N1 foundations]
-  N1 -->|ADR-0004, lints, bot v1, tokens| N2[N2 Biome 1 density]
+  N1 -->|ADR-0004, lints, components| N2[N2 Biome 1 density]
   N2 -->|components, T1/T2| N3[N3 Biome 2]
   N3 -->|pool near full| N4[N4 Biome 3 + final]
   N4 -->|win state| N5[N5 replay layer = 1.0]
@@ -112,7 +112,7 @@ graph LR
 | 3 | Gas, doors and live floor as `World` lists | `ArenaFeature` list (R3), plus arena `layouts` | M + S–M | N1 |
 | 4 | Magic `Mechanic` amount `10+n` | `SimEventType.Cue` + `verb/play-cue` | S | N1 |
 | 5 | One store per persistent delivery (lobs, mines, drones) | Generic deployable store | M | N1 |
-| 6 | Fixed break sections | Section registry | M | N2 (before the break re-skin) |
+| 6 | Fixed break sections | Section registry | M | N1 (before the redesign pass) |
 | 7 | No wave-modifier registry; fixed difficulty knobs | Stackable `wave-modifiers` → `RunScaling` | M | N2 |
 | 8 | `Page`/`Item` enums in the menus | Screen router | M | N1 |
 | 9 | UI `Icon` enum, `ShortName` string replaces, `ComingLater` list | Glyph atlas data, a weapon `short` field, settings rows as data | S–M | N1–N2 |
@@ -156,8 +156,8 @@ Passion-project fit: each phase ships something playable, so stopping after any 
 | Risk | Impact | Mitigation | Owner |
 |---|---|---|---|
 | Bot calibration is a single point of failure | Every band and CI gate is noise | Freeze bot v1 on N0 replays; recalibrate per biome; report rates with confidence intervals | balance-analyst |
-| The ADR-0004 port plays worse | Biome bosses stay bespoke | Warden spike with a ±5% bar; fall back to the escape hatch for biome bosses only | tech-architect |
-| The break rewrite breaks M2–M5 behaviour | Shop bugs on the core screen | Do it last (N4); QA matrix and golden shots first | ui-ux-designer, qa-lead |
+| The ADR-0004 port plays worse | Biome bosses stay bespoke | Warden spike with a ±5% bar; custom behaviour goes through the structured, typed pieces (Q-163), never free C# | tech-architect |
+| The break rewrite breaks M2–M5 behaviour | Shop bugs on the core screen | Laid out against a launch-size stress fixture in N2; QA matrix and golden shots first; fit re-check in N3 and N4 | ui-ux-designer, qa-lead |
 | `interactions.md` explodes (~1,100 lines today) | Pairs get missed; degenerate builds | Regroup by system in N1; generate rows from tags; interaction lint | systems-designer |
 | Hybrid tag-catch and 8-strain dilution | Evolved outliers; sets out of reach | T1 tag budget, T2 sweep, re-run the odds model at 8 strains and 60 mutations | balance-analyst |
 | AI art drift and user review fatigue | Inconsistent look; slow batches | Pinned models, golden references in every brief, lints before the user, two tiers (Q-164) | art-director |
@@ -169,10 +169,14 @@ Passion-project fit: each phase ships something playable, so stopping after any 
 | Licensing (FLUX Kommunity, DINOv3, music tools) | Can't release the assets | Ledger row per asset; re-check terms before N5 | art-director, audio-designer |
 
 ## 8. Decisions needed (Q-160–Q-173)
-- **Block N1:** Q-160 (1.0 content bar), Q-161 (phase order), Q-162 (UI redesign timing), Q-163 (ADR-0004), Q-164 (art review tiers).
+- **Decided 2026-11-21:** Q-160 (b) 1.0 minimum · Q-161 (a) foundations first · Q-162 (b) system first, then all screens at once · Q-163 (b) data patterns plus structured custom behaviour · Q-164 (b) two tiers plus an art review tool.
 - **Needed during N1:** Q-165 (aimed fallback), Q-166 (UI tech), Q-167 (UI look), Q-170 (balance targets), Q-172 (Steam/Deck).
 - **Needed by N2–N3:** Q-168 (onboarding), Q-169 (icon source), Q-171 (music source), Q-173 (ADR-0005).
-- **Still open on unmerged branches:** Q-143–Q-146 (audio). Decide them in N1.
+- **Still open on unmerged branches:** Q-143–Q-146 (audio). Decide them in N1, once the user can listen.
 - **Left to owners:** content-pool gating by biome (needs the odds model); the 50/50 Biome 2–3 kit reuse (the user sees it at the biome golden-slice anchor review); boss rigs as rigid parts (follows ADR-0004); CI warn/fail policy details; endless power caps (N6).
 
 ## Review notes
+
+### 2026-11-21 user decisions (main session)
+- Q-160–Q-164 decided (see §8). UI: the redesign moves from piecemeal re-skins (N2–N4) to one all-screens pass in N2, which grows N2 to ~1.5 SME. Art: a review tool joins N1. Bosses: custom behaviour is allowed in a structured, data-declared form (ADR-0004 to be revised).
+- The user is away from the desk, so the N0 playtest and SFX listening run alongside N1 rather than before it.
