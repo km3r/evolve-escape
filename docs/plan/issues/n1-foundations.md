@@ -26,19 +26,22 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 | 12 | `interactions.md` by system, rows from tags | AFK | 11 | no | M | Not started |
 | 13 | Scaffolding and preview: `new`, `--gallery`, `--boss --phase` | AFK | 9, 11 | yes (`Program.cs`, `Main.cs`) | M | Not started |
 | 14 | Balance runner: `--jobs`, JSONL, bot policies, per-slot profiles, `odds` | AFK | 3 | yes (`Program.cs`) | M | Not started |
-| 15 | Bot v1 freeze and warn-only bands | AFK | 2, 14, N0 playtest, Q-170 | no | S–M | Not started |
+| 15 | Bot v1 freeze and warn-only bands | AFK | 2, 14, N0 playtest | no | S–M | Not started |
 | 16 | `assetgen lint` gate | AFK | 1 | no | M | Not started |
 | 17 | Art review tool | AFK | 16 | no | M | Not started |
 | 18 | Golden set additions; style references approved | HITL | 1, 16, 17 | no | S | Not started |
-| 19 | UI tech spike and ADR-0006 | AFK | 1 | no | S–M | Not started |
-| 20 | Design tokens, font and glyph atlas | AFK | 1, 19, Q-167, Q-169 | no | M | Not started |
-| 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20, Q-166 | likely (`Main.cs`) | L | Not started |
+| 19 | ADR-0006: UI on `UiCanvas` with tokens and a router | AFK | 1 | no | S | Not started |
+| 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | no | M | Not started |
+| 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20 | likely (`Main.cs`) | L | Not started |
 | 22 | All-screens redesign mock-ups on the gallery | HITL | 21 | no | M | Not started |
-| 23 | Aimed vs idle fallback | AFK | 1, Q-165 | yes (`Feedback/*`) | M | Not started |
+| 23 | Aimed vs idle fallback | AFK | 1 | yes (`Feedback/*`) | M | Not started |
 | 24 | Elements pass 1 and new-game load order | AFK | 1 | yes (`Main.cs`) | M | Not started |
-| 25 | Linux export preset and Steamworks binding spike | AFK | 3, Q-172 | no | S–M | Not started |
+| 25 | Linux export preset and Steamworks binding spike | AFK | 3 | no | S–M | Not started |
 | 26 | Audio buses and sliders; Q-143–Q-146 | AFK | SFX merge | yes | S | Not started |
 | 27 | N1 balance pass and playtest | HITL | 1–25 | no | S | Not started |
+| 28 | Git LFS migration with a history rewrite | HITL | SFX merge, this plan branch merged, 16 | yes (rewrites every branch) | S–M | Not started |
+
+**Q-165–Q-173 were decided on 2026-11-21**, so no issue waits on an open question any more.
 
 **Can run while the SFX branch waits:** 1, 6, 7, 11, 12, 16–19, then 8–9 and 20 as their blockers land. Issue 3 is the gate for most code issues, so the SFX merge decision mainly sets when Issues 2, 3 and 14 can start.
 
@@ -208,7 +211,7 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 **Stories**: 19, 20
 
 ## Issue 15: Bot v1 freeze and warn-only bands
-**Type**: AFK · **Blocked by**: 2, 14, the N0 couch playtest, Q-170
+**Type**: AFK · **Blocked by**: 2, 14, the N0 couch playtest (targets: Q-170 (b), Easy 70–85% · Normal 35–50% · Hard 15–30%)
 
 **What to build**: calibrate `human-normal` against the N0 replays and freeze it as v1; `bands.json` per difficulty × profile × player count; a `bands` command, warn-only in `check.ps1`.
 
@@ -250,18 +253,18 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 
 **Stories**: 23
 
-## Issue 19: UI tech spike and ADR-0006
+## Issue 19: ADR-0006: UI on `UiCanvas` with tokens and a router
 **Type**: AFK · **Blocked by**: 1
 
-**What to build**: rebuild Settings in `Control` + Theme for one session and compare it with the code-drawn `UiCanvas` (focus navigation, 1–4P, FitProbe, screenshot verifiability, AccessKit, effort). tech-architect writes ADR-0006 with ui-ux-designer; the user picks Q-166.
+**What to build**: the user decided Q-166 (a) without a spike: keep the code-drawn `UiCanvas`. tech-architect writes ADR-0006 with ui-ux-designer recording it: token source, router, component and layout-solver boundaries, how 4 simultaneous cursors work, and the accepted trade-off (no built-in focus navigation or AccessKit for menus).
 
 **Acceptance criteria**
-- [ ] ADR-0006 is Proposed with the spike's findings; Q-166 is updated with them.
+- [ ] ADR-0006 is Proposed and matches Q-166 (a).
 
 **Stories**: 24
 
 ## Issue 20: Design tokens, font and glyph atlas
-**Type**: AFK · **Blocked by**: 1, 19, Q-167 (values), Q-169 (icon source)
+**Type**: AFK · **Blocked by**: 1, 19 · lab-terminal look with string keys (Q-167 (a)); vector glyphs for items, serums, strains and reactions, model renders for weapons and implants (Q-169 (d))
 
 **What to build**: `presentation/ui-theme.json` (type scale in screen-height %, neutrals, spacing, radii, focus, motion with reduced-motion twins) plus a lint (CVD + greyscale, 22 px floor); a bundled OFL font; a glyph atlas keyed by name in data, replacing the `Icon` enum and `Glyphs` map; a weapon `short` field replacing `Ui.ShortName`; settings rows as data (the `ComingLater` list). Today's screens read tokens with no layout change, so the 22 px floor fix ships now.
 
@@ -272,7 +275,7 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 **Stories**: 5, 24
 
 ## Issue 21: Components, gallery, screen router, break sections, `ui-matrix`
-**Type**: AFK · **Blocked by**: 19, 20, Q-166
+**Type**: AFK · **Blocked by**: 19, 20
 
 **What to build**: components (PlayerFrame, Card, Chip, StatDelta, HintBar, Stepper, Tabs, Modal, Toast, HoldConfirm, ReadyBar, a 1–4P quadrant solver); a gallery screen showing every component in every state; a screen router replacing the `Page`/`Item` enums; a break section registry; a `ui-matrix` script (1–4P × 800p/1080p/4K × text sizes × normal/deutan/protan/tritan/grey) with FitProbe failing on overflow; a launch-size stress fixture (~30 weapons, 15+ stats, 8 strains) for N2's break layout.
 
@@ -292,9 +295,9 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 **Stories**: 8
 
 ## Issue 23: Aimed vs idle fallback
-**Type**: AFK · **Blocked by**: 1, Q-165
+**Type**: AFK · **Blocked by**: 1
 
-**What to build**: whatever Q-165 decides. The recommended (b) is a clear state change when the stick goes live (held pose, reticle or laser, tracer colour, distinct fire sound), plus the fallback firing the plain shot while the burst and unique effect need hand aim.
+**What to build**: Q-165 (b), decided: a clear state change when the stick goes live (held pose, reticle or laser, tracer colour, distinct fire sound), plus the fallback firing the plain shot while the burst and unique effect need hand aim.
 
 **Acceptance criteria**
 - [ ] Per the combat-designer spec from Issue 1; goldens updated on purpose; bot bands re-run (warn-only).
@@ -313,7 +316,7 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 **Stories**: 2, 3
 
 ## Issue 25: Linux export preset and Steamworks binding spike
-**Type**: AFK · **Blocked by**: 3, Q-172
+**Type**: AFK · **Blocked by**: 3 (Q-172 (a), decided)
 
 **What to build**: a Linux export preset in `check.ps1`'s export smoke; run the goldens and a replay on Linux (WSL or Proton) to check for drift (Issue 4); a one-session spike comparing GodotSteam and Steamworks.NET (terms, .NET 10, Steam Input), written up for tech-architect.
 
@@ -342,3 +345,20 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 - [ ] Biome 1 plays the same apart from the aimed and elements changes; findings routed.
 
 **Stories**: 6
+
+## Issue 28: Git LFS migration with a history rewrite
+**Type**: HITL · **Blocked by**: the SFX branch merge, this plan branch merged into `main`, Issue 16 (so the size lint ships with it)
+
+**What to build**: Q-173 (c). tech-architect revises ADR-0005 to option C first. Then, when `main` is the only unmerged branch:
+- remove the stale `.claude/worktrees/*` worktrees and their merged branches (with the user's OK: there are about 20 today);
+- back up the repo (a mirror clone outside the worktree tree);
+- `git lfs migrate import --everything --include="*.glb,*.png,*.jpg,*.ogg,*.wav"` and update `.gitattributes`;
+- check that the build, `check.ps1`, the export and the screenshots still work from a fresh clone;
+- **the user approves the force-push** to `origin` (it replaces the remote history).
+
+**Acceptance criteria**
+- [ ] A fresh clone has the binaries as LFS objects and passes `check.ps1`.
+- [ ] Agent worktrees made after the rewrite build with no extra steps (`git lfs install` documented in `game/README.md`).
+- [ ] The LFS storage and bandwidth in use are logged against the GitHub quota.
+
+**Stories**: 22

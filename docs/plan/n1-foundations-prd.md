@@ -63,15 +63,16 @@ Rebuild Biome 1, with the **same content and the same behaviour**, on new seams,
 26. As the UI designer, I want a `ui-matrix` script (1–4P × resolutions × text sizes × colour modes) with FitProbe failing on overflow, so that every screen is checked the same way.
 
 ### Platform
-27. As the tech architect, I want a Linux export preset and a Steamworks binding spike, so that Deck performance and Steam Input are testable before N4 (Q-172, default (a)).
+27. As the tech architect, I want a Linux export preset and a Steamworks binding spike, so that Deck performance and Steam Input are testable before N4 (Q-172 (a), decided).
 
 ## Implementation Decisions
 - **Order: tests before moves.** Frozen-fixture goldens and `check.ps1` land before any port. Pure moves must not change golden hashes; deliberate changes update them with a note.
 - **ADR-0004 first.** tech-architect revises the escape-hatch section to "structured custom behaviour" (Q-163) before the Warden spike. Spike bar: same clear rate, kill time within ±5%, at most 2 new verbs, the same screenshots, and telegraphs still meet the 24-frame floor and the `vfx-language.md` shape table. If it fails, the user decides (open-questions entry), not the implementer.
 - **Structured custom behaviour (assumption, settled in the ADR revision):** a behaviour piece is a registered ID with a typed parameter schema, declared in the boss data (for example a phase node `{"use": "behaviour/sweep-track", "params": {...}}`), with a contract test and an add-on fixture example. No per-boss classes and no per-boss `EnemyState` fields.
 - **Client follows the sim.** One part rig (node ← channel) and one renderer per arena-feature kind replace `IrisDef`, `MechDef` and the per-boss draw paths.
-- **UI tech** is decided by a one-session spike (Settings rebuilt in `Control` + Theme) and ADR-0006 (Q-166). Tokens, glyphs, text and settings rows are data; components and layout solvers are code.
-- **Balance calibration waits for data.** Replay retention lands before the N0 playtest; bot v1 and the band gate come after it. Bands stay warn-only through N1 (Q-170 sets the targets).
+- **UI tech: keep the code-drawn `UiCanvas`** (Q-166 (a), no spike), recorded in ADR-0006. Tokens, glyphs, text (string keys, Q-167) and settings rows are data; components and layout solvers are code. Look: lab terminal (Q-167 (a)); icons: vectors for items, serums, strains and reactions, model renders for weapons and implants (Q-169 (d)).
+- **Balance calibration waits for data.** Replay retention lands before the N0 playtest; bot v1 and the band gate come after it. Bands stay warn-only through N1, aimed at Q-170 (b): Easy 70–85%, Normal 35–50%, Hard 15–30%.
+- **Git LFS migration** (Q-173 (c)): binaries move to LFS with a history rewrite, once only `main` is left; the force-push waits for the user (Issue 28).
 - **Audio code waits for the SFX merge.** Buses and sliders, and Q-143–Q-146, follow the SFX branch merge.
 - Rule 9 throughout: every new kind of thing is a registry or a plug-in with a contract test, and the add-on fixture gains a data-only boss and a data-only arena feature.
 
@@ -108,12 +109,7 @@ Changes to the first-playable modules (`first-playable-prd.md` Module Design):
 ## Open Questions
 | Question | Owner | Needed by |
 |---|---|---|
-| Q-165 aimed vs idle fallback | user (combat-designer recommends (b)) | Issue 23 |
-| Q-166 UI tech (spike first) | user after the spike; tech-architect + ui-ux-designer | Issue 21 |
-| Q-167 UI look | user | Issue 20 token values |
-| Q-169 icon source | user | Issue 20 glyph atlas |
-| Q-170 full-run balance targets | user | Issue 15 bands |
-| Q-172 Steam and Deck readiness | user | Issue 25 |
+| Q-165–Q-173 | decided 2026-11-21 (see `open-questions.md`) | — |
 | Q-143–Q-146 audio (on the SFX branch) | user, once they can listen | Issue 26 |
 | Exact pass bar for the Lockdown AI port (it has objective logic, not only attacks) | tech-architect + level-boss-designer | Issue 9 |
 
@@ -123,3 +119,4 @@ Changes to the first-playable modules (`first-playable-prd.md` Module Design):
 - This PRD was written from the 2026-11-20 discipline passes (tech, art, UI, systems, balance) without a fresh user interview; the user's 2026-11-21 answers (Q-160–Q-164) are the direction.
 
 ## Review notes
+- **2026-11-21 main session:** Q-165–Q-173 decided. Changes: Issue 19 drops the `Control` + Theme spike (Q-166 (a)); Issue 28 added for the LFS migration (Q-173 (c)).
