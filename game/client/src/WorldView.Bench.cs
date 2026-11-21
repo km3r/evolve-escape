@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
 using Godot;
@@ -148,4 +149,34 @@ public sealed partial class WorldView
     }
 
     private float Rand(float a, float b) => a + (float)_benchRng.NextDouble() * (b - a);
+
+    /// <summary>
+    /// Bench census (M6 step 7): the visible mesh instances under the world root, grouped by node-name prefix, mesh class and
+    /// material, biggest first. Where the draw calls come from (the main pass is budgeted at 300 calls, pipeline.md §5).
+    /// </summary>
+    public string NodeCensus(int top = 12)
+    {
+        var counts = new Dictionary<string, int>();
+        void Walk(Node n)
+        {
+            if (n is MeshInstance3D mi && mi.IsVisibleInTree() && mi.Mesh != null)
+            {
+                string mat = (mi.MaterialOverride ?? mi.Mesh.SurfaceGetMaterial(0)) switch
+                {
+                    ShaderMaterial sm => System.IO.Path.GetFileNameWithoutExtension(sm.Shader?.ResourcePath ?? "shader"),
+                    BaseMaterial3D => "standard",
+                    null => "none",
+                    var m => m.GetClass(),
+                };
+                string name = mi.Name.ToString();
+                int cut = 0;
+                while (cut < name.Length && !char.IsDigit(name[cut]) && name[cut] != '@') cut++;
+                string key = $"{mi.GetParent()?.Name.ToString().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9')}/{name[..cut]} {mi.Mesh.GetClass()} {mat}{(mi.MaterialOverlay != null || mi.Mesh.GetSurfaceCount() > 1 ? " +extra" : "")}";
+                counts[key] = counts.GetValueOrDefault(key) + 1;
+            }
+            foreach (Node c in n.GetChildren()) Walk(c);
+        }
+        Walk(_root);
+        return string.Join('\n', counts.OrderByDescending(k => k.Value).Take(top).Select(k => $"BENCH NODES {k.Value,5}  {k.Key}"));
+    }
 }
