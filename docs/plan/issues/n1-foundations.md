@@ -2,50 +2,83 @@
 
 Parent PRD: `docs/plan/n1-foundations-prd.md` · Phase outline: `docs/plan/next-phase-roadmap.md` §3 · Created: 2026-11-21 · **Breakdown Proposed: awaiting the user's approval**
 
-Order = dependency order. N1 changes seams, not content: Biome 1 must play the same at the end, except for the aimed-feel and elements polish.
+Numbers are IDs; the table is in working order (A → D, see **Working order** below). N1 changes seams, not content: Biome 1 must play the same at the end, except for the aimed-feel and elements polish.
 
 **Cross-cutting rules for every issue:**
 - Content is data; new kinds of things are registries; new logic is a plug-in with a contract test (`docs/tech/extending.md`, rule 9).
 - **Pure moves keep the golden hashes.** A deliberate behaviour change updates them on purpose, with a note in the issue.
 - Each issue keeps `check.ps1` green (once Issue 3 lands), plus the add-on fixture, the registry lint, the bot runner and the engine self-test.
-- **SFX overlap:** `claude/m6-sfx-8d4b71` is not merged (the user hasn't listened yet). Issues marked *yes* touch the same files (`Main.cs`, `Feedback.cs`, `feedback.json`, `Feedback/*`, `Evolve.Runner/Program.cs`). Start them after that branch merges, or rebase on it.
+- **Branches (no SFX conflicts):** `claude/m6-sfx-8d4b71` is not merged (the user hasn't listened yet), and many issues touch its files (`Main.cs`, `Feedback/*`, `feedback.json`, `Evolve.Runner/Program.cs`). So all N1 code is built on one integration branch, `n1`, cut from the SFX branch after Issue 28. Issue branches come off `n1` and merge back into it. `n1` merges into `main` once the user has listened to the SFX and approved them; SFX changes they ask for are made on `n1`. Nothing then conflicts, because `main` gets no other code meanwhile.
 
-| # | Title | Type | Blocked by | SFX overlap | Size | Status |
+| Step | # | Title | Type | Blocked by | Size | Status |
 |---|---|---|---|---|---|---|
-| 1 | N1 specs + QA plan | HITL | — | no | M | Not started |
-| 2 | Keep every replay, plus a run summary | AFK | — | yes (`Main.cs`) | S | Not started |
-| 3 | Frozen fixture pack, goldens and `check.ps1` | AFK | — | yes (`Program.cs`) | M | Not started |
-| 4 | `SimMath` wrapper | AFK | 3 | low (`SfxSynth.cs`) | M | Not started |
-| 5 | Cue event | AFK | 3 | yes (`Feedback/*`) | S | Not started |
-| 6 | Arena features and arena layouts (R3) | AFK | 1, 3 | no | M–L | Not started |
-| 7 | Generic deployable store | AFK | 3 | no | M | Not started |
-| 8 | Warden spike on boss patterns | AFK | 1, 3, 5, 6 | no | M | Not started |
-| 9 | Lockdown AI port, part rig, per-boss code removed | AFK | 8 | no | L | Not started |
-| 10 | Small registries: defaults, roles, none-reward | AFK | 3 | yes (`Main.cs`) | S | Not started |
-| 11 | Presentation and interaction lints | AFK | 3 | no | S–M | Not started |
-| 12 | `interactions.md` by system, rows from tags | AFK | 11 | no | M | Not started |
-| 13 | Scaffolding and preview: `new`, `--gallery`, `--boss --phase` | AFK | 9, 11 | yes (`Program.cs`, `Main.cs`) | M | Not started |
-| 14 | Balance runner: `--jobs`, JSONL, bot policies, per-slot profiles, `odds` | AFK | 3 | yes (`Program.cs`) | M | Not started |
-| 15 | Bot v1 freeze and warn-only bands | AFK | 2, 14, N0 playtest | no | S–M | Not started |
-| 16 | `assetgen lint` gate | AFK | 1 | no | M | Not started |
-| 17 | Art review tool | AFK | 16 | no | M | Not started |
-| 18 | Golden set additions; style references approved | HITL | 1, 16, 17 | no | S | Not started |
-| 19 | ADR-0006: UI on `UiCanvas` with tokens and a router | AFK | 1 | no | S | Not started |
-| 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | no | M | Not started |
-| 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20 | likely (`Main.cs`) | L | Not started |
-| 22 | All-screens redesign mock-ups on the gallery | HITL | 21 | no | M | Not started |
-| 23 | Aimed vs idle fallback | AFK | 1 | yes (`Feedback/*`) | M | Not started |
-| 24 | Elements pass 1 and new-game load order | AFK | 1 | yes (`Main.cs`) | M | Not started |
-| 25 | Linux export preset and Steamworks binding spike | AFK | 3 | no | S–M | Not started |
-| 26 | Audio buses and sliders; Q-143–Q-146 | AFK | SFX merge | yes | S | Not started |
-| 27 | N1 balance pass and playtest | HITL | 1–25 | no | S | Not started |
-| 28 | Git LFS migration with a history rewrite | HITL | SFX merge, this plan branch merged, 16 | yes (rewrites every branch) | S–M | Not started |
+| A now | 28 | Git LFS migration with a history rewrite | HITL | user OK (worktree cleanup, force-push) | S–M | Not started |
+| A now | 1 | N1 specs + QA plan | HITL | — | M | Not started |
+| B playtest build | 2 | Keep every replay, plus a run summary | AFK | — | S | Not started |
+| B playtest build | 3 | Frozen fixture pack, goldens and `check.ps1` | AFK | — (after 2) | M | Not started |
+| B playtest build | 23 | Aimed vs idle fallback | AFK | 1 | M | Not started |
+| B playtest build | 29 | New-game load order | AFK | 1 | S | Not started |
+| C during the wait | 4 | `SimMath` wrapper | AFK | 3 | M | Not started |
+| C during the wait | 5 | Cue event | AFK | 3 | S | Not started |
+| C during the wait | 6 | Arena features and arena layouts (R3) | AFK | 1, 3 | M–L | Not started |
+| C during the wait | 7 | Generic deployable store | AFK | 3 | M | Not started |
+| C during the wait | 10 | Small registries: defaults, roles, none-reward | AFK | 3 | S | Not started |
+| C during the wait | 11 | Presentation and interaction lints | AFK | 3 | S–M | Not started |
+| C during the wait | 12 | `interactions.md` by system, rows from tags | AFK | 11 | M | Not started |
+| C during the wait | 14 | Balance runner: `--jobs`, JSONL, bot policies, per-slot profiles, `odds` | AFK | 3 | M | Not started |
+| C during the wait | 8 | Warden spike on boss patterns | AFK | 1, 3, 5, 6 | M | Not started |
+| C during the wait | 9 | Lockdown AI port, part rig, per-boss code removed | AFK | 8 | L | Not started |
+| C during the wait | 13 | Scaffolding and preview: `new`, `--gallery`, `--boss --phase` | AFK | 9, 11 | M | Not started |
+| C during the wait | 16 | `assetgen lint` gate | AFK | 1 | M | Not started |
+| C during the wait | 17 | Art review tool | AFK | 16 | M | Not started |
+| C during the wait | 18 | Golden set additions; style references approved | HITL | 1, 16, 17 | S | Not started |
+| C during the wait | 19 | ADR-0006: UI on `UiCanvas` with tokens and a router | AFK | 1 | S | Not started |
+| C during the wait | 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | M | Not started |
+| C during the wait | 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20 | L | Not started |
+| C during the wait | 22 | All-screens redesign mock-ups on the gallery | HITL | 21 | M | Not started |
+| C during the wait | 24 | Elements pass 1 | AFK | 1 | M | Not started |
+| C during the wait | 25 | Linux export preset and Steamworks binding spike | AFK | 3 | S–M | Not started |
+| D after the playtest | 15 | Bot v1 freeze and warn-only bands | AFK | 2, 14, the playtest | S–M | Not started |
+| D after the playtest | 26 | Audio buses and sliders; Q-143–Q-146 | AFK | the user listens to the SFX | S | Not started |
+| D after the playtest | 27 | N1 balance pass and playtest | HITL | all others | S | Not started |
 
 **Q-165–Q-173 were decided on 2026-11-21**, so no issue waits on an open question any more.
 
-**Can run while the SFX branch waits:** 1, 6, 7, 11, 12, 16–19, then 8–9 and 20 as their blockers land. Issue 3 is the gate for most code issues, so the SFX merge decision mainly sets when Issues 2, 3 and 14 can start.
+## Working order
+The M6 couch playtest waits until the user is back at the desk, so there is time to prepare it, and N1 keeps going meanwhile.
+
+- **A. Now:** Issue 28 moves binaries to Git LFS first, so every new asset from here on lands in LFS with no second migration. Issue 1 writes the specs, starting with the aimed-fallback and load-order ones.
+- **B. The playtest build**, the first things on `n1`: Issue 2 (keep replays: **required**), then Issue 3 (tooling only: goldens recorded on this build), then, per Q-174 (b), Issue 23 (aimed fallback) and Issue 29 (load order) if they're ready in time. The build is tagged `playtest-m6`. If 23 or 29 isn't ready, the tag goes on without it: the playtest never waits for them.
+- **C. During the wait**, on `n1` after the tag: every other issue that doesn't need playtest data or the user's ears: the ports, registries, lints, runner, art gate and review tool, UI system, elements and the Linux spike. The playtest uses the tag, so none of this changes what gets played.
+- **D. After the playtest:** Issue 15 (bot v1 needs its replays), Issue 26 (audio buses and Q-143–Q-146, once the user has listened) and Issue 27.
+
+The user's HITL steps (Issues 1, 18 and 22) are reviews they can do from anywhere; only the playtest itself and the SFX listening need the desk.
+
+Playtest replays are calibration data through their run summaries (Issue 2), not by re-simulation, so N1 sim changes don't spoil them. The `playtest-m6` tag can still replay them exactly.
 
 ---
+
+## Issue 28: Git LFS migration with a history rewrite
+**Type**: HITL · **Blocked by**: the user's OK for the worktree cleanup and for the force-push · **Do first**
+
+**What to build**: Q-173 (c), done now so new art goes straight into LFS. It does **not** need the SFX branch merged: `git lfs migrate import --everything` rewrites every local branch at once, the SFX and next-phase-plan branches included.
+1. tech-architect revises ADR-0005 to option C (the Decision section already records the choice).
+2. Save the one piece of real uncommitted work found on 2026-11-21: `docs/reviews/2026-11-09-architecture-and-plan-review.md` in the `architecture-design-review-5b9bfa` worktree. Everything else uncommitted in the worktrees is Godot reimport noise (`*.import`, `*.uid`).
+3. With the user's OK, remove the worktrees and branches already merged into `main` (18 on 2026-11-21). Keep `main`, `claude/m6-sfx-8d4b71` and `claude/next-phase-plan-a63c20`.
+4. Back up: a mirror clone outside the repo.
+5. `git lfs migrate import --everything --include="*.glb,*.png,*.jpg,*.psd,*.fbx,*.ogg,*.wav,*.mp3"`. The command writes the LFS lines into `.gitattributes`; `*.blend` stays out of the repo (ADR-0005); fonts stay plain Git.
+6. In each kept worktree, `git reset --hard` onto its rewritten branch (only reimport noise is lost; Godot regenerates it).
+7. From a fresh clone: build, `dotnet test`, engine self-test, export, one screenshot.
+8. **The user approves the force-push** of `main` to `origin` (only `main` is on the remote).
+
+**Acceptance criteria**
+- [ ] A fresh clone has the binaries as LFS pointers, smudged on checkout, and passes the build, tests, self-test and export.
+- [ ] A new `git worktree add` builds with no extra steps; `git lfs install` is documented in `game/README.md`.
+- [ ] A test commit of a new `.glb` lands as an LFS object.
+- [ ] The LFS storage and bandwidth in use are logged against the GitHub quota (Free: 10 GiB each per month, ADR-0005).
+- [ ] The >10 MB file-size lint moves into Issue 3's `check.ps1`.
+
+**Stories**: 22
 
 ## Issue 1: N1 specs + QA plan
 **Type**: HITL · **Blocked by**: none
@@ -65,7 +98,7 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 **Stories**: 1, 2, 10, 23, 24
 
 ## Issue 2: Keep every replay, plus a run summary
-**Type**: AFK · **Blocked by**: none · **Must land before the N0 couch playtest**
+**Type**: AFK · **Blocked by**: none · **Must land before the N0 couch playtest** · on `n1`, in the playtest build
 
 **What to build**: the client keeps every run's replay (dated, not overwritten) and writes a small JSON run summary next to it (content fingerprint, character, difficulty, player count, result, wave reached). Local only; nothing is sent anywhere. A README line tells the user where the files are.
 
@@ -295,7 +328,7 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 **Stories**: 8
 
 ## Issue 23: Aimed vs idle fallback
-**Type**: AFK · **Blocked by**: 1
+**Type**: AFK · **Blocked by**: 1 · on `n1`, in the playtest build if ready (Q-174)
 
 **What to build**: Q-165 (b), decided: a clear state change when the stick goes live (held pose, reticle or laser, tracer colour, distinct fire sound), plus the fallback firing the plain shot while the burst and unique effect need hand aim.
 
@@ -304,16 +337,15 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 
 **Stories**: 1
 
-## Issue 24: Elements pass 1 and new-game load order
+## Issue 24: Elements pass 1
 **Type**: AFK · **Blocked by**: 1
 
-**What to build**: per-element impact sparks, a reaction readout and a first-element hint (as specced in Issue 1); the new-game flow shows the initial picks before the stage loads (M4 debrief).
+**What to build**: per-element impact sparks, a reaction readout and a first-element hint (as specced in Issue 1).
 
 **Acceptance criteria**
 - [ ] Each element and reaction is identifiable in a greyscale 4P screenshot by shape alone; the flash lint passes.
-- [ ] New game: picks appear first; no stage frame before them.
 
-**Stories**: 2, 3
+**Stories**: 2
 
 ## Issue 25: Linux export preset and Steamworks binding spike
 **Type**: AFK · **Blocked by**: 3 (Q-172 (a), decided)
@@ -337,7 +369,7 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 **Stories**: none new (polish)
 
 ## Issue 27: N1 balance pass and playtest
-**Type**: HITL · **Blocked by**: 1–25
+**Type**: HITL · **Blocked by**: 1–26, 28, 29
 
 **What to build**: `/balance-pass` to confirm the ports changed nothing; the user plays Biome 1 on the new seams (solo is fine; couch if possible); `/playtest-debrief`.
 
@@ -346,19 +378,12 @@ Order = dependency order. N1 changes seams, not content: Biome 1 must play the s
 
 **Stories**: 6
 
-## Issue 28: Git LFS migration with a history rewrite
-**Type**: HITL · **Blocked by**: the SFX branch merge, this plan branch merged into `main`, Issue 16 (so the size lint ships with it)
+## Issue 29: New-game load order
+**Type**: AFK · **Blocked by**: 1 · on `n1`, in the playtest build if ready (Q-174)
 
-**What to build**: Q-173 (c). tech-architect revises ADR-0005 to option C first. Then, when `main` is the only unmerged branch:
-- remove the stale `.claude/worktrees/*` worktrees and their merged branches (with the user's OK: there are about 20 today);
-- back up the repo (a mirror clone outside the worktree tree);
-- `git lfs migrate import --everything --include="*.glb,*.png,*.jpg,*.ogg,*.wav"` and update `.gitattributes`;
-- check that the build, `check.ps1`, the export and the screenshots still work from a fresh clone;
-- **the user approves the force-push** to `origin` (it replaces the remote history).
+**What to build**: the new-game flow shows the initial picks before the stage loads (M4 debrief).
 
 **Acceptance criteria**
-- [ ] A fresh clone has the binaries as LFS objects and passes `check.ps1`.
-- [ ] Agent worktrees made after the rewrite build with no extra steps (`git lfs install` documented in `game/README.md`).
-- [ ] The LFS storage and bandwidth in use are logged against the GitHub quota.
+- [ ] New game: picks appear first; no stage frame before them; 1–4P.
 
-**Stories**: 22
+**Stories**: 3

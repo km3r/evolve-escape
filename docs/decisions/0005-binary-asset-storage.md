@@ -60,7 +60,7 @@ None needed. Add the size lint to the local check script, and log the pack size 
 - If B happens later, the files committed before it stay in plain history. That is acceptable at under 1 GiB.
 
 ## Decision
-**2026-11-21, user: C** (Git LFS with a history rewrite), over the recommended D. tech-architect revises this ADR to C (Status stays Proposed until the user approves the revision). Run it once, when only `main` is left; the force-push waits for the user (N1 Issue 28).
+**2026-11-21, user: C** (Git LFS with a history rewrite), over the recommended D. tech-architect revises this ADR to C (Status stays Proposed until the user approves the revision). It runs first in N1, rewriting every local branch at once; the force-push waits for the user (N1 Issue 28).
 
 ## Review notes
 - **2026-11-20 game-director:** queued for the user as **Q-173** (not blocking). art-director's next-phase notes lean towards LFS "before ~300 assets", so the disagreement is kept visible in the question. `docs/plan/next-phase-roadmap.md` puts the size lint in N1's `check.ps1` and a re-check at the end of **N3 Biome 2**. That is this ADR's own "> 400 MiB after Biome 2" trigger, and it lands at about art's ~300-asset mark. Music masters stay outside the repo whatever Q-171 decides about the music source.

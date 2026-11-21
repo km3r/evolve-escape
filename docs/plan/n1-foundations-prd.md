@@ -20,7 +20,7 @@ Rebuild Biome 1, with the **same content and the same behaviour**, on new seams,
 - **Art gate**: one `assetgen lint` gate, an art review tool (Q-164) and the golden-set additions.
 - **UI design system**: tokens in data, a bundled font, a glyph atlas, components, a screen router and a gallery. Every screen's redesign is mocked on the gallery for **one** review; the all-screens build is N2 (Q-162).
 
-**Sequencing with N0.** The user is away from the desk: the N0 couch playtest and the SFX listening run alongside N1. The perf branch is merged (2026-11-21). The SFX branch (`claude/m6-sfx-8d4b71`) isn't, so issues that touch its files start after it merges (the issue table marks them).
+**Sequencing with N0.** The user is away from the desk: the N0 couch playtest and the SFX listening run alongside N1. The perf branch is merged (2026-11-21). The SFX branch (`claude/m6-sfx-8d4b71`) isn't. All N1 code goes on one integration branch, `n1`, cut from the SFX branch, so nothing conflicts; `n1` merges into `main` once the user approves the SFX. The playtest build is `n1` tagged `playtest-m6` early on, with replay keeping, the goldens and, if ready, the aimed-fallback and load-order fixes (Q-174); the rest of N1 continues on `n1` during the wait. The Git LFS migration (Issue 28) runs first, so new art lands in LFS. The issue list's **Working order** has the steps.
 
 ## User Stories
 
@@ -73,7 +73,7 @@ Rebuild Biome 1, with the **same content and the same behaviour**, on new seams,
 - **UI tech: keep the code-drawn `UiCanvas`** (Q-166 (a), no spike), recorded in ADR-0006. Tokens, glyphs, text (string keys, Q-167) and settings rows are data; components and layout solvers are code. Look: lab terminal (Q-167 (a)); icons: vectors for items, serums, strains and reactions, model renders for weapons and implants (Q-169 (d)).
 - **Balance calibration waits for data.** Replay retention lands before the N0 playtest; bot v1 and the band gate come after it. Bands stay warn-only through N1, aimed at Q-170 (b): Easy 70–85%, Normal 35–50%, Hard 15–30%.
 - **Git LFS migration** (Q-173 (c)): binaries move to LFS with a history rewrite, once only `main` is left; the force-push waits for the user (Issue 28).
-- **Audio code waits for the SFX merge.** Buses and sliders, and Q-143–Q-146, follow the SFX branch merge.
+- **Audio choices wait for the user's ears.** Buses and sliders, and Q-143–Q-146, come after the user has listened to the SFX branch.
 - Rule 9 throughout: every new kind of thing is a registry or a plug-in with a contract test, and the add-on fixture gains a data-only boss and a data-only arena feature.
 
 ## Module Design
@@ -110,6 +110,7 @@ Changes to the first-playable modules (`first-playable-prd.md` Module Design):
 | Question | Owner | Needed by |
 |---|---|---|
 | Q-165–Q-173 | decided 2026-11-21 (see `open-questions.md`) | — |
+| Q-174 what goes into the M6 playtest build | user | Issues 23 and 29 |
 | Q-143–Q-146 audio (on the SFX branch) | user, once they can listen | Issue 26 |
 | Exact pass bar for the Lockdown AI port (it has objective logic, not only attacks) | tech-architect + level-boss-designer | Issue 9 |
 
@@ -120,3 +121,4 @@ Changes to the first-playable modules (`first-playable-prd.md` Module Design):
 
 ## Review notes
 - **2026-11-21 main session:** Q-165–Q-173 decided. Changes: Issue 19 drops the `Control` + Theme spike (Q-166 (a)); Issue 28 added for the LFS migration (Q-173 (c)).
+- **2026-11-21 main session (user: move the LFS migration up; plan around the playtest):** Issue 28 runs first and no longer waits for any merge. The new-game load order is split out of Issue 24 as Issue 29. The issue list now has a working order around the M6 playtest, and Q-174 asks what goes into the playtest build.
