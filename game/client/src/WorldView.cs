@@ -1446,15 +1446,23 @@ public sealed partial class WorldView
     /// <summary>C10: L-shaped corner brackets in the player's colour on the enemies their aimed weapons lock on fallback (≤ 2).</summary>
     private void LockBrackets(World w, int p, bool on)
     {
-        var targets = new List<(float X, float Y, float R)>();
+        // No list, no lambda: this runs every frame per player (a closure per enemy allocated ~100 KiB a frame with 240 enemies).
+        Span<(float X, float Y, float R)> targets = stackalloc (float, float, float)[2];
+        int found = 0;
         if (on)
-            for (int i = 0; i < w.WeaponCount(p) && targets.Count < 2; i++)
+            for (int i = 0; i < w.WeaponCount(p) && found < 2; i++)
             {
                 WeaponSlot ws = w.WeaponAt(p, i);
                 if (!_weaponAimed[ws.Weapon] || ws.LockTarget < 0) continue;
-                foreach (EnemyState e in w.Enemies)
-                    if (e.Id == ws.LockTarget && !targets.Exists(t => MathF.Abs(t.X - e.X) < 1e-3f && MathF.Abs(t.Y - e.Y) < 1e-3f))
-                        targets.Add((e.X, e.Y, _content.EnemyList[e.Def].Stats.Radius));
+                ReadOnlySpan<EnemyState> enemies = w.Enemies;
+                for (int n = 0; n < enemies.Length; n++)
+                {
+                    ref readonly EnemyState e = ref enemies[n];
+                    if (e.Id != ws.LockTarget) continue;
+                    bool dup = false;
+                    for (int t = 0; t < found; t++) dup |= MathF.Abs(targets[t].X - e.X) < 1e-3f && MathF.Abs(targets[t].Y - e.Y) < 1e-3f;
+                    if (!dup && found < 2) targets[found++] = (e.X, e.Y, _content.EnemyList[e.Def].Stats.Radius);
+                }
             }
         for (int k = 0; k < 2; k++)
         {
@@ -1473,7 +1481,7 @@ public sealed partial class WorldView
                 _root.AddChild(root);
             }
             MeshInstance3D b = _brackets[p, k];
-            b.Visible = k < targets.Count;
+            b.Visible = k < found;
             if (!b.Visible) continue;
             float size = targets[k].R + 0.35f;
             b.Position = new Vector3(targets[k].X, 0.06f, -targets[k].Y);
@@ -1609,8 +1617,7 @@ public sealed partial class WorldView
         if (skel == null && (_playerRig[p] is not Node3D rig || (skel = rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault()) == null)) return;
         for (int k = 0; k < Math.Min(held, 2); k++)
         {
-            string side = k == 0 ? "R" : "L";
-            int upper = Bone(skel, $"upperarm.{side}"), fore = Bone(skel, $"forearm.{side}");
+            int upper = Bone(skel, k == 0 ? "upperarm.R" : "upperarm.L"), fore = Bone(skel, k == 0 ? "forearm.R" : "forearm.L");
             if (upper < 0 || fore < 0) continue;
             // Smoothed toward the weapon's reachable direction, so switching targets swings the arm instead of snapping it.
             float target = HeldYaw(w, p, k, gait);
@@ -1665,13 +1672,19 @@ public sealed partial class WorldView
     /// <summary>The clip whose name is <paramref name="clip"/> or ends with it (importers may prefix names).</summary>
     private static string? ClipName(AnimationPlayer anim, string clip)
     {
+        // Cached per player node and clip: the scan built a Godot array and a string per clip, several times a frame per player.
+        var key = (anim.GetInstanceId(), clip);
+        if (_clipNames.TryGetValue(key, out string? hit)) return hit;
+        string? found = null;
         foreach (StringName n in anim.GetAnimationList())
         {
             string s = n.ToString();
-            if (s == clip || s.EndsWith("|" + clip, StringComparison.Ordinal) || s.EndsWith("/" + clip, StringComparison.Ordinal)) return s;
+            if (s == clip || s.EndsWith("|" + clip, StringComparison.Ordinal) || s.EndsWith("/" + clip, StringComparison.Ordinal)) { found = s; break; }
         }
-        return null;
+        return _clipNames[key] = found;
     }
+
+    private static readonly Dictionary<(ulong, string), string?> _clipNames = [];
 
     /// <summary>Art review frame series: where player <paramref name="p"/>'s body is on screen (null when inactive).</summary>
     public Vector2? PlayerScreen(int p) => _players[p].Visible ? Camera.UnprojectPosition(_players[p].GlobalPosition) : null;
@@ -1855,10 +1868,9 @@ public sealed partial class WorldView
     /// </summary>
     private Vector3? Hand(int p, string side)
     {
-        if (_playerRig[p] is not Node3D rig || rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault() is not Skeleton3D skel) return null;
-        int fore = skel.FindBone($"forearm.{side}"), upper = skel.FindBone($"upperarm.{side}");
-        if (fore < 0) fore = skel.FindBone($"forearm_{side}");
-        if (upper < 0) upper = skel.FindBone($"upperarm_{side}");
+        Skeleton3D? skel = _gaits[p]?.Skel;
+        if (skel == null && (_playerRig[p] is not Node3D rig || (skel = rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault()) == null)) return null;
+        int fore = Bone(skel, side == "R" ? "forearm.R" : "forearm.L"), upper = Bone(skel, side == "R" ? "upperarm.R" : "upperarm.L");
         if (fore < 0 || upper < 0) return null;
         Transform3D f = skel.GetBoneGlobalPose(fore);
         float len = (f.Origin - skel.GetBoneGlobalPose(upper).Origin).Length();

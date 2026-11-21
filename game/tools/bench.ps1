@@ -3,6 +3,8 @@
 #   pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Label igpu-800p
 #   pwsh game/tools/bench.ps1 -Art -Label art                 the crowd with the first models (Bulwark, Brute)
 #   pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Vfx base -Label vfx    the §16 VFX scene (also powercut, boss)
+#   pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Run warden -Label warden   a real 4P Biome 1 scene (M6 step 7: w3-survive w5-hold warden escape lockdown-ai break break-shop break-loadout)
+#   add -Overdraw to any of these to sample Godot's overdraw view while recording (layers per pixel; prints an OVERDRAW line)
 #   pwsh game/tools/bench.ps1 -Smoke                            3 s run; checks the report and CSV columns (exit 1 on failure)
 # Results append to game/build/bench/bench.md (one Markdown row per run) plus one CSV of frame timings per run.
 param(
@@ -15,7 +17,10 @@ param(
     [string]$Out = "",
     [switch]$Smoke,
     [switch]$Art,
-    [string]$Vfx = ""
+    [string]$Vfx = "",
+    [string]$Run = "",
+    [switch]$Overdraw,
+    [switch]$Census
 )
 $ErrorActionPreference = "Stop"
 $game = Split-Path $PSScriptRoot -Parent
@@ -34,8 +39,11 @@ $engineArgs = @("--path", $project, "--resolution", $Resolution)
 if ($GpuIndex -ge 0) { $engineArgs += @("--gpu-index", "$GpuIndex") }
 $gameArgs = @("--", "--bench", "--bench-seconds", "$Seconds", "--bench-warmup", "$Warmup", "--bench-label", $Label, "--bench-out", $Out)
 if ($Art) { $gameArgs += "--bench-art" }
+if ($Census) { $gameArgs += "--bench-census" }  # M6 step 7: prints the top visible mesh groups (where draw calls come from)
+if ($Overdraw) { $gameArgs += "--bench-overdraw" }  # M6 step 7: samples the overdraw view (prints OVERDRAW lines, saves a PNG)
+if ($Run) { $gameArgs += @("--bench-run", $Run) }  # M6 step 7: a real-run scene (Main.BenchRun.cs)
 if ($Vfx) { $gameArgs += @("--bench-vfx", $Vfx) }  # M6 B5 lock: the style guide §16 VFX scene (base | powercut | boss)  # Bulwarks + Brutes: the first models on screen (M1 Issue 24)
-& $Godot @engineArgs @gameArgs 2>&1 | Select-String -Pattern "^BENCH|^\| $Label |bench report|ERROR" | ForEach-Object { $_.Line }
+& $Godot @engineArgs @gameArgs 2>&1 | Select-String -Pattern "^BENCH|^OVERDRAW|^\| $Label |bench report|ERROR" | ForEach-Object { $_.Line }
 if ($LASTEXITCODE -ne 0) { Write-Error "bench exited with $LASTEXITCODE"; exit 1 }
 
 if ($Smoke) {

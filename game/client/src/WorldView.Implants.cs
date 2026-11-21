@@ -23,25 +23,41 @@ public sealed partial class WorldView
     private void UpdateImplants(World w, int p)
     {
         if (_playerRig[p] is not Node3D rig) return;
-        foreach (string slot in Ui.Ui.BodySlots)
+        _bodySlots ??= Ui.Ui.BodySlots.ToArray(); // the property builds a new list per call; the registry is fixed for the run
+        foreach (string slot in _bodySlots)
         {
-            string slotName = slot[(slot.IndexOf(':') + 1)..];
-            string? kit = null;
-            if (ImplantKitOverride != null) kit = $"implant/{ImplantKitOverride}-{slotName}";
-            else if (w.ImplantIn(p, slot) is string id)
-            {
-                string strain = _content.Mutation(id).Strain;
-                kit = $"implant/{strain[(strain.IndexOf(':') + 1)..]}-{slotName}";
-            }
-            if (kit != null && (Presentation.MeshFor(kit) == null || Presentation.Entry(kit)?.Mount == null)) kit = null; // no model yet
+            string? kit;
+            if (ImplantKitOverride != null) kit = KitFor($"override:{ImplantKitOverride}", slot, ImplantKitOverride);
+            else kit = w.ImplantIn(p, slot) is string id ? KitFor(id, slot, null) : null;
             _kitMounted.TryGetValue((p, slot), out var cur);
-            if (cur.Kit == kit && (cur.Nodes?.All(GodotObject.IsInstanceValid) ?? kit == null)) continue;
+            if (cur.Kit == kit && AllValid(cur.Nodes, kit)) continue;
             if (cur.Nodes != null)
                 foreach (Node3D n in cur.Nodes)
                     if (GodotObject.IsInstanceValid(n)) n.QueueFree();
             Aabb body = _playerModel[p]?.Mesh?.GetAabb() ?? new Aabb(Vector3.Zero, Vector3.One);
             _kitMounted[(p, slot)] = (kit, kit == null ? [] : Mount(p, rig, kit, body));
         }
+    }
+
+    // The kit id per (implant, slot): built once, so the per-frame check allocates nothing (M6 perf: it was ~9 KiB a frame at 4P).
+    private readonly Dictionary<(string Implant, string Slot), string?> _kitIds = [];
+    private string[]? _bodySlots;
+
+    private string? KitFor(string implant, string slot, string? strainOverride)
+    {
+        if (_kitIds.TryGetValue((implant, slot), out string? cached)) return cached;
+        string slotName = slot[(slot.IndexOf(':') + 1)..];
+        string strain = strainOverride ?? _content.Mutation(implant).Strain;
+        string kit = $"implant/{strain[(strain.IndexOf(':') + 1)..]}-{slotName}";
+        if (Presentation.MeshFor(kit) == null || Presentation.Entry(kit)?.Mount == null) return _kitIds[(implant, slot)] = null; // no model yet
+        return _kitIds[(implant, slot)] = kit;
+    }
+
+    private static bool AllValid(List<Node3D>? nodes, string? kit)
+    {
+        if (nodes == null) return kit == null;
+        for (int i = 0; i < nodes.Count; i++) if (!GodotObject.IsInstanceValid(nodes[i])) return false;
+        return true;
     }
 
     /// <summary>Places a piece by its <see cref="MountDef"/>, in the skeleton's rest frame, on a bone attachment.</summary>
@@ -198,9 +214,14 @@ public sealed partial class WorldView
         return dists[dists.Count / 2];
     }
 
+    // Bone lookups per skeleton and name, cached: the per-frame arm pose asked for the same four bones every frame.
+    private static readonly Dictionary<(ulong, string), int> _boneIndex = [];
+
     private static int Bone(Skeleton3D skel, string name)
     {
+        var key = (skel.GetInstanceId(), name);
+        if (_boneIndex.TryGetValue(key, out int hit)) return hit;
         int b = skel.FindBone(name);
-        return b >= 0 ? b : skel.FindBone(name.Replace('.', '_'));
+        return _boneIndex[key] = b >= 0 ? b : skel.FindBone(name.Replace('.', '_'));
     }
 }

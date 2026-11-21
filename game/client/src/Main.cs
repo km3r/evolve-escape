@@ -33,6 +33,7 @@ namespace Evolve.Client;
 ///   ... -- --weapon &lt;id&gt; [--weapon &lt;id&gt; ...]          P1's starting loadout, up to 4 (default: Security SMG)
 ///   ... -- --arena &lt;id&gt;                              play or demo in an arena (play mode default: arena/cellblock-a with the placeholder wave)
 ///   ... -- --console "spawn lunger 6" [--console ...]   run debug console lines when the session starts (agents, screenshots)
+///   ... -- --bench --bench-run <scene>                 a real 4P Biome 1 scene instead of the crowd (w3-survive, w5-hold, warden, escape, lockdown-ai, break)
 ///   ... -- --crowd                                     render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
 ///   ... -- --bench [--bench-seconds 20] [--bench-warmup 5] [--bench-label x] [--bench-out file.md] [--bench-art]
 ///                                                      crowd scene with bots; writes a Markdown row + CSV, then quits.
@@ -409,6 +410,7 @@ public partial class Main : Node3D
         if (world == null) return;
         if (!paused)
         {
+            long allocSim0 = GC.GetAllocatedBytesForCurrentThread();
             _accumulator = Math.Min(_accumulator + delta, 0.25);
             _simMs = 0;
             _simSteps = 0;
@@ -420,11 +422,14 @@ public partial class Main : Node3D
                 _simSteps++;
                 _accumulator -= SimConstants.TickSeconds;
             }
+            if (_bench?.Recording == true) _bench.AllocSim += GC.GetAllocatedBytesForCurrentThread() - allocSim0;
         }
 
-        long r0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        long r0 = System.Diagnostics.Stopwatch.GetTimestamp(), allocView0 = GC.GetAllocatedBytesForCurrentThread();
         _view.Render(world, (float)(_accumulator / SimConstants.TickSeconds), paused ? 0f : (float)delta); // presentation freezes with the sim (pause-menu §4)
         double uploadMs = System.Diagnostics.Stopwatch.GetElapsedTime(r0).TotalMilliseconds;
+        long allocUi0 = GC.GetAllocatedBytesForCurrentThread();
+        if (_bench?.Recording == true) _bench.AllocView += allocUi0 - allocView0;
         _overlay.Update(world);
         _panels.Update(world, uiDelta);
         if (_session?.World is World rw && rw.Run != null && !_results.Visible && _panels.Objectives.RunEndShown(rw))
@@ -445,8 +450,17 @@ public partial class Main : Node3D
         _panels.Visible = !breakOpen && !_results.Visible;
         MaybeScreenshot();
 
+        BenchOverdrawFrame();
         if (_bench != null)
         {
+            if (_bench.Recording) _bench.AllocUi += GC.GetAllocatedBytesForCurrentThread() - allocUi0;
+            Viewport rvp = GetViewport();
+            _bench.RenderInfo((long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame),
+                (long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame),
+                (long)rvp.GetRenderInfo(Viewport.RenderInfoType.Visible, Viewport.RenderInfo.DrawCallsInFrame),
+                (long)rvp.GetRenderInfo(Viewport.RenderInfoType.Shadow, Viewport.RenderInfo.DrawCallsInFrame),
+                (long)rvp.GetRenderInfo(Viewport.RenderInfoType.Canvas, Viewport.RenderInfo.DrawCallsInFrame),
+                (long)rvp.GetRenderInfo(Viewport.RenderInfoType.Visible, Viewport.RenderInfo.ObjectsInFrame));
             // Renderer timings are for the previous frame; fine for averages.
             double processMs = System.Diagnostics.Stopwatch.GetElapsedTime(frameStart).TotalMilliseconds;
             _bench.Record(delta, processMs, uploadMs, _simMs, _simSteps,
@@ -607,12 +621,15 @@ public partial class Main : Node3D
             OS.HasFeature("editor") || !OS.HasFeature("template") ? ProjectSettings.GlobalizePath("res://../build/bench") : ContentPaths.UserDir("bench"),
             "bench.md");
         _bench = new BenchRecorder(warmup, seconds);
+        _benchOverdraw = Array.IndexOf(args, "--bench-overdraw") >= 0; // M6 step 7: sample the overdraw view while recording
         _benchArt = Array.IndexOf(args, "--bench-art") >= 0; // Bulwarks + Brutes: the first models on screen (Issue 24)
         // M6 B5 lock (style guide §16): VFX-heavy loadouts + the client-side VFX load; "base", "powercut" or "boss".
         if (Arg(args, "--bench-vfx") is string vfx && !vfx.StartsWith("--", StringComparison.Ordinal)) _view.BenchVfx = vfx;
+        try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.High; } catch (Exception) { } // fewer scheduler stalls from other apps in the numbers
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); // measure the real frame cost
         Engine.MaxFps = 0;
-        StartCrowd();
+        if (Arg(args, "--bench-run") is string scene && !scene.StartsWith("--", StringComparison.Ordinal)) StartBenchRun(scene); // M6 step 7: a real 4P run scene
+        else StartCrowd();
         _mode = Mode.Bench;
         GD.Print($"BENCH {_benchLabel}: warm-up {warmup}s, recording {seconds}s on {RenderingServer.GetVideoAdapterName()}");
     }
@@ -629,6 +646,10 @@ public partial class Main : Node3D
         _bench.WriteCsv(csv);
         GD.Print(BenchRecorder.Header);
         GD.Print(row);
+        GD.Print("BENCH GC: " + _bench.GcSummary());
+        GD.Print("BENCH RENDER: " + _bench.RenderInfoSummary());
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--bench-census") >= 0) GD.Print(_view.NodeCensus());
+        if (_benchOverdraw) GD.Print(OverdrawSummary());
         GD.Print($"bench report: {_benchOut} (+ {csv})");
         _stopped = true;
         GetTree().Quit(0);
@@ -1064,7 +1085,8 @@ public partial class Main : Node3D
     {
         if (_session != null)
         {
-            if (_mode == Mode.Demo && _motionDemo) MotionDemo.Fill(_session.World.Tick, _commands);
+            if (_mode == Mode.Bench) BenchRunStep(_session.World); // M6 step 7: a real-run bench scene (bots in every slot)
+            else if (_mode == Mode.Demo && _motionDemo) MotionDemo.Fill(_session.World.Tick, _commands);
             else if (_mode == Mode.Demo && _enemyDemo) MotionDemo.FillCircle(_session.World.Tick, _commands);
             else if (_mode == Mode.Demo) SkeletonInput.Fill(_session.World.Tick, _commands);
             if (_mode == Mode.Demo && _demoAim is (float dax, float day))
@@ -1154,7 +1176,7 @@ public partial class Main : Node3D
                 sb.AppendLine("DEMO (scripted input)");
                 break;
             case Mode.Bench:
-                sb.AppendLine($"BENCH {_benchLabel}  {(_bench!.Recording ? "recording" : "warming up")}  {_bench.Elapsed:0.0}s  enemies {_crowdWorld?.Enemies.Length}  projectiles {_crowdWorld?.Projectiles.Length}");
+                sb.AppendLine($"BENCH {_benchLabel}  {(_bench!.Recording ? "recording" : "warming up")}  {_bench.Elapsed:0.0}s  enemies {(_session?.World ?? _crowdWorld)?.Enemies.Length}  projectiles {(_session?.World ?? _crowdWorld)?.Projectiles.Length}");
                 break;
             case Mode.Crowd:
                 sb.AppendLine($"CROWD  enemies {_crowdWorld?.Enemies.Length}  projectiles {_crowdWorld?.Projectiles.Length}  {Engine.GetFramesPerSecond()} fps");

@@ -53,6 +53,7 @@ dotnet build game/client/Evolve.Client.csproj                                 # 
 & $godot --path game/client -- --replay <file>                                # watch a replay (verified first)
 pwsh game/tools/export.ps1                                                    # export + copy content + exported self-test
 pwsh game/tools/bench.ps1 [-GpuIndex 1 -Resolution 1280x800 -Label igpu]       # bench: Markdown row + CSV in game/build/bench/
+pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Run w5-hold      # a real 4P Biome 1 scene (w3-survive w5-hold warden escape lockdown-ai break break-shop break-loadout); add -Overdraw -Census for draw calls and overdraw
 pwsh game/tools/bench.ps1 -Smoke                                              # 3 s bench, checks the report columns
 ```
 

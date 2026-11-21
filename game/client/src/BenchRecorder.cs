@@ -26,6 +26,38 @@ public sealed class BenchRecorder
     private readonly float[] _renderCpuMs = new float[Capacity];
     private readonly float[] _gpuMs = new float[Capacity];
 
+    /// <summary>Managed bytes allocated on the main thread while recording: the sim ticks, the world view's render, and the UI (overlay, panels, break, HUD).</summary>
+    public long AllocSim, AllocView, AllocUi;
+
+    private long _callsSum, _primsSum;
+    private int _callsMax;
+    private long _primsMax;
+
+    /// <summary>Per frame while recording: the renderer's draw calls and triangles (budgets: pipeline.md §5, 300 calls and 1M visible triangles).</summary>
+    public long[] Pass = new long[6]; // visible / shadow / canvas draw calls, summed over recorded frames, then objects
+
+    public void RenderInfo(long drawCalls, long primitives, long vis, long shadow, long canvas, long objs)
+    {
+        if (!Recording || Done) return;
+        Pass[0] += vis; Pass[1] += shadow; Pass[2] += canvas; Pass[3] += objs;
+        _callsSum += drawCalls; _primsSum += primitives;
+        _callsMax = (int)Math.Max(_callsMax, drawCalls); _primsMax = Math.Max(_primsMax, primitives);
+    }
+
+    public string RenderInfoSummary() => _n == 0 ? "no frames" :
+        $"draw calls avg {_callsSum / (double)_n:0} max {_callsMax} (main pass {Pass[0] / (double)_n:0}, shadow {Pass[1] / (double)_n:0}, canvas {Pass[2] / (double)_n:0}; visible objects {Pass[3] / (double)_n:0}), triangles avg {_primsSum / (double)_n / 1000:0}k max {_primsMax / 1000.0:0}k";
+
+    private (int G0, int G1, int G2, double PauseMs, long Bytes) _gc0;
+
+    /// <summary>The .NET GC during the recording: collections by generation, total pause, and allocation per frame (M6 step 7: frame spikes).</summary>
+    public string GcSummary()
+    {
+        if (_n == 0) return "no frames";
+        long bytes = GC.GetTotalAllocatedBytes() - _gc0.Bytes;
+        return $"GC gen0/1/2 {GC.CollectionCount(0) - _gc0.G0}/{GC.CollectionCount(1) - _gc0.G1}/{GC.CollectionCount(2) - _gc0.G2}, " +
+               $"pause {GC.GetTotalPauseDuration().TotalMilliseconds - _gc0.PauseMs:0.0} ms, {bytes / _n / 1024.0:0.0} KiB allocated per frame (main thread: sim {AllocSim / _n / 1024.0:0.0}, view {AllocView / _n / 1024.0:0.0}, ui {AllocUi / _n / 1024.0:0.0})";
+    }
+
     public BenchRecorder(double warmupSeconds, double durationSeconds)
     {
         _warmup = warmupSeconds;
@@ -41,6 +73,7 @@ public sealed class BenchRecorder
     {
         _elapsed += deltaSeconds;
         if (!Recording || Done) return;
+        if (_n == 0) _gc0 = (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2), GC.GetTotalPauseDuration().TotalMilliseconds, GC.GetTotalAllocatedBytes());
         int i = _n++;
         _frameMs[i] = (float)(deltaSeconds * 1000.0);
         _processMs[i] = (float)processMs;
