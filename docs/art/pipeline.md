@@ -79,7 +79,7 @@ Honest note: for **hard-surface** assets (weapons, implants, props), a hand bloc
 - **Bosses 4,000 / 8,000:** big on screen (3–5× the player) and with more parts, but the same rule. Was 10,000 / 20,000.
 - Lower is fine: the budget is a cap, not a target. If a shape can't reach the budget without its silhouette going lumpy, simplify the shape. Don't raise the budget.
 
-**Frame totals (agree with tech-architect):** ≤ 150k static triangles per arena · ≤ ~1M visible triangles · **≤ 300 draw calls** (the spike runs ~40) · ≤ 8 dynamic lights · shadows only from players, enemies and large props · overdraw and player VFX coverage per `style-guide.md` §16.
+**Frame totals (agree with tech-architect):** ≤ 150k static triangles per arena · ≤ 750k visible triangles · **≤ 2,000 main-pass draw calls at the 4P enemy cap** (re-baselined 2026-11-20 by the user, from ≤ 300 / ~1M: every enemy is now a rigged creature node; measured with `bench.ps1 -Census`, see `docs/tech/performance-baselines.md`) · ≤ 8 dynamic lights · shadows only from players, enemies and large props · overdraw and player VFX coverage per `style-guide.md` §16.
 
 ## 6. Content volume: an honest estimate
 Hours are for one hobbyist-level artist `(assumption)` and cover mesh, cleanup, rig or VAT, and in-game checks. VFX and animation are included where noted.
