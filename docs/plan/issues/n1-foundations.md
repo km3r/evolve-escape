@@ -48,7 +48,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 The M6 couch playtest waits until the user is back at the desk, so there is time to prepare it, and N1 keeps going meanwhile.
 
 - **A. Now:** Issue 28 moves binaries to Git LFS first, so every new asset from here on lands in LFS with no second migration. Issue 1 writes the specs, starting with the aimed-fallback and load-order ones.
-- **B. The playtest build**, the first things on `n1`: Issue 2 (keep replays: **required**), then Issue 3 (tooling only: goldens recorded on this build), then, per Q-174 (b), Issue 23 (aimed fallback) and Issue 29 (load order) if they're ready in time. The build is tagged `playtest-m6`. If 23 or 29 isn't ready, the tag goes on without it: the playtest never waits for them.
+- **B. The playtest build**, the first things on `n1`: Issue 2 (keep replays: **required**), then Issue 3 (tooling only: goldens recorded on this build), then, per Q-174 (b) (decided 2026-11-21), Issue 23 (aimed fallback) and Issue 29 (load order) if they're ready in time. The build is tagged `playtest-m6`. If 23 or 29 isn't ready, the tag goes on without it: the playtest never waits for them.
 - **C. During the wait**, on `n1` after the tag: every other issue that doesn't need playtest data or the user's ears: the ports, registries, lints, runner, art gate and review tool, UI system, elements and the Linux spike. The playtest uses the tag, so none of this changes what gets played.
 - **D. After the playtest:** Issue 15 (bot v1 needs its replays), Issue 26 (audio buses and Q-143–Q-146, once the user has listened) and Issue 27.
 

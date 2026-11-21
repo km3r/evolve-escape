@@ -109,8 +109,7 @@ Changes to the first-playable modules (`first-playable-prd.md` Module Design):
 ## Open Questions
 | Question | Owner | Needed by |
 |---|---|---|
-| Q-165–Q-173 | decided 2026-11-21 (see `open-questions.md`) | — |
-| Q-174 what goes into the M6 playtest build | user | Issues 23 and 29 |
+| Q-165–Q-174 | decided 2026-11-21 (see `open-questions.md`) | — |
 | Q-143–Q-146 audio (on the SFX branch) | user, once they can listen | Issue 26 |
 | Exact pass bar for the Lockdown AI port (it has objective logic, not only attacks) | tech-architect + level-boss-designer | Issue 9 |
 

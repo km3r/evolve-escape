@@ -172,7 +172,7 @@ Passion-project fit: each phase ships something playable, so stopping after any 
 - **Decided 2026-11-21:** Q-160 (b) 1.0 minimum · Q-161 (a) foundations first · Q-162 (b) system first, then all screens at once · Q-163 (b) data patterns plus structured custom behaviour · Q-164 (b) two tiers plus an art review tool.
 - **Decided 2026-11-21 (second round):** Q-165 (b) feedback plus pattern change · Q-166 (a) keep `UiCanvas`, no spike · Q-167 (a) lab terminal, string keys kept · Q-168 (b) hints plus Training Cell · Q-169 (d) mixed icons · Q-170 (b) moderate bands · Q-171 (b) packs as placeholders, final source before N5 · Q-172 (a) native Linux plus Steamworks spike · Q-173 (c) LFS with a history rewrite, once only `main` is left (N1 Issue 28).
 - **Still open on unmerged branches:** Q-143–Q-146 (audio). Decide them in N1, once the user can listen.
-- **Open:** Q-174 (what goes into the M6 playtest build; recommended: replay keeping plus the aimed-fallback and load-order fixes if ready).
+- **Decided 2026-11-21:** Q-174 (b): the M6 playtest build gets replay keeping plus the aimed-fallback and load-order fixes if they're ready in time.
 - **Left to owners:** content-pool gating by biome (needs the odds model); the 50/50 Biome 2–3 kit reuse (the user sees it at the biome golden-slice anchor review); boss rigs as rigid parts (follows ADR-0004); CI warn/fail policy details; endless power caps (N6).
 
 ## Review notes
