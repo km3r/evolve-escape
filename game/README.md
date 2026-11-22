@@ -14,6 +14,8 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 
 **.NET 10** everywhere (checked in M0 Issue 2). The shared setting is `EvolveTargetFramework` in `Directory.Build.props`. The client `.csproj` has to repeat it **as a literal**, because Godot rewrites a `<TargetFramework>` it can't parse to `net8.0` on import.
 
+**Git LFS** (Q-173, ADR-0005): `glb`, `png`, `jpg`, `psd`, `fbx`, `ogg`, `wav` and `mp3` files are stored in Git LFS (see `.gitattributes`). Install `git-lfs` and run `git lfs install` once per machine before cloning; new worktrees then check out the real files with no extra step. A `.glb` that opens as a 130-byte text file means LFS wasn't installed: run `git lfs pull`.
+
 ## Commands (PowerShell, from the repo root)
 ```
 $godot = "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
