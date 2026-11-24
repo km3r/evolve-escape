@@ -301,6 +301,8 @@ public partial class Main : Node3D
         long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
         _console.Update();
         _input.KeyboardSuppressed = _console.IsOpen;
+        // Menu sounds (M6 SFX, docs/audio/direction.md §2.7): any open menu, from any connected device, on real time.
+        _view.Feedback.UiFrame(delta, MenuOpen(), _mode == Mode.Playing && _pause.IsOpen, _input.Devices, _input.KeyboardSuppressed);
 
         if (_mode == Mode.Menu)
         {
@@ -554,8 +556,13 @@ public partial class Main : Node3D
         }
         // Paused: the break's edges are suppressed, so a button held through the pause (the B / Start that closed it)
         // must be released before it counts (pause-menu §4, G07); running holds cancel.
-        _breaks.Update(_session.World, delta, paused ? _ => new Ui.MenuButtons { Suppressed = true } : MenuButtonsFor, c => _session.Act(c));
+        _breaks.Update(_session.World, delta, paused ? _ => new Ui.MenuButtons { Suppressed = true } : MenuButtonsFor,
+                       c => _view.Feedback.Act(_session.World, c, a => _session.Act(a))); // each action with its sound (M6 SFX)
     }
+
+    /// <summary>A menu has focus (its button presses click): the title and select, the break, results, pause and its pages.</summary>
+    private bool MenuOpen() =>
+        _mode is Mode.Menu or Mode.Joining || (_mode == Mode.Playing && (_breaks.Visible || _results.Visible || _pause.IsOpen || _menu is { Visible: true }));
 
     /// <summary>Held menu buttons for a slot's device (none in the scripted demo or for an empty slot).</summary>
     private Ui.MenuButtons MenuButtonsFor(int slot) =>
@@ -1296,7 +1303,15 @@ public partial class Main : Node3D
         bool looksOk = lookProblems.Count == 0;
         GD.Print($"{(looksOk ? "PASS" : "FAIL")}  presentation: weapon looks use known shapes and styles{(looksOk ? "" : " (" + string.Join("; ", lookProblems) + ")")}");
         bool uiOk = SelfTestUi(content);
-        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && coverOk && looksOk && uiOk;
+        // M6 SFX (docs/audio/direction.md §6): every event the game can raise has a sound, and every recipe rendered.
+        var soundRoot = new Node3D(); // the self-test runs before the world view exists: a detached player of its own
+        var sound = new Feedback(soundRoot, content);
+        (System.Collections.Generic.List<string> noSound, System.Collections.Generic.List<string> soundWarnings) = sound.Coverage();
+        int audible = sound.AudibleCues;
+        soundRoot.Free();
+        bool soundOk = noSound.Count == 0 && audible > 0;
+        GD.Print($"{(soundOk ? "PASS" : "FAIL")}  sound: {audible} cues render, every event mapped{(noSound.Count > 0 ? " (missing: " + string.Join("; ", noSound) + ")" : "")}{(soundWarnings.Count > 0 ? $"; {soundWarnings.Count} warning(s): " + string.Join("; ", soundWarnings) : "")}");
+        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && coverOk && looksOk && uiOk && soundOk;
         GD.Print(ok ? "sync checks PASS (frame checks next)" : "sync checks FAIL (frame checks next)");
         return ok ? 0 : 1;
     }

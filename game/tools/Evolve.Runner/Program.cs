@@ -16,6 +16,7 @@ using Evolve.Core.Simulation;
 //   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>]
 //                                                    bots play the wave once per seed; per-run table + summary
 //   evolve-runner golden [--update]                  compare the fixed scenario's hash with game/tools/golden-hash.txt
+//   evolve-runner sfx [--out <dir>] [--only <prefix>] write every placeholder sound to .wav for listening (docs/audio/direction.md)
 // Exit codes: 0 ok, 1 check failed (or budget breach), 2 bad content or arguments, 3 sim crash (bundle written).
 
 try
@@ -29,6 +30,7 @@ try
         "run" => RunBots(args),
         "golden" => Golden(args),
         "economy" => Economy(args),
+        "sfx" => Sfx(args),
         _ => Usage(command == "help" ? 0 : 2),
     };
 }
@@ -41,7 +43,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | golden [--update] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | golden [--update] | sfx [--out <dir>] [--only <prefix>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
     return code;
 }
 
@@ -93,8 +95,38 @@ static int Validate(string[] args)
                 Console.WriteLine($"ERROR presentation/palette.json [buildLint]: {issue}");
                 badPalette++;
             }
+        // Sound coverage (M6 SFX, docs/audio/direction.md §6): an event with no sound plays nothing; say so.
+        var sounds = new Evolve.Core.Feedback.SoundMap(Evolve.Core.Feedback.FeedbackDef.Load(Path.Combine(root, "base", "presentation", "feedback.json")));
+        (List<string> noSound, List<string> soundWarnings) = Evolve.Core.Feedback.SoundCoverage.Check(sounds, built);
+        foreach (string w in noSound.Concat(soundWarnings)) Console.WriteLine($"WARNING presentation/feedback.json: {w}");
     }
     return result.Report.HasErrors || badAnchors > 0 || badPalette > 0 ? 1 : 0;
+}
+
+// Writes every cue's synth recipe as a .wav (presentation/feedback.json), so the placeholder sounds can be auditioned
+// in any player without the game. Silent and file-backed cues are skipped.
+static int Sfx(string[] args)
+{
+    string? root = ContentRoot(args);
+    if (root == null)
+    {
+        Console.Error.WriteLine("content folder not found (pass --content <dir>)");
+        return 2;
+    }
+    string outDir = Opt(args, "--out") ?? Path.Combine(Path.GetTempPath(), "evolve-sfx");
+    string only = Opt(args, "--only") ?? "";
+    Directory.CreateDirectory(outDir);
+    var def = Evolve.Core.Feedback.FeedbackDef.Load(Path.Combine(root, "base", "presentation", "feedback.json"));
+    int n = 0;
+    foreach (Evolve.Core.Feedback.CueDef c in def.Cues)
+    {
+        if (c.Synth == null || c.Silent || !c.On.StartsWith(only, StringComparison.Ordinal)) continue;
+        string file = Path.Combine(outDir, $"{c.Group}__{c.On.Replace('/', '_')}.wav");
+        Evolve.Core.Feedback.SfxSynth.WriteWav(file, Evolve.Core.Feedback.SfxSynth.Render(c.Synth));
+        n++;
+    }
+    Console.WriteLine($"wrote {n} sound(s) to {Path.GetFullPath(outDir)}");
+    return 0;
 }
 
 static int UnknownDifficulty(ContentSet content, string id)
