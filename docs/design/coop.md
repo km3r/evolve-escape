@@ -1,6 +1,6 @@
 # Co-op
 
-Status: Draft (direction decided 2026-11-03). **"Heal pickups" and the starting-picks row: Proposed 2026-11-13** (Q-108, Q-110). **M5 sections ("Revives at 2P+", "Buying revive charges", "Credit details", "Sharing and trading", "Continue without Pn") and the revive, buying and pull-in rows: Proposed 2026-11-17 (M5 Issue 1)** · Owner: systems-designer · Last updated: 2026-11-17
+Status: Draft (direction decided 2026-11-03). **"Heal pickups" and the starting-picks row: Proposed 2026-11-13** (Q-108, Q-110). **M5 sections ("Revives at 2P+", "Buying revive charges", "Credit details", "Sharing and trading", "Continue without Pn") and the revive, buying and pull-in rows: Proposed 2026-11-17 (M5 Issue 1)**. **"Cross-player combos" readout and 1–4P rows: Proposed 2026-11-24 (N1 elements pass 1)** · Owner: systems-designer · Last updated: 2026-11-24
 
 ## Direction (decided)
 - **Medium depth.** Each player mostly plays their own build, plus a solid set of ally-affecting effects for players who want them. The game works fully solo.
@@ -166,6 +166,19 @@ Being close or far apart should be a real choice, not a constant "stack up".
 - Built on **elements and reactions** (`interactions.md` §4). One player applies an element, another's hit triggers the reaction (P1 applies Cryo, P2's Shock hit **Shatters**).
 - The reaction cooldown is per target **per reaction type**, shared across players (0.5 s, proposal): it limits frequency without blocking who triggers.
 - **Shared-debuff guard:** with 4 players on one enemy, armor shred can't take armor below 0, vulnerability caps at +60%, and the same debuff from several players doesn't stack (`interactions.md` §5.5).
+
+**Elements pass 1 (Proposed 2026-11-24; full rules `interactions.md` §16)**
+- **See the combo:** a reaction that uses an ally's stacks shows the contributors' colour pips on the name popup ("SHATTER ●●", outlined in the trigger's colour) and adds a short combo cue. Presentation only; credit stays with the triggering player.
+- **Statuses carry no owner colour:** one look per element, whoever applied it, so 4P stays readable.
+- **Toxic is a team element:** corrode **Weaken** (+3% damage taken per stack, ≤ +15%) helps every player's hits, inside the +60% pool.
+- **Help text fix:** reactions across players already work; the Help line saying otherwise is corrected.
+
+| | 1P | 2P | 3–4P |
+|---|---|---|---|
+| Route to a reaction | your own two sources (two element weapons, a fill, a dual-element Evolved); shop affinity favours a second element while you hold one | + a partner's element (main route) | same |
+| Readout load | low | combo pips appear | spark throttle and popup merge carry it (`interactions.md` §16.3–16.4) |
+| Reaction rate | your two sources | 0.5 s per type per target, shared | same: more players means more types, not more of one |
+| Hints | per player, once per profile | own panel, never pauses | same |
 
 ### 4. Sharing and trading (decided: only at the Exchange, with a cost; Q-044. Detail Proposed 2026-11-17, M5 Issue 1; built in Issues 6–7)
 Only in the break after an Exchange branch (the shop is normal otherwise). **Hidden in solo** and whenever fewer than 2 players are still in (`branch-condition/min-active-players`, counts players still in). Breaks have no out players (everyone returned at wave end).

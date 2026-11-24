@@ -1,6 +1,6 @@
 # Boss: Lockdown AI
 
-Status: Approved (user, 2026-11-07); **revision Proposed 2026-11-13** (playtest F07, F21, F22; C1 / C11 / C12): door variety, longer windows, Meltdown, core-state readability; **boss pass 2026-11-16 (M4 F2): fixes + retune, Proposed**; **2026-11-20 (playtest 2026-11-17 G1 / G2): attack sources, door and live-floor looks, damage step, Proposed** · Owner: level-boss-designer · Last updated: 2026-11-20
+Status: Approved (user, 2026-11-07); **revision Proposed 2026-11-13** (playtest F07, F21, F22; C1 / C11 / C12): door variety, longer windows, Meltdown, core-state readability; **boss pass 2026-11-16 (M4 F2): fixes + retune, Proposed**; **2026-11-20 (playtest 2026-11-17 G1 / G2): attack sources, door and live-floor looks, damage step, Proposed**; **Pattern form (N1) Proposed 2026-11-24** · Owner: level-boss-designer · Last updated: 2026-11-24
 
 Biome 1 boss (slot after W5). Built from `levels-and-bosses.md` "Lockdown AI (redesign for one frame)". Units: 1 u = 1 m, frames at 60 fps. Numbers are ranges; data holds the values (ADR-0003). Damage tiers as in `warden-unit.md` (**light** 6–10, **medium** 12–18, **heavy** 20–30); combat-designer tunes the values. **Sector** = a door region of this arena (glossary); not a Hold zone, and not the `zone` damage kind.
 
@@ -266,6 +266,98 @@ Grey-box 40 × 26 arena; the 8 door segments as flow-field toggles with push-out
 - Reused verbs from `warden-unit.md`: `verb/sweep-beam`, `verb/expanding-ring`, `verb/deploy`.
 - **Door patterns** (2026-11-13): named segment sets with weight and down time, one at a time, interval by A; phase-2 line orientation (alternate / random) and sectors that follow the line on screen. Data in the boss's params, no new verb.
 - **Meltdown** (2026-11-13): a final boss phase where the shell is permanently open and all doors drop; a timed Purge ring.
+
+## Pattern form (N1)
+Status: **Proposed** · Last updated: 2026-11-24 · For N1 Issue 9 (the port, the part rig, and removing the per-boss code; the same spike bar as the Warden).
+
+The Lockdown AI **as the code plays it today**, in the terms of `levels-and-bosses.md` "Boss pattern vocabulary (N1)". Today it is two plug-ins:
+- `behaviour/lockdown-ai` (`LockdownAiBehaviour.cs`) runs the attacks.
+- `objective/lockdown-ai` (`LockdownAiObjective.cs`, 618 lines) runs the cycle, terminals, sync, doors, sectors, vents and revive doors.
+
+They share one flag: the objective closes the shell, and the behaviour takes `ShellJustClosed` once for the Purge. The pattern form is **one boss pattern with two tracks**, the **attack track** and the **cycle track**, plus the arena's feature sets. P1–P3 and Meltdown = code phase index 0–3. "(data)" = set in `enemies/lockdown-core.json` or `waves/lockdown-ai.json` today; the rest are C# defaults that move into data unchanged.
+
+**Framework (stays):**
+- HP: 4500 (data), `hpByPlayers` 1 / 1.8 / 2.6 / 3.3 (N).
+- Phases: `fromHp` 1.0 / 0.7 / 0.35 / 0.1, breather 120 f, armor 0, displace immune, never moves.
+- Limits: soft 180 s, hard 240 s (withdraw).
+- Intro: 8 s.
+
+**Cycle track** (the gate; it owns the `shell` channel)
+| Phase | `onEnter` (in the breather) | Cycle | Values |
+|---|---|---|---|
+| P1 | spawn the core, shell closed | wait the intro (first cycle only) or the relight → light **one** terminal (first: the farthest from the team's centre; then clockwise) → armed → shell open 7 s → close → relight 2 s | `windowSeconds`[0] 7, `relightSeconds` 2, `overrideDamage` 60 (data) |
+| P2 | clear terminals, shell closed, `stallDrops` 0 (the fail streak is kept); the first line (`horizontal`) rises, 90 f warning | relight 2 s → light all 4 → sync over 2 sectors (the line's halves) → open 8 s (A = 1: 7 s) → close → the line drops (60 f) → down 3 s → the other line rises (90 f); terminals relight on the tick its warning starts | `windowSeconds`[1] 8, `soloWindowSeconds` 7, `lineDownSeconds` 3, `phase2Lines` horizontal / alternate (data) |
+| P3 | as P2, with the full cross (8 segments) | relight 2 s → light all → sync over 4 quadrants → open 8 s (A = 1: 7 s) → close → relight 2 s. Alongside: the door deck | `windowSeconds`[2] 8 |
+| Meltdown | clear terminals, shell closed, every up or rising segment drops (60 f), revive holds cleared | wait 121 f (hard-coded) → shell open for good | — |
+| Failed sync | — | the sync timer runs out → disarm all, streak +1, the next sync +1 s (cap +4 s), every 3 fails in a row `stallDrops` +1 → relight 1.5 s | `failRelightSeconds` 1.5 (data), `syncSeconds` [0, 3, 4, 4], `widenPerFailSeconds` 1, `widenCapSeconds` 4, `stallAfterFails` 3 |
+
+**Attack track** (scheduler `pick: priority`, `between: hold`, no attack token, 30 f gap after each attack; in Idle the first eligible attack wins, in this order)
+| # | Attack | When | Telegraph | Do | Values (today) |
+|---|---|---|---|---|---|
+| 1 | **Purge ring** (after a window) | P3+ and a `window-closed` event pending | `Circle` r 24, shown from r 2; 36 f | `spawn-area` band ±0.5, `motion: expand` 2 → 24 at 12 u/s (~110 f); hit 25 once per player; passes doors | `purgeFromPhase` 2, `purgeWindup` 36, `purgeStart` 2, `purgeMax` 24, `purgeSpeed` 12, `purgeDamage` 25 (data) |
+| 2 | **Purge ring** (timed) | clock C ≥ `purgeEvery` by phase | as 1 | as 1 | `purgeEvery` [0, 0, 0, 5] (data) |
+| 3 | **Turret deploy** | deploy clock ≥ `deployEvery` by phase (0 = never) | a spawn marker and an impact `Circle` r 1.2 per pod; 45 f | `spawn-enemy` `enemy/sentry` × `pods[A]` at free points ≥ 4 u from players, plus an owner-less `spawn-area` hit 10 at each | `deployEvery` [16, 16, 20, 0], `pods` [1, 2, 2, 3], `podRadius` 1.2, `podDamage` 10 (data), `deployWindup` 45; the attack takes 45 f + the gap |
+| 4 | **Live floor** | P3 only, clock C ≥ 10 s | the stripes (`Line` per band); 60 f | `piece/stripe-field`; then no other attack for the 60 + 180 f | `liveFloorFromPhase` 2, `liveFloorUntilPhase` 2, `liveFloorEvery` 10, `liveFloorDamage` 7 (data), `liveFloorWindup` 60, `liveFloorTicks` 180, `stripeWidth` 2.5, `laneWidth` 2 |
+| 5 | **Sweep laser** | sweep clock ≥ `sweepEvery` by phase, and a target exists | `Arc` r 24, half 60°, on the nearest up player + beam `Line` 0.6; 40 f | `spawn-area` line, `motion: rotate` 120° over 60 f; hit 18, targeted; passes doors | `sweepEvery` [5.5, 5.5, 7, 5.5], `sweepDamage` 18 (data), `sweepWindup` 40, `sweepRadius` 24, `sweepHalfDegrees` 60, `sweepTicks` 60, `sweepWidth` 0.6 |
+
+Clocks count every tick, through other attacks. Resets: the sweep clock when the sweep ends; the deploy clock when a deploy starts; clock C when a live floor or a timed purge starts (one shared clock). `onEnter` Meltdown: end every live-floor band (`feature-set end`).
+
+**Door deck** (P3; `piece/feature-deck`): one pattern at a time from `doorPatterns` (data: `single` 3 / 8 s, `pair` 2 / 7 s, `ring` 1 / 5 s, `hub` 1 / 5 s), weighted and never the same twice in a row; one of the pattern's sets at random; the next roll waits until every segment is back up (revive holds too), then waits `patternEverySeconds` by A (data: 5–7 s at A = 1, else 8–12 s). P2's line alternation is the same piece with `order: alternate`, triggered by the cycle, not by the timer.
+
+**1–4P (A = players up)**
+| | A = 1 | A = 2 | A = 3 | A = 4 | Rule |
+|---|---|---|---|---|---|
+| `needed` P2 / P3 | 1 / 1 | 2 / 2 | 2 / 3 | 2 / 4 | `max(1, min(A, sectors) − stallDrops)`, A **latched at the lowest A since the terminals lit**; opens on the tick armed sectors ≥ need |
+| Sync window | none | 3 s | 4 s | 4 s | by A when the first terminal arms, + widening |
+| Core window P2–P3 | 7 s | 8 s | 8 s | 8 s | by live A at open |
+| Door deck interval | 5–7 s | 8–12 s | 8–12 s | 8–12 s | by A at each roll |
+| Pods | 1 | 2 | 2 | 3 | by A at deploy |
+| Add vents | vents weighted by up players per sector (all equal if none up) | | | | `piece/occupied-sector-spawns`, every tick |
+| Live floor | the nearest up player's quadrant | | | | `piece/stripe-field` |
+| Revive doors | — | path segments drop for ≤ 6 s | | | `piece/revive-path-doors`, `reviveDoorSeconds` 6 (data) |
+
+**Channels and rig:**
+- **Channels:**
+  - `shell` (flag).
+  - `windowLeft` (s). Today the rig reads it from the objective's `SyncView`.
+  - `syncNeed` and `syncArmed` (the pips).
+  - `phase` (one petal hangs skewed from P2).
+  - `breather`.
+- **Attack sources:** telegraphs carry attack IDs, so the sources pose by ID: the sweep emitter, the purge vent ring, pods from the hatch, live-floor feeds. Today `WorldView.CoreSources.cs` finds the core by its hard-coded ID and guesses each attack:
+  - a `Line` narrower than 1.5 = the sweep;
+  - any other core `Line` = a live-floor band;
+  - an owner-less `Circle` ≤ 2 = a pod.
+- **Rig nodes:** `petal_n`, `lamp_n`, `core`.
+- **Iris drivers needed:**
+  - petal hinge angle from `shell` and `windowLeft`: ease-out when opening, the creep follows the timer in the last second, a fast slam when sealing;
+  - lamps visible while `shell` is closed;
+  - core material by state: dark, hot with a 1 Hz pulse and scale, a 4 Hz flicker in the last second, a 2-frame white flash on opening.
+
+**Arena features used:** door segments, line and pattern sets, sector modes, connectors, terminal, vent and core sockets, and `live-floor` (see `levels-and-bosses.md` "Arena features and layouts for Issue 6").
+
+**Behaviour pieces** (no new verbs beyond the Warden's: this boss reuses `spawn-area` rotate and expand, `spawn-enemy`, `set-channel`, `play-cue` and `feature-set`)
+| ID (provisional) | Typed params | Contract test checks |
+|---|---|---|
+| `piece/terminal-sync` | terminal enemy, socket set, `overrideDamage`, `lightMode` (`one-clockwise-from-farthest` / `all`), sector mode, `syncSeconds[4]`, widen per fail and cap, `stallAfterFails`, `failRelightSeconds`; emits `armed`, `synced`, `failed` | the need table for A = 0–4 × sectors 1 / 2 / 4 × stallDrops 0–3 (never below 1); the latch never raises the need mid-cycle and lowers it at once; fail → widen → stall progression; a success resets the streak and stallDrops; terminals stay dark while open; a threshold clears all |
+| `piece/feature-deck` | named sets (weight, down seconds), `order` (`weighted-no-repeat` / `alternate` / `random-max-2-in-a-row`), interval [low, high] by A, `waitAllUp`, drop and rise warning ticks, trigger (`timer` / `step`) | never the same pattern twice in a row; alternation; waits for every segment up; seeded draws reproduce; every change has ≥ 60 f warning and the flow field is current at go-live; push-out on rise |
+| `piece/revive-path-doors` | hold seconds, warning ticks, connector set | neighbouring quadrants open one arm, opposite ones open two via the closer neighbour; nothing in the same sector or when the arm is already open; the hold ends when the revive ends or times out; a pattern + revive overlap keeps the segment down |
+| `piece/occupied-sector-spawns` | vent socket set, sector mode | weights = up players per sector; downed bodies don't count; all vents equal when nobody is up |
+| `piece/stripe-field` | target selector, core clearance (2 u, hard-coded today), stripe and lane widths, warning, live ticks, damage per tick | ≥ 2 safe lanes ≥ 2 u in every quadrant at 40 × 26; the quadrant follows the target's signs; bands hurt enemies too with no kill credit; ended by the Meltdown `onEnter` |
+
+**Hardest to port**
+1. **The cycle track.** It is a 618-line state machine kept in a `Meters` float array (66 slots), with the revive overlay on top of the segment states. It splits into the five pieces above and the phase cycle nodes. Its order of operations within a tick (phase change → segments → revive doors → deck → cycle step → zones → vents) is what the goldens see.
+2. **The part rig.** The iris is procedural animation: easing, a timer-driven creep, material swaps. The mech's poses come from guessing the shape and width of the telegraph. Both need channel drivers plus attack IDs, and `windowLeft` must move from the objective's view onto the boss.
+3. **Cross-plug-in coupling.** The `ShellJustClosed` flag and the objective-before-behaviour tick order become one pattern's internal event and its own order.
+4. **Hard-coded phase meaning.** Meltdown = phase index 3; sectors per phase; 121 f; segment geometry; terminal and vent sockets that exist only as C# defaults. All of it moves to data.
+5. **Dead path.** `segmentDropEvery` and `maxSegmentsDown` (the old P3 random drops) never run with the base data (it has `doorPatterns`). Drop them in the port.
+
+**Spec vs code (the port keeps the code)**
+- A Purge ring also fires right after the P3 and Meltdown breathers. The `window-closed` flag stays latched from earlier windows, and the threshold closes the shell too.
+- The live floor uses the quadrant of the player nearest the core (already logged under Failure modes).
+- The add pool is Crawler / Guard / Lunger for the whole fight (body: per-phase pools with Shield projector and Bloater).
+- The threshold interrupt (cooldown ≥ 30) bumps the sweep clock up to 30 if it was lower.
+
+**Parity checklist (Issue 9):** the same RNG streams and draw order (objective stream: line order, pattern, set, interval; enemy-AI stream: pod points); wind-ups and stripe warnings scale through the difficulty path; the tick order above. Issue 9 updates the boss goldens once, on purpose; the bar is the spike bar (clear rate, kill time ±5%, screenshots), not hash parity.
 
 ## Review notes
 

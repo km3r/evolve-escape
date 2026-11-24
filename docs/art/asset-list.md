@@ -1,16 +1,18 @@
 # Asset list (objective props and pickups)
 
-Status: Proposed · Owner: art-director · Last updated: 2026-11-13
+Status: Proposed · Owner: art-director · Last updated: 2026-11-24
+
+> **2026-11-24 (N1 gap fill):** names follow `pipeline.md` §4 (`bos_lockdown-core`, `pik_heal`, `pik_currency`; the vent and core are built as models, the pickups are drawn procedurally today, M6 B3–B5); budgets and lints are `pipeline.md` §5 and `style-guide.md` §18. Q-164 asks the user to approve this list.
 
 Started for the M3 playtest (approved 2026-11-13): **F06 / C2** vent health ("damage stages on eventual models"), **F22 / C11** the core-sealed indication, **F11 / Q-108** the rare shared heal drop. Each asset has a brief for the eventual model and a greybox stand-in the client can draw now. Budgets follow `pipeline.md` §5; colours follow `style-guide.md` §3–§5. The HP ring and the ⊗ / ⊘ glyphs are ui-ux's (`ui-ux.md` §11, §13); these states are the in-world half and must read without them.
 
 ## Summary
 | Asset | Purpose | Size | Frames / states | Palette notes | Priority |
 |---|---|---|---|---|---|
-| `env_containment_vent` | Lockdown spawn vent (objective target) | footprint 1.8 × 1.8 u (sim radius 0.9), ≤ 0.5 u tall; ≤ 400 tris | intact · damaged · critical · shut; spawn-charge glow; stage-break burst | frame steel L* 38–45 with outline; hostile-red grille glow (enemy accent); shut = ground value | P1 |
-| `boss_lockdown_core` | the Lockdown AI's core | footprint 3.6 u (radius 1.8); closed ≤ 2.2 u tall, open crown ~6 u wide; ≤ 6,000 tris, skinned or rigid parts | sealed · opening · open · closing warning · sealing · breather · phase damage (×2) · withdraw | petals matte steel L* 45–50; open core white-hot to hostile red; sealed shows no glow except four small lock lamps | P1 |
-| `pickup_heal` | rare shared heal (Q-108) | 0.7 u across (≈ 20 px at max zoom); ≤ 100 tris | spawn pop · idle · expiring (if it expires; TBD systems) · collected | white `#F4FFFA` + soft teal `#5FD6C0` accent; dark outline | P1 |
-| `pickup_currency` | currency (exists) | 0.32 × 0.42 u, scales up to 1.8× with amount | idle · collected | gold `#FFC83D` (reserved) | done (keep) |
+| `env_containment-vent` (+ `-damaged`, `-critical`, `-shut`) | Lockdown spawn vent (objective target) | footprint 1.8 × 1.8 u (sim radius 0.9), ≤ 0.5 u tall; ≤ 400 tris | intact · damaged · critical · shut; spawn-charge glow; stage-break burst | frame steel L* 38–45 with outline; hostile-red grille glow (enemy accent); shut = ground value | P1 |
+| `bos_lockdown-core` | the Lockdown AI's core | footprint 3.6 u (radius 1.8); closed ≤ 2.2 u tall, open crown ~6 u wide; ≤ 6,000 tris, skinned or rigid parts | sealed · opening · open · closing warning · sealing · breather · phase damage (×2) · withdraw | petals matte steel L* 45–50; open core white-hot to hostile red; sealed shows no glow except four small lock lamps | P1 |
+| `pik_heal` | rare shared heal (Q-108) | 0.7 u across (≈ 20 px at max zoom); ≤ 100 tris | spawn pop · idle · expiring (if it expires; TBD systems) · collected | white `#F4FFFA` + soft teal `#5FD6C0` accent; dark outline | P1 |
+| `pik_currency` | currency (exists) | 0.32 × 0.42 u, scales up to 1.8× with amount | idle · collected | gold `#FFC83D` (reserved) | done (keep) |
 
 ## 1. Spawn vent: damage stages
 **Brief (model):** a square floor hatch: a chunky frame, **three thick louvers** over a glowing pit, two hinge blocks. 3–5 big shapes, read from the top. The louvers are the health read: they come off one at a time. No small detail.

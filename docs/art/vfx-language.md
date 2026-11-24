@@ -1,6 +1,8 @@
 # VFX language: telegraph vs attack
 
-Status: Proposed · Owner: art-director · Last updated: 2026-11-13
+Status: Proposed · Owner: art-director · Last updated: 2026-11-24
+
+> **Revision 2026-11-24 (N1 Issue 1 gap fill, Proposed):** adds the **death and spawn grammar** (§7) and **`vfx_` naming and families** (§8). The §6 check ran in the M6 B5 lock (`reviews/2026-11-16-b5-lock.md`); the one item left is the expanding ring band, which waits on a sim signal. Q-164 asks the user to approve this doc.
 
 Answers M3 playtest F19 / C11 (approved 2026-11-13): "attack indicators and the attacks should be clearly visually distinct." Builds on `style-guide.md` §3 (hierarchy), §4 (edge rule) and §7 (telegraphs), and **replaces §7's "the last 6 frames flash white"**. The rest of the VFX grammar (heal, buff, crit, reactions) stays in `style-guide.md` §9 until it moves here. Numbers are `(proposal)` until the screenshot check in §6 passes.
 
@@ -75,5 +77,48 @@ Hit sounds and the wind-up audio (audio-designer). The objective HUD (ui-ux-desi
 
 ## 6. Check before Approved
 Screenshot the Warden and the Lockdown AI at max zoom with 4 bot players (`-- --screenshot`), desaturate, and blur: a fresh viewer must tell every telegraph (ring) from every attack (blob) within ~1 s. Then check a protan/deutan/tritan simulation of the same frames.
+- **Done 2026-11-16 (M6 B5 lock): pass** for the built shapes, squint and colour-blind (after the bullet-rim cap). Open: the expanding ring band (needs a presentation-only sim signal, tech-architect); re-check when it lands. Every new boss attack gets this check in its telegraph audit.
+
+## 7. Death and spawn grammar (Proposed 2026-11-24)
+**One rule: spawn rises out of the floor and its lights come on last; death puts the lights out first and sinks back to ground value.** Neither uses the attack look (solid white-hot) or the telegraph look (a closed hard rimmed outline), so neither is ever mistaken for danger. Grey means "no threat any more", as in the fizzle.
+
+| Event | Shape | Colour and value | Motion and timing | Notes |
+|---|---|---|---|---|
+| **Enemy spawn warning** (`SpawnMarker`) | **4 corner ticks** (open brackets) around the footprint; no closed outline, no fill | hostile red, alpha 0.6, no dark rim | ticks close in from 1.5× to 1× the footprint over `spawnMarkerTicks` (wave data, 30 today) | **Today's marker is a filled red disc at 0.6 alpha: FAIL**, it is denser than a telegraph fill (≤ 0.28) and reads as an attack area. Brackets read "something arrives here", not "this hurts" |
+| Enemy spawn-in | the body | starts at ground value | dissolves in bottom-up over 12 f (shader); hostile eyes light on the last 2 f; a ground-value dust ring r 0.6 u | the vent spawn charge (`asset-list.md` §1) stays the vent's own warning. TBD combat-designer: whether a spawning enemy can hurt or be hurt before it is fully in |
+| Elite spawn | + the notched ring | hostile ring | the ring draws first (one spin-in, 8 f), then the body | — |
+| **Crowd enemy death** | the body + 2–4 chips | hostile accents **off on frame 0**; body desaturates and darkens to ground value; chips in body colour ≤ ground + 15 L*, never red | the existing 2-frame hit flash, then sinks and dissolves top-down over 10 f; chips fall ≤ 0.8 u; nothing left after 0.5 s except an optional stain decal (stage-dirt rules: ground ± 8, fades over 2 s) | the eye leaves a dead enemy at once because its red goes out first |
+| Elite death | + the ring | grey | the ring breaks into its notch pieces, which drop flat and fade over 12 f | — |
+| Death burst (Bloater-type) | the burst is an attack | §1–§2 | telegraph then strike, drawn over the death | the death look stays under it |
+| **Boss / mini-boss death** | the part rig | lamps and eyes go out over 20 f (channels); a neutral white-grey soft ring, r ≤ 6 u, no hard edge | parts slump or sink over 60–90 f; **every telegraph it still owns fizzles grey** (§1) | no strike white, no full-screen flash; reduce-flashing safe by design |
+| Player out | the character | keeps outline, rim and ring (still "me"); body desaturates 50% | the `down` clip; the ring becomes dashed and the revive marker appears (ui-ux owns the marker) | never fully grey: grey is for enemies and spent threats |
+| Player revived | owner-colour ring burst (the level-up grammar, 0.7× size) | owner colour | ≤ 0.5 s; the invulnerable window shows as a slow owner-colour rim pulse (2 Hz, no strobe) | — |
+| Player spawn-in (run and wave start) | the character | owner-colour ring draws first | body rises in over 12 f, then the ring's shape marker pops | — |
+| Player deployable expires (turret, drone, mine) | the deployable | owner colour | fades and shrinks to 0 over 8 f | never grey (that is an enemy fizzle) |
+
+- **Budget:** ≤ 40 enemy death effects alive at once (assumption); past that the newest skip their chips. Chips are one MultiMesh. Death and spawn effects count toward the overdraw bar, not the 20% player-VFX budget.
+- **Reduce flashing:** the 2-frame hit flash on death stays (it is small); nothing in this table flashes the screen.
+- Data home: per-kind death and spawn styles in presentation data under the `vfx/death/…` and `vfx/spawn/…` IDs (§8); the exact files are tech-architect's (Issue 11's presentation records).
+
+## 8. `vfx_` naming and families (Proposed 2026-11-24)
+- **Files:** `vfx_<family>-<name>[_<variant>].<glb|png>` in `game/client/art/vfx/` (the built `vfx_core-bolt.glb` … `vfx_core-shard.glb` already follow it). `vfx_` replaces the old `fx_` prefix in `pipeline.md` §4. Shaders keep their code names (`*.gdshader`).
+- **Data IDs:** `vfx/<family>/<name>`. Sim cues (Issue 5, `SimEventType.Cue`) map to these IDs in presentation data; a new cue never needs a new family.
+- **The family decides the layer** (style guide §3): draw order, whether the "Player VFX opacity" setting applies and whether it counts toward the ≤ 20% player-VFX budget. A new effect picks a family; a new family is an edit here first.
+
+| Family | Meaning | Layer (§3) | Opacity setting | 20% budget |
+|---|---|---|---|---|
+| `tele` | telegraph (it will hit here) | 1 | no | no |
+| `atk` | attack look, strike, beam, ring band | 1 | no | no |
+| `live` | live floor, hazards that hurt now | 1 | no | no |
+| `fizzle` | a cancelled attack | 1 | no | no |
+| `bullet` | enemy bullets | 1 | no | no |
+| `spawn`, `death` | §7 | 3 (enemies) / 2 (players) | no | no |
+| `core`, `trail` | player projectile cores and owner trails | 4 | yes | yes |
+| `impact` | player hit sparks, element impacts | 4 | yes | yes |
+| `area` | friendly areas, auras | 4 | yes | yes |
+| `react` | reaction bursts | 4 | yes | yes |
+| `status` | status looks on enemies | 3 (shader on the body) | no | no |
+| `heal`, `buff`, `debuff`, `shield`, `crit`, `level` | the style guide §9 meanings | 2–4 | yes, except `heal` motes on players | yes |
+| `pickup` | pickup spawn, idle and collect | 5 | no | no |
 
 ## Review notes

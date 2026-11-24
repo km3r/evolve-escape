@@ -1,6 +1,6 @@
 # Interactions: tag registry, formula order, interaction matrix
 
-Status: Draft. **§12 and the rows marked 2026-11-13: Proposed** (Q-108 to Q-110, debrief C3); **§13 Proposed 2026-11-14** (Q-114 characters); **§14 pause registered 2026-11-17** (spec Approved); **§15 and the §5.9 out row: Proposed 2026-11-17 (M5 Issue 1)** · Owner: systems-designer · Last updated: 2026-11-17
+Status: Draft. **§12 and the rows marked 2026-11-13: Proposed** (Q-108 to Q-110, debrief C3); **§13 Proposed 2026-11-14** (Q-114 characters); **§14 pause registered 2026-11-17** (spec Approved); **§15 and the §5.9 out row: Proposed 2026-11-17 (M5 Issue 1)**; **§16 Elements pass 1 and the rows it changes in §4.2, §4.9, §5.5: Proposed 2026-11-24 (N1 Issue 1 / Issue 24, M3 C13)** · Owner: systems-designer · Last updated: 2026-11-24
 
 This is the control center for system interactions. Every mechanic, weapon, item, stat, status and enemy trait must be registered here before it counts as designed (CLAUDE.md, rule 4).
 
@@ -120,7 +120,7 @@ Debug: a reaction and proc-chain log (qa) shows each chain with depth and budget
 | Cryo + Toxic | **Frostbite** | lingering acid-ice patch (slow + corrode) | — |
 
 - A reaction is a follow-up at depth +1 of the triggering hit; its spreads/jumps are +2.
-- **Reaction damage** (proposal): base = a per-reaction fraction of the triggering hit's damage after step 4, × (1 + the triggering player's **`stat/reaction-damage` pool**, additive; M2: Neural 3 when the trigger was hand-aimed), then steps 6–7; scaled by the **triggering** player's stats; no crit.
+- **Reaction damage** (proposal): base = a per-reaction fraction of the triggering hit's damage after step 4 (**floored** for root triggers: max(that, `reactionBaseFloor` × tier factor), §16.5; Proposed 2026-11-24), × (1 + the triggering player's **`stat/reaction-damage` pool**, additive; M2: Neural 3 when the trigger was hand-aimed), then steps 6–7; scaled by the **triggering** player's stats; no crit.
 - **Credit:** the triggering player gets kill credit and `on-reaction`. "Ally applied the first element" bonuses check the consumed stacks' owners.
 
 ### 4.3 Element status on hit (Proposed, M1 Issue 1; unblocks Issue 11)
@@ -156,7 +156,7 @@ One `IStatusLogic` plug-in; every value is a field on the chill row in `statuses
 | **Re-freeze lockout** | **Global rule** (all enemies, all sources, shared across players). After any freeze ends, that enemy can't freeze again for `max(refreezeMinFrames, length of the freeze that just ended)`; `refreezeMinFrames` **90–120 f** (proposal 90; ≈ 40% uptime at base). During lockout chill still stacks and slows but is held at `freezeAt − 1`; the first application after the lockout freezes. **Bounds freeze uptime on any non-boss enemy to ≤ 50%**, whatever the duration bonuses, fill count or player count |
 | **Shatter condition** | Shatter = Shock + a **frozen** enemy: a Shock application on a frozen enemy, or a freeze starting on an enemy that holds jolt. Chill below the threshold and jolt coexist without reacting. The other Cryo reactions (Thermal shock, Frostbite) use chill at any stack count. No freeze during lockout → no Shatter during lockout |
 | **Bosses** | Never freeze; at `freezeAt` they become **Frosted** (§5.8) |
-| **Slow** | `slowPerStack` (proposal 6–8%) goes into the enemy move-speed pool (§5.1). Chill slows movement only, never attack timers or a shown wind-up |
+| **Slow** | `slowPerStack` (proposal **8–12%**, 10%; §16.5, 2026-11-24) goes into the enemy move-speed pool (§5.1). Chill slows movement only, never attack timers or a shown wind-up |
 
 ### 4.5 Non-element statuses (Proposed, M1 registration)
 Rows in `statuses.json` with `element: null`. Registered: `status/mark`, `status/shield`, `status/brittle` (M2).
@@ -224,16 +224,16 @@ Data holds the values (`reactions` and `statuses` rows). Reaction damage = `dama
 |---|---|---|
 | **Shatter** | `damageFraction` 2.0 (1.5–2.5), single target; ends the freeze, starts the lockout; bosses ×0.5 and 2 s cooldown (§5.8) | the big payoff for setting up a freeze |
 | **Combust** | `damageFraction` 0.8 (0.6–1.0) to every enemy within `radius` 2.5 u (2–3), target included; `spreadStacks` 1 burn on each enemy hit; per-victim blast cap (§4.3) | pack clear |
-| **Thermal shock** | `damageFraction` 0.5 (0.3–0.6); armor break: an instance debuff of −5 flat armor (4–6) for 240 f (180–300), shred pool, strongest only, floor 0 (§5.5) | anti-armor |
+| **Thermal shock** | `damageFraction` **1.0 (0.8–1.2)** (was 0.5; §16.5, 2026-11-24); armor break: an instance debuff of −5 flat armor (4–6) for 240 f (180–300), shred pool, strongest only, floor 0 (§5.5) | anti-armor |
 | **Conduct** | `damageFraction` 0.4 (0.3–0.6) on the target; corrode jumps to `jumps` 3 (2–4) nearest enemies within 3 u (2.5–3.5), **jolted enemies first, then any** (it works with no jolt chain); `spreadStacks` 2 corrode, no jump damage | spreads shred through a pack |
 | **Overload** | `damageFraction` 0.7 (0.5–1.0) to enemies within `radius` 2 u (1.5–2.5); stun 45 f (30–60; elites ×0.5, bosses none); full shield strip on every enemy hit (boss's own shield 50%, §5.8) | answer to shields |
 | **Frostbite** | `damageFraction` 0.3 (0.2–0.4) on the target; friendly patch at the target, `radius` 2 u (1.5–2.5), 240 f (180–300). Enemies inside: −25% move (−20 to −30%, into the speed pool, §5.1) and 1 corrode per patch tick (entry + every 30 f; ticks per §4.3), snapshot = the triggering hit stored on the patch (§4.6). Cap **2 patches per player** (the oldest ends). Never affects players | area denial |
-| **Jolt chain** (`status-logic/chain`) | `jumps` 1 (1–2), `radius` 2.5 u (2.5–3), `damageShare` 0.4 (0.3–0.5) of the hit after step 4; applies 1 jolt; nearest first, ties by entity ID | Shock's reach; never Shatters (`canReact: false`) |
-| **Corrode** | `armorShredPerStack` 2 (2–3) into the shred pool, floor 0; DoT per §4.6 | Toxic's anti-armor job |
-| **Chill** | `slowPerStack` 0.07 (0.06–0.08) into the speed pool; `freezeAt` 5, `freezeFrames` 60, `refreezeMinFrames` 90 (§4.4) | 4 stacks during lockout = −28%, never a near-stop |
+| **Jolt chain** (`status-logic/chain`) | `jumps` **2** (1–2), `radius` 2.5 u (2.5–3), `damageShare` **0.3** (0.3–0.4) of the hit after step 4 (was 1 × 0.4; §16.5, 2026-11-24); applies 1 jolt; nearest first, ties by entity ID | Shock's reach; never Shatters (`canReact: false`) |
+| **Corrode** | `armorShredPerStack` 2 (2–3) into the shred pool, floor 0; DoT per §4.6; **`vulnerabilityPerStack` 0.03 (0.02–0.04)** into the vulnerability pool (new, §16.5, 2026-11-24) | Toxic's verb **Weaken**: works on every enemy and boss, and the whole team cashes in; shred stays for armor |
+| **Chill** | `slowPerStack` **0.10 (0.08–0.12)** (was 0.07; §16.5, 2026-11-24) into the speed pool; `freezeAt` 5, `freezeFrames` 60, `refreezeMinFrames` 90 (§4.4) | 4 stacks during lockout = −40%: visible, still above the 0.5× floor |
 | **Burn** | `dotFraction` 0.10 (§4.6), `maxStacks` 5, 180 f, 10 ticks/s | follows the hit, not a flat add |
 
-Balance check: low-damage triggers (Tesla arc, Cattle Prod, fallback shots) make small reactions; that's intended (the payoff follows the hit), but `/balance-pass` should confirm Shatter still reads as a payoff from a Tesla arc.
+Balance check: low-damage triggers (Tesla arc, Cattle Prod, fallback shots) made small reactions (M3 C13: 2–12 damage). **Superseded 2026-11-24:** root triggers now get a base floor (§16.5); `/balance-pass` confirms the floor against the Spore + Incinerator loop (S-1, §8) and the dual-element Evolved weapons (§16.9).
 
 ## 5. Rules by topic
 ### 5.1 Stat stacking
@@ -272,9 +272,9 @@ Max 2 `family:`, 2 `element:`, 2 `delivery:`, 1 `mode:`, plus `effect:pierce` if
 
 ### 5.5 Shared debuffs (4 players on one enemy)
 - **Armor shred** (corrode, Thermal shock) sums in one pool per enemy; enemy armor (base + trait) can't drop **below 0** (floor; proposal).
-- **Vulnerability** ("takes +X% damage": Cryo strain 3, marks) sums in one pool per enemy, capped at **+60%** (proposal).
+- **Vulnerability** ("takes +X% damage": Cryo strain 3, marks, Brittle, a boss's own punish window, corrode Weaken) sums in one pool per enemy, capped at **+60%** (proposal).
 - **Which rule applies** (clarified, M1 registration):
-  - **Slot statuses** (corrode, burn, chill, jolt): stacks from all players fill the **one slot** up to `maxStacks` (§4.1). Corrode shred = shred per stack × stacks in the slot. The stack cap is the guard; "strongest only" does **not** apply.
+  - **Slot statuses** (corrode, burn, chill, jolt): stacks from all players fill the **one slot** up to `maxStacks` (§4.1). Corrode shred = shred per stack × stacks in the slot; corrode **Weaken** = `vulnerabilityPerStack` × stacks into the vulnerability pool (≤ +15% at 5 stacks, whoever applied them; §16.5, Proposed 2026-11-24). The stack cap is the guard; "strongest only" does **not** apply.
   - **Instance debuffs** (mark, Thermal shock armor break, Cryo strain 3 "frozen take +X%", future ones): one instance per type per enemy, **strongest only** (§4.5).
   - **Different types** sum in their pool. Example: 5 corrode stacks (from 3 players) + one Thermal shock break → both in the shred pool, floor 0. Two Flare marks → the stronger only; mark + Cryo 3 → summed, cap +60%.
 
@@ -1025,7 +1025,168 @@ Specs: `coop.md` "Revives at 2P+", "Buying revive charges", "Credit details", "S
 | Lints | `passFeeRate ≥ taxRate × sellFraction`; revive numbers > 0; `groupSpeed ≥ 1` |
 | Tags, triggers, stats | none |
 
+## 16. Elements pass 1 (N1 Issue 24; M3 C13 / F24)
+Status: **Proposed** · Last updated: **2026-11-24** · Owner: systems-designer (combat-designer co-owns the weapon side in `weapons.md` "Element identity")
+
+Answers the 2026-11-13 combat-designer note (Review notes) and Issue 24 ("per-element impact sparks, a reaction readout and a first-element hint"). Elements, statuses, reactions and hints stay **data registries** (rule 9): a 5th element is still one `elements` row + one `statuses` row + its reaction rows + presentation rows, with no code edit. **No new tags, triggers or stats.**
+
+### 16.1 What M3 found (F24: "Elements need a little more fleshing out to feel more intuitive/useful")
+| # | What players couldn't read or use | Cause | State on `n1` (2026-11-24) |
+|---|---|---|---|
+| P1 | Which elements an enemy holds | crowd shader **averages** status colours (burn + corrode = olive); model enemies show only the **strongest** status (`WorldView.Vfx.cs` `SetStatusLook`) | open |
+| P2 | That an element landed at all | every hit flashes the same; per-status cues exist (`feedback.json` `status/*`) but no per-element impact visual | open |
+| P3 | Which reaction happened | one generic ring and cue | **fixed since M3**: per-reaction shapes (M6 B5 r2, `presentation/reactions/*`), cues (`reaction/*`), name popup and reaction numbers |
+| P4 | Why reactions matter | payoff = fraction × triggering hit, so fast or zone triggers make 2–12 damage | open → §16.5 floor |
+| P5 | What Cryo and Toxic do | chill −7%/stack is invisible; corrode and Thermal shock only touch armor, which is rare in Biome 1 (Brute, Sentry, armored elites) | open → §16.5 |
+| P6 | What an element *is* on a card | glyph only, no verb; Help says cross-player reactions "come in a later build" (wrong: the sim reacts on any owner's stacks, §4.1) | open → F1, F8 |
+| P7 | How to react in solo | a reaction needs two element sources; nothing points there | open → §16.6 |
+| P8 | That two players made a combo | the readout doesn't say who contributed | open → §16.4 |
+
+### 16.2 Fix list (pass 1)
+| Fix | What | Owner of the look / data (build: Issue 24 unless noted) | Solves |
+|---|---|---|---|
+| F1 **Verbs** | One verb per element: Thermal **Burn**, Cryo **Freeze**, Shock **Chain**, Toxic **Weaken**. `elements.json` gains `verb` and `blurb` (string keys, Q-167); cards and Help show glyph + verb ("Thermal · Burn") | systems (data), ui-ux (cards) | P5, P6 |
+| F2 **Impact sparks** | A per-element spark on every hit that adds stacks (§16.3) | art-director, audio-designer | P2 |
+| F3 **Layered statuses** | Every held status visible at once, by shape and region, never averaged (§16.3) | art-director | P1 |
+| F4 **Reaction readout** | Shape + cue (built) + name popup in the trigger's colour + ally-combo pips (§16.4) | combat (popup budget), ui-ux, art, audio | P3, P8 |
+| F5 **Numbers** | Chill, jolt, corrode Weaken, Thermal shock, reaction base floor (§16.5) | systems + balance-analyst | P4, P5 |
+| F6 **Solo access** | Shop affinity counts a second element as a match (§16.6) | systems + balance-analyst | P7 |
+| F7 **Hints** | "First element" in Issue 24; the rest with the N2 hint system (§16.7) | ui-ux (`hints.json`) | P6, P7 |
+| F8 **Help fix** | `presentation/help.json` Reactions line: "Two different elements on one enemy react, using up both statuses, **whoever applied them**: teammates' elements react with yours." | main session / ui-ux | P6 |
+
+### 16.3 Element readability (asks, by element)
+**Rules**
+- **One shape and one motion per element**, the same on its projectile core (built, B5 r1), its impact spark (new) and its status look. Hue is the fourth cue, so it holds in greyscale and in the CVD modes (Issue 24 acceptance: identifiable by shape alone in a greyscale 4P screenshot).
+- **Impact spark:** on every hit that **adds stacks** (so `statusEvery` throttles sparks too; aimed fallback shots spark, §4.3). Size steps with the target's stacks after the hit: 1–2 / 3–4 / 5 (R2). Throttle per enemy per element ≥ **6 f** apart (4–10); screen cap ~**32** at 4P (assumption; art budget), oldest dropped. Must pass the flash lint; 60% under flash reduction.
+- **Layered statuses (R1):** each held status sits on its **own body region or motion**, so 2–3 at once stay separate. The crowd shader gets 4 channels (stacks ÷ max per element; chill 1.0 = frozen) instead of one averaged tint; model enemies show all held looks, not the strongest.
+- **"Primed" = two looks visible.** No extra "will react" marker (assumption: keeps 4P quiet).
+- **No owner colour on statuses.** One look per element at 1–4P; who contributed shows only in the reaction readout (§16.4).
+
+| Element | Verb | Shape (core = spark) | On the enemy (steps at 1 / 3 / 5 stacks) | Spark | Sound asks (audio-designer) |
+|---|---|---|---|---|---|
+| Thermal | Burn | flickering teardrop | flames climb from the feet; taller per step | 2–3 upward tongues | `status/burn` crackle (exists); check it survives 4P voice caps |
+| Cryo | Freeze | hex shard, glint | frost on the top faces; ice shell when frozen; bosses: full frost + rim (Frosted) | 6-point shard pop | glassy tick (exists); `frozen` crunch (exists) must be the loudest Cryo sound |
+| Shock | Chain | zigzag bolt, 8 Hz strobe (steady under flash reduction) | yellow strobe + jitter; the chain arcs themselves | forked zigzag | dry snap; chain jumps share one voice |
+| Toxic | Weaken | wobbling droplet cluster | darkened body, green drips; darker per step | 3-drop splat falling | wet hiss (exists) |
+
+Status cues stay below reaction cues in priority (`feedback.json` groups).
+
+### 16.4 Reaction clarity
+**What triggers (unchanged rules, stated for players and Help):**
+- A **root** hit applies element B to an enemy already holding A → the A+B reaction (§4.3, §4.8). One reaction per application; both statuses are used up.
+- **No reaction** when: that type fired on this enemy in the last 0.5 s (B just stacks); the source is a DoT tick, chain jump, spread or patch tick (Volt 3 lets chain hits react); Shatter without a freeze (chill below 5, or the re-freeze lockout); a boss's 2 s Shatter cooldown.
+- No "fizzle" feedback for a blocked reaction (assumption: noise at 4P).
+
+| Reaction | Needs | Player line (`help.json` `reactionText`) | You see (built) | You hear (built) | `damageFraction` |
+|---|---|---|---|---|---|
+| Shatter | a **frozen** enemy + Shock | big single hit; ends the freeze | angular shards | glass | 2.0 |
+| Overload | Thermal + Shock | blast that stuns and strips shields | double hex EMP ring | electric boom | 0.7 area |
+| Combust | Thermal + Toxic | explosion that spreads Burn | round fire blast + ring | whump | 0.8 area |
+| Thermal shock | Thermal + Cryo | burst that cracks armor | floor crack, falling plates | hiss + crack | **1.0** (was 0.5) |
+| Conduct | Shock + Toxic | Corrode jumps to 3 nearby | jagged chain lines | hopping zaps | 0.4 |
+| Frostbite | Cryo + Toxic | slowing acid-ice patch | soft bloom + friendly patch | icy crunch | 0.3 + patch |
+
+**Readout of one reaction** (in this order of importance):
+1. Shape and cue (built, one per reaction ID).
+2. Name popup (`combat-and-controls.md` feel budget: 36 f, repeats merge into "×N", ≤ 4 on screen), **outlined in the triggering player's colour**.
+3. Reaction damage number at 1.3× in the pair's colours (R4).
+4. **Ally combo** (2P+, new): if any consumed stack belongs to another player (the existing "ally applied the first element" check, `coop.md`), the popup adds the contributors' colour pips ("SHATTER ●●") and the cue adds a short `reaction/combo` layer, ≤ 1 per 20 f (assumption). Sim: the Reaction event gains a bitmask of the consumed stacks' owners (presentation only; no rule reads it).
+5. Credit unchanged: the triggering player (§4.2, §5.7).
+
+### 16.5 Number changes (data; ranges and intent for balance-analyst)
+| Row | File / key | Was | Proposal (range) | Intent |
+|---|---|---|---|---|
+| Chill slow | `statuses.json` `status/chill` `slowPerStack` | 0.07 | **0.10** (0.08–0.12) | see the slow: 4 stacks in lockout = −40%; floor 0.5× and boss −30% unchanged |
+| Jolt chain | `status/jolt` `logic.jumps` / `logic.damageShare` | 1 / 0.4 | **2 / 0.3** (1–2 / 0.3–0.4) | two arcs read as "chain"; pack total 0.4 → 0.6 of the hit, lone target unchanged |
+| Corrode Weaken | `status/corrode` **`vulnerabilityPerStack`** (new field) | — | **0.03** (0.02–0.04) | a Toxic verb on every enemy and boss; a team element |
+| Thermal shock | `reactions.json` `reaction/thermal-shock` `damageFraction` | 0.5 | **1.0** (0.8–1.2) | the armor break is invisible on 0-armor enemies, so the burst is the payoff; still half of Shatter |
+| Reaction base floor | `reactions.json` top-level **`reactionBaseFloor`** (new) | — | **10** (6–12) | a reaction from any root trigger is worth noticing (T1 Shatter ≥ 20, Combust ≥ 8 per victim) |
+
+Unchanged: Shatter, Combust, Overload, Conduct, Frostbite, burn, `freezeAt`, lockout, the 0.5 s cooldown, the per-victim blast cap.
+
+**`vulnerabilityPerStack` rules** (any slot-status row may use it):
+- Adds stacks × value to the enemy's vulnerability pool (§5.5, cap +60%), read at step 6 at hit and tick time (DoT ticks, reaction damage and follow-ups included).
+- Slot stacking: 5 stacks max across all players, so 1–4 Toxic players give at most +15%.
+- Full on elites and bosses (no resist flag, like mark and Brittle). It is a multiplier, so it never takes kill credit.
+- Build note: the pool reads a flat per-status `vulnerability` today (`World.Vulnerability`); per-stack is one code change, then data.
+
+**Reaction base floor rules:**
+- **Base** = max(the triggering hit after step 4, `reactionBaseFloor` × tier factor).
+- **Tier factor** = `combat.json` `tierDamage[tier − 1]` of the triggering weapon (1.0 / 1.5 / 2.2 / 3.0). Evolved E*n* uses `tierDamage[n]` (E1 1.5, E2 2.2, E3 3.0), matching "E*n* ≈ T*n*+1" (`progression.md` §4.1). A trigger with no weapon (a mutation zone, e.g. Frost Treads) uses T1 (assumption).
+- **Not scaled by steps 2–4:** it's a readability floor, not a new scaling source. `stat/reaction-damage`, Neural 3, boss ×0.5 and steps 6–8 apply after it, as now.
+- **One base for the whole reaction:** damage, the snapshots it seeds (Combust burn spread, Conduct corrode, Frostbite patch; §4.6) and the `on-reaction` payload amount (§15.2). Nothing reads that amount yet.
+- **Root triggers only.** A follow-up application that may react (Volt 3 chain hits) uses its raw hit, with no floor (guard, §16.9).
+
+### 16.6 Co-op and solo (1–4P)
+| Topic | 1P | 2P | 3–4P |
+|---|---|---|---|
+| Route to a reaction | two of your own sources: two element weapons, a fill (Coolant, Galvanic, Cryo Failure) on element-less weapons, or a dual-element Evolved | + a partner's element (the main route) | same; most enemies in a fight hold 1–3 statuses |
+| Readability load | low | statuses from two players share one look per element | highest: impact-spark throttle and screen cap, popup merge (×N, ≤ 4), combo cue throttle (§16.3, §16.4) |
+| Reaction rate | bounded by your own two sources | per type per target 0.5 s, shared | same cap, so more players means more types, not more of one |
+| Ally combo mark | never | yes | yes; pips show up to 3 allies |
+| Weaken | +15% max | +15% max (slot cap), shared by the team | same; the +60% pool cap is reached more often with mark and Brittle (intended ceiling) |
+| Credit | you | the triggering player | same |
+| Hints | per player, once per profile | per player, own panel, never pauses | same |
+
+**Solo access (F6):** `shop.json` `affinity.match` gains **`affinity/element-complement`** (a match plug-in by ID, like `affinity/held-copy`): a weapon card whose element differs from the player's held element counts as an affinity match **while the player holds exactly one distinct element** (0 or 2+ elements: no effect). Bounded by the existing `targetShare` 0.4 and `maxMultiplier` 4. Per player, so it applies at every player count. Balance-analyst checks it doesn't push element weapons above ~50% of early offers (assumption).
+
+### 16.7 What the "first element" hint (Q-168) covers
+Q-168 (b) decided contextual hints per player, once per profile, never pausing the team, in N2 (`hints.json`, ui-ux). Issue 24 adds **H1 only**: its `hints.json` row and trigger, with a minimal display in the player's own panel; the N2 hint system takes over the same row. Text uses string keys (Q-167); `{…}` fields come from the registries, so a new element needs no hint edit.
+
+| Hint | Trigger (per player, once per profile) | Draft text | When |
+|---|---|---|---|
+| H1 first element | first time a weapon you hold applies an element status (native or filled) | "{glyph} {Element} · {Verb}: {blurb} Two different elements on one enemy react." | **Issue 24** |
+| H2 first reaction | first reaction you trigger | "{Reaction}! {reactionText}" | N2 |
+| H3 first combo (2P+) | first reaction you trigger that consumes an ally's stacks | "Combo! Your element reacted with {Pn}'s." | N2 |
+| H4 one element | a break from W2 on, you hold exactly 1 element and triggered 0 reactions this run | "Reactions need a second element: look for a card with another element, or an element serum." | N2 |
+| H5 first freeze | first freeze you cause | "Frozen: it can't attack. Hit it with Shock to Shatter." | N2 |
+
+The hints don't replace F2–F4: the greyscale test is judged with hints off. The Training Cell (N5) can later stage one of each reaction.
+
+### 16.8 Matrix rows
+| A | B | Interaction | Combine rule | Guard / cap | Status |
+|---|---|---|---|---|---|
+| corrode `vulnerabilityPerStack` | vulnerability pool (mark, Brittle, Cryo 3, boss windows) | Weaken adds stacks × 0.03 | additive in the pool | +60% pool cap; 5-stack slot across players | Proposed 2026-11-24 |
+| corrode Weaken | hits, DoT ticks, reaction damage, follow-ups | applies at step 6 to every damage instance, its own DoT included | multiplicative (step 6) | pool cap | Proposed |
+| corrode Weaken | `enemy:elite`, `enemy:boss` | full | — | pool cap | Proposed |
+| reaction base floor | triggering root hit | base = max(hit after step 4, floor × tier factor) | max | root only | Proposed |
+| reaction base floor | `stat/reaction-damage`, Neural 3, boss Shatter ×0.5, steps 6–8 | applied after the floor | multiplicative | per-victim cap, 0.5 s per type | Proposed |
+| reaction base floor | Combust burn spread, Conduct corrode, Frostbite patch, `on-reaction` payload | use the floored base | override | §4.6 snapshot rules | Proposed |
+| reaction base floor | Volt 3 chain-hit reactions | no floor (raw hit) | — | — | Proposed |
+| reaction base floor | Evolved level; weaponless trigger | E*n* → `tierDamage[n]`; no weapon → T1 | lookup | — | Proposed (assumption: weaponless) |
+| jolt `jumps` 2 | `stat/chain-jumps` (Volt 2, Synapse Relay) | flat add | additive | 3 total (depth); extra wasted | Proposed |
+| jolt `jumps` 2 | Conduct (jolted first) | more jolted targets for Conduct's corrode jumps | — | Conduct `jumps` 3 | Proposed |
+| chill 0.10 | enemy speed pool (Frostbite −25%, haste, difficulty) | additive | additive | ≥ 0.5× base; boss chill part ≥ −30% | Proposed |
+| impact spark | `statusEvery`, `statusStacks`, fallback shots | a spark only on hits that add stacks; fallback shots spark | presentation | ≥ 6 f per enemy per element; screen cap | Proposed |
+| reaction readout | consumed-stack owners | combo pips + `reaction/combo` layer when an ally's stack was used | presentation | popup merge; ≤ 1 combo cue per 20 f | Proposed |
+| `affinity/element-complement` | shop affinity | a different-element weapon counts as a match while you hold exactly 1 element | affinity rules | `targetShare`, `maxMultiplier` | Proposed |
+| element hints (H1–H5) | co-op | per player, once per profile, own panel | — | ≤ 1 hint per panel at a time | Proposed |
+
+### 16.9 Degenerate builds
+| Build | Why it's dangerous | Limit |
+|---|---|---|
+| Floor × fast zone triggers (Spore Pod cloud + Incinerator, S-1) | every 4.5-damage tick now Combusts at the floor: T4 0.8 × 30 = 24 per victim, ≤ 2/s, plus burn spreads snapshotting 30 | per-victim blast cap, 0.5 s per type, non-reacting spreads, floor not scaled by steps 2–4. Balance re-runs S-1; if over band: floor 6–8, or floor on weapon hits only (not zone ticks) |
+| Floor × Volt 3 chains on frozen packs | each 0.3-share chain hit would Shatter at a T4 floor (60) | root triggers only: chain-hit reactions use the raw hit |
+| Dual-element Evolved self-react (Napalm Lance, Cryoflare Beacon, Shatter Baton) | the floor lifts every self-reaction | alternation / split by part, 0.5 s per type; balance checks each stays inside the Evolved band (§5.4) |
+| Team Weaken + mark + Brittle on a boss at 4P | +60% all fight | the cap was already reachable (mark + Brittle + Overheat); Weaken only makes it easier. Difficulty checks 4P boss time-to-kill |
+| Shock 2 jumps on Tesla Coil (3–5 arcs) | up to 10 chain hits per pulse | 0.3 share, chain hits don't react, 3-jump cap; balance re-checks Tesla's T4 pack ≤ 3.6× T1 (`weapons.md`) |
+| Chill 0.10 + Frostbite + Cryo Failure | packs held at the 0.5× floor | speed floor, ≤ 50% freeze uptime, boss −30%. Accepted as Cryo's identity |
+| *Dead stack (the opposite risk):* base 2 jumps + Volt 2 + Synapse Relay = 4 | the 3-jump cap wastes one: Relay or Volt 2 loses its jump | Relay keeps its radius and `damageShare` adds; the card already says "max 3". **TBD:** accept, or move Relay's +1 jump to a bigger radius/share (a change to the Approved `synapse-relay.md`; user sign-off) |
+
+### 16.10 New things data needs (summary for the build)
+| Kind | IDs |
+|---|---|
+| Registry fields | `elements.json` `verb`, `blurb`; `statuses.json` `vulnerabilityPerStack`; `reactions.json` `reactionBaseFloor` |
+| Changed values | `status/chill` `slowPerStack`; `status/jolt` `logic.jumps`, `logic.damageShare`; `reaction/thermal-shock` `damageFraction` (§16.5) |
+| Plug-ins | `affinity/element-complement` in `shop.json` `affinity.match` |
+| Presentation | `presentation/elements/*.json` impact spark fields (art names them); `feedback.json` `reaction/combo`; `help.json` Reactions line (F8); `hints.json` H1 (Issue 24), H2–H5 (N2) |
+| Sim events | Reaction event: consumed-stack owner bitmask |
+| Lints | `vulnerabilityPerStack ≥ 0`; `reactionBaseFloor ≥ 0`; every element row has `verb` and `blurb` |
+| Tags, triggers, stats | none |
+
 ## Review notes
+
+**Revision 2026-11-24 (N1 Issue 1, elements pass 1), systems-designer:** new §16 answers the 2026-11-13 combat-designer note: all five number proposals **accepted** (chill 0.10, jolt 2 × 0.3, corrode `vulnerabilityPerStack` 0.03, Thermal shock 1.0, `reactionBaseFloor` 10), with two guards added to the floor (root triggers only; not scaled by steps 2–4) and one base for everything the reaction seeds. Optional item 6 (`verb`, `blurb`) accepted. Help line fix: §16.2 F8. §4.2, §4.9 and §5.5 rows updated to match. Plus readability asks per element, the ally-combo readout, solo access through shop affinity, and the hint split with Q-168. No new tags. Balance-analyst: S-1 re-run, Tesla pack check, dual-element Evolved band, 4P boss TTK with Weaken. Proposed.
 
 **Revision 2026-11-17 (M5 Issue 1 specs check), systems-designer:** new §15 registers 2P+ revives, bought charges, `on-kill`/`on-reaction` payloads and the proc-chain log fields, Exchange tax/fee/holds, and "continue without Pn" (`state/left`, `leave`), with matrix rows, degenerate builds and data blocks. §5.9 gains the out-owner self-effect rule and a left-player row. §5.7 and §4.2 checked against `coop.md`: consistent, no change. Open: Q-150, Q-151 (drafted for the user); stand-up invulnerability kind (§11.10 text vs build) and the push-out pulse (combat). Proposed.
 

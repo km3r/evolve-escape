@@ -1,6 +1,6 @@
 # Weapons
 
-Status: Draft · Owner: combat-designer · Last updated: 2026-11-13
+Status: Draft (section "Plain shot vs hand shot": **Proposed**) · Owner: combat-designer · Last updated: 2026-11-24
 
 Units and frame conventions: `combat-and-controls.md`. Numbers are proposals; real values go in data (ADR-0003).
 
@@ -29,7 +29,21 @@ Units and frame conventions: `combat-and-controls.md`. Numbers are proposals; re
 | Attention | none | right stick (or RT focus, or LMB) |
 | Damage profile | steady, spread across targets | **higher burst** per shot |
 | Effects | standard | **1–2 unique effects** from: pierce · charge · ricochet · knockback lane · pull · lob over cover · mark |
-| Safety | covers you while you dodge | when idle, falls back to **−55% rate** with no unique effects; fast ones fire it as paired volleys (`combat-and-controls.md` "Fallback read") |
+| Safety | covers you while you dodge | when idle, fires its **plain shot** at **−55% rate**: no burst, no unique effect; fast ones fire it as paired volleys (`combat-and-controls.md` "third pass") |
+
+### Plain shot vs hand shot (Q-165 (b); Status: Proposed · Last updated: 2026-11-24)
+The idle fallback fires the **plain shot**; the **burst** and the **unique effect** need hand aim. The element status always applies. State machine, cues and data: `combat-and-controls.md` "Aimed vs idle fallback, third pass". "Built" = in `game/` on 2026-11-24.
+| Weapon | Plain shot (idle fallback) | Hand shot: burst + unique effect | Built? | Issue 23 change (data key) |
+|---|---|---|---|---|
+| **Railgun** | uncharged instant beam at the lock, stops at the first enemy, ×1.0, every 133 f, thin grey-edged streak | beam along the aim, **pierces to 5 enemies**, ×1.05, every 60 f, 3 f hit-stop, laser sight | yes (`unchargedPierce` 0, `chargedPierce` 4, `chargedDamageScale` 1.05) | presentation only: the laser fills over the last 40 f of the cooldown (`aimState.chargeFillFrames`). A real sim charge stays `TBD:` |
+| **Flare Pistol** | flare at the lock, burn only, pairs 6 f apart (`fallback.volley` 2) | 2/s along the aim, burn **+ mark** (`status/mark`, halo + tag sound) | yes (`effects[].if.aimed`) | channels only (reticle on the first enemy on the line) |
+| **Cryo Grenade** | lob onto the lock's spot, burst + chill, **only targets in line of sight**, every 147 f | lob to the aim point (**over cover**), **flash-freeze core** +1 chill within 0.9 u, landing + core ring in flight | core yes; **sight rule no** | `delivery/lob` `fallbackNeedsSight` (bool, default true) |
+| **Incinerator** | **narrow jet** at the lock: `fallbackHalfAngleDegrees` 6, `fallbackTargets` 2 (proposal), 4.5 pulses/s in pairs | **wide 28° cone, 3 targets** (pierce), 10 pulses/s | **no**: fallback fires the full cone | `delivery/cone` `fallbackHalfAngleDegrees` (4–10), `fallbackTargets` (1–3); balance-analyst sets the final pair against the trap line |
+| **Acid Sprayer** | **thin stream** at the lock: 5°, 1 target (proposal), no pools, pairs | 20° cone, 2 targets, **friendly pools** every 10 pulses | pools gated yes; **cone no** | same cone keys |
+| **Napalm Lance** (Evolved, `mode:aimed`) | jet 4°, 2 targets (proposal), **Toxic only** | 7° lance, 6 targets, **Toxic / Thermal alternation** (self-Combust) | alternation gated yes; **cone no** | same cone keys; Evolved spec owner updates `content/evolved/napalm-lance.md` |
+| Coilgun, Shatter Baton, Cryoflare Beacon (hybrid) | the auto part, full rate (no fallback penalty) | adds the aimed part (charge beam / slam / flare) | yes | Live/Idle cues only; no pattern change |
+
+New aimed weapons declare their plain shot by data alone: a cone gets the jet defaults (6°, 1 target), a lob gets the sight rule, a beam sets `unchargedPierce`, and unique effects use `if.aimed`. **Lint ask (Issue 11, tech-architect):** warn when a `mode:aimed` weapon's hand shot and plain shot are identical (no `if.aimed` effect and no delivery fallback key differs).
 
 ### eDPS targets (proposal; balance-analyst confirms with the aim bench)
 Relative to an auto of the same tier (= 1.00). Hit efficiency *h* = damage landed by hand ÷ damage auto targeting would land.
@@ -213,6 +227,8 @@ Fire mode · targeting rule · damage profile · rate · range band · projectil
 - Balance check: the lowered damage steps leave T4 single target at 1.4× (Acid), 1.8× (Incinerator) and 2.1× (Tesla) of T1. If those read as dead upgrades, the alternative is slower count growth (e.g. +1 only at T3 and T4) with steeper damage.
 
 ## Review notes
+
+**Revision 2026-11-24 (N1 Issue 1, Q-165 (b)):** new "Plain shot vs hand shot" table (Proposed): per aimed weapon, the idle plain shot vs the hand burst + unique effect, what's built, and the Issue 23 data keys (`delivery/cone` `fallbackHalfAngleDegrees` / `fallbackTargets`, `delivery/lob` `fallbackNeedsSight`). Safety row points to the third pass. Lint ask for Issue 11.
 
 **Revision 2026-11-13 (M3 playtest C10 + C13, approved for build):** Fallback volley row (`fallback.volley`, slice Flare / Incinerator / Acid = 2). New "Element identity: one verb each" section: Burn / Freeze / Chain / Weaken, readability requirements R1–R5 (layered statuses, a shape, sound and name per reaction, glyph + verb on cards), and number proposals for systems-designer (chill 0.10, jolt 2 jumps × 0.3, corrode +3% damage taken per stack, Thermal shock 1.0, reaction base floor 10 × tier). Review note left in `interactions.md`.
 

@@ -1,6 +1,6 @@
 # Levels and bosses
 
-Status: Draft (direction decided 2026-11-03); **playtest additions Proposed 2026-11-13** (cover vs vents, arena-changer variety, boss uptime rules, Lockdown AI summary); **players-up rules Proposed 2026-11-17** (M5 Issue 1) · Owner: level-boss-designer · Last updated: 2026-11-17
+Status: Draft (direction decided 2026-11-03); **playtest additions Proposed 2026-11-13** (cover vs vents, arena-changer variety, boss uptime rules, Lockdown AI summary); **players-up rules Proposed 2026-11-17** (M5 Issue 1); **boss pattern vocabulary + arena features Proposed 2026-11-24** (N1 Issue 1) · Owner: level-boss-designer · Last updated: 2026-11-24
 
 ## Goal
 "A tad more complexity" than Brotato's single flat arena, while keeping the quick, readable feel of a wave arena. Arenas and bosses should create decisions, not just look different.
@@ -156,6 +156,44 @@ Cover is good (playtest: "pillars were nice"), but a cover piece close to a vent
 - Knockback, pull and throw do not affect bosses, so no boss mechanic may rely on displacing one (arena pulls act on players and adds only).
 - No control effect interrupts a boss wind-up, so telegraph timers stay learnable.
 - Per-boss tuning (e.g. Shatter cooldown, shield strip %) goes in `content/bosses/<name>` data, never against the "never freeze / never stun" lines without a review.
+
+### Boss pattern vocabulary (N1, Proposed 2026-11-24)
+Design terms for the Q-163 (b, widened) port: bosses are data patterns, and logic the vocabulary can't express is a **behaviour piece** (an ID, typed params, called from a phase or attack node, with a contract test), never per-boss C#. The file format and final IDs belong to ADR-0004 (tech-architect, being revised); the IDs here are provisional. Each boss spec has a **Pattern form (N1)** section in these terms (`content/bosses/warden-unit.md`, `lockdown-ai.md`).
+
+| Part | What it holds | Notes |
+|---|---|---|
+| **Framework** (unchanged) | HP clamp at thresholds, breather (shielded, no new adds, behaviours paused), per-phase armor, HP × `hpByPlayers` (N), soft/hard limit and withdraw | already generic (`World.Bosses.cs`) |
+| **Phase** | `fromHp`, armor, `onEnter` steps (run after the breather), attack list, scheduler values by phase | a threshold interrupts the attack in flight: idle, gap ≥ 30 f (today's rule) |
+| **Scheduler** | `pick`: `priority` (first eligible, in list order) or `weighted`; one attack at a time; `gapTicks` by phase; `maxStreak` (and whether the forced switch ignores conditions); `usesAttackToken`; `between`: `walk` (flow field) or `hold` | |
+| **Attack** | `when` (target in range, clear shot, clock due, event pending), `target` selector, telegraph (shape, size, wind-up, ≥ 24 f after scaling), `do` verbs, recovery (fixed, or by outcome), `repeat` (links, re-aim wind-up, `onLast` steps) | |
+| **Clocks** | per attack `every` by phase (s); counts through other attacks; resets at the attack's start or end; may be shared | |
+| **Events** | internal triggers: `phase-enter`, `window-closed`, charge outcome `wall` / `cover` / `none` | replace cross-plug-in flags |
+| **Verbs** (sim) | `spawn-area` (shape, damage, kind, `targeted`, once per player per area; `motion`: `static` / `rotate` / `expand`), `spawn-enemy` (count by A, `free-point` placement with min player distance, marker ticks), `charge` (new), `set-channel` (named value or flag, optional timer), `play-cue` (Issue 5), feature ops `feature-set` (drop / raise / end a named set; Issue 6) | |
+| **Channels** | named per-boss values the client rig reads: `vuln`, `shell`, `windowLeft`, `phase`, `breather` | replace `Shelled`, `VulnBonus`, the `10+n` event |
+| **Telegraph attack ID** | every telegraph carries its attack ID | the rig and attack sources pose by ID, not by guessing from shape and width (today's `MechDef.Poses`, `WorldView.CoreSources.cs`) |
+| **Target selectors** | `nearest` (default), `piece/target-rotation` | |
+| **Behaviour pieces** | Warden: `piece/target-rotation`. Lockdown AI: `piece/terminal-sync`, `piece/feature-deck`, `piece/revive-path-doors`, `piece/occupied-sector-spawns`, `piece/stripe-field` | each piece is reusable by later bosses (Brood, Specimen Zero, Overseers) |
+
+**Port rule (Issues 8–9):** the pattern plays the boss **as the code plays it today**, including where code and spec differ (each boss spec lists the gaps). Spec fixes are a separate, deliberate change after the port (see the boss specs' "Spec vs code").
+
+### Arena features and layouts for Issue 6 (Proposed 2026-11-24)
+What the two boss arenas need from `ArenaFeature` and arena `layouts`. Values are today's (data or code defaults); they move into the arena files as-is.
+
+| Arena | Feature / socket set | Kind and flags | Today's home → layout |
+|---|---|---|---|
+| `arena/warden-yard` | 4 pillars (±8, ±5), 2 × 2 | `cover`: `blocksBodies`, `blocksShots`, `breakable` (hp 800); breaks when the charge's probe touches it, or under fire | `obstacles` (already data) |
+| | sockets `gate` ×4: (0, ±11), (±17, 0) | spawn sockets | repeated in `waves/warden-unit.json` `params.gates` and `spawns.points` → one layout set |
+| | socket `boss-start` (0, 9) | | `params.at` |
+| `arena/lockdown-core` | `force-door` segments 0–7 (IDs as `lockdown-ai.md`); geometry from arena half-size, core radius 1.8, half-thickness 0.25 (W/E split at \|x\| 10.9, N/S at \|y\| 7.4) | `blocksBodies`, not `blocksShots`; drop warning 60 f, rise warning 90 f (seal) / 60 f (pattern); push-out with a light hit (8) | computed in `LockdownAiObjective.cs` → explicit rects in the layout |
+| | named segment sets: lines `horizontal` [0–3], `vertical` [4–7]; patterns `single`, `pair`, `ring`, `hub` | sets for `piece/feature-deck` | `waves/lockdown-ai.json` `doorPatterns`; lines in code |
+| | sector modes: `one`, `halves-h` (y = 0), `halves-v` (x = 0), `quadrants` (NE, SE, SW, NW); a point's sector = the side of the line(s) its centre is on | layout data, read by sync, spawns, live floor, revive doors | code (`SectorAt`, `SectorOf`) |
+| | connectors: N arm [4, 5] NW–NE, E arm [2, 3] NE–SE, S arm [6, 7] SE–SW, W arm [0, 1] SW–NW | for `piece/revive-path-doors` | code (`Arm`) |
+| | sockets `terminal` ×4: (12, 7) NE, (12, −7) SE, (−12, −7) SW, (−12, 7) NW (clockwise order matters for phase 1) | | code defaults only, not in data |
+| | sockets `vent` ×4: (±7, ±12) | spawn sockets | code defaults and `spawns.points` (different order) → one set |
+| | socket `core` (0, 0) | | code |
+| | `live-floor` (spawned at runtime by `piece/stripe-field`) | hostile floor: `hurts` players and enemies, `zone` damage, untyped, no kill credit or drops; warning 60 f | `World` pending hazards → a feature kind |
+
+Not boss features, but on the same Issue 6 list: Escape gas and Hold zones (their specs' owners).
 
 ## Bosses (concepts; full specs go in `content/bosses/`)
 | Boss | Slot | Style | Core idea | Checks / route | Fewer active players |

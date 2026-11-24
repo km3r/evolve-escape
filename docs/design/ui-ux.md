@@ -1,6 +1,6 @@
 # UI / UX
 
-Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-17
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-24
 
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 >
@@ -11,6 +11,8 @@ Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 20
 > **Build legibility (playtest F14): §21 Proposed (2026-11-16)**: icon language (strain chips, family tags, pairing marks), the build lint, and the HELP "Icons at a glance" legend.
 >
 > **M5 co-op: §22 Proposed (2026-11-17, M5 Issue 1)**: revive marker and charge counter, team charge buys, the Exchange TRADE section and request banner, continue without Pn (+ `ui/pause-menu.md` §9), the proc-chain debug overlay. Draft questions Q-157 to Q-159.
+>
+> **N1: §23 Proposed (2026-11-24, N1 Issue 1 → Issue 29)**: new-game load order (picks before any stage frame). **§24 Proposed**: the UI design system (tokens, type, components, router, `ui-matrix`, icon atlas, font, gallery) lives in [`ui/design-system.md`](ui/design-system.md) (N1 Issues 19–22).
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -1434,7 +1436,7 @@ Replaces §15.1's "Same team again" + Start › "Main menu (hold Ⓐ)" and §15.
 ### 19.7 Starting picks before wave 1 (Q-110)
 Each player picks **an implant, then a serum**, before W1, in the break screen's PICKS section (one screen model, §5.2).
 ```
-select launch / Retry ─► W1 arena loads (frozen, players at spawn; no WAVE CLEAR banner)
+select launch / Retry ─► W1 arena loads (frozen, players at spawn; no WAVE CLEAR banner)   **→ §23 (Proposed): the arena stays hidden under an opaque backdrop until everyone is ready**
   ─► PRE-RUN BREAK: panels slide in (0.3 s); shared strip / 1P header: "BEFORE WAVE 1 · pick a starting implant, then a serum"
        PICKS  "START · IMPLANT · 1 of 2"  ─Ⓐ─►  "START · SERUM · 2 of 2"  ─Ⓐ─►  focus moves to READY (0.3 s)
   ─► everyone ready ─► "WAVE 1" intro 3 s (+ a recap chip if the two picks complete a set, §4) ─► W1
@@ -2030,6 +2032,70 @@ Only at an Exchange break and only with ≥ 2 active players (the sim's `Exchang
 - TBD (systems): teammate pairings (cross-player reactions, support items) once cross-player reactions land; whether stat cards ever carry weapon filters.
 - TBD: a legend reachable from the break (last Build sheet page?) if playtests show players leave the shop to check Help.
 
+## 23. New-game load order (N1 Issue 29; M4 debrief F7)
+**Status: Proposed** (ui-ux-designer, 2026-11-24). Changes §19.7's first step. Target build: `playtest-m6` if ready (Q-174 (b)).
+
+**Finding (user, 2026-11-16):** "it loads the stage, and then loads the menu for selected initial picks. The picks should load first." The partial fix in `BreakScreen.Update` (the prep break opens on its first frame, with no banner delay) still leaves three ways to see the stage first (read from the code; Issue 29 confirms them with a frame capture):
+1. **The arena shows behind the picks.** The break scrim is 70% black, so the stage is visible (dimmed) for the whole pre-run break. It reads as "the stage loaded, then a menu landed on it".
+2. **A gap frame at launch.** On the launch frame, `UpdateSelect` frees the select layer and calls `StartRun`, then returns before `_view.Render` and `UpdateBreak`. That frame shows neither the select nor the picks, only whatever the 3D view still holds: the select lineup, or the **last run's arena** after Retry, Restart or Same team again (`EnsureArena` keeps the old layout until a new one renders).
+3. **The first-render hitch.** `EnsureArena` builds the arena and compiles its materials on the first rendered frame. A long frame there is a visible stall with the stage on screen.
+
+### 23.1 Fixed flow
+```
+select: everyone ready ─► "Starting on NORMAL in 3 · Ⓑ cancels" ─► 0
+  launch frame   select is still drawn, OR the PREP screen is already up (never neither)
+  PREP           opaque backdrop + break panels (PICKS focused, §19.7); no arena pixels, no HUD, no objective line
+                 the arena is built and rendered once UNDER the opaque backdrop (warm-up, so the hitch happens out of sight)
+                 each player: implant ─A─► serum ─A─► READY (their own panel/column, own pace)
+  all ready ─► REVEAL: backdrop and panels fade out 0.4 s (reduced motion: 0.15 s fade), the arena shows with players at spawn,
+               under the "WAVE 1" intro (§19.7) ─► W1
+```
+| Part | Spec |
+|---|---|
+| Backdrop | `color.surface.0` at 100% opacity, full window at any aspect (token, `ui/design-system.md` §2), with the lab-terminal grid motif (§24). Top centre, inside the 3% inset: "BIOME 1 · CELLBLOCK A · ◈ NORMAL" (biome and arena `displayName` from data, the difficulty word as §20.1), 26 px Txt2. Only the prep break uses it; later breaks keep the 70% scrim over the frozen arena (players need the post-wave context there) |
+| Panels | exactly §19.7 and the §5.2 layout for the player count: each player's own panel (1P full panel, 2P halves, 3P three quadrants + the shared quadrant, 4P quadrants), focus on PICKS card 1, SHOP and LOADOUT dimmed |
+| What never shows before the reveal | the 3D world, corner HUD panels, the objective line or banner, edge pointers, the in-world HP bars, wave timers, arena audio |
+| Reveal | starts on the tick the sim leaves the prep break (not on a client timer), so replays and the client agree. Panels and backdrop fade together over the start of the WAVE 1 intro. Presentation only: the fade never delays the sim, so goldens don't change |
+| Hitch budget | no frame over 33 ms (assumption: 2 frames at 60 fps) from the reveal through the WAVE 1 intro. If the arena warm-up alone is long, the prep screen absorbs it (the backdrop is already up, so a stall there looks like a menu load, not a stage glitch) |
+| Audio (ask: audio-designer) | break ambience during PREP; arena ambience starts with the reveal |
+
+### 23.2 Input map
+Unchanged from §19.7 and §7 (break). The only new state is the reveal (0.4 s): movement works as soon as the wave does; any held action carried in from the break counts only after it's released (as pause-menu §4).
+
+### 23.3 States and transitions
+| From | To | Trigger |
+|---|---|---|
+| Select countdown | PREP | countdown ends (the launch frame draws select or PREP, never neither) |
+| Results › Retry · Pause › Restart | PREP | the new session exists (same rule: the old arena is never drawn) |
+| Results › Same team again | Select | as today; then the row above |
+| PREP | REVEAL | the sim leaves the prep break (everyone ready, or the hard cap if on) |
+| REVEAL | W1 intro | fade done |
+| PREP | Disconnect overlay (§19.5) or Pause | as in any break; both draw over the backdrop, and the backdrop stays |
+| Scenario that skips the prep break (`run goto`, §19.7 TBD) | REVEAL straight away | the launch frame shows the backdrop and nothing else; then the fade |
+
+### 23.4 By player count and edge cases
+| Players | Notes |
+|---|---|
+| 1 | full panel; READY ends PREP at once (no nudge) |
+| 2 | two halves; the shared strip says "BEFORE WAVE 1"; nudge as §5.10 |
+| 3 | three quadrants + the shared quadrant (prep line + ready list) |
+| 4 | four quadrants; the backdrop's top line sits in the strip, not over a panel |
+- A player who joined with no offer (data gives a character no starting picks): focus opens on READY.
+- A pad that drops during PREP: §19.5 over the backdrop; the reveal waits until the overlay closes.
+- Text size 130%: the panels reflow as any break; the backdrop line steps down to 22 px, then drops the arena name.
+
+### 23.5 How the build proves it (self-test and screenshots)
+| Check | How | Fails when |
+|---|---|---|
+| **Frame-order probe** (self-test, new) | launch 1P and 4P runs from select (`--fake-pads 3 --select-keys …`) and Retry once. From the launch frame to the first wave tick, log per frame: select visible, PREP backdrop alpha, break layer visible, 3D world visible, HUD visible | any frame before the reveal with no full-window opaque cover (select or backdrop) over the world; any frame with the HUD or objective line visible before the reveal; a gap frame with neither the select nor PREP drawn |
+| **Old-arena check** | Retry after a run that ended in another arena (e.g. W2 Hold): same probe | any pre-reveal frame where the world draws |
+| **Screenshot series** | `--screenshot-series` on the launch frame, +1, +2, +30 and the first frame after all ready, at 1P and 4P, 1280×800 | for eyeballing (agents attach the shots to the issue) |
+| **Pixel check** | sample a region the panels don't cover (1P: right of the build column; 4P: the centre cross) on frames +1 and +30 | its colour differs from `color.surface.0` by more than 2 per channel (that is, stage pixels show through) |
+| **Hitch log** | the existing long-frame measurement, from the reveal through the intro | any frame over the budget above |
+
+## 24. UI design system (N1 Issues 19–22)
+**Status: Proposed** (ui-ux-designer, 2026-11-24). Spec: [`ui/design-system.md`](ui/design-system.md). It covers the tokens and their data home (`game/content/base/presentation/ui-theme.json`), the type scale with the 22 px floor, the lab-terminal look (Q-167 (a)), string keys, the components for Issue 21, the screen router and break section registry (rule 9), the `ui-matrix`, the icon atlas (Q-169 (d)), font candidates and the gallery. It changes no approved section; the 22 px floor replaces the 18 px floor that the 2026-11-16 text-fit pass proposed (Review notes).
+
 ## Open / TBD
 - Colorblind check of the adopted player colors (art + ui); amber vs pickup gold. **→ done in §20.7.5 (Proposed); fix is Q-116.**
 - DPS-estimate model for weapon/fusion previews (balance-analyst).
@@ -2181,3 +2247,7 @@ Built, and **proposes changes to §20.7.4** (body unchanged; the owner decides):
 
 ### 2026-11-17 ui-ux-designer (M5 Issue 1 specs check) → §22 Proposed
 - **Revision 2026-11-17:** checked §4 Revive, §5.12, §5.13, §6.11 and §19.5 against M5 Issues 2–8; gaps filled in new §22: marker ring/beacon/arc/paused/locked states, layer order vs telegraphs and hazards, overlapping markers, the `⚕ ×n` counter states, the out corner panel, audio hooks (22.1); charge buy button, split modal, live shares, outcomes, solo (22.2); TRADE tab, gift/pool/pass composers, amount and receiver pickers, blocked reasons, outgoing row, receiver views, outcomes (22.3); continue-without everywhere (22.4); one request banner for all incoming asks (22.5); proc-chain dev overlay (22.6); a sim-report list (22.7). Pointers added in §4, §5.12, §5.13, §6.11, §19.5. Pause menu: new §9 PLAYERS page (Proposed). Draft questions Q-157 (locked marker and camera), Q-158 (readying vs pending requests), Q-159 (who may continue without whom). All numbers are sim/data values; `coop.md` is being revised in parallel.
+
+### 2026-11-24 ui-ux-designer (N1 Issue 1) → §23 and §24 Proposed
+- **§23 new-game load order** (Issue 29, F7): an opaque PREP backdrop over the world until everyone is ready, the arena built and warmed under it, no gap frame at launch (select or PREP is always drawn, which also stops the last run's arena flashing on Retry), a sim-timed reveal, and a frame-order probe plus a pixel check for the self-test. §19.7 gets a pointer; nothing else changes.
+- **§24 → `ui/design-system.md`**: tokens in `presentation/ui-theme.json`, the 22 px floor (replacing the build's 18 px `Ui.MinPx`, which the 2026-11-16 text-fit pass proposed for §20.7.4: that proposal is withdrawn), the lab-terminal look, string keys, Issue 21 components, the router and break section registry, `ui-matrix`, the glyph atlas and model-render icons, font candidates and the gallery.

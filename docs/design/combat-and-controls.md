@@ -1,6 +1,6 @@
 # Combat and controls
 
-Status: Draft · Owner: combat-designer · Last updated: 2026-11-13
+Status: Draft (section "Aimed vs idle fallback, third pass": **Proposed**) · Owner: combat-designer · Last updated: 2026-11-24
 
 **Units:** 1 world unit = 1 m. A character is ~0.8 units across (assumption). Timings are frames at 60 fps. Every number here is a proposal or `(tune in prototype)`. Final values go in data files (ADR-0003).
 
@@ -80,7 +80,7 @@ Shot-count tests (TP-m1-12 to 15) count with the rescale.
 - **Owner-color aim line:** while aiming by hand, a short line (≈2 units) in the player's color shows the direction. It's the main "where am I shooting" cue. It is **hidden on fallback**, where a lock bracket on the target takes over (next section).
 - **Watch** `(prototype)`: RT focus as a no-attention lane lock in corridors.
 
-### Fallback read, second pass (M3 C10 / F18; Proposed)
+### Fallback read, second pass (M3 C10 / F18; built 2026-11-13, amended by the third pass below)
 M1 F01 was fixed with a target lock and a feet ring (742ac53); M3 F18 says it still isn't distinct (P1, pillar 2). Why the first pass didn't land:
 - **The shots are the same.** By hand and fallback differ only in rate and missing unique effects: same projectile look, and hit-stop and heavy shake fire for any `mode:aimed` hit ≥ 20 damage, fallback included.
 - **The one cue contradicts the fire.** On fallback the dimmed arrow still points the **last hand direction**, while shots go to the lock target.
@@ -123,7 +123,82 @@ All presentation values are `(tune in prototype)` and live in presentation data,
 | `cue/shot-hand` | aimed weapon fired by hand | crisp, 1400 → 1000 Hz, 40 ms | −16 dB, priority 20, 1 voice per player, min gap 4 f, duckable |
 | `cue/shot-fallback` | aimed weapon fired on fallback | dull, 500 → 400 Hz, 40 ms (low-passed in final) | −22 dB, priority 15, 1 voice per player, min gap 4 f, duckable |
 
-Intent: you should be able to hear your own state flip with your eyes on the enemies. Keep the fallback shot clearly "smaller" than the by-hand shot; auto weapons stay silent as now (F09 busy mix).
+Intent: you should be able to hear your own state flip with your eyes on the enemies. Keep the fallback shot clearly "smaller" than the by-hand shot; auto weapons stay silent as now (F09 busy mix). *(The `cue/*` names above were never built; the third pass below names the real keys.)*
+
+### Aimed vs idle fallback, third pass (Q-165 (b); Status: Proposed · Last updated: 2026-11-24)
+Builds in N1 Issue 23 (size M, in the playtest build if ready). Q-165 (b), decided: a clear state change when the stick goes live, **plus** a pattern change: the idle fallback fires the **plain shot**, and each aimed weapon's burst and unique effect (Q-035) need hand aim. The feel goal is "my shot does its thing", not a number.
+
+**What the build has today** (read from `game/`, 2026-11-24) and what's missing:
+| Already built (keep) | Missing (Issue 23 builds it) |
+|---|---|
+| Sim aim states, 12 f grace, RT focus, G08 rescale, `AimState` event on every by-hand ↔ fallback flip | **Cones fire the full cone on fallback** (Incinerator 28° × 3 targets, Acid 20° × 2, Napalm Lance 7° × 6) at 0.45× rate: the wide spray, its signature, needs no hand. The specs always said "narrow jet" |
+| Unique effects gated by hand: Flare mark (`if.aimed`), Railgun pierce + ×1.05 (`chargedPierce`, `chargedDamageScale`), Grenade core (`coreExtraStacks`), Acid pools, Napalm element alternation | **Cryo Grenade fallback lobs over cover** (the lob fallback uses plain nearest, no line-of-sight check), so its unique effect works idle |
+| Hand indicators per weapon look (`look.aim`: laser, cone, lob arc + ring, chevron); AUTO ring + lock brackets on fallback; fallback shots ×0.7 size, ×0.6 alpha; hit-stop and `hit/heavy` by hand only | **Same shot sound both ways** (`shot/<weaponId>`); `aim/hand` / `aim/fallback` are 15 ms ticks at −6 dB, too quiet to notice |
+| | **Same tracer colour both ways** (owner trail only shorter); **same held pose**; no reticle at the shot's end; Railgun has no visible charge (the 40 f charge isn't built) |
+| | Presentation numbers hardcoded in the client (0.7, 0.6, ring sizes): move to data |
+
+#### State machine (per player; the sim's `AimState` is the only source)
+| From | Event | To | Cues on that tick |
+|---|---|---|---|
+| **Idle** (Fallback) | pad: stick past `aimDeadzone` · pad: RT held (focus) · KBM: LMB pressed | **Live** (Aiming / Focus) | `AimState`=hand → all "live" channels on together (table below); `aim/hand` cue |
+| Live | stick back inside the deadzone, RT not held · LMB released | **Grace** (still live) | none: the indicator fades α 0.75 → 0.35 over the grace; shots stay hand shots |
+| Grace | stick out again / RT / LMB within `aimGraceTicks` | Live | none (no re-entry flash or sound: flicks through the centre stay silent) |
+| Grace | `aimGraceTicks` ran out | **Idle** | `AimState`=fallback → all "idle" channels on together; `aim/fallback` cue. Railgun: G08 charge-loss rule |
+| any | player goes out | — | all cues hidden, **no** cue sound; on revive the player starts Idle silently |
+| any | dash | unchanged | the state and its cues carry through the dash |
+
+- **Mouse rule (Q-056, unchanged):** LMB held = live, aiming at the cursor. A moving cursor with LMB up never goes live; the cursor reticle is just a cursor. Release → grace → idle.
+- **Pad "trigger fires" option** (G09, unchanged): the dim line on "stick past deadzone, RT up" is an Idle cue, not Live.
+- **Anti-spam:** grace already absorbs deadzone jitter and flicks (no event unless idle ≥ 13 f). Cue sounds keep `minGapFrames` 20; the entry flash ≤ 1 per 15 f per player. No hysteresis band needed (assumption; revisit if the observer test hears chatter).
+- **Several aimed weapons:** the state is per player, so every aimed weapon flips together. The indicator shows the aim slot's weapon (as built); brackets ≤ 2 per player.
+- **Hybrids:** no Idle penalty and no pattern change (their aimed part is already hand-only); they get the same Live/Idle cues.
+
+#### Live vs Idle: the feedback channels
+| Channel | **Live** (Aiming, Grace, Focus) | **Idle** (Fallback) | Data (`presentation/feedback.json` `aimState` block, new) |
+|---|---|---|---|
+| **Held pose** | weapon raised to the aim line; body faces the aim (as built) | weapon held **low**: pitched down and dropped, body turns toward the lock target at gait rate | `fallbackHoldPitchDegrees` 20 (15–30), `fallbackHoldDrop` 0.12 u (0.08–0.2) |
+| **Laser / reticle** | the weapon's `look.aim` indicator, drawn out over 4 f; **new: a tip reticle** (owner-colour ring, crosshair ticks) where the shot will land: first enemy on the laser line or the cone's far edge, else max range; lob = the landing ring (built) plus its core ring | hidden (retracts 6 f); AUTO ring + lock brackets (built) | `indicatorDrawFrames` 4 (3–6), `reticleRadius` 0.35 u (0.25–0.5), `graceAlphaEnd` 0.35 |
+| **Railgun charge read** | presentation only: the laser fills from dim to bright over the last `chargeFillFrames` of the hand cooldown, glint when ready | no fill, no glint | `chargeFillFrames` 40 (30–50) |
+| **Tracer colour** | element core at full size; **owner-colour trail, full length, full saturation**; beam and cone edges in owner colour | core ×0.7 size, α ×0.6; **trail desaturated toward grey**, ×0.5 length; beam/cone streak ×0.6 width, grey edge | `fallbackShotScale` 0.7 (0.6–0.8), `fallbackShotAlpha` 0.6 (0.5–0.7), `fallbackTrailLength` 0.5 (0.3–0.6), `fallbackTrailSaturation` 0.35 (0.2–0.5), `fallbackStreakWidth` 0.6 (0.5–0.8) |
+| **Fire sound** | `shot/<weaponId>` (as now, the full sound) | **new key `shot/fallback/<weaponId>`**, which trims to the generic `shot/fallback`: a thin, low-passed tick, quieter, lower priority. One rule for every weapon, so new content needs no new cue | `feedback.json` cues; audio-designer sets sound and mix. Ask: `shot/fallback` ≈ −8 dB vs `shot`, priority below hand shots |
+| **State cue** | `aim/hand`: a distinct "engage" (rising two-step clack, 60–90 ms) | `aim/fallback`: a falling servo, 80–110 ms | retune existing cues; −6 → about −2 dB (audio-designer) |
+| **Hit feel** | hit-stop and `hit/heavy` by hand only (built) | none (built) | `combat.json` / `feedback.json` as now |
+
+**1–4P on one screen:** every channel is per player, in that player's colour, at that player's character, so "whose state" never needs a HUD. Live shots are the saturated, owner-coloured ones; Idle shots are small and greyish, so in a 4P fight the eye goes to hand-aimed fire (the interesting shots), and a player finds their own by colour plus the reticle. Caps: 4 indicators + 4 reticles, ≤ 8 brackets, ≤ 4 AUTO rings; cue sounds 1 voice per player.
+**Max zoom:** every cue has a screen-space floor `minCuePx` **3 px** line width and **12 px** reticle diameter at 1280×800 (`feedback.json` `aimState.minCuePx`, `minReticlePx`; assumption, art-director confirms). Greyscale test: Live = a line from you to a ring; Idle = no line, a dashed ring at your feet, brackets on the target.
+
+#### The plain shot vs the hand shot (pattern change)
+**Rule:** on fallback an aimed weapon fires its **plain shot**: base damage per hit, plain pierce, no unique effect, at `aimFallbackRate` × rate (volleys where `fallback.volley` 2). The **burst** (charged scale, pierce, the wide spray) and the **unique effect** fire only by hand. The element status always applies (it's the element, `interactions.md` §4.3). Per weapon: `weapons.md` "Plain shot vs hand shot".
+
+Sim changes for Issue 23 (both are data-driven; default values apply to every aimed weapon of that delivery, so new content gets them free):
+| Delivery | New params (weapon JSON `delivery.params`) | Rule |
+|---|---|---|
+| `delivery/cone` | `fallbackHalfAngleDegrees` (default 6, range 4–10), `fallbackTargets` (default 1, range 1–3) | On fallback (aimed weapon, not by hand), the pulse is a narrow jet at the lock target with these values instead of `halfAngleDegrees` / `targets`. Never for autos or hybrid auto parts: the context gets an "on fallback" flag, not just `ByHand` = false |
+| `delivery/lob` | `fallbackNeedsSight` (bool, default true) | On fallback the target must be in line of sight (the same clear-shot test as `NearestEnemies`). Lob over cover is a hand effect |
+
+Existing keys that stay: `registries/combat.json` `aimFallbackRate` 0.45 (0.40–0.50), `aimGraceTicks` 12 (8–18), `aimDeadzone` 0.25 (0.15–0.35), `fallbackThreatRange` 2.75, `fallbackVolley` 1, `fallbackVolleyGapTicks` 6; weapon `fallback.volley`; beam `chargedPierce`, `chargedDamageScale`, `unchargedPierce`; lob `coreRadius`, `coreExtraStacks`; effect `if.aimed`.
+
+#### Balance check (balance-analyst, before the playtest tag if possible)
+- **Trap line:** each aimed weapon at **0% hand share** (bot `HandAimShare=0`) keeps per-wave eDPS **≥ 0.80×** the same-tier auto reference (range 0.75–0.85; the `weapons.md` idle target is ≈ 0.85), measured on Biome 1 waves at 1P and 4P. Below 0.75 = trap; fix by raising `fallbackTargets` / `fallbackHalfAngleDegrees`, not the rate.
+- **Ceiling:** idle stays **below** the same weapon at `human-normal` (0.35 share) and below the auto reference's 1.0, so aiming always pays.
+- Watch most: Incinerator and Acid Sprayer (the jet cuts their idle pack damage most), Napalm Lance (already flagged a trap on 2026-11-13), Cryo Grenade (sight rule). Report idle / 0.35 / 1.0 share per weapon.
+
+#### Acceptance tests for Issue 23
+| # | Test | Kind |
+|---|---|---|
+| A1 | Cone on fallback: 5 enemies in a 30° fan at 3 u → hits ≤ `fallbackTargets`, all within `fallbackHalfAngleDegrees` of the lock; by hand → up to `targets` across the full cone. An auto cone (if any) is unchanged | `dotnet test` |
+| A2 | Lob on fallback with the only enemy behind a wall → no throw (weapon stays ready); by hand → lands behind the wall | `dotnet test` |
+| A3 | Plain shot per weapon: Railgun fallback hits 1 of 3 lined-up enemies, by hand 5; Flare fallback never applies `status/mark`; Grenade fallback core stacks 0; Acid 0 pools after 3 s of fallback | `dotnet test` (several exist; extend) |
+| A4 | State machine: stick live at tick T → exactly one `AimState`=hand event, at T; last live tick R → the fallback event at exactly R + `aimGraceTicks` + 1; KBM goes live only with LMB held; an out player emits none; a flick back within grace emits none | `dotnet test` |
+| A5 | Sound keys: fallback `Shot` events resolve to `shot/fallback/<id>` → `shot/fallback`; hand shots to `shot/<id>`; `SoundCoverage` passes with `shot/fallback` in the must-map list | `dotnet test` |
+| A6 | Rate-neutral: shot counts over 600 ticks per state match TP-m1-12–15 (with rescale and volleys) | `dotnet test` |
+| A7 | Client, scripted 1P flip: on the event frame the indicator + reticle show ↔ Live, the AUTO ring ↔ Idle; a fallback projectile's scale and trail read the `aimState` values; the held weapon's pitch changes | `--selftest` |
+| A8 | Contact sheet at max zoom, 4 bots: P1 Railgun Live, P2 Railgun Idle, P3 Incinerator Live, P4 Incinerator Idle (and Flare / Acid). Proves the cues draw at ≥ 3 px and differ in greyscale; it can't prove "feels distinct" | `-- --screenshot`, human look |
+| A9 | Goldens updated on purpose (A1–A2 change sim results), with a note; bot bands re-run, warn-only | `check.ps1` |
+
+What only people can answer: the **observer test** in the prototype plan (≥ 18/20 calls), then the couch playtest question "can you tell when your gun is yours?".
+
+**Out of scope for Issue 23:** a real Railgun charge in the sim (stays `TBD:`; the charge read is presentation only), new art or rigs (pose = held-model offset only), the "aim-state cues: full / reduced" accessibility toggle (ui-ux, later), final SFX (audio-designer, Q-145).
 
 ### What aiming buys (decided: burst + unique effects, no weak points)
 Aimed weapons trade attention for **higher burst** and **unique effects** (pierce, charge, ricochet, knockback lane, pull, lob over cover, mark). Autos trade those for **safety and coverage**: they work while you dodge.
@@ -183,7 +258,7 @@ Hit-stop is **presentation only**: the sim never pauses, so there's no gameplay 
 | **Full-screen flash** | never from player effects; boss phase change ≤6 frames at ≤30% opacity | flash-reduction setting halves or removes it |
 | **Recoil** | visual kick ≤0.1 units; never moves the aim | — |
 | **Damage numbers** | ui-ux owns the setting; combat asks for merging above 10 per second per player | — |
-| **Aim-state cues** (M3 C10) | aim line or lock brackets, AUTO ring, entry flash (8 f) | ≤ 2 brackets per player (8 on screen); entry flash at most once per 15 f per player |
+| **Aim-state cues** (M3 C10, Q-165) | hand indicator + tip reticle, or lock brackets + AUTO ring; entry flash (8 f) | ≤ 1 indicator and 1 reticle per player; ≤ 2 brackets per player (8 on screen); entry flash at most once per 15 f per player |
 | **Reaction names** (M3 C13, `weapons.md`) | a name popup ("SHATTER") for 36 f | 1 per reaction type per 30 f within 4 u (repeats merge into "×N"); ≤ 4 on screen; setting on/off (ui-ux), default on |
 
 Feedback language (element looks and sounds, own-hit vs ally-hit cues) is shared with art-director and audio-designer.
@@ -240,6 +315,8 @@ Feedback language (element looks and sounds, own-hit vs ally-hit cues) is shared
 - Balance confirms −55% and hybrid half strength.
 
 ## Review notes
+
+**Revision 2026-11-24 (N1 Issue 1, Q-165 (b), for Issue 23):** new section "Aimed vs idle fallback, third pass" (Proposed): built-vs-missing audit from the code; Live/Idle state machine; feedback channels (held-low pose, tip reticle, Railgun charge read, desaturated idle tracers, `shot/fallback/<weaponId>` sound key, louder engage cue) with a new `presentation/feedback.json` `aimState` block; pattern change = cone fallback jet (`fallbackHalfAngleDegrees`, `fallbackTargets`) and lob sight rule (`fallbackNeedsSight`); trap-line check for balance-analyst; acceptance tests A1–A9. Asks: audio-designer (cue retune, `shot/fallback`), art-director (pose, tracer desaturation, `minCuePx`), balance-analyst (trap line), systems-designer (Napalm Lance spec fallback row).
 
 **Revision 2026-11-13 (M3 playtest C10 / F18, approved for build):** new "Fallback read, second pass" section: by hand = owner aim line, fallback = lock bracket + dashed AUTO ring (the dim arrow pointed the wrong way); paired fallback volleys on fast aimed weapons (`fallback.volley`, rate-neutral); fallback shots drawn smaller, no hit-stop or heavy shake on fallback hits; aim-state and shot cues (note for audio-designer); observer test in the prototype plan. Feel budget gains aim-state cue and reaction-name rows (C13). For ui-ux-designer: the aim line, brackets and ring are at-character state cues in your §4 table; please fold them in or reply here.
 
