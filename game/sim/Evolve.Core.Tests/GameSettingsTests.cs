@@ -59,7 +59,7 @@ public class GameSettingsTests
         Assert.Equal([GameSettings.Shake, GameSettings.FlashReduction, GameSettings.ReducedMotion, GameSettings.TextScale],
             GameSettings.OnPage(GameSettings.Accessibility).Select(d => d.Key));
         Assert.DoesNotContain(GameSettings.OnPage(GameSettings.General), d => d.Key == GameSettings.Shake);
-        Assert.Equal(GameSettings.All.Count, GameSettings.Pages.Sum(p => GameSettings.OnPage(p).Count));
+        Assert.Equal(GameSettings.All.Count(d => d.Page != GameSettings.FileOnly), GameSettings.Pages.Sum(p => GameSettings.OnPage(p).Count));
         Assert.Equal(["100", "115", "130"], GameSettings.Def(GameSettings.TextScale).Values); // Q-117
         var s = new GameSettings();
         Assert.False(s.On(GameSettings.FlashReduction) || s.On(GameSettings.ReducedMotion));

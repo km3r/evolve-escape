@@ -23,7 +23,7 @@
           { "icon": "coin", "heading": "Research pace", "text": "Did each run's research feel fair, win or lose? How many runs until Triage? The target is 2–3 runs." },
           { "icon": "lock", "heading": "Unlock flow", "text": "Locked tiles in select, the NEW UNLOCK card on results, the Lab's buy (hold A or press twice), NEW badges clearing." },
           { "icon": "diamond", "heading": "Known gaps: don't report", "text": "Greybox art (Triage and Sightline too), no research count-up, little sound, Exchange is a stub, revive markers are greybox." },
-          { "icon": "square", "heading": "Notes, F3, replays", "text": "Notes as you go (\"W2 0:40, swarmed at the gate\"). F3 shows stats. After a bug, say so before the next run: the replay is overwritten." }
+          { "icon": "square", "heading": "Notes, F3, replays", "text": "Notes as you go (\"W2 0:40, swarmed at the gate\"). F3 shows stats. Every run keeps its replay and summary (the last 100); after a bug, note the time so we can find it." }
         ]
       }
     ]

@@ -29,11 +29,14 @@ public sealed class GameSettings
 {
     public const string Fullscreen = "video.fullscreen", WindowSize = "video.windowSize", Master = "audio.master", Mute = "audio.mute",
         Shake = "fx.shake", BuildStrip = "hud.buildStrip", BossHp = "hud.bossHpPercent", PauseOnFocusLoss = "ui.pauseOnFocusLoss",
-        FlashReduction = "fx.flashReduction", ReducedMotion = "fx.reducedMotion", TextScale = "ui.textScale";
+        FlashReduction = "fx.flashReduction", ReducedMotion = "fx.reducedMotion", TextScale = "ui.textScale",
+        ReplaysKept = "data.replaysKept";
 
     /// <summary>The Settings pages in tab order (ui-ux §20.7.1).</summary>
     public const string General = "GENERAL", Accessibility = "ACCESSIBILITY";
     public static readonly string[] Pages = [General, Accessibility];
+    /// <summary>Settings kept in the profile file with no row on any page yet (the General page is full until the N2 UI redesign).</summary>
+    public const string FileOnly = "FILE";
 
     /// <summary>Text size steps in percent (Q-117: 100 / 115 / 130).</summary>
     public static readonly string[] TextScales = ["100", "115", "130"];
@@ -41,6 +44,9 @@ public sealed class GameSettings
     private static string[] Percents(int step) => Enumerable.Range(0, 100 / step + 1).Select(i => (i * step).ToString(CultureInfo.InvariantCulture)).ToArray();
     private static string[] PercentLabels(int step) => Percents(step).Select(v => v + "%").ToArray();
     private static readonly string[] Bool = ["false", "true"];
+
+    /// <summary>Replays kept (N1 Issue 2): the newest N play sessions' replays and summaries; "0" keeps all.</summary>
+    public static readonly string[] ReplayCaps = ["20", "50", "100", "0"];
 
     /// <summary>Window sizes offered when not fullscreen (the client offers only those that fit the screen).</summary>
     public static readonly string[] WindowSizes = ["1280x720", "1280x800", "1600x900", "1920x1080", "2560x1440"];
@@ -55,6 +61,7 @@ public sealed class GameSettings
         new(BuildStrip, "SCREEN & HUD", "Build strip (in waves)", SettingKind.Choice, ["auto", "on", "off"], ["Auto", "On", "Off"], "auto", "Your weapons and implants under your corner panel. Auto: solo only."),
         new(BossHp, "SCREEN & HUD", "Boss HP %", SettingKind.Choice, Bool, ["Off", "On"], "false", "Show the boss's health as a number."),
         new(PauseOnFocusLoss, "SCREEN & HUD", "Pause when unfocused", SettingKind.Choice, Bool, ["Off", "On"], "true", "Pause the run when the game window loses focus."),
+        new(ReplaysKept, "REPLAYS", "Replays kept", SettingKind.Choice, ReplayCaps, ["20", "50", "100", "All"], "100", "Runs whose replay and summary stay on this PC. The oldest go first.") { Page = FileOnly },
         new(Shake, "COMFORT", "Screen shake", SettingKind.Percent, Percents(10), PercentLabels(10), "100", "0% turns screen shake off.") { Page = Accessibility },
         new(FlashReduction, "COMFORT", "Flash reduction", SettingKind.Choice, Bool, ["Off", "On"], "false", "Softens hit flashes, strobes and bright bursts.") { Page = Accessibility },
         new(ReducedMotion, "COMFORT", "Reduced motion", SettingKind.Choice, Bool, ["Off", "On"], "false", "Removes decorative motion. Gameplay motion stays.") { Page = Accessibility },
@@ -90,6 +97,8 @@ public sealed class GameSettings
     /// <summary>A percent setting as 0–1.</summary>
     public float Fraction(string key) => int.Parse(Get(key), CultureInfo.InvariantCulture) / 100f;
     public bool IsDefault(string key) => Get(key) == Def(key).Default;
+    /// <summary>How many play sessions' replays to keep (0 = all).</summary>
+    public int ReplayKeep => int.Parse(Get(ReplaysKept), CultureInfo.InvariantCulture);
 
     public void Set(string key, string value)
     {

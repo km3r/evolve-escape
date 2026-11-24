@@ -86,6 +86,8 @@ public partial class Main : Node3D
     private Ui.BreakScreen? _pauseSheets; // Pause › BUILDS: its own instance, so the break's panels keep their state
     /// <summary>This run's result is in the profile (once per run: the results path, an abandon or a window close; G04).</summary>
     private bool _runRecorded;
+    /// <summary>The current play session's replay file stem (N1 Issue 2); null until its first save.</summary>
+    private string? _replayStem;
     /// <summary>The run was abandoned from the pause menu: the sim stays held behind the results (pause-menu §7).</summary>
     private bool _abandoned;
     /// <summary>Auto-pause (pause-menu §5): a frame longer than this pauses (Deck suspend, a debugger, an OS hitch).</summary>
@@ -710,6 +712,7 @@ public partial class Main : Node3D
         _steadyFrames = 0;
         _autoPause = "";
         _runRecorded = false;
+        _replayStem = null; // a new session gets its own replay file
         _abandoned = false;
         _results.Abandoned = false;
         _mode = mode;
@@ -1248,12 +1251,25 @@ public partial class Main : Node3D
         SaveSettings(); // Alt+F4 / window close / Steam "Exit" (§18.7): only if something changed
     }
 
+    /// <summary>
+    /// N1 Issue 2: every joined play session keeps its own dated replay plus a run summary (never overwritten by a later
+    /// session; the Replays-kept setting drops the oldest). Demo and replay views only refresh <c>last.replay.json</c>.
+    /// </summary>
     private void SaveReplay()
     {
         if (_session == null) return;
-        string path = Path.Combine(ContentPaths.UserDir("replays"), "last.replay.json");
-        ReplayFile.Save(path, _session.BuildReplay($"client {_mode} session" + (_abandoned ? " · ended: abandoned" : "")));
-        GD.Print($"replay saved ({_session.World.Tick} ticks): {path}");
+        string dir = ContentPaths.UserDir("replays");
+        string note = $"client {_mode} session" + (_abandoned ? " · ended: abandoned" : "");
+        if (_mode != Mode.Playing)
+        {
+            string last = Path.Combine(dir, ReplayArchive.LastFile);
+            ReplayFile.Save(last, _session.BuildReplay(note));
+            GD.Print($"replay saved ({_session.World.Tick} ticks): {last}");
+            return;
+        }
+        _replayStem ??= ReplayArchive.FreeStem(dir, ReplayArchive.Stamp(DateTime.Now));
+        string path = ReplayArchive.Save(dir, _replayStem, _session, DateTime.UtcNow, _settings.ReplayKeep, _scenario?.Id, _abandoned, note);
+        GD.Print($"replay saved ({_session.World.Tick} ticks): {path} (+ summary)");
     }
 
     /// <summary>Headless engine smoke test: content loads in Godot's runtime, the scene plays out, and its replay verifies.</summary>

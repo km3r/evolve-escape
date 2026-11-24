@@ -59,7 +59,7 @@ pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Run w5-hold      # a
 pwsh game/tools/bench.ps1 -Smoke                                              # 3 s bench, checks the report columns
 ```
 
-- The client saves a replay of every play session on exit, to `%APPDATA%/Godot/app_userdata/Evolve/replays/last.replay.json`.
+- The client keeps a replay of every play session (N1 Issue 2) in `%APPDATA%/Godot/app_userdata/Evolve/replays/`: `<date>_<time>.replay.json` plus a `<date>_<time>.summary.json` run summary (content fingerprint, characters, difficulty, players, result, wave reached, per-wave builds). Nothing is overwritten; the oldest go once there are more than the profile setting `data.replaysKept` allows (20 / 50 / **100** / 0 = all; no menu row until the N2 UI redesign). `last.replay.json` is a copy of the newest (demo sessions write only that). Local only; nothing is sent anywhere. Verify one with `evolve-runner replay <file>`.
 - A sim crash writes a crash bundle (`crash.log` + `replay.json`): the client writes it to `%APPDATA%/Godot/app_userdata/Evolve/crashes/`, the runner to `game/build/crashes/`. Exit code 3.
 - Content is found next to the exe (exported builds) or in `game/content/` (editor runs, runner), unless `--content` is given.
 - Invalid content: dev builds show the error list and don't start (headless: exit 2); release builds load the last valid content (cached after every good load) and log why.
