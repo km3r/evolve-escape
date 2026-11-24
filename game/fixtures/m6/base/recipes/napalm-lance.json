@@ -1,0 +1,9 @@
+{
+  "id": "recipe/napalm-lance",
+  "parents": [
+    "weapon/acid-sprayer",
+    "weapon/incinerator"
+  ],
+  "result": "weapon/napalm-lance",
+  "notes": "Spec: docs/design/content/evolved/napalm-lance.md (Approved 2026-11-05)."
+}

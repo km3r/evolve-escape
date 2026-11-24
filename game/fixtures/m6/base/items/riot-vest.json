@@ -1,0 +1,21 @@
+{
+  "id": "item/riot-vest",
+  "display": "Riot Vest",
+  "description": "+2 armor, +8 max HP.",
+  "tags": [],
+  "price": 23,
+  "modifiers": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 2
+    },
+    {
+      "stat": "stat/max-hp",
+      "op": "flat",
+      "value": 8
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/riot-vest.md (Approved 2026-11-05).",
+  "rarity": 1
+}

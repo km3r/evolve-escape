@@ -1,0 +1,13 @@
+{
+  "id": "enemy/shield-projector",
+  "display": "Shield projector",
+  "notes": "Spec: docs/design/content/enemies/shield-projector.md (Proposed). Follows a pack; bubbles up to 6 enemies within 5 u (40% of their max HP).",
+  "threatCost": 4,
+  "stats": { "hp": 60, "moveSpeed": 3.1, "radius": 0.5, "contactDamage": 0 },
+  "maxAlive": [2, 2, 3, 3],
+  "behaviours": [
+    { "use": "behaviour/follow-allies", "params": { "distance": 2.5 } },
+    { "use": "behaviour/shield-projector", "params": { "radius": 5, "maxTargets": 6, "fraction": 0.4, "min": 10, "max": 80,
+      "lockoutTicks": 300, "leash": 8, "intervalTicks": 30, "priorityTag": "enemy:elite", "excludeTag": "enemy:boss" } }
+  ]
+}

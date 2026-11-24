@@ -1,0 +1,22 @@
+{
+  "id": "item/lockbox",
+  "display": "Lockbox",
+  "description": "At the end of each wave, gain 10% of your unspent currency (max 15).",
+  "tags": [],
+  "price": 42,
+  "unique": true,
+  "effects": [
+    {
+      "on": "trigger:on-wave-end",
+      "do": [
+        {
+          "verb": "verb/grant-currency",
+          "fraction": 0.1,
+          "max": 15
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/lockbox.md (Approved 2026-11-05).",
+  "rarity": 2
+}

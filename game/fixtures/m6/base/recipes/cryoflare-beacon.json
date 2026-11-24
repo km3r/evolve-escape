@@ -1,0 +1,9 @@
+{
+  "id": "recipe/cryoflare-beacon",
+  "parents": [
+    "weapon/flare-pistol",
+    "weapon/cryo-mine-layer"
+  ],
+  "result": "weapon/cryoflare-beacon",
+  "notes": "Spec: docs/design/content/evolved/cryoflare-beacon.md (Approved 2026-11-05)."
+}

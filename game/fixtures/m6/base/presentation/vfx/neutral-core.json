@@ -1,0 +1,7 @@
+{
+  "id": "vfx/neutral-core",
+  "model": "res://art/vfx/vfx_core-orb.glb",
+  "toon": false,
+  "outline": 0,
+  "notes": "M6 B5 r1: the core of non-elemental player shots (style guide §6: white `#F2F2F2`, a round orb). Dual-element shots keep the first element's core and add a halo in the second element's colour (§5)."
+}

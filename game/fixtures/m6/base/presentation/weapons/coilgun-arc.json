@@ -1,0 +1,14 @@
+{
+  "id": "weapon/coilgun-arc",
+  "model": "res://art/weapons/evo_coilgun.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "streak": "bolt",
+    "streakWidth": 0.8,
+    "muzzle": "star",
+    "muzzleSize": 0.7
+  },
+  "notes": "M6 B2 accepted 2026-11-15: Evolved, built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/evolved-kit.json): one shape from each parent + a signature part. Sub-part of coilgun: shares its model."
+}

@@ -1,0 +1,35 @@
+{
+  "id": "weapon/cryoflare-mines",
+  "display": "Cryoflare mines",
+  "notes": "Auto part of weapon/cryoflare-beacon: Cryo mines seeded at the nearest enemy (~0.7x a T4 Mine Layer burst), cap 4. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 55 -> 43.",
+  "tags": [
+    "mode:hybrid",
+    "family:firearm",
+    "family:tech",
+    "delivery:projectile",
+    "delivery:deployable",
+    "element:thermal",
+    "element:cryo",
+    "effect:status",
+    "tier:evolved"
+  ],
+  "hitElement": "element:cryo",
+  "part": true,
+  "inShop": false,
+  "stats": {
+    "damage": 43,
+    "attacksPerSecond": 0.8,
+    "range": 8,
+    "procCoefficient": 0.8,
+    "statusStacks": 2
+  },
+  "delivery": {
+    "use": "delivery/mine",
+    "params": {
+      "armTicks": 30,
+      "triggerRadius": 0.9,
+      "burstRadius": 1.8,
+      "cap": 4
+    }
+  }
+}

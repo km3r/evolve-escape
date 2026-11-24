@@ -1,0 +1,99 @@
+# One check for every change (N1 Issue 3). PowerShell 7+; from Git Bash run it through pwsh.
+#   pwsh game/tools/check.ps1                     every step; exit 0 only if all pass
+#   pwsh game/tools/check.ps1 -Skip export        skip steps (names below); -Only goldens,size runs just those
+# Steps, in order: build, test, validate, golden, goldens, selftest, export, size.
+#   build     sim + runner (slnx) and the Godot client C# build
+#   test      dotnet test (sim; a hung test fails after 3 min)
+#   validate  evolve-runner validate (content errors)
+#   golden    the original fixed-scenario hash (game/tools/golden-hash.txt)
+#   goldens   the golden suite on the frozen fixture pack (game/fixtures/m6/goldens.json)
+#   selftest  the engine self-test, headless (imports assets first if this checkout never has)
+#   export    Windows export to game/build/check and the exported game's self-test (export.ps1)
+#   size      file-size lint: no tracked file over 10 MB (ADR-0005 tripwire)
+# Every step runs even after a failure, so one run lists every problem; logs go to game/build/check-logs/.
+param(
+    [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" }),
+    [string[]]$Skip = @(),
+    [string[]]$Only = @(),
+    [int]$MaxFileMB = 10
+)
+$ErrorActionPreference = "Continue"
+$game = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path $game -Parent
+$client = Join-Path $game "client"
+$logs = Join-Path $game "build/check-logs"
+New-Item -ItemType Directory -Force $logs | Out-Null
+$runner = @("run", "--project", (Join-Path $game "tools/Evolve.Runner"), "-c", "Release", "--")
+
+# -Skip a,b and -Skip a -Skip b both work (pwsh passes "a,b" as one string from Git Bash).
+$Skip = @($Skip | ForEach-Object { $_ -split "," } | Where-Object { $_ })
+$Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ })
+
+function Invoke-Logged([string]$name, [scriptblock]$body) {
+    $log = Join-Path $logs "$name.log"
+    $output = & $body 2>&1
+    $code = $LASTEXITCODE
+    $output | Out-File -FilePath $log -Encoding utf8
+    return @{ Code = $code; Log = $log; Output = $output }
+}
+
+$steps = [ordered]@{
+    build = {
+        $a = Invoke-Logged "build-sim" { dotnet build (Join-Path $game "Evolve.slnx") -nologo -v q }
+        if ($a.Code -ne 0) { return $a }
+        Invoke-Logged "build-client" { dotnet build (Join-Path $client "Evolve.Client.csproj") -nologo -v q }
+    }
+    test = { Invoke-Logged "test" { dotnet test (Join-Path $game "Evolve.slnx") --blame-hang-timeout 3m --nologo } }
+    validate = { Invoke-Logged "validate" { dotnet @runner validate } }
+    golden = { Invoke-Logged "golden" { dotnet @runner golden } }
+    goldens = { Invoke-Logged "goldens" { dotnet @runner goldens } }
+    selftest = {
+        if (-not (Test-Path (Join-Path $client ".godot/imported"))) {
+            Invoke-Logged "import" { & $Godot --headless --path $client --import } | Out-Null
+        }
+        Invoke-Logged "selftest" { & $Godot --headless --path $client -- --selftest }
+    }
+    export = { Invoke-Logged "export" { pwsh -NoProfile -File (Join-Path $PSScriptRoot "export.ps1") -Godot $Godot -Folder "check" } }
+    size = {
+        $limit = $MaxFileMB * 1MB
+        Push-Location $repo
+        try {
+            $big = git ls-files -z | ForEach-Object { $_ -split "`0" } | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } |
+                ForEach-Object { Get-Item -LiteralPath $_ } | Where-Object { $_.Length -gt $limit } |
+                ForEach-Object { "{0}  {1:N1} MB" -f (Resolve-Path -Relative $_.FullName), ($_.Length / 1MB) }
+        } finally { Pop-Location }
+        $text = if ($big) { @("files over $MaxFileMB MB (ADR-0005: keep masters outside the repo):") + $big } else { @("no tracked file over $MaxFileMB MB") }
+        $text | Out-File -FilePath (Join-Path $logs "size.log") -Encoding utf8
+        @{ Code = $(if ($big) { 1 } else { 0 }); Log = (Join-Path $logs "size.log"); Output = $text }
+    }
+}
+
+$unknown = @($Skip + $Only | Where-Object { -not $steps.Contains($_) })
+if ($unknown) { Write-Host "unknown step(s): $($unknown -join ', '). Steps: $($steps.Keys -join ', ')"; exit 2 }
+
+$results = @()
+$watch = [System.Diagnostics.Stopwatch]::StartNew()
+foreach ($name in $steps.Keys) {
+    if ($Only -and $name -notin $Only) { continue }
+    if ($name -in $Skip) { $results += [pscustomobject]@{ Step = $name; Result = "skipped"; Seconds = ""; Log = "" }; continue }
+    $t = [System.Diagnostics.Stopwatch]::StartNew()
+    Write-Host -NoNewline ("{0,-9} " -f $name)
+    $r = & $steps[$name]
+    $ok = $r.Code -eq 0
+    $secs = [math]::Round($t.Elapsed.TotalSeconds, 1)
+    Write-Host ($(if ($ok) { "PASS" } else { "FAIL" }) + "  ($secs s)")
+    if (-not $ok) {
+        $r.Output | Select-Object -Last 15 | ForEach-Object { Write-Host "    $_" }
+        Write-Host "    log: $($r.Log)"
+    }
+    $results += [pscustomobject]@{ Step = $name; Result = $(if ($ok) { "pass" } else { "FAIL" }); Seconds = $secs; Log = $r.Log }
+}
+
+$failed = @($results | Where-Object { $_.Result -eq "FAIL" })
+Write-Host ""
+if ($failed) {
+    Write-Host "CHECK FAIL: $($failed.Step -join ', ') ($([math]::Round($watch.Elapsed.TotalSeconds)) s)"
+    exit 1
+}
+Write-Host "CHECK PASS ($($results.Count) steps, $([math]::Round($watch.Elapsed.TotalSeconds)) s)"
+exit 0

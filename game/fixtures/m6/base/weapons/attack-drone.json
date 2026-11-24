@@ -1,0 +1,9 @@
+{
+  "id": "weapon/attack-drone", "display": "Attack Drone",
+  "notes": "Spec: docs/design/content/weapons/attack-drone.md (Proposed). A drone circles the owner and shoots the nearest enemy from where it is.",
+  "tags": ["mode:auto", "family:tech", "delivery:summon", "tier:1"],
+  "stats": { "damage": 5, "attacksPerSecond": 3.75, "range": 8, "projectileSpeed": 20, "procCoefficient": 0.5 },
+  "delivery": { "use": "delivery/summon", "params": { "orbitRadius": 1.8 } },
+  "fusesWith": ["weapon/security-smg"],
+  "price": 16
+}

@@ -1,0 +1,9 @@
+{
+  "id": "element/thermal",
+  "model": "res://art/vfx/vfx_core-flame.glb",
+  "toon": false,
+  "outline": 0,
+  "coreMotion": "flicker",
+  "statusLook": "rise",
+  "notes": "M6 B5 r1 (style guide §5 element table): teardrop core that flickers (scale and brightness noise ~12 Hz); on an enemy an orange glow climbing from the feet. Core mesh from art-src/vfx/cores-kit.json; colour = the element's own."
+}

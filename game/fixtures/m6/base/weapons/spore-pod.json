@@ -1,0 +1,9 @@
+{
+  "id": "weapon/spore-pod", "display": "Spore Pod",
+  "notes": "Spec: docs/design/content/weapons/spore-pod.md (Proposed). Lobs a toxic cloud (friendly zone, 3 per copy) onto the nearest enemy.",
+  "tags": ["mode:auto", "family:bio", "delivery:area", "element:toxic", "tier:1"],
+  "stats": { "damage": 4.5, "attacksPerSecond": 0.7, "range": 7.5, "procCoefficient": 0.2 },
+  "delivery": { "use": "delivery/lob", "params": { "speed": 18, "minRange": 0, "cloudRadius": 1.8, "cloudSeconds": 3.7, "cloudDamagePerTick": 4.5, "cloudCap": 3 } },
+  "fusesWith": ["weapon/bone-saw"],
+  "price": 13
+}

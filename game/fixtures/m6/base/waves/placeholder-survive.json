@@ -1,0 +1,15 @@
+{
+  "id": "wave/placeholder-survive",
+  "display": "Survive (placeholder)",
+  "notes": "M0 bot-runner wave. Real waves live in biomes from M3; numbers here are not tuned.",
+  "type": "wave-type/survive",
+  "params": { "seconds": 30 },
+  "spawns": {
+    "pool": ["enemy/crawler"],
+    "perSecond": 2.5,
+    "maxAlive": 40,
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8
+  },
+  "hardLimitSeconds": 90
+}

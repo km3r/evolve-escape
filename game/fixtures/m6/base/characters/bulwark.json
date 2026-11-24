@@ -1,0 +1,15 @@
+{
+  "id": "character/bulwark",
+  "display": "Bulwark",
+  "role": "role/tank",
+  "rule": "Enemies want you (high Threat). Targeted attacks from enemies on you hit softer.",
+  "description": "Slow and armored: the thing every enemy wants to hit first.",
+  "startingWeapons": ["weapon/bone-saw"],
+  "modifiers": [
+    { "stat": "stat/armor", "op": "flat", "value": 6 },
+    { "stat": "stat/threat", "op": "flat", "value": 1.5 },
+    { "stat": "stat/move-speed", "op": "flat", "value": -0.06 }
+  ],
+  "notes": "docs/design/content/characters/bulwark.md (Proposed): armor +5..+7, Threat +100..+200% (1 point = +100%), move -5..-8%. Threat DR = min(30%, 10% per point) -> 15%.",
+  "strainLean": ["strain:myo"]
+}

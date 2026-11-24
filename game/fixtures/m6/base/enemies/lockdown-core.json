@@ -1,0 +1,80 @@
+{
+  "id": "enemy/lockdown-core",
+  "display": "Lockdown AI",
+  "notes": "M3 Issues 14-15: the Biome 1 boss's core (docs/design/content/bosses/lockdown-ai.md, Approved). Shelled except in its windows; phases 100/70/35%; attacks: sweep laser, turret deploy, live floor and purge ring (phase 3). XP/currency placeholders until the boss clear reward (QA G04). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): hp 5800 -> 2400, hpByPlayers -> 1.8/2.6/3.3. 2026-11-13: Meltdown phase at 10% (no deploys or live floor, a purge ring every 5 s; the core stays open). 2026-11-16 boss pass (M4 playtest F2 'too easy', docs/reviews/2026-11-16-lockdown-ai-pass.md): hp 2400 -> 4500 (spec range floor; skilled bot god-mode kill 60 -> ~95 s solo Normal, every phase now 2+ windows); deployEvery 20/20/25 -> 16/16/20; liveFloorEvery 12 -> 10; pods now drop an impact ring (podRadius 1.2, podDamage 8). 2026-11-20 (playtest 2026-11-17 G2 'a little too easy now'): a small step through threat, not HP (more HP pushes slow teams into the time limit): sweepDamage 16 -> 18, purgeDamage 22 -> 25, liveFloorDamage 6 -> 7, podDamage 8 -> 10, sweepEvery 6/6/8/6 -> 5.5/5.5/7/5.5. All inside the spec's damage tiers.",
+  "tags": [
+    "enemy:boss"
+  ],
+  "threatCost": 0,
+  "xp": 120,
+  "rewardByPlayers": [1, 1.6, 2.1, 2.6],
+  "currency": 60,
+  "stats": {
+    "hp": 4500,
+    "armor": 0,
+    "moveSpeed": 0,
+    "radius": 1.8,
+    "contactDamage": 0,
+    "solid": true
+  },
+  "resist": {
+    "displace": "immune"
+  },
+  "boss": {
+    "phases": [
+      {
+        "fromHp": 1.0
+      },
+      {
+        "fromHp": 0.7
+      },
+      {
+        "fromHp": 0.35
+      },
+      {
+        "fromHp": 0.1
+      }
+    ],
+    "breatherTicks": 120,
+    "hpByPlayers": [
+      1.0,
+      1.8,
+      2.6,
+      3.3
+    ]
+  },
+  "behaviours": [
+    {
+      "use": "behaviour/lockdown-ai",
+      "params": {
+        "deployEnemy": "enemy/sentry",
+        "sweepEvery": [
+          5.5,
+          5.5,
+          7,
+          5.5
+        ],
+        "deployEvery": [
+          16,
+          16,
+          20,
+          0
+        ],
+        "liveFloorUntilPhase": 2,
+        "purgeEvery": [
+          0,
+          0,
+          0,
+          5
+        ],
+        "liveFloorEvery": 10,
+        "podRadius": 1.2,
+        "podDamage": 10,
+        "sweepDamage": 18,
+        "purgeDamage": 25,
+        "liveFloorDamage": 7
+      }
+    }
+  ],
+  "epithet": "facility security AI"
+}

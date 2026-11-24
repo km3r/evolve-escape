@@ -1,0 +1,9 @@
+{
+  "id": "weapon/bone-saw", "display": "Bone Saw",
+  "notes": "Spec: docs/design/content/weapons/bone-saw.md (Proposed). Two saws orbit at 1 rev/s (attack speed spins them faster, cap 2.5).",
+  "tags": ["mode:auto", "family:melee", "delivery:strike", "tier:1"],
+  "stats": { "damage": 8, "attacksPerSecond": 1, "range": 1.7, "procCoefficient": 0.35 },
+  "delivery": { "use": "delivery/orbit", "params": { "saws": 2, "radius": 1.2, "sawRadius": 0.4, "revolutionsPerSecond": 1, "maxRevolutionsPerSecond": 2.5 } },
+  "fusesWith": ["weapon/spore-pod"],
+  "price": 12
+}

@@ -1,0 +1,18 @@
+{
+  "id": "run/biome-1",
+  "display": "Biome 1: Containment",
+  "notes": "M3 Issue 2: one biome (the M3 run; biomes 2-3 come later). Q-110 (user 2026-11-13): a prep break before W1 with a starting implant pick, then a serum pick.",
+  "biomes": [
+    "biome/containment"
+  ],
+  "startingPicks": [
+    {
+      "kind": "mutation",
+      "only": "implant"
+    },
+    {
+      "kind": "mutation",
+      "only": "serum"
+    }
+  ]
+}

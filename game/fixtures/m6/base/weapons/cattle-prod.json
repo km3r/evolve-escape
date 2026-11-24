@@ -1,0 +1,9 @@
+{
+  "id": "weapon/cattle-prod", "display": "Cattle Prod",
+  "notes": "Spec: docs/design/content/weapons/cattle-prod.md (Proposed). Zaps the nearest enemy in reach; jolt chains from its Shock element.",
+  "tags": ["mode:auto", "family:melee", "delivery:strike", "element:shock", "tier:1"],
+  "stats": { "damage": 11, "attacksPerSecond": 2.2, "range": 2.8, "procCoefficient": 0.9 },
+  "delivery": { "use": "delivery/strike", "params": { "targets": 1 } },
+  "fusesWith": ["weapon/cryo-grenade"],
+  "price": 12
+}

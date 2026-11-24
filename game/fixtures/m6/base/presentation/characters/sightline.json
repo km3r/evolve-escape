@@ -1,0 +1,30 @@
+{
+  "id": "character/sightline",
+  "model": "res://art/characters/chr_sightline.glb",
+  "scale": 2.14,
+  "yOffset": 0,
+  "gait": {
+    "stride": 1.1,
+    "duty": 0.7,
+    "lift": 0.07,
+    "bounce": 0.015,
+    "crouch": 0.05,
+    "lean": 7,
+    "accelLean": 5,
+    "stiffness": 12,
+    "damping": 0.85,
+    "sway": 1,
+    "armSwing": 10,
+    "turn": 14
+  },
+  "notes": "M6 B1a (review in progress): brief v1 (unlit concept 20261115-023421 seed 6903, mesh 20261115-031624), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.7476 m x2.14 = 1.6 m. Crouched, so 1.6 m. Lens glint: a white accent (user: 'Glint accent'), so the ocular implant reads from above.",
+  "accents": [
+    [
+      -0.08,
+      0.55,
+      0.25,
+      0.07
+    ]
+  ],
+  "accentColor": "#FFFFFF"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "strain/volt",
+  "display": "Volt",
+  "tag": "strain:volt",
+  "color": "#FFF05A",
+  "glyph": "coil",
+  "sets": [
+    {
+      "count": 2,
+      "description": "Your jolt chains jump to 1 more enemy.",
+      "modifiers": [
+        {
+          "stat": "stat/chain-jumps",
+          "op": "flat",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "description": "Your chain jumps can trigger reactions.",
+      "modifiers": [
+        {
+          "stat": "stat/chain-can-react",
+          "op": "flat",
+          "value": 1
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/strains/volt.md (Approved 2026-11-05)."
+}

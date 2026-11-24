@@ -1,0 +1,9 @@
+{
+  "id": "elite-trait/armored",
+  "display": "Armored",
+  "description": "Plated: +8 armor (total capped at 15). Corrode and Thermal shock strip the plates.",
+  "armor": 8,
+  "armorCap": 15,
+  "color": "#9aa4b1",
+  "notes": "docs/design/content/mechanics/elite-armored.md (Proposed): +6..+10, cap 15."
+}

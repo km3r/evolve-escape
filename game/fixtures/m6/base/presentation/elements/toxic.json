@@ -1,0 +1,9 @@
+{
+  "id": "element/toxic",
+  "model": "res://art/vfx/vfx_core-drops.glb",
+  "toon": false,
+  "outline": 0,
+  "coreMotion": "drip",
+  "statusLook": "spots",
+  "notes": "M6 B5 r1 (style guide §5 element table): droplet cluster with a slow wobble; on an enemy a darkened body with slowly pulsing green spots. Core mesh from art-src/vfx/cores-kit.json; colour = the element's own."
+}

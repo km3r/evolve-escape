@@ -16,6 +16,9 @@ using Evolve.Core.Simulation;
 //   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>]
 //                                                    bots play the wave once per seed; per-run table + summary
 //   evolve-runner golden [--update]                  compare the fixed scenario's hash with game/tools/golden-hash.txt
+//   evolve-runner goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>]
+//                                                    per wave type and boss at 1P/4P, hash sequences on the frozen fixture pack
+//                                                    (game/fixtures/m6, goldens in its goldens.json; N1 Issue 3)
 //   evolve-runner sfx [--out <dir>] [--only <prefix>] write every placeholder sound to .wav for listening (docs/audio/direction.md)
 // Exit codes: 0 ok, 1 check failed (or budget breach), 2 bad content or arguments, 3 sim crash (bundle written).
 
@@ -29,6 +32,7 @@ try
         "replay" => Replay(args),
         "run" => RunBots(args),
         "golden" => Golden(args),
+        "goldens" => Goldens(args),
         "economy" => Economy(args),
         "sfx" => Sfx(args),
         _ => Usage(command == "help" ? 0 : 2),
@@ -43,7 +47,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | golden [--update] | sfx [--out <dir>] [--only <prefix>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | golden [--update] | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
     return code;
 }
 
@@ -332,6 +336,45 @@ static int Golden(string[] args)
     Console.WriteLine($"golden scenario: expected {expected}, actual {actual}");
     Console.WriteLine(ok ? "GOLDEN PASS" : "GOLDEN FAIL (if the change is intended: bump SimConstants.SimVersion, then run evolve-runner golden --update)");
     return ok ? 0 : 1;
+}
+
+// N1 Issue 3: the golden suite on the frozen fixture pack. Exit 0 = every case matches, 1 = a case differs, 2 = no fixture.
+static int Goldens(string[] args)
+{
+    string? fixture = Opt(args, "--fixture");
+    if (fixture == null)
+    {
+        string? content = ContentRoot(args);
+        if (content == null) { Console.Error.WriteLine("game/content not found (pass --fixture <dir>)"); return 2; }
+        fixture = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(content).TrimEnd(Path.DirectorySeparatorChar)) ?? ".", "fixtures", "m6");
+    }
+    LoadResult loaded = ContentLoader.Load(fixture);
+    if (!loaded.Ok) { Console.Error.WriteLine($"fixture pack {fixture} failed to load:\n{loaded.Report}"); return 2; }
+    ContentSet fx = loaded.Content!;
+    string file = Path.Combine(fixture, "goldens.json");
+    string? only = Opt(args, "--only");
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    if (Array.IndexOf(args, "--update") >= 0)
+    {
+        List<GoldenCase> cases = File.Exists(file) ? [.. GoldenSuite.Load(file).Cases.Select(r => r.Case)] : GoldenSuite.DefaultCases(fx);
+        GoldenSet set = GoldenSuite.Record(fx, cases, Opt(args, "--note"));
+        GoldenSuite.Save(file, set);
+        foreach (GoldenRecord r in set.Cases) Console.WriteLine($"recorded {r.Id}: {r.Wave} {r.Players}P{(r.God ? " god" : "")}, {r.Hashes.Length} hashes");
+        Console.WriteLine($"goldens updated: {set.Cases.Count} cases ({file}, {watch.Elapsed.TotalSeconds:0.0} s)");
+        return 0;
+    }
+    if (!File.Exists(file)) { Console.Error.WriteLine($"no goldens at {file} (run goldens --update)"); return 2; }
+    GoldenSet expected = GoldenSuite.Load(file);
+    if (only != null) expected = expected with { Cases = [.. expected.Cases.Where(c => c.Id.StartsWith(only, StringComparison.Ordinal))] };
+    if (fx.Fingerprint != expected.ContentFingerprint)
+        Console.WriteLine($"note: fixture fingerprint {fx.Fingerprint} differs from the recorded {expected.ContentFingerprint} (the fixture pack itself changed)");
+    List<GoldenResult> results = GoldenSuite.Compare(fx, expected);
+    foreach (GoldenResult r in results) Console.WriteLine(r);
+    int bad = results.Count(r => !r.Ok);
+    Console.WriteLine(bad == 0
+        ? $"GOLDENS PASS ({results.Count} cases, {watch.Elapsed.TotalSeconds:0.0} s)"
+        : $"GOLDENS FAIL: {bad} of {results.Count} cases differ (a pure refactor must keep them; for a deliberate change run goldens --update --note \"why\")");
+    return bad == 0 ? 0 : 1;
 }
 
 static string GoldenFile(string contentRoot) =>

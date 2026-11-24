@@ -1,0 +1,12 @@
+{
+  "id": "enemy/bloater",
+  "display": "Bloater",
+  "notes": "Spec: docs/design/content/enemies/bloater.md (Proposed). Contact or death starts a 30 f fuse; then a 2.5 u burst.",
+  "threatCost": 3,
+  "stats": { "hp": 50, "moveSpeed": 2.1, "radius": 0.6, "contactDamage": 0 },
+  "maxAlive": [6, 8, 10, 12],
+  "behaviours": [
+    { "use": "behaviour/chase" },
+    { "use": "behaviour/fuse-burst", "params": { "radius": 2.5, "fuseTicks": 30, "damage": 20, "kind": "hit", "contactRange": 1.2 } }
+  ]
+}

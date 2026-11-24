@@ -1,0 +1,69 @@
+{
+  "id": "biome/containment",
+  "display": "Containment",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W1 W2 [Choice 1] W3 mini-boss W4 [Choice 2] W5 boss. Each wave names its arena (cellblock-a, checkpoint, freight-dock, warden-yard, lockdown-core). Boss slots pay a free item pick on a clear (Q-103); a withdraw loses it.",
+  "arena": "arena/cellblock-a",
+  "slots": [
+    {
+      "wave": "wave/cellblock-survive"
+    },
+    {
+      "wave": "wave/cellblock-purge"
+    },
+    {
+      "branches": [
+        {
+          "wave": "wave/cellblock-hunt",
+          "reward": "branch-reward/bonus-item"
+        },
+        {
+          "wave": "wave/checkpoint-lockdown",
+          "reward": "branch-reward/extra-money"
+        },
+        {
+          "wave": "wave/cellblock-survive-c1",
+          "reward": "branch-reward/normal",
+          "default": true
+        }
+      ],
+      "fallback": {
+        "wave": "wave/cellblock-survive-c1",
+        "reward": "branch-reward/normal"
+      }
+    },
+    {
+      "wave": "wave/warden-unit",
+      "role": "mini-boss",
+      "reward": "branch-reward/bonus-item"
+    },
+    {
+      "wave": "wave/checkpoint-hold"
+    },
+    {
+      "branches": [
+        {
+          "wave": "wave/freight-escape",
+          "reward": "branch-reward/extra-xp",
+          "default": true
+        },
+        {
+          "wave": "wave/checkpoint-lockdown-hardened",
+          "reward": "branch-reward/special-shop"
+        },
+        {
+          "wave": "wave/cellblock-hunt-hard",
+          "reward": "branch-reward/exchange"
+        }
+      ],
+      "fallback": {
+        "wave": "wave/freight-escape",
+        "reward": "branch-reward/extra-xp"
+      }
+    },
+    {
+      "wave": "wave/lockdown-ai",
+      "role": "boss",
+      "reward": "branch-reward/bonus-item"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "implant/volt-arms",
+  "model": "res://art/implants/imp_volt-arms.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "mount": {
+    "bone": "upperarm",
+    "mirror": true,
+    "size": 0.7,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "fit": "limb",
+    "girth": 1.2,
+    "along": 0.45
+  },
+  "notes": "M6 B1b r3 (review in progress): volt kit piece built from primitives by tools/assetgen/blender/kit.py (spec art-src/implant/strains-kit.json); flat pal_master colours, strain accent per style guide section 11. 2026-11-16 (playtest F13): limb fit, sized from the limb segment and its thickness, not the body height."
+}
