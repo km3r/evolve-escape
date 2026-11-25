@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using Evolve.Core.Bots;
 using Evolve.Core.Content;
+using Evolve.Core.Encounters;
 using Evolve.Core.Replay;
 using Evolve.Core.Runs;
 using Evolve.Core.Simulation;
@@ -18,7 +19,76 @@ var hpField = typeof(World).GetField("_hp", BindingFlags.NonPublic | BindingFlag
 string mode = args[0];
 if (mode == "pack") return Pack(args[1], int.Parse(args[2]), int.Parse(args[3]), args.Length > 4 ? args[4] : "human-normal", args.Length > 5 ? int.Parse(args[5]) : 12);
 if (mode == "heal") return Heal(args);
+if (mode == "wave") return WaveDps(args);
 return 2;
+
+// 2026-11-25 (idle cone fallback): wave <players> <seeds> <wave,wave> <cfg> [firstSeed]
+// cfg lines: label | weapon | base profile | knobs or - | patches or -   (patches: file.json:json.path=v;file.json:json.path=v)
+// Every player carries only that weapon (tier 1 or evolved as listed); god mode; a real wave per seed from WorldSetup.Wave.
+// eDPS = Hit + StatusTick damage by players / players / wave seconds (overkill included), averaged over seeds, per wave.
+int WaveDps(string[] a)
+{
+    int players = int.Parse(a[1]), seeds = int.Parse(a[2]);
+    string[] waves = a[3].Split(',').Select(x => x.StartsWith("wave/") ? x : "wave/" + x).ToArray();
+    ulong first = a.Length > 5 ? ulong.Parse(a[5]) : 1UL;
+    Console.WriteLine($"wave eDPS {players}P, seeds {first}-{first + (ulong)seeds - 1}, waves {string.Join(",", waves)}");
+    Console.WriteLine("| label | " + string.Join(" | ", waves.Select(x => x.Replace("wave/", ""))) + " | mean | sd(seed means) |");
+    Console.WriteLine("|---|" + string.Concat(waves.Select(_ => "---|")) + "---|---|");
+    foreach (string raw in File.ReadAllLines(a[4]))
+    {
+        if (raw.Trim().Length == 0 || raw.TrimStart().StartsWith('#')) continue;
+        string[] c = raw.Split('|').Select(x => x.Trim()).ToArray();
+        string label = c[0], weapon = "weapon/" + c[1];
+        BotProfile prof = BotProfile.ByName(c[2]);
+        if (c[3] != "-") prof = BotProfile.With(prof, c[3]);
+        ContentSet cs = content;
+        if (c.Length > 4 && c[4] != "-")
+        {
+            string r = root;
+            foreach (string patch in c[4].Split(';'))
+            {
+                int eq = patch.LastIndexOf('=');
+                r = EconomySim.PatchedCopy(r, patch[..eq], double.Parse(patch[(eq + 1)..]));
+            }
+            var l = ContentLoader.Load(r);
+            if (!l.Ok) { Console.WriteLine(l.Report); return 2; }
+            cs = l.Content!;
+        }
+        var perWave = new List<double>();
+        var perSeed = new double[seeds];
+        foreach (string wave in waves)
+        {
+            double sum = 0;
+            for (int i = 0; i < seeds; i++)
+            {
+                var session = new RunSession(cs, new WorldSetup
+                {
+                    PlayerCount = players, Seed = first + (ulong)i, Wave = wave,
+                    PlayerLoadouts = Enumerable.Repeat(new[] { weapon }, players).ToArray(),
+                });
+                World w = session.World;
+                w.ExplainHits = false;
+                session.Console("god all on");
+                var commands = new PlayerCommand[SimConstants.MaxPlayers];
+                double dmg = 0;
+                int limit = 300 * SimConstants.TickRate;
+                while (w.Tick < limit && (w.Wave?.Status ?? ObjectiveStatus.Running) == ObjectiveStatus.Running)
+                {
+                    BotInput.Fill(w, commands, profile: prof);
+                    session.Step(commands);
+                    foreach (SimEvent ev in w.Events)
+                        if (ev.Owner >= 0 && ev.Owner < players && ev.Type is SimEventType.Hit or SimEventType.StatusTick) dmg += ev.Amount;
+                }
+                double e = dmg / players / (w.Tick / (double)SimConstants.TickRate);
+                sum += e; perSeed[i] += e / waves.Length;
+            }
+            perWave.Add(sum / seeds);
+        }
+        double mean = perSeed.Average(), sd = Math.Sqrt(perSeed.Select(x => (x - mean) * (x - mean)).Sum() / Math.Max(1, seeds - 1));
+        Console.WriteLine($"| {label} | " + string.Join(" | ", perWave.Select(x => x.ToString("0.00"))) + $" | {mean:0.00} | {sd:0.00} |");
+    }
+    return 0;
+}
 
 // Config lines: label | loadout (a,b) | character or - | mutations (a+b) or - | level | tier
 int Pack(string cfgFile, int seconds, int seeds, string profileName, int K)

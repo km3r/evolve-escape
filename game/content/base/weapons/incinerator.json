@@ -21,7 +21,7 @@
     "params": {
       "halfAngleDegrees": 28,
       "targets": 3,
-      "fallbackHalfAngleDegrees": 6,
+      "fallbackHalfAngleDegrees": 10,
       "fallbackTargets": 2
     }
   },
