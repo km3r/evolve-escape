@@ -27,7 +27,7 @@
       "poolCap": 3,
       "poolEvery": 10,
       "fallbackHalfAngleDegrees": 5,
-      "fallbackTargets": 1
+      "fallbackTargets": 2
     }
   },
   "fusesWith": [

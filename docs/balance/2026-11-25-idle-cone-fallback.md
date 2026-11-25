@@ -83,3 +83,6 @@ Date: 2026-11-25 · Analyst: balance-analyst · Data source: real sim (Evolve.Co
 | Cryo Grenade | 1.75 / 2.01 | 1.96 / 2.23 |
 
 These numbers don't match the builder's (one wave, 3 seeds: Incinerator 0.63 idle, 0.91 at 0.35). The difference is in method. This pass averages four waves, uses `human-normal` for every row and runs 20 seeds. The ranking and the trap calls agree.
+
+## Review notes
+- 2026-11-25 (main session): F1 applied as option (a): A1 now asserts the jet is narrower in angle and hits no more targets (`<=`); Acid Sprayer `fallbackTargets` 1 → 2. check.ps1 PASS (8/8).

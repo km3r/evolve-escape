@@ -100,7 +100,9 @@ public class AimedFallbackTests
         {
             var p = (ConeParams)TestContent.Base.WeaponDelivery(TestContent.Base.WeaponIndex(id)).Params;
             Assert.True(p.FallbackHalfAngleDegrees < p.HalfAngleDegrees, $"{id}: the jet is narrower than the hand cone");
-            Assert.True(p.FallbackTargets < p.Targets, $"{id}: the jet hits fewer than the hand cone");
+            // The jet is defined by its narrower angle; its target count may match the hand cone (spec range 1–3), as tuned
+            // for the trap line (docs/balance/2026-11-25-idle-cone-fallback.md: Acid Sprayer needs 2 to idle at ~0.80).
+            Assert.True(p.FallbackTargets <= p.Targets, $"{id}: the jet never hits more than the hand cone");
         }
         World w = Make(TestContent.Base, "weapon/incinerator", Fan("enemy/sentry", 3f));
         var inc = (ConeParams)TestContent.Base.WeaponDelivery(TestContent.Base.WeaponIndex("weapon/incinerator")).Params;
