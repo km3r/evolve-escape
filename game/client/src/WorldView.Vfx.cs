@@ -1,5 +1,6 @@
 using System;
 using Evolve.Core.Content;
+using Evolve.Core.Feedback;
 using Evolve.Core.Simulation;
 using Godot;
 
@@ -152,9 +153,15 @@ public sealed partial class WorldView
             WeaponLookDef look = _look[p.Weapon];
             float h = ProjectileHeight + off.Y, tl = TrailLength * trailShare * look.TrailLength, tw = look.TrailWidth;
             Color c = Core(p.Owner, p.Weapon);
-            // C10: an aimed weapon's fallback shot draws at ×0.7 size and ×0.6 opacity, a hand-aimed one full.
-            bool fallbackShot = _weaponAimed[p.Weapon] && !p.Aimed;
-            float k = fallbackShot ? 0.7f : 1f, op = fallbackShot ? ProjectileOpacity * 0.6f : ProjectileOpacity;
+            // C10 / Issue 23: an aimed weapon's fallback shot draws smaller, fainter, with a short greyish trail (aimState data).
+            bool fallbackShot = IsModeAimed(p.Weapon) && !p.Aimed;
+            AimStateDef cues = AimCues;
+            float k = fallbackShot ? cues.FallbackShotScale : 1f, op = fallbackShot ? ProjectileOpacity * cues.FallbackShotAlpha : ProjectileOpacity;
+            if (fallbackShot)
+            {
+                tl *= cues.FallbackTrailLength;
+                LastFallbackShot = (k, cues.FallbackTrailLength, cues.FallbackTrailSaturation);
+            }
             float speed = MathF.Sqrt(p.VX * p.VX + p.VY * p.VY);
             float dx = speed > 1e-5f ? p.VX / speed : 1f, dz = speed > 1e-5f ? -p.VY / speed : 0f;
 
@@ -167,7 +174,7 @@ public sealed partial class WorldView
             // Trail: along the velocity, behind the core, in the owner's color (<= 25% of the projectile's area). It grows
             // out of the muzzle while a new shot blends onto its path.
             int o = i * ProjectileStride;
-            Color oc = PlayerColors[p.Owner];
+            Color oc = fallbackShot ? Desaturate(PlayerColors[p.Owner], cues.FallbackTrailSaturation) : PlayerColors[p.Owner];
             trail[o + 0] = dz * tw; trail[o + 1] = 0f; trail[o + 2] = dx * tl; trail[o + 3] = cx - dx * tl * 0.5f;
             trail[o + 4] = 0f; trail[o + 5] = 1f; trail[o + 6] = 0f; trail[o + 7] = h;
             trail[o + 8] = -dx * tw; trail[o + 9] = 0f; trail[o + 10] = dz * tl; trail[o + 11] = -cy - dz * tl * 0.5f;

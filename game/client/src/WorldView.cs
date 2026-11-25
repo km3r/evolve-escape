@@ -616,7 +616,7 @@ public sealed partial class WorldView
             {
                 // C10: the switch itself is visible: white entering hand aim, the player colour dropping to auto.
                 (float ax, float ay) = w.Position(e.Owner);
-                AddFlash(ax, ay, 1.1f, e.Amount > 0f ? Colors.White : PlayerColors[e.Owner], 0.13);
+                AddFlash(ax, ay, AimCues.EntryFlashRadius, e.Amount > 0f ? Colors.White : PlayerColors[e.Owner], AimCues.EntryFlashSeconds);
                 continue;
             }
             if (e.Type == SimEventType.HealPickup)
@@ -1416,10 +1416,11 @@ public sealed partial class WorldView
             Color pc = PlayerColors[p];
             _autoRingMats[p] = new StandardMaterial3D
             {
-                AlbedoColor = new Color(pc.R, pc.G, pc.B, 0.75f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                AlbedoColor = new Color(pc.R, pc.G, pc.B, AimCues.AutoRingAlpha), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             };
             var ring = new MeshInstance3D { Visible = false };
+            float rr = AimCues.AutoRingRadius;
             for (int i = 0; i < 8; i++)
             {
                 float a = i * Mathf.Tau / 8f;
@@ -1427,7 +1428,7 @@ public sealed partial class WorldView
                 {
                     Mesh = new BoxMesh { Size = new Vector3(0.36f, 0.02f, 0.09f) }, MaterialOverride = _autoRingMats[p],
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                    Transform = new Transform3D(new Basis(Vector3.Up, -a - Mathf.Pi / 2f), new Vector3(MathF.Cos(a) * 0.9f, 0f, MathF.Sin(a) * 0.9f)),
+                    Transform = new Transform3D(new Basis(Vector3.Up, -a - Mathf.Pi / 2f), new Vector3(MathF.Cos(a) * rr, 0f, MathF.Sin(a) * rr)),
                 };
                 ring.AddChild(dash);
             }
@@ -1438,7 +1439,7 @@ public sealed partial class WorldView
         r.Visible = on;
         if (!on) return;
         r.Position = feet + new Vector3(0f, 0.03f, 0f);
-        r.Basis = new Basis(Vector3.Up, (float)_time * Mathf.Pi / 2f); // 90°/s
+        r.Basis = new Basis(Vector3.Up, (float)_time * Mathf.DegToRad(AimCues.AutoRingTurnDegreesPerSecond)); // 90°/s
     }
 
     private readonly MeshInstance3D[,] _brackets = new MeshInstance3D[SimConstants.MaxPlayers, 2];
@@ -1469,7 +1470,7 @@ public sealed partial class WorldView
             if (_brackets[p, k] == null)
             {
                 Color pc = PlayerColors[p];
-                var mat = new StandardMaterial3D { AlbedoColor = new Color(pc.R, pc.G, pc.B, 0.85f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
+                var mat = new StandardMaterial3D { AlbedoColor = new Color(pc.R, pc.G, pc.B, AimCues.BracketAlpha), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
                 var root = new MeshInstance3D { Visible = false };
                 for (int c = 0; c < 4; c++)
                 {
@@ -1483,7 +1484,7 @@ public sealed partial class WorldView
             MeshInstance3D b = _brackets[p, k];
             b.Visible = k < found;
             if (!b.Visible) continue;
-            float size = targets[k].R + 0.35f;
+            float size = targets[k].R + AimCues.BracketPad;
             b.Position = new Vector3(targets[k].X, 0.06f, -targets[k].Y);
             b.Scale = new Vector3(size, 1f, size);
         }
@@ -1772,6 +1773,8 @@ public sealed partial class WorldView
             {
                 if (_autoRings[p] != null) _autoRings[p]!.Visible = false;
                 HideAimRing(p);
+                IdleCues(p);
+                _holdPitch[p] = 0f;
                 continue;
             }
             (float ax, float ay) = w.AimDirection(p);
@@ -1781,8 +1784,12 @@ public sealed partial class WorldView
             // C10: on fallback the arrow goes (it pointed the last hand direction while shots went to the lock target);
             // the dashed AUTO ring and brackets on the locked enemies say who the weapon is shooting.
             arrow.Visible = !fallback;
-            if (fallback) HideAimRing(p);
-            else PlaceAim(w, p, arrow, feet, dir); // the hand-aimed weapon's indicator: chevron, laser, cone or lob arc (G6)
+            if (fallback) { HideAimRing(p); IdleCues(p); }
+            else
+            {
+                PlaceAim(w, p, arrow, feet, dir); // the hand-aimed weapon's indicator: chevron, laser, cone or lob arc (G6)
+                LiveCues(w, p, arrow, feet, dir); // Issue 23: draw-out, grace fade, charge read, tip reticle
+            }
             arrow.MaterialOverride = _aimBright[p];
             AutoCue(p, feet, fallback);
             LockBrackets(w, p, fallback);
@@ -1840,6 +1847,7 @@ public sealed partial class WorldView
                     else
                         pos = centre + dir * (0.55f - 0.1f * MathF.Abs(lane)) + side * (0.4f * lane) + new Vector3(0f, -0.25f, 0f);
                     heldIndex++;
+                    HoldLow(w, p, slot.Weapon, ref pos, ref dir); // Issue 23: Idle holds the weapon low
                 }
                 else
                 {

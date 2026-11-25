@@ -31,6 +31,7 @@ namespace Evolve.Client;
 ///   ... -- --overlay                                   show the debug overlay (F3 toggles)
 ///   ... -- --item &lt;id&gt; [--item &lt;id&gt; ...]              give P1 items (testing)
 ///   ... -- --weapon &lt;id&gt; [--weapon &lt;id&gt; ...]          P1's starting loadout, up to 4 (default: Security SMG)
+///   ... -- --demo --aim-sheet [railgun,incinerator]         Issue 23 A8: P1/P3 Live, P2/P4 Idle, 4 players at max zoom
 ///   ... -- --arena &lt;id&gt;                              play or demo in an arena (play mode default: arena/cellblock-a with the placeholder wave)
 ///   ... -- --console "spawn lunger 6" [--console ...]   run debug console lines when the session starts (agents, screenshots)
 ///   ... -- --bench --bench-run <scene>                 a real 4P Biome 1 scene instead of the crowd (w3-survive, w5-hold, warden, escape, lockdown-ai, break)
@@ -45,6 +46,7 @@ public partial class Main : Node3D
 {
     private enum Mode { Menu, Joining, Playing, Demo, Replay, Crowd, Bench }
     private (float X, float Y)? _demoAim;
+    private string[]? _aimSheet; // --aim-sheet [a,b] (Issue 23 A8): 4 players, Live vs Idle, at max zoom
 
     private readonly PlayerCommand[] _commands = new PlayerCommand[SimConstants.MaxPlayers];
     private ContentSet _content = null!;
@@ -208,6 +210,12 @@ public partial class Main : Node3D
         _fakePads = Arg(args, "--fake-pads") is string fp ? Math.Clamp(int.Parse(fp, CultureInfo.InvariantCulture), 0, 4) : 0; // virtual joined pads (agents)
         _selectKeys = Args(args, "--select-keys"); // "1:right A": scripted select presses per player
         _uiKeys = Args(args, "--ui-keys"); // "1:RB Y": scripted break presses per player (agents' screenshots)
+        if (Array.IndexOf(args, "--aim-sheet") is int asi and >= 0)
+        {
+            string? list = asi + 1 < args.Length && !args[asi + 1].StartsWith("--", StringComparison.Ordinal) ? args[asi + 1] : null;
+            _aimSheet = list?.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Contains('/') ? x : "weapon/" + x).ToArray() ?? [];
+            _demoPlayers = 4;
+        }
         if (Arg(args, "--demo-players") is string dp) _demoPlayers = Math.Clamp(int.Parse(dp, CultureInfo.InvariantCulture), 1, 4);
         // "--demo-aim 0.6,0.8": every demo player holds the right stick that way (agents' screenshots of hand-aim looks).
         if (Arg(args, "--demo-aim") is string da && da.Split(',') is [string ax, string ay])
@@ -740,6 +748,7 @@ public partial class Main : Node3D
             setup = setup with { Arena = _arenaId ?? "arena/cellblock-a", Enemies = [], Wave = _waveId ?? "wave/cellblock-survive" };
         else if (_arenaId != null)
             setup = setup with { Arena = _arenaId };
+        if (mode == Mode.Demo && _aimSheet != null) setup = AimSheet.Setup(setup, _aimSheet);
         if (mode == Mode.Demo && (_motionDemo || _enemyDemo) && _waveId == null) setup = setup with { Enemies = [] }; // motion review: no crowd in the way
         if (mode == Mode.Demo && _motionDemo) _view.ReviewOut = p => _session != null && MotionDemo.IsOut(_session.World.Tick, p);
         _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
@@ -1098,8 +1107,10 @@ public partial class Main : Node3D
             if (_mode == Mode.Bench) BenchRunStep(_session.World); // M6 step 7: a real-run bench scene (bots in every slot)
             else if (_mode == Mode.Demo && _motionDemo) MotionDemo.Fill(_session.World.Tick, _commands);
             else if (_mode == Mode.Demo && _enemyDemo) MotionDemo.FillCircle(_session.World.Tick, _commands);
+            else if (_mode == Mode.Demo && _aimSheet != null) AimSheet.Fill(_session.World, _commands);
             else if (_mode == Mode.Demo) SkeletonInput.Fill(_session.World.Tick, _commands);
-            if (_mode == Mode.Demo && _demoAim is (float dax, float day))
+            if (_mode == Mode.Demo && _aimSheet != null) { }
+            else if (_mode == Mode.Demo && _demoAim is (float dax, float day))
                 for (int i = 0; i < _commands.Length; i++) _commands[i] = _commands[i] with { AimX = dax, AimY = day };
             else _input.Gather(_commands);
             try
@@ -1327,7 +1338,8 @@ public partial class Main : Node3D
         soundRoot.Free();
         bool soundOk = noSound.Count == 0 && audible > 0;
         GD.Print($"{(soundOk ? "PASS" : "FAIL")}  sound: {audible} cues render, every event mapped{(noSound.Count > 0 ? " (missing: " + string.Join("; ", noSound) + ")" : "")}{(soundWarnings.Count > 0 ? $"; {soundWarnings.Count} warning(s): " + string.Join("; ", soundWarnings) : "")}");
-        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && coverOk && looksOk && uiOk && soundOk;
+        bool aimCuesOk = SelfTestAimCues(content);
+        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && coverOk && looksOk && uiOk && soundOk && aimCuesOk;
         GD.Print(ok ? "sync checks PASS (frame checks next)" : "sync checks FAIL (frame checks next)");
         return ok ? 0 : 1;
     }
@@ -1494,6 +1506,48 @@ public partial class Main : Node3D
             for (int st = 0; st < content.Statuses.Count; st++)
                 if (e.StatusStacks(st) > 0) { burning++; break; }
         GD.Print($"{(ok ? "PASS" : "FAIL")}  instanced render: {view.VisibleEnemies} enemies, {view.VisibleProjectiles} projectiles (+trails) match the sim every frame; {burning} enemies with a status");
+        return ok;
+    }
+
+    /// <summary>
+    /// N1 Issue 23 A7: a scripted 1P flip (Flare Pistol, one target). On each AimState event frame the Live cues (indicator,
+    /// reticle) and the Idle cue (AUTO ring) switch together; a fallback shot draws with the aimState scale and trail; the
+    /// held weapon's pitch changes with the state.
+    /// </summary>
+    private bool SelfTestAimCues(ContentSet content)
+    {
+        var world = new World(content, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/flare-pistol"], Enemies = [new EnemySpawn("enemy/brute", 0f, 6f)] });
+        world.SetGodMode(0, true);
+        var view = new WorldView(this, content);
+        Evolve.Core.Feedback.AimStateDef cfg = view.Feedback.Def.AimState;
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        var issues = new System.Collections.Generic.List<string>();
+        int flips = 0;
+        for (int t = 0; t < 240; t++)
+        {
+            bool live = t >= 120 && t < 150;
+            commands[0] = live ? new PlayerCommand(0f, 0f, 0f, 1f, 0u) : default;
+            if (!world.Enemies.ToArray().Any(e => e.Hp > 0f)) world.SpawnEnemy("enemy/brute", 0f, 6f);
+            world.Step(commands);
+            view.OnStep(world);
+            view.Render(world, 1f, (float)SimConstants.TickSeconds);
+            WorldView.AimCueView cue = view.AimCueFor(0);
+            bool flip = world.Events.Any(e => e.Type == SimEventType.AimState && e.Owner == 0);
+            bool byHand = world.Aim(0) != AimState.Fallback;
+            if (flip) flips++;
+            if (t < 2) continue; // the first frames settle the state
+            if (cue.Indicator != byHand || cue.Reticle != byHand || cue.AutoRing == byHand)
+                issues.Add($"t{t} {(byHand ? "live" : "idle")}{(flip ? " (flip)" : "")}: indicator {cue.Indicator}, reticle {cue.Reticle}, AUTO ring {cue.AutoRing}");
+            float wantPitch = byHand ? 0f : cfg.FallbackHoldPitchDegrees;
+            if (MathF.Abs(cue.HoldPitchDegrees - wantPitch) > 0.01f) issues.Add($"t{t}: held pitch {cue.HoldPitchDegrees} (want {wantPitch})");
+        }
+        (float scale, float trail, float sat) = view.LastFallbackShot;
+        if (float.IsNaN(scale)) issues.Add("no fallback shot was drawn");
+        else if (MathF.Abs(scale - cfg.FallbackShotScale) > 1e-4f || MathF.Abs(trail - cfg.FallbackTrailLength) > 1e-4f || MathF.Abs(sat - cfg.FallbackTrailSaturation) > 1e-4f)
+            issues.Add($"fallback shot drew scale {scale} trail {trail} saturation {sat}, not the aimState values");
+        if (flips != 2) issues.Add($"{flips} AimState flips (want 2)");
+        bool ok = issues.Count == 0;
+        GD.Print($"{(ok ? "PASS" : "FAIL")}  aim-state cues (Issue 23 A7): Live/Idle channels switch on the event frame ({flips} flips), fallback shot ×{cfg.FallbackShotScale}, held pitch {cfg.FallbackHoldPitchDegrees}°{(ok ? "" : "; " + string.Join("; ", issues.Take(6)))}");
         return ok;
     }
 
