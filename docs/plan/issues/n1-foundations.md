@@ -8,16 +8,16 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 - Content is data; new kinds of things are registries; new logic is a plug-in with a contract test (`docs/tech/extending.md`, rule 9).
 - **Pure moves keep the golden hashes.** A deliberate behaviour change updates them on purpose, with a note in the issue.
 - Each issue keeps `check.ps1` green (once Issue 3 lands), plus the add-on fixture, the registry lint, the bot runner and the engine self-test.
-- **Branches (no SFX conflicts):** `claude/m6-sfx-8d4b71` is not merged (the user hasn't listened yet), and many issues touch its files (`Main.cs`, `Feedback/*`, `feedback.json`, `Evolve.Runner/Program.cs`). So all N1 code is built on one integration branch, `n1`, cut from the SFX branch after Issue 28. Issue branches come off `n1` and merge back into it. `n1` merges into `main` once the user has listened to the SFX and approved them; SFX changes they ask for are made on `n1`. Nothing then conflicts, because `main` gets no other code meanwhile.
+- **Branches (no SFX conflicts):** `claude/m6-sfx-8d4b71` is not merged (the user hasn't listened yet), and many issues touch its files (`Main.cs`, `Feedback/*`, `feedback.json`, `Evolve.Runner/Program.cs`). So all N1 code is built on one integration branch, `n1` (made 2026-11-24 from `main` with the SFX and next-phase-plan branches merged in, so it also has the M6 perf work). Issue branches come off `n1` and merge back into it. `n1` merges into `main` once the user has listened to the SFX and approved them; SFX changes they ask for are made on `n1`. Nothing then conflicts, because `main` gets no other code meanwhile.
 
 | Step | # | Title | Type | Blocked by | Size | Status |
 |---|---|---|---|---|---|---|
-| A now | 28 | Git LFS migration with a history rewrite | HITL | user OK (worktree cleanup, force-push) | S–M | Done locally 2026-11-21; force-push waits for the user |
-| A now | 1 | N1 specs + QA plan | HITL | — | M | Not started |
-| B playtest build | 2 | Keep every replay, plus a run summary | AFK | — | S | Not started |
-| B playtest build | 3 | Frozen fixture pack, goldens and `check.ps1` | AFK | — (after 2) | M | Not started |
-| B playtest build | 23 | Aimed vs idle fallback | AFK | 1 | M | Not started |
-| B playtest build | 29 | New-game load order | AFK | 1 | S | Not started |
+| A now | 28 | Git LFS migration with a history rewrite | HITL | user OK (worktree cleanup, force-push) | S–M | Done 2026-11-22 (force-pushed with the user's go-ahead; ADR-0005 body rewritten 2026-11-24) |
+| A now | 1 | N1 specs + QA plan | HITL | — | M | Specs + QA plan Proposed 2026-11-24 (0f9697e); waits for the user's review |
+| B playtest build | 2 | Keep every replay, plus a run summary | AFK | — | S | Done 2026-11-24 (eea1e32) |
+| B playtest build | 3 | Frozen fixture pack, goldens and `check.ps1` | AFK | — (after 2) | M | Done 2026-11-24 (278f51e) |
+| B playtest build | 23 | Aimed vs idle fallback | AFK | 1 | M | Built on `n1-issue-23` 2026-11-25, check.ps1 PASS; merge waits for the user (spec Proposed) |
+| B playtest build | 29 | New-game load order | AFK | 1 | S | Built on `n1-issue-29` 2026-11-24, check.ps1 PASS; merge waits for the user (spec Proposed) |
 | C during the wait | 4 | `SimMath` wrapper | AFK | 3 | M | Not started |
 | C during the wait | 5 | Cue event | AFK | 3 | S | Not started |
 | C during the wait | 6 | Arena features and arena layouts (R3) | AFK | 1, 3 | M–L | Not started |
