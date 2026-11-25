@@ -56,13 +56,16 @@ public static class SoundKeys
     public static string Camel(string name) => JsonNamingPolicy.CamelCase.ConvertName(name);
     public static string Shape(TelegraphShape s) => Camel(s.ToString());
 
+    /// <summary>N1 Issue 23: the key of an aimed weapon's fallback (plain) shot: <c>shot/fallback/&lt;weaponId&gt;</c> → <c>shot/fallback</c>.</summary>
+    public static string FallbackShot(string weaponId) => "shot/fallback/" + weaponId;
+
     /// <summary>The key one level up, or null at the top.</summary>
     public static string? Parent(string key) => key.LastIndexOf('/') is int i and > 0 ? key[..i] : null;
 
     /// <summary>Keys every build must map exactly (the generic sounds every fallback ends at, and the derived events).</summary>
     public static readonly string[] Fixed =
     [
-        "shot", "hit", "hit/heavy", "kill", "statusTick", "playerHurt", "playerOut", "dash", "telegraph", "impact", "attack",
+        "shot", "shot/fallback", "hit", "hit/heavy", "kill", "statusTick", "playerHurt", "playerOut", "dash", "telegraph", "impact", "attack",
         "reaction", "status", "frozen", "stunned",
         "waveStart", "waveEnd", "runWon", "runLost", "levelUp", "pickup", "healPickup", "fused", "fed", "aim/hand", "aim/fallback", "playerLeft",
         "revive", "reviveStart", "bossSpawn", "bossPhase", "bossVulnerable",
@@ -134,13 +137,15 @@ public sealed class SoundWatch
 {
     private readonly SoundMap _map;
     private readonly ContentSet _c;
-    private readonly int[] _shot, _kill, _tele, _impact, _reaction, _status, _bossSpawn, _bossPhase, _bossVuln;
+    private readonly int[] _shot, _shotFallback, _kill, _tele, _impact, _reaction, _status, _bossSpawn, _bossPhase, _bossVuln;
     private readonly bool[] _aimed;
     private readonly int _hit, _hitHeavy, _statusTick, _hurt, _out, _dash, _attack, _pickup, _heal, _levelUp, _fused, _fed,
         _aimHand, _aimFallback, _waveEnd, _runWon, _runLost, _left, _frozen, _stunned, _revive, _reviveStart,
         _doorWarn, _doorOpen, _doorClose, _exit, _gasWarn, _gasSeal, _zoneAppear, _zoneProgress, _zoneDone, _marked, _denied;
     private readonly int[] _mechanic, _trade, _charge;
     private const int Shapes = 4, FrozenBit = 62, StunBit = 63;
+    /// <summary>A Shot event's amount for an aimed weapon on fallback (World.FireWeapon: 0 auto, 1 by hand, 2 fallback).</summary>
+    private const float ShotFallbackKind = 2f;
 
     private struct Track { public int Def; public long Mask; public int Seen; }
     private readonly Dictionary<int, Track> _enemies = [];
@@ -158,6 +163,8 @@ public sealed class SoundWatch
         int R(string k) => map.Resolve(k);
         _shot = [.. content.WeaponList.Select(w => R("shot/" + w.Id))];
         _aimed = [.. content.WeaponList.Select(w => Array.IndexOf(w.Tags, EngineTags.ModeAimed) >= 0)];
+        // N1 Issue 23: an aimed weapon's fallback shot is its own key, trimming to the generic thin shot/fallback.
+        _shotFallback = [.. content.WeaponList.Select(w => R(SoundKeys.FallbackShot(w.Id)))];
         _kill = [.. content.EnemyList.Select(e => R("kill/" + e.Id))];
         _tele = new int[content.EnemyList.Count * Shapes];
         _impact = new int[content.EnemyList.Count * Shapes];
@@ -202,6 +209,7 @@ public sealed class SoundWatch
             SimEvent e = events[i];
             int cue = e.Type switch
             {
+                SimEventType.Shot when e.Weapon >= 0 && e.Weapon < _shot.Length && _aimed[e.Weapon] && e.Amount == ShotFallbackKind => _shotFallback[e.Weapon],
                 SimEventType.Shot => e.Weapon >= 0 && e.Weapon < _shot.Length ? _shot[e.Weapon] : _map.Resolve("shot"),
                 SimEventType.Hit when e.Amount <= 0f => -1,
                 SimEventType.Hit => e.Weapon >= 0 && e.Weapon < _aimed.Length && _aimed[e.Weapon] && (e.Flags & SimEventFlags.ByHand) != 0
@@ -407,7 +415,11 @@ public static class SoundCoverage
         foreach (string k in SoundKeys.Fixed) list.Add((k, true));
         foreach (string n in Enum.GetNames<MechanicSignal>()) list.Add(("mechanic/" + SoundKeys.Camel(n), true));
         foreach (string n in Enum.GetNames<TradeEvent>()) { list.Add(("trade/" + SoundKeys.Camel(n), true)); list.Add(("chargeBuy/" + SoundKeys.Camel(n), true)); }
-        foreach (WeaponDef w in c.WeaponList) list.Add(("shot/" + w.Id, true));
+        foreach (WeaponDef w in c.WeaponList)
+        {
+            list.Add(("shot/" + w.Id, true));
+            if (Array.IndexOf(w.Tags, EngineTags.ModeAimed) >= 0) list.Add((SoundKeys.FallbackShot(w.Id), false)); // may trim to shot/fallback
+        }
         foreach (ReactionDef r in c.Reactions) list.Add((r.Id, true));
         foreach (StatusDef s in c.Statuses) list.Add((s.Id, true));
         foreach (EnemyDef e in c.EnemyList)

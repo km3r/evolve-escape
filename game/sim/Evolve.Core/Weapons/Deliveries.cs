@@ -22,6 +22,13 @@ public interface IWeaponContext
     float Range { get; }
     /// <summary>True when this shot is hand-aimed (aimed weapon, not on fallback): unique effects apply.</summary>
     bool ByHand { get; }
+    /// <summary>
+    /// True when this shot is an aimed weapon's idle fallback (N1 Issue 23): the plain shot. Never for autos, hybrids,
+    /// a hybrid's auto part, landings or continuous parts, so <c>ByHand</c> = false alone doesn't mean fallback.
+    /// </summary>
+    bool OnFallback { get; }
+    /// <summary>The enemy the auto aim points at this shot (on fallback: the fallback lock), or -1.</summary>
+    int TargetEnemy { get; }
     /// <summary>The direction to fire: the hand aim when <see cref="ByHand"/>, else toward the auto target (if any).</summary>
     float AimX { get; }
     float AimY { get; }
@@ -29,6 +36,9 @@ public interface IWeaponContext
 
     /// <summary>Nearest living enemy within <paramref name="range"/> with a clear shot; false if none.</summary>
     bool NearestEnemy(float range, out int enemyId, out float x, out float y);
+
+    /// <summary>True if a straight shot from the player to (x, y) crosses no wall that stops shots (the clear-shot test of <see cref="NearestEnemies"/>).</summary>
+    bool ClearShot(float x, float y);
 
     /// <summary>Where an enemy is (for aiming from somewhere other than the player).</summary>
     (float X, float Y) EnemyPosition(int enemyId);
@@ -167,6 +177,11 @@ public sealed record LobParams
     public float CloudSeconds { get; init; } = 3.5f;
     public float CloudDamagePerTick { get; init; } = 4f;
     public int CloudCap { get; init; } = 3;
+    /// <summary>
+    /// N1 Issue 23: on fallback the target must be in line of sight (the clear-shot test); lob over cover is a hand
+    /// effect. False = keep lobbing at the fallback lock after it moves behind cover.
+    /// </summary>
+    public bool FallbackNeedsSight { get; init; } = true;
 }
 
 /// <summary><c>delivery/lob</c> (Cryo Grenade, Spore Pod): arcs over cover to the aim point (or the auto target) and bursts or leaves a cloud.</summary>
@@ -192,6 +207,19 @@ public sealed class LobDelivery : WeaponDelivery<LobParams>
             d = Math.Clamp(d, MathF.Min(p.MinRange, ctx.Range), ctx.Range);
             tx = ctx.X + ctx.AimX * d;
             ty = ctx.Y + ctx.AimY * d;
+        }
+        else if (ctx.OnFallback)
+        {
+            // The plain lob (N1 Issue 23): onto the fallback lock's spot; with fallbackNeedsSight only at a target a
+            // straight shot could reach (the lock if it still can, else the nearest that can; none = stay ready).
+            int id = ctx.TargetEnemy;
+            (tx, ty) = id >= 0 ? ctx.EnemyPosition(id) : (0f, 0f);
+            if (id < 0 || (p.FallbackNeedsSight && !ctx.ClearShot(tx, ty)))
+            {
+                IReadOnlyList<int> near = ctx.NearestEnemies(ctx.X, ctx.Y, ctx.Range, 1);
+                if (near.Count == 0) return false;
+                (tx, ty) = ctx.EnemyPosition(near[0]);
+            }
         }
         else if (!ctx.NearestEnemy(ctx.Range, out _, out tx, out ty)) return false;
         bool core = ctx.ByHand && p.CoreRadius > 0f;
@@ -282,6 +310,10 @@ public sealed record ConeParams
     public int PoolCap { get; init; } = 3;
     /// <summary>Drop a pool every this many pulses.</summary>
     public int PoolEvery { get; init; } = 10;
+    /// <summary>N1 Issue 23: on fallback (aimed weapon, not by hand) the pulse is a narrow jet at the lock: this half-angle…</summary>
+    public float FallbackHalfAngleDegrees { get; init; } = 6f;
+    /// <summary>…and at most this many targets, instead of <see cref="HalfAngleDegrees"/> / <see cref="Targets"/>. The wide spray needs the hand.</summary>
+    public int FallbackTargets { get; init; } = 1;
 }
 
 /// <summary><c>delivery/cone</c> (Acid Sprayer, Incinerator): a stream of pulses hitting the nearest enemies in a cone.</summary>
@@ -289,10 +321,21 @@ public sealed class ConeDelivery : WeaponDelivery<ConeParams>
 {
     public override string Id => "delivery/cone";
 
+    protected override void Validate(ConeParams p, ParamValidation v)
+    {
+        if (!(p.HalfAngleDegrees > 0f) || p.HalfAngleDegrees > 90f) v.Error("halfAngleDegrees", "must be > 0 and <= 90");
+        if (p.Targets < 1) v.Error("targets", "must be >= 1");
+        if (!(p.FallbackHalfAngleDegrees > 0f) || p.FallbackHalfAngleDegrees > 90f) v.Error("fallbackHalfAngleDegrees", "must be > 0 and <= 90");
+        if (p.FallbackTargets < 1) v.Error("fallbackTargets", "must be >= 1");
+    }
+
     protected override bool Fire(ConeParams p, IWeaponContext ctx)
     {
         if (ctx.AimX == 0f && ctx.AimY == 0f) return false;
-        ctx.HitCone(ctx.AimX, ctx.AimY, ctx.Range, p.HalfAngleDegrees * MathF.PI / 180f, p.Targets);
+        // N1 Issue 23: the idle fallback fires the plain shot, a narrow jet at the lock; the wide spray needs the hand.
+        float half = ctx.OnFallback ? p.FallbackHalfAngleDegrees : p.HalfAngleDegrees;
+        int targets = ctx.OnFallback ? p.FallbackTargets : p.Targets;
+        ctx.HitCone(ctx.AimX, ctx.AimY, ctx.Range, half * MathF.PI / 180f, targets);
         if (p.PoolRadius > 0f && ctx.ByHand && ctx.Tick % Math.Max(1, p.PoolEvery * 6) < 6)
             ctx.Zone(ctx.X + ctx.AimX * ctx.Range * 0.8f, ctx.Y + ctx.AimY * ctx.Range * 0.8f, p.PoolRadius, p.PoolSeconds, p.PoolDamagePerTick, p.PoolCap);
         return true;

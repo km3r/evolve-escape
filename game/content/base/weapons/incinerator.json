@@ -20,7 +20,9 @@
     "use": "delivery/cone",
     "params": {
       "halfAngleDegrees": 28,
-      "targets": 3
+      "targets": 3,
+      "fallbackHalfAngleDegrees": 6,
+      "fallbackTargets": 2
     }
   },
   "fusesWith": [

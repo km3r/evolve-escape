@@ -25,7 +25,9 @@
       "poolSeconds": 3.5,
       "poolDamagePerTick": 2.5,
       "poolCap": 3,
-      "poolEvery": 10
+      "poolEvery": 10,
+      "fallbackHalfAngleDegrees": 5,
+      "fallbackTargets": 1
     }
   },
   "fusesWith": [
