@@ -1,6 +1,6 @@
 # Weapons
 
-Status: Draft (section "Plain shot vs hand shot": **Proposed**) · Owner: combat-designer · Last updated: 2026-11-24
+Status: Draft (section "Plain shot vs hand shot": **Approved** (user, 2026-12-04)) · Owner: combat-designer · Last updated: 2026-12-04
 
 Units and frame conventions: `combat-and-controls.md`. Numbers are proposals; real values go in data (ADR-0003).
 
@@ -31,7 +31,7 @@ Units and frame conventions: `combat-and-controls.md`. Numbers are proposals; re
 | Effects | standard | **1–2 unique effects** from: pierce · charge · ricochet · knockback lane · pull · lob over cover · mark |
 | Safety | covers you while you dodge | when idle, fires its **plain shot** at **−55% rate**: no burst, no unique effect; fast ones fire it as paired volleys (`combat-and-controls.md` "third pass") |
 
-### Plain shot vs hand shot (Q-165 (b); Status: Proposed · Last updated: 2026-11-24)
+### Plain shot vs hand shot (Q-165 (b); Status: Approved (user, 2026-12-04) · Last updated: 2026-12-04)
 The idle fallback fires the **plain shot**; the **burst** and the **unique effect** need hand aim. The element status always applies. State machine, cues and data: `combat-and-controls.md` "Aimed vs idle fallback, third pass". "Built" = in `game/` on 2026-11-24.
 | Weapon | Plain shot (idle fallback) | Hand shot: burst + unique effect | Built? | Issue 23 change (data key) |
 |---|---|---|---|---|

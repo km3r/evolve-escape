@@ -1,6 +1,6 @@
 # UI / UX
 
-Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-11-24
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-12-04
 
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 >
@@ -12,7 +12,7 @@ Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 20
 >
 > **M5 co-op: §22 Proposed (2026-11-17, M5 Issue 1)**: revive marker and charge counter, team charge buys, the Exchange TRADE section and request banner, continue without Pn (+ `ui/pause-menu.md` §9), the proc-chain debug overlay. Draft questions Q-157 to Q-159.
 >
-> **N1: §23 Proposed (2026-11-24, N1 Issue 1 → Issue 29)**: new-game load order (picks before any stage frame). **§24 Proposed**: the UI design system (tokens, type, components, router, `ui-matrix`, icon atlas, font, gallery) lives in [`ui/design-system.md`](ui/design-system.md) (N1 Issues 19–22).
+> **N1: §23 Approved (user, 2026-12-04; N1 Issue 1 → Issue 29)**: new-game load order (picks before any stage frame). **§24 Proposed**: the UI design system (tokens, type, components, router, `ui-matrix`, icon atlas, font, gallery) lives in [`ui/design-system.md`](ui/design-system.md) (N1 Issues 19–22).
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -2033,7 +2033,7 @@ Only at an Exchange break and only with ≥ 2 active players (the sim's `Exchang
 - TBD: a legend reachable from the break (last Build sheet page?) if playtests show players leave the shop to check Help.
 
 ## 23. New-game load order (N1 Issue 29; M4 debrief F7)
-**Status: Proposed** (ui-ux-designer, 2026-11-24). Changes §19.7's first step. Target build: `playtest-m6` if ready (Q-174 (b)).
+**Status: Approved** (user, 2026-12-04; written by ui-ux-designer 2026-11-24). Changes §19.7's first step. Not built yet: the backdrop's top line and the grid motif (they wait on the Issue 20 tokens). Target build: `playtest-m6` if ready (Q-174 (b)).
 
 **Finding (user, 2026-11-16):** "it loads the stage, and then loads the menu for selected initial picks. The picks should load first." The partial fix in `BreakScreen.Update` (the prep break opens on its first frame, with no banner delay) still leaves three ways to see the stage first (read from the code; Issue 29 confirms them with a frame capture):
 1. **The arena shows behind the picks.** The break scrim is 70% black, so the stage is visible (dimmed) for the whole pre-run break. It reads as "the stage loaded, then a menu landed on it".

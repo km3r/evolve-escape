@@ -1,6 +1,6 @@
 # Combat and controls
 
-Status: Draft (section "Aimed vs idle fallback, third pass": **Proposed**) · Owner: combat-designer · Last updated: 2026-11-24
+Status: Draft (section "Aimed vs idle fallback, third pass": **Approved** (user, 2026-12-04)) · Owner: combat-designer · Last updated: 2026-12-04
 
 **Units:** 1 world unit = 1 m. A character is ~0.8 units across (assumption). Timings are frames at 60 fps. Every number here is a proposal or `(tune in prototype)`. Final values go in data files (ADR-0003).
 
@@ -125,7 +125,7 @@ All presentation values are `(tune in prototype)` and live in presentation data,
 
 Intent: you should be able to hear your own state flip with your eyes on the enemies. Keep the fallback shot clearly "smaller" than the by-hand shot; auto weapons stay silent as now (F09 busy mix). *(The `cue/*` names above were never built; the third pass below names the real keys.)*
 
-### Aimed vs idle fallback, third pass (Q-165 (b); Status: Proposed · Last updated: 2026-11-24)
+### Aimed vs idle fallback, third pass (Q-165 (b); Status: Approved (user, 2026-12-04) · Last updated: 2026-12-04)
 Builds in N1 Issue 23 (size M, in the playtest build if ready). Q-165 (b), decided: a clear state change when the stick goes live, **plus** a pattern change: the idle fallback fires the **plain shot**, and each aimed weapon's burst and unique effect (Q-035) need hand aim. The feel goal is "my shot does its thing", not a number.
 
 **What the build has today** (read from `game/`, 2026-11-24) and what's missing:
