@@ -67,6 +67,27 @@ public sealed partial class BreakScreen
     private Func<BreakCommand, ActionResult>? _act;
     private bool _wasInBreak;
     private double _time;
+    /// <summary>
+    /// N1 Issue 29 (ui-ux §23): a run's stage never shows before its picks. From a run's first frame until the sim leaves
+    /// the prep break an opaque backdrop covers the world (the arena builds and warms up under it); then it fades out.
+    /// </summary>
+    private bool _covering;
+    private double _revealAt = -1;
+    private const double RevealSeconds = 0.4, RevealSecondsReduced = 0.15;
+    /// <summary>The prep backdrop (ui-ux §23.1: <c>color.surface.0</c>, fully opaque) until the N1 token file exists.</summary>
+    public static readonly Color PrepBackdrop = new("#0d1117");
+
+    /// <summary>How much of the prep backdrop shows: 1 through the prep break, falling to 0 over the reveal (Issue 29 probe).</summary>
+    public float CoverAlpha
+    {
+        get
+        {
+            if (_covering) return 1f;
+            if (_revealAt < 0) return 0f;
+            double dur = A11y.ReducedMotion ? RevealSecondsReduced : RevealSeconds;
+            return (float)Math.Clamp(1.0 - (_time - _revealAt) / dur, 0.0, 1.0);
+        }
+    }
 
     /// <summary>The device in each slot, for button glyphs (keyboard keys vs pad buttons).</summary>
     public Func<int, DeviceId?> DeviceOf { get; set; } = _ => null;
@@ -82,7 +103,7 @@ public sealed partial class BreakScreen
         _layer.AddChild(_canvas);
     }
 
-    public bool Visible => _layer.Visible;
+    public bool Visible => _layer.Visible && !(_w is World vw && !vw.InBreak && CoverAlpha > 0f); // the reveal fade isn't a menu
 
     /// <summary>Seconds after a wave ends before the panels open (the wave-end banner plays first, ui-ux §11.3).</summary>
     public double OpenDelay { get; set; } = ObjectiveHud.BannerSeconds;
@@ -170,17 +191,32 @@ public sealed partial class BreakScreen
     public void Update(World w, double delta, Func<int, MenuButtons> buttons, Func<BreakCommand, ActionResult> act)
     {
         _time += delta;
+        if (!ReferenceEquals(_w, w))
+        {
+            // A new world: a run starts covered (Issue 29), even one a scenario starts past its prep break.
+            _covering = w.Run != null;
+            _revealAt = -1;
+        }
         _w = w;
         _act = act;
+        if (_covering && !(w.InBreak && w.IsPrepBreak))
+        {
+            _covering = false; // the sim left the prep break this tick: the reveal starts now (presentation only)
+            _revealAt = _time;
+        }
         if (w.InBreak && !_breakSeen) { _breakSeen = true; _breakAt = _time; }
         if (!w.InBreak) _breakSeen = false;
         // The prep break (before W1) has no wave-end banner to wait for: its picks open on the first frame, so a new run
         // doesn't show the stage and then pop the menu over it (playtest 2026-11-16 F7).
         bool inBreak = w.InBreak && (w.IsPrepBreak || _time - _breakAt >= OpenDelay);
-        _layer.Visible = inBreak;
+        _layer.Visible = inBreak || CoverAlpha > 0f;
         if (inBreak && !_wasInBreak) OpenBreak(w);
         _wasInBreak = inBreak;
-        if (!inBreak) return;
+        if (!inBreak)
+        {
+            if (_layer.Visible) _canvas.QueueRedraw(); // the reveal fade
+            return;
+        }
         bool board = BoardShown(w);
         if (!board && _boardWasShown) foreach (Panel ps in _p) ps.E.Reset(); // the last call's press must not act in the panels
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -765,8 +801,15 @@ public sealed partial class BreakScreen
 
     private void Paint(UiCanvas c)
     {
-        if (_w is not World w || !(w.InBreak || _sheetsOnly)) return;
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, 0.7f)); // the arena behind: frozen, dimmed (any aspect)
+        if (_w is not World w) return;
+        float cover = _sheetsOnly ? 0f : CoverAlpha;
+        if (!(w.InBreak || _sheetsOnly))
+        {
+            if (cover > 0f) c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), PrepBackdrop with { A = cover }); // the reveal (§23.1)
+            return;
+        }
+        // The prep break hides the stage completely (Issue 29, §23.1); later breaks dim the frozen arena (any aspect).
+        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), cover > 0f ? PrepBackdrop with { A = cover } : new Color(0, 0, 0, 0.7f));
         if (_sheetsOnly)
         {
             c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color("#0d1117") with { A = 0.9f }); // nothing of the break or HUD under the sheets

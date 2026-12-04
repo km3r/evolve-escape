@@ -205,6 +205,7 @@ public partial class Main : Node3D
         _applyVideo = _screenshotPath == null && Array.IndexOf(args, "--bench") < 0 && DisplayServer.GetName() != "headless";
         _shakeOverride = Arg(args, "--shake") is string sh ? float.Parse(sh, CultureInfo.InvariantCulture) : null;
         ApplySettings();
+        _launchProbe = Array.IndexOf(args, "--launch-probe") >= 0; // N1 Issue 29: log the frames from launch to reveal
         _fakePads = Arg(args, "--fake-pads") is string fp ? Math.Clamp(int.Parse(fp, CultureInfo.InvariantCulture), 0, 4) : 0; // virtual joined pads (agents)
         _selectKeys = Args(args, "--select-keys"); // "1:right A": scripted select presses per player
         _uiKeys = Args(args, "--ui-keys"); // "1:RB Y": scripted break presses per player (agents' screenshots)
@@ -315,9 +316,14 @@ public partial class Main : Node3D
         if (_mode == Mode.Joining)
         {
             UpdateSelect(delta);
-            UpdateHud();
-            MaybeScreenshot();
-            return;
+            // N1 Issue 29 (ui-ux §23.1): the launch frame draws select or the prep cover, never neither. A run that
+            // launched this frame goes on to the break update below, which puts the cover up in this same frame.
+            if (_mode != Mode.Playing)
+            {
+                UpdateHud();
+                MaybeScreenshot();
+                return;
+            }
         }
 
         if (_mode == Mode.Playing) _input.Poll();
@@ -364,7 +370,10 @@ public partial class Main : Node3D
             switch (_pause.Take())
             {
                 case Ui.PauseAction.Abandon: AbandonRun(restart: false); return;
-                case Ui.PauseAction.Restart: AbandonRun(restart: true); return;
+                case Ui.PauseAction.Restart: // Issue 29: the new run's prep cover goes up this frame (the old arena never shows)
+                    AbandonRun(restart: true);
+                    if (_mode != Mode.Playing || _session == null || _results.Visible) return;
+                    break;
                 case Ui.PauseAction.Leave: // M5 Issue 8: recorded like any sim command; their pad becomes free
                     if (_session.Console($"leave {_pause.LeaveSlot + 1}").Ok) _input.Router.Release(_pause.LeaveSlot);
                     break;
@@ -402,7 +411,7 @@ public partial class Main : Node3D
             if (_mode == Mode.Playing) switch (chosen)
             {
                 case Ui.ResultsAction.SameTeam: BackToSelect(sameTeam: true); return;
-                case Ui.ResultsAction.Retry: Retry(); return;
+                case Ui.ResultsAction.Retry: Retry(); break; // Issue 29: on into this frame's break update (prep cover, no old arena)
                 case Ui.ResultsAction.MainMenu: BackToMenu(); return;
             }
         }
@@ -452,6 +461,7 @@ public partial class Main : Node3D
         _panels.Objective = _objective.Text;
         _panels.ObjectiveProgress = -1f; // waves draw their own block (ui-ux §11)
         _panels.Visible = !breakOpen && !_results.Visible;
+        LaunchProbe(world);
         MaybeScreenshot();
 
         BenchOverdrawFrame();
@@ -1249,6 +1259,33 @@ public partial class Main : Node3D
     {
         SaveReplay();
         SaveSettings(); // Alt+F4 / window close / Steam "Exit" (§18.7): only if something changed
+    }
+
+    private bool _launchProbe;
+    private int _launchProbeFrames, _launchProbeBad;
+    private World? _launchProbeWorld;
+
+    /// <summary>
+    /// N1 Issue 29 frame-order probe (<c>--launch-probe</c>, ui-ux §23.5): from a run's launch frame until its reveal,
+    /// every frame must have the opaque prep cover up while the sim is in the prep break, and the corner HUD hidden.
+    /// Prints one line per frame and a PASS/FAIL summary per launch (Retry and Restart count as launches too).
+    /// </summary>
+    private void LaunchProbe(World world)
+    {
+        if (!_launchProbe || _mode != Mode.Playing || world.Run == null) return;
+        if (!ReferenceEquals(world, _launchProbeWorld)) { _launchProbeWorld = world; _launchProbeFrames = 0; _launchProbeBad = 0; }
+        if (_launchProbeFrames < 0) return; // this launch is done
+        bool prep = world.InBreak && world.IsPrepBreak;
+        float cover = _breaks.CoverAlpha;
+        bool bad = prep && (cover < 1f || _panels.Visible || _hud.Visible);
+        if (bad) _launchProbeBad++;
+        GD.Print($"launch-probe frame {_launchProbeFrames} tick {world.Tick}: prep={prep} cover={cover:0.00} break={_breaks.Visible} hud={_panels.Visible}{(bad ? "  BAD: the stage or HUD can show before the picks" : "")}");
+        _launchProbeFrames++;
+        if (!prep && cover <= 0f)
+        {
+            GD.Print($"{(_launchProbeBad == 0 ? "PASS" : "FAIL")}  launch order: {_launchProbeFrames} frame(s) from launch to reveal, {_launchProbeBad} bad");
+            _launchProbeFrames = -1;
+        }
     }
 
     /// <summary>
