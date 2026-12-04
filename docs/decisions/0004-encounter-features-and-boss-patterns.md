@@ -1,8 +1,10 @@
 # 0004: Encounter features and boss patterns as data
 
-Status: Proposed · Owner: tech-architect · Date: 2026-11-20 · Last updated: 2026-11-24 · Decided: 2026-11-21 (user, Q-163 (b) widened; gated by the Warden spike) · Supersedes: — · Superseded by: —
+Status: Proposed (revision 2026-11-24 approved by the user 2026-12-04; becomes Accepted when the Warden spike, Issue 8, passes) · Owner: tech-architect · Date: 2026-11-20 · Last updated: 2026-12-04 · Decided: 2026-11-21 (user, Q-163 (b) widened; gated by the Warden spike) · Supersedes: — · Superseded by: —
 
 > **Revision 2026-11-24 (N1 Issue 1):** the escape hatch is now **structured custom behaviour** (Q-163). This revision also specifies the formats: boss patterns, behaviour pieces, channels, arena features, layouts and the part rig, plus the spike bar. The status stays Proposed until the user approves this revision and the Warden spike (Issue 8) passes.
+>
+> **Update 2026-12-04 (no approved decision changed):** folds in the user's Q-175 (a, amended) and Q-176 (b) and the N1 QA plan's gaps G01–G05 (`docs/qa/test-plans/n1-foundations.md`). Spike bar rows 0–2 now follow Q-175 (A/A noise step, god kill time, a frozen legacy baseline), and the port rule follows Q-176. §8 is the one frozen ID list, with the boss-spec aliases resolved (G01). §4 gains the specs' channels, and `jammed` is also set during Overheat for the port (G02). §2 pins the clock order (G03). Tests record the 2P/3P and per-phase goldens (G04). Kill time is defined (G05).
 
 ## Context
 - The next phase grows from 2 bosses to 6 (3 mini-bosses and 3 biome bosses), and Biomes 2–3 bring new hazards. CLAUDE.md rule 9 says adding a boss or hazard must not need core edits.
@@ -48,16 +50,24 @@ A pattern has **phases** (today's `fromHp` thresholds, with the breather), and e
 | `fromHp` | Existing: the phase starts at this HP share. It clamps and the breather runs (`breatherTicks`) |
 | `armor` | Existing |
 | `onEnter` | Steps run once when the phase starts, after the breather (Warden: pod deploy) |
-| `idle` | A movement-only `behaviour/…` (for example `behaviour/chase`) run between attacks. The validator rejects one that attacks |
+| `idle` | Movement between attacks: a movement-only `behaviour/…` (Warden: `behaviour/chase`) or `"hold"` (Lockdown). The validator rejects one that attacks |
 | `gapFrames` | The pause between one attack ending and the next being picked |
-| `pick` | `first` (priority order; the first valid one wins) or `weighted` (weighted random from the enemy-AI stream) |
-| `attacks` | `[{ "attack": id, "weight"?, "if"?, "maxRepeat"?, "everySeconds"? }]`. With `everySeconds`, the attack runs on its own clock and isn't in the pick. Clocks queue while another attack is in flight (TBD: Issue 9 confirms Lockdown's clock behaviour against its goldens) |
+| `pick` | `priority` (list order; the first eligible one wins) or `weighted` (weighted random from the enemy-AI stream) |
+| `usesAttackToken` | Default `true`: a pick also waits for `ctx.CanStartAttack` (on screen, plus a free attack token). Lockdown: `false`. `onEnter` steps never take a token (Warden deploy) |
+| `attacks` | `[{ "attack": id, "weight"?, "if"?, "maxStreak"?, "everySeconds"?, "clock"?, "resetAt"?, "gapFrames"? }]`. A `gapFrames` here overrides the phase's gap after this attack. Clocked attacks: see Clocks |
 
 **Pick rules:**
-- One attack in flight at a time. A pick waits for `ctx.CanStartAttack` (on screen, plus a free attack token).
-- `if` conditions are checked against the picked target: `clearShot`, `inRange`, `outOfRange`, `phaseAtLeast`, `playersUpAtLeast`.
-- An attack used `maxRepeat` times in a row is skipped. If that leaves no valid attack, the pick ignores `if` among the attacks still allowed. This reproduces the Warden's "never three in a row" exactly.
+- One attack in flight at a time. When none is in flight and the gap is over, `priority` walks `attacks` in list order and starts the first eligible one. `weighted` starts a due clocked attack first (list order), else draws among the eligible unclocked ones.
+- `if` conditions are checked against the picked target: `clearShot`, `inRange`, `outOfRange`, `phaseAtLeast`, `playersUpAtLeast`, and `pending` (a runner event is latched, for example `channel-closed:channel/shell`; it's consumed when the attack starts and, as coded, stays latched across phases). An attack that aims at a target isn't eligible while no player is up.
+- An attack used `maxStreak` times in a row is skipped. If that leaves no valid attack, the pick ignores `if` among the attacks still allowed. This reproduces the Warden's "never three in a row" exactly.
 - Conditions are a small built-in set. The first condition a new boss needs that isn't built in becomes a `condition/…` plug-in registry (assumption: not before N3).
+
+**Clocks (`everySeconds`; QA G03):**
+- An attack with `everySeconds` (a number or `byPhase`; 0 = never in that phase) is eligible when its clock is due. Clocks count every tick the runner runs (not in the breather), including while another attack is in flight, so a due clock waits.
+- `clock` names a shared clock (Lockdown's live floor and timed purge share one); the default is the attack's own. `resetAt` is `start` (default) or `end` (Lockdown's sweep).
+- **Clocks due on the same tick run in list order**, one per pick, each after the previous attack and its gap. Lockdown's list order is the coded priority: purge after a window → timed purge → deploy → live floor → sweep laser.
+- **Lockouts are steps.** Lockdown's "nothing else during the live floor" is that attack's last step, `wait { frames: 240, move: hold }` (60 warning + 180 live, unscaled, as coded), with `gapFrames: 0`.
+- A pattern-runner contract test pins this: two and three clocks due on one tick, a clock that comes due mid-attack, the shared clock's reset, and the lockout.
 
 **Step kinds** (inside an attack, `onEnter` or a piece's `on` branch):
 | Step | Fields | Does |
@@ -99,10 +109,10 @@ public interface IPatternPiece
 ```
 
 **Rules:**
-- **Generic, not per boss.** A registry lint fails a piece ID that contains the name of any `enemy:boss` enemy. Each piece's doc comment names at least one use outside its first boss (assumption: Lockdown's sweep laser reuses `piece/sweep-beam`).
+- **Generic, not per boss.** A registry lint fails a piece ID that contains the name of any `enemy:boss` enemy. Each piece's doc comment names at least one use outside its first boss (Lockdown's sweep laser reuses `piece/sweep-beam`; §8).
 - **No state outside `PieceState`.** That is a fixed-size struct the pattern runner owns (ints, floats and a telegraph-handle array), hashed with the pattern state. No `EnemyState` fields and no static or instance fields.
 - **Effects only through `IPatternContext`.** That is the enemy context (`IEnemyContext`), plus channels, features and cues. Follow-ups go through the deferred queue, and randomness comes from the enemy-AI stream.
-- **Composable from data.** A piece returns an outcome, and the data decides what follows (`on: { "wall": [...], "miss": [...] }`). Pieces don't call each other.
+- **Composable from data.** A piece returns an outcome, and the data decides what follows (`on: { "wall": [...], "none": [...] }`). Pieces don't call each other.
 - **Contract test for every registered piece** (`PluginContracts`): deterministic over a seeded scenario (same hash twice); unknown parameters rejected; `Validate` never throws; it only returns declared outcomes; every telegraph meets the floor; after `Interrupt`, no telegraph or feature it made is left; it never starts a telegraph while `CanStartAttack` is false at the attack's start.
 - **Add-on fixture:** `addon-sonic` gains a data-only boss built from the existing steps and pieces, and one fixture piece registered from the fixture's own module. Both play in a bot wave with no core edit.
 - `verb/behaviour` (ADR-0003 §4) stays for weapons and mutations (`IBehaviour`). Bosses use `use` + `piece/…`.
@@ -110,14 +120,18 @@ public interface IPatternPiece
 ### 4. Channels (boss state the engine or client must see)
 `registries/channels.json` entries: `id`, `default`, optional `role`, and `display` (debug overlay).
 
-| Channel | Role (read by the engine) | Replaces |
-|---|---|---|
-| `channel/shell` | `immune` (no damage while > 0) | `EnemyState.Shelled`; `ShellJustClosed` becomes a `channel-closed` trigger on the pattern |
-| `channel/vuln` | `damage-taken` (joins today's vulnerability pool and its cap) | `VulnBonus` / `VulnTicks` |
-| `channel/jammed` | none (presentation only) | The Mech's guess from the vulnerability timer |
+| Channel | Set by | Role (read by the engine) | Replaces |
+|---|---|---|---|
+| `channel/shell` | director steps | `immune` (no damage while > 0) | `EnemyState.Shelled`; `ShellJustClosed` becomes the `channel-closed:channel/shell` event (`pending`, §2) |
+| `channel/vuln` | attack steps | `damage-taken` (joins today's vulnerability pool and its cap) | `VulnBonus` / `VulnTicks` |
+| `channel/jammed` | attack steps | none (presentation only) | The Mech's guess from the vulnerability timer. **Port (Q-176):** also set during Overheat, as coded, so the jammed lean still plays after a sweep. Splitting it is a later spec fix |
+| `channel/window-left` | `piece/terminal-sync` | none | Seconds left in the core window (iris creep); today read from the objective's `SyncView` |
+| `channel/sync-need`, `channel/sync-armed` | `piece/terminal-sync` | none | The sync pips (`SyncView`) |
+| `channel/phase` | the runner (read-only) | none | The `Mechanic` event's magic `10+n` |
+| `channel/breather` | the runner (read-only) | none | 1 during the breather |
 
-- They're set by `verb/set-channel` (`channel`, `value`, `frames`; 0 frames = until changed) or by a piece.
-- Each patterned enemy has up to 8 channels (`encounters.maxChannels`, assumption), stored in one fixed array, hashed.
+- They're set by `verb/set-channel` (`channel`, `value`, `frames`; 0 frames = until changed), by a piece, or (phase, breather) by the runner.
+- Each patterned enemy has up to 8 channels (`encounters.maxChannels`, assumption; Lockdown uses 6), stored in one fixed array, hashed.
 - The runner also exposes read-only built-ins: `attack` (the current attack's ID index, or −1), `stage` (idle, windup, active, recovery), `stageProgress` (0–1), `walk` (distance walked).
 
 ### 5. Arena feature format
@@ -162,7 +176,8 @@ Values are copied from today's `WardenParams` defaults and `warden-unit.json`. T
           "aim": "target", "windupFrames": 40, "radius": 12, "width": 0.6, "damage": 18,
           "halfDegrees": { "byPhase": [90, 135, 90] }, "frames": { "byPhase": [72, 90, 90] },
           "beams": { "byPhase": [1, 1, 2] } } },
-      { "do": [ { "verb": "verb/set-channel", "channel": "channel/vuln", "value": 0.25, "frames": 60 } ] },
+      { "do": [ { "verb": "verb/set-channel", "channel": "channel/vuln", "value": 0.25, "frames": 60 },
+                { "verb": "verb/set-channel", "channel": "channel/jammed", "value": 1, "frames": 60 } ] },
       { "wait": { "frames": 60, "move": "hold" } } ] },
     "charge": { "steps": [
       { "use": "piece/ram-charge", "params": {
@@ -172,8 +187,8 @@ Values are copied from today's `WardenParams` defaults and `warden-unit.json`. T
           "wall":   [ { "do": [ { "verb": "verb/set-channel", "channel": "channel/vuln", "value": 0.5, "frames": 90 },
                                 { "verb": "verb/set-channel", "channel": "channel/jammed", "value": 1, "frames": 90 } ] },
                       { "ref": "shock-ring" }, { "wait": { "frames": 90, "move": "hold" } } ],
-          "pillar": [ { "ref": "shock-ring" }, { "wait": { "frames": 40, "move": "hold" } } ],
-          "miss":   [ { "ref": "shock-ring" }, { "wait": { "frames": 30, "move": "hold" } } ] } } ] }
+          "cover":  [ { "ref": "shock-ring" }, { "wait": { "frames": 40, "move": "hold" } } ],
+          "none":   [ { "ref": "shock-ring" }, { "wait": { "frames": 30, "move": "hold" } } ] } } ] }
   },
   "fragments": {
     "shock-ring": { "if": { "phaseAtLeast": 1 }, "telegraph": { "shape": "circle", "aim": "self", "length": 10,
@@ -181,10 +196,10 @@ Values are copied from today's `WardenParams` defaults and `warden-unit.json`. T
                     "strike": { "mode": "ring", "start": 1.5, "speed": 9, "max": 10, "band": 1.0, "damage": 16 } } }
   },
   "phases": [
-    { "fromHp": 1.0, "armor": 5, "idle": { "use": "behaviour/chase" }, "gapFrames": 45, "pick": "first",
+    { "fromHp": 1.0, "armor": 5, "idle": { "use": "behaviour/chase" }, "gapFrames": 45, "pick": "priority",
       "onEnter": [ { "ref": "deploy" } ],
-      "attacks": [ { "attack": "sweep", "if": { "clearShot": true, "inRange": 12 }, "maxRepeat": 2 },
-                   { "attack": "charge", "maxRepeat": 2 } ] },
+      "attacks": [ { "attack": "sweep", "if": { "clearShot": true, "inRange": 12 }, "maxStreak": 2 },
+                   { "attack": "charge", "maxStreak": 2 } ] },
     { "fromHp": 0.65, "armor": 5, "...": "same as phase 0 (deploy again)" },
     { "fromHp": 0.35, "armor": 0, "gapFrames": 30, "...": "no deploy; twin sweep and 2-link chains come from byPhase" }
   ]
@@ -195,20 +210,22 @@ Values are copied from today's `WardenParams` defaults and `warden-unit.json`. T
 **Lockdown AI** (abridged; level-boss-designer's write-up and Issue 9 fill it in):
 ```json
 "phases": [
-  { "fromHp": 0.35, "attacks": [
-      { "attack": "sweep-laser", "everySeconds": 7 },
-      { "attack": "deploy", "everySeconds": 20 },
-      { "attack": "live-floor", "everySeconds": 10 } ] } ],
-"attacks": { "live-floor": { "steps": [ { "use": "piece/hazard-stripes", "params": {
+  { "fromHp": 0.35, "pick": "priority", "idle": "hold", "usesAttackToken": false, "gapFrames": 30, "attacks": [
+      { "attack": "purge",       "if": { "pending": "channel-closed:channel/shell" } },
+      { "attack": "deploy",      "everySeconds": 20, "resetAt": "start" },
+      { "attack": "live-floor",  "everySeconds": 10, "clock": "c", "resetAt": "start", "gapFrames": 0 },
+      { "attack": "sweep-laser", "everySeconds": 7,  "resetAt": "end" } ] } ],
+"attacks": { "live-floor": { "steps": [ { "use": "piece/stripe-field", "params": {
       "feature": "feature/live-floor", "stripeWidth": 2.5, "laneWidth": 2, "warnFrames": 60, "liveFrames": 180,
-      "damagePerTick": 7, "lanesIn": "busiest-quadrant" } } ] } },
+      "damagePerTick": 7, "target": "target/nearest" } },
+    { "wait": { "frames": 240, "move": "hold" } } ] } },
 "director": [ { "use": "piece/terminal-sync", "params": {
       "terminal": "enemy/terminal", "sockets": { "layout": "terminals" },
       "syncSeconds": { "byUp": [0, 3, 4, 4] }, "windowSeconds": { "byPhase": [5, 6, 6, 6] } },
     "on": { "synced": [ { "do": [ { "verb": "verb/set-channel", "channel": "channel/shell", "value": 0, "frames": "window" },
                                   { "verb": "verb/play-cue", "cue": "cue/core-open" } ] } ] } } ]
 ```
-`director` is a second track that runs alongside the attacks (one director step list per boss). Lockdown's terminals, doors and windows go there instead of in `objective/lockdown-ai`. Doors become `feature/door` instances driven by a `piece/door-pattern` (a weighted deck, never the same set twice in a row).
+`director` is a second track that runs alongside the attacks (one director step list per boss). Lockdown's terminals, doors and windows go there instead of in `objective/lockdown-ai`. Doors become `feature/door` instances driven by a `piece/feature-deck` (a weighted deck, never the same set twice in a row). Meltdown lists the timed purge second (`everySeconds` 5, `clock` `c`); the live floor targets the player nearest the core (as coded, Q-176).
 
 **Arena feature** (`features/door.json`) and layout:
 ```json
@@ -231,14 +248,42 @@ Values are copied from today's `WardenParams` defaults and `warden-unit.json`. T
 ```
 The Lockdown core's iris becomes `{ "node": "petal_*", "from": "channel/shell", "rotate": { "axis": "x", "degrees": [50, 0] } }`, plus `openFrames`/`sealFrames` easing.
 
-### 8. Starter vocabulary (built in Issues 5–9; the baseline for the spike bar)
-| Kind | IDs |
+### 8. Starter vocabulary: the one ID list (frozen 2026-12-04)
+Built in Issues 5–9. This is the **only** list of pattern IDs and field names; where a boss spec uses another name, this list wins (level-boss-designer maps the specs to it). It is **frozen on 2026-12-04 as the baseline for spike check 3**: any verb or piece added after that counts against the "at most 2". Items marked **(+)** were added on 2026-12-04 because the approved boss specs need them; they are part of the baseline.
+
+| Kind | IDs and field names |
 |---|---|
+| Phase fields | `fromHp`, `armor`, `onEnter`, `idle` (`behaviour/…` or `"hold"`), `gapFrames`, `pick` (`priority` / `weighted`), `usesAttackToken` (+), `attacks` |
+| Attack entry | `attack`, `weight`, `if`, `maxStreak`, `everySeconds`, `clock` (+), `resetAt` (+), `gapFrames` (+) |
+| Boss-level blocks | `attacks`, `fragments`, `director`, `channels` |
 | Steps | `telegraph` (strike `once`/`ring`/`none`), `use`, `do`, `wait`, `repeat`, `ref` |
-| Verbs (encounter context) | `verb/spawn-enemy`, `verb/set-channel`, `verb/play-cue` (Issue 5), `verb/feature-add`, `verb/feature-set` (Issue 6). These are the verbs ADR-0003 §4 and this ADR's option B already planned. Each verb declares the contexts it supports (player effect or encounter), and the validator rejects a verb used where it can't run |
+| Conditions (`if`) | `clearShot`, `inRange`, `outOfRange`, `phaseAtLeast`, `playersUpAtLeast`, `pending` (+) |
+| Runner events | `channel-closed:<channel>` (+) |
+| Verbs (encounter context) | `verb/spawn-enemy` (optional `impact` {`radius`, `damage`}, an owner-less hit at each pod: + param), `verb/set-channel`, `verb/play-cue` (Issue 5), `verb/feature-add`, `verb/feature-set` (ops `drop`/`raise`/`end`) (Issue 6). These are the verbs ADR-0003 §4 and this ADR's option B already planned. Each verb declares the contexts it supports (player effect or encounter), and the validator rejects a verb used where it can't run |
 | Targets | `target/nearest`, `target/not-last`, `target/spread` |
-| Pieces | `piece/sweep-beam`, `piece/ram-charge` (Warden); `piece/hazard-stripes`, `piece/terminal-sync`, `piece/door-pattern` (Lockdown, Issue 9) |
+| Pieces (Warden) | `piece/sweep-beam`; `piece/ram-charge` (outcomes `wall`/`cover`/`none`) |
+| Pieces (Lockdown, Issue 9) | `piece/sweep-beam` (reused: the check-3 reuse), `piece/stripe-field`, `piece/terminal-sync` (outcomes `armed`/`synced`/`failed`), `piece/feature-deck`, `piece/revive-path-doors` (+), `piece/occupied-sector-spawns` (+) |
+| Channels | `channel/shell`, `channel/vuln`, `channel/jammed`, `channel/window-left` (+), `channel/sync-need` (+), `channel/sync-armed` (+), `channel/phase` (+), `channel/breather` (+) |
 | Feature kinds | `feature/gas`, `feature/door`, `feature/live-floor` |
+
+**Aliases (QA G01):** the boss specs' term → the §8 name.
+| Boss specs / earlier ADR text | §8 name | Why |
+|---|---|---|
+| `pick: priority` / ADR `first` | `priority` | Says what it does |
+| `maxStreak` / ADR `maxRepeat` | `maxStreak` | `repeat` is already a step |
+| `gapTicks` / `gapFrames` | `gapFrames` | Every pattern duration is `…Frames` (1 frame = 1 sim tick, 60 Hz). Existing data fields (`breatherTicks`) keep their names |
+| `between: walk` / `hold` | `idle: "behaviour/chase"` / `idle: "hold"` | One field for movement between attacks |
+| `when`; clock `every` | `if`; `everySeconds` (+ `clock`, `resetAt`) | Unit in the name |
+| events `phase-enter`, `window-closed` | `onEnter`; `if: { "pending": "channel-closed:channel/shell" }` | |
+| cycle track | `director` | |
+| `verb/charge`, its `repeat` / `onLast` | `piece/ram-charge` (`links`, `chainWindupFrames`; `on` = the last link's outcome) | Runs over many ticks and returns outcomes, so it's a piece; verbs are instant |
+| charge outcomes `wall`/`cover`/`none` / ADR `wall`/`pillar`/`miss` | `wall`/`cover`/`none` | `cover` is generic |
+| `spawn-area` (static; `motion: rotate`; `motion: expand`) | `telegraph` strike `once`; `piece/sweep-beam`; `telegraph` strike `ring`. Pod impact hits: `verb/spawn-enemy` `impact` | No `verb/spawn-area` |
+| `piece/target-rotation` (`avoidLast`, `chainDistinct`) | `target/not-last`, `target/spread` | Targets are a selector registry, not attack pieces |
+| `piece/stripe-field` / ADR `piece/hazard-stripes` | `piece/stripe-field` | A tie; the approved specs already use it |
+| `piece/feature-deck` / ADR `piece/door-pattern` | `piece/feature-deck` | Any feature set, not only doors |
+| channels `windowLeft`, `syncNeed`, `syncArmed`, `phase`, `breather` | `channel/window-left`, `channel/sync-need`, `channel/sync-armed`, `channel/phase`, `channel/breather` | IDs are kebab-case (ADR-0003) |
+| `force-door` | `feature/door` | |
 
 ### 9. Validation (added to ADR-0003 §6)
 - Every telegraph step and every piece's `WindupTicks` must be ≥ the floor (24 frames) at the fastest `RunScaling`.
@@ -253,17 +298,22 @@ The pattern Warden ships in a test pack that overrides `enemy/warden-unit` (`"ov
 
 | # | Check | How | Pass |
 |---|---|---|---|
-| 1 | Clear rate | `evolve-runner run --wave wave/warden-unit --seeds 50 --players 1,2,3,4`, plus `--run run/biome-1 --seeds 50 --players 1,4`, legacy vs pattern, same bot profile and difficulty (Normal) | "Same" = within ±2 of 50 seeds at each player count (assumption: today's seed-to-seed noise; the main session may ask the user to tighten it) |
-| 2 | Kill time | Same runs, median boss kill time | Within ±5% at each player count |
-| 3 | New vocabulary | Count verbs and pieces added beyond §8 | At most 2. Each piece is generic (lint), and Issue 9 must reuse at least one of the Warden's pieces |
+| 0 | Noise floor (A/A) | Legacy vs legacy on two disjoint seed sets (1–50 vs 51–100) at 1–4P, with row 1's commands | Records each player count's spread: the difference in clear count between the two sets. If any spread is wider than ±2 of 50, rows 0–2 re-run at 200 seeds |
+| 1 | Clear rate | `evolve-runner run --wave wave/warden-unit --seeds 50 --players 1,2,3,4 --profile human-normal` (no god), plus `--run run/biome-1 --seeds 50 --players 1,4`, Normal; legacy vs pattern on the same seeds | **Q-175 (a), amended (user, 2026-12-04):** at each player count, the pattern's clear count is within that count's measured A/A spread (row 0) |
+| 2 | Kill time (G05) | The same seeds with `--god` (every seed kills, so no survivorship bias), Normal | The median boss kill time over **all** seeds is within ±5% at each player count. Per-phase medians are reported beside it (not a pass criterion) |
+| 3 | New vocabulary | Count verbs and pieces added beyond the frozen §8 list (2026-12-04) | At most 2. Each piece is generic (lint), and Issue 9 must reuse at least one of the Warden's pieces (`piece/sweep-beam`) |
 | 4 | Screenshots | 4P max zoom, each phase, each attack's wind-up and strike frame (`-- --screenshot`; `--boss warden-unit --phase n` once Issue 13 lands) | Side by side with the legacy shots: same telegraph shapes, sizes and poses (reviewer judgment; not pixel-identical, since the RNG draws differ) |
 | 5 | Telegraph rules | Validator (§9) plus the screenshots against `vfx-language.md` §2 | Every wind-up ≥ 24 frames; shapes match the table |
 | 6 | Co-op rules | Port `BossTests` and the M5 co-op tests (charges never at the same player twice while 2+ are up; pods by players up at deploy) | Same assertions, now run against the pattern |
 | 7 | Rule 9 | `AddonTests` with the data-only boss and fixture piece | Passes with no core edit |
 
+- **One commit, one run:** the A/A and both arms are built from one commit and run in one runner invocation; the pattern arm loads through the override test pack (`--content`).
+- **Freeze the legacy baseline:** before Issue 9 deletes the legacy code, save the legacy per-seed results for both bosses (rows 0–2, Issue 14's JSONL) as `fixtures/m6/boss-baseline-<boss>.jsonl` (path per the QA plan). Later comparisons read the file.
+- **Port rule (Q-176 (b), user, 2026-12-04):** both ports play the boss **as coded**, quirks included, so the comparison stays valid. These are the five spec differences in the boss specs' "Spec vs code": beams pass pillars, Warden pods have no impact hit, the Purge after the P3 and Meltdown breathers, one add pool, and the jammed lean during Overheat. A row fixed to spec during the port fails the port. Each fix lands afterwards as its own change, with goldens updated on purpose and the 1–4P bot sweep.
+
 **If the bar fails:** the issue stops. An open-questions entry goes to the user (fallback: keep option A for biome bosses, and use B for mini-bosses and hazards). The implementer doesn't decide.
 
-**Lockdown AI port bar (Issue 9; proposed here, answering the PRD's open question):** checks 1–2 and 4–7 as above for `wave/lockdown-ai`. In addition, `LockdownAiTests` and `ReviveDoorTests` keep their assertions (sync windows by players up, stall drops, revive doors), and the golden per phase changes once, on purpose, with a `SimVersion` bump.
+**Lockdown AI port bar (Issue 9; proposed here, answering the PRD's open question):** checks 0–2 and 4–7 as above for `wave/lockdown-ai`, with the same port rule. In addition, `LockdownAiTests` and `ReviveDoorTests` keep their assertions (sync windows by players up, stall drops, revive doors), and the golden per phase changes once, on purpose, with a `SimVersion` bump.
 
 ## Plan impact
 - **Modules:** Encounters (pattern runner, pieces, features), Enemies (`IEnemyContext` gains channels, features and cues; boss methods move into pieces), Content (loader, validator, channels and cues registries, `features/`, layouts), Presentation (rig, feature renderers), Effects (verb contexts).
@@ -272,7 +322,8 @@ The pattern Warden ships in a test pack that overrides `enemy/warden-unit` (`"ov
   - The runner's RNG draws differ from the bespoke code, so goldens change (expected, once).
   - Lockdown's clock and objective logic is the hardest part: Issue 9 is L.
   - The step grammar could slowly turn into a language. Mitigation: no variables or loops beyond `repeat`; anything stateful is a piece.
-- **Tests:** per-piece and per-target contract tests, validator tests per §9 rule, legacy-vs-pattern sweep (Issue 8), goldens per boss phase at 1P and 4P (Issue 3), the add-on fixture, and the engine self-test with screenshots.
+- **Tests:** per-piece and per-target contract tests, the clock-order contract test (§2), validator tests per §9 rule, legacy-vs-pattern sweep (Issue 8), goldens per boss phase at 1P and 4P (Issue 3), the add-on fixture, and the engine self-test with screenshots.
+  - **Golden follow-up (QA G04; built in Issue 8 on Issue 3's suite):** add `boss-2p`, `boss-3p`, `lockdown-ai-2p` and `lockdown-ai-3p`, plus per-phase cases started with a `boss phase <n>` console line. The suite fails if a boss case doesn't reach its last phase.
 - **Performance (estimate):** at most 2 patterned bosses alive, so the runner and pieces add < 0.05 ms per tick (assumption). Features: ≤ 32 instances × 4 players of point-in-shape tests per tick, plus enemies for `hurtsEnemies`, using the spatial grid. That is negligible next to the measured ~0.45 ms per sim tick (`performance-baselines.md`). The spike logs both in the F3 overlay and the bench.
 
 ## Consequences
