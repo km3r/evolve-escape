@@ -44,9 +44,9 @@ public class SurviveWaveTests
 
     [Theory]
     [InlineData(1, 1.0f)]
-    [InlineData(2, 1.6f)]
-    [InlineData(3, 2.1f)]
-    [InlineData(4, 2.6f)]
+    [InlineData(2, 1.4f)]
+    [InlineData(3, 1.75f)]
+    [InlineData(4, 2.1f)]
     public void Budget_ScalesByPlayerCount(int players, float mult)
     {
         World w = Make(players);

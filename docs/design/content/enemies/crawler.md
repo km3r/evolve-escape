@@ -46,7 +46,7 @@ None (`tags: []`). An elite adds `enemy:elite` plus one trait ID from the `elite
 | | 1P | 2P | 3P | 4P |
 |---|---|---|---|---|
 | HP × (`difficulty.md`) | 1.0 | 1.1 | 1.2 | 1.3 |
-| Count | spawn budget × `playerMult` 1.0 / 1.6 / 2.1 / 2.6 | | | |
+| Count | spawn budget × `playerMult` 1.0 / 1.4 / 1.75 / 2.1 | | | |
 | Contact damage | unchanged | | | |
 
 ## Statuses
