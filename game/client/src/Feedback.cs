@@ -40,6 +40,8 @@ public sealed class Feedback
     private readonly (Label3D? Label, double Until, float Total)[] _merged = new (Label3D?, double, float)[SimConstants.MaxPlayers];
     private double _time;
 
+    /// <summary>The loaded <c>feedback.json</c> (the client's aim-state cues read its <c>aimState</c> block).</summary>
+    public FeedbackDef Def => _def;
     public HitStopLimiter HitStop { get; }
     public Trauma Shake { get; }
     /// <summary>Shake setting 0–1 (Q-043 slider; <c>--shake</c>).</summary>

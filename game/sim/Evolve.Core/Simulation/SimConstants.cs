@@ -9,8 +9,10 @@ public static class SimConstants
     /// 2 (M4 Issue 12): every aimed condition reads the hit's origin flag (G16), so older replays with hand-aimed
     /// projectiles, lobs, zones or mines in flight while the stick went idle can differ (the golden hash didn't change).
     /// 3 (Q-140, 2026-11-16): shop affinity / explore / pity and mutation-offer weighting / pity change offer rolls.
+    /// 4 (N1 Issue 23, Q-165 (b)): aimed cones fire a narrow jet on fallback (fallbackHalfAngleDegrees / fallbackTargets) and
+    /// fallback lobs follow the lock with the line-of-sight rule (fallbackNeedsSight).
     /// </summary>
-    public const int SimVersion = 3;
+    public const int SimVersion = 4;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;

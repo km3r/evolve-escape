@@ -21,7 +21,9 @@
     "use": "delivery/cone",
     "params": {
       "halfAngleDegrees": 7,
-      "targets": 6
+      "targets": 6,
+      "fallbackHalfAngleDegrees": 4,
+      "fallbackTargets": 2
     }
   },
   "inShop": false,

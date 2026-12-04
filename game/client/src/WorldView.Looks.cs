@@ -171,20 +171,24 @@ public sealed partial class WorldView
     {
         Vector3? muzzle = StreakMuzzle(w, e);
         WeaponLookDef look = e.Weapon >= 0 && e.Weapon < _look.Length ? _look[e.Weapon] : new WeaponLookDef();
-        if (e.Amount > 0f) { AddWedge(e.X, e.Y, e.DX, e.DY, e.Amount, core, 0.12, muzzle); return; }
-        float width = 0.12f * look.StreakWidth;
+        // Issue 23: an aimed weapon's idle pulse is a thin grey-edged streak; a hand one keeps its owner-colour edge.
+        bool idle = IsModeAimed(e.Weapon) && (e.Flags & SimEventFlags.ByHand) == 0;
+        bool hand = IsModeAimed(e.Weapon) && !idle;
+        Color edge = idle ? Desaturate(core, AimCues.FallbackTrailSaturation) : hand && e.Owner >= 0 ? core.Lerp(PlayerColors[e.Owner], 0.5f) : core;
+        if (e.Amount > 0f) { AddWedge(e.X, e.Y, e.DX, e.DY, e.Amount, edge, 0.12, muzzle); return; }
+        float width = 0.12f * look.StreakWidth * (idle ? AimCues.FallbackStreakWidth : 1f);
         switch (look.Streak)
         {
             case "beam":
                 // A white-hot core inside a wider sheath of the weapon colour.
-                AddRibbon(e.X, e.Y, e.DX, e.DY, core, width * 2.4f, 0.16, muzzle, 0f, 0.35f);
+                AddRibbon(e.X, e.Y, e.DX, e.DY, edge, width * 2.4f, 0.16, muzzle, 0f, 0.35f);
                 AddRibbon(e.X, e.Y, e.DX, e.DY, core.Lerp(Colors.White, 0.7f), width * 0.7f, 0.12, muzzle, 0f, 1f);
                 break;
             case "bolt":
-                AddRibbon(e.X, e.Y, e.DX, e.DY, core.Lerp(Colors.White, 0.25f), width, 0.12, muzzle, 0.22f, 1f);
+                AddRibbon(e.X, e.Y, e.DX, e.DY, edge.Lerp(Colors.White, 0.25f), width, 0.12, muzzle, 0.22f, 1f);
                 break;
             default:
-                AddStreak(e.X, e.Y, e.DX, e.DY, core, width, 0.12, muzzle);
+                AddStreak(e.X, e.Y, e.DX, e.DY, edge, width, 0.12, muzzle);
                 break;
         }
     }

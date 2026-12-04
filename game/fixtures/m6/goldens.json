@@ -1,9 +1,9 @@
 {
   "format": 1,
   "contentFingerprint": "A7D306254167F331",
-  "simVersion": 3,
+  "simVersion": 4,
   "every": 120,
-  "note": "Recorded on n1 before the playtest-m6 tag (N1 Issue 3): M6 Biome 1 content frozen as fixtures/m6",
+  "note": "N1 Issue 23: cone fallback jet \u002B lob sight (Q-165 (b))",
   "cases": [
     {
       "id": "boss-1p",

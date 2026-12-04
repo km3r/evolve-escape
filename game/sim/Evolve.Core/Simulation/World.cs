@@ -1973,6 +1973,7 @@ public sealed partial class World
             return;
         }
         float dx = 0f, dy = 0f;
+        int autoTarget = -1;
         if ((aimedWeapon || aimedPart) && byHand)
         {
             // Hand-aimed: full rate along the aim, whether or not anything is there.
@@ -1986,6 +1987,7 @@ public sealed partial class World
             int target = NearestEnemy(_x[p], _y[p], range);
             if (aimedWeapon && !hybrid) target = FallbackTarget(p, ref slot, target, range);
             else if (!aimedWeapon && !hybrid) target = PreferFocus(p, _x[p], _y[p], range, target); // Targeting Eye
+            autoTarget = target;
             if (target >= 0)
             {
                 EnemyState e = _enemies[target];
@@ -2001,6 +2003,9 @@ public sealed partial class World
 
         Weapons.CompiledDelivery delivery = _content.WeaponDelivery(slot.Weapon);
         _weaponRunner.Begin(p, w, slot.Weapon, range, aimedShot, dx, dy);
+        // N1 Issue 23: the explicit "on fallback" flag (aimed weapon, not by hand); never autos, hybrids or auto parts.
+        _weaponRunner.OnFallback = aimedWeapon && !hybrid && !aimedPart && !byHand;
+        _weaponRunner.TargetEnemy = autoTarget >= 0 ? _enemies[autoTarget].Id : -1;
         int projectilesBefore = _projectiles.Count, lobsBefore = _lobs.Count;
         // Element alternation (Napalm Lance): by hand the next element per fired cycle, on fallback the first only.
         if (weapon.ElementCycle.Length > 0)
@@ -2285,6 +2290,8 @@ public sealed partial class World
         public void Begin(int owner, int slot, int weapon, float range, bool byHand, float aimX, float aimY)
         {
             Extra = false;
+            OnFallback = false;
+            TargetEnemy = -1;
             Owner = owner;
             _slot = slot;
             Weapon = weapon;
@@ -2302,6 +2309,9 @@ public sealed partial class World
         public float Y => world._y[Owner];
         public float Range { get; private set; }
         public bool ByHand { get; private set; }
+        public bool OnFallback { get; set; }
+        public int TargetEnemy { get; set; }
+        public bool ClearShot(float x, float y) => world._arena.ShotClear(X, Y, x, y);
         /// <summary>Hits from here are extra copies (Hydra Gland lobs): no weapon effects, half coefficient.</summary>
         public bool Extra { get; set; }
         public float AimX { get; private set; }
@@ -2393,7 +2403,7 @@ public sealed partial class World
             hits.Sort((a, b) => a.Along != b.Along ? a.Along.CompareTo(b.Along) : a.Index.CompareTo(b.Index));
             int n = Math.Min(maxTargets, hits.Count);
             float endAlong = n > 0 && n == maxTargets ? hits[n - 1].Along : reach;
-            world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, 0f, Weapon, X + dirX * endAlong, Y + dirY * endAlong));
+            world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, 0f, Weapon, X + dirX * endAlong, Y + dirY * endAlong, Flags: ByHand ? SimEventFlags.ByHand : 0));
             for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale * TierScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y, Extra);
             return n;
         }
@@ -2414,7 +2424,7 @@ public sealed partial class World
                 hits.Add((d2, i));
             }
             hits.Sort((a, b) => a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Index.CompareTo(b.Index));
-            world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, halfAngleRadians, Weapon, X + dirX * range, Y + dirY * range));
+            world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, halfAngleRadians, Weapon, X + dirX * range, Y + dirY * range, Flags: ByHand ? SimEventFlags.ByHand : 0)); // Issue 23: the client greys fallback streaks
             int n = Math.Min(maxTargets, hits.Count);
             for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale * TierScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y);
             return n;

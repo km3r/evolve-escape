@@ -17,6 +17,8 @@ public sealed record FeedbackDef
     /// <summary>Above this many numbers per second per player, that player's numbers merge into one running total.</summary>
     public int DamageNumbersMergeAbovePerSecond { get; init; } = 10;
     public ShakeDef Shake { get; init; } = new();
+    /// <summary>N1 Issue 23: the Live vs Idle aim-state cues (combat-and-controls.md "third pass"); presentation only.</summary>
+    public AimStateDef AimState { get; init; } = new();
     public CueGroupDef[] Groups { get; init; } = [];
     public CueDef[] Cues { get; init; } = [];
     /// <summary>How many gameplay sounds can play at once; when full, a cue steals the lowest-priority voice below its own.</summary>
@@ -40,6 +42,48 @@ public sealed record FeedbackDef
     /// <summary>Read the file, or the defaults (no cues) when it doesn't exist.</summary>
     public static FeedbackDef Load(string path) =>
         File.Exists(path) ? JsonSerializer.Deserialize<FeedbackDef>(File.ReadAllText(path), Json) ?? new() : new();
+}
+
+/// <summary>
+/// Live (by hand) vs Idle (fallback) cue numbers (combat-and-controls.md "Aimed vs idle fallback, third pass" table).
+/// Presentation only: the sim never reads them. Defaults are the spec's; <c>feedback.json</c> <c>aimState</c> tunes them.
+/// </summary>
+public sealed record AimStateDef
+{
+    /// <summary>Idle: the held weapon pitches down this much…</summary>
+    public float FallbackHoldPitchDegrees { get; init; } = 20f;
+    /// <summary>…and drops this far (u).</summary>
+    public float FallbackHoldDrop { get; init; } = 0.12f;
+    /// <summary>Live: the indicator draws out over this many frames on entry.</summary>
+    public int IndicatorDrawFrames { get; init; } = 4;
+    /// <summary>Live: the tip reticle's radius (u) where the shot will land.</summary>
+    public float ReticleRadius { get; init; } = 0.35f;
+    /// <summary>Grace: the indicator's alpha fades from <see cref="LiveAlpha"/> to this over the grace ticks.</summary>
+    public float GraceAlphaEnd { get; init; } = 0.35f;
+    public float LiveAlpha { get; init; } = 0.75f;
+    /// <summary>Laser-sight weapons (Railgun): the sight fills dim → bright over the last this-many frames of the hand cooldown.</summary>
+    public int ChargeFillFrames { get; init; } = 40;
+    /// <summary>The charge read's dim end (alpha share while far from ready).</summary>
+    public float ChargeDimAlpha { get; init; } = 0.3f;
+    /// <summary>Idle shots: core size ×, alpha ×, owner trail length ×, trail saturation kept (0 = grey), beam/cone streak width ×.</summary>
+    public float FallbackShotScale { get; init; } = 0.7f;
+    public float FallbackShotAlpha { get; init; } = 0.6f;
+    public float FallbackTrailLength { get; init; } = 0.5f;
+    public float FallbackTrailSaturation { get; init; } = 0.35f;
+    public float FallbackStreakWidth { get; init; } = 0.6f;
+    /// <summary>Screen-space floors at 1280×800: indicator line width and reticle diameter (px).</summary>
+    public float MinCuePx { get; init; } = 3f;
+    public float MinReticlePx { get; init; } = 12f;
+    /// <summary>The AUTO ring at the feet (Idle) and the lock brackets on the target.</summary>
+    public float AutoRingRadius { get; init; } = 0.9f;
+    public float AutoRingAlpha { get; init; } = 0.75f;
+    public float AutoRingTurnDegreesPerSecond { get; init; } = 90f;
+    public float BracketAlpha { get; init; } = 0.85f;
+    public float BracketPad { get; init; } = 0.35f;
+    /// <summary>The state flip's ring flash at the feet: radius (u) and seconds.</summary>
+    public float EntryFlashRadius { get; init; } = 1.1f;
+    public float EntryFlashSeconds { get; init; } = 0.13f;
+    public string? Notes { get; init; }
 }
 
 public sealed record HitStopDef

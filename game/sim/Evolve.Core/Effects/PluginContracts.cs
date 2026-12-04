@@ -326,6 +326,9 @@ public static class PluginContracts
         public float Y => 0f;
         public float Range => 8f;
         public bool ByHand => byHand;
+        public bool OnFallback => false;
+        public int TargetEnemy => enemies ? 3 : -1;
+        public bool ClearShot(float x, float y) => true;
         public float AimX => enemies || byHand ? 1f : 0f;
         public float AimY => 0f;
         public float AttackRate => 2f;
