@@ -1,6 +1,6 @@
 # Interactions: tag registry, formula order, interaction matrix
 
-Status: Draft. **§12 and the rows marked 2026-11-13: Proposed** (Q-108 to Q-110, debrief C3); **§13 Proposed 2026-11-14** (Q-114 characters); **§14 pause registered 2026-11-17** (spec Approved); **§15 and the §5.9 out row: Proposed 2026-11-17 (M5 Issue 1)**; **§16 Elements pass 1 and the rows it changes in §4.2, §4.9, §5.5: Proposed 2026-11-24 (N1 Issue 1 / Issue 24, M3 C13)** · Owner: systems-designer · Last updated: 2026-11-24
+Status: Draft. **§12 and the rows marked 2026-11-13: Proposed** (Q-108 to Q-110, debrief C3); **§13 Proposed 2026-11-14** (Q-114 characters); **§14 pause registered 2026-11-17** (spec Approved); **§15 and the §5.9 out row: Proposed 2026-11-17 (M5 Issue 1)**; **§16 Elements pass 1 and the rows it changes in §4.2, §4.9, §5.5: Approved (user, 2026-12-10) (N1 Issue 1 / Issue 24, M3 C13)** · Owner: systems-designer · Last updated: 2026-11-24
 
 This is the control center for system interactions. Every mechanic, weapon, item, stat, status and enemy trait must be registered here before it counts as designed (CLAUDE.md, rule 4).
 
@@ -250,7 +250,7 @@ Balance check: low-damage triggers (Tesla arc, Cattle Prod, fallback shots) made
 | Max HP | flat, then % | min 1; current HP clamps down when max HP drops, never rises with it |
 | Pickup range | additive | screen-relative max; pulls only toward the nearest player (§5.9) |
 | Support power, Threat | additive | TBD |
-| Chain jumps, chain radius, chain damage (M2: `stat/chain-jumps`, `stat/chain-radius`, `stat/chain-damage`) | flat adds to the jolt row's values, per chain owner | jumps: **3 total** (the depth limit: root d0 → jumps d1–d3), extra is wasted |
+| Chain jumps, chain radius, chain damage (M2: `stat/chain-jumps`, `stat/chain-radius`, `stat/chain-damage`) | flat adds to the jolt row's values, per chain owner | jumps: **3 total** (the depth limit: root d0 → jumps d1–d3), extra is wasted; share: jolt `damageShare` + adds clamped at **1.0** (2026-12-10: Synapse Relay is radius + share only, Q-177 (b)) |
 | Reaction damage (M2: `stat/reaction-damage`) | additive pool, applied to reaction damage only (§4.2) | TBD (balance) |
 | Fusion fee (M2: `stat/fusion-fee`) | additive (items + special shop) | final fee ≥ 25% of base |
 | Chain reacts (M2: `stat/chain-can-react`) | flag (0/1), `set` | Volt-line 3 only |
@@ -442,7 +442,8 @@ Why: late Bulwark reaches 69% before dodge; with dodge on top, damage taken can 
 | Cryo-line 3 (`on-freeze` → `status/brittle`) | vulnerability pool, bosses (Frosted) | Instance debuff on freeze + 60 f tail | additive pool | strongest only; +60% cap; lockout bounds uptime | Proposed |
 | Myo 3, Reactive Plating (`on-hurt`) | Threat, hits taken | Fire per non-dodged enemy hit | trigger | Myo 3 cooldown 90 f; plating 3 stacks; DR clamp | Proposed |
 | Myo 3 shockwave damage | armor | `10 + 2 × armor`, read live | per formula | cooldown; armor diminishing | Proposed |
-| Volt-line 2, Synapse Relay | jolt chain jumps | +1 each | additive | max 3 jumps (depth) | Proposed |
+| Volt-line 2 | jolt chain jumps | +1 (Synapse Relay no longer adds a jump: 2026-12-10, Q-177 (b), from Issue 24) | additive | max 3 jumps (depth) | Proposed |
+| Synapse Relay | jolt chain radius, damage share | +radius, +share (no jump; 2026-12-10, Q-177 (b), from Issue 24) | additive | share ≤ 1.0 (clamp); radius stat max 5 | Proposed |
 | Volt-line 3 | chain jumps | `canReact: true` for your jumps only | gate lifted | reaction cd, one reaction per application, depth, blast cap; S-4 | Proposed |
 | Neural 2 | `mode:aimed` hits by hand | +15% | additive pool | fallback excluded; hybrid half | Proposed |
 | Neural 3 | reaction damage | +30% when the trigger was hand-aimed | additive pool (reaction) | hybrid half | Proposed |
@@ -550,7 +551,7 @@ Specs: `docs/design/content/strains/`, `mutations/`, `items/`, `evolved/`; numbe
 | Overclock Serum | `mutation:serum` `strain:volt` | ± attack speed *when ownerHpAbove 0.5* | Bulwark ×3 | — |
 | Galvanic Serum | `mutation:serum` `strain:volt` | `verb/fill-element` shock, `family:melee`/`tech` | S-4 | depth; cd |
 | Ionized Serum | `mutation:serum` `strain:volt` | +15% dmg, +10% rate `element:shock` | Shock-only Overclocked | vent |
-| Synapse Relay | `mutation:implant` `strain:volt` `slot:head` | **`stat/chain-jumps`** +1, **`chain-radius`**, **`chain-damage`** | T4 coil 15 chain hits/pulse | coeff ×0.5/jump |
+| Synapse Relay | `mutation:implant` `strain:volt` `slot:head` | **`chain-radius`**, **`chain-damage`** (2026-12-10, Q-177 (b): the `chain-jumps` add is removed in Issue 24) | T4 coil + Volt 2: 15 chain hits/pulse at share ~1.0 | coeff ×0.5/jump; share clamp 1.0 |
 | Discharge Coil (OC only) | `mutation:implant` `strain:volt` `slot:torso` `trigger:on-self-disable` `element:shock` | on-self-disable → `verb/spawn-area` 4 u, 2 jolt | Overload ring each vent | 300 f lockout |
 | Focus Serum | `mutation:serum` `strain:neural` | +8% crit `mode:aimed` *when aimed* | crit Railgun | crit clamp |
 | Reflex Serum | `mutation:serum` `strain:neural` | +12% rate `mode:aimed`; −8% dmg `mode:auto` | all-aimed builds | eDPS check at h 0.5 |
@@ -1026,7 +1027,9 @@ Specs: `coop.md` "Revives at 2P+", "Buying revive charges", "Credit details", "S
 | Tags, triggers, stats | none |
 
 ## 16. Elements pass 1 (N1 Issue 24; M3 C13 / F24)
-Status: **Proposed** · Last updated: **2026-11-24** · Owner: systems-designer (combat-designer co-owns the weapon side in `weapons.md` "Element identity")
+Status: **Approved (user, 2026-12-10)** · Last updated: **2026-12-10** · Owner: systems-designer (combat-designer co-owns the weapon side in `weapons.md` "Element identity")
+
+2026-12-10: Q-177 decided (b): Synapse Relay drops its jump add for more radius and damage share (§16.8, §16.9, §16.10; `content/mutations/synapse-relay.md`).
 
 Answers the 2026-11-13 combat-designer note (Review notes) and Issue 24 ("per-element impact sparks, a reaction readout and a first-element hint"). Elements, statuses, reactions and hints stay **data registries** (rule 9): a 5th element is still one `elements` row + one `statuses` row + its reaction rows + presentation rows, with no code edit. **No new tags, triggers or stats.**
 
@@ -1154,7 +1157,8 @@ The hints don't replace F2–F4: the greyscale test is judged with hints off. Th
 | reaction base floor | Combust burn spread, Conduct corrode, Frostbite patch, `on-reaction` payload | use the floored base | override | §4.6 snapshot rules | Proposed |
 | reaction base floor | Volt 3 chain-hit reactions | no floor (raw hit) | — | — | Proposed |
 | reaction base floor | Evolved level; weaponless trigger | E*n* → `tierDamage[n]`; no weapon → T1 | lookup | — | Proposed (assumption: weaponless) |
-| jolt `jumps` 2 | `stat/chain-jumps` (Volt 2, Synapse Relay) | flat add | additive | 3 total (depth); extra wasted | Proposed |
+| jolt `jumps` 2 | `stat/chain-jumps` (Volt 2 only, since Q-177 (b)) | flat add: 2 + 1 = 3 | additive | 3 total (depth); nothing wasted today | Proposed |
+| jolt `damageShare` 0.3, `radius` 2.5 | Synapse Relay `chain-damage` +0.7, `chain-radius` +1.5 (Q-177 (b), 2026-12-10) | flat adds → share 1.0, radius 4.0 u | additive | share clamp 1.0 (the add moves with jolt's share); radius stat max 5 | Proposed (numbers: balance) |
 | jolt `jumps` 2 | Conduct (jolted first) | more jolted targets for Conduct's corrode jumps | — | Conduct `jumps` 3 | Proposed |
 | chill 0.10 | enemy speed pool (Frostbite −25%, haste, difficulty) | additive | additive | ≥ 0.5× base; boss chill part ≥ −30% | Proposed |
 | impact spark | `statusEvery`, `statusStacks`, fallback shots | a spark only on hits that add stacks; fallback shots spark | presentation | ≥ 6 f per enemy per element; screen cap | Proposed |
@@ -1171,7 +1175,8 @@ The hints don't replace F2–F4: the greyscale test is judged with hints off. Th
 | Team Weaken + mark + Brittle on a boss at 4P | +60% all fight | the cap was already reachable (mark + Brittle + Overheat); Weaken only makes it easier. Difficulty checks 4P boss time-to-kill |
 | Shock 2 jumps on Tesla Coil (3–5 arcs) | up to 10 chain hits per pulse | 0.3 share, chain hits don't react, 3-jump cap; balance re-checks Tesla's T4 pack ≤ 3.6× T1 (`weapons.md`) |
 | Chill 0.10 + Frostbite + Cryo Failure | packs held at the 0.5× floor | speed floor, ≤ 50% freeze uptime, boss −30%. Accepted as Cryo's identity |
-| *Dead stack (the opposite risk):* base 2 jumps + Volt 2 + Synapse Relay = 4 | the 3-jump cap wastes one: Relay or Volt 2 loses its jump | Relay keeps its radius and `damageShare` adds; the card already says "max 3". **TBD:** accept, or move Relay's +1 jump to a bigger radius/share (a change to the Approved `synapse-relay.md`; user sign-off) |
+| *Dead stack (the opposite risk):* base 2 jumps + Volt 2 + Synapse Relay = 4 | the 3-jump cap wastes one: Relay or Volt 2 loses its jump | **Resolved 2026-12-10, Q-177 (b):** Relay drops its jump add for a bigger radius (+1.5 u) and share (+0.7), so base 2 + Volt 2 = 3 exactly. Rule kept: a new `chain-jumps` source needs a cap check first |
+| Tesla Coil T4 + Volt 2 + Synapse Relay (Q-177 (b)) | 3 jumps, 15 chain hits per pulse, and at share 1.0 every jump hits as hard as its arc: ≈ 2.8× the pack output without Relay | depth 3, proc coeff ×0.5/jump, jolt only without Volt 3, share clamp 1.0. **Balance check:** Tesla T4 pack band, S-4 re-run at share 1.0; if over, share add 0.6 (share 0.9) |
 
 ### 16.10 New things data needs (summary for the build)
 | Kind | IDs |
@@ -1183,6 +1188,17 @@ The hints don't replace F2–F4: the greyscale test is judged with hints off. Th
 | Sim events | Reaction event: consumed-stack owner bitmask |
 | Lints | `vulnerabilityPerStack ≥ 0`; `reactionBaseFloor ≥ 0`; every element row has `verb` and `blurb` |
 | Tags, triggers, stats | none |
+
+**Synapse Relay data (2026-12-10, Q-177 (b)).** File `game/content/base/mutations/synapse-relay.json`. Land it in the **same change** as `status/jolt` `logic.jumps` 2 / `logic.damageShare` 0.3, never before (Relay would lose its jumps while jolt still has 1).
+| Key | Now | Issue 24 | Range (balance) |
+|---|---|---|---|
+| `modifiers[]` entry `stat/chain-jumps` (`flat`, 2) | present | **remove the entry** (not value 0) | — |
+| `modifiers[]` entry `stat/chain-radius` `value` | 1.0 | **1.5** | 1.25–2.0 |
+| `modifiers[]` entry `stat/chain-damage` `value` | 0.6 | **0.7** | 0.6–0.7; jolt `damageShare` + this ≤ 1.0 |
+| `description` | "Your jolt chains jump to 2 more enemies, reach further and hit much harder." | "Your jolt chains reach much further and barely weaken as they jump." | — |
+| `notes` | "...(Approved 2026-11-05)." | add "; revised 2026-12-10 per Q-177 (b)" | — |
+- Unchanged: `registries/stats.json` `stat/chain-jumps` stays (Volt 2 reads it), `strains/volt.json`.
+- Tests: `PendingPieceTests.SynapseRelay_AndVoltSets_RaiseChainStats` expects Relay jumps 2 → Relay gives 0 jumps, radius 1.5, damage 0.7; Volt 2 gives 1. `MoreChainJumps_MeansMoreChainHits` uses Relay as the jump source → use the Volt 2 set instead, and add a Relay test on chain reach and damage. `game/fixtures/m6/` copies are frozen M6 fixtures (assumption: leave them).
 
 ## Review notes
 

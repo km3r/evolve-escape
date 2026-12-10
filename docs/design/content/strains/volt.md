@@ -1,6 +1,6 @@
 # Strain: Volt-line (`strain:volt`)
 
-Status: Approved (user, 2026-11-05) · Owner: systems-designer · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Synapse Relay lines revised 2026-12-10 per Q-177 (b), takes effect with N1 Issue 24 · Owner: systems-designer · Last updated: 2026-12-10
 
 Tesla tech, stun, nerve stimulants. Leans **Shock and chains**, plus raw fire rate. Character lean: **Overclocked** (offer weight ×2, shared with Neural).
 
@@ -10,7 +10,7 @@ Tesla tech, stun, nerve stimulants. Leans **Shock and chains**, plus raw fire ra
 | [Overclock Serum](../mutations/overclock-serum.md) | serum | — | trade-off: attack speed above 50% HP, less below |
 | [Galvanic Serum](../mutations/galvanic-serum.md) | serum | — | fill: Shock on element-less `family:melee` / `family:tech` weapons |
 | [Ionized Serum](../mutations/ionized-serum.md) | serum | — | `element:shock` damage and rate |
-| [Synapse Relay](../mutations/synapse-relay.md) | implant | Head | +1 chain jump, longer jumps |
+| [Synapse Relay](../mutations/synapse-relay.md) | implant | Head | longer chains that barely weaken (reach + damage share; no jump since Q-177) |
 | [Discharge Coil](../mutations/discharge-coil.md) | implant | Torso | **Overclocked only**: venting releases a shock pulse |
 
 ## Set bonuses
@@ -19,7 +19,7 @@ Tesla tech, stun, nerve stimulants. Leans **Shock and chains**, plus raw fire ra
 | **2** | Your jolt chains jump to 1 more enemy. | `stat/chain-jumps` +1 (flat; read by `status-logic/chain` for chains **you** start). On Tesla Coil: +1 jump on the chains its arcs start, **not** +1 arc (`interactions.md` §6) | +1 (fixed) |
 | **3** | Your chain jumps can trigger reactions. | Your jolt chain jumps apply jolt with `canReact: true` (`interactions.md` §4.3). Only chain jumps; reaction spreads and on-death spreads stay `canReact: false` | — |
 
-- **Chain length is bounded by depth:** a root hit (depth 0) → jump 1 (d1) → jump 2 (d2) → jump 3 (d3, resolves, queues nothing). So 1 base + Volt 2 + Synapse Relay = 3 jumps is the most that can ever happen; more `chain-jumps` is wasted (the card shows "max 3").
+- **Chain length is bounded by depth:** a root hit (depth 0) → jump 1 (d1) → jump 2 (d2) → jump 3 (d3, resolves, queues nothing). From Issue 24, base 2 (jolt row) + Volt 2 = 3 jumps, the most that can ever happen. Synapse Relay adds reach and damage share, not jumps (2026-12-10, Q-177 (b)), so no current card carries a wasted jump. Volt 2 is the only `chain-jumps` source; a new one needs a cap check first (`interactions.md` §16.9).
 - **With Volt 3:** a jump that reacts queues the reaction at d+1. A reaction from jump 3 is dropped (depth 3 queues nothing); a reaction from jump 2 resolves at d3 but its spreads are dropped.
 - Reactions from chain jumps obey everything else: the 0.5 s per-type cooldown per target (shared), one reaction per application (§4.8), the per-victim blast cap, Shatter only on frozen targets.
 
@@ -40,7 +40,7 @@ Tesla tech, stun, nerve stimulants. Leans **Shock and chains**, plus raw fire ra
 | Toxic (Spore, Acid) | Volt 3 jumps can Conduct (corrode jumps don't react) | Conduct's own jumps `canReact: false` |
 
 ## Worst combo
-**Galvanic Bone Saw + Volt 3 + Synapse Relay next to a Cryo Failure in a packed 4P wave** (`interactions.md` §8, S-4): every saw hit starts a 3-jump chain that can Shatter. Limits: chain jumps carry coeff ×0.5 per step, depth 3, per-target Shatter cd 0.5 s, re-freeze lockout (no Shatter during lockout), 2,000 events/tick. Sim S-4 must show no carry-over > 1 tick and ≤ 2 Shatters/s per target.
+**Galvanic Bone Saw + Volt 3 + Synapse Relay next to a Cryo Failure in a packed 4P wave** (`interactions.md` §8, S-4): every saw hit starts a 3-jump chain (base 2 + Volt 2) that can Shatter, and with Relay each jump hits at about the root hit (share ~1.0, raw hit, no reaction floor). Limits: chain jumps carry coeff ×0.5 per step, depth 3, per-target Shatter cd 0.5 s, re-freeze lockout (no Shatter during lockout), 2,000 events/tick. Sim S-4 must show no carry-over > 1 tick and ≤ 2 Shatters/s per target.
 
 ## Co-op
 | Players | Notes |

@@ -352,6 +352,8 @@ Playtest replays are calibration data through their run summaries (Issue 2), not
 
 **Acceptance criteria**
 - [ ] Each element and reaction is identifiable in a greyscale 4P screenshot by shape alone; the flash lint passes.
+- [ ] The §16.5 number changes and the Synapse Relay change (Q-177 (b), `interactions.md` §16.10) land together: jolt base jumps 2 and Relay's jumps removed in one change, never Relay first.
+- [ ] Balance-analyst checks the Relay values before they land: Tesla Coil T4 + Volt 2 + Relay (about 2.8× pack damage vs without Relay; re-run S-4 at share 1.0) and Relay without Volt 2 against the implant bar.
 
 **Stories**: 2
 

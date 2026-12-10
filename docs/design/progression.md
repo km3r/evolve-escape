@@ -1,6 +1,6 @@
 # Progression: mutations + weapon fusion
 
-Status: Draft (structure decided by the user 2026-11-03; numbers and content are proposals). **§2.1, §3.1a and §4 revised 2026-11-13: Proposed** (Q-109, Q-110); **§5 elements pass 1 bullets: Proposed 2026-11-24** · Owner: systems-designer · Last updated: 2026-11-24
+Status: Draft (structure decided by the user 2026-11-03; numbers and content are proposals). **§2.1, §3.1a and §4 revised 2026-11-13: Proposed** (Q-109, Q-110); **§5 elements pass 1 bullets: Approved (user, 2026-12-10)** · Owner: systems-designer · Last updated: 2026-11-24
 
 Tags below use the closed registry in `interactions.md` §1.
 
@@ -217,7 +217,7 @@ Each recipe uses 2 parents and each weapon has 2 partners, so **recipes ≈ base
 ## 5. Elements and reactions
 - One element per base weapon; two only via fusion (Q-040). Fills follow §3.3.
 - Six reactions (Shatter, Combust, Conduct, Thermal shock, Overload, Frostbite) and the status rules live in `interactions.md` §4.
-- **Elements pass 1 (Proposed 2026-11-24; `interactions.md` §16):** each element has one verb on cards (Burn, Freeze, Chain, Weaken); chill, jolt, corrode and Thermal shock numbers raised; root-triggered reactions get a tier-based damage floor.
+- **Elements pass 1 (Approved (user, 2026-12-10); `interactions.md` §16):** each element has one verb on cards (Burn, Freeze, Chain, Weaken); chill, jolt, corrode and Thermal shock numbers raised; root-triggered reactions get a tier-based damage floor.
 - **Solo access to reactions:** a reaction needs two element sources. While a player holds exactly one element, shop affinity treats weapons of another element as a match (`shop.json` `affinity.match` `affinity/element-complement`, bounded by `targetShare` and `maxMultiplier`). Fill serums stay the other route (§3.3). No new offer rule for mutations.
 
 ## 6. Aimed vs. auto in progression
