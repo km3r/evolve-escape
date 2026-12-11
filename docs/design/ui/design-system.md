@@ -1,6 +1,6 @@
 # UI design system
 
-Status: Proposed · Owner: ui-ux-designer · Last updated: 2026-11-24
+Status: Approved (user, 2026-12-11; font per Q-178 (a): Barlow + Barlow Semi Condensed for now, final pick from the Issue 20 type specimen) · Owner: ui-ux-designer · Last updated: 2026-12-11
 
 Source: N1 Issue 1 (UI design-system spec); built by Issues 19 (ADR-0006), 20 (tokens, font, glyph atlas), 21 (components, gallery, router, break sections, `ui-matrix`) and 22 (all-screens mock-ups). Decisions it follows: **Q-162 (b)** (system in N1; every screen redesigned together in N2, the break against a launch-size stress fixture), **Q-166 (a)** (keep the code-drawn `UiCanvas`; tokens in data and a screen router; no `Control` + Theme), **Q-167 (a)** (lab-terminal look, string keys for all text, one bundled OFL font, hazard stripes never in the reserved hostile hue), **Q-169 (d)** (vector glyphs for items, serums, strains and reactions; model renders for weapons and implants). `ui-ux.md` §1–§2 (sizes, identity) and §20.7 (accessibility) still hold; this doc says how the system enforces them.
 

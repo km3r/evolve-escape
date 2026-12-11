@@ -1,6 +1,6 @@
 # UI / UX
 
-Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-12-04
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-12-11
 
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 >
@@ -12,7 +12,7 @@ Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 20
 >
 > **M5 co-op: §22 Proposed (2026-11-17, M5 Issue 1)**: revive marker and charge counter, team charge buys, the Exchange TRADE section and request banner, continue without Pn (+ `ui/pause-menu.md` §9), the proc-chain debug overlay. Draft questions Q-157 to Q-159.
 >
-> **N1: §23 Approved (user, 2026-12-04; N1 Issue 1 → Issue 29)**: new-game load order (picks before any stage frame). **§24 Proposed**: the UI design system (tokens, type, components, router, `ui-matrix`, icon atlas, font, gallery) lives in [`ui/design-system.md`](ui/design-system.md) (N1 Issues 19–22).
+> **N1: §23 Approved (user, 2026-12-04; N1 Issue 1 → Issue 29)**: new-game load order (picks before any stage frame). **§24 Approved (user, 2026-12-11)**: the UI design system (tokens, type, components, router, `ui-matrix`, icon atlas, font, gallery) lives in [`ui/design-system.md`](ui/design-system.md) (N1 Issues 19–22).
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -2094,7 +2094,7 @@ Unchanged from §19.7 and §7 (break). The only new state is the reveal (0.4 s):
 | **Hitch log** | the existing long-frame measurement, from the reveal through the intro | any frame over the budget above |
 
 ## 24. UI design system (N1 Issues 19–22)
-**Status: Proposed** (ui-ux-designer, 2026-11-24). Spec: [`ui/design-system.md`](ui/design-system.md). It covers the tokens and their data home (`game/content/base/presentation/ui-theme.json`), the type scale with the 22 px floor, the lab-terminal look (Q-167 (a)), string keys, the components for Issue 21, the screen router and break section registry (rule 9), the `ui-matrix`, the icon atlas (Q-169 (d)), font candidates and the gallery. It changes no approved section; the 22 px floor replaces the 18 px floor that the 2026-11-16 text-fit pass proposed (Review notes).
+**Status: Approved** (user, 2026-12-11; written by ui-ux-designer 2026-11-24). Spec: [`ui/design-system.md`](ui/design-system.md). It covers the tokens and their data home (`game/content/base/presentation/ui-theme.json`), the type scale with the 22 px floor, the lab-terminal look (Q-167 (a)), string keys, the components for Issue 21, the screen router and break section registry (rule 9), the `ui-matrix`, the icon atlas (Q-169 (d)), font candidates and the gallery. It changes no approved section; the 22 px floor replaces the 18 px floor that the 2026-11-16 text-fit pass proposed (Review notes).
 
 ## Open / TBD
 - Colorblind check of the adopted player colors (art + ui); amber vs pickup gold. **→ done in §20.7.5 (Proposed); fix is Q-116.**
