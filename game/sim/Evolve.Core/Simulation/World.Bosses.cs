@@ -71,7 +71,7 @@ public sealed partial class World
                 behaviours[k].Behaviour.OnBossPhase(behaviours[k].Params, ref e.Behaviour[k], _enemyRunner);
             }
         }
-        _events.Add(new SimEvent(SimEventType.Mechanic, -1, e.Id, e.X, e.Y, 10f + e.BossPhase)); // amount 10+n: boss phase n starts (HUD, audio)
+        RaiseCue(_cueBossPhase, -1, e.Id, e.X, e.Y, e.BossPhase); // presentation and audio subscribe by cue ID
         return true;
     }
 

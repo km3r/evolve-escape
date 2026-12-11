@@ -278,6 +278,21 @@ public sealed class ContentSet
 
     internal void SetDefaults(DefaultsDef defaults) => Defaults = defaults;
 
+    private Dictionary<string, int> _cueIndex = [];
+
+    internal void SetCues(IReadOnlyList<SimCueDef> cues)
+    {
+        Cues = cues;
+        _cueIndex = cues.Select((c, i) => (c.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        _allIds.UnionWith(cues.Select(c => c.Id));
+    }
+
+    /// <summary>Every sim cue (<c>registries/cues.json</c> plus any engine cue no pack defines), sorted by ID. A <c>Cue</c> event's <c>Flags</c> index this list.</summary>
+    public IReadOnlyList<SimCueDef> Cues { get; private set; } = [];
+
+    /// <summary>Position of a cue in <see cref="Cues"/>, or -1.</summary>
+    public int CueIndex(string id) => _cueIndex.TryGetValue(id, out int i) ? i : -1;
+
     private DifficultyDef[] _difficulties = [];
 
     internal void SetDifficulties(IEnumerable<DifficultyDef> difficulties)

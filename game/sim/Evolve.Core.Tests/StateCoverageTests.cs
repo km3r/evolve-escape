@@ -151,6 +151,7 @@ public class StateCoverageTests
         // content / setup / config (fixed for the run)
         "<Setup>k__BackingField",
         "_content",
+        "_cueBossPhase", "_cueCoverBroke", // engine cue indexes into ContentSet.Cues (N1 Issue 5)
         "_camera",
         "_maxEnemyRadius",
         "_statusDurationTicks",

@@ -37,3 +37,18 @@ public static class EngineTags
 
     public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt, OnWaveEnd, OnDashEnd, OnSelfDisable, EnemyBoss, OnFreeze, OnFire];
 }
+
+/// <summary>
+/// The sim cues the engine itself raises (ADR-0004 §1, N1 Issue 5). <c>registries/cues.json</c> still defines them; the
+/// loader warns if one is missing and adds it, so an older pack still loads. Every other cue comes from data
+/// (<c>verb/play-cue</c>). Like <see cref="EngineTags"/>, this file is the only place code may name a cue ID.
+/// </summary>
+public static class EngineCues
+{
+    /// <summary>A boss phase starts (HP crossed a threshold; the breather begins). Subject = the boss, amount = the new phase index (1 = the second phase).</summary>
+    public const string BossPhase = "cue/boss-phase";
+    /// <summary>A piece of destructible cover broke. No subject; position = the cover's centre.</summary>
+    public const string CoverBroke = "cue/cover-broke";
+
+    public static readonly string[] All = [BossPhase, CoverBroke];
+}
