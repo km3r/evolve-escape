@@ -238,15 +238,16 @@ public sealed record PlaytestScenarioDef
         return null;
     }
 
-    /// <summary>The world it starts (as joined play does): the run, else a single wave in an arena, else Biome 1.</summary>
-    public WorldSetup Setup(int players, string[] characters) => new()
+    /// <summary>The world it starts (as joined play does): the run, else a single wave in an arena, else the default run
+    /// (<c>presentation/defaults.json</c>).</summary>
+    public WorldSetup Setup(ContentSet c, int players, string[] characters) => new()
     {
         PlayerCount = players,
         PlayerCharacters = characters,
-        PlayerWeapons = characters.Length > 0 ? [] : Enumerable.Repeat("weapon/security-smg", players).ToArray(),
-        Run = Launch.Run ?? (Launch.Wave == null ? "run/biome-1" : null),
+        PlayerWeapons = characters.Length > 0 ? [] : Enumerable.Repeat(c.Defaults.Weapon, players).ToArray(),
+        Run = Launch.Run ?? (Launch.Wave == null ? c.Defaults.Run : null),
         Wave = Launch.Run == null ? Launch.Wave : null,
-        Arena = Launch.Arena ?? (Launch.Run == null && Launch.Wave != null ? "arena/cellblock-a" : null),
+        Arena = Launch.Arena ?? (Launch.Run == null && Launch.Wave != null ? c.Defaults.Arena : null),
         Difficulty = Launch.Difficulty,
     };
 }

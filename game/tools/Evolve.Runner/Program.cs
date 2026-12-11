@@ -144,7 +144,7 @@ static int Smoke(string[] args)
     Console.WriteLine($"runtime: {RuntimeInformation.FrameworkDescription}");
     if (!TryLoad(args, out ContentSet content, out string contentRoot)) return 2;
 
-    WorldSetup setup = DemoScenes.CrawlerRing();
+    WorldSetup setup = DemoScenes.CrawlerRing(content);
     var session = new RunSession(content, setup, new RunSessionOptions { CrashDirectory = CrashDir(contentRoot) });
     session.Console("god on"); // the smoke check is about content and replays, not survival (recorded, so it replays)
     var commands = new PlayerCommand[SimConstants.MaxPlayers];
@@ -216,7 +216,7 @@ static int RunBots(string[] args)
                 Console.Error.WriteLine($"unknown character '{character}'");
                 return 2;
             }
-            o = o with { Character = character, Weapons = Array.IndexOf(args, "--keep-weapons") >= 0 ? o.Weapons : null };
+            o = o with { Character = character, Weapons = Array.IndexOf(args, "--keep-weapons") >= 0 ? content.Defaults.BotWeapons : null };
         }
     }
     catch (FormatException)
@@ -224,6 +224,7 @@ static int RunBots(string[] args)
         return Usage(2);
     }
     if (o.Seeds < 1 || o.Players is < 1 or > SimConstants.MaxPlayers || o.ForceBranch is < 1) return Usage(2);
+    o = o with { Wave = BotRunner.WaveFor(content, o) }; // presentation/defaults.json (N1 Issue 10)
     if (!content.HasWave(o.Wave))
     {
         Console.Error.WriteLine($"unknown wave '{o.Wave}'");
@@ -287,6 +288,7 @@ static int Economy(string[] args)
     {
         return Usage(2);
     }
+    o = o with { Run = o.Run ?? content.Defaults.EconomyRun }; // presentation/defaults.json (N1 Issue 10)
     if (!content.HasRun(o.Run))
     {
         Console.Error.WriteLine($"unknown run '{o.Run}'");

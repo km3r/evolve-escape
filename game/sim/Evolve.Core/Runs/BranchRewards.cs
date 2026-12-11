@@ -32,6 +32,8 @@ public interface IBranchReward
 {
     string Id { get; }
     Type ParamsType { get; }
+    /// <summary>The reward pays nothing (the Normal branch): no prize chip, no reward mark in results (N1 Issue 10).</summary>
+    bool IsNone { get; }
     void Validate(object parameters, ParamValidation validation);
     void Pay(object parameters, IRewardContext context);
 }
@@ -40,6 +42,7 @@ public abstract class BranchReward<TParams> : IBranchReward where TParams : clas
 {
     public abstract string Id { get; }
     public Type ParamsType => typeof(TParams);
+    public virtual bool IsNone => false;
     void IBranchReward.Validate(object p, ParamValidation v) => Validate((TParams)p, v);
     void IBranchReward.Pay(object p, IRewardContext c) => Pay((TParams)p, c);
     protected virtual void Validate(TParams p, ParamValidation v) { }
@@ -52,6 +55,7 @@ public sealed record NoParams;
 public sealed class NoReward : BranchReward<NoParams>
 {
     public override string Id => "reward/none";
+    public override bool IsNone => true;
     protected override void Pay(NoParams p, IRewardContext c) { }
 }
 

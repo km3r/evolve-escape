@@ -19,7 +19,7 @@ public class ResearchTests
         for (int i = 0; i < 7; i++)
         {
             SlotResult r = i < cleared ? SlotResult.Cleared : i == cleared ? end : SlotResult.NotReached;
-            slots[i] = new SlotRecord(r == SlotResult.NotReached ? "" : $"wave/w{i}", roles[i], r, -1, 100, []);
+            slots[i] = new SlotRecord(r == SlotResult.NotReached ? "" : $"wave/w{i}", roles[i], r, -1, 100, [], Boss: roles[i] != null);
         }
         return new RunResult
         {

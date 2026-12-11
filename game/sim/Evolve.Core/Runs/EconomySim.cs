@@ -21,7 +21,8 @@ public sealed record EconomySweep(string Path, double[] Values);
 
 public sealed record EconomyOptions
 {
-    public string Run { get; init; } = "run/test-3";
+    /// <summary>The run; null = the content's <c>economyRun</c> (<c>presentation/defaults.json</c>).</summary>
+    public string? Run { get; init; }
     public int Seeds { get; init; } = 20;
     public ulong FirstSeed { get; init; } = 1;
     public int[] Players { get; init; } = [1, 4];
@@ -31,7 +32,7 @@ public sealed record EconomyOptions
     public int MaxSecondsPerWave { get; init; } = 300;
     /// <summary>How well the bots play (difficulty.md C1): perfect (the original bots), human-normal, novice.</summary>
     public BotProfile Profile { get; init; } = BotProfile.Perfect;
-    /// <summary>Every player plays this character with its own starting kit; null = the old fixed Flare Pistol + SMG loadout.</summary>
+    /// <summary>Every player plays this character with its own starting kit; null = the content's <c>botWeapons</c> loadout.</summary>
     public string? Character { get; init; }
     /// <summary>Console lines run once at the start (a playtest scenario's setup: <c>run goto 4</c>, <c>give currency 300</c>).</summary>
     public string[] Console { get; init; } = [];
@@ -136,11 +137,12 @@ public static class EconomySim
 
     private static IEnumerable<EconomyRow> RunOne(ContentSet content, EconomyOptions o, int players, ulong seed, string setting)
     {
+        o = o with { Run = o.Run ?? content.Defaults.EconomyRun };
         var session = new RunSession(content, new WorldSetup
         {
             PlayerCount = players, Run = o.Run, Seed = seed, Difficulty = o.Difficulty,
             PlayerCharacters = o.Character != null ? Enumerable.Repeat(o.Character, players).ToArray() : [],
-            PlayerLoadouts = o.Character != null ? [] : Enumerable.Repeat(new[] { "weapon/flare-pistol", "weapon/security-smg" }, players).ToArray(),
+            PlayerLoadouts = o.Character != null ? [] : Enumerable.Repeat(content.Defaults.BotWeapons, players).ToArray(),
         });
         if (o.God) session.Console("god all on");
         foreach (string line in o.Console)
@@ -149,7 +151,7 @@ public static class EconomySim
         w.ExplainHits = false; // nobody reads hit breakdowns in a sweep
         var rows = new List<EconomyRow>();
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
-        int limit = o.MaxSecondsPerWave * SimConstants.TickRate * content.RunSlotCount(o.Run);
+        int limit = o.MaxSecondsPerWave * SimConstants.TickRate * content.RunSlotCount(o.Run!);
         int recordedWave = Math.Max(-1, (w.Run?.WaveIndex ?? 0) - 1); // a console "run goto" starts later
         // Per wave and player: HP lost as a share of max HP (summed drops), downs (out or second wind), the boss's HP left.
         var hpLost = new float[SimConstants.MaxPlayers];
@@ -272,7 +274,7 @@ public static class EconomySim
     {
         string F(double v) => v.ToString("0.0", CultureInfo.InvariantCulture);
         var sb = new StringBuilder();
-        sb.AppendLine($"# Economy simulation: {o.Run}, {o.Seeds} seeds, {o.Profile.Id} bots{(o.God ? " (god mode)" : "")}, {(o.Character ?? "Flare Pistol + SMG loadout")}{(o.Console.Length > 0 ? ", console: " + string.Join(" · ", o.Console) : "")}");
+        sb.AppendLine($"# Economy simulation: {o.Run}, {o.Seeds} seeds, {o.Profile.Id} bots{(o.God ? " (god mode)" : "")}, {(o.Character ?? "default bot loadout")}{(o.Console.Length > 0 ? ", console: " + string.Join(" · ", o.Console) : "")}");
         sb.AppendLine();
         sb.AppendLine("Per player, at the end of each break (after that break's purchases). Earned = pickups + wave-end split + sales + refunds + grants.");
         foreach (var group in rows.GroupBy(r => (r.Setting, r.Players)))

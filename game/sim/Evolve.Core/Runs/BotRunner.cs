@@ -17,16 +17,17 @@ public sealed record BotRunOptions
     public int Seeds { get; init; } = 10;
     public ulong FirstSeed { get; init; } = 1;
     public int Players { get; init; } = 4;
-    public string Wave { get; init; } = "wave/cellblock-survive";
+    /// <summary>The wave when there is no <see cref="Run"/>; null = the content's default wave (<c>presentation/defaults.json</c>).</summary>
+    public string? Wave { get; init; }
     /// <summary>A run (<c>run/…</c>, M2) instead of a single wave: bots play every wave and ready up in the breaks.</summary>
     public string? Run { get; init; }
     /// <summary>The arena; null = the open floor.</summary>
     public string? Arena { get; init; } // null: each wave's own arena (M3); a value forces one arena
     /// <summary>
-    /// The loadout every bot starts with (up to the weapon slots). Default: Flare Pistol + Security SMG. Null = the
-    /// character's starting weapons (needs <see cref="Character"/>).
+    /// The loadout every bot starts with (up to the weapon slots). Null (the default): the <see cref="Character"/>'s starting
+    /// weapons, or with no character the content's <c>botWeapons</c> (<c>presentation/defaults.json</c>).
     /// </summary>
-    public string[]? Weapons { get; init; } = ["weapon/flare-pistol", "weapon/security-smg"];
+    public string[]? Weapons { get; init; }
     /// <summary>The character every bot plays (<c>character/…</c>); null = none (base stats).</summary>
     public string? Character { get; init; }
     public string[][] Items { get; init; } = [];
@@ -146,13 +147,19 @@ public sealed record BotRunSummary(BotRunOptions Options, IReadOnlyList<BotRunRe
 /// </summary>
 public static class BotRunner
 {
-    public static WorldSetup SetupFor(BotRunOptions o, ulong seed) => new()
+    /// <summary>The wave a single-wave bot run plays: the options' wave, else the content's default.</summary>
+    public static string WaveFor(ContentSet content, BotRunOptions o) => o.Wave ?? content.Defaults.Wave;
+
+    /// <summary>The bots' loadout: the options' weapons, else the character's own (null), else the content's <c>botWeapons</c>.</summary>
+    public static string[]? WeaponsFor(ContentSet content, BotRunOptions o) => o.Weapons ?? (o.Character != null ? null : content.Defaults.BotWeapons);
+
+    public static WorldSetup SetupFor(ContentSet content, BotRunOptions o, ulong seed) => new()
     {
         PlayerCount = o.Players,
-        PlayerLoadouts = o.Weapons != null ? Enumerable.Repeat(o.Weapons, o.Players).ToArray() : [],
+        PlayerLoadouts = WeaponsFor(content, o) is string[] loadout ? Enumerable.Repeat(loadout, o.Players).ToArray() : [],
         PlayerCharacters = o.Character != null ? Enumerable.Repeat(o.Character, o.Players).ToArray() : [],
         PlayerItems = o.Items,
-        Wave = o.Run == null ? o.Wave : null,
+        Wave = o.Run == null ? WaveFor(content, o) : null,
         Run = o.Run,
         Arena = o.Arena,
         Seed = seed,
@@ -163,6 +170,7 @@ public static class BotRunner
     public static BotRunSummary Run(ContentSet content, BotRunOptions o)
     {
         if (o.Players is < 1 or > SimConstants.MaxPlayers) throw new ArgumentOutOfRangeException(nameof(o), "players must be 1-4");
+        if (o.Run == null) o = o with { Wave = WaveFor(content, o) }; // the summary names the wave played
         var runs = new List<BotRunResult>();
         var problems = new List<string>();
         for (int i = 0; i < o.Seeds; i++)
@@ -183,7 +191,7 @@ public static class BotRunner
 
     private static BotRunResult RunOne(ContentSet content, BotRunOptions o, ulong seed)
     {
-        var session = new RunSession(content, SetupFor(o, seed), new RunSessionOptions
+        var session = new RunSession(content, SetupFor(content, o, seed), new RunSessionOptions
         {
             CrashDirectory = o.CrashDirectory,
             BeforeStep = o.BeforeStep == null ? null : tick => o.BeforeStep(seed, tick),
@@ -295,7 +303,7 @@ public static class GoldenScenario
     public static string Hash(ContentSet content)
     {
         var options = new BotRunOptions { Players = 2, Run = "run/golden" };
-        var session = new RunSession(content, BotRunner.SetupFor(options, Seed));
+        var session = new RunSession(content, BotRunner.SetupFor(content, options, Seed));
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         while (session.World.Tick < Ticks)
         {

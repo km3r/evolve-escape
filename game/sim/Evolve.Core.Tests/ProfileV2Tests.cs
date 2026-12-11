@@ -140,7 +140,8 @@ public class ProfileV2Tests
         Assert.True(r.Tainted); // "wave win" is a debug command
         Assert.Equal(7, r.Slots.Length);
         Assert.All(r.Slots, x => Assert.Equal(SlotResult.Cleared, x.Result));
-        Assert.Equal("boss", r.Slots[6].Role);
+        Assert.Equal("slot-role/boss", r.Slots[6].Role);
+        Assert.True(r.Slots[6].Boss && r.Slots[3].Boss && !r.Slots[0].Boss); // the slot role's boss flag (N1 Issue 10)
         Assert.Equal("wave/warden-unit", r.Slots[3].Wave);
         Assert.True(r.Slots[2].Branch >= 0); // a choice slot names its branch
         PlayerBuild p1 = r.Slots[6].Players[0];
@@ -180,7 +181,7 @@ public class ProfileV2Tests
     {
         Run = "run/biome-1", Seed = 1, PlayerCount = 1, Outcome = outcome, Ticks = 6000, Characters = ["character/baseline"],
         Slots = [new SlotRecord("wave/cellblock-survive", null, SlotResult.Cleared, -1, 3000, []),
-                 new SlotRecord("wave/warden-unit", "mini-boss", outcome == RunOutcome.Lost ? SlotResult.Lost : SlotResult.Cleared, -1, 3000, [])],
+                 new SlotRecord("wave/warden-unit", "mini-boss", outcome == RunOutcome.Lost ? SlotResult.Lost : SlotResult.Cleared, -1, 3000, [], Boss: true)],
         Scenario = scenario, Tainted = tainted,
     };
 

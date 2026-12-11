@@ -93,6 +93,7 @@ public static partial class ContentLoader
         var runFiles = new Dictionary<string, string>();
         var rewardDefs = new SortedDictionary<string, (BranchRewardDef Def, string File)>(StringComparer.Ordinal);
         var roleDefs = new SortedDictionary<string, RoleDef>(StringComparer.Ordinal);
+        var slotRoleDefs = new SortedDictionary<string, (SlotRoleDef Def, string File)>(StringComparer.Ordinal);
         var difficultyDefs = new SortedDictionary<string, (DifficultyDef Def, string File)>(StringComparer.Ordinal);
         var biomes = new SortedDictionary<string, BiomeDef>(StringComparer.Ordinal);
         var biomeFiles = new Dictionary<string, string>();
@@ -250,6 +251,7 @@ public static partial class ContentLoader
             {
                 RoleRegistryDef? reg = Read<RoleRegistryDef>(rolesPath, root, report);
                 if (reg != null) foreach (RoleDef r in reg.Roles) roleDefs[r.Id] = r; // later packs replace a row
+                if (reg != null) foreach (SlotRoleDef r in reg.SlotRoles) slotRoleDefs[r.Id] = (r, Rel(root, rolesPath));
             }
 
             string difficultiesPath = Path.Combine(packDir, "registries", "difficulties.json");
@@ -399,7 +401,14 @@ public static partial class ContentLoader
             foreach (CharacterDef c in characters.Values)
                 if (!roleDefs.ContainsKey(c.Role)) report.Error(characterFiles[c.Id], "role", $"unknown role '{c.Role}' (registries/roles.json)");
         List<CompiledBranchReward> rewards = CompileBranchRewards(rewardDefs, plugins, tags, report);
-        foreach (BiomeDef b in biomes.Values) ValidateBiome(b, biomeFiles[b.Id], waves, arenas, rewards, report);
+        IReadOnlyList<SlotRoleDef> slotRoles = BuildSlotRoles(slotRoleDefs, report);
+        foreach (BiomeDef b in biomes.Values)
+        {
+            ValidateBiome(b, biomeFiles[b.Id], waves, arenas, rewards, report);
+            for (int i = 0; i < b.Slots.Length; i++)
+                if (b.Slots[i].Role is string sr && !slotRoles.Any(r => r.Id == sr))
+                    report.Error(biomeFiles[b.Id], $"slots[{i}].role", $"unknown slot role '{sr}' (registries/roles.json slotRoles)");
+        }
         foreach (WaveDef w in waves.Values)
             if (w.Arena != null && !arenas.ContainsKey(w.Arena)) report.Error(waveFiles[w.Id], "arena", $"unknown arena '{w.Arena}'");
         foreach (RunDef r in runs.Values) ValidateRun(r, runFiles[r.Id], waves, arenas, biomes, report);
@@ -438,6 +447,16 @@ public static partial class ContentLoader
             weapons, weaponFiles, mutations, mutationFiles, items, itemFiles, recipes, recipeFiles, strains), report);
         CompiledChallenge[] compiledChallenges = CompileChallenges(challenges, challengeFiles, effectCtx with { KnownIds = new HashSet<string>(knownIds.Concat(waves.Keys), StringComparer.Ordinal) });
 
+        // N1 Issue 10: default and bench IDs (presentation/defaults.json); checked only when a pack has the file.
+        DefaultsDef? defaults = ReadDefaults(root, loadedPacks, report);
+        if (defaults != null)
+            ValidateDefaults(defaults, new DefaultsLookups(new Dictionary<string, Func<string, bool>>
+            {
+                ["weapon"] = weapons.ContainsKey, ["enemy"] = enemies.ContainsKey, ["item"] = items.ContainsKey,
+                ["run"] = runs.ContainsKey, ["wave"] = waves.ContainsKey, ["arena"] = arenas.ContainsKey,
+                ["character"] = characters.ContainsKey, ["mutation"] = mutations.ContainsKey,
+            }), report);
+
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
         var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs));
@@ -455,7 +474,8 @@ public static partial class ContentLoader
         set.SetMutations(mutations.Values.ToArray(), mutationEffects);
         set.SetStrains(strains.Values.ToArray(), setEffects);
         set.SetRecipes(recipes.Values.ToArray());
-        set.SetRoles(roleDefs.Values);
+        set.SetRoles(roleDefs.Values, slotRoles);
+        set.SetDefaults(defaults ?? DefaultsDef.Legacy);
         set.SetDifficulties(difficultyDefs.Values.Select(d => d.Def));
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
