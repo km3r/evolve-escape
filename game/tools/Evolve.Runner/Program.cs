@@ -34,6 +34,7 @@ try
         "golden" => Golden(args),
         "goldens" => Goldens(args),
         "economy" => Economy(args),
+        "odds" => Odds(args),
         "sfx" => Sfx(args),
         _ => Usage(command == "help" ? 0 : 2),
     };
@@ -317,6 +318,41 @@ static int Economy(string[] args)
         File.WriteAllText(report, md);
         Console.WriteLine($"report written: {report}");
     }
+    return 0;
+}
+
+// N1 Issue 14: the Q-140 offer-odds model (was docs/balance/tools/shop_odds_model.py). Default: the pool with today's
+// content rules; --report 1117 reprints the 2026-11-17 report tables (its own configs, all pools).
+static int Odds(string[] args)
+{
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    ulong seed = Evolve.Core.Balance.ShopOddsModel.DefaultSeed;
+    int trials = Evolve.Core.Balance.ShopOddsModel.DefaultTrials;
+    Evolve.Core.Balance.OddsPool pool = Evolve.Core.Balance.OddsPool.Slice;
+    try
+    {
+        if (Opt(args, "--seed") is string s) seed = ulong.Parse(s, inv);
+        if (Opt(args, "--trials") is string t) trials = int.Parse(t, inv);
+        if (Opt(args, "--pool") is string p) pool = Evolve.Core.Balance.OddsPool.ByName(p);
+    }
+    catch (Exception ex) when (ex is FormatException or OverflowException or ArgumentException)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 2;
+    }
+    if (trials < 1) return Usage(2);
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    if (Opt(args, "--report") is string report)
+    {
+        if (report != "1117") { Console.Error.WriteLine($"unknown report '{report}' (1117)"); return 2; }
+        Console.Write(Evolve.Core.Balance.ShopOddsModel.Report1117(seed, trials));
+    }
+    else
+    {
+        if (!TryLoad(args, out ContentSet content, out _)) return 2;
+        Console.Write(Evolve.Core.Balance.ShopOddsModel.ForContent(content, pool, seed, trials));
+    }
+    Console.Error.WriteLine($"odds: {watch.Elapsed.TotalSeconds:0.0} s");
     return 0;
 }
 
