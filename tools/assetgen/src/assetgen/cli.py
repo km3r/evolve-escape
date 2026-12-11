@@ -20,7 +20,7 @@ def _cmd_list(cfg, args) -> int:
         print(f"  {k:22} {r.get('about', '')}")
     print("classes:")
     for k, c in cfg.classes.items():
-        extra = f"{c['triangles']} tris, {c['texture']}px tex" if "triangles" in c else ""
+        extra = f"{c['triangles']} tris, {c.get('texture', 0)}px tex" if "triangles" in c else ""
         print(f"  {k:22} prefix {c['prefix']:4} {extra}")
     print("steps:")
     for k, fn in sorted(load_all().items()):
@@ -174,6 +174,22 @@ def _cmd_status(cfg, args) -> int:
     return 0
 
 
+def _cmd_lint(cfg, args) -> int:
+    from .lint import core
+    only = set(args.only.split(",")) if args.only else None
+    results, ctx = core.run(args.targets, only=only)
+    print(core.report(results, ctx, verbose=args.verbose))
+    stale = core.unused_waivers(ctx) if not args.targets or args.targets == ["all"] else []
+    for w in stale:
+        print(f"note: waiver matched nothing (remove it?): {w.get('asset')} / {w.get('lint')}")
+    if args.json:
+        rows = [{"asset": r.asset.rel, "class": r.asset.cls, "kind": r.asset.kind, "failed": r.failed,
+                 "findings": [{"lint": f.lint, "status": f.status, "message": f.message,
+                               **({"waiver": f.waiver} if f.waiver else {})} for f in r.findings]} for r in results]
+        Path(args.json).write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    return 1 if any(r.failed for r in results) else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="assetgen", description="Evolve's local AI asset pipelines (GPU via gpushare)")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -209,12 +225,17 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("status", help="the GPU broker's view of assetgen")
 
+    p = sub.add_parser("lint", help="the asset gate (style-guide.md section 18): assetgen lint [all|<class>|<file.glb|.png>|<folder>|palette|reviews]")
+    p.add_argument("targets", nargs="*", help="default: all (every shipped asset + the palette)")
+    p.add_argument("--only", help="comma-separated lint IDs")
+    p.add_argument("--json", help="also write the results as JSON here")
+
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname).1s %(name)s: %(message)s", datefmt="%H:%M:%S")
     cfg = config_mod.load(args.config)
     return {"list": _cmd_list, "new": _cmd_new, "gen": _cmd_gen, "ledger": _cmd_ledger, "doctor": _cmd_doctor,
-            "status": _cmd_status}[args.cmd](cfg, args)
+            "status": _cmd_status, "lint": _cmd_lint}[args.cmd](cfg, args)
 
 
 if __name__ == "__main__":
