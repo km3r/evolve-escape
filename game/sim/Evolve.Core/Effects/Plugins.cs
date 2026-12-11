@@ -63,6 +63,9 @@ public sealed class ParamValidation
 
     public bool HasTag(string tag) => _tags.Contains(tag);
 
+    /// <summary>A cue ID from <c>registries/cues.json</c> (or an engine cue).</summary>
+    public bool HasCue(string id) => id.StartsWith("cue/", StringComparison.Ordinal) && _ids.Contains(id);
+
     /// <summary>Any loaded content or registry ID (<c>status/…</c>, <c>stat/…</c>, <c>enemy/…</c>, …).</summary>
     public bool HasId(string id) => _ids.Contains(id);
 
@@ -140,6 +143,12 @@ public interface IEffectContext
 
     /// <summary>A timed, stacking stat modifier on a player (refreshes all stacks); buffs with one key stack together.</summary>
     void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks);
+
+    /// <summary>
+    /// Announce a named sim cue (<c>verb/play-cue</c>, N1 Issue 5) at the event's position: subject = the event's target,
+    /// owner = its player. Presentation only (a <c>Cue</c> event); the ID was checked against <c>registries/cues.json</c> at load.
+    /// </summary>
+    void PlayCue(string cueId, float value);
 
     /// <summary>True when the proc-chain log is recording; skip building log text otherwise.</summary>
     bool LogEnabled { get; }
@@ -275,6 +284,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.BuffVerb());
         registry.AddVerb(new Verbs.GrantCurrencyVerb());
         registry.AddVerb(new Verbs.BounceHitVerb());
+        registry.AddVerb(new Verbs.PlayCueVerb());
         registry.AddObjective(new SurviveObjective());
         registry.AddObjective(new PurgeObjective());
         registry.AddObjective(new HuntObjective());

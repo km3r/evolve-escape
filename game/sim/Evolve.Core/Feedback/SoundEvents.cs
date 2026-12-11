@@ -50,6 +50,7 @@ public static class SoundKeys
         SimEventType.Trade => "trade",
         SimEventType.ChargeBuy => "chargeBuy",
         SimEventType.PlayerLeft => "playerLeft",
+        SimEventType.Cue => "cue",
         _ => null,
     };
 
@@ -58,6 +59,12 @@ public static class SoundKeys
 
     /// <summary>N1 Issue 23: the key of an aimed weapon's fallback (plain) shot: <c>shot/fallback/&lt;weaponId&gt;</c> → <c>shot/fallback</c>.</summary>
     public static string FallbackShot(string weaponId) => "shot/fallback/" + weaponId;
+
+    /// <summary>
+    /// N1 Issue 5: a sim cue sounds as its own ID, refined by its subject enemy when it has one:
+    /// <c>cue/boss-phase/enemy/warden-unit</c> → <c>cue/boss-phase</c>.
+    /// </summary>
+    public static string Cue(string cueId, string? subjectEnemyId) => subjectEnemyId == null ? cueId : cueId + "/" + subjectEnemyId;
 
     /// <summary>The key one level up, or null at the top.</summary>
     public static string? Parent(string key) => key.LastIndexOf('/') is int i and > 0 ? key[..i] : null;
@@ -68,7 +75,7 @@ public static class SoundKeys
         "shot", "shot/fallback", "hit", "hit/heavy", "kill", "statusTick", "playerHurt", "playerOut", "dash", "telegraph", "impact", "attack",
         "reaction", "status", "frozen", "stunned",
         "waveStart", "waveEnd", "runWon", "runLost", "levelUp", "pickup", "healPickup", "fused", "fed", "aim/hand", "aim/fallback", "playerLeft",
-        "revive", "reviveStart", "bossSpawn", "bossPhase", "bossVulnerable",
+        "revive", "reviveStart", "bossSpawn", "bossVulnerable",
         "door/warning", "door/open", "door/close", "escape/exit", "gas/warning", "gas/seal",
         "zone/appear", "zone/progress", "zone/complete", "target/marked",
         "action", "action/pick/stat", "action/pick/mutation/serum", "action/pick/mutation/implant", "action/pick/item",
@@ -137,7 +144,7 @@ public sealed class SoundWatch
 {
     private readonly SoundMap _map;
     private readonly ContentSet _c;
-    private readonly int[] _shot, _shotFallback, _kill, _tele, _impact, _reaction, _status, _bossSpawn, _bossPhase, _bossVuln;
+    private readonly int[] _shot, _shotFallback, _kill, _tele, _impact, _reaction, _status, _bossSpawn, _bossVuln, _cue, _cueBySubject;
     private readonly bool[] _aimed;
     private readonly int _hit, _hitHeavy, _statusTick, _hurt, _out, _dash, _attack, _pickup, _heal, _levelUp, _fused, _fed,
         _aimHand, _aimFallback, _waveEnd, _runWon, _runLost, _left, _frozen, _stunned, _revive, _reviveStart,
@@ -153,7 +160,7 @@ public sealed class SoundWatch
     private readonly List<int> _drop = [];
     private readonly bool[] _wasOut = new bool[SimConstants.MaxPlayers], _wasChannelling = new bool[SimConstants.MaxPlayers], _wasExited = new bool[SimConstants.MaxPlayers];
     private readonly List<float> _fills = [];
-    private int _waveSig = -1, _bossId = -1, _bossPhaseNow, _doors, _doorWarnings, _gas, _gasWarnings, _markedCount;
+    private int _waveSig = -1, _bossId = -1, _doors, _doorWarnings, _gas, _gasWarnings, _markedCount;
     private bool _bossWasVuln, _lost, _primed;
 
     public SoundWatch(SoundMap map, ContentSet content)
@@ -176,7 +183,12 @@ public sealed class SoundWatch
                 _impact[e * Shapes + s] = R($"impact/{content.EnemyList[e].Id}/{shape}");
             }
         _bossSpawn = [.. content.EnemyList.Select(e => R("bossSpawn/" + e.Id))];
-        _bossPhase = [.. content.EnemyList.Select(e => R("bossPhase/" + e.Id))];
+        // N1 Issue 5: cues by ID, and by ID + subject enemy type (cue × enemy; both lists are small).
+        _cue = [.. content.Cues.Select(c => R(c.Id))];
+        _cueBySubject = new int[content.Cues.Count * content.EnemyList.Count];
+        for (int c = 0; c < content.Cues.Count; c++)
+            for (int e = 0; e < content.EnemyList.Count; e++)
+                _cueBySubject[c * content.EnemyList.Count + e] = R(SoundKeys.Cue(content.Cues[c].Id, content.EnemyList[e].Id));
         _bossVuln = [.. content.EnemyList.Select(e => R("bossVulnerable/" + e.Id))];
         _reaction = [.. content.Reactions.Select(r => R(r.Id))];
         _status = [.. content.Statuses.Select(s => R(s.Id))];
@@ -233,10 +245,19 @@ public sealed class SoundWatch
                 SimEventType.Trade => e.Flags >= 0 && e.Flags < _trade.Length ? _trade[e.Flags] : _map.Resolve("trade"),
                 SimEventType.ChargeBuy => e.Flags >= 0 && e.Flags < _charge.Length ? _charge[e.Flags] : _map.Resolve("chargeBuy"),
                 SimEventType.PlayerLeft => _left,
+                SimEventType.Cue => CueSound(e),
                 _ => SoundKeys.ForEvent(e.Type) is string key ? _map.Resolve(key) : -1,
             };
             Add(output, cue, e.Owner, e.X, e.Y);
         }
+    }
+
+    /// <summary>A cue event's sound: its ID refined by the subject's enemy type (when the subject is a known enemy).</summary>
+    private int CueSound(in SimEvent e)
+    {
+        if (e.Flags < 0 || e.Flags >= _cue.Length) return _map.Resolve("cue");
+        if (e.EntityId >= 0 && _enemies.TryGetValue(e.EntityId, out Track t)) return _cueBySubject[e.Flags * _c.EnemyList.Count + t.Def];
+        return _cue[e.Flags];
     }
 
     /// <summary>The key a break action would sound as, read before it runs (a pick's kind is gone after).</summary>
@@ -365,11 +386,11 @@ public sealed class SoundWatch
         {
             int def = _enemies.TryGetValue(boss.EnemyId, out Track bt) ? bt.Def : -1;
             if (boss.EnemyId != _bossId) { if (def >= 0) Add(output, _bossSpawn[def], -1, 0f, 0f); }
-            else if (boss.Phase > _bossPhaseNow && def >= 0) Add(output, _bossPhase[def], -1, 0f, 0f);
+            // A phase start is the cue/boss-phase event (N1 Issue 5), sounded in Events.
             if (boss.Vulnerable && !_bossWasVuln && boss.EnemyId == _bossId && def >= 0) Add(output, _bossVuln[def], -1, 0f, 0f);
-            (_bossId, _bossPhaseNow, _bossWasVuln) = (boss.EnemyId, boss.Phase, boss.Vulnerable);
+            (_bossId, _bossWasVuln) = (boss.EnemyId, boss.Vulnerable);
         }
-        else (_bossId, _bossPhaseNow, _bossWasVuln) = (-1, 0, false);
+        else (_bossId, _bossWasVuln) = (-1, false);
 
         // Objectives: compare counts with the last step (skipped on the wave's first step, when they're set up).
         int doors = w.Doors.Count, doorWarnings = w.DoorWarnings.Count, gas = w.GasAreas.Count, gasWarnings = w.GasWarnings.Count, marked = w.MarkedTargets.Count;
@@ -415,6 +436,7 @@ public static class SoundCoverage
         foreach (string k in SoundKeys.Fixed) list.Add((k, true));
         foreach (string n in Enum.GetNames<MechanicSignal>()) list.Add(("mechanic/" + SoundKeys.Camel(n), true));
         foreach (string n in Enum.GetNames<TradeEvent>()) { list.Add(("trade/" + SoundKeys.Camel(n), true)); list.Add(("chargeBuy/" + SoundKeys.Camel(n), true)); }
+        foreach (SimCueDef cue in c.Cues) list.Add((cue.Id, true)); // N1 Issue 5: every sim cue answers (a silent cue on purpose counts)
         foreach (WeaponDef w in c.WeaponList)
         {
             list.Add(("shot/" + w.Id, true));
@@ -427,7 +449,8 @@ public static class SoundCoverage
             list.Add(("telegraph/" + e.Id, false));
             list.Add(("kill/" + e.Id, false));
             if (e.Boss == null) continue;
-            foreach (string k in new[] { "telegraph", "impact", "kill", "bossSpawn", "bossPhase", "bossVulnerable" }) list.Add(($"{k}/{e.Id}", true));
+            foreach (string k in new[] { "telegraph", "impact", "kill", "bossSpawn", "bossVulnerable" }) list.Add(($"{k}/{e.Id}", true));
+            list.Add((SoundKeys.Cue(EngineCues.BossPhase, e.Id), true)); // each boss's phase alarm
         }
         foreach (WaveTypeDef t in c.WaveTypes) list.Add(("waveStart/" + t.Id, false));
         foreach (IBreakAction a in c.Plugins.BreakActions) list.Add((a.Id, false));
@@ -459,6 +482,7 @@ public static class SoundCoverage
         }
         foreach (EnemyDef e in c.EnemyList)
         {
+            foreach (SimCueDef cue in c.Cues) reachable.Add(SoundKeys.Cue(cue.Id, e.Id)); // any cue may name an enemy subject
             reachable.Add($"impact/{e.Id}");
             foreach (TelegraphShape s in Enum.GetValues<TelegraphShape>()) reachable.Add($"impact/{e.Id}/{SoundKeys.Shape(s)}");
         }

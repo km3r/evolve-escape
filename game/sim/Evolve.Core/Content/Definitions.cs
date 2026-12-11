@@ -870,6 +870,25 @@ public sealed record RoleRegistryDef
 }
 
 /// <summary>
+/// A sim cue (ADR-0004 §1, N1 Issue 5): a named moment the sim announces as a <c>Cue</c> event (a boss phase starting,
+/// cover breaking, an add-on's custom beat). <c>registries/cues.json</c> is a closed vocabulary: <c>verb/play-cue</c>
+/// with an unknown ID fails validation. Presentation and audio subscribe by ID (<c>presentation/feedback.json</c>).
+/// </summary>
+public sealed record SimCueDef
+{
+    /// <summary><c>cue/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    /// <summary>What the event carries: who the subject is and what the amount means.</summary>
+    public string Description { get; init; } = "";
+}
+
+public sealed record CueRegistryDef
+{
+    public required SimCueDef[] Cues { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>
 /// A base difficulty (difficulty.md "Base modes", M4 Issue 4). <c>registries/difficulties.json</c>; later packs replace a row
 /// by ID. Every knob is optional and neutral when absent (multipliers 1, bonuses 0), so an add-on lists only what it changes.
 /// The sim reads it through <see cref="Simulation.RunScaling"/>, never directly.

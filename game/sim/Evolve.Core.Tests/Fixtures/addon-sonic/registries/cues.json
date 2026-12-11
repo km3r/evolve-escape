@@ -1,0 +1,6 @@
+{
+  "notes": "Add-on test cue (N1 Issue 5): a custom sim cue fired from data by verb/play-cue, no code.",
+  "cues": [
+    { "id": "cue/sonic-chime", "description": "A Sonic Emitter kill rings. Subject: the enemy killed. Owner: the shooter. Value: 1." }
+  ]
+}

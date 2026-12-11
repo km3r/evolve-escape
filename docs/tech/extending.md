@@ -1,6 +1,6 @@
 # Extending the game: how to add X
 
-Status: Draft · Owner: tech-architect · Last updated: 2026-11-06
+Status: Draft · Owner: tech-architect · Last updated: 2026-12-11
 
 One recipe per row of the PRD's Extensibility table (`docs/plan/first-playable-prd.md`). Content format: ADR-0003. Rules: CLAUDE.md rule 9.
 
@@ -46,6 +46,7 @@ Overriding base content from another pack: the same `id` plus `"override": true`
 | **Status** | `registries/statuses.json` | `id`, `display`, `element` (tag), `maxStacks`, `durationSeconds`; optional `ticksPerSecond` (divides 60) + `damagePerSecond`, `stacksPerHit`, `slowPerStack` + `slowCaps` by tag, `armorShredPerStack`, `logic` (`{ "use": "status-logic/…", …params }`) | Follows the shared rules: one slot per enemy, refresh plus stack up to the cap, per-stack owner and snapshot, DoT kill credit. `ContractTests.EveryStatus_…` checks each one |
 | **Element** | `registries/elements.json` | `id` (`element/<name>`), `tag` (`element:<name>`), `display`, `status`, `color` | Every hit with that element tag and proc coefficient > 0 applies its `status` (interactions.md §4.3); weapons tune it with `stats.statusStacks` / `stats.statusEvery`, never an explicit effect (that's a load error). The color drives projectile cores and status tints. Reactions: TBD in M1 (`registries/reactions.json`) |
 | **Wave type** | `registries/wave-types.json` | `id`, `display`, `objective` (plug-in ID) | Needs an objective plug-in if no existing one fits (below) |
+| **Sim cue** (N1 Issue 5) | `registries/cues.json` | `id` (`cue/<name>`), `description` (subject and value) | A closed vocabulary: `verb/play-cue` (`cue`, `value`) with an unlisted ID fails validation. Fired as a `Cue` event (subject = the event's target, owner = its player). Sound: a `presentation/feedback.json` cue `on` the cue ID, or `<cue ID>/<subject enemy ID>`. Engine cues (`cue/boss-phase`, `cue/cover-broke`) live in `EngineCues` |
 | Branch reward, wave modifier, difficulty | `registries/branch-rewards.json` etc. | ADR-0003 §2 | TBD: M3–M4 |
 | Camera rules | `registries/camera.json` | pitch, min/max size, margin, wall inset | One per game; a later pack replaces it |
 | Aiming rules | `registries/combat.json` | `aimFallbackRate`, `aimGraceTicks`, `aimDeadzone` | One per game; a later pack replaces it. Effects that are unique to hand-aiming use `"if": { "aimed": true }` |
@@ -89,7 +90,7 @@ Plug-ins live in C# and are registered by ID through an `IPluginModule`. Content
 - An add-on's plug-ins: `ContentLoader.Load(root, PluginRegistry.CreateDefault().Add(new MyModule()))`.
 - Loading add-on assemblies from a pack folder is later work (ADR-0003 §5).
 
-**Engine-owned tags:** if the engine itself must implement a rule for a tag (like hybrid weapons at half strength), add the tag to `Content/EngineTags.cs`.
+**Engine-owned tags:** if the engine itself must implement a rule for a tag (like hybrid weapons at half strength), add the tag to `Content/EngineTags.cs` (engine-raised cues: `EngineCues`, same file).
 - That file is the only place code may name a tag or registry value.
 - `RegistryLintTests` fails the build on any other hardcoded registry value, and on enums such as `enum Element`.
 
