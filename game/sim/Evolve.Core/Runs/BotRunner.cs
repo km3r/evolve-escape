@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using Evolve.Core.Bots;
 using Evolve.Core.Content;
 using Evolve.Core.Encounters;
@@ -48,6 +49,20 @@ public sealed record BotRunOptions
     /// <summary>How well the bots play (<see cref="BotProfile"/>); the default perfect bot rarely goes down, so co-op
     /// revive sweeps (M5) use a human profile.</summary>
     public BotProfile Profile { get; init; } = BotProfile.Perfect;
+    /// <summary>Per-slot skill profiles (N1 Issue 14, <c>--profile a,b,c,d</c>); null = <see cref="Profile"/> in every slot.</summary>
+    public BotProfile[]? Profiles { get; init; }
+    /// <summary>Per-slot break policies by ID (<see cref="BotPolicies"/>, <c>--policy a,b,c,d</c>); null = the default policy.</summary>
+    public string[]? Policies { get; init; }
+    /// <summary>Runs in parallel (N1 Issue 14). Each seed is its own session, so results are the same for any value.</summary>
+    public int Jobs { get; init; } = 1;
+    /// <summary>The <c>run --set</c> overrides already applied to the content, for the report and the JSONL records.</summary>
+    public string[] Overrides { get; init; } = [];
+
+    /// <summary>The skill profile of slot <paramref name="p"/>.</summary>
+    public BotProfile ProfileOf(int p) => Profiles != null && p < Profiles.Length ? Profiles[p] : Profile;
+
+    /// <summary>The break policy ID of slot <paramref name="p"/>.</summary>
+    public string PolicyOf(int p) => Policies != null && p < Policies.Length ? Policies[p] : BotPolicies.DefaultId;
 }
 
 /// <summary>One seed's result. <see cref="Error"/> is set when the run crashed.</summary>
@@ -92,6 +107,10 @@ public sealed record BotRunResult(
     public bool Wiped { get; init; }
     /// <summary>Downs per slot, e.g. "2/0/1/3".</summary>
     public string DownsBySlot { get; init; } = "";
+    /// <summary>XP gained per player this run (average over the players; N1 Issue 14).</summary>
+    public float AvgXp { get; init; }
+    /// <summary>Wall-clock seconds this run took (not deterministic; reports only).</summary>
+    public double WallSeconds { get; init; }
 
     public bool Crashed => Error != null;
 }
@@ -105,14 +124,14 @@ public sealed record BotRunSummary(BotRunOptions Options, IReadOnlyList<BotRunRe
     {
         var sb = new StringBuilder();
         string F(double v) => v.ToString("0.000", CultureInfo.InvariantCulture);
-        sb.AppendLine(Fmt($"# Bot run: {Runs.Count} seeds × {Options.Players} players, {Options.Run ?? Options.Wave}{(Options.Profile.IsPerfect ? "" : $" ({Options.Profile.Id} bots)")}"));
+        sb.AppendLine(Fmt($"# Bot run: {Runs.Count} seeds × {Options.Players} players, {Options.Run ?? Options.Wave}{ProfileLabel(Options)}{(Options.Overrides.Length > 0 ? ", set " + string.Join(" ", Options.Overrides) : "")}"));
         sb.AppendLine();
         bool run = Options.Run != null;
-        sb.AppendLine("| Seed | Outcome | Game time s | Kills | Spawned | Threat 10/20/30 s/end (capped s) | Downs (first at s) | Downs by slot | Revives | Charges spent / bought / left | Wipe | Sim ms/tick avg / p99 / max | Queue peak | Dropped | Final hash | Error |" + (run ? " Waves | Level | $ left | Mutations | Loadout (P1) |" : ""));
-        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|" + (run ? "---|---|---|---|---|" : ""));
+        sb.AppendLine("| Seed | Outcome | Game time s | Kills | Spawned | Threat 10/20/30 s/end (capped s) | Downs (first at s) | Downs by slot | Revives | Charges spent / bought / left | Wipe | Sim ms/tick avg / p99 / max | Queue peak | Dropped | Final hash | Error |" + (run ? " Waves | Level | XP | $ left | Mutations | Loadout (P1) |" : ""));
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|" + (run ? "---|---|---|---|---|---|" : ""));
         foreach (BotRunResult r in Runs)
             sb.AppendLine(Fmt($"| {r.Seed} | {r.Outcome} | {r.GameSeconds:0.0} | {r.Kills} | {r.Spawned} | {string.Join("/", r.ThreatOverTime.Select(t => t.ToString("0", CultureInfo.InvariantCulture)))} ({r.CappedSeconds:0.0}) | {r.Deaths}{(r.Deaths > 0 ? $" ({r.FirstDeathSeconds:0.0})" : "")} | {r.DownsBySlot} | {r.Revives} | {r.ChargesSpent} / {r.ChargesBought} / {r.ChargesLeft} | {(r.Wiped ? "wipe" : "")} | {F(r.AvgMsPerTick)} / {F(r.P99MsPerTick)} / {F(r.MaxMsPerTick)} | {r.QueuePeak} | {r.Dropped} | {r.FinalHash} | {r.Error ?? ""} |")
-                          + (run ? Fmt($" {r.WavesCleared} | {r.AvgLevel:0.0} | {r.CurrencyLeft} | {r.Mutations} | {r.Loadout} |") : ""));
+                          + (run ? Fmt($" {r.WavesCleared} | {r.AvgLevel:0.0} | {r.AvgXp:0} | {r.CurrencyLeft} | {r.Mutations} | {r.Loadout} |") : ""));
         sb.AppendLine();
         var ok = Runs.Where(r => !r.Crashed).ToList();
         string cleared = Options.Run != null
@@ -138,6 +157,73 @@ public sealed record BotRunSummary(BotRunOptions Options, IReadOnlyList<BotRunRe
     }
 
     private static string Fmt(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
+
+    private static string ProfileLabel(BotRunOptions o)
+    {
+        string profiles = string.Join(",", Enumerable.Range(0, o.Players).Select(p => o.ProfileOf(p).Id).Distinct());
+        string policies = string.Join(",", Enumerable.Range(0, o.Players).Select(o.PolicyOf).Distinct());
+        var parts = new List<string>();
+        if (profiles != "perfect") parts.Add($"{profiles} bots");
+        if (policies != BotPolicies.DefaultId) parts.Add($"{policies} policy");
+        return parts.Count == 0 ? "" : $" ({string.Join(", ", parts)})";
+    }
+
+    /// <summary>
+    /// One JSON object per run (N1 Issue 14), field names stable (documented in <c>game/README.md</c>). Per-slot fields
+    /// are arrays of length <c>players</c>.
+    /// </summary>
+    public IEnumerable<string> ToJsonLines()
+    {
+        foreach (BotRunResult r in Runs)
+        {
+            var o = new System.Text.Json.Nodes.JsonObject
+            {
+                ["schema"] = 1,
+                ["seed"] = r.Seed,
+                ["target"] = Options.Run ?? Options.Wave,
+                ["kind"] = Options.Run != null ? "run" : "wave",
+                ["players"] = Options.Players,
+                ["difficulty"] = Options.Difficulty,
+                ["character"] = Options.Character,
+                ["profiles"] = Arr(Enumerable.Range(0, Options.Players).Select(p => Options.ProfileOf(p).Id)),
+                ["policies"] = Arr(Enumerable.Range(0, Options.Players).Select(Options.PolicyOf)),
+                ["god"] = Options.God,
+                ["overrides"] = Arr(Options.Overrides),
+                ["outcome"] = r.Outcome,
+                ["game_s"] = Math.Round(r.GameSeconds, 2),
+                ["waves_cleared"] = r.WavesCleared,
+                ["branches"] = new System.Text.Json.Nodes.JsonArray([.. r.Branches.Select(b => (System.Text.Json.Nodes.JsonNode?)b)]),
+                ["kills"] = r.Kills,
+                ["spawned"] = r.Spawned,
+                ["downs"] = r.Deaths,
+                ["first_down_s"] = r.Deaths > 0 ? Math.Round(r.FirstDeathSeconds, 2) : null,
+                ["downs_by_slot"] = new System.Text.Json.Nodes.JsonArray([.. r.DownsBySlot.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(x => (System.Text.Json.Nodes.JsonNode?)int.Parse(x, CultureInfo.InvariantCulture))]),
+                ["revives"] = r.Revives,
+                ["charges_spent"] = r.ChargesSpent,
+                ["charges_bought"] = r.ChargesBought,
+                ["charges_left"] = r.ChargesLeft,
+                ["wiped"] = r.Wiped,
+                ["avg_level"] = Math.Round(r.AvgLevel, 3),
+                ["avg_xp"] = Math.Round(r.AvgXp, 1),
+                ["currency_left"] = r.CurrencyLeft,
+                ["mutations"] = r.Mutations,
+                ["loadout_p1"] = r.Loadout,
+                ["choices"] = new System.Text.Json.Nodes.JsonObject(r.Choices.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => KeyValuePair.Create(kv.Key, (System.Text.Json.Nodes.JsonNode?)kv.Value))),
+                ["final_hash"] = r.FinalHash,
+                ["sim_ms_avg"] = Math.Round(r.AvgMsPerTick, 4),
+                ["sim_ms_p99"] = Math.Round(r.P99MsPerTick, 4),
+                ["sim_ms_max"] = Math.Round(r.MaxMsPerTick, 4),
+                ["queue_peak"] = r.QueuePeak,
+                ["dropped"] = r.Dropped,
+                ["wall_s"] = Math.Round(r.WallSeconds, 3),
+                ["error"] = r.Error,
+                ["crash_bundle"] = r.CrashBundle,
+            };
+            yield return o.ToJsonString();
+        }
+    }
+
+    private static System.Text.Json.Nodes.JsonArray Arr(IEnumerable<string> xs) => new([.. xs.Select(x => (System.Text.Json.Nodes.JsonNode?)x)]);
 }
 
 /// <summary>
@@ -163,12 +249,17 @@ public static class BotRunner
     public static BotRunSummary Run(ContentSet content, BotRunOptions o)
     {
         if (o.Players is < 1 or > SimConstants.MaxPlayers) throw new ArgumentOutOfRangeException(nameof(o), "players must be 1-4");
+        if (o.Jobs < 1) throw new ArgumentOutOfRangeException(nameof(o), "jobs must be at least 1");
+        IBotPolicy[] policies = [.. Enumerable.Range(0, SimConstants.MaxPlayers).Select(p => BotPolicies.Get(o.PolicyOf(p)))];
+        // N1 Issue 14: seeds run in parallel; each is its own session (no shared mutable state), results kept in seed order.
+        var results = new BotRunResult[o.Seeds];
+        Parallel.For(0, o.Seeds, new ParallelOptions { MaxDegreeOfParallelism = o.Jobs },
+            i => results[i] = RunOne(content, o, o.FirstSeed + (ulong)i, policies));
         var runs = new List<BotRunResult>();
         var problems = new List<string>();
-        for (int i = 0; i < o.Seeds; i++)
+        foreach (BotRunResult r in results)
         {
-            ulong seed = o.FirstSeed + (ulong)i;
-            BotRunResult r = RunOne(content, o, seed);
+            ulong seed = r.Seed;
             runs.Add(r);
             if (r.Crashed) problems.Add($"seed {seed} crashed: {r.Error}{(r.CrashBundle != null ? $" (bundle: {r.CrashBundle})" : "")}");
             else
@@ -181,8 +272,9 @@ public static class BotRunner
         return new BotRunSummary(o, runs, problems);
     }
 
-    private static BotRunResult RunOne(ContentSet content, BotRunOptions o, ulong seed)
+    private static BotRunResult RunOne(ContentSet content, BotRunOptions o, ulong seed, IReadOnlyList<IBotPolicy> policies)
     {
+        long wall0 = Stopwatch.GetTimestamp();
         var session = new RunSession(content, SetupFor(o, seed), new RunSessionOptions
         {
             CrashDirectory = o.CrashDirectory,
@@ -210,8 +302,9 @@ public static class BotRunner
                     forcedSlot = w.VoteSlot;
                     if (!session.Console($"branch force {fb}").Ok) choices[$"force-branch {fb}: none at slot {forcedSlot + 1}"] = 1;
                 }
-                BotBreak.Act(session, log: choices);
-                BotInput.Fill(w, commands, profile: o.Profile);
+                BotBreak.Act(session, log: choices, policies: policies);
+                if (o.Profiles == null) BotInput.Fill(w, commands, profile: o.Profile);
+                else for (int p = 0; p < SimConstants.MaxPlayers; p++) BotInput.Fill(w, commands, 1 << p, o.ProfileOf(p));
                 long t0 = Stopwatch.GetTimestamp();
                 session.Step(commands);
                 times.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
@@ -235,7 +328,7 @@ public static class BotRunner
         {
             return new BotRunResult(seed, "crash", w.Tick / (float)SimConstants.TickRate, kills, w.Wave?.Spawned ?? 0, deaths, firstDeath,
                 $"tick {crash.Tick}: {crash.InnerException?.GetType().Name}: {crash.InnerException?.Message}", crash.BundlePath,
-                0, 0, 0, w.EffectQueue.PeakPending, w.EffectQueue.DroppedByCap, "");
+                0, 0, 0, w.EffectQueue.PeakPending, w.EffectQueue.DroppedByCap, "") { WallSeconds = Stopwatch.GetElapsedTime(wall0).TotalSeconds };
         }
 
         times.Sort();
@@ -266,6 +359,8 @@ public static class BotRunner
             ChargesLeft = w.ReviveCharges,
             Wiped = outcome == "failed" && Enumerable.Range(0, o.Players).All(p => !w.IsActive(p) || w.IsOut(p)),
             DownsBySlot = string.Join("/", downsBy),
+            AvgXp = (float)Enumerable.Range(0, o.Players).Average(p => w.XpEarned(p)),
+            WallSeconds = Stopwatch.GetElapsedTime(wall0).TotalSeconds,
         };
     }
 

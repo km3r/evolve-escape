@@ -13,8 +13,10 @@ using Evolve.Core.Simulation;
 //   evolve-runner validate [--content <dir>]          list every content error and warning (exit 1 on errors)
 //   evolve-runner smoke  [--content <dir>]            load content, run the crawler-ring scene, verify its replay
 //   evolve-runner replay <file> [--content <dir>]     re-simulate a replay and check every checkpoint hash
-//   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>]
-//                                                    bots play the wave once per seed; per-run table + summary
+//   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice[,..per slot]] [--policy <id>[,..per slot]] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>]
+//                                                    bots play the wave once per seed; per-run table + summary (JSONL: one record per run)
+//   evolve-runner odds [--pool <name>] [--seed S] [--trials N] [--report 1117]
+//                                                    Q-140 offer odds (mutation sets, fusion) under the content's rules
 //   evolve-runner golden [--update]                  compare the fixed scenario's hash with game/tools/golden-hash.txt
 //   evolve-runner goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>]
 //                                                    per wave type and boss at 1P/4P, hash sequences on the frozen fixture pack
@@ -48,7 +50,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | golden [--update] | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
     return code;
 }
 
@@ -185,8 +187,53 @@ static int RunBots(string[] args)
 {
     if (!TryLoad(args, out ContentSet content, out string contentRoot)) return 2;
     var o = new BotRunOptions { CrashDirectory = CrashDir(contentRoot) };
+    // N1 Issue 14: run --set <key>=<value> (repeatable). <registry>.<path> is registries/<registry>.json, or any file as
+    // <file.json>:<json.path> (as economy --set). The content is reloaded from a patched temp copy; data files never change.
+    string[] sets = [.. args.Select((a, i) => (a, i)).Where(x => x.a == "--set" && x.i + 1 < args.Length).Select(x => args[x.i + 1])];
+    if (sets.Length > 0)
+    {
+        string? patched = null;
+        try
+        {
+            string root = contentRoot;
+            foreach (string set in sets)
+            {
+                string[] kv = set.Split('=', 2);
+                if (kv.Length != 2 || !double.TryParse(kv[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double value))
+                {
+                    Console.Error.WriteLine($"--set takes <key>=<number>, not '{set}'");
+                    return 2;
+                }
+                string spec = kv[0].Contains(':') ? kv[0] : kv[0].Split('.', 2) is [string reg, string path] ? $"registries/{reg}.json:{path}" : kv[0];
+                if (!spec.Contains(':')) { Console.Error.WriteLine($"--set key '{kv[0]}': use <registry>.<field> or <file.json>:<json.path>"); return 2; }
+                string next = EconomySim.PatchedCopy(root, spec, value);
+                if (patched != null) Directory.Delete(patched, true);
+                root = patched = next;
+            }
+            LoadResult loaded = ContentLoader.Load(root);
+            if (!loaded.Ok) { Console.Error.WriteLine($"content with {string.Join(" ", sets)} failed to load:\n{loaded.Report}"); return 2; }
+            content = loaded.Content!;
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+        finally
+        {
+            if (patched != null) Directory.Delete(patched, true);
+        }
+        o = o with { Overrides = sets };
+    }
     try
     {
+        if (Opt(args, "--jobs") is string jobs) o = o with { Jobs = int.Parse(jobs, System.Globalization.CultureInfo.InvariantCulture) };
+        if (Opt(args, "--policy") is string policy)
+        {
+            string[] ids = policy.Split(',');
+            foreach (string id in ids) Evolve.Core.Bots.BotPolicies.Get(id); // unknown IDs: ArgumentException, exit 2
+            o = o with { Policies = ids };
+        }
         if (Opt(args, "--seeds") is string seeds) o = o with { Seeds = int.Parse(seeds, System.Globalization.CultureInfo.InvariantCulture) };
         if (Opt(args, "--players") is string players) o = o with { Players = int.Parse(players, System.Globalization.CultureInfo.InvariantCulture) };
         if (Opt(args, "--first-seed") is string first) o = o with { FirstSeed = ulong.Parse(first, System.Globalization.CultureInfo.InvariantCulture) };
@@ -194,7 +241,13 @@ static int RunBots(string[] args)
         if (Opt(args, "--wave") is string wave) o = o with { Wave = wave };
         if (Opt(args, "--run") is string run) o = o with { Run = run };
         if (Array.IndexOf(args, "--god") >= 0) o = o with { God = true };
-        if (Opt(args, "--profile") is string profile) o = o with { Profile = Evolve.Core.Bots.BotProfile.ByName(profile) }; // M5: human bots go down
+        if (Opt(args, "--profile") is string profile) // M5: human bots go down; N1 Issue 14: one per slot, a,b,c,d
+        {
+            string[] names = profile.Split(',');
+            o = names.Length == 1
+                ? o with { Profile = Evolve.Core.Bots.BotProfile.ByName(profile) }
+                : o with { Profiles = [.. names.Select(Evolve.Core.Bots.BotProfile.ByName)] };
+        }
         if (Opt(args, "--force-branch") is string fb) o = o with { ForceBranch = int.Parse(fb, System.Globalization.CultureInfo.InvariantCulture) };
         if (Opt(args, "--difficulty") is string difficulty)
         {
@@ -224,7 +277,23 @@ static int RunBots(string[] args)
     {
         return Usage(2);
     }
-    if (o.Seeds < 1 || o.Players is < 1 or > SimConstants.MaxPlayers || o.ForceBranch is < 1) return Usage(2);
+    catch (ArgumentException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 2;
+    }
+    if (o.Seeds < 1 || o.Players is < 1 or > SimConstants.MaxPlayers || o.ForceBranch is < 1 || o.Jobs < 1) return Usage(2);
+    if (o.Profiles != null && o.Profiles.Length != o.Players)
+    {
+        Console.Error.WriteLine($"--profile lists {o.Profiles.Length} profiles for {o.Players} players (give one, or one per player)");
+        return 2;
+    }
+    if (o.Policies != null && o.Policies.Length != 1 && o.Policies.Length != o.Players)
+    {
+        Console.Error.WriteLine($"--policy lists {o.Policies.Length} policies for {o.Players} players (give one, or one per player)");
+        return 2;
+    }
+    if (o.Policies is [string onlyPolicy]) o = o with { Policies = [.. Enumerable.Repeat(onlyPolicy, SimConstants.MaxPlayers)] };
     if (!content.HasWave(o.Wave))
     {
         Console.Error.WriteLine($"unknown wave '{o.Wave}'");
@@ -236,7 +305,19 @@ static int RunBots(string[] args)
         return 2;
     }
 
+    var runWatch = System.Diagnostics.Stopwatch.StartNew();
     BotRunSummary summary = BotRunner.Run(content, o);
+    if (Opt(args, "--jsonl") is string jsonl) // N1 Issue 14: one JSON record per run ("-" = stdout only)
+    {
+        if (jsonl == "-")
+        {
+            foreach (string line in summary.ToJsonLines()) Console.WriteLine(line);
+            return summary.ExitCode;
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(jsonl))!);
+        File.WriteAllLines(jsonl, summary.ToJsonLines());
+        Console.Error.WriteLine($"jsonl written: {jsonl} ({summary.Runs.Count} runs, {runWatch.Elapsed.TotalSeconds:0.0} s, {o.Jobs} jobs)");
+    }
     if (Array.IndexOf(args, "--hashes") >= 0)
     {
         // One "seed hash" line per run, for diffing a sweep before and after a refactor (a pure move must not change any).
