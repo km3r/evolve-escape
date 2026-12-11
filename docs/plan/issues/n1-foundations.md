@@ -22,7 +22,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 5 | Cue event | AFK | 3 | S | Not started |
 | C during the wait | 6 | Arena features and arena layouts (R3) | AFK | 1, 3 | M–L | Not started |
 | C during the wait | 7 | Generic deployable store | AFK | 3 | M | Not started |
-| C during the wait | 10 | Small registries: defaults, roles, none-reward | AFK | 3 | S | Not started |
+| C during the wait | 10 | Small registries: defaults, roles, none-reward | AFK | 3 | S | Done 2026-12-11 (`presentation/defaults.json`, roles registry with slot roles, `IsNone`; data-only rename test) |
 | C during the wait | 11 | Presentation and interaction lints | AFK | 3 | S–M | Not started |
 | C during the wait | 12 | `interactions.md` by system, rows from tags | AFK | 11 | M | Not started |
 | C during the wait | 14 | Balance runner: `--jobs`, JSONL, bot policies, per-slot profiles, `odds` | AFK | 3 | M | Not started |
