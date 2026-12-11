@@ -25,7 +25,7 @@ public static class DemoScenes
         {
             // Precomputed with doubles once at setup; identical on every runtime for the same inputs.
             double a = 2.0 * Math.PI * i / count;
-            spawns[i] = new EnemySpawn(enemy, (float)(Math.Cos(a) * radius), (float)(Math.Sin(a) * radius));
+            spawns[i] = new EnemySpawn(enemy, (float)(SimMath.Cos(a) * radius), (float)(SimMath.Sin(a) * radius));
         }
         return spawns;
     }

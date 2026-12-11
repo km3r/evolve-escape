@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using Evolve.Core.Simulation;
 
 namespace Evolve.Core.Feedback;
 
@@ -20,7 +21,7 @@ public static class SfxSynth
         int n = Math.Clamp(LengthMs(def), 1, MaxMs) * SampleRate / 1000;
         var buf = new float[Math.Max(1, n)];
         Add(def, buf, 0);
-        for (int i = 0; i < buf.Length; i++) buf[i] = MathF.Tanh(buf[i] * 1.2f) * 0.9f; // soft clip: layers never wrap
+        for (int i = 0; i < buf.Length; i++) buf[i] = SimMath.Tanh(buf[i] * 1.2f) * 0.9f; // soft clip: layers never wrap
         return buf;
     }
 
@@ -39,7 +40,7 @@ public static class SfxSynth
         int stride = noteN + Math.Max(0, d.GapMs) * SampleRate / 1000;
         int attack = Math.Max(1, (int)(d.AttackMs * SampleRate / 1000f));
         float endHz = d.EndHz > 0f ? d.EndHz : d.Hz;
-        float lpA = d.Lowpass > 0f ? 1f - MathF.Exp(-2f * MathF.PI * d.Lowpass / SampleRate) : 1f;
+        float lpA = d.Lowpass > 0f ? 1f - SimMath.Exp(-2f * MathF.PI * d.Lowpass / SampleRate) : 1f;
         int crush = Math.Clamp(d.Crush, 1, 16);
         uint seed = 0x9E3779B9u ^ (uint)(d.Hz * 131f) ^ (uint)(d.Ms * 7919);
         for (int r = 0; r < Math.Max(1, d.Repeat); r++)
@@ -52,8 +53,8 @@ public static class SfxSynth
                 int at = s0 + i;
                 if (at < 0 || at >= buf.Length) break;
                 float t = i / (float)noteN;
-                float hz = d.Hz * MathF.Pow(endHz / MathF.Max(1f, d.Hz), t); // exponential sweep: drops sound natural
-                if (d.VibratoHz > 0f) hz *= MathF.Pow(2f, d.VibratoSemitones / 12f * MathF.Sin(2f * MathF.PI * d.VibratoHz * i / SampleRate));
+                float hz = d.Hz * SimMath.Pow(endHz / MathF.Max(1f, d.Hz), t); // exponential sweep: drops sound natural
+                if (d.VibratoHz > 0f) hz *= SimMath.Pow(2f, d.VibratoSemitones / 12f * SimMath.Sin(2f * MathF.PI * d.VibratoHz * i / SampleRate));
                 phase += hz / SampleRate;
                 phase -= Math.Floor(phase);
                 seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
@@ -64,13 +65,13 @@ public static class SfxSynth
                     "saw" => (float)(phase * 2 - 1),
                     "triangle" => (float)(phase < 0.5 ? phase * 4 - 1 : 3 - phase * 4),
                     "noise" => white,
-                    _ => MathF.Sin((float)(phase * 2 * Math.PI)),
+                    _ => SimMath.Sin((float)(phase * 2 * Math.PI)),
                 };
                 float v = osc * (1f - d.Noise) + white * d.Noise;
                 lp += lpA * (v - lp);
                 v = lp;
                 if (i % crush == 0) held = v;
-                float env = MathF.Min(1f, i / (float)attack) * MathF.Pow(1f - t, MathF.Max(0.05f, d.Decay));
+                float env = MathF.Min(1f, i / (float)attack) * SimMath.Pow(1f - t, MathF.Max(0.05f, d.Decay));
                 buf[at] += held * env * 0.5f * d.Gain;
             }
         }

@@ -45,7 +45,7 @@ public static class BotInput
             // Keep the longest-reaching weapon in range; the others fire when enemies come closer.
             float range = 4f;
             for (int w = 0; w < world.WeaponCount(p); w++) range = MathF.Max(range, world.Content.Weapon(world.WeaponId(p, w)).Stats.Range);
-            float d = MathF.Sqrt(best);
+            float d = SimMath.Sqrt(best);
             float tx = (ex - px) / MathF.Max(d, 1e-4f), ty = (ey - py) / MathF.Max(d, 1e-4f);
             float side = p % 2 == 0 ? 1f : -1f;
             // Aim at the nearest enemy when it's in reach and in the clear, so aimed weapons get hand-aimed shots.
@@ -95,7 +95,7 @@ public static class BotInput
             float mx = rx - b.VX * t, my = ry - b.VY * t;
             float reach = b.Radius + 0.7f;
             if (mx * mx + my * my > reach * reach) continue;
-            float v = MathF.Sqrt(vv), side = (mx * -b.VY + my * b.VX) >= 0f ? 1f : -1f; // away from the line, on the side we're on
+            float v = SimMath.Sqrt(vv), side = (mx * -b.VY + my * b.VX) >= 0f ? 1f : -1f; // away from the line, on the side we're on
             best = t;
             dir = (-b.VY / v * side, b.VX / v * side);
         }
@@ -119,7 +119,7 @@ public static class BotInput
             float n = (BotProfile.Draw(seed, p, SaltError, bucket * 3) + BotProfile.Draw(seed, p, SaltError, bucket * 3 + 1)
                        + BotProfile.Draw(seed, p, SaltError, bucket * 3 + 2) - 1.5f) * 2f;
             float deg = Math.Clamp(n * prof.AimErrorDeg, -prof.AimErrorClampDeg, prof.AimErrorClampDeg);
-            float rad = deg * MathF.PI / 180f, cs = MathF.Cos(rad), sn = MathF.Sin(rad);
+            float rad = deg * MathF.PI / 180f, cs = SimMath.Cos(rad), sn = SimMath.Sin(rad);
             (aimX, aimY) = (aimX * cs - aimY * sn, aimX * sn + aimY * cs);
         }
         float moveX = c.MoveX, moveY = c.MoveY;
@@ -135,7 +135,7 @@ public static class BotInput
             foreach (HealPickupState h in world.HealPickups)
             {
                 float dx = h.X - px, dy = h.Y - py, d2 = dx * dx + dy * dy;
-                if (d2 < best) { best = d2; float d = MathF.Max(1e-3f, MathF.Sqrt(d2)); (moveX, moveY) = (dx / d, dy / d); }
+                if (d2 < best) { best = d2; float d = MathF.Max(1e-3f, SimMath.Sqrt(d2)); (moveX, moveY) = (dx / d, dy / d); }
             }
         }
         commands[p] = new PlayerCommand(moveX, moveY, aimX, aimY, c.Buttons);
@@ -154,7 +154,7 @@ public static class BotInput
         float bestScore = float.MaxValue, bx = moveX, by = moveY, step = 1.5f;
         for (int i = 0; i < 16; i++)
         {
-            float a = i * MathF.PI / 8f, dx = MathF.Cos(a), dy = MathF.Sin(a);
+            float a = i * MathF.PI / 8f, dx = SimMath.Cos(a), dy = SimMath.Sin(a);
             float fx = px + dx * step, fy = py + dy * step;
             if (!world.Arena.InBounds(fx, fy, 0.8f) || world.Arena.Blocked(fx, fy, 0.5f) || world.Arena.Blocked(px + dx * step * 0.5f, py + dy * step * 0.5f, 0.5f)) continue;
             float score = Danger(world, p, fx, fy, r, prof) - prof.KiteKeep * 0.3f * (dx * moveX + dy * moveY);
@@ -179,7 +179,7 @@ public static class BotInput
             if (e.Dead || e.Shelled || world.Content.EnemyList[e.Def].ObjectiveTarget) continue;
             float dx = x - e.X, dy = y - e.Y, dist2 = dx * dx + dy * dy;
             if (dist2 >= r * r) continue;
-            float c = 1f - MathF.Sqrt(dist2) / r;
+            float c = 1f - SimMath.Sqrt(dist2) / r;
             d += c * c;
         }
         return d;
@@ -201,7 +201,7 @@ public static class BotInput
             }
             else
             {
-                float dx = px - t.X, dy = py - t.Y, dd = MathF.Sqrt(dx * dx + dy * dy);
+                float dx = px - t.X, dy = py - t.Y, dd = SimMath.Sqrt(dx * dx + dy * dy);
                 (ox, oy) = dd < 1e-3f ? (1f, 0f) : (dx / dd, dy / dd);
             }
             PlayerCommand c = commands[p];
@@ -253,7 +253,7 @@ public static class BotInput
         PlayerCommand c = commands[p];
         if (ax != 0f || ay != 0f)
         {
-            float d = MathF.Sqrt(best);
+            float d = SimMath.Sqrt(best);
             commands[p] = new PlayerCommand(c.MoveX, c.MoveY, ax / d, ay / d, c.Buttons);
             return;
         }
@@ -272,7 +272,7 @@ public static class BotInput
             foreach (EnemyState e in world.Enemies)
                 if (e.Id == bar.EnemyId && !e.Shelled && world.Content.EnemyList[e.Def].Stats.MoveSpeed <= 0f && world.Arena.ShotClear(px, py, e.X, e.Y))
                 {
-                    float bx = e.X - px, by = e.Y - py, bd = MathF.Max(1e-4f, MathF.Sqrt(bx * bx + by * by));
+                    float bx = e.X - px, by = e.Y - py, bd = MathF.Max(1e-4f, SimMath.Sqrt(bx * bx + by * by));
                     PlayerCommand bc = commands[p];
                     commands[p] = new PlayerCommand(bc.MoveX, bc.MoveY, bx / bd, by / bd, bc.Buttons);
                     return;
@@ -292,7 +292,7 @@ public static class BotInput
             if (d2 < best && world.Arena.ShotClear(px, py, e.X, e.Y)) { best = d2; ax = dx; ay = dy; }
         }
         if (ax == 0f && ay == 0f) return;
-        float d = MathF.Sqrt(best);
+        float d = SimMath.Sqrt(best);
         PlayerCommand c = commands[p];
         commands[p] = new PlayerCommand(c.MoveX, c.MoveY, ax / d, ay / d, c.Buttons);
     }
@@ -306,7 +306,7 @@ public static class BotInput
         foreach (Encounters.ObjectiveZone z in zones) if (z.Goal) open.Add(z);
         if (open.Count == 0) return;
         Encounters.ObjectiveZone zone = open[p % open.Count];
-        float dx = zone.X - px, dy = zone.Y - py, d = MathF.Sqrt(dx * dx + dy * dy);
+        float dx = zone.X - px, dy = zone.Y - py, d = SimMath.Sqrt(dx * dx + dy * dy);
         if (d <= zone.Radius * 0.6f) return; // inside: fight as usual
         PlayerCommand c = commands[p];
         commands[p] = new PlayerCommand(dx / d, dy / d, c.AimX, c.AimY, c.Buttons);
@@ -333,7 +333,7 @@ public static class BotInput
         }
         if (target < 0) return;
         (float tx, float ty) = world.Position(target);
-        float dx = tx - px, dy = ty - py, d = MathF.Sqrt(dx * dx + dy * dy);
+        float dx = tx - px, dy = ty - py, d = SimMath.Sqrt(dx * dx + dy * dy);
         if (d <= world.Content.Combat.Revive.Radius * 0.4f) commands[p] = new PlayerCommand(0f, 0f, commands[p].AimX, commands[p].AimY, commands[p].Buttons);
         else commands[p] = new PlayerCommand(dx / d, dy / d, commands[p].AimX, commands[p].AimY, commands[p].Buttons);
     }
@@ -356,7 +356,7 @@ public static class BotInput
 
     private static PlayerCommand Toward(float dx, float dy, float speed)
     {
-        float d = MathF.Sqrt(dx * dx + dy * dy);
+        float d = SimMath.Sqrt(dx * dx + dy * dy);
         return d < 0.5f ? default : new PlayerCommand(dx / d * speed, dy / d * speed, 0f, 0f, 0u);
     }
 }

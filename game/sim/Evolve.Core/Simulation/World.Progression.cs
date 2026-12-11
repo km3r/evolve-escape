@@ -163,7 +163,7 @@ public sealed partial class World
                 }
             }
             if (nearest < 0) continue;
-            float d = MathF.Sqrt(best);
+            float d = SimMath.Sqrt(best);
             float bonus = range != null ? PlayerStat(nearest, range).Value : 0f;
             if (d <= r.CollectRadius * (1f + bonus))
             {

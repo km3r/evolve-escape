@@ -18,7 +18,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | B playtest build | 3 | Frozen fixture pack, goldens and `check.ps1` | AFK | — (after 2) | M | Done 2026-11-24 (278f51e) |
 | B playtest build | 23 | Aimed vs idle fallback | AFK | 1 | M | Done 2026-12-04: merged into `n1` after the user approved the spec; in `playtest-m6` |
 | B playtest build | 29 | New-game load order | AFK | 1 | S | Done 2026-12-04: merged into `n1`, in `playtest-m6`. Left for after Issue 20: the backdrop's top line and grid motif |
-| C during the wait | 4 | `SimMath` wrapper | AFK | 3 | M | Not started |
+| C during the wait | 4 | `SimMath` wrapper | AFK | 3 | M | Done 2026-12-11 (134 calls; lint test; hashes unchanged). Found and fixed: the content fingerprint depended on line endings (02332a5) |
 | C during the wait | 5 | Cue event | AFK | 3 | S | Not started |
 | C during the wait | 6 | Arena features and arena layouts (R3) | AFK | 1, 3 | M–L | Not started |
 | C during the wait | 7 | Generic deployable store | AFK | 3 | M | Not started |
@@ -32,7 +32,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 16 | `assetgen lint` gate | AFK | 1 | M | Not started |
 | C during the wait | 17 | Art review tool | AFK | 16 | M | Not started |
 | C during the wait | 18 | Golden set additions; style references approved | HITL | 1, 16, 17 | S | Not started |
-| C during the wait | 19 | ADR-0006: UI on `UiCanvas` with tokens and a router | AFK | 1 | S | Not started |
+| C during the wait | 19 | ADR-0006: UI on `UiCanvas` with tokens and a router | AFK | 1 | S | ADR-0006 Proposed 2026-12-11; waits for the user (and a ui-ux-designer note) |
 | C during the wait | 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | M | Not started |
 | C during the wait | 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20 | L | Not started |
 | C during the wait | 22 | All-screens redesign mock-ups on the gallery | HITL | 21 | M | Not started |

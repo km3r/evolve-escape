@@ -69,7 +69,7 @@ public static class CrowdScene
             int owner = (int)(rng.NextFloat() * SimConstants.MaxPlayers) % SimConstants.MaxPlayers;
             float x = (rng.NextFloat() * 2f - 1f) * halfW, y = (rng.NextFloat() * 2f - 1f) * halfD;
             float a = rng.NextFloat() * MathF.Tau, speed = 6f + rng.NextFloat() * 10f;
-            world.SpawnProjectile(owner, Weapons[owner], x, y, MathF.Cos(a) * speed, MathF.Sin(a) * speed, 40 + (int)(rng.NextFloat() * 60f));
+            world.SpawnProjectile(owner, Weapons[owner], x, y, SimMath.Cos(a) * speed, SimMath.Sin(a) * speed, 40 + (int)(rng.NextFloat() * 60f));
         }
     }
 }
