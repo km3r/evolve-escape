@@ -689,11 +689,12 @@ public sealed class SelectScreen
             c.DrawTextureRect(live, dst, false, locked ? new Color(0.09f, 0.1f, 0.12f) : Colors.White); // locked: a dark silhouette
             return;
         }
-        Color accent = new(content.Role(ch.Role)?.Accent ?? "#9aa6b2");
+        RoleDef? roleDef = content.Role(ch.Role);
+        Color accent = new(roleDef?.Accent ?? "#9aa6b2");
         Color fill = locked ? new Color("#232830") : new Color("#d9dde2");
         if (locked) accent = new Color("#2c323b");
         float s = r.Size.Y / 120f, cx = r.GetCenter().X, by = r.End.Y;
-        float bw = (ch.Role == "role/tank" ? 50 : ch.Role == "role/damage" ? 30 : 38) * s; // drawn stand-in widths until model renders
+        float bw = (roleDef?.StandInWidth ?? 38f) * s; // drawn stand-in width until the model renders (registries/roles.json)
         if (ring is Color rc)
         {
             // The player's ground ring under the feet (flattened: seen from above at an angle).

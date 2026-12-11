@@ -25,8 +25,8 @@ public class BiomeContentTests
     {
         World w = Biome1().World;
         Assert.Equal(7, w.Run!.Value.WaveCount);
-        Assert.Equal("mini-boss", w.SlotAt(3).Role);
-        Assert.Equal("boss", w.SlotAt(6).Role);
+        Assert.Equal("slot-role/mini-boss", w.SlotAt(3).Role);
+        Assert.Equal("slot-role/boss", w.SlotAt(6).Role);
         Assert.Equal(3, w.SlotAt(2).Branches.Length);
         Assert.Equal(3, w.SlotAt(5).Branches.Length);
         Assert.Equal("wave-type/hold", TestContent.Base.Wave(w.WaveIdAt(4)).Type.Id);

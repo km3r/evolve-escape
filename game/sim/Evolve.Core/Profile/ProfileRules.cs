@@ -174,7 +174,7 @@ public static class ProfileRules
 
     public static int SlotsFailed(RunResult result) => result.Slots.Count(s => s.Result == SlotResult.Failed);
 
-    /// <summary>Boss and mini-boss slots that ended Cleared (killed, not withdrawn).</summary>
+    /// <summary>Slots whose role has the <c>boss</c> flag (boss and mini-boss) that ended Cleared (killed, not withdrawn).</summary>
     public static int BossesKilled(RunResult result) =>
-        result.Slots.Count(s => s.Result == SlotResult.Cleared && s.Role is "boss" or "mini-boss");
+        result.Slots.Count(s => s.Result == SlotResult.Cleared && s.Boss);
 }

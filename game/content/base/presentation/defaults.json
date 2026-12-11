@@ -1,0 +1,115 @@
+{
+  "notes": "N1 Issue 10: default and bench IDs the client, runner and tools use when nothing names one, so renaming base content is a data edit. Later packs replace top-level fields. validate checks every ID exists as its kind.",
+  "weapon": "weapon/security-smg",
+  "run": "run/biome-1",
+  "wave": "wave/cellblock-survive",
+  "arena": "arena/cellblock-a",
+  "demoEnemy": "enemy/crawler",
+  "botWeapons": [
+    "weapon/flare-pistol",
+    "weapon/security-smg"
+  ],
+  "economyRun": "run/test-3",
+  "crowd": {
+    "weapons": [
+      "weapon/flare-pistol",
+      "weapon/security-smg",
+      "weapon/flare-pistol",
+      "weapon/security-smg"
+    ],
+    "enemy": "enemy/crawler",
+    "artCharacter": "character/bulwark",
+    "artEnemy": "enemy/brute"
+  },
+  "aimSheet": {
+    "weapons": [
+      "weapon/railgun",
+      "weapon/incinerator"
+    ],
+    "enemy": "enemy/sentry",
+    "arena": "arena/cellblock-a"
+  },
+  "lineup": {
+    "statusEnemy": "enemy/crawler",
+    "stagedEnemy": "enemy/vent"
+  },
+  "bench": {
+    "run": "run/biome-1",
+    "characters": [
+      "character/bulwark",
+      "character/baseline",
+      "character/overclocked",
+      "character/cryo-failure"
+    ],
+    "builds": [
+      [
+        "weapon/tesla-coil",
+        "weapon/rot-grinder",
+        "weapon/coilgun",
+        "weapon/incinerator"
+      ],
+      [
+        "weapon/tesla-coil",
+        "weapon/bone-saw",
+        "weapon/railgun",
+        "weapon/acid-sprayer"
+      ],
+      [
+        "weapon/auto-shotgun",
+        "weapon/attack-drone",
+        "weapon/cryo-grenade",
+        "weapon/napalm-lance"
+      ],
+      [
+        "weapon/spore-pod",
+        "weapon/gunship-drone",
+        "weapon/coilgun-arc",
+        "weapon/shatter-baton"
+      ]
+    ],
+    "implants": [
+      [
+        "mutation/spotter-lens",
+        "mutation/discharge-coil",
+        "mutation/hydra-gland",
+        "mutation/frost-treads"
+      ],
+      [
+        "mutation/targeting-eye",
+        "mutation/reactive-plating",
+        "mutation/cryo-lattice-implant",
+        "mutation/spring-tendons"
+      ],
+      [
+        "mutation/synapse-relay",
+        "mutation/shard-spine",
+        "mutation/stim-injectors",
+        "mutation/frost-treads"
+      ],
+      [
+        "mutation/taunt-gland",
+        "mutation/discharge-coil",
+        "mutation/hydra-gland",
+        "mutation/spring-tendons"
+      ]
+    ],
+    "serums": [
+      "mutation/overclock-serum",
+      "mutation/galvanic-serum",
+      "mutation/ionized-serum",
+      "mutation/adrenal-serum",
+      "mutation/hypertrophy-serum",
+      "mutation/coolant-serum",
+      "mutation/focus-serum",
+      "mutation/reflex-serum"
+    ],
+    "items": [
+      "item/power-cell",
+      "item/riot-vest",
+      "item/surgical-steel",
+      "item/ricochet-rounds",
+      "item/targeting-chip"
+    ],
+    "boss": "enemy/warden-unit"
+  }
+}

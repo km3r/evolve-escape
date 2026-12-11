@@ -106,7 +106,7 @@ public class BossTests
             Assert.True(s.Act(new BreakCommand(0, "action/ready")).Ok);
             s.Step(Idle);
         }
-        Assert.Equal("mini-boss", s.World.Run!.Value.Role);
+        Assert.Equal("slot-role/mini-boss", s.World.Run!.Value.Role);
         Assert.True(s.Console("drop weapon 1").Ok); // it can't be beaten unarmed
         for (int t = 0; t < 160 * SimConstants.TickRate && !s.World.InBreak; t++) s.Step(Idle);
         Assert.True(s.World.InBreak, "the run goes on");

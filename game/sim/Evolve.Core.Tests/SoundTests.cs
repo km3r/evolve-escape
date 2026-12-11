@@ -91,7 +91,7 @@ public class SoundTests
         ulong Run(bool sound, out HashSet<string> heard)
         {
             heard = [];
-            var w = new World(TestContent.Base, CrowdScene.Setup());
+            var w = new World(TestContent.Base, CrowdScene.Setup(TestContent.Base));
             var watch = new SoundWatch(map, TestContent.Base);
             var plays = new List<SoundPlay>();
             for (int t = 0; t < 400; t++)

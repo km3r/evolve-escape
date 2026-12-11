@@ -146,7 +146,7 @@ public class AddonTests
             Items = [["item/sonic-amp"]],
             BudgetMsPerTick = 50,
         };
-        var w = new World(c, BotRunner.SetupFor(options, 3));
+        var w = new World(c, BotRunner.SetupFor(c, options, 3));
         int resonance = c.StatusIndex("status/resonance");
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         int firstStacks = 0, mitesKilled = 0, resonanceTicks = 0;

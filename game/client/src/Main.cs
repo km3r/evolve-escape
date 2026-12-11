@@ -109,8 +109,6 @@ public partial class Main : Node3D
     private bool _prevRestart;
     private BenchRecorder? _bench;
     private bool _benchArt;
-    private static readonly string[] BenchLoadoutA = ["weapon/tesla-coil", "weapon/rot-grinder", "weapon/coilgun", "weapon/incinerator"];
-    private static readonly string[] BenchLoadoutB = ["weapon/tesla-coil", "weapon/bone-saw", "weapon/railgun", "weapon/acid-sprayer"];
     private string _benchLabel = "bench", _benchOut = "";
     private Rid _viewportRid;
     private double _simMs;
@@ -735,12 +733,13 @@ public partial class Main : Node3D
         _results.Abandoned = false;
         _mode = mode;
         bool picked = _characters.Length > 0;
-        WorldSetup setup = DemoScenes.CrawlerRing() with
+        DefaultsDef defaults = _content.Defaults; // presentation/defaults.json (N1 Issue 10)
+        WorldSetup setup = DemoScenes.CrawlerRing(_content) with
         {
             Seed = _runSeed,
             PlayerCount = players,
             // With characters, each starts with its own weapons (--weapon still overrides P1's loadout).
-            PlayerWeapons = picked ? [] : Enumerable.Repeat("weapon/security-smg", players).ToArray(),
+            PlayerWeapons = picked ? [] : Enumerable.Repeat(defaults.Weapon, players).ToArray(),
             // --character sets P1 (repeat it for P2..P4); extra demo players reuse the last one (joined play has a pick per player).
             PlayerCharacters = picked ? Enumerable.Range(0, players).Select(i => _characters[Math.Min(i, _characters.Length - 1)]).ToArray() : [],
             PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
@@ -749,16 +748,16 @@ public partial class Main : Node3D
             // M4 Issue 6: the profile's unlock snapshot, fixed for the run and recorded in the replay.
             Available = _scenario?.Launch.AllUnlocked == true ? null : Evolve.Core.Profile.UnlockRules.Available(_content, _profile), // null = everything
         };
-        // Joined play: the Biome 1 run (M3) unless --run, --wave or --arena picks a scene. Demo stays the fixed crawler ring
+        // Joined play: the default run (Biome 1) unless --run, --wave or --arena picks a scene. Demo stays the fixed crawler ring
         // unless --wave or --arena is given.
-        if (mode == Mode.Playing && _runId == null && _waveId == null && _arenaId == null) setup = setup with { Arena = null, Enemies = [], Wave = null, Run = "run/biome-1" };
+        if (mode == Mode.Playing && _runId == null && _waveId == null && _arenaId == null) setup = setup with { Arena = null, Enemies = [], Wave = null, Run = defaults.Run };
         else if (_runId != null)
             setup = setup with { Arena = _arenaId, Enemies = [], Wave = null, Run = _runId }; // the run's arena unless --arena
         else if (mode == Mode.Playing || _waveId != null)
-            setup = setup with { Arena = _arenaId ?? "arena/cellblock-a", Enemies = [], Wave = _waveId ?? "wave/cellblock-survive" };
+            setup = setup with { Arena = _arenaId ?? defaults.Arena, Enemies = [], Wave = _waveId ?? defaults.Wave };
         else if (_arenaId != null)
             setup = setup with { Arena = _arenaId };
-        if (mode == Mode.Demo && _aimSheet != null) setup = AimSheet.Setup(setup, _aimSheet);
+        if (mode == Mode.Demo && _aimSheet != null) setup = AimSheet.Setup(_content, setup, _aimSheet);
         if (mode == Mode.Demo && (_motionDemo || _enemyDemo) && _waveId == null) setup = setup with { Enemies = [] }; // motion review: no crowd in the way
         if (mode == Mode.Demo && _motionDemo) _view.ReviewOut = p => _session != null && MotionDemo.IsOut(_session.World.Tick, p);
         _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
@@ -1159,9 +1158,10 @@ public partial class Main : Node3D
     private void StartCrowd()
     {
         _mode = Mode.Crowd;
-        WorldSetup setup = _benchArt ? CrowdScene.ArtSetup() : CrowdScene.Setup();
-        // §16: each player with 4 VFX-heavy weapons (2 auras, 1 beam, 1 spray).
-        if (_view.BenchVfx != null) setup = setup with { PlayerLoadouts = [BenchLoadoutA, BenchLoadoutB, BenchLoadoutA, BenchLoadoutB] };
+        WorldSetup setup = _benchArt ? CrowdScene.ArtSetup(_content) : CrowdScene.Setup(_content);
+        // §16: each player with 4 VFX-heavy weapons (2 auras, 1 beam, 1 spray): bench builds 1 and 2 (defaults.json), alternating.
+        string[][] builds = _content.Defaults.Bench.Builds;
+        if (_view.BenchVfx != null && builds.Length > 0) setup = setup with { PlayerLoadouts = [.. Enumerable.Range(0, 4).Select(p => builds[p % Math.Min(2, builds.Length)])] };
         _crowdWorld = new World(_content, setup);
         _view.AddGroundEffect(-3.2f, -3.2f, 2.4f, hostile: false, new Color("#9BE03A"));
         _view.AddGroundEffect(3.2f, -3.2f, 2.4f, hostile: true, Colors.White);
@@ -1325,7 +1325,7 @@ public partial class Main : Node3D
     {
         ContentSet content = _content;
         GD.Print($"SELFTEST runtime: {RuntimeInformation.FrameworkDescription} | content {content.Fingerprint}");
-        WorldSetup setup = DemoScenes.CrawlerRing();
+        WorldSetup setup = DemoScenes.CrawlerRing(content);
         var session = new RunSession(content, setup);
         session.Console("god on"); // checks content and replays, not survival
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
@@ -1392,7 +1392,7 @@ public partial class Main : Node3D
             int checks = 0;
             for (int n = 1; n <= 4; n++)
             {
-                var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/test-3" });
+                var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/test-3" });
                 foreach (string line in new[] { "give currency 300", "give weapon railgun 1 2", "give weapon tesla-coil 1 2", "give weapon security-smg 1", "give mutation hydra-gland 1", "level", "level", "wave win" })
                     s.Console(line);
                 var screen = new Ui.BreakScreen(this);
@@ -1402,7 +1402,7 @@ public partial class Main : Node3D
             int boards = 0, results = 0;
             for (int n = 1; n <= 4; n++)
             {
-                var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/biome-1" });
+                var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = content.Defaults.Run });
                 s.Console("god all on");
                 s.Console("wave win");
                 for (int p = 0; p < n; p++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/ready"));
@@ -1526,7 +1526,7 @@ public partial class Main : Node3D
     /// <summary>The instanced renderer shows exactly what the sim holds (M0 Issue 10).</summary>
     private bool SelfTestRender(ContentSet content)
     {
-        var world = new World(content, CrowdScene.Setup());
+        var world = new World(content, CrowdScene.Setup(content));
         var view = new WorldView(this, content);
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         bool ok = true;

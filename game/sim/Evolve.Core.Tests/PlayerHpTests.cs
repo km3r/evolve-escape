@@ -94,7 +94,7 @@ public class PlayerHpTests
     [Fact]
     public void ZeroHp_SetsOut_AndFailsTheWave()
     {
-        var w = new World(TestContent.Base, BotRunner.SetupFor(new BotRunOptions { Players = 1 }, 4));
+        var w = new World(TestContent.Base, BotRunner.SetupFor(TestContent.Base, new BotRunOptions { Players = 1 }, 4));
         float dealt = w.DamagePlayer(0, 1000f);
         Assert.Equal(100f, dealt);
         Assert.True(w.IsOut(0));

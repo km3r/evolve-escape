@@ -71,7 +71,7 @@ public static class GoldenSuite
     public static string[] Hashes(ContentSet content, GoldenCase c)
     {
         var options = new BotRunOptions { Players = c.Players, Wave = c.Wave };
-        var session = new RunSession(content, BotRunner.SetupFor(options, c.Seed));
+        var session = new RunSession(content, BotRunner.SetupFor(content, options, c.Seed));
         if (c.God) session.Console("god all on");
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         var hashes = new List<string>();

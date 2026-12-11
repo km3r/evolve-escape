@@ -33,7 +33,7 @@
     },
     {
       "wave": "wave/warden-unit",
-      "role": "mini-boss",
+      "role": "slot-role/mini-boss",
       "reward": "branch-reward/bonus-item"
     },
     {
@@ -62,7 +62,7 @@
     },
     {
       "wave": "wave/lockdown-ai",
-      "role": "boss",
+      "role": "slot-role/boss",
       "reward": "branch-reward/bonus-item"
     }
   ]

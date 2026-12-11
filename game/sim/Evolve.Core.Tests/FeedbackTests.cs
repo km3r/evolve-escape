@@ -24,7 +24,7 @@ public class FeedbackTests
     public void HitStop_LimitHolds_InTheCrowdScene()
     {
         var limiter = new HitStopLimiter(Def.HitStop);
-        var w = new World(TestContent.Base, CrowdScene.Setup());
+        var w = new World(TestContent.Base, CrowdScene.Setup(TestContent.Base));
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         int granted = 0;
         for (int t = 0; t < 600; t++)
@@ -84,7 +84,7 @@ public class FeedbackTests
     {
         ulong Run(bool feedback)
         {
-            var w = new World(TestContent.Base, CrowdScene.Setup());
+            var w = new World(TestContent.Base, CrowdScene.Setup(TestContent.Base));
             var limiter = new HitStopLimiter(Def.HitStop);
             var mix = new CueMixer(Def.Voices);
             var commands = new PlayerCommand[SimConstants.MaxPlayers];

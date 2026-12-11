@@ -1,4 +1,5 @@
 using System;
+using Evolve.Core.Content;
 using Evolve.Core.Simulation;
 
 namespace Evolve.Core.Scenes;
@@ -9,12 +10,12 @@ namespace Evolve.Core.Scenes;
 /// </summary>
 public static class DemoScenes
 {
-    /// <summary>One player with the Security SMG, surrounded by a ring of crawlers.</summary>
-    public static WorldSetup CrawlerRing(int count = 12, float radius = 6f, ulong seed = 1) => new()
+    /// <summary>One player with the default weapon, surrounded by a ring of the demo enemy (<c>presentation/defaults.json</c>).</summary>
+    public static WorldSetup CrawlerRing(ContentSet content, int count = 12, float radius = 6f, ulong seed = 1) => new()
     {
         PlayerCount = 1,
-        PlayerWeapons = ["weapon/security-smg"],
-        Enemies = Ring("enemy/crawler", count, radius),
+        PlayerWeapons = [content.Defaults.Weapon],
+        Enemies = Ring(content.Defaults.DemoEnemy, count, radius),
         Seed = seed,
     };
 
