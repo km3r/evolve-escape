@@ -1,7 +1,7 @@
 {
   "id": "wave/cellblock-survive-c1",
   "display": "Survive: Cellblock A (W3)",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 1 C (Normal, the default): the safe pick; budget 150 x playerMult, Brute added. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): threat 150 -> 125.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 1 C (Normal, the default): the safe pick; budget 150 x playerMult, Brute added. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): threat 150 -> 125. 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1.",
   "type": "wave-type/survive",
   "params": {
     "seconds": 45
@@ -69,9 +69,9 @@
       ],
       "playerMultiplier": [
         1.0,
-        1.6,
-        2.1,
-        2.6
+        1.4,
+        1.75,
+        2.1
       ],
       "maxAlive": [
         120,

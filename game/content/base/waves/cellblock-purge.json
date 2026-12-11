@@ -1,15 +1,10 @@
 {
   "id": "wave/cellblock-purge",
   "display": "Purge: Cellblock A",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W2: quota round(60 x 1.12) x playerMult; rate 1.25 x Survive; starvation guard; ends crisp (the objective caps alive at remaining + 5). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 4.2 -> 3.5 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): quota Q0 60 -> 50: 67/107/141/174 -> 56/90/118/146.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W2: quota round(60 x 1.12) x playerMult; rate 1.25 x Survive; starvation guard; ends crisp (the objective caps alive at remaining + 5). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 4.2 -> 3.5 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): quota Q0 60 -> 50: 67/107/141/174 -> 56/90/118/146. 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1. Quota 56/90/118/146 -> 56/78/98/118 (= 56 x playerMultiplier) so the wave length holds.",
   "type": "wave-type/purge",
   "params": {
-    "quota": [
-      56,
-      90,
-      118,
-      146
-    ]
+    "quota": [56, 78, 98, 118]
   },
   "spawns": {
     "pool": [
@@ -60,9 +55,9 @@
       "rampFrom": 0.3,
       "playerMultiplier": [
         1.0,
-        1.6,
-        2.1,
-        2.6
+        1.4,
+        1.75,
+        2.1
       ],
       "maxAlive": [
         120,

@@ -7,7 +7,7 @@ Prices, rerolls, fees, sell value, the XP curve and the stat-pick pool for M2. E
 ## 1. Income model (assumptions to tune against)
 | Item | Proposal | Range | Why |
 |---|---|---|---|
-| Currency per kill | `threatCost × 0.5` (1P), × co-op factor (`difficulty.md`: 1.0 / 1.25 / 1.43 / 1.54) | 0.4–0.6 per threat | income follows the spawn budget |
+| Currency per kill | `threatCost × 0.5` (1P), × co-op factor (`difficulty.md`: 1.0 / 1.43 / 1.72 / 1.91) | 0.4–0.6 per threat | income follows the spawn budget |
 | Income per player | W1 ≈ 30 · W6 ≈ 53 · W12 ≈ 95 · W18 ≈ 170 | ±20% | W1 buys ~1 weapon + a reroll; late waves fund T3/T4 or a fusion |
 | Run total | ≈ 1,600 per player (incl. ~10% from branches and bosses) | 1,300–2,000 | the scale every price below is set against |
 

@@ -83,17 +83,17 @@ Checks: capped time ≤ 20% of a Survive wave at 4P W5 (sim); elite TTK ≤ 6 s 
 ## Co-op scaling (starting values, to tune)
 | Knob | 1P | 2P | 3P | 4P | Rule |
 |---|---|---|---|---|---|
-| Spawn budget × (`playerMult`) | 1.0 | 1.6 | 2.1 | 2.6 | more enemies first |
+| Spawn budget × (`playerMult`) | 1.0 | **1.4** | **1.75** | **2.1** | more enemies first. 2026-12-04 (user, before the M5 couch playtest: "overwhelming even on the first stage"): was 1.6 / 2.1 / 2.6 |
 | Enemy HP × | 1.0 | 1.1 | 1.2 | 1.3 | spongier second |
 | Elite chance × | 1.0 | 1.15 | 1.3 | 1.45 | |
 | Boss and mini-boss HP × (`hpByPlayers`) | 1.0 | 1.8 | 2.6 | 3.3 | in data since 2026-11-13 (C1, G1; was 1.7 / 2.3 / 2.9) |
-| Hunt target HP (total) × (`hpMultiplier`) | 1.0 | 1.6 | 2.1 | 2.6 | in data (sim default = `playerMult`; no Hunt wave overrides it); split over +1 target at 3P+; escorts from the budget. **Still open:** 1.8 / 2.5 / 3.2 (C1, G2; not applied, `2026-11-13-playtest-build.md`) |
-| Purge quota × | 1.0 | 1.6 | 2.1 | 2.6 | = `playerMult`, so wave length holds |
-| Lockdown vent HP (total) × (`hpMultiplier`) | 1.0 | 1.6 | 2.1 | 2.6 | in data (sim default = `playerMult`; no Lockdown wave overrides it); split over +1 vent at 3P+ (`m3-wave-types.md`). **Still open:** 1.8 / 2.5 / 3.2 (C1, G2; not applied) |
+| Hunt target HP (total) × (`hpMultiplier`) | 1.0 | 1.6 | 2.1 | 2.6 | in data (sim default 1.6 / 2.1 / 2.6, the old `playerMult`; not lowered with it on 2026-12-04; no Hunt wave overrides it); split over +1 target at 3P+; escorts from the budget. **Still open:** 1.8 / 2.5 / 3.2 (C1, G2; not applied, `2026-11-13-playtest-build.md`) |
+| Purge quota × | 1.0 | 1.4 | 1.75 | 2.1 | = `playerMult`, so wave length holds (W2 56 / 78 / 98 / 118) |
+| Lockdown vent HP (total) × (`hpMultiplier`) | 1.0 | 1.6 | 2.1 | 2.6 | in data (sim default 1.6 / 2.1 / 2.6, the old `playerMult`; not lowered with it on 2026-12-04; no Lockdown wave overrides it); split over +1 vent at 3P+ (`m3-wave-types.md`). **Still open:** 1.8 / 2.5 / 3.2 (C1, G2; not applied) |
 | Hold charge rate | 1.0 | see rule | see rule | see rule | per zone `base × (0.5 + 0.5 × min(k, A)/A)` (k up players inside, A active); total charge the same for every `n`; with 2 zones each needs 0.5 (1P) / 0.75 (2P+) of it (spec) |
 | Escape seal speed × | 1.0 | 1.0 | 1.0 | 1.0 | pursuers from the budget |
-| **XP per kill ×** | 1.0 | 0.63 | 0.48 | 0.38 | `1 / playerMult`; every player still gets the full (scaled) XP of each kill → ~20 levels at any `n` (Q-052) |
-| **Currency per kill ×** | 1.0 | 1.25 | 1.43 | 1.54 | `n / playerMult` → flat per-player income (Q-052) |
+| **XP per kill ×** | 1.0 | 0.72 | 0.58 | 0.47 | `1 / playerMult` (was 0.63 / 0.48 / 0.38 before 2026-12-04); every player still gets the full (scaled) XP of each kill → ~20 levels at any `n` (Q-052) |
+| **Currency per kill ×** | 1.0 | 1.43 | 1.72 | 1.91 | `n / playerMult` → flat per-player income (Q-052; was 1.25 / 1.43 / 1.54 before 2026-12-04). Boss `rewardByPlayers` = `playerMult` (Q-152 a) |
 | Fixed currency rewards (Extra money branch, quick-clear bonus) | 1.0 | 1.0 | 1.0 | 1.0 | paid to each player in full |
 | Shared pickups (heals, rerolls) per wave × | 1.0 | 1.3 | 1.6 | 1.9 | heals hit everyone nearby, so less than linear |
 | Revive charges (run-wide start pool) | 1 | 2 | 3 | 4 | decided (Q-038, Q-061) |
@@ -262,7 +262,7 @@ Every knob field is optional; a missing field is neutral (1.0 or 0), so an add-o
 
 | Resolved value | Easy 1 / 2 / 3 / 4P | Normal | Hard |
 |---|---|---|---|
-| Budget × (`playerMult × budgetMultiplier`) | 0.70 / 1.12 / 1.47 / 1.82 | 1.0 / 1.6 / 2.1 / 2.6 | 1.30 / 2.08 / 2.73 / 3.38 |
+| Budget × (`playerMult × budgetMultiplier`) | 0.70 / 0.98 / 1.23 / 1.47 | 1.0 / 1.4 / 1.75 / 2.1 | 1.20 / 1.68 / 2.10 / 2.52 |
 | Boss HP × (`hpByPlayers × bossHpMultiplier`) | 0.80 / 1.44 / 2.08 / 2.64 | 1.0 / 1.8 / 2.6 / 3.3 | 1.30 / 2.34 / 3.38 / 4.29 |
 | Revive pool (`reviveCharges[n] + bonus`) | 2 / 3 / 4 / 5 | 1 / 2 / 3 / 4 | 1 / 2 / 3 / 4 |
 | Elite chance, Biome 1 base 4% | 3.0 / 3.5 / 3.9 / 4.4% | 4.0 / 4.6 / 5.2 / 5.8% | 6.0 / 6.9 / 7.8 / 8.7% |

@@ -1,7 +1,7 @@
 {
   "id": "wave/cellblock-hold",
   "display": "Hold: Cellblock A",
-  "notes": "Test fixture (M3 Issues 6-8): the mechanic tests' placeholder in cellblock-a. Biome 1 plays the checkpoint / freight-dock waves (Issue 17).",
+  "notes": "Test fixture (M3 Issues 6-8): the mechanic tests' placeholder in cellblock-a. Biome 1 plays the checkpoint / freight-dock waves (Issue 17). 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1.",
   "type": "wave-type/hold",
   "params": {
     "zones": [
@@ -71,9 +71,9 @@
       ],
       "playerMultiplier": [
         1.0,
-        1.6,
-        2.1,
-        2.6
+        1.4,
+        1.75,
+        2.1
       ],
       "maxAlive": [
         120,
