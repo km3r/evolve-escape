@@ -51,8 +51,25 @@ uv run assetgen gen weapon/rail-pistol --dry-run        # no GPU: placeholder im
 uv run assetgen gen enemy-heavy/brute --recipe concept-2d --variants 4   # concepts only; then mesh the one you pick:
 uv run assetgen gen enemy-heavy/brute --recipe model-3d-from-image --source-image art-src/enemy-heavy/brute/gen/<run>/02_image.cutout/<file>.png --variants 1
 uv run assetgen ledger enemy-swarm/crawler              # a licenses.md row from the latest run
+uv run assetgen lint                                    # the asset gate (below); non-zero exit on any unwaived failure
 uv run pytest                                           # unit tests + governor end-to-end test
 ```
+
+## Lint: the asset gate (`docs/art/style-guide.md` section 18, N1 Issue 16)
+
+```powershell
+uv run assetgen lint                       # every shipped file under game/client/art + the master palette
+uv run assetgen lint weapon                # one class; or a .glb / .png / folder; 'palette'; 'reviews' (review JPEG sizes)
+uv run assetgen lint enemy-mid --only silhouette,size --json out.json
+```
+
+CPU only (a glTF reader, numpy and Pillow; no Blender, no GPU, nothing leased from gpushare), ~5 s for the whole set. Prints one row per asset (`.` pass, `w` warn, `F` fail, `v` waived) and a line per warning or failure; exits 1 if any failure has no waiver. Thresholds come from their data homes: `data/classes.json` (budgets, materials, size range, rig names), `data/palettes/master.json` (swatches, `use`, `lint_value_bands`), the content pack's `presentation/palette.json` and `registries/elements.json`, presentation entries (scale, yaw, accents, rig maps, kit obstacles) and `data/lint.json` (everything else). A failure ships only with a row in `data/lint-waivers.json` (asset or pattern, lint, reason, approvedBy, date). Each lint is a plug-in (`@lint(...)` in `src/assetgen/lint/checks.py`); `tests/test_lint.py` has a failing procedural fixture for each.
+
+| Measured exactly | Approximated |
+|---|---|
+| triangles, materials and textures, size P, pivot, footprint vs sim radius, palette dE2000 (flat colours; texels of textured bodies), reserved hues, rig names and presentation rig maps, biome-accent dE, dHash, file size, name, ledger row | **value band**: median L* of an *unlit albedo* render from the game camera (not the toon lineup render); **silhouette IoU / smallest shape**: CPU raster of the rest pose; **UV overlap / density**: islands from shared vertices, same-winding overlap on a 512 grid; **icon stroke**: 2 px morphological opening/closing at 22 px; **provenance run**: only warns, since `gen/` is gitignored |
+
+Not here: #14 build-icon colours stay in `evolve-runner validate` (`PaletteLint`); vector icons (code-drawn) have no files to lint until the Issue 20 glyph atlas.
 
 A brief is `art-src/<class>/<name>/brief.json`:
 
