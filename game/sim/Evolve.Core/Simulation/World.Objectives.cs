@@ -248,7 +248,7 @@ public sealed partial class World
             {
                 if (!_active[p] || _out[p]) continue;
                 float dx = sx - _x[p], dy = sy - _y[p];
-                near = MathF.Min(near, MathF.Sqrt(dx * dx + dy * dy));
+                near = MathF.Min(near, SimMath.Sqrt(dx * dx + dy * dy));
             }
             float fromTeam = (sx - cx) * (sx - cx) + (sy - cy) * (sy - cy);
             if (near >= minDistance && fromTeam > bestD) { bestD = fromTeam; best = i; }
@@ -291,7 +291,7 @@ public sealed partial class World
             {
                 if (!_active[p]) continue;
                 float dx = x - _x[p], dy = y - _y[p];
-                near = MathF.Min(near, MathF.Sqrt(dx * dx + dy * dy));
+                near = MathF.Min(near, SimMath.Sqrt(dx * dx + dy * dy));
             }
             if (near >= minDistance) return (x, y);
             if (near > bestD) { bestD = near; best = (x, y); }
@@ -460,7 +460,7 @@ public sealed partial class World
             for (int k = 0; k < count; k++)
             {
                 float a = k * MathF.Tau / count;
-                w.SpawnEnemy(enemyId, near.X + MathF.Cos(a) * radius, near.Y + MathF.Sin(a) * radius, -1, w._scaling.EnemyHp(1f));
+                w.SpawnEnemy(enemyId, near.X + SimMath.Cos(a) * radius, near.Y + SimMath.Sin(a) * radius, -1, w._scaling.EnemyHp(1f));
             }
         }
     }
