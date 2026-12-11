@@ -29,7 +29,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 8 | Warden spike on boss patterns | AFK | 1, 3, 5, 6 | M | Not started |
 | C during the wait | 9 | Lockdown AI port, part rig, per-boss code removed | AFK | 8 | L | Not started |
 | C during the wait | 13 | Scaffolding and preview: `new`, `--gallery`, `--boss --phase` | AFK | 9, 11 | M | Not started |
-| C during the wait | 16 | `assetgen lint` gate | AFK | 1 | M | Not started |
+| C during the wait | 16 | `assetgen lint` gate | AFK | 1 | M | Done 2026-12-11: `assetgen lint` (CPU, ~5 s), 85 assets: 28 pass, 57 pass with waivers (`lint-waivers.json`), 0 fail. The waivers wait for art-director and user review (Issues 17–18); Shock `#FFF05A` vs gold is ΔE 12.9, a style-guide conflict for art-director |
 | C during the wait | 17 | Art review tool | AFK | 16 | M | Not started |
 | C during the wait | 18 | Golden set additions; style references approved | HITL | 1, 16, 17 | S | Not started |
 | C during the wait | 19 | ADR-0006: UI on `UiCanvas` with tokens and a router | AFK | 1 | S | ADR-0006 Proposed 2026-12-11; waits for the user (and a ui-ux-designer note) |
