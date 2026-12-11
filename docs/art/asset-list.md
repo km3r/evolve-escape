@@ -1,6 +1,6 @@
 # Asset list (objective props and pickups)
 
-Status: Proposed · Owner: art-director · Last updated: 2026-11-24
+Status: Approved (user, 2026-12-11) · Owner: art-director · Last updated: 2026-12-11
 
 > **2026-11-24 (N1 gap fill):** names follow `pipeline.md` §4 (`bos_lockdown-core`, `pik_heal`, `pik_currency`; the vent and core are built as models, the pickups are drawn procedurally today, M6 B3–B5); budgets and lints are `pipeline.md` §5 and `style-guide.md` §18. Q-164 asks the user to approve this list.
 

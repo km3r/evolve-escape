@@ -1,8 +1,8 @@
 # VFX language: telegraph vs attack
 
-Status: Proposed · Owner: art-director · Last updated: 2026-11-24
+Status: Approved (user, 2026-12-11) · Owner: art-director · Last updated: 2026-12-11
 
-> **Revision 2026-11-24 (N1 Issue 1 gap fill, Proposed):** adds the **death and spawn grammar** (§7) and **`vfx_` naming and families** (§8). The §6 check ran in the M6 B5 lock (`reviews/2026-11-16-b5-lock.md`); the one item left is the expanding ring band, which waits on a sim signal. Q-164 asks the user to approve this doc.
+> **Revision 2026-11-24 (N1 Issue 1 gap fill; approved with the whole doc by the user 2026-12-11):** adds the **death and spawn grammar** (§7) and **`vfx_` naming and families** (§8). The §6 check ran in the M6 B5 lock (`reviews/2026-11-16-b5-lock.md`); the one item left is the expanding ring band, which waits on a sim signal. Q-164 asks the user to approve this doc.
 
 Answers M3 playtest F19 / C11 (approved 2026-11-13): "attack indicators and the attacks should be clearly visually distinct." Builds on `style-guide.md` §3 (hierarchy), §4 (edge rule) and §7 (telegraphs), and **replaces §7's "the last 6 frames flash white"**. The rest of the VFX grammar (heal, buff, crit, reactions) stays in `style-guide.md` §9 until it moves here. Numbers are `(proposal)` until the screenshot check in §6 passes.
 
@@ -79,7 +79,7 @@ Hit sounds and the wind-up audio (audio-designer). The objective HUD (ui-ux-desi
 Screenshot the Warden and the Lockdown AI at max zoom with 4 bot players (`-- --screenshot`), desaturate, and blur: a fresh viewer must tell every telegraph (ring) from every attack (blob) within ~1 s. Then check a protan/deutan/tritan simulation of the same frames.
 - **Done 2026-11-16 (M6 B5 lock): pass** for the built shapes, squint and colour-blind (after the bullet-rim cap). Open: the expanding ring band (needs a presentation-only sim signal, tech-architect); re-check when it lands. Every new boss attack gets this check in its telegraph audit.
 
-## 7. Death and spawn grammar (Proposed 2026-11-24)
+## 7. Death and spawn grammar
 **One rule: spawn rises out of the floor and its lights come on last; death puts the lights out first and sinks back to ground value.** Neither uses the attack look (solid white-hot) or the telegraph look (a closed hard rimmed outline), so neither is ever mistaken for danger. Grey means "no threat any more", as in the fizzle.
 
 | Event | Shape | Colour and value | Motion and timing | Notes |
@@ -100,7 +100,7 @@ Screenshot the Warden and the Lockdown AI at max zoom with 4 bot players (`-- --
 - **Reduce flashing:** the 2-frame hit flash on death stays (it is small); nothing in this table flashes the screen.
 - Data home: per-kind death and spawn styles in presentation data under the `vfx/death/…` and `vfx/spawn/…` IDs (§8); the exact files are tech-architect's (Issue 11's presentation records).
 
-## 8. `vfx_` naming and families (Proposed 2026-11-24)
+## 8. `vfx_` naming and families
 - **Files:** `vfx_<family>-<name>[_<variant>].<glb|png>` in `game/client/art/vfx/` (the built `vfx_core-bolt.glb` … `vfx_core-shard.glb` already follow it). `vfx_` replaces the old `fx_` prefix in `pipeline.md` §4. Shaders keep their code names (`*.gdshader`).
 - **Data IDs:** `vfx/<family>/<name>`. Sim cues (Issue 5, `SimEventType.Cue`) map to these IDs in presentation data; a new cue never needs a new family.
 - **The family decides the layer** (style guide §3): draw order, whether the "Player VFX opacity" setting applies and whether it counts toward the ≤ 20% player-VFX budget. A new effect picks a family; a new family is an edit here first.

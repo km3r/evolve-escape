@@ -1,8 +1,8 @@
 # Style guide
 
-Status: Proposed · Owner: art-director · Last updated: 2026-11-24
+Status: Approved (user, 2026-12-11) · Owner: art-director · Last updated: 2026-12-11
 
-> **Revision 2026-11-24 (N1 Issue 1 gap fill, Proposed; Q-164 asks the user to approve this doc after it):** player hexes synced to `palette.json` (Q-116); four new strain hexes and pictograms (§5, §11); Biome 1–3 palette rows with hexes and lint limits (§13); rig standards for players, creatures and boss part rigs (§14); the overdraw reading (§16); the icon standard (§17); **the lint thresholds for `assetgen lint`, each with its data home (§18)**. Budgets per class: `pipeline.md` §5. Death/spawn grammar and `vfx_` naming: `vfx-language.md` §7–§8. Folded in: outline width 0.05 u (§2) and the Q-124 obstacle exception (§3).
+> **Revision 2026-11-24 (N1 Issue 1 gap fill; approved with the whole doc by the user 2026-12-11):** player hexes synced to `palette.json` (Q-116); four new strain hexes and pictograms (§5, §11); Biome 1–3 palette rows with hexes and lint limits (§13); rig standards for players, creatures and boss part rigs (§14); the overdraw reading (§16); the icon standard (§17); **the lint thresholds for `assetgen lint`, each with its data home (§18)**. Budgets per class: `pipeline.md` §5. Death/spawn grammar and `vfx_` naming: `vfx-language.md` §7–§8. Folded in: outline width 0.05 u (§2) and the Q-124 obstacle exception (§3).
 
 > **Revision 2026-11-13 (M3 playtest F19, F06, F22, F11; C2, C7, C11 approved):** telegraph vs attack is now its own rule in [`vfx-language.md`](vfx-language.md) (Proposed): an outline warns, solid light hurts. It **replaces §7's "last 6 frames flash white"** with an edge-only final beat. Vent damage stages, the Lockdown core's sealed/open states and the heal pickup are in [`asset-list.md`](asset-list.md) (Proposed). §3, §5, §7 and §9 below point to them.
 
@@ -146,10 +146,10 @@ The ring is a soft circle under the character with the shape marker at its front
 | Volt | `#FFF05A` | coil |
 | Myo | `#FF8FA3` | fibre |
 | Neural | `#C49BFF` | neuron (soma + branching dendrites; never a plain X) |
-| **Pyro** (Proposed 2026-11-24) | `#FF7A1A` | **vent**: a rounded grille, 3 horizontal slats, one wavy heat line above (never a flame: that is the Thermal element glyph) |
-| **Toxin** (Proposed) | `#9BE03A` | **canister**: an upright capsule with one drop falling from its base (never bubbles: Toxic's glyph) |
-| **Hive** (Proposed) | honey brown `#B98B57` | **drone**: an oval body with two round wings and a short sting (no hexagons: hexes mean Cryo and the reaction frame) |
-| **Cardio** (Proposed) | plum wine `#B86A9A` | **pump**: a two-chamber heart shape with one tube out of its top (never a cross, never red) |
+| **Pyro** | `#FF7A1A` | **vent**: a rounded grille, 3 horizontal slats, one wavy heat line above (never a flame: that is the Thermal element glyph) |
+| **Toxin** | `#9BE03A` | **canister**: an upright capsule with one drop falling from its base (never bubbles: Toxic's glyph) |
+| **Hive** | honey brown `#B98B57` | **drone**: an oval body with two round wings and a short sting (no hexagons: hexes mean Cryo and the reaction frame) |
+| **Cardio** | plum wine `#B86A9A` | **pump**: a two-chamber heart shape with one tube out of its top (never a cross, never red) |
 - Confirmed 2026-11-16 (first four). Cryo/Volt share the Cryo/Shock element hues on purpose; the filled chip vs the bare glyph separates them. **Pyro and Toxin follow the same rule** (Thermal and Toxic hues). Values live in `game/content/base/strains/*.json`; `palette.json` `buildLint` gates them (ΔE2000 ≥ 12 normal, ≥ 5 deutan/protan/tritan, ≥ 4.5:1 vs ink).
 - **New hexes, hand-checked (assumption until `validate` runs on the data):** Hive is a low-chroma brown, L* ~61, so it stays ΔE ≥ 15 from P2 amber and pickup gold (a lighter tan measured ~12 vs P2). Cardio is a plum, hue ~340°, L* ~55, so it stays ~20 from hostile `#FF2D55` and ~18 from Myo pink; it is the darkest chip (contrast ~4.9:1 with ink, the floor is 4.5). Closest strain pairs: Toxin–Volt ~17 (normal; lightness carries it under CVD), Hive–Pyro ~16. If `buildLint` fails one, move its L* first, not its hue.
 - **Shape families never overlap:** element = bare pictogram in element colour · reaction = pictogram in a hex frame · strain = solid filled pill + ink pictogram · family = white pictogram in a white price-tag outline (firearm bullet, melee blade, bio leaf, tech gear) · mode = badge + word · serum/implant/item = white icons · pairing "fits" = two hollow rings joined by a bar. ★ = strain set only; solid circles stay reserved for P1.
@@ -176,7 +176,7 @@ The ring is a soft circle under the character with the shape marker at its front
 ## 7. Telegraphs, bullets and wave modifiers
 - Telegraph decals and enemy bullets use `render_mode unshaded, fog_disabled` and are emissive, so **fog and power-cut modifiers never dim them**. Telegraph edges use `depth_test_disabled` with the top render priority.
 - **Telegraph shapes:** circle (slam), cone/arc (sweep), line/rect (lunge, sniper), expanding ring (shockwave), landing marker (lob: a circle with a shrinking inner ring). The edge appears at full strength on frame 0 and a progress front shows the time to impact. Timing follows the brief (Normal ≈ 30 frames, floor 24).
-- **Telegraph vs attack (revised 2026-11-13, Proposed):** see [`vfx-language.md`](vfx-language.md). An outline on the floor warns; solid white-hot light with some height is the hit. The last 6 frames now brighten and widen **only the edge** (the old whole-area white flash made the warning brighter than the hit). Stripes mean live floor only.
+- **Telegraph vs attack (revised 2026-11-13):** see [`vfx-language.md`](vfx-language.md). An outline on the floor warns; solid white-hot light with some height is the hit. The last 6 frames now brighten and widen **only the edge** (the old whole-area white flash made the warning brighter than the hit). Stripes mean live floor only.
 - **Power cut:** dims the lit layers (ground, props, enemy bodies). Enemy accent lights, player rings, player rims, telegraphs and bullets stay emissive. Enemies are harder to see, but their attacks never are.
 - **Fog:** affects the ground, props and enemy bodies. Its density is capped so enemy silhouettes keep ≥ 15 L* contrast against the ground within 12 u of any player. It never affects layers 1–2.
 - **Alarm modifier:** a white/amber rotating light, never a hostile-red flood.
@@ -251,7 +251,7 @@ No status icons on crowd enemies (100+ icons are unreadable). Statuses are **sha
   5. **Full detail where it can be seen:** shop cards, the inspect view and recipe reveals render the model at 256 px.
 - Melee swings, drones and deployables are bigger on screen, so they get the upper end of the triangle budget.
 
-## 13. Biome palettes (Proposed 2026-11-24)
+## 13. Biome palettes
 Saturation is measured as CIE chroma C* (not HSV), so the lint can check it. Each biome is one `pal_master` row (8 swatches, tagged with the biome) in `tools/assetgen/data/palettes/master.json`; the floor colours go in `presentation/kits/<biome>.json` `floor` (as Containment's do). Enemy biome variants are palette rows too (§8). Biome 2–3 hexes are first picks: the user confirms them at each biome's golden-slice anchor review.
 
 | Biome | Ground: hex, L*, C* max | Floor seam | Solid obstacles (§3 exception) | Props / trims | Accent (lighting tint, small emissive spots) | Avoid |
@@ -263,7 +263,7 @@ Saturation is measured as CIE chroma C* (not HSV), so the lint can check it. Eac
 - **Accent guardrail (roadmap; lint §18 #13):** every biome accent and emissive swatch is ΔE2000 ≥ 15 from the 4 player colours, the 4 element colours and the reserved hostile and gold. Hand-checked on the two proposals (assumption): `reactor` vs Cryo ~16 and vs P1 ~18; `spore-violet` vs P1 is the closest pair (~14–19 depending on the blue-region term), so confirm it with the lint before the Biome 2 anchor and lower its chroma if it fails.
 - Accent area: emissive spots ≤ 3% of the visible floor (assumption); the rest of the accent is light colour, which fog and power cuts may dim (layers 1–2 never dim, §7).
 
-## 14. Animation and rig standard (Proposed 2026-11-24)
+## 14. Animation and rig standard
 | Class | Method (as built in M6) | Minimum states |
 |---|---|---|
 | Players | skinned on **one shared 13-bone biped** (`tools/assetgen/blender/rig.py`, Q-120 (b)) | built: idle, run, dash, hit, down, revive. Still to add: spawn-in, victory, shop idle. 30 fps; no clip frame below the floor |
@@ -308,7 +308,7 @@ If more is needed, add a per-instance data texture indexed by `INSTANCE_ID`. The
 
 - **Output:** the bench also sets the **enemy alive cap**: the highest count where both the squint test and the fps bar pass. It goes to `difficulty-designer`.
 
-## 17. Icon standard (Proposed 2026-11-24; Q-169 (d))
+## 17. Icon standard (Q-169 (d))
 | Rule | Value |
 |---|---|
 | Sizes | designed at **26 px**, must pass at the **22 px floor** (ui-ux); 36 px in-wave body slots; card and inspect sizes use the 256 px master |
@@ -330,7 +330,7 @@ If more is needed, add a per-instance data texture indexed by `INSTANCE_ID`. The
 
 - An icon sheet joins the golden set (N1 Issue 18) and every icon batch is reviewed against it.
 
-## 18. Lint thresholds for `assetgen lint` (N1 Issue 16; Proposed 2026-11-24)
+## 18. Lint thresholds for `assetgen lint` (N1 Issue 16)
 One gate per `.glb`, icon or class. **Fail** blocks the asset; **warn** shows on the review sheet (Issue 17). A failure ships only with a waiver row in `tools/assetgen/data/lint-waivers.json` (asset, lint, reason, who approved, date; new file). Numbers marked (assumption) are calibrated on the golden set in Issue 16, and any change comes back here first.
 
 **Data homes:** `tools/assetgen/data/classes.json` (per-class budgets, `pipeline.md` §5) · `tools/assetgen/data/palettes/master.json` (swatches, `use`, `value_bands`) · `game/content/base/presentation/palette.json` (player, hostile and build-icon colours and their existing lints) · **`tools/assetgen/data/lint.json`** (new: every other threshold below). The lint reads reserved colours from `palette.json` and `master.json`, never from its own copy.

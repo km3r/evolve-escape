@@ -1,6 +1,6 @@
 # Test plan: N1 Foundations
 
-Status: Proposed · Owner: qa-lead · Last updated: 2026-11-24 · Verdict: Not run
+Status: Approved (user, 2026-12-11) · Owner: qa-lead · Last updated: 2026-12-11 · Verdict: Not run
 
 Spec: `docs/plan/n1-foundations-prd.md`, `docs/plan/issues/n1-foundations.md` (Issues 2–29) · ADR-0004 (rev. 2026-11-24) · `combat-and-controls.md` "Aimed vs idle fallback, third pass" · `weapons.md` "Plain shot vs hand shot" · `content/bosses/warden-unit.md` + `lockdown-ai.md` "Pattern form (N1)" · `levels-and-bosses.md` "Boss pattern vocabulary", "Arena features and layouts for Issue 6" · `interactions.md` §16 · `ui-ux.md` §23–24 · `ui/design-system.md` · `art/style-guide.md` §18 (all Proposed 2026-11-24).
 Related: `regression.md`, `known-issues.md`, `test-plans/m5-coop.md`, `pause-menu.md`. Open user questions this plan depends on: Q-175 (spike clear-rate bar), Q-176 (port as coded), Q-177 (Synapse Relay), Q-178 (font).
@@ -348,7 +348,7 @@ From `ui-ux.md` §23.5, extended to 2P and 3P (G09).
 
 ## Co-op and input matrix (pairwise)
 `ui-matrix` covers the full players × resolution × text size × colour product automatically (Issues 21–22; screens, not devices). The manual rows below cover what it can't: devices, device events, player state and timing. Pairwise over players × device (all 16 pairs once), with text size and resolution spread so each player count and each device sees 100, 115 and 130%.
-Devices: **X** all Xbox pads · **K** keyboard + mouse (P1) + pads · **B** mixed brands (PS5, Switch Pro, generic) · **D** Steam Deck built-in controls (+ external pads), 1280×800. TBD: real Deck hardware or a 1280×800 window with `--fake-pads` until N4 (raised to the main session as a new question, 2026-11-24).
+Devices: **X** all Xbox pads · **K** keyboard + mouse (P1) + pads · **B** mixed brands (PS5, Switch Pro, generic) · **D** Steam Deck built-in controls (+ external pads), 1280×800. TBD (Q-179): real Deck hardware or a 1280×800 window with `--fake-pads` until N4 (raised to the main session as a new question, 2026-11-24).
 | ID | Issues | P | Dev | Text | Resolution | Device event | Player state | Timing | Expected |
 |---|---|---|---|---|---|---|---|---|---|
 | M01 | 29 | 1 | X | 100 | 1920×1080 | none | alive | select → PREP → reveal | no stage pixel before the reveal; picks focused |

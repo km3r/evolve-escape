@@ -1,8 +1,8 @@
 # 0005: Binary asset storage (Git LFS with a history rewrite)
 
-Status: Proposed · Owner: tech-architect · Date: 2026-11-20 · Last updated: 2026-11-24 · Decided: 2026-11-21 (user, option C) · Supersedes: — · Superseded by: —
+Status: Accepted (user approved the write-up 2026-12-11) · Owner: tech-architect · Date: 2026-11-20 · Last updated: 2026-12-11 · Decided: 2026-11-21 (user, option C) · Supersedes: — · Superseded by: —
 
-> Revised 2026-11-24 to match the user's choice (Q-173 (c)). The migration is done and pushed. The status stays Proposed until the user approves this write-up.
+> Revised 2026-11-24 to match the user's choice (Q-173 (c)). The migration is done and pushed. The status stayed Proposed until the user approves this write-up.
 
 ## Context
 - The next phase multiplies the art and adds audio: ~20 characters (6 today), ~60 weapons (22), ~30–40 enemies (12), 6 bosses (2) and 3 arena kits (1), plus music and SFX.

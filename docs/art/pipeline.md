@@ -1,8 +1,8 @@
 # Art pipeline and budgets
 
-Status: Proposed · Owner: art-director · Last updated: 2026-11-24
+Status: Approved (user, 2026-12-11) · Owner: art-director · Last updated: 2026-12-11
 
-> **Revision 2026-11-24 (N1 Issue 1 gap fill, Proposed):** §5 budgets now match `classes.json` and the M6 decisions (character 4,000, weapon 600, implant 1,000, enemy-mid and heavy 2,000) and add materials and draws per class; §4 names (`vfx_` replaces `fx_`; `ico_`, `bg_`, `sfx_`, `shp_` added) and sockets point to the style guide §14 rig standard. The lint thresholds are in `style-guide.md` §18. Evolved count ~30 (Q-141).
+> **Revision 2026-11-24 (N1 Issue 1 gap fill; approved with the whole doc by the user 2026-12-11):** §5 budgets now match `classes.json` and the M6 decisions (character 4,000, weapon 600, implant 1,000, enemy-mid and heavy 2,000) and add materials and draws per class; §4 names (`vfx_` replaces `fx_`; `ico_`, `bg_`, `sfx_`, `shp_` added) and sockets point to the style guide §14 rig standard. The lint thresholds are in `style-guide.md` §18. Evolved count ~30 (Q-141).
 
 > **Revision 2026-11-04:** the look moved to minimalist cartoon (user's direction; `style-guide.md` §0). Cleanup now uses smooth shading instead of planar facets, and the live prompt templates are `tools/assetgen/data/prompts.json` (§3).
 > **Revision 2026-11-04 (M1 playtest, C3):** the user: "make the models more minimal, less polygons (can redo the already created ones when we do a larger batch)". §5 triangle budgets cut ~40–65% to fit "a few big shapes" (the reasoning is under the §5 table); `classes.json` and the `concept` prompt follow. Bulwark, Brute and Railgun are regenerated in the next larger batch, not now.
@@ -56,7 +56,7 @@ Honest note: for **hard-surface** assets (weapons, implants, props), a hand bloc
 | Rig nodes and sockets | the bone and node names in `style-guide.md` §14 (player biped, creature, boss part rig). Implants mount by bone; orbit positions are presentation data; `sock_<name>` empties are attach points (e.g. `sock_muzzle`) |
 | Folders | TBD with tech-architect when the game project starts. Proposal: `art-src/<class>/<name>/` (`.blend`, `concept.png`, `prompt.md`, `gen/`) and `<game>/assets/<class>/` (`.glb`). Large binaries need LFS once a repo exists (ask first) |
 
-## 5. Budgets per entity class (Steam Deck is the floor; Proposed 2026-11-24)
+## 5. Budgets per entity class (Steam Deck is the floor)
 Triangles and texture are the lint maxima (`tools/assetgen/data/classes.json`, which mirrors this table; change it here first). **Materials** = `pal_*` material slots in the shipped `.glb`, emissive included (style guide §0: 2–4 colours + 1 accent). **Draws** = main-pass draw calls per instance after the client merges flat-colour surfaces, outline pass included (assumption; checked with `bench.ps1 -Census`). Lower is always fine.
 
 | Asset | `classes.json` key | Triangles max | Shipped texture | Materials | Rig | Draws / instance (target) | Frames / states | Priority |

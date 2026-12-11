@@ -13,7 +13,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | Step | # | Title | Type | Blocked by | Size | Status |
 |---|---|---|---|---|---|---|
 | A now | 28 | Git LFS migration with a history rewrite | HITL | user OK (worktree cleanup, force-push) | S–M | Done 2026-11-22 (force-pushed with the user's go-ahead; ADR-0005 body rewritten 2026-11-24) |
-| A now | 1 | N1 specs + QA plan | HITL | — | M | Specs + QA plan Proposed 2026-11-24 (0f9697e). Approved 2026-12-04: aimed fallback (combat-and-controls third pass, weapons plain vs hand shot) and ui-ux §23. The rest waits for the user's review |
+| A now | 1 | N1 specs + QA plan | HITL | — | M | Done 2026-12-11: every spec and the QA plan approved by the user (group 1 on 2026-12-04, groups 2–5 by 2026-12-11); Q-175–Q-178 decided; Q-179 (Deck test device) open |
 | B playtest build | 2 | Keep every replay, plus a run summary | AFK | — | S | Done 2026-11-24 (eea1e32) |
 | B playtest build | 3 | Frozen fixture pack, goldens and `check.ps1` | AFK | — (after 2) | M | Done 2026-11-24 (278f51e) |
 | B playtest build | 23 | Aimed vs idle fallback | AFK | 1 | M | Done 2026-12-04: merged into `n1` after the user approved the spec; in `playtest-m6` |
