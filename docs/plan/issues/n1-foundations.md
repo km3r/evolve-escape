@@ -19,7 +19,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | B playtest build | 23 | Aimed vs idle fallback | AFK | 1 | M | Done 2026-12-04: merged into `n1` after the user approved the spec; in `playtest-m6` |
 | B playtest build | 29 | New-game load order | AFK | 1 | S | Done 2026-12-04: merged into `n1`, in `playtest-m6`. Left for after Issue 20: the backdrop's top line and grid motif |
 | C during the wait | 4 | `SimMath` wrapper | AFK | 3 | M | Done 2026-12-11 (134 calls; lint test; hashes unchanged). Found and fixed: the content fingerprint depended on line endings (02332a5) |
-| C during the wait | 5 | Cue event | AFK | 3 | S | Not started |
+| C during the wait | 5 | Cue event | AFK | 3 | S | Done 2026-12-11: `SimEventType.Cue`, `verb/play-cue`, `registries/cues.json` (`cue/boss-phase`, `cue/cover-broke`); audio subscribes by cue ID; no visual hook yet |
 | C during the wait | 6 | Arena features and arena layouts (R3) | AFK | 1, 3 | M–L | Not started |
 | C during the wait | 7 | Generic deployable store | AFK | 3 | M | Not started |
 | C during the wait | 10 | Small registries: defaults, roles, none-reward | AFK | 3 | S | Done 2026-12-11 (`presentation/defaults.json`, roles registry with slot roles, `IsNone`; data-only rename test) |
