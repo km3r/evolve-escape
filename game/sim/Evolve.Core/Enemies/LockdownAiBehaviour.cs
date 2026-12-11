@@ -110,7 +110,7 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
             {
                 float t = Math.Min(1f, ++s.Timer / (float)p.SweepTicks);
                 float angle = s.DirX + s.DirY * t;
-                ctx.MoveTelegraph((int)s.B, ctx.X, ctx.Y, MathF.Cos(angle), MathF.Sin(angle));
+                ctx.MoveTelegraph((int)s.B, ctx.X, ctx.Y, SimMath.Cos(angle), SimMath.Sin(angle));
                 ctx.HitPlayersInTelegraph((int)s.B, p.SweepDamage, DamageKind.Hit);
                 if (s.Timer < p.SweepTicks) break;
                 ctx.EndTelegraph((int)s.B);
@@ -158,11 +158,11 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
 
     private static void StartSweep(LockdownAiAttackParams p, ref BehaviourState s, IEnemyContext ctx, float px, float py, float d)
     {
-        float aim = d > 1e-4f ? MathF.Atan2(py - ctx.Y, px - ctx.X) : 0f, half = p.SweepHalfDegrees * MathF.PI / 180f;
-        s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Arc, MathF.Cos(aim), MathF.Sin(aim), p.SweepRadius, half, p.SweepWindup);
+        float aim = d > 1e-4f ? SimMath.Atan2(py - ctx.Y, px - ctx.X) : 0f, half = p.SweepHalfDegrees * MathF.PI / 180f;
+        s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Arc, SimMath.Cos(aim), SimMath.Sin(aim), p.SweepRadius, half, p.SweepWindup);
         s.DirX = aim - half;
         s.DirY = 2f * half;
-        s.B = ctx.BeginTelegraph(TelegraphShape.Line, MathF.Cos(s.DirX), MathF.Sin(s.DirX), p.SweepRadius, p.SweepWidth, p.SweepWindup);
+        s.B = ctx.BeginTelegraph(TelegraphShape.Line, SimMath.Cos(s.DirX), SimMath.Sin(s.DirX), p.SweepRadius, p.SweepWidth, p.SweepWindup);
         ctx.SetTelegraphSweep(s.Telegraph, s.DirX, s.DirY); // presentation: where the beam starts and which way it turns (G4)
         ctx.SetTelegraphSweep((int)s.B, s.DirX, s.DirY);
         s.Phase = SweepWind;

@@ -847,7 +847,7 @@ public sealed partial class World
         {
             if (!_active[p] || _out[p]) continue;
             float dx = _x[p] - e.X, dy = _y[p] - e.Y;
-            float score = MathF.Sqrt(dx * dx + dy * dy) / (1f + MathF.Max(0f, Threat(p)));
+            float score = SimMath.Sqrt(dx * dx + dy * dy) / (1f + MathF.Max(0f, Threat(p)));
             if (score < bestScore)
             {
                 bestScore = score;
@@ -1487,13 +1487,13 @@ public sealed partial class World
             float m2 = mx * mx + my * my;
             if (m2 > 1f)
             {
-                float inv = 1f / MathF.Sqrt(m2);
+                float inv = 1f / SimMath.Sqrt(m2);
                 mx *= inv;
                 my *= inv;
             }
             if (m2 > 1e-4f)
             {
-                float inv = 1f / MathF.Sqrt(mx * mx + my * my);
+                float inv = 1f / SimMath.Sqrt(mx * mx + my * my);
                 _faceX[p] = mx * inv;
                 _faceY[p] = my * inv;
             }
@@ -1555,7 +1555,7 @@ public sealed partial class World
             if (e.Dead || !st.Solid) continue;
             float dx = x - e.X, dy = y - e.Y, r = EnemyRadius(e) + PlayerRadius, d2 = dx * dx + dy * dy;
             if (d2 >= r * r) continue;
-            float d = MathF.Sqrt(d2);
+            float d = SimMath.Sqrt(d2);
             if (d < 1e-5f) (dx, dy, d) = (1f, 0f, 1f);
             x = e.X + dx / d * r;
             y = e.Y + dy / d * r;
@@ -1816,7 +1816,7 @@ public sealed partial class World
                 if (mx == 0f && my == 0f)
                 {
                     // Same cell as a player (or nothing better nearby): go straight at them.
-                    float d = MathF.Sqrt(best);
+                    float d = SimMath.Sqrt(best);
                     mx = (px - e.X) / d;
                     my = (py - e.Y) / d;
                 }
@@ -1841,7 +1841,7 @@ public sealed partial class World
                             d2 = 1f;
                             rr = 0.2f;
                         }
-                        float d = MathF.Sqrt(d2);
+                        float d = SimMath.Sqrt(d2);
                         sx += dx / d * (rr - d) * 0.5f;
                         sy += dy / d * (rr - d) * 0.5f;
                     }
@@ -1867,7 +1867,7 @@ public sealed partial class World
             float ax = commands[p].AimX, ay = commands[p].AimY, a2 = ax * ax + ay * ay;
             if (a2 > 1e-6f)
             {
-                float inv = 1f / MathF.Sqrt(a2);
+                float inv = 1f / SimMath.Sqrt(a2);
                 _aimX[p] = ax * inv;
                 _aimY[p] = ay * inv;
                 _aimIdle[p] = 0;
@@ -1993,7 +1993,7 @@ public sealed partial class World
                 EnemyState e = _enemies[target];
                 dx = e.X - _x[p];
                 dy = e.Y - _y[p];
-                float d = MathF.Sqrt(dx * dx + dy * dy);
+                float d = SimMath.Sqrt(dx * dx + dy * dy);
                 (dx, dy) = d < 1e-5f ? (1f, 0f) : (dx / d, dy / d);
             }
         }
@@ -2411,14 +2411,14 @@ public sealed partial class World
         public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f)
         {
             var hits = new List<(float D2, int Index)>();
-            float cos = MathF.Cos(halfAngleRadians);
+            float cos = SimMath.Cos(halfAngleRadians);
             for (int i = 0; i < world._enemies.Count; i++)
             {
                 EnemyState e = world._enemies[i];
                 if (e.Dead) continue;
                 float dx = e.X - X, dy = e.Y - Y, d2 = dx * dx + dy * dy, r = world.EnemyRadius(e);
                 if (d2 > (range + r) * (range + r)) continue;
-                float d = MathF.Sqrt(d2);
+                float d = SimMath.Sqrt(d2);
                 if (d > r && (dx * dirX + dy * dirY) / d < cos) continue;
                 if (!world._arena.ShotClear(X, Y, e.X, e.Y)) continue;
                 hits.Add((d2, i));
@@ -2448,7 +2448,7 @@ public sealed partial class World
 
         public void Lob(float targetX, float targetY, float speed, Weapons.LobLanding landing)
         {
-            float dx = targetX - X, dy = targetY - Y, d = MathF.Sqrt(dx * dx + dy * dy);
+            float dx = targetX - X, dy = targetY - Y, d = SimMath.Sqrt(dx * dx + dy * dy);
             (float tx, float ty) = world._arena.Resolve(targetX, targetY, 0.1f);
             world._lobs.Add(new LobState
             {
@@ -2472,9 +2472,9 @@ public sealed partial class World
         {
             int key = Owner * 8 + _slot;
             float angle = (world.Tick * 0.035f) + _slot * 1.3f;
-            float tx = X + MathF.Cos(angle) * orbitRadius, ty = Y + MathF.Sin(angle) * orbitRadius;
+            float tx = X + SimMath.Cos(angle) * orbitRadius, ty = Y + SimMath.Sin(angle) * orbitRadius;
             if (!world._drones.TryGetValue(key, out (float X, float Y) at)) at = (tx, ty);
-            float dx = tx - at.X, dy = ty - at.Y, d = MathF.Sqrt(dx * dx + dy * dy), step = 9f * SimConstants.TickSeconds;
+            float dx = tx - at.X, dy = ty - at.Y, d = SimMath.Sqrt(dx * dx + dy * dy), step = 9f * SimConstants.TickSeconds;
             at = d <= step ? (tx, ty) : (at.X + dx / d * step, at.Y + dy / d * step);
             world._drones[key] = at;
             return at;
@@ -3071,7 +3071,7 @@ public sealed partial class World
                 x = world._x[t];
                 y = world._y[t];
                 float tx = x - Me.X, ty = y - Me.Y;
-                distance = MathF.Sqrt(tx * tx + ty * ty);
+                distance = SimMath.Sqrt(tx * tx + ty * ty);
                 return true;
             }
             float best = float.MaxValue;
@@ -3085,7 +3085,7 @@ public sealed partial class World
                 x = world._x[p];
                 y = world._y[p];
             }
-            distance = best == float.MaxValue ? float.MaxValue : MathF.Sqrt(best);
+            distance = best == float.MaxValue ? float.MaxValue : SimMath.Sqrt(best);
             return best != float.MaxValue;
         }
 
@@ -3096,7 +3096,7 @@ public sealed partial class World
             {
                 (x, y, slot) = (world._x[cur], world._y[cur], cur);
                 float tx = x - Me.X, ty = y - Me.Y;
-                distance = MathF.Sqrt(tx * tx + ty * ty);
+                distance = SimMath.Sqrt(tx * tx + ty * ty);
                 return true;
             }
             for (int pass = 0; pass < 2; pass++) // pass 0 honours the mask; pass 1 (everyone excluded) takes anyone
@@ -3115,7 +3115,7 @@ public sealed partial class World
                 }
                 if (slot >= 0)
                 {
-                    distance = MathF.Sqrt(best);
+                    distance = SimMath.Sqrt(best);
                     return true;
                 }
             }
@@ -3136,7 +3136,7 @@ public sealed partial class World
 
         public void MoveDirection(float dx, float dy, float speed, bool dash = false)
         {
-            float len = MathF.Sqrt(dx * dx + dy * dy);
+            float len = SimMath.Sqrt(dx * dx + dy * dy);
             Claim = MoveClaim.Direction;
             ClaimDash = dash;
             ClaimX = len > 1e-6f ? dx / len : 0f;
@@ -3235,7 +3235,7 @@ public sealed partial class World
 
         public float RayLength(float dirX, float dirY, float max)
         {
-            float len = MathF.Sqrt(dirX * dirX + dirY * dirY);
+            float len = SimMath.Sqrt(dirX * dirX + dirY * dirY);
             if (len < 1e-6f) return max;
             dirX /= len;
             dirY /= len;
@@ -3265,7 +3265,7 @@ public sealed partial class World
                 x = o.X;
                 y = o.Y;
             }
-            distance = best == float.MaxValue ? float.MaxValue : MathF.Sqrt(best);
+            distance = best == float.MaxValue ? float.MaxValue : SimMath.Sqrt(best);
             return best != float.MaxValue;
         }
 
@@ -3325,7 +3325,7 @@ public sealed partial class World
                 world.DamagePlayer(p, world._scaling.EnemyDamage(damage), Me.Id, kind, targeted);
                 if (knockback > 0f && !world._out[p])
                 {
-                    float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = MathF.Max(1e-4f, MathF.Sqrt(dx * dx + dy * dy));
+                    float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = MathF.Max(1e-4f, SimMath.Sqrt(dx * dx + dy * dy));
                     (float kx, float ky) = world._camera.ClampToWall(world.PlayerPositions(), p, world._x[p] + dx / d * knockback, world._y[p] + dy / d * knockback);
                     (world._x[p], world._y[p]) = world._arena.Resolve(kx, ky, PlayerRadius);
                 }
@@ -3337,7 +3337,7 @@ public sealed partial class World
         public void FireBullet(int telegraph, float dirX, float dirY, float speed, float damage, int lifeTicks, DamageKind kind, float radius = 0.2f)
         {
             if (!TelegraphReady(telegraph)) return;
-            float len = MathF.Sqrt(dirX * dirX + dirY * dirY);
+            float len = SimMath.Sqrt(dirX * dirX + dirY * dirY);
             if (len < 1e-6f) return;
             world._enemyBullets.Add(new EnemyBulletState
             {
@@ -3379,7 +3379,7 @@ public sealed partial class World
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
                 if (!world._active[p] || world._out[p]) continue;
-                float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = MathF.Sqrt(dx * dx + dy * dy);
+                float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = SimMath.Sqrt(dx * dx + dy * dy);
                 if (d + PlayerRadius < inner || d - PlayerRadius > outer) continue;
                 if (!world._telegraphHits.Add(((long)t.Id << 4) | (uint)p)) continue; // once per telegraph
                 world.DamagePlayer(p, world._scaling.EnemyDamage(damage), Me.Id, kind, targeted: false);

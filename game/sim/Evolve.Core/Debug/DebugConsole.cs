@@ -169,7 +169,7 @@ public static class DebugConsole
         for (int i = 0; i < count; i++)
         {
             double a = 2.0 * Math.PI * i / count;
-            float sx = cx + (float)(Math.Cos(a) * radius), sy = cy + (float)(Math.Sin(a) * radius);
+            float sx = cx + (float)(SimMath.Cos(a) * radius), sy = cy + (float)(SimMath.Sin(a) * radius);
             if (trait == null) world.SpawnEnemy(id, sx, sy);
             else
             {

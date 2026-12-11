@@ -141,7 +141,7 @@ public sealed partial class World
         EnemyDef def = _content.EnemyList[e.Def];
         if (def.Resist.Displace == "immune" || Array.IndexOf(def.Tags, EngineTags.EnemyBoss) >= 0) return;
         if (e.Elite > 0 || Array.IndexOf(def.Tags, EngineTags.EnemyElite) >= 0) distance *= 0.5f;
-        float dx = e.X - fromX, dy = e.Y - fromY, d = MathF.Sqrt(dx * dx + dy * dy);
+        float dx = e.X - fromX, dy = e.Y - fromY, d = SimMath.Sqrt(dx * dx + dy * dy);
         if (d < 1e-4f) (dx, dy, d) = (1f, 0f, 1f);
         (e.X, e.Y) = _arena.Resolve(e.X + dx / d * distance, e.Y + dy / d * distance, EnemyRadius(e));
         if (distance >= 0.5f) InterruptBehaviours(ref e);

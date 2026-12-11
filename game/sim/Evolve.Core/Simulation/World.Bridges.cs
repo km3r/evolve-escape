@@ -153,7 +153,7 @@ public sealed partial class World
         {
             // +spread, −spread, +2×spread, −2×spread …
             float angle = spreadDegrees * (k / 2 + 1) * (k % 2 == 0 ? 1f : -1f) * MathF.PI / 180f;
-            float cos = MathF.Cos(angle), sin = MathF.Sin(angle);
+            float cos = SimMath.Cos(angle), sin = SimMath.Sin(angle);
             foreach (ProjectileState src in shot.Projectiles)
             {
                 ProjectileState pr = src;

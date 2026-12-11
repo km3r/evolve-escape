@@ -194,7 +194,7 @@ public sealed class ArenaLayout
                 if (d2 >= radius * radius) continue;
                 if (d2 > 1e-10f)
                 {
-                    float d = MathF.Sqrt(d2), push = radius - d;
+                    float d = SimMath.Sqrt(d2), push = radius - d;
                     x += dx / d * push;
                     y += dy / d * push;
                 }
