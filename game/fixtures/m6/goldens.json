@@ -1,9 +1,9 @@
 {
   "format": 1,
-  "contentFingerprint": "A7D306254167F331",
+  "contentFingerprint": "5AFDDF671FB273EE",
   "simVersion": 4,
   "every": 120,
-  "note": "N1 Issue 23: cone fallback jet \u002B lob sight (Q-165 (b))",
+  "note": "2026-12-11: content fingerprint now ignores CR bytes (line-ending independent); hashes unchanged",
   "cases": [
     {
       "id": "boss-1p",

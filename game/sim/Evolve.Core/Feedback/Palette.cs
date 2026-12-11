@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Evolve.Core.Simulation;
 
 namespace Evolve.Core.Feedback;
 
@@ -165,7 +166,7 @@ public static class PaletteLint
     private static double[] Linear(string hex)
     {
         if (!TryParse(hex, out double[] c)) throw new FormatException($"'{hex}' is not a #RRGGBB colour");
-        for (int i = 0; i < 3; i++) c[i] = c[i] <= 0.04045 ? c[i] / 12.92 : Math.Pow((c[i] + 0.055) / 1.055, 2.4);
+        for (int i = 0; i < 3; i++) c[i] = c[i] <= 0.04045 ? c[i] / 12.92 : SimMath.Pow((c[i] + 0.055) / 1.055, 2.4);
         return c;
     }
 
@@ -188,7 +189,7 @@ public static class PaletteLint
         double x = 0.4124564 * rgb[0] + 0.3575761 * rgb[1] + 0.1804375 * rgb[2];
         double y = 0.2126729 * rgb[0] + 0.7151522 * rgb[1] + 0.0721750 * rgb[2];
         double z = 0.0193339 * rgb[0] + 0.1191920 * rgb[1] + 0.9503041 * rgb[2];
-        static double F(double t) => t > 216.0 / 24389.0 ? Math.Cbrt(t) : (24389.0 / 27.0 * t + 16) / 116;
+        static double F(double t) => t > 216.0 / 24389.0 ? SimMath.Cbrt(t) : (24389.0 / 27.0 * t + 16) / 116;
         double fx = F(x / 0.95047), fy = F(y), fz = F(z / 1.08883);
         return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz));
     }
@@ -198,12 +199,12 @@ public static class PaletteLint
     /// <summary>CIEDE2000 (Sharma, Wu and Dalal 2005), kL = kC = kH = 1.</summary>
     public static double Ciede2000((double L, double A, double B) c1, (double L, double A, double B) c2)
     {
-        double C1 = Math.Sqrt(c1.A * c1.A + c1.B * c1.B), C2 = Math.Sqrt(c2.A * c2.A + c2.B * c2.B), Cb = (C1 + C2) / 2;
-        double G = 0.5 * (1 - Math.Sqrt(Math.Pow(Cb, 7) / (Math.Pow(Cb, 7) + Math.Pow(25, 7))));
+        double C1 = SimMath.Sqrt(c1.A * c1.A + c1.B * c1.B), C2 = SimMath.Sqrt(c2.A * c2.A + c2.B * c2.B), Cb = (C1 + C2) / 2;
+        double G = 0.5 * (1 - SimMath.Sqrt(SimMath.Pow(Cb, 7) / (SimMath.Pow(Cb, 7) + SimMath.Pow(25.0, 7.0))));
         double a1 = (1 + G) * c1.A, a2 = (1 + G) * c2.A;
-        double C1p = Math.Sqrt(a1 * a1 + c1.B * c1.B), C2p = Math.Sqrt(a2 * a2 + c2.B * c2.B);
-        double h1 = C1p == 0 ? 0 : (Math.Atan2(c1.B, a1) * 180 / Math.PI + 360) % 360;
-        double h2 = C2p == 0 ? 0 : (Math.Atan2(c2.B, a2) * 180 / Math.PI + 360) % 360;
+        double C1p = SimMath.Sqrt(a1 * a1 + c1.B * c1.B), C2p = SimMath.Sqrt(a2 * a2 + c2.B * c2.B);
+        double h1 = C1p == 0 ? 0 : (SimMath.Atan2(c1.B, a1) * 180 / Math.PI + 360) % 360;
+        double h2 = C2p == 0 ? 0 : (SimMath.Atan2(c2.B, a2) * 180 / Math.PI + 360) % 360;
         double dL = c2.L - c1.L, dC = C2p - C1p, dh = 0;
         if (C1p * C2p != 0)
         {
@@ -211,15 +212,15 @@ public static class PaletteLint
             if (dh > 180) dh -= 360;
             else if (dh < -180) dh += 360;
         }
-        double dH = 2 * Math.Sqrt(C1p * C2p) * Math.Sin(Rad(dh / 2));
+        double dH = 2 * SimMath.Sqrt(C1p * C2p) * SimMath.Sin(Rad(dh / 2));
         double Lb = (c1.L + c2.L) / 2, Cbp = (C1p + C2p) / 2;
         double hb = C1p * C2p == 0 ? h1 + h2 : Math.Abs(h1 - h2) > 180 ? (h1 + h2 < 360 ? (h1 + h2 + 360) / 2 : (h1 + h2 - 360) / 2) : (h1 + h2) / 2;
-        double T = 1 - 0.17 * Math.Cos(Rad(hb - 30)) + 0.24 * Math.Cos(Rad(2 * hb)) + 0.32 * Math.Cos(Rad(3 * hb + 6)) - 0.20 * Math.Cos(Rad(4 * hb - 63));
-        double dTheta = 30 * Math.Exp(-Math.Pow((hb - 275) / 25, 2));
-        double Rc = 2 * Math.Sqrt(Math.Pow(Cbp, 7) / (Math.Pow(Cbp, 7) + Math.Pow(25, 7)));
-        double Sl = 1 + 0.015 * (Lb - 50) * (Lb - 50) / Math.Sqrt(20 + (Lb - 50) * (Lb - 50));
+        double T = 1 - 0.17 * SimMath.Cos(Rad(hb - 30)) + 0.24 * SimMath.Cos(Rad(2 * hb)) + 0.32 * SimMath.Cos(Rad(3 * hb + 6)) - 0.20 * SimMath.Cos(Rad(4 * hb - 63));
+        double dTheta = 30 * SimMath.Exp(-SimMath.Pow((hb - 275) / 25, 2));
+        double Rc = 2 * SimMath.Sqrt(SimMath.Pow(Cbp, 7) / (SimMath.Pow(Cbp, 7) + SimMath.Pow(25.0, 7.0)));
+        double Sl = 1 + 0.015 * (Lb - 50) * (Lb - 50) / SimMath.Sqrt(20 + (Lb - 50) * (Lb - 50));
         double Sc = 1 + 0.045 * Cbp, Sh = 1 + 0.015 * Cbp * T;
-        double Rt = -Math.Sin(Rad(2 * dTheta)) * Rc;
-        return Math.Sqrt(Math.Pow(dL / Sl, 2) + Math.Pow(dC / Sc, 2) + Math.Pow(dH / Sh, 2) + Rt * (dC / Sc) * (dH / Sh));
+        double Rt = -SimMath.Sin(Rad(2 * dTheta)) * Rc;
+        return SimMath.Sqrt(SimMath.Pow(dL / Sl, 2) + SimMath.Pow(dC / Sc, 2) + SimMath.Pow(dH / Sh, 2) + Rt * (dC / Sc) * (dH / Sh));
     }
 }

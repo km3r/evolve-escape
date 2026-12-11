@@ -1517,7 +1517,10 @@ public static partial class ContentLoader
                                              .Select(f => Rel(root, f)).OrderBy(f => f, StringComparer.Ordinal))
             {
                 foreach (char c in file) Mix(ref h, c);
-                foreach (byte b in File.ReadAllBytes(Path.Combine(root, file))) Mix(ref h, b);
+                // CR bytes are skipped, so a checkout with CRLF line endings (git autocrlf) and one with LF give the same
+                // fingerprint: replays and the golden fixture verify on any machine.
+                foreach (byte b in File.ReadAllBytes(Path.Combine(root, file)))
+                    if (b != (byte)'\r') Mix(ref h, b);
             }
         }
         return h.ToString("X16");

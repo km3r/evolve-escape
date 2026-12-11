@@ -199,7 +199,7 @@ public sealed class LobDelivery : WeaponDelivery<LobParams>
             foreach (int id in ctx.NearestEnemies(ctx.X, ctx.Y, ctx.Range, 16))
             {
                 (float ex, float ey) = ctx.EnemyPosition(id);
-                float vx = ex - ctx.X, vy = ey - ctx.Y, len = MathF.Sqrt(vx * vx + vy * vy);
+                float vx = ex - ctx.X, vy = ey - ctx.Y, len = SimMath.Sqrt(vx * vx + vy * vy);
                 if (len < 1e-4f || (vx * ctx.AimX + vy * ctx.AimY) / len < 0.866f) continue;
                 d = len;
                 break;
@@ -284,7 +284,7 @@ public sealed class OrbitDelivery : WeaponDelivery<OrbitParams>
         for (int s = 0; s < p.Saws; s++)
         {
             float a = phase + s * MathF.Tau / p.Saws;
-            float sx = ctx.X + MathF.Cos(a) * p.Radius, sy = ctx.Y + MathF.Sin(a) * p.Radius;
+            float sx = ctx.X + SimMath.Cos(a) * p.Radius, sy = ctx.Y + SimMath.Sin(a) * p.Radius;
             ctx.Marker(sx, sy);
             foreach (int id in ctx.NearestEnemies(sx, sy, p.SawRadius + 0.45f, 8))
             {
@@ -376,7 +376,7 @@ public sealed class SummonDelivery : WeaponDelivery<SummonParams>
         IReadOnlyList<int> near = ctx.NearestEnemies(dx, dy, ctx.Range, 1);
         if (near.Count == 0) return false;
         (float ex, float ey) = ctx.EnemyPosition(near[0]);
-        float vx = ex - dx, vy = ey - dy, len = MathF.Sqrt(vx * vx + vy * vy);
+        float vx = ex - dx, vy = ey - dy, len = SimMath.Sqrt(vx * vx + vy * vy);
         if (len < 1e-4f) return false;
         ctx.Projectile(vx / len, vy / len, 0, dx, dy);
         return true;

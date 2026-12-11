@@ -207,22 +207,22 @@ public sealed class WardenBehaviour : EnemyBehaviour<WardenParams>
 
     private static void Beam(IEnemyContext ctx, int telegraph, float angle, WardenParams p)
     {
-        float dx = MathF.Cos(angle), dy = MathF.Sin(angle);
+        float dx = SimMath.Cos(angle), dy = SimMath.Sin(angle);
         ctx.MoveTelegraph(telegraph, ctx.X, ctx.Y, dx, dy);
         ctx.HitPlayersInTelegraph(telegraph, p.SweepDamage, DamageKind.Hit);
     }
 
     private static void StartSweep(WardenParams p, ref BehaviourState s, IEnemyContext ctx, int phase, float px, float py, float d)
     {
-        float aim = d > 1e-4f ? MathF.Atan2(py - ctx.Y, px - ctx.X) : 0f;
+        float aim = d > 1e-4f ? SimMath.Atan2(py - ctx.Y, px - ctx.X) : 0f;
         bool twin = phase >= p.TwinFromPhase;
         float half = (twin ? 90f : At(p.SweepHalfDegrees, phase)) * MathF.PI / 180f;
         // The sector shows the whole danger area (twin: everything, both start edges); beams start at the near edge.
-        s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Arc, MathF.Cos(aim), MathF.Sin(aim), p.SweepRadius, twin ? MathF.PI : half, p.SweepWindup);
+        s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Arc, SimMath.Cos(aim), SimMath.Sin(aim), p.SweepRadius, twin ? MathF.PI : half, p.SweepWindup);
         s.DirX = aim - half;
         s.DirY = 2f * half;
-        s.B = ctx.BeginTelegraph(TelegraphShape.Line, MathF.Cos(s.DirX), MathF.Sin(s.DirX), p.SweepRadius, p.SweepWidth, p.SweepWindup);
-        s.Cooldown = twin ? ctx.BeginTelegraph(TelegraphShape.Line, -MathF.Cos(s.DirX), -MathF.Sin(s.DirX), p.SweepRadius, p.SweepWidth, p.SweepWindup) : -1;
+        s.B = ctx.BeginTelegraph(TelegraphShape.Line, SimMath.Cos(s.DirX), SimMath.Sin(s.DirX), p.SweepRadius, p.SweepWidth, p.SweepWindup);
+        s.Cooldown = twin ? ctx.BeginTelegraph(TelegraphShape.Line, -SimMath.Cos(s.DirX), -SimMath.Sin(s.DirX), p.SweepRadius, p.SweepWidth, p.SweepWindup) : -1;
         // Presentation: where each beam starts and which way it turns (G3, G4).
         ctx.SetTelegraphSweep(s.Telegraph, s.DirX, s.DirY, twin ? 2 : 1);
         ctx.SetTelegraphSweep((int)s.B, s.DirX, s.DirY);

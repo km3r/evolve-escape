@@ -130,7 +130,7 @@ public sealed class FlowField
         }
         if (bc < 0) return (0f, 0f);
         (float tx, float ty) = CellCentre(bc, br);
-        float vx = tx - x, vy = ty - y, len = MathF.Sqrt(vx * vx + vy * vy);
+        float vx = tx - x, vy = ty - y, len = SimMath.Sqrt(vx * vx + vy * vy);
         return len < 1e-5f ? (0f, 0f) : (vx / len, vy / len);
     }
 

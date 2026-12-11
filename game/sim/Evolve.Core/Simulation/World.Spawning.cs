@@ -302,14 +302,14 @@ public sealed partial class World
                 {
                     if (!w._active[p]) continue;
                     float dx = pts[i][0] - w._x[p], dy = pts[i][1] - w._y[p];
-                    near = MathF.Min(near, MathF.Sqrt(dx * dx + dy * dy));
+                    near = MathF.Min(near, SimMath.Sqrt(dx * dx + dy * dy));
                 }
                 if (near >= spawns.PointMinPlayerDistance) ok[count++] = i;
                 if (near > farD) { farD = near; far = i; }
             }
             int pick = count > 0 ? ok[rng.NextInt(count)] : far;
             float a = rng.NextFloat() * MathF.Tau;
-            return w._arena.Resolve(pts[pick][0] + MathF.Cos(a) * 1.2f, pts[pick][1] + MathF.Sin(a) * 1.2f, w._maxEnemyRadius);
+            return w._arena.Resolve(pts[pick][0] + SimMath.Cos(a) * 1.2f, pts[pick][1] + SimMath.Sin(a) * 1.2f, w._maxEnemyRadius);
         }
 
         /// <summary>A spawn point next to one of the open vents (the objective's spawn points), jittered.</summary>
@@ -317,7 +317,7 @@ public sealed partial class World
         {
             (float x, float y) = w._objSpawnPoints[rng.NextInt(w._objSpawnPoints.Count)];
             float a = rng.NextFloat() * MathF.Tau;
-            return w._arena.Resolve(x + MathF.Cos(a) * 1.5f, y + MathF.Sin(a) * 1.5f, w._maxEnemyRadius);
+            return w._arena.Resolve(x + SimMath.Cos(a) * 1.5f, y + SimMath.Sin(a) * 1.5f, w._maxEnemyRadius);
         }
     }
 }
