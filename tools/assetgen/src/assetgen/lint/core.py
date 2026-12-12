@@ -21,6 +21,10 @@ from .. import config as config_mod
 from . import glb
 
 LEVELS = ("pass", "warn", "fail")
+# lint-waivers.json approvedBy prefixes: rows waiting for the user's review, and rows the user rejected at review
+# (`assetgen review record`). A rejected row no longer waives anything: the asset fails until it, or the data, is fixed.
+PENDING_WAIVER = "pending"
+REJECTED_WAIVER = "rejected"
 
 
 @dataclass
@@ -320,6 +324,8 @@ class Context:
     def waiver_for(self, asset: Asset, lint_id: str) -> dict | None:
         for i, w in enumerate(self.waivers):
             if w.get("lint") not in (lint_id, "*"):
+                continue
+            if str(w.get("approvedBy", "")).lower().startswith(REJECTED_WAIVER):
                 continue
             pat = w.get("asset", "")
             if fnmatch.fnmatch(asset.stem, pat) or fnmatch.fnmatch(asset.path.name, pat) or fnmatch.fnmatch(asset.rel, pat):

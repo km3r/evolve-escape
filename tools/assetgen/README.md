@@ -71,6 +71,26 @@ CPU only (a glTF reader, numpy and Pillow; no Blender, no GPU, nothing leased fr
 
 Not here: #14 build-icon colours stay in `evolve-runner validate` (`PaletteLint`); vector icons (code-drawn) have no files to lint until the Issue 20 glyph atlas.
 
+## Review: contact sheets, verdicts and the review log (N1 Issue 17, Q-164)
+
+```powershell
+uv run assetgen review sheet weapon            # a class, files, stems or stem globs (wpn_*); add --crowd for the 4P shot
+uv run assetgen review sheet waivers           # every pending row of lint-waivers.json (the default)
+uv run assetgen review record weapon-r1 --reply "accept all except wpn_bone-saw: blade too thin"
+uv run assetgen review record weapon-r1 --reply-file reply.txt --dry-run   # parse and print only
+```
+
+`sheet` lints the batch and writes a working folder under `art-src/review/gen/<date>-<batch>-r<n>/` (gitignored, Q-122): colour, silhouette, greyscale and squint sheets (game camera, 60 degrees down, the batch and the golden assets of its class at one scale; held weapons turned side on), the whole golden set (`data/review.json` `golden` plus every file in `art-src/ref/`), one tile per asset, `manifest.json` and `review.html`. With `--crowd` it also takes the **4P max-zoom crowd shot** with the game's `--screenshot` flag (about 10 s; the client must be built and imported once: `dotnet build` and `--import`, see `game/README.md`) plus its grey and squint copies; `--crowd-image` uses a screenshot you already have. CPU only, nothing leased from gpushare.
+
+The page shows each asset's lint results with any waiver (reason, who approved it) inline, and each pending waiver row as its own item, grouped by reason. Pick accept / reject / revise / waive and a note per item; the page builds the reply text (copy it, or save `reply.txt`). A typed reply works the same way, one clause per line or `;`: `accept all except A, B` (A and B get reject), `reject A: note`, `A: revise - note`, `waive A: note`. A token can be an asset stem or short name (`bone-saw`), a waiver item (`enm_brute/size`), a lint ID (every waiver row of that lint), `assets` or `waivers`. Explicit clauses beat `all`.
+
+`record` writes:
+- `docs/art/reviews/<date>-<batch>-r<n>.md` (the round-file template) and a row in that folder's README;
+- one committed pair in `docs/art/reviews/img/<batch>-r<n>/`: the crowd shot and its grey copy, else the colour and grey sheets, as JPEG at most 1280 px and 250 KB (Q-122);
+- `data/review-log.json`: one entry per round (items, verdicts, notes, the reply as given);
+- the ledger: `· review <round>: <verdict>` on the Notes cell of each asset's newest `licenses.md` row (missing rows are listed in the round file);
+- `data/lint-waivers.json`: accept sets `approvedBy` to `user (review <round>)`; reject sets `rejected: ...`, and a rejected row **stops waiving**, so `assetgen lint` fails that asset until it or the data is fixed; revise keeps it pending with the note; `waive` on an asset adds rows for its failing lints.
+
 A brief is `art-src/<class>/<name>/brief.json`:
 
 ```json

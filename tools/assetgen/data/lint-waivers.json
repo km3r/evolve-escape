@@ -1,5 +1,5 @@
 {
-  "_doc": "Logged exceptions to `assetgen lint` (docs/art/style-guide.md section 18): a failing lint ships only with a row here. asset = a file stem, file name or repo path (fnmatch patterns allowed, e.g. vfx_*); lint = the lint ID from the report (or *); reason; approvedBy; date (YYYY-MM-DD). The lint lists rows that no longer match anything so they can be removed.",
+  "_doc": "Logged exceptions to `assetgen lint` (docs/art/style-guide.md section 18): a failing lint ships only with a row here. asset = a file stem, file name or repo path (fnmatch patterns allowed, e.g. vfx_*); lint = the lint ID from the report (or *); reason; approvedBy; date (YYYY-MM-DD). The lint lists rows that no longer match anything so they can be removed. approvedBy 'pending: ...' rows wait for the user's verdict (`assetgen review sheet waivers`); `assetgen review record` sets 'user (review <round>)' or 'rejected: ...' (a rejected row stops waiving, so the asset fails until fixed) and adds a 'review' note.",
   "waivers": [
     {
       "asset": "enm_brute",
