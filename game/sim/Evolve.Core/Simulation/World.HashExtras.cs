@@ -30,7 +30,7 @@ public sealed partial class World
             StateHash.Mix(ref h, _auraMods[p].Count);
             StateHash.Mix(ref h, _fills[p].Count);
         }
-        StateHash.Mix(ref h, _nextMineId);
+        StateHash.Mix(ref h, _deployables.NextId); // was the mine counter: only kinds that use IDs (mines) advance it
         for (int i = 0; i < _arena.BreakableCount; i++) StateHash.Mix(ref h, _arena.BreakableHp(i));
         foreach (var b in _pendingBursts) { StateHash.Mix(ref h, b.Telegraph); StateHash.Mix(ref h, b.Damage); StateHash.Mix(ref h, (int)b.Kind); }
         foreach (var pz in _patches) { StateHash.Mix(ref h, pz.Owner); StateHash.Mix(ref h, pz.Zone); }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Effects.Verbs;
 using Evolve.Core.Encounters;
@@ -47,9 +48,12 @@ public sealed class ParamValidation
     private readonly ValidationReport _report;
     private readonly string _file;
     private readonly string _field;
+    private readonly IReadOnlyDictionary<string, string>? _deployables;
 
-    internal ParamValidation(TagRegistry tags, IReadOnlySet<string> knownIds, ValidationReport report, string file, string field)
+    internal ParamValidation(TagRegistry tags, IReadOnlySet<string> knownIds, ValidationReport report, string file, string field,
+                             IReadOnlyDictionary<string, string>? deployables = null)
     {
+        _deployables = deployables;
         _tags = tags;
         _ids = knownIds;
         _report = report;
@@ -59,7 +63,8 @@ public sealed class ParamValidation
 
     /// <summary>A validator that records into its own report (contract tests, tools).</summary>
     public static ParamValidation Standalone(ContentSet? content, ValidationReport report) =>
-        new(content?.Tags ?? new TagRegistry(), content?.AllIds ?? new HashSet<string>(), report, "(contract)", "params");
+        new(content?.Tags ?? new TagRegistry(), content?.AllIds ?? new HashSet<string>(), report, "(contract)", "params",
+            content?.DeployableKinds.ToDictionary(k => k.Def.Id, k => k.Behaviour.Id, StringComparer.Ordinal));
 
     public bool HasTag(string tag) => _tags.Contains(tag);
 
@@ -71,6 +76,13 @@ public sealed class ParamValidation
 
     public bool HasStatus(string id) => id.StartsWith("status/", StringComparison.Ordinal) && _ids.Contains(id);
     public bool HasStat(string id) => id.StartsWith("stat/", StringComparison.Ordinal) && _ids.Contains(id);
+
+    /// <summary>
+    /// A deployable kind (<c>registries/deployables.json</c>) that runs on <paramref name="behaviour"/> (<c>deploy/…</c>).
+    /// True when no kinds were given to check against (standalone validators without content).
+    /// </summary>
+    public bool HasDeployable(string id, string behaviour) =>
+        _deployables == null || (_deployables.TryGetValue(id, out string? b) && b == behaviour);
 
     /// <summary>Report a problem with one parameter.</summary>
     public void Error(string parameter, string message) => _report.Error(_file, $"{_field}.{parameter}", message);
@@ -193,6 +205,15 @@ public sealed class PluginRegistry
     public IEnumerable<Enemies.IEnemyBehaviour> Behaviours => _behaviours.Values;
 
     public void AddDelivery(Weapons.IWeaponDelivery delivery) => AddTo(_deliveries, delivery.Id, "delivery/", delivery);
+
+    private readonly SortedDictionary<string, Weapons.IDeployableBehaviour> _deployables = new(StringComparer.Ordinal);
+
+    /// <summary>Deployable behaviours (<c>deploy/…</c>, N1 Issue 7): what a kind in <c>registries/deployables.json</c> does.</summary>
+    public void AddDeployable(Weapons.IDeployableBehaviour behaviour) => AddTo(_deployables, behaviour.Id, "deploy/", behaviour);
+
+    public bool TryGetDeployable(string id, out Weapons.IDeployableBehaviour behaviour) => _deployables.TryGetValue(id, out behaviour!);
+
+    public IEnumerable<Weapons.IDeployableBehaviour> Deployables => _deployables.Values;
 
     private readonly SortedDictionary<string, Characters.ICharacterMechanic> _mechanics = new(StringComparer.Ordinal);
 
@@ -335,6 +356,9 @@ public sealed class CorePlugins : IPluginModule
         registry.AddDelivery(new Weapons.AuraDelivery());
         registry.AddDelivery(new Weapons.SummonDelivery());
         registry.AddDelivery(new Weapons.MineDelivery());
+        registry.AddDeployable(new Weapons.LobDeployable());
+        registry.AddDeployable(new Weapons.MineDeployable());
+        registry.AddDeployable(new Weapons.DroneDeployable());
         registry.AddMechanic(new Characters.HeatGauge());
         registry.AddChallenge(new Profile.BossKillWithBuildChallenge());
     }

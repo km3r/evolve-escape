@@ -1,0 +1,8 @@
+{
+  "notes": "N1 Issue 7: deployable kinds (persistent deliveries). Each names its behaviour plug-in (use: deploy/...), the client renderer key (presentation) and an optional lifetimeSeconds (0 = until it lands, triggers or the wave ends). Order matters: kinds run, hash and draw in this order. Weapons pick a kind in their delivery params (kind); lob, mine and summon deliveries default to the three below.",
+  "deployables": [
+    { "id": "deployable/lob", "use": "deploy/lob", "presentation": "lob" },
+    { "id": "deployable/mine", "use": "deploy/mine", "presentation": "mine" },
+    { "id": "deployable/drone", "use": "deploy/drone", "presentation": "drone" }
+  ]
+}

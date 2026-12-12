@@ -278,6 +278,20 @@ public sealed class ContentSet
 
     internal void SetDefaults(DefaultsDef defaults) => Defaults = defaults;
 
+    private Dictionary<string, int> _deployableIndex = new(StringComparer.Ordinal);
+
+    /// <summary>Deployable kinds (N1 Issue 7) in registry order: the order they run, hash and draw in.</summary>
+    public IReadOnlyList<DeployableKind> DeployableKinds { get; private set; } = [];
+
+    /// <summary>Position of a deployable kind in <see cref="DeployableKinds"/>, or -1.</summary>
+    public int DeployableIndex(string id) => _deployableIndex.TryGetValue(id, out int i) ? i : -1;
+
+    internal void SetDeployables(IReadOnlyList<DeployableKind> kinds)
+    {
+        DeployableKinds = kinds;
+        _deployableIndex = kinds.ToDictionary(k => k.Def.Id, k => k.Index, StringComparer.Ordinal);
+    }
+
     private DifficultyDef[] _difficulties = [];
 
     internal void SetDifficulties(IEnumerable<DifficultyDef> difficulties)

@@ -116,6 +116,7 @@ public static partial class ContentLoader
         var unlockTypes = new SortedDictionary<string, (UnlockTypeDef Def, string File)>(StringComparer.Ordinal);
         var challenges = new SortedDictionary<string, ChallengeDef>(StringComparer.Ordinal);
         var challengeFiles = new Dictionary<string, string>();
+        var deployableDefs = new List<(DeployableKindDef Def, string File)>();
         string statPicksFile = "registries/stat-picks.json";
         var loadedPacks = new List<string>();
 
@@ -279,6 +280,15 @@ public static partial class ContentLoader
                 if (reg != null) foreach (WaveTypeDef t in reg.WaveTypes) waveTypeDefs.Add((t, Rel(root, waveTypesPath)));
             }
 
+            string deployablesPath = Path.Combine(packDir, "registries", "deployables.json");
+            if (File.Exists(deployablesPath) && Read<DeployableRegistryDef>(deployablesPath, root, report) is DeployableRegistryDef dr)
+                foreach (DeployableKindDef d in dr.Deployables)
+                {
+                    int at = deployableDefs.FindIndex(x => x.Def.Id == d.Id);
+                    if (at >= 0) deployableDefs[at] = (d, Rel(root, deployablesPath)); // later packs replace a row in place
+                    else deployableDefs.Add((d, Rel(root, deployablesPath)));
+                }
+
             string elementsPath = Path.Combine(packDir, "registries", "elements.json");
             if (File.Exists(elementsPath))
             {
@@ -365,7 +375,9 @@ public static partial class ContentLoader
         knownIds.UnionWith(mutations.Keys);
         var effects = new Dictionary<string, CompiledEffect[]>();
         int nextEffectKey = 0;
-        var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report);
+        List<DeployableKind> deployables = BuildDeployables(deployableDefs, plugins, report);
+        var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report,
+            deployables.ToDictionary(k => k.Def.Id, k => k.Behaviour.Id, StringComparer.Ordinal));
         List<WaveTypeDef> waveTypes = BuildWaveTypes(waveTypeDefs, plugins, report);
         List<ReactionDef> reactions = BuildReactions(reactionDefs, tags, statusIds, report);
         var statusFiles = new Dictionary<string, string>();
@@ -476,13 +488,40 @@ public static partial class ContentLoader
         set.SetRecipes(recipes.Values.ToArray());
         set.SetRoles(roleDefs.Values, slotRoles);
         set.SetDefaults(defaults ?? DefaultsDef.Legacy);
+        set.SetDeployables(deployables);
         set.SetDifficulties(difficultyDefs.Values.Select(d => d.Def));
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
     }
 
-    private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> KnownIds, PluginRegistry Plugins, ValidationReport Report);
+    private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> KnownIds, PluginRegistry Plugins, ValidationReport Report,
+                                               IReadOnlyDictionary<string, string>? Deployables = null);
+
+    /// <summary>
+    /// N1 Issue 7: deployable kinds in registry order (base first, then add-ons). A pack set without
+    /// <c>registries/deployables.json</c> gets <see cref="DeployableKindDef.Legacy"/>.
+    /// </summary>
+    private static List<DeployableKind> BuildDeployables(List<(DeployableKindDef Def, string File)> defs, PluginRegistry plugins, ValidationReport report)
+    {
+        if (defs.Count == 0) defs = DeployableKindDef.Legacy.Select(d => (d, "(legacy deployable kinds)")).ToList();
+        var kinds = new List<DeployableKind>();
+        foreach ((DeployableKindDef d, string file) in defs)
+        {
+            string field = $"deployables[{d.Id}]";
+            int before = report.ErrorCount;
+            if (!d.Id.StartsWith("deployable/", StringComparison.Ordinal) || d.Id.Length <= "deployable/".Length)
+                report.Error(file, field, $"'{d.Id}' must look like deployable/<name>");
+            if (!plugins.TryGetDeployable(d.Use, out Weapons.IDeployableBehaviour behaviour))
+                report.Error(file, $"{field}.use", $"unknown deployable behaviour '{d.Use}' (known: {string.Join(", ", plugins.Deployables.Select(b => b.Id))})");
+            if (string.IsNullOrWhiteSpace(d.Presentation)) report.Error(file, $"{field}.presentation", "needs a renderer key (lob, mine, drone, …)");
+            if (!(d.LifetimeSeconds >= 0f)) report.Error(file, $"{field}.lifetimeSeconds", "must be >= 0");
+            if (report.ErrorCount != before) continue;
+            int life = d.LifetimeSeconds > 0f ? Math.Max(1, (int)MathF.Round(d.LifetimeSeconds * Simulation.SimConstants.TickRate)) : 0;
+            kinds.Add(new DeployableKind(kinds.Count, d, behaviour!, life));
+        }
+        return kinds;
+    }
 
     private static CompiledStatusLogic? CompileStatusLogic(StatusDef s, string file, EffectCompileContext ctx)
     {
@@ -594,7 +633,7 @@ public static partial class ContentLoader
             object? p = JsonSerializer.Deserialize(json, delivery.ParamsType, Json);
             if (p != null)
             {
-                delivery.Validate(p, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, "delivery.params"));
+                delivery.Validate(p, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, "delivery.params", ctx.Deployables));
                 return new Weapons.CompiledDelivery(delivery, p);
             }
         }

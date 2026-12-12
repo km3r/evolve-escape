@@ -1,0 +1,8 @@
+{
+  "id": "weapon/echo-beacon-layer",
+  "display": "Echo Beacon Layer",
+  "notes": "N1 Issue 7 test: places echo beacons (a new deployable kind from registries/deployables.json) instead of mines.",
+  "tags": ["mode:auto", "family:tech", "delivery:deployable", "element:sonic", "tier:1"],
+  "stats": { "damage": 10, "attacksPerSecond": 1, "range": 8 },
+  "delivery": { "use": "delivery/mine", "params": { "kind": "deployable/echo-beacon", "armTicks": 20, "triggerRadius": 0.8, "burstRadius": 1.6, "cap": 3 } }
+}

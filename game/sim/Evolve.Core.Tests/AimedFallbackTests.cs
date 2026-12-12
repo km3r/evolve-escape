@@ -153,7 +153,7 @@ public class AimedFallbackTests
         {
             idle.Step(NoInput);
             shots += idle.Events.Count(e => e.Type == SimEventType.Shot);
-            lobs += idle.Lobs.Length;
+            lobs += idle.DeployablesOf("deployable/lob").Length;
         }
         Assert.Equal(0, shots);
         Assert.Equal(0, lobs);
@@ -164,7 +164,7 @@ public class AimedFallbackTests
         for (int t = 0; t < 60; t++)
         {
             hand.Step([Aim(1f, 0f), default, default, default]);
-            foreach (LobState l in hand.Lobs) landedX.Add(l.ToX);
+            foreach (DeployableState l in hand.DeployablesOf("deployable/lob")) landedX.Add(l.X);
         }
         Assert.NotEmpty(landedX);
         Assert.All(landedX, x => Assert.True(x > 9.5f, $"a hand lob lands behind the pillar (x {x})"));
@@ -210,8 +210,8 @@ public class AimedFallbackTests
         {
             idle.Step(NoInput);
             hand.Step([Aim(1f, 0f), default, default, default]);
-            foreach (LobState l in idle.Lobs) idleCore.Add(l.Landing.CoreExtraStacks);
-            foreach (LobState l in hand.Lobs) handCore.Add(l.Landing.CoreExtraStacks);
+            foreach (DeployableState l in idle.DeployablesOf("deployable/lob")) idleCore.Add(((LobLanding)l.Data!).CoreExtraStacks);
+            foreach (DeployableState l in hand.DeployablesOf("deployable/lob")) handCore.Add(((LobLanding)l.Data!).CoreExtraStacks);
         }
         Assert.NotEmpty(idleCore);
         Assert.All(idleCore, s => Assert.Equal(0, s));
