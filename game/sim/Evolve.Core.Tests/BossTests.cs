@@ -126,7 +126,7 @@ public class BossTests
     [Fact]
     public void ABossPaysEachPlayer_AboutTheSoloReward_AtEveryPlayerCount()
     {
-        // Q-152 (a): rewardByPlayers [1, 1.6, 2.1, 2.6] cancels the per-kill division by the player count (Q-052).
+        // Q-152 (a): rewardByPlayers [1, 1.4, 1.75, 2.1] (= N / currencyMultiplier) cancels the per-kill division by the player count (Q-052).
         float Gain(int players)
         {
             World w = WardenWave(players);

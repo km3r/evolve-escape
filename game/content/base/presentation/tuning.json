@@ -1,0 +1,34 @@
+{
+  "notes": "Playtest tuning knobs (docs/tech/playtest-tools.md). Temporary, test builds only. Owner: balance-analyst. Each knob turns into content patches applied while content loads for the next run; data files never change, and replays record the patches. 'each' makes one knob per content item (new weapons and enemies get knobs with no edit here). Steps are what left/right walks through; 'default' must be one of them. Live knobs (difficulty multipliers, mid-run) are the console's 'tune' command instead.",
+  "knobs": [
+    { "id": "weapon-damage", "label": "All weapon damage", "group": "Players",
+      "patches": [ { "files": "weapons/*.json", "path": "stats.damage" } ] },
+    { "id": "weapon-rate", "label": "All weapon fire rate", "group": "Players",
+      "patches": [ { "files": "weapons/*.json", "path": "stats.attacksPerSecond" } ] },
+    { "id": "player-hp", "label": "Player max HP", "group": "Players",
+      "patches": [ { "files": "registries/stats.json", "path": "stats.[id=stat/max-hp].default", "round": true } ] },
+    { "id": "dash-distance", "label": "Dash distance", "group": "Players",
+      "patches": [ { "files": "registries/combat.json", "path": "dashDistance" } ] },
+
+    { "id": "enemy-hp", "label": "Enemy HP (all, bosses too)", "group": "Enemies",
+      "patches": [ { "files": "enemies/*.json", "path": "stats.hp" } ] },
+    { "id": "enemy-speed", "label": "Enemy move speed", "group": "Enemies", "steps": [0.75, 0.85, 0.9, 1, 1.1, 1.15, 1.25],
+      "patches": [ { "files": "enemies/*.json", "path": "stats.moveSpeed" } ] },
+    { "id": "enemy-contact", "label": "Enemy contact damage", "group": "Enemies",
+      "patches": [ { "files": "enemies/*.json", "path": "stats.contactDamage" } ] },
+    { "id": "enemy-attack", "label": "Enemy attack damage", "group": "Enemies",
+      "patches": [ { "files": "enemies/*.json", "path": "behaviours.*.params.damage" } ] },
+
+    { "id": "currency", "label": "Currency per kill", "group": "Economy",
+      "patches": [ { "files": "registries/progression.json", "path": "currencyPerThreat" } ] },
+    { "id": "xp", "label": "XP per kill", "group": "Economy",
+      "patches": [ { "files": "registries/progression.json", "path": "xpPerThreat" } ] },
+    { "id": "shop-prices", "label": "Shop weapon prices", "group": "Economy",
+      "patches": [ { "files": "registries/shop.json", "path": "weaponPrice.*", "round": true } ] },
+
+    { "id": "weapon", "each": "weapon", "label": "{display}: damage", "group": "One weapon",
+      "patches": [ { "path": "stats.damage" } ] },
+    { "id": "enemy", "each": "enemy", "label": "{display}: HP", "group": "One enemy",
+      "patches": [ { "path": "stats.hp" } ] }
+  ]
+}

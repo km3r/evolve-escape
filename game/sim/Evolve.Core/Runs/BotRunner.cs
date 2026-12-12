@@ -48,6 +48,13 @@ public sealed record BotRunOptions
     /// <summary>How well the bots play (<see cref="BotProfile"/>); the default perfect bot rarely goes down, so co-op
     /// revive sweeps (M5) use a human profile.</summary>
     public BotProfile Profile { get; init; } = BotProfile.Perfect;
+    /// <summary>Console lines run once at the start of every seed (live tuning such as <c>tune enemyHp 1.2</c>, gifts).</summary>
+    public string[] Console { get; init; } = [];
+    /// <summary>Playtest tools: write each seed as a run of this session (telemetry, replay, report), so bot sweeps and
+    /// human sessions read the same. Null = no telemetry.</summary>
+    public Telemetry.PlaytestSession? TelemetrySession { get; init; }
+    /// <summary>The content patches the content was loaded with (recorded in replays and the session).</summary>
+    public IReadOnlyList<ContentPatch> Tuning { get; init; } = [];
 }
 
 /// <summary>One seed's result. <see cref="Error"/> is set when the run crashed.</summary>
@@ -187,10 +194,22 @@ public static class BotRunner
         {
             CrashDirectory = o.CrashDirectory,
             BeforeStep = o.BeforeStep == null ? null : tick => o.BeforeStep(seed, tick),
+            Tuning = o.Tuning,
         });
         World w = session.World;
         w.ExplainHits = false; // nobody reads hit breakdowns in a sweep
         if (o.God) session.Console("god all on");
+        Telemetry.RunTelemetry? telemetry = o.TelemetrySession != null ? new Telemetry.RunTelemetry(w) : null;
+        foreach (string line in o.Console)
+        {
+            if (!session.Console(line).Ok) throw new ArgumentException($"console line '{line}' failed");
+            telemetry?.NoteConsole(line);
+        }
+        o.TelemetrySession?.BeginRun(new Telemetry.PlaytestRunInfo
+        {
+            ScenarioTitle = $"bots ({o.Profile.Id}) seed {seed}", Players = o.Players, RunId = o.Run ?? o.Wave, Seed = seed, Difficulty = w.DifficultyId,
+            Characters = [.. Enumerable.Range(0, o.Players).Select(p => w.Character(p)?.Id ?? "")], Patches = [.. o.Tuning],
+        });
         int forcedSlot = -1;
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         var times = new List<double>(o.MaxSeconds * SimConstants.TickRate);
@@ -215,6 +234,7 @@ public static class BotRunner
                 long t0 = Stopwatch.GetTimestamp();
                 session.Step(commands);
                 times.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
+                telemetry?.Observe();
                 if (w.Tick % (10 * SimConstants.TickRate) == 0 && threat.Count < 3) threat.Add(w.WaveThreatSpent);
                 foreach (SimEvent e in w.Events)
                 {
@@ -239,6 +259,7 @@ public static class BotRunner
         }
 
         times.Sort();
+        if (telemetry != null) o.TelemetrySession!.EndRun(telemetry.Build($"bots seed {seed}"), session.BuildReplay($"bots seed {seed}"));
         string outcome = w.Run is RunView run
             ? run.Phase switch { RunPhase.Won => "success", RunPhase.Lost => "failed", _ => "timeout" }
             : w.Wave?.Status switch

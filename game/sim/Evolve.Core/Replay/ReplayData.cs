@@ -28,6 +28,8 @@ public sealed record ReplayData
     /// <summary>Break actions (M2 Issue 2), each run before the step of its tick; <c>order</c> interleaves them with console lines.</summary>
     public List<ActionRecord> Actions { get; init; } = [];
     public string? Note { get; init; }
+    /// <summary>Start-of-run content patches (playtest tuning): load the content with these to play it back. Empty = untuned.</summary>
+    public List<Content.ContentPatch> Tuning { get; init; } = [];
 }
 
 /// <summary>From <see cref="Tick"/> on, slot <see cref="Slot"/> sends this command.</summary>

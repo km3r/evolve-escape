@@ -1,5 +1,5 @@
 {
-  "notes": "Temporary playtest scenarios (ui-ux §18.10), M4 edition (2026-11-14): meta, unlocks and difficulty. Remove before anything public. Owner: qa-lead. Console lines must run at 1P and 2P (MenuDocsTests), so gifts (currency, XP) go to P1 only; 'god all on' covers everyone. Scenario runs never change the profile (Q-107 (a)): real runs for research and challenges go through PLAY. XP gifts match the 1P bot sweep (docs/balance/2026-11-07-biome1-bot-sweep.md). The M4 balance pass (docs/balance/2026-11-14-m4-balance-pass.md) found Normal too hard for the human-normal bot (0% pass; deaths in the W2 Purge and at the Warden): this playtest calibrates it.",
+  "notes": "Temporary playtest scenarios (ui-ux §18.10), M4 edition (2026-11-14): meta, unlocks and difficulty. Remove before anything public. Owner: qa-lead. Console lines must run at 1P and 2P (MenuDocsTests), so gifts (currency, XP) go to P1 only; 'god all on' covers everyone. Scenario runs never change the profile (Q-107 (a)): real runs for research and challenges go through PLAY. XP gifts match the 1P bot sweep (docs/balance/2026-11-07-biome1-bot-sweep.md). The M4 balance pass (docs/balance/2026-11-14-m4-balance-pass.md) found Normal too hard for the human-normal bot (0% pass; deaths in the W2 Purge and at the Warden): this playtest calibrates it. 2026-12-11 playtest tools (docs/tech/playtest-tools.md): every run is logged to a session folder with telemetry, replays and a report; F2 / Start › NOTE leaves a note with a screenshot, View (pad) / F1 drops a quick mark in a wave, F4 shows live stats, F6 live tuning. 'pulse' is asked after each wave, 'noteTags' are the note card's chips. Scenarios may set 'seed', 'tuning' (knobs from tuning.json or raw patches), blind A/B 'variants' and end-of-run 'questions'.",
   "guide": {
     "title": "How to playtest (M4)",
     "players": "1–2",
@@ -9,26 +9,339 @@
       {
         "heading": "Order",
         "blocks": [
-          { "icon": "check", "heading": "1. Settings (5 min)", "text": "Settings › LB/RB to ACCESSIBILITY: try shake, flash reduction, reduced motion and text 130% in the preview. Keep what you like." },
-          { "icon": "star", "heading": "2. Run 1: Normal, through PLAY", "text": "Any of the 4 characters, no console. Play to the end, win or lose. Note the wave you died on, your HP after W2 and the Warden." },
-          { "icon": "coin", "heading": "3. Results and the Lab", "text": "Read the research line and \"Next:\". In the menu open LAB: see what's locked, and buy something once you can (Triage costs 80)." },
-          { "icon": "triangle", "heading": "4. Runs 2–3: Easy, then Hard", "text": "Pick the difficulty in select's run setup. Once, try Cold Storage: 2+ Cryo mutations and kill the Warden (unlocks Hypothermic Serum)." },
-          { "icon": "chain", "heading": "5. The scenarios, in list order", "text": "They skip ahead and never earn research or unlocks (by design). Triage and Sightline are open there even if you haven't unlocked them." }
+          {
+            "icon": "check",
+            "heading": "1. Settings (5 min)",
+            "text": "Settings › LB/RB to ACCESSIBILITY: try shake, flash reduction, reduced motion and text 130% in the preview. Keep what you like."
+          },
+          {
+            "icon": "star",
+            "heading": "2. Run 1: Normal, through PLAY",
+            "text": "Any of the 4 characters, no console. Play to the end, win or lose. Note the wave you died on, your HP after W2 and the Warden."
+          },
+          {
+            "icon": "coin",
+            "heading": "3. Results and the Lab",
+            "text": "Read the research line and \"Next:\". In the menu open LAB: see what's locked, and buy something once you can (Triage costs 80)."
+          },
+          {
+            "icon": "triangle",
+            "heading": "4. Runs 2–3: Easy, then Hard",
+            "text": "Pick the difficulty in select's run setup. Once, try Cold Storage: 2+ Cryo mutations and kill the Warden (unlocks Hypothermic Serum)."
+          },
+          {
+            "icon": "chain",
+            "heading": "5. The scenarios, in list order",
+            "text": "They skip ahead and never earn research or unlocks (by design). Triage and Sightline are open there even if you haven't unlocked them."
+          }
+        ]
+      },
+      {
+        "heading": "Leaving feedback",
+        "blocks": [
+          {
+            "icon": "square",
+            "heading": "Notes as you play",
+            "text": "F2, or Start › NOTE on a pad: the game holds, pick tags and a rating, type if you like. A screenshot, the wave, the clock, your HP and build are attached for you."
+          },
+          {
+            "icon": "star",
+            "heading": "Quick marks",
+            "text": "View on a pad (F1 on the keyboard) in a wave drops a marker without stopping: \"something happened here\". Explain it later in a note."
+          },
+          {
+            "icon": "check",
+            "heading": "Pulse after each wave",
+            "text": "Each player answers two taps on their own pad: how hard, how fun. B skips. Turn it off in PLAYTEST › TUNING."
+          },
+          {
+            "icon": "chain",
+            "heading": "Stats and tuning",
+            "text": "F4 shows live stats (DPS, damage by weapon, what hurts you). F6 opens live tuning (enemy HP, damage, spawns) mid-run. Start-of-run tuning is in PLAYTEST › TUNING."
+          },
+          {
+            "icon": "coin",
+            "heading": "Where it goes",
+            "text": "Every run is kept: replay, stats and a report (report.html) in the session folder. PLAYTEST › TUNING shows the folder. Send the folder, or run /playtest-debrief on it."
+          }
         ]
       },
       {
         "heading": "What we're checking",
         "blocks": [
-          { "icon": "triangle", "heading": "Is Normal fair?", "text": "Average-player bots die in the W2 Purge and at the Warden. Your runs set that bot: note HP lost and close calls per wave." },
-          { "icon": "coin", "heading": "Research pace", "text": "Did each run's research feel fair, win or lose? How many runs until Triage? The target is 2–3 runs." },
-          { "icon": "lock", "heading": "Unlock flow", "text": "Locked tiles in select, the NEW UNLOCK card on results, the Lab's buy (hold A or press twice), NEW badges clearing." },
-          { "icon": "diamond", "heading": "Known gaps: don't report", "text": "Greybox art (Triage and Sightline too), no research count-up, little sound, Exchange is a stub, revive markers are greybox." },
-          { "icon": "square", "heading": "Notes, F3, replays", "text": "Notes as you go (\"W2 0:40, swarmed at the gate\"). F3 shows stats. After a bug, say so before the next run: the replay is overwritten." }
+          {
+            "icon": "triangle",
+            "heading": "Is Normal fair?",
+            "text": "Average-player bots die in the W2 Purge and at the Warden. Your runs set that bot: note HP lost and close calls per wave."
+          },
+          {
+            "icon": "coin",
+            "heading": "Research pace",
+            "text": "Did each run's research feel fair, win or lose? How many runs until Triage? The target is 2–3 runs."
+          },
+          {
+            "icon": "lock",
+            "heading": "Unlock flow",
+            "text": "Locked tiles in select, the NEW UNLOCK card on results, the Lab's buy (hold A or press twice), NEW badges clearing."
+          },
+          {
+            "icon": "diamond",
+            "heading": "Known gaps: don't report",
+            "text": "Greybox art (Triage and Sightline too), no research count-up, little sound, Exchange is a stub, revive markers are greybox."
+          },
+          {
+            "icon": "square",
+            "heading": "Notes, F3, replays",
+            "text": "Notes as you go (\"W2 0:40, swarmed at the gate\"). F3 shows stats. After a bug, say so before the next run: the replay is overwritten."
+          }
         ]
       }
     ]
   },
   "scenarios": [
+    {
+      "id": "playtest/ab-pace",
+      "title": "Blind A/B: Cellblock pace",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "W1 and W2 on a fixed seed. Each launch secretly plays variant A or B (they take turns). Play, answer, then relaunch for the other one.",
+      "try": [
+        "Play W1 and W2 normally; answer the pulse after each wave",
+        "Then Start › ABANDON and launch this scenario again",
+        "Don't try to guess the variant: just say how it felt"
+      ],
+      "watch": [
+        "Did one launch feel clearly better? Which wave?",
+        "Pressure: crowded, chased, or comfortable?"
+      ],
+      "questions": [
+        {
+          "id": "pace",
+          "text": "Enemy pressure was…",
+          "options": [
+            "Too low",
+            "Low",
+            "Right",
+            "High",
+            "Too high"
+          ]
+        },
+        {
+          "id": "again",
+          "text": "Play this version again?",
+          "options": [
+            "No",
+            "Maybe",
+            "Yes"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "difficulty": "difficulty/normal",
+        "seed": 4242,
+        "variants": [
+          {
+            "id": "A",
+            "note": "untuned (control)"
+          },
+          {
+            "id": "B",
+            "note": "enemies 15% faster, attacks 20% harder",
+            "tuning": [
+              {
+                "knob": "enemy-speed",
+                "value": 1.15
+              },
+              {
+                "knob": "enemy-attack",
+                "value": 1.25
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "playtest/glass-cannon",
+      "title": "Glass cannon",
+      "players": "1–4",
+      "minutes": 6,
+      "summary": "Half the HP, one and a half times the damage. Is a riskier, faster game more fun, or just more deaths?",
+      "try": [
+        "Play W1–W3; dash more than usual",
+        "Note where you died, and whether it felt like your fault"
+      ],
+      "watch": [
+        "Fun vs. a normal run?",
+        "Were deaths readable, or out of nowhere?"
+      ],
+      "questions": [
+        {
+          "id": "fun-vs-normal",
+          "text": "Next to a normal run, this was…",
+          "options": [
+            "Much worse",
+            "Worse",
+            "Same",
+            "Better",
+            "Much better"
+          ]
+        },
+        {
+          "id": "deaths-fair",
+          "text": "Deaths felt…",
+          "options": [
+            "Unfair",
+            "Mixed",
+            "Fair",
+            "No deaths"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "tuning": [
+          {
+            "knob": "player-hp",
+            "value": 0.5
+          },
+          {
+            "knob": "weapon-damage",
+            "value": 1.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "playtest/hand-aim",
+      "title": "Hand-aim loadout",
+      "players": "1–4",
+      "minutes": 6,
+      "summary": "P1 swaps their first weapon for three aimed ones (Railgun, Acid Sprayer, Incinerator). Is aiming by hand worth it over the auto fallback?",
+      "try": [
+        "Aim with the right stick for a wave",
+        "Then let go and play a wave on the fallback",
+        "F4 shows hand vs. fallback damage live"
+      ],
+      "watch": [
+        "Did hand aim feel stronger, or just harder?",
+        "Was the fallback good enough that you stopped aiming?"
+      ],
+      "questions": [
+        {
+          "id": "aim-worth",
+          "text": "Aiming by hand was…",
+          "options": [
+            "Not worth it",
+            "Slightly worth it",
+            "Worth it",
+            "Essential"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "drop weapon 1",
+          "give weapon railgun",
+          "give weapon acid-sprayer",
+          "give weapon incinerator"
+        ]
+      }
+    },
+    {
+      "id": "playtest/elite-gauntlet",
+      "title": "Elite gauntlet",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "W2 Purge from the first frame with four times the elite chance (capped) and faster elites. Can you read them in the crowd?",
+      "try": [
+        "Play the Purge; call out each elite trait you spot",
+        "F6 › eliteChance to turn it up or down live"
+      ],
+      "watch": [
+        "Could you tell Armored, Explosive and Hasted apart?",
+        "Did elites make the wave interesting or just longer?"
+      ],
+      "questions": [
+        {
+          "id": "elites-readable",
+          "text": "Elites were readable?",
+          "options": [
+            "No",
+            "Some",
+            "Mostly",
+            "Always"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "console": [
+          "run goto 2",
+          "tune eliteChance 4",
+          "tune eliteSpeed 1.15"
+        ]
+      }
+    },
+    {
+      "id": "playtest/fixed-seed",
+      "title": "Fixed seed: full run",
+      "players": "1–4",
+      "minutes": 30,
+      "summary": "Biome 1 on Normal with a seed every tester shares, so runs compare shop for shop. Play to the end, win or lose.",
+      "try": [
+        "Play the whole run; leave notes as you go (F2)",
+        "Answer the pulse after each wave",
+        "Mark (View / F1) anything odd"
+      ],
+      "watch": [
+        "Where did it get hard? Where was it dull?",
+        "Did your build come together?"
+      ],
+      "questions": [
+        {
+          "id": "overall",
+          "text": "Overall fun",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ]
+        },
+        {
+          "id": "difficulty-overall",
+          "text": "Overall difficulty",
+          "options": [
+            "Too easy",
+            "Easy",
+            "Right",
+            "Hard",
+            "Too hard"
+          ]
+        },
+        {
+          "id": "build",
+          "text": "My build came together",
+          "options": [
+            "Never",
+            "Late",
+            "Mid-run",
+            "Early"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "difficulty": "difficulty/normal",
+        "seed": 20261211
+      }
+    },
     {
       "id": "playtest/new-characters",
       "title": "Triage and Sightline",
@@ -47,7 +360,15 @@
         "Either one too strong or too weak next to the starting four?",
         "Is each one's rule clear from select's text?"
       ],
-      "launch": { "run": "run/biome-1", "unlocks": "all", "console": ["wave win", "give currency 120", "give xp 80"] }
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "wave win",
+          "give currency 120",
+          "give xp 80"
+        ]
+      }
     },
     {
       "id": "playtest/purge-normal",
@@ -65,7 +386,15 @@
         "Where the pressure came from: crowding, gates, ranged hits?",
         "Easy vs Normal vs Hard: did each feel clearly different?"
       ],
-      "launch": { "run": "run/biome-1", "difficulty": "difficulty/normal", "console": ["wave win", "give currency 60", "give xp 80"] }
+      "launch": {
+        "run": "run/biome-1",
+        "difficulty": "difficulty/normal",
+        "console": [
+          "wave win",
+          "give currency 60",
+          "give xp 80"
+        ]
+      }
     },
     {
       "id": "playtest/warden-unit",
@@ -84,7 +413,16 @@
         "Which attack hurt most, and was it readable?",
         "Hard: tougher in a fair way, or just longer?"
       ],
-      "launch": { "run": "run/biome-1", "difficulty": "difficulty/normal", "console": ["run goto 3", "wave win", "give currency 150", "give xp 200"] }
+      "launch": {
+        "run": "run/biome-1",
+        "difficulty": "difficulty/normal",
+        "console": [
+          "run goto 3",
+          "wave win",
+          "give currency 150",
+          "give xp 200"
+        ]
+      }
     },
     {
       "id": "playtest/lockdown-ai",
@@ -104,7 +442,15 @@
         "Harder now (2026-11-16): ~1.5–2 min solo for a strong build. Too long, too hard, or fair? Did the purge ring and pod drops read?",
         "The difficulty name in the break and results: noticed it?"
       ],
-      "launch": { "run": "run/biome-1", "console": ["run goto 6", "wave win", "give currency 400", "give xp 660"] }
+      "launch": {
+        "run": "run/biome-1",
+        "console": [
+          "run goto 6",
+          "wave win",
+          "give currency 400",
+          "give xp 660"
+        ]
+      }
     },
     {
       "id": "playtest/hard-late",
@@ -122,7 +468,16 @@
         "Elites: could you tell them apart in the crowd?",
         "Would you pick Hard after beating Normal?"
       ],
-      "launch": { "run": "run/biome-1", "difficulty": "difficulty/hard", "console": ["run goto 5", "wave win", "give currency 230", "give xp 480"] }
+      "launch": {
+        "run": "run/biome-1",
+        "difficulty": "difficulty/hard",
+        "console": [
+          "run goto 5",
+          "wave win",
+          "give currency 230",
+          "give xp 480"
+        ]
+      }
     },
     {
       "id": "playtest/coop",
@@ -140,7 +495,10 @@
         "Triage's mist: did the others notice the heal?",
         "Anything that read worse with more players on screen"
       ],
-      "launch": { "run": "run/biome-1", "unlocks": "all" }
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all"
+      }
     },
     {
       "id": "playtest/m5-revive",
@@ -198,6 +556,42 @@
           "give weapon flare-pistol 1 2"
         ]
       }
+    }
+  ],
+  "noteTags": [
+    "Bug",
+    "Too hard",
+    "Too easy",
+    "Unfair",
+    "Confusing",
+    "Fun",
+    "Boring",
+    "Looks",
+    "Sound",
+    "Idea"
+  ],
+  "pulse": [
+    {
+      "id": "difficulty",
+      "text": "That wave was…",
+      "options": [
+        "Too easy",
+        "Easy",
+        "Right",
+        "Hard",
+        "Too hard"
+      ]
+    },
+    {
+      "id": "fun",
+      "text": "Fun?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
     }
   ]
 }

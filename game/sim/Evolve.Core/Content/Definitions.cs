@@ -1137,7 +1137,7 @@ public sealed record WaveBudgetDef
     /// <summary>Starvation guard by player count (Purge): below this many alive, the next purchase is due now (at most 10/s). Empty = none.</summary>
     public int[] MinAlive { get; init; } = [];
     /// <summary>By player count 1–4.</summary>
-    public float[] PlayerMultiplier { get; init; } = [1f, 1.6f, 2.1f, 2.6f];
+    public float[] PlayerMultiplier { get; init; } = [1f, 1.4f, 1.75f, 2.1f];
     public int[] MaxAlive { get; init; } = [120, 160, 200, 240];
     public float[] EnemyHpMultiplier { get; init; } = [1f, 1.1f, 1.2f, 1.3f];
     public float EliteChance { get; init; } = 0.04f;
