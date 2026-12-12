@@ -148,12 +148,14 @@ public class StateCoverageTests
         // content / setup / config (fixed for the run)
         "<Setup>k__BackingField",
         "_content",
+        "_cueBossPhase", "_cueCoverBroke", // engine cue indexes into ContentSet.Cues (N1 Issue 5)
         "_camera",
         "_maxEnemyRadius",
         "_statusDurationTicks",
         "_statusIntervalTicks",
         "_shieldLockoutDefault",
         "_fixedArena",
+        "_xpEarned", // runner statistic: XP gained this run, derived from GiveXp calls (N1 Issue 14)
         "_eliteTags",
         "_bossThresholds",
         "_slots",

@@ -67,6 +67,12 @@ public sealed partial class World
     /// <summary>Currency the player has gained this run (pickups, the wave-end split, sales, refunds, grants).</summary>
     public int CurrencyEarned(int slot) => _earned[slot];
 
+    // N1 Issue 14 (the runner's XP column): XP gained this run. Derived, so not part of the state hash.
+    private readonly float[] _xpEarned = new float[SimConstants.MaxPlayers];
+
+    /// <summary>XP the player has gained this run (every level's XP plus the current bar).</summary>
+    public float XpEarned(int slot) => _xpEarned[slot];
+
     /// <summary>Currency the player has paid this run (purchases, rerolls, fees).</summary>
     public int CurrencySpent(int slot) => _spent[slot];
 
@@ -91,6 +97,7 @@ public sealed partial class World
     {
         if (!_active[slot] || _left[slot] || !(xp > 0f)) return; // a player who left gets no XP
         _xp[slot] += xp;
+        _xpEarned[slot] += xp;
         while (_xp[slot] >= XpToNext(slot))
         {
             _xp[slot] -= XpToNext(slot);

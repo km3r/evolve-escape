@@ -23,6 +23,7 @@ public class ContractTests
         ["verb/grant-currency"] = "{\"fraction\":0.1,\"max\":15}",
         ["verb/bounce-hit"] = "{\"range\":4,\"damageShare\":0.4}",
         ["verb/buff"] = "{\"stat\":\"stat/armor\",\"value\":3,\"frames\":180,\"maxStacks\":3,\"key\":\"mutation/x\"}",
+        ["verb/play-cue"] = "{\"cue\":\"cue/sonic-chime\",\"value\":1}",
         ["verb/test-resonate"] = "{\"status\":\"status/resonance\",\"stat\":\"stat/sonic-power\"}",
         ["objective/survive"] = "{\"seconds\":30}",
         ["objective/purge"] = "{\"quota\":[40,64,84,104]}",
@@ -233,7 +234,7 @@ public class RegistryLintTests
 {
     private static readonly Regex RegistryLiteral = new(
         // Plug-in IDs (verb/, objective/, behaviour/) are owned by code, so they aren't listed here.
-        "\"((stat|status|element|reaction|wave-type|branch-reward|wave-modifier|difficulty)/[a-z0-9-]+|" +
+        "\"((stat|status|element|reaction|wave-type|branch-reward|wave-modifier|difficulty|cue)/[a-z0-9-]+|" +
         "(mode|family|delivery|element|effect|mutation|slot|strain|tier|enemy|trigger):[a-z0-9-]+)\"");
 
     private static readonly Regex RegistryEnum = new(
@@ -272,6 +273,7 @@ public class RegistryLintTests
         Assert.Matches(RegistryEnum, "public enum Element { Thermal, Cryo }");
         Assert.Matches(RegistryLiteral, "if (tag == \"element:thermal\")");
         Assert.Matches(RegistryLiteral, "Get(\"stat/damage\")");
+        Assert.Matches(RegistryLiteral, "CueIndex(\"cue/boss-phase\")"); // N1 Issue 5: engine cues live in EngineCues
         Assert.DoesNotMatch(RegistryLiteral, "tag.StartsWith(\"family:\")");
     }
 

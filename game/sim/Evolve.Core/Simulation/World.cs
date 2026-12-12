@@ -167,6 +167,8 @@ public sealed partial class World
     private const int FlowRebuildTicks = 6;
 
     private readonly ContentSet _content;
+    /// <summary>The engine cues' indexes in <c>ContentSet.Cues</c> (N1 Issue 5; -1 = not loaded, never raised).</summary>
+    private readonly int _cueBossPhase, _cueCoverBroke;
     private readonly bool[] _active = new bool[SimConstants.MaxPlayers];
     private readonly bool[] _out = new bool[SimConstants.MaxPlayers];
     private readonly bool[] _god = new bool[SimConstants.MaxPlayers];
@@ -263,6 +265,8 @@ public sealed partial class World
     public World(ContentSet content, WorldSetup setup)
     {
         _content = content;
+        _cueBossPhase = content.CueIndex(EngineCues.BossPhase);
+        _cueCoverBroke = content.CueIndex(EngineCues.CoverBroke);
         Setup = setup;
         _spawner = new WaveSpawner(this);
         if (setup.PlayerCount < 1 || setup.PlayerCount > SimConstants.MaxPlayers)
@@ -393,7 +397,16 @@ public sealed partial class World
         _flow.SetDynamic(_flow.Grow(_arena.Breakable(i)), false);
         _enemyFlow = _objFlow = null;
         Rect r = _arena.Breakable(i);
-        _events.Add(new SimEvent(SimEventType.Mechanic, -1, -1, (r.MinX + r.MaxX) * 0.5f, (r.MinY + r.MaxY) * 0.5f, 20f)); // amount 20: cover broke (feedback)
+        RaiseCue(_cueCoverBroke, -1, -1, (r.MinX + r.MaxX) * 0.5f, (r.MinY + r.MaxY) * 0.5f, 0f);
+    }
+
+    /// <summary>
+    /// A <see cref="SimEventType.Cue"/> event (N1 Issue 5): <paramref name="cue"/> indexes <c>ContentSet.Cues</c> (-1 = none,
+    /// nothing is raised). Events are presentation only: never hashed, never read back by the sim.
+    /// </summary>
+    internal void RaiseCue(int cue, int owner, int subject, float x, float y, float value)
+    {
+        if (cue >= 0) _events.Add(new SimEvent(SimEventType.Cue, owner, subject, x, y, value, Flags: cue));
     }
 
     /// <summary>A new wave: every piece of cover is back (and blocks again).</summary>
@@ -3549,6 +3562,9 @@ public sealed partial class World
         }
 
         public bool BounceHit(float range, float share) => _world.BounceHit(_current, range, share);
+
+        public void PlayCue(string cueId, float value) =>
+            _world.RaiseCue(_world._content.CueIndex(cueId), _current.Source, _current.Target, _current.X, _current.Y, value);
 
         public int DamageArea(float x, float y, in AreaHit area) => _world.DamageArea(_current, x, y, area);
 
