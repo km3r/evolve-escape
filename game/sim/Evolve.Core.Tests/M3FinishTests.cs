@@ -200,7 +200,7 @@ public class M3FinishTests
         var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = 1, Run = "run/biome-1", Seed = 3, PlayerWeapons = ["weapon/security-smg"] });
         s.Console("god all on");
         Assert.True(s.Console("run goto 4").Ok);
-        Assert.Equal("mini-boss", s.World.Run!.Value.Role);
+        Assert.Equal("slot-role/mini-boss", s.World.Run!.Value.Role);
         return s;
     }
 

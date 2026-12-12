@@ -189,7 +189,7 @@ public sealed class ObjectiveHud
                 if (isBoss && boss.Length > 0)
                 {
                     _bannerTitle = $"✗ {boss} WITHDREW";
-                    _bannerSub = $"{reward ?? rs.Role + " reward"} lost · XP and ◎ kept";
+                    _bannerSub = $"{reward ?? w.Content.SlotRoleWord(rs.Role!).ToLowerInvariant() + " reward"} lost · XP and ◎ kept";
                 }
                 else
                 {
@@ -228,7 +228,7 @@ public sealed class ObjectiveHud
     public static string SlotLabel(World w, int slot)
     {
         RunSlot s = w.SlotAt(slot);
-        if (s.Role != null) return s.Role.ToUpperInvariant();
+        if (s.Role != null) return w.Content.SlotRoleWord(s.Role).ToUpperInvariant(); // registries/roles.json slotRoles
         int n = 1;
         for (int i = slot - s.IndexInBiome; i < slot; i++) if (w.SlotAt(i).Role == null) n++;
         return $"W{n}";
@@ -452,7 +452,7 @@ public sealed class ObjectiveHud
     private void BossBlock(UiCanvas c, World w, BossBarView bar, float top)
     {
         float bw = MathF.Min(590, c.DesignSize.X * 0.46f), x = (c.DesignSize.X - bw) / 2, y = top;
-        string role = (w.Run?.Role ?? "boss").ToUpperInvariant();
+        string role = (w.Run?.Role is string sr ? w.Content.SlotRoleWord(sr) : "boss").ToUpperInvariant();
         WaveTypeDef btype = TypeOf(w, w.Wave!.Value);
         string? consequence = LimitConsequence(w, btype);
         bool failing = w.WaveLimits is WaveLimitView fl && fl.Hard - fl.Elapsed <= fl.HardWarn;
@@ -673,7 +673,7 @@ public sealed class ObjectiveHud
     private static string? LimitConsequence(World w, WaveTypeDef type)
     {
         if (w.Run is not RunView rv) return null;
-        string? lost = RewardAtStake(w, rv.WaveIndex) is string rw ? $"lose {rw}" : rv.Role != null ? $"lose the {rv.Role} reward" : null;
+        string? lost = RewardAtStake(w, rv.WaveIndex) is string rw ? $"lose {rw}" : rv.Role != null ? $"lose the {w.Content.SlotRoleWord(rv.Role).ToLowerInvariant()} reward" : null;
         if (lost == null) return type.HudFailBanner is string fb ? fb : null;
         return type.HudFailBanner is string extra ? $"{extra} · {lost}" : lost;
     }

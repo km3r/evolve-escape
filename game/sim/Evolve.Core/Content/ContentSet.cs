@@ -25,6 +25,9 @@ public sealed record CompiledChallenge(ChallengeDef Def, Profile.IChallengeLogic
 /// <summary>A branch reward resolved at load time: its row, logic plug-in, checked parameters and conditions.</summary>
 public sealed record CompiledBranchReward(BranchRewardDef Def, Runs.IBranchReward Logic, object Params, (Runs.IBranchCondition Condition, object Params)[] Conditions)
 {
+    /// <summary>Its plug-in pays nothing (<c>reward/none</c>): the client's check, never the rule ID (N1 Issue 10).</summary>
+    public bool IsNone => Logic.IsNone;
+
     public bool ValidFor(int playersInRun)
     {
         foreach ((Runs.IBranchCondition c, object p) in Conditions)
@@ -250,13 +253,45 @@ public sealed class ContentSet
 
     private Dictionary<string, RoleDef> _roles = [];
 
-    internal void SetRoles(IEnumerable<RoleDef> roles) => _roles = roles.ToDictionary(r => r.Id);
+    private Dictionary<string, SlotRoleDef> _slotRoles = [];
+
+    internal void SetRoles(IEnumerable<RoleDef> roles, IEnumerable<SlotRoleDef> slotRoles)
+    {
+        _roles = roles.ToDictionary(r => r.Id);
+        _slotRoles = slotRoles.ToDictionary(r => r.Id);
+    }
 
     /// <summary>A team role from <c>registries/roles.json</c>, or null.</summary>
     public RoleDef? Role(string id) => _roles.GetValueOrDefault(id);
 
     /// <summary>Every role, sorted by ID.</summary>
     public IReadOnlyList<RoleDef> Roles => _roles.Values.OrderBy(r => r.Id, StringComparer.Ordinal).ToList();
+
+    /// <summary>A biome slot's role (<c>registries/roles.json</c> <c>slotRoles</c>, N1 Issue 10), or null.</summary>
+    public SlotRoleDef? SlotRole(string? id) => id == null ? null : _slotRoles.GetValueOrDefault(id);
+
+    /// <summary>A slot role's display word ("Mini-boss"), or the ID itself when it isn't registered.</summary>
+    public string SlotRoleWord(string id) => SlotRole(id)?.Display ?? id;
+
+    /// <summary>Default and bench IDs (<c>presentation/defaults.json</c>, N1 Issue 10).</summary>
+    public DefaultsDef Defaults { get; private set; } = DefaultsDef.Legacy;
+
+    internal void SetDefaults(DefaultsDef defaults) => Defaults = defaults;
+
+    private Dictionary<string, int> _cueIndex = [];
+
+    internal void SetCues(IReadOnlyList<SimCueDef> cues)
+    {
+        Cues = cues;
+        _cueIndex = cues.Select((c, i) => (c.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        _allIds.UnionWith(cues.Select(c => c.Id));
+    }
+
+    /// <summary>Every sim cue (<c>registries/cues.json</c> plus any engine cue no pack defines), sorted by ID. A <c>Cue</c> event's <c>Flags</c> index this list.</summary>
+    public IReadOnlyList<SimCueDef> Cues { get; private set; } = [];
+
+    /// <summary>Position of a cue in <see cref="Cues"/>, or -1.</summary>
+    public int CueIndex(string id) => _cueIndex.TryGetValue(id, out int i) ? i : -1;
 
     private DifficultyDef[] _difficulties = [];
 

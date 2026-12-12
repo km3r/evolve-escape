@@ -93,7 +93,7 @@ public partial class Main
         {
             A11y.FlashReduction = reduce;
             A11y.Log = [];
-            var world = new World(content, CrowdScene.Setup());
+            var world = new World(content, CrowdScene.Setup(content));
             var holder = new Node3D();
             AddChild(holder);
             var view = new WorldView(holder, content);
@@ -154,7 +154,7 @@ public partial class Main
         for (int k = 0; k < 8; k++)
         {
             int n = k % 4 + 1;
-            var s = new RunSession(content, new WorldSetup { Seed = (ulong)(k + 1), PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/test-3" });
+            var s = new RunSession(content, new WorldSetup { Seed = (ulong)(k + 1), PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/test-3" });
             // Seeds 5–8 hold long names with elements, and an Evolved tier (2P tile "Cryo Gre…", 2026-11-17).
             string[] guns = k < 4 ? ["give weapon railgun 1 2", "give weapon tesla-coil 1 2"] : ["give weapon cryo-grenade 1 2", "give weapon cryoflare-beacon 1 1", "give weapon cattle-prod 1 2"];
             string[] lines = ["give currency 300", .. guns, "give mutation hydra-gland 1", "level", "level", "wave win"];
@@ -178,7 +178,7 @@ public partial class Main
 
         // The pause card (design/ui/pause-menu.md §2): opened by P1 and by P4 in a 4P run, an auto-pause reason, and READY.
         {
-            var s = new RunSession(content, new WorldSetup { PlayerCount = 4, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", 4).ToArray(), Run = "run/biome-1" });
+            var s = new RunSession(content, new WorldSetup { PlayerCount = 4, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, 4).ToArray(), Run = content.Defaults.Run });
             var pause = new Ui.PauseMenu(this);
             yield return new Shot("pause by P1", () => pause.ProbeShow(s.World, 0), pause.Hide);
             yield return new Shot("pause by P4", () => pause.ProbeShow(s.World, 3), pause.Hide);
@@ -195,7 +195,7 @@ public partial class Main
         // the 2P+ research modal and build details.
         for (int n = 1; n <= 4; n++)
         {
-            var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/biome-1" });
+            var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = content.Defaults.Run });
             s.Console("god all on");
             s.Console("wave win");
             for (int p = 0; p < n; p++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/ready"));
@@ -218,7 +218,7 @@ public partial class Main
         // The wave HUD at 1–4P (corner panels, objective, in-world HP bars).
         for (int n = 1; n <= 4; n++)
         {
-            var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/biome-1" });
+            var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = content.Defaults.Run });
             s.Console("god all on");
             var holder = new Node3D();
             AddChild(holder);

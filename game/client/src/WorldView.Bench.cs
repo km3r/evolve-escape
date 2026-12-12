@@ -87,7 +87,7 @@ public sealed partial class WorldView
             };
             _root.AddChild(new MultiMeshInstance3D { Multimesh = _benchBulletMM, MaterialOverride = bmat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
             _benchBulletBuf = new float[BenchBullets * BulletStride];
-            if (BenchVfx == "boss") w.SpawnEnemy("enemy/warden-unit", 0f, 9f);
+            if (BenchVfx == "boss" && _content.Defaults.Bench.Boss.Length > 0) w.SpawnEnemy(_content.Defaults.Bench.Boss, 0f, 9f); // defaults.json bench.boss
         }
 
         // Telegraphs cycle through a 1 s wind-up; the line ones then hit for 0.5 s (bar on).

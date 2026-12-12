@@ -362,8 +362,8 @@ public sealed class ResultsScreen
             string mark = o.Result switch { SlotResult.Cleared => "✓", SlotResult.Failed => "✗", _ => "☠" };
             if (s.IsChoice && o.Branch >= 0 && w.BranchAt(i, o.Branch).Reward is string rid)
             {
-                BranchRewardDef r = w.Content.BranchReward(rid).Def;
-                if (r.Logic != "reward/none") parts.Add($"◇{r.Icon}");
+                CompiledBranchReward r = w.Content.BranchReward(rid);
+                if (!r.IsNone) parts.Add($"◇{r.Def.Icon}");
             }
             parts.Add(s.Role != null ? $"{t.Icon}{mark}" : $"{ObjectiveHud.SlotLabel(w, i)} {t.Icon}{mark}");
         }

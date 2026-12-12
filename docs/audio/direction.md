@@ -101,4 +101,4 @@ All slice sounds are **procedural**: each cue in `feedback.json` has a small syn
 
 ## Review notes
 
-(none yet)
+- 2026-12-11 (N1 Issue 5, implementation): boss phase alarms now answer the `cue/boss-phase` sim cue, so the §2.5 keys `bossPhase/<bossId>` are now `cue/boss-phase/<bossId>` (same sounds, same moment). Any sim cue in `registries/cues.json` is a sound key (`<cue ID>`, refined by `/<subject enemy ID>`); `cue/cover-broke` is mapped silent for now. The owner may want to update the §2.5 table.

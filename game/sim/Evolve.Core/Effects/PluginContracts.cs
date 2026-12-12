@@ -649,6 +649,7 @@ public static class PluginContracts
         }
 
         public void Raise(string trigger, int targetId, float amount) => Calls.Add($"raise {trigger} {targetId} {amount}");
+        public void PlayCue(string cueId, float value) => Calls.Add($"cue {cueId} {value}");
         public void Log(string text) => Calls.Add("log " + text);
     }
 }

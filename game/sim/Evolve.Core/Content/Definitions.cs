@@ -861,11 +861,142 @@ public sealed record RoleDef
     public string Blurb { get; init; } = "";
     /// <summary>The select screen's accent for this role (hex).</summary>
     public string Accent { get; init; } = "#9aa6b2";
+    /// <summary>Select's drawn stand-in body width (design px at 120 px tall) until the character's model renders.</summary>
+    public float StandInWidth { get; init; } = 38f;
+}
+
+/// <summary>
+/// What a biome slot is for (N1 Issue 10): <c>registries/roles.json</c> <c>slotRoles</c>; a biome slot names one by ID
+/// (<c>slot-role/boss</c>). The HUD, break and results show <see cref="Display"/>; the flags drive the rules.
+/// </summary>
+public sealed record SlotRoleDef
+{
+    public required string Id { get; init; }
+    /// <summary>The slot's label ("Mini-boss"): upper case on the HUD and break, lower case in "lose the … reward".</summary>
+    public required string Display { get; init; }
+    /// <summary>A boss fight: clearing the slot counts as a boss kill (profile run history, research).</summary>
+    public bool Boss { get; init; }
+
+    /// <summary>
+    /// The rows a pack set gets when no pack registers slot roles: the bare <c>boss</c> / <c>mini-boss</c> strings that
+    /// biome slots used before the registry (contentFormat 1 packs such as the frozen fixture <c>game/fixtures/m6</c>).
+    /// </summary>
+    public static IReadOnlyList<SlotRoleDef> Legacy { get; } =
+    [
+        new() { Id = "boss", Display = "Boss", Boss = true },
+        new() { Id = "mini-boss", Display = "Mini-boss", Boss = true },
+    ];
 }
 
 public sealed record RoleRegistryDef
 {
-    public required RoleDef[] Roles { get; init; }
+    public RoleDef[] Roles { get; init; } = [];
+    public SlotRoleDef[] SlotRoles { get; init; } = [];
+    public string? Notes { get; init; }
+}
+
+/// <summary>
+/// Default and bench content IDs (N1 Issue 10): <c>presentation/defaults.json</c>. What joined play, the demo, playtest
+/// scenarios, the bot and economy runners, the crowd and bench scenes and the review sheets use when nothing names an ID,
+/// so renaming a base weapon, character, run or arena is a data edit. Later packs replace top-level fields. The loader
+/// checks every ID exists as its kind. A pack set with no <c>defaults.json</c> gets <see cref="Legacy"/>.
+/// </summary>
+public sealed record DefaultsDef
+{
+    public string? Notes { get; init; }
+    /// <summary>Each player's starting weapon when nobody picked a character (demo, joined play without picks).</summary>
+    public string Weapon { get; init; } = "";
+    /// <summary>Joined play's run, and a playtest scenario's when it names no run or wave.</summary>
+    public string Run { get; init; } = "";
+    /// <summary>The single wave when only an arena is named (<c>--arena</c>, joined play); the bot runner's wave.</summary>
+    public string Wave { get; init; } = "";
+    /// <summary>A single wave's arena when none is named (<c>--wave</c>, playtest scenarios).</summary>
+    public string Arena { get; init; } = "";
+    /// <summary>The demo's ring of enemies (runner smoke, client demo and self-test).</summary>
+    public string DemoEnemy { get; init; } = "";
+    /// <summary>The bot and economy runners' loadout when no character is named.</summary>
+    public string[] BotWeapons { get; init; } = [];
+    /// <summary>The economy runner's run when none is named.</summary>
+    public string EconomyRun { get; init; } = "";
+    public CrowdDefaultsDef Crowd { get; init; } = new();
+    public AimSheetDefaultsDef AimSheet { get; init; } = new();
+    public LineupDefaultsDef Lineup { get; init; } = new();
+    public BenchDefaultsDef Bench { get; init; } = new();
+
+    /// <summary>Today's IDs before the file existed, for pack sets without one (the frozen fixture <c>game/fixtures/m6</c>).</summary>
+    public static DefaultsDef Legacy { get; } = new()
+    {
+        Weapon = "weapon/security-smg",
+        Run = "run/biome-1",
+        Wave = "wave/cellblock-survive",
+        Arena = "arena/cellblock-a",
+        DemoEnemy = "enemy/crawler",
+        BotWeapons = ["weapon/flare-pistol", "weapon/security-smg"],
+        EconomyRun = "run/test-3",
+        Crowd = new()
+        {
+            Weapons = ["weapon/flare-pistol", "weapon/security-smg", "weapon/flare-pistol", "weapon/security-smg"],
+            Enemy = "enemy/crawler", ArtCharacter = "character/bulwark", ArtEnemy = "enemy/brute",
+        },
+    };
+}
+
+/// <summary>The crowd stress scene (<c>--crowd</c>, bench): projectile weapons by owner, the crowd, and the art variant's character and model enemy.</summary>
+public sealed record CrowdDefaultsDef
+{
+    public string[] Weapons { get; init; } = [];
+    public string Enemy { get; init; } = "";
+    public string ArtCharacter { get; init; } = "";
+    public string ArtEnemy { get; init; } = "";
+}
+
+/// <summary>The aim contact sheet (<c>--aim-sheet</c>): weapon A and B, the target ring and the arena.</summary>
+public sealed record AimSheetDefaultsDef
+{
+    public string[] Weapons { get; init; } = [];
+    public string Enemy { get; init; } = "";
+    public string Arena { get; init; } = "";
+}
+
+/// <summary>The VFX lineup pages: the enemy shown per status look, and the staged (damage-state) prop.</summary>
+public sealed record LineupDefaultsDef
+{
+    public string StatusEnemy { get; init; } = "";
+    public string StagedEnemy { get; init; } = "";
+}
+
+/// <summary>The bench (<c>--bench</c>, <c>--bench-run</c>): its run, the 4 players' characters and late-game builds, and the boss VFX case.</summary>
+public sealed record BenchDefaultsDef
+{
+    public string Run { get; init; } = "";
+    public string[] Characters { get; init; } = [];
+    /// <summary>Weapons per player (P1..P4). The VFX bench uses builds 1 and 2 alternately.</summary>
+    public string[][] Builds { get; init; } = [];
+    /// <summary>Implant mutations per player (P1..P4).</summary>
+    public string[][] Implants { get; init; } = [];
+    /// <summary>Serum mutations every player gets.</summary>
+    public string[] Serums { get; init; } = [];
+    public string[] Items { get; init; } = [];
+    /// <summary>The enemy the <c>--bench-vfx boss</c> case spawns.</summary>
+    public string Boss { get; init; } = "";
+}
+
+/// <summary>
+/// A sim cue (ADR-0004 §1, N1 Issue 5): a named moment the sim announces as a <c>Cue</c> event (a boss phase starting,
+/// cover breaking, an add-on's custom beat). <c>registries/cues.json</c> is a closed vocabulary: <c>verb/play-cue</c>
+/// with an unknown ID fails validation. Presentation and audio subscribe by ID (<c>presentation/feedback.json</c>).
+/// </summary>
+public sealed record SimCueDef
+{
+    /// <summary><c>cue/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    /// <summary>What the event carries: who the subject is and what the amount means.</summary>
+    public string Description { get; init; } = "";
+}
+
+public sealed record CueRegistryDef
+{
+    public required SimCueDef[] Cues { get; init; }
     public string? Notes { get; init; }
 }
 

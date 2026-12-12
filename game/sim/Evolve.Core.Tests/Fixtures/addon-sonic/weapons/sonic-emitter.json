@@ -4,6 +4,7 @@
   "tags": ["mode:auto", "family:tech", "delivery:projectile", "element:sonic", "tier:1"],
   "stats": { "damage": 5, "attacksPerSecond": 4, "range": 12, "projectileSpeed": 20 },
   "effects": [
-    { "on": "trigger:on-hit", "do": [ { "verb": "verb/test-resonate", "status": "status/resonance", "stat": "stat/sonic-power" } ] }
+    { "on": "trigger:on-hit", "do": [ { "verb": "verb/test-resonate", "status": "status/resonance", "stat": "stat/sonic-power" } ] },
+    { "on": "trigger:on-kill", "do": [ { "verb": "verb/play-cue", "cue": "cue/sonic-chime", "value": 1 } ] }
   ]
 }

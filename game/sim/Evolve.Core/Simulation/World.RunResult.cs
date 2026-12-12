@@ -50,7 +50,7 @@ public sealed partial class World
             SlotOutcome o = _outcomes[i];
             PlayerBuild[] builds = i < _slotBuilds.Length && _slotBuilds[i] != null ? _slotBuilds[i] : [];
             string wave = o.Result == SlotResult.NotReached && _slots[i].IsChoice ? "" : WaveIdAt(i);
-            slots[i] = new SlotRecord(wave, _slots[i].Role, o.Result, o.Branch, o.Ticks, builds);
+            slots[i] = new SlotRecord(wave, _slots[i].Role, o.Result, o.Branch, o.Ticks, builds, _content.SlotRole(_slots[i].Role)?.Boss == true);
         }
         return new RunResult
         {

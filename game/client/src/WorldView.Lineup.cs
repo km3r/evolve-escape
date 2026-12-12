@@ -111,16 +111,17 @@ public sealed partial class WorldView
             root.AddChild(bar);
             LineupLabel(root, "beam / lunge bar", -2.5f, 1.9f);
             LineupLabel(root, "slam: shock wall + debris", 5.5f, 1.9f);
-            PresentationEntry? vent = Presentation.Entry("enemy/vent");
-            if (vent?.Stages == null || Presentation.MeshFor("enemy/vent") is not Mesh intact) return;
+            string ventId = _content.Defaults.Lineup.StagedEnemy; // defaults.json lineup.stagedEnemy
+            PresentationEntry? vent = Presentation.Entry(ventId);
+            if (vent?.Stages == null || Presentation.MeshFor(ventId) is not Mesh intact) return;
             string[] names = ["intact, spawn charge", "damaged (flicker)", "critical (stutter, smoke)"];
             for (int i = 0; i < 3; i++)
             {
-                Mesh mesh = i == 0 ? intact : Presentation.StagedMesh("enemy/vent", vent.Stages[i - 1].Below - 0.01f) ?? intact;
+                Mesh mesh = i == 0 ? intact : Presentation.StagedMesh(ventId, vent.Stages[i - 1].Below - 0.01f) ?? intact;
                 var m = new MeshInstance3D { Mesh = mesh, MaterialOverlay = _modelHostileRim ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/hostile_rim.gdshader") } };
                 root.AddChild(m);
                 float x = -5f + 5f * i, y = -2.6f;
-                float vsc = _content.EnemyList[FindEnemy("enemy/vent")].Stats.Radius / 0.4f;
+                float vsc = _content.EnemyList[FindEnemy(ventId)].Stats.Radius / 0.4f;
                 m.Transform = new Transform3D(Basis.Identity.Scaled(new Vector3(vsc, vsc, vsc)) * vent.Fix, new Vector3(x, vent.YOffset, -y));
                 _lineupVents.Add((m, i == 0 ? null : vent.Stages[i - 1], x, y));
                 LineupLabel(root, names[i], x, y - 1.6f);
@@ -195,7 +196,7 @@ public sealed partial class WorldView
         }
 
         // Row 3: a crawler per status look (none first), at full strength.
-        StatusRow(root, "enemy/crawler", -1.6f, 1.6f, true);
+        StatusRow(root, _content.Defaults.Lineup.StatusEnemy, -1.6f, 1.6f, true); // defaults.json lineup.statusEnemy
     }
 
     /// <summary>One enemy model per status look (none first), at full strength, centred on the lineup.</summary>

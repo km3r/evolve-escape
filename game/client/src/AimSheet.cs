@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using Evolve.Core.Content;
 using Evolve.Core.Scenes;
 using Evolve.Core.Simulation;
 
@@ -6,7 +8,7 @@ namespace Evolve.Client;
 
 /// <summary>
 /// N1 Issue 23 A8 contact sheet (<c>--aim-sheet [weaponA,weaponB]</c>, demo mode): 4 players, P1 + P2 carry weapon A,
-/// P3 + P4 weapon B (default Railgun, Incinerator). They walk apart to the camera's hard wall (max zoom), then P1 and P3 aim
+/// P3 + P4 weapon B (default <c>aimSheet</c> in <c>presentation/defaults.json</c>: Railgun, Incinerator). They walk apart to the camera's hard wall (max zoom), then P1 and P3 aim
 /// by hand at their nearest enemy (Live) while P2 and P4 leave the stick idle (Idle). Commands only, so the replay holds.
 /// </summary>
 public static class AimSheet
@@ -14,19 +16,21 @@ public static class AimSheet
     private const int WalkTicks = 90;
     private static readonly (float X, float Y)[] Out = [(-0.8f, 0.6f), (0.8f, 0.6f), (-0.8f, -0.6f), (0.8f, -0.6f)];
 
-    public static WorldSetup Setup(WorldSetup setup, string[] weapons)
+    public static WorldSetup Setup(ContentSet content, WorldSetup setup, string[] weapons)
     {
-        string a = weapons.Length > 0 ? weapons[0] : "weapon/railgun", b = weapons.Length > 1 ? weapons[1] : "weapon/incinerator";
+        AimSheetDefaultsDef d = content.Defaults.AimSheet;
+        string[] pick = [.. weapons, .. d.Weapons.Skip(weapons.Length), content.Defaults.Weapon, content.Defaults.Weapon];
+        string a = pick[0], b = pick[1];
         return setup with
         {
             PlayerCount = 4,
             PlayerCharacters = [],
             PlayerWeapons = [a, a, b, b],
             PlayerLoadouts = [[a], [a], [b], [b]],
-            Arena = "arena/cellblock-a",
+            Arena = d.Arena.Length > 0 ? d.Arena : content.Defaults.Arena,
             Wave = null,
             Run = null,
-            Enemies = DemoScenes.Ring("enemy/sentry", 10, 9f),
+            Enemies = DemoScenes.Ring(d.Enemy.Length > 0 ? d.Enemy : content.Defaults.DemoEnemy, 10, 9f),
         };
     }
 

@@ -93,6 +93,8 @@ public static partial class ContentLoader
         var runFiles = new Dictionary<string, string>();
         var rewardDefs = new SortedDictionary<string, (BranchRewardDef Def, string File)>(StringComparer.Ordinal);
         var roleDefs = new SortedDictionary<string, RoleDef>(StringComparer.Ordinal);
+        var slotRoleDefs = new SortedDictionary<string, (SlotRoleDef Def, string File)>(StringComparer.Ordinal);
+        var cueDefs = new SortedDictionary<string, (SimCueDef Def, string File)>(StringComparer.Ordinal);
         var difficultyDefs = new SortedDictionary<string, (DifficultyDef Def, string File)>(StringComparer.Ordinal);
         var biomes = new SortedDictionary<string, BiomeDef>(StringComparer.Ordinal);
         var biomeFiles = new Dictionary<string, string>();
@@ -250,6 +252,20 @@ public static partial class ContentLoader
             {
                 RoleRegistryDef? reg = Read<RoleRegistryDef>(rolesPath, root, report);
                 if (reg != null) foreach (RoleDef r in reg.Roles) roleDefs[r.Id] = r; // later packs replace a row
+                if (reg != null) foreach (SlotRoleDef r in reg.SlotRoles) slotRoleDefs[r.Id] = (r, Rel(root, rolesPath));
+            }
+
+            string cuesPath = Path.Combine(packDir, "registries", "cues.json");
+            if (File.Exists(cuesPath) && Read<CueRegistryDef>(cuesPath, root, report) is CueRegistryDef cuesReg)
+            {
+                string rel = Rel(root, cuesPath);
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (SimCueDef cue in cuesReg.Cues)
+                {
+                    if (!cue.Id.StartsWith("cue/", StringComparison.Ordinal) || cue.Id.Length <= 4) report.Error(rel, $"cues[{cue.Id}]", "a cue ID looks like cue/<name>");
+                    else if (!seen.Add(cue.Id)) report.Error(rel, $"cues[{cue.Id}]", "listed twice in one file");
+                    else cueDefs[cue.Id] = (cue, rel); // later packs replace a row
+                }
             }
 
             string difficultiesPath = Path.Combine(packDir, "registries", "difficulties.json");
@@ -361,6 +377,8 @@ public static partial class ContentLoader
         knownIds.UnionWith(characters.Keys);
         knownIds.UnionWith(traits.Keys);
         knownIds.UnionWith(mutations.Keys);
+        List<SimCueDef> cues = BuildCues(cueDefs, report);
+        knownIds.UnionWith(cues.Select(c => c.Id));
         var effects = new Dictionary<string, CompiledEffect[]>();
         int nextEffectKey = 0;
         var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report);
@@ -399,7 +417,14 @@ public static partial class ContentLoader
             foreach (CharacterDef c in characters.Values)
                 if (!roleDefs.ContainsKey(c.Role)) report.Error(characterFiles[c.Id], "role", $"unknown role '{c.Role}' (registries/roles.json)");
         List<CompiledBranchReward> rewards = CompileBranchRewards(rewardDefs, plugins, tags, report);
-        foreach (BiomeDef b in biomes.Values) ValidateBiome(b, biomeFiles[b.Id], waves, arenas, rewards, report);
+        IReadOnlyList<SlotRoleDef> slotRoles = BuildSlotRoles(slotRoleDefs, report);
+        foreach (BiomeDef b in biomes.Values)
+        {
+            ValidateBiome(b, biomeFiles[b.Id], waves, arenas, rewards, report);
+            for (int i = 0; i < b.Slots.Length; i++)
+                if (b.Slots[i].Role is string sr && !slotRoles.Any(r => r.Id == sr))
+                    report.Error(biomeFiles[b.Id], $"slots[{i}].role", $"unknown slot role '{sr}' (registries/roles.json slotRoles)");
+        }
         foreach (WaveDef w in waves.Values)
             if (w.Arena != null && !arenas.ContainsKey(w.Arena)) report.Error(waveFiles[w.Id], "arena", $"unknown arena '{w.Arena}'");
         foreach (RunDef r in runs.Values) ValidateRun(r, runFiles[r.Id], waves, arenas, biomes, report);
@@ -438,6 +463,16 @@ public static partial class ContentLoader
             weapons, weaponFiles, mutations, mutationFiles, items, itemFiles, recipes, recipeFiles, strains), report);
         CompiledChallenge[] compiledChallenges = CompileChallenges(challenges, challengeFiles, effectCtx with { KnownIds = new HashSet<string>(knownIds.Concat(waves.Keys), StringComparer.Ordinal) });
 
+        // N1 Issue 10: default and bench IDs (presentation/defaults.json); checked only when a pack has the file.
+        DefaultsDef? defaults = ReadDefaults(root, loadedPacks, report);
+        if (defaults != null)
+            ValidateDefaults(defaults, new DefaultsLookups(new Dictionary<string, Func<string, bool>>
+            {
+                ["weapon"] = weapons.ContainsKey, ["enemy"] = enemies.ContainsKey, ["item"] = items.ContainsKey,
+                ["run"] = runs.ContainsKey, ["wave"] = waves.ContainsKey, ["arena"] = arenas.ContainsKey,
+                ["character"] = characters.ContainsKey, ["mutation"] = mutations.ContainsKey,
+            }), report);
+
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
         var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs));
@@ -455,11 +490,27 @@ public static partial class ContentLoader
         set.SetMutations(mutations.Values.ToArray(), mutationEffects);
         set.SetStrains(strains.Values.ToArray(), setEffects);
         set.SetRecipes(recipes.Values.ToArray());
-        set.SetRoles(roleDefs.Values);
+        set.SetRoles(roleDefs.Values, slotRoles);
+        set.SetDefaults(defaults ?? DefaultsDef.Legacy);
+        set.SetCues(cues);
         set.SetDifficulties(difficultyDefs.Values.Select(d => d.Def));
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
+    }
+
+    /// <summary>The cue registry, sorted by ID; an engine cue no pack defines is added with a warning (older packs still load).</summary>
+    private static List<SimCueDef> BuildCues(SortedDictionary<string, (SimCueDef Def, string File)> defs, ValidationReport report)
+    {
+        var all = new SortedDictionary<string, SimCueDef>(StringComparer.Ordinal);
+        foreach ((string id, (SimCueDef def, _)) in defs) all[id] = def;
+        foreach (string id in EngineCues.All)
+        {
+            if (all.ContainsKey(id)) continue;
+            report.Warn("registries/cues.json", "cues", $"the engine raises {id}, but no pack defines it (added)");
+            all[id] = new SimCueDef { Id = id, Description = "engine cue (not in data)" };
+        }
+        return [.. all.Values];
     }
 
     private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> KnownIds, PluginRegistry Plugins, ValidationReport Report);
