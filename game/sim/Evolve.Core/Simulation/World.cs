@@ -129,29 +129,6 @@ public struct ProjectileState
     internal bool Dead;
 }
 
-/// <summary>A lob in flight (Cryo Grenade, Spore Pod): flies over everything, lands at its target.</summary>
-public struct LobState
-{
-    public float FromX, FromY, ToX, ToY;
-    public int Elapsed, Duration;
-    public int Owner, Weapon, Slot;
-    public bool Aimed;
-    /// <summary>An extra copy (Hydra Gland): no weapon effects, half coefficient.</summary>
-    public bool Extra;
-    internal Weapons.LobLanding Landing;
-    public readonly float Progress => Duration <= 0 ? 1f : Elapsed / (float)Duration;
-}
-
-/// <summary>A placed mine (Cryo Mine Layer).</summary>
-public struct MineState
-{
-    public int Id, Owner, Weapon, Slot;
-    public float X, Y, TriggerRadius, BurstRadius;
-    public int ArmTicks;
-    /// <summary>Placed by a hand-aimed shot (G16): its burst counts as hand-aimed.</summary>
-    public bool Aimed;
-}
-
 /// <summary>An enemy bullet: hostile, stops at walls, hurts players (hit or zone kind).</summary>
 public struct EnemyBulletState
 {
@@ -227,14 +204,15 @@ public sealed partial class World
     private readonly SortedDictionary<long, int> _reactionCooldown = [];
     private readonly SortedDictionary<long, int> _reactionVictim = [];
     private readonly List<(int Owner, int Zone)> _patches = [];
-    private readonly List<LobState> _lobs = [];
-    private readonly List<MineState> _mines = [];
-    private readonly SortedDictionary<int, (float X, float Y)> _drones = [];
+    /// <summary>Lobs, mines, drones and add-on kinds (N1 Issue 7: one store; it replaced three lists).</summary>
+    private readonly DeployableStore _deployables;
+    /// <summary>Scratch: each deployable kind's count before a shot (what the shot spawned is past it).</summary>
+    private readonly int[] _deployBefore;
+    private readonly DeployRunner _deployRunner;
     private readonly List<(long Key, int Zone)> _weaponZones = [];
     private readonly Dictionary<long, int> _weaponMemory = [];
     private readonly List<(int Owner, int Weapon, float X, float Y)> _markers = [];
     private readonly WeaponRunner _weaponRunner;
-    private int _nextMineId;
     private readonly SortedDictionary<long, int> _zoneNextTick = [];
     /// <summary>Tick timers per (weapon copy, enemy) for that copy's zones together (BUG-0002).</summary>
     private readonly SortedDictionary<long, int> _copyNextTick = [];
@@ -301,6 +279,9 @@ public sealed partial class World
         _statusRunner = new StatusRunner(this);
         _enemyRunner = new EnemyRunner(this);
         _weaponRunner = new WeaponRunner(this);
+        _deployables = new DeployableStore(content.DeployableKinds);
+        _deployBefore = new int[content.DeployableKinds.Count];
+        _deployRunner = new DeployRunner(this);
         _mechanicRunner = new MechanicRunner(this);
         _camera = new CameraRules(content.Camera);
         if (setup.Run != null && !content.HasRun(setup.Run)) throw new ArgumentException($"unknown run '{setup.Run}'", nameof(setup));
@@ -398,7 +379,7 @@ public sealed partial class World
         _flow = new FlowField(_arena);
         _grid = NewGrid(_arena);
         _enemyFlow = _objFlow = null; // the bots' fields were built on the old arena
-        _drones.Clear(); // drones re-form at their owners on the new arena
+        _deployables.Clear(k => k.Behaviour.KeptBetweenWaves); // drones re-form at their owners on the new arena
         ClearAppliedDoors();
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
@@ -748,14 +729,15 @@ public sealed partial class World
         return Math.Max(1, (int)MathF.Round(_content.Combat.DashCooldownSeconds * SimConstants.TickRate * (1f - reduction)));
     }
 
-    /// <summary>Lobs in flight.</summary>
-    public ReadOnlySpan<LobState> Lobs => CollectionsMarshal.AsSpan(_lobs);
+    /// <summary>Every deployable (lobs in flight, mines, drones, add-on kinds), by kind (<see cref="ContentSet.DeployableKinds"/>).</summary>
+    public DeployableStore Deployables => _deployables;
 
-    /// <summary>Placed mines.</summary>
-    public ReadOnlySpan<MineState> Mines => CollectionsMarshal.AsSpan(_mines);
-
-    /// <summary>Drone positions by owner and weapon slot (key = owner * 8 + slot).</summary>
-    public IReadOnlyDictionary<int, (float X, float Y)> Drones => _drones;
+    /// <summary>The deployables of one kind (<c>deployable/…</c>); empty for an unknown kind.</summary>
+    public ReadOnlySpan<DeployableState> DeployablesOf(string kindId)
+    {
+        int k = _content.DeployableIndex(kindId);
+        return k >= 0 ? _deployables.Of(k) : [];
+    }
 
     /// <summary>Presentation points weapons reported this tick (orbiting saws).</summary>
     public IReadOnlyList<(int Owner, int Weapon, float X, float Y)> WeaponMarkers => _markers;
@@ -1463,8 +1445,7 @@ public sealed partial class World
         TickBuffs();
         _markers.Clear();
         FireWeapons();
-        UpdateLobs();
-        UpdateMines();
+        UpdateDeployables(); // lobs land, then mines arm and trigger (kinds in registry order)
         UpdateProjectiles();
         UpdateEnemyBullets();
         TickPendingBursts();
@@ -2019,7 +2000,8 @@ public sealed partial class World
         // N1 Issue 23: the explicit "on fallback" flag (aimed weapon, not by hand); never autos, hybrids or auto parts.
         _weaponRunner.OnFallback = aimedWeapon && !hybrid && !aimedPart && !byHand;
         _weaponRunner.TargetEnemy = autoTarget >= 0 ? _enemies[autoTarget].Id : -1;
-        int projectilesBefore = _projectiles.Count, lobsBefore = _lobs.Count;
+        int projectilesBefore = _projectiles.Count;
+        _deployables.CountsInto(_deployBefore);
         // Element alternation (Napalm Lance): by hand the next element per fired cycle, on fallback the first only.
         if (weapon.ElementCycle.Length > 0)
             _elementOverride = byHand ? weapon.ElementCycle[ElementTurn(p * 8 + w) % weapon.ElementCycle.Length] : weapon.ElementCycle[0];
@@ -2032,7 +2014,7 @@ public sealed partial class World
             return;
         }
         if (weapon.ElementCycle.Length > 0 && byHand) _elementTurn[p * 8 + w] = ElementTurn(p * 8 + w) + 1;
-        if (aimedShot) RaiseOnFire(p, w, slot.Weapon, projectilesBefore, lobsBefore); // Hydra Gland
+        if (aimedShot) RaiseOnFire(p, w, slot.Weapon, projectilesBefore); // Hydra Gland
         if (dx != 0f || dy != 0f)
         {
             slot.AimX = dx;
@@ -2216,52 +2198,35 @@ public sealed partial class World
         return MathF.Min(v, 0.6f);
     }
 
-    /// <summary>Lobs fly over everything and land at their target: a burst (statuses, core bonus) or a cloud.</summary>
-    private void UpdateLobs()
+    /// <summary>
+    /// Every deployable runs one tick, kind by kind in registry order, each kind newest first (N1 Issue 7; it was
+    /// UpdateLobs then UpdateMines). One that's done leaves the store, then has its effect (a lob lands, a mine bursts);
+    /// one past its kind's lifetime expires with no effect.
+    /// </summary>
+    private void UpdateDeployables()
     {
-        for (int i = _lobs.Count - 1; i >= 0; i--)
+        for (int k = 0; k < _deployables.KindCount; k++)
         {
-            LobState l = _lobs[i];
-            l.Elapsed++;
-            _lobs[i] = l;
-            if (l.Elapsed < l.Duration) continue;
-            _lobs.RemoveAt(i);
-            if (l.Landing.CloudRadius > 0f)
+            Weapons.IDeployableBehaviour behaviour = _content.DeployableKinds[k].Behaviour;
+            List<DeployableState> bucket = _deployables.Bucket(k);
+            for (int i = bucket.Count - 1; i >= 0; i--)
             {
-                // The cloud scales with the weapon's tier like every other hit (BUG-0011: it used the T1 value at every tier).
-                AddWeaponZone(l.Owner, l.Weapon, l.ToX, l.ToY, l.Landing.CloudRadius, l.Landing.CloudSeconds,
-                              l.Landing.CloudDamagePerTick * TierDamage(l.Owner, l.Slot), l.Landing.CloudCap, l.Slot, l.Aimed);
-                continue;
+                if (i >= bucket.Count) continue; // an effect removed some (none of the core kinds do)
+                DeployableState d = bucket[i];
+                bool alive = behaviour.Update(ref d, _deployRunner);
+                if (alive && d.Life > 0 && --d.Life == 0)
+                {
+                    bucket.RemoveAt(i); // expired
+                    continue;
+                }
+                if (alive)
+                {
+                    bucket[i] = d;
+                    continue;
+                }
+                bucket.RemoveAt(i);
+                behaviour.End(d, _deployRunner);
             }
-            _weaponRunner.Begin(l.Owner, l.Slot, l.Weapon, 0f, l.Aimed, 0f, 0f);
-            _weaponRunner.Extra = l.Extra;
-            _weaponRunner.HitCircle(l.ToX, l.ToY, l.Landing.BurstRadius, l.Landing.DamageScale, l.Landing.CoreRadius, l.Landing.CoreExtraStacks);
-        }
-    }
-
-    /// <summary>Mines arm, then burst when an enemy comes within their trigger radius.</summary>
-    private void UpdateMines()
-    {
-        for (int i = _mines.Count - 1; i >= 0; i--)
-        {
-            MineState m = _mines[i];
-            if (m.ArmTicks > 0)
-            {
-                m.ArmTicks--;
-                _mines[i] = m;
-                continue;
-            }
-            bool triggered = false;
-            foreach (EnemyState e in _enemies)
-            {
-                if (e.Dead) continue;
-                float dx = e.X - m.X, dy = e.Y - m.Y;
-                if (dx * dx + dy * dy <= m.TriggerRadius * m.TriggerRadius && !IsObjectiveTarget(e)) triggered = true; // proximity reads enemies
-            }
-            if (!triggered) continue;
-            _mines.RemoveAt(i);
-            _weaponRunner.Begin(m.Owner, m.Slot, m.Weapon, 0f, m.Aimed, 0f, 0f); // G16: a hand-placed mine bursts as hand-aimed
-            _weaponRunner.HitCircle(m.X, m.Y, m.BurstRadius);
         }
     }
 
@@ -2459,37 +2424,39 @@ public sealed partial class World
             return hits.Count;
         }
 
-        public void Lob(float targetX, float targetY, float speed, Weapons.LobLanding landing)
+        public void Lob(float targetX, float targetY, float speed, Weapons.LobLanding landing, string? kind = null)
         {
             float dx = targetX - X, dy = targetY - Y, d = SimMath.Sqrt(dx * dx + dy * dy);
             (float tx, float ty) = world._arena.Resolve(targetX, targetY, 0.1f);
-            world._lobs.Add(new LobState
+            world._deployables.Add(new DeployableState
             {
-                FromX = X, FromY = Y, ToX = tx, ToY = ty, Duration = Math.Max(6, (int)MathF.Round(d / MathF.Max(1f, speed) * SimConstants.TickRate)),
-                Owner = Owner, Weapon = Weapon, Aimed = ByHand, Landing = landing, Slot = _slot,
+                Kind = world.DeployKind(kind, Weapons.LobDeployable.BehaviourId),
+                FromX = X, FromY = Y, X = tx, Y = ty, Duration = Math.Max(6, (int)MathF.Round(d / MathF.Max(1f, speed) * SimConstants.TickRate)),
+                Owner = Owner, Weapon = Weapon, Aimed = ByHand, Data = landing, Slot = _slot,
             });
         }
 
         public void Zone(float x, float y, float radius, float seconds, float damagePerTick, int cap, int intervalTicks = 0) =>
             world.AddWeaponZone(Owner, Weapon, x, y, radius, seconds, damagePerTick * TierScale, cap, _slot, ByHand);
 
-        public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap)
+        public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap, string? kind = null)
         {
             (x, y) = world._arena.Resolve(x, y, 0.3f);
-            world._mines.Add(new MineState { Id = world._nextMineId++, Owner = Owner, Weapon = Weapon, Slot = _slot, X = x, Y = y, ArmTicks = armTicks, TriggerRadius = triggerRadius, BurstRadius = burstRadius, Aimed = ByHand });
-            var mine = world._mines.FindAll(m => m.Owner == Owner && m.Slot == _slot);
-            for (int k = 0; k < mine.Count - cap; k++) world._mines.RemoveAll(m => m.Id == mine[k].Id);
+            int k = world.DeployKind(kind, Weapons.MineDeployable.BehaviourId);
+            world._deployables.Add(new DeployableState { Kind = k, Owner = Owner, Weapon = Weapon, Slot = _slot, X = x, Y = y, ArmTicks = armTicks, TriggerRadius = triggerRadius, BurstRadius = burstRadius, Aimed = ByHand });
+            world._deployables.Trim(k, Owner, _slot, cap);
         }
 
-        public (float X, float Y) Drone(float orbitRadius)
+        public (float X, float Y) Drone(float orbitRadius, string? kind = null)
         {
-            int key = Owner * 8 + _slot;
+            int k = world.DeployKind(kind, Weapons.DroneDeployable.BehaviourId);
             float angle = (world.Tick * 0.035f) + _slot * 1.3f;
             float tx = X + SimMath.Cos(angle) * orbitRadius, ty = Y + SimMath.Sin(angle) * orbitRadius;
-            if (!world._drones.TryGetValue(key, out (float X, float Y) at)) at = (tx, ty);
+            int found = world._deployables.FindCopy(k, Owner * 8 + _slot);
+            (float X, float Y) at = found >= 0 ? (world._deployables.Bucket(k)[found].X, world._deployables.Bucket(k)[found].Y) : (tx, ty);
             float dx = tx - at.X, dy = ty - at.Y, d = SimMath.Sqrt(dx * dx + dy * dy), step = 9f * SimConstants.TickSeconds;
             at = d <= step ? (tx, ty) : (at.X + dx / d * step, at.Y + dy / d * step);
-            world._drones[key] = at;
+            world._deployables.Upsert(new DeployableState { Kind = k, Owner = Owner, Weapon = Weapon, Slot = _slot, X = at.X, Y = at.Y });
             return at;
         }
 
@@ -2738,8 +2705,7 @@ public sealed partial class World
         _heals.Clear(); // floor heals go unused (Q-108)
         // Player projectiles, lobs and mines in flight despawn with no impact (core-loop.md "What stops at wave end").
         _projectiles.Clear();
-        _lobs.Clear();
-        _mines.Clear();
+        _deployables.Clear(k => !k.Behaviour.KeptBetweenWaves);
     }
 
     private bool IsOutSafe(int slot) => slot >= 0 && _out[slot];
@@ -2863,24 +2829,7 @@ public sealed partial class World
         _flow.MixInto(ref h);
         StateHash.Mix(ref h, _nextZoneId);
         StateHash.Mix(ref h, _nextTelegraphId);
-        foreach (LobState l in _lobs)
-        {
-            StateHash.Mix(ref h, l.ToX);
-            StateHash.Mix(ref h, l.ToY);
-            StateHash.Mix(ref h, l.Elapsed);
-        }
-        foreach (MineState m in _mines)
-        {
-            StateHash.Mix(ref h, m.X);
-            StateHash.Mix(ref h, m.ArmTicks);
-            if (m.Aimed) StateHash.Mix(ref h, 1);
-        }
-        foreach ((int key, (float x, float y)) in _drones)
-        {
-            StateHash.Mix(ref h, key);
-            StateHash.Mix(ref h, x);
-            StateHash.Mix(ref h, y);
-        }
+        _deployables.MixInto(ref h); // lobs, mines, drones: the bytes their old lists mixed, in the same order
         foreach (TelegraphState t in _telegraphs)
         {
             StateHash.Mix(ref h, t.Id);

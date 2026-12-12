@@ -362,10 +362,10 @@ public static class PluginContracts
             Calls.Add($"{Tick} circle {radius}");
             return 1;
         }
-        public void Lob(float targetX, float targetY, float speed, Weapons.LobLanding landing) => Calls.Add($"{Tick} lob {targetX:0.##} {targetY:0.##}");
+        public void Lob(float targetX, float targetY, float speed, Weapons.LobLanding landing, string? kind = null) => Calls.Add($"{Tick} lob {targetX:0.##} {targetY:0.##}");
         public void Zone(float x, float y, float radius, float seconds, float damagePerTick, int cap, int intervalTicks = 0) => Calls.Add($"{Tick} zone {radius}");
-        public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap) => Calls.Add($"{Tick} mine {x:0.##}");
-        public (float X, float Y) Drone(float orbitRadius) => (orbitRadius, 0f);
+        public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap, string? kind = null) => Calls.Add($"{Tick} mine {x:0.##}");
+        public (float X, float Y) Drone(float orbitRadius, string? kind = null) => (orbitRadius, 0f);
         public void Marker(float x, float y) => Calls.Add($"{Tick} marker {x:0.##} {y:0.##}");
         public int LastHitTick(int key) => _memory.TryGetValue(key, out int t) ? t : int.MinValue / 2;
         public void SetLastHitTick(int key, int tick) => _memory[key] = tick;

@@ -1,2 +1,2 @@
 { "id": "addon-sonic", "version": "0.1.0", "contentFormat": 1, "dependsOn": ["base"],
-  "notes": "Test add-on (M0 Issue 14): a new tag, stat, element, status, verb (test plug-in), enemy, weapon, item, wave type and sim cue (N1 Issue 5), with no core code changes." }
+  "notes": "Test add-on (M0 Issue 14): a new tag, stat, element, status, verb (test plug-in), enemy, weapons, item, wave type, sim cue (N1 Issue 5) and deployable kind (N1 Issue 7), with no core code changes." }

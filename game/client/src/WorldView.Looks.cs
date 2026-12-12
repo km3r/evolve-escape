@@ -434,10 +434,69 @@ public sealed partial class WorldView
         return Math.Clamp(best, MathF.Min(minRange, range), range);
     }
 
+    // ---- Deployables (N1 Issue 7) ----------------------------------------------------------------------------------
+    // One renderer per presentation key (registries/deployables.json); a kind with an unknown key draws as a marker.
+
+    private delegate void DeployRenderer(World w, MeshInstance3D node, in DeployableState d, float a);
+
+    private Dictionary<string, DeployRenderer>? _deployRenderers;
+
+    private DeployRenderer DeployRendererFor(string key)
+    {
+        _deployRenderers ??= new Dictionary<string, DeployRenderer>(StringComparer.Ordinal)
+        {
+            ["lob"] = PlaceLob,
+            ["mine"] = PlaceMineDeployable,
+            ["drone"] = (World w, MeshInstance3D node, in DeployableState d, float a) =>
+            {
+                node.Visible = w.IsActive(d.Owner) && !w.IsOut(d.Owner);
+                PlaceDrone(w, node, d.CopyKey, d.X, d.Y); // its weapon's model (G9: it was a plain box)
+            },
+        };
+        return _deployRenderers.TryGetValue(key, out DeployRenderer? r) ? r : PlaceDeployableMarker;
+    }
+
+    /// <summary>A lob on its parabola: the weapon's own lob shape (G6: canister, pod, shard), tumbling end over end along its flight; else the orb.</summary>
+    private void PlaceLob(World w, MeshInstance3D node, in DeployableState l, float a)
+    {
+        float t = Math.Clamp((l.Elapsed + a) / MathF.Max(1, l.Duration), 0f, 1f);
+        float x = Lerp(l.FromX, l.X, t), y = Lerp(l.FromY, l.Y, t);
+        Mesh? shape = ShapeMesh(_look[l.Weapon].Shot);
+        node.Mesh = shape ?? _lobSphere;
+        var flight = new Vector3(l.X - l.FromX, 0f, -(l.Y - l.FromY));
+        Basis turn = shape != null && flight.LengthSquared() > 1e-6f
+            ? Basis.LookingAt(flight.Normalized(), Vector3.Up) * new Basis(Vector3.Right, -t * Mathf.Tau * 1.5f)
+            : Basis.Identity;
+        node.Transform = new Transform3D(turn, new Vector3(x, 0.6f + 4f * t * (1f - t) * 2.5f, -y));
+        node.MaterialOverride = CoreMaterial(l.Owner, l.Weapon);
+    }
+
+    /// <summary>A mine: arming blink at 2.5 Hz (under 3 Hz) on the light only; flash reduction: steady (§20.7.2).</summary>
+    private void PlaceMineDeployable(World w, MeshInstance3D node, in DeployableState mine, float a)
+    {
+        bool lightOn = mine.ArmTicks == 0 || A11y.FlashReduction || A11y.Blink(_time);
+        if (mine.ArmTicks > 0) A11y.Flash("mine-arming", 0.001f, 1f, A11y.FlashReduction ? 0f : (float)A11y.BlinkHz);
+        PlaceMine(node, mine, lightOn); // steel puck, prongs, light, trigger ring
+    }
+
+    /// <summary>A kind whose presentation key has no renderer yet: a small box in its weapon's core colour where it is.</summary>
+    private void PlaceDeployableMarker(World w, MeshInstance3D node, in DeployableState d, float a)
+    {
+        node.Mesh = _droneBox;
+        node.MaterialOverride = CoreMaterial(d.Owner, d.Weapon);
+        node.Transform = new Transform3D(Basis.Identity, new Vector3(d.X, 0.3f, -d.Y));
+    }
+
     // ---- Drones ---------------------------------------------------------------------------------------------------
 
     /// <summary>True when this loadout slot has a drone out: the drone is the weapon, so the orbiting copy is not drawn.</summary>
-    private static bool IsDroneSlot(World w, int p, int i) => w.Drones.ContainsKey(p * 8 + i);
+    private bool IsDroneSlot(World w, int p, int i)
+    {
+        IReadOnlyList<DeployableKind> kinds = _content.DeployableKinds;
+        for (int k = 0; k < kinds.Count; k++)
+            if (kinds[k].Def.Presentation == "drone" && w.Deployables.HasCopy(k, p, i)) return true;
+        return false;
+    }
 
     /// <summary>A drone as its weapon's model (G9: it was a plain box), turned to its last shot, bobbing a little.</summary>
     private void PlaceDrone(World w, MeshInstance3D node, int key, float x, float y)
@@ -547,7 +606,7 @@ public sealed partial class WorldView
     }
 
     /// <summary>A placed mine: its body, its light (dark while the arming blink is off) and, once armed, a faint ring at its trigger radius.</summary>
-    private void PlaceMine(MeshInstance3D node, in MineState mine, bool lightOn)
+    private void PlaceMine(MeshInstance3D node, in DeployableState mine, bool lightOn)
     {
         node.Mesh = MineMesh(mine.Weapon);
         node.MaterialOverride = null;

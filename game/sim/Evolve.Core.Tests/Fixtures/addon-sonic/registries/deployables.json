@@ -1,0 +1,6 @@
+{
+  "notes": "N1 Issue 7 test: a new deployable kind from data only. It runs on the core mine behaviour, draws with its own renderer key (the client falls back to a plain marker) and expires after 2 s.",
+  "deployables": [
+    { "id": "deployable/echo-beacon", "use": "deploy/mine", "presentation": "beacon", "lifetimeSeconds": 2 }
+  ]
+}

@@ -61,17 +61,20 @@ public interface IWeaponContext
     /// <summary>Hit every enemy within a circle; those within <paramref name="coreRadius"/> get <paramref name="coreExtraStacks"/> more status stacks.</summary>
     int HitCircle(float x, float y, float radius, float damageScale = 1f, float coreRadius = 0f, int coreExtraStacks = 0);
 
-    /// <summary>Lob to a point (ignores walls and enemies in flight); on landing either bursts or leaves a cloud.</summary>
-    void Lob(float targetX, float targetY, float speed, LobLanding landing);
+    /// <summary>
+    /// Lob to a point (ignores walls and enemies in flight); on landing either bursts or leaves a cloud. <paramref name="kind"/>
+    /// is a <c>deploy/lob</c> kind from <c>registries/deployables.json</c> (null = the first such kind).
+    /// </summary>
+    void Lob(float targetX, float targetY, float speed, LobLanding landing, string? kind = null);
 
     /// <summary>A friendly zone from this weapon (its element applies per tick); this weapon copy keeps at most <paramref name="cap"/>.</summary>
     void Zone(float x, float y, float radius, float seconds, float damagePerTick, int cap, int intervalTicks = 0);
 
-    /// <summary>Place a mine; this weapon copy keeps at most <paramref name="cap"/> (the oldest goes).</summary>
-    void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap);
+    /// <summary>Place a mine (a <c>deploy/mine</c> kind; null = the first); this weapon copy keeps at most <paramref name="cap"/> of that kind (the oldest goes).</summary>
+    void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap, string? kind = null);
 
-    /// <summary>This weapon copy's drone position (it follows the owner), creating it if needed.</summary>
-    (float X, float Y) Drone(float orbitRadius);
+    /// <summary>This weapon copy's drone position (a <c>deploy/drone</c> kind; null = the first; it follows the owner), creating it if needed.</summary>
+    (float X, float Y) Drone(float orbitRadius, string? kind = null);
 
     /// <summary>This weapon's attacks per second after the attack-speed stat (orbits spin at this rate).</summary>
     float AttackRate { get; }
@@ -83,9 +86,6 @@ public interface IWeaponContext
     int LastHitTick(int enemyId);
     void SetLastHitTick(int enemyId, int tick);
 }
-
-/// <summary>What a lob does when it lands.</summary>
-public sealed record LobLanding(float BurstRadius, float DamageScale, float CoreRadius, int CoreExtraStacks, float CloudRadius = 0f, float CloudSeconds = 0f, float CloudDamagePerTick = 0f, int CloudCap = 0);
 
 /// <summary>
 /// How a weapon attacks (ADR-0003 §5 plug-in pattern): referenced from weapon data as
@@ -182,12 +182,19 @@ public sealed record LobParams
     /// effect. False = keep lobbing at the fallback lock after it moves behind cover.
     /// </summary>
     public bool FallbackNeedsSight { get; init; } = true;
+    /// <summary>The deployable kind it throws (N1 Issue 7): any <c>deploy/lob</c> kind in <c>registries/deployables.json</c>.</summary>
+    public string Kind { get; init; } = "deployable/lob";
 }
 
 /// <summary><c>delivery/lob</c> (Cryo Grenade, Spore Pod): arcs over cover to the aim point (or the auto target) and bursts or leaves a cloud.</summary>
 public sealed class LobDelivery : WeaponDelivery<LobParams>
 {
     public override string Id => "delivery/lob";
+
+    protected override void Validate(LobParams p, ParamValidation v)
+    {
+        if (!v.HasDeployable(p.Kind, LobDeployable.BehaviourId)) v.Error("kind", $"'{p.Kind}' is not a {LobDeployable.BehaviourId} kind (registries/deployables.json)");
+    }
 
     protected override bool Fire(LobParams p, IWeaponContext ctx)
     {
@@ -224,7 +231,7 @@ public sealed class LobDelivery : WeaponDelivery<LobParams>
         else if (!ctx.NearestEnemy(ctx.Range, out _, out tx, out ty)) return false;
         bool core = ctx.ByHand && p.CoreRadius > 0f;
         ctx.Lob(tx, ty, p.Speed, new LobLanding(p.BurstRadius, 1f, core ? p.CoreRadius : 0f, core ? p.CoreExtraStacks : 0,
-                                                 p.CloudRadius, p.CloudSeconds, p.CloudDamagePerTick, p.CloudCap));
+                                                 p.CloudRadius, p.CloudSeconds, p.CloudDamagePerTick, p.CloudCap), p.Kind);
         return true;
     }
 }
@@ -363,6 +370,8 @@ public sealed class AuraDelivery : WeaponDelivery<AuraParams>
 public sealed record SummonParams
 {
     public float OrbitRadius { get; init; } = 1.8f;
+    /// <summary>The deployable kind it keeps out (N1 Issue 7): any <c>deploy/drone</c> kind.</summary>
+    public string Kind { get; init; } = "deployable/drone";
 }
 
 /// <summary><c>delivery/summon</c> (Attack Drone): a drone follows the owner and shoots the nearest enemy from where it is.</summary>
@@ -370,9 +379,14 @@ public sealed class SummonDelivery : WeaponDelivery<SummonParams>
 {
     public override string Id => "delivery/summon";
 
+    protected override void Validate(SummonParams p, ParamValidation v)
+    {
+        if (!v.HasDeployable(p.Kind, DroneDeployable.BehaviourId)) v.Error("kind", $"'{p.Kind}' is not a {DroneDeployable.BehaviourId} kind (registries/deployables.json)");
+    }
+
     protected override bool Fire(SummonParams p, IWeaponContext ctx)
     {
-        (float dx, float dy) = ctx.Drone(p.OrbitRadius);
+        (float dx, float dy) = ctx.Drone(p.OrbitRadius, p.Kind);
         IReadOnlyList<int> near = ctx.NearestEnemies(dx, dy, ctx.Range, 1);
         if (near.Count == 0) return false;
         (float ex, float ey) = ctx.EnemyPosition(near[0]);
@@ -382,7 +396,7 @@ public sealed class SummonDelivery : WeaponDelivery<SummonParams>
         return true;
     }
 
-    protected override void Tick(SummonParams p, IWeaponContext ctx) => ctx.Drone(p.OrbitRadius); // keep it alongside
+    protected override void Tick(SummonParams p, IWeaponContext ctx) => ctx.Drone(p.OrbitRadius, p.Kind); // keep it alongside
 }
 
 public sealed record MineParams
@@ -391,6 +405,8 @@ public sealed record MineParams
     public float TriggerRadius { get; init; } = 0.8f;
     public float BurstRadius { get; init; } = 1.6f;
     public int Cap { get; init; } = 4;
+    /// <summary>The deployable kind it places (N1 Issue 7): any <c>deploy/mine</c> kind.</summary>
+    public string Kind { get; init; } = "deployable/mine";
 }
 
 /// <summary><c>delivery/mine</c> (Cryo Mine Layer): places a mine in an enemy's path; it arms, then bursts when an enemy steps near.</summary>
@@ -398,12 +414,17 @@ public sealed class MineDelivery : WeaponDelivery<MineParams>
 {
     public override string Id => "delivery/mine";
 
+    protected override void Validate(MineParams p, ParamValidation v)
+    {
+        if (!v.HasDeployable(p.Kind, MineDeployable.BehaviourId)) v.Error("kind", $"'{p.Kind}' is not a {MineDeployable.BehaviourId} kind (registries/deployables.json)");
+    }
+
     protected override bool Fire(MineParams p, IWeaponContext ctx)
     {
         if (!ctx.NearestEnemy(ctx.Range, out _, out float ex, out float ey)) return false;
         // Between the player and the enemy, a little ahead of the enemy's path.
         float mx = ctx.X + (ex - ctx.X) * 0.6f, my = ctx.Y + (ey - ctx.Y) * 0.6f;
-        ctx.PlaceMine(mx, my, p.ArmTicks, p.TriggerRadius, p.BurstRadius, p.Cap);
+        ctx.PlaceMine(mx, my, p.ArmTicks, p.TriggerRadius, p.BurstRadius, p.Cap, p.Kind);
         return true;
     }
 }

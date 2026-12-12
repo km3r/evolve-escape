@@ -172,6 +172,75 @@ public class AddonTests
         Assert.Equal(0, BotRunner.Run(c, options with { Seeds = 3 }).ExitCode);
     }
 
+    // ---------------------------------------------------------------- deployable kinds (N1 Issue 7)
+
+    [Fact]
+    public void Addon_AddsADeployableKind_FromDataOnly()
+    {
+        ContentSet c = AddonContent.Set;
+        int kind = c.DeployableIndex("deployable/echo-beacon");
+        Assert.True(kind >= 3, "add-on kinds come after the base kinds (lob, mine, drone keep their order)");
+        Assert.Equal(["deployable/lob", "deployable/mine", "deployable/drone"], c.DeployableKinds.Take(3).Select(k => k.Def.Id));
+        DeployableKind k = c.DeployableKinds[kind];
+        Assert.Equal("deploy/mine", k.Behaviour.Id);    // an existing behaviour plug-in…
+        Assert.Equal("beacon", k.Def.Presentation);      // …its own renderer key…
+        Assert.Equal(2 * SimConstants.TickRate, k.LifetimeTicks); // …and its own lifetime
+
+        var w = new World(c, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/echo-beacon-layer"], Enemies = [new EnemySpawn("enemy/sentry", 6f, 0f)] });
+        w.SetGodMode(0, true);
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        for (int t = 0; t < 120 && w.DeployablesOf("deployable/echo-beacon").Length == 0; t++) w.Step(commands);
+        ReadOnlySpan<DeployableState> beacons = w.DeployablesOf("deployable/echo-beacon");
+        Assert.Equal(1, beacons.Length);
+        Assert.Equal(0, w.DeployablesOf("deployable/mine").Length); // the weapon's kind, not the base mine
+        DeployableState first = beacons[0];
+        Assert.Equal(kind, first.Kind);
+        Assert.InRange(first.Life, 1, k.LifetimeTicks);
+
+        // Out of the static sentry's reach it never triggers: it expires after its lifetime, with no burst.
+        int id = first.Id, hits = 0;
+        for (int t = 0; t < k.LifetimeTicks + 2; t++)
+        {
+            w.Step(commands);
+            hits += w.Events.Count(e => e.Type == SimEventType.Attack && e.Amount < 0f); // burst rings
+        }
+        Assert.DoesNotContain(id, w.DeployablesOf("deployable/echo-beacon").ToArray().Select(b => b.Id));
+        Assert.Equal(0, hits);
+        Assert.InRange(w.DeployablesOf("deployable/echo-beacon").Length, 1, 3); // newer ones, capped per copy
+    }
+
+    [Fact]
+    public void DeliveryKind_MustRunOnTheDeliverysBehaviour()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "evolve-tests", "addon-badkind-" + Guid.NewGuid().ToString("N"));
+        foreach (string pack in new[] { "base", "addon-sonic" })
+        {
+            string from = pack == "base" ? Path.Combine(TestContent.ContentRoot, "base") : AddonContent.FixtureDir;
+            foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+            {
+                string dest = Path.Combine(root, pack, Path.GetRelativePath(from, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                File.Copy(file, dest);
+            }
+        }
+        File.WriteAllText(Path.Combine(root, "manifest.json"), "{\"format\":1,\"packs\":[\"base\",\"addon-sonic\"]}");
+        // A lob delivery naming the add-on's mine kind, and a mine delivery naming a kind nobody defined.
+        File.WriteAllText(Path.Combine(root, "addon-sonic", "weapons", "bad-lobber.json"), """
+            { "id": "weapon/bad-lobber", "display": "Bad Lobber", "tags": ["mode:auto", "family:tech", "delivery:deployable", "tier:1"],
+              "stats": { "damage": 5, "attacksPerSecond": 1, "range": 8 },
+              "delivery": { "use": "delivery/lob", "params": { "kind": "deployable/echo-beacon" } } }
+            """);
+        File.WriteAllText(Path.Combine(root, "addon-sonic", "weapons", "bad-layer.json"), """
+            { "id": "weapon/bad-layer", "display": "Bad Layer", "tags": ["mode:auto", "family:tech", "delivery:deployable", "tier:1"],
+              "stats": { "damage": 5, "attacksPerSecond": 1, "range": 8 },
+              "delivery": { "use": "delivery/mine", "params": { "kind": "deployable/nowhere" } } }
+            """);
+        LoadResult r = ContentLoader.Load(root, AddonContent.Plugins());
+        Assert.False(r.Ok);
+        Assert.Contains(r.Report.Errors, e => e.Field.Contains("kind") && e.Message.Contains("deployable/echo-beacon") && e.Message.Contains("deploy/lob"));
+        Assert.Contains(r.Report.Errors, e => e.Field.Contains("kind") && e.Message.Contains("deployable/nowhere"));
+    }
+
     // ---------------------------------------------------------------- saves survive removed content
 
     [Fact]
