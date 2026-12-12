@@ -203,6 +203,7 @@ public class StateCoverageTests
         "_outcomes",
         "_runEndTick",
         "_slotBuilds", // the run result's build snapshots: read by the profile, never by the rules
+        "_statPicks", // the Breakdown subscreen's stat-pick sources: read by the UI, never by the rules
         "<LastEndedSlot>k__BackingField",
     ];
 

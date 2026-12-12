@@ -86,6 +86,15 @@ public sealed record HelpDoc
     public Dictionary<string, string> ElementText { get; init; } = new();
     /// <summary>The "Icons at a glance" legend (ui-ux §21.6): sections from registries or listed rows.</summary>
     public HelpLegendDef Legend { get; init; } = new();
+    /// <summary>
+    /// Break-screen tips (build legibility round 3): one short line per key, shown under the focused thing in the panel
+    /// of a player who has Tips on (character select, View). The UI picks a key from what's focused (<see cref="TipKeys"/>).
+    /// </summary>
+    public Dictionary<string, string> Tips { get; init; } = new();
+
+    /// <summary>Every tip key the break screen can ask for; help.json must have a line for each (MenuDocsTests).</summary>
+    public static readonly string[] TipKeys =
+        ["element", "strain", "implant", "serum", "stat", "item", "auto", "aimed", "combine", "fuse", "hint", "reroll", "breakdown", "ready"];
 
     public static HelpDoc Load(string path) => MenuJson.Read<HelpDoc>(path) ?? new HelpDoc();
 }

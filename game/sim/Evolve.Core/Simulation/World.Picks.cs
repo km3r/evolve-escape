@@ -49,7 +49,12 @@ public sealed partial class World
         PickCard card = offer.Cards[index];
         if (offer.Kind == PickKind.Mutation && !confirmReplace && ReplacedBy(slot, card.Id) is string old)
             return ActionResult.Fail($"needs confirm: replaces {_content.Mutation(old).Display}");
-        if (offer.Kind == PickKind.Stat) _modifiers[slot].Add(new ModifierDef { Stat = card.Id, Op = card.Op, Value = card.Value });
+        if (offer.Kind == PickKind.Stat)
+        {
+            var pick = new ModifierDef { Stat = card.Id, Op = card.Op, Value = card.Value };
+            _modifiers[slot].Add(pick);
+            _statPicks[slot].Add((pick, offer.Level)); // the Breakdown's sources (never read by the rules)
+        }
         else if (offer.Kind == PickKind.Item) GiveItem(slot, card.Id);
         else GiveMutation(slot, card.Id);
         TakePick(slot, offer.Kind);

@@ -304,5 +304,21 @@
       "family:bio": "sprays, flames, spores",
       "family:tech": "drones, coils, mines"
     }
+  },
+  "tips": {
+    "element": "A coloured hex is a weapon's element. Striped: a mutation gave it.",
+    "strain": "A white ring is a strain (mutation family): 2 and 3 turn on bonuses.",
+    "implant": "Implants are always on, one per body slot. A full slot gets replaced.",
+    "serum": "Serums have no limit; repeats count toward strain set bonuses.",
+    "stat": "A stat pick raises one number for the rest of the run.",
+    "item": "Items are permanent bonuses for the rest of the run.",
+    "auto": "AUTO weapons fire on their own at the nearest enemy.",
+    "aimed": "AIMED weapons fire where the right stick points; idle, they fire slowly.",
+    "combine": "Two copies combine into one, a tier higher. Free, and frees a slot.",
+    "fuse": "Fuse two partners (both T2+) into one Evolved weapon. Can't be undone.",
+    "hint": "A hint names what a weapon fuses with: look for it in the shop.",
+    "reroll": "Reroll swaps the cards for new ones. Each reroll costs more.",
+    "breakdown": "Breakdown: implants on the body, and where every stat comes from.",
+    "ready": "The wave starts when everyone is ready. Unspent coins carry over."
   }
 }

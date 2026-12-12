@@ -124,13 +124,15 @@ public static partial class Ui
 
     // ---------------------------------------------------------------- the tag resolver
 
-    /// <summary>A strain's chip colour (strains/*.json), or grey for a strain tag with no file yet.</summary>
-    public static Color StrainColor(string? strainTag) =>
-        strainTag != null && Content?.StrainForTag(strainTag) is { Color: string hex } && Color.HtmlIsValid(hex) ? new Color(hex) : Txt2;
+    /// <summary>
+    /// A strain's colour in build screens: always white (build legibility round 3: colour means element, so strains are
+    /// shape + glyph, never the element hues their data colours echo). The data colour stays for art and the palette lint.
+    /// </summary>
+    public static Color StrainColor(string? strainTag) => Txt;
 
     /// <summary>How wide <see cref="TagMark"/> draws a key at height <paramref name="s"/>.</summary>
     public static float TagMarkWidth(string key, float s) =>
-        key.StartsWith("strain:", StringComparison.Ordinal) ? MathF.Round(s * 1.4f)
+        key.StartsWith("strain:", StringComparison.Ordinal) ? s
         : key.StartsWith("family:", StringComparison.Ordinal) ? MathF.Round(s * 1.3f)
         : s;
 
@@ -151,13 +153,14 @@ public static partial class Ui
                 return s;
             case "strain":
             {
-                float w = TagMarkWidth(key, s);
-                var r = new Rect2(pos, new Vector2(w, s));
+                // A white ring with a white pictogram (round 3): a family mark, never an element colour.
+                var r = new Rect2(pos, new Vector2(s, s));
                 StrainDef? st = Content?.StrainForTag(key);
-                Box(c, r, StrainColor(key), null, 0, (int)(s / 2));
-                if (st?.Glyph != null && Glyphs.TryGetValue(st.Glyph, out Icon g)) Draw(c, g, pos + new Vector2((w - s * 0.8f) / 2, s * 0.1f), s * 0.8f, Ink);
-                else LetterIn(c, r, st?.Display ?? key[(colon + 1)..], s, Ink);
-                return w;
+                Color ring = tint ?? Txt;
+                c.DrawArc(pos + new Vector2(s, s) * 0.5f, s * 0.5f - 1f, 0, Mathf.Tau, 24, ring, MathF.Max(1.5f, s * 0.08f), true);
+                if (st?.Glyph != null && Glyphs.TryGetValue(st.Glyph, out Icon g)) Draw(c, g, pos + new Vector2(s, s) * 0.2f, s * 0.6f, ring);
+                else LetterIn(c, r, st?.Display ?? key[(colon + 1)..], s, ring);
+                return s;
             }
             case "family":
             {

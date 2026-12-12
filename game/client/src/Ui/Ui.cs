@@ -31,6 +31,10 @@ public static partial class Ui
     public static readonly Color Txt = new("#F2F2F2");
     public static readonly Color Txt2 = new("#A8ADB8");
     public static readonly Color Off = new("#6B7080");
+    /// <summary>Crafts (combine, fuse, feed) in build screens: brackets, READY NOW, ready rows (round 3).</summary>
+    public static readonly Color ChainBlue = new("#9DBBFF");
+    /// <summary>A preview's gain / loss (always with ▲ / ▼ or + / −, never colour alone).</summary>
+    public static readonly Color Gain = new("#7FD7A0"), Loss = new("#FF8A8A");
     public static readonly Color Panel = new(0.055f, 0.059f, 0.078f, 0.92f);
     public static readonly Color ModalBg = new(0.067f, 0.082f, 0.106f, 0.96f);
     public static readonly Color Card = new("#1b2029");
@@ -91,6 +95,12 @@ public static partial class Ui
 
     /// <summary>Whether <paramref name="s"/> fits <paramref name="maxW"/> on one line at the smallest size <see cref="Text"/> steps down to.</summary>
     public static bool Fits(string s, int size, float maxW, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, FloorPx(size)).X <= maxW;
+
+    /// <summary>Whether <paramref name="s"/> fits at exactly <paramref name="size"/> (scaled by the text size setting), for text drawn without stepping down.</summary>
+    public static bool FitsAt(string s, int size, float maxW, Font? f = null) => Width(s, size, f) <= maxW;
+
+    /// <summary>The first of <paramref name="options"/> that fits at exactly <paramref name="size"/>; "" when none does (nothing drawn, never trimmed).</summary>
+    public static string FirstAt(float maxW, int size, Font? f, params string[] options) => options.FirstOrDefault(o => FitsAt(o, size, maxW, f)) ?? "";
 
     /// <summary>The first of <paramref name="options"/> (longest first) that fits on one line; the last one otherwise.</summary>
     public static string First(float maxW, int size, Font? f, params string[] options) => options.FirstOrDefault(o => Fits(o, size, maxW, f)) ?? options[^1];
@@ -325,6 +335,17 @@ public static partial class Ui
     public static bool IsKeyboard(DeviceId? d) => d is { Kind: DeviceKind.KeyboardMouse };
 
     /// <summary>
+    /// A device's key for per-device settings (Tips, round 3): "kbm", or a pad's index plus its model GUID (identical
+    /// pads share a GUID, so the index tells them apart within a session); "none" for no device (demo, scripted runs).
+    /// </summary>
+    public static string DeviceKey(DeviceId? d) => d switch
+    {
+        { Kind: DeviceKind.KeyboardMouse } => "kbm",
+        { Kind: DeviceKind.Pad } p => Input.GetJoyGuid(p.Index) is { Length: > 0 } g ? $"pad{p.Index}-{g}" : $"pad{p.Index}",
+        _ => "none",
+    };
+
+    /// <summary>
     /// A hint bar: [glyph label] pairs left to right, fitted to <paramref name="maxX"/>: gaps tighten first, then the
     /// least important hints go (View/Build, then the LB/RB pair), then trailing ones. Never cut mid-label. Returns the end x.
     /// </summary>
@@ -549,19 +570,41 @@ public static partial class Ui
         return (icon, new Color(e.Color));
     }
 
-    /// <summary>An element glyph; a filled (not native) element sits in a dashed circle (ui-ux §2).</summary>
+    /// <summary>
+    /// An element mark (build legibility round 3, "colour means element"): a hexagon in the element's colour with its
+    /// glyph in ink. Native = solid; <paramref name="filled"/> (given by a mutation or the character) = striped.
+    /// Only things that hit carry a hex; strains are white rings (<see cref="TagMark"/>).
+    /// </summary>
     public static void Element(CanvasItem c, string? elementTag, Vector2 pos, float s, bool filled = false)
     {
         (Icon icon, Color col) = ElementIcon(elementTag);
         if (icon == Icon.None) return;
+        Vector2[] hex = Hex(pos, s);
+        c.DrawColoredPolygon(hex, col);
         if (filled)
         {
-            Vector2 m = pos + new Vector2(s, s) * 0.5f;
-            for (int i = 0; i < 12; i += 2) c.DrawArc(m, s * 0.5f, i * Mathf.Tau / 12, (i + 1) * Mathf.Tau / 12, 3, col, 1.5f, true);
-            Draw(c, icon, pos + new Vector2(s, s) * 0.2f, s * 0.6f, col);
-            return;
+            // Diagonal ink stripes clipped to the hex (the striped "filled" look).
+            Color stripe = Ink with { A = 0.5f };
+            float step = MathF.Max(3f, s * 0.22f), lw = MathF.Max(1.5f, s * 0.09f);
+            for (float d = -s; d < s * 2; d += step)
+                foreach (Vector2[] seg in Geometry2D.IntersectPolylineWithPolygon(new Vector2[] { pos + new Vector2(d, s), pos + new Vector2(d + s, 0) }, hex))
+                    if (seg.Length >= 2) c.DrawLine(seg[0], seg[^1], stripe, lw);
         }
-        Draw(c, icon, pos, s, col);
+        Draw(c, icon, pos + new Vector2(s, s) * 0.2f, s * 0.6f, Ink);
+    }
+
+    /// <summary>A pointy-top hexagon filling an <paramref name="s"/> × <paramref name="s"/> box.</summary>
+    public static Vector2[] Hex(Vector2 pos, float s)
+    {
+        Vector2 m = pos + new Vector2(s, s) * 0.5f;
+        float rx = s * 0.47f, ry = s * 0.5f;
+        var v = new Vector2[6];
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i * Mathf.Tau / 6 - Mathf.Pi / 2;
+            v[i] = m + new Vector2(MathF.Cos(a) * rx, MathF.Sin(a) * ry);
+        }
+        return v;
     }
 
     /// <summary>
