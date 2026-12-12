@@ -25,12 +25,12 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 10 | Small registries: defaults, roles, none-reward | AFK | 3 | S | Done 2026-12-11 (`presentation/defaults.json`, roles registry with slot roles, `IsNone`; data-only rename test) |
 | C during the wait | 11 | Presentation and interaction lints | AFK | 3 | S–M | Not started |
 | C during the wait | 12 | `interactions.md` by system, rows from tags | AFK | 11 | M | Not started |
-| C during the wait | 14 | Balance runner: `--jobs`, JSONL, bot policies, per-slot profiles, `odds` | AFK | 3 | M | Not started |
+| C during the wait | 14 | Balance runner: `--jobs`, JSONL, bot policies, per-slot profiles, `odds` | AFK | 3 | M | Done 2026-12-11: `--jobs`, `--jsonl`, `--policy` (5 policies), per-slot `--profile`, `--set`, XP column, `odds` (matches Python exactly; Python retired). 1,800-run matrix: 5.8 min on 16 threads |
 | C during the wait | 8 | Warden spike on boss patterns | AFK | 1, 3, 5, 6 | M | Not started |
 | C during the wait | 9 | Lockdown AI port, part rig, per-boss code removed | AFK | 8 | L | Not started |
 | C during the wait | 13 | Scaffolding and preview: `new`, `--gallery`, `--boss --phase` | AFK | 9, 11 | M | Not started |
 | C during the wait | 16 | `assetgen lint` gate | AFK | 1 | M | Done 2026-12-11: `assetgen lint` (CPU, ~5 s), 85 assets: 28 pass, 57 pass with waivers (`lint-waivers.json`), 0 fail. The waivers wait for art-director and user review (Issues 17–18); Shock `#FFF05A` vs gold is ΔE 12.9, a style-guide conflict for art-director |
-| C during the wait | 17 | Art review tool | AFK | 16 | M | Not started |
+| C during the wait | 17 | Art review tool | AFK | 16 | M | Done 2026-12-11: `assetgen review sheet` / `record`; the weapon batch and the 67 pending waivers wait for the user's verdicts (Issue 18) |
 | C during the wait | 18 | Golden set additions; style references approved | HITL | 1, 16, 17 | S | Not started |
 | C during the wait | 19 | ADR-0006: UI on `UiCanvas` with tokens and a router | AFK | 1 | S | ADR-0006 Proposed 2026-12-11; waits for the user (and a ui-ux-designer note) |
 | C during the wait | 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | M | Not started |
