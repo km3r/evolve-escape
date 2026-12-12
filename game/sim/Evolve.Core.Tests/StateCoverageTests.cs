@@ -158,6 +158,7 @@ public class StateCoverageTests
         "_statusIntervalTicks",
         "_shieldLockoutDefault",
         "_fixedArena",
+        "_xpEarned", // runner statistic: XP gained this run, derived from GiveXp calls (N1 Issue 14)
         "_eliteTags",
         "_bossThresholds",
         "_slots",
