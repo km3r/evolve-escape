@@ -37,7 +37,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20 | L | Not started |
 | C during the wait | 22 | All-screens redesign mock-ups on the gallery | HITL | 21 | M | Not started |
 | C during the wait | 24 | Elements pass 1 | AFK | 1 | M | Not started |
-| C during the wait | 25 | Linux export preset and Steamworks binding spike | AFK | 3 | S–M | Built 2026-12-13 on `n1-issue-25` (not merged): Linux preset + `check.ps1` `export-linux` step; **Windows vs Linux drift found** (libm last-bit differences in `Atan2`/`Sin`/`Cos`, logged under Issue 4); spike note recommends Steamworks.NET (licence questions to the user) |
+| C during the wait | 25 | Linux export preset and Steamworks binding spike | AFK | 3 | S–M | Done 2026-12-13, merged into `n1`: Linux preset + `check.ps1` `export-linux` step; **Windows vs Linux drift found** (libm last-bit differences in `Atan2`/`Sin`/`Cos`, logged under Issue 4); spike note recommends Steamworks.NET. User questions: Q-180 (deterministic maths), Q-181 (Steamworks terms) |
 | D after the playtest | 15 | Bot v1 freeze and warn-only bands | AFK | 2, 14, the playtest | S–M | Not started |
 | D after the playtest | 26 | Audio buses and sliders; Q-143–Q-146 | AFK | the user listens to the SFX | S | Not started |
 | D after the playtest | 27 | N1 balance pass and playtest | HITL | all others | S | Not started |
