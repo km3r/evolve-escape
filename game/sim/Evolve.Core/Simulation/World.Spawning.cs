@@ -94,7 +94,7 @@ public sealed partial class World
                     if (TypeCapped(wave, pick)) pick = PickFromPool(wave, ref rng, float.MaxValue);
                     if (pick < 0) break; // every type is at its cap: wait
                     _spawnCredit -= 1f;
-                    (float x, float y) = spawns.Points.Length > 0 ? DataSpawnPoint(ref rng, spawns) : EdgeSpawnPoint(ref rng, spawns.MinPlayerDistance);
+                    (float x, float y) = w.WaveSpawnPoints.Length > 0 ? DataSpawnPoint(ref rng, spawns) : EdgeSpawnPoint(ref rng, spawns.MinPlayerDistance);
                     Queue(pick, -1, x, y, w._scaling.EnemyHp(1f), w._scaling.SpawnMarker(spawns.SpawnMarkerTicks));
                 }
                 if (_spawnCredit > 1f) _spawnCredit = 1f; // at the alive cap: don't bank a burst
@@ -174,7 +174,7 @@ public sealed partial class World
                 }
                 ref Pcg32 placement = ref w.Rng.System(RngSystem.Spawns);
                 (float x, float y) = w._objSpawnPoints.Count > 0 ? VentSpawnPoint(ref placement) // Lockdown: out of the open vents
-                    : wave.Def.Spawns.Points.Length > 0 ? DataSpawnPoint(ref placement, wave.Def.Spawns) // the arena's vents / gates
+                    : w.WaveSpawnPoints.Length > 0 ? DataSpawnPoint(ref placement, wave.Def.Spawns) // the arena's vents / gates
                     : EdgeSpawnPoint(ref placement, wave.Def.Spawns.MinPlayerDistance);
                 Queue(e, el, x, y, sc.EnemyHp(sc.ByPlayers(b.EnemyHpMultiplier)), sc.SpawnMarker(wave.Def.Spawns.SpawnMarkerTicks));
                 _threatSpent += c;
@@ -291,7 +291,7 @@ public sealed partial class World
         /// <summary>A spawn vent or gate from the wave's data (≥ the point distance from every player; else the farthest), jittered.</summary>
         private (float X, float Y) DataSpawnPoint(ref Pcg32 rng, WaveSpawnsDef spawns)
         {
-            float[][] pts = spawns.Points;
+            float[][] pts = w.WaveSpawnPoints;
             Span<int> ok = stackalloc int[pts.Length];
             int count = 0, far = 0;
             float farD = -1f;

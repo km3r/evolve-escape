@@ -142,10 +142,10 @@ public sealed class WaveHud
                 InWorldBar(c, w, p);
         if (!breakOpen)
         {
-            GasDraw(c, w);
+            VolumeDraw(c, w);
             ObjectiveZonesDraw(c, w);
             ReviveHud.Markers(c, w, _view.Camera, _view.PlayerPosition); // M5 Issue 2: 2P+ revive markers
-            if (w.GasAreas.Count > 0 || w.Doors.Count > 0) Identity(c, w); // the tint recolours bodies: ring + shape on top (§2)
+            if (TintingFeatures(w)) Identity(c, w); // the tint recolours bodies: ring + shape on top (§2)
         }
         if (w.Wave != null) Objectives.Paint(c, w); // in a break: only the wave-end banner, before the break panels open
         else if (Objective.Length > 0)
@@ -223,11 +223,14 @@ public sealed class WaveHud
         c.DrawRect(new Rect2(r.Position.X + 4, r.End.Y - 3, (r.Size.X - 4) * Math.Clamp(w.Xp(p) / MathF.Max(1f, w.XpToNext(p)), 0f, 1f), 3), Ui.Txt2 with { A = 0.6f });
     }
 
-    /// <summary>Escape gas (M3 Issue 8): sealed areas tinted, the next step's band outlined as a warning (ui-ux §11 refines it).</summary>
+    /// <summary>
+    /// <c>renderer/volume</c> arena features (ADR-0004 §6, N1 Issue 6; the Escape gas, M3 Issue 8): on areas tinted, warned
+    /// areas (the next step's band) outlined (ui-ux §11 refines it). Colours from the kind's look.
+    /// </summary>
     private readonly Vector3[] _quad3 = new Vector3[4];
     private readonly Vector2[] _quad2 = new Vector2[4], _ring5 = new Vector2[5];
 
-    private void GasDraw(UiCanvas c, World w)
+    private void VolumeDraw(UiCanvas c, World w)
     {
         Camera3D cam = _view.Camera;
         void Area(Evolve.Core.Encounters.ObjectiveArea a, Color fill, Color edge)
@@ -240,9 +243,22 @@ public sealed class WaveHud
             if (fill.A > 0f) c.DrawColoredPolygon(_quad2, fill);
             c.DrawPolyline(_ring5, edge, 3f, true);
         }
-        foreach (var a in w.GasAreas) Area(a, new Color(0.35f, 0.9f, 0.3f, 0.28f), new Color(0.45f, 1f, 0.35f, 0.9f));
-        foreach (var a in w.GasWarnings) Area(a, new Color(0, 0, 0, 0), new Color(1f, 0.85f, 0.2f, 0.95f));
-        // Lockdown AI doors are drawn in the world now, as force fields with height (WorldView.Doors.cs, 2026-11-17).
+        static Color C(float[] v) => v.Length >= 4 ? new Color(v[0], v[1], v[2], v[3]) : new Color(1f, 1f, 1f, 1f);
+        foreach (ArenaFeature f in w.Features)
+            if (f.Solid && _view.FeatureRenderer(f.Kind) == FeatureRenderers.Volume)
+                Area(f.Area, C(_view.FeatureLook(f.Kind).Fill), C(_view.FeatureLook(f.Kind).Edge));
+        foreach (ArenaFeature f in w.Features)
+            if (f.Warned && _view.FeatureRenderer(f.Kind) == FeatureRenderers.Volume)
+                Area(f.Area, new Color(0, 0, 0, 0), C(_view.FeatureLook(f.Kind).WarningEdge));
+        // Wall segments are drawn in the world, as force fields with height (WorldView.FeatureWalls.cs, 2026-11-17).
+    }
+
+    /// <summary>True while an on volume or wall feature tints bodies (gas, doors).</summary>
+    private bool TintingFeatures(World w)
+    {
+        foreach (ArenaFeature f in w.Features)
+            if (f.Solid && _view.FeatureRenderer(f.Kind) is FeatureRenderers.Volume or FeatureRenderers.WallSegment) return true;
+        return false;
     }
 
     /// <summary>Each up player's identity ring and shape, drawn over world tints (gas, doors) so colour + shape survive.</summary>

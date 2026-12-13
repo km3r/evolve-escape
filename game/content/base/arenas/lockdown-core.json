@@ -1,7 +1,7 @@
 {
   "id": "arena/lockdown-core",
   "display": "Lockdown Core",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). lockdown-ai.md: 40 x 26, no cover; the doors (runtime), terminals (±12, ±7) and the core (0, 0) are the features.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). lockdown-ai.md: 40 x 26, no cover; the doors (runtime), terminals (±12, ±7) and the core (0, 0) are the features. N1 Issue 6: layouts terminals (NE, SE, SW, NW: clockwise order matters for phase 1), vents (one per quadrant), core, and the 8 door segments (lockdown-ai.md IDs 0-3 the horizontal line W to E, 4-7 the vertical line; core radius 1.8, half-thickness 0.25, split at |x| 10.9 and |y| 7.4), which the director used to compute.",
   "width": 40,
   "depth": 26,
   "obstacles": [],
@@ -22,5 +22,131 @@
       "x": 3,
       "y": -9.5
     }
-  ]
+  ],
+  "layouts": {
+    "terminals": {
+      "points": [
+        [
+          12,
+          7
+        ],
+        [
+          12,
+          -7
+        ],
+        [
+          -12,
+          -7
+        ],
+        [
+          -12,
+          7
+        ]
+      ]
+    },
+    "vents": {
+      "points": [
+        [
+          7,
+          12
+        ],
+        [
+          7,
+          -12
+        ],
+        [
+          -7,
+          -12
+        ],
+        [
+          -7,
+          12
+        ]
+      ]
+    },
+    "core": {
+      "points": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "doors": {
+      "segments": [
+        {
+          "id": "0",
+          "rect": [
+            -20,
+            -0.25,
+            -10.9,
+            0.25
+          ]
+        },
+        {
+          "id": "1",
+          "rect": [
+            -10.9,
+            -0.25,
+            -1.8,
+            0.25
+          ]
+        },
+        {
+          "id": "2",
+          "rect": [
+            1.8,
+            -0.25,
+            10.9,
+            0.25
+          ]
+        },
+        {
+          "id": "3",
+          "rect": [
+            10.9,
+            -0.25,
+            20,
+            0.25
+          ]
+        },
+        {
+          "id": "4",
+          "rect": [
+            -0.25,
+            1.8,
+            0.25,
+            7.4
+          ]
+        },
+        {
+          "id": "5",
+          "rect": [
+            -0.25,
+            7.4,
+            0.25,
+            13
+          ]
+        },
+        {
+          "id": "6",
+          "rect": [
+            -0.25,
+            -7.4,
+            0.25,
+            -1.8
+          ]
+        },
+        {
+          "id": "7",
+          "rect": [
+            -0.25,
+            -13,
+            0.25,
+            -7.4
+          ]
+        }
+      ]
+    }
+  }
 }

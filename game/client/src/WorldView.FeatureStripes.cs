@@ -5,8 +5,8 @@ using Godot;
 namespace Evolve.Client;
 
 /// <summary>
-/// The Lockdown AI live floor (a hostile zone that hurts enemies too; user 2026-11-17: "the area effect that lingered
-/// wasn't clear"). The decal is ground_effect style 1 (stripes, crackling arcs, the go-live strike). On top of it:
+/// <c>renderer/stripes</c> (ADR-0004 §6, N1 Issue 6): an arena feature's ground zone as an electrified floor, the Lockdown
+/// AI's live floor look (user 2026-11-17: "the area effect that lingered wasn't clear"). The decal is ground_effect style 1 (stripes, crackling arcs, the go-live strike). On top of it:
 /// <list type="bullet">
 /// <item>Sparks: short jagged arcs jumping up off the floor all over it while it is live, so it reads as electrified (it
 /// hurts) and has height, not as a painted floor.</item>
@@ -16,13 +16,11 @@ namespace Evolve.Client;
 /// </summary>
 public sealed partial class WorldView
 {
-    private const int LiveFloorEndTicks = 30;
-    private const double LiveFloorPowerDown = 12.0 / 60.0;
-
     private sealed class LiveFloorView
     {
         public double Born, NextSpark;
         public int Sparks;
+        public FeatureLookDef Look = DefaultLook;
     }
 
     private readonly System.Collections.Generic.Dictionary<int, LiveFloorView> _liveFloors = [];
@@ -35,7 +33,7 @@ public sealed partial class WorldView
         // The go-live strike (vfx-language.md §1): 2 frames white, 8 fading; about 9% of the screen at the fit camera.
         float peak = A11y.Flash("live-floor-strike", 0.09f, 1f, 0f);
         m.SetShaderParameter("strike", k <= 0f ? 0f : peak * (age < 2f / 60f ? 1f : k));
-        bool ending = z.RemainingTicks >= 0 && z.RemainingTicks <= LiveFloorEndTicks;
+        bool ending = z.RemainingTicks >= 0 && z.RemainingTicks <= lf.Look.EndFrames;
         m.SetShaderParameter("ending", ending ? 1f : 0f);
         m.SetShaderParameter("reduce_flash", reduce);
         A11y.Flash("live-floor-arcs", 0.01f, 0.6f, reduce ? 0f : 8f);
@@ -55,13 +53,13 @@ public sealed partial class WorldView
     }
 
     /// <summary>The floor dies: it powers down (arcs off at once, stripes drain), then goes.</summary>
-    private void LiveFloorEnd(MeshInstance3D node)
+    private void LiveFloorEnd(MeshInstance3D node, LiveFloorView lf)
     {
         var m = (ShaderMaterial)node.MaterialOverride;
         m.SetShaderParameter("strike", 0f);
         m.SetShaderParameter("ending", 0f);
         node.GetParent()?.RemoveChild(node);
-        AddFx(node, LiveFloorPowerDown, (_, t) => m.SetShaderParameter("fade", MathF.Max(t, 0.001f)));
+        AddFx(node, lf.Look.PowerDownFrames / 60.0, (_, t) => m.SetShaderParameter("fade", MathF.Max(t, 0.001f)));
     }
 
     /// <summary>A short jagged spark arcing from <paramref name="a"/> to <paramref name="b"/> on the floor, <paramref name="h"/> high at its middle.</summary>

@@ -273,14 +273,14 @@ public class DifficultyTests
         {
             World w = Scene(d, 1, "wave/cellblock-escape");
             w.SetGodMode(0, true);
-            TestSteps.Until(w, () => w.GasAreas.Count > 0, 60 * 60, "the first seal");
+            TestSteps.Until(w, () => w.FeatureAreas(EngineFeatures.Gas, warned: false).Count > 0, 60 * 60, "the first seal");
             return w.Tick;
         }
         int WarnTick(string d)
         {
             World w = Scene(d, 1, "wave/cellblock-escape");
             w.SetGodMode(0, true);
-            TestSteps.Until(w, () => w.GasWarnings.Count > 0, 60 * 60, "the first warning");
+            TestSteps.Until(w, () => w.FeatureAreas(EngineFeatures.Gas, warned: true).Count > 0, 60 * 60, "the first warning");
             return w.Tick;
         }
         Assert.Equal(SealTick("Normal"), SealTick("Easy"));

@@ -55,8 +55,8 @@ public class StateCoverageTests
         "_focusId",
         "_focusUntil",
         "_fxReadyAt",
-        "_gas",
-        "_gasShare",
+        "_features", // arena features (N1 Issue 6): MixShareHurtHash / MixTimedFeatureHash, in the old lists' byte order
+        "_directorShare",
         "_god",
         "_hp",
         "_iframes",
@@ -103,8 +103,6 @@ public class StateCoverageTests
         "_offer",
         "_out",
         "_ownedItems",
-        "_pendingHazards",
-        "_hazardZones",
         "_phase",
         "_picks",
         "_pickups",
@@ -181,7 +179,7 @@ public class StateCoverageTests
         "_mechanicRunner",
         "_objWorldInstance",
         "_wave",
-        "_doorsApplied",
+        "_wallsApplied", // the walls last applied: derived from _features
         "_filledTags",
         "_mechanic",
         
@@ -196,8 +194,7 @@ public class StateCoverageTests
         "_lastTaken",
         "_markers",
         "_objZones",
-        "_doorWarnings",
-        "_gasWarning",
+        "_wallScratch", // ApplyWalls' scratch list
         "_prevX",
         "_prevY",
         "<ProcLog>k__BackingField",

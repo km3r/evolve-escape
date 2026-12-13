@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Evolve.Core.Content;
 using Evolve.Core.Effects;
 using Evolve.Core.Simulation;
 
@@ -9,10 +10,12 @@ public sealed record LockdownAiParams
 {
     /// <summary>The core (an enemy with a boss block, at the arena centre).</summary>
     public required string Core { get; init; }
+    /// <summary>Where the core stands (inline or a layout reference; default the arena centre).</summary>
+    public PointRef CoreAt { get; init; } = new float[] { 0f, 0f };
     /// <summary>A lit terminal (an objective target; it arms when broken).</summary>
     public required string Terminal { get; init; }
-    /// <summary>Terminal sockets, one per quadrant, clockwise: NE, SE, SW, NW.</summary>
-    public float[][] Terminals { get; init; } = [[12f, 7f], [12f, -7f], [-12f, -7f], [-12f, 7f]];
+    /// <summary>Terminal sockets, one per quadrant, clockwise: NE, SE, SW, NW (inline or a layout reference, N1 Issue 6).</summary>
+    public PointsRef Terminals { get; init; } = new float[][] { [12f, 7f], [12f, -7f], [-12f, -7f], [-12f, 7f] };
     /// <summary>Damage that arms a lit terminal (flat at every player count: a gate, not a sponge).</summary>
     public float OverrideDamage { get; init; } = 80f;
     public float IntroSeconds { get; init; } = 8f;
@@ -27,6 +30,14 @@ public sealed record LockdownAiParams
     public float WidenCapSeconds { get; init; } = 4f;
     /// <summary>Failed syncs in a row before one terminal fewer is needed (Q-095).</summary>
     public int StallAfterFails { get; init; } = 3;
+    /// <summary>
+    /// The 8 door segments [minX, minY, maxX, maxY] (lockdown-ai.md IDs: 0–3 the horizontal line W to E, 4–7 the vertical
+    /// line, N half inner first then S half inner first), usually <c>{ "layout": "doors" }</c> (N1 Issue 6). Null = computed
+    /// from the arena's half size, <see cref="DoorHalfThickness"/> and <see cref="CoreRadius"/> (older packs).
+    /// </summary>
+    public AreasRef? DoorSegments { get; init; }
+    /// <summary>The arena feature kind the door segments are (N1 Issue 6).</summary>
+    public string DoorFeature { get; init; } = EngineFeatures.Door;
     /// <summary>The door line's half-thickness and the core's radius (doors stop at the core).</summary>
     public float DoorHalfThickness { get; init; } = 0.25f;
     public float CoreRadius { get; init; } = 1.8f;
@@ -48,7 +59,7 @@ public sealed record LockdownAiParams
     public int MaxSegmentsDown { get; init; } = 2;
     /// <summary>Add vents [x, y], one per quadrant: adds come only from vents in occupied sectors, weighted by the up players
     /// in each (lockdown-ai.md "Adds"). Empty = the wave's own spawn points, unweighted.</summary>
-    public float[][] Vents { get; init; } = [[7f, 12f], [7f, -12f], [-7f, -12f], [-7f, 12f]];
+    public PointsRef Vents { get; init; } = new float[][] { [7f, 12f], [7f, -12f], [-7f, -12f], [-7f, 12f] };
     /// <summary>Phase 2 door lines (lockdown-ai.md "Door variety"): the first line and how the next is chosen.</summary>
     public Phase2LinesDef Phase2Lines { get; init; } = new();
     /// <summary>Phase 3 door patterns (a weighted deck, never the same twice in a row). Empty = the old random single drops.</summary>
@@ -96,13 +107,16 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
     {
         if (!v.HasEnemy(p.Core)) v.Error("core", $"unknown enemy '{p.Core}'");
         if (!v.HasEnemy(p.Terminal)) v.Error("terminal", $"unknown enemy '{p.Terminal}'");
-        if (p.Terminals.Length != 4 || Array.Exists(p.Terminals, t => t.Length != 2)) v.Error("terminals", "4 sockets [x, y], NE SE SW NW");
+        if (p.Terminals.Inline is float[][] terminals && (terminals.Length != 4 || Array.Exists(terminals, t => t.Length != 2))) v.Error("terminals", "4 sockets [x, y], NE SE SW NW");
+        if (p.DoorSegments?.Inline is float[][] segs && (segs.Length != 8 || Array.Exists(segs, r => r.Length != 4))) v.Error("doorSegments", "8 segments [minX, minY, maxX, maxY]");
+        if (p.CoreAt.Inline is { Length: not 2 }) v.Error("coreAt", "[x, y]");
+        if (!v.HasFeature(p.DoorFeature)) v.Error("doorFeature", $"unknown feature kind '{p.DoorFeature}'");
         if (!(p.OverrideDamage > 0f)) v.Error("overrideDamage", "must be > 0");
         if (p.SyncSeconds.Length != 4 || p.WindowSeconds.Length == 0) v.Error("syncSeconds", "syncSeconds needs 4 values; windowSeconds at least 1");
         if (p.DoorWarningTicks < 60) v.Error("doorWarningTicks", "every door change has at least 60 f of warning");
         if (p.DoorPushDamage < 0f) v.Error("doorPushDamage", "must be >= 0");
         if (p.SegmentDropEvery.Length != 4) v.Error("segmentDropEvery", "needs 4 values (1-4 players up)");
-        if (Array.Exists(p.Vents, x => x.Length != 2)) v.Error("vents", "each vent is [x, y]");
+        if (Array.Exists(p.Vents.Inline ?? [], x => x.Length != 2)) v.Error("vents", "each vent is [x, y]");
         if (p.Phase2Lines.First is not ("horizontal" or "vertical") || p.Phase2Lines.Order is not ("alternate" or "random"))
             v.Error("phase2Lines", "first: horizontal | vertical; order: alternate | random");
         foreach (DoorPatternDef d in p.DoorPatterns)
@@ -125,6 +139,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
 
     private static ObjectiveArea Segment(LockdownAiParams p, int i, IObjectiveWorld w)
     {
+        if (p.DoorSegments?.Resolve(w.Layouts) is { Length: 8 } segs) return new ObjectiveArea(segs[i][0], segs[i][1], segs[i][2], segs[i][3]);
         (float hw, float hd) = w.ArenaHalf;
         float t = p.DoorHalfThickness, c = p.CoreRadius, mx = (c + hw) * 0.5f, my = (c + hd) * 0.5f;
         return i switch
@@ -278,8 +293,12 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
             if (Closed(m, i)) closed.Add(Segment(p, i, w));
             if (state is 1 or 3 || (baseClosed && hold is 1 or 3)) warn.Add(Segment(p, i, w)); // revive drops warn like any drop
         }
-        w.SetDoors(closed, warn, p.DoorPushDamage);
+        SetDoors(p, w, closed, warn);
     }
+
+    /// <summary>The door segments from now on: closed ones on, warned ones about to change (N1 Issue 6: <c>feature/door</c> instances).</summary>
+    private static void SetDoors(LockdownAiParams p, IObjectiveWorld w, IReadOnlyList<ObjectiveArea> closed, IReadOnlyList<ObjectiveArea> warning) =>
+        w.SetFeatures(p.DoorFeature, closed, warning, new FeatureWith(SolidDamage: p.DoorPushDamage));
 
     /// <summary>Segment timers: dropping → down → rising → up. Phase 2: a down line goes away and the next line rises. Meltdown: down for good.</summary>
     private static void TickSegments(LockdownAiParams p, float[] m, int phase, float downSeconds, IObjectiveWorld w)
@@ -366,7 +385,8 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
             s.Meters[15] = -1; // the first lit terminal is picked by distance
             s.Meters[8] = p.IntroSeconds * SimConstants.TickRate;
             s.Meters[9] = Intro;
-            int core = w.SpawnBoss(p.Core, 0f, 0f);
+            float[] coreAt = p.CoreAt.Resolve(w.Layouts);
+            int core = w.SpawnBoss(p.Core, coreAt[0], coreAt[1]);
             w.SetShelled(core, true);
             s.Spawned = 1;
         }
@@ -402,7 +422,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
             ClearReviveDoors(m);
             if (phase == 1) foreach (int i in LineSegments(1 - (int)m[34])) m[24 + i] = 4; // phase 2: only the current line exists
             m[32] = p.DoorPatterns.Length > 0 ? PatternInterval(p, w, up) : p.SegmentDropEvery[Math.Clamp(up, 1, 4) - 1] * SimConstants.TickRate;
-            w.SetDoors(Doors(p, prevPhase, w, (int)m[34]), Doors(p, phase, w, (int)m[34]), p.DoorPushDamage);
+            SetDoors(p, w, Doors(p, prevPhase, w, (int)m[34]), Doors(p, phase, w, (int)m[34]));
         }
         else if ((int)m[9] != Rising && phase >= 1)
         {
@@ -441,7 +461,7 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
                 break;
             case Rising:
                 if (--m[8] > 0) break;
-                w.SetDoors(Doors(p, phase, w, (int)m[34]), [], p.DoorPushDamage);
+                SetDoors(p, w, Doors(p, phase, w, (int)m[34]), []);
                 m[9] = Relight;
                 m[8] = p.RelightSeconds * SimConstants.TickRate;
                 break;
@@ -496,8 +516,9 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
                 }
                 break;
         }
+        float[][] terminals = p.Terminals.Resolve(w.Layouts);
         for (int i = 0; i < 4; i++)
-            w.ShowZone(p.Terminals[i][0], p.Terminals[i][1], 1.2f, m[i] / 2f, goal: m[i] == 1);
+            w.ShowZone(terminals[i][0], terminals[i][1], 1.2f, m[i] / 2f, goal: m[i] == 1);
         OccupiedVents(p, w, phase, (int)m[34]);
     }
 
@@ -509,13 +530,14 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
 
     private static void OccupiedVents(LockdownAiParams p, IObjectiveWorld w, int phase, int line)
     {
-        if (p.Vents.Length == 0) return;
+        float[][] vents = p.Vents.Resolve(w.Layouts);
+        if (vents.Length == 0) return;
         Span<int> upIn = stackalloc int[4];
         int up = 0;
         for (int slot = 0; slot < SimConstants.MaxPlayers; slot++)
             if (w.IsUpPlayer(slot)) { (float x, float y) = w.PlayerAt(slot); upIn[SectorAt(x, y, phase, line)]++; up++; }
         var points = new List<(float X, float Y)>();
-        foreach (float[] v in p.Vents)
+        foreach (float[] v in vents)
         {
             int weight = up == 0 ? 1 : upIn[SectorAt(v[0], v[1], phase, line)];
             for (int k = 0; k < weight; k++) points.Add((v[0], v[1]));
@@ -542,7 +564,8 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
     private static void LightOne(LockdownAiParams p, float[] m, IObjectiveWorld w, int i)
     {
         m[i] = 1;
-        m[4 + i] = w.SpawnUnmarked(p.Terminal, p.Terminals[i][0], p.Terminals[i][1], p.OverrideDamage);
+        float[] at = p.Terminals.Resolve(w.Layouts)[i];
+        m[4 + i] = w.SpawnUnmarked(p.Terminal, at[0], at[1], p.OverrideDamage);
     }
 
     private static int Farthest(LockdownAiParams p, IObjectiveWorld w)
@@ -554,9 +577,10 @@ public sealed class LockdownAiObjective : ObjectiveType<LockdownAiParams>, IObje
         if (n > 0) { cx /= n; cy /= n; }
         int best = 0;
         float bestD = -1f;
+        float[][] terminals = p.Terminals.Resolve(w.Layouts);
         for (int i = 0; i < 4; i++)
         {
-            float dx = p.Terminals[i][0] - cx, dy = p.Terminals[i][1] - cy, d = dx * dx + dy * dy;
+            float dx = terminals[i][0] - cx, dy = terminals[i][1] - cy, d = dx * dx + dy * dy;
             if (d > bestD) { bestD = d; best = i; }
         }
         return best;

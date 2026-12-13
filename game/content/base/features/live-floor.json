@@ -1,0 +1,9 @@
+{
+  "id": "feature/live-floor",
+  "display": "Live floor",
+  "notes": "N1 Issue 6: the Lockdown AI's live floor band (lockdown-ai.md): a striped telegraph (scaled like an attack wind-up), then a hostile ground zone that hurts players and enemies (zone damage, untyped, no kill credit or drops). The behaviour's liveFloorDamage overrides the damage.",
+  "hurts": { "damagePerTick": 6 },
+  "hurtsEnemies": true,
+  "warningFrames": 60,
+  "warningTelegraph": true
+}

@@ -293,6 +293,21 @@ public sealed class ContentSet
     /// <summary>Position of a cue in <see cref="Cues"/>, or -1.</summary>
     public int CueIndex(string id) => _cueIndex.TryGetValue(id, out int i) ? i : -1;
 
+    private Dictionary<string, int> _featureIndex = [];
+
+    internal void SetFeatureKinds(IReadOnlyList<FeatureKindDef> kinds)
+    {
+        FeatureKinds = kinds;
+        _featureIndex = kinds.Select((k, i) => (k.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        _allIds.UnionWith(kinds.Select(k => k.Id));
+    }
+
+    /// <summary>Every arena feature kind (<c>features/</c> plus any engine kind no pack defines), sorted by ID (ADR-0004 §5).</summary>
+    public IReadOnlyList<FeatureKindDef> FeatureKinds { get; private set; } = [];
+
+    /// <summary>Position of a feature kind in <see cref="FeatureKinds"/>, or -1.</summary>
+    public int FeatureKindIndex(string id) => _featureIndex.TryGetValue(id, out int i) ? i : -1;
+
     private DifficultyDef[] _difficulties = [];
 
     internal void SetDifficulties(IEnumerable<DifficultyDef> difficulties)

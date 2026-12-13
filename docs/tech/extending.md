@@ -1,6 +1,6 @@
 # Extending the game: how to add X
 
-Status: Draft · Owner: tech-architect · Last updated: 2026-12-11
+Status: Draft · Owner: tech-architect · Last updated: 2026-12-13
 
 One recipe per row of the PRD's Extensibility table (`docs/plan/first-playable-prd.md`). Content format: ADR-0003. Rules: CLAUDE.md rule 9.
 
@@ -13,7 +13,7 @@ One recipe per row of the PRD's Extensibility table (`docs/plan/first-playable-p
    - or in Godot, with the debug console (`` ` ``) and `spawn` / `give`.
 5. If the sim's behavior changed on purpose, run `evolve-runner golden --update`.
 
-Proof that this works without core edits: the add-on fixture `game/sim/Evolve.Core.Tests/Fixtures/addon-sonic/` adds a tag, stat, element, status, verb, enemy, weapon, item and wave type. `AddonTests` plays a bot wave with all of them.
+Proof that this works without core edits: the add-on fixture `game/sim/Evolve.Core.Tests/Fixtures/addon-sonic/` adds a tag, stat, element, status, verb, enemy, weapon, item, wave type, sim cue, and an arena feature kind placed by an arena layout. `AddonTests` and `FeatureTests` play bot waves with all of them.
 
 ## Content (data files only, no code)
 
@@ -27,6 +27,8 @@ Proof that this works without core edits: the add-on fixture `game/sim/Evolve.Co
 | **Elite trait** | `elite-traits/<name>.json` | `id` (= `elite-trait/<name>`), `display` | `armor` + `armorCap`, `moveSpeedBonus` (walking only), `deathBurst` (`fuseTicks` ≥ 24, `damage`, `radius`, `radiusByTag`), `excludeEnemies`, `requiresMovement`, `color` (overlay). The elite base package (HP, size, tag) is in `registries/combat.json`. Console: `spawn <enemy> [n] elite <trait>` |
 | Mutation, strain, recipe | `mutations/`, `strains/`, `recipes/` | ADR-0003 worked examples | TBD: loader support lands in M2. Until then the loader warns "not a supported kind yet" and skips the folder |
 | **Arena** | `arenas/<name>.json` | `id`, `display`, `width`, `depth`, `playerSpawns`; `obstacles` (centre `x`/`y`, `width`, `depth`, `blocksShots` default true) | Fit the max-zoom frame with HUD margins (≤ 90% × 80%; the loader warns). Obstacles block movement and the enemy flow field; walls with `blocksShots` stop projectiles and auto targeting. Use it with `WorldSetup.Arena` or `--arena <id>` |
+| **Arena feature kind** (N1 Issue 6) | `features/<name>.json` | `id` (= `feature/<name>`) | ADR-0004 §5. `blocksBodies` (+ `blocksFlow`, `onSolid` {`pushOut`, `damage`}: rects only; shots always pass, `blocksShots` is TBD), `hurts` (exactly one of `damagePerTick`: a hostile ground zone, or `maxHpSharePerSecond`: 4 ticks a second, ignores armor) + `hurtsEnemies`, `warningFrames` (≥ 24 when it hurts or blocks), `warningTelegraph` (the warning is an attack telegraph), `presentation`. Instances come from an arena's `features`, `verb/feature-add` / `verb/feature-set`, enemy attacks (`IEnemyContext.AddFeature`) and directors (`IObjectiveWorld.SetFeatures`); one store, cap `combat.json` › `encounters.maxFeatures`. Engine kinds (`feature/gas`, `feature/door`, `feature/live-floor`) live in `EngineFeatures`; a pack set without them gets them built in. Look: `presentation/features/<name>.json` › `renderer` (`renderer/wall-segment`, `renderer/stripes`, `renderer/volume`) + `feature` parameters; sounds `<kind>/warning`, `<kind>/on`, `<kind>/off` |
+| **Arena layout** (N1 Issue 6) | `arenas/<name>.json` › `layouts` | a named set: `points` [[x, y]…], `zones` and/or `segments` ({`id`, `rect` [minX, minY, maxX, maxY] or `circle` [x, y, r]}) | Wave params typed `PointsRef` / `PointRef` / `AreasRef` (and `spawns.points`) take inline values or `{ "layout": "<name>" }`; the wave must name its `arena`, and the set must hold what the field needs (validated). `features`: static features (`kind` + `rect`, `circle` or `layout`, optional `with`), on for every wave in the arena |
 | **Run** (M2) | `runs/<name>.json` | `id`, `display`, `waves` (IDs, in order) | `arena`, `returnHpFraction` (0.5), `waveEndHealFraction` (0.25), `breakNudgeSeconds` (20, Q-051). A break follows every wave but the last. `WorldSetup.Run`, `--run <id>` in the client and runner; console `wave win|lose`. M3 replaces flat runs with biomes |
 | **Mutation** (M2) | `mutations/<name>.json` | `id`, `display`, `kind` (`serum`/`implant`), `strain` (a `strain:` tag) | `description` (card text), `slot` (implants: a `slot:` tag), `modifiers` (as items; percent player stats use `flat`, `increased` is the damage pool), `effects` (as items), `fill` (`element` + `filter`, ranked after the character's fill in pick order), `exclusive` (a character ID), `weight`, `tags`, `aura` (`stat`, `radius`, `ally`, `self`, `max`, `scaleStat`: allies near the holder get the stat, strongest per stat, off while the holder is out). Modifiers take `when` (`aimed`, `hpAbove`, `hpAtOrBelow`: re-checked every tick; `triggerAimed`: reaction damage only). Characters lean via `strainLean`. Console: `give mutation <id>` |
 | **Count modifier** (M2) | `countModifiers` on items and mutations: `stat`, `op`, `valuePer`, `count` (a count source ID), `max`, `filter` | A new count source is one entry in `World.CountSources` (`count/empty-weapon-slots`, `count/strains-held`); values recompute when the count can change |
@@ -92,7 +94,7 @@ Plug-ins live in C# and are registered by ID through an `IPluginModule`. Content
 - An add-on's plug-ins: `ContentLoader.Load(root, PluginRegistry.CreateDefault().Add(new MyModule()))`.
 - Loading add-on assemblies from a pack folder is later work (ADR-0003 §5).
 
-**Engine-owned tags:** if the engine itself must implement a rule for a tag (like hybrid weapons at half strength), add the tag to `Content/EngineTags.cs` (engine-raised cues: `EngineCues`, same file).
+**Engine-owned tags:** if the engine itself must implement a rule for a tag (like hybrid weapons at half strength), add the tag to `Content/EngineTags.cs` (engine-raised cues: `EngineCues`; engine feature kinds: `EngineFeatures`; same file).
 - That file is the only place code may name a tag or registry value.
 - `RegistryLintTests` fails the build on any other hardcoded registry value, and on enums such as `enum Element`.
 

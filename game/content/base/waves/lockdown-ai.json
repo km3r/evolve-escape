@@ -121,7 +121,19 @@
         8,
         12
       ]
-    ]
+    ],
+    "terminals": {
+      "layout": "terminals"
+    },
+    "vents": {
+      "layout": "vents"
+    },
+    "doorSegments": {
+      "layout": "doors"
+    },
+    "coreAt": {
+      "layout": "core"
+    }
   },
   "spawns": {
     "pool": [

@@ -1,3 +1,5 @@
+using System;
+
 namespace Evolve.Core.Content;
 
 /// <summary>
@@ -51,4 +53,43 @@ public static class EngineCues
     public const string CoverBroke = "cue/cover-broke";
 
     public static readonly string[] All = [BossPhase, CoverBroke];
+}
+
+/// <summary>
+/// The arena feature kinds the core objectives and boss attacks use by default (ADR-0004 §5/§8, N1 Issue 6). Data
+/// defines them in <c>features/</c>; a pack set with none of them (the frozen m6 fixture) gets these built-in kinds, with
+/// today's numbers, so it still loads and plays the same. Like <see cref="EngineTags"/>, this is the only place code may
+/// name a feature ID (directors take theirs from params, defaulting here).
+/// </summary>
+public static class EngineFeatures
+{
+    /// <summary>Escape's sealing gas: a share of max HP per second to players and enemies inside.</summary>
+    public const string Gas = "feature/gas";
+    /// <summary>A force-field door: blocks bodies and the flow field, not shots; pushes out (and hits) whoever is inside when it rises.</summary>
+    public const string Door = "feature/door";
+    /// <summary>The Lockdown AI's live floor: a hostile zone that hurts enemies too, warned by a telegraph.</summary>
+    public const string LiveFloor = "feature/live-floor";
+
+    public static readonly string[] All = [Door, Gas, LiveFloor];
+
+    /// <summary>The built-in kind for an engine ID (today's values; the base pack's files repeat them).</summary>
+    public static FeatureKindDef BuiltIn(string id) => id switch
+    {
+        Gas => new FeatureKindDef
+        {
+            Id = Gas, Display = "Sealing gas", HurtsEnemies = true, WarningFrames = 60,
+            Hurts = new FeatureHurtsDef { MaxHpSharePerSecond = 0.15f }, Notes = "built in (no features/gas.json)",
+        },
+        Door => new FeatureKindDef
+        {
+            Id = Door, Display = "Blast door", BlocksBodies = true, BlocksFlow = true, WarningFrames = 60,
+            OnSolid = new FeatureOnSolidDef { PushOut = true, Damage = 8f }, Notes = "built in (no features/door.json)",
+        },
+        LiveFloor => new FeatureKindDef
+        {
+            Id = LiveFloor, Display = "Live floor", HurtsEnemies = true, WarningFrames = 60, WarningTelegraph = true,
+            Hurts = new FeatureHurtsDef { DamagePerTick = 6f }, Notes = "built in (no features/live-floor.json)",
+        },
+        _ => throw new ArgumentException($"'{id}' is not an engine feature", nameof(id)),
+    };
 }
