@@ -7,7 +7,8 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 | `sim/Evolve.Core` | Game rules: plain C#, no Godot (ADR-0002) |
 | `sim/Evolve.Core.Tests` | xUnit tests for the sim |
 | `tools/Evolve.Runner` | Headless runner (`evolve-runner`): `validate`, `smoke`, `replay <file>`, bot `run`s (balance sweeps), `economy`, `odds`, `golden(s)` |
-| `tools/export.ps1` | Exports the Windows build, copies `content/` next to the exe, runs the exported self-test |
+| `tools/export.ps1` | Exports the Windows (or `-Platform Linux`) build, copies `content/` next to the exe, runs the exported self-test |
+| `tools/determinism.ps1` | Windows vs Linux (WSL) hash check: goldens, smoke, bot-run hashes, Windows-recorded replays verified on Linux (N1 Issue 25) |
 | `content/` | Content packs as JSON (ADR-0003, accepted) |
 | `client/` | Godot 4.7 .NET project: presentation, input, UI |
 | `build/` | Exported builds and crash bundles (not in git) |
@@ -34,7 +35,7 @@ dotnet run --project game/tools/Evolve.Runner -c Release -- run --run run/biome-
 dotnet run --project game/tools/Evolve.Runner -c Release -- odds              # Q-140 offer odds on the slice pool under today's content rules (mutationOffers, shop affinity/explore/pity); --pool today|3x|3x-2p|q141|30|30-q141, --seed, --trials; --report 1117 reprints docs/balance/2026-11-17-set-odds.md's tables (was shop_odds_model.py)
 dotnet run --project game/tools/Evolve.Runner -c Release -- golden            # fixed scenario vs game/tools/golden-hash.txt (--update after intended changes)
 dotnet run --project game/tools/Evolve.Runner -c Release -- goldens           # golden suite (N1 Issue 3): every wave type and boss at 1P/4P, hash sequences on the frozen fixture pack game/fixtures/m6 (--update --note "why" after a deliberate behaviour change; --only <case>)
-pwsh game/tools/check.ps1                                                       # the one check: build, test, validate, golden, goldens, selftest, export, 10 MB size lint; exit 0 = all pass (-Skip export, -Only goldens,size); logs in game/build/check-logs/
+pwsh game/tools/check.ps1                                                       # the one check: build, test, validate, golden, goldens, selftest, export, export-linux (skipped without Linux templates), 10 MB size lint; exit 0 = all pass (-Skip export, -Only goldens,size); logs in game/build/check-logs/
 & $godot --headless --path game/client -- --launch-probe --fake-pads 4 --select-keys "1:A" --select-keys "2:A" --select-keys "3:A" --select-keys "4:A" --ui-keys "1:A A A" --ui-keys "2:A A A" --ui-keys "3:A A A" --ui-keys "4:A A A" --quit-after 1500   # N1 Issue 29: picks before the stage; one line per frame from launch to reveal, then PASS/FAIL "launch order"
 dotnet run --project game/tools/Evolve.Runner -c Release -- economy --run run/test-3 --seeds 20 --players 1,4 --csv game/build/economy/run.csv   # economy sim (M2): income vs prices per wave; also prints the shop-odds check (Q-140: on-build share, new-family card, longest dry run)
 dotnet run --project game/tools/Evolve.Runner -c Release -- economy --players 1 --set progression.currencyPerThreat=0.4,0.5,0.6   # sweep one rules field (progression.* or shop.*) without editing data
@@ -60,13 +61,16 @@ dotnet build game/client/Evolve.Client.csproj                                 # 
 & $godot --path game/client -- --content <dir>                                # use another content folder (e.g. a broken copy)
 & $godot --path game/client -- --replay <file>                                # watch a replay (verified first)
 pwsh game/tools/export.ps1                                                    # export + copy content + exported self-test
+pwsh game/tools/export.ps1 -Platform Linux                                    # Linux x86_64 to game/build/linux; self-test in WSL (-Distro, default Ubuntu-24.04); needs Godot's Linux templates
+pwsh game/tools/determinism.ps1 [-Distro Ubuntu-24.04 -Seeds 4]              # Windows vs Linux hashes (self-contained linux-x64 runner, no .NET in WSL); exit 0 same, 1 drift, 2 no distro (prints manual steps)
+dotnet run --project game/tools/Evolve.Runner -c Release -- run --run run/biome-1 --seeds 4 --players 4 --replay-out game/build/replays   # save each bot run's replay (seed-<n>.replay.json) to verify elsewhere
 pwsh game/tools/bench.ps1 [-GpuIndex 1 -Resolution 1280x800 -Label igpu]       # bench: Markdown row + CSV in game/build/bench/
 pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Run w5-hold      # a real 4P Biome 1 scene (w3-survive w5-hold warden escape lockdown-ai break break-shop break-loadout); add -Overdraw -Census for draw calls and overdraw
 pwsh game/tools/bench.ps1 -Smoke                                              # 3 s bench, checks the report columns
 ```
 
 - The client keeps a replay of every play session (N1 Issue 2) in `%APPDATA%/Godot/app_userdata/Evolve/replays/`: `<date>_<time>.replay.json` plus a `<date>_<time>.summary.json` run summary (content fingerprint, characters, difficulty, players, result, wave reached, per-wave builds). Nothing is overwritten; the oldest go once there are more than the profile setting `data.replaysKept` allows (20 / 50 / **100** / 0 = all; no menu row until the N2 UI redesign). `last.replay.json` is a copy of the newest (demo sessions write only that). Local only; nothing is sent anywhere. Verify one with `evolve-runner replay <file>`.
-- Determinism: sim code calls transcendental maths (Sqrt, Sin, Cos, Atan2, Pow, Exp, ...) only through `SimMath` (N1 Issue 4; `SimMathLintTests` fails on raw `Math.`/`MathF.` calls in `Evolve.Core`). Today it forwards to `MathF`/`Math`; a deterministic implementation goes there if replays differ across platforms.
+- Determinism: sim code calls transcendental maths (Sqrt, Sin, Cos, Atan2, Pow, Exp, ...) only through `SimMath` (N1 Issue 4; `SimMathLintTests` fails on raw `Math.`/`MathF.` calls in `Evolve.Core`). Today it forwards to `MathF`/`Math`, and **replays and goldens do differ between Windows and Linux** (N1 Issue 25: `MathF.Atan2`/`Sin`/`Cos` differ by 1 ulp between the Windows and glibc C runtimes), so goldens and replays are only valid on Windows until a deterministic implementation lands in `SimMath`. Check with `determinism.ps1`.
 - A sim crash writes a crash bundle (`crash.log` + `replay.json`): the client writes it to `%APPDATA%/Godot/app_userdata/Evolve/crashes/`, the runner to `game/build/crashes/`. Exit code 3.
 - Content is found next to the exe (exported builds) or in `game/content/` (editor runs, runner), unless `--content` is given.
 - Invalid content: dev builds show the error list and don't start (headless: exit 2); release builds load the last valid content (cached after every good load) and log why.
