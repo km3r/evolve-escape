@@ -216,6 +216,7 @@ public sealed partial class World
         RunSlot slot = _slots[index];
         UseArena(_wave.Def.Arena ?? (slot.BiomeId != null ? _content.Biome(slot.BiomeId).Arena : null) ?? _content.RunArena(_run!.Id));
         RestoreCover(); // broken pillars and crates are back for the next fight
+        PlaceArenaFeatures(); // the arena's static features (N1 Issue 6), after the old wave's were cleared
         Array.Clear(_ready);
     }
 

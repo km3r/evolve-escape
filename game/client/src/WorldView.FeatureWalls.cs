@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
-using Evolve.Core.Encounters;
 using Evolve.Core.Simulation;
 using Godot;
 
 namespace Evolve.Client;
 
 /// <summary>
-/// Lockdown AI doors as a laser fence between steel posts (user 2026-11-17: "update the wall model, not obvious what is
-/// happening"). Presentation only, from <see cref="World.Doors"/> and <see cref="World.DoorWarnings"/>; the sim's
-/// rectangles are the true walls and the visuals sit exactly on them.
+/// <c>renderer/wall-segment</c> (ADR-0004 §6, N1 Issue 6): every arena feature it draws (the force-field doors) as a laser
+/// fence between steel posts (user 2026-11-17: "update the wall model, not obvious what is happening"). Presentation only,
+/// from <see cref="World.Features"/> (on = closed, warned = about to change); the sim's rectangles are the true walls and
+/// the visuals sit exactly on them. Sizes come from the kind's look (<see cref="FeatureLookDef"/>).
 /// <list type="bullet">
 /// <item>Posts: solid steel emitter posts (taller than the field, with shadows) at every segment end, kept for the rest of
 /// the wave once a line has been used. Their lamps tell the state at a glance: red = a door is up, amber blinking = about
@@ -24,10 +24,8 @@ namespace Evolve.Client;
 /// </summary>
 public sealed partial class WorldView
 {
-    private const float DoorHeight = 1.2f;   // the playable-space wall height (style guide §2)
-    private const float PostHeight = 1.7f;   // the posts stand above the fence, so they read as the frame
-    private const float PostWidth = 0.6f;
-    private const float PostSpacing = 4f;    // at most this far apart along a line
+    // Look (FeatureLookDef): height = the playable-space wall height (style guide §2); posts stand above the fence, so they
+    // read as the frame; at most postSpacing apart along a line.
     private const float DoorRise = 6f / 60f;
     private const float DoorSink = 8f / 60f;
 
@@ -38,6 +36,7 @@ public sealed partial class WorldView
         public double Raised = -1, Sunk = -1;
         public bool Closed, Warned;
         public (int, int)[] Posts = [];
+        public FeatureLookDef Look = DefaultLook;
     }
 
     private sealed class PostView
@@ -56,7 +55,9 @@ public sealed partial class WorldView
 
     private static (float, float, float, float) DoorKey(float minX, float minY, float maxX, float maxY) => (minX, minY, maxX, maxY);
 
-    private void RenderDoors(World w)
+    private readonly Dictionary<(float, float, float, float), int> _doorKinds = [];
+
+    private void RenderWallSegments(World w)
     {
         // A new wave (or none): forget the old wave's rails and posts.
         (int, string?) wave = (w.PriceWave, w.Wave?.Id);
@@ -71,11 +72,18 @@ public sealed partial class WorldView
         if (w.Wave == null) return;
 
         _doorSeen.Clear();
-        foreach (Rect r in w.Doors) _doorSeen.Add(DoorKey(r.MinX, r.MinY, r.MaxX, r.MaxY));
+        _doorKinds.Clear();
         var warned = new HashSet<(float, float, float, float)>();
-        foreach (ObjectiveArea a in w.DoorWarnings) warned.Add(DoorKey(a.MinX, a.MinY, a.MaxX, a.MaxY));
-        foreach (var k in _doorSeen) Door(k, w);
-        foreach (var k in warned) Door(k, w);
+        foreach (ArenaFeature f in w.Features)
+        {
+            if (FeatureRenderer(f.Kind) != FeatureRenderers.WallSegment) continue;
+            var key = DoorKey(f.MinX, f.MinY, f.MaxX, f.MaxY);
+            _doorKinds[key] = f.Kind;
+            if (f.Solid) _doorSeen.Add(key);
+            if (f.Warned) warned.Add(key);
+        }
+        foreach (var k in _doorSeen) Door(k, w, FeatureLook(_doorKinds[k]));
+        foreach (var k in warned) Door(k, w, FeatureLook(_doorKinds[k]));
 
         bool reduce = A11y.FlashReduction;
         foreach (PostView p in _posts.Values) p.State = 0;
@@ -110,7 +118,7 @@ public sealed partial class WorldView
             v.SpillMat!.SetShaderParameter("fade", 1f - h);
             if (v.Field.Visible)
             {
-                float fh = DoorHeight * h;
+                float fh = v.Look.Height * h;
                 v.Field.Transform = new Transform3D(Basis.Identity.Scaled(new Vector3(lenX, fh, lenY)), mid + new Vector3(0f, fh * 0.5f, 0f));
                 v.FieldMat!.SetShaderParameter("flash", flash);
                 v.FieldMat.SetShaderParameter("dropping", closed && warn);
@@ -152,7 +160,7 @@ public sealed partial class WorldView
 
     private static readonly Color Amber = new(1f, 0.78f, 0.15f);
 
-    private void Door((float, float, float, float) k, World w)
+    private void Door((float, float, float, float) k, World w, FeatureLookDef look)
     {
         if (_doors.ContainsKey(k)) return;
         _fieldShader ??= GD.Load<Shader>("res://shaders/force_field.gdshader");
@@ -167,7 +175,7 @@ public sealed partial class WorldView
             m.SetShaderParameter("hostile", HostileColor);
             return m;
         }
-        var v = new DoorView { RailMat = Mat(2, 0), FieldMat = Mat(0, 12), GhostMat = Mat(1, 12), SpillMat = Mat(3, 1) };
+        var v = new DoorView { RailMat = Mat(2, 0), FieldMat = Mat(0, 12), GhostMat = Mat(1, 12), SpillMat = Mat(3, 1), Look = look };
         const float spill = 1.1f;
         v.SpillMat.SetShaderParameter("half_size", new Vector2(lenX * 0.5f, lenY * 0.5f));
         v.SpillMat.SetShaderParameter("spill", spill);
@@ -182,7 +190,7 @@ public sealed partial class WorldView
         v.Field = FxMesh(new BoxMesh { Size = Vector3.One }, v.FieldMat);
         v.Field.Visible = false;
         v.Ghost = FxMesh(new BoxMesh { Size = Vector3.One }, v.GhostMat);
-        v.Ghost.Transform = new Transform3D(Basis.Identity.Scaled(new Vector3(lenX, DoorHeight, lenY)), mid + new Vector3(0f, DoorHeight * 0.5f, 0f));
+        v.Ghost.Transform = new Transform3D(Basis.Identity.Scaled(new Vector3(lenX, look.Height, lenY)), mid + new Vector3(0f, look.Height * 0.5f, 0f));
         v.Ghost.Visible = false;
         // Rise warning on the floor: hazard stripes on the rail, push arrows 1 u out on both sides.
         const float arrows = 1.0f;
@@ -203,7 +211,7 @@ public sealed partial class WorldView
         // a body (the core stands where the lines meet).
         Vector2 from = alongX ? new Vector2(k.Item1, (k.Item2 + k.Item4) * 0.5f) : new Vector2((k.Item1 + k.Item3) * 0.5f, k.Item2);
         Vector2 to = alongX ? new Vector2(k.Item3, (k.Item2 + k.Item4) * 0.5f) : new Vector2((k.Item1 + k.Item3) * 0.5f, k.Item4);
-        int gaps = Math.Max(1, (int)MathF.Ceiling(from.DistanceTo(to) / PostSpacing));
+        int gaps = Math.Max(1, (int)MathF.Ceiling(from.DistanceTo(to) / look.PostSpacing));
         var keys = new List<(int, int)>();
         for (int i = 0; i <= gaps; i++)
         {
@@ -214,11 +222,11 @@ public sealed partial class WorldView
                 bool inside = false;
                 foreach (EnemyState en in w.Enemies)
                 {
-                    float r = _content.EnemyList[en.Def].Stats.Radius + PostWidth;
+                    float r = _content.EnemyList[en.Def].Stats.Radius + look.PostWidth;
                     if ((new Vector2(en.X, en.Y) - e).LengthSquared() < r * r) { inside = true; break; }
                 }
                 if (inside) continue;
-                _posts[pk] = Post(e);
+                _posts[pk] = Post(e, look);
             }
             keys.Add(pk);
         }
@@ -228,17 +236,18 @@ public sealed partial class WorldView
 
     /// <summary>One emitter post: a dark steel column on a foot, a lit lamp band near the top and a lit lamp on its top face
     /// (what the steep camera sees), casting a shadow.</summary>
-    private PostView Post(Vector2 at)
+    private PostView Post(Vector2 at, FeatureLookDef look)
     {
+        float postWidth = look.PostWidth, postHeight = look.PostHeight;
         _postSteel ??= new StandardMaterial3D { AlbedoColor = new Color(0.22f, 0.23f, 0.27f), DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon, Roughness = 0.6f };
         _postCap ??= new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.38f, 0.43f), DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon };
         var root = new Node3D { Position = new Vector3(at.X, 0f, -at.Y) };
-        var column = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(PostWidth, PostHeight, PostWidth) }, MaterialOverride = _postSteel, Position = new Vector3(0f, PostHeight * 0.5f, 0f) };
-        var foot = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(PostWidth + 0.16f, 0.12f, PostWidth + 0.16f) }, MaterialOverride = _postCap, Position = new Vector3(0f, 0.06f, 0f) };
+        var column = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(postWidth, postHeight, postWidth) }, MaterialOverride = _postSteel, Position = new Vector3(0f, postHeight * 0.5f, 0f) };
+        var foot = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(postWidth + 0.16f, 0.12f, postWidth + 0.16f) }, MaterialOverride = _postCap, Position = new Vector3(0f, 0.06f, 0f) };
         var lampMat = new StandardMaterial3D { AlbedoColor = HostileColor, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, DisableFog = true };
-        var lamp = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(PostWidth + 0.04f, 0.22f, PostWidth + 0.04f) }, MaterialOverride = lampMat, Position = new Vector3(0f, PostHeight - 0.32f, 0f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        var cap = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(PostWidth + 0.08f, 0.1f, PostWidth + 0.08f) }, MaterialOverride = _postCap, Position = new Vector3(0f, PostHeight + 0.05f, 0f) };
-        var top = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(PostWidth - 0.2f, 0.06f, PostWidth - 0.2f) }, MaterialOverride = lampMat, Position = new Vector3(0f, PostHeight + 0.13f, 0f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        var lamp = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(postWidth + 0.04f, 0.22f, postWidth + 0.04f) }, MaterialOverride = lampMat, Position = new Vector3(0f, postHeight - 0.32f, 0f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        var cap = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(postWidth + 0.08f, 0.1f, postWidth + 0.08f) }, MaterialOverride = _postCap, Position = new Vector3(0f, postHeight + 0.05f, 0f) };
+        var top = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(postWidth - 0.2f, 0.06f, postWidth - 0.2f) }, MaterialOverride = lampMat, Position = new Vector3(0f, postHeight + 0.13f, 0f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         root.AddChild(foot);
         root.AddChild(column);
         root.AddChild(lamp);

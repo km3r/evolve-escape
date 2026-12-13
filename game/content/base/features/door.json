@@ -1,0 +1,9 @@
+{
+  "id": "feature/door",
+  "display": "Blast door",
+  "notes": "N1 Issue 6 (ADR-0004 §5/§7): the force-field door segment (Lockdown AI doors, Escape bulkheads). Blocks bodies and the enemy flow field, never shots. A player inside a segment when it rises is pushed out and takes the push hit (lockdown-ai.md door rules; the wave's doorPushDamage overrides it, bulkheads use 0). Directors hold its warnings (drop 60 f, seal 90 f).",
+  "blocksBodies": true,
+  "blocksFlow": true,
+  "warningFrames": 60,
+  "onSolid": { "pushOut": true, "damage": 8 }
+}

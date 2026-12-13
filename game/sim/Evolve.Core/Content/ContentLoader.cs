@@ -50,6 +50,7 @@ public static partial class ContentLoader
         ["strains"] = "strain",
         ["recipes"] = "recipe",
         ["challenges"] = "challenge",
+        ["features"] = "feature",
     };
 
     /// <summary>Stat roles the damage formula can't work without.</summary>
@@ -85,6 +86,8 @@ public static partial class ContentLoader
         var reactionDefs = new List<(ReactionDef Reaction, string File)>();
         var arenas = new SortedDictionary<string, ArenaDef>(StringComparer.Ordinal);
         var arenaFiles = new Dictionary<string, string>();
+        var featureKinds = new SortedDictionary<string, FeatureKindDef>(StringComparer.Ordinal);
+        var featureFiles = new Dictionary<string, string>();
         var characters = new SortedDictionary<string, CharacterDef>(StringComparer.Ordinal);
         var characterFiles = new Dictionary<string, string>();
         var traits = new SortedDictionary<string, EliteTraitDef>(StringComparer.Ordinal);
@@ -365,6 +368,9 @@ public static partial class ContentLoader
                         case "challenge":
                             AddItem(Read<ChallengeDef>(file, root, report), c => c.Id, c => c.Override, expectedId, rel, challenges, challengeFiles, report);
                             break;
+                        case "feature":
+                            AddItem(Read<FeatureKindDef>(file, root, report), f => f.Id, f => f.Override, expectedId, rel, featureKinds, featureFiles, report);
+                            break;
                     }
                 }
             }
@@ -389,6 +395,8 @@ public static partial class ContentLoader
         knownIds.UnionWith(mutations.Keys);
         List<SimCueDef> cues = BuildCues(cueDefs, report);
         knownIds.UnionWith(cues.Select(c => c.Id));
+        List<FeatureKindDef> features = BuildFeatureKinds(featureKinds, featureFiles, combat, report);
+        knownIds.UnionWith(features.Select(f => f.Id));
         var effects = new Dictionary<string, CompiledEffect[]>();
         int nextEffectKey = 0;
         List<DeployableKind> deployables = BuildDeployables(deployableDefs, plugins, report);
@@ -399,7 +407,7 @@ public static partial class ContentLoader
         var statusFiles = new Dictionary<string, string>();
         foreach ((StatusDef st, string f) in statusDefs) statusFiles.TryAdd(st.Id, f);
         CompiledStatusLogic?[] statusLogics = statuses.Select(st => CompileStatusLogic(st, statusFiles[st.Id], effectCtx)).ToArray();
-        foreach (ArenaDef a in arenas.Values) ValidateArena(a, arenaFiles[a.Id], camera, report);
+        foreach (ArenaDef a in arenas.Values) ValidateArena(a, arenaFiles[a.Id], camera, features, report);
         var compiledWaves = new List<CompiledWave>();
         foreach (WaveDef w in waves.Values)
             if (CompileWave(w, waveFiles[w.Id], waveTypes, enemies, effectCtx) is CompiledWave cw) compiledWaves.Add(cw);
@@ -439,6 +447,7 @@ public static partial class ContentLoader
         }
         foreach (WaveDef w in waves.Values)
             if (w.Arena != null && !arenas.ContainsKey(w.Arena)) report.Error(waveFiles[w.Id], "arena", $"unknown arena '{w.Arena}'");
+        foreach (CompiledWave cw in compiledWaves) ValidateLayoutRefs(cw, waveFiles[cw.Def.Id], arenas, report);
         foreach (RunDef r in runs.Values) ValidateRun(r, runFiles[r.Id], waves, arenas, biomes, report);
         var mutationEffects = new Dictionary<string, CompiledEffect[]>();
         foreach (MutationDef m in mutations.Values)
@@ -506,6 +515,7 @@ public static partial class ContentLoader
         set.SetDefaults(defaults ?? DefaultsDef.Legacy);
         set.SetDeployables(deployables);
         set.SetCues(cues);
+        set.SetFeatureKinds(features);
         set.SetDifficulties(difficultyDefs.Values.Select(d => d.Def));
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
@@ -785,7 +795,7 @@ public static partial class ContentLoader
         if (w.Spawns.PoolWeights.Length != 0 && (w.Spawns.PoolWeights.Length != w.Spawns.Pool.Length || w.Spawns.PoolWeights.Any(x => !(x >= 0f)) || w.Spawns.PoolWeights.Sum() <= 0f))
             report.Error(file, "spawns.poolWeights", "one weight >= 0 per pool entry, not all 0");
         if (w.Spawns.SpawnMarkerTicks < 0) report.Error(file, "spawns.spawnMarkerTicks", "must be >= 0");
-        if (w.Spawns.Points.Any(pt => pt.Length != 2)) report.Error(file, "spawns.points", "each point is [x, y]");
+        if ((w.Spawns.Points.Inline ?? []).Any(pt => pt.Length != 2)) report.Error(file, "spawns.points", "each point is [x, y]");
         if (w.Spawns.Budget is WaveBudgetDef b)
         {
             if (b.Rate is float rate)
@@ -915,7 +925,7 @@ public static partial class ContentLoader
         if (c.MaxPanSpeed < 0f || c.MaxZoomSpeed < 0f) report.Error(file, "maxPanSpeed", "maxPanSpeed and maxZoomSpeed must be >= 0 (0 = no cap)");
     }
 
-    private static void ValidateArena(ArenaDef a, string file, CameraRulesDef cameraDef, ValidationReport report)
+    private static void ValidateArena(ArenaDef a, string file, CameraRulesDef cameraDef, IReadOnlyList<FeatureKindDef> features, ValidationReport report)
     {
         if (!(a.Width > 0f) || !(a.Depth > 0f))
         {
@@ -943,6 +953,7 @@ public static partial class ContentLoader
             if (!layout.InBounds(p.X, p.Y, 0.5f)) report.Error(file, $"playerSpawns[{i}]", "must be inside the arena (0.5 u from the edge)");
             else if (layout.Blocked(p.X, p.Y, 0.5f)) report.Error(file, $"playerSpawns[{i}]", "is inside or touching an obstacle");
         }
+        ValidateArenaLayouts(a, file, features, report);
     }
 
     private static bool IsHexColor(string s) =>

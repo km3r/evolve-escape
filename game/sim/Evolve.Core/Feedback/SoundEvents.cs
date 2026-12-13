@@ -66,6 +66,9 @@ public static class SoundKeys
     /// </summary>
     public static string Cue(string cueId, string? subjectEnemyId) => subjectEnemyId == null ? cueId : cueId + "/" + subjectEnemyId;
 
+    /// <summary>N1 Issue 6: an arena feature kind's sound: <c>feature/door/warning</c>, <c>…/on</c>, <c>…/off</c> (falling back to the kind's ID).</summary>
+    public static string Feature(string kindId, string change) => kindId + "/" + change;
+
     /// <summary>The key one level up, or null at the top.</summary>
     public static string? Parent(string key) => key.LastIndexOf('/') is int i and > 0 ? key[..i] : null;
 
@@ -76,7 +79,7 @@ public static class SoundKeys
         "reaction", "status", "frozen", "stunned",
         "waveStart", "waveEnd", "runWon", "runLost", "levelUp", "pickup", "healPickup", "fused", "fed", "aim/hand", "aim/fallback", "playerLeft",
         "revive", "reviveStart", "bossSpawn", "bossVulnerable",
-        "door/warning", "door/open", "door/close", "escape/exit", "gas/warning", "gas/seal",
+        "feature/door/warning", "feature/door/off", "feature/door/on", "escape/exit", "feature/gas/warning", "feature/gas/on",
         "zone/appear", "zone/progress", "zone/complete", "target/marked",
         "action", "action/pick/stat", "action/pick/mutation/serum", "action/pick/mutation/implant", "action/pick/item",
         "ui/navigate", "ui/confirm", "ui/back", "ui/tab", "ui/pause", "ui/resume", "ui/denied",
@@ -148,7 +151,7 @@ public sealed class SoundWatch
     private readonly bool[] _aimed;
     private readonly int _hit, _hitHeavy, _statusTick, _hurt, _out, _dash, _attack, _pickup, _heal, _levelUp, _fused, _fed,
         _aimHand, _aimFallback, _waveEnd, _runWon, _runLost, _left, _frozen, _stunned, _revive, _reviveStart,
-        _doorWarn, _doorOpen, _doorClose, _exit, _gasWarn, _gasSeal, _zoneAppear, _zoneProgress, _zoneDone, _marked, _denied;
+        _exit, _zoneAppear, _zoneProgress, _zoneDone, _marked, _denied;
     private readonly int[] _mechanic, _trade, _charge;
     private const int Shapes = 4, FrozenBit = 62, StunBit = 63;
     /// <summary>A Shot event's amount for an aimed weapon on fallback (World.FireWeapon: 0 auto, 1 by hand, 2 fallback).</summary>
@@ -160,7 +163,9 @@ public sealed class SoundWatch
     private readonly List<int> _drop = [];
     private readonly bool[] _wasOut = new bool[SimConstants.MaxPlayers], _wasChannelling = new bool[SimConstants.MaxPlayers], _wasExited = new bool[SimConstants.MaxPlayers];
     private readonly List<float> _fills = [];
-    private int _waveSig = -1, _bossId = -1, _doors, _doorWarnings, _gas, _gasWarnings, _markedCount;
+    private int _waveSig = -1, _bossId = -1, _markedCount;
+    /// <summary>Per arena feature kind (N1 Issue 6): its warning / on / off sounds and last step's on and warned counts.</summary>
+    private readonly int[] _featureWarn, _featureOn, _featureOff, _featureSolid, _featureWarned;
     private bool _bossWasVuln, _lost, _primed;
 
     public SoundWatch(SoundMap map, ContentSet content)
@@ -198,7 +203,13 @@ public sealed class SoundWatch
         (_hit, _hitHeavy, _statusTick, _hurt, _out, _dash, _attack) = (R("hit"), R("hit/heavy"), R("statusTick"), R("playerHurt"), R("playerOut"), R("dash"), R("attack"));
         (_pickup, _heal, _levelUp, _fused, _fed, _aimHand, _aimFallback) = (R("pickup"), R("healPickup"), R("levelUp"), R("fused"), R("fed"), R("aim/hand"), R("aim/fallback"));
         (_waveEnd, _runWon, _runLost, _left, _frozen, _stunned, _revive, _reviveStart) = (R("waveEnd"), R("runWon"), R("runLost"), R("playerLeft"), R("frozen"), R("stunned"), R("revive"), R("reviveStart"));
-        (_doorWarn, _doorOpen, _doorClose, _exit, _gasWarn, _gasSeal) = (R("door/warning"), R("door/open"), R("door/close"), R("escape/exit"), R("gas/warning"), R("gas/seal"));
+        _exit = R("escape/exit");
+        // N1 Issue 6: arena features sound by kind: <kind>/warning (more warned), <kind>/on and <kind>/off (more or fewer on).
+        _featureWarn = [.. content.FeatureKinds.Select(k => R(SoundKeys.Feature(k.Id, "warning")))];
+        _featureOn = [.. content.FeatureKinds.Select(k => R(SoundKeys.Feature(k.Id, "on")))];
+        _featureOff = [.. content.FeatureKinds.Select(k => R(SoundKeys.Feature(k.Id, "off")))];
+        _featureSolid = new int[content.FeatureKinds.Count];
+        _featureWarned = new int[content.FeatureKinds.Count];
         (_zoneAppear, _zoneProgress, _zoneDone, _marked, _denied) = (R("zone/appear"), R("zone/progress"), R("zone/complete"), R("target/marked"), R("ui/denied"));
     }
 
@@ -393,17 +404,27 @@ public sealed class SoundWatch
         else (_bossId, _bossWasVuln) = (-1, false);
 
         // Objectives: compare counts with the last step (skipped on the wave's first step, when they're set up).
-        int doors = w.Doors.Count, doorWarnings = w.DoorWarnings.Count, gas = w.GasAreas.Count, gasWarnings = w.GasWarnings.Count, marked = w.MarkedTargets.Count;
+        int marked = w.MarkedTargets.Count;
+        Span<int> solid = stackalloc int[_featureSolid.Length], warned = stackalloc int[_featureSolid.Length];
+        foreach (ArenaFeature f in w.Features)
+        {
+            if (f.Kind < 0 || f.Kind >= solid.Length) continue;
+            if (f.Solid) solid[f.Kind]++;
+            if (f.Warned) warned[f.Kind]++;
+        }
         if (_primed && !started)
         {
-            if (doorWarnings > _doorWarnings) Add(output, _doorWarn, -1, 0f, 0f);
-            if (doors < _doors) Add(output, _doorOpen, -1, 0f, 0f);
-            else if (doors > _doors) Add(output, _doorClose, -1, 0f, 0f);
-            if (gasWarnings > _gasWarnings) Add(output, _gasWarn, -1, 0f, 0f);
-            if (gas > _gas) Add(output, _gasSeal, -1, 0f, 0f);
+            for (int k = 0; k < solid.Length; k++)
+            {
+                if (warned[k] > _featureWarned[k]) Add(output, _featureWarn[k], -1, 0f, 0f);
+                if (solid[k] < _featureSolid[k]) Add(output, _featureOff[k], -1, 0f, 0f);
+                else if (solid[k] > _featureSolid[k]) Add(output, _featureOn[k], -1, 0f, 0f);
+            }
             if (marked > _markedCount) Add(output, _marked, -1, 0f, 0f);
         }
-        (_doors, _doorWarnings, _gas, _gasWarnings, _markedCount) = (doors, doorWarnings, gas, gasWarnings, marked);
+        solid.CopyTo(_featureSolid);
+        warned.CopyTo(_featureWarned);
+        _markedCount = marked;
 
         IReadOnlyList<ObjectiveZone> zones = w.ObjectiveZones;
         for (int z = 0; z < zones.Count; z++)

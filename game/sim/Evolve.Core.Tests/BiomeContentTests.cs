@@ -82,7 +82,7 @@ public class BiomeContentTests
     public void Spawns_ComeOutOfTheArenasVents()
     {
         RunSession s = Biome1();
-        float[][] vents = TestContent.Base.Wave("wave/cellblock-survive").Def.Spawns.Points;
+        float[][] vents = TestContent.Base.Wave("wave/cellblock-survive").Def.Spawns.Points.Inline!;
         int checkedMarkers = 0;
         for (int t = 0; t < Seconds(12f); t++)
         {

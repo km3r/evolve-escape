@@ -1,3 +1,4 @@
+using Evolve.Core.Content;
 using Evolve.Core.Encounters;
 using Evolve.Core.Replay;
 using Evolve.Core.Runs;
@@ -325,13 +326,13 @@ public class EscapeTests
     {
         World w = EscapeWave(1);
         Run(w, 10); // 600 ticks: the first step comes at 720, warned from 630
-        Assert.Empty(w.GasAreas);
-        Assert.Empty(w.GasWarnings);
+        Assert.Empty(w.FeatureAreas(EngineFeatures.Gas, warned: false));
+        Assert.Empty(w.FeatureAreas(EngineFeatures.Gas, warned: true));
         for (int t = 0; t < 40; t++) w.Step(Idle);
-        Assert.Single(w.GasWarnings);
-        Assert.Empty(w.GasAreas);
+        Assert.Single(w.FeatureAreas(EngineFeatures.Gas, warned: true));
+        Assert.Empty(w.FeatureAreas(EngineFeatures.Gas, warned: false));
         for (int t = 0; t < 90; t++) w.Step(Idle);
-        Assert.Single(w.GasAreas);
+        Assert.Single(w.FeatureAreas(EngineFeatures.Gas, warned: false));
     }
 
     [Fact]

@@ -359,6 +359,7 @@ public sealed partial class World
             if (!content.HasWave(setup.Wave)) throw new ArgumentException($"unknown wave '{setup.Wave}'", nameof(setup));
             _wave = content.Wave(setup.Wave);
             _waveResult = new ObjectiveResult(ObjectiveStatus.Running, _wave.Def.Display);
+            PlaceArenaFeatures(); // the arena's static features (N1 Issue 6)
         }
         if (setup.Run != null) StartRun(content.Run(setup.Run));
     }
@@ -380,7 +381,7 @@ public sealed partial class World
         _grid = NewGrid(_arena);
         _enemyFlow = _objFlow = null; // the bots' fields were built on the old arena
         _deployables.Clear(k => k.Behaviour.KeptBetweenWaves); // drones re-form at their owners on the new arena
-        ClearAppliedDoors();
+        ClearAppliedWalls();
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!_active[p]) continue;
@@ -1452,7 +1453,7 @@ public sealed partial class World
         TickShields();
         TickStatuses();
         TickBosses(); // phase thresholds, breathers, damage windows
-        TickPendingHazards(); // live-floor bands go live
+        TickFeatures(); // arena features: warnings that ran out go on (the live floor's bands go live) or off
         _queue.Process(_runner.Handle);
 
         if (_enemies.RemoveAll(e => e.Dead) > 0)
@@ -2649,7 +2650,7 @@ public sealed partial class World
         int up = PlayersUpOrReturning() + System.Numerics.BitOperations.PopCount((uint)revived); // a pending second wind or completing revive isn't a wipe
         // Same-tick order (core-loop.md, G19): the objective first, so a win and a wipe on one tick is a win; then the
         // wipe check (a core rule, never an objective's); then the hard limit. Ties go to the players.
-        TickGas(); // last tick's gas, before the director moves it
+        TickShareHurts(); // last tick's gas (share-hurting features), before the director moves it
         _objZones.Clear();
         if (wave.Objective is IObjectiveDirector director) director.Tick(wave.ObjectiveParams, ref _objState, _objWorld); // M3: Hunt, Hold …
         var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive, _scaling);
@@ -2909,7 +2910,7 @@ public sealed partial class World
         if (e.Behaviour == null) return;
         // Every attack decal the enemy owns goes (bosses keep beams and rings outside Telegraph); live-floor stripes are the world's.
         int owner = e.Id;
-        _telegraphs.RemoveAll(t => t.EnemyId == owner && !IsPendingHazard(t.Id));
+        _telegraphs.RemoveAll(t => t.EnemyId == owner && !IsFeatureTelegraph(t.Id));
         for (int b = 0; b < e.Behaviour.Length; b++)
         {
             if (e.Behaviour[b].Telegraph >= 0) RemoveTelegraph(e.Behaviour[b].Telegraph);
@@ -3393,21 +3394,16 @@ public sealed partial class World
             return closed;
         }
 
-        public void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick)
+        public void AddFeature(string kind, float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float? damage = null)
         {
-            int windup = world._scaling.AttackTelegraph(warnTicks); // a boss hazard: scaled like an attack (its impact moves)
-            float cy = (minY + maxY) * 0.5f;
-            var t = new TelegraphState
-            {
-                Id = world._nextTelegraphId++, EnemyId = Me.Id, Shape = TelegraphShape.Line, X = minX, Y = cy, DirX = 1f, DirY = 0f,
-                Length = maxX - minX, Width = maxY - minY, StartTick = world.Tick, ImpactTick = world.Tick + windup,
-                TokenKey = -1, TokenTarget = -1,
-            };
-            world._telegraphs.Add(t);
-            world._pendingHazards.Add(new PendingHazard(t.Id, Me.Id, new Rect(minX, minY, maxX, maxY, false), t.ImpactTick, liveTicks, world._scaling.EnemyDamage(damagePerTick)));
+            int k = world._content.FeatureKindIndex(kind);
+            FeatureKindDef? def = k >= 0 ? world._content.FeatureKinds[k] : null;
+            // A boss hazard: its warning is scaled like an attack (its impact moves), its damage like an enemy's.
+            float? scaled = damage is float d && def?.Hurts?.DamagePerTick != null ? world._scaling.EnemyDamage(d) : damage;
+            world.AddFeature(new FeatureRequest(k, minX, minY, maxX, maxY, WarnTicks: warnTicks, LiveTicks: liveTicks, Owner: Me.Id, Damage: scaled, AttackWarning: true));
         }
 
-        public void EndHazardStripes() => world.EndHazards(Me.Id);
+        public void EndFeatures() => world.EndFeatures(Me.Id);
     }
 
     /// <summary>The <see cref="IStatusContext"/> status logic plug-ins see; reused, one call at a time.</summary>
@@ -3565,6 +3561,15 @@ public sealed partial class World
 
         public void PlayCue(string cueId, float value) =>
             _world.RaiseCue(_world._content.CueIndex(cueId), _current.Source, _current.Target, _current.X, _current.Y, value);
+
+        public bool AddFeature(string kind, float minX, float minY, float maxX, float maxY, float radius, int warningFrames, int frames, string? handle, float? damage)
+        {
+            int k = _world._content.FeatureKindIndex(kind);
+            float? scaled = damage is float d && k >= 0 && _world._content.FeatureKinds[k].Hurts?.DamagePerTick != null ? _world._scaling.EnemyDamage(d) : damage;
+            return _world.AddFeature(new FeatureRequest(k, minX, minY, maxX, maxY, radius, warningFrames, frames, FeatureOwnerEffect, scaled, Handle: handle));
+        }
+
+        public int SetFeature(string handle, string op) => _world.SetFeature(handle, op);
 
         public int DamageArea(float x, float y, in AreaHit area) => _world.DamageArea(_current, x, y, area);
 

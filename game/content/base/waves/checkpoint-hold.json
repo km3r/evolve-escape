@@ -4,16 +4,9 @@
   "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W4: two zones A and B 17.3 u apart, one meter each (Q-098); rate 1.10 x Survive. Not built: vents near an unfilled zone x2. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 5.181 -> 4.32 (B0 120 -> 100). 2026-11-13 (level-boss-designer F20, containment.md): vent/spawn point [2, 12] -> [-3, 12] (out of the bench shadow). 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1.",
   "type": "wave-type/hold",
   "params": {
-    "zones": [
-      [
-        -9,
-        1
-      ],
-      [
-        8,
-        4
-      ]
-    ],
+    "zones": {
+      "layout": "hold-zones"
+    },
     "chargeSeconds": 40,
     "reviveGraceSeconds": 5,
     "zoneShare": [
@@ -54,28 +47,9 @@
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,
     "spawnMarkerTicks": 30,
-    "points": [
-      [
-        -19.5,
-        9
-      ],
-      [
-        -3,
-        12
-      ],
-      [
-        -10,
-        -12
-      ],
-      [
-        19.5,
-        -9.5
-      ],
-      [
-        19.5,
-        6
-      ]
-    ],
+    "points": {
+      "layout": "vents"
+    },
     "pointMinPlayerDistance": 4,
     "budget": {
       "rate": 4.32,

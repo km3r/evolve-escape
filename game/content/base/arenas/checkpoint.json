@@ -1,7 +1,7 @@
 {
   "id": "arena/checkpoint",
   "display": "Checkpoint",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Hold zones A (-9, 1) and B (8, 4) with a bench each; the SE pocket (wall K at y -5, x 8 to 20.5) hides the far vent V4 (lockdown live sets: the waves' sockets). 2026-11-13 (level-boss-designer F20, containment.md): bench bA x -9 -> -14.5; pocket wall K x 14.25 -> 16, width 12.5 -> 9 (x 11.5 to 20.5), so cover no longer hides live vents.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Hold zones A (-9, 1) and B (8, 4) with a bench each; the SE pocket (wall K at y -5, x 8 to 20.5) hides the far vent V4 (lockdown live sets: the waves' sockets). 2026-11-13 (level-boss-designer F20, containment.md): bench bA x -9 -> -14.5; pocket wall K x 14.25 -> 16, width 12.5 -> 9 (x 11.5 to 20.5), so cover no longer hides live vents. N1 Issue 6: layouts vents (the five wall vents) and hold-zones.",
   "width": 41,
   "depth": 26,
   "obstacles": [
@@ -41,5 +41,43 @@
       "x": 1,
       "y": -9.5
     }
-  ]
+  ],
+  "layouts": {
+    "vents": {
+      "points": [
+        [
+          -19.5,
+          9
+        ],
+        [
+          -3,
+          12
+        ],
+        [
+          -10,
+          -12
+        ],
+        [
+          19.5,
+          -9.5
+        ],
+        [
+          19.5,
+          6
+        ]
+      ]
+    },
+    "hold-zones": {
+      "points": [
+        [
+          -9,
+          1
+        ],
+        [
+          8,
+          4
+        ]
+      ]
+    }
+  }
 }

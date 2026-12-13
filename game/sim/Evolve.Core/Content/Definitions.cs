@@ -591,6 +591,8 @@ public sealed record CombatRulesDef
     public int TelegraphFloorTicks { get; init; } = 24;
     /// <summary>Zones damage on entry, then every this many ticks while you stay inside.</summary>
     public int ZoneIntervalTicks { get; init; } = 30;
+    /// <summary>Encounter caps (ADR-0004 §1): arena features and, later, boss patterns.</summary>
+    public EncounterRulesDef Encounters { get; init; } = new();
     /// <summary>Combined player damage reduction (armor × Threat DR × future sources) is clamped here (interactions.md §5.10).</summary>
     public float PlayerDrCap { get; init; } = 0.65f;
     /// <summary>Threat DR per point of the Threat stat (1 point = +100% Threat), on <c>targeted</c> attacks by an enemy targeting you.</summary>
@@ -1239,8 +1241,9 @@ public sealed record WaveSpawnsDef
     public int SpawnMarkerTicks { get; init; }
     /// <summary>Lower per-type caps for this wave, by enemy ID, by player count 1–4. Never above the enemy's own <c>maxAlive</c>.</summary>
     public Dictionary<string, int[]> MaxAliveByType { get; init; } = [];
-    /// <summary>Spawn vents or gates [x, y] (containment.md "spawns only through vents"); empty = the arena edge.</summary>
-    public float[][] Points { get; init; } = [];
+    /// <summary>Spawn vents or gates [x, y] (containment.md "spawns only through vents"), inline or <c>{ "layout": name }</c>
+    /// (the wave's arena's points, N1 Issue 6); empty = the arena edge.</summary>
+    public PointsRef Points { get; init; } = PointsRef.Empty;
     /// <summary>A point with a player this close passes its spawns to the others (the 4 u vent rule, digest C9).</summary>
     public float PointMinPlayerDistance { get; init; } = 4f;
 }
@@ -1725,8 +1728,113 @@ public sealed record ArenaDef
     public ArenaObstacleDef[] Obstacles { get; init; } = [];
     /// <summary>Where players start (slot order). Extra players reuse the list with an offset.</summary>
     public required ArenaPointDef[] PlayerSpawns { get; init; }
+    /// <summary>
+    /// Named geometry (ADR-0004 §5, N1 Issue 6): sockets, zones and segments that wave params and patterns refer to as
+    /// <c>{ "layout": "&lt;name&gt;" }</c> instead of repeating coordinates.
+    /// </summary>
+    public Dictionary<string, ArenaLayoutDef> Layouts { get; init; } = [];
+    /// <summary>Static arena features (ADR-0004 §5): placed at every wave start, on for the whole wave.</summary>
+    public ArenaFeatureDef[] Features { get; init; } = [];
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>
+/// One named layout set in an arena (ADR-0004 §5): <see cref="Points"/> (sockets [x, y]), <see cref="Zones"/> and
+/// <see cref="Segments"/> (areas). A set usually holds one of the three.
+/// </summary>
+public sealed record ArenaLayoutDef
+{
+    public float[][] Points { get; init; } = [];
+    public ArenaAreaDef[] Zones { get; init; } = [];
+    public ArenaAreaDef[] Segments { get; init; } = [];
+}
+
+/// <summary>An area in a layout: <c>rect</c> [minX, minY, maxX, maxY] or <c>circle</c> [x, y, r], with an optional ID.</summary>
+public sealed record ArenaAreaDef
+{
+    public string? Id { get; init; }
+    public float[]? Rect { get; init; }
+    public float[]? Circle { get; init; }
+}
+
+/// <summary>
+/// A static arena feature (ADR-0004 §5): a <c>feature/…</c> kind placed on a <c>rect</c>, a <c>circle</c>, or every area of
+/// a layout set (<c>layout</c>: its zones, then its segments), with optional overrides of the kind's numbers.
+/// </summary>
+public sealed record ArenaFeatureDef
+{
+    public required string Kind { get; init; }
+    public float[]? Rect { get; init; }
+    public float[]? Circle { get; init; }
+    public string? Layout { get; init; }
+    public FeatureWithDef? With { get; init; }
+}
+
+/// <summary>
+/// <c>features/&lt;name&gt;.json</c> (ADR-0004 §5, N1 Issue 6): one arena feature kind. Instances come from arena layouts
+/// (static), objective directors (<c>IObjectiveWorld.SetFeatures</c>), enemy attacks and <c>verb/feature-add</c>.
+/// </summary>
+public sealed record FeatureKindDef
+{
+    /// <summary><c>feature/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    public string Display { get; init; } = "";
+    /// <summary>On (or dropping), it blocks movement like a wall (rect shapes only); bodies inside when it goes solid are pushed out.</summary>
+    public bool BlocksBodies { get; init; }
+    /// <summary>On, it would also stop projectiles. TBD (N3): not built; validation rejects true (walls let shots through, as doors do).</summary>
+    public bool BlocksShots { get; init; }
+    /// <summary>On, its cells are closed in the enemy flow field (with <see cref="BlocksBodies"/>).</summary>
+    public bool BlocksFlow { get; init; }
+    /// <summary>On, it hurts players inside (zone damage: dash i-frames don't dodge it). Null = harmless.</summary>
+    public FeatureHurtsDef? Hurts { get; init; }
+    /// <summary>It also hurts enemies inside (the live floor, the gas): no kill credit, no drops.</summary>
+    public bool HurtsEnemies { get; init; }
+    /// <summary>The minimum warning before it turns on (frames, ≥ the 24-frame telegraph floor when it hurts or blocks); an instance may lengthen it.</summary>
+    public int WarningFrames { get; init; }
+    /// <summary>A timed warning shows as an attack telegraph on its shape (the live floor's stripes), scaled like an attack wind-up when an enemy starts it.</summary>
+    public bool WarningTelegraph { get; init; }
+    /// <summary>When it goes solid: push out whoever is inside and hit them (doors).</summary>
+    public FeatureOnSolidDef? OnSolid { get; init; }
+    /// <summary>The presentation key (<c>presentation/features/…</c>); null = the feature's own ID.</summary>
+    public string? Presentation { get; init; }
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary><c>registries/combat.json</c> › <c>encounters</c> (ADR-0004 §1).</summary>
+public sealed record EncounterRulesDef
+{
+    /// <summary>Arena feature instances alive at once (ADR-0004 §5, assumption: 32); more are dropped (and logged by tests).</summary>
+    public int MaxFeatures { get; init; } = 32;
+}
+
+/// <summary>
+/// A feature's damage (ADR-0004 §5): exactly one of <see cref="DamagePerTick"/> (a hostile ground zone, ticking at the
+/// combat zone interval) or <see cref="MaxHpSharePerSecond"/> (a share of max HP, 4 times a second, ignoring armor,
+/// dodge and DR: the gas). Units are today's parameters, so the goldens stay safe.
+/// </summary>
+public sealed record FeatureHurtsDef
+{
+    public float? DamagePerTick { get; init; }
+    public float? MaxHpSharePerSecond { get; init; }
+    /// <summary>The damage kind; only <c>zone</c> today (ignores dash i-frames).</summary>
+    public string Kind { get; init; } = "zone";
+}
+
+public sealed record FeatureOnSolidDef
+{
+    public bool PushOut { get; init; } = true;
+    /// <summary>The hit a player takes when pushed out (before difficulty scaling; i-frames dodge it, the push still happens).</summary>
+    public float Damage { get; init; }
+}
+
+/// <summary>An instance's overrides of its kind's numbers (ADR-0004 §5 <c>with</c>).</summary>
+public sealed record FeatureWithDef
+{
+    public float? DamagePerTick { get; init; }
+    public float? MaxHpSharePerSecond { get; init; }
+    public float? OnSolidDamage { get; init; }
 }
 
 /// <summary>An axis-aligned block, by centre and size. It blocks movement; <see cref="BlocksShots"/> walls also stop projectiles.</summary>
