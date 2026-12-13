@@ -13,7 +13,7 @@ using Evolve.Core.Simulation;
 //   evolve-runner validate [--content <dir>]          list every content error and warning (exit 1 on errors)
 //   evolve-runner smoke  [--content <dir>]            load content, run the crawler-ring scene, verify its replay
 //   evolve-runner replay <file> [--content <dir>]     re-simulate a replay and check every checkpoint hash
-//   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice[,..per slot]] [--policy <id>[,..per slot]] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>]
+//   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice[,..per slot]] [--policy <id>[,..per slot]] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>]
 //                                                    bots play the wave once per seed; per-run table + summary (JSONL: one record per run)
 //   evolve-runner odds [--pool <name>] [--seed S] [--trials N] [--report 1117]
 //                                                    Q-140 offer odds (mutation sets, fusion) under the content's rules
@@ -50,7 +50,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
     return code;
 }
 
@@ -241,6 +241,7 @@ static int RunBots(string[] args)
         if (Opt(args, "--wave") is string wave) o = o with { Wave = wave };
         if (Opt(args, "--run") is string run) o = o with { Run = run };
         if (Array.IndexOf(args, "--god") >= 0) o = o with { God = true };
+        if (Opt(args, "--replay-out") is string replayOut) o = o with { ReplayDirectory = Path.GetFullPath(replayOut) };
         if (Opt(args, "--profile") is string profile) // M5: human bots go down; N1 Issue 14: one per slot, a,b,c,d
         {
             string[] names = profile.Split(',');

@@ -1,16 +1,37 @@
-# Export the Windows release build and ship the content folder next to it (ADR-0003 §1). PowerShell 7+.
+# Export a release build and ship the content folder next to it (ADR-0003 §1). PowerShell 7+.
 #   pwsh game/tools/export.ps1            export to game/build/windows and run the exported self-test
 #   pwsh game/tools/export.ps1 -Folder windows-next    export to game/build/windows-next instead
+#   pwsh game/tools/export.ps1 -Platform Linux         Linux x86_64 to game/build/linux (N1 Issue 25); the self-test runs
+#                                                      in WSL (-Distro, default Ubuntu-24.04) when that distro exists
+# Linux needs Godot's Linux export templates (linux_release.x86_64 in the templates folder). Without them the Linux
+# export is skipped with a message and exit 0 (check.ps1 shows the step as skipped); exit 4 is reserved for that case
+# when -RequireTemplates is given.
 param(
     [string]$Godot = "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe",
     [switch]$SkipSelfTest,
+    [ValidateSet("Windows", "Linux")]
+    [string]$Platform = "Windows",
     # Another folder under game/build (e.g. while the game is running from the default one and locks its files)
-    [string]$Folder = "windows"
+    [string]$Folder = "",
+    [string]$Distro = "Ubuntu-24.04",
+    [switch]$RequireTemplates
 )
 $ErrorActionPreference = "Stop"
 $game = Split-Path $PSScriptRoot -Parent
 $client = Join-Path $game "client"
+if (-not $Folder) { $Folder = $Platform.ToLowerInvariant() }
 $out = Join-Path $game (Join-Path "build" $Folder)
+$preset, $binary = if ($Platform -eq "Linux") { "Linux", "Evolve.x86_64" } else { "Windows Desktop", "Evolve.exe" }
+
+if ($Platform -eq "Linux") {
+    # Templates live in %APPDATA%\Godot\export_templates\<major.minor.patch.status>.mono (e.g. 4.7.2.stable.mono).
+    $version = ((& $Godot --version) -split "\.")[0..3] -join "."
+    $templates = Join-Path $env:APPDATA "Godot/export_templates/$version.mono"
+    if (-not (Test-Path (Join-Path $templates "linux_release.x86_64"))) {
+        Write-Host "SKIPPED: no Linux export templates in $templates (install them from the Godot editor: Editor > Manage Export Templates)"
+        exit $(if ($RequireTemplates) { 4 } else { 0 })
+    }
+}
 
 dotnet build (Join-Path $client "Evolve.Client.csproj") -nologo -v q | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "client build failed" }
@@ -19,14 +40,24 @@ if ($LASTEXITCODE -ne 0) { throw "client build failed" }
 New-Item -ItemType Directory -Force $out | Out-Null
 Get-ChildItem $out -Force | Remove-Item -Recurse -Force
 & $Godot --headless --path $client --import | Out-Null
-& $Godot --headless --path $client --export-release "Windows Desktop" (Join-Path $out "Evolve.exe") 2>&1 |
+& $Godot --headless --path $client --export-release $preset (Join-Path $out $binary) 2>&1 |
     Select-String -Pattern "ERROR" | ForEach-Object { Write-Warning $_.Line }
-if (-not (Test-Path (Join-Path $out "Evolve.exe"))) { throw "export failed" }
+if (-not (Test-Path (Join-Path $out $binary))) { throw "export failed" }
 
 Copy-Item (Join-Path $game "content") (Join-Path $out "content") -Recurse
 Write-Host "exported: $out (content copied)"
 
-if (-not $SkipSelfTest) {
+if ($SkipSelfTest) { exit 0 }
+if ($Platform -eq "Windows") {
     & (Join-Path $out "Evolve.console.exe") --headless -- --selftest
     if ($LASTEXITCODE -ne 0) { throw "exported self-test failed ($LASTEXITCODE)" }
+    exit 0
 }
+$distros = @(wsl -l -q 2>$null | ForEach-Object { ($_ -replace "`0", "").Trim() } | Where-Object { $_ })
+if ($Distro -notin $distros) {
+    Write-Host "exported only: no WSL distro '$Distro' to run the Linux self-test in (on Linux: ./$binary --headless -- --selftest)"
+    exit 0
+}
+& wsl -d $Distro --cd $out -e sh -c "chmod +x ./$binary && ./$binary --headless -- --selftest"
+if ($LASTEXITCODE -ne 0) { throw "exported Linux self-test failed in WSL $Distro ($LASTEXITCODE)" }
+Write-Host "Linux self-test passed in WSL $Distro"

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -37,6 +38,9 @@ public sealed record BotRunOptions
     /// <summary>Safety stop if a wave never ends (per wave for runs).</summary>
     public int MaxSeconds { get; init; } = 300;
     public string? CrashDirectory { get; init; }
+    /// <summary>When set, each finished run's replay is saved here as <c>seed-&lt;n&gt;.replay.json</c> (<c>run --replay-out</c>;
+    /// N1 Issue 25: record on one platform, verify on another).</summary>
+    public string? ReplayDirectory { get; init; }
     /// <summary>Every player is invulnerable (console <c>god all on</c>, recorded so replays match): for pacing and coverage sweeps.</summary>
     public bool God { get; init; }
     /// <summary>1-based: every choice point plays this branch (console <c>branch force</c>), whatever the bots vote.</summary>
@@ -339,6 +343,8 @@ public static class BotRunner
                 0, 0, 0, w.EffectQueue.PeakPending, w.EffectQueue.DroppedByCap, "") { WallSeconds = Stopwatch.GetElapsedTime(wall0).TotalSeconds };
         }
 
+        if (o.ReplayDirectory != null)
+            ReplayFile.Save(Path.Combine(o.ReplayDirectory, $"seed-{seed}.replay.json"), session.BuildReplay($"bot run, seed {seed}"));
         times.Sort();
         string outcome = w.Run is RunView run
             ? run.Phase switch { RunPhase.Won => "success", RunPhase.Lost => "failed", _ => "timeout" }
