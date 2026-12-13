@@ -14,29 +14,36 @@ namespace Evolve.Core.Bots;
 /// </summary>
 public static class BotBreak
 {
-    /// <summary>Act for every active slot in <paramref name="slotMask"/> that isn't ready yet; <paramref name="log"/> counts what was taken.</summary>
-    public static void Act(RunSession session, int slotMask = 0b1111, Dictionary<string, int>? log = null)
+    /// <summary>
+    /// Act for every active slot in <paramref name="slotMask"/> that isn't ready yet; <paramref name="log"/> counts what was
+    /// taken. <paramref name="policies"/> (index = slot, N1 Issue 14) chooses each slot's break policy; null = the
+    /// <see cref="DefaultPolicy"/> everywhere (the original bot). First every slot answers requests addressed to it
+    /// (ready slots too), then each slot that isn't ready takes its turn and readies unless its policy waits.
+    /// </summary>
+    public static void Act(RunSession session, int slotMask = 0b1111, Dictionary<string, int>? log = null, IReadOnlyList<IBotPolicy>? policies = null)
     {
         World w = session.World;
         if (!w.InBreak) return;
+        IReadOnlyList<IBotPolicy> team = policies ?? DefaultTeam;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if ((slotMask & (1 << p)) == 0 || !w.IsActive(p) || !team[p].Answers) continue;
+            team[p].Answer(new BotTurn(session, p, team, log));
+        }
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if ((slotMask & (1 << p)) == 0 || !w.IsActive(p) || w.IsReady(p)) continue;
-            Fuse(session, p, log);
-            Combine(session, p, log);
-            Shop(session, p, log);
-            Combine(session, p, log);
-            Picks(session, p, log);
-            Vote(session, p, log);
-            session.Act(new BreakCommand(p, "action/ready"));
+            if (team[p].Act(new BotTurn(session, p, team, log))) session.Act(new BreakCommand(p, "action/ready"));
         }
     }
+
+    private static readonly IBotPolicy[] DefaultTeam = [.. System.Linq.Enumerable.Repeat(BotPolicies.Default, SimConstants.MaxPlayers)];
 
     /// <summary>
     /// Choice points (M3 Issue 17): every bot votes the same branch, rotating by seed and slot, so a sweep of seeds plays
     /// every branch (no ties, no grace). Deterministic from the setup; no sim randomness is used.
     /// </summary>
-    private static void Vote(RunSession s, int p, Dictionary<string, int>? log)
+    internal static void Vote(RunSession s, int p, Dictionary<string, int>? log)
     {
         World w = s.World;
         int vs = w.VoteSlot;
@@ -51,7 +58,7 @@ public static class BotBreak
         if (log != null) log[key] = log.GetValueOrDefault(key) + 1;
     }
 
-    private static void Fuse(RunSession s, int p, Dictionary<string, int>? log)
+    internal static void Fuse(RunSession s, int p, Dictionary<string, int>? log)
     {
         World w = s.World;
         for (int a = 0; a < w.WeaponCount(p); a++)
@@ -63,7 +70,7 @@ public static class BotBreak
                 }
     }
 
-    private static void Combine(RunSession s, int p, Dictionary<string, int>? log)
+    internal static void Combine(RunSession s, int p, Dictionary<string, int>? log)
     {
         World w = s.World;
         for (int guard = 0; guard < 8; guard++)
@@ -80,7 +87,7 @@ public static class BotBreak
     }
 
     /// <summary>Buy weapons while there's room and money: a twin of an owned weapon first, else the cheapest.</summary>
-    private static void Shop(RunSession s, int p, Dictionary<string, int>? log)
+    internal static void Shop(RunSession s, int p, Dictionary<string, int>? log)
     {
         World w = s.World;
         for (int guard = 0; guard < 8; guard++)
@@ -109,7 +116,7 @@ public static class BotBreak
     }
 
     /// <summary>Take every pick: stat cards by preference; mutations favouring strains already held (sets), implants into free slots.</summary>
-    private static void Picks(RunSession s, int p, Dictionary<string, int>? log)
+    internal static void Picks(RunSession s, int p, Dictionary<string, int>? log)
     {
         World w = s.World;
         for (int guard = 0; guard < 64 && w.CurrentOffer(p) is PickOffer offer && offer.Cards.Count > 0; guard++)
@@ -117,19 +124,7 @@ public static class BotBreak
             int pick = 0, bestScore = int.MinValue;
             for (int i = 0; i < offer.Cards.Count; i++)
             {
-                PickCard c = offer.Cards[i];
-                int score;
-                if (offer.Kind == PickKind.Stat)
-                {
-                    int rank = System.Array.IndexOf(w.Content.StatPicks.BotPreference, c.Id); // data: stat-picks.json
-                    score = (rank < 0 ? 0 : 100 - rank * 10) + c.Tier * 30;
-                }
-                else if (offer.Kind == PickKind.Item) score = -i; // the Bonus item pick (M3): the first card
-                else
-                {
-                    MutationDef m = w.Content.Mutation(c.Id);
-                    score = w.StrainCount(p, m.Strain) * 10 + (w.ReplacedBy(p, c.Id) == null ? 5 : -50);
-                }
+                int score = PickScore(w, p, offer, i);
                 if (score > bestScore) (pick, bestScore) = (i, score);
             }
             string id = offer.Cards[pick].Id;
@@ -137,5 +132,19 @@ public static class BotBreak
             if (!s.Act(new BreakCommand(p, "action/pick", target, pick)).Ok) return;
             Count(log, (offer.Kind switch { PickKind.Stat => "stat ", PickKind.Item => "item ", _ => "mutation " }) + id);
         }
+    }
+
+    /// <summary>The original bot's score for pick card <paramref name="i"/> (the highest is taken).</summary>
+    internal static int PickScore(World w, int p, PickOffer offer, int i)
+    {
+        PickCard c = offer.Cards[i];
+        if (offer.Kind == PickKind.Stat)
+        {
+            int rank = System.Array.IndexOf(w.Content.StatPicks.BotPreference, c.Id); // data: stat-picks.json
+            return (rank < 0 ? 0 : 100 - rank * 10) + c.Tier * 30;
+        }
+        if (offer.Kind == PickKind.Item) return -i; // the Bonus item pick (M3): the first card
+        MutationDef m = w.Content.Mutation(c.Id);
+        return w.StrainCount(p, m.Strain) * 10 + (w.ReplacedBy(p, c.Id) == null ? 5 : -50);
     }
 }

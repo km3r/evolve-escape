@@ -21,23 +21,23 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 4 | `SimMath` wrapper | AFK | 3 | M | Done 2026-12-11 (134 calls; lint test; hashes unchanged). Found and fixed: the content fingerprint depended on line endings (02332a5) |
 | C during the wait | 5 | Cue event | AFK | 3 | S | Done 2026-12-11: `SimEventType.Cue`, `verb/play-cue`, `registries/cues.json` (`cue/boss-phase`, `cue/cover-broke`); audio subscribes by cue ID; no visual hook yet |
 | C during the wait | 6 | Arena features and arena layouts (R3) | AFK | 1, 3 | M–L | Not started |
-| C during the wait | 7 | Generic deployable store | AFK | 3 | M | Not started |
+| C during the wait | 7 | Generic deployable store | AFK | 3 | M | Done 2026-12-11: `DeployableStore`, kinds in `registries/deployables.json`, behaviours `deploy/lob`/`mine`/`drone` by ID; hashes unchanged; add-on kind tested. Follow-up: contract tests for deployable behaviours |
 | C during the wait | 10 | Small registries: defaults, roles, none-reward | AFK | 3 | S | Done 2026-12-11 (`presentation/defaults.json`, roles registry with slot roles, `IsNone`; data-only rename test) |
 | C during the wait | 11 | Presentation and interaction lints | AFK | 3 | S–M | Not started |
 | C during the wait | 12 | `interactions.md` by system, rows from tags | AFK | 11 | M | Not started |
-| C during the wait | 14 | Balance runner: `--jobs`, JSONL, bot policies, per-slot profiles, `odds` | AFK | 3 | M | Not started |
+| C during the wait | 14 | Balance runner: `--jobs`, JSONL, bot policies, per-slot profiles, `odds` | AFK | 3 | M | Done 2026-12-11: `--jobs`, `--jsonl`, `--policy` (5 policies), per-slot `--profile`, `--set`, XP column, `odds` (matches Python exactly; Python retired). 1,800-run matrix: 5.8 min on 16 threads |
 | C during the wait | 8 | Warden spike on boss patterns | AFK | 1, 3, 5, 6 | M | Not started |
 | C during the wait | 9 | Lockdown AI port, part rig, per-boss code removed | AFK | 8 | L | Not started |
 | C during the wait | 13 | Scaffolding and preview: `new`, `--gallery`, `--boss --phase` | AFK | 9, 11 | M | Not started |
 | C during the wait | 16 | `assetgen lint` gate | AFK | 1 | M | Done 2026-12-11: `assetgen lint` (CPU, ~5 s), 85 assets: 28 pass, 57 pass with waivers (`lint-waivers.json`), 0 fail. The waivers wait for art-director and user review (Issues 17–18); Shock `#FFF05A` vs gold is ΔE 12.9, a style-guide conflict for art-director |
-| C during the wait | 17 | Art review tool | AFK | 16 | M | Not started |
+| C during the wait | 17 | Art review tool | AFK | 16 | M | Done 2026-12-11: `assetgen review sheet` / `record`; the weapon batch and the 67 pending waivers wait for the user's verdicts (Issue 18) |
 | C during the wait | 18 | Golden set additions; style references approved | HITL | 1, 16, 17 | S | Not started |
 | C during the wait | 19 | ADR-0006: UI on `UiCanvas` with tokens and a router | AFK | 1 | S | ADR-0006 Proposed 2026-12-11; waits for the user (and a ui-ux-designer note) |
 | C during the wait | 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | M | Not started |
 | C during the wait | 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20 | L | Not started |
 | C during the wait | 22 | All-screens redesign mock-ups on the gallery | HITL | 21 | M | Not started |
 | C during the wait | 24 | Elements pass 1 | AFK | 1 | M | Not started |
-| C during the wait | 25 | Linux export preset and Steamworks binding spike | AFK | 3 | S–M | Not started |
+| C during the wait | 25 | Linux export preset and Steamworks binding spike | AFK | 3 | S–M | Done 2026-12-13, merged into `n1`: Linux preset + `check.ps1` `export-linux` step; **Windows vs Linux drift found** (libm last-bit differences in `Atan2`/`Sin`/`Cos`, logged under Issue 4); spike note recommends Steamworks.NET. User questions: Q-180 (deterministic maths), Q-181 (Steamworks terms) |
 | D after the playtest | 15 | Bot v1 freeze and warn-only bands | AFK | 2, 14, the playtest | S–M | Not started |
 | D after the playtest | 26 | Audio buses and sliders; Q-143–Q-146 | AFK | the user listens to the SFX | S | Not started |
 | D after the playtest | 27 | N1 balance pass and playtest | HITL | all others | S | Not started |
@@ -140,6 +140,8 @@ Playtest replays are calibration data through their run summaries (Issue 2), not
 - [ ] Goldens unchanged.
 
 **Stories**: 17
+
+**Drift found by Issue 25 (2026-12-13)**: Windows and Linux (WSL Ubuntu 24.04, same CPU, same .NET 10.0.16) don't give the same hashes. First differing case: golden `boss-4p` at tick 120. Instrumenting `SimMath` showed the first different call is `MathF.Atan2(0xBFF84E48, 0x411490D9)` = `0xBE52E64C` on Windows, `0xBE52E64D` on Linux (1 ulp); in that case 74 `Atan2`, 9 `Sin` and 6 `Cos` float calls differ on identical inputs. So the C runtime's maths (UCRT vs glibc) is the cause, as the wrapper anticipated. A deterministic implementation of at least the float `Atan2`, `Sin` and `Cos` in `SimMath` (better: every covered function) fixes it; it changes every golden on purpose. Not started: it needs a go-ahead (tech-architect plan; see Issue 25's results). Re-check with `pwsh game/tools/determinism.ps1`.
 
 ## Issue 5: Cue event
 **Type**: AFK · **Blocked by**: 3
@@ -367,6 +369,11 @@ Playtest replays are calibration data through their run summaries (Issue 2), not
 - [ ] The spike note recommends a binding; any licence question goes to the user.
 
 **Stories**: 27
+
+**Results (2026-12-13, branch `n1-issue-25`)**
+- Linux export: preset `Linux` (x86_64) in `export_presets.cfg`; `export.ps1 -Platform Linux` exports headless to `game/build/linux` and runs the exported self-test in WSL. `check.ps1` has a new `export-linux` step (export only; skipped with the reason when the Linux templates are missing). The exported Linux self-test passes everything except **text fit and text trims**: Linux has no Bahnschrift, so `SystemFont` falls back to the wider DejaVu Sans. Issue 20's bundled font (Q-178) fixes that; then `export-linux` can run the self-test too.
+- Determinism (`pwsh game/tools/determinism.ps1`; the Linux side is a self-contained linux-x64 publish of `Evolve.Runner`, no .NET in WSL): the golden scenario and the smoke replay match; **6 of 16 goldens differ** (`boss-4p` t120, `escape-1p` t960, `escape-4p` t600, `lockdown-4p` t1560, `lockdown-ai-1p` t360, `lockdown-ai-4p` t2040); `run/biome-1` final hashes differ for 1 of 4 seeds at 1P and at 4P; **all 8 Windows-recorded full-run replays** (`run --replay-out`, new) fail on Linux at their first divergent checkpoint (ticks 2,040–8,460). Cause and fix: logged under Issue 4.
+- Steamworks binding spike: `docs/tech/2026-12-steamworks-binding-spike.md` recommends Steamworks.NET behind a client interface; three licence/terms questions for the user.
 
 ## Issue 26: Audio buses and sliders; Q-143–Q-146
 **Type**: AFK · **Blocked by**: the SFX branch merge (user listens first)

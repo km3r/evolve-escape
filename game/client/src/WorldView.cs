@@ -687,51 +687,29 @@ public sealed partial class WorldView
         _streaks.Add((node, material, _time, seconds));
     }
 
-    private readonly List<MeshInstance3D> _lobNodes = [], _mineNodes = [], _droneNodes = [], _sawNodes = [];
+    private readonly List<MeshInstance3D> _sawNodes = [];
     private readonly Mesh _lobSphere = new SphereMesh { Radius = 0.22f, Height = 0.44f, RadialSegments = 8, Rings = 4 };
 
-    /// <summary>Lobs on a parabola, mines (blinking while arming), drones and orbiting saws, from the sim each frame.</summary>
+    /// <summary>One node pool per deployable kind (N1 Issue 7), drawn by its presentation key's renderer.</summary>
+    private readonly List<List<MeshInstance3D>> _deployNodes = [];
+
+    /// <summary>Deployables (lobs on a parabola, mines blinking while arming, drones, add-on kinds) and orbiting saws, from the sim each frame.</summary>
     private void RenderWeaponEntities(World w, float a)
     {
-        ReadOnlySpan<LobState> lobs = w.Lobs;
-        Pool(_lobNodes, lobs.Length, () => _lobSphere);
-        for (int i = 0; i < _lobNodes.Count; i++)
+        IReadOnlyList<DeployableKind> kinds = _content.DeployableKinds;
+        while (_deployNodes.Count < kinds.Count) _deployNodes.Add([]);
+        for (int k = 0; k < kinds.Count; k++)
         {
-            _lobNodes[i].Visible = i < lobs.Length;
-            if (i >= lobs.Length) continue;
-            LobState l = lobs[i];
-            float t = Math.Clamp((l.Elapsed + a) / MathF.Max(1, l.Duration), 0f, 1f);
-            float x = Lerp(l.FromX, l.ToX, t), y = Lerp(l.FromY, l.ToY, t);
-            // The weapon's own lob shape (G6: canister, pod, shard), tumbling end over end along its flight; else the orb.
-            Mesh? shape = ShapeMesh(_look[l.Weapon].Shot);
-            _lobNodes[i].Mesh = shape ?? _lobSphere;
-            var flight = new Vector3(l.ToX - l.FromX, 0f, -(l.ToY - l.FromY));
-            Basis turn = shape != null && flight.LengthSquared() > 1e-6f
-                ? Basis.LookingAt(flight.Normalized(), Vector3.Up) * new Basis(Vector3.Right, -t * Mathf.Tau * 1.5f)
-                : Basis.Identity;
-            _lobNodes[i].Transform = new Transform3D(turn, new Vector3(x, 0.6f + 4f * t * (1f - t) * 2.5f, -y));
-            _lobNodes[i].MaterialOverride = CoreMaterial(l.Owner, l.Weapon);
+            ReadOnlySpan<DeployableState> ds = w.Deployables.Of(k);
+            List<MeshInstance3D> nodes = _deployNodes[k];
+            Pool(nodes, ds.Length, () => _droneBox);
+            DeployRenderer render = DeployRendererFor(kinds[k].Def.Presentation);
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                nodes[i].Visible = i < ds.Length;
+                if (i < ds.Length) render(w, nodes[i], ds[i], a);
+            }
         }
-        ReadOnlySpan<MineState> mines = w.Mines;
-        Pool(_mineNodes, mines.Length, () => _droneBox);
-        for (int i = 0; i < _mineNodes.Count; i++)
-        {
-            _mineNodes[i].Visible = i < mines.Length;
-            if (i >= mines.Length) continue;
-            // Arming blink at 2.5 Hz (under 3 Hz) on the light only; flash reduction: steady (§20.7.2).
-            bool lightOn = mines[i].ArmTicks == 0 || A11y.FlashReduction || A11y.Blink(_time);
-            if (mines[i].ArmTicks > 0) A11y.Flash("mine-arming", 0.001f, 1f, A11y.FlashReduction ? 0f : (float)A11y.BlinkHz);
-            PlaceMine(_mineNodes[i], mines[i], lightOn); // steel puck, prongs, light, trigger ring (WorldView.Looks.cs)
-        }
-        Pool(_droneNodes, w.Drones.Count, () => _droneBox);
-        int d = 0;
-        foreach ((int key, (float x, float y)) in w.Drones)
-        {
-            _droneNodes[d].Visible = w.IsActive(key / 8) && !w.IsOut(key / 8);
-            PlaceDrone(w, _droneNodes[d], key, x, y); // its weapon's model (G9: it was a plain box)
-            d++;
-        }
-        for (; d < _droneNodes.Count; d++) _droneNodes[d].Visible = false;
         IReadOnlyList<(int Owner, int Weapon, float X, float Y)> saws = w.WeaponMarkers;
         Pool(_sawNodes, saws.Count, () => _droneBox);
         for (int i = 0; i < _sawNodes.Count; i++)

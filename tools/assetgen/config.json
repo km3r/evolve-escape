@@ -34,6 +34,8 @@
 
   "blender": "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe",
   "ffmpeg": "ffmpeg",
+  "_godot_doc": "Godot console binary for `assetgen review sheet --crowd` (the 4P max-zoom crowd shot); override in config.local.json.",
+  "godot": "~/tools/gotdot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe",
 
   "flux3": {
     "_doc": "Distilled Klein: 16 steps, no guidance. Swap unet to flux3-image-klein-nvfp4.safetensors on Blackwell for speed, or to the -base- files (50 steps, cfg 3.5) for maximum quality.",

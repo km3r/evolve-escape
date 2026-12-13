@@ -130,7 +130,8 @@ public class WeaponTests
     {
         var w = new World(TestContent.Base, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/attack-drone"], Enemies = [new EnemySpawn("enemy/crawler", 6f, 0f)] });
         List<SimEvent> events = Run(w, 5 * SimConstants.TickRate);
-        (float dx, float dy) = w.Drones.Values.Single();
+        DeployableState drone = w.DeployablesOf("deployable/drone").ToArray().Single();
+        (float dx, float dy) = (drone.X, drone.Y);
         (float px, float py) = w.Position(0);
         Assert.True(MathF.Sqrt((dx - px) * (dx - px) + (dy - py) * (dy - py)) < 3f);
         Assert.Contains(events, e => e.Type == SimEventType.Kill && e.Owner == 0);
@@ -154,7 +155,7 @@ public class WeaponTests
         {
             w.Step(new PlayerCommand[SimConstants.MaxPlayers]);
             burstHits += w.Events.Count(e => e.Type == SimEventType.Hit && e.Owner == 0);
-            Assert.True(w.Mines.Length <= 4);
+            Assert.True(w.DeployablesOf("deployable/mine").Length <= 4);
         }
         Assert.True(burstHits > 0);
     }

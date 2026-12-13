@@ -1677,6 +1677,42 @@ public sealed record BranchRewardRegistryDef
     public string? Notes { get; init; }
 }
 
+// ---------------------------------------------------------------- deployables (N1 Issue 7)
+
+/// <summary>
+/// A row of <c>registries/deployables.json</c>: a kind of persistent delivery (lob, mine, drone, …). It names the behaviour
+/// plug-in it runs on (<c>use</c>: <c>deploy/…</c>), the client renderer that draws it (<c>presentation</c>) and an optional
+/// lifetime, so an Evolved weapon with a new kind of deployable is data. Weapons pick a kind in their delivery params.
+/// </summary>
+public sealed record DeployableKindDef
+{
+    /// <summary><c>deployable/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    /// <summary>The behaviour plug-in (<c>deploy/lob</c>, <c>deploy/mine</c>, <c>deploy/drone</c>, or an add-on's).</summary>
+    public required string Use { get; init; }
+    /// <summary>The client's renderer key (<c>lob</c>, <c>mine</c>, <c>drone</c>); an unknown key draws a plain marker.</summary>
+    public required string Presentation { get; init; }
+    /// <summary>It expires (no effect) after this long; 0 = until it lands, triggers or the wave ends.</summary>
+    public float LifetimeSeconds { get; init; }
+
+    /// <summary>The kinds a pack set with no <c>deployables.json</c> gets (the frozen M6 fixture pack predates it).</summary>
+    public static DeployableKindDef[] Legacy =>
+    [
+        new() { Id = "deployable/lob", Use = "deploy/lob", Presentation = "lob" },
+        new() { Id = "deployable/mine", Use = "deploy/mine", Presentation = "mine" },
+        new() { Id = "deployable/drone", Use = "deploy/drone", Presentation = "drone" },
+    ];
+}
+
+public sealed record DeployableRegistryDef
+{
+    public required DeployableKindDef[] Deployables { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>A deployable kind resolved at load time: its row, position (run, hash and draw order), behaviour and lifetime in ticks.</summary>
+public sealed record DeployableKind(int Index, DeployableKindDef Def, Weapons.IDeployableBehaviour Behaviour, int LifetimeTicks);
+
 // ---------------------------------------------------------------- arenas (M1 Issue 2)
 
 /// <summary>
