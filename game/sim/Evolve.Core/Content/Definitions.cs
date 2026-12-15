@@ -57,6 +57,13 @@ public sealed record WeaponDef
 {
     public required string Id { get; init; }
     public required string Display { get; init; }
+    /// <summary>
+    /// The short name for tight places (break tiles, results, fuse lines; design-system §3.1 reflow step 3, N1 Issue 20):
+    /// presentation only, the sim never reads it. Null = <see cref="Display"/>.
+    /// </summary>
+    public string? Short { get; init; }
+    /// <summary><see cref="Short"/>, or <see cref="Display"/> when there is none.</summary>
+    public string ShortDisplay => string.IsNullOrWhiteSpace(Short) ? Display : Short;
     /// <summary>How a profile gets it (meta-unlocks.md §2, M4 Issue 6); null = it starts unlocked. Never on Evolved weapons.</summary>
     public UnlockDef? Unlock { get; init; }
     /// <summary>False keeps it out of shop stock (test or reward-only weapons).</summary>

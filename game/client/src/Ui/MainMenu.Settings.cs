@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Evolve.Core.Profile;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -149,19 +150,19 @@ public sealed partial class MainMenu
             default:
                 // Text size: a 1P corner panel, a 2P shop card and a modal line at the chosen size.
                 var corner = new Rect2(o + new Vector2(16, 56), new Vector2(300, 96));
-                Ui.Box(c, corner, new Color(0.055f, 0.059f, 0.078f, 0.9f), Ui.PlayerColor(0), 2, 6);
-                Ui.Draw(c, Icon.Circle, corner.Position + new Vector2(10, 10), 18, Ui.PlayerColor(0));
+                Ui.Box(c, corner, Ui.Panel with { A = 0.9f }, Ui.PlayerColor(0), 2, 6);
+                Ui.Draw(c, G.Circle, corner.Position + new Vector2(10, 10), 18, Ui.PlayerColor(0));
                 Ui.Text(c, corner.Position + new Vector2(34, 6), text[0], 22, Ui.Txt, Ui.Bold, corner.Size.X - 44);
                 Ui.Bar(c, new Rect2(corner.Position + new Vector2(10, 50), new Vector2(150, 12)), 0.7f, Ui.Txt);
                 Ui.Text(c, corner.Position + new Vector2(170, 42), "84", 22, Ui.Txt, Ui.Bold);
-                Ui.Draw(c, Icon.Coin, corner.Position + new Vector2(214, 48), 16, Ui.Txt);
+                Ui.Draw(c, G.Coin, corner.Position + new Vector2(214, 48), 16, Ui.Txt);
                 Ui.Text(c, corner.Position + new Vector2(234, 42), "126", 22, Ui.Txt);
                 var card = new Rect2(o + new Vector2(16, 176), new Vector2(220, 236));
                 Ui.Box(c, card, Ui.CardItem, Ui.CardLine, 1, 6);
-                Ui.Draw(c, Icon.Item, card.Position + new Vector2(12, 12), 22, Ui.Txt);
+                Ui.Draw(c, G.Item, card.Position + new Vector2(12, 12), 22, Ui.Txt);
                 float ny = card.Position.Y + 120;
                 foreach (string line in Ui.Wrap(text[1], 26, card.Size.X - 24, 2, Ui.Bold)) { Ui.Text(c, new Vector2(card.Position.X + 12, ny), line, 26, Ui.Txt, Ui.Bold, card.Size.X - 24); ny += Ui.LineH(26); }
-                Ui.Draw(c, Icon.Coin, new Vector2(card.Position.X + 12, card.End.Y - 34), 20, Ui.Txt);
+                Ui.Draw(c, G.Coin, new Vector2(card.Position.X + 12, card.End.Y - 34), 20, Ui.Txt);
                 Ui.Text(c, new Vector2(card.Position.X + 38, card.End.Y - 8 - Ui.LineH(24)), "45", 24, Ui.Txt, Ui.Bold);
                 var modal = new Rect2(o + new Vector2(16, 436), new Vector2(pane.Size.X - 32, 136));
                 Ui.Box(c, modal, Ui.ModalBg, Ui.CardLine, 1, 6);
@@ -174,11 +175,11 @@ public sealed partial class MainMenu
     /// <summary>A small arena for the shake preview: floor grid, three enemies, a player.</summary>
     private static void MiniArena(CanvasItem c, Rect2 r)
     {
-        Ui.Box(c, r, new Color("#141922"), Ui.Rule, 1, 6);
-        for (float x = r.Position.X + 30; x < r.End.X; x += 40) c.DrawLine(new Vector2(x, r.Position.Y + 2), new Vector2(x, r.End.Y - 2), new Color(1, 1, 1, 0.04f), 1);
-        for (float y = r.Position.Y + 30; y < r.End.Y; y += 40) c.DrawLine(new Vector2(r.Position.X + 2, y), new Vector2(r.End.X - 2, y), new Color(1, 1, 1, 0.04f), 1);
-        Ui.Draw(c, Icon.Circle, r.GetCenter() - new Vector2(12, 12), 24, Ui.PlayerColor(0));
-        for (int i = 0; i < 3; i++) c.DrawCircle(r.Position + new Vector2(80 + i * 130, 70 + (i % 2) * 150), 12, new Color("#c8ccd2"));
+        Ui.Box(c, r, Theme.C(UiTokens.SurfacePreview), Ui.Rule, 1, 6);
+        for (float x = r.Position.X + 30; x < r.End.X; x += 40) c.DrawLine(new Vector2(x, r.Position.Y + 2), new Vector2(x, r.End.Y - 2), Theme.C(UiTokens.PreviewGrid), 1);
+        for (float y = r.Position.Y + 30; y < r.End.Y; y += 40) c.DrawLine(new Vector2(r.Position.X + 2, y), new Vector2(r.End.X - 2, y), Theme.C(UiTokens.PreviewGrid), 1);
+        Ui.Draw(c, G.Circle, r.GetCenter() - new Vector2(12, 12), 24, Ui.PlayerColor(0));
+        for (int i = 0; i < 3; i++) c.DrawCircle(r.Position + new Vector2(80 + i * 130, 70 + (i % 2) * 150), 12, Theme.C(UiTokens.PreviewBody));
     }
 
     /// <summary>
@@ -187,22 +188,22 @@ public sealed partial class MainMenu
     /// </summary>
     private static void FlashSample(CanvasItem c, int kind, Vector2 m, double t)
     {
-        var body = new Color("#c8ccd2");
-        var hostile = new Color("#FF2D55");
-        var shock = new Color("#7FD4FF");
+        var body = Theme.C(UiTokens.PreviewBody);
+        var hostile = Theme.C(UiTokens.Hostile);
+        var shock = Theme.C(UiTokens.PreviewShock);
         switch (kind)
         {
             case 0:
                 bool hit = t is >= 0.5 and < 0.5 + 2.0 / 60.0 || t is >= 1.4 and < 1.4 + 2.0 / 60.0;
                 float f = hit ? A11y.Flash("preview-hit", 0.003f, A11y.FlashReduction ? 0.35f : 1f, 0f) : 0f;
-                c.DrawCircle(m, 30, body.Lerp(Colors.White, f));
+                c.DrawCircle(m, 30, body.Lerp(Ui.White, f));
                 break;
             case 1:
                 double since = t - 1.0;
-                c.DrawArc(m, 56, 0, Mathf.Tau, 40, new Color("#1a0a10"), 4, true);
-                c.DrawArc(m, 52, 0, Mathf.Tau, 40, new Color(1f, 0.88f, 0.9f), 2, true); // the inner line, kept all along
+                c.DrawArc(m, 56, 0, Mathf.Tau, 40, Theme.C(UiTokens.PreviewFlashRing), 4, true);
+                c.DrawArc(m, 52, 0, Mathf.Tau, 40, Theme.C(UiTokens.PreviewFlashInner), 2, true); // the inner line, kept all along
                 if (since is >= 0 and < 2.0 / 60.0)
-                    c.DrawCircle(m, 50, A11y.FlashReduction ? new Color("#FF8FA6") : Colors.White);
+                    c.DrawCircle(m, 50, A11y.FlashReduction ? Theme.C(UiTokens.PreviewFlashSoft) : Ui.White);
                 else if (since is >= 0 and < 0.2) c.DrawCircle(m, 50, hostile with { A = 0.75f * (1f - (float)since / 0.2f) });
                 else c.DrawCircle(m, 50, hostile with { A = 0.1f + 0.2f * (float)Math.Clamp(t, 0, 1) });
                 c.DrawCircle(m, 16, body);
@@ -211,7 +212,7 @@ public sealed partial class MainMenu
                 float glow = A11y.FlashReduction ? 0.9f : 0.75f + 0.25f * MathF.Sin((float)t * 17f);
                 Vector2 jitter = A11y.FlashReduction && !A11y.ReducedMotion ? new Vector2(MathF.Sin((float)t * 40f), MathF.Cos((float)t * 33f)) * 1.5f : Vector2.Zero;
                 c.DrawCircle(m + jitter, 30, body.Lerp(shock, 0.6f * glow));
-                Ui.Draw(c, Icon.Shock, m + jitter - new Vector2(12, 12), 24, Colors.White);
+                Ui.Draw(c, G.Shock, m + jitter - new Vector2(12, 12), 24, Ui.White);
                 break;
         }
     }

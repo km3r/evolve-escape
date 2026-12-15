@@ -124,7 +124,7 @@ public sealed partial class MainMenu
     {
         if (key.StartsWith("icon:", StringComparison.Ordinal)) Ui.Draw(c, Ui.IconByName(key[5..]), pos, s, Ui.Txt);
         else if (key == "pair:twin") Ui.TextMid(c, pos, s, "×2", 22, Ui.Txt, Ui.Bold);
-        else if (key == "pair:fits") Ui.Draw(c, Icon.Link, pos, s, Ui.Txt);
+        else if (key == "pair:fits") Ui.Draw(c, G.Link, pos, s, Ui.Txt);
         else Ui.TagMark(c, key, pos, s);
     }
 
@@ -158,7 +158,7 @@ public sealed partial class MainMenu
     private static int HelpPageLines(HelpPageView p) => (p.Legend?.Sum(s => s.Rows.Length) ?? 0) +
         p.Controls.Length + p.Blocks.Sum(b => 1 + Ui.Wrap(b.Text, 26, PaneW - 58, 2).Count) + (p.Footer != null ? 1 : 0);
 
-    private static Icon IconByName(string? name) => Ui.IconByName(name);
+    private static string IconByName(string? name) => Ui.IconByName(name);
 
     private void PaintHelp(UiCanvas c)
     {
@@ -228,7 +228,7 @@ public sealed partial class MainMenu
                 Ui.Element(c, b.Elements[0], new Vector2(PaneX - 2, y), 24);
                 Ui.Element(c, b.Elements[1], new Vector2(PaneX + 14, y + 14), 24);
             }
-            else if (IconByName(b.Icon) is Icon ic && ic != Icon.None) Ui.Draw(c, ic, new Vector2(PaneX, y + 2), 34, Ui.Txt);
+            else if (IconByName(b.Icon) is string ic && ic != G.None) Ui.Draw(c, ic, new Vector2(PaneX, y + 2), 34, Ui.Txt);
             else if (!string.IsNullOrEmpty(b.Glyph)) Ui.TextMid(c, new Vector2(PaneX, y), 38, b.Glyph, 30, Ui.Txt, Ui.Bold, 38, HorizontalAlignment.Center);
             Ui.Text(c, new Vector2(PaneX + 58, y), b.Heading, 28, Ui.Txt, Ui.Bold, PaneW - 58);
             Ui.Para(c, new Vector2(PaneX + 58, y + Ui.Pitch(38)), b.Text, 26, Ui.Txt2, PaneW - 58, HelpBottom - y - Ui.Pitch(38));

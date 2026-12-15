@@ -1,6 +1,6 @@
 {
   "id": "weapon/auto-shotgun",
-  "display": "Auto-Shotgun",
+  "display": "Auto-Shotgun", "short": "Shotgun",
   "unlock": { "type": "research", "cost": 30 },
   "tags": ["mode:auto", "family:firearm", "delivery:projectile", "tier:1"],
   "stats": {

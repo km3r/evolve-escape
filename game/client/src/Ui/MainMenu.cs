@@ -5,6 +5,7 @@ using System.Linq;
 using Evolve.Core.Input;
 using Evolve.Core.Menus;
 using Evolve.Core.Profile;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -636,8 +637,8 @@ public sealed partial class MainMenu
     private void Paint(UiCanvas c)
     {
         _hits.Clear();
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color("#0d1117"));
-        for (int i = 0; i < 6; i++) c.DrawCircle(new Vector2(640, 80), 900 - i * 120, new Color(0.11f, 0.14f, 0.18f, 0.08f));
+        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.Surface0);
+        for (int i = 0; i < 6; i++) c.DrawCircle(new Vector2(640, 80), 900 - i * 120, Ui.Glow);
         switch (_page)
         {
             case Page.Title: PaintTitle(c); break;
@@ -651,7 +652,7 @@ public sealed partial class MainMenu
         {
             float w = Ui.Width(_toast, 24) + 32;
             var r = new Rect2(640 - w / 2, 96, w, 40); // under the device chips (§18.3)
-            Ui.Box(c, r, new Color(0.08f, 0.09f, 0.11f, 0.97f), Ui.Txt2, 1, 5);
+            Ui.Box(c, r, Ui.Tooltip, Ui.Txt2, 1, 5);
             Ui.TextMid(c, r.Position + new Vector2(16, 0), 40, _toast, 24, Ui.Txt);
         }
     }
@@ -742,7 +743,7 @@ public sealed partial class MainMenu
             x -= Ui.Width(n, 22);
             Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, n, 22, Ui.Txt2);
             x -= 26;
-            Ui.Draw(c, afford > 0 ? Icon.Unlock : Icon.Lock, new Vector2(x, r.Position.Y + r.Size.Y / 2 - 11), 22, Ui.Txt2);
+            Ui.Draw(c, afford > 0 ? G.Unlock : G.Lock, new Vector2(x, r.Position.Y + r.Size.Y / 2 - 11), 22, Ui.Txt2);
             x -= 10;
         }
         if (LabRules.NewInstalled(Lab.Content, p).Length > 0) NewChip(c, new Vector2(x, r.Position.Y + (r.Size.Y - Ui.LineH(22) - 2) / 2));

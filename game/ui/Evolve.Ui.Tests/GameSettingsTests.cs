@@ -1,6 +1,6 @@
 using Evolve.Core.Profile;
 
-namespace Evolve.Core.Tests;
+namespace Evolve.Ui.Tests;
 
 /// <summary>Main-menu settings (ui-ux §18): defaults, forgiving reads, clamped steps, reset, and persistence through the profile.</summary>
 public class GameSettingsTests
@@ -69,7 +69,7 @@ public class GameSettingsTests
         s.Set(GameSettings.ReducedMotion, "true");
         string path = Path.Combine(Path.GetTempPath(), "evolve-tests", Guid.NewGuid().ToString("N"), "profile.json");
         ProfileStore.Save(path, new ProfileData { Settings = s.ToDictionary() });
-        var back = new GameSettings(ProfileStore.Load(path, TestContent.Base).Profile.Settings);
+        var back = new GameSettings(ProfileStore.Load(path, TestData.Base).Profile.Settings);
         Assert.Equal(("true", "true", "130"), (back.Get(GameSettings.FlashReduction), back.Get(GameSettings.ReducedMotion), back.Get(GameSettings.TextScale)));
         back.ResetAll(); // "Reset all settings" covers both pages
         Assert.All(GameSettings.All, d => Assert.True(back.IsDefault(d.Key)));
@@ -96,10 +96,45 @@ public class GameSettingsTests
         s.Step(GameSettings.Master, -1);
         ProfileStore.Save(path, new ProfileData { Settings = s.ToDictionary() });
 
-        var loaded = new GameSettings(ProfileStore.Load(path, TestContent.Base).Profile.Settings);
+        var loaded = new GameSettings(ProfileStore.Load(path, TestData.Base).Profile.Settings);
         Assert.False(loaded.On(GameSettings.Fullscreen));
         Assert.Equal((1920, 1080), GameSettings.ParseResolution(loaded.Get(GameSettings.WindowSize)));
         Assert.Equal(0.8f, loaded.Fraction(GameSettings.Master), 3);
+    }
+
+    [Fact]
+    public void ReplaysKeptSetting_DefaultsTo100_AllMeansZero()
+    {
+        var settings = new GameSettings();
+        Assert.Equal(100, settings.ReplayKeep);
+        settings.Set(GameSettings.ReplaysKept, "0");
+        Assert.Equal(0, settings.ReplayKeep);
+        Assert.Equal("All", settings.Label(GameSettings.ReplaysKept));
+    }
+
+    [Fact]
+    public void Rows_AreData_NoErrors_AndComingLaterIsData() // N1 Issue 20
+    {
+        SettingsBook book = SettingsBook.Load(TestData.ContentRoot);
+        Assert.Empty(book.Errors);
+        Assert.Empty(book.Warnings);
+        Assert.Equal(["colorblind modes", "screen margin"], book.ComingLater);
+    }
+
+    [Fact]
+    public void Rows_UnknownIdIsSkippedAndReported_MissingKnownIdIsAnError()
+    {
+        using var copy = new TestData.Copy();
+        string path = copy.Path_("base/presentation/settings.json");
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        var rows = json["rows"]!.AsArray();
+        rows.Add(System.Text.Json.Nodes.JsonNode.Parse("""{ "id": "future.thing", "page": "GENERAL", "group": "X", "label": "Thing", "kind": "choice", "values": ["a"], "labels": ["A"], "default": "a", "help": "" }"""));
+        rows.RemoveAt(rows.Select((r, i) => (r, i)).First(x => x.r!["id"]!.GetValue<string>() == GameSettings.Mute).i);
+        File.WriteAllText(path, json.ToJsonString());
+        SettingsBook book = SettingsBook.Load(copy.Root);
+        Assert.Contains(book.Warnings, w => w.Contains("future.thing"));
+        Assert.DoesNotContain(book.Rows, r => r.Key == "future.thing");
+        Assert.Contains(book.Errors, e => e.Contains(GameSettings.Mute));
     }
 
     [Fact]
