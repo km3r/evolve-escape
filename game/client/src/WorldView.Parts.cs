@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Evolve.Core.Encounters;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
@@ -76,7 +77,7 @@ public sealed partial class WorldView
         PartsNode p = pool[used];
         _partsUsed[pool] = used + 1;
         p.Root.Visible = true;
-        p.Root.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)).Scaled(new Vector3(sc, sc, sc)) * entry.Fix,
+        p.Root.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)).Scaled(new Vector3(sc, sc, sc)) * entry.Fix(),
                                            new Vector3(cx, entry.YOffset, -cy));
         _modelHitOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 1f, 1f, 0.7f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
         _modelHostileRim ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/hostile_rim.gdshader") };

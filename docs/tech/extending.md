@@ -1,6 +1,6 @@
 # Extending the game: how to add X
 
-Status: Draft · Owner: tech-architect · Last updated: 2026-12-13
+Status: Draft · Owner: tech-architect · Last updated: 2026-12-14
 
 One recipe per row of the PRD's Extensibility table (`docs/plan/first-playable-prd.md`). Content format: ADR-0003. Rules: CLAUDE.md rule 9.
 
@@ -101,9 +101,11 @@ Plug-ins live in C# and are registered by ID through an `IPluginModule`. Content
 - `RegistryLintTests` fails the build on any other hardcoded registry value, and on enums such as `enum Element`.
 
 ## Visuals and sounds
-- The client draws every kind with a greybox fallback, so new content is always visible.
+- Presentation files (`presentation/<kind>/<name>.json`, ADR-0003 §8) map an ID to its model and looks. The sim never reads them; the records live in `game/ui/Evolve.Ui/Presentation/` (N1 Issue 11) and `validate` lints them: an unknown field fails, every weapon, enemy, character, arena (`kit`) and worn implant piece (`implant/<strain>-<slot>`) needs a `model` or `"greybox": true` (playtest G9: no more silent orbiting cubes), `kit` / `dirtSet` / look styles must resolve, and every `res://` file must exist under `game/client`.
+- At run time a missing model or file still draws greybox, never a crash; dev builds refuse to start on presentation lint errors, like content errors.
+- Sounds: `presentation/feedback.json`; an event nothing answers fails `validate`. Icons: elements, strains, reactions and `mode:` / `family:` / `mutation:` tags name a glyph in `presentation/glyphs.json` (a gap is a warning: the UI falls back to a letter).
+- A new tag goes into `docs/design/interactions.md` §1 first: `validate` fails a `tags.json` tag that §1 doesn't list (reasoned exceptions: `game/tools/lint-allow.json` › `tagsDoc`).
 - Element colors come from the element registry.
-- Presentation files (`presentation/<kind>/<name>.json` → model, VFX, SFX, icon) are TBD for M1 (ADR-0003 §8). The sim never reads them.
 
 ## Saves
 - The profile stores IDs only (`ProfileStore`).

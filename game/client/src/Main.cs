@@ -11,6 +11,7 @@ using Evolve.Core.Input;
 using Evolve.Core.Replay;
 using Evolve.Core.Scenes;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 using GS = Evolve.Ui.GameSettings;
 
@@ -138,6 +139,7 @@ public partial class Main : Node3D
             return;
         }
         _content = load.Content!;
+        if (!ContentStartup.CheckPresentation(this, _content)) return; // N1 Issue 11: e.g. a typo'd field, a weapon with no model
         Ui.Ui.Content = _content;
         // Settings rows are data (presentation/settings.json, N1 Issue 20); load them before anything reads a setting.
         var settingsBook = Evolve.Ui.SettingsBook.Load(ContentPaths.ContentRoot());

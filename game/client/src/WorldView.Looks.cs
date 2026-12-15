@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
 using Evolve.Core.Weapons;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
@@ -16,9 +17,10 @@ namespace Evolve.Client;
 /// </summary>
 public sealed partial class WorldView
 {
-    public static readonly string[] MuzzleStyles = ["burst", "cone", "ring", "star", "none"];
-    public static readonly string[] StreakStyles = ["bar", "beam", "bolt"];
-    public static readonly string[] AimStyles = ["chevron", "laser", "cone", "lob"];
+    // The style keys live with the records (Evolve.Ui) so evolve-runner validate checks data against the same lists.
+    public static readonly string[] MuzzleStyles = PresentationStyles.Muzzle;
+    public static readonly string[] StreakStyles = PresentationStyles.Streak;
+    public static readonly string[] AimStyles = PresentationStyles.Aim;
 
     private WeaponLookDef[] _look = [];
     private Dictionary<string, ShotShapeDef> _shapes = [];
@@ -506,7 +508,7 @@ public sealed partial class WorldView
         Mesh? model = weapon >= 0 ? _weaponModel[weapon] : null;
         node.Mesh = model ?? _droneBox;
         node.MaterialOverride = model == null ? DroneMaterial(p) : null;
-        Basis fix = model != null ? Presentation.Entry(_content.WeaponList[weapon].Id)!.Fix : Basis.Identity;
+        Basis fix = model != null ? Presentation.Entry(_content.WeaponList[weapon].Id)!.Fix() : Basis.Identity;
         Vector3 aim = weapon >= 0 ? new Vector3(w.WeaponAt(p, slot).AimX, 0f, -w.WeaponAt(p, slot).AimY) : Vector3.Zero;
         if (aim.LengthSquared() < 1e-6f) aim = Vector3.Forward;
         float bob = 0.08f * MathF.Sin((float)_time * 3.1f + key);

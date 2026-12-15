@@ -49,7 +49,7 @@ public static class Portraits
         _host!.AddChild(vp);
         var turn = new Node3D();
         vp.AddChild(turn);
-        var model = new Node3D { Transform = new Transform3D(pe.Fix, new Vector3(0f, pe.YOffset, 0f)) };
+        var model = new Node3D { Transform = new Transform3D(pe.Fix(), new Vector3(0f, pe.YOffset, 0f)) };
         turn.AddChild(model);
         if (_pres.RigFor(id) is PackedScene rig)
         {

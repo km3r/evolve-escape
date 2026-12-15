@@ -3,6 +3,7 @@ using System.Linq;
 using System.Collections.Generic;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
@@ -772,7 +773,7 @@ public sealed partial class WorldView
         if (entry.Stages != null && Presentation.StagedMesh(entry.Id, e.MaxHp > 0f ? e.Hp / e.MaxHp : 1f) is Mesh staged && m.Mesh != staged) m.Mesh = staged;
         if (entry.Stages != null && _renderWorld != null) VentFx(m, e, entry, _renderWorld); // M6 B5 r4: glow, crack, smoke
         m.Visible = true;
-        m.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)).Scaled(new Vector3(sc, sc, sc)) * entry.Fix,
+        m.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)).Scaled(new Vector3(sc, sc, sc)) * entry.Fix(),
                                       new Vector3(cx, entry.YOffset, -cy));
         // The crowd shader's reads, as overlays: hit flash (~2 frames), then the freeze shell (style guide §5).
         _modelHitOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 1f, 1f, 0.7f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
@@ -1092,7 +1093,7 @@ public sealed partial class WorldView
         ((Node3D?)_playerRig[p] ?? _playerModel[p]!).AddChild(patch);
         float[] spec = e.Patch is { Length: 4 } given ? given : DefaultPatch(model, e.Scale);
         // The child sits inside the model's Fix (yaw + scale): undo it so the spec is in metres in the model's frame.
-        Basis inv = e.Fix.Inverse();
+        Basis inv = e.Fix().Inverse();
         var local = new Transform3D(inv * Basis.Identity.Scaled(new Vector3(spec[3], spec[3] * 0.4f, spec[3])),
                                     inv * new Vector3(spec[0], spec[1], spec[2]));
         patch.Transform = local;
@@ -1729,7 +1730,7 @@ public sealed partial class WorldView
                 }
                 else (pose, lift) = Pose(w, p, x - px, y - py, isOut, entry.Motion, rigged);
                 // Feet on the floor from wherever the pivot is (it drops to 0.2 u while out, for the greybox's flattened capsule).
-                var place = new Transform3D(pose * facing * entry.Fix, new Vector3(0f, -body.Position.Y + entry.YOffset, 0f) + lift);
+                var place = new Transform3D(pose * facing * entry.Fix(), new Vector3(0f, -body.Position.Y + entry.YOffset, 0f) + lift);
                 if (_playerRig[p] is Node3D rigRoot) rigRoot.Transform = place;
                 else model.Transform = place;
                 if (rigged) Animate(w, p, isOut, gait);
@@ -1803,7 +1804,7 @@ public sealed partial class WorldView
                     continue;
                 }
                 Mesh? model = _weaponModel[slot.Weapon];
-                Basis fix = model != null ? Presentation.Entry(_content.WeaponList[slot.Weapon].Id)!.Fix : Basis.Identity;
+                Basis fix = model != null ? Presentation.Entry(_content.WeaponList[slot.Weapon].Id)!.Fix() : Basis.Identity;
                 m.Mesh = model ?? _weaponGreybox;
                 m.MaterialOverride = model == null ? _weaponMats[slot.Weapon] : null; // a model keeps its own materials
                 Vector3 dir;
