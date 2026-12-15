@@ -4,9 +4,10 @@ using Evolve.Core.Simulation;
 namespace Evolve.Core.Tests;
 
 /// <summary>
-/// N1 Issue 4 lint: every transcendental call in the sim goes through <see cref="SimMath"/>, so a deterministic
-/// implementation can replace them in one place if replays ever differ across platforms. Fails, naming file and line,
-/// on a raw call to a covered function anywhere in <c>Evolve.Core</c> outside <c>SimMath.cs</c>.
+/// N1 Issue 4 lint: every transcendental call in the sim goes through <see cref="SimMath"/>, the deterministic
+/// implementation (Q-180 (a); accuracy and fixed bits in <c>SimMathTests</c>), so results match on every platform.
+/// Fails, naming file and line, on a raw call to a covered function anywhere in <c>Evolve.Core</c> outside
+/// <c>SimMath.cs</c>.
 /// </summary>
 public class SimMathLintTests
 {
@@ -64,29 +65,6 @@ public class SimMathLintTests
         Assert.DoesNotMatch(RawCall, "float r = MathF.Round(x) + MathF.Abs(y) + Math.Clamp(z, 0, 1);");
         Assert.DoesNotMatch(RawCall, "float a = MathF.PI * MathF.Tau;");
         Assert.DoesNotMatch(RawCall, "x = MathF.Sign(y) * Math.Max(a, b);");
-    }
-
-    [Fact]
-    public void SimMath_ForwardsBitIdentically()
-    {
-        float[] fs = [0f, 0.5f, -1.25f, 3.14159f, 1e-3f, 42.75f];
-        foreach (float f in fs)
-        {
-            Assert.Equal(BitConverter.SingleToInt32Bits(MathF.Sin(f)), BitConverter.SingleToInt32Bits(SimMath.Sin(f)));
-            Assert.Equal(BitConverter.SingleToInt32Bits(MathF.Cos(f)), BitConverter.SingleToInt32Bits(SimMath.Cos(f)));
-            Assert.Equal(BitConverter.SingleToInt32Bits(MathF.Sqrt(MathF.Abs(f))), BitConverter.SingleToInt32Bits(SimMath.Sqrt(MathF.Abs(f))));
-            Assert.Equal(BitConverter.SingleToInt32Bits(MathF.Atan2(f, 0.75f)), BitConverter.SingleToInt32Bits(SimMath.Atan2(f, 0.75f)));
-            Assert.Equal(BitConverter.SingleToInt32Bits(MathF.Exp(f)), BitConverter.SingleToInt32Bits(SimMath.Exp(f)));
-            Assert.Equal(BitConverter.SingleToInt32Bits(MathF.Tanh(f)), BitConverter.SingleToInt32Bits(SimMath.Tanh(f)));
-            Assert.Equal(BitConverter.SingleToInt32Bits(MathF.Pow(MathF.Abs(f), 1.7f)), BitConverter.SingleToInt32Bits(SimMath.Pow(MathF.Abs(f), 1.7f)));
-            double d = f * 1.000001;
-            Assert.Equal(BitConverter.DoubleToInt64Bits(Math.Sin(d)), BitConverter.DoubleToInt64Bits(SimMath.Sin(d)));
-            Assert.Equal(BitConverter.DoubleToInt64Bits(Math.Cos(d)), BitConverter.DoubleToInt64Bits(SimMath.Cos(d)));
-            Assert.Equal(BitConverter.DoubleToInt64Bits(Math.Cbrt(d)), BitConverter.DoubleToInt64Bits(SimMath.Cbrt(d)));
-            Assert.Equal(BitConverter.DoubleToInt64Bits(Math.Pow(Math.Abs(d), 2.4)), BitConverter.DoubleToInt64Bits(SimMath.Pow(Math.Abs(d), 2.4)));
-        }
-        // Integer arguments pick the float overload; a converted Math.Pow(25, 7) must pass doubles to stay identical.
-        Assert.Equal(Math.Pow(25, 7), SimMath.Pow(25.0, 7.0));
     }
 
     private static string StripComment(string line)

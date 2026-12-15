@@ -1,9 +1,9 @@
 {
   "format": 1,
   "contentFingerprint": "5AFDDF671FB273EE",
-  "simVersion": 4,
+  "simVersion": 5,
   "every": 120,
-  "note": "2026-12-11: content fingerprint now ignores CR bytes (line-ending independent); hashes unchanged",
+  "note": "Q-180: deterministic SimMath",
   "cases": [
     {
       "id": "boss-1p",
@@ -131,7 +131,7 @@
         "8939CCBC83FA6BA3",
         "C84BEC4AF7BB32AA",
         "264EF0C2F57AEBF3",
-        "3B00B5AB43563C63",
+        "27B1774BC83C5474",
         "56CD96C9BEE2FE94",
         "1078FFE37D96C9D6",
         "73591F9584B279A3",
