@@ -4,28 +4,9 @@
   "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 B (Special shop): layout lockdown-5, live V1-V4 (+ V5 at 3P+); hardened = tougher mix and elite chance x1.5. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 6.072 -> 5.06 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): ventHp 700 -> 450. 2026-11-13 (level-boss-designer F20, containment.md): vent/spawn point [2, 12] -> [-3, 12] (out of the bench shadow). 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1.",
   "type": "wave-type/lockdown",
   "params": {
-    "sockets": [
-      [
-        -19.5,
-        9
-      ],
-      [
-        -3,
-        12
-      ],
-      [
-        -10,
-        -12
-      ],
-      [
-        19.5,
-        -9.5
-      ],
-      [
-        19.5,
-        6
-      ]
-    ],
+    "sockets": {
+      "layout": "vents"
+    },
     "vents": [
       4,
       4,

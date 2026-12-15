@@ -71,6 +71,9 @@ public sealed class ParamValidation
     /// <summary>A cue ID from <c>registries/cues.json</c> (or an engine cue).</summary>
     public bool HasCue(string id) => id.StartsWith("cue/", StringComparison.Ordinal) && _ids.Contains(id);
 
+    /// <summary>An arena feature kind (<c>features/</c>, or an engine kind built in; N1 Issue 6).</summary>
+    public bool HasFeature(string id) => id.StartsWith("feature/", StringComparison.Ordinal) && _ids.Contains(id);
+
     /// <summary>Any loaded content or registry ID (<c>status/…</c>, <c>stat/…</c>, <c>enemy/…</c>, …).</summary>
     public bool HasId(string id) => _ids.Contains(id);
 
@@ -161,6 +164,15 @@ public interface IEffectContext
     /// owner = its player. Presentation only (a <c>Cue</c> event); the ID was checked against <c>registries/cues.json</c> at load.
     /// </summary>
     void PlayCue(string cueId, float value);
+
+    /// <summary>
+    /// Place an arena feature (<c>verb/feature-add</c>, N1 Issue 6) on the bounds (a circle when <paramref name="radius"/> > 0):
+    /// it warns, then is on for <paramref name="frames"/> (-1 = until the wave ends). False if it was dropped (the cap).
+    /// </summary>
+    bool AddFeature(string kind, float minX, float minY, float maxX, float maxY, float radius, int warningFrames, int frames, string? handle, float? damage);
+
+    /// <summary>Drop, raise or end every arena feature with this handle (<c>verb/feature-set</c>). Returns how many changed.</summary>
+    int SetFeature(string handle, string op);
 
     /// <summary>True when the proc-chain log is recording; skip building log text otherwise.</summary>
     bool LogEnabled { get; }
@@ -306,6 +318,8 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.GrantCurrencyVerb());
         registry.AddVerb(new Verbs.BounceHitVerb());
         registry.AddVerb(new Verbs.PlayCueVerb());
+        registry.AddVerb(new Verbs.FeatureAddVerb());
+        registry.AddVerb(new Verbs.FeatureSetVerb());
         registry.AddObjective(new SurviveObjective());
         registry.AddObjective(new PurgeObjective());
         registry.AddObjective(new HuntObjective());

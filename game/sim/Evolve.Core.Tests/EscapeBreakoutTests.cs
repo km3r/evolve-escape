@@ -1,3 +1,4 @@
+using Evolve.Core.Content;
 using System;
 using System.Linq;
 using Evolve.Core.Simulation;
@@ -35,7 +36,7 @@ public class EscapeBreakoutTests
     {
         World w = Breakout(1);
         Ticks(w, 2);
-        Assert.Equal(3, w.Doors.Count);
+        Assert.Equal(3, w.Walls.Count);
         Assert.Single(LivePanels(w));
         Assert.Empty(w.ObjectiveZones); // no pad ring while the lift is closed
         Assert.Contains("OPEN BULKHEAD 1 / 3", w.Wave!.Value.Text);
@@ -48,11 +49,11 @@ public class EscapeBreakoutTests
         Ticks(w, 2);
         for (int door = 0; door < 3; door++)
         {
-            Assert.Equal(3 - door, w.Doors.Count);
+            Assert.Equal(3 - door, w.Walls.Count);
             foreach (int id in LivePanels(w)) w.KillEnemy(id);
             Ticks(w, 2);
         }
-        Assert.Empty(w.Doors);
+        Assert.Empty(w.Walls);
         Assert.Contains(w.ObjectiveZones, z => z.Goal && z.Fill >= 1f); // the lift is open
         Ticks(w, 2, () => w.SetPlayerPosition(0, 17.5f, 0f));
         Assert.Equal(Encounters.ObjectiveStatus.Success, w.Wave!.Value.Status);
@@ -64,10 +65,10 @@ public class EscapeBreakoutTests
     {
         World w = Breakout(1);
         Ticks(w, 12 * SimConstants.TickRate - 5, () => w.SetPlayerPosition(0, -14f, 0f));
-        Assert.Equal(3, w.Doors.Count);
+        Assert.Equal(3, w.Walls.Count);
         int panel = Assert.Single(LivePanels(w));
         Ticks(w, 10, () => w.SetPlayerPosition(0, -14f, 0f)); // step 1 seals x < ~-11.6: B1 is within the margin
-        Assert.Equal(2, w.Doors.Count);
+        Assert.Equal(2, w.Walls.Count);
         Assert.DoesNotContain(panel, LivePanels(w));
         Assert.Single(LivePanels(w)); // B2's panel is lit
     }
@@ -81,10 +82,10 @@ public class EscapeBreakoutTests
         Assert.Equal(2, panels.Length);
         w.KillEnemy(panels[0]);
         Ticks(w, 2);
-        Assert.Equal(3, w.Doors.Count);
+        Assert.Equal(3, w.Walls.Count);
         w.KillEnemy(panels[1]);
         Ticks(w, 2);
-        Assert.Equal(2, w.Doors.Count);
+        Assert.Equal(2, w.Walls.Count);
     }
 
     [Fact]

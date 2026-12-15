@@ -1,7 +1,7 @@
 {
   "id": "arena/freight-dock",
   "display": "Freight Dock",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Escape: gas pushes east to the freight lift (pad at (17.5, 0)). Crates c1–c4 are cover (destructible, 120 HP; back each wave).",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Escape: gas pushes east to the freight lift (pad at (17.5, 0)). Crates c1–c4 are cover (destructible, 120 HP; back each wave). N1 Issue 6: layouts pad (the Escape lift) and wall-vents.",
   "width": 41,
   "depth": 24,
   "obstacles": [
@@ -51,5 +51,43 @@
       "x": -13,
       "y": -1.5
     }
-  ]
+  ],
+  "layouts": {
+    "pad": {
+      "points": [
+        [
+          17.5,
+          0
+        ]
+      ]
+    },
+    "wall-vents": {
+      "points": [
+        [
+          -19.5,
+          6
+        ],
+        [
+          -19.5,
+          -6
+        ],
+        [
+          -7,
+          11
+        ],
+        [
+          -7,
+          -11
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          6,
+          -11
+        ]
+      ]
+    }
+  }
 }

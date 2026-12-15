@@ -1,3 +1,4 @@
+using Evolve.Core.Content;
 using Evolve.Core.Encounters;
 using Evolve.Core.Simulation;
 
@@ -52,11 +53,11 @@ public class LockdownAiTests
         w.DamageEnemyForTest(Core(w).Id, 1e6f); // to the 70% threshold
         Assert.Equal(1, Core(w).BossPhase);
         w.Step(Idle); // the director sees the new phase
-        Assert.NotEmpty(w.DoorWarnings);
-        Assert.Empty(w.Doors);
+        Assert.NotEmpty(w.FeatureAreas(EngineFeatures.Door, warned: true));
+        Assert.Empty(w.Walls);
         w.SetPlayerPosition(0, 10f, 0.1f); // standing on the line as it rises
         Steps(w, 91);
-        Assert.Equal(4, w.Doors.Count); // the line's 4 segments
+        Assert.Equal(4, w.Walls.Count); // the line's 4 segments
         Assert.True(MathF.Abs(w.Position(0).Y) > 0.4f, "pushed out of the rising door");
         Assert.True(w.Arena.Blocked(10f, 0f, 0.2f));
         Assert.True(w.Arena.ShotClear(10f, 5f, 10f, -5f), "shots pass through doors");
@@ -203,15 +204,15 @@ public class LockdownAiAttackTests
         (World w, _) = ToPhase(1);
         Assert.Equal(1, w.BossBar!.Value.Phase);
         static bool Horizontal(Rect r) => r.MaxX - r.MinX > r.MaxY - r.MinY;
-        Assert.NotEmpty(w.Doors);
-        Assert.All(w.Doors, d => Assert.True(Horizontal(d), "phase 2 opens with the horizontal line"));
+        Assert.NotEmpty(w.Walls);
+        Assert.All(w.Walls, d => Assert.True(Horizontal(d), "phase 2 opens with the horizontal line"));
         for (int t = 0; t < Seconds(12) && !w.Enemies.ToArray().Any(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal"); t++) w.Step(Idle);
         w.KillEnemy(w.Enemies.ToArray().First(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal").Id, 0); // solo: 1 needed
         bool vertical = false;
         for (int t = 0; t < Seconds(20) && !vertical; t++)
         {
             w.Step(Idle);
-            vertical = w.Doors.Count > 0 && w.Doors.All(d => !Horizontal(d));
+            vertical = w.Walls.Count > 0 && w.Walls.All(d => !Horizontal(d));
         }
         Assert.True(vertical, "after the window the line drops and the vertical line seals");
     }
@@ -225,7 +226,7 @@ public class LockdownAiAttackTests
         for (int t = 0; t < Seconds(30); t++)
         {
             w.Step(Idle);
-            most = Math.Min(most, w.Doors.Count);
+            most = Math.Min(most, w.Walls.Count);
             hostile = Math.Max(hostile, w.Zones.ToArray().Count(z => z.Hostile));
         }
         Assert.True(most is >= 4 and < 8, $"door patterns drop 1-4 segments at once (fewest up: {most})");
@@ -310,13 +311,13 @@ public class LockdownAiAttackTests
         w.Step(Idle);
         w.DamageEnemyForTest(core, 1e6f); // 70%: phase 2's horizontal line rises in the breather (90 f)
         bool pushedHit = false;
-        for (int t = 0; t < 120 && w.Doors.Count == 0; t++)
+        for (int t = 0; t < 120 && w.Walls.Count == 0; t++)
         {
             w.SetPlayerPosition(0, 6f, 0f); // standing on the line (E inner segment)
             w.Step(Idle);
             pushedHit |= w.Events.Any(e => e.Type == SimEventType.PlayerHurt && e.EntityId < 0);
         }
-        Assert.NotEmpty(w.Doors);
+        Assert.NotEmpty(w.Walls);
         Assert.True(MathF.Abs(w.Position(0).Y) > 0.25f, "pushed off the line");
         Assert.True(pushedHit, "the push-out is a light hit");
     }

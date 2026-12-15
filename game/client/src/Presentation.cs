@@ -80,6 +80,13 @@ public sealed record PresentationEntry
     /// stage's <c>model</c>. Ordered from the highest threshold down.
     /// </summary>
     public List<StageDef>? Stages { get; init; }
+    /// <summary>
+    /// Arena features (<c>presentation/features/*.json</c>, id = the feature kind's presentation key; ADR-0004 §6, N1 Issue 6):
+    /// the <c>renderer/…</c> that draws it (<see cref="FeatureRenderers"/>) and that renderer's parameters. A kind with no entry
+    /// gets a default by what it does: blocking → wall-segment, a ground zone → the plain zone decal, a max-HP share → volume.
+    /// </summary>
+    public string? Renderer { get; init; }
+    public FeatureLookDef? Feature { get; init; }
     /// <summary>Arenas (<c>presentation/arenas/*.json</c>, id = the arena's id): the kit entry its obstacles are built from.</summary>
     public string? Kit { get; init; }
     /// <summary>
@@ -455,6 +462,26 @@ public sealed record MountDef
     public string? Depth { get; init; }
     /// <summary>"limb" fit: the piece's width as a multiple of the limb's diameter (a cuff sits a little proud of it).</summary>
     public float Girth { get; init; } = 1.2f;
+}
+
+/// <summary>
+/// A feature renderer's parameters (<c>presentation/features/*.json</c> › <c>feature</c>). Every field has today's value as
+/// its default, so a kind that reuses a renderer needs only the fields it changes.
+/// </summary>
+public sealed record FeatureLookDef
+{
+    /// <summary>volume: the on area's fill and edge, and a warned area's edge ([r, g, b, a], 0–1).</summary>
+    public float[] Fill { get; init; } = [0.35f, 0.9f, 0.3f, 0.28f];
+    public float[] Edge { get; init; } = [0.45f, 1f, 0.35f, 0.9f];
+    public float[] WarningEdge { get; init; } = [1f, 0.85f, 0.2f, 0.95f];
+    /// <summary>wall-segment: the fence height, the posts' height and width, and the most space between posts (units).</summary>
+    public float Height { get; init; } = 1.2f;
+    public float PostHeight { get; init; } = 1.7f;
+    public float PostWidth { get; init; } = 0.6f;
+    public float PostSpacing { get; init; } = 4f;
+    /// <summary>stripes: the last frames of a live floor blink as its end warning; it powers down over this many frames.</summary>
+    public int EndFrames { get; init; } = 30;
+    public int PowerDownFrames { get; init; } = 12;
 }
 
 /// <summary>

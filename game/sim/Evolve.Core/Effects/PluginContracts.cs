@@ -205,9 +205,9 @@ public static class PluginContracts
         public void SetVulnerable(float bonus, int ticks) => Calls.Add($"{Tick} vulnerable {bonus:0.##} {ticks}");
         public (float X, float Y) FreePoint(float minPlayerDistance) => (5f, 5f);
         public bool TakeShellClosed() => false;
-        public void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick) =>
-            Calls.Add($"{Tick} stripe {minY:0.#}-{maxY:0.#}");
-        public void EndHazardStripes() => Calls.Add($"{Tick} end stripes");
+        public void AddFeature(string kind, float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float? damage = null) =>
+            Calls.Add($"{Tick} feature {kind} {minY:0.#}-{maxY:0.#}");
+        public void EndFeatures() => Calls.Add($"{Tick} end features");
     }
 
     /// <summary>
@@ -650,6 +650,12 @@ public static class PluginContracts
 
         public void Raise(string trigger, int targetId, float amount) => Calls.Add($"raise {trigger} {targetId} {amount}");
         public void PlayCue(string cueId, float value) => Calls.Add($"cue {cueId} {value}");
+        public bool AddFeature(string kind, float minX, float minY, float maxX, float maxY, float radius, int warningFrames, int frames, string? handle, float? damage)
+        {
+            Calls.Add($"feature {kind} {minX:0.#} {minY:0.#} {maxX:0.#} {maxY:0.#} r{radius:0.#} {frames}");
+            return true;
+        }
+        public int SetFeature(string handle, string op) { Calls.Add($"feature-set {handle} {op}"); return 0; }
         public void Log(string text) => Calls.Add("log " + text);
     }
 }

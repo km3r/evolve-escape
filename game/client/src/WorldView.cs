@@ -333,8 +333,8 @@ public sealed partial class WorldView
         RenderMuzzleFlashes(world);
         RenderEnemies(world, alpha);
         RenderProjectiles(world, alpha);
-        RenderZones(world);
-        RenderDoors(world); // Lockdown AI force fields
+        RenderZones(world); // the plain zones and renderer/stripes features
+        RenderWallSegments(world); // renderer/wall-segment features (the force-field doors)
         RenderCoreSources(world); // Lockdown AI: where each attack comes from (G1)
         RenderTelegraphs(world);
         RenderAttackVolumes(world); // M6 B5 r4
@@ -377,12 +377,13 @@ public sealed partial class WorldView
     }
 
     /// <summary>
-    /// Sim zones as ground decals (hostile = hard edge, friendly = soft, tinted by the zone's element or status). The live
-    /// floor (a hostile zone that hurts enemies too) is electrified: arcs, a strike as it goes live, and its hot edge
-    /// burning down with the time it has left (user 2026-11-17: "the area effect that lingered wasn't clear").
+    /// Sim zones as ground decals (hostile = hard edge, friendly = soft, tinted by the zone's element or status). A zone that
+    /// belongs to an arena feature drawn by <c>renderer/stripes</c> (the live floor) is electrified: arcs, a strike as it goes
+    /// live, and its hot edge burning down with the time it has left (user 2026-11-17: "the area effect that lingered wasn't clear").
     /// </summary>
     private void RenderZones(World w)
     {
+        CollectFeatureZones(w);
         var live = new HashSet<int>();
         foreach (ZoneState z in w.Zones)
         {
@@ -395,10 +396,10 @@ public sealed partial class WorldView
                 node = _zoneNodes[z.Id] = z.Radius > 0f
                     ? AddGroundEffect(z.X, z.Y, z.Radius, z.Radius, z.Hostile, tint, rectangle: false)
                     : AddGroundEffect(z.X, z.Y, z.HalfWidth, z.HalfDepth, z.Hostile, tint, rectangle: true);
-                if (z.Hostile && z.HurtsEnemies)
+                if (_stripeZones.TryGetValue(z.Id, out int kind))
                 {
                     ((ShaderMaterial)node.MaterialOverride).SetShaderParameter("style", 1);
-                    _liveFloors[z.Id] = new LiveFloorView { Born = _time, NextSpark = _time };
+                    _liveFloors[z.Id] = new LiveFloorView { Born = _time, NextSpark = _time, Look = FeatureLook(kind) };
                 }
             }
             if (_liveFloors.TryGetValue(z.Id, out LiveFloorView? lf)) LiveFloorFrame(z, node, lf);
@@ -406,7 +407,7 @@ public sealed partial class WorldView
         foreach (int id in new List<int>(_zoneNodes.Keys))
         {
             if (live.Contains(id)) continue;
-            if (_liveFloors.Remove(id)) LiveFloorEnd(_zoneNodes[id]);
+            if (_liveFloors.Remove(id, out LiveFloorView? ended)) LiveFloorEnd(_zoneNodes[id], ended);
             else _zoneNodes[id].QueueFree();
             _zoneNodes.Remove(id);
         }

@@ -146,13 +146,16 @@ public interface IEnemyContext
     /// <summary>True once after this enemy's shell closed (a core window ended); taking it clears it (the purge ring).</summary>
     bool TakeShellClosed();
 
-    /// <summary>A live-floor band: a striped warning for <paramref name="warnTicks"/>, then a hostile zone over the rectangle for
-    /// <paramref name="liveTicks"/> that hurts players (zone damage: dash i-frames don't help).</summary>
-    void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick);
+    /// <summary>
+    /// An arena feature this enemy owns (ADR-0004 §5, N1 Issue 6) over the rectangle: it warns for <paramref name="warnTicks"/>
+    /// (scaled like an attack wind-up; a telegraph for <c>warningTelegraph</c> kinds such as the live floor), then is on for
+    /// <paramref name="liveTicks"/>. <paramref name="damage"/> overrides the kind's hurt amount (before difficulty scaling).
+    /// </summary>
+    void AddFeature(string kind, float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float? damage = null);
 
-    /// <summary>Ends this enemy's live-floor bands now: warnings not yet live are cancelled (their telegraphs go), live
-    /// zones go. Nothing happens if it has none.</summary>
-    void EndHazardStripes();
+    /// <summary>Ends this enemy's features now: warnings not yet on are cancelled (their telegraphs go), live zones go.
+    /// Nothing happens if it has none.</summary>
+    void EndFeatures();
 
     /// <summary>A point inside the arena at least <paramref name="minPlayerDistance"/> from every player.</summary>
     (float X, float Y) FreePoint(float minPlayerDistance);

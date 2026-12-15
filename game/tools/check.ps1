@@ -1,7 +1,7 @@
 # One check for every change (N1 Issue 3). PowerShell 7+; from Git Bash run it through pwsh.
 #   pwsh game/tools/check.ps1                     every step; exit 0 only if all pass
 #   pwsh game/tools/check.ps1 -Skip export        skip steps (names below); -Only goldens,size runs just those
-# Steps, in order: build, test, validate, golden, goldens, selftest, export, size.
+# Steps, in order: build, test, validate, golden, goldens, selftest, export, export-linux, size.
 #   build     sim + runner (slnx) and the Godot client C# build
 #   test      dotnet test (sim; a hung test fails after 3 min)
 #   validate  evolve-runner validate (content errors)
@@ -9,6 +9,10 @@
 #   goldens   the golden suite on the frozen fixture pack (game/fixtures/m6/goldens.json)
 #   selftest  the engine self-test, headless (imports assets first if this checkout never has)
 #   export    Windows export to game/build/check and the exported game's self-test (export.ps1)
+#   export-linux  Linux x86_64 export to game/build/check-linux, headless (export.ps1 -Platform Linux; N1 Issue 25).
+#             Skipped, with the reason, when Godot's Linux export templates aren't installed. Export only: the Linux
+#             self-test (export.ps1 -Platform Linux, in WSL) fails text fit until Issue 20 bundles the UI font, because
+#             Linux has no Bahnschrift and falls back to the wider DejaVu Sans.
 #   size      file-size lint: no tracked file over 10 MB (ADR-0005 tripwire)
 # Every step runs even after a failure, so one run lists every problem; logs go to game/build/check-logs/.
 param(
@@ -54,6 +58,12 @@ $steps = [ordered]@{
         Invoke-Logged "selftest" { & $Godot --headless --path $client -- --selftest }
     }
     export = { Invoke-Logged "export" { pwsh -NoProfile -File (Join-Path $PSScriptRoot "export.ps1") -Godot $Godot -Folder "check" } }
+    "export-linux" = {
+        $r = Invoke-Logged "export-linux" { pwsh -NoProfile -File (Join-Path $PSScriptRoot "export.ps1") -Godot $Godot -Platform Linux -Folder "check-linux" -SkipSelfTest }
+        $skip = @($r.Output | ForEach-Object { "$_" } | Where-Object { $_ -like "SKIPPED:*" })
+        if ($skip -and $r.Code -eq 0) { $r.Skipped = $skip[0].Substring(8).Trim() }
+        $r
+    }
     size = {
         $limit = $MaxFileMB * 1MB
         Push-Location $repo
@@ -77,10 +87,15 @@ foreach ($name in $steps.Keys) {
     if ($Only -and $name -notin $Only) { continue }
     if ($name -in $Skip) { $results += [pscustomobject]@{ Step = $name; Result = "skipped"; Seconds = ""; Log = "" }; continue }
     $t = [System.Diagnostics.Stopwatch]::StartNew()
-    Write-Host -NoNewline ("{0,-9} " -f $name)
+    Write-Host -NoNewline ("{0,-12} " -f $name)
     $r = & $steps[$name]
     $ok = $r.Code -eq 0
     $secs = [math]::Round($t.Elapsed.TotalSeconds, 1)
+    if ($ok -and $r.Skipped) {
+        Write-Host "skipped  ($($r.Skipped))"
+        $results += [pscustomobject]@{ Step = $name; Result = "skipped"; Seconds = $secs; Log = $r.Log }
+        continue
+    }
     Write-Host ($(if ($ok) { "PASS" } else { "FAIL" }) + "  ($secs s)")
     if (-not $ok) {
         $r.Output | Select-Object -Last 15 | ForEach-Object { Write-Host "    $_" }

@@ -1,4 +1,5 @@
 using System;
+using Evolve.Core.Content;
 using Evolve.Core.Effects;
 using Evolve.Core.Simulation;
 
@@ -21,7 +22,7 @@ public struct ObjectiveState
 /// <summary>A zone an objective shows this tick (Hold), for the HUD: centre, radius, fill 0–1.</summary>
 public readonly record struct ObjectiveZone(float X, float Y, float Radius, float Fill, bool Goal = true);
 
-/// <summary>An axis-aligned area (arena units): sealed gas or the next step's warning (Escape).</summary>
+/// <summary>An axis-aligned area (arena units): an arena feature's shape (sealed gas, a door segment). Edges count as inside.</summary>
 public readonly record struct ObjectiveArea(float MinX, float MinY, float MaxX, float MaxY)
 {
     public bool Contains(float x, float y) => x >= MinX && x <= MaxX && y >= MinY && y <= MaxY;
@@ -67,9 +68,16 @@ public interface IObjectiveWorld
     void ShowZone(float x, float y, float radius, float fill, bool goal = true);
     /// <summary>The arena's half extents (units).</summary>
     (float HalfWidth, float HalfDepth) ArenaHalf { get; }
-    /// <summary>Environment gas this tick: <paramref name="maxHpShare"/> of max HP per second to players and enemies inside (Escape).
-    /// <paramref name="warning"/>: the next areas to seal, shown only.</summary>
-    void SetGas(System.Collections.Generic.IReadOnlyList<ObjectiveArea> sealedAreas, System.Collections.Generic.IReadOnlyList<ObjectiveArea> warning, float maxHpShare);
+    /// <summary>
+    /// The objective's arena features of one kind from now on (ADR-0004 §5, N1 Issue 6; replaces <c>SetGas</c> and
+    /// <c>SetDoors</c>): an area only in <paramref name="on"/> is on, in both lists it is on and warned (about to drop),
+    /// only in <paramref name="warning"/> it is warned (about to rise). <paramref name="with"/> overrides the kind's numbers
+    /// (the gas's share, a door's push hit). Blocking kinds apply at once: bodies inside a rising wall are pushed out, a
+    /// player pushed out takes the push hit (i-frames dodge it, the push still happens).
+    /// </summary>
+    void SetFeatures(string kind, System.Collections.Generic.IReadOnlyList<ObjectiveArea> on, System.Collections.Generic.IReadOnlyList<ObjectiveArea> warning, FeatureWith with = default);
+    /// <summary>The current arena's layout sets, for params that refer to them (<see cref="PointsRef"/>). Default: none.</summary>
+    System.Collections.Generic.IReadOnlyDictionary<string, ArenaLayoutDef>? Layouts => null;
     /// <summary>A player's position (any state).</summary>
     (float X, float Y) PlayerAt(int slot);
     bool IsUpPlayer(int slot);
@@ -87,9 +95,6 @@ public interface IObjectiveWorld
     bool InBreather(int enemyId);
     /// <summary>Close (true) or open an enemy's shell: closed, it takes no damage, statuses or hits and isn't targeted.</summary>
     void SetShelled(int enemyId, bool closed);
-    /// <summary>The closed doors from now on (bodies only; shots pass). Bodies inside a rising door are pushed out; a player
-    /// pushed out takes <paramref name="pushDamage"/> (a light hit; i-frames dodge it, the push still happens).</summary>
-    void SetDoors(System.Collections.Generic.IReadOnlyList<ObjectiveArea> closed, System.Collections.Generic.IReadOnlyList<ObjectiveArea> warning, float pushDamage = 0f);
     /// <summary>Spawn a plain objective target (not marked, e.g. a lit terminal). Returns its enemy ID.</summary>
     int SpawnUnmarked(string enemyId, float x, float y, float hp);
     /// <summary>Remove an objective target without effect (a terminal going dark).</summary>
@@ -119,9 +124,9 @@ public sealed record HuntParams
     /// <summary>Threat-equivalent XP and currency per base target (m3-wave-types.md: 20 × slotMult); at 3P+ the same
     /// total splits over the targets. Replaces the elite ×3 for targets; lost if they escape. 0 = the body's normal reward.</summary>
     public float RewardThreat { get; init; }
-    /// <summary>Target sockets [x, y] (containment.md H1–H3): a free one farthest from the team, ≥ minPlayerDistance from
-    /// every player when possible. Empty = any open point inside the frame.</summary>
-    public float[][] Sockets { get; init; } = [];
+    /// <summary>Target sockets [x, y] (containment.md H1–H3), inline or a layout reference: a free one farthest from the team,
+    /// ≥ minPlayerDistance from every player when possible. Empty = any open point inside the frame.</summary>
+    public PointsRef Sockets { get; init; } = PointsRef.Empty;
     /// <summary>Max HP per base target at 1P; the total (× base count × hpMultiplier[N]) splits evenly over the targets.</summary>
     public required float TargetHp { get; init; }
     public float[] HpMultiplier { get; init; } = [1f, 1.6f, 2.1f, 2.6f];
@@ -155,7 +160,7 @@ public sealed class HuntObjective : ObjectiveType<HuntParams>, IObjectiveDirecto
         if (p.TargetPool.Length == 0) v.Error("targetPool", "needs at least one enemy");
         foreach (string e in p.TargetPool) if (!v.HasEnemy(e)) v.Error("targetPool", $"unknown enemy '{e}'");
         if (p.EscortEnemy != null && !v.HasEnemy(p.EscortEnemy)) v.Error("escortEnemy", $"unknown enemy '{p.EscortEnemy}'");
-        if (Array.Exists(p.Sockets, so => so.Length != 2)) v.Error("sockets", "each socket is [x, y]");
+        if (Array.Exists(p.Sockets.Inline ?? [], so => so.Length != 2)) v.Error("sockets", "each socket is [x, y]");
         if (p.Escorts.Length is not (1 or 4)) v.Error("escorts", "1 value or 4");
         if (p.StaggerSeconds <= 0f || p.FirstSeconds < 0f) v.Error("staggerSeconds", "stagger > 0, first >= 0");
     }
@@ -170,7 +175,8 @@ public sealed class HuntObjective : ObjectiveType<HuntParams>, IObjectiveDirecto
         if (w.ElapsedTicks < s.NextTick && !lastDead) return;
         int baseCount = p.Targets[0];
         float hpEach = p.TargetHp * baseCount * p.HpMultiplier[Math.Clamp(w.PlayerCount, 1, 4) - 1] / total;
-        int id = w.SpawnTarget(p.TargetPool[s.Spawned % p.TargetPool.Length], hpEach, p.MinPlayerDistance, p.Sockets.Length > 0 ? p.Sockets : null,
+        float[][] sockets = p.Sockets.Resolve(w.Layouts);
+        int id = w.SpawnTarget(p.TargetPool[s.Spawned % p.TargetPool.Length], hpEach, p.MinPlayerDistance, sockets.Length > 0 ? sockets : null,
                                p.RewardThreat * baseCount / total);
         if (p.EscortEnemy != null) w.SpawnNear(p.EscortEnemy, Count(p.Escorts, w.PlayerCount), id, 2.5f);
         s.Spawned++;
@@ -188,8 +194,8 @@ public sealed class HuntObjective : ObjectiveType<HuntParams>, IObjectiveDirecto
 
 public sealed record HoldParams
 {
-    /// <summary>Zone centres in arena units (Issue 17 moves them to arena layouts).</summary>
-    public required float[][] Zones { get; init; }
+    /// <summary>Zone centres in arena units, inline or a layout reference (<c>{ "layout": "hold-zones" }</c>, N1 Issue 6).</summary>
+    public required PointsRef Zones { get; init; }
     /// <summary>Seconds of full-rate charge for the whole wave.</summary>
     public float ChargeSeconds { get; init; } = 40f;
     /// <summary>Each zone's share of the charge by player count (1 zone: [1]; 2 zones: [0.5, 0.75, 0.75, 0.75]).</summary>
@@ -217,7 +223,7 @@ public sealed class HoldObjective : ObjectiveType<HoldParams>, IObjectiveDirecto
 
     protected override void Validate(HoldParams p, ParamValidation v)
     {
-        if (p.Zones.Length is < 1 or > 3 || Array.Exists(p.Zones, z => z.Length != 2)) v.Error("zones", "1-3 zones, each [x, y]");
+        if (p.Zones.Inline is float[][] zones && (zones.Length is < 1 or > 3 || Array.Exists(zones, z => z.Length != 2))) v.Error("zones", "1-3 zones, each [x, y]");
         if (!(p.ChargeSeconds > 0f)) v.Error("chargeSeconds", "must be > 0");
         if (p.ZoneShare.Length is not (1 or 4) || Array.Exists(p.ZoneShare, x => !(x > 0f))) v.Error("zoneShare", "1 value or 4, each > 0");
         if (p.ZoneRadius.Length is not (1 or 4) || Array.Exists(p.ZoneRadius, x => !(x > 0f))) v.Error("zoneRadius", "1 value or 4, each > 0");
@@ -227,15 +233,16 @@ public sealed class HoldObjective : ObjectiveType<HoldParams>, IObjectiveDirecto
     public void Tick(object parameters, ref ObjectiveState s, IObjectiveWorld w)
     {
         var p = (HoldParams)parameters;
-        s.Meters ??= new float[p.Zones.Length];
+        float[][] zonesAt = p.Zones.Resolve(w.Layouts);
+        s.Meters ??= new float[zonesAt.Length];
         float r = Pick(p.ZoneRadius, w.PlayerCount);
         // Q-060 / Q-155 (b): A = players up (a revived player after the grace), read live, for the rate and the zone share;
         // the meters keep their fill as a fraction. Zone radius stays by the run count.
         int a = Math.Max(1, w.PlayersUpFor((int)MathF.Round(p.ReviveGraceSeconds * SimConstants.TickRate)));
         float perTick = 1f / (p.ChargeSeconds * Pick(p.ZoneShare, a) * SimConstants.TickRate);
-        for (int i = 0; i < p.Zones.Length; i++)
+        for (int i = 0; i < zonesAt.Length; i++)
         {
-            float x = p.Zones[i][0], y = p.Zones[i][1];
+            float x = zonesAt[i][0], y = zonesAt[i][1];
             int k = w.PlayersInside(x, y, r);
             if (k > 0 && s.Meters[i] < 1f)
                 s.Meters[i] = MathF.Min(1f, s.Meters[i] + perTick * (p.BaseShare + (1f - p.BaseShare) * Math.Min(k, a) / a));
@@ -282,8 +289,8 @@ public sealed class HoldObjective : ObjectiveType<HoldParams>, IObjectiveDirecto
 
 public sealed record LockdownParams
 {
-    /// <summary>Vent sockets in arena units (Issue 17 moves them to arena layouts); the first N are used.</summary>
-    public required float[][] Sockets { get; init; }
+    /// <summary>Vent sockets in arena units, inline or a layout reference (N1 Issue 6); the first N are used.</summary>
+    public required PointsRef Sockets { get; init; }
     /// <summary>Vents by run player count (1 value or 4): Q-097, +1 at 3P+.</summary>
     public required int[] Vents { get; init; }
     /// <summary>Max HP per base vent at 1P; the total (× base count × hpMultiplier[N]) splits evenly over the vents.</summary>
@@ -310,8 +317,11 @@ public sealed class LockdownObjective : ObjectiveType<LockdownParams>, IObjectiv
     protected override void Validate(LockdownParams p, ParamValidation v)
     {
         if (p.Vents.Length is not (1 or 4) || Array.Exists(p.Vents, n => n < 1)) v.Error("vents", "1 value or 4, each >= 1");
-        if (Array.Exists(p.Sockets, s => s.Length != 2)) v.Error("sockets", "each socket is [x, y]");
-        foreach (int n in p.Vents) if (n > p.Sockets.Length) v.Error("vents", $"{n} vents but only {p.Sockets.Length} sockets");
+        if (p.Sockets.Inline is float[][] sockets)
+        {
+            if (Array.Exists(sockets, s => s.Length != 2)) v.Error("sockets", "each socket is [x, y]");
+            foreach (int n in p.Vents) if (n > sockets.Length) v.Error("vents", $"{n} vents but only {sockets.Length} sockets");
+        }
         if (!(p.VentHp > 0f)) v.Error("ventHp", "must be > 0");
         if (p.HpMultiplier.Length != 4) v.Error("hpMultiplier", "needs 4 values (1-4 players)");
         if (!v.HasEnemy(p.VentEnemy)) v.Error("ventEnemy", $"unknown enemy '{p.VentEnemy}'");
@@ -321,11 +331,12 @@ public sealed class LockdownObjective : ObjectiveType<LockdownParams>, IObjectiv
     public void Tick(object parameters, ref ObjectiveState s, IObjectiveWorld w)
     {
         var p = (LockdownParams)parameters;
-        int total = HuntObjective.Count(p.Vents, w.PlayerCount);
+        float[][] sockets = p.Sockets.Resolve(w.Layouts);
+        int total = Math.Min(HuntObjective.Count(p.Vents, w.PlayerCount), sockets.Length);
         if (s.Spawned == 0)
         {
             float hpEach = p.VentHp * p.Vents[0] * p.HpMultiplier[Math.Clamp(w.PlayerCount, 1, 4) - 1] / total;
-            for (int i = 0; i < total; i++) w.SpawnObjective(p.VentEnemy, p.Sockets[i][0], p.Sockets[i][1], hpEach);
+            for (int i = 0; i < total; i++) w.SpawnObjective(p.VentEnemy, sockets[i][0], sockets[i][1], hpEach);
             s.Spawned = total;
         }
         var open = new System.Collections.Generic.List<(float, float)>();
@@ -333,7 +344,7 @@ public sealed class LockdownObjective : ObjectiveType<LockdownParams>, IObjectiv
         for (int i = 0; i < total; i++)
         {
             if (!w.IsUp(w.MarkedId(i))) continue;
-            (float x, float y) = (p.Sockets[i][0], p.Sockets[i][1]);
+            (float x, float y) = (sockets[i][0], sockets[i][1]);
             if (w.PlayerNear(x, y, p.QuietRadius)) quiet.Add((x, y)); else open.Add((x, y));
         }
         int up = open.Count + quiet.Count;
@@ -353,8 +364,12 @@ public sealed class LockdownObjective : ObjectiveType<LockdownParams>, IObjectiv
 
 public sealed record EscapeParams
 {
-    /// <summary>The exit pad's centre. The gas comes from the far side along x and steps toward it.</summary>
-    public required float[] Pad { get; init; }
+    /// <summary>The exit pad's centre, inline or a layout reference. The gas comes from the far side along x and steps toward it.</summary>
+    public required PointRef Pad { get; init; }
+    /// <summary>The arena feature kind the sealed gas is (N1 Issue 6).</summary>
+    public string GasFeature { get; init; } = EngineFeatures.Gas;
+    /// <summary>The arena feature kind the bulkheads are (N1 Issue 6).</summary>
+    public string DoorFeature { get; init; } = EngineFeatures.Door;
     public int Steps { get; init; } = 4;
     public float StepSeconds { get; init; } = 12f;
     public int WarningTicks { get; init; } = 90;
@@ -400,7 +415,10 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
 
     protected override void Validate(EscapeParams p, ParamValidation v)
     {
-        if (p.Pad.Length != 2) v.Error("pad", "[x, y]");
+        if (p.Pad.Inline is { Length: not 2 }) v.Error("pad", "[x, y]");
+        if (!v.HasFeature(p.GasFeature)) v.Error("gasFeature", $"unknown feature kind '{p.GasFeature}'");
+        if (!v.HasFeature(p.DoorFeature)) v.Error("doorFeature", $"unknown feature kind '{p.DoorFeature}'");
+        float[] pad = p.Pad.Inline ?? [];
         if (p.Steps is < 1 or > 8) v.Error("steps", "must be 1-8");
         if (p.StepSeconds <= 0f) v.Error("stepSeconds", "must be > 0");
         if (p.WarningTicks < 60) v.Error("warningTicks", "the warning floor is 60 frames");
@@ -414,24 +432,24 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
         if (!(p.DoorThickness > 0f) || p.ForceOpenMargin < 0f) v.Error("doorThickness", "doorThickness > 0, forceOpenMargin >= 0");
         int most = 0;
         foreach (int n in p.Panels) most = Math.Max(most, n);
-        float dir = p.Pad.Length == 2 && p.Pad[0] < 0f ? -1f : 1f, last = float.NegativeInfinity;
+        float dir = pad.Length == 2 && pad[0] < 0f ? -1f : 1f, last = float.NegativeInfinity;
         foreach (EscapeBulkhead b in p.Bulkheads)
         {
             if (!(b.Hp > 0f)) v.Error("bulkheads", "hp must be > 0");
             if (b.Panels.Length < most || Array.Exists(b.Panels, so => so.Length != 2)) v.Error("bulkheads", $"each needs >= {most} panel sockets [x, y]");
             if (dir * b.X <= last) v.Error("bulkheads", "in order toward the pad");
             last = dir * b.X;
-            if (p.Pad.Length == 2 && dir * b.X >= dir * p.Pad[0]) v.Error("bulkheads", "every bulkhead sits before the pad");
+            if (pad.Length == 2 && dir * b.X >= dir * pad[0]) v.Error("bulkheads", "every bulkhead sits before the pad");
         }
     }
 
     private static float Radius(EscapeParams p, int players) => p.PadRadius.Length == 1 ? p.PadRadius[0] : p.PadRadius[Math.Clamp(players, 1, 4) - 1];
 
     /// <summary>Gas bounds after <paramref name="steps"/> steps: from the far edge toward the pad along x.</summary>
-    private static ObjectiveArea Sealed(EscapeParams p, IObjectiveWorld w, int steps, float radius)
+    private static ObjectiveArea Sealed(EscapeParams p, float[] pad, IObjectiveWorld w, int steps, float radius)
     {
         (float hw, float hd) = w.ArenaHalf;
-        float dir = p.Pad[0] >= 0f ? 1f : -1f, far = -dir * hw, stop = p.Pad[0] - dir * (radius + 0.5f);
+        float dir = pad[0] >= 0f ? 1f : -1f, far = -dir * hw, stop = pad[0] - dir * (radius + 0.5f);
         float front = far + (stop - far) * steps / p.Steps;
         return dir > 0f ? new ObjectiveArea(-hw, -hd, front, hd) : new ObjectiveArea(front, -hd, hw, hd);
     }
@@ -439,40 +457,41 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
     public void Tick(object parameters, ref ObjectiveState s, IObjectiveWorld w)
     {
         var p = (EscapeParams)parameters;
+        float[] pad = p.Pad.Resolve(w.Layouts);
         float r = Radius(p, w.PlayerCount);
         int stepTicks = (int)(p.StepSeconds * SimConstants.TickRate);
         while (s.Counter < p.Steps && w.ElapsedTicks >= (s.Counter + 1) * stepTicks) s.Counter++;
         var gas = new System.Collections.Generic.List<ObjectiveArea>();
         var warn = new System.Collections.Generic.List<ObjectiveArea>();
-        if (s.Counter > 0) gas.Add(Sealed(p, w, s.Counter, r));
+        if (s.Counter > 0) gas.Add(Sealed(p, pad, w, s.Counter, r));
         // The warning × the difficulty starts earlier; the seal doesn't move. It never starts before the wave start or the
         // previous seal (G08).
         int warnFrom = Math.Max(s.Counter * stepTicks, (s.Counter + 1) * stepTicks - w.Scaling.Warning(p.WarningTicks));
-        if (s.Counter < p.Steps && w.ElapsedTicks >= warnFrom) warn.Add(Sealed(p, w, s.Counter + 1, r));
-        w.SetGas(gas, warn, p.GasMaxHpPerSecond);
+        if (s.Counter < p.Steps && w.ElapsedTicks >= warnFrom) warn.Add(Sealed(p, pad, w, s.Counter + 1, r));
+        w.SetFeatures(p.GasFeature, gas, warn, new FeatureWith(Damage: p.GasMaxHpPerSecond));
         bool bulkheads = p.Bulkheads.Length > 0;
-        float dir = p.Pad[0] >= 0f ? 1f : -1f;
+        float dir = pad[0] >= 0f ? 1f : -1f;
         // The sealed front's inner edge (the far edge before the first step).
         float gasFront = gas.Count > 0 ? (dir > 0f ? gas[0].MaxX : gas[0].MinX) : -dir * w.ArenaHalf.HalfWidth;
-        float doorLine = bulkheads ? Breakout(p, ref s, w, gasFront) : float.NaN;
+        float doorLine = bulkheads ? Breakout(p, pad, ref s, w, gasFront) : float.NaN;
         bool open = bulkheads ? float.IsNaN(doorLine) : s.Counter >= p.PadOpensAfterStep;
         // Timed pad: shown from the start. Bulkheads: no ring until the lift opens (a ring that does nothing reads as the goal).
-        if (open || !bulkheads) w.ShowZone(p.Pad[0], p.Pad[1], r, open ? 1f : 0f, goal: true);
+        if (open || !bulkheads) w.ShowZone(pad[0], pad[1], r, open ? 1f : 0f, goal: true);
         int remaining = 0;
         for (int slot = 0; slot < SimConstants.MaxPlayers; slot++)
         {
             if (w.IsReturningPlayer(slot)) { remaining++; continue; } // a solo second wind: not done until they stand up and exit
             if (!w.IsUpPlayer(slot)) continue;
             (float x, float y) = w.PlayerAt(slot);
-            float dx = x - p.Pad[0], dy = y - p.Pad[1];
+            float dx = x - pad[0], dy = y - pad[1];
             if (open && !w.IsExited(slot) && dx * dx + dy * dy <= r * r) w.Exit(slot);
             if (!w.IsExited(slot)) remaining++;
         }
         s.Spawned = remaining;
         s.Charge = open ? 1f : 0f;
         // Pursuers come from the gas side: just inside the gas front.
-        ObjectiveArea front = gas.Count > 0 ? gas[0] : Sealed(p, w, 0, r);
-        float fx = p.Pad[0] >= 0f ? front.MaxX - 1f : front.MinX + 1f;
+        ObjectiveArea front = gas.Count > 0 ? gas[0] : Sealed(p, pad, w, 0, r);
+        float fx = pad[0] >= 0f ? front.MaxX - 1f : front.MinX + 1f;
         (float _, float hd) = w.ArenaHalf;
         var spawns = new System.Collections.Generic.List<(float X, float Y)> { (fx, -hd * 0.6f), (fx, 0f), (fx, hd * 0.6f) };
         // Bulkheads: the wall vents in the open stretch ahead (past the gas, before the first closed door) join in, so an
@@ -493,11 +512,11 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
     /// the gas front reaches it (its panels go dark); keep the rest closed. Meters[i] = 1 once bulkhead i is open; NextTick =
     /// bulkheads whose panels have spawned. Returns the first closed bulkhead's line, or NaN when all are open.
     /// </summary>
-    private static float Breakout(EscapeParams p, ref ObjectiveState s, IObjectiveWorld w, float gasFront)
+    private static float Breakout(EscapeParams p, float[] pad, ref ObjectiveState s, IObjectiveWorld w, float gasFront)
     {
         int k = p.Bulkheads.Length, n = HuntObjective.Count(p.Panels, w.PlayerCount);
         s.Meters ??= new float[k];
-        float dir = p.Pad[0] >= 0f ? 1f : -1f;
+        float dir = pad[0] >= 0f ? 1f : -1f;
         int opened = 0;
         while (opened < k && s.Meters[opened] >= 1f) opened++;
         while (opened < k)
@@ -520,7 +539,7 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
         float hd = w.ArenaHalf.HalfDepth, t = p.DoorThickness * 0.5f;
         var closed = new System.Collections.Generic.List<ObjectiveArea>();
         for (int i = opened; i < k; i++) closed.Add(new ObjectiveArea(p.Bulkheads[i].X - t, -hd, p.Bulkheads[i].X + t, hd));
-        w.SetDoors(closed, []);
+        w.SetFeatures(p.DoorFeature, closed, [], new FeatureWith(SolidDamage: 0f)); // bulkheads push out without a hit
         return opened < k ? p.Bulkheads[opened].X : float.NaN;
     }
 
@@ -552,10 +571,10 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
 public sealed record BossWaveParams
 {
     public required string Boss { get; init; }
-    /// <summary>Where it walks in.</summary>
-    public float[] At { get; init; } = [0f, 8f];
-    /// <summary>Add spawn points (the gates); empty = the arena edge.</summary>
-    public float[][] Gates { get; init; } = [];
+    /// <summary>Where it walks in (inline or a layout reference).</summary>
+    public PointRef At { get; init; } = new float[] { 0f, 8f };
+    /// <summary>Add spawn points (the gates), inline or a layout reference; empty = the arena edge.</summary>
+    public PointsRef Gates { get; init; } = PointsRef.Empty;
 }
 
 /// <summary>
@@ -570,8 +589,8 @@ public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDir
     protected override void Validate(BossWaveParams p, ParamValidation v)
     {
         if (!v.HasEnemy(p.Boss)) v.Error("boss", $"unknown enemy '{p.Boss}'");
-        if (p.At.Length != 2) v.Error("at", "[x, y]");
-        if (Array.Exists(p.Gates, g => g.Length != 2)) v.Error("gates", "each gate is [x, y]");
+        if (p.At.Inline is { Length: not 2 }) v.Error("at", "[x, y]");
+        if (Array.Exists(p.Gates.Inline ?? [], g => g.Length != 2)) v.Error("gates", "each gate is [x, y]");
     }
 
     public void Tick(object parameters, ref ObjectiveState s, IObjectiveWorld w)
@@ -579,10 +598,11 @@ public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDir
         var p = (BossWaveParams)parameters;
         if (s.Spawned == 0)
         {
-            w.SpawnBoss(p.Boss, p.At[0], p.At[1]);
+            float[] at = p.At.Resolve(w.Layouts);
+            w.SpawnBoss(p.Boss, at[0], at[1]);
             s.Spawned = 1;
             var gates = new System.Collections.Generic.List<(float, float)>();
-            foreach (float[] g in p.Gates) gates.Add((g[0], g[1]));
+            foreach (float[] g in p.Gates.Resolve(w.Layouts)) gates.Add((g[0], g[1]));
             if (gates.Count > 0) w.SetSpawns(gates, 1f);
         }
         s.Charge = w.BossHpShare(w.MarkedId(0));

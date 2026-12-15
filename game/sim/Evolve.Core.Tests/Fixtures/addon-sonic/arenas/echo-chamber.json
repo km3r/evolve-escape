@@ -1,0 +1,13 @@
+{
+  "id": "arena/echo-chamber",
+  "display": "Echo Chamber",
+  "notes": "N1 Issue 6 add-on check: an arena with layouts (mite vents, rift bands) and a static feature of the add-on's own kind on every rift zone.",
+  "width": 30,
+  "depth": 20,
+  "playerSpawns": [ { "x": -1.5, "y": -7 }, { "x": 1.5, "y": -7 } ],
+  "layouts": {
+    "mite-vents": { "points": [[-10, 9], [10, 9], [0, 9]] },
+    "rifts": { "zones": [ { "id": "west", "rect": [-14, 6, -1, 9.8] }, { "id": "east", "rect": [1, 6, 14, 9.8] } ] }
+  },
+  "features": [ { "kind": "feature/sonic-rift", "layout": "rifts" } ]
+}

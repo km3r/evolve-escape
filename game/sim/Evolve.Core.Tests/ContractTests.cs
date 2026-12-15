@@ -24,6 +24,8 @@ public class ContractTests
         ["verb/bounce-hit"] = "{\"range\":4,\"damageShare\":0.4}",
         ["verb/buff"] = "{\"stat\":\"stat/armor\",\"value\":3,\"frames\":180,\"maxStacks\":3,\"key\":\"mutation/x\"}",
         ["verb/play-cue"] = "{\"cue\":\"cue/sonic-chime\",\"value\":1}",
+        ["verb/feature-add"] = "{\"feature\":\"feature/live-floor\",\"radius\":2,\"frames\":120}",
+        ["verb/feature-set"] = "{\"handle\":\"rift\",\"op\":\"drop\"}",
         ["verb/test-resonate"] = "{\"status\":\"status/resonance\",\"stat\":\"stat/sonic-power\"}",
         ["objective/survive"] = "{\"seconds\":30}",
         ["objective/purge"] = "{\"quota\":[40,64,84,104]}",

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Evolve.Core.Content;
 using Evolve.Core.Effects;
 using Evolve.Core.Simulation;
 
@@ -36,6 +37,8 @@ public sealed record LockdownAiAttackParams
     public float StripeWidth { get; init; } = 2.5f;
     public float LaneWidth { get; init; } = 2f;
     public float LiveFloorDamage { get; init; } = 6f;
+    /// <summary>The arena feature kind each live band is (N1 Issue 6).</summary>
+    public string LiveFloorFeature { get; init; } = EngineFeatures.LiveFloor;
     // Purge ring (from PurgeFromPhase), right after each core window closes
     public int PurgeFromPhase { get; init; } = 2;
     public int PurgeWindup { get; init; } = 36;
@@ -73,6 +76,7 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
         if (!(p.PodRadius > 0f) || p.PodDamage < 0f) v.Error("podRadius", "podRadius > 0, podDamage >= 0");
         if (p.StripeWidth <= 0f || p.LaneWidth < 2f) v.Error("laneWidth", "stripes > 0; safe lanes at least 2 u");
         if (!(p.LiveFloorEvery > 0f)) v.Error("liveFloorEvery", "must be > 0");
+        if (!v.HasFeature(p.LiveFloorFeature)) v.Error("liveFloorFeature", $"unknown feature kind '{p.LiveFloorFeature}'");
         if (p.SweepEvery.Length == 0 || p.DeployEvery.Length == 0) v.Error("sweepEvery", "sweepEvery and deployEvery need at least one value");
     }
 
@@ -147,7 +151,7 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
     /// carry on into that phase (user 2026-11-17: "the area effect that lingered").</summary>
     protected override void OnBossPhase(LockdownAiAttackParams p, ref BehaviourState s, IEnemyContext ctx)
     {
-        if (ctx.BossPhase > p.LiveFloorUntilPhase) ctx.EndHazardStripes();
+        if (ctx.BossPhase > p.LiveFloorUntilPhase) ctx.EndFeatures();
     }
 
     private static void Done(LockdownAiAttackParams p, ref BehaviourState s)
@@ -196,7 +200,7 @@ public sealed class LockdownAiBehaviour : EnemyBehaviour<LockdownAiAttackParams>
         float x0 = px >= 0f ? 2f : -hw, x1 = px >= 0f ? hw : -2f; // the target's quadrant, clear of the core
         float y0 = py >= 0f ? 2f : -hd, y1 = py >= 0f ? hd : -2f;
         for (float y = y0 + p.LaneWidth; y + p.StripeWidth <= y1 - p.LaneWidth + 1e-3f; y += p.StripeWidth + p.LaneWidth)
-            ctx.HazardStripe(x0, y, x1, y + p.StripeWidth, p.LiveFloorWindup, p.LiveFloorTicks, p.LiveFloorDamage);
+            ctx.AddFeature(p.LiveFloorFeature, x0, y, x1, y + p.StripeWidth, p.LiveFloorWindup, p.LiveFloorTicks, p.LiveFloorDamage);
         s.Phase = Floor;
         s.Timer = p.LiveFloorWindup + p.LiveFloorTicks;
     }

@@ -1,0 +1,6 @@
+{
+  "id": "feature/gas",
+  "renderer": "renderer/volume",
+  "feature": { "fill": [0.35, 0.9, 0.3, 0.28], "edge": [0.45, 1, 0.35, 0.9], "warningEdge": [1, 0.85, 0.2, 0.95] },
+  "notes": "N1 Issue 6 (ADR-0004 §6): a tinted area on the floor with a hard edge; a warned (next to seal) area is an amber outline only. The HUD's gas look, unchanged."
+}

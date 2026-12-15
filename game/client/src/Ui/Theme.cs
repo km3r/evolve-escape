@@ -52,6 +52,9 @@ public static class Theme
     /// <summary>A colour written in content data (element and strain colours), or <paramref name="fallback"/> when it isn't one.</summary>
     public static Color Hex(string? hex, Color fallback) => hex != null && Color.HtmlIsValid(hex) ? new Color(hex) : fallback;
 
+    /// <summary>A colour written in content data as [r, g, b, a] floats (feature looks), or <paramref name="fallback"/>.</summary>
+    public static Color Rgba(float[]? v, Color fallback) => v is { Length: >= 4 } ? new Color(v[0], v[1], v[2], v[3]) : v is { Length: 3 } ? new Color(v[0], v[1], v[2]) : fallback;
+
     /// <summary>The design-pixel size of a type token at 100% text (e.g. <c>Px("body")</c> = 24).</summary>
     public static int Px(string type) => Data.Type.TryGetValue(type, out TypeToken? t) ? t.Px : Data.FloorPx;
 

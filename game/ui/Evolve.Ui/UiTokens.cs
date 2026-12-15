@@ -67,9 +67,6 @@ public static class UiTokens
     public const string HudBreather = "hud.breather";
     public const string HudTick = "hud.tick";
     public const string HudLag = "hud.lag";
-    public const string HudGasFill = "hud.gas.fill";
-    public const string HudGasLine = "hud.gas.line";
-    public const string HudGasWarn = "hud.gas.warn";
     public const string HudZone = "hud.zone";
     public const string HudVent = "hud.vent";
     public const string PadA = "pad.a";
@@ -154,9 +151,6 @@ public static class UiTokens
         HudBreather,
         HudTick,
         HudLag,
-        HudGasFill,
-        HudGasLine,
-        HudGasWarn,
         HudZone,
         HudVent,
         PadA,
