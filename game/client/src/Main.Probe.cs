@@ -38,6 +38,11 @@ public partial class Main
         {
             _probeRun = null;
             GD.Print(_probeExit == 0 ? "SELFTEST PASS" : "SELFTEST FAIL");
+            // Run the managed finalizers while the engine is still alive: the probe leaves many unreferenced meshes,
+            // materials and streams, and finalizing them after engine teardown crashed the process (0xC000001D) at random.
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
             GetTree().Quit(_probeExit);
         }
         return true;
