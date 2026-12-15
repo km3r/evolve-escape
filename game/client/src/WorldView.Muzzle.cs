@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
@@ -59,7 +60,7 @@ public sealed partial class WorldView
     {
         if (_muzzleTip[weapon] is Vector3 tip) return tip;
         Mesh mesh = _weaponModel[weapon] ?? _weaponGreybox;
-        Basis fix = _weaponModel[weapon] != null ? Presentation.Entry(_content.WeaponList[weapon].Id)!.Fix : Basis.Identity;
+        Basis fix = _weaponModel[weapon] != null ? Presentation.Entry(_content.WeaponList[weapon].Id)!.Fix() : Basis.Identity;
         Aabb box = mesh.GetAabb();
         Vector3 min = new(float.MaxValue, float.MaxValue, float.MaxValue), max = -min;
         for (int c = 0; c < 8; c++)

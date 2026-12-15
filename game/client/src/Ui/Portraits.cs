@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -48,7 +49,7 @@ public static class Portraits
         _host!.AddChild(vp);
         var turn = new Node3D();
         vp.AddChild(turn);
-        var model = new Node3D { Transform = new Transform3D(pe.Fix, new Vector3(0f, pe.YOffset, 0f)) };
+        var model = new Node3D { Transform = new Transform3D(pe.Fix(), new Vector3(0f, pe.YOffset, 0f)) };
         turn.AddChild(model);
         if (_pres.RigFor(id) is PackedScene rig)
         {
@@ -84,7 +85,7 @@ public static class Portraits
             {
                 BackgroundMode = Godot.Environment.BGMode.ClearColor,
                 AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.8f, 0.85f, 0.9f), AmbientLightEnergy = 0.55f,
+                AmbientLightColor = Theme.C(UiTokens.PortraitAmbient), AmbientLightEnergy = 0.55f,
             },
         });
         return (vp, turn);

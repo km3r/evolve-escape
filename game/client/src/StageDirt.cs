@@ -2,53 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
-
-/// <summary>
-/// A stage dirt set (<c>presentation/dirt/*.json</c>; playtest 2026-11-17 G10; docs/art/stage-dirt.md). Which set an arena
-/// uses is the arena presentation entry's <c>dirtSet</c>. Counts are densities, so every arena size gets the same look.
-/// Presentation only: nothing here touches the sim or its RNG streams.
-/// </summary>
-public sealed record DirtDef
-{
-    /// <summary>Per wave a "dirtiness" is drawn from this range (min, max); it scales every kind's count. 0 = spotless.</summary>
-    public float[]? Dirtiness { get; init; }
-    /// <summary>Optional moods: per wave one is picked (by <c>Weight</c>), so waves differ in character, not just in amount.</summary>
-    public List<DirtMood>? Moods { get; init; }
-    public List<DirtKind>? Kinds { get; init; }
-}
-
-/// <summary>A mood: kind name → count multiplier (a kind it doesn't list keeps 1).</summary>
-public sealed record DirtMood
-{
-    public string Name { get; init; } = "";
-    public float Weight { get; init; } = 1f;
-    public Dictionary<string, float>? Kinds { get; init; }
-}
-
-/// <summary>
-/// One kind of dirt. <c>Shape</c>: "stain", "scorch", "puddle", "scuff", "chips", "streak" (wall drips) or "edge" (grime along
-/// the base of walls and cover); <c>Place</c>: "floor" (default; anywhere open), "edge" (along obstacle and boundary bases) or
-/// "wall" (on the camera-facing face of the far wall and tall obstacles). <c>Count</c> is per 100 m² of floor, or per 10 m of
-/// edge / wall. <c>Size</c> is the decal's long side in metres (edge: its length; wall: its drip height) and <c>Elongation</c>
-/// its short side as a fraction of the long one (edge: its depth across the floor, in metres, as a range).
-/// </summary>
-public sealed record DirtKind
-{
-    public string Name { get; init; } = "";
-    public string Shape { get; init; } = "stain";
-    public string Place { get; init; } = "floor";
-    public float[]? Count { get; init; }
-    public float[]? Size { get; init; }
-    public float[]? Elongation { get; init; }
-    public string Color { get; init; } = "#101213";
-    public float[]? Alpha { get; init; }
-    /// <summary>Decals dropped together (debris, spatter): each is placed within <c>Spread</c> metres of the cluster centre.</summary>
-    public int[]? Cluster { get; init; }
-    public float Spread { get; init; } = 0.8f;
-}
 
 /// <summary>The presentation-only RNG (splitmix64); never the sim's streams, so replays and the golden hash can't move.</summary>
 internal struct DirtRng

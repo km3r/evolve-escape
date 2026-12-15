@@ -8,7 +8,7 @@ using Evolve.Core.Simulation;
 using Evolve.Core.Scenes;
 using Evolve.Core.Replay;
 using Godot;
-using GS = Evolve.Core.Profile.GameSettings;
+using GS = Evolve.Ui.GameSettings;
 
 namespace Evolve.Client;
 

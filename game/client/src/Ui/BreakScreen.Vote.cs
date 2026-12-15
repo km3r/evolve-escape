@@ -149,7 +149,7 @@ public sealed partial class BreakScreen
         // Top strip: title · each player's state · timer.
         string where = slot.BiomeId != null ? $"{ObjectiveHud.SlotLabel(w, vs)} of {w.Content.Biome(slot.BiomeId).Display}" : $"wave {vs + 1}";
         string title = last ? "LAST CALL" : "CHOOSE THE NEXT WAVE";
-        Ui.Text(c, new Vector2(38, 24), title, 36, last ? new Color("#FF4D6D") : Ui.Txt, Ui.Bold);
+        Ui.Text(c, new Vector2(38, 24), title, 36, last ? Ui.Alert : Ui.Txt, Ui.Bold);
         float wx = 38 + Ui.Width(title, 36, Ui.Bold) + 16;
         Ui.Text(c, new Vector2(wx, 32), "· " + where, 26, Ui.Txt2);
         float sx = MathF.Max(700, wx + Ui.Width("· " + where, 26) + 32);
@@ -166,7 +166,7 @@ public sealed partial class BreakScreen
         {
             float total = last ? w.Content.Run(run.Id).VoteGraceSeconds : BoardSeconds(w);
             var bar = new Rect2(1040, 40, 120, 8);
-            c.DrawRect(bar, new Color(0, 0, 0, 0.6f));
+            c.DrawRect(bar, Ui.ScrimBar);
             c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(secs / MathF.Max(0.1f, total), 0f, 1f), bar.Size.Y)), Ui.Txt);
             int s = (int)MathF.Ceiling(secs);
             Ui.Text(c, new Vector2(1168, 26), $"{s / 60}:{s % 60:00}", 30, Ui.Txt, Ui.Bold);
@@ -190,8 +190,8 @@ public sealed partial class BreakScreen
             bool looked = Enumerable.Range(0, SimConstants.MaxPlayers).Any(p => w.IsActive(p) && _boardFocus[p] == i);
             var r = new Rect2(x0 + i * (cw + gap), looked ? 96 : 104, cw, 496);
             BranchCard(c, w, vs, valid[i], r, votes[i] == best && best > 0, tie && votes[i] == best, looked);
-            if (solo && looked) Ui.Frame(c, r, Colors.White, 3f, 8);
-            if (solo && !looked) c.DrawRect(r, new Color(0, 0, 0, 0.3f));
+            if (solo && looked) Ui.Frame(c, r, Ui.White, 3f, 8);
+            if (solo && !looked) c.DrawRect(r, Ui.ScrimLight);
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
                 if (w.IsActive(p) && _boardFocus[p] == i) Bracket(c, r, p);
         }

@@ -104,16 +104,6 @@ public class ReplayArchiveTests : IDisposable
     }
 
     [Fact]
-    public void ReplaysKeptSetting_DefaultsTo100_AllMeansZero()
-    {
-        var settings = new GameSettings();
-        Assert.Equal(100, settings.ReplayKeep);
-        settings.Set(GameSettings.ReplaysKept, "0");
-        Assert.Equal(0, settings.ReplayKeep);
-        Assert.Equal("All", settings.Label(GameSettings.ReplaysKept));
-    }
-
-    [Fact]
     public void Scene_SummaryHasNoRun()
     {
         var setup = new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/security-smg"], Arena = "arena/cellblock-a", Wave = "wave/cellblock-survive" };

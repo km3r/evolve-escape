@@ -85,6 +85,19 @@ static int Validate(string[] args)
             Console.WriteLine($"ERROR presentation/palette.json: {issue}");
             badPalette++;
         }
+    // UI data (ADR-0006, N1 Issue 20): the theme lint (contrast in 4 views + greyscale, ΔE of caution tokens, the
+    // 22 px floor, required tokens), the glyph index, the settings rows.
+    var theme = Evolve.Ui.UiTheme.Load(root);
+    var glyphs = Evolve.Ui.GlyphIndex.Load(root, theme);
+    var settingsBook = Evolve.Ui.SettingsBook.Load(root);
+    List<string> themeIssues = Evolve.Ui.UiThemeLint.Check(theme, out List<string> waived);
+    foreach (string issue in themeIssues.Concat(glyphs.Errors).Concat(settingsBook.Errors))
+    {
+        Console.WriteLine($"ERROR {issue}");
+        badPalette++;
+    }
+    foreach (string w in settingsBook.Warnings) Console.WriteLine($"WARNING {w}");
+    foreach (string w in waived) Console.WriteLine($"WARNING presentation/ui-theme.json [lint]: {w}");
     // Build-icon colours (ui-ux §21, F14): element and strain colours live with their content, thresholds in palette.json.
     if (result.Content is ContentSet built)
     {
@@ -94,20 +107,47 @@ static int Validate(string[] args)
             ("elements", built.Elements.Select(e => (e.Display, e.Color, e.Glyph)).ToList()),
             ("strains", built.StrainList.Select(s => (s.Display, s.Color ?? "", s.Glyph)).ToList()),
         };
-        // ui-ux §21.1: a glyph name the client can't draw falls back to a letter; say so (a warning, not an error).
-        foreach (string w in Evolve.Core.Feedback.BuildIcons.Fallbacks(built)) Console.WriteLine($"WARNING {w}");
         foreach (var (name, members) in groups)
             foreach (string issue in Evolve.Core.Feedback.PaletteLint.CheckGroup(name, members, bl))
             {
                 Console.WriteLine($"ERROR presentation/palette.json [buildLint]: {issue}");
                 badPalette++;
             }
-        // Sound coverage (M6 SFX, docs/audio/direction.md §6): an event with no sound plays nothing; say so.
+        // N1 Issue 11: presentation records, coverage and the tag doc, all as file › field › message.
+        var lint = new List<ValidationIssue>();
+        // Sound coverage (M6 SFX, docs/audio/direction.md §6): an event nothing answers plays nothing (error); a generic
+        // fallback or an unreachable cue is a warning.
         var sounds = new Evolve.Core.Feedback.SoundMap(Evolve.Core.Feedback.FeedbackDef.Load(Path.Combine(root, "base", "presentation", "feedback.json")));
         (List<string> noSound, List<string> soundWarnings) = Evolve.Core.Feedback.SoundCoverage.Check(sounds, built);
-        foreach (string w in noSound.Concat(soundWarnings)) Console.WriteLine($"WARNING presentation/feedback.json: {w}");
+        lint.AddRange(noSound.Select(m => new ValidationIssue(Severity.Error, "presentation/feedback.json", "cues", m)));
+        lint.AddRange(soundWarnings.Select(m => new ValidationIssue(Severity.Warning, "presentation/feedback.json", "cues", m)));
+        // Icon coverage (ui-ux §21): what the build strip and cards draw has a glyph (else a letter or a dot; a warning).
+        lint.AddRange(Evolve.Ui.IconCoverage.Check(glyphs, built));
+        // Presentation records: strict parse (unknown fields fail), model coverage (G9), references, res:// files.
+        string? client = RepoPath(root, "client", "project.godot");
+        lint.AddRange(Evolve.Ui.PresentationLint.Check(Evolve.Ui.PresentationBook.Load(root), built, client == null ? null : Path.GetDirectoryName(client)));
+        if (client == null) Console.WriteLine("note: no game/client next to this content folder; res:// model files not checked");
+        // tags.json ↔ interactions.md §1 (rule 4), with the reasoned gaps in game/tools/lint-allow.json.
+        if (RepoPath(root, Path.Combine("..", "docs", "design"), "interactions.md") is string doc)
+        {
+            Dictionary<string, string> allow = Evolve.Ui.TagDocLint.LoadAllowList(RepoPath(root, "tools", "lint-allow.json"), lint);
+            lint.AddRange(Evolve.Ui.TagDocLint.Check(built.Tags, File.ReadAllText(doc), allow));
+        }
+        else Console.WriteLine($"note: {Evolve.Ui.TagDocLint.DocName} not found next to this content folder; tag doc check skipped");
+        foreach (ValidationIssue issue in lint.OrderBy(i => i.Severity)) Console.WriteLine(issue);
+        int lintErrors = lint.Count(i => i.Severity == Severity.Error);
+        Console.WriteLine($"presentation, sound, icon and tag lints: {lintErrors} error(s), {lint.Count - lintErrors} warning(s)");
+        badPalette += lintErrors;
     }
     return result.Report.HasErrors || badAnchors > 0 || badPalette > 0 ? 1 : 0;
+}
+
+// A file in the repo next to the content folder (game/<dir>/<file>), or null (exported builds, temp copies).
+static string? RepoPath(string contentRoot, string dir, string file)
+{
+    string game = Path.GetDirectoryName(Path.GetFullPath(contentRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? ".";
+    string path = Path.GetFullPath(Path.Combine(game, dir, file));
+    return File.Exists(path) ? path : null;
 }
 
 // Writes every cue's synth recipe as a .wav (presentation/feedback.json), so the placeholder sounds can be auditioned

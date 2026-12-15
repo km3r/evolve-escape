@@ -113,7 +113,7 @@ public sealed class DisconnectOverlay
             return;
         }
         float dim = _dropped.Length > 0 ? 0.6f : 0.6f * (float)(_resumeLeft / ResumeSeconds);
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, dim));
+        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.Black with { A = dim });
         if (_dropped.Length == 0)
         {
             Ui.Text(c, new Vector2(0, 360), $"RESUMING IN {Math.Ceiling(_resumeLeft):0}", 49, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
@@ -156,7 +156,7 @@ public sealed class DisconnectOverlay
     {
         float w = Ui.Width(_toast, 24) + 32;
         var r = new Rect2(640 - w / 2, 180, w, 40);
-        Ui.Box(c, r, new Color(0.08f, 0.09f, 0.11f, 0.97f), Ui.Txt2, 1, 5);
+        Ui.Box(c, r, Ui.Tooltip, Ui.Txt2, 1, 5);
         Ui.TextMid(c, r.Position + new Vector2(16, 0), 40, _toast, 24, Ui.Txt);
     }
 }

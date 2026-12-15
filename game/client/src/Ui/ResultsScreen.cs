@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -180,7 +181,7 @@ public sealed class ResultsScreen
     /// <summary>The NEW UNLOCK card (§20.4, minimal): dim, a centred box, the unlock lines, Ⓐ OK.</summary>
     private void UnlockCard(UiCanvas c, World w)
     {
-        c.DrawRect(new Rect2(0, 112, Ui.W, Ui.H - 112), new Color(0, 0, 0, 0.6f)); // the header stays readable
+        c.DrawRect(new Rect2(0, 112, Ui.W, Ui.H - 112), Ui.ScrimBar); // the header stays readable
         Ui.Probe?.Cover(c, new Rect2(0, 112, Ui.W, Ui.H - 112)); // the screen under the card is out of play (text-fit probe)
         var box = new Rect2(340, 250, 600, 300);
         Ui.Box(c, box, Ui.ModalBg with { A = 1f }, Ui.Txt, 2, 8);
@@ -409,11 +410,11 @@ public sealed class ResultsScreen
     private void Paint(UiCanvas c)
     {
         if (_w is not World w || !Visible) return;
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0.03f, 0.035f, 0.045f, 0.94f));
+        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Theme.C(UiTokens.SurfaceResults));
         int n = w.Setup.PlayerCount;
         // Header strip.
         var head = new Rect2(38, 24, 1204, 88);
-        Ui.Box(c, head, Ui.Strip, new Color("#333a46"), 1, 6);
+        Ui.Box(c, head, Ui.Strip, Ui.LineFrame, 1, 6);
         string outcome = Outcome(w);
         if (_launchBy >= 0)
         {
@@ -422,7 +423,7 @@ public sealed class ResultsScreen
             string what = _launchKind switch { ResultsAction.Retry => "Retry", ResultsAction.MainMenu => "Main menu", _ => "Character select" };
             outcome = $"P{_launchBy + 1}: {what} in {Math.Max(0, left)} · {(Ui.IsKeyboard(DeviceOf(_launchBy)) ? "Bksp" : "Ⓑ")} cancels";
         }
-        Ui.Text(c, head.Position + new Vector2(16, 6), outcome, 30, w.RunOutcome == RunOutcome.Lost && _launchBy < 0 ? new Color("#FF4D6D") : Ui.Txt, Ui.Bold, head.Size.X - 32);
+        Ui.Text(c, head.Position + new Vector2(16, 6), outcome, 30, w.RunOutcome == RunOutcome.Lost && _launchBy < 0 ? Ui.Alert : Ui.Txt, Ui.Bold, head.Size.X - 32);
         Ui.Text(c, head.Position + new Vector2(16, 50), Track(w), 24, Ui.Txt, null, head.Size.X - 280);
         string totals = Totals(w);
         Ui.Text(c, new Vector2(head.End.X - 16 - Ui.Width(totals, 24), head.Position.Y + 50), totals, 24, Ui.Txt2);
@@ -454,7 +455,7 @@ public sealed class ResultsScreen
         }
         // Hints.
         var bar = new Rect2(38, 676, 1204, 100);
-        Ui.Box(c, bar, Ui.Strip, new Color("#333a46"), 1, 6);
+        Ui.Box(c, bar, Ui.Strip, Ui.LineFrame, 1, 6);
         bool kb = Ui.IsKeyboard(DeviceOf(_focusBy >= 0 ? _focusBy : 0));
         // §19.3: three plain exits, one shared focus (◀▶, A); 2P+ confirms with a short cancelable countdown.
         bool retryBlocked = RetryBlocked(w, out int gone);
@@ -463,7 +464,7 @@ public sealed class ResultsScreen
             var b = new Rect2(76 + i * 384, 688, 360, 56);
             bool on = i == _focus && _time - _openedAt >= Guard;
             bool off = i == 0 && retryBlocked;
-            Ui.Box(c, b, Ui.Card, on ? Ui.Txt : new Color("#3a4250"), on ? 2 : 1, 6);
+            Ui.Box(c, b, Ui.Card, on ? Ui.Txt : Ui.LineIdle, on ? 2 : 1, 6);
             if (on) Ui.TextMid(c, b.Position + new Vector2(16, 0), b.Size.Y, "▸", 30, Ui.Txt, Ui.Bold);
             if (on && _focusBy >= 0) Ui.Draw(c, Ui.Shape(_focusBy), b.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(_focusBy));
             Ui.TextMid(c, b.Position, b.Size.Y, ExitNames[i], 30, off ? Ui.Off : on ? Ui.Txt : Ui.Txt2, Ui.Bold, b.Size.X, HorizontalAlignment.Center);
@@ -540,10 +541,10 @@ public sealed class ResultsScreen
             WeaponSlot ws = w.WeaponAt(p, i);
             WeaponDef wd = w.Content.WeaponList[ws.Weapon];
             bool evolved = Ui.IsEvolved(wd.Tags);
-            Ui.Box(c, t, Ui.Tile, evolved ? Colors.White : Ui.CardLine, evolved ? 3 : 1, 5);
+            Ui.Box(c, t, Ui.Tile, evolved ? Ui.Focus : Ui.CardLine, evolved ? 3 : 1, 5);
             Ui.Draw(c, Ui.ModeIcon(wd.Tags), t.Position + new Vector2(8, 16), 20, Ui.Txt);
             string tier = evolved ? $"E{ws.Tier}" : $"T{ws.Tier}"; // Q-109: Evolved levels
-            Ui.Block nb = Ui.Layout(Ui.ShortName(wd.Display), 22, tw - 34 - 44, th - 6, Ui.Body, 2); // wraps or steps down, never "…" (F5)
+            Ui.Block nb = Ui.Layout(wd.ShortDisplay, 22, tw - 34 - 44, th - 6, Ui.Body, 2); // wraps or steps down, never "…" (F5)
             Ui.Draw(c, t.Position + new Vector2(34, (th - nb.Height) / 2), nb, Ui.Txt, tw - 34 - 44);
             Ui.TextMid(c, new Vector2(t.End.X - 40, t.Position.Y), th, tier, 22, Ui.Txt2, Ui.Bold, 34, HorizontalAlignment.Right);
         }

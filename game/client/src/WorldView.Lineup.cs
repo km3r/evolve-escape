@@ -1,6 +1,7 @@
 using System;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
@@ -122,7 +123,7 @@ public sealed partial class WorldView
                 root.AddChild(m);
                 float x = -5f + 5f * i, y = -2.6f;
                 float vsc = _content.EnemyList[FindEnemy(ventId)].Stats.Radius / 0.4f;
-                m.Transform = new Transform3D(Basis.Identity.Scaled(new Vector3(vsc, vsc, vsc)) * vent.Fix, new Vector3(x, vent.YOffset, -y));
+                m.Transform = new Transform3D(Basis.Identity.Scaled(new Vector3(vsc, vsc, vsc)) * vent.Fix(), new Vector3(x, vent.YOffset, -y));
                 _lineupVents.Add((m, i == 0 ? null : vent.Stages[i - 1], x, y));
                 LineupLabel(root, names[i], x, y - 1.6f);
             }
@@ -213,7 +214,7 @@ public sealed partial class WorldView
             float x = -step * _content.Elements.Count * 0.5f + step * k;
             var m = new MeshInstance3D { Mesh = crawler, MaterialOverlay = _modelHostileRim };
             root.AddChild(m);
-            m.Transform = new Transform3D(new Basis(Vector3.Right, Vector3.Up, Vector3.Back).Scaled(new Vector3(sc, sc, sc)) * pe.Fix, new Vector3(x, pe.YOffset, -y));
+            m.Transform = new Transform3D(new Basis(Vector3.Right, Vector3.Up, Vector3.Back).Scaled(new Vector3(sc, sc, sc)) * pe.Fix(), new Vector3(x, pe.YOffset, -y));
             if (k > 0)
             {
                 Color c = new(_content.Elements[k - 1].Color);

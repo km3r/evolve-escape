@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\sim\Evolve.Core\Evolve.Core.csproj" />
+    <ProjectReference Include="..\..\ui\Evolve.Ui\Evolve.Ui.csproj" />
   </ItemGroup>
 
 </Project>

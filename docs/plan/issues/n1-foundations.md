@@ -23,7 +23,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 6 | Arena features and arena layouts (R3) | AFK | 1, 3 | M–L | Done 2026-12-13: one feature store (gas, doors, live floor), `features/*.json`, arena `layouts`, `verb/feature-add`/`feature-set`, one renderer per look; hashes and screenshots unchanged. Left inline: Lockdown spawn points, checkpoint sockets, cellblock waves; shot-blocking features not built |
 | C during the wait | 7 | Generic deployable store | AFK | 3 | M | Done 2026-12-11: `DeployableStore`, kinds in `registries/deployables.json`, behaviours `deploy/lob`/`mine`/`drone` by ID; hashes unchanged; add-on kind tested. Follow-up: contract tests for deployable behaviours |
 | C during the wait | 10 | Small registries: defaults, roles, none-reward | AFK | 3 | S | Done 2026-12-11 (`presentation/defaults.json`, roles registry with slot roles, `IsNone`; data-only rename test) |
-| C during the wait | 11 | Presentation and interaction lints | AFK | 3 | S–M | Not started |
+| C during the wait | 11 | Presentation and interaction lints | AFK | 3 | S–M | Done 2026-12-14: presentation records in `game/ui/Evolve.Ui/Presentation/`, validated by `validate` (unknown fields, model/greybox coverage, SFX, icons, tags ↔ `interactions.md` §1). Two tags (`trigger:on-dash-end`, `enemy:heavy`) allow-listed until systems-designer adds them to §1. Not done: QA 11-05 |
 | C during the wait | 12 | `interactions.md` by system, rows from tags | AFK | 11 | M | Not started |
 | C during the wait | 14 | Balance runner: `--jobs`, JSONL, bot policies, per-slot profiles, `odds` | AFK | 3 | M | Done 2026-12-11: `--jobs`, `--jsonl`, `--policy` (5 policies), per-slot `--profile`, `--set`, XP column, `odds` (matches Python exactly; Python retired). 1,800-run matrix: 5.8 min on 16 threads |
 | C during the wait | 8 | Warden spike on boss patterns | AFK | 1, 3, 5, 6 | M | Not started |
@@ -33,7 +33,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 17 | Art review tool | AFK | 16 | M | Done 2026-12-11: `assetgen review sheet` / `record`; the weapon batch and the 67 pending waivers wait for the user's verdicts (Issue 18) |
 | C during the wait | 18 | Golden set additions; style references approved | HITL | 1, 16, 17 | S | Not started |
 | C during the wait | 19 | ADR-0006: UI on `UiCanvas` with tokens and a router | AFK | 1 | S | ADR-0006 Proposed 2026-12-11; waits for the user (and a ui-ux-designer note) |
-| C during the wait | 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | M | Not started |
+| C during the wait | 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | M | Done 2026-12-14: `ui-theme.json` (82 tokens), Barlow + Semi Condensed bundled (tabular figures, no slashed zero), `glyphs.json` + 48 SVGs, settings rows as data, weapon `short`, 22 px floor. Not done: string keys (`en.json`), pad glyphs, motion wiring. Two colour pairs waived for art-director |
 | C during the wait | 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20 | L | Not started |
 | C during the wait | 22 | All-screens redesign mock-ups on the gallery | HITL | 21 | M | Not started |
 | C during the wait | 24 | Elements pass 1 | AFK | 1 | M | Not started |
