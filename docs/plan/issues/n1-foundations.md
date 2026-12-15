@@ -33,7 +33,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 17 | Art review tool | AFK | 16 | M | Done 2026-12-11: `assetgen review sheet` / `record`; the weapon batch and the 67 pending waivers wait for the user's verdicts (Issue 18) |
 | C during the wait | 18 | Golden set additions; style references approved | HITL | 1, 16, 17 | S | Not started |
 | C during the wait | 19 | ADR-0006: UI on `UiCanvas` with tokens and a router | AFK | 1 | S | ADR-0006 Proposed 2026-12-11; waits for the user (and a ui-ux-designer note) |
-| C during the wait | 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | M | Not started |
+| C during the wait | 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | M | Done 2026-12-14: `ui-theme.json` (82 tokens), Barlow + Semi Condensed bundled (tabular figures, no slashed zero), `glyphs.json` + 48 SVGs, settings rows as data, weapon `short`, 22 px floor. Not done: string keys (`en.json`), pad glyphs, motion wiring. Two colour pairs waived for art-director |
 | C during the wait | 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20 | L | Not started |
 | C during the wait | 22 | All-screens redesign mock-ups on the gallery | HITL | 21 | M | Not started |
 | C during the wait | 24 | Elements pass 1 | AFK | 1 | M | Not started |
