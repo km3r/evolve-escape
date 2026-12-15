@@ -94,7 +94,7 @@ public sealed record HelpDoc
 
     /// <summary>Every tip key the break screen can ask for; help.json must have a line for each (MenuDocsTests).</summary>
     public static readonly string[] TipKeys =
-        ["element", "strain", "implant", "serum", "stat", "item", "auto", "aimed", "combine", "fuse", "hint", "reroll", "breakdown", "ready"];
+        ["element", "strain", "implant", "serum", "stat", "item", "auto", "aimed", "combine", "fuse", "hint", "reroll", "breakdown", "ready", "explain"];
 
     public static HelpDoc Load(string path) => MenuJson.Read<HelpDoc>(path) ?? new HelpDoc();
 }

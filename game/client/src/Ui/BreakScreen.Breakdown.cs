@@ -262,12 +262,7 @@ public sealed partial class BreakScreen
         {
             WeaponSlot ws = w.WeaponAt(p, i);
             string[] tags = w.EffectiveTags(p, ws.Weapon);
-            string elem;
-            if (w.WeaponElement(p, ws.Weapon) is not ElementDef e) elem = "no element";
-            else if (w.FillSourceOf(p, ws.Weapon) is string src)
-                elem = $"{e.Display} ← {(content.HasMutation(src) ? content.Mutation(src).Display : w.Character(p)?.Display ?? "character")}";
-            else elem = $"{e.Display} (its own)";
-            lines.Add(new($"{TileName(w, p, i)} · {Ui.ModeWord(tags).ToLowerInvariant()} · {elem}", fs - 2, tx, Icon: Ui.ModeIcon(tags)));
+            lines.Add(new($"{TileName(w, p, i)} · {Ui.ModeWord(tags).ToLowerInvariant()} · {ElementSource(w, p, ws.Weapon)}", fs - 2, tx, Icon: Ui.ModeIcon(tags)));
         }
         IReadOnlyList<string> items = w.Items(p);
         if (items.Count > 0)
@@ -297,6 +292,14 @@ public sealed partial class BreakScreen
                 lines.Add(new($"    other effects   {(other > 0 ? "+" : "−")}{BreakSections.Format(st, MathF.Abs(other))}", fs - 4, t2, Tag: "stats"));
         }
         return lines;
+    }
+
+    /// <summary>A held weapon's element and where it comes from: "Cryo ← Coolant Serum", "Shock (its own)", "no element".</summary>
+    private static string ElementSource(World w, int p, int weapon)
+    {
+        if (w.WeaponElement(p, weapon) is not ElementDef e) return "no element";
+        if (w.FillSourceOf(p, weapon) is not string src) return $"{e.Display} (its own)";
+        return $"{e.Display} ← {(w.Content.HasMutation(src) ? w.Content.Mutation(src).Display : w.Character(p)?.Display ?? "character")}";
     }
 
     /// <summary>A modifier's value in words: flat in the stat's own format ("+8%", "+4"), increased "+15%", more "×1.15".</summary>

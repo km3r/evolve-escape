@@ -580,17 +580,22 @@ public static partial class Ui
         (Icon icon, Color col) = ElementIcon(elementTag);
         if (icon == Icon.None) return;
         Vector2[] hex = Hex(pos, s);
-        c.DrawColoredPolygon(hex, col);
-        if (filled)
+        if (!filled)
         {
-            // Diagonal ink stripes clipped to the hex (the striped "filled" look).
-            Color stripe = Ink with { A = 0.5f };
-            float step = MathF.Max(3f, s * 0.22f), lw = MathF.Max(1.5f, s * 0.09f);
-            for (float d = -s; d < s * 2; d += step)
-                foreach (Vector2[] seg in Geometry2D.IntersectPolylineWithPolygon(new Vector2[] { pos + new Vector2(d, s), pos + new Vector2(d + s, 0) }, hex))
-                    if (seg.Length >= 2) c.DrawLine(seg[0], seg[^1], stripe, lw);
+            c.DrawColoredPolygon(hex, col); // the weapon's own element: a solid hex, ink glyph
+            Draw(c, icon, pos + new Vector2(s, s) * 0.2f, s * 0.6f, Ink);
+            return;
         }
-        Draw(c, icon, pos + new Vector2(s, s) * 0.2f, s * 0.6f, Ink);
+        // Filled by a mutation or character (review 2026-12-13 U6): a hollow hex — dark inside, coloured diagonal stripes,
+        // a bold coloured rim — so it reads apart from a solid one at 16 px and in greyscale. The glyph is white.
+        c.DrawColoredPolygon(hex, new Color("#141922"));
+        Color stripe = col with { A = 0.55f };
+        float step = MathF.Max(3.5f, s * 0.26f), lw = MathF.Max(1.5f, s * 0.1f);
+        for (float d = -s; d < s * 2; d += step)
+            foreach (Vector2[] seg in Geometry2D.IntersectPolylineWithPolygon(new Vector2[] { pos + new Vector2(d, s), pos + new Vector2(d + s, 0) }, hex))
+                if (seg.Length >= 2) c.DrawLine(seg[0], seg[^1], stripe, lw);
+        c.DrawPolyline([.. hex, hex[0]], col, MathF.Max(1.5f, s * 0.11f), true);
+        Draw(c, icon, pos + new Vector2(s, s) * 0.22f, s * 0.56f, Txt);
     }
 
     /// <summary>A pointy-top hexagon filling an <paramref name="s"/> × <paramref name="s"/> box.</summary>
@@ -644,6 +649,9 @@ public static partial class Ui
         foreach ((Vector2 from, Vector2 to) in new[] { (a, b), (b, e), (e, d), (d, a) })
             c.DrawDashedLine(from, to, col, 1f, 2f);
     }
+
+    /// <summary>The width <see cref="BodySlot"/> draws at height <paramref name="h"/>.</summary>
+    public static float BodySlotWidth(float h) => 24 * h / 32f;
 
     public static string SlotWord(string? slot) => slot != null && slot.IndexOf(':') is int i && i > 0 ? slot[(i + 1)..].ToUpperInvariant() : "";
 

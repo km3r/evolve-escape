@@ -139,7 +139,7 @@ public static partial class Ui
     /// <summary>
     /// Draw any build key at height <paramref name="s"/> (ui-ux §21.2): <c>element:x</c> bare coloured pictogram ·
     /// <c>strain:x</c> filled chip with an ink pictogram · <c>family:x</c> white pictogram in a tag outline · <c>mode:x</c>
-    /// and <c>mutation:x</c> white icons · <c>reaction/…</c> a hex frame with the pair's element glyphs · <c>item</c>,
+    /// and <c>mutation:x</c> white icons · <c>reaction/…</c> a two-colour diamond around the reaction's pictogram · <c>item</c>,
     /// <c>set</c> (★, <paramref name="tint"/> or white). Returns the width drawn.
     /// </summary>
     public static float TagMark(CanvasItem c, string key, Vector2 pos, float s, Color? tint = null)
@@ -191,21 +191,22 @@ public static partial class Ui
         }
         if (Content?.Reactions.FirstOrDefault(x => x.Id == key) is ReactionDef rd)
         {
-            // Reaction (ui-ux §2 hex frame): a bold hex, its left half in one element's colour and its right half in the
-            // other's, around a white spark. TBD (art): one pictogram per reaction.
+            // Reaction: a bold diamond, its left half in one element's colour and its right half in the other's, around the
+            // reaction's pictogram. Not a hex: a hex always means one element (review 2026-12-13 U5; was the §2 hex frame).
             Vector2 m = pos + new Vector2(s, s) * 0.5f;
-            float rr = s * 0.48f, w2 = MathF.Max(2f, s * 0.1f);
-            Vector2 V(int i) => m + new Vector2(MathF.Cos(i * Mathf.Tau / 6 - Mathf.Pi / 2), MathF.Sin(i * Mathf.Tau / 6 - Mathf.Pi / 2)) * rr;
+            float w2 = MathF.Max(2f, s * 0.1f), rr = s * 0.5f - w2 * 0.5f;
+            Vector2 top = m + new Vector2(0, -rr), right = m + new Vector2(rr, 0), bottom = m + new Vector2(0, rr), left = m + new Vector2(-rr, 0);
             Color ca = rd.Elements.Length > 0 ? ElementIcon(rd.Elements[0]).Color : Txt, cb = rd.Elements.Length > 1 ? ElementIcon(rd.Elements[1]).Color : Txt;
-            c.DrawPolyline([V(0), V(5), V(4), V(3)], ca, w2, true); // left half
-            c.DrawPolyline([V(0), V(1), V(2), V(3)], cb, w2, true); // right half
-            if (!ReactionGlyph(c, rd.Glyph, pos, s, ca, cb))
+            c.DrawPolyline([top, left, bottom], ca, w2, true); // left half
+            c.DrawPolyline([top, right, bottom], cb, w2, true); // right half
+            float gs = s * 0.8f;
+            if (!ReactionGlyph(c, rd.Glyph, pos + new Vector2(s - gs, s - gs) * 0.5f, gs, ca, cb))
             {
                 var spark = new Vector2[8];
                 for (int i = 0; i < 8; i++)
                 {
                     float a = -Mathf.Pi / 2 + i * Mathf.Pi / 4;
-                    spark[i] = m + new Vector2(MathF.Cos(a), MathF.Sin(a)) * (i % 2 == 0 ? rr * 0.62f : rr * 0.2f);
+                    spark[i] = m + new Vector2(MathF.Cos(a), MathF.Sin(a)) * (i % 2 == 0 ? rr * 0.55f : rr * 0.18f);
                 }
                 c.DrawColoredPolygon(spark, tint ?? Txt);
             }

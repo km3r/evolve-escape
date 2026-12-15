@@ -243,18 +243,38 @@ public sealed partial class BreakScreen
     // ---------------------------------------------------------------- 3–4P: the strip along the quadrant's bottom
 
     /// <summary>The strip's height at 3–4P (0 at 1–2P, and on tabs that show the weapons themselves).</summary>
-    private static float StripH(Lay l, int section) => l.N >= 3 && section is 0 or 1 or 3 ? (l.Tips ? 32 : 38) : 0;
+    private static float StripH(Lay l, int section) => l.N >= 3 && section is 0 or 1 or 2 or 3 ? (l.Tips ? 32 : 38) : 0;
 
-    /// <summary>3–4P: the build strip (mini figure, four weapons with hexes and change labels, strain rings) above the hints.</summary>
+    /// <summary>3–4P: the strip's box (panel-local). On BUILD it is the body row and a focus item that opens the Breakdown.</summary>
+    private static Rect2 StripRect(Lay l, int section)
+    {
+        float h = StripH(l, section) - 6;
+        return new Rect2(l.Pad, l.HintY - h - 5, l.Panel.Size.X - 2 * l.Pad, h);
+    }
+
+    /// <summary>3–4P: the build strip above the hints. PICKS, SHOP, READY: mini figure, the four weapons (hexes, change
+    /// labels), strain rings. BUILD (the tiles are the weapons): the body row (each slot's figure and implant, or "empty"),
+    /// strain rings; A on it opens the Breakdown (review 2026-12-13 U1, U2).</summary>
     private void QuadStrip(Xf t, World w, int p, Lay l, Item? cur)
     {
         CanvasItem c = t.C;
-        float h = StripH(l, _p[p].Section) - 6, y = l.HintY - h - 5, x = l.Pad, end = l.Panel.Size.X - l.Pad;
+        bool body = _p[p].Section == 2;
+        Rect2 sr0 = StripRect(l, _p[p].Section);
+        float h = sr0.Size.Y, y = sr0.Position.Y, x = l.Pad, end = l.Panel.Size.X - l.Pad;
         c.DrawLine(t.P(x, y - 4), t.P(end, y - 4), Ui.Rule, 1);
         IReadOnlyList<string> slots = Ui.BodySlots;
         bool Has(int i) => i < slots.Count && w.ImplantIn(p, slots[i]) != null;
-        Figure(c, t.R(x, y + 1, MathF.Round((h - 2) * 0.53f), h - 2), Has(0), Has(1), Has(2), Has(3));
-        x += 24;
+        bool focus = body && cur is Item fi && fi.Kind == Kind.Breakdown;
+        if (focus)
+        {
+            Ui.Box(c, t.R(sr0.Position.X - 4, sr0.Position.Y - 2, sr0.Size.X + 8, sr0.Size.Y + 4), Colors.Transparent, Colors.White, 3, 5);
+            Ui.Draw(c, Ui.Shape(p), t.P(sr0.Position.X - 13, sr0.Position.Y - 13), 18, Ui.PlayerColor(p));
+        }
+        if (!body)
+        {
+            Figure(c, t.R(x, y + 1, MathF.Round((h - 2) * 0.53f), h - 2), Has(0), Has(1), Has(2), Has(3));
+            x += 24;
+        }
         // Strains on the right: ring + count.
         List<StrainRow> strains = StrainRows(w, p);
         float sw = strains.Sum(sr => 20 + 4 + Ui.Width(sr.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), 18, Ui.Bold) + 8);
@@ -264,6 +284,35 @@ public sealed partial class BreakScreen
         {
             sx += Ui.TagMark(c, sr.Strain.Tag, t.P(sx, y + (h - 20) / 2), 20) + 4;
             sx += Ui.TextMid(c, t.P(sx, y), h, sr.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), 18, sr.Sets > 0 ? Ui.Txt : Ui.Txt2, Ui.Bold) + 8;
+        }
+        if (body)
+        {
+            // One cell per body slot: the slot's figure, then the implant's name or "empty". Cells are as wide as their
+            // text; when the row is short, the longest name gives way to its longest word ("Cryo-Lattice" → "Lattice").
+            float iw = Ui.BodySlotWidth(h - 6) + 4, gap = 12, room = end - sw - 8 - x;
+            var names = new string[slots.Count];
+            for (int i = 0; i < slots.Count; i++)
+                names[i] = w.ImplantIn(p, slots[i]) is string id ? w.Content.Mutation(id).Display : "empty";
+            float Need() => names.Sum(n => iw + Ui.Width(n, 18) + gap) - gap;
+            for (int guard = 0; guard < 8 && Need() > room; guard++)
+            {
+                int longest = -1;
+                for (int i = 0; i < names.Length; i++)
+                    if (w.ImplantIn(p, slots[i]) != null && names[i].IndexOfAny([' ', '-']) > 0 && (longest < 0 || names[i].Length > names[longest].Length)) longest = i;
+                if (longest < 0) break;
+                names[longest] = names[longest].Split(' ', '-').OrderByDescending(x2 => x2.Length).First();
+            }
+            float cell = Need() > room ? MathF.Floor((room + gap) / Math.Max(1, slots.Count)) - gap : 0;
+            float cx = x;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                bool has = w.ImplantIn(p, slots[i]) != null;
+                float tw = cell > 0 ? cell - iw : Ui.Width(names[i], 18);
+                Ui.BodySlot(c, t.P(cx, y + 3), h - 6, slots[i]);
+                Ui.TextMid(c, t.P(cx + iw, y), h, names[i], 18, has ? Ui.Txt : Ui.Off, null, tw);
+                cx += iw + tw + gap;
+            }
+            return;
         }
         Dictionary<int, (string Text, Color Color)> affected = AffectedWeapons(w, p, cur);
         HashSet<int> outlined = OutlineFor(w, p, cur);

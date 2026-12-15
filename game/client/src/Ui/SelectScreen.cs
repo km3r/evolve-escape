@@ -559,8 +559,7 @@ public sealed class SelectScreen
                 string? elem = wd.Tags.FirstOrDefault(t => t.StartsWith("element:", StringComparison.Ordinal)) ?? ch.ElementFill;
                 if (elem != null) Ui.Element(c, elem, new Vector2(wx, y + 1), 22, ch.ElementFill != null && !wd.Tags.Contains(elem));
             }
-            string lean = ch.StrainLean.Length == 0 ? "none (broad)" : string.Join(" · ", ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t));
-            Ui.Text(c, new Vector2(x0, leansY), "Leans: " + lean, 22, Ui.Txt2, null, r.Size.X - 24);
+            LeansLine(c, ch, new Vector2(x0, leansY), r.Size.X - 24);
         }
         // Leave ring: holding B fills the header shape's ring (release cancels).
         float hold = !ready ? _edges[s].HeldFor(Btn.B) / LeaveSeconds : 0f;
@@ -573,6 +572,27 @@ public sealed class SelectScreen
     public Action<DeviceId?, bool> SetTips { get; set; } = (_, _) => { };
 
     /// <summary>The Tips row: "Tips [ON]" and the View button, with why it's on or off in the room left.</summary>
+    /// <summary>"Leans: ◯ Cryo strain" / "Leans: ◯ Volt · ◯ Neural strains": a strain always has its white ring and the word
+    /// "strain", so "Cryo" here can't be read as the element (review 2026-12-13 U8). Steps down to "Strains: ◯ Volt · ◯ Neural".</summary>
+    private void LeansLine(CanvasItem c, CharacterDef ch, Vector2 at, float maxW)
+    {
+        if (ch.StrainLean.Length == 0) { Ui.Text(c, at, "Leans: none (broad)", 22, Ui.Txt2, null, maxW); return; }
+        string[] names = [.. ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t)];
+        string tail = names.Length == 1 ? " strain" : " strains";
+        float Need(string head, int fs, string end) =>
+            Ui.Width(head, fs) + names.Sum(n => fs + 4 + Ui.Width(n, fs)) + (names.Length - 1) * Ui.Width(" · ", fs) + Ui.Width(end, fs);
+        (string head, int size, string end) = new[] { ("Leans: ", 22, tail), ("Leans: ", 20, tail), ("Strains: ", 20, ""), ("Strains: ", 18, "") }
+            .FirstOrDefault(o => Need(o.Item1, o.Item2, o.Item3) <= maxW, ("", 18, ""));
+        float x = at.X + Ui.Text(c, at, head, size, Ui.Txt2);
+        for (int i = 0; i < names.Length; i++)
+        {
+            if (i > 0) x += Ui.Text(c, new Vector2(x, at.Y), " · ", size, Ui.Txt2);
+            x += Ui.TagMark(c, ch.StrainLean[i], new Vector2(x, at.Y + Ui.LineH(size) * 0.5f - size * 0.5f), size, Ui.Txt2) + 4;
+            x += Ui.Text(c, new Vector2(x, at.Y), names[i], size, Ui.Txt2);
+        }
+        if (end.Length > 0) Ui.Text(c, new Vector2(x, at.Y), end, size, Ui.Txt2);
+    }
+
     private void TipsRow(CanvasItem c, int s, Rect2 r, bool kb)
     {
         bool on = TipsOn(_devices[s]);
@@ -587,7 +607,7 @@ public sealed class SelectScreen
         Ui.TextMid(c, pill.Position, ph, word, 18, on ? Ui.Ink : Ui.Txt2, Ui.Bold, pw, HorizontalAlignment.Center);
         x += pw + 8;
         float bw = Ui.Button(c, new Vector2(r.End.X - 8 - Ui.ButtonWidth(kb ? Ui.KeyName("View") : "View", kb, 24), r.Position.Y + (r.Size.Y - 24) / 2), "View", kb, 24);
-        string why = Ui.FirstAt(r.End.X - 16 - bw - x, 16, null, on ? "a line under what you focus" : "turn on for help lines", on ? "help lines" : "");
+        string why = Ui.FirstAt(r.End.X - 16 - bw - x, 16, null, on ? "help lines · hold View in a break for labels" : "turn on for help lines", on ? "help lines · hold View: labels" : "", on ? "help lines" : "");
         if (why.Length > 0) Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, why, 16, Ui.Txt2);
     }
 
@@ -629,7 +649,7 @@ public sealed class SelectScreen
                 p3.Add($"{wd.Display} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()}");
                 p3.AddRange(Ui.Wrap(wd.Description, 20, r.Size.X - 24, 3));
             }
-            p3.Add("Leans: " + (ch.StrainLean.Length == 0 ? "none" : string.Join(", ", ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t))));
+            p3.Add("Leans: " + (ch.StrainLean.Length == 0 ? "none" : string.Join(", ", ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t)) + (ch.StrainLean.Length == 1 ? " strain" : " strains")));
             lines.Add(p3);
             if (_state.IsLocked(ch))
             {
