@@ -11,8 +11,10 @@ public static class SimConstants
     /// 3 (Q-140, 2026-11-16): shop affinity / explore / pity and mutation-offer weighting / pity change offer rolls.
     /// 4 (N1 Issue 23, Q-165 (b)): aimed cones fire a narrow jet on fallback (fallbackHalfAngleDegrees / fallbackTargets) and
     /// fallback lobs follow the lock with the line-of-sight rule (fallbackNeedsSight).
+    /// 5 (Q-180 (a), 2026-12-14): SimMath is a deterministic software implementation (same bits on Windows and Linux);
+    /// trig and the other covered functions differ from the old MathF/Math results in the last bit, so every hash moved.
     /// </summary>
-    public const int SimVersion = 4;
+    public const int SimVersion = 5;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;
