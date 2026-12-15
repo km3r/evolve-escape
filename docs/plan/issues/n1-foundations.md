@@ -37,7 +37,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20 | L | Not started |
 | C during the wait | 22 | All-screens redesign mock-ups on the gallery | HITL | 21 | M | Not started |
 | C during the wait | 24 | Elements pass 1 | AFK | 1 | M | Not started |
-| C during the wait | 25 | Linux export preset and Steamworks binding spike | AFK | 3 | S–M | Done 2026-12-13, merged into `n1`: Linux preset + `check.ps1` `export-linux` step; **Windows vs Linux drift found** (libm last-bit differences in `Atan2`/`Sin`/`Cos`, logged under Issue 4); spike note recommends Steamworks.NET. User questions: Q-180 (deterministic maths), Q-181 (Steamworks terms) |
+| C during the wait | 25 | Linux export preset and Steamworks binding spike | AFK | 3 | S–M | Done 2026-12-13, merged into `n1`: Linux preset + `check.ps1` `export-linux` step; **Windows vs Linux drift found** (libm last-bit differences in `Atan2`/`Sin`/`Cos`, logged under Issue 4; fixed 2026-12-14 by Q-180 (a), deterministic `SimMath`: `determinism.ps1` matches); spike note recommends Steamworks.NET. User questions: Q-180 (deterministic maths), Q-181 (Steamworks terms) |
 | D after the playtest | 15 | Bot v1 freeze and warn-only bands | AFK | 2, 14, the playtest | S–M | Not started |
 | D after the playtest | 26 | Audio buses and sliders; Q-143–Q-146 | AFK | the user listens to the SFX | S | Not started |
 | D after the playtest | 27 | N1 balance pass and playtest | HITL | all others | S | Not started |
@@ -142,6 +142,8 @@ Playtest replays are calibration data through their run summaries (Issue 2), not
 **Stories**: 17
 
 **Drift found by Issue 25 (2026-12-13)**: Windows and Linux (WSL Ubuntu 24.04, same CPU, same .NET 10.0.16) don't give the same hashes. First differing case: golden `boss-4p` at tick 120. Instrumenting `SimMath` showed the first different call is `MathF.Atan2(0xBFF84E48, 0x411490D9)` = `0xBE52E64C` on Windows, `0xBE52E64D` on Linux (1 ulp); in that case 74 `Atan2`, 9 `Sin` and 6 `Cos` float calls differ on identical inputs. So the C runtime's maths (UCRT vs glibc) is the cause, as the wrapper anticipated. A deterministic implementation of at least the float `Atan2`, `Sin` and `Cos` in `SimMath` (better: every covered function) fixes it; it changes every golden on purpose. Not started: it needs a go-ahead (tech-architect plan; see Issue 25's results). Re-check with `pwsh game/tools/determinism.ps1`.
+
+**Fixed (Q-180 (a), 2026-12-14, branch `n1-detmath`)**: every covered function in `SimMath` (float and double) is a deterministic software implementation (fdlibm kernels, double-double reduction, IEEE basic operations only, no FMA; `Sqrt` stays forwarded, correctly rounded by IEEE). Accuracy: float ≤ 1 ulp (0 differences from the correctly rounded value in 20k samples per function), double ≤ 2 ulp against `Math`. `SimMathTests` pins bit patterns and hashes. SimVersion 5; goldens re-recorded (only `boss-4p` t4920 changed; the golden scenario hash didn't). The Issue 25 call `Atan2(0xBFF84E48, 0x411490D9)` now gives `0xBE52E64C` (the correctly rounded value) everywhere. Bot matrix (biome-1, 20 seeds, 1P/4P): same clears, waves, kills and downs; 39 of 40 final hashes unchanged. Sim cost per tick unchanged within noise (~0.12 ms avg at 4P). `determinism.ps1`: Windows and Linux match on every sweep and replay.
 
 ## Issue 5: Cue event
 **Type**: AFK · **Blocked by**: 3
