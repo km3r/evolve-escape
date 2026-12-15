@@ -28,6 +28,13 @@ public static class BreakSections
         _ => value.ToString("0.##", CultureInfo.InvariantCulture),
     };
 
+    /// <summary>A stat's value as the player reads it: a percent bonus that starts at 0 is signed ("+0%", "+15%", "−5%"), so
+    /// "+0%" damage reads as no bonus, not as no damage (review 2026-12-13 U13). Anything else as <see cref="Format"/>.</summary>
+    public static string FormatBonus(StatDef stat, float value) =>
+        stat.Format == StatFormat.Percent && MathF.Abs(stat.Default) < 0.0005f
+            ? (value < -0.0005f ? "−" : "+") + (MathF.Abs(value) * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%"
+            : Format(stat, value);
+
     /// <summary>"+8% Attack speed  (II)": the stat's own format (percent stats are fractions in data).</summary>
     public static string Describe(ContentSet content, PickCard card)
     {

@@ -122,6 +122,17 @@ public sealed class GameSettings
         return false;
     }
 
+    /// <summary>Per-device Tips keys (build legibility round 3): <c>tips.&lt;device&gt;</c> = "on" / "off".</summary>
+    public const string TipsPrefix = "tips.";
+
+    /// <summary>
+    /// Whether a device's player sees break-screen tips. No stored value means on: a new pad (a guest) starts with tips,
+    /// and one press at character select turns them off for that device from then on.
+    /// </summary>
+    public bool TipsFor(string deviceKey) => !_values.TryGetValue(TipsPrefix + deviceKey, out string? v) || v != "off";
+
+    public void SetTips(string deviceKey, bool on) => _values[TipsPrefix + deviceKey] = on ? "on" : "off";
+
     /// <summary>Every known setting back to its default (unknown keys are kept).</summary>
     public void ResetAll()
     {

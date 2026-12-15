@@ -31,6 +31,10 @@ public static partial class Ui
     public static readonly Color Txt = new("#F2F2F2");
     public static readonly Color Txt2 = new("#A8ADB8");
     public static readonly Color Off = new("#6B7080");
+    /// <summary>Crafts (combine, fuse, feed) in build screens: brackets, READY NOW, ready rows (round 3).</summary>
+    public static readonly Color ChainBlue = new("#9DBBFF");
+    /// <summary>A preview's gain / loss (always with ▲ / ▼ or + / −, never colour alone).</summary>
+    public static readonly Color Gain = new("#7FD7A0"), Loss = new("#FF8A8A");
     public static readonly Color Panel = new(0.055f, 0.059f, 0.078f, 0.92f);
     public static readonly Color ModalBg = new(0.067f, 0.082f, 0.106f, 0.96f);
     public static readonly Color Card = new("#1b2029");
@@ -91,6 +95,12 @@ public static partial class Ui
 
     /// <summary>Whether <paramref name="s"/> fits <paramref name="maxW"/> on one line at the smallest size <see cref="Text"/> steps down to.</summary>
     public static bool Fits(string s, int size, float maxW, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, FloorPx(size)).X <= maxW;
+
+    /// <summary>Whether <paramref name="s"/> fits at exactly <paramref name="size"/> (scaled by the text size setting), for text drawn without stepping down.</summary>
+    public static bool FitsAt(string s, int size, float maxW, Font? f = null) => Width(s, size, f) <= maxW;
+
+    /// <summary>The first of <paramref name="options"/> that fits at exactly <paramref name="size"/>; "" when none does (nothing drawn, never trimmed).</summary>
+    public static string FirstAt(float maxW, int size, Font? f, params string[] options) => options.FirstOrDefault(o => FitsAt(o, size, maxW, f)) ?? "";
 
     /// <summary>The first of <paramref name="options"/> (longest first) that fits on one line; the last one otherwise.</summary>
     public static string First(float maxW, int size, Font? f, params string[] options) => options.FirstOrDefault(o => Fits(o, size, maxW, f)) ?? options[^1];
@@ -325,6 +335,17 @@ public static partial class Ui
     public static bool IsKeyboard(DeviceId? d) => d is { Kind: DeviceKind.KeyboardMouse };
 
     /// <summary>
+    /// A device's key for per-device settings (Tips, round 3): "kbm", or a pad's index plus its model GUID (identical
+    /// pads share a GUID, so the index tells them apart within a session); "none" for no device (demo, scripted runs).
+    /// </summary>
+    public static string DeviceKey(DeviceId? d) => d switch
+    {
+        { Kind: DeviceKind.KeyboardMouse } => "kbm",
+        { Kind: DeviceKind.Pad } p => Input.GetJoyGuid(p.Index) is { Length: > 0 } g ? $"pad{p.Index}-{g}" : $"pad{p.Index}",
+        _ => "none",
+    };
+
+    /// <summary>
     /// A hint bar: [glyph label] pairs left to right, fitted to <paramref name="maxX"/>: gaps tighten first, then the
     /// least important hints go (View/Build, then the LB/RB pair), then trailing ones. Never cut mid-label. Returns the end x.
     /// </summary>
@@ -341,12 +362,15 @@ public static partial class Ui
                 string k = key.StartsWith("hold ", StringComparison.Ordinal) ? key[5..] : key;
                 if (key.StartsWith("hold ", StringComparison.Ordinal)) w += Width("hold", size - 4) + 4;
                 if (k.Length > 0) w += ButtonWidth(k, keyboard, glyph) + 6;
-                w += (label.Length > 0 ? Width(label, size) : 0) + gap;
+                w += (label.Length > 0 ? Width(label, size) : 0) + (Paired(key, label) ? 2 - 6 : gap);
             }
             return w - gap;
         }
         float room = maxX - pos.X;
         if (Measure() > room) gap = 10;
+        // Short of room, a pair's label goes before any hint does ("LB RB Section" → "LB RB").
+        int rb = list.FindIndex(i => i.Key == "RB");
+        if (Measure() > room && rb > 0 && list[rb - 1].Key == "LB" && list[rb].Label.Length > 0) list[rb] = ("RB", "");
         while (Measure() > room && list.Count > 1)
         {
             int drop = list.FindIndex(i => i.Key == "View");
@@ -365,10 +389,13 @@ public static partial class Ui
             }
             else if (key.Length > 0) x += Button(c, new Vector2(x, y), key, keyboard, glyph) + 6;
             if (label.Length > 0) x += TextMid(c, new Vector2(x, pos.Y), h, label, size, Txt2);
-            x += gap;
+            x += Paired(key, label) ? 2 - 6 : gap; // LB sits against RB: one pair, one label (review U17)
         }
         return x;
     }
+
+    /// <summary>An unlabelled LB drawn tight against the RB after it, so the two read as one control.</summary>
+    private static bool Paired(string key, string label) => key == "LB" && label.Length == 0;
 
     public static float ButtonWidth(string key, bool keyboard, int size)
     {
@@ -549,19 +576,46 @@ public static partial class Ui
         return (icon, new Color(e.Color));
     }
 
-    /// <summary>An element glyph; a filled (not native) element sits in a dashed circle (ui-ux §2).</summary>
+    /// <summary>
+    /// An element mark (build legibility round 3, "colour means element"): a hexagon in the element's colour with its
+    /// glyph in ink. Native = solid; <paramref name="filled"/> (given by a mutation or the character) = striped.
+    /// Only things that hit carry a hex; strains are white rings (<see cref="TagMark"/>).
+    /// </summary>
     public static void Element(CanvasItem c, string? elementTag, Vector2 pos, float s, bool filled = false)
     {
         (Icon icon, Color col) = ElementIcon(elementTag);
         if (icon == Icon.None) return;
-        if (filled)
+        Vector2[] hex = Hex(pos, s);
+        if (!filled)
         {
-            Vector2 m = pos + new Vector2(s, s) * 0.5f;
-            for (int i = 0; i < 12; i += 2) c.DrawArc(m, s * 0.5f, i * Mathf.Tau / 12, (i + 1) * Mathf.Tau / 12, 3, col, 1.5f, true);
-            Draw(c, icon, pos + new Vector2(s, s) * 0.2f, s * 0.6f, col);
+            c.DrawColoredPolygon(hex, col); // the weapon's own element: a solid hex, ink glyph
+            Draw(c, icon, pos + new Vector2(s, s) * 0.2f, s * 0.6f, Ink);
             return;
         }
-        Draw(c, icon, pos, s, col);
+        // Filled by a mutation or character (review 2026-12-13 U6): a hollow hex — dark inside, coloured diagonal stripes,
+        // a bold coloured rim — so it reads apart from a solid one at 16 px and in greyscale. The glyph is white.
+        c.DrawColoredPolygon(hex, new Color("#141922"));
+        Color stripe = col with { A = 0.55f };
+        float step = MathF.Max(3.5f, s * 0.26f), lw = MathF.Max(1.5f, s * 0.1f);
+        for (float d = -s; d < s * 2; d += step)
+            foreach (Vector2[] seg in Geometry2D.IntersectPolylineWithPolygon(new Vector2[] { pos + new Vector2(d, s), pos + new Vector2(d + s, 0) }, hex))
+                if (seg.Length >= 2) c.DrawLine(seg[0], seg[^1], stripe, lw);
+        c.DrawPolyline([.. hex, hex[0]], col, MathF.Max(1.5f, s * 0.11f), true);
+        Draw(c, icon, pos + new Vector2(s, s) * 0.22f, s * 0.56f, Txt);
+    }
+
+    /// <summary>A pointy-top hexagon filling an <paramref name="s"/> × <paramref name="s"/> box.</summary>
+    public static Vector2[] Hex(Vector2 pos, float s)
+    {
+        Vector2 m = pos + new Vector2(s, s) * 0.5f;
+        float rx = s * 0.47f, ry = s * 0.5f;
+        var v = new Vector2[6];
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i * Mathf.Tau / 6 - Mathf.Pi / 2;
+            v[i] = m + new Vector2(MathF.Cos(a) * rx, MathF.Sin(a) * ry);
+        }
+        return v;
     }
 
     /// <summary>
@@ -601,6 +655,9 @@ public static partial class Ui
         foreach ((Vector2 from, Vector2 to) in new[] { (a, b), (b, e), (e, d), (d, a) })
             c.DrawDashedLine(from, to, col, 1f, 2f);
     }
+
+    /// <summary>The width <see cref="BodySlot"/> draws at height <paramref name="h"/>.</summary>
+    public static float BodySlotWidth(float h) => 24 * h / 32f;
 
     public static string SlotWord(string? slot) => slot != null && slot.IndexOf(':') is int i && i > 0 ? slot[(i + 1)..].ToUpperInvariant() : "";
 

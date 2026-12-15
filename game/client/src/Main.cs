@@ -96,7 +96,7 @@ public partial class Main : Node3D
     /// <summary>Agents: --fake-hitch &lt;s&gt; makes one frame at that time 2 s long; --fake-focus-out &lt;s&gt; sends a focus loss then.</summary>
     private double _fakeHitchAt = -1, _fakeFocusOutAt = -1;
     private string _autoPause = ""; // a reason waiting for the next frame (focus loss arrives as a notification)
-    /// <summary>Agents: --pause-at &lt;seconds&gt;[:&lt;player&gt;[:abandon|restart]] opens the pause menu then, as that player (default 1), optionally on a confirm card.</summary>
+    /// <summary>Agents: --pause-at &lt;seconds&gt;[:&lt;player&gt;[:abandon|restart|tips]] opens the pause menu then, as that player (default 1), optionally on a confirm card.</summary>
     private double _pauseAt = -1;
     private int _pauseAtSlot;
     private string _pauseAtCard = ""; // "abandon" / "restart": open that confirm card too (screenshots)
@@ -191,11 +191,11 @@ public partial class Main : Node3D
         _hud.Position = new Vector2(64, 230); // dev text, below the P1 corner panel and its build strip
         _panels = new Ui.WaveHud(this, _view);
         _disconnect = new Ui.DisconnectOverlay(this);
-        _pause = new Ui.PauseMenu(this) { Preview = AbandonPreview, RestartBlocked = RestartBlocked };
+        _pause = new Ui.PauseMenu(this) { Preview = AbandonPreview, RestartBlocked = RestartBlocked, TipsOn = TipsOn, SetTips = SetTips };
         _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode != Mode.Playing || _input.Router.IsConnected(slot) }; // only joined play has controllers to lose
         // --ui-keyboard: show keyboard glyphs for P1 in the demo (agents' screenshots of the keyboard layout).
         bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
-        _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => kbGlyphs && slot == 0 ? Evolve.Core.Input.DeviceId.KeyboardMouse : _input.Router.DeviceInSlot(slot) };
+        _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => kbGlyphs && slot == 0 ? Evolve.Core.Input.DeviceId.KeyboardMouse : _input.Router.DeviceInSlot(slot), TipsOn = slot => TipsOn(_input.Router.DeviceInSlot(slot)), Tips = TipTexts };
         LoadProfile();
         _menuKeys = Args(args, "--menu-keys");
         // Agents' runs never touch the player's saved settings, and screenshots/bench keep their own window size.
@@ -354,7 +354,7 @@ public partial class Main : Node3D
                 else _pause.CancelCountdown(); // a hold or countdown on the confirm card cancels (G06)
                 _autoPause = "";
             }
-            if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.ProbeShow(pw, Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1), abandon: _pauseAtCard == "abandon", restart: _pauseAtCard == "restart"); _pauseAt = -1; if (_pauseAtCard is "help" or "settings") _pause.ProbeSub(_pauseAtCard == "settings"); if (_pauseAtCard is "builds" or "wave") _pause.ProbeItem(_pauseAtCard); if (_pauseAtCard is "abandon-now" or "restart-now") { AbandonRun(_pauseAtCard == "restart-now"); return; } } // "-now": confirmed at once (agents, with --profile <scratch>)
+            if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.ProbeShow(pw, Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1), abandon: _pauseAtCard == "abandon", restart: _pauseAtCard == "restart", tipsOff: _pauseAtCard == "tips"); _pauseAt = -1; if (_pauseAtCard is "help" or "settings") _pause.ProbeSub(_pauseAtCard == "settings"); if (_pauseAtCard is "builds" or "wave") _pause.ProbeItem(_pauseAtCard); if (_pauseAtCard is "abandon-now" or "restart-now") { AbandonRun(_pauseAtCard == "restart-now"); return; } } // "-now": confirmed at once (agents, with --profile <scratch>)
             pausing = _pause.Update(delta, _input.Router, _input.KeyboardSuppressed, canPause, inWave, pw, held || _input.Router.Paused);
             if (pausing != before) GD.Print(pausing ? $"pause: game held at tick {pw.Tick}" : $"pause: resumed at tick {pw.Tick}");
             switch (_pause.Take())
@@ -664,7 +664,7 @@ public partial class Main : Node3D
         if (_select == null)
         {
             _input.ManualJoin = true;
-            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Seen = id => MarkSeen([id]) };
+            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips };
             if (_scenario?.Launch.Difficulty is string sd) _select.State.SetDifficulty(sd); // a scenario presets it
             else if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // defaults to the last used (§20.2)
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
@@ -764,7 +764,7 @@ public partial class Main : Node3D
         EndSession();
         _mode = Mode.Joining;
         _input.ManualJoin = true;
-        _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]) }; // same team keeps the scenario
+        _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips }; // same team keeps the scenario
         if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // and the difficulty (last used)
         if (!sameTeam) return;
         for (int i = 0; i < devices.Count; i++)
@@ -1007,6 +1007,20 @@ public partial class Main : Node3D
 
     private string? ScenarioBanner => _scenario == null ? null
         : $"PLAYTEST · {_scenario.Title}" + (_scenarioFailed != null ? $"  (setup line '{_scenarioFailed}' failed: started plainly)" : "");
+
+    /// <summary>Break tips per device (build legibility round 3): on unless this device turned them off at select.</summary>
+    private bool TipsOn(Evolve.Core.Input.DeviceId? d) => _settings.TipsFor(Ui.Ui.DeviceKey(d));
+
+    private void SetTips(Evolve.Core.Input.DeviceId? d, bool on)
+    {
+        _settings.SetTips(Ui.Ui.DeviceKey(d), on);
+        GD.Print($"tips: {Ui.Ui.DeviceKey(d)} {(on ? "on" : "off")}");
+        _settingsDirty = true;
+        SaveSettings();
+    }
+
+    private System.Collections.Generic.IReadOnlyDictionary<string, string>? _tipTexts;
+    private System.Collections.Generic.IReadOnlyDictionary<string, string> TipTexts => _tipTexts ??= Evolve.Core.Menus.HelpDoc.Load(MenuFile("help.json")).Tips;
 
     private void OnSettingChanged(string key)
     {

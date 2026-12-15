@@ -6,6 +6,19 @@ namespace Evolve.Core.Tests;
 public class GameSettingsTests
 {
     [Fact]
+    public void Tips_DefaultOn_PerDevice_AndSurviveARoundTrip()
+    {
+        var s = new GameSettings();
+        Assert.True(s.TipsFor("pad-guid-1")); // a new device (a guest) starts with tips
+        s.SetTips("pad-guid-1", false);
+        Assert.False(s.TipsFor("pad-guid-1"));
+        Assert.True(s.TipsFor("kbm"));
+        var back = new GameSettings(s.ToDictionary());
+        Assert.False(back.TipsFor("pad-guid-1"));
+        Assert.True(back.TipsFor("pad-guid-2"));
+    }
+
+    [Fact]
     public void FreshSettings_AreAllDefaults()
     {
         var s = new GameSettings();

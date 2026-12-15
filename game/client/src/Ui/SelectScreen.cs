@@ -266,6 +266,7 @@ public sealed class SelectScreen
         if (e.StepX != 0) _state.Move(s, e.StepX);
         if (e.Pressed(Btn.Y)) { _modal[s] = Modal.Details; _page[s] = 0; }
         else if (e.Pressed(Btn.X)) { _modal[s] = Modal.Controls; _page[s] = 0; }
+        else if (e.Pressed(Btn.View)) SetTips(_devices[s], !TipsOn(_devices[s])); // round 3: this player's break tips
         else if (e.Pressed(Btn.A))
         {
             if (_state.IsReady(s)) _state.SkipCountdown();
@@ -501,8 +502,10 @@ public sealed class SelectScreen
         int nameFs = Ui.Width(name, 30, Ui.Bold) > r.Size.X - 24 ? 24 : 30;
         Ui.Text(c, new Vector2(x0, y + (30 - nameFs) / 2f), name, nameFs, Ui.Txt, Ui.Bold, r.Size.X - 24);
         y += Ui.Pitch(40);
-        // The bottom rows (weapon, leans) stack up from the hint bar, so the rule gets whatever is left (§20.7.4).
-        float leansY = r.End.Y - 44 - Ui.LineH(22), weaponY = leansY - Ui.LineH(22) - 6;
+        // The bottom rows (Tips, weapon, leans) stack up from the hint bar, so the rule gets whatever is left (§20.7.4).
+        float tipsH = Ui.Pitch(22) + 4, tipsY = r.End.Y - 44 - tipsH;
+        float leansY = tipsY - 6 - Ui.LineH(22), weaponY = leansY - Ui.LineH(22) - 6;
+        TipsRow(c, s, new Rect2(x0, tipsY, r.Size.X - 24, tipsH - 4), kb);
         if (random)
         {
             Ui.Para(c, new Vector2(x0, y), "A random unlocked subject, shown to the team at once.", 22, Ui.Txt2, r.Size.X - 24, weaponY - y);
@@ -522,9 +525,10 @@ public sealed class SelectScreen
                 c.DrawRect(bar, Ui.Rule);
                 c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * pr.Progress, bar.Size.Y)), Ui.Txt2);
                 y += 14;
-                y += Ui.Para(c, new Vector2(x0, y), pr.Detail, 20, Ui.Txt2, r.Size.X - 24, Ui.LineH(20)) + 4;
+                if (y + Ui.LineH(20) <= weaponY - 2) y += Ui.Para(c, new Vector2(x0, y), pr.Detail, 20, Ui.Txt2, r.Size.X - 24, Ui.LineH(20)) + 4;
             }
-            else if (u != null) y += Ui.Para(c, new Vector2(x0, y), u.Detail, 20, Ui.Txt2, r.Size.X - 24, 2 * Ui.LineH(20)) + 4;
+            else if (u != null && y + Ui.LineH(20) <= weaponY - 2)
+                y += Ui.Para(c, new Vector2(x0, y), u.Detail, 20, Ui.Txt2, r.Size.X - 24, MathF.Min(2 * Ui.LineH(20), weaponY - 2 - y)) + 4;
             // A challenge's condition replaces the rule line (M4 Issue 8): the goal matters more than the preview here.
             bool goal = u is { Condition.Length: > 0 };
             RuleOrPointer(c, x0, y, r.Size.X - 24, weaponY - y, goal ? u!.Condition : ch!.Rule, goal ? 20 : 22, goal ? Ui.Txt2 : Ui.Txt2 with { A = 0.6f }, goal ? "How to unlock → Info" : "Rule → Info");
@@ -534,7 +538,10 @@ public sealed class SelectScreen
             // 4 Stat modifiers (≤ 3 lines, ▲/▼).
             List<string> mods = Mods(ch!);
             if (mods.Count == 0) y += Ui.Para(c, new Vector2(x0, y), "No modifiers: the reference subject", 22, Ui.Txt, r.Size.X - 24, 2 * Ui.LineH(22));
-            foreach (string m in mods.Take(3)) { Ui.Text(c, new Vector2(x0, y), m, 22, Ui.Txt, null, r.Size.X - 24); y += Ui.LineH(22); }
+            // As many as fit above the weapon line (bigger text sizes, the Tips row); the rest are in Info.
+            int room = Math.Max(1, (int)((weaponY - 2 - y) / Ui.LineH(22)));
+            List<string> modRows = mods.Count <= Math.Min(3, room) ? mods : [.. mods.Take(Math.Min(3, room) - 1), $"+{mods.Count - Math.Min(3, room) + 1} more → Info"];
+            foreach (string m in modRows) { Ui.Text(c, new Vector2(x0, y), m, 22, m.StartsWith('+') ? Ui.Txt2 : Ui.Txt, null, r.Size.X - 24); y += Ui.LineH(22); }
             y += 6;
             // 5 Rule: as many lines as the column has left; too long → "Rule → Info" (the Info modal has it, §20.7.4 rule 2).
             RuleOrPointer(c, x0, y, r.Size.X - 24, weaponY - y, ch!.Rule.Length > 0 ? ch.Rule : "No rule.", 22, Ui.Txt2, "Rule → Info");
@@ -552,13 +559,56 @@ public sealed class SelectScreen
                 string? elem = wd.Tags.FirstOrDefault(t => t.StartsWith("element:", StringComparison.Ordinal)) ?? ch.ElementFill;
                 if (elem != null) Ui.Element(c, elem, new Vector2(wx, y + 1), 22, ch.ElementFill != null && !wd.Tags.Contains(elem));
             }
-            string lean = ch.StrainLean.Length == 0 ? "none (broad)" : string.Join(" · ", ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t));
-            Ui.Text(c, new Vector2(x0, leansY), "Leans: " + lean, 22, Ui.Txt2, null, r.Size.X - 24);
+            LeansLine(c, ch, new Vector2(x0, leansY), r.Size.X - 24);
         }
         // Leave ring: holding B fills the header shape's ring (release cancels).
         float hold = !ready ? _edges[s].HeldFor(Btn.B) / LeaveSeconds : 0f;
         if (hold > 0f) c.DrawArc(new Vector2(x0 + 12, r.Position.Y + 26), 17, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * MathF.Min(1f, hold), 24, Ui.Txt, 3, true);
         HintBar(c, s, r, kb);
+    }
+
+    /// <summary>Per-player break tips (build legibility round 3): on / off, toggled with View, saved per device.</summary>
+    public Func<DeviceId?, bool> TipsOn { get; set; } = _ => true;
+    public Action<DeviceId?, bool> SetTips { get; set; } = (_, _) => { };
+
+    /// <summary>The Tips row: "Tips [ON]" and the View button, with why it's on or off in the room left.</summary>
+    /// <summary>"Leans: ◯ Cryo strain" / "Leans: ◯ Volt · ◯ Neural strains": a strain always has its white ring and the word
+    /// "strain", so "Cryo" here can't be read as the element (review 2026-12-13 U8). Steps down to "Strains: ◯ Volt · ◯ Neural".</summary>
+    private void LeansLine(CanvasItem c, CharacterDef ch, Vector2 at, float maxW)
+    {
+        if (ch.StrainLean.Length == 0) { Ui.Text(c, at, "Leans: none (broad)", 22, Ui.Txt2, null, maxW); return; }
+        string[] names = [.. ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t)];
+        string tail = names.Length == 1 ? " strain" : " strains";
+        float Need(string head, int fs, string end) =>
+            Ui.Width(head, fs) + names.Sum(n => fs + 4 + Ui.Width(n, fs)) + (names.Length - 1) * Ui.Width(" · ", fs) + Ui.Width(end, fs);
+        (string head, int size, string end) = new[] { ("Leans: ", 22, tail), ("Leans: ", 20, tail), ("Strains: ", 20, ""), ("Strains: ", 18, "") }
+            .FirstOrDefault(o => Need(o.Item1, o.Item2, o.Item3) <= maxW, ("", 18, ""));
+        float x = at.X + Ui.Text(c, at, head, size, Ui.Txt2);
+        for (int i = 0; i < names.Length; i++)
+        {
+            if (i > 0) x += Ui.Text(c, new Vector2(x, at.Y), " · ", size, Ui.Txt2);
+            x += Ui.TagMark(c, ch.StrainLean[i], new Vector2(x, at.Y + Ui.LineH(size) * 0.5f - size * 0.5f), size, Ui.Txt2) + 4;
+            x += Ui.Text(c, new Vector2(x, at.Y), names[i], size, Ui.Txt2);
+        }
+        if (end.Length > 0) Ui.Text(c, new Vector2(x, at.Y), end, size, Ui.Txt2);
+    }
+
+    private void TipsRow(CanvasItem c, int s, Rect2 r, bool kb)
+    {
+        bool on = TipsOn(_devices[s]);
+        Color line = on ? Ui.ChainBlue : new Color("#4a5260");
+        Ui.Box(c, r, on ? Ui.ChainBlue with { A = 0.10f } : Colors.Transparent, line, 1.5f, 8);
+        float x = r.Position.X + 10;
+        x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, "Tips", 20, Ui.Txt, Ui.Bold) + 8;
+        string word = on ? "ON" : "OFF";
+        float pw = Ui.Width(word, 18, Ui.Bold) + 16, ph = MathF.Min(24, r.Size.Y - 6);
+        var pill = new Rect2(x, r.Position.Y + (r.Size.Y - ph) / 2, pw, ph);
+        Ui.Box(c, pill, on ? Ui.ChainBlue : new Color("#2A3342"), null, 0, (int)(ph / 2));
+        Ui.TextMid(c, pill.Position, ph, word, 18, on ? Ui.Ink : Ui.Txt2, Ui.Bold, pw, HorizontalAlignment.Center);
+        x += pw + 8;
+        float bw = Ui.Button(c, new Vector2(r.End.X - 8 - Ui.ButtonWidth(kb ? Ui.KeyName("View") : "View", kb, 24), r.Position.Y + (r.Size.Y - 24) / 2), "View", kb, 24);
+        string why = Ui.FirstAt(r.End.X - 16 - bw - x, 16, null, on ? "help lines · hold View in a break for labels" : "turn on for help lines", on ? "help lines · hold View: labels" : "", on ? "help lines" : "");
+        if (why.Length > 0) Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, why, 16, Ui.Txt2);
     }
 
     private void HintBar(CanvasItem c, int s, Rect2 r, bool kb)
@@ -599,7 +649,7 @@ public sealed class SelectScreen
                 p3.Add($"{wd.Display} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()}");
                 p3.AddRange(Ui.Wrap(wd.Description, 20, r.Size.X - 24, 3));
             }
-            p3.Add("Leans: " + (ch.StrainLean.Length == 0 ? "none" : string.Join(", ", ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t))));
+            p3.Add("Leans: " + (ch.StrainLean.Length == 0 ? "none" : string.Join(", ", ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t)) + (ch.StrainLean.Length == 1 ? " strain" : " strains")));
             lines.Add(p3);
             if (_state.IsLocked(ch))
             {

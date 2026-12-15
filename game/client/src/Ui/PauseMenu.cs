@@ -75,6 +75,15 @@ public sealed class PauseMenu
     /// <summary>Why RESTART can't be used now ("P2 is disconnected"), or null. Set by Main.</summary>
     public Func<string?>? RestartBlocked { get; set; }
 
+    /// <summary>
+    /// Break tips per device (build legibility round 3): View on the card toggles them for the player who pressed it, the
+    /// same button as on character select. Set by Main (the profile's per-device setting).
+    /// </summary>
+    public Func<DeviceId?, bool> TipsOn { get; set; } = _ => true;
+    public Action<DeviceId?, bool> SetTips { get; set; } = (_, _) => { };
+    private string _tipsNote = "";
+    private double _tipsNoteUntil = -1;
+
     /// <summary>The card is up (the sim, UI timers and presentation are frozen).</summary>
     public bool IsOpen => _open;
 
@@ -175,15 +184,25 @@ public sealed class PauseMenu
         {
             MenuEdges e = _edges[d];
             int dy = e.StepY;
-            bool a = e.Pressed(Btn.A), back = e.Pressed(Btn.B) || e.Pressed(Btn.Start);
-            if (dy == 0 && !a && !back) continue;
+            bool a = e.Pressed(Btn.A), back = e.Pressed(Btn.B) || e.Pressed(Btn.Start), view = e.Pressed(Btn.View);
+            if (dy == 0 && !a && !back && !view) continue;
             _last = d;
             _mover = slot;
-            if (dy != 0) _focus = Math.Clamp(_focus + dy, 0, _items.Count - 1);
+            if (view) ToggleTips(d, slot);
+            else if (dy != 0) _focus = Math.Clamp(_focus + dy, 0, _items.Count - 1);
             else if (back) Close(inWave);
             else Activate(_items[_focus], inWave);
             break;
         }
+    }
+
+    /// <summary>View: this player's break tips on / off; the help line says what changed for 3 s.</summary>
+    private void ToggleTips(DeviceId d, int slot)
+    {
+        bool on = !TipsOn(d);
+        SetTips(d, on);
+        _tipsNote = on ? $"P{slot + 1} tips on: help lines in the break" : $"P{slot + 1} tips off. View again to turn them on";
+        _tipsNoteUntil = _time + 3.0;
     }
 
     private void Activate(Item item, bool inWave)
@@ -365,7 +384,7 @@ public sealed class PauseMenu
     }
 
     /// <summary>Self-test fit probe: draw the card, READY or a confirm card for a world without input.</summary>
-    public void ProbeShow(World w, int opener, string reason = "", bool ready = false, bool restart = false, bool abandon = false, bool countdown = false)
+    public void ProbeShow(World w, int opener, string reason = "", bool ready = false, bool restart = false, bool abandon = false, bool countdown = false, bool tipsOff = false)
     {
         _runLine = RunLine(w);
         _world = w;
@@ -373,6 +392,8 @@ public sealed class PauseMenu
         _players = Math.Max(1, w.Setup.PlayerCount);
         OpenBy(opener, null, reason);
         if (ready) Close(inWave: true);
+        if (tipsOff) { _tipsNote = $"P{opener + 1} tips off. View again to turn them on"; _tipsNoteUntil = _time + 3600; } // the longer note
+        else _tipsNoteUntil = -1;
         if (restart || abandon)
         {
             _focus = _items.IndexOf(restart ? Item.Restart : Item.Abandon);
@@ -462,14 +483,15 @@ public sealed class PauseMenu
             Ui.TextMid(c, new Vector2(r.Position.X + 52, r.Position.Y), itemH, Text[_items[i]].Label, 30, off ? Ui.Off : on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.Size.X - 68);
         }
         Item focused = _items[_focus];
-        string help = focused == Item.Restart && blocked != null ? blocked + ": use ABANDON instead" : Text[focused].Help;
+        string help = _confirm == null && _time < _tipsNoteUntil ? _tipsNote
+            : focused == Item.Restart && blocked != null ? blocked + ": use ABANDON instead" : Text[focused].Help;
         Ui.Text(c, new Vector2(left, helpY), help, 24, Ui.Txt2, null, right - left);
         if (_confirm is Item card)
         {
             Ui.Hints(c, new Vector2(left, hintY), 32, _countLeft > 0 ? [("B", "Cancel")] : [("◀▶", "Choose"), ("A", "Select"), ("B", "Back")], kb, 24, right);
             PaintCard(c, card, kb);
         }
-        else Ui.Hints(c, new Vector2(left, hintY), 32, [("A", "Select"), ("B", "Resume"), ("↑↓", "Move")], kb, 24, right);
+        else Ui.Hints(c, new Vector2(left, hintY), 32, [("A", "Select"), ("B", "Resume"), ("↑↓", "Move"), ("View", "Tips")], kb, 24, right);
     }
 
     /// <summary>WAVE (§2, ui-ux §11.5): the objective and its limits in words, in place of the items.</summary>
