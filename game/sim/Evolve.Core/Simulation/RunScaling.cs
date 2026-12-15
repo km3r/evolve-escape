@@ -46,6 +46,9 @@ public sealed class RunScaling
         return new RunScaling(d?.Id, d ?? NeutralDef, playerCount, content.Combat.TelegraphFloorTicks);
     }
 
+    /// <summary>The same run with other difficulty knobs (live tuning, <see cref="World.Tune"/>); the ID stays.</summary>
+    public RunScaling With(DifficultyDef d) => new(DifficultyId, d, PlayerCount, TelegraphFloorTicks);
+
     /// <summary>The resolved difficulty ID (null when no difficulty registry is loaded).</summary>
     public string? DifficultyId { get; }
 

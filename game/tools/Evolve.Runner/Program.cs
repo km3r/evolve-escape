@@ -16,6 +16,8 @@ using Evolve.Core.Simulation;
 //   evolve-runner run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>]
 //                                                    bots play the wave once per seed; per-run table + summary
 //   evolve-runner golden [--update]                  compare the fixed scenario's hash with game/tools/golden-hash.txt
+//   evolve-runner playtest-report <session-dir | playtests-root>   rebuild report.md/.html (a root also gets digest.md)
+//   every command takes --tune <files>:<path>=<v> or --tune knob:<id>=<v> (repeatable): content patches (playtest tuning)
 // Exit codes: 0 ok, 1 check failed (or budget breach), 2 bad content or arguments, 3 sim crash (bundle written).
 
 try
@@ -29,6 +31,7 @@ try
         "run" => RunBots(args),
         "golden" => Golden(args),
         "economy" => Economy(args),
+        "playtest-report" => PlaytestReportCmd(args),
         _ => Usage(command == "help" ? 0 : 2),
     };
 }
@@ -41,7 +44,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | golden [--update] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile perfect|skilled|human-normal|novice] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | golden [--update] | playtest-report <dir> | run ... [--console <line>]... [--telemetry <dir>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
     return code;
 }
 
@@ -138,8 +141,10 @@ static int Smoke(string[] args)
 static int Replay(string[] args)
 {
     if (args.Length < 2 || args[1].StartsWith("--", StringComparison.Ordinal)) return Usage(2);
-    if (!TryLoad(args, out ContentSet content, out _)) return 2;
-    ReplayVerifyResult result = ReplayVerifier.Verify(content, ReplayFile.Load(args[1]));
+    ReplayData replay = ReplayFile.Load(args[1]);
+    if (replay.Tuning.Count > 0) Console.WriteLine($"replay was tuned: {string.Join("; ", replay.Tuning)}");
+    if (!TryLoad(args, out ContentSet content, out _, replay.Tuning)) return 2;
+    ReplayVerifyResult result = ReplayVerifier.Verify(content, replay);
     Console.WriteLine(result);
     return result.Ok ? 0 : 1;
 }
@@ -159,6 +164,9 @@ static int RunBots(string[] args)
         if (Array.IndexOf(args, "--god") >= 0) o = o with { God = true };
         if (Opt(args, "--profile") is string profile) o = o with { Profile = Evolve.Core.Bots.BotProfile.ByName(profile) }; // M5: human bots go down
         if (Opt(args, "--force-branch") is string fb) o = o with { ForceBranch = int.Parse(fb, System.Globalization.CultureInfo.InvariantCulture) };
+        o = o with { Console = Multi(args, "--console"), Tuning = RunnerState.Patches };
+        if (Opt(args, "--telemetry") is string tdir) // playtest tools: each seed becomes a run of a session folder (same report as human sessions)
+            o = o with { TelemetrySession = Evolve.Core.Telemetry.PlaytestSession.Start(tdir, "evolve-runner", content.Fingerprint) };
         if (Opt(args, "--difficulty") is string difficulty)
         {
             if (content.Difficulty(difficulty) == null) return UnknownDifficulty(content, difficulty);
@@ -199,7 +207,10 @@ static int RunBots(string[] args)
         return 2;
     }
 
-    BotRunSummary summary = BotRunner.Run(content, o);
+    BotRunSummary summary;
+    try { summary = BotRunner.Run(content, o); }
+    catch (ArgumentException ex) { Console.Error.WriteLine(ex.Message); return 2; }
+    if (o.TelemetrySession != null) Console.WriteLine($"telemetry session: {o.TelemetrySession.Dir} (report.html, report.md)");
     if (Array.IndexOf(args, "--hashes") >= 0)
     {
         // One "seed hash" line per run, for diffing a sweep before and after a refactor (a pure move must not change any).
@@ -305,13 +316,63 @@ static int Golden(string[] args)
 static string GoldenFile(string contentRoot) =>
     Path.Combine(Path.GetDirectoryName(Path.GetFullPath(contentRoot).TrimEnd(Path.DirectorySeparatorChar)) ?? ".", "tools", "golden-hash.txt");
 
+static string[] Multi(string[] args, string name) =>
+    [.. args.Select((a, i) => (a, i)).Where(x => x.a == name && x.i + 1 < args.Length).Select(x => args[x.i + 1])];
+
+// Playtest tools: rebuild a session folder's reports, or every session under a root plus a digest of their notes.
+static int PlaytestReportCmd(string[] args)
+{
+    if (args.Length < 2 || !Directory.Exists(args[1])) { Console.Error.WriteLine("playtest-report <session-dir | playtests-root>"); return 2; }
+    string dir = args[1];
+    if (File.Exists(Path.Combine(dir, "session.json")))
+    {
+        Evolve.Core.Telemetry.PlaytestReport.Write(dir);
+        Console.WriteLine($"report written: {Path.Combine(dir, "report.html")} (+ report.md)");
+        return 0;
+    }
+    int n = 0;
+    foreach (string s in Directory.GetDirectories(dir).Where(d => File.Exists(Path.Combine(d, "session.json"))))
+    {
+        Evolve.Core.Telemetry.PlaytestReport.Write(s);
+        n++;
+    }
+    File.WriteAllText(Path.Combine(dir, "digest.md"), Evolve.Core.Telemetry.PlaytestReport.Digest(dir));
+    Console.WriteLine($"{n} session report(s) rebuilt; digest: {Path.Combine(dir, "digest.md")}");
+    return n > 0 ? 0 : 1;
+}
+
+/// <summary>Parse --tune specs: raw patches, or knob:&lt;id&gt;=&lt;value&gt; from presentation/tuning.json.</summary>
+static bool ParseTune(string[] args, string root, ContentSet? untuned, out List<ContentPatch> patches)
+{
+    patches = [];
+    foreach (string spec in Multi(args, "--tune"))
+    {
+        if (spec.StartsWith("knob:", StringComparison.Ordinal))
+        {
+            int eq = spec.IndexOf('=');
+            if (eq < 0 || !double.TryParse(spec[(eq + 1)..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v))
+            {
+                Console.Error.WriteLine($"--tune {spec}: expected knob:<id>=<value>");
+                return false;
+            }
+            var doc = Evolve.Core.Menus.TuningDoc.Load(Path.Combine(root, "base", "presentation", "tuning.json"));
+            try { patches.AddRange(new Evolve.Core.Menus.PlaytestTuneDef { Knob = spec[5..eq], Value = v }.Resolve(doc, untuned)); }
+            catch (ArgumentException ex) { Console.Error.WriteLine($"--tune {spec}: {ex.Message}"); return false; }
+            continue;
+        }
+        if (ContentPatch.Parse(spec, out string? error) is not ContentPatch p) { Console.Error.WriteLine($"--tune: {error}"); return false; }
+        patches.Add(p);
+    }
+    return true;
+}
+
 static string? Opt(string[] args, string name)
 {
     int i = Array.IndexOf(args, name);
     return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
 }
 
-static bool TryLoad(string[] args, out ContentSet content, out string root)
+static bool TryLoad(string[] args, out ContentSet content, out string root, IReadOnlyList<ContentPatch>? forced = null)
 {
     root = ContentRoot(args) ?? "";
     content = null!;
@@ -328,6 +389,20 @@ static bool TryLoad(string[] args, out ContentSet content, out string root)
         return false;
     }
     content = result.Content!;
+    // Playtest tuning (--tune, or a replay's recorded patches): reload with the patches; the files never change.
+    List<ContentPatch> patches;
+    if (forced != null) patches = [.. forced];
+    else if (!ParseTune(args, root, content, out patches)) return false;
+    RunnerState.Patches = patches;
+    if (patches.Count == 0) return true;
+    LoadResult tuned = ContentLoader.Load(root, null, patches);
+    if (!tuned.Ok)
+    {
+        Console.Error.WriteLine(tuned.Report);
+        return false;
+    }
+    Console.WriteLine($"tuning: {string.Join("; ", patches)} (fingerprint {tuned.Content!.Fingerprint})");
+    content = tuned.Content!;
     return true;
 }
 
@@ -351,3 +426,9 @@ static string? ContentRoot(string[] args)
 
 static string CrashDir(string contentRoot) =>
     Path.Combine(Path.GetDirectoryName(Path.GetFullPath(contentRoot).TrimEnd(Path.DirectorySeparatorChar)) ?? ".", "build", "crashes");
+
+/// <summary>What the last <c>TryLoad</c> resolved (top-level statements can't hold static fields).</summary>
+static class RunnerState
+{
+    public static List<ContentPatch> Patches { get; set; } = [];
+}

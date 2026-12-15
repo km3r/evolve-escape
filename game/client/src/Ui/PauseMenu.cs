@@ -8,7 +8,7 @@ using Godot;
 namespace Evolve.Client.Ui;
 
 /// <summary>What the pause menu asks Main to do this frame.</summary>
-public enum PauseAction { None, Abandon, Restart, Help, Settings, Builds, Leave }
+public enum PauseAction { None, Abandon, Restart, Help, Settings, Builds, Leave, Note }
 
 /// <summary>
 /// The in-run pause menu (`docs/design/ui/pause-menu.md`). Any joined, connected player's Start / Esc opens it in waves
@@ -20,12 +20,13 @@ public enum PauseAction { None, Abandon, Restart, Help, Settings, Builds, Leave 
 public sealed class PauseMenu
 {
     public const double ReadySeconds = 1.0, CountdownSeconds = 2.0;
-    private enum Item { Resume, Builds, Wave, Help, Settings, Players, Restart, Abandon }
+    private enum Item { Resume, Builds, Wave, Note, Help, Settings, Players, Restart, Abandon }
     private static readonly Dictionary<Item, (string Label, string Help)> Text = new()
     {
         [Item.Resume] = ("RESUME", "Back to the run."),
         [Item.Builds] = ("BUILDS", "Every player's weapons and mutations."),
         [Item.Wave] = ("WAVE", "This wave's goal and time limits."),
+        [Item.Note] = ("NOTE", "Playtest feedback: a screenshot, the wave and your build are attached."),
         [Item.Help] = ("HELP", "Controls and rules."),
         [Item.Settings] = ("SETTINGS", "Sound, display and accessibility."),
         [Item.Players] = ("PLAYERS", "Who's in; continue without someone."),
@@ -57,6 +58,12 @@ public sealed class PauseMenu
     private (string Headline, string Breakdown, bool Scored) _preview;
     private PauseAction _pending;
     private int _leaveSlot = -1;
+
+    /// <summary>Playtest tools: show NOTE (docs/tech/playtest-tools.md). Set by Main.</summary>
+    public bool NotesEnabled { get; set; }
+
+    /// <summary>The player who chose NOTE (their device answers the card).</summary>
+    public int ActingSlot => _mover;
 
     /// <summary>The player to continue without, when <see cref="Take"/> returned <see cref="PauseAction.Leave"/>.</summary>
     public int LeaveSlot { get; private set; } = -1;
@@ -212,6 +219,7 @@ public sealed class PauseMenu
             case Item.Resume: Close(inWave); break;
             case Item.Builds: _sub = item; _pending = PauseAction.Builds; break;
             case Item.Wave: _sub = item; break;
+            case Item.Note: _sub = item; _pending = PauseAction.Note; break;
             case Item.Help: _sub = item; _pending = PauseAction.Help; break;
             case Item.Settings: _sub = item; _pending = PauseAction.Settings; break;
             case Item.Players:
@@ -331,6 +339,7 @@ public sealed class PauseMenu
         _items.Add(Item.Resume);
         _items.Add(Item.Builds);
         if (_inWave && w.Wave != null) _items.Add(Item.Wave);
+        if (NotesEnabled) _items.Add(Item.Note); // playtest tools (temporary, test builds)
         _items.AddRange([Item.Help, Item.Settings]);
         if (w.Setup.PlayerCount > 1) _items.Add(Item.Players); // M5 Issue 8 (pause-menu §9, Q-159): hidden in solo
         _items.AddRange([Item.Restart, Item.Abandon]);
