@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Evolve.Core.Content;
+
+namespace Evolve.Ui;
+
+/// <summary>Style keys the client's look code knows (WorldView.Looks.cs reads these lists; the lint checks data against them).</summary>
+public static class PresentationStyles
+{
+    public static readonly string[] Muzzle = ["burst", "cone", "ring", "star", "none"];
+    public static readonly string[] Streak = ["bar", "beam", "bolt"];
+    public static readonly string[] Aim = ["chevron", "laser", "cone", "lob"];
+}
+
+/// <summary>
+/// The presentation lint (N1 Issue 11), run by <c>evolve-runner validate</c> and by dev builds of the client at start-up.
+/// Every problem is a <see cref="ValidationIssue"/> (<c>file › field › message</c>):
+/// <list type="bullet">
+/// <item>parse errors: bad JSON, an unknown (typo'd) field, a wrong type (<see cref="PresentationBook"/>);</item>
+/// <item><b>coverage</b>: every weapon, enemy and character, every arena and every implant piece a mutation can mount has a
+/// model (an arena: a kit), or says <c>"greybox": true</c>; otherwise it would draw as a plain box (playtest 2026-11-17 G9:
+/// "some item or weapon was just an orbiting cube");</item>
+/// <item>references: an entry's ID names real content, <c>kit</c> / <c>dirtSet</c> name entries of that kind, weapon looks use
+/// known shot shapes and styles, and (given the client folder) every <c>res://</c> file exists.</item>
+/// </list>
+/// </summary>
+public static class PresentationLint
+{
+    /// <summary>Kinds whose content draws as a model, the presentation folder each lives in, and the field that holds it.</summary>
+    private static readonly (string Prefix, string Folder)[] Modelled =
+        [("weapon", "weapons"), ("enemy", "enemies"), ("character", "characters"), ("arena", "arenas"), ("implant", "implants")];
+
+    /// <summary>ID prefixes that must name loaded content (a typo'd ID would leave the real one without a model).</summary>
+    private static readonly HashSet<string> ContentPrefixes =
+        ["weapon", "enemy", "character", "arena", "elite-trait", "wave", "element", "reaction", "feature", "implant"];
+
+    /// <param name="clientDir">The Godot project folder (where <c>res://</c> points); null skips the file checks.</param>
+    public static List<ValidationIssue> Check(PresentationBook book, ContentSet content, string? clientDir = null)
+    {
+        var issues = new List<ValidationIssue>(book.Issues);
+        void Error(string file, string field, string msg) => issues.Add(new(Severity.Error, file, field, msg));
+        void Warn(string file, string field, string msg) => issues.Add(new(Severity.Warning, file, field, msg));
+
+        // ---- Coverage: everything that draws as a model has one, or is greybox on purpose.
+        var needModel = new List<string>();
+        needModel.AddRange(content.WeaponList.Select(w => w.Id));
+        needModel.AddRange(content.EnemyList.Select(e => e.Id));
+        needModel.AddRange(content.CharacterList.Select(c => c.Id));
+        needModel.AddRange(content.ArenaList.Select(a => a.Id));
+        needModel.AddRange(ImplantPieces(content).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal));
+        foreach (string id in needModel)
+        {
+            PresentationEntry? e = book.Entry(id);
+            string prefix = id[..id.IndexOf('/')];
+            string field = prefix == "arena" ? "kit" : "model";
+            if (e == null)
+            {
+                string folder = Modelled.First(m => m.Prefix == prefix).Folder;
+                Error($"presentation/{folder}/{id[(id.IndexOf('/') + 1)..]}.json", field,
+                    $"'{id}' has no presentation entry, so it draws as a plain greybox box (G9); add a {field}, or an entry with \"greybox\": true");
+                continue;
+            }
+            string file = book.FileOf(id)!;
+            bool has = prefix == "arena" ? e.Kit != null : e.Model != null;
+            if (!has && !e.Greybox)
+                Error(file, field, $"'{id}' has no {field}, so it draws as a plain greybox box (G9); add one, or \"greybox\": true");
+            if (prefix == "implant" && has && e.Mount == null && !e.Greybox)
+                Error(file, "mount", $"'{id}' has a model but no mount, so it is never worn; add a mount, or \"greybox\": true");
+        }
+
+        // ---- Per entry: greybox vs model, IDs, references, files.
+        var known = KnownIds(content);
+        Dictionary<string, ShotShapeDef> shapes = book.Entry("vfx/shot-shapes")?.Shapes ?? [];
+        foreach (PresentationEntry e in book.Entries)
+        {
+            string file = book.FileOf(e.Id) ?? "(code)";
+            int slash = e.Id.IndexOf('/');
+            string prefix = slash > 0 ? e.Id[..slash] : "";
+            if (slash <= 0) Error(file, "id", $"'{e.Id}' is not a '<kind>/<name>' ID");
+            else if (ContentPrefixes.Contains(prefix) && !known.Contains(e.Id))
+                Error(file, "id", $"'{e.Id}' is not a loaded content ID (typo? the real one would then have no presentation)");
+            if (e.Greybox && (e.Model != null || e.Kit != null))
+                Warn(file, "greybox", $"'{e.Id}' is greybox but has a {(e.Model != null ? "model" : "kit")}; drop \"greybox\" once the art is in");
+            if (e.Kit != null && book.Entry(e.Kit)?.Pieces == null)
+                Error(file, "kit", $"'{e.Kit}' is not a kit entry (presentation/kits/*.json with \"pieces\")");
+            if (e.DirtSet != null && book.Entry(e.DirtSet)?.Dirt == null)
+                Error(file, "dirtSet", $"'{e.DirtSet}' is not a dirt set entry (presentation/dirt/*.json with \"dirt\")");
+            if (e.Look is WeaponLookDef look)
+            {
+                if (look.Shot != null && !shapes.ContainsKey(look.Shot))
+                    Error(file, "look.shot", $"unknown shot shape '{look.Shot}' (vfx/shot-shapes has: {string.Join(", ", shapes.Keys.OrderBy(k => k, StringComparer.Ordinal))})");
+                CheckStyle(look.Muzzle, PresentationStyles.Muzzle, "look.muzzle");
+                CheckStyle(look.Streak, PresentationStyles.Streak, "look.streak");
+                CheckStyle(look.Aim, PresentationStyles.Aim, "look.aim");
+            }
+            if (clientDir != null)
+                foreach ((string field, string path) in AssetPaths(e))
+                {
+                    if (!path.StartsWith("res://", StringComparison.Ordinal))
+                        Error(file, field, $"'{path}' must be a res:// path under game/client");
+                    else if (!File.Exists(Path.Combine(clientDir, path["res://".Length..])))
+                        Error(file, field, $"'{path}' is not a file under the client folder (missing or misspelled; it would draw greybox)");
+                }
+
+            void CheckStyle(string value, string[] allowed, string field)
+            {
+                if (Array.IndexOf(allowed, value) < 0) Error(file, field, $"unknown style '{value}' (known: {string.Join(", ", allowed)})");
+            }
+        }
+        return issues;
+    }
+
+    /// <summary>The implant piece every implant mutation mounts: <c>implant/&lt;strain&gt;-&lt;slot&gt;</c> (WorldView.Implants.cs).</summary>
+    public static IEnumerable<string> ImplantPieces(ContentSet content)
+    {
+        foreach (MutationDef m in content.MutationList)
+            if (m.Kind == MutationKind.Implant && m.Slot != null)
+                yield return PieceId(m.Strain, m.Slot);
+    }
+
+    public static string PieceId(string strain, string slot) => $"implant/{strain[(strain.IndexOf(':') + 1)..]}-{slot[(slot.IndexOf(':') + 1)..]}";
+
+    private static HashSet<string> KnownIds(ContentSet c)
+    {
+        var ids = new HashSet<string>(c.AllIds, StringComparer.Ordinal);
+        ids.UnionWith(c.Reactions.Select(r => r.Id));
+        ids.UnionWith(c.FeatureKinds.Select(k => k.Presentation ?? k.Id));
+        // Any strain × body slot is a valid piece (the dev flag --implant-kit wears a whole strain's kit).
+        foreach (string strain in c.Tags.Values("strain"))
+            foreach (string slot in c.Tags.Values("slot"))
+                ids.Add(PieceId(strain, slot));
+        return ids;
+    }
+
+    private static IEnumerable<(string Field, string Path)> AssetPaths(PresentationEntry e)
+    {
+        if (e.Model != null) yield return ("model", e.Model);
+        if (e.Remnant != null) yield return ("remnant", e.Remnant);
+        if (e.Stages != null)
+            for (int i = 0; i < e.Stages.Count; i++) yield return ($"stages[{i}].model", e.Stages[i].Model);
+        if (e.Sites != null)
+            for (int i = 0; i < e.Sites.Count; i++) yield return ($"sites[{i}].model", e.Sites[i].Model);
+        if (e.Pieces != null)
+            foreach ((string role, string path) in e.Pieces.OrderBy(p => p.Key, StringComparer.Ordinal)) yield return ($"pieces.{role}", path);
+    }
+}
