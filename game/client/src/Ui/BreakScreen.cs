@@ -25,7 +25,7 @@ public sealed partial class BreakScreen
     /// <summary>A LOADOUT craft row. <paramref name="Short"/>: shorter forms, longest first, for a row too narrow for
     /// <paramref name="Text"/> (no "…": playtest 2026-11-16 F5); Details always shows the full text.</summary>
     private readonly record struct CraftEntry(CraftKind Kind, int A, int B, string Text, string? Blocked, string[]? Short = null);
-    private readonly record struct Line(string Text, int Size, Color Color, bool Caps = false, Icon Icon = Icon.None, Color? IconColor = null, string? Slot = null, bool Bold = false, bool Break = false, string? Tag = null);
+    private readonly record struct Line(string Text, int Size, Color Color, bool Caps = false, Icon Icon = Icon.None, Color? IconColor = null, string? Slot = null, bool Bold = false, bool Break = false, string? Tag = null, int PipHave = 0, int PipOf = 0);
 
     private sealed class Panel
     {
@@ -1164,12 +1164,12 @@ public sealed partial class BreakScreen
             var (added, removed) = w.OfferModifiers(p, ci.Index);
             IReadOnlyList<StatChange> ch = w.PreviewStats(p, added, removed);
             string kind = offer.Kind switch { PickKind.Stat => "STAT", PickKind.Item => "BONUS ITEM", _ => "MUTATION" };
-            string head = offer.Kind == PickKind.Item ? $"{kind} · free · {waiting} waiting" : $"LEVEL {offer.Level} · {kind} · {waiting} waiting";
+            string head = offer.Kind == PickKind.Item ? $"{kind} · free · {waiting} waiting" : $"{kind} for Lv {offer.Level} · {waiting} waiting"; // the level that earned it (review U17: "LEVEL 1" read as wrong next to "Lv 4")
             if (w.IsPrepBreak) // §19.7: "START · IMPLANT · 1 of 2"
                 head = $"START · {(w.Content.Mutation(offer.Cards[0].Id).Kind == Evolve.Core.Content.MutationKind.Implant ? "IMPLANT" : "SERUM")} · {3 - waiting} of 2 · before wave 1";
             var lines = new List<string> { head };
             if (offer.Kind == PickKind.Mutation && SetLine(w, p, offer.Cards[ci.Index].Id) is string setLine) lines.Add(setLine); // G5
-            lines.AddRange(TopChanges(ch, 1));
+            if (!l.BuildColumn) lines.AddRange(TopChanges(ch, 1)); // 1P: the rail's CHANGES has it (review U16)
             if (Ui.PairLine(w.PickPairings(p, ci.Index)) is { Length: > 0 } pl) lines.Add(pl);
             Summary(t, l, lines, dim, l.N >= 3 ? ci.Rect.End.Y + 10 : ci.Rect.End.Y + l.RowH + 18);
         }
@@ -1304,13 +1304,13 @@ public sealed partial class BreakScreen
         if (cur is Item ci && ci.Kind == Kind.ShopCard && offers[ci.Index] is ShopOffer fo)
         {
             float y = l.N >= 3 ? l.RowY + (charge ? l.RowH + 4 : 0) : l.SummaryY;
-            Summary(t, l, ShopSummary(w, p, fo, ci.Index), dim, y, beside: !charge);
+            Summary(t, l, ShopSummary(w, p, fo, ci.Index, l.BuildColumn), dim, y, beside: !charge);
         }
         else if (cur is Item ct2 && ct2.Kind == Kind.Tile)
             Summary(t, l, [$"{TileName(w, p, ct2.Index)} · hold {(Ui.IsKeyboard(DeviceOf(p)) ? "L" : "X")} sells for {w.SellValue(p, ct2.Index)}"], dim, l.N >= 3 ? l.RowY : l.SummaryY);
     }
 
-    private List<string> ShopSummary(World w, int p, ShopOffer o, int index)
+    private List<string> ShopSummary(World w, int p, ShopOffer o, int index, bool rail = false)
     {
         var lines = new List<string>();
         if (o.Kind == ShopOfferKind.Item)
@@ -1318,7 +1318,7 @@ public sealed partial class BreakScreen
             ItemDef it = w.Content.Item(o.Id);
             lines.Add($"{it.Display}: {it.Description}");
             List<string> ch = TopChanges(w.PreviewStats(p, it.Modifiers), 1);
-            if (ch.Count > 0) lines.Add(ch[0]);
+            if (ch.Count > 0 && !rail) lines.Add(ch[0]); // 1P: the rail's CHANGES has it (review U16)
             if (Ui.PairLine(w.ShopPairings(p, index)) is { Length: > 0 } ip) lines.Add(ip);
             return lines;
         }
@@ -1945,25 +1945,28 @@ public sealed partial class BreakScreen
     {
         CanvasItem c = t.C;
         float x = l.Pad, y = l.TileY + l.TileH + 8;
+        // Every body slot, empty ones dimmed, so the four slots read as four (review U15).
         foreach (string slot in Ui.BodySlots)
         {
-            if (w.ImplantIn(p, slot) is not string id) continue;
             x += Ui.BodySlot(c, t.P(x, y), 28, slot) + 4;
-            string name = w.Content.Mutation(id).Display;
-            x += Ui.Text(c, t.P(x, y + 3), name.Length > 12 ? name.Split(' ')[0] : name, 22, Ui.Txt) + 14;
+            if (w.ImplantIn(p, slot) is string id)
+            {
+                string name = w.Content.Mutation(id).Display;
+                x += Ui.Text(c, t.P(x, y + 3), name.Length > 12 ? name.Split(' ')[0] : name, 22, Ui.Txt) + 14;
+            }
+            else x += Ui.Text(c, t.P(x, y + 3), "empty", 22, Ui.Off) + 14;
         }
-        if (x == l.Pad) Ui.Text(c, t.P(x, y + 3), "No implants yet", 22, Ui.Off);
         List<StrainRow> strains = StrainRows(w, p);
         if (strains.Count == 0) Ui.Text(c, t.P(l.Pad, y + 36), "No strains yet", 22, Ui.Off, null, l.Panel.Size.X - 2 * l.Pad);
         float sx = l.Pad;
         foreach (StrainRow sr in strains)
         {
-            // ui-ux §21.5: chip + count (+ ★ per active set).
-            string n = $"{sr.Count}{new string('★', sr.Sets)}";
-            float need = Ui.TagMarkWidth(sr.Strain.Tag, 22) + 6 + Ui.Width(n, 22, Ui.Bold) + 14;
+            // Ring + pips toward its biggest set, as at 1P (review U14; was "3★★").
+            int of = sr.Strain.Sets.Length > 0 ? sr.Strain.Sets.Max(z => z.Count) : sr.Count;
+            float need = Ui.TagMarkWidth(sr.Strain.Tag, 22) + 6 + PipsWidth(22, of) + 18;
             if (sx + need > l.Panel.Size.X - l.Pad) break;
             sx += Ui.TagMark(c, sr.Strain.Tag, t.P(sx, y + 37), 22) + 6;
-            sx += Ui.Text(c, t.P(sx, y + 36), n, 22, Ui.Txt, Ui.Bold) + 14;
+            sx += Ui.Pips(c, t.P(sx, y + 37), 22, Math.Min(sr.Count, of), of, Ui.Txt) + 18;
         }
     }
 
@@ -2007,7 +2010,7 @@ public sealed partial class BreakScreen
                     }
                 if (!small || cur is not { Kind: Kind.Breakdown }) items.Add(("View", "Breakdown")); // 3–4P too (review U2); Ui.Hints drops it first when short
                 items.Add(("LB", ""));
-                items.Add(("RB", small ? "" : "Section"));
+                items.Add(("RB", small ? "Tabs" : "Section")); // Ui.Hints drops the label first when short
                 break;
         }
         var r = t.R(l.Pad, l.HintY, l.Panel.Size.X - 2 * l.Pad, l.HintH);

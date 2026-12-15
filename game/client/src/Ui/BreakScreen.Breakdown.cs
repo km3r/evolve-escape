@@ -33,10 +33,14 @@ public sealed partial class BreakScreen
         // Header: "BUILD › Breakdown" (Pause › BUILDS: "Build"), page dots on the right.
         bool wide = l.N == 1;
         bool strainsOnBody = wide; // 1P: strains and serums sit beside the figure on page 1
-        List<Line> lines = BreakdownLines(w, p, l.N == 1 ? 22 : 20, includeStrains: !strainsOnBody);
+        float bodyW = wide ? MathF.Min(560, r.Size.X * 0.48f) : r.Size.X - 20;
+        var column = new Rect2(r.Position.X + bodyW + 30, y + headH + 2, r.End.X - (r.Position.X + bodyW + 30) - 16, r.End.Y - 10 - (y + headH) - 2);
+        // 1P: serums stay beside the figure only when every one fits with its description; else they move to page 2 (U10).
+        bool serumsOnBody = wide && StrainsAndSerums(c, w, p, column, serums: true, draw: false);
+        List<Line> lines = BreakdownLines(w, p, l.N == 1 ? 22 : 20, includeStrains: !strainsOnBody, includeSerums: !serumsOnBody);
         float top = y + headH, bottom = r.End.Y - 10;
         float lineW = r.Size.X - 28;
-        List<List<(Line L, string Text)>> pages = PaginateLines(lines, lineW, top, bottom);
+        List<List<(Line L, string Text, bool First)>> pages = PaginateLines(lines, lineW, top, bottom);
         s.Pages = 1 + pages.Count;
         s.Page = Math.Clamp(s.Page, 0, s.Pages - 1);
         string dots = string.Join(" ", Enumerable.Range(0, s.Pages).Select(i => i == s.Page ? "●" : "○"));
@@ -44,15 +48,16 @@ public sealed partial class BreakScreen
         Ui.Text(c, new Vector2(r.End.X - 14 - dotsW, y + 4), dots, 18, Ui.Txt2);
         string title = _sheetsOnly ? "Build" : "BUILD › Breakdown";
         float tw = Ui.Text(c, new Vector2(x, y), title, fs + 4, Ui.Txt, Ui.Bold, r.Size.X - 40 - dotsW);
-        string sub = s.Page == 0 ? "body · implants" : pages[s.Page - 1].Any(e => e.L.Tag == "stats") ? "stats and where they come from" : "strains · weapons · items";
+        // The subtitle names what this page holds (review U11): its section headers' first words.
+        string sub = s.Page == 0 ? (wide ? "body · implants · strains" : "body · implants")
+            : string.Join(" · ", pages[s.Page - 1].Where(e => e.L.Caps && e.First).Select(e => e.L.Text.Split(' ')[0].ToLowerInvariant()).Distinct());
         if (Ui.FitsAt(sub, 18, r.End.X - 30 - dotsW - (x + tw + 14))) Ui.TextMid(c, new Vector2(x + tw + 14, y), Ui.Pitch(fs + 4), sub, 18, Ui.Txt2);
         c.DrawLine(new Vector2(r.Position.X + 10, top - 4), new Vector2(r.End.X - 10, top - 4), Ui.Rule, 1);
 
         if (s.Page == 0)
         {
-            float bodyW = wide ? MathF.Min(560, r.Size.X * 0.48f) : r.Size.X - 20;
             BodyMap(c, w, p, new Rect2(r.Position.X + 10, top, bodyW, bottom - top), fs);
-            if (wide) StrainsAndSerums(c, w, p, new Rect2(r.Position.X + bodyW + 30, top + 2, r.End.X - (r.Position.X + bodyW + 30) - 16, bottom - top - 2));
+            if (wide) StrainsAndSerums(c, w, p, column, serumsOnBody, draw: true);
             return;
         }
         DrawLinePage(c, pages[s.Page - 1], r.Position.X + 14, top, lineW);
@@ -183,47 +188,66 @@ public sealed partial class BreakScreen
         return null;
     }
 
-    /// <summary>1P page 1, right side: strains with every set in words, then serums (repeats folded).</summary>
-    private static void StrainsAndSerums(CanvasItem c, World w, int p, Rect2 r)
+    /// <summary>
+    /// 1P page 1, right side: strains with every set in words, then serums (repeats folded) with their description beside
+    /// the name or wrapped under it. With <paramref name="draw"/> false it only measures. True when everything fitted.
+    /// </summary>
+    private static bool StrainsAndSerums(CanvasItem c, World w, int p, Rect2 r, bool serums, bool draw)
     {
         float x = r.Position.X, y = r.Position.Y, wid = r.Size.X;
-        Ui.Text(c, new Vector2(x, y), "STRAINS · mutation families, bonuses at 2 and 3", 18, Ui.Txt2, Ui.Bold, wid);
+        float Text(Vector2 at, string text, int size, Color col, Font? f = null, float maxW = 0)
+        {
+            if (draw) return maxW > 0 ? Ui.Text(c, at, text, size, col, f, maxW) : Ui.Text(c, at, text, size, col, f);
+            return Ui.Width(text, size, f ?? Ui.Body);
+        }
+        float Mark(string tag, Vector2 at, float size) => draw ? Ui.TagMark(c, tag, at, size) : Ui.TagMarkWidth(tag, size);
+        Text(new Vector2(x, y), "STRAINS · mutation families, bonuses at 2 and 3", 18, Ui.Txt2, Ui.Bold, wid);
         y += Ui.Pitch(24);
         List<StrainRow> rows = StrainRows(w, p);
-        if (rows.Count == 0) { Ui.Text(c, new Vector2(x, y), "None yet", 20, Ui.Off); y += Ui.Pitch(26); }
+        if (rows.Count == 0) { Text(new Vector2(x, y), "None yet", 20, Ui.Off); y += Ui.Pitch(26); }
         foreach (StrainRow sr in rows)
         {
-            if (y + Ui.Pitch(26) > r.End.Y) return;
-            float sx = x + Ui.TagMark(c, sr.Strain.Tag, new Vector2(x, y + 1), 22) + 8;
-            sx += Ui.Text(c, new Vector2(sx, y), $"{sr.Strain.Display} strain", 22, Ui.Txt, Ui.Bold) + 10;
+            if (y + Ui.Pitch(26) > r.End.Y) return false;
+            float sx = x + Mark(sr.Strain.Tag, new Vector2(x, y + 1), 22) + 8;
+            sx += Text(new Vector2(sx, y), $"{sr.Strain.Display} strain", 22, Ui.Txt, Ui.Bold) + 10;
             int of = sr.Strain.Sets.Length > 0 ? sr.Strain.Sets.Max(z => z.Count) : sr.Count;
-            Ui.Pips(c, new Vector2(sx, y + 1), 22, Math.Min(sr.Count, of), of, Ui.Txt);
+            if (draw) Ui.Pips(c, new Vector2(sx, y + 1), 22, Math.Min(sr.Count, of), of, Ui.Txt);
             y += Ui.Pitch(28);
             foreach (SetBonusDef set in sr.Strain.Sets.OrderBy(z => z.Count))
             {
                 bool on = sr.Count >= set.Count;
                 string text = $"{(on ? "✓" : "·")} {set.Count}: {set.Description.TrimEnd('.')}{(on ? "" : $" · {set.Count - sr.Count} more")}";
                 Ui.Block b = Ui.Layout(text, 20, wid - 30, r.End.Y - y, null, 2);
-                if (!b.Fits) return;
-                y += Ui.Draw(c, new Vector2(x + 30, y), b, on ? Ui.Gain : Ui.Txt2, wid - 30);
+                if (!b.Fits) return false;
+                y += draw ? Ui.Draw(c, new Vector2(x + 30, y), b, on ? Ui.Gain : Ui.Txt2, wid - 30) : b.Height;
             }
             y += 6;
         }
-        var serums = w.Mutations(p).Select(id => w.Content.Mutation(id)).Where(m => m.Kind == MutationKind.Serum).GroupBy(m => m.Id).ToList();
-        if (serums.Count == 0 || y + Ui.Pitch(24) * 2 > r.End.Y) return;
+        var list = w.Mutations(p).Select(id => w.Content.Mutation(id)).Where(m => m.Kind == MutationKind.Serum).GroupBy(m => m.Id).ToList();
+        if (!serums || list.Count == 0) return true;
+        if (y + 6 + Ui.Pitch(24) * 2 > r.End.Y) return false;
         y += 6;
-        Ui.Text(c, new Vector2(x, y), "SERUMS", 18, Ui.Txt2, Ui.Bold);
+        Text(new Vector2(x, y), "SERUMS", 18, Ui.Txt2, Ui.Bold);
         y += Ui.Pitch(24);
-        foreach (var g in serums)
+        foreach (var g in list)
         {
             MutationDef m = g.First();
-            if (y + Ui.Pitch(24) > r.End.Y) return;
-            float sx = x + Ui.TagMark(c, m.Strain, new Vector2(x, y + 1), 20) + 8;
+            if (y + Ui.Pitch(24) > r.End.Y) return false;
+            float sx = x + Mark(m.Strain, new Vector2(x, y + 1), 20) + 8;
             string head = $"{m.Display}{(g.Count() > 1 ? " ×" + g.Count() : "")}";
-            sx += Ui.Text(c, new Vector2(sx, y), head, 20, Ui.Txt, Ui.Bold) + 10;
-            if (Ui.FitsAt(m.Description, 18, x + wid - sx)) Ui.Text(c, new Vector2(sx, y + 1), m.Description, 18, Ui.Txt2);
-            y += Ui.Pitch(26);
+            sx += Text(new Vector2(sx, y), head, 20, Ui.Txt, Ui.Bold) + 10;
+            if (Ui.FitsAt(m.Description, 18, x + wid - sx))
+            {
+                Text(new Vector2(sx, y + 1), m.Description, 18, Ui.Txt2);
+                y += Ui.Pitch(26);
+                continue;
+            }
+            y += Ui.Pitch(24);
+            Ui.Block d = Ui.Layout(m.Description, 18, wid - 30, r.End.Y - y, null, 2);
+            if (!d.Fits) return false;
+            y += (draw ? Ui.Draw(c, new Vector2(x + 30, y), d, Ui.Txt2, wid - 30) : d.Height) + 4;
         }
+        return true;
     }
 
     // ---------------------------------------------------------------- later pages: lines
@@ -233,7 +257,7 @@ public sealed partial class BreakScreen
     /// source, items, then a page break and every stat with its sources ("Stat pick · Lv 1 +8%", "Ionized Serum +15%
     /// (Shock weapons)"); stats at their default with no source are left out, except the key stats.
     /// </summary>
-    private List<Line> BreakdownLines(World w, int p, int fs, bool includeStrains)
+    private List<Line> BreakdownLines(World w, int p, int fs, bool includeStrains, bool includeSerums)
     {
         var lines = new List<Line>();
         Color tx = Ui.Txt, t2 = Ui.Txt2;
@@ -245,10 +269,14 @@ public sealed partial class BreakScreen
             if (strains.Count == 0) lines.Add(new("None yet", fs, Ui.Off));
             foreach (StrainRow st in strains)
             {
-                lines.Add(new($"{st.Strain.Display} strain {st.Count}", fs, tx, Bold: true, Tag: st.Strain.Tag));
+                int of = st.Strain.Sets.Length > 0 ? st.Strain.Sets.Max(z => z.Count) : st.Count;
+                lines.Add(new($"{st.Strain.Display} strain", fs, tx, Bold: true, Tag: st.Strain.Tag, PipHave: Math.Min(st.Count, of), PipOf: of)); // pips, as on 1P (U14)
                 foreach (SetBonusDef set in st.Strain.Sets.OrderBy(x => x.Count))
                     lines.Add(new($"{(st.Count >= set.Count ? "✓" : "·")} {set.Count}: {set.Description.TrimEnd('.')}{(st.Count >= set.Count ? "" : $" · {set.Count - st.Count} more")}", fs - 2, st.Count >= set.Count ? Ui.Gain : t2));
             }
+        }
+        if (includeSerums)
+        {
             var serums = w.Mutations(p).Select(id => content.Mutation(id)).Where(m => m.Kind == MutationKind.Serum).GroupBy(m => m.Id).ToList();
             if (serums.Count > 0)
             {
@@ -271,26 +299,48 @@ public sealed partial class BreakScreen
             foreach (var g in items.GroupBy(x => x))
                 lines.Add(new($"{content.Item(g.Key).Display}{(g.Count() > 1 ? " ×" + g.Count() : "")}: {content.Item(g.Key).Description}", fs - 2, tx, Icon: Icon.Item));
         }
-        lines.Add(new("", fs, tx, Break: true));
+        // Stats flow on after the items (review U11/U12): a stat with sources gets a block; the key stats with no source
+        // share one "At base" line instead of a block each.
         lines.Add(new("STATS · where each number comes from", fs, t2, Caps: true, Tag: "stats"));
         string[] key = new[] { StatRole.MaxHp, StatRole.Armor, StatRole.Damage, StatRole.AttackSpeed, StatRole.CritChance, StatRole.MoveSpeed }
             .Select(r => content.Stats.ByRole(r)?.Id).OfType<string>().ToArray();
+        var atBase = new List<string>();
         foreach (StatDef st in content.Stats.All.OrderBy(x => Array.IndexOf(key, x.Id) is int k && k >= 0 ? k : 100).ThenBy(x => x.Order))
         {
             IReadOnlyList<StatSource> sources = w.StatSources(p, st.Id);
             StatValue bare = w.PlayerStatBare(p, st);
             bool isKey = Array.IndexOf(key, st.Id) >= 0;
-            if (!isKey && sources.Count == 0 && MathF.Abs(bare.Value - st.Default) < 0.0005f) continue;
-            lines.Add(new($"{st.Display}   {BreakSections.Format(st, bare.Value)}", fs - 2, tx, Bold: true, Tag: "stats"));
-            foreach (StatSource src in sources)
-                lines.Add(new($"    {src.Display}{(src.Count > 1 ? " ×" + src.Count : "")}   {ModText(st, src.Modifier, src.Count)}{Qualifier(content, src.Modifier)}", fs - 4, t2, Tag: "stats"));
+            bool atDefault = MathF.Abs(bare.Value - st.Default) < 0.0005f;
+            if (sources.Count == 0 && atDefault)
+            {
+                if (isKey) atBase.Add($"{st.Display} {BreakSections.FormatBonus(st, bare.Value)}");
+                continue;
+            }
             // Count modifiers and effect stacks aren't listed by source: show what's left over so the lines add up.
             var plain = sources.Where(z => z.Modifier.Filter == null && z.Modifier.When == null).SelectMany(z => Enumerable.Repeat(z.Modifier, z.Count)).ToList();
-            float listed = StatEvaluator.Evaluate(st, plain, Array.Empty<string>()).Value;
-            float other = bare.Value - listed;
-            if (MathF.Abs(other) >= 0.0005f && !bare.WasSet)
+            float other = bare.Value - StatEvaluator.Evaluate(st, plain, Array.Empty<string>()).Value;
+            bool hasOther = MathF.Abs(other) >= 0.0005f && !bare.WasSet;
+            string value = BreakSections.FormatBonus(st, bare.Value);
+            if (sources.Count == 1 && !hasOther)
+            {
+                // One source: one line, "Firearm damage +10% ← Ballistics Chip" (review U12: fewer pages at 3–4P).
+                StatSource one = sources[0];
+                string mod = ModText(st, one.Modifier, one.Count);
+                string who = $"{one.Display}{(one.Count > 1 ? " ×" + one.Count : "")}";
+                // "←" when the source makes the whole value; else the value, then what the source adds and when
+                // ("Damage +0% · +15% from Ionized Serum (Shock weapons)").
+                lines.Add(new(mod == value || mod.TrimStart('+') == value
+                    ? $"{st.Display} {value} ← {who}{Qualifier(content, one.Modifier)}"
+                    : $"{st.Display} {value} · {mod} from {who}{Qualifier(content, one.Modifier)}", fs - 2, tx, Tag: "stats"));
+                continue;
+            }
+            lines.Add(new($"{st.Display}   {value}", fs - 2, tx, Bold: true, Tag: "stats"));
+            foreach (StatSource src in sources)
+                lines.Add(new($"    {src.Display}{(src.Count > 1 ? " ×" + src.Count : "")}   {ModText(st, src.Modifier, src.Count)}{Qualifier(content, src.Modifier)}", fs - 4, t2, Tag: "stats"));
+            if (hasOther)
                 lines.Add(new($"    other effects   {(other > 0 ? "+" : "−")}{BreakSections.Format(st, MathF.Abs(other))}", fs - 4, t2, Tag: "stats"));
         }
+        if (atBase.Count > 0) lines.Add(new("At base: " + string.Join(" · ", atBase), fs - 4, t2, Tag: "stats"));
         return lines;
     }
 
@@ -337,24 +387,37 @@ public sealed partial class BreakScreen
             if (wc.HpAbove is float ha) parts.Add($"above {ha * 100:0}% HP");
             if (wc.HpAtOrBelow is float hb) parts.Add($"at or below {hb * 100:0}% HP");
         }
-        return parts.Count > 0 ? $"   ({string.Join(", ", parts)})" : "";
+        return parts.Count > 0 ? $" ({string.Join(", ", parts)})" : "";
     }
 
-    /// <summary>Wrap lines into pages between <paramref name="top"/> and <paramref name="bottom"/> (a Break line starts a page).</summary>
-    private static List<List<(Line L, string Text)>> PaginateLines(List<Line> lines, float width, float top, float bottom)
+    /// <summary>
+    /// Wrap lines into pages between <paramref name="top"/> and <paramref name="bottom"/> (a Break line starts a page).
+    /// A section header keeps its first line with it, and a stat keeps its source lines with it (review U11).
+    /// </summary>
+    private static List<List<(Line L, string Text, bool First)>> PaginateLines(List<Line> lines, float width, float top, float bottom)
     {
-        var pages = new List<List<(Line, string)>> { new() };
+        float Indent(Line ln) => ln.Tag is string tg && tg != "stats" ? Ui.TagMarkWidth(tg, 20) + 8 : ln.Icon != Icon.None ? 28 : 0;
+        float PartH(Line ln) => Ui.Pitch((ln.Caps ? 18 : ln.Size) + (ln.Caps ? 12 : 6));
+        List<string> Parts(Line ln) => Ui.Wrap(ln.Text, ln.Caps ? 18 : ln.Size, width - Indent(ln) - (ln.PipOf > 0 ? ln.PipOf * 9 + 10 : 0), 8, ln.Bold || ln.Caps ? Ui.Bold : Ui.Body).ToList();
+        bool StatHead(Line ln) => ln.Tag == "stats" && ln.Bold;
+        var pages = new List<List<(Line, string, bool)>> { new() };
         float yy = top;
-        foreach (Line ln in lines)
+        for (int i = 0; i < lines.Count; i++)
         {
+            Line ln = lines[i];
             if (ln.Break) { if (pages[^1].Count > 0) { pages.Add([]); yy = top; } continue; }
-            int size = ln.Caps ? 18 : ln.Size;
-            float indent = ln.Tag is string tg && tg != "stats" ? Ui.TagMarkWidth(tg, 20) + 8 : ln.Icon != Icon.None ? 28 : 0;
-            foreach (string part in Ui.Wrap(ln.Text, size, width - indent, 8, ln.Bold || ln.Caps ? Ui.Bold : Ui.Body))
+            List<string> parts = Parts(ln);
+            float block = parts.Count * PartH(ln);
+            if (ln.Caps && i + 1 < lines.Count && !lines[i + 1].Break) block += PartH(lines[i + 1]); // header + first line
+            if (StatHead(ln))
+                for (int j = i + 1; j < lines.Count && lines[j].Tag == "stats" && !lines[j].Bold && !lines[j].Text.StartsWith("At base", StringComparison.Ordinal); j++)
+                    block += Parts(lines[j]).Count * PartH(lines[j]);
+            if (yy + block > bottom && pages[^1].Count > 0 && block <= bottom - top) { pages.Add([]); yy = top; }
+            for (int k = 0; k < parts.Count; k++)
             {
-                float h = Ui.Pitch(size + (ln.Caps ? 12 : 6));
+                float h = PartH(ln);
                 if (yy + h > bottom && pages[^1].Count > 0) { pages.Add([]); yy = top; }
-                pages[^1].Add((ln, part));
+                pages[^1].Add((ln, parts[k], k == 0));
                 yy += h;
             }
         }
@@ -362,10 +425,10 @@ public sealed partial class BreakScreen
         return pages;
     }
 
-    private static void DrawLinePage(CanvasItem c, List<(Line L, string Text)> page, float x, float top, float width)
+    private static void DrawLinePage(CanvasItem c, List<(Line L, string Text, bool First)> page, float x, float top, float width)
     {
         float yy = top;
-        foreach ((Line ln, string text) in page)
+        foreach ((Line ln, string text, bool first) in page)
         {
             int size = ln.Caps ? 18 : ln.Size;
             if (ln.Caps)
@@ -376,9 +439,11 @@ public sealed partial class BreakScreen
                 continue;
             }
             float indent = 0;
-            if (ln.Tag is string tg && tg != "stats") { Ui.TagMark(c, tg, new Vector2(x, yy + 1), 20); indent = Ui.TagMarkWidth(tg, 20) + 8; }
-            else if (ln.Icon != Icon.None) { Ui.Draw(c, ln.Icon, new Vector2(x, yy + 1), 20, ln.IconColor ?? ln.Color); indent = 28; }
-            Ui.Text(c, new Vector2(x + indent, yy), text, size, ln.Color, ln.Bold ? Ui.Bold : null, width - indent);
+            // The icon or strain ring marks a line's first wrapped part only (review U9); later parts keep the indent.
+            if (ln.Tag is string tg && tg != "stats") { if (first) Ui.TagMark(c, tg, new Vector2(x, yy + 1), 20); indent = Ui.TagMarkWidth(tg, 20) + 8; }
+            else if (ln.Icon != Icon.None) { if (first) Ui.Draw(c, ln.Icon, new Vector2(x, yy + 1), 20, ln.IconColor ?? ln.Color); indent = 28; }
+            float tw = Ui.Text(c, new Vector2(x + indent, yy), text, size, ln.Color, ln.Bold ? Ui.Bold : null, width - indent);
+            if (first && ln.PipOf > 0) Ui.Pips(c, new Vector2(x + indent + tw + 10, yy + 1), size, ln.PipHave, ln.PipOf, Ui.Txt);
             yy += Ui.Pitch(size + 6);
         }
     }

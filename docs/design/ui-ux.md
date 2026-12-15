@@ -1,6 +1,6 @@
 # UI / UX
 
-Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-12-14
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-12-15
 
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 >
@@ -2192,3 +2192,4 @@ Feedback: implants, implant element, weapon element and overall stats were hard 
 - Pause card (pause-menu.md): View toggles Tips for the player who pressed it (same button as select, saved the same way); the hints gain "View Tips" and the help line confirms for 3 s ("P2 tips off. View again to turn them on"). No new row: the card already packs 8 items at 2P+ in a wave.
 - Checks: fit probe 0/0/0 issues at 100/115/130% (select columns now fit stat lines above the weapon line, "+n more → Info"); sim 913 pass; golden and smoke unchanged.
 - **Review fixes (2026-12-14; `docs/reviews/2026-12-13-build-legibility-ux-review.md` U1–U8).** 3–4P BUILD gets the strip as a body row (slot figure + implant name or "empty" + strain rings), and it is the 3–4P way into the Breakdown (A on it). "View Breakdown" shows at every player count. A new `explain` tip opens each break until the player presses anything, until they first hold View. The Explain legend no longer covers what it labels. **Proposes §2 changes:** reactions become a two-colour diamond (not a hex frame), and a filled element becomes a hollow striped hex with a coloured rim (not a solid hex with faint stripes). BUILD focus and weapon Details name where an element comes from. Select writes "Leans: ◯ Cryo strain".
+- **Polish (2026-12-15; review U9–U17).** Breakdown: icons on a line's first row only; 1P serum descriptions wrap (else serums move to page 2); subtitles name the page's sections; stats flow on after items with header/source blocks kept together; one-source stats on one line; untouched key stats share an "At base" line (1P 3 → 2 pages, 4P 7 → 6). Percent bonuses from 0 are signed ("+0%"). Strain counts are ring + pips at every size. 2P implant row shows empty slots. 1P drops the under-card stat change (the rail has it). Picks summary "STAT for Lv 1 · 4 waiting". Hints draw LB against RB as one pair ("LB RB Section"; 3–4P "Tabs").

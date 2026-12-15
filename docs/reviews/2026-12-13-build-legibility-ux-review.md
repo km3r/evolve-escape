@@ -1,6 +1,6 @@
 # Build legibility round 3: UX review of the built screens
 
-Status: Proposed · Owner: ui-ux-designer (spec) · Last updated: 2026-12-14
+Status: Proposed · Owner: ui-ux-designer (spec) · Last updated: 2026-12-15
 
 Scope: what was built in 0de54b0 and 87d65a3 (BUILD tab, BUILD › Breakdown, build rail and 3–4P strip, Tips, Explain, the pause Tips toggle). Notes: `docs/design/ui-ux.md` › Review notes › "2026-12-12 build legibility round 3". Method: 24 fresh demo-break screenshots (1–4P × PICKS, SHOP, BUILD, Breakdown pages 1–2, Explain), plus select and pause, checked against the needs set during the three mockup rounds. Contact sheet: `2026-12-13-build-legibility-ux-review.jpg`.
 
@@ -58,6 +58,23 @@ After-fix contact sheet: `2026-12-13-build-legibility-ux-review-fixes.jpg`.
 | U8 | Select: "Leans: ◯ Cryo strain" with the ring; two strains fall back to "Strains: ◯ Volt · ◯ Neural". The Info page says "Leans: Volt, Neural strains". Renaming strains that share an element's name remains an open question for systems-designer |
 
 Checks: sim 913/913; golden unchanged (C766077BF9DEC4C4); self-test: text fit 416 states, 0/0/0 issues at 100/115/130%; 0 trims; break 336 checks. The only failure is the presentation models check (this worktree's .glb files are Git LFS stubs; unrelated to this work). U9–U17 are still open.
+
+## Polish fixes (2026-12-15, user: "fix the remaining polish items too": U9–U17)
+Contact sheet: `2026-12-13-build-legibility-ux-review-polish.jpg`.
+
+| # | What changed |
+|---|---|
+| U9 | A wrapped Breakdown line draws its icon or strain ring on its first row only |
+| U10 | 1P page 1: a serum's description goes beside its name, or wraps under it (2 lines). If any serum still can't fit, all serums move to page 2 instead of losing text |
+| U11 | The page subtitle lists the sections actually on the page ("weapons · items · stats"). Stats no longer force a new page; a section header keeps its first line with it, and a stat keeps its source lines together. 1P: 3 pages → 2 |
+| U12 | A stat with one source is one line ("Firearm damage +10% ← Ballistics Chip"; "Damage +0% · +15% from Ionized Serum (Shock weapons)" when the source only applies sometimes). Key stats with no source share one "At base: …" line. 4P: 7 pages → 6 (what's left is real content; a "changed only" view would be the next step) |
+| U13 | Percent bonuses that start at 0 are signed: "Damage +0%" (rail KEY STATS and the Breakdown) |
+| U14 | Strain counts are ring + pips toward the biggest set everywhere: 1P rail, 2P strip (was "3★★"), 3–4P strip (was "3"), Breakdown line pages (was "Cryo strain 3") |
+| U15 | The 2P implant row shows every slot; empty ones read "empty", dimmed |
+| U16 | 1P: the under-card summary no longer repeats the stat change the rail's CHANGES already shows (picks and shop items) |
+| U17 | "LEVEL 1 · STAT · 4 waiting" → "STAT for Lv 1 · 4 waiting". LB is drawn tight against RB as one control; 3–4P label it "Tabs" (the label goes first when the row is short) |
+
+Checks: sim 913/913; self-test text fit 416 states, 0/0/0 issues at 100/115/130%, 0 trims, break 336 checks. The only failure is the presentation models check (LFS stubs in this worktree). All findings U1–U17 are now addressed.
 
 ## Not covered by this review
 - Real pads and the hold/tap timing for View (scripted presses only); keyboard and mouse.

@@ -362,12 +362,15 @@ public static partial class Ui
                 string k = key.StartsWith("hold ", StringComparison.Ordinal) ? key[5..] : key;
                 if (key.StartsWith("hold ", StringComparison.Ordinal)) w += Width("hold", size - 4) + 4;
                 if (k.Length > 0) w += ButtonWidth(k, keyboard, glyph) + 6;
-                w += (label.Length > 0 ? Width(label, size) : 0) + gap;
+                w += (label.Length > 0 ? Width(label, size) : 0) + (Paired(key, label) ? 2 - 6 : gap);
             }
             return w - gap;
         }
         float room = maxX - pos.X;
         if (Measure() > room) gap = 10;
+        // Short of room, a pair's label goes before any hint does ("LB RB Section" → "LB RB").
+        int rb = list.FindIndex(i => i.Key == "RB");
+        if (Measure() > room && rb > 0 && list[rb - 1].Key == "LB" && list[rb].Label.Length > 0) list[rb] = ("RB", "");
         while (Measure() > room && list.Count > 1)
         {
             int drop = list.FindIndex(i => i.Key == "View");
@@ -386,10 +389,13 @@ public static partial class Ui
             }
             else if (key.Length > 0) x += Button(c, new Vector2(x, y), key, keyboard, glyph) + 6;
             if (label.Length > 0) x += TextMid(c, new Vector2(x, pos.Y), h, label, size, Txt2);
-            x += gap;
+            x += Paired(key, label) ? 2 - 6 : gap; // LB sits against RB: one pair, one label (review U17)
         }
         return x;
     }
+
+    /// <summary>An unlabelled LB drawn tight against the RB after it, so the two read as one control.</summary>
+    private static bool Paired(string key, string label) => key == "LB" && label.Length == 0;
 
     public static float ButtonWidth(string key, bool keyboard, int size)
     {

@@ -167,7 +167,7 @@ public sealed partial class BreakScreen
                 {
                     if (y + 25 > limit || w.Content.Stats.ByRole(role) is not StatDef st) break;
                     Ui.Text(c, new Vector2(x, y), st.Display, 20, Ui.Txt2, null, 190);
-                    Ui.Text(c, new Vector2(x + 180, y), BreakSections.Format(st, w.PlayerStat(p, st).Value), 20, Ui.Txt, null, wid - 180, HorizontalAlignment.Right);
+                    Ui.Text(c, new Vector2(x + 180, y), BreakSections.FormatBonus(st, w.PlayerStat(p, st).Value), 20, Ui.Txt, null, wid - 180, HorizontalAlignment.Right);
                     y += 25;
                 }
         }
@@ -243,6 +243,9 @@ public sealed partial class BreakScreen
     // ---------------------------------------------------------------- 3–4P: the strip along the quadrant's bottom
 
     /// <summary>The strip's height at 3–4P (0 at 1–2P, and on tabs that show the weapons themselves).</summary>
+    /// <summary>The width <see cref="Ui.Pips"/> draws for <paramref name="of"/> pips at height <paramref name="h"/>.</summary>
+    private static float PipsWidth(float h, int of) => of <= 0 ? 0 : of * MathF.Max(4f, h * 0.24f) + (of - 1) * MathF.Max(2f, h * 0.12f);
+
     private static float StripH(Lay l, int section) => l.N >= 3 && section is 0 or 1 or 2 or 3 ? (l.Tips ? 32 : 38) : 0;
 
     /// <summary>3–4P: the strip's box (panel-local). On BUILD it is the body row and a focus item that opens the Breakdown.</summary>
@@ -277,13 +280,15 @@ public sealed partial class BreakScreen
         }
         // Strains on the right: ring + count.
         List<StrainRow> strains = StrainRows(w, p);
-        float sw = strains.Sum(sr => 20 + 4 + Ui.Width(sr.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), 18, Ui.Bold) + 8);
-        if (sw > 150) { strains = strains.Take(2).ToList(); sw = strains.Sum(sr => 20 + 4 + Ui.Width(sr.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), 18, Ui.Bold) + 8); }
+        // Ring + pips toward the biggest set, as at 1–2P (review U14; was a bare count).
+        static int Of(StrainRow sr) => sr.Strain.Sets.Length > 0 ? sr.Strain.Sets.Max(z => z.Count) : sr.Count;
+        float sw = strains.Sum(sr => 20 + 4 + PipsWidth(16, Of(sr)) + 9);
+        if (sw > 150) { strains = strains.Take(2).ToList(); sw = strains.Sum(sr => 20 + 4 + PipsWidth(16, Of(sr)) + 9); }
         float sx = end - sw;
         foreach (StrainRow sr in strains)
         {
             sx += Ui.TagMark(c, sr.Strain.Tag, t.P(sx, y + (h - 20) / 2), 20) + 4;
-            sx += Ui.TextMid(c, t.P(sx, y), h, sr.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), 18, sr.Sets > 0 ? Ui.Txt : Ui.Txt2, Ui.Bold) + 8;
+            sx += Ui.Pips(c, t.P(sx, y + (h - 16) / 2), 16, Math.Min(sr.Count, Of(sr)), Of(sr), Ui.Txt) + 9;
         }
         if (body)
         {
