@@ -3,22 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Input;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client.Ui;
-
-/// <summary>Vector icons drawn with primitives, so no screen depends on a font having the glyph (Deck fonts differ).</summary>
-public enum Icon
-{
-    None, Circle, Triangle, Square, Diamond,      // player shapes (ui-ux §2)
-    Auto, Aimed, Hybrid, Item, Stat, Serum, Implant, // badges
-    Cryo, Shock, Thermal, Toxic,                  // element glyphs
-    Coin, Star, Chain, Lock, Check, Ban, Reroll, Evolved,
-    Unlock, Flag, Chip,                           // M4: open shackle (affordable), challenge ⚑, research data {rd} (ui-ux §20.1)
-    Bullet, Blade, Leaf, Gear,                    // F14 family pictograms (ui-ux §21.2; drawn in a tag outline)
-    Shard, Coil, Fiber, Neuron,                   // F14 strain pictograms (drawn dark on the strain chip)
-    Link,                                         // F14 pairing mark ○–○
-}
 
 /// <summary>
 /// The code-built UI kit (ui-ux.md §1–§2): design space is 1280×800 (Steam Deck); <see cref="UiCanvas"/> scales it to
@@ -28,23 +16,51 @@ public static partial class Ui
 {
     public const float W = 1280f, H = 800f;
 
-    public static readonly Color Txt = new("#F2F2F2");
-    public static readonly Color Txt2 = new("#A8ADB8");
-    public static readonly Color Off = new("#6B7080");
-    public static readonly Color Panel = new(0.055f, 0.059f, 0.078f, 0.92f);
-    public static readonly Color ModalBg = new(0.067f, 0.082f, 0.106f, 0.96f);
-    public static readonly Color Card = new("#1b2029");
-    public static readonly Color CardItem = new("#1e1f27");
-    public static readonly Color CardLine = new("#2e3644");
-    public static readonly Color Tile = new("#161b23");
-    public static readonly Color Rule = new("#2c333e");
-    public static readonly Color Strip = new(0.055f, 0.059f, 0.078f, 0.92f);
+    // Colour tokens (presentation/ui-theme.json, resolved once by Theme; ADR-0006 §2). The short names are the
+    // ones every screen already used; each is a semantic token.
+    public static readonly Color Txt = Theme.C(UiTokens.Text1);
+    public static readonly Color Txt2 = Theme.C(UiTokens.Text2);
+    public static readonly Color Off = Theme.C(UiTokens.TextOff);
+    public static readonly Color TxtCaps = Theme.C(UiTokens.TextCaps);
+    public static readonly Color Alert = Theme.C(UiTokens.TextAlert);
+    public static readonly Color Panel = Theme.C(UiTokens.SurfacePanel);
+    public static readonly Color ModalBg = Theme.C(UiTokens.SurfaceModal);
+    public static readonly Color Card = Theme.C(UiTokens.SurfaceCard);
+    public static readonly Color CardItem = Theme.C(UiTokens.SurfaceCardItem);
+    public static readonly Color CardLine = Theme.C(UiTokens.LineCard);
+    public static readonly Color Tile = Theme.C(UiTokens.SurfaceTile);
+    public static readonly Color Rule = Theme.C(UiTokens.LineRule);
+    public static readonly Color Strip = Theme.C(UiTokens.SurfaceStrip);
+    public static readonly Color Surface0 = Theme.C(UiTokens.Surface0);
+    public static readonly Color ButtonBg = Theme.C(UiTokens.SurfaceButton);
+    public static readonly Color SlotBg = Theme.C(UiTokens.SurfaceSlot);
+    public static readonly Color Tooltip = Theme.C(UiTokens.SurfaceTooltip);
+    public static readonly Color Sheet = Theme.C(UiTokens.SurfaceSheet);
+    public static readonly Color Header = Theme.C(UiTokens.SurfaceHeader);
+    public static readonly Color Notch = Theme.C(UiTokens.SurfaceNotch);
+    public static readonly Color Dim = Theme.C(UiTokens.SurfaceDim);
+    public static readonly Color Glow = Theme.C(UiTokens.BackdropGlow);
+    public static readonly Color LineFrame = Theme.C(UiTokens.LineFrame);
+    public static readonly Color LineIdle = Theme.C(UiTokens.LineIdle);
+    public static readonly Color LineOff = Theme.C(UiTokens.LineOff);
+    public static readonly Color LineSep = Theme.C(UiTokens.LineSep);
+    public static readonly Color Focus = Theme.C(UiTokens.Focus);
+    public static readonly Color White = Theme.C(UiTokens.White);
+    public static readonly Color Black = Theme.C(UiTokens.Black);
+    public static readonly Color GlyphDim = Theme.C(UiTokens.GlyphDim);
+    public static readonly Color ScrimBreak = Theme.C(UiTokens.ScrimBreak);
+    public static readonly Color ScrimBar = Theme.C(UiTokens.ScrimBar);
+    public static readonly Color ScrimHud = Theme.C(UiTokens.ScrimHud);
+    public static readonly Color ScrimLight = Theme.C(UiTokens.ScrimLight);
+    public static readonly Color ScrimFaint = Theme.C(UiTokens.ScrimFaint);
+    public static readonly Color Shadow = Theme.C(UiTokens.Shadow);
+    public static readonly Color BarTrack = Theme.C(UiTokens.BarTrack);
 
-    private static readonly Color PadA = new("#5fbf6e"), PadB = new("#e0705f"), PadX = new("#4f9de0"), PadY = new("#e6c84a");
+    private static readonly Color PadA = Theme.C(UiTokens.PadA), PadB = Theme.C(UiTokens.PadB), PadX = Theme.C(UiTokens.PadX), PadY = Theme.C(UiTokens.PadY), PadCap = Theme.C(UiTokens.PadCap);
 
-    // System fonts only (no font files to license or download); Godot falls back per glyph when one is missing.
-    public static readonly Font Body = new SystemFont { FontNames = ["Bahnschrift", "Segoe UI", "DejaVu Sans", "Noto Sans"], FontWeight = 400 };
-    public static readonly Font Bold = new SystemFont { FontNames = ["Bahnschrift", "Segoe UI", "DejaVu Sans", "Noto Sans"], FontWeight = 700 };
+    /// <summary>The bundled font (Barlow, Q-178 (a); tabular figures on), with system faces for symbols it lacks.</summary>
+    public static readonly Font Body = Theme.Regular;
+    public static readonly Font Bold = Theme.Bold;
 
     private static readonly StyleBoxFlat Box_ = new();
 
@@ -52,10 +68,8 @@ public static partial class Ui
 
     /// <summary>The loaded content (set once at startup): element glyphs and colours, body slots come from its registries.</summary>
     public static ContentSet? Content { get; set; }
-    /// <summary>A weapon's short tile name (break tiles, results). TBD: a <c>short</c> field on weapons (content as data).</summary>
-    public static string ShortName(string display) => display.Replace("Security ", "").Replace("Cryo Mine Layer", "Mine Layer");
-
-    public static Icon Shape(int slot) => slot switch { 0 => Icon.Circle, 1 => Icon.Triangle, 2 => Icon.Square, _ => Icon.Diamond };
+    /// <summary>A player's shape glyph (glyphs.json <c>players</c>; ui-ux §2).</summary>
+    public static string Shape(int slot) => Theme.Glyphs.Player(slot);
 
     // ------------------------------------------------------------------ text
 
@@ -63,7 +77,7 @@ public static partial class Ui
     public static float TextScale { get; set; } = 1f;
 
     /// <summary>A design font size at the current text size.</summary>
-    public static int Scaled(int size) => TextScale == 1f ? size : (int)MathF.Round(size * TextScale);
+    public static int Scaled(int size) => Math.Max(MinPx, TextScale == 1f ? size : (int)MathF.Round(size * TextScale));
 
     /// <summary>A design distance that follows the text (a line pitch, a row offset), scaled by the text size; exact at 100%.</summary>
     public static float Pitch(float px) => TextScale == 1f ? px : MathF.Round(px * TextScale);
@@ -75,7 +89,7 @@ public static partial class Ui
     public static int LinesIn(float top, float bottom, float pitch, int max) => Math.Clamp((int)((bottom - top + 0.5f) / MathF.Max(1f, pitch)), 1, max);
 
     /// <summary>The line pitch for a font size at the current text size (24 px text → 28 px at 100%).</summary>
-    public static float LineH(int size) => MathF.Ceiling(size * 1.17f * TextScale);
+    public static float LineH(int size) => MathF.Ceiling(Scaled(size) * 1.17f);
 
     /// <summary>The width of <paramref name="s"/> at a design size without the text size (what a box was laid out for).</summary>
     public static float BaseWidth(string s, int size, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, size).X;
@@ -84,19 +98,32 @@ public static partial class Ui
     public static float Width(string s, int size, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, Scaled(size)).X;
 
     /// <summary>
-    /// The smallest size text steps down to before it wraps, pages or moves to a modal (playtest 2026-11-16 F5: no "…"
-    /// on labels or descriptions). 18 px is the smallest text the UI already uses for names (§5.11 narrow cards).
+    /// The text floor (design-system §3.1, ui-theme.json <c>type.floor</c>: 22 px at every text size and player count):
+    /// text steps down to it before it wraps, pages or moves to a modal (playtest 2026-11-16 F5: no "…"), and nothing is
+    /// drawn smaller (the self-test's fit probe fails on it). Was 18 px before N1 Issue 20.
     /// </summary>
-    public const int MinPx = 18;
+    public static readonly int MinPx = Theme.Data.FloorPx;
 
-    /// <summary>Whether <paramref name="s"/> fits <paramref name="maxW"/> on one line at the smallest size <see cref="Text"/> steps down to.</summary>
-    public static bool Fits(string s, int size, float maxW, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, FloorPx(size)).X <= maxW;
+    /// <summary>Whether <paramref name="s"/> fits <paramref name="maxW"/> on one line at the smallest size <see cref="Text"/> steps down to (in the narrow face if it needs it).</summary>
+    public static bool Fits(string s, int size, float maxW, Font? f = null)
+    {
+        f ??= Body;
+        if (f.GetStringSize(s, HorizontalAlignment.Left, -1, FloorPx(size)).X <= maxW) return true;
+        return NarrowOf(f) is Font n && n.GetStringSize(s, HorizontalAlignment.Left, -1, FloorPx(size)).X <= maxW;
+    }
+
+    /// <summary>
+    /// The semi-condensed face of a UI font (Barlow Semi Condensed; design-system §3.2 "eases 4P quadrants"), or null.
+    /// Reflow step 2b (N1 Issue 20): text that still doesn't fit at the 22 px floor switches to it before anything is
+    /// shortened, so the floor costs no "…".
+    /// </summary>
+    public static Font? NarrowOf(Font f) => ReferenceEquals(f, Body) ? Theme.Narrow : ReferenceEquals(f, Bold) ? Theme.NarrowBold : null;
 
     /// <summary>The first of <paramref name="options"/> (longest first) that fits on one line; the last one otherwise.</summary>
     public static string First(float maxW, int size, Font? f, params string[] options) => options.FirstOrDefault(o => Fits(o, size, maxW, f)) ?? options[^1];
 
-    /// <summary>The floor for a design size: <see cref="MinPx"/>, or the size itself when it is already smaller.</summary>
-    public static int FloorPx(int size) => Math.Min(size, MinPx);
+    /// <summary>The floor text steps down to: <see cref="MinPx"/> (sizes below it are raised to it by <see cref="Scaled"/>).</summary>
+    public static int FloorPx(int size) => MinPx;
 
     /// <summary>
     /// Draw text with its top-left at <paramref name="pos"/>, at the design <paramref name="size"/> scaled by the text
@@ -134,6 +161,8 @@ public static partial class Ui
     private static float TextPx(CanvasItem c, Vector2 pos, string s, int px, Color color, Font f, float maxW, HorizontalAlignment align)
     {
         bool trimmed = false;
+        if (maxW > 0f && px <= MinPx && f.GetStringSize(s, HorizontalAlignment.Left, -1, px).X > maxW && NarrowOf(f) is Font narrow)
+            f = narrow; // at the floor and still too wide: the semi-condensed face (reflow step 2b)
         if (maxW > 0f)
         {
             string fit = FitAt(s, px, f, maxW);
@@ -148,9 +177,29 @@ public static partial class Ui
             _ => pos.X,
         };
         c.DrawString(f, new Vector2(x, pos.Y + f.GetAscent(px)), s, HorizontalAlignment.Left, -1, px, color);
-        if (Probe != null && color.A > 0.05f) Probe.Text(c, new Rect2(x, pos.Y, w, f.GetHeight(px)), s, trimmed);
+        if (Probe != null && color.A > 0.05f) Probe.Text(c, new Rect2(x, pos.Y, w, f.GetHeight(px)), s, trimmed, _glyphText ? 0 : px);
         return w;
     }
+
+    [ThreadStatic] private static bool _glyphText;
+
+    /// <summary>
+    /// A letter or digit that is part of a pictogram (a pad button's letter, a key cap, a mode badge's tier): drawn at
+    /// <paramref name="size"/> scaled by the text size but not raised to the floor, which covers text, not glyphs
+    /// (design-system §3.1 vs §2.3 <c>icon.min</c>). Centred in a box <paramref name="w"/> × <paramref name="h"/>.
+    /// </summary>
+    public static float GlyphLabel(CanvasItem c, Vector2 pos, float w, float h, string s, int size, Color color, Font? f = null)
+    {
+        f ??= Bold;
+        int px = TextScale == 1f ? size : (int)MathF.Round(size * TextScale);
+        _glyphText = true;
+        try { return TextPx(c, new Vector2(pos.X, pos.Y + (h - f.GetHeight(px)) * 0.5f), s, px, color, f, w, HorizontalAlignment.Center); }
+        finally { _glyphText = false; }
+    }
+
+    /// <summary>The width of a <see cref="GlyphLabel"/>.</summary>
+    public static float GlyphLabelWidth(string s, int size, Font? f = null) =>
+        (f ?? Bold).GetStringSize(s, HorizontalAlignment.Left, -1, TextScale == 1f ? size : (int)MathF.Round(size * TextScale)).X;
 
     /// <summary>
     /// Text laid out in a box: wrapped <see cref="Lines"/> at pixel size <see cref="Px"/> with line pitch <see cref="Pitch"/>.
@@ -170,25 +219,34 @@ public static partial class Ui
     /// <paramref name="maxLines"/> lines): the scaled size first, then smaller sizes down to <see cref="MinPx"/>, wrapping
     /// at word breaks; a word wider than the box counts as not fitting at that size (ui-ux §20.7.4 reflow rule 1).
     /// </summary>
-    public static Block Layout(string s, int size, float maxW, float maxH, Font? f = null, int maxLines = 99, float restW = -1f)
+    public static Block Layout(string s, int size, float maxW, float maxH, Font? f = null, int maxLines = 99, float restW = -1f, float lineK = 1.18f)
     {
         f ??= Body;
-        Block? last = null;
+        Block? fitted = LayoutIn(s, size, maxW, maxH, f, maxLines, restW, lineK, out Block cut);
+        if (fitted != null) return fitted;
+        // Reflow step 2b: nothing fits down to the floor; try the semi-condensed face before cutting.
+        if (NarrowOf(f) is Font n && LayoutIn(s, size, maxW, maxH, n, maxLines, restW, lineK, out _) is Block narrow) return narrow;
+        return cut;
+    }
+
+    private static Block? LayoutIn(string s, int size, float maxW, float maxH, Font f, int maxLines, float restW, float lineK, out Block cut)
+    {
+        cut = null!;
         for (int px = Scaled(size); px >= FloorPx(size); px--)
         {
-            float pitch = PitchPx(px);
+            float pitch = MathF.Ceiling(px * lineK);
             int lines = Math.Min((int)((maxH + 0.5f) / pitch), maxLines); // 0 when even one line is taller than the box
             List<string>? wrapped = WrapPx(s, px, maxW, f, restW: restW);
             if (wrapped != null && wrapped.Count <= lines) return new Block(wrapped, px, pitch, true, f);
             if (px == FloorPx(size))
             {
                 lines = Math.Max(1, lines);
-                List<string> cut = WrapPx(s, px, maxW, f, force: true, restW: restW)!;
-                if (cut.Count > lines) { cut[lines - 1] = FitAt(string.Join(" ", cut.Skip(lines - 1)), px, f, lines > 1 && restW > 0 ? restW : maxW); cut.RemoveRange(lines, cut.Count - lines); }
-                last = new Block(cut, px, pitch, false, f);
+                List<string> forced = WrapPx(s, px, maxW, f, force: true, restW: restW)!;
+                if (forced.Count > lines) { forced[lines - 1] = FitAt(string.Join(" ", forced.Skip(lines - 1)), px, f, lines > 1 && restW > 0 ? restW : maxW); forced.RemoveRange(lines, forced.Count - lines); }
+                cut = new Block(forced, px, pitch, false, f);
             }
         }
-        return last!;
+        return null;
     }
 
     /// <summary>Draw a laid-out block (line by line from <paramref name="pos"/>); returns its height. <paramref name="restW"/>: the width of lines after the first.</summary>
@@ -286,33 +344,34 @@ public static partial class Ui
     /// <summary>A thin progress bar: dark track, filled share.</summary>
     public static void Bar(CanvasItem c, Rect2 r, float share, Color fill, Color? track = null)
     {
-        c.DrawRect(r, track ?? new Color(0.17f, 0.19f, 0.23f));
+        c.DrawRect(r, track ?? BarTrack);
         c.DrawRect(new Rect2(r.Position, new Vector2(r.Size.X * Math.Clamp(share, 0f, 1f), r.Size.Y)), fill);
     }
 
     // ------------------------------------------------------------------ glyphs
 
-    /// <summary>A controller button glyph (Xbox layout colours) or a keyboard key cap. Returns its width.</summary>
+    /// <summary>A controller button glyph (Xbox layout colours, ui-theme.json <c>pad.*</c>) or a keyboard key cap. Returns its width.</summary>
     public static float Button(CanvasItem c, Vector2 pos, string key, bool keyboard, int size = 26)
     {
+        Color ink = Theme.C(UiTokens.Ink);
         if (keyboard)
         {
             string k = KeyName(key);
-            float w = MathF.Max(size, Width(k, size - 10, Bold) + 12);
-            Box(c, new Rect2(pos, new Vector2(w, size)), new Color("#c9ced6"), null, 0, 5);
-            TextMid(c, pos, size, k, size - 10, new Color("#0e0f14"), Bold, w, HorizontalAlignment.Center);
+            float w = MathF.Max(size, GlyphLabelWidth(k, size - 10) + 12);
+            Box(c, new Rect2(pos, new Vector2(w, size)), PadCap, null, 0, 5);
+            GlyphLabel(c, pos, w, size, k, size - 10, ink);
             return w;
         }
-        Color col = key switch { "A" => PadA, "B" => PadB, "X" => PadX, "Y" => PadY, _ => new Color("#c9ced6") };
+        Color col = key switch { "A" => PadA, "B" => PadB, "X" => PadX, "Y" => PadY, _ => PadCap };
         if (key.Length == 1)
         {
             c.DrawCircle(pos + new Vector2(size, size) * 0.5f, size * 0.5f, col);
-            TextMid(c, pos, size, key, size - 10, new Color("#0e0f14"), Bold, size, HorizontalAlignment.Center);
+            GlyphLabel(c, pos, size, size, key, size - 10, ink);
             return size;
         }
-        float pw = Width(key, size - 12, Bold) + 14;
+        float pw = GlyphLabelWidth(key, size - 12) + 14;
         Box(c, new Rect2(pos, new Vector2(pw, size)), col, null, 0, size / 2);
-        TextMid(c, pos, size, key, size - 12, new Color("#0e0f14"), Bold, pw, HorizontalAlignment.Center);
+        GlyphLabel(c, pos, pw, size, key, size - 12, ink);
         return pw;
     }
 
@@ -372,149 +431,23 @@ public static partial class Ui
 
     public static float ButtonWidth(string key, bool keyboard, int size)
     {
-        if (keyboard) return MathF.Max(size, Width(KeyName(key), size - 10, Bold) + 12);
-        return key.Length == 1 ? size : Width(key, size - 12, Bold) + 14;
+        if (keyboard) return MathF.Max(size, GlyphLabelWidth(KeyName(key), size - 10) + 12);
+        return key.Length == 1 ? size : GlyphLabelWidth(key, size - 12) + 14;
     }
 
-    /// <summary>Draw an icon in a square of side <paramref name="s"/> at <paramref name="pos"/> (top-left).</summary>
-    public static void Draw(CanvasItem c, Icon icon, Vector2 pos, float s, Color col)
+    /// <summary>
+    /// Draw the glyph <paramref name="name"/> (glyphs.json) in a square of side <paramref name="s"/> at <paramref name="pos"/>
+    /// (top-left), tinted <paramref name="col"/>; two-tone reaction glyphs take their element colours as <paramref name="a"/>, <paramref name="b"/>.
+    /// </summary>
+    public static void Draw(CanvasItem c, string name, Vector2 pos, float s, Color col, Color? a = null, Color? b = null)
     {
-        if (Probe != null && icon != Icon.None && col.A > 0.05f && _drawDepth == 0) Probe.Text(c, new Rect2(pos + new Vector2(s, s) * 0.15f, new Vector2(s, s) * 0.7f), $"[{icon}]", false);
-        _drawDepth++;
-        try { DrawIcon(c, icon, pos, s, col); }
-        finally { _drawDepth--; }
+        if (string.IsNullOrEmpty(name)) return;
+        if (Probe != null && col.A > 0.05f) Probe.Text(c, new Rect2(pos + new Vector2(s, s) * 0.15f, new Vector2(s, s) * 0.7f), $"[{name}]", false);
+        GlyphAtlas.Draw(c, name, pos, s, col, a, b);
     }
 
-    [ThreadStatic] private static int _drawDepth; // a composite icon (Hybrid) is one icon to the probe
-
-    private static void DrawIcon(CanvasItem c, Icon icon, Vector2 pos, float s, Color col)
-    {
-        Vector2 m = pos + new Vector2(s, s) * 0.5f;
-        float r = s * 0.5f, lw = MathF.Max(1.5f, s * 0.1f);
-        switch (icon)
-        {
-            case Icon.Circle: c.DrawCircle(m, r * 0.8f, col); break;
-            case Icon.Triangle: c.DrawColoredPolygon([m + new Vector2(0, -r * 0.85f), m + new Vector2(r * 0.85f, r * 0.7f), m + new Vector2(-r * 0.85f, r * 0.7f)], col); break;
-            case Icon.Square: c.DrawRect(new Rect2(m - new Vector2(r, r) * 0.72f, new Vector2(r, r) * 1.44f), col); break;
-            case Icon.Diamond: c.DrawColoredPolygon([m + new Vector2(0, -r * 0.9f), m + new Vector2(r * 0.8f, 0), m + new Vector2(0, r * 0.9f), m + new Vector2(-r * 0.8f, 0)], col); break;
-            case Icon.Auto:
-                c.DrawArc(m, r * 0.7f, -2.6f, 2.0f, 18, col, lw, true);
-                Vector2 tip = m + new Vector2(MathF.Cos(2.0f), MathF.Sin(2.0f)) * r * 0.7f;
-                c.DrawColoredPolygon([tip + new Vector2(-r * 0.35f, -r * 0.05f), tip + new Vector2(r * 0.2f, -r * 0.35f), tip + new Vector2(r * 0.15f, r * 0.3f)], col);
-                break;
-            case Icon.Aimed:
-                c.DrawArc(m, r * 0.6f, 0, Mathf.Tau, 20, col, lw, true);
-                c.DrawLine(m + new Vector2(0, -r), m + new Vector2(0, -r * 0.3f), col, lw);
-                c.DrawLine(m + new Vector2(0, r), m + new Vector2(0, r * 0.3f), col, lw);
-                c.DrawLine(m + new Vector2(-r, 0), m + new Vector2(-r * 0.3f, 0), col, lw);
-                c.DrawLine(m + new Vector2(r, 0), m + new Vector2(r * 0.3f, 0), col, lw);
-                break;
-            case Icon.Hybrid:
-                Draw(c, Icon.Auto, pos, s * 0.62f, col);
-                Draw(c, Icon.Aimed, pos + new Vector2(s * 0.4f, s * 0.38f), s * 0.62f, col);
-                break;
-            case Icon.Item: c.DrawRect(new Rect2(m - new Vector2(r, r) * 0.65f, new Vector2(r, r) * 1.3f), col, false, lw); c.DrawRect(new Rect2(m - new Vector2(r, r) * 0.25f, new Vector2(r, r) * 0.5f), col); break;
-            case Icon.Stat:
-                c.DrawLine(m + new Vector2(0, -r * 0.7f), m + new Vector2(0, r * 0.7f), col, lw * 1.3f);
-                c.DrawLine(m + new Vector2(-r * 0.7f, 0), m + new Vector2(r * 0.7f, 0), col, lw * 1.3f);
-                break;
-            case Icon.Serum:
-                c.DrawPolyline([m + new Vector2(-r * 0.25f, -r * 0.8f), m + new Vector2(-r * 0.25f, -r * 0.2f), m + new Vector2(-r * 0.7f, r * 0.75f), m + new Vector2(r * 0.7f, r * 0.75f), m + new Vector2(r * 0.25f, -r * 0.2f), m + new Vector2(r * 0.25f, -r * 0.8f)], col, lw, true);
-                c.DrawColoredPolygon([m + new Vector2(-r * 0.45f, r * 0.3f), m + new Vector2(-r * 0.62f, r * 0.68f), m + new Vector2(r * 0.62f, r * 0.68f), m + new Vector2(r * 0.45f, r * 0.3f)], col);
-                break;
-            case Icon.Implant:
-                var hex = new Vector2[7];
-                for (int i = 0; i < 7; i++) hex[i] = m + new Vector2(MathF.Cos(i * Mathf.Tau / 6 + 0.52f), MathF.Sin(i * Mathf.Tau / 6 + 0.52f)) * r * 0.8f;
-                c.DrawPolyline(hex, col, lw, true);
-                c.DrawCircle(m, r * 0.25f, col);
-                break;
-            case Icon.Cryo:
-                for (int i = 0; i < 3; i++)
-                {
-                    Vector2 d = new Vector2(MathF.Cos(i * Mathf.Pi / 3 + Mathf.Pi / 2), MathF.Sin(i * Mathf.Pi / 3 + Mathf.Pi / 2)) * r * 0.85f;
-                    c.DrawLine(m - d, m + d, col, lw);
-                }
-                break;
-            case Icon.Shock: c.DrawPolyline([m + new Vector2(r * 0.3f, -r * 0.9f), m + new Vector2(-r * 0.35f, r * 0.05f), m + new Vector2(r * 0.25f, r * 0.05f), m + new Vector2(-r * 0.3f, r * 0.9f)], col, lw * 1.3f, true); break;
-            case Icon.Thermal:
-                // Teardrop, point up: an arc round the bottom (y is down: 0 = right, π/2 = bottom, π = left), then the tip.
-                // The arc must not pass over the top, or the outline crosses the tip and won't triangulate.
-                var flame = new Vector2[14];
-                for (int i = 0; i < 13; i++)
-                {
-                    float a = -Mathf.Pi * 0.15f + i / 12f * Mathf.Pi * 1.3f;
-                    flame[i] = m + new Vector2(MathF.Cos(a) * r * 0.55f, MathF.Sin(a) * r * 0.55f + r * 0.25f);
-                }
-                flame[13] = m + new Vector2(0, -r * 0.9f);
-                c.DrawColoredPolygon(flame, col);
-                break;
-            case Icon.Toxic:
-                c.DrawCircle(m + new Vector2(-r * 0.35f, r * 0.25f), r * 0.32f, col);
-                c.DrawCircle(m + new Vector2(r * 0.38f, r * 0.3f), r * 0.26f, col);
-                c.DrawCircle(m + new Vector2(0, -r * 0.35f), r * 0.28f, col);
-                break;
-            case Icon.Coin:
-                c.DrawArc(m, r * 0.72f, 0, Mathf.Tau, 20, col, lw, true);
-                c.DrawCircle(m, r * 0.3f, col);
-                break;
-            case Icon.Star:
-                var star = new Vector2[10];
-                for (int i = 0; i < 10; i++)
-                {
-                    float a = -Mathf.Pi / 2 + i * Mathf.Pi / 5;
-                    star[i] = m + new Vector2(MathF.Cos(a), MathF.Sin(a)) * (i % 2 == 0 ? r * 0.9f : r * 0.38f);
-                }
-                c.DrawColoredPolygon(star, col);
-                break;
-            case Icon.Chain:
-                c.DrawArc(m + new Vector2(-r * 0.3f, 0), r * 0.38f, 0, Mathf.Tau, 14, col, lw, true);
-                c.DrawArc(m + new Vector2(r * 0.3f, 0), r * 0.38f, 0, Mathf.Tau, 14, col, lw, true);
-                break;
-            case Icon.Lock:
-                c.DrawArc(m + new Vector2(0, -r * 0.15f), r * 0.38f, Mathf.Pi, Mathf.Tau, 10, col, lw, true);
-                c.DrawRect(new Rect2(m + new Vector2(-r * 0.6f, -r * 0.15f), new Vector2(r * 1.2f, r * 0.95f)), col);
-                break;
-            case Icon.Check: c.DrawPolyline([m + new Vector2(-r * 0.7f, 0), m + new Vector2(-r * 0.2f, r * 0.55f), m + new Vector2(r * 0.75f, -r * 0.6f)], col, lw * 1.4f, true); break;
-            case Icon.Ban:
-                c.DrawArc(m, r * 0.75f, 0, Mathf.Tau, 20, col, lw, true);
-                c.DrawLine(m + new Vector2(-r * 0.53f, r * 0.53f), m + new Vector2(r * 0.53f, -r * 0.53f), col, lw);
-                break;
-            case Icon.Reroll:
-                c.DrawArc(m, r * 0.65f, -0.5f, 4.4f, 18, col, lw, true);
-                Vector2 e = m + new Vector2(MathF.Cos(-0.5f), MathF.Sin(-0.5f)) * r * 0.65f;
-                c.DrawColoredPolygon([e + new Vector2(-r * 0.05f, -r * 0.45f), e + new Vector2(r * 0.4f, r * 0.05f), e + new Vector2(-r * 0.35f, r * 0.15f)], col);
-                break;
-            case Icon.Unlock: // open shackle, outlined body: "you can afford this in the Lab" (§20.1)
-                c.DrawArc(m + new Vector2(r * 0.38f, -r * 0.42f), r * 0.32f, Mathf.Pi, Mathf.Tau, 10, col, lw, true);
-                c.DrawLine(m + new Vector2(r * 0.7f, -r * 0.42f), m + new Vector2(r * 0.7f, -r * 0.2f), col, lw);
-                c.DrawRect(new Rect2(m + new Vector2(-r * 0.6f, -r * 0.15f), new Vector2(r * 1.2f, r * 0.95f)), col, false, lw);
-                break;
-            case Icon.Flag:
-                c.DrawLine(m + new Vector2(-r * 0.55f, -r * 0.85f), m + new Vector2(-r * 0.55f, r * 0.85f), col, lw);
-                c.DrawColoredPolygon([m + new Vector2(-r * 0.5f, -r * 0.85f), m + new Vector2(r * 0.7f, -r * 0.5f), m + new Vector2(-r * 0.5f, -r * 0.1f)], col);
-                break;
-            case Icon.Chip: // a square with 3 pins per side
-                c.DrawRect(new Rect2(m - new Vector2(r, r) * 0.5f, new Vector2(r, r)), col, false, lw);
-                c.DrawRect(new Rect2(m - new Vector2(r, r) * 0.2f, new Vector2(r, r) * 0.4f), col);
-                for (int i = -1; i <= 1; i++)
-                {
-                    float o = i * r * 0.3f;
-                    c.DrawLine(m + new Vector2(o, -r * 0.5f), m + new Vector2(o, -r * 0.8f), col, lw * 0.8f);
-                    c.DrawLine(m + new Vector2(o, r * 0.5f), m + new Vector2(o, r * 0.8f), col, lw * 0.8f);
-                    c.DrawLine(m + new Vector2(-r * 0.5f, o), m + new Vector2(-r * 0.8f, o), col, lw * 0.8f);
-                    c.DrawLine(m + new Vector2(r * 0.5f, o), m + new Vector2(r * 0.8f, o), col, lw * 0.8f);
-                }
-                break;
-            case Icon.Evolved:
-                c.DrawRect(new Rect2(pos + new Vector2(lw, lw), new Vector2(s - 2 * lw, s - 2 * lw)), col, false, lw);
-                c.DrawRect(new Rect2(pos + new Vector2(lw * 3, lw * 3), new Vector2(s - 6 * lw, s - 6 * lw)), col, false, lw);
-                break;
-            default: DrawBuildIcon(c, icon, m, r, lw, col); break;
-        }
-    }
-
-    public static Icon ModeIcon(IReadOnlyCollection<string> tags) =>
-        Has(tags, EngineTags.ModeHybrid) ? Icon.Hybrid : Has(tags, EngineTags.ModeAimed) ? Icon.Aimed : Icon.Auto;
+    public static string ModeIcon(IReadOnlyCollection<string> tags) =>
+        Has(tags, EngineTags.ModeHybrid) ? G.Hybrid : Has(tags, EngineTags.ModeAimed) ? G.Aimed : G.Auto;
 
     public static string ModeWord(IReadOnlyCollection<string> tags) =>
         Has(tags, EngineTags.ModeHybrid) ? "HYBRID" : Has(tags, EngineTags.ModeAimed) ? "AIMED" : "AUTO";
@@ -541,19 +474,18 @@ public static partial class Ui
         return "";
     }
 
-    /// <summary>An element's pictogram (data: <c>elements.json</c> <c>glyph</c>) and core colour; a plain dot when it has no glyph.</summary>
-    public static (Icon Icon, Color Color) ElementIcon(string? elementTag)
+    /// <summary>An element's glyph (data: <c>elements.json</c> <c>glyph</c>, drawn from glyphs.json) and core colour; a plain dot when its glyph isn't in the atlas.</summary>
+    public static (string Icon, Color Color) ElementIcon(string? elementTag)
     {
-        if (elementTag == null || Content?.ElementForTag(elementTag) is not ElementDef e) return (Icon.None, Txt);
-        Icon icon = e.Glyph switch { "flame" => Icon.Thermal, "snowflake" => Icon.Cryo, "bolt" => Icon.Shock, "bubbles" => Icon.Toxic, _ => Icon.Circle };
-        return (icon, new Color(e.Color));
+        if (elementTag == null || Content?.ElementForTag(elementTag) is not ElementDef e) return (G.None, Txt);
+        return (Theme.Glyphs.Has(e.Glyph) ? e.Glyph! : G.Circle, Theme.Hex(e.Color, Txt));
     }
 
     /// <summary>An element glyph; a filled (not native) element sits in a dashed circle (ui-ux §2).</summary>
     public static void Element(CanvasItem c, string? elementTag, Vector2 pos, float s, bool filled = false)
     {
-        (Icon icon, Color col) = ElementIcon(elementTag);
-        if (icon == Icon.None) return;
+        (string icon, Color col) = ElementIcon(elementTag);
+        if (icon.Length == 0) return;
         if (filled)
         {
             Vector2 m = pos + new Vector2(s, s) * 0.5f;
@@ -571,7 +503,7 @@ public static partial class Ui
     public static float BodySlot(CanvasItem c, Vector2 pos, float h, string? slot, IReadOnlyCollection<string>? occupied = null)
     {
         float k = h / 32f;
-        Color on = Txt, off = new(1f, 1f, 1f, 0.45f);
+        Color on = Txt, off = GlyphDim;
         void Region(string name, Rect2 r)
         {
             r = new Rect2(pos + r.Position * k, r.Size * k);

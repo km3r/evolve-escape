@@ -330,7 +330,7 @@ public sealed partial class MainMenu
     private static float Research(CanvasItem c, Vector2 pos, string text, int size, Color col, Font? f = null)
     {
         float s = size * 0.9f;
-        Ui.Draw(c, Icon.Chip, pos + new Vector2(0, (Ui.Body.GetHeight(Ui.Scaled(size)) - s) * 0.5f), s, col);
+        Ui.Draw(c, G.Chip, pos + new Vector2(0, (Ui.Body.GetHeight(Ui.Scaled(size)) - s) * 0.5f), s, col);
         return s + 6 + Ui.Text(c, pos + new Vector2(s + 6, 0), text, size, col, f);
     }
 
@@ -367,7 +367,7 @@ public sealed partial class MainMenu
             if (on) Ui.Box(c, r, Ui.Card, Ui.Txt, 2, 6);
             else Ui.Frame(c, r, Ui.Rule, 1, 6);
             float tx = x + pad + Ui.TextMid(c, new Vector2(x + pad, 100), 44, labels[t].Text, 22, on ? Ui.Txt : Ui.Txt2, Ui.Bold, w - 2 * pad - (labels[t].Done ? 22 : 0) + 1);
-            if (labels[t].Done) Ui.Draw(c, Icon.Check, new Vector2(tx + 4, 112), 18, on ? Ui.Txt : Ui.Txt2);
+            if (labels[t].Done) Ui.Draw(c, G.Check, new Vector2(tx + 4, 112), 18, on ? Ui.Txt : Ui.Txt2);
             _hits.Add((r, LabTabHit + t, 0));
             x += w + gap;
         }
@@ -447,7 +447,7 @@ public sealed partial class MainMenu
                 Ui.Element(c, wd.Tags.FirstOrDefault(t => content.ElementForTag(t) != null), p + new Vector2(42, 12), 24);
                 break;
             case "mutation":
-                Ui.Draw(c, content.Mutation(e.Id).Kind == MutationKind.Serum ? Icon.Serum : Icon.Implant, p + new Vector2(12, 12), 24, txt);
+                Ui.Draw(c, content.Mutation(e.Id).Kind == MutationKind.Serum ? G.Serum : G.Implant, p + new Vector2(12, 12), 24, txt);
                 break;
             case "item":
                 int rarity = content.Item(e.Id).Rarity;
@@ -455,7 +455,7 @@ public sealed partial class MainMenu
                 break;
         }
         // Top-right: the state glyph; NEW chip under it.
-        Icon glyph = e.State switch { LabState.Affordable => Icon.Unlock, LabState.Unlocked => Icon.Check, LabState.Challenge => Icon.Flag, _ => Icon.Lock };
+        string glyph = e.State switch { LabState.Affordable => G.Unlock, LabState.Unlocked => G.Check, LabState.Challenge => G.Flag, _ => G.Lock };
         Ui.Draw(c, glyph, p + new Vector2(CardW - 38, 10), 26, e.State == LabState.Short ? Ui.Txt2 : txt);
         if (e.IsNew || _labSeenNow.Contains(e.Id)) NewChip(c, new Vector2(p.X + CardW - 12, p.Y + 42));
         // Bottom row, name (≤ 2 lines) above it, the picture fills what's left (96 px at 100%; smaller at 130%, §20.7.4).
@@ -472,7 +472,7 @@ public sealed partial class MainMenu
         {
             case LabState.Affordable:
                 Research(c, new Vector2(p.X + 12, by), e.Cost.ToString(CultureInfo.InvariantCulture), 24, Ui.Txt, Ui.Bold);
-                Ui.Draw(c, Icon.Unlock, new Vector2(r.End.X - 34, by + 2), 22, Ui.Txt);
+                Ui.Draw(c, G.Unlock, new Vector2(r.End.X - 34, by + 2), 22, Ui.Txt);
                 break;
             case LabState.Short:
                 Research(c, new Vector2(p.X + 12, by), e.Cost.ToString(CultureInfo.InvariantCulture), 24, Ui.Txt2, Ui.Bold);
@@ -480,11 +480,11 @@ public sealed partial class MainMenu
                 Ui.Text(c, new Vector2(r.End.X - 12 - Ui.Width(need, 22), by + 2), need, 22, Ui.Off);
                 break;
             case LabState.Challenge:
-                Ui.Draw(c, Icon.Flag, new Vector2(p.X + 12, by + 2), 22, Ui.Txt2);
+                Ui.Draw(c, G.Flag, new Vector2(p.X + 12, by + 2), 22, Ui.Txt2);
                 Ui.Text(c, new Vector2(p.X + 40, by), "Challenge", 24, Ui.Txt2);
                 break;
             default:
-                Ui.Draw(c, Icon.Check, new Vector2(p.X + 12, by + 3), 22, txt2);
+                Ui.Draw(c, G.Check, new Vector2(p.X + 12, by + 3), 22, txt2);
                 Ui.Text(c, new Vector2(p.X + 40, by), "UNLOCKED", 24, txt2, Ui.Bold);
                 break;
         }
@@ -508,8 +508,8 @@ public sealed partial class MainMenu
                     SelectScreen.Figure(c, content, cd, r, e.State != LabState.Unlocked);
                 break;
             case "weapon": Ui.Draw(c, Ui.ModeIcon(content.Weapon(e.Id).Tags), r.Position + r.Size * 0.15f, r.Size.X * 0.7f, col); break;
-            case "mutation": Ui.Draw(c, content.Mutation(e.Id).Kind == MutationKind.Serum ? Icon.Serum : Icon.Implant, r.Position + r.Size * 0.15f, r.Size.X * 0.7f, col); break;
-            default: Ui.Draw(c, Icon.Item, r.Position + r.Size * 0.15f, r.Size.X * 0.7f, col); break;
+            case "mutation": Ui.Draw(c, content.Mutation(e.Id).Kind == MutationKind.Serum ? G.Serum : G.Implant, r.Position + r.Size * 0.15f, r.Size.X * 0.7f, col); break;
+            default: Ui.Draw(c, G.Item, r.Position + r.Size * 0.15f, r.Size.X * 0.7f, col); break;
         }
     }
 
@@ -619,7 +619,7 @@ public sealed partial class MainMenu
                 break;
             case LabState.Challenge:
                 ChallengeStatus? cs = e.Challenge is string ch ? ChallengeRules.Status(content, profile, ch) : null;
-                Ui.Draw(c, Icon.Flag, new Vector2(x, cy + 4), 22, Ui.Txt);
+                Ui.Draw(c, G.Flag, new Vector2(x, cy + 4), 22, Ui.Txt);
                 Ui.Text(c, new Vector2(x + 30, cy), "Unlocked by a challenge: " + (cs?.Display ?? e.Challenge ?? "?"), 24, Ui.Txt, Ui.Bold, w - 30);
                 float y = cy + Ui.LineH(24) + 4;
                 if (cs != null)
@@ -629,7 +629,7 @@ public sealed partial class MainMenu
                 }
                 break;
             default:
-                Ui.Draw(c, Icon.Check, new Vector2(x, cy + 4), 24, Ui.Txt);
+                Ui.Draw(c, G.Check, new Vector2(x, cy + 4), 24, Ui.Txt);
                 Ui.Text(c, new Vector2(x + 32, cy), "Unlocked", 26, Ui.Txt, Ui.Bold);
                 float uy = 576;
                 foreach (string line in Ui.Wrap(e.Kind == "character" ? "Pick it in character select" : "In shops and level-ups from your next run", 24, w, 2))
@@ -649,7 +649,7 @@ public sealed partial class MainMenu
     {
         if (cs.Completed)
         {
-            Ui.Draw(c, Icon.Check, p + new Vector2(0, 3), 22, Ui.Txt);
+            Ui.Draw(c, G.Check, p + new Vector2(0, 3), 22, Ui.Txt);
             Ui.Text(c, p + new Vector2(28, 0), "Completed", 24, Ui.Txt, Ui.Bold);
             return;
         }
@@ -666,8 +666,8 @@ public sealed partial class MainMenu
         Color txt = Ui.Txt with { A = a };
         Ui.Box(c, r, on ? Ui.Card : Ui.Tile, on ? Ui.Txt : Ui.CardLine, on ? 2 : 1, 8);
         Vector2 p = r.Position;
-        Ui.Draw(c, Icon.Flag, p + new Vector2(12, 10), 26, txt);
-        Ui.Draw(c, cs.Completed ? Icon.Check : Icon.Lock, p + new Vector2(CardW - 38, 10), 26, txt);
+        Ui.Draw(c, G.Flag, p + new Vector2(12, 10), 26, txt);
+        Ui.Draw(c, cs.Completed ? G.Check : G.Lock, p + new Vector2(CardW - 38, 10), 26, txt);
         float ny = p.Y + 48;
         ny += Ui.Para(c, new Vector2(p.X + 12, ny), cs.Display, 26, txt, CardW - 24, 2 * Ui.LineH(26), Ui.Bold, 2);
         // Reward thumbnails: names of what it unlocks.

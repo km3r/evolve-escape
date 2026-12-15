@@ -402,7 +402,7 @@ public sealed class PauseMenu
         return line.Length <= 40 || difficulty.Length == 0 ? line : $"{biome} · {slot} · {clock}"; // drop the difficulty first
     }
 
-    private static void Dim(UiCanvas c, float a) => c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, a));
+    private static void Dim(UiCanvas c, float a) => c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.Black with { A = a });
 
     private void Paint(UiCanvas c)
     {

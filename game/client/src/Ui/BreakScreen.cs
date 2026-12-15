@@ -25,7 +25,7 @@ public sealed partial class BreakScreen
     /// <summary>A LOADOUT craft row. <paramref name="Short"/>: shorter forms, longest first, for a row too narrow for
     /// <paramref name="Text"/> (no "…": playtest 2026-11-16 F5); Details always shows the full text.</summary>
     private readonly record struct CraftEntry(CraftKind Kind, int A, int B, string Text, string? Blocked, string[]? Short = null);
-    private readonly record struct Line(string Text, int Size, Color Color, bool Caps = false, Icon Icon = Icon.None, Color? IconColor = null, string? Slot = null, bool Bold = false, bool Break = false, string? Tag = null);
+    private readonly record struct Line(string Text, int Size, Color Color, bool Caps = false, string Icon = G.None, Color? IconColor = null, string? Slot = null, bool Bold = false, bool Break = false, string? Tag = null);
 
     private sealed class Panel
     {
@@ -75,7 +75,7 @@ public sealed partial class BreakScreen
     private double _revealAt = -1;
     private const double RevealSeconds = 0.4, RevealSecondsReduced = 0.15;
     /// <summary>The prep backdrop (ui-ux §23.1: <c>color.surface.0</c>, fully opaque) until the N1 token file exists.</summary>
-    public static readonly Color PrepBackdrop = new("#0d1117");
+    public static readonly Color PrepBackdrop = Ui.Surface0;
 
     /// <summary>How much of the prep backdrop shows: 1 through the prep break, falling to 0 over the reveal (Issue 29 probe).</summary>
     public float CoverAlpha
@@ -747,20 +747,22 @@ public sealed partial class BreakScreen
             int partner = w.CombinePartner(p, i);
             if (partner <= i) continue;
             CombinePreview cp = w.PreviewCombine(p, i);
-            string name = c.WeaponList[w.WeaponAt(p, i).Weapon].Display;
+            WeaponDef wdef = c.WeaponList[w.WeaponAt(p, i).Weapon];
+            string name = wdef.Display;
             string text = $"COMBINE 2× {name} T{cp.FromTier} → T{cp.ToTier} · free";
-            string[] shortText = [$"COMBINE {Ui.ShortName(name)} → T{cp.ToTier} · free", $"COMBINE → T{cp.ToTier}"];
+            string[] shortText = [$"COMBINE {wdef.ShortDisplay} → T{cp.ToTier} · free", $"COMBINE → T{cp.ToTier}"];
             (cp.Blocked == null ? now : blocked).Add(new CraftEntry(cp.Blocked == null ? CraftKind.Combine : CraftKind.Blocked, i, partner, text, cp.Blocked, shortText));
         }
         for (int a = 0; a < n; a++)
             for (int b = a + 1; b < n; b++)
                 if (w.PreviewFuse(p, a, b) is FusePreview f)
                 {
-                    string pa = c.WeaponList[w.WeaponAt(p, a).Weapon].Display, pb = c.WeaponList[w.WeaponAt(p, b).Weapon].Display;
+                    WeaponDef wa = c.WeaponList[w.WeaponAt(p, a).Weapon], wb = c.WeaponList[w.WeaponAt(p, b).Weapon];
+                    string pa = wa.Display, pb = wb.Display;
                     string text = $"FUSE {pa} T{w.WeaponAt(p, a).Tier} + {pb} T{w.WeaponAt(p, b).Tier} → {c.Weapon(f.ResultId).Display} E{w.FusedLevel(w.WeaponAt(p, a).Tier, w.WeaponAt(p, b).Tier)} · fee {f.Fee}";
                     string result = c.Weapon(f.ResultId).Display;
                     int lv = w.FusedLevel(w.WeaponAt(p, a).Tier, w.WeaponAt(p, b).Tier);
-                    string[] shortText = [$"FUSE {Ui.ShortName(pa)} + {Ui.ShortName(pb)} → {result} · fee {f.Fee}", $"FUSE → {result} E{lv} · fee {f.Fee}", $"FUSE → {result}"];
+                    string[] shortText = [$"FUSE {wa.ShortDisplay} + {wb.ShortDisplay} → {result} · fee {f.Fee}", $"FUSE → {result} E{lv} · fee {f.Fee}", $"FUSE → {result}"];
                     (f.Blocked == null ? now : blocked).Add(new CraftEntry(f.Blocked == null ? CraftKind.Fuse : CraftKind.Blocked, a, b, text, f.Blocked, shortText));
                 }
         for (int i = 0; i < n; i++)
@@ -809,17 +811,17 @@ public sealed partial class BreakScreen
             return;
         }
         // The prep break hides the stage completely (Issue 29, §23.1); later breaks dim the frozen arena (any aspect).
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), cover > 0f ? PrepBackdrop with { A = cover } : new Color(0, 0, 0, 0.7f));
+        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), cover > 0f ? PrepBackdrop with { A = cover } : Ui.ScrimBreak);
         if (_sheetsOnly)
         {
-            c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color("#0d1117") with { A = 0.9f }); // nothing of the break or HUD under the sheets
+            c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.Surface0 with { A = 0.9f }); // nothing of the break or HUD under the sheets
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
                 if (w.IsActive(p)) PanelDraw(c, w, p);
             return;
         }
         if (BoardShown(w))
         {
-            c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, 0.2f));
+            c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.ScrimFaint);
             BoardPaint(c, w);
             return;
         }
@@ -834,7 +836,7 @@ public sealed partial class BreakScreen
     {
         Rect2 r = n == 2 ? new Rect2(38, 24, 1204, 36) : new Rect2(38, 382, 1204, 36);
         if (n == 3) return; // 3P: the shared quadrant carries it
-        Ui.Box(c, r, Ui.Strip, new Color("#333a46"), 1, 5);
+        Ui.Box(c, r, Ui.Strip, Ui.LineFrame, 1, 5);
         RunView run = w.Run!.Value;
         float x = r.Position.X + 14;
         if (w.VoteSlot >= 0)
@@ -862,7 +864,7 @@ public sealed partial class BreakScreen
     private void SharedQuadrant(CanvasItem c, World w)
     {
         var r = new Rect2(646, 424, 596, 352);
-        Ui.Box(c, r, Ui.Panel, new Color("#333a46"), 1, 6);
+        Ui.Box(c, r, Ui.Panel, Ui.LineFrame, 1, 6);
         RunView run = w.Run!.Value;
         Ui.Text(c, r.Position + new Vector2(16, 14), "NEXT", 22, Ui.Txt2, Ui.Bold);
         Ui.Text(c, r.Position + new Vector2(16, 14), ObjectiveHud.DifficultyWord(w), 22, Ui.Txt2, null, 564, HorizontalAlignment.Right); // §20.2: its title row
@@ -874,7 +876,7 @@ public sealed partial class BreakScreen
         {
             Vector2 at = r.Position + new Vector2(16 + p * 120, 132);
             Ui.Draw(c, Ui.Shape(p), at, 34, Ui.PlayerColor(p));
-            Ui.Draw(c, w.IsReady(p) ? Icon.Check : Icon.None, at + new Vector2(42, 2), 30, Ui.Txt);
+            Ui.Draw(c, w.IsReady(p) ? G.Check : G.None, at + new Vector2(42, 2), 30, Ui.Txt);
             if (!w.IsReady(p)) Ui.Frame(c, new Rect2(at + new Vector2(46, 6), new Vector2(22, 22)), Ui.Txt2, 2f, 2); // not ready: a hollow box, not "…" (§19.6)
         }
         string waiting = Waiting(w);
@@ -911,7 +913,7 @@ public sealed partial class BreakScreen
             if (!w.IsActive(p)) continue;
             Ui.Draw(c, Ui.Shape(p), new Vector2(x, pos.Y + (h - 20) / 2), 20, Ui.PlayerColor(p));
             x += 24;
-            if (w.IsReady(p)) Ui.Draw(c, Icon.Check, new Vector2(x, pos.Y + (h - 20) / 2), 20, Ui.Txt);
+            if (w.IsReady(p)) Ui.Draw(c, G.Check, new Vector2(x, pos.Y + (h - 20) / 2), 20, Ui.Txt);
             else Ui.Frame(c, new Rect2(x + 1, pos.Y + (h - 18) / 2, 18, 18), Ui.Txt2, 2f, 2); // not ready (§19.6)
             x += 34;
         }
@@ -988,7 +990,7 @@ public sealed partial class BreakScreen
         {
             float tw = MathF.Min(Ui.Width(s.Toast, 22) + 28, l.Panel.Size.X - 24);
             var tr = new Rect2(t.O + new Vector2((l.Panel.Size.X - tw) / 2, l.HintY - 44), new Vector2(tw, 36));
-            Ui.Box(c, tr, new Color(0.08f, 0.09f, 0.11f, 0.97f), Ui.Txt2, 1, 5);
+            Ui.Box(c, tr, Ui.Tooltip, Ui.Txt2, 1, 5);
             Ui.TextMid(c, tr.Position + new Vector2(14, 0), 36, s.Toast, 22, Ui.Txt, null, tw - 28);
         }
     }
@@ -1021,9 +1023,9 @@ public sealed partial class BreakScreen
         bool chipFocus = _p[p].Chip && _p[p].Modal == Modal.None;
         if (!_sheetsOnly)
         {
-            Ui.Box(c, chipR, Colors.Transparent, chipFocus ? Colors.White : ready ? pc : new Color("#4a5260"), chipFocus ? 3 : 2, 5);
+            Ui.Box(c, chipR, Colors.Transparent, chipFocus ? Ui.Focus : ready ? pc : Ui.LineOff, chipFocus ? 3 : 2, 5);
             if (chipFocus) Ui.Draw(c, Ui.Shape(p), chipR.Position + new Vector2(-9, -11), 18, pc);
-            if (ready) Ui.Draw(c, Icon.Check, chipR.Position + new Vector2(6, 6), 18, Ui.Txt);
+            if (ready) Ui.Draw(c, G.Check, chipR.Position + new Vector2(6, 6), 18, Ui.Txt);
             else Ui.Frame(c, new Rect2(chipR.Position + new Vector2(8, 8), new Vector2(14, 14)), Ui.Txt2, 1.5f, 2);
             Ui.TextMid(c, chipR.Position + new Vector2(28, 0), 30, "READY", 20, ready ? Ui.Txt : Ui.Txt2, Ui.Bold);
         }
@@ -1031,7 +1033,7 @@ public sealed partial class BreakScreen
         float cwid = Ui.Width(cur, l.PriceFs - 2, Ui.Bold);
         float coinX = chipR.Position.X - 12 - cwid;
         Ui.TextMid(c, new Vector2(coinX, chipR.Position.Y - 4), 38, cur, l.PriceFs - 2, Ui.Txt, Ui.Bold);
-        Ui.Draw(c, Icon.Coin, new Vector2(coinX - 24, chipR.Position.Y + 5), 20, Ui.Txt);
+        Ui.Draw(c, G.Coin, new Vector2(coinX - 24, chipR.Position.Y + 5), 20, Ui.Txt);
         float rightStart = coinX - 24 - t.O.X - 14; // panel-local x where the right block begins
 
         // Left: what's fixed, then the name gets the rest.
@@ -1060,12 +1062,13 @@ public sealed partial class BreakScreen
             for (int i = 0; i < w.SlotsShown(p); i++)
             {
                 Rect2 mr = t.R(x, y + (h - 28) / 2, 28, 28);
-                Ui.Box(c, mr, Colors.Transparent, new Color("#3a4250"), 1, 4);
+                Ui.Box(c, mr, Colors.Transparent, Ui.LineIdle, 1, 4);
                 if (i < w.WeaponCount(p))
                 {
                     WeaponSlot ws = w.WeaponAt(p, i);
                     Ui.Draw(c, Ui.ModeIcon(w.EffectiveTags(p, ws.Weapon)), mr.Position + new Vector2(2, 2), 15, Ui.Txt2);
-                    Ui.Text(c, mr.Position + new Vector2(16, 8), IsEvolved(w, ws.Weapon) ? "E" : ws.Tier.ToString(CultureInfo.InvariantCulture), 14, Ui.Txt, Ui.Bold);
+                    // The tier digit is part of this 28 px badge glyph (design-system §2.3 icon sizes), not text: no 22 px floor.
+                    Ui.GlyphLabel(c, mr.Position + new Vector2(15, 7), 13, 19, IsEvolved(w, ws.Weapon) ? "E" : ws.Tier.ToString(CultureInfo.InvariantCulture), 14, Ui.Txt);
                 }
                 x += 31;
             }
@@ -1087,7 +1090,7 @@ public sealed partial class BreakScreen
         CanvasItem c = t.C;
         var r = t.R(l.Pad, l.NudgeY, l.Panel.Size.X - 2 * l.Pad, l.NudgeH);
         float pulse = left <= 0f ? (A11y.ReducedMotion ? 1f : 1f - A11y.Pulse(_time, 0.4f)) / 0.4f : 0f; // 0–1 (static white with reduced motion)
-        Ui.Box(c, r, new Color("#191b22"), pc.Lerp(Colors.White, pulse * 0.4f), 2, 5);
+        Ui.Box(c, r, Ui.SlotBg, pc.Lerp(Ui.White, pulse * 0.4f), 2, 5);
         string text = left > 0f ? $"Everyone else is ready · {(int)left / 60}:{(int)left % 60:00}" : "everyone else is ready and waiting on you";
         Ui.TextMid(c, r.Position + new Vector2(12, 0), r.Size.Y, text, 22, Ui.Txt, Ui.Bold, r.Size.X - 24);
         float total = w.Content.Run(w.Run!.Value.Id).BreakNudgeSeconds;
@@ -1133,7 +1136,7 @@ public sealed partial class BreakScreen
             Ui.Text(c, t.P(l.Pad, l.BodyY + 48), "Level-ups queue here between waves.", 22, Ui.Off);
             return;
         }
-        Color a = dim ? new Color(1, 1, 1, 0.4f) : Colors.White;
+        Color a = dim ? Ui.White with { A = 0.4f } : Ui.White;
         int waiting = w.PendingPicks(p).Count;
         foreach (Item it in items)
         {
@@ -1166,7 +1169,7 @@ public sealed partial class BreakScreen
         bool small = l.N >= 3;
         if (offer.Kind == PickKind.Stat)
         {
-            CardFrame(c, r, Icon.Stat, "STAT", null, focus, dim, p, Ui.Card, false);
+            CardFrame(c, r, G.Stat, "STAT", null, focus, dim, p, Ui.Card, false);
             float y = r.Position.Y + 38;
             string desc = BreakSections.Describe(w.Content, card);
             string valuePart = desc.Split("  ")[0];
@@ -1187,7 +1190,7 @@ public sealed partial class BreakScreen
         {
             // Bonus item pick (M3 Issue 9): name and description; ui-ux §12 refines the card.
             ItemDef item = w.Content.Item(card.Id);
-            CardFrame(c, r, Icon.Item, small ? "" : "ITEM", null, focus, dim, p, Ui.Card, false);
+            CardFrame(c, r, G.Item, small ? "" : "ITEM", null, focus, dim, p, Ui.Card, false);
             float iy = r.Position.Y + 38;
             iy += Ui.Draw(c, new Vector2(r.Position.X + 10, iy), Ui.Layout(item.Display, l.NameFs, r.Size.X - 20, 2 * Ui.Pitch(l.NameFs + 4), Ui.Bold, 2), Ui.Txt, r.Size.X - 20);
             IReadOnlyList<Pairing> imarks = w.PickPairings(p, it.Index);
@@ -1199,7 +1202,7 @@ public sealed partial class BreakScreen
         MutationDef m = w.Content.Mutation(card.Id);
         bool implant = m.Kind == MutationKind.Implant;
         // C3 / §19.2: serum and implant cards differ in shape, not only the word (serum: round pill; implant: square with a band).
-        CardFrame(c, r, implant ? Icon.Implant : Icon.Serum, implant ? (small ? "IMPLANT" : $"IMPLANT · {Ui.SlotWord(m.Slot)}") : "SERUM", null, focus, dim, p, Ui.Card, false,
+        CardFrame(c, r, implant ? G.Implant : G.Serum, implant ? (small ? "IMPLANT" : $"IMPLANT · {Ui.SlotWord(m.Slot)}") : "SERUM", null, focus, dim, p, Ui.Card, false,
                   mutation: implant ? 2 : 1);
         if (implant) Ui.BodySlot(c, r.Position + new Vector2(r.Size.X - 30, 6), 26, m.Slot);
         float yy = r.Position.Y + 38;
@@ -1226,10 +1229,10 @@ public sealed partial class BreakScreen
                 sx += Ui.Pips(c, new Vector2(sx, yy + 2), chipH, sp.Count, sp.Of, Ui.StrainColor(strain.Tag)) + 6;
             if (completes && r.End.X - sx - 8 >= 24 + Ui.Width("SET", 20, Ui.Bold)) // G5: say it, not only ★
             {
-                Ui.Draw(c, Icon.Star, new Vector2(sx, yy + 2), 22, Ui.StrainColor(strain.Tag));
+                Ui.Draw(c, G.Star, new Vector2(sx, yy + 2), 22, Ui.StrainColor(strain.Tag));
                 Ui.TextMid(c, new Vector2(sx + 24, yy + 2), 22, "SET", 20, Ui.StrainColor(strain.Tag), Ui.Bold);
             }
-            else if (completes && r.End.X - sx >= 24) Ui.Draw(c, Icon.Star, new Vector2(sx, yy + 2), 22, Ui.StrainColor(strain.Tag));
+            else if (completes && r.End.X - sx >= 24) Ui.Draw(c, G.Star, new Vector2(sx, yy + 2), 22, Ui.StrainColor(strain.Tag));
         }
         yy += Ui.Pitch(28);
         // The other marks (fits N of your weapons, reactions from a fill): above the ribbon, or in it at 3P/4P.
@@ -1241,7 +1244,7 @@ public sealed partial class BreakScreen
         }
         if (!small && mutBottom - yy >= Ui.MinPx) MoreOrText(c, new Vector2(r.Position.X + 10, yy), m.Description, r.Size.X - 20, mutBottom - yy);
         string rib = old != null
-            ? Ui.First(r.Size.X - 20, l.Fs, Ui.Bold, $"⚠ replaces {w.Content.Mutation(old).Display}", $"⚠ replaces {Ui.ShortName(w.Content.Mutation(old).Display)}", "⚠ replaces", "⚠")
+            ? Ui.First(r.Size.X - 20, l.Fs, Ui.Bold, $"⚠ replaces {w.Content.Mutation(old).Display}", "⚠ replaces", "⚠")
             : implant ? $"→ empty {Ui.SlotWord(m.Slot).ToLowerInvariant()}" : m.Exclusive != null ? "exclusive" : "";
         if (small && old == null && rest.Count > 0) MarkRibbon(c, r, rest);
         else if (rib.Length > 0) Ribbon(c, r, rib, l.Fs, old != null);
@@ -1335,11 +1338,11 @@ public sealed partial class BreakScreen
         if (o.Kind == ShopOfferKind.Item)
         {
             ItemDef it = w.Content.Item(o.Id);
-            CardFrame(c, r, Icon.Item, "ITEM", null, focus, dim, p, Ui.CardItem, !afford);
+            CardFrame(c, r, G.Item, "ITEM", null, focus, dim, p, Ui.CardItem, !afford);
             rib = !afford ? Need(r, o.Price - w.Currency(p)) : it.Unique ? "unique" : "permanent";
             ribStrong = !afford;
             disabled = !afford;
-            contentBottom = Name(c, r, it.Display, l, null);
+            contentBottom = Name(c, r, it.Display, it.Display, l, null);
             stateRib = !afford;
         }
         else
@@ -1351,7 +1354,7 @@ public sealed partial class BreakScreen
             WeaponPreview pv = w.PreviewWeapon(p, o.Id, o.Tier);
             disabled = !afford || (full && twin < 0) || pv.CannotHold != null;
             CardFrame(c, r, Ui.ModeIcon(wd.Tags), Ui.ModeWord(wd.Tags), elem, focus, dim, p, Ui.Card, disabled, aimed: wd.Tags.Contains(EngineTags.ModeAimed));
-            float ny = Name(c, r, wd.Display, l, o.Tier);
+            float ny = Name(c, r, wd.Display, wd.ShortDisplay, l, o.Tier);
             contentBottom = ny;
             float famRoom = marks.Count > 0 && !small ? MarkRowY(r, l) : r.End.Y - Ui.Pitch(64);
             if (!small && ny + Ui.Pitch(24) <= famRoom && ReachLine(c, w, wd, new Vector2(r.Position.X + 10, ny + 2), r.Size.X - 20)) // C3
@@ -1373,9 +1376,9 @@ public sealed partial class BreakScreen
         float py = r.End.Y - Ui.Pitch(small ? 54 : 64);
         Vector2 pp = new(r.End.X - 10 - pw, py);
         Ui.Text(c, pp, price, l.PriceFs, afford ? Ui.Txt : Ui.Txt2, Ui.Bold);
-        Ui.Draw(c, Icon.Coin, pp + new Vector2(-22, l.PriceFs * 0.25f), 18, afford ? Ui.Txt : Ui.Txt2);
+        Ui.Draw(c, G.Coin, pp + new Vector2(-22, l.PriceFs * 0.25f), 18, afford ? Ui.Txt : Ui.Txt2);
         if (!afford) c.DrawLine(pp + new Vector2(-2, l.PriceFs * 0.6f), pp + new Vector2(pw + 2, l.PriceFs * 0.6f), Ui.Txt2, 2);
-        if (o.Locked) Ui.Draw(c, Icon.Lock, new Vector2(r.End.X - (elem != null ? 50 : 28), r.Position.Y + 8), 18, Ui.Txt);
+        if (o.Locked) Ui.Draw(c, G.Lock, new Vector2(r.End.X - (elem != null ? 50 : 28), r.Position.Y + 8), 18, Ui.Txt);
         if (small && !stateRib && marks.Count > 0) MarkRibbon(c, r, marks); // 3P/4P: the ribbon is the mark row (its action icon first)
         else if (small && marks.Count > 0)
         {
@@ -1392,7 +1395,7 @@ public sealed partial class BreakScreen
             if (!small && marks.Count > 0 && MarkRowY(r, l) >= contentBottom) Ui.PairMarks(c, marks, new Vector2(r.Position.X + 10, MarkRowY(r, l)), MarkSize(l), MaxMarks(l), r.Size.X - 20);
             if (rib.Length > 0) Ribbon(c, r, rib, small ? 20 : l.Fs, ribStrong);
         }
-        if (dim || disabled) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, dim ? 0.55f : 0.35f), null, 0, 8);
+        if (dim || disabled) Ui.Box(c, r, Ui.Dim with { A = dim ? 0.55f : 0.35f }, null, 0, 8);
     }
 
     /// <summary>
@@ -1428,28 +1431,35 @@ public sealed partial class BreakScreen
     private static void MarkRibbon(CanvasItem c, Rect2 r, IReadOnlyList<Pairing> marks)
     {
         float y = r.End.Y - Ui.Pitch(20) - 14;
-        c.DrawLine(new Vector2(r.Position.X + 8, y), new Vector2(r.End.X - 8, y), new Color("#343c49"), 1);
+        c.DrawLine(new Vector2(r.Position.X + 8, y), new Vector2(r.End.X - 8, y), Ui.LineSep, 1);
         Ui.PairMarks(c, marks, new Vector2(r.Position.X + 10, y + 3), 22, 3, r.Size.X - 20);
     }
 
-    private static float Name(CanvasItem c, Rect2 r, string name, Lay l, int? tier)
+    private static float Name(CanvasItem c, Rect2 r, string name, string shortName, Lay l, int? tier)
     {
         float y = r.Position.Y + 36, room = r.Size.X - 20;
-        // Two lines above the tier / price row, stepping down to 18 px (narrow cards, big text); then the short name (§20.7.4, F5).
+        // Two lines above the tier / price row, stepping down to the 22 px floor (narrow cards, big text); then, on 3P/4P
+        // cards, two lines at a tighter pitch from 3 px higher (the badge row's text ends above it); then the
+        // semi-condensed face; then the short name (§20.7.4, F5; design-system §3.1, N1 Issue 20).
         float rowTop = r.End.Y - Ui.Pitch(l.N >= 3 ? 54 : 64);
         Ui.Block b = Ui.Layout(name, l.NameFs, room, rowTop - y, Ui.Bold, 2);
-        if (!b.Fits) b = Ui.Layout(Ui.ShortName(name), l.NameFs, room, rowTop - y, Ui.Bold, 2);
+        if (!b.Fits && l.N >= 3)
+        {
+            Ui.Block tight = Ui.Layout(name, l.NameFs, room, rowTop - y + 3, Ui.Bold, 2, lineK: 1.08f);
+            if (tight.Fits) { b = tight; y -= 3; }
+        }
+        if (!b.Fits && shortName != name) b = Ui.Layout(shortName, l.NameFs, room, rowTop - y, Ui.Bold, 2); // the weapon's short field (reflow step 3)
         y += Ui.Draw(c, new Vector2(r.Position.X + 10, y), b, Ui.Txt, room);
         if (tier is int t) Ui.Text(c, new Vector2(r.Position.X + 10, rowTop), $"T{t}", l.Fs, Ui.Txt2);
         return y;
     }
 
-    private void CardFrame(CanvasItem c, Rect2 r, Icon icon, string word, string? element, bool focus, bool dim, int p, Color fill, bool disabled, bool aimed = false, int mutation = 0)
+    private void CardFrame(CanvasItem c, Rect2 r, string icon, string word, string? element, bool focus, bool dim, int p, Color fill, bool disabled, bool aimed = false, int mutation = 0)
     {
         // mutation 1 = serum (pill corners, thin line), 2 = implant (square corners, thick line, a solid top band).
         int radius = mutation == 1 ? 16 : mutation == 2 || aimed ? 2 : 8;
-        Ui.Box(c, r, fill, focus ? Colors.White : Ui.CardLine, focus ? 3 : mutation == 2 ? 2 : 1, radius);
-        if (mutation == 2) c.DrawRect(new Rect2(r.Position + new Vector2(2, 2), new Vector2(r.Size.X - 4, 32)), new Color("#2a313c"));
+        Ui.Box(c, r, fill, focus ? Ui.Focus : Ui.CardLine, focus ? 3 : mutation == 2 ? 2 : 1, radius);
+        if (mutation == 2) c.DrawRect(new Rect2(r.Position + new Vector2(2, 2), new Vector2(r.Size.X - 4, 32)), Ui.Header);
         if (aimed)
         {
             // Notched corners for aimed cards (shape, not colour: §2 mode badge).
@@ -1457,8 +1467,8 @@ public sealed partial class BreakScreen
             foreach (Vector2 corner in new[] { r.Position, new Vector2(r.End.X, r.Position.Y), r.End, new Vector2(r.Position.X, r.End.Y) })
             {
                 Vector2 dx = new(corner.X < r.GetCenter().X ? k : -k, 0), dy = new(0, corner.Y < r.GetCenter().Y ? k : -k);
-                c.DrawColoredPolygon([corner, corner + dx, corner + dy], new Color(0.04f, 0.045f, 0.06f));
-                c.DrawLine(corner + dx, corner + dy, focus ? Colors.White : Ui.CardLine, focus ? 3 : 1);
+                c.DrawColoredPolygon([corner, corner + dx, corner + dy], Ui.Notch);
+                c.DrawLine(corner + dx, corner + dy, focus ? Ui.Focus : Ui.CardLine, focus ? 3 : 1);
             }
         }
         Ui.Draw(c, icon, r.Position + new Vector2(9, 8), 22, Ui.Txt);
@@ -1474,7 +1484,7 @@ public sealed partial class BreakScreen
     private static void Ribbon(CanvasItem c, Rect2 r, string text, int fs, bool strong)
     {
         float y = r.End.Y - Ui.Pitch(fs) - 14;
-        c.DrawLine(new Vector2(r.Position.X + 8, y), new Vector2(r.End.X - 8, y), new Color("#343c49"), 1);
+        c.DrawLine(new Vector2(r.Position.X + 8, y), new Vector2(r.End.X - 8, y), Ui.LineSep, 1);
         Ui.Text(c, new Vector2(r.Position.X + 10, y + 5), text, fs, strong ? Ui.Txt : Ui.Txt2, strong ? Ui.Bold : null, r.Size.X - 20);
     }
 
@@ -1482,9 +1492,9 @@ public sealed partial class BreakScreen
     {
         CanvasItem c = t.C;
         Rect2 r = t.R(local);
-        Ui.Box(c, r, new Color("#20262f"), focus ? Colors.White : new Color("#3a4250"), focus ? 3 : 1, 6);
+        Ui.Box(c, r, Ui.ButtonBg, focus ? Ui.Focus : Ui.LineIdle, focus ? 3 : 1, 6);
         float x = r.Position.X + 10;
-        Ui.Draw(c, Icon.Reroll, new Vector2(x, r.Position.Y + (r.Size.Y - 22) / 2), 22, Ui.Txt);
+        Ui.Draw(c, G.Reroll, new Vector2(x, r.Position.Y + (r.Size.Y - 22) / 2), 22, Ui.Txt);
         x += 28;
         if (l.N >= 3)
         {
@@ -1496,7 +1506,7 @@ public sealed partial class BreakScreen
             if (why != null) Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, "· " + why, 20, Ui.Txt2, null, r.End.X - x - 6);
         }
         if (focus) Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
-        if (dim) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, 0.55f), null, 0, 6);
+        if (dim) Ui.Box(c, r, Ui.Dim with { A = 0.55f }, null, 0, 6);
     }
 
     /// <summary>Owned tiles a focused offer combines with, fuses with or duplicates (outlined: §5.7 compare).</summary>
@@ -1524,7 +1534,7 @@ public sealed partial class BreakScreen
         WeaponDef wd = w.Content.WeaponList[ws.Weapon];
         string[] tags = w.EffectiveTags(p, ws.Weapon);
         bool evolved = IsEvolved(w, ws.Weapon);
-        Ui.Box(c, r, Ui.Tile, focus ? Colors.White : outlined.Contains(index) ? Ui.PlayerColor(p) : Ui.CardLine, focus ? 3 : outlined.Contains(index) ? 2 : 1, 6);
+        Ui.Box(c, r, Ui.Tile, focus ? Ui.Focus : outlined.Contains(index) ? Ui.PlayerColor(p) : Ui.CardLine, focus ? 3 : outlined.Contains(index) ? 2 : 1, 6);
         if (evolved) Ui.Frame(c, new Rect2(r.Position + new Vector2(4, 4), r.Size - new Vector2(8, 8)), Ui.Txt2, 1, 4);
         Ui.Draw(c, Ui.ModeIcon(tags), r.Position + new Vector2(8, 7), 20, Ui.Txt);
         string? elem = tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
@@ -1533,14 +1543,16 @@ public sealed partial class BreakScreen
         // tier, which moves right (F5: tiles cut "Tesla Coil" to "Tesla…").
         string tier = evolved ? (ws.Tier >= w.EvolvedMaxLevel ? $"E{ws.Tier} · max" : $"E{ws.Tier} · {ws.EvolvedPoints}/{w.NextLevelPoints(ws.Tier + 1)}") : $"T{ws.Tier}";
         float row2 = r.Size.Y > 60 ? 36 : 32, nameW = r.Size.X - 40, tierW = Ui.Width(tier, 20) + (elem != null ? 26 : 0);
-        string name = ShortName(wd.Display);
+        string name = wd.ShortDisplay;
         Ui.Block one = Ui.Layout(name, 22, nameW, Ui.LineH(22), Ui.Bold, 1);
         if (one.Fits)
         {
             Ui.Draw(c, r.Position + new Vector2(32, 5), one, Ui.Txt, nameW);
             float tw = Ui.Text(c, r.Position + new Vector2(10, row2), tier, 20, Ui.Txt2);
             if (elem != null) Ui.Element(c, elem, new Vector2(r.Position.X + 16 + tw, r.Position.Y + row2 + 1), 20, filled);
-            if (l.N <= 2 && r.Size.Y > 60 && tags.FirstOrDefault(x => x.StartsWith("family:", StringComparison.Ordinal)) is string fam) // ui-ux §21.5
+            float rowEnd = r.Position.X + 16 + tw + (elem != null ? 20 : 0); // a long tier (22 px floor) can reach the family mark: then it yields
+            if (l.N <= 2 && r.Size.Y > 60 && tags.FirstOrDefault(x => x.StartsWith("family:", StringComparison.Ordinal)) is string fam // ui-ux §21.5
+                && rowEnd + 6 <= r.End.X - Ui.TagMarkWidth(fam, 22) - 8)
                 Ui.TagMark(c, fam, new Vector2(r.End.X - Ui.TagMarkWidth(fam, 22) - 8, r.End.Y - 30), 22, Ui.Txt2);
         }
         else
@@ -1560,9 +1572,9 @@ public sealed partial class BreakScreen
         {
             Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
             float hold = _p[p].E.HeldFor(Btn.X) / MenuEdges.HoldSeconds;
-            if (hold > 0f) c.DrawRect(new Rect2(r.Position.X + 4, r.End.Y - 6, (r.Size.X - 8) * MathF.Min(1f, hold), 4), Colors.White);
+            if (hold > 0f) c.DrawRect(new Rect2(r.Position.X + 4, r.End.Y - 6, (r.Size.X - 8) * MathF.Min(1f, hold), 4), Ui.White);
         }
-        if (dim) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, 0.55f), null, 0, 6);
+        if (dim) Ui.Box(c, r, Ui.Dim with { A = 0.55f }, null, 0, 6);
     }
 
     /// <summary>
@@ -1598,28 +1610,27 @@ public sealed partial class BreakScreen
     {
         string[] words = name.Split(' ');
         if (words.Length < 2 || w1 <= 0 || w2 <= 0) return null;
-        for (int px = Ui.Scaled(22); px >= Ui.FloorPx(22); px--)
-        {
-            float W(string x) => Ui.Bold.GetStringSize(x, HorizontalAlignment.Left, -1, px).X;
-            for (int k = words.Length - 1; k >= 1; k--)
+        foreach (Font f in new[] { Ui.Bold, Ui.NarrowOf(Ui.Bold)! }) // the semi-condensed face last (reflow step 2b)
+            for (int px = Ui.Scaled(22); px >= Ui.FloorPx(22); px--)
             {
-                string l1 = string.Join(' ', words[..k]), l2 = string.Join(' ', words[k..]);
-                if (W(l1) <= w1 && W(l2) <= w2) return new Ui.Block([l1, l2], px, Ui.PitchPx(px), true, Ui.Bold);
+                float W(string x) => f.GetStringSize(x, HorizontalAlignment.Left, -1, px).X;
+                for (int k = words.Length - 1; k >= 1; k--)
+                {
+                    string l1 = string.Join(' ', words[..k]), l2 = string.Join(' ', words[k..]);
+                    if (W(l1) <= w1 && W(l2) <= w2) return new Ui.Block([l1, l2], px, Ui.PitchPx(px), true, f);
+                }
             }
-        }
         return null;
     }
 
     private static void DashedBox(CanvasItem c, Rect2 r)
     {
-        Color col = new(1, 1, 1, 0.3f);
+        Color col = Ui.White with { A = 0.3f };
         c.DrawDashedLine(r.Position, new Vector2(r.End.X, r.Position.Y), col, 1, 5);
         c.DrawDashedLine(new Vector2(r.End.X, r.Position.Y), r.End, col, 1, 5);
         c.DrawDashedLine(r.End, new Vector2(r.Position.X, r.End.Y), col, 1, 5);
         c.DrawDashedLine(new Vector2(r.Position.X, r.End.Y), r.Position, col, 1, 5);
     }
-
-    private static string ShortName(string display) => Ui.ShortName(display);
 
     private string TileName(World w, int p, int i)
     {
@@ -1653,14 +1664,14 @@ public sealed partial class BreakScreen
             Rect2 r = t.R(it.Rect);
             bool focus = cur is Item f && f.Kind == Kind.Craft && f.Index == it.Index;
             bool possible = ce2.Kind is CraftKind.Combine or CraftKind.Fuse;
-            Ui.Box(c, r, ce2.Kind == CraftKind.Hint ? Colors.Transparent : Ui.Card, focus ? Colors.White : Ui.CardLine, focus ? 3 : 1, 5);
+            Ui.Box(c, r, ce2.Kind == CraftKind.Hint ? Colors.Transparent : Ui.Card, focus ? Ui.Focus : Ui.CardLine, focus ? 3 : 1, 5);
             float x = r.Position.X + 10;
-            Ui.Draw(c, ce2.Kind == CraftKind.Hint ? Icon.Chain : possible ? (ce2.Kind == CraftKind.Fuse ? Icon.Chain : Icon.Stat) : Icon.Ban, new Vector2(x, r.Position.Y + (r.Size.Y - 18) / 2), 18, possible ? Ui.Txt : Ui.Txt2);
+            Ui.Draw(c, ce2.Kind == CraftKind.Hint ? G.Chain : possible ? (ce2.Kind == CraftKind.Fuse ? G.Chain : G.Stat) : G.Ban, new Vector2(x, r.Position.Y + (r.Size.Y - 18) / 2), 18, possible ? Ui.Txt : Ui.Txt2);
             string[] forms = [ce2.Text, .. ce2.Short ?? []];
             if (ce2.Kind == CraftKind.Blocked) forms = [.. forms.Select(s => $"{s} · {ce2.Blocked}"), .. forms];
             Ui.TextMid(c, new Vector2(x + 26, r.Position.Y), r.Size.Y, Ui.First(r.Size.X - 46, 22, possible ? Ui.Bold : Ui.Body, forms), 22, possible ? Ui.Txt : Ui.Txt2, possible ? Ui.Bold : null, r.Size.X - 46);
             if (focus) Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
-            if (dim) Ui.Box(c, r, new Color(0.05f, 0.06f, 0.08f, 0.55f), null, 0, 5);
+            if (dim) Ui.Box(c, r, Ui.Dim with { A = 0.55f }, null, 0, 5);
         }
         int more = crafts.Count - items.Count(x => x.Kind == Kind.Craft);
         if (more > 0 && l.N >= 3) Ui.Text(c, t.P(l.Pad, l.CraftY + 3 * (l.CraftH + 4)), $"+{more} more in {(Ui.IsKeyboard(DeviceOf(p)) ? "Tab" : "Y")} details", 20, Ui.Off);
@@ -1674,7 +1685,7 @@ public sealed partial class BreakScreen
         Item it = items[0];
         Rect2 r = t.R(it.Rect);
         bool ready = w.IsReady(p);
-        Ui.Box(c, r, ready ? Ui.PlayerColor(p) with { A = 0.25f } : new Color("#20262f"), Colors.White, 3, 8);
+        Ui.Box(c, r, ready ? Ui.PlayerColor(p) with { A = 0.25f } : Ui.ButtonBg, Ui.White, 3, 8);
         RunView run = w.Run!.Value;
         string label = ready ? "READY" : $"READY FOR WAVE {w.NextSlot + 1}";
         if (!ready && w.IsPrepBreak && (w.CurrentOffer(p) != null || w.PendingPicks(p).Count > 0))
@@ -1682,7 +1693,7 @@ public sealed partial class BreakScreen
         if (!ready && w.VoteSlot >= 0 && w.VoteOf(p) < 0)
             label = w.Setup.PlayerCount == 1 ? $"Ready · no vote · plays {DefaultName(w)}" : "Ready · no vote yet";
         float x = r.Position.X + 20;
-        if (ready) { Ui.Draw(c, Icon.Check, new Vector2(x, r.Position.Y + (r.Size.Y - 30) / 2), 30, Ui.Txt); x += 42; }
+        if (ready) { Ui.Draw(c, G.Check, new Vector2(x, r.Position.Y + (r.Size.Y - 30) / 2), 30, Ui.Txt); x += 42; }
         x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, label, l.N >= 3 ? 26 : 32, Ui.Txt, Ui.Bold) + 18;
         if (ready) Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, $"· {(Ui.IsKeyboard(DeviceOf(p)) ? "Bksp" : "B")} not ready", 22, Ui.Txt2);
         Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
@@ -1800,7 +1811,7 @@ public sealed partial class BreakScreen
     {
         CanvasItem c = t.C;
         var r = t.R(824, 88, 380, 604);
-        Ui.Box(c, r, new Color(0.094f, 0.11f, 0.14f, 0.9f), Ui.Rule, 1, 6);
+        Ui.Box(c, r, Ui.Sheet, Ui.Rule, 1, 6);
         float x = r.Position.X + 14, y = r.Position.Y + 12;
         Ui.Text(c, new Vector2(x, y), "BUILD", 22, Ui.Txt2, Ui.Bold);
         y += 34;
@@ -1862,7 +1873,7 @@ public sealed partial class BreakScreen
             Ui.Text(c, new Vector2(x, y), st.Display, 22, Ui.Txt2, null, 200);
             string val = ch is StatChange sc ? $"{BreakSections.Format(st, sc.Before)} → {BreakSections.Format(st, sc.After)} {(sc.After > sc.Before ? "▲" : "▼")}" : BreakSections.Format(st, v);
             Ui.Text(c, new Vector2(x + 190, y), val, 22, ch != null ? Ui.Txt : Ui.Txt, ch != null ? Ui.Bold : null, 160, HorizontalAlignment.Right);
-            if (ch != null) c.DrawRect(new Rect2(x - 8, y + 2, 2, 22), Colors.White);
+            if (ch != null) c.DrawRect(new Rect2(x - 8, y + 2, 2, 22), Ui.White);
             y += 27;
         }
         if (changes != null)
@@ -1871,7 +1882,7 @@ public sealed partial class BreakScreen
                 if (y > r.End.Y - 60) break;
                 Ui.Text(c, new Vector2(x, y), sc.Stat.Display, 22, Ui.Txt2, null, 190);
                 Ui.Text(c, new Vector2(x + 190, y), $"{BreakSections.Format(sc.Stat, sc.Before)} → {BreakSections.Format(sc.Stat, sc.After)} {(sc.After > sc.Before ? "▲" : "▼")}", 22, Ui.Txt, Ui.Bold, 160, HorizontalAlignment.Right);
-                c.DrawRect(new Rect2(x - 8, y + 2, 2, 22), Colors.White);
+                c.DrawRect(new Rect2(x - 8, y + 2, 2, 22), Ui.White);
                 y += 27;
             }
         bool kb = Ui.IsKeyboard(DeviceOf(p));
@@ -2046,10 +2057,10 @@ public sealed partial class BreakScreen
             slot = new Rect2(slot.Position.X + (l.N == 1 ? (slot.Size.X - mw) / 2 : 16), slot.Position.Y + (l.N == 1 ? 36 : 0), mw, MathF.Min(slot.Size.Y, 456));
         }
         Rect2 r = t.R(slot);
-        (string title, Icon icon, string? price, string? element, List<Line> lines, bool hold) = ModalContent(w, p, s, l);
+        (string title, string icon, string? price, string? element, List<Line> lines, bool hold) = ModalContent(w, p, s, l);
         float x = r.Position.X + 16, y = r.Position.Y + 12;
         int tfs = l.N == 1 ? 28 : 24;
-        if (icon != Icon.None) { Ui.Draw(c, icon, new Vector2(x, y + 2), tfs - 2, Ui.Txt); x += tfs + 6; }
+        if (icon != G.None) { Ui.Draw(c, icon, new Vector2(x, y + 2), tfs - 2, Ui.Txt); x += tfs + 6; }
         float dotsW = 0;
         // Paginate: wrap each line, fill pages to the modal height; page 1 holds what decides (lines come in that order).
         float top = y + tfs + 14, bottom = r.End.Y - (hold ? 26 : 12);
@@ -2060,7 +2071,7 @@ public sealed partial class BreakScreen
             if (ln.Break && pages[^1].Count > 0) { pages.Add([]); yy = top; continue; }
             if (ln.Break) continue;
             int size = ln.Caps ? 20 : ln.Size;
-            float indent = ln.Tag != null ? Ui.TagMarkWidth(ln.Tag, 20) + 8 : ln.Icon != Icon.None || ln.Slot != null ? 30 : 0;
+            float indent = ln.Tag != null ? Ui.TagMarkWidth(ln.Tag, 20) + 8 : ln.Icon != G.None || ln.Slot != null ? 30 : 0;
             foreach (string part in Ui.Wrap(ln.Text, size, r.Size.X - 32 - indent, 8, ln.Bold || ln.Caps ? Ui.Bold : Ui.Body))
             {
                 float h = size + (ln.Caps ? 14 : 8);
@@ -2088,7 +2099,7 @@ public sealed partial class BreakScreen
         {
             priceW = Ui.Width(price, tfs, Ui.Bold) + 30;
             Ui.Text(c, new Vector2(r.End.X - dotsW - priceW, y), price, tfs, Ui.Txt, Ui.Bold);
-            Ui.Draw(c, Icon.Coin, new Vector2(r.End.X - dotsW - priceW - 24, y + 4), 20, Ui.Txt);
+            Ui.Draw(c, G.Coin, new Vector2(r.End.X - dotsW - priceW - 24, y + 4), 20, Ui.Txt);
             priceW += 26;
         }
         if (element != null) { Ui.Element(c, element, new Vector2(r.End.X - dotsW - priceW - 30, y + 2), 24); priceW += 34; }
@@ -2098,11 +2109,11 @@ public sealed partial class BreakScreen
         {
             int size = ln.Caps ? 20 : ln.Size;
             float lx = r.Position.X + 16;
-            if (ln.Caps) { yy += 6; Ui.Text(c, new Vector2(lx, yy), text, 20, new Color("#A0A8B4"), Ui.Bold); yy += size + 8; continue; }
-            if (ln.Icon != Icon.None) Ui.Draw(c, ln.Icon, new Vector2(lx, yy + (size - 20) / 2f + 2), 20, ln.IconColor ?? ln.Color);
-            if (ln.Slot != null) Ui.BodySlot(c, new Vector2(lx + (ln.Icon != Icon.None ? 0 : 0), yy), size + 2, ln.Slot);
+            if (ln.Caps) { yy += 6; Ui.Text(c, new Vector2(lx, yy), text, 20, Ui.TxtCaps, Ui.Bold); yy += size + 8; continue; }
+            if (ln.Icon != G.None) Ui.Draw(c, ln.Icon, new Vector2(lx, yy + (size - 20) / 2f + 2), 20, ln.IconColor ?? ln.Color);
+            if (ln.Slot != null) Ui.BodySlot(c, new Vector2(lx + (ln.Icon != G.None ? 0 : 0), yy), size + 2, ln.Slot);
             if (ln.Tag != null) Ui.TagMark(c, ln.Tag, new Vector2(lx, yy + (size - 20) / 2f + 2), 20, ln.IconColor);
-            float indent = ln.Tag != null ? Ui.TagMarkWidth(ln.Tag, 20) + 8 : ln.Icon != Icon.None || ln.Slot != null ? 30 : 0;
+            float indent = ln.Tag != null ? Ui.TagMarkWidth(ln.Tag, 20) + 8 : ln.Icon != G.None || ln.Slot != null ? 30 : 0;
             Ui.Text(c, new Vector2(lx + indent, yy), text, size, ln.Color, ln.Bold ? Ui.Bold : null, r.Size.X - 32 - indent);
             yy += size + 8;
         }
@@ -2114,18 +2125,18 @@ public sealed partial class BreakScreen
         if (hold)
         {
             float k = s.E.HeldFor(Btn.A) / MenuEdges.HoldSeconds;
-            Ui.Bar(c, new Rect2(r.Position.X + 16, r.End.Y - 20, r.Size.X - 32, 8), k, Colors.White);
+            Ui.Bar(c, new Rect2(r.Position.X + 16, r.End.Y - 20, r.Size.X - 32, 8), k, Ui.White);
         }
     }
 
-    private (string Title, Icon Icon, string? Price, string? Element, List<Line> Lines, bool Hold) ModalContent(World w, int p, Panel s, Lay l)
+    private (string Title, string Icon, string? Price, string? Element, List<Line> Lines, bool Hold) ModalContent(World w, int p, Panel s, Lay l)
     {
         int fs = l.N == 1 ? 24 : 22;
         var lines = new List<Line>();
         Color tx = Ui.Txt, t2 = Ui.Txt2;
         switch (s.Modal)
         {
-            case Modal.Sheet: return ("BUILD SHEET", Icon.None, null, null, SheetLines(w, p, s, fs, l), false);
+            case Modal.Sheet: return ("BUILD SHEET", G.None, null, null, SheetLines(w, p, s, fs, l), false);
             case Modal.Replace:
             {
                 PickOffer o = w.CurrentOffer(p)!;
@@ -2135,7 +2146,7 @@ public sealed partial class BreakScreen
                 string S(MutationDef m) => w.Content.StrainForTag(m.Strain)?.Display ?? "";
                 lines.Add(new($"{old.Display} ({S(old)}) → {nu.Display} ({S(nu)})", fs, tx, Bold: true, Slot: nu.Slot));
                 lines.Add(new($"You lose: {old.Display}: {old.Description}", fs, tx));
-                foreach (string loss in w.ReplaceLosses(p, oldId).Skip(1)) lines.Add(new(Cap(loss), fs, tx, Icon: Icon.Ban));
+                foreach (string loss in w.ReplaceLosses(p, oldId).Skip(1)) lines.Add(new(Cap(loss), fs, tx, Icon: G.Ban));
                 int now = w.StrainCount(p, nu.Strain);
                 int next = now + 1 - (old.Strain == nu.Strain ? 1 : 0);
                 StrainDef? st = w.Content.StrainForTag(nu.Strain);
@@ -2143,7 +2154,7 @@ public sealed partial class BreakScreen
                 lines.Add(new($"You gain: {S(nu)} {now} → {next}{(gained != null ? $" · {S(nu)} {gained.Count}-set turns on: {gained.Description}" : "")}", fs, t2));
                 var (a, rm) = w.OfferModifiers(p, s.Target.Index);
                 foreach (string d in TopChanges(w.PreviewStats(p, a, rm), 6)) lines.Add(new(d, fs, d.StartsWith('▼') ? tx : t2));
-                return ($"REPLACE {Ui.SlotWord(nu.Slot)} IMPLANT?", Icon.Implant, null, null, lines, true);
+                return ($"REPLACE {Ui.SlotWord(nu.Slot)} IMPLANT?", G.Implant, null, null, lines, true);
             }
             case Modal.Craft:
                 return CraftContent(w, p, s, fs);
@@ -2162,7 +2173,7 @@ public sealed partial class BreakScreen
                     List<string> ch = TopChanges(w.PreviewStats(p, item.Modifiers), 8);
                     if (ch.Count > 0) lines.Add(new("STATS", fs, t2, Caps: true));
                     foreach (string d in ch) lines.Add(new(d, fs, tx));
-                    return (item.Display.ToUpperInvariant(), Icon.Item, o.Price.ToString(CultureInfo.InvariantCulture), null, lines, false);
+                    return (item.Display.ToUpperInvariant(), G.Item, o.Price.ToString(CultureInfo.InvariantCulture), null, lines, false);
                 }
                 return WeaponContent(w, p, o.Id, o.Tier, -1, o.Price, it.Index, fs, l);
             case Kind.Tile when it.Index < w.WeaponCount(p):
@@ -2181,7 +2192,7 @@ public sealed partial class BreakScreen
                     foreach (string d in TopChanges(ch, 8)) lines.Add(new(d, fs, tx));
                     if (card.Id == w.Content.Stats.ByRole(StatRole.Armor)?.Id)
                         lines.Add(new($"Armor cuts damage by armor ÷ (armor + {w.Content.Stats.DamageRules.ArmorConstant:0}).", fs, t2));
-                    return ("STAT", Icon.Stat, null, null, lines, false);
+                    return ("STAT", G.Stat, null, null, lines, false);
                 }
                 if (po.Kind == PickKind.Item)
                 {
@@ -2189,18 +2200,18 @@ public sealed partial class BreakScreen
                     lines.Add(new(item.Display, fs, tx, Bold: true));
                     lines.Add(new(item.Description, fs, tx));
                     foreach (string d in TopChanges(ch, 8)) lines.Add(new(d, fs, tx));
-                    return ("BONUS ITEM", Icon.Item, null, null, lines, false);
+                    return ("BONUS ITEM", G.Item, null, null, lines, false);
                 }
                 MutationDef m = w.Content.Mutation(card.Id);
                 bool implant = m.Kind == MutationKind.Implant;
                 lines.Add(new(m.Description, fs, tx));
                 if (implant) lines.Add(new($"{Ui.SlotWord(m.Slot)} implant · passive · a visible kit piece", fs, t2, Slot: m.Slot));
-                else lines.Add(new("Serum · stacks with copies", fs, t2, Icon: Icon.Serum));
+                else lines.Add(new("Serum · stacks with copies", fs, t2, Icon: G.Serum));
                 StrainDef? st = w.Content.StrainForTag(m.Strain);
                 string? old = w.ReplacedBy(p, m.Id);
                 if (old != null)
                 {
-                    lines.Add(new($"Replaces {w.Content.Mutation(old).Display}:", fs, tx, Icon: Icon.Ban));
+                    lines.Add(new($"Replaces {w.Content.Mutation(old).Display}:", fs, tx, Icon: G.Ban));
                     foreach (string loss in w.ReplaceLosses(p, old).Skip(1)) lines.Add(new(Cap(loss), fs, tx));
                 }
                 if (st != null)
@@ -2208,24 +2219,24 @@ public sealed partial class BreakScreen
                     int now = w.StrainCount(p, m.Strain), next = now + 1 - (old != null && w.Content.Mutation(old).Strain == m.Strain ? 1 : 0);
                     lines.Add(new($"{st.Display} strain: you have {now}, {next} after this pick", fs, tx, Bold: true, Tag: st.Tag));
                     foreach (SetBonusDef set in st.Sets.OrderBy(x => x.Count))
-                        lines.Add(new($"{set.Count}-set, {SetState(set.Count, now, next)}: {set.Description}", fs, next >= set.Count ? tx : t2, Icon: Icon.Star, IconColor: next >= set.Count ? Ui.StrainColor(st.Tag) : Ui.Off));
+                        lines.Add(new($"{set.Count}-set, {SetState(set.Count, now, next)}: {set.Description}", fs, next >= set.Count ? tx : t2, Icon: G.Star, IconColor: next >= set.Count ? Ui.StrainColor(st.Tag) : Ui.Off));
                 }
                 List<string> deltas = TopChanges(ch, 8);
                 if (deltas.Count > 0) lines.Add(new("STATS", fs, t2, Caps: true));
                 foreach (string d in deltas) lines.Add(new(d, fs, tx));
-                return (m.Display.ToUpperInvariant(), implant ? Icon.Implant : Icon.Serum, null, null, lines, false);
+                return (m.Display.ToUpperInvariant(), implant ? G.Implant : G.Serum, null, null, lines, false);
             }
             case Kind.Craft:
             {
                 List<CraftEntry> crafts = Crafts(w, p);
                 if (it.Index < crafts.Count) lines.Add(new(crafts[it.Index].Kind == CraftKind.Blocked ? $"{crafts[it.Index].Text} · {crafts[it.Index].Blocked}" : crafts[it.Index].Text, fs, tx));
-                return ("CRAFT", Icon.Chain, null, null, lines, false);
+                return ("CRAFT", G.Chain, null, null, lines, false);
             }
         }
-        return ("", Icon.None, null, null, lines, false);
+        return ("", G.None, null, null, lines, false);
     }
 
-    private (string, Icon, string?, string?, List<Line>, bool) WeaponContent(World w, int p, string id, int tier, int owned, int? price, int offerIndex, int fs, Lay l)
+    private (string, string, string?, string?, List<Line>, bool) WeaponContent(World w, int p, string id, int tier, int owned, int? price, int offerIndex, int fs, Lay l)
     {
         var lines = new List<Line>();
         Color tx = Ui.Txt, t2 = Ui.Txt2;
@@ -2243,9 +2254,9 @@ public sealed partial class BreakScreen
         if (owned < 0)
         {
             int n = w.WeaponCount(p), max = w.WeaponSlotCount(p);
-            if (pv.CannotHold is string why) lines.Add(new(why, fs, tx, Icon: Icon.Ban));
+            if (pv.CannotHold is string why) lines.Add(new(why, fs, tx, Icon: G.Ban));
             else if (offerIndex >= 0 && w.BuyCombinesInto(p, offerIndex) >= 0) lines.Add(new($"Loadout full: buying combines into your {wd.Display} T{tier} → T{tier + 1} (free)", fs, tx, Bold: true));
-            else if (n >= max) lines.Add(new("Loadout full · sell first (hold X on a weapon)", fs, tx, Icon: Icon.Ban));
+            else if (n >= max) lines.Add(new("Loadout full · sell first (hold X on a weapon)", fs, tx, Icon: G.Ban));
             else
             {
                 if (pv.TwinIndex >= 0) lines.Add(new($"You hold {wd.Display} T{tier} → combine to T{tier + 1} in LOADOUT (free)", fs, tx, Bold: true));
@@ -2261,7 +2272,7 @@ public sealed partial class BreakScreen
         {
             lines.Add(new("WITH YOUR BUILD", fs, t2, Caps: true));
             foreach (BuildLink link in pv.Links)
-                lines.Add(new(link.Applies ? link.Display : $"{link.Display} · {link.Reason}", fs, link.Applies ? tx : t2, Icon: link.Applies ? Icon.Check : Icon.Ban));
+                lines.Add(new(link.Applies ? link.Display : $"{link.Display} · {link.Reason}", fs, link.Applies ? tx : t2, Icon: link.Applies ? G.Check : G.Ban));
         }
         if (pv.Partners.Count > 0 && !evolved)
         {
@@ -2273,11 +2284,11 @@ public sealed partial class BreakScreen
                 if (fp.OwnedIndex >= 0)
                 {
                     // Q-085: owning both parents names the result.
-                    lines.Add(new($"your {partner.Display} T{w.WeaponAt(p, fp.OwnedIndex).Tier} → {res.Display.ToUpperInvariant()} · {Ui.ModeWord(res.Tags)} · EVOLVED", fs, tx, Icon: Icon.Chain, Bold: true));
+                    lines.Add(new($"your {partner.Display} T{w.WeaponAt(p, fp.OwnedIndex).Tier} → {res.Display.ToUpperInvariant()} · {Ui.ModeWord(res.Tags)} · EVOLVED", fs, tx, Icon: G.Chain, Bold: true));
                     lines.Add(new($"needs both T{w.Content.Shop.FusionMinTier}+ · fee {w.FusionFee(p)}", fs, t2));
                 }
-                else if (known.Contains(fp.Recipe.Id)) lines.Add(new($"{partner.Display} → {res.Display}", fs, t2, Icon: Icon.Chain));
-                else lines.Add(new($"{RecipeHints.Describe(partner)}", fs, t2, Icon: Icon.Chain));
+                else if (known.Contains(fp.Recipe.Id)) lines.Add(new($"{partner.Display} → {res.Display}", fs, t2, Icon: G.Chain));
+                else lines.Add(new($"{RecipeHints.Describe(partner)}", fs, t2, Icon: G.Chain));
             }
         }
         lines.Add(new("TAGS", fs, t2, Caps: true));
@@ -2286,7 +2297,7 @@ public sealed partial class BreakScreen
         return (title, Ui.ModeIcon(tags), price?.ToString(CultureInfo.InvariantCulture), elem, lines, false);
     }
 
-    private (string, Icon, string?, string?, List<Line>, bool) CraftContent(World w, int p, Panel s, int fs)
+    private (string, string, string?, string?, List<Line>, bool) CraftContent(World w, int p, Panel s, int fs)
     {
         var lines = new List<Line>();
         Color tx = Ui.Txt, t2 = Ui.Txt2;
@@ -2302,10 +2313,10 @@ public sealed partial class BreakScreen
             if (rw.Description.Length > 0) lines.Add(new(rw.Description, fs, tx));
             lines.Add(new($"{w.Content.Weapon(so.Id).Display} T{so.Tier} (shop) + your {w.Content.WeaponList[held.Weapon].Display} T{held.Tier}", fs, tx));
             lines.Add(new($"≈ {w.EstimateDps(p, rw.Id, lv):0} DPS (est.) · no free slot needed", fs, tx));
-            lines.Add(new($"{so.Price} + fee {fee} = {so.Price + fee} · you have {w.Currency(p)}", fs + 2, tx, Bold: true, Icon: Icon.Coin));
-            if (w.Currency(p) < so.Price + fee) lines.Add(new($"need {so.Price + fee - w.Currency(p)} more", fs, tx, Icon: Icon.Ban));
+            lines.Add(new($"{so.Price} + fee {fee} = {so.Price + fee} · you have {w.Currency(p)}", fs + 2, tx, Bold: true, Icon: G.Coin));
+            if (w.Currency(p) < so.Price + fee) lines.Add(new($"need {so.Price + fee - w.Currency(p)} more", fs, tx, Icon: G.Ban));
             lines.Add(new("Irreversible · Evolved weapons never fuse again; feed a parent copy to level it up", fs, t2));
-            return ($"FUSE IN · {rw.Display.ToUpperInvariant()}", Icon.Chain, null, null, lines, true);
+            return ($"FUSE IN · {rw.Display.ToUpperInvariant()}", G.Chain, null, null, lines, true);
         }
         if (!s.CraftFuse)
         {
@@ -2315,8 +2326,8 @@ public sealed partial class BreakScreen
             lines.Add(new($"▲ Damage ×{cp.DamageRatio:0.##}", fs, tx));
             lines.Add(new($"▲ Frees 1 slot: weapons {w.WeaponCount(p)}/{w.WeaponSlotCount(p)} → {w.WeaponCount(p) - 1}/{w.WeaponSlotCount(p)}", fs, tx));
             lines.Add(new($"Sell value {cp.SellBefore} → {cp.SellAfter} · free", fs, t2));
-            if (cp.Blocked != null) lines.Add(new(cp.Blocked, fs, tx, Icon: Icon.Ban));
-            return ($"COMBINE · 2× {name}", Icon.Stat, null, null, lines, true);
+            if (cp.Blocked != null) lines.Add(new(cp.Blocked, fs, tx, Icon: G.Ban));
+            return ($"COMBINE · 2× {name}", G.Stat, null, null, lines, true);
         }
         FusePreview f = w.PreviewFuse(p, s.CraftA, s.CraftB)!;
         WeaponDef res = w.Content.Weapon(f.ResultId);
@@ -2332,10 +2343,10 @@ public sealed partial class BreakScreen
         if (f.Links.Count > 0) lines.Add(new("Your build: " + string.Join(" · ", f.Links.Select(x => x.Display + (x.Applies ? " ✓" : " ✗"))), fs, t2));
         if (f.TagsDropped.Count > 0) lines.Add(new("Drops " + string.Join(", ", f.TagsDropped), fs, t2));
         lines.Add(new($"Weapons {w.WeaponCount(p)}/{w.WeaponSlotCount(p)} → {w.WeaponCount(p) - 1}/{w.WeaponSlotCount(p)} · fee {f.Fee}", fs, tx));
-        lines.Add(new($"{w.Currency(p)} → {f.CurrencyAfter}", fs + 2, tx, Bold: true, Icon: Icon.Coin));
-        if (f.Blocked != null) lines.Add(new(f.Blocked, fs, tx, Icon: Icon.Ban));
+        lines.Add(new($"{w.Currency(p)} → {f.CurrencyAfter}", fs + 2, tx, Bold: true, Icon: G.Coin));
+        if (f.Blocked != null) lines.Add(new(f.Blocked, fs, tx, Icon: G.Ban));
         lines.Add(new("Can't be undone · Evolved weapons never fuse again; feed a parent copy to level it up", fs, t2));
-        return ($"FUSE · {pa} + {pb}", Icon.Chain, null, elem, lines, true);
+        return ($"FUSE · {pa} + {pb}", G.Chain, null, elem, lines, true);
     }
 
     private List<Line> SheetLines(World w, int p, Panel s, int fs, Lay l)
@@ -2364,7 +2375,7 @@ public sealed partial class BreakScreen
         {
             lines.Add(new($"{st.Strain.Display} {st.Count}", fs, tx, Bold: true, Tag: st.Strain.Tag));
             foreach (SetBonusDef set in st.Strain.Sets.OrderBy(x => x.Count))
-                lines.Add(new($"{set.Count}-set, {SetState(set.Count, st.Count, st.Count)}: {set.Description}", fs, st.Count >= set.Count ? tx : t2, Icon: Icon.Star, IconColor: st.Count >= set.Count ? Ui.StrainColor(st.Strain.Tag) : Ui.Off));
+                lines.Add(new($"{set.Count}-set, {SetState(set.Count, st.Count, st.Count)}: {set.Description}", fs, st.Count >= set.Count ? tx : t2, Icon: G.Star, IconColor: st.Count >= set.Count ? Ui.StrainColor(st.Strain.Tag) : Ui.Off));
         }
         IReadOnlyList<string> items = w.Items(p);
         if (items.Count > 0)

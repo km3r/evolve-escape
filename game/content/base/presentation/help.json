@@ -163,9 +163,9 @@
           "pages": [
             {
               "blocks": [
-                { "icon": "thermal", "heading": "Elements", "text": "Thermal, Cryo, Shock and Toxic. A weapon with an element applies that element's status with every hit." },
+                { "icon": "flame", "heading": "Elements", "text": "Thermal, Cryo, Shock and Toxic. A weapon with an element applies that element's status with every hit." },
                 { "icon": "stat", "heading": "Stacks", "text": "Statuses stack up to 5 and wear off after a few seconds unless you keep hitting." },
-                { "icon": "shock", "heading": "Reactions", "text": "Two different elements on one enemy react, using up both statuses. Reactions across players come in a later build." },
+                { "icon": "bolt", "heading": "Reactions", "text": "Two different elements on one enemy react, using up both statuses. Reactions across players come in a later build." },
                 { "icon": "serum", "heading": "Getting elements", "text": "Some weapons have one. Serums like Coolant and Galvanic give one to weapons that have none." },
                 { "icon": "evolved", "heading": "Two elements", "text": "Only Evolved weapons carry two elements. They alternate them, hit by hit." }
               ]

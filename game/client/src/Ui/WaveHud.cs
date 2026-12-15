@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -28,7 +29,7 @@ public sealed class WaveHud
     private bool _wasInBreak;
     private readonly HashSet<string>[] _setsAtBreak = [[], [], [], []];
     private readonly HashSet<int>[] _evolvedAtBreak = [[], [], [], []];
-    private readonly (string Text, Icon Icon, bool Struck, double Until)[] _chip = new (string, Icon, bool, double)[SimConstants.MaxPlayers];
+    private readonly (string Text, string Icon, bool Struck, double Until)[] _chip = new (string, string, bool, double)[SimConstants.MaxPlayers];
 
     public bool Visible { get; set; } = true;
 
@@ -101,9 +102,9 @@ public sealed class WaveHud
             string? on = now.FirstOrDefault(k => !_setsAtBreak[p].Contains(k));
             int evolved = Enumerable.Range(0, w.WeaponCount(p)).Select(i => w.WeaponAt(p, i).Weapon).FirstOrDefault(x => IsEvolved(w, x) && !_evolvedAtBreak[p].Contains(x), -1);
             double until = _time + ChipSeconds;
-            if (off != null) _chip[p] = (SetName(w, off), Icon.Star, true, until);
-            else if (evolved >= 0) _chip[p] = (w.Content.WeaponList[evolved].Display, Icon.Evolved, false, until);
-            else if (on != null) _chip[p] = (SetName(w, on), Icon.Star, false, until);
+            if (off != null) _chip[p] = (SetName(w, off), G.Star, true, until);
+            else if (evolved >= 0) _chip[p] = (w.Content.WeaponList[evolved].Display, G.Evolved, false, until);
+            else if (on != null) _chip[p] = (SetName(w, on), G.Star, false, until);
         }
     }
 
@@ -153,13 +154,13 @@ public sealed class WaveHud
             // Top centre of the window, with a 2 px shadow so it reads on any floor.
             float ow = Ui.Width(Objective, 26, Ui.Bold);
             var op = new Vector2((c.DesignSize.X - ow) / 2, MathF.Round(c.DesignSize.Y * 0.05f));
-            Ui.Text(c, op + new Vector2(0, 2), Objective, 26, new Color(0, 0, 0, 0.8f), Ui.Bold);
+            Ui.Text(c, op + new Vector2(0, 2), Objective, 26, Ui.Shadow, Ui.Bold);
             Ui.Text(c, op, Objective, 26, Ui.Txt, Ui.Bold);
             if (ObjectiveProgress >= 0f)
             {
                 // A thin progress bar under the line (M3 Issue 3; ui-ux §11 refines it).
                 float bw = MathF.Max(ow, 220f), bx = (c.DesignSize.X - bw) / 2, by = op.Y + 36;
-                c.DrawRect(new Rect2(bx, by, bw, 6), new Color(0, 0, 0, 0.6f));
+                c.DrawRect(new Rect2(bx, by, bw, 6), Ui.ScrimBar);
                 c.DrawRect(new Rect2(bx, by, bw * Math.Clamp(ObjectiveProgress, 0f, 1f), 6), Ui.Txt);
             }
         }
@@ -181,7 +182,7 @@ public sealed class WaveHud
     private static void LastLife(CanvasItem c, Vector2 at)
     {
         var r = new Rect2(at, new Vector2(150, 34));
-        Ui.Box(c, r, new Color(0.055f, 0.059f, 0.078f, 0.85f), Ui.Txt2, 1.5f, 5);
+        Ui.Box(c, r, Ui.Panel with { A = 0.85f }, Ui.Txt2, 1.5f, 5);
         Ui.TextMid(c, at, 34, "LAST LIFE", 22, Ui.Txt, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
     }
 
@@ -190,7 +191,7 @@ public sealed class WaveHud
         var r = new Rect2(at, new Vector2(CornerW, CornerH));
         Color pc = Ui.PlayerColor(p);
         bool isOut = w.IsOut(p);
-        Ui.Box(c, r, new Color(0.055f, 0.059f, 0.078f, 0.78f), null, 0, 4);
+        Ui.Box(c, r, Ui.Panel with { A = 0.78f }, null, 0, 4);
         c.DrawRect(new Rect2(r.Position, new Vector2(4, r.Size.Y)), isOut ? Ui.Off : pc);
         float x = at.X + 12;
         Ui.Draw(c, Ui.Shape(p), new Vector2(x, at.Y + 9), 20, isOut ? Ui.Off : pc);
@@ -207,16 +208,16 @@ public sealed class WaveHud
         float pulse = low ? A11y.Pulse(_time, 0.3f) : 1f;
         float row = at.Y + Ui.Pitch(33); // the HP / currency row follows the text size
         var bar = new Rect2(x, row + 7, 96, 12);
-        c.DrawRect(bar, new Color(0.17f, 0.19f, 0.23f));
-        c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(_lagHp[p] / max, 0f, 1f), bar.Size.Y)), new Color(0.75f, 0.77f, 0.8f, 0.6f));
-        c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(hp / max, 0f, 1f), bar.Size.Y)), isOut ? Ui.Off : new Color(0.95f, 0.95f, 0.95f, pulse));
+        c.DrawRect(bar, Ui.BarTrack);
+        c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(_lagHp[p] / max, 0f, 1f), bar.Size.Y)), Theme.C(UiTokens.HudLag) with { A = 0.6f });
+        c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(hp / max, 0f, 1f), bar.Size.Y)), isOut ? Ui.Off : Ui.Txt with { A = pulse });
         if (low && A11y.ReducedMotion) Hatch(c, new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(hp / max, 0f, 1f), bar.Size.Y))); // static warning (§20.7.3)
         float hpEnd = bar.End.X + 8 + Ui.Text(c, new Vector2(bar.End.X + 8, row), isOut ? "–" : MathF.Ceiling(hp).ToString("0", System.Globalization.CultureInfo.InvariantCulture), 22, Ui.Txt, Ui.Bold);
         int picks = w.PendingPicks(p).Count;
         string picksText = picks > 0 ? $"⇧{picks}" : "";
         float picksW = picks > 0 ? Ui.Width(picksText, 22, Ui.Bold) + 8 : 0;
         float cx = MathF.Max(r.End.X - 84 - (Ui.TextScale > 1f ? picksW : 0), hpEnd + 10); // never under the HP number
-        Ui.Draw(c, Icon.Coin, new Vector2(cx, row + 6), 16, Ui.Txt);
+        Ui.Draw(c, G.Coin, new Vector2(cx, row + 6), 16, Ui.Txt);
         float curEnd = cx + 20 + Ui.Text(c, new Vector2(cx + 20, row), w.Currency(p).ToString(System.Globalization.CultureInfo.InvariantCulture), 22, Ui.Txt);
         if (picks > 0) Ui.Text(c, new Vector2(MathF.Max(r.End.X - 8 - Ui.Width(picksText, 22, Ui.Bold), curEnd + 6), row), picksText, 22, Ui.Txt, Ui.Bold);
         // A 3 px XP line along the bottom edge (level progress; M2 Issue 3).
@@ -240,8 +241,8 @@ public sealed class WaveHud
             if (fill.A > 0f) c.DrawColoredPolygon(_quad2, fill);
             c.DrawPolyline(_ring5, edge, 3f, true);
         }
-        foreach (var a in w.GasAreas) Area(a, new Color(0.35f, 0.9f, 0.3f, 0.28f), new Color(0.45f, 1f, 0.35f, 0.9f));
-        foreach (var a in w.GasWarnings) Area(a, new Color(0, 0, 0, 0), new Color(1f, 0.85f, 0.2f, 0.95f));
+        foreach (var a in w.GasAreas) Area(a, Theme.C(UiTokens.HudGasFill), Theme.C(UiTokens.HudGasLine));
+        foreach (var a in w.GasWarnings) Area(a, Colors.Transparent, Theme.C(UiTokens.HudGasWarn));
         // Lockdown AI doors are drawn in the world now, as force fields with height (WorldView.Doors.cs, 2026-11-17).
     }
 
@@ -262,7 +263,7 @@ public sealed class WaveHud
                 float a = i * MathF.Tau / seg;
                 ring[i] = c.ToDesign(cam.UnprojectPosition(new Vector3(body.X + MathF.Cos(a) * 0.7f, 0.06f, body.Z + MathF.Sin(a) * 0.7f)));
             }
-            c.DrawPolyline(ring, new Color(0, 0, 0, 0.7f), 5f, true);
+            c.DrawPolyline(ring, Ui.ScrimBreak, 5f, true);
             c.DrawPolyline(ring, pc, 3f, true);
             Vector2 head = c.ToDesign(cam.UnprojectPosition(body + new Vector3(0, 1.25f, 0)));
             Ui.Draw(c, Ui.Shape(p), head - new Vector2(9, 18), 18, pc);
@@ -286,10 +287,10 @@ public sealed class WaveHud
                 ring[i] = c.ToDesign(cam.UnprojectPosition(at));
             }
             if (behind) continue;
-            Color full = z.Fill >= 1f ? new Color(0.45f, 1f, 0.55f, 0.9f) : new Color(1f, 1f, 1f, 0.55f);
+            Color full = z.Fill >= 1f ? Theme.C(UiTokens.HudZone) with { A = 0.9f } : Ui.White with { A = 0.55f };
             c.DrawPolyline(ring, full, 3f, true);
             int filled = (int)MathF.Round(seg * Math.Clamp(z.Fill, 0f, 1f));
-            if (filled >= 2) c.DrawPolyline(ring[..(filled + 1)], new Color(0.45f, 1f, 0.55f, 1f), 7f, true);
+            if (filled >= 2) c.DrawPolyline(ring[..(filled + 1)], Theme.C(UiTokens.HudZone), 7f, true);
         }
     }
 
@@ -315,25 +316,25 @@ public sealed class WaveHud
         if (showHp)
         {
             var r = new Rect2(top.X - width / 2, y, width, 8);
-            c.DrawRect(r, new Color(0, 0, 0, 0.5f));
+            c.DrawRect(r, Ui.ScrimHud);
             c.DrawRect(r, pc, false, 1.5f);
             var inner = new Rect2(r.Position + new Vector2(2, 2), r.Size - new Vector2(4, 4));
-            c.DrawRect(new Rect2(inner.Position, new Vector2(inner.Size.X * Math.Clamp(_lagHp[p] / max, 0f, 1f), inner.Size.Y)), new Color(0.75f, 0.77f, 0.8f, 0.7f));
+            c.DrawRect(new Rect2(inner.Position, new Vector2(inner.Size.X * Math.Clamp(_lagHp[p] / max, 0f, 1f), inner.Size.Y)), Theme.C(UiTokens.HudLag) with { A = 0.7f });
             float alpha = low ? A11y.Pulse(_time, 0.3f) : 1f;
-            c.DrawRect(new Rect2(inner.Position, new Vector2(inner.Size.X * Math.Clamp(hp / max, 0f, 1f), inner.Size.Y)), new Color(0.95f, 0.95f, 0.95f, alpha));
-            for (int q = 1; q < 4; q++) c.DrawLine(inner.Position + new Vector2(inner.Size.X * q / 4f, 0), inner.Position + new Vector2(inner.Size.X * q / 4f, inner.Size.Y), new Color(0, 0, 0, 0.6f), 1f);
+            c.DrawRect(new Rect2(inner.Position, new Vector2(inner.Size.X * Math.Clamp(hp / max, 0f, 1f), inner.Size.Y)), Ui.Txt with { A = alpha });
+            for (int q = 1; q < 4; q++) c.DrawLine(inner.Position + new Vector2(inner.Size.X * q / 4f, 0), inner.Position + new Vector2(inner.Size.X * q / 4f, inner.Size.Y), Ui.ScrimBar, 1f);
             y += 10;
         }
         if (showGauge && gauge is Evolve.Core.Characters.MechanicView m)
         {
             var r = new Rect2(top.X - width / 2, y, width, 5);
-            c.DrawRect(r, new Color(0, 0, 0, 0.5f));
+            c.DrawRect(r, Ui.ScrimHud);
             c.DrawRect(r, Ui.Txt2, false, 1f);
             // Warning / vent blink at 2.5 Hz (under 3 Hz, §20.7.2); flash reduction: steady (warning = orange + hatching,
             // vent = white + "VENT").
             bool steady = A11y.FlashReduction, blink = A11y.Blink(_time);
             A11y.Flash("heat-gauge", 0.001f, 1f, m.Active || m.Warning ? (steady ? 0f : (float)A11y.BlinkHz) : 0f);
-            Color fill = m.Active ? (steady || blink ? Colors.White : new Color("#FF9A3D")) : m.Warning && blink && !steady ? Colors.White : new Color("#FF9A3D");
+            Color fill = m.Active ? (steady || blink ? Ui.Focus : Theme.C(UiTokens.HudVent)) : m.Warning && blink && !steady ? Ui.Focus : Theme.C(UiTokens.HudVent);
             var gaugeFill = new Rect2(r.Position + new Vector2(1, 1), new Vector2((r.Size.X - 2) * Math.Clamp(m.Active ? 1f : m.Gauge, 0f, 1f), 3));
             c.DrawRect(gaugeFill, fill);
             if (steady && m.Warning && !m.Active) Hatch(c, gaugeFill);
@@ -351,7 +352,7 @@ public sealed class WaveHud
         float a = (float)Math.Clamp(Math.Min(left, ChipSeconds - left) / 0.2, 0, 1); // 0.2 s fades
         float w = Ui.Width(chip.Text, 24, Ui.Bold) + 54;
         var r = new Rect2(at, new Vector2(w, 36));
-        Ui.Box(c, r, new Color(0.055f, 0.059f, 0.078f, 0.8f * a), Ui.PlayerColor(p) with { A = a }, 1.5f, 5);
+        Ui.Box(c, r, Ui.Panel with { A = 0.8f * a }, Ui.PlayerColor(p) with { A = a }, 1.5f, 5);
         Ui.Draw(c, chip.Icon, new Vector2(at.X + 10, at.Y + 7), 22, Ui.Txt with { A = a });
         if (chip.Struck) c.DrawLine(new Vector2(at.X + 8, at.Y + 30), new Vector2(at.X + 34, at.Y + 6), Ui.Txt with { A = a }, 2.5f);
         Ui.TextMid(c, new Vector2(at.X + 42, at.Y), 36, chip.Text + (chip.Struck ? " off" : ""), 24, Ui.Txt with { A = a }, Ui.Bold);
@@ -378,7 +379,7 @@ public sealed class WaveHud
     private static void Hatch(CanvasItem c, Rect2 r)
     {
         if (r.Size.X <= 0 || r.Size.Y <= 0) return;
-        var dark = new Color(0f, 0f, 0f, 0.55f);
+        var dark = Ui.Black with { A = 0.55f };
         for (float x = r.Position.X - r.Size.Y; x < r.End.X; x += 5f)
         {
             float x0 = MathF.Max(x, r.Position.X), x1 = MathF.Min(x + r.Size.Y, r.End.X);

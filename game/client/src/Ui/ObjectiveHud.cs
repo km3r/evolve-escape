@@ -5,6 +5,7 @@ using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Encounters;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -18,10 +19,10 @@ namespace Evolve.Client.Ui;
 public sealed class ObjectiveHud
 {
     public const double BannerSeconds = 1.5, OutcomeSeconds = 2.0, ChipSeconds = 2.0;
-    private static readonly Color Limit = new("#FF4D6D"); // ui.limit (art owns the final value): never a player colour, gold or white
-    private static readonly Color Hostile = new("#FF5A3C");
-    private static readonly Color Place = new("#7FE3FF");
-    private static readonly Color Shadow = new(0, 0, 0, 0.8f);
+    private static readonly Color Limit = Theme.C(UiTokens.HudLimit); // ui.limit (art owns the final value): never a player colour, gold or white
+    private static readonly Color Hostile = Theme.C(UiTokens.HudHostile);
+    private static readonly Color Place = Theme.C(UiTokens.HudPlace);
+    private static readonly Color Shadow = Ui.Shadow;
 
     private readonly WorldView _view;
     private double _time;
@@ -160,7 +161,7 @@ public sealed class ObjectiveHud
             if (_intro[2].Length > 0) { Centered(c, size.X / 2, y, _intro[2], 22, Ui.Txt2 with { A = a }); y += 30; }
         }
         else y += boss ? 60 + 34 : 46 + 34 + (_intro[2].Length > 0 ? 30 : 0);
-        if (_intro[3].Length > 0) Centered(c, size.X / 2, y, _intro[3], 26, new Color("#7FE3FF") with { A = a }, Ui.Bold);
+        if (_intro[3].Length > 0) Centered(c, size.X / 2, y, _intro[3], 26, Theme.C(UiTokens.HudPlace) with { A = a }, Ui.Bold);
     }
 
     /// <summary>"LAST LIFE" chip time for the corner panel (3 s after the second wind).</summary>
@@ -311,7 +312,7 @@ public sealed class ObjectiveHud
         if (wave.Progress >= 0f && type.LimitTrack) // Survive's timer is the goal: no bar (§11.3)
         {
             float bw = 260, bx = cx - bw / 2;
-            c.DrawRect(new Rect2(bx, y, bw, 4), new Color(0, 0, 0, 0.6f));
+            c.DrawRect(new Rect2(bx, y, bw, 4), Ui.ScrimBar);
             c.DrawRect(new Rect2(bx, y, bw * Math.Clamp(wave.Progress, 0f, 1f), 4), Ui.Txt);
             y += 10;
         }
@@ -396,11 +397,11 @@ public sealed class ObjectiveHud
         {
             float pulse = A11y.Pulse(_time, 0.4f);
             var fr = new Rect2(chx, y - 4, chipW, 34);
-            Ui.Box(c, fr, new Color(0, 0, 0, 0.6f), Limit with { A = pulse }, 2f, 4);
+            Ui.Box(c, fr, Ui.ScrimBar, Limit with { A = pulse }, 2f, 4);
             Ui.TextMid(c, fr.Position + new Vector2(8, 0), fr.Size.Y, chip, 26, Ui.Txt, Ui.Bold);
             return;
         }
-        Ui.Draw(c, Icon.Coin, new Vector2(chx, y + 4), 18, chipCol);
+        Ui.Draw(c, G.Coin, new Vector2(chx, y + 4), 18, chipCol);
         Ui.Text(c, new Vector2(chx + 24, y), chip, 24, chipCol, Ui.Bold);
         if (chip == "+0") c.DrawLine(new Vector2(chx, y + 15), new Vector2(chx + chipW - 6, y + 15), Ui.Txt2, 2f);
     }
@@ -410,14 +411,14 @@ public sealed class ObjectiveHud
     {
         float span = MathF.Max(1, l.Hard);
         float X(int t) => rail.Position.X + rail.Size.X * Math.Clamp(t / span, 0f, 1f);
-        c.DrawRect(rail.Grow(1.5f), new Color(0, 0, 0, 0.6f));
-        c.DrawRect(rail, new Color(0.22f, 0.24f, 0.28f));
+        c.DrawRect(rail.Grow(1.5f), Ui.ScrimBar);
+        c.DrawRect(rail, Theme.C(UiTokens.HudRail));
         if (l.Soft >= 0) Hatch(c, new Rect2(X(l.Soft), rail.Position.Y, rail.End.X - X(l.Soft), rail.Size.Y), Limit with { A = 0.45f });
         float fillEnd = X(l.Elapsed);
-        c.DrawRect(new Rect2(rail.Position.X, rail.Position.Y + 1, fillEnd - rail.Position.X, rail.Size.Y - 2), new Color(0.85f, 0.86f, 0.88f));
+        c.DrawRect(new Rect2(rail.Position.X, rail.Position.Y + 1, fillEnd - rail.Position.X, rail.Size.Y - 2), Theme.C(UiTokens.HudFill));
         if (l.Soft >= 0 && l.Elapsed > l.Soft)
             Hatch(c, new Rect2(X(l.Soft), rail.Position.Y - 1, fillEnd - X(l.Soft), rail.Size.Y + 2), Limit);
-        c.DrawRect(rail, new Color(0.65f, 0.67f, 0.72f), false, 1.5f);
+        c.DrawRect(rail, Theme.C(UiTokens.HudOutline), false, 1.5f);
         float my = rail.GetCenter().Y;
         if (showTarget && l.Target >= 0)
         {
@@ -425,7 +426,7 @@ public sealed class ObjectiveHud
                 c.DrawLine(new Vector2(X(t), my - 5), new Vector2(X(t), my + 5), Ui.Txt2, 1.5f);
             float tx = X(l.Target);
             c.DrawColoredPolygon([new(tx, my - 8), new(tx + 7, my), new(tx, my + 8), new(tx - 7, my)], Ui.Txt);
-            c.DrawPolyline([new(tx, my - 8), new(tx + 7, my), new(tx, my + 8), new(tx - 7, my), new(tx, my - 8)], new Color(0, 0, 0, 0.8f), 1.5f);
+            c.DrawPolyline([new(tx, my - 8), new(tx + 7, my), new(tx, my + 8), new(tx - 7, my), new(tx, my - 8)], Ui.Shadow, 1.5f);
         }
         if (l.Soft >= 0)
         {
@@ -466,16 +467,16 @@ public sealed class ObjectiveHud
         }
         y += 34;
         var hp = new Rect2(x, y, bw, 18);
-        c.DrawRect(hp, new Color(0, 0, 0, 0.5f));
-        Color fill = bar.Shelled ? new Color(0.95f, 0.95f, 0.95f, 0.6f) : Ui.Txt; // dimmed while sealed
+        c.DrawRect(hp, Ui.ScrimHud);
+        Color fill = bar.Shelled ? Theme.C(UiTokens.HudSealed) : Ui.Txt; // dimmed while sealed
         c.DrawRect(new Rect2(hp.Position, new Vector2(hp.Size.X * share, hp.Size.Y)), fill);
-        if (bar.Breather) Hatch(c, new Rect2(hp.Position, new Vector2(hp.Size.X * share, hp.Size.Y)), new Color(0.3f, 0.6f, 1f, 0.9f));
-        c.DrawRect(hp, new Color(0.65f, 0.67f, 0.72f), false, 1.5f);
+        if (bar.Breather) Hatch(c, new Rect2(hp.Position, new Vector2(hp.Size.X * share, hp.Size.Y)), Theme.C(UiTokens.HudBreather));
+        c.DrawRect(hp, Theme.C(UiTokens.HudOutline), false, 1.5f);
         for (int i = 0; i < bar.Thresholds.Count; i++)
         {
             float tx = hp.Position.X + hp.Size.X * bar.Thresholds[i];
             bool next = i == bar.Phase; // the next threshold below the current phase
-            c.DrawRect(new Rect2(tx - 1.5f, hp.Position.Y - (next ? 6 : 4), 3, hp.Size.Y + (next ? 12 : 8)), next ? Colors.White : new Color(0.1f, 0.1f, 0.12f));
+            c.DrawRect(new Rect2(tx - 1.5f, hp.Position.Y - (next ? 6 : 4), 3, hp.Size.Y + (next ? 12 : 8)), next ? Ui.Focus : Theme.C(UiTokens.HudTick));
         }
         y += 24;
         // Phase row + the damage state on its right.
@@ -517,7 +518,7 @@ public sealed class ObjectiveHud
         int cols = s.Sectors >= 4 ? 2 : 1, rows = s.Sectors >= 2 ? 2 : 1;
         float mapW = cols * cell, mapH = rows == 2 ? 36 : 26;
         var map = new Rect2(mx, y, mapW, mapH);
-        c.DrawRect(map, new Color(0, 0, 0, 0.5f));
+        c.DrawRect(map, Ui.ScrimHud);
         for (int sec = 0; sec < s.Sectors; sec++)
         {
             int col = s.Sectors >= 4 ? (sec is 0 or 1 ? 1 : 0) : 0; // NE, SE right; SW, NW left
@@ -526,7 +527,7 @@ public sealed class ObjectiveHud
             int best = 0;
             for (int i = 0; i < 4; i++) if (s.TerminalSectors[i] == sec) best = Math.Max(best, s.Terminals[i]);
             string g = best == 2 ? "✓" : best == 1 ? "◉" : "○";
-            c.DrawRect(r, new Color(0.65f, 0.67f, 0.72f), false, 1f);
+            c.DrawRect(r, Theme.C(UiTokens.HudOutline), false, 1f);
             Ui.TextMid(c, r.Position, r.Size.Y, g, rows == 2 ? 16 : 20, best == 0 ? Ui.Off : Ui.Txt, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
         }
         string need = $"needs {s.Needed}" + (s.StallDrops > 0 ? $" ({s.StallDrops} fewer after missed syncs)" : "");
@@ -534,7 +535,7 @@ public sealed class ObjectiveHud
         if (s.WindowLeft >= 0)
         {
             float barX = map.End.X + 14 + Ui.Width(need, 22) + 14, barW = MathF.Max(40, x + bw - barX);
-            c.DrawRect(new Rect2(barX, y + 10, barW, 4), new Color(0, 0, 0, 0.6f));
+            c.DrawRect(new Rect2(barX, y + 10, barW, 4), Ui.ScrimBar);
             c.DrawRect(new Rect2(barX, y + 10, barW * Math.Clamp(s.WindowLeft / MathF.Max(0.1f, s.WindowTotal), 0f, 1f), 4), Ui.Txt);
         }
     }
@@ -590,7 +591,7 @@ public sealed class ObjectiveHud
             float sy = dir.Y != 0 ? (safe.Size.Y / 2) / MathF.Abs(dir.Y) : float.MaxValue;
             Vector2 p = mid + dir * MathF.Min(sx, sy);
             Color frame = t.Hostile ? Hostile : Place;
-            Ui.Box(c, new Rect2(p - new Vector2(18, 18), new Vector2(36, 36)), new Color(0, 0, 0, 0.65f), frame, 2f, 18);
+            Ui.Box(c, new Rect2(p - new Vector2(18, 18), new Vector2(36, 36)), Ui.Black with { A = 0.65f }, frame, 2f, 18);
             Ui.TextMid(c, p - new Vector2(18, 18), 36, t.Glyph, 20, Ui.Txt, Ui.Bold, 36, HorizontalAlignment.Center);
             Vector2 tip = p + dir * 28, side = new Vector2(-dir.Y, dir.X) * 7;
             c.DrawColoredPolygon([tip, p + dir * 19 + side, p + dir * 19 - side], frame);
@@ -605,19 +606,19 @@ public sealed class ObjectiveHud
     private static void ObjectiveHpBar(CanvasItem c, Vector2 s, string glyph, float fraction)
     {
         var cap = new Rect2(s + new Vector2(-50, -34), new Vector2(24, 24));
-        Ui.Box(c, cap, new Color(0, 0, 0, 0.7f), Hostile, 2f, 4);
+        Ui.Box(c, cap, Ui.ScrimBreak, Hostile, 2f, 4);
         Ui.TextMid(c, cap.Position, cap.Size.Y, glyph, 18, Ui.Txt, Ui.Bold, cap.Size.X, HorizontalAlignment.Center);
         var bar = new Rect2(cap.End.X + 4, cap.Position.Y + 7, 72, 10);
-        Ui.Box(c, bar, new Color(0, 0, 0, 0.6f), Hostile, 2f, 2);
+        Ui.Box(c, bar, Ui.ScrimBar, Hostile, 2f, 2);
         float f = Math.Clamp(fraction, 0f, 1f);
-        if (f > 0f) c.DrawRect(new Rect2(bar.Position + new Vector2(3, 3), new Vector2((bar.Size.X - 6) * f, bar.Size.Y - 6)), new Color("#F2F2F2"));
-        for (int q = 1; q < 4; q++) c.DrawLine(new Vector2(bar.Position.X + bar.Size.X * q / 4f, bar.Position.Y + 2), new Vector2(bar.Position.X + bar.Size.X * q / 4f, bar.End.Y - 2), new Color(0, 0, 0, 0.6f), 1);
+        if (f > 0f) c.DrawRect(new Rect2(bar.Position + new Vector2(3, 3), new Vector2((bar.Size.X - 6) * f, bar.Size.Y - 6)), Ui.Txt);
+        for (int q = 1; q < 4; q++) c.DrawLine(new Vector2(bar.Position.X + bar.Size.X * q / 4f, bar.Position.Y + 2), new Vector2(bar.Position.X + bar.Size.X * q / 4f, bar.End.Y - 2), Ui.ScrimBar, 1);
     }
 
     private static void Chevron(CanvasItem c, Vector2 s)
     {
         Vector2 a = s + new Vector2(-14, -52), b = s + new Vector2(0, -36), d = s + new Vector2(14, -52); // above the elite's HP bar
-        c.DrawPolyline([a, b, d], new Color(0, 0, 0, 0.8f), 6f, true);
+        c.DrawPolyline([a, b, d], Ui.Shadow, 6f, true);
         c.DrawPolyline([a, b, d], Hostile, 3.5f, true);
     }
 
@@ -634,8 +635,8 @@ public sealed class ObjectiveHud
         Vector2 at = c.ToDesign(cam.UnprojectPosition(body with { Y = 0.05f }));
         float total = MathF.Max(1, w.Content.Combat.SecondWind.DelaySeconds * SimConstants.TickRate);
         float share = 1f - left / total;
-        c.DrawArc(at, 34, 0, MathF.Tau, 48, new Color(1, 1, 1, 0.25f), 4f, true);
-        c.DrawArc(at, 34, -MathF.PI / 2, -MathF.PI / 2 + MathF.Tau * share, 48, Colors.White, 5f, true);
+        c.DrawArc(at, 34, 0, MathF.Tau, 48, Ui.White with { A = 0.25f }, 4f, true);
+        c.DrawArc(at, 34, -MathF.PI / 2, -MathF.PI / 2 + MathF.Tau * share, 48, Ui.White, 5f, true);
         Vector2 head = c.ToDesign(cam.UnprojectPosition(body + new Vector3(0, 1.4f, 0)));
         Centered(c, head.X, head.Y - 52, "SECOND WIND", 36, Ui.Txt, Ui.Bold);
     }
@@ -651,7 +652,7 @@ public sealed class ObjectiveHud
         {
             float a = (float)Math.Clamp(Math.Min(since, _bannerLen - since) / 0.15, 0, 1);
             float tw = MathF.Max(Ui.Width(_bannerTitle, 49, Ui.Bold), Ui.Width(_bannerSub, 26)) + 80;
-            Ui.Box(c, new Rect2(size.X / 2 - tw / 2, cy - 16, tw, _bannerSub.Length > 0 ? 112 : 80), new Color(0.055f, 0.059f, 0.078f, 0.82f * a), null, 0, 8);
+            Ui.Box(c, new Rect2(size.X / 2 - tw / 2, cy - 16, tw, _bannerSub.Length > 0 ? 112 : 80), Ui.Panel with { A = 0.82f * a }, null, 0, 8);
             Color tc = _bannerTitle.StartsWith('✗') ? Limit : Ui.Txt;
             Centered(c, size.X / 2, cy, _bannerTitle, 49, tc with { A = a }, Ui.Bold);
             if (_bannerSub.Length > 0) Centered(c, size.X / 2, cy + 62, _bannerSub, 26, Ui.Txt with { A = a });
@@ -661,13 +662,13 @@ public sealed class ObjectiveHud
         if (w.RunOutcome is RunOutcome.Cleared or RunOutcome.Survived && _outcome.Length > 0 && since < BannerSeconds + OutcomeSeconds)
         {
             float tw = Ui.Width(_outcome, 49, Ui.Bold) + 80;
-            Ui.Box(c, new Rect2(size.X / 2 - tw / 2, cy - 16, tw, 80), new Color(0.055f, 0.059f, 0.078f, 0.85f), null, 0, 8);
+            Ui.Box(c, new Rect2(size.X / 2 - tw / 2, cy - 16, tw, 80), Ui.Panel with { A = 0.85f }, null, 0, 8);
             Centered(c, size.X / 2, cy, _outcome, 49, Ui.Txt, Ui.Bold);
         }
     }
 
     private static void Plate(CanvasItem c, float cx, float y, float w, float h) =>
-        Ui.Box(c, new Rect2(cx - w / 2, y - 6, w, h + 10), new Color(0.04f, 0.045f, 0.06f, 0.55f), null, 0, 8);
+        Ui.Box(c, new Rect2(cx - w / 2, y - 6, w, h + 10), Ui.Notch with { A = 0.55f }, null, 0, 8);
 
     /// <summary>What a fail costs, for the row under the fail chip: the branch reward, or a boss slot's reward by its role.</summary>
     private static string? LimitConsequence(World w, WaveTypeDef type)
@@ -698,9 +699,9 @@ public sealed class ObjectiveHud
             float zx = x + i * slotW;
             ShadowText(c, new Vector2(zx, y), ((char)('A' + i)).ToString(), 22, Ui.Txt, Ui.Bold);
             var bar = new Rect2(zx + 22, y + 9, meterW, 8);
-            c.DrawRect(bar, new Color(0, 0, 0, 0.6f));
+            c.DrawRect(bar, Ui.ScrimBar);
             c.DrawRect(new Rect2(bar.Position, new Vector2(meterW * Math.Clamp(z.Fill, 0f, 1f), 8)), Ui.Txt);
-            c.DrawRect(bar, new Color(0.65f, 0.67f, 0.72f), false, 1f);
+            c.DrawRect(bar, Theme.C(UiTokens.HudOutline), false, 1f);
             float sx = bar.End.X + 8;
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
@@ -722,8 +723,8 @@ public sealed class ObjectiveHud
         if (ready)
         {
             c.DrawCircle(m, 9, Ui.Txt);
-            c.DrawRect(new Rect2(m - new Vector2(1.5f, 6), new Vector2(3, 12)), new Color(0.1f, 0.1f, 0.12f));
-            c.DrawRect(new Rect2(m - new Vector2(6, 1.5f), new Vector2(12, 3)), new Color(0.1f, 0.1f, 0.12f));
+            c.DrawRect(new Rect2(m - new Vector2(1.5f, 6), new Vector2(3, 12)), Theme.C(UiTokens.HudTick));
+            c.DrawRect(new Rect2(m - new Vector2(6, 1.5f), new Vector2(12, 3)), Theme.C(UiTokens.HudTick));
         }
         else
         {

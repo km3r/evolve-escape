@@ -12,7 +12,7 @@ using Evolve.Core.Replay;
 using Evolve.Core.Scenes;
 using Evolve.Core.Simulation;
 using Godot;
-using GS = Evolve.Core.Profile.GameSettings;
+using GS = Evolve.Ui.GameSettings;
 
 namespace Evolve.Client;
 
@@ -139,6 +139,11 @@ public partial class Main : Node3D
         }
         _content = load.Content!;
         Ui.Ui.Content = _content;
+        // Settings rows are data (presentation/settings.json, N1 Issue 20); load them before anything reads a setting.
+        var settingsBook = Evolve.Ui.SettingsBook.Load(ContentPaths.ContentRoot());
+        foreach (string e in settingsBook.Errors) GD.PrintErr(e);
+        foreach (string w in settingsBook.Warnings) GD.Print(w);
+        GS.Use(settingsBook);
 
         if (Array.IndexOf(args, "--selftest") >= 0)
         {
@@ -1508,8 +1513,17 @@ public partial class Main : Node3D
             bool labOk = labs == 4 && readOnlyOk && saveFailOk;
             GD.Print($"{(labOk ? "PASS" : "FAIL")}  ui: the Lab walked at {labs}/4 pad counts (1–4), {labChecks} checks; read-only refuses {readOnlyOk}; a failed save spends nothing {saveFailOk}");
             // ui-ux §21.1: every pictogram name content may use is drawn (else it falls back to a letter).
-            foreach (string g in Evolve.Core.Feedback.BuildIcons.Glyphs)
-                if (!Ui.Ui.Glyphs.ContainsKey(g) && !Ui.Ui.ReactionGlyphs.Contains(g)) issues.Add($"build glyph '{g}' has no drawn pictogram");
+            // N1 Issue 20: glyphs are data (glyphs.json + SVGs, rasterized at runtime): every glyph the UI or content
+            // names exists, and every glyph in the index rasterizes (runtime SVG works in this build, ADR-0006 §5).
+            foreach (string g in Ui.G.All)
+                if (!Ui.Theme.Glyphs.Has(g)) issues.Add($"glyph '{g}' (the UI's own) is not in glyphs.json");
+            foreach (string w in Ui.Theme.Glyphs.MissingFrom(content)) issues.Add(w);
+            foreach (string e in Ui.Theme.Glyphs.Errors.Concat(Ui.Theme.Data.Errors)) issues.Add(e);
+            int rastered = Ui.Theme.Glyphs.Names.Count(n => Ui.GlyphAtlas.Warm(n, 26) && Ui.GlyphAtlas.Warm(n, 70));
+            bool atlasOk = rastered == Ui.Theme.Glyphs.Glyphs.Count && Ui.GlyphAtlas.Failures == 0;
+            if (!atlasOk) issues.Add($"glyph atlas: {rastered}/{Ui.Theme.Glyphs.Glyphs.Count} glyphs rasterized, {Ui.GlyphAtlas.Failures} SVG failures");
+            if (!Ui.Theme.FontsLoaded) issues.Add("the bundled UI font didn't load (ui-theme.json font, assets/fonts/)");
+            GD.Print($"{(atlasOk && Ui.Theme.FontsLoaded ? "PASS" : "FAIL")}  ui tokens: {Ui.Theme.Data.Colors.Count} colours, {Ui.Theme.Data.Type.Count} type styles (floor {Ui.Ui.MinPx} px); font {(Ui.Theme.FontsLoaded ? "Barlow loaded" : "MISSING")}; glyph atlas {rastered}/{Ui.Theme.Glyphs.Glyphs.Count} glyphs from SVG at 26 and 70 px in a {Ui.GlyphAtlas.Side}² texture, {Ui.GlyphAtlas.Failures} failures");
             bool menuOk = menus == 5 && issues.Count == 0 && labOk;
             GD.Print($"{(menuOk ? "PASS" : "FAIL")}  ui: title + main menu walked at {menus}/5 pad counts (0–4), {menuChecks} checks; help {topics.Count} topics / {topics.Sum(t => t.Pages.Count)} pages; playtest {playtest.Scenarios.Length} scenarios{(issues.Count > 0 ? "; " + string.Join("; ", issues) : "")}");
             bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk && mouseOk;

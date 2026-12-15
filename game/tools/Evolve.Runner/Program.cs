@@ -85,6 +85,19 @@ static int Validate(string[] args)
             Console.WriteLine($"ERROR presentation/palette.json: {issue}");
             badPalette++;
         }
+    // UI data (ADR-0006, N1 Issue 20): the theme lint (contrast in 4 views + greyscale, ΔE of caution tokens, the
+    // 22 px floor, required tokens), the glyph index, the settings rows.
+    var theme = Evolve.Ui.UiTheme.Load(root);
+    var glyphs = Evolve.Ui.GlyphIndex.Load(root, theme);
+    var settingsBook = Evolve.Ui.SettingsBook.Load(root);
+    List<string> themeIssues = Evolve.Ui.UiThemeLint.Check(theme, out List<string> waived);
+    foreach (string issue in themeIssues.Concat(glyphs.Errors).Concat(settingsBook.Errors))
+    {
+        Console.WriteLine($"ERROR {issue}");
+        badPalette++;
+    }
+    foreach (string w in settingsBook.Warnings) Console.WriteLine($"WARNING {w}");
+    foreach (string w in waived) Console.WriteLine($"WARNING presentation/ui-theme.json [lint]: {w}");
     // Build-icon colours (ui-ux §21, F14): element and strain colours live with their content, thresholds in palette.json.
     if (result.Content is ContentSet built)
     {
@@ -94,8 +107,8 @@ static int Validate(string[] args)
             ("elements", built.Elements.Select(e => (e.Display, e.Color, e.Glyph)).ToList()),
             ("strains", built.StrainList.Select(s => (s.Display, s.Color ?? "", s.Glyph)).ToList()),
         };
-        // ui-ux §21.1: a glyph name the client can't draw falls back to a letter; say so (a warning, not an error).
-        foreach (string w in Evolve.Core.Feedback.BuildIcons.Fallbacks(built)) Console.WriteLine($"WARNING {w}");
+        // ui-ux §21.1: a glyph name not in presentation/glyphs.json falls back to a letter; say so (a warning, not an error).
+        foreach (string w in glyphs.MissingFrom(built)) Console.WriteLine($"WARNING {w}");
         foreach (var (name, members) in groups)
             foreach (string issue in Evolve.Core.Feedback.PaletteLint.CheckGroup(name, members, bl))
             {

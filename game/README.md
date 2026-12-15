@@ -6,6 +6,8 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 |---|---|
 | `sim/Evolve.Core` | Game rules: plain C#, no Godot (ADR-0002) |
 | `sim/Evolve.Core.Tests` | xUnit tests for the sim |
+| `ui/Evolve.Ui` | The pure C# half of the UI (ADR-0006 §1): theme tokens, glyph index and settings rows (loaders, validators, lints); no Godot |
+| `ui/Evolve.Ui.Tests` | xUnit tests for it, plus the source lint (no colour literals in `client/src/Ui/`) |
 | `tools/Evolve.Runner` | Headless runner (`evolve-runner`): `validate`, `smoke`, `replay <file>`, bot `run`s (balance sweeps), `economy`, `odds`, `golden(s)` |
 | `tools/export.ps1` | Exports the Windows build, copies `content/` next to the exe, runs the exported self-test |
 | `content/` | Content packs as JSON (ADR-0003, accepted) |
@@ -20,7 +22,7 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 ```
 $godot = "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
 
-dotnet test game/Evolve.slnx --blame-hang-timeout 3m                          # sim tests (a hung test fails instead of hanging)
+dotnet test game/Evolve.slnx --blame-hang-timeout 3m                          # sim + UI tests (a hung test fails instead of hanging)
 dotnet run --project game/tools/Evolve.Runner -c Release -- validate          # list every content error (exit 1 on errors)
 dotnet run --project game/tools/Evolve.Runner -c Release -- smoke             # content round-trip + replay check
 dotnet run --project game/tools/Evolve.Runner -c Release -- replay <file>     # verify a replay (exit 0 = all checkpoints match)
@@ -40,7 +42,7 @@ dotnet run --project game/tools/Evolve.Runner -c Release -- economy --run run/te
 dotnet run --project game/tools/Evolve.Runner -c Release -- economy --players 1 --set progression.currencyPerThreat=0.4,0.5,0.6   # sweep one rules field (progression.* or shop.*) without editing data
 dotnet build game/client/Evolve.Client.csproj                                 # client C# build
 & $godot --headless --path game/client --import                               # first run / after adding assets
-& $godot --headless --path game/client -- --selftest                          # engine smoke test + frame checks: text fit at 100/115/130% (overflow, overlap, any "…" fails), flash rules (exit 0 = pass)
+& $godot --headless --path game/client -- --selftest                          # engine smoke test + frame checks: text fit at 100/115/130% (overflow, overlap, any "…", text under the 22 px floor fails), ui tokens + glyph atlas built from SVG, flash rules (exit 0 = pass)
 & $godot --path game/client                                                   # title ("press any button"), then the main menu (ui-ux §18): PLAY → character select (A / Enter joins, A readies, the run starts 3 s after all are ready), PLAYTEST (temporary scenarios), HELP, SETTINGS, QUIT (hold A)
 & $godot --path game/client -- --skip-menu                                    # straight to character select (agents; --fake-pads / --select-keys skip the menu too)
 & $godot --path game/client -- --menu-keys "A down A down" --screenshot m.png --quit   # scripted presses (keys as --ui-keys; the first one dismisses the title); settings aren't saved unless --profile
@@ -73,6 +75,7 @@ pwsh game/tools/bench.ps1 -Smoke                                              # 
 - Aimed weapons: right stick aims (full rate along the stick); let go and they keep the last direction for a 12-tick grace, RT holds it (focus), then they auto-fire at the nearest enemy at 45% rate (fallback). Mouse aims only while the left button is held. Numbers: `content/base/registries/combat.json`.
 - Title and main menu (ui-ux §18, Proposed): any pad or the keyboard drives the menu (Q-105); the device that pressed a button on the title joins select as P1 (Q-104). HELP is built from `content/base/presentation/help.json` plus the registries (wave types, elements, reactions, strains, branch rewards). PLAYTEST (temporary) lists the scenarios in `content/base/presentation/playtest.json`: each goes through select, then starts its run with its console lines. Settings (display mode, window size, volume, mute, screen shake, build strip, boss HP %) apply live and are saved in the profile's `settings` when you leave Settings, quit or close the window; `--mute` and `--shake` override them for one session. F11 / Alt+Enter toggles fullscreen. Screenshot and bench runs keep their own window size.
 - Joined play: character select (ui-ux §6), then Cellblock A with the placeholder wave (or `--run`); at 0 HP (or when the wave ends) A / Enter restarts with a new seed.
+- UI tokens (N1 Issue 20, ADR-0006, design-system §2–§6): colours, type scale (% of screen height, 22 px floor), spacing, radii, motion (each with a reduced-motion twin) are in `content/base/presentation/ui-theme.json`; player and hostile colours are aliases into `palette.json`. `validate` lints it (contrast in normal, deutan/protan/tritan and greyscale; ΔE of caution tokens vs hostile, gold and players, with reasoned waivers printed as warnings; the floor; every token the client reads, `Evolve.Ui.UiTokens`). The client reads tokens through `client/src/Ui/Theme.cs` only; `Evolve.Ui.Tests` fails on a colour literal anywhere else in `client/src/Ui/`. Glyphs are `presentation/glyphs.json` + `presentation/glyphs/*.svg` (white on a 24-unit square; layers tinted `main`, `a`/`b` for a reaction's elements, or `@token`), rasterized at runtime into one atlas, so a new element, strain, reaction or item glyph is a data edit in any pack. Settings rows and the "Coming later" line are `presentation/settings.json`. The font is Barlow (UI) and Barlow Semi Condensed (the reflow step before anything is cut), OFL, unmodified in `client/assets/fonts/` with `OFL.txt`, plain Git; tabular figures are turned on (the files have `tnum`, no slashed `zero`). A weapon's `short` field is its tight-space name.
 - UI (ui-ux.md, Approved 2026-11-06): break screen, in-wave HUD and select are code-drawn in `client/src/Ui/` at 1280×800 design size, scaled to the window. Break: LB/RB sections, A confirm, B back, X lock (hold X sells), Y details, View/C build sheet; keyboard Enter/Backspace/L/Tab/Q/E/C.
 - Controls: pad LT dash, RT focus/fire, LB interact, RB reserved; keyboard WASD, Space dash, E interact, mouse aims while the left button is held. An unplugged pad pauses until it reconnects.
 - Effects: weapon and item `effects` run through the deferred queue (depth limit 3, 2,000 events per tick, the rest carry over). Verbs are plug-ins registered by ID (`Effects/Plugins.cs`, `CorePlugins`).

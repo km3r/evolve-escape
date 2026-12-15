@@ -124,7 +124,7 @@ public sealed partial class BreakScreen
         {
             Rect2 r = t.R(it.Rect);
             bool on = cur is Item f && f.Kind == it.Kind && f.Index == it.Index;
-            Ui.Box(c, r, new Color("#20262f"), on ? Colors.White : null, on ? 2 : 0, 6);
+            Ui.Box(c, r, Ui.ButtonBg, on ? Ui.Focus : null, on ? 2 : 0, 6);
             float x = r.Position.X + 12, maxW = r.End.X - x - 12;
             string? text = null;
             Color col = Ui.Txt;
@@ -249,7 +249,7 @@ public sealed partial class BreakScreen
     {
         CanvasItem c = t.C;
         var box = t.R(l.Pad, l.NudgeY, l.Panel.Size.X - 2 * l.Pad, l.NudgeH);
-        Ui.Box(c, box, new Color("#191b22"), focus ? Colors.White : pc, focus ? 3 : 2, 5);
+        Ui.Box(c, box, Ui.SlotBg, focus ? Ui.Focus : pc, focus ? 3 : 2, 5);
         Ui.TextMid(c, box.Position + new Vector2(12, 0), box.Size.Y - 4, r.Text, l.N >= 3 ? 22 : 24, Ui.Txt, Ui.Bold, box.Size.X - 24);
         float left = Math.Clamp((r.ExpiresAt - w.Tick) / MathF.Max(1f, r.TotalTicks), 0f, 1f);
         c.DrawRect(new Rect2(box.Position + new Vector2(2, box.Size.Y - 6), new Vector2((box.Size.X - 4) * left, 4)), pc);
@@ -278,7 +278,7 @@ public sealed partial class BreakScreen
                 : string.Create(Inv, $"✚ +1 CHARGE · you pay {mine}");
             off = o.Blocked != null;
         }
-        Ui.Box(c, r, new Color("#20262f"), focus ? Colors.White : new Color("#3a4250"), focus ? 3 : 1, 6);
+        Ui.Box(c, r, Ui.ButtonBg, focus ? Ui.Focus : Ui.LineIdle, focus ? 3 : 1, 6);
         Ui.TextMid(c, r.Position + new Vector2(10, 0), r.Size.Y, text, l.N >= 3 ? 20 : 22, off || dim ? Ui.Txt2 : Ui.Txt, Ui.Bold, r.Size.X - 16);
     }
 

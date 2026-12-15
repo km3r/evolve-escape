@@ -18,8 +18,8 @@ public static class A11y
     /// <summary>Reduced motion (<c>fx.reducedMotion</c>): decorative and UI motion stops; gameplay motion stays.</summary>
     public static bool ReducedMotion { get; set; }
 
-    /// <summary>Warning blinks (heat gauge, mine arming): 2.5 on/off cycles a second, under the 3 Hz guideline at any setting.</summary>
-    public const double BlinkHz = 2.5;
+    /// <summary>Warning blinks (heat gauge, mine arming): ui-theme.json <c>motion.blink.max</c> (2.5 on/off cycles a second; the theme lint keeps it under the 3 Hz guideline).</summary>
+    public static readonly double BlinkHz = Ui.Theme.Data.Motion.TryGetValue("blink.max", out Evolve.Ui.MotionToken? m) && m.Hz > 0 ? m.Hz : 2.5;
 
     /// <summary>The blink phase at time <paramref name="t"/> (on for the first half of each cycle).</summary>
     public static bool Blink(double t) => ((long)Math.Floor(t * BlinkHz * 2.0) & 1) == 0;

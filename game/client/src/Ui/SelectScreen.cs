@@ -6,6 +6,7 @@ using Evolve.Core.Content;
 using Evolve.Core.Input;
 using Evolve.Core.Runs;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -307,9 +308,9 @@ public sealed class SelectScreen
 
     private void Paint(UiCanvas c)
     {
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color("#0d1117"));
+        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.Surface0);
         // A soft vignette so the screen isn't flat black (no texture needed).
-        for (int i = 0; i < 6; i++) c.DrawCircle(new Vector2(640, 80), 900 - i * 120, new Color(0.11f, 0.14f, 0.18f, 0.08f));
+        for (int i = 0; i < 6; i++) c.DrawCircle(new Vector2(640, 80), 900 - i * 120, Ui.Glow);
         TopStrip(c);
         Roster(c);
         for (int s = 0; s < SimConstants.MaxPlayers; s++) Column(c, s);
@@ -317,7 +318,7 @@ public sealed class SelectScreen
         {
             float w = Ui.Width(_toast, 24) + 32;
             var r = new Rect2(640 - w / 2, 268, w, 40);
-            Ui.Box(c, r, new Color(0.08f, 0.09f, 0.11f, 0.97f), Ui.Txt2, 1, 5);
+            Ui.Box(c, r, Ui.Tooltip, Ui.Txt2, 1, 5);
             Ui.TextMid(c, r.Position + new Vector2(16, 0), 40, _toast, 24, Ui.Txt);
         }
     }
@@ -332,7 +333,7 @@ public sealed class SelectScreen
             if (!_state.IsJoined(s)) continue;
             Ui.Draw(c, Ui.Shape(s), new Vector2(x, 38), 22, Ui.PlayerColor(s));
             x += 26;
-            if (_state.IsReady(s)) Ui.Draw(c, Icon.Check, new Vector2(x, 38), 22, Ui.Txt);
+            if (_state.IsReady(s)) Ui.Draw(c, G.Check, new Vector2(x, 38), 22, Ui.Txt);
             else Ui.Frame(c, new Rect2(x + 2, 40, 18, 18), Ui.Txt2, 2f, 2); // not ready: a hollow square, not "…" (read as cut-off text; §19.6)
             x += 34;
         }
@@ -360,13 +361,13 @@ public sealed class SelectScreen
         {
             Color pc = Ui.PlayerColor(_setupBy);
             var r = new Rect2(1242 - setupW, 26, setupW, 44);
-            Ui.Box(c, r, new Color("#141820"), pc, 2, 5);
+            Ui.Box(c, r, Theme.C(UiTokens.SurfaceSetup), pc, 2, 5);
             float fx = r.Position.X + 8;
             for (int i = 0; i < 3; i++)
             {
                 float fw = Ui.Width(fields[i], 20) + 16;
                 var fr = new Rect2(fx, r.Position.Y + 6, fw, 32);
-                Ui.Box(c, fr, Ui.Card, i == _setupField ? Colors.White : new Color("#3a4250"), i == _setupField ? 2 : 1, 4);
+                Ui.Box(c, fr, Ui.Card, i == _setupField ? Ui.Focus : Ui.LineIdle, i == _setupField ? 2 : 1, 4);
                 Ui.TextMid(c, fr.Position + new Vector2(8, 0), 32, fields[i], 20, Ui.Txt);
                 fx += fw + 6;
             }
@@ -392,7 +393,7 @@ public sealed class SelectScreen
         for (int i = 0; i < n; i++)
         {
             var r = new Rect2(x0 + i * (Tile + TileGap), RosterY, Tile, Tile);
-            Ui.Box(c, r, new Color("#1a2029"), new Color("#333c49"), 1, 8);
+            Ui.Box(c, r, Theme.C(UiTokens.SurfaceTileAlt), Theme.C(UiTokens.LineTile), 1, 8);
             if (i == _state.RandomIndex)
             {
                 int open = _state.Roster.Count(x => !_state.IsLocked(x));
@@ -406,9 +407,13 @@ public sealed class SelectScreen
             bool locked = _state.IsLocked(ch);
             Figure(c, ch, new Rect2(r.Position + new Vector2(10, 8), new Vector2(Tile - 20, Tile - 36)), locked);
             // Between the P3/P4 bracket shapes (x+1..13); one size for every tile, stepped down until the longest fits (F5).
-            int rolePx = Ui.CommonPx(_state.Roster.Select(RoleWord), 20, Tile - 28, Ui.Bold);
-            Ui.TextAt(c, new Vector2(r.Position.X + 14, r.End.Y - 28), RoleWord(ch), rolePx, Ui.Txt2, Ui.Bold, Tile - 28, HorizontalAlignment.Center);
-            if (locked) Ui.Draw(c, Icon.Lock, r.Position + new Vector2(Tile - 28, 8), 20, Ui.Txt);
+            // At the 22 px floor the caps words may not fit even semi-condensed ("BALANCED"): then every tile uses the
+            // words as written in roles.json ("Balanced"), so they still match (design-system §3.1 reflow, N1 Issue 20).
+            bool caps = _state.Roster.All(x => Ui.Fits(RoleWord(x), 20, Tile - 28, Ui.Bold));
+            Func<CharacterDef, string> word = caps ? RoleWord : RoleDisplay;
+            int rolePx = Ui.CommonPx(_state.Roster.Select(word), 20, Tile - 28, Ui.Bold);
+            Ui.TextAt(c, new Vector2(r.Position.X + 14, r.End.Y - 28), word(ch), rolePx, Ui.Txt2, Ui.Bold, Tile - 28, HorizontalAlignment.Center);
+            if (locked) Ui.Draw(c, G.Lock, r.Position + new Vector2(Tile - 28, 8), 20, Ui.Txt);
             if (_new.Contains(ch.Id)) // NEW chip top-left (§20.3), 1 px Txt frame on Card
             {
                 float nw = Ui.Width("NEW", 20, Ui.Bold) + 10, nh = Ui.LineH(20);
@@ -427,9 +432,9 @@ public sealed class SelectScreen
             if (_state.IsReady(s))
             {
                 var chip = new Rect2(corner - new Vector2(left ? 4 : 42, top ? 4 : 2), new Vector2(46, 26)); // bottom corners sit below the tile
-                Ui.Box(c, chip, new Color("#0e0f14"), pc, 2, 4);
+                Ui.Box(c, chip, Ui.Ink, pc, 2, 4);
                 Ui.Draw(c, Ui.Shape(s), chip.Position + new Vector2(4, 4), 18, pc);
-                Ui.Draw(c, Icon.Check, chip.Position + new Vector2(24, 4), 18, Ui.Txt);
+                Ui.Draw(c, G.Check, chip.Position + new Vector2(24, 4), 18, Ui.Txt);
                 continue;
             }
             float dx = left ? 22 : -22, dy = top ? 22 : -22;
@@ -483,8 +488,8 @@ public sealed class SelectScreen
         int rolePx = Ui.CommonPx(_state.Roster.Select(RoleWord), 22, roleRoom);
         if (role.Length > 0) Ui.TextAt(c, new Vector2(hx + deviceW + 12, y + 5), role, rolePx, Ui.Txt2, null, roleRoom, HorizontalAlignment.Right);
         Ui.Text(c, new Vector2(hx, y + 6), device, 20, Ui.Txt2, null, 140);
-        Ui.Box(c, chip, Colors.Transparent, ready ? pc : new Color("#4a5260"), 2, 5);
-        if (ready) { Ui.Draw(c, Icon.Check, chip.Position + new Vector2(6, 6), 18, Ui.Txt); Ui.TextMid(c, chip.Position + new Vector2(28, 0), 30, "READY", 20, Ui.Txt, Ui.Bold); }
+        Ui.Box(c, chip, Colors.Transparent, ready ? pc : Ui.LineOff, 2, 5);
+        if (ready) { Ui.Draw(c, G.Check, chip.Position + new Vector2(6, 6), 18, Ui.Txt); Ui.TextMid(c, chip.Position + new Vector2(28, 0), 30, "READY", 20, Ui.Txt, Ui.Bold); }
         y += 40;
         if (EveryoneElseReady(s)) { Ui.Text(c, new Vector2(x0, y - 2), "everyone else is ready", 20, Ui.Txt); }
         CharacterDef? ch = _state.Shown(s);
@@ -511,7 +516,7 @@ public sealed class SelectScreen
         {
             // 4–5 become the unlock box (ui-ux §20.3): kind, condition, progress; buying is in the Lab (Q-118, Issue 7).
             Evolve.Core.Profile.UnlockCondition? u = Evolve.Core.Profile.UnlockRules.Condition(_content, ch!.Id, _profile);
-            Ui.Draw(c, Icon.Lock, new Vector2(x0, y + 2), 20, Ui.Txt);
+            Ui.Draw(c, G.Lock, new Vector2(x0, y + 2), 20, Ui.Txt);
             Ui.Text(c, new Vector2(x0 + 26, y), "LOCKED · " + (u?.Kind ?? "NOT AVAILABLE"), 24, Ui.Txt, Ui.Bold, r.Size.X - 50);
             y += Ui.Pitch(30);
             Ui.Text(c, new Vector2(x0, y), u?.Line ?? "not available in this build", 22, Ui.Txt, null, r.Size.X - 24);
@@ -659,7 +664,9 @@ public sealed class SelectScreen
 
     private static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
     private static string Short(string display) => display.Contains('"') ? display.Split('"')[1] : display;
-    private string RoleWord(CharacterDef ch) => (_content.Role(ch.Role)?.Display ?? ch.Role).ToUpperInvariant(); // registries/roles.json
+    private string RoleWord(CharacterDef ch) => RoleDisplay(ch).ToUpperInvariant(); // registries/roles.json
+
+    private string RoleDisplay(CharacterDef ch) => _content.Role(ch.Role)?.Display ?? ch.Role;
 
     private static string DeviceName(DeviceId? d) => d switch
     {
@@ -686,13 +693,13 @@ public sealed class SelectScreen
             }
             float side = Mathf.Min(r.Size.X, r.Size.Y) * 0.86f; // head room: the column puts a status line right above
             var dst = new Rect2(lcx - side / 2, lby - side, side, side);
-            c.DrawTextureRect(live, dst, false, locked ? new Color(0.09f, 0.1f, 0.12f) : Colors.White); // locked: a dark silhouette
+            c.DrawTextureRect(live, dst, false, locked ? Theme.C(UiTokens.PortraitLocked) : Ui.White); // locked: a dark silhouette
             return;
         }
         RoleDef? roleDef = content.Role(ch.Role);
-        Color accent = new(roleDef?.Accent ?? "#9aa6b2");
-        Color fill = locked ? new Color("#232830") : new Color("#d9dde2");
-        if (locked) accent = new Color("#2c323b");
+        Color accent = Theme.Hex(roleDef?.Accent, Theme.C(UiTokens.SilhouetteAccent));
+        Color fill = locked ? Theme.C(UiTokens.SilhouetteLocked) : Theme.C(UiTokens.SilhouetteFill);
+        if (locked) accent = Theme.C(UiTokens.SilhouetteLockedAccent);
         float s = r.Size.Y / 120f, cx = r.GetCenter().X, by = r.End.Y;
         float bw = (roleDef?.StandInWidth ?? 38f) * s; // drawn stand-in width until the model renders (registries/roles.json)
         if (ring is Color rc)
@@ -703,11 +710,11 @@ public sealed class SelectScreen
             c.DrawPolyline(pts, rc, 3, true);
         }
         var torso = new Rect2(cx - bw / 2, by - 74 * s, bw, 58 * s);
-        Ui.Box(c, torso, fill, new Color("#0b0d10"), 2, (int)(12 * s));
+        Ui.Box(c, torso, fill, Theme.C(UiTokens.SilhouetteOutline), 2, (int)(12 * s));
         c.DrawRect(new Rect2(torso.Position + new Vector2(4 * s, 12 * s), new Vector2(bw - 8 * s, 10 * s)), accent);
-        Ui.Box(c, new Rect2(cx - 14 * s, by - 20 * s, 11 * s, 18 * s), fill, new Color("#0b0d10"), 2, (int)(4 * s));
-        Ui.Box(c, new Rect2(cx + 3 * s, by - 20 * s, 11 * s, 18 * s), fill, new Color("#0b0d10"), 2, (int)(4 * s));
-        c.DrawCircle(new Vector2(cx, by - 90 * s), 17 * s, new Color("#0b0d10"));
+        Ui.Box(c, new Rect2(cx - 14 * s, by - 20 * s, 11 * s, 18 * s), fill, Theme.C(UiTokens.SilhouetteOutline), 2, (int)(4 * s));
+        Ui.Box(c, new Rect2(cx + 3 * s, by - 20 * s, 11 * s, 18 * s), fill, Theme.C(UiTokens.SilhouetteOutline), 2, (int)(4 * s));
+        c.DrawCircle(new Vector2(cx, by - 90 * s), 17 * s, Theme.C(UiTokens.SilhouetteOutline));
         c.DrawCircle(new Vector2(cx, by - 90 * s), 15 * s, fill);
         c.DrawRect(new Rect2(cx - 9 * s, by - 94 * s, 18 * s, 5 * s), accent);
     }
