@@ -56,6 +56,7 @@ int S4(int seconds, int seeds, int crowd)
         double dmg = 0;
         var perTarget = new Dictionary<int, Queue<int>>();
         int maxPerTarget = 0;
+        var added = new int[32];
         for (int t = 0; t < total; t++)
         {
             for (int k = 0; k < 20 && w.Enemies.Length < crowd; k++, spawnI++)
@@ -72,6 +73,8 @@ int S4(int seconds, int seeds, int crowd)
             foreach (SimEvent ev in w.Events)
             {
                 if (ev.Owner >= 0 && ev.Type is SimEventType.Hit or SimEventType.StatusTick) dmg += ev.Amount;
+                if (ev.Type == SimEventType.StatusAdded && ev.Owner >= 0) added[ev.Owner * 8 + Math.Min(6, ev.Flags)]++;
+                if (ev.Type == SimEventType.Hit && ev.Owner >= 0) added[ev.Owner * 8 + 7]++;
                 if (ev.Type != SimEventType.Reaction) continue;
                 reactions++;
                 if ((int)ev.Amount != shatter) continue;
@@ -82,6 +85,8 @@ int S4(int seconds, int seeds, int crowd)
                 maxPerTarget = Math.Max(maxPerTarget, q.Count);
             }
         }
+        if (Environment.GetEnvironmentVariable("S4_DEBUG") != null)
+            for (int p = 0; p < 4; p++) Console.WriteLine($"  P{p + 1} {w.WeaponId(p)} {string.Join(",", w.Mutations(p))} stacks added by status (last = hits): {string.Join(" ", Enumerable.Range(0, 8).Select(i => added[p * 8 + i]))}");
         Console.WriteLine($"| {s} | {reactions / (double)seconds:0.0} | {shatters / (double)seconds:0.0} | {maxPerTarget} | {longest} | {w.EffectQueue.PeakPending} | {w.EffectQueue.DroppedByDepth + w.EffectQueue.DroppedByCap} | {dmg / seconds:0} |");
     }
     return 0;
