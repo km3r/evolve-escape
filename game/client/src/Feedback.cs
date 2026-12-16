@@ -38,6 +38,20 @@ public sealed class Feedback
     private bool _actionSounded, _wasPaused;
     private readonly List<(Label3D Label, double Born, float Rise)> _numbers = [];
     private readonly (Label3D? Label, double Until, float Total)[] _merged = new (Label3D?, double, float)[SimConstants.MaxPlayers];
+
+    /// <summary>A live reaction name popup (§16.4): the name label, its ally pips, which reaction, how many merged.</summary>
+    private sealed class Popup
+    {
+        public required Label3D Name;
+        public List<Label3D> Pips = [];
+        public int Reaction, Count = 1, Tick;
+        public double Born;
+        public Vector3 At;
+    }
+    private readonly List<Popup> _popups = [];
+
+    /// <summary>Popups on screen now (self-test and probes).</summary>
+    public int PopupCount => _popups.Count;
     private double _time;
 
     /// <summary>The loaded <c>feedback.json</c> (the client's aim-state cues read its <c>aimState</c> block).</summary>
@@ -188,9 +202,10 @@ public sealed class Feedback
                         Shake.Add(_def.Shake.HeavyHit, playerCaused: true);
                     }
                     break;
-                case SimEventType.Reaction: // shown by its burst (M6 B5), no name text: show, don't tell (playtest 2026-11-16 F9)
+                case SimEventType.Reaction: // its burst (M6 B5 r2) + the name popup with ally pips (N1 Issue 24, interactions.md §16.4)
                     HitStop.Request(e.EntityId, w.Tick, 3);
                     Shake.Add(_def.Shake.Reaction, playerCaused: true);
+                    ReactionPopup(w, e);
                     break;
                 case SimEventType.PlayerHurt when e.Amount > 0f && e.Owner >= 0:
                     HurtUntil[e.Owner] = _time + 0.12;
@@ -228,11 +243,95 @@ public sealed class Feedback
                 label.Modulate = label.Modulate with { A = 1f - t * t };
             }
         }
+        UpdatePopups(delta);
         for (int p = 0; p < _merged.Length; p++)
         {
             if (_merged[p].Label is not Label3D m || _time < _merged[p].Until) continue;
             m.QueueFree();
             _merged[p] = (null, 0, 0f);
+        }
+    }
+
+    /// <summary>
+    /// interactions.md §16.4 readout step 2 and 4: the reaction's name in white, outlined in the triggering player's colour;
+    /// a repeat of the same reaction inside the merge window becomes "×N" on the live popup; at most a few on screen (the
+    /// oldest goes). 2P+: pips in the colours of the allies whose stacks were consumed (Flags bitmask) follow the name.
+    /// </summary>
+    private void ReactionPopup(World w, in SimEvent e)
+    {
+        int r = (int)e.Amount;
+        if (r < 0 || r >= _content.Reactions.Count) return;
+        ReactionPopupDef def = _def.ReactionPopup;
+        int allies = e.Owner >= 0 ? e.Flags & ~(1 << e.Owner) : 0;
+        foreach (Popup p in _popups)
+            if (p.Reaction == r && w.Tick - p.Tick <= def.MergeFrames)
+            {
+                p.Count++;
+                p.Tick = w.Tick;
+                p.Born = _time;
+                p.Name.Text = $"{_content.Reactions[r].Display.ToUpperInvariant()} ×{p.Count}";
+                if (allies != 0 && p.Pips.Count == 0) AddPips(p, allies, def.MaxPips);
+                Place(p);
+                return;
+            }
+        while (_popups.Count >= def.MaxOnScreen) Remove(_popups[0]);
+        Color outline = e.Owner >= 0 && e.Owner < WorldView.PlayerColors.Length ? WorldView.PlayerColors[e.Owner] : Colors.Black;
+        Label3D name = MakeLabel(def.FontSize, Colors.White);
+        name.OutlineModulate = outline;
+        name.OutlineSize = 12;
+        name.Text = _content.Reactions[r].Display.ToUpperInvariant();
+        var popup = new Popup { Name = name, Reaction = r, Tick = w.Tick, Born = _time, At = new Vector3(e.X, 2.4f, -e.Y) };
+        if (allies != 0) AddPips(popup, allies, def.MaxPips);
+        _popups.Add(popup);
+        Place(popup);
+    }
+
+    private void AddPips(Popup p, int allies, int max)
+    {
+        for (int slot = 0; slot < SimConstants.MaxPlayers && p.Pips.Count < max; slot++)
+        {
+            if ((allies & (1 << slot)) == 0) continue;
+            Label3D pip = MakeLabel(_def.ReactionPopup.FontSize, WorldView.PlayerColors[slot]);
+            pip.Text = "●";
+            pip.OutlineModulate = Colors.Black;
+            p.Pips.Add(pip);
+        }
+    }
+
+    /// <summary>Lay the name and its pips out on one line, centred on the reaction (billboards: offset in camera space).</summary>
+    private static void Place(Popup p)
+    {
+        p.Name.Position = p.At;
+        float px = p.Name.PixelSize * p.Name.FontSize;
+        float half = p.Name.Text.Length * px * 0.32f;
+        for (int i = 0; i < p.Pips.Count; i++)
+        {
+            p.Pips[i].Position = p.At;
+            p.Pips[i].Offset = new Vector2((half + px * 0.4f + i * px * 0.75f) / p.Pips[i].PixelSize, 0f);
+        }
+    }
+
+    private void Remove(Popup p)
+    {
+        p.Name.QueueFree();
+        foreach (Label3D pip in p.Pips) pip.QueueFree();
+        _popups.Remove(p);
+    }
+
+    private void UpdatePopups(double delta)
+    {
+        double life = _def.ReactionPopup.Frames / (double)SimConstants.TickRate;
+        for (int i = _popups.Count - 1; i >= 0; i--)
+        {
+            Popup p = _popups[i];
+            float t = (float)((_time - p.Born) / life);
+            if (t >= 1f) { Remove(p); continue; }
+            float a = t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f;
+            if (!A11y.ReducedMotion) p.At += new Vector3(0f, 0.6f * (float)delta, 0f);
+            p.Name.Modulate = Colors.White with { A = a };
+            p.Name.OutlineModulate = p.Name.OutlineModulate with { A = a };
+            foreach (Label3D pip in p.Pips) pip.Modulate = pip.Modulate with { A = a };
+            Place(p);
         }
     }
 

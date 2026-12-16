@@ -516,6 +516,7 @@ public partial class Main : Node3D
         foreach (string notice in loaded.Notices) GD.Print("profile: " + notice);
         _breaks.Discovered.UnionWith(Evolve.Core.Profile.ProfileStore.Installed(_profile.DiscoveredRecipes, _content)); // dormant ones stay in _profile (Q-102)
         _seenTypes.UnionWith(_profile.SeenWaveTypes);
+        _seenHints.UnionWith(_profile.SeenHints); // once per profile: seen before this session = never again
         _panels.Objectives.SeenBefore = _seenTypes.Contains;
         _panels.Objectives.MarkSeen = id =>
         {
@@ -523,6 +524,38 @@ public partial class Main : Node3D
             _profile = _profile with { SeenWaveTypes = [.. _seenTypes.OrderBy(x => x, StringComparer.Ordinal)] };
             if (_mode != Mode.Demo && _scenario == null) SaveProfile(); // Q-107: scenarios don't count
         };
+    }
+
+    private Evolve.Ui.HintBook? _hintBook;
+    private readonly bool _noHints = Array.IndexOf(OS.GetCmdlineUserArgs(), "--no-hints") >= 0;
+    private readonly System.Collections.Generic.HashSet<string> _seenHints = new(StringComparer.Ordinal);
+    private readonly System.Collections.Generic.HashSet<(int, string)> _hintShown = [];
+
+    /// <summary>
+    /// Contextual hints (Q-168 (b), N1 Issue 24 H1, interactions.md §16.7): the first time a weapon a player holds applies
+    /// an element status, that player's panel shows the element's line from <c>presentation/hints.json</c>. Per player,
+    /// once per profile (other players in the same session still get theirs), never pausing. <c>--no-hints</c> turns
+    /// them off (the greyscale test is judged without hints); scenarios and the demo don't mark the profile.
+    /// </summary>
+    private void WatchHints(World w)
+    {
+        _hintBook ??= Evolve.Ui.HintBook.Load(ContentPaths.ContentRoot());
+        if (_hintBook.For("trigger/first-element") is not Evolve.Ui.HintDef h || _seenHints.Contains(h.Id) || _noHints) return;
+        foreach (SimEvent e in w.Events)
+        {
+            if (e.Type != SimEventType.StatusAdded || e.Owner < 0 || e.Weapon < 0 || e.Flags < 0 || e.Flags >= _content.Statuses.Count) continue;
+            if (_content.Statuses[e.Flags].Element is not string tag || _content.ElementForTag(tag) is not ElementDef el) continue;
+            if (!_hintShown.Add((e.Owner, h.Id))) continue;
+            var fields = Evolve.Ui.HintBook.ElementFields(el);
+            fields["glyph"] = ""; // drawn as the element's icon beside the text
+            _panels.ShowHint(e.Owner, tag, Evolve.Ui.HintBook.Format(h.Text, fields).Trim(), h.Seconds);
+            GD.Print($"hint: {h.Id} for P{e.Owner + 1} ({el.Id})");
+            if (_mode != Mode.Demo && _scenario == null)
+            {
+                _profile = _profile with { SeenHints = [.. _profile.SeenHints.Union([h.Id], StringComparer.Ordinal).Order(StringComparer.Ordinal)] };
+                SaveProfile();
+            }
+        }
     }
 
     /// <summary>Write the profile, unless it's read-only (a newer build's file, which is never overwritten).</summary>
@@ -1134,6 +1167,7 @@ public partial class Main : Node3D
                 _session.Step(_commands);
                 _view.OnStep(_session.World);
                 NoteDiscoveries(_session.World);
+                WatchHints(_session.World);
             }
             catch (SimCrashException crash)
             {

@@ -19,6 +19,8 @@ public sealed record FeedbackDef
     public ShakeDef Shake { get; init; } = new();
     /// <summary>N1 Issue 23: the Live vs Idle aim-state cues (combat-and-controls.md "third pass"); presentation only.</summary>
     public AimStateDef AimState { get; init; } = new();
+    /// <summary>N1 Issue 24 (interactions.md §16.4): the reaction name popup's budget.</summary>
+    public ReactionPopupDef ReactionPopup { get; init; } = new();
     public CueGroupDef[] Groups { get; init; } = [];
     public CueDef[] Cues { get; init; } = [];
     /// <summary>How many gameplay sounds can play at once; when full, a cue steals the lowest-priority voice below its own.</summary>
@@ -42,6 +44,22 @@ public sealed record FeedbackDef
     /// <summary>Read the file, or the defaults (no cues) when it doesn't exist.</summary>
     public static FeedbackDef Load(string path) =>
         File.Exists(path) ? JsonSerializer.Deserialize<FeedbackDef>(File.ReadAllText(path), Json) ?? new() : new();
+}
+
+/// <summary>The reaction name popup (interactions.md §16.4; <c>feedback.json</c> <c>reactionPopup</c>). Presentation only.</summary>
+public sealed record ReactionPopupDef
+{
+    /// <summary>How long a name popup stays (combat-and-controls.md feel budget: 36 f).</summary>
+    public int Frames { get; init; } = 36;
+    /// <summary>Most popups on screen at once; the oldest goes first.</summary>
+    public int MaxOnScreen { get; init; } = 4;
+    /// <summary>A repeat of the same reaction within this many frames merges into the live popup as "×N".</summary>
+    public int MergeFrames { get; init; } = 36;
+    /// <summary>Most ally pips after the name (allies whose stacks were consumed; up to 3 at 4P).</summary>
+    public int MaxPips { get; init; } = 3;
+    /// <summary>Name text size (px at 100%, before the text-size setting).</summary>
+    public int FontSize { get; init; } = 30;
+    public string? Notes { get; init; }
 }
 
 /// <summary>

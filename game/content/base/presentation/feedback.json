@@ -6,6 +6,7 @@
     "perEntityCooldownFrames": 20,
     "maxConcurrent": 8
   },
+  "reactionPopup": {"frames": 36, "maxOnScreen": 4, "mergeFrames": 36, "maxPips": 3, "fontSize": 30, "notes": "N1 Issue 24 (interactions.md §16.4): the reaction's name in white, outlined in the triggering player's colour; repeats merge into xN; ally pips (consumed stacks of other players) follow the name in their colours"},
   "aimState": {
     "notes": "N1 Issue 23 (combat-and-controls.md 'Aimed vs idle fallback, third pass'): Live (by hand) vs Idle (fallback) cues, presentation only. Ranges in the spec; (tune in prototype).",
     "fallbackHoldPitchDegrees": 20,
