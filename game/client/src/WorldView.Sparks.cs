@@ -112,7 +112,7 @@ public sealed partial class WorldView
             tip.AlbedoColor = new Color(1f, 0.92f, 0.6f, a);
             for (int i = 0; i < parts.Count; i++)
             {
-                float lift = size * (0.2f + 1.2f * t) * (i == parts.Count / 2 ? 1.25f : 1f);
+                float lift = size * (0.6f + 1.0f * t) * (i == parts.Count / 2 ? 1.3f : 1f);
                 parts[i].Node.Position = new Vector3(parts[i].X, lift * 0.5f, 0f);
                 parts[i].Node.Scale = new Vector3(size * (1f - 0.5f * t) * 2f, lift * 2f, size * (1f - 0.5f * t) * 2f);
             }

@@ -70,18 +70,20 @@ vec4 look_rise(float s, vec3 c, float h, vec3 wp) {
 	float tongue = 0.75 + 0.25 * sin(wp.x * 9.0 + TIME * 7.0) * sin(wp.z * 7.0 - TIME * 5.0);
 	float top = (0.35 + 0.5 * s) * (steady_status ? 1.0 : tongue);
 	float g = 1.0 - smoothstep(top * 0.6, top, hh);
-	return vec4(mix(c, vec3(1.0, 0.85, 0.4), 0.35 * (1.0 - hh / max(top, 0.01))), g * (0.45 + 0.4 * s));
+	// N1 Issue 24: a hot white-yellow core near the feet, so the flame band reads in greyscale too.
+	return vec4(mix(c, vec3(1.0, 0.92, 0.6), 0.55 * (1.0 - hh / max(top, 0.01))), g * (0.6 + 0.35 * s));
 }
 
 vec4 look_frost(float s, float up, vec3 wp) {
 	// Frost settling on the top of the body in soft drifts, a few sparkles; body space, so it rides with the enemy.
-	float patch = smoothstep(0.63, 0.71, st_noise(wp * 9.0) + 0.15 * (s - 0.5));
-	float frost = smoothstep(0.2, 0.75, up) * patch;
+	// N1 Issue 24: drifts grow with stacks and frost is near-white and opaque, so the cap reads in greyscale.
+	float patch = smoothstep(0.58 - 0.18 * s, 0.64 - 0.18 * s, st_noise(wp * 9.0));
+	float frost = smoothstep(0.15, 0.6, up) * patch;
 	vec3 sc = floor(wp * 9.0);
 	float tw = step(0.92, st_hash(sc)) * (0.5 + 0.5 * sin(TIME * 5.0 + st_hash(sc + 3.0) * 30.0)) * smoothstep(0.1, 0.4, up)
 		* (1.0 - smoothstep(0.18, 0.3, length(fract(wp * 9.0) - 0.5)));
 	vec3 col = mix(vec3(0.85, 0.96, 1.0), vec3(1.0), tw);
-	return vec4(col, max(frost * (0.45 + 0.4 * s), tw * s));
+	return vec4(col, max(frost * (0.65 + 0.3 * s), tw * s));
 }
 
 vec4 look_strobe(float s, vec3 c, vec3 wp, float facing) {

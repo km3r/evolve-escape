@@ -44,7 +44,7 @@ public sealed class Feedback
     {
         public required Label3D Name;
         public List<Label3D> Pips = [];
-        public int Reaction, Count = 1, Tick;
+        public int Reaction, Count = 1, Tick, Lane;
         public double Born;
         public Vector3 At;
     }
@@ -280,7 +280,9 @@ public sealed class Feedback
         name.OutlineModulate = outline;
         name.OutlineSize = 12;
         name.Text = _content.Reactions[r].Display.ToUpperInvariant();
-        var popup = new Popup { Name = name, Reaction = r, Tick = w.Tick, Born = _time, At = new Vector3(e.X, 2.4f, -e.Y) };
+        int lane = 0; // stack live popups in lanes so 4 at once never overlap
+        while (_popups.Exists(q => q.Lane == lane)) lane++;
+        var popup = new Popup { Name = name, Reaction = r, Tick = w.Tick, Born = _time, At = new Vector3(e.X, 2.4f, -e.Y), Lane = lane };
         if (allies != 0) AddPips(popup, allies, def.MaxPips);
         _popups.Add(popup);
         Place(popup);
@@ -303,11 +305,12 @@ public sealed class Feedback
     {
         p.Name.Position = p.At;
         float px = p.Name.PixelSize * p.Name.FontSize;
-        float half = p.Name.Text.Length * px * 0.32f;
+        float half = p.Name.Text.Length * px * 0.32f, lane = p.Lane * p.Name.FontSize * 1.25f;
+        p.Name.Offset = new Vector2(0f, lane);
         for (int i = 0; i < p.Pips.Count; i++)
         {
             p.Pips[i].Position = p.At;
-            p.Pips[i].Offset = new Vector2((half + px * 0.4f + i * px * 0.75f) / p.Pips[i].PixelSize, 0f);
+            p.Pips[i].Offset = new Vector2((half + px * 0.4f + i * px * 0.75f) / p.Pips[i].PixelSize, lane);
         }
     }
 
