@@ -1,5 +1,5 @@
 {
-  "notes": "M2 Issue 8: shop stock and prices from docs/design/content/economy-m2.md §2-3 (Proposed). 4 cards per player per break, ~1 in 3 an item; weapon tier odds by wave; prices inflate 7% per wave; selling pays 40%. User direction (M1 playtest C10): the early shop always has at least one weapon (shops after waves 1-2; systems-designer to confirm the range). Q-109 (2026-11-13): no fusion refund (high-tier parents give feed points); an Evolved weapon sells as a T(level+1) weapon. Q-140 (a) (user, 2026-11-16; balance docs/balance/2026-11-16-shop-odds.md R5 + pity): affinity weights copies and recipe partners of held weapons to ~33% of weapon draws (x1-x4); explore: 1 card per break from a family the player holds none of; pity: after 3 break-start shops with no on-build weapon card, the next has one (a Special shop resets it). Q-141 (a) (user, 2026-11-17; balance-analyst docs/balance/2026-11-17-set-odds.md): affinity.targetShare 0.33 -> 0.40, because 2 partners per weapon spreads the boost over more on-build cards (fusion by run end at launch 75% -> 83-84%; today's pool unchanged).",
+  "notes": "M2 Issue 8: shop stock and prices from docs/design/content/economy-m2.md §2-3 (Proposed). 4 cards per player per break, ~1 in 3 an item; weapon tier odds by wave; prices inflate 7% per wave; selling pays 40%. User direction (M1 playtest C10): the early shop always has at least one weapon (shops after waves 1-2; systems-designer to confirm the range). Q-109 (2026-11-13): no fusion refund (high-tier parents give feed points); an Evolved weapon sells as a T(level+1) weapon. Q-140 (a) (user, 2026-11-16; balance docs/balance/2026-11-16-shop-odds.md R5 + pity): affinity weights copies and recipe partners of held weapons to ~33% of weapon draws (x1-x4); explore: 1 card per break from a family the player holds none of; pity: after 3 break-start shops with no on-build weapon card, the next has one (a Special shop resets it). Q-141 (a) (user, 2026-11-17; balance-analyst docs/balance/2026-11-17-set-odds.md): affinity.targetShare 0.33 -> 0.40, because 2 partners per weapon spreads the boost over more on-build cards (fusion by run end at launch 75% -> 83-84%; today's pool unchanged). N1 Issue 24 (interactions.md §16.6 F6): affinity/element-complement: while a player holds exactly one element, a weapon card with another element is on-build (solo route to reactions).",
   "reviveCharge": {
     "notes": "M5 Issue 3 (coop.md Buying revive charges, Proposed; Q-150: Special shops only; balance-analyst tunes in Issue 9): price = round(T3 price this wave x t3PriceMult x teamPriceMult[players still in] x (1 + risePerBuy x charges bought this run)); 1 per break; 15 s to confirm.",
     "t3PriceMult": 1.5,
@@ -83,7 +83,8 @@
     "maxMultiplier": 4,
     "match": [
       "affinity/held-copy",
-      "affinity/recipe-partner"
+      "affinity/recipe-partner",
+      "affinity/element-complement"
     ]
   },
   "explore": {

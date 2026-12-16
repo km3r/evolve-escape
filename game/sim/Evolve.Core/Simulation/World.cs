@@ -941,10 +941,13 @@ public sealed partial class World
         });
     }
 
+    /// <summary>Test hook: the enemy's vulnerability pool now (statuses, capped; §5.5).</summary>
+    internal float VulnerabilityOf(int enemyId) => FindEnemy(enemyId) is EnemyState e ? Vulnerability(e) : 0f;
+
     /// <summary>Test hook: apply a status as a root hit of <paramref name="hitDamage"/> (after step 4) would, so reactions and snapshots run.</summary>
-    internal bool ApplyStatusFromHit(int enemyId, string statusId, int owner, int stacks, float hitDamage, int weapon = -1)
+    internal bool ApplyStatusFromHit(int enemyId, string statusId, int owner, int stacks, float hitDamage, int weapon = -1, int depth = 0)
     {
-        var cause = new EffectEvent(Triggers.OnHit, 0, owner, weapon, enemyId, 0f, 0f, hitDamage, 1f);
+        var cause = new EffectEvent(Triggers.OnHit, depth, owner, weapon, enemyId, 0f, 0f, hitDamage, 1f);
         return ApplyStatus(enemyId, _content.StatusIndex(statusId), owner, stacks, weapon, cause);
     }
 

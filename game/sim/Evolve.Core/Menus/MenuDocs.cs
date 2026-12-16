@@ -108,8 +108,9 @@ public static class HelpBook
         {
             ["waveTypes"] = (c, _) => c.WaveTypes.Select(t => new HelpBlockView(null, t.Icon, [], t.Display,
                 string.Join(". ", new[] { t.HudGoal, t.HowTo }.Where(s => !string.IsNullOrWhiteSpace(s))) + ".")),
-            ["elements"] = (c, d) => c.Elements.Select(e => new HelpBlockView(null, null, [e.Tag], e.Display,
-                d.ElementText.TryGetValue(e.Id, out string? t) ? t : e.Status != null ? $"Applies {Words(e.Status)}." : "")),
+            // N1 Issue 24 (§16.2 F1): "Thermal · Burn" and the element's blurb; help.json elementText is the fallback.
+            ["elements"] = (c, d) => c.Elements.Select(e => new HelpBlockView(null, null, [e.Tag], string.IsNullOrWhiteSpace(e.Verb) ? e.Display : $"{e.Display} · {e.Verb}",
+                !string.IsNullOrWhiteSpace(e.Blurb) ? e.Blurb : d.ElementText.TryGetValue(e.Id, out string? t) ? t : e.Status != null ? $"Applies {Words(e.Status)}." : "")),
             ["reactions"] = (c, d) => c.Reactions.Select(r => new HelpBlockView(null, null, r.Elements, r.Display,
                 (string.Join(" + ", r.Elements.Select(t => c.ElementForTag(t)?.Display ?? t)) + ": " +
                  (d.ReactionText.TryGetValue(r.Id, out string? t) ? t : "")).TrimEnd(' ', ':'))),

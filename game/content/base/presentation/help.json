@@ -165,7 +165,7 @@
               "blocks": [
                 { "icon": "flame", "heading": "Elements", "text": "Thermal, Cryo, Shock and Toxic. A weapon with an element applies that element's status with every hit." },
                 { "icon": "stat", "heading": "Stacks", "text": "Statuses stack up to 5 and wear off after a few seconds unless you keep hitting." },
-                { "icon": "bolt", "heading": "Reactions", "text": "Two different elements on one enemy react, using up both statuses. Reactions across players come in a later build." },
+                { "icon": "bolt", "heading": "Reactions", "text": "Two different elements on one enemy react, using up both statuses, whoever applied them: teammates' elements react with yours." },
                 { "icon": "serum", "heading": "Getting elements", "text": "Some weapons have one. Serums like Coolant and Galvanic give one to weapons that have none." },
                 { "icon": "evolved", "heading": "Two elements", "text": "Only Evolved weapons carry two elements. They alternate them, hit by hit." }
               ]
@@ -257,15 +257,9 @@
     "reaction/shatter": "a big burst of damage. The enemy must be frozen first.",
     "reaction/overload": "a blast around the enemy that stuns and strips shields.",
     "reaction/combust": "an explosion that spreads Burn to enemies nearby.",
-    "reaction/thermal-shock": "cracks armor, so the enemy takes more damage for a few seconds.",
+    "reaction/thermal-shock": "a burst of damage that also cracks armor for a few seconds.",
     "reaction/conduct": "jumps to nearby enemies and spreads Corrode to them.",
     "reaction/frostbite": "leaves an icy acid patch that slows and corrodes enemies in it."
-  },
-  "elementText": {
-    "element/thermal": "Burn: damage over time that stacks.",
-    "element/cryo": "Chill: slows; at full stacks the enemy freezes for a moment (bosses don't freeze).",
-    "element/shock": "Jolt: your hits arc to a nearby enemy for part of the damage.",
-    "element/toxic": "Corrode: slow damage over time that strips armor with each stack."
   },
   "legend": {
     "sections": [
