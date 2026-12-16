@@ -208,7 +208,7 @@ public class BotPolicyTests
             && TestContent.Base.Weapon(w).Tags.All(t => t != Content.EngineTags.TierEvolved));
         var s = new RunSession(TestContent.Base, new WorldSetup
         {
-            PlayerCount = 2, Run = "run/biome-1", Seed = 3,
+            PlayerCount = 2, Run = "run/biome-1", Seed = 4, // seed 3 until N1 Issue 24: element-complement affinity reshuffled its P1 shop into a Tesla twin
             PlayerLoadouts = [[other, other, recipe.Parents[1]], [recipe.Parents[0]]],
         }).SkipPrep();
         Assert.True(s.Console("run goto 5").Ok);

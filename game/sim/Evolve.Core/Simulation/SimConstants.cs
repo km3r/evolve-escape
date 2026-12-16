@@ -13,8 +13,10 @@ public static class SimConstants
     /// fallback lobs follow the lock with the line-of-sight rule (fallbackNeedsSight).
     /// 5 (Q-180 (a), 2026-12-14): SimMath is a deterministic software implementation (same bits on Windows and Linux);
     /// trig and the other covered functions differ from the old MathF/Math results in the last bit, so every hash moved.
+    /// 6 (N1 Issue 24): elements pass 1: the reaction base floor, corrode's per-stack Weaken and the element-complement
+    /// shop affinity (base data turns them on; the frozen M6 fixture goldens are unchanged).
     /// </summary>
-    public const int SimVersion = 5;
+    public const int SimVersion = 6;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;
