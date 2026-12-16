@@ -1,0 +1,5 @@
+{
+  "id": "vfx/impact-spark",
+  "sparkRules": { "minFrames": 6, "screenCap": 32, "flashReductionGain": 0.6 },
+  "notes": "N1 Issue 24 (interactions.md §16.3): one spark per enemy per element at most every 6 frames (range 4-10); at most 32 alive at once (assumption: art budget at 4P), the oldest dropped; 60% brightness with flash reduction. Every spark is logged through A11y.Flash for the flash lint."
+}

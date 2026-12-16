@@ -137,13 +137,11 @@ public sealed partial class WorldView
     }
 
     /// <summary>Bench: half the enemies without a status of their own wear one (§16 "statuses on half of them").</summary>
-    private bool BenchStatus(in EnemyState e, out Color c, out int look)
+    private bool BenchStatus(in EnemyState e, out int look)
     {
-        c = default;
         look = 0;
         if (BenchVfx == null || (e.Id & 1) != 0 || _content.Elements.Count == 0) return false;
         ElementDef el = _content.Elements[(e.Id >> 1) % _content.Elements.Count];
-        c = new Color(el.Color);
         look = LookCode(Presentation.Entry(el.Id)?.StatusLook);
         return look != 0;
     }

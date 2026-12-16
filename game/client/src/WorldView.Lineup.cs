@@ -217,9 +217,11 @@ public sealed partial class WorldView
             m.Transform = new Transform3D(new Basis(Vector3.Right, Vector3.Up, Vector3.Back).Scaled(new Vector3(sc, sc, sc)) * pe.Fix(), new Vector3(x, pe.YOffset, -y));
             if (k > 0)
             {
-                Color c = new(_content.Elements[k - 1].Color);
-                m.SetInstanceShaderParameter("status_color", new Color(c.R, c.G, c.B, 1f));
-                m.SetInstanceShaderParameter("status_look", (float)LookCode(Presentation.Entry(_content.Elements[k - 1].Id)?.StatusLook));
+                LookColors(_modelHostileRim);
+                int look = LookCode(Presentation.Entry(_content.Elements[k - 1].Id)?.StatusLook);
+                Span<float> ch = [0f, 0f, 0f, 0f];
+                if (look > 0) ch[look - 1] = 1f;
+                m.SetInstanceShaderParameter("status_mix", new Color(ch[0], ch[1], ch[2], ch[3]));
                 m.SetInstanceShaderParameter("status_height", crawler.GetAabb().Size.Y * sc * pe.Scale);
                 if (m.IsInsideTree()) m.SetInstanceShaderParameter("status_body", StatusBody(m));
             }

@@ -12,6 +12,8 @@ public static class PresentationStyles
     public static readonly string[] Muzzle = ["burst", "cone", "ring", "star", "none"];
     public static readonly string[] Streak = ["bar", "beam", "bolt"];
     public static readonly string[] Aim = ["chevron", "laser", "cone", "lob"];
+    /// <summary>Impact spark shapes (WorldView.Sparks.cs; interactions.md §16.3).</summary>
+    public static readonly string[] Spark = ["tongues", "shard", "fork", "splat"];
 }
 
 /// <summary>
@@ -70,6 +72,11 @@ public static class PresentationLint
                 Error(file, "mount", $"'{id}' has a model but no mount, so it is never worn; add a mount, or \"greybox\": true");
         }
 
+        // ---- N1 Issue 24 (§16.3): every element sparks on impact.
+        foreach (ElementDef el in content.Elements)
+            if (book.Entry(el.Id) is PresentationEntry pe && pe.Spark == null)
+                Warn(book.FileOf(el.Id)!, "spark", $"'{el.Id}' has no impact spark (hits that add its stacks show nothing)");
+
         // ---- Per entry: greybox vs model, IDs, references, files.
         var known = KnownIds(content);
         Dictionary<string, ShotShapeDef> shapes = book.Entry("vfx/shot-shapes")?.Shapes ?? [];
@@ -95,6 +102,14 @@ public static class PresentationLint
                 CheckStyle(look.Streak, PresentationStyles.Streak, "look.streak");
                 CheckStyle(look.Aim, PresentationStyles.Aim, "look.aim");
             }
+            if (e.Spark is SparkDef spark)
+            {
+                CheckStyle(spark.Shape, PresentationStyles.Spark, "spark.shape");
+                if (spark.Sizes.Length != 3 || spark.Sizes.Any(x => !(x > 0f))) Error(file, "spark.sizes", "needs 3 sizes > 0 (stacks 1-2, 3-4, 5+)");
+                if (!(spark.Seconds > 0f && spark.Seconds <= 0.5f)) Error(file, "spark.seconds", "must be in (0, 0.5] (style guide §9)");
+            }
+            if (e.SparkRules is SparkRulesDef sr && (sr.MinFrames < 4 || sr.MinFrames > 10 || sr.ScreenCap < 1 || sr.FlashReductionGain is <= 0f or > 0.6f))
+                Error(file, "sparkRules", "minFrames 4-10, screenCap >= 1, flashReductionGain in (0, 0.6] (§16.3)");
             if (clientDir != null)
                 foreach ((string field, string path) in AssetPaths(e))
                 {
