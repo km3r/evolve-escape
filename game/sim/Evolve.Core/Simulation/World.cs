@@ -1032,6 +1032,8 @@ public sealed partial class World
         }
         if (ProcLog.Enabled)
             ProcLog.Add(Tick, cause?.Depth ?? _runner.CurrentDepth, Fmt($"{PlayerName(owner)} applies {def.Id} +{added} → enemy#{enemyId} ({slot.StackList.Count}/{def.MaxStacks} stacks, {dps:0.##}/s each)"));
+        if (added > 0) // presentation: impact sparks and the first-element hint (§16.3, §16.7); no rule reads it
+            _events.Add(new SimEvent(SimEventType.StatusAdded, owner, enemyId, e.X, e.Y, slot.StackList.Count, weapon, Flags: s));
         if (added > 0 && _content.StatusLogic(s) is CompiledStatusLogic logic)
             _statusRunner.Run(logic, index, s, owner, weapon, cause);
         if (freezes && !wasFrosted && !e.Dead && IsFrosted(e, s)) RaiseOnFreeze(owner, weapon, e, cause); // a boss becomes Frosted
@@ -1089,9 +1091,10 @@ public sealed partial class World
         float cooldown = boss && r.BossCooldownSeconds > 0f ? r.BossCooldownSeconds : r.CooldownSeconds;
         _reactionCooldown[((long)target.Id << 8) | (uint)index] = Tick + (int)MathF.Round(cooldown * SimConstants.TickRate);
         int depth = (cause?.Depth ?? 0) + 1;
-        float triggerDamage = cause?.Amount ?? 0f; // the triggering hit after step 4
+        float triggerDamage = ReactionBase(cause, owner, weapon); // the triggering hit after step 4, or the floor (§16.5)
         string consumed = ProcLog.Enabled ? ConsumedText(target, other) : "";
         bool allyFirst = AllyApplied(target, other, owner);
+        int owners = ConsumedOwners(target, applied) | ConsumedOwners(target, other); // §16.4 ally-combo pips (presentation only)
 
         // Consume both statuses; consuming the freezing status thaws a frozen enemy (§4.4).
         if (target.Statuses != null)
@@ -1103,7 +1106,7 @@ public sealed partial class World
 
         var reactionEvent = new EffectEvent(Triggers.OnReaction, depth, owner, weapon, target.Id, target.X, target.Y, triggerDamage, (cause?.ProcCoefficient ?? 1f) * 0.5f, cause?.Chain,
                                             AllyFirst: allyFirst);
-        _events.Add(new SimEvent(SimEventType.Reaction, owner, target.Id, target.X, target.Y, index, weapon));
+        _events.Add(new SimEvent(SimEventType.Reaction, owner, target.Id, target.X, target.Y, index, weapon, Flags: owners));
         float tx = target.X, ty = target.Y;
         int targetId = target.Id;
 
@@ -1208,6 +1211,50 @@ public sealed partial class World
         if (ProcLog.Enabled)
             ProcLog.Add(Tick, depth, Fmt($"{PlayerName(owner)} triggers {r.Id} on enemy#{targetId} (consumed {consumed}) · trigger {PlayerName(owner)} · credit {PlayerName(owner)}{(allyFirst ? " · ally first" : "")} → {dealtTotal:0.##} dmg to {victims.Count} enemies"));
         if (cause is EffectEvent c) _queue.RaiseFollowUp(c, reactionEvent with { Depth = c.Depth });
+    }
+
+    /// <summary>
+    /// interactions.md §16.5 reaction base: max(the triggering hit after step 4, <c>reactionBaseFloor</c> × the triggering
+    /// weapon's tier factor) for a <b>root</b> trigger (depth 0, or no hit at all: a weaponless trigger counts as T1). A
+    /// follow-up that may react (Volt 3 chain hits) keeps its raw hit. Not scaled by steps 2–4; reaction damage bonuses,
+    /// boss scale and steps 6–8 apply after it, as before. Everything the reaction seeds reads this one base.
+    /// </summary>
+    private float ReactionBase(EffectEvent? cause, int owner, int weapon)
+    {
+        float hit = cause?.Amount ?? 0f;
+        float floor = _content.ReactionBaseFloor;
+        if (floor <= 0f || (cause is EffectEvent c && c.Depth > 0)) return hit;
+        return MathF.Max(hit, floor * ReactionTierFactor(owner, cause?.Slot ?? -1, weapon));
+    }
+
+    /// <summary>
+    /// The tier factor of the reaction floor: <c>combat.json</c> <c>tierDamage[tier − 1]</c> of the triggering weapon, an
+    /// Evolved weapon at level E<i>n</i> uses <c>tierDamage[n]</c> (E<i>n</i> ≈ T<i>n</i>+1); no weapon = T1.
+    /// </summary>
+    private float ReactionTierFactor(int owner, int slot, int weapon)
+    {
+        float[] curve = _content.Combat.TierDamage;
+        if (owner < 0 || owner >= SimConstants.MaxPlayers || weapon < 0 || curve.Length == 0) return curve.Length > 0 ? curve[0] : 1f;
+        List<WeaponSlot> loadout = _loadout[owner];
+        if (slot < 0 || slot >= loadout.Count || loadout[slot].Weapon != weapon)
+        {
+            slot = -1;
+            for (int i = 0; i < loadout.Count; i++)
+                if (loadout[i].Weapon == weapon && (slot < 0 || loadout[i].Tier > loadout[slot].Tier)) slot = i; // the highest copy
+        }
+        if (slot < 0) return curve[0];
+        int tier = loadout[slot].Tier + (IsEvolved(weapon) ? 1 : 0);
+        return curve[Math.Clamp(tier, 1, curve.Length) - 1];
+    }
+
+    /// <summary>Bitmask (bit = player slot) of who owns the stacks of a status about to be consumed.</summary>
+    private static int ConsumedOwners(in EnemyState e, int status)
+    {
+        if (e.Statuses?[status] is not StatusSlot slot) return 0;
+        int mask = 0;
+        foreach (StatusStack st in slot.StackList)
+            if (st.Owner >= 0 && st.Owner < 31) mask |= 1 << st.Owner;
+        return mask;
     }
 
     /// <summary>"An ally applied the first element": any stack of the status already on the target has another owner.</summary>
@@ -2189,13 +2236,14 @@ public sealed partial class World
         return toHp;
     }
 
-    /// <summary>Vulnerability from statuses (mark): one pool per enemy, capped at +60% (§5.5).</summary>
+    /// <summary>Vulnerability from statuses (mark, corrode's per-stack Weaken): one pool per enemy, capped at +60% (§5.5).</summary>
     private float Vulnerability(in EnemyState e)
     {
         float v = e.VulnBonus; // a behaviour's own window (Overheat); joins the pool and its cap
         if (e.Statuses == null) return MathF.Min(v, 0.6f);
         for (int s = 0; s < e.Statuses.Length; s++)
-            if (e.Statuses[s] is StatusSlot slot && slot.StackList.Count > 0) v += _content.Statuses[s].Vulnerability;
+            if (e.Statuses[s] is StatusSlot slot && slot.StackList.Count > 0)
+                v += _content.Statuses[s].Vulnerability + _content.Statuses[s].VulnerabilityPerStack * slot.StackList.Count; // mark; corrode Weaken (§16.5)
         return MathF.Min(v, 0.6f);
     }
 

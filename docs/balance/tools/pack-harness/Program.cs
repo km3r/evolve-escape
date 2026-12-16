@@ -20,7 +20,72 @@ string mode = args[0];
 if (mode == "pack") return Pack(args[1], int.Parse(args[2]), int.Parse(args[3]), args.Length > 4 ? args[4] : "human-normal", args.Length > 5 ? int.Parse(args[5]) : 12);
 if (mode == "heal") return Heal(args);
 if (mode == "wave") return WaveDps(args);
+if (mode == "s4") return S4(int.Parse(args[1]), int.Parse(args[2]), args.Length > 3 ? int.Parse(args[3]) : 300);
 return 2;
+
+// 2026-12-15 (N1 Issue 24, interactions.md §8 S-4): s4 <seconds> <seeds> [crawlers]
+// 4P, god mode: P1 Cryo Failure (Security SMG), P2-P4 Bone Saw T4 + Galvanic + Ionized + Synapse Relay (Volt 3), crawlers
+// topped up to the count around the team. Pass: no effect-queue carry-over lasting > 1 tick; <= 2 Shatters/s per target.
+int S4(int seconds, int seeds, int crowd)
+{
+    int shatter = -1;
+    for (int r = 0; r < content.Reactions.Count; r++) if (content.Reactions[r].Id == "reaction/shatter") shatter = r;
+    Console.WriteLine($"S-4 {seconds}s x {seeds} seeds, {crowd} crawlers");
+    Console.WriteLine("| seed | reactions/s | shatters/s | max shatters/s/target | longest carry-over (ticks) | queue peak | dropped | team DPS |");
+    Console.WriteLine("|---|---|---|---|---|---|---|---|");
+    for (int s = 1; s <= seeds; s++)
+    {
+        var session = new RunSession(content, new WorldSetup
+        {
+            PlayerCount = 4, Seed = (ulong)s,
+            PlayerCharacters = ["character/cryo-failure", "character/baseline", "character/baseline", "character/baseline"],
+            PlayerLoadouts = [["weapon/security-smg"], [], [], []],
+        });
+        World w = session.World;
+        w.ExplainHits = false;
+        session.Console("god all on");
+        for (int p = 2; p <= 4; p++)
+        {
+            while (w.WeaponCount(p - 1) > 0) w.RemoveWeapon(p - 1, 0);
+            var g = session.Console($"give weapon weapon/bone-saw {p} 4"); if (!g.Ok) throw new Exception(g.ToString());
+            foreach (string m in new[] { "galvanic-serum", "ionized-serum", "synapse-relay" })
+            { var r = session.Console($"give mutation mutation/{m} {p}"); if (!r.Ok) throw new Exception(r.ToString()); }
+        }
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        int total = seconds * SimConstants.TickRate, spawnI = 0, run = 0, longest = 0, reactions = 0, shatters = 0;
+        double dmg = 0;
+        var perTarget = new Dictionary<int, Queue<int>>();
+        int maxPerTarget = 0;
+        for (int t = 0; t < total; t++)
+        {
+            for (int k = 0; k < 20 && w.Enemies.Length < crowd; k++, spawnI++)
+            {
+                double a = (spawnI * 2.399963) % (2 * Math.PI), rad = 3 + (spawnI % 9);
+                float ex = Math.Clamp((float)(Math.Cos(a) * rad), -w.Arena.HalfWidth + 1f, w.Arena.HalfWidth - 1f);
+                float ey = Math.Clamp((float)(Math.Sin(a) * rad), -w.Arena.HalfDepth + 1f, w.Arena.HalfDepth - 1f);
+                w.SpawnEnemy("enemy/crawler", ex, ey);
+            }
+            BotInput.Fill(w, commands, profile: BotProfile.ByName("human-normal"));
+            session.Step(commands);
+            run = w.EffectQueue.CarriedOver > 0 ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+            foreach (SimEvent ev in w.Events)
+            {
+                if (ev.Owner >= 0 && ev.Type is SimEventType.Hit or SimEventType.StatusTick) dmg += ev.Amount;
+                if (ev.Type != SimEventType.Reaction) continue;
+                reactions++;
+                if ((int)ev.Amount != shatter) continue;
+                shatters++;
+                if (!perTarget.TryGetValue(ev.EntityId, out var q)) perTarget[ev.EntityId] = q = new Queue<int>();
+                q.Enqueue(t);
+                while (q.Peek() <= t - SimConstants.TickRate) q.Dequeue();
+                maxPerTarget = Math.Max(maxPerTarget, q.Count);
+            }
+        }
+        Console.WriteLine($"| {s} | {reactions / (double)seconds:0.0} | {shatters / (double)seconds:0.0} | {maxPerTarget} | {longest} | {w.EffectQueue.PeakPending} | {w.EffectQueue.DroppedByDepth + w.EffectQueue.DroppedByCap} | {dmg / seconds:0} |");
+    }
+    return 0;
+}
 
 // 2026-11-25 (idle cone fallback): wave <players> <seeds> <wave,wave> <cfg> [firstSeed]
 // cfg lines: label | weapon | base profile | knobs or - | patches or -   (patches: file.json:json.path=v;file.json:json.path=v)
