@@ -1,5 +1,5 @@
 {
-  "notes": "Status rules: interactions.md §4.1, §4.3-4.7, §4.9 (Proposed). DoT is a snapshot of the applying hit (dotFraction); damagePerSecond is the fallback when there is no hit.",
+  "notes": "Status rules: interactions.md §4.1, §4.3-4.7, §4.9 (Proposed); §16.5 numbers (N1 Issue 24): chill 0.10/stack, jolt 2 jumps at 0.3, corrode Weaken 0.03/stack (vulnerability pool, 5-stack slot across players). DoT is a snapshot of the applying hit (dotFraction); damagePerSecond is the fallback when there is no hit.",
   "statuses": [
     {
       "id": "status/burn",
@@ -17,7 +17,7 @@
       "element": "element:cryo",
       "maxStacks": 5,
       "durationSeconds": 3,
-      "slowPerStack": 0.07,
+      "slowPerStack": 0.10,
       "slowCaps": { "enemy:boss": 0.3 },
       "logic": { "use": "status-logic/freeze", "threshold": 5, "freezeSeconds": 1, "refreezeMinTicks": 90, "resist": { "enemy:elite": 0.5, "enemy:boss": 0 } }
     },
@@ -27,7 +27,7 @@
       "element": "element:shock",
       "maxStacks": 5,
       "durationSeconds": 2,
-      "logic": { "use": "status-logic/chain", "radius": 2.5, "damageShare": 0.4, "jumps": 1 }
+      "logic": { "use": "status-logic/chain", "radius": 2.5, "damageShare": 0.3, "jumps": 2 }
     },
     {
       "id": "status/mark",
@@ -45,7 +45,8 @@
       "ticksPerSecond": 10,
       "dotFraction": 0.04,
       "damagePerSecond": 1.5,
-      "armorShredPerStack": 2
+      "armorShredPerStack": 2,
+      "vulnerabilityPerStack": 0.03
     },
     {
       "id": "status/brittle",

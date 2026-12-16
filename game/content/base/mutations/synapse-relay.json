@@ -1,26 +1,21 @@
 {
   "id": "mutation/synapse-relay",
   "display": "Synapse Relay",
-  "description": "Your jolt chains jump to 2 more enemies, reach further and hit much harder.",
+  "description": "Your jolt chains reach much further and barely weaken as they jump.",
   "kind": "implant",
   "strain": "strain:volt",
   "slot": "slot:head",
   "modifiers": [
     {
-      "stat": "stat/chain-jumps",
-      "op": "flat",
-      "value": 2
-    },
-    {
       "stat": "stat/chain-radius",
       "op": "flat",
-      "value": 1.0
+      "value": 1.5
     },
     {
       "stat": "stat/chain-damage",
       "op": "flat",
-      "value": 0.6
+      "value": 0.7
     }
   ],
-  "notes": "Spec: docs/design/content/mutations/synapse-relay.md (Approved 2026-11-05)."
+  "notes": "Spec: docs/design/content/mutations/synapse-relay.md (Approved 2026-11-05; revised 2026-12-10 per Q-177 (b))."
 }

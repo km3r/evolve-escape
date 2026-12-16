@@ -181,11 +181,11 @@ public class StatusTests
     public void Jolt_ChainsToNeighbours_AsDeferredHits_UntilTheDepthLimit()
     {
         ContentSet c = Load();
-        // Three dummies 2 u apart on a line; the shock gun hits the first.
+        // Four dummies 2 u apart on a line; the shock gun hits the first.
         World w = Make(c, "weapon/shock",
-            new EnemySpawn("enemy/dummy", 6f, 0f), new EnemySpawn("enemy/dummy", 8f, 0f), new EnemySpawn("enemy/dummy", 10f, 0f));
+            new EnemySpawn("enemy/dummy", 6f, 0f), new EnemySpawn("enemy/dummy", 8f, 0f), new EnemySpawn("enemy/dummy", 10f, 0f), new EnemySpawn("enemy/dummy", 12f, 0f));
         w.ProcLog.Enabled = true;
-        int a = w.Enemies[0].Id, b = w.Enemies[1].Id, cc = w.Enemies[2].Id;
+        int a = w.Enemies[0].Id, b = w.Enemies[1].Id, cc = w.Enemies[2].Id, d = w.Enemies[3].Id;
         var hits = new List<SimEvent>();
         for (int t = 0; t < 40; t++)
         {
@@ -193,7 +193,8 @@ public class StatusTests
             hits.AddRange(w.Events.Where(e => e.Type == SimEventType.Hit));
         }
         Assert.True(w.StatusStacks(b, "status/jolt") > 0, "the jolt should chain to the second dummy");
-        Assert.Equal(0, w.StatusStacks(cc, "status/jolt")); // jumps: 1 (§4.9)
+        Assert.True(w.StatusStacks(cc, "status/jolt") > 0, "jumps: 2 (§16.5): the chain reaches the third dummy");
+        Assert.Equal(0, w.StatusStacks(d, "status/jolt")); // and stops there
         Assert.Contains(hits, h => h.EntityId == b && h.Amount < 10f); // a chain hit is a share of the hit
         Assert.Contains(w.ProcLog.Entries, e => e.Text.Contains("chain hit"));
         Assert.True(w.StatusStacks(a, "status/jolt") > 0);
