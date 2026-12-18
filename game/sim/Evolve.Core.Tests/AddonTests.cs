@@ -2,6 +2,7 @@ using Evolve.Core.Bots;
 using Evolve.Core.Content;
 using Evolve.Core.Effects;
 using Evolve.Core.Encounters;
+using Evolve.Core.Encounters.Patterns;
 using Evolve.Core.Profile;
 using Evolve.Core.Runs;
 using Evolve.Core.Simulation;
@@ -58,12 +59,57 @@ public sealed class CullObjective : ObjectiveType<CullParams>
         : new(ObjectiveStatus.Running, $"CULL  {ctx.Kills}/{p.Kills}");
 }
 
+public sealed record TestPulseParams
+{
+    public float Radius { get; init; } = 3f;
+    public Adaptive WindupFrames { get; init; } = 30f;
+    public Adaptive Pulses { get; init; } = 1f;
+    public float Damage { get; init; } = 5f;
+}
+
+/// <summary>
+/// <c>piece/test-pulse</c> (N1 Issue 8, ADR-0004 §3 add-on fixture): a boss piece from outside the core: <c>pulses</c> circle
+/// slams around the body, one after another, each hitting once at impact. Outcome <c>done</c>.
+/// </summary>
+public sealed class TestPulsePiece : PatternPiece<TestPulseParams>
+{
+    public override string Id => "piece/test-pulse";
+    public override IReadOnlyList<string> Outcomes { get; } = ["done"];
+
+    protected override void Validate(TestPulseParams p, ParamValidation v)
+    {
+        if (!(p.Radius > 0f)) v.Error("radius", "must be > 0");
+        foreach (float n in p.Pulses.All) if (n < 1) v.Error("pulses", "must be >= 1");
+    }
+
+    protected override IEnumerable<int> WindupTicks(TestPulseParams p) => Ints(p.WindupFrames);
+
+    protected override void Start(TestPulseParams p, ref PieceState s, IPatternContext ctx)
+    {
+        s.Count = (int)ctx.Resolve(p.Pulses);
+        s.Tel0 = ctx.BeginTelegraph(Simulation.TelegraphShape.Circle, 1f, 0f, p.Radius, 0f, (int)ctx.Resolve(p.WindupFrames));
+    }
+
+    protected override PieceResult Tick(TestPulseParams p, ref PieceState s, IPatternContext ctx)
+    {
+        ctx.Hold();
+        if (!ctx.TelegraphReady(s.Tel0)) return PieceResult.Running;
+        ctx.HitPlayersInTelegraph(s.Tel0, p.Damage, DamageKind.Hit);
+        ctx.EndTelegraph(s.Tel0);
+        s.Tel0 = -1;
+        if (--s.Count <= 0) return PieceResult.Finish("done");
+        s.Tel0 = ctx.BeginTelegraph(Simulation.TelegraphShape.Circle, 1f, 0f, p.Radius, 0f, (int)ctx.Resolve(p.WindupFrames));
+        return PieceResult.Running;
+    }
+}
+
 public sealed class SonicAddonPlugins : IPluginModule
 {
     public void Register(PluginRegistry registry)
     {
         registry.AddVerb(new ResonateVerb());
         registry.AddObjective(new CullObjective());
+        registry.AddPiece(new TestPulsePiece()); // N1 Issue 8: a boss piece from the add-on's own module
     }
 }
 
@@ -132,6 +178,7 @@ public class AddonTests
         Assert.False(r.Ok);
         Assert.Contains(r.Report.Errors, e => e.Message.Contains("verb/test-resonate"));
         Assert.Contains(r.Report.Errors, e => e.Message.Contains("objective/test-cull"));
+        Assert.Contains(r.Report.Errors, e => e.Message.Contains("piece/test-pulse"));
     }
 
     [Fact]
@@ -170,6 +217,50 @@ public class AddonTests
         Assert.Equal(2f, w.PlayerStat(0, c.Stats.Get("stat/sonic-power")).Value);
 
         Assert.Equal(0, BotRunner.Run(c, options with { Seeds = 3 }).ExitCode);
+    }
+
+    // ---------------------------------------------------------------- a data-only boss (N1 Issue 8, ADR-0004 §3; spike row 7)
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Addon_ADataOnlyBoss_WithItsOwnPiece_PlaysInABotWave(int players)
+    {
+        ContentSet c = AddonContent.Set;
+        Assert.NotNull(c.EnemyPattern(c.EnemyIndex("enemy/echo-warden")));
+        var options = new BotRunOptions { Players = players, Wave = "wave/sonic-boss", God = true, BudgetMsPerTick = 50 };
+        var w = new World(c, BotRunner.SetupFor(c, options, 7));
+        for (int p = 0; p < players; p++) w.SetGodMode(p, true);
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        int pulses = 0, sweeps = 0, slams = 0, phases = 0, mites = 0, chimes = 0;
+        var seen = new HashSet<int>();
+        int boss = -1, mite = c.EnemyIndex("enemy/echo-mite"), chime = c.CueIndex("cue/sonic-chime");
+        while (w.Wave!.Value.Status == ObjectiveStatus.Running && w.Tick < 150 * SimConstants.TickRate)
+        {
+            BotInput.Fill(w, commands);
+            w.Step(commands);
+            boss = w.BossBar?.EnemyId ?? boss;
+            if (w.Tick < 45) mites = Math.Max(mites, w.SpawnMarkers.ToArray().Count(m => m.Enemy == mite));
+            foreach (TelegraphState t in w.Telegraphs)
+            {
+                if (t.EnemyId != boss || !seen.Add(t.Id)) continue;
+                if (t.Shape == TelegraphShape.Circle) pulses++;
+                if (t.Shape == TelegraphShape.Arc) sweeps++;
+                if (t.Shape == TelegraphShape.Line && t.Width > 1f) slams++;
+            }
+            foreach (SimEvent e in w.Events)
+            {
+                if (e.Type == SimEventType.Cue && e.Flags == c.CueIndex("cue/boss-phase")) phases++;
+                if (e.Type == SimEventType.Cue && e.Flags == chime && e.Owner < 0) chimes++;
+            }
+        }
+        Assert.Equal(ObjectiveStatus.Success, w.Wave!.Value.Status); // the boss died: the wave was won
+        Assert.True(pulses > 0, "the add-on's own piece ran");
+        Assert.True(slams > 0, "a core telegraph step ran");
+        Assert.Equal(1, phases);
+        Assert.Equal(players switch { 1 => 2, 2 => 3, _ => 4 }, mites); // onEnter verb/spawn-enemy, byUp
+        Assert.True(chimes > 0, "the piece's on.done branch ran its verbs");
+        _ = sweeps; // phase 2's sweep needs a player within 8 u; not every seed gets one
     }
 
     // ---------------------------------------------------------------- deployable kinds (N1 Issue 7)

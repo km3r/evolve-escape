@@ -1,0 +1,9 @@
+{
+  "id": "wave/sonic-boss",
+  "display": "Echo Warden",
+  "notes": "N1 Issue 8: the add-on's data-only boss (enemy/echo-warden) in a core boss wave.",
+  "type": "wave-type/boss",
+  "params": { "boss": "enemy/echo-warden", "at": [0, 6] },
+  "spawns": { "pool": ["enemy/echo-mite"], "perSecond": 0.5, "maxAlive": 6, "startDelaySeconds": 2 },
+  "hardLimitSeconds": 150
+}
