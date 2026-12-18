@@ -174,6 +174,24 @@ public sealed record BossDef
     public int BreatherTicks { get; init; } = 120;
     /// <summary>Max HP × this by the run's player count.</summary>
     public float[] HpByPlayers { get; init; } = [1f, 1.7f, 2.3f, 2.9f];
+
+    // ---- boss pattern (ADR-0004 §2, N1 Issue 8). A boss with `attacks` is patterned: the pattern runner plays it instead of `behaviours`.
+
+    /// <summary>Attacks by name, each a list of steps; phases list them by name.</summary>
+    public Dictionary<string, BossAttackDef>? Attacks { get; init; }
+    /// <summary>Named step lists (or one step) that steps reuse with <c>{ "ref": name }</c>.</summary>
+    public Dictionary<string, JsonElement>? Fragments { get; init; }
+    /// <summary>A second step track alongside the attacks (Lockdown AI, Issue 9). Not run yet: a pattern with one fails validation.</summary>
+    public JsonElement Director { get; init; }
+    /// <summary>The channels this boss uses (<c>registries/channels.json</c>), up to <c>encounters.maxChannels</c>.</summary>
+    public string[] Channels { get; init; } = [];
+}
+
+/// <summary>One pattern attack (ADR-0004 §2): its steps.</summary>
+public sealed record BossAttackDef
+{
+    public required JsonElement[] Steps { get; init; }
+    public string? Notes { get; init; }
 }
 
 public sealed record BossPhaseDef
@@ -181,6 +199,68 @@ public sealed record BossPhaseDef
     public required float FromHp { get; init; }
     /// <summary>Armor in this phase (null = the enemy's own).</summary>
     public float? Armor { get; init; }
+
+    // ---- pattern fields (ADR-0004 §2; patterned bosses only)
+
+    /// <summary>Steps run once when the phase starts, after the breather (they never take an attack token).</summary>
+    public JsonElement[]? OnEnter { get; init; }
+    /// <summary>Movement between attacks: <c>"hold"</c>, a movement-only behaviour ID, or <c>{ "use": id, "params": {…} }</c>.</summary>
+    public JsonElement Idle { get; init; }
+    /// <summary>Frames between one attack ending and the next being picked.</summary>
+    public int? GapFrames { get; init; }
+    /// <summary><c>priority</c> (list order) or <c>weighted</c>.</summary>
+    public string? Pick { get; init; }
+    /// <summary>A pick also waits for the shared attack gate (on screen + a free token). Default true.</summary>
+    public bool UsesAttackToken { get; init; } = true;
+    public PatternAttackEntryDef[]? Attacks { get; init; }
+}
+
+/// <summary>One attack a phase may pick (ADR-0004 §2 phase <c>attacks</c>).</summary>
+public sealed record PatternAttackEntryDef
+{
+    public required string Attack { get; init; }
+    public float Weight { get; init; } = 1f;
+    public PatternConditionDef? If { get; init; }
+    /// <summary>Used this many times in a row, it's skipped (0 = no limit).</summary>
+    public int MaxStreak { get; init; }
+    /// <summary>A clock: eligible when due (seconds; 0 = never in that phase).</summary>
+    public Encounters.Patterns.Adaptive? EverySeconds { get; init; }
+    /// <summary>A shared clock's name (default: the attack's own).</summary>
+    public string? Clock { get; init; }
+    /// <summary><c>start</c> (default) or <c>end</c>.</summary>
+    public string? ResetAt { get; init; }
+    /// <summary>Overrides the phase's gap after this attack.</summary>
+    public int? GapFrames { get; init; }
+}
+
+/// <summary>A pattern condition (ADR-0004 §2 <c>if</c>): every field given must hold. Checked against the picked target.</summary>
+public sealed record PatternConditionDef
+{
+    public bool? ClearShot { get; init; }
+    public float? InRange { get; init; }
+    public float? OutOfRange { get; init; }
+    public int? PhaseAtLeast { get; init; }
+    public int? PlayersUpAtLeast { get; init; }
+    /// <summary>A latched runner event, e.g. <c>channel-closed:channel/shell</c>; consumed when the attack starts.</summary>
+    public string? Pending { get; init; }
+}
+
+/// <summary>One boss channel (<c>registries/channels.json</c>, ADR-0004 §4).</summary>
+public sealed record ChannelDef
+{
+    /// <summary><c>channel/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    public float Default { get; init; }
+    /// <summary>What the engine reads it for: <c>immune</c>, <c>damage-taken</c>, or none (presentation only). Runner built-ins: <c>phase</c>, <c>breather</c> (read-only).</summary>
+    public string? Role { get; init; }
+    /// <summary>The debug overlay's label.</summary>
+    public string? Display { get; init; }
+}
+
+public sealed record ChannelRegistryDef
+{
+    public required ChannelDef[] Channels { get; init; }
+    public string? Notes { get; init; }
 }
 
 /// <summary>Per-enemy resist flags (interactions.md §5.8).</summary>

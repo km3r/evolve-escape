@@ -16,6 +16,7 @@ public sealed record PlayCueParams
 public sealed class PlayCueVerb : EffectVerb<PlayCueParams>
 {
     public override string Id => "verb/play-cue";
+    public override VerbContexts Contexts => VerbContexts.Both;
 
     protected override void Validate(PlayCueParams p, ParamValidation v)
     {

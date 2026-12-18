@@ -25,7 +25,17 @@ public interface IEffectVerb
     void Validate(object parameters, ParamValidation validation);
 
     void Execute(object parameters, IEffectContext context);
+
+    /// <summary>
+    /// Where it can run (ADR-0004 §8): a player effect (weapons, items, mutations; <see cref="IEffectContext"/>), a boss
+    /// pattern's <c>do</c> step (<see cref="IEncounterContext"/>), or both. The validator rejects a verb used where it can't run.
+    /// </summary>
+    VerbContexts Contexts { get; }
 }
+
+/// <summary>The contexts a verb supports (<see cref="IEffectVerb.Contexts"/>).</summary>
+[Flags]
+public enum VerbContexts : byte { Player = 1, Encounter = 2, Both = Player | Encounter }
 
 /// <summary>Typed base class for verbs.</summary>
 public abstract class EffectVerb<TParams> : IEffectVerb where TParams : class
@@ -35,6 +45,9 @@ public abstract class EffectVerb<TParams> : IEffectVerb where TParams : class
 
     void IEffectVerb.Validate(object parameters, ParamValidation validation) => Validate((TParams)parameters, validation);
     void IEffectVerb.Execute(object parameters, IEffectContext context) => Execute((TParams)parameters, context);
+
+    /// <summary>Default: player effects only.</summary>
+    public virtual VerbContexts Contexts => VerbContexts.Player;
 
     protected virtual void Validate(TParams parameters, ParamValidation validation) { }
     protected abstract void Execute(TParams parameters, IEffectContext context);
@@ -285,6 +298,19 @@ public sealed class PluginRegistry
     public IEnumerable<IEffectVerb> Verbs => _verbs.Values;
     public IEnumerable<IObjectiveType> Objectives => _objectives.Values;
 
+    private readonly SortedDictionary<string, Encounters.Patterns.IPatternPiece> _pieces = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, Encounters.Patterns.ITargetSelector> _targets = new(StringComparer.Ordinal);
+
+    /// <summary>Boss pattern behaviour pieces (<c>piece/…</c>, ADR-0004 §3).</summary>
+    public void AddPiece(Encounters.Patterns.IPatternPiece piece) => AddTo(_pieces, piece.Id, "piece/", piece);
+    public bool TryGetPiece(string id, out Encounters.Patterns.IPatternPiece piece) => _pieces.TryGetValue(id, out piece!);
+    public IEnumerable<Encounters.Patterns.IPatternPiece> Pieces => _pieces.Values;
+
+    /// <summary>Boss pattern target selectors (<c>target/…</c>, ADR-0004 §2).</summary>
+    public void AddTarget(Encounters.Patterns.ITargetSelector target) => AddTo(_targets, target.Id, "target/", target);
+    public bool TryGetTarget(string id, out Encounters.Patterns.ITargetSelector target) => _targets.TryGetValue(id, out target!);
+    public IEnumerable<Encounters.Patterns.ITargetSelector> Targets => _targets.Values;
+
     private static void AddTo<T>(SortedDictionary<string, T> map, string id, string prefix, T plugin)
     {
         if (!id.StartsWith(prefix, StringComparison.Ordinal) || id.Length <= prefix.Length)
@@ -320,6 +346,13 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.PlayCueVerb());
         registry.AddVerb(new Verbs.FeatureAddVerb());
         registry.AddVerb(new Verbs.FeatureSetVerb());
+        registry.AddVerb(new Verbs.SpawnEnemyVerb());
+        registry.AddVerb(new Verbs.SetChannelVerb());
+        registry.AddPiece(new Encounters.Patterns.SweepBeamPiece());
+        registry.AddPiece(new Encounters.Patterns.RamChargePiece());
+        registry.AddTarget(new Encounters.Patterns.NearestTarget());
+        registry.AddTarget(new Encounters.Patterns.NotLastTarget());
+        registry.AddTarget(new Encounters.Patterns.SpreadTarget());
         registry.AddObjective(new SurviveObjective());
         registry.AddObjective(new PurgeObjective());
         registry.AddObjective(new HuntObjective());
