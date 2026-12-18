@@ -106,6 +106,8 @@ public sealed record BotRunResult(
     /// spent and bought, and whether the run ended in a wipe (lost with every player out). <see cref="Deaths"/> counts
     /// downs only.</summary>
     public int Revives { get; init; }
+    /// <summary>N1 Issue 8: game seconds at each boss phase start (the <c>cue/boss-phase</c> events), in order.</summary>
+    public float[] BossPhaseSeconds { get; init; } = [];
     public int ChargesSpent { get; init; }
     public int ChargesBought { get; init; }
     public int ChargesLeft { get; init; }
@@ -223,6 +225,7 @@ public sealed record BotRunSummary(BotRunOptions Options, IReadOnlyList<BotRunRe
                 ["wall_s"] = Math.Round(r.WallSeconds, 3),
                 ["error"] = r.Error,
                 ["crash_bundle"] = r.CrashBundle,
+                ["boss_phase_s"] = new System.Text.Json.Nodes.JsonArray([.. r.BossPhaseSeconds.Select(x => (System.Text.Json.Nodes.JsonNode?)Math.Round(x, 2))]),
             };
             yield return o.ToJsonString();
         }
@@ -304,6 +307,8 @@ public static class BotRunner
         int revives = 0, spent = 0, bought = 0, charges = w.ReviveCharges;
         var downsBy = new int[o.Players];
         var threat = new List<float>();
+        var bossPhases = new List<float>();
+        int bossPhaseCue = content.CueIndex(EngineCues.BossPhase);
         try
         {
             int limit = o.MaxSeconds * SimConstants.TickRate * (o.Run != null ? content.RunSlotCount(o.Run) : 1);
@@ -325,6 +330,7 @@ public static class BotRunner
                 {
                     if (e.Type == SimEventType.WaveEnd) cleared++;
                     if (e.Type == SimEventType.Kill) kills++;
+                    if (e.Type == SimEventType.Cue && e.Flags == bossPhaseCue && bossPhaseCue >= 0) bossPhases.Add(w.Tick / (float)SimConstants.TickRate);
                     if (e.Type != SimEventType.PlayerOut) continue;
                     if (e.Amount > 0f) { revives++; continue; } // amount 1 = back up mid-wave (second wind, marker revive)
                     if (e.Owner < o.Players) downsBy[e.Owner]++;
@@ -368,6 +374,7 @@ public static class BotRunner
             Choices = choices,
             Branches = [.. w.SlotOutcomes.Where(x => x.Branch >= 0).Select(x => x.Branch + 1)],
             Revives = revives,
+            BossPhaseSeconds = [.. bossPhases],
             ChargesSpent = spent,
             ChargesBought = bought,
             ChargesLeft = w.ReviveCharges,

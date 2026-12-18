@@ -85,6 +85,7 @@ public sealed partial class World
             if (e.Dead) continue;
             if (e.VulnTicks > 0 && --e.VulnTicks == 0) e.VulnBonus = 0f;
             if (!IsBoss(_content.EnemyList[e.Def])) continue;
+            if (e.Pattern != null) TickChannels(ref e); // pattern channels run down like the damage window (breathers too)
             if (e.BreatherTicks > 0) e.BreatherTicks--;
             BossHoldsThreshold(ref e); // a threshold crossed this tick (one per tick; the breather shields the rest)
         }
@@ -99,6 +100,30 @@ public sealed partial class World
         if (e.BreatherTicks > 0 || e.Shelled) return; // shielded
         e.Hp -= amount;
         if (e.Hp <= 0f) Kill(ref e, 0, -1, default);
+    }
+
+    /// <summary>
+    /// Debug (<c>boss phase &lt;n&gt;</c>, N1 Issue 8 screenshots and per-phase checks): the first living boss drops to phase
+    /// <paramref name="phase"/>'s threshold as if damage crossed it (interrupt, cue, breather). False if there's no boss or
+    /// it's already at or past that phase.
+    /// </summary>
+    internal bool ForceBossPhase(int phase)
+    {
+        Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            ref EnemyState e = ref enemies[i];
+            if (e.Dead || _content.EnemyList[e.Def].Boss is not BossDef b) continue;
+            if (phase <= e.BossPhase || phase >= b.Phases.Length) return false;
+            while (e.BossPhase < phase)
+            {
+                e.BreatherTicks = 0;
+                e.Hp = b.Phases[e.BossPhase + 1].FromHp * e.MaxHp;
+                BossHoldsThreshold(ref e);
+            }
+            return true;
+        }
+        return false;
     }
 
     /// <summary>Armor for a boss's current phase, when the phase sets one.</summary>

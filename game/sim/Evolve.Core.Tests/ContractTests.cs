@@ -26,6 +26,8 @@ public class ContractTests
         ["verb/play-cue"] = "{\"cue\":\"cue/sonic-chime\",\"value\":1}",
         ["verb/feature-add"] = "{\"feature\":\"feature/live-floor\",\"radius\":2,\"frames\":120}",
         ["verb/feature-set"] = "{\"handle\":\"rift\",\"op\":\"drop\"}",
+        ["verb/spawn-enemy"] = "{\"enemy\":\"enemy/crawler\",\"count\":{\"byUp\":[1,2,3,3]},\"markerFrames\":45}",
+        ["verb/set-channel"] = "{\"channel\":\"channel/vuln\",\"value\":0.25,\"frames\":60}",
         ["verb/test-resonate"] = "{\"status\":\"status/resonance\",\"stat\":\"stat/sonic-power\"}",
         ["objective/survive"] = "{\"seconds\":30}",
         ["objective/purge"] = "{\"quota\":[40,64,84,104]}",

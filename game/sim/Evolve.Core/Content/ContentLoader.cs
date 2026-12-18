@@ -99,6 +99,7 @@ public static partial class ContentLoader
         var roleDefs = new SortedDictionary<string, RoleDef>(StringComparer.Ordinal);
         var slotRoleDefs = new SortedDictionary<string, (SlotRoleDef Def, string File)>(StringComparer.Ordinal);
         var cueDefs = new SortedDictionary<string, (SimCueDef Def, string File)>(StringComparer.Ordinal);
+        var channelDefs = new SortedDictionary<string, (ChannelDef Def, string File)>(StringComparer.Ordinal);
         var difficultyDefs = new SortedDictionary<string, (DifficultyDef Def, string File)>(StringComparer.Ordinal);
         var biomes = new SortedDictionary<string, BiomeDef>(StringComparer.Ordinal);
         var biomeFiles = new Dictionary<string, string>();
@@ -278,6 +279,19 @@ public static partial class ContentLoader
                 }
             }
 
+            string channelsPath = Path.Combine(packDir, "registries", "channels.json");
+            if (File.Exists(channelsPath) && Read<ChannelRegistryDef>(channelsPath, root, report) is ChannelRegistryDef channelsReg)
+            {
+                string rel = Rel(root, channelsPath);
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (ChannelDef ch in channelsReg.Channels)
+                {
+                    if (!ch.Id.StartsWith("channel/", StringComparison.Ordinal) || ch.Id.Length <= 8) report.Error(rel, $"channels[{ch.Id}]", "a channel ID looks like channel/<name>");
+                    else if (!seen.Add(ch.Id)) report.Error(rel, $"channels[{ch.Id}]", "listed twice in one file");
+                    else channelDefs[ch.Id] = (ch, rel); // later packs replace a row
+                }
+            }
+
             string difficultiesPath = Path.Combine(packDir, "registries", "difficulties.json");
             if (File.Exists(difficultiesPath))
             {
@@ -400,6 +414,8 @@ public static partial class ContentLoader
         knownIds.UnionWith(traits.Keys);
         knownIds.UnionWith(mutations.Keys);
         List<SimCueDef> cues = BuildCues(cueDefs, report);
+        List<ChannelDef> channels = BuildChannels(channelDefs, report);
+        knownIds.UnionWith(channels.Select(c => c.Id));
         knownIds.UnionWith(cues.Select(c => c.Id));
         List<FeatureKindDef> features = BuildFeatureKinds(featureKinds, featureFiles, combat, report);
         knownIds.UnionWith(features.Select(f => f.Id));
@@ -425,10 +441,12 @@ public static partial class ContentLoader
             CheckOwnElementStatus(w, effects[w.Id], weaponFiles[w.Id], elements, report);
         }
         var behaviours = new List<Enemies.CompiledBehaviour[]>();
+        var patterns = new List<Encounters.Patterns.CompiledPattern?>();
         foreach (EnemyDef e in enemies.Values)
         {
             ValidateEnemy(e, enemyFiles[e.Id], tags, report);
             behaviours.Add(CompileBehaviours(e, enemyFiles[e.Id], effectCtx, combat));
+            patterns.Add(CompilePattern(e, enemyFiles[e.Id], effectCtx, combat, channels));
         }
         foreach (ItemDef i in items.Values)
         {
@@ -504,6 +522,7 @@ public static partial class ContentLoader
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
         var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs));
         set.SetBehaviours(behaviours.ToArray());
+        set.SetPatterns(patterns.ToArray(), channels);
         set.SetReactions(reactions, reactionBaseFloor);
         set.SetEliteTraits(traits.Values.ToArray());
         set.SetRuns(runs.Values.ToArray());
@@ -997,6 +1016,12 @@ public static partial class ContentLoader
                 if (!ctx.Plugins.TryGetVerb(call.Verb, out IEffectVerb verb))
                 {
                     ctx.Report.Error(file, $"{callField}.verb", $"unknown verb '{call.Verb}' (known: {string.Join(", ", ctx.Plugins.Verbs.Select(v => v.Id))})");
+                    ok = false;
+                    continue;
+                }
+                if ((verb.Contexts & VerbContexts.Player) == 0) // ADR-0004 §8: an encounter verb can't run in a player effect
+                {
+                    ctx.Report.Error(file, $"{callField}.verb", $"{verb.Id} runs in boss patterns only, not in a player effect");
                     ok = false;
                     continue;
                 }

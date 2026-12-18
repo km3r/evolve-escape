@@ -68,10 +68,12 @@ public class ReviewFixTests
         Assert.Equal(spent, w.WaveThreatSpent);
     }
 
-    [Fact]
-    public void S4_APhaseThreshold_ClearsTheBossesAttackDecals()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // N1 Issue 8: the pattern Warden's interrupt
+    public void S4_APhaseThreshold_ClearsTheBossesAttackDecals(bool pattern)
     {
-        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = 1, Wave = "wave/warden-unit", Seed = 3, PlayerWeapons = ["weapon/railgun"] });
+        var w = new World(TestContent.Warden(pattern), new WorldSetup { PlayerCount = 1, Wave = "wave/warden-unit", Seed = 3, PlayerWeapons = ["weapon/railgun"] });
         w.SetGodMode(0, true);
         int boss = -1;
         for (int t = 0; t < Seconds(20f); t++)

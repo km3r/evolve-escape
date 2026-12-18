@@ -1,0 +1,13 @@
+{
+  "notes": "Boss channels (ADR-0004 §4, N1 Issue 8): boss state the engine or the client must see. A closed vocabulary: a pattern that names an unlisted channel fails validation. Set by verb/set-channel (channel, value, frames; 0 frames = until changed), by a piece, or (phase, breather) by the pattern runner. role: immune = no damage while > 0 (the shell); damage-taken = joins the vulnerability pool and its cap; phase / breather = runner built-ins, read-only; none = presentation only. A later pack adds rows or replaces one by ID.",
+  "channels": [
+    { "id": "channel/shell", "default": 0, "role": "immune", "display": "Shell" },
+    { "id": "channel/vuln", "default": 0, "role": "damage-taken", "display": "Vulnerable" },
+    { "id": "channel/jammed", "default": 0, "display": "Jammed (pose)" },
+    { "id": "channel/window-left", "default": 0, "display": "Window left (s)" },
+    { "id": "channel/sync-need", "default": 0, "display": "Sync need" },
+    { "id": "channel/sync-armed", "default": 0, "display": "Sync armed" },
+    { "id": "channel/phase", "default": 0, "role": "phase", "display": "Phase" },
+    { "id": "channel/breather", "default": 0, "role": "breather", "display": "Breather" }
+  ]
+}

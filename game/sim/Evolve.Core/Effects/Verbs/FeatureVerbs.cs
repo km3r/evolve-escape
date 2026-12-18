@@ -28,6 +28,7 @@ public sealed record FeatureAddParams
 public sealed class FeatureAddVerb : EffectVerb<FeatureAddParams>
 {
     public override string Id => "verb/feature-add";
+    public override VerbContexts Contexts => VerbContexts.Both;
 
     protected override void Validate(FeatureAddParams p, ParamValidation v)
     {
@@ -61,6 +62,7 @@ public sealed record FeatureSetParams
 public sealed class FeatureSetVerb : EffectVerb<FeatureSetParams>
 {
     public override string Id => "verb/feature-set";
+    public override VerbContexts Contexts => VerbContexts.Both;
 
     protected override void Validate(FeatureSetParams p, ParamValidation v)
     {

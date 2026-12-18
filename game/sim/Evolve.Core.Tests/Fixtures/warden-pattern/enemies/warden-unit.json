@@ -1,0 +1,68 @@
+{
+  "id": "enemy/warden-unit",
+  "override": true,
+  "display": "Warden Unit",
+  "notes": "N1 Issue 8: the Warden as a boss pattern (warden-unit.md 'Pattern form (N1)', ADR-0004 §7), every value copied from today's WardenParams defaults and base warden-unit.json, quirks kept (Q-176 (b)): beams pass pillars, pods have no impact hit, channel/jammed also set during Overheat, chain of 2, ring ~57 f. Everything outside `boss` is base's file unchanged.",
+  "tags": ["enemy:boss"],
+  "threatCost": 0,
+  "xp": 60,
+  "rewardByPlayers": [1, 1.4, 1.75, 2.1],
+  "currency": 30,
+  "stats": { "hp": 2400, "armor": 5, "moveSpeed": 2.5, "radius": 1.6, "contactDamage": 8, "solid": true },
+  "boss": {
+    "breatherTicks": 120,
+    "hpByPlayers": [1.0, 1.8, 2.6, 3.3],
+    "channels": ["channel/vuln", "channel/jammed"],
+    "attacks": {
+      "sweep": {
+        "notes": "Sweep (P1-P2) and twin sweep (P3: 2 beams), then Overheat: +25% damage taken and the jammed lean for 60 f (as coded), hold 60.",
+        "steps": [
+          { "use": "piece/sweep-beam", "params": {
+              "aim": "target", "windupFrames": 40, "radius": 12, "width": 0.6, "damage": 18,
+              "halfDegrees": { "byPhase": [90, 135, 90] }, "frames": { "byPhase": [72, 90, 90] }, "beams": { "byPhase": [1, 1, 2] } } },
+          { "do": [ { "verb": "verb/set-channel", "channel": "channel/vuln", "value": 0.25, "frames": 60 },
+                    { "verb": "verb/set-channel", "channel": "channel/jammed", "value": 1, "frames": 60 } ] },
+          { "wait": { "frames": 60, "move": "hold" } }
+        ]
+      },
+      "charge": {
+        "notes": "Ram charge: one link in P1-P2, a chain of 2 in P3 (target/not-last, then target/spread). The last link's outcome picks the recovery; a shock ring from P2 at the stop point.",
+        "steps": [
+          { "use": "piece/ram-charge", "params": {
+              "target": "target/not-last", "chainTarget": "target/spread", "windupFrames": 45, "chainWindupFrames": 30,
+              "links": { "byPhase": [1, 1, 2] }, "speed": 16, "width": 2.4, "maxLength": 26, "damage": 28,
+              "breaksCover": true, "probeOffset": 0.6, "probeRadius": 0.7, "wallTolerance": 0.1 },
+            "on": {
+              "wall": [ { "do": [ { "verb": "verb/set-channel", "channel": "channel/vuln", "value": 0.5, "frames": 90 },
+                                  { "verb": "verb/set-channel", "channel": "channel/jammed", "value": 1, "frames": 90 } ] },
+                        { "ref": "shock-ring" }, { "wait": { "frames": 90, "move": "hold" } } ],
+              "cover": [ { "ref": "shock-ring" }, { "wait": { "frames": 40, "move": "hold" } } ],
+              "none": [ { "ref": "shock-ring" }, { "wait": { "frames": 30, "move": "hold" } } ]
+            } }
+        ]
+      }
+    },
+    "fragments": {
+      "shock-ring": { "if": { "phaseAtLeast": 1 }, "telegraph": {
+          "shape": "circle", "aim": "self", "length": 10, "windupFrames": 36, "async": true,
+          "strike": { "mode": "ring", "start": 1.5, "speed": 9, "max": 10, "band": 1.0, "damage": 16 } } },
+      "deploy": [
+        { "do": [ { "verb": "verb/spawn-enemy", "enemy": "enemy/sentry", "count": { "byUp": [1, 2, 3, 3] }, "at": "free-point",
+                    "minPlayerDistance": 4, "markerFrames": 45 } ] },
+        { "wait": { "frames": 45, "move": "hold" } }
+      ]
+    },
+    "phases": [
+      { "fromHp": 1.0, "armor": 5, "onEnter": [ { "ref": "deploy" } ], "idle": "behaviour/chase", "gapFrames": 45, "pick": "priority",
+        "attacks": [ { "attack": "sweep", "if": { "clearShot": true, "inRange": 12 }, "maxStreak": 2 },
+                     { "attack": "charge", "maxStreak": 2 } ] },
+      { "fromHp": 0.65, "armor": 5, "onEnter": [ { "ref": "deploy" } ], "idle": "behaviour/chase", "gapFrames": 45, "pick": "priority",
+        "attacks": [ { "attack": "sweep", "if": { "clearShot": true, "inRange": 12 }, "maxStreak": 2 },
+                     { "attack": "charge", "maxStreak": 2 } ] },
+      { "fromHp": 0.35, "armor": 0, "idle": "behaviour/chase", "gapFrames": 30, "pick": "priority",
+        "attacks": [ { "attack": "sweep", "if": { "clearShot": true, "inRange": 12 }, "maxStreak": 2 },
+                     { "attack": "charge", "maxStreak": 2 } ] }
+    ]
+  },
+  "epithet": "riot-control mech"
+}

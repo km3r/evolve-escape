@@ -35,6 +35,7 @@ namespace Evolve.Client;
 ///   ... -- --demo --aim-sheet [railgun,incinerator]         Issue 23 A8: P1/P3 Live, P2/P4 Idle, 4 players at max zoom
 ///   ... -- --arena &lt;id&gt;                              play or demo in an arena (play mode default: arena/cellblock-a with the placeholder wave)
 ///   ... -- --console "spawn lunger 6" [--console ...]   run debug console lines when the session starts (agents, screenshots)
+///   ... -- --console-at "3:boss phase 2" [...]          run a console line once the session has run that many seconds (N1 Issue 8 screenshots)
 ///   ... -- --bench --bench-run <scene>                 a real 4P Biome 1 scene instead of the crowd (w3-survive, w5-hold, warden, escape, lockdown-ai, break)
 ///   ... -- --crowd                                     render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
 ///   ... -- --bench [--bench-seconds 20] [--bench-warmup 5] [--bench-label x] [--bench-out file.md] [--bench-art]
@@ -72,6 +73,8 @@ public partial class Main : Node3D
     /// <summary>The team's difficulty (select's run setup, or --difficulty); null = the registry default. Kept for retry and the next select.</summary>
     private string? _difficulty;
     private string[] _consoleLines = [];
+    private (double At, string Line)[] _consoleAt = [];
+    private int _consoleAtNext;
     private string? _arenaId;
     private string? _waveId;
     private CommandStream? _replayStream;
@@ -249,6 +252,8 @@ public partial class Main : Node3D
             return;
         }
         _consoleLines = Args(args, "--console");
+        _consoleAt = [.. Args(args, "--console-at").Select(a => a.Split(':', 2)).Where(a => a.Length == 2)
+                        .Select(a => (double.Parse(a[0], CultureInfo.InvariantCulture), a[1])).OrderBy(a => a.Item1)];
         if (_arenaId != null && !_content.HasArena(_arenaId))
         {
             GD.PrintErr($"unknown arena '{_arenaId}'");
@@ -475,6 +480,11 @@ public partial class Main : Node3D
         _panels.ObjectiveProgress = -1f; // waves draw their own block (ui-ux §11)
         _panels.Visible = !breakOpen && !_results.Visible;
         LaunchProbe(world);
+        while (_session != null && _consoleAtNext < _consoleAt.Length && _elapsed >= _consoleAt[_consoleAtNext].At) // --console-at
+        {
+            string line = _consoleAt[_consoleAtNext++].Line;
+            GD.Print($"console@{_elapsed:0.00}> {line}: {_session.Console(line).Output.Split('\n')[0]}");
+        }
         MaybeScreenshot();
 
         BenchOverdrawFrame();
