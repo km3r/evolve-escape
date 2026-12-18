@@ -1,0 +1,187 @@
+using System;
+using System.Runtime.InteropServices;
+using Evolve.Core.Content;
+using Evolve.Core.Effects;
+using Evolve.Core.Effects.Verbs;
+using Evolve.Core.Encounters.Patterns;
+
+namespace Evolve.Core.Simulation;
+
+/// <summary>
+/// Boss patterns in the world (ADR-0004 §2–§4, N1 Issue 8): a patterned boss is ticked by the generic pattern runner in
+/// place of its behaviours, through the same enemy context (so the same movement claims, telegraphs, hits and RNG stream).
+/// Channels with an engine role write the engine's fields: <c>damage-taken</c> = the damage window (<c>VulnBonus</c>),
+/// <c>immune</c> = the shell.
+/// </summary>
+public sealed partial class World
+{
+    private EncounterVerbContext? _encounterVerbs;
+
+    private void TickPattern(ref EnemyState e)
+    {
+        CompiledPattern p = _content.EnemyPattern(e.Def)!;
+        _enemyRunner.BeginPattern(p, e.Pattern!);
+        PatternRunner.Tick(p, e.Pattern!, _enemyRunner);
+    }
+
+    private void InterruptPattern(ref EnemyState e)
+    {
+        if (!e.Pattern!.InFlight || !_enemyIndexById.TryGetValue(e.Id, out int index)) return;
+        CompiledPattern p = _content.EnemyPattern(e.Def)!;
+        _enemyRunner.Begin(index);
+        _enemyRunner.BeginPattern(p, e.Pattern);
+        PatternRunner.Interrupt(p, e.Pattern, _enemyRunner);
+    }
+
+    /// <summary>Per tick: timed channel values run out and go back to their defaults.</summary>
+    private void TickChannels(ref EnemyState e)
+    {
+        PatternState s = e.Pattern!;
+        CompiledPattern p = _content.EnemyPattern(e.Def)!;
+        for (int i = 0; i < p.Channels.Length; i++)
+            if (s.ChannelFrames[i] > 0 && --s.ChannelFrames[i] == 0) SetChannelValue(ref e, p, i, p.ChannelDefs[i].Default, 0);
+    }
+
+    private void SetChannelValue(ref EnemyState e, CompiledPattern p, int slot, float value, int frames)
+    {
+        PatternState s = e.Pattern!;
+        ChannelDef def = p.ChannelDefs[slot];
+        float before = s.Channel[slot];
+        s.Channel[slot] = value;
+        s.ChannelFrames[slot] = frames;
+        switch (def.Role)
+        {
+            case "damage-taken": // joins the vulnerability pool and its cap, as the behaviour window did (SetVulnerable)
+                if (frames > 0)
+                {
+                    e.VulnBonus = value;
+                    e.VulnTicks = Math.Max(e.VulnTicks, frames);
+                    s.ChannelFrames[slot] = 0; // VulnTicks runs it down
+                }
+                else e.VulnBonus = value;
+                break;
+            case "immune":
+                if (value > 0f && !e.Shelled) e.Shelled = true;
+                else if (value <= 0f) e.Shelled = false;
+                break;
+        }
+        if (before > 0f && value <= 0f)
+        {
+            int ev = Array.IndexOf(p.PendingEvents, "channel-closed:" + p.Channels[slot]);
+            if (ev >= 0) s.Pending |= 1 << ev;
+        }
+    }
+
+    /// <summary>A channel's value on a patterned enemy; the runner's built-ins included.</summary>
+    private float ChannelValue(in EnemyState e, CompiledPattern p, string id)
+    {
+        int slot = p.ChannelSlot(id);
+        if (slot >= 0)
+            return p.ChannelDefs[slot].Role == "damage-taken" ? (e.VulnTicks > 0 ? e.VulnBonus : p.ChannelDefs[slot].Default) : e.Pattern!.Channel[slot];
+        ChannelDef? def = null;
+        foreach (ChannelDef c in _content.Channels) if (c.Id == id) def = c;
+        return def?.Role switch { "phase" => e.BossPhase, "breather" => e.BreatherTicks > 0 ? 1f : 0f, _ => def?.Default ?? 0f };
+    }
+
+    /// <summary>Tests and the debug overlay: a patterned boss's channel value (0 when it has no pattern).</summary>
+    public float BossChannel(int enemyId, string channel) =>
+        FindEnemy(enemyId) is EnemyState e && e.Pattern != null ? ChannelValue(e, _content.EnemyPattern(e.Def)!, channel) : 0f;
+
+    private sealed partial class EnemyRunner : IPatternRuntime
+    {
+        private CompiledPattern? _pattern;
+        private PatternState? _state;
+
+        public void BeginPattern(CompiledPattern p, PatternState s)
+        {
+            _pattern = p;
+            _state = s;
+        }
+
+        public float Resolve(Adaptive value) => value.Resolve(PlayersUp, PlayerCount, Math.Max(0, BossPhase));
+
+        public bool PickTarget(string selector, bool newChain, out float x, out float y, out float distance, out int slot)
+        {
+            if (!world._content.Plugins.TryGetTarget(selector, out ITargetSelector target)) throw new InvalidOperationException($"unknown target selector '{selector}'");
+            return target.Pick(ref _state!.Targets, newChain, this, out x, out y, out distance, out slot);
+        }
+
+        public float Channel(string id) => world.ChannelValue(Me, _pattern!, id);
+
+        public void SetChannel(string id, float value, int frames)
+        {
+            int slot = _pattern!.ChannelSlot(id);
+            if (slot >= 0) world.SetChannelValue(ref Me, _pattern, slot, value, frames);
+        }
+
+        public bool TelegraphAlive(int telegraph) => telegraph >= 0 && world.TelegraphIndex(telegraph) >= 0;
+
+        public (float X, float Y) Facing
+        {
+            get
+            {
+                float dx = Me.X - Me.PrevX, dy = Me.Y - Me.PrevY, d = SimMath.Sqrt(dx * dx + dy * dy);
+                return d > 1e-5f ? (dx / d, dy / d) : (1f, 0f);
+            }
+        }
+
+        public IEncounterContext Verbs
+        {
+            get
+            {
+                world._encounterVerbs ??= new EncounterVerbContext(world);
+                world._encounterVerbs.Begin(this);
+                return world._encounterVerbs;
+            }
+        }
+    }
+
+    /// <summary>The context a boss pattern's <c>do</c> verbs see (ADR-0004 §8 encounter context): the event is at the boss.</summary>
+    private sealed class EncounterVerbContext(World world) : IEncounterContext
+    {
+        private EnemyRunner _runner = null!;
+
+        public void Begin(EnemyRunner runner) => _runner = runner;
+
+        public ContentSet Content => world._content;
+        public int Tick => world.Tick;
+        public EffectEvent Event => new("encounter", 0, -1, -1, _runner.EnemyId, _runner.X, _runner.Y, 0f, 0f);
+        public ref Pcg32 Random => ref world.Rng.System(RngSystem.EnemyAi);
+        public bool LogEnabled => world.ProcLog.Enabled;
+        public void Log(string text) => world.ProcLog.Add(world.Tick, 0, text);
+
+        public float Resolve(Adaptive value) => _runner.Resolve(value);
+        public (float X, float Y) FreePoint(float minPlayerDistance) => _runner.FreePoint(minPlayerDistance);
+        public (float X, float Y) Self => (_runner.X, _runner.Y);
+        public void SpawnAdd(string enemyId, float x, float y, int markerFrames) => _runner.SpawnAdd(enemyId, x, y, markerFrames);
+        public void ImpactAt(float x, float y, float radius, int windupFrames, float damage) => _runner.DelayedBurstAt(x, y, radius, windupFrames, damage, DamageKind.Hit);
+        public void SetChannel(string channel, float value, int frames) => _runner.SetChannel(channel, value, frames);
+
+        public void PlayCue(string cueId, float value) => world.RaiseCue(world._content.CueIndex(cueId), -1, _runner.EnemyId, _runner.X, _runner.Y, value);
+
+        public bool AddFeature(string kind, float minX, float minY, float maxX, float maxY, float radius, int warningFrames, int frames, string? handle, float? damage)
+        {
+            int k = world._content.FeatureKindIndex(kind);
+            float? scaled = damage is float d && k >= 0 && world._content.FeatureKinds[k].Hurts?.DamagePerTick != null ? world._scaling.EnemyDamage(d) : damage;
+            return world.AddFeature(new FeatureRequest(k, minX, minY, maxX, maxY, radius, warningFrames, frames, _runner.EnemyId, scaled, Handle: handle, AttackWarning: true));
+        }
+
+        public int SetFeature(string handle, string op) => world.SetFeature(handle, op);
+
+        // Player-effect operations: encounter verbs never call them (the validator keeps player-only verbs out of patterns).
+        private static NotSupportedException PlayerOnly() => new("a player-effect operation in a boss pattern");
+        public float PlayerStat(int slot, string statId) => 0f;
+        public bool ApplyStatus(int enemyId, string statusId, int owner, int weapon, int stacks) => throw PlayerOnly();
+        public void Raise(string trigger, int target, float amount) => throw PlayerOnly();
+        public int PlayerLevel(int slot) => 0;
+        public int DamageArea(float x, float y, in AreaHit area) => throw PlayerOnly();
+        public int SeekHits(int count, float radius, float share, string? statusId, int stacks) => throw PlayerOnly();
+        public int ExtraShots(int count, float spreadDegrees, float share) => throw PlayerOnly();
+        public int DetonateDeployables(float radius, bool onlyArmed) => throw PlayerOnly();
+        public void SpawnZone(float x, float y, in ZoneSpawn zone) => throw PlayerOnly();
+        public int PlayerCurrency(int slot) => 0;
+        public void GrantCurrency(int slot, int amount) => throw PlayerOnly();
+        public bool BounceHit(float range, float share) => throw PlayerOnly();
+        public void BuffPlayer(int slot, string key, ModifierDef modifier, int frames, int maxStacks) => throw PlayerOnly();
+    }
+}

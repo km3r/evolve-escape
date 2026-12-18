@@ -108,6 +108,13 @@ public interface IPatternPiece
     PieceResult Tick(object parameters, ref PieceState state, IPatternContext context);
     /// <summary>A phase threshold (or freeze) cut it short: end every telegraph and feature it made.</summary>
     void Interrupt(object parameters, ref PieceState state, IPatternContext context);
+
+    /// <summary>
+    /// Frames the runner's gap must at least last after this piece is interrupted (beyond the runner's 30 f). Port quirk, as
+    /// coded (Q-176 (b)): the legacy Warden reused its gap counter as the charge's frame count, so a threshold mid-charge left
+    /// a gap of the frames the charge had left. Default 0.
+    /// </summary>
+    int InterruptGap(object parameters, in PieceState state) => 0;
 }
 
 /// <summary>Typed base class for pieces.</summary>

@@ -133,12 +133,15 @@ public sealed record RamChargeParams
 /// Outcomes (the last link's): <c>wall</c>, <c>cover</c> (it broke cover), <c>none</c> (full length). Uses: the Warden's ram
 /// charge; any charger boss (a mini-boss bull, a biome-3 drill).
 /// </summary>
-public sealed class RamChargePiece : PatternPiece<RamChargeParams>
+public sealed class RamChargePiece : PatternPiece<RamChargeParams>, IPatternPiece
 {
     public override string Id => "piece/ram-charge";
     public override IReadOnlyList<string> Outcomes { get; } = ["wall", "cover", "none"];
 
     private const int Windup = 0, Charging = 1, NoTarget = 2;
+
+    /// <summary>As coded: a threshold mid-charge leaves a gap of at least the frames the charge had left.</summary>
+    public int InterruptGap(object parameters, in PieceState s) => s.Stage == Charging ? s.Timer : 0;
 
     protected override void Validate(RamChargeParams p, ParamValidation v)
     {

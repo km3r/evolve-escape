@@ -461,6 +461,21 @@ public sealed class ContentSet
 
     internal void SetBehaviours(Enemies.CompiledBehaviour[][] behaviours) => _behaviours = behaviours;
 
+    private Encounters.Patterns.CompiledPattern?[] _patterns = [];
+
+    internal void SetPatterns(Encounters.Patterns.CompiledPattern?[] patterns, IReadOnlyList<ChannelDef> channels)
+    {
+        _patterns = patterns;
+        Channels = channels;
+        _allIds.UnionWith(channels.Select(c => c.Id));
+    }
+
+    /// <summary>A patterned boss's compiled pattern (ADR-0004 §2; index into <see cref="EnemyList"/>), or null: it plays its behaviours.</summary>
+    public Encounters.Patterns.CompiledPattern? EnemyPattern(int enemyIndex) => enemyIndex < _patterns.Length ? _patterns[enemyIndex] : null;
+
+    /// <summary>Every boss channel (<c>registries/channels.json</c>), sorted by ID.</summary>
+    public IReadOnlyList<ChannelDef> Channels { get; private set; } = [];
+
     internal void SetReactions(IReadOnlyList<ReactionDef> reactions, float baseFloor = 0f)
     {
         Reactions = reactions;

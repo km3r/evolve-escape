@@ -85,6 +85,7 @@ public sealed partial class World
             if (e.Dead) continue;
             if (e.VulnTicks > 0 && --e.VulnTicks == 0) e.VulnBonus = 0f;
             if (!IsBoss(_content.EnemyList[e.Def])) continue;
+            if (e.Pattern != null) TickChannels(ref e); // pattern channels run down like the damage window (breathers too)
             if (e.BreatherTicks > 0) e.BreatherTicks--;
             BossHoldsThreshold(ref e); // a threshold crossed this tick (one per tick; the breather shields the rest)
         }

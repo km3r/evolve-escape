@@ -26,6 +26,8 @@ public struct EnemyState
     public int AnimTicks;
     /// <summary>One state per behaviour (same order as the enemy's behaviours).</summary>
     internal Enemies.BehaviourState[]? Behaviour;
+    /// <summary>A patterned boss's runner state (ADR-0004 §2, N1 Issue 8); null for everything else.</summary>
+    internal Encounters.Patterns.PatternState? Pattern;
     /// <summary>Bubble shield (enemies.md / shield-projector spec): absorbs damage after the min-damage clamp.</summary>
     public float ShieldHp, ShieldMax;
     /// <summary>The projector that owns the bubble (-1 = none).</summary>
@@ -922,7 +924,8 @@ public sealed partial class World
         int behaviours = _content.EnemyBehaviours(defIndex).Count;
         Enemies.BehaviourState[]? states = behaviours > 0 ? new Enemies.BehaviourState[behaviours] : null;
         if (states != null) for (int b = 0; b < states.Length; b++) states[b].Telegraph = -1;
-        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1, Target = -1, Elite = elite });
+        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1, Target = -1, Elite = elite,
+                                    Pattern = _content.EnemyPattern(defIndex) is Encounters.Patterns.CompiledPattern pat ? new Encounters.Patterns.PatternState(pat) : null });
         float maxHp = def.Stats.Hp * hpScale * (elite >= 0 ? _content.Combat.EliteHpMultiplier : 1f);
         _enemies[^1] = _enemies[^1] with { Hp = maxHp, MaxHp = maxHp };
         return id;
@@ -1815,7 +1818,8 @@ public sealed partial class World
             // Behaviours claim movement; the last claim wins. No behaviours = chase.
             _enemyRunner.Begin(i);
             IReadOnlyList<Enemies.CompiledBehaviour> behaviours = _content.EnemyBehaviours(e.Def);
-            if (behaviours.Count == 0) _enemyRunner.MoveAlongFlow();
+            if (e.Pattern != null) TickPattern(ref e); // a patterned boss: the pattern runner plays it (ADR-0004 §2)
+            else if (behaviours.Count == 0) _enemyRunner.MoveAlongFlow();
             else
                 for (int b = 0; b < behaviours.Count && !e.Dead; b++)
                 {
@@ -2836,6 +2840,7 @@ public sealed partial class World
             StateHash.Mix(ref h, e.ArmorBreakTicks);
             StateHash.Mix(ref h, e.Target);
             StateHash.Mix(ref h, e.Elite);
+            e.Pattern?.MixInto(ref h); // patterned bosses only, so the legacy hashes stay the same
             if (e.Behaviour != null)
                 foreach (Enemies.BehaviourState b in e.Behaviour)
                 {
@@ -2958,6 +2963,7 @@ public sealed partial class World
     /// <summary>Freeze (and later stun) cancels attacks: telegraphs drop, every behaviour goes back to idle.</summary>
     private void InterruptBehaviours(ref EnemyState e)
     {
+        if (e.Pattern != null) InterruptPattern(ref e);
         if (e.Behaviour == null) return;
         // Every attack decal the enemy owns goes (bosses keep beams and rings outside Telegraph); live-floor stripes are the world's.
         int owner = e.Id;
@@ -3020,7 +3026,7 @@ public sealed partial class World
     }
 
     /// <summary>The <see cref="Enemies.IEnemyContext"/> behaviours see; reused, one enemy at a time.</summary>
-    private sealed class EnemyRunner(World world) : Enemies.IEnemyContext
+    private sealed partial class EnemyRunner(World world) : Enemies.IEnemyContext
     {
         private int _index;
 
