@@ -249,7 +249,7 @@ public class PatternTests
     // ---------------------------------------------------------------- validation (§9)
 
     private static string Warden(Func<string, string> edit) =>
-        edit(File.ReadAllText(Path.Combine(TestContent.ContentRoot, "..", "sim", "Evolve.Core.Tests", "Fixtures", "warden-pattern", "enemies", "warden-unit.json")));
+        edit(File.ReadAllText(Path.Combine(TestContent.ContentRoot, "..", "sim", "Evolve.Core.Tests", "Fixtures", "warden-pattern", "enemies", "warden-unit.json")).Replace("\r\n", "\n"));
 
     private static LoadResult LoadWarden(string json)
     {

@@ -1,6 +1,6 @@
 # 0004: Encounter features and boss patterns as data
 
-Status: Proposed (revision 2026-11-24 approved by the user 2026-12-04; becomes Accepted when the Warden spike, Issue 8, passes) · Owner: tech-architect · Date: 2026-11-20 · Last updated: 2026-12-04 · Decided: 2026-11-21 (user, Q-163 (b) widened; gated by the Warden spike) · Supersedes: — · Superseded by: —
+Status: Accepted (2026-12-18: the Warden spike passed the bar, `docs/tech/2026-12-warden-spike.md`; revision approved by the user 2026-12-04) · Owner: tech-architect · Date: 2026-11-20 · Last updated: 2026-12-04 · Decided: 2026-11-21 (user, Q-163 (b) widened; gated by the Warden spike) · Supersedes: — · Superseded by: —
 
 > **Revision 2026-11-24 (N1 Issue 1):** the escape hatch is now **structured custom behaviour** (Q-163). This revision also specifies the formats: boss patterns, behaviour pieces, channels, arena features, layouts and the part rig, plus the spike bar. The status stays Proposed until the user approves this revision and the Warden spike (Issue 8) passes.
 >
