@@ -36,7 +36,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | M | Done 2026-12-14: `ui-theme.json` (82 tokens), Barlow + Semi Condensed bundled (tabular figures, no slashed zero), `glyphs.json` + 48 SVGs, settings rows as data, weapon `short`, 22 px floor. Not done: string keys (`en.json`), pad glyphs, motion wiring. Two colour pairs waived for art-director |
 | C during the wait | 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20 | L | Not started |
 | C during the wait | 22 | All-screens redesign mock-ups on the gallery | HITL | 21 | M | Not started |
-| C during the wait | 24 | Elements pass 1 | AFK | 1 | M | Not started |
+| C during the wait | 24 | Elements pass 1 | AFK | 1 | M | Done 2026-12-18 (SimVersion 6): verbs on cards, impact sparks, layered status looks, reaction readout with ally pips, §16.5 numbers + Synapse Relay in one commit, `reactionBaseFloor`, Weaken per stack, `affinity/element-complement`, first-element hint. Balance: `docs/balance/2026-12-elements-pass-1.md` (Tesla T4 + Volt 2 + Relay 1.50×; flags: floor on Spore Pod ticks, Relay on Tesla-only builds). Thermal and Shock status looks are faint in greyscale at 4P zoom (art-director) |
 | C during the wait | 25 | Linux export preset and Steamworks binding spike | AFK | 3 | S–M | Done 2026-12-13, merged into `n1`: Linux preset + `check.ps1` `export-linux` step; **Windows vs Linux drift found** (libm last-bit differences in `Atan2`/`Sin`/`Cos`, logged under Issue 4; fixed 2026-12-14 by Q-180 (a), deterministic `SimMath`: `determinism.ps1` matches); spike note recommends Steamworks.NET. User questions: Q-180 (deterministic maths), Q-181 (Steamworks terms) |
 | D after the playtest | 15 | Bot v1 freeze and warn-only bands | AFK | 2, 14, the playtest | S–M | Not started |
 | D after the playtest | 26 | Audio buses and sliders; Q-143–Q-146 | AFK | the user listens to the SFX | S | Not started |
@@ -360,6 +360,11 @@ Playtest replays are calibration data through their run summaries (Issue 2), not
 - [ ] Balance-analyst checks the Relay values before they land: Tesla Coil T4 + Volt 2 + Relay (about 2.8× pack damage vs without Relay; re-run S-4 at share 1.0) and Relay without Volt 2 against the implant bar.
 
 **Stories**: 2
+
+**Results (2026-12-15, branch `n1-issue-24`)**
+- Sim: `vulnerabilityPerStack` (corrode 0.03, slot cap 5 = +15%), `reactionBaseFloor` 10 × tier factor (root triggers only), Reaction event owner mask (combo pips), `StatusAdded` event (sparks, H1), `affinity/element-complement`. Data: §16.5 numbers and the Relay change in one commit; verbs/blurbs; Help F8; `hints.json` H1. Goldens unchanged.
+- Client: 4-channel crowd shader and layered model looks; per-element impact sparks (throttle, cap 32, 60% under flash reduction, `A11y.Flash`); reaction name popup in the trigger's colour with ally pips and `reaction/combo`; glyph + verb on cards; H1 in the player's panel (`--no-hints` off). Review page: `--vfx-lineup layers`.
+- Balance check before the data: `docs/balance/2026-12-elements-pass-1.md` (Relay 1.50× pack output, not 2.8×; Tesla T4 3.0× T1; S-4 pass; flags on the S-1 floor and Relay on Tesla-only builds).
 
 ## Issue 25: Linux export preset and Steamworks binding spike
 **Type**: AFK · **Blocked by**: 3 (Q-172 (a), decided)

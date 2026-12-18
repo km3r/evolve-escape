@@ -131,6 +131,10 @@ public sealed record PresentationEntry
     public string? CoreMotion { get; init; }
     /// <summary>Elements: the status look on model enemies, "rise", "frost", "strobe" or "spots" (shaders/status_look.gdshaderinc).</summary>
     public string? StatusLook { get; init; }
+    /// <summary>Elements (N1 Issue 24, interactions.md §16.3): the impact spark on a hit that adds stacks (WorldView.Sparks.cs).</summary>
+    public SparkDef? Spark { get; init; }
+    /// <summary>The impact-spark budget (<c>presentation/vfx/impact-spark.json</c>; §16.3): throttle, screen cap, flash gain.</summary>
+    public SparkRulesDef? SparkRules { get; init; }
     /// <summary>
     /// Reactions (<c>presentation/reactions/*.json</c>, M6 B5 r2; style guide §9): the burst look, "shards", "blast",
     /// "chain", "crack", "hexring" or "bloom" (WorldView.Reactions.cs), its size in metres when the reaction has no radius,
@@ -217,6 +221,28 @@ public sealed record MuzzleDef
 /// of <c>RimPixels</c>. A pill stretched <c>PillStretch</c>× along its flight above <c>PillSpeed</c> u/s; the heavy large
 /// orb (an inner ring) from <c>LargeRadius</c>.
 /// </summary>
+/// <summary>
+/// An element's impact spark (interactions.md §16.3): the same shape as its projectile core and status look, so it reads in
+/// greyscale. <c>Shape</c>: "tongues" (Thermal, 2-3 upward flame tongues), "shard" (Cryo, a 6-point shard pop), "fork"
+/// (Shock, a forked zigzag), "splat" (Toxic, 3 falling drops). <c>Sizes</c>: metres for the target's stacks after the hit
+/// at 1-2 / 3-4 / 5+ (R2).
+/// </summary>
+public sealed record SparkDef
+{
+    public string Shape { get; init; } = "";
+    public float[] Sizes { get; init; } = [0.35f, 0.5f, 0.7f];
+    public float Seconds { get; init; } = 0.22f;
+}
+
+/// <summary>The spark budget (§16.3): one spark per enemy per element at most every <c>MinFrames</c>; at most <c>ScreenCap</c>
+/// alive (oldest dropped); <c>FlashReductionGain</c> scales the brightness with flash reduction on.</summary>
+public sealed record SparkRulesDef
+{
+    public int MinFrames { get; init; } = 6;
+    public int ScreenCap { get; init; } = 32;
+    public float FlashReductionGain { get; init; } = 0.6f;
+}
+
 public sealed record BulletDef
 {
     public float PillSpeed { get; init; } = 12f;

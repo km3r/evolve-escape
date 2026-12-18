@@ -1,0 +1,11 @@
+{
+  "notes": "Contextual hints (Q-168 (b): per player, once per profile, in the player's own panel, never pausing the team; ui-ux owns the rows). N1 Issue 24 adds H1 only (interactions.md §16.7); H2-H5 and the full hint system come in N2 and take these rows over. Fields in {braces} come from the registries (Evolve.Ui.HintBook.Fields), so a new element needs no edit here. {glyph} draws as the element's icon.",
+  "hints": {
+    "hint/first-element": {
+      "trigger": "trigger/first-element",
+      "text": "{glyph} {element} · {verb}: {blurb} Two different elements on one enemy react.",
+      "seconds": 7,
+      "notes": "H1: the first time a weapon you hold applies an element status (native or filled)."
+    }
+  }
+}

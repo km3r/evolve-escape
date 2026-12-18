@@ -84,6 +84,7 @@ public static partial class ContentLoader
         var waveFiles = new Dictionary<string, string>();
         var waveTypeDefs = new List<(WaveTypeDef Type, string File)>();
         var reactionDefs = new List<(ReactionDef Reaction, string File)>();
+        float reactionBaseFloor = 0f;
         var arenas = new SortedDictionary<string, ArenaDef>(StringComparer.Ordinal);
         var arenaFiles = new Dictionary<string, string>();
         var featureKinds = new SortedDictionary<string, FeatureKindDef>(StringComparer.Ordinal);
@@ -242,6 +243,11 @@ public static partial class ContentLoader
             {
                 ReactionRegistryDef? reg = Read<ReactionRegistryDef>(reactionsPath, root, report);
                 if (reg != null) foreach (ReactionDef r in reg.Reactions) reactionDefs.Add((r, Rel(root, reactionsPath)));
+                if (reg?.ReactionBaseFloor is float floor)
+                {
+                    if (!(floor >= 0f)) report.Error(Rel(root, reactionsPath), "reactionBaseFloor", "must be >= 0");
+                    reactionBaseFloor = floor; // later packs replace it (§16.5)
+                }
             }
 
             string rewardsPath = Path.Combine(packDir, "registries", "branch-rewards.json");
@@ -498,7 +504,7 @@ public static partial class ContentLoader
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
         var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs));
         set.SetBehaviours(behaviours.ToArray());
-        set.SetReactions(reactions);
+        set.SetReactions(reactions, reactionBaseFloor);
         set.SetEliteTraits(traits.Values.ToArray());
         set.SetRuns(runs.Values.ToArray());
         set.SetBiomes(biomes.Values.ToArray());
@@ -874,6 +880,7 @@ public static partial class ContentLoader
             if (s.StacksPerHit < 1) report.Error(file, $"{field}.stacksPerHit", "must be >= 1");
             if (s.SlowPerStack is < 0f or > 1f) report.Error(file, $"{field}.slowPerStack", "must be between 0 and 1");
             if (s.ArmorShredPerStack < 0f) report.Error(file, $"{field}.armorShredPerStack", "must be >= 0");
+            if (!(s.VulnerabilityPerStack >= 0f)) report.Error(file, $"{field}.vulnerabilityPerStack", "must be >= 0");
             foreach ((string tag, float cap) in s.SlowCaps)
             {
                 if (!tags.Contains(tag)) report.Error(file, $"{field}.slowCaps", $"unknown tag '{tag}'");

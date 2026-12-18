@@ -1473,8 +1473,17 @@ public sealed partial class BreakScreen
         }
         Ui.Draw(c, icon, r.Position + new Vector2(9, 8), 22, Ui.Txt);
         float wordRoom = r.Size.X - 36 - (element != null ? 34 : 8);
-        if (word.Length > 0 && Ui.Width(word, 20, Ui.Bold) <= wordRoom) Ui.Text(c, r.Position + new Vector2(36, 7), word, 20, Ui.Txt2, Ui.Bold); // narrow cards: the badge alone
-        if (element != null) Ui.Element(c, element, new Vector2(r.End.X - 30, r.Position.Y + 7), 22);
+        bool wordFits = word.Length > 0 && Ui.Width(word, 20, Ui.Bold) <= wordRoom;
+        if (wordFits) Ui.Text(c, r.Position + new Vector2(36, 7), word, 20, Ui.Txt2, Ui.Bold); // narrow cards: the badge alone
+        if (element != null)
+        {
+            Ui.Element(c, element, new Vector2(r.End.X - 30, r.Position.Y + 7), 22);
+            // N1 Issue 24 (§16.2 F1): glyph + verb ("Burn") when the top row has room after the mode word.
+            string verb = Ui.ElementVerb(element);
+            float vw = verb.Length > 0 ? Ui.Width(verb, 20) : 0f;
+            float used = wordFits ? Ui.Width(word, 20, Ui.Bold) + 8 : 0f;
+            if (vw > 0f && used + vw <= wordRoom) Ui.Text(c, new Vector2(r.End.X - 36 - vw, r.Position.Y + 7), verb, 20, Ui.Txt2);
+        }
         if (focus) Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(p));
     }
 
@@ -2358,7 +2367,7 @@ public sealed partial class BreakScreen
         {
             WeaponSlot ws = w.WeaponAt(p, i);
             string[] tags = w.EffectiveTags(p, ws.Weapon);
-            lines.Add(new($"{TileName(w, p, i)} · {Ui.ModeWord(tags).ToLowerInvariant()}{(w.WeaponElement(p, ws.Weapon) is ElementDef e ? " · " + e.Display : "")}", fs, tx, Icon: Ui.ModeIcon(tags)));
+            lines.Add(new($"{TileName(w, p, i)} · {Ui.ModeWord(tags).ToLowerInvariant()}{(w.WeaponElement(p, ws.Weapon) is ElementDef e ? " · " + Ui.ElementWords(e) : "")}", fs, tx, Icon: Ui.ModeIcon(tags)));
         }
         lines.Add(new("IMPLANTS", fs, t2, Caps: true));
         foreach (string slot in Ui.BodySlots)

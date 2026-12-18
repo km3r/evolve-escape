@@ -461,7 +461,14 @@ public sealed class ContentSet
 
     internal void SetBehaviours(Enemies.CompiledBehaviour[][] behaviours) => _behaviours = behaviours;
 
-    internal void SetReactions(IReadOnlyList<ReactionDef> reactions) => Reactions = reactions;
+    internal void SetReactions(IReadOnlyList<ReactionDef> reactions, float baseFloor = 0f)
+    {
+        Reactions = reactions;
+        ReactionBaseFloor = baseFloor;
+    }
+
+    /// <summary><c>reactions.json</c> <c>reactionBaseFloor</c> (interactions.md §16.5): the least base a root-triggered reaction has, before the tier factor. 0 = none.</summary>
+    public float ReactionBaseFloor { get; private set; }
 
     private Weapons.CompiledDelivery[] _deliveries = [];
 

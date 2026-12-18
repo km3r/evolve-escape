@@ -25,6 +25,8 @@ public sealed record ProfileData
     public string[] DiscoveredRecipes { get; init; } = [];
     /// <summary>Wave types this profile has played (the wave intro's first-time "how to" line, ui-ux §11.1).</summary>
     public string[] SeenWaveTypes { get; init; } = [];
+    /// <summary>Contextual hints this profile has shown (Q-168 (b): once per profile; N1 Issue 24 H1), by hint ID.</summary>
+    public string[] SeenHints { get; init; } = [];
     /// <summary>Research data to spend (never negative).</summary>
     public int ResearchData { get; init; }
     /// <summary>Research earned over the profile's life (v1 → v2 sets it to the v1 balance).</summary>

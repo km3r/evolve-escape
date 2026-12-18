@@ -1,9 +1,9 @@
 {
-  "notes": "Colors: art style guide §5 (proposals). Each element applies its status on every qualifying hit (interactions.md §4.3).",
+  "notes": "Colors: art style guide §5 (proposals). verb + blurb (interactions.md §16.2 F1, N1 Issue 24): cards and Help show glyph + verb (\"Thermal · Burn\"); the blurb is the player sentence for Help and the first-element hint. Each element applies its status on every qualifying hit (interactions.md §4.3).",
   "elements": [
-    { "id": "element/thermal", "tag": "element:thermal", "display": "Thermal", "status": "status/burn", "color": "#FF7A1A", "glyph": "flame" },
-    { "id": "element/cryo", "tag": "element:cryo", "display": "Cryo", "status": "status/chill", "color": "#9FE8FF", "glyph": "snowflake" },
-    { "id": "element/shock", "tag": "element:shock", "display": "Shock", "status": "status/jolt", "color": "#FFF05A", "glyph": "bolt" },
-    { "id": "element/toxic", "tag": "element:toxic", "display": "Toxic", "status": "status/corrode", "color": "#9BE03A", "glyph": "bubbles" }
+    { "id": "element/thermal", "tag": "element:thermal", "display": "Thermal", "status": "status/burn", "color": "#FF7A1A", "glyph": "flame", "verb": "Burn", "blurb": "Sets enemies on fire: damage over time that stacks." },
+    { "id": "element/cryo", "tag": "element:cryo", "display": "Cryo", "status": "status/chill", "color": "#9FE8FF", "glyph": "snowflake", "verb": "Freeze", "blurb": "Slows enemies; at full stacks they freeze for a moment (bosses only frost over)." },
+    { "id": "element/shock", "tag": "element:shock", "display": "Shock", "status": "status/jolt", "color": "#FFF05A", "glyph": "bolt", "verb": "Chain", "blurb": "Your hits arc on to two nearby enemies for part of the damage." },
+    { "id": "element/toxic", "tag": "element:toxic", "display": "Toxic", "status": "status/corrode", "color": "#9BE03A", "glyph": "bubbles", "verb": "Weaken", "blurb": "Eats armor, and every stack makes the enemy take more damage from everyone." }
   ]
 }
