@@ -1,0 +1,110 @@
+{
+  "id": "enemy/lockdown-core",
+  "override": true,
+  "display": "Lockdown AI",
+  "notes": "N1 Issue 9: the Lockdown AI as a boss pattern with a director (lockdown-ai.md 'Pattern form (N1)', ADR-0004 §7), every value copied from today's LockdownAiAttackParams / LockdownAiParams defaults and base lockdown-core.json + waves/lockdown-ai.json, quirks kept (Q-176 (b)): the purge after the P3 and Meltdown breathers (channel-closed:channel/shell stays latched), one add pool, the live floor on the player nearest the core, the purge ring's first strike a frame after impact (strike delayFrames 1), an interrupt keeps the attack's elapsed or remaining frames as the gap (interruptGapFrames 0). Everything outside `boss` is base's file unchanged.",
+  "tags": ["enemy:boss"],
+  "threatCost": 0,
+  "xp": 120,
+  "rewardByPlayers": [1, 1.4, 1.75, 2.1],
+  "currency": 60,
+  "stats": { "hp": 4500, "armor": 0, "moveSpeed": 0, "radius": 1.8, "contactDamage": 0, "solid": true },
+  "resist": { "displace": "immune" },
+  "boss": {
+    "breatherTicks": 120,
+    "hpByPlayers": [1.0, 1.8, 2.6, 3.3],
+    "interruptGapFrames": 0,
+    "channels": ["channel/shell", "channel/window-left", "channel/sync-need", "channel/sync-armed"],
+    "attacks": {
+      "purge": {
+        "notes": "Purge ring: charges at the core (36 f), then a band (±0.5) travels 2 → 24 at 12 u/s; 25 once per player; passes doors. As coded, the first strike tick is a frame after impact.",
+        "steps": [
+          { "telegraph": { "shape": "circle", "aim": "self", "length": 24, "windupFrames": 36,
+              "strike": { "mode": "ring", "start": 2, "speed": 12, "max": 24, "band": 1.0, "damage": 25, "delayFrames": 1 } } }
+        ]
+      },
+      "deploy": {
+        "notes": "Turret deploy: Sentry pods by players up at free points ≥ 4 u from players, a 45 f marker and an owner-less impact (r 1.2, 10). The attack takes 45 f + the gap (the entry's gapFrames 75).",
+        "steps": [
+          { "do": [ { "verb": "verb/spawn-enemy", "enemy": "enemy/sentry", "count": { "byUp": [1, 2, 2, 3] }, "at": "free-point",
+                      "minPlayerDistance": 4, "markerFrames": 45, "impact": { "radius": 1.2, "damage": 10 } } ] }
+        ]
+      },
+      "live-floor": {
+        "notes": "Live floor (P3): stripes across the quadrant of the player nearest the core; 60 f warning, 180 f live, 7/tick; nothing else meanwhile (the piece holds until the bands end).",
+        "steps": [
+          { "use": "piece/stripe-field", "params": {
+              "target": "target/nearest", "feature": "feature/live-floor", "coreClearance": 2, "stripeWidth": 2.5, "laneWidth": 2,
+              "warnFrames": 60, "liveFrames": 180, "damagePerTick": 7 } }
+        ]
+      },
+      "sweep-laser": {
+        "notes": "Sweep laser (piece/sweep-beam, the check-3 reuse): arc r 24, half 60°, 40 f, 120° over 60 f, 18 once per player; passes doors. A threshold mid-turn leaves the frames turned as the gap (as coded).",
+        "steps": [
+          { "use": "piece/sweep-beam", "params": {
+              "aim": "target", "windupFrames": 40, "radius": 24, "width": 0.6, "damage": 18,
+              "halfDegrees": 60, "frames": 60, "beams": 1, "interruptGap": "elapsed" } }
+        ]
+      }
+    },
+    "phases": [
+      { "fromHp": 1.0, "idle": "hold", "pick": "priority", "usesAttackToken": false, "gapFrames": 30, "attacks": [
+          { "attack": "purge", "if": { "phaseAtLeast": 2, "pending": "channel-closed:channel/shell" } },
+          { "attack": "purge", "everySeconds": { "byPhase": [0, 0, 0, 5] }, "clock": "c" },
+          { "attack": "deploy", "everySeconds": { "byPhase": [16, 16, 20, 0] }, "gapFrames": 75 },
+          { "attack": "live-floor", "everySeconds": { "byPhase": [0, 0, 10, 0] }, "clock": "c" },
+          { "attack": "sweep-laser", "everySeconds": { "byPhase": [5.5, 5.5, 7, 5.5] }, "resetAt": "end" }
+        ] },
+      { "fromHp": 0.7, "idle": "hold", "pick": "priority", "usesAttackToken": false, "gapFrames": 30, "attacks": [
+          { "attack": "purge", "if": { "phaseAtLeast": 2, "pending": "channel-closed:channel/shell" } },
+          { "attack": "purge", "everySeconds": { "byPhase": [0, 0, 0, 5] }, "clock": "c" },
+          { "attack": "deploy", "everySeconds": { "byPhase": [16, 16, 20, 0] }, "gapFrames": 75 },
+          { "attack": "live-floor", "everySeconds": { "byPhase": [0, 0, 10, 0] }, "clock": "c" },
+          { "attack": "sweep-laser", "everySeconds": { "byPhase": [5.5, 5.5, 7, 5.5] }, "resetAt": "end" }
+        ] },
+      { "fromHp": 0.35, "idle": "hold", "pick": "priority", "usesAttackToken": false, "gapFrames": 30, "attacks": [
+          { "attack": "purge", "if": { "phaseAtLeast": 2, "pending": "channel-closed:channel/shell" } },
+          { "attack": "purge", "everySeconds": { "byPhase": [0, 0, 0, 5] }, "clock": "c" },
+          { "attack": "deploy", "everySeconds": { "byPhase": [16, 16, 20, 0] }, "gapFrames": 75 },
+          { "attack": "live-floor", "everySeconds": { "byPhase": [0, 0, 10, 0] }, "clock": "c" },
+          { "attack": "sweep-laser", "everySeconds": { "byPhase": [5.5, 5.5, 7, 5.5] }, "resetAt": "end" }
+        ] },
+      { "fromHp": 0.1, "idle": "hold", "pick": "priority", "usesAttackToken": false, "gapFrames": 30, "attacks": [
+          { "attack": "purge", "if": { "phaseAtLeast": 2, "pending": "channel-closed:channel/shell" } },
+          { "attack": "purge", "everySeconds": { "byPhase": [0, 0, 0, 5] }, "clock": "c" },
+          { "attack": "deploy", "everySeconds": { "byPhase": [16, 16, 20, 0] }, "gapFrames": 75 },
+          { "attack": "live-floor", "everySeconds": { "byPhase": [0, 0, 10, 0] }, "clock": "c" },
+          { "attack": "sweep-laser", "everySeconds": { "byPhase": [5.5, 5.5, 7, 5.5] }, "resetAt": "end" }
+        ] }
+    ],
+    "director": [
+      { "use": "piece/feature-deck", "notes": "The door cross: P2 one line at a time (dropped by the cycle, then the other rises), P3 the weighted pattern deck, Meltdown every segment drops for good.",
+        "params": {
+          "segments": { "layout": "doors" }, "feature": "feature/door", "pushDamage": 8, "dropWarningFrames": 60, "riseWarningFrames": 90,
+          "mode": ["none", "alternate", "deck", "drop-all"], "lines": [[0, 1, 2, 3], [4, 5, 6, 7]], "firstLine": 0, "lineOrder": "alternate",
+          "downSeconds": { "byPhase": [8, 3, 8, 8] },
+          "cards": [
+            { "id": "single", "weight": 3, "downSeconds": 8, "sets": [[0], [1], [2], [3], [4], [5], [6], [7]] },
+            { "id": "pair", "weight": 2, "downSeconds": 7, "sets": [[0, 3], [1, 2], [4, 6], [5, 7]] },
+            { "id": "ring", "weight": 1, "downSeconds": 5, "sets": [[0, 3, 5, 7]] },
+            { "id": "hub", "weight": 1, "downSeconds": 5, "sets": [[1, 2, 4, 6]] }
+          ],
+          "cardEverySeconds": [[5, 7], [8, 12], [8, 12], [8, 12]], "lineHandle": "door-line" } },
+      { "use": "piece/revive-path-doors", "notes": "M5: doors open between a downed player's marker and the nearest up teammate for at most 6 s.",
+        "params": { "holdSeconds": 6, "warningFrames": 60, "sectors": ["one", "halves", "quadrants", "one"], "phases": [1, 2],
+          "connectors": { "0-1": [2, 3], "1-2": [6, 7], "2-3": [0, 1], "0-3": [4, 5] } } },
+      { "use": "piece/terminal-sync", "notes": "The cycle: intro, terminals (P1 one clockwise from the farthest; P2-P3 all, synced over the sectors), the core window, relight; Meltdown opens the core for good after 121 f.",
+        "params": {
+          "terminal": "enemy/terminal", "sockets": { "layout": "terminals" }, "overrideDamage": 60, "introSeconds": 8,
+          "lightMode": ["one", "all", "all", "expose"], "sectors": ["one", "halves", "quadrants", "one"],
+          "windowSeconds": { "byPhase": [7, 8, 8, 8] }, "soloWindowSeconds": 7, "relightSeconds": 2,
+          "windowRelightSeconds": { "byPhase": [2, 4, 2, 2] }, "failRelightSeconds": 1.5,
+          "syncSeconds": { "byUp": [0, 3, 4, 4] }, "widenPerFailSeconds": 1, "widenCapSeconds": 4, "stallAfterFails": 3,
+          "exposeFrames": 121, "zoneRadius": 1.2, "shellChannel": "channel/shell" },
+        "on": { "closed": [ { "do": [ { "verb": "verb/feature-set", "handle": "door-line", "op": "drop" } ] } ] } },
+      { "use": "piece/occupied-sector-spawns", "notes": "Adds come from vents weighted by the up players in each sector.",
+        "params": { "vents": { "layout": "vents" }, "sectors": ["one", "halves", "quadrants", "one"] } }
+    ]
+  },
+  "epithet": "facility security AI"
+}

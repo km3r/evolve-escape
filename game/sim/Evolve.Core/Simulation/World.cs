@@ -2708,7 +2708,7 @@ public sealed partial class World
         TickShareHurts(); // last tick's gas (share-hurting features), before the director moves it
         _objZones.Clear();
         if (wave.Objective is IObjectiveDirector director) director.Tick(wave.ObjectiveParams, ref _objState, _objWorld); // M3: Hunt, Hold …
-        var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive, _scaling);
+        var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive, _scaling, BossDirectorStatus(up));
         _waveResult = wave.Objective.Evaluate(wave.ObjectiveParams, ctx);
         if (_waveResult.Status == ObjectiveStatus.Running && revived != 0) ApplyMarkerRevives(revived); // ties with a wipe go to the players
         if (_waveResult.Status == ObjectiveStatus.Running && up == 0)

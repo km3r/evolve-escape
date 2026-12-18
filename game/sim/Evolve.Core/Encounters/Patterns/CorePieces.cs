@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Evolve.Core.Content;
 using Evolve.Core.Effects;
 using Evolve.Core.Simulation;
 
@@ -19,6 +20,11 @@ public sealed record SweepBeamParams
     public Adaptive Frames { get; init; } = 72f;
     /// <summary>Beams spread evenly around the body (2 = twin sweep, opposite beams). With 2+ the sector telegraph shows everything.</summary>
     public Adaptive Beams { get; init; } = 1f;
+    /// <summary>
+    /// The gap a threshold leaves when it cuts the sweep short: <c>none</c> (the runner's minimum) or <c>elapsed</c> (at least
+    /// the frames the beam has turned so far; as coded for the Lockdown AI's sweep laser, Q-176 (b)).
+    /// </summary>
+    public string InterruptGap { get; init; } = "none";
 }
 
 /// <summary>
@@ -27,10 +33,13 @@ public sealed record SweepBeamParams
 /// each player once per beam (one telegraph per beam, so hit-once keys are per beam). Beams pass through cover (as coded,
 /// Q-176). Uses: the Warden's sweep and twin sweep; the Lockdown AI's sweep laser (Issue 9). Outcome: <c>done</c>.
 /// </summary>
-public sealed class SweepBeamPiece : PatternPiece<SweepBeamParams>
+public sealed class SweepBeamPiece : PatternPiece<SweepBeamParams>, IPatternPiece
 {
     public override string Id => "piece/sweep-beam";
     public override IReadOnlyList<string> Outcomes { get; } = ["done"];
+
+    /// <summary><c>interruptGap: elapsed</c>: a threshold mid-turn leaves a gap of at least the frames turned (as coded).</summary>
+    public int InterruptGap(object parameters, in PieceState s) => ((SweepBeamParams)parameters).InterruptGap == "elapsed" && s.Stage == 1 ? s.Timer : 0;
 
     private const int MaxBeams = 3; // Tel0 = the sector, Tel1..3 = beams
 
@@ -42,6 +51,7 @@ public sealed class SweepBeamPiece : PatternPiece<SweepBeamParams>
         foreach (float b in p.Beams.All) if (b is < 1 or > MaxBeams || b != MathF.Floor(b)) v.Error("beams", $"whole numbers 1-{MaxBeams}");
         foreach (float f in p.Frames.All) if (f < 1) v.Error("frames", "must be >= 1");
         foreach (float h in p.HalfDegrees.All) if (h is <= 0f or > 180f) v.Error("halfDegrees", "must be in (0, 180]");
+        if (p.InterruptGap is not ("none" or "elapsed")) v.Error("interruptGap", "none | elapsed");
     }
 
     protected override IEnumerable<int> WindupTicks(SweepBeamParams p) => Ints(p.WindupFrames);
@@ -208,4 +218,70 @@ public sealed class RamChargePiece : PatternPiece<RamChargeParams>, IPatternPiec
                 return PieceResult.Finish(cover ? "cover" : wall ? "wall" : "none");
         }
     }
+}
+
+public sealed record StripeFieldParams
+{
+    /// <summary>The player whose quadrant the stripes cover (a <c>target/…</c> selector).</summary>
+    public string Target { get; init; } = "target/nearest";
+    /// <summary>The feature kind each band is.</summary>
+    public string Feature { get; init; } = EngineFeatures.LiveFloor;
+    /// <summary>The quadrant starts this far from the arena's centre lines (clear of a centre boss).</summary>
+    public float CoreClearance { get; init; } = 2f;
+    public float StripeWidth { get; init; } = 2.5f;
+    /// <summary>The safe lanes between bands (and at the quadrant's edges).</summary>
+    public float LaneWidth { get; init; } = 2f;
+    public Adaptive WarnFrames { get; init; } = 60f;
+    public int LiveFrames { get; init; } = 180;
+    public float DamagePerTick { get; init; } = 6f;
+}
+
+/// <summary>
+/// <c>piece/stripe-field</c> (ADR-0004 §8): hazard bands (<c>feature/live-floor</c>) across the target's quadrant of the arena,
+/// horizontal, with safe lanes between and at the edges (≥ 2 u), clear of the centre. The bands warn, go live, then end; the
+/// piece holds the boss until they are done (the attack's lockout, as coded), so nothing else starts meanwhile. A threshold
+/// ends the bands (as coded: the Meltdown threshold ended them). Bands hurt enemies too, with no kill credit (the kind's
+/// rule). Uses: the Lockdown AI's live floor; any boss that zones a quadrant (a biome-2 coolant flood).
+/// Outcome: <c>done</c>.
+/// </summary>
+public sealed class StripeFieldPiece : PatternPiece<StripeFieldParams>, IPatternPiece
+{
+    public override string Id => "piece/stripe-field";
+    public override IReadOnlyList<string> Outcomes { get; } = ["done"];
+
+    /// <summary>As coded: a threshold during the bands leaves a gap of the frames they had left.</summary>
+    public int InterruptGap(object parameters, in PieceState s) => s.Timer;
+
+    protected override void Validate(StripeFieldParams p, ParamValidation v)
+    {
+        if (!p.Target.StartsWith("target/", StringComparison.Ordinal)) v.Error("target", "a target/… selector");
+        if (!v.HasFeature(p.Feature)) v.Error("feature", $"unknown feature kind '{p.Feature}'");
+        if (p.StripeWidth <= 0f || p.LaneWidth < 2f) v.Error("laneWidth", "stripes > 0; safe lanes at least 2 u");
+        if (p.CoreClearance < 0f || p.LiveFrames < 1 || p.DamagePerTick < 0f) v.Error("liveFrames", "coreClearance >= 0, liveFrames >= 1, damagePerTick >= 0");
+    }
+
+    protected override IEnumerable<int> WindupTicks(StripeFieldParams p) => Ints(p.WarnFrames);
+
+    protected override void Start(StripeFieldParams p, ref PieceState s, IPatternContext ctx)
+    {
+        s.Timer = 0;
+        if (!ctx.PickTarget(p.Target, newChain: true, out float px, out float py, out _, out _)) return;
+        (float hw, float hd) = ctx.ArenaHalfSize;
+        float c = p.CoreClearance;
+        float x0 = px >= 0f ? c : -hw, x1 = px >= 0f ? hw : -c; // the target's quadrant, clear of the centre
+        float y0 = py >= 0f ? c : -hd, y1 = py >= 0f ? hd : -c;
+        int warn = (int)ctx.Resolve(p.WarnFrames);
+        for (float y = y0 + p.LaneWidth; y + p.StripeWidth <= y1 - p.LaneWidth + 1e-3f; y += p.StripeWidth + p.LaneWidth)
+            ctx.AddFeature(p.Feature, x0, y, x1, y + p.StripeWidth, warn, p.LiveFrames, p.DamagePerTick);
+        s.Timer = warn + p.LiveFrames;
+    }
+
+    protected override PieceResult Tick(StripeFieldParams p, ref PieceState s, IPatternContext ctx)
+    {
+        ctx.Hold();
+        if (--s.Timer > 0) return PieceResult.Running; // the floor is live; nothing else meanwhile
+        return PieceResult.Finish("done");
+    }
+
+    protected override void Interrupt(StripeFieldParams p, ref PieceState s, IPatternContext ctx) => ctx.EndFeatures();
 }

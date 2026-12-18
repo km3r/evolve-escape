@@ -181,8 +181,14 @@ public sealed record BossDef
     public Dictionary<string, BossAttackDef>? Attacks { get; init; }
     /// <summary>Named step lists (or one step) that steps reuse with <c>{ "ref": name }</c>.</summary>
     public Dictionary<string, JsonElement>? Fragments { get; init; }
-    /// <summary>A second step track alongside the attacks (Lockdown AI, Issue 9). Not run yet: a pattern with one fails validation.</summary>
+    /// <summary>
+    /// The director (ADR-0004 §7, N1 Issue 9): a second track alongside the attacks, a list of
+    /// <c>{ "use": "piece/…", "params": {…}, "on": { outcome: [instant steps] } }</c> director pieces, every one run every tick in
+    /// list order at the objective's place in the tick (the Lockdown AI's terminals, doors, sync and vents).
+    /// </summary>
     public JsonElement Director { get; init; }
+    /// <summary>The gap an interrupted attack leaves at least (frames; default 30, the Warden's coded value).</summary>
+    public int? InterruptGapFrames { get; init; }
     /// <summary>The channels this boss uses (<c>registries/channels.json</c>), up to <c>encounters.maxChannels</c>.</summary>
     public string[] Channels { get; init; } = [];
 }

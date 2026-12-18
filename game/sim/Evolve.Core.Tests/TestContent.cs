@@ -30,6 +30,23 @@ internal static class TestContent
     /// <summary>The legacy base content, or base + the Warden pattern pack.</summary>
     public static ContentSet Warden(bool pattern) => pattern ? WardenPattern : Base;
 
+    private static readonly Lazy<ContentSet> LockdownPatternSet = new(() =>
+    {
+        string root = Path.Combine(Path.GetTempPath(), "evolve-tests", "lockdown-pattern-" + Guid.NewGuid().ToString("N"));
+        CopyDir(Path.Combine(Root.Value, "base"), Path.Combine(root, "base"));
+        CopyDir(Path.Combine(Root.Value, "..", "sim", "Evolve.Core.Tests", "Fixtures", "lockdown-pattern"), Path.Combine(root, "lockdown-pattern"));
+        File.WriteAllText(Path.Combine(root, "manifest.json"), "{\"format\":1,\"packs\":[\"base\",\"lockdown-pattern\"]}");
+        LoadResult r = ContentLoader.Load(root);
+        if (!r.Ok) throw new InvalidOperationException("base + lockdown-pattern failed to load:\n" + r.Report);
+        return r.Content!;
+    });
+
+    /// <summary>N1 Issue 9: base + the lockdown-pattern test pack (the Lockdown AI as a boss pattern with a director).</summary>
+    public static ContentSet LockdownPattern => LockdownPatternSet.Value;
+
+    /// <summary>The legacy base content, or base + the Lockdown pattern pack.</summary>
+    public static ContentSet Lockdown(bool pattern) => pattern ? LockdownPattern : Base;
+
     internal static void CopyDir(string from, string to)
     {
         Directory.CreateDirectory(to);

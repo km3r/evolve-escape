@@ -302,9 +302,24 @@ public sealed class PluginRegistry
     private readonly SortedDictionary<string, Encounters.Patterns.ITargetSelector> _targets = new(StringComparer.Ordinal);
 
     /// <summary>Boss pattern behaviour pieces (<c>piece/…</c>, ADR-0004 §3).</summary>
-    public void AddPiece(Encounters.Patterns.IPatternPiece piece) => AddTo(_pieces, piece.Id, "piece/", piece);
+    public void AddPiece(Encounters.Patterns.IPatternPiece piece)
+    {
+        if (_directorPieces.ContainsKey(piece.Id)) throw new ArgumentException($"plug-in '{piece.Id}' is already registered (as a director piece)");
+        AddTo(_pieces, piece.Id, "piece/", piece);
+    }
     public bool TryGetPiece(string id, out Encounters.Patterns.IPatternPiece piece) => _pieces.TryGetValue(id, out piece!);
     public IEnumerable<Encounters.Patterns.IPatternPiece> Pieces => _pieces.Values;
+
+    private readonly SortedDictionary<string, Encounters.Patterns.IDirectorPiece> _directorPieces = new(StringComparer.Ordinal);
+
+    /// <summary>Boss director pieces (<c>piece/…</c>, ADR-0004 §7–§8): the director track's plug-ins. One ID namespace with attack pieces.</summary>
+    public void AddDirectorPiece(Encounters.Patterns.IDirectorPiece piece)
+    {
+        if (_pieces.ContainsKey(piece.Id)) throw new ArgumentException($"plug-in '{piece.Id}' is already registered (as an attack piece)");
+        AddTo(_directorPieces, piece.Id, "piece/", piece);
+    }
+    public bool TryGetDirectorPiece(string id, out Encounters.Patterns.IDirectorPiece piece) => _directorPieces.TryGetValue(id, out piece!);
+    public IEnumerable<Encounters.Patterns.IDirectorPiece> DirectorPieces => _directorPieces.Values;
 
     /// <summary>Boss pattern target selectors (<c>target/…</c>, ADR-0004 §2).</summary>
     public void AddTarget(Encounters.Patterns.ITargetSelector target) => AddTo(_targets, target.Id, "target/", target);
@@ -350,6 +365,11 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.SetChannelVerb());
         registry.AddPiece(new Encounters.Patterns.SweepBeamPiece());
         registry.AddPiece(new Encounters.Patterns.RamChargePiece());
+        registry.AddPiece(new Encounters.Patterns.StripeFieldPiece());
+        registry.AddDirectorPiece(new Encounters.Patterns.FeatureDeckPiece());
+        registry.AddDirectorPiece(new Encounters.Patterns.RevivePathDoorsPiece());
+        registry.AddDirectorPiece(new Encounters.Patterns.TerminalSyncPiece());
+        registry.AddDirectorPiece(new Encounters.Patterns.OccupiedSectorSpawnsPiece());
         registry.AddTarget(new Encounters.Patterns.NearestTarget());
         registry.AddTarget(new Encounters.Patterns.NotLastTarget());
         registry.AddTarget(new Encounters.Patterns.SpreadTarget());

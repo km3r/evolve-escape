@@ -47,6 +47,8 @@ public sealed record TelegraphStep : PatternStep
     public float RingSpeed { get; init; }
     public float RingMax { get; init; }
     public float RingBand { get; init; } = 1f;
+    /// <summary>Frames after impact before the first strike tick (as coded: the Lockdown AI's purge ring started a frame late).</summary>
+    public int StrikeDelay { get; init; }
     public bool Async { get; init; }
 }
 
@@ -110,6 +112,10 @@ public sealed record CompiledPattern
     public required ChannelDef[] ChannelDefs { get; init; }
     public string[] PendingEvents { get; init; } = [];
     public int ClockCount { get; init; }
+    /// <summary>The gap an interrupted attack leaves at least (<c>boss.interruptGapFrames</c>; the Warden's coded 30 f by default).</summary>
+    public int InterruptGapFrames { get; init; } = PatternRunner.InterruptGap;
+    /// <summary>The director track (ADR-0004 §7), run at the objective's place in the tick; empty = none.</summary>
+    public DirectorEntry[] Director { get; init; } = [];
 
     public int ChannelSlot(string id)
     {

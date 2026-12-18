@@ -109,6 +109,8 @@ public interface IObjectiveWorld
     /// <summary>True when a player who isn't out is within <paramref name="radius"/> of a point.</summary>
     bool PlayerNear(float x, float y, float radius);
     ref Pcg32 Random { get; }
+    /// <summary>Run a patterned boss's director track for this tick (ADR-0004 §7). Default: none.</summary>
+    void TickBossDirector(int enemyId) { }
 }
 
 /// <summary>An objective that also acts each tick (spawns, timers). Optional: pure objectives like Survive don't need it.</summary>
@@ -605,12 +607,15 @@ public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDir
             foreach (float[] g in p.Gates.Resolve(w.Layouts)) gates.Add((g[0], g[1]));
             if (gates.Count > 0) w.SetSpawns(gates, 1f);
         }
-        s.Charge = w.BossHpShare(w.MarkedId(0));
+        int boss = w.MarkedId(0);
+        if (w.IsUp(boss)) w.TickBossDirector(boss); // its director track (ADR-0004 §7: terminals, doors, vents), if it has one
+        s.Charge = w.BossHpShare(boss);
     }
 
     protected override ObjectiveResult Evaluate(BossWaveParams p, in ObjectiveContext ctx)
     {
-        if (ctx.State.Spawned > 0 && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, "Boss down", 1f);
+        if (ctx.State.Spawned > 0 && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, ctx.Director?.SuccessText ?? "Boss down", 1f);
+        if (ctx.Director is Patterns.DirectorStatus d && d.Text.Length > 0) return new(ObjectiveStatus.Running, d.Text, -1f, d.Sync); // the director's line (the sync row)
         return new(ObjectiveStatus.Running, "DEFEAT THE BOSS", 1f - ctx.State.Charge);
     }
 }

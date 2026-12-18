@@ -1,0 +1,7 @@
+{
+  "notes": "N1 Issue 9 test pack: the Lockdown AI wave played by objective/boss (its director runs the cycle). Same display fields as wave-type/lockdown-ai.",
+  "waveTypes": [
+    { "id": "wave-type/lockdown-ai-pattern", "display": "Biome boss", "objective": "objective/boss", "icon": "♜",
+      "hudGoal": "Break lit terminals to open the core", "howTo": "Arm terminals in different sectors at the same time", "hudFailText": "WITHDRAWS IN", "cameraArenaFit": true }
+  ]
+}

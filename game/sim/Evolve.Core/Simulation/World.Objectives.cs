@@ -91,6 +91,7 @@ public sealed partial class World
     private void ResetObjectiveState()
     {
         _objState = default;
+        _directorSuccessText = null;
         _objAliveCap = int.MaxValue;
         _spawner.BurstTicks = 0;
         _marked.Clear();
@@ -240,6 +241,7 @@ public sealed partial class World
         }
 
         public bool PlayerNear(float x, float y, float radius) => PlayersInside(x, y, radius) > 0;
+        public void TickBossDirector(int enemyId) => w.TickBossDirector(enemyId);
         public ref Pcg32 Random => ref w.Rng.System(RngSystem.Encounters);
 
         public int Kills => w._waveKills;

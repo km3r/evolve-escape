@@ -65,7 +65,9 @@ public sealed partial class World
                 else if (value <= 0f) e.Shelled = false;
                 break;
         }
-        if (before > 0f && value <= 0f)
+        // The runner event channel-closed:<id> (ADR-0004 §2 pending): the channel's gate closed. For an immune channel that is
+        // the shell shutting (0 → > 0; the old ShellJustClosed); for any other, its window ending (> 0 → 0).
+        if (def.Role == "immune" ? before <= 0f && value > 0f : before > 0f && value <= 0f)
         {
             int ev = Array.IndexOf(p.PendingEvents, "channel-closed:" + p.Channels[slot]);
             if (ev >= 0) s.Pending |= 1 << ev;
