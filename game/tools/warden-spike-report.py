@@ -32,6 +32,13 @@ for target, ps in (("wave_warden-unit", (1, 2, 3, 4)), ("run_biome-1", (1, 4))):
         a, b = load("legacy", target, p, 1, "human"), load("legacy", target, p, n + 1, "human")
         s = abs(clears(a) - clears(b)); spread[(target, p)] = s
         print(f"| {target} | {p} | {clears(a)} | {clears(b)} | ±{s} | {kill_med(a):.1f} | {kill_med(b):.1f} | {pct(kill_med(a), kill_med(b)):+.1f}% |")
+print("\nKill-time noise (legacy, --god, all seeds kill): median wave seconds, seeds A vs B\n")
+print("| P | A (s) | B (s) | Diff |")
+print("|---|---|---|---|")
+for p in (1, 2, 3, 4):
+    a, b = load("legacy", "wave_warden-unit", p, 1, "god"), load("legacy", "wave_warden-unit", p, n + 1, "god")
+    ma, mb = med([r["game_s"] for r in a]), med([r["game_s"] for r in b])
+    print(f"| {p} | {ma:.2f} | {mb:.2f} | {pct(ma, mb):+.1f}% |")
 wide = [k for k, s in spread.items() if s > 2]
 print(f"\nSpread wider than ±2 of {n}: {', '.join(f'{t} {p}P' for t, p in wide) or 'none'}\n")
 

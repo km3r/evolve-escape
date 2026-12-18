@@ -27,6 +27,7 @@ foreach ($p in 1..4) {
     Sweep legacy $legacy "wave/warden-unit" $p ($Seeds + 1) $Seeds $false # row 0 B
     Sweep pattern $pattern "wave/warden-unit" $p 1 $Seeds $false          # row 1 pattern
     Sweep legacy $legacy "wave/warden-unit" $p 1 $Seeds $true             # row 2
+    Sweep legacy $legacy "wave/warden-unit" $p ($Seeds + 1) $Seeds $true  # row 0: kill-time noise
     Sweep pattern $pattern "wave/warden-unit" $p 1 $Seeds $true
 }
 foreach ($p in 1, 4) {

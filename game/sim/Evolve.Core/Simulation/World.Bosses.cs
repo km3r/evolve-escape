@@ -102,6 +102,30 @@ public sealed partial class World
         if (e.Hp <= 0f) Kill(ref e, 0, -1, default);
     }
 
+    /// <summary>
+    /// Debug (<c>boss phase &lt;n&gt;</c>, N1 Issue 8 screenshots and per-phase checks): the first living boss drops to phase
+    /// <paramref name="phase"/>'s threshold as if damage crossed it (interrupt, cue, breather). False if there's no boss or
+    /// it's already at or past that phase.
+    /// </summary>
+    internal bool ForceBossPhase(int phase)
+    {
+        Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            ref EnemyState e = ref enemies[i];
+            if (e.Dead || _content.EnemyList[e.Def].Boss is not BossDef b) continue;
+            if (phase <= e.BossPhase || phase >= b.Phases.Length) return false;
+            while (e.BossPhase < phase)
+            {
+                e.BreatherTicks = 0;
+                e.Hp = b.Phases[e.BossPhase + 1].FromHp * e.MaxHp;
+                BossHoldsThreshold(ref e);
+            }
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>Armor for a boss's current phase, when the phase sets one.</summary>
     private float? BossArmor(in EnemyState e) =>
         _content.EnemyList[e.Def].Boss is BossDef b && b.Phases[Math.Min(e.BossPhase, b.Phases.Length - 1)].Armor is float a ? a : null;

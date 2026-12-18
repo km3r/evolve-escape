@@ -38,6 +38,7 @@ public static class DebugConsole
         "  charges <n>                     set the team's revive charges\n" +
         "  vote <p> <n>                    in a break: vote for branch n of the next choice point (0 clears)\n" +
         "  branch force <n>                in a break: the next choice point plays branch n\n" +
+        "  boss phase <n>                  the boss drops to phase n's threshold now (1-based; breather and cue as usual)\n" +
         "  seed                            show the seed\n" +
         "  seed <n>                        restart every random stream from seed n\n" +
         "  help";
@@ -67,8 +68,16 @@ public static class DebugConsole
             "revive" => SetOut(world, t, false),
             "charges" => Charges(world, t),
             "leave" => Leave(world, t),
+            "boss" => BossPhase(world, t),
             _ => Fail($"unknown command '{t[0]}'"),
         };
+    }
+
+    /// <summary><c>boss phase &lt;n&gt;</c> (N1 Issue 8): the living boss crosses into phase n (1-based) now.</summary>
+    private static DebugResult BossPhase(World world, string[] t)
+    {
+        if (t.Length != 3 || t[1] != "phase" || !int.TryParse(t[2], out int n) || n < 1) return Fail("boss phase <n, 1-based>");
+        return world.ForceBossPhase(n - 1) ? new DebugResult(true, $"boss phase {n}") : Fail($"no living boss before phase {n}");
     }
 
     /// <summary><c>vote &lt;p&gt; &lt;branch&gt;</c>: vote for branch n (1-based; 0 clears) of the upcoming choice point.</summary>
