@@ -147,6 +147,7 @@ public class StateCoverageTests
         "<Setup>k__BackingField",
         "_content",
         "_cueBossPhase", "_cueCoverBroke", // engine cue indexes into ContentSet.Cues (N1 Issue 5)
+        "_encounterVerbs", // a reused context object for boss pattern verbs (N1 Issue 8); the pattern state is on EnemyState.Pattern (hashed)
         "_camera",
         "_maxEnemyRadius",
         "_statusDurationTicks",

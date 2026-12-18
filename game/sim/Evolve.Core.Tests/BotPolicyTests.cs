@@ -269,7 +269,7 @@ public class BotPolicyTests
             "outcome", "game_s", "waves_cleared", "branches", "kills", "spawned", "downs", "first_down_s", "downs_by_slot",
             "revives", "charges_spent", "charges_bought", "charges_left", "wiped", "avg_level", "avg_xp", "currency_left",
             "mutations", "loadout_p1", "choices", "final_hash", "sim_ms_avg", "sim_ms_p99", "sim_ms_max", "queue_peak",
-            "dropped", "wall_s", "error", "crash_bundle",
+            "dropped", "wall_s", "error", "crash_bundle", "boss_phase_s",
         ];
         for (int i = 0; i < lines.Length; i++)
         {
