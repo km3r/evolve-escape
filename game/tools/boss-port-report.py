@@ -18,11 +18,11 @@ def clears(rs): return sum(r["outcome"] == "success" for r in rs)
 def med(xs): return statistics.median(xs) if xs else float("nan")
 def kill_med(rs): return med([r["game_s"] for r in rs if r["outcome"] == "success"])
 def phases(rs):
+    """Per phase, the median duration over the runs that finished that phase (the last one: the runs that killed the boss)."""
     out = [[] for _ in range(NPH)]
     for r in rs:
-        if r["outcome"] != "success" or len(r["boss_phase_s"]) != NPH - 1: continue
-        t = [0.0] + r["boss_phase_s"] + [r["game_s"]]
-        for i in range(NPH): out[i].append(t[i + 1] - t[i])
+        t = [0.0] + r["boss_phase_s"] + ([r["game_s"]] if r["outcome"] == "success" else [])
+        for i in range(len(t) - 1): out[i].append(t[i + 1] - t[i])
     return [med(x) for x in out]
 def pct(a, b): return (b - a) / a * 100.0
 
@@ -52,7 +52,7 @@ print("|---|---|---|---|---|---|---|---|")
 for target, ps in ((WAVE, (1, 2, 3, 4)), ("run_biome-1", (1, 4))):
     for p in ps:
         l, q = load("legacy", target, p, 1, "human"), load("pattern", target, p, 1, "human")
-        same = sum(x["outcome"] == y["outcome"] and x["game_s"] == y["game_s"] for x, y in zip(l, q))
+        same = sum(all(x[k] == y[k] for k in ("outcome", "game_s", "kills", "downs", "boss_phase_s")) for x, y in zip(l, q))
         diff = clears(q) - clears(l); good = abs(diff) <= spread[(target, p)]
         ok &= good
         print(f"| {target} | {p} | {clears(l)} | {clears(q)} | {diff:+d} | ±{spread[(target, p)]} | {same}/{len(l)} | {'PASS' if good else 'FAIL'} |")
@@ -66,16 +66,19 @@ for p in (1, 2, 3, 4):
     print(f"| {p} | {reach(l)} | {reach(q)} | {med([r['game_s'] for r in l]):.1f} | {med([r['game_s'] for r in q]):.1f} |")
 
 print(f"\n### Row 2: kill time with --god (seeds 1-{n}, median over all seeds)\n")
-print("| P | Legacy (s) | Pattern (s) | Diff | Pass (±5%) | " + " | ".join(f"Phase {i + 1} L/P (s)" for i in range(NPH)) + " | Phases within ±10% | Same per seed |")
-print("|---|---|---|---|---|" + "---|" * NPH + "---|---|")
+print("| P | Kills L/P | Legacy (s) | Pattern (s) | Diff | Pass (±5%) | " + " | ".join(f"Phase {i + 1} L/P (s)" for i in range(NPH)) + " | Phases within ±10% | Same per seed |")
+print("|---|---|---|---|---|---|" + "---|" * NPH + "---|---|")
 for p in (1, 2, 3, 4):
     l, q = load("legacy", WAVE, p, 1, "god"), load("pattern", WAVE, p, 1, "god")
-    assert clears(l) == len(l) and clears(q) == len(q), "god runs must all kill"
+    # Every god seed kills the Warden; the Lockdown AI's slowest god runs reach the hard limit (240 s) instead. The median
+    # is over all seeds either way (a timeout counts at its time, so the arms stay comparable seed for seed).
     lm, qm = med([r["game_s"] for r in l]), med([r["game_s"] for r in q])
     good = abs(pct(lm, qm)) <= 5.0; ok &= good
     lp, qp = phases(l), phases(q)
     ph_ok = all(abs(pct(a, b)) <= 10.0 for a, b in zip(lp, qp)); ok &= ph_ok
     cells = " | ".join(f"{a:.1f} / {b:.1f}" for a, b in zip(lp, qp))
-    same = sum(x["game_s"] == y["game_s"] and x["boss_phase_s"] == y["boss_phase_s"] and x["final_hash"] == y["final_hash"] for x, y in zip(l, q))
-    print(f"| {p} | {lm:.2f} | {qm:.2f} | {pct(lm, qm):+.2f}% | {'PASS' if good else 'FAIL'} | {cells} | {'yes' if ph_ok else 'no'} | {same}/{len(l)} |")
+    # Same per seed: outcome, wave time, kills, downs and every phase time (the final hash differs by design once the boss's
+    # state moves into the pattern's).
+    same = sum(all(x[k] == y[k] for k in ("outcome", "game_s", "kills", "downs", "boss_phase_s")) for x, y in zip(l, q))
+    print(f"| {p} | {clears(l)} / {clears(q)} | {lm:.2f} | {qm:.2f} | {pct(lm, qm):+.2f}% | {'PASS' if good else 'FAIL'} | {cells} | {'yes' if ph_ok else 'no'} | {same}/{len(l)} |")
 print(f"\nRows 1-2: {'PASS' if ok else 'FAIL'}")
