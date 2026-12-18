@@ -170,11 +170,13 @@ public class AdaptiveRequirementTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public void Warden_NeverChargesTheSamePlayerTwiceInARow(int players)
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public void Warden_NeverChargesTheSamePlayerTwiceInARow(int players, bool pattern) // N1 Issue 8: also the pattern Warden (target/not-last)
     {
-        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = players, Wave = "wave/warden-unit", Seed = 12,
+        var w = new World(TestContent.Warden(pattern), new WorldSetup { PlayerCount = players, Wave = "wave/warden-unit", Seed = 12,
                                                          PlayerWeapons = Enumerable.Repeat("weapon/security-smg", players).ToArray() });
         for (int p = 0; p < players; p++) w.SetGodMode(p, true);
         w.Step(Idle);

@@ -13,6 +13,32 @@ internal static class TestContent
         return r.Content!;
     });
 
+    private static readonly Lazy<ContentSet> WardenPatternSet = new(() =>
+    {
+        string root = Path.Combine(Path.GetTempPath(), "evolve-tests", "warden-pattern-" + Guid.NewGuid().ToString("N"));
+        CopyDir(Path.Combine(Root.Value, "base"), Path.Combine(root, "base"));
+        CopyDir(Path.Combine(Root.Value, "..", "sim", "Evolve.Core.Tests", "Fixtures", "warden-pattern"), Path.Combine(root, "warden-pattern"));
+        File.WriteAllText(Path.Combine(root, "manifest.json"), "{\"format\":1,\"packs\":[\"base\",\"warden-pattern\"]}");
+        LoadResult r = ContentLoader.Load(root);
+        if (!r.Ok) throw new InvalidOperationException("base + warden-pattern failed to load:\n" + r.Report);
+        return r.Content!;
+    });
+
+    /// <summary>N1 Issue 8: base + the warden-pattern test pack (the Warden as a boss pattern overriding the legacy behaviour).</summary>
+    public static ContentSet WardenPattern => WardenPatternSet.Value;
+
+    /// <summary>The legacy base content, or base + the Warden pattern pack.</summary>
+    public static ContentSet Warden(bool pattern) => pattern ? WardenPattern : Base;
+
+    internal static void CopyDir(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (string dir in Directory.GetDirectories(from, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(from, dir)));
+        foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+            File.Copy(file, Path.Combine(to, Path.GetRelativePath(from, file)), overwrite: true);
+    }
+
     /// <summary>The repo's game/content folder.</summary>
     public static string ContentRoot => Root.Value;
 
