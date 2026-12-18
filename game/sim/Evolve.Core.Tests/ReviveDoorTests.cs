@@ -18,12 +18,12 @@ public class ReviveDoorTests
     private static void Steps(RunSession s, int n) { for (int t = 0; t < n; t++) s.Step(Idle); }
 
     private static EnemyState Core(World w) => w.Enemies.ToArray().First(e => e.Id == w.BossBar!.Value.EnemyId);
-    private static int[] Lit(World w) => w.Enemies.ToArray().Where(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal").Select(e => e.Id).ToArray();
+    private static int[] Lit(World w) => w.Enemies.ToArray().Where(e => !e.Dead && w.Content.EnemyList[e.Def].Id == "enemy/terminal").Select(e => e.Id).ToArray();
 
     /// <summary>A run at the Lockdown AI in phase 2 (one door line), everyone god-moded, the line fully up.</summary>
-    private static (RunSession S, World W, bool Horizontal) Phase2(int players)
+    private static (RunSession S, World W, bool Horizontal) Phase2(bool pattern, int players)
     {
-        var s = new RunSession(TestContent.Base, new WorldSetup
+        var s = new RunSession(TestContent.Lockdown(pattern), new WorldSetup
         {
             PlayerCount = players, Run = "run/biome-1", Seed = 13,
             PlayerWeapons = Enumerable.Repeat("weapon/railgun", players).ToArray(),
@@ -50,11 +50,13 @@ public class ReviveDoorTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public void ADownAcrossTheLine_OpensOneSegment_ThenItRisesAfterTheHold(int players)
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public void ADownAcrossTheLine_OpensOneSegment_ThenItRisesAfterTheHold(int players, bool pattern)
     {
-        (RunSession s, World w, bool horizontal) = Phase2(players);
+        (RunSession s, World w, bool horizontal) = Phase2(pattern, players);
         for (int p = 2; p < players; p++) w.SetPlayerOut(p, true); // only P1 and P2 matter here
         Across(w, horizontal);
         Assert.True(s.Console("out 2").Ok);
@@ -69,10 +71,12 @@ public class ReviveDoorTests
         Assert.Equal(4, w.Walls.Count); // 6 s passed: it rose again after its warning
     }
 
-    [Fact]
-    public void TheDoorRises_WhenTheReviveEnds()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheDoorRises_WhenTheReviveEnds(bool pattern)
     {
-        (RunSession s, World w, bool horizontal) = Phase2(2);
+        (RunSession s, World w, bool horizontal) = Phase2(pattern, 2);
         Across(w, horizontal);
         s.Console("out 2");
         Steps(s, Warn + 2);
@@ -84,10 +88,12 @@ public class ReviveDoorTests
         Assert.Equal(4, w.Walls.Count);
     }
 
-    [Fact]
-    public void NoChargesLeft_OrTheSameSide_OpensNothing()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NoChargesLeft_OrTheSameSide_OpensNothing(bool pattern)
     {
-        (RunSession s, World w, bool horizontal) = Phase2(2);
+        (RunSession s, World w, bool horizontal) = Phase2(pattern, 2);
         Across(w, horizontal);
         s.Console("charges 0");
         s.Console("out 2");
@@ -101,10 +107,12 @@ public class ReviveDoorTests
         Assert.Equal(4, w.Walls.Count);
     }
 
-    [Fact]
-    public void Phase3_OppositeQuadrants_OpenOneSegmentOnEachArmOfTheShortWay()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Phase3_OppositeQuadrants_OpenOneSegmentOnEachArmOfTheShortWay(bool pattern)
     {
-        (RunSession s, World w, _) = Phase2(2);
+        (RunSession s, World w, _) = Phase2(pattern, 2);
         // Into phase 3 with P2 parked out (no charges, so no revive doors yet): the sync need drops to 1 (Q-060).
         s.Console("charges 0");
         w.SetPlayerOut(1, true);

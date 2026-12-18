@@ -42,6 +42,9 @@ public sealed partial class World
         }
     }
 
+    /// <summary>True while an enemy's shell is shut (a closed shell takes no damage, statuses or hits; never auto-targeted).</summary>
+    public bool IsShelled(int enemyId) => FindEnemy(enemyId) is EnemyState e && e.Shelled;
+
     /// <summary>Spawn a boss: HP × its player-count row, phase 0.</summary>
     internal int SpawnBoss(string enemyId, float x, float y)
     {
