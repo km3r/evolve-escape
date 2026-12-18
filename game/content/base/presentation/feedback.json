@@ -6,6 +6,7 @@
     "perEntityCooldownFrames": 20,
     "maxConcurrent": 8
   },
+  "reactionPopup": {"frames": 36, "maxOnScreen": 4, "mergeFrames": 36, "maxPips": 3, "fontSize": 30, "notes": "N1 Issue 24 (interactions.md §16.4): the reaction's name in white, outlined in the triggering player's colour; repeats merge into xN; ally pips (consumed stacks of other players) follow the name in their colours"},
   "aimState": {
     "notes": "N1 Issue 23 (combat-and-controls.md 'Aimed vs idle fallback, third pass'): Live (by hand) vs Idle (fallback) cues, presentation only. Ranges in the spec; (tune in prototype).",
     "fallbackHoldPitchDegrees": 20,
@@ -127,8 +128,10 @@
     {"on": "reaction/combust", "group": "reaction", "notes": "fiery whump", "synth": {"wave": "noise", "ms": 380, "lowpass": 900, "decay": 1.2, "gain": 1.1, "layers": [{"hz": 120, "endHz": 45, "ms": 350, "decay": 1.5}]}},
     {"on": "reaction/thermal-shock", "group": "reaction", "notes": "steam hiss + crack", "synth": {"wave": "noise", "ms": 400, "lowpass": 5000, "decay": 0.8, "gain": 0.6, "layers": [{"wave": "noise", "ms": 80, "decay": 3}, {"wave": "triangle", "hz": 2500, "endHz": 1200, "ms": 120, "gain": 0.3}]}},
     {"on": "reaction/conduct", "group": "reaction", "notes": "hopping zaps", "synth": {"wave": "square", "hz": 1600, "endHz": 800, "ms": 50, "repeat": 3, "gapMs": 30, "crush": 3, "noise": 0.3, "lowpass": 5000}},
+    {"on": "reaction/combo", "group": "reaction", "volumeDb": -3, "minGapFrames": 20, "maxVoices": 1, "notes": "interactions.md §16.4: a short bright layer when a reaction used an ally's stacks (2P+), at most one per 20 frames. Placeholder; audio-designer owns the final", "synth": {"wave": "triangle", "hz": 1320, "endHz": 1760, "ms": 70, "decay": 2, "layers": [{"wave": "triangle", "hz": 1980, "ms": 90, "delayMs": 60, "decay": 2, "gain": 0.6}]}},
     {"on": "reaction/frostbite", "group": "reaction", "notes": "icy crunch", "synth": {"wave": "noise", "ms": 220, "lowpass": 3500, "decay": 2, "layers": [{"wave": "triangle", "hz": 1200, "endHz": 600, "ms": 220, "crush": 2, "gain": 0.5}, {"hz": 300, "endHz": 200, "ms": 200, "gain": 0.3}]}},
 
+    {"on": "statusAdded", "group": "status", "silent": true, "notes": "N1 Issue 24: stacks added drive the impact sparks; the onset sound stays status/* (state watch)"},
     {"on": "statusTick", "group": "status", "silent": true, "notes": "DoT ticks are far too frequent to sound; the onset (status/*) is the cue"},
     {"on": "status", "group": "status", "synth": {"wave": "triangle", "hz": 1000, "ms": 50, "decay": 2, "gain": 0.5}},
     {"on": "status/burn", "group": "status", "synth": {"wave": "noise", "ms": 120, "lowpass": 4000, "decay": 2, "gain": 0.8, "layers": [{"wave": "noise", "ms": 60, "delayMs": 50, "lowpass": 3000, "decay": 3, "gain": 0.5}]}},

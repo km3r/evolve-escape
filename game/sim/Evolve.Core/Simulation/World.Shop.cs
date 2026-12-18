@@ -30,8 +30,14 @@ public sealed partial class World
         string[] match = ShopRules.Affinity?.Match ?? (ShopRules.Pity != null ? new ShopAffinityDef().Match : []);
         if (match.Length == 0) return set;
         var held = new List<string>();
-        foreach (WeaponSlot ws in _loadout[slot]) held.Add(_content.WeaponList[ws.Weapon].Id);
-        var ctx = new AffinityContext(_content, held, RecipeAvailable);
+        var elements = new List<string>();
+        foreach (WeaponSlot ws in _loadout[slot])
+        {
+            held.Add(_content.WeaponList[ws.Weapon].Id);
+            foreach (string t in EffectiveTags(slot, ws.Weapon))
+                if (_content.ElementForTag(t) != null && !elements.Contains(t)) elements.Add(t);
+        }
+        var ctx = new AffinityContext(_content, held, RecipeAvailable, elements);
         foreach (WeaponDef wd in _content.WeaponList)
             foreach (string id in match)
                 if (OfferAffinity.Matchers.TryGetValue(id, out var fn) && fn(ctx, wd)) { set.Add(wd.Id); break; }

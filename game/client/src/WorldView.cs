@@ -325,6 +325,9 @@ public sealed partial class WorldView
         _enemyMaterial?.SetShaderParameter("steady_status", A11y.FlashReduction);
         _modelHostileRim?.SetShaderParameter("steady_status", A11y.FlashReduction);
         foreach (ShaderMaterial? m in _eliteOverlays.Values) m?.SetShaderParameter("steady_status", A11y.FlashReduction);
+        LookColors(_enemyMaterial); // §16.3 R1 channel colours (once per material)
+        LookColors(_modelHostileRim);
+        foreach (ShaderMaterial? m in _eliteOverlays.Values) LookColors(m);
         A11y.Flash("status-glow", 0.002f, 0.6f, A11y.FlashReduction ? 0f : 2.7f);
         EnsureArena(world.Arena);
         EnsureDirt(world);
@@ -345,6 +348,7 @@ public sealed partial class WorldView
         RenderShields(world, alpha);
         UpdateFlashes();
         UpdateFx();
+        TrimSparks();
         RenderWeaponEntities(world, alpha);
         UpdateCamera(world, delta);
         if (VfxLineup && !_lineupBuilt) BuildLineup(); // --vfx-lineup (art review)
@@ -607,6 +611,11 @@ public sealed partial class WorldView
         TrackShots(w); // new shots start at their weapon's muzzle (WorldView.Muzzle.cs)
         foreach (SimEvent e in w.Events)
         {
+            if (e.Type == SimEventType.StatusAdded)
+            {
+                ImpactSpark(w, e); // N1 Issue 24: the element's impact spark (WorldView.Sparks.cs)
+                continue;
+            }
             if (e.Type == SimEventType.Attack)
             {
                 Color core = e.Weapon >= 0 ? Core(e.Owner, e.Weapon) : Colors.White;
@@ -1930,26 +1939,7 @@ public sealed partial class WorldView
                 fz = -dy * inv;
             }
 
-            // Status tint: element colors weighted by stack fraction; strength = the strongest status.
-            float sr = 0f, sg = 0f, sb = 0f, weight = 0f, strength = 0f;
-            for (int s = 0; s < statusCount; s++)
-            {
-                int stacks = e.StatusStacks(s);
-                if (stacks == 0) continue;
-                float f = 0.45f + 0.55f * stacks / _content.Statuses[s].MaxStacks;
-                Color c = _statusColor[s];
-                sr += c.R * f;
-                sg += c.G * f;
-                sb += c.B * f;
-                weight += f;
-                strength = MathF.Max(strength, f);
-            }
-            if (weight > 0f)
-            {
-                sr /= weight;
-                sg /= weight;
-                sb /= weight;
-            }
+            Color mix = StatusMix(e); // §16.3 R1: four channels, never averaged; frost 1.0 = frozen
 
             int o = i * EnemyStride;
             float sc = _enemyScale[e.Def] * (e.Elite >= 0 ? _content.Combat.EliteScale : 1f); // mesh radius 0.4 → the enemy's own
@@ -1964,12 +1954,7 @@ public sealed partial class WorldView
             b[o + 0] = fz * sc; b[o + 1] = 0f; b[o + 2] = fx * sc; b[o + 3] = cx;
             b[o + 4] = 0f; b[o + 5] = sc; b[o + 6] = 0f; b[o + 7] = EnemyHeight * sc;
             b[o + 8] = -fx * sc; b[o + 9] = 0f; b[o + 10] = fz * sc; b[o + 11] = -cy;
-            if (e.FrozenTicks > 0)
-            {
-                // Freeze: a pale ice shell (style guide §5), full strength; the walk cycle stops with AnimTicks.
-                sr = 0.82f; sg = 0.95f; sb = 1f; strength = 1f;
-            }
-            b[o + 12] = sr; b[o + 13] = sg; b[o + 14] = sb; b[o + 15] = strength;
+            b[o + 12] = mix.R; b[o + 13] = mix.G; b[o + 14] = mix.B; b[o + 15] = mix.A;
             float phase = e.Id * 0.618034f + e.AnimTicks * (1.6f / SimConstants.TickRate); // CPU-driven: freeze stops it
             b[o + 16] = stopPhase >= 0f ? stopPhase : phase - MathF.Floor(phase);
             b[o + 17] = e.Elite >= 0 ? Math.Min(7, e.Elite + 1) : 0; // bitfield bits 0-2: elite trait + 1 (style guide §15)

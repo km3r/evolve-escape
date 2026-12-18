@@ -481,6 +481,13 @@ public static partial class Ui
         return (Theme.Glyphs.Has(e.Glyph) ? e.Glyph! : G.Circle, Theme.Hex(e.Color, Txt));
     }
 
+    /// <summary>An element's verb (interactions.md §16.2 F1: "Burn", "Freeze"), or "" (no element, or no verb in data).</summary>
+    public static string ElementVerb(string? elementTag) =>
+        elementTag != null && Content?.ElementForTag(elementTag) is ElementDef e ? e.Verb ?? "" : "";
+
+    /// <summary>"Thermal · Burn" (the element's name and verb), or just the name when it has no verb.</summary>
+    public static string ElementWords(ElementDef e) => string.IsNullOrWhiteSpace(e.Verb) ? e.Display : $"{e.Display} · {e.Verb}";
+
     /// <summary>An element glyph; a filled (not native) element sits in a dashed circle (ui-ux §2).</summary>
     public static void Element(CanvasItem c, string? elementTag, Vector2 pos, float s, bool filled = false)
     {

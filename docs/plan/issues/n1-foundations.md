@@ -361,6 +361,11 @@ Playtest replays are calibration data through their run summaries (Issue 2), not
 
 **Stories**: 2
 
+**Results (2026-12-15, branch `n1-issue-24`)**
+- Sim: `vulnerabilityPerStack` (corrode 0.03, slot cap 5 = +15%), `reactionBaseFloor` 10 × tier factor (root triggers only), Reaction event owner mask (combo pips), `StatusAdded` event (sparks, H1), `affinity/element-complement`. Data: §16.5 numbers and the Relay change in one commit; verbs/blurbs; Help F8; `hints.json` H1. Goldens unchanged.
+- Client: 4-channel crowd shader and layered model looks; per-element impact sparks (throttle, cap 32, 60% under flash reduction, `A11y.Flash`); reaction name popup in the trigger's colour with ally pips and `reaction/combo`; glyph + verb on cards; H1 in the player's panel (`--no-hints` off). Review page: `--vfx-lineup layers`.
+- Balance check before the data: `docs/balance/2026-12-elements-pass-1.md` (Relay 1.50× pack output, not 2.8×; Tesla T4 3.0× T1; S-4 pass; flags on the S-1 floor and Relay on Tesla-only builds).
+
 ## Issue 25: Linux export preset and Steamworks binding spike
 **Type**: AFK · **Blocked by**: 3 (Q-172 (a), decided)
 

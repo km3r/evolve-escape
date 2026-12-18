@@ -33,6 +33,21 @@ public sealed class WaveHud
 
     public bool Visible { get; set; } = true;
 
+    /// <summary>
+    /// A contextual hint in a player's own panel (Q-168 (b); N1 Issue 24 H1, interactions.md §16.7): an element glyph and
+    /// a line from <c>presentation/hints.json</c>. Never pauses; one per panel at a time (a newer one replaces it).
+    /// </summary>
+    private readonly (string? Text, string? Element, double Until, double Seconds)[] _hint = new (string?, string?, double, double)[SimConstants.MaxPlayers];
+
+    /// <summary>Show a hint in player <paramref name="p"/>'s panel for <paramref name="seconds"/>.</summary>
+    public void ShowHint(int p, string? elementTag, string text, double seconds)
+    {
+        if (p >= 0 && p < _hint.Length) _hint[p] = (text, elementTag, _time + seconds, seconds);
+    }
+
+    /// <summary>The hint now showing in a player's panel, or null (probes and tests).</summary>
+    public string? HintText(int p) => p >= 0 && p < _hint.Length && _hint[p].Text != null && _time < _hint[p].Until ? _hint[p].Text : null;
+
     /// <summary>The M3 objective block, boss block, banners and markers (ui-ux §11–§14).</summary>
     public ObjectiveHud Objectives { get; }
 
@@ -176,6 +191,7 @@ public sealed class WaveHud
             else if (n > 1 && BuildStrip == true) BuildStripDraw(c, w, p, new Vector2(at.X, top ? at.Y + CornerH + 8 : at.Y - 46));
             Chip(c, p, new Vector2(at.X, y));
             if (n == 1 && Objectives.LastLifeChip) LastLife(c, new Vector2(at.X, y));
+            if (!breakOpen) Hint(c, p, new Vector2(at.X, top ? y + 44 : y - 8), top);
         }
     }
 
@@ -358,6 +374,23 @@ public sealed class WaveHud
             float notch = r.Position.X + r.Size.X * 0.8f;
             c.DrawLine(new Vector2(notch, r.Position.Y - 2), new Vector2(notch, r.End.Y + 2), Ui.Txt, 1.5f);
         }
+    }
+
+    private void Hint(CanvasItem c, int p, Vector2 at, bool top)
+    {
+        var h = _hint[p];
+        if (h.Text == null || _time >= h.Until) return;
+        double left = h.Until - _time;
+        float a = (float)Math.Clamp(Math.Min(left, h.Seconds - left) / 0.25, 0, 1);
+        const int fs = 22;
+        const float maxW = 360f;
+        List<string> lines = Ui.Wrap(h.Text, fs, maxW - 52, 4);
+        float lh = Ui.Pitch(fs) + 6, hgt = lines.Count * lh + 16;
+        var r = new Rect2(new Vector2(at.X, top ? at.Y : at.Y - hgt), new Vector2(maxW, hgt));
+        Ui.Box(c, r, Ui.Panel with { A = 0.85f * a }, Ui.PlayerColor(p) with { A = a }, 1.5f, 5);
+        if (h.Element != null) Ui.Element(c, h.Element, new Vector2(r.Position.X + 10, r.Position.Y + 8), 26);
+        for (int i = 0; i < lines.Count; i++)
+            Ui.Text(c, new Vector2(r.Position.X + 44, r.Position.Y + 8 + i * lh), lines[i], fs, Ui.Txt with { A = a });
     }
 
     private void Chip(CanvasItem c, int p, Vector2 at)

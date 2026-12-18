@@ -51,6 +51,7 @@ public static class SoundKeys
         SimEventType.ChargeBuy => "chargeBuy",
         SimEventType.PlayerLeft => "playerLeft",
         SimEventType.Cue => "cue",
+        SimEventType.StatusAdded => "statusAdded",
         _ => null,
     };
 
@@ -68,6 +69,9 @@ public static class SoundKeys
 
     /// <summary>N1 Issue 6: an arena feature kind's sound: <c>feature/door/warning</c>, <c>…/on</c>, <c>…/off</c> (falling back to the kind's ID).</summary>
     public static string Feature(string kindId, string change) => kindId + "/" + change;
+
+    /// <summary>interactions.md §16.4: the ally-combo layer over a reaction's own cue, a sub-key of the reaction event's key.</summary>
+    public static readonly string ReactionCombo = ForEvent(SimEventType.Reaction) + "/combo";
 
     /// <summary>The key one level up, or null at the top.</summary>
     public static string? Parent(string key) => key.LastIndexOf('/') is int i and > 0 ? key[..i] : null;
@@ -151,7 +155,7 @@ public sealed class SoundWatch
     private readonly bool[] _aimed;
     private readonly int _hit, _hitHeavy, _statusTick, _hurt, _out, _dash, _attack, _pickup, _heal, _levelUp, _fused, _fed,
         _aimHand, _aimFallback, _waveEnd, _runWon, _runLost, _left, _frozen, _stunned, _revive, _reviveStart,
-        _exit, _zoneAppear, _zoneProgress, _zoneDone, _marked, _denied;
+        _exit, _zoneAppear, _zoneProgress, _zoneDone, _marked, _denied, _combo;
     private readonly int[] _mechanic, _trade, _charge;
     private const int Shapes = 4, FrozenBit = 62, StunBit = 63;
     /// <summary>A Shot event's amount for an aimed weapon on fallback (World.FireWeapon: 0 auto, 1 by hand, 2 fallback).</summary>
@@ -204,6 +208,7 @@ public sealed class SoundWatch
         (_pickup, _heal, _levelUp, _fused, _fed, _aimHand, _aimFallback) = (R("pickup"), R("healPickup"), R("levelUp"), R("fused"), R("fed"), R("aim/hand"), R("aim/fallback"));
         (_waveEnd, _runWon, _runLost, _left, _frozen, _stunned, _revive, _reviveStart) = (R("waveEnd"), R("runWon"), R("runLost"), R("playerLeft"), R("frozen"), R("stunned"), R("revive"), R("reviveStart"));
         _exit = R("escape/exit");
+        _combo = R(SoundKeys.ReactionCombo); // §16.4: the ally-combo layer over a reaction's own cue
         // N1 Issue 6: arena features sound by kind: <kind>/warning (more warned), <kind>/on and <kind>/off (more or fewer on).
         _featureWarn = [.. content.FeatureKinds.Select(k => R(SoundKeys.Feature(k.Id, "warning")))];
         _featureOn = [.. content.FeatureKinds.Select(k => R(SoundKeys.Feature(k.Id, "on")))];
@@ -260,6 +265,8 @@ public sealed class SoundWatch
                 _ => SoundKeys.ForEvent(e.Type) is string key ? _map.Resolve(key) : -1,
             };
             Add(output, cue, e.Owner, e.X, e.Y);
+            // interactions.md §16.4: a reaction that used an ally's stacks adds the short combo layer (its minGap throttles it).
+            if (e.Type == SimEventType.Reaction && e.Owner >= 0 && (e.Flags & ~(1 << e.Owner)) != 0) Add(output, _combo, e.Owner, e.X, e.Y);
         }
     }
 
@@ -455,6 +462,7 @@ public static class SoundCoverage
     {
         var list = new List<(string, bool)>();
         foreach (string k in SoundKeys.Fixed) list.Add((k, true));
+        list.Add((SoundKeys.ReactionCombo, true));
         foreach (string n in Enum.GetNames<MechanicSignal>()) list.Add(("mechanic/" + SoundKeys.Camel(n), true));
         foreach (string n in Enum.GetNames<TradeEvent>()) { list.Add(("trade/" + SoundKeys.Camel(n), true)); list.Add(("chargeBuy/" + SoundKeys.Camel(n), true)); }
         foreach (SimCueDef cue in c.Cues) list.Add((cue.Id, true)); // N1 Issue 5: every sim cue answers (a silent cue on purpose counts)

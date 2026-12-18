@@ -5,5 +5,6 @@
   "outline": 0,
   "coreMotion": "drip",
   "statusLook": "spots",
-  "notes": "M6 B5 r1 (style guide §5 element table): droplet cluster with a slow wobble; on an enemy a darkened body with slowly pulsing green spots. Core mesh from art-src/vfx/cores-kit.json; colour = the element's own."
+  "spark": { "shape": "splat", "sizes": [0.35, 0.5, 0.7], "seconds": 0.22 },
+  "notes": "M6 B5 r1 (style guide §5 element table): droplet cluster with a slow wobble; on an enemy a darkened body with slowly pulsing green spots. Core mesh from art-src/vfx/cores-kit.json; colour = the element's own. N1 Issue 24 (interactions.md §16.3): impact spark = 3 drops splatting down, the same shape as the core; size by the target's stacks after the hit (1-2 / 3-4 / 5)."
 }

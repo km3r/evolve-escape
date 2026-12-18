@@ -760,6 +760,11 @@ public sealed record StatusDef
     public Dictionary<string, float> SlowCaps { get; init; } = new();
     /// <summary>Extra damage taken while it lasts (mark); all vulnerability sums in one pool per enemy, capped (§5.5).</summary>
     public float Vulnerability { get; init; }
+    /// <summary>
+    /// Extra damage taken per held stack (corrode's Weaken, interactions.md §16.5): stacks × this joins the same pool and cap
+    /// as <see cref="Vulnerability"/>; the slot's <see cref="MaxStacks"/> caps it across every player. Full on elites and bosses.
+    /// </summary>
+    public float VulnerabilityPerStack { get; init; }
     /// <summary>Armor removed per stack (corrode); all shred sums in one pool per enemy, armor floored at 0.</summary>
     public float ArmorShredPerStack { get; init; }
     /// <summary>Optional status-logic plug-in (freeze, chain).</summary>
@@ -801,6 +806,11 @@ public sealed record StatusLogicDef
 public sealed record ReactionRegistryDef
 {
     public required ReactionDef[] Reactions { get; init; }
+    /// <summary>
+    /// interactions.md §16.5: a root-triggered reaction's base is max(the triggering hit after step 4, this × the
+    /// triggering weapon's tier factor). 0 = no floor. A later pack that sets it replaces the value.
+    /// </summary>
+    public float? ReactionBaseFloor { get; init; }
     public string? Notes { get; init; }
 }
 
@@ -1171,6 +1181,10 @@ public sealed record ElementDef
     public required string Color { get; init; }
     /// <summary>The UI pictogram (ui-ux §2): flame, snowflake, bolt, bubbles. Unknown or missing = a plain dot.</summary>
     public string? Glyph { get; init; }
+    /// <summary>One verb for what the element does (interactions.md §16.2 F1): cards and Help show "Thermal · Burn".</summary>
+    public string? Verb { get; init; }
+    /// <summary>One short player sentence for the element (Help, the first-element hint). Presentation text; the sim never reads it.</summary>
+    public string? Blurb { get; init; }
 }
 
 // ---------------------------------------------------------------- waves (M0 Issue 11; biomes hold waves from M3)

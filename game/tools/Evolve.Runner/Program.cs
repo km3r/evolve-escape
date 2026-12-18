@@ -123,6 +123,9 @@ static int Validate(string[] args)
         lint.AddRange(soundWarnings.Select(m => new ValidationIssue(Severity.Warning, "presentation/feedback.json", "cues", m)));
         // Icon coverage (ui-ux §21): what the build strip and cards draw has a glyph (else a letter or a dot; a warning).
         lint.AddRange(Evolve.Ui.IconCoverage.Check(glyphs, built));
+        // N1 Issue 24 (interactions.md §16.10): every element has a verb and a blurb; hints.json rows name known triggers and fields.
+        lint.AddRange(Evolve.Ui.ElementTextLint.Check(built));
+        lint.AddRange(Evolve.Ui.HintBook.Load(root).Errors.Select(m => new ValidationIssue(Severity.Error, "presentation/hints.json", "hints", m)));
         // Presentation records: strict parse (unknown fields fail), model coverage (G9), references, res:// files.
         string? client = RepoPath(root, "client", "project.godot");
         lint.AddRange(Evolve.Ui.PresentationLint.Check(Evolve.Ui.PresentationBook.Load(root), built, client == null ? null : Path.GetDirectoryName(client)));

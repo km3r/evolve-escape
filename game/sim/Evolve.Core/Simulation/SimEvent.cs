@@ -20,7 +20,8 @@ public enum SimEventType : byte
     Telegraph,
     /// <summary>A weapon attack shape for visuals: from (X, Y) to (DX, DY); Amount = cone half-angle (radians) or 0 for a line.</summary>
     Attack,
-    /// <summary>A reaction fired. Owner = triggering player, EntityId = target, Amount = index into ContentSet.Reactions.</summary>
+    /// <summary>A reaction fired. Owner = triggering player, EntityId = target, Amount = index into ContentSet.Reactions,
+    /// Flags = bitmask (bit = player slot) of the consumed stacks' owners (interactions.md §16.4 ally combo; presentation only).</summary>
     Reaction,
     /// <summary>A character mechanic signal. Owner = player slot, Amount = (float)<see cref="Characters.MechanicSignal"/> (nothing else: named moments are <see cref="Cue"/> events).</summary>
     Mechanic,
@@ -51,6 +52,12 @@ public enum SimEventType : byte
     /// <c>verb/play-cue</c>; presentation and audio subscribe by cue ID.
     /// </summary>
     Cue,
+    /// <summary>
+    /// A status gained stacks on an enemy (interactions.md §16.3 impact sparks, §16.7 first-element hint; presentation only,
+    /// no rule reads it). Owner = applier (-1 = none), EntityId = enemy id, Amount = the slot's stacks after, Weapon = the
+    /// applying weapon (-1 = none), Flags = index into <c>ContentSet.Statuses</c>.
+    /// </summary>
+    StatusAdded,
 }
 
 /// <summary><see cref="SimEvent.Flags"/> bits (C10, combat-and-controls.md "Fallback read, second pass").</summary>
