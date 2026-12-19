@@ -62,7 +62,20 @@ Wind-ups: purge 36 f, sweep 40 f, pod marker / impact 45 f, live-floor warning 6
 `LockdownAiTests` (every test, including the bot clear at 1P/2P) and `ReviveDoorTests` (2P and 4P line, the revive ending, no charges / same side, P3 opposite quadrants) run as theories over both arms with unchanged assertions: 45/45 pass. `LockdownPortTests` adds legacy-vs-pattern identity at 1–4P (god) and 1P/4P (human-normal). **PASS**
 
 ## Row 7: rule 9
-See "After the port" below (the add-on fixture's data-only boss).
+`AddonTests.Addon_ADataOnlyBoss_WithItsOwnPiece_PlaysInABotWave` (Issue 8: `addon-sonic`'s `enemy/echo-warden`, data only, with a fixture piece from the add-on's own module) still passes after the delete, now on content format 2. The Lockdown's director is data too: its pieces are generic plug-ins (no boss name in any ID; the registry lint passes). **PASS**
+
+## After the port (the rest of Issue 9)
+Both bosses passed their bar (the Warden in Issue 8), so:
+- **Patterns are the default.** `evolve-runner migrate` (`Content/ContentMigrations.cs`, content format 1 → 2) wrote base's and the frozen fixture's boss files: the Warden's and the Lockdown AI's `behaviours` became boss patterns, `objective/lockdown-ai`'s wave params became the core's director, and `wave/lockdown-ai` plays `objective/boss` (`wave-type/lockdown-ai` keeps its HUD fields). `base`, `fixtures/m6` and `addon-sonic` were migrated by the tool, not by hand. An old pack still loads: the loader migrates a copy and warns `pack '…' uses content format 1: migrated … in memory`. Before the delete, the migrated base and fixture played the legacy versions seed for seed (8 seeds × 1P/3P × god/human for base, 6 seeds × 1/2/4P god for the fixture). The dead path (`segmentDropEvery`, `maxSegmentsDown`) isn't carried over (R-L-21).
+- **Deleted:** `WardenBehaviour`, `LockdownAiBehaviour`, `LockdownAiObjective` (`objective/boss` covers both bosses); `EnemyState.Shelled`, `ShellJustClosed`, `VulnBonus`, `VulnTicks` (now the pattern's engine roles: the shell and the damage-taken window); `IEnemyContext.SetVulnerable` / `TakeShellClosed`; `IObjectiveWorld.SetShelled`. `NoPerBossCodeTests` fails on any of those names, `IrisDef`, `MechDef` or `CoreSources` in the sim, UI or client source. The frozen baselines stay the reference: `LockdownPortTests.TheBosses_StillPlayTheFrozenLegacyBaseline` replays 3 seeds per row against them.
+- **One client part rig** (ADR §6): `presentation/enemies/<boss>.json` › `rig.drivers`, client drivers by ID: `rig-driver/hinge` (the iris, from `channel/shell`, `channel/window-left`, `channel/phase`), `rig-driver/gait` and `rig-driver/poses` (the Warden; the jammed lean from `channel/jammed`), `rig-driver/attack-sources` (the emitter, purge vent, pod lob and floor conduits, for any enemy whose rig lists it). It replaces `IrisDef`, `MechDef`, `WorldView.Parts.cs`'s per-boss paths and `WorldView.CoreSources.cs` (no hard-coded boss ID left). Before/after at 4P per phase: `docs/tech/img/2026-12-rig-lockdown-p1..4.png`, `2026-12-rig-warden-p1..3.png`: the same shapes and poses; mean per-pixel difference 0.0–7.4 of 255 (the high pairs differ by a Sentry's hit flash caught on another wall-clock frame).
+- **Goldens, once, on purpose:** `SimVersion` 7. Only `boss-1p`, `boss-4p`, `lockdown-ai-1p`, `lockdown-ai-4p` moved (the old boss fields' bytes are mixed in their old places, so every other case and `golden-hash.txt` hold). QA G04 cases added: `boss-2p`, `boss-3p`, `lockdown-ai-2p`, `lockdown-ai-3p`, and per-phase cases `boss-phase2/3-1p`, `lockdown-ai-phase2/3/4-1p` started with `boss phase n`, each failing unless the boss reaches that phase; the suite also fails if a boss has no case that reaches its last phase. `goldens --update --only <prefix>` now re-records only the matching cases.
+
+## Not done / for later
+- The rig's poses still match the boss's telegraphs by shape and width (as the old mech did, so the look holds); ADR §4's `attack` / `stage` built-ins and pose bindings by attack ID are not built.
+- `fixtures/m6/base/presentation/enemies/*.json` keep their old `iris` / `mech` blocks (the fixture's presentation isn't loaded by anything; the migration covers sim content only).
+- The Spec-vs-code fixes (Q-176) are still to come, each as its own change with goldens updated on purpose.
+
 
 ## Reproduce
 ```
