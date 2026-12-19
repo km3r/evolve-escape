@@ -29,7 +29,8 @@ public class RunnerTests
     [InlineData(3)]
     public void AnyPlayerCount_Works(int players)
     {
-        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions { Seeds = 1, Players = players, BudgetMsPerTick = 50 });
+        // Player counts, not speed: a huge tick budget keeps the parallel test suite's load from failing this (p99 > 50 ms).
+        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions { Seeds = 1, Players = players, BudgetMsPerTick = 10_000 });
         Assert.Equal(0, s.ExitCode);
     }
 
