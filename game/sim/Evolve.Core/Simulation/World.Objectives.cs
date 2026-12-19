@@ -91,6 +91,7 @@ public sealed partial class World
     private void ResetObjectiveState()
     {
         _objState = default;
+        _directorSuccessText = null;
         _objAliveCap = int.MaxValue;
         _spawner.BurstTicks = 0;
         _marked.Clear();
@@ -190,14 +191,6 @@ public sealed partial class World
         public int BossPhaseOf(int enemyId) => w._enemyIndexById.TryGetValue(enemyId, out int i) ? w._enemies[i].BossPhase : 0;
         public bool InBreather(int enemyId) => w._enemyIndexById.TryGetValue(enemyId, out int i) && w._enemies[i].BreatherTicks > 0;
 
-        public void SetShelled(int enemyId, bool closed)
-        {
-            if (!w._enemyIndexById.TryGetValue(enemyId, out int i)) return;
-            ref EnemyState e = ref System.Runtime.InteropServices.CollectionsMarshal.AsSpan(w._enemies)[i];
-            if (closed && !e.Shelled) e.ShellJustClosed = true; // a window ended
-            e.Shelled = closed;
-        }
-
         public int SpawnUnmarked(string enemyId, float x, float y, float hp)
         {
             EnemyDef def = w._content.Enemy(enemyId);
@@ -240,6 +233,7 @@ public sealed partial class World
         }
 
         public bool PlayerNear(float x, float y, float radius) => PlayersInside(x, y, radius) > 0;
+        public void TickBossDirector(int enemyId) => w.TickBossDirector(enemyId);
         public ref Pcg32 Random => ref w.Rng.System(RngSystem.Encounters);
 
         public int Kills => w._waveKills;

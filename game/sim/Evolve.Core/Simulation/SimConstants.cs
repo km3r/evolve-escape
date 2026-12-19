@@ -15,8 +15,10 @@ public static class SimConstants
     /// trig and the other covered functions differ from the old MathF/Math results in the last bit, so every hash moved.
     /// 6 (N1 Issue 24): elements pass 1: the reaction base floor, corrode's per-stack Weaken and the element-complement
     /// shop affinity (base data turns them on; the frozen M6 fixture goldens are unchanged).
+    /// 7 (N1 Issue 9): both bosses are data patterns (the Lockdown AI with a director); their state lives in the pattern, so
+    /// the boss goldens moved once (the fights play the same, seed for seed, as the frozen legacy baselines).
     /// </summary>
-    public const int SimVersion = 6;
+    public const int SimVersion = 7;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;

@@ -22,7 +22,9 @@ public sealed record LoadResult(ContentSet? Content, ValidationReport Report)
 /// </summary>
 public static partial class ContentLoader
 {
-    public const int SupportedContentFormat = 1;
+    public const int SupportedContentFormat = ContentMigrations.Latest;
+    /// <summary>The oldest pack format that still loads (through <see cref="ContentMigrations"/>).</summary>
+    public const int OldestContentFormat = 1;
     public const int SupportedManifestFormat = 1;
 
     internal static readonly JsonSerializerOptions Json = new()
@@ -72,6 +74,13 @@ public static partial class ContentLoader
         if (manifest == null) return new LoadResult(null, report);
         if (manifest.Format != SupportedManifestFormat)
             report.Error("manifest.json", "format", $"unsupported manifest format {manifest.Format} (supported: {SupportedManifestFormat})");
+        else if (ContentMigrations.MigratedCopy(root, manifest.Packs) is (string copy, List<string> notes))
+        {
+            // An old pack (N1 Issue 9: per-boss behaviours): load a migrated copy, with a note per pack.
+            LoadResult migrated = Load(copy, plugins);
+            foreach (string n in notes) migrated.Report.Warn("manifest.json", "packs", n);
+            return migrated;
+        }
 
         var tags = new TagRegistry();
         var weapons = new SortedDictionary<string, WeaponDef>(StringComparer.Ordinal);
@@ -139,8 +148,8 @@ public static partial class ContentLoader
             PackDef? pack = Read<PackDef>(Path.Combine(packDir, "pack.json"), root, report);
             if (pack == null) continue;
             if (pack.Id != packName) report.Error(Rel(root, packDir, "pack.json"), "id", $"pack id '{pack.Id}' must match its folder name '{packName}'");
-            if (pack.ContentFormat != SupportedContentFormat)
-                report.Error(Rel(root, packDir, "pack.json"), "contentFormat", $"unsupported content format {pack.ContentFormat} (supported: {SupportedContentFormat})");
+            if (pack.ContentFormat < OldestContentFormat || pack.ContentFormat > SupportedContentFormat)
+                report.Error(Rel(root, packDir, "pack.json"), "contentFormat", $"unsupported content format {pack.ContentFormat} (supported: {OldestContentFormat}-{SupportedContentFormat})");
             foreach (string dep in pack.DependsOn)
                 if (!loadedPacks.Contains(dep))
                     report.Error(Rel(root, packDir, "pack.json"), "dependsOn", $"depends on '{dep}', which must load earlier in manifest.json");

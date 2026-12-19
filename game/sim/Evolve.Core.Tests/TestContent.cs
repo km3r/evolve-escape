@@ -13,22 +13,17 @@ internal static class TestContent
         return r.Content!;
     });
 
-    private static readonly Lazy<ContentSet> WardenPatternSet = new(() =>
-    {
-        string root = Path.Combine(Path.GetTempPath(), "evolve-tests", "warden-pattern-" + Guid.NewGuid().ToString("N"));
-        CopyDir(Path.Combine(Root.Value, "base"), Path.Combine(root, "base"));
-        CopyDir(Path.Combine(Root.Value, "..", "sim", "Evolve.Core.Tests", "Fixtures", "warden-pattern"), Path.Combine(root, "warden-pattern"));
-        File.WriteAllText(Path.Combine(root, "manifest.json"), "{\"format\":1,\"packs\":[\"base\",\"warden-pattern\"]}");
-        LoadResult r = ContentLoader.Load(root);
-        if (!r.Ok) throw new InvalidOperationException("base + warden-pattern failed to load:\n" + r.Report);
-        return r.Content!;
-    });
+    /// <summary>N1 Issues 8-9: the Warden as a boss pattern. Since Issue 9 that is base itself (the legacy C# behaviour is gone).</summary>
+    public static ContentSet WardenPattern => Base;
 
-    /// <summary>N1 Issue 8: base + the warden-pattern test pack (the Warden as a boss pattern overriding the legacy behaviour).</summary>
-    public static ContentSet WardenPattern => WardenPatternSet.Value;
+    /// <summary>Issue 8's two arms; both are base now (kept so the ported tests read the same).</summary>
+    public static ContentSet Warden(bool pattern) => Base;
 
-    /// <summary>The legacy base content, or base + the Warden pattern pack.</summary>
-    public static ContentSet Warden(bool pattern) => pattern ? WardenPattern : Base;
+    /// <summary>N1 Issue 9: the Lockdown AI as a boss pattern with a director: base itself since the port.</summary>
+    public static ContentSet LockdownPattern => Base;
+
+    /// <summary>The port's two arms; both are base now (kept so the ported tests read the same).</summary>
+    public static ContentSet Lockdown(bool pattern) => Base;
 
     internal static void CopyDir(string from, string to)
     {
@@ -47,6 +42,9 @@ internal static class TestContent
 
     public static string BaseTagsJson => File.ReadAllText(Path.Combine(ContentRoot, "base", "registries", "tags.json"));
     public static string BaseStatsJson => File.ReadAllText(Path.Combine(ContentRoot, "base", "registries", "stats.json"));
+
+    /// <summary>The <c>game/</c> folder (the content root's parent).</summary>
+    public static string GameDir => Path.GetDirectoryName(Path.GetFullPath(Root.Value).TrimEnd(Path.DirectorySeparatorChar))!;
 
     private static string FindContentRoot()
     {

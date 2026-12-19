@@ -259,7 +259,7 @@ public class RegistryLintTests
         var hits = new List<string>();
         foreach (string file in SourceFiles())
         {
-            bool allowed = Path.GetFileName(file) == "EngineTags.cs";
+            bool allowed = Path.GetFileName(file) is "EngineTags.cs" or "ContentMigrations.cs"; // migrations name the old format's IDs
             string[] lines = File.ReadAllLines(file);
             for (int i = 0; i < lines.Length; i++)
             {

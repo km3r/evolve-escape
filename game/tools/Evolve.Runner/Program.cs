@@ -38,6 +38,7 @@ try
         "economy" => Economy(args),
         "odds" => Odds(args),
         "sfx" => Sfx(args),
+        "migrate" => Migrate(args),
         _ => Usage(command == "help" ? 0 : 2),
     };
 }
@@ -50,7 +51,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | migrate [--content <root>] [--pack <dir>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
     return code;
 }
 
@@ -483,6 +484,33 @@ static int Odds(string[] args)
     return 0;
 }
 
+// N1 Issue 9: migrate a content root's packs to the latest content format, in place (manifest order). Exit 0 = done.
+static int Migrate(string[] args)
+{
+    if (Opt(args, "--pack") is string packDir) // one pack folder (an add-on fixture); references outside it come from --content
+    {
+        string? baseRoot = ContentRoot(args);
+        List<string> pn = ContentMigrations.Migrate(packDir, rel => baseRoot == null ? null : Directory.GetDirectories(baseRoot).Select(d => Path.Combine(d, rel)).LastOrDefault(File.Exists));
+        Console.WriteLine(pn.Count == 0 ? $"{packDir}: nothing to do" : $"{packDir}:");
+        foreach (string n in pn) Console.WriteLine($"  {n}");
+        return 0;
+    }
+    string? root = Opt(args, "--content") ?? ContentRoot(args);
+    if (root == null || !File.Exists(Path.Combine(root, "manifest.json"))) { Console.Error.WriteLine("content root not found (pass --content <dir>)"); return 2; }
+    using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "manifest.json")));
+    var done = new List<string>();
+    foreach (System.Text.Json.JsonElement pk in doc.RootElement.GetProperty("packs").EnumerateArray())
+    {
+        string name = pk.GetString()!, dir = Path.Combine(root, name);
+        int before = ContentMigrations.FormatOf(dir);
+        List<string> notes = ContentMigrations.Migrate(dir, rel => done.Select(d => Path.Combine(root, d, rel)).LastOrDefault(File.Exists));
+        Console.WriteLine(notes.Count == 0 ? $"{name}: format {before}, nothing to do" : $"{name}: format {before} -> {ContentMigrations.FormatOf(dir)}");
+        foreach (string n in notes) Console.WriteLine($"  {n}");
+        done.Add(name);
+    }
+    return 0;
+}
+
 static int Golden(string[] args)
 {
     if (!TryLoad(args, out ContentSet content, out string contentRoot)) return 2;
@@ -520,7 +548,11 @@ static int Goldens(string[] args)
     if (Array.IndexOf(args, "--update") >= 0)
     {
         List<GoldenCase> cases = File.Exists(file) ? [.. GoldenSuite.Load(file).Cases.Select(r => r.Case)] : GoldenSuite.DefaultCases(fx);
-        GoldenSet set = GoldenSuite.Record(fx, cases, Opt(args, "--note"));
+        // QA G04 (N1 Issue 9): boss 2P/3P and per-phase cases join an older file's list.
+        foreach (GoldenCase c in GoldenSuite.BossCases(fx, cases)) if (!cases.Exists(x => x.Id == c.Id)) cases.Add(c);
+        GoldenSet set = only != null && File.Exists(file)
+            ? GoldenSuite.RecordOnly(fx, GoldenSuite.Load(file), cases, only, Opt(args, "--note")) // only the matching cases are re-recorded
+            : GoldenSuite.Record(fx, cases, Opt(args, "--note"));
         GoldenSuite.Save(file, set);
         foreach (GoldenRecord r in set.Cases) Console.WriteLine($"recorded {r.Id}: {r.Wave} {r.Players}P{(r.God ? " god" : "")}, {r.Hashes.Length} hashes");
         Console.WriteLine($"goldens updated: {set.Cases.Count} cases ({file}, {watch.Elapsed.TotalSeconds:0.0} s)");

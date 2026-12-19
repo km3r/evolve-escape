@@ -33,6 +33,8 @@ public static partial class ContentLoader
         public float Speed { get; init; }
         public float Max { get; init; }
         public float Band { get; init; } = 1f;
+        /// <summary>Frames after impact before the first strike tick (as coded for the Lockdown AI's purge ring).</summary>
+        public int DelayFrames { get; init; }
     }
 
     private sealed record WaitStepDef
@@ -50,11 +52,32 @@ public static partial class ContentLoader
     /// <summary>The ID of every channel in <c>registries/channels.json</c>, by ID.</summary>
     private static List<ChannelDef> BuildChannels(SortedDictionary<string, (ChannelDef Def, string File)> defs, ValidationReport report)
     {
+        // The engine's channels (ADR-0004 §4) no pack defines are built in with today's rows (a warning), so an older pack
+        // set such as the frozen m6 fixture still loads its migrated bosses.
+        foreach (ChannelDef builtIn in EngineChannels)
+            if (!defs.ContainsKey(builtIn.Id))
+            {
+                report.Warn("registries/channels.json", builtIn.Id, $"the core uses {builtIn.Id}, but no pack defines it (built in)");
+                defs[builtIn.Id] = (builtIn, "(built in)");
+            }
         foreach ((string id, (ChannelDef def, string file)) in defs)
             if (def.Role is not (null or "immune" or "damage-taken" or "phase" or "breather"))
                 report.Error(file, $"channels[{id}].role", "immune | damage-taken | phase | breather, or none");
         return [.. defs.Values.Select(d => d.Def)];
     }
+
+    /// <summary>The engine's boss channels (ADR-0004 §4), as base's <c>registries/channels.json</c> defines them.</summary>
+    public static readonly ChannelDef[] EngineChannels =
+    [
+        new() { Id = "channel/shell", Role = "immune", Display = "Shell" },
+        new() { Id = "channel/vuln", Role = "damage-taken", Display = "Vulnerable" },
+        new() { Id = "channel/jammed", Display = "Jammed (pose)" },
+        new() { Id = "channel/window-left", Display = "Window left (s)" },
+        new() { Id = "channel/sync-need", Display = "Sync need" },
+        new() { Id = "channel/sync-armed", Display = "Sync armed" },
+        new() { Id = "channel/phase", Role = "phase", Display = "Phase" },
+        new() { Id = "channel/breather", Role = "breather", Display = "Breather" },
+    ];
 
     /// <summary>Per enemy: its pattern, or null (a boss with no <c>attacks</c>, or not a boss).</summary>
     private static CompiledPattern? CompilePattern(EnemyDef e, string file, EffectCompileContext ctx, CombatRulesDef combat, IReadOnlyList<ChannelDef> channels)
@@ -76,8 +99,6 @@ public static partial class ContentLoader
         {
             int before = Report.ErrorCount;
             if (enemy.Behaviours.Length > 0) Report.Error(file, "behaviours", "a patterned boss (boss.attacks) is played by its pattern; remove behaviours");
-            if (boss.Director.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null))
-                Report.Error(file, "boss.director", "the director track isn't built yet (N1 Issue 9)");
             CheckChannels();
             CheckAdaptiveLengths();
             string[] names = [.. boss.Attacks!.Keys.OrderBy(k => k, StringComparer.Ordinal)];
@@ -90,15 +111,79 @@ public static partial class ContentLoader
                 foreach (string f in boss.Fragments.Keys)
                     if (!_used.Contains(f)) Report.Warn(file, $"boss.fragments.{f}", "never used by a ref");
             if (_clocks.Count > PatternLimits.MaxClocks) Report.Error(file, "boss.phases", $"at most {PatternLimits.MaxClocks} clocks");
+            if (boss.InterruptGapFrames is < 0) Report.Error(file, "boss.interruptGapFrames", "must be >= 0");
+            DirectorEntry[] director = CompileDirector();
             if (Report.ErrorCount != before) return null;
             return new CompiledPattern
             {
                 Lists = [.. _lists], AttackNames = names, AttackLists = attackLists, Phases = phases, Channels = _channels,
                 ChannelDefs = [.. _channels.Select(c => registry.First(r => r.Id == c))], PendingEvents = [.. _pending], ClockCount = _clocks.Count,
+                InterruptGapFrames = boss.InterruptGapFrames ?? PatternRunner.InterruptGap, Director = director,
             };
         }
 
         private readonly HashSet<string> _used = new(StringComparer.Ordinal);
+
+        /// <summary>The director (ADR-0004 §7): director pieces in list order; their <c>on</c> branches hold instant steps only.</summary>
+        private DirectorEntry[] CompileDirector()
+        {
+            if (boss.Director.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null) return [];
+            if (boss.Director.ValueKind != JsonValueKind.Array) { Report.Error(file, "boss.director", "a list of { \"use\": \"piece/…\", \"params\": {…}, \"on\": {…} }"); return []; }
+            var entries = new List<DirectorEntry>();
+            int i = 0;
+            foreach (JsonElement el in boss.Director.EnumerateArray())
+            {
+                string field = $"boss.director[{i++}]";
+                if (el.ValueKind != JsonValueKind.Object || !el.TryGetProperty("use", out JsonElement useEl) || useEl.ValueKind != JsonValueKind.String)
+                {
+                    Report.Error(file, field, "a director entry is { \"use\": \"piece/…\", \"params\": {…}, \"on\": {…} }");
+                    continue;
+                }
+                foreach (JsonProperty prop in el.EnumerateObject())
+                    if (prop.Name is not ("use" or "params" or "on" or "notes")) Report.Error(file, $"{field}.{prop.Name}", "unknown field (use, params, on, notes)");
+                string id = useEl.GetString() ?? "";
+                if (!ctx.Plugins.TryGetDirectorPiece(id, out IDirectorPiece piece))
+                {
+                    string hint = ctx.Plugins.TryGetPiece(id, out _) ? $" ({id} is an attack piece: use it in boss.attacks)" : "";
+                    Report.Error(file, $"{field}.use", $"unknown director piece '{id}'{hint} (known: {string.Join(", ", ctx.Plugins.DirectorPieces.Select(p => p.Id))})");
+                    continue;
+                }
+                JsonElement pe = el.TryGetProperty("params", out JsonElement x) ? x : default;
+                object? p;
+                try { p = JsonSerializer.Deserialize(pe.ValueKind == JsonValueKind.Undefined ? "{}" : pe.GetRawText(), piece.ParamsType, Json); }
+                catch (JsonException ex) { Report.Error(file, $"{field}.params", $"{id}: {CleanMessage(ex.Message)}"); continue; }
+                if (p == null) continue;
+                piece.Validate(p, new ParamValidation(ctx.Tags, ctx.KnownIds, Report, file, $"{field}.params"));
+                CheckFloor(piece.WarningTicks(p), $"{field}.params");
+                CheckDirectorChannels(pe, $"{field}.params");
+                var on = new Dictionary<string, int>(StringComparer.Ordinal);
+                if (el.TryGetProperty("on", out JsonElement onEl))
+                {
+                    if (onEl.ValueKind != JsonValueKind.Object) Report.Error(file, $"{field}.on", "{ outcome: [steps] }");
+                    else
+                        foreach (JsonProperty o in onEl.EnumerateObject())
+                        {
+                            if (!piece.Outcomes.Contains(o.Name)) Report.Error(file, $"{field}.on.{o.Name}", $"{id} has no outcome '{o.Name}' (outcomes: {string.Join(", ", piece.Outcomes)})");
+                            if (o.Value.ValueKind != JsonValueKind.Array) { Report.Error(file, $"{field}.on.{o.Name}", "a list of steps"); continue; }
+                            int list = CompileList([.. o.Value.EnumerateArray()], $"{field}.on.{o.Name}");
+                            foreach (PatternStep step in _lists[list])
+                                if (step is not DoStep || step.If != null) { Report.Error(file, $"{field}.on.{o.Name}", "a director branch runs instant steps only: do (no if)"); break; }
+                            on[o.Name] = list;
+                        }
+                }
+                entries.Add(new DirectorEntry(piece, p, on));
+            }
+            return [.. entries];
+        }
+
+        /// <summary>A director piece's channel params (<c>…Channel</c>) must be one of the boss's channels.</summary>
+        private void CheckDirectorChannels(JsonElement pe, string field)
+        {
+            if (pe.ValueKind != JsonValueKind.Object) return;
+            foreach (JsonProperty prop in pe.EnumerateObject())
+                if (prop.Name.EndsWith("Channel", StringComparison.Ordinal) && prop.Value.ValueKind == JsonValueKind.String && !_channels.Contains(prop.Value.GetString()!))
+                    Report.Error(file, $"{field}.{prop.Name}", $"'{prop.Value.GetString()}' isn't one of this boss's channels (boss.channels)");
+        }
 
         private void CheckChannels()
         {
@@ -356,11 +441,12 @@ public static partial class ContentLoader
                 if (!(strike.Speed > 0f) || !(strike.Max > strike.Start) || !(strike.Band > 0f)) Report.Error(file, $"{field}.strike", "ring: speed > 0, max > start, band > 0");
             }
             if (strike.Damage < 0f) Report.Error(file, $"{field}.strike.damage", "must be >= 0");
+            if (strike.DelayFrames < 0) Report.Error(file, $"{field}.strike.delayFrames", "must be >= 0");
             return new TelegraphStep
             {
                 Shape = shape ?? TelegraphShape.Circle, Aim = aim ?? TelegraphAim.Self, Length = length, ToWall = toWall, Width = t.Width, Count = t.Count,
                 WindupFrames = t.WindupFrames, Strike = mode ?? StrikeMode.None, Damage = strike.Damage, RingStart = strike.Start, RingSpeed = strike.Speed,
-                RingMax = strike.Max, RingBand = strike.Band, Async = t.Async,
+                RingMax = strike.Max, RingBand = strike.Band, StrikeDelay = strike.DelayFrames, Async = t.Async,
             };
         }
 

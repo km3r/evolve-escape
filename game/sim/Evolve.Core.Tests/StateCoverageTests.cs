@@ -203,6 +203,8 @@ public class StateCoverageTests
         "_runEndTick",
         "_slotBuilds", // the run result's build snapshots: read by the profile, never by the rules
         "<LastEndedSlot>k__BackingField",
+        "_directorRuntime", // the boss director's context object (reused, holds no state)
+        "_directorSuccessText", // the HUD's success line (presentation only, never read by the rules)
     ];
 
     [Fact]

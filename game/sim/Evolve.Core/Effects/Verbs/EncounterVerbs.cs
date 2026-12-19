@@ -73,8 +73,8 @@ public sealed class SpawnEnemyVerb : EffectVerb<SpawnEnemyParams>
         for (int i = 0; i < count; i++)
         {
             (float x, float y) = p.At == "self" ? ctx.Self : ctx.FreePoint(p.MinPlayerDistance);
+            if (p.Impact is { } impact) ctx.ImpactAt(x, y, impact.Radius, p.MarkerFrames, impact.Damage); // the ring marker, then the add
             ctx.SpawnAdd(p.Enemy, x, y, p.MarkerFrames);
-            if (p.Impact is { } impact) ctx.ImpactAt(x, y, impact.Radius, p.MarkerFrames, impact.Damage);
         }
     }
 }

@@ -1,14 +1,16 @@
 using System;
 using System.Collections.Generic;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
 
 /// <summary>
-/// Where the Lockdown AI's attacks come from (playtest 2026-11-17 G1: "main boss attack does not look like it coming from
-/// anything"). Presentation only: everything reads the core's telegraphs, so it can never disagree with the hit. The
-/// telegraph decals themselves are untouched (shared code, M6 art session); these are the sources around them.
+/// <c>rig-driver/attack-sources</c> (N1 Issue 9; was the Lockdown AI's own draw path, playtest 2026-11-17 G1: "main boss
+/// attack does not look like it coming from anything"): where a boss's attacks come from, for any enemy whose rig lists the
+/// driver (numbers in its params). Presentation only: everything reads the boss's telegraphs, so it can never disagree with
+/// the hit. The telegraph decals themselves are untouched (shared code, M6 art session); these are the sources around them.
 /// <list type="bullet">
 /// <item>Sweep laser: an emitter turret on the core's crown. It tracks the nearest player while idle, swings to the beam's
 /// start edge during the wind-up while its lens charges to white, then turns with the beam; a hot bar drops from its
@@ -23,9 +25,8 @@ namespace Evolve.Client;
 /// </summary>
 public sealed partial class WorldView
 {
-    private const string CoreId = "enemy/lockdown-core";
-    private const float CoreCrown = 1.8f;    // the emitter's mount height: the iris dome's top (radius 1.8)
-    private const float CoreVentR = 1.95f;   // the vent ring just outside the core's 1.8 u body
+    private float CoreCrown = 1.8f;    // the emitter's mount height (param crown; the Lockdown iris dome's top)
+    private float CoreVentR = 1.95f;   // the vent ring just outside the body (param ventRadius)
 
     private sealed class CoreRig
     {
@@ -48,12 +49,20 @@ public sealed partial class WorldView
         Transparency = c.A < 1f ? BaseMaterial3D.TransparencyEnum.Alpha : BaseMaterial3D.TransparencyEnum.Disabled,
     };
 
-    private void RenderCoreSources(World w)
+    private void RenderAttackSources(World w)
     {
         int core = -1;
-        float cx = 0f, cy = 0f;
+        float cx = 0f, cy = 0f, beamWidth = 1.5f, podRadius = 2f;
         foreach (EnemyState e in w.Enemies)
-            if (_content.EnemyList[e.Def].Id == CoreId) { core = e.Id; cx = e.X; cy = e.Y; break; }
+            if (Presentation.Entry(_content.EnemyList[e.Def].Id)?.Rig?.Drivers.Find(d => d.Use == "rig-driver/attack-sources") is RigDriverDef src)
+            {
+                (core, cx, cy) = (e.Id, e.X, e.Y);
+                CoreCrown = src.P("crown", 1.8f);
+                CoreVentR = src.P("ventRadius", 1.95f);
+                beamWidth = src.P("beamWidth", 1.5f);
+                podRadius = src.P("podRadius", 2f);
+                break;
+            }
         if (core < 0)
         {
             if (_coreRig != null) { _coreRig.Root.QueueFree(); _coreRig = null; }
@@ -76,7 +85,7 @@ public sealed partial class WorldView
         {
             bool hit = w.Tick >= t.ImpactTick;
             float p = t.Progress(w.Tick);
-            if (t.EnemyId == core && t.Shape == TelegraphShape.Line && t.Width < 1.5f)
+            if (t.EnemyId == core && t.Shape == TelegraphShape.Line && t.Width < beamWidth)
             {
                 float a = MathF.Atan2(t.DirY, t.DirX);
                 if (hit) beamDir = a;
@@ -84,7 +93,7 @@ public sealed partial class WorldView
             }
             else if (t.EnemyId == core && t.Shape == TelegraphShape.Circle && t.Ring > 0f && !hit) ringCharge = MathF.Max(ringCharge, p);
             else if (t.EnemyId == core && t.Shape == TelegraphShape.Line && !hit) { feedsLive.Add(t.Id); Feed(t, cx, cy, p, reduce); }
-            else if (t.EnemyId == -1 && t.Shape == TelegraphShape.Circle && t.Length <= 2f && !hit) { podsLive.Add(t.Id); Pod(t, cx, cy, p); }
+            else if (t.EnemyId == -1 && t.Shape == TelegraphShape.Circle && t.Length <= podRadius && !hit) { podsLive.Add(t.Id); Pod(t, cx, cy, p); }
         }
 
         // Sweep emitter: idle tracks the nearest player, the wind-up swings to the start edge, the beam drives it.

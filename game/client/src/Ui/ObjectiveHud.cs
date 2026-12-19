@@ -468,7 +468,7 @@ public sealed class ObjectiveHud
         y += 34;
         var hp = new Rect2(x, y, bw, 18);
         c.DrawRect(hp, Ui.ScrimHud);
-        Color fill = bar.Shelled ? Theme.C(UiTokens.HudSealed) : Ui.Txt; // dimmed while sealed
+        Color fill = bar.Sealed ? Theme.C(UiTokens.HudSealed) : Ui.Txt; // dimmed while sealed
         c.DrawRect(new Rect2(hp.Position, new Vector2(hp.Size.X * share, hp.Size.Y)), fill);
         if (bar.Breather) Hatch(c, new Rect2(hp.Position, new Vector2(hp.Size.X * share, hp.Size.Y)), Theme.C(UiTokens.HudBreather));
         c.DrawRect(hp, Theme.C(UiTokens.HudOutline), false, 1.5f);
@@ -485,10 +485,10 @@ public sealed class ObjectiveHud
         string state = bar.Breather ? "⛨ SHIELDED"
             : sync is { CoreOpen: true } && float.IsPositiveInfinity(sync.OpenLeft) ? "CORE EXPOSED" // Meltdown: open for good
             : sync is { CoreOpen: true } ? $"CORE OPEN {sync.OpenLeft:0.0}"
-            : bar.Shelled ? "⊘ CORE SEALED · hit a lit terminal"
+            : bar.Sealed ? "⊘ CORE SEALED · hit a lit terminal"
             : bar.Vulnerable ? "▲ OVERHEATED"
             : "";
-        if (state.Length > 0) ShadowText(c, new Vector2(hp.End.X - Ui.Width(state, 22, Ui.Bold), y), state, 22, bar.Breather || bar.Shelled ? Ui.Txt2 : Ui.Txt, Ui.Bold);
+        if (state.Length > 0) ShadowText(c, new Vector2(hp.End.X - Ui.Width(state, 22, Ui.Bold), y), state, 22, bar.Breather || bar.Sealed ? Ui.Txt2 : Ui.Txt, Ui.Bold);
         y += 28;
         if (sync != null)
         {

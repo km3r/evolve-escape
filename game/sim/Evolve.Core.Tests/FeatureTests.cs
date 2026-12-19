@@ -70,8 +70,8 @@ public class FeatureTests
         Assert.Equal([0f, 9f], boss.At.Resolve(layouts));
         Assert.Equal(new float[][] { [0, 11], [0, -11], [17, 0], [-17, 0] }, boss.Gates.Resolve(layouts));
         Assert.Equal(boss.Gates.Resolve(layouts), c.Wave("wave/warden-unit").Def.Spawns.Points.Resolve(layouts));
-        var ai = (LockdownAiParams)c.Wave("wave/lockdown-ai").ObjectiveParams;
-        Assert.Equal(new float[][] { [12, 7], [12, -7], [-12, -7], [-12, 7] }, ai.Terminals.Resolve(c.Arena("arena/lockdown-core").Layouts));
+        var ai = (Encounters.Patterns.TerminalSyncParams)c.EnemyPattern(c.EnemyIndex("enemy/lockdown-core"))!.Director.First(d => d.Piece.Id == "piece/terminal-sync").Params;
+        Assert.Equal(new float[][] { [12, 7], [12, -7], [-12, -7], [-12, 7] }, ai.Sockets.Resolve(c.Arena("arena/lockdown-core").Layouts));
     }
 
     [Fact]

@@ -339,7 +339,7 @@ public sealed partial class WorldView
         RenderProjectiles(world, alpha);
         RenderZones(world); // the plain zones and renderer/stripes features
         RenderWallSegments(world); // renderer/wall-segment features (the force-field doors)
-        RenderCoreSources(world); // Lockdown AI: where each attack comes from (G1)
+        RenderAttackSources(world); // rig-driver/attack-sources: where a boss's attacks come from (G1)
         RenderTelegraphs(world);
         RenderAttackVolumes(world); // M6 B5 r4
         RenderEnemyBullets(world, alpha);

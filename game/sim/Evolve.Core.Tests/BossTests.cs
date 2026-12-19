@@ -99,7 +99,7 @@ public class BossTests
                 line |= tg.Shape == TelegraphShape.Line;
             }
             sentries |= w.Enemies.ToArray().Any(e => e.Def == sentry && !e.Dead);
-            overheat |= Boss(w).VulnBonus > 0f;
+            overheat |= w.BossChannel(Boss(w).Id, "channel/vuln") > 0f;
         }
         Assert.True(sentries, "phase 1 starts with a Sentry deploy");
         Assert.True(line, "charges and beams show lanes");

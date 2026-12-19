@@ -30,6 +30,9 @@ public static class PresentationStyles
 /// </summary>
 public static class PresentationLint
 {
+    /// <summary>The client's part-rig drivers (ADR-0004 §6, <c>rig-driver/…</c>; game/client/src/WorldView.Rig.cs, WorldView.AttackSources.cs).</summary>
+    public static readonly string[] RigDrivers = ["rig-driver/hinge", "rig-driver/gait", "rig-driver/poses", "rig-driver/attack-sources"];
+
     /// <summary>Kinds whose content draws as a model, the presentation folder each lives in, and the field that holds it.</summary>
     private static readonly (string Prefix, string Folder)[] Modelled =
         [("weapon", "weapons"), ("enemy", "enemies"), ("character", "characters"), ("arena", "arenas"), ("implant", "implants")];
@@ -92,6 +95,17 @@ public static class PresentationLint
                 Warn(file, "greybox", $"'{e.Id}' is greybox but has a {(e.Model != null ? "model" : "kit")}; drop \"greybox\" once the art is in");
             if (e.Kit != null && book.Entry(e.Kit)?.Pieces == null)
                 Error(file, "kit", $"'{e.Kit}' is not a kit entry (presentation/kits/*.json with \"pieces\")");
+            if (e.Rig is RigDef rig) // N1 Issue 9: the part rig's drivers are a client registry; channels come from registries/channels.json
+            {
+                if (e.Model == null) Error(file, "rig", $"'{e.Id}' has a rig but no model to drive");
+                for (int i = 0; i < rig.Drivers.Count; i++)
+                {
+                    RigDriverDef d = rig.Drivers[i];
+                    if (Array.IndexOf(RigDrivers, d.Use) < 0) Error(file, $"rig.drivers[{i}].use", $"unknown rig driver '{d.Use}' (known: {string.Join(", ", RigDrivers)})");
+                    foreach (string? ch in new[] { d.From, d.Timer })
+                        if (ch != null && !ch.StartsWith("channel/", StringComparison.Ordinal)) Error(file, $"rig.drivers[{i}]", $"'{ch}' is not a channel ID (channel/…)");
+                }
+            }
             if (e.DirtSet != null && book.Entry(e.DirtSet)?.Dirt == null)
                 Error(file, "dirtSet", $"'{e.DirtSet}' is not a dirt set entry (presentation/dirt/*.json with \"dirt\")");
             if (e.Look is WeaponLookDef look)

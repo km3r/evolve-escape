@@ -26,7 +26,7 @@ public static class BotInput
             float best = float.MaxValue, ex = 0f, ey = 0f;
             foreach (EnemyState e in enemies)
             {
-                if (e.Shelled) continue; // a closed shell (the Lockdown AI's core) can't be hurt
+                if (World.ShellShut(e)) continue; // a closed shell (the Lockdown AI's core) can't be hurt
                 float dx = e.X - px, dy = e.Y - py, d2 = dx * dx + dy * dy;
                 if (d2 < best)
                 {
@@ -176,7 +176,7 @@ public static class BotInput
                 && BotProfile.Draw(world.Setup.Seed, p, SaltDodge, t.Id) < prof.TelegraphDodgeChance) d += 3f;
         foreach (EnemyState e in world.Enemies)
         {
-            if (e.Dead || e.Shelled || world.Content.EnemyList[e.Def].ObjectiveTarget) continue;
+            if (e.Dead || World.ShellShut(e) || world.Content.EnemyList[e.Def].ObjectiveTarget) continue;
             float dx = x - e.X, dy = y - e.Y, dist2 = dx * dx + dy * dy;
             if (dist2 >= r * r) continue;
             float c = 1f - SimMath.Sqrt(dist2) / r;
@@ -244,7 +244,7 @@ public static class BotInput
         bool any = false;
         foreach (EnemyState e in world.Enemies)
         {
-            if (e.Shelled || !world.Content.EnemyList[e.Def].ObjectiveTarget) continue;
+            if (World.ShellShut(e) || !world.Content.EnemyList[e.Def].ObjectiveTarget) continue;
             any = true;
             float dx = e.X - px, dy = e.Y - py, d2 = dx * dx + dy * dy;
             if (d2 < best && world.Arena.ShotClear(px, py, e.X, e.Y)) { best = d2; ax = dx; ay = dy; }
@@ -270,7 +270,7 @@ public static class BotInput
         // An open core first (its window is short), then lit terminals.
         if (world.BossBar is Simulation.BossBarView bar && !bar.Breather)
             foreach (EnemyState e in world.Enemies)
-                if (e.Id == bar.EnemyId && !e.Shelled && world.Content.EnemyList[e.Def].Stats.MoveSpeed <= 0f && world.Arena.ShotClear(px, py, e.X, e.Y))
+                if (e.Id == bar.EnemyId && !World.ShellShut(e) && world.Content.EnemyList[e.Def].Stats.MoveSpeed <= 0f && world.Arena.ShotClear(px, py, e.X, e.Y))
                 {
                     float bx = e.X - px, by = e.Y - py, bd = MathF.Max(1e-4f, SimMath.Sqrt(bx * bx + by * by));
                     PlayerCommand bc = commands[p];

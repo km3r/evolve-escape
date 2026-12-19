@@ -46,12 +46,19 @@ internal sealed class PatternState
     public readonly AsyncStrike[] Async = new AsyncStrike[PatternLimits.MaxAsync];
     public int AsyncCount;
     public TargetMemory Targets;
+    /// <summary>The engine roles' state: the shell is shut (an <c>immune</c> channel set), the damage-taken window and its frames left.</summary>
+    public bool Shell;
+    public float DamageTaken;
+    public int DamageTakenFrames;
+    /// <summary>The director track's state, or null without a director.</summary>
+    public readonly DirectorState? Director;
 
     public bool InFlight => Attack >= 0 || OnEnter;
 
     public PatternState(CompiledPattern p)
     {
         for (int i = 0; i < p.ChannelDefs.Length; i++) Channel[i] = p.ChannelDefs[i].Default;
+        if (p.Director.Length > 0) Director = new DirectorState(p.Director.Length);
     }
 
     public void MixInto(ref ulong h)
@@ -92,6 +99,10 @@ internal sealed class PatternState
         }
         StateHash.Mix(ref h, Targets.Last);
         StateHash.Mix(ref h, Targets.Chain);
+        StateHash.Mix(ref h, Shell ? 1 : 0);
+        StateHash.Mix(ref h, DamageTaken);
+        StateHash.Mix(ref h, DamageTakenFrames);
+        Director?.MixInto(ref h);
     }
 }
 
@@ -159,7 +170,7 @@ internal static class PatternRunner
     public static void Interrupt(CompiledPattern p, PatternState s, IPatternRuntime ctx)
     {
         if (!s.InFlight) return;
-        int hold = InterruptGap;
+        int hold = p.InterruptGapFrames;
         if (s.Active && s.Depth > 0 && p.Lists[s.List[s.Depth - 1]][s.Index[s.Depth - 1]] is UseStep u)
         {
             hold = Math.Max(hold, u.Piece.InterruptGap(u.Params, s.Piece));
@@ -168,6 +179,8 @@ internal static class PatternRunner
         // As coded (Q-176 (b)): the legacy Warden's gap counter also counted the shock ring's age, so a threshold during the
         // ring left at least that many frames of gap.
         for (int i = 0; i < s.AsyncCount; i++) hold = Math.Max(hold, s.Async[i].Age);
+        // As coded for the Lockdown AI's purge ring: a threshold during a ring strike leaves at least the ring's age.
+        if (s.Active && s.StepTelegraph >= 0) hold = Math.Max(hold, s.StepAge);
         for (int i = 0; i < s.AsyncCount; i++) ctx.EndTelegraph(s.Async[i].Telegraph);
         if (s.StepTelegraph >= 0) ctx.EndTelegraph(s.StepTelegraph);
         s.AsyncCount = 0;
@@ -331,12 +344,12 @@ internal static class PatternRunner
                 if (t.Async)
                 {
                     s.Index[top]++;
-                    if (s.AsyncCount < PatternLimits.MaxAsync) s.Async[s.AsyncCount++] = new AsyncStrike { Telegraph = id, List = listId, Index = index };
+                    if (s.AsyncCount < PatternLimits.MaxAsync) s.Async[s.AsyncCount++] = new AsyncStrike { Telegraph = id, List = listId, Index = index, Age = -t.StrikeDelay };
                     else ctx.EndTelegraph(id); // over the cap: dropped (validation keeps patterns under it)
                     return false;
                 }
                 s.StepTelegraph = id;
-                s.StepAge = 0;
+                s.StepAge = -t.StrikeDelay;
                 s.Active = true;
                 return true;
         }
@@ -389,6 +402,7 @@ internal static class PatternRunner
     {
         if (!ctx.TelegraphAlive(telegraph)) { telegraph = -1; return true; }
         if (!ctx.TelegraphReady(telegraph)) return false;
+        if (age < 0) { age++; return false; } // a strike delay after impact
         switch (t.Strike)
         {
             case StrikeMode.Ring:
