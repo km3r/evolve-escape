@@ -1,0 +1,13 @@
+{
+  "notes": "Pause menu rows (docs/design/ui/pause-menu.md §2, design-system §9 lists as data; N1 Issue 21; replaces the Item enum). Keys are actions or screens (screen/help and screen/settings open the main menu's page over the card). shownWhen: cond/in-wave (a wave is running, so WAVE has something to show), cond/multiplayer (2P+: PLAYERS, pause-menu §9). Rows whose ID nothing answers are skipped and reported.",
+  "rows": {
+    "action/resume":   { "order": 10, "label": "RESUME",      "help": "Back to the run." },
+    "action/builds":   { "order": 20, "label": "BUILDS",      "help": "Every player's weapons and mutations." },
+    "action/wave":     { "order": 30, "label": "WAVE",        "help": "This wave's goal and time limits.", "shownWhen": "cond/in-wave" },
+    "screen/help":     { "order": 40, "label": "HELP",        "help": "Controls and rules." },
+    "screen/settings": { "order": 50, "label": "SETTINGS",    "help": "Sound, display and accessibility." },
+    "action/players":  { "order": 60, "label": "PLAYERS",     "help": "Who's in; continue without someone.", "shownWhen": "cond/multiplayer" },
+    "action/restart":  { "order": 70, "label": "RESTART RUN", "help": "Same team, new seed; counts as abandoned." },
+    "action/abandon":  { "order": 80, "label": "ABANDON RUN", "help": "End the run now (counts as abandoned)." }
+  }
+}
