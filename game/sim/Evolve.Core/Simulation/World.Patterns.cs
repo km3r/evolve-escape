@@ -54,11 +54,11 @@ public sealed partial class World
             case "damage-taken": // joins the vulnerability pool and its cap, as the old behaviour window did
                 if (frames > 0)
                 {
-                    s.VulnBonus = value;
-                    s.VulnTicks = Math.Max(s.VulnTicks, frames);
-                    s.ChannelFrames[slot] = 0; // VulnTicks runs it down
+                    s.DamageTaken = value;
+                    s.DamageTakenFrames = Math.Max(s.DamageTakenFrames, frames);
+                    s.ChannelFrames[slot] = 0; // DamageTakenFrames runs it down
                 }
-                else s.VulnBonus = value;
+                else s.DamageTaken = value;
                 break;
             case "immune":
                 s.Shell = value > 0f;
@@ -78,7 +78,7 @@ public sealed partial class World
     {
         int slot = p.ChannelSlot(id);
         if (slot >= 0)
-            return p.ChannelDefs[slot].Role == "damage-taken" ? (e.Pattern!.VulnTicks > 0 ? e.Pattern.VulnBonus : p.ChannelDefs[slot].Default) : e.Pattern!.Channel[slot];
+            return p.ChannelDefs[slot].Role == "damage-taken" ? (e.Pattern!.DamageTakenFrames > 0 ? e.Pattern.DamageTaken : p.ChannelDefs[slot].Default) : e.Pattern!.Channel[slot];
         ChannelDef? def = null;
         foreach (ChannelDef c in _content.Channels) if (c.Id == id) def = c;
         return def?.Role switch { "phase" => e.BossPhase, "breather" => e.BreatherTicks > 0 ? 1f : 0f, _ => def?.Default ?? 0f };

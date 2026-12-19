@@ -7,7 +7,7 @@ namespace Evolve.Core.Simulation;
 
 /// <summary>What the HUD's boss bar shows: name, HP, the phase thresholds (HP shares) and whether it's in a breather.</summary>
 public readonly record struct BossBarView(int EnemyId, string Name, float Hp, float MaxHp, IReadOnlyList<float> Thresholds, int Phase, bool Breather,
-                                          int PhaseCount = 1, bool Shelled = false, bool Vulnerable = false);
+                                          int PhaseCount = 1, bool Sealed = false, bool Vulnerable = false);
 
 /// <summary>
 /// Bosses (M3 Issue 13; levels-and-bosses.md boss rules): an enemy with a <c>boss</c> block. Phases by HP share: HP clamps
@@ -36,7 +36,7 @@ public sealed partial class World
                     _bossThresholds[e.Def] = thresholds; // derived from content, lookup only (not state)
                 }
                 return new BossBarView(e.Id, def.Display, MathF.Max(0f, e.Hp), e.MaxHp, thresholds, e.BossPhase, e.BreatherTicks > 0,
-                                       b.Phases.Length, ShellShut(e), e.Pattern?.VulnTicks > 0);
+                                       b.Phases.Length, ShellShut(e), e.Pattern?.DamageTakenFrames > 0);
             }
             return null;
         }
@@ -87,7 +87,7 @@ public sealed partial class World
             ref EnemyState e = ref enemies[i];
             if (e.Dead) continue;
             if (!IsBoss(_content.EnemyList[e.Def])) continue;
-            if (e.Pattern is { VulnTicks: > 0 } ps && --ps.VulnTicks == 0) ps.VulnBonus = 0f; // the damage-taken window runs down
+            if (e.Pattern is { DamageTakenFrames: > 0 } ps && --ps.DamageTakenFrames == 0) ps.DamageTaken = 0f; // the damage-taken window runs down
             if (e.Pattern != null) TickChannels(ref e); // pattern channels run down like the damage window (breathers too)
             if (e.BreatherTicks > 0) e.BreatherTicks--;
             BossHoldsThreshold(ref e); // a threshold crossed this tick (one per tick; the breather shields the rest)

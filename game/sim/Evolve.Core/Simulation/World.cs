@@ -2239,7 +2239,7 @@ public sealed partial class World
     /// <summary>Vulnerability from statuses (mark, corrode's per-stack Weaken): one pool per enemy, capped at +60% (§5.5).</summary>
     private float Vulnerability(in EnemyState e)
     {
-        float v = e.Pattern?.VulnBonus ?? 0f; // a boss's damage-taken channel (Overheat, Jammed); joins the pool and its cap
+        float v = e.Pattern?.DamageTaken ?? 0f; // a boss's damage-taken channel (Overheat, Jammed); joins the pool and its cap
         if (e.Statuses == null) return MathF.Min(v, 0.6f);
         for (int s = 0; s < e.Statuses.Length; s++)
             if (e.Statuses[s] is StatusSlot slot && slot.StackList.Count > 0)
@@ -2829,11 +2829,11 @@ public sealed partial class World
             StateHash.Mix(ref h, e.BossPhase);
             StateHash.Mix(ref h, e.BreatherTicks);
             // The old boss fields' bytes, in their old places (N1 Issue 9: they live in the pattern now), so every non-boss hash holds.
-            StateHash.Mix(ref h, e.Pattern?.VulnTicks ?? 0);
+            StateHash.Mix(ref h, e.Pattern?.DamageTakenFrames ?? 0);
             StateHash.Mix(ref h, ShellShut(e) ? 1 : 0);
             StateHash.Mix(ref h, 0);
             StateHash.Mix(ref h, e.RewardThreat);
-            StateHash.Mix(ref h, e.Pattern?.VulnBonus ?? 0f);
+            StateHash.Mix(ref h, e.Pattern?.DamageTaken ?? 0f);
             StateHash.Mix(ref h, e.ArmorBreakTicks);
             StateHash.Mix(ref h, e.Target);
             StateHash.Mix(ref h, e.Elite);

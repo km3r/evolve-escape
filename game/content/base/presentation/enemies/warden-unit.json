@@ -3,37 +3,62 @@
   "model": "res://art/bosses/bos_warden-unit.glb",
   "scale": 0.25,
   "yOffset": 0,
-  "notes": "M6 B3 boss r1 accepted 2026-11-15 (user: 'Accept them all'): built from primitives by tools/assetgen/blender/kit.py (spec art-src/boss/bosses-kit.json); 2548 tris, flat pal_master colours, riot-control mech: ram arm (+x), shock-baton arm (-x), hostile visor slit and alarm lamp, ochre hazard bands. Built at game size: scale = 0.4 / the sim radius. Exported in groups (body, legs, arms); the client moves them (mech: WorldView.Parts.cs): stride with the walk, ram arm on the charge (wide Line), baton raised on the sweep wind-up (Arc), turned to face the beam (thin Line), overhead on the shock ring (Circle), jammed lean.",
-  "mech": {
-    "stride": 22,
-    "stepLength": 1.6,
-    "bob": 0.06,
-    "ramPull": 0.45,
-    "ramThrust": 0.6,
-    "batonRaise": 30,
-    "overheadRaise": 95,
-    "jamLean": 14,
-    "poses": [
+  "notes": "M6 B3 boss r1 accepted 2026-11-15 (user: 'Accept them all'): built from primitives by tools/assetgen/blender/kit.py (spec art-src/boss/bosses-kit.json); 2548 tris, flat pal_master colours, riot-control mech: ram arm (+x), shock-baton arm (-x), hostile visor slit and alarm lamp, ochre hazard bands. Built at game size: scale = 0.4 / the sim radius. Exported in groups (body, legs, arms); the client moves them (N1 Issue 9: the part rig: rig-driver/gait and rig-driver/poses, the jammed lean from channel/jammed): stride with the walk, ram arm on the charge (wide Line), baton raised on the sweep wind-up (Arc), turned to face the beam (thin Line), overhead on the shock ring (Circle), jammed lean.",
+  "rig": {
+    "drivers": [
       {
-        "shape": "Line",
-        "maxWidth": 1.5,
-        "pose": "beam"
+        "use": "rig-driver/gait",
+        "nodes": [
+          "leg_0",
+          "leg_1"
+        ],
+        "arms": [
+          "arm_ram",
+          "arm_baton"
+        ],
+        "params": {
+          "stride": 22,
+          "stepLength": 1.6,
+          "bob": 0.06
+        }
       },
       {
-        "shape": "Line",
-        "minWidth": 1.5,
-        "pose": "ram"
-      },
-      {
-        "shape": "Arc",
-        "pose": "baton"
-      },
-      {
-        "shape": "Circle",
-        "pose": "overhead"
+        "use": "rig-driver/poses",
+        "arms": [
+          "arm_ram",
+          "arm_baton"
+        ],
+        "from": "channel/jammed",
+        "params": {
+          "ramPull": 0.45,
+          "ramThrust": 0.6,
+          "batonRaise": 30,
+          "overheadRaise": 95,
+          "jamLean": 14,
+          "beamYaw": 28
+        },
+        "poses": [
+          {
+            "shape": "Line",
+            "maxWidth": 1.5,
+            "pose": "beam"
+          },
+          {
+            "shape": "Line",
+            "minWidth": 1.5,
+            "pose": "ram"
+          },
+          {
+            "shape": "Arc",
+            "pose": "baton"
+          },
+          {
+            "shape": "Circle",
+            "pose": "overhead"
+          }
+        ]
       }
-    ],
-    "beamYaw": 28
+    ]
   },
   "attackLooks": [
     {

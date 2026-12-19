@@ -65,7 +65,7 @@ public class QaReviewTests
         SyncView sync = s.World.Wave!.Value.Sync!;
         Assert.Equal(1, sync.Needed); // max(1, …): A = 0 never opens the core for free
         Assert.False(sync.CoreOpen);
-        Assert.True(s.World.BossBar!.Value.Shelled);
+        Assert.True(s.World.BossBar!.Value.Sealed);
         Assert.Equal(ObjectiveStatus.Running, s.World.Wave!.Value.Status);
     }
 

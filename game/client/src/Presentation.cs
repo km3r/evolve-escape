@@ -169,12 +169,12 @@ public sealed class Presentation
 
     private readonly Dictionary<string, PackedScene?> _parts = [];
 
-    /// <summary>The model scene for an entry whose parts move (<see cref="PresentationEntry.Iris"/>, <see cref="PresentationEntry.Mech"/>), else null.</summary>
+    /// <summary>The model scene for an entry whose parts move (a part rig, <see cref="PresentationEntry.Rig"/>), else null.</summary>
     public PackedScene? PartsFor(string id)
     {
         if (_parts.TryGetValue(id, out PackedScene? cached)) return cached;
         PackedScene? parts = null;
-        if (MeshFor(id) != null && _entries[id] is { Model: string path } pe && (pe.Iris != null || pe.Mech != null) && GD.Load<Resource>(path) is PackedScene scene)
+        if (MeshFor(id) != null && _entries[id] is { Model: string path } pe && pe.Rig != null && GD.Load<Resource>(path) is PackedScene scene)
             parts = scene;
         _parts[id] = parts;
         return parts;

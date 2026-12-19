@@ -85,6 +85,6 @@ public class NoPerBossCodeTests
                 }
             }
         Assert.True(hits.Count == 0, "per-boss code left:\n" + string.Join("\n", hits));
-        Assert.DoesNotContain(typeof(Simulation.EnemyState).GetFields(), f => f.Name is "Shelled" or "ShellJustClosed" or "VulnBonus" or "VulnTicks");
+        Assert.DoesNotContain(typeof(Simulation.EnemyState).GetFields(), f => f.Name is "Shelled" or "ShellJustClosed" or "VulnBonus" or "VulnTicks" or "DamageTaken");
     }
 }

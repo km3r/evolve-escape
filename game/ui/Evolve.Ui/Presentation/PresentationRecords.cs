@@ -61,19 +61,12 @@ public sealed record PresentationEntry
     /// </summary>
     public string? Overlay { get; init; }
     /// <summary>
-    /// A shelled boss whose petals open (the Lockdown Core; <c>docs/art/asset-list.md</c> §2): the model's nodes
-    /// <c>petal_N</c> / <c>lamp_N</c> (hinged at their base, local −Z = outward tilt) and <c>core</c> are moved by the
-    /// sim's shell state. Null for every other model.
+    /// The part rig (ADR-0004 §6, N1 Issue 9): the model's nodes driven by the sim (boss channels, its telegraphs, its walk)
+    /// through client-side drivers registered by ID (<c>rig-driver/…</c>). One rig for every boss; null for a static model.
     /// </summary>
-    public IrisDef? Iris { get; init; }
+    public RigDef? Rig { get; init; }
     /// <summary>
-    /// A walking mech boss (the Warden Unit): the model's nodes <c>leg_0</c>/<c>leg_1</c> (hinged at the hips),
-    /// <c>arm_ram</c>/<c>arm_baton</c> (at the shoulders) and <c>body</c> move with its walk, its attack telegraphs and
-    /// its jammed window. Null for every other model.
-    /// </summary>
-    public MechDef? Mech { get; init; }
-    /// <summary>
-    /// How this enemy's line attacks look while they hurt (playtest 2026-11-16 F1), chosen like <see cref="MechPose"/>
+    /// How this enemy's line attacks look while they hurt (playtest 2026-11-16 F1), chosen like a <see cref="RigPose"/>
     /// (telegraph shape and width range, first match): "bar" (a hot bar over the lane: a beam, a lunge; the default),
     /// "sweep" (the bar plus a fading afterimage fan over the arc it just swept, so a turning beam reads as one sweep) or
     /// "ram" (the body is the attack: a hot plow arc at its hit radius, speed streaks along the path behind it and
@@ -383,44 +376,50 @@ public sealed record CreaturePose
 }
 
 /// <summary>
-/// Iris motion (asset-list §2): petals splay to <c>Open</c> degrees over <c>OpenFrames</c> when the shell opens, creep
-/// back to <c>Warn</c> over the last second of the window (the shell is the timer), slam shut in <c>SealFrames</c>;
-/// from boss phase 2 one petal hangs <c>Skew</c> degrees off (damage). Frames at 60 fps.
+/// A part rig (ADR-0004 §6, N1 Issue 9): drivers applied in order. Node names may end in <c>*</c> (a prefix glob,
+/// <c>petal_*</c>). The art brief rule: a boss model's node names match its rig.
 /// </summary>
-public sealed record IrisDef
+public sealed record RigDef
 {
-    public float Open { get; init; } = 50f;
-    public float Warn { get; init; } = 35f;
-    public float OpenFrames { get; init; } = 12f;
-    public float SealFrames { get; init; } = 6f;
-    public float Skew { get; init; } = 8f;
+    public List<RigDriverDef> Drivers { get; init; } = [];
 }
 
 /// <summary>
-/// Mech motion (M6 B3, the Warden Unit; values in degrees, metres of the model, seconds): legs swing ±<c>Stride</c> over a
-/// <c>StepLength</c> of ground with a body <c>Bob</c>. <c>Poses</c> are rules, first match wins, from a telegraph this
-/// enemy shows (shape "Line", "Arc", "Circle" or "Fan", optional width range) to a pose: "ram" (the ram arm pulls back
-/// <c>RamPull</c> during the wind-up and drives <c>RamThrust</c> forward on impact), "baton" (the baton arm rises
-/// <c>BatonRaise</c> to charge), "beam" (the body turns to face the telegraph, baton level: the sweep beam) or
-/// "overhead" (the baton goes up <c>OverheadRaise</c>, then slams down). While its jammed window is open
-/// (the sim's vulnerability timer) it leans <c>JamLean</c> forward with the ram out and shudders.
+/// One rig driver (client registry, <c>rig-driver/…</c>):
+/// <list type="bullet">
+/// <item><c>rig-driver/hinge</c>: <c>nodes</c> tilt about their base (local −Z = out) from shut (<c>from</c> channel set) to
+/// <c>open</c> degrees over <c>openFrames</c> (eased out), creep to <c>warn</c> with the <c>timer</c> channel's last second, slam
+/// shut in <c>sealFrames</c>; node index 0 hangs <c>skew</c> degrees off from boss phase 2 (<c>channel/phase</c>); <c>lamps</c> show
+/// while shut; <c>core</c> goes hot (1 Hz pulse), flickers 4 Hz in the last second, flashes white for 2 frames on opening.</item>
+/// <item><c>rig-driver/gait</c>: <c>nodes</c> (two legs) swing ±<c>stride</c>° over <c>stepLength</c> of ground with a body
+/// <c>bob</c>; <c>arms</c> counter-swing at half.</item>
+/// <item><c>rig-driver/poses</c>: the first <c>poses</c> rule whose telegraph (shape, width range) this enemy shows picks a pose
+/// (<c>ram</c>, <c>baton</c>, <c>beam</c>, <c>overhead</c>) for <c>arms</c> [ram, baton]; while the <c>from</c> channel is set
+/// and no pose shows, the body leans <c>jamLean</c>° with the ram out and shudders.</item>
+/// <item><c>rig-driver/attack-sources</c>: where its attacks come from: an emitter on the crown (<c>crown</c> m) for thin
+/// lines (≤ <c>beamWidth</c>), a vent ring (<c>ventRadius</c>) for ring telegraphs, pods lobbed from a hatch onto owner-less
+/// circles ≤ <c>podRadius</c>, floor conduits to its other line telegraphs (hazard bands).</item>
+/// </list>
 /// </summary>
-public sealed record MechDef
+public sealed record RigDriverDef
 {
-    public float Stride { get; init; } = 22f;
-    public float StepLength { get; init; } = 1.6f;
-    public float Bob { get; init; } = 0.06f;
-    public float RamPull { get; init; } = 0.45f;
-    public float RamThrust { get; init; } = 0.6f;
-    public float BatonRaise { get; init; } = 30f;
-    public float OverheadRaise { get; init; } = 95f;
-    public float JamLean { get; init; } = 14f;
-    /// <summary>Extra turn (degrees) in the "beam" pose so the baton tip, not the body's centre, lines up with the beam.</summary>
-    public float BeamYaw { get; init; }
-    public List<MechPose> Poses { get; init; } = [];
+    public required string Use { get; init; }
+    public string[] Nodes { get; init; } = [];
+    public string[] Arms { get; init; } = [];
+    public string[] Lamps { get; init; } = [];
+    public string? Core { get; init; }
+    /// <summary>The channel the driver follows (hinge: shut while set; poses: the lean while set).</summary>
+    public string? From { get; init; }
+    /// <summary>A seconds-left channel (hinge: the creep in the last second).</summary>
+    public string? Timer { get; init; }
+    /// <summary>Numbers by name (degrees, metres of the model, frames at 60 fps).</summary>
+    public Dictionary<string, float> Params { get; init; } = [];
+    public List<RigPose> Poses { get; init; } = [];
+
+    public float P(string name, float fallback) => Params.TryGetValue(name, out float v) ? v : fallback;
 }
 
-/// <summary>One <see cref="MechDef.Poses"/> rule: a telegraph of <c>Shape</c> whose width is within [MinWidth, MaxWidth].</summary>
+/// <summary>One <see cref="RigDriverDef.Poses"/> rule: a telegraph of <c>Shape</c> whose width is within [MinWidth, MaxWidth].</summary>
 public sealed record AttackLookDef
 {
     public string Shape { get; init; } = "Line";
@@ -429,7 +428,7 @@ public sealed record AttackLookDef
     public string Look { get; init; } = "bar";
 }
 
-public sealed record MechPose
+public sealed record RigPose
 {
     public string Shape { get; init; } = "";
     public float MinWidth { get; init; }
