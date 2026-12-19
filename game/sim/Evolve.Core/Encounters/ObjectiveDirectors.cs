@@ -93,8 +93,6 @@ public interface IObjectiveWorld
     /// <summary>A boss's phase (0-based) and whether it's in its breather.</summary>
     int BossPhaseOf(int enemyId);
     bool InBreather(int enemyId);
-    /// <summary>Close (true) or open an enemy's shell: closed, it takes no damage, statuses or hits and isn't targeted.</summary>
-    void SetShelled(int enemyId, bool closed);
     /// <summary>Spawn a plain objective target (not marked, e.g. a lit terminal). Returns its enemy ID.</summary>
     int SpawnUnmarked(string enemyId, float x, float y, float hp);
     /// <summary>Remove an objective target without effect (a terminal going dark).</summary>

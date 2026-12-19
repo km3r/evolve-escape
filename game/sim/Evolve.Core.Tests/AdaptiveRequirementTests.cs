@@ -123,7 +123,7 @@ public class AdaptiveRequirementTests
         w.KillEnemy(Lit(w)[0], 0);
         w.Step(Idle);
         w.Step(Idle);
-        Assert.False(Core(w).Shelled); // one terminal is enough for one player up
+        Assert.False(w.IsShelled(Core(w).Id)); // one terminal is enough for one player up
     }
 
     [Fact]

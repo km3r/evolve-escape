@@ -10,8 +10,8 @@ namespace Evolve.Core.Simulation;
 /// <summary>
 /// Boss patterns in the world (ADR-0004 §2–§4, N1 Issue 8): a patterned boss is ticked by the generic pattern runner in
 /// place of its behaviours, through the same enemy context (so the same movement claims, telegraphs, hits and RNG stream).
-/// Channels with an engine role write the engine's fields: <c>damage-taken</c> = the damage window (<c>VulnBonus</c>),
-/// <c>immune</c> = the shell.
+/// Channels with an engine role drive the engine: <c>damage-taken</c> = the damage window (joins the vulnerability pool),
+/// <c>immune</c> = the shell (no damage while set).
 /// </summary>
 public sealed partial class World
 {
@@ -51,18 +51,17 @@ public sealed partial class World
         s.ChannelFrames[slot] = frames;
         switch (def.Role)
         {
-            case "damage-taken": // joins the vulnerability pool and its cap, as the behaviour window did (SetVulnerable)
+            case "damage-taken": // joins the vulnerability pool and its cap, as the old behaviour window did
                 if (frames > 0)
                 {
-                    e.VulnBonus = value;
-                    e.VulnTicks = Math.Max(e.VulnTicks, frames);
+                    s.VulnBonus = value;
+                    s.VulnTicks = Math.Max(s.VulnTicks, frames);
                     s.ChannelFrames[slot] = 0; // VulnTicks runs it down
                 }
-                else e.VulnBonus = value;
+                else s.VulnBonus = value;
                 break;
             case "immune":
-                if (value > 0f && !e.Shelled) e.Shelled = true;
-                else if (value <= 0f) e.Shelled = false;
+                s.Shell = value > 0f;
                 break;
         }
         // The runner event channel-closed:<id> (ADR-0004 §2 pending): the channel's gate closed. For an immune channel that is
@@ -79,7 +78,7 @@ public sealed partial class World
     {
         int slot = p.ChannelSlot(id);
         if (slot >= 0)
-            return p.ChannelDefs[slot].Role == "damage-taken" ? (e.VulnTicks > 0 ? e.VulnBonus : p.ChannelDefs[slot].Default) : e.Pattern!.Channel[slot];
+            return p.ChannelDefs[slot].Role == "damage-taken" ? (e.Pattern!.VulnTicks > 0 ? e.Pattern.VulnBonus : p.ChannelDefs[slot].Default) : e.Pattern!.Channel[slot];
         ChannelDef? def = null;
         foreach (ChannelDef c in _content.Channels) if (c.Id == id) def = c;
         return def?.Role switch { "phase" => e.BossPhase, "breather" => e.BreatherTicks > 0 ? 1f : 0f, _ => def?.Default ?? 0f };

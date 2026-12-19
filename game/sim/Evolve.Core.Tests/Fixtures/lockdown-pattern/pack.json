@@ -1,7 +1,0 @@
-{
-  "id": "lockdown-pattern",
-  "version": "0.1.0",
-  "contentFormat": 1,
-  "dependsOn": ["base"],
-  "notes": "N1 Issue 9 (the Lockdown port, ADR-0004 'Lockdown AI port bar'): a test pack that overrides enemy/lockdown-core with the Lockdown AI as a data pattern plus its director, and wave/lockdown-ai with an objective/boss wave, ported as coded (Q-176 (b)). Load base + this pack (--content) to play the pattern arm; base alone plays the legacy C# behaviour and objective."
-}

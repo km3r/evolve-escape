@@ -46,6 +46,10 @@ internal sealed class PatternState
     public readonly AsyncStrike[] Async = new AsyncStrike[PatternLimits.MaxAsync];
     public int AsyncCount;
     public TargetMemory Targets;
+    /// <summary>The engine roles' state: the shell is shut (an <c>immune</c> channel set), the damage-taken window and its frames left.</summary>
+    public bool Shell;
+    public float VulnBonus;
+    public int VulnTicks;
     /// <summary>The director track's state, or null without a director.</summary>
     public readonly DirectorState? Director;
 
@@ -95,6 +99,9 @@ internal sealed class PatternState
         }
         StateHash.Mix(ref h, Targets.Last);
         StateHash.Mix(ref h, Targets.Chain);
+        StateHash.Mix(ref h, Shell ? 1 : 0);
+        StateHash.Mix(ref h, VulnBonus);
+        StateHash.Mix(ref h, VulnTicks);
         Director?.MixInto(ref h);
     }
 }

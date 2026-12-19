@@ -19,10 +19,9 @@ public class PatternTests
     // ---------------------------------------------------------------- the Warden port (as coded, Q-176 (b))
 
     [Fact]
-    public void ThePatternWarden_IsPatterned_AndTheLegacyOneIsNot()
+    public void TheWarden_IsPatterned_InBase()
     {
-        Assert.Null(TestContent.Base.EnemyPattern(TestContent.Base.EnemyIndex("enemy/warden-unit")));
-        ContentSet c = TestContent.WardenPattern;
+        ContentSet c = TestContent.Base;
         CompiledPattern p = c.EnemyPattern(c.EnemyIndex("enemy/warden-unit"))!;
         Assert.Equal(["charge", "sweep"], p.AttackNames);
         Assert.Equal(3, p.Phases.Length);
@@ -286,12 +285,14 @@ public class PatternTests
     }
 
     [Fact]
-    public void TheValidator_RejectsARefCycle_AndAnUnbuiltDirector()
+    public void TheValidator_RejectsARefCycle_AndABadDirector()
     {
         string json = Warden(s => s.Replace("\"deploy\": [", "\"loop\": [ { \"ref\": \"loop\" } ],\n      \"deploy\": [ { \"ref\": \"loop\" },"));
         Assert.Contains(LoadWarden(json).Report.Errors, e => e.Message.Contains("cycle"));
-        json = Warden(s => s.Replace("\"breatherTicks\": 120,", "\"breatherTicks\": 120, \"director\": [],"));
-        Assert.Contains(LoadWarden(json).Report.Errors, e => e.Message.Contains("director"));
+        json = Warden(s => s.Replace("\"breatherTicks\": 120,", "\"breatherTicks\": 120, \"director\": [ { \"use\": \"piece/sweep-beam\" } ],"));
+        Assert.Contains(LoadWarden(json).Report.Errors, e => e.Message.Contains("unknown director piece") && e.Message.Contains("attack piece"));
+        json = Warden(s => s.Replace("\"breatherTicks\": 120,", "\"breatherTicks\": 120, \"director\": [ { \"use\": \"piece/occupied-sector-spawns\", \"params\": { \"vents\": [[1, 2]] }, \"on\": { \"spawned\": [] } } ],"));
+        Assert.Contains(LoadWarden(json).Report.Errors, e => e.Message.Contains("no outcome 'spawned'"));
     }
 
     [Fact]

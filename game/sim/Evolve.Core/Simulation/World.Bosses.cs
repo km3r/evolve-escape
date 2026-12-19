@@ -36,14 +36,14 @@ public sealed partial class World
                     _bossThresholds[e.Def] = thresholds; // derived from content, lookup only (not state)
                 }
                 return new BossBarView(e.Id, def.Display, MathF.Max(0f, e.Hp), e.MaxHp, thresholds, e.BossPhase, e.BreatherTicks > 0,
-                                       b.Phases.Length, e.Shelled, e.VulnTicks > 0);
+                                       b.Phases.Length, ShellShut(e), e.Pattern?.VulnTicks > 0);
             }
             return null;
         }
     }
 
     /// <summary>True while an enemy's shell is shut (a closed shell takes no damage, statuses or hits; never auto-targeted).</summary>
-    public bool IsShelled(int enemyId) => FindEnemy(enemyId) is EnemyState e && e.Shelled;
+    public bool IsShelled(int enemyId) => FindEnemy(enemyId) is EnemyState e && ShellShut(e);
 
     /// <summary>Spawn a boss: HP × its player-count row, phase 0.</summary>
     internal int SpawnBoss(string enemyId, float x, float y)
@@ -86,8 +86,8 @@ public sealed partial class World
         {
             ref EnemyState e = ref enemies[i];
             if (e.Dead) continue;
-            if (e.VulnTicks > 0 && --e.VulnTicks == 0) e.VulnBonus = 0f;
             if (!IsBoss(_content.EnemyList[e.Def])) continue;
+            if (e.Pattern is { VulnTicks: > 0 } ps && --ps.VulnTicks == 0) ps.VulnBonus = 0f; // the damage-taken window runs down
             if (e.Pattern != null) TickChannels(ref e); // pattern channels run down like the damage window (breathers too)
             if (e.BreatherTicks > 0) e.BreatherTicks--;
             BossHoldsThreshold(ref e); // a threshold crossed this tick (one per tick; the breather shields the rest)
@@ -100,7 +100,7 @@ public sealed partial class World
         if (!_enemyIndexById.TryGetValue(enemyId, out int i)) return;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[i];
         if (e.Dead) return;
-        if (e.BreatherTicks > 0 || e.Shelled) return; // shielded
+        if (e.BreatherTicks > 0 || ShellShut(e)) return; // shielded
         e.Hp -= amount;
         if (e.Hp <= 0f) Kill(ref e, 0, -1, default);
     }

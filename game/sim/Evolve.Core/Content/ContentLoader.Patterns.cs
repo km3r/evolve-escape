@@ -52,11 +52,32 @@ public static partial class ContentLoader
     /// <summary>The ID of every channel in <c>registries/channels.json</c>, by ID.</summary>
     private static List<ChannelDef> BuildChannels(SortedDictionary<string, (ChannelDef Def, string File)> defs, ValidationReport report)
     {
+        // The engine's channels (ADR-0004 §4) no pack defines are built in with today's rows (a warning), so an older pack
+        // set such as the frozen m6 fixture still loads its migrated bosses.
+        foreach (ChannelDef builtIn in EngineChannels)
+            if (!defs.ContainsKey(builtIn.Id))
+            {
+                report.Warn("registries/channels.json", builtIn.Id, $"the core uses {builtIn.Id}, but no pack defines it (built in)");
+                defs[builtIn.Id] = (builtIn, "(built in)");
+            }
         foreach ((string id, (ChannelDef def, string file)) in defs)
             if (def.Role is not (null or "immune" or "damage-taken" or "phase" or "breather"))
                 report.Error(file, $"channels[{id}].role", "immune | damage-taken | phase | breather, or none");
         return [.. defs.Values.Select(d => d.Def)];
     }
+
+    /// <summary>The engine's boss channels (ADR-0004 §4), as base's <c>registries/channels.json</c> defines them.</summary>
+    public static readonly ChannelDef[] EngineChannels =
+    [
+        new() { Id = "channel/shell", Role = "immune", Display = "Shell" },
+        new() { Id = "channel/vuln", Role = "damage-taken", Display = "Vulnerable" },
+        new() { Id = "channel/jammed", Display = "Jammed (pose)" },
+        new() { Id = "channel/window-left", Display = "Window left (s)" },
+        new() { Id = "channel/sync-need", Display = "Sync need" },
+        new() { Id = "channel/sync-armed", Display = "Sync armed" },
+        new() { Id = "channel/phase", Role = "phase", Display = "Phase" },
+        new() { Id = "channel/breather", Role = "breather", Display = "Breather" },
+    ];
 
     /// <summary>Per enemy: its pattern, or null (a boss with no <c>attacks</c>, or not a boss).</summary>
     private static CompiledPattern? CompilePattern(EnemyDef e, string file, EffectCompileContext ctx, CombatRulesDef combat, IReadOnlyList<ChannelDef> channels)

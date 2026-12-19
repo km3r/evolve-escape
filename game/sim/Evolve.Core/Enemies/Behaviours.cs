@@ -140,12 +140,6 @@ public interface IEnemyContext
     /// <summary>Queue an add at a point: a spawn marker shows for <paramref name="markerTicks"/> first (a pod landing).</summary>
     void SpawnAdd(string enemyId, float x, float y, int markerTicks);
 
-    /// <summary>This enemy takes <paramref name="bonus"/> more damage for <paramref name="ticks"/> (the Warden's Overheat).</summary>
-    void SetVulnerable(float bonus, int ticks);
-
-    /// <summary>True once after this enemy's shell closed (a core window ended); taking it clears it (the purge ring).</summary>
-    bool TakeShellClosed();
-
     /// <summary>
     /// An arena feature this enemy owns (ADR-0004 §5, N1 Issue 6) over the rectangle: it warns for <paramref name="warnTicks"/>
     /// (scaled like an attack wind-up; a telegraph for <c>warningTelegraph</c> kinds such as the live floor), then is on for

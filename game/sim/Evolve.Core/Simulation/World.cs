@@ -48,16 +48,9 @@ public struct EnemyState
     /// <summary>Bosses (M3): the current phase and the breather ticks left (shielded while > 0).</summary>
     public int BossPhase;
     public int BreatherTicks;
-    /// <summary>A timed damage-taken window from the enemy's own behaviour (the Warden's Overheat), added to vulnerability.</summary>
-    public float VulnBonus;
-    public int VulnTicks;
-    /// <summary>A closed shell (the Lockdown AI's core): no damage, statuses or hit events; never an auto target.</summary>
-    public bool Shelled;
     /// <summary>A kill reward set by its objective (a Hunt target, m3-wave-types.md): threat-equivalent XP and currency
     /// instead of the archetype's (and no elite ×3). 0 = the normal reward.</summary>
     public float RewardThreat;
-    /// <summary>Set when the shell closes after being open; its behaviour takes it once (the purge ring).</summary>
-    internal bool ShellJustClosed;
     internal int ArmorBreakTicks;
     internal bool Dead;
     /// <summary>One slot per status (index = <see cref="ContentSet.Statuses"/>), allocated on the first status.</summary>
@@ -569,14 +562,14 @@ public sealed partial class World
     {
         bool any = false;
         foreach (EnemyState e in _enemies)
-            if (!e.Dead && !e.Shelled && _content.EnemyList[e.Def].ObjectiveTarget) { any = true; break; }
+            if (!e.Dead && !ShellShut(e) && _content.EnemyList[e.Def].ObjectiveTarget) { any = true; break; }
         if (!any) return (0f, 0f);
         int bucket = Tick / FlowRebuildTicks;
         if (_objFlow == null || _objFlowTick != bucket)
         {
             var points = new List<(float X, float Y)>(); // only on a rebuild (every few ticks)
             foreach (EnemyState e in _enemies)
-                if (!e.Dead && !e.Shelled && _content.EnemyList[e.Def].ObjectiveTarget) points.Add((e.X, e.Y));
+                if (!e.Dead && !ShellShut(e) && _content.EnemyList[e.Def].ObjectiveTarget) points.Add((e.X, e.Y));
             _objFlow ??= new FlowField(_arena, clearance: PlayerRadius * 0.8f);
             _objFlow.Build(points.ToArray());
             _objFlowTick = bucket;
@@ -1729,7 +1722,7 @@ public sealed partial class World
 
     private void DamageEnemyFromZone(ref EnemyState e, in ZoneState z)
     {
-        if (e.Shelled) return;
+        if (ShellShut(e)) return;
         if (z.Damage > 0f)
         {
             float dmg = z.Damage * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
@@ -2246,7 +2239,7 @@ public sealed partial class World
     /// <summary>Vulnerability from statuses (mark, corrode's per-stack Weaken): one pool per enemy, capped at +60% (§5.5).</summary>
     private float Vulnerability(in EnemyState e)
     {
-        float v = e.VulnBonus; // a behaviour's own window (Overheat); joins the pool and its cap
+        float v = e.Pattern?.VulnBonus ?? 0f; // a boss's damage-taken channel (Overheat, Jammed); joins the pool and its cap
         if (e.Statuses == null) return MathF.Min(v, 0.6f);
         for (int s = 0; s < e.Statuses.Length; s++)
             if (e.Statuses[s] is StatusSlot slot && slot.StackList.Count > 0)
@@ -2737,7 +2730,10 @@ public sealed partial class World
     public int WaveAliveCap => _wave?.Def.Spawns.Budget is WaveBudgetDef b ? _scaling.ByPlayers(b.MaxAlive) : _wave?.Def.Spawns.MaxAlive ?? 0;
 
     /// <summary>Immune right now: a closed shell or a boss breather (interactions §11.8): no damage, hits, statuses or targeting.</summary>
-    private static bool Immune(in EnemyState e) => e.Shelled || e.BreatherTicks > 0;
+    private static bool Immune(in EnemyState e) => ShellShut(e) || e.BreatherTicks > 0;
+
+    /// <summary>A boss's shell is shut (its <c>immune</c> channel is set): no damage, statuses or hits; never auto-targeted.</summary>
+    public static bool ShellShut(in EnemyState e) => e.Pattern?.Shell == true;
 
     /// <summary>
     /// Wave end (core-loop.md wave-end order): every enemy, bullet, telegraph, pending burst and spawn marker despawns
@@ -2832,11 +2828,12 @@ public sealed partial class World
             StateHash.Mix(ref h, e.ArmorBreak);
             StateHash.Mix(ref h, e.BossPhase);
             StateHash.Mix(ref h, e.BreatherTicks);
-            StateHash.Mix(ref h, e.VulnTicks);
-            StateHash.Mix(ref h, e.Shelled ? 1 : 0);
-            StateHash.Mix(ref h, e.ShellJustClosed ? 1 : 0);
+            // The old boss fields' bytes, in their old places (N1 Issue 9: they live in the pattern now), so every non-boss hash holds.
+            StateHash.Mix(ref h, e.Pattern?.VulnTicks ?? 0);
+            StateHash.Mix(ref h, ShellShut(e) ? 1 : 0);
+            StateHash.Mix(ref h, 0);
             StateHash.Mix(ref h, e.RewardThreat);
-            StateHash.Mix(ref h, e.VulnBonus);
+            StateHash.Mix(ref h, e.Pattern?.VulnBonus ?? 0f);
             StateHash.Mix(ref h, e.ArmorBreakTicks);
             StateHash.Mix(ref h, e.Target);
             StateHash.Mix(ref h, e.Elite);
@@ -3433,23 +3430,8 @@ public sealed partial class World
             world._spawner.Queue(world._content.EnemyIndex(enemyId), -1, x, y, world._scaling.EnemyHp(1f), Math.Max(1, world._scaling.SpawnMarker(markerTicks)));
         }
 
-        public void SetVulnerable(float bonus, int ticks)
-        {
-            ref EnemyState e = ref Me;
-            e.VulnBonus = bonus;
-            e.VulnTicks = Math.Max(e.VulnTicks, ticks);
-        }
-
         public (float X, float Y) FreePoint(float minPlayerDistance) =>
             world.InsideSpawnPoint(ref world.Rng.System(RngSystem.EnemyAi), minPlayerDistance);
-
-        public bool TakeShellClosed()
-        {
-            ref EnemyState e = ref Me;
-            bool closed = e.ShellJustClosed;
-            e.ShellJustClosed = false;
-            return closed;
-        }
 
         public void AddFeature(string kind, float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float? damage = null)
         {

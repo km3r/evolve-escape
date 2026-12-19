@@ -80,7 +80,7 @@ public class LockdownAiTests
         w.DamageEnemyForTest(Core(w).Id, 1e6f);
         Steps(w, 92 + Seconds(3.2f)); // doors up, then relight
         Assert.Equal(4, Lit(w).Length); // phases 2–3 light every terminal
-        Assert.Equal(1, LockdownAiObjective.Needed(1, 1, 0));
+        Assert.Equal(1, Encounters.Patterns.TerminalSyncPiece.Needed(1, 2, false, 0));
         w.KillEnemy(Lit(w)[0], 0);
         w.Step(Idle);
         w.Step(Idle);
@@ -99,7 +99,7 @@ public class LockdownAiTests
         w.Step(Idle);
         w.DamageEnemyForTest(Core(w).Id, 1e6f);
         Steps(w, 92 + Seconds(3.2f));
-        Assert.Equal(2, LockdownAiObjective.Needed(2, 1, 0));
+        Assert.Equal(2, Encounters.Patterns.TerminalSyncPiece.Needed(2, 2, false, 0));
         for (int fail = 0; fail < 3; fail++)
         {
             Assert.Equal(4, Lit(w).Length);
@@ -108,7 +108,7 @@ public class LockdownAiTests
             Assert.True(Shelled(w), $"fail {fail + 1}: still shelled");
             Steps(w, Seconds(2.2f)); // relight
         }
-        Assert.Equal(1, LockdownAiObjective.Needed(2, 1, 1)); // anti-stall: one terminal fewer
+        Assert.Equal(1, Encounters.Patterns.TerminalSyncPiece.Needed(2, 2, false, 1)); // anti-stall: one terminal fewer
         w.KillEnemy(Lit(w)[0], 0);
         w.Step(Idle);
         w.Step(Idle);

@@ -1,7 +1,7 @@
 {
   "id": "warden-pattern",
   "version": "0.1.0",
-  "contentFormat": 1,
+  "contentFormat": 2,
   "dependsOn": ["base"],
-  "notes": "N1 Issue 8 (the Warden spike, ADR-0004 bar): a test pack that overrides enemy/warden-unit with the Warden as a data pattern, ported as coded (Q-176 (b)). Load base + this pack (--content) to play the pattern arm; base alone plays the legacy C# behaviour."
+  "notes": "N1 Issue 8 (the Warden spike, ADR-0004 bar): a test pack that overrides enemy/warden-unit with the Warden as a data pattern, ported as coded (Q-176 (b)). Since Issue 9 base plays the same pattern (the C# behaviour is gone); this hand-written copy stays as the validator tests' input (PatternTests)."
 }

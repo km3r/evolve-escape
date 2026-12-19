@@ -380,7 +380,6 @@ public sealed class CorePlugins : IPluginModule
         registry.AddObjective(new LockdownObjective());
         registry.AddObjective(new EscapeObjective());
         registry.AddObjective(new BossObjective());
-        registry.AddObjective(new LockdownAiObjective());
         registry.AddBranchReward(new Runs.NoReward());
         registry.AddBranchReward(new Runs.GrantCurrencyReward());
         registry.AddBranchReward(new Runs.GrantXpReward());
@@ -394,8 +393,6 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.LungeBehaviour());
         registry.AddBehaviour(new Enemies.FuseBurstBehaviour());
         registry.AddBehaviour(new Enemies.SweepBehaviour());
-        registry.AddBehaviour(new Enemies.WardenBehaviour());
-        registry.AddBehaviour(new Enemies.LockdownAiBehaviour());
         registry.AddBehaviour(new Enemies.KeepRangeBehaviour());
         registry.AddBehaviour(new Enemies.BurstFireBehaviour());
         registry.AddBehaviour(new Enemies.HoverEdgeBehaviour());
