@@ -87,7 +87,7 @@ public sealed partial class BreakScreen
     }
 
     /// <summary>A simple figure: occupied parts solid white, empty parts dim with a dashed outline.</summary>
-    private static void Figure(CanvasItem c, Rect2 f, bool head, bool arms, bool torso, bool legs)
+    internal static void Figure(CanvasItem c, Rect2 f, bool head, bool arms, bool torso, bool legs)
     {
         float W = f.Size.X, H = f.Size.Y;
         Vector2 P(float x, float y) => f.Position + new Vector2(x * W, y * H);

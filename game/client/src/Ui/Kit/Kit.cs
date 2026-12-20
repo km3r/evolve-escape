@@ -291,8 +291,11 @@ public static class Kit
     /// An offer card (design-system §7): kind word + glyph, name (2 lines), price; states shown by shape and words —
     /// focus = white frame, can't afford = ⊘ reason chip, locked = lock glyph, NEW chip, chosen = check, dimmed under a modal.
     /// <paramref name="ribbon"/>: the one ribbon (ui-ux §19.8) along the bottom; <paramref name="hoveredBy"/>: other players' brackets.
+    /// <paramref name="value"/>: words in place of the price (a stat pick's "+12% · II", a Lab cost; no coin); <paramref name="detail"/>:
+    /// one <c>type.min</c> line in the chips row when no chip is shown (a serum's trade-off). Both default to today's card (N1 Issue 22).
     /// </summary>
-    public static void Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null)
+    public static void Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null,
+        string? value = null, string? detail = null)
     {
         bool dim = state.HasFlag(CardState.Dimmed), focus = state.HasFlag(CardState.Focus);
         Color fill = kind is CardKind.Item or CardKind.Stat ? Ui.CardItem : Ui.Card;
@@ -323,16 +326,31 @@ public static class Kit
         if (!nb.Fits && shortName != null) nb = Ui.Layout(shortName, TLabel, w, Line(TLabel) * nameLines + 1, Ui.Bold, nameLines);
         Ui.Draw(c, new Vector2(x, y), nb, tx, w);
         y += Line(TLabel) * nameLines + S1;
+        // Shorter than its parts (a 3–4P quadrant card, N1 Issue 22): one bottom row holds the price on the right and, on the
+        // left, the can't-afford mark (⊘ + price, in place of the price), else NEW, else the ribbon's short form.
+        if (r.Size.Y < CardMin(r.Size.X, nameLines).Y - 0.5f)
+        {
+            CompactBottom(c, r, x, w, state, price, ribbon, value, tx, tx2);
+            if (dim) c.DrawRect(r, Ui.ScrimLight);
+            if (hoveredBy != null) foreach (int s in hoveredBy) Bracket(c, r, s);
+            return;
+        }
         // Chips row: NEW / can't afford (reason chip, words).
         float cx = x;
         if (state.HasFlag(CardState.New)) cx += Chip(c, new Vector2(cx, y), ChipKind.Status, "NEW", maxW: r.End.X - S3 - cx) + S1;
         if (state.HasFlag(CardState.CantAfford)) Chip(c, new Vector2(cx, y), ChipKind.Status, $"need {price}", G.Ban, maxW: r.End.X - S3 - cx);
-        // Price, bottom right, tabular.
+        else if (detail is { Length: > 0 } && cx == x) Ui.Text(c, new Vector2(x, y), detail, TMin, tx2, null, w);
+        // Price, bottom right, tabular (or the value words in its place).
         float py = r.End.Y - S2 - Line(TNum) - (ribbon.Length > 0 ? Line(TMin) + S1 : 0);
-        string p = price.ToString(CultureInfo.InvariantCulture);
-        float pw = Ui.Width(p, TNum, Ui.Bold);
-        Ui.Draw(c, G.Coin, new Vector2(r.End.X - S3 - pw - IconMin - S1, py + (Line(TNum) - IconMin) / 2), IconMin, tx2);
-        Ui.Text(c, new Vector2(r.End.X - S3 - pw, py), p, TNum, state.HasFlag(CardState.CantAfford) ? tx2 : tx, Ui.Bold);
+        if (value != null)
+            Ui.Text(c, new Vector2(x, py), value, TNum, tx, Ui.Bold, w, HorizontalAlignment.Right);
+        else
+        {
+            string p = price.ToString(CultureInfo.InvariantCulture);
+            float pw = Ui.Width(p, TNum, Ui.Bold);
+            Ui.Draw(c, G.Coin, new Vector2(r.End.X - S3 - pw - IconMin - S1, py + (Line(TNum) - IconMin) / 2), IconMin, tx2);
+            Ui.Text(c, new Vector2(r.End.X - S3 - pw, py), p, TNum, state.HasFlag(CardState.CantAfford) ? tx2 : tx, Ui.Bold);
+        }
         if (ribbon.Length > 0)
         {
             var rr = new Rect2(r.Position.X + 2, r.End.Y - Line(TMin) - S1 - 2, r.Size.X - 4, Line(TMin) + S1);
@@ -342,6 +360,32 @@ public static class Kit
         }
         if (dim) c.DrawRect(r, Ui.ScrimLight);
         if (hoveredBy != null) foreach (int s in hoveredBy) Bracket(c, r, s);
+    }
+
+    /// <summary>The compact card's bottom row (see <see cref="Card"/>).</summary>
+    private static void CompactBottom(CanvasItem c, Rect2 r, float x, float w, CardState state, int price, string ribbon, string? value, Color tx, Color tx2)
+    {
+        float py = r.End.Y - S2 - Line(TNum);
+        string p = price.ToString(CultureInfo.InvariantCulture);
+        if (state.HasFlag(CardState.CantAfford))
+        {
+            Chip(c, new Vector2(x, py + (Line(TNum) - ChipH) / 2), ChipKind.Status, p, G.Ban, maxW: w);
+            return;
+        }
+        float right = r.End.X - S3;
+        if (value != null) right -= Ui.Text(c, new Vector2(x, py), value, TNum, tx, Ui.Bold, w, HorizontalAlignment.Right);
+        else
+        {
+            float pw = Ui.Width(p, TNum, Ui.Bold);
+            Ui.Text(c, new Vector2(right - pw, py), p, TNum, tx, Ui.Bold);
+            Ui.Draw(c, G.Coin, new Vector2(right - pw - IconMin - S1, py + (Line(TNum) - IconMin) / 2), IconMin, tx2);
+            right -= pw + IconMin + S1;
+        }
+        float room = right - S1 - x;
+        if (state.HasFlag(CardState.New)) { if (ChipWidth("NEW") <= room) Chip(c, new Vector2(x, py + (Line(TNum) - ChipH) / 2), ChipKind.Status, "NEW"); return; }
+        if (ribbon.Length == 0) return;
+        string rib = Ui.FirstAt(room, Ui.Scaled(TMin), Ui.Bold, ribbon, ribbon.Split(" · ")[0]);
+        if (rib.Length > 0) Ui.TextMid(c, new Vector2(x, py), Line(TNum), rib, TMin, tx, Ui.Bold, room);
     }
 
     // ------------------------------------------------------------------ Tile
