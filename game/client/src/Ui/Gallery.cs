@@ -358,12 +358,10 @@ public sealed class Gallery
     private List<Cell> ColourCells()
     {
         var cells = new List<Cell>();
-        Rgba card = Theme.Data.Colors.TryGetValue(UiTokens.SurfaceCard, out Rgba cc) ? cc : default;
-        Rgba text = Theme.Data.Colors.TryGetValue(UiTokens.Text1, out Rgba tt) ? tt : default;
-        foreach ((string name, Rgba col) in Theme.Data.Colors.OrderBy(k => k.Key, StringComparer.Ordinal))
+        foreach (string name in Theme.ColorNames)
         {
             bool surface = name.StartsWith("surface", StringComparison.Ordinal) || name.StartsWith("scrim", StringComparison.Ordinal);
-            double ratio = surface ? UiThemeLint.Contrast(text, col.Over(card), "normal") : UiThemeLint.Contrast(col.Over(card), card, "normal");
+            double ratio = Theme.ContrastOnCard(name, surface);
             string line = $"{(surface ? "text.1 on it" : "on card")} {ratio:0.0}:1";
             cells.Add(new Cell(name, new Vector2(250, 40 + L(Kit.Kit.TMin) * 2 + 6), (c, r, _) =>
             {
@@ -505,7 +503,7 @@ public sealed class Gallery
         var cells = new List<Cell>();
         Vector2 size = Kit.Kit.TileMin(190);
         cells.Add(Labelled("filled", size, (c, r, _) => Kit.Kit.Tile(c, r, TileState.Filled, "Railgun", CardKind.Aimed, 2)));
-        cells.Add(Labelled("filled · element", size, (c, r, _) => Kit.Kit.Tile(c, r, TileState.Filled, "Tesla Coil", CardKind.Auto, 3, false, "element:shock")));
+        cells.Add(Labelled("filled · element", size, (c, r, _) => Kit.Kit.Tile(c, r, TileState.Filled, "Tesla Coil", CardKind.Auto, 3, false, Ui.Content?.Elements.FirstOrDefault()?.Tag)));
         cells.Add(Labelled("evolved", size, (c, r, _) => Kit.Kit.Tile(c, r, TileState.Filled, "Coilgun", CardKind.Hybrid, 4, true)));
         cells.Add(Labelled("empty", size, (c, r, _) => Kit.Kit.Tile(c, r, TileState.Empty)));
         cells.Add(Labelled("craft target", size + new Vector2(8, 8), (c, r, _) => Kit.Kit.Tile(c, new Rect2(r.Position + new Vector2(6, 6), size - new Vector2(4, 4)), TileState.Target, "Security SMG", CardKind.Auto, 1)));

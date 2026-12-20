@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Evolve.Ui;
 using Godot;
 
@@ -54,6 +55,21 @@ public static class Theme
 
     /// <summary>A colour written in content data as [r, g, b, a] floats (feature looks), or <paramref name="fallback"/>.</summary>
     public static Color Rgba(float[]? v, Color fallback) => v is { Length: >= 4 } ? new Color(v[0], v[1], v[2], v[3]) : v is { Length: 3 } ? new Color(v[0], v[1], v[2]) : fallback;
+
+    /// <summary>Every colour token name, sorted (the gallery's swatches).</summary>
+    public static IEnumerable<string> ColorNames => Data.Colors.Keys.OrderBy(k => k, StringComparer.Ordinal);
+
+    /// <summary>
+    /// The gallery's contrast readout (WCAG ratio, normal vision): a surface token against text.1 drawn on it, any other
+    /// token against surface.card when drawn over it.
+    /// </summary>
+    public static double ContrastOnCard(string token, bool surface)
+    {
+        Rgba card = Data.Colors.TryGetValue(UiTokens.SurfaceCard, out Rgba cc) ? cc : default;
+        Rgba text = Data.Colors.TryGetValue(UiTokens.Text1, out Rgba tt) ? tt : default;
+        Rgba col = Data.Colors.TryGetValue(token, out Rgba c) ? c : default;
+        return surface ? UiThemeLint.Contrast(text, col.Over(card), "normal") : UiThemeLint.Contrast(col.Over(card), card, "normal");
+    }
 
     /// <summary>The design-pixel size of a type token at 100% text (e.g. <c>Px("body")</c> = 24).</summary>
     public static int Px(string type) => Data.Type.TryGetValue(type, out TypeToken? t) ? t.Px : Data.FloorPx;
