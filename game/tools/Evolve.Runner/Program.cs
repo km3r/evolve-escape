@@ -22,6 +22,9 @@ using Evolve.Core.Simulation;
 //                                                    per wave type and boss at 1P/4P, hash sequences on the frozen fixture pack
 //                                                    (game/fixtures/m6, goldens in its goldens.json; N1 Issue 3)
 //   evolve-runner sfx [--out <dir>] [--only <prefix>] write every placeholder sound to .wav for listening (docs/audio/direction.md)
+//   evolve-runner interactions-rows [--check] [--doc <interactions.md>] [--out <md>]
+//                                                    write docs/design/interactions-rows.md from the content and interactions.md §12
+//                                                    (N1 Issue 12); --check exits 1 if the file on disk is out of date
 // Exit codes: 0 ok, 1 check failed (or budget breach), 2 bad content or arguments, 3 sim crash (bundle written).
 
 try
@@ -39,6 +42,7 @@ try
         "odds" => Odds(args),
         "sfx" => Sfx(args),
         "migrate" => Migrate(args),
+        "interactions-rows" => InteractionsRows(args),
         _ => Usage(command == "help" ? 0 : 2),
     };
 }
@@ -51,7 +55,7 @@ catch (SimCrashException crash)
 
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | migrate [--content <root>] [--pack <dir>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | interactions-rows [--check] [--doc <md>] [--out <md>] | migrate [--content <root>] [--pack <dir>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
     return code;
 }
 
@@ -136,6 +140,14 @@ static int Validate(string[] args)
         {
             Dictionary<string, string> allow = Evolve.Ui.TagDocLint.LoadAllowList(RepoPath(root, "tools", "lint-allow.json"), lint);
             lint.AddRange(Evolve.Ui.TagDocLint.Check(built.Tags, File.ReadAllText(doc), allow));
+            // N1 Issue 12 (§12.1): the per-content rows' Checks, and a stale interactions-rows.md, as warnings
+            // (check.ps1's rows step is the one that fails on a stale file).
+            var rows = Evolve.Ui.InteractionRows.Generate(root, built, File.ReadAllText(doc));
+            string rowsFile = Path.Combine(Path.GetDirectoryName(doc)!, Evolve.Ui.InteractionRows.FileName);
+            lint.AddRange(rows.Errors.Select(m => new ValidationIssue(Severity.Warning, Evolve.Ui.InteractionRows.FileName, "generator", m)));
+            lint.AddRange(rows.Checks.Select(m => new ValidationIssue(Severity.Warning, Evolve.Ui.InteractionRows.FileName, "checks", m)));
+            if (!Evolve.Ui.InteractionRows.IsCurrent(rowsFile, rows.Text))
+                lint.Add(new ValidationIssue(Severity.Warning, Evolve.Ui.InteractionRows.FileName, "stale", $"out of date with the content or interactions.md §12; run {Evolve.Ui.InteractionRows.Command}"));
         }
         else Console.WriteLine($"note: {Evolve.Ui.TagDocLint.DocName} not found next to this content folder; tag doc check skipped");
         foreach (ValidationIssue issue in lint.OrderBy(i => i.Severity)) Console.WriteLine(issue);
@@ -144,6 +156,49 @@ static int Validate(string[] args)
         badPalette += lintErrors;
     }
     return result.Report.HasErrors || badAnchors > 0 || badPalette > 0 ? 1 : 0;
+}
+
+// N1 Issue 12: docs/design/interactions-rows.md from the content and interactions.md §12 (spec §12.1).
+// Exit 0 = written (or current with --check), 1 = stale with --check, 2 = content, doc or generator error.
+static int InteractionsRows(string[] args)
+{
+    bool check = args.Contains("--check");
+    string? root = ContentRoot(args);
+    if (root == null)
+    {
+        Console.Error.WriteLine("content folder not found (pass --content <dir>)");
+        return 2;
+    }
+    string? doc = Opt(args, "--doc") ?? RepoPath(root, Path.Combine("..", "docs", "design"), "interactions.md");
+    if (doc == null || !File.Exists(doc))
+    {
+        Console.Error.WriteLine($"{Evolve.Ui.TagDocLint.DocName} not found next to this content folder (pass --doc <file>)");
+        return 2;
+    }
+    string output = Opt(args, "--out") ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(doc))!, Evolve.Ui.InteractionRows.FileName);
+    LoadResult result = ContentLoader.Load(root);
+    if (!result.Ok)
+    {
+        Console.Error.WriteLine(result.Report);
+        return 2;
+    }
+    var rows = Evolve.Ui.InteractionRows.Generate(root, result.Content!, File.ReadAllText(doc));
+    foreach (string e in rows.Errors) Console.Error.WriteLine($"ERROR {e}");
+    if (rows.Errors.Count > 0) return 2;
+    if (check)
+    {
+        if (!Evolve.Ui.InteractionRows.IsCurrent(output, rows.Text))
+        {
+            Console.WriteLine($"STALE: {output} is out of date with the content or interactions.md §12; run {Evolve.Ui.InteractionRows.Command} and commit the file");
+            return 1;
+        }
+        Console.WriteLine($"OK: {output} is current ({rows.RowCount} rows, {rows.Checks.Count} check(s))");
+        return 0;
+    }
+    Evolve.Ui.InteractionRows.Write(output, rows.Text);
+    Console.WriteLine($"wrote {output}: {rows.RowCount} rows, {rows.Checks.Count} check(s)");
+    foreach (string c in rows.Checks) Console.WriteLine($"  check: {c}");
+    return 0;
 }
 
 // A file in the repo next to the content folder (game/<dir>/<file>), or null (exported builds, temp copies).
