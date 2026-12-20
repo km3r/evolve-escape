@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Evolve.Core.Input;
 using Evolve.Core.Simulation;
+using Evolve.Ui.Router;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -20,27 +21,20 @@ public enum PauseAction { None, Abandon, Restart, Help, Settings, Builds, Leave 
 public sealed class PauseMenu
 {
     public const double ReadySeconds = 1.0, CountdownSeconds = 2.0;
-    private enum Item { Resume, Builds, Wave, Help, Settings, Players, Restart, Abandon }
-    private static readonly Dictionary<Item, (string Label, string Help)> Text = new()
-    {
-        [Item.Resume] = ("RESUME", "Back to the run."),
-        [Item.Builds] = ("BUILDS", "Every player's weapons and mutations."),
-        [Item.Wave] = ("WAVE", "This wave's goal and time limits."),
-        [Item.Help] = ("HELP", "Controls and rules."),
-        [Item.Settings] = ("SETTINGS", "Sound, display and accessibility."),
-        [Item.Players] = ("PLAYERS", "Who's in; continue without someone."),
-        [Item.Restart] = ("RESTART RUN", "Same team, new seed; counts as abandoned."),
-        [Item.Abandon] = ("ABANDON RUN", "End the run now (counts as abandoned)."),
-    };
+    // The items are rows in presentation/pause.json (design-system §9 lists as data, N1 Issue 21): their IDs are actions
+    // (action/resume, action/builds, …) or screens (screen/help, screen/settings), with shownWhen conditions (cond/in-wave,
+    // cond/multiplayer). This replaces the Item enum; a row nothing answers is skipped and reported.
+    private static RowDef Row(string id) => UiHost.PauseRows.Get(id) ?? new RowDef(id, 0, id, "", "", "", false);
+    private readonly FlagView _rowView = new();
 
     private readonly CanvasLayer _layer;
     private readonly UiCanvas _canvas;
     private readonly Dictionary<DeviceId, MenuEdges> _edges = new();
-    private readonly List<Item> _items = [];
+    private readonly List<string> _items = [];
     private bool _inWave;
     private List<string> _waveWords = [];
     private World? _world;
-    private Item? _sub; // HELP / SETTINGS: Main shows the main menu's page; the card waits under it
+    private string? _sub; // HELP / SETTINGS: Main shows the main menu's page; the card waits under it
     private bool _open;
     private double _readyLeft, _time;
     private int _focus, _opener = -1, _mover = -1, _players = 1;
@@ -49,7 +43,7 @@ public sealed class PauseMenu
     private string _runLine = "";
 
     // The confirm card (§6).
-    private Item? _confirm;
+    private string? _confirm;
     private int _cardFocus; // 0 CANCEL, 1 the destructive button
     private DeviceId? _holdBy;
     private double _tapAt = -1, _countLeft;
@@ -87,7 +81,7 @@ public sealed class PauseMenu
     /// <summary>The page closed: B returns to the card (focus on its item), Start / Esc resumes.</summary>
     public void SubPageClosed(bool resume, bool inWave)
     {
-        if (_sub is Item i) _focus = Math.Max(0, _items.IndexOf(i));
+        if (_sub is string i) _focus = Math.Max(0, _items.IndexOf(i));
         _sub = null;
         foreach (MenuEdges e in _edges.Values) e.Reset(); // the B / Start that closed the page must be released first
         if (resume) Close(inWave);
@@ -150,13 +144,13 @@ public sealed class PauseMenu
             Redraw();
             return Holding;
         }
-        if (_sub == Item.Wave)
+        if (_sub == CoreUi.Wave)
         {
             // WAVE: B back to the card, Start / Esc resumes (any joined player).
             foreach ((DeviceId d, _) in devices)
             {
                 if (_edges[d].Pressed(Btn.Start)) { _last = d; Close(inWave); break; }
-                if (_edges[d].Pressed(Btn.B)) { _last = d; _focus = _items.IndexOf(Item.Wave); _sub = null; break; }
+                if (_edges[d].Pressed(Btn.B)) { _last = d; _focus = _items.IndexOf(CoreUi.Wave); _sub = null; break; }
             }
             Redraw();
             return Holding;
@@ -186,25 +180,25 @@ public sealed class PauseMenu
         }
     }
 
-    private void Activate(Item item, bool inWave)
+    private void Activate(string item, bool inWave)
     {
         switch (item)
         {
-            case Item.Resume: Close(inWave); break;
-            case Item.Builds: _sub = item; _pending = PauseAction.Builds; break;
-            case Item.Wave: _sub = item; break;
-            case Item.Help: _sub = item; _pending = PauseAction.Help; break;
-            case Item.Settings: _sub = item; _pending = PauseAction.Settings; break;
-            case Item.Players:
+            case CoreUi.Resume: Close(inWave); break;
+            case CoreUi.Builds: _sub = item; _pending = PauseAction.Builds; break;
+            case CoreUi.Wave: _sub = item; break;
+            case ScreenIds.Help: _sub = item; _pending = PauseAction.Help; break;
+            case ScreenIds.Settings: _sub = item; _pending = PauseAction.Settings; break;
+            case CoreUi.Players:
                 _leaveSlot = NextLeaver(-1, +1);
                 if (_leaveSlot < 0) break; // nobody can leave (the last player in)
                 _confirm = item;
                 _cardFocus = 0;
                 CancelHold();
                 break;
-            case Item.Restart when RestartBlocked?.Invoke() != null: break; // Off, the help line says why
-            case Item.Restart:
-            case Item.Abandon:
+            case CoreUi.Restart when RestartBlocked?.Invoke() != null: break; // Off, the help line says why
+            case CoreUi.Restart:
+            case CoreUi.Abandon:
                 _confirm = item;
                 _cardFocus = 0; // CANCEL: a mashed A never reaches the destructive button
                 _preview = Preview?.Invoke() ?? ("", "", false);
@@ -236,13 +230,13 @@ public sealed class PauseMenu
             MenuEdges e = _edges[d];
             int dx = e.StepX;
             bool a = e.Pressed(Btn.A), b = e.Pressed(Btn.B), start = e.Pressed(Btn.Start);
-            if (dx == 0 && !a && !b && !start && (e.StepY == 0 || _confirm != Item.Players)) continue;
+            if (dx == 0 && !a && !b && !start && (e.StepY == 0 || _confirm != CoreUi.Players)) continue;
             _last = d;
             _mover = slot;
             if (start) { CloseCard(); Close(inWave); }
             else if (b) CloseCard();
             else if (dx != 0) { _cardFocus = Math.Clamp(_cardFocus + dx, 0, 1); CancelHold(); }
-            else if (e.StepY != 0 && _confirm == Item.Players) { _leaveSlot = NextLeaver(_leaveSlot, e.StepY); CancelHold(); }
+            else if (e.StepY != 0 && _confirm == CoreUi.Players) { _leaveSlot = NextLeaver(_leaveSlot, e.StepY); CancelHold(); }
             else if (_cardFocus == 0) CloseCard();
             else if (_tapAt >= 0 && _time - _tapAt >= 0.3) Confirmed(slot); // the second press (0.3–1.5 s)
             else if (_tapAt < 0) { _tapAt = _time; _holdBy = d; }
@@ -260,7 +254,7 @@ public sealed class PauseMenu
 
     private void Fire()
     {
-        if (_confirm == Item.Players)
+        if (_confirm == CoreUi.Players)
         {
             _pending = PauseAction.Leave;
             LeaveSlot = _leaveSlot;
@@ -269,7 +263,7 @@ public sealed class PauseMenu
             _focus = 0;
             return;
         }
-        _pending = _confirm == Item.Restart ? PauseAction.Restart : PauseAction.Abandon;
+        _pending = _confirm == CoreUi.Restart ? PauseAction.Restart : PauseAction.Abandon;
         _countLeft = 0;
         _countBy = -1;
     }
@@ -300,7 +294,7 @@ public sealed class PauseMenu
 
     private void CloseCard()
     {
-        if (_confirm is Item i) _focus = Math.Max(0, _items.IndexOf(i)); // focus stays home on the item
+        if (_confirm is string i) _focus = Math.Max(0, _items.IndexOf(i)); // focus stays home on the item
         _confirm = null;
         CancelHold();
     }
@@ -309,12 +303,9 @@ public sealed class PauseMenu
     private void Items(World w)
     {
         _items.Clear();
-        _items.Add(Item.Resume);
-        _items.Add(Item.Builds);
-        if (_inWave && w.Wave != null) _items.Add(Item.Wave);
-        _items.AddRange([Item.Help, Item.Settings]);
-        if (w.Setup.PlayerCount > 1) _items.Add(Item.Players); // M5 Issue 8 (pause-menu §9, Q-159): hidden in solo
-        _items.AddRange([Item.Restart, Item.Abandon]);
+        // WAVE only in a wave; PLAYERS hidden in solo (M5 Issue 8, pause-menu §9, Q-159).
+        _rowView.Set(RowConds.InWave, _inWave && w.Wave != null).Set(RowConds.Multiplayer, w.Setup.PlayerCount > 1);
+        _items.AddRange(UiHost.PauseRows.Shown(UiHost.Registry.RowConditions, _rowView).Select(r => r.Id));
         _waveWords = ObjectiveHud.WaveWords(w);
     }
 
@@ -360,7 +351,7 @@ public sealed class PauseMenu
     /// <summary>Agents' screenshots: open HELP or SETTINGS as if chosen on the card.</summary>
     public void ProbeSub(bool settings)
     {
-        _focus = _items.IndexOf(settings ? Item.Settings : Item.Help);
+        _focus = _items.IndexOf(settings ? ScreenIds.Settings : ScreenIds.Help);
         Activate(_items[_focus], true);
     }
 
@@ -375,7 +366,7 @@ public sealed class PauseMenu
         if (ready) Close(inWave: true);
         if (restart || abandon)
         {
-            _focus = _items.IndexOf(restart ? Item.Restart : Item.Abandon);
+            _focus = _items.IndexOf(restart ? CoreUi.Restart : CoreUi.Abandon);
             Activate(_items[_focus], true);
             if (countdown) { _cardFocus = 1; _countLeft = CountdownSeconds; _countBy = opener; }
         }
@@ -406,7 +397,7 @@ public sealed class PauseMenu
 
     private void Paint(UiCanvas c)
     {
-        if (!Holding || (_sub != null && _sub != Item.Wave)) return;
+        if (!Holding || (_sub != null && _sub != CoreUi.Wave)) return;
         if (!_open)
         {
             // READY (Q-131): the dim fades 60% → 0 over 1 s.
@@ -442,7 +433,7 @@ public sealed class PauseMenu
         Ui.Text(c, new Vector2(left, runY), _runLine, 22, Ui.Txt2, null, right - left);
         c.DrawLine(new Vector2(left, ruleY), new Vector2(right, ruleY), Ui.Rule, 1);
 
-        if (_sub == Item.Wave)
+        if (_sub == CoreUi.Wave)
         {
             PaintWave(c, left, right, itemY, helpY, hintY, kb);
             return;
@@ -452,19 +443,19 @@ public sealed class PauseMenu
         {
             var r = new Rect2(left, itemY + i * pitch, right - left, itemH);
             bool on = i == _focus && _confirm == null;
-            bool off = _items[i] == Item.Restart && blocked != null;
+            bool off = _items[i] == CoreUi.Restart && blocked != null;
             if (on)
             {
                 Ui.Box(c, r, Ui.Card, Ui.Txt, 2, 6);
                 Ui.TextMid(c, new Vector2(r.Position.X + 16, r.Position.Y), itemH, "▸", 30, Ui.Txt, Ui.Bold);
                 if (_mover >= 0) Ui.Draw(c, Ui.Shape(_mover), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(_mover));
             }
-            Ui.TextMid(c, new Vector2(r.Position.X + 52, r.Position.Y), itemH, Text[_items[i]].Label, 30, off ? Ui.Off : on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.Size.X - 68);
+            Ui.TextMid(c, new Vector2(r.Position.X + 52, r.Position.Y), itemH, Row(_items[i]).Label, 30, off ? Ui.Off : on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.Size.X - 68);
         }
-        Item focused = _items[_focus];
-        string help = focused == Item.Restart && blocked != null ? blocked + ": use ABANDON instead" : Text[focused].Help;
+        string focused = _items[_focus];
+        string help = focused == CoreUi.Restart && blocked != null ? blocked + ": use ABANDON instead" : Row(focused).Help;
         Ui.Text(c, new Vector2(left, helpY), help, 24, Ui.Txt2, null, right - left);
-        if (_confirm is Item card)
+        if (_confirm is string card)
         {
             Ui.Hints(c, new Vector2(left, hintY), 32, _countLeft > 0 ? [("B", "Cancel")] : [("◀▶", "Choose"), ("A", "Select"), ("B", "Back")], kb, 24, right);
             PaintCard(c, card, kb);
@@ -491,16 +482,16 @@ public sealed class PauseMenu
     /// <summary>Agents' screenshots: open BUILDS or WAVE as if chosen on the card.</summary>
     public void ProbeItem(string which)
     {
-        Item item = which == "builds" ? Item.Builds : Item.Wave;
+        string item = which == "builds" ? CoreUi.Builds : CoreUi.Wave;
         if (!_items.Contains(item)) return;
         _focus = _items.IndexOf(item);
         Activate(item, true);
     }
 
-    private void PaintCard(UiCanvas c, Item card, bool kb)
+    private void PaintCard(UiCanvas c, string card, bool kb)
     {
-        if (card == Item.Players) { PaintLeaveCard(c, kb); return; }
-        bool restart = card == Item.Restart;
+        if (card == CoreUi.Players) { PaintLeaveCard(c, kb); return; }
+        bool restart = card == CoreUi.Restart;
         Dim(c, 0.5f); // the pause card stays behind, dimmed
         bool big = Ui.TextScale > 1.05f;
         float x0 = big ? 240 : 320, x1 = big ? 1040 : 960, y0 = big ? 176 : 216, y1 = big ? 640 : 584;

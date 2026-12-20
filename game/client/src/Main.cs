@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -303,7 +304,8 @@ public partial class Main : Node3D
             return;
         }
 
-        if (replayPath != null) StartReplay(replayPath);
+        if (StartScreenFlags(args)) { } // N1 Issue 21: --gallery ui, --screen <id>, --ui-matrix <dir>
+        else if (replayPath != null) StartReplay(replayPath);
         else if (Array.IndexOf(args, "--bench") >= 0) StartBench(args);
         else if (Array.IndexOf(args, "--crowd") >= 0) StartCrowd();
         else if (Array.IndexOf(args, "--demo") >= 0) StartRun(_demoPlayers, Mode.Demo);
@@ -327,6 +329,7 @@ public partial class Main : Node3D
 
         if (_mode == Mode.Menu)
         {
+            if (UpdateGallery(delta)) return;
             UpdateMenu(delta);
             MaybeScreenshot();
             return;
@@ -1427,7 +1430,11 @@ public partial class Main : Node3D
         bool soundOk = noSound.Count == 0 && audible > 0;
         GD.Print($"{(soundOk ? "PASS" : "FAIL")}  sound: {audible} cues render, every event mapped{(noSound.Count > 0 ? " (missing: " + string.Join("; ", noSound) + ")" : "")}{(soundWarnings.Count > 0 ? $"; {soundWarnings.Count} warning(s): " + string.Join("; ", soundWarnings) : "")}");
         bool aimCuesOk = SelfTestAimCues(content);
-        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && coverOk && looksOk && uiOk && soundOk && aimCuesOk;
+        // N1 Issue 21: every core screen, action and break section is registered, and the router data loads clean.
+        List<string> routerProblems = Ui.UiHost.Problems();
+        bool routerOk = routerProblems.Count == 0;
+        GD.Print($"{(routerOk ? "PASS" : "FAIL")}  ui router: {Evolve.Ui.Router.CoreUi.Screens.Length} screens, {Evolve.Ui.Router.CoreUi.Actions.Length} actions, {Evolve.Ui.Router.CoreUi.Sections.Length} break sections registered; screens.json, break-sections.json, menu.json, pause.json load{(routerOk ? "" : ": " + string.Join("; ", routerProblems))}");
+        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && coverOk && looksOk && uiOk && soundOk && aimCuesOk && routerOk;
         GD.Print(ok ? "sync checks PASS (frame checks next)" : "sync checks FAIL (frame checks next)");
         return ok ? 0 : 1;
     }

@@ -102,6 +102,10 @@ static int Validate(string[] args)
         badPalette++;
     }
     foreach (string w in settingsBook.Warnings) Console.WriteLine($"WARNING {w}");
+    // N1 Issue 21: the router data (screens.json, break-sections.json, menu.json, pause.json).
+    (List<string> routerErrors, List<string> routerWarnings) = Evolve.Ui.Router.CoreUi.Validate(root, theme, glyphs);
+    foreach (string e in routerErrors) { Console.WriteLine($"ERROR {e}"); badPalette++; }
+    foreach (string w in routerWarnings) Console.WriteLine($"WARNING {w}");
     foreach (string w in waived) Console.WriteLine($"WARNING presentation/ui-theme.json [lint]: {w}");
     // Build-icon colours (ui-ux §21, F14): element and strain colours live with their content, thresholds in palette.json.
     if (result.Content is ContentSet built)
