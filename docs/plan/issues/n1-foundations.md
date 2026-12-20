@@ -329,6 +329,12 @@ Playtest replays are calibration data through their run summaries (Issue 2), not
 
 **Stories**: 24, 25, 26
 
+**Results (2026-12-19, branch `n1-issue-21`)**
+- Pure (`game/ui/Evolve.Ui`, tested): quadrant solver (reproduces today's 1–4P break rects at 800p; 16:9 widens, never adds cards), cell paging, focus graph + per-slot `FocusSet`, HoldConfirm timer, HintBar drop order (now used by `Ui.Hints`), StatDelta text, CVD filter; `UiRouter` (base + overlays, cover before swap), `IUiModule`/`UiRegistry`, condition plug-ins by ID. Data: `presentation/screens.json`, `break-sections.json`, `menu.json`, `pause.json`; `validate` checks them. Add-on fixture test: a pack adds a screen, a break section and a menu row with zero core edits.
+- Client: components in `client/src/Ui/Kit/Kit.cs`; `screen/gallery` (`--gallery ui`, 14 pages, every state, P1–P4 owners, live colour views); `--screen <id>`. MainMenu pages are router screens with page plug-ins (the `Page` enum and item constants are gone), PauseMenu rows come from data (`Item` enum gone), BreakScreen takes order, labels, enabled state and opening focus from the section registry.
+- `game/tools/ui-matrix.ps1`: gallery × 1–4P × 800p/720p/1080p/4K (+21:9, 4:3 smoke) × 100/115/130% with the fit probe, contact sheets for the colour views. The self-test runs the gallery fit pass at 800p and 1080p. Stress fixture: `game/fixtures/ui-stress/stress.json` (30 weapons, 18 stats, 8 strains; gallery page `stress`).
+- Not done: `--keys <screen>:<player>:<keys>` (the old per-screen key flags stay), strings as keys (no `strings/en.json` yet; labels are English in data), `input.holdMode` settings row, select/break/results/pause as router screens (N2 ports them).
+
 ## Issue 22: All-screens redesign mock-ups on the gallery
 **Type**: HITL · **Blocked by**: 21
 
