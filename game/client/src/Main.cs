@@ -36,6 +36,7 @@ namespace Evolve.Client;
 ///   ... -- --demo --aim-sheet [railgun,incinerator]         Issue 23 A8: P1/P3 Live, P2/P4 Idle, 4 players at max zoom
 ///   ... -- --arena &lt;id&gt;                              play or demo in an arena (play mode default: arena/cellblock-a with the placeholder wave)
 ///   ... -- --console "spawn lunger 6" [--console ...]   run debug console lines when the session starts (agents, screenshots)
+///   ... -- --boss warden-unit [--phase 2]               fight a boss directly in its own wave and arena, from phase n (N1 Issue 13; with --demo: scripted P1)
 ///   ... -- --console-at "3:boss phase 2" [...]          run a console line once the session has run that many seconds (N1 Issue 8 screenshots)
 ///   ... -- --bench --bench-run <scene>                 a real 4P Biome 1 scene instead of the crowd (w3-survive, w5-hold, warden, escape, lockdown-ai, break)
 ///   ... -- --crowd                                     render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
@@ -78,6 +79,9 @@ public partial class Main : Node3D
     private int _consoleAtNext;
     private string? _arenaId;
     private string? _waveId;
+    private string? _bossId; // --boss <id> --phase n (N1 Issue 13)
+    private int _bossPhase = 1;
+    private bool _bossPhasePending;
     private CommandStream? _replayStream;
     private int _replayEnd;
     private WorldView _view = null!;
@@ -262,6 +266,21 @@ public partial class Main : Node3D
             GetTree().Quit(2);
             return;
         }
+        if (Arg(args, "--boss") is string bossArg) // N1 Issue 13: --boss <id> [--phase n]: the boss's own wave and arena, from phase n
+        {
+            _bossId = bossArg.Contains('/') ? bossArg : "enemy/" + bossArg;
+            _bossPhase = Arg(args, "--phase") is string ph && int.TryParse(ph, NumberStyles.Integer, CultureInfo.InvariantCulture, out int phn) ? phn : 1;
+            if (Evolve.Core.Runs.BossStart.Problem(_content, _bossId, _bossPhase) is string why)
+            {
+                GD.PrintErr($"--boss {bossArg} --phase {_bossPhase}: {why}");
+                _stopped = true;
+                GetTree().Quit(2);
+                return;
+            }
+            WorldSetup bossSetup = Evolve.Core.Runs.BossStart.Setup(_content, _bossId);
+            _waveId = bossSetup.Wave;
+            _arenaId = bossSetup.Arena;
+        }
         if (Args(args, "--character") is { Length: > 0 } characters)
         {
             foreach (string character in characters)
@@ -309,6 +328,7 @@ public partial class Main : Node3D
         else if (Array.IndexOf(args, "--bench") >= 0) StartBench(args);
         else if (Array.IndexOf(args, "--crowd") >= 0) StartCrowd();
         else if (Array.IndexOf(args, "--demo") >= 0) StartRun(_demoPlayers, Mode.Demo);
+        else if (_bossId != null) _mode = Mode.Joining; // --boss without --demo: select, then the fight
         // Agents' select runs (--fake-pads, --select-keys, --fake-keyboard) go straight to select, unless --menu-keys drives the menu first.
         else if (Array.IndexOf(args, "--skip-menu") >= 0 || _menuKeys.Length == 0 && (_fakePads > 0 || _selectKeys.Length > 0 || Array.IndexOf(args, "--fake-keyboard") >= 0)) _mode = Mode.Joining;
         else OpenMenu(title: true);
@@ -814,6 +834,7 @@ public partial class Main : Node3D
         if (mode == Mode.Demo && (_motionDemo || _enemyDemo) && _waveId == null) setup = setup with { Enemies = [] }; // motion review: no crowd in the way
         if (mode == Mode.Demo && _motionDemo) _view.ReviewOut = p => _session != null && MotionDemo.IsOut(_session.World.Tick, p);
         _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
+        _bossPhasePending = _bossId != null && _bossPhase > 1; // every (re)start of a --boss session enters the phase again
         _panels.Objectives.Reset(); // a new run's HUD starts clean (no banner or results from the last one)
         if (mode == Mode.Demo) _session.Console("god on"); // scripted demo for screenshots: P1 must not die
         _scenarioFailed = null;
@@ -1181,6 +1202,11 @@ public partial class Main : Node3D
                 _view.OnStep(_session.World);
                 NoteDiscoveries(_session.World);
                 WatchHints(_session.World);
+                if (_bossPhasePending && Evolve.Core.Runs.BossStart.TryEnterPhase(_session, _bossPhase)) // --boss <id> --phase n (N1 Issue 13): once the boss is in
+                {
+                    _bossPhasePending = false;
+                    GD.Print($"boss: {_bossId} in phase {_session.World.BossBar?.Phase + 1} at tick {_session.World.Tick}");
+                }
             }
             catch (SimCrashException crash)
             {
@@ -1412,11 +1438,13 @@ public partial class Main : Node3D
         GD.Print($"{(modelsOk ? "PASS" : "FAIL")}  presentation: {models.Count} model(s) load ({string.Join(", ", models)}){(modelsOk ? "" : "; " + string.Join("; ", shipped.Warnings))}");
         // G9 (playtest 2026-11-17, "just an orbiting cube"): every weapon, character and enemy has a model (or a parts scene),
         // so none can fall back to the greybox box unnoticed; and every weapon look names known shapes and styles (G6).
+        // N1 Issue 13: an entry that says "greybox": true (a scaffold, evolve-runner new) is greybox on purpose, as the lint allows; listed, not failed.
         var noModel = new System.Collections.Generic.List<string>();
+        var onPurpose = new System.Collections.Generic.List<string>();
         foreach (string id in content.WeaponList.Select(d => d.Id).Concat(content.CharacterList.Select(d => d.Id)).Concat(content.EnemyList.Select(d => d.Id)))
-            if (shipped.MeshFor(id) == null && shipped.PartsFor(id) == null) noModel.Add(id);
+            if (shipped.MeshFor(id) == null && shipped.PartsFor(id) == null) (shipped.Entry(id) is { Greybox: true, Model: null } ? onPurpose : noModel).Add(id);
         bool coverOk = noModel.Count == 0;
-        GD.Print($"{(coverOk ? "PASS" : "FAIL")}  presentation: every weapon, character and enemy has a model{(coverOk ? "" : " (greybox: " + string.Join(", ", noModel) + ")")}");
+        GD.Print($"{(coverOk ? "PASS" : "FAIL")}  presentation: every weapon, character and enemy has a model{(coverOk ? "" : " (greybox: " + string.Join(", ", noModel) + ")")}{(onPurpose.Count > 0 ? " (greybox on purpose: " + string.Join(", ", onPurpose) + ")" : "")}");
         System.Collections.Generic.List<string> lookProblems = WorldView.LookProblems(content, shipped);
         bool looksOk = lookProblems.Count == 0;
         GD.Print($"{(looksOk ? "PASS" : "FAIL")}  presentation: weapon looks use known shapes and styles{(looksOk ? "" : " (" + string.Join("; ", lookProblems) + ")")}");
@@ -1434,7 +1462,9 @@ public partial class Main : Node3D
         List<string> routerProblems = Ui.UiHost.Problems();
         bool routerOk = routerProblems.Count == 0;
         GD.Print($"{(routerOk ? "PASS" : "FAIL")}  ui router: {Evolve.Ui.Router.CoreUi.Screens.Length} screens, {Evolve.Ui.Router.CoreUi.Actions.Length} actions, {Evolve.Ui.Router.CoreUi.Sections.Length} break sections registered; screens.json, break-sections.json, menu.json, pause.json load{(routerOk ? "" : ": " + string.Join("; ", routerProblems))}");
-        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && coverOk && looksOk && uiOk && soundOk && aimCuesOk && routerOk;
+        bool bossOk = SelfTestBossStart(content);
+        bool galleryOk = SelfTestContentGallery(content, shipped);
+        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && coverOk && looksOk && uiOk && soundOk && aimCuesOk && routerOk && bossOk && galleryOk;
         GD.Print(ok ? "sync checks PASS (frame checks next)" : "sync checks FAIL (frame checks next)");
         return ok ? 0 : 1;
     }
@@ -1588,6 +1618,55 @@ public partial class Main : Node3D
             GD.Print($"FAIL  ui: {e}");
             return false;
         }
+    }
+
+    /// <summary>
+    /// N1 Issue 13: <c>--boss warden-unit --phase 2</c> as the client starts it (the boss's wave and arena, the phase entered
+    /// through the recorded <c>boss phase n</c> once the boss is in): the fight is in phase 2, and its replay verifies.
+    /// </summary>
+    private bool SelfTestBossStart(ContentSet content)
+    {
+        const string boss = "enemy/warden-unit";
+        const int phase = 2;
+        string? problem = Evolve.Core.Runs.BossStart.Problem(content, boss, phase);
+        if (problem != null)
+        {
+            GD.Print($"FAIL  --boss {boss} --phase {phase}: {problem}");
+            return false;
+        }
+        WorldSetup setup = Evolve.Core.Runs.BossStart.Setup(content, boss, new WorldSetup { PlayerCount = 1, PlayerWeapons = [content.Defaults.Weapon], Seed = 1 });
+        var session = new RunSession(content, setup);
+        session.Console("god all on");
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        int enteredAt = -1;
+        for (int t = 0; t < 3 * SimConstants.TickRate; t++)
+        {
+            SkeletonInput.Fill(session.World.Tick, commands);
+            session.Step(commands);
+            if (enteredAt < 0 && Evolve.Core.Runs.BossStart.TryEnterPhase(session, phase)) enteredAt = session.World.Tick;
+        }
+        int now = session.World.BossBar is { } bar ? bar.Phase + 1 : 0;
+        bool replayOk = ReplayVerifier.Verify(content, session.BuildReplay()).Ok;
+        bool ok = now == phase && enteredAt >= 1 && enteredAt <= 2 && setup.Arena == "arena/warden-yard" && replayOk;
+        GD.Print($"{(ok ? "PASS" : "FAIL")}  --boss {boss} --phase {phase}: {setup.Wave} in {setup.Arena}, phase {phase} entered at tick {enteredAt}, phase {now} after 3 s; replay {(replayOk ? "verifies" : "FAILS")}");
+        return ok;
+    }
+
+    /// <summary>N1 Issue 13: every content gallery kind lists its IDs (weapons = every weapon) and pages them.</summary>
+    private bool SelfTestContentGallery(ContentSet content, Presentation shipped)
+    {
+        var counts = new List<string>();
+        bool ok = true;
+        foreach (string kind in Evolve.Ui.GalleryKinds.Names)
+        {
+            var g = new ContentGallery(this, content, shipped, kind);
+            counts.Add($"{kind} {g.Ids.Count}");
+            ok &= g.Ids.Count > 0 && g.Pages == Evolve.Ui.GalleryKinds.PageCount(g.Ids.Count);
+            if (kind == "weapons") ok &= g.Ids.SequenceEqual(content.WeaponList.Select(w => w.Id).OrderBy(x => x, StringComparer.Ordinal));
+        }
+        ok &= Evolve.Ui.GalleryKinds.Normalize("weapon") == "weapons" && Evolve.Ui.GalleryKinds.Normalize("boss") == "bosses" && Evolve.Ui.GalleryKinds.Normalize("ui") == null;
+        GD.Print($"{(ok ? "PASS" : "FAIL")}  content gallery (--gallery <kind>): {string.Join(", ", counts)}");
+        return ok;
     }
 
     /// <summary>The instanced renderer shows exactly what the sim holds (M0 Issue 10).</summary>

@@ -1,0 +1,82 @@
+{
+  "notes": "N1 Issue 13: what `evolve-runner new <kind> <name>` writes. One entry per kind; a new kind is a new entry plus its template files here, no code. Templates are text with tokens: {{id}} (the kind's ID pattern below), {{name}} (kebab-case), {{display}} (Title Case, or --display), {{date}} (YYYY-MM-DD), {{pack}}, {{marker}} (the scaffold marker: `new --remove` deletes only files that still carry it). In .json templates the values are JSON-escaped. `files` are relative to the pack folder; `spec` copies docs/templates/<template> to docs/design/content/<to> with the title, Status: Draft and the date filled in (`title` renames the heading's kind word).",
+  "marker": "SCAFFOLD (evolve-runner new",
+  "kinds": [
+    {
+      "kind": "weapon",
+      "aliases": ["weapons"],
+      "id": "weapon/{{name}}",
+      "files": [
+        { "template": "weapon.json", "to": "weapons/{{name}}.json" },
+        { "template": "greybox.json", "to": "presentation/weapons/{{name}}.json" }
+      ],
+      "spec": { "template": "spec-weapon.md", "to": "weapons/{{name}}.md" },
+      "next": "set tags and numbers from the spec; fusesWith partners; play it: --demo --weapon {{id}}; see it: --gallery weapons"
+    },
+    {
+      "kind": "enemy",
+      "aliases": ["enemies"],
+      "id": "enemy/{{name}}",
+      "files": [
+        { "template": "enemy.json", "to": "enemies/{{name}}.json" },
+        { "template": "greybox.json", "to": "presentation/enemies/{{name}}.json" }
+      ],
+      "spec": { "template": "spec-enemy.md", "to": "enemies/{{name}}.md" },
+      "next": "behaviours and numbers from the spec; add it to a wave's pool; play it: --demo --console \"spawn {{name}} 5\"; see it: --gallery enemies"
+    },
+    {
+      "kind": "character",
+      "aliases": ["characters"],
+      "id": "character/{{name}}",
+      "files": [
+        { "template": "character.json", "to": "characters/{{name}}.json" },
+        { "template": "greybox.json", "to": "presentation/characters/{{name}}.json" }
+      ],
+      "spec": { "template": "spec-character.md", "to": "characters/{{name}}.md" },
+      "next": "role, starting weapons, modifiers and rule from the spec; play it: --demo --character {{id}}; see it: --gallery characters"
+    },
+    {
+      "kind": "item",
+      "aliases": ["items"],
+      "id": "item/{{name}}",
+      "files": [
+        { "template": "item.json", "to": "items/{{name}}.json" }
+      ],
+      "spec": { "template": "spec-item.md", "to": "items/{{name}}.md" },
+      "next": "modifiers or effects from the spec; play it: --demo --item {{id}} --overlay"
+    },
+    {
+      "kind": "mutation",
+      "aliases": ["mutations", "serum", "implant"],
+      "id": "mutation/{{name}}",
+      "files": [
+        { "template": "mutation.json", "to": "mutations/{{name}}.json" }
+      ],
+      "spec": { "template": "spec-item.md", "to": "mutations/{{name}}.md", "title": "Mutation" },
+      "next": "kind, strain, slot and effect from the spec; play it: --demo --console \"give mutation {{name}}\"; an implant's piece: --gallery implants"
+    },
+    {
+      "kind": "arena",
+      "aliases": ["arenas"],
+      "id": "arena/{{name}}",
+      "files": [
+        { "template": "arena.json", "to": "arenas/{{name}}.json" },
+        { "template": "greybox.json", "to": "presentation/arenas/{{name}}.json" }
+      ],
+      "spec": { "template": "spec-arena.md", "to": "arenas/{{name}}.md" },
+      "next": "layout, obstacles and layouts from the spec; play it: --demo --arena {{id}}"
+    },
+    {
+      "kind": "boss",
+      "aliases": ["bosses"],
+      "id": "enemy/{{name}}",
+      "files": [
+        { "template": "boss.json", "to": "enemies/{{name}}.json" },
+        { "template": "boss-wave.json", "to": "waves/{{name}}.json" },
+        { "template": "greybox.json", "to": "presentation/enemies/{{name}}.json" }
+      ],
+      "spec": { "template": "spec-boss.md", "to": "bosses/{{name}}.md" },
+      "next": "phases and attacks from the spec (ADR-0004); fight it: --demo --boss {{id}} --phase 2; bots: run --wave wave/{{name}}; see it: --gallery bosses"
+    }
+  ]
+}

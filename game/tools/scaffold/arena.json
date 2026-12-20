@@ -1,0 +1,21 @@
+{
+  "id": "{{id}}",
+  "display": "{{display}}",
+  "notes": "Spec: docs/design/content/arenas/{{name}}.md (Draft). {{marker}}: a 36 x 24 placeholder room (two pillars, four gates, a boss start); lay it out from the spec, then drop this note.",
+  "width": 36,
+  "depth": 24,
+  "obstacles": [
+    { "x": -8, "y": 4, "width": 2, "depth": 2 },
+    { "x": 8, "y": -4, "width": 2, "depth": 2 }
+  ],
+  "playerSpawns": [
+    { "x": -1.5, "y": -7 },
+    { "x": 1.5, "y": -7 },
+    { "x": -1.5, "y": -9 },
+    { "x": 1.5, "y": -9 }
+  ],
+  "layouts": {
+    "gates": { "points": [ [0, 11], [0, -11], [17, 0], [-17, 0] ] },
+    "boss-start": { "points": [ [0, 9] ] }
+  }
+}

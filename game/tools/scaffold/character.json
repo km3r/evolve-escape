@@ -1,0 +1,9 @@
+{
+  "id": "{{id}}",
+  "display": "{{display}}",
+  "role": "role/balanced",
+  "rule": "PLACEHOLDER: no rule yet (select-screen text).",
+  "description": "PLACEHOLDER: one line for character select.",
+  "startingWeapons": ["weapon/security-smg"],
+  "notes": "Spec: docs/design/content/characters/{{name}}.md (Draft). {{marker}}: role, starting weapon and the missing modifiers are placeholders (Baseline's); set them from the spec, then drop this note."
+}

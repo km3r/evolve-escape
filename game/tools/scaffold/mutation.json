@@ -1,0 +1,15 @@
+{
+  "id": "{{id}}",
+  "display": "{{display}}",
+  "description": "PLACEHOLDER: +5% move speed.",
+  "kind": "serum",
+  "strain": "strain:myo",
+  "modifiers": [
+    {
+      "stat": "stat/move-speed",
+      "op": "flat",
+      "value": 0.05
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/{{name}}.md (Draft). {{marker}}: a Myo serum with a placeholder modifier; set the kind (serum/implant + slot), strain and effect from the spec, then drop this note. An implant needs its strain-slot piece in presentation/implants/ (validate says so)."
+}

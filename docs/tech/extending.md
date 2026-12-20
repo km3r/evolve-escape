@@ -1,17 +1,22 @@
 # Extending the game: how to add X
 
-Status: Draft · Owner: tech-architect · Last updated: 2026-12-14
+Status: Draft · Owner: tech-architect · Last updated: 2026-12-19
 
 One recipe per row of the PRD's Extensibility table (`docs/plan/first-playable-prd.md`). Content format: ADR-0003. Rules: CLAUDE.md rule 9.
 
 **The loop for every recipe:**
 1. Design first. Spec it (`/new-content`) and register its tags and interactions in `docs/design/interactions.md` (rule 4).
-2. Add the files.
+2. Add the files. For a weapon, enemy, character, item, mutation, arena or boss, start with the scaffolder (N1 Issue 13, below): `evolve-runner new <kind> <name>`.
 3. Run `dotnet run --project game/tools/Evolve.Runner -c Release -- validate`. It lists every error as `file › field › message`.
 4. Play it:
    - `evolve-runner run --seeds 5 --players 4` (add `--wave <id>` for a new wave);
    - or in Godot, with the debug console (`` ` ``) and `spawn` / `give`.
 5. If the sim's behavior changed on purpose, run `evolve-runner golden --update`.
+
+**Scaffolding and preview (N1 Issue 13):**
+- `evolve-runner new <kind> <name> [--display "Name"] [--pack <dir|name>] [--docs <dir>] [--dry-run]` writes, into the pack (default: the last pack in `manifest.json`): the data file(s) (placeholder numbers and tags, a `SCAFFOLD` line in `notes`), a presentation stub with `"greybox": true` (the presentation lint passes, no waiver), and the spec stub from `docs/templates/` (`Status: Draft`, today's date). Then it regenerates `interactions-rows.md` and runs `validate`. It refuses to overwrite anything (or reuse a loaded ID) and prints every file it wrote; `--remove` deletes the ones still carrying the marker.
+- Kinds and templates are data: `game/tools/scaffold/scaffold.json` + its template files (`{{id}}`, `{{name}}`, `{{display}}`, `{{date}}`, `{{pack}}`, `{{marker}}`). A new kind is one entry and its templates, no code. A boss is an enemy with a `boss` block plus its own `wave-type/boss` wave (placeholder: the Warden's yard).
+- Client: `--gallery weapons|enemies|bosses|characters|implants` shows every ID of the kind as its model (or a grey box) with its name, 24 per page (`--gallery-page n`, LB/RB); `--screenshot` works. `--boss <id> --phase n` starts the boss's own wave in its arena and enters phase n once it is in (the recorded `boss phase n`, `Evolve.Core.Runs.BossStart`); add `--demo` for a scripted P1.
 
 Proof that this works without core edits: the add-on fixture `game/sim/Evolve.Core.Tests/Fixtures/addon-sonic/` adds a tag, stat, element, status, verb, enemy, weapon, item, wave type, sim cue, and an arena feature kind placed by an arena layout. `AddonTests` and `FeatureTests` play bot waves with all of them.
 
@@ -35,7 +40,7 @@ Proof that this works without core edits: the add-on fixture `game/sim/Evolve.Co
 | **Strain** (M2) | `strains/<name>.json` | `id`, `display`, `tag` (its `strain:` tag) | `sets`: `count` (2, 3), `description`, `modifiers`, `effects`, `pending` (described but inactive). Bonuses turn on and off with the player's count |
 | **Recipe** (M2) | `recipes/<name>.json` | `id`, `parents` (two weapon IDs), `result` (a weapon tagged `tier:evolved`) | The loader checks the recipe graph; parents should list each other in `fusesWith` (hints read it). Fee, gate and refund live in `registries/shop.json` |
 | **Biome** (M3) | `biomes/<name>.json` | `id`, `display`, `slots` (each a `wave`, or `branches`: `wave` + `reward`; optional `role` like `mini-boss`/`boss`) | `arena`. A run lists `biomes` instead of `waves`. Choice voting and branch rewards: M3 Issues 9–10 |
-| **Boss** | `bosses/<name>.json`: phases and attacks built from verbs | ADR-0003 boss example | TBD: M3. Logic that verbs can't express is `verb/behaviour` + an `IBehaviour` plug-in |
+| **Boss** | `enemies/<name>.json` with a `boss` block (ADR-0004 boss pattern: `phases`, `attacks`, `fragments`, `channels`), plus `waves/<name>.json` of type `wave-type/boss` (`params.boss`, `at`, `gates`, its `arena`) | `id`, `display`, `stats`, `boss.phases` (`fromHp`, `attacks`) | `evolve-runner new boss <name>` scaffolds both; `--boss <id> --phase n` in the client fights it from any phase; the golden suite adds per-phase cases for each boss wave in its fixture. Logic that pieces and verbs can't express is a `piece/…` or director plug-in |
 
 Overriding base content from another pack: the same `id` plus `"override": true`, in a pack that loads later (`manifest.json` order, `dependsOn`).
 
