@@ -1,0 +1,15 @@
+{
+  "id": "{{id}}",
+  "display": "{{display}}",
+  "description": "PLACEHOLDER: one line for the shop card.",
+  "notes": "Spec: docs/design/content/weapons/{{name}}.md (Draft). {{marker}}: every number is a placeholder copied from weapon/security-smg, and the tags are a guess; set them from the spec, add fusesWith partners, then drop this note.",
+  "tags": ["mode:auto", "family:firearm", "delivery:projectile", "tier:1"],
+  "stats": {
+    "damage": 4,
+    "attacksPerSecond": 6,
+    "range": 11,
+    "projectileSpeed": 22,
+    "procCoefficient": 0.6
+  },
+  "price": 12
+}

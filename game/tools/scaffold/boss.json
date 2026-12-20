@@ -1,0 +1,36 @@
+{
+  "id": "{{id}}",
+  "display": "{{display}}",
+  "epithet": "placeholder boss",
+  "notes": "Spec: docs/design/content/bosses/{{name}}.md (Draft). {{marker}}: two placeholder phases (100% and 50%) with one telegraphed ring attack (ADR-0004 boss pattern); HP, rewards and attacks are placeholders. Build the phases from the spec, then drop this note. Its fight is wave/{{name}}: the client opens it with --boss {{id}} --phase n.",
+  "tags": ["enemy:boss"],
+  "threatCost": 0,
+  "xp": 60,
+  "currency": 30,
+  "rewardByPlayers": [1, 1.4, 1.75, 2.1],
+  "stats": {
+    "hp": 2000,
+    "armor": 0,
+    "moveSpeed": 2.5,
+    "radius": 1.5,
+    "contactDamage": 8,
+    "solid": true
+  },
+  "boss": {
+    "phases": [
+      { "fromHp": 1.0, "idle": "behaviour/chase", "gapFrames": 60, "pick": "priority", "attacks": [ { "attack": "ring" } ] },
+      { "fromHp": 0.5, "idle": "behaviour/chase", "gapFrames": 40, "pick": "priority", "attacks": [ { "attack": "ring" } ] }
+    ],
+    "breatherTicks": 120,
+    "hpByPlayers": [1.0, 1.8, 2.6, 3.3],
+    "attacks": {
+      "ring": {
+        "notes": "PLACEHOLDER attack: a telegraphed shock ring around the boss, then a short recovery.",
+        "steps": [
+          { "telegraph": { "shape": "circle", "aim": "self", "length": 6, "windupFrames": 45, "strike": { "mode": "ring", "start": 1.5, "speed": 8, "max": 6, "band": 1, "damage": 12 } } },
+          { "wait": { "frames": 45, "move": "hold" } }
+        ]
+      }
+    }
+  }
+}
