@@ -25,6 +25,9 @@ using Evolve.Core.Simulation;
 //   evolve-runner interactions-rows [--check] [--doc <interactions.md>] [--out <md>]
 //                                                    write docs/design/interactions-rows.md from the content and interactions.md §12
 //                                                    (N1 Issue 12); --check exits 1 if the file on disk is out of date
+//   evolve-runner new <kind> <name> [--display "Name"] [--pack <dir|name>] [--docs <dir>] [--dry-run] [--remove]
+//                                                    scaffold a weapon/enemy/character/item/mutation/arena/boss (N1 Issue 13):
+//                                                    data + greybox presentation + spec stub, then interactions-rows + validate
 // Exit codes: 0 ok, 1 check failed (or budget breach), 2 bad content or arguments, 3 sim crash (bundle written).
 
 try
@@ -43,9 +46,11 @@ try
         "sfx" => Sfx(args),
         "migrate" => Migrate(args),
         "interactions-rows" => InteractionsRows(args),
+        "new" => New(args),
         _ => Usage(command == "help" ? 0 : 2),
     };
 }
+
 catch (SimCrashException crash)
 {
     Console.Error.WriteLine($"CRASH at tick {crash.Tick}: {crash.InnerException?.Message}");
@@ -53,9 +58,28 @@ catch (SimCrashException crash)
     return 3;
 }
 
+// N1 Issue 13: scaffold a kind (NewCommand.cs), then regenerate interactions-rows.md (when the repo's docs sit next to this
+// content) and validate. Exit 0 = written and valid, 1 = written but validate failed, 2 = bad arguments or nothing written.
+static int New(string[] args)
+{
+    NewCommand.Outcome o = NewCommand.Run(args, ContentRoot(args));
+    if (o.Code != 0 || !o.Wrote || o.ContentRoot == null) return o.Code;
+    string root = o.ContentRoot;
+    if (RepoPath(root, Path.Combine("..", "docs", "design"), "interactions.md") != null)
+    {
+        int rows = InteractionsRows(["interactions-rows", "--content", root]);
+        if (rows != 0) Console.WriteLine($"interactions-rows exited {rows}");
+    }
+    else Console.WriteLine("note: no docs/design/interactions.md next to this content; interactions-rows.md not regenerated");
+    if (args.Contains("--remove")) return 0;
+    Console.WriteLine();
+    int code = Validate(["validate", "--content", root]);
+    Console.WriteLine(code == 0 ? "new: validate PASS" : "new: validate FAILED (the files above stay; fix them, or undo with --remove)");
+    return code == 0 ? 0 : 1;
+}
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | interactions-rows [--check] [--doc <md>] [--out <md>] | migrate [--content <root>] [--pack <dir>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--report <md>] | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | interactions-rows [--check] [--doc <md>] [--out <md>] | " + NewCommand.Usage + " | migrate [--content <root>] [--pack <dir>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir>)");
     return code;
 }
 
