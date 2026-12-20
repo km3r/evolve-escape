@@ -13,6 +13,7 @@ namespace Evolve.Client;
 
 /// <summary>
 /// The UI gallery and the router flags (N1 Issue 21, design-system §9, §11, §12):
+///   --gallery weapons|enemies|bosses|characters|implants [--gallery-page n]   every ID of a kind, model or greybox (N1 Issue 13)
 ///   --gallery ui [--gallery-page cards[:2]] [--gallery-players 4] [--gallery-text 130] [--gallery-view deutan] [--gallery-keys "RB Y"]
 ///   --screen &lt;id&gt;            open a screen on the router directly (screen/gallery, screen/title, screen/menu, screen/help,
 ///                                screen/settings, screen/lab, screen/playtest; others aren't on the router until N2)
@@ -42,7 +43,7 @@ public partial class Main
         string? screen = Arg(args, "--screen");
         if (Arg(args, "--gallery") is string g)
         {
-            if (g != "ui") { GD.PrintErr($"--gallery {g}: only 'ui' here (content galleries are Issue 13's)"); }
+            if (g != "ui") return StartContentGallery(args, g);
             screen = ScreenIds.Gallery;
         }
         if (screen == null) return false;
@@ -70,9 +71,39 @@ public partial class Main
         return false;
     }
 
+    /// <summary>N1 Issue 13: <c>--gallery &lt;kind&gt;</c> (weapons, enemies, bosses, characters, implants) with <c>--gallery-page n</c> (1-based).</summary>
+    private bool StartContentGallery(string[] args, string kind)
+    {
+        if (Evolve.Ui.GalleryKinds.Normalize(kind) == null)
+        {
+            GD.PrintErr($"--gallery {kind}: unknown kind (ui, {string.Join(", ", Evolve.Ui.GalleryKinds.Names)})");
+            _stopped = true;
+            GetTree().Quit(2);
+            return true;
+        }
+        _contentGallery = new ContentGallery(this, _content, _view.Presentation, kind);
+        int page = Arg(args, "--gallery-page") is string p && int.TryParse(p, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n - 1 : 0;
+        _contentGallery.Open(page);
+        _mode = Mode.Menu;
+        return true;
+    }
+
+    private ContentGallery? _contentGallery;
+
     /// <summary>Per frame while the gallery is up (it replaces the menu; B goes back to the menu).</summary>
     private bool UpdateGallery(double delta)
     {
+        if (_contentGallery is { Visible: true } cg)
+        {
+            cg.Update(_console.IsOpen);
+            if (cg.BackPressed)
+            {
+                cg.Close();
+                OpenMenu();
+            }
+            MaybeScreenshot();
+            return true;
+        }
         if (_gallery is not { Visible: true } gal) return false;
         _input.ManualJoin = true;
         _input.Poll();
