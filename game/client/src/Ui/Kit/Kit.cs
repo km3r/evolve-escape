@@ -291,8 +291,11 @@ public static class Kit
     /// An offer card (design-system §7): kind word + glyph, name (2 lines), price; states shown by shape and words —
     /// focus = white frame, can't afford = ⊘ reason chip, locked = lock glyph, NEW chip, chosen = check, dimmed under a modal.
     /// <paramref name="ribbon"/>: the one ribbon (ui-ux §19.8) along the bottom; <paramref name="hoveredBy"/>: other players' brackets.
+    /// <paramref name="value"/>: words in place of the price (a stat pick's "+12% · II", a Lab cost; no coin); <paramref name="detail"/>:
+    /// one <c>type.min</c> line in the chips row when no chip is shown (a serum's trade-off). Both default to today's card (N1 Issue 22).
     /// </summary>
-    public static void Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null)
+    public static void Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null,
+        string? value = null, string? detail = null)
     {
         bool dim = state.HasFlag(CardState.Dimmed), focus = state.HasFlag(CardState.Focus);
         Color fill = kind is CardKind.Item or CardKind.Stat ? Ui.CardItem : Ui.Card;
@@ -327,12 +330,18 @@ public static class Kit
         float cx = x;
         if (state.HasFlag(CardState.New)) cx += Chip(c, new Vector2(cx, y), ChipKind.Status, "NEW", maxW: r.End.X - S3 - cx) + S1;
         if (state.HasFlag(CardState.CantAfford)) Chip(c, new Vector2(cx, y), ChipKind.Status, $"need {price}", G.Ban, maxW: r.End.X - S3 - cx);
-        // Price, bottom right, tabular.
+        else if (detail is { Length: > 0 } && cx == x) Ui.Text(c, new Vector2(x, y), detail, TMin, tx2, null, w);
+        // Price, bottom right, tabular (or the value words in its place).
         float py = r.End.Y - S2 - Line(TNum) - (ribbon.Length > 0 ? Line(TMin) + S1 : 0);
-        string p = price.ToString(CultureInfo.InvariantCulture);
-        float pw = Ui.Width(p, TNum, Ui.Bold);
-        Ui.Draw(c, G.Coin, new Vector2(r.End.X - S3 - pw - IconMin - S1, py + (Line(TNum) - IconMin) / 2), IconMin, tx2);
-        Ui.Text(c, new Vector2(r.End.X - S3 - pw, py), p, TNum, state.HasFlag(CardState.CantAfford) ? tx2 : tx, Ui.Bold);
+        if (value != null)
+            Ui.Text(c, new Vector2(x, py), value, TNum, tx, Ui.Bold, w, HorizontalAlignment.Right);
+        else
+        {
+            string p = price.ToString(CultureInfo.InvariantCulture);
+            float pw = Ui.Width(p, TNum, Ui.Bold);
+            Ui.Draw(c, G.Coin, new Vector2(r.End.X - S3 - pw - IconMin - S1, py + (Line(TNum) - IconMin) / 2), IconMin, tx2);
+            Ui.Text(c, new Vector2(r.End.X - S3 - pw, py), p, TNum, state.HasFlag(CardState.CantAfford) ? tx2 : tx, Ui.Bold);
+        }
         if (ribbon.Length > 0)
         {
             var rr = new Rect2(r.Position.X + 2, r.End.Y - Line(TMin) - S1 - 2, r.Size.X - 4, Line(TMin) + S1);

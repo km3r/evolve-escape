@@ -25,7 +25,19 @@ public sealed class Gallery
     /// <summary>A cell: its size at the current text scale and how to draw it (owner = the panel's player, or -1).</summary>
     private sealed record Cell(string Name, Vector2 Size, Action<UiCanvas, Rect2, int> Draw, bool Focusable = true);
 
-    private sealed record PageDef(string Id, string Title, bool PerPlayer, Func<List<Cell>> Cells);
+    private sealed record PageDef(string Id, string Title, bool PerPlayer, Func<List<Cell>> Cells, FullPage? Full = null);
+
+    /// <summary>A full-screen page's sub-page (N1 Issue 22): its caption and the player counts it renders at.</summary>
+    public sealed record SubPage(string Caption, int[] Counts);
+
+    /// <summary>
+    /// A full-screen page (N1 Issue 22, mockups.md §13.3 first gap): it paints the whole canvas at n players
+    /// (<c>Paint(canvas, sub, players)</c>) and the gallery chrome (header, hint bar, focus) is hidden, so its shots are the screen.
+    /// </summary>
+    public sealed record FullPage(string Id, string Title, SubPage[] Subs, Action<UiCanvas, int, int> Paint);
+
+    /// <summary>The page sets <c>--gallery</c> can open: the component gallery and the all-screens mock-ups.</summary>
+    public const string SetUi = "ui", SetMockups = "mockups";
 
     private static readonly float[] TextScales = [1f, 1.15f, 1.3f];
 
@@ -51,11 +63,16 @@ public sealed class Gallery
     /// <summary>B was pressed: the host closes the gallery (back to the menu).</summary>
     public bool BackPressed { get; private set; }
 
-    public Gallery(Node parent, ScreenDef def)
+    /// <summary>Which page set this gallery shows (<see cref="SetUi"/> or <see cref="SetMockups"/>).</summary>
+    public string Set { get; }
+
+    public Gallery(Node parent, ScreenDef def, string set = SetUi)
     {
+        Set = set;
         _layer = new CanvasLayer { Layer = def.Layer, Visible = false };
         parent.AddChild(_layer);
-        _canvas = new UiCanvas(Paint) { Center = false };
+        // Mock-ups are laid out in the 1280×800 design space (mockups.md §0), centred in other aspect ratios.
+        _canvas = new UiCanvas(Paint) { Center = set == SetMockups };
         _layer.AddChild(_canvas);
         _cvdLayer = new CanvasLayer { Layer = def.Layer + 1, Visible = false };
         parent.AddChild(_cvdLayer);
@@ -64,11 +81,17 @@ public sealed class Gallery
         if (ResourceLoader.Exists("res://shaders/cvd.gdshader")) _cvdMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/cvd.gdshader") };
         _cvd.Material = _cvdMaterial;
         _cvdLayer.AddChild(_cvd);
-        _pages = Pages();
+        _pages = set == SetMockups ? [.. new Mockups.MockupPages().Pages().Select(f => new PageDef(f.Id, f.Title, false, () => [], f))] : Pages();
     }
 
     /// <summary>Page IDs in order (for flags and the matrix).</summary>
     public IEnumerable<string> PageIds => _pages.Select(p => p.Id);
+
+    /// <summary>The full-screen pages (mock-ups) in order, for the shot runner.</summary>
+    public IReadOnlyList<FullPage> FullPages => [.. _pages.Where(p => p.Full != null).Select(p => p.Full!)];
+
+    /// <summary>The player count a full-screen sub-page draws at: the gallery's count when the sub-page lists it, else the nearest it lists.</summary>
+    private int PlayersFor(SubPage s) => s.Counts.Contains(Players) ? Players : s.Counts.OrderBy(n => Math.Abs(n - Players)).ThenBy(n => n).First();
 
     public void Open()
     {
@@ -181,6 +204,16 @@ public sealed class Gallery
         for (int p = 0; p < _pages.Count; p++)
         {
             int page = p;
+            if (_pages[page].Full is FullPage full) // only the sub-pages that render at this player count (mockups.md §13.1)
+            {
+                for (int s = 0; s < full.Subs.Length; s++)
+                {
+                    int sub = s;
+                    if (full.Subs[s].Counts.Contains(Players))
+                        yield return ($"{full.Id} {sub + 1}/{full.Subs.Length}", () => { _page = page; _sub = sub; _layer.Visible = true; _canvas.QueueRedraw(); });
+                }
+                continue;
+            }
             int subs = CountSubs(page);
             for (int s = 0; s < subs; s++)
             {
@@ -224,6 +257,7 @@ public sealed class Gallery
     private int CountSubs(int page)
     {
         PageDef p = _pages[page];
+        if (p.Full != null) return p.Full.Subs.Length;
         (List<Rect2> areas, _) = Areas(p);
         return Math.Max(1, Flow(p.Cells(), areas[0]).Count);
     }
@@ -232,8 +266,16 @@ public sealed class Gallery
 
     private void Paint(UiCanvas c)
     {
-        Kit.Kit.Backdrop(c, Size);
         _page = Math.Clamp(_page, 0, _pages.Count - 1);
+        if (_pages[_page].Full is FullPage full) // full-screen page: the page is the whole canvas, no gallery chrome
+        {
+            _subs = Math.Max(1, full.Subs.Length);
+            _sub = Math.Clamp(_sub, 0, _subs - 1);
+            _graph.Clear();
+            full.Paint(c, _sub, PlayersFor(full.Subs[_sub]));
+            return;
+        }
+        Kit.Kit.Backdrop(c, Size);
         PageDef page = _pages[_page];
         List<Cell> cells = page.Cells();
         (List<Rect2> areas, QuadrantLayout? q) = Areas(page);

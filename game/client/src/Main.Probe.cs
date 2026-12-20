@@ -37,7 +37,7 @@ public partial class Main
         if (!_probeRun.MoveNext())
         {
             _probeRun = null;
-            string what = _matrixDir != null ? "UI-MATRIX" : "SELFTEST";
+            string what = _matrixDir != null ? "UI-MATRIX" : _shotsDir != null ? "GALLERY-SHOTS" : "SELFTEST";
             GD.Print(_probeExit == 0 ? $"{what} PASS" : $"{what} FAIL");
             // Run the managed finalizers while the engine is still alive: the probe leaves many unreferenced meshes,
             // materials and streams, and finalizing them after engine teardown crashed the process (0xC000001D) at random.

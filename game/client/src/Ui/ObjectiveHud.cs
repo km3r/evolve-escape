@@ -407,7 +407,7 @@ public sealed class ObjectiveHud
     }
 
     /// <summary>The rail: fill = the wave clock; ◆ target, │ fade steps, ┊ soft mark, overtime hatched.</summary>
-    private static void Track(CanvasItem c, Rect2 rail, WaveLimitView l, bool showTarget)
+    internal static void Track(CanvasItem c, Rect2 rail, WaveLimitView l, bool showTarget)
     {
         float span = MathF.Max(1, l.Hard);
         float X(int t) => rail.Position.X + rail.Size.X * Math.Clamp(t / span, 0f, 1f);

@@ -511,7 +511,8 @@ public partial class Main : Node3D
         _objective.Visible = false; // drawn by the HUD now (window-centred, scaled)
         _panels.Objective = _objective.Text;
         _panels.ObjectiveProgress = -1f; // waves draw their own block (ui-ux §11)
-        _panels.Visible = !breakOpen && !_results.Visible;
+        _panels.Visible = !breakOpen && !_results.Visible && !_noHud;
+        if (_noHud) _hud.Visible = false;
         LaunchProbe(world);
         while (_session != null && _consoleAtNext < _consoleAt.Length && _elapsed >= _consoleAt[_consoleAtNext].At) // --console-at
         {
@@ -571,6 +572,9 @@ public partial class Main : Node3D
 
     private Evolve.Ui.HintBook? _hintBook;
     private readonly bool _noHints = Array.IndexOf(OS.GetCmdlineUserArgs(), "--no-hints") >= 0;
+
+    /// <summary>--no-hud: no corner panels, objective or HUD text in play (N1 Issue 22: the arena backdrop capture under the HUD mock-ups).</summary>
+    private readonly bool _noHud = Array.IndexOf(OS.GetCmdlineUserArgs(), "--no-hud") >= 0;
     private readonly System.Collections.Generic.HashSet<string> _seenHints = new(StringComparer.Ordinal);
     private readonly System.Collections.Generic.HashSet<(int, string)> _hintShown = [];
 

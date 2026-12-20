@@ -27,7 +27,13 @@ public partial class Main
     private Ui.Gallery? _gallery;
     private string? _matrixDir;
 
-    private Ui.Gallery EnsureGallery() => _gallery ??= new Ui.Gallery(this, Ui.UiHost.Screens.Get(ScreenIds.Gallery));
+    private string? _shotsDir;
+
+    private Ui.Gallery EnsureGallery(string set = Ui.Gallery.SetUi)
+    {
+        if (_gallery != null && _gallery.Set != set) _gallery = null;
+        return _gallery ??= new Ui.Gallery(this, Ui.UiHost.Screens.Get(ScreenIds.Gallery), set);
+    }
 
     /// <summary>Handle --gallery / --screen / --ui-matrix at start-up; true when one of them took over the session.</summary>
     private bool StartScreenFlags(string[] args)
@@ -41,15 +47,24 @@ public partial class Main
             return true;
         }
         string? screen = Arg(args, "--screen");
+        string set = Ui.Gallery.SetUi;
         if (Arg(args, "--gallery") is string g)
         {
-            if (g != "ui") return StartContentGallery(args, g);
+            if (g != Ui.Gallery.SetUi && g != Ui.Gallery.SetMockups) return StartContentGallery(args, g);
+            set = g;
             screen = ScreenIds.Gallery;
+            if (Arg(args, "--gallery-shots") is string shots) // N1 Issue 22: every full-screen page to PNGs + manifest.json
+            {
+                _shotsDir = shots;
+                _stopped = true;
+                _probeRun = ShotsRun(set, args);
+                return true;
+            }
         }
         if (screen == null) return false;
         if (screen == ScreenIds.Gallery)
         {
-            Ui.Gallery gal = EnsureGallery();
+            Ui.Gallery gal = EnsureGallery(set);
             if (Arg(args, "--gallery-page") is string page && !gal.GoTo(page)) GD.PrintErr($"--gallery-page {page}: no such page ({string.Join(", ", gal.PageIds)})");
             if (Arg(args, "--gallery-players") is string n) gal.Players = Math.Clamp(int.Parse(n, CultureInfo.InvariantCulture), 1, 4);
             if (Arg(args, "--gallery-text") is string t) Ui.Ui.TextScale = int.Parse(t, CultureInfo.InvariantCulture) / 100f;
@@ -76,7 +91,7 @@ public partial class Main
     {
         if (Evolve.Ui.GalleryKinds.Normalize(kind) == null)
         {
-            GD.PrintErr($"--gallery {kind}: unknown kind (ui, {string.Join(", ", Evolve.Ui.GalleryKinds.Names)})");
+            GD.PrintErr($"--gallery {kind}: unknown kind (ui, mockups, {string.Join(", ", Evolve.Ui.GalleryKinds.Names)})");
             _stopped = true;
             GetTree().Quit(2);
             return true;
@@ -153,26 +168,30 @@ public partial class Main
     {
         string dir = Path.GetFullPath(_matrixDir!);
         Directory.CreateDirectory(dir);
-        bool shots = DisplayServer.GetName() != "headless" && Array.IndexOf(args, "--ui-matrix-fit-only") < 0;
+        // --ui-matrix-gallery mockups: the fit pass over the mock-up pages (1280×800 unless --ui-matrix-res; their contact
+        // sheets come from game/tools/mockup-sheets.ps1, so no colour sheets here).
+        string set = Arg(args, "--ui-matrix-gallery") ?? Ui.Gallery.SetUi;
+        bool mock = set == Ui.Gallery.SetMockups;
+        bool shots = !mock && DisplayServer.GetName() != "headless" && Array.IndexOf(args, "--ui-matrix-fit-only") < 0;
         var tally = new FitTally();
-        foreach (bool step in GalleryFit(MatrixResolutions(Arg(args, "--ui-matrix-res")), tally, shots ? dir : null)) yield return step;
+        foreach (bool step in GalleryFit(MatrixResolutions(Arg(args, "--ui-matrix-res") ?? (mock ? "1280x800" : null)), tally, shots ? dir : null, set)) yield return step;
         var report = new StringBuilder();
-        report.AppendLine($"ui-matrix {(tally.Ok ? "PASS" : "FAIL")}: {tally.States} gallery states ({tally.Drawn} with text), {tally.Issues.Count} issues");
+        report.AppendLine($"ui-matrix {(tally.Ok ? "PASS" : "FAIL")}: {tally.States} {set} gallery states ({tally.Drawn} with text), {tally.Issues.Count} issues");
         foreach (string line in tally.PerRes) report.AppendLine(line);
         foreach (string i in tally.Issues.Take(400)) report.AppendLine("  " + i);
         if (tally.Issues.Count > 400) report.AppendLine($"  … {tally.Issues.Count - 400} more");
-        report.AppendLine(shots ? "colour pass: contact sheets written (normal, deuteranopia, protanopia, tritanopia, greyscale)" : "colour pass: skipped (headless or --ui-matrix-fit-only)");
+        report.AppendLine(shots ? "colour pass: contact sheets written (normal, deuteranopia, protanopia, tritanopia, greyscale)" : mock ? "colour pass: mock-up sheets come from game/tools/mockup-sheets.ps1" : "colour pass: skipped (headless or --ui-matrix-fit-only)");
         File.WriteAllText(Path.Combine(dir, "report.txt"), report.ToString());
         GD.Print(report.ToString());
         _probeExit = tally.Ok ? 0 : 1;
     }
 
     /// <summary>Walk every gallery state at each resolution, player count and text size with the fit probe on (shared by the matrix and the self-test).</summary>
-    private IEnumerable<bool> GalleryFit(List<Res> resolutions, FitTally tally, string? shotDir)
+    private IEnumerable<bool> GalleryFit(List<Res> resolutions, FitTally tally, string? shotDir, string set = Ui.Gallery.SetUi)
     {
         var vp = new SubViewport { RenderTargetUpdateMode = SubViewport.UpdateMode.Always, TransparentBg = false, Disable3D = true };
         AddChild(vp);
-        var gal = new Ui.Gallery(vp, Ui.UiHost.Screens.Get(ScreenIds.Gallery));
+        var gal = new Ui.Gallery(vp, Ui.UiHost.Screens.Get(ScreenIds.Gallery), set);
         var probe = new Ui.FitProbe();
         float[] scales = [1f, 1.15f, 1.3f];
         foreach (Res r in resolutions)
@@ -212,6 +231,70 @@ public partial class Main
         gal.Close();
         vp.QueueFree();
         Ui.Ui.TextScale = 1f;
+    }
+
+    /// <summary>
+    /// <c>--gallery mockups --gallery-shots &lt;dir&gt;</c> (N1 Issue 22; game/tools/mockup-sheets.ps1 runs it): every full-screen
+    /// page and sub-page at each player count it lists at 100% text, plus its largest count at each extra text size
+    /// (<c>--gallery-shots-text 100,130</c>), drawn into a SubViewport (<c>--gallery-shots-res</c>, default 1280x800) with the fit
+    /// probe on. Writes one PNG per shot and <c>manifest.json</c> (page, caption, players, text size, file, fit issues).
+    /// <c>--gallery-page &lt;prefix&gt;</c> limits it to pages whose ID starts with the prefix.
+    /// </summary>
+    private IEnumerator<bool> ShotsRun(string set, string[] args)
+    {
+        string dir = Path.GetFullPath(_shotsDir!);
+        Directory.CreateDirectory(dir);
+        Res res = MatrixResolutions(Arg(args, "--gallery-shots-res") ?? "1280x800")[0];
+        int[] texts = [.. (Arg(args, "--gallery-shots-text") ?? "100,130").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(t => int.Parse(t, CultureInfo.InvariantCulture))];
+        string only = Arg(args, "--gallery-page") ?? "";
+        var vp = new SubViewport { RenderTargetUpdateMode = SubViewport.UpdateMode.Always, TransparentBg = false, Disable3D = true, Size = new Vector2I(res.W, res.H) };
+        AddChild(vp);
+        var gal = new Ui.Gallery(vp, Ui.UiHost.Screens.Get(ScreenIds.Gallery), set);
+        var probe = new Ui.FitProbe();
+        var manifest = new List<Dictionary<string, object>>();
+        int shots = 0, withIssues = 0;
+        foreach (Ui.Gallery.FullPage f in gal.FullPages)
+        {
+            if (!f.Id.StartsWith(only, StringComparison.Ordinal)) continue;
+            for (int s = 0; s < f.Subs.Length; s++)
+            {
+                Ui.Gallery.SubPage sp = f.Subs[s];
+                var combos = sp.Counts.Select(n => (N: n, Text: texts[0])).ToList();
+                combos.AddRange(texts.Skip(1).Select(t => (N: sp.Counts.Max(), Text: t)));
+                foreach ((int n, int text) in combos)
+                {
+                    Ui.Ui.TextScale = text / 100f;
+                    gal.Players = n;
+                    gal.GoTo($"{f.Id}:{s + 1}");
+                    gal.Open();
+                    Ui.Ui.Probe = probe;
+                    probe.Clear();
+                    yield return true;
+                    yield return true;
+                    string tag = $"{f.Id}:{s + 1} {n}P {text}%";
+                    var issues = probe.Issues(tag).Concat(probe.Trimmed().Select(t => $"{tag}: '{t}' ends in '…'")).ToList();
+                    Ui.Ui.Probe = null;
+                    yield return true; // drawn without the probe (same pixels)
+                    string file = $"{f.Id[(f.Id.IndexOf('/') + 1)..]}_{s + 1}_{n}p_{text}.png";
+                    Error err = vp.GetTexture().GetImage().SavePng(Path.Combine(dir, file));
+                    if (err != Error.Ok) GD.PrintErr($"gallery-shots: could not save {file}: {err}");
+                    shots++;
+                    if (issues.Count > 0) withIssues++;
+                    manifest.Add(new Dictionary<string, object>
+                    {
+                        ["id"] = f.Id, ["title"] = f.Title, ["sub"] = s + 1, ["subs"] = f.Subs.Length, ["caption"] = sp.Caption,
+                        ["players"] = n, ["text"] = text, ["file"] = file, ["issues"] = issues,
+                    });
+                    GD.Print($"shot {file}: {issues.Count} fit issues");
+                }
+            }
+        }
+        gal.Close();
+        vp.QueueFree();
+        Ui.Ui.TextScale = 1f;
+        File.WriteAllText(Path.Combine(dir, "manifest.json"), System.Text.Json.JsonSerializer.Serialize(manifest, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        GD.Print($"gallery-shots: {shots} shots, {withIssues} with fit issues, in {dir}");
+        _probeExit = shots > 0 ? 0 : 1;
     }
 
     /// <summary>One contact sheet: the shot in normal vision and the four colour views side by side, each at half size.</summary>
