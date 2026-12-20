@@ -198,21 +198,24 @@ public static class Kit
         x += IconMin + S2;
         string tag = $"P{slot + 1}";
         x += Ui.TextMid(c, new Vector2(x, r.Position.Y), hh, tag, TLabel, Ui.Txt, Ui.Bold) + S2;
+        // The header's right end: READY with its check, or the state's glyph (its words are in the body).
         (string right, string glyph) = state switch
         {
             FrameState.Ready => ("READY", G.Check),
-            FrameState.Disconnected => ("DISCONNECTED", G.Ban),
-            FrameState.Out => ("OUT", G.Ban),
+            FrameState.Disconnected or FrameState.Out => ("", G.Ban),
             _ => ("", G.None),
         };
-        float rw = right.Length > 0 ? Ui.Width(right, TMin, Ui.Bold) + IconMin + S2 : 0;
+        float rw = (right.Length > 0 ? Ui.Width(right, TMin, Ui.Bold) + S2 : 0) + (glyph.Length > 0 ? IconMin : 0);
+        if (right.Length > 0 && x + rw + S3 > r.End.X - S3) { right = ""; rw = IconMin; } // tight: the check alone
         float rx = r.End.X - S3 - rw;
-        if (state != FrameState.Empty)
-            Ui.TextMid(c, new Vector2(x, r.Position.Y), hh, name, TLabel, dim ? Ui.Txt2 : Ui.Txt, null, MathF.Max(10, rx - x - S2));
-        if (right.Length > 0)
+        // Reflow (§3.1): the full name, else its first word, else none (never "…"): Pn and the shape still say who.
+        float room = rx - x - S2;
+        string shown = state == FrameState.Empty ? "" : Ui.Fits(name, TLabel, room) ? name : name.Split(' ')[0] is string first && Ui.Fits(first, TLabel, room) ? first : "";
+        if (shown.Length > 0) Ui.TextMid(c, new Vector2(x, r.Position.Y), hh, shown, TLabel, dim ? Ui.Txt2 : Ui.Txt, null, room);
+        if (glyph.Length > 0)
         {
             Ui.Draw(c, glyph, new Vector2(rx, r.Position.Y + (hh - IconMin) / 2), IconMin, state == FrameState.Ready ? Ui.Txt : Ui.Txt2);
-            Ui.TextMid(c, new Vector2(rx + IconMin + S2, r.Position.Y), hh, right, TMin, Ui.Txt, Ui.Bold);
+            if (right.Length > 0) Ui.TextMid(c, new Vector2(rx + IconMin + S2, r.Position.Y), hh, right, TMin, Ui.Txt, Ui.Bold);
         }
         var body = new Rect2(r.Position + new Vector2(S3, hh + S2), new Vector2(r.Size.X - 2 * S3, r.Size.Y - hh - S2 - S2));
         switch (state)
@@ -282,14 +285,14 @@ public static class Kit
     private static string KindWord(CardKind k) => k.ToString().ToUpperInvariant();
 
     /// <summary>The smallest card that shows its parts at the current text size (gallery cells use it).</summary>
-    public static Vector2 CardMin(float w) => new(w, Line(TMin) * 3 + Line(TLabel) * 2 + Line(TNum) + S2 * 3);
+    public static Vector2 CardMin(float w, int nameLines = 2) => new(w, Line(TMin) * 2 + Line(TLabel) * nameLines + Line(TNum) + S2 * 2 + S1 * 2 + 4);
 
     /// <summary>
     /// An offer card (design-system §7): kind word + glyph, name (2 lines), price; states shown by shape and words —
     /// focus = white frame, can't afford = ⊘ reason chip, locked = lock glyph, NEW chip, chosen = check, dimmed under a modal.
     /// <paramref name="ribbon"/>: the one ribbon (ui-ux §19.8) along the bottom; <paramref name="hoveredBy"/>: other players' brackets.
     /// </summary>
-    public static void Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null)
+    public static void Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null)
     {
         bool dim = state.HasFlag(CardState.Dimmed), focus = state.HasFlag(CardState.Focus);
         Color fill = kind is CardKind.Item or CardKind.Stat ? Ui.CardItem : Ui.Card;
@@ -315,9 +318,11 @@ public static class Kit
             Ui.Draw(c, G.Check, new Vector2(mx, y + (Line(TMin) - IconMin) / 2), IconMin, tx);
         }
         y += Line(TMin) + S1;
-        Ui.Block nb = Ui.Layout(name, TLabel, w, Line(TLabel) * 2 + 1, Ui.Bold, 2);
+        // Reflow (§3.1): wrap and step down in the lines the card has, then the short form (never "…").
+        Ui.Block nb = Ui.Layout(name, TLabel, w, Line(TLabel) * nameLines + 1, Ui.Bold, nameLines);
+        if (!nb.Fits && shortName != null) nb = Ui.Layout(shortName, TLabel, w, Line(TLabel) * nameLines + 1, Ui.Bold, nameLines);
         Ui.Draw(c, new Vector2(x, y), nb, tx, w);
-        y += Line(TLabel) * 2 + S1;
+        y += Line(TLabel) * nameLines + S1;
         // Chips row: NEW / can't afford (reason chip, words).
         float cx = x;
         if (state.HasFlag(CardState.New)) cx += Chip(c, new Vector2(cx, y), ChipKind.Status, "NEW", maxW: r.End.X - S3 - cx) + S1;
@@ -332,7 +337,8 @@ public static class Kit
         {
             var rr = new Rect2(r.Position.X + 2, r.End.Y - Line(TMin) - S1 - 2, r.Size.X - 4, Line(TMin) + S1);
             Ui.Box(c, rr, Ui.Header, null, 0, RSm);
-            Ui.TextMid(c, rr.Position + new Vector2(S2, 0), rr.Size.Y, ribbon, TMin, tx, Ui.Bold, rr.Size.X - 2 * S2);
+            string rib = Ui.First(rr.Size.X - 2 * S2, TMin, Ui.Bold, ribbon, ribbon.Split(" · ")[0]); // the ribbon's short form: its first part
+            Ui.TextMid(c, rr.Position + new Vector2(S2, 0), rr.Size.Y, rib, TMin, tx, Ui.Bold, rr.Size.X - 2 * S2);
         }
         if (dim) c.DrawRect(r, Ui.ScrimLight);
         if (hoveredBy != null) foreach (int s in hoveredBy) Bracket(c, r, s);
@@ -415,6 +421,10 @@ public static class Kit
 
     public static float DeltaH(DeltaVariant v) => v == DeltaVariant.Row ? Line(TMin) + S1 : Line(TMin);
 
+    /// <summary>A row's height at width <paramref name="w"/>: one line, or two when the name and the values don't fit side by side.</summary>
+    public static float DeltaRowH(float w, string name, string before, string after) =>
+        Ui.Fits(name, TMin, w - Ui.Width($"{before} → {after} ▲", TMin, Ui.Bold) - S2) ? DeltaH(DeltaVariant.Row) : Line(TMin) * 2 + S1;
+
     /// <summary>
     /// Before → after (design-system §7): ▲ / ▼ always shown, losses never hidden, numbers right-aligned in a tabular
     /// column. Row: name left, values right. Inline: "name before → after ▲". Compact: "▲ +3".
@@ -437,8 +447,9 @@ public static class Kit
                 string vals = $"{before} → {after} {arrow}";
                 float vw = Ui.Width(vals, TMin, Ui.Bold);
                 float nw = r.Size.X - vw - S2;
-                Ui.Text(c, new Vector2(r.Position.X, y), name, TMin, Ui.Txt2, null, MathF.Max(8, nw));
-                Ui.Text(c, new Vector2(r.End.X - vw, y), vals, TMin, col, Ui.Bold, vw + 1, HorizontalAlignment.Right);
+                bool two = !Ui.Fits(name, TMin, nw) && r.Size.Y >= Line(TMin) * 2; // the values move to a second line
+                Ui.Text(c, new Vector2(r.Position.X, y), name, TMin, Ui.Txt2, null, two ? r.Size.X : MathF.Max(8, nw));
+                Ui.Text(c, new Vector2(r.End.X - vw, two ? y + Line(TMin) : y), vals, TMin, col, Ui.Bold, vw + 1, HorizontalAlignment.Right);
                 c.DrawLine(new Vector2(r.Position.X, r.End.Y - 1), new Vector2(r.End.X, r.End.Y - 1), Ui.LineSep, 1);
                 break;
             }

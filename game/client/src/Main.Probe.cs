@@ -37,7 +37,8 @@ public partial class Main
         if (!_probeRun.MoveNext())
         {
             _probeRun = null;
-            GD.Print(_probeExit == 0 ? "SELFTEST PASS" : "SELFTEST FAIL");
+            string what = _matrixDir != null ? "UI-MATRIX" : "SELFTEST";
+            GD.Print(_probeExit == 0 ? $"{what} PASS" : $"{what} FAIL");
             // Run the managed finalizers while the engine is still alive: the probe leaves many unreferenced meshes,
             // materials and streams, and finalizing them after engine teardown crashed the process (0xC000001D) at random.
             GC.Collect();
@@ -91,6 +92,15 @@ public partial class Main
         foreach (string t in trims.Take(60)) GD.Print("        " + t);
         if (trims.Count > 60) GD.Print($"        … {trims.Count - 60} more");
         fitOk &= trimOk;
+
+        // N1 Issue 21: the gallery passes the ui-matrix fit pass (every component state, 1–4P, 100/115/130%) at the Deck's
+        // 16:10 and at 16:9; the full matrix (4K, 720p, 21:9 and 4:3 smoke, colour sheets) is game/tools/ui-matrix.ps1.
+        var gallery = new FitTally();
+        foreach (bool step in GalleryFit(MatrixResolutions("1280x800,1920x1080"), gallery, null)) yield return step;
+        GD.Print($"{(gallery.Ok ? "PASS" : "FAIL")}  ui gallery fit: {gallery.States} gallery states ({gallery.Drawn} with text) at 1280x800 and 1920x1080, 1-4P, 100/115/130%; {gallery.Issues.Count} issues");
+        foreach (string i in gallery.Issues.Take(40)) GD.Print("        " + i);
+        if (gallery.Issues.Count > 40) GD.Print($"        … {gallery.Issues.Count - 40} more");
+        fitOk &= gallery.Ok;
 
         // Flash rules (§20.7.2): the crowd scene with every flash routed through A11y.Flash, off and on.
         bool flashOk = true;

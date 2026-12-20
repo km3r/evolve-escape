@@ -340,12 +340,18 @@ public sealed class Gallery
         new("stress", "LAUNCH-SIZE STRESS FIXTURE", true, StressCells),
     ];
 
-    private static Cell Labelled(string name, Vector2 size, Action<UiCanvas, Rect2, int> draw, bool focusable = true) =>
-        new(name, size + new Vector2(0, L(Kit.Kit.TMin) + 2), (c, r, o) =>
+    /// <summary>A cell with its state name above it; the name wraps onto as many lines as it needs at this width (never "…").</summary>
+    private static Cell Labelled(string name, Vector2 size, Action<UiCanvas, Rect2, int> draw, bool focusable = true)
+    {
+        float lh = Ui.Layout(name, Kit.Kit.TMin, size.X, 10000).Height + 2;
+        return new(name, size + new Vector2(0, lh), (c, r, o) =>
         {
-            Ui.Text(c, r.Position, name, Kit.Kit.TMin, Ui.Txt2, null, r.Size.X);
-            draw(c, new Rect2(r.Position + new Vector2(0, L(Kit.Kit.TMin) + 2), r.Size - new Vector2(0, L(Kit.Kit.TMin) + 2)), o);
+            Ui.Block b = Ui.Layout(name, Kit.Kit.TMin, r.Size.X, 10000);
+            Ui.Draw(c, r.Position, b, Ui.Txt2, r.Size.X);
+            float h = b.Height + 2;
+            draw(c, new Rect2(r.Position + new Vector2(0, h), r.Size - new Vector2(0, h)), o);
         }, focusable);
+    }
 
     private static int Own(int o) => Math.Max(0, o);
 
@@ -468,14 +474,16 @@ public sealed class Gallery
     private List<Cell> CardCells()
     {
         var cells = new List<Cell>();
-        Vector2 size = Kit.Kit.CardMin(176);
+        int lines = Players >= 3 ? 1 : 2; // quadrants: one name line, the short form when it doesn't fit (as the 4P break)
+        Vector2 size = Kit.Kit.CardMin(176, lines);
         string[] names = ["Security SMG", "Railgun", "Gunship Drone", "Adrenal Serum", "Synapse Relay", "Ballistics Chip", "Attack speed"];
+        string[] shorts = ["SMG", "Railgun", "Gunship", "Adrenal", "Relay", "Ballistics", "Atk speed"];
         CardKind[] kinds = Enum.GetValues<CardKind>();
         for (int i = 0; i < kinds.Length; i++)
         {
             CardKind k = kinds[i];
-            string n = names[i];
-            cells.Add(Labelled(k.ToString().ToLowerInvariant(), size, (c, r, _) => Kit.Kit.Card(c, r, k, CardState.None, n, 23)));
+            string n = names[i], sn = shorts[i];
+            cells.Add(Labelled(k.ToString().ToLowerInvariant(), size, (c, r, _) => Kit.Kit.Card(c, r, k, CardState.None, n, 23, nameLines: lines, shortName: sn)));
         }
         (string Label, CardState State, string Ribbon)[] states =
         [
@@ -483,11 +491,11 @@ public sealed class Gallery
             ("NEW", CardState.New, ""), ("chosen", CardState.Chosen, ""), ("dimmed under a modal", CardState.Dimmed, ""), ("ribbon", CardState.None, "FUSES · SMG → Gunship"),
         ];
         foreach ((string label, CardState st, string ribbon) in states)
-            cells.Add(Labelled(label, size, (c, r, _) => Kit.Kit.Card(c, r, CardKind.Auto, st, "Cryo Grenade Launcher", 142, ribbon)));
+            cells.Add(Labelled(label, size, (c, r, _) => Kit.Kit.Card(c, r, CardKind.Auto, st, "Cryo Grenade Launcher", 142, ribbon, nameLines: lines, shortName: "Cryo GL")));
         cells.Add(Labelled("hovered by others", size + new Vector2(16, 16), (c, r, o) =>
         {
             int[] others = [.. Enumerable.Range(0, Math.Max(1, Players)).Where(s => s != Own(o)).Take(3)];
-            Kit.Kit.Card(c, new Rect2(r.Position + new Vector2(14, 14), size - new Vector2(4, 4)), CardKind.Aimed, CardState.Hovered, "Railgun", 31, "", others);
+            Kit.Kit.Card(c, new Rect2(r.Position + new Vector2(14, 14), size - new Vector2(4, 4)), CardKind.Aimed, CardState.Hovered, "Railgun", 31, "", others, lines);
         }));
         return cells;
     }
@@ -623,12 +631,14 @@ public sealed class Gallery
                 y += Kit.Kit.Caps(c, new Vector2(x, y), $"{q.ShopCards} SHOP · {q.PickCards} PICKS · {q.SummaryLines} SUMMARY", w) + Kit.Kit.S2;
                 // Dummy shop row: card count fixed, width from the panel (wider canvas → wider cards, never more).
                 Rect2[] cols = [.. QuadrantSolver.Columns(new RectF(x, y, w, 0), q.ShopCards, Kit.Kit.S2).Select(cr => new Rect2(cr.X, cr.Y, cr.W, 0))];
-                Vector2 cm = Kit.Kit.CardMin(cols[0].Size.X);
+                int nl = q.SummaryLines; // S quadrants: one name line
+                Vector2 cm = Kit.Kit.CardMin(cols[0].Size.X, nl);
                 float ch = MathF.Min(cm.Y, r.End.Y - y);
                 string[] names = ["Security SMG", "Attack Drone", "Recipe Scanner", "Ballistics Chip"];
+                string[] shorts = ["SMG", "Drone", "Scanner", "Ballistics"];
                 CardKind[] kinds = [CardKind.Auto, CardKind.Auto, CardKind.Item, CardKind.Item];
                 if (ch >= cm.Y - 1)
-                    for (int i = 0; i < cols.Length; i++) Kit.Kit.Card(c, new Rect2(cols[i].Position, new Vector2(cols[i].Size.X, ch)), kinds[i], i == 0 ? CardState.Focus : CardState.None, names[i], 23 + i * 8);
+                    for (int i = 0; i < cols.Length; i++) Kit.Kit.Card(c, new Rect2(cols[i].Position, new Vector2(cols[i].Size.X, ch)), kinds[i], i == 0 ? CardState.Focus : CardState.None, names[i], 23 + i * 8, nameLines: nl, shortName: shorts[i]);
             }, false),
         ];
     }
@@ -653,7 +663,7 @@ public sealed class Gallery
         foreach (StressFixture.Stat s in StatDeltaText.LossesFirst(f.Stats, x => x.Sign))
         {
             StressFixture.Stat st = s;
-            cells.Add(new Cell("stat " + s.Name, new Vector2(272, Kit.Kit.DeltaH(DeltaVariant.Row)), (c, r, _) =>
+            cells.Add(new Cell("stat " + s.Name, new Vector2(272, Kit.Kit.DeltaRowH(272, s.Name, s.Show(s.Before), s.Show(s.After))), (c, r, _) =>
                 Kit.Kit.StatDelta(c, r, DeltaVariant.Row, st.Name, st.Show(st.Before), st.Show(st.After), "", st.Sign)));
         }
         Vector2 ts = Kit.Kit.TileMin(176);

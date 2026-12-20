@@ -171,4 +171,25 @@ public class KitTests
         Assert.Equal(4, f.Players.Length);
         Assert.Contains(f.Stats, s => s.Sign < 0); // losses to show
     }
+
+    [Fact]
+    public void Colour_views_match_the_palette_lint_maths()
+    {
+        byte[] px = [255, 0, 0, 255, 30, 144, 255, 255];
+        byte[] normal = (byte[])px.Clone();
+        CvdFilter.Apply(normal, 0);
+        Assert.Equal(px, normal);
+        byte[] grey = (byte[])px.Clone();
+        CvdFilter.Apply(grey, CvdFilter.IndexOf("grey"));
+        Assert.Equal(grey[0], grey[1]);
+        Assert.Equal(grey[1], grey[2]);
+        Assert.Equal(255, grey[3]); // alpha untouched
+        byte[] deutan = (byte[])px.Clone();
+        CvdFilter.Apply(deutan, CvdFilter.IndexOf("deuteranopia"));
+        // Pure red under deuteranopia (Machado 2009): linear (0.367, 0.280, 0) → sRGB about (161, 145, 0).
+        Assert.InRange(deutan[0], 158, 164);
+        Assert.InRange(deutan[1], 142, 148);
+        Assert.Equal(0, deutan[2]);
+        Assert.Equal(5, CvdFilter.Views.Length);
+    }
 }
