@@ -37,7 +37,7 @@ public class PatternTests
     [InlineData(4)]
     public void ThePatternWarden_PlaysTheSameFights_AsTheLegacyOne(int players)
     {
-        var o = new BotRunOptions { Seeds = 3, Players = players, Wave = "wave/warden-unit", God = true, Jobs = 3, BudgetMsPerTick = 50 };
+        var o = new BotRunOptions { Seeds = 3, Players = players, Wave = "wave/warden-unit", God = true, Jobs = 3, BudgetMsPerTick = TestBudget.Ms };
         BotRunSummary legacy = BotRunner.Run(TestContent.Base, o), pattern = BotRunner.Run(TestContent.WardenPattern, o);
         for (int i = 0; i < o.Seeds; i++)
         {

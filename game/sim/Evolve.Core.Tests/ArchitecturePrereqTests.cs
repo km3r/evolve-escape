@@ -44,7 +44,7 @@ public class ArchitecturePrereqTests
     {
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 2, Players = 1, Wave = "wave/lockdown-ai", God = true, MaxSeconds = 60, BudgetMsPerTick = 50,
+            Seeds = 2, Players = 1, Wave = "wave/lockdown-ai", God = true, MaxSeconds = 60, BudgetMsPerTick = TestBudget.Ms,
         });
         Assert.All(s.Runs, r => Assert.Equal(0, r.Deaths));
     }
@@ -54,7 +54,7 @@ public class ArchitecturePrereqTests
     {
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 1, Players = 2, Run = "run/biome-1", God = true, ForceBranch = 2, BudgetMsPerTick = 50,
+            Seeds = 1, Players = 2, Run = "run/biome-1", God = true, ForceBranch = 2, BudgetMsPerTick = TestBudget.Ms,
         });
         BotRunResult r = Assert.Single(s.Runs);
         Assert.Equal([2, 2], r.Branches);

@@ -419,7 +419,7 @@ public class DifficultyTests
     {
         BotRunSummary s = BotRunner.Run(C, new BotRunOptions
         {
-            Seeds = 2, Players = players, Run = "run/biome-1", Difficulty = Id(difficulty), BudgetMsPerTick = 50, Weapons = null,
+            Seeds = 2, Players = players, Run = "run/biome-1", Difficulty = Id(difficulty), BudgetMsPerTick = TestBudget.Ms, Weapons = null,
             Character = C.CharacterList.First(ch => C.StartsUnlocked(ch.Id)).Id,
         });
         Assert.All(s.Runs, r => Assert.False(r.Crashed, r.Error));

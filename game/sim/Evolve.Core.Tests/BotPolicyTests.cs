@@ -31,7 +31,7 @@ public class BotPolicyTests
     [Fact]
     public void DefaultPolicy_ByName_IsTheOriginalBot()
     {
-        var o = new BotRunOptions { Seeds = 2, Players = 2, Run = "run/test-3", God = true, BudgetMsPerTick = 50 };
+        var o = new BotRunOptions { Seeds = 2, Players = 2, Run = "run/test-3", God = true, BudgetMsPerTick = TestBudget.Ms };
         BotRunSummary plain = BotRunner.Run(TestContent.Base, o);
         BotRunSummary named = BotRunner.Run(TestContent.Base, o with { Policies = ["default", "default"] });
         Assert.Equal(plain.Runs.Select(r => r.FinalHash), named.Runs.Select(r => r.FinalHash));
@@ -44,7 +44,7 @@ public class BotPolicyTests
         if (!BotPolicies.Ids.Contains("test/ready-only")) BotPolicies.Register(new ReadyOnly());
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 1, Players = 1, Run = "run/test-3", God = true, BudgetMsPerTick = 50, Policies = ["test/ready-only"],
+            Seeds = 1, Players = 1, Run = "run/test-3", God = true, BudgetMsPerTick = TestBudget.Ms, Policies = ["test/ready-only"],
         });
         Assert.DoesNotContain(s.Runs[0].Choices.Keys, k => k.StartsWith("buy ", StringComparison.Ordinal));
         Assert.True(s.Runs[0].Choices.GetValueOrDefault("ready-only") > 0);
@@ -111,7 +111,7 @@ public class BotPolicyTests
     {
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 8, Players = 3, Run = "run/biome-1", Profile = BotProfile.HumanNormal, ForceBranch = 3, BudgetMsPerTick = 200,
+            Seeds = 8, Players = 3, Run = "run/biome-1", Profile = BotProfile.HumanNormal, ForceBranch = 3, BudgetMsPerTick = TestBudget.Ms,
             Policies = [id, id, id], Jobs = 8,
         });
         var all = s.Runs.SelectMany(r => r.Choices).GroupBy(kv => kv.Key.Split(' ')[0] + (kv.Key.StartsWith("reroll", StringComparison.Ordinal) ? " shop" : ""))
@@ -235,7 +235,7 @@ public class BotPolicyTests
     {
         var o = new BotRunOptions
         {
-            Seeds = 4, Players = 2, Run = "run/biome-1", BudgetMsPerTick = 200, Policies = ["random", "fusion-seeking"],
+            Seeds = 4, Players = 2, Run = "run/biome-1", BudgetMsPerTick = TestBudget.Ms, Policies = ["random", "fusion-seeking"],
             Profiles = [BotProfile.HumanNormal, BotProfile.Novice], ForceBranch = 3,
         };
         BotRunSummary one = BotRunner.Run(TestContent.Base, o);
@@ -247,7 +247,7 @@ public class BotPolicyTests
     [Fact]
     public void PerSlotProfiles_MatchOneProfile_WhenAllTheSame_AndChangeTheRun_WhenMixed()
     {
-        var o = new BotRunOptions { Seeds = 1, Players = 2, Run = "run/test-3", BudgetMsPerTick = 200, Profile = BotProfile.HumanNormal };
+        var o = new BotRunOptions { Seeds = 1, Players = 2, Run = "run/test-3", BudgetMsPerTick = TestBudget.Ms, Profile = BotProfile.HumanNormal };
         string same = BotRunner.Run(TestContent.Base, o).Runs[0].FinalHash;
         Assert.Equal(same, BotRunner.Run(TestContent.Base, o with { Profiles = [BotProfile.HumanNormal, BotProfile.HumanNormal] }).Runs[0].FinalHash);
         Assert.NotEqual(same, BotRunner.Run(TestContent.Base, o with { Profiles = [BotProfile.HumanNormal, BotProfile.Perfect] }).Runs[0].FinalHash);
@@ -258,7 +258,7 @@ public class BotPolicyTests
     {
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 3, Players = 2, Run = "run/test-3", God = true, BudgetMsPerTick = 200, Jobs = 3, Policies = ["greedy-dps", "random"],
+            Seeds = 3, Players = 2, Run = "run/test-3", God = true, BudgetMsPerTick = TestBudget.Ms, Jobs = 3, Policies = ["greedy-dps", "random"],
             Overrides = ["shop.inflation=0.1"],
         });
         string[] lines = [.. s.ToJsonLines()];
@@ -292,7 +292,7 @@ public class BotPolicyTests
         {
             BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
             {
-                Seeds = 6, Players = 2, BudgetMsPerTick = 200, Jobs = 4, CrashDirectory = dir,
+                Seeds = 6, Players = 2, BudgetMsPerTick = TestBudget.Ms, Jobs = 4, CrashDirectory = dir,
                 BeforeStep = (seed, tick) => { if (seed == 4 && tick == 50) throw new InvalidOperationException("injected fault"); },
             });
             Assert.Equal(3, s.ExitCode);

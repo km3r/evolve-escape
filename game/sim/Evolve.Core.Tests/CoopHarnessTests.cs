@@ -18,7 +18,7 @@ public class CoopHarnessTests
     {
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 1, FirstSeed = 3, Players = players, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = 50,
+            Seeds = 1, FirstSeed = 3, Players = players, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = TestBudget.Ms,
         });
         BotRunResult r = Assert.Single(s.Runs);
         Assert.Null(r.Error);
@@ -41,7 +41,7 @@ public class CoopHarnessTests
         // luck (a wipe before anyone is revived) never decides it.
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 4, FirstSeed = 3, Players = 4, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = 50,
+            Seeds = 4, FirstSeed = 3, Players = 4, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = TestBudget.Ms,
         });
         Assert.True(s.Runs.Sum(r => r.Revives) > 0, $"downs {s.Runs.Sum(r => r.Deaths)}, revives 0");
         Assert.All(s.Runs, r => Assert.Equal(r.Revives, r.ChargesSpent));
@@ -52,7 +52,7 @@ public class CoopHarnessTests
     {
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 2, Players = 1, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = 50,
+            Seeds = 2, Players = 1, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = TestBudget.Ms,
         });
         Assert.All(s.Runs, r => Assert.Equal(1, r.Revives)); // one starting charge, used by the second wind
         Assert.All(s.Runs, r => Assert.Equal(0, r.ChargesLeft));

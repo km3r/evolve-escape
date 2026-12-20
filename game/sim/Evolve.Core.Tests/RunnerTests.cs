@@ -15,7 +15,7 @@ public class RunnerTests
     [Fact]
     public void FiveSeeds_AllComplete_ExitZero()
     {
-        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions { Seeds = 5, Players = 4, BudgetMsPerTick = 50 });
+        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions { Seeds = 5, Players = 4, BudgetMsPerTick = TestBudget.Ms });
         Assert.Equal(0, s.ExitCode);
         Assert.Equal([1UL, 2, 3, 4, 5], s.Runs.Select(r => r.Seed));
         Assert.All(s.Runs, r => Assert.Contains(r.Outcome, new[] { "success", "failed" })); // bots may lose; runs must finish
@@ -41,7 +41,7 @@ public class RunnerTests
         {
             Seeds = 4,
             Players = 2,
-            BudgetMsPerTick = 50,
+            BudgetMsPerTick = TestBudget.Ms,
             BeforeStep = (seed, tick) =>
             {
                 if (seed == 3 && tick == 100) throw new InvalidOperationException("injected fault");

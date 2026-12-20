@@ -47,7 +47,7 @@ public class LockdownPortTests
                         && r.GetProperty("god").GetBoolean() == god && r.GetProperty("seed").GetUInt64() <= seeds)
             .OrderBy(r => r.GetProperty("seed").GetUInt64()).ToArray();
         Assert.Equal(seeds, want.Length);
-        var o = new BotRunOptions { Seeds = seeds, Players = players, Wave = $"wave/{boss}", God = god, Jobs = seeds, BudgetMsPerTick = 50,
+        var o = new BotRunOptions { Seeds = seeds, Players = players, Wave = $"wave/{boss}", God = god, Jobs = seeds, BudgetMsPerTick = TestBudget.Ms,
                                     Profile = god ? BotProfile.Perfect : BotProfile.HumanNormal };
         BotRunSummary got = BotRunner.Run(TestContent.Base, o);
         for (int i = 0; i < seeds; i++)

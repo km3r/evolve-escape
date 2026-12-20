@@ -191,7 +191,7 @@ public class AddonTests
             Wave = "wave/sonic-cull",
             Weapons = ["weapon/sonic-emitter"],
             Items = [["item/sonic-amp"]],
-            BudgetMsPerTick = 50,
+            BudgetMsPerTick = TestBudget.Ms,
         };
         var w = new World(c, BotRunner.SetupFor(c, options, 3));
         int resonance = c.StatusIndex("status/resonance");
@@ -228,7 +228,7 @@ public class AddonTests
     {
         ContentSet c = AddonContent.Set;
         Assert.NotNull(c.EnemyPattern(c.EnemyIndex("enemy/echo-warden")));
-        var options = new BotRunOptions { Players = players, Wave = "wave/sonic-boss", God = true, BudgetMsPerTick = 50 };
+        var options = new BotRunOptions { Players = players, Wave = "wave/sonic-boss", God = true, BudgetMsPerTick = TestBudget.Ms };
         var w = new World(c, BotRunner.SetupFor(c, options, 7));
         for (int p = 0; p < players; p++) w.SetGodMode(p, true);
         var commands = new PlayerCommand[SimConstants.MaxPlayers];

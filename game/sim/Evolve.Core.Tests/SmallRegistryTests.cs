@@ -124,12 +124,12 @@ public class SmallRegistryTests
             Assert.Empty(demo.World.Enemies.ToArray());
 
             // The bot runner: the default loadout, and the renamed character with its renamed role.
-            BotRunSummary bots = BotRunner.Run(c, new BotRunOptions { Seeds = 1, Players = 2, BudgetMsPerTick = 50, MaxSeconds = 20 });
+            BotRunSummary bots = BotRunner.Run(c, new BotRunOptions { Seeds = 1, Players = 2, BudgetMsPerTick = TestBudget.Ms, MaxSeconds = 20 });
             Assert.DoesNotContain(bots.Runs, r => r.Crashed);
             CharacterDef rampart = c.CharacterList.Single(ch => ch.Id == "character/rampart");
             Assert.Equal("role/vanguard", rampart.Role);
             Assert.Equal(50f, c.Role(rampart.Role)!.StandInWidth);
-            BotRunSummary asRampart = BotRunner.Run(c, new BotRunOptions { Seeds = 1, Players = 1, Character = rampart.Id, BudgetMsPerTick = 50, MaxSeconds = 20 });
+            BotRunSummary asRampart = BotRunner.Run(c, new BotRunOptions { Seeds = 1, Players = 1, Character = rampart.Id, BudgetMsPerTick = TestBudget.Ms, MaxSeconds = 20 });
             Assert.DoesNotContain(asRampart.Runs, r => r.Crashed);
 
             // The crowd scenes (bench, render checks) use the renamed IDs.

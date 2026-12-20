@@ -129,7 +129,7 @@ public class FeatureTests
         ContentSet c = AddonContent.Set;
         int rift = c.FeatureKindIndex("feature/sonic-rift");
         Assert.True(rift >= 0);
-        var options = new BotRunOptions { Players = 2, Wave = "wave/sonic-rift", Weapons = ["weapon/sonic-emitter"], BudgetMsPerTick = 50 };
+        var options = new BotRunOptions { Players = 2, Wave = "wave/sonic-rift", Weapons = ["weapon/sonic-emitter"], BudgetMsPerTick = TestBudget.Ms };
         var w = new World(c, BotRunner.SetupFor(c, options, 7));
         DebugConsole.Execute(w, "god all on");
         // The arena's static features: one rift per layout zone, on from the start, each with its hostile ground zone.

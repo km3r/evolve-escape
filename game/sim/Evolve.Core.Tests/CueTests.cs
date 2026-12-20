@@ -116,7 +116,7 @@ public class CueTests
         ContentSet c = AddonContent.Set;
         int chime = c.CueIndex("cue/sonic-chime");
         Assert.True(chime >= 0);
-        var options = new BotRunOptions { Players = 1, Wave = "wave/sonic-cull", Weapons = ["weapon/sonic-emitter"], BudgetMsPerTick = 50 };
+        var options = new BotRunOptions { Players = 1, Wave = "wave/sonic-cull", Weapons = ["weapon/sonic-emitter"], BudgetMsPerTick = TestBudget.Ms };
         var w = new World(c, BotRunner.SetupFor(c, options, 3));
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         int kills = 0, chimes = 0;
