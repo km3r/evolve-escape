@@ -44,6 +44,8 @@ Proof that this works without core edits: the add-on fixture `game/sim/Evolve.Co
 
 Overriding base content from another pack: the same `id` plus `"override": true`, in a pack that loads later (`manifest.json` order, `dependsOn`).
 
+Playtest tuning (`docs/tech/playtest-tools.md`): new weapons and enemies get per-item knobs automatically (`presentation/tuning.json` `each`); a new numeric field of `DifficultyDef` is a live `tune` knob with no code. A new global knob is one entry in `tuning.json` (files, path, op).
+
 ## Registries (data files, no code)
 
 | Add | File | Entry | Notes |

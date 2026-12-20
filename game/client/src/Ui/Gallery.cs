@@ -556,7 +556,7 @@ public sealed class Gallery
         ];
         foreach ((string label, StepperState st, string value) in steppers)
             cells.Add(Labelled(label, new Vector2(400, sh), (c, r, _) => Kit.Kit.Stepper(c, r, "Text size", value, st)));
-        TabItem[] tabs = [new("PICKS", "", TabState.Available), new("SHOP", "", TabState.Current), new("LOADOUT", "2", TabState.Available), new("READY", "", TabState.Disabled)];
+        TabItem[] tabs = [new("PICKS", "", TabState.Available), new("SHOP", "", TabState.Current), new("BUILD", "2", TabState.Available), new("READY", "", TabState.Disabled)];
         cells.Add(Labelled("tabs · current, available, badge, disabled", new Vector2(540, Kit.Kit.TabsH), (c, r, o) => Kit.Kit.Tabs(c, r, tabs, Ui.PlayerColor(Own(o)))));
         float hh = Kit.Kit.HoldH;
         (string Label, float Fill, bool Armed, bool Irr, bool Focus)[] holds =

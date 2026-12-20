@@ -23,20 +23,22 @@ public static partial class Ui
 
     // ---------------------------------------------------------------- the tag resolver
 
-    /// <summary>A strain's chip colour (strains/*.json), or grey for a strain tag with no file yet.</summary>
-    public static Color StrainColor(string? strainTag) =>
-        strainTag != null && Content?.StrainForTag(strainTag) is { Color: string hex } ? Theme.Hex(hex, Txt2) : Txt2;
+    /// <summary>
+    /// A strain's colour in build screens: always white (build legibility round 3: colour means element, so strains are
+    /// shape + glyph, never the element hues their data colours echo). The data colour stays for art and the palette lint.
+    /// </summary>
+    public static Color StrainColor(string? strainTag) => Txt;
 
     /// <summary>How wide <see cref="TagMark"/> draws a key at height <paramref name="s"/>.</summary>
     public static float TagMarkWidth(string key, float s) =>
-        key.StartsWith("strain:", StringComparison.Ordinal) ? MathF.Round(s * 1.4f)
+        key.StartsWith("strain:", StringComparison.Ordinal) ? s
         : key.StartsWith("family:", StringComparison.Ordinal) ? MathF.Round(s * 1.3f)
         : s;
 
     /// <summary>
     /// Draw any build key at height <paramref name="s"/> (ui-ux §21.2): <c>element:x</c> bare coloured pictogram ·
     /// <c>strain:x</c> filled chip with an ink pictogram · <c>family:x</c> white pictogram in a tag outline · <c>mode:x</c>
-    /// and <c>mutation:x</c> white icons · <c>reaction/…</c> a hex frame with the pair's element glyphs · <c>item</c>,
+    /// and <c>mutation:x</c> white icons · <c>reaction/…</c> a two-colour diamond around the reaction's pictogram · <c>item</c>,
     /// <c>set</c> (★, <paramref name="tint"/> or white). Returns the width drawn.
     /// </summary>
     public static float TagMark(CanvasItem c, string key, Vector2 pos, float s, Color? tint = null)
@@ -50,13 +52,14 @@ public static partial class Ui
                 return s;
             case "strain":
             {
-                float w = TagMarkWidth(key, s);
-                var r = new Rect2(pos, new Vector2(w, s));
+                // A white ring with a white pictogram (round 3): a family mark, never an element colour.
+                var r = new Rect2(pos, new Vector2(s, s));
                 StrainDef? st = Content?.StrainForTag(key);
-                Box(c, r, StrainColor(key), null, 0, (int)(s / 2));
-                if (Theme.Glyphs.Has(st?.Glyph)) Draw(c, st!.Glyph!, pos + new Vector2((w - s * 0.8f) / 2, s * 0.1f), s * 0.8f, Ink);
-                else LetterIn(c, r, st?.Display ?? key[(colon + 1)..], s, Ink);
-                return w;
+                Color ring = tint ?? Txt;
+                c.DrawArc(pos + new Vector2(s, s) * 0.5f, s * 0.5f - 1f, 0, Mathf.Tau, 24, ring, MathF.Max(1.5f, s * 0.08f), true);
+                if (Theme.Glyphs.Has(st?.Glyph)) Draw(c, st!.Glyph!, pos + new Vector2(s, s) * 0.2f, s * 0.6f, ring);
+                else LetterIn(c, r, st?.Display ?? key[(colon + 1)..], s, ring);
+                return s;
             }
             case "family":
             {
@@ -87,22 +90,23 @@ public static partial class Ui
         }
         if (Content?.Reactions.FirstOrDefault(x => x.Id == key) is ReactionDef rd)
         {
-            // Reaction (ui-ux §2 hex frame): a bold hex, its left half in one element's colour and its right half in the
-            // other's, around a white spark. TBD (art): one pictogram per reaction.
+            // Reaction: a bold diamond, its left half in one element's colour and its right half in the other's, around the
+            // reaction's pictogram. Not a hex: a hex always means one element (review 2026-12-13 U5; was the §2 hex frame).
             Vector2 m = pos + new Vector2(s, s) * 0.5f;
-            float rr = s * 0.48f, w2 = MathF.Max(2f, s * 0.1f);
-            Vector2 V(int i) => m + new Vector2(MathF.Cos(i * Mathf.Tau / 6 - Mathf.Pi / 2), MathF.Sin(i * Mathf.Tau / 6 - Mathf.Pi / 2)) * rr;
+            float w2 = MathF.Max(2f, s * 0.1f), rr = s * 0.5f - w2 * 0.5f;
+            Vector2 top = m + new Vector2(0, -rr), right = m + new Vector2(rr, 0), bottom = m + new Vector2(0, rr), left = m + new Vector2(-rr, 0);
             Color ca = rd.Elements.Length > 0 ? ElementIcon(rd.Elements[0]).Color : Txt, cb = rd.Elements.Length > 1 ? ElementIcon(rd.Elements[1]).Color : Txt;
-            c.DrawPolyline([V(0), V(5), V(4), V(3)], ca, w2, true); // left half
-            c.DrawPolyline([V(0), V(1), V(2), V(3)], cb, w2, true); // right half
-            if (Theme.Glyphs.Get(rd.Glyph) is { Family: "reaction" }) Draw(c, rd.Glyph!, pos, s, Txt, ca, cb);
+            c.DrawPolyline([top, left, bottom], ca, w2, true); // left half
+            c.DrawPolyline([top, right, bottom], cb, w2, true); // right half
+            float gs = s * 0.8f;
+            if (Theme.Glyphs.Get(rd.Glyph) is { Family: "reaction" }) Draw(c, rd.Glyph!, pos + new Vector2(s - gs, s - gs) * 0.5f, gs, Txt, ca, cb);
             else
             {
                 var spark = new Vector2[8];
                 for (int i = 0; i < 8; i++)
                 {
                     float a = -Mathf.Pi / 2 + i * Mathf.Pi / 4;
-                    spark[i] = m + new Vector2(MathF.Cos(a), MathF.Sin(a)) * (i % 2 == 0 ? rr * 0.62f : rr * 0.2f);
+                    spark[i] = m + new Vector2(MathF.Cos(a), MathF.Sin(a)) * (i % 2 == 0 ? rr * 0.55f : rr * 0.18f);
                 }
                 c.DrawColoredPolygon(spark, tint ?? Txt);
             }

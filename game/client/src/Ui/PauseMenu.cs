@@ -9,7 +9,7 @@ using Godot;
 namespace Evolve.Client.Ui;
 
 /// <summary>What the pause menu asks Main to do this frame.</summary>
-public enum PauseAction { None, Abandon, Restart, Help, Settings, Builds, Leave }
+public enum PauseAction { None, Abandon, Restart, Help, Settings, Builds, Leave, Note }
 
 /// <summary>
 /// The in-run pause menu (`docs/design/ui/pause-menu.md`). Any joined, connected player's Start / Esc opens it in waves
@@ -52,6 +52,12 @@ public sealed class PauseMenu
     private PauseAction _pending;
     private int _leaveSlot = -1;
 
+    /// <summary>Playtest tools: show NOTE (docs/tech/playtest-tools.md). Set by Main.</summary>
+    public bool NotesEnabled { get; set; }
+
+    /// <summary>The player who chose NOTE (their device answers the card).</summary>
+    public int ActingSlot => _mover;
+
     /// <summary>The player to continue without, when <see cref="Take"/> returned <see cref="PauseAction.Leave"/>.</summary>
     public int LeaveSlot { get; private set; } = -1;
 
@@ -68,6 +74,15 @@ public sealed class PauseMenu
 
     /// <summary>Why RESTART can't be used now ("P2 is disconnected"), or null. Set by Main.</summary>
     public Func<string?>? RestartBlocked { get; set; }
+
+    /// <summary>
+    /// Break tips per device (build legibility round 3): View on the card toggles them for the player who pressed it, the
+    /// same button as on character select. Set by Main (the profile's per-device setting).
+    /// </summary>
+    public Func<DeviceId?, bool> TipsOn { get; set; } = _ => true;
+    public Action<DeviceId?, bool> SetTips { get; set; } = (_, _) => { };
+    private string _tipsNote = "";
+    private double _tipsNoteUntil = -1;
 
     /// <summary>The card is up (the sim, UI timers and presentation are frozen).</summary>
     public bool IsOpen => _open;
@@ -169,15 +184,25 @@ public sealed class PauseMenu
         {
             MenuEdges e = _edges[d];
             int dy = e.StepY;
-            bool a = e.Pressed(Btn.A), back = e.Pressed(Btn.B) || e.Pressed(Btn.Start);
-            if (dy == 0 && !a && !back) continue;
+            bool a = e.Pressed(Btn.A), back = e.Pressed(Btn.B) || e.Pressed(Btn.Start), view = e.Pressed(Btn.View);
+            if (dy == 0 && !a && !back && !view) continue;
             _last = d;
             _mover = slot;
-            if (dy != 0) _focus = Math.Clamp(_focus + dy, 0, _items.Count - 1);
+            if (view) ToggleTips(d, slot);
+            else if (dy != 0) _focus = Math.Clamp(_focus + dy, 0, _items.Count - 1);
             else if (back) Close(inWave);
             else Activate(_items[_focus], inWave);
             break;
         }
+    }
+
+    /// <summary>View: this player's break tips on / off; the help line says what changed for 3 s.</summary>
+    private void ToggleTips(DeviceId d, int slot)
+    {
+        bool on = !TipsOn(d);
+        SetTips(d, on);
+        _tipsNote = on ? $"P{slot + 1} tips on: help lines in the break" : $"P{slot + 1} tips off. View again to turn them on";
+        _tipsNoteUntil = _time + 3.0;
     }
 
     private void Activate(string item, bool inWave)
@@ -187,6 +212,7 @@ public sealed class PauseMenu
             case CoreUi.Resume: Close(inWave); break;
             case CoreUi.Builds: _sub = item; _pending = PauseAction.Builds; break;
             case CoreUi.Wave: _sub = item; break;
+            case CoreUi.Note: _sub = item; _pending = PauseAction.Note; break; // playtest tools (temporary, test builds)
             case ScreenIds.Help: _sub = item; _pending = PauseAction.Help; break;
             case ScreenIds.Settings: _sub = item; _pending = PauseAction.Settings; break;
             case CoreUi.Players:
@@ -303,8 +329,9 @@ public sealed class PauseMenu
     private void Items(World w)
     {
         _items.Clear();
-        // WAVE only in a wave; PLAYERS hidden in solo (M5 Issue 8, pause-menu §9, Q-159).
-        _rowView.Set(RowConds.InWave, _inWave && w.Wave != null).Set(RowConds.Multiplayer, w.Setup.PlayerCount > 1);
+        // WAVE only in a wave; NOTE only with playtest tools on; PLAYERS hidden in solo (M5 Issue 8, pause-menu §9, Q-159).
+        _rowView.Set(RowConds.InWave, _inWave && w.Wave != null).Set(RowConds.Multiplayer, w.Setup.PlayerCount > 1)
+            .Set(RowConds.NotesEnabled, NotesEnabled);
         _items.AddRange(UiHost.PauseRows.Shown(UiHost.Registry.RowConditions, _rowView).Select(r => r.Id));
         _waveWords = ObjectiveHud.WaveWords(w);
     }
@@ -356,7 +383,7 @@ public sealed class PauseMenu
     }
 
     /// <summary>Self-test fit probe: draw the card, READY or a confirm card for a world without input.</summary>
-    public void ProbeShow(World w, int opener, string reason = "", bool ready = false, bool restart = false, bool abandon = false, bool countdown = false)
+    public void ProbeShow(World w, int opener, string reason = "", bool ready = false, bool restart = false, bool abandon = false, bool countdown = false, bool tipsOff = false)
     {
         _runLine = RunLine(w);
         _world = w;
@@ -364,6 +391,8 @@ public sealed class PauseMenu
         _players = Math.Max(1, w.Setup.PlayerCount);
         OpenBy(opener, null, reason);
         if (ready) Close(inWave: true);
+        if (tipsOff) { _tipsNote = $"P{opener + 1} tips off. View again to turn them on"; _tipsNoteUntil = _time + 3600; } // the longer note
+        else _tipsNoteUntil = -1;
         if (restart || abandon)
         {
             _focus = _items.IndexOf(restart ? CoreUi.Restart : CoreUi.Abandon);
@@ -415,6 +444,13 @@ public sealed class PauseMenu
             if (big) (y0, y1, titleY, runY, ruleY, itemY, itemH, pitch, helpY, hintY) = (24, 776, 48, 104, 144, 156, 60, 66, 690, 730);
             else (y1, itemH, pitch, helpY, hintY) = (744, 50, 56, 664, 700);
         }
+        // Rows are data (pause.json), so more can show than the packed card holds (9 with the playtest NOTE row in a 2P+
+        // wave): the pitch shrinks to keep every row above the help line.
+        if (_items.Count > 0 && itemY + _items.Count * pitch > helpY - 8)
+        {
+            pitch = MathF.Floor((helpY - 8 - itemY) / _items.Count);
+            itemH = pitch - 6;
+        }
         float left = x0 + 32, right = x1 - 32;
         bool kb = _last is { Kind: DeviceKind.KeyboardMouse };
         Color frame = _opener >= 0 && _reason.Length == 0 ? Ui.PlayerColor(_opener) : Ui.Txt2;
@@ -453,14 +489,15 @@ public sealed class PauseMenu
             Ui.TextMid(c, new Vector2(r.Position.X + 52, r.Position.Y), itemH, Row(_items[i]).Label, 30, off ? Ui.Off : on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.Size.X - 68);
         }
         string focused = _items[_focus];
-        string help = focused == CoreUi.Restart && blocked != null ? blocked + ": use ABANDON instead" : Row(focused).Help;
+        string help = _confirm == null && _time < _tipsNoteUntil ? _tipsNote
+            : focused == CoreUi.Restart && blocked != null ? blocked + ": use ABANDON instead" : Row(focused).Help;
         Ui.Text(c, new Vector2(left, helpY), help, 24, Ui.Txt2, null, right - left);
         if (_confirm is string card)
         {
             Ui.Hints(c, new Vector2(left, hintY), 32, _countLeft > 0 ? [("B", "Cancel")] : [("◀▶", "Choose"), ("A", "Select"), ("B", "Back")], kb, 24, right);
             PaintCard(c, card, kb);
         }
-        else Ui.Hints(c, new Vector2(left, hintY), 32, [("A", "Select"), ("B", "Resume"), ("↑↓", "Move")], kb, 24, right);
+        else Ui.Hints(c, new Vector2(left, hintY), 32, [("A", "Select"), ("B", "Resume"), ("↑↓", "Move"), ("View", "Tips")], kb, 24, right);
     }
 
     /// <summary>WAVE (§2, ui-ux §11.5): the objective and its limits in words, in place of the items.</summary>

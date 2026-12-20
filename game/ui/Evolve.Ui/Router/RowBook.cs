@@ -67,12 +67,13 @@ public sealed class RowBook
 /// </summary>
 public static class RowConds
 {
-    public const string LabHost = "cond/lab-host", PlaytestScenarios = "cond/playtest-scenarios", InWave = "cond/in-wave", Multiplayer = "cond/multiplayer";
+    public const string LabHost = "cond/lab-host", PlaytestScenarios = "cond/playtest-scenarios", InWave = "cond/in-wave", Multiplayer = "cond/multiplayer",
+        NotesEnabled = "cond/notes-enabled"; // playtest tools: the pause NOTE row (docs/tech/playtest-tools.md)
 
     public static Conditions<IRowView> Core()
     {
         var c = new Conditions<IRowView>();
-        foreach (string id in new[] { LabHost, PlaytestScenarios, InWave, Multiplayer }) c.Register(id, v => v.Flag(id));
+        foreach (string id in new[] { LabHost, PlaytestScenarios, InWave, Multiplayer, NotesEnabled }) c.Register(id, v => v.Flag(id));
         return c;
     }
 }
@@ -99,9 +100,10 @@ public sealed class FlagView : IRowView
 public static class CoreUi
 {
     public const string Play = "action/play", Quit = "action/quit", Resume = "action/resume", Builds = "action/builds",
-        Wave = "action/wave", Players = "action/players", Restart = "action/restart", Abandon = "action/abandon";
+        Wave = "action/wave", Players = "action/players", Restart = "action/restart", Abandon = "action/abandon",
+        Note = "action/note"; // playtest tools: leave a note (docs/tech/playtest-tools.md)
 
-    public static readonly string[] Actions = [Play, Quit, Resume, Builds, Wave, Players, Restart, Abandon];
+    public static readonly string[] Actions = [Play, Quit, Resume, Builds, Wave, Players, Restart, Abandon, Note];
 
     public static readonly string[] Screens = [ScreenIds.Title, ScreenIds.Menu, ScreenIds.Help, ScreenIds.Settings, ScreenIds.Lab, ScreenIds.Playtest, ScreenIds.Gallery];
 

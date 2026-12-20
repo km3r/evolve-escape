@@ -39,6 +39,9 @@ public static class DebugConsole
         "  vote <p> <n>                    in a break: vote for branch n of the next choice point (0 clears)\n" +
         "  branch force <n>                in a break: the next choice point plays branch n\n" +
         "  boss phase <n>                  the boss drops to phase n's threshold now (1-based; breather and cue as usual)\n" +
+        "  tune                            list the live tuning knobs and their values (playtest)\n" +
+        "  tune <knob> <value>             scale a difficulty knob from now on, e.g. tune enemyHp 1.2 (1 = untuned)\n" +
+        "  tune reset                      clear every live knob\n" +
         "  seed                            show the seed\n" +
         "  seed <n>                        restart every random stream from seed n\n" +
         "  help";
@@ -69,6 +72,7 @@ public static class DebugConsole
             "charges" => Charges(world, t),
             "leave" => Leave(world, t),
             "boss" => BossPhase(world, t),
+            "tune" => Tune(world, t),
             _ => Fail($"unknown command '{t[0]}'"),
         };
     }
@@ -115,6 +119,27 @@ public static class DebugConsole
         if (world.WhyCannotLeave(s - 1) is string why) return Fail(why);
         world.LeaveRun(s - 1);
         return new DebugResult(true, $"continuing without P{s}");
+    }
+
+    /// <summary><c>tune</c> / <c>tune &lt;knob&gt; &lt;value&gt;</c> / <c>tune reset</c>: live difficulty knobs (playtest tools).</summary>
+    private static DebugResult Tune(World world, string[] t)
+    {
+        if (t.Length == 1)
+        {
+            var lines = new List<string> { "live knobs (tune <knob> <value>; multipliers: 1 = untuned, additive: 0):" };
+            foreach (TuneKnob k in World.TuneKnobs)
+                lines.Add($"  {k.Name,-16} now {world.CurrentValue(k).ToString("0.###", CultureInfo.InvariantCulture),-7}" +
+                          (world.Tuning.TryGetValue(k.Name, out float v) ? $" (tuned {(k.Additive ? v.ToString("+0;-0", CultureInfo.InvariantCulture) : "×" + v.ToString("0.###", CultureInfo.InvariantCulture))})" : ""));
+            return new DebugResult(true, string.Join("\n", lines));
+        }
+        if (t.Length == 2 && t[1].Equals("reset", StringComparison.OrdinalIgnoreCase))
+        {
+            world.ResetTuning();
+            return new DebugResult(true, "live tuning cleared");
+        }
+        if (t.Length != 3 || !float.TryParse(t[2].TrimStart('x', '×'), NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
+            return Fail("tune <knob> <value> | tune reset | tune");
+        return world.Tune(t[1], value, out string msg) ? new DebugResult(true, msg) : Fail(msg);
     }
 
     /// <summary><c>charges &lt;n&gt;</c>: set the team's revive charges.</summary>

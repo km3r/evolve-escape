@@ -21,6 +21,15 @@ public class MenuDocsTests
     }
 
     [Fact]
+    public void ShippedHelp_HasATip_ForEveryTipKey()
+    {
+        // Build legibility round 3: the break screen's tip lines are data; every key the UI asks for has short text.
+        HelpDoc doc = HelpDoc.Load(Presentation("help.json"));
+        Assert.All(HelpDoc.TipKeys, k => Assert.False(string.IsNullOrWhiteSpace(doc.Tips.GetValueOrDefault(k)), $"help.json tips has no '{k}'"));
+        Assert.All(doc.Tips.Values, v => Assert.True(v.Length <= 72, $"tip too long for one line in a 4P quadrant: {v}"));
+    }
+
+    [Fact]
     public void IconLegend_IsBuiltFromTheRegistries()
     {
         // F14 (ui-ux §21.6): every element, strain and family in content shows in the legend with no text edit.

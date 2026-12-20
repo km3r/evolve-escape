@@ -130,16 +130,19 @@ public class KitTests
     }
 
     [Fact]
-    public void Hint_bar_drops_view_then_the_bumper_pair_then_trailing()
+    public void Hint_bar_drops_the_pair_label_then_view_then_the_bumper_pair_then_trailing()
     {
         Hint[] hints = [new("A", "Buy"), new("X", "Lock"), new("Y", "Details"), new("View", "Build"), new("LB", ""), new("RB", "Section")];
         float W(Hint h) => 30 + h.Label.Length * 10;
         (List<Hint> all, float gap) = HintBarLayout.Fit(hints, W, 10000);
         Assert.Equal(6, all.Count);
         Assert.Equal(HintBarLayout.Gap, gap);
-        float total = hints.Sum(W);
-        (List<Hint> noView, float g2) = HintBarLayout.Fit(hints, W, total - 50 + 5 * HintBarLayout.TightGap);
+        float total = hints.Sum(W); // 440; tight gaps: 4 x 10 + the LB-RB pair gap (-4)
+        (List<Hint> noLabel, float g2) = HintBarLayout.Fit(hints, W, total - 50 + 5 * HintBarLayout.TightGap);
         Assert.Equal(HintBarLayout.TightGap, g2);
+        Assert.Contains(noLabel, h => h.Key == "View"); // "LB RB Section" -> "LB RB" goes first (review U17)
+        Assert.Equal("", noLabel.Single(h => h.Key == "RB").Label);
+        (List<Hint> noView, _) = HintBarLayout.Fit(hints, W, 380);
         Assert.DoesNotContain(noView, h => h.Key == "View");
         Assert.Contains(noView, h => h.Key == "LB");
         (List<Hint> noPair, _) = HintBarLayout.Fit(hints, W, 250);

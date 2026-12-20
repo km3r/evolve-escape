@@ -51,6 +51,10 @@ public static class UiTokens
     public const string ScrimFaint = "scrim.faint";
     public const string Shadow = "shadow";
     public const string BarTrack = "bar.track";
+    /// <summary>Crafts (combine, fuse, feed) in build screens (build legibility round 3).</summary>
+    public const string Craft = "craft";
+    /// <summary>A preview's gain / loss, always with ▲ / ▼ or + / − (round 3).</summary>
+    public const string DeltaGain = "delta.gain", DeltaLoss = "delta.loss";
     public const string Owner1 = "owner.1";
     public const string Owner2 = "owner.2";
     public const string Owner3 = "owner.3";
@@ -135,6 +139,9 @@ public static class UiTokens
         ScrimFaint,
         Shadow,
         BarTrack,
+        Craft,
+        DeltaGain,
+        DeltaLoss,
         Owner1,
         Owner2,
         Owner3,

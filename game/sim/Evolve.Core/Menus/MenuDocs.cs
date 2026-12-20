@@ -86,6 +86,15 @@ public sealed record HelpDoc
     public Dictionary<string, string> ElementText { get; init; } = new();
     /// <summary>The "Icons at a glance" legend (ui-ux §21.6): sections from registries or listed rows.</summary>
     public HelpLegendDef Legend { get; init; } = new();
+    /// <summary>
+    /// Break-screen tips (build legibility round 3): one short line per key, shown under the focused thing in the panel
+    /// of a player who has Tips on (character select, View). The UI picks a key from what's focused (<see cref="TipKeys"/>).
+    /// </summary>
+    public Dictionary<string, string> Tips { get; init; } = new();
+
+    /// <summary>Every tip key the break screen can ask for; help.json must have a line for each (MenuDocsTests).</summary>
+    public static readonly string[] TipKeys =
+        ["element", "strain", "implant", "serum", "stat", "item", "auto", "aimed", "combine", "fuse", "hint", "reroll", "breakdown", "ready", "explain"];
 
     public static HelpDoc Load(string path) => MenuJson.Read<HelpDoc>(path) ?? new HelpDoc();
 }
@@ -213,8 +222,58 @@ public sealed record PlaytestLaunchDef
     /// <summary><c>all</c>: every character and offer is available for this scenario, whatever the profile has unlocked.</summary>
     public string? Unlocks { get; init; }
 
+    /// <summary>A fixed seed, so every tester (and every relaunch) plays the same spawns and shops; null = a new seed each time.</summary>
+    public ulong? Seed { get; init; }
+    /// <summary>Start-of-run tuning (content patches): knobs from tuning.json by ID, or raw patches. Recorded in the replay.</summary>
+    public PlaytestTuneDef[] Tuning { get; init; } = [];
+    /// <summary>
+    /// Blind A/B: each launch rolls one variant (in turn, so a tester sees each), adds its tuning and console lines, and
+    /// logs which it was without showing it. The questions then compare them.
+    /// </summary>
+    public PlaytestVariantDef[] Variants { get; init; } = [];
+
     /// <summary>The scenario ignores the profile's unlocks (<see cref="Unlocks"/> is <c>all</c>).</summary>
     public bool AllUnlocked => Unlocks == "all";
+}
+
+/// <summary>One start-of-run tuning entry: a knob from tuning.json (<see cref="Knob"/> + <see cref="Value"/>), or a raw patch.</summary>
+public sealed record PlaytestTuneDef
+{
+    public string? Knob { get; init; }
+    public string? Files { get; init; }
+    public string? Path { get; init; }
+    public string Op { get; init; } = "mul";
+    public double Value { get; init; } = 1;
+    public bool Round { get; init; }
+
+    /// <summary>The content patches this entry stands for (none for a knob at its neutral value).</summary>
+    public IReadOnlyList<ContentPatch> Resolve(TuningDoc knobs, ContentSet? content = null)
+    {
+        if (Knob != null)
+            return knobs.Find(Knob, content) is TuningKnobDef k ? k.PatchesFor(Value) : throw new ArgumentException($"no tuning knob '{Knob}'");
+        if (Files == null || Path == null) throw new ArgumentException("a tuning entry needs a knob, or files and path");
+        return [new ContentPatch { Files = Files, Path = Path, Op = Op, Value = Value, Round = Round }];
+    }
+}
+
+/// <summary>A blind A/B variant: its own tuning and console lines on top of the scenario's.</summary>
+public sealed record PlaytestVariantDef
+{
+    public required string Id { get; init; }
+    /// <summary>What differs, for the report only (never shown in game).</summary>
+    public string Note { get; init; } = "";
+    public PlaytestTuneDef[] Tuning { get; init; } = [];
+    public string[] Console { get; init; } = [];
+}
+
+/// <summary>One survey question (the after-wave pulse, a scenario's questions): pick one option with left/right.</summary>
+public sealed record SurveyQuestionDef
+{
+    public required string Id { get; init; }
+    public required string Text { get; init; }
+    public required string[] Options { get; init; }
+    /// <summary>The option the cursor starts on (0-based); −1 = the middle one.</summary>
+    public int Start { get; init; } = -1;
 }
 
 public sealed record PlaytestScenarioDef
@@ -227,10 +286,14 @@ public sealed record PlaytestScenarioDef
     public string[] Try { get; init; } = [];
     public string[] Watch { get; init; } = [];
     public PlaytestLaunchDef Launch { get; init; } = new();
+    /// <summary>Asked when the run ends (results), each player on their own pad: the scenario's own question.</summary>
+    public SurveyQuestionDef[] Questions { get; init; } = [];
 
     /// <summary>Why this scenario can't launch with this content (a missing ID), or null when it can.</summary>
     public string? Unavailable(ContentSet c)
     {
+        if (Launch.Variants.Length == 1) return "a blind A/B needs 2+ variants";
+        if (Launch.Variants.Select(v => v.Id).Distinct().Count() != Launch.Variants.Length) return "variant IDs repeat";
         if (Launch.Run != null && !c.HasRun(Launch.Run)) return $"no run {Launch.Run}";
         if (Launch.Wave != null && !c.HasWave(Launch.Wave)) return $"no wave {Launch.Wave}";
         if (Launch.Arena != null && !c.HasArena(Launch.Arena)) return $"no arena {Launch.Arena}";
@@ -264,10 +327,15 @@ public sealed record PlaytestGuideDef
 
 public sealed record PlaytestDoc
 {
-    public const int MaxScenarios = 8;
+    /// <summary>The list scrolls; past this the menu stops adding rows (keep the list short enough to browse).</summary>
+    public const int MaxScenarios = 24;
     public string? Notes { get; init; }
     public PlaytestGuideDef? Guide { get; init; }
     public PlaytestScenarioDef[] Scenarios { get; init; } = [];
+    /// <summary>The after-wave pulse survey (each player, one tap per question); empty = no pulse.</summary>
+    public SurveyQuestionDef[] Pulse { get; init; } = [];
+    /// <summary>Tags offered on the feedback card (Bug, Too hard …), in order.</summary>
+    public string[] NoteTags { get; init; } = [];
 
     public static PlaytestDoc Load(string path) => MenuJson.Read<PlaytestDoc>(path) ?? new PlaytestDoc();
 }
@@ -285,4 +353,93 @@ internal static class MenuJson
     /// <summary>The file's contents, or null when it doesn't exist. Bad JSON throws (the caller shows the error).</summary>
     public static T? Read<T>(string path) where T : class =>
         File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json) : null;
+}
+
+/// <summary>
+/// A start-of-run tuning knob (<c>presentation/tuning.json</c>; playtest tools): a labelled value that turns into content
+/// patches. <see cref="Each"/> makes one knob per content item of a kind (<c>weapon</c>, <c>enemy</c> …), so new content
+/// gets its knobs with no edit here.
+/// </summary>
+public sealed record TuningKnobDef
+{
+    public required string Id { get; init; }
+    public required string Label { get; init; }
+    public string Group { get; init; } = "";
+    /// <summary>The values left/right steps through (the default should be one of them).</summary>
+    public double[] Steps { get; init; } = [0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
+    public double Default { get; init; } = 1;
+    /// <summary>Patch templates: files, path, op, round; the knob's value fills <c>value</c>. <c>{file}</c> in files is the item's file (with <see cref="Each"/>).</summary>
+    public PlaytestTuneDef[] Patches { get; init; } = [];
+    /// <summary>A content kind: one knob per item (<c>{display}</c> and <c>{id}</c> in the label, <c>{file}</c> in files).</summary>
+    public string? Each { get; init; }
+
+    public IReadOnlyList<ContentPatch> PatchesFor(double value) =>
+        value == Default ? [] : [.. Patches.Select(p => new ContentPatch { Files = p.Files ?? "", Path = p.Path ?? "", Op = p.Op, Value = value, Round = p.Round })];
+
+    /// <summary>A label for the value: ×1.25, +2, =40.</summary>
+    public string Format(double value) =>
+        (Patches.FirstOrDefault()?.Op ?? "mul") switch { "add" => value.ToString("+0.##;-0.##;0", System.Globalization.CultureInfo.InvariantCulture), "set" => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), _ => "×" + value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) };
+}
+
+public sealed record TuningDoc
+{
+    public string? Notes { get; init; }
+    public TuningKnobDef[] Knobs { get; init; } = [];
+
+    public static TuningDoc Load(string path) => MenuJson.Read<TuningDoc>(path) ?? new TuningDoc();
+
+    /// <summary>Content folder for each <see cref="TuningKnobDef.Each"/> kind.</summary>
+    public static readonly IReadOnlyDictionary<string, string> KindFolders = new Dictionary<string, string>
+    {
+        ["weapon"] = "weapons", ["enemy"] = "enemies", ["item"] = "items", ["character"] = "characters", ["mutation"] = "mutations",
+    };
+
+    /// <summary>Every knob, with <see cref="TuningKnobDef.Each"/> expanded over the content (IDs <c>&lt;knob&gt;:&lt;item id&gt;</c>).</summary>
+    public IReadOnlyList<TuningKnobDef> Expand(ContentSet? content)
+    {
+        var list = new List<TuningKnobDef>();
+        foreach (TuningKnobDef k in Knobs)
+        {
+            if (k.Each == null) { list.Add(k); continue; }
+            if (content == null) continue;
+            foreach (var (id, display) in Items(content, k.Each))
+            {
+                string file = $"{KindFolders[k.Each]}/{id[(id.IndexOf('/') + 1)..]}.json";
+                list.Add(k with
+                {
+                    Id = $"{k.Id}:{id}",
+                    Label = k.Label.Replace("{display}", display).Replace("{id}", id),
+                    Each = null,
+                    Patches = [.. k.Patches.Select(p => p with { Files = (p.Files ?? "{file}").Replace("{file}", file) })],
+                });
+            }
+        }
+        return list;
+    }
+
+    public TuningKnobDef? Find(string id, ContentSet? content) => Expand(content).FirstOrDefault(k => k.Id == id);
+
+    private static IEnumerable<(string Id, string Display)> Items(ContentSet c, string kind) => kind switch
+    {
+        "weapon" => c.WeaponList.Select(w => (w.Id, w.Display)),
+        "enemy" => c.EnemyList.Select(e => (e.Id, e.Display)),
+        "character" => c.CharacterList.Select(x => (x.Id, x.Display)),
+        _ => [],
+    };
+
+    /// <summary>Problems a test should catch: unknown kinds, bad ops, a default not among the steps.</summary>
+    public List<string> Check()
+    {
+        var issues = new List<string>();
+        foreach (TuningKnobDef k in Knobs)
+        {
+            if (k.Each != null && !KindFolders.ContainsKey(k.Each)) issues.Add($"{k.Id}: each '{k.Each}' is not one of {string.Join(", ", KindFolders.Keys)}");
+            if (!k.Steps.Contains(k.Default)) issues.Add($"{k.Id}: default {k.Default} is not one of its steps");
+            if (k.Patches.Length == 0) issues.Add($"{k.Id}: no patches");
+            foreach (PlaytestTuneDef p in k.Patches)
+                if (!ContentPatch.Ops.Contains(p.Op) || p.Path == null || p.Files == null && k.Each == null) issues.Add($"{k.Id}: a patch needs files (or each), path and a known op");
+        }
+        if (Knobs.Select(k => k.Id).Distinct().Count() != Knobs.Length) issues.Add("knob IDs repeat");
+        return issues;
+    }
 }

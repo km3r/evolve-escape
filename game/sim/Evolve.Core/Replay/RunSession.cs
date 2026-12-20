@@ -16,6 +16,9 @@ public sealed record RunSessionOptions
     /// <summary>Where crash bundles go. Null = no bundle (the exception still surfaces).</summary>
     public string? CrashDirectory { get; init; }
 
+    /// <summary>The content patches the session's content was loaded with (playtest tuning), stored in its replay.</summary>
+    public System.Collections.Generic.IReadOnlyList<ContentPatch> Tuning { get; init; } = [];
+
     /// <summary>Debug/test hook, called with the tick number before each step (e.g. to inject a fault).</summary>
     public Action<int>? BeforeStep { get; init; }
 }
@@ -100,7 +103,7 @@ public sealed class RunSession
         return result;
     }
 
-    public ReplayData BuildReplay(string? note = null) => _recorder.Build(_content.Fingerprint, World.Setup, World.Tick, note);
+    public ReplayData BuildReplay(string? note = null) => _recorder.Build(_content.Fingerprint, World.Setup, World.Tick, note) with { Tuning = [.. _options.Tuning] };
 }
 
 /// <summary>Writes <c>crash.log</c> + <c>replay.json</c> into a new folder.</summary>

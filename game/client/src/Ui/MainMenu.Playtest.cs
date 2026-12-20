@@ -25,8 +25,14 @@ public sealed partial class MainMenu
     /// <summary>The scenario chosen by the last <see cref="MenuAction.Playtest"/>.</summary>
     public PlaytestScenarioDef? ChosenScenario { get; private set; }
 
-    /// <summary>The guide, then the scenarios (at most <see cref="PlaytestDoc.MaxScenarios"/> fit the list).</summary>
-    private int PlaytestEntries => 1 + Math.Min(Playtest.Scenarios.Length, PlaytestDoc.MaxScenarios);
+    /// <summary>The guide, TUNING &amp; TOOLS, then the scenarios (at most <see cref="PlaytestDoc.MaxScenarios"/>; the list scrolls).</summary>
+    private int PlaytestEntries => FirstScenarioRow + Math.Min(Playtest.Scenarios.Length, PlaytestDoc.MaxScenarios);
+
+    /// <summary>Row 1 is TUNING &amp; TOOLS (docs/tech/playtest-tools.md); scenarios start at row 2.</summary>
+    private const int ToolsRow = 1, FirstScenarioRow = 2, ListRowsShown = 9;
+    private int _ptScroll;
+
+    private PlaytestScenarioDef ScenarioAt(int row) => Playtest.Scenarios[row - FirstScenarioRow];
 
     private PlaytestGuideDef Guide => Playtest.Guide ?? new PlaytestGuideDef
     {
@@ -39,6 +45,7 @@ public sealed partial class MainMenu
         if (to == _ptRow) return;
         _ptRow = to;
         _ptPage = 0;
+        _toolsEditing = false;
     }
 
     private void TurnGuidePage(int dir)
@@ -85,7 +92,8 @@ public sealed partial class MainMenu
     private MenuAction LaunchScenario()
     {
         if (_ptRow == 0) { TurnGuidePage(+1); return MenuAction.None; } // A on the guide turns its page
-        PlaytestScenarioDef s = Playtest.Scenarios[_ptRow - 1];
+        if (_ptRow == ToolsRow) { _toolsEditing = true; return MenuAction.None; } // A edits the tools pane
+        PlaytestScenarioDef s = ScenarioAt(_ptRow);
         if (Unavailable(s) is string why) { Toast("Not available: " + why); return MenuAction.None; }
         ChosenScenario = s;
         return MenuAction.Playtest;
@@ -98,7 +106,8 @@ public sealed partial class MainMenu
     private int PlaytestLines(int row)
     {
         if (row == 0) return 1 + Guide.Pages.Sum(p => p.Blocks.Length) + (Guide.Summary.Length > 0 ? 1 : 0);
-        PlaytestScenarioDef s = Playtest.Scenarios[row - 1];
+        if (row == ToolsRow) return 1 + ToolRows.Count;
+        PlaytestScenarioDef s = ScenarioAt(row);
         return 1 + Ui.Wrap(s.Summary, 24, PtPaneW, 2).Count + s.Try.Length + s.Watch.Length;
     }
 
@@ -110,14 +119,17 @@ public sealed partial class MainMenu
         Ui.TextMid(c, new Vector2(tx, 30), 32, "TEMPORARY · test builds", 22, Ui.Txt2, null, tw, HorizontalAlignment.Center);
         c.DrawLine(new Vector2(38, 88), new Vector2(1242, 88), Ui.Rule, 1);
         _ptRow = Math.Clamp(_ptRow, 0, PlaytestEntries - 1);
-        // The list: the guide, then the scenarios (title + meta, 64 px rows).
-        for (int i = 0; i < PlaytestEntries; i++)
+        // The list: the guide, TUNING & TOOLS, then the scenarios (title + meta, 64 px rows); it scrolls to keep the focus in view.
+        _ptScroll = Math.Clamp(_ptScroll, Math.Max(0, _ptRow - ListRowsShown + 1), Math.Min(_ptRow, Math.Max(0, PlaytestEntries - ListRowsShown)));
+        if (_ptScroll > 0) Ui.Text(c, new Vector2(38 + PtListW - 30, 92), "▲", 16, Ui.Txt2);
+        if (_ptScroll + ListRowsShown < PlaytestEntries) Ui.Text(c, new Vector2(38 + PtListW - 30, 714), "▼", 16, Ui.Txt2);
+        for (int i = _ptScroll; i < Math.Min(PlaytestEntries, _ptScroll + ListRowsShown); i++)
         {
-            var r = new Rect2(38, 104 + i * 68, PtListW, 64);
+            var r = new Rect2(38, 104 + (i - _ptScroll) * 68, PtListW, 64);
             bool on = i == _ptRow;
-            string title = i == 0 ? Guide.Title : Playtest.Scenarios[i - 1].Title;
-            string meta = i == 0 ? Meta(Guide.Players, Guide.Minutes) : Meta(Playtest.Scenarios[i - 1].Players, Playtest.Scenarios[i - 1].Minutes);
-            bool off = i > 0 && Unavailable(Playtest.Scenarios[i - 1]) != null;
+            string title = i == 0 ? Guide.Title : i == ToolsRow ? "Tuning & tools" : ScenarioAt(i).Title;
+            string meta = i == 0 ? Meta(Guide.Players, Guide.Minutes) : i == ToolsRow ? ToolsMeta() : Meta(ScenarioAt(i).Players, ScenarioAt(i).Minutes);
+            bool off = i >= FirstScenarioRow && Unavailable(ScenarioAt(i)) != null;
             if (on) Ui.Box(c, r, Ui.Card, Ui.Txt, 2, 6);
             Ui.Text(c, r.Position + new Vector2(16, 6), title, 24, off ? Ui.Off : on ? Ui.Txt : Ui.Txt2, Ui.Bold, PtListW - 28);
             Ui.Text(c, r.Position + new Vector2(16, 36), off ? "not available" : meta, 22, off ? Ui.Off : Ui.Txt2, null, PtListW - 28);
@@ -125,7 +137,8 @@ public sealed partial class MainMenu
         }
         c.DrawLine(new Vector2(PtPaneX - 16, 104), new Vector2(PtPaneX - 16, 720), Ui.Rule, 1);
         if (_ptRow == 0) PaintGuide(c);
-        else PaintScenario(c, Playtest.Scenarios[_ptRow - 1]);
+        else if (_ptRow == ToolsRow) PaintTools(c);
+        else PaintScenario(c, ScenarioAt(_ptRow));
     }
 
     private void PaintGuide(UiCanvas c)

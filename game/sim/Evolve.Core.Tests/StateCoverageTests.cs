@@ -13,7 +13,7 @@ public class StateCoverageTests
     /// <summary>Fields <see cref="World.ComputeHash"/> mixes (by name, read from the Mix*Hash methods when this list was made).</summary>
     private static readonly string[] Hashed =
     [
-        "_pendingBursts", "_patches", "_weaponZones", "_spawner", "_voteResults",
+        "_pendingBursts", "_patches", "_tuning", "_weaponZones", "_spawner", "_voteResults",
         "<Rng>k__BackingField",
         "<Tick>k__BackingField",
         "_active",
@@ -158,7 +158,8 @@ public class StateCoverageTests
         "_eliteTags",
         "_bossThresholds",
         "_slots",
-        "_scaling", // RunScaling: difficulty × player count, resolved once from the setup and content
+        "_scaling", // RunScaling: difficulty × player count, resolved from the setup and content (and _tuning, which is hashed)
+        "_baseDifficulty", // the setup's difficulty before tuning: content, never changes
         "_available", // the unlock snapshot: WorldSetup.Available as a set (M4 Issue 6)
         "<BruteForceCollisions>k__BackingField",
         "<ExplainHits>k__BackingField",
@@ -202,6 +203,7 @@ public class StateCoverageTests
         "_outcomes",
         "_runEndTick",
         "_slotBuilds", // the run result's build snapshots: read by the profile, never by the rules
+        "_statPicks", // the Breakdown subscreen's stat-pick sources: read by the UI, never by the rules
         "<LastEndedSlot>k__BackingField",
         "_directorRuntime", // the boss director's context object (reused, holds no state)
         "_directorSuccessText", // the HUD's success line (presentation only, never read by the rules)

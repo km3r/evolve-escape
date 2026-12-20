@@ -11,13 +11,20 @@ public readonly record struct Hint(string Key, string Label)
 }
 
 /// <summary>
-/// The HintBar drop order (design-system §7; ui-ux §5.3): when the hints don't fit, the gaps tighten first, then View
-/// goes, then the LB/RB pair together, then trailing hints. Never cut mid-label. Pure: widths come from a delegate (the
-/// client measures with its font and button glyphs).
+/// The HintBar drop order (design-system §7; ui-ux §5.3): when the hints don't fit, the gaps tighten first, then the
+/// RB label of an LB RB pair goes ("LB RB Section" → "LB RB", review 2026-12-13 U17), then View, then the LB/RB pair
+/// together, then trailing hints. Never cut mid-label. An unlabelled LB sits tight against the RB after it
+/// (<see cref="PairGap"/>), so the two read as one control. Pure: widths come from a delegate (the client measures with
+/// its font and button glyphs; a button's width includes its 6 px pad before the label).
 /// </summary>
 public static class HintBarLayout
 {
     public const float Gap = 18f, TightGap = 10f;
+    /// <summary>The space after an unlabelled LB (the button's 6 px pad becomes 2 px).</summary>
+    public const float PairGap = -4f;
+
+    /// <summary>An unlabelled LB: drawn against the RB after it.</summary>
+    public static bool Paired(Hint h) => h.Key == "LB" && h.Label.Length == 0;
 
     /// <summary>The hints to draw and the gap between them, given each hint's width without gaps and the room.</summary>
     public static (List<Hint> Kept, float Gap) Fit(IEnumerable<Hint> items, Func<Hint, float> width, float room)
@@ -27,10 +34,12 @@ public static class HintBarLayout
         float Measure()
         {
             float w = 0;
-            foreach (Hint h in list) w += width(h) + gap;
+            foreach (Hint h in list) w += width(h) + (Paired(h) ? PairGap : gap);
             return w - gap;
         }
         if (Measure() > room) gap = TightGap;
+        int rb = list.FindIndex(i => i.Key == "RB");
+        if (Measure() > room && rb > 0 && list[rb - 1].Key == "LB" && list[rb].Label.Length > 0) list[rb] = list[rb] with { Label = "" };
         while (Measure() > room && list.Count > 1)
         {
             int drop = list.FindIndex(i => i.Key == "View");

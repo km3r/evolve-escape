@@ -62,8 +62,23 @@ public static partial class ContentLoader
     /// <summary>Folders that are part of the format but not content kinds (or not supported yet, which is a warning).</summary>
     private static readonly HashSet<string> NonContentFolders = ["registries", "presentation", "schemas"];
 
-    /// <summary>Load and validate content. <paramref name="plugins"/> defaults to the core plug-ins.</summary>
-    public static LoadResult Load(string contentRoot, PluginRegistry? plugins = null)
+    /// <summary>
+    /// Load and validate content. <paramref name="plugins"/> defaults to the core plug-ins. <paramref name="patches"/>
+    /// (playtest tuning, <see cref="ContentPatch"/>) change numbers in memory as files are read; the files never change.
+    /// </summary>
+    public static LoadResult Load(string contentRoot, PluginRegistry? plugins = null, IReadOnlyList<ContentPatch>? patches = null)
+    {
+        if (patches == null || patches.Count == 0) return LoadCore(contentRoot, plugins);
+        var bad = new ValidationReport();
+        for (int i = 0; i < patches.Count; i++)
+            if (patches[i].Problem() is string why) bad.Error("tuning", $"patches[{i}]", $"{patches[i]}: {why}");
+        if (bad.HasErrors) return new LoadResult(null, bad);
+        _patching = new PatchState(patches);
+        try { return LoadCore(contentRoot, plugins); }
+        finally { _patching = null; }
+    }
+
+    private static LoadResult LoadCore(string contentRoot, PluginRegistry? plugins)
     {
         plugins ??= PluginRegistry.CreateDefault();
         var report = new ValidationReport();
@@ -527,9 +542,10 @@ public static partial class ContentLoader
                 ["character"] = characters.ContainsKey, ["mutation"] = mutations.ContainsKey,
             }), report);
 
+        CheckPatches(report);
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
-        var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, Fingerprint(root, manifest.Packs));
+        var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, TunedFingerprint(Fingerprint(root, manifest.Packs)));
         set.SetBehaviours(behaviours.ToArray());
         set.SetPatterns(patterns.ToArray(), channels);
         set.SetReactions(reactions, reactionBaseFloor);
@@ -1608,7 +1624,7 @@ public static partial class ContentLoader
         }
         try
         {
-            T? value = JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json);
+            T? value = JsonSerializer.Deserialize<T>(Patched(rel, File.ReadAllText(path), report), Json);
             if (value == null) report.Error(rel, "", "file is empty or null");
             return value;
         }

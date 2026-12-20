@@ -248,8 +248,11 @@ public sealed partial class World
     private readonly WaveSpawner _spawner;
     private ObjectiveResult _waveResult;
 
-    /// <summary>Difficulty × player count, resolved once (M4 Issue 4). Derived from the setup: not state.</summary>
-    private readonly RunScaling _scaling;
+    /// <summary>Difficulty × player count, resolved once (M4 Issue 4), re-derived when <see cref="Tune"/> changes a knob. Derived from the setup and <c>_tuning</c>: not state.</summary>
+    private RunScaling _scaling;
+
+    /// <summary>The run's difficulty before any live tuning.</summary>
+    private readonly DifficultyDef _baseDifficulty;
 
     /// <summary>The run's resolved difficulty and player-count scaling.</summary>
     public RunScaling Scaling => _scaling;
@@ -267,6 +270,7 @@ public sealed partial class World
         if (setup.PlayerCount < 1 || setup.PlayerCount > SimConstants.MaxPlayers)
             throw new ArgumentOutOfRangeException(nameof(setup), "PlayerCount must be 1-4");
         _scaling = RunScaling.Resolve(content, setup.PlayerCount, setup.Difficulty); // throws on an unknown difficulty
+        _baseDifficulty = _scaling.Difficulty;
         InitAvailable();
 
         Rng = new RngStreams(setup.Seed);
@@ -2944,6 +2948,7 @@ public sealed partial class World
         MixHealHash(ref h);
         MixPickHash(ref h);
         MixExtrasHash(ref h);
+        MixTuningHash(ref h);
         MixMutationHash(ref h);
         MixShopHash(ref h);
         MixImplantHash(ref h);

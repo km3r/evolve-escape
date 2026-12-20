@@ -49,12 +49,19 @@ public static partial class Ui
     public static readonly Color Black = Theme.C(UiTokens.Black);
     public static readonly Color GlyphDim = Theme.C(UiTokens.GlyphDim);
     public static readonly Color ScrimBreak = Theme.C(UiTokens.ScrimBreak);
+    public static readonly Color ScrimModal = Theme.C(UiTokens.ScrimModal);
     public static readonly Color ScrimBar = Theme.C(UiTokens.ScrimBar);
     public static readonly Color ScrimHud = Theme.C(UiTokens.ScrimHud);
     public static readonly Color ScrimLight = Theme.C(UiTokens.ScrimLight);
     public static readonly Color ScrimFaint = Theme.C(UiTokens.ScrimFaint);
     public static readonly Color Shadow = Theme.C(UiTokens.Shadow);
     public static readonly Color BarTrack = Theme.C(UiTokens.BarTrack);
+    /// <summary>Crafts (combine, fuse, feed) in build screens: brackets, READY NOW, ready rows (build legibility round 3).</summary>
+    public static readonly Color ChainBlue = Theme.C(UiTokens.Craft);
+    /// <summary>A preview's gain / loss (always with ▲ / ▼ or + / −, never colour alone; round 3).</summary>
+    public static readonly Color Gain = Theme.C(UiTokens.DeltaGain), Loss = Theme.C(UiTokens.DeltaLoss);
+    /// <summary>The inside of a filled (striped) element hex (round 3, review U6).</summary>
+    public static readonly Color HexHollow = Theme.C(UiTokens.SurfacePreview);
 
     private static readonly Color PadA = Theme.C(UiTokens.PadA), PadB = Theme.C(UiTokens.PadB), PadX = Theme.C(UiTokens.PadX), PadY = Theme.C(UiTokens.PadY), PadCap = Theme.C(UiTokens.PadCap);
 
@@ -118,6 +125,12 @@ public static partial class Ui
     /// shortened, so the floor costs no "…".
     /// </summary>
     public static Font? NarrowOf(Font f) => ReferenceEquals(f, Body) ? Theme.Narrow : ReferenceEquals(f, Bold) ? Theme.NarrowBold : null;
+
+    /// <summary>Whether <paramref name="s"/> fits at exactly <paramref name="size"/> (scaled by the text size setting), for text drawn without stepping down.</summary>
+    public static bool FitsAt(string s, int size, float maxW, Font? f = null) => Width(s, size, f) <= maxW;
+
+    /// <summary>The first of <paramref name="options"/> that fits at exactly <paramref name="size"/>; "" when none does (nothing drawn, never trimmed).</summary>
+    public static string FirstAt(float maxW, int size, Font? f, params string[] options) => options.FirstOrDefault(o => FitsAt(o, size, maxW, f)) ?? "";
 
     /// <summary>The first of <paramref name="options"/> (longest first) that fits on one line; the last one otherwise.</summary>
     public static string First(float maxW, int size, Font? f, params string[] options) => options.FirstOrDefault(o => Fits(o, size, maxW, f)) ?? options[^1];
@@ -384,6 +397,17 @@ public static partial class Ui
     public static bool IsKeyboard(DeviceId? d) => d is { Kind: DeviceKind.KeyboardMouse };
 
     /// <summary>
+    /// A device's key for per-device settings (Tips, round 3): "kbm", or a pad's index plus its model GUID (identical
+    /// pads share a GUID, so the index tells them apart within a session); "none" for no device (demo, scripted runs).
+    /// </summary>
+    public static string DeviceKey(DeviceId? d) => d switch
+    {
+        { Kind: DeviceKind.KeyboardMouse } => "kbm",
+        { Kind: DeviceKind.Pad } p => Input.GetJoyGuid(p.Index) is { Length: > 0 } g ? $"pad{p.Index}-{g}" : $"pad{p.Index}",
+        _ => "none",
+    };
+
+    /// <summary>
     /// A hint bar: [glyph label] pairs left to right, fitted to <paramref name="maxX"/>: gaps tighten first, then the
     /// least important hints go (View/Build, then the LB/RB pair), then trailing ones. Never cut mid-label. Returns the end x.
     /// </summary>
@@ -411,10 +435,13 @@ public static partial class Ui
             }
             else if (key.Length > 0) x += Button(c, new Vector2(x, y), key, keyboard, glyph) + 6;
             if (label.Length > 0) x += TextMid(c, new Vector2(x, pos.Y), h, label, size, Txt2);
-            x += gap;
+            x += Paired(key, label) ? Evolve.Ui.Kit.HintBarLayout.PairGap : gap; // LB sits against RB: one pair, one label (review U17)
         }
         return x;
     }
+
+    /// <summary>An unlabelled LB drawn tight against the RB after it, so the two read as one control (Evolve.Ui.Kit.HintBarLayout.PairGap).</summary>
+    private static bool Paired(string key, string label) => Evolve.Ui.Kit.HintBarLayout.Paired(new Evolve.Ui.Kit.Hint(key, label));
 
     public static float ButtonWidth(string key, bool keyboard, int size)
     {
@@ -475,19 +502,46 @@ public static partial class Ui
     /// <summary>"Thermal · Burn" (the element's name and verb), or just the name when it has no verb.</summary>
     public static string ElementWords(ElementDef e) => string.IsNullOrWhiteSpace(e.Verb) ? e.Display : $"{e.Display} · {e.Verb}";
 
-    /// <summary>An element glyph; a filled (not native) element sits in a dashed circle (ui-ux §2).</summary>
+    /// <summary>
+    /// An element mark (build legibility round 3, "colour means element"): a hexagon in the element's colour with its
+    /// glyph in ink. Native = solid; <paramref name="filled"/> (given by a mutation or the character) = striped.
+    /// Only things that hit carry a hex; strains are white rings (<see cref="TagMark"/>).
+    /// </summary>
     public static void Element(CanvasItem c, string? elementTag, Vector2 pos, float s, bool filled = false)
     {
         (string icon, Color col) = ElementIcon(elementTag);
         if (icon.Length == 0) return;
-        if (filled)
+        Vector2[] hex = Hex(pos, s);
+        if (!filled)
         {
-            Vector2 m = pos + new Vector2(s, s) * 0.5f;
-            for (int i = 0; i < 12; i += 2) c.DrawArc(m, s * 0.5f, i * Mathf.Tau / 12, (i + 1) * Mathf.Tau / 12, 3, col, 1.5f, true);
-            Draw(c, icon, pos + new Vector2(s, s) * 0.2f, s * 0.6f, col);
+            c.DrawColoredPolygon(hex, col); // the weapon's own element: a solid hex, ink glyph
+            Draw(c, icon, pos + new Vector2(s, s) * 0.2f, s * 0.6f, Ink);
             return;
         }
-        Draw(c, icon, pos, s, col);
+        // Filled by a mutation or character (review 2026-12-13 U6): a hollow hex — dark inside, coloured diagonal stripes,
+        // a bold coloured rim — so it reads apart from a solid one at 16 px and in greyscale. The glyph is white.
+        c.DrawColoredPolygon(hex, HexHollow);
+        Color stripe = col with { A = 0.55f };
+        float step = MathF.Max(3.5f, s * 0.26f), lw = MathF.Max(1.5f, s * 0.1f);
+        for (float d = -s; d < s * 2; d += step)
+            foreach (Vector2[] seg in Geometry2D.IntersectPolylineWithPolygon(new Vector2[] { pos + new Vector2(d, s), pos + new Vector2(d + s, 0) }, hex))
+                if (seg.Length >= 2) c.DrawLine(seg[0], seg[^1], stripe, lw);
+        c.DrawPolyline([.. hex, hex[0]], col, MathF.Max(1.5f, s * 0.11f), true);
+        Draw(c, icon, pos + new Vector2(s, s) * 0.22f, s * 0.56f, Txt);
+    }
+
+    /// <summary>A pointy-top hexagon filling an <paramref name="s"/> × <paramref name="s"/> box.</summary>
+    public static Vector2[] Hex(Vector2 pos, float s)
+    {
+        Vector2 m = pos + new Vector2(s, s) * 0.5f;
+        float rx = s * 0.47f, ry = s * 0.5f;
+        var v = new Vector2[6];
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i * Mathf.Tau / 6 - Mathf.Pi / 2;
+            v[i] = m + new Vector2(MathF.Cos(a) * rx, MathF.Sin(a) * ry);
+        }
+        return v;
     }
 
     /// <summary>
@@ -527,6 +581,9 @@ public static partial class Ui
         foreach ((Vector2 from, Vector2 to) in new[] { (a, b), (b, e), (e, d), (d, a) })
             c.DrawDashedLine(from, to, col, 1f, 2f);
     }
+
+    /// <summary>The width <see cref="BodySlot"/> draws at height <paramref name="h"/>.</summary>
+    public static float BodySlotWidth(float h) => 24 * h / 32f;
 
     public static string SlotWord(string? slot) => slot != null && slot.IndexOf(':') is int i && i > 0 ? slot[(i + 1)..].ToUpperInvariant() : "";
 

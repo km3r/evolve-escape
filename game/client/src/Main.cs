@@ -109,7 +109,7 @@ public partial class Main : Node3D
     /// <summary>Agents: --fake-hitch &lt;s&gt; makes one frame at that time 2 s long; --fake-focus-out &lt;s&gt; sends a focus loss then.</summary>
     private double _fakeHitchAt = -1, _fakeFocusOutAt = -1;
     private string _autoPause = ""; // a reason waiting for the next frame (focus loss arrives as a notification)
-    /// <summary>Agents: --pause-at &lt;seconds&gt;[:&lt;player&gt;[:abandon|restart]] opens the pause menu then, as that player (default 1), optionally on a confirm card.</summary>
+    /// <summary>Agents: --pause-at &lt;seconds&gt;[:&lt;player&gt;[:abandon|restart|tips]] opens the pause menu then, as that player (default 1), optionally on a confirm card.</summary>
     private double _pauseAt = -1;
     private int _pauseAtSlot;
     private string _pauseAtCard = ""; // "abandon" / "restart": open that confirm card too (screenshots)
@@ -208,11 +208,11 @@ public partial class Main : Node3D
         _hud.Position = new Vector2(64, 230); // dev text, below the P1 corner panel and its build strip
         _panels = new Ui.WaveHud(this, _view);
         _disconnect = new Ui.DisconnectOverlay(this);
-        _pause = new Ui.PauseMenu(this) { Preview = AbandonPreview, RestartBlocked = RestartBlocked };
+        _pause = new Ui.PauseMenu(this) { Preview = AbandonPreview, RestartBlocked = RestartBlocked, TipsOn = TipsOn, SetTips = SetTips };
         _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode != Mode.Playing || _input.Router.IsConnected(slot) }; // only joined play has controllers to lose
         // --ui-keyboard: show keyboard glyphs for P1 in the demo (agents' screenshots of the keyboard layout).
         bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
-        _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => kbGlyphs && slot == 0 ? Evolve.Core.Input.DeviceId.KeyboardMouse : _input.Router.DeviceInSlot(slot) };
+        _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => kbGlyphs && slot == 0 ? Evolve.Core.Input.DeviceId.KeyboardMouse : _input.Router.DeviceInSlot(slot), TipsOn = slot => TipsOn(_input.Router.DeviceInSlot(slot)), Tips = TipTexts };
         LoadProfile();
         _menuKeys = Args(args, "--menu-keys");
         // Agents' runs never touch the player's saved settings, and screenshots/bench keep their own window size.
@@ -230,6 +230,7 @@ public partial class Main : Node3D
             _aimSheet = list?.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Contains('/') ? x : "weapon/" + x).ToArray() ?? [];
             _demoPlayers = 4;
         }
+        InitPlaytest(args); // playtest tools: session log, notes, surveys, stats, tuning (docs/tech/playtest-tools.md)
         if (Arg(args, "--demo-players") is string dp) _demoPlayers = Math.Clamp(int.Parse(dp, CultureInfo.InvariantCulture), 1, 4);
         // "--demo-aim 0.6,0.8": every demo player holds the right stick that way (agents' screenshots of hand-aim looks).
         if (Arg(args, "--demo-aim") is string da && da.Split(',') is [string ax, string ay])
@@ -342,13 +343,16 @@ public partial class Main : Node3D
         if (_stopped || _content == null) return;
         _elapsed += delta;
         long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
-        _console.Update();
+        if (!PlaytestOverlayOpen) _console.Update(); // a backquote typed into a note never opens the console
         _input.KeyboardSuppressed = _console.IsOpen;
+        bool ptHold = UpdatePlaytest(delta); // a note, survey or tuning panel holds the game and takes the input
+        _input.KeyboardSuppressed |= PlaytestOverlayOpen || _ptKeyRelease; // and the key that closed it must be released first
         // Menu sounds (M6 SFX, docs/audio/direction.md §2.7): any open menu, from any connected device, on real time.
         _view.Feedback.UiFrame(delta, MenuOpen(), _mode == Mode.Playing && _pause.IsOpen, _input.Devices, _input.KeyboardSuppressed);
 
         if (_mode == Mode.Menu)
         {
+            if (ptHold) { MaybeScreenshot(); return; }
             if (UpdateGallery(delta)) return;
             UpdateMenu(delta);
             MaybeScreenshot();
@@ -356,6 +360,7 @@ public partial class Main : Node3D
         }
         if (_mode == Mode.Joining)
         {
+            if (ptHold) { MaybeScreenshot(); return; }
             UpdateSelect(delta);
             // N1 Issue 29 (ui-ux §23.1): the launch frame draws select or the prep cover, never neither. A run that
             // launched this frame goes on to the break update below, which puts the cover up in this same frame.
@@ -389,7 +394,7 @@ public partial class Main : Node3D
         if (_mode == Mode.Playing && _session != null)
         {
             World pw = _session.World;
-            bool canPause = !_results.Visible && !RunOver(out _);
+            bool canPause = !_results.Visible && !RunOver(out _) && !ptHold;
             bool inWave = pw.Run is not RunView rv || rv.Phase == RunPhase.Wave;
             bool before = _pause.Holding;
             // Auto-pause (§5): focus loss (setting) and long frames (always). A long frame's time is dropped: the sim
@@ -405,7 +410,7 @@ public partial class Main : Node3D
                 else _pause.CancelCountdown(); // a hold or countdown on the confirm card cancels (G06)
                 _autoPause = "";
             }
-            if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.ProbeShow(pw, Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1), abandon: _pauseAtCard == "abandon", restart: _pauseAtCard == "restart"); _pauseAt = -1; if (_pauseAtCard is "help" or "settings") _pause.ProbeSub(_pauseAtCard == "settings"); if (_pauseAtCard is "builds" or "wave") _pause.ProbeItem(_pauseAtCard); if (_pauseAtCard is "abandon-now" or "restart-now") { AbandonRun(_pauseAtCard == "restart-now"); return; } } // "-now": confirmed at once (agents, with --profile <scratch>)
+            if (_pauseAt >= 0 && _elapsed >= _pauseAt && canPause) { _pause.ProbeShow(pw, Math.Clamp(_pauseAtSlot, 0, SimConstants.MaxPlayers - 1), abandon: _pauseAtCard == "abandon", restart: _pauseAtCard == "restart", tipsOff: _pauseAtCard == "tips"); _pauseAt = -1; if (_pauseAtCard is "help" or "settings") _pause.ProbeSub(_pauseAtCard == "settings"); if (_pauseAtCard is "builds" or "wave") _pause.ProbeItem(_pauseAtCard); if (_pauseAtCard is "abandon-now" or "restart-now") { AbandonRun(_pauseAtCard == "restart-now"); return; } } // "-now": confirmed at once (agents, with --profile <scratch>)
             pausing = _pause.Update(delta, _input.Router, _input.KeyboardSuppressed, canPause, inWave, pw, held || _input.Router.Paused);
             if (pausing != before) GD.Print(pausing ? $"pause: game held at tick {pw.Tick}" : $"pause: resumed at tick {pw.Tick}");
             switch (_pause.Take())
@@ -422,6 +427,7 @@ public partial class Main : Node3D
                     _pauseSheets ??= new Ui.BreakScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot) };
                     _pauseSheets.ShowSheets(pw, layer: 5);
                     break;
+                case Ui.PauseAction.Note: OpenNote(_pause.ActingSlot, _input.Router.DeviceInSlot(Math.Max(0, _pause.ActingSlot)), fromPause: true); break;
                 case Ui.PauseAction.Help: EnsureMenu().OpenPage(settings: false); break;
                 case Ui.PauseAction.Settings: EnsureMenu().OpenPage(settings: true); break;
             }
@@ -444,11 +450,13 @@ public partial class Main : Node3D
                 }
             }
         }
-        bool uiPaused = _mode == Mode.Playing && (_input.Router.Paused || pausing); // a disconnect or menu pause freezes the UI's timers too (§12.4, §15.4)
+        if (_mode == Mode.Playing) NoteClosedCheck(_session?.World is World nw && InWavePhase(nw));
+        bool uiPaused = _mode == Mode.Playing && (_input.Router.Paused || pausing || ptHold); // a disconnect, menu pause or playtest card freezes the UI's timers too (§12.4, §15.4)
         double uiDelta = uiPaused ? 0 : delta;
         if (_results.Visible)
         {
-            Ui.ResultsAction chosen = _results.Update(uiDelta, uiPaused ? _ => default : MenuButtonsFor);
+            // A playtest survey over results: suppressed (not just empty), so the A that answers its last question can't press a results button.
+            Ui.ResultsAction chosen = _results.Update(uiDelta, ptHold ? _ => new Ui.MenuButtons { Suppressed = true } : uiPaused ? _ => default : MenuButtonsFor);
             if (_mode == Mode.Playing) switch (chosen)
             {
                 case Ui.ResultsAction.SameTeam: BackToSelect(sameTeam: true); return;
@@ -456,7 +464,8 @@ public partial class Main : Node3D
                 case Ui.ResultsAction.MainMenu: BackToMenu(); return;
             }
         }
-        bool paused = _mode == Mode.Playing && (_input.Router.Paused || held || pausing || _abandoned);
+        bool paused = _mode == Mode.Playing && (_input.Router.Paused || held || pausing || _abandoned || ptHold);
+        if (_mode == Mode.Playing) _recorder.OnFrame(delta, paused);
         if (paused) _input.BlockHeldActions(); // fire / dash held through a pause are ignored until released (pause-menu §4, G08)
         _view.Feedback.Paused = paused; // game sounds hold where they are
 
@@ -491,6 +500,7 @@ public partial class Main : Node3D
             _results.BossName = _panels.Objectives.BossName;
             _results.Open(rw);
             RecordRunInProfile(_session);
+            PlaytestRunEnded();
             foreach (string keys in Args(OS.GetCmdlineUserArgs(), "--results-keys")) // "<player>:<keys>" (agents' screenshots)
                 if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _results.Script(who - 1, keys[(at + 1)..]);
         }
@@ -648,7 +658,7 @@ public partial class Main : Node3D
         // Paused: the break's edges are suppressed, so a button held through the pause (the B / Start that closed it)
         // must be released before it counts (pause-menu §4, G07); running holds cancel.
         _breaks.Update(_session.World, delta, paused ? _ => new Ui.MenuButtons { Suppressed = true } : MenuButtonsFor,
-                       c => _view.Feedback.Act(_session.World, c, a => _session.Act(a))); // each action with its sound (M6 SFX)
+                       c => _view.Feedback.Act(_session.World, c, a => ActAndLog(a))); // each action with its sound (M6 SFX), logged for playtests
     }
 
     /// <summary>A menu has focus (its button presses click): the title and select, the break, results, pause and its pages.</summary>
@@ -706,6 +716,7 @@ public partial class Main : Node3D
         }
         if (_session == null) return new DebugResult(false, "the console needs a play session (join, or --demo); replays and the crowd scene have none");
         DebugResult result = _session.Console(line);
+        _recorder.NoteConsole(line, result.Ok);
         return line.Trim() == "help" && result.Ok ? result with { Output = result.Output + "\nprofile (not recorded in replays):\n" + Evolve.Core.Profile.ProfileConsole.Usage } : result;
     }
 
@@ -762,7 +773,7 @@ public partial class Main : Node3D
         if (_select == null)
         {
             _input.ManualJoin = true;
-            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Seen = id => MarkSeen([id]) };
+            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips };
             if (_scenario?.Launch.Difficulty is string sd) _select.State.SetDifficulty(sd); // a scenario presets it
             else if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // defaults to the last used (§20.2)
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
@@ -809,7 +820,7 @@ public partial class Main : Node3D
         DefaultsDef defaults = _content.Defaults; // presentation/defaults.json (N1 Issue 10)
         WorldSetup setup = DemoScenes.CrawlerRing(_content) with
         {
-            Seed = _runSeed,
+            Seed = _scenario?.Launch.Seed ?? _runSeed, // a fixed-seed scenario plays the same spawns and shops every time
             PlayerCount = players,
             // With characters, each starts with its own weapons (--weapon still overrides P1's loadout).
             PlayerWeapons = picked ? [] : Enumerable.Repeat(defaults.Weapon, players).ToArray(),
@@ -833,7 +844,9 @@ public partial class Main : Node3D
         if (mode == Mode.Demo && _aimSheet != null) setup = AimSheet.Setup(_content, setup, _aimSheet);
         if (mode == Mode.Demo && (_motionDemo || _enemyDemo) && _waveId == null) setup = setup with { Enemies = [] }; // motion review: no crowd in the way
         if (mode == Mode.Demo && _motionDemo) _view.ReviewOut = p => _session != null && MotionDemo.IsOut(_session.World.Tick, p);
-        _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
+        ContentSet runContent = mode == Mode.Playing ? RunContent() : _content; // playtest tuning (start-of-run patches)
+        if (mode != Mode.Playing) _runPatches = [];
+        _session = new RunSession(runContent, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes"), Tuning = _runPatches });
         _bossPhasePending = _bossId != null && _bossPhase > 1; // every (re)start of a --boss session enters the phase again
         _panels.Objectives.Reset(); // a new run's HUD starts clean (no banner or results from the last one)
         if (mode == Mode.Demo) _session.Console("god on"); // scripted demo for screenshots: P1 must not die
@@ -847,9 +860,10 @@ public partial class Main : Node3D
         if (_scenarioFailed != null)
         {
             // §18.10: a scenario whose setup fails starts plainly instead (the HUD line says which line failed).
-            _session = new RunSession(_content, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes") });
+            _session = new RunSession(runContent, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes"), Tuning = _runPatches });
             GD.PrintErr($"playtest scenario {_scenario!.Id}: '{_scenarioFailed}' failed; starting plainly");
         }
+        BeginPlaytestRun();
     }
 
     /// <summary>
@@ -866,7 +880,7 @@ public partial class Main : Node3D
         EndSession();
         _mode = Mode.Joining;
         _input.ManualJoin = true;
-        _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]) }; // same team keeps the scenario
+        _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips }; // same team keeps the scenario
         if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // and the difficulty (last used)
         if (!sameTeam) return;
         for (int i = 0; i < devices.Count; i++)
@@ -977,6 +991,7 @@ public partial class Main : Node3D
     private void OpenMenu(bool title = false)
     {
         _mode = Mode.Menu;
+        Ui.Ui.Content = _content; // a tuned run's content stays with that run
         EnsureMenu();
         if (title) _menu!.OpenTitle();
         else _menu!.Open();
@@ -998,6 +1013,10 @@ public partial class Main : Node3D
                 FitsScreen = FitsScreen,
                 BuildLine = $"v{version} · M4 · content {_content.Fingerprint[..Math.Min(8, _content.Fingerprint.Length)]}",
                 Unavailable = s => s.Unavailable(_content),
+                PtKnobs = _tuningDoc.Expand(_content),
+                PtPrefs = _prefs,
+                PtPrefsChanged = SavePrefs,
+                PtFolder = _recorder.Root,
             };
             try
             {
@@ -1085,6 +1104,7 @@ public partial class Main : Node3D
         _waveId = s.Launch.Wave;
         _arenaId = s.Launch.Arena;
         _consoleLines = s.Launch.Console;
+        PlaytestScenarioStart(s); // tuning, and a blind A/B variant (adds its console lines)
         GD.Print($"playtest scenario: {s.Id}");
     }
 
@@ -1092,6 +1112,7 @@ public partial class Main : Node3D
     {
         if (_scenario == null) return;
         _scenario = null;
+        PlaytestScenarioEnd();
         _breaks.Discovered.Clear();
         _breaks.Discovered.UnionWith(_profileSnapshot.Recipes);
         _seenTypes.Clear();
@@ -1109,6 +1130,20 @@ public partial class Main : Node3D
 
     private string? ScenarioBanner => _scenario == null ? null
         : $"PLAYTEST · {_scenario.Title}" + (_scenarioFailed != null ? $"  (setup line '{_scenarioFailed}' failed: started plainly)" : "");
+
+    /// <summary>Break tips per device (build legibility round 3): on unless this device turned them off at select.</summary>
+    private bool TipsOn(Evolve.Core.Input.DeviceId? d) => _settings.TipsFor(Ui.Ui.DeviceKey(d));
+
+    private void SetTips(Evolve.Core.Input.DeviceId? d, bool on)
+    {
+        _settings.SetTips(Ui.Ui.DeviceKey(d), on);
+        GD.Print($"tips: {Ui.Ui.DeviceKey(d)} {(on ? "on" : "off")}");
+        _settingsDirty = true;
+        SaveSettings();
+    }
+
+    private System.Collections.Generic.IReadOnlyDictionary<string, string>? _tipTexts;
+    private System.Collections.Generic.IReadOnlyDictionary<string, string> TipTexts => _tipTexts ??= Evolve.Core.Menus.HelpDoc.Load(MenuFile("help.json")).Tips;
 
     private void OnSettingChanged(string key)
     {
@@ -1207,6 +1242,7 @@ public partial class Main : Node3D
                     _bossPhasePending = false;
                     GD.Print($"boss: {_bossId} in phase {_session.World.BossBar?.Phase + 1} at tick {_session.World.Tick}");
                 }
+                PlaytestAfterStep(_session.World);
             }
             catch (SimCrashException crash)
             {
@@ -1251,8 +1287,16 @@ public partial class Main : Node3D
     {
         _mode = Mode.Replay;
         ReplayData replay = ReplayFile.Load(path);
-        GD.Print(ReplayVerifier.Verify(_content, replay).ToString());
-        _replayWorld = new World(_content, replay.Setup);
+        ContentSet rc = _content;
+        if (replay.Tuning.Count > 0) // a tuned playtest run: play it back on the same numbers
+        {
+            LoadResult tuned = ContentLoader.Load(ContentPaths.ContentRoot(), null, replay.Tuning);
+            if (tuned.Ok) rc = tuned.Content!;
+            else GD.PrintErr($"replay tuning failed to load:\n{tuned.Report}");
+            GD.Print($"replay tuning: {string.Join("; ", replay.Tuning)}");
+        }
+        GD.Print(ReplayVerifier.Verify(rc, replay).ToString());
+        _replayWorld = new World(rc, replay.Setup);
         _replayStream = new CommandStream(replay);
         _replayEnd = replay.EndTick;
     }
@@ -1282,6 +1326,7 @@ public partial class Main : Node3D
                 break;
             case Mode.Playing:
                 if (_scenario != null) sb.AppendLine(ScenarioBanner);
+                if (_session?.World is World tw && TunedHudLine(tw, _runPatches) is string tl) sb.AppendLine(tl);
                 break;
             case Mode.Demo:
                 sb.AppendLine("DEMO (scripted input)");
@@ -1349,6 +1394,7 @@ public partial class Main : Node3D
     public override void _ExitTree()
     {
         SaveReplay();
+        _recorder?.Close(); // the run in progress, the log and the reports
         SaveSettings(); // Alt+F4 / window close / Steam "Exit" (§18.7): only if something changed
     }
 
@@ -1386,6 +1432,7 @@ public partial class Main : Node3D
     private void SaveReplay()
     {
         if (_session == null) return;
+        _recorder?.EndRun(_abandoned ? "abandoned" : _session.World.RunOutcome.ToString().ToLowerInvariant()); // kept as run-NN in the session folder
         string dir = ContentPaths.UserDir("replays");
         string note = $"client {_mode} session" + (_abandoned ? " · ended: abandoned" : "");
         if (_mode != Mode.Playing)

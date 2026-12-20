@@ -322,7 +322,8 @@ public sealed partial class MainMenu
                 else if (back) Back();
                 break;
             case ScreenIds.Playtest:
-                if (e.StepY != 0) MoveScenario(e.StepY);
+                if (_toolsEditing && _ptRow == ToolsRow) ToolsInput(e, back);
+                else if (e.StepY != 0) MoveScenario(e.StepY);
                 else if (page != 0) TurnGuidePage(page);
                 else if (e.Pressed(Btn.A)) return LaunchScenario();
                 else if (back) Back();
@@ -515,6 +516,7 @@ public sealed partial class MainMenu
                 else TurnHelpPage(t.Dir);
                 break;
             case ScreenIds.Playtest:
+                if (t.Item <= -10) { ToolsClick(-10 - t.Item, t.Dir); break; } // a tools-pane row
                 if (t.Item >= 0 && t.Item == _ptRow && t.Dir == 1) return LaunchScenario(); // the Launch button
                 if (t.Item >= 0) { _ptRow = t.Item; _ptPage = 0; }
                 else TurnGuidePage(t.Dir);
