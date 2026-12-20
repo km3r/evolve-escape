@@ -54,7 +54,7 @@ public sealed partial class MockupPages
             if (textLines == 2) Ui.Text(c, new Vector2(r.Position.X + S1, ny + Line(TMin)), e[1], TMin, Ui.Txt2, null, tile - 2 * S1, HorizontalAlignment.Center);
         }
         if (Ui.Fits("GAP: RosterTile", TMin, rx0 - X0 - S2, Ui.Bold)) Ui.Text(c, new Vector2(X0, rty), "GAP: RosterTile", TMin, Ui.Txt2, Ui.Bold, rx0 - X0 - S2);
-        else Ui.Text(c, new Vector2(X0, rty - Line(TMin) - 2), "GAP: RosterTile", TMin, Ui.Txt2, Ui.Bold);
+        else Ui.Text(c, new Vector2(X1 - Ui.Width("GAP: RosterTile", TMin, Ui.Bold), rty - Line(TMin) - 6), "GAP: RosterTile", TMin, Ui.Txt2, Ui.Bold);
         for (int p = 0; p < n; p++) Bracket(c, tiles[Math.Min(focus[p], tiles.Count - 1)], p);
         // Columns: 4 × 295 at x 38 / 341 / 644 / 947 (y 320–776).
         float cy = MathF.Max(sub == 0 ? 320 : 0, tiles[^1].End.Y + 24);
@@ -227,8 +227,9 @@ public sealed partial class MockupPages
         Ui.Text(c, new Vector2(r.End.X - 8 - mw, y), money, TMin, Ui.Txt, Ui.Bold);
         Ui.Draw(c, G.Coin, new Vector2(r.End.X - 8 - mw - S1 - IconMin, y + (lh - IconMin) / 2), IconMin, Ui.Txt2);
         if (lw > 0) Ui.Text(c, new Vector2(r.End.X - 8 - mw - S1 - IconMin - lw, y), lvl, TMin, Ui.Txt, Ui.Bold);
-        string nm = FitName(Short(p), r.End.X - 8 - mw - S1 - IconMin - lw - S2 - nx, TMin);
-        if (nm.Length > 0) Ui.Text(c, new Vector2(nx, y), nm, TMin, Ui.Txt2);
+        float nameRoom = r.End.X - 8 - mw - S1 - IconMin - lw - S2 - nx;
+        string nm = FitName(Short(p), nameRoom, TMin);
+        if (nm.Length > 0) Ui.Text(c, new Vector2(nx, y), nm, TMin, Ui.Txt2, null, nameRoom);
         y += lh + 2;
         float rowH = Line(TLabel);
         if (@out)

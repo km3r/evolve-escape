@@ -351,6 +351,12 @@ Playtest replays are calibration data through their run summaries (Issue 2), not
 
 **Stories**: 8
 
+**Results (2026-12-20, branch `n1-issue-22`; waiting on the user's review)**
+- Part 1: the spec, `docs/design/ui/mockups.md` (ui-ux-designer, Proposed): every screen's layout, mock state, redesign delta, choices C1–C7, page IDs and gaps.
+- Part 2: `--gallery mockups` (gallery full-screen page mode, the spec's first gap) with all 23 page IDs of §13.1 and their sub-pages, composed from the Issue 21 kit and tokens (`client/src/Ui/Mockups/`), fake data in `game/fixtures/ui-mockups/mockups.json`, a real Cellblock frame as the HUD / break backdrop (`--no-hud` capture). Recommended option for C1–C7; C3 (b) and C4 (a) also rendered as "alt" sub-pages. Gaps are dashed "GAP: …" placeholders with their content sketched; existing static routines (body figure, limit rail, element and strain marks, body map, font pad glyphs) are called and captioned "legacy draw".
+- `pwsh game/tools/mockup-sheets.ps1`: 105 shots at 1280 × 800 → 14 sheets ([smallest count 100%] [4P 100%] [4P 130%], plus 2P / 3P rows) in `docs/design/ui/mockups/sheets/` with `index.md` (deltas, choices, gaps, findings, fit table). Fit probe (`ui-matrix.ps1 -Gallery mockups`): 0 issues at 100%, 55 at 115%, 111 at 130% (3–4P break quadrants, Settings GENERAL, Help topics: see the index).
+- Real screens unchanged (break 1P / 4P and pause screenshots compared before / after; the kit additions are optional parameters and a compact card row for cards shorter than their parts).
+
 ## Issue 23: Aimed vs idle fallback
 **Type**: AFK · **Blocked by**: 1 · on `n1`, in the playtest build if ready (Q-174)
 
