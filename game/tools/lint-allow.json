@@ -1,13 +1,4 @@
 {
   "notes": "Documented exceptions to evolve-runner validate lints (N1 Issue 11). Each entry names what it allows and why; validate prints allowed entries as warnings and flags entries that are no longer needed. tagsDoc: tags in content/*/registries/tags.json that docs/design/interactions.md section 1 (the closed tag list, owned by systems-designer) does not list yet. Remove an entry once the doc lists the tag (N1 Issue 12 regroups that doc).",
-  "tagsDoc": [
-    {
-      "tag": "trigger:on-dash-end",
-      "reason": "used by mutation/spring-tendons; asked for in interactions.md Review notes 2026-11-06 ('New trigger trigger:on-dash-end') but never added to the section 1 table; systems-designer to add it"
-    },
-    {
-      "tag": "enemy:heavy",
-      "reason": "used by enemy/brute and elite-trait/explosive; section 1's 'Not tags' table marks it TBD (register it or remove it from data); systems-designer and combat-designer to decide"
-    }
-  ]
+  "tagsDoc": []
 }

@@ -194,20 +194,22 @@ public class PresentationLintTests
         Dictionary<string, string> allow = TagDocLint.LoadAllowList(Path.Combine(TestData.GameDir, "tools", "lint-allow.json"), issues);
         issues.AddRange(TagDocLint.Check(TestData.Base.Tags, doc, allow));
         Assert.True(Errors(issues).Count == 0, string.Join("\n", issues));
-        Assert.Contains(issues, i => i.Field == "trigger:on-dash-end" && i.Severity == Severity.Warning); // allowed, still shown
     }
 
     [Fact]
     public void TagDoc_AnUndocumentedTagFails_ADocOnlyTagWarns() // QA 11-04
     {
-        string doc = File.ReadAllText(Path.Combine(TestData.GameDir, "..", "docs", "design", "interactions.md"));
+        // Issue 12 documented every tag, so drop one row from a copy of the live doc to make it undocumented.
+        string live = File.ReadAllText(Path.Combine(TestData.GameDir, "..", "docs", "design", "interactions.md")).Replace("\r\n", "\n");
+        string row = live.Split('\n').Single(l => l.StartsWith("| | `on-dash-end` |", StringComparison.Ordinal));
+        string doc = live.Replace(row + "\n", "");
         List<ValidationIssue> issues = TagDocLint.Check(TestData.Base.Tags, doc, new Dictionary<string, string>());
         ValidationIssue undocumented = Assert.Single(issues, i => i.Field == "trigger:on-dash-end");
         Assert.Equal(Severity.Error, undocumented.Severity);
         Assert.StartsWith("ERROR registries/tags.json › trigger:on-dash-end › not documented in docs/design/interactions.md §1", undocumented.ToString());
 
-        string withExtra = doc.Replace("| `enemy:` | `elite`, `boss` |", "| `enemy:` | `elite`, `boss`, `ghost` |");
-        Assert.NotEqual(doc, withExtra);
+        string withExtra = live.Replace("| `enemy:` | `elite`, `boss`, `heavy` |", "| `enemy:` | `elite`, `boss`, `heavy`, `ghost` |");
+        Assert.NotEqual(live, withExtra);
         ValidationIssue docOnly = Assert.Single(TagDocLint.Check(TestData.Base.Tags, withExtra, new Dictionary<string, string>()), i => i.Field == "enemy:ghost");
         Assert.Equal((Severity.Warning, TagDocLint.DocName), (docOnly.Severity, docOnly.File));
     }
