@@ -195,7 +195,7 @@ public sealed class ContentGallery
     {
         Vector3 size = id[..id.IndexOf('/')] switch
         {
-            "weapon" => new Vector3(0.25f, 0.2f, 0.7f),
+            "weapon" => new Vector3(0.16f, 0.12f, 0.5f),
             "character" => new Vector3(0.7f, 1.7f, 0.5f),
             "implant" => new Vector3(0.3f, 0.3f, 0.3f),
             "enemy" when _content.HasEnemy(id) => new Vector3(2f, 1.2f, 2f) * _content.Enemy(id).Stats.Radius,
