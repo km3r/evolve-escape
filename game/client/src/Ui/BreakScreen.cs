@@ -6,6 +6,7 @@ using Evolve.Core.Content;
 using Evolve.Core.Input;
 using Evolve.Core.Runs;
 using Evolve.Core.Simulation;
+using Evolve.Ui.Break;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -31,7 +32,7 @@ public sealed partial class BreakScreen
     {
         public readonly MenuEdges E = new();
         public int Section;
-        public readonly (int Row, int Col)[] Focus = new (int, int)[5];
+        public readonly (int Row, int Col)[] Focus = new (int, int)[MaxSections];
         /// <summary>The TRADE gift composer (M5 Issue 6): receiver slot (-1 = first teammate) and amount.</summary>
         public int GiftTo = -1, GiftAmount = 20;
         /// <summary>The composer's kind (0 gift, 1 pass, 2 pool) and its pick (loadout weapon / shop card).</summary>
@@ -54,11 +55,43 @@ public sealed partial class BreakScreen
     }
 
     private const string Ready = "action/ready";
-    private static readonly string[] SectionNames = ["PICKS", "SHOP", "LOADOUT", "READY", "TRADE"];
-    /// <summary>Section 4 (TRADE, M5 Issue 6) sits between LOADOUT and READY, only while the Exchange is open (ui-ux §22.3).</summary>
-    private const int TradeSection = 4;
+    /// <summary>
+    /// The sections are the break section registry (design-system §10, N1 Issue 21): order, labels, when each is shown
+    /// (TRADE only at the Exchange, ui-ux §22.3) and enabled (SHOP and LOADOUT dimmed in the prep break, §19.7), and the
+    /// opening focus come from <c>presentation/break-sections.json</c> and its conditions. The core bodies keep their
+    /// indices (0 picks, 1 shop, 2 loadout, 3 ready, 4 trade); an add-on section gets an index after them and draws
+    /// through its plug-in (<see cref="IBreakSectionView"/>).
+    /// </summary>
+    private static readonly List<string> SectionIds = [Evolve.Ui.Break.SectionIds.Picks, Evolve.Ui.Break.SectionIds.Shop, Evolve.Ui.Break.SectionIds.Loadout, Evolve.Ui.Break.SectionIds.Ready, Evolve.Ui.Break.SectionIds.Trade];
+    private const int TradeSection = 4, MaxSections = 16;
 
-    private static int[] SectionOrder(World w) => w.ExchangeOpen ? [0, 1, 2, TradeSection, 3] : [0, 1, 2, 3];
+    private static int SectionIndex(string? id)
+    {
+        if (id == null) return 1;
+        int i = SectionIds.IndexOf(id);
+        if (i >= 0) return i;
+        if (SectionIds.Count >= MaxSections) return 1;
+        SectionIds.Add(id); // an add-on section: the next free index
+        return SectionIds.Count - 1;
+    }
+
+    private static string SectionId(int index) => index >= 0 && index < SectionIds.Count ? SectionIds[index] : Evolve.Ui.Break.SectionIds.Shop;
+
+    /// <summary>The read-only run view the section conditions read (ADR-0006 §7).</summary>
+    private sealed class BreakView(World w) : IBreakView
+    {
+        public bool IsPrepBreak => w.IsPrepBreak;
+        public bool ExchangeOpen => w.ExchangeOpen;
+        public bool HasOffer(int slot) => w.CurrentOffer(slot) != null;
+        public bool Flag(string name) => false;
+    }
+
+    private static int[] SectionOrder(World w, int p) => [.. UiHost.Sections.Shown(new BreakView(w), p).Select(d => SectionIndex(d.Id))];
+
+    private static bool SectionEnabled(World w, int p, int index) => UiHost.Sections.Get(SectionId(index)) is not BreakSectionDef d || UiHost.Sections.Enabled(d, new BreakView(w), p);
+
+    /// <summary>Where focus opens (and goes after the last pick): picks if one waits, the prep break's READY, else the shop.</summary>
+    private static int OpenSection(World w, int p) => SectionIndex(UiHost.Sections.OpenFirst(new BreakView(w), p));
 
     private readonly CanvasLayer _layer;
     private readonly UiCanvas _canvas;
@@ -247,7 +280,7 @@ public sealed partial class BreakScreen
             s.Modal = Modal.None;
             s.Chip = false; // READY from the last break must not carry over (playtest 2026-11-16 F8)
             Array.Clear(s.Focus);
-            s.Section = w.CurrentOffer(p) != null ? 0 : w.IsPrepBreak ? 3 : 1; // opening focus: picks if one waits, else the shop (§5.3)
+            s.Section = OpenSection(w, p); // opening focus: picks if one waits, else the shop (§5.3); data: break-sections.json openFirst
             s.Toast = "";
         }
     }
@@ -408,10 +441,8 @@ public sealed partial class BreakScreen
 
     private void Section(World w, int p, Panel s, int dir)
     {
-        int[] order = SectionOrder(w);
-        int at = Math.Max(0, Array.IndexOf(order, s.Section));
-        s.Section = order[Math.Clamp(at + dir, 0, order.Length - 1)]; // no wrap: RB always ends on READY (§5.3)
-        if (w.IsPrepBreak && s.Section is 1 or 2) s.Section = dir > 0 ? 3 : 0; // the prep break: picks and READY only (§19.7)
+        // No wrap: RB always ends on READY (§5.3); disabled sections are skipped (the prep break: picks and READY, §19.7).
+        s.Section = SectionIndex(UiHost.Sections.Step(SectionId(s.Section), dir, new BreakView(w), p));
     }
 
     private void Confirm(World w, int p, Panel s, Item cur)
@@ -422,7 +453,7 @@ public sealed partial class BreakScreen
                 if (w.CurrentOffer(p) is PickOffer offer && offer.Kind == PickKind.Mutation && w.ReplacedBy(p, offer.Cards[cur.Index].Id) != null)
                     Open(s, Modal.Replace, cur);
                 else Send(p, new BreakCommand(p, "action/pick", Index: cur.Index));
-                if (w.CurrentOffer(p) == null && s.Modal == Modal.None) s.Section = w.IsPrepBreak ? 3 : 1; // last pick: on to the shop (prep break: READY)
+                if (w.CurrentOffer(p) == null && s.Modal == Modal.None) s.Section = OpenSection(w, p); // last pick: on to the shop (prep break: READY)
                 break;
             case Kind.PickReroll: Send(p, new BreakCommand(p, "action/reroll-pick")); break;
             case Kind.TradeSend:
@@ -515,7 +546,7 @@ public sealed partial class BreakScreen
             case Modal.Replace:
                 if (e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds)
                 {
-                    if (Send(p, new BreakCommand(p, "action/pick", "replace", s.Target.Index)).Ok && w.CurrentOffer(p) == null) s.Section = w.IsPrepBreak ? 3 : 1;
+                    if (Send(p, new BreakCommand(p, "action/pick", "replace", s.Target.Index)).Ok && w.CurrentOffer(p) == null) s.Section = OpenSection(w, p);
                     s.Modal = Modal.None;
                     s.E.Reset();
                 }
@@ -980,6 +1011,10 @@ public sealed partial class BreakScreen
             case 2: DrawLoadout(t, w, p, l, items, cur, dim, s); break;
             case 3: DrawReady(t, w, p, l, items, cur); break;
             case TradeSection: DrawTrade(t, w, p, l, items, cur, s); break;
+            default: // an add-on section draws through its plug-in
+                if (UiHost.Registry.BreakSections.Get(SectionId(s.Section)) is IBreakSectionView view)
+                    view.Draw(t.C, new Rect2(t.P(l.Pad, l.BodyY), new Vector2(l.BodyW, l.HintY - l.BodyY)), w, p);
+                break;
         }
         if (l.BuildColumn) BuildColumn(t, w, p, s, cur);
         if (l.BuildStrip && s.Section != 2 && s.Section != 1) BuildStrip(t, w, p, l);
@@ -1101,7 +1136,7 @@ public sealed partial class BreakScreen
     {
         CanvasItem c = t.C;
         float width = l.N == 1 ? l.BodyW : l.Panel.Size.X - 2 * l.Pad;
-        int[] order = SectionOrder(w);
+        int[] order = SectionOrder(w, p);
         float tw = width / order.Length;
         c.DrawLine(t.P(l.Pad, l.TabsY + l.TabsH), t.P(l.Pad + width, l.TabsY + l.TabsH), Ui.Rule, 1);
         int fs = l.N >= 3 || order.Length > 4 ? 20 : 22;
@@ -1118,9 +1153,9 @@ public sealed partial class BreakScreen
                 _ => "",
             };
             var r = t.R(l.Pad + pos * tw, l.TabsY, tw, l.TabsH);
-            bool shut = w.IsPrepBreak && i is 1 or 2; // the shop opens after wave 1 (§19.7)
+            bool shut = !SectionEnabled(w, p, i); // e.g. the shop opens after wave 1 (§19.7)
             if (shut) badge = "";
-            Ui.TextMid(c, r.Position, r.Size.Y, SectionNames[i] + badge, fs, shut ? Ui.Off : i == on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
+            Ui.TextMid(c, r.Position, r.Size.Y, (UiHost.Sections.Get(SectionId(i))?.Label ?? SectionId(i)) + badge, fs, shut ? Ui.Off : i == on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
             if (i == on) c.DrawRect(new Rect2(r.Position.X + 6, r.End.Y - 3, r.Size.X - 12, 3), pc);
         }
     }
@@ -2423,4 +2458,13 @@ internal static class WorldUiExtensions
 {
     /// <summary>Weapon tiles to draw: the character's slot count (4 in the slice).</summary>
     public static int SlotsShown(this World w, int p) => Math.Max(w.WeaponSlotCount(p), w.WeaponCount(p));
+}
+
+/// <summary>
+/// A break section an add-on draws (design-system §10): registered in <c>UiRegistry.BreakSections</c> under its ID, with
+/// an entry in <c>presentation/break-sections.json</c>. It gets the section body rectangle in design pixels.
+/// </summary>
+public interface IBreakSectionView
+{
+    void Draw(CanvasItem c, Rect2 body, World w, int slot);
 }

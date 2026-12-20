@@ -390,29 +390,16 @@ public static partial class Ui
     public static float Hints(CanvasItem c, Vector2 pos, float h, IEnumerable<(string Key, string Label)> items, bool keyboard, int size = 22, float maxX = float.MaxValue)
     {
         int glyph = Math.Min(26, (int)h - 4);
-        var list = items.ToList();
-        float gap = 18;
-        float Measure()
+        // The drop order is pure layout maths (Evolve.Ui.Kit.HintBarLayout, N1 Issue 21); widths come from the font here.
+        float HintWidth(Evolve.Ui.Kit.Hint i)
         {
             float w = 0;
-            foreach ((string key, string label) in list)
-            {
-                string k = key.StartsWith("hold ", StringComparison.Ordinal) ? key[5..] : key;
-                if (key.StartsWith("hold ", StringComparison.Ordinal)) w += Width("hold", size - 4) + 4;
-                if (k.Length > 0) w += ButtonWidth(k, keyboard, glyph) + 6;
-                w += (label.Length > 0 ? Width(label, size) : 0) + gap;
-            }
-            return w - gap;
+            if (i.IsHold) w += Width("hold", size - 4) + 4;
+            if (i.Button.Length > 0) w += ButtonWidth(i.Button, keyboard, glyph) + 6;
+            return w + (i.Label.Length > 0 ? Width(i.Label, size) : 0);
         }
-        float room = maxX - pos.X;
-        if (Measure() > room) gap = 10;
-        while (Measure() > room && list.Count > 1)
-        {
-            int drop = list.FindIndex(i => i.Key == "View");
-            if (drop < 0) drop = list.FindIndex(i => i.Key == "LB");
-            if (drop >= 0 && list[drop].Key == "LB" && drop + 1 < list.Count && list[drop + 1].Key == "RB") { list.RemoveAt(drop + 1); list.RemoveAt(drop); continue; }
-            list.RemoveAt(drop >= 0 ? drop : list.Count - 1);
-        }
+        (List<Evolve.Ui.Kit.Hint> kept, float gap) = Evolve.Ui.Kit.HintBarLayout.Fit(items.Select(i => new Evolve.Ui.Kit.Hint(i.Key, i.Label)), HintWidth, maxX - pos.X);
+        var list = kept.Select(i => (i.Key, i.Label)).ToList();
         float x = pos.X;
         foreach ((string key, string label) in list)
         {

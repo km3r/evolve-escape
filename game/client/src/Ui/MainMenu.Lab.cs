@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Profile;
+using Evolve.Ui.Router;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -50,7 +51,7 @@ public sealed partial class MainMenu
 
     private void OpenLab()
     {
-        _page = Page.Lab;
+        Go(ScreenIds.Lab);
         IReadOnlyList<LabTab> tabs = LabRules.Catalog(Lab!.Content, LabProfile); // sorted on entry only (§20.5 Order)
         _labOrder = [.. tabs.Select(t => t.Entries.Select(e => e.Id).ToArray()),
                      Lab.Content.ChallengesInOrder.Select(ch => ch.Def.Id).ToArray()];
@@ -143,7 +144,7 @@ public sealed partial class MainMenu
         }
     }
 
-    private bool LabHoldTarget => _page == Page.Lab && !LabReadOnly && _time >= _labGuardUntil && FocusedEntry is { State: LabState.Affordable };
+    private bool LabHoldTarget => _page == ScreenIds.Lab && !LabReadOnly && _time >= _labGuardUntil && FocusedEntry is { State: LabState.Affordable };
 
     /// <summary>The hold or second press completed: the atomic purchase.</summary>
     private void LabBuy()
@@ -215,9 +216,9 @@ public sealed partial class MainMenu
             }
         }
         Open();
-        Check(Shown.Contains(ItemLab) && Array.IndexOf(Shown, ItemLab) == 1); // PLAY · LAB · …
+        Check(Shown.Contains(ScreenIds.Lab) && Array.IndexOf(Shown, ScreenIds.Lab) == 1); // PLAY · LAB · …
         Run("down A");
-        Check(_page == Page.Lab && _labTab == 0 && _labOrder.Length == LabTabs);
+        Check(_page == ScreenIds.Lab && _labTab == 0 && _labOrder.Length == LabTabs);
         int seenTabs = 0;
         for (int t = 0; t < LabTabs; t++) { if (_labTab == t) seenTabs++; Run("RB"); }
         Check(seenTabs == LabTabs && _labTab == LabTabs - 1); // no wrap at the end
@@ -268,7 +269,7 @@ public sealed partial class MainMenu
             Check(LabProfile.ResearchData == research - cost && FocusedEntry?.State == LabState.Unlocked);
         }
         Run("B");
-        Check(_page == Page.Main && _focus == ItemLab);
+        Check(_page == ScreenIds.Menu && _focus == ScreenIds.Lab);
         Close();
         return (checks, expected);
     }

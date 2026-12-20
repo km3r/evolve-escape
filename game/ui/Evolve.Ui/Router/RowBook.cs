@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
+using Evolve.Ui.Break;
 
 namespace Evolve.Ui.Router;
 
@@ -89,4 +90,41 @@ public sealed class FlagView : IRowView
     }
 
     public bool Flag(string name) => _on.Contains(name);
+}
+
+/// <summary>
+/// What the core client answers (its <c>IUiModule</c> registers exactly these; the self-test checks it), so
+/// <c>validate</c> can report data rows and sections nothing in the core build answers without starting Godot.
+/// </summary>
+public static class CoreUi
+{
+    public const string Play = "action/play", Quit = "action/quit", Resume = "action/resume", Builds = "action/builds",
+        Wave = "action/wave", Players = "action/players", Restart = "action/restart", Abandon = "action/abandon";
+
+    public static readonly string[] Actions = [Play, Quit, Resume, Builds, Wave, Players, Restart, Abandon];
+
+    public static readonly string[] Screens = [ScreenIds.Title, ScreenIds.Menu, ScreenIds.Help, ScreenIds.Settings, ScreenIds.Lab, ScreenIds.Playtest, ScreenIds.Gallery];
+
+    public static readonly string[] Sections = [Break.SectionIds.Picks, Break.SectionIds.Shop, Break.SectionIds.Loadout, Break.SectionIds.Trade, Break.SectionIds.Ready];
+
+    public static bool Answers(string id) => Array.IndexOf(Actions, id) >= 0 || Array.IndexOf(Screens, id) >= 0;
+
+    /// <summary>Every load problem in the router data (screens, break sections, menu and pause rows), as (errors, warnings).</summary>
+    public static (List<string> Errors, List<string> Warnings) Validate(string contentRoot, UiTheme theme, GlyphIndex glyphs)
+    {
+        var errors = new List<string>();
+        var warnings = new List<string>();
+        ScreenBook screens = ScreenBook.Load(contentRoot, theme);
+        errors.AddRange(screens.Errors);
+        BreakSectionBook sections = BreakSectionBook.Load(contentRoot, null, id => Array.IndexOf(Sections, id) >= 0, glyphs);
+        errors.AddRange(sections.Errors);
+        warnings.AddRange(sections.Warnings);
+        foreach (string file in new[] { "menu.json", "pause.json" })
+        {
+            RowBook rows = RowBook.Load(contentRoot, file, Answers, RowConds.Core());
+            errors.AddRange(rows.Errors);
+            warnings.AddRange(rows.Warnings);
+        }
+        return (errors, warnings);
+    }
 }

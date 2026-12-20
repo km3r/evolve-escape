@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Evolve.Core.Profile;
 using Evolve.Ui;
+using Evolve.Ui.Router;
 using Godot;
 
 namespace Evolve.Client.Ui;

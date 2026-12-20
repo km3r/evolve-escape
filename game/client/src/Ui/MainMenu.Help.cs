@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Evolve.Core.Menus;
+using Evolve.Ui.Router;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -18,7 +19,7 @@ public sealed partial class MainMenu
 
     private void OpenHelp()
     {
-        _page = Page.Help;
+        Go(ScreenIds.Help);
         // Opens on the controls of the device used last: the first keyboard topic for the keyboard, else the first topic.
         int kb = Topics.FindIndex(t => t.Keyboard);
         _topic = _last is { Kind: Evolve.Core.Input.DeviceKind.KeyboardMouse } && kb >= 0 ? kb : 0;
