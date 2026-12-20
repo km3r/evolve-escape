@@ -181,6 +181,8 @@ public sealed partial class MockupPages
         else if (sub == 0) ObjectiveBlock(c, n);
         if (sub == 2)
         {
+            float iw = Ui.Width(D.S("hud.intro"), TTitle, Ui.Bold) + 2 * S5;
+            Ui.Box(c, new Rect2((Ui.W - iw) / 2, 300 - S2, iw, Line(TTitle) + 2 * S2), Ui.ScrimHud, null, 0, RMd);
             Ui.TextMid(c, new Vector2(0, 300), Line(TTitle), D.S("hud.intro"), TTitle, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
             List<string> recap = D.Strs("hud.recap");
             for (int p = 0; p < n; p++)
@@ -255,8 +257,8 @@ public sealed partial class MockupPages
             float hw2 = r.Size.X + 40;
             var hr = new Rect2(r.End.X - hw2, r.Position.Y - 8 - Line(TBody) * 2, hw2, Line(TBody) * 2);
             Ui.Box(c, hr, Ui.Tooltip with { A = 0.85f }, null, 0, RSm);
-            Ui.Element(c, "element:cryo", hr.Position + new Vector2(S2, S1), IconMin);
-            Ui.Element(c, "element:shock", hr.Position + new Vector2(S2 + IconMin + 2, S1), IconMin);
+            Ui.Element(c, "element:" + D.S("hud.hintElements.0"), hr.Position + new Vector2(S2, S1), IconMin);
+            Ui.Element(c, "element:" + D.S("hud.hintElements.1"), hr.Position + new Vector2(S2 + IconMin + 2, S1), IconMin);
             TextBlock(c, new Rect2(hr.Position + new Vector2(S2 * 2 + IconMin * 2, 0), hr.Size - new Vector2(S2 * 3 + IconMin * 2, 0)), D.S("hud.hint"), TBody, Ui.Txt);
         }
     }

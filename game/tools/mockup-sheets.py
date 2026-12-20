@@ -104,6 +104,38 @@ def font(bold, size):
 
 
 F_TITLE, F_DELTA, F_COL, F_CAP, F_CAPB = font(True, 44), font(False, 26), font(True, 30), font(False, 24), font(True, 26)
+# Barlow has no arrows or symbols (the game gets them from the system fallback): draw those characters with Segoe UI Symbol.
+SYMBOL_FONT = os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts", "seguisym.ttf")
+_missing, _symbol = {}, {}
+
+
+def _has(f, ch):
+    key = (id(f), ch)
+    if key not in _missing:
+        def render(c):
+            im = Image.new("L", (64, 48))
+            ImageDraw.Draw(im).text((4, 4), c, font=f, fill=255)
+            return im.tobytes()
+        _missing[key] = render(ch) != render("\uffff") or ch == " "
+    return _missing[key]
+
+
+def text(d, xy, s, f, fill):
+    """Draw s at xy, characters Barlow lacks in Segoe UI Symbol at the same size."""
+    x, y = xy
+    if not os.path.exists(SYMBOL_FONT):
+        d.text(xy, s, font=f, fill=fill)
+        return
+    sym = _symbol.setdefault(f.size, ImageFont.truetype(SYMBOL_FONT, f.size))
+    run, run_f = "", f
+    for ch in s + "\0":
+        cf = f if ch == "\0" or _has(f, ch) else sym
+        if ch == "\0" or cf is not run_f:
+            if run:
+                d.text((x, y), run, font=run_f, fill=fill)
+                x += d.textlength(run, font=run_f)
+            run, run_f = "", cf
+        if ch != "\0": run += ch
 
 
 def kinds(issues):
@@ -176,20 +208,20 @@ def main():
         d.text((GAP, 20), f"{section} {title} · " + ", ".join(pages), font=F_TITLE, fill=INK)
         y = 80
         for line in delta:
-            d.text((GAP, y), "Δ " + line, font=F_DELTA, fill=INK)
+            text(d, (GAP, y), "Δ " + line, F_DELTA, INK)
             y += 34
-        d.text((GAP, y), "Choices shown: " + choices, font=F_DELTA, fill=INK2)
-        d.text((GAP, y + 34), gaps, font=F_DELTA, fill=INK2)
+        text(d, (GAP, y), "Choices shown: " + choices, F_DELTA, INK2)
+        text(d, (GAP, y + 34), gaps, F_DELTA, INK2)
         y = head_h
         for i, label in enumerate(["smallest count · 100% text", "4P (largest count) · 100% text", "largest count · 130% text (readability risk)"]):
-            d.text((GAP + i * (cell_w + GAP), y + 6), label, font=F_COL, fill=INK2)
+            text(d, (GAP + i * (cell_w + GAP), y + 6), label, F_COL, INK2)
         y += 48
         for row in rows:
             for col, e in enumerate(row):
                 x = GAP + col * (cell_w + GAP)
                 if e is None:
                     d.rectangle([x, y, x + cell_w, y + SHOT_H], outline=RULE, width=2)
-                    d.text((x + 24, y + SHOT_H // 2 - 16), "— not rendered at this count (spec §13.1)", font=F_CAPB, fill=INK2)
+                    text(d, (x + 24, y + SHOT_H // 2 - 16), "— not rendered at this count (spec §13.1)", F_CAPB, INK2)
                     continue
                 img = Image.open(os.path.join(shots_dir, e["file"])).convert("RGB")
                 if img.size != (SHOT_W, SHOT_H): img = img.resize((SHOT_W, SHOT_H))
@@ -197,10 +229,10 @@ def main():
                 if e["players"] == 4 and e["text"] == 100:
                     ImageOps.grayscale(img).save(os.path.join(png_dir, "grey", e["file"]))
                 pid = e["id"] + (f":{e['sub']}" if e["subs"] > 1 else "")
-                d.text((x, y + SHOT_H + 6), f"{pid} · {e['players']}P · {e['text']}%", font=F_CAPB, fill=INK)
+                text(d, (x, y + SHOT_H + 6), f"{pid} · {e['players']}P · {e['text']}%", F_CAPB, INK)
                 cap = wrap(d, e["caption"], F_CAP, cell_w)[:1]
-                d.text((x, y + SHOT_H + 38), cap[0] if cap else "", font=F_CAP, fill=INK2)
-                d.text((x, y + SHOT_H + 70), fit_text(e["issues"]), font=F_CAP, fill=WARN if e["issues"] else INK2)
+                text(d, (x, y + SHOT_H + 38), cap[0] if cap else "", F_CAP, INK2)
+                text(d, (x, y + SHOT_H + 70), fit_text(e["issues"]), F_CAP, WARN if e["issues"] else INK2)
             y += SHOT_H + cap_h + GAP
         png = os.path.join(png_dir, stem + ".png")
         sheet.save(png)
