@@ -62,7 +62,7 @@ public sealed partial class MockupPages
         Page("mockup/disconnect", "DISCONNECT", DisconnectPage, Sub("controller dropped · hazard header · hold to continue", OneFour)),
         Page("mockup/playtest-note", "PLAYTEST CARDS (dev only)", PlaytestNotePage, Sub("NOTE card", OneFour), Sub("after-wave pulse survey (one column per player)", OneFour)),
         // §8 Results
-        Page("mockup/results", "RESULTS", ResultsPage, Sub("1P win · C5 (b) RUN STATS block (sample) / 4P win columns", OneFour), Sub(":2 4P loss with a left slot", OneFour)),
+        Page("mockup/results", "RESULTS", ResultsPage, Sub("1P win · C5 (b) RUN STATS block (sample) / 4P win columns", OneFour), Sub(":2 4P loss with a left slot", [4])),
         Page("mockup/results-unlock", "RESULTS · NEW UNLOCK", ResultsUnlockPage, Sub("NEW UNLOCK card", OneFour)),
         // §9–§11 Shared menu screens
         Page("mockup/menu-lab", "THE LAB", LabPage, Sub("SUBJECTS tab · pane with UNLOCK hold", One), Sub(":2 CHALLENGES tab", One)),

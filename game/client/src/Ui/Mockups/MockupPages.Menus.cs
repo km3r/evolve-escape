@@ -207,7 +207,7 @@ public sealed partial class MockupPages
         y += TextBlock(c, new Rect2(x, y, w, Line(TMin) * 2), row[3], TMin, Ui.Txt2) + S2;
         float share = D.F($"lab.challenges.{i}.2");
         Meter(c, new Rect2(x, a.End.Y - Line(TMin) - 14, w, 8), share, Ui.Txt);
-        Ui.Text(c, new Vector2(x, a.End.Y - Line(TMin)), share >= 1 ? "✔ COMPLETE" : row[1], TMin, Ui.Txt, Ui.Bold, w);
+        Ui.Text(c, new Vector2(x, a.End.Y - Line(TMin)), share >= 1 ? "✓ COMPLETE" : row[1], TMin, Ui.Txt, Ui.Bold, w);
     }
 
     // ------------------------------------------------------------------ §10 Settings

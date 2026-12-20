@@ -174,7 +174,7 @@ public sealed partial class MockupPages
         {
             float rw = MathF.Min(110, s.Size.X * 0.2f), cw = MathF.Min(150, s.Size.X * 0.27f);
             ListRow(c, new Rect2(s.Position.X, y, rw, bh), "↻ ◎4");
-            ListRow(c, new Rect2(s.Position.X + rw + S1, y, cw, bh), "⚕ +1 ◎20");
+            ListRow(c, new Rect2(s.Position.X + rw + S1, y, cw, bh), "+1 rev ◎20");
             string line = p switch { 0 => D.S("shop.summaryShort"), 2 => "⊘ 3 of 4: need more ◎", _ => "" };
             if (line.Length > 0) Ui.TextMid(c, new Vector2(s.Position.X + rw + cw + S2 * 2, y), bh, line, TMin, Ui.Txt, Ui.Bold, s.Size.X - rw - cw - S2 * 2);
         }
@@ -282,7 +282,7 @@ public sealed partial class MockupPages
         Ui.Text(c, new Vector2(lx + S2, top - Line(TMin) / 2 + 2), label, TMin, Ui.Txt, Ui.Bold, lw);
         Dashed(c, new Rect2(x0 - 6, top - Line(TMin) / 2, x1 - x0 + 12, y - top + Line(TMin) / 2 + 4), GapLine);
         string gl = "GAP: CraftBracket";
-        if (Ui.Fits(gl, TMin, x0 - 16 - tiles.Position.X, Ui.Bold) && x0 - 16 - Ui.Width(gl, TMin, Ui.Bold) < lx)
+        if (tiles.Position.X + Ui.Width(gl, TMin, Ui.Bold) < MathF.Min(lx, x0 - 6) - S2)
             Ui.Text(c, new Vector2(tiles.Position.X, top - Line(TMin) / 2 + 2), gl, TMin, Ui.Txt2, Ui.Bold, x0 - 16 - tiles.Position.X);
     }
 
@@ -487,7 +487,7 @@ public sealed partial class MockupPages
         float bh = bp.Large ? 96 : MathF.Max(48, Line(TLabel) + 16);
         var btn = new Rect2(x, y, w, bh);
         Ui.Box(c, btn, Ui.ButtonBg, isReady ? Ui.LineIdle : Ui.Focus, isReady ? Hair : FocusW, RMd);
-        string label = isReady ? "✔ READY · Ⓑ not ready" : "READY";
+        string label = isReady ? "✓ READY · Ⓑ not ready" : "READY";
         Ui.TextMid(c, btn.Position, bh, label, bp.Large ? TTitle : TLabel, Ui.Txt, Ui.Bold, w, HorizontalAlignment.Center);
         y += bh + (bp.Large ? 16 : S2);
         if (!isReady)

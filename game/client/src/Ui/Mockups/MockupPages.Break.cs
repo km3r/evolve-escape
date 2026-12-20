@@ -333,7 +333,7 @@ public sealed partial class MockupPages
             Ui.Text(c, new Vector2(x + IconMin + S2, y), string.Join(" · ", new[] { sets, ev }.Where(t => t.Length > 0)) is { Length: > 0 } t ? t : "no sets yet", TMin, Ui.Txt, null, w - IconMin - S2);
             y += Line(TMin);
         }
-        Ui.Text(c, new Vector2(x, r.End.Y - S3 - Line(TMin)), "✉ 1 request pending (■ P3)", TMin, Ui.Txt2, Ui.Bold, w);
+        Ui.Text(c, new Vector2(x, r.End.Y - S3 - Line(TMin)), "1 request pending (■ P3)", TMin, Ui.Txt2, Ui.Bold, w);
     }
 
     /// <summary><paramref name="k"/> equal cards across <paramref name="area"/> at height <paramref name="h"/>.</summary>

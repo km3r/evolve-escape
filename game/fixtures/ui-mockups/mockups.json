@@ -74,7 +74,7 @@
     ],
     "summaryShort": "Spitter T1 · ≈ 33 DPS",
     "summary": [ "Spitter T1 · AIMED · toxic globs that pool · ≈ 33 DPS (est.)", "vs your Cryo Grenade Launcher T3" ],
-    "charge": "⚕ +1 CHARGE · ◎20 each",
+    "charge": "+1 REVIVE CHARGE · ◎20 each",
     "reroll": "↻ Reroll ◎4 · then ◎6",
     "toast": "Loadout full · sell first",
     "detail": { "title": "MARKSMAN CARBINE T3 · 1 / 2", "body": "Hand: a charged round that pierces 3. Idle: fires at the nearest enemy at 45% rate. Combines with a second T3 into T4." }
@@ -99,7 +99,7 @@
   "trade": {
     "composer": { "title": "PASS A WEAPON", "weapon": "Proximity Mine Layer T1", "to": "■ P3", "fee": "Fee ◎9 · ◎1,284 → ◎1,275", "result": "■ P3: Weapons 2/4 → 3/4" },
     "poolShort": "POOL Carbine · ◎41 / 62",
-    "pool": "POOL Marksman Carbine · ◎30 + ● ◎11 ✔ + ■ ☐ + ◆ ✕ = ◎41 / 62",
+    "pool": "POOL Marksman Carbine · ◎30 + ● ◎11 ✓ + ■ ☐ + ◆ ✕ = ◎41 / 62",
     "banner": "● P1 passes you ⌖ Proximity Mine Layer T1",
     "bannerShort": "● P1 passes you Mines T1",
     "cards": [ ["GIFT ◎", "Give money · 10% tax", "10% tax"], ["POOL A BUY", "Chip in for a shop card", "chip in"], ["PASS A WEAPON", "Hand over a weapon · fee", "fee ◎9"] ],
@@ -119,7 +119,7 @@
     "row0": "W3 · CONTAINMENT · ⇄ Exchange",
     "row1": "▦ LOCKDOWN · VENTS 2 / 5 SHUT",
     "chip": "◎ +4 ▼ · 0:03",
-    "charges": "⚕ ×1",
+    "charges": "×1",
     "hp": [ [84, 120], [0, 110], [18, 90], [96, 96] ],
     "hint": "Cryo + Shock = Shatter",
     "boss": { "name": "LOCKDOWN AI", "phase": "PHASE 2 / 3", "sync": "SYNC 1 / 2 · 0:02", "fail": "✗ WITHDRAWS IN 0:18" },
@@ -163,7 +163,7 @@
       { "glyph": "⧗", "type": "SURVIVE", "goal": "Stay alive until the clock ends", "modifier": "—", "limits": "1:30", "reward": "— NORMAL", "text": "Plays if nobody votes.", "rule": "No prize", "arena": "Cellblock A" }
     ],
     "votes": [ 0, 1, 0, -1 ],
-    "states": [ "✔ Hunt", "… choosing", "✔ Hunt", "⏭ later" ],
+    "states": [ "✓ Hunt", "◌ choosing", "✓ Hunt", "» later" ],
     "timer": "0:14",
     "lastCall": "LAST CALL · 0:08 · waiting on ◆ P4"
   },
@@ -179,13 +179,13 @@
   },
   "results": {
     "win": "CONTAINMENT CLEARED · 31:42 · ◈ NORMAL",
-    "track": [ ["W1", "⧗", "✔"], ["W2", "✕", "✔"], ["◇", "⇄", ""], ["W3", "▦", "✔"], ["W4", "⬡", "✗"], ["◇", "★◎", ""], ["W5", "⊛", "✔"], ["♜", "", "✔"], ["♜", "", "✔"] ],
+    "track": [ ["W1", "⧗", "✓"], ["W2", "✕", "✓"], ["◇", "⇄", ""], ["W3", "▦", "✓"], ["W4", "⬡", "✗"], ["◇", "★◎", ""], ["W5", "⊛", "✓"], ["♜", "", "✓"], ["♜", "", "✓"] ],
     "trackNote": "waves 6 / 7 · 1 failed",
     "research": [ ["Waves cleared", "+42"], ["Boss kills", "+20"], ["Challenge", "+15"], ["First clear", "+10"], ["NORMAL bonus", "+4"] ],
     "researchTotal": "+91",
     "researchLine": "Total 64 → 155",
     "next": "Next: Overclocked · ready in the LAB 🔓",
-    "challenge": "Cold Storage ✔ COMPLETE",
+    "challenge": "Cold Storage ✓ COMPLETE",
     "stats": [ ["Damage dealt", "184,210"], ["Kills", "1,402"], ["Best weapon", "Grav Well E2"], ["HP healed", "2,310"], ["Revives", "3"], ["◎ spent", "3,480"] ],
     "loss": "RUN OVER · lost in W5 of Containment · 21:10",
     "left": "left at W4",
