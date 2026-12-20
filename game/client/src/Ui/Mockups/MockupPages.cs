@@ -210,8 +210,12 @@ public sealed partial class MockupPages
     private float StrainMark(CanvasItem c, string name, int count, bool set, Vector2 pos, float s, bool pips = true)
     {
         string tag = "strain:" + name.ToLowerInvariant();
-        Ui.TagMark(c, tag, pos, s);
-        if (Ui.Content?.StrainForTag(tag) == null && D.StrainGlyph(name) is { Length: > 0 } g) Ui.Draw(c, g, pos + new Vector2(s, s) * 0.2f, s * 0.6f, Ui.Txt);
+        if (Ui.Content?.StrainForTag(tag) != null) Ui.TagMark(c, tag, pos, s);
+        else // a stress-fixture strain the content doesn't have: the same white ring + its fixture glyph
+        {
+            c.DrawArc(pos + new Vector2(s, s) * 0.5f, s * 0.5f - 1f, 0, Mathf.Tau, 24, Ui.Txt, MathF.Max(1.5f, s * 0.08f), true);
+            if (D.StrainGlyph(name) is { Length: > 0 } g) Ui.Draw(c, g, pos + new Vector2(s, s) * 0.2f, s * 0.6f, Ui.Txt);
+        }
         float w = s;
         if (pips) w += S1 + Ui.Pips(c, pos + new Vector2(s + S1, 0), s, Math.Min(count, 3), 3, Ui.Txt);
         if (set) { Ui.Draw(c, G.Star, pos + new Vector2(w + S1, (s - IconMin) / 2), IconMin, Ui.Txt); w += S1 + IconMin; }
@@ -233,9 +237,15 @@ public sealed partial class MockupPages
             string shown = !shortNames && Ui.Fits(name, TLabel, room, Ui.Bold) ? name : sn;
             bool evolved = MockData.B(w["evolved"]);
             TileState st = i == focus ? TileState.Focus : i == target ? TileState.Target : TileState.Filled;
-            Tile(c, r, st, shown, Mode(MockData.S(w["mode"])), MockData.I(w["tier"]), evolved);
+            Tile(c, r, st, shown, Mode(MockData.S(w["mode"])), MockData.I(w["tier"]), evolved, ElementTag(w));
             if (evolved) Ui.Frame(c, r.Grow(-3), Ui.Txt2, 1, RSm); // the Evolved double frame (design-system §7)
-            if (ElementTag(w) is string el) ElementMark(c, el, new Vector2(r.End.X - S2 - IconMin, r.Position.Y + S2 + (Line(TLabel) - IconMin) / 2), IconMin, MockData.B(w["filled"]));
+            // A filled element (given by a mutation) is the hollow striped hex over the kit's solid one (round 3 U6; legacy draw).
+            if (ElementTag(w) is string el && MockData.B(w["filled"]))
+            {
+                var at = new Vector2(r.End.X - S2 - IconMin, r.Position.Y + S2 + (Line(TLabel) - IconMin) / 2);
+                Ui.Box(c, new Rect2(at, new Vector2(IconMin, IconMin)), Ui.Tile, null, 0, 0);
+                ElementMark(c, el, at, IconMin, true);
+            }
         }
     }
 }

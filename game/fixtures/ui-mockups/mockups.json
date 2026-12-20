@@ -67,11 +67,12 @@
   },
   "shop": {
     "offers": [
-      { "name": "Bioluminescent Spitter", "short": "Spitter", "kind": "aimed", "price": 38, "ribbon": "★3 · Toxic set", "note": "" },
-      { "name": "Proximity Mine Layer", "short": "Mines", "kind": "auto", "price": 24, "ribbon": "→ combines to T2", "note": "" },
-      { "name": "Coolant Reservoir", "short": "Coolant", "kind": "item", "price": 55, "ribbon": "", "note": "permanent" },
-      { "name": "Riot Vest", "short": "Vest", "kind": "item", "price": 60, "ribbon": "", "note": "locked" }
+      { "name": "Bioluminescent Spitter", "short": "Spitter", "kind": "aimed", "price": 38, "ribbon": "★3 · Toxic set", "ribbonShort": "★3", "note": "" },
+      { "name": "Proximity Mine Layer", "short": "Mines", "kind": "auto", "price": 24, "ribbon": "→ combines to T2", "ribbonShort": "→ T2", "note": "" },
+      { "name": "Coolant Reservoir", "short": "Coolant", "kind": "item", "price": 55, "ribbon": "", "ribbonShort": "", "note": "permanent" },
+      { "name": "Riot Vest", "short": "Vest", "kind": "item", "price": 60, "ribbon": "", "ribbonShort": "", "note": "locked" }
     ],
+    "summaryShort": "Spitter T1 · ≈ 33 DPS",
     "summary": [ "Spitter T1 · AIMED · toxic globs that pool · ≈ 33 DPS (est.)", "vs your Cryo Grenade Launcher T3" ],
     "charge": "⚕ +1 CHARGE · ◎20 each",
     "reroll": "↻ Reroll ◎4 · then ◎6",
@@ -97,10 +98,13 @@
   },
   "trade": {
     "composer": { "title": "PASS A WEAPON", "weapon": "Proximity Mine Layer T1", "to": "■ P3", "fee": "Fee ◎9 · ◎1,284 → ◎1,275", "result": "■ P3: Weapons 2/4 → 3/4" },
+    "poolShort": "POOL Carbine · ◎41 / 62",
     "pool": "POOL Marksman Carbine · ◎30 + ● ◎11 ✔ + ■ ☐ + ◆ ✕ = ◎41 / 62",
-    "banner": "✉ ● P1 passes you ⌖ Proximity Mine Layer T1",
-    "cards": [ ["GIFT ◎", "Give money · 10% tax"], ["POOL A BUY", "Chip in for a shop card"], ["PASS A WEAPON", "Hand over a weapon · fee"] ],
+    "banner": "● P1 passes you ⌖ Proximity Mine Layer T1",
+    "bannerShort": "● P1 passes you Mines T1",
+    "cards": [ ["GIFT ◎", "Give money · 10% tax", "10% tax"], ["POOL A BUY", "Chip in for a shop card", "chip in"], ["PASS A WEAPON", "Hand over a weapon · fee", "fee ◎9"] ],
     "blocked": "◎ 12: too low to gift",
+    "blockedShort": "◎12: too low",
     "summary": "Taxed: 10% on gifts · nothing moves until the receiver says yes"
   },
   "ready": {
