@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dovq4mm1mwod5"
-path="res://.godot/imported/chr_triage_Image_1.png-e39cf7ba30eb36098eea82e44ef2a55d.ctex"
+uid="uid://dn7msudjy7i78"
+path="res://.godot/imported/chr_triage_pal_master.png-8b578c07c5a510aa823c491c4beaca02.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "57b8015a256fcdb0b6948baf3fc54021"
+"md5": "9ce74ad97efa0f04d70b241a05b9fdbd"
 }
 
 [deps]
 
-source_file="res://art/characters/chr_triage_Image_1.png"
-dest_files=["res://.godot/imported/chr_triage_Image_1.png-e39cf7ba30eb36098eea82e44ef2a55d.ctex"]
+source_file="res://art/characters/chr_triage_pal_master.png"
+dest_files=["res://.godot/imported/chr_triage_pal_master.png-8b578c07c5a510aa823c491c4beaca02.ctex"]
 
 [params]
 
