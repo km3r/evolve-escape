@@ -1,6 +1,6 @@
 # 0006: UI on `UiCanvas` with tokens and a router
 
-Status: Proposed · Owner: tech-architect (ui-ux-designer records it) · Date: 2026-12-11 · Decided: 2026-11-21 (user, Q-166 (a), no spike) · Supersedes: — · Superseded by: —
+Status: Accepted (user approved the write-up 2026-12-21) · Owner: tech-architect (ui-ux-designer records it) · Date: 2026-12-11 · Decided: 2026-11-21 (user, Q-166 (a), no spike) · Supersedes: — · Superseded by: —
 
 ## Context
 - N2 redesigns every screen against `docs/design/ui/design-system.md` (Approved 2026-12-11) and `ui-ux.md` §24. Its §1 "Boundaries" lists what this ADR records.

@@ -348,7 +348,7 @@ From `ui-ux.md` §23.5, extended to 2P and 3P (G09).
 
 ## Co-op and input matrix (pairwise)
 `ui-matrix` covers the full players × resolution × text size × colour product automatically (Issues 21–22; screens, not devices). The manual rows below cover what it can't: devices, device events, player state and timing. Pairwise over players × device (all 16 pairs once), with text size and resolution spread so each player count and each device sees 100, 115 and 130%.
-Devices: **X** all Xbox pads · **K** keyboard + mouse (P1) + pads · **B** mixed brands (PS5, Switch Pro, generic) · **D** Steam Deck built-in controls (+ external pads), 1280×800. TBD (Q-179): real Deck hardware or a 1280×800 window with `--fake-pads` until N4 (raised to the main session as a new question, 2026-11-24).
+Devices: **X** all Xbox pads · **K** keyboard + mouse (P1) + pads · **B** mixed brands (PS5, Switch Pro, generic) · **D** Steam Deck built-in controls (+ external pads), 1280×800. Q-179 (user, 2026-12-21): a Windows handheld stands in for the Deck when they get to it. Until then use a 1280×800 window with `--fake-pads`. The handheld is 1080p and much faster, so keep the 1280×800 window for layout and the iGPU bench for performance.
 | ID | Issues | P | Dev | Text | Resolution | Device event | Player state | Timing | Expected |
 |---|---|---|---|---|---|---|---|---|---|
 | M01 | 29 | 1 | X | 100 | 1920×1080 | none | alive | select → PREP → reveal | no stage pixel before the reveal; picks focused |
