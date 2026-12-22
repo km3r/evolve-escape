@@ -1317,6 +1317,214 @@
         "waiver wpn_spore-pod/silhouette: accept"
       ],
       "ledgerMisses": []
+    },
+    {
+      "round": "second-look-r1",
+      "batch": "second-look",
+      "n": 1,
+      "date": "2026-12-21",
+      "recorded": "2026-12-21",
+      "file": "docs/art/reviews/2026-12-21-second-look-r1.md",
+      "images": [
+        "docs/art/reviews/img/second-look-r1/sheet-colour.jpg",
+        "docs/art/reviews/img/second-look-r1/sheet-grey.jpg"
+      ],
+      "reply": "# Art review second-look-r1: verdicts the user gave in tools/art-review, finished 2026-12-21T18:28:00-08:00\nchr_triage: revise - Still jagged\nenm_shield-projector: revise - Still jagged\nimp_cryo-legs: accept\nimp_cryo-torso: accept\nimp_myo-arms: accept\nimp_myo-head: accept\nimp_myo-torso: accept\nenv_containment-vent: accept\nenv_containment-vent-damaged: accept\nenv_containment-vent-critical: accept\nwpn_security-smg: accept\nevo_gunship-drone: revise - Looks weird but boring\nenm_shield-projector/rig: revise - Still jagged\nevo_gunship-drone/triangles: revise - Looks weird but boring\nenv_containment-vent*/reserved: accept\nchr_triage/value: revise - Still jagged\nwpn_security-smg/value: accept\nimp_*/value: accept\nchr_triage/silhouette: revise - Still jagged\nwpn_security-smg/silhouette: accept",
+      "items": [
+        {
+          "id": "chr_triage",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Still jagged",
+          "lint": "waived silhouette,value",
+          "version": "7d53c32 2026-11-15"
+        },
+        {
+          "id": "enm_shield-projector",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Still jagged",
+          "lint": "waived rig",
+          "version": "3c87952 2026-11-16"
+        },
+        {
+          "id": "imp_cryo-legs",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_cryo-torso",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_myo-arms",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "cd0567d 2026-11-15"
+        },
+        {
+          "id": "imp_myo-head",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "cd0567d 2026-11-15"
+        },
+        {
+          "id": "imp_myo-torso",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "cd0567d 2026-11-15"
+        },
+        {
+          "id": "env_containment-vent",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived reserved",
+          "version": "4b04de7 2026-11-15"
+        },
+        {
+          "id": "env_containment-vent-damaged",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived reserved",
+          "version": "4b04de7 2026-11-15"
+        },
+        {
+          "id": "env_containment-vent-critical",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived reserved",
+          "version": "4b04de7 2026-11-15"
+        },
+        {
+          "id": "wpn_security-smg",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "evo_gunship-drone",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Looks weird but boring",
+          "lint": "waived triangles",
+          "version": "d89f3b6 2026-11-15"
+        },
+        {
+          "id": "enm_shield-projector/rig",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Still jagged",
+          "reason": "rig uses 'dish' and 'leg_C' (no centre side in section 14); rename or extend the part list",
+          "matches": [
+            "enm_shield-projector"
+          ]
+        },
+        {
+          "id": "evo_gunship-drone/triangles",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Looks weird but boring",
+          "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+          "matches": [
+            "evo_gunship-drone"
+          ]
+        },
+        {
+          "id": "env_containment-vent*/reserved",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "the vent is a hazard: section 5 allows hostile red on hazards, but master.json gives the hostile swatch no hazard class",
+          "matches": [
+            "env_containment-vent",
+            "env_containment-vent-critical",
+            "env_containment-vent-damaged"
+          ]
+        },
+        {
+          "id": "chr_triage/value",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Still jagged",
+          "reason": "median L* of the unlit albedo below the character band 55-85 (dark suits and hair seen from above); the lint approximates the toon lineup render, recheck on the Issue 17 sheet",
+          "matches": [
+            "chr_triage"
+          ]
+        },
+        {
+          "id": "wpn_security-smg/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "wpn_security-smg"
+          ]
+        },
+        {
+          "id": "imp_*/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "implant median within 15 L* of the Baseline or Bulwark body median (approximated on unlit albedo); implants also carry the strain glow, so judge on the Issue 17 sheet",
+          "matches": [
+            "imp_cryo-legs",
+            "imp_cryo-torso",
+            "imp_myo-arms",
+            "imp_myo-head",
+            "imp_myo-torso"
+          ]
+        },
+        {
+          "id": "chr_triage/silhouette",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Still jagged",
+          "reason": "IoU over the section 18 limit (0.72-0.82 vs Sentry/Bulwark); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "chr_triage"
+          ]
+        },
+        {
+          "id": "wpn_security-smg/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.81 vs Auto-Shotgun); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "wpn_security-smg"
+          ]
+        }
+      ],
+      "waiverChanges": [
+        "waiver enm_shield-projector/rig: revise",
+        "waiver evo_gunship-drone/triangles: revise",
+        "waiver env_containment-vent*/reserved: accept",
+        "waiver chr_triage/value: revise",
+        "waiver wpn_security-smg/value: accept",
+        "waiver imp_*/value: accept",
+        "waiver chr_triage/silhouette: revise",
+        "waiver wpn_security-smg/silhouette: accept"
+      ],
+      "ledgerMisses": []
     }
   ]
 }

@@ -71,7 +71,7 @@
       "reason": "rig uses 'dish' and 'leg_C' (no centre side in section 14); rename or extend the part list",
       "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
       "date": "2026-12-11",
-      "review": "enemies-r1 2026-12-21: revise: Model too jagged and hard to read"
+      "review": "second-look-r1 2026-12-21: revise: Still jagged"
     },
     {
       "asset": "enm_sniper-drone",
@@ -183,7 +183,7 @@
       "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
       "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
       "date": "2026-12-11",
-      "review": "weapons-r1 2026-12-21: revise"
+      "review": "second-look-r1 2026-12-21: revise: Looks weird but boring"
     },
     {
       "asset": "evo_napalm-lance",
@@ -261,9 +261,9 @@
       "asset": "env_containment-vent*",
       "lint": "reserved",
       "reason": "the vent is a hazard: section 5 allows hostile red on hazards, but master.json gives the hostile swatch no hazard class",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "kit-implants-vfx-r1 2026-12-21: revise: env_containment-vent-critical: Jagged mess of a model / env_containment-vent-damaged: Jagged mess as well"
+      "approvedBy": "user (review second-look-r1)",
+      "date": "2026-12-21",
+      "review": "second-look-r1 2026-12-21: accept"
     },
     {
       "asset": "chr_bulwark",
@@ -295,7 +295,7 @@
       "reason": "median L* of the unlit albedo below the character band 55-85 (dark suits and hair seen from above); the lint approximates the toon lineup render, recheck on the Issue 17 sheet",
       "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
       "date": "2026-12-11",
-      "review": "characters-r1 2026-12-21: revise: Too jagged of a model"
+      "review": "second-look-r1 2026-12-21: revise: Still jagged"
     },
     {
       "asset": "evo_coilgun",
@@ -365,9 +365,9 @@
       "asset": "wpn_security-smg",
       "lint": "value",
       "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "weapons-r1 2026-12-21: revise"
+      "approvedBy": "user (review second-look-r1)",
+      "date": "2026-12-21",
+      "review": "second-look-r1 2026-12-21: accept"
     },
     {
       "asset": "wpn_spore-pod",
@@ -389,9 +389,9 @@
       "asset": "imp_*",
       "lint": "value",
       "reason": "implant median within 15 L* of the Baseline or Bulwark body median (approximated on unlit albedo); implants also carry the strain glow, so judge on the Issue 17 sheet",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "kit-implants-vfx-r1 2026-12-21: revise: mixed verdicts on the assets sharing this waiver, so it stays pending: accept on 11 assets / revise on imp_cryo-legs (Some jaggedness), imp_cryo-torso (Some weirdness and jagged), imp_myo-arms (Idek what I'm looking at), imp_myo-head, imp_myo-torso (Clipping)"
+      "approvedBy": "user (review second-look-r1)",
+      "date": "2026-12-21",
+      "review": "second-look-r1 2026-12-21: accept"
     },
     {
       "asset": "env_containment-door",
@@ -447,7 +447,7 @@
       "reason": "IoU over the section 18 limit (0.72-0.82 vs Sentry/Bulwark); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
       "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
       "date": "2026-12-11",
-      "review": "characters-r1 2026-12-21: revise: Too jagged of a model"
+      "review": "second-look-r1 2026-12-21: revise: Still jagged"
     },
     {
       "asset": "enm_bloater",
@@ -525,9 +525,9 @@
       "asset": "wpn_security-smg",
       "lint": "silhouette",
       "reason": "IoU over the section 18 limit (0.81 vs Auto-Shotgun); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "weapons-r1 2026-12-21: revise"
+      "approvedBy": "user (review second-look-r1)",
+      "date": "2026-12-21",
+      "review": "second-look-r1 2026-12-21: accept"
     },
     {
       "asset": "wpn_spore-pod",

@@ -48,7 +48,7 @@
     "2026-12-21-second-look-r1": {
       "title": "Second look (corrected pictures)",
       "default": "accept",
-      "sheetTitle": "Worn in the game",
+      "sheetTitle": "All 12, and the kits worn in the game",
       "assets": {
         "chr_triage": {
           "verdict": "accept",
@@ -56,23 +56,23 @@
         },
         "imp_cryo-legs": {
           "verdict": "accept",
-          "why": "Last time you said \"Some jaggedness\". That picture was drawn wrongly; this one comes from the game engine. See \"Worn in the game\" on the batch page for how it looks on a character."
+          "why": "Last time you said \"Some jaggedness\". That picture was drawn wrongly; this one comes from the game engine. See the group picture on the batch page for how it looks on a character."
         },
         "imp_cryo-torso": {
           "verdict": "accept",
-          "why": "Last time you said \"Some weirdness and jagged\". That picture was drawn wrongly; this one comes from the game engine. See \"Worn in the game\" on the batch page for how it looks on a character."
+          "why": "Last time you said \"Some weirdness and jagged\". That picture was drawn wrongly; this one comes from the game engine. See the group picture on the batch page for how it looks on a character."
         },
         "imp_myo-arms": {
           "verdict": "accept",
-          "why": "Last time you said \"Idek what I'm looking at\". That picture was drawn wrongly; this one comes from the game engine. See \"Worn in the game\" on the batch page for how it looks on a character."
+          "why": "Last time you said \"Idek what I'm looking at\". That picture was drawn wrongly; this one comes from the game engine. See the group picture on the batch page for how it looks on a character."
         },
         "imp_myo-head": {
           "verdict": "accept",
-          "why": "You marked this revise without a note. The earlier picture was drawn wrongly; this one comes from the game engine. See \"Worn in the game\" on the batch page for how it looks on a character."
+          "why": "You marked this revise without a note. The earlier picture was drawn wrongly; this one comes from the game engine. See the group picture on the batch page for how it looks on a character."
         },
         "imp_myo-torso": {
           "verdict": "accept",
-          "why": "Last time you said \"Clipping\". That picture was drawn wrongly; this one comes from the game engine. See \"Worn in the game\" on the batch page for how it looks on a character."
+          "why": "Last time you said \"Clipping\". That picture was drawn wrongly; this one comes from the game engine. See the group picture on the batch page for how it looks on a character."
         },
         "env_containment-vent": {
           "verdict": "accept",
