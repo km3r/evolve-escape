@@ -124,6 +124,15 @@ public sealed class GameSettings
     /// <summary>Text size steps in percent (Q-117: 100 / 115 / 130; the text-size row's values).</summary>
     public static string[] TextScales => Def(TextScale).Values;
 
+    /// <summary>The largest text scale the shared-quadrant layouts (3–4P) draw at (Q-182: no 130% at 3–4P).</summary>
+    public const float QuadrantMaxTextScale = 1.15f;
+
+    /// <summary>
+    /// The text scale screens draw at for a chosen scale and player count (Q-182): 1–2P use the setting as is; 3–4P cap it
+    /// at <see cref="QuadrantMaxTextScale"/>. The stored setting never changes, so 130% comes back when the count drops.
+    /// </summary>
+    public static float EffectiveTextScale(float chosen, int players) => players >= 3 ? Math.Min(chosen, QuadrantMaxTextScale) : chosen;
+
     /// <summary>Every setting in page order (data).</summary>
     public static IReadOnlyList<SettingDef> All => Book.Rows;
 

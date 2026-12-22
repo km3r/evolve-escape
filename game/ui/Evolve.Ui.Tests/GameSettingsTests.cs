@@ -157,4 +157,16 @@ public class GameSettingsTests
         Assert.Null(GameSettings.ParseResolution("0x800"));
         Assert.Equal((1280, 800), GameSettings.ParseResolution("1280x800"));
     }
+
+    [Fact]
+    public void TextScale_CapsAt115_ForThreeAndFourPlayers()
+    {
+        // Q-182: 130% only at 1-2P; 3-4P draw at most 115%, and the chosen value comes back when the count drops.
+        Assert.Equal(1.3f, GameSettings.EffectiveTextScale(1.3f, 1));
+        Assert.Equal(1.3f, GameSettings.EffectiveTextScale(1.3f, 2));
+        Assert.Equal(1.15f, GameSettings.EffectiveTextScale(1.3f, 3));
+        Assert.Equal(1.15f, GameSettings.EffectiveTextScale(1.3f, 4));
+        Assert.Equal(1.15f, GameSettings.EffectiveTextScale(1.15f, 4));
+        Assert.Equal(1f, GameSettings.EffectiveTextScale(1f, 4));
+    }
 }

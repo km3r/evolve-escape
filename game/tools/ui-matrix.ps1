@@ -4,7 +4,7 @@
 #   pwsh game/tools/ui-matrix.ps1 -Resolutions 1280x800,1920x1080
 #   pwsh game/tools/ui-matrix.ps1 -Gallery mockups -FitOnly    the fit pass over the N1 Issue 22 mock-up pages (1280x800 unless -Resolutions; each page at the counts it lists; sheets come from mockup-sheets.ps1)
 # Axes: players 1-4 x 1280x800 (Steam Deck, the binding case) / 1280x720 / 1920x1080 / 3840x2160 (+ 2560x1080 and
-# 1024x768 smoke: 4P, 100% only) x text 100/115/130% x every gallery page and sub-page (from Issue 22, every screen
+# 1024x768 smoke: 4P, 100% only) x text 100/115/130% (3-4P: 100/115 only, Q-182) x every gallery page and sub-page (from Issue 22, every screen
 # mock-up, as gallery pages). The fit probe fails on text off the screen, overlapping text, any "…", trimmed numbers and
 # text under the 22 px floor. Colour pass: the 1920x1080 / 100% shots at 1P and 4P post-processed into normal +
 # deuteranopia / protanopia / tritanopia / greyscale, one contact sheet per gallery page (no extra renders).

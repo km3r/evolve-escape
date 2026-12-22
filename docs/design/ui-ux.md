@@ -1,6 +1,6 @@
 # UI / UX
 
-Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-12-15
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-12-21
 
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 >
@@ -1738,7 +1738,7 @@ Settings gets two tabs on LB/RB (Q-084 paging): **GENERAL** (§18.5 rows minus S
 | Screen shake | `fx.shake` | 0–100 step 10, **100** | "0% turns screen shake off." | the pane shakes 0.3 s (built) |
 | Flash reduction | `fx.flashReduction` | **off** / on | "Softens hit flashes, strobes and bright bursts." | a 2 s loop: an enemy hit, a slam strike, a Shock status, at the current setting (the loop itself obeys the flash rule below) |
 | Reduced motion | `fx.reducedMotion` | **off** / on | "Removes decorative motion. Gameplay motion stays." | a damage number + a panel slide-in at the current setting |
-| Text size | `ui.textScale` | **100** / 115 / 130 (Q-117) | "Bigger text in menus, HUD and damage numbers." | a 1P corner panel, a 2P shop card and a modal line at the chosen size; the Settings page itself re-lays out live |
+| Text size | `ui.textScale` | **100** / 115 / 130 (Q-117); 130 shows as 115 at 3–4P (Q-182) | "Bigger text in menus, HUD and damage numbers. 3–4 players: 115% max." (short, so it holds one line at 130%) | a 1P corner panel, a 2P shop card and a modal line at the chosen size; the Settings page itself re-lays out live. With 3–4 players joined (Settings from pause), the page renders at 115% and the pane's caption reads "Shows as 115% with 3–4 players" under the 130% sample |
 - Global, not per player (Q-043). Live apply, saved as §18.5. A setting that lands later becomes one more row definition (rule 9).
 
 #### 20.7.2 Flash reduction: exactly what changes
@@ -1778,16 +1778,23 @@ Settings gets two tabs on LB/RB (Q-084 paging): **GENERAL** (§18.5 rows minus S
 
 #### 20.7.4 Text size: steps and what reflows
 Steps **100 / 115 / 130%** (Q-117, recommended; §1 and §8 say 100/125/150). Everything with text scales, including damage numbers and toasts. Boxes don't grow unless listed: content reflows in this order, per screen: (1) wrap onto a line the box has budget for, (2) secondary text moves into the modal or a new page (never scrolling, Q-084), (3) names truncate with "…" (the full name is always in a modal). **Numbers, prices, costs, button verbs and warnings (▼, "you lose") are never truncated or moved** (§1 "losses are never hidden").
-| Screen | 115% | 130% |
+
+**3–4P cap (Q-182, user 2026-12-21):** with 3 or 4 players joined, text renders at min(setting, 115%). Four quadrants on one TV don't need 130%, and it can't fit them.
+- **Which count:** at character select, the joined count, live: a 3rd player joining re-lays out at 115%; dropping back to 2 restores 130% (select re-lays out on join and leave anyway). In a run, the run's count (locked at run start): a player who leaves or disconnects keeps their quadrant, so the cap holds until results end (assumption: LEFT quadrants stay, as `ui/mockups.md` §7 BUILDS and §8 results show them). Screens with no players joined (title, main menu, Lab, Settings and Help from the menu) use the setting as chosen.
+- **The setting is never rewritten:** 130% stays selected and saved; only the drawn size changes. Nothing changes mid-wave, since the count can't change in a run.
+- **No toast** when the cap kicks in (assumption): the Text size help line and preview caption explain it (§20.7.1).
+- The 130% column below therefore applies at 1–2P and on no-player screens; at 3–4P use the 115% column. The self-test and `ui-matrix` skip 3–4P × 130% (design-system §11).
+
+| Screen | 115% | 130% (1–2P and no-player screens) |
 |---|---|---|
 | In-wave corner panel | grows to 20% × 10% | grows to 22% × 11% (still inside the 5% safe zone and clear of the top-centre block); the character name drops first (shape + "P1" stay), then the currency glyph shrinks to icon-only |
 | Objective line, boss block | scale | row 3 (sub-line) drops to the wave intro |
 | In-world HP bar, rings, edge pointers | unchanged (not text) | unchanged |
 | Damage numbers | scale | scale; the on-screen cap drops from ~40 to ~30 (crits and reactions first) |
 | Break 1P / 2P | names 2 lines | 1P: 3 cards visible with ◀▶ · 2P: 2 cards with ◀▶ (§5.11's 150% rows, now at 130%) |
-| Break 3P / 4P | names 2 lines + "…" | card body → modal only; hint bars ≤ 3 actions; modals add pages. (The §5.11 single-card focus layout stays for a later 150% step) |
+| Break 3P / 4P | names 2 lines + "…" | n/a: capped at 115% (Q-182) |
 | Select | — | model 96 px, rule → Details ("Ⓨ Rule"), weapon line icon + name (§6.10, now at 130%) |
-| Results | names → short names | 3P/4P serums and items as counts; the research breakdown stays in the X modal |
+| Results | names → short names | the research breakdown stays in the X modal (3–4P: capped at 115%, Q-182) |
 | Main menu, Settings | fits (48 px rows hold 34 px text) | item boxes grow to 64 px; 6 items still fit (§18.9) |
 | Help, Playtest | 4 blocks per page | 3 blocks per page (more pages) |
 | Lab | names 2 lines | card names 2 lines + "…"; pane body pages after 4 lines |

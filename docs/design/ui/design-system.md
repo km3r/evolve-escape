@@ -1,6 +1,6 @@
 # UI design system
 
-Status: Approved (user, 2026-12-11; font per Q-178 (a): Barlow + Barlow Semi Condensed for now, final pick from the Issue 20 type specimen) · Owner: ui-ux-designer · Last updated: 2026-12-11
+Status: Approved (user, 2026-12-11; font per Q-178 (a): Barlow + Barlow Semi Condensed for now, final pick from the Issue 20 type specimen) · Owner: ui-ux-designer · Last updated: 2026-12-21
 
 Source: N1 Issue 1 (UI design-system spec); built by Issues 19 (ADR-0006), 20 (tokens, font, glyph atlas), 21 (components, gallery, router, break sections, `ui-matrix`) and 22 (all-screens mock-ups). Decisions it follows: **Q-162 (b)** (system in N1; every screen redesigned together in N2, the break against a launch-size stress fixture), **Q-166 (a)** (keep the code-drawn `UiCanvas`; tokens in data and a screen router; no `Control` + Theme), **Q-167 (a)** (lab-terminal look, string keys for all text, one bundled OFL font, hazard stripes never in the reserved hostile hue), **Q-169 (d)** (vector glyphs for items, serums, strains and reactions; model renders for weapons and implants). `ui-ux.md` §1–§2 (sizes, identity) and §20.7 (accessibility) still hold; this doc says how the system enforces them.
 
@@ -86,6 +86,7 @@ All motion goes through the `A11y` gate (`client/src/Accessibility.cs`), so the 
 | `type.num` | 30 | 3.75 | numbers, prices, timers, headings (tabular numerals) |
 | `type.title` | 36 | 4.5 | screen titles |
 | `type.display` | 48 | 6.0 | wave intro, results headline (assumption) |
+- **3–4P cap (Q-182, 2026-12-21):** with 3 or 4 players joined, the effective text scale is min(setting, 115%). 130% applies at 1–2P and on screens with no players joined (title, menu, Lab, Settings, Help from the menu). The setting itself is kept and returns when the count drops to 1–2 (`ui-ux.md` §20.7.4). The kit reads one effective scale; no screen checks the player count itself.
 - **The floor is 22 px at every text size and player count.** Today the build steps text down to 18 px (`Ui.MinPx`, the 2026-11-16 text-fit pass); the floor token replaces it. Reflow order when text doesn't fit: (1) wrap onto the lines the box has, (2) step down, but never below 22, (3) the short form (weapon `short` field, Issue 20, replacing `Ui.ShortName`), (4) move it to a modal or a new page. Never "…", and numbers, prices, button verbs and losses are never moved (§20.7.4).
 - Line pitch 1.18 × px. Weights: Regular 400 and Bold 700 (SemiBold 600 if the chosen font has it).
 - **Numerals:** every number style turns on tabular figures (`tnum`) and, if the font has it, the slashed zero (`zero`) through `FontVariation` OpenType features. Columns of prices, HP and timers stop jittering. This is the "monospace numerals" of Q-167 without a second font.
@@ -181,7 +182,7 @@ Each one draws from tokens only, reports text and boxes to the fit probe, has ev
 |---|---|
 | Players | 1 · 2 · 3 · 4 |
 | Resolution | **1280×800 (Steam Deck, the binding case)** · 1280×720 · 1920×1080 · 3840×2160; smoke only (fit probe, 4P, 100%): 2560×1080 (21:9), 1024×768 (4:3) |
-| Text size | 100 · 115 · 130% |
+| Text size | 100 · 115 · 130% at 1–2P and no-player screens; 100 · 115% at 3–4P (130% is capped to 115%, so it isn't a separate run; Q-182, 2026-12-21) |
 | Colour view | normal · deuteranopia · protanopia · tritanopia · greyscale |
 | Screens | every gallery page; from Issue 22, every screen mock-up |
 - **Fit pass:** players × resolutions × text sizes for every screen state, with the fit probe on. Fails on overflow, overlap, any "…", trimmed numbers, any text below 22 design px, any icon below `icon.min`, focusable content outside `safe.menu`, HUD outside `safe.hud`.
@@ -198,13 +199,13 @@ Each one draws from tokens only, reports text and boxes to the fit probe, has ev
 | Components | each component in every state, owned by P1–P4 |
 | Layouts | the quadrant solver at 1–4P with dummy content; the launch-size stress fixture break (~30 weapons, 15+ stats, 8 strains; Issue 21) |
 | Screens (Issue 22) | every screen composed from components at 1P and 4P: the N2 build spec once approved |
-- Input: LB/RB page, d-pad item, Ⓨ cycles the text size, Ⓧ cycles the colour view live (a full-screen CVD shader), Ⓑ back. `--gallery-page <id> --screenshot <png>` for agents.
+- Input: LB/RB page, d-pad item, Ⓨ cycles the text size (at 3–4P it applies the game's 115% cap and captions "130% → 115% at 3–4P"; Q-182, 2026-12-21), Ⓧ cycles the colour view live (a full-screen CVD shader), Ⓑ back. `--gallery-page <id> --screenshot <png>` for agents.
 
 ## 13. By player count
 The system itself is count-agnostic; the solver and `ui-matrix` make every screen prove 1, 2, 3 and 4P. Per-player state (focus, modals, holds, toasts, device glyphs) is always per slot; shared state (vote board, ready bar, countdowns) uses the Bracket and ReadyBar components with shape + colour per player.
 
 ## 14. Accessibility (system level)
-- Text floor 22 px and the 100/115/130% steps, checked by `ui-matrix` at every resolution, Deck included.
+- Text floor 22 px and the 100/115/130% steps, checked by `ui-matrix` at every resolution, Deck included. At 3–4P the scale caps at 115% (Q-182, 2026-12-21): four quadrants can't hold 130%, and the user judged it not needed there. The Text size row's help line says so.
 - No colour alone: components carry a shape, glyph or word for every state (focus = white frame, owner = shape + line, locked = 🔒, can't afford = reason chip).
 - CVD and greyscale lints on tokens, and the gallery's live colour views. Colour-blind *modes* stay "coming later" (Q-106); with tokens they become alternate token sets.
 - Reduced motion and flash reduction are token twins, not per-screen code.

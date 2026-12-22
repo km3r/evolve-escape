@@ -201,6 +201,8 @@ public partial class Main
             foreach (int players in r.Smoke ? new[] { 4 } : new[] { 1, 2, 3, 4 })
                 foreach (float scale in r.Smoke ? new[] { 1f } : scales)
                 {
+                    // Q-182: 3–4P never draw above 115%, so those states aren't requirements.
+                    if (Evolve.Ui.GameSettings.EffectiveTextScale(scale, players) < scale) continue;
                     Ui.Ui.TextScale = scale;
                     gal.Players = players;
                     gal.Open();

@@ -1,6 +1,8 @@
 # All-screens redesign mock-ups (N1 Issue 22)
 
-Status: Proposed · Owner: ui-ux-designer · Last updated: 2026-12-20
+Status: Approved · Owner: ui-ux-designer · Last updated: 2026-12-21
+
+**Approved by the user 2026-12-21 with one change: no 130% text at 3–4P (Q-182).** C1–C7 are decided as recommended (§12). This set is the N2 build spec.
 
 Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes each one from the Issue 21 kit as a gallery page and renders contact sheets. The user reviews them all once, and the approved set becomes the N2 build spec. Rules come from `design-system.md` (Approved), `ui-ux.md` §1–§24, `pause-menu.md` and ADR-0006. **The break starts from build legibility round 3** (`docs/reviews/2026-12-13-build-legibility-ux-review.md`, U1–U17 all fixed). That work was reviewed four days ago, so these mock-ups port it to the kit and don't redesign it.
 
@@ -12,7 +14,8 @@ Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes ea
 | Players | colour + shape always: ● P1 blue · ▲ P2 amber · ■ P3 mint · ◆ P4 violet. Owner colour only as lines, frames, brackets, shapes; panel text white/grey |
 | Input | controller-first. Each player's hint bar uses their own device. The mock cast mixes devices on purpose: **P1 Steam Deck · P2 Xbox pad · P3 keyboard + mouse · P4 PlayStation pad** |
 | Run moment | Containment (Biome 1) on ◈ NORMAL. W3 was a Lockdown with ⇄ Exchange (chosen at choice point 1). Break after W3 = the Exchange break. Break after W4 = choice point 2 (vote). Run time ≈ 11:40 at W3 |
-| Each page | renders 1P and 4P; 2P / 3P only where §-noted. Contact sheet: [1P 100%] [4P 100%] / [4P 130%] [4P greyscale] (§13) |
+| Each page | renders 1P and 4P; 2P / 3P only where §-noted. Contact sheet: [1P 100%] [4P 100%] / [4P 115%] [4P greyscale] (§13) |
+| Text size (Q-182) | 130% applies at 1P–2P and on screens with no players joined (title, menu, Lab, Settings, Help from the menu). **At 3–4P everything renders at most 115%**, so 3–4P risks are judged at 115%; 130% risks are judged at 1P and 2P. The 2026-12-20 sheets show a [4P 130%] cell: read it as over-stress, not a requirement |
 | Legend | `Comp(state)` = kit component from `Kit.cs` in that state. **GAP:** = no kit component yet (list in §13.3) |
 
 ### 0.1 Chrome grammar shared by every full-screen page (new: today each screen places its own)
@@ -71,7 +74,7 @@ Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes ea
 - The Tips row becomes a `Stepper` (ON/OFF), so it reads as a setting rather than a sentence.
 - Rows 2–6 and the modals: **no change** (§6, §19.6, §20.3 and round-3 Tips as built).
 
-**Risks at 4P / 130%:** a 295 px column holds name + role + 3 stat lines + rule + Tips + weapon + leans. At 130% the rule moves to "Rule → Info" and the stat mods to "+n more → Info" (built). Check that the role word ("BALANCED") still fits in the header. The `:2` roster at 96 px tiles with 4 brackets: each bracket shape must stay ≥ `icon.min` 22.
+**Risks at 4P / 115% (Q-182 cap):** a 295 px column holds name + role + 3 stat lines + rule + Tips + weapon + leans. If it doesn't fit, the rule moves to "Rule → Info" and the stat mods to "+n more → Info" (built). Check that the role word ("BALANCED") still fits in the header. The `:2` roster at 96 px tiles with 4 brackets: each bracket shape must stay ≥ `icon.min` 22.
 
 ## 3. In-wave HUD (`mockup/hud`, sub-pages `:2` boss, `:3` wave intro)
 **Purpose:** during a wave, show only what changes decisions: own HP, the objective and its limit, currency, revives. Weapon readiness lives on the model, not the HUD (user, 2026-11-06; aim cues per Issue 23).
@@ -96,7 +99,7 @@ Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes ea
 - Objective line, limit track and boss block: move to kit components. **No visual change** (§11, §13 as built).
 - Revive marker, HP bar, aim cues: **no change**.
 
-**Risks at 4P / 130%:** the corner panel is 22% × 11% at 130% (≈ 282 × 92). It must clear the 512 px objective box: 64 + 282 = 346 < 384 = 640 − 256, OK. The boss block (590 px) at 130%: 640 − 295 = 345 < 346, a **1 px collision with the top corner panels**, so the boss block caps at 576 px at 130%. An H1 hint under a bottom panel grows upward into the play area: cap it at 2 lines. Own-only damage numbers at 4P: check the P2 revive scene for clutter.
+**Risks (4P at 115%, 1–2P at 130%):** the corner panel is 22% × 11% at 130% (≈ 282 × 92). It must clear the 512 px objective box: 64 + 282 = 346 < 384 = 640 − 256, OK. The boss block (590 px) at 130%: 640 − 295 = 345 < 346, a **1 px collision with the top-left panel at 1–2P**, so the boss block caps at 576 px at 130%. At 3–4P the panel stops at 115% (20% × 10% ≈ 256 × 80): 64 + 256 = 320 < 345, clear. An H1 hint under a bottom panel grows upward into the play area: cap it at 2 lines. Own-only damage numbers at 4P: check the P2 revive scene for clutter.
 
 ## 4. Level-up and PICKS (`mockup/break-picks`)
 **Purpose:** spend level-ups (stat / mutation, alternating) knowing what each card does to your build. The in-wave side is the corner panel's ⇧n only (no popup: pillar 1). **No in-wave change.**
@@ -116,7 +119,7 @@ Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes ea
 
 **Redesign delta:** **no change** to structure or content (round 3 as built). Kit port only: `Card` serum pill / implant square + band, `Tabs` badges, `HoldButton` irreversible variant (hazard-stripe edge, new on the replace confirm).
 
-**Risks at 4P / 130%:** 5 tabs at 130% in 572 px (Choice C3). Implant card names ("Synapse Relay") take 2 lines at 185 px. The replace modal at 130% needs 2 pages: losses must stay on page 1 (rule).
+**Risks at 4P / 115%:** 5 tabs in 572 px (C3 (a) glyph tabs only if the probe finds no room). Implant card names ("Synapse Relay") take 2 lines at 185 px. If the replace modal pages (1–2P at 130%, or 4P at 115%), losses stay on page 1 (rule).
 
 ## 5. The break: SHOP, BUILD + fusion, Breakdown, TRADE, READY, PREP
 ### 5.0 Shared fake data (stress fixture worst case)
@@ -178,7 +181,7 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 
 **Redesign delta:** **no change** to the flow (§22.3 as built). Kit port: `Stepper` replaces the drawn ◀ ▶ pickers; banner and action card become components (gaps).
 
-**Risks:** the banner text must fit 22 px in 580 px at 130% (fallback order §22.5; never "…"). 5 tabs (Choice C3). The receiver picker with a greyed "◆ P4 left" needs the reason in words, not just grey.
+**Risks:** the banner text must fit 22 px in 580 px at 4P / 115% and in a 2P half at 130% (fallback order §22.5; never "…"). 5 tabs (Choice C3). The receiver picker with a greyed "◆ P4 left" needs the reason in words, not just grey.
 
 ### 5.4 READY and the 2P+ nudge (`mockup/break-ready`)
 **Purpose:** say you're done, with the warnings seen before the press. Never forced (Q-051).
@@ -212,7 +215,7 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 
 **Redesign delta:** **no change** to the layout (§12 + §19.4b as built). Kit port: `Bracket`, `PlayerFrame`, `HintBar`; the shared board frame gets corner ticks (shared surface, C1).
 
-**Risks at 130%:** the card's `howTo` line and arena line drop first, then the card text goes to 2 lines (§12.7). 4 pips + "▸ LEADING" in a 336 px band. Wave and reward glyphs are not in the atlas yet (§13.3).
+**Risks at 130% (1–2P; 115% at 3–4P):** the card's `howTo` line and arena line drop first, then the card text goes to 2 lines (§12.7). 4 pips + "▸ LEADING" in a 336 px band. Wave and reward glyphs are not in the atlas yet (§13.3).
 
 ## 7. Pause, disconnect and the playtest cards (`mockup/pause`, `:2` today's card for comparison, `mockup/pause-builds`, `mockup/pause-confirm`, `mockup/disconnect`, `mockup/playtest-note`)
 **Purpose:** stop the whole game for everyone. Anyone drives (Q-130). Read the wave, builds, help and settings; leave or restart on purpose.
@@ -237,7 +240,7 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 - The confirm card's destructive button gets the hazard-stripe edge (design-system §4).
 - Holds, countdowns, auto-pause reasons, View Tips: **no change**.
 
-**Risks at 130%:** today's narrow card can't hold 9 rows at 130% (pause-menu §9 planned 8 at a 66 px pitch = 528 px). The wide card fits 8 rows × 64 + the rule (528 px, y 152–680) if it grows to y 24–776 as pause-menu §9's 130% plan does; help line y 690, hints y 730. The pane text at 130% → 2 pages (Y More). Opener colour ▲ amber vs the gold pickup hue: the shape + "P2" carry it.
+**Risks at 130% (1–2P runs; 3–4P runs pause at 115%):** today's narrow card can't hold 9 rows at 130% (pause-menu §9 planned 8 at a 66 px pitch = 528 px). The wide card fits 8 rows × 64 + the rule (528 px, y 152–680) if it grows to y 24–776 as pause-menu §9's 130% plan does; help line y 690, hints y 730. The pane text at 130% → 2 pages (Y More). Opener colour ▲ amber vs the gold pickup hue: the shape + "P2" carry it.
 
 ## 8. Results (`mockup/results`, `:2` 4P loss, `mockup/results-unlock`)
 **Purpose:** close the run, show each build, start again fast. Retry · Character select · Menu (§19.3).
@@ -254,7 +257,7 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 
 **Redesign delta:** kit port (`PlayerFrame`, `Tile`, `Modal`, buttons). **Option: a RUN STATS block** (C5) on the 1P right column under research, and as page 2 of Build details at 2P+ (fake: damage dealt, kills, best weapon, HP healed, revives, ◎ spent; marked "sample"). Otherwise **no change** (§15, §19.3, §20.4).
 
-**Risks:** a 4P column of 295 × 460 with 4 Evolved short names + 6 strain rings: strains collapse to the top 3 + "+3". The run track with 9 entries at 130% wraps to 2 rows (the header grows 24 px; the columns start lower, so check the 4P column height).
+**Risks:** a 4P column of 295 × 460 with 4 Evolved short names + 6 strain rings: strains collapse to the top 3 + "+3". The run track with 9 entries at 130% wraps to 2 rows (the header grows 24 px). That only happens at 1–2P; check the 4P column height at 115%.
 
 ## 9. The Lab (`mockup/menu-lab`, `:2` CHALLENGES tab)
 **Purpose:** spend research data on unlocks (options, never power). Shared screen, any device (Q-105).
@@ -303,16 +306,23 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 
 ---
 
-## 12. Choices for the user
-| # | Choice | Options | Recommendation |
+## 12. Choices (decided by the user 2026-12-21: all as recommended)
+**Decided: C1 (a) · C2 (b) · C3 (a) · C4 (b) · C5 (b) · C6 (a) · C7 (b).** The table keeps the options for the record.
+
+| # | Choice | Options | Recommendation (= decision) |
 |---|---|---|---|
 | C1 | Lab-look corner ticks | (a) on shared surfaces only (menu, Lab, pause, modals, vote board); player frames keep the plain owner line · (b) on every frame, player panels included | **(a)**: at 4P, 16 ticks around four coloured frames add noise, and the owner colour + shape already says whose. design-system §4 is ambiguous here |
 | C2 | READY section body | (a) today: one button + one summary line · (b) a checklist of warnings, each row jumping to the tab that fixes it ("◎ 96 unspent → SHOP") | **(b)**: it turns warnings into one-press fixes; same button, same RB RB RB A |
-| C3 | 5 tabs at 4P / 130% (Exchange break) | (a) non-current tabs show glyph + badge, the current tab glyph + word · (b) two tab rows (costs 28 px of a 352 px quadrant) · (c) hide the READY tab at 3–4P (the header chip readies) | **(a)**: keeps one row and stable positions; the tab glyphs already exist in `break-sections.json`. Applies only when the probe finds no room |
+| C3 | 5 tabs in a tight quadrant (Exchange break; 4P at 115% since Q-182) | (a) non-current tabs show glyph + badge, the current tab glyph + word · (b) two tab rows (costs 28 px of a 352 px quadrant) · (c) hide the READY tab at 3–4P (the header chip readies) | **(a)**: keeps one row and stable positions; the tab glyphs already exist in `break-sections.json`. Applies only when the probe finds no room |
 | C4 | Pause card | (a) today's narrow list (9 rows with NOTE at 2P+) · (b) wide card with a THIS WAVE pane that replaces the WAVE row · (c) two columns of rows | **(b)**: fewer rows, and the most-asked info is visible without a page |
 | C5 | Results "fun stats" (user request, TBD §19.3) | (a) wait until the sim has `RunStats` · (b) reserve the space now: mock a RUN STATS block with sample numbers | **(b)**: a mock is the cheap way to decide whether it earns the space; the build waits for the sim query |
 | C6 | Main menu right area (x 560–1242) | (a) empty grid backdrop · (b) a hero subject render (art) · (c) a last-run card | **(a) now, (b) once art exists**: (c) repeats results and grows stale |
-| C7 | Settings preview pane | (a) rows only · (b) rows + live preview on ACCESSIBILITY (text size, flash, motion) | **(b) on ACCESSIBILITY only**: you see what 130% or reduced motion does before leaving the page |
+| C7 | Settings preview pane | (a) rows only · (b) rows + live preview on ACCESSIBILITY (text size, flash, motion) | **(b) on ACCESSIBILITY only**: you see what 130% or reduced motion does before leaving the page (the text-size preview also says 130% shows as 115% at 3–4P, `ui-ux.md` §20.7.1) |
+
+### 12.1 Fit findings after Q-182 (from the 2026-12-20 sheets, `sheets/index.md`)
+- **No longer requirements:** the 4P-at-130% overflows (break tabs and quadrant cards/rows/tips overlapping, XP meter vs money in 4P headers, 4P TRADE cards over the tip line).
+- **Still N2 fixes:** anything the probe reports at 4P / 115% (55 issues on 2026-12-20, mostly 3–4P break quadrants), plus those two non-text collisions if they also occur at 115% (N2 adds a non-text overlap check). The 3–4P quadrant budget (kit header and tabs ~30 px taller than spec, at 100%) stays an N2 fix.
+- **Still 130% risks (1–2P and no-player menus):** Settings GENERAL (§10) and the Help topic list (§11) overflow; menu rows (§1); pause card (§7).
 
 ## 13. Build notes for the gallery builder
 ### 13.1 Pages (IDs, sub-pages, player counts)
@@ -331,7 +341,7 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 | `mockup/pause` | `:2` today's narrow card · `pause-builds` · `pause-confirm` · `disconnect` · `playtest-note` | 1, 4 (builds also 2) |
 | `mockup/results` | `:2` 4P loss with a left slot · `results-unlock` | 1, 4 |
 | `mockup/menu-lab` · `mockup/menu-settings` · `mockup/menu-help` | `:2` as in §9–§11 | 1 |
-- Contact sheet per page: [1P 100%] [4P 100%] / [4P 130%] [4P greyscale] at 1280 × 800, through `ui-matrix` (fit probe on). Shared-screen pages (menu, Lab, Settings, Help) use [100%] [130%] / [deutan] [greyscale].
+- Contact sheet per page: [1P 100%] [4P 100%] / [4P 115%] [4P greyscale] at 1280 × 800, through `ui-matrix` (fit probe on); 130% is probed at 1P and 2P (Q-182). Shared-screen pages (menu, Lab, Settings, Help) use [100%] [130%] / [deutan] [greyscale].
 
 ### 13.2 Fake data
 - **New fixture** `game/fixtures/ui-mockups/mockups.json` (proposal), referencing `stress.json` for names, weapons, stats and strains, and adding: implants (slot, strain, own element), serums, items with counts, shop offers per player (price, ribbon, locked, can't-afford reason), pick offers (stat tier, serum or implant, trade-off line, replace losses), crafts (READY NOW / ONE STEP / HINTS with fee and refund), wallets and levels (◎ up to 4 digits), trade requests (kind, parties, amounts, expiry), vote branches (3, with registry fields), results (run track, research lines, challenge), Lab entries (6 + challenges), settings values, help topic page, the pause run line, and the cast and devices of §0. Strings are English literals until `strings/en.json` exists.
