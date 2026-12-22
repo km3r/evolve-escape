@@ -221,7 +221,7 @@ function roundPage(r) {
     el("h2", {}, plural(r.assets.length, "asset")),
     ...r.assets.map(a => {
       const e = entry(r, a);
-      const about = a.failing.length ? [...new Set(a.failing.map(f => f.title))].join(", ") : "Nothing to sign, shown for context";
+      const about = a.failing.length ? [...new Set(a.failing.map(f => f.title))].join(", ") : (a.needed ? "Changed, take a look" : "Nothing to sign, shown for context");
       return el("a", { class: "item", href: roundUrl(r, `/a/${a.id}`) }, thumb(a),
         el("div", {}, el("div", {}, a.name), el("div", { class: "dim small" }, about),
           e.note ? el("div", { class: "small" }, `“${e.note.length > 90 ? e.note.slice(0, 90) + "…" : e.note}”`) : null),

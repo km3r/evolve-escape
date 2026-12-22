@@ -104,7 +104,7 @@
     "2026-12-21-rework-r1": {
       "title": "Rework: before and after",
       "askAll": true,
-      "sheetTitle": "Before and after, and the second gunship",
+      "sheetTitle": "Before and after",
       "assets": {
         "chr_triage": {
           "verdict": "accept",
