@@ -297,7 +297,7 @@ function assetPage(r, a) {
     el("div", { class: "row between" }, el("h1", {}, a.name), el("span", { class: "dim small" }, `${at + 1} of ${r.assets.length}`)),
     el("div", { class: "dim small" }, a.id),
     picture, tabs,
-    el("p", { class: "dim small" }, "Tap the picture to zoom. It is the review tool's flat render from the game camera; ragged edges where parts meet come from that renderer, not the model."),
+    el("p", { class: "dim small" }, a.picture && a.picture.large ? "Tap the picture to zoom. The game engine drew it, from the game camera's angle." : "Tap the picture to zoom. This is the review tool's rough picture: ragged edges where parts meet can come from the tool, not the model."),
     a.needed ? null : el("section", { class: "card" }, el("h3", {}, "Shown for context"), el("p", {}, "No rule needs your sign-off here. A verdict is optional.")),
     suggestion,
     a.failing.length ? el("h2", {}, a.failing.length === 1 ? "The rule it breaks" : `The ${a.failing.length} rules it breaks`) : null,

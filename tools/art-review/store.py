@@ -212,7 +212,7 @@ class Store:
                            "needed": bool(mine) or any(f["status"] == "fail" for f in failing)})
         files = m.get("files", {})
         groups = []
-        for title, prefix in (("Contact sheet", ""), ("4-player crowd shot", "crowd")):
+        for title, prefix in ((sug.get("sheetTitle", "Contact sheet"), ""), ("4-player crowd shot", "crowd")):
             views = []
             for key, label in SHEET_LABELS.items():
                 k = key if not prefix else (prefix if key == "colour" else prefix + key.title())

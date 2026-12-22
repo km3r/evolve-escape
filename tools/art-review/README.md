@@ -3,7 +3,7 @@
 Look at every asset of the `assetgen review` rounds on a phone, mark accept / revise / reject and add notes. Standard-library Python on `127.0.0.1`, put on the tailnet by `tailscale serve`.
 
 ```powershell
-uv run --frozen --project tools/assetgen python tools/art-review/render_large.py   # bigger pictures; after each new `review sheet`
+uv run --frozen --project tools/assetgen python tools/art-review/render_large.py   # pictures from the game engine; after each new `review sheet` (~2 min)
 tools/art-review/start.ps1                                                         # detached; http://127.0.0.1:8768
 tailscale serve --bg --https=8448 http://127.0.0.1:8768                            # once: https://<machine>.<tailnet>.ts.net:8448, tailnet only
 tools/art-review/stop.ps1                                                          # stop the server
