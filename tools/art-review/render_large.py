@@ -1,8 +1,7 @@
 """Bigger pictures of every asset in the review rounds, for the app (the round's own tiles are about 130 px wide).
 
 Drawn by the game engine with render_game.gd, from the game camera's angle, on a transparent background, and written to
-tools/art-review/.large/ (gitignored). The review tool's own renderer draws overlapping parts in the wrong order, which
-looks like ragged or clipping models, so it isn't used here. The client must be built and imported once (game/README.md).
+tools/art-review/.large/ (gitignored). The review tool's own renderer (CPU) has no outline or lights, so it isn't used here. The client must be built and imported once (game/README.md).
 Assets whose model changed since the sheet was made fall back to their tile.
 
     uv run --frozen --project tools/assetgen python tools/art-review/render_large.py [round folder ...]

@@ -101,6 +101,8 @@ A brief is `art-src/<class>/<name>/brief.json`:
 
 `references` (optional) are style anchors from the golden set (`pipeline.md` §3). FLUX 3 Klein takes up to 10; refer to them in the subject as `<ref_image_0>` and so on. `negative`, `seconds` (SFX), `palette` (textures), `source_image` (recipe `model-3d-from-image`) are optional too.
 
+Clean colour borders on a character (N1 Issue 18: snapped textures stay ragged): recipe `character-3d-zones` starts from the brief's `source_mesh` (the `03_mesh.pixal3d` GLB of a `character-3d-from-image` run), drops the texture, cuts the mesh with the planes in the brief's `zones` and gives each zone one flat swatch; `zones.parts` adds clean spheres, boxes and cylinders that ride on one bone. CPU only. Format: the header of `blender/zones.py`; example: `art-src/character/triage/brief.json`.
+
 ## Expanding it (CLAUDE.md rule 9)
 
 | Add | Where |

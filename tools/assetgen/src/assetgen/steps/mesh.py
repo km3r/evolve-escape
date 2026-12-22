@@ -138,6 +138,31 @@ classes their swatch allows."""
     return outs
 
 
+@step("mesh.zones")
+def zones(job, s: dict, inputs: list[Path]) -> list[Path]:
+    """Blender headless: straight flat colour zones instead of the generated texture (N1 Issue 18). The brief's "zones"
+    names the planes that cut the mesh, each zone's swatch and extra rigid parts (blender/zones.py)."""
+    if not job.brief.get("zones"):
+        raise ValueError(f"{job.name}: the mesh.zones step needs a \"zones\" entry in the brief")
+    blender = Path(job.cfg["blender"])
+    pal = TOOL_DIR / "data" / "palettes" / f"{s.get('palette', 'master')}.json"
+    script = TOOL_DIR / "blender" / "zones.py"
+    spec = job.step_dir / "zones.json"
+    spec.write_text(json.dumps(job.brief["zones"]), encoding="utf-8")
+    outs = []
+    for src in inputs:
+        dest = job.step_dir / src.name
+        report = job.step_dir / f"{src.stem}.zones.json"
+        cmd = [str(blender), "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(script), "--",
+               str(src), str(dest), str(pal), str(spec), str(report)]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+        if res.returncode != 0 or not dest.exists():
+            raise RuntimeError(f"Blender zones failed ({res.returncode}):\n{res.stdout[-3000:]}\n{res.stderr[-3000:]}")
+        job.record(step="mesh.zones", source=src.name, file=dest.name, palette=pal.name, **json.loads(report.read_text()))
+        outs.append(dest)
+    return outs
+
+
 @step("mesh.rig")
 def rig(job, s: dict, inputs: list[Path]) -> list[Path]:
     """Blender headless: rig a character on the shared biped and key the shared clip set (Q-120 (b); blender/rig.py).

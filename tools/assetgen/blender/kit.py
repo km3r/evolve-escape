@@ -15,9 +15,16 @@ shapes (sizes in metres; the client resizes the piece to the character, so only 
   ring/cylinder/cone take "axis"; every shape takes "rotate" [x, y, z] degrees
   shell    radius, thickness, az [from, to] degrees (around z, 0 = +x), polar [from, to] degrees (from the top): a thick
            slice of a dome, e.g. an iris petal (M6 B3 Lockdown Core)
+  lathe    profile [[r, z], ...] turned around z: a dish, a bottle, a tapered column. A profile that starts and ends at
+           r 0 is a solid; "closed": true joins its last point to its first instead (a hoop, open in the middle).
+           segments (default 16), axis, at
+  plate    points [[x, y], ...] (an outline seen from above, either way round, may be concave), thickness, at, and
+           bevel or edge (the width of a blade-like slope to one sharp rim, cheaper): wings, fins, saw blades. Or "teeth": {"count", "root", "tip", "rise" (0-1, where the tip sits)} for a blade
   "pivot" [x, y, z]: "rotate" turns the part about this point of its own frame instead of its origin (a petal's hinge);
   "offset" [x, y, z]: moves the part within its own frame before "rotate" (a lamp on a petal turns with the petal);
   "spin" degrees: a last turn about the z axis through the origin, before "at" (place copies around a centre)
+  "flat_faces": true keeps large faces evenly lit instead of blending them into their bevels; a piece's "defaults"
+  apply to all its parts
   dome/ring/capsule/cylinder/cone/shell take "segments": fewer sides = flat faceted walls (M6 B3, user: "flatten some of the walls so
   the curve doesn't use the whole budget"); default scales with the size
 Groups (M6 B3 Lockdown Core): parts with "group": "<name>" are joined per group into separate named objects (the rest
@@ -63,6 +70,13 @@ def finish(obj, part):
     obj.data.materials.append(material(part["colour"]))
     for p in obj.data.polygons:
         p.use_smooth = True
+    if part.get("flat_faces"):  # big faces keep their own normal, only the bevels bend: no smeared shading, no split
+        bpy.ops.object.select_all(action="DESELECT")  # vertices (the outline hull would open at every corner)
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        m = obj.modifiers.new("normals", "WEIGHTED_NORMAL")
+        m.weight = 100
+        bpy.ops.object.modifier_apply(modifier=m.name)
     return obj
 
 
@@ -151,9 +165,61 @@ def build(part):
         bpy.ops.object.select_all(action="DESELECT")
         o.select_set(True)
         bpy.context.view_layer.objects.active = o
+    elif shape in ("lathe", "plate"):
+        import bmesh
+        bm = bmesh.new()
+        if shape == "lathe":
+            n, prof = part.get("segments") or 16, part["profile"]
+            turn = [(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)]
+            rows = [[bm.verts.new((0, 0, z))] * n if r == 0 else [bm.verts.new((r * c, r * s, z)) for c, s in turn] for r, z in prof]
+            for a, b in zip(rows, rows[1:] + rows[:1] if part.get("closed") else rows[1:]):
+                for i in range(n):
+                    face = list(dict.fromkeys((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])))
+                    if len(face) > 2:
+                        bm.faces.new(face)
+        else:
+            pts, t = part.get("points"), part["thickness"] / 2
+            if part.get("teeth"):
+                k = part["teeth"]
+                polar = [p for i in range(k["count"]) for p in ((k["root"], i), (k["tip"], i + k.get("rise", 0.7)))]
+                pts = [(r * math.cos(2 * math.pi * i / k["count"]), r * math.sin(2 * math.pi * i / k["count"])) for r, i in polar]
+            edge, count = part.get("edge", 0.0), len(pts)
+            rows = [[(x, y, t) for x, y in pts], [(x, y, -t) for x, y in pts]]
+            if edge:  # both faces shrink by `edge` and slope out to one sharp rim halfway down
+                inner = []
+                turn = math.copysign(1, sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])))
+                for i, (x, y) in enumerate(pts):
+                    sides = []
+                    for (ax, ay), (bx, by) in ((pts[i - 1], (x, y)), ((x, y), pts[(i + 1) % count])):
+                        d = math.hypot(bx - ax, by - ay)
+                        sides.append((-(by - ay) / d * turn, (bx - ax) / d * turn))  # each side's inward direction
+                    (px, py), (qx, qy) = sides
+                    k = edge / max(0.3, 1 + px * qx + py * qy)  # both sides move in by `edge`; capped at sharp tips
+                    inner.append((x + (px + qx) * k, y + (py + qy) * k))
+                rows = [[(x, y, t) for x, y in inner], [(x, y, 0) for x, y in pts], [(x, y, -t) for x, y in inner]]
+            rows = [[bm.verts.new(p) for p in row] for row in rows]
+            bm.faces.new(rows[0])
+            bm.faces.new(rows[-1][::-1])
+            for a, b in zip(rows, rows[1:]):
+                for i in range(count):
+                    j = (i + 1) % count
+                    bm.faces.new((a[j], a[i], b[i], b[j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new(shape)
+        bm.to_mesh(me)
+        bm.free()
+        o = bpy.data.objects.new(shape, me)
+        bpy.context.scene.collection.objects.link(o)
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        if part.get("bevel"):
+            m = o.modifiers.new("bevel", "BEVEL")
+            m.width, m.segments = part["bevel"], part.get("bevel_segments", 1)
+            bpy.ops.object.modifier_apply(modifier=m.name)
     else:
         raise SystemExit(f"unknown shape {shape}")
-    if shape in ("cylinder", "cone", "ring") and part.get("axis"):
+    if shape in ("cylinder", "cone", "ring", "lathe") and part.get("axis"):
         o.rotation_euler = {"x": (0, math.radians(-90), 0), "y": (math.radians(90), 0, 0), "z": (0, 0, 0)}[part["axis"]]
     if part.get("offset"):
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
@@ -183,7 +249,7 @@ for name, piece in spec.items():
     if name.startswith("_"):
         continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    objs = [build(p) for p in piece["parts"]]
+    objs = [build({**piece.get("defaults", {}), **p}) for p in piece["parts"]]
     groups = {}
     for part, o in zip(piece["parts"], objs):
         groups.setdefault(part.get("group", "body"), []).append(o)
