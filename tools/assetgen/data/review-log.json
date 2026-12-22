@@ -1,0 +1,1322 @@
+{
+  "_doc": "Review log written by `assetgen review record` (N1 Issue 17): one entry per round, newest last. The human-readable round files are in docs/art/reviews/.",
+  "rounds": [
+    {
+      "round": "characters-r1",
+      "batch": "characters",
+      "n": 1,
+      "date": "2026-12-21",
+      "recorded": "2026-12-21",
+      "file": "docs/art/reviews/2026-12-21-characters-r1.md",
+      "images": [
+        "docs/art/reviews/img/characters-r1/sheet-colour.jpg",
+        "docs/art/reviews/img/characters-r1/sheet-grey.jpg"
+      ],
+      "reply": "# Art review characters-r1: verdicts the user gave in tools/art-review, finished 2026-12-21T17:47:34-08:00\nchr_baseline: accept\nchr_bulwark: accept\nchr_cryo-failure: accept\nchr_overclocked: accept\nchr_sightline: accept\nchr_triage: revise - Too jagged of a model\nchr_bulwark/value: accept\nchr_overclocked/value: accept\nchr_sightline/value: accept\nchr_triage/value: revise - Too jagged of a model\nchr_baseline/silhouette: accept\nchr_bulwark/silhouette: accept\nchr_cryo-failure/silhouette: accept\nchr_overclocked/silhouette: accept\nchr_sightline/silhouette: accept\nchr_triage/silhouette: revise - Too jagged of a model",
+      "items": [
+        {
+          "id": "chr_baseline",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette",
+          "version": "66b8a1a 2026-11-14"
+        },
+        {
+          "id": "chr_bulwark",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "cd0567d 2026-11-15"
+        },
+        {
+          "id": "chr_cryo-failure",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette",
+          "version": "7d53c32 2026-11-15"
+        },
+        {
+          "id": "chr_overclocked",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "7d53c32 2026-11-15"
+        },
+        {
+          "id": "chr_sightline",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "7d53c32 2026-11-15"
+        },
+        {
+          "id": "chr_triage",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Too jagged of a model",
+          "lint": "waived silhouette,value",
+          "version": "7d53c32 2026-11-15"
+        },
+        {
+          "id": "chr_bulwark/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "median L* of the unlit albedo below the character band 55-85 (dark suits and hair seen from above); the lint approximates the toon lineup render, recheck on the Issue 17 sheet",
+          "matches": [
+            "chr_bulwark"
+          ]
+        },
+        {
+          "id": "chr_overclocked/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "median L* of the unlit albedo below the character band 55-85 (dark suits and hair seen from above); the lint approximates the toon lineup render, recheck on the Issue 17 sheet",
+          "matches": [
+            "chr_overclocked"
+          ]
+        },
+        {
+          "id": "chr_sightline/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "median L* of the unlit albedo below the character band 55-85 (dark suits and hair seen from above); the lint approximates the toon lineup render, recheck on the Issue 17 sheet",
+          "matches": [
+            "chr_sightline"
+          ]
+        },
+        {
+          "id": "chr_triage/value",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Too jagged of a model",
+          "reason": "median L* of the unlit albedo below the character band 55-85 (dark suits and hair seen from above); the lint approximates the toon lineup render, recheck on the Issue 17 sheet",
+          "matches": [
+            "chr_triage"
+          ]
+        },
+        {
+          "id": "chr_baseline/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (bipeds on one shared rig: 0.85 vs Bulwark; 0.72 vs the Bloater); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "chr_baseline"
+          ]
+        },
+        {
+          "id": "chr_bulwark/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (bipeds on one shared rig: 0.82-0.85 vs Baseline/Triage; 0.72-0.77 vs Sentry/Bloater); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "chr_bulwark"
+          ]
+        },
+        {
+          "id": "chr_cryo-failure/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.71-0.76 vs the round Bloater/Sentry at 64 px); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "chr_cryo-failure"
+          ]
+        },
+        {
+          "id": "chr_overclocked/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.76 vs the humanoid Guard); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "chr_overclocked"
+          ]
+        },
+        {
+          "id": "chr_sightline/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.74-0.76 vs the round Bloater/Sentry); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "chr_sightline"
+          ]
+        },
+        {
+          "id": "chr_triage/silhouette",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Too jagged of a model",
+          "reason": "IoU over the section 18 limit (0.72-0.82 vs Sentry/Bulwark); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "chr_triage"
+          ]
+        }
+      ],
+      "waiverChanges": [
+        "waiver chr_bulwark/value: accept",
+        "waiver chr_overclocked/value: accept",
+        "waiver chr_sightline/value: accept",
+        "waiver chr_triage/value: revise",
+        "waiver chr_baseline/silhouette: accept",
+        "waiver chr_bulwark/silhouette: accept",
+        "waiver chr_cryo-failure/silhouette: accept",
+        "waiver chr_overclocked/silhouette: accept",
+        "waiver chr_sightline/silhouette: accept",
+        "waiver chr_triage/silhouette: revise"
+      ],
+      "ledgerMisses": []
+    },
+    {
+      "round": "enemies-r1",
+      "batch": "enemies",
+      "n": 1,
+      "date": "2026-12-21",
+      "recorded": "2026-12-21",
+      "file": "docs/art/reviews/2026-12-21-enemies-r1.md",
+      "images": [
+        "docs/art/reviews/img/enemies-r1/crowd-4p.jpg",
+        "docs/art/reviews/img/enemies-r1/crowd-4p-grey.jpg"
+      ],
+      "reply": "# Art review enemies-r1: verdicts the user gave in tools/art-review, finished 2026-12-21T17:51:47-08:00\nenm_bloater: accept\nenm_brute: revise - Adjust to fit new guidelines\nenm_crawler: accept\nenm_guard: revise - Fix part names\nenm_lunger: revise - Fix style guide for 4 legs\nenm_sentry: revise - Extend style guide\nenm_shield-projector: revise - Model too jagged and hard to read\nenm_sniper-drone: accept\nbos_lockdown-core: accept\nbos_warden-unit: accept - Adjust palette rule for mini boss so this fits\nenm_brute/size: revise - Adjust to fit new guidelines\nenm_crawler/size: accept\nenm_sniper-drone/size: accept\nbos_lockdown-core/size: accept\nenm_brute/rig: revise - Adjust to fit new guidelines\nenm_guard/rig: revise - Fix part names\nenm_lunger/rig: revise - Fix style guide for 4 legs\nenm_sentry/rig: revise - Extend style guide\nenm_shield-projector/rig: revise - Model too jagged and hard to read\nenm_sniper-drone/rig: accept\nbos_lockdown-core/rig: accept\nbos_warden-unit/pivot: accept - Adjust palette rule for mini boss so this fits\nenm_sniper-drone/pivot: accept\nbos_warden-unit/palette: accept - Adjust palette rule for mini boss so this fits\nenm_bloater/silhouette: accept\nenm_guard/silhouette: revise - Fix part names\nenm_sentry/silhouette: revise - Extend style guide",
+      "items": [
+        {
+          "id": "enm_bloater",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette",
+          "version": "3c87952 2026-11-16"
+        },
+        {
+          "id": "enm_brute",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Adjust to fit new guidelines",
+          "lint": "waived rig,size",
+          "version": "3c87952 2026-11-16"
+        },
+        {
+          "id": "enm_crawler",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived size",
+          "version": "3c87952 2026-11-16"
+        },
+        {
+          "id": "enm_guard",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Fix part names",
+          "lint": "waived rig,silhouette",
+          "version": "3c87952 2026-11-16"
+        },
+        {
+          "id": "enm_lunger",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Fix style guide for 4 legs",
+          "lint": "waived rig",
+          "version": "3c87952 2026-11-16"
+        },
+        {
+          "id": "enm_sentry",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Extend style guide",
+          "lint": "waived rig,silhouette",
+          "version": "3c87952 2026-11-16"
+        },
+        {
+          "id": "enm_shield-projector",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Model too jagged and hard to read",
+          "lint": "waived rig",
+          "version": "3c87952 2026-11-16"
+        },
+        {
+          "id": "enm_sniper-drone",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived pivot,rig,size",
+          "version": "6e6fdcf 2026-11-15"
+        },
+        {
+          "id": "bos_lockdown-core",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived rig,size",
+          "version": "e3278f3 2026-11-15"
+        },
+        {
+          "id": "bos_warden-unit",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "Adjust palette rule for mini boss so this fits",
+          "lint": "waived palette,pivot",
+          "version": "e3278f3 2026-11-15"
+        },
+        {
+          "id": "enm_brute/size",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Adjust to fit new guidelines",
+          "reason": "built to its sim radius (presentation scale = radius / 0.4) before the section 18 P rule; P is below the section 8 class range x 1.72 u. Recalibrate the class ranges or rescale (art-director)",
+          "matches": [
+            "enm_brute"
+          ]
+        },
+        {
+          "id": "enm_crawler/size",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "built to its sim radius (presentation scale = radius / 0.4) before the section 18 P rule; P is below the section 8 class range x 1.72 u. Recalibrate the class ranges or rescale (art-director)",
+          "matches": [
+            "enm_crawler"
+          ]
+        },
+        {
+          "id": "enm_sniper-drone/size",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "built to its sim radius (presentation scale = radius / 0.4) before the section 18 P rule; P is below the section 8 class range x 1.72 u. Recalibrate the class ranges or rescale (art-director)",
+          "matches": [
+            "enm_sniper-drone"
+          ]
+        },
+        {
+          "id": "bos_lockdown-core/size",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "built to its sim radius (presentation scale = radius / 0.4) before the section 18 P rule; P is below the section 8 class range x 1.72 u. Recalibrate the class ranges or rescale (art-director)",
+          "matches": [
+            "bos_lockdown-core"
+          ]
+        },
+        {
+          "id": "enm_brute/rig",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Adjust to fit new guidelines",
+          "reason": "M6 creature rig uses 'hips' (not in the section 14 part list); rename at the next rig pass or add 'hips' to the creature parts",
+          "matches": [
+            "enm_brute"
+          ]
+        },
+        {
+          "id": "enm_guard/rig",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Fix part names",
+          "reason": "M6 creature rig uses 'hips' (not in the section 14 part list); rename at the next rig pass or add 'hips' to the creature parts",
+          "matches": [
+            "enm_guard"
+          ]
+        },
+        {
+          "id": "enm_lunger/rig",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Fix style guide for 4 legs",
+          "reason": "quadruped legs named leg_FL/FR/HL/HR (section 14 wants leg_<L|R><index>, e.g. leg_L0/leg_L1); rename with the presentation rig map",
+          "matches": [
+            "enm_lunger"
+          ]
+        },
+        {
+          "id": "enm_sentry/rig",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Extend style guide",
+          "reason": "turret machine rig (barrel, turret, base) predates the section 14 creature names; machines may need their own part list",
+          "matches": [
+            "enm_sentry"
+          ]
+        },
+        {
+          "id": "enm_shield-projector/rig",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Model too jagged and hard to read",
+          "reason": "rig uses 'dish' and 'leg_C' (no centre side in section 14); rename or extend the part list",
+          "matches": [
+            "enm_shield-projector"
+          ]
+        },
+        {
+          "id": "enm_sniper-drone/rig",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "a rigid primitive drone with no skeleton (moves as one node); section 14 has no rule for unrigged machines yet",
+          "matches": [
+            "enm_sniper-drone"
+          ]
+        },
+        {
+          "id": "bos_lockdown-core/rig",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "the plinth part is named 'base' (not a section 14 boss role); rename to body or add 'base' to the roles",
+          "matches": [
+            "bos_lockdown-core"
+          ]
+        },
+        {
+          "id": "bos_warden-unit/pivot",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "Adjust palette rule for mini boss so this fits",
+          "reason": "footprint centre 0.79 u forward of the origin (the ram arm reaches forward); the client places it by the origin, so check the hitbox before moving the pivot",
+          "matches": [
+            "bos_warden-unit"
+          ]
+        },
+        {
+          "id": "enm_sniper-drone/pivot",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "footprint centre 0.21 u off the origin (the barrel sticks out forward)",
+          "matches": [
+            "enm_sniper-drone"
+          ]
+        },
+        {
+          "id": "bos_warden-unit/palette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "Adjust palette rule for mini boss so this fits",
+          "reason": "7 flat colours (> 5) but within the miniboss 8-material budget; section 18 #6 and pipeline.md section 5 disagree for part-rig bosses",
+          "matches": [
+            "bos_warden-unit"
+          ]
+        },
+        {
+          "id": "enm_bloater/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (round body 0.72-0.76 vs four characters at 64 px); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "enm_bloater"
+          ]
+        },
+        {
+          "id": "enm_guard/silhouette",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Fix part names",
+          "reason": "IoU over the section 18 limit (humanoid guard 0.76 vs Overclocked); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "enm_guard"
+          ]
+        },
+        {
+          "id": "enm_sentry/silhouette",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Extend style guide",
+          "reason": "IoU over the section 18 limit (domed turret 0.71-0.77 vs four characters); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "enm_sentry"
+          ]
+        }
+      ],
+      "waiverChanges": [
+        "waiver enm_brute/size: revise",
+        "waiver enm_crawler/size: accept",
+        "waiver enm_sniper-drone/size: accept",
+        "waiver bos_lockdown-core/size: accept",
+        "waiver enm_brute/rig: revise",
+        "waiver enm_guard/rig: revise",
+        "waiver enm_lunger/rig: revise",
+        "waiver enm_sentry/rig: revise",
+        "waiver enm_shield-projector/rig: revise",
+        "waiver enm_sniper-drone/rig: accept",
+        "waiver bos_lockdown-core/rig: accept",
+        "waiver bos_warden-unit/pivot: accept",
+        "waiver enm_sniper-drone/pivot: accept",
+        "waiver bos_warden-unit/palette: accept",
+        "waiver enm_bloater/silhouette: accept",
+        "waiver enm_guard/silhouette: revise",
+        "waiver enm_sentry/silhouette: revise"
+      ],
+      "ledgerMisses": []
+    },
+    {
+      "round": "kit-implants-vfx-r1",
+      "batch": "kit-implants-vfx",
+      "n": 1,
+      "date": "2026-12-21",
+      "recorded": "2026-12-21",
+      "file": "docs/art/reviews/2026-12-21-kit-implants-vfx-r1.md",
+      "images": [
+        "docs/art/reviews/img/kit-implants-vfx-r1/sheet-colour.jpg",
+        "docs/art/reviews/img/kit-implants-vfx-r1/sheet-grey.jpg"
+      ],
+      "reply": "# Art review kit-implants-vfx-r1: verdicts the user gave in tools/art-review, finished 2026-12-21T17:57:45-08:00\nimp_cryo-arms: accept\nimp_cryo-head: accept\nimp_cryo-legs: revise - Some jaggedness\nimp_cryo-torso: revise - Some weirdness and jagged\nimp_myo-arms: revise - Idek what I'm looking at\nimp_myo-head: revise\nimp_myo-legs: accept\nimp_myo-torso: revise - Clipping\nimp_neural-arms: accept\nimp_neural-head: accept\nimp_neural-legs: accept\nimp_neural-torso: accept\nimp_volt-arms: accept\nimp_volt-head: accept\nimp_volt-legs: accept\nimp_volt-torso: accept\nenv_containment-door: revise - Don't think we need the ceiling piece on it?\nenv_containment-vent-critical: revise - Jagged mess of a model\nenv_containment-vent-damaged: revise - Jagged mess as well\nenv_containment-vent-shut: accept\nenv_containment-vent: revise\nvfx_core-bolt: accept\nvfx_core-drops: accept\nvfx_core-flame: accept\nvfx_core-orb: accept\nvfx_core-shard: accept\nvfx_core-drops/triangles: accept\nvfx_core-flame/triangles: accept\nvfx_core-orb/triangles: accept\nimp_volt-*/reserved: accept\nenv_containment-vent*/reserved: revise - env_containment-vent-critical: Jagged mess of a model / env_containment-vent-damaged: Jagged mess as well\nimp_*/value: revise - mixed verdicts on the assets sharing this waiver, so it stays pending: accept on 11 assets / revise on imp_cryo-legs (Some jaggedness), imp_cryo-torso (Some weirdness and jagged), imp_myo-arms (Idek what I'm looking at), imp_myo-head, imp_myo-torso (Clipping)\nenv_containment-door/value: revise - Don't think we need the ceiling piece on it?",
+      "items": [
+        {
+          "id": "imp_cryo-arms",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_cryo-head",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_cryo-legs",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Some jaggedness",
+          "lint": "waived value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_cryo-torso",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Some weirdness and jagged",
+          "lint": "waived value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_myo-arms",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Idek what I'm looking at",
+          "lint": "waived value",
+          "version": "cd0567d 2026-11-15"
+        },
+        {
+          "id": "imp_myo-head",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "",
+          "lint": "waived value",
+          "version": "cd0567d 2026-11-15"
+        },
+        {
+          "id": "imp_myo-legs",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "cd0567d 2026-11-15"
+        },
+        {
+          "id": "imp_myo-torso",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Clipping",
+          "lint": "waived value",
+          "version": "cd0567d 2026-11-15"
+        },
+        {
+          "id": "imp_neural-arms",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_neural-head",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_neural-legs",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_neural-torso",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_volt-arms",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived reserved,value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_volt-head",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived reserved,value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_volt-legs",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived reserved,value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "imp_volt-torso",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived reserved,value",
+          "version": "e8aefe1 2026-11-15"
+        },
+        {
+          "id": "env_containment-door",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Don't think we need the ceiling piece on it?",
+          "lint": "waived value",
+          "version": "99face7 2026-11-15"
+        },
+        {
+          "id": "env_containment-vent-critical",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Jagged mess of a model",
+          "lint": "waived reserved",
+          "version": "4b04de7 2026-11-15"
+        },
+        {
+          "id": "env_containment-vent-damaged",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "Jagged mess as well",
+          "lint": "waived reserved",
+          "version": "4b04de7 2026-11-15"
+        },
+        {
+          "id": "env_containment-vent-shut",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "lint ok",
+          "version": "4b04de7 2026-11-15"
+        },
+        {
+          "id": "env_containment-vent",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "",
+          "lint": "waived reserved",
+          "version": "4b04de7 2026-11-15"
+        },
+        {
+          "id": "vfx_core-bolt",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "lint ok",
+          "version": "6a6eb8e 2026-11-15"
+        },
+        {
+          "id": "vfx_core-drops",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived triangles",
+          "version": "6a6eb8e 2026-11-15"
+        },
+        {
+          "id": "vfx_core-flame",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived triangles",
+          "version": "6a6eb8e 2026-11-15"
+        },
+        {
+          "id": "vfx_core-orb",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived triangles",
+          "version": "6a6eb8e 2026-11-15"
+        },
+        {
+          "id": "vfx_core-shard",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "lint ok",
+          "version": "6a6eb8e 2026-11-15"
+        },
+        {
+          "id": "vfx_core-drops/triangles",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "projectile core over the 2-40 tri player-projectile budget (M6 B5 r1 cores, accepted); instanced, so cheap; trim or raise the vfx budget (art-director)",
+          "matches": [
+            "vfx_core-drops"
+          ]
+        },
+        {
+          "id": "vfx_core-flame/triangles",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "projectile core over the 2-40 tri player-projectile budget (M6 B5 r1 cores, accepted); instanced, so cheap; trim or raise the vfx budget (art-director)",
+          "matches": [
+            "vfx_core-flame"
+          ]
+        },
+        {
+          "id": "vfx_core-orb/triangles",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "projectile core over the 2-40 tri player-projectile budget (M6 B5 r1 cores, accepted); instanced, so cheap; trim or raise the vfx budget (art-director)",
+          "matches": [
+            "vfx_core-orb"
+          ]
+        },
+        {
+          "id": "imp_volt-*/reserved",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "the Shock element colour #FFF05A itself is dE2000 12.9 from pickup gold #FFC83D (< 15); a style-guide conflict between section 5 and section 18 #7, not this asset (art-director)",
+          "matches": [
+            "imp_volt-arms",
+            "imp_volt-head",
+            "imp_volt-legs",
+            "imp_volt-torso"
+          ]
+        },
+        {
+          "id": "env_containment-vent*/reserved",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "env_containment-vent-critical: Jagged mess of a model / env_containment-vent-damaged: Jagged mess as well",
+          "reason": "the vent is a hazard: section 5 allows hostile red on hazards, but master.json gives the hostile swatch no hazard class",
+          "matches": [
+            "env_containment-vent",
+            "env_containment-vent-critical",
+            "env_containment-vent-damaged"
+          ]
+        },
+        {
+          "id": "imp_*/value",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "mixed verdicts on the assets sharing this waiver, so it stays pending: accept on 11 assets / revise on imp_cryo-legs (Some jaggedness), imp_cryo-torso (Some weirdness and jagged), imp_myo-arms (Idek what I'm looking at), imp_myo-head, imp_myo-torso (Clipping)",
+          "reason": "implant median within 15 L* of the Baseline or Bulwark body median (approximated on unlit albedo); implants also carry the strain glow, so judge on the Issue 17 sheet",
+          "matches": [
+            "imp_cryo-arms",
+            "imp_cryo-head",
+            "imp_cryo-legs",
+            "imp_cryo-torso",
+            "imp_myo-arms",
+            "imp_myo-head",
+            "imp_myo-legs",
+            "imp_myo-torso",
+            "imp_neural-arms",
+            "imp_neural-head",
+            "imp_neural-legs",
+            "imp_neural-torso",
+            "imp_volt-arms",
+            "imp_volt-head",
+            "imp_volt-legs",
+            "imp_volt-torso"
+          ]
+        },
+        {
+          "id": "env_containment-door/value",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "Don't think we need the ceiling piece on it?",
+          "reason": "the door is dark steel (median L* 32) but placed as a solid obstacle (55-85, Q-124); not placed in any arena yet",
+          "matches": [
+            "env_containment-door"
+          ]
+        }
+      ],
+      "waiverChanges": [
+        "waiver vfx_core-drops/triangles: accept",
+        "waiver vfx_core-flame/triangles: accept",
+        "waiver vfx_core-orb/triangles: accept",
+        "waiver imp_volt-*/reserved: accept",
+        "waiver env_containment-vent*/reserved: revise",
+        "waiver imp_*/value: revise",
+        "waiver env_containment-door/value: revise"
+      ],
+      "ledgerMisses": []
+    },
+    {
+      "round": "weapons-r1",
+      "batch": "weapons",
+      "n": 1,
+      "date": "2026-12-21",
+      "recorded": "2026-12-21",
+      "file": "docs/art/reviews/2026-12-21-weapons-r1.md",
+      "images": [
+        "docs/art/reviews/img/weapons-r1/sheet-colour.jpg",
+        "docs/art/reviews/img/weapons-r1/sheet-grey.jpg"
+      ],
+      "reply": "# Art review weapons-r1: verdicts the user gave in tools/art-review, finished 2026-12-21T17:59:45-08:00\nwpn_acid-sprayer: accept\nwpn_attack-drone: accept\nwpn_auto-shotgun: accept\nwpn_bone-saw: revise\nwpn_cattle-prod: accept\nwpn_cryo-grenade: accept\nwpn_cryo-mine-layer: accept\nwpn_flare-pistol: accept\nwpn_incinerator: accept\nwpn_railgun: accept\nwpn_security-smg: revise\nwpn_spore-pod: accept\nwpn_tesla-coil: accept\nevo_coilgun: accept\nevo_cryoflare-beacon: accept\nevo_gunship-drone: revise\nevo_napalm-lance: accept\nevo_rot-grinder: accept\nevo_shatter-baton: accept\nevo_coilgun/pivot: accept\nevo_napalm-lance/pivot: accept\nwpn_railgun/pivot: accept\nevo_coilgun/triangles: accept\nevo_cryoflare-beacon/triangles: accept\nevo_gunship-drone/triangles: revise\nevo_napalm-lance/triangles: accept\nevo_rot-grinder/triangles: accept\nwpn_attack-drone/triangles: accept\nwpn_spore-pod/triangles: accept\nevo_coilgun/reserved: accept\nevo_shatter-baton/reserved: accept\nwpn_cattle-prod/reserved: accept\nwpn_tesla-coil/reserved: accept\nevo_coilgun/value: accept\nevo_napalm-lance/value: accept\nevo_shatter-baton/value: accept\nwpn_acid-sprayer/value: accept\nwpn_auto-shotgun/value: accept\nwpn_cattle-prod/value: accept\nwpn_flare-pistol/value: accept\nwpn_incinerator/value: accept\nwpn_security-smg/value: revise\nwpn_spore-pod/value: accept\nwpn_tesla-coil/value: accept\nwpn_acid-sprayer/silhouette: accept\nwpn_auto-shotgun/silhouette: accept\nwpn_bone-saw/silhouette: revise\nwpn_cryo-grenade/silhouette: accept\nwpn_flare-pistol/silhouette: accept\nwpn_incinerator/silhouette: accept\nwpn_security-smg/silhouette: revise\nwpn_spore-pod/silhouette: accept",
+      "items": [
+        {
+          "id": "wpn_acid-sprayer",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_attack-drone",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived triangles",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_auto-shotgun",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_bone-saw",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "",
+          "lint": "waived silhouette",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_cattle-prod",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived reserved,value",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_cryo-grenade",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_cryo-mine-layer",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_flare-pistol",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_incinerator",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_railgun",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived pivot",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_security-smg",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_spore-pod",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,triangles,value",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "wpn_tesla-coil",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived reserved,value",
+          "version": "fd71f26 2026-11-15"
+        },
+        {
+          "id": "evo_coilgun",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived pivot,reserved,triangles,value",
+          "version": "d89f3b6 2026-11-15"
+        },
+        {
+          "id": "evo_cryoflare-beacon",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived triangles",
+          "version": "d89f3b6 2026-11-15"
+        },
+        {
+          "id": "evo_gunship-drone",
+          "kind": "asset",
+          "verdict": "revise",
+          "note": "",
+          "lint": "waived triangles",
+          "version": "d89f3b6 2026-11-15"
+        },
+        {
+          "id": "evo_napalm-lance",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived pivot,triangles,value",
+          "version": "d89f3b6 2026-11-15"
+        },
+        {
+          "id": "evo_rot-grinder",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived triangles",
+          "version": "d89f3b6 2026-11-15"
+        },
+        {
+          "id": "evo_shatter-baton",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived reserved,value",
+          "version": "d89f3b6 2026-11-15"
+        },
+        {
+          "id": "evo_coilgun/pivot",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "held weapon: the pivot is the grip, so a long barrel puts the footprint centre > 0.1 u from the origin; section 18 #4 should exempt held weapons (art-director)",
+          "matches": [
+            "evo_coilgun"
+          ]
+        },
+        {
+          "id": "evo_napalm-lance/pivot",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "held weapon: the pivot is the grip, so a long barrel puts the footprint centre > 0.1 u from the origin; section 18 #4 should exempt held weapons (art-director)",
+          "matches": [
+            "evo_napalm-lance"
+          ]
+        },
+        {
+          "id": "wpn_railgun/pivot",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "held weapon: the pivot is the grip, so a long barrel puts the footprint centre > 0.1 u from the origin; section 18 #4 should exempt held weapons (art-director)",
+          "matches": [
+            "wpn_railgun"
+          ]
+        },
+        {
+          "id": "evo_coilgun/triangles",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+          "matches": [
+            "evo_coilgun"
+          ]
+        },
+        {
+          "id": "evo_cryoflare-beacon/triangles",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+          "matches": [
+            "evo_cryoflare-beacon"
+          ]
+        },
+        {
+          "id": "evo_gunship-drone/triangles",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "",
+          "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+          "matches": [
+            "evo_gunship-drone"
+          ]
+        },
+        {
+          "id": "evo_napalm-lance/triangles",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+          "matches": [
+            "evo_napalm-lance"
+          ]
+        },
+        {
+          "id": "evo_rot-grinder/triangles",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+          "matches": [
+            "evo_rot-grinder"
+          ]
+        },
+        {
+          "id": "wpn_attack-drone/triangles",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+          "matches": [
+            "wpn_attack-drone"
+          ]
+        },
+        {
+          "id": "wpn_spore-pod/triangles",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+          "matches": [
+            "wpn_spore-pod"
+          ]
+        },
+        {
+          "id": "evo_coilgun/reserved",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "the Shock element colour #FFF05A itself is dE2000 12.9 from pickup gold #FFC83D (< 15); a style-guide conflict between section 5 and section 18 #7, not this asset (art-director)",
+          "matches": [
+            "evo_coilgun"
+          ]
+        },
+        {
+          "id": "evo_shatter-baton/reserved",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "the Shock element colour #FFF05A itself is dE2000 12.9 from pickup gold #FFC83D (< 15); a style-guide conflict between section 5 and section 18 #7, not this asset (art-director)",
+          "matches": [
+            "evo_shatter-baton"
+          ]
+        },
+        {
+          "id": "wpn_cattle-prod/reserved",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "the Shock element colour #FFF05A itself is dE2000 12.9 from pickup gold #FFC83D (< 15); a style-guide conflict between section 5 and section 18 #7, not this asset (art-director)",
+          "matches": [
+            "wpn_cattle-prod"
+          ]
+        },
+        {
+          "id": "wpn_tesla-coil/reserved",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "the Shock element colour #FFF05A itself is dE2000 12.9 from pickup gold #FFC83D (< 15); a style-guide conflict between section 5 and section 18 #7, not this asset (art-director)",
+          "matches": [
+            "wpn_tesla-coil"
+          ]
+        },
+        {
+          "id": "evo_coilgun/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "evo_coilgun"
+          ]
+        },
+        {
+          "id": "evo_napalm-lance/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "evo_napalm-lance"
+          ]
+        },
+        {
+          "id": "evo_shatter-baton/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "evo_shatter-baton"
+          ]
+        },
+        {
+          "id": "wpn_acid-sprayer/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "wpn_acid-sprayer"
+          ]
+        },
+        {
+          "id": "wpn_auto-shotgun/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "wpn_auto-shotgun"
+          ]
+        },
+        {
+          "id": "wpn_cattle-prod/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "wpn_cattle-prod"
+          ]
+        },
+        {
+          "id": "wpn_flare-pistol/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "wpn_flare-pistol"
+          ]
+        },
+        {
+          "id": "wpn_incinerator/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "wpn_incinerator"
+          ]
+        },
+        {
+          "id": "wpn_security-smg/value",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "wpn_security-smg"
+          ]
+        },
+        {
+          "id": "wpn_spore-pod/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "wpn_spore-pod"
+          ]
+        },
+        {
+          "id": "wpn_tesla-coil/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+          "matches": [
+            "wpn_tesla-coil"
+          ]
+        },
+        {
+          "id": "wpn_acid-sprayer/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.87 vs Incinerator (both bio tank + nozzle)); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "wpn_acid-sprayer"
+          ]
+        },
+        {
+          "id": "wpn_auto-shotgun/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.81 vs Security SMG); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "wpn_auto-shotgun"
+          ]
+        },
+        {
+          "id": "wpn_bone-saw/silhouette",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.97 vs Spore Pod: both read as a disc from the game camera); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "wpn_bone-saw"
+          ]
+        },
+        {
+          "id": "wpn_cryo-grenade/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.81-0.84 vs Flare Pistol / Incinerator); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "wpn_cryo-grenade"
+          ]
+        },
+        {
+          "id": "wpn_flare-pistol/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.84 vs Cryo Grenade); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "wpn_flare-pistol"
+          ]
+        },
+        {
+          "id": "wpn_incinerator/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.81-0.87 vs Acid Sprayer / Cryo Grenade); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "wpn_incinerator"
+          ]
+        },
+        {
+          "id": "wpn_security-smg/silhouette",
+          "kind": "waiver",
+          "verdict": "revise",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.81 vs Auto-Shotgun); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "wpn_security-smg"
+          ]
+        },
+        {
+          "id": "wpn_spore-pod/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (0.97 vs Bone Saw: both read as a disc from the game camera); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "wpn_spore-pod"
+          ]
+        }
+      ],
+      "waiverChanges": [
+        "waiver evo_coilgun/pivot: accept",
+        "waiver evo_napalm-lance/pivot: accept",
+        "waiver wpn_railgun/pivot: accept",
+        "waiver evo_coilgun/triangles: accept",
+        "waiver evo_cryoflare-beacon/triangles: accept",
+        "waiver evo_gunship-drone/triangles: revise",
+        "waiver evo_napalm-lance/triangles: accept",
+        "waiver evo_rot-grinder/triangles: accept",
+        "waiver wpn_attack-drone/triangles: accept",
+        "waiver wpn_spore-pod/triangles: accept",
+        "waiver evo_coilgun/reserved: accept",
+        "waiver evo_shatter-baton/reserved: accept",
+        "waiver wpn_cattle-prod/reserved: accept",
+        "waiver wpn_tesla-coil/reserved: accept",
+        "waiver evo_coilgun/value: accept",
+        "waiver evo_napalm-lance/value: accept",
+        "waiver evo_shatter-baton/value: accept",
+        "waiver wpn_acid-sprayer/value: accept",
+        "waiver wpn_auto-shotgun/value: accept",
+        "waiver wpn_cattle-prod/value: accept",
+        "waiver wpn_flare-pistol/value: accept",
+        "waiver wpn_incinerator/value: accept",
+        "waiver wpn_security-smg/value: revise",
+        "waiver wpn_spore-pod/value: accept",
+        "waiver wpn_tesla-coil/value: accept",
+        "waiver wpn_acid-sprayer/silhouette: accept",
+        "waiver wpn_auto-shotgun/silhouette: accept",
+        "waiver wpn_bone-saw/silhouette: revise",
+        "waiver wpn_cryo-grenade/silhouette: accept",
+        "waiver wpn_flare-pistol/silhouette: accept",
+        "waiver wpn_incinerator/silhouette: accept",
+        "waiver wpn_security-smg/silhouette: revise",
+        "waiver wpn_spore-pod/silhouette: accept"
+      ],
+      "ledgerMisses": []
+    }
+  ]
+}
