@@ -232,7 +232,10 @@ def test_real_pending_waivers_become_review_items(tmp_path):
     st = review.settings()
     st["workRoot"] = str(tmp_path / "work")
     st["log"] = str(tmp_path / "log.json")
+    for w in ctx.waivers[::6]:                      # real rows, reopened here: the live file may have none pending
+        w["approvedBy"] = "pending: test"
     pending = [w for w in ctx.waivers if str(w.get("approvedBy", "")).startswith("pending")]
+    assert pending
     _, m = review.build(["waivers"], ctx=ctx, st=st, log=lambda *_: None)
     assert len(m["items"]) == len(pending)
     assert all(i["matches"] for i in m["items"]), [i["id"] for i in m["items"] if not i["matches"]]

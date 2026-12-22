@@ -357,9 +357,9 @@
       "asset": "chr_triage",
       "lint": "silhouette",
       "reason": "IoU over the section 18 limit (reworked model: 0.72-0.77 vs Sentry, Bloater, Sightline, Baseline); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "second-look-r1 2026-12-21: revise: Still jagged"
+      "approvedBy": "user (review rework-r1)",
+      "date": "2026-12-21",
+      "review": "rework-r1 2026-12-21: accept"
     },
     {
       "asset": "enm_bloater",
@@ -373,17 +373,17 @@
       "asset": "enm_guard",
       "lint": "silhouette",
       "reason": "IoU over the section 18 limit (humanoid guard 0.76 vs Overclocked); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "enemies-r1 2026-12-21: revise: Fix part names"
+      "approvedBy": "user (review rework-r1)",
+      "date": "2026-12-21",
+      "review": "rework-r1 2026-12-21: accept"
     },
     {
       "asset": "enm_sentry",
       "lint": "silhouette",
       "reason": "IoU over the section 18 limit (domed turret 0.71-0.77 vs four characters); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "enemies-r1 2026-12-21: revise: Extend style guide"
+      "approvedBy": "user (review rework-r1)",
+      "date": "2026-12-21",
+      "review": "rework-r1 2026-12-21: accept"
     },
     {
       "asset": "wpn_acid-sprayer",

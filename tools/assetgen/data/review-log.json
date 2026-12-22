@@ -1525,6 +1525,121 @@
         "waiver wpn_security-smg/silhouette: accept"
       ],
       "ledgerMisses": []
+    },
+    {
+      "round": "rework-r1",
+      "batch": "rework",
+      "n": 1,
+      "date": "2026-12-21",
+      "recorded": "2026-12-21",
+      "file": "docs/art/reviews/2026-12-21-rework-r1.md",
+      "images": [
+        "docs/art/reviews/img/rework-r1/sheet-rework.jpg",
+        "docs/art/reviews/img/rework-r1/sheet-rework-grey.jpg"
+      ],
+      "reply": "# Art review rework-r1: verdicts the user gave in tools/art-review, finished 2026-12-21T21:58:10-08:00\nchr_triage: accept\nenm_shield-projector: accept\nevo_gunship-drone: accept\nwpn_bone-saw: accept\nenv_containment-door: accept\nenm_brute: accept\nenm_guard: accept\nenm_sentry: accept\nchr_triage/silhouette: accept\nenm_guard/silhouette: accept\nenm_sentry/silhouette: accept",
+      "items": [
+        {
+          "id": "chr_triage",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette",
+          "version": "e67f87d 2026-12-21"
+        },
+        {
+          "id": "enm_shield-projector",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn provenance-run,value-split",
+          "version": "d526fc3 2026-12-21"
+        },
+        {
+          "id": "evo_gunship-drone",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn smallest-shape",
+          "version": "d526fc3 2026-12-21"
+        },
+        {
+          "id": "wpn_bone-saw",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "lint ok",
+          "version": "d526fc3 2026-12-21"
+        },
+        {
+          "id": "env_containment-door",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "lint ok",
+          "version": "d526fc3 2026-12-21"
+        },
+        {
+          "id": "enm_brute",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn footprint,provenance-run,value-split",
+          "version": "d526fc3 2026-12-21"
+        },
+        {
+          "id": "enm_guard",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette",
+          "version": "d526fc3 2026-12-21"
+        },
+        {
+          "id": "enm_sentry",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette",
+          "version": "3c87952 2026-11-16"
+        },
+        {
+          "id": "chr_triage/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (reworked model: 0.72-0.77 vs Sentry, Bloater, Sightline, Baseline); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "chr_triage"
+          ]
+        },
+        {
+          "id": "enm_guard/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (humanoid guard 0.76 vs Overclocked); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "enm_guard"
+          ]
+        },
+        {
+          "id": "enm_sentry/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU over the section 18 limit (domed turret 0.71-0.77 vs four characters); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+          "matches": [
+            "enm_sentry"
+          ]
+        }
+      ],
+      "waiverChanges": [
+        "waiver chr_triage/silhouette: accept",
+        "waiver enm_guard/silhouette: accept",
+        "waiver enm_sentry/silhouette: accept"
+      ],
+      "ledgerMisses": []
     }
   ]
 }

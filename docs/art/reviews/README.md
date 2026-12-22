@@ -31,6 +31,7 @@ One file per review round: `YYYY-MM-DD-<batch>-r<n>.md` (e.g. `2026-11-14-b0-r1.
 | kit-implants-vfx r1 | 2026-12-21 | kit-implants-vfx (assetgen review) | 26 assets, 7 lint waivers | per-item verdict | 21 accept, 12 revise | [2026-12-21-kit-implants-vfx-r1.md](2026-12-21-kit-implants-vfx-r1.md) |
 | weapons r1 | 2026-12-21 | weapons (assetgen review) | 19 assets, 33 lint waivers | per-item verdict | 45 accept, 7 revise | [2026-12-21-weapons-r1.md](2026-12-21-weapons-r1.md) |
 | second-look r1 | 2026-12-21 | second-look (assetgen review) | 12 assets, 8 lint waivers | per-item verdict | 13 accept, 7 revise | [2026-12-21-second-look-r1.md](2026-12-21-second-look-r1.md) |
+| rework r1 | 2026-12-21 | rework (assetgen review) | 8 assets, 3 lint waivers | per-item verdict | 11 accept | [2026-12-21-rework-r1.md](2026-12-21-rework-r1.md) |
 
 ## Round file template
 ```markdown

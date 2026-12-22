@@ -2,7 +2,7 @@
   "_doc": "Settings for `assetgen review` (N1 Issue 17, Q-164 volume tier): contact sheets of a batch beside the golden set with lint results, the reviewer's accept / reject / revise / waive per item, and the review log. Paths are repo-relative. CPU only: nothing here leases the GPU.",
 
   "_golden_doc": "The golden set (docs/art/pipeline.md section 3, m6-art-plan.md: the B0 anchors, the B1b Myo strain, the B2 Evolved anchor, the B4 kit slice). Every file in goldenDirs (models, PNG/JPEG reference sheets) joins it automatically, so Issue 18's additions under art-src/ref/ show up without an edit here.",
-  "golden": ["chr_baseline", "chr_bulwark", "enm_crawler", "enm_brute", "bos_warden-unit", "wpn_security-smg", "wpn_railgun", "evo_coilgun",
+  "golden": ["chr_baseline", "chr_bulwark", "enm_crawler", "enm_lunger", "enm_brute", "bos_warden-unit", "wpn_security-smg", "wpn_railgun", "evo_coilgun",
              "imp_myo-head", "imp_myo-torso", "imp_myo-arms", "imp_myo-legs",
              "env_containment-wall", "env_containment-pillar", "env_containment-cover", "env_containment-crate",
              "env_containment-vent", "env_containment-terminal"],

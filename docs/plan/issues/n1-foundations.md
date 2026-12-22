@@ -31,7 +31,7 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 | C during the wait | 13 | Scaffolding and preview: `new`, `--gallery`, `--boss --phase` | AFK | 9, 11 | M | Done 2026-12-19 (merged into `n1`, full check passes): `evolve-runner new <kind> <name>` for weapon, enemy, character, item, mutation, arena, boss (kinds and templates are data in `game/tools/scaffold/`), `--remove` undo; client `--gallery weapons\|enemies\|bosses\|characters\|implants` and `--boss <id> --phase n`; self-test cases for both |
 | C during the wait | 16 | `assetgen lint` gate | AFK | 1 | M | Done 2026-12-11: `assetgen lint` (CPU, ~5 s), 85 assets: 28 pass, 57 pass with waivers (`lint-waivers.json`), 0 fail. The waivers wait for art-director and user review (Issues 17–18); Shock `#FFF05A` vs gold is ΔE 12.9, a style-guide conflict for art-director |
 | C during the wait | 17 | Art review tool | AFK | 16 | M | Done 2026-12-11: `assetgen review sheet` / `record`; the weapon batch and the 67 pending waivers wait for the user's verdicts (Issue 18) |
-| C during the wait | 18 | Golden set additions; style references approved | HITL | 1, 16, 17 | S | Not started |
+| C during the wait | 18 | Golden set additions; style references approved | HITL | 1, 16, 17 | S | Done 2026-12-21: all 67 waivers reviewed by the user (13 cleared, 54 signed); Lunger, Warden and an icon sheet in the golden set; the three art docs were Approved 2026-12-11 |
 | C during the wait | 19 | ADR-0006: UI on `UiCanvas` with tokens and a router | AFK | 1 | S | ADR-0006 Proposed 2026-12-11; waits for the user (and a ui-ux-designer note) |
 | C during the wait | 20 | Design tokens, font and glyph atlas | AFK | 1, 19 | M | Done 2026-12-14: `ui-theme.json` (82 tokens), Barlow + Semi Condensed bundled (tabular figures, no slashed zero), `glyphs.json` + 48 SVGs, settings rows as data, weapon `short`, 22 px floor. Not done: string keys (`en.json`), pad glyphs, motion wiring. Two colour pairs waived for art-director |
 | C during the wait | 21 | Components, gallery, screen router, break sections, `ui-matrix` | AFK | 19, 20 | L | Done 2026-12-19: kit, `--gallery ui` (14 pages), `--screen`, menu/pause rows and break sections as data, `ui-matrix` PASS (1,712 states); select/break/results/pause move onto the router in N2; `--keys`, string keys and the accepted contact sheet still to do |
@@ -300,7 +300,12 @@ Playtest replays are calibration data through their run summaries (Issue 2), not
 **What to build**: add the Lunger, the Warden and an icon sheet to the golden set (`art-src/ref/`, auto-added to briefs); the user reviews the style-guide gap fill and moves `style-guide.md`, `vfx-language.md` and `asset-list.md` to Approved.
 
 **Acceptance criteria**
-- [ ] The golden set renders into every review sheet; the three docs are Approved or have the user's change list.
+- [x] The golden set renders into every review sheet; the three docs are Approved or have the user's change list.
+
+**Results (2026-12-21)**
+- The user reviewed 61 assets in six rounds with the new `tools/art-review` app (`docs/art/reviews/2026-12-21-*.md`). Reworked and accepted: Triage, Shield Projector, Gunship Drone, Bone Saw, door, Brute (display size +32%, hitbox unchanged), Guard rig names. Rules changed on the user's notes: four-legged and machine rig names, 8 colours for mini-bosses and bosses.
+- The review renderer drew overlapping parts in the wrong order, which made clean models look jagged; it now uses per-pixel depth.
+- Golden set: Lunger and Warden (`tools/assetgen/data/review.json`), `art-src/ref/icon-sheet.png`.
 
 **Stories**: 23
 
