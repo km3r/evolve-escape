@@ -4,14 +4,16 @@
 import json
 import shutil
 
+import numpy as np
 import pytest
 from PIL import Image
 
 from assetgen import config
 from assetgen.lint import core as lint_core
+from assetgen.lint import raster
 from assetgen.review import core as review
 from assetgen.review import render
-from lintfix import MiniRepo
+from lintfix import MiniRepo, box
 from test_lint import weapon
 
 README = """# Art review log
@@ -59,6 +61,28 @@ def ctx_for(repo, data):
 def sheet(mini, targets, **kw):
     repo, data, st = mini
     return review.build(targets, ctx=ctx_for(repo, data), st=st, date="2026-12-11", log=lambda *_: None, **kw)
+
+
+# ---------------------------------------------------------------- the renderer
+
+def test_crossing_shapes_are_cut_where_they_meet():
+    """A flat plate and a tall blade through it. Sorting whole triangles by their middle draws one shape over the other
+    everywhere; with real depth each hides only what is behind it."""
+    plate, blade = box(-1, 1, 0.4, 0.5, -1, 1), box(-0.05, 0.05, 0, 1, -0.9, 0.9)
+    tris = np.concatenate([m[0][m[1]] for m in (plate, blade)]).astype(float)
+    owner = np.array([1.0] * len(plate[1]) + [2.0] * len(blade[1]))
+    for order in (slice(None), slice(None, None, -1)):              # the triangles' order must not matter
+        img, mask = raster.colour_render(tris[order], owner[order], px_per_u=100, pitch_deg=90)      # from above
+        assert mask.all() and img.shape == (200, 200)
+        want = np.ones((200, 200))
+        want[10:190, 95:105] = 2.0
+        assert (img == want).all()
+    ids, bary = raster.depth_render(tris, 100, pitch_deg=0)                                         # from the front
+    seen = owner[ids]
+    assert (seen[50:60] == 1).all()                                  # the plate's edge is in front of the blade
+    assert (seen[:50, 95:105] == 2).all() and (seen[60:, 95:105] == 2).all()
+    assert (ids[:50, :95] == -1).all()
+    assert np.allclose(bary[ids >= 0].sum(1), 1)
 
 
 # ---------------------------------------------------------------- sheets

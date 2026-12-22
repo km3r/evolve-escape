@@ -61,6 +61,12 @@ def _sample(tex: np.ndarray, uv: np.ndarray) -> np.ndarray:
     return tex[y, x]
 
 
+def texel_rgb(a: Asset, mat, uv: np.ndarray) -> np.ndarray:
+    """sRGB colour of a textured material at UVs (N,2): the texel times the base colour."""
+    texel = _sample(_texture_array(a, mat.base_texture), uv)[:, :3]
+    return linear_to_srgb(srgb_to_linear(texel) * np.array(mat.base[:3]))
+
+
 def surface(a: Asset, ctx: Context) -> dict:
     """Per-triangle sRGB colour, emissive flag, and whether it comes from a full (non-atlas) texture."""
     if "surface" in a.cache:
@@ -77,9 +83,7 @@ def surface(a: Asset, ctx: Context) -> dict:
         mat = m.materials[mi]
         base = np.array(mat.base[:3])
         if mat.base_texture is not None and m.tri_uv is not None:
-            uv = m.tri_uv[sel].mean(1)
-            texel = _sample(_texture_array(a, mat.base_texture), np.nan_to_num(uv))[:, :3]
-            rgb[sel] = linear_to_srgb(srgb_to_linear(texel) * base)
+            rgb[sel] = texel_rgb(a, mat, np.nan_to_num(m.tri_uv[sel].mean(1)))
             textured[sel] = not is_atlas(a, ctx, mat.base_texture)
         elif mat.base == (1, 1, 1, 1) and mat.is_emissive and max(mat.emissive) > 0:
             rgb[sel] = linear_to_srgb(np.array(mat.emissive))
@@ -224,8 +228,9 @@ def _palette(a: Asset, ctx: Context):
         if off:
             out.append(f"flat colours off the palette (nearest swatch + dE): {off}")
         n = len({int(i) for i in idx})
-        if not body_textures(a, ctx) and n > p["flatMaxColours"]:
-            out.append(f"{n} colours > {p['flatMaxColours']}")
+        most = p.get("flatMaxColoursByClass", {}).get(a.cls, p["flatMaxColours"])
+        if not body_textures(a, ctx) and n > most:
+            out.append(f"{n} colours > {most}")
     for ti in body_textures(a, ctx):
         rgb, counts = texel_colours(a, ti)
         _, de = nearest(srgb_to_lab(rgb), labs)
@@ -427,12 +432,14 @@ def _rig(a: Asset, ctx: Context):
     cd, m = a.class_def, a.model
     out, findings = [], []
     names = m.joint_names if cd.get("node_scope") == "joints" else m.node_names
-    if cd.get("node_scope") == "joints" and (cd.get("node_pattern") or cd.get("required_nodes")) and not names:
+    machine = a.stem in ctx.lint["rig"].get("machines", [])
+    if cd.get("node_scope") == "joints" and (cd.get("node_pattern") or cd.get("required_nodes")) and not names \
+            and not (machine and len(m.mesh_node_names) == 1):       # a machine with no moving parts is one rigid node
         out.append("no skeleton (the section 14 rig for this class)")
     missing = [n for n in cd.get("required_nodes", []) if n not in names]
     if missing:
         out.append(f"missing {missing}")
-    pat = cd.get("node_pattern")
+    pat = "@machine" if machine else cd.get("node_pattern")
     if pat:
         if pat.startswith("@"):
             pat = ctx.lint["rig"]["patterns"][pat[1:]]

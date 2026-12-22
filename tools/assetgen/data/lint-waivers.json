@@ -50,36 +50,12 @@
       "review": "enemies-r1 2026-12-21: revise: Fix part names"
     },
     {
-      "asset": "enm_lunger",
-      "lint": "rig",
-      "reason": "quadruped legs named leg_FL/FR/HL/HR (section 14 wants leg_<L|R><index>, e.g. leg_L0/leg_L1); rename with the presentation rig map",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "enemies-r1 2026-12-21: revise: Fix style guide for 4 legs"
-    },
-    {
-      "asset": "enm_sentry",
-      "lint": "rig",
-      "reason": "turret machine rig (barrel, turret, base) predates the section 14 creature names; machines may need their own part list",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "enemies-r1 2026-12-21: revise: Extend style guide"
-    },
-    {
       "asset": "enm_shield-projector",
       "lint": "rig",
       "reason": "rig uses 'dish' and 'leg_C' (no centre side in section 14); rename or extend the part list",
       "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
       "date": "2026-12-11",
       "review": "second-look-r1 2026-12-21: revise: Still jagged"
-    },
-    {
-      "asset": "enm_sniper-drone",
-      "lint": "rig",
-      "reason": "a rigid primitive drone with no skeleton (moves as one node); section 14 has no rule for unrigged machines yet",
-      "approvedBy": "user (review enemies-r1)",
-      "date": "2026-12-21",
-      "review": "enemies-r1 2026-12-21: accept"
     },
     {
       "asset": "bos_lockdown-core",
@@ -128,14 +104,6 @@
       "approvedBy": "user (review weapons-r1)",
       "date": "2026-12-21",
       "review": "weapons-r1 2026-12-21: accept"
-    },
-    {
-      "asset": "bos_warden-unit",
-      "lint": "palette",
-      "reason": "7 flat colours (> 5) but within the miniboss 8-material budget; section 18 #6 and pipeline.md section 5 disagree for part-rig bosses",
-      "approvedBy": "user (review enemies-r1)",
-      "date": "2026-12-21",
-      "review": "enemies-r1 2026-12-21: accept: Adjust palette rule for mini boss so this fits"
     },
     {
       "asset": "vfx_core-drops",

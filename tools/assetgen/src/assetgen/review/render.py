@@ -42,28 +42,39 @@ def model_height(a: Asset, ctx: Context, st: dict) -> float:
 
 
 def render_model(a: Asset, ctx: Context, px_per_u: float, st: dict) -> Image.Image | None:
-    """Lit, flat-coloured render (RGBA, transparent background) from the game camera at px_per_u."""
+    """Lit render (RGBA, transparent background) from the game camera at px_per_u: real depth and texture per pixel."""
     t = a.display_tris
     if not len(t):
         return None
     surf = checks.surface(a, ctx)
-    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    ss, yaw = int(st["supersample"]), view_yaw(a, st)
+    ids, bary = raster.depth_render(t, px_per_u * ss, yaw_deg=yaw, pitch_deg=ctx.lint["camera"]["pitch"])
+    mask = ids >= 0
+    tri, w = ids[mask], bary[mask]
+    col = surf["rgb"][tri]                    # flat colours per triangle, textures per pixel
+    m = a.model
+    for ti in {m.materials[i].base_texture for i in np.unique(m.tri_material) if i >= 0} - {None}:
+        used = np.array([i >= 0 and m.materials[i].base_texture == ti for i in m.tri_material])[tri]
+        uv = np.einsum("pc,pck->pk", w[used], np.nan_to_num(m.tri_uv[tri[used]]))
+        col[used] = checks.texel_rgb(a, m.materials[m.tri_material[tri[used]][0]], uv)
+    # Shading normals, turned as display_tris and the view are, so lighting follows the camera.
+    n = np.einsum("pc,pck->pk", w, m.tri_normal[tri])
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    turn = np.radians(float(a.pres.get("yawDegrees", 0.0)) + yaw)
+    c, s_ = np.cos(turn), np.sin(turn)
+    n = n @ np.array([[c, 0, s_], [0, 1, 0], [-s_, 0, c]]).T
+    # Models are double-sided in the game: a face seen from behind is lit as if it faced the camera.
+    xy, _ = raster.project(t, ctx.lint["camera"]["pitch"], yaw)
+    e1, e2 = xy[:, 1] - xy[:, 0], xy[:, 2] - xy[:, 0]
+    seen_from_behind = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0] < 0
+    n[seen_from_behind[tri]] *= -1
     light = np.asarray(st["light"], float)
     light /= np.linalg.norm(light)
     amb = float(st["ambient"])
-    shade = amb + (1 - amb) * np.abs(n @ light)
-    shade[surf["emissive"]] = 1.0
-    col = np.clip(surf["rgb"] * shade[:, None], 0, 1)
-    ss = int(st["supersample"])
-    yaw = view_yaw(a, st)
-    if yaw:                                   # light the turned model as the camera sees it
-        c, s_ = np.cos(np.radians(yaw)), np.sin(np.radians(yaw))
-        n = n @ np.array([[c, 0, s_], [0, 1, 0], [-s_, 0, c]]).T
-        shade = amb + (1 - amb) * np.abs(n @ light)
-        shade[surf["emissive"]] = 1.0
-        col = np.clip(surf["rgb"] * shade[:, None], 0, 1)
-    img, mask = raster.colour_render(t, col, px_per_u * ss, yaw_deg=yaw, pitch_deg=ctx.lint["camera"]["pitch"])
+    shade = amb + (1 - amb) * np.clip(n @ light, 0, 1)
+    shade[surf["emissive"][tri]] = 1.0
+    img = np.zeros(mask.shape + (3,))
+    img[mask] = np.clip(col * shade[:, None], 0, 1)
     rgba = np.zeros(mask.shape + (4,), np.uint8)
     rgba[..., :3] = (img * 255).round().astype(np.uint8)
     rgba[..., 3] = mask * 255

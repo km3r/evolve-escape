@@ -22,10 +22,11 @@ def repo(tmp_path):
     return MiniRepo(tmp_path)
 
 
-def lint_run(repo, targets, overrides=None, only=None):
+def lint_run(repo, targets, overrides=None, only=None, machines=()):
     ctx = core.Context(repo=repo.root)
     ctx.waivers = []                                  # the real waivers must not hide a fixture's failure
     ctx.lint["classOverrides"] = dict(overrides or {})
+    ctx.lint["rig"]["machines"] = list(machines)
     results, _ = core.run([str(t) for t in targets], ctx=ctx, only=only)
     return {r.asset.stem: r for r in results}
 
@@ -113,6 +114,18 @@ def test_palette_flat_and_textured(repo):
     assert status(r["chr_noisy"], "palette") == "fail"
 
 
+def test_mini_bosses_may_use_more_colours(repo):
+    def seven():
+        b = creature()
+        for i, h in enumerate(("#474B55", "#6B707A", "#5E4E72", "#6A4A35", "#4F807C")):
+            b.add(box(i * 0.05, i * 0.05 + 0.04, 0.6, 0.7, 0, 0.1), b.material(f"pal_{i}", h))
+        return b
+    boss, mob = repo.glb("bosses", "bos_seven.glb", seven()), repo.glb("enemies", "enm_seven.glb", seven())
+    r = lint_run(repo, [boss, mob], {"bos_seven": "miniboss", "enm_seven": "enemy-mid"}, only={"palette"})
+    assert status(r["bos_seven"], "palette") == "pass"
+    assert status(r["enm_seven"], "palette") == "fail"
+
+
 def test_reserved_hues(repo):
     red = repo.glb("weapons", "wpn_red.glb", weapon(accent=HOSTILE))             # hostile glow on a weapon
     gold = repo.glb("weapons", "wpn_gold.glb", weapon(accent="#FFC83D"))         # pickup gold on a weapon
@@ -168,7 +181,7 @@ def test_smallest_shape(repo):
 
 
 def test_rig_names(repo):
-    bad = repo.glb("enemies", "enm_oddrig.glb", creature(joints=("body", "hips", "leg_FL")))
+    bad = repo.glb("enemies", "enm_oddrig.glb", creature(joints=("body", "hips", "leg_L0")))
     ok = repo.glb("enemies", "enm_goodrig.glb", creature(joints=("body", "leg_L0", "leg_R0", "head")))
     repo.enemy("goodrig", "res://art/enemies/enm_goodrig.glb", 0.4,
                creature={"bones": [{"bone": "leg_L0"}, {"bone": "tail"}]})        # the rig map names a missing node
@@ -176,6 +189,21 @@ def test_rig_names(repo):
     assert status(r["enm_oddrig"], "rig") == "fail"
     msg = next(f.message for f in r["enm_goodrig"].findings if f.lint == "rig")
     assert status(r["enm_goodrig"], "rig") == "fail" and "tail" in msg and "names outside" not in msg
+
+
+def test_rig_four_legs_and_machines(repo):
+    legs = repo.glb("enemies", "enm_fourlegs.glb", creature(joints=("body", "leg_FL", "leg_FR", "leg_HL", "leg_HR")))
+    turret = ("base", "turret", "barrel", "leg_C", "sock_muzzle")
+    machine = repo.glb("enemies", "enm_gun.glb", creature(joints=turret))
+    unmarked = repo.glb("enemies", "enm_plaingun.glb", creature(joints=turret))
+    tailed = repo.glb("enemies", "enm_tailgun.glb", creature(joints=("base", "tail")))
+    rigid = repo.glb("enemies", "enm_block.glb", creature(joints=()))
+    boneless = repo.glb("enemies", "enm_blob.glb", creature(joints=()))
+    paths = [legs, machine, unmarked, tailed, rigid, boneless]
+    r = lint_run(repo, paths, {p.stem: "enemy-mid" for p in paths}, only={"rig"}, machines=["enm_gun", "enm_tailgun", "enm_block"])
+    got = {p.stem: status(r[p.stem], "rig") for p in paths}
+    assert got == {"enm_fourlegs": "pass", "enm_gun": "pass", "enm_plaingun": "fail", "enm_tailgun": "fail",
+                   "enm_block": "pass", "enm_blob": "fail"}
 
 
 def test_rig_character_needs_the_biped(repo):

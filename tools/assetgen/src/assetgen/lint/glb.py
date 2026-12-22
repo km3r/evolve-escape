@@ -49,6 +49,7 @@ class Model:
     joint_names: list[str]
     mesh_node_names: list[str]
     images: list[dict] = field(default_factory=list)
+    tri_normal: np.ndarray | None = None # (T, 3, 3) world shading normals (rest pose), the face normal where absent
     _bin: bytes = b""
 
     @property
@@ -164,7 +165,7 @@ def load(path: Path | str) -> Model:
         reachable.append(i)
         stack.extend(nodes[i].get("children", []))
 
-    tris, mats, uvs, vids = [], [], [], []
+    tris, mats, uvs, vids, normals = [], [], [], [], []
     vbase = 0
     for ni in sorted(reachable):
         node = nodes[ni]
@@ -190,8 +191,10 @@ def load(path: Path | str) -> Model:
                 weights = np.where(wsum > 0, weights / np.where(wsum > 0, wsum, 1), weights)
                 blend = np.einsum("vk,vkij->vij", weights, joint_mats[joints])
                 out = np.einsum("vij,vj->vi", blend, hom)[:, :3]
+                turn = blend[:, :3, :3]
             else:
                 out = (hom @ world_of(ni).T)[:, :3]
+                turn = np.broadcast_to(world_of(ni)[:3, :3], (len(pos), 3, 3))
             idx = (_accessor(gj, binary, prim["indices"]).astype(np.int64).ravel() if "indices" in prim
                    else np.arange(len(pos)))
             if mode == 4:
@@ -202,6 +205,12 @@ def load(path: Path | str) -> Model:
             else:
                 faces = np.array([(idx[0], idx[i], idx[i + 1]) for i in range(1, len(idx) - 1)], np.int64).reshape(-1, 3)
             tris.append(out[faces])
+            if "NORMAL" in attrs:
+                nrm = np.einsum("vij,vj->vi", turn, _accessor(gj, binary, attrs["NORMAL"]).astype(np.float64))[faces]
+            else:
+                f = out[faces]
+                nrm = np.repeat(np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0])[:, None], 3, 1)
+            normals.append(nrm / np.maximum(np.linalg.norm(nrm, axis=-1, keepdims=True), 1e-12))
             mats.append(np.full(len(faces), prim.get("material", -1), np.int64))
             if "TEXCOORD_0" in attrs:
                 uvs.append(_accessor(gj, binary, attrs["TEXCOORD_0"]).astype(np.float64)[faces])
@@ -240,4 +249,4 @@ def load(path: Path | str) -> Model:
         node_names=[n.get("name", f"node_{i}") for i, n in enumerate(nodes)],
         joint_names=[nodes[j].get("name", f"node_{j}") for j in sorted(joint_ids)],
         mesh_node_names=[nodes[i].get("name", f"node_{i}") for i in sorted(reachable) if "mesh" in nodes[i]],
-        images=gj.get("images", []), _bin=binary)
+        images=gj.get("images", []), tri_normal=np.concatenate(normals) if normals else empty3, _bin=binary)
