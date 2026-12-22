@@ -3,6 +3,12 @@
   "model": "res://art/characters/chr_triage.glb",
   "scale": 2.02,
   "yOffset": 0,
+  "patch": [
+    0.46,
+    0.9,
+    0.05,
+    0.26
+  ],
   "gait": {
     "stride": 0.95,
     "duty": 0.76,
