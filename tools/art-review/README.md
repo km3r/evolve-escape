@@ -13,7 +13,7 @@ tailscale serve --https=8448 off                                                
 It doesn't come back after a reboot: run `start.ps1` again (the `serve` entry does persist).
 
 - **Rounds** are found in `art-src/review/gen/*/manifest.json`. An asset needs a verdict if it has a pending waiver or a failing lint; the others are optional.
-- **Suggestions** come from `data/suggestions.json`, per round folder. A round with no entry gets none, and no "accept the rest". `data/lints.json` puts lint messages in plain words.
+- **Suggestions** come from `data/suggestions.json`, per round folder. A round with no entry gets none, and no "accept the rest". `"askAll": true` asks for a verdict on every asset, also those with nothing to sign (reworked models). `data/lints.json` puts lint messages in plain words.
 - **Saved** in `art-src/review/feedback/` (not gitignored): `verdicts.json` (latest) and `log.jsonl` (every change). A change that fails to save stays on the phone and is retried.
 - **Finishing** a round writes `reply-<round folder>.txt` there; reopening deletes it. The app never records anything itself. To record, from `tools/assetgen`:
 

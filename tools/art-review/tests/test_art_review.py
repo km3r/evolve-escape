@@ -190,6 +190,14 @@ def test_accept_the_rest_fills_only_the_gaps_and_undo_restores_them(site):
     assert site.post("/api/undo-rest", {"round": ROUND})[0] == 409
 
 
+def test_ask_all_wants_a_verdict_on_assets_with_nothing_to_sign(site, tmp_path):
+    def needed():
+        return {a["id"] for a in site.store.rounds()[ROUND]["assets"] if a["needed"]}
+    assert "wpn_free" not in needed()
+    (tmp_path / "data" / "suggestions.json").write_text(json.dumps({"rounds": {ROUND: {"askAll": True}}}), encoding="utf-8")
+    assert needed() == {i["id"] for i in ITEMS[:6]}
+
+
 def test_a_finished_round_is_locked_until_reopened(site):
     assert site.post("/api/finish", {"round": ROUND, "allowUndecided": True})[0] == 409      # nothing decided at all
     site.save("wpn_a", verdict="accept")

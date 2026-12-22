@@ -1,5 +1,5 @@
 {
-  "_doc": "Suggested verdicts for the art review app, per round folder in art-src/review/gen/. default: the verdict suggested for every asset without its own entry under assets (leave it out and the app suggests nothing for them). assets: exceptions, with why (shown to the user) and note (used as the note when the suggestion is taken). lints: the recommendation shown beside that rule. Source: art-src/review/gen/2026-12-21-review-brief.md. names: display names the file name doesn't give. sheetTitle: the name of the round's own picture sheet, if it isn't the review tool's contact sheet.",
+  "_doc": "Suggested verdicts for the art review app, per round folder in art-src/review/gen/. default: the verdict suggested for every asset without its own entry under assets (leave it out and the app suggests nothing for them). assets: exceptions, with why (shown to the user) and note (used as the note when the suggestion is taken). lints: the recommendation shown beside that rule. Source: art-src/review/gen/2026-12-21-review-brief.md. names: display names the file name doesn't give. askAll: true asks for a verdict on every asset of the round, also the ones with nothing failing or waived (reworked models). sheetTitle: the name of the round's own picture sheet, if it isn't the review tool's contact sheet.",
   "names": {
     "wpn_security-smg": "Security SMG",
     "wpn_auto-shotgun": "Auto-Shotgun"
@@ -103,6 +103,7 @@
     },
     "2026-12-21-rework-r1": {
       "title": "Rework: before and after",
+      "askAll": true,
       "sheetTitle": "Before and after, and the second gunship",
       "assets": {
         "chr_triage": {

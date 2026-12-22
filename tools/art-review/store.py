@@ -209,7 +209,7 @@ class Store:
             assets.append({"id": stem, "name": name(stem), "class": (item or {}).get("class") or "", "listed": bool(item),
                            "version": (item or {}).get("version", ""), "picture": pictures.get(stem),
                            "failing": failing, "warnings": warnings, "suggestion": s,
-                           "needed": bool(mine) or any(f["status"] == "fail" for f in failing)})
+                           "needed": bool(sug.get("askAll")) or bool(mine) or any(f["status"] == "fail" for f in failing)})
         files = m.get("files", {})
         groups = []
         for title, prefix in ((sug.get("sheetTitle", "Contact sheet"), ""), ("4-player crowd shot", "crowd")):
