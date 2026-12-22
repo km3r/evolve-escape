@@ -8,7 +8,7 @@
   "negative": "person, human, text, shading, shadows",
   "variants": 4,
   "seed": 7601,
-  "_history": "v1 (M6 B3, 2026-11-15): AI pipeline like the accepted Brute v3 (user: 'Ai pipeline, continue on b3'); unlit vinyl-toy concept, high three-quarter view, flat pal_master colours in the enemy value band, hostile-red accent. Visual notes from docs/design/content/enemies/shield-projector.md.",
+  "_history": "v1 (M6 B3, 2026-11-15): AI pipeline like the accepted Brute v3 (user: 'Ai pipeline, continue on b3'); unlit vinyl-toy concept, high three-quarter view, flat pal_master colours in the enemy value band, hostile-red accent. Visual notes from docs/design/content/enemies/shield-projector.md. N1 Issue 18 (2026-12-21; user: 'Too jagged and hard to read', 'Still jagged'): the AI mesh is replaced by primitives, spec art-src/enemy-mid/machines-kit.json 'shield-projector'; this brief stays as the design reference.",
   "source_image": "art-src/enemy-mid/shield-projector/gen/20261115-105020/final/shield-projector_s7603_cut.png",
   "source_mesh": "art-src/enemy-mid/shield-projector/gen/20261115-132043/04_mesh.decimate/enm_shield-projector.glb"
 }

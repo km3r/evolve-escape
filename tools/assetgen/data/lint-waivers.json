@@ -2,14 +2,6 @@
   "_doc": "Logged exceptions to `assetgen lint` (docs/art/style-guide.md section 18): a failing lint ships only with a row here. asset = a file stem, file name or repo path (fnmatch patterns allowed, e.g. vfx_*); lint = the lint ID from the report (or *); reason; approvedBy; date (YYYY-MM-DD). The lint lists rows that no longer match anything so they can be removed. approvedBy 'pending: ...' rows wait for the user's verdict (`assetgen review sheet waivers`); `assetgen review record` sets 'user (review <round>)' or 'rejected: ...' (a rejected row stops waiving, so the asset fails until fixed) and adds a 'review' note.",
   "waivers": [
     {
-      "asset": "enm_brute",
-      "lint": "size",
-      "reason": "built to its sim radius (presentation scale = radius / 0.4) before the section 18 P rule; P is below the section 8 class range x 1.72 u. Recalibrate the class ranges or rescale (art-director)",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "enemies-r1 2026-12-21: revise: Adjust to fit new guidelines"
-    },
-    {
       "asset": "enm_crawler",
       "lint": "size",
       "reason": "built to its sim radius (presentation scale = radius / 0.4) before the section 18 P rule; P is below the section 8 class range x 1.72 u. Recalibrate the class ranges or rescale (art-director)",
@@ -32,30 +24,6 @@
       "approvedBy": "user (review enemies-r1)",
       "date": "2026-12-21",
       "review": "enemies-r1 2026-12-21: accept"
-    },
-    {
-      "asset": "enm_brute",
-      "lint": "rig",
-      "reason": "M6 creature rig uses 'hips' (not in the section 14 part list); rename at the next rig pass or add 'hips' to the creature parts",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "enemies-r1 2026-12-21: revise: Adjust to fit new guidelines"
-    },
-    {
-      "asset": "enm_guard",
-      "lint": "rig",
-      "reason": "M6 creature rig uses 'hips' (not in the section 14 part list); rename at the next rig pass or add 'hips' to the creature parts",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "enemies-r1 2026-12-21: revise: Fix part names"
-    },
-    {
-      "asset": "enm_shield-projector",
-      "lint": "rig",
-      "reason": "rig uses 'dish' and 'leg_C' (no centre side in section 14); rename or extend the part list",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "second-look-r1 2026-12-21: revise: Still jagged"
     },
     {
       "asset": "bos_lockdown-core",
@@ -144,14 +112,6 @@
       "approvedBy": "user (review weapons-r1)",
       "date": "2026-12-21",
       "review": "weapons-r1 2026-12-21: accept"
-    },
-    {
-      "asset": "evo_gunship-drone",
-      "lint": "triangles",
-      "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "second-look-r1 2026-12-21: revise: Looks weird but boring"
     },
     {
       "asset": "evo_napalm-lance",
@@ -258,14 +218,6 @@
       "review": "characters-r1 2026-12-21: accept"
     },
     {
-      "asset": "chr_triage",
-      "lint": "value",
-      "reason": "median L* of the unlit albedo below the character band 55-85 (dark suits and hair seen from above); the lint approximates the toon lineup render, recheck on the Issue 17 sheet",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "second-look-r1 2026-12-21: revise: Still jagged"
-    },
-    {
       "asset": "evo_coilgun",
       "lint": "value",
       "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
@@ -362,14 +314,6 @@
       "review": "second-look-r1 2026-12-21: accept"
     },
     {
-      "asset": "env_containment-door",
-      "lint": "value",
-      "reason": "the door is dark steel (median L* 32) but placed as a solid obstacle (55-85, Q-124); not placed in any arena yet",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "kit-implants-vfx-r1 2026-12-21: revise: Don't think we need the ceiling piece on it?"
-    },
-    {
       "asset": "chr_baseline",
       "lint": "silhouette",
       "reason": "IoU over the section 18 limit (bipeds on one shared rig: 0.85 vs Bulwark; 0.72 vs the Bloater); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
@@ -412,7 +356,7 @@
     {
       "asset": "chr_triage",
       "lint": "silhouette",
-      "reason": "IoU over the section 18 limit (0.72-0.82 vs Sentry/Bulwark); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "reason": "IoU over the section 18 limit (reworked model: 0.72-0.77 vs Sentry, Bloater, Sightline, Baseline); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
       "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
       "date": "2026-12-11",
       "review": "second-look-r1 2026-12-21: revise: Still jagged"
@@ -458,14 +402,6 @@
       "review": "weapons-r1 2026-12-21: accept"
     },
     {
-      "asset": "wpn_bone-saw",
-      "lint": "silhouette",
-      "reason": "IoU over the section 18 limit (0.97 vs Spore Pod: both read as a disc from the game camera); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
-      "approvedBy": "pending: art-director + user review (baseline logged by N1 Issue 16)",
-      "date": "2026-12-11",
-      "review": "weapons-r1 2026-12-21: revise"
-    },
-    {
       "asset": "wpn_cryo-grenade",
       "lint": "silhouette",
       "reason": "IoU over the section 18 limit (0.81-0.84 vs Flare Pistol / Incinerator); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
@@ -496,14 +432,6 @@
       "approvedBy": "user (review second-look-r1)",
       "date": "2026-12-21",
       "review": "second-look-r1 2026-12-21: accept"
-    },
-    {
-      "asset": "wpn_spore-pod",
-      "lint": "silhouette",
-      "reason": "IoU over the section 18 limit (0.97 vs Bone Saw: both read as a disc from the game camera); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
-      "approvedBy": "user (review weapons-r1)",
-      "date": "2026-12-21",
-      "review": "weapons-r1 2026-12-21: accept"
     }
   ]
 }
