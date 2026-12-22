@@ -1,0 +1,42 @@
+{
+  "_doc": "Suggested verdicts for the art review app, per round folder in art-src/review/gen/. default: the verdict suggested for every asset without its own entry under assets (leave it out and the app suggests nothing for them). assets: exceptions, with why (shown to the user) and note (used as the note when the suggestion is taken). lints: the recommendation shown beside that rule. Source: art-src/review/gen/2026-12-21-review-brief.md. names: display names the file name doesn't give.",
+  "names": { "wpn_security-smg": "Security SMG", "wpn_auto-shotgun": "Auto-Shotgun" },
+  "rounds": {
+    "2026-12-21-weapons-r1": {
+      "title": "Weapons",
+      "default": "accept",
+      "assets": {
+        "wpn_bone-saw": {
+          "verdict": "revise",
+          "why": "From the game camera it reads as the same disc as the Spore Pod (97% outline overlap).",
+          "note": "reads as the same disc as the Spore Pod from the game camera"
+        }
+      },
+      "lints": {
+        "reserved": "Shock yellow and pickup gold are too close for everything that uses Shock. One palette change at the next palette pass fixes them all.",
+        "value": "It is held by a brighter character, so the band for held weapons should change in the style guide.",
+        "triangles": "It is drawn in batches, so it costs no frame time.",
+        "pivot": "Held weapons turn around the grip by design."
+      }
+    },
+    "2026-12-21-enemies-r1": {
+      "title": "Enemies and bosses",
+      "default": "accept",
+      "lints": {
+        "rig": "Extend the style guide's part list for machines and four-legged creatures.",
+        "size": "It matches its hitbox, which was set before the size rule existed.",
+        "palette": "Within the miniboss budget; the two rules disagree."
+      }
+    },
+    "2026-12-21-characters-r1": {
+      "title": "Characters",
+      "default": "accept",
+      "lints": { "value": "Accept for now and check again at the next character pass." }
+    },
+    "2026-12-21-kit-implants-vfx-r1": {
+      "title": "Implants, kit and effects",
+      "default": "accept",
+      "lints": { "triangles": "It is drawn in batches, so it costs no frame time." }
+    }
+  }
+}

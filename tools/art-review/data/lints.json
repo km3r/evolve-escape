@@ -1,0 +1,32 @@
+{
+  "_doc": "Plain words for `assetgen lint` rules, shown in the art review app. title: what the rule is about. messages: match is a regex on the lint's own message, say its plain version ({0} the whole match, {1}... the groups). A message nothing matches is shown as it is.",
+  "value": { "title": "Brightness", "messages": [
+    { "match": "median L\\* (\\d+) \\((\\w+) band (\\d+)-(\\d+)", "say": "Its overall brightness is {1} out of 100. The rule for this class ({2}) is {3} to {4}, so that it stands out from the floor and from other things." },
+    { "match": "median L\\* (\\d+) within (\\d+) of chr_([\\w-]+)'s body \\((\\d+)\\)", "say": "Its brightness ({1} out of 100) is within {2} points of the {3} character's body ({4}), so it may blend into the body it is worn on." } ] },
+  "silhouette": { "title": "Looks like something else", "messages": [
+    { "match": "too close to", "say": "Seen from the game camera, its outline is too close to another asset's." } ] },
+  "triangles": { "title": "Too many triangles", "messages": [
+    { "match": "([\\d,]+) triangles > the ([\\w-]+) budget ([\\d,]+)", "say": "The model has {1} triangles. The budget for this class ({2}) is {3}." } ] },
+  "reserved": { "title": "Reserved colour", "messages": [
+    { "match": "dE ([\\d.]+) from reserved gold \\(min (\\d+)", "say": "Its glow is too close to the gold kept for pickups (colour difference {1}, at least {2} wanted)." },
+    { "match": "dE ([\\d.]+) from reserved hostile \\(min (\\d+)", "say": "It glows in the red kept for enemies (colour difference {1}, at least {2} wanted)." } ] },
+  "rig": { "title": "Part names", "messages": [
+    { "match": "names outside the section 14 scheme \\[(.*)\\]", "say": "Some moving parts have names the style guide doesn't list: {1}. This is not visible in the game." },
+    { "match": "no skeleton", "say": "It has no moving parts, and the rule expects a skeleton for this class." } ] },
+  "pivot": { "title": "Off-centre origin", "messages": [
+    { "match": "footprint centre ([\\d.]+) u from the origin \\(max ([\\d.]+)\\)", "say": "The model's middle is {1} units away from the point the game places and turns it by (at most {2} allowed)." } ] },
+  "size": { "title": "Size", "messages": [
+    { "match": "sin60 ([\\d.]+) u at scale [\\d.]+; ([\\w-]+) range ([\\d.]+)-([\\d.]+)", "say": "It is {1} units tall on screen. The rule for this class ({2}) is {3} to {4}." } ] },
+  "palette": { "title": "Too many colours", "messages": [
+    { "match": "(\\d+) colours > (\\d+)", "say": "It uses {1} flat colours. The rule is at most {2}." } ] },
+  "value-split": { "title": "Little light/dark contrast", "messages": [
+    { "match": "= (\\d+) L\\* < (\\d+)", "say": "Its light and dark areas differ by {1} points of brightness; about {2} reads better." } ] },
+  "footprint": { "title": "Wider than its hitbox", "messages": [
+    { "match": "footprint radius ([\\d.]+) u vs sim radius ([\\d.]+) \\(([+-]\\d+%)\\)", "say": "The model's radius is {1} units and its hitbox's is {2} ({3})." } ] },
+  "smallest-shape": { "title": "Thin details", "messages": [
+    { "match": "(\\d+)% of the area", "say": "Only {1}% of its shape is thick enough to read at game size." } ] },
+  "rig-optional": { "title": "No muzzle marker", "messages": [
+    { "match": "sock_muzzle", "say": "It has no marker for where shots leave the barrel. The game doesn't use one yet." } ] },
+  "provenance-run": { "title": "Generation record", "messages": [
+    { "match": "AI-generated", "say": "It is AI-generated, and the raw generation files are not on this PC." } ] }
+}
