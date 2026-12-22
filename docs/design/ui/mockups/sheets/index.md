@@ -1,6 +1,6 @@
 # All-screens mock-up contact sheets (N1 Issue 22)
 
-Status: Proposed (for the user's one review) · Owner: ui-ux-designer (spec) · built by the Issue 22 gallery builder · Last updated: 2026-12-20
+Status: Approved (user, 2026-12-21; no 130% text at 3–4P, so the 4P 130% column is over-stress, not a target: Q-182) · Owner: ui-ux-designer (spec) · built by the Issue 22 gallery builder · Last updated: 2026-12-20
 
 Spec: [`../../mockups.md`](../../mockups.md). Each sheet has a row per page / sub-page: **[smallest count 100%] [4P 100%] [4P 130%]** at 1280 × 800, then a row for the 2P / 3P shots where §13.1 lists them; under each shot the page ID, caption and the fit probe's result. Rebuild: `pwsh game/tools/mockup-sheets.ps1` (full-size PNGs, greyscale 4P copies and `fit-report.txt` in `game/build/mockups/`, gitignored). Open a page live: `--gallery mockups --gallery-page mockup/<id>[:sub] --gallery-players 4 --gallery-text 130`.
 
