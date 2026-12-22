@@ -1,6 +1,8 @@
 # Art pipeline and budgets
 
-Status: Approved (user, 2026-12-11) · Owner: art-director · Last updated: 2026-12-11
+Status: Approved (user, 2026-12-11) · Owner: art-director · Last updated: 2026-12-21
+
+> **Revision 2026-12-21 (N1 Issue 18, [`reviews/2026-12-21-enemies-r1.md`](reviews/2026-12-21-enemies-r1.md)):** §4 and §5 follow the style guide's new machine rig (§14) and the 8-colour limit for mini-bosses and bosses (§18 #6). No budget changed.
 
 > **Revision 2026-11-24 (N1 Issue 1 gap fill; approved with the whole doc by the user 2026-12-11):** §5 budgets now match `classes.json` and the M6 decisions (character 4,000, weapon 600, implant 1,000, enemy-mid and heavy 2,000) and add materials and draws per class; §4 names (`vfx_` replaces `fx_`; `ico_`, `bg_`, `sfx_`, `shp_` added) and sockets point to the style guide §14 rig standard. The lint thresholds are in `style-guide.md` §18. Evolved count ~30 (Q-141).
 
@@ -53,11 +55,11 @@ Honest note: for **hard-surface** assets (weapons, implants, props), a hand bloc
 | Units and axes | 1 u = 1 m; Y up; models face Blender −Y (glTF/Godot +Z, Godot's `MODEL_FRONT`); pivot at the feet, ground at y = 0 |
 | Standard character | 1.7 u ±0.15 tall, ~1.0 u wide (this sets the camera rule) |
 | Names | `<prefix>_<name>[_<variant>].<ext>`, names in kebab-case (as built: `imp_cryo-arms.glb`, `env_containment-vent-damaged.glb`). Prefixes: `chr_` character · `imp_<strain>-<slot>` implant · `wpn_` base weapon · `evo_` Evolved weapon · `enm_` enemy · `bos_` boss and mini-boss · `env_<biome>-` kit piece · `shp_` shop kit · `pik_` pickup · `vfx_<family>-` VFX (`vfx-language.md` §8; replaces `fx_`) · `ico_<wpn|evo|imp>_` rendered icon (`style-guide.md` §17) · `bg_` background · `pal_` palette · `tex_` texture · `vat_` VAT texture · `sfx_` sound. The lint (style guide §18 #19) checks the prefix against the class |
-| Rig nodes and sockets | the bone and node names in `style-guide.md` §14 (player biped, creature, boss part rig). Implants mount by bone; orbit positions are presentation data; `sock_<name>` empties are attach points (e.g. `sock_muzzle`) |
+| Rig nodes and sockets | the bone and node names in `style-guide.md` §14 (player biped, creature, machine, boss part rig). Implants mount by bone; orbit positions are presentation data; `sock_<name>` empties are attach points (e.g. `sock_muzzle`) |
 | Folders | TBD with tech-architect when the game project starts. Proposal: `art-src/<class>/<name>/` (`.blend`, `concept.png`, `prompt.md`, `gen/`) and `<game>/assets/<class>/` (`.glb`). Large binaries need LFS once a repo exists (ask first) |
 
 ## 5. Budgets per entity class (Steam Deck is the floor)
-Triangles and texture are the lint maxima (`tools/assetgen/data/classes.json`, which mirrors this table; change it here first). **Materials** = `pal_*` material slots in the shipped `.glb`, emissive included (style guide §0: 2–4 colours + 1 accent). **Draws** = main-pass draw calls per instance after the client merges flat-colour surfaces, outline pass included (assumption; checked with `bench.ps1 -Census`). Lower is always fine.
+Triangles and texture are the lint maxima (`tools/assetgen/data/classes.json`, which mirrors this table; change it here first). **Materials** = `pal_*` material slots in the shipped `.glb`, emissive included (style guide §0: 2–4 colours + 1 accent; mini-bosses and bosses up to 8, §18 #6). **Draws** = main-pass draw calls per instance after the client merges flat-colour surfaces, outline pass included (assumption; checked with `bench.ps1 -Census`). Lower is always fine.
 
 | Asset | `classes.json` key | Triangles max | Shipped texture | Materials | Rig | Draws / instance (target) | Frames / states | Priority |
 |---|---|---|---|---|---|---|---|---|
@@ -65,9 +67,9 @@ Triangles and texture are the lint maxima (`tools/assetgen/data/classes.json`, w
 | Implant piece | `implant` | **1,000** (an arms pair counts as one) | none (flat) | ≤ 4 | rigid on a bone | ≤ 2 (≤ 16 on screen) | off / 2-set / 3-set glow | P1 |
 | Base weapon | `weapon` | **600** (B0 r1) | none | ≤ 4 | 0–2 moving parts | ≤ 2 | idle, fire (code) | P1 |
 | Evolved weapon | `evolved` | 600 | none | ≤ 5 | ≤ 4 parts | ≤ 3 | signature motion | P2 |
-| Swarm enemy | `enemy-swarm` | 300 | none | ≤ 4 | creature, ≤ 16 bones | **≤ 6** (≈ 8 today on the Crawler; the 4P cap must fit 2,000 per frame) | walk, wind-up, attack, flinch | P1 |
-| Mid enemy | `enemy-mid` | **2,000** | none | ≤ 5 | creature, ≤ 24 bones | ≤ 8 | same | P1 |
-| Heavy enemy | `enemy-heavy` | **2,000** (B0 r3) | none | ≤ 5 | creature, ≤ 24 bones | ≤ 8 | same | P1 |
+| Swarm enemy | `enemy-swarm` | 300 | none | ≤ 4 | creature or machine, ≤ 16 bones | **≤ 6** (≈ 8 today on the Crawler; the 4P cap must fit 2,000 per frame) | walk, wind-up, attack, flinch | P1 |
+| Mid enemy | `enemy-mid` | **2,000** | none | ≤ 5 | creature or machine, ≤ 24 bones | ≤ 8 | same | P1 |
+| Heavy enemy | `enemy-heavy` | **2,000** (B0 r3) | none | ≤ 5 | creature or machine, ≤ 24 bones | ≤ 8 | same | P1 |
 | Elite trait | — | +0 (shader overlay) | — | — | — | +1 (overlay) | 6 traits | P2 |
 | Mini-boss | `miniboss` | 4,000 | none, or ≤ 1024² if organic | ≤ 8 across parts | part rig, ≤ 24 nodes | ≤ 30 | per spec | P2 |
 | Biome boss | `boss` | 8,000 | none, or ≤ 2048² if organic | ≤ 8 across parts | part rig, ≤ 24 nodes | ≤ 40 | per spec | P2 |
