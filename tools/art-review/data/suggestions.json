@@ -100,6 +100,47 @@
           "note": "red marking is ragged and hard to read"
         }
       }
+    },
+    "2026-12-21-rework-r1": {
+      "title": "Rework: before and after",
+      "sheetTitle": "Before and after, and the second gunship",
+      "assets": {
+        "chr_triage": {
+          "verdict": "accept",
+          "why": "You said \"Too jagged\", then \"Still jagged\". Rebuilt: one plain wine vest and pack, no straps or tubes, two round fluid bags. The colour borders are now straight cuts in the model, so they stay clean at any size. The hands are bare now, not dark gloves."
+        },
+        "enm_shield-projector": {
+          "verdict": "accept",
+          "why": "You said \"Too jagged and hard to read\", then \"Still jagged\". Rebuilt from simple shapes: tripod, column, wide dish and one round red emitter that you can see from every side."
+        },
+        "evo_gunship-drone": {
+          "verdict": "accept",
+          "why": "You said \"Looks weird but boring\". New design: a big nose cannon, two open rotors and a T-tail, so it has a clear front. A second version (a wing with two cannons) is in the before and after picture. If you prefer it, choose revise and say so."
+        },
+        "wpn_bone-saw": {
+          "verdict": "accept",
+          "why": "It looked like the same disc as the Spore Pod. It now has big teeth, a motor arm and a handle. This model shows on cards and in menus; in a wave the spinning blades are drawn separately and have not changed."
+        },
+        "env_containment-door": {
+          "verdict": "accept",
+          "why": "You asked if it needs the ceiling piece. It is gone, and the posts and door tops now match the walls. No arena uses the door yet."
+        },
+        "enm_brute": {
+          "verdict": "accept",
+          "why": "You said \"Adjust to fit new guidelines\". It is 32% bigger, which puts it at the bottom of the size range for heavies, and its part names follow the rules. The hitbox is the same, so its club and arm now reach about 0.26 m past it."
+        },
+        "enm_guard": {
+          "verdict": "accept",
+          "why": "You said \"Fix part names\". Done; it looks the same. The open question is its outline, which is close to Overclocked from above."
+        },
+        "enm_sentry": {
+          "verdict": "accept",
+          "why": "No change to the model: the style guide now covers machines. The open question is its outline, which is close to some characters from above."
+        }
+      },
+      "lints": {
+        "silhouette": "Colour, size and the red accent keep them apart in play."
+      }
     }
   }
 }
