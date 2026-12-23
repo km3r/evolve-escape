@@ -1,0 +1,26 @@
+{
+  "id": "item/slipstream-coil",
+  "display": "Slipstream Coil",
+  "description": "After a dash, deal +25% damage for 2 s.",
+  "tags": [],
+  "price": 42,
+  "rarity": 2,
+  "unique": true,
+  "effects": [
+    {
+      "on": "trigger:on-dash",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/damage",
+          "op": "increased",
+          "value": 0.25,
+          "frames": 120,
+          "maxStacks": 1,
+          "key": "item/slipstream-coil"
+        }
+      ]
+    }
+  ],
+  "notes": "Item lab candidate (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."
+}

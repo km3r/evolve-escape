@@ -1501,6 +1501,7 @@ public sealed partial class World
         ContactDamage();
         TickZones();
         UpdateAim(commands);
+        RefreshLiveCounts();
         TickAuras(); // Taunt Gland: ally auras follow this tick's positions
         TickAllConditionals(); // "while aimed" / HP conditions see this tick's aim state
         TickMechanics();

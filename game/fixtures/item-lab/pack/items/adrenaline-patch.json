@@ -1,0 +1,16 @@
+{
+  "id": "item/adrenaline-patch",
+  "display": "Adrenaline Patch",
+  "description": "+6% attack speed.",
+  "tags": [],
+  "price": 22,
+  "rarity": 1,
+  "modifiers": [
+    {
+      "stat": "stat/attack-speed",
+      "op": "flat",
+      "value": 0.06
+    }
+  ],
+  "notes": "Item lab candidate (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."
+}

@@ -79,3 +79,4 @@ Items are bought and owned per player, and only 17 and 18 reach other players. W
 3. Build in data with placeholder icons, then compare shops and money left with bots, before and after.
 
 ## Review notes
+- **2026-12-22 (balance-analyst):** 17 of the 18 were measured with bots: `docs/balance/2026-12-22-item-lab.md`. Field Drip breaks builds when stacked, survival items are underpriced, five candidates do close to nothing, and no two candidates combine. The numbers above are unchanged until the user decides.

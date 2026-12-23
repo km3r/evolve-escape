@@ -1,0 +1,99 @@
+{
+  "id": "wave/lab-gauntlet",
+  "display": "Item lab gauntlet",
+  "notes": "A steady stream the lab makes 12% tougher every 10 s until the build falls. Not shipped.",
+  "type": "wave-type/survive",
+  "params": {
+    "seconds": 400
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/guard",
+      "enemy/lunger",
+      "enemy/brute",
+      "enemy/bloater"
+    ],
+    "poolWeights": [
+      10,
+      3,
+      3,
+      1,
+      1
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "points": [
+      [
+        -19.5,
+        8
+      ],
+      [
+        -19.5,
+        -8
+      ],
+      [
+        19.5,
+        8
+      ],
+      [
+        19.5,
+        -8
+      ],
+      [
+        -6,
+        12
+      ],
+      [
+        6,
+        -12
+      ]
+    ],
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "threat": 1700,
+      "seconds": 400,
+      "curve": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0
+      ],
+      "playerMultiplier": [
+        1.0,
+        1.4,
+        1.75,
+        2.1
+      ],
+      "maxAlive": [
+        120,
+        160,
+        200,
+        240
+      ],
+      "enemyHpMultiplier": [
+        1,
+        1.1,
+        1.2,
+        1.3
+      ],
+      "eliteChance": 0.04,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    }
+  },
+  "hardLimitSeconds": 420
+}

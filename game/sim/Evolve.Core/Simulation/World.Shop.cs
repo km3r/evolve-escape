@@ -267,7 +267,7 @@ public sealed partial class World
                     : steer != null ? items[WeightedIndex(items, ref rng, SteeredItem)]
                     : items[rng.NextInt(items.Count)];
                 items.Remove(it);
-                _shop[slot][i] = new ShopOffer(ShopOfferKind.Item, it.Id, 0, Inflate(it.Price), false);
+                _shop[slot][i] = new ShopOffer(ShopOfferKind.Item, it.Id, 0, ItemPrice(slot, it), false);
             }
             else if (weapons.Count > 0)
             {
@@ -320,7 +320,7 @@ public sealed partial class World
             if (anyItem && !good && lowest >= 0 && better.Count > 0)
             {
                 ItemDef up = better[rng.NextInt(better.Count)];
-                _shop[slot][lowest] = new ShopOffer(ShopOfferKind.Item, up.Id, 0, Inflate(up.Price), false);
+                _shop[slot][lowest] = new ShopOffer(ShopOfferKind.Item, up.Id, 0, ItemPrice(slot, up), false);
             }
         }
         if (SpecialShopOpen && rules.SpecialShop.RecipeCard) PlaceRecipeCard(slot, ref rng, odds);

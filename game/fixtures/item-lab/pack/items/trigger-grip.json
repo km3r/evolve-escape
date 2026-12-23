@@ -1,0 +1,24 @@
+{
+  "id": "item/trigger-grip",
+  "display": "Trigger Grip",
+  "description": "Aimed weapons deal +18% damage while you aim them.",
+  "tags": [],
+  "price": 32,
+  "rarity": 2,
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.18,
+      "when": {
+        "aimed": true
+      },
+      "filter": {
+        "all": [
+          "mode:aimed"
+        ]
+      }
+    }
+  ],
+  "notes": "Item lab candidate (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."
+}

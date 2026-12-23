@@ -73,12 +73,29 @@ public static class BotInput
             Handicap(world, p, tx, ty, objectiveAim, commands, prof);
             GoRevive(world, p, px, py, commands); // a revive beats kiting; dodges below still win
             if (!DodgeBeams(world, p, px, py, commands, prof) && prof.KiteRadius <= 0f) DodgeTelegraphs(world, p, px, py, commands, prof); // kiting already treats noticed telegraphs as no-go floor
+            if (prof.DashChance > 0f) DashOut(world, p, commands, prof);
         }
     }
 
     // ------------------------------------------------------------------ human-strength handicaps (difficulty.md C1)
 
-    private const ulong SaltAim = 1, SaltObjective = 2, SaltError = 3, SaltBeam = 4, SaltDodge = 5, SaltBullet = 6;
+    private const ulong SaltAim = 1, SaltObjective = 2, SaltError = 3, SaltBeam = 4, SaltDodge = 5, SaltBullet = 6, SaltDash = 7;
+
+    /// <summary>Crowded and the dash is ready: dash the way the bot is already moving (it kites, so that is away).</summary>
+    private static void DashOut(World world, int p, Span<PlayerCommand> commands, BotProfile prof)
+    {
+        PlayerCommand c = commands[p];
+        if (world.DashCooldown(p) > 0 || world.IsDashing(p) || c.MoveX == 0f && c.MoveY == 0f) return;
+        if (BotProfile.Draw(world.Setup.Seed, p, SaltDash, world.Tick / 30) >= prof.DashChance) return;
+        (float px, float py) = world.Position(p);
+        foreach (EnemyState e in world.Enemies)
+        {
+            float dx = e.X - px, dy = e.Y - py;
+            if (dx * dx + dy * dy > 9f) continue;
+            commands[p] = new PlayerCommand(c.MoveX, c.MoveY, c.AimX, c.AimY, c.Buttons | (uint)Input.CommandButtons.Dash);
+            return;
+        }
+    }
 
     /// <summary>The soonest enemy bullet that would pass within reach in the next 0.6 s: step off its line (null = none).</summary>
     private static (float X, float Y)? Sidestep(World world, int p)

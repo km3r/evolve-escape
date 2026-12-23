@@ -1,0 +1,19 @@
+{
+  "id": "item/loose-change",
+  "display": "Loose Change",
+  "description": "+1% damage for every 15 currency you hold (up to 12%).",
+  "tags": [],
+  "price": 45,
+  "rarity": 2,
+  "unique": true,
+  "countModifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "valuePer": 0.0006666666666666666,
+      "count": "count/currency-held",
+      "max": 180
+    }
+  ],
+  "notes": "Item lab candidate (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."
+}

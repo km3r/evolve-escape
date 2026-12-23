@@ -452,6 +452,10 @@ public sealed record ItemDef
     public CountModifierDef[] CountModifiers { get; init; } = [];
     /// <summary>Recipe hints show the exact partner and result for the player's weapons, this run (Recipe Scanner).</summary>
     public bool RevealsRecipes { get; init; }
+    /// <summary>A passive aura on the holder and nearby allies, like a mutation's (same-stat auras don't add up: the strongest wins).</summary>
+    public PlayerAuraDef? Aura { get; init; }
+    /// <summary>Each copy already owned raises the shop price by this share, compounding (0.5 = ×1.5 per copy; 0 = fixed price).</summary>
+    public float PriceRisePerCopy { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }

@@ -24,7 +24,16 @@ public sealed partial class World
             foreach (string id in w._mutations[p]) seen.Add(w._content.Mutation(id).Strain);
             return seen.Count;
         },
+        // Implants installed (at most one per body slot).
+        ["count/implants-held"] = (w, p) => w._mutations[p].FindAll(id => w._content.Mutation(id).Kind == MutationKind.Implant).Count,
+        // Unspent currency. It changes during a wave, so holders are re-checked every tick (RefreshLiveCounts).
+        [CurrencyHeld] = (w, p) => w._currency[p],
     };
+
+    private const string CurrencyHeld = "count/currency-held";
+
+    /// <summary>The currency the live counts were last computed for (-1 = the player has none that read it).</summary>
+    private readonly int[] _countedCurrency = [-1, -1, -1, -1];
 
     private readonly List<string>[] _ownedItems = [[], [], [], []];
     private readonly List<ModifierDef>[] _countMods = [[], [], [], []];
@@ -45,11 +54,13 @@ public sealed partial class World
     {
         foreach (ModifierDef m in _countMods[slot]) _modifiers[slot].Remove(m);
         _countMods[slot].Clear();
+        _countedCurrency[slot] = -1;
         void Add(CountModifierDef[] defs)
         {
             foreach (CountModifierDef c in defs)
             {
                 int n = CountSources.TryGetValue(c.Count, out var source) ? source(this, slot) : 0;
+                if (c.Count == CurrencyHeld) _countedCurrency[slot] = _currency[slot];
                 if (c.Max > 0) n = Math.Min(n, c.Max);
                 if (n <= 0) continue;
                 var mod = new ModifierDef { Stat = c.Stat, Op = c.Op, Value = c.ValuePer * n, Filter = c.Filter };
@@ -59,6 +70,23 @@ public sealed partial class World
         }
         foreach (string id in _ownedItems[slot]) Add(_content.Item(id).CountModifiers);
         foreach (string id in _mutations[slot]) Add(_content.Mutation(id).CountModifiers);
+    }
+
+    /// <summary>Counts that move during a wave (currency held): recompute a holder's when the value changed.</summary>
+    private void RefreshLiveCounts()
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_countedCurrency[p] >= 0 && _countedCurrency[p] != _currency[p]) RefreshCountModifiers(p);
+    }
+
+    /// <summary>An item's shop price for this player this wave: inflation, then its rise per copy owned.</summary>
+    public int ItemPrice(int slot, ItemDef item)
+    {
+        float price = item.Price;
+        if (item.PriceRisePerCopy > 0f)
+            foreach (string id in _ownedItems[slot])
+                if (id == item.Id) price *= 1f + item.PriceRisePerCopy;
+        return Inflate(price);
     }
 
     /// <summary>Wave end, step 5 (core-loop.md): <c>trigger:on-wave-end</c> effects for every player, resolved now.</summary>

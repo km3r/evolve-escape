@@ -1,0 +1,31 @@
+{
+  "id": "item/auto-loader",
+  "display": "Auto-Loader",
+  "description": "Auto weapons attack 15% faster. Aimed weapons attack 10% slower.",
+  "tags": [],
+  "price": 32,
+  "rarity": 2,
+  "modifiers": [
+    {
+      "stat": "stat/attack-speed",
+      "op": "flat",
+      "value": 0.15,
+      "filter": {
+        "all": [
+          "mode:auto"
+        ]
+      }
+    },
+    {
+      "stat": "stat/attack-speed",
+      "op": "flat",
+      "value": -0.1,
+      "filter": {
+        "all": [
+          "mode:aimed"
+        ]
+      }
+    }
+  ],
+  "notes": "Item lab candidate (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."
+}

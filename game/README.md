@@ -8,7 +8,7 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 | `sim/Evolve.Core.Tests` | xUnit tests for the sim |
 | `ui/Evolve.Ui` | The pure C# half of the UI (ADR-0006 §1): theme tokens, glyph index, settings rows and the presentation records (`presentation/<kind>/*.json`, N1 Issue 11) with their loaders, validators and lints; no Godot |
 | `ui/Evolve.Ui.Tests` | xUnit tests for it, plus the source lint (no colour literals in `client/src/Ui/`) |
-| `tools/Evolve.Runner` | Headless runner (`evolve-runner`): `validate`, `smoke`, `replay <file>`, bot `run`s (balance sweeps), `economy`, `odds`, `golden(s)`, `interactions-rows`, `new` (scaffolding; templates in `tools/scaffold/`) |
+| `tools/Evolve.Runner` | Headless runner (`evolve-runner`): `validate`, `smoke`, `replay <file>`, bot `run`s (balance sweeps), `economy`, `odds`, `lab` (item balance), `golden(s)`, `interactions-rows`, `new` (scaffolding; templates in `tools/scaffold/`) |
 | `tools/export.ps1` | Exports the Windows (or `-Platform Linux`) build, copies `content/` next to the exe, runs the exported self-test |
 | `tools/determinism.ps1` | Windows vs Linux (WSL) hash check: goldens, smoke, bot-run hashes, Windows-recorded replays verified on Linux (N1 Issue 25) |
 | `content/` | Content packs as JSON (ADR-0003, accepted) |
@@ -54,6 +54,11 @@ pwsh game/tools/ui-matrix.ps1 -Gallery mockups -FitOnly                       # 
 & $godot --path game/client -- --screen screen/settings --screenshot s.png --quit   # open a screen on the router by ID (menu pages and the gallery today; the rest move in N2)
 & $godot --headless --path game/client -- --launch-probe --fake-pads 4 --select-keys "1:A" --select-keys "2:A" --select-keys "3:A" --select-keys "4:A" --ui-keys "1:A A A" --ui-keys "2:A A A" --ui-keys "3:A A A" --ui-keys "4:A A A" --quit-after 1500   # N1 Issue 29: picks before the stage; one line per frame from launch to reveal, then PASS/FAIL "launch order"
 dotnet run --project game/tools/Evolve.Runner -c Release -- economy --run run/test-3 --seeds 20 --players 1,4 --csv game/build/economy/run.csv   # economy sim (M2): income vs prices per wave; also prints the shop-odds check (Q-140: on-build share, new-family card, longest dry run)
+dotnet run --project game/tools/Evolve.Runner -c Release -- lab trial [--build aimed-guns] [--runs 4000] [--jobs 3]   # item lab: what every item is worth on each set build, and a screen of every pair. Builds and candidate items: game/fixtures/item-lab (a pack only the lab loads). JSON goes to game/build/item-lab (--out); each step reads the ones before it
+dotnet run --project game/tools/Evolve.Runner -c Release -- lab pairs   # re-tests the pairs that stood out, on their own
+dotnet run --project game/tools/Evolve.Runner -c Release -- lab hunt [--budget 160] [--mutations 2]   # evolves the strongest build a budget can buy and compares it with ordinary ones (broken builds)
+dotnet run --project game/tools/Evolve.Runner -c Release -- lab shop [--players 4] [--profile skilled] [--pool shipped|lab] [--runs 200]   # whole Biome 1 runs with a bot that shops on the trial numbers: choices per shop, money left, combos, how alike builds are
+dotnet run --project game/tools/Evolve.Runner -c Release -- lab report   # all of it as game/build/item-lab/report.md: fair prices, combos, broken builds, run feel
 dotnet run --project game/tools/Evolve.Runner -c Release -- economy --players 1 --set progression.currencyPerThreat=0.4,0.5,0.6   # sweep one rules field (progression.* or shop.*) without editing data
 dotnet run --project game/tools/Evolve.Runner -c Release -- run --run run/biome-1 --seeds 10 --players 2 --profile human-normal --tune knob:enemy-hp=1.2 --console "tune budget 1.2" --telemetry game/build/playtests   # playtest tools: tuned bots, each seed a run of a session folder (report.html)
 dotnet run --project game/tools/Evolve.Runner -c Release -- playtest-report <session-dir | playtests-root>   # rebuild report.md/.html; a root also gets digest.md

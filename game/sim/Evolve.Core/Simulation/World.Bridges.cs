@@ -30,6 +30,8 @@ public sealed partial class World
                     if (_character[s] >= 0 && _content.CharacterList[_character[s]].Aura is PlayerAuraDef own) AuraCandidate(s, t, own, ref best);
                     foreach (string id in _mutations[s])
                         if (_content.Mutation(id).Aura is PlayerAuraDef aura) AuraCandidate(s, t, aura, ref best);
+                    foreach (string id in _ownedItems[s])
+                        if (_content.Item(id).Aura is PlayerAuraDef itemAura) AuraCandidate(s, t, itemAura, ref best);
                 }
             SetAuraModifiers(t, best);
         }
@@ -61,7 +63,8 @@ public sealed partial class World
     /// <summary>A holder just went out: its auras stop at once for everyone (G19, TP-m4-60), not from the next tick.</summary>
     private void DropAurasOf(int slot)
     {
-        bool holds = _character[slot] >= 0 && _content.CharacterList[_character[slot]].Aura != null;
+        bool holds = _character[slot] >= 0 && _content.CharacterList[_character[slot]].Aura != null
+            || _ownedItems[slot].Exists(id => _content.Item(id).Aura != null);
         if (holds) TickAuras();
     }
 

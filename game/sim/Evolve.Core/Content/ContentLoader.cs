@@ -1142,6 +1142,9 @@ public static partial class ContentLoader
         if (item.Rarity is < 1 or > 3) report.Error(file, "rarity", "must be 1-3");
         ValidateModifiers(item.Modifiers, "modifiers", file, tags, stats, report);
         ValidateCountModifiers(item.CountModifiers, file, stats, report);
+        if (item.Aura is PlayerAuraDef aura) ValidateAura(aura, file, stats, report);
+        if (item.PriceRisePerCopy < 0) report.Error(file, "priceRisePerCopy", "must be >= 0");
+        if (item.PriceRisePerCopy > 0 && item.Unique) report.Error(file, "priceRisePerCopy", "a unique item is only sold once");
     }
 
     private static void ValidateCountModifiers(CountModifierDef[] mods, string file, Stats.StatRegistry stats, ValidationReport report)

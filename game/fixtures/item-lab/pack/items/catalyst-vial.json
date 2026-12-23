@@ -1,0 +1,16 @@
+{
+  "id": "item/catalyst-vial",
+  "display": "Catalyst Vial",
+  "description": "Your reactions deal +30% damage.",
+  "tags": [],
+  "price": 40,
+  "rarity": 2,
+  "modifiers": [
+    {
+      "stat": "stat/reaction-damage",
+      "op": "flat",
+      "value": 0.3
+    }
+  ],
+  "notes": "Item lab candidate (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."
+}

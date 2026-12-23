@@ -45,6 +45,7 @@ try
         "goldens" => Goldens(args),
         "economy" => Economy(args),
         "odds" => Odds(args),
+        "lab" => LabCommand.Run(args, ContentRoot(args)),
         "sfx" => Sfx(args),
         "migrate" => Migrate(args),
         "interactions-rows" => InteractionsRows(args),

@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Evolve.Core.Balance;
+using Evolve.Core.Content;
+
+/// <summary>
+/// <c>evolve-runner lab</c>: item balance (docs/balance/item-simulator-plan.md). Each step writes JSON to <c>--out</c> and
+/// the next one reads it: trial (worth of every item, pair screen), pairs (re-test the pairs that stood out), hunt
+/// (broken builds), shop (full runs with a bot that shops on those numbers), report (all of it as Markdown).
+/// </summary>
+internal static class LabCommand
+{
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
+    public static int Run(string[] args, string? contentRoot)
+    {
+        string Opt(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
+        int Int(string name, int fallback) => int.Parse(Opt(name, fallback.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture);
+        string step = args.Length > 1 ? args[1] : "";
+        if (contentRoot == null || step is not ("trial" or "pairs" or "hunt" or "shop" or "report"))
+        {
+            Console.Error.WriteLine("lab trial|pairs|hunt|shop|report [--build <id>|all] [--runs N] [--jobs N] [--out <dir>] [--lab <dir>]");
+            return 2;
+        }
+        string labDir = Opt("--lab", Path.Combine(contentRoot, "..", "fixtures", "item-lab"));
+        string outDir = Opt("--out", Path.Combine(contentRoot, "..", "build", "item-lab"));
+        Directory.CreateDirectory(outDir);
+        LoadResult load = ItemLab.LoadWithPack(contentRoot, Path.Combine(labDir, "pack"));
+        if (!load.Ok) { Console.Error.WriteLine(load.Report); return 1; }
+        var lab = new ItemLab(load.Content!, ItemLab.ReadSetup(Path.Combine(labDir, "builds.json")))
+        {
+            Jobs = Int("--jobs", Math.Max(1, Environment.ProcessorCount - 4)), Players = Int("--players", 1),
+        };
+        if (step == "report")
+        {
+            T[] All<T>(string pattern) => [.. Directory.GetFiles(outDir, pattern).Order(StringComparer.Ordinal).Select(f => JsonSerializer.Deserialize<T>(File.ReadAllText(f))!)];
+            LabTrialResult[] trials = [.. lab.Setup.Builds.Select(b => Path.Combine(outDir, $"trial-{b.Id}.json")).Where(File.Exists).Select(f => JsonSerializer.Deserialize<LabTrialResult>(File.ReadAllText(f))!)]; // solo
+            var tested = lab.Setup.Builds.Where(b => File.Exists(Path.Combine(outDir, $"pairs-{b.Id}.json"))).SelectMany(b =>
+                JsonSerializer.Deserialize<LabPair[]>(File.ReadAllText(Path.Combine(outDir, $"pairs-{b.Id}.json")))!
+                    .Select(p => (b.Id, trials.First(t => t.Build == b.Id).Pairs.First(x => x.A == p.A && x.B == p.B), p))).ToArray();
+            var shops = Directory.GetFiles(outDir, "shop-*.json").Order(StringComparer.Ordinal)
+                .Select(f => (Path.GetFileName(f).Split('-')[1], JsonSerializer.Deserialize<LabShopResult>(File.ReadAllText(f))!)).ToArray();
+            var shipped = ContentLoader.Load(contentRoot).Content!.ItemList.Select(i => i.Id).ToHashSet();
+            string md = LabReport.Markdown(lab.Content, trials, tested, All<LabHuntResult>("hunt-*.json"), shops, shipped);
+            File.WriteAllText(Path.Combine(outDir, "report.md"), md);
+            Console.WriteLine($"wrote {Path.Combine(outDir, "report.md")}");
+            return 0;
+        }
+        if (step == "shop")
+        {
+            // The numbers come from the solo trials; the runs can be any team size.
+            var watch = Stopwatch.StartNew();
+            LabTrialResult[] trials = [.. lab.Setup.Builds.Select(b => JsonSerializer.Deserialize<LabTrialResult>(File.ReadAllText(Path.Combine(outDir, $"trial-{b.Id}.json")))!)];
+            LabPair[] pairs = [.. lab.Setup.Builds.Select(b => Path.Combine(outDir, $"pairs-{b.Id}.json")).Where(File.Exists).SelectMany(f => JsonSerializer.Deserialize<LabPair[]>(File.ReadAllText(f))!)];
+            // --pool shipped: only what the game sells today, for a before and after.
+            string pool = Opt("--pool", "lab"), profile = Opt("--profile", "human-normal");
+            string[]? available = null;
+            if (pool == "shipped")
+            {
+                var shipped = ContentLoader.Load(contentRoot).Content!;
+                available = [.. shipped.ItemList.Select(i => i.Id), .. shipped.WeaponList.Select(x => x.Id), .. shipped.MutationList.Select(x => x.Id), .. shipped.CharacterList.Select(x => x.Id)];
+            }
+            Save(Path.Combine(outDir, $"shop-{pool}-{profile}-{lab.Players}p.json"), LabShop.Run(lab, new LabValues(lab, trials, pairs), Int("--runs", 200), profile, Opt("--character", "character/baseline"), available));
+            Console.WriteLine($"lab shop {pool} {profile} {lab.Players}P: {watch.Elapsed.TotalSeconds:0} s");
+            return 0;
+        }
+        string which = Opt("--build", "all");
+        LabBuild[] builds = [.. lab.Setup.Builds.Where(b => which == "all" || b.Id == which)];
+        if (builds.Length == 0) { Console.Error.WriteLine($"no lab build '{which}' ({string.Join(", ", lab.Setup.Builds.Select(b => b.Id))})"); return 2; }
+        string team = lab.Players > 1 ? $"-{lab.Players}p" : "";
+        foreach (LabBuild b in builds)
+        {
+            var watch = Stopwatch.StartNew();
+            switch (step)
+            {
+                case "trial":
+                    Save(Path.Combine(outDir, $"trial-{b.Id}{team}.json"), LabTrial.Run(lab, b, Int("--runs", 4000), Int("--stack-runs", 150)));
+                    break;
+                case "pairs":
+                {
+                    var trial = JsonSerializer.Deserialize<LabTrialResult>(File.ReadAllText(Path.Combine(outDir, $"trial-{b.Id}{team}.json")))!;
+                    int top = Int("--top", 6);
+                    LabPair[] pick = [.. trial.Pairs.OrderByDescending(p => p.Z).Take(top), .. trial.Pairs.OrderBy(p => p.Z).Take(top / 2)];
+                    Save(Path.Combine(outDir, $"pairs-{b.Id}{team}.json"), LabTrial.Confirm(lab, b, pick.Select(p => (p.A, p.B)), Int("--runs", 300)));
+                    break;
+                }
+                case "hunt":
+                    Save(Path.Combine(outDir, $"hunt-{b.Id}{team}.json"), LabHunt.Run(lab, b, Int("--budget", b.Stage == "late" ? 350 : 160), Int("--mutations", b.Stage == "late" ? 4 : 2)));
+                    break;
+            }
+            Console.WriteLine($"lab {step} {b.Id}{team}: {watch.Elapsed.TotalSeconds:0} s");
+        }
+        return 0;
+    }
+
+    private static void Save<T>(string path, T value) => File.WriteAllText(path, JsonSerializer.Serialize(value, Json));
+}

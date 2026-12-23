@@ -1,0 +1,8 @@
+{
+  "id": "item-lab",
+  "version": "0.1.0",
+  "contentFormat": 2,
+  "dependsOn": [
+    "base"
+  ]
+}

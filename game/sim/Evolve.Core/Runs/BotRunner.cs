@@ -47,6 +47,8 @@ public sealed record BotRunOptions
     public int? ForceBranch { get; init; }
     /// <summary>Test hook: called with (seed, tick) before each step, e.g. to inject a fault.</summary>
     public Action<ulong, int>? BeforeStep { get; init; }
+    /// <summary>A read-only observer per run (item lab): made once per seed with its session, called after every step.</summary>
+    public Func<RunSession, Action>? Observer { get; init; }
     /// <summary>The team's difficulty (<c>difficulty/…</c>, M4 Issue 4); null = the registry default.</summary>
     public string? Difficulty { get; init; }
     /// <summary>The run's unlock snapshot (<see cref="WorldSetup.Available"/>); null = everything (M4 Issue 6).</summary>
@@ -326,6 +328,7 @@ public static class BotRunner
             ScenarioTitle = $"bots ({o.Profile.Id}) seed {seed}", Players = o.Players, RunId = o.Run ?? o.Wave, Seed = seed, Difficulty = w.DifficultyId,
             Characters = [.. Enumerable.Range(0, o.Players).Select(p => w.Character(p)?.Id ?? "")], Patches = [.. o.Tuning],
         });
+        Action? observe = o.Observer?.Invoke(session);
         int forcedSlot = -1;
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         var times = new List<double>(o.MaxSeconds * SimConstants.TickRate);
@@ -354,10 +357,11 @@ public static class BotRunner
                 session.Step(commands);
                 times.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
                 telemetry?.Observe();
+                observe?.Invoke();
                 if (w.Tick % (10 * SimConstants.TickRate) == 0 && threat.Count < 3) threat.Add(w.WaveThreatSpent);
                 foreach (SimEvent e in w.Events)
                 {
-                    if (e.Type == SimEventType.WaveEnd) cleared++;
+                    if (e.Type == SimEventType.WaveEnd && e.Amount <= 1f) cleared++; // amounts 2 and 3 are reward banners, not waves
                     if (e.Type == SimEventType.Kill) kills++;
                     if (e.Type == SimEventType.Cue && e.Flags == bossPhaseCue && bossPhaseCue >= 0) bossPhases.Add(w.Tick / (float)SimConstants.TickRate);
                     if (e.Type != SimEventType.PlayerOut) continue;

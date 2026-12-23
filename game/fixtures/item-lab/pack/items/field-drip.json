@@ -1,0 +1,21 @@
+{
+  "id": "item/field-drip",
+  "display": "Field Drip",
+  "description": "+0.3 HP per second. Heal pickups heal you 20% more.",
+  "tags": [],
+  "price": 20,
+  "rarity": 1,
+  "modifiers": [
+    {
+      "stat": "stat/hp-regen",
+      "op": "flat",
+      "value": 0.3
+    },
+    {
+      "stat": "stat/heal-pickup-power",
+      "op": "flat",
+      "value": 0.2
+    }
+  ],
+  "notes": "Item lab candidate (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."
+}

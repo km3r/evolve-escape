@@ -44,6 +44,10 @@ public sealed record BotProfile
     /// <summary>How strongly the bot keeps its planned move while kiting (0 = pure flight).</summary>
     public float KiteKeep { get; init; } = 0.4f;
 
+    /// <summary>Chance (drawn every 30 ticks while the dash is ready) to dash out when enemies are within 3 u, as players do
+    /// in a crowd (0 = only across boss beams: the bots before the item lab).</summary>
+    public float DashChance { get; init; }
+
     /// <summary>True for the original bot: Fill keeps its exact old behaviour (golden hash, tests).</summary>
     public bool IsPerfect => Id == "perfect";
 

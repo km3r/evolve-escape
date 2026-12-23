@@ -4,6 +4,8 @@ Status: Proposed · Owner: balance-analyst (build: tech-architect) · Last updat
 
 How we get item numbers from measurements before any new item ships. Items: `docs/design/content/item-expansion.md` (Q-185). Brief: `docs/plan/item-design-session.md`.
 
+> **Built 2026-12-22** as `evolve-runner lab` (user: "make the bots help realistically balance the items … combos, broken combos, fair cost, and feeling of building out a build"). First results: [2026-12-22-item-lab.md](2026-12-22-item-lab.md). Changes from the plan: one gauntlet score instead of separate damage and HP measures, a combo screen, a broken-build hunter, and run-feel measures. Not done: item worth in 2–4 player teams, prices after Biome 1.
+
 ## What today's simulator can and can't do (measured 2026-12-22, `n1`)
 
 | Question | Finding |

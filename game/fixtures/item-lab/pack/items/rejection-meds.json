@@ -1,0 +1,24 @@
+{
+  "id": "item/rejection-meds",
+  "display": "Rejection Meds",
+  "description": "+5 max HP and +1 armor for each implant you have.",
+  "tags": [],
+  "price": 40,
+  "rarity": 2,
+  "unique": true,
+  "countModifiers": [
+    {
+      "stat": "stat/max-hp",
+      "op": "flat",
+      "valuePer": 5,
+      "count": "count/implants-held"
+    },
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "valuePer": 1,
+      "count": "count/implants-held"
+    }
+  ],
+  "notes": "Item lab candidate (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."
+}
