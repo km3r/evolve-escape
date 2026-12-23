@@ -53,5 +53,31 @@
     { "shape": "cylinder", "radius": 0.07, "length": 0.16, "axis": "x", "at": [-0.3, 0, 0.08], "colour": "steel-light" },
     { "shape": "dome", "radius": 0.06, "squash": 0.7, "at": [-0.38, 0, 0.08], "rotate": [0, -90, 0], "colour": "shock" },
     { "shape": "ring", "radius": 0.074, "thickness": 0.014, "height": 0.025, "axis": "x", "at": [-0.25, 0, 0.08], "colour": "cryo" }
+  ] },
+  "slag-hammer": { "parts": [
+    {"shape": "cylinder", "radius": 0.026, "length": 0.52, "axis": "x", "segments": 8, "at": [0.06, 0, 0.1], "colour": "ochre"},
+    {"shape": "capsule", "radius": 0.055, "length": 0.1, "axis": "x", "segments": 10, "at": [0.2, 0, 0.1], "colour": "umber"},
+    {"shape": "box", "size": [0.2, 0.38, 0.19], "bevel": 0.026, "bevel_segments": 1, "at": [-0.31, 0, 0.1], "colour": "grey-light"},
+    {"shape": "box", "size": [0.215, 0.075, 0.205], "at": [-0.31, 0.1, 0.1], "colour": "thermal"},
+    {"shape": "box", "size": [0.215, 0.075, 0.205], "at": [-0.31, -0.1, 0.1], "colour": "thermal"},
+    {"shape": "ring", "radius": 0.066, "thickness": 0.013, "height": 0.03, "axis": "x", "segments": 10, "at": [0.2, 0, 0.1], "colour": "grey-dark"}
+  ] },
+  "breacher": { "parts": [
+    {"shape": "box", "size": [0.06, 0.32, 0.46], "bevel": 0.016, "bevel_segments": 1, "at": [-0.06, 0, 0.23], "colour": "grey-light"},
+    {"shape": "box", "size": [0.06, 0.2, 0.46], "bevel": 0.016, "bevel_segments": 1, "at": [-0.01, 0.23, 0.23], "rotate": [0, 0, -32], "colour": "steel-mid"},
+    {"shape": "box", "size": [0.06, 0.2, 0.46], "bevel": 0.016, "bevel_segments": 1, "at": [-0.01, -0.23, 0.23], "rotate": [0, 0, 32], "colour": "steel-mid"},
+    {"shape": "cylinder", "radius": 0.042, "length": 0.26, "axis": "x", "segments": 10, "at": [-0.2, 0.055, 0.3], "colour": "charcoal"},
+    {"shape": "cylinder", "radius": 0.042, "length": 0.26, "axis": "x", "segments": 10, "at": [-0.2, -0.055, 0.3], "colour": "charcoal"},
+    {"shape": "box", "size": [0.014, 0.24, 0.05], "at": [-0.095, 0, 0.14], "colour": "light"},
+    {"shape": "box", "size": [0.2, 0.1, 0.12], "bevel": 0.016, "bevel_segments": 1, "at": [0.06, 0, 0.26], "colour": "charcoal"}
+  ] },
+  "siege-ram": { "parts": [
+    {"shape": "cylinder", "radius": 0.028, "length": 0.56, "axis": "x", "segments": 8, "at": [0.08, 0, 0.2], "colour": "ochre"},
+    {"shape": "cylinder", "radius": 0.04, "length": 0.15, "axis": "x", "segments": 8, "at": [0.29, 0, 0.2], "colour": "charcoal"},
+    {"shape": "box", "size": [0.12, 0.26, 0.34], "bevel": 0.022, "bevel_segments": 1, "at": [-0.22, 0, 0.2], "colour": "charcoal"},
+    {"shape": "box", "size": [0.06, 0.26, 0.4], "bevel": 0.016, "bevel_segments": 1, "at": [-0.32, 0, 0.2], "colour": "grey-light"},
+    {"shape": "box", "size": [0.06, 0.17, 0.4], "bevel": 0.016, "bevel_segments": 1, "at": [-0.28, 0.185, 0.2], "rotate": [0, 0, -32], "colour": "grey-light"},
+    {"shape": "box", "size": [0.06, 0.17, 0.4], "bevel": 0.016, "bevel_segments": 1, "at": [-0.28, -0.185, 0.2], "rotate": [0, 0, 32], "colour": "grey-light"},
+    {"shape": "box", "size": [0.014, 0.2, 0.07], "at": [-0.354, 0, 0.2], "colour": "light"}
   ] }
 }

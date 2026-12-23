@@ -146,6 +146,78 @@
       ],
       "currency": 150,
       "startLevel": 2.3
+    },
+    {
+      "id": "late-slag",
+      "stage": "late",
+      "character": "character/bulwark",
+      "weapons": [
+        "weapon/slag-hammer@2",
+        "weapon/riot-shield@3",
+        "weapon/bone-saw@3",
+        "weapon/sledge@2"
+      ],
+      "mutations": [
+        "mutation/hypertrophy-serum",
+        "mutation/hypertrophy-serum",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons",
+        "mutation/adrenal-serum"
+      ],
+      "items": [
+        "item/riot-vest",
+        "item/surgical-steel"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-breacher",
+      "stage": "late",
+      "character": "character/bulwark",
+      "weapons": [
+        "weapon/breacher@2",
+        "weapon/sledge@3",
+        "weapon/bone-saw@3",
+        "weapon/riot-shield@2"
+      ],
+      "mutations": [
+        "mutation/hypertrophy-serum",
+        "mutation/hypertrophy-serum",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons",
+        "mutation/adrenal-serum"
+      ],
+      "items": [
+        "item/riot-vest",
+        "item/surgical-steel"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-ram",
+      "stage": "late",
+      "character": "character/bulwark",
+      "weapons": [
+        "weapon/siege-ram@2",
+        "weapon/bone-saw@3",
+        "weapon/riot-shield@2",
+        "weapon/sledge@2"
+      ],
+      "mutations": [
+        "mutation/hypertrophy-serum",
+        "mutation/hypertrophy-serum",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons",
+        "mutation/adrenal-serum"
+      ],
+      "items": [
+        "item/riot-vest",
+        "item/surgical-steel"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
     }
   ],
   "styles": [
@@ -307,6 +379,36 @@
     {
       "id": "Melee loop, Sledge",
       "build": "late-sledge",
+      "knobs": "BrawlShare=0.5",
+      "parts": [
+        "item/scar-tissue",
+        "item/spiked-harness",
+        "item/blood-pump"
+      ]
+    },
+    {
+      "id": "Melee loop, Slag Hammer",
+      "build": "late-slag",
+      "knobs": "BrawlShare=0.5",
+      "parts": [
+        "item/scar-tissue",
+        "item/spiked-harness",
+        "item/blood-pump"
+      ]
+    },
+    {
+      "id": "Melee loop, Breacher",
+      "build": "late-breacher",
+      "knobs": "BrawlShare=0.5",
+      "parts": [
+        "item/scar-tissue",
+        "item/spiked-harness",
+        "item/blood-pump"
+      ]
+    },
+    {
+      "id": "Melee loop, Siege Ram",
+      "build": "late-ram",
       "knobs": "BrawlShare=0.5",
       "parts": [
         "item/scar-tissue",

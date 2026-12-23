@@ -1,6 +1,6 @@
 # Evolved: Breacher
 
-Status: Proposed · Owner: systems-designer (recipe and tags; combat feel → combat-designer) · Last updated: 2026-12-23
+Status: Approved (user, 2026-12-23: "Build all three") · Owner: systems-designer (recipe and tags; combat feel → combat-designer) · Last updated: 2026-12-23
 
 User (2026-12-23): "Design fusions for both weapons" (Sledge, Riot Shield). Units and power target as in `coilgun.md`. Decision: **Q-186**.
 
@@ -32,7 +32,7 @@ A shield with a shotgun behind it: it slams the nearest enemy and blasts whoever
 | Bash | hits the 3 nearest enemies within 2.8 u, and shoves each 1.4 u away (once per 2 s per enemy) |
 | Blast | each bash also fires a point-blank blast around the first enemy hit: 2.2 u, 120% of the bash, everyone except that enemy |
 
-## Numbers (at E3; the prototype that was measured)
+## Numbers (at E3)
 | Stat | Value | Range | Intent |
 |---|---|---|---|
 | Bash damage | 66 | 58–72 | 1.4× a T4 Riot Shield bash |
@@ -40,7 +40,7 @@ A shield with a shotgun behind it: it slams the nearest enemy and blasts whoever
 | Blast | 120% of the bash | 100–130% | the crowd damage the shield lacks |
 | Proc coefficient | bash 0.9, blast 0.4 |  | the blast is a follow-up hit |
 
-Prototype data: `game/fixtures/item-lab/prototypes/breacher.json`. Measurements: `docs/balance/2026-12-23-melee-fusions.md`.
+Built 2026-12-23: `game/content/base/weapons/breacher.json`. Measurements: `docs/balance/2026-12-23-melee-fusions.md`.
 
 ## Mutations and items it catches
 Melee **and** firearm bonuses (the higher only), strike and area: the Explosions items (Blast Casing, Wide Charge) work on the blast. Hypertrophy Serum's firearm penalty doesn't apply while melee is higher.
@@ -57,6 +57,6 @@ A clank and a boom as one sound. The blast is a short flash behind the target, n
 ## Open / TBD
 - It gives the Auto-Shotgun its first partner; that was the only weapon in the shop that couldn't be fused.
 - Should "breach" also stop bullets from the front? Not proposed: it would be a new mechanic.
-- Model: the shield with two short barrels through the window.
+- Model (built, waiting for the user's review): the shield with two short barrels through the window.
 
 ## Review notes

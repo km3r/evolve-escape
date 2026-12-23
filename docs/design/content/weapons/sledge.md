@@ -38,7 +38,7 @@ You wind up, point, and everything in front of you goes flying.
 ## Upgrade hooks
 - Scales with damage, melee damage, attack speed, crit. Range stats widen the reach.
 - Feeds the melee loop: each enemy hit can add a Scar Tissue stack, and Trigger Grip works on it.
-- **Fusions (Proposed, Q-186):** Incinerator → Slag Hammer; Riot Shield → Siege Ram.
+- **Fusions (Q-186, built):** Incinerator → Slag Hammer; Riot Shield → Siege Ram.
 
 ## Co-op
 - 1P: your own breathing room. 2–4P: clears a teammate or a revive marker. It can also push enemies **toward** a teammate, or out of their saws.

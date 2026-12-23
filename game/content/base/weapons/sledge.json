@@ -43,5 +43,6 @@
       }
     }
   ],
+  "fusesWith": ["weapon/incinerator", "weapon/riot-shield"],
   "price": 20
 }

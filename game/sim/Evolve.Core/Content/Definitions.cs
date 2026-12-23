@@ -70,7 +70,8 @@ public sealed record WeaponDef
     public bool InShop { get; init; } = true;
     /// <summary>
     /// Two-part hybrids (M2 Evolved): the weapon (a <c>weapon/…</c> with <c>part: true</c>) that fires on its own cadence in the
-    /// same slot whether or not the player aims. The main weapon is then the aimed part: it fires only by hand.
+    /// same slot whether or not the player aims. A hybrid's main weapon is then the aimed part: it fires only by hand. A
+    /// <c>mode:auto</c> main keeps firing on its own next to its part (Rot Grinder: saws, and spores it lobs).
     /// </summary>
     public string? AutoPart { get; init; }
     /// <summary>Stat changes for the player holding this weapon (melee: a little armor for fighting up close). Each copy

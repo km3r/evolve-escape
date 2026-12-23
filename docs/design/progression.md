@@ -194,14 +194,14 @@ Why points and not one copy per level: every parent copy bought is progress (fix
 | Parent A | Parent B | Evolved result | Mode | Tags kept |
 |---|---|---|---|---|
 | Railgun (aimed, firearm) | Tesla Coil (auto, tech, Shock) | **Coilgun**: beam chains Shock along its path; charge shot when aimed | hybrid | `family:firearm`+`tech` (higher stat), `delivery:beam`, `element:shock`, `effect:pierce` |
-| Bone Saw (auto, melee) | Spore Pod (auto, bio, Toxic) | **Rot Grinder**: spinning saws leave toxic spores | auto | `family:melee`+`bio`, `delivery:strike`+`area`, `element:toxic` |
+| Bone Saw (auto, melee) | Spore Pod (auto, bio, Toxic) | **Rot Grinder**: spinning saws leave toxic spores, and it lobs more at range | auto | `family:melee`+`bio`, `delivery:strike`+`area`, `element:toxic` |
 | Acid Sprayer (aimed, bio, Toxic) | Incinerator (aimed, bio, Thermal) | **Napalm Lance**: a stream that can Combust on its own (alternating elements). **Guard: ≥ 1.3× the pair per slot** (notes below) | aimed | `family:bio`, `delivery:beam`, `element:toxic`+`thermal` |
 | Attack Drone (auto, tech) | Security SMG (auto, firearm) | **Gunship Drone**: a drone with an SMG that inherits firearm mutations | auto | `family:tech`+`firearm`, `delivery:summon` (Swarm Host can't hold it) |
 | Cattle Prod (auto, melee, Shock) | Cryo Grenade (aimed, firearm, Cryo) | **Shatter Baton**: aimed slam triggers Shatter in an area | hybrid | `family:melee`, `delivery:strike`+`area`, `element:shock`+`cryo` |
 | Flare Pistol (aimed, firearm, Thermal, mark) | Cryo Mine Layer (auto, tech, deployable, Cryo) | **Cryoflare Beacon** (working name; M2 draft): the auto part seeds Cryo mines in enemy paths; aimed flares mark a target, and mines near a marked target detonate at once, so burn meets chill as Thermal shock | hybrid | `family:firearm`+`tech` (higher stat), `delivery:projectile`+`deployable`, `element:thermal`+`cryo` |
-| Sledge (aimed, melee) | Incinerator (aimed, bio, Thermal) | **Slag Hammer** (Proposed, Q-186): the swing leaves burning ground the pushed pack must cross | aimed | `family:melee`, `delivery:strike`+`area`, `element:thermal` |
-| Riot Shield (auto, melee) | Auto-Shotgun (auto, firearm) | **Breacher** (Proposed, Q-186): each bash also blasts whoever stands behind | auto | `family:melee`+`firearm` (higher stat), `delivery:strike`+`area` |
-| Sledge (aimed, melee) | Riot Shield (auto, melee) | **Siege Ram** (Proposed, Q-186): bashes on its own; aimed swings send a shockwave that grows with armor | hybrid | `family:melee`, `delivery:strike`+`area` |
+| Sledge (aimed, melee) | Incinerator (aimed, bio, Thermal) | **Slag Hammer** (Q-186): the swing leaves burning ground the pushed pack must cross | aimed | `family:melee`, `delivery:strike`+`area`, `element:thermal` |
+| Riot Shield (auto, melee) | Auto-Shotgun (auto, firearm) | **Breacher** (Q-186): each bash also blasts whoever stands behind | auto | `family:melee`+`firearm` (higher stat), `delivery:strike`+`area` |
+| Sledge (aimed, melee) | Riot Shield (auto, melee) | **Siege Ram** (Q-186): bashes on its own; aimed swings send a shockwave that grows with armor | hybrid | `family:melee`, `delivery:strike`+`area` |
 
 **Napalm Lance notes (registration guard, draft):**
 - **Why a guard:** Acid Sprayer + Incinerator held on one player **already self-Combust** without fusing (two cones on the same 3–5 enemies; `interactions.md` §8, `acid-sprayer.md`). A Lance that only matches the pair is a dead recipe.

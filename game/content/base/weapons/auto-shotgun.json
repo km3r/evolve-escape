@@ -10,5 +10,6 @@
     "projectileSpeed": 18,
     "procCoefficient": 1.0
   },
+  "fusesWith": ["weapon/riot-shield"],
   "price": 14
 }

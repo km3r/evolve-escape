@@ -1,6 +1,6 @@
 # Evolved: Slag Hammer
 
-Status: Proposed · Owner: systems-designer (recipe and tags; combat feel → combat-designer) · Last updated: 2026-12-23
+Status: Approved (user, 2026-12-23: "Build all three") · Owner: systems-designer (recipe and tags; combat feel → combat-designer) · Last updated: 2026-12-23
 
 User (2026-12-23): "Design fusions for both weapons" (Sledge, Riot Shield). Units and power target as in `coilgun.md`. Decision: **Q-186**.
 
@@ -31,7 +31,7 @@ Knock the pack back, and set fire to the ground they have to cross to reach you 
 | Fire | each swing that hits leaves **burning ground** where it landed: radius 2 u, 210 f, at most 3 patches. Enemies are pushed past it and must come back through it |
 | Fallback (stick idle) | a tap on one enemy: it burns, but leaves no fire |
 
-## Numbers (at E3; the prototype that was measured)
+## Numbers (at E3)
 | Stat | Value | Range | Intent |
 |---|---|---|---|
 | Swing damage | 160 | 140–170 | 1.3× a T4 Sledge hit |
@@ -39,7 +39,7 @@ Knock the pack back, and set fire to the ground they have to cross to reach you 
 | Fire damage per tick | 24 | 18–28 | every 30 f; the zone does its work while you back off |
 | Proc coefficient | swing 0.9, fire 0.2 |  | as parents |
 
-Prototype data: `game/fixtures/item-lab/prototypes/slag-hammer.json`. Measurements: `docs/balance/2026-12-23-melee-fusions.md`.
+Built 2026-12-23: `game/content/base/weapons/slag-hammer.json`; the leftover effect also grows with the fusion level (`scalesWithWeapon`). Measurements: `docs/balance/2026-12-23-melee-fusions.md`.
 
 ## Mutations and items it catches
 Melee items, Trigger Grip, strike and area (Wide Charge makes the fire bigger, Blast Casing makes it hotter), Thermal serums, aiming mutations at full value. It is the first Thermal melee weapon.
@@ -55,6 +55,6 @@ The Sledge's thump with a hiss on top. The fire must read as **yours**, not as a
 
 ## Open / TBD
 - The Incinerator on its own is already this strong up close (1.31 against 1.30 in the test), so for a brawler the gain is the freed slot, armor and knockback.
-- Model: the Sledge's head with a glowing core and a fuel tank on the handle.
+- Model (built, waiting for the user's review): the Sledge's head with a glowing core and a fuel tank on the handle.
 
 ## Review notes

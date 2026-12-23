@@ -1,0 +1,31 @@
+{
+  "id": "weapon/rot-grinder-spores",
+  "display": "Rot Grinder spores",
+  "notes": "Auto part of weapon/rot-grinder: about a T4 Spore Pod, 2 clouds instead of 3. Bio only, so its clouds never heal through the melee lifesteal.",
+  "tags": [
+    "mode:auto",
+    "family:bio",
+    "delivery:area",
+    "element:toxic",
+    "tier:evolved"
+  ],
+  "part": true,
+  "inShop": false,
+  "stats": {
+    "damage": 13.5,
+    "attacksPerSecond": 0.7,
+    "range": 7.5,
+    "procCoefficient": 0.2
+  },
+  "delivery": {
+    "use": "delivery/lob",
+    "params": {
+      "speed": 18,
+      "minRange": 0,
+      "cloudRadius": 1.8,
+      "cloudSeconds": 3.7,
+      "cloudDamagePerTick": 13.5,
+      "cloudCap": 2
+    }
+  }
+}

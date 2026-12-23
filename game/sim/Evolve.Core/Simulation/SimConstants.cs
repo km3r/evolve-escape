@@ -20,8 +20,9 @@ public static class SimConstants
     /// 8 (2026-12-22 melee pass): lifesteal works (it was a stat nothing read), and weapons can change stats while held.
     /// 9 (2026-12-23): Luck changes offer rolls and heal drops (it was a stat nothing read); stat/lifesteal-rate lifts the lifesteal cap.
     /// 10 (2026-12-23): weapon knockback (Sledge, Riot Shield), and elites with the first trait resist pushes like the rest.
+    /// 11 (2026-12-23): weapon effects can grow with the weapon's level, and an auto weapon can have a second auto part (Rot Grinder).
     /// </summary>
-    public const int SimVersion = 10;
+    public const int SimVersion = 11;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;

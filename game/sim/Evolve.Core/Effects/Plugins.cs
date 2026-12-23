@@ -138,6 +138,8 @@ public interface IEffectContext
 
     /// <summary>A player's level (M2), for effects that scale with it.</summary>
     int PlayerLevel(int slot);
+    /// <summary>Damage × of the weapon behind the current event at its tier or fusion level (1 = no weapon).</summary>
+    float WeaponTierDamage() => 1f;
 
     /// <summary>
     /// Damage every enemy within the area's radius of (x, y) as follow-up hits credited to the event's player: damage

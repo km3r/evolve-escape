@@ -1222,16 +1222,14 @@ Specs: `docs/design/content/evolved/`. All tagged `tier:evolved`; budget = famil
 | ID | Evolved | Parents | Spec tags (+ data) | Elements | Budget | Key guard |
 |---|---|---|---|---|---|---|
 | `weapon/coilgun` | Coilgun | Railgun + Tesla Coil | `mode:hybrid` `family:firearm` `family:tech` `delivery:beam` `element:shock` `effect:pierce` | Shock (explicit; fills dropped) | 2·1·1·1 | chains; S-4 |
-| `weapon/rot-grinder` | Rot Grinder | Bone Saw + Spore Pod | `mode:auto` `family:melee` `family:bio` `delivery:strike` `delivery:area` `element:toxic` | Toxic (explicit) | 2·2·1·1 | 3 clouds; S-1 |
+| `weapon/rot-grinder` | Rot Grinder | Bone Saw + Spore Pod | `mode:auto` `family:melee` `family:bio` `delivery:strike` `delivery:area` `element:toxic` | Toxic (explicit) | 2·2·1·1 | 2 shed + 2 lobbed clouds; S-1 |
 | `weapon/napalm-lance` | Napalm Lance | Acid Sprayer + Incinerator | `mode:aimed` `family:bio` `delivery:beam` `element:toxic` `element:thermal` `effect:pierce` | alternate per pulse; fallback Toxic | 1·1·2·1 | ≥ 1.3× pair per slot; Combust cd |
 | `weapon/gunship-drone` | Gunship Drone | Attack Drone + Security SMG | `mode:auto` `family:tech` `family:firearm` `delivery:summon` | inherits earliest fill | 2·1·0–1·1 | 1 summon; Swarm Host ban |
 | `weapon/shatter-baton` | Shatter Baton | Cattle Prod + Cryo Grenade | `mode:hybrid` `family:melee` `delivery:strike` `delivery:area` `element:shock` `element:cryo` | split: jabs Shock, slams Cryo | 1·2·2·1 | lockout; two element strains |
 | `weapon/cryoflare-beacon` | Cryoflare Beacon | Flare Pistol + Cryo Mine Layer | `mode:hybrid` `family:firearm` `family:tech` `delivery:projectile` `delivery:deployable` `element:thermal` `element:cryo` `effect:status` | split: flares Thermal, mines Cryo | **2·2·2·1 (limit)** | **`verb/detonate-deployables`**; caps |
-
-**Proposed, not in data yet (Q-186; add as rows above when built):**
-- Slag Hammer (Sledge + Incinerator): `mode:aimed` `family:melee` `delivery:strike` `delivery:area` `element:thermal`; Thermal explicit; budget 1·2·1·1; guard: 3 fire patches, Combust cooldown. Fire ticks are root events and can react.
-- Breacher (Riot Shield + Auto-Shotgun): `mode:auto` `family:melee` `family:firearm` `delivery:strike` `delivery:area`; inherits the earliest fill; budget 2·2·0–1·1; guard: one follow-up blast per bash, never chains.
-- Siege Ram (Sledge + Riot Shield): `mode:hybrid` `family:melee` `delivery:strike` `delivery:area`; inherits the earliest fill; budget 1·2·0–1·1; guard: one follow-up wave per swing. New link: armor → area damage on a weapon (`perStat`, as Myo 3).
+| `weapon/slag-hammer` | Slag Hammer | Sledge + Incinerator | `mode:aimed` `family:melee` `delivery:strike` `delivery:area` `element:thermal` | Thermal (explicit) | 1·2·1·1 | 3 fire patches, by hand only; fire ticks are root events and can react; Combust cd |
+| `weapon/breacher` | Breacher | Riot Shield + Auto-Shotgun | `mode:auto` `family:melee` `family:firearm` `delivery:strike` `delivery:area` | inherits earliest fill | 2·2·0–1·1 | one follow-up blast per bash, never chains; shove once per 2 s per enemy |
+| `weapon/siege-ram` | Siege Ram | Sledge + Riot Shield | `mode:hybrid` `family:melee` `delivery:strike` `delivery:area` | inherits earliest fill | 1·2·0–1·1 | one follow-up wave per swing; armor → area damage on a weapon (`perStat`, as Myo 3) |
 
 ### 12.5 Hand notes: strains and mutations (old §10.1, §10.2, §13.1)
 Specs: `docs/design/content/strains/`, `mutations/`; numbers `content/economy-m2.md`. *Italics* = data fields. **New** = needs a registry entry or plug-in before data lands (M2).

@@ -1,0 +1,9 @@
+{
+  "id": "recipe/slag-hammer",
+  "parents": [
+    "weapon/sledge",
+    "weapon/incinerator"
+  ],
+  "result": "weapon/slag-hammer",
+  "notes": "Spec: docs/design/content/evolved/slag-hammer.md (Q-186)."
+}

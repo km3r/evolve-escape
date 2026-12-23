@@ -1250,16 +1250,22 @@ public sealed partial class World
     {
         float[] curve = _content.Combat.TierDamage;
         if (owner < 0 || owner >= SimConstants.MaxPlayers || weapon < 0 || curve.Length == 0) return curve.Length > 0 ? curve[0] : 1f;
-        List<WeaponSlot> loadout = _loadout[owner];
-        if (slot < 0 || slot >= loadout.Count || loadout[slot].Weapon != weapon)
-        {
-            slot = -1;
-            for (int i = 0; i < loadout.Count; i++)
-                if (loadout[i].Weapon == weapon && (slot < 0 || loadout[i].Tier > loadout[slot].Tier)) slot = i; // the highest copy
-        }
+        slot = LoadoutSlotOf(owner, slot, weapon);
         if (slot < 0) return curve[0];
-        int tier = loadout[slot].Tier + (IsEvolved(weapon) ? 1 : 0);
+        int tier = _loadout[owner][slot].Tier + (IsEvolved(weapon) ? 1 : 0);
         return curve[Math.Clamp(tier, 1, curve.Length) - 1];
+    }
+
+    /// <summary>The loadout slot an event's weapon sits in: the event's own slot when it still holds that weapon, else the highest copy (-1 = none).</summary>
+    private int LoadoutSlotOf(int owner, int slot, int weapon)
+    {
+        if (owner < 0 || owner >= SimConstants.MaxPlayers || weapon < 0) return -1;
+        List<WeaponSlot> loadout = _loadout[owner];
+        if (slot >= 0 && slot < loadout.Count && loadout[slot].Weapon == weapon) return slot;
+        slot = -1;
+        for (int i = 0; i < loadout.Count; i++)
+            if (loadout[i].Weapon == weapon && (slot < 0 || loadout[i].Tier > loadout[slot].Tier)) slot = i;
+        return slot;
     }
 
     /// <summary>Bitmask (bit = player slot) of who owns the stacks of a status about to be consumed.</summary>
@@ -2048,7 +2054,8 @@ public sealed partial class World
         bool aimedWeapon = weapon.Tags.Contains(EngineTags.ModeAimed);
         bool hybrid = weapon.Tags.Contains(EngineTags.ModeHybrid);
         bool byHand = _aim[p] != AimState.Fallback;
-        bool aimedPart = weapon.AutoPart != null; // a two-part hybrid's main weapon: by hand only (idle = the auto part)
+        // A two-part hybrid's main weapon: by hand only (idle = the auto part). An auto weapon's main keeps firing next to its part.
+        bool aimedPart = weapon.AutoPart != null && !weapon.Tags.Contains(EngineTags.ModeAuto);
         if (aimedPart && !byHand)
         {
             slot.Cooldown = 0f;
@@ -3643,6 +3650,7 @@ public sealed partial class World
         public void Log(string text) => _world.ProcLog.Add(_world.Tick, _current.Depth, text);
 
         public int PlayerLevel(int slot) => slot >= 0 && slot < SimConstants.MaxPlayers ? _world._level[slot] : 0;
+        public float WeaponTierDamage() => _world.TierDamage(_current.Source, _world.LoadoutSlotOf(_current.Source, _current.Slot, _current.Weapon));
 
         public int PlayerCurrency(int slot) => slot >= 0 && slot < SimConstants.MaxPlayers ? _world._currency[slot] : 0;
 

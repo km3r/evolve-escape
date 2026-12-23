@@ -27,6 +27,9 @@ public sealed record AreaDamageParams
     public float Share { get; init; }
     /// <summary>Skip the event's target ("every other enemy").</summary>
     public bool ExcludeTarget { get; init; }
+    /// <summary>On a weapon's own effects: <c>damage</c> grows with that weapon's tier or fusion level, as its hits do
+    /// (so an Evolved weapon's number is the one at E3).</summary>
+    public bool ScalesWithWeapon { get; init; }
 }
 
 /// <summary>Damage that scales with a stat of the owner (<c>perStat</c>).</summary>
@@ -62,6 +65,7 @@ public sealed class AreaDamageVerb : EffectVerb<AreaDamageParams>
         if (ev.Source < 0) return;
         float damage = p.Damage + p.PerLevel * ctx.PlayerLevel(ev.Source);
         if (p.PerStat != null) damage += p.PerStat.Amount * MathF.Max(0f, ctx.PlayerStat(ev.Source, p.PerStat.Stat));
+        if (p.ScalesWithWeapon) damage *= ctx.WeaponTierDamage();
         int hits = ctx.DamageArea(ev.X, ev.Y, new AreaHit(p.Radius, damage, p.Tags, p.Status, p.StatusStacks, p.Knockback, p.Proc, p.React,
                                                           p.Share * MathF.Max(0f, ev.Amount), p.ExcludeTarget ? ev.Target : -1));
         if (ctx.LogEnabled) ctx.Log($"area {p.Radius:0.#} u for {damage:0.#}: {hits} enemies");
@@ -171,6 +175,9 @@ public sealed record SpawnZoneParams
     public int IntervalFrames { get; init; }
     /// <summary>Zone ticks are root events (§3): their status can react.</summary>
     public bool React { get; init; } = true;
+    /// <summary>On a weapon's own effects: <c>damage</c> grows with that weapon's tier or fusion level, as its hits do
+    /// (so an Evolved weapon's number is the one at E3).</summary>
+    public bool ScalesWithWeapon { get; init; }
 }
 
 /// <summary><c>verb/spawn-zone</c> (M2: Frost Treads): a friendly zone at the event's position, owned by its player.</summary>
@@ -194,6 +201,7 @@ public sealed class SpawnZoneVerb : EffectVerb<SpawnZoneParams>
         EffectEvent ev = ctx.Event;
         if (ev.Source < 0) return;
         float damage = p.Damage + p.PerLevel * ctx.PlayerLevel(ev.Source);
+        if (p.ScalesWithWeapon) damage *= ctx.WeaponTierDamage();
         ctx.SpawnZone(ev.X, ev.Y, new ZoneSpawn(p.Key, p.Radius, p.Frames, damage, p.Tags, p.Status, p.StatusStacks, p.Proc, p.Cap, p.IntervalFrames, p.React));
         if (ctx.LogEnabled) ctx.Log($"zone {p.Key} {p.Radius:0.#} u for {p.Frames} f");
     }

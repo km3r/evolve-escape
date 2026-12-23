@@ -23,7 +23,7 @@ With a Sledge, the loop from this morning ([luck and melee combo](2026-12-23-luc
 
 | | Before | Now |
 |---|---|---|
-| Blood Pump | 2.5% faster healing per armor, price 66 | **2%, price 84** |
+| Blood Pump | 2.5% faster healing per armor, price 66 | **2%, price 84** (1.5% since the [fusions](2026-12-23-melee-fusions.md)) |
 | Spiked Harness | +5% melee damage per armor | **+3.5%** |
 | Sledge | 6 enemies per swing | **4** |
 | Riot Shield | +3 armor while held | **+2**, like every melee weapon |

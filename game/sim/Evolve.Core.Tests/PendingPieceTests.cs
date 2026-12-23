@@ -547,7 +547,7 @@ public class PendingPieceTests
     }
 
     [Fact]
-    public void RotGrinder_SawHitsDropSporeClouds_CappedAtThree()
+    public void RotGrinder_SawHitsDropSporeClouds_CappedAtTwo()
     {
         World w = Solo("weapon/rot-grinder");
         w.SetGodMode(0, true);
@@ -559,7 +559,7 @@ public class PendingPieceTests
             w.Step(Idle);
             most = Math.Max(most, w.Zones.ToArray().Count(z => z.Owner == 0 && z.Weapon < 0));
         }
-        Assert.Equal(3, most);
+        Assert.Equal(2, most);
     }
 
     [Fact]

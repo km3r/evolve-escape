@@ -202,10 +202,8 @@ public class BotPolicyTests
     [Fact]
     public void FusionSeeking_PassesARecipePartner_ToTheTeammateWhoNeedsIt()
     {
-        var recipe = TestContent.Base.RecipeList[0];
-        string other = TestContent.Base.WeaponList.Select(w => w.Id).First(w => w != recipe.Parents[0] && w != recipe.Parents[1]
-            && !TestContent.Base.RecipeList.Any(r => r.Parents.Contains(w)) && !w.Contains("evolved", StringComparison.Ordinal)
-            && TestContent.Base.Weapon(w).Tags.All(t => t != Content.EngineTags.TierEvolved));
+        var recipe = TestContent.Base.RecipeList.Single(r => r.Id == "recipe/coilgun");
+        const string other = "weapon/auto-shotgun"; // fuses with neither parent, nor with itself
         var s = new RunSession(TestContent.Base, new WorldSetup
         {
             PlayerCount = 2, Run = "run/biome-1", Seed = 4, // seed 3 until N1 Issue 24: element-complement affinity reshuffled its P1 shop into a Tesla twin

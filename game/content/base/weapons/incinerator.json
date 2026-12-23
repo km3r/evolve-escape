@@ -26,7 +26,8 @@
     }
   },
   "fusesWith": [
-    "weapon/acid-sprayer"
+    "weapon/acid-sprayer",
+    "weapon/sledge"
   ],
   "price": 15,
   "fallback": {

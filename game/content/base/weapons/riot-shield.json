@@ -40,5 +40,6 @@
       }
     }
   ],
+  "fusesWith": ["weapon/auto-shotgun", "weapon/sledge"],
   "price": 12
 }
