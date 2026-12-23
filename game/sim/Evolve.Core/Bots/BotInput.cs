@@ -14,10 +14,11 @@ public static class BotInput
     /// <summary>Write bot commands into <paramref name="commands"/> for every active slot in <paramref name="slotMask"/>.</summary>
     public static void Fill(World world, Span<PlayerCommand> commands, int slotMask = 0b1111, BotProfile? profile = null)
     {
-        BotProfile prof = profile ?? BotProfile.Perfect;
+        BotProfile own = profile ?? BotProfile.Perfect;
         ReadOnlySpan<EnemyState> enemies = world.Enemies;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
+            BotProfile prof = own;
             if ((slotMask & (1 << p)) == 0) continue;
             commands[p] = default;
             if (!world.IsActive(p) || world.IsOut(p)) continue;
@@ -45,11 +46,17 @@ public static class BotInput
             // Keep the longest-reaching weapon in range; the others fire when enemies come closer.
             float range = 4f;
             for (int w = 0; w < world.WeaponCount(p); w++) range = MathF.Max(range, world.Content.Weapon(world.WeaponId(p, w)).Stats.Range);
+            float shoot = range;
+            if (prof.BrawlReach(world, p) is > 0f and var reach)
+            {
+                range = reach;
+                prof = prof with { StandoffNear = 0.4f, StandoffFar = 0.8f, KiteRadius = reach * 0.5f };
+            }
             float d = SimMath.Sqrt(best);
             float tx = (ex - px) / MathF.Max(d, 1e-4f), ty = (ey - py) / MathF.Max(d, 1e-4f);
             float side = p % 2 == 0 ? 1f : -1f;
             // Aim at the nearest enemy when it's in reach and in the clear, so aimed weapons get hand-aimed shots.
-            bool canAim = d <= range && world.Arena.ShotClear(px, py, ex, ey);
+            bool canAim = d <= shoot && world.Arena.ShotClear(px, py, ex, ey);
             float aimX = canAim ? tx : 0f, aimY = canAim ? ty : 0f;
             if (d > range * prof.StandoffFar || !world.Arena.ShotClear(px, py, ex, ey))
             {

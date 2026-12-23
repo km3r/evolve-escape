@@ -29,3 +29,4 @@ Bulwark armor stacking: covered by the DR clamp (0.65) and min 1 per hit.
 - TBD: does a max-HP gain from a purchase heal by the same amount (proposal: yes) while an implant re-gain never does (§3.4)? Proposal keeps "no free heal" for implant swaps only.
 
 ## Review notes
+- **2026-12-22 (user: fix the survival prices; main session):** price 23 → **38**. The effect is the same. In the item lab it was worth far more per currency than the other plain items. Report: `docs/balance/2026-12-22-melee-and-items.md`.

@@ -22,9 +22,9 @@ internal static class LabCommand
         string Opt(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
         int Int(string name, int fallback) => int.Parse(Opt(name, fallback.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture);
         string step = args.Length > 1 ? args[1] : "";
-        if (contentRoot == null || step is not ("trial" or "pairs" or "hunt" or "shop" or "report"))
+        if (contentRoot == null || step is not ("trial" or "pairs" or "hunt" or "shop" or "weapons" or "combos" or "report"))
         {
-            Console.Error.WriteLine("lab trial|pairs|hunt|shop|report [--build <id>|all] [--runs N] [--jobs N] [--out <dir>] [--lab <dir>]");
+            Console.Error.WriteLine("lab trial|pairs|hunt|shop|weapons|combos|report [--build <id>|all] [--runs N] [--jobs N] [--out <dir>] [--lab <dir>]");
             return 2;
         }
         string labDir = Opt("--lab", Path.Combine(contentRoot, "..", "fixtures", "item-lab"));
@@ -36,6 +36,44 @@ internal static class LabCommand
         {
             Jobs = Int("--jobs", Math.Max(1, Environment.ProcessorCount - 4)), Players = Int("--players", 1),
         };
+        if (step == "combos")
+        {
+            var results = new List<LabComboResult>();
+            Console.WriteLine("| Combo | Build | Each part alone | Together | More than the sum |");
+            Console.WriteLine("|---|---|---|---|---|");
+            foreach (LabCombo c in lab.Setup.Combos.Where(c => c.Id.Contains(Opt("--only", ""), StringComparison.OrdinalIgnoreCase)))
+            {
+                LabComboResult r = LabTrial.Combo(lab, c, Int("--runs", 240));
+                results.Add(r);
+                static string Pct(double x) => ((Math.Exp(x) - 1) * 100).ToString("+0.0;-0.0", CultureInfo.InvariantCulture) + "%";
+                Console.WriteLine($"| {r.Id} | {r.Build} | {string.Join(", ", r.Alone.Select(a => $"{a.Id.Split('/')[1]}{(a.Copies > 1 ? $" x{a.Copies}" : "")} {Pct(a.Worth)}"))} | {Pct(r.Together)} | {Pct(r.Extra)} ± {(r.Error * 100).ToString("0.0", CultureInfo.InvariantCulture)} |");
+            }
+            Save(Path.Combine(outDir, "combos.json"), results);
+            return 0;
+        }
+        if (step == "weapons")
+        {
+            // Every shop weapon on equal terms: four of it, no items or mutations, on a neutral character. Close-range
+            // weapons are played both ways (keeping away, brawling) and get the better one, as a person would choose.
+            int runs = Int("--runs", 240), tier = Int("--tier", 1);
+            Console.WriteLine($"| Weapon (x4, T{tier}) | Survives (s) | Power | Damage per second | HP lost per minute | Played |");
+            Console.WriteLine("|---|---|---|---|---|---|");
+            var rows = new List<(double Power, string Row)>();
+            foreach (WeaponDef d in lab.Content.WeaponList.Where(x => x.InShop && !x.Part && x.Tags.Contains("tier:1")))
+            {
+                (double Power, string Row) best = (double.MinValue, "");
+                foreach (string how in d.Tags.Contains("family:melee") ? new[] { "", "BrawlShare=0.5" } : [""])
+                {
+                    var b = new LabBuild { Id = d.Id, Character = "character/baseline", Weapons = [.. Enumerable.Repeat($"{d.Id}@{tier}", 4)], Knobs = how, StartLevel = float.Parse(Opt("--level", "1"), CultureInfo.InvariantCulture) };
+                    LabScore[] s = lab.RunAll([.. Enumerable.Range(1, runs).Select(i => new LabJob(b, [], [], (ulong)i))]);
+                    double power = s.Average(x => x.Power);
+                    if (power > best.Power) best = (power, string.Create(CultureInfo.InvariantCulture, $"| {d.Display} | {s.Average(x => x.Seconds):0} | {power:0.00} | {s.Average(x => x.DamagePerSecond):0} | {s.Average(x => x.HpLostPerMinute):0} | {(how == "" ? "away" : "close")} |"));
+                }
+                rows.Add(best);
+            }
+            foreach (var r in rows.OrderByDescending(x => x.Power)) Console.WriteLine(r.Row);
+            return 0;
+        }
         if (step == "report")
         {
             T[] All<T>(string pattern) => [.. Directory.GetFiles(outDir, pattern).Order(StringComparer.Ordinal).Select(f => JsonSerializer.Deserialize<T>(File.ReadAllText(f))!)];
@@ -57,6 +95,8 @@ internal static class LabCommand
             var watch = Stopwatch.StartNew();
             LabTrialResult[] trials = [.. lab.Setup.Builds.Select(b => JsonSerializer.Deserialize<LabTrialResult>(File.ReadAllText(Path.Combine(outDir, $"trial-{b.Id}.json")))!)];
             LabPair[] pairs = [.. lab.Setup.Builds.Select(b => Path.Combine(outDir, $"pairs-{b.Id}.json")).Where(File.Exists).SelectMany(f => JsonSerializer.Deserialize<LabPair[]>(File.ReadAllText(f))!)];
+            string comboFile = Path.Combine(outDir, "combos.json");
+            LabComboResult[] combos = File.Exists(comboFile) ? JsonSerializer.Deserialize<LabComboResult[]>(File.ReadAllText(comboFile))! : [];
             // --pool shipped: only what the game sells today, for a before and after.
             string pool = Opt("--pool", "lab"), profile = Opt("--profile", "human-normal");
             string[]? available = null;
@@ -65,7 +105,7 @@ internal static class LabCommand
                 var shipped = ContentLoader.Load(contentRoot).Content!;
                 available = [.. shipped.ItemList.Select(i => i.Id), .. shipped.WeaponList.Select(x => x.Id), .. shipped.MutationList.Select(x => x.Id), .. shipped.CharacterList.Select(x => x.Id)];
             }
-            Save(Path.Combine(outDir, $"shop-{pool}-{profile}-{lab.Players}p.json"), LabShop.Run(lab, new LabValues(lab, trials, pairs), Int("--runs", 200), profile, Opt("--character", "character/baseline"), available));
+            Save(Path.Combine(outDir, $"shop-{pool}-{profile}-{lab.Players}p.json"), LabShop.Run(lab, new LabValues(lab, trials, pairs, combos), Int("--runs", 200), profile, Opt("--character", "character/baseline"), available));
             Console.WriteLine($"lab shop {pool} {profile} {lab.Players}P: {watch.Elapsed.TotalSeconds:0} s");
             return 0;
         }

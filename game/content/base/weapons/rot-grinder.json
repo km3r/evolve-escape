@@ -1,7 +1,7 @@
 {
   "id": "weapon/rot-grinder",
   "display": "Rot Grinder",
-  "notes": "Evolved. Spec: docs/design/content/evolved/rot-grinder.md (Approved 2026-11-05). Three Toxic saws (corrode on hit, ~1.4x a T4 Bone Saw); a hit drops a spore cloud at most once per 60 f (one revolution at base speed), cap 3. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 26 -> 18, effects.0.do.0.damage 8 -> 5.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/rot-grinder.md (Approved 2026-11-05). Three Toxic saws (corrode on hit, ~1.4x a T4 Bone Saw); a hit drops a spore cloud at most once per 60 f (one revolution at base speed), cap 3. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 26 -> 18, effects.0.do.0.damage 8 -> 5. 2026-12-22 melee pass (user: 'way underpowered compared to the risk of getting close'; docs/balance/2026-12-22-melee-and-items.md): damage 18 -> 46, orbit 1.3 -> 1.8 u, saw 0.45 -> 0.55 u, whileHeld, to stay ahead of a T4 Bone Saw.",
   "tags": [
     "mode:auto",
     "family:melee",
@@ -11,21 +11,25 @@
     "tier:evolved"
   ],
   "stats": {
-    "damage": 18,
+    "damage": 46,
     "attacksPerSecond": 1,
-    "range": 1.9,
+    "range": 2.4,
     "procCoefficient": 0.35
   },
   "delivery": {
     "use": "delivery/orbit",
     "params": {
       "saws": 3,
-      "radius": 1.3,
-      "sawRadius": 0.45,
+      "radius": 1.8,
+      "sawRadius": 0.55,
       "revolutionsPerSecond": 1,
       "maxRevolutionsPerSecond": 2.5
     }
   },
+  "whileHeld": [
+    { "stat": "stat/armor", "op": "flat", "value": 2 },
+    { "stat": "stat/lifesteal", "op": "flat", "value": 0.01, "filter": { "all": ["family:melee"] } }
+  ],
   "inShop": false,
   "effects": [
     {

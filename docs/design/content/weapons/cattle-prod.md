@@ -86,6 +86,7 @@ Same numbers on every Shock source (Tesla Coil arcs included), since the chain b
 - TBD: line of sight for auto targeting (same question as Security SMG).
 
 ## Review notes
+- **2026-12-22 (user: melee is "way underpowered compared to the risk of getting close"; main session):** damage 11 → **15**, targets 1 → **2** (nearest first), reach 2.8 → **3.2 u**. **While held:** +2 armor, and melee hits heal 1% of their damage. The tables above show the old numbers. Report: `docs/balance/2026-12-22-melee-and-items.md`.
 
 ### 2026-11-03 balance-analyst (M1 batch check)
 - **Plausible:** 26 paper ≈1.08× at 2.5–3 u reach.

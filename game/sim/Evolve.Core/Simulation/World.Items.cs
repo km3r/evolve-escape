@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Effects;
 
@@ -26,6 +27,10 @@ public sealed partial class World
         },
         // Implants installed (at most one per body slot).
         ["count/implants-held"] = (w, p) => w._mutations[p].FindAll(id => w._content.Mutation(id).Kind == MutationKind.Implant).Count,
+        // Weapons of the family the player holds most of (a hybrid counts for both its families).
+        ["count/matched-weapons"] = (w, p) => w.TagCounts(p, "family:").Values.DefaultIfEmpty(0).Max(),
+        // Different elements on the player's weapons, fills included.
+        ["count/elements-held"] = (w, p) => w.TagCounts(p, "element:").Count,
         // Unspent currency. It changes during a wave, so holders are re-checked every tick (RefreshLiveCounts).
         [CurrencyHeld] = (w, p) => w._currency[p],
     };
@@ -34,6 +39,16 @@ public sealed partial class World
 
     /// <summary>The currency the live counts were last computed for (-1 = the player has none that read it).</summary>
     private readonly int[] _countedCurrency = [-1, -1, -1, -1];
+
+    /// <summary>How many held weapons carry each tag of a namespace.</summary>
+    private Dictionary<string, int> TagCounts(int slot, string prefix)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (WeaponSlot held in _loadout[slot])
+            foreach (string tag in EffectiveTags(slot, held.Weapon))
+                if (tag.StartsWith(prefix, StringComparison.Ordinal)) counts[tag] = counts.GetValueOrDefault(tag) + 1;
+        return counts;
+    }
 
     private readonly List<string>[] _ownedItems = [[], [], [], []];
     private readonly List<ModifierDef>[] _countMods = [[], [], [], []];
@@ -68,6 +83,13 @@ public sealed partial class World
                 _modifiers[slot].Add(mod);
             }
         }
+        foreach (WeaponSlot held in _loadout[slot])
+            foreach (ModifierDef m in _content.WeaponList[held.Weapon].WhileHeld)
+            {
+                var mod = m with { }; // its own instance: two copies of a weapon add up and come off one at a time
+                _countMods[slot].Add(mod);
+                _modifiers[slot].Add(mod);
+            }
         foreach (string id in _ownedItems[slot]) Add(_content.Item(id).CountModifiers);
         foreach (string id in _mutations[slot]) Add(_content.Mutation(id).CountModifiers);
     }

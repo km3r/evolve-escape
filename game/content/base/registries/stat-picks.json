@@ -7,7 +7,7 @@
   "cards": [
     {"stat": "stat/max-hp", "values": [5, 8, 12], "lean": ["character/bulwark", "character/triage"]},
     {"stat": "stat/hp-regen", "values": [0.2, 0.35, 0.5], "lean": ["character/triage"]},
-    {"stat": "stat/lifesteal", "values": [0.01, 0.02, 0.03]},
+    {"stat": "stat/lifesteal", "values": [0.002, 0.004, 0.006]},
     {"stat": "stat/armor", "values": [1, 2, 3], "lean": ["character/bulwark"]},
     {"stat": "stat/dodge", "values": [0.03, 0.05, 0.08]},
     {"stat": "stat/damage", "values": [0.05, 0.08, 0.12], "op": "increased"},

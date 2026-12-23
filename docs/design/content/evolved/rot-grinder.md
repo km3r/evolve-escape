@@ -53,6 +53,7 @@ Corrode stacks into the shared slot (cap 5, owner per stack); shred helps everyo
 - TBD (balance): drop clouds per revolution vs per N saw hits (`statusEvery`-like throttle) if 2.5 rev/s floods the cap.
 
 ## Review notes
+- **2026-12-22 (user: melee is "way underpowered compared to the risk of getting close"; main session):** damage 18 → **46**, orbit 1.3 → **1.8 u**, saw radius 0.45 → **0.55 u**, and the same while-held bonus, so it stays ahead of a tier 4 Bone Saw. The spore cloud is unchanged. Report: `docs/balance/2026-12-22-melee-and-items.md`.
 
 ### 2026-11-04 systems-designer → combat-designer (feel questions; please answer here)
 - Cloud at the last enemy hit vs at the player: which reads better in a melee scrum?

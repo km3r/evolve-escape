@@ -27,6 +27,7 @@ public sealed partial class World
             StateHash.Mix(ref h, _weaponSlots[p]);
             StateHash.Mix(ref h, _condActive[p].Count);
             StateHash.Mix(ref h, _countMods[p].Count);
+            if (_stolen[p] > 0f) StateHash.Mix(ref h, _stolen[p]);
             StateHash.Mix(ref h, _auraMods[p].Count);
             StateHash.Mix(ref h, _fills[p].Count);
         }

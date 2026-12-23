@@ -2,7 +2,7 @@
   "id": "weapon/shatter-baton",
   "display": "Shatter Baton",
   "description": "",
-  "notes": "Evolved. Spec: docs/design/content/evolved/shatter-baton.md (Approved 2026-11-05). Two-part hybrid: by hand a Cryo slam at the aim point (2 u, 2 stacks, +1 in the 0.8 u core); always the Shock jab (weapon/shatter-baton-jab). Jab-jolt then slam-freeze = Shatter. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 52 -> 61.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/shatter-baton.md (Approved 2026-11-05). Two-part hybrid: by hand a Cryo slam at the aim point (2 u, 2 stacks, +1 in the 0.8 u core); always the Shock jab (weapon/shatter-baton-jab). Jab-jolt then slam-freeze = Shatter. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 52 -> 61. 2026-12-22 melee pass (user: 'way underpowered compared to the risk of getting close'; docs/balance/2026-12-22-melee-and-items.md): whileHeld.",
   "tags": [
     "mode:hybrid",
     "family:melee",
@@ -14,6 +14,10 @@
   ],
   "hitElement": "element:cryo",
   "autoPart": "weapon/shatter-baton-jab",
+  "whileHeld": [
+    { "stat": "stat/armor", "op": "flat", "value": 2 },
+    { "stat": "stat/lifesteal", "op": "flat", "value": 0.01, "filter": { "all": ["family:melee"] } }
+  ],
   "inShop": false,
   "stats": {
     "damage": 61,

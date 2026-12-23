@@ -73,6 +73,9 @@ public sealed record WeaponDef
     /// same slot whether or not the player aims. The main weapon is then the aimed part: it fires only by hand.
     /// </summary>
     public string? AutoPart { get; init; }
+    /// <summary>Stat changes for the player holding this weapon (melee: a little armor for fighting up close). Each copy
+    /// held counts; gone when it is sold, combined away or fused.</summary>
+    public ModifierDef[] WhileHeld { get; init; } = [];
     /// <summary>C10: this aimed weapon's fallback volley (null = combat.json's).</summary>
     public WeaponFallbackDef? Fallback { get; init; }
     /// <summary>A hidden part of a two-part hybrid: never stocked, dropped, fused or given on its own.</summary>
@@ -337,6 +340,8 @@ public enum StatRole
     DamageReduction,
     /// <summary>Seconds a hand-aimed hit makes its enemy the focus target that auto weapons prefer (Targeting Eye). 0 = off.</summary>
     FocusTarget,
+    /// <summary>The share of weapon damage that heals the attacker (hits and weapon clouds; not status, reactions or objective targets).</summary>
+    Lifesteal,
     /// <summary>Heal pickup drop chance from your kills: × (1 + this) (Q-108).</summary>
     HealDropChance,
     /// <summary>Heal pickup amount on you: × (1 + this), up to the rules' cap (Q-108).</summary>
@@ -692,6 +697,8 @@ public sealed record CombatRulesDef
     public EncounterRulesDef Encounters { get; init; } = new();
     /// <summary>Combined player damage reduction (armor × Threat DR × future sources) is clamped here (interactions.md §5.10).</summary>
     public float PlayerDrCap { get; init; } = 0.65f;
+    /// <summary>The most lifesteal can heal per second, as a share of max HP.</summary>
+    public float LifestealCap { get; init; } = 0.015f;
     /// <summary>Threat DR per point of the Threat stat (1 point = +100% Threat), on <c>targeted</c> attacks by an enemy targeting you.</summary>
     public float ThreatDrPerPoint { get; init; } = 0.10f;
     public float ThreatDrMax { get; init; } = 0.30f;

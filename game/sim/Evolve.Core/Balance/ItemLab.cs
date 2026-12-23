@@ -35,11 +35,23 @@ public sealed record LabStyle(string Id, string Profile, string Knobs)
     public BotProfile Build() => BotProfile.With(BotProfile.ByName(Profile), Knobs);
 }
 
+/// <summary>A combo someone designed: parts that should be worth more together than apart. A part listed twice is two copies;
+/// parts joined with + count as one (three implants against the item that feeds on them).</summary>
+public sealed record LabCombo
+{
+    public required string Id { get; init; }
+    public required string Build { get; init; }
+    public required string[] Parts { get; init; }
+    /// <summary>Bot knobs for players of this combo (a dash build dashes).</summary>
+    public string Knobs { get; init; } = "";
+}
+
 public sealed record LabSetup
 {
     public string? Notes { get; init; }
     public required LabBuild[] Builds { get; init; }
     public required LabStyle[] Styles { get; init; }
+    public LabCombo[] Combos { get; init; } = [];
 }
 
 /// <summary>One gauntlet run: how tough the enemies were when the build fell, and how it got there.</summary>

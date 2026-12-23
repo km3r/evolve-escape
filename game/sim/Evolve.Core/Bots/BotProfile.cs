@@ -48,6 +48,28 @@ public sealed record BotProfile
     /// in a crowd (0 = only across boss beams: the bots before the item lab).</summary>
     public float DashChance { get; init; }
 
+    /// <summary>Fight at arm's length when at least this share of the held weapons are melee strikes, as a melee player
+    /// does: stay at the edge of their real reach and kite only what gets inside it (0 = never: every bot before the item lab
+    /// keeps at least 4 u of range in mind and never uses a Bone Saw).</summary>
+    public float BrawlShare { get; init; }
+
+    /// <summary>How far this bot's melee weapons reach when it should brawl; 0 = it doesn't.</summary>
+    internal float BrawlReach(Simulation.World world, int p)
+    {
+        if (BrawlShare <= 0f || world.WeaponCount(p) == 0) return 0f;
+        int melee = 0;
+        float reach = 0f;
+        for (int i = 0; i < world.WeaponCount(p); i++)
+        {
+            Content.WeaponDef w = world.Content.Weapon(world.WeaponId(p, i));
+            // The tag registry says which deliveries are melee.
+            if (!System.Array.Exists(w.Tags, t => world.Content.Tags.Def(t)?.Reach == "melee")) continue;
+            melee++;
+            reach = System.MathF.Max(reach, w.Stats.Range);
+        }
+        return melee >= BrawlShare * world.WeaponCount(p) ? reach : 0f;
+    }
+
     /// <summary>True for the original bot: Fill keeps its exact old behaviour (golden hash, tests).</summary>
     public bool IsPerfect => Id == "perfect";
 

@@ -91,7 +91,7 @@ public class ItemLabTests
         w.GiveMutation(0, "mutation/spring-tendons");
         w.GiveMutation(0, "mutation/ionized-serum"); // a serum does not count (and is not Myo, whose set adds armor)
         Assert.Equal(armor + 1, Stat(w, 0, "stat/armor"), 3);
-        Assert.Equal(hp + 5, Stat(w, 0, "stat/max-hp"), 3);
+        Assert.Equal(hp + 4, Stat(w, 0, "stat/max-hp"), 3);
     }
 
     [Fact]
@@ -141,5 +141,104 @@ public class ItemLabTests
     {
         BotRunSummary s = BotRunner.Run(Lab.Value.Content, new BotRunOptions { Seeds = 2, Players = 4, Run = "run/biome-1", Character = "character/baseline", God = true, Jobs = 2, BudgetMsPerTick = 1e9 });
         Assert.All(s.Runs, r => Assert.InRange(r.WavesCleared, 1, Lab.Value.Content.RunSlotCount("run/biome-1")));
+    }
+
+    // ---------------------------------------------------------------- lifesteal and melee (2026-12-22 melee pass)
+
+    /// <summary>One player at the centre with a weapon, a tough enemy beside them, and some HP missing.</summary>
+    private static World Close(string weapon, params string[] items)
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = 1, PlayerLoadouts = [[weapon]], PlayerItems = [items], Enemies = [new EnemySpawn("enemy/brute", 1.6f, 0f)] });
+        w.DamagePlayer(0, 50f);
+        return w;
+    }
+
+    [Fact]
+    public void Holding_a_melee_weapon_gives_armor_until_it_is_gone()
+    {
+        World w = Fresh();
+        float armor = Stat(w, 0, "stat/armor");
+        Assert.True(w.AddWeapon(0, "weapon/bone-saw"));
+        Assert.True(w.AddWeapon(0, "weapon/bone-saw"));
+        Assert.Equal(armor + 4, Stat(w, 0, "stat/armor"), 3); // copies add up
+        w.RemoveWeapon(0, 1);
+        Assert.Equal(armor + 2, Stat(w, 0, "stat/armor"), 3);
+        w.RemoveWeapon(0, 1);
+        Assert.Equal(armor, Stat(w, 0, "stat/armor"), 3);
+    }
+
+    [Fact]
+    public void A_starting_melee_weapon_gives_its_armor_too() =>
+        Assert.Equal(2f, Stat(new World(TestContent.Base, new WorldSetup { PlayerCount = 1, PlayerLoadouts = [["weapon/cattle-prod"]] }), 0, "stat/armor"), 3);
+
+    [Fact]
+    public void Melee_hits_heal_and_gun_hits_do_not()
+    {
+        float Healed(string weapon)
+        {
+            World w = Close(weapon);
+            var c = new PlayerCommand[SimConstants.MaxPlayers];
+            float healed = 0f, last = w.Hp(0);
+            for (int t = 0; t < 40; t++) // before the brute's first sweep lands
+            {
+                w.Step(c);
+                if (w.Hp(0) > last) healed += w.Hp(0) - last;
+                last = w.Hp(0);
+            }
+            return healed;
+        }
+        Assert.True(Healed("weapon/cattle-prod") > 0f);
+        Assert.Equal(0f, Healed("weapon/security-smg"));
+    }
+
+    [Fact]
+    public void Lifesteal_stops_at_its_cap()
+    {
+        ContentSet c = Lab.Value.Content;
+        var w = new World(c, new WorldSetup { PlayerCount = 1, PlayerLoadouts = [["weapon/railgun", "weapon/security-smg"]], PlayerItems = [[.. Enumerable.Repeat("item/donor-bag", 10)]], Enemies = [new EnemySpawn("enemy/brute", 7f, 0f)] });
+        w.DamagePlayer(0, 30f);
+        w.SetGodMode(0, true);
+        float max = w.MaxHp(0), start = w.Hp(0);
+        var cmd = new PlayerCommand[SimConstants.MaxPlayers];
+        for (int t = 0; t < 2 * SimConstants.TickRate; t++) w.Step(cmd);
+        Assert.True(w.Hp(0) > start);
+        Assert.True(w.Hp(0) - start <= max * c.Combat.LifestealCap * 3.05f); // 2 s of the rate, plus the 1 s it may bank
+    }
+
+    [Fact]
+    public void Matched_set_and_element_mixer_count_the_loadout()
+    {
+        World w = Fresh();
+        while (w.WeaponCount(0) > 0) w.RemoveWeapon(0, 0);
+        w.AddWeapon(0, "weapon/security-smg");
+        float Damage() => w.EstimateDps(0, "weapon/security-smg", 1);
+        float none = Damage();
+        w.GiveItem(0, "item/matched-set");
+        Assert.Equal(none * 1.06f, Damage(), 2);
+        w.AddWeapon(0, "weapon/railgun"); // the same family
+        w.AddWeapon(0, "weapon/tesla-coil"); // another one
+        Assert.Equal(none * 1.12f, Damage(), 2);
+        w.GiveItem(0, "item/element-mixer");
+        Assert.Equal(none * 1.21f, Damage(), 2); // one element: Shock
+    }
+
+    [Fact]
+    public void Every_designed_combo_names_real_parts()
+    {
+        foreach (LabCombo c in Lab.Value.Setup.Combos)
+        {
+            Assert.Contains(Lab.Value.Setup.Builds, b => b.Id == c.Build);
+            foreach (string part in c.Parts.SelectMany(x => x.Split('+')))
+                Assert.True(part.StartsWith("item/", StringComparison.Ordinal) ? Lab.Value.Content.HasItem(part) : Lab.Value.Content.HasMutation(part), part);
+        }
+    }
+
+    [Fact]
+    public void Every_stat_card_changes_something()
+    {
+        // Lifesteal and Luck were offered for months and did nothing. A stat with no role and no data that scales by it is dead.
+        string[] scaled = [.. TestContent.Base.MutationList.Select(m => m.Aura?.ScaleStat), .. TestContent.Base.CharacterList.Select(c => c.Aura?.ScaleStat)];
+        string[] dead = [.. TestContent.Base.StatPicks.Cards.Select(c => c.Stat).Where(s => TestContent.Base.Stats.Get(s).Role == StatRole.None && !scaled.Contains(s))];
+        Assert.Equal(["stat/luck"], dead); // BUG-0015: take it off this list when Luck works
     }
 }

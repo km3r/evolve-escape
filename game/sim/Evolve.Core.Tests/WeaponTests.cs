@@ -92,8 +92,14 @@ public class WeaponTests
         World w = Make("weapon/bone-saw", Dummy(1.2f, 0f));
         List<SimEvent> events = Run(w, 120); // 2 revolutions at 1 rev/s
         int hits = HitsBy(w, events, "weapon/bone-saw");
-        Assert.InRange(hits, 3, 4); // 2 saws × 2 revolutions
-        Assert.Equal(2, w.WeaponMarkers.Count);
+        Assert.InRange(hits, 5, 6); // 3 saws × 2 revolutions
+        Assert.Equal(3, w.WeaponMarkers.Count);
+        // The ring reaches what is touching you (a crawler stops about 0.8 u away) as well as what is on its way in.
+        foreach (float at in new[] { 0.85f, 2.2f })
+        {
+            World v = Make("weapon/bone-saw", Dummy(at, 0f));
+            Assert.True(HitsBy(v, Run(v, 120), "weapon/bone-saw") >= 5, $"at {at}");
+        }
     }
 
     [Fact]

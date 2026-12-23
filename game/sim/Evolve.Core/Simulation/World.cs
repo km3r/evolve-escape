@@ -342,6 +342,7 @@ public sealed partial class World
                 if (WhyCannotHold(p, w) is string why) throw new ArgumentException(why, nameof(setup));
                 _loadout[p].Add(new WeaponSlot { Weapon = content.WeaponIndex(w), AimX = 0f, AimY = 1f, Tier = 1, LockTarget = -1, PartLock = -1 });
             }
+            RefreshCountModifiers(p); // bonuses for holding a weapon
             (float sx, float sy) = _arena.Resolve(_arena.PlayerSpawn(p).X, _arena.PlayerSpawn(p).Y, PlayerRadius);
             _x[p] = _prevX[p] = sx;
             _y[p] = _prevY[p] = sy;
@@ -1746,6 +1747,7 @@ public sealed partial class World
                 dmg = DamageFormula.ScaleNonHit(_content.Stats, HitModifiers(z.Owner, z.Aimed), z.Weapon >= 0 ? EffectiveTags(z.Owner, z.Weapon) : z.Tags!, z.Damage)
                       * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
             dmg = AbsorbShield(ref e, dmg);
+            if (z.Owner >= 0 && z.Weapon >= 0) Lifesteal(z.Owner, z.Weapon, z.Aimed, MathF.Min(dmg, e.Hp));
             e.Hp -= dmg;
             e.SinceHit = 0;
             _events.Add(new SimEvent(SimEventType.Hit, z.Owner, e.Id, e.X, e.Y, dmg, z.Weapon));
@@ -1763,6 +1765,24 @@ public sealed partial class World
             ApplyStatus(e.Id, z.Status, z.Owner, z.StatusStacks > 0 ? z.StatusStacks : _content.Statuses[z.Status].StacksPerHit, z.Weapon, null, canReact: z.StatusCanReact);
     }
 
+    /// <summary>HP healed by lifesteal lately, per player: drains at the cap's rate, so steady healing can't pass it. Hashed when not 0.</summary>
+    private readonly float[] _stolen = new float[SimConstants.MaxPlayers];
+
+    /// <summary>
+    /// Weapon damage that reached the enemy's HP (no overkill) heals its owner by their lifesteal for that weapon, up to
+    /// combat.json's <c>lifestealCap</c> of max HP per second.
+    /// </summary>
+    private void Lifesteal(int owner, int weapon, bool aimed, float dealt)
+    {
+        if (dealt <= 0f || _out[owner] || _content.Stats.ByRole(StatRole.Lifesteal) is not StatDef steal) return;
+        float share = Stats.StatEvaluator.Evaluate(steal, HitModifiers(owner, aimed), EffectiveTags(owner, weapon)).Value;
+        if (share <= 0f) return;
+        float max = MaxHp(owner), heal = MathF.Min(MathF.Min(dealt * share, max * _content.Combat.LifestealCap - _stolen[owner]), max - _hp[owner]);
+        if (heal <= 0f) return;
+        _hp[owner] += heal;
+        _stolen[owner] += heal;
+    }
+
     /// <summary>HP regen, the max-HP clamp, and enemies touching players (contact damage is a hit).</summary>
     private void ContactDamage()
     {
@@ -1771,6 +1791,7 @@ public sealed partial class World
         {
             if (!_active[p] || _out[p]) continue;
             float max = MaxHp(p);
+            if (_stolen[p] > 0f) _stolen[p] = MathF.Max(0f, _stolen[p] - max * _content.Combat.LifestealCap * SimConstants.TickSeconds);
             if (regen != null) _hp[p] += PlayerStat(p, regen).Value * SimConstants.TickSeconds;
             if (_hp[p] > max) _hp[p] = max; // current HP clamps down when max drops, never rises with it
         }
@@ -2231,6 +2252,7 @@ public sealed partial class World
             hit = hit with { Final = toHp, Steps = [.. hit.Steps, new DamageStep(8, "shield", toHp, ExplainHits ? Fmt($"bubble absorbed {hit.Final - toHp:0.##}") : "")] };
             _lastHit[owner] = hit;
         }
+        Lifesteal(owner, weaponIndex, aimed, MathF.Min(toHp, e.Hp));
         e.Hp -= toHp;
         e.SinceHit = 0;
         _events.Add(new SimEvent(SimEventType.Hit, owner, e.Id, x, y, hit.Final, weaponIndex, Flags: aimed ? SimEventFlags.ByHand : 0));

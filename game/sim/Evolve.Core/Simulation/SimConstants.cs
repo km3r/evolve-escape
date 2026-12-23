@@ -17,8 +17,9 @@ public static class SimConstants
     /// shop affinity (base data turns them on; the frozen M6 fixture goldens are unchanged).
     /// 7 (N1 Issue 9): both bosses are data patterns (the Lockdown AI with a director); their state lives in the pattern, so
     /// the boss goldens moved once (the fights play the same, seed for seed, as the frozen legacy baselines).
+    /// 8 (2026-12-22 melee pass): lifesteal works (it was a stat nothing read), and weapons can change stats while held.
     /// </summary>
-    public const int SimVersion = 7;
+    public const int SimVersion = 8;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;

@@ -113,6 +113,20 @@ public static class LabTrial
         return (mean, s.Sum(x => (x.Power - mean) * (x.Power - mean)) / Math.Max(1, runs - 1) / runs);
     }
 
+    /// <summary>A designed combo: every part alone, then all together.</summary>
+    public static LabComboResult Combo(ItemLab lab, LabCombo c, int runs, ulong firstSeed = 700_000)
+    {
+        LabBuild build = lab.Setup.Builds.First(b => b.Id == c.Build) with { Knobs = c.Knobs };
+        (double Mean, double Var) Of(IEnumerable<string> ids) => Mean(lab, build, [.. ids.SelectMany(x => x.Split('+')).Where(x => x.StartsWith("item/", StringComparison.Ordinal))], [.. ids.SelectMany(x => x.Split('+')).Where(x => x.StartsWith("mutation/", StringComparison.Ordinal))], runs, firstSeed);
+        string[][] parts = [.. c.Parts.GroupBy(x => x).Select(g => g.ToArray())];
+        var none = Of([]); var all = Of(c.Parts);
+        var alone = parts.Select(p => (Id: p[0], Copies: p.Length, Score: Of(p))).ToArray();
+        // All together against the sum of each alone.
+        double extra = all.Mean - none.Mean - alone.Sum(a => a.Score.Mean - none.Mean);
+        double error = SimMath.Sqrt(all.Var + alone.Sum(a => a.Score.Var) + (parts.Length - 1) * (parts.Length - 1) * none.Var);
+        return new LabComboResult(c.Id, c.Build, [.. alone.Select(a => new LabPart(a.Id, a.Copies, a.Score.Mean - none.Mean))], all.Mean - none.Mean, extra, error);
+    }
+
     /// <summary>Test pairs on their own: neither, each alone, both. Fresh seeds, no other extras. Each set is played once.</summary>
     public static LabPair[] Confirm(ItemLab lab, LabBuild build, IEnumerable<(string A, string B)> pairs, int runs, ulong firstSeed = 900_000)
     {
@@ -132,6 +146,9 @@ public static class LabTrial
         })];
     }
 }
+
+/// <summary>What a designed combo is worth, and how much of that is the combination.</summary>
+public sealed record LabComboResult(string Id, string Build, LabPart[] Alone, double Together, double Extra, double Error);
 
 /// <summary>Ridge regression on 0/1 columns, from its normal equations.</summary>
 public sealed class Ridge(int columns)

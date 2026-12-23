@@ -33,6 +33,7 @@ public class StateCoverageTests
         "_contactGrace",
         "_copyNextTick",
         "_countMods",
+        "_stolen",
         "_currency",
         "_currencyCarry",
         "_dashBuffered",

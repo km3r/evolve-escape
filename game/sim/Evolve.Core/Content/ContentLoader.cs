@@ -467,6 +467,7 @@ public static partial class ContentLoader
         foreach (WeaponDef w in weapons.Values)
         {
             ValidateWeapon(w, weaponFiles[w.Id], tags, weapons, report);
+            ValidateModifiers(w.WhileHeld, "whileHeld", weaponFiles[w.Id], tags, stats, report);
             effects[w.Id] = CompileEffects(w.Effects, w.Id, weaponFiles[w.Id], effectCtx, ref nextEffectKey);
             CheckOwnElementStatus(w, effects[w.Id], weaponFiles[w.Id], elements, report);
         }

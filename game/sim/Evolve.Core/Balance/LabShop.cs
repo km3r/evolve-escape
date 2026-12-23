@@ -18,8 +18,9 @@ public sealed class LabValues
 {
     private readonly (Dictionary<string, double> Tags, Dictionary<string, double> Worth, Dictionary<string, double> Repeat, double Damage)[] _builds;
     private readonly Dictionary<(string, string), double> _pairs = [];
+    private readonly LabComboResult[] _combos;
 
-    public LabValues(ItemLab lab, IEnumerable<LabTrialResult> trials, IEnumerable<LabPair> pairs)
+    public LabValues(ItemLab lab, IEnumerable<LabTrialResult> trials, IEnumerable<LabPair> pairs, IEnumerable<LabComboResult>? combos = null)
     {
         _builds = [.. trials.Select(t =>
         {
@@ -31,6 +32,7 @@ public sealed class LabValues
                 t.Stacks.ToDictionary(e => e.Id, Shrunk),
                 Math.Max(0.02, t.Damage20.Value) / SimMath.Log(1.2));
         })];
+        _combos = [.. (combos ?? []).Where(c => c.Extra > 2 * c.Error)];
         foreach (LabPair p in pairs.Where(p => Math.Abs(p.Z) >= 2.5)) _pairs[(p.A, p.B)] = p.Extra;
     }
 
@@ -66,12 +68,17 @@ public sealed class LabValues
         return v + Extra(w, p, id);
     }
 
-    /// <summary>What confirmed pairs with owned items and mutations add.</summary>
+    /// <summary>What confirmed combos add with what is already owned: a pair at once, a designed set piece by piece from its second part.</summary>
     public double Extra(World w, int p, string id)
     {
         double v = 0;
         foreach (string other in w.Items(p).Concat(w.Mutations(p)).Distinct())
             v += _pairs.GetValueOrDefault((id, other)) + _pairs.GetValueOrDefault((other, id));
+        foreach (LabComboResult c in _combos)
+        {
+            if (!c.Alone.Any(a => a.Id.Split('+').Contains(id)) || w.Items(p).Contains(id)) continue;
+            if (c.Alone.Any(a => !a.Id.Split('+').Contains(id) && a.Id.Split('+').All(x => w.Items(p).Contains(x) || w.Mutations(p).Contains(x)))) v += c.Extra / (c.Alone.Length - 1);
+        }
         return v;
     }
 
@@ -207,7 +214,7 @@ public static class LabShop
         var options = new BotRunOptions
         {
             Seeds = seeds, Players = lab.Players, Run = "run/biome-1", Character = character, Policies = [.. Enumerable.Repeat(id, lab.Players)],
-            Profile = BotProfile.With(BotProfile.ByName(profile), "DashChance=0.35"), Jobs = lab.Jobs, BudgetMsPerTick = 1e9, Available = available,
+            Profile = BotProfile.With(BotProfile.ByName(profile), "DashChance=0.35,BrawlShare=0.5"), Jobs = lab.Jobs, BudgetMsPerTick = 1e9, Available = available,
             Observer = session => new RunWatch(session.World, rows).Step,
         };
         BotRunSummary s = BotRunner.Run(lab.Content, options);

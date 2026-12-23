@@ -3,7 +3,7 @@
   "display": "Riot Vest",
   "description": "+2 armor, +8 max HP.",
   "tags": [],
-  "price": 23,
+  "price": 38,
   "modifiers": [
     {
       "stat": "stat/armor",
@@ -16,6 +16,6 @@
       "value": 8
     }
   ],
-  "notes": "Spec: docs/design/content/items/riot-vest.md (Approved 2026-11-05).",
+  "notes": "Spec: docs/design/content/items/riot-vest.md (Approved 2026-11-05). 2026-12-22 (user: fix the survival prices): 23 -> 38, docs/balance/2026-12-22-melee-and-items.md.",
   "rarity": 1
 }
