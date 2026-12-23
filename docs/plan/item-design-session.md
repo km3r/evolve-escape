@@ -2,7 +2,7 @@
 
 Status: Draft · Owner: systems-designer (simulator: balance-analyst, tech-architect) · Last updated: 2026-12-22
 
-A brief for a session of its own. Goal, in the user's words: "make a new session to do design work, I want to expand the simulator to get the balance right". Work from branch `n1`, on a new branch.
+**Runs in the `n1` planning session** (user, 2026-12-22: "Just do it here, start with the simulator plan"). Plan: `docs/balance/item-simulator-plan.md`. First written as a brief for a session of its own. Goal, in the user's words: "make a new session to do design work, I want to expand the simulator to get the balance right".
 
 ## Read first
 - `docs/design/content/item-expansion.md`: gaps in today's 10 shop items, 18 candidates, risks. **A draft: the user has not approved the list or the 12-item first batch** (Q-185 is open).
