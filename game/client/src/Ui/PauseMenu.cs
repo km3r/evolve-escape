@@ -5,6 +5,8 @@ using Evolve.Core.Input;
 using Evolve.Core.Simulation;
 using Evolve.Ui.Router;
 using Godot;
+using static Evolve.Client.Ui.Kit.Kit;
+using ChipKind = Evolve.Client.Ui.Kit.ChipKind;
 
 namespace Evolve.Client.Ui;
 
@@ -12,7 +14,8 @@ namespace Evolve.Client.Ui;
 public enum PauseAction { None, Abandon, Restart, Help, Settings, Builds, Leave, Note }
 
 /// <summary>
-/// The in-run pause menu (`docs/design/ui/pause-menu.md`). Any joined, connected player's Start / Esc opens it in waves
+/// The in-run pause menu (`docs/design/ui/pause-menu.md`; look: mockups.md §7, C4 (b), approved 2026-12-22): the rows on
+/// the left, what this wave asks (or what the break leads into) on the right. Any joined, connected player's Start / Esc opens it in waves
 /// and the break; the whole game stops (Main stops stepping the sim, freezes UI timers and presentation). One shared
 /// focus that any joined player drives (Q-130). Resuming in a wave runs a 1 s READY count first (Q-131); in the break the
 /// menu just closes. RESTART / ABANDON open a confirm card (§6) whose destructive button needs a hold (or two presses);
@@ -22,7 +25,7 @@ public sealed class PauseMenu
 {
     public const double ReadySeconds = 1.0, CountdownSeconds = 2.0;
     // The items are rows in presentation/pause.json (design-system §9 lists as data, N1 Issue 21): their IDs are actions
-    // (action/resume, action/builds, …) or screens (screen/help, screen/settings), with shownWhen conditions (cond/in-wave,
+    // (action/resume, action/builds, …) or screens (screen/help, screen/settings), with shownWhen conditions (cond/notes-enabled,
     // cond/multiplayer). This replaces the Item enum; a row nothing answers is skipped and reported.
     private static RowDef Row(string id) => UiHost.PauseRows.Get(id) ?? new RowDef(id, 0, id, "", "", "", false);
     private readonly FlagView _rowView = new();
@@ -33,6 +36,7 @@ public sealed class PauseMenu
     private readonly List<string> _items = [];
     private bool _inWave;
     private List<string> _waveWords = [];
+    private int _wordsPage, _wordsPages = 1; // THIS WAVE turns with Ⓨ when it doesn't fit (130%)
     private World? _world;
     private string? _sub; // HELP / SETTINGS: Main shows the main menu's page; the card waits under it
     private bool _open;
@@ -159,17 +163,6 @@ public sealed class PauseMenu
             Redraw();
             return Holding;
         }
-        if (_sub == CoreUi.Wave)
-        {
-            // WAVE: B back to the card, Start / Esc resumes (any joined player).
-            foreach ((DeviceId d, _) in devices)
-            {
-                if (_edges[d].Pressed(Btn.Start)) { _last = d; Close(inWave); break; }
-                if (_edges[d].Pressed(Btn.B)) { _last = d; _focus = _items.IndexOf(CoreUi.Wave); _sub = null; break; }
-            }
-            Redraw();
-            return Holding;
-        }
         if (_sub != null) { Redraw(); return Holding; }
         if (_confirm != null) UpdateCard(delta, devices, inWave);
         else UpdateRoot(devices, inWave);
@@ -184,11 +177,12 @@ public sealed class PauseMenu
         {
             MenuEdges e = _edges[d];
             int dy = e.StepY;
-            bool a = e.Pressed(Btn.A), back = e.Pressed(Btn.B) || e.Pressed(Btn.Start), view = e.Pressed(Btn.View);
-            if (dy == 0 && !a && !back && !view) continue;
+            bool a = e.Pressed(Btn.A), back = e.Pressed(Btn.B) || e.Pressed(Btn.Start), view = e.Pressed(Btn.View), more = e.Pressed(Btn.Y) && _wordsPages > 1;
+            if (dy == 0 && !a && !back && !view && !more) continue;
             _last = d;
             _mover = slot;
-            if (view) ToggleTips(d, slot);
+            if (more) _wordsPage++;
+            else if (view) ToggleTips(d, slot);
             else if (dy != 0) _focus = Math.Clamp(_focus + dy, 0, _items.Count - 1);
             else if (back) Close(inWave);
             else Activate(_items[_focus], inWave);
@@ -211,7 +205,6 @@ public sealed class PauseMenu
         {
             case CoreUi.Resume: Close(inWave); break;
             case CoreUi.Builds: _sub = item; _pending = PauseAction.Builds; break;
-            case CoreUi.Wave: _sub = item; break;
             case CoreUi.Note: _sub = item; _pending = PauseAction.Note; break; // playtest tools (temporary, test builds)
             case ScreenIds.Help: _sub = item; _pending = PauseAction.Help; break;
             case ScreenIds.Settings: _sub = item; _pending = PauseAction.Settings; break;
@@ -325,15 +318,16 @@ public sealed class PauseMenu
         CancelHold();
     }
 
-    /// <summary>The root items: WAVE only in a wave (the rest close up, §2).</summary>
+    /// <summary>The root items, and the words of the THIS WAVE / THE BREAK pane.</summary>
     private void Items(World w)
     {
         _items.Clear();
-        // WAVE only in a wave; NOTE only with playtest tools on; PLAYERS hidden in solo (M5 Issue 8, pause-menu §9, Q-159).
+        // NOTE only with playtest tools on; PLAYERS hidden in solo (M5 Issue 8, pause-menu §9, Q-159).
         _rowView.Set(RowConds.InWave, _inWave && w.Wave != null).Set(RowConds.Multiplayer, w.Setup.PlayerCount > 1)
             .Set(RowConds.NotesEnabled, NotesEnabled);
         _items.AddRange(UiHost.PauseRows.Shown(UiHost.Registry.RowConditions, _rowView).Select(r => r.Id));
-        _waveWords = ObjectiveHud.WaveWords(w);
+        _waveWords = _inWave ? ObjectiveHud.WaveWords(w) : BreakScreen.BreakWords(w);
+        _wordsPage = 0;
     }
 
     /// <summary>Open the card for a player (their Start), or for anyone with a reason (auto-pause; Issue 7).</summary>
@@ -387,7 +381,7 @@ public sealed class PauseMenu
     {
         _runLine = RunLine(w);
         _world = w;
-        _inWave = w.Wave != null;
+        _inWave = w.Wave != null && !w.InBreak;
         _players = Math.Max(1, w.Setup.PlayerCount);
         OpenBy(opener, null, reason);
         if (ready) Close(inWave: true);
@@ -426,214 +420,192 @@ public sealed class PauseMenu
 
     private void Paint(UiCanvas c)
     {
-        if (!Holding || (_sub != null && _sub != CoreUi.Wave)) return;
+        if (!Holding || _sub != null) return;
+        using var text = Ui.TextFor(_players); // Q-182
         if (!_open)
         {
             // READY (Q-131): the dim fades 60% → 0 over 1 s.
             Dim(c, 0.6f * (float)(_readyLeft / ReadySeconds));
-            Ui.Text(c, new Vector2(0, 360), "READY", 49, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
+            Ui.Text(c, new Vector2(0, 360), "READY", TDisplay, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
             return;
         }
-        Dim(c, 0.6f);
-        bool big = Ui.TextScale > 1.05f; // the 130% layout (§2)
-        float x0 = big ? 280 : 360, x1 = big ? 1000 : 920, y0 = big ? 40 : 80, y1 = big ? 760 : 720;
-        float titleY = big ? 64 : 104, runY = big ? 124 : 156, ruleY = big ? 164 : 192, itemY = big ? 176 : 208;
-        float itemH = big ? 64 : 52, pitch = big ? 72 : 60, helpY = big ? 684 : 636, hintY = big ? 724 : 672;
-        if (_items.Count >= 8) // pause-menu §9: 8 items (a 2P+ wave with PLAYERS) pack tighter, the card grows
-        {
-            if (big) (y0, y1, titleY, runY, ruleY, itemY, itemH, pitch, helpY, hintY) = (24, 776, 48, 104, 144, 156, 60, 66, 690, 730);
-            else (y1, itemH, pitch, helpY, hintY) = (744, 50, 56, 664, 700);
-        }
-        // Rows are data (pause.json), so more can show than the packed card holds (9 with the playtest NOTE row in a 2P+
-        // wave): the pitch shrinks to keep every row above the help line.
-        if (_items.Count > 0 && itemY + _items.Count * pitch > helpY - 8)
-        {
-            pitch = MathF.Floor((helpY - 8 - itemY) / _items.Count);
-            itemH = pitch - 6;
-        }
-        float left = x0 + 32, right = x1 - 32;
-        bool kb = _last is { Kind: DeviceKind.KeyboardMouse };
-        Color frame = _opener >= 0 && _reason.Length == 0 ? Ui.PlayerColor(_opener) : Ui.Txt2;
-        Ui.Box(c, new Rect2(x0, y0, x1 - x0, y1 - y0), Ui.ModalBg with { A = 0.96f }, frame, 3, 8);
+        Scrim(c);
+        // The wide card; at 130% it grows to y 24–776 (pause-menu §9).
+        Rect2 card = Ui.TextScale > 1.2f ? new Rect2(160, 24, 960, 752) : new Rect2(160, 64, 960, 672);
+        bool kb = _last is { Kind: DeviceKind.KeyboardMouse }, byPlayer = _opener >= 0 && _reason.Length == 0;
+        Ui.Box(c, card, Ui.ModalBg, byPlayer ? Ui.PlayerColor(_opener) : Ui.Txt2, FocusW, RLg);
+        Ticks(c, card);
+        float x = card.Position.X + 32, y = card.Position.Y + S5, w = card.Size.X - 64, th = Line(TTitle);
 
-        // Title row: PAUSED + who (shape, colour, word) or the auto-pause reason in the right slot.
-        Ui.Text(c, new Vector2(left, titleY), "PAUSED", 36, Ui.Txt, Ui.Bold);
-        if (_reason.Length > 0) Ui.Text(c, new Vector2(left + 180, titleY + 6), _reason, 26, Ui.Txt2, null, right - left - 180, HorizontalAlignment.Right);
-        else if (_opener >= 0)
+        // Title row: PAUSED · where in the run · who opened it (or the auto-pause reason).
+        float tw = Ui.Text(c, new Vector2(x, y), "PAUSED", TTitle, Ui.Txt, Ui.Bold, 300) + S5, by;
+        if (byPlayer)
         {
-            string who = $"by P{_opener + 1}";
-            float w = Ui.Width(who, 26);
-            Ui.Text(c, new Vector2(right - w, titleY + 6), who, 26, Ui.PlayerColor(_opener));
-            Ui.Draw(c, Ui.Shape(_opener), new Vector2(right - w - 30, titleY + 10), 22, Ui.PlayerColor(_opener));
+            string who = $"P{_opener + 1}";
+            float pw = Ui.Width(who, TBody, Ui.Bold), wx = x + w - pw, ty = y + (th - Line(TBody)) / 2;
+            by = Ui.Width("by", TBody) + S1 + IconMin + S1 + pw;
+            Ui.Text(c, new Vector2(wx, ty), who, TBody, Ui.Txt, Ui.Bold);
+            Ui.Draw(c, Ui.Shape(_opener), new Vector2(wx - S1 - IconMin, y + (th - IconMin) / 2), IconMin, Ui.PlayerColor(_opener));
+            Ui.Text(c, new Vector2(x + w - by, ty), "by", TBody, Ui.Txt2);
         }
-        Ui.Text(c, new Vector2(left, runY), _runLine, 22, Ui.Txt2, null, right - left);
-        c.DrawLine(new Vector2(left, ruleY), new Vector2(right, ruleY), Ui.Rule, 1);
+        else
+        {
+            by = MathF.Min(Ui.Width(_reason, TBody, Ui.Bold), 340);
+            Ui.Text(c, new Vector2(x + w - by, y + (th - Line(TBody)) / 2), _reason, TBody, Ui.Txt, Ui.Bold, by + 0.5f);
+        }
+        Ui.Text(c, new Vector2(x + tw, y + (th - Line(TMin)) / 2), _runLine, TMin, Ui.Txt2, null, w - tw - by - S4);
+        y += th + S4;
 
-        if (_sub == CoreUi.Wave)
-        {
-            PaintWave(c, left, right, itemY, helpY, hintY, kb);
-            return;
-        }
+        // The rows are data (pause.json); a rule sets RESTART and ABANDON apart from the rest.
+        const float rowsW = 400;
         string? blocked = RestartBlocked?.Invoke();
+        float hintH = MathF.Max(32, Line(TMin) + 8), hintY = card.End.Y - S4 - hintH, helpY = hintY - S1 - Line(TMin);
+        int rule = _items.IndexOf(CoreUi.Restart);
+        float ruleH = rule > 0 ? 16 : 0, pitch = MathF.Min(MathF.Max(48, Line(TLabel) + 16) + 8, MathF.Floor((helpY - y - ruleH) / Math.Max(1, _items.Count))), rh = pitch - 8, ry = y;
         for (int i = 0; i < _items.Count; i++)
         {
-            var r = new Rect2(left, itemY + i * pitch, right - left, itemH);
+            if (i == rule && i > 0) { c.DrawLine(new Vector2(x, ry + 4), new Vector2(x + rowsW, ry + 4), Ui.Rule, 1); ry += ruleH; }
+            var r = new Rect2(x, ry, rowsW, rh);
             bool on = i == _focus && _confirm == null;
-            bool off = _items[i] == CoreUi.Restart && blocked != null;
-            if (on)
-            {
-                Ui.Box(c, r, Ui.Card, Ui.Txt, 2, 6);
-                Ui.TextMid(c, new Vector2(r.Position.X + 16, r.Position.Y), itemH, "▸", 30, Ui.Txt, Ui.Bold);
-                if (_mover >= 0) Ui.Draw(c, Ui.Shape(_mover), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(_mover));
-            }
-            Ui.TextMid(c, new Vector2(r.Position.X + 52, r.Position.Y), itemH, Row(_items[i]).Label, 30, off ? Ui.Off : on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.Size.X - 68);
+            ListRow(c, r, Row(_items[i]).Label, focus: on, disabled: _items[i] == CoreUi.Restart && blocked != null);
+            if (_items[i] == CoreUi.Note) Chip(c, new Vector2(r.End.X - S3 - ChipWidth("TEMP"), r.Position.Y + (rh - ChipH) / 2), ChipKind.Status, "TEMP");
+            if (on) MoverShape(c, r);
+            ry += pitch;
         }
+        PaintWords(c, new Rect2(x + rowsW + 32, y, w - rowsW - 32, ry - y - 8));
+
+        // Help only where the label isn't enough: NOTE, RESTART, ABANDON; and what View just changed.
         string focused = _items[_focus];
         string help = _confirm == null && _time < _tipsNoteUntil ? _tipsNote
-            : focused == CoreUi.Restart && blocked != null ? blocked + ": use ABANDON instead" : Row(focused).Help;
-        Ui.Text(c, new Vector2(left, helpY), help, 24, Ui.Txt2, null, right - left);
-        if (_confirm is string card)
-        {
-            Ui.Hints(c, new Vector2(left, hintY), 32, _countLeft > 0 ? [("B", "Cancel")] : [("◀▶", "Choose"), ("A", "Select"), ("B", "Back")], kb, 24, right);
-            PaintCard(c, card, kb);
-        }
-        else Ui.Hints(c, new Vector2(left, hintY), 32, [("A", "Select"), ("B", "Resume"), ("↑↓", "Move"), ("View", "Tips")], kb, 24, right);
+            : focused == CoreUi.Restart && blocked != null ? blocked + ": use ABANDON instead"
+            : focused is CoreUi.Note or CoreUi.Restart or CoreUi.Abandon ? Row(focused).Help : "";
+        if (help.Length > 0) Ui.Text(c, new Vector2(x, helpY), help, TMin, Ui.Txt2, null, w);
+        var hints = new List<(string, string)> { ("A", "Select"), ("B", "Resume") };
+        if (_wordsPages > 1) hints.Add(("Y", "More"));
+        hints.Add(("View", "Tips"));
+        HintBar(c, new Rect2(x, hintY, w, hintH), hints, kb);
+        if (_confirm is string card2) PaintCard(c, card2, kb);
     }
 
-    /// <summary>WAVE (§2, ui-ux §11.5): the objective and its limits in words, in place of the items.</summary>
-    private void PaintWave(UiCanvas c, float left, float right, float top, float helpY, float hintY, bool kb)
+    private static void Scrim(UiCanvas c) => c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.ScrimModal);
+
+    /// <summary>Who moved the shared focus last: their shape on its corner.</summary>
+    private void MoverShape(CanvasItem c, Rect2 r)
     {
-        float y = top;
-        Ui.Text(c, new Vector2(left, y), "WAVE", 30, Ui.Txt, Ui.Bold);
-        y += Ui.LineH(30) + 8;
-        for (int i = 0; i < _waveWords.Count && y < helpY - Ui.LineH(26); i++)
-            foreach (string line in Ui.Wrap(_waveWords[i], 26, right - left, 3))
-            {
-                if (y >= helpY - Ui.LineH(26)) break;
-                Ui.Text(c, new Vector2(left, y), line, 26, i == 0 ? Ui.Txt : Ui.Txt2, null, right - left);
-                y += Ui.LineH(26) + 4;
-            }
-        Ui.Hints(c, new Vector2(left, hintY), 32, [("B", "Back"), ("Start", "Resume")], kb, 24, right);
+        if (_mover >= 0) Ui.Draw(c, Ui.Shape(_mover), r.Position - new Vector2(IconMin, IconMin) * 0.5f, IconMin, Ui.PlayerColor(_mover));
     }
 
-    /// <summary>Agents' screenshots: open BUILDS or WAVE as if chosen on the card.</summary>
+    /// <summary>THIS WAVE (its goal, limits and reward in words), or THE BREAK (what comes next, how the vote stands).</summary>
+    private void PaintWords(CanvasItem c, Rect2 pane)
+    {
+        Ui.Box(c, pane, Ui.Panel, Ui.LineFrame, Hair, RMd);
+        float x = pane.Position.X + S4, w = pane.Size.X - 2 * S4, top = pane.Position.Y + S3;
+        top += Caps(c, new Vector2(x, top), _inWave ? "THIS WAVE" : "THE BREAK", w) + S1;
+        // Whole lines per page: the first is what to do.
+        var pages = new List<List<(List<string> Lines, bool First)>> { new() };
+        float y = top;
+        for (int i = 0; i < _waveWords.Count; i++)
+        {
+            int size = i == 0 ? TBody : TMin;
+            List<string> lines = Ui.Wrap(_waveWords[i], size, w);
+            float h = lines.Count * Line(size) + S2;
+            if (y + h - S2 > pane.End.Y - S2 && pages[^1].Count > 0) { pages.Add([]); y = top; }
+            pages[^1].Add((lines, i == 0));
+            y += h;
+        }
+        _wordsPages = pages.Count;
+        int at = _wordsPage % _wordsPages;
+        if (_wordsPages > 1) PageDots(c, new Vector2(pane.End.X - S4 - _wordsPages * 16, pane.Position.Y + S3 + (Line(TMin) - 12) / 2), at, _wordsPages);
+        y = top;
+        foreach ((List<string> lines, bool first) in pages[at])
+        {
+            int size = first ? TBody : TMin;
+            foreach (string line in lines) { Ui.Text(c, new Vector2(x, y), line, size, first ? Ui.Txt : Ui.Txt2, null, w); y += Line(size); }
+            y += S2;
+        }
+    }
+
+    /// <summary>Agents' screenshots: open BUILDS as if chosen on the card (WAVE is the card's own pane now).</summary>
     public void ProbeItem(string which)
     {
-        string item = which == "builds" ? CoreUi.Builds : CoreUi.Wave;
-        if (!_items.Contains(item)) return;
-        _focus = _items.IndexOf(item);
-        Activate(item, true);
+        if (which != "builds" || !_items.Contains(CoreUi.Builds)) return;
+        _focus = _items.IndexOf(CoreUi.Builds);
+        Activate(CoreUi.Builds, true);
     }
 
+    /// <summary>RESTART / ABANDON: what the run counts as, what's lost and kept, then CANCEL (the first focus) and the held button.</summary>
     private void PaintCard(UiCanvas c, string card, bool kb)
     {
         if (card == CoreUi.Players) { PaintLeaveCard(c, kb); return; }
         bool restart = card == CoreUi.Restart;
-        Dim(c, 0.5f); // the pause card stays behind, dimmed
-        bool big = Ui.TextScale > 1.05f;
-        float x0 = big ? 240 : 320, x1 = big ? 1040 : 960, y0 = big ? 176 : 216, y1 = big ? 640 : 584;
-        float left = x0 + 32, right = x1 - 32, w = right - left;
-        float s = big ? 1.25f : 1f; // vertical spacing grows with the text
-        Ui.Box(c, new Rect2(x0, y0, x1 - x0, y1 - y0), Ui.ModalBg, Ui.Off, 3, 8);
-        Ui.Text(c, new Vector2(left, y0 + 24), restart ? "RESTART RUN?" : "ABANDON RUN?", 36, Ui.Txt, Ui.Bold);
-        float y = y0 + 76 * s;
-        string lineA = !_preview.Scored ? _preview.Headline : restart ? $"Counts as abandoned. {_preview.Headline}" : $"The run ends now. {_preview.Headline}";
-        Ui.Text(c, new Vector2(left, y), lineA, 26, Ui.Txt, null, w);
-        y += 36 * s;
-        foreach (string line in Ui.Wrap(_preview.Breakdown, 22, w, 2)) { Ui.Text(c, new Vector2(left, y), line, 22, Ui.Txt2, null, w); y += 28 * s; }
-        y = y0 + 176 * s;
-        if (_preview.Scored) Ui.Text(c, new Vector2(left, y), "Lost: outcome bonus · lost-run floor", 26, Ui.Txt, null, w);
-        Ui.Text(c, new Vector2(left, y + 34 * s), restart ? "Same team and characters · new seed" : "Kept: discoveries · challenge progress", 26, Ui.Txt2, null, w);
-
-        float by = y1 - 112 * s, bh = 56 * s, bw = (w - 24) / 2;
-        var cancel = new Rect2(left, by, bw, bh);
-        var act = new Rect2(left + bw + 24, by, bw, bh);
-        bool counting = _countLeft > 0;
-        for (int i = 0; i < 2; i++)
+        var body = new List<(string Text, int Size, bool Strong)>
         {
-            Rect2 r = i == 0 ? cancel : act;
-            bool on = _cardFocus == i;
-            Ui.Box(c, r, Ui.Card, on ? Ui.Txt : Ui.CardLine, on ? 2 : 1, 6);
-            if (on && _mover >= 0) Ui.Draw(c, Ui.Shape(_mover), r.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(_mover));
-            float x = r.Position.X + 16;
-            if (on) { Ui.TextMid(c, new Vector2(x, r.Position.Y), bh, "▸", 26, Ui.Txt, Ui.Bold); x += Ui.Width("▸", 26, Ui.Bold) + 10; } // grows with the text size
-            if (i == 1) x += Ui.Button(c, new Vector2(x, r.Position.Y + (bh - 30) / 2), "A", kb, 24) + 8;
-            Ui.TextMid(c, new Vector2(x, r.Position.Y), bh, i == 0 ? "CANCEL" : restart ? "RESTART" : "ABANDON", 26, on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.End.X - x - 40);
-            if (i == 1)
-            {
-                // The hold ring (§18.3): the holding device's progress, or half after one tap (press-twice).
-                float p = _holdBy is DeviceId h && _edges.TryGetValue(h, out MenuEdges? e) ? Math.Min(1f, e.HeldFor(Btn.A) / MenuEdges.HoldSeconds) : 0f;
-                if (_tapAt >= 0) p = Math.Max(p, 0.5f);
-                if (counting) p = 1f;
-                var centre = new Vector2(r.End.X - 24, r.Position.Y + bh / 2);
-                c.DrawArc(centre, 10, 0, Mathf.Tau, 24, Ui.CardLine, 3);
-                if (p > 0) c.DrawArc(centre, 10, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * p, 24, Ui.Txt, 3);
-            }
-        }
-        string status;
-        if (counting) status = $"P{_countBy + 1}: {(restart ? "restarting" : "abandoning")} in {Math.Ceiling(_countLeft):0} · B cancels";
-        else if (_cardFocus == 0) status = "Back to the pause menu.";
-        else if (_tapAt >= 0) status = $"Press A again to {(restart ? "restart" : "abandon")}";
-        else status = "Hold A, or press A twice.";
-        float sy = y1 - 44 * s;
-        if (counting && _countBy >= 0)
-        {
-            Ui.Draw(c, Ui.Shape(_countBy), new Vector2(left, sy + 4), 22, Ui.PlayerColor(_countBy));
-            Ui.Text(c, new Vector2(left + 30, sy), status, 26, Ui.Txt, Ui.Bold, w - 30);
-        }
-        else Ui.Text(c, new Vector2(left, sy), status, 24, Ui.Txt2, null, w);
+            (!_preview.Scored ? _preview.Headline : restart ? $"Counts as abandoned. {_preview.Headline}" : $"The run ends now. {_preview.Headline}", TBody, true),
+            (_preview.Breakdown, TMin, false),
+        };
+        if (_preview.Scored) body.Add(("Lost: outcome bonus · lost-run floor", TBody, true));
+        body.Add((restart ? "Same team and characters · new seed" : "Kept: discoveries · challenge progress", TBody, false));
+        CardShell(c, restart ? "RESTART RUN?" : "ABANDON RUN?", body, restart ? "Restart run" : "Abandon run", restart ? "restarting" : "abandoning", kb);
     }
 
     /// <summary>
-    /// The continue-without card (pause-menu §9 greybox, Q-159): ↑↓ picks the player, the button needs a hold (or two
-    /// presses), and at 2P+ the 2 s countdown any joined player's B cancels, the named player's too.
+    /// The continue-without card (pause-menu §9, Q-159): ↑↓ picks the player, the button needs a hold (or two presses), and
+    /// at 2P+ the 2 s countdown any joined player's B cancels, the named player's too.
     /// </summary>
     private void PaintLeaveCard(UiCanvas c, bool kb)
     {
-        Dim(c, 0.5f);
-        float x0 = 320, x1 = 960, y0 = 216, y1 = 584, left = x0 + 32, right = x1 - 32, w = right - left;
-        Ui.Box(c, new Rect2(x0, y0, x1 - x0, y1 - y0), Ui.ModalBg, Ui.Off, 3, 8);
         int who = _leaveSlot;
-        Ui.Text(c, new Vector2(left, y0 + 24), $"CONTINUE WITHOUT P{who + 1}?", 36, Ui.Txt, Ui.Bold, w);
-        float y = y0 + 84;
-        Ui.Draw(c, Ui.Shape(who), new Vector2(left, y + 2), 26, Ui.PlayerColor(who));
-        Ui.Text(c, new Vector2(left + 36, y), $"P{who + 1} · ↑↓ to pick another player", 24, Ui.Txt2, null, w - 36);
-        y += 44;
-        string[] lines =
-        [
-            "Out for the rest of the run. No rejoin.",
-            "Their money freezes; revives skip them.",
-            "Enemies keep the run's player count.",
-        ];
-        foreach (string line in lines) { Ui.Text(c, new Vector2(left, y), line, 24, Ui.Txt, null, w); y += 32; }
+        var body = new List<(string Text, int Size, bool Strong)>
+        {
+            ("Out for the rest of the run. No rejoin.", TBody, true),
+            ("Their money freezes; revives skip them. Enemies keep the run's player count.", TBody, false),
+        };
         bool endsRun = true;
         if (_world != null)
             for (int q = 0; q < SimConstants.MaxPlayers; q++)
                 if (q != who && _world.IsActive(q) && !_world.HasLeft(q) && !_world.IsOut(q)) endsRun = false;
-        if (endsRun && _inWave) Ui.Text(c, new Vector2(left, y + 4), "Everyone else is out: this ends the run.", 24, Ui.Txt, Ui.Bold, w); // QA G14
-        float by = y1 - 112, bh = 56, bw = (w - 24) / 2;
-        bool counting = _countLeft > 0;
-        for (int i = 0; i < 2; i++)
+        if (endsRun && _inWave) body.Add(("Everyone else is out: this ends the run.", TBody, true)); // QA G14
+        CardShell(c, $"CONTINUE WITHOUT P{who + 1}?", body, $"Leave P{who + 1}", $"P{who + 1} leaves", kb, who);
+    }
+
+    /// <summary>A confirm card: title, words, CANCEL and the held button with the hazard edge, one status or hint line.</summary>
+    private void CardShell(UiCanvas c, string title, List<(string Text, int Size, bool Strong)> body, string act, string doing, bool kb, int who = -1)
+    {
+        Scrim(c);
+        var r = Ui.TextScale > 1.2f ? new Rect2(260, 120, 760, 560) : new Rect2(320, 216, 640, 368);
+        Rect2 b = Modal(c, r, title, 0, 1, true);
+        Ticks(c, r);
+        float x = b.Position.X, w = b.Size.X, y = b.Position.Y + S1;
+        if (who >= 0)
         {
-            var r = new Rect2(left + i * (bw + 24), by, bw, bh);
-            bool on = _cardFocus == i;
-            Ui.Box(c, r, Ui.Card, on ? Ui.Txt : Ui.CardLine, on ? 2 : 1, 6);
-            float x = r.Position.X + 16;
-            if (on) { Ui.TextMid(c, new Vector2(x, r.Position.Y), bh, "▸", 26, Ui.Txt, Ui.Bold); x += Ui.Width("▸", 26, Ui.Bold) + 10; }
-            if (i == 1) x += Ui.Button(c, new Vector2(x, r.Position.Y + (bh - 30) / 2), "A", kb, 24) + 8;
-            Ui.TextMid(c, new Vector2(x, r.Position.Y), bh, i == 0 ? "CANCEL" : "LEAVE", 26, on ? Ui.Txt : Ui.Txt2, Ui.Bold, r.End.X - x - 40);
-            if (i == 1)
-            {
-                float p = _holdBy is DeviceId h && _edges.TryGetValue(h, out MenuEdges? e) ? Math.Min(1f, e.HeldFor(Btn.A) / MenuEdges.HoldSeconds) : 0f;
-                if (_tapAt >= 0) p = Math.Max(p, 0.5f);
-                if (counting) p = 1f;
-                var centre = new Vector2(r.End.X - 24, r.Position.Y + bh / 2);
-                c.DrawArc(centre, 10, 0, Mathf.Tau, 24, Ui.CardLine, 3);
-                if (p > 0) c.DrawArc(centre, 10, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * p, 24, Ui.Txt, 3);
-            }
+            Ui.Draw(c, Ui.Shape(who), new Vector2(x, y + (Line(TBody) - IconCard) / 2), IconCard, Ui.PlayerColor(who));
+            Ui.Text(c, new Vector2(x + IconCard + S2, y), $"P{who + 1} · ↑↓ another player", TBody, Ui.Txt2, null, w - IconCard - S2);
+            y += Line(TBody) + S2;
         }
-        string status = counting ? $"P{_countBy + 1}: P{who + 1} leaves in {Math.Ceiling(_countLeft):0} · B cancels"
-            : _cardFocus == 0 ? "Back to the pause menu." : _tapAt >= 0 ? "Press A again to continue without them" : "Hold A, or press A twice.";
-        Ui.Text(c, new Vector2(left, y1 - 44), status, 24, counting ? Ui.Txt : Ui.Txt2, counting ? Ui.Bold : null, w);
+        float hold = MathF.Max(56, HoldH), lineH = MathF.Max(32, Line(TMin) + 8), by = b.End.Y - lineH - S2 - hold;
+        foreach ((string text, int size, bool strong) in body)
+            foreach (string line in Ui.Wrap(text, size, w))
+            {
+                Ui.Text(c, new Vector2(x, y), line, size, strong ? Ui.Txt : Ui.Txt2, null, w);
+                y += Line(size);
+            }
+        bool counting = _countLeft > 0, armed = _tapAt >= 0;
+        float cancelW = MathF.Max(170, Ui.Width("CANCEL", TLabel, Ui.Bold) + 2 * S3);
+        var cancel = new Rect2(x, by, cancelW, hold);
+        var button = new Rect2(x + cancelW + S3, by, w - cancelW - S3, hold);
+        ListRow(c, cancel, "CANCEL", focus: _cardFocus == 0 && !counting);
+        // The hold belongs to the device that started it; one tap shows half (press twice, §18.3).
+        float p = counting ? 1f : _holdBy is DeviceId h && _edges.TryGetValue(h, out MenuEdges? e) ? Math.Min(1f, e.HeldFor(Btn.A) / MenuEdges.HoldSeconds) : 0f;
+        HoldButton(c, button, act, p, armed && !counting, true, _cardFocus == 1 || counting, kb);
+        if (!counting) MoverShape(c, _cardFocus == 0 ? cancel : button);
+        float sy = b.End.Y - lineH;
+        if (counting)
+        {
+            float tx = x;
+            if (_countBy >= 0) { Ui.Draw(c, Ui.Shape(_countBy), new Vector2(tx, sy + (lineH - IconMin) / 2), IconMin, Ui.PlayerColor(_countBy)); tx += IconMin + S2; }
+            Ui.TextMid(c, new Vector2(tx, sy), lineH, $"P{_countBy + 1}: {doing} in {Math.Ceiling(_countLeft):0} · {(kb ? "Bksp" : "Ⓑ")} cancels", TMin, Ui.Txt, Ui.Bold, x + w - tx);
+        }
+        else if (_cardFocus == 1) Ui.TextMid(c, new Vector2(x, sy), lineH, armed ? "Press it again now." : "Hold it, or press it twice.", TMin, Ui.Txt2, null, w);
+        else HintBar(c, new Rect2(x, sy, w, lineH), [("◀▶", "Choose"), ("A", "Select"), ("B", "Back")], kb);
     }
 }

@@ -222,6 +222,29 @@ public sealed partial class BreakScreen
         return _board[p] == BoardState.Later ? "» later" : "◌ choosing";
     }
 
+    /// <summary>Pause › THE BREAK: what comes next, and how the vote stands (each branch with who chose it).</summary>
+    public static List<string> BreakWords(World w)
+    {
+        if (w.Run is not RunView run) return [];
+        string next = NextWaveName(w);
+        List<string> lines = [next.Length > 0 ? "Next: " + next : "The run is nearly over"];
+        if (w.VoteSlot >= 0)
+        {
+            string[] shapes = ["●", "▲", "■", "◆"];
+            foreach (int b in w.ValidBranches(w.VoteSlot))
+            {
+                BranchDef branch = w.BranchAt(w.VoteSlot, b);
+                WaveTypeDef t = w.Content.Wave(branch.Wave).Type;
+                string reward = branch.Reward is string id && w.Content.BranchReward(id).Def is { Prize: true } rw ? $" · {rw.Icon} {rw.Display}" : "";
+                string who = string.Join(" ", Enumerable.Range(0, SimConstants.MaxPlayers).Where(p => w.IsActive(p) && w.VoteOf(p) == b).Select(p => shapes[p]));
+                lines.Add($"{t.Icon} {t.Display}{reward}{(who.Length > 0 ? ": " + who : "")}");
+            }
+            lines.Add(Enumerable.Range(0, SimConstants.MaxPlayers).Any(p => w.IsActive(p) && w.VoteOf(p) >= 0) ? "The branch with the most votes plays" : "No votes yet: " + DefaultName(w));
+        }
+        else if (next.Length > 0 && w.NextSlot < run.WaveCount && w.Content.Wave(w.WaveIdAt(w.NextSlot)).Type.HudGoal is string goal) lines.Add(goal);
+        return lines;
+    }
+
     private static string GoalOf(World w, int vs, int branch)
     {
         CompiledWave wave = w.Content.Wave(w.BranchAt(vs, branch).Wave);

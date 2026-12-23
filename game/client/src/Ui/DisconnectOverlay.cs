@@ -4,6 +4,7 @@ using System.Linq;
 using Evolve.Core.Input;
 using Evolve.Core.Simulation;
 using Godot;
+using static Evolve.Client.Ui.Kit.Kit;
 
 namespace Evolve.Client.Ui;
 
@@ -22,6 +23,7 @@ public sealed class DisconnectOverlay
     private readonly Dictionary<DeviceId, MenuEdges> _free = new();
     private readonly Dictionary<DeviceId, MenuEdges> _joined = new();
     private bool _canLeave;
+    private int _players = 1;
     private float _leaveHold;
     private int[] _dropped = [];
     private bool _anyFree;
@@ -44,6 +46,7 @@ public sealed class DisconnectOverlay
                        World? world = null, Action<int>? leave = null)
     {
         _time += delta;
+        _players = world?.Setup.PlayerCount ?? 1;
         _dropped = router.DroppedSlots().Where(s => world == null || !world.HasLeft(s)).ToArray(); // a player who left isn't waited on
         _canLeave = false;
         _leaveHold = 0f;
@@ -107,6 +110,7 @@ public sealed class DisconnectOverlay
 
     private void Paint(UiCanvas c)
     {
+        using var text = Ui.TextFor(_players); // Q-182
         if (_dropped.Length == 0 && _resumeLeft <= 0)
         {
             if (_time < _toastUntil) Toast(c);
@@ -116,47 +120,66 @@ public sealed class DisconnectOverlay
         c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.Black with { A = dim });
         if (_dropped.Length == 0)
         {
-            Ui.Text(c, new Vector2(0, 360), $"RESUMING IN {Math.Ceiling(_resumeLeft):0}", 49, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
-            Ui.Text(c, new Vector2(0, 424), "get ready", 26, Ui.Txt2, null, Ui.W, HorizontalAlignment.Center);
+            Ui.Text(c, new Vector2(0, 360), $"RESUMING IN {Math.Ceiling(_resumeLeft):0}", TDisplay, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
+            Ui.Text(c, new Vector2(0, 360 + Line(TDisplay)), "get ready", TBody, Ui.Txt2, null, Ui.W, HorizontalAlignment.Center);
             if (_time < _toastUntil) Toast(c);
             return;
         }
+        // The dropped player's card (mockups.md §7): hazard band, their shape, what to do, and continuing without them.
         int first = _dropped[0];
-        Color frame = _dropped.Length == 1 ? Ui.PlayerColor(first) : Ui.Txt2;
-        var card = new Rect2(290, 232, 700, 240 + 40 * (_dropped.Length - 1) + (_canLeave ? 48 : 0));
-        Ui.Box(c, card, Ui.ModalBg with { A = 0.96f }, frame, 3, 8);
-        Ui.Draw(c, Ui.Shape(first), new Vector2(322, 256), 44, Ui.PlayerColor(first));
-        string title = _dropped.Length == 1 ? $"P{first + 1}'S CONTROLLER DISCONNECTED" : $"{_dropped.Length} CONTROLLERS DISCONNECTED";
-        Ui.Text(c, new Vector2(382, 258), title, 34, Ui.Txt, Ui.Bold, 590);
-        float y = 320;
-        if (_dropped.Length > 1)
+        bool one = _dropped.Length == 1;
+        const float x = 322, w = 636, band = 12;
+        float lh = Line(TBody), hold = MathF.Max(56, HoldH), pad = 32;
+        string title = one ? $"P{first + 1}'S CONTROLLER DISCONNECTED" : $"{_dropped.Length} CONTROLLERS DISCONNECTED";
+        List<string> body = Ui.Wrap(_anyFree ? $"Reconnect it, or press A on any free controller to take over P{first + 1}." : "Plug it back in to continue. All timers are stopped.", TBody, w);
+        float need = pad + 44 + S4 + (one ? 0 : _dropped.Length * (lh + S1) + S2) + body.Count * lh + (_canLeave ? S5 + Line(TMin) + S1 + hold : 0) + S5;
+        float h = MathF.Max(336, need);
+        var card = new Rect2(290, (Ui.H - h) / 2, 700, h);
+        Ui.Box(c, card, Ui.ModalBg, one ? Ui.PlayerColor(first) : Ui.Txt2, FrameW, RLg);
+        Ticks(c, card);
+        Hazard(c, new Rect2(card.Position + new Vector2(FrameW, FrameW), new Vector2(card.Size.X - 2 * FrameW, band)));
+        float y = card.Position.Y + pad;
+        Ui.Draw(c, Ui.Shape(first), new Vector2(x, y), 44, Ui.PlayerColor(first));
+        Ui.TextMid(c, new Vector2(x + 44 + S3, y), 44, title, TNum, Ui.Txt, Ui.Bold, w - 44 - S3);
+        y += 44 + S4;
+        if (!one)
+        {
             foreach (int s in _dropped)
             {
-                Ui.Draw(c, Ui.Shape(s), new Vector2(322, y + 4), 24, Ui.PlayerColor(s));
-                Ui.Text(c, new Vector2(356, y), $"P{s + 1} · controller disconnected", 24, Ui.Txt2);
-                y += 40;
+                Ui.Draw(c, Ui.Shape(s), new Vector2(x, y + (lh - IconCard) / 2), IconCard, Ui.PlayerColor(s));
+                Ui.Text(c, new Vector2(x + IconCard + S2, y), $"P{s + 1} · controller disconnected", TBody, Ui.Txt2, null, w - IconCard - S2);
+                y += lh + S1;
             }
-        string body = _anyFree ? $"Reconnect it, or press A on any free controller to take over P{first + 1}." : "Plug it back in to continue.";
-        foreach (string line in Ui.Wrap(body, 26, 636, 2)) { Ui.Text(c, new Vector2(322, y), line, 26, Ui.Txt); y += 34; }
+            y += S2;
+        }
+        foreach (string line in body) { Ui.Text(c, new Vector2(x, y), line, TBody, Ui.Txt, null, w); y += lh; }
         if (_canLeave)
         {
-            y += 8;
-            Ui.Text(c, new Vector2(322, y), $"hold X · Continue without {(_dropped.Length == 1 ? $"P{first + 1}" : "them")} (out for the run)", 26, Ui.Txt, Ui.Bold, 600);
-            var centre = new Vector2(940, y + 16);
-            c.DrawArc(centre, 12, 0, Mathf.Tau, 24, Ui.CardLine, 3);
-            if (_leaveHold > 0f) c.DrawArc(centre, 12, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * _leaveHold, 24, Ui.Txt, 3);
-            y += 40;
+            float by = card.End.Y - S5 - hold;
+            Ui.Text(c, new Vector2(x, by - S1 - Line(TMin)), "Going on without them is for the rest of the run.", TMin, Ui.Txt2, null, w);
+            HoldX(c, new Rect2(x, by, w, hold), $"Continue without {(one ? $"P{first + 1}" : "them")}");
         }
-        c.DrawLine(new Vector2(322, y + 14), new Vector2(958, y + 14), Ui.Rule, 1);
-        Ui.Text(c, new Vector2(322, y + 30), "PAUSED · all timers stopped", 22, Ui.Txt2);
+        else Ui.Text(c, new Vector2(x, card.End.Y - S5 - Line(TMin)), "PAUSED · all timers stopped", TMin, Ui.Txt2, null, w);
         if (_time < _toastUntil) Toast(c);
+    }
+
+    /// <summary>The kit's HoldButton, held with X (any connected player, so no focus frame).</summary>
+    private void HoldX(CanvasItem c, Rect2 r, string label)
+    {
+        Ui.Box(c, r, Ui.ButtonBg, _leaveHold > 0 ? Ui.Focus : Ui.LineIdle, _leaveHold > 0 ? FocusW : Hair, RMd);
+        Hazard(c, new Rect2(r.Position + new Vector2(FocusW, FocusW), new Vector2(r.Size.X - 2 * FocusW, 8)));
+        if (_leaveHold > 0) c.DrawRect(new Rect2(r.Position + new Vector2(FocusW, r.Size.Y - 8), new Vector2((r.Size.X - 2 * FocusW) * _leaveHold, 5)), Ui.Txt);
+        float x = r.Position.X + S3, y = r.Position.Y + 8, h = r.Size.Y - 8;
+        x += Ui.TextMid(c, new Vector2(x, y), h, "hold", TMin, Ui.Txt2) + S1;
+        x += Ui.Button(c, new Vector2(x, y + (h - 26) / 2), "X", false) + S2;
+        Ui.TextMid(c, new Vector2(x, y), h, label, TLabel, Ui.Txt, Ui.Bold, r.End.X - S3 - x);
     }
 
     private void Toast(UiCanvas c)
     {
-        float w = Ui.Width(_toast, 24) + 32;
-        var r = new Rect2(640 - w / 2, 180, w, 40);
-        Ui.Box(c, r, Ui.Tooltip, Ui.Txt2, 1, 5);
-        Ui.TextMid(c, r.Position + new Vector2(16, 0), 40, _toast, 24, Ui.Txt);
+        float w = Ui.Width(_toast, TBody) + 2 * S4;
+        var r = new Rect2(640 - w / 2, 168, w, ToastH);
+        Ui.Box(c, r, Ui.Tooltip, Ui.Txt2, Hair, RSm);
+        Ui.TextMid(c, r.Position + new Vector2(S4, 0), ToastH, _toast, TBody, Ui.Txt);
     }
 }

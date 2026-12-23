@@ -314,7 +314,7 @@ public sealed class ObjectiveHud
     private static WaveTypeDef TypeOf(World w, WaveView wave) => w.Content.Wave(wave.Id).Type;
 
     /// <summary>
-    /// Pause › WAVE (ui-ux §11.5, pause-menu §2): the objective and its limits in words, from the same sim views the
+    /// Pause › THIS WAVE (mockups.md §7, ui-ux §11.5): the objective and its limits in words, from the same sim views the
     /// HUD draws ("◆ by 0:50 for ◎ +6 each · more enemies after 1:10 · ✗ fails at 1:40 · failing: lose ▣ Bonus item").
     /// </summary>
     public static List<string> WaveWords(World w)
@@ -325,15 +325,20 @@ public sealed class ObjectiveHud
         static string T(int ticks) { int s = Math.Max(0, ticks) / SimConstants.TickRate; return $"{s / 60}:{s % 60:00}"; }
         lines.Add($"{type.Icon} {type.Display.ToUpperInvariant()}: {type.HudGoal ?? w.Content.Wave(wave.Id).Def.Display}");
         lines.Add(wave.Text);
-        if (w.WaveLimits is WaveLimitView l)
+        if (type.LimitTrack && w.WaveLimits is WaveLimitView l)
         {
             lines.Add($"Time in this wave: {T(l.Elapsed)}");
             int n = w.Setup.PlayerCount;
             if (l.Target >= 0 && w.WaveTimeBonusNow > 0) lines.Add($"◆ Clear it by {T(l.Target)} for ◎ +{w.WaveTimeBonusNow}{(n > 1 ? " each" : "")}");
             if (l.Soft >= 0) lines.Add($"More enemies after {T(l.Soft)}");
             if (l.Hard > 0) lines.Add($"✗ The wave fails at {T(l.Hard)}");
-            if (l.Hard > 0 && LimitConsequence(w, type) is string lose) lines.Add($"Failing: {lose}");
         }
+        BranchRewardDef? branch = w.Run is RunView rv && w.SlotAt(rv.WaveIndex).IsChoice && w.BranchAt(rv.WaveIndex, w.ChosenBranch(rv.WaveIndex)).Reward is string id ? w.Content.BranchReward(id).Def : null;
+        if (branch is { Prize: true }) lines.Add($"Reward: {branch.Icon} {branch.Display}. {branch.CardText?.TrimEnd('.')}.");
+        else if (w.Run is RunView r && RewardAtStake(w, r.WaveIndex) is string prize) lines.Add($"Reward: {prize}");
+        if (type.LimitTrack && w.WaveLimits is WaveLimitView h && h.Hard > 0)
+            lines.Add(branch is { KeptOnFail: true } ? $"Failing keeps XP and ◎, and {branch.Icon} {branch.Display} still opens"
+                : LimitConsequence(w, type) is string lose ? $"Failing: {lose}. XP and ◎ are kept" : "Failing keeps XP and ◎");
         return lines;
     }
 
