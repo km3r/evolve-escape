@@ -1,10 +1,142 @@
 # All-screens redesign mock-ups (N1 Issue 22)
 
-Status: Approved · Owner: ui-ux-designer · Last updated: 2026-12-21
+Status: Proposed for the changed sections (Simplify pass, §2 Tips default only, §3, §4, §5.0–§5.5, §6, §7, §8, §13); Approved for the rest · Owner: ui-ux-designer · Last updated: 2026-12-22
 
-**Approved by the user 2026-12-21 with one change: no 130% text at 3–4P (Q-182).** C1–C7 are decided as recommended (§12). This set is the N2 build spec.
+**Approved by the user 2026-12-21 with one change: no 130% text at 3–4P (Q-182).** C1–C7 are decided as recommended (§12). **2026-12-22 (Q-184 (a)):** the user asked for one cutting pass before N2 builds this. The changed sections wait for a review of the new sheets, then this set is the N2 build spec.
 
-Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes each one from the Issue 21 kit as a gallery page and renders contact sheets. The user reviews them all once, and the approved set becomes the N2 build spec. Rules come from `design-system.md` (Approved), `ui-ux.md` §1–§24, `pause-menu.md` and ADR-0006. **The break starts from build legibility round 3** (`docs/reviews/2026-12-13-build-legibility-ux-review.md`, U1–U17 all fixed). That work was reviewed four days ago, so these mock-ups port it to the kit and don't redesign it.
+Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes each one from the Issue 21 kit as a gallery page and renders contact sheets. Rules come from `design-system.md` (Approved), `ui-ux.md` §1–§24, `pause-menu.md` and ADR-0006. The break keeps the icon language of build legibility round 3 (`docs/reviews/2026-12-13-build-legibility-ux-review.md`), but shows less of it at once.
+
+## Simplify pass (2026-12-22)
+From playtest H6, H7 and List E (`docs/playtests/2026-12-22-debrief.md`). Where an older doc (`ui-ux.md` §4, §5, §19.4a, §21.4–§21.5) shows more on a main screen, this pass wins once approved.
+
+**Rules:** one question per screen · each fact once per screen · only what the choice in front of you needs · the rest is one press away: **Ⓨ Details** (about the focused thing) or **View Breakdown** (about your whole build) · cut or move, never add.
+
+### S.1 The question each screen answers
+| Screen | Question | What stays |
+|---|---|---|
+| HUD | Am I OK, and what's left to do? | HP, money, ⇧n, the objective and its limit |
+| PICKS | Which of these three? | 3 cards, what the focused one does, now → after |
+| SHOP | Which of these is worth my money? | 4 offers, what the focused one does and changes, your 4 weapons |
+| BUILD | What can I combine, or sell? | your 4 weapons, crafts ready now, crafts one step away, body and strains as icons |
+| Breakdown | What is my build made of? | the full detail (nothing is cut here that has a value) |
+| TRADE | What do I give, and to whom? | 3 actions, your open offer |
+| READY | Have I forgotten anything? | the warnings |
+| PREP | Which start do I want? | 3 cards |
+| Vote | Which wave next? | wave, goal, reward, votes |
+| Pause | What now? | rows, THIS WAVE |
+| Results | How did it go, and again? | outcome, wave track, weapons, research earned |
+
+### S.2 Text count, 1P at 100%
+One element = one separately placed run of text. Icons, button glyphs and "GAP" / "legacy draw" labels don't count. "Before" is counted from the 2026-12-20 page code; the built 1P shop has about 75.
+
+| 1P SHOP | Before | After | | 1P BUILD | Before | After |
+|---|---|---|---|---|---|---|
+| Header | 6 | 3 | | Header | 6 | 3 |
+| Tabs | 4 | 3 | | Tabs | 4 | 3 |
+| Cards | 15 | 16 | | Tiles + bracket label | 9 | 8 |
+| Reroll, second wind | 2 | 2 | | Craft list | 9 | 7 |
+| Focus lines | 2 | 2 | | Focus lines | 2 | 0 |
+| Rail → weapon strip | 33 | 5 | | Rail | 27 | 0 |
+| Tip | 1 | 0 | | Tip | 1 | 0 |
+| Hints | 5 | 4 | | Hints | 5 | 4 |
+| **Total** | **68** | **35** | | **Total** | **63** | **25** |
+
+1P PICKS (stat pick): 60 → 21.
+
+### S.3 Where things went
+| Moved off the main screen | Now |
+|---|---|
+| Element pairings, reactions, "boosted by", "fits n of your weapons" | Ⓨ on the card or tile: "With your build" rows in words ("Cryo + your Shock = Shatter: …"). This is also the reaction help; all reactions are in Help |
+| Strain set progress and what each set does | View: Breakdown page 1 (1P), "Strains" page (2–4P). Mutation picks and BUILD also show your strain rings and pips in the strip |
+| What a stat comes from | View: page 1 at 1P. 2–4P: Ⓨ on a stat or item card lists that stat's sources; every stat is on the Breakdown's "Stats" page |
+| Implants, serums, items | View |
+| Where a weapon's element comes from, recipe hints, what it does by hand and idle | Ⓨ on its BUILD tile or shop card |
+| Character name, level, XP | the Breakdown's title. In waves, the XP line on the corner panel stays |
+| Difficulty, biome, run time, branch reward, wave limits | Pause (run line and THIS WAVE) |
+| The tip text | off by default (choice S-b). Hold View still labels the whole screen, and a first break still opens on that one line |
+
+**A card still says it when it completes something.** One ribbon, in words, first match wins: `FULL · sell one first` · `→ combines to T3` · `⛓ fuses with Cryo GL` · `▲ feeds Minigun` · `★ Graft 2: set ON`. A price you can't pay shows `⊘ need n` in the chip row, so it doesn't take the ribbon. FULL follows today's shop rule; Q-183 may remove those cards.
+
+### S.4 Build table
+Files: `Mockups/MockupPages*.cs`, `Kit/Kit.cs`, `ui-mockups/mockups.json`. Rects are 1P unless said.
+
+| Page | Region | Change | New text / size |
+|---|---|---|---|
+| **all changed pages** | gap marks | Remove from shots: "GAP: …", "legacy draw" and the HUD legend. Draw the part solid; list its gap in the sheet header | — |
+| all `break-*` | Header | Remove name, Lv, XP meter, next-wave line and difficulty. Keep shape + "P1", ◎, READY | — |
+| all `break-*` | READY | **One control:** remove the READY tab. The header button stays, and RB past the last tab or ↑ from the top row lands on it (choice S-a) | `☐ READY` / `✓ READY` |
+| all `break-*` | Tabs | Drop the "✓" badge (no badge = nothing waiting). 1P: LB and RB glyphs sit at the row's ends, and leave the hint bar | `PICKS ⇧4 · SHOP · BUILD ⛓2` (+ `TRADE 1`) |
+| all `break-*` | 1P rail | **Remove** `BuildRail`. The body takes the full width, x 38–1242 | — |
+| all `break-*` | Tip line | Remove (Tips off). The section grows into the space | — |
+| all `break-*` | Shared strip (2P+) | Reword, drop the difficulty | `Next: W4 · ⬡ HOLD` |
+| `break-shop` | Cards | Resize to 4 × 292 × 260, y 128–388. Items: replace "permanent" with what the item does, wrapped ≤ 3 lines. Weapons: element icon at the right of the kind row (1–2P), never its word | `Coolant Reservoir` "Cryo weapons deal +10% damage." · `Riot Vest` "+2 armor, +8 max HP." |
+| `break-shop` | Cards, 3–4P | Item short form when it fits (new optional data field, ≤ 11 characters). The focus line always has the full text | "+10% cryo" · "+2 armor" |
+| `break-shop` | Price (BUG-0013) | No divider and no strike-through on any card. The price ends ≥ `space` 4 above the ribbon band. Can't afford = grey price + chip | `⊘ need 41` |
+| `break-shop` | Buttons, y 404–444 | Reword. The next reroll price shows after you reroll | `↻ Reroll ◎4` · 1P `+1 second wind ◎80` · 2P+ `+1 revive ◎20 each` (3–4P `+1 rev ◎20`) |
+| `break-shop` | Focus lines, y 464–524 | Two lines: what it does, then what changes. No name, mode or tier (the card has them). An item skips line 1 at 1P. 3–4P: 1 line, a weapon shows the change, an item its full text | weapon "Mines drop behind you and burst on contact." / "≈ 22 → 33 DPS (est.)" · no match: "≈ 33 DPS · your Cryo GL T3 ≈ 41 (est.)" · item: `StatDelta(Inline)` "Armor 0 → 2 ▲" |
+| `break-shop` | Strip | 1P: caps label y 636, four cells 292 × 48 at y 664, aligned under the cards; the one the offer touches is outlined. 2–4P: weapons only, no body figure or rings | `YOUR WEAPONS` · `Cryo GL T3` + element icon |
+| `break-shop` | P4 | Toast only after a blocked press, over the button row, never over the cards | `Loadout full · sell first` |
+| `break-shop` 3P | Shared quadrant | Remove "SHARED · NEXT WAVE", TEAM and "1 request pending" (P3's TRADE badge has it) | `Next: W4 · ⬡ HOLD` in `type.title` + ready list |
+| `break-picks` | Cards | Resize to 3 × 393 × 260. Stat: value only, no "II" (→ Details). Serum and implant: what it does, wrapped ≤ 3 lines; a trade-off gets its own ▼ line; implant slot as the value; set ribbon | `+12%` · "+15% attack speed" / "▼ −10 max HP" · `HEAD` + `★ Graft 2: set ON` |
+| `break-picks` | Under the cards | Remove "STAT for Lv 21 · 4 waiting" (the kind word and ⇧4 say it) and "then ◎6". Two lines: what the stat does, then now → after. 3–4P: the change only | "Heals, shields and auras you cast are stronger." / "Support power 0% → +12% ▲" |
+| `break-picks` | Strip | Stat pick: none. Mutation pick: body figure + strain rings with pips, no weapons, no words | — |
+| `break-picks` | Replace confirm | Keep both lines and the hold. `:2`: remove the two `StatDelta` rows (same facts again) | see the fixture row below |
+| `break-picks` | Empty state (P4) | One box; remove the disabled Reroll and the second line | `No picks waiting · next at Lv 22` |
+| `break-build` | Tiles | Resize to 4 × 292 × 86. The bracket keeps its lines and loses its label (the READY NOW row says it) | — |
+| `break-build` | Craft list, from y 262, full width | READY NOW + ONE STEP AWAY only; the fee goes in the row's value. **HINTS** → Ⓨ on the weapon they belong to. Remove the "▸ Breakdown" row | `⛓ Fuse Cryo GL + Mines → Cryo Minefield` / `◎96` · `Feed Minigun E1 → E2` / `◎40` · `Cryo GL T4 · needs another Cryo GL T3` |
+| `break-build` | Craft list, empty | Reword | `Nothing to combine yet. A second copy of a weapon you own combines.` (3–4P: first sentence) |
+| `break-build` | Focus lines | Remove. The sell value goes in the hint, the element's source to Ⓨ | hint `hold Ⓧ Sell ◎42` |
+| `break-build` | Strip; 3–4P body row | The body row loses its words and focus. At every count the strip shows the body figure + strain rings with pips (you asked for the implant diagram here on 2026-12-12). View opens the Breakdown | no text |
+| `break-build` | Fusion preview (P2) | Cut to 3 lines; the feed tip and by-hand text → Ⓨ | "Uses both weapons: 4 → 3 slots" · "◎412 → ◎316" · "Can't be undone." |
+| `break-breakdown` | 1P, 2 pages, x 38–1242 | Page 1: figure and filled slots, then strains with set text (left); stats with sources (right). Page 2: weapons (left), serums and items (right) | title `BREAKDOWN · Baseline Subject 07 · Lv 23` |
+| `break-breakdown` | Slots | Callouts for filled slots only; empty ones are dashed on the figure | `Free: TORSO` · none filled: `No implants yet` |
+| `break-breakdown` | Strains | Replace "set ON" with what the set does, and the next step | "★ Cryo 2 · Freezes you cause last 30% longer. Next (3): frozen enemies take +20% damage" |
+| `break-breakdown` | Stats | Only stats that changed. Remove the "At base" page | `Everything else is at base.` |
+| `break-breakdown` 4P | Pages | 4 in the mock: Body · Strains · Weapons · Stats. `:1` P1 Body, P2 Stats, P3 Weapons, P4 Body (empty). `:2` P1 Strains | titles without "BREAKDOWN ·" |
+| `break-trade` | Cards | One line under each name | `GIFT ◎` "10% tax" · `POOL A BUY` "chip in for a card" · `PASS A WEAPON` "fee ◎9" |
+| `break-trade` | Summary line | Remove; the consent rule moves to the composer's last line | "■ P3 has to say yes · weapons 2 → 3" |
+| `break-ready` | Big button, "Waiting on the team…" | Remove (the header button is READY). The body is the checklist only, own data per player | P1: `◎ 1,284 unspent → SHOP` · `4 picks waiting (carry over) → PICKS`. Nothing to warn: `Nothing left to do.` |
+| `break-ready` | Next wave, 1P | One line above the checklist (moved from the header) | `Next: W4 · ⬡ HOLD` in `type.title` |
+| `break-ready` | Nudge | The countdown shows once, in the strip | banner `Everyone else is ready` · strip `Waiting on ■ P3 · 0:12` |
+| `break-prep` | Header and tabs | Remove ◎, all tabs and the strip. The start label takes the tab row; keep the top line and READY | `STARTING IMPLANT · 1 of 2` |
+| `break-prep` | Cards, line under | What it does, in words; the slot only once (as the value). Remove the sentence below | "Your hits slow enemies." · `ARMS` |
+| `hud` | Objective box | Remove row 0 (wave, biome, reward) and the 5 pips. Resize to ≤ 512 × 80 | `▦ VENTS 2 / 5 SHUT` + limit track + chip |
+| `hud` | Corner panels | Remove the character name (shape + "P1" stay) | — |
+| `hud` | World marker | Remove "REVIVING"; the arc and ■ show it, and P2's panel has the word | — |
+| `hud` 1P | Build strip | Remove by default (choice S-c); the setting stays | — |
+| `hud` | First-element hint (4P: P4) | 360 px wide at every count. 2 lines at 100%, 3 at most, never "…". One element icon | "Shock · Chain. Two elements on one enemy react." |
+| `vote` | Branch cards | Remove "REWARD", limits, prize rule and arena. No chip when there's no modifier. If failing loses the prize, say so in the reward text | `⊛ HUNT` / goal / `Elites +1` / `★◎ SPECIAL SHOP` / "Rare offers at the next shop; one per player." |
+| `vote` | Top strip | Title + timer only | — |
+| `vote` | Player row | State without the wave name (the pips on the card show it) | `✓ voted` · `◌ choosing` · `» later` · last call: `waiting on you` |
+| `vote:2` | Last call | 4P only (1P has no timer). Remove the subtitle | `LAST CALL` + timer |
+| `pause` | Help line, hints | Help line only on NOTE, RESTART and ABANDON. Remove "Move" | Ⓐ Select · Ⓑ Resume · View Tips |
+| `pause-builds` | Strip; left or dropped player | Reword; say it once | `BUILDS` · `Controller disconnected · build kept` |
+| `results` | Track | Remove "waves 6 / 7 · 1 failed" (the track shows it) | — |
+| `results` 1P | Your build | Weapons + strain rings. Implants, serums and items → Ⓨ Build | hint `Ⓨ Build` |
+| `results` 1P | Research | Keep the amount, the next unlock and the challenge. The 5 lines and the total → Ⓧ | `+91` · "Next: Overclocked · ready in the LAB" · hint `Ⓧ Research` |
+| `results` 1P | RUN STATS | 3 rows here, the other 3 on page 2 of Ⓨ Build (as at 2P+) | Damage dealt · Kills · Best weapon |
+| `results` 4P | Band and columns | Remove "Total", "Ⓧ Research for the breakdown", the body figure and "Lv · implants". Empty slots draw nothing. The bottom bar loses Ⓨ and Ⓧ (each column has them) | — |
+| `break-trade:2`, `break-ready:2`, `pause:2` | whole page | Remove: they compared options you've already decided (C2–C4) | — |
+
+**Fixture fixes** (`mockups.json`; the old values contradicted each other): P1 holds Mines **T2** and the shop's Mines is **T2 ◎59**, so both "FUSE READY" and "→ combines to T3" are true · P1's shop focus moves to that card; Spitter's ribbon is `FULL · sell one first` (4 of 4 held) · P2's replace swaps LEGS for LEGS: "You lose: Spring Tendons · Myo 2 → 1 · Myo 2-set OFF" / "You gain: Frost Treads · Cryo 1" · P3's implant offer is Ocular Graft (HEAD, completes Graft 2) · Max HP's source is picks, not the Myo set · P4's hint uses Shock, which they own.
+
+**Kit changes:** `Card` wraps `detail` to ≤ 3 lines and takes an optional element icon. `BuildStrip` takes what to show (weapons, body + strains, nothing) and covers 1P. BuildRail and TipLine-by-default are no longer needed.
+
+### S.5 Live build notes (for N2, or sooner)
+- **BUG-0013:** `BreakScreen.cs` draws two lines near the price: the ribbon's divider (`Ribbon`), and a deliberate strike-through when you can't afford the card (`ShopCard`). Remove both.
+- **Hint cut-off:** `WaveHud.Hint` stops at 4 lines of 308 px, and today's text needs more. Changing the row in `hints.json` to "{glyph} {element} · {verb}. Two elements on one enemy react." fixes it with no code.
+
+### S.6 Choices for the user
+The sheets draw the recommended option.
+
+| # | Choice | Options | Recommendation |
+|---|---|---|---|
+| S-a | READY is both a tab and a button. You asked for the button on 2026-11-13 (F17) and approved the checklist on 2026-12-21 (C2) | (a) one READY: the header button, which opens the checklist · (b) keep both | **(a)**: keeps both things you asked for, and a tab fewer |
+| S-b | Tips line on a new controller | (a) starts off; turn on in character select or pause · (b) starts on, as now | **(a)**: hold View explains more, and a first break still points to it |
+| S-c | 1P build strip during waves | (a) off by default · (b) on, as now | **(a)**: you can't change your build in a wave |
+| S-d | Your weapons on PICKS. The 2026-12-12 review counted "weapons always visible" as one of your needs | (a) on SHOP, BUILD and TRADE only; on a mutation pick, Ⓨ names the weapons it affects · (b) on PICKS too, as now | **(a)**: stat picks don't need them |
+
+---
 
 ## 0. Rules for every mock-up
 | Rule | Value |
@@ -57,14 +189,14 @@ Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes ea
 
 ## 2. Character select (`mockup/select`, sub-page `:2` = launch-size roster)
 **Purpose:** join, pick a subject and ready up, all players at once. The run launches itself after a countdown that names the difficulty (Q-090).
-**Mock state, 4P:** ● P1 (Deck) ready as Baseline · ▲ P2 (Xbox) browsing Bulwark · ■ P3 (KBM) hovering a locked Sightline (challenge-locked, progress 1/2) · ◆ P4 (PS) in the Details modal on page 2 of Cryo Failure. Top strip: "waiting on ▲ P2 ■ P3 ◆ P4". **1P:** P1 browsing Triage, Tips ON, 3 join columns (only the first one invites). **`:2`:** 20 dummy roster tiles in two rows of 96 px.
+**Mock state, 4P:** ● P1 (Deck) ready as Baseline · ▲ P2 (Xbox) browsing Bulwark · ■ P3 (KBM) hovering a locked Sightline (challenge-locked, progress 1/2) · ◆ P4 (PS) in the Details modal on page 2 of Cryo Failure. Top strip: "waiting on ▲ P2 ■ P3 ◆ P4". **1P:** P1 browsing Triage, Tips OFF (the new default, choice S-b), 3 join columns (only the first one invites). **`:2`:** 20 dummy roster tiles in two rows of 96 px.
 
 | Region | Rect | Component (state) |
 |---|---|---|
 | Top strip | x 38–1242, y 24–72 | title "SELECT SUBJECTS" `type.title` · `ReadyBar(4 joined, 1 ready)` centre · run bar `Chip(Difficulty) "◈ NORMAL"` + "≡ Run setup" right |
 | Roster | centred, y 112–312 | 6 subjects + Random = 7 × **GAP: RosterTile** (Portrait + role icon) 120 px; `Bracket` per slot at a fixed corner (P1 TL, P2 TR, P3 BL, P4 BR). Locked = silhouette + `lock` glyph |
 | Columns | 4 × 295 × 456 at x 38 / 341 / 644 / 947, y 320–776 | `PlayerFrame`: P1 Ready · P2 Active · P3 Active (locked card) · P4 Active + `Modal(in-panel, page 2/3)`. 1P: P1 Active + 3 × `PlayerFrame(Empty)` |
-| Column body | inside each frame | header (shape, "P1", device glyph, ready chip) · Portrait 128 · name `type.num` + role · stat mods `StatDelta(Inline)` ≤ 3 · rule `TextBlock` · Tips row `Stepper("Tips", ON)` · weapon line (mode badge + **GAP: ElementMark**) · "Leans: ◯ Cryo strain" (**GAP: StrainMark**) · `HintBar` |
+| Column body | inside each frame | header (shape, "P1", device glyph, ready chip) · Portrait 128 · name `type.num` + role · stat mods `StatDelta(Inline)` ≤ 3 · rule `TextBlock` · Tips row `Stepper("Tips", OFF)` · weapon line (mode badge + **GAP: ElementMark**) · "Leans: ◯ Cryo strain" (**GAP: StrainMark**) · `HintBar` |
 
 - **Focus start:** each slot's bracket on its last character (Baseline for a new slot). **Hints:** browsing "Ⓐ Ready · Ⓨ Info · Ⓧ Ctrl · View Tips" · ready "Ⓑ Not ready · Ⓨ Info" · locked "Ⓨ How to unlock" · P3 shows key caps (Enter, Tab, L).
 
@@ -80,14 +212,14 @@ Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes ea
 **Purpose:** during a wave, show only what changes decisions: own HP, the objective and its limit, currency, revives. Weapon readiness lives on the model, not the HUD (user, 2026-11-06; aim cues per Issue 23).
 **Background:** a static PNG of a real Cellblock wave, captured from the build (**GAP: mock backdrop capture**, §13.2). In-world widgets are drawn in 2D at fixed points.
 
-**Mock state, `:1` (4P, W3 Lockdown):** row 0 "W3 · CONTAINMENT · ⇄ Exchange" · row 1 "▦ LOCKDOWN · VENTS 2 / 5 SHUT" + 5 pips · row 2 limit track past ◆, chip "◎ +4 ▼ · 0:03" · "⚕ ×1". P1: HP 84/120, ◎ 312, ⇧2. P2: OUT, being revived by P3 (arc at 60%, "REVIVING"). P3: HP 18/90, low pulse. P4: H1 contextual hint in its panel ("Cryo + Shock = Shatter"). One edge pointer to an open vent at the right edge. Damage numbers on Own only (the 3–4P default). Aim cues: P1 live laser + tip reticle, P4 idle AUTO ring + lock brackets.
-**1P:** P1 only, top-left panel + build strip (Auto = on), second-wind pip ready, no ⚕ counter.
+**Mock state, `:1` (4P, W3 Lockdown):** row 1 "▦ VENTS 2 / 5 SHUT" · row 2 limit track past ◆, chip "◎ +4 ▼ · 0:03" · "⚕ ×1". P1: HP 84/120, ◎ 1,284, ⇧4. P2: OUT, being revived by P3 (arc at 60%; "REVIVING" in P2's panel only). P3: HP 18/90, low pulse. P4: the first-element hint by its panel ("Shock · Chain. Two elements on one enemy react."). One edge pointer to an open vent at the right edge. Damage numbers on Own only (the 3–4P default). Aim cues: P1 live laser + tip reticle, P4 idle AUTO ring + lock brackets.
+**1P:** P1 only, top-left panel, second-wind pip ready, no ⚕ counter, no build strip (choice S-c). HP shows twice on purpose: a bar at your character, where you look, and the number in the corner.
 
 | Region | Rect (`safe.hud`) | Component (state) |
 |---|---|---|
-| Corner panels | 236 × 80, at x 64 / 980, y 40 / 680 (1P: top-left only) | **GAP: HudPanel**: plate `surface.panel` 78%, 4 px owner bar, shape + name, `Meter` HP + number, coin + ◎, ⇧n, 3 px XP line · states normal · low (pulse; hatched with reduced motion) · OUT · REVIVING (mini bar) · LEFT |
-| Under a panel | panel x, +8 px | 1P build strip (**GAP: BuildStrip**: `{body}` 36 px + **StrainMark**s) · recap `Chip` (`:3` only) · H1 hint `TextBlock` + element glyph |
-| Objective line | centred, ≤ 512 × 112, y 40 | **GAP: ObjectiveLine + LimitTrack** (◆, fade ticks, ┊, ✗; bonus or fail chip) + `Chip(Count) "⚕ ×1"` right of row 1 |
+| Corner panels | 236 × 80, at x 64 / 980, y 40 / 680 (1P: top-left only) | **GAP: HudPanel**: plate `surface.panel` 78%, 4 px owner bar, shape + "P1" (no character name), `Meter` HP + number, coin + ◎, ⇧n, 3 px XP line · states normal · low (pulse; hatched with reduced motion) · OUT · REVIVING (mini bar) · LEFT |
+| Under a panel | panel x, +8 px (above it for bottom panels) | recap `Chip` (`:3` only) · first-element hint, 360 px wide, ≤ 3 lines, never "…": `TextBlock` `type.min` + 1 element glyph · 1P build strip only if the setting is On |
+| Objective line | centred, ≤ 512 × 80, y 40 | **GAP: ObjectiveLine + LimitTrack** (◆, fade ticks, ┊, ✗; bonus or fail chip) + `Chip(Count) "⚕ ×1"` right of row 1 |
 | Boss block (`:2`) | centred, ≤ 590 × 120, y 40 | **GAP: BossBlock**: Lockdown AI, phase 2/3, "SYNC 1 / 2 · 0:02", zone map, limit track, fail chip "✗ WITHDRAWS IN 0:18" |
 | In world | at each character | identity/dash ring, in-world HP bar 42 × 8 (P1, P3; P3 pulsing), revive marker + channel arc (P2) with P3's shape on the ring, aim laser and reticle (P1), AUTO ring (P4): all **GAP: world widgets drawn in 2D** |
 | Edge pointer | right edge inside `safe.hud` | **GAP: EdgePointer** (vent glyph + ▶ notch, hostile frame) |
@@ -95,31 +227,31 @@ Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes ea
 
 **Redesign delta**
 - **Floor fixes:** the corner shape is 20 px and the coin glyph 16 px today; both go to `icon.min` 22. The HP number goes 22 → `type.label` 26 Bold (priority 1). The panel grows 72 → 80 px tall.
-- The corner panel becomes one kit component (HudPanel) with every state in the gallery. Its look is unchanged (plate, owner bar, XP line).
-- Objective line, limit track and boss block: move to kit components. **No visual change** (§11, §13 as built).
-- Revive marker, HP bar, aim cues: **no change**.
+- The corner panel becomes one kit component (HudPanel) with every state in the gallery. It loses the character name.
+- Objective line: loses row 0 and the pips (Pause has the wave, biome, reward and limits). Limit track and boss block move to kit components with **no visual change** (§11, §13 as built).
+- Revive marker: loses its word. HP bar, aim cues, recap chips: **no change**.
 
-**Risks (4P at 115%, 1–2P at 130%):** the corner panel is 22% × 11% at 130% (≈ 282 × 92). It must clear the 512 px objective box: 64 + 282 = 346 < 384 = 640 − 256, OK. The boss block (590 px) at 130%: 640 − 295 = 345 < 346, a **1 px collision with the top-left panel at 1–2P**, so the boss block caps at 576 px at 130%. At 3–4P the panel stops at 115% (20% × 10% ≈ 256 × 80): 64 + 256 = 320 < 345, clear. An H1 hint under a bottom panel grows upward into the play area: cap it at 2 lines. Own-only damage numbers at 4P: check the P2 revive scene for clutter.
+**Risks (4P at 115%, 1–2P at 130%):** the corner panel is 22% × 11% at 130% (≈ 282 × 92). It must clear the 512 px objective box: 64 + 282 = 346 < 384 = 640 − 256, OK. The boss block (590 px) at 130%: 640 − 295 = 345 < 346, a **1 px collision with the top-left panel at 1–2P**, so the boss block caps at 576 px at 130%. At 3–4P the panel stops at 115% (20% × 10% ≈ 256 × 80): 64 + 256 = 320 < 345, clear. The first-element hint over a bottom panel grows upward into the play area: 2 lines at 100%, 3 at most at any text size. Own-only damage numbers at 4P: check the P2 revive scene for clutter.
 
 ## 4. Level-up and PICKS (`mockup/break-picks`)
 **Purpose:** spend level-ups (stat / mutation, alternating) knowing what each card does to your build. The in-wave side is the corner panel's ⇧n only (no popup: pillar 1). **No in-wave change.**
-**Mock state (break after W3, stress worst case):** see §5.0 for the cast. P1: STAT for Lv 21 · 4 waiting, card 1 focused ("+12% Support power", tier II), rail CHANGES shows the delta. **P2: implant replace confirm** (Synapse Relay → Spring Tendons, "You lose: Synapse Relay · Volt 2 → 1 · Volt 2-set OFF", `HoldConfirm` at 40%). P3: MUTATION, serum card focused with a trade-off ▼ line. P4: "No picks waiting" (empty state) + Reroll disabled.
+**Mock state (break after W3, stress worst case):** see §5.0 for the cast. P1: a stat pick, card 1 focused ("Support power +12%"), now → after under the cards. **P2: implant replace confirm** (Spring Tendons → Frost Treads, "You lose: Spring Tendons · Myo 2 → 1 · Myo 2-set OFF", `HoldConfirm` at 40%). P3: a mutation pick, serum card focused with a trade-off ▼ line; the implant card's ribbon says "★ Graft 2: set ON". P4: "No picks waiting · next at Lv 22" (empty state, no Reroll).
 
 | Region (1P) | Rect | Component (state) |
 |---|---|---|
-| Panel | x 26–1254, y 14–786 (content 38–1242 × 24–776) | `PlayerFrame(Active)` |
-| Header | y 30–66 | shape, "P1 Baseline Subject 07", Lv 23 + XP `Meter` · right "next: W4 · ⬡ HOLD · ◈ NORMAL" · ◎ 1,284 · ready chip 132 × 36 at x 1110 (`ListRow` as a compact button, unfocused) |
-| Tabs | x 38–838, y 80–112 | `Tabs`: PICKS ⇧4 (current) · SHOP · BUILD ⛓2 · TRADE ✉1 · READY |
-| Cards | x 38–838, y 128–388 | 3 × `Card(Stat)` 252 × 260 (focus on card 1) |
-| Reroll · summary | y 404–444 · y 460–520 | `ListRow` "↻ Reroll ◎4 · then ◎6" · section label "STAT for Lv 21 · 4 waiting" + 1 description line (round 3 U16: the stat change stays in the rail) |
-| Rail | x 862–1242, y 112–716 | **GAP: BuildRail** (body + implants, weapons with ElementMarks, ready-craft line, strains, CHANGES via `StatDelta(Row)`, items, "View Breakdown") |
-| Tip · hints | y 696–720 · y 735–768 | **GAP: TipLine** · `HintBar`: Ⓐ Pick · Ⓨ Details · View Breakdown · LB RB Section |
-- **4P quadrant** (596 × 352 at x 38 / 646, y 24 / 424; shared strip y 382–418): header 30 · tabs 28 · 3 × `Card` 185 × 128 · Reroll + 1 summary line · tip · strip (**GAP: BuildStrip** 3–4P: mini figure, 4 weapons, strain rings) · `HintBar` (≤ 4 actions, LB RB "Tabs"). P2's replace confirm = `Modal(in-panel)` 580 × 272 at quadrant + (8, 42) with `HoldButton(irreversible)`: hazard edge, losses on page 1.
+| Panel | x 26–1254, y 14–786 (content 38–1242 × 24–776) | `PlayerFrame(Active)`, no name |
+| Header | y 30–66 | shape, "P1" · right: ◎ 1,284 · READY button 132 × 36 at x 1110 (`ListRow` as a compact button; the only READY, S-a) |
+| Tabs | x 38–1242, y 80–112, LB / RB glyphs at the ends | `Tabs`: PICKS ⇧4 (current) · SHOP · BUILD ⛓2 (2P+ at an Exchange: + TRADE 1) |
+| Cards | x 38–1242, y 128–388 | 3 × `Card(Stat)` 393 × 260 (focus on card 1): kind word, name, "+12%". Serum / implant: kind word, name, what it does ≤ 3 lines, ▼ line, slot, set ribbon |
+| Reroll · focus lines | y 404–444 · y 464–524 | `ListRow` "↻ Reroll ◎4" · 1 description line + `StatDelta(Inline)` "Support power 0% → +12% ▲" |
+| Strip | y 664–712 | mutation picks only: **GAP: BuildStrip** (body figure + strain rings with pips) |
+| Hints | y 735–768 | `HintBar`: Ⓐ Pick · Ⓨ Details · View Breakdown |
+- **4P quadrant** (596 × 352 at x 38 / 646, y 24 / 424; shared strip y 382–418): header · tabs · 3 × `Card` 185 wide · Reroll + 1 focus line (the change) · strip as above · `HintBar` (≤ 4 actions, LB RB "Tabs"). P2's replace confirm = `Modal(in-panel)` 580 × 272 at quadrant + (8, 42) with `HoldButton(irreversible)`: hazard edge, losses on page 1.
 - **Focus start:** PICKS card 1 (an offer waits).
 
-**Redesign delta:** **no change** to structure or content (round 3 as built). Kit port only: `Card` serum pill / implant square + band, `Tabs` badges, `HoldButton` irreversible variant (hazard-stripe edge, new on the replace confirm).
+**Redesign delta:** the cutting pass (S.4): no rail, no tip line, no pick label, wider cards that say what they do. Kit port: `Card` serum pill / implant square + band, `Tabs` badges, `HoldButton` irreversible variant (hazard-stripe edge, new on the replace confirm).
 
-**Risks at 4P / 115%:** 5 tabs in 572 px (C3 (a) glyph tabs only if the probe finds no room). Implant card names ("Synapse Relay") take 2 lines at 185 px. If the replace modal pages (1–2P at 130%, or 4P at 115%), losses stay on page 1 (rule).
+**Risks at 4P / 115%:** 4 tabs in 572 px at an Exchange (C3 (a) glyph tabs only if the probe finds no room). What a mutation does may not fit a 185 px card: then it's on the focus line. Implant card names ("Synapse Relay") take 2 lines at 185 px. If the replace modal pages (1–2P at 130%, or 4P at 115%), losses stay on page 1 (rule).
 
 ## 5. The break: SHOP, BUILD + fusion, Breakdown, TRADE, READY, PREP
 ### 5.0 Shared fake data (stress fixture worst case)
@@ -127,97 +259,98 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 | | P1 ● "Baseline Subject 07" (Deck) | P2 ▲ "Overclocked Bulwark" (Xbox) | P3 ■ "Triage Medic" (KBM) | P4 ◆ "Sightline Marksman" (PS) |
 |---|---|---|---|---|
 | ◎ · Lv · picks | 1,284 · 23 · ⇧4 | 412 · 22 · ⇧1 | 96 · 22 · ✓ | 12 · 21 · ✓ |
-| Weapons | Gravity Well Projector E2 (hybrid, Evolved) · Cryo Grenade Launcher T3 (aimed, own Cryo) · Proximity Mine Layer T1 (auto, filled Cryo ← Coolant Serum) · Overclocked Minigun E1 | Bioluminescent Spitter T1 · Acid Sprayer T2 · Thermite Gauntlet T2 · Marksman Carbine T3 | Swarm Hive T3 · Leech Tendril T2 · — · — | Railgun T2 · Tesla Coil T2 · Security SMG T1 · Flare Pistol T1 |
+| Weapons | Gravity Well Projector E2 (hybrid, Evolved) · Cryo Grenade Launcher T3 (aimed, own Cryo) · Proximity Mine Layer T2 (auto, filled Cryo ← Coolant Serum) · Overclocked Minigun E1 | Bioluminescent Spitter T1 · Acid Sprayer T2 · Thermite Gauntlet T2 · Marksman Carbine T3 | Swarm Hive T3 · Leech Tendril T2 · — · — | Railgun T2 · Tesla Coil T2 · Security SMG T1 · Flare Pistol T1 |
 | Implants | HEAD Synapse Relay · ARMS Cryo-Lattice · TORSO empty · LEGS Frost Treads | 4 / 4 | 1 / 4 | 0 / 4 |
 | Strains | Myo 3 · Cryo 2 · Volt 2 · Neural 1 · Graft 1 · Synth 1 (6 rings) | 3 rings | 1 | none |
-| Crafts | READY NOW: ⛓ fuse Cryo GL T3 + Mines T2 → Cryo Minefield (fee ◎96); FEED Minigun E1→E2 · ONE STEP: … needs T2+ Mines · HINTS ×3 | COMBINE Acid Sprayer ×2 → T3 | hints only | none |
+| Crafts | READY NOW: ⛓ fuse Cryo GL T3 + Mines T2 → Cryo Minefield (fee ◎96); FEED Minigun E1→E2 · ONE STEP: Cryo GL T4, needs another T3 (recipe hints: Ⓨ on a weapon) | READY NOW 1 (preview open) | none | none |
 
 ### 5.1 SHOP (`mockup/break-shop`; also renders 2P and 3P)
 **Purpose:** buy weapons and items with your build in view; compare an offer with what you own without leaving it.
-**Mock state:** P1 focus on Bioluminescent Spitter T1 (aimed, Toxic, ◎38, ribbon "★3"). The rail outlines the weapons it touches. Offers 2–4: Proximity Mine Layer T1 "→ combines to T2" · ITEM Coolant Reservoir ◎55 permanent · ITEM Riot Vest 🔒. P2 in a weapon detail `Modal` page 1/2 (◀▶ neighbours). P3 can't afford 3 of 4 cards ("⊘ need 41"). P4 "Loadout full · sell first" + `Toast`. Revive-charge button "⚕ +1 CHARGE · ◎20 each" next to Reroll. **2P:** halves 596 × 708, 36 px top strip, 2P tile row. **3P:** shared BR quadrant = `ReadyBar` large + next wave + team glance (★ sets, Evolved per player) + ✉ pending.
+**Mock state:** offers: Bioluminescent Spitter T1 (aimed, Toxic icon, ◎38, ribbon "FULL · sell one first") · **Proximity Mine Layer T2 (focus, ◎59, "→ combines to T3")** · ITEM Coolant Reservoir ◎55 "Cryo weapons deal +10% damage." · ITEM Riot Vest ◎60 🔒 "+2 armor, +8 max HP." The strip outlines the held Mines. P2 in a weapon detail `Modal` page 1/2 (◀▶ neighbours) with its "With your build" rows. P3 can't afford 3 of 4 cards ("⊘ need 41"). P4 "Loadout full · sell first" `Toast` after a blocked press. **2P:** halves 596 × 708, 36 px top strip. **3P:** shared BR quadrant = next wave (`type.title`) + `ReadyBar` large, nothing else.
 
 | Region (1P) | Rect | Component |
 |---|---|---|
-| Cards | x 38–838, y 128–358 | 4 × `Card` 188 × 230 (Aimed notched, Auto rounded, Item ×2; Locked; ribbon) |
-| Buttons | y 374–414 | `ListRow` Reroll + `ListRow` charge buy |
-| Summary | y 430–490 | 2 lines: behaviour + "≈ 33 DPS (est.)" · "vs your Cryo Grenade Launcher T3" |
-| Rail · tip · hints | as §4 | BuildRail · TipLine · `HintBar`: Ⓐ Buy · Ⓧ Lock · Ⓨ Details · View Breakdown · LB RB Section |
-- 4P: 4 × `Card` 137 × 128 (short names, 1 name line), Reroll + charge on one row, 1 summary line, strip with change labels on the weapons the focus touches.
+| Cards | x 38–1242, y 128–388 | 4 × `Card` 292 × 260 (Aimed notched, Auto rounded, Item ×2 with what they do; Locked; ribbon). No line touches the price (BUG-0013) |
+| Buttons | y 404–444 | `ListRow` "↻ Reroll ◎4" + `ListRow` "+1 second wind ◎80" (only when offered, as §22.2) |
+| Focus lines | y 464–524 | 2 lines: what it does · what changes ("≈ 22 → 33 DPS (est.)", or `StatDelta(Inline)` for an item) |
+| Strip | label y 636 · cells y 664–712 | "YOUR WEAPONS" · 4 cells 292 × 48 (mode icon, short name + tier, element icon; outlined when the offer touches it) |
+| Hints | y 735–768 | `HintBar`: Ⓐ Buy · Ⓧ Lock · Ⓨ Details · View Breakdown |
+- 4P: 4 × `Card` 137 wide (short names, 1 name line, the item's short form when it fits), Reroll + charge on one row, 1 focus line, strip = 4 weapons.
 
-**Redesign delta:** **no change** (round 3: the 1P tile row went into the rail; 3–4P strip). Kit port: `Card` states (CantAfford reason chip, Locked, ribbon priority), `Toast(per-player)`.
+**Redesign delta:** the cutting pass (S.4): no rail, no tip line, item cards say what they do, one comparison line. Kit port: `Card` states (CantAfford reason chip, Locked, ribbon priority), `Toast(per-player)`.
 
-**Risks:** "Bioluminescent Spitter" at 137 px → short "Spitter" (data `short`); a price of 4 digits plus a ribbon on a 128 px card; 3P team glance with 4 Evolved names → glyph + short name only.
+**Risks:** "Bioluminescent Spitter" at 137 px → short "Spitter" (data `short`); a price of 4 digits plus a ribbon on a small card; the longest item text (72 characters) needs 3 lines at 292 px and drops to the focus line at 130%.
 
 ### 5.2 BUILD, fusion and the Breakdown (`mockup/break-build`, `mockup/break-breakdown`)
 **Purpose:** see the build, do crafts (combine, fuse, feed, sell), and open the detailed Breakdown.
-**Mock state, BUILD:** P1 focus on the Cryo GL tile. The `CraftBracket` joins Cryo GL + Mines, "⛓ FUSE READY · Cryo Minefield". The craft list shows READY NOW / ONE STEP AWAY / HINTS. Focus line "Cryo Grenade Launcher T3 · own Cryo", sell line. **P2 in the fusion craft preview** (`Modal` + `HoldButton(irreversible, 50%)`: "→ ⟳ AUTO · CRYO MINEFIELD · EVOLVED", by-hand and idle lines, "Weapons 4/4 → 3/4 · Fee ◎96 · refund ◎0 · ◎412 → ◎316", "Irreversible · Evolved weapons never fuse again; feed a parent to tier up"). P3 focus on the 3–4P body row ("A Breakdown"). P4 "No combines or fusions yet" (empty state).
-**Mock state, Breakdown:** P1 page 1/2 (body figure + callouts, strains with set text, serums). P2 page 3/6 (stats with sources). P3 page 2 (weapons with element source, items). P4 page 6/6 ("At base: …").
+**Mock state, BUILD:** P1 focus on the Cryo GL tile. The `CraftBracket` joins Cryo GL + Mines (lines only). The craft list shows READY NOW (2) and ONE STEP AWAY (1). **P2 in the fusion craft preview** (`Modal` + `HoldButton(irreversible, 50%)`: "→ ⟳ AUTO · CRYO MINEFIELD · EVOLVED", "Uses both weapons: 4 → 3 slots", "◎412 → ◎316", "Can't be undone."). P3 and P4: the empty state "Nothing to combine yet."
+**Mock state, Breakdown:** 1P page 1/2 (figure, strains with set text, stats with sources). 4P: P1 Body · P2 Stats · P3 Weapons (element source, items) · P4 Body, "No implants yet". `:2`: P1 Strains.
 
 | Region (1P BUILD) | Rect | Component |
 |---|---|---|
-| Tiles | x 38–838, y 160–246 | 4 × `Tile` 194 × 86 (Evolved double frame, mode badge, tier, ElementMark solid/hollow) + **GAP: CraftBracket** above |
-| Craft list | y 262–560 | group labels (caps) + `ListRow` × ≤ 7 (READY NOW 2 · ONE STEP 1 · HINTS 3 + "+1 more") + "▸ Breakdown" `ListRow` |
-| Focus lines | y 576–616 | 2 lines (name · element source; sell value) |
-| Rail | as §4 | BuildRail (no weapons block on BUILD: the tiles are the weapons) |
-| Breakdown | x 38–838, y 120–716 (section body; the rail stays) | `Modal(in-panel, pages)` "BUILD › Breakdown" + `PageDots`; page 1 = **GAP: BodyFigure** with 4 callouts; later pages `TextBlock` + `StatDelta(Row)` lines with sources |
-- 4P: tiles 4 × 137 × 62 · crafts ≤ 3 rows · body row (`ListRow`, focusable, "A Breakdown") · Breakdown = `Modal` 580 × 272 per quadrant, LB/RB pages.
-- **Hints:** BUILD "hold Ⓧ Sell · Ⓐ Preview · Ⓨ Details · View Breakdown · LB RB" · preview "hold Ⓐ Fuse · Ⓑ Back" · Breakdown "Ⓑ Back · LB RB Page".
+| Tiles | x 38–1242, y 160–246 | 4 × `Tile` 292 × 86 (Evolved double frame, mode badge, tier, ElementMark solid/hollow) + **GAP: CraftBracket** above, no label |
+| Craft list | x 38–1242, from y 262 | group labels (caps) + `ListRow` × ≤ 7 (READY NOW, then ONE STEP AWAY; the fee is the row's value; "+n more" when it runs over) |
+| Strip | y 664–712 | **GAP: BuildStrip**: body figure + strain rings with pips, no words |
+| Breakdown | x 38–1242, y 120–716 | `Modal(in-panel, pages)` "BREAKDOWN · Baseline Subject 07 · Lv 23" + `PageDots`; page 1 = **GAP: BodyFigure** with filled slots, strains, and stats with sources on the right; page 2 = weapons, serums, items |
+- 4P: tiles 4 × 137 × 81 · craft rows as fit (≤ 3) · strip as above · Breakdown = `Modal` 580 × 272 per quadrant, LB/RB pages (Body · Strains · Weapons · Stats).
+- **Hints:** BUILD "hold Ⓧ Sell ◎42 · Ⓐ Preview · Ⓨ Details · View Breakdown" (2P+: LB RB) · preview "hold Ⓐ Fuse · Ⓑ Back" · Breakdown "Ⓑ Back · LB RB Page".
 
-**Redesign delta:** **no change** (round 3 + U1–U17 just reviewed). Kit port: `Tile`, `ListRow`, `Modal` pages, `HoldButton` irreversible (hazard-stripe edge on the fuse preview: new, per design-system §4).
+**Redesign delta:** the cutting pass (S.4): the Breakdown has one way in (View), recipe hints and element sources are behind Ⓨ, no rail, the body row keeps its figure and loses its words. Kit port: `Tile`, `ListRow`, `Modal` pages, `HoldButton` irreversible (hazard-stripe edge on the fuse preview: new, per design-system §4).
 
-**Risks:** P1's 4P Breakdown runs to 6 pages (U12: real content). The 3–4P body row with 4 long implant names already drops to the longest word (U1). A hollow striped hex at 16 px in greyscale (U6): check it on the greyscale sheet.
+**Risks:** a real 4P Breakdown can run past 4 pages (U12). With no body row to press, View is the only way to the Breakdown, so its hint must never be dropped on BUILD at 3–4P (drop LB RB first). A hollow striped hex at 16 px in greyscale (U6): check it on the greyscale sheet.
 
 ### 5.3 Exchange / TRADE (`mockup/break-trade`; 2P+ only, Exchange breaks)
 **Purpose:** gift money, pool a buy, pass a weapon; taxed, and nothing moves until the receiver says yes.
-**Mock state:** P1 in the **Pass a weapon** composer (`Modal`: Weapon `Stepper` ◀ Proximity Mine Layer T1 ▶ · To `Stepper` ◀ ■ P3 ▶ · "Fee ◎9 · ◎1,284 → ◎1,275" · "■ P3: Weapons 2/4 → 3/4"). P2: an outgoing pool row "POOL Marksman Carbine · ◎30 + ● ◎11 ✔ + ■ ☐ + ◆ ✕ = ◎41 / 62" with expiry `Meter`. **P3: request banner** "✉ ● P1 passes you ⌖ Proximity Mine Layer T1 · Ⓐ Take Ⓧ No" (1 of 2). P4: action cards with the blocked reason "◎ 12: too low to gift".
+**Mock state:** P1 in the **Pass a weapon** composer (`Modal`: Weapon `Stepper` ◀ Proximity Mine Layer T2 ▶ · To `Stepper` ◀ ■ P3 ▶ · "Fee ◎9 · ◎1,284 → ◎1,275" · "■ P3 has to say yes · weapons 2 → 3"). P2: an outgoing pool row "POOL Marksman Carbine · ◎30 + ● ◎11 ✔ + ■ ☐ + ◆ ✕ = ◎41 / 62" with expiry `Meter`. **P3: request banner** "✉ ● P1 passes you ⟳ Proximity Mine Layer T2 · Ⓐ Take Ⓧ No" (1 of 2). P4: action cards with the blocked reason "◎ 12: too low to gift".
 
 | Region (4P quadrant) | Rect (quadrant-relative) | Component |
 |---|---|---|
 | Request banner | y 32–64, w 580 | **GAP: Banner with inline actions + expiry bar + "1 of n"** (today's `Banner` has none) |
 | Tabs | y 68–96 | `Tabs` with TRADE ✉1 |
-| Action cards | y 104–200 | 3 × **GAP: Card(Action)** 185 × 96: GIFT ◎ · POOL A BUY · PASS A WEAPON (blocked = reason as last line) |
-| Outgoing row · summary · hints | y 208 · 240 · 320 | `ListRow` (Ⓧ Cancel) · 1 line · `HintBar` Ⓐ Open · Ⓨ Details · View |
-- 2P: the same with 2 summary lines and 36 px banners. 1P: never shows. Composer amounts: `Stepper` (hold to repeat; Ⓧ all ↔ minimum).
+| Action cards | y 104–200 | 3 × **GAP: Card(Action)** 185 × 96: GIFT ◎ · POOL A BUY · PASS A WEAPON, one line under each name ("10% tax" · "chip in for a card" · "fee ◎9"; blocked = the reason instead) |
+| Outgoing row · strip · hints | y 208 · above the hints · 320 | `ListRow` (Ⓧ Cancel) · 4 weapons · `HintBar` Ⓐ Open · Ⓨ Details · View |
+- 2P: the same with 36 px banners. 1P: never shows. Composer amounts: `Stepper` (hold to repeat; Ⓧ all ↔ minimum).
 
-**Redesign delta:** **no change** to the flow (§22.3 as built). Kit port: `Stepper` replaces the drawn ◀ ▶ pickers; banner and action card become components (gaps).
+**Redesign delta:** **no change** to the flow (§22.3 as built); the summary and tip lines go (S.4). Kit port: `Stepper` replaces the drawn ◀ ▶ pickers; banner and action card become components (gaps).
 
-**Risks:** the banner text must fit 22 px in 580 px at 4P / 115% and in a 2P half at 130% (fallback order §22.5; never "…"). 5 tabs (Choice C3). The receiver picker with a greyed "◆ P4 left" needs the reason in words, not just grey.
+**Risks:** the banner text must fit 22 px in 580 px at 4P / 115% and in a 2P half at 130% (fallback order §22.5; never "…"). 4 tabs (Choice C3). The receiver picker with a greyed "◆ P4 left" needs the reason in words, not just grey.
 
 ### 5.4 READY and the 2P+ nudge (`mockup/break-ready`)
 **Purpose:** say you're done, with the warnings seen before the press. Never forced (Q-051).
-**Mock state:** P1, P2, P4 ✔ READY (P1 still shopping on SHOP, G05). **P3 last: nudged** (`PlayerFrame(Nudged)` pulse, banner "Everyone else is ready · 0:12"), strip "waiting on ■ P3 · 0:12". P3 is on READY with the checklist (Choice C2): "◎ 96 unspent → SHOP" · "1 pick waiting (carries over) → PICKS" · "1 request waiting on you → TRADE".
+**Mock state:** P1, P2, P4 ✔ READY (P1 still shopping on SHOP, G05). **P3 last: nudged** (`PlayerFrame(Nudged)` pulse, banner "Everyone else is ready"), strip "Waiting on ■ P3 · 0:12". P3 has the header READY focused, with the checklist (Choice C2) in the body: "◎ 96 unspent → SHOP" · "1 request waiting on you → TRADE". P2 and P4: the same page with a ✓ READY header. **1P:** "◎ 1,284 unspent → SHOP" · "4 picks waiting (carry over) → PICKS".
 
 | Region (1P) | Rect | Component |
 |---|---|---|
-| Ready button | x 38–838, y 140–236 | `ListRow` as a large button (plain press, no hold) "READY" / "✔ READY · Ⓑ not ready" |
-| Checklist (C2 option b) | y 252–452 | ≤ 4 `ListRow` warnings, each with a target tab ("→ SHOP"); A jumps there. Option (a) = today's one summary line |
-| Strip (2P/4P) | y 382–418 (4P) | `ReadyBar(ready[], nudge countdown)` + next wave + ◈ |
-- **Focus start:** the READY button. **Hints:** Ⓐ Ready · ↓ Checklist · Ⓨ Breakdown · LB RB.
+| READY button | header, x 1110–1242, y 30–66 (focused) | the only READY (S-a): plain press, no hold. "☐ READY" / "✓ READY" |
+| Next wave (1P) | x 38, y 128–172 | "Next: W4 · ⬡ HOLD" `type.title`; at 2P+ the strip has it |
+| Checklist (C2 option b) | x 38–1242, y 188–388 | ≤ 4 `ListRow` warnings, each with a target tab ("→ SHOP"); A jumps there. None: "Nothing left to do." |
+| Strip (2P/4P) | y 382–418 (4P) | `ReadyBar(ready[], nudge countdown)` + next wave |
+- **Reach it:** RB past the last tab, or ↑ from the top row of any tab; the checklist shows while it's focused. ↓ enters the checklist; LB goes back to the tab you came from. **Hints:** Ⓐ Ready · ↓ Checklist · View Breakdown; when ready: Ⓑ Not ready · View Breakdown.
 
-**Redesign delta:** the strip becomes `ReadyBar`. The READY body gets the checklist (C2), replacing the one-line summary. The header chip (§19.4a) is **unchanged**.
+**Redesign delta:** the strip becomes `ReadyBar`. The checklist (C2) replaces the one-line summary. The READY tab and the big button merge into the header button (§19.4a), so READY is drawn once.
 
 **Risks:** 4P nudge banner + request banner compete for the same slot (rule: the request takes it; the nudge keeps the pulse and strip line). The pulse must pass the flash lint (≤ 40% swing; 20% under flash reduction).
 
 ### 5.5 PREP (first break, before W1) (`mockup/break-prep`)
-**Mock state:** 4P on the opaque `Backdrop` (no arena), top line "BIOME 1 · CELLBLOCK A · ◈ NORMAL" in the strip. PICKS: START · IMPLANT · 1 of 2. SHOP and BUILD dimmed (`Tabs(Disabled)`).
-**Redesign delta:** the backdrop grid and top line were left out of Issue 29 waiting for tokens. **Now buildable**: show them. Otherwise **no change** (§23).
+**Mock state:** 4P on the opaque `Backdrop` (no arena), top line "BIOME 1 · CELLBLOCK A · ◈ NORMAL" in the strip (1P: in the header). "STARTING IMPLANT · 1 of 2" where the tabs would be, 3 implant cards that say what they do, the slot as the value. No tabs, ◎ or strip: there's nothing to spend or build yet. **Hints:** Ⓐ Pick · Ⓨ Details.
+**Redesign delta:** the backdrop grid and top line were left out of Issue 29 waiting for tokens. **Now buildable**: show them. The dimmed SHOP and BUILD tabs go (S.4). The flow is unchanged (§23).
 
 ## 6. Choice-point vote (`mockup/vote`, sub-page `:2` last call)
 **Purpose:** the team picks the next wave (type + reward) on one shared board, then shops knowing where it's going.
-**Mock state (break after W4, 4P):** 3 branches: ⊛ HUNT + ★◎ SPECIAL SHOP · ▦ LOCKDOWN + ⇄ EXCHANGE · ⧗ SURVIVE + — NORMAL ("plays if nobody votes"). P1 and P3 voted Hunt (leader, "▸ LEADING"). P2 is choosing (bracket on Lockdown). P4 chose later. Timer 0:14. `:2` LAST CALL · 0:08 · waiting on ◆ P4 (P4's row pulses). **1P:** only P1's row, no timer, the 1P looked-at card with the white frame and "✔ YOUR VOTE".
+**Mock state (break after W4, 4P):** 3 branches: ⊛ HUNT + ★◎ SPECIAL SHOP · ▦ LOCKDOWN + ⇄ EXCHANGE · ⧗ SURVIVE + — NORMAL ("plays if nobody votes"). P1 and P3 voted Hunt (leader, "▸ LEADING"). P2 is choosing (bracket on Lockdown). P4 chose later. Timer 0:14. `:2` (4P only) LAST CALL, timer 0:08, P4's row pulses with "waiting on you". **1P:** only P1's row, no timer, the 1P looked-at card with the white frame and "✔ YOUR VOTE".
 
 | Region | Rect | Component |
 |---|---|---|
-| Top strip | x 38–1242, y 24–80 | title "CHOOSE THE NEXT WAVE · W5 of Containment" · `ReadyBar`-style per-player states (✔ / … / ⏭) · timer `Meter` + digits |
-| Branch cards | 3 × 360 × 496, gaps 24, centred, y 104–600 (looked-at lifts 8 px) | **GAP: Card(Branch)** (wave glyph + type, goal, modifier chip, limits, reward, card text, prize rule, arena) + **GAP: VotesBand** (pips 32 px, "▸ LEADING" / "TIE") + `Bracket` × 4 (56 px arms) |
+| Top strip | x 38–1242, y 24–80 | title "CHOOSE THE NEXT WAVE" · timer `Meter` + digits (2P+) |
+| Branch cards | 3 × 360 × 496, gaps 24, centred, y 104–600 (looked-at lifts 8 px) | **GAP: Card(Branch)** (wave glyph + type, goal, modifier chip if any, reward, what the reward does) + **GAP: VotesBand** (pips 32 px, "▸ LEADING" / "TIE") + `Bracket` × 4 (56 px arms) |
 | Player row | 4 × 295 × 136 at the select column x, y 640–776 | `PlayerFrame` (no join prompt; empty slots blank) + state line + `HintBar` ≤ 2 |
 - **Focus start:** each bracket on the default card. **Hints:** choosing "Ⓐ Vote · Ⓑ Later" · voted "Ⓐ Move vote · Ⓑ Clear".
 
-**Redesign delta:** **no change** to the layout (§12 + §19.4b as built). Kit port: `Bracket`, `PlayerFrame`, `HintBar`; the shared board frame gets corner ticks (shared surface, C1).
+**Redesign delta:** **no change** to the layout (§12 + §19.4b as built). The cards lose limits, prize rule and arena, and each player's state shows once (S.4). Pause › THIS WAVE has the limits once the wave starts. Kit port: `Bracket`, `PlayerFrame`, `HintBar`; the shared board frame gets corner ticks (shared surface, C1).
 
-**Risks at 130% (1–2P; 115% at 3–4P):** the card's `howTo` line and arena line drop first, then the card text goes to 2 lines (§12.7). 4 pips + "▸ LEADING" in a 336 px band. Wave and reward glyphs are not in the atlas yet (§13.3).
+**Risks at 130% (1–2P; 115% at 3–4P):** the reward text goes to 2 lines (§12.7). 4 pips + "▸ LEADING" in a 336 px band. Wave and reward glyphs are not in the atlas yet (§13.3).
 
-## 7. Pause, disconnect and the playtest cards (`mockup/pause`, `:2` today's card for comparison, `mockup/pause-builds`, `mockup/pause-confirm`, `mockup/disconnect`, `mockup/playtest-note`)
+## 7. Pause, disconnect and the playtest cards (`mockup/pause`, `mockup/pause-builds`, `mockup/pause-confirm`, `mockup/disconnect`, `mockup/playtest-note`)
 **Purpose:** stop the whole game for everyone. Anyone drives (Q-130). Read the wave, builds, help and settings; leave or restart on purpose.
 **Mock state:** 4P in W3, opened by ▲ P2 (frame in amber, "by ▲ P2"). Playtest build, so NOTE shows: 9 rows today. Focus on RESUME with the ▲ shape at its corner. **1P:** 7 rows (no PLAYERS), "by ● P1".
 
@@ -228,7 +361,7 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 | Title row | y 88–136 | "PAUSED" `type.title` · "by ▲ P2" right · run line "Containment · W3 of 6 · ◈ NORMAL · 11:42" `type.min` |
 | Rows | x 192–592, y 160 + 56·i (+16 px for the rule) | `ListRow` × 8: RESUME · BUILDS · NOTE (`Chip` TEMP) · HELP · SETTINGS · PLAYERS · *(1 px rule)* · RESTART RUN · ABANDON RUN; ends y 624 |
 | THIS WAVE pane | x 624–1088, y 160–624 | `TextBlock`: objective in words, the limits ("◆ by 0:50 for ◎ +6 each · more enemies after 1:10 · ✗ fails at 1:40 · XP and ◎ are kept; ⇄ Exchange opens even if you fail"), the branch reward. Replaces the WAVE row (waves only; a break shows "THE BREAK": next wave + vote state) |
-| Help · hints | y 640 · y 688 | help line · `HintBar` Ⓐ Select · Ⓑ Resume · ↑↓ Move · View Tips (last device) |
+| Help · hints | y 640 · y 688 | help line on NOTE, RESTART and ABANDON only · `HintBar` Ⓐ Select · Ⓑ Resume · View Tips (last device) |
 - **BUILDS:** each player's Breakdown in their quadrant (1P centred, 2P halves), each pages their own with LB/RB. "LEFT" / "DISCONNECTED" quadrants greyed with words.
 - **Confirm** (`pause-confirm`, ABANDON at 4P): `Modal` x 320–960, y 216–584 + `HoldButton(irreversible)` (hazard edge) + countdown status "▲ P2: abandoning in 2 · Ⓑ cancels".
 - **Disconnect** (`disconnect`): `Modal(centred)` x 290–990, y 232–568, `Hazard` header band, the dropped player's shape 44 px, `HoldButton` "hold Ⓧ Continue without ▲ P2".
@@ -238,24 +371,25 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 - **Wide card with a THIS WAVE pane** (C4): 9 → 8 rows, and the wave's goal and limits are readable at a glance with no extra page. A rule separates RESTART / ABANDON from the rest.
 - NOTE gets a TEMP `Chip`, like the menu's PLAYTEST.
 - The confirm card's destructive button gets the hazard-stripe edge (design-system §4).
+- Cutting pass (S.4): fewer hints and help lines; Pause is now the one place in a wave for biome, difficulty, run time, reward and limits.
 - Holds, countdowns, auto-pause reasons, View Tips: **no change**.
 
 **Risks at 130% (1–2P runs; 3–4P runs pause at 115%):** today's narrow card can't hold 9 rows at 130% (pause-menu §9 planned 8 at a 66 px pitch = 528 px). The wide card fits 8 rows × 64 + the rule (528 px, y 152–680) if it grows to y 24–776 as pause-menu §9's 130% plan does; help line y 690, hints y 730. The pane text at 130% → 2 pages (Y More). Opener colour ▲ amber vs the gold pickup hue: the shape + "P2" carry it.
 
 ## 8. Results (`mockup/results`, `:2` 4P loss, `mockup/results-unlock`)
 **Purpose:** close the run, show each build, start again fast. Retry · Character select · Menu (§19.3).
-**Mock state, 1P win:** "CONTAINMENT CLEARED · 31:42 · ◈ NORMAL", run track "W1 ⧗✔ W2 ✕✔ ◇⇄ W3 ▦✔ W4 ⬡✗ ◇★◎ W5 ⊛✔ ♜✔ ♜✔" ("waves 6 / 7 · 1 failed"; run shape from data, illustrative). P1 build (Gravity Well E2, …). Research block +91 with 5 breakdown lines, "Total 64 → 155", "Next: Overclocked · ready in the LAB 🔓". Challenge "Cold Storage ✔ COMPLETE". **`:2` 4P loss:** "RUN OVER · lost in W5 of Containment · 21:10", research band (2 rows), 4 columns with frozen builds, ◆ P4 "left at W4" (so RETRY is unavailable, "◆ P4 left"). **`results-unlock`:** the NEW UNLOCK card (Cryo Failure, "completed by ■ P3").
+**Mock state, 1P win:** "CONTAINMENT CLEARED · 31:42 · ◈ NORMAL", run track "W1 ⧗✔ W2 ✕✔ ◇⇄ W3 ▦✔ W4 ⬡✗ ◇★◎ W5 ⊛✔ ♜✔ ♜✔" (run shape from data, illustrative). P1 build (Gravity Well E2, …). Research block +91, "Next: Overclocked · ready in the LAB" (the 5 breakdown lines and the total are behind Ⓧ). Challenge "Cold Storage ✔ COMPLETE". **`:2` 4P loss:** "RUN OVER · lost in W5 of Containment · 21:10", research band (2 rows), 4 columns with frozen builds, ◆ P4 "left at W4" (so RETRY is unavailable, "◆ P4 left"). **`results-unlock`:** the NEW UNLOCK card (Cryo Failure, "completed by ■ P3").
 
 | Region | Rect | Component |
 |---|---|---|
 | Header | x 38–1242, y 24–112 | outcome `type.title` + **GAP: RunTrack** (wave glyph + ✔/✗/☠/·) |
-| 1P body | build x 38–806, y 124–664 · research x 830–1242 | build: 4 `Tile` + 4 implant rows (`{slot}` + name) + StrainMarks + serum and item lines · research: `Chip(Research)`, count-up `type.display`, breakdown `ListRow`s, challenge `Meter` |
-| 2P+ body | band y 124–192 · columns 4 × 295, y 204–664 at select x | `PlayerFrame` (the "left" state greyed with words) + `Tile` 2 × 2 + `{body}` + StrainMarks + counts + `HintBar` "Ⓨ Build · Ⓧ Research" |
+| 1P body | build x 38–806, y 124–664 · research x 830–1242 | build: 4 `Tile` + StrainMarks (the rest: Ⓨ Build) · research: `Chip(Research)`, count-up `type.display`, next unlock, challenge `Meter` (the rest: Ⓧ Research) · RUN STATS: 3 rows |
+| 2P+ body | band y 124–192 · columns 4 × 295, y 204–664 at select x | `PlayerFrame` (the "left" state greyed with words) + `Tile` 2 × 2 (empty slots draw nothing) + StrainMarks + `HintBar` "Ⓨ Build · Ⓧ Research" |
 | Exit bar | y 688–744 | 3 × `ListRow` buttons 360 × 56 (shared focus with the last mover's shape) + hint line y 750 |
 | Unlock card | x 340–940, y 250–550 | `Modal(centred)` + Portrait 128 + "Ⓐ OK" |
 - **Focus start:** RETRY (CHARACTER SELECT after a subject unlock).
 
-**Redesign delta:** kit port (`PlayerFrame`, `Tile`, `Modal`, buttons). **Option: a RUN STATS block** (C5) on the 1P right column under research, and as page 2 of Build details at 2P+ (fake: damage dealt, kills, best weapon, HP healed, revives, ◎ spent; marked "sample"). Otherwise **no change** (§15, §19.3, §20.4).
+**Redesign delta:** kit port (`PlayerFrame`, `Tile`, `Modal`, buttons). **A RUN STATS block** (C5) on the 1P right column under research: damage dealt, kills, best weapon. Page 2 of Build details, at every count, has all six (+ HP healed, revives, ◎ spent; sample numbers). Build and research details move behind Ⓨ and Ⓧ at 1P, as they already are at 2P+ (S.4). Otherwise **no change** (§15, §19.3, §20.4).
 
 **Risks:** a 4P column of 295 × 460 with 4 Evolved short names + 6 strain rings: strains collapse to the top 3 + "+3". The run track with 9 entries at 130% wraps to 2 rows (the header grows 24 px). That only happens at 1–2P; check the 4P column height at 115%.
 
@@ -307,7 +441,7 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 ---
 
 ## 12. Choices (decided by the user 2026-12-21: all as recommended)
-**Decided: C1 (a) · C2 (b) · C3 (a) · C4 (b) · C5 (b) · C6 (a) · C7 (b).** The table keeps the options for the record.
+**Decided: C1 (a) · C2 (b) · C3 (a) · C4 (b) · C5 (b) · C6 (a) · C7 (b).** The table keeps the options for the record. The simplify pass keeps all seven, with two effects: C2's checklist opens from the header READY button (S-a), and C3 matters less, since the break has at most 4 tabs. Under (b) of S-a, both go back to how they read here.
 
 | # | Choice | Options | Recommendation (= decision) |
 |---|---|---|---|
@@ -334,11 +468,11 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 | `mockup/break-picks` | `:2` P2 replace confirm full size at 2P | 1, 2, 4 |
 | `mockup/break-shop` | — | 1, 2, 3, 4 |
 | `mockup/break-build` · `mockup/break-breakdown` | `breakdown:2` page 2 | 1, 4 |
-| `mockup/break-trade` | — | 2, 4 |
-| `mockup/break-ready` | `:2` checklist option (a) vs (b) | 1, 4 |
+| `mockup/break-trade` | — (`:2` removed) | 2, 4 |
+| `mockup/break-ready` | — (`:2` removed) | 1, 4 |
 | `mockup/break-prep` | — | 1, 4 |
-| `mockup/vote` | `:2` last call | 1, 4 |
-| `mockup/pause` | `:2` today's narrow card · `pause-builds` · `pause-confirm` · `disconnect` · `playtest-note` | 1, 4 (builds also 2) |
+| `mockup/vote` | `:2` last call | 1, 4 (`:2` 4 only) |
+| `mockup/pause` | (`:2` removed) · `pause-builds` · `pause-confirm` · `disconnect` · `playtest-note` | 1, 4 (builds also 2) |
 | `mockup/results` | `:2` 4P loss with a left slot · `results-unlock` | 1, 4 |
 | `mockup/menu-lab` · `mockup/menu-settings` · `mockup/menu-help` | `:2` as in §9–§11 | 1 |
 - Contact sheet per page: [1P 100%] [4P 100%] / [4P 115%] [4P greyscale] at 1280 × 800, through `ui-matrix` (fit probe on); 130% is probed at 1P and 2P (Q-182). Shared-screen pages (menu, Lab, Settings, Help) use [100%] [130%] / [deutan] [greyscale].
@@ -354,11 +488,11 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 | HudPanel | HUD | `WaveHud.Corner` (screen code) |
 | ObjectiveLine + LimitTrack, BossBlock, EdgePointer | HUD | `ObjectiveHud` (screen code) |
 | World widgets drawn in 2D (HP bar, identity ring, revive marker + arc, aim laser / reticle, AUTO ring) | HUD | `WorldView`, `ReviveHud` (3D / screen code) |
-| BuildRail (1P) and BuildStrip (2P row, 3–4P strip, 1P in-wave strip) | break, HUD | `BreakScreen.Rail.cs`, `WaveHud.BuildStripDraw` |
+| BuildStrip (weapons, or body + strains; every count; also the optional 1P in-wave strip). No BuildRail any more | break, HUD | `BreakScreen.Rail.cs`, `WaveHud.BuildStripDraw` |
 | BodyFigure (Breakdown page 1) and a kit BodySlot glyph | break, results | `Ui.BodySlot` helper, `BreakScreen.Breakdown.cs` |
 | ElementMark (solid / hollow striped hex), StrainMark (ring + pips), ReactionMark (two-colour diamond) | break, select, results | `BuildIcons` (screen code) |
-| CraftBracket (joins two tiles + label) | BUILD | `Tile(Target)` outlines one tile only |
-| TipLine + Explain overlay (badges + legend) | break | `BreakScreen.Tips.cs` |
+| CraftBracket (joins two tiles, no label) | BUILD | `Tile(Target)` outlines one tile only |
+| TipLine (only with Tips on) + Explain overlay (badges + legend) | break | `BreakScreen.Tips.cs` |
 | Card kinds: Branch (vote), Subject and Challenge (Lab), Action (TRADE) | vote, Lab, TRADE | `CardKind` has weapon / serum / implant / item / stat only |
 | VotesBand (pips + LEADING / TIE) | vote | `BreakScreen.Vote.cs` |
 | RosterTile + Portrait (listed in design-system §7, not in `Kit.cs`) | select, Lab, results | `Portraits.cs` (screen code) |
@@ -368,6 +502,6 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 | Token `type.wordmark` (96 px) | title, menu | literal in `MainMenu` |
 | **Glyphs not in `glyphs.json`:** pad and key glyphs (`pad.*`, `key.*`), wave types (⧗ ✕ ⊛ ⬡ ▦ ⇥ ♜), branch rewards (◎+ ⇧+ ▣ ★◎ ⇄), revive ⚕ / ⚕̸, role icons, body slots, ⇧ level, ⚠, ⛨, ⏸ | everywhere | drawn as font characters or screen code |
 | Model-render icons for weapons and implants (`--render-icons`) | break, results, Lab | none yet: greybox (family pictogram + mode badge), so the mocks use the greybox |
-- Where a gap's drawing already exists as a static routine (Rail, Breakdown figure, objective line), the builder may call it and caption the cell "legacy draw". Otherwise draw a dashed `line.idle` placeholder with the gap name in `type.min`, so the sheet shows what N2 must build.
+- Where a gap's drawing already exists as a static routine (Breakdown figure, objective line), the builder may call it. On the pages the simplify pass changes, gaps are drawn solid and named in the sheet's header, not on the screen: the labels made the screens look busier than they will be. Unchanged pages keep their dashed "GAP" placeholders.
 
 ## Review notes

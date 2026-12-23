@@ -179,8 +179,10 @@ public static class Kit
     /// <summary>
     /// A player's panel (design-system §7): owner frame and line, shape + "Pn" + name in the header, and the state shown
     /// with a glyph or words, never colour alone. Returns the body rectangle under the header.
+    /// <paramref name="header"/>: a taller header than <see cref="FrameHeader"/> (the 1P break); <paramref name="words"/>:
+    /// what the Disconnected / Out body says in place of its default (a paused build, a slot that left).
     /// </summary>
-    public static Rect2 PlayerFrame(CanvasItem c, Rect2 r, int slot, FrameState state, string name, double time, bool keyboard = false)
+    public static Rect2 PlayerFrame(CanvasItem c, Rect2 r, int slot, FrameState state, string name, double time, bool keyboard = false, float header = 0f, string? words = null)
     {
         Color pc = Ui.PlayerColor(slot);
         bool dim = state is FrameState.Out or FrameState.Disconnected or FrameState.Empty;
@@ -190,7 +192,7 @@ public static class Kit
             if (A11y.ReducedMotion) Ui.Frame(c, r, pc, FocusW, RMd); // static 3 px
             else Ui.Frame(c, r, pc.Lerp(Ui.White, 1f - A11y.Pulse(time, 0.4f)), FocusW, RMd);
         }
-        float hh = FrameHeader;
+        float hh = MathF.Max(FrameHeader, header);
         var head = new Rect2(r.Position, new Vector2(r.Size.X, hh));
         c.DrawRect(new Rect2(r.Position + new Vector2(0, hh), new Vector2(r.Size.X, Hair)), Ui.Rule);
         float x = r.Position.X + S3;
@@ -229,10 +231,10 @@ public static class Kit
                 break;
             }
             case FrameState.Disconnected:
-                TextBlock(c, new Rect2(body.Position, new Vector2(body.Size.X, Line(TBody) * 2)), "Controller disconnected · reconnect to continue", TBody, Ui.Txt2);
+                TextBlock(c, new Rect2(body.Position, new Vector2(body.Size.X, Line(TBody) * 2)), words ?? "Controller disconnected · reconnect to continue", TBody, Ui.Txt2);
                 break;
             case FrameState.Out:
-                TextBlock(c, new Rect2(body.Position, new Vector2(body.Size.X, Line(TBody) * 2)), "Spectating until the wave ends", TBody, Ui.Txt2);
+                TextBlock(c, new Rect2(body.Position, new Vector2(body.Size.X, Line(TBody) * 2)), words ?? "Spectating until the wave ends", TBody, Ui.Txt2);
                 break;
         }
         _ = head;
@@ -288,104 +290,121 @@ public static class Kit
     public static Vector2 CardMin(float w, int nameLines = 2) => new(w, Line(TMin) * 2 + Line(TLabel) * nameLines + Line(TNum) + S2 * 2 + S1 * 2 + 4);
 
     /// <summary>
-    /// An offer card (design-system §7): kind word + glyph, name (2 lines), price; states shown by shape and words —
-    /// focus = white frame, can't afford = ⊘ reason chip, locked = lock glyph, NEW chip, chosen = check, dimmed under a modal.
+    /// An offer card (design-system §7): kind word + glyph, name, price; states shown by shape and words —
+    /// focus = white frame, can't afford = grey price + ⊘ reason chip, locked = lock glyph, NEW chip, chosen = check, dimmed under a modal.
     /// <paramref name="ribbon"/>: the one ribbon (ui-ux §19.8) along the bottom; <paramref name="hoveredBy"/>: other players' brackets.
-    /// <paramref name="value"/>: words in place of the price (a stat pick's "+12% · II", a Lab cost; no coin); <paramref name="detail"/>:
-    /// one <c>type.min</c> line in the chips row when no chip is shown (a serum's trade-off). Both default to today's card (N1 Issue 22).
+    /// <paramref name="value"/>: words in place of the price (a stat pick's "+12%", an implant's slot; no coin).
+    /// <paramref name="detail"/>: what it does, wrapped to at most 3 <c>type.min</c> lines under the name; a second line after "\n"
+    /// (a trade-off) is kept apart and Bold. When it doesn't all fit, <paramref name="detailShort"/> is tried, else nothing is drawn
+    /// (the screen's focus line has the full text). <paramref name="element"/>: the weapon's element mark at the right of the kind
+    /// row, never its word. <paramref name="need"/>: how much money is missing (the chip's number; the price when not given).
+    /// Returns whether the card shows all of <paramref name="detail"/>.
     /// </summary>
-    public static void Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null,
-        string? value = null, string? detail = null)
+    public static bool Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null,
+        string? value = null, string? detail = null, string? detailShort = null, string? element = null, int need = -1)
     {
         bool dim = state.HasFlag(CardState.Dimmed), focus = state.HasFlag(CardState.Focus);
+        // Shorter than its parts (a 3–4P quadrant card, N1 Issue 22): the bottom row then holds the ribbon and the price side by side.
+        bool compact = r.Size.Y < CardMin(r.Size.X, nameLines).Y - 0.5f;
+        float gap = compact ? 0 : S1;
         Color fill = kind is CardKind.Item or CardKind.Stat ? Ui.CardItem : Ui.Card;
         CardShape(c, r, kind, fill, focus ? Ui.Focus : Ui.CardLine, focus ? FocusW : Hair);
         Color tx = dim ? Ui.Txt2 with { A = 0.55f } : Ui.Txt, tx2 = dim ? Ui.Off : Ui.Txt2;
         float x = r.Position.X + S3, w = r.Size.X - 2 * S3, y = r.Position.Y + S2 + (kind == CardKind.Implant ? 4 : 0);
         // Kind row: glyph + word, and the state marks on the right.
-        float marks = 0;
-        if (state.HasFlag(CardState.Locked) || state.HasFlag(CardState.Unlocked)) marks += IconMin + S1;
-        if (state.HasFlag(CardState.Chosen)) marks += IconMin + S1;
-        Ui.Draw(c, KindGlyph(kind), new Vector2(x, y + (Line(TMin) - IconMin) / 2), IconMin, tx2);
-        Ui.Text(c, new Vector2(x + IconMin + S1, y), KindWord(kind), TMin, tx2, Ui.Bold, MathF.Max(8, w - IconMin - S1 - marks));
-        float mx = r.End.X - S3;
-        if (state.HasFlag(CardState.Locked) || state.HasFlag(CardState.Unlocked))
-        {
-            mx -= IconMin;
-            Ui.Draw(c, state.HasFlag(CardState.Locked) ? G.Lock : G.Unlock, new Vector2(mx, y + (Line(TMin) - IconMin) / 2), IconMin, tx);
-            mx -= S1;
-        }
-        if (state.HasFlag(CardState.Chosen))
-        {
-            mx -= IconMin;
-            Ui.Draw(c, G.Check, new Vector2(mx, y + (Line(TMin) - IconMin) / 2), IconMin, tx);
-        }
-        y += Line(TMin) + S1;
+        float mx = r.End.X - S3, my = y + (Line(TMin) - IconMin) / 2;
+        void Mark(string glyph) { mx -= IconMin; Ui.Draw(c, glyph, new Vector2(mx, my), IconMin, tx); mx -= S1; }
+        if (state.HasFlag(CardState.Locked) || state.HasFlag(CardState.Unlocked)) Mark(state.HasFlag(CardState.Locked) ? G.Lock : G.Unlock);
+        if (state.HasFlag(CardState.Chosen)) Mark(G.Check);
+        if (element != null) { mx -= IconMin; Ui.Element(c, element, new Vector2(mx, my), IconMin); mx -= S1; }
+        Ui.Draw(c, KindGlyph(kind), new Vector2(x, my), IconMin, tx2);
+        float kindY = y, kindRoom = MathF.Max(8, mx - x - IconMin - S1);
+        y += Line(TMin) + gap;
         // Reflow (§3.1): wrap and step down in the lines the card has, then the short form (never "…").
         Ui.Block nb = Ui.Layout(name, TLabel, w, Line(TLabel) * nameLines + 1, Ui.Bold, nameLines);
         if (!nb.Fits && shortName != null) nb = Ui.Layout(shortName, TLabel, w, Line(TLabel) * nameLines + 1, Ui.Bold, nameLines);
         Ui.Draw(c, new Vector2(x, y), nb, tx, w);
-        y += Line(TLabel) * nameLines + S1;
-        // Shorter than its parts (a 3–4P quadrant card, N1 Issue 22): one bottom row holds the price on the right and, on the
-        // left, the can't-afford mark (⊘ + price, in place of the price), else NEW, else the ribbon's short form.
-        if (r.Size.Y < CardMin(r.Size.X, nameLines).Y - 0.5f)
-        {
-            CompactBottom(c, r, x, w, state, price, ribbon, value, tx, tx2);
-            if (dim) c.DrawRect(r, Ui.ScrimLight);
-            if (hoveredBy != null) foreach (int s in hoveredBy) Bracket(c, r, s);
-            return;
-        }
-        // Chips row: NEW / can't afford (reason chip, words).
+        y += Line(TLabel) * (detail != null ? nb.Lines.Count : nameLines) + gap; // what it does follows the name's last line
+        // The bottom row: the price ends space.4 above the ribbon's band where the card has the room (BUG-0013: nothing touches it).
+        bool band = ribbon.Length > 0 && !compact;
+        float bandTop = r.End.Y - Line(TMin) - S1 - 2;
+        float py = value == "" && !band ? r.End.Y - (compact ? S1 : S2) : compact ? r.End.Y - S1 - Line(TNum) : !band ? r.End.Y - S2 - Line(TNum) : bandTop - Line(TNum) - Math.Clamp(bandTop - Line(TNum) - y, S1, S4);
+        // Chips row: NEW / can't afford (reason chip, words), when the card has a row for it.
+        bool poor = state.HasFlag(CardState.CantAfford), chips = !compact || y + ChipH <= py + 1, said = false;
         float cx = x;
-        if (state.HasFlag(CardState.New)) cx += Chip(c, new Vector2(cx, y), ChipKind.Status, "NEW", maxW: r.End.X - S3 - cx) + S1;
-        if (state.HasFlag(CardState.CantAfford)) Chip(c, new Vector2(cx, y), ChipKind.Status, $"need {price}", G.Ban, maxW: r.End.X - S3 - cx);
-        else if (detail is { Length: > 0 } && cx == x) Ui.Text(c, new Vector2(x, y), detail, TMin, tx2, null, w);
+        if (chips && state.HasFlag(CardState.New)) { cx += Chip(c, new Vector2(cx, y), ChipKind.Status, "NEW", maxW: r.End.X - S3 - cx) + S1; said = true; }
+        if (chips && poor)
+        {
+            string words = $"need {(need >= 0 ? need : price)}";
+            if (!compact) Chip(c, new Vector2(cx, y), ChipKind.Status, words, G.Ban, maxW: r.End.X - S3 - cx);
+            else // a compact card is too narrow for the chip's plate: the same glyph and words without it
+            {
+                Ui.Draw(c, G.Ban, new Vector2(cx, y + (Line(TMin) - IconMin) / 2), IconMin, tx);
+                Ui.Text(c, new Vector2(cx + IconMin + S1, y), words, TMin, tx, Ui.Bold, r.End.X - S2 - cx - IconMin - S1);
+            }
+            said = true;
+        }
+        if (said) y += ChipH + S1;
+        bool shown = string.IsNullOrEmpty(detail) || Details(c, new Rect2(x, y, w, py - y), detail, tx);
+        if (!shown && !string.IsNullOrEmpty(detailShort)) Details(c, new Rect2(x, y, w, py - y), detailShort, tx);
         // Price, bottom right, tabular (or the value words in its place).
-        float py = r.End.Y - S2 - Line(TNum) - (ribbon.Length > 0 ? Line(TMin) + S1 : 0);
-        if (value != null)
-            Ui.Text(c, new Vector2(x, py), value, TNum, tx, Ui.Bold, w, HorizontalAlignment.Right);
-        else
-        {
-            string p = price.ToString(CultureInfo.InvariantCulture);
-            float pw = Ui.Width(p, TNum, Ui.Bold);
-            Ui.Draw(c, G.Coin, new Vector2(r.End.X - S3 - pw - IconMin - S1, py + (Line(TNum) - IconMin) / 2), IconMin, tx2);
-            Ui.Text(c, new Vector2(r.End.X - S3 - pw, py), p, TNum, state.HasFlag(CardState.CantAfford) ? tx2 : tx, Ui.Bold);
-        }
-        if (ribbon.Length > 0)
-        {
-            var rr = new Rect2(r.Position.X + 2, r.End.Y - Line(TMin) - S1 - 2, r.Size.X - 4, Line(TMin) + S1);
-            Ui.Box(c, rr, Ui.Header, null, 0, RSm);
-            string rib = Ui.First(rr.Size.X - 2 * S2, TMin, Ui.Bold, ribbon, ribbon.Split(" · ")[0]); // the ribbon's short form: its first part
-            Ui.TextMid(c, rr.Position + new Vector2(S2, 0), rr.Size.Y, rib, TMin, tx, Ui.Bold, rr.Size.X - 2 * S2);
-        }
-        if (dim) c.DrawRect(r, Ui.ScrimLight);
-        if (hoveredBy != null) foreach (int s in hoveredBy) Bracket(c, r, s);
-    }
-
-    /// <summary>The compact card's bottom row (see <see cref="Card"/>).</summary>
-    private static void CompactBottom(CanvasItem c, Rect2 r, float x, float w, CardState state, int price, string ribbon, string? value, Color tx, Color tx2)
-    {
-        float py = r.End.Y - S2 - Line(TNum);
-        string p = price.ToString(CultureInfo.InvariantCulture);
-        if (state.HasFlag(CardState.CantAfford))
-        {
-            Chip(c, new Vector2(x, py + (Line(TNum) - ChipH) / 2), ChipKind.Status, p, G.Ban, maxW: w);
-            return;
-        }
         float right = r.End.X - S3;
         if (value != null) right -= Ui.Text(c, new Vector2(x, py), value, TNum, tx, Ui.Bold, w, HorizontalAlignment.Right);
         else
         {
+            string p = price.ToString(CultureInfo.InvariantCulture);
             float pw = Ui.Width(p, TNum, Ui.Bold);
-            Ui.Text(c, new Vector2(right - pw, py), p, TNum, tx, Ui.Bold);
+            Ui.Text(c, new Vector2(right - pw, py), p, TNum, poor ? tx2 : tx, Ui.Bold);
             Ui.Draw(c, G.Coin, new Vector2(right - pw - IconMin - S1, py + (Line(TNum) - IconMin) / 2), IconMin, tx2);
             right -= pw + IconMin + S1;
         }
-        float room = right - S1 - x;
-        if (state.HasFlag(CardState.New)) { if (ChipWidth("NEW") <= room) Chip(c, new Vector2(x, py + (Line(TNum) - ChipH) / 2), ChipKind.Status, "NEW"); return; }
-        if (ribbon.Length == 0) return;
-        string rib = Ui.FirstAt(room, Ui.Scaled(TMin), Ui.Bold, ribbon, ribbon.Split(" · ")[0]);
-        if (rib.Length > 0) Ui.TextMid(c, new Vector2(x, py), Line(TNum), rib, TMin, tx, Ui.Bold, room);
+        string kindRow = "";
+        if (compact)
+        {
+            float room = right - S1 - x;
+            if (poor && !said) { Ui.Draw(c, G.Ban, new Vector2(x, py + (Line(TNum) - IconMin) / 2), IconMin, tx); room -= IconMin + S1; x += IconMin + S1; } // no row for the chip: ⊘ by the price
+            if (!said && state.HasFlag(CardState.New)) { if (ChipWidth("NEW") <= room) Chip(c, new Vector2(x, py + (Line(TNum) - ChipH) / 2), ChipKind.Status, "NEW"); }
+            else if (ribbon.Length > 0)
+            {
+                // On the free row above the price, else beside it, else its short form (the first part); on a card with no room
+                // for either it takes the place of the kind's word (the kind's glyph stays): what it completes matters more.
+                string rib = Ui.FirstAt(room, Ui.Scaled(TMin), Ui.Bold, ribbon, ribbon.Split(" · ")[0]);
+                if (!said && string.IsNullOrEmpty(detail) && y + Line(TMin) <= py + 1 && Ui.Fits(ribbon, TMin, w, Ui.Bold)) Ui.Text(c, new Vector2(r.Position.X + S3, y), ribbon, TMin, tx, Ui.Bold, w);
+                else if (rib.Length > 0) Ui.TextMid(c, new Vector2(x, py), Line(TNum), rib, TMin, tx, Ui.Bold, room);
+                else kindRow = Ui.FirstAt(kindRoom, Ui.Scaled(TMin), Ui.Bold, ribbon, ribbon.Split(" · ")[0], ribbon.Split(':')[0]);
+            }
+        }
+        else if (band)
+        {
+            var rr = new Rect2(r.Position.X + 2, bandTop, r.Size.X - 4, Line(TMin) + S1);
+            Ui.Box(c, rr, Ui.Header, null, 0, RSm);
+            string rib = Ui.First(rr.Size.X - 2 * S2, TMin, Ui.Bold, ribbon, ribbon.Split(" · ")[0]); // the ribbon's short form: its first part
+            Ui.TextMid(c, rr.Position + new Vector2(S2, 0), rr.Size.Y, rib, TMin, tx, Ui.Bold, rr.Size.X - 2 * S2);
+        }
+        Ui.Text(c, new Vector2(r.Position.X + S3 + IconMin + S1, kindY), kindRow.Length > 0 ? kindRow : KindWord(kind), TMin, kindRow.Length > 0 ? tx : tx2, Ui.Bold, kindRoom);
+        if (dim) c.DrawRect(r, Ui.ScrimLight);
+        if (hoveredBy != null) foreach (int s in hoveredBy) Bracket(c, r, s);
+        return shown;
+    }
+
+    /// <summary>A card's "what it does" (≤ 3 lines) and its trade-off line; false (nothing drawn) when they don't all fit.</summary>
+    private static bool Details(CanvasItem c, Rect2 r, string detail, Color col)
+    {
+        string[] parts = detail.Split('\n');
+        var blocks = new List<Ui.Block>();
+        float h = 0;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            float room = MathF.Max(0, r.Size.Y - h);
+            Ui.Block b = Ui.Layout(parts[i], TMin, r.Size.X, room, i > 0 ? Ui.Bold : null, parts.Length > 1 ? 1 : 3);
+            if (!b.Fits && i == 0) b = Ui.Layout(parts[0], TMin, r.Size.X, room, null, 3); // over a trade-off: one line when the narrow face allows it
+            if (!b.Fits) return false;
+            blocks.Add(b);
+            h += b.Height;
+        }
+        float y = r.Position.Y;
+        foreach (Ui.Block b in blocks) y += Ui.Draw(c, new Vector2(r.Position.X, y), b, col, r.Size.X);
+        return true;
     }
 
     // ------------------------------------------------------------------ Tile

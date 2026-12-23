@@ -31,90 +31,67 @@ public sealed partial class MockupPages
     {
         Arena(c, n, true);
         bool last = sub == 1;
-        // Top strip: title · per-player states · timer.
+        // Top strip: title and timer only; who voted for what is on the cards and in the player row.
         float th = MathF.Max(56, Line(TTitle) + 8);
-        Ui.TextMid(c, new Vector2(X0, Top), th, last ? "LAST CALL" : "CHOOSE THE NEXT WAVE", TTitle, Ui.Txt, Ui.Bold, 460);
-        float tx = X1;
+        Ui.TextMid(c, new Vector2(X0, Top), th, D.S(last ? "vote.lastCall.title" : "vote.title"), TTitle, Ui.Txt, Ui.Bold, 700);
         if (n > 1)
         {
-            string timer = last ? "0:08" : D.S("vote.timer");
+            string timer = D.S(last ? "vote.lastCall.timer" : "vote.timer");
             float tw = Ui.Width(timer, TNum, Ui.Bold);
             Ui.TextMid(c, new Vector2(X1 - tw, Top), th, timer, TNum, Ui.Txt, Ui.Bold);
             Meter(c, new Rect2(X1 - tw - S2 - 120, Top + th / 2 - 4, 120, 8), last ? 0.25f : 0.45f, Ui.Txt);
-            tx = X1 - tw - S2 - 120 - S4;
-            List<string> states = D.Strs("vote.states");
-            for (int p = n - 1; p >= 0; p--)
-            {
-                string st = last && p == 3 ? "◌ P4" : states[p].Split(' ')[0];
-                float w = Ui.Width(st, TMin, Ui.Bold) + IconMin + S1;
-                tx -= w;
-                Ui.Draw(c, Ui.Shape(p), new Vector2(tx, Top + (th - IconMin) / 2), IconMin, Ui.PlayerColor(p));
-                Ui.TextMid(c, new Vector2(tx + IconMin + S1, Top), th, st, TMin, Ui.Txt, Ui.Bold);
-                tx -= S3;
-            }
         }
-        string subTitle = last ? D.S("vote.lastCall").Replace("LAST CALL · ", "") : "W5 of Containment";
-        if (Ui.Fits(subTitle, TMin, tx - X0 - 480)) Ui.Text(c, new Vector2(X0 + 470, Top + (th - Line(TMin)) / 2), subTitle, TMin, Ui.Txt2, null, tx - X0 - 480);
-        // The board: 3 branch cards (GAP: Card(Branch)) with the votes band (GAP: VotesBand) and the brackets.
+        // The board: 3 branch cards (the Card(Branch) gap) with the votes band (the VotesBand gap) and the brackets.
         float cardW = 360, gap = 24, x0 = (Ui.W - 3 * cardW - 2 * gap) / 2, y0 = 104, y1 = n == 1 ? 680 : 600;
         var board = new Rect2(x0 - 12, y0 - 12, 3 * cardW + 2 * gap + 24, y1 - y0 + 24);
         Ticks(c, board, Ui.Txt2);
         List<JsonNode> br = D.A("vote.branches");
-        int[] votes = n == 1 ? [0] : [0, last ? 0 : -1, 0, -1];
+        int[] votes = n == 1 ? [0] : [0, last ? 1 : -1, 0, -1];
         int[] looking = n == 1 ? [0] : [0, 1, 0, -1];
         for (int i = 0; i < 3; i++)
         {
             bool lifted = looking.Contains(i);
             var r = new Rect2(x0 + i * (cardW + gap), y0 - (lifted ? 8 : 0), cardW, y1 - y0);
             Ui.Box(c, r, Ui.Card, n == 1 && i == 0 ? Ui.Focus : Ui.CardLine, n == 1 && i == 0 ? FocusW : Hair, RMd);
-            Rect2 a = Gap(c, r.Grow(-4), "Card(Branch)");
-            BranchCard(c, a, br[i], n);
+            BranchCard(c, new Rect2(r.Position + new Vector2(S4, S4), r.Size - new Vector2(2 * S4, 2 * S4)), br[i]);
             // Votes band.
             float bh = MathF.Max(48, Line(TMin) + 24);
             var band = new Rect2(r.Position.X + 8, r.End.Y - bh - 8, r.Size.X - 16, bh);
             Ui.Box(c, band, Ui.SlotBg, null, 0, RSm);
-            Dashed(c, band, GapLine);
             float px = band.Position.X + S2;
             for (int p = 0; p < n; p++)
                 if (votes[p] == i) { Ui.Draw(c, Ui.Shape(p), new Vector2(px, band.Position.Y + (bh - 32) / 2), 32, Ui.PlayerColor(p)); px += 32 + S1; }
             string lead = n == 1 ? (i == 0 ? "✓ YOUR VOTE" : "") : i == 0 ? "▸ LEADING" : "";
             if (lead.Length > 0) Ui.TextMid(c, new Vector2(px + S2, band.Position.Y), bh, lead, TMin, Ui.Txt, Ui.Bold, band.End.X - px - S3);
-            else Ui.TextMid(c, new Vector2(band.End.X - 160, band.Position.Y), bh, "GAP: VotesBand", TMin, Ui.Txt2, Ui.Bold, 156, HorizontalAlignment.Right);
             for (int p = 0; p < n; p++) if (looking[p] == i) Bracket(c, r, p);
         }
         if (n == 1)
         {
-            HintRow(c, [("A", "Vote"), ("B", "Later")], false);
+            HintRow(c, [("A", "Move vote"), ("B", "Clear")], false); // P1 has voted here
             return;
         }
         // Player row: 4 × 295 × 136 at the select column x.
-        List<string> st2 = D.Strs("vote.states");
+        List<string> states = D.Strs(last ? "vote.lastCall.states" : "vote.states");
         for (int p = 0; p < 4; p++)
         {
-            Rect2 col = Column(p, 640, Bottom);
-            FrameState fs = last && p == 3 ? FrameState.Nudged : FrameState.Active;
-            Rect2 b = PlayerFrame(c, col, p, fs, Short(p), T, Kb(p));
-            string line = last && p == 3 ? "» later · waiting on you" : last && p == 1 ? "✓ Lockdown" : st2[p];
-            Ui.Text(c, b.Position, line, TBody, Ui.Txt, Ui.Bold, b.Size.X);
-            bool voted = line.StartsWith('✓');
-            HintBar(c, new Rect2(b.Position.X, b.End.Y - HintH, b.Size.X, HintH), voted ? [("A", "Move vote"), ("B", "Clear")] : [("A", "Vote"), ("B", "Later")], Kb(p));
+            Rect2 b = PlayerFrame(c, Column(p, 640, Bottom), p, last && p == 3 ? FrameState.Nudged : FrameState.Active, "", T, Kb(p));
+            Ui.Text(c, b.Position, states[p], TBody, Ui.Txt, Ui.Bold, b.Size.X);
+            HintBar(c, new Rect2(b.Position.X, b.End.Y - HintH, b.Size.X, HintH), votes[p] >= 0 ? [("A", "Move vote"), ("B", "Clear")] : [("A", "Vote"), ("B", "Later")], Kb(p));
         }
     }
 
-    private static void BranchCard(CanvasItem c, Rect2 a, JsonNode b, int n)
+    /// <summary>A branch: wave, goal, modifier (if any), reward and what it does. The limits show in Pause › THIS WAVE once the wave starts.</summary>
+    private static void BranchCard(CanvasItem c, Rect2 a, JsonNode b)
     {
-        float x = a.Position.X, w = a.Size.X, y = a.Position.Y, end = a.End.Y - MathF.Max(48, Line(TMin) + 24) - S3;
-        bool Room(float h) => y + h <= end;
+        float x = a.Position.X, w = a.Size.X, y = a.Position.Y;
         Ui.Text(c, new Vector2(x, y), $"{MockData.S(b["glyph"])} {MockData.S(b["type"])}", TNum, Ui.Txt, Ui.Bold, w);
-        y += Line(TNum) + S1;
-        y += TextBlock(c, new Rect2(x, y, w, Line(TBody) * 2), MockData.S(b["goal"]), TBody, Ui.Txt) + S2;
-        if (Room(ChipH)) { Chip(c, new Vector2(x, y), ChipKind.Status, MockData.S(b["modifier"]), maxW: w); y += ChipH + S2; }
-        if (Room(Line(TMin))) { Ui.Text(c, new Vector2(x, y), MockData.S(b["limits"]), TMin, Ui.Txt2, Ui.Bold, w); y += Line(TMin) + S2; }
-        if (Room(Line(TLabel))) { Caps(c, new Vector2(x, y), "REWARD", w); y += Line(TMin); Ui.Text(c, new Vector2(x, y), MockData.S(b["reward"]), TLabel, Ui.Txt, Ui.Bold, w); y += Line(TLabel) + S2; }
-        // At 130% the how-to and arena lines drop first, then the card text goes to 2 lines (§12.7).
-        if (Room(Line(TBody) * 2)) y += TextBlock(c, new Rect2(x, y, w, Line(TBody) * (Ui.TextScale > 1.2f ? 2 : 3)), MockData.S(b["text"]), TBody, Ui.Txt2) + S2;
-        if (Room(Line(TMin)) && Ui.TextScale <= 1.2f) { Ui.Text(c, new Vector2(x, y), MockData.S(b["rule"]), TMin, Ui.Txt2, null, w); y += Line(TMin); }
-        if (Room(Line(TMin)) && Ui.TextScale <= 1.2f) Ui.Text(c, new Vector2(x, y), "Arena: " + MockData.S(b["arena"]), TMin, Ui.Txt2, null, w);
+        y += Line(TNum) + S2;
+        y += TextBlock(c, new Rect2(x, y, w, Line(TBody) * 2), MockData.S(b["goal"]), TBody, Ui.Txt) + S3;
+        if (MockData.S(b["modifier"]) is { Length: > 0 } mod) Chip(c, new Vector2(x, y), ChipKind.Status, mod, maxW: w);
+        y += ChipH + S5; // the reward starts on the same line of every card, chip or not
+        Ui.Text(c, new Vector2(x, y), MockData.S(b["reward"]), TLabel, Ui.Txt, Ui.Bold, w);
+        y += Line(TLabel) + S2;
+        TextBlock(c, new Rect2(x, y, w, Line(TBody) * 3), MockData.S(b["text"]), TBody, Ui.Txt2);
     }
 
     // ------------------------------------------------------------------ §7 pause
@@ -125,7 +102,6 @@ public sealed partial class MockupPages
     {
         Arena(c, n, false);
         c.DrawRect(new Rect2(-3000, -3000, 7280, 6800), Ui.ScrimModal);
-        if (sub == 1) { NarrowPause(c, n); return; }
         int op = Opener(n);
         // C4 (b): the wide card with the THIS WAVE pane; at 130% it grows to y 24–776 (pause-menu §9).
         var card = Big ? new Rect2(160, 24, 960, 752) : new Rect2(160, 64, 960, 672);
@@ -164,44 +140,40 @@ public sealed partial class MockupPages
             if (py + Line(TMin) > pane.End.Y - Line(TMin) - S3) { Ui.Text(c, new Vector2(px, pane.End.Y - Line(TMin) - S2), "Ⓨ More (page 2)", TMin, Ui.Txt2, Ui.Bold, pw); break; }
             py += TextBlock(c, new Rect2(px, py, pw, MathF.Min(lh, pane.End.Y - py)), wave[i], i == 0 ? TBody : TMin, i == 0 ? Ui.Txt : Ui.Txt2) + S2;
         }
-        HelpLine(c, D.S("pause.help"), card.End.Y - 24 - HintH - S2, x, x + w);
-        HintRow(c, [("A", "Select"), ("B", "Resume"), ("LS", "Move"), ("View", "Tips")], Kb(op), x, x + w, card.End.Y - 16);
-    }
-
-    /// <summary>C4 alt (a): today's narrow card, 9 rows with NOTE at 2P+ (WAVE is a row).</summary>
-    private void NarrowPause(UiCanvas c, int n)
-    {
-        int op = Opener(n);
-        List<string> rows = D.Strs("pause.todayRows").Where(r => n > 1 || r != "PLAYERS").ToList();
-        float rh = MathF.Max(44, Line(TLabel) + 12), pitch = rh + 6;
-        float h = Line(TTitle) + S4 + rows.Count * pitch + Line(TBody) + HintH + 64;
-        var card = new Rect2(400, MathF.Max(8, (Ui.H - h) / 2), 480, h);
-        Ui.Box(c, card, Ui.ModalBg, Ui.PlayerColor(op), FocusW, RLg);
-        float x = card.Position.X + 24, w = card.Size.X - 48, y = card.Position.Y + 16;
-        Ui.Text(c, new Vector2(x, y), "PAUSED", TTitle, Ui.Txt, Ui.Bold, w);
-        Ui.Text(c, new Vector2(x, y + (Line(TTitle) - Line(TMin)) / 2), $"by {(op == 0 ? "●" : "▲")} P{op + 1}", TMin, Ui.Txt2, Ui.Bold, w, HorizontalAlignment.Right);
-        y += Line(TTitle) + S4;
-        for (int i = 0; i < rows.Count; i++) { ListRow(c, new Rect2(x, y, w, rh), rows[i], focus: i == 0); y += pitch; }
-        Ui.Text(c, new Vector2(x, y), "Back to the wave.", TMin, Ui.Txt2, null, w);
-        HintRow(c, [("A", "Select"), ("B", "Resume")], Kb(op), x, x + w, card.End.Y - 12);
+        // No help line: only NOTE, RESTART and ABANDON have one, and the focus is on RESUME.
+        HintRow(c, [("A", "Select"), ("B", "Resume"), ("View", "Tips")], Kb(op), x, x + w, card.End.Y - 16);
     }
 
     private void PauseBuildsPage(UiCanvas c, int sub, int n)
     {
         Arena(c, n, false);
         c.DrawRect(new Rect2(-3000, -3000, 7280, 6800), Ui.ScrimModal);
+        (string, string)[] hints = [("B", "Back"), ("LB", ""), ("RB", "Page")];
+        if (n == 1)
+        {
+            // 1P: the break's wide Breakdown, on its own; its title has the name.
+            BreakdownWide(c, Solid(c, new Rect2(X0, Top, X1 - X0, Bottom - HintH - S3 - Top)), 0, 0);
+            HintRow(c, hints, Kb(0));
+            return;
+        }
         QuadrantLayout q = Quad(n);
+        BdPage[] pages = [BdPage.Body, BdPage.Strains, BdPage.Weapons, BdPage.Body];
         for (int p = 0; p < n; p++)
         {
-            Rect2 fr = n == 1 ? new Rect2(240, 24, 800, 752) : R(q.Panels[p].Rect);
+            Rect2 fr = R(q.Panels[p].Rect);
             bool gone = n == 4 && p == 3;
-            Rect2 body = PlayerFrame(c, fr, p, gone ? FrameState.Disconnected : FrameState.Active, Name(p), T, Kb(p));
-            var hints = new Rect2(body.Position.X, body.End.Y - HintH, body.Size.X, HintH);
-            if (gone) { Ui.Text(c, body.Position + new Vector2(0, Line(TBody) * 2), "DISCONNECTED · build kept", TBody, Ui.Txt2, Ui.Bold, body.Size.X); continue; }
-            var bp = new BreakPanel(p, fr, body, null, hints, hints, hints, n == 1 ? SizeClass.M : q.Panels[p].Size);
-            BreakdownModal(c, bp, n == 1 ? 0 : p % 3, n == 1 ? 2 : 6);
+            Rect2 body = PlayerFrame(c, fr, p, gone ? FrameState.Disconnected : FrameState.Active, Name(p), T, Kb(p), words: gone ? D.S("pause.gone") : null);
+            if (gone) continue;
+            var h = new Rect2(body.Position.X, body.End.Y - HintH, body.Size.X, HintH);
+            Vector2 at = fr.Position + new Vector2(8, FrameHeader + 4);
+            BreakdownQuad(c, new Rect2(at, new Vector2(fr.Size.X - 16, h.Position.Y - S1 - at.Y)), p, pages[p]);
+            HintBar(c, h, hints, Kb(p));
         }
-        if (q.Strip is RectF s) ReadyBar(c, R(s), [false, false, false, false], n, "BUILDS · paused by ▲ P2 · each player pages their own (LB / RB)");
+        if (q.Strip is RectF s)
+        {
+            Ui.Box(c, R(s), Ui.Strip, Ui.LineFrame, Hair, RSm);
+            Ui.TextMid(c, R(s).Position, s.H, D.S("pause.builds"), TMin, Ui.Txt, Ui.Bold, s.W, HorizontalAlignment.Center);
+        }
     }
 
     /// <summary>Draw a page as the backdrop under a scrim and a modal, with the fit probe off (what's behind the scrim isn't read).</summary>
@@ -296,25 +268,21 @@ public sealed partial class MockupPages
     {
         Grid(c);
         bool loss = sub == 1;
-        // Header: outcome + run track (GAP: RunTrack).
+        // Header: outcome + run track (the RunTrack gap).
         string head = loss ? D.S("results.loss") : D.S("results.win");
         Ui.Text(c, new Vector2(X0, Top), head, TTitle, Ui.Txt, Ui.Bold, X1 - X0);
         float ty = Top + Line(TTitle) + S1;
         float trackH = MathF.Max(36, Line(TMin) + 10);
-        string note = loss ? "waves 4 / 5 · lost in W5" : D.S("results.trackNote");
-        float nw = Ui.Width(note, TMin, Ui.Bold);
-        var tr = new Rect2(X0, ty, X1 - X0 - nw - S3, trackH);
-        Dashed(c, tr, GapLine);
-        float tx = tr.Position.X + S2, rowY = ty;
-        foreach (JsonArrayRow e in Rows("results.track").Take(loss ? 7 : 9))
+        var tr = new Rect2(X0, ty, X1 - X0, trackH);
+        float tx = tr.Position.X, rowY = ty;
+        foreach (JsonArrayRow e in Rows(loss ? "results.trackLoss" : "results.track"))
         {
             string s = $"{e[0]} {e[1]}{e[2]}".Trim();
-            float w = Ui.Width(s, TMin, Ui.Bold) + S3;
-            if (tx + w > tr.End.X) { tx = tr.Position.X + S2; rowY += Line(TMin); } // wraps to 2 rows at 130% (§8 risk)
+            float w = Ui.Width(s, TMin, Ui.Bold) + S5;
+            if (tx + w - S5 > tr.End.X) { tx = tr.Position.X; rowY += Line(TMin); } // wraps to 2 rows at 130% (§8 risk)
             Ui.TextMid(c, new Vector2(tx, rowY), trackH, s, TMin, e[2] == "✗" ? Ui.Txt2 : Ui.Txt, Ui.Bold);
             tx += w;
         }
-        Ui.TextMid(c, new Vector2(X1 - nw, ty), trackH, note, TMin, Ui.Txt2, Ui.Bold);
         float bodyTop = MathF.Max(124, rowY + trackH + S3);
         float exitY = 688;
         if (n == 1) ResultsSolo(c, bodyTop, exitY - S4);
@@ -329,132 +297,81 @@ public sealed partial class MockupPages
             ListRow(c, r, exits[i], focus: off ? false : i == (loss ? 1 : 0), disabled: off, reason: off ? "◆ P4 left" : "");
             if (!off && i == (loss ? 1 : 0)) Ui.Draw(c, Ui.Shape(n == 1 ? 0 : 2), r.Position - new Vector2(IconMin * 0.5f, IconMin * 0.5f), IconMin, Ui.PlayerColor(n == 1 ? 0 : 2));
         }
-        HintRow(c, n == 1 ? [("A", "Select"), ("LS", "Move")] : [("A", "Select"), ("LS", "Move"), ("Y", "Build"), ("X", "Research")], false, bottom: 792);
+        HintRow(c, n == 1 ? [("A", "Select"), ("Y", "Build"), ("X", "Research")] : [("A", "Select")], false, bottom: 792);
     }
 
     private void ResultsSolo(UiCanvas c, float top, float bottom)
     {
-        // Build (x 38–806): 4 tiles, implant rows, strains, serums and items.
+        // Build (x 38–806): the weapons and strain rings; implants, serums and items are behind Ⓨ Build.
         float x = X0, w = 768, y = top;
-        y += Caps(c, new Vector2(x, y), "YOUR BUILD · BASELINE SUBJECT 07", w) + S1;
-        float th = TileMin(186).Y;
-        WeaponTiles(c, 0, new Rect2(x, y, w, th), 8);
-        y += th + S3;
-        foreach ((string slot, JsonNode? v) in (D.N("implants.0") as JsonObject) ?? [])
-        {
-            if (y + Line(TBody) > bottom - Line(TMin) * 3) break;
-            Ui.BodySlot(c, new Vector2(x, y + 2), Line(TBody) - 4, "slot:" + slot.ToLowerInvariant());
-            Ui.Text(c, new Vector2(x + 26, y), slot, TBody, Ui.Txt, Ui.Bold);
-            string nm = MockData.S(v);
-            Ui.Text(c, new Vector2(x + 120, y), nm.Length > 0 ? nm : "empty", TBody, nm.Length > 0 ? Ui.Txt : Ui.Txt2, null, w - 120);
-            y += Line(TBody);
-        }
-        y += S2;
-        float sx = x;
-        foreach (JsonArrayRow s in Rows("strains.0"))
-        {
-            float need = IconMin * 2 + Ui.Width(s[0], TMin) + S4;
-            if (sx + need > x + w) break;
-            sx += StrainMark(c, s[0], int.Parse(s[1]), s[2] == "true", new Vector2(sx, y), IconMin) + S1;
-            sx += Ui.Text(c, new Vector2(sx, y), s[0], TMin, Ui.Txt) + S3;
-        }
-        y += MathF.Max(IconMin, Line(TMin)) + S2;
-        if (y + Line(TMin) * 2 <= bottom)
-        {
-            Ui.Text(c, new Vector2(x, y), "Serums: " + string.Join(" · ", D.Strs("serums")), TMin, Ui.Txt2, null, w);
-            Ui.Text(c, new Vector2(x, y + Line(TMin)), "Items: " + string.Join(" · ", D.Strs("items")), TMin, Ui.Txt2, null, w);
-        }
-        // Research (x 830–1242) + RUN STATS (C5 (b), sample numbers).
+        y += Caps(c, new Vector2(x, y), "Your build", w) + S2;
+        float tw = (w - S2) / 2, th = MathF.Max(92, TileMin(tw).Y);
+        ResultTiles(c, 0, new Vector2(x, y), tw, th, S2);
+        y += 2 * th + S2 + S4;
+        foreach (JsonArrayRow s in Rows("strains.0")) x += StrainMark(c, s[0], int.Parse(s[1]), false, new Vector2(x, y), IconCard) + S5;
+        // Research (x 830–1242) and three run stats; the lines behind them are Ⓧ Research and page 2 of Ⓨ Build.
         float rx = 830, rw = X1 - 830, ry = top;
         Chip(c, new Vector2(rx, ry), ChipKind.Research, "RESEARCH DATA", G.Chip);
         ry += ChipH + S1;
         Ui.Text(c, new Vector2(rx, ry), D.S("results.researchTotal"), TDisplay, Ui.Txt, Ui.Bold, rw);
-        ry += Line(TDisplay);
-        foreach (JsonArrayRow l in Rows("results.research"))
+        ry += Line(TDisplay) + S1;
+        ry += TextBlock(c, new Rect2(rx, ry, rw, Line(TMin) * 2), D.S("results.next"), TMin, Ui.Txt, Ui.Bold) + S2;
+        ry += TextBlock(c, new Rect2(rx, ry, rw, Line(TMin) * 2), D.S("results.challenge"), TMin, Ui.Txt) + S5;
+        List<JsonArrayRow> stats = [.. Rows("results.stats").Take(3)];
+        var box = new Rect2(rx, ry, rw, (Line(TMin) + S1) * (stats.Count + 1) + S3 * 2);
+        Ui.Box(c, box, Ui.Panel, Ui.LineFrame, Hair, RMd);
+        float yy = box.Position.Y + S3, bx = rx + S3, bw = rw - 2 * S3;
+        yy += Caps(c, new Vector2(bx, yy), "Run stats", bw) + S1;
+        foreach (JsonArrayRow s in stats)
         {
-            if (ry + Line(TMin) > bottom) break;
-            Ui.Text(c, new Vector2(rx, ry), l[0], TMin, Ui.Txt2, null, rw - 60);
-            Ui.Text(c, new Vector2(rx, ry), l[1], TMin, Ui.Txt, Ui.Bold, rw, HorizontalAlignment.Right);
-            ry += Line(TMin);
+            Ui.Text(c, new Vector2(bx, yy), s[0], TMin, Ui.Txt2, null, bw - 140);
+            Ui.Text(c, new Vector2(bx, yy), s[1], TMin, Ui.Txt, Ui.Bold, bw, HorizontalAlignment.Right);
+            yy += Line(TMin) + S1;
         }
-        foreach (string k in new[] { "results.researchLine", "results.next", "results.challenge" })
+    }
+
+    /// <summary>A player's weapons as tiles, 2 × 2; a slot they didn't fill draws nothing.</summary>
+    private void ResultTiles(UiCanvas c, int p, Vector2 at, float tw, float th, float gap)
+    {
+        List<JsonNode> ws = D.A($"weapons.{p}");
+        for (int i = 0; i < ws.Count; i++)
         {
-            if (ry + Line(TMin) > bottom) break;
-            Ui.Text(c, new Vector2(rx, ry), D.S(k).Replace(" 🔓", ""), TMin, Ui.Txt, Ui.Bold, rw);
-            ry += Line(TMin);
-        }
-        ry += S3;
-        float statsH = Line(TMin) * (D.A("results.stats").Count + 1) + S3 * 2;
-        if (ry + Line(TMin) * 3 <= bottom)
-        {
-            var box = new Rect2(rx, ry, rw, MathF.Min(statsH, bottom - ry));
-            Ui.Box(c, box, Ui.Panel, Ui.LineFrame, Hair, RMd);
-            float yy = box.Position.Y + S2, bx = box.Position.X + S3, bw = box.Size.X - 2 * S3;
-            Caps(c, new Vector2(bx, yy), "RUN STATS · SAMPLE (C5)", bw);
-            yy += Line(TMin);
-            foreach (JsonArrayRow s in Rows("results.stats"))
-            {
-                if (yy + Line(TMin) > box.End.Y) break;
-                Ui.Text(c, new Vector2(bx, yy), s[0], TMin, Ui.Txt2, null, bw - 120);
-                Ui.Text(c, new Vector2(bx, yy), s[1], TMin, Ui.Txt, Ui.Bold, bw, HorizontalAlignment.Right);
-                yy += Line(TMin);
-            }
+            var r = new Rect2(at + new Vector2((i % 2) * (tw + gap), (i / 2) * (th + gap)), new Vector2(tw, th));
+            JsonNode w = ws[i];
+            // The full name where it fits, else the short one; the element mark at the right of the tier row, so it never takes the name's room.
+            string full = MockData.S(w["name"]), nm = MockData.S(w["short"]);
+            float room = tw - 2 * S2 - IconMin - S1;
+            bool evolved = MockData.B(w["evolved"]);
+            Tile(c, r, TileState.Filled, Ui.Fits(full, TLabel, room, Ui.Bold) ? full : FitName(nm, room, TLabel, Ui.Bold), Mode(MockData.S(w["mode"])), MockData.I(w["tier"]), evolved);
+            if (evolved) Ui.Frame(c, r.Grow(-3), Ui.Txt2, 1, RSm);
+            if (ElementTag(w) is string el) ElementMark(c, el, new Vector2(r.End.X - S2 - IconMin, r.Position.Y + S2 + Line(TLabel) + S1 + (Line(TMin) - IconMin) / 2), IconMin, MockData.B(w["filled"]));
         }
     }
 
     private void ResultsTeam(UiCanvas c, float top, float bottom, bool loss)
     {
         // Research band (2 rows), then 4 columns with frozen builds.
-        float bandH = Line(TMin) * 2 + S3;
+        float bandH = MathF.Max(Line(TMin) * 2 + S3, 68);
         var band = new Rect2(X0, top, X1 - X0, bandH);
         Ui.Box(c, band, Ui.Strip, Ui.LineFrame, Hair, RSm);
-        float cw = Chip(c, new Vector2(X0 + S3, top + S1), ChipKind.Research, loss ? "+38" : D.S("results.researchTotal"), G.Chip);
-        Ui.Text(c, new Vector2(X0 + S3 + cw + S3, top + S1), loss ? "Total 64 → 102 · research is kept win or lose" : D.S("results.researchLine") + " · " + D.S("results.next").Replace(" 🔓", ""), TMin, Ui.Txt, Ui.Bold, band.Size.X - cw - S3 * 3);
-        Ui.Text(c, new Vector2(X0 + S3, top + S1 + Line(TMin)), loss ? "Challenge Cold Storage 1 / 2" : D.S("results.challenge") + " · Ⓧ Research for the breakdown", TMin, Ui.Txt2, null, band.Size.X - 2 * S3);
+        float cw = Chip(c, new Vector2(X0 + S3, top + (bandH - ChipH) / 2), ChipKind.Research, D.S(loss ? "results.researchLoss" : "results.researchTotal"), G.Chip);
+        float bx = X0 + S3 + cw + S4, by = top + (bandH - Line(TMin) * 2) / 2;
+        Ui.Text(c, new Vector2(bx, by), D.S(loss ? "results.kept" : "results.next"), TMin, Ui.Txt, Ui.Bold, band.End.X - S3 - bx);
+        Ui.Text(c, new Vector2(bx, by + Line(TMin)), D.S(loss ? "results.challengeLoss" : "results.challenge"), TMin, Ui.Txt2, null, band.End.X - S3 - bx);
         float cy = top + bandH + S3;
         for (int p = 0; p < 4; p++)
         {
             Rect2 col = Column(p, cy, bottom);
             bool left = loss && p == 3;
-            Rect2 b = PlayerFrame(c, col, p, left ? FrameState.Disconnected : FrameState.Active, Short(p), T, Kb(p));
-            float x = b.Position.X, w = b.Size.X, y = b.Position.Y;
-            if (left)
-            {
-                // The kit has no "left" frame state: Disconnected (greyed) plus the words; N2 adds the variant.
-                Ui.Box(c, new Rect2(x, y, w, Line(TBody) * 2), Ui.Panel with { A = 1f }, null, 0, 0);
-                Ui.Text(c, new Vector2(x, y), "LEFT · " + D.S("results.left"), TBody, Ui.Txt2, Ui.Bold, w);
-                y += Line(TBody) + S1;
-            }
-            // Tiles 2 × 2.
-            List<JsonNode> ws = D.A($"weapons.{p}");
-            float tw = (w - S1) / 2, th = TileMin(tw).Y;
-            for (int i = 0; i < 4; i++)
-            {
-                var r = new Rect2(x + (i % 2) * (tw + S1), y + (i / 2) * (th + S1), tw, th);
-                if (i >= ws.Count) { Tile(c, r, TileState.Empty); continue; }
-                JsonNode wp = ws[i];
-                // Reflow: the short name with the element mark, else without the mark, else the short name's first word.
-                string nm = MockData.S(wp["short"]), el = ElementTag(wp) ?? "";
-                float room = tw - 2 * S2 - IconMin - S1;
-                string? mark = el.Length > 0 ? el : null;
-                if (mark != null && !Ui.Fits(nm, TLabel, room - IconMin - S1, Ui.Bold)) mark = null;
-                if (!Ui.Fits(nm, TLabel, room, Ui.Bold)) nm = FitName(nm, room, TLabel, Ui.Bold);
-                Tile(c, r, TileState.Filled, nm, Mode(MockData.S(wp["mode"])), MockData.I(wp["tier"]), MockData.B(wp["evolved"]), mark);
-            }
-            y += 2 * th + S1 + S2;
-            var occ = (D.N($"implants.{p}") as JsonObject)?.Where(kv => MockData.S(kv.Value).Length > 0).Select(kv => "slot:" + kv.Key.ToLowerInvariant()).ToList() ?? [];
-            float fh = Line(TMin) * 2;
-            if (y + fh <= b.End.Y - HintH)
-            {
-                float fx = x + Ui.BodySlot(c, new Vector2(x, y), fh, null, occ) + S2;
-                // Strains: the top 3 + "+n" (§8 risk: 6 rings don't fit a 295 px column).
-                List<JsonArrayRow> st = Rows($"strains.{p}");
-                foreach (JsonArrayRow s in st.Take(3)) fx += StrainMark(c, s[0], 0, s[2] == "true", new Vector2(fx, y + (fh - IconMin) / 2), IconMin, false) + S1;
-                if (st.Count > 3) Ui.TextMid(c, new Vector2(fx, y), fh, $"+{st.Count - 3}", TMin, Ui.Txt2, Ui.Bold);
-                y += fh + S1;
-            }
-            if (y + Line(TMin) <= b.End.Y - HintH) Ui.Text(c, new Vector2(x, y), $"Lv {D.I($"cast.{p}.level")} · implants {occ.Count}/4", TMin, Ui.Txt2, null, w);
-            HintBar(c, new Rect2(x, b.End.Y - HintH, w, HintH), [("Y", "Build"), ("X", "Research")], Kb(p));
+            Rect2 b = PlayerFrame(c, col, p, left ? FrameState.Disconnected : FrameState.Active, Short(p), T, Kb(p), words: left ? D.S("results.left") : null);
+            float x = b.Position.X, y = b.Position.Y + (left ? Line(TBody) + S2 : 0), tw = (b.Size.X - S1) / 2, th = TileMin(tw).Y;
+            ResultTiles(c, p, new Vector2(x, y), tw, th, S1);
+            y += 2 * th + S1 + S3;
+            // Strains: the top 3 + "+n" (§8 risk: 6 rings don't fit a 295 px column).
+            List<JsonArrayRow> st = Rows($"strains.{p}");
+            foreach (JsonArrayRow s in st.Take(3)) x += StrainMark(c, s[0], int.Parse(s[1]), false, new Vector2(x, y), IconMin) + S2;
+            if (st.Count > 3) Ui.TextMid(c, new Vector2(x, y), IconMin, $"+{st.Count - 3}", TMin, Ui.Txt2, Ui.Bold);
+            HintBar(c, new Rect2(b.Position.X, b.End.Y - HintH, b.Size.X, HintH), left ? [] : [("Y", "Build"), ("X", "Research")], Kb(p));
         }
     }
 

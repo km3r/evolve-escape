@@ -15,17 +15,16 @@ namespace Evolve.Client.Ui.Mockups;
 /// The all-screens redesign mock-ups (N1 Issue 22; spec: docs/design/ui/mockups.md, ui-ux-designer). Each screen is a
 /// full-screen gallery page (<c>--gallery mockups --gallery-page mockup/&lt;id&gt;[:sub]</c>) composed from the Issue 21 kit
 /// (<see cref="Kit.Kit"/>) and tokens only, with the fake data of <c>game/fixtures/ui-mockups/mockups.json</c>. Gallery
-/// only: no game screen draws these. Where the spec names a gap (§13.3), a part that already has a static draw routine
-/// calls it and is captioned "legacy draw"; anything else is a dashed <c>line.idle</c> placeholder named "GAP: …" with
-/// its content sketched from kit pieces, so the sheets show what N2 must build. Choices C1–C7 (§12) use the recommended
-/// option; C3 and C4 also render their main alternative as a sub-page captioned "alt".
+/// only: no game screen draws these. The Simplify pass (2026-12-22, mockups.md S.4) cut the select, HUD, break, vote, pause
+/// and results pages: they draw the gaps of §13.3 solid and the sheet headers list them. The other pages (menus, Lab,
+/// settings, help) keep the "GAP: …" / "legacy draw" labels. Choices C1–C7 (§12) and S.6 use the recommended option.
 /// </summary>
 public sealed partial class MockupPages
 {
     /// <summary>Pulses and timers are frozen at this time so every shot is the same picture.</summary>
     private const double T = 0.3;
 
-    private static readonly int[] One = [1], OneFour = [1, 4], OneTwoFour = [1, 2, 4], AllCounts = [1, 2, 3, 4], TwoFour = [2, 4], Two = [2];
+    private static readonly int[] One = [1], OneFour = [1, 4], OneTwoFour = [1, 2, 4], AllCounts = [1, 2, 3, 4], TwoFour = [2, 4], Two = [2], Four = [4];
 
     private readonly MockData D = MockData.Load();
     private Texture2D? _arena1, _arena4;
@@ -44,25 +43,24 @@ public sealed partial class MockupPages
         Page("mockup/hud", "IN-WAVE HUD", HudPage, Sub("W3 Lockdown · corner panels, objective, world widgets", OneFour), Sub(":2 boss block (Lockdown AI sync)", OneFour),
             Sub(":3 wave intro + recap chips", OneFour)),
         // §4 Level-up and PICKS
-        Page("mockup/break-picks", "BREAK · PICKS", PicksPage, Sub("PICKS · P2 implant replace confirm (4P)", OneTwoFour), Sub(":2 P2 replace confirm full size at 2P", Two)),
+        Page("mockup/break-picks", "BREAK · PICKS", PicksPage, Sub("PICKS · stat pick, P2 replace confirm, P3 serum + implant, P4 nothing waiting", OneTwoFour), Sub(":2 P2 replace confirm full size at 2P", Two)),
         // §5 The break
-        Page("mockup/break-shop", "BREAK · SHOP", ShopPage, Sub("SHOP · 4 states (focus, detail modal, can't afford, loadout full)", AllCounts)),
+        Page("mockup/break-shop", "BREAK · SHOP", ShopPage, Sub("SHOP · 4 states (focus, Details, can't afford, loadout full)", AllCounts)),
         Page("mockup/break-build", "BREAK · BUILD + FUSION", BuildPage, Sub("BUILD · craft bracket, craft list, P2 fusion preview", OneFour)),
-        Page("mockup/break-breakdown", "BREAK · BREAKDOWN", BreakdownPage, Sub("Breakdown page 1 (body figure) / pages per player", OneFour), Sub("breakdown:2 page 2 (weapons)", OneFour)),
-        Page("mockup/break-trade", "BREAK · TRADE (Exchange)", TradePage, Sub("TRADE · composer, pool, request banner, blocked · C3 (a) glyph tabs when tight", TwoFour),
-            Sub("alt: C3 (b) two tab rows", TwoFour)),
-        Page("mockup/break-ready", "BREAK · READY", ReadyPage, Sub("READY · C2 (b) checklist · P3 nudged", OneFour), Sub(":2 C2 (a) today's one summary line (comparison)", OneFour)),
-        Page("mockup/break-prep", "BREAK · PREP", PrepPage, Sub("PREP (before W1) · backdrop + top line", OneFour)),
+        Page("mockup/break-breakdown", "BREAK · BREAKDOWN", BreakdownPage, Sub("1P page 1 of 2 · 4P: Body, Stats, Weapons, Body (empty)", OneFour), Sub(":2 1P page 2 of 2 · 4P: P1 on Strains", OneFour)),
+        Page("mockup/break-trade", "BREAK · TRADE (Exchange)", TradePage, Sub("TRADE · composer, pool, request banner, blocked · C3 (a) glyph tabs when tight", TwoFour)),
+        Page("mockup/break-ready", "BREAK · READY", ReadyPage, Sub("READY · the header button opens the checklist (S-a) · P3 nudged", OneFour)),
+        Page("mockup/break-prep", "BREAK · PREP", PrepPage, Sub("PREP (before W1) · starting implant", OneFour)),
         // §6 Vote
-        Page("mockup/vote", "CHOICE-POINT VOTE", VotePage, Sub("vote board · 2 voted, 1 choosing, 1 later", OneFour), Sub(":2 last call", OneFour)),
+        Page("mockup/vote", "CHOICE-POINT VOTE", VotePage, Sub("vote board · 2 voted, 1 choosing, 1 later", OneFour), Sub(":2 last call", Four)),
         // §7 Pause, disconnect, playtest cards
-        Page("mockup/pause", "PAUSE", PausePage, Sub("C4 (b) wide card + THIS WAVE pane", OneFour), Sub("alt: C4 (a) today's narrow card (comparison)", OneFour)),
+        Page("mockup/pause", "PAUSE", PausePage, Sub("rows + THIS WAVE pane", OneFour)),
         Page("mockup/pause-builds", "PAUSE · BUILDS", PauseBuildsPage, Sub("BUILDS: each player's Breakdown in their quadrant", OneTwoFour)),
         Page("mockup/pause-confirm", "PAUSE · CONFIRM", PauseConfirmPage, Sub("ABANDON confirm · irreversible hold + countdown", OneFour)),
         Page("mockup/disconnect", "DISCONNECT", DisconnectPage, Sub("controller dropped · hazard header · hold to continue", OneFour)),
         Page("mockup/playtest-note", "PLAYTEST CARDS (dev only)", PlaytestNotePage, Sub("NOTE card", OneFour), Sub("after-wave pulse survey (one column per player)", OneFour)),
         // §8 Results
-        Page("mockup/results", "RESULTS", ResultsPage, Sub("1P win · C5 (b) RUN STATS block (sample) / 4P win columns", OneFour), Sub(":2 4P loss with a left slot", [4])),
+        Page("mockup/results", "RESULTS", ResultsPage, Sub("1P win + RUN STATS / 4P win columns", OneFour), Sub(":2 4P loss with a left slot", Four)),
         Page("mockup/results-unlock", "RESULTS · NEW UNLOCK", ResultsUnlockPage, Sub("NEW UNLOCK card", OneFour)),
         // §9–§11 Shared menu screens
         Page("mockup/menu-lab", "THE LAB", LabPage, Sub("SUBJECTS tab · pane with UNLOCK hold", One), Sub(":2 CHALLENGES tab", One)),
@@ -124,7 +122,7 @@ public sealed partial class MockupPages
     /// </summary>
     private static Rect2 Gap(CanvasItem c, Rect2 r, string name, params string[] lines)
     {
-        Dashed(c, r, GapLine);
+        Dashed(c, r, Ui.LineIdle);
         float x = r.Position.X + S2, w = r.Size.X - 2 * S2, y = r.Position.Y + S1;
         if (r.Size.Y >= Line(TMin) + S1)
         {
@@ -141,13 +139,9 @@ public sealed partial class MockupPages
     }
 
     /// <summary>A gap that is only its label on one line (small slots: a chip, a mark).</summary>
-    /// <summary>The placeholder line: <c>line.idle</c>, or <c>text.2</c> over the arena backdrop (HUD), where line.idle doesn't show.</summary>
-    [ThreadStatic] private static Color? _gapLine;
-    private static Color GapLine => _gapLine ?? Ui.LineIdle;
-
     private static void GapInline(CanvasItem c, Rect2 r, string name)
     {
-        Dashed(c, r, GapLine);
+        Dashed(c, r, Ui.LineIdle);
         Ui.TextMid(c, r.Position + new Vector2(S1, 0), r.Size.Y, name, TMin, Ui.Txt2, Ui.Bold, MathF.Max(8, r.Size.X - 2 * S1));
     }
 

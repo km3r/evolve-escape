@@ -1,13 +1,15 @@
 """N1 Issue 22: compose the all-screens mock-up contact sheets from the gallery shots (game/tools/mockup-sheets.ps1 runs it).
 
 One sheet per screen (docs/design/ui/mockups.md §1-§11; the break §5 as one sheet per sub-tab): a row per page / sub-page
-with [smallest player count, 100%] [largest count, 100%] [largest count, 130%], plus a row for the 2P / 3P shots where the
-spec lists them. Under each shot: page ID, players, text size, caption and the fit probe's result. Writes full-size PNGs
-to <png dir>, compressed JPEGs (quality 85, at most 2560 px wide) to <jpg dir>, greyscale copies of the 4P 100% shots to
-<png dir>/grey, the fit report to <png dir>/fit-report.txt and, with --index, the sheet index (Markdown).
+with [smallest player count, 100%] [largest count, 100%] [largest count at its largest text size]: 115% at 3-4P, 130% at
+1-2P and on the menus (Q-182). Pages the Simplify pass changed (CHANGED) get a second row: the 2P / 3P shots where the spec
+lists them, 1P at 130% and the 4P shot in greyscale. Under each shot: page ID, players, text size, caption and the fit
+probe's result. The header says what was cut and lists the gaps (nothing says GAP in the changed shots). Writes full-size
+PNGs to <png dir>, compressed JPEGs (quality 85, at most 2560 px wide) to <jpg dir>, greyscale copies of the 4P 100% shots
+to <png dir>/grey, the fit report to <png dir>/fit-report.txt and, with --index, the sheet index (Markdown).
 
 Usage (Python 3 + Pillow):
-  python game/tools/mockup-sheets.py <shots dir> <png dir> <jpg dir> [--index docs/design/ui/mockups/sheets/index.md]
+  python game/tools/mockup-sheets.py <shots dir> <130% shots dir> <png dir> <jpg dir> [--index docs/design/ui/mockups/sheets/index.md]
 """
 import json
 import os
@@ -16,52 +18,52 @@ from collections import Counter, OrderedDict
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-# (file stem, title, spec section, page IDs, redesign delta lines (from mockups.md), choices shown, gaps / legacy draws)
+# (file stem, title, spec section, page IDs, delta lines (from mockups.md; "Cut: ..." = the Simplify pass, S.4), choices shown, gaps)
 SHEETS = [
     ("01-title-menu", "Title and main menu", "§1", ["mockup/title", "mockup/menu", "mockup/menu-playtest"],
      ["Grid Backdrop replaces the vignette. Rows, badges and the hold ring come from ListRow, Chip and HoldButton. No change to layout or rows.",
       "The LAB row gets a Chip NEW plus a 🔓 count instead of today's drawn text. Everything else: no change (§18 as built)."],
      "C6 (a) empty right area", "GAP placeholders: DeviceChip, token type.wordmark"),
     ("02-select", "Character select", "§2", ["mockup/select"],
-     ["Grid Backdrop replaces the vignette. Columns become PlayerFrame (Empty = join prompt, Ready = the ✔ frame). The strip's ready list becomes ReadyBar.",
-      "Floor fixes: the Tips label and the unlock-goal line (20 px today) go to type.min 22. The Tips row becomes a Stepper (ON/OFF). Rows 2-6 and the modals: no change."],
-     "C1 (a) plain owner line on player frames", "GAP placeholders: RosterTile, Portrait · legacy draw: StrainMark (BuildIcons), body silhouette (Ui.BodySlot)"),
+     ["Changed: Tips starts OFF for everyone. Portraits and roster tiles are drawn solid (silhouettes stand in for the art). Nothing else moved.",
+      "From before: PlayerFrame columns (Empty = join prompt), ReadyBar strip, Tips as an ON/OFF Stepper."],
+     "S-b (a) Tips off by default · C1 (a) plain owner line on player frames", "Gaps, drawn solid: RosterTile, Portrait, StrainMark"),
     ("03-hud", "In-wave HUD", "§3", ["mockup/hud"],
-     ["Floor fixes: corner shape 20 px and coin 16 px today go to icon.min 22; the HP number 22 → type.label 26 Bold; the panel grows 72 → 80 px tall.",
-      "The corner panel becomes one kit component (HudPanel) with every state. Objective line, limit track and boss block move to kit components: no visual change. Revive marker, HP bar, aim cues: no change."],
-     "—", "GAP placeholders: HudPanel, ObjectiveLine, BossBlock, EdgePointer, world widgets, BuildStrip (1P) · legacy draw: the limit rail (ObjectiveHud.Track) · backdrop: a real Cellblock frame (--no-hud)"),
+     ["Cut: the wave / biome / reward line and the five pips (Pause has them), character names in the corners, the word REVIVING in the world, the 1P build strip.",
+      "The objective box is one line and the limit track, 512 x 80. The first-element hint is 360 px wide with one icon, 2 lines."],
+     "S-c (a) 1P build strip off by default", "Gaps, drawn solid: HudPanel, ObjectiveLine, LimitTrack, BossBlock, EdgePointer, world widgets · backdrop: a real Cellblock frame"),
     ("04-picks", "Level-up and PICKS", "§4", ["mockup/break-picks"],
-     ["No change to structure or content (round 3 as built). Kit port only: Card serum pill / implant square + band, Tabs badges,",
-      "HoldButton irreversible variant (hazard-stripe edge, new on the replace confirm)."],
-     "C1 (a) · C3 (a) glyph tabs when the words don't fit (4P 130%)", "GAP placeholders: BuildRail, BuildStrip, TipLine · legacy draw: ElementMark, StrainMark, body map"),
+     ["Cut: the 1P side rail, name / level / XP / next wave / difficulty in the header, the READY tab, the tip line, 'STAT for Lv 21 · 4 waiting', 'then ◎6', the second empty-state line.",
+      "Cards say what a pick does. A stat pick shows no build; a mutation pick shows the body and strain rings only."],
+     "S-a (a) one READY · S-b (a) no tip line · S-d (a) no weapons on PICKS", "Gaps, drawn solid: BuildStrip, StrainMark, ElementMark · glyphs: ⇧ and ⛓ are still font glyphs"),
     ("05a-break-shop", "The break: SHOP", "§5.1", ["mockup/break-shop"],
-     ["No change (round 3: the 1P tile row went into the rail; 3-4P strip).",
-      "Kit port: Card states (CantAfford reason chip, Locked, ribbon priority), Toast(per-player). 3P: the shared quadrant."],
-     "C3 (a) when tight", "GAP placeholders: BuildRail, BuildStrip, TipLine · new kit behaviour: compact card bottom row at 3-4P"),
+     ["Cut: the 1P side rail (33 texts), header name / level / XP / next wave / difficulty, the READY tab, the tip line, 'permanent', the shared quadrant's extra lines (3P). 1P: 68 texts → 35.",
+      "Items say what they do. Nothing is drawn through or against a price; a price you can't pay is grey with ⊘ need n. Your weapons sit under the cards, the one an offer touches outlined."],
+     "S-a (a) one READY · S-b (a) no tip line", "Gaps, drawn solid: BuildStrip, ElementMark · kit: Card takes an element icon, wrapped text and the missing amount"),
     ("05b-break-build", "The break: BUILD, fusion and the Breakdown", "§5.2", ["mockup/break-build", "mockup/break-breakdown"],
-     ["No change (round 3 + U1-U17 just reviewed). Kit port: Tile, ListRow, Modal pages,",
-      "HoldButton irreversible (hazard-stripe edge on the fuse preview: new, per design-system §4)."],
-     "C3 (a) when tight", "GAP placeholders: CraftBracket, BuildRail, BuildStrip, TipLine · legacy draw: body figure (BreakScreen.Figure), ElementMark (hollow = filled), StrainMark"),
+     ["Cut: the rail, the bracket's label, the HINTS rows, the focus lines, the '▸ Breakdown' row, the body row's words, half the fusion preview, the Breakdown's 'At base' page. 1P BUILD: 63 texts → 25.",
+      "The Breakdown (View) now holds the detail: what each set does and what the next step gives, what a stat comes from, serums and items. 1P 2 wide pages; 2-4P 4 pages."],
+     "S-a (a) one READY · S-b (a) no tip line", "Gaps, drawn solid: CraftBracket, BuildStrip, BodyFigure, StrainMark, ElementMark (hollow = given by a mutation)"),
     ("05c-break-trade", "The break: Exchange / TRADE", "§5.3", ["mockup/break-trade"],
-     ["No change to the flow (§22.3 as built). Kit port: Stepper replaces the drawn ◀ ▶ pickers;",
-      "the request banner and the action card become components (gaps)."],
-     "C3 (a) glyph + badge tabs (rec.) vs alt C3 (b) two tab rows", "GAP placeholders: Banner with inline actions + expiry + 1 of n, Card(Action), BuildStrip, TipLine"),
+     ["Cut: the tax summary line, the second line on each card, the tip line, the header extras, the READY tab, the two-tab-row comparison page.",
+      "Each card has its name and one fact (tax, fee, or why it's blocked). The rule 'P3 has to say yes' is the composer's last line."],
+     "C3 (a) tabs · S-a (a) one READY", "Gaps, drawn solid: Banner with inline actions and expiry, Card(Action), BuildStrip"),
     ("05d-break-ready-prep", "The break: READY, the nudge and PREP", "§5.4-§5.5", ["mockup/break-ready", "mockup/break-prep"],
-     ["READY: the strip becomes ReadyBar; the READY body gets the checklist (C2), replacing the one-line summary. The header chip (§19.4a) is unchanged.",
-      "PREP: the backdrop grid and top line (left out of Issue 29 waiting for tokens) are now buildable: shown. Otherwise no change (§23)."],
-     "C2 (b) checklist (rec.) vs C2 (a) today's summary line", "GAP placeholders: BuildRail, BuildStrip, TipLine"),
+     ["Cut: the big READY button and 'Waiting on the team...' (the header button is the one READY), the second countdown, the one-line summary comparison page. PREP: money, tabs, the strip, the sentence under the cards.",
+      "READY opens a checklist of your own loose ends, each with the tab that fixes it. PREP cards say what the implant does and its slot once."],
+     "S-a (a) one READY · C2 (b) checklist", "Gaps: none new"),
     ("06-vote", "Choice-point vote", "§6", ["mockup/vote"],
-     ["No change to the layout (§12 + §19.4b as built). Kit port: Bracket, PlayerFrame, HintBar;",
-      "the shared board frame gets corner ticks (shared surface, C1)."],
-     "C1 (a) ticks on the shared board only", "GAP placeholders: Card(Branch), VotesBand"),
+     ["Cut: the word REWARD, limits, prize rule and arena on the cards, the empty modifier chip, each player's state in the top strip, the wave name in the player row, the 1P last-call page.",
+      "Each fact shows once: who voted for what is on the cards, who we wait for is in the player row."],
+     "C1 (a) ticks on the shared board only", "Gaps, drawn solid: Card(Branch), VotesBand · wave and reward glyphs are still font glyphs"),
     ("07-pause", "Pause, disconnect and the playtest cards", "§7", ["mockup/pause", "mockup/pause-builds", "mockup/pause-confirm", "mockup/disconnect", "mockup/playtest-note"],
-     ["Wide card with a THIS WAVE pane (C4): 9 → 8 rows, the wave's goal and limits readable with no extra page; a rule separates RESTART / ABANDON.",
-      "NOTE gets a TEMP Chip. The confirm card's destructive button gets the hazard-stripe edge. Holds, countdowns, auto-pause reasons, View Tips: no change."],
-     "C4 (b) wide card (rec.) vs alt C4 (a) today's narrow card", "BUILDS reuses the Breakdown pages (legacy draw: body figure)"),
+     ["Cut: the help line (only on NOTE, RESTART and ABANDON now), the 'Move' hint, the long BUILDS strip, the second 'disconnected' line, the narrow-card comparison page.",
+      "BUILDS shows the Breakdown: the wide one at 1P, one page per quadrant at 2-4P. Confirm, disconnect and the playtest cards are unchanged."],
+     "C4 (b) wide card with THIS WAVE", "Gaps, drawn solid: BodyFigure, StrainMark, ElementMark"),
     ("08-results", "Results", "§8", ["mockup/results", "mockup/results-unlock"],
-     ["Kit port (PlayerFrame, Tile, Modal, buttons). Option: a RUN STATS block (C5) on the 1P right column under research",
-      "(and page 2 of Build details at 2P+; sample numbers). Otherwise no change (§15, §19.3, §20.4)."],
-     "C5 (b) RUN STATS mock (sample)", "GAP placeholders: RunTrack, Portrait · the 'left' frame state is the kit's Disconnected + words (no kit state yet)"),
+     ["Cut: 'waves 6 / 7 · 1 failed', the research breakdown and total (Ⓧ), implants / serums / items (Ⓨ), three of the six run stats, the 4P body figures and 'Lv · implants', empty slots, the repeated Ⓨ Ⓧ hints.",
+      "Left: outcome, wave track, weapons with strain rings, research earned and the next unlock."],
+     "C5 (b) RUN STATS (sample numbers)", "Gaps, drawn solid: RunTrack, StrainMark, ElementMark · the 'left' frame state is the kit's Disconnected + words · Portrait on the unlock card"),
     ("09-lab", "The Lab", "§9", ["mockup/menu-lab"],
      ["Grid Backdrop, corner ticks on the pane (shared surface). Cards use the kit's mode badge / serum pill / implant band.",
       "No layout change (§20.5 as built)."],
@@ -76,19 +78,21 @@ SHEETS = [
      "—", "legacy draw: font pad glyphs (Ui.Button) · GAP: pad.* / key.* atlas glyphs · expected 130% overflow of the topic list (spec §11 risk)"),
 ]
 
+# The pages the Simplify pass (2026-12-22, mockups.md S.4) changed: they get the extra row, and their shots carry no GAP labels.
+CHANGED = {"mockup/select", "mockup/hud", "mockup/break-picks", "mockup/break-shop", "mockup/break-build", "mockup/break-breakdown", "mockup/break-trade",
+           "mockup/break-ready", "mockup/break-prep", "mockup/vote", "mockup/pause", "mockup/pause-builds", "mockup/results"}
+
 # What building the mock-ups found (for the review and N2); written into the index.
 FINDINGS = [
-    "**3–4P quadrant budget.** The kit's PlayerFrame header (39 px) and Tabs (36 px) are taller than the spec's 30 / 28 px, so a 4P section is ~30 px short: "
-    "cards shrink to ~115 px (spec 128) and Kit.Card gained a compact bottom row (price + ⊘ / NEW / ribbon on one row) so they still read. "
-    "4P BUILD shows no craft rows (tiles + bracket + 3 rows + body row need ~212 px; ~150 are left) and the 4P READY checklist shows one row.",
-    "**Kit Tile** needs 81 px at 100% (spec 62 at 3–4P); the mock-ups use 81.",
-    "**Font glyphs.** ✔ ⚕ ✉ ⏭ fall back to colour emoji in the font; the mock text uses ✓, » and words. Confirms the §13.3 glyph gap (atlas glyphs for revive, request, later, pads).",
+    "**3–4P quadrant budget.** A 4P shop card is 137 × ~145 px at 100%: kind, name, one line (what an item does, `FULL`, `→ T3` or `⊘ need n`), price. At 115% it is ~120 px and that line has no row: "
+    "`FULL` and `→ T3` take the kind word's place (its glyph stays), a price you can't pay keeps ⊘ + grey, and an item's text is on the focus line only.",
+    "**4P BUILD** draws the weapons as one-line cells (`Cryo GL T3` + element), not tiles: the kit Tile needs 81 px and the three craft rows wouldn't fit under it.",
+    "**4P PICKS:** a serum with a trade-off doesn't fit a 185 px card, so the focus line carries its text; at 115% every serum and implant does this.",
+    "**4P Breakdown, Strains page:** six strains with set text need more than a page; the ones that don't fit are named on the last line.",
+    "**Font glyphs.** ✔ ⚕ ✉ ⏭ ⛓ fall back to other fonts; the mock text uses ✓, » and words. Confirms the §13.3 glyph gap (atlas glyphs for revive, request, later, pads).",
     "**Device glyphs.** Every pad shows Xbox-style buttons (P1 Deck and P4 PS included): `pad.*` atlas glyphs are a gap; P3 shows key caps.",
     "**Kit Bracket** draws the player's shape at 14 px, under `icon.min` 22 (the §2 `:2` 96 px roster risk).",
-    "**Kit states missing:** no PlayerFrame 'left' state (results and BUILDS use Disconnected + words); Card(Stat) had no value slot (Kit.Card gained optional `value` / `detail`).",
-    "**130% text:** the 3–4P break quadrants don't fit in any section (expected risk: C3 (a) glyph tabs kick in, but cards, rows and tips overlap); Settings GENERAL and the Help topic list "
-    "overflow as the spec predicted; HUD, vote, pause, results, Lab and the shared menus hold. The probe counts text only: the 130% column also shows non-text collisions "
-    "(XP meter vs money in 4P headers, 4P TRADE cards over the tip line) the probe misses.",
+    "**130% text (1–2P and menus):** Settings GENERAL, the Help topic list and one Lab card overflow, as the spec predicted; those pages are unchanged.",
 ]
 
 BG, PANEL, INK, INK2, RULE, WARN = (13, 17, 23), (24, 28, 36), (236, 238, 242), (168, 173, 184), (60, 66, 78), (255, 196, 92)
@@ -174,12 +178,15 @@ def main():
         i = args.index("--index")
         index = args[i + 1]
         del args[i:i + 2]
-    shots_dir, png_dir, jpg_dir = args
+    shots_dir, big_dir, png_dir, jpg_dir = args
     os.makedirs(png_dir, exist_ok=True)
     os.makedirs(jpg_dir, exist_ok=True)
     os.makedirs(os.path.join(png_dir, "grey"), exist_ok=True)
     with open(os.path.join(shots_dir, "manifest.json"), encoding="utf-8") as fh:
         manifest = json.load(fh)
+    # The second run renders every count at 130%; it applies at 1-2P only (Q-182).
+    with open(os.path.join(big_dir, "manifest.json"), encoding="utf-8") as fh:
+        manifest += [dict(e, dir=big_dir) for e in json.load(fh) if e["players"] <= 2]
     by_page = OrderedDict()
     for e in manifest:
         by_page.setdefault((e["id"], e["sub"]), []).append(e)
@@ -191,10 +198,13 @@ def main():
             counts = sorted({e["players"] for e in entries if e["text"] == 100})
             lo, hi = counts[0], counts[-1]
             get = lambda n, t: next((e for e in entries if e["players"] == n and e["text"] == t), None)
-            big = next((e for e in entries if e["text"] > 100), None)
-            rows.append([get(lo, 100), get(hi, 100) if hi != lo else None, big])
-            mids = [n for n in counts if n not in (lo, hi)]
-            if mids: rows.append([get(n, 100) for n in mids] + [None] * (3 - len(mids)))
+            rows.append([get(lo, 100), get(hi, 100) if hi != lo else None, get(hi, 130 if hi <= 2 else 115)])
+            if pid not in CHANGED: continue
+            extra = [get(n, 100) for n in counts if n not in (lo, hi)]
+            if hi > 2:
+                if lo <= 2: extra.append(get(lo, 130))
+                extra.append(dict(get(hi, 100), grey=True))
+            for i in range(0, len(extra), 3): rows.append((extra[i:i + 3] + [None] * 3)[:3])
         if not rows:
             print(f"{stem}: no shots (run the gallery shots first)")
             continue
@@ -208,28 +218,26 @@ def main():
         d.text((GAP, 20), f"{section} {title} · " + ", ".join(pages), font=F_TITLE, fill=INK)
         y = 80
         for line in delta:
-            text(d, (GAP, y), "Δ " + line, F_DELTA, INK)
+            text(d, (GAP, y), line if line.startswith(("Cut:", "Changed:")) else "Δ " + line, F_DELTA, INK)
             y += 34
         text(d, (GAP, y), "Choices shown: " + choices, F_DELTA, INK2)
         text(d, (GAP, y + 34), gaps, F_DELTA, INK2)
         y = head_h
-        for i, label in enumerate(["smallest count · 100% text", "4P (largest count) · 100% text", "largest count · 130% text (readability risk)"]):
+        for i, label in enumerate(["smallest count · 100% text", "largest count · 100% text", "largest count · largest text (115% at 3-4P, 130% at 1-2P and menus)"]):
             text(d, (GAP + i * (cell_w + GAP), y + 6), label, F_COL, INK2)
         y += 48
         for row in rows:
             for col, e in enumerate(row):
                 x = GAP + col * (cell_w + GAP)
-                if e is None:
-                    d.rectangle([x, y, x + cell_w, y + SHOT_H], outline=RULE, width=2)
-                    text(d, (x + 24, y + SHOT_H // 2 - 16), "— not rendered at this count (spec §13.1)", F_CAPB, INK2)
-                    continue
-                img = Image.open(os.path.join(shots_dir, e["file"])).convert("RGB")
+                if e is None: continue
+                img = Image.open(os.path.join(e.get("dir", shots_dir), e["file"])).convert("RGB")
                 if img.size != (SHOT_W, SHOT_H): img = img.resize((SHOT_W, SHOT_H))
-                sheet.paste(img, (x, y))
+                grey = e.get("grey", False)
+                sheet.paste(ImageOps.grayscale(img).convert("RGB") if grey else img, (x, y))
                 if e["players"] == 4 and e["text"] == 100:
                     ImageOps.grayscale(img).save(os.path.join(png_dir, "grey", e["file"]))
                 pid = e["id"] + (f":{e['sub']}" if e["subs"] > 1 else "")
-                text(d, (x, y + SHOT_H + 6), f"{pid} · {e['players']}P · {e['text']}%", F_CAPB, INK)
+                text(d, (x, y + SHOT_H + 6), f"{pid} · {e['players']}P · {e['text']}%{' · greyscale' if grey else ''}", F_CAPB, INK)
                 cap = wrap(d, e["caption"], F_CAP, cell_w)[:1]
                 text(d, (x, y + SHOT_H + 38), cap[0] if cap else "", F_CAP, INK2)
                 text(d, (x, y + SHOT_H + 70), fit_text(e["issues"]), F_CAP, WARN if e["issues"] else INK2)
@@ -254,28 +262,30 @@ def main():
 
 def write_index(path, rows, manifest):
     out = ["# All-screens mock-up contact sheets (N1 Issue 22)", "",
-           "Status: Proposed (for the user's one review) · Owner: ui-ux-designer (spec) · built by the Issue 22 gallery builder · Last updated: 2026-12-20", "",
-           "Spec: [`../../mockups.md`](../../mockups.md). Each sheet has a row per page / sub-page: **[smallest count 100%] [4P 100%] [4P 130%]** at 1280 × 800, "
-           "then a row for the 2P / 3P shots where §13.1 lists them; under each shot the page ID, caption and the fit probe's result. "
+           "Status: Proposed: the Simplify pass (2026-12-22) waits for the user's review; the sheets before it were approved 2026-12-21 · Owner: ui-ux-designer (spec) · built by the gallery builder · Last updated: 2026-12-22", "",
+           "Spec: [`../../mockups.md`](../../mockups.md) (the cuts: S.4). Each sheet has a row per page / sub-page at 1280 × 800: **[smallest count 100%] [largest count 100%] [largest count at its largest text size]**, "
+           "which is 115% at 3–4P and 130% at 1–2P and on the menus (Q-182). Changed pages have a second row: 2P / 3P where §13.1 lists them, 1P at 130% and 4P in greyscale. Under each shot: page ID, caption and the fit probe's result. "
            "Rebuild: `pwsh game/tools/mockup-sheets.ps1` (full-size PNGs, greyscale 4P copies and `fit-report.txt` in `game/build/mockups/`, gitignored). "
-           "Open a page live: `--gallery mockups --gallery-page mockup/<id>[:sub] --gallery-players 4 --gallery-text 130`.", "",
-           "Dashed `line.idle` frames named **GAP: …** are the components N2 must build (§13.3); chips captioned **legacy draw** are today's static routines called as they are.", "",
+           "Open a page live: `--gallery mockups --gallery-page mockup/<id>[:sub] --gallery-players 4 --gallery-text 115`.", "",
+           "Changed: 02 to 08. Their shots draw every gap solid; the sheet header and the table below list what N2 must build (§13.3). The unchanged pages (title, menus, Lab, Settings, Help, the playtest and unlock cards) still show **GAP: …** frames and **legacy draw** chips.", "",
            "## Findings while building", "", *[f"- {f}" for f in FINDINGS], "",
            "## Sheets", "",
-           "| Sheet | Spec | Pages | Redesign delta (from the spec) | Choices shown | Gaps and legacy draws |", "|---|---|---|---|---|---|"]
+           "| Sheet | Spec | Pages | What changed | Choices shown | Gaps (N2 builds) |", "|---|---|---|---|---|---|"]
     for stem, title, section, pages, delta, choices, gaps in rows:
         out.append(f"| [{stem}]({stem}.jpg) {title} | {section} | {', '.join('`' + p + '`' for p in pages)} | {' '.join(delta)} | {choices} | {gaps} |")
     out += ["", "## Fit probe (1280 × 800)", "",
-            "From the shots: 100% columns at every listed count, 130% at the largest. `pwsh game/tools/ui-matrix.ps1 -Gallery mockups -FitOnly` adds 115% and every count (2026-12-20: 0 issues at 100%, 55 at 115%, 111 at 130%).", "",
-            "| Page | 100% shots with issues | 130% issues | 130% kinds |", "|---|---|---|---|"]
+            "From the shots: every listed count at 100%, the largest at 115%, 1–2P at 130%. `pwsh game/tools/ui-matrix.ps1 -Gallery mockups -FitOnly` checks every count at every text size it allows.", "",
+            "| Page | 100% issues | 115% issues | 130% issues (1–2P) |", "|---|---|---|---|"]
     pages = OrderedDict()
     for e in manifest:
         pages.setdefault(e["id"] + (f":{e['sub']}" if e["subs"] > 1 else ""), []).append(e)
     for pid, es in pages.items():
-        n100 = [e for e in es if e["text"] == 100 and e["issues"]]
-        big = [i for e in es if e["text"] > 100 for i in e["issues"]]
-        k = kinds(big)
-        out.append(f"| `{pid}` | {', '.join(f'{e['players']}P ({len(e['issues'])})' for e in n100) or '—'} | {len(big)} | {' · '.join(f'{a} {b}' for a, b in k.items()) or '—'} |")
+        cells = []
+        for t in (100, 115, 130):
+            shots = [e for e in es if e["text"] == t]
+            bad = [e for e in shots if e["issues"]]
+            cells.append("not rendered" if not shots else " · ".join(f"{e['players']}P: " + ", ".join(f"{a} {b}" for a, b in kinds(e["issues"]).items()) for e in bad) or "0")
+        out.append(f"| `{pid}` | {' | '.join(cells)} |")
     with open(path, "w", encoding="utf-8", newline="") as fh:
         fh.write("\n".join(out) + "\n")
     print(f"index -> {path}")

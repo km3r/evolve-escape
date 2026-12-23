@@ -1,11 +1,10 @@
 {
-  "notes": "Fake data for the all-screens mock-ups (N1 Issue 22, docs/design/ui/mockups.md §13.2). Not content and not read by the game: only the gallery's mock-up pages (--gallery mockups) draw it. Names, weapons, stats and strains follow game/fixtures/ui-stress/stress.json; this file adds the break state, offers, crafts, trade, vote, results, Lab, settings, help and the run moment of mockups.md §0 (Containment, Biome 1, NORMAL, the Exchange break after W3). English literals until strings/en.json exists. Values are illustrative.",
+  "notes": "Fake data for the all-screens mock-ups (N1 Issue 22, docs/design/ui/mockups.md §13.2). Not content and not read by the game: only the gallery's mock-up pages (--gallery mockups) draw it. Names, weapons, stats and strains follow game/fixtures/ui-stress/stress.json; this file adds the break state, offers, crafts, trade, vote, results, Lab, settings, help and the run moment of mockups.md §0 (Containment, Biome 1, NORMAL, the Exchange break after W3). English literals until strings/en.json exists. Values are illustrative. Simplify pass (2026-12-22, mockups.md S.4): one wording per fact, and values that agree with each other (who holds what, what a buy or a swap changes).",
   "run": {
     "biome": "CONTAINMENT",
     "difficulty": "NORMAL",
     "line": "Containment · W3 of 6 · ◈ NORMAL · 11:42",
-    "next": "next: W4 · ⬡ HOLD · ◈ NORMAL",
-    "nextShort": "next W4 · ⬡ HOLD",
+    "next": "Next: W4 · ⬡ HOLD",
     "branch": "⇄ Exchange"
   },
   "cast": [
@@ -18,7 +17,7 @@
     [
       { "name": "Gravity Well Projector", "short": "Grav Well", "mode": "hybrid", "tier": 2, "evolved": true, "element": null },
       { "name": "Cryo Grenade Launcher", "short": "Cryo GL", "mode": "aimed", "tier": 3, "evolved": false, "element": "cryo" },
-      { "name": "Proximity Mine Layer", "short": "Mines", "mode": "auto", "tier": 1, "evolved": false, "element": "cryo", "filled": true },
+      { "name": "Proximity Mine Layer", "short": "Mines", "mode": "auto", "tier": 2, "evolved": false, "element": "cryo", "filled": true },
       { "name": "Overclocked Minigun", "short": "Minigun", "mode": "auto", "tier": 1, "evolved": true, "element": null }
     ],
     [
@@ -50,79 +49,113 @@
     [ ["Graft", 1, false] ],
     []
   ],
-  "serums": [ "Coolant Serum", "Adrenal Serum ×2", "Myostatin Block" ],
-  "items": [ "Coolant Reservoir", "Ballistics Chip ×2", "Lockbox" ],
-  "changes": [
-    ["Support power", "0%", "+12%", 1],
-    ["Max HP", "140", "140", 0],
-    ["Attack speed", "+18%", "+18%", 0]
-  ],
+  "implantDoes": {
+    "Synapse Relay": "Your jolt chains reach further.",
+    "Cryo-Lattice": "Your hits slow enemies.",
+    "Frost Treads": "Dashing leaves a trail of frost.",
+    "Spring Tendons": "Your dash ends in a shockwave."
+  },
+  "serums": [ ["Coolant Serum", "Your auto weapons with no element become Cryo."], ["Adrenal Serum ×2", "+15% attack speed, −10 max HP each."], ["Myostatin Block", ""] ],
+  "items": [ ["Coolant Reservoir", "Cryo weapons deal +10% damage."], ["Ballistics Chip ×2", "Firearms deal +10% damage each."], ["Lockbox", "Each wave pays 10% of your unspent ◎."] ],
   "picks": {
-    "p1": { "label": "STAT for Lv 21 · 4 waiting", "desc": "+12% Support power: heals, shields and auras you cast are stronger.",
-      "cards": [ ["Support power", "+12%", "II"], ["Max HP", "+10", "I"], ["Crit chance", "+4%", "I"] ] },
-    "p2": { "title": "REPLACE AN IMPLANT · 1 of 2", "from": "Synapse Relay", "to": "Spring Tendons",
-      "losses": "You lose: Synapse Relay · Volt 2 → 1 · Volt 2-set OFF",
-      "gains": "You gain: Spring Tendons · Myo 2 → 3 · dash +1 charge" },
-    "p3": { "label": "MUTATION · 1 waiting", "cards": [ ["Adrenal Serum", "serum", "+15% attack speed", "▼ −10 Max HP"], ["Graft Mesh", "implant", "TORSO · Graft", ""], ["Coolant Serum", "serum", "Cryo hits slow 10% more", ""] ] }
+    "p1": { "desc": "Heals, shields and auras you cast are stronger.", "change": ["Support power", "0%", "+12%", 1],
+      "cards": [ ["Support power", "+12%"], ["Max HP", "+10"], ["Crit chance", "+4%"] ] },
+    "p2": { "title": "REPLACE AN IMPLANT", "from": "Spring Tendons", "to": "Frost Treads",
+      "losses": "You lose: Spring Tendons · Myo 2 → 1 · Myo 2-set OFF",
+      "gains": "You gain: Frost Treads · Cryo 1",
+      "cards": [ ["Frost Treads", "implant", "Dashing leaves a trail of frost.", "", "LEGS", "", ""], ["Adrenal Serum", "serum", "+15% attack speed", "▼ −10 max HP", "", "", ""], ["Coolant Serum", "serum", "Your auto weapons with no element become Cryo.", "", "", "", "Plain autos become Cryo."] ] },
+    "p3": { "cards": [ ["Adrenal Serum", "serum", "+15% attack speed", "▼ −10 max HP", "", "", ""], ["Ocular Graft", "implant", "", "", "HEAD", "★ Graft 2: set ON", ""], ["Coolant Serum", "serum", "Your auto weapons with no element become Cryo.", "", "", "", "Plain autos become Cryo."] ] },
+    "none": "No picks waiting · next at Lv 22"
   },
   "shop": {
     "offers": [
-      { "name": "Bioluminescent Spitter", "short": "Spitter", "kind": "aimed", "price": 38, "ribbon": "★3 · Toxic set", "ribbonShort": "★3", "note": "" },
-      { "name": "Proximity Mine Layer", "short": "Mines", "kind": "auto", "price": 24, "ribbon": "→ combines to T2", "ribbonShort": "→ T2", "note": "" },
-      { "name": "Coolant Reservoir", "short": "Coolant", "kind": "item", "price": 55, "ribbon": "", "ribbonShort": "", "note": "permanent" },
-      { "name": "Riot Vest", "short": "Vest", "kind": "item", "price": 60, "ribbon": "", "ribbonShort": "", "note": "locked" }
+      { "name": "Bioluminescent Spitter T1", "short": "Spitter T1", "kind": "aimed", "element": "toxic", "price": 38 },
+      { "name": "Proximity Mine Layer T2", "short": "Mines T2", "kind": "auto", "price": 59 },
+      { "name": "Coolant Reservoir", "short": "Coolant", "kind": "item", "price": 55, "does": "Cryo weapons deal +10% damage.", "doesShort": "+10% cryo" },
+      { "name": "Riot Vest", "short": "Vest", "kind": "item", "price": 60, "locked": true, "does": "+2 armor, +8 max HP.", "doesShort": "+2 armor" }
     ],
-    "summaryShort": "Spitter T1 · ≈ 33 DPS",
-    "summary": [ "Spitter T1 · AIMED · toxic globs that pool · ≈ 33 DPS (est.)", "vs your Cryo Grenade Launcher T3" ],
-    "charge": "+1 REVIVE CHARGE · ◎20 each",
-    "reroll": "↻ Reroll ◎4 · then ◎6",
+    "ribbons": [
+      [ "FULL · sell one first", "→ combines to T3", "", "" ],
+      [ "→ combines to T2", "FULL · sell one first", "", "" ],
+      [ "", "", "", "" ],
+      [ "FULL · sell one first", "FULL · sell one first", "", "" ]
+    ],
+    "ribbonsShort": [ [ "FULL", "→ T3", "", "" ], [ "→ T2", "FULL", "", "" ], [ "", "", "", "" ], [ "FULL", "FULL", "", "" ] ],
+    "focus": [
+      { "card": 1, "does": "Mines drop behind you and burst on contact.", "change": "≈ 22 → 33 DPS (est.)", "touches": 2 },
+      { "card": 0, "touches": 0 },
+      { "card": 1, "does": "Mines drop behind you and burst on contact.", "change": "≈ 22 DPS (est.)", "touches": -1 },
+      { "card": 0, "touches": -1 }
+    ],
+    "pricesP3": [ 137, 41, 210, 99 ],
+    "strip": "YOUR WEAPONS",
+    "reroll": "↻ Reroll ◎4",
+    "charge1": "+1 second wind ◎80",
+    "charge": "+1 revive ◎20 each",
+    "chargeShort": "+1 rev ◎20",
     "toast": "Loadout full · sell first",
-    "detail": { "title": "MARKSMAN CARBINE T3 · 1 / 2", "body": "Hand: a charged round that pierces 3. Idle: fires at the nearest enemy at 45% rate. Combines with a second T3 into T4." }
+    "detail": { "title": "BIOLUMINESCENT SPITTER T1", "body": "Lobs toxic globs that pool. Aim it by hand; on its own it fires slower.",
+      "withBuild": [ "Combines with your Spitter T1 → T2", "Toxic + your Thermal = Combust: a burst that spreads fire" ] }
   },
   "crafts": {
-    "ready": [ "⛓ FUSE  Cryo GL T3 + Mines T2 → Cryo Minefield · fee ◎96", "FEED  Minigun E1 → E2 · fee ◎40" ],
-    "oneStep": [ "⛓ Cryo Minefield needs Mines T2+ (combine 2 × T1)" ],
-    "hints": [ "Grav Well + ? → a Volt partner", "Railgun T2 + Tesla Coil T2 → ?", "Swarm Hive + Leech Tendril → ?", "+1 more" ],
-    "focus": [ "Cryo Grenade Launcher T3 · own Cryo (Cryo-Lattice)", "Sell for ◎42 · hold Ⓧ" ],
-    "fusion": { "title": "FUSE · CRYO MINEFIELD", "result": "→ ⟳ AUTO · CRYO MINEFIELD · EVOLVED",
-      "lines": [ "By hand: no (auto); idle rate full", "Weapons 4/4 → 3/4 · Fee ◎96 · refund ◎0 · ◎412 → ◎316", "Irreversible · Evolved weapons never fuse again; feed a parent to tier up" ] }
+    "ready": [ ["⛓ Fuse Cryo GL + Mines → Cryo Minefield", "◎96"], ["Feed Minigun E1 → E2", "◎40"] ],
+    "oneStep": [ ["Cryo GL T4 · needs another Cryo GL T3", ""] ],
+    "none": "Nothing to combine yet.",
+    "noneMore": "A second copy of a weapon you own combines.",
+    "sell": [ "◎42", "", "◎42", "◎28" ],
+    "fusion": { "title": "FUSE → ⟳ AUTO · CRYO MINEFIELD · EVOLVED",
+      "lines": [ "Uses both weapons: 4 → 3 slots", "◎412 → ◎316", "Can't be undone." ] }
   },
   "breakdown": {
-    "p1": [ "Body figure + callouts · strains with set text · serums" ],
-    "pages": [
-      { "title": "BUILD › Breakdown · Body", "lines": [ "HEAD Synapse Relay · Volt · +1 chain jump", "ARMS Cryo-Lattice · Cryo · own Cryo on hits", "TORSO empty", "LEGS Frost Treads · Cryo · trail slows" ] },
-      { "title": "BUILD › Breakdown · Weapons", "lines": [ "Grav Well E2 · hybrid · pulls, then bursts", "Cryo GL T3 · aimed · own Cryo (Cryo-Lattice)", "Mines T1 · auto · filled Cryo ← Coolant Serum", "Minigun E1 · auto · spins up", "Items: Coolant Reservoir · Ballistics Chip ×2 · Lockbox" ] },
-      { "title": "BUILD › Breakdown · Stats", "lines": [ "Max HP 140 · base 100 · +40 Myo 3 set", "Attack speed +18% · Adrenal ×2", "Crit chance 9% · base 5 · +4 pick", "Support power +12% · pick (Lv 21)", "Move speed +6% · Frost Treads" ] },
-      { "title": "BUILD › Breakdown · At base", "lines": [ "At base: Armor 0 · Dodge 0% · Luck 0 · Life steal 0%", "HP regen 0/s · Pickup range 100%" ] }
-    ]
+    "title": "BREAKDOWN",
+    "sets": {
+      "Myo": [ "+4 armor. Taking a hit releases a shockwave.", "" ],
+      "Cryo": [ "Freezes you cause last 30% longer.", "Next (3): frozen enemies take +20% damage" ],
+      "Volt": [ "Your jolt chains jump to 1 more enemy.", "Next (3): chain jumps can trigger reactions" ],
+      "Neural": [ "", "Next (2): aimed weapons deal +15% damage while you aim" ]
+    },
+    "stats": [
+      [ ["Max HP", "140", "base 100 · +40 picks"], ["Armor", "4", "Myo 2-set"], ["Attack speed", "+18%", "Adrenal Serum ×2"], ["Crit chance", "9%", "base 5% · +4% pick"], ["Move speed", "+6%", "Frost Treads"] ],
+      [ ["Max HP", "130", "base 100 · +30 Bulwark"], ["Armor", "7", "+3 Bulwark · +4 Myo 2-set"], ["Move speed", "−10%", "Bulwark"] ]
+    ],
+    "statsRest": "Everything else is at base.",
+    "weapons": [
+      [ "Pulls enemies in, then bursts.", "Its own Cryo.", "Cryo from Coolant Serum.", "Spins up while it fires." ],
+      [],
+      [ "Its own Toxic.", "No element." ]
+    ],
+    "noImplants": "No implants yet"
   },
   "trade": {
-    "composer": { "title": "PASS A WEAPON", "weapon": "Proximity Mine Layer T1", "to": "■ P3", "fee": "Fee ◎9 · ◎1,284 → ◎1,275", "result": "■ P3: Weapons 2/4 → 3/4" },
+    "composer": { "title": "PASS A WEAPON", "weapon": "Proximity Mine Layer T2", "weaponShort": "Mines T2", "to": "■ P3", "fee": "Fee ◎9 · ◎1,284 → ◎1,275", "result": "■ P3 has to say yes · weapons 2 → 3", "toPair": "▲ P2", "resultPair": "▲ P2 has to say yes and free a slot" },
     "poolShort": "POOL Carbine · ◎41 / 62",
     "pool": "POOL Marksman Carbine · ◎30 + ● ◎11 ✓ + ■ ☐ + ◆ ✕ = ◎41 / 62",
-    "banner": "● P1 passes you ⌖ Proximity Mine Layer T1",
-    "bannerShort": "● P1 passes you Mines T1",
-    "cards": [ ["GIFT ◎", "Give money · 10% tax", "10% tax"], ["POOL A BUY", "Chip in for a shop card", "chip in"], ["PASS A WEAPON", "Hand over a weapon · fee", "fee ◎9"] ],
+    "banner": "● P1 passes you ⟳ Proximity Mine Layer T2",
+    "bannerShort": "● P1 passes you ⟳ Mines T2",
+    "cards": [ ["GIFT ◎", "10% tax"], ["POOL A BUY", "chip in for a card"], ["PASS A WEAPON", "fee ◎9"] ],
     "blocked": "◎ 12: too low to gift",
-    "blockedShort": "◎12: too low",
-    "summary": "Taxed: 10% on gifts · nothing moves until the receiver says yes"
+    "blockedShort": "◎12: too low"
   },
   "ready": {
-    "checklist": [ ["◎ 96 unspent", "SHOP"], ["1 pick waiting (carries over)", "PICKS"], ["1 request waiting on you", "TRADE"] ],
-    "summary": "◎ 96 unspent · 1 pick waiting · 1 request",
-    "nudge": "Everyone else is ready · 0:12",
-    "waiting": "waiting on ■ P3 · 0:12"
+    "checklist": [
+      [ ["◎ 1,284 unspent", "SHOP"], ["4 picks waiting (carry over)", "PICKS"] ],
+      [ ["◎ 412 unspent", "SHOP"], ["1 pick waiting (carries over)", "PICKS"] ],
+      [ ["◎ 96 unspent", "SHOP"], ["1 request waiting on you", "TRADE"] ],
+      []
+    ],
+    "none": "Nothing left to do.",
+    "nudge": "Everyone else is ready",
+    "waiting": "Waiting on ■ P3 · 0:12"
   },
-  "prep": { "line": "BIOME 1 · CELLBLOCK A · ◈ NORMAL", "label": "START · IMPLANT · 1 of 2",
-    "cards": [ ["Cryo-Lattice", "ARMS · Cryo"], ["Myo Coil", "ARMS · Myo"], ["Synapse Relay", "HEAD · Volt"] ] },
+  "prep": { "line": "BIOME 1 · CELLBLOCK A · ◈ NORMAL", "label": "STARTING IMPLANT · 1 of 2",
+    "cards": [ ["Cryo-Lattice", "ARMS", "Your hits slow enemies."], ["Spring Tendons", "LEGS", "Your dash ends in a shockwave."], ["Synapse Relay", "HEAD", "Your jolt chains reach further."] ] },
   "hud": {
-    "row0": "W3 · CONTAINMENT · ⇄ Exchange",
-    "row1": "▦ LOCKDOWN · VENTS 2 / 5 SHUT",
+    "row1": "▦ VENTS 2 / 5 SHUT",
     "chip": "◎ +4 ▼ · 0:03",
     "charges": "×1",
     "hp": [ [84, 120], [0, 110], [18, 90], [96, 96] ],
-    "hint": "Cryo + Shock = Shatter",
-    "hintElements": [ "cryo", "shock" ],
+    "hint": "Shock · Chain. Two elements on one enemy react.",
+    "hintElement": "shock",
     "boss": { "name": "LOCKDOWN AI", "phase": "PHASE 2 / 3", "sync": "SYNC 1 / 2 · 0:02", "fail": "✗ WITHDRAWS IN 0:18" },
     "intro": "WAVE 3 · LOCKDOWN · Shoot vents until they shut",
     "recap": [ "★ Myo 3", "☆̸ Cryo 2", "▣ Coilgun", "◇ Volt 1" ]
@@ -151,28 +184,27 @@
       "Bulwark": { "stats": [ ["Max HP", "100", "130", 1], ["Move speed", "100%", "90%", -1], ["Armor", "0", "+3", 1] ], "rule": "Takes 20% less damage while not dashing.", "weapon": "Riot Baton · AUTO", "leans": "Leans: Carapace strain" },
       "Sightline": { "stats": [ ["Crit chance", "5%", "15%", 1], ["Max HP", "100", "85", -1] ], "rule": "Aimed weapons pierce +1.", "weapon": "Railgun · AIMED", "leans": "Leans: Neural strain", "goal": "Steady Hand · 1 / 2 · land 50 aimed crits in one run" },
       "Cryo Failure": { "stats": [ ["Status duration", "100%", "125%", 1], ["Max HP", "100", "90", -1] ], "rule": "Cryo you apply lasts longer.", "weapon": "Frost Lance · AIMED", "leans": "Leans: ◯ Cryo strain",
-        "details": [ "Page 2 of 3 · How it plays", "Slow enemies with Cryo, then hit them with Shock for Shatter. Weak alone; strong next to a Volt partner." ] },
+        "details": [ "How it plays", "Slow enemies with Cryo, then hit them with Shock for Shatter. Weak alone; strong next to a Volt partner." ] },
       "Triage": { "stats": [ ["Support power", "0%", "+20%", 1], ["Damage", "100%", "85%", -1] ], "rule": "Your heals also cleanse one status.", "weapon": "Leech Tendril · AUTO", "leans": "Leans: Graft strain" }
     },
     "waiting": "waiting on ▲ P2 ■ P3 ◆ P4"
   },
   "vote": {
-    "title": "CHOOSE THE NEXT WAVE · W5 of Containment",
+    "title": "CHOOSE THE NEXT WAVE",
     "branches": [
-      { "glyph": "⊛", "type": "HUNT", "goal": "Kill the 3 marked elites", "modifier": "Elites +1", "limits": "◆ 1:10 · ✗ 2:00", "reward": "★◎ SPECIAL SHOP", "text": "Rare offers at the next shop; one per player.", "rule": "Prize: kept even if you fail", "arena": "Cellblock B" },
-      { "glyph": "▦", "type": "LOCKDOWN", "goal": "Shoot 5 vents until they shut", "modifier": "Vents regrow", "limits": "◆ 0:50 · ✗ 1:40", "reward": "⇄ EXCHANGE", "text": "Trade with each other after this wave (taxed).", "rule": "Prize: opens even if you fail", "arena": "Cellblock A" },
-      { "glyph": "⧗", "type": "SURVIVE", "goal": "Stay alive until the clock ends", "modifier": "—", "limits": "1:30", "reward": "— NORMAL", "text": "Plays if nobody votes.", "rule": "No prize", "arena": "Cellblock A" }
+      { "glyph": "⊛", "type": "HUNT", "goal": "Kill the 3 marked elites", "modifier": "Elites +1", "reward": "★◎ SPECIAL SHOP", "text": "Rare offers at the next shop; one per player." },
+      { "glyph": "▦", "type": "LOCKDOWN", "goal": "Shoot 5 vents until they shut", "modifier": "Vents regrow", "reward": "⇄ EXCHANGE", "text": "Trade with each other after this wave (taxed)." },
+      { "glyph": "⧗", "type": "SURVIVE", "goal": "Stay alive until the clock ends", "modifier": "", "reward": "— NORMAL", "text": "Plays if nobody votes." }
     ],
-    "votes": [ 0, 1, 0, -1 ],
-    "states": [ "✓ Hunt", "◌ choosing", "✓ Hunt", "» later" ],
+    "states": [ "✓ voted", "◌ choosing", "✓ voted", "» later" ],
     "timer": "0:14",
-    "lastCall": "LAST CALL · 0:08 · waiting on ◆ P4"
+    "lastCall": { "title": "LAST CALL", "timer": "0:08", "states": [ "✓ voted", "✓ voted", "✓ voted", "waiting on you" ] }
   },
   "pause": {
     "rows": [ "RESUME", "BUILDS", "NOTE", "HELP", "SETTINGS", "PLAYERS", "RESTART RUN", "ABANDON RUN" ],
-    "todayRows": [ "RESUME", "WAVE", "BUILDS", "NOTE", "HELP", "SETTINGS", "PLAYERS", "RESTART RUN", "ABANDON RUN" ],
     "wave": [ "▦ LOCKDOWN · Shoot 5 vents until they shut.", "◆ by 0:50 for ◎ +6 each", "More enemies after 1:10", "✗ fails at 1:40 · XP and ◎ are kept", "⇄ Exchange opens even if you fail" ],
-    "help": "Back to the wave. Everyone's controls come back at once.",
+    "builds": "BUILDS",
+    "gone": "Controller disconnected · build kept",
     "confirm": { "title": "ABANDON RUN?", "body": "The run ends for everyone. Research data earned so far is kept.", "status": "▲ P2: abandoning in 2 · Ⓑ cancels" },
     "disconnect": { "title": "CONTROLLER DISCONNECTED", "body": "▲ P2's controller dropped. Reconnect it to carry on, or continue without them.", "hold": "Continue without ▲ P2" },
     "note": { "title": "NOTE · W3 · 11:42", "tags": [ "BUG", "BALANCE", "FEEL", "UI", "IDEA" ], "rating": "Fun right now: ★★★☆☆", "text": "Request banner covered P3's tabs when the nudge came in." },
@@ -181,15 +213,17 @@
   "results": {
     "win": "CONTAINMENT CLEARED · 31:42 · ◈ NORMAL",
     "track": [ ["W1", "⧗", "✓"], ["W2", "✕", "✓"], ["◇", "⇄", ""], ["W3", "▦", "✓"], ["W4", "⬡", "✗"], ["◇", "★◎", ""], ["W5", "⊛", "✓"], ["♜", "", "✓"], ["♜", "", "✓"] ],
-    "trackNote": "waves 6 / 7 · 1 failed",
+    "trackLoss": [ ["W1", "⧗", "✓"], ["W2", "✕", "✓"], ["◇", "⇄", ""], ["W3", "▦", "✓"], ["W4", "⬡", "✗"], ["◇", "★◎", ""], ["W5", "⊛", "✗"] ],
     "research": [ ["Waves cleared", "+42"], ["Boss kills", "+20"], ["Challenge", "+15"], ["First clear", "+10"], ["NORMAL bonus", "+4"] ],
     "researchTotal": "+91",
-    "researchLine": "Total 64 → 155",
-    "next": "Next: Overclocked · ready in the LAB 🔓",
+    "researchLoss": "+38",
+    "next": "Next: Overclocked · ready in the LAB",
+    "kept": "Research is kept, win or lose.",
     "challenge": "Cold Storage ✓ COMPLETE",
+    "challengeLoss": "Cold Storage 1 / 2",
     "stats": [ ["Damage dealt", "184,210"], ["Kills", "1,402"], ["Best weapon", "Grav Well E2"], ["HP healed", "2,310"], ["Revives", "3"], ["◎ spent", "3,480"] ],
     "loss": "RUN OVER · lost in W5 of Containment · 21:10",
-    "left": "left at W4",
+    "left": "Left at W4",
     "exit": [ "RETRY", "CHARACTER SELECT", "MENU" ],
     "unlock": { "title": "NEW UNLOCK", "name": "Cryo Failure", "by": "completed by ■ P3 · Cold Storage", "body": "A new subject joins the roster: slows with Cryo, shatters with Shock." }
   },
