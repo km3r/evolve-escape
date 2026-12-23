@@ -216,6 +216,7 @@ public sealed partial class World
         int oddsWave = PriceWave + (SpecialShopOpen ? rules.SpecialShop.TierWaveShift : 0); // special: better tiers
         foreach (ShopTierOddsDef t in rules.TierOdds)
             if (oddsWave >= t.FromWave) odds = t.Weights;
+        odds = LuckyTiers(slot, odds);
         var items = new List<ItemDef>();
         foreach (ItemDef item in _content.ItemList)
             if (item.Price > 0 && !(item.Unique && _ownedItems[slot].Contains(item.Id)) && IsAvailable(item.Id)) items.Add(item); // unique items: offered once
@@ -242,7 +243,7 @@ public sealed partial class World
             return sum / all;
         }
         // Combo nudge: an item that goes with what they own is a little likelier; it lifts the item share a little too.
-        bool weighted = steer != null || rules.Nudge != null;
+        bool weighted = steer != null || rules.Nudge != null || rules.Luck != null;
         float SteeredItem(ItemDef x) => (steer == null ? 1f : OfferSteer.Weight(steer, this, slot, new OfferCandidate(null, x, 0))) * ItemNudge(slot, x);
         int TierOf(WeaponDef x, ref Pcg32 r) => (steer == null ? RollTier(ref r, odds) : SteeredTier(slot, x, steer, odds, ref r)) + 1;
         float ItemShare()
@@ -266,8 +267,8 @@ public sealed partial class World
             if (item)
             {
                 ItemDef it = SpecialShopOpen
-                    ? items[WeightedItem(items, ref rng, x => (x.Rarity >= 3 ? rules.SpecialShop.ItemRarity3Mult : 1f) * SteeredItem(x))] // rare stock
-                    : weighted ? items[WeightedIndex(items, ref rng, SteeredItem)]
+                    ? items[WeightedItem(items, ref rng, x => (x.Rarity >= 3 ? rules.SpecialShop.ItemRarity3Mult : 1f) * SteeredItem(x) * RarityLuck(slot, x))] // rare stock
+                    : weighted ? items[WeightedIndex(items, ref rng, x => SteeredItem(x) * RarityLuck(slot, x))]
                     : items[rng.NextInt(items.Count)];
                 items.Remove(it);
                 _shop[slot][i] = new ShopOffer(ShopOfferKind.Item, it.Id, 0, ItemPrice(slot, it), false);

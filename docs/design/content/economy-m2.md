@@ -34,7 +34,7 @@ Prices, rerolls, fees, sell value, the XP curve and the stat-pick pool for M2. E
 | 7–12 | 40% | 45% | 15% | — |
 | 13–18 | 15% | 40% | 35% | 10% |
 
-Luck shifts ~1% per point from T1 toward higher tiers (TBD balance).
+**Luck** (built 2026-12-23, BUG-0015): each point moves 3% of weapon cards from the lowest tier the wave rolls to the higher ones, split by their own odds. It never adds a tier the wave can't roll, so waves 1–3 stay T1. Rarity 2 and 3 items get 5% and 10% likelier per point. Numbers: `shop.json` `luck`.
 
 ## 3. Sell, combine, lock
 | Action | Rule | Range |
@@ -83,7 +83,7 @@ Luck shifts ~1% per point from T1 toward higher tiers (TBD balance).
 - Several levels in one wave queue in order (stat, mutation, stat …).
 
 ## 8. Stat-pick pool (odd levels)
-3 cards from this pool, one stat per card, no duplicate stats in a roll. Tier odds by level: **L1–6** I 80 / II 20 / III 0 · **L7–13** 50 / 40 / 10 · **L14+** 25 / 50 / 25 (Luck shifts toward III, TBD).
+3 cards from this pool, one stat per card, no duplicate stats in a roll. Tier odds by level: **L1–6** I 80 / II 20 / III 0 · **L7–13** 50 / 40 / 10 · **L14+** 25 / 50 / 25 (each point of Luck moves 4% of cards from the lowest tier to the higher ones; `stat-picks.json` `luckPerPoint`).
 
 | Stat | I | II | III | Lean ×2 for |
 |---|---|---|---|---|

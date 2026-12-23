@@ -1,10 +1,10 @@
 {
   "id": "item/spiked-harness",
   "display": "Spiked Harness",
-  "description": "Melee weapons deal +5% damage for each armor you have (up to 20).",
+  "description": "Melee weapons deal +5% damage for each armor you have (up to 40).",
   "short": "Armor adds melee damage",
   "tags": [],
-  "price": 44,
+  "price": 38,
   "rarity": 2,
   "unique": true,
   "links": [
@@ -16,7 +16,7 @@
       "op": "increased",
       "valuePer": 0.05,
       "count": "count/armor",
-      "max": 20,
+      "max": 40,
       "filter": {
         "all": [
           "family:melee"
@@ -24,5 +24,5 @@
       }
     }
   ],
-  "notes": "Spec: docs/design/content/items/spiked-harness.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+  "notes": "Spec: docs/design/content/items/spiked-harness.md. Numbers from the item lab, docs/balance/2026-12-23-luck-and-melee-combo.md."
 }

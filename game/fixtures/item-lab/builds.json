@@ -98,6 +98,30 @@
       ],
       "currency": 150,
       "startLevel": 2.3
+    },
+    {
+      "id": "late-melee",
+      "stage": "late",
+      "character": "character/bulwark",
+      "weapons": [
+        "weapon/rot-grinder@1",
+        "weapon/bone-saw@3",
+        "weapon/cattle-prod@3",
+        "weapon/cattle-prod@2"
+      ],
+      "mutations": [
+        "mutation/hypertrophy-serum",
+        "mutation/hypertrophy-serum",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons",
+        "mutation/adrenal-serum"
+      ],
+      "items": [
+        "item/riot-vest",
+        "item/surgical-steel"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
     }
   ],
   "styles": [
@@ -226,6 +250,34 @@
         "item/donor-bag",
         "item/overflow-valve",
         "item/field-drip"
+      ]
+    },
+    {
+      "id": "Melee loop",
+      "build": "melee-tank",
+      "parts": [
+        "item/scar-tissue",
+        "item/spiked-harness",
+        "item/blood-pump"
+      ]
+    },
+    {
+      "id": "Melee loop, late",
+      "build": "late-melee",
+      "parts": [
+        "item/scar-tissue",
+        "item/spiked-harness",
+        "item/blood-pump"
+      ]
+    },
+    {
+      "id": "Melee loop, brawling",
+      "build": "late-melee",
+      "knobs": "BrawlShare=0.5",
+      "parts": [
+        "item/scar-tissue",
+        "item/spiked-harness",
+        "item/blood-pump"
       ]
     }
   ]

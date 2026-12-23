@@ -1777,11 +1777,14 @@ public sealed partial class World
         if (dealt <= 0f || _out[owner] || _content.Stats.ByRole(StatRole.Lifesteal) is not StatDef steal) return;
         float share = Stats.StatEvaluator.Evaluate(steal, HitModifiers(owner, aimed), EffectiveTags(owner, weapon)).Value;
         if (share <= 0f) return;
-        float max = MaxHp(owner), heal = MathF.Min(MathF.Min(dealt * share, max * _content.Combat.LifestealCap - _stolen[owner]), max - _hp[owner]);
+        float max = MaxHp(owner), heal = MathF.Min(MathF.Min(dealt * share, max * StealRate(owner) - _stolen[owner]), max - _hp[owner]);
         if (heal <= 0f) return;
         _hp[owner] += heal;
         _stolen[owner] += heal;
     }
+
+    /// <summary>The most weapon damage may heal this player, as a share of max HP per second.</summary>
+    private float StealRate(int slot) => _content.Combat.LifestealCap * (1f + RoleStat(slot, StatRole.LifestealRate));
 
     /// <summary>HP regen, the max-HP clamp, and enemies touching players (contact damage is a hit).</summary>
     private void ContactDamage()
@@ -1791,7 +1794,7 @@ public sealed partial class World
         {
             if (!_active[p] || _out[p]) continue;
             float max = MaxHp(p);
-            if (_stolen[p] > 0f) _stolen[p] = MathF.Max(0f, _stolen[p] - max * _content.Combat.LifestealCap * SimConstants.TickSeconds);
+            if (_stolen[p] > 0f) _stolen[p] = MathF.Max(0f, _stolen[p] - max * StealRate(p) * SimConstants.TickSeconds);
             if (regen != null) _hp[p] += PlayerStat(p, regen).Value * SimConstants.TickSeconds;
             if (_hp[p] > max) _hp[p] = max; // current HP clamps down when max drops, never rises with it
         }

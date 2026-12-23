@@ -39,7 +39,7 @@ How the item pool grew from 10 to 42, and why. Decision: Q-185. Numbers come fro
 | Kills | Feedback Loop, Volatile Samples, Quick-Release Heels |
 | Dashing | Slipstream Coil, Phase Lining, Courier Boots, Quick-Release Heels |
 | Implants | Rejection Meds (with implants from level-ups) |
-| Armor and melee | Spiked Harness, Lead Apron, Pain Loop, Riot Vest, Surgical Steel |
+| Armor and melee | **Scar Tissue, Blood Pump, Spiked Harness** (the melee loop, 2026-12-23), Lead Apron, Pain Loop, Riot Vest, Surgical Steel |
 | Full health | Overflow Valve, Donor Bag, Field Drip |
 | Aiming | Trigger Grip, Firing Solution, Relay Sight |
 | No theme | Adrenaline Patch, Auto-Loader, Cracked Ampoule, Matched Set, Element Mixer, Black Budget, Loose Change, Shared Battery |
@@ -53,7 +53,7 @@ The shop leans gently toward items that share a theme with what you own, and car
 
 ## Next steps
 1. Playtest: are they fun, are the cards clear, do combos feel like something you built?
-2. Rework or drop Spiked Harness, Hot Mic, Culture Medium and Power Cell.
+2. Rework or drop Hot Mic, Culture Medium and Power Cell.
 3. Icons per item (N2).
 
 ## Review notes

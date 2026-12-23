@@ -83,7 +83,7 @@ public sealed class ItemLab(ContentSet content, LabSetup setup)
     // ---------------------------------------------------------------- loading
 
     /// <summary>Load the content with one more pack on top, from a temporary copy. The content folder never changes.</summary>
-    public static LoadResult LoadWithPack(string contentRoot, string packDir)
+    public static LoadResult LoadWithPack(string contentRoot, string packDir, IReadOnlyList<ContentPatch>? patches = null)
     {
         string dir = Path.Combine(Path.GetTempPath(), "evolve-lab-" + Guid.NewGuid().ToString("N")[..12]);
         try
@@ -95,7 +95,7 @@ public sealed class ItemLab(ContentSet content, LabSetup setup)
             JsonNode manifest = JsonNode.Parse(File.ReadAllText(manifestPath))!;
             manifest["packs"]!.AsArray().Add(name);
             File.WriteAllText(manifestPath, manifest.ToJsonString());
-            return ContentLoader.Load(dir);
+            return ContentLoader.Load(dir, patches: patches);
         }
         finally
         {

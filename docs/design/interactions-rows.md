@@ -1,11 +1,11 @@
 # Interactions: per-content rows (GENERATED)
 
-Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `558AB71374C57517`
+Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `0CBEFF702D77766C`
 
 > **Do not edit:** generated from `game/content/*/` and `docs/design/interactions.md` §12 by `evolve-runner interactions-rows`; edit the data or the hand notes instead, then regenerate. `evolve-runner interactions-rows --check` (a `check.ps1` step) fails while this file is out of date.
 > Spec (inputs, columns, checks): `interactions.md` §12.1. Tag → rules lookup: §12.2. Hand notes: the `ID` tables in §12.
 
-109 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
+111 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
 
 ## Weapons (13)
 
@@ -72,7 +72,7 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `mutation/targeting-eye` | Targeting Eye | `mutation:implant` `strain:neural` `slot:head` | `stat/focus-target` flat<br>`stat/damage` increased filter `mode:auto` | — | §5.6, §6.2, §6.3, §7.2 | **Mutation:** Targeting Eye (rare)<br>**Effect (verbs):** **`behaviour/targeting-eye`**<br>**Worst combo:** mark + autos on a boss<br>**Limit:** pool cap; 120 f | `docs/design/content/mutations/targeting-eye.md` |
 | `mutation/taunt-gland` | Taunt Gland | `mutation:implant` `strain:myo` `slot:head` | `stat/threat` flat<br>aura stat `stat/damage-reduction`, radius 6, ally 0.1, self 0.2, max 0.2, scaleStat `stat/support-power` | exclusive `character/bulwark` | §6.2, §6.3 | **Mutation:** Taunt Gland (Bulwark only)<br>**Effect (verbs):** +Threat; `verb/buff` allies in 6 u: −10% dmg; self −5%<br>**Worst combo:** 3 allies stacked on tank<br>**Limit:** DR clamp; no-stack | `docs/design/content/mutations/taunt-gland.md` |
 
-## Items (43)
+## Items (45)
 
 | ID | Name | Own tags | Fires on / reads | Key data | Rules that apply | Hand notes | Spec |
 |---|---|---|---|---|---|---|---|
@@ -81,6 +81,7 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `item/ballistics-chip` | Ballistics Chip | — | `stat/firearm-damage` flat | rarity 1 | — | **Item:** Ballistics Chip, Surgical Steel, Culture Medium, Power Cell<br>**Effect:** +10% family damage (Steel +1 armor)<br>**Limit:** higher-family rule | `docs/design/content/items/ballistics-chip.md` |
 | `item/black-budget` | Black Budget | — | `stat/damage` increased<br>`stat/max-hp` flat | rarity 3 | — | **Item:** Black Budget<br>**Effect:** +12% damage, +15 max HP. Each copy costs 50% more than the last.<br>**Limit:** each copy costs 50% more | `docs/design/content/items/black-budget.md` |
 | `item/blast-casing` | Blast Casing | — | `stat/damage` increased filter `delivery:area` | rarity 1 | §3, §3.5 | **Item:** Blast Casing<br>**Effect:** Explosions, sprays and other area attacks deal +70% damage.<br>**Limit:** one additive damage pool | `docs/design/content/items/blast-casing.md` |
+| `item/blood-pump` | Blood Pump | — | `stat/lifesteal-rate` flat per `count/armor` | rarity 3 · unique true | — | **Item:** Blood Pump<br>**Effect:** Each armor lets your weapons heal you 2.5% faster (up to 40 armor).<br>**Limit:** 40 armor; needs lifesteal | `docs/design/content/items/blood-pump.md` |
 | `item/courier-boots` | Courier Boots | — | `stat/move-speed` flat<br>`stat/dash-cooldown` flat | rarity 1 | — | **Item:** Courier Boots<br>**Effect:** +8% move speed. Dash recharges 15% faster.<br>**Limit:** dash recharge caps at −75% | `docs/design/content/items/courier-boots.md` |
 | `item/cracked-ampoule` | Cracked Ampoule | — | `stat/damage` increased<br>`stat/max-hp` flat | rarity 2 | — | **Item:** Cracked Ampoule<br>**Effect:** +20% damage. -10 max HP.<br>**Limit:** max HP never drops below 1 | `docs/design/content/items/cracked-ampoule.md` |
 | `item/culture-medium` | Culture Medium | — | `stat/bio-damage` flat | rarity 1 | — | **Item:** Ballistics Chip, Surgical Steel, Culture Medium, Power Cell<br>**Effect:** +10% family damage (Steel +1 armor)<br>**Limit:** higher-family rule | `docs/design/content/items/culture-medium.md` |
@@ -109,10 +110,11 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `item/relay-sight` | Relay Sight | — | `trigger:on-hit` if aimed → `verb/buff` `stat/damage` `item/relay-sight` | rarity 2 · unique true | §3, §5.6, §7.2 | **Item:** Relay Sight<br>**Effect:** Each hand-aimed hit gives your auto weapons +6% damage for 4 s (up to 10 times).<br>**Limit:** 10 stacks, 4 s | `docs/design/content/items/relay-sight.md` |
 | `item/ricochet-rounds` | Ricochet Rounds | — | `trigger:on-hit` if source `delivery:projectile`, none of `delivery:area` → `verb/bounce-hit` | unique true · rarity 3 | §3, §3.5, §6.3, §7.2 | **Item:** Ricochet Rounds<br>**Effect:** `verb/spawn-projectile` bounce 40%<br>**Limit:** no self-trigger; ×0.5 | `docs/design/content/items/ricochet-rounds.md` |
 | `item/riot-vest` | Riot Vest | — | `stat/armor` flat<br>`stat/max-hp` flat | rarity 1 | — | **Item:** Riot Vest<br>**Effect:** +2 armor, +8 max HP<br>**Limit:** DR clamp | `docs/design/content/items/riot-vest.md` |
+| `item/scar-tissue` | Scar Tissue | — | `trigger:on-hit` if source `family:melee` → `verb/buff` `stat/armor` `item/scar-tissue` | rarity 2 · unique true | §2 step 3, §3, §6.1, §11.2 | **Item:** Scar Tissue<br>**Effect:** Melee hits give +1 armor for 3 s (up to 12 times).<br>**Limit:** 12 stacks, 3 s; DR clamp | `docs/design/content/items/scar-tissue.md` |
 | `item/scope-shard` | Scope Shard | — | `stat/crit-chance` flat<br>`stat/range` flat | rarity 1 | — | **Item:** Scope Shard<br>**Effect:** +4% crit chance, +5% range.<br>**Limit:** crit chance caps at 100% | `docs/design/content/items/scope-shard.md` |
 | `item/shared-battery` | Shared Battery | — | aura stat `stat/attack-speed`, radius 6, ally 0.08, self 0.08, max 0.2, scaleStat `stat/support-power` | rarity 2 · unique true | — | **Item:** Shared Battery<br>**Effect:** You and allies within 6 m attack 8% faster.<br>**Limit:** the strongest aura of a kind wins; they never add up | `docs/design/content/items/shared-battery.md` |
 | `item/slipstream-coil` | Slipstream Coil | — | `trigger:on-dash` → `verb/buff` `stat/damage` `item/slipstream-coil` | rarity 2 · unique true | §3, §5.5 | **Item:** Slipstream Coil<br>**Effect:** Each dash gives +20% damage for 7 s (up to 4 times).<br>**Limit:** 4 stacks, 7 s | `docs/design/content/items/slipstream-coil.md` |
-| `item/spiked-harness` | Spiked Harness | — | `stat/damage` increased per `count/armor` filter `family:melee` | rarity 2 · unique true | §2 step 3, §6.1, §11.2 | **Item:** Spiked Harness<br>**Effect:** Melee weapons deal +5% damage for each armor you have (up to 20).<br>**Limit:** 20 armor; melee only | `docs/design/content/items/spiked-harness.md` |
+| `item/spiked-harness` | Spiked Harness | — | `stat/damage` increased per `count/armor` filter `family:melee` | rarity 2 · unique true | §2 step 3, §6.1, §11.2 | **Item:** Spiked Harness<br>**Effect:** Melee weapons deal +5% damage for each armor you have (up to 40).<br>**Limit:** 40 armor; melee only | `docs/design/content/items/spiked-harness.md` |
 | `item/splinter-rounds` | Splinter Rounds | — | `trigger:on-hit` if crit → `verb/seek-hits` | rarity 3 · unique true | §3 | **Item:** Splinter Rounds<br>**Effect:** Crits throw a splinter that hits a nearby enemy for the same damage.<br>**Limit:** a splinter never crits or splits again | `docs/design/content/items/splinter-rounds.md` |
 | `item/surgical-steel` | Surgical Steel | — | `stat/melee-damage` flat<br>`stat/armor` flat | rarity 1 | — | **Item:** Ballistics Chip, Surgical Steel, Culture Medium, Power Cell<br>**Effect:** +10% family damage (Steel +1 armor)<br>**Limit:** higher-family rule | `docs/design/content/items/surgical-steel.md` |
 | `item/targeting-chip` | Targeting Chip | — | `stat/crit-chance` flat filter `mode:aimed` | rarity 1 | §4.5, §5.6 | TBD: no hand note | — |

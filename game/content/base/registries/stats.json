@@ -10,6 +10,7 @@
     { "id": "stat/heal-pickup-power", "display": "Heal pickup power", "format": "percent", "default": 0, "min": -0.5, "max": 2, "group": "survival", "order": 16, "role": "healPickupPower" },
     { "id": "stat/hp-regen", "display": "HP Regen", "format": "perSecond", "default": 0, "min": 0, "max": 1000, "group": "survival", "order": 11, "role": "hpRegen" },
     { "id": "stat/lifesteal", "display": "Lifesteal", "role": "lifesteal", "format": "percent", "default": 0, "min": 0, "max": 1, "group": "survival", "order": 12 },
+    { "id": "stat/lifesteal-rate", "display": "Weapon healing limit", "role": "lifestealRate", "format": "percent", "default": 0, "min": 0, "max": 3, "group": "survival", "order": 12 },
     { "id": "stat/armor", "display": "Armor", "format": "flat", "default": 0, "min": -50, "max": 1000, "group": "survival", "order": 13, "role": "armor" },
     { "id": "stat/dodge", "display": "Dodge", "format": "percent", "default": 0, "min": 0, "max": 0.6, "group": "survival", "order": 14, "role": "dodge" },
 
@@ -34,7 +35,7 @@
 
     { "id": "stat/move-speed", "display": "Move speed", "format": "percent", "default": 0, "min": -0.5, "max": 1, "group": "utility", "order": 30, "role": "moveSpeed" },
     { "id": "stat/dash-cooldown", "display": "Dash cooldown reduction", "format": "percent", "default": 0, "min": 0, "max": 0.75, "stacking": "diminishing", "group": "utility", "order": 31, "role": "dashCooldownReduction" },
-    { "id": "stat/luck", "display": "Luck", "format": "flat", "default": 0, "min": -100, "max": 1000, "group": "utility", "order": 32 },
+    { "id": "stat/luck", "display": "Luck", "format": "flat", "default": 0, "min": -100, "max": 1000, "group": "utility", "order": 32, "role": "luck" },
     { "id": "stat/pickup-range", "display": "Pickup range", "format": "percent", "default": 0, "min": 0, "max": 5, "group": "utility", "order": 33, "role": "pickupRange" },
     { "id": "stat/fusion-fee", "display": "Fusion fee", "format": "percent", "default": 0, "min": -0.75, "max": 2, "group": "utility", "order": 34, "role": "fusionFee" },
 

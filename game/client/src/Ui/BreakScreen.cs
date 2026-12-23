@@ -2293,6 +2293,8 @@ public sealed partial class BreakScreen
                     foreach (string d in TopChanges(ch, 8)) lines.Add(new(d, fs, tx));
                     if (card.Id == w.Content.Stats.ByRole(StatRole.Armor)?.Id)
                         lines.Add(new($"Armor cuts damage by armor ÷ (armor + {w.Content.Stats.DamageRules.ArmorConstant:0}).", fs, t2));
+                    if (card.Id == w.Content.Stats.ByRole(StatRole.Luck)?.Id)
+                        lines.Add(new("Better level-up cards, higher weapon tiers and rarer items in your shop, and more heal drops from your kills.", fs, t2));
                     return ("STAT", G.Stat, null, null, lines, false);
                 }
                 if (po.Kind == PickKind.Item)

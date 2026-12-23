@@ -251,6 +251,8 @@ public static partial class ContentLoader
                 if (sr.Nudge is ShopNudgeDef nu && (nu.PerPiece is not (>= 0f and <= 5f) || nu.MaxPieces is not (>= 0f and <= 10f) || nu.WeaponPiece is not (>= 0f and <= 1f)
                     || nu.WeaponCards is not (>= 0f and <= 1f) || nu.MutationCards is not (>= 0f and <= 1f)))
                     report.Error(rel, "nudge", "perPiece must be 0-5, maxPieces 0-10, weaponPiece, weaponCards and mutationCards 0-1");
+                if (sr.Luck is ShopLuckDef lu && (lu.TierPerPoint is not (>= 0f and <= 0.1f) || lu.RarityPerPoint is not (>= 0f and <= 0.5f)))
+                    report.Error(rel, "luck", "tierPerPoint must be 0-0.1 and rarityPerPoint 0-0.5");
                 foreach (ShopSteerRuleDef st in sr.Steer?.Rules ?? [])
                 {
                     if (!Simulation.OfferSteer.Rules.ContainsKey(st.When))
@@ -1362,6 +1364,7 @@ public static partial class ContentLoader
             foreach (string l in c.Lean)
                 if (!characters.ContainsKey(l)) report.Error(file, $"cards[{i}].lean", $"unknown character '{l}'");
         }
+        if (pool.LuckPerPoint is not (>= 0f and <= 0.1f)) report.Error(file, "luckPerPoint", "must be 0-0.1");
         if (pool.Cards.Length > 0 && pool.Cards.Length < pool.CardsPerOffer)
             report.Error(file, "cards", $"needs at least {pool.CardsPerOffer} cards (no duplicate stats in a roll)");
     }

@@ -1,0 +1,36 @@
+{
+  "id": "item/scar-tissue",
+  "display": "Scar Tissue",
+  "description": "Melee hits give +1 armor for 3 s (up to 12 times).",
+  "short": "Melee hits add armor",
+  "tags": [],
+  "price": 40,
+  "rarity": 2,
+  "unique": true,
+  "links": [
+    "link/armor"
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "source": {
+          "all": [
+            "family:melee"
+          ]
+        }
+      },
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/armor",
+          "value": 1,
+          "frames": 180,
+          "maxStacks": 12,
+          "key": "item/scar-tissue"
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/scar-tissue.md. Numbers from the item lab, docs/balance/2026-12-23-luck-and-melee-combo.md."
+}

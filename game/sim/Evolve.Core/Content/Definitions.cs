@@ -344,6 +344,10 @@ public enum StatRole
     BlastSize,
     /// <summary>The share of weapon damage that heals the attacker (hits and weapon clouds; not status, reactions or objective targets).</summary>
     Lifesteal,
+    /// <summary>How much faster weapon damage may heal: the lifesteal limit × (1 + this).</summary>
+    LifestealRate,
+    /// <summary>Better rolls: stat card tiers, shop weapon tiers, rarer items, heal drops. Each rule's own data says how much a point does.</summary>
+    Luck,
     /// <summary>Heal pickup drop chance from your kills: × (1 + this) (Q-108).</summary>
     HealDropChance,
     /// <summary>Heal pickup amount on you: × (1 + this), up to the rules' cap (Q-108).</summary>
@@ -1488,6 +1492,8 @@ public sealed record HealPickupRulesDef
     public float MaxHealFraction { get; init; } = 0.4f;
     public float Radius { get; init; } = 5f;
     public float CollectRadius { get; init; } = 0.9f;
+    /// <summary>Each point of the killer's Luck adds this to their heal drop chance stat (0.02 = +2%).</summary>
+    public float LuckPerPoint { get; init; }
 }
 
 /// <summary>
@@ -1519,6 +1525,8 @@ public sealed record ShopRulesDef
     public float SellFraction { get; init; } = 0.4f;
     /// <summary>Weapon tier weights T1–T4 by wave; the last entry whose <c>fromWave</c> is reached applies.</summary>
     public ShopTierOddsDef[] TierOdds { get; init; } = [new ShopTierOddsDef { FromWave = 1, Weights = [100, 0, 0, 0] }];
+    /// <summary>What a point of Luck does to a player's shop. Null = nothing.</summary>
+    public ShopLuckDef? Luck { get; init; }
     /// <summary>Shops after waves up to this one always stock at least one weapon (user direction, M1 playtest C10). 0 = never.</summary>
     public int GuaranteeWeaponThroughWave { get; init; } = 2;
     /// <summary>Fusion fee before inflation (economy-m2.md §4: about one T2 weapon).</summary>
@@ -1679,6 +1687,15 @@ public sealed record SpecialShopDef
     public int MinItemRarity { get; init; } = 2;
 }
 
+public sealed record ShopLuckDef
+{
+    /// <summary>Each point moves this share of all weapon cards from the lowest tier on offer to the higher ones (never to a tier the wave can't roll).</summary>
+    public float TierPerPoint { get; init; }
+    /// <summary>Each point adds this to an item's weight per rarity step above 1.</summary>
+    public float RarityPerPoint { get; init; }
+    public string? Notes { get; init; }
+}
+
 public sealed record ShopTierOddsDef
 {
     public required int FromWave { get; init; }
@@ -1716,6 +1733,8 @@ public sealed record StatPickPoolDef
     public int CardsPerOffer { get; init; } = 3;
     /// <summary>Tier I/II/III weights by the pick's level; the last entry whose <c>fromLevel</c> is reached applies.</summary>
     public TierOddsDef[] TierOdds { get; init; } = [new TierOddsDef { FromLevel = 1, Weights = [80, 20, 0] }];
+    /// <summary>Each point of Luck moves this share of cards from the lowest tier on offer to the higher ones. 0 = Luck does nothing here.</summary>
+    public float LuckPerPoint { get; init; }
     /// <summary>Cards that lean toward the player's character weigh this much more.</summary>
     public float LeanMultiplier { get; init; } = 2f;
     public StatPickCardDef[] Cards { get; init; } = [];

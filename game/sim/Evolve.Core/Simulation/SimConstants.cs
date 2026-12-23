@@ -18,8 +18,9 @@ public static class SimConstants
     /// 7 (N1 Issue 9): both bosses are data patterns (the Lockdown AI with a director); their state lives in the pattern, so
     /// the boss goldens moved once (the fights play the same, seed for seed, as the frozen legacy baselines).
     /// 8 (2026-12-22 melee pass): lifesteal works (it was a stat nothing read), and weapons can change stats while held.
+    /// 9 (2026-12-23): Luck changes offer rolls and heal drops (it was a stat nothing read); stat/lifesteal-rate lifts the lifesteal cap.
     /// </summary>
-    public const int SimVersion = 8;
+    public const int SimVersion = 9;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;

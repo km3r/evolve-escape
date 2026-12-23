@@ -30,7 +30,12 @@ internal static class LabCommand
         string labDir = Opt("--lab", Path.Combine(contentRoot, "..", "fixtures", "item-lab"));
         string outDir = Opt("--out", Path.Combine(contentRoot, "..", "build", "item-lab"));
         Directory.CreateDirectory(outDir);
-        LoadResult load = ItemLab.LoadWithPack(contentRoot, Path.Combine(labDir, "pack"));
+        // --give stat/luck=20,stat/armor=4: every player starts with it, to compare what stat cards are worth.
+        ContentPatch[] give = [.. Opt("--give", "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(g => new ContentPatch
+        {
+            Files = "registries/stats.json", Path = $"stats.[id={g.Split('=')[0]}].default", Op = "add", Value = double.Parse(g.Split('=')[1], CultureInfo.InvariantCulture),
+        })];
+        LoadResult load = ItemLab.LoadWithPack(contentRoot, Path.Combine(labDir, "pack"), give);
         if (!load.Ok) { Console.Error.WriteLine(load.Report); return 1; }
         var lab = new ItemLab(load.Content!, ItemLab.ReadSetup(Path.Combine(labDir, "builds.json")))
         {

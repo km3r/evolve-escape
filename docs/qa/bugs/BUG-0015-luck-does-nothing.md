@@ -1,7 +1,7 @@
 # BUG-0015: Luck does nothing
 
 Severity: S2 (a level-up card with no effect)
-Status: Open
+Status: Fixed (2026-12-23)
 Found: 2026-12-22, while checking every stat after BUG-0014 · Frequency: always
 
 ## What happens
@@ -10,8 +10,7 @@ Found: 2026-12-22, while checking every stat after BUG-0014 · Frequency: always
 ## Expected
 `docs/design/content/economy-m2.md` §2 and §8: about 1% per point moves shop offers from tier 1 toward higher tiers, and stat cards toward tier III (numbers TBD, balance-analyst).
 
-## Options
-1. Build the rule in the shop and pick rolls.
-2. Take the card out of the pool until then.
+## Fix
+Luck now moves stat card and shop weapon tiers up, makes rarer items likelier and makes your kills drop heals more often (`World.Luck.cs`; numbers in `stat-picks.json`, `shop.json` and `progression.json`). The card says so when selected.
 
-`ItemLabTests.Every_stat_card_changes_something` lists Luck as the one known dead card. Take it off that list when it works.
+Tests: `LuckTests`; `ItemLabTests.Every_stat_card_changes_something` now allows no dead card.

@@ -81,6 +81,7 @@
     "pityOffers": 3
   },
   "healPickups": {
+    "luckPerPoint": 0.05,
     "chance": 0.025,
     "eliteChance": 0.2,
     "chanceMultiplier": [

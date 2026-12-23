@@ -83,6 +83,8 @@ Removed: `fused` (use `tier:evolved`), the duplicate `melee` (now `family:melee`
 | **Lifesteal** (2026-12-22) | `stat/lifesteal`: weapon hits and weapon clouds heal the owner by that share of the damage that reached HP. Not status, reactions, chain hits, shields or objective targets. Fires no heal triggers | capped at `combat.json` `lifestealCap` (1.5% of max HP per second) |
 | **Combo themes** (2026-12-23) | registry `links` (`link/crit`, `link/blast`, `link/kill`, `link/dash`, `link/implant`, `link/armor`, `link/health`, `link/aim`); items name theirs in `links`, a theme names its weapon tags and mutations. Only offers and card marks read them | `shop.json` `nudge`: +80% weight per piece owned, up to 3; weapon cards 30% and mutations 50% of that |
 | **Blast size** (2026-12-23) | `stat/blast-size`: radius of the player's effect blasts, lob bursts, mines and clouds × (1 + it). Not sprays, beams or enemy blasts | 0 to +150% |
+| **Weapon healing limit** (2026-12-23) | `stat/lifesteal-rate`: the lifesteal limit × (1 + it). It adds no healing by itself | 0 to +300% |
+| **Luck** (2026-12-23) | `stat/luck`: stat card tiers, shop weapon tiers, item rarity (shop and bonus items) and heal drops from your kills. Only your own rolls. Not mutations, currency or crits | never adds a tier the wave can't roll |
 | **Buff filter** (2026-12-23) | `verb/buff` `filter`: the boost only counts for weapons with those tags (Relay Sight: auto weapons) | — |
 | **Effect cooldown** (M2) | effect field `cooldownFrames`, per owner per effect ID (per weapon where the spec says so) | Recursion/proc guard next to coefficient and depth (§3) |
 | **Offer fields** (M2) | mutation `exclusiveTo: character/<id>`; mutation `offerWeight`; item `unique`, item `rarity` (1–3; not a `tier:` tag, which is weapons only) | `economy-m2.md` §2, §6 |
@@ -1278,6 +1280,7 @@ Specs: `docs/design/content/strains/`, `mutations/`; numbers `content/economy-m2
 | `item/auto-loader` | Auto-Loader | none; *rarity 2* | Auto weapons attack 18% faster. Aimed weapons attack 10% slower. | one additive pool |
 | `item/black-budget` | Black Budget | none; *rarity 3* | +12% damage, +15 max HP. Each copy costs 50% more than the last. | each copy costs 50% more |
 | `item/blast-casing` | Blast Casing | none; *rarity 1, link/blast* | Explosions, sprays and other area attacks deal +70% damage. | one additive damage pool |
+| `item/blood-pump` | Blood Pump | none; *rarity 3, unique, link/armor, perCount armor* | Each armor lets your weapons heal you 2.5% faster (up to 40 armor). | 40 armor; needs lifesteal |
 | `item/courier-boots` | Courier Boots | none; *rarity 1, link/dash* | +8% move speed. Dash recharges 15% faster. | dash recharge caps at −75% |
 | `item/cracked-ampoule` | Cracked Ampoule | none; *rarity 2* | +20% damage. -10 max HP. | max HP never drops below 1 |
 | `item/donor-bag` | Donor Bag | none; *rarity 2, unique, link/health* | Your weapons heal you for 0.25% of their damage. -6 max HP. | lifesteal caps at 1.5% of max HP per second |
@@ -1300,8 +1303,9 @@ Specs: `docs/design/content/strains/`, `mutations/`; numbers `content/economy-m2
 | `item/relay-sight` | Relay Sight | `trigger:on-hit`; *rarity 2, unique, link/aim* | Each hand-aimed hit gives your auto weapons +6% damage for 4 s (up to 10 times). | 10 stacks, 4 s |
 | `item/scope-shard` | Scope Shard | none; *rarity 1, link/crit* | +4% crit chance, +5% range. | crit chance caps at 100% |
 | `item/shared-battery` | Shared Battery | none; *rarity 2, unique* | You and allies within 6 m attack 8% faster. | the strongest aura of a kind wins; they never add up |
+| `item/scar-tissue` | Scar Tissue | `trigger:on-hit` (melee); *rarity 2, unique, link/armor* | Melee hits give +1 armor for 3 s (up to 12 times). | 12 stacks, 3 s; DR clamp |
 | `item/slipstream-coil` | Slipstream Coil | `trigger:on-dash`; *rarity 2, unique, link/dash* | Each dash gives +20% damage for 7 s (up to 4 times). | 4 stacks, 7 s |
-| `item/spiked-harness` | Spiked Harness | none; *rarity 2, unique, link/armor* | Melee weapons deal +5% damage for each armor you have (up to 20). | 20 armor; melee only |
+| `item/spiked-harness` | Spiked Harness | none; *rarity 2, unique, link/armor* | Melee weapons deal +5% damage for each armor you have (up to 40). | 40 armor; melee only |
 | `item/splinter-rounds` | Splinter Rounds | `trigger:on-hit`; *rarity 3, unique, link/crit* | Crits throw a splinter that hits a nearby enemy for the same damage. | a splinter never crits or splits again |
 | `item/trigger-grip` | Trigger Grip | none; *rarity 1, link/aim* | Aimed weapons deal +35% damage while you aim them. | only while aiming by hand |
 | `item/volatile-samples` | Volatile Samples | `trigger:on-kill`; *rarity 3, unique, link/blast, link/kill* | Enemies you kill explode. | once per 0.1 s; a blast never sets itself off |

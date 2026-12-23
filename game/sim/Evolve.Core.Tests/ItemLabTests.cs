@@ -207,6 +207,34 @@ public class ItemLabTests
     }
 
     [Fact]
+    public void Melee_loop_hits_give_armor_and_armor_gives_damage_and_healing()
+    {
+        (float Armor, float Rate) After(string weapon)
+        {
+            World w = Fresh();
+            while (w.WeaponCount(0) > 0) w.RemoveWeapon(0, 0);
+            w.AddWeapon(0, weapon);
+            w.GiveItem(0, "item/scar-tissue");
+            w.GiveItem(0, "item/blood-pump");
+            float start = Stat(w, 0, "stat/armor");
+            w.SetGodMode(0, true);
+            float armor = 0f, rate = 0f;
+            var cmd = new PlayerCommand[SimConstants.MaxPlayers];
+            for (int t = 0; t < 20 * SimConstants.TickRate; t++)
+            {
+                w.Step(cmd);
+                armor = Math.Max(armor, Stat(w, 0, "stat/armor") - start);
+                rate = Math.Max(rate, Stat(w, 0, "stat/lifesteal-rate"));
+            }
+            return (armor, rate);
+        }
+        (float meleeArmor, float meleeRate) = After("weapon/cattle-prod");
+        Assert.InRange(meleeArmor, 3f, 12f);
+        Assert.True(meleeRate >= 0.025f * meleeArmor, $"armor {meleeArmor}, healing limit +{meleeRate}");
+        Assert.Equal((0f, 0f), After("weapon/security-smg")); // guns build no scar tissue
+    }
+
+    [Fact]
     public void Matched_set_and_element_mixer_count_the_loadout()
     {
         World w = Fresh();
@@ -237,10 +265,10 @@ public class ItemLabTests
     [Fact]
     public void Every_stat_card_changes_something()
     {
-        // Lifesteal and Luck were offered for months and did nothing. A stat with no role and no data that scales by it is dead.
+        // Lifesteal and Luck were offered for months and did nothing (BUG-0014, BUG-0015). A stat with no role and no data that scales by it is dead.
         string[] scaled = [.. TestContent.Base.MutationList.Select(m => m.Aura?.ScaleStat), .. TestContent.Base.CharacterList.Select(c => c.Aura?.ScaleStat)];
         string[] dead = [.. TestContent.Base.StatPicks.Cards.Select(c => c.Stat).Where(s => TestContent.Base.Stats.Get(s).Role == StatRole.None && !scaled.Contains(s))];
-        Assert.Equal(["stat/luck"], dead); // BUG-0015: take it off this list when Luck works
+        Assert.Empty(dead);
     }
 
     // ---------------------------------------------------------------- the combo nudge (2026-12-23)

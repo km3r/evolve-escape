@@ -95,6 +95,11 @@
     "breaks": 3,
     "resetOnSpecial": true
   },
+  "luck": {
+    "notes": "BUG-0015 (2026-12-23): a point of Luck moves 3% of weapon cards from the lowest tier the wave rolls to the higher ones, and makes rarity 2 and 3 items 5% and 10% likelier. Stat cards: stat-picks.json luckPerPoint; heal drops: progression.json healPickups.luckPerPoint. Half these rates were worth nothing in bot runs (docs/balance/2026-12-23-luck-and-melee-combo.md).",
+    "tierPerPoint": 0.03,
+    "rarityPerPoint": 0.05
+  },
   "nudge": {
     "notes": "Combo nudge (user, 2026-12-23: expand how we can slightly nudge the combos). An item card that shares a theme (registries/links.json) with what the player owns is likelier by perPiece for each piece there; weapons and mutations get a share of it from matching items. Never a guarantee.",
     "perPiece": 0.8,

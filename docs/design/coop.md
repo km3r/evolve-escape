@@ -42,7 +42,7 @@ Rare in-wave drops that heal everyone near them. Shared on purpose: grabbing one
 | **Camera** | No camera effect. A heal off-screen can be reached (the camera follows); the hard wall still applies |
 | **Readability** | A shape and colour that no player colour, currency or enemy uses (art-director, ui-ux). TBD (audio): a team-audible pickup sound |
 
-**Stats for later items and picks** (registered now, not in the stat-pick pool for M3): `stat/heal-drop-chance` (your kills drop heals more often) and `stat/heal-pickup-power` (heal pickups heal you more). TBD (balance): whether Luck adds to `stat/heal-drop-chance` (characters.md says Luck affects drops).
+**Stats for later items and picks** (registered now, not in the stat-pick pool for M3): `stat/heal-drop-chance` (your kills drop heals more often) and `stat/heal-pickup-power` (heal pickups heal you more). Luck adds to it: +5% per point of the killer's Luck (2026-12-23, `progression.json` `healPickups.luckPerPoint`; characters.md says Luck affects drops).
 
 ## Revives at 2P+ (Proposed 2026-11-17, M5 Issue 1)
 Builds on `combat-and-controls.md` "Revive" (combat owns feel) and `core-loop.md` "Going down and reviving". Where those two disagreed (damage, leaving the ring, i-frames), this table is the build rule (Q-151 decided (c), 2026-11-17). New data block **`combat.json` `revive`** (all new fields). Frames at 60 ticks/s.
