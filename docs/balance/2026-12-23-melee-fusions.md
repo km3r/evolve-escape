@@ -98,7 +98,9 @@ Biome 1, same seeds, before and after this change.
 | Players who end with a fused weapon, 4 players | 9.3% | 9.8% |
 | The same, solo skilled | 3.8% | 4.5% |
 
-**Fusions stay rare.** Three more recipes barely changed how often one is made in a biome 1 run; the Gunship Drone is still most of them. With 4 players, 600 players made 8 Slag Hammers, 7 Siege Rams, 1 Breacher and no Rot Grinder.
+**Correction (same day):** the bot here never used the shop's FUSE IN, so these fusion shares are too low. With that fixed it is 24% with 4 players and 13% solo ([fusion odds](2026-12-23-fusion-odds.md)).
+
+Three more recipes barely changed how often one is made in a biome 1 run; the Gunship Drone is still most of them. With 4 players, 600 players made 8 Slag Hammers, 7 Siege Rams, 1 Breacher and no Rot Grinder.
 
 ## Limits
 Bots, solo, one build per column. Damage and healing are measured; how the weapons feel isn't.

@@ -134,6 +134,19 @@ public class ShopOddsTests
     }
 
     [Fact]
+    public void Steering_LiftsTheCardThatFusesNow_OnlyWhenBothAreAtTheFusionTier()
+    {
+        World w = AtBreak(1).World; // a Security SMG, tier 1
+        ShopSteerDef steer = TestContent.Base.Shop.Steer!;
+        float Of(string id, int tier) => OfferSteer.Weight(steer, w, 0, new OfferCandidate(TestContent.Base.Weapon(id), null, tier));
+        Assert.Equal(1f, Of("weapon/attack-drone", 2)); // its partner, but the SMG held is tier 1
+        w.AddWeapon(0, "weapon/railgun", 2);
+        Assert.InRange(Of("weapon/tesla-coil", 2), 1.01f, 4f); // likelier, not certain
+        Assert.Equal(1f, Of("weapon/tesla-coil", 1));
+        Assert.Equal(1f, Of("weapon/bone-saw", 2));
+    }
+
+    [Fact]
     public void Steering_MovesTheItemChance_OnlyWhenAPoolIsSteered()
     {
         Assert.Equal(0.33f, OfferSteer.ItemChance(0.33f, 1f, 1f), 4);

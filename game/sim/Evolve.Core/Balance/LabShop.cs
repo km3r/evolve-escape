@@ -97,6 +97,7 @@ public sealed class LabValues
 public sealed class LabShopperPolicy(LabValues values, float misjudge = 0.35f) : BuildPolicy
 {
     public override string Id => "lab-shopper";
+    protected override bool TakesFusions => true;
 
     /// <summary>Below this a card isn't worth a click.</summary>
     public const double Useful = 0.008;
@@ -153,7 +154,11 @@ public sealed class LabShopperPolicy(LabValues values, float misjudge = 0.35f) :
 /// <param name="Good">Cards worth buying that they could use and afford when it opened.</param>
 /// <param name="Close">Of those, cards worth at least 60% of the best for the price: 2 or more is a real choice.</param>
 /// <param name="Clicks">Things bought that make a confirmed combo with something already owned.</param>
-public sealed record LabVisit(ulong Seed, int Slot, int Wave, int MoneyIn, int MoneyOut, int Good, int Close, string[] Offered, string[] Affordable, string[] Bought, double Gain, int Clicks);
+public sealed record LabVisit(ulong Seed, int Slot, int Wave, int MoneyIn, int MoneyOut, int Good, int Close, string[] Offered, string[] Affordable, string[] Bought, double Gain, int Clicks)
+{
+    /// <summary>How close to a fusion the player was when the shop opened (<see cref="LabShop.FusionStep"/>).</summary>
+    public int Fusion { get; init; }
+}
 
 /// <summary>One player's whole run.</summary>
 /// <param name="TopSource">Share of damage from the strongest weapon.</param>
@@ -161,6 +166,8 @@ public sealed record LabRunRow(ulong Seed, int Slot, bool Won, int Waves, string
 {
     /// <summary>The most pieces of one combo theme held at the end (items and mutations; at least one item).</summary>
     public int ComboPieces { get; init; }
+    /// <summary>How close to a fusion the player ended (<see cref="LabShop.FusionStep"/>).</summary>
+    public int Fusion { get; init; }
 }
 
 public sealed record LabShopResult(int Players, int Seeds, string Profile, LabVisit[] Visits, LabRunRow[] Runs);
@@ -168,6 +175,28 @@ public sealed record LabShopResult(int Players, int Seeds, string Profile, LabVi
 /// <summary>Whole Biome 1 runs with the shopper: does the pool give real choices, a use for money and builds that differ?</summary>
 public static class LabShop
 {
+    /// <summary>
+    /// How far a player is on the way to a fusion: 0 no two weapons that fuse, 1 a pair below the tier gate, 2 one of them at
+    /// the gate, 3 ready but for the fee (both at the gate, or a partner card at the gate in the shop), 4 can pay too, 5 fused.
+    /// </summary>
+    public static int FusionStep(World w, int p)
+    {
+        int gate = w.Content.Shop.FusionMinTier, step = 0, fee = w.FusionFee(p);
+        for (int a = 0; a < w.WeaponCount(p); a++)
+        {
+            if (w.Content.RecipeByResult(w.WeaponId(p, a)) != null) return 5;
+            for (int b = a + 1; b < w.WeaponCount(p); b++)
+            {
+                if (w.RecipeFor(p, a, b) == null) continue;
+                int ready = (w.WeaponAt(p, a).Tier >= gate ? 1 : 0) + (w.WeaponAt(p, b).Tier >= gate ? 1 : 0);
+                step = Math.Max(step, 1 + ready + (ready == 2 && w.Currency(p) >= fee ? 1 : 0));
+            }
+        }
+        for (int i = 0; i < w.ShopOffers(p).Length; i++)
+            if (w.ShopFusePartner(p, i) >= 0) step = Math.Max(step, w.Currency(p) >= fee + w.ShopOffers(p)[i]!.Value.Price ? 4 : 3);
+        return step;
+    }
+
     private sealed class Watch(LabShopperPolicy inner, ConcurrentBag<LabVisit> visits, LabValues values) : IBotPolicy
     {
         private readonly ConcurrentDictionary<(World, int), (int Wave, LabVisit Visit)> _open = new();
@@ -190,7 +219,7 @@ public static class LabShop
                 double Score((ShopOffer Card, double Worth) x) => x.Worth / SimMath.Pow(Math.Max(1, x.Card.Price), 0.7);
                 double best = worth.Length > 0 ? worth.Max(Score) : 0;
                 o = (wave, new LabVisit(w.Setup.Seed, p, wave, w.Currency(p), 0, worth.Length, worth.Count(x => Score(x) >= 0.6 * best),
-                    [.. offers.Select(x => x.Id)], [.. offers.Where(x => x.Price <= w.Currency(p)).Select(x => x.Id)], [], 0, 0));
+                    [.. offers.Select(x => x.Id)], [.. offers.Where(x => x.Price <= w.Currency(p)).Select(x => x.Id)], [], 0, 0) { Fusion = FusionStep(w, p) });
             }
             // Value things before they are owned.
             var held = w.Items(p).Concat(w.Mutations(p)).ToHashSet();
@@ -269,7 +298,7 @@ public static class LabShop
                 double all = _by[p].Values.Sum();
                 rows.Add(new LabRunRow(w.Setup.Seed, p, w.Run?.Phase == RunPhase.Won, w.SlotOutcomes.Count(x => x.Result == SlotResult.Cleared), [.. w.Items(p)],
                     [.. Enumerable.Range(0, w.WeaponCount(p)).Select(i => w.WeaponId(p, i))], all > 0 ? _by[p].Values.Max() / all : 0,
-                    [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Dealt / Math.Max(1, x.Value.Ticks) * SimConstants.TickRate)], [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Lost)]) { ComboPieces = w.Content.Links.Select(l => w.LinkPieces(p, l.Id)).DefaultIfEmpty(0).Max() });
+                    [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Dealt / Math.Max(1, x.Value.Ticks) * SimConstants.TickRate)], [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Lost)]) { ComboPieces = w.Content.Links.Select(l => w.LinkPieces(p, l.Id)).DefaultIfEmpty(0).Max(), Fusion = FusionStep(w, p) });
             }
         }
     }

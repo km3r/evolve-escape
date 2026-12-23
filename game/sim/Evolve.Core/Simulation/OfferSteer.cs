@@ -21,6 +21,8 @@ public static class OfferSteer
         ["steer/no-room"] = (w, p, c) => c.Weapon != null && !w.CanPlaceWeapon(p, c.Weapon.Id, c.Tier),
         // An item that only helps some weapons, none of which the player holds (the "fits none of your weapons" mark).
         ["steer/helps-nothing"] = (w, p, c) => c.Item != null && w.Fits(p, c.Item.Modifiers, c.Item.Effects, null).Exists(x => x.Kind == PairingKind.FitsNone),
+        // A weapon that would fuse with a held one right now (both at the fusion tier): the last step of a fusion.
+        ["steer/fuses-now"] = (w, p, c) => c.Weapon != null && w.FusePartnerFor(p, c.Weapon.Id, c.Tier) >= 0,
     };
 
     public static IReadOnlyDictionary<string, Func<World, int, OfferCandidate, bool>> Rules => Registry;

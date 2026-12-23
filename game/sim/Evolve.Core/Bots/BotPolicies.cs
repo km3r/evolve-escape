@@ -150,6 +150,9 @@ public abstract class BuildPolicy : IBotPolicy
     /// <summary>Score of pick card <paramref name="i"/> (the highest is taken). Default: the original bot's.</summary>
     protected virtual float PickScore(BotTurn t, PickOffer offer, int i) => BotBreak.PickScore(t.World, t.Slot, offer, i);
 
+    /// <summary>Uses every way to fuse: from a shop card, and again after shopping (as a person who wants one would).</summary>
+    protected virtual bool TakesFusions => false;
+
     /// <summary>Shop rerolls per break at most.</summary>
     protected virtual int MaxRerolls(BotTurn t) => 2;
 
@@ -196,8 +199,10 @@ public abstract class BuildPolicy : IBotPolicy
         if (!w.IsPrepBreak)
         {
             Fuse(t);
+            if (TakesFusions) FuseFromCard(t);
             BotBreak.Combine(t.Session, p, t.Log);
             if (!Waiting(t)) Shop(t);
+            if (TakesFusions) Fuse(t); // a partner just bought
             BotBreak.Combine(t.Session, p, t.Log);
             if (!Waiting(t)) Charge(t);
             if (!Waiting(t)) Trade(t);
@@ -219,6 +224,20 @@ public abstract class BuildPolicy : IBotPolicy
                     t.Do(new BreakCommand(p, "action/fuse", b.ToString(System.Globalization.CultureInfo.InvariantCulture), a), "fuse " + f.Recipe.Result);
                     return;
                 }
+    }
+
+    /// <summary>Buy a partner card and fuse it straight into the held weapon (the shop's FUSE IN).</summary>
+    private static void FuseFromCard(BotTurn t)
+    {
+        World w = t.World;
+        int p = t.Slot;
+        for (int i = 0; i < w.ShopOffers(p).Length; i++)
+        {
+            int held = w.ShopFusePartner(p, i);
+            if (held < 0 || w.ShopOffers(p)[i]!.Value.Price + w.FusionFee(p) > w.Currency(p)) continue;
+            t.Do(new BreakCommand(p, "action/buy-fuse", held.ToString(System.Globalization.CultureInfo.InvariantCulture), i), "fuse in " + w.ShopOffers(p)[i]!.Value.Id);
+            return;
+        }
     }
 
     /// <summary>This slot has a request out (trade, pool, charge buy) that teammates still have to answer.</summary>

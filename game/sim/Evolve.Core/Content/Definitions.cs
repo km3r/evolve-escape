@@ -1659,7 +1659,7 @@ public sealed record ShopSteerDef
 
 public sealed record ShopSteerRuleDef
 {
-    /// <summary>The plug-in that says when it applies: <c>steer/no-room</c>, <c>steer/helps-nothing</c>.</summary>
+    /// <summary>The plug-in that says when it applies: <c>steer/no-room</c>, <c>steer/helps-nothing</c>, <c>steer/fuses-now</c>.</summary>
     public required string When { get; init; }
     /// <summary>The card's chance is multiplied by this: below 1 = rarer, above 1 = more common, never 0.</summary>
     public required float Weight { get; init; }

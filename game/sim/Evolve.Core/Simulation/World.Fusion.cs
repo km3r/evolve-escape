@@ -64,7 +64,7 @@ public sealed partial class World
     }
 
     /// <summary>The held weapon that a weapon at a tier would fuse with (both at the fusion tier or above), or -1.</summary>
-    private int FusePartnerFor(int slot, string weaponId, int tier)
+    internal int FusePartnerFor(int slot, string weaponId, int tier)
     {
         int gate = ShopRules.FusionMinTier;
         if (tier < gate) return -1;
