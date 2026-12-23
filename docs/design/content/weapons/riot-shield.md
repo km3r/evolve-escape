@@ -37,7 +37,7 @@ Whatever gets in your face gets the shield in its own.
 ## Upgrade hooks
 - Scales with damage, melee damage, attack speed (bashes, not shoves), crit.
 - Its armor feeds Spiked Harness and Blood Pump.
-- **Fusion:** none yet. TBD: 2–3 partners (systems-designer).
+- **Fusions (Proposed, Q-186):** Auto-Shotgun → Breacher; Sledge → Siege Ram.
 
 ## Co-op
 - 1P: a safety net. 2–4P: a Bulwark with a shield holds a doorway or a revive marker.

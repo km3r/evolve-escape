@@ -1228,6 +1228,11 @@ Specs: `docs/design/content/evolved/`. All tagged `tier:evolved`; budget = famil
 | `weapon/shatter-baton` | Shatter Baton | Cattle Prod + Cryo Grenade | `mode:hybrid` `family:melee` `delivery:strike` `delivery:area` `element:shock` `element:cryo` | split: jabs Shock, slams Cryo | 1·2·2·1 | lockout; two element strains |
 | `weapon/cryoflare-beacon` | Cryoflare Beacon | Flare Pistol + Cryo Mine Layer | `mode:hybrid` `family:firearm` `family:tech` `delivery:projectile` `delivery:deployable` `element:thermal` `element:cryo` `effect:status` | split: flares Thermal, mines Cryo | **2·2·2·1 (limit)** | **`verb/detonate-deployables`**; caps |
 
+**Proposed, not in data yet (Q-186; add as rows above when built):**
+- Slag Hammer (Sledge + Incinerator): `mode:aimed` `family:melee` `delivery:strike` `delivery:area` `element:thermal`; Thermal explicit; budget 1·2·1·1; guard: 3 fire patches, Combust cooldown. Fire ticks are root events and can react.
+- Breacher (Riot Shield + Auto-Shotgun): `mode:auto` `family:melee` `family:firearm` `delivery:strike` `delivery:area`; inherits the earliest fill; budget 2·2·0–1·1; guard: one follow-up blast per bash, never chains.
+- Siege Ram (Sledge + Riot Shield): `mode:hybrid` `family:melee` `delivery:strike` `delivery:area`; inherits the earliest fill; budget 1·2·0–1·1; guard: one follow-up wave per swing. New link: armor → area damage on a weapon (`perStat`, as Myo 3).
+
 ### 12.5 Hand notes: strains and mutations (old §10.1, §10.2, §13.1)
 Specs: `docs/design/content/strains/`, `mutations/`; numbers `content/economy-m2.md`. *Italics* = data fields. **New** = needs a registry entry or plug-in before data lands (M2).
 

@@ -22,9 +22,9 @@ internal static class LabCommand
         string Opt(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
         int Int(string name, int fallback) => int.Parse(Opt(name, fallback.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture);
         string step = args.Length > 1 ? args[1] : "";
-        if (contentRoot == null || step is not ("trial" or "pairs" or "hunt" or "shop" or "weapons" or "combos" or "report"))
+        if (contentRoot == null || step is not ("trial" or "pairs" or "hunt" or "shop" or "weapons" or "combos" or "report" or "score"))
         {
-            Console.Error.WriteLine("lab trial|pairs|hunt|shop|weapons|combos|report [--build <id>|all] [--runs N] [--jobs N] [--out <dir>] [--lab <dir>]");
+            Console.Error.WriteLine("lab trial|pairs|hunt|shop|weapons|combos|score|report [--build <id>|all] [--runs N] [--jobs N] [--out <dir>] [--lab <dir>]");
             return 2;
         }
         string labDir = Opt("--lab", Path.Combine(contentRoot, "..", "fixtures", "item-lab"));
@@ -54,6 +54,19 @@ internal static class LabCommand
                 Console.WriteLine($"| {r.Id} | {r.Build} | {string.Join(", ", r.Alone.Select(a => $"{a.Id.Split('/')[1]}{(a.Copies > 1 ? $" x{a.Copies}" : "")} {Pct(a.Worth)}"))} | {Pct(r.Together)} | {Pct(r.Extra)} ± {(r.Error * 100).ToString("0.0", CultureInfo.InvariantCulture)} |");
             }
             Save(Path.Combine(outDir, "combos.json"), results);
+            return 0;
+        }
+        if (step == "score")
+        {
+            // Every set build of builds.json as it is (--only: part of its ID), to compare loadouts head to head.
+            Console.WriteLine("| Build | Power | Damage per second | HP lost per minute |");
+            Console.WriteLine("|---|---|---|---|");
+            foreach (LabBuild b in lab.Setup.Builds.Where(b => b.Id.Contains(Opt("--only", ""), StringComparison.OrdinalIgnoreCase)))
+            {
+                LabScore[] s = lab.RunAll([.. Enumerable.Range(1, Int("--runs", 240)).Select(i => new LabJob(b, [], [], (ulong)i))]);
+                double power = s.Average(x => x.Power), error = Math.Sqrt(s.Sum(x => (x.Power - power) * (x.Power - power)) / Math.Max(1, s.Length - 1) / s.Length);
+                Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"| {b.Id} | {power:0.00} +- {error:0.00} | {s.Average(x => x.DamagePerSecond):0} | {s.Average(x => x.HpLostPerMinute):0} |"));
+            }
             return 0;
         }
         if (step == "weapons")

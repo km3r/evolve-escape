@@ -1,0 +1,75 @@
+{
+ "id": "weapon/slag-hammer",
+ "inShop": false,
+ "whileHeld": [
+  {
+   "stat": "stat/armor",
+   "op": "flat",
+   "value": 2
+  },
+  {
+   "stat": "stat/lifesteal",
+   "op": "flat",
+   "value": 0.01,
+   "filter": {
+    "all": [
+     "family:melee"
+    ]
+   }
+  }
+ ],
+ "display": "Slag Hammer",
+ "tags": [
+  "mode:aimed",
+  "family:melee",
+  "delivery:strike",
+  "delivery:area",
+  "element:thermal",
+  "tier:evolved"
+ ],
+ "stats": {
+  "damage": 160,
+  "attacksPerSecond": 0.9,
+  "range": 3.6,
+  "procCoefficient": 0.9
+ },
+ "delivery": {
+  "use": "delivery/cone",
+  "params": {
+   "halfAngleDegrees": 50,
+   "targets": 6,
+   "knockback": 2.4,
+   "fallbackHalfAngleDegrees": 20,
+   "fallbackTargets": 1,
+   "fallbackKnockback": 0.8
+  }
+ },
+ "effects": [
+  {
+   "on": "trigger:on-hit",
+   "if": {
+    "aimed": true
+   },
+   "cooldownFrames": 40,
+   "cooldownPerWeapon": true,
+   "do": [
+    {
+     "verb": "verb/spawn-zone",
+     "key": "weapon/slag-hammer",
+     "radius": 2.0,
+     "frames": 210,
+     "damage": 24,
+     "status": "status/burn",
+     "statusStacks": 1,
+     "proc": 0.2,
+     "cap": 3,
+     "tags": [
+      "family:melee",
+      "delivery:area",
+      "element:thermal"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "id": "weapon/siege-ram-bash",
+ "inShop": false,
+ "whileHeld": [],
+ "display": "Siege Ram bash",
+ "tags": [
+  "mode:hybrid",
+  "family:melee",
+  "delivery:strike",
+  "delivery:area",
+  "tier:evolved"
+ ],
+ "part": true,
+ "stats": {
+  "damage": 44,
+  "attacksPerSecond": 1.5,
+  "range": 2.6,
+  "procCoefficient": 0.9
+ },
+ "delivery": {
+  "use": "delivery/strike",
+  "params": {
+   "targets": 2,
+   "knockback": 1.2,
+   "knockbackEveryTicks": 120
+  }
+ }
+}

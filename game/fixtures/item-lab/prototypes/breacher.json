@@ -1,0 +1,65 @@
+{
+ "id": "weapon/breacher",
+ "inShop": false,
+ "whileHeld": [
+  {
+   "stat": "stat/armor",
+   "op": "flat",
+   "value": 2
+  },
+  {
+   "stat": "stat/lifesteal",
+   "op": "flat",
+   "value": 0.01,
+   "filter": {
+    "all": [
+     "family:melee"
+    ]
+   }
+  }
+ ],
+ "display": "Breacher",
+ "tags": [
+  "mode:auto",
+  "family:melee",
+  "family:firearm",
+  "delivery:strike",
+  "delivery:area",
+  "tier:evolved"
+ ],
+ "stats": {
+  "damage": 66,
+  "attacksPerSecond": 1.5,
+  "range": 2.8,
+  "procCoefficient": 0.9
+ },
+ "delivery": {
+  "use": "delivery/strike",
+  "params": {
+   "targets": 3,
+   "knockback": 1.4,
+   "knockbackEveryTicks": 120
+  }
+ },
+ "effects": [
+  {
+   "on": "trigger:on-hit",
+   "cooldownFrames": 20,
+   "cooldownPerWeapon": true,
+   "do": [
+    {
+     "verb": "verb/area-damage",
+     "radius": 2.2,
+     "damage": 0,
+     "share": 1.2,
+     "excludeTarget": true,
+     "proc": 0.4,
+     "tags": [
+      "family:firearm",
+      "delivery:area"
+     ]
+    }
+   ]
+  }
+ ]
+}

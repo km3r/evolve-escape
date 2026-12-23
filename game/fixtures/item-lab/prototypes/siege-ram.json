@@ -1,0 +1,70 @@
+{
+ "id": "weapon/siege-ram",
+ "inShop": false,
+ "whileHeld": [
+  {
+   "stat": "stat/armor",
+   "op": "flat",
+   "value": 2
+  },
+  {
+   "stat": "stat/lifesteal",
+   "op": "flat",
+   "value": 0.01,
+   "filter": {
+    "all": [
+     "family:melee"
+    ]
+   }
+  }
+ ],
+ "display": "Siege Ram",
+ "tags": [
+  "mode:hybrid",
+  "family:melee",
+  "delivery:strike",
+  "delivery:area",
+  "tier:evolved"
+ ],
+ "autoPart": "weapon/siege-ram-bash",
+ "stats": {
+  "damage": 130,
+  "attacksPerSecond": 0.9,
+  "range": 3.4,
+  "procCoefficient": 0.9
+ },
+ "delivery": {
+  "use": "delivery/cone",
+  "params": {
+   "halfAngleDegrees": 50,
+   "targets": 6,
+   "knockback": 3.0
+  }
+ },
+ "effects": [
+  {
+   "on": "trigger:on-hit",
+   "if": {
+    "aimed": true
+   },
+   "cooldownFrames": 40,
+   "cooldownPerWeapon": true,
+   "do": [
+    {
+     "verb": "verb/area-damage",
+     "radius": 2.6,
+     "damage": 20,
+     "perStat": {
+      "stat": "stat/armor",
+      "amount": 4
+     },
+     "proc": 0.4,
+     "tags": [
+      "family:melee",
+      "delivery:area"
+     ]
+    }
+   ]
+  }
+ ]
+}
