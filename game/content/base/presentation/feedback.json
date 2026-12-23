@@ -80,6 +80,8 @@
     {"on": "telegraph/enemy/sentry", "group": "telegraph", "synth": {"wave": "triangle", "hz": 1200, "endHz": 1600, "ms": 30, "repeat": 3, "gapMs": 25}},
     {"on": "telegraph/enemy/sniper-drone", "group": "telegraph", "volumeDb": 1, "notes": "long laser lock tone: the one to dash from", "synth": {"hz": 1900, "ms": 400, "decay": 0.3, "vibratoHz": 12, "vibratoSemitones": 0.5}},
     {"on": "telegraph/enemy/bloater", "group": "telegraph", "notes": "fuse ticks", "synth": {"hz": 700, "ms": 40, "repeat": 3, "gapMs": 60, "decay": 1.5}},
+    {"on": "telegraph/enemy/spitter", "group": "telegraph", "notes": "a wet gulp, then the lob whistles in", "synth": {"wave": "triangle", "hz": 220, "endHz": 520, "ms": 220, "decay": 0.7, "noise": 0.25, "lowpass": 1800, "vibratoHz": 18, "vibratoSemitones": 2}},
+    {"on": "telegraph/enemy/slammer", "group": "telegraph", "notes": "a heavy grunt going up: look at the ground", "synth": {"wave": "saw", "hz": 90, "endHz": 380, "ms": 320, "decay": 0.5, "noise": 0.15, "lowpass": 1800}},
     {"on": "telegraph/enemy/warden-unit", "group": "telegraph", "volumeDb": 1, "synth": {"wave": "saw", "hz": 300, "endHz": 600, "ms": 300, "decay": 0.5, "crush": 2, "lowpass": 3000}},
     {"on": "telegraph/enemy/warden-unit/line", "group": "telegraph", "volumeDb": 1, "synth": {"wave": "square", "hz": 500, "endHz": 1200, "ms": 260, "decay": 0.5, "lowpass": 3500}},
     {"on": "telegraph/enemy/warden-unit/circle", "group": "telegraph", "volumeDb": 1, "synth": {"hz": 600, "ms": 60, "repeat": 3, "gapMs": 50, "noise": 0.15, "decay": 1.2}},
@@ -93,6 +95,8 @@
 
     {"on": "impact", "group": "reaction", "silent": true, "notes": "most attacks land as the player-hurt sound; only bosses and brutes thud"},
     {"on": "impact/enemy/brute", "group": "reaction", "volumeDb": -2, "synth": {"wave": "noise", "ms": 160, "lowpass": 600, "decay": 2, "layers": [{"hz": 100, "endHz": 45, "ms": 180, "decay": 1.5}]}},
+    {"on": "impact/enemy/slammer", "group": "reaction", "synth": {"wave": "noise", "ms": 220, "lowpass": 650, "decay": 1.9, "layers": [{"hz": 95, "endHz": 38, "ms": 260, "decay": 1.5}]}},
+    {"on": "impact/enemy/spitter", "group": "reaction", "volumeDb": -4, "synth": {"wave": "noise", "ms": 130, "lowpass": 1400, "decay": 1.6}},
     {"on": "impact/enemy/warden-unit", "group": "boss", "synth": {"wave": "noise", "ms": 300, "lowpass": 700, "decay": 2, "layers": [{"hz": 90, "endHz": 35, "ms": 350, "decay": 1.5}]}},
     {"on": "impact/enemy/lockdown-core", "group": "boss", "synth": {"wave": "noise", "ms": 350, "lowpass": 2500, "decay": 2, "crush": 3, "layers": [{"wave": "square", "hz": 200, "endHz": 50, "ms": 300, "crush": 6, "gain": 0.5}]}},
 

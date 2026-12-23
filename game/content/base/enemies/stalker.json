@@ -1,0 +1,47 @@
+{
+  "id": "enemy/stalker",
+  "display": "Stalker",
+  "notes": "Spec: docs/design/content/enemies/stalker.md. Circles to your side or back, then rushes along a shown line. Turn toward it and it has to start round again.",
+  "tags": [],
+  "threatCost": 2,
+  "stats": {
+    "hp": 20,
+    "moveSpeed": 4,
+    "radius": 0.4,
+    "contactDamage": 4
+  },
+  "maxAlive": [
+    5,
+    8,
+    11,
+    14
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/flank",
+      "params": {
+        "engageRange": 6,
+        "ringRadius": 4.5,
+        "speed": 4,
+        "minFacingAngleDegrees": 100
+      }
+    },
+    {
+      "use": "behaviour/lunge",
+      "tokensPerTarget": 2,
+      "params": {
+        "triggerRange": 5.5,
+        "windupTicks": 30,
+        "length": 5,
+        "width": 0.8,
+        "dashSpeed": 18,
+        "damage": 7,
+        "kind": "hit",
+        "recoveryTicks": 30,
+        "cooldownTicks": 150,
+        "minFacingAngleDegrees": 100,
+        "patienceTicks": 240
+      }
+    }
+  ]
+}

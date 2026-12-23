@@ -1,0 +1,46 @@
+{
+  "id": "enemy/slammer",
+  "display": "Slammer",
+  "notes": "Spec: docs/design/content/enemies/slammer.md. Watches from mid range, marks where you stand, leaps there and slams the circle; then it is stuck for 50 f. A push of 0.5 u or more knocks it out of the air.",
+  "tags": [],
+  "threatCost": 6,
+  "stats": {
+    "hp": 130,
+    "armor": 2,
+    "moveSpeed": 2.6,
+    "radius": 0.7,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/keep-range",
+      "params": {
+        "min": 5,
+        "max": 8,
+        "speedScale": 0.8
+      }
+    },
+    {
+      "use": "behaviour/leap-slam",
+      "heavy": true,
+      "tokensPerTarget": 1,
+      "params": {
+        "triggerRange": 8,
+        "windupTicks": 45,
+        "airTicks": 30,
+        "radius": 3,
+        "damage": 20,
+        "kind": "hit",
+        "knockback": 1.5,
+        "recoveryTicks": 50,
+        "cooldownTicks": 180
+      }
+    }
+  ]
+}

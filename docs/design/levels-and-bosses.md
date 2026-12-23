@@ -9,7 +9,7 @@ Status: Draft (direction decided 2026-11-03); **playtest additions Proposed 2026
 | Biome | Theme | Hazard theme (draft) | Enemy flavor (draft) |
 |---|---|---|---|
 | 1. **Containment** | cell blocks, security checkpoints | security doors, laser grids, turrets | guards, security drones, escaped lab animals |
-| 2. **Overgrown Labs** | research wings taken over by failed experiments | acid pools, spore vents, collapsing floors | mutants, swarms, plant-like growths |
+| 2. **Overgrown Labs** (spec, Proposed: [`content/biomes/overgrown-labs.md`](content/biomes/overgrown-labs.md)) | research wings taken over by failed experiments | acid pools, spore vents, collapsing floors | mutants, swarms, plant-like growths |
 | 3. **Core** | reactor and command center | power surges, moving machinery, sealed sections | elite security, war machines, the director's creations |
 
 ## Run structure (decided, Q-037 / Q-050)
@@ -202,8 +202,8 @@ Not boss features, but on the same Issue 6 list: Escape gas and Hold zones (thei
 |---|---|---|---|---|---|
 | **Warden Unit** | B1 mini | pattern | Security mech: sweeping laser, turret deploys, dash-able charge. Teaches the dash; a charge baited into a wall **Jams** it (punish window) | dodging / turrets give autos a job | n/a (no co-op mechanic) |
 | **Lockdown AI** | B1 boss | arena changer + co-op | One arena carved into zones by doors (below) | spread vs. aimed range | terminals needed = min(A, zones); sync window widens |
-| **The Brood** | B2 mini | co-op | Two linked mutants (ranged + melee) that pull apart; kill the second within a window of the first or it **enrages** (faster, not invulnerable) | split damage / burst | window 12 / 9 / 7 / 6 s at A = 1 / 2 / 3 / 4 (proposal) |
-| **Specimen Zero** | B2 boss | pattern + arena | Giant failed experiment; phase 2 floods the floor with acid, leaving islands; spits bullet patterns | mobility / lobs reach it from islands | ≥ 3 islands, each fits 2 players, gaps ≤ 1 dash |
+| **The Brood** ([spec](content/bosses/brood.md), Proposed) | B2 mini | co-op | Two linked mutants (ranged + melee) that pull apart; kill the second within a window of the first or it **enrages** (faster, not invulnerable) | split damage / burst | window 12 / 9 / 7 / 6 s at A = 1 / 2 / 3 / 4 (proposal) |
+| **Specimen Zero** ([spec](content/bosses/specimen-zero.md), Proposed) | B2 boss | pattern + arena | Giant failed experiment that wades after you; phase 2 floods the floor with acid, leaving six islands; phase 3 sinks them in turns; spits bullet patterns | mobility / it comes to melee; lobs reach it from islands | ≥ 4 dry islands, each fits the team, gaps ≤ 1 dash |
 | **Twin Overseers** | B3 mini | co-op | A tether beam between them damages anyone crossing it (dash i-frames pass through). 2+ active: they place the beam to cut the team, one Overseer per side | positioning / aimed shots across the beam | A = 1: the beam slowly rotates around their midpoint instead |
 | **The Director** | Final | all three | Rewrites the arena each phase; spawns mutated copies of the team's top weapon types, **drawn in enemy palette and bullet shapes** | whatever the team leans on | each copy mechanic uses min(A, …) |
 

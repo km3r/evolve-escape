@@ -94,6 +94,19 @@ public interface IEnemyContext
     void DelayedBurst(float radius, int windupTicks, float damage, DamageKind kind);
     /// <summary>As <see cref="DelayedBurst"/>, at a point (a dropped pod's impact ring).</summary>
     void DelayedBurstAt(float x, float y, float radius, int windupTicks, float damage, DamageKind kind);
+    /// <summary>
+    /// A lob that outlives the enemy: in the air for <paramref name="flightTicks"/> with its landing circle showing, then a
+    /// hit in the circle and a hostile pool there. Pools hurt per zone tick; a player in several takes one tick.
+    /// </summary>
+    void LobAt(float x, float y, float radius, int flightTicks, float damage, DamageKind kind, float poolRadius, int poolTicks, float poolDamage) =>
+        DelayedBurstAt(x, y, radius, flightTicks, damage, kind);
+    /// <summary>Ticks until a telegraph's impact (0 = now or past, or it's gone).</summary>
+    int TelegraphTicksLeft(int telegraph) => 0;
+    /// <summary>Presentation: something flies from a point to this telegraph's spot in its last <paramref name="airTicks"/> ticks
+    /// (a lob; or, for an enemy's own telegraph, the enemy leaping).</summary>
+    void SetTelegraphFlight(int telegraph, float fromX, float fromY, int airTicks) { }
+    /// <summary>The way the target faces: its hand aim, else its last move direction.</summary>
+    void TargetFacing(out float dirX, out float dirY) => (dirX, dirY) = (0f, 1f);
     /// <summary>Presentation: show a circle telegraph as an expanding ring at this radius (its start radius in the wind-up).</summary>
     void SetTelegraphRing(int telegraph, float radius);
     /// <summary>Presentation: this telegraph is a sweep (or one of its beams) that starts at <paramref name="from"/> (radians)
@@ -233,6 +246,10 @@ public sealed record LungeParams
     public required DamageKind Kind { get; init; }
     public int RecoveryTicks { get; init; } = 30;
     public int CooldownTicks { get; init; } = 150;
+    /// <summary>Only from at least this far off the way the target faces (Stalker). 0 = from anywhere.</summary>
+    public float MinFacingAngleDegrees { get; init; }
+    /// <summary>After this long in range it goes anyway, so staring one down buys time but never stalls a wave.</summary>
+    public int PatienceTicks { get; init; } = 240;
 }
 
 /// <summary>
@@ -250,6 +267,7 @@ public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
         if (!(p.DashSpeed > 0f)) v.Error("dashSpeed", "must be > 0");
         if (p.Damage < 0f) v.Error("damage", "must be >= 0");
         if (p.RecoveryTicks < 0 || p.CooldownTicks < 0) v.Error("cooldownTicks", "timers must be >= 0");
+        if (p.MinFacingAngleDegrees is < 0f or >= 180f) v.Error("minFacingAngleDegrees", "must be 0 to 180");
     }
 
     protected override IEnumerable<int> WindupTicks(LungeParams p) => [p.WindupTicks];
@@ -266,6 +284,13 @@ public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
                     return;
                 }
                 if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py) || !ctx.CanStartAttack) return;
+                if (p.MinFacingAngleDegrees > 0f)
+                {
+                    ctx.TargetFacing(out float fx, out float fy);
+                    bool inFront = ((ctx.X - px) * fx + (ctx.Y - py) * fy) / MathF.Max(d, 1e-4f) > SimMath.Cos(p.MinFacingAngleDegrees * MathF.PI / 180f);
+                    if (inFront && ++s.B < p.PatienceTicks) return;
+                    s.B = 0f;
+                }
                 s.DirX = d > 1e-4f ? (px - ctx.X) / d : 1f;
                 s.DirY = d > 1e-4f ? (py - ctx.Y) / d : 0f;
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, p.Length, p.Width, p.WindupTicks);

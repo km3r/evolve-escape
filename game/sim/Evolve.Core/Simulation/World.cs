@@ -196,6 +196,12 @@ public sealed partial class World
     private readonly EnemyRunner _enemyRunner;
     private int _nextTelegraphId;
     private readonly List<(int Telegraph, float Damage, DamageKind Kind)> _pendingBursts = [];
+    /// <summary>Lobs that leave a hostile pool where they land (LobAt), by their landing telegraph.</summary>
+    private readonly List<(int Telegraph, float Radius, int Ticks, float Damage)> _pendingPools = [];
+    /// <summary>When enemy pools may hurt each player again: one timer for all of them, so overlapping pools never add up.</summary>
+    private readonly int[] _poolNext = new int[SimConstants.MaxPlayers];
+    /// <summary>The <see cref="ZoneState.Copy"/> of every enemy pool.</summary>
+    internal const int EnemyPoolCopy = -1;
     private readonly SortedDictionary<long, int> _reactionCooldown = [];
     private readonly SortedDictionary<long, int> _reactionVictim = [];
     private readonly List<(int Owner, int Zone)> _patches = [];
@@ -759,6 +765,14 @@ public sealed partial class World
     /// <summary>Add a circular zone. Returns its id.</summary>
     public int AddCircleZone(bool hostile, float x, float y, float radius, float damage, int ticks = -1, int owner = -1, int weapon = -1, int status = -1, float slow = 0f) =>
         AddZone(new ZoneState { Hostile = hostile, X = x, Y = y, Radius = radius, Damage = damage, RemainingTicks = ticks, Owner = owner, Weapon = weapon, Status = status, Slow = slow });
+
+    /// <summary>A pool an enemy's lob leaves: hostile, and all of them share one damage timer per player.</summary>
+    internal void AddEnemyPool(float x, float y, float radius, int ticks, float damage) =>
+        AddZone(new ZoneState { Hostile = true, X = x, Y = y, Radius = radius, Damage = damage, RemainingTicks = ticks, Owner = -1, Weapon = -1, Status = -1, Copy = EnemyPoolCopy });
+
+    /// <summary>Push the enemy at an index (tests).</summary>
+    internal void PushEnemyAt(int index, float fromX, float fromY, float distance) =>
+        PushEnemy(ref CollectionsMarshal.AsSpan(_enemies)[index], fromX, fromY, distance);
 
     private int AddZone(ZoneState z)
     {
@@ -1419,6 +1433,13 @@ public sealed partial class World
                 DamagePlayer(p, damage, -1, kind, from: (t.X, t.Y));
                 _burstGrace[p] = _content.Combat.BurstGraceTicks; // one death burst per player per grace window
             }
+            int pool = _pendingPools.FindIndex(x => x.Telegraph == tid);
+            if (pool >= 0)
+            {
+                var land = _pendingPools[pool];
+                _pendingPools.RemoveAt(pool);
+                AddEnemyPool(t.X, t.Y, land.Radius, land.Ticks, land.Damage);
+            }
             _telegraphs.RemoveAt(ti);
             _pendingBursts.RemoveAt(i);
         }
@@ -1665,6 +1686,16 @@ public sealed partial class World
         for (int zi = 0; zi < zoneCount && zi < _zones.Count; zi++)
         {
             ZoneState z = _zones[zi];
+            if (z.Copy == EnemyPoolCopy)
+            {
+                for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                {
+                    if (!_active[p] || _out[p] || Tick < _poolNext[p] || !z.Contains(_x[p], _y[p], 0f)) continue;
+                    _poolNext[p] = Tick + z.IntervalTicks;
+                    DamagePlayer(p, z.Damage, -1, DamageKind.Zone);
+                }
+                continue;
+            }
             if (z.Hostile)
             {
                 for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -2807,6 +2838,7 @@ public sealed partial class World
         _enemyBullets.Clear();
         _telegraphs.Clear();
         _pendingBursts.Clear();
+        _pendingPools.Clear();
         _spawner.ClearMarkers();
         // Every zone despawns, friendly ones too: weapon clouds and pools, Frostbite and Frost Treads patches, spore clouds
         // (core-loop.md "What stops at wave end"); their tick timers go with them.
@@ -3299,6 +3331,37 @@ public sealed partial class World
             world._telegraphs.Add(t);
             world._pendingBursts.Add((t.Id, world._scaling.EnemyDamage(damage), kind));
             world._events.Add(new SimEvent(SimEventType.Telegraph, -1, Me.Id, Me.X, Me.Y, windup));
+        }
+
+        public void LobAt(float x, float y, float radius, int flightTicks, float damage, DamageKind kind, float poolRadius, int poolTicks, float poolDamage)
+        {
+            (x, y) = world._arena.Resolve(x, y, 0.1f); // never lands outside or inside a wall
+            DelayedBurstAt(x, y, radius, flightTicks, damage, kind);
+            int id = world._telegraphs[^1].Id;
+            SetTelegraphFlight(id, Me.X, Me.Y, int.MaxValue);
+            world._pendingPools.Add((id, poolRadius, poolTicks, world._scaling.EnemyDamage(poolDamage)));
+        }
+
+        public int TelegraphTicksLeft(int telegraph)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            return i < 0 ? 0 : Math.Max(0, world._telegraphs[i].ImpactTick - world.Tick);
+        }
+
+        public void SetTelegraphFlight(int telegraph, float fromX, float fromY, int airTicks)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            if (i < 0) return;
+            TelegraphState t = world._telegraphs[i];
+            (t.FromX, t.FromY) = (fromX, fromY);
+            t.AirTicks = Math.Min(airTicks, t.ImpactTick - t.StartTick);
+            world._telegraphs[i] = t;
+        }
+
+        public void TargetFacing(out float dirX, out float dirY)
+        {
+            int t = Me.Target;
+            (dirX, dirY) = t < 0 || !world._active[t] ? (0f, 1f) : world._aim[t] != AimState.Fallback ? (world._aimX[t], world._aimY[t]) : (world._faceX[t], world._faceY[t]);
         }
 
         public bool BreakCover(float x, float y, float radius)

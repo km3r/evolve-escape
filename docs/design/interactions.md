@@ -1333,6 +1333,9 @@ Q-114 (M4, Proposed 2026-11-14): two unlockable characters, specs `content/chara
 | ID | Item | Spec tags (+ data) | Key interactions | Worst combo | Limit |
 |---|---|---|---|---|---|
 | `enemy/crawler` | Crawler | none (+`enemy:elite`); *contact: `form:contact`, `hit`, targeted* | reaction fodder; frozen doesn't block players | 200+ pin a player at the camera wall | contact cooldown (Issue 3), speed ≤ 60% of player |
+| `enemy/stalker` | Stalker | none; *rush: `form:strike`, `hit`, targeted; contact as Crawler* | interrupt rule; token 2 per player; reads the target's facing (hand aim, else last move) | 14 around a 4P team at the wall, Lungers in front | token, 30 f line, `maxAlive`, rushes anyway after 240 f |
+| `enemy/spitter` | Spitter | none; *lob `form:area`, `hit`, not targeted; pool `form:area`, `zone`* | interrupt in the wind-up; a glob in the air always lands; every enemy pool shares one damage timer per player | 6 pools on a Hold zone at 4P | one pool each, no lob inside 3 u, token 1, burst grace |
+| `enemy/slammer` | Slammer | none; *slam `form:area`, `hit`, targeted, heavy; base armor 2* | interrupt works in the air too (a push ≥ 0.5 u swats it down); blocked on the way = no slam | 5 circles on a tight 4P team | token 1 per player, 50 f stuck after |
 | `enemy/lunger` | Lunger | none; *lunge: `form:strike`, `hit`, targeted* | interrupt rule; token 2 per player | hasted elites at the cap | token, speed cap, 36 f unchanged |
 | `enemy/bloater` | Bloater | none; *burst: `form:area`, `hit`, not targeted* | committed fuse (also frozen / reaction kills); outside the cascade queue | Combust kills 6–8 next to a melee player | burst grace 12–30 f, 30 f fuse |
 | `enemy/brute` | Brute | none; *base armor 3–8; sweep `form:strike`, `hit`, targeted* (data: `enemy:heavy`, §1) | shred pool; interrupt; thrown Brute hurts enemies | armored elite + 2 projectors | armor cap 15–20, shield ≤ 80 |

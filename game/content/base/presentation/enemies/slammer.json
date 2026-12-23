@@ -1,0 +1,84 @@
+{
+  "id": "enemy/slammer",
+  "model": "res://art/enemies/enm_slammer.glb",
+  "scale": 0.66,
+  "yOffset": 0,
+  "creature": {
+    "face": "target",
+    "stepLength": 0.95,
+    "turn": 6,
+    "lean": 5,
+    "accelLean": 4,
+    "stiffness": 9,
+    "damping": 0.5,
+    "bob": 0.05,
+    "roll": 6,
+    "breathe": 0.02,
+    "flinch": 5,
+    "bones": [
+      {
+        "bone": "leg_L",
+        "swing": 26
+      },
+      {
+        "bone": "leg_R",
+        "swing": 26,
+        "phase": 0.5
+      },
+      {
+        "bone": "arm_L",
+        "swing": 18,
+        "phase": 0.5
+      },
+      {
+        "bone": "arm_R",
+        "swing": 18
+      },
+      {
+        "bone": "head",
+        "idle": 4,
+        "idleRate": 0.4
+      }
+    ],
+    "poses": [
+      {
+        "shape": "Circle",
+        "stage": "windup",
+        "crouch": 0.12,
+        "lean": 8,
+        "bones": {
+          "arm_L": [
+            -150,
+            0,
+            0
+          ],
+          "arm_R": [
+            -150,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "shape": "Circle",
+        "stage": "recover",
+        "recover": 0.75,
+        "crouch": 0.16,
+        "lean": 16,
+        "bones": {
+          "arm_L": [
+            -35,
+            0,
+            0
+          ],
+          "arm_R": [
+            -35,
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/slammer-kit.json) and rigged by rig_enemy.py, 2026-12-23; not reviewed by the user yet."
+}

@@ -198,6 +198,8 @@ public static class BotInput
         foreach (TelegraphState t in world.Telegraphs)
             if (world.Tick >= t.StartTick + prof.ReactionTicks && world.Tick < t.ImpactTick + 15 && t.Contains(x, y, 0.6f)
                 && BotProfile.Draw(world.Setup.Seed, p, SaltDodge, t.Id) < prof.TelegraphDodgeChance) d += 3f;
+        foreach (ZoneState z in world.Zones)
+            if (z.Copy == World.EnemyPoolCopy && z.Contains(x, y, 0.3f)) d += 1.5f; // acid: a person steps out, but walks through it to escape a crowd
         foreach (EnemyState e in world.Enemies)
         {
             if (e.Dead || World.ShellShut(e) || world.Content.EnemyList[e.Def].ObjectiveTarget) continue;

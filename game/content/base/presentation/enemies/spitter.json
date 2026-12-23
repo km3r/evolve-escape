@@ -1,0 +1,75 @@
+{
+  "id": "enemy/spitter",
+  "model": "res://art/enemies/enm_spitter.glb",
+  "scale": 0.66,
+  "yOffset": 0,
+  "creature": {
+    "face": "target",
+    "stepLength": 0.8,
+    "turn": 6,
+    "lean": 3,
+    "accelLean": 3,
+    "stiffness": 9,
+    "damping": 0.5,
+    "bob": 0.02,
+    "roll": 4,
+    "breathe": 0.03,
+    "breatheRate": 0.6,
+    "flinch": 6,
+    "bones": [
+      {
+        "bone": "leg_FL",
+        "swing": 24
+      },
+      {
+        "bone": "leg_FR",
+        "swing": 24,
+        "phase": 0.5
+      },
+      {
+        "bone": "leg_HR",
+        "swing": 24
+      },
+      {
+        "bone": "leg_HL",
+        "swing": 24,
+        "phase": 0.5
+      },
+      {
+        "bone": "head",
+        "idle": 5,
+        "idleRate": 0.5
+      }
+    ],
+    "poses": [
+      {
+        "shape": "Line",
+        "stage": "windup",
+        "lean": -6,
+        "grow": 0.06,
+        "shake": 2,
+        "bones": {
+          "head": [
+            -28,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "shape": "Line",
+        "stage": "recover",
+        "recover": 0.35,
+        "lean": 6,
+        "bones": {
+          "head": [
+            22,
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/spitter-kit.json) and rigged by rig_enemy.py, 2026-12-23; not reviewed by the user yet."
+}

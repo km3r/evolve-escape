@@ -402,6 +402,9 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.SpreadFireBehaviour());
         registry.AddBehaviour(new Enemies.FollowAlliesBehaviour());
         registry.AddBehaviour(new Enemies.ShieldProjectorBehaviour());
+        registry.AddBehaviour(new Enemies.LobPoolBehaviour());
+        registry.AddBehaviour(new Enemies.LeapSlamBehaviour());
+        registry.AddBehaviour(new Enemies.FlankBehaviour());
         registry.AddBreakAction(new Runs.ReadyAction());
         registry.AddBreakAction(new Runs.VoteAction());
         registry.AddBreakAction(new Runs.PickAction());

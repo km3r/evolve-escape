@@ -341,6 +341,7 @@ public sealed partial class WorldView
         RenderWallSegments(world); // renderer/wall-segment features (the force-field doors)
         RenderAttackSources(world); // rig-driver/attack-sources: where a boss's attacks come from (G1)
         RenderTelegraphs(world);
+        RenderFlights(world, alpha); // lobbed acid on its way to its landing circle
         RenderAttackVolumes(world); // M6 B5 r4
         RenderEnemyBullets(world, alpha);
         RenderPickups(world, alpha);

@@ -21,8 +21,9 @@ public static class SimConstants
     /// 9 (2026-12-23): Luck changes offer rolls and heal drops (it was a stat nothing read); stat/lifesteal-rate lifts the lifesteal cap.
     /// 10 (2026-12-23): weapon knockback (Sledge, Riot Shield), and elites with the first trait resist pushes like the rest.
     /// 11 (2026-12-23): weapon effects can grow with the weapon's level, and an auto weapon can have a second auto part (Rot Grinder).
+    /// 12 (2026-12-23): Spitter, Slammer and Stalker in the Biome 1 waves; enemy pools share one damage timer per player.
     /// </summary>
-    public const int SimVersion = 11;
+    public const int SimVersion = 12;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;

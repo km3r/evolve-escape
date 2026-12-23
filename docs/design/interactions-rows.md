@@ -1,11 +1,11 @@
 # Interactions: per-content rows (GENERATED)
 
-Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `0AAB10D1981AA053`
+Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `35C6E6DB60E9D8D6`
 
 > **Do not edit:** generated from `game/content/*/` and `docs/design/interactions.md` §12 by `evolve-runner interactions-rows`; edit the data or the hand notes instead, then regenerate. `evolve-runner interactions-rows --check` (a `check.ps1` step) fails while this file is out of date.
 > Spec (inputs, columns, checks): `interactions.md` §12.1. Tag → rules lookup: §12.2. Hand notes: the `ID` tables in §12.
 
-116 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
+119 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
 
 ## Weapons (15)
 
@@ -138,7 +138,7 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `character/sightline` | Sightline | — | `stat/damage` increased filter `mode:aimed` when aimed<br>`stat/crit-chance` flat filter `mode:aimed` when aimed<br>`stat/damage` increased filter `mode:auto` when not aimed<br>role `role/damage`<br>starts `weapon/railgun`<br>leans `strain:neural` | — | §4.5, §5.6, §6.3, §7.2 | **Item:** Sightline (`role/damage`)<br>**Key interactions:** hand-aimed only (fallback excluded); hybrid half; auto malus reaches summons/deployables<br>**Worst combo:** crit-stacked Railgun on a marked boss<br>**Limit:** additive pool; crit ≤ 100% (excess wasted); vuln. +60% | `docs/design/content/characters/sightline.md` |
 | `character/triage` | Triage | — | `stat/damage` increased<br>`stat/support-power` flat<br>aura stat `stat/hp-regen`, radius 6, ally 0.35, self 0.35, max 0.9, scaleStat `stat/support-power`, selfScaleShare 0.5<br>role `role/support`<br>starts `weapon/spore-pod`<br>leans `strain:myo` | — | §6.3 | **Item:** Triage (`role/support`)<br>**Key interactions:** regen pool; aura no-stack; out/down stops it<br>**Worst combo:** 4P turtle with Bulwark + Taunt Gland<br>**Limit:** aura `max`; flat HP/s; sustain target; `playerDrCap` untouched | `docs/design/content/characters/triage.md` |
 
-## Enemies (12)
+## Enemies (15)
 
 | ID | Name | Own tags | Fires on / reads | Key data | Rules that apply | Hand notes | Spec |
 |---|---|---|---|---|---|---|---|
@@ -150,7 +150,10 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `enemy/lunger` | Lunger | — | — | attack hit | — | **Item:** Lunger<br>**Key interactions:** interrupt rule; token 2 per player<br>**Worst combo:** hasted elites at the cap<br>**Limit:** token, speed cap, 36 f unchanged | `docs/design/content/enemies/lunger.md` |
 | `enemy/sentry` | Sentry | — | — | armor 5 · resist.displace immune · attack hit | §7.1 | **Item:** Sentry<br>**Key interactions:** shred; interrupt; hasted rerolls<br>**Worst combo:** 2 armored elite Sentries under a bubble in a corner<br>**Limit:** turn rate, caps, spawn ≥ 3 u inside frame | `docs/design/content/enemies/sentry.md` |
 | `enemy/shield-projector` | Shield projector | — | — | — | — | **Item:** Shield projector<br>**Key interactions:** step 8; Overload strip / collapse; statuses pass through<br>**Worst combo:** ×2 + armored Brute vs no Thermal / Toxic<br>**Limit:** no stacking, no regen, max 80, fragile | `docs/design/content/enemies/shield-projector.md` |
+| `enemy/slammer` | Slammer | — | — | armor 2 · attack hit | — | **Item:** Slammer<br>**Key interactions:** interrupt works in the air too (a push ≥ 0.5 u swats it down); blocked on the way = no slam<br>**Worst combo:** 5 circles on a tight 4P team<br>**Limit:** token 1 per player, 50 f stuck after | `docs/design/content/enemies/slammer.md` |
 | `enemy/sniper-drone` | Sniper drone | — | — | attack hit | — | **Item:** Sniper drone<br>**Key interactions:** interrupt incl. flash; 1 laser per player<br>**Worst combo:** lock on a boxed-in player<br>**Limit:** 72 f wind-up | `docs/design/content/enemies/sniper-drone.md` |
+| `enemy/spitter` | Spitter | — | — | attack hit | — | **Item:** Spitter<br>**Key interactions:** interrupt in the wind-up; a glob in the air always lands; every enemy pool shares one damage timer per player<br>**Worst combo:** 6 pools on a Hold zone at 4P<br>**Limit:** one pool each, no lob inside 3 u, token 1, burst grace | `docs/design/content/enemies/spitter.md` |
+| `enemy/stalker` | Stalker | — | — | attack hit | — | **Item:** Stalker<br>**Key interactions:** interrupt rule; token 2 per player; reads the target's facing (hand aim, else last move)<br>**Worst combo:** 14 around a 4P team at the wall, Lungers in front<br>**Limit:** token, 30 f line, `maxAlive`, rushes anyway after 240 f | `docs/design/content/enemies/stalker.md` |
 | `enemy/terminal` | Terminal | — | — | armor 0 · resist.displace immune | §7.1 | TBD: no hand note | — |
 | `enemy/vent` | Spawn vent | — | — | armor 0 · resist.displace immune | §7.1 | TBD: no hand note | — |
 | `enemy/warden-unit` | Warden Unit | `enemy:boss` | — | armor 5 | §7.1, §7.4 | TBD: no hand note | `docs/design/content/bosses/warden-unit.md` |

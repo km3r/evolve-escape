@@ -1,7 +1,7 @@
 {
   "id": "wave/checkpoint-hold",
   "display": "Hold: Checkpoint",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W4: two zones A and B 17.3 u apart, one meter each (Q-098); rate 1.10 x Survive. Not built: vents near an unfilled zone x2. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 5.181 -> 4.32 (B0 120 -> 100). 2026-11-13 (level-boss-designer F20, containment.md): vent/spawn point [2, 12] -> [-3, 12] (out of the bench shadow). 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W4: two zones A and B 17.3 u apart, one meter each (Q-098); rate 1.10 x Survive. Not built: vents near an unfilled zone x2. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 5.181 -> 4.32 (B0 120 -> 100). 2026-11-13 (level-boss-designer F20, containment.md): vent/spawn point [2, 12] -> [-3, 12] (out of the bench shadow). 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1. 2026-12-23 (playtest H4, enemies that don't walk straight at you): Stalker 4, Spitter 1 (pools on a Hold zone add up fast) and Slammer 1; the Crawler goes from 10 to 6.",
   "type": "wave-type/hold",
   "params": {
     "zones": {
@@ -32,15 +32,21 @@
       "enemy/brute",
       "enemy/sentry",
       "enemy/shield-projector",
-      "enemy/sniper-drone"
+      "enemy/sniper-drone",
+      "enemy/stalker",
+      "enemy/spitter",
+      "enemy/slammer"
     ],
     "poolWeights": [
-      10,
+      6,
       3,
       3,
       2,
       1,
       1,
+      1,
+      1,
+      4,
       1,
       1
     ],

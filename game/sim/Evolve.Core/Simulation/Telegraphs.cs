@@ -33,6 +33,10 @@ public struct TelegraphState
     /// area one sweep covers (G3).</summary>
     public float SweepFrom, SweepTurn;
     public int SweepBeams;
+    /// <summary>Presentation only (not hashed): something flies from (<see cref="FromX"/>, <see cref="FromY"/>) to the shape
+    /// in the last <see cref="AirTicks"/> ticks before impact: a lob, or the enemy itself leaping. 0 = nothing does.</summary>
+    public float FromX, FromY;
+    public int AirTicks;
     public int StartTick, ImpactTick;
     /// <summary>Attack-token bookkeeping (G23): which enemy type + behaviour slot holds it, on which player; -1 = none.</summary>
     public int TokenKey, TokenTarget;
