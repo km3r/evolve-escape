@@ -1,0 +1,21 @@
+{
+  "id": "item/blast-casing",
+  "display": "Blast Casing",
+  "description": "Explosions, sprays and other area attacks deal +60% damage.",
+  "tags": [],
+  "price": 24,
+  "rarity": 1,
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.6,
+      "filter": {
+        "all": [
+          "delivery:area"
+        ]
+      }
+    }
+  ],
+  "notes": "Item lab candidate, combo pass (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."
+}

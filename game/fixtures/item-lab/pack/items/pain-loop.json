@@ -1,0 +1,26 @@
+{
+  "id": "item/pain-loop",
+  "display": "Pain Loop",
+  "description": "Each hit you take gives +12% damage for 5 s (up to 4 times).",
+  "tags": [],
+  "price": 36,
+  "rarity": 2,
+  "unique": true,
+  "effects": [
+    {
+      "on": "trigger:on-hurt",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/damage",
+          "op": "increased",
+          "value": 0.12,
+          "frames": 300,
+          "maxStacks": 4,
+          "key": "item/pain-loop"
+        }
+      ]
+    }
+  ],
+  "notes": "Item lab candidate, combo pass (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."
+}

@@ -1,20 +1,20 @@
 {
   "id": "item/courier-boots",
   "display": "Courier Boots",
-  "description": "+5% move speed. Dash recharges 8% faster.",
+  "description": "+8% move speed. Dash recharges 15% faster.",
   "tags": [],
-  "price": 20,
+  "price": 22,
   "rarity": 1,
   "modifiers": [
     {
       "stat": "stat/move-speed",
       "op": "flat",
-      "value": 0.05
+      "value": 0.08
     },
     {
       "stat": "stat/dash-cooldown",
       "op": "flat",
-      "value": 0.08
+      "value": 0.15
     }
   ],
   "notes": "Item lab candidate (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."

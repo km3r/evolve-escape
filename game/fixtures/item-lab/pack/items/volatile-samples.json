@@ -1,21 +1,21 @@
 {
   "id": "item/volatile-samples",
   "display": "Volatile Samples",
-  "description": "Enemies you kill explode (once per second).",
+  "description": "Enemies you kill explode.",
   "tags": [],
-  "price": 65,
+  "price": 62,
   "rarity": 3,
   "unique": true,
   "effects": [
     {
       "on": "trigger:on-kill",
-      "cooldownFrames": 60,
+      "cooldownFrames": 6,
       "do": [
         {
           "verb": "verb/area-damage",
-          "radius": 3.0,
-          "damage": 25,
-          "perLevel": 1.5,
+          "radius": 2.6,
+          "damage": 12,
+          "perLevel": 1,
           "tags": [
             "delivery:area"
           ]

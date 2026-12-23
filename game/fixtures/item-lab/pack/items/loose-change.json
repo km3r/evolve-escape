@@ -3,7 +3,7 @@
   "display": "Loose Change",
   "description": "+1% damage for every 15 currency you hold (up to 12%).",
   "tags": [],
-  "price": 45,
+  "price": 40,
   "rarity": 2,
   "unique": true,
   "countModifiers": [

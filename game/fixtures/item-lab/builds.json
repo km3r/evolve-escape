@@ -1,15 +1,219 @@
 {
   "notes": "Set builds for the item lab (docs/balance/item-simulator-plan.md). 'mid' = about what a bot holds after wave 3, when the slots fill; 'late' = the end of biome 1 or later. startLevel: how tough the gauntlet starts for this build, so a run lasts about a minute.",
   "builds": [
-    { "id": "aimed-guns", "stage": "mid", "character": "character/sightline", "weapons": ["weapon/railgun@2", "weapon/flare-pistol@1", "weapon/cryo-grenade@1", "weapon/security-smg@1"], "mutations": ["mutation/focus-serum", "mutation/reflex-serum", "mutation/hydra-gland"], "currency": 60 },
-    { "id": "auto-tech", "stage": "mid", "character": "character/baseline", "weapons": ["weapon/attack-drone@2", "weapon/tesla-coil@1", "weapon/cryo-mine-layer@1", "weapon/security-smg@1"], "mutations": ["mutation/ionized-serum", "mutation/adrenal-serum", "mutation/synapse-relay"], "currency": 60 },
-    { "id": "melee-tank", "stage": "mid", "character": "character/bulwark", "weapons": ["weapon/bone-saw@2", "weapon/cattle-prod@1", "weapon/auto-shotgun@1", "weapon/bone-saw@1"], "mutations": ["mutation/hypertrophy-serum", "mutation/reactive-plating", "mutation/spring-tendons"], "currency": 60 },
-    { "id": "elements", "stage": "mid", "character": "character/overclocked", "weapons": ["weapon/incinerator@2", "weapon/acid-sprayer@1", "weapon/tesla-coil@1", "weapon/cryo-grenade@1"], "mutations": ["mutation/ionized-serum", "mutation/adrenal-serum", "mutation/frost-treads"], "currency": 60 },
-    { "id": "late-mixed", "stage": "late", "character": "character/baseline", "weapons": ["weapon/gunship-drone@1", "weapon/railgun@3", "weapon/tesla-coil@2", "weapon/security-smg@3"], "mutations": ["mutation/adrenal-serum", "mutation/overclock-serum", "mutation/targeting-eye", "mutation/hydra-gland", "mutation/reactive-plating", "mutation/spring-tendons"], "items": ["item/ballistics-chip", "item/power-cell", "item/riot-vest"], "currency": 150, "startLevel": 1.6 }
+    {
+      "id": "aimed-guns",
+      "stage": "mid",
+      "character": "character/sightline",
+      "weapons": [
+        "weapon/railgun@2",
+        "weapon/flare-pistol@1",
+        "weapon/cryo-grenade@1",
+        "weapon/security-smg@1"
+      ],
+      "mutations": [
+        "mutation/focus-serum",
+        "mutation/reflex-serum",
+        "mutation/hydra-gland"
+      ],
+      "currency": 60
+    },
+    {
+      "id": "auto-tech",
+      "stage": "mid",
+      "character": "character/baseline",
+      "weapons": [
+        "weapon/attack-drone@2",
+        "weapon/tesla-coil@1",
+        "weapon/cryo-mine-layer@1",
+        "weapon/security-smg@1"
+      ],
+      "mutations": [
+        "mutation/ionized-serum",
+        "mutation/adrenal-serum",
+        "mutation/synapse-relay"
+      ],
+      "currency": 60
+    },
+    {
+      "id": "melee-tank",
+      "stage": "mid",
+      "character": "character/bulwark",
+      "weapons": [
+        "weapon/bone-saw@2",
+        "weapon/cattle-prod@1",
+        "weapon/auto-shotgun@1",
+        "weapon/bone-saw@1"
+      ],
+      "mutations": [
+        "mutation/hypertrophy-serum",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons"
+      ],
+      "currency": 60
+    },
+    {
+      "id": "elements",
+      "stage": "mid",
+      "character": "character/overclocked",
+      "weapons": [
+        "weapon/incinerator@2",
+        "weapon/acid-sprayer@1",
+        "weapon/tesla-coil@1",
+        "weapon/cryo-grenade@1"
+      ],
+      "mutations": [
+        "mutation/ionized-serum",
+        "mutation/adrenal-serum",
+        "mutation/frost-treads"
+      ],
+      "currency": 60
+    },
+    {
+      "id": "late-mixed",
+      "stage": "late",
+      "character": "character/baseline",
+      "weapons": [
+        "weapon/gunship-drone@1",
+        "weapon/railgun@3",
+        "weapon/tesla-coil@2",
+        "weapon/security-smg@3"
+      ],
+      "mutations": [
+        "mutation/adrenal-serum",
+        "mutation/overclock-serum",
+        "mutation/targeting-eye",
+        "mutation/hydra-gland",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons"
+      ],
+      "items": [
+        "item/ballistics-chip",
+        "item/power-cell",
+        "item/riot-vest"
+      ],
+      "currency": 150,
+      "startLevel": 1.6
+    }
   ],
   "styles": [
-    { "id": "average", "profile": "human-normal", "knobs": "" },
-    { "id": "aims", "profile": "human-normal", "knobs": "HandAimShare=0.8,AimErrorDeg=5" },
-    { "id": "dashes", "profile": "human-normal", "knobs": "DashChance=0.7" }
+    {
+      "id": "average",
+      "profile": "human-normal",
+      "knobs": ""
+    },
+    {
+      "id": "aims",
+      "profile": "human-normal",
+      "knobs": "HandAimShare=0.8,AimErrorDeg=5"
+    },
+    {
+      "id": "dashes",
+      "profile": "human-normal",
+      "knobs": "DashChance=0.7"
+    }
+  ],
+  "combos": [
+    {
+      "id": "Crits",
+      "build": "aimed-guns",
+      "parts": [
+        "item/scope-shard",
+        "item/scope-shard",
+        "item/hollow-needles",
+        "item/nerve-stapler"
+      ]
+    },
+    {
+      "id": "Crits, fast guns",
+      "build": "late-mixed",
+      "parts": [
+        "item/scope-shard",
+        "item/scope-shard",
+        "item/hollow-needles",
+        "item/nerve-stapler"
+      ]
+    },
+    {
+      "id": "Explosions",
+      "build": "aimed-guns",
+      "parts": [
+        "item/volatile-samples",
+        "item/blast-casing",
+        "item/blast-casing"
+      ]
+    },
+    {
+      "id": "Explosions, elements",
+      "build": "elements",
+      "parts": [
+        "item/volatile-samples",
+        "item/blast-casing",
+        "item/blast-casing"
+      ]
+    },
+    {
+      "id": "Full health",
+      "build": "late-mixed",
+      "parts": [
+        "item/donor-bag",
+        "item/overflow-valve",
+        "item/riot-vest"
+      ]
+    },
+    {
+      "id": "Full health, melee",
+      "build": "melee-tank",
+      "parts": [
+        "item/donor-bag",
+        "item/overflow-valve",
+        "item/riot-vest"
+      ]
+    },
+    {
+      "id": "Dashing",
+      "build": "auto-tech",
+      "parts": [
+        "item/courier-boots",
+        "item/slipstream-coil",
+        "item/phase-lining"
+      ],
+      "knobs": "DashChance=0.7"
+    },
+    {
+      "id": "Dashing, melee",
+      "build": "melee-tank",
+      "parts": [
+        "item/courier-boots",
+        "item/slipstream-coil",
+        "item/phase-lining"
+      ],
+      "knobs": "DashChance=0.7"
+    },
+    {
+      "id": "Implants",
+      "build": "auto-tech",
+      "parts": [
+        "item/rejection-meds",
+        "mutation/spring-tendons+mutation/reactive-plating+mutation/targeting-eye"
+      ]
+    },
+    {
+      "id": "Implants, late",
+      "build": "elements",
+      "parts": [
+        "item/rejection-meds",
+        "mutation/spring-tendons+mutation/reactive-plating+mutation/targeting-eye"
+      ]
+    },
+    {
+      "id": "Explosions, auto",
+      "build": "auto-tech",
+      "parts": [
+        "item/volatile-samples",
+        "item/blast-casing",
+        "item/blast-casing"
+      ]
+    }
   ]
 }

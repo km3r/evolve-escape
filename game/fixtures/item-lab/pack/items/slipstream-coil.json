@@ -1,9 +1,9 @@
 {
   "id": "item/slipstream-coil",
   "display": "Slipstream Coil",
-  "description": "After a dash, deal +25% damage for 2 s.",
+  "description": "Each dash gives +20% damage for 7 s (up to 4 times).",
   "tags": [],
-  "price": 42,
+  "price": 32,
   "rarity": 2,
   "unique": true,
   "effects": [
@@ -14,9 +14,9 @@
           "verb": "verb/buff",
           "stat": "stat/damage",
           "op": "increased",
-          "value": 0.25,
-          "frames": 120,
-          "maxStacks": 1,
+          "value": 0.2,
+          "frames": 420,
+          "maxStacks": 4,
           "key": "item/slipstream-coil"
         }
       ]

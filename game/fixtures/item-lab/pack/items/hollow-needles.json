@@ -1,0 +1,16 @@
+{
+  "id": "item/hollow-needles",
+  "display": "Hollow Needles",
+  "description": "+60% crit damage.",
+  "tags": [],
+  "price": 24,
+  "rarity": 1,
+  "modifiers": [
+    {
+      "stat": "stat/crit-multiplier",
+      "op": "flat",
+      "value": 0.6
+    }
+  ],
+  "notes": "Item lab candidate, combo pass (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."
+}

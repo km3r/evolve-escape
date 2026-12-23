@@ -1,7 +1,7 @@
 {
   "id": "item/cracked-ampoule",
   "display": "Cracked Ampoule",
-  "description": "+15% damage. -12 max HP.",
+  "description": "+20% damage. -10 max HP.",
   "tags": [],
   "price": 30,
   "rarity": 2,
@@ -9,12 +9,12 @@
     {
       "stat": "stat/damage",
       "op": "increased",
-      "value": 0.15
+      "value": 0.2
     },
     {
       "stat": "stat/max-hp",
       "op": "flat",
-      "value": -12
+      "value": -10
     }
   ],
   "notes": "Item lab candidate (docs/design/content/item-expansion.md). Not shipped: this pack is only loaded by the item lab."

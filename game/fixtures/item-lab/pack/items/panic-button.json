@@ -1,21 +1,22 @@
 {
   "id": "item/panic-button",
   "display": "Panic Button",
-  "description": "When you're hit, knock nearby enemies back (once per 8 s).",
+  "description": "When you're hit, blast nearby enemies away (once per 5 s).",
   "tags": [],
-  "price": 38,
-  "rarity": 2,
+  "price": 26,
+  "rarity": 1,
   "unique": true,
   "effects": [
     {
       "on": "trigger:on-hurt",
-      "cooldownFrames": 480,
+      "cooldownFrames": 300,
       "do": [
         {
           "verb": "verb/area-damage",
-          "radius": 4.0,
-          "damage": 10,
-          "knockback": 4.0,
+          "radius": 4.5,
+          "damage": 45,
+          "perLevel": 2,
+          "knockback": 5.0,
           "tags": [
             "delivery:area"
           ]

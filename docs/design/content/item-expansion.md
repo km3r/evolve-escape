@@ -1,8 +1,8 @@
 # Item expansion (design session)
 
-Status: Draft · Owner: systems-designer · Last updated: 2026-12-22
+Status: Draft · Owner: systems-designer · Last updated: 2026-12-23
 
-Working doc for choosing the next items. Nothing here is designed yet: each item the user keeps gets its own spec in `items/`, rows in `interactions.md` and a balance check (`/new-content item <name>`). Numbers are starting guesses (assumption). Direction question: Q-185.
+Working doc for choosing the next items. Each item the user keeps gets its own spec in `items/` and rows in `interactions.md` before it ships. Numbers come from the item lab (bots). Direction question: Q-185.
 
 ## Why now
 - The shop sells **10 items** (Targeting Chip is a test item with no price). A new profile sees 8: Minimalist Kit and Ricochet Rounds are locked.
@@ -29,54 +29,63 @@ Working doc for choosing the next items. Nothing here is designed yet: each item
 4. **Every co-op item does something solo** (rule 5 in `CLAUDE.md`).
 5. **Items are permanent** (Q-079), so a downside is always printed on the card.
 
-## Candidates
-Build: **Data** = the existing item format should cover it (confirm when building). **Small** = one new plug-in or field.
+## Candidates (second pass, 2026-12-23)
+26 items: 16 of the first 18, reworked with measurements, and 10 new ones built to combine. **Crash Cart** waits: the lab can't measure revives yet. **Catalyst Vial** is dropped: even at +75% reaction damage it did almost nothing. All of them run in the item lab; none are in the game.
 
-| # | Item | Card text | Kind | Base price | Build | Batch 1 |
-|---|---|---|---|---|---|---|
-| 1 | Adrenaline Patch | +6% attack speed. | everyday | 22 | Data | ✔ |
-| 2 | Scope Shard | +4% crit chance, +5% range. | everyday | 22 | Data | ✔ |
-| 3 | Courier Boots | +5% move speed. Dash recharges 8% faster. | everyday | 20 | Data | ✔ |
-| 4 | Field Drip | +0.3 HP per second. Heal pickups heal you 20% more. | everyday | 20 | Data | ✔ |
-| 5 | Trigger Grip | Aimed weapons deal +18% damage while you aim them. | second stick | 32 | Data | ✔ |
-| 6 | Auto-Loader | Auto weapons attack 15% faster. Aimed weapons attack 10% slower. | second stick, trade-off | 32 | Data | ✔ |
-| 7 | Firing Solution | Each hand-aimed hit gives +2% attack speed for 3 s (up to 10 times). | second stick | 60 | Data | |
-| 8 | Cracked Ampoule | +15% damage. −12 max HP. | trade-off | 30 | Data | ✔ |
-| 9 | Lead Apron | +4 armor. −6% move speed. | trade-off | 24 | Data | |
-| 10 | Slipstream Coil | After a dash, deal +25% damage for 2 s. | moment | 42 | Data | ✔ |
-| 11 | Volatile Samples | Enemies you kill explode (once per second). | moment | 65 | Data | ✔ |
-| 12 | Panic Button | When you're hit, knock nearby enemies back (once per 8 s). | moment | 38 | Data | |
-| 13 | Rejection Meds | +5 max HP and +1 armor for each implant you have. | mutation link | 40 | Small: a new count | ✔ |
-| 14 | Catalyst Vial | Your reactions deal +30% damage. | mutation link | 40 | Data | |
-| 15 | Black Budget | +12% damage, +15 max HP. Each copy costs 50% more than the last. | late money | 110 | Small: a price rule | ✔ |
-| 16 | Loose Change | +1% damage for every 15 currency you hold (up to 12%). | late money | 45 | Small: a new count | |
-| 17 | Shared Battery | You and allies within 6 m attack 8% faster. | co-op | 45 | Small: auras on items | ✔ |
-| 18 | Crash Cart | When you're revived, or use your second wind, return with 40% more HP. | co-op | 38 | Small: a revive hook | |
+| Item | Card text | Kind | Base price | Sold |
+|---|---|---|---|---|
+| Adrenaline Patch | +6% attack speed. | Everyday | 24 | repeat |
+| Scope Shard | +4% crit chance, +5% range. | Everyday | 24 | repeat |
+| Courier Boots | +8% move speed. Dash recharges 15% faster. | Everyday | 22 | repeat |
+| Field Drip | +0.2 HP per second. Heal pickups heal you 25% more. | Everyday | 44 | once |
+| Lead Apron | +4 armor. −6% move speed. | Everyday | 42 | repeat |
+| Blast Casing | Explosions, sprays and other area attacks deal +60% damage. | Everyday | 24 | repeat |
+| Hollow Needles | +60% crit damage. | Everyday | 24 | repeat |
+| Trigger Grip | Aimed weapons deal +35% damage while you aim them. | Second stick | 26 | repeat |
+| Auto-Loader | Auto weapons attack 18% faster. Aimed weapons attack 10% slower. | Second stick | 28 | repeat |
+| Firing Solution | Each hand-aimed hit gives +2% attack speed for 3 s (up to 10 times). | Second stick | 60 | once |
+| Cracked Ampoule | +20% damage. −10 max HP. | Trade-off | 30 | repeat |
+| Donor Bag | Your weapons heal you for 0.25% of their damage. −6 max HP. | Trade-off | 48 | once |
+| Slipstream Coil | Each dash gives +20% damage for 7 s (up to 4 times). | Moment | 32 | once |
+| Phase Lining | After a dash, take 35% less damage for 2.5 s. | Moment | 32 | once |
+| Volatile Samples | Enemies you kill explode. | Moment | 62 | once |
+| Feedback Loop | Each kill gives +1% attack speed for 3 s (up to 20 times). | Moment | 56 | once |
+| Nerve Stapler | Each crit gives +3% crit chance for 4 s (up to 8 times). | Moment | 42 | once |
+| Panic Button | When you're hit, blast nearby enemies away (once per 5 s). | Moment | 26 | once |
+| Pain Loop | Each hit you take gives +12% damage for 5 s (up to 4 times). | Moment | 36 | once |
+| Rejection Meds | +4 max HP and +1 armor for each implant you have. | Build-around | 62 | once |
+| Matched Set | +6% damage for each weapon you hold of your most common family. | Build-around | 54 | once |
+| Element Mixer | +9% damage for each different element on your weapons. | Build-around | 50 | once |
+| Overflow Valve | +45% damage while above 90% HP. | Build-around | 48 | once |
+| Black Budget | +12% damage, +15 max HP. Each copy costs 50% more than the last. | Money | 100 | repeat |
+| Loose Change | +1% damage for every 15 currency you hold (up to 12%). | Money | 40 | once |
+| Shared Battery | You and allies within 6 m attack 8% faster. | Co-op | 38 | once |
 
-**Batch 1 is 12 items (10 → 22):** 9 need only data, 3 need a small addition. Family-locked items fall from 4 in 10 to 4 in 22.
+### Combos
+Measured as more than the sum of the parts (`docs/balance/2026-12-22-melee-and-items.md`).
 
-### Stacking
-- 1–6, 8, 9, 14 and 15 can be bought again. The rest are unique (offered once).
-- 15 is the only one meant to absorb money without end. It isn't a weapon tier-up, which the user ruled out (Q-183).
+| Combo | Parts |
+|---|---|
+| **Crits** | Scope Shard, Hollow Needles, Nerve Stapler: crit chance, crit damage, and crits that bring more crits |
+| **Explosions** | Volatile Samples, Blast Casing: kills explode, and bigger explosions make more kills |
+| **Implants** | Rejection Meds with 3 or 4 implants from level-ups |
 
-### 1–4 players
-Items are bought and owned per player, and only 17 and 18 reach other players. With 2–4 players, 17 needs the same rule as other auras so copies on several players don't add up. In solo, 17 is a plain attack speed item and 18 works on the second wind.
+Courier Boots, Slipstream Coil and Phase Lining reward a player who dashes a lot. They add up but don't multiply. Donor Bag, Field Drip and Riot Vest keep Overflow Valve switched on, also without a measured bonus.
 
-## Risks to check
-| Item | Risk | Check |
-|---|---|---|
-| 5 + 7 + Spotter Lens | hand-aimed bonuses pile onto one weapon | damage against the reference build, Sightline character |
-| 6 + Targeting Eye | an all-auto build loses nothing to the downside | the bonus must still trail a balanced build's total |
-| 8 | stacked copies on Bulwark barely hurt | max HP floor, or a cap on copies |
-| 11 + Shard Spine | chain kills in a crowd | the 1 s limit; follow-up depth cap; frame time in 240-enemy waves |
-| 15 | becomes the automatic late pick (breaks pillar 3) | the price rise per copy; a bot run with and without it |
-| 16 vs 15 | hoarding beats spending | keep the cap below one copy of 15 |
-| All | a bigger pool makes each rule item rarer | item share of shop cards, now 1 in 3 before steering |
+### Stacking and 1–4 players
+- "Repeat" items can be bought again; "once" items are offered until you own one.
+- Black Budget costs 50% more per copy owned. It isn't a weapon tier-up (Q-183).
+- Items are bought and owned per player. Only Shared Battery reaches others, and copies on several players don't add up.
+
+## Risks to watch
+- **Healing and armor** scale with each other and with long fights. Healing items are sold once, and lifesteal is capped at 1.5% of max HP per second.
+- **Black Budget** can become the automatic late pick. Its rising price is the only brake.
+- **A bigger pool makes each rule item rarer.** Check that combos still come together in a run once the shop shows about 36 items.
 
 ## Next steps
 1. The user picks the direction and strikes or renames candidates (Q-185).
-2. Specs and interaction rows for the kept items, then a balance check.
-3. Build in data with placeholder icons, then compare shops and money left with bots, before and after.
+2. Specs and interaction rows for the kept items.
+3. Move the kept items into the game with placeholder icons.
 
 ## Review notes
 - **2026-12-22 (balance-analyst):** 17 of the 18 were measured with bots: `docs/balance/2026-12-22-item-lab.md`. Field Drip breaks builds when stacked, survival items are underpriced, five candidates do close to nothing, and no two candidates combine. The numbers above are unchanged until the user decides.
