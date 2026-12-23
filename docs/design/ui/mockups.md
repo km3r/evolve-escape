@@ -18,7 +18,7 @@ From playtest H6, H7 and List E (`docs/playtests/2026-12-22-debrief.md`). Where 
 | PICKS | Which of these three? | 3 cards, what the focused one does, now → after |
 | SHOP | Which of these is worth my money? | 4 offers, what the focused one does and changes, your 4 weapons |
 | BUILD | What can I combine, or sell? | your 4 weapons, crafts ready now, crafts one step away, body and strains as icons |
-| Breakdown | What is my build made of? | the full detail (nothing is cut here that has a value) |
+| Breakdown | What is my build made of, and what feeds what? | every part of the build as a shape in its own place; words only for the thing in focus (§5.2) |
 | TRADE | What do I give, and to whom? | 3 actions, your open offer |
 | READY | Have I forgotten anything? | the warnings |
 | PREP | Which start do I want? | 3 cards |
@@ -43,12 +43,14 @@ One element = one separately placed run of text. Icons, button glyphs and "GAP" 
 
 1P PICKS (stat pick): 60 → 21.
 
+1P Breakdown: **65 over two pages → 42 on one page** (the frame's header, tabs and hints count once: 8 → 7; title 1 → 1; the sheet itself 56 → 34). Sentences and source lists: **22 → 2**, both in the detail panel. The 34 are 4 weapon names, 3 implant names, 8 stat names, 8 values, 7 chips and 4 in the detail panel.
+
 ### S.3 Where things went
 | Moved off the main screen | Now |
 |---|---|
 | Element pairings, reactions, "boosted by", "fits n of your weapons" | Ⓨ on the card or tile: "With your build" rows in words ("Cryo + your Shock = Shatter: …"). This is also the reaction help; all reactions are in Help |
-| Strain set progress and what each set does | View: Breakdown page 1 (1P), "Strains" page (2–4P). Mutation picks and BUILD also show your strain rings and pips in the strip |
-| What a stat comes from | View: page 1 at 1P. 2–4P: Ⓨ on a stat or item card lists that stat's sources; every stat is on the Breakdown's "Stats" page |
+| Strain set progress and what each set does | View: the Breakdown's strain medallions show progress; focus one for its words (3–4P: BODY page). Mutation picks and BUILD also show your strain rings and pips in the strip |
+| What a stat comes from | View: each stat tile has a source bar; focus it for the amounts, and its sources light up (3–4P: STATS page). Ⓨ on a stat or item card lists that stat's sources too |
 | Implants, serums, items | View |
 | Where a weapon's element comes from, recipe hints, what it does by hand and idle | Ⓨ on its BUILD tile or shop card |
 | Character name, level, XP | the Breakdown's title. In waves, the XP line on the corner panel stays |
@@ -88,11 +90,9 @@ Files: `Mockups/MockupPages*.cs`, `Kit/Kit.cs`, `ui-mockups/mockups.json`. Rects
 | `break-build` | Focus lines | Remove. The sell value goes in the hint, the element's source to Ⓨ | hint `hold Ⓧ Sell ◎42` |
 | `break-build` | Strip; 3–4P body row | The body row loses its words and focus. At every count the strip shows the body figure + strain rings with pips (you asked for the implant diagram here on 2026-12-12). View opens the Breakdown | no text |
 | `break-build` | Fusion preview (P2) | Cut to 3 lines; the feed tip and by-hand text → Ⓨ | "Uses both weapons: 4 → 3 slots" · "◎412 → ◎316" · "Can't be undone." |
-| `break-breakdown` | 1P, 2 pages, x 38–1242 | Page 1: figure and filled slots, then strains with set text (left); stats with sources (right). Page 2: weapons (left), serums and items (right) | title `BREAKDOWN · Baseline Subject 07 · Lv 23` |
-| `break-breakdown` | Slots | Callouts for filled slots only; empty ones are dashed on the figure | `Free: TORSO` · none filled: `No implants yet` |
-| `break-breakdown` | Strains | Replace "set ON" with what the set does, and the next step | "★ Cryo 2 · Freezes you cause last 30% longer. Next (3): frozen enemies take +20% damage" |
-| `break-breakdown` | Stats | Only stats that changed. Remove the "At base" page | `Everything else is at base.` |
-| `break-breakdown` 4P | Pages | 4 in the mock: Body · Strains · Weapons · Stats. `:1` P1 Body, P2 Stats, P3 Weapons, P4 Body (empty). `:2` P1 Strains | titles without "BREAKDOWN ·" |
+| `break-breakdown` | 1P | **Redesigned as a character sheet on one page.** Rects, states, links and text: the Breakdown tables in §5.2 | title `BREAKDOWN · Baseline Subject 07 · Lv 23` |
+| `break-breakdown` | Removed | Every sentence list, the section labels, "Free: TORSO", "Everything else is at base." and page 2 | — |
+| `break-breakdown` 4P | Pages | 4 → 3: BODY (with strains) · WEAPONS (with serums and items) · STATS. Same parts, one detail line (§5.2) | title = page + focused thing: `BODY · ★ Cryo 2 of 3` |
 | `break-trade` | Cards | One line under each name | `GIFT ◎` "10% tax" · `POOL A BUY` "chip in for a card" · `PASS A WEAPON` "fee ◎9" |
 | `break-trade` | Summary line | Remove; the consent rule moves to the composer's last line | "■ P3 has to say yes · weapons 2 → 3" |
 | `break-ready` | Big button, "Waiting on the team…" | Remove (the header button is READY). The body is the checklist only, own data per player | P1: `◎ 1,284 unspent → SHOP` · `4 picks waiting (carry over) → PICKS`. Nothing to warn: `Nothing left to do.` |
@@ -110,17 +110,18 @@ Files: `Mockups/MockupPages*.cs`, `Kit/Kit.cs`, `ui-mockups/mockups.json`. Rects
 | `vote` | Player row | State without the wave name (the pips on the card show it) | `✓ voted` · `◌ choosing` · `» later` · last call: `waiting on you` |
 | `vote:2` | Last call | 4P only (1P has no timer). Remove the subtitle | `LAST CALL` + timer |
 | `pause` | Help line, hints | Help line only on NOTE, RESTART and ABANDON. Remove "Move" | Ⓐ Select · Ⓑ Resume · View Tips |
+| `pause-builds` | Whole page | Follows the new Breakdown at every count (same draw code). 1P: the 100 px of extra height goes to the weapons, figure and stats | — |
 | `pause-builds` | Strip; left or dropped player | Reword; say it once | `BUILDS` · `Controller disconnected · build kept` |
 | `results` | Track | Remove "waves 6 / 7 · 1 failed" (the track shows it) | — |
 | `results` 1P | Your build | Weapons + strain rings. Implants, serums and items → Ⓨ Build | hint `Ⓨ Build` |
 | `results` 1P | Research | Keep the amount, the next unlock and the challenge. The 5 lines and the total → Ⓧ | `+91` · "Next: Overclocked · ready in the LAB" · hint `Ⓧ Research` |
-| `results` 1P | RUN STATS | 3 rows here, the other 3 on page 2 of Ⓨ Build (as at 2P+) | Damage dealt · Kills · Best weapon |
+| `results` 1P | RUN STATS | 3 rows here; all 6 on the last page of Ⓨ Build (as at 2P+) | Damage dealt · Kills · Best weapon |
 | `results` 4P | Band and columns | Remove "Total", "Ⓧ Research for the breakdown", the body figure and "Lv · implants". Empty slots draw nothing. The bottom bar loses Ⓨ and Ⓧ (each column has them) | — |
 | `break-trade:2`, `break-ready:2`, `pause:2` | whole page | Remove: they compared options you've already decided (C2–C4) | — |
 
-**Fixture fixes** (`mockups.json`; the old values contradicted each other): P1 holds Mines **T2** and the shop's Mines is **T2 ◎59**, so both "FUSE READY" and "→ combines to T3" are true · P1's shop focus moves to that card; Spitter's ribbon is `FULL · sell one first` (4 of 4 held) · P2's replace swaps LEGS for LEGS: "You lose: Spring Tendons · Myo 2 → 1 · Myo 2-set OFF" / "You gain: Frost Treads · Cryo 1" · P3's implant offer is Ocular Graft (HEAD, completes Graft 2) · Max HP's source is picks, not the Myo set · P4's hint uses Shock, which they own.
+**Fixture fixes** (`mockups.json`; the old values contradicted each other): P1 holds Mines **T2** and the shop's Mines is **T2 ◎59**, so both "FUSE READY" and "→ combines to T3" are true · P1's shop focus moves to that card; Spitter's ribbon is `FULL · sell one first` (4 of 4 held) · P2's replace swaps LEGS for LEGS: "You lose: Spring Tendons · Myo 2 → 1 · Myo 2-set OFF" / "You gain: Frost Treads · Cryo 1" · P3's implant offer is Ocular Graft (HEAD, completes Graft 2) · Max HP's source is picks, not the Myo set · P4's hint uses Shock, which they own. The Breakdown needs more: see "Fixture for the Breakdown" in §5.2.
 
-**Kit changes:** `Card` wraps `detail` to ≤ 3 lines and takes an optional element icon. `BuildStrip` takes what to show (weapons, body + strains, nothing) and covers 1P. BuildRail and TipLine-by-default are no longer needed.
+**Kit changes:** `Card` wraps `detail` to ≤ 3 lines and takes an optional element icon. `BuildStrip` takes what to show (weapons, body + strains, nothing) and covers 1P. BuildRail and TipLine-by-default are no longer needed. The Breakdown adds `Medallion`, `StatTile` with `SourceBar`, `SlotCard`, `DetailPanel` and a `Linked` state (§5.2).
 
 ### S.5 Live build notes (for N2, or sooner)
 - **BUG-0013:** `BreakScreen.cs` draws two lines near the price: the ribbon's divider (`Ribbon`), and a deliberate strike-through when you can't afford the card (`ShopCard`). Remove both.
@@ -135,6 +136,7 @@ The sheets draw the recommended option.
 | S-b | Tips line on a new controller | (a) starts off; turn on in character select or pause · (b) starts on, as now | **(a)**: hold View explains more, and a first break still points to it |
 | S-c | 1P build strip during waves | (a) off by default · (b) on, as now | **(a)**: you can't change your build in a wave |
 | S-d | Your weapons on PICKS. The 2026-12-12 review counted "weapons always visible" as one of your needs | (a) on SHOP, BUILD and TRADE only; on a mutation pick, Ⓨ names the weapons it affects · (b) on PICKS too, as now | **(a)**: stat picks don't need them |
+| S-e | Strain names on the Breakdown | (a) the medallion is a symbol; its name shows when it's focused, or while View is held · (b) the name always sits under each medallion (up to 8 more texts, and medallions shrink from 72 to 48 px) | **(a)**: fewer words, bigger symbols. Pick (b) if you find yourself focusing rings just to learn their names |
 
 ---
 
@@ -260,8 +262,8 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 |---|---|---|---|---|
 | ◎ · Lv · picks | 1,284 · 23 · ⇧4 | 412 · 22 · ⇧1 | 96 · 22 · ✓ | 12 · 21 · ✓ |
 | Weapons | Gravity Well Projector E2 (hybrid, Evolved) · Cryo Grenade Launcher T3 (aimed, own Cryo) · Proximity Mine Layer T2 (auto, filled Cryo ← Coolant Serum) · Overclocked Minigun E1 | Bioluminescent Spitter T1 · Acid Sprayer T2 · Thermite Gauntlet T2 · Marksman Carbine T3 | Swarm Hive T3 · Leech Tendril T2 · — · — | Railgun T2 · Tesla Coil T2 · Security SMG T1 · Flare Pistol T1 |
-| Implants | HEAD Synapse Relay · ARMS Cryo-Lattice · TORSO empty · LEGS Frost Treads | 4 / 4 | 1 / 4 | 0 / 4 |
-| Strains | Myo 3 · Cryo 2 · Volt 2 · Neural 1 · Graft 1 · Synth 1 (6 rings) | 3 rings | 1 | none |
+| Implants | HEAD Synapse Relay · ARMS Cryo-Lattice · TORSO empty · LEGS Spring Tendons | 4 / 4 | 1 / 4 | 0 / 4 |
+| Strains | Myo 3 · Cryo 2 · Volt 2 · Neural 1 (4 rings) | 3 rings | 1 | none |
 | Crafts | READY NOW: ⛓ fuse Cryo GL T3 + Mines T2 → Cryo Minefield (fee ◎96); FEED Minigun E1→E2 · ONE STEP: Cryo GL T4, needs another T3 (recipe hints: Ⓨ on a weapon) | READY NOW 1 (preview open) | none | none |
 
 ### 5.1 SHOP (`mockup/break-shop`; also renders 2P and 3P)
@@ -284,20 +286,102 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 ### 5.2 BUILD, fusion and the Breakdown (`mockup/break-build`, `mockup/break-breakdown`)
 **Purpose:** see the build, do crafts (combine, fuse, feed, sell), and open the detailed Breakdown.
 **Mock state, BUILD:** P1 focus on the Cryo GL tile. The `CraftBracket` joins Cryo GL + Mines (lines only). The craft list shows READY NOW (2) and ONE STEP AWAY (1). **P2 in the fusion craft preview** (`Modal` + `HoldButton(irreversible, 50%)`: "→ ⟳ AUTO · CRYO MINEFIELD · EVOLVED", "Uses both weapons: 4 → 3 slots", "◎412 → ◎316", "Can't be undone."). P3 and P4: the empty state "Nothing to combine yet."
-**Mock state, Breakdown:** 1P page 1/2 (figure, strains with set text, stats with sources). 4P: P1 Body · P2 Stats · P3 Weapons (element source, items) · P4 Body, "No implants yet". `:2`: P1 Strains.
+**Mock state, Breakdown:** 1P: focus on Cryo (the default), so Cryo-Lattice, Coolant Serum, Mines and Freeze duration are lit and the rest is dimmed. `:2` 1P: focus on Max HP, Adrenal Serum lit. 4P: P1 BODY (focus Cryo) · P2 STATS (focus Armor) · P3 WEAPONS (focus Swarm) · P4 BODY, empty (focus HEAD). `:2` 4P: P1 WEAPONS (focus Mines) · P2 BODY, 4 implants (focus Myo) · P3 STATS, empty · P4 WEAPONS (focus Tesla).
 
 | Region (1P BUILD) | Rect | Component |
 |---|---|---|
 | Tiles | x 38–1242, y 160–246 | 4 × `Tile` 292 × 86 (Evolved double frame, mode badge, tier, ElementMark solid/hollow) + **GAP: CraftBracket** above, no label |
 | Craft list | x 38–1242, from y 262 | group labels (caps) + `ListRow` × ≤ 7 (READY NOW, then ONE STEP AWAY; the fee is the row's value; "+n more" when it runs over) |
 | Strip | y 664–712 | **GAP: BuildStrip**: body figure + strain rings with pips, no words |
-| Breakdown | x 38–1242, y 120–716 | `Modal(in-panel, pages)` "BREAKDOWN · Baseline Subject 07 · Lv 23" + `PageDots`; page 1 = **GAP: BodyFigure** with filled slots, strains, and stats with sources on the right; page 2 = weapons, serums, items |
-- 4P: tiles 4 × 137 × 81 · craft rows as fit (≤ 3) · strip as above · Breakdown = `Modal` 580 × 272 per quadrant, LB/RB pages (Body · Strains · Weapons · Stats).
-- **Hints:** BUILD "hold Ⓧ Sell ◎42 · Ⓐ Preview · Ⓨ Details · View Breakdown" (2P+: LB RB) · preview "hold Ⓐ Fuse · Ⓑ Back" · Breakdown "Ⓑ Back · LB RB Page".
+- 4P: tiles 4 × 137 × 81 · craft rows as fit (≤ 3) · strip as above.
+- **Hints:** BUILD "hold Ⓧ Sell ◎42 · Ⓐ Preview · Ⓨ Details · View Breakdown" (2P+: LB RB) · preview "hold Ⓐ Fuse · Ⓑ Back" · Breakdown 1P "Ⓑ Back", 3–4P "Ⓑ Back · LB RB Page" (+ "Ⓨ More" at 115%).
 
-**Redesign delta:** the cutting pass (S.4): the Breakdown has one way in (View), recipe hints and element sources are behind Ⓨ, no rail, the body row keeps its figure and loses its words. Kit port: `Tile`, `ListRow`, `Modal` pages, `HoldButton` irreversible (hazard-stripe edge on the fuse preview: new, per design-system §4).
+#### The Breakdown: a character sheet
+Everything you own has a fixed place and a shape. The stick moves the focus over all of it; one panel at the bottom puts the focused thing into words; whatever feeds it lights up. No section labels and no sentence lists.
 
-**Risks:** a real 4P Breakdown can run past 4 pages (U12). With no body row to press, View is the only way to the Breakdown, so its hint must never be dropped on BUILD at 3–4P (drop LB RB first). A hollow striped hex at 16 px in greyscale (U6): check it on the greyscale sheet.
+```
+BREAKDOWN · Baseline Subject 07 · Lv 23
+[weapon ]                 ( O )---[HEAD card]     [Max HP ][Armor  ]
+[weapon ]  [ARMS card]---/|   |\                  [Atk spd][Crit   ]
+[weapon ]                 |   |---[TORSO dashed]  [Freeze ][Jumps  ]
+[weapon ]  [LEGS card]---- | |                    [Reach  ][Move   ]
+     (medallion)  (medallion)  (medallion)  (medallion)
+(serum)(serum x2)(serum)(serum)     [item][item x2][item]
+[ detail: the focused thing, in words                               ]
+```
+
+**1P build table** (modal x 38–1242, y 120–716; body x 54–1226, y 171–708)
+
+| Part | Rect at 100% | Component | What it shows |
+|---|---|---|---|
+| Weapons | x 54–270, 4 × 216 × 67 at y 176 / 251 / 326 / 401 | `Tile`, new `pips` option | mode icon, short name (`type.label`), element icon. Row 2: one 12 px pip per tier, no "TIER 3" text; Evolved = double frame + its glyph before the pips. Empty slot = dashed, no text |
+| Figure | x 486–646, y 176–468 | **GAP: BodyFigure** | filled part solid, empty part dashed |
+| Slot cards | 176 × 68. HEAD x 670, y 176 · TORSO x 670, y 268 · ARMS x 286, y 232 · LEGS x 286, y 372 | **new `SlotCard`** | strain ring 22 px over the implant's name (`type.min` Bold). A 2 px `line.frame` line runs from the card to a dot on its body part, drawn over the figure. Empty = dashed card, no text |
+| Strains | x 54–846, y 480–556, one equal cell each (up to 8) | **new `Medallion`** 72 px | strain glyph 36 px inside a ring cut into one segment per piece of the largest set (3 today): filled = thick, missing = thin outline. A 22 px ★ at the top right when a set is on. Only strains you have |
+| Stats | x 862–1226, 2 columns × 4 rows of 178 × 89, gap 8, from y 176 | **new `StatTile`** | name (`type.min`), value (`type.num`), then the source bar, 162 × 10. Changed stats only, in registry order |
+| Serums, items | one row, y 568–596, from x 54; 8 px between chips, 24 px between the groups | `Chip`: serum = pill with its strain glyph, item = square outline | short name, `×2` when stacked |
+| Detail | x 54–1226, y 606–708 | **new `DetailPanel`** | glyph 40 px at x 70 · name (`type.label`) at x 126, y 614 · "From …" right-aligned on the same line (`type.min`, `text.2`) · two lines (`type.body`) at y 645 and 673 |
+
+**The source bar.** Pieces follow a fixed order (base, character, picks, serums, implants, sets, items), sized by amount, at least 12 px, 3 px apart. Seven patterns can't be told apart at 10 px from a couch, so there are three fills; the detail panel names each source.
+
+| Fill | Means |
+|---|---|
+| Outline | base and character: what you started with |
+| Solid | your stat picks |
+| Striped | serums, implants, sets, items: things on this page, which light up |
+| Dashed outline, after the end | only counts sometimes ("while you aim"); not in the number |
+| ▼ (22 px) at the right of the value | something is lowering this stat |
+
+**States.** Focus = the usual 3 px white frame. **Linked** = 2 px `text.1` frame + a filled 10 px dot on its top edge (on a medallion, an outer ring + dot); its slot line and body part turn `text.1`. While anything is linked, the rest dims to `text.2` text and `text.off` icons. Nothing linked = nothing dims. The change is instant and nothing pulses, so reduced motion looks the same.
+
+| Focus on | Lights up |
+|---|---|
+| Strain | the implants and serums that count toward it, weapons one of them gave an element, stats its active sets change |
+| Stat | every serum, implant, item and strain set in its sources (picks and base have nothing to light) |
+| Implant or serum | its strain, the stats it changes, the weapons it gave an element |
+| Item | the stats it changes, the weapons it applies to |
+| Weapon | the mutation that gave its element, the items that apply to it |
+
+All of this is in the sim today: `StatSources` (kind and id per source), `FillSourceOf`, `StrainCount`, active sets, each mutation's strain, and item filters against a weapon's tags. No new rules.
+
+**Input.** Stick or d-pad: nearest thing in that direction; mouse: hover. Ⓑ or View closes. Ⓐ does nothing. **First focus:** the strain one piece short of its next set (highest count first, then registry order) → any strain → first implant → first weapon.
+
+**When there's more than fits:** the block shows a full window and ends in `+n`; pushing past the end brings in the next ones. Same rule for stats, chips and strains. No page buttons at 1P.
+
+**Detail text (1P, from the fixture)**
+
+| Focus | Name | From | Line 1 | Line 2 |
+|---|---|---|---|---|
+| Cryo (default) | `★ Cryo · 2 of 3` | `From Cryo-Lattice · Coolant Serum` | Freezes you cause last 30% longer. | Next (3): frozen enemies take +20% damage |
+| Max HP (`:2`) | `Max HP 140` | — | Base 100 · picks +60 · Adrenal Serum ×2 ▼ −20 | — |
+| Attack speed | `Attack speed +30%` | — | Adrenal Serum ×2 +30% | Sometimes: Overclock Serum +25% above 50% HP, −15% below |
+| Mines | `Proximity Mine Layer · T2 · Auto` | `Cryo from Coolant Serum` | Mines drop behind you and burst on contact. | — |
+| TORSO, empty | `TORSO · empty` | — | The next torso implant goes here without replacing one. | — |
+
+**4P quadrant table** (P1; add 608 to x for P2 and P4, 400 to y for P3 and P4). Modal x 46–626, y 67–330; three pages on LB / RB. The title names the page and the focused thing, so the detail line doesn't repeat it.
+
+| Page | Rects at 100% |
+|---|---|
+| BODY | slot cards 140 × 58, ring beside the short name: ARMS x 62, y 134 · LEGS x 62, y 200 · HEAD x 298, y 118 · TORSO x 298, y 188 · figure x 214–286, y 118–250 · medallions 48 px, 3 columns × 2 rows, x 454–610, y 118–258 |
+| WEAPONS | tiles 2 × 2 of 270 × 50, one row each (mode, short name, pips, element): x 62 / 340, y 118 / 176 · chips y 230–258 |
+| STATS | tiles 3 × 2 of 177 × 66: x 62 / 247 / 433, y 118 / 192; name on top, value (`type.label`) and bar side by side under it |
+| all: detail | 1 px rule y 262; two `type.min` lines, y 268–320 |
+
+- **First focus per page:** the same order, within that page. When a linked thing is on another page, that page's dot gets a tick under it.
+- **Sample text:** P1 `BODY · ★ Cryo 2 of 3` / the two Cryo lines · P2 `STATS · Armor 7` / "Bulwark +3 · Myo 2-set +4" · P3 `WEAPONS · Swarm Hive T3` / "Its own Toxic." · P4 `BODY · HEAD empty` / "Your next head implant goes here." · P3 `:2` `STATS` / "Everything is at base." (no tiles) · P4 `:2` `WEAPONS · Tesla Coil T2` / "Its own Shock."
+- **At 115%:** body y 128–314. The parts keep their size (y 128–274: weapon tiles 46 tall, stat tiles 68), and the detail drops to **one line** at y 282: the next set step if there is one, else what it does. Ⓨ More shows the other line.
+- **2P** (`pause-builds`): a half panel is tall enough to stack the three pages, 16 px apart, over one two-line detail, so there's no paging. If that fails the fit probe at 130%, use the 3 pages.
+- **1P at 130%:** detail y 580–708 · chips y 534–570 · medallions y 452–524 · weapons 4 × 59 from y 180, names at `type.min` · stats 3 rows of 107 (6, then `+n`), long stat names use a short form ("Freeze") · slot cards use short names.
+
+**Fixture for the Breakdown** (`mockups.json`). Links only work if the parts add up, and today they don't: P1's strains count 10 pieces from 7 mutations, and Attack speed +18% doesn't match Adrenal ×2 at +15%.
+- `implants.0.LEGS` → **Spring Tendons**. `strains.0` → Myo 3 ★ (Spring Tendons, Adrenal ×2) · Cryo 2 ★ (Cryo-Lattice, Coolant Serum) · Volt 2 ★ (Synapse Relay, Overclock Serum) · Neural 1 (Focus Serum). Graft and Synth go, so the BUILD and Results pages show 4 rings for P1. Strains match `content/base/mutations`.
+- `serums` and `items` become per player, as `{ name, short, count, strain, does }`. P1: Coolant Serum `Coolant` · Adrenal Serum `Adrenal` ×2 · Overclock Serum `Overclock`, "+25% attack speed above 50% HP, −15% below." · Focus Serum `Focus`, "Aimed weapons gain +8% crit chance while you aim them." · items `Reservoir`, `Chip` ×2, `Lockbox`. Drop Myostatin Block. P3 keeps Reservoir and `Chip` ×2; P2 and P4 have none.
+- `breakdown.stats` becomes per player, as `{ name, value, sources: [{ kind, name, amount, sometimes }] }`. P1: Max HP 140 (base 100, picks +60, Adrenal ×2 −20) · Armor 4 (Myo 2-set) · Attack speed +30% (Adrenal ×2; sometimes Overclock) · Crit chance 9% (base 5%, picks +4%; sometimes Focus +8%) · Freeze duration +30% (Cryo 2-set) · Chain jumps 1 (Volt 2-set) · Chain reach +1.5 (Synapse Relay) · Move speed +6% (picks). P2 as now. P3 and P4: none.
+- `implants` entries gain `short` (Relay, Lattice, Tendons, Graft, Coil, Ribcage, Mesh) and `strain`. Weapons gain `filledBy` (Mines: Coolant Serum). `breakdown.sets` gains Neural's next step only, as now.
+
+**Redesign delta:** the cutting pass (S.4): the Breakdown has one way in (View), recipe hints and element sources are behind Ⓨ, no rail, the body row keeps its figure and loses its words. The Breakdown is now a character sheet with links instead of text lists. Kit port: `Tile`, `ListRow`, `Modal` pages, `HoldButton` irreversible (hazard-stripe edge on the fuse preview: new, per design-system §4).
+
+**Risks:** the Breakdown's rects are worked out on paper, not probed: watch the slot-card names at 130% and the chip row. Medallions have no names (S-e). Dimmed text must still pass contrast on the greyscale sheet. A late-run build has far more chips than the fixture: probe with 8 strains, 14 stats and 20 chips. With no body row to press, View is the only way to the Breakdown, so its hint must never be dropped on BUILD at 3–4P (drop LB RB first). A hollow striped hex at 16 px in greyscale (U6): check it on the greyscale sheet.
 
 ### 5.3 Exchange / TRADE (`mockup/break-trade`; 2P+ only, Exchange breaks)
 **Purpose:** gift money, pool a buy, pass a weapon; taxed, and nothing moves until the receiver says yes.
@@ -362,7 +446,7 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 | Rows | x 192–592, y 160 + 56·i (+16 px for the rule) | `ListRow` × 8: RESUME · BUILDS · NOTE (`Chip` TEMP) · HELP · SETTINGS · PLAYERS · *(1 px rule)* · RESTART RUN · ABANDON RUN; ends y 624 |
 | THIS WAVE pane | x 624–1088, y 160–624 | `TextBlock`: objective in words, the limits ("◆ by 0:50 for ◎ +6 each · more enemies after 1:10 · ✗ fails at 1:40 · XP and ◎ are kept; ⇄ Exchange opens even if you fail"), the branch reward. Replaces the WAVE row (waves only; a break shows "THE BREAK": next wave + vote state) |
 | Help · hints | y 640 · y 688 | help line on NOTE, RESTART and ABANDON only · `HintBar` Ⓐ Select · Ⓑ Resume · View Tips (last device) |
-- **BUILDS:** each player's Breakdown in their quadrant (1P centred, 2P halves), each pages their own with LB/RB. "LEFT" / "DISCONNECTED" quadrants greyed with words.
+- **BUILDS:** each player's Breakdown (§5.2), each with their own focus: 1P the full sheet, x 38–1242 from y 24; 2P halves, no paging; 3–4P quadrants, paged with LB/RB. In a wave it opens on the same first focus. "LEFT" / "DISCONNECTED" quadrants greyed with words.
 - **Confirm** (`pause-confirm`, ABANDON at 4P): `Modal` x 320–960, y 216–584 + `HoldButton(irreversible)` (hazard edge) + countdown status "▲ P2: abandoning in 2 · Ⓑ cancels".
 - **Disconnect** (`disconnect`): `Modal(centred)` x 290–990, y 232–568, `Hazard` header band, the dropped player's shape 44 px, `HoldButton` "hold Ⓧ Continue without ▲ P2".
 - **Playtest cards (light):** NOTE card and the after-wave pulse survey shown once each at 4P (pulse = one column per player). Dev only: kit port, no redesign.
@@ -389,7 +473,7 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 | Unlock card | x 340–940, y 250–550 | `Modal(centred)` + Portrait 128 + "Ⓐ OK" |
 - **Focus start:** RETRY (CHARACTER SELECT after a subject unlock).
 
-**Redesign delta:** kit port (`PlayerFrame`, `Tile`, `Modal`, buttons). **A RUN STATS block** (C5) on the 1P right column under research: damage dealt, kills, best weapon. Page 2 of Build details, at every count, has all six (+ HP healed, revives, ◎ spent; sample numbers). Build and research details move behind Ⓨ and Ⓧ at 1P, as they already are at 2P+ (S.4). Otherwise **no change** (§15, §19.3, §20.4).
+**Redesign delta:** kit port (`PlayerFrame`, `Tile`, `Modal`, buttons). **A RUN STATS block** (C5) on the 1P right column under research: damage dealt, kills, best weapon. **Ⓨ Build is the Breakdown sheet (§5.2)** with one more page, last, at every count: all six run stats as `StatTile`s without bars (+ HP healed, revives, ◎ spent; sample numbers). LB RB turns pages here at 1P too. At 2P+ it opens inside a 295 px column: the same three pages, with the slot cards under the figure, tiles 2 across and up to 3 detail lines. Not mocked, so N2 has to fit-check it. Build and research details move behind Ⓨ and Ⓧ at 1P, as they already are at 2P+ (S.4). Otherwise **no change** (§15, §19.3, §20.4).
 
 **Risks:** a 4P column of 295 × 460 with 4 Evolved short names + 6 strain rings: strains collapse to the top 3 + "+3". The run track with 9 entries at 130% wraps to 2 rows (the header grows 24 px). That only happens at 1–2P; check the 4P column height at 115%.
 
@@ -467,7 +551,7 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 | `mockup/hud` | `:2` boss sync · `:3` wave intro + recap chips | 1, 4 |
 | `mockup/break-picks` | `:2` P2 replace confirm full size at 2P | 1, 2, 4 |
 | `mockup/break-shop` | — | 1, 2, 3, 4 |
-| `mockup/break-build` · `mockup/break-breakdown` | `breakdown:2` page 2 | 1, 4 |
+| `mockup/break-build` · `mockup/break-breakdown` | `breakdown:2` other focus and pages (§5.2) | 1, 4 |
 | `mockup/break-trade` | — (`:2` removed) | 2, 4 |
 | `mockup/break-ready` | — (`:2` removed) | 1, 4 |
 | `mockup/break-prep` | — | 1, 4 |
@@ -489,7 +573,8 @@ Built from `game/fixtures/ui-stress/stress.json` (names, 30 weapons, 18 stats, 8
 | ObjectiveLine + LimitTrack, BossBlock, EdgePointer | HUD | `ObjectiveHud` (screen code) |
 | World widgets drawn in 2D (HP bar, identity ring, revive marker + arc, aim laser / reticle, AUTO ring) | HUD | `WorldView`, `ReviveHud` (3D / screen code) |
 | BuildStrip (weapons, or body + strains; every count; also the optional 1P in-wave strip). No BuildRail any more | break, HUD | `BreakScreen.Rail.cs`, `WaveHud.BuildStripDraw` |
-| BodyFigure (Breakdown page 1) and a kit BodySlot glyph | break, results | `Ui.BodySlot` helper, `BreakScreen.Breakdown.cs` |
+| BodyFigure (Breakdown, with a lit state per part) and a kit BodySlot glyph | break, results | `Ui.BodySlot` helper, `BreakScreen.Breakdown.cs` |
+| `Medallion`, `StatTile` + `SourceBar`, `SlotCard`, `DetailPanel`; a `Linked` state on `Tile` and `Chip`; `pips` on `Tile` (§5.2) | Breakdown, pause BUILDS, results Build | none; `Ui.Pips` draws the pips |
 | ElementMark (solid / hollow striped hex), StrainMark (ring + pips), ReactionMark (two-colour diamond) | break, select, results | `BuildIcons` (screen code) |
 | CraftBracket (joins two tiles, no label) | BUILD | `Tile(Target)` outlines one tile only |
 | TipLine (only with Tips on) + Explain overlay (badges + legend) | break | `BreakScreen.Tips.cs` |

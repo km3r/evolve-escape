@@ -17,7 +17,7 @@
     [
       { "name": "Gravity Well Projector", "short": "Grav Well", "mode": "hybrid", "tier": 2, "evolved": true, "element": null },
       { "name": "Cryo Grenade Launcher", "short": "Cryo GL", "mode": "aimed", "tier": 3, "evolved": false, "element": "cryo" },
-      { "name": "Proximity Mine Layer", "short": "Mines", "mode": "auto", "tier": 2, "evolved": false, "element": "cryo", "filled": true },
+      { "name": "Proximity Mine Layer", "short": "Mines", "mode": "auto", "tier": 2, "evolved": false, "element": "cryo", "filled": true, "filledBy": "Coolant Serum" },
       { "name": "Overclocked Minigun", "short": "Minigun", "mode": "auto", "tier": 1, "evolved": true, "element": null }
     ],
     [
@@ -38,25 +38,45 @@
     ]
   ],
   "implants": [
-    { "HEAD": "Synapse Relay", "ARMS": "Cryo-Lattice", "TORSO": "", "LEGS": "Frost Treads" },
+    { "HEAD": "Synapse Relay", "ARMS": "Cryo-Lattice", "TORSO": "", "LEGS": "Spring Tendons" },
     { "HEAD": "Ocular Graft", "ARMS": "Myo Coil", "TORSO": "Plated Ribcage", "LEGS": "Spring Tendons" },
     { "HEAD": "", "ARMS": "", "TORSO": "Graft Mesh", "LEGS": "" },
     { "HEAD": "", "ARMS": "", "TORSO": "", "LEGS": "" }
   ],
   "strains": [
-    [ ["Myo", 3, true], ["Cryo", 2, true], ["Volt", 2, true], ["Neural", 1, false], ["Graft", 1, false], ["Synth", 1, false] ],
+    [ ["Myo", 3, true], ["Cryo", 2, true], ["Volt", 2, true], ["Neural", 1, false] ],
     [ ["Myo", 2, true], ["Carapace", 1, false], ["Graft", 1, false] ],
     [ ["Graft", 1, false] ],
     []
   ],
-  "implantDoes": {
-    "Synapse Relay": "Your jolt chains reach further.",
-    "Cryo-Lattice": "Your hits slow enemies.",
-    "Frost Treads": "Dashing leaves a trail of frost.",
-    "Spring Tendons": "Your dash ends in a shockwave."
+  "implantInfo": {
+    "Synapse Relay": { "short": "Relay", "strain": "Volt", "does": "Your jolt chains reach further." },
+    "Cryo-Lattice": { "short": "Lattice", "strain": "Cryo", "does": "Your hits slow enemies." },
+    "Spring Tendons": { "short": "Tendons", "strain": "Myo", "does": "Your dash ends in a shockwave." },
+    "Ocular Graft": { "short": "Graft", "strain": "Graft", "does": "" },
+    "Myo Coil": { "short": "Coil", "strain": "Myo", "does": "" },
+    "Plated Ribcage": { "short": "Ribcage", "strain": "Carapace", "does": "" },
+    "Graft Mesh": { "short": "Mesh", "strain": "Graft", "does": "" }
   },
-  "serums": [ ["Coolant Serum", "Your auto weapons with no element become Cryo."], ["Adrenal Serum ×2", "+15% attack speed, −10 max HP each."], ["Myostatin Block", ""] ],
-  "items": [ ["Coolant Reservoir", "Cryo weapons deal +10% damage."], ["Ballistics Chip ×2", "Firearms deal +10% damage each."], ["Lockbox", "Each wave pays 10% of your unspent ◎."] ],
+  "serums": [
+    [
+      { "name": "Coolant Serum", "short": "Coolant", "count": 1, "strain": "Cryo", "does": "Your auto weapons with no element become Cryo." },
+      { "name": "Adrenal Serum", "short": "Adrenal", "count": 2, "strain": "Myo", "does": "+15% attack speed, −10 max HP each." },
+      { "name": "Overclock Serum", "short": "Overclock", "count": 1, "strain": "Volt", "does": "+25% attack speed above 50% HP, −15% below." },
+      { "name": "Focus Serum", "short": "Focus", "count": 1, "strain": "Neural", "does": "Aimed weapons gain +8% crit chance while you aim them." }
+    ], [], [], []
+  ],
+  "items": [
+    [
+      { "name": "Coolant Reservoir", "short": "Reservoir", "count": 1, "does": "Cryo weapons deal +10% damage.", "weapons": [ 1, 2 ] },
+      { "name": "Ballistics Chip", "short": "Chip", "count": 2, "does": "Firearms deal +10% damage each.", "weapons": [ 3 ] },
+      { "name": "Lockbox", "short": "Lockbox", "count": 1, "does": "Each wave pays 10% of your unspent ◎.", "weapons": [] }
+    ], [],
+    [
+      { "name": "Coolant Reservoir", "short": "Reservoir", "count": 1, "does": "Cryo weapons deal +10% damage.", "weapons": [] },
+      { "name": "Ballistics Chip", "short": "Chip", "count": 2, "does": "Firearms deal +10% damage each.", "weapons": [] }
+    ], []
+  ],
   "picks": {
     "p1": { "desc": "Heals, shields and auras you cast are stronger.", "change": ["Support power", "0%", "+12%", 1],
       "cards": [ ["Support power", "+12%"], ["Max HP", "+10"], ["Crit chance", "+4%"] ] },
@@ -115,16 +135,29 @@
       "Neural": [ "", "Next (2): aimed weapons deal +15% damage while you aim" ]
     },
     "stats": [
-      [ ["Max HP", "140", "base 100 · +40 picks"], ["Armor", "4", "Myo 2-set"], ["Attack speed", "+18%", "Adrenal Serum ×2"], ["Crit chance", "9%", "base 5% · +4% pick"], ["Move speed", "+6%", "Frost Treads"] ],
-      [ ["Max HP", "130", "base 100 · +30 Bulwark"], ["Armor", "7", "+3 Bulwark · +4 Myo 2-set"], ["Move speed", "−10%", "Bulwark"] ]
+      [
+        { "name": "Max HP", "value": "140", "sources": [ { "kind": "base", "name": "Base", "amount": "100" }, { "kind": "picks", "name": "picks", "amount": "+60" }, { "kind": "serum", "name": "Adrenal Serum", "amount": "−20" } ] },
+        { "name": "Armor", "value": "4", "sources": [ { "kind": "set", "name": "Myo 2-set", "amount": "+4" } ] },
+        { "name": "Attack speed", "short": "Atk speed", "value": "+30%", "sources": [ { "kind": "serum", "name": "Adrenal Serum", "amount": "+30%" }, { "kind": "serum", "name": "Overclock Serum", "amount": "+25%", "sometimes": "above 50% HP, −15% below" } ] },
+        { "name": "Crit chance", "short": "Crit", "value": "9%", "sources": [ { "kind": "base", "name": "Base", "amount": "5%" }, { "kind": "picks", "name": "picks", "amount": "+4%" }, { "kind": "serum", "name": "Focus Serum", "amount": "+8%", "sometimes": "while you aim" } ] },
+        { "name": "Freeze duration", "short": "Freeze", "value": "+30%", "sources": [ { "kind": "set", "name": "Cryo 2-set", "amount": "+30%" } ] },
+        { "name": "Chain jumps", "short": "Jumps", "value": "1", "sources": [ { "kind": "set", "name": "Volt 2-set", "amount": "+1" } ] },
+        { "name": "Chain reach", "short": "Reach", "value": "+1.5", "sources": [ { "kind": "implant", "name": "Synapse Relay", "amount": "+1.5" } ] },
+        { "name": "Move speed", "short": "Move", "value": "+6%", "sources": [ { "kind": "picks", "name": "Picks", "amount": "+6%" } ] }
+      ],
+      [
+        { "name": "Max HP", "value": "130", "sources": [ { "kind": "base", "name": "Base", "amount": "100" }, { "kind": "character", "name": "Bulwark", "amount": "+30" } ] },
+        { "name": "Armor", "value": "7", "sources": [ { "kind": "character", "name": "Bulwark", "amount": "+3" }, { "kind": "set", "name": "Myo 2-set", "amount": "+4" } ] },
+        { "name": "Move speed", "short": "Move", "value": "−10%", "sources": [ { "kind": "character", "name": "Bulwark", "amount": "−10%" } ] }
+      ], [], []
     ],
-    "statsRest": "Everything else is at base.",
+    "statsNone": "Everything is at base.",
+    "slotNext": "Your next {slot} implant goes here.",
+    "slotFree": "The next {slot} implant goes here without replacing one.",
     "weapons": [
-      [ "Pulls enemies in, then bursts.", "Its own Cryo.", "Cryo from Coolant Serum.", "Spins up while it fires." ],
-      [],
-      [ "Its own Toxic.", "No element." ]
-    ],
-    "noImplants": "No implants yet"
+      [ "Pulls enemies in, then bursts.", "", "Mines drop behind you and burst on contact.", "Spins up while it fires." ],
+      [], [], []
+    ]
   },
   "trade": {
     "composer": { "title": "PASS A WEAPON", "weapon": "Proximity Mine Layer T2", "weaponShort": "Mines T2", "to": "■ P3", "fee": "Fee ◎9 · ◎1,284 → ◎1,275", "result": "■ P3 has to say yes · weapons 2 → 3", "toPair": "▲ P2", "resultPair": "▲ P2 has to say yes and free a slot" },

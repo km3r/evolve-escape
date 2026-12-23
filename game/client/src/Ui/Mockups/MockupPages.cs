@@ -47,7 +47,7 @@ public sealed partial class MockupPages
         // §5 The break
         Page("mockup/break-shop", "BREAK · SHOP", ShopPage, Sub("SHOP · 4 states (focus, Details, can't afford, loadout full)", AllCounts)),
         Page("mockup/break-build", "BREAK · BUILD + FUSION", BuildPage, Sub("BUILD · craft bracket, craft list, P2 fusion preview", OneFour)),
-        Page("mockup/break-breakdown", "BREAK · BREAKDOWN", BreakdownPage, Sub("1P page 1 of 2 · 4P: Body, Stats, Weapons, Body (empty)", OneFour), Sub(":2 1P page 2 of 2 · 4P: P1 on Strains", OneFour)),
+        Page("mockup/break-breakdown", "BREAK · BREAKDOWN", BreakdownPage, Sub("focus on a strain: what feeds it is lit · 4P: Body, Stats, Weapons, Body (empty)", OneFour), Sub(":2 focus on a stat: its sources are lit · 4P: the other pages", OneFour), Sub(":3 focus on an implant: its strain and its stat are lit", One)),
         Page("mockup/break-trade", "BREAK · TRADE (Exchange)", TradePage, Sub("TRADE · composer, pool, request banner, blocked · C3 (a) glyph tabs when tight", TwoFour)),
         Page("mockup/break-ready", "BREAK · READY", ReadyPage, Sub("READY · the header button opens the checklist (S-a) · P3 nudged", OneFour)),
         Page("mockup/break-prep", "BREAK · PREP", PrepPage, Sub("PREP (before W1) · starting implant", OneFour)),
@@ -55,7 +55,7 @@ public sealed partial class MockupPages
         Page("mockup/vote", "CHOICE-POINT VOTE", VotePage, Sub("vote board · 2 voted, 1 choosing, 1 later", OneFour), Sub(":2 last call", Four)),
         // §7 Pause, disconnect, playtest cards
         Page("mockup/pause", "PAUSE", PausePage, Sub("rows + THIS WAVE pane", OneFour)),
-        Page("mockup/pause-builds", "PAUSE · BUILDS", PauseBuildsPage, Sub("BUILDS: each player's Breakdown in their quadrant", OneTwoFour)),
+        Page("mockup/pause-builds", "PAUSE · BUILDS", PauseBuildsPage, Sub("BUILDS: each player's Breakdown · 2P: one page, 4P: three", OneTwoFour)),
         Page("mockup/pause-confirm", "PAUSE · CONFIRM", PauseConfirmPage, Sub("ABANDON confirm · irreversible hold + countdown", OneFour)),
         Page("mockup/disconnect", "DISCONNECT", DisconnectPage, Sub("controller dropped · hazard header · hold to continue", OneFour)),
         Page("mockup/playtest-note", "PLAYTEST CARDS (dev only)", PlaytestNotePage, Sub("NOTE card", OneFour), Sub("after-wave pulse survey (one column per player)", OneFour)),

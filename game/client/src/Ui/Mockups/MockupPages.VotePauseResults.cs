@@ -148,16 +148,15 @@ public sealed partial class MockupPages
     {
         Arena(c, n, false);
         c.DrawRect(new Rect2(-3000, -3000, 7280, 6800), Ui.ScrimModal);
-        (string, string)[] hints = [("B", "Back"), ("LB", ""), ("RB", "Page")];
         if (n == 1)
         {
-            // 1P: the break's wide Breakdown, on its own; its title has the name.
-            BreakdownWide(c, Solid(c, new Rect2(X0, Top, X1 - X0, Bottom - HintH - S3 - Top)), 0, 0);
-            HintRow(c, hints, Kb(0));
+            // 1P: the break's sheet with the header's height added; its title has the name.
+            BreakdownWide(c, Solid(c, new Rect2(X0, Top, X1 - X0, Bottom - HintH - S3 - Top)), 0, "strain:Cryo");
+            HintRow(c, [("B", "Back")], Kb(0));
             return;
         }
         QuadrantLayout q = Quad(n);
-        BdPage[] pages = [BdPage.Body, BdPage.Strains, BdPage.Weapons, BdPage.Body];
+        (BdPage Page, string Focus)[] pages = [(BdPage.Body, "strain:Cryo"), (BdPage.Body, "strain:Myo"), (BdPage.Weapons, "weapon:0")];
         for (int p = 0; p < n; p++)
         {
             Rect2 fr = R(q.Panels[p].Rect);
@@ -166,8 +165,16 @@ public sealed partial class MockupPages
             if (gone) continue;
             var h = new Rect2(body.Position.X, body.End.Y - HintH, body.Size.X, HintH);
             Vector2 at = fr.Position + new Vector2(8, FrameHeader + 4);
-            BreakdownQuad(c, new Rect2(at, new Vector2(fr.Size.X - 16, h.Position.Y - S1 - at.Y)), p, pages[p]);
-            HintBar(c, h, hints, Kb(p));
+            var at2 = new Rect2(at, new Vector2(fr.Size.X - 16, h.Position.Y - S1 - at.Y));
+            if (n == 2)
+            {
+                // At 130% the stats are a second page: P1 is on it, so both show.
+                bool stats = Big && p == 0, paged = BreakdownHalf(c, at2, p, stats ? "stat:Max HP" : pages[p].Focus, stats);
+                HintBar(c, h, paged ? [("B", "Back"), ("LB", ""), ("RB", "Page")] : [("B", "Back")], Kb(p));
+                continue;
+            }
+            bool more = BreakdownQuad(c, at2, p, pages[p].Page, pages[p].Focus);
+            HintBar(c, h, more ? [("B", "Back"), ("Y", "More"), ("LB", ""), ("RB", "Page")] : [("B", "Back"), ("LB", ""), ("RB", "Page")], Kb(p));
         }
         if (q.Strip is RectF s)
         {

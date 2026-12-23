@@ -34,7 +34,7 @@ public enum StepperState { Normal, Focus, AtMin, AtMax, Wrap }
 /// <summary>A tab: label, badge ("" = none), state.</summary>
 public readonly record struct TabItem(string Label, string Badge, TabState State);
 
-public static class Kit
+public static partial class Kit
 {
     // ------------------------------------------------------------------ tokens the kit reads (resolved once)
 
