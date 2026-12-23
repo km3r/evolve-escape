@@ -1,18 +1,21 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
 using Evolve.Ui;
 using Godot;
+using static Evolve.Client.Ui.Kit.Kit;
+using ChipKind = Evolve.Client.Ui.Kit.ChipKind;
 
 namespace Evolve.Client.Ui;
 
 /// <summary>
-/// The in-wave HUD (ui-ux.md §4, Approved 2026-11-06): corner panels (shape + character, HP bar + number, currency,
-/// queued picks), an in-world HP bar over each hurt character with the character gauge under it, one wave-intro recap
-/// chip per player when a set bonus or an Evolved weapon changed in the break, and the 1P build strip. Weapon
-/// readiness has no HUD: it glows on the held weapon (<see cref="WorldView"/>).
+/// The in-wave HUD (mockups.md §3, S.4, approved 2026-12-22): corner panels (shape + Pn, HP number and bar, currency,
+/// queued picks, XP line), an in-world HP bar over each hurt character with the character gauge under it, one wave-intro
+/// recap chip per player when a set bonus or an Evolved weapon changed in the break, and the build strip when its setting
+/// is on. Weapon readiness has no HUD: it glows on the held weapon (<see cref="WorldView"/>).
 /// </summary>
 public sealed class WaveHud
 {
@@ -57,8 +60,8 @@ public sealed class WaveHud
     /// <summary>The objective's progress 0–1 for the bar under it (−1 hides the bar).</summary>
     public float ObjectiveProgress { get; set; } = -1f;
 
-    /// <summary>Setting "Build strip": Auto (1P on, 2P+ off) / On / Off.</summary>
-    public bool? BuildStrip { get; set; }
+    /// <summary>Setting "Build strip" (off by default, S-c): each player's strains and body slots by their panel.</summary>
+    public bool BuildStrip { get; set; }
 
     public WaveHud(Node parent, WorldView view)
     {
@@ -135,9 +138,9 @@ public sealed class WaveHud
 
     // ------------------------------------------------------------------ drawing
 
-    // The corner panel grows with the text size (ui-ux §20.7.4): 18% × 9% at 100%, 20% × 10% at 115%, 22% × 11% at 130%.
-    private static float CornerW => 236 * (1f + (Ui.TextScale - 1f) * 0.65f);
-    private static float CornerH => 72 * (1f + (Ui.TextScale - 1f) * 0.75f);
+    // The corner panel grows with the text size (mockups.md §3): 236 × 80 at 100%, 282 × 92 at 130%.
+    private static float CornerW => MathF.Round(236 + (Ui.TextScale - 1f) * 153);
+    private static float CornerH => MathF.Round(80 + (Ui.TextScale - 1f) * 40);
 
     /// <summary>The four corner panels inside the 5% safe zone of the actual window (ui-ux §1), not of a centred 16:10 box.</summary>
     private static Vector2 CornerAt(UiCanvas c, int corner)
@@ -151,6 +154,7 @@ public sealed class WaveHud
     private void Paint(UiCanvas c)
     {
         if (_w is not World w) return;
+        using var text = Ui.TextFor(w.Setup.PlayerCount); // Q-182: 130% shows as 115% at 3–4P
         bool breakOpen = w.InBreak;
         // In-world bars first (under the HUD), nearer players (lower on screen) drawn last so they sit on top.
         if (!breakOpen)
@@ -183,62 +187,96 @@ public sealed class WaveHud
         int n = w.Setup.PlayerCount;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
-            if (!w.IsActive(p)) continue;
+            bool left = n > 1 && p < n && w.HasLeft(p);
+            if (!w.IsActive(p) && !left) continue;
             Vector2 at = CornerAt(c, n == 1 ? 0 : p);
-            Corner(c, w, p, at);
-            bool top = p < 2 || n == 1;
-            float y = top ? at.Y + CornerH + 8 : at.Y - 44;
-            if (n == 1 && (BuildStrip ?? true)) { BuildStripDraw(c, w, p, new Vector2(at.X, at.Y + CornerH + 8)); y += 46; }
-            else if (n > 1 && BuildStrip == true) BuildStripDraw(c, w, p, new Vector2(at.X, top ? at.Y + CornerH + 8 : at.Y - 46));
-            Chip(c, p, new Vector2(at.X, y));
-            if (n == 1 && Objectives.LastLifeChip) LastLife(c, new Vector2(at.X, y));
-            if (!breakOpen) Hint(c, p, new Vector2(at.X, top ? y + 44 : y - 8), top);
+            Corner(c, w, p, at, left);
+            if (left) continue;
+            // Under a top panel, over a bottom one: the build strip (setting), the recap / LAST LIFE chip, the hint.
+            bool top = p < 2 || n == 1, right = n > 1 && p % 2 == 1;
+            float y = top ? at.Y + CornerH + S2 : at.Y - S2;
+            void Place(float w0, float h, Action<Vector2> draw)
+            {
+                draw(new Vector2(right ? at.X + CornerW - w0 : at.X, top ? y : y - h));
+                y += top ? h + S2 : -h - S2;
+            }
+            if (BuildStrip) Place(CornerW, 36, v => BuildStripDraw(c, w, p, v));
+            if (n == 1 && Objectives.LastLifeChip) Place(ChipWidth("LAST LIFE"), ChipH, v => Chip(c, v, ChipKind.Status, "LAST LIFE"));
+            else if (_chip[p].Text is string recap && _time < _chip[p].Until)
+            {
+                string words = recap + (_chip[p].Struck ? " off" : "");
+                Place(ChipWidth(words, _chip[p].Icon), ChipH, v =>
+                {
+                    Chip(c, v, ChipKind.Status, words, _chip[p].Icon);
+                    if (_chip[p].Struck) c.DrawLine(v + new Vector2(S2 - 2, ChipH - 4), v + new Vector2(S2 + IconMin + 2, 4), Ui.Txt, 2.5f);
+                });
+            }
+            if (!breakOpen) Hint(c, p, Place);
         }
     }
 
-    private static void LastLife(CanvasItem c, Vector2 at)
-    {
-        var r = new Rect2(at, new Vector2(150, 34));
-        Ui.Box(c, r, Ui.Panel with { A = 0.85f }, Ui.Txt2, 1.5f, 5);
-        Ui.TextMid(c, at, 34, "LAST LIFE", 22, Ui.Txt, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
-    }
-
-    private void Corner(CanvasItem c, World w, int p, Vector2 at)
+    /// <summary>
+    /// A corner panel (mockups.md §3 HudPanel): owner bar, shape + Pn, currency and queued picks; HP number over its maximum
+    /// and the bar (or OUT / REVIVING with the channel in the reviver's colour, or LEFT); the XP line along the bottom.
+    /// </summary>
+    private void Corner(CanvasItem c, World w, int p, Vector2 at, bool left)
     {
         var r = new Rect2(at, new Vector2(CornerW, CornerH));
         Color pc = Ui.PlayerColor(p);
-        bool isOut = w.IsOut(p);
-        Ui.Box(c, r, Ui.Panel with { A = 0.78f }, null, 0, 4);
-        c.DrawRect(new Rect2(r.Position, new Vector2(4, r.Size.Y)), isOut ? Ui.Off : pc);
-        float x = at.X + 12;
-        Ui.Draw(c, Ui.Shape(p), new Vector2(x, at.Y + 9), 20, isOut ? Ui.Off : pc);
-        string name = w.Character(p)?.Display ?? $"P{p + 1}";
-        if (name.Contains('"')) name = name.Split('"')[1];
-        string right = isOut ? (w.ReviveProgress(p) > 0f ? "REVIVING" : "OUT") : w.IsGod(p) ? $"GOD · Lv {w.Level(p)}" : $"Lv {w.Level(p)}";
-        float rw = Ui.Width(right, 22);
-        float pipW = w.Setup.PlayerCount == 1 && w.Run != null ? 26 : 0;
-        Ui.Text(c, new Vector2(r.End.X - 10 - rw, at.Y + 5), right, 22, Ui.Txt2);
-        Ui.Text(c, new Vector2(x + 26, at.Y + 5), name, 22, isOut ? Ui.Off : Ui.Txt, Ui.Bold, r.End.X - 18 - rw - pipW - (x + 26));
-        if (pipW > 0) ObjectiveHud.Pip(c, w, new Vector2(r.End.X - 10 - rw - pipW, at.Y + 3)); // solo second wind (§14)
-        float hp = w.Hp(p), max = MathF.Max(1f, w.MaxHp(p));
-        bool low = !isOut && hp / max <= LowHp;
-        float pulse = low ? A11y.Pulse(_time, 0.3f) : 1f;
-        float row = at.Y + Ui.Pitch(33); // the HP / currency row follows the text size
-        var bar = new Rect2(x, row + 7, 96, 12);
-        c.DrawRect(bar, Ui.BarTrack);
-        c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(_lagHp[p] / max, 0f, 1f), bar.Size.Y)), Theme.C(UiTokens.HudLag) with { A = 0.6f });
-        c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(hp / max, 0f, 1f), bar.Size.Y)), isOut ? Ui.Off : Ui.Txt with { A = pulse });
-        if (low && A11y.ReducedMotion) Hatch(c, new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(hp / max, 0f, 1f), bar.Size.Y))); // static warning (§20.7.3)
-        float hpEnd = bar.End.X + 8 + Ui.Text(c, new Vector2(bar.End.X + 8, row), isOut ? "–" : MathF.Ceiling(hp).ToString("0", System.Globalization.CultureInfo.InvariantCulture), 22, Ui.Txt, Ui.Bold);
-        int picks = w.PendingPicks(p).Count;
-        string picksText = picks > 0 ? $"⇧{picks}" : "";
-        float picksW = picks > 0 ? Ui.Width(picksText, 22, Ui.Bold) + 8 : 0;
-        float cx = MathF.Max(r.End.X - 84 - (Ui.TextScale > 1f ? picksW : 0), hpEnd + 10); // never under the HP number
-        Ui.Draw(c, G.Coin, new Vector2(cx, row + 6), 16, Ui.Txt);
-        float curEnd = cx + 20 + Ui.Text(c, new Vector2(cx + 20, row), w.Currency(p).ToString(System.Globalization.CultureInfo.InvariantCulture), 22, Ui.Txt);
-        if (picks > 0) Ui.Text(c, new Vector2(MathF.Max(r.End.X - 8 - Ui.Width(picksText, 22, Ui.Bold), curEnd + 6), row), picksText, 22, Ui.Txt, Ui.Bold);
-        // A 3 px XP line along the bottom edge (level progress; M2 Issue 3).
-        c.DrawRect(new Rect2(r.Position.X + 4, r.End.Y - 3, (r.Size.X - 4) * Math.Clamp(w.Xp(p) / MathF.Max(1f, w.XpToNext(p)), 0f, 1f), 3), Ui.Txt2 with { A = 0.6f });
+        bool gone = left || w.IsOut(p);
+        Ui.Box(c, r, Ui.Panel with { A = 0.78f }, null, 0, RMd);
+        c.DrawRect(new Rect2(r.Position, new Vector2(4, r.Size.Y)), gone ? Ui.LineIdle : pc);
+        float x = r.Position.X + 12, y = r.Position.Y + 6, lh = Line(TMin), rowH = Line(TLabel);
+        Ui.Draw(c, Ui.Shape(p), new Vector2(x, y + (lh - IconMin) / 2), IconMin, gone ? Ui.Txt2 : pc);
+        float tx = x + IconMin + S1;
+        tx += Ui.Text(c, new Vector2(tx, y), $"P{p + 1}", TMin, gone ? Ui.Txt2 : Ui.Txt, Ui.Bold) + S2;
+        if (left)
+        {
+            Ui.TextMid(c, new Vector2(x, y + lh + 2), rowH, "LEFT", TLabel, Ui.Txt2, Ui.Bold);
+            return;
+        }
+        if (w.Setup.PlayerCount == 1 && w.Run != null) { ObjectiveHud.Pip(c, w, new Vector2(tx, y + lh / 2 - 13)); tx += 20 + S2; } // solo second wind (§14)
+        if (w.IsGod(p)) Ui.Text(c, new Vector2(tx, y), "GOD", TMin, Ui.Txt2, Ui.Bold); // debug console only
+        string money = w.Currency(p).ToString("#,0", CultureInfo.InvariantCulture);
+        float mx = r.End.X - 8 - Ui.Width(money, TMin, Ui.Bold);
+        Ui.Text(c, new Vector2(mx, y), money, TMin, Ui.Txt, Ui.Bold);
+        mx -= S1 + IconMin;
+        Ui.Draw(c, G.Coin, new Vector2(mx, y + (lh - IconMin) / 2), IconMin, Ui.Txt2);
+        if (w.PendingPicks(p).Count is int picks and > 0)
+        {
+            string up = $"⇧{picks}";
+            Ui.Text(c, new Vector2(mx - S2 - Ui.Width(up, TMin, Ui.Bold), y), up, TMin, Ui.Txt, Ui.Bold);
+        }
+        y += lh + 2;
+        if (gone)
+        {
+            float ox = x + Ui.TextMid(c, new Vector2(x, y), rowH, "OUT", TLabel, Ui.Txt, Ui.Bold) + S2;
+            if (w.ReviveProgress(p) is float progress and > 0f)
+            {
+                ox += Ui.TextMid(c, new Vector2(ox, y), rowH, "REVIVING", TMin, Ui.Txt2, Ui.Bold) + S2;
+                int by = Enumerable.Range(0, SimConstants.MaxPlayers).FirstOrDefault(q => (w.Revivers(p) & (1 << q)) != 0, -1);
+                Meter(c, new Rect2(ox, y + rowH / 2 - 4, MathF.Max(8, r.End.X - 8 - ox), 8), progress, by >= 0 ? Ui.PlayerColor(by) : Ui.Txt2);
+            }
+        }
+        else
+        {
+            float hp = w.Hp(p), max = MathF.Max(1f, w.MaxHp(p)), share = Math.Clamp(hp / max, 0f, 1f);
+            bool low = hp / max <= LowHp;
+            string of = "/" + MathF.Ceiling(max).ToString("0", CultureInfo.InvariantCulture);
+            float hw = Ui.TextMid(c, new Vector2(x, y), rowH, MathF.Ceiling(hp).ToString("0", CultureInfo.InvariantCulture), TLabel, Ui.Txt, Ui.Bold);
+            Ui.TextMid(c, new Vector2(x + hw + 2, y), rowH, of, TMin, Ui.Txt2);
+            float bx = x + hw + 2 + Ui.Width(of, TMin) + S2;
+            var bar = new Rect2(bx, y + rowH / 2 - 5, r.End.X - 8 - bx, 10);
+            Meter(c, bar, Math.Clamp(_lagHp[p] / max, 0f, 1f), Theme.C(UiTokens.HudLag) with { A = 0.6f });
+            var fill = new Rect2(bar.Position, new Vector2(bar.Size.X * share, bar.Size.Y));
+            c.DrawRect(fill, Ui.Txt);
+            if (low)
+            {
+                if (A11y.ReducedMotion) Hatch(c, fill); // static warning (§20.7.3)
+                Ui.Frame(c, r, Ui.Txt.Lerp(pc, 0.5f) with { A = A11y.ReducedMotion ? 1f : A11y.Pulse(_time, 0.3f) }, FocusW, RMd);
+            }
+        }
+        c.DrawRect(new Rect2(r.Position.X + 4, r.End.Y - 3, (r.Size.X - 4) * Math.Clamp(w.Xp(p) / MathF.Max(1f, w.XpToNext(p)), 0f, 1f), 3), gone ? Ui.Txt2 : pc);
     }
 
     /// <summary>
@@ -377,35 +415,22 @@ public sealed class WaveHud
         }
     }
 
-    private void Hint(CanvasItem c, int p, Vector2 at, bool top)
+    /// <summary>The first-element hint by the panel: 360 px at every count, at most 3 lines, one icon, never "…" (S.4).</summary>
+    private void Hint(CanvasItem c, int p, Action<float, float, Action<Vector2>> place)
     {
         var h = _hint[p];
         if (h.Text == null || _time >= h.Until) return;
         double left = h.Until - _time;
         float a = (float)Math.Clamp(Math.Min(left, h.Seconds - left) / 0.25, 0, 1);
-        const int fs = 22;
-        const float maxW = 360f;
-        List<string> lines = Ui.Wrap(h.Text, fs, maxW - 52, 4);
-        float lh = Ui.Pitch(fs) + 6, hgt = lines.Count * lh + 16;
-        var r = new Rect2(new Vector2(at.X, top ? at.Y : at.Y - hgt), new Vector2(maxW, hgt));
-        Ui.Box(c, r, Ui.Panel with { A = 0.85f * a }, Ui.PlayerColor(p) with { A = a }, 1.5f, 5);
-        if (h.Element != null) Ui.Element(c, h.Element, new Vector2(r.Position.X + 10, r.Position.Y + 8), 26);
-        for (int i = 0; i < lines.Count; i++)
-            Ui.Text(c, new Vector2(r.Position.X + 44, r.Position.Y + 8 + i * lh), lines[i], fs, Ui.Txt with { A = a });
-    }
-
-    private void Chip(CanvasItem c, int p, Vector2 at)
-    {
-        var chip = _chip[p];
-        if (chip.Text == null || _time >= chip.Until) return;
-        double left = chip.Until - _time;
-        float a = (float)Math.Clamp(Math.Min(left, ChipSeconds - left) / 0.2, 0, 1); // 0.2 s fades
-        float w = Ui.Width(chip.Text, 24, Ui.Bold) + 54;
-        var r = new Rect2(at, new Vector2(w, 36));
-        Ui.Box(c, r, Ui.Panel with { A = 0.8f * a }, Ui.PlayerColor(p) with { A = a }, 1.5f, 5);
-        Ui.Draw(c, chip.Icon, new Vector2(at.X + 10, at.Y + 7), 22, Ui.Txt with { A = a });
-        if (chip.Struck) c.DrawLine(new Vector2(at.X + 8, at.Y + 30), new Vector2(at.X + 34, at.Y + 6), Ui.Txt with { A = a }, 2.5f);
-        Ui.TextMid(c, new Vector2(at.X + 42, at.Y), 36, chip.Text + (chip.Struck ? " off" : ""), 24, Ui.Txt with { A = a }, Ui.Bold);
+        const float w = 360;
+        float tx = h.Element != null ? S2 + IconMin + S2 : S2;
+        Ui.Block b = Ui.Layout(h.Text, TMin, w - tx - S2, Line(TMin) * 3 + 1, null, 3);
+        place(w, b.Height + S2, at =>
+        {
+            Ui.Box(c, new Rect2(at, new Vector2(w, b.Height + S2)), Ui.Tooltip with { A = 0.85f * a }, null, 0, RSm);
+            if (h.Element != null) Ui.Element(c, h.Element, at + new Vector2(S2, S1 + (Line(TMin) - IconMin) / 2), IconMin);
+            Ui.Draw(c, at + new Vector2(tx, S1), b, Ui.Txt with { A = a }, w - tx - S2);
+        });
     }
 
     private static void BuildStripDraw(CanvasItem c, World w, int p, Vector2 at)

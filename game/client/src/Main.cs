@@ -1207,7 +1207,7 @@ public partial class Main : Node3D
         if (All(GS.FlashReduction)) A11y.FlashReduction = s.On(GS.FlashReduction);
         if (All(GS.ReducedMotion)) A11y.ReducedMotion = s.On(GS.ReducedMotion);
         if (All(GS.TextScale)) Ui.Ui.TextScale = int.Parse(s.Get(GS.TextScale), CultureInfo.InvariantCulture) / 100f;
-        if (All(GS.BuildStrip)) _panels.BuildStrip = s.Get(GS.BuildStrip) switch { "on" => true, "off" => false, _ => null };
+        if (All(GS.BuildStrip)) _panels.BuildStrip = s.Get(GS.BuildStrip) == "on";
         if (All(GS.BossHp)) _panels.Objectives.BossHpPercent = s.On(GS.BossHp);
         if (_applyVideo && (All(GS.Fullscreen) || All(GS.WindowSize))) ApplyVideo();
     }
