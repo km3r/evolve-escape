@@ -1748,7 +1748,8 @@ Settings gets two tabs on LB/RB (Q-084 paging): **GENERAL** (§18.5 rows minus S
 |---|---|---|
 | Enemy hit flash (crowd shader, ~2 frames white; `WorldView`) | full white | 35% white tint; at most once per 0.33 s per enemy |
 | Telegraph strike (2 white frames; `vfx-language.md`) | white | light hostile `#FF8FA6` (vfx-language's own rule) |
-| Player hurt flash overlay (`Feedback.HurtUntil`) | bright overlay | no overlay: the HP bar's lag chunk + a 0.2 s darkened outline |
+| Player hurt flash overlay (`Feedback.HurtUntil`) | bright overlay, 0.2 s | no overlay: the direction arc, the HP-lost number and the HP bar's lag chunk carry it |
+| Hurt direction (`HurtHud`, playtest 2026-12-22 H3): red arc at the character toward the source, HP lost as one number per run of hits; 1P also a glow at that screen edge (~4% of the screen) | full | same (one swell per direction, it never blinks); reduced motion: the number doesn't rise |
 | Burst rings (`WorldView.AddFlash`: hits, reactions, heals) | peak opacity 100% | peak 50%, no white core |
 | Shock status strobe (~8 Hz, style guide §5) | brightness strobe | steady colour; vertex jitter only (the shape cue stays) |
 | Overclocked heat gauge warning/vent blink (8 Hz; `WorldView`, `WaveHud`) | blink | steady: warning = orange fill with 2 px diagonal hatching; vent = steady white + "VENT" on the corner gauge. **Also proposed for the default:** slow the blink to ≤ 3 Hz (8 Hz is above the flash guideline even when small) |

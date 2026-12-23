@@ -1,23 +1,23 @@
 {
   "id": "wave/cellblock-hunt",
   "display": "Hunt: Cellblock A",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 1 A (Bonus item): 1 marked elite (2 at 3P+), HP 800 at 1P, sockets H1-H3; escorts 0.75 x Survive. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 2.812 -> 2.34 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): targetHp 800 -> 600. 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 1 A (Bonus item): 1 marked elite (2 at 3P+), HP 800 at 1P, sockets H1-H3; escorts 0.75 x Survive. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 2.812 -> 2.34 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): targetHp 800 -> 600. 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1. 2026-12-22 playtest H5 ('Hunt too easy'; one target died in 14-23 s): 2 targets (3 at 3P+), the next 20 s after the last or when it dies, targetHp 600 -> 700 each, the same total reward split; pool Brute, Lunger, Guard (an elite Guard second kept backing away: 17-20% solo fails). Bots 1/2/4P median 43/46/50 s human-normal, ~30 s skilled.",
   "type": "wave-type/hunt",
   "params": {
     "targets": [
-      1,
-      1,
       2,
-      2
+      2,
+      3,
+      3
     ],
-    "targetHp": 600,
+    "targetHp": 700,
     "targetPool": [
       "enemy/brute",
-      "enemy/guard",
-      "enemy/shield-projector"
+      "enemy/lunger",
+      "enemy/guard"
     ],
     "firstSeconds": 4,
-    "staggerSeconds": 12,
+    "staggerSeconds": 20,
     "escortEnemy": "enemy/guard",
     "escorts": [
       2,
@@ -39,7 +39,7 @@
         1
       ]
     ],
-    "rewardThreat": 25
+    "rewardThreat": 12.5
   },
   "spawns": {
     "pool": [

@@ -777,11 +777,21 @@ public sealed partial class World
         return stat != null ? MathF.Max(1f, PlayerStat(slot, stat).Value) : 100f;
     }
 
+    /// <summary>The unit direction from a player toward what hurt them, or (0, 0) when nothing has a place (a hazard underfoot).</summary>
+    private (float X, float Y) HurtDirection(int slot, int sourceEnemyId, (float X, float Y)? from)
+    {
+        if (from == null && sourceEnemyId >= 0 && FindEnemy(sourceEnemyId) is EnemyState e) from = (e.X, e.Y);
+        if (from is not (float fx, float fy)) return (0f, 0f);
+        float dx = fx - _x[slot], dy = fy - _y[slot], d = SimMath.Sqrt(dx * dx + dy * dy);
+        return d > 1e-3f ? (dx / d, dy / d) : (0f, 0f);
+    }
+
     /// <summary>
     /// Damage a player (enemy attacks, hazards, tests). Armor and dodge apply, god mode takes nothing. At 0 HP the player
-    /// is out. Returns the damage dealt.
+    /// is out. Returns the damage dealt. <paramref name="from"/> is where it came from, for the hurt event's direction only
+    /// (default: the source enemy's position; neither = no direction, e.g. standing in fire).
     /// </summary>
-    public float DamagePlayer(int slot, float amount, int sourceEnemyId = -1, DamageKind kind = DamageKind.Hit, bool targeted = false)
+    public float DamagePlayer(int slot, float amount, int sourceEnemyId = -1, DamageKind kind = DamageKind.Hit, bool targeted = false, (float X, float Y)? from = null)
     {
         if (!_active[slot] || _out[slot] || amount <= 0f) return 0f;
         if (IsInvulnerable(slot) || _exited[slot]) return 0f; // just back from a second wind, or on the exit pad: nothing hurts
@@ -804,7 +814,8 @@ public sealed partial class World
             if (dealt > 0f) _queue.RaiseRoot(new EffectEvent(EngineTags.OnHurt, 0, slot, -1, sourceEnemyId, _x[slot], _y[slot], dealt, 1f));
             if (dealt > 0f) _hurtSinceRevive[slot] = true; // a landed hit pauses the revive this player channels (Q-151)
         }
-        _events.Add(new SimEvent(SimEventType.PlayerHurt, slot, sourceEnemyId, _x[slot], _y[slot], dealt));
+        (float hx, float hy) = HurtDirection(slot, sourceEnemyId, from);
+        _events.Add(new SimEvent(SimEventType.PlayerHurt, slot, sourceEnemyId, _x[slot], _y[slot], dealt, DX: hx, DY: hy));
         if (_hp[slot] <= 0f)
         {
             _hp[slot] = 0f;
@@ -1398,7 +1409,7 @@ public sealed partial class World
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
                 if (!_active[p] || _out[p] || _burstGrace[p] > 0 || !t.Contains(_x[p], _y[p], PlayerRadius)) continue;
-                DamagePlayer(p, damage, -1, kind);
+                DamagePlayer(p, damage, -1, kind, from: (t.X, t.Y));
                 _burstGrace[p] = _content.Combat.BurstGraceTicks; // one death burst per player per grace window
             }
             _telegraphs.RemoveAt(ti);
@@ -3019,7 +3030,7 @@ public sealed partial class World
                 if (!_active[p] || _out[p]) continue;
                 float dx = _x[p] - b.X, dy = _y[p] - b.Y, r = PlayerRadius + b.Radius;
                 if (dx * dx + dy * dy >= r * r) continue;
-                DamagePlayer(p, b.Damage, b.EnemyId, b.Kind, targeted: true);
+                DamagePlayer(p, b.Damage, b.EnemyId, b.Kind, targeted: true, from: (_x[p] - b.VX, _y[p] - b.VY)); // back along the shot (its shooter may be gone)
                 b.Dead = true;
                 break;
             }

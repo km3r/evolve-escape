@@ -1586,8 +1586,7 @@ public sealed partial class BreakScreen
 
     private static void Ribbon(CanvasItem c, Rect2 r, string text, int fs, bool strong)
     {
-        float y = r.End.Y - Ui.Pitch(fs) - 14;
-        c.DrawLine(new Vector2(r.Position.X + 8, y), new Vector2(r.End.X - 8, y), Ui.LineSep, 1);
+        float y = r.End.Y - Ui.Pitch(fs) - 14; // no divider: it ran through the price above (BUG-0013)
         Ui.Text(c, new Vector2(r.Position.X + 10, y + 5), text, fs, strong ? Ui.Txt : Ui.Txt2, strong ? Ui.Bold : null, r.Size.X - 20);
     }
 

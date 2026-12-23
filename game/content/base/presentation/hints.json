@@ -3,7 +3,7 @@
   "hints": {
     "hint/first-element": {
       "trigger": "trigger/first-element",
-      "text": "{glyph} {element} · {verb}: {blurb} Two different elements on one enemy react.",
+      "text": "{glyph} {element} · {verb}. Two elements on one enemy react.",
       "seconds": 7,
       "notes": "H1: the first time a weapon you hold applies an element status (native or filled)."
     }

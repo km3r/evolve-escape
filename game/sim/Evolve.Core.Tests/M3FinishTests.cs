@@ -58,11 +58,11 @@ public class M3FinishTests
         World one = Wave("wave/cellblock-hunt", 1);
         TestSteps.Until(one, () => one.MarkedTargets.Count > 0, Seconds(6f), "the target");
         EnemyState t1 = one.Enemies.ToArray().First(e => e.Id == one.MarkedTargets[0]);
-        Assert.Equal(25f, t1.RewardThreat, 3);
+        Assert.Equal(25f / 2f, t1.RewardThreat, 3); // 2 targets share the wave's 25
         World three = Wave("wave/cellblock-hunt", 3);
         TestSteps.Until(three, () => three.MarkedTargets.Count > 0, Seconds(6f), "the first target");
         EnemyState t3 = three.Enemies.ToArray().First(e => e.Id == three.MarkedTargets[0]);
-        Assert.Equal(25f / 2f, t3.RewardThreat, 3); // 1 base target, 2 at 3P+: the same total, split
+        Assert.Equal(25f / 3f, t3.RewardThreat, 3); // 2 base targets, 3 at 3P+: the same total, split
     }
 
     [Fact]

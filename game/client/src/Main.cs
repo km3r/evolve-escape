@@ -324,6 +324,7 @@ public partial class Main : Node3D
             return;
         }
 
+        StartWarmUp(args);
         if (StartScreenFlags(args)) { } // N1 Issue 21: --gallery ui, --screen <id>, --ui-matrix <dir>
         else if (replayPath != null) StartReplay(replayPath);
         else if (Array.IndexOf(args, "--bench") >= 0) StartBench(args);
@@ -341,6 +342,7 @@ public partial class Main : Node3D
     {
         if (StepFrameChecks()) return;
         if (_stopped || _content == null) return;
+        if (StepWarmUp(delta)) return; // BUG-0012: effects are drawn once before anything starts
         _elapsed += delta;
         long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
         if (!PlaytestOverlayOpen) _console.Update(); // a backquote typed into a note never opens the console
@@ -521,6 +523,7 @@ public partial class Main : Node3D
         }
         MaybeScreenshot();
 
+        _firstUse?.Frame(this, _elapsed, delta * 1000.0); // --trace-first-use (BUG-0012)
         BenchOverdrawFrame();
         if (_bench != null)
         {
@@ -540,6 +543,8 @@ public partial class Main : Node3D
             if (_bench.Done) FinishBench();
         }
     }
+
+    private readonly FirstUse? _firstUse = Array.IndexOf(OS.GetCmdlineUserArgs(), "--trace-first-use") >= 0 ? new FirstUse() : null;
 
     private string _profilePath = "";
     private readonly System.Collections.Generic.HashSet<string> _seenTypes = new(StringComparer.Ordinal);

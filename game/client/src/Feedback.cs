@@ -77,6 +77,10 @@ public sealed class Feedback
     /// <summary>Render time until which each player's hurt flash shows.</summary>
     public double[] HurtUntil { get; } = new double[SimConstants.MaxPlayers];
 
+    /// <summary>Hits on players as direction marks and HP-lost numbers (H3), drawn by the wave HUD at <see cref="Now"/>.</summary>
+    public HurtFeed Hurt { get; }
+    public double Now => _time;
+
     public Feedback(Node3D root, ContentSet content)
     {
         _root = root;
@@ -85,6 +89,7 @@ public sealed class Feedback
         HitStop = new HitStopLimiter(_def.HitStop);
         Shake = new Trauma(_def.Shake);
         _merger = new DamageNumberMerger(_def.DamageNumbersMergeAbovePerSecond);
+        Hurt = new HurtFeed(_def.Hurt);
         _map = new SoundMap(_def);
         foreach (string problem in _map.Problems) GD.PushWarning($"feedback.json: {problem}");
         _watch = new SoundWatch(_map, content);
@@ -208,7 +213,8 @@ public sealed class Feedback
                     ReactionPopup(w, e);
                     break;
                 case SimEventType.PlayerHurt when e.Amount > 0f && e.Owner >= 0:
-                    HurtUntil[e.Owner] = _time + 0.12;
+                    HurtUntil[e.Owner] = _time + _def.Hurt.FlashSeconds;
+                    Hurt.Add(e.Owner, e.Amount, w.MaxHp(e.Owner), e.DX, e.DY, _time);
                     Shake.Add(_def.Shake.PlayerHurt, playerCaused: false);
                     break;
             }
@@ -376,7 +382,7 @@ public sealed class Feedback
         _numbers.Add((label, _time, 1.4f));
     }
 
-    private Label3D MakeLabel(int size, Color color)
+    internal Label3D MakeLabel(int size, Color color)
     {
         var label = new Label3D
         {

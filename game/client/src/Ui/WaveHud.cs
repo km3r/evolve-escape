@@ -162,6 +162,7 @@ public sealed class WaveHud
             ObjectiveZonesDraw(c, w);
             ReviveHud.Markers(c, w, _view.Camera, _view.PlayerPosition); // M5 Issue 2: 2P+ revive markers
             if (TintingFeatures(w)) Identity(c, w); // the tint recolours bodies: ring + shape on top (§2)
+            HurtHud.Paint(c, w, _view); // what hit you, from where, for how much (H3)
         }
         if (w.Wave != null) Objectives.Paint(c, w); // in a break: only the wave-end banner, before the break panels open
         else if (Objective.Length > 0)

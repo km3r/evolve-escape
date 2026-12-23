@@ -10,10 +10,9 @@ Open bugs that playtesters should know about. Link each bug file in `bugs/`.
 | [BUG-0001](bugs/BUG-0001-held-weapons-overlap.md) | S4 | two or more aimed weapons draw on top of each other |
 | [BUG-0009](bugs/BUG-0009-select-no-mouse-input.md) | S3 | the mouse does nothing in character select; join with Enter or a pad |
 | [BUG-0010](bugs/BUG-0010-no-disconnect-pause-overlay.md) | S3 | an unplugged controller pauses the run with only a small text line; plug it back in to continue |
-| [BUG-0012](bugs/BUG-0012-first-use-stutter.md) | S2 | short freezes the first time an effect or boss attack appears, mostly on the first run on a machine |
-| [BUG-0013](bugs/BUG-0013-shop-price-struck-through.md) | S4 | a line runs through the prices on shop cards |
 | — | — | +max HP stat cards add max HP but not current HP (M2 plan G04 still open; Riot Vest fixed, BUG-0004) |
 
+Fixed 2026-12-22: BUG-0012 (freezes the first time an effect appeared), BUG-0013 (a line through shop prices).
 Fixed 2026-11-13: BUG-0011 (Spore Pod clouds ignored the weapon tier). Not reproduced: Hydra Gland / Cryo-Lattice with Cryo Grenade (both fire).
 Fixed 2026-11-13 (f01fce2): BUG-0007 (select ignored devices that pressed A / Enter in the menu), BUG-0008 (countdown cut off).
 

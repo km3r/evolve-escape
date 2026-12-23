@@ -1,7 +1,7 @@
 # BUG-0013: A line is drawn through the prices on shop cards
 
 Severity: S4 cosmetic (it can read as "discounted" or "not for sale")
-Status: Open
+Status: Fixed 2026-12-22 on `n1` (the divider is gone). The second line, drawn on purpose through prices you can't afford, goes with the N2 cards (`mockups.md` S.4)
 Found: 2026-12-22 · Build/version: `n1` fbf6c0b, Windows export · Frequency: always (4/4 cards in one capture)
 
 ## Setup

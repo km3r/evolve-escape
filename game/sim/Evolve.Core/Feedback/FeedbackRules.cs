@@ -17,6 +17,8 @@ public sealed record FeedbackDef
     /// <summary>Above this many numbers per second per player, that player's numbers merge into one running total.</summary>
     public int DamageNumbersMergeAbovePerSecond { get; init; } = 10;
     public ShakeDef Shake { get; init; } = new();
+    /// <summary>How a hit on a player shows (playtest 2026-12-22 H3): flash, direction and HP lost.</summary>
+    public HurtDef Hurt { get; init; } = new();
     /// <summary>N1 Issue 23: the Live vs Idle aim-state cues (combat-and-controls.md "third pass"); presentation only.</summary>
     public AimStateDef AimState { get; init; } = new();
     /// <summary>N1 Issue 24 (interactions.md §16.4): the reaction name popup's budget.</summary>

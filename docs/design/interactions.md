@@ -453,7 +453,7 @@ Q-168 (b) decided contextual hints per player, once per profile, never pausing t
 
 | Hint | Trigger (per player, once per profile) | Draft text | When |
 |---|---|---|---|
-| H1 first element | first time a weapon you hold applies an element status (native or filled) | "{glyph} {Element} · {Verb}: {blurb} Two different elements on one enemy react." | **Issue 24** |
+| H1 first element | first time a weapon you hold applies an element status (native or filled) | "{glyph} {Element} · {Verb}. Two elements on one enemy react." (shortened 2026-12-22: the longer line was cut off in the panel) | **Issue 24** |
 | H2 first reaction | first reaction you trigger | "{Reaction}! {reactionText}" | N2 |
 | H3 first combo (2P+) | first reaction you trigger that consumes an ally's stacks | "Combo! Your element reacted with {Pn}'s." | N2 |
 | H4 one element | a break from W2 on, you hold exactly 1 element and triggered 0 reactions this run | "Reactions need a second element: look for a card with another element, or an element serum." | N2 |

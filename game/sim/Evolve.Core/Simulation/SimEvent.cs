@@ -72,4 +72,5 @@ public static class SimEventFlags
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>
 /// <param name="Weapon">For Shot, Hit and Kill: index into <c>ContentSet.WeaponList</c> of the weapon responsible (-1 = none).</param>
 /// <param name="Flags"><see cref="SimEventFlags"/> bits (Shot and Hit: by hand; Hit: from a reaction); Trade and ChargeBuy: the <c>TradeEvent</c>; Cue: the cue's index.</param>
+/// <param name="DX">Shot: its direction. PlayerHurt: the unit direction toward what hurt the player (0, 0 = none, e.g. a hazard underfoot).</param>
 public readonly record struct SimEvent(SimEventType Type, int Owner, int EntityId, float X, float Y, float Amount, int Weapon = -1, float DX = 0f, float DY = 0f, int Flags = 0);

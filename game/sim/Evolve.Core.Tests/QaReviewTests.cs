@@ -23,9 +23,15 @@ public class QaReviewTests
     public void SameTick_TheObjectiveBeatsTheWipe()
     {
         World w = Wave("wave/cellblock-hunt", 2, god: false);
-        TestSteps.Until(w, () => w.MarkedTargets.Count > 0, Seconds(6f), "the Hunt target");
-        int target = w.MarkedTargets[0];
-        Assert.True(w.KillEnemy(target, 0));
+        w.SetGodMode(0, true);
+        w.SetGodMode(1, true);
+        TestSteps.Until(w, () => w.MarkedTargets.Count > 0, Seconds(6f), "the first Hunt target");
+        int first = w.MarkedTargets[0];
+        Assert.True(w.KillEnemy(first, 0));
+        TestSteps.Until(w, () => w.MarkedTargets.Any(id => id != first && w.FindEnemy(id) != null), Seconds(6f), "the second target");
+        w.SetGodMode(0, false);
+        w.SetGodMode(1, false);
+        Assert.True(w.KillEnemy(w.MarkedTargets.First(id => id != first && w.FindEnemy(id) != null), 0));
         w.DamagePlayer(0, 1e6f);
         w.DamagePlayer(1, 1e6f);
         w.Step(Idle);

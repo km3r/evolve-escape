@@ -41,6 +41,17 @@
     "reaction": 0.12,
     "heavyHit": 0.06
   },
+  "hurt": {
+    "notes": "Playtest 2026-12-22 H3 (no damage indicator): a longer flash, a mark pointing at what hit you, and the HP lost as one number per run of hits. Drawn at the character; 1P adds a glow at that screen edge. (tune in prototype)",
+    "flashSeconds": 0.2,
+    "markSeconds": 0.7,
+    "numberSeconds": 0.9,
+    "mergeSeconds": 0.4,
+    "mergeDegrees": 40,
+    "fullAtShare": 0.15,
+    "minStrength": 0.5,
+    "edgeGlow": true
+  },
   "voices": 24,
   "uiVoices": 4,
   "duckAboveVoices": 10,
