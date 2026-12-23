@@ -185,6 +185,8 @@
     {"on": "shot/weapon/tesla-coil", "group": "shot", "synth": {"wave": "square", "hz": 110, "ms": 130, "noise": 0.35, "vibratoHz": 18, "vibratoSemitones": 3, "crush": 4, "decay": 1.2, "lowpass": 3500}},
     {"on": "shot/weapon/cattle-prod", "group": "shot", "synth": {"wave": "square", "hz": 90, "endHz": 70, "ms": 90, "noise": 0.4, "crush": 3, "decay": 1.5, "lowpass": 3500}},
     {"on": "shot/weapon/bone-saw", "group": "shot", "synth": {"wave": "saw", "hz": 190, "endHz": 230, "ms": 120, "vibratoHz": 35, "vibratoSemitones": 1.5, "noise": 0.2, "decay": 1.2, "lowpass": 4000}},
+    {"on": "shot/weapon/sledge", "group": "shot", "volumeDb": 3, "maxVoices": 2, "synth": {"wave": "triangle", "hz": 150, "endHz": 45, "ms": 200, "decay": 1.6, "lowpass": 2200, "layers": [{"wave": "noise", "ms": 120, "lowpass": 1400, "decay": 2.2, "gain": 0.7}]}},
+    {"on": "shot/weapon/riot-shield", "group": "shot", "synth": {"wave": "square", "hz": 260, "endHz": 150, "ms": 70, "decay": 2.2, "crush": 2, "lowpass": 2600, "layers": [{"wave": "noise", "ms": 50, "lowpass": 2200, "decay": 2.5, "gain": 0.6}]}},
     {"on": "shot/weapon/rot-grinder", "group": "shot", "synth": {"wave": "saw", "hz": 120, "endHz": 150, "ms": 150, "vibratoHz": 28, "vibratoSemitones": 2, "noise": 0.45, "lowpass": 2200, "decay": 1.2}},
     {"on": "shot/weapon/shatter-baton", "group": "shot", "synth": {"wave": "triangle", "hz": 1700, "endHz": 700, "ms": 70, "decay": 2, "noise": 0.3, "layers": [{"wave": "triangle", "hz": 3200, "ms": 60, "delayMs": 20, "gain": 0.3}]}},
     {"on": "shot/weapon/shatter-baton-jab", "group": "shot", "synth": {"wave": "triangle", "hz": 1500, "endHz": 800, "ms": 45, "decay": 2.5, "noise": 0.3}},

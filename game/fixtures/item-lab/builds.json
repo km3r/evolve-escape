@@ -122,6 +122,30 @@
       ],
       "currency": 150,
       "startLevel": 2.3
+    },
+    {
+      "id": "late-sledge",
+      "stage": "late",
+      "character": "character/bulwark",
+      "weapons": [
+        "weapon/sledge@3",
+        "weapon/riot-shield@3",
+        "weapon/bone-saw@3",
+        "weapon/sledge@2"
+      ],
+      "mutations": [
+        "mutation/hypertrophy-serum",
+        "mutation/hypertrophy-serum",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons",
+        "mutation/adrenal-serum"
+      ],
+      "items": [
+        "item/riot-vest",
+        "item/surgical-steel"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
     }
   ],
   "styles": [
@@ -273,6 +297,16 @@
     {
       "id": "Melee loop, brawling",
       "build": "late-melee",
+      "knobs": "BrawlShare=0.5",
+      "parts": [
+        "item/scar-tissue",
+        "item/spiked-harness",
+        "item/blood-pump"
+      ]
+    },
+    {
+      "id": "Melee loop, Sledge",
+      "build": "late-sledge",
       "knobs": "BrawlShare=0.5",
       "parts": [
         "item/scar-tissue",

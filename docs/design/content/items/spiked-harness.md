@@ -3,7 +3,7 @@
 Status: Proposed · Owner: systems-designer · Last updated: 2026-12-23
 
 ## Effect (player-facing text)
-Melee weapons deal +5% damage for each armor you have (up to 40).
+Melee weapons deal +3.5% damage for each armor you have (up to 40).
 
 | Field | Value |
 |---|---|

@@ -1,0 +1,47 @@
+{
+  "id": "weapon/sledge",
+  "display": "Sledge",
+  "description": "A heavy swing that knocks everything in front of you back. Held: +2 armor, and melee hits heal you for 1% of their damage.",
+  "notes": "Spec: docs/design/content/weapons/sledge.md (Proposed). By hand: a wide swing with a long push along the aim. Fallback: a short tap on one enemy (Q-165 b: the signature needs the hand).",
+  "tags": [
+    "mode:aimed",
+    "family:melee",
+    "delivery:strike",
+    "tier:1"
+  ],
+  "stats": {
+    "damage": 40,
+    "attacksPerSecond": 0.9,
+    "range": 3.4,
+    "procCoefficient": 0.9
+  },
+  "delivery": {
+    "use": "delivery/cone",
+    "params": {
+      "halfAngleDegrees": 50,
+      "targets": 4,
+      "knockback": 2.2,
+      "fallbackHalfAngleDegrees": 20,
+      "fallbackTargets": 1,
+      "fallbackKnockback": 0.8
+    }
+  },
+  "whileHeld": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 2
+    },
+    {
+      "stat": "stat/lifesteal",
+      "op": "flat",
+      "value": 0.01,
+      "filter": {
+        "all": [
+          "family:melee"
+        ]
+      }
+    }
+  ],
+  "price": 20
+}

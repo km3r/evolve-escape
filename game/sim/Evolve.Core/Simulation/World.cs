@@ -2476,7 +2476,7 @@ public sealed partial class World
             return n;
         }
 
-        public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f)
+        public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f, float knockback = 0f)
         {
             var hits = new List<(float D2, int Index)>();
             float cos = SimMath.Cos(halfAngleRadians);
@@ -2495,7 +2495,19 @@ public sealed partial class World
             world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, halfAngleRadians, Weapon, X + dirX * range, Y + dirY * range, Flags: ByHand ? SimEventFlags.ByHand : 0)); // Issue 23: the client greys fallback streaks
             int n = Math.Min(maxTargets, hits.Count);
             for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale * TierScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y);
+            for (int k = 0; k < n && knockback > 0f; k++)
+            {
+                ref EnemyState e = ref CollectionsMarshal.AsSpan(world._enemies)[hits[k].Index];
+                if (!e.Dead) world.PushEnemy(ref e, e.X - dirX, e.Y - dirY, knockback); // everyone the same way: a lane
+            }
             return n;
+        }
+
+        public void Push(int enemyId, float distance)
+        {
+            if (!world._enemyIndexById.TryGetValue(enemyId, out int i)) return;
+            ref EnemyState e = ref CollectionsMarshal.AsSpan(world._enemies)[i];
+            if (!e.Dead) world.PushEnemy(ref e, X, Y, distance);
         }
 
         public int HitCircle(float x, float y, float radius, float damageScale = 1f, float coreRadius = 0f, int coreExtraStacks = 0)

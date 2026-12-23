@@ -7,6 +7,8 @@ User: "Fix Luck and give melee a real combo. Or should we do more weapons before
 **Order:** combo first, weapons next. The items work off `family:melee`, so every later melee weapon gets them. The gap in weapons is real too: the shop sells 2 basic melee weapons and both fire on their own. The approved slate (`weapons.md`) has five more; Sledge (aimed) and Riot Shield (knockback) add most.
 
 ## The melee loop
+> **Superseded the same day** for Blood Pump and Spiked Harness: with the Sledge the loop was too strong. Current numbers: [Sledge and Riot Shield](2026-12-23-sledge-and-riot-shield.md).
+
 Weapon healing is limited to 1.5% of max HP per second, and melee builds already reached it. More damage healed nothing, so nothing in a melee build could multiply. Now it can:
 
 | Item | Price | Does |

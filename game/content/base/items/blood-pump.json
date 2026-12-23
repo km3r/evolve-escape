@@ -1,10 +1,10 @@
 {
   "id": "item/blood-pump",
   "display": "Blood Pump",
-  "description": "Each armor lets your weapons heal you 2.5% faster (up to 40 armor).",
+  "description": "Each armor lets your weapons heal you 2% faster (up to 40 armor).",
   "short": "Armor speeds up healing",
   "tags": [],
-  "price": 66,
+  "price": 84,
   "rarity": 3,
   "unique": true,
   "links": [
@@ -14,10 +14,10 @@
     {
       "stat": "stat/lifesteal-rate",
       "op": "flat",
-      "valuePer": 0.025,
+      "valuePer": 0.02,
       "count": "count/armor",
       "max": 40
     }
   ],
-  "notes": "Spec: docs/design/content/items/blood-pump.md. Numbers from the item lab, docs/balance/2026-12-23-luck-and-melee-combo.md."
+  "notes": "Spec: docs/design/content/items/blood-pump.md. Numbers from the item lab, docs/balance/2026-12-23-sledge-and-riot-shield.md."
 }

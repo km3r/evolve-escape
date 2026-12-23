@@ -46,6 +46,22 @@
     { "shape": "dome", "radius": 0.022, "at": [-0.33, 0.025, 0.06], "colour": "shock" },
     { "shape": "dome", "radius": 0.022, "at": [-0.33, -0.025, 0.06], "colour": "shock" }
   ] },
+  "sledge": { "parts": [
+    { "shape": "cylinder", "radius": 0.024, "length": 0.5, "axis": "x", "at": [0.02, 0, 0.08], "colour": "ochre" },
+    { "shape": "cylinder", "radius": 0.034, "length": 0.14, "axis": "x", "at": [0.21, 0, 0.08], "colour": "charcoal" },
+    { "shape": "box", "size": [0.16, 0.3, 0.15], "bevel": 0.022, "bevel_segments": 2, "at": [-0.28, 0, 0.08], "colour": "grey" },
+    { "shape": "box", "size": [0.18, 0.05, 0.17], "bevel": 0.012, "bevel_segments": 1, "at": [-0.28, 0.115, 0.08], "colour": "charcoal" },
+    { "shape": "box", "size": [0.18, 0.05, 0.17], "bevel": 0.012, "bevel_segments": 1, "at": [-0.28, -0.115, 0.08], "colour": "charcoal" },
+    { "shape": "box", "size": [0.05, 0.12, 0.012], "at": [-0.28, 0, 0.158], "colour": "light" }
+  ] },
+  "riot-shield": { "parts": [
+    { "shape": "box", "size": [0.05, 0.26, 0.4], "bevel": 0.014, "bevel_segments": 2, "at": [-0.05, 0, 0.2], "colour": "grey-light" },
+    { "shape": "box", "size": [0.05, 0.17, 0.4], "bevel": 0.014, "bevel_segments": 2, "at": [-0.01, 0.19, 0.2], "rotate": [0, 0, -32], "colour": "steel-mid" },
+    { "shape": "box", "size": [0.05, 0.17, 0.4], "bevel": 0.014, "bevel_segments": 2, "at": [-0.01, -0.19, 0.2], "rotate": [0, 0, 32], "colour": "steel-mid" },
+    { "shape": "box", "size": [0.012, 0.2, 0.07], "at": [-0.08, 0, 0.29], "colour": "light" },
+    { "shape": "box", "size": [0.012, 0.2, 0.05], "at": [-0.08, 0, 0.12], "colour": "charcoal" },
+    { "shape": "cylinder", "radius": 0.022, "length": 0.2, "axis": "y", "at": [0.05, 0, 0.2], "colour": "charcoal" }
+  ] },
   "spore-pod": { "parts": [
     { "shape": "dome", "radius": 0.13, "squash": 0.85, "at": [0, 0, 0.11], "colour": "olive" },
     { "shape": "dome", "radius": 0.035, "at": [0.0, 0.0, 0.215], "colour": "toxic" },

@@ -55,8 +55,11 @@ public interface IWeaponContext
     /// <summary>Hit enemies on a line from the player, nearest first, stopping at walls. Returns how many were hit.</summary>
     int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f);
 
-    /// <summary>Hit enemies in a cone from the player (clear shot each), nearest first. Returns how many.</summary>
-    int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f);
+    /// <summary>Hit enemies in a cone from the player (clear shot each), nearest first, and push each along the aim. Returns how many.</summary>
+    int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f, float knockback = 0f);
+
+    /// <summary>Push an enemy straight away from the player (elites half as far, bosses and anchored enemies not at all).</summary>
+    void Push(int enemyId, float distance);
 
     /// <summary>Hit every enemy within a circle; those within <paramref name="coreRadius"/> get <paramref name="coreExtraStacks"/> more status stacks.</summary>
     int HitCircle(float x, float y, float radius, float damageScale = 1f, float coreRadius = 0f, int coreExtraStacks = 0);
@@ -240,17 +243,34 @@ public sealed record StrikeParams
 {
     /// <summary>Targets per strike (nearest first).</summary>
     public int Targets { get; init; } = 1;
+    /// <summary>Units each target is pushed away from the player (Riot Shield). 0 = none; 0.5 or more interrupts a wind-up.</summary>
+    public float Knockback { get; init; }
+    /// <summary>One weapon copy pushes the same enemy at most once per this many ticks, so it can't hold one in place.</summary>
+    public int KnockbackEveryTicks { get; init; } = 120;
 }
 
-/// <summary><c>delivery/strike</c> (Cattle Prod): an instant hit on the nearest enemy within reach.</summary>
+/// <summary><c>delivery/strike</c> (Cattle Prod, Riot Shield): an instant hit on the nearest enemies within reach, with an optional push.</summary>
 public sealed class StrikeDelivery : WeaponDelivery<StrikeParams>
 {
     public override string Id => "delivery/strike";
 
+    protected override void Validate(StrikeParams p, ParamValidation v)
+    {
+        if (p.Targets < 1) v.Error("targets", "must be >= 1");
+        if (p.Knockback is not (>= 0f and <= 6f)) v.Error("knockback", "must be 0-6");
+        if (p.KnockbackEveryTicks < 1) v.Error("knockbackEveryTicks", "must be >= 1");
+    }
+
     protected override bool Fire(StrikeParams p, IWeaponContext ctx)
     {
         IReadOnlyList<int> targets = ctx.NearestEnemies(ctx.X, ctx.Y, ctx.Range, p.Targets);
-        foreach (int id in targets) ctx.HitEnemy(id);
+        foreach (int id in targets)
+        {
+            ctx.HitEnemy(id);
+            if (p.Knockback <= 0f || ctx.Tick - ctx.LastHitTick(id) < p.KnockbackEveryTicks) continue;
+            ctx.SetLastHitTick(id, ctx.Tick);
+            ctx.Push(id, p.Knockback);
+        }
         return targets.Count > 0;
     }
 }
@@ -321,9 +341,13 @@ public sealed record ConeParams
     public float FallbackHalfAngleDegrees { get; init; } = 6f;
     /// <summary>…and at most this many targets, instead of <see cref="HalfAngleDegrees"/> / <see cref="Targets"/>. The wide spray needs the hand.</summary>
     public int FallbackTargets { get; init; } = 1;
+    /// <summary>Units each enemy hit is pushed along the aim (Sledge: a lane). 0 = none; 0.5 or more interrupts a wind-up.</summary>
+    public float Knockback { get; init; }
+    /// <summary>The same on fallback: the big push needs the hand.</summary>
+    public float FallbackKnockback { get; init; }
 }
 
-/// <summary><c>delivery/cone</c> (Acid Sprayer, Incinerator): a stream of pulses hitting the nearest enemies in a cone.</summary>
+/// <summary><c>delivery/cone</c> (Acid Sprayer, Incinerator, Sledge): each pulse or swing hits the nearest enemies in a cone.</summary>
 public sealed class ConeDelivery : WeaponDelivery<ConeParams>
 {
     public override string Id => "delivery/cone";
@@ -334,6 +358,7 @@ public sealed class ConeDelivery : WeaponDelivery<ConeParams>
         if (p.Targets < 1) v.Error("targets", "must be >= 1");
         if (!(p.FallbackHalfAngleDegrees > 0f) || p.FallbackHalfAngleDegrees > 90f) v.Error("fallbackHalfAngleDegrees", "must be > 0 and <= 90");
         if (p.FallbackTargets < 1) v.Error("fallbackTargets", "must be >= 1");
+        if (p.Knockback is not (>= 0f and <= 6f) || p.FallbackKnockback is not (>= 0f and <= 6f)) v.Error("knockback", "knockback and fallbackKnockback must be 0-6");
     }
 
     protected override bool Fire(ConeParams p, IWeaponContext ctx)
@@ -342,7 +367,7 @@ public sealed class ConeDelivery : WeaponDelivery<ConeParams>
         // N1 Issue 23: the idle fallback fires the plain shot, a narrow jet at the lock; the wide spray needs the hand.
         float half = ctx.OnFallback ? p.FallbackHalfAngleDegrees : p.HalfAngleDegrees;
         int targets = ctx.OnFallback ? p.FallbackTargets : p.Targets;
-        ctx.HitCone(ctx.AimX, ctx.AimY, ctx.Range, half * MathF.PI / 180f, targets);
+        ctx.HitCone(ctx.AimX, ctx.AimY, ctx.Range, half * MathF.PI / 180f, targets, knockback: ctx.OnFallback ? p.FallbackKnockback : p.Knockback);
         if (p.PoolRadius > 0f && ctx.ByHand && ctx.Tick % Math.Max(1, p.PoolEvery * 6) < 6)
             ctx.Zone(ctx.X + ctx.AimX * ctx.Range * 0.8f, ctx.Y + ctx.AimY * ctx.Range * 0.8f, p.PoolRadius, p.PoolSeconds, p.PoolDamagePerTick, p.PoolCap);
         return true;

@@ -350,11 +350,12 @@ public static class PluginContracts
             Calls.Add($"{Tick} line {maxTargets}");
             return 1;
         }
-        public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f)
+        public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f, float knockback = 0f)
         {
-            Calls.Add($"{Tick} cone {maxTargets}");
+            Calls.Add($"{Tick} cone {maxTargets} {knockback}");
             return 1;
         }
+        public void Push(int enemyId, float distance) => Calls.Add($"{Tick} push {enemyId} {distance}");
         public int HitCircle(float x, float y, float radius, float damageScale = 1f, float coreRadius = 0f, int coreExtraStacks = 0)
         {
             Calls.Add($"{Tick} circle {radius}");

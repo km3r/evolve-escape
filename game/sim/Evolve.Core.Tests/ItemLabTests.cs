@@ -230,7 +230,7 @@ public class ItemLabTests
         }
         (float meleeArmor, float meleeRate) = After("weapon/cattle-prod");
         Assert.InRange(meleeArmor, 3f, 12f);
-        Assert.True(meleeRate >= 0.025f * meleeArmor, $"armor {meleeArmor}, healing limit +{meleeRate}");
+        Assert.True(meleeRate >= 0.99f * TestContent.Base.Item("item/blood-pump").CountModifiers[0].ValuePer * meleeArmor, $"armor {meleeArmor}, healing limit +{meleeRate}");
         Assert.Equal((0f, 0f), After("weapon/security-smg")); // guns build no scar tissue
     }
 
@@ -360,13 +360,13 @@ public class ItemLabTests
         w.AddWeapon(0, "weapon/bone-saw");
         float Saw() => w.EstimateDps(0, "weapon/bone-saw", 1);
         float Gun() => w.EstimateDps(0, "weapon/security-smg", 1);
-        float saw = Saw(), gun = Gun(), armor = Stat(w, 0, "stat/armor");
+        float saw = Saw(), gun = Gun(), armor = Stat(w, 0, "stat/armor"), per = w.Content.Item("item/spiked-harness").CountModifiers[0].ValuePer;
         w.GiveItem(0, "item/spiked-harness");
-        Assert.Equal(saw * (1f + 0.05f * armor), Saw(), 2);
+        Assert.Equal(saw * (1f + per * armor), Saw(), 2);
         Assert.Equal(gun, Gun(), 3);
         w.GiveItem(0, "item/lead-apron");
         w.Step(c);
-        Assert.Equal(saw * (1f + 0.05f * (armor + 4)), Saw(), 2);
+        Assert.Equal(saw * (1f + per * (armor + 4)), Saw(), 2);
     }
 
     [Fact]
