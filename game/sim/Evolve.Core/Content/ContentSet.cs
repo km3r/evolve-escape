@@ -255,6 +255,11 @@ public sealed class ContentSet
 
     private Dictionary<string, SlotRoleDef> _slotRoles = [];
 
+    private LinkDef[] _links = [];
+    internal void SetLinks(IEnumerable<LinkDef> links) => _links = [.. links.OrderBy(l => l.Id, StringComparer.Ordinal)];
+    /// <summary>Combo themes (<c>registries/links.json</c>), by ID.</summary>
+    public IReadOnlyList<LinkDef> Links => _links;
+
     internal void SetRoles(IEnumerable<RoleDef> roles, IEnumerable<SlotRoleDef> slotRoles)
     {
         _roles = roles.ToDictionary(r => r.Id);

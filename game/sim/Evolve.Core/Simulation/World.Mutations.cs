@@ -104,6 +104,7 @@ public sealed partial class World
             if (character != null && Array.IndexOf(character.StrainLean, m.Strain) >= 0) w *= rules.LeanMultiplier;
             if (m.Exclusive != null) w *= rules.ExclusiveMultiplier;
             if (rules.OwnedStrainMultiplier != 1f && IsOpenStrain(slot, m.Strain)) w *= rules.OwnedStrainMultiplier; // Q-140 (a)
+            w *= MutationNudge(slot, m); // goes with an item they own
             pool.Add((m, w));
         }
 

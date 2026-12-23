@@ -207,6 +207,8 @@ public sealed record BuffParams
     /// <summary>How long it lasts; a new stack refreshes every stack.</summary>
     public required int Frames { get; init; }
     public int MaxStacks { get; init; } = 1;
+    /// <summary>Only for weapons with these tags (null = everything the player does).</summary>
+    public Content.TagFilterDef? Filter { get; init; }
     /// <summary>Buffs with the same key stack together; replacing the implant named here ends them at once.</summary>
     public required string Key { get; init; }
 }
@@ -226,6 +228,6 @@ public sealed class BuffVerb : EffectVerb<BuffParams>
     protected override void Execute(BuffParams p, IEffectContext ctx)
     {
         if (ctx.Event.Source < 0) return;
-        ctx.BuffPlayer(ctx.Event.Source, p.Key, new Content.ModifierDef { Stat = p.Stat, Op = p.Op, Value = p.Value }, p.Frames, p.MaxStacks);
+        ctx.BuffPlayer(ctx.Event.Source, p.Key, new Content.ModifierDef { Stat = p.Stat, Op = p.Op, Value = p.Value, Filter = p.Filter }, p.Frames, p.MaxStacks);
     }
 }

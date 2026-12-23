@@ -157,7 +157,11 @@ public sealed record LabVisit(ulong Seed, int Slot, int Wave, int MoneyIn, int M
 
 /// <summary>One player's whole run.</summary>
 /// <param name="TopSource">Share of damage from the strongest weapon.</param>
-public sealed record LabRunRow(ulong Seed, int Slot, bool Won, int Waves, string[] Items, string[] Weapons, double TopSource, double[] DpsByWave, double[] HpLostShareByWave);
+public sealed record LabRunRow(ulong Seed, int Slot, bool Won, int Waves, string[] Items, string[] Weapons, double TopSource, double[] DpsByWave, double[] HpLostShareByWave)
+{
+    /// <summary>The most pieces of one combo theme held at the end (items and mutations; at least one item).</summary>
+    public int ComboPieces { get; init; }
+}
 
 public sealed record LabShopResult(int Players, int Seeds, string Profile, LabVisit[] Visits, LabRunRow[] Runs);
 
@@ -265,7 +269,7 @@ public static class LabShop
                 double all = _by[p].Values.Sum();
                 rows.Add(new LabRunRow(w.Setup.Seed, p, w.Run?.Phase == RunPhase.Won, w.SlotOutcomes.Count(x => x.Result == SlotResult.Cleared), [.. w.Items(p)],
                     [.. Enumerable.Range(0, w.WeaponCount(p)).Select(i => w.WeaponId(p, i))], all > 0 ? _by[p].Values.Max() / all : 0,
-                    [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Dealt / Math.Max(1, x.Value.Ticks) * SimConstants.TickRate)], [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Lost)]));
+                    [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Dealt / Math.Max(1, x.Value.Ticks) * SimConstants.TickRate)], [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Lost)]) { ComboPieces = w.Content.Links.Select(l => w.LinkPieces(p, l.Id)).DefaultIfEmpty(0).Max() });
             }
         }
     }

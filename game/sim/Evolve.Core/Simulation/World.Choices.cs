@@ -190,7 +190,7 @@ public sealed partial class World
         var picked = new List<ItemDef>();
         for (int c = 0; c < count && pool.Count > 0; c++)
         {
-            int i = WeightedItem(pool, ref rng, it => rarityWeights is { Length: 3 } wts ? wts[Math.Clamp(it.Rarity, 1, 3) - 1] : 1f);
+            int i = WeightedItem(pool, ref rng, it => (rarityWeights is { Length: 3 } wts ? wts[Math.Clamp(it.Rarity, 1, 3) - 1] : 1f) * ItemNudge(slot, it));
             picked.Add(pool[i]);
             pool.RemoveAt(i);
         }

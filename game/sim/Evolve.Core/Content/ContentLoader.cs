@@ -120,6 +120,7 @@ public static partial class ContentLoader
         var runs = new SortedDictionary<string, RunDef>(StringComparer.Ordinal);
         var runFiles = new Dictionary<string, string>();
         var rewardDefs = new SortedDictionary<string, (BranchRewardDef Def, string File)>(StringComparer.Ordinal);
+        var linkDefs = new SortedDictionary<string, LinkDef>(StringComparer.Ordinal);
         var roleDefs = new SortedDictionary<string, RoleDef>(StringComparer.Ordinal);
         var slotRoleDefs = new SortedDictionary<string, (SlotRoleDef Def, string File)>(StringComparer.Ordinal);
         var cueDefs = new SortedDictionary<string, (SimCueDef Def, string File)>(StringComparer.Ordinal);
@@ -247,6 +248,9 @@ public static partial class ContentLoader
                 }
                 if (sr.Explore is { Slots: < 0 } || sr.Explore?.Slots > sr.OffersPerBreak) report.Error(rel, "explore.slots", "must be 0..offersPerBreak");
                 if (sr.Pity is { Breaks: < 1 }) report.Error(rel, "pity.breaks", "must be >= 1");
+                if (sr.Nudge is ShopNudgeDef nu && (nu.PerPiece is not (>= 0f and <= 5f) || nu.MaxPieces is not (>= 0f and <= 10f) || nu.WeaponPiece is not (>= 0f and <= 1f)
+                    || nu.WeaponCards is not (>= 0f and <= 1f) || nu.MutationCards is not (>= 0f and <= 1f)))
+                    report.Error(rel, "nudge", "perPiece must be 0-5, maxPieces 0-10, weaponPiece, weaponCards and mutationCards 0-1");
                 foreach (ShopSteerRuleDef st in sr.Steer?.Rules ?? [])
                 {
                     if (!Simulation.OfferSteer.Rules.ContainsKey(st.When))
@@ -288,6 +292,9 @@ public static partial class ContentLoader
                 if (reg != null) foreach (BranchRewardDef r in reg.BranchRewards) rewardDefs[r.Id] = (r, Rel(root, rewardsPath)); // later packs replace a row
             }
 
+            string linksPath = Path.Combine(packDir, "registries", "links.json");
+            if (File.Exists(linksPath))
+                foreach (LinkDef l in Read<LinkRegistryDef>(linksPath, root, report)?.Links ?? []) linkDefs[l.Id] = l; // later packs replace a row
             string rolesPath = Path.Combine(packDir, "registries", "roles.json");
             if (File.Exists(rolesPath))
             {
@@ -482,6 +489,8 @@ public static partial class ContentLoader
         foreach (ItemDef i in items.Values)
         {
             ValidateItem(i, itemFiles[i.Id], tags, stats, report);
+            foreach (string link in i.Links)
+                if (!linkDefs.ContainsKey(link)) report.Error(itemFiles[i.Id], "links", $"unknown combo theme '{link}' (registries/links.json: {string.Join(", ", linkDefs.Keys)})");
             effects[i.Id] = CompileEffects(i.Effects, i.Id, itemFiles[i.Id], effectCtx, ref nextEffectKey);
         }
 
@@ -569,6 +578,7 @@ public static partial class ContentLoader
         set.SetStrains(strains.Values.ToArray(), setEffects);
         set.SetRecipes(recipes.Values.ToArray());
         set.SetRoles(roleDefs.Values, slotRoles);
+        set.SetLinks(linkDefs.Values);
         set.SetDefaults(defaults ?? DefaultsDef.Legacy);
         set.SetDeployables(deployables);
         set.SetCues(cues);

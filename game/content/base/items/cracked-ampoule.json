@@ -1,0 +1,22 @@
+{
+  "id": "item/cracked-ampoule",
+  "display": "Cracked Ampoule",
+  "description": "+20% damage. -10 max HP.",
+  "short": "+20% damage, −10 max HP",
+  "tags": [],
+  "price": 30,
+  "rarity": 2,
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.2
+    },
+    {
+      "stat": "stat/max-hp",
+      "op": "flat",
+      "value": -10
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/cracked-ampoule.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+}

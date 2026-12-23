@@ -1,0 +1,30 @@
+{
+  "id": "item/splinter-rounds",
+  "display": "Splinter Rounds",
+  "description": "Crits throw a splinter that hits a nearby enemy for the same damage.",
+  "short": "Crits hit a second enemy",
+  "tags": [],
+  "price": 44,
+  "rarity": 3,
+  "unique": true,
+  "links": [
+    "link/crit"
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "crit": true
+      },
+      "do": [
+        {
+          "verb": "verb/seek-hits",
+          "count": 1,
+          "radius": 5,
+          "share": 1.0
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/splinter-rounds.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+}

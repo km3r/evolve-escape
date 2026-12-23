@@ -16,7 +16,8 @@
         "mutation/reflex-serum",
         "mutation/hydra-gland"
       ],
-      "currency": 60
+      "currency": 60,
+      "startLevel": 1.6
     },
     {
       "id": "auto-tech",
@@ -33,7 +34,8 @@
         "mutation/adrenal-serum",
         "mutation/synapse-relay"
       ],
-      "currency": 60
+      "currency": 60,
+      "startLevel": 1.15
     },
     {
       "id": "melee-tank",
@@ -50,7 +52,8 @@
         "mutation/reactive-plating",
         "mutation/spring-tendons"
       ],
-      "currency": 60
+      "currency": 60,
+      "startLevel": 1.5
     },
     {
       "id": "elements",
@@ -67,7 +70,8 @@
         "mutation/adrenal-serum",
         "mutation/frost-treads"
       ],
-      "currency": 60
+      "currency": 60,
+      "startLevel": 1.15
     },
     {
       "id": "late-mixed",
@@ -93,7 +97,7 @@
         "item/riot-vest"
       ],
       "currency": 150,
-      "startLevel": 1.6
+      "startLevel": 2.3
     }
   ],
   "styles": [
@@ -115,95 +119,32 @@
   ],
   "combos": [
     {
-      "id": "Crits",
-      "build": "aimed-guns",
-      "parts": [
-        "item/scope-shard",
-        "item/scope-shard",
-        "item/hollow-needles",
-        "item/nerve-stapler"
-      ]
-    },
-    {
       "id": "Crits, fast guns",
       "build": "late-mixed",
       "parts": [
         "item/scope-shard",
-        "item/scope-shard",
         "item/hollow-needles",
-        "item/nerve-stapler"
+        "item/nerve-stapler",
+        "item/splinter-rounds"
       ]
     },
     {
-      "id": "Explosions",
+      "id": "Crits, slow guns",
+      "build": "aimed-guns",
+      "parts": [
+        "item/scope-shard",
+        "item/hollow-needles",
+        "item/nerve-stapler",
+        "item/splinter-rounds"
+      ]
+    },
+    {
+      "id": "Explosions, slow guns",
       "build": "aimed-guns",
       "parts": [
         "item/volatile-samples",
         "item/blast-casing",
-        "item/blast-casing"
-      ]
-    },
-    {
-      "id": "Explosions, elements",
-      "build": "elements",
-      "parts": [
-        "item/volatile-samples",
-        "item/blast-casing",
-        "item/blast-casing"
-      ]
-    },
-    {
-      "id": "Full health",
-      "build": "late-mixed",
-      "parts": [
-        "item/donor-bag",
-        "item/overflow-valve",
-        "item/riot-vest"
-      ]
-    },
-    {
-      "id": "Full health, melee",
-      "build": "melee-tank",
-      "parts": [
-        "item/donor-bag",
-        "item/overflow-valve",
-        "item/riot-vest"
-      ]
-    },
-    {
-      "id": "Dashing",
-      "build": "auto-tech",
-      "parts": [
-        "item/courier-boots",
-        "item/slipstream-coil",
-        "item/phase-lining"
-      ],
-      "knobs": "DashChance=0.7"
-    },
-    {
-      "id": "Dashing, melee",
-      "build": "melee-tank",
-      "parts": [
-        "item/courier-boots",
-        "item/slipstream-coil",
-        "item/phase-lining"
-      ],
-      "knobs": "DashChance=0.7"
-    },
-    {
-      "id": "Implants",
-      "build": "auto-tech",
-      "parts": [
-        "item/rejection-meds",
-        "mutation/spring-tendons+mutation/reactive-plating+mutation/targeting-eye"
-      ]
-    },
-    {
-      "id": "Implants, late",
-      "build": "elements",
-      "parts": [
-        "item/rejection-meds",
-        "mutation/spring-tendons+mutation/reactive-plating+mutation/targeting-eye"
+        "item/wide-charge"
       ]
     },
     {
@@ -212,7 +153,79 @@
       "parts": [
         "item/volatile-samples",
         "item/blast-casing",
-        "item/blast-casing"
+        "item/wide-charge"
+      ]
+    },
+    {
+      "id": "Explosions, sprays",
+      "build": "elements",
+      "parts": [
+        "item/volatile-samples",
+        "item/blast-casing",
+        "item/wide-charge"
+      ]
+    },
+    {
+      "id": "Implants, auto",
+      "build": "auto-tech",
+      "parts": [
+        "item/rejection-meds",
+        "mutation/spring-tendons+mutation/reactive-plating+mutation/targeting-eye"
+      ]
+    },
+    {
+      "id": "Implants, sprays",
+      "build": "elements",
+      "parts": [
+        "item/rejection-meds",
+        "mutation/spring-tendons+mutation/reactive-plating+mutation/targeting-eye"
+      ]
+    },
+    {
+      "id": "Armor and melee",
+      "build": "melee-tank",
+      "parts": [
+        "item/spiked-harness",
+        "item/lead-apron",
+        "item/riot-vest"
+      ]
+    },
+    {
+      "id": "Dashing, auto",
+      "build": "auto-tech",
+      "knobs": "DashChance=0.7",
+      "parts": [
+        "item/slipstream-coil",
+        "item/quick-release-heels",
+        "item/courier-boots"
+      ]
+    },
+    {
+      "id": "Dashing, melee",
+      "build": "melee-tank",
+      "knobs": "DashChance=0.7",
+      "parts": [
+        "item/slipstream-coil",
+        "item/quick-release-heels",
+        "item/courier-boots"
+      ]
+    },
+    {
+      "id": "Aim and auto",
+      "build": "late-mixed",
+      "knobs": "HandAimShare=0.8,AimErrorDeg=5",
+      "parts": [
+        "item/relay-sight",
+        "item/firing-solution"
+      ]
+    },
+    {
+      "id": "Full health",
+      "build": "late-mixed",
+      "parts": [
+        "item/donor-bag",
+        "item/overflow-valve",
+        "item/field-drip"
       ]
     }
   ]

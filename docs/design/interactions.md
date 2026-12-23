@@ -81,6 +81,9 @@ Removed: `fused` (use `tier:evolved`), the duplicate `melee` (now `family:melee`
 | **Count sources** (M2) | modifier/damage field `perCount: { source, amount }`; `count-source` plug-in registry: `count/strains-held`, `count/empty-weapon-slots`, `count/player-level` | Users: Adaptive Cortex, Minimalist Kit, level-scaled mutation damage (Spring Tendons, Frost Treads, Discharge Coil). Damage params also take `perStat` (Myo 3: armor) |
 | **While held** (2026-12-22) | weapon `whileHeld`: stat changes for the holder; every copy counts, gone when sold, combined or fused. Melee weapons: +2 armor and 1% lifesteal on `family:melee` | `docs/balance/2026-12-22-melee-and-items.md` |
 | **Lifesteal** (2026-12-22) | `stat/lifesteal`: weapon hits and weapon clouds heal the owner by that share of the damage that reached HP. Not status, reactions, chain hits, shields or objective targets. Fires no heal triggers | capped at `combat.json` `lifestealCap` (1.5% of max HP per second) |
+| **Combo themes** (2026-12-23) | registry `links` (`link/crit`, `link/blast`, `link/kill`, `link/dash`, `link/implant`, `link/armor`, `link/health`, `link/aim`); items name theirs in `links`, a theme names its weapon tags and mutations. Only offers and card marks read them | `shop.json` `nudge`: +80% weight per piece owned, up to 3; weapon cards 30% and mutations 50% of that |
+| **Blast size** (2026-12-23) | `stat/blast-size`: radius of the player's effect blasts, lob bursts, mines and clouds × (1 + it). Not sprays, beams or enemy blasts | 0 to +150% |
+| **Buff filter** (2026-12-23) | `verb/buff` `filter`: the boost only counts for weapons with those tags (Relay Sight: auto weapons) | — |
 | **Effect cooldown** (M2) | effect field `cooldownFrames`, per owner per effect ID (per weapon where the spec says so) | Recursion/proc guard next to coefficient and depth (§3) |
 | **Offer fields** (M2) | mutation `exclusiveTo: character/<id>`; mutation `offerWeight`; item `unique`, item `rarity` (1–3; not a `tier:` tag, which is weapons only) | `economy-m2.md` §2, §6 |
 | **Character roles** (2026-11-13) | `roles` registry (`registries/roles.json`): `role/balanced`, `/tank`, `/support`, `/damage`, `/control`; character field `role` | Display word, blurb and accent colour live on the row. No filter reads roles (§11.2) |
@@ -1271,6 +1274,38 @@ Specs: `docs/design/content/strains/`, `mutations/`; numbers `content/economy-m2
 | `item/recipe-scanner` | Recipe Scanner | `effect:economy`; *rarity 2, unique* | **`stat/fusion-fee`** −40%; run-only exact hints | fee floor 25%; no discovery |
 | `item/lockbox` | Lockbox | `effect:economy` `trigger:on-wave-end`; *rarity 2, unique* | `verb/grant-currency` 10% of wallet | max 15 per wave |
 | `item/ricochet-rounds` | Ricochet Rounds | `trigger:on-hit`; *rarity 3, unique* | `verb/spawn-projectile` bounce 40% | no self-trigger; ×0.5 |
+| `item/adrenaline-patch` | Adrenaline Patch | none; *rarity 1* | +6% attack speed. | one additive pool |
+| `item/auto-loader` | Auto-Loader | none; *rarity 2* | Auto weapons attack 18% faster. Aimed weapons attack 10% slower. | one additive pool |
+| `item/black-budget` | Black Budget | none; *rarity 3* | +12% damage, +15 max HP. Each copy costs 50% more than the last. | each copy costs 50% more |
+| `item/blast-casing` | Blast Casing | none; *rarity 1, link/blast* | Explosions, sprays and other area attacks deal +70% damage. | one additive damage pool |
+| `item/courier-boots` | Courier Boots | none; *rarity 1, link/dash* | +8% move speed. Dash recharges 15% faster. | dash recharge caps at −75% |
+| `item/cracked-ampoule` | Cracked Ampoule | none; *rarity 2* | +20% damage. -10 max HP. | max HP never drops below 1 |
+| `item/donor-bag` | Donor Bag | none; *rarity 2, unique, link/health* | Your weapons heal you for 0.25% of their damage. -6 max HP. | lifesteal caps at 1.5% of max HP per second |
+| `item/element-mixer` | Element Mixer | none; *rarity 2, unique* | +9% damage for each different element on your weapons. | the number of elements |
+| `item/feedback-loop` | Feedback Loop | `trigger:on-kill`; *rarity 2, unique, link/kill* | Each kill gives +1% attack speed for 3 s (up to 20 times). | 20 stacks, 3 s |
+| `item/field-drip` | Field Drip | none; *rarity 1, unique, link/health* | +0.2 HP per second. Heal pickups heal you 25% more. | sold once |
+| `item/firing-solution` | Firing Solution | `trigger:on-hit`; *rarity 3, unique, link/aim* | Each hand-aimed hit gives +2% attack speed for 3 s (up to 10 times). | 10 stacks, 3 s |
+| `item/hollow-needles` | Hollow Needles | none; *rarity 1, link/crit* | +80% crit damage. | crit chance caps at 100% |
+| `item/hot-mic` | Hot Mic | none; *rarity 2, unique, link/crit* | You and allies within 6 m have +8% crit chance. | the strongest aura of a kind wins; they never add up |
+| `item/lead-apron` | Lead Apron | none; *rarity 1, link/armor* | +4 armor. -6% move speed. | total damage reduction caps at 65% |
+| `item/loose-change` | Loose Change | none; *rarity 2, unique* | +1% damage for every 15 currency you hold (up to 12%). | +12% |
+| `item/matched-set` | Matched Set | none; *rarity 2, unique* | +6% damage for each weapon you hold of your most common family. | at most 4 weapons |
+| `item/nerve-stapler` | Nerve Stapler | `trigger:on-hit`; *rarity 3, unique, link/crit* | Each crit gives +4% crit chance for 4 s (up to 8 times). | 8 stacks, 4 s |
+| `item/overflow-valve` | Overflow Valve | none; *rarity 2, unique, link/health* | +45% damage while above 90% HP. | off below 90% HP |
+| `item/pain-loop` | Pain Loop | `trigger:on-hurt`; *rarity 2, unique, link/armor* | Each hit you take gives +12% damage for 5 s (up to 4 times). | 4 stacks, 5 s |
+| `item/panic-button` | Panic Button | `trigger:on-hurt`; *rarity 1, unique, link/blast* | When you're hit, blast nearby enemies away (once per 5 s). | once per 5 s |
+| `item/phase-lining` | Phase Lining | `trigger:on-dash`; *rarity 2, unique, link/dash* | After a dash, take 35% less damage for 2.5 s. | total damage reduction caps at 65% |
+| `item/quick-release-heels` | Quick-Release Heels | `trigger:on-kill`; *rarity 1, unique, link/dash, link/kill* | Each kill makes your dash recharge 4% faster for 5 s (up to 10 times). | 10 stacks; dash recharge caps at −75% |
+| `item/rejection-meds` | Rejection Meds | none; *rarity 2, unique, link/implant* | +5 max HP and +1 armor for each implant you have. | at most 4 implants |
+| `item/relay-sight` | Relay Sight | `trigger:on-hit`; *rarity 2, unique, link/aim* | Each hand-aimed hit gives your auto weapons +6% damage for 4 s (up to 10 times). | 10 stacks, 4 s |
+| `item/scope-shard` | Scope Shard | none; *rarity 1, link/crit* | +4% crit chance, +5% range. | crit chance caps at 100% |
+| `item/shared-battery` | Shared Battery | none; *rarity 2, unique* | You and allies within 6 m attack 8% faster. | the strongest aura of a kind wins; they never add up |
+| `item/slipstream-coil` | Slipstream Coil | `trigger:on-dash`; *rarity 2, unique, link/dash* | Each dash gives +20% damage for 7 s (up to 4 times). | 4 stacks, 7 s |
+| `item/spiked-harness` | Spiked Harness | none; *rarity 2, unique, link/armor* | Melee weapons deal +5% damage for each armor you have (up to 20). | 20 armor; melee only |
+| `item/splinter-rounds` | Splinter Rounds | `trigger:on-hit`; *rarity 3, unique, link/crit* | Crits throw a splinter that hits a nearby enemy for the same damage. | a splinter never crits or splits again |
+| `item/trigger-grip` | Trigger Grip | none; *rarity 1, link/aim* | Aimed weapons deal +35% damage while you aim them. | only while aiming by hand |
+| `item/volatile-samples` | Volatile Samples | `trigger:on-kill`; *rarity 3, unique, link/blast, link/kill* | Enemies you kill explode. | once per 0.1 s; a blast never sets itself off |
+| `item/wide-charge` | Wide Charge | none; *rarity 2, unique, link/blast* | Your explosions, bursts, clouds and mines are 40% wider. | sold once |
 
 ### 12.7 Hand notes: characters (old §9, §13.1)
 Q-114 (M4, Proposed 2026-11-14): two unlockable characters, specs `content/characters/triage.md`, `sightline.md`.

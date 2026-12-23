@@ -1384,19 +1384,20 @@ public sealed partial class BreakScreen
         if (cur is Item ci && ci.Kind == Kind.ShopCard && offers[ci.Index] is ShopOffer fo)
         {
             float y = l.N >= 3 ? l.RowY + (charge ? l.RowH + 4 : 0) : l.SummaryY;
-            Summary(t, l, ShopSummary(w, p, fo, ci.Index, l.BuildColumn), dim, y, beside: !charge);
+            Summary(t, l, ShopSummary(w, p, fo, ci.Index, l.BuildColumn, brief: l.N >= 3), dim, y, beside: !charge);
         }
         else if (cur is Item ct2 && ct2.Kind == Kind.Tile)
             Summary(t, l, [$"{TileName(w, p, ct2.Index)} · hold {(Ui.IsKeyboard(DeviceOf(p)) ? "L" : "X")} sells for {w.SellValue(p, ct2.Index)}"], dim, l.N >= 3 ? l.RowY : l.SummaryY);
     }
 
-    private List<string> ShopSummary(World w, int p, ShopOffer o, int index, bool rail = false)
+    private List<string> ShopSummary(World w, int p, ShopOffer o, int index, bool rail = false, bool brief = false)
     {
         var lines = new List<string>();
         if (o.Kind == ShopOfferKind.Item)
         {
             ItemDef it = w.Content.Item(o.Id);
-            lines.Add($"{it.Display}: {it.Description}");
+            // 3P/4P has one line here: the short text, whole, beats the full one cut off (Details has it all).
+            lines.Add($"{it.Display}: {(brief && it.Short is { Length: > 0 } few ? few : it.Description)}");
             List<string> ch = TopChanges(w.PreviewStats(p, it.Modifiers), 1);
             if (ch.Count > 0 && !rail) lines.Add(ch[0]); // 1P: the rail's CHANGES has it (review U16)
             if (Ui.PairLine(w.ShopPairings(p, index)) is { Length: > 0 } ip) lines.Add(ip);
@@ -1437,6 +1438,17 @@ public sealed partial class BreakScreen
             ribStrong = !afford;
             disabled = !afford;
             contentBottom = Name(c, r, it.Display, it.Display, l, null);
+            // What it does, on the card: the full text where it fits, else the short one; selecting it shows the full text below.
+            float room = (marks.Count > 0 ? MarkRowY(r, l) : r.End.Y - Ui.Pitch(small ? 54 : 64)) - contentBottom - 4, wide = r.Size.X - 20;
+            foreach (string text in new[] { it.Description, it.Short ?? "" })
+            {
+                if (text.Length == 0 || room < Ui.MinPx) continue;
+                Ui.Block does = Ui.Layout(text, 22, wide, room);
+                if (!does.Fits) continue;
+                Ui.Draw(c, new Vector2(r.Position.X + 10, contentBottom + 2), does, Ui.Txt2, wide);
+                contentBottom += room;
+                break;
+            }
             stateRib = !afford;
         }
         else

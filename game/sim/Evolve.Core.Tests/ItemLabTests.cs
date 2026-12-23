@@ -28,11 +28,12 @@ public class ItemLabTests
     private static float Stat(World w, int p, string id) => w.PlayerStat(p, w.Content.Stats.Get(id)).Value;
 
     [Fact]
-    public void Candidates_never_reach_the_shipped_content()
+    public void Lab_only_items_never_reach_the_shipped_content()
     {
         ContentSet shipped = ContentLoader.Load(TestContent.ContentRoot).Content!;
-        Assert.DoesNotContain(shipped.ItemList, i => i.Id == "item/black-budget");
-        Assert.True(Lab.Value.Content.HasItem("item/black-budget"));
+        Assert.False(shipped.HasItem("item/lab-damage"));
+        Assert.True(shipped.HasItem("item/black-budget"));
+        Assert.True(Lab.Value.Content.HasItem("item/lab-damage"));
         Assert.True(Lab.Value.Content.HasItem("item/riot-vest"));
     }
 
@@ -91,7 +92,7 @@ public class ItemLabTests
         w.GiveMutation(0, "mutation/spring-tendons");
         w.GiveMutation(0, "mutation/ionized-serum"); // a serum does not count (and is not Myo, whose set adds armor)
         Assert.Equal(armor + 1, Stat(w, 0, "stat/armor"), 3);
-        Assert.Equal(hp + 4, Stat(w, 0, "stat/max-hp"), 3);
+        Assert.Equal(hp + w.Content.Item("item/rejection-meds").CountModifiers.First(m => m.Stat == "stat/max-hp").ValuePer, Stat(w, 0, "stat/max-hp"), 3);
     }
 
     [Fact]
@@ -240,5 +241,123 @@ public class ItemLabTests
         string[] scaled = [.. TestContent.Base.MutationList.Select(m => m.Aura?.ScaleStat), .. TestContent.Base.CharacterList.Select(c => c.Aura?.ScaleStat)];
         string[] dead = [.. TestContent.Base.StatPicks.Cards.Select(c => c.Stat).Where(s => TestContent.Base.Stats.Get(s).Role == StatRole.None && !scaled.Contains(s))];
         Assert.Equal(["stat/luck"], dead); // BUG-0015: take it off this list when Luck works
+    }
+
+    // ---------------------------------------------------------------- the combo nudge (2026-12-23)
+
+    [Fact]
+    public void An_item_is_likelier_for_each_piece_it_goes_with()
+    {
+        World w = Fresh();
+        ShopNudgeDef n = w.Content.Shop.Nudge!;
+        ItemDef needles = w.Content.Item("item/hollow-needles");
+        Assert.Equal(1f, w.ItemNudge(0, needles), 3);
+        w.GiveItem(0, "item/scope-shard");
+        Assert.Equal(1f + n.PerPiece, w.ItemNudge(0, needles), 3);
+        w.GiveItem(0, "item/scope-shard"); // a second copy isn't a second piece
+        Assert.Equal(1f + n.PerPiece, w.ItemNudge(0, needles), 3);
+        w.GiveItem(0, "item/nerve-stapler");
+        Assert.Equal(1f + 2 * n.PerPiece, w.ItemNudge(0, needles), 3);
+        for (int i = 0; i < 3; i++) w.GiveItem(0, new[] { "item/splinter-rounds", "item/hot-mic", "item/hollow-needles" }[i]);
+        Assert.Equal(1f + n.MaxPieces * n.PerPiece, w.ItemNudge(0, needles), 3); // the cap
+        Assert.Equal(1f, w.ItemNudge(0, w.Content.Item("item/lockbox")), 3); // no theme
+    }
+
+    [Fact]
+    public void Items_nudge_the_mutations_and_weapons_of_their_theme()
+    {
+        World w = Fresh();
+        ShopNudgeDef n = w.Content.Shop.Nudge!;
+        MutationDef implant = w.Content.Mutation("mutation/reactive-plating");
+        Assert.Equal(1f, w.MutationNudge(0, implant), 3);
+        Assert.Equal(1f, w.WeaponNudge(0, w.Content.Weapon("weapon/bone-saw")), 3);
+        w.GiveItem(0, "item/rejection-meds");
+        Assert.Equal(1f + n.PerPiece * n.MutationCards, w.MutationNudge(0, implant), 3);
+        w.GiveItem(0, "item/spiked-harness");
+        Assert.Equal(1f + n.PerPiece * n.WeaponCards, w.WeaponNudge(0, w.Content.Weapon("weapon/bone-saw")), 3);
+        Assert.Equal(1f, w.WeaponNudge(0, w.Content.Weapon("weapon/security-smg")), 3);
+    }
+
+    [Fact]
+    public void The_shop_shows_the_missing_piece_more_often_but_not_always()
+    {
+        int Shown(params string[] owned)
+        {
+            int n = 0;
+            for (ulong seed = 1; seed <= 400; seed++)
+            {
+                var s = new RunSession(Lab.Value.Content, new WorldSetup { PlayerCount = 1, Seed = seed, Run = "run/golden", PlayerCharacters = ["character/baseline"], PlayerItems = [owned] });
+                s.Console("god all on");
+                Assert.True(s.Console("wave win").Ok);
+                var c = new PlayerCommand[SimConstants.MaxPlayers];
+                for (int t = 0; t < 600 && s.World.Run?.Phase != RunPhase.Break; t++) s.Step(c);
+                if (s.World.ShopOffers(0).ToArray().Any(o => o?.Id == "item/hollow-needles")) n++;
+            }
+            return n;
+        }
+        int plain = Shown(), nudged = Shown("item/scope-shard", "item/nerve-stapler");
+        Assert.True(nudged > plain * 1.4, $"{plain} -> {nudged} of 400");
+        Assert.True(nudged < 200, $"{nudged} of 400");
+    }
+
+    [Fact]
+    public void A_card_says_what_it_combines_with()
+    {
+        World w = Fresh();
+        w.GiveItem(0, "item/scope-shard");
+        w.OfferItemsForTest(0, "item/hollow-needles");
+        Pairing combo = Assert.Single(w.PickPairings(0, 0), x => x.Kind == PairingKind.Combo);
+        Assert.Equal("Scope Shard", combo.Name);
+    }
+
+    [Fact]
+    public void Every_theme_names_real_parts_and_has_two_items()
+    {
+        ContentSet c = Lab.Value.Content;
+        foreach (LinkDef l in c.Links)
+        {
+            Assert.True(c.ItemList.Count(i => i.Price > 0 && i.Links.Contains(l.Id)) >= (l.Implants ? 1 : 2), l.Id);
+            Assert.All(l.Mutations, m => Assert.True(c.HasMutation(m), m));
+            Assert.All(l.WeaponTags, t => Assert.True(c.Tags.Contains(t), t));
+        }
+    }
+
+    // ---------------------------------------------------------------- the third pass's item rules
+
+    [Fact]
+    public void Spiked_harness_follows_armor_and_only_helps_melee()
+    {
+        World w = Fresh();
+        var c = new PlayerCommand[SimConstants.MaxPlayers];
+        w.AddWeapon(0, "weapon/bone-saw");
+        float Saw() => w.EstimateDps(0, "weapon/bone-saw", 1);
+        float Gun() => w.EstimateDps(0, "weapon/security-smg", 1);
+        float saw = Saw(), gun = Gun(), armor = Stat(w, 0, "stat/armor");
+        w.GiveItem(0, "item/spiked-harness");
+        Assert.Equal(saw * (1f + 0.05f * armor), Saw(), 2);
+        Assert.Equal(gun, Gun(), 3);
+        w.GiveItem(0, "item/lead-apron");
+        w.Step(c);
+        Assert.Equal(saw * (1f + 0.05f * (armor + 4)), Saw(), 2);
+    }
+
+    [Fact]
+    public void Blast_size_widens_explosions()
+    {
+        World w = Fresh();
+        Assert.Equal(1f, w.BlastSize(0), 3);
+        w.GiveItem(0, "item/wide-charge");
+        Assert.Equal(1.4f, w.BlastSize(0), 3);
+    }
+
+    [Fact]
+    public void Kills_make_the_dash_recharge_faster()
+    {
+        var w = new World(Lab.Value.Content, new WorldSetup { PlayerCount = 1, PlayerLoadouts = [["weapon/railgun"]], PlayerItems = [["item/quick-release-heels"]], Enemies = [new EnemySpawn("enemy/crawler", 5f, 0f)] });
+        int before = w.DashCooldownTicks(0);
+        var c = new PlayerCommand[SimConstants.MaxPlayers];
+        c[0] = new PlayerCommand(0f, 0f, 1f, 0f, 0u);
+        for (int t = 0; t < 300 && w.Enemies.Length > 0; t++) w.Step(c);
+        Assert.True(w.DashCooldownTicks(0) < before);
     }
 }

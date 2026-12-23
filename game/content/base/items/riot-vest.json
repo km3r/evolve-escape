@@ -2,7 +2,9 @@
   "id": "item/riot-vest",
   "display": "Riot Vest",
   "description": "+2 armor, +8 max HP.",
+  "short": "+2 armor, +8 max HP",
   "tags": [],
+  "links": ["link/armor"],
   "price": 38,
   "modifiers": [
     {

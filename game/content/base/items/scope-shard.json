@@ -1,0 +1,25 @@
+{
+  "id": "item/scope-shard",
+  "display": "Scope Shard",
+  "description": "+4% crit chance, +5% range.",
+  "short": "+4% crit, +5% range",
+  "tags": [],
+  "price": 28,
+  "rarity": 1,
+  "modifiers": [
+    {
+      "stat": "stat/crit-chance",
+      "op": "flat",
+      "value": 0.04
+    },
+    {
+      "stat": "stat/range",
+      "op": "flat",
+      "value": 0.05
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/scope-shard.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/crit"
+  ]
+}

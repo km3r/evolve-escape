@@ -229,9 +229,10 @@ public sealed partial class World
         // Steering (Q-183): a weapon's weight is its lean times how much of its tier odds is steered, and its tier is drawn
         // with the same weights, so a copy at the tier you hold beats one you can't use. No rules: the draws are untouched.
         ShopSteerDef? steer = rules.Steer is { Rules.Length: > 0 } sd ? sd : null;
-        float Lean(WeaponDef x) => onBuild.Contains(x.Id) ? k : 1f;
+        float Lean(WeaponDef x) => (onBuild.Contains(x.Id) ? k : 1f) * WeaponNudge(slot, x);
         float Steered(WeaponDef x)
         {
+            if (steer == null) return 1f;
             float sum = 0f, all = 0f;
             for (int t = 0; t < odds.Length; t++)
             {
@@ -240,11 +241,13 @@ public sealed partial class World
             }
             return sum / all;
         }
-        float SteeredItem(ItemDef x) => steer == null ? 1f : OfferSteer.Weight(steer, this, slot, new OfferCandidate(null, x, 0));
+        // Combo nudge: an item that goes with what they own is a little likelier; it lifts the item share a little too.
+        bool weighted = steer != null || rules.Nudge != null;
+        float SteeredItem(ItemDef x) => (steer == null ? 1f : OfferSteer.Weight(steer, this, slot, new OfferCandidate(null, x, 0))) * ItemNudge(slot, x);
         int TierOf(WeaponDef x, ref Pcg32 r) => (steer == null ? RollTier(ref r, odds) : SteeredTier(slot, x, steer, odds, ref r)) + 1;
         float ItemShare()
         {
-            if (steer == null || items.Count == 0) return rules.ItemChance;
+            if (!weighted || items.Count == 0) return rules.ItemChance;
             float lean = weapons.Sum(Lean);
             return lean <= 0f ? rules.ItemChance : OfferSteer.ItemChance(rules.ItemChance, items.Average(SteeredItem), weapons.Sum(x => Lean(x) * Steered(x)) / lean);
         }
@@ -264,14 +267,14 @@ public sealed partial class World
             {
                 ItemDef it = SpecialShopOpen
                     ? items[WeightedItem(items, ref rng, x => (x.Rarity >= 3 ? rules.SpecialShop.ItemRarity3Mult : 1f) * SteeredItem(x))] // rare stock
-                    : steer != null ? items[WeightedIndex(items, ref rng, SteeredItem)]
+                    : weighted ? items[WeightedIndex(items, ref rng, SteeredItem)]
                     : items[rng.NextInt(items.Count)];
                 items.Remove(it);
                 _shop[slot][i] = new ShopOffer(ShopOfferKind.Item, it.Id, 0, ItemPrice(slot, it), false);
             }
             else if (weapons.Count > 0)
             {
-                WeaponDef wd = steer != null ? weapons[WeightedIndex(weapons, ref rng, x => Lean(x) * Steered(x))]
+                WeaponDef wd = weighted ? weapons[WeightedIndex(weapons, ref rng, x => Lean(x) * Steered(x))]
                     : rules.Affinity != null ? weapons[WeightedIndex(weapons, ref rng, Lean)]
                     : weapons[rng.NextInt(weapons.Count)];
                 weapons.Remove(wd);

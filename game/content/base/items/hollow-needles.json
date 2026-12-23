@@ -1,0 +1,20 @@
+{
+  "id": "item/hollow-needles",
+  "display": "Hollow Needles",
+  "description": "+80% crit damage.",
+  "short": "+80% crit damage",
+  "tags": [],
+  "price": 30,
+  "rarity": 1,
+  "modifiers": [
+    {
+      "stat": "stat/crit-multiplier",
+      "op": "flat",
+      "value": 0.8
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/hollow-needles.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/crit"
+  ]
+}

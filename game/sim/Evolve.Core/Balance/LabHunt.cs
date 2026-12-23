@@ -28,7 +28,7 @@ public static class LabHunt
 {
     private sealed record Genome(string[] Items, string[] Mutations);
 
-    public static LabHuntResult Run(ItemLab lab, LabBuild build, int budget, int mutations, int population = 28, int generations = 7, int seeds = 9, int finalSeeds = 120)
+    public static LabHuntResult Run(ItemLab lab, LabBuild build, int budget, int mutations, int population = 30, int generations = 7, int seeds = 6, int finalSeeds = 120, LabTrialResult? trial = null)
     {
         ItemDef[] shop = [.. lab.ShopItems];
         string[] muts = [.. lab.OpenMutations.Select(m => m.Id)];
@@ -96,6 +96,22 @@ public static class LabHunt
         double[] normal = Score(ordinary, seeds * 3, 10_000);
         double[] sorted = [.. normal.OrderDescending()];
         var pool = ordinary.Zip(normal, (g, v) => (G: g, V: v)).OrderByDescending(x => x.V).Take(population).ToList();
+        // An optimizing player doesn't start from nothing: they know the designed combos and which items are good.
+        var known = new List<Genome>();
+        foreach (LabCombo c in lab.Setup.Combos)
+        {
+            string[] names = [.. c.Parts.SelectMany(p => p.Split('+'))];
+            for (int i = 0; i < 2; i++)
+                known.Add(new Genome(FillUp([.. names.Where(p => p.StartsWith("item/", StringComparison.Ordinal))]), FillMuts([.. names.Where(p => p.StartsWith("mutation/", StringComparison.Ordinal) && !build.Mutations.Contains(p)).Where(p =>
+                    !build.Mutations.Any(x => lab.Content.Mutation(x).Kind == MutationKind.Implant && lab.Content.Mutation(x).Slot == lab.Content.Mutation(p).Slot)).Take(mutations)])));
+        }
+        if (trial != null)
+        {
+            string[] bestItems = [.. trial.Items.OrderByDescending(e => e.Value / lab.Content.Item(e.Id).Price).Take(10).Select(e => e.Id)], bestMuts = [.. trial.Mutations.OrderByDescending(e => e.Value).Take(5).Select(e => e.Id)];
+            for (int i = 0; i < 12; i++)
+                known.Add(new Genome(FillUp([.. bestItems.Where(_ => Draw(n++) < 0.6)]), FillMuts([.. bestMuts.Where(m => lab.Content.Mutation(m).Kind == MutationKind.Serum && Draw(n++) < 0.6).Take(mutations)])));
+        }
+        pool = [.. pool.Concat(known.Zip(Score(known, seeds * 2, 10_000), (g, v) => (G: g, V: v))).OrderByDescending(x => x.V).Take(population)];
         for (int gen = 0; gen < generations; gen++)
         {
             Genome[] kids = [.. Enumerable.Range(0, population).Select(_ => Child(pool[Pick(population / 2)].G, pool[Pick(population / 2)].G))];

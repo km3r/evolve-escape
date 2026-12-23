@@ -1,0 +1,77 @@
+{
+  "notes": "Combo themes (docs/design/interactions.md; the combo nudge in shop.json). An item names its themes in `links`; a row here names the weapons and mutations that go with a theme. The shop leans toward items that share one with what the player owns, and cards say what they combine with. Nothing here changes what an item does.",
+  "links": [
+    {
+      "id": "link/crit",
+      "display": "Crits",
+      "mutations": [
+        "mutation/focus-serum",
+        "mutation/spotter-lens"
+      ]
+    },
+    {
+      "id": "link/blast",
+      "display": "Explosions",
+      "weaponTags": [
+        "delivery:area"
+      ],
+      "mutations": [
+        "mutation/spring-tendons",
+        "mutation/frost-treads",
+        "mutation/cryo-lattice-implant"
+      ]
+    },
+    {
+      "id": "link/kill",
+      "display": "Kills",
+      "mutations": [
+        "mutation/shard-spine"
+      ]
+    },
+    {
+      "id": "link/dash",
+      "display": "Dashing",
+      "mutations": [
+        "mutation/spring-tendons",
+        "mutation/frost-treads"
+      ]
+    },
+    {
+      "id": "link/implant",
+      "display": "Implants",
+      "implants": true
+    },
+    {
+      "id": "link/armor",
+      "display": "Armor and melee",
+      "weaponTags": [
+        "family:melee"
+      ],
+      "mutations": [
+        "mutation/reactive-plating",
+        "mutation/hypertrophy-serum"
+      ]
+    },
+    {
+      "id": "link/health",
+      "display": "Full health",
+      "mutations": [
+        "mutation/overclock-serum"
+      ]
+    },
+    {
+      "id": "link/aim",
+      "display": "Aiming",
+      "weaponTags": [
+        "mode:aimed"
+      ],
+      "mutations": [
+        "mutation/focus-serum",
+        "mutation/reflex-serum",
+        "mutation/hydra-gland",
+        "mutation/targeting-eye",
+        "mutation/spotter-lens"
+      ]
+    }
+  ]
+}

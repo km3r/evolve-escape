@@ -112,13 +112,14 @@ public sealed partial class World
         int owner = cause.Source;
         float scaled = DamageFormula.ScaleNonHit(_content.Stats, HitModifiers(owner, cause.Aimed), area.Tags, area.Damage) + area.Extra; // G16: the cause's origin flag
         int status = area.Status != null ? _content.StatusIndex(area.Status) : -1;
+        float blast = BlastSize(owner);
         int hits = 0;
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
         for (int i = 0; i < enemies.Length; i++)
         {
             ref EnemyState e = ref enemies[i];
             if (e.Dead || e.Id == area.Exclude) continue;
-            float dx = e.X - x, dy = e.Y - y, r = area.Radius + EnemyRadius(e);
+            float dx = e.X - x, dy = e.Y - y, r = area.Radius * blast + EnemyRadius(e);
             if (dx * dx + dy * dy > r * r) continue;
             _queue.RaiseFollowUp(cause, cause with
             {
@@ -131,6 +132,10 @@ public sealed partial class World
         }
         return hits;
     }
+
+    /// <summary>How big this player's blasts are (1 = normal).</summary>
+    internal float BlastSize(int owner) =>
+        owner >= 0 && _content.Stats.ByRole(StatRole.BlastSize) is StatDef s ? 1f + PlayerStat(owner, s).Value : 1f;
 
     /// <summary>
     /// Knockback (interactions.md §5.8): elites move half as far; bosses and <c>resist.displace: immune</c> enemies don't
@@ -165,7 +170,7 @@ public sealed partial class World
             }
         AddZone(new ZoneState
         {
-            Hostile = false, X = x, Y = y, Radius = spawn.Radius, Damage = spawn.Damage, RemainingTicks = spawn.Frames,
+            Hostile = false, X = x, Y = y, Radius = spawn.Radius * BlastSize(owner), Damage = spawn.Damage, RemainingTicks = spawn.Frames,
             Owner = owner, Weapon = -1, Status = spawn.Status != null ? _content.StatusIndex(spawn.Status) : -1,
             IntervalTicks = spawn.IntervalFrames, Copy = copy, Tags = spawn.Tags, Proc = spawn.Proc,
             StatusStacks = spawn.StatusStacks, StatusCanReact = spawn.CanReact, Aimed = aimed, // G16: the cause's flag

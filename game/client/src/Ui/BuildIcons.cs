@@ -139,11 +139,11 @@ public static partial class Ui
         return x - pos.X - gap;
     }
 
-    /// <summary>The order marks show in (strongest first): fuse, feed, twin, set, reaction, boosted by, fits.</summary>
+    /// <summary>The order marks show in (strongest first): fuse, feed, twin, set, combo, reaction, boosted by, fits.</summary>
     private static int Rank(PairingKind k) => k switch
     {
         PairingKind.Fuse => 0, PairingKind.Feed => 1, PairingKind.Twin => 2, PairingKind.SetBonus => 3, PairingKind.Strain => 4,
-        PairingKind.Reaction => 5, PairingKind.BoostedBy => 6, PairingKind.Fits => 7, _ => 8,
+        PairingKind.Combo => 5, PairingKind.Reaction => 6, PairingKind.BoostedBy => 7, PairingKind.Fits => 8, _ => 9,
     };
 
     public static IEnumerable<Pairing> Ranked(IEnumerable<Pairing> marks) => marks.OrderBy(p => Rank(p.Kind));
@@ -190,6 +190,7 @@ public static partial class Ui
             case PairingKind.Fuse: Draw(c, G.Chain, pos, s, Txt); break;
             case PairingKind.Feed: Draw(c, G.Evolved, pos, s, Txt); break;
             case PairingKind.Twin: TextMid(c, pos, s, "×2", 20, Txt, Bold); break;
+            case PairingKind.Combo: Draw(c, G.Star, pos, s, Txt); break;
             case PairingKind.SetBonus: Draw(c, G.Star, pos, s, StrainColor(p.Icon)); break;
             case PairingKind.Strain: TagMark(c, p.Icon ?? "strain:?", pos, s); break;
             case PairingKind.Reaction: TagMark(c, p.Icon ?? "", pos, s); break;
@@ -216,6 +217,7 @@ public static partial class Ui
         PairingKind.Feed => $"feeds your {p.Name} E{p.Count}",
         PairingKind.Twin => $"twin of your {p.Name} T{p.Count}",
         PairingKind.BoostedBy => $"boosted by {p.Name}",
+        PairingKind.Combo => $"combo with your {p.Name}",
         PairingKind.Fits => $"fits {p.Count} of your {p.Of} weapon{(p.Of == 1 ? "" : "s")}",
         PairingKind.FitsNone => $"fits none of your weapons{(p.Name.Length > 0 ? $" ({p.Name})" : "")}",
         PairingKind.Strain => $"{p.Name} {p.Count}/{p.Of}",

@@ -95,6 +95,14 @@
     "breaks": 3,
     "resetOnSpecial": true
   },
+  "nudge": {
+    "notes": "Combo nudge (user, 2026-12-23: expand how we can slightly nudge the combos). An item card that shares a theme (registries/links.json) with what the player owns is likelier by perPiece for each piece there; weapons and mutations get a share of it from matching items. Never a guarantee.",
+    "perPiece": 0.8,
+    "maxPieces": 3,
+    "weaponPiece": 0.25,
+    "weaponCards": 0.3,
+    "mutationCards": 0.5
+  },
   "steer": {
     "notes": "Q-183 (user, 2026-12-22: steer probabilities without fully stopping; weapons that don't fit should be less likely). A card's chance is multiplied by the weight of every rule that matches it; never 0. When most weapons don't fit, items take part of their place. Rules are plug-ins (OfferSteer).",
     "rules": [

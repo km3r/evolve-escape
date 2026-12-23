@@ -97,6 +97,9 @@ internal static class LabCommand
             LabPair[] pairs = [.. lab.Setup.Builds.Select(b => Path.Combine(outDir, $"pairs-{b.Id}.json")).Where(File.Exists).SelectMany(f => JsonSerializer.Deserialize<LabPair[]>(File.ReadAllText(f))!)];
             string comboFile = Path.Combine(outDir, "combos.json");
             LabComboResult[] combos = File.Exists(comboFile) ? JsonSerializer.Deserialize<LabComboResult[]>(File.ReadAllText(comboFile))! : [];
+            // --set shop.nudge.perPiece=0.4: the same runs under another rule.
+            if (Opt("--set", "") is { Length: > 0 } set) Evolve.Core.Runs.EconomySim.Apply(lab.Content, set.Split('=')[0], double.Parse(set.Split('=')[1], CultureInfo.InvariantCulture));
+            string tag = Opt("--tag", "");
             // --pool shipped: only what the game sells today, for a before and after.
             string pool = Opt("--pool", "lab"), profile = Opt("--profile", "human-normal");
             string[]? available = null;
@@ -105,7 +108,7 @@ internal static class LabCommand
                 var shipped = ContentLoader.Load(contentRoot).Content!;
                 available = [.. shipped.ItemList.Select(i => i.Id), .. shipped.WeaponList.Select(x => x.Id), .. shipped.MutationList.Select(x => x.Id), .. shipped.CharacterList.Select(x => x.Id)];
             }
-            Save(Path.Combine(outDir, $"shop-{pool}-{profile}-{lab.Players}p.json"), LabShop.Run(lab, new LabValues(lab, trials, pairs, combos), Int("--runs", 200), profile, Opt("--character", "character/baseline"), available));
+            Save(Path.Combine(outDir, $"shop-{pool}{tag}-{profile}-{lab.Players}p.json"), LabShop.Run(lab, new LabValues(lab, trials, pairs, combos), Int("--runs", 200), profile, Opt("--character", "character/baseline"), available));
             Console.WriteLine($"lab shop {pool} {profile} {lab.Players}P: {watch.Elapsed.TotalSeconds:0} s");
             return 0;
         }
@@ -130,7 +133,8 @@ internal static class LabCommand
                     break;
                 }
                 case "hunt":
-                    Save(Path.Combine(outDir, $"hunt-{b.Id}{team}.json"), LabHunt.Run(lab, b, Int("--budget", b.Stage == "late" ? 350 : 160), Int("--mutations", b.Stage == "late" ? 4 : 2)));
+                    Save(Path.Combine(outDir, $"hunt-{b.Id}{team}.json"), LabHunt.Run(lab, b, Int("--budget", b.Stage == "late" ? 350 : 240), Int("--mutations", b.Stage == "late" ? 4 : 3),
+                        trial: File.Exists(Path.Combine(outDir, $"trial-{b.Id}.json")) ? JsonSerializer.Deserialize<LabTrialResult>(File.ReadAllText(Path.Combine(outDir, $"trial-{b.Id}.json"))) : null));
                     break;
             }
             Console.WriteLine($"lab {step} {b.Id}{team}: {watch.Elapsed.TotalSeconds:0} s");

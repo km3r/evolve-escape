@@ -125,6 +125,7 @@ Team stats (Support power, Threat) stay in solo: both have solo values (`charact
 - Shop offer count 4 vs 5 at 1P.
 
 ## Review notes
+- **2026-12-23 (user, Q-185; main session):** the shop sells 42 items (was 10), and leans toward cards that share a combo theme with what the player owns (`shop.json` `nudge`, 0.8 per piece, range 0.4–1.5). Item cards rise from 30–39% to 36–46% of shop cards. Report: `docs/balance/2026-12-23-items-shipped.md`.
 - **2026-12-22 (user, Q-183; main session):** no paid tier-ups. Instead, "a system to steer probabilities without fully just stopping. Weapons that don't fit should be less likely to show up." Built as `shop.json` `steer.rules`: a plug-in condition and a weight that multiplies the card's chance (0.01–10, never 0).
   - `steer/no-room` **0.25** (range 0.1–0.5): slots full, and the card doesn't combine, feed or fuse at its tier. `steer/helps-nothing` **0.4** (0.2–0.7): an item that only helps weapons you don't hold.
   - Tiers are steered too, so a copy at the tier you hold beats one you can't use. The new-family card (`explore`) and the item share follow the same weights. With a free slot, weapon odds don't change.

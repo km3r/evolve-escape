@@ -89,7 +89,10 @@ public static class LabReport
         Row("Money left after the last shop (median)", r => Median(r.Visits.GroupBy(v => (v.Seed, v.Slot)).Select(g => (double)g.MaxBy(v => v.Wave)!.MoneyOut)).ToString("0", CultureInfo.InvariantCulture));
         Row("Money left after W6 (median)", r => Median(r.Visits.Where(v => v.Wave == 6).Select(v => (double)v.MoneyOut)).ToString("0", CultureInfo.InvariantCulture));
         Row("Items bought per player", r => Mean(r.Runs.Select(x => (double)x.Items.Length)).ToString("0.0", CultureInfo.InvariantCulture));
-        Row("Runs with a combo by the end", r => P0(Mean(r.Visits.GroupBy(v => (v.Seed, v.Slot)).Select(g => g.Sum(v => v.Clicks) > 0 ? 1.0 : 0))));
+        Row("Runs with 2+ pieces of one combo theme", r => P0(Mean(r.Runs.Select(x => x.ComboPieces >= 2 ? 1.0 : 0))));
+        Row("Runs with 3+ pieces", r => P0(Mean(r.Runs.Select(x => x.ComboPieces >= 3 ? 1.0 : 0))));
+        Row("Same, runs that cleared 4+ waves", r => P0(Mean(r.Runs.Where(x => x.Waves >= 4).Select(x => x.ComboPieces >= 3 ? 1.0 : 0))));
+        Row("Runs with a measured combo by the end", r => P0(Mean(r.Visits.GroupBy(v => (v.Seed, v.Slot)).Select(g => g.Sum(v => v.Clicks) > 0 ? 1.0 : 0))));
         Row("First combo after wave (median of those)", r => Median(r.Visits.Where(v => v.Clicks > 0).GroupBy(v => (v.Seed, v.Slot)).Select(g => (double)g.Min(v => v.Wave))).ToString("0", CultureInfo.InvariantCulture));
         Row("Damage per second, wave 6 against wave 1", r => "x" + (Mean(r.Runs.Where(x => x.DpsByWave.Length >= 6).Select(x => x.DpsByWave[5])) / Math.Max(1, Mean(r.Runs.Select(x => x.DpsByWave.FirstOrDefault())))).ToString("0.0", CultureInfo.InvariantCulture));
         Row("Damage from the main weapon", r => P0(Mean(r.Runs.Select(x => x.TopSource))));

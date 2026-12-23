@@ -340,6 +340,8 @@ public enum StatRole
     DamageReduction,
     /// <summary>Seconds a hand-aimed hit makes its enemy the focus target that auto weapons prefer (Targeting Eye). 0 = off.</summary>
     FocusTarget,
+    /// <summary>Size of the player's explosions, bursts, clouds and mines: radius × (1 + this).</summary>
+    BlastSize,
     /// <summary>The share of weapon damage that heals the attacker (hits and weapon clouds; not status, reactions or objective targets).</summary>
     Lifesteal,
     /// <summary>Heal pickup drop chance from your kills: × (1 + this) (Q-108).</summary>
@@ -457,6 +459,10 @@ public sealed record ItemDef
     public CountModifierDef[] CountModifiers { get; init; } = [];
     /// <summary>Recipe hints show the exact partner and result for the player's weapons, this run (Recipe Scanner).</summary>
     public bool RevealsRecipes { get; init; }
+    /// <summary>The effect in a few words for the shop card (about 30 characters); the full text shows when it's selected.</summary>
+    public string? Short { get; init; }
+    /// <summary>Combo themes it belongs to (<c>registries/links.json</c>): the shop leans toward items that share one with what the player owns.</summary>
+    public string[] Links { get; init; } = [];
     /// <summary>A passive aura on the holder and nearby allies, like a mutation's (same-stat auras don't add up: the strongest wins).</summary>
     public PlayerAuraDef? Aura { get; init; }
     /// <summary>Each copy already owned raises the shop price by this share, compounding (0.5 = ×1.5 per copy; 0 = fixed price).</summary>
@@ -1539,6 +1545,8 @@ public sealed record ShopRulesDef
     public ShopPityDef? Pity { get; init; }
     /// <summary>Q-183: cards in some state (no room, helps nothing) get rarer or more common. Null = no steering.</summary>
     public ShopSteerDef? Steer { get; init; }
+    /// <summary>Lean toward cards that combine with what the player owns (<c>registries/links.json</c>). Null = no nudge.</summary>
+    public ShopNudgeDef? Nudge { get; init; }
     public string? Notes { get; init; }
 }
 
@@ -1591,6 +1599,46 @@ public sealed record ShopExploreDef
     public int Slots { get; init; } = 1;
     /// <summary>The tag namespace that counts as "new": a weapon none of whose values in it the player holds.</summary>
     public string Namespace { get; init; } = "family";
+}
+
+/// <summary>
+/// A combo theme (<c>registries/links.json</c>): items name it in their <c>links</c>; the theme names the weapons and
+/// mutations that go with it. A new combo is a row here plus a word on its items.
+/// </summary>
+public sealed record LinkDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>Weapons with any of these tags go with it.</summary>
+    public string[] WeaponTags { get; init; } = [];
+    public string[] Mutations { get; init; } = [];
+    /// <summary>Every implant goes with it.</summary>
+    public bool Implants { get; init; }
+}
+
+public sealed record LinkRegistryDef
+{
+    public LinkDef[] Links { get; init; } = [];
+    public string? Notes { get; init; }
+}
+
+/// <summary>
+/// The combo nudge: a card that shares a theme with what the player owns is a little likelier, by the number of pieces
+/// already there. Never a guarantee, and nothing gets rarer for not matching.
+/// </summary>
+public sealed record ShopNudgeDef
+{
+    /// <summary>Each piece owned adds this to an item card's weight (0.8 = one piece makes it 1.8 times as likely).</summary>
+    public float PerPiece { get; init; }
+    /// <summary>Pieces past this add nothing.</summary>
+    public float MaxPieces { get; init; } = 3f;
+    /// <summary>What one matching weapon counts as (weapons are common, so less than a piece), up to two weapons.</summary>
+    public float WeaponPiece { get; init; } = 0.25f;
+    /// <summary>The share of the nudge weapon cards get from matching items.</summary>
+    public float WeaponCards { get; init; }
+    /// <summary>The share of the nudge mutation offers get from matching items.</summary>
+    public float MutationCards { get; init; }
+    public string? Notes { get; init; }
 }
 
 /// <summary>Q-183: what makes a shop card less (or more) likely for a player (<c>OfferSteer</c> plug-ins by ID).</summary>

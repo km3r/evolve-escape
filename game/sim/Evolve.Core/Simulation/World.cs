@@ -2497,6 +2497,7 @@ public sealed partial class World
 
         public int HitCircle(float x, float y, float radius, float damageScale = 1f, float coreRadius = 0f, int coreExtraStacks = 0)
         {
+            radius *= world.BlastSize(Owner);
             var hits = new List<(int Index, int Extra)>();
             for (int i = 0; i < world._enemies.Count; i++)
             {
@@ -2524,7 +2525,7 @@ public sealed partial class World
         }
 
         public void Zone(float x, float y, float radius, float seconds, float damagePerTick, int cap, int intervalTicks = 0) =>
-            world.AddWeaponZone(Owner, Weapon, x, y, radius, seconds, damagePerTick * TierScale, cap, _slot, ByHand);
+            world.AddWeaponZone(Owner, Weapon, x, y, radius * world.BlastSize(Owner), seconds, damagePerTick * TierScale, cap, _slot, ByHand);
 
         public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap, string? kind = null)
         {
