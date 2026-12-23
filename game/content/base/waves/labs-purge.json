@@ -1,0 +1,101 @@
+{
+  "id": "wave/labs-purge",
+  "display": "Purge: Culture Floor",
+  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: W2, drag them through the acid. Straight walkers 40% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
+  "type": "wave-type/purge",
+  "params": {
+    "quota": [
+      60,
+      84,
+      105,
+      126
+    ]
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/stalker",
+      "enemy/lunger",
+      "enemy/slammer",
+      "enemy/spitter"
+    ],
+    "poolWeights": [
+      25.0,
+      12.5,
+      7.5,
+      1.67,
+      8.33
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "points": [
+      [
+        -19.5,
+        0
+      ],
+      [
+        19.5,
+        0
+      ],
+      [
+        -19.5,
+        -10
+      ],
+      [
+        6,
+        -12
+      ],
+      [
+        -6,
+        12
+      ],
+      [
+        19.5,
+        10
+      ]
+    ],
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 5.3,
+      "rampSeconds": 15,
+      "rampFrom": 0.3,
+      "playerMultiplier": [
+        1.0,
+        1.4,
+        1.75,
+        2.1
+      ],
+      "maxAlive": [
+        120,
+        160,
+        200,
+        240
+      ],
+      "enemyHpMultiplier": [
+        1.1,
+        1.21,
+        1.32,
+        1.43
+      ],
+      "eliteChance": 0.06,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3,
+      "minAlive": [
+        10,
+        14,
+        18,
+        22
+      ]
+    }
+  },
+  "targetSeconds": 50,
+  "softLimitSeconds": 70,
+  "hardLimitSeconds": 100,
+  "arena": "arena/culture-floor"
+}

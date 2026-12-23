@@ -1,0 +1,20 @@
+{
+  "id": "kit/overgrown",
+  "outline": 0,
+  "segment": 2,
+  "pieces": {
+    "wall": "res://art/kit/env_containment-wall.glb",
+    "cover": "res://art/kit/env_containment-cover.glb",
+    "pillar": "res://art/kit/env_containment-pillar.glb",
+    "breakable": "res://art/kit/env_containment-pillar.glb",
+    "crate": "res://art/kit/env_containment-crate.glb",
+    "door": "res://art/kit/env_containment-door.glb"
+  },
+  "notes": "Biome 2 placeholder: Containment pieces, moss floor (style guide: Overgrown Labs palette). Its own kit is art step 6.",
+  "floor": {
+    "color": "#2F3A2C",
+    "seam": "#242D22",
+    "panel": 2,
+    "checker": 0.05
+  }
+}

@@ -1993,6 +1993,8 @@ public sealed record FeatureKindDef
     public FeatureHurtsDef? Hurts { get; init; }
     /// <summary>It also hurts enemies inside (the live floor, the gas): no kill credit, no drops.</summary>
     public bool HurtsEnemies { get; init; }
+    /// <summary>Its per-tick damage to players shares one timer with every enemy pool and other kinds that say so (acid never adds up).</summary>
+    public bool SharesPoolTimer { get; init; }
     /// <summary>The minimum warning before it turns on (frames, ≥ the 24-frame telegraph floor when it hurts or blocks); an instance may lengthen it.</summary>
     public int WarningFrames { get; init; }
     /// <summary>A timed warning shows as an attack telegraph on its shape (the live floor's stripes), scaled like an attack wind-up when an enemy starts it.</summary>

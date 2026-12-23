@@ -213,7 +213,7 @@ public sealed partial class World
             {
                 Hostile = true, HurtsEnemies = kind.HurtsEnemies, X = f.CenterX, Y = f.CenterY, Radius = f.Radius,
                 HalfWidth = f.Radius > 0f ? 0f : (f.MaxX - f.MinX) * 0.5f, HalfDepth = f.Radius > 0f ? 0f : (f.MaxY - f.MinY) * 0.5f,
-                Damage = f.Damage, RemainingTicks = f.LiveTicks, Owner = -1, Weapon = -1, Status = -1,
+                Damage = f.Damage, RemainingTicks = f.LiveTicks, Owner = -1, Weapon = -1, Status = -1, Copy = kind.SharesPoolTimer ? EnemyPoolCopy : 0,
             });
         else if (f.LiveTicks >= 0) f.OffAt = Tick + f.LiveTicks;
         if (kind.BlocksBodies) ApplyWalls();

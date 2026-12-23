@@ -1,0 +1,18 @@
+{
+  "id": "run/labs",
+  "display": "Overgrown Labs only (test)",
+  "notes": "Testing only: starts in Biome 2. Use the console to hand out weapons first.",
+  "biomes": [
+    "biome/overgrown-labs"
+  ],
+  "startingPicks": [
+    {
+      "kind": "mutation",
+      "only": "implant"
+    },
+    {
+      "kind": "mutation",
+      "only": "serum"
+    }
+  ]
+}

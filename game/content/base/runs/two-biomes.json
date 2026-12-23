@@ -1,0 +1,19 @@
+{
+  "id": "run/two-biomes",
+  "display": "Two biomes (in progress)",
+  "notes": "Biome 1, then Overgrown Labs as far as it is built. Beside run/biome-1, not instead of it, until Biome 2 has been tested.",
+  "biomes": [
+    "biome/containment",
+    "biome/overgrown-labs"
+  ],
+  "startingPicks": [
+    {
+      "kind": "mutation",
+      "only": "implant"
+    },
+    {
+      "kind": "mutation",
+      "only": "serum"
+    }
+  ]
+}

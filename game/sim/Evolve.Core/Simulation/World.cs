@@ -1686,19 +1686,15 @@ public sealed partial class World
         for (int zi = 0; zi < zoneCount && zi < _zones.Count; zi++)
         {
             ZoneState z = _zones[zi];
-            if (z.Copy == EnemyPoolCopy)
+            if (z.Hostile)
             {
-                for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                for (int p = 0; p < SimConstants.MaxPlayers && z.Copy == EnemyPoolCopy; p++) // pools and acid: one timer per player
                 {
                     if (!_active[p] || _out[p] || Tick < _poolNext[p] || !z.Contains(_x[p], _y[p], 0f)) continue;
                     _poolNext[p] = Tick + z.IntervalTicks;
                     DamagePlayer(p, z.Damage, -1, DamageKind.Zone);
                 }
-                continue;
-            }
-            if (z.Hostile)
-            {
-                for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                for (int p = 0; p < SimConstants.MaxPlayers && z.Copy != EnemyPoolCopy; p++)
                     if (_active[p] && !_out[p] && ZoneTickDue(z, p, z.Contains(_x[p], _y[p], 0f)))
                         DamagePlayer(p, z.Damage, -1, DamageKind.Zone);
                 if (!z.HurtsEnemies) continue;
