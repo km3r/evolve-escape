@@ -1,13 +1,13 @@
 # All-screens redesign mock-ups (N1 Issue 22)
 
-Status: Proposed for the changed sections (Simplify pass, §2 Tips default only, §3, §4, §5.0–§5.5, §6, §7, §8, §13); Approved for the rest · Owner: ui-ux-designer · Last updated: 2026-12-22
+Status: Approved · Owner: ui-ux-designer · Last updated: 2026-12-22
 
-**Approved by the user 2026-12-21 with one change: no 130% text at 3–4P (Q-182).** C1–C7 are decided as recommended (§12). **2026-12-22 (Q-184 (a)):** the user asked for one cutting pass before N2 builds this. The changed sections wait for a review of the new sheets, then this set is the N2 build spec.
+**Approved by the user 2026-12-21 with one change: no 130% text at 3–4P (Q-182).** C1–C7 are decided as recommended (§12). **2026-12-22 (Q-184 (a)):** the user asked for one cutting pass before N2 builds this. **Approved by the user 2026-12-22**, with S-a to S-e as recommended (§S.6) and the Breakdown as a character sheet (§5.2). This set is the N2 build spec.
 
 Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes each one from the Issue 21 kit as a gallery page and renders contact sheets. Rules come from `design-system.md` (Approved), `ui-ux.md` §1–§24, `pause-menu.md` and ADR-0006. The break keeps the icon language of build legibility round 3 (`docs/reviews/2026-12-13-build-legibility-ux-review.md`), but shows less of it at once.
 
 ## Simplify pass (2026-12-22)
-From playtest H6, H7 and List E (`docs/playtests/2026-12-22-debrief.md`). Where an older doc (`ui-ux.md` §4, §5, §19.4a, §21.4–§21.5) shows more on a main screen, this pass wins once approved.
+From playtest H6, H7 and List E (`docs/playtests/2026-12-22-debrief.md`). Where an older doc (`ui-ux.md` §4, §5, §19.4a, §21.4–§21.5) shows more on a main screen, this pass wins (approved 2026-12-22).
 
 **Rules:** one question per screen · each fact once per screen · only what the choice in front of you needs · the rest is one press away: **Ⓨ Details** (about the focused thing) or **View Breakdown** (about your whole build) · cut or move, never add.
 
@@ -128,7 +128,7 @@ Files: `Mockups/MockupPages*.cs`, `Kit/Kit.cs`, `ui-mockups/mockups.json`. Rects
 - **Hint cut-off:** `WaveHud.Hint` stops at 4 lines of 308 px, and today's text needs more. Changing the row in `hints.json` to "{glyph} {element} · {verb}. Two elements on one enemy react." fixes it with no code.
 
 ### S.6 Choices for the user
-The sheets draw the recommended option.
+**Decided 2026-12-22 (user: "Yes"): S-a (a) · S-b (a) · S-c (a) · S-d (a) · S-e (a).** The table keeps the options for the record.
 
 | # | Choice | Options | Recommendation |
 |---|---|---|---|

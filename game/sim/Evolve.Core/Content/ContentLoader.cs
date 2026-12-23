@@ -247,6 +247,12 @@ public static partial class ContentLoader
                 }
                 if (sr.Explore is { Slots: < 0 } || sr.Explore?.Slots > sr.OffersPerBreak) report.Error(rel, "explore.slots", "must be 0..offersPerBreak");
                 if (sr.Pity is { Breaks: < 1 }) report.Error(rel, "pity.breaks", "must be >= 1");
+                foreach (ShopSteerRuleDef st in sr.Steer?.Rules ?? [])
+                {
+                    if (!Simulation.OfferSteer.Rules.ContainsKey(st.When))
+                        report.Error(rel, "steer.rules", $"unknown steering plug-in '{st.When}' (known: {string.Join(", ", Simulation.OfferSteer.Rules.Keys)})");
+                    if (st.Weight is not (>= 0.01f and <= 10f)) report.Error(rel, "steer.rules", $"'{st.When}' weight must be 0.01-10 (steering never removes a card)");
+                }
             }
 
             string metaPath = Path.Combine(packDir, "registries", "meta.json");

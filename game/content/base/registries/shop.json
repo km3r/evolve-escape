@@ -94,5 +94,12 @@
   "pity": {
     "breaks": 3,
     "resetOnSpecial": true
+  },
+  "steer": {
+    "notes": "Q-183 (user, 2026-12-22: steer probabilities without fully stopping; weapons that don't fit should be less likely). A card's chance is multiplied by the weight of every rule that matches it; never 0. When most weapons don't fit, items take part of their place. Rules are plug-ins (OfferSteer).",
+    "rules": [
+      { "when": "steer/no-room", "weight": 0.25 },
+      { "when": "steer/helps-nothing", "weight": 0.4 }
+    ]
   }
 }

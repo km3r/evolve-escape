@@ -1526,6 +1526,8 @@ public sealed record ShopRulesDef
     public ShopExploreDef? Explore { get; init; }
     /// <summary>Q-140 (a): after this many breaks with no on-build weapon card, the next break shows one. Null = no pity.</summary>
     public ShopPityDef? Pity { get; init; }
+    /// <summary>Q-183: cards in some state (no room, helps nothing) get rarer or more common. Null = no steering.</summary>
+    public ShopSteerDef? Steer { get; init; }
     public string? Notes { get; init; }
 }
 
@@ -1578,6 +1580,21 @@ public sealed record ShopExploreDef
     public int Slots { get; init; } = 1;
     /// <summary>The tag namespace that counts as "new": a weapon none of whose values in it the player holds.</summary>
     public string Namespace { get; init; } = "family";
+}
+
+/// <summary>Q-183: what makes a shop card less (or more) likely for a player (<c>OfferSteer</c> plug-ins by ID).</summary>
+public sealed record ShopSteerDef
+{
+    public ShopSteerRuleDef[] Rules { get; init; } = [];
+    public string? Notes { get; init; }
+}
+
+public sealed record ShopSteerRuleDef
+{
+    /// <summary>The plug-in that says when it applies: <c>steer/no-room</c>, <c>steer/helps-nothing</c>.</summary>
+    public required string When { get; init; }
+    /// <summary>The card's chance is multiplied by this: below 1 = rarer, above 1 = more common, never 0.</summary>
+    public required float Weight { get; init; }
 }
 
 public sealed record ShopPityDef

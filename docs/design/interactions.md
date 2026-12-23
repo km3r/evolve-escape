@@ -479,6 +479,7 @@ The hints don't replace F2–F4: the greyscale test is judged with hints off. Th
 | impact spark | `statusEvery`, `statusStacks`, fallback shots | a spark only on hits that add stacks; fallback shots spark | presentation | ≥ 6 f per enemy per element; screen cap | Proposed |
 | reaction readout | consumed-stack owners | combo pips + `reaction/combo` layer when an ally's stack was used | presentation | popup merge; ≤ 1 combo cue per 20 f | Proposed |
 | `affinity/element-complement` | shop affinity | a different-element weapon counts as a match while you hold exactly 1 element | affinity rules | `targetShare`, `maxMultiplier` | Proposed |
+| `steer/no-room` · `steer/helps-nothing` | shop steering (Q-183) | a weapon with no place (slots full; no combine, feed or fuse) or an item that helps none of your weapons is less likely, never gone | multiplies affinity; also steers tiers, the explore card, pity and the item share | `steer.rules[].weight` | Built 2026-12-22 |
 | element hints (H1–H5) | co-op | per player, once per profile, own panel | — | ≤ 1 hint per panel at a time | Proposed |
 
 #### 4.10.9 Degenerate builds (Elements pass 1)
