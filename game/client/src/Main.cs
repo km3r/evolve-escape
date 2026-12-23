@@ -94,7 +94,7 @@ public partial class Main : Node3D
     private Ui.ResultsScreen _results = null!;
     private Ui.DisconnectOverlay _disconnect = null!;
     private Ui.PauseMenu _pause = null!;
-    private Ui.BreakScreen? _pauseSheets; // Pause › BUILDS: its own instance, so the break's panels keep their state
+    private Ui.BuildsPage? _pauseSheets; // Pause › BUILDS: every player's Breakdown
     /// <summary>This run's result is in the profile (once per run: the results path, an abandon or a window close; G04).</summary>
     private bool _runRecorded;
     /// <summary>The current play session's replay file stem (N1 Issue 2); null until its first save.</summary>
@@ -426,16 +426,18 @@ public partial class Main : Node3D
                     if (_session.Console($"leave {_pause.LeaveSlot + 1}").Ok) _input.Router.Release(_pause.LeaveSlot);
                     break;
                 case Ui.PauseAction.Builds:
-                    _pauseSheets ??= new Ui.BreakScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot) };
-                    _pauseSheets.ShowSheets(pw, layer: 5);
+                    _pauseSheets ??= new Ui.BuildsPage(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode == Mode.Demo || _input.Router.IsConnected(slot) };
+                    _pauseSheets.Show(pw);
+                    foreach (string keys in _uiKeys) // agents' screenshots: --pause-at 4:1:builds --ui-keys "1:RB"
+                        if (keys.IndexOf(':') is int ka and > 0 && int.TryParse(keys[..ka], out int ks) && ks is >= 1 and <= 4) _pauseSheets.Script(ks - 1, keys[(ka + 1)..]);
                     break;
                 case Ui.PauseAction.Note: OpenNote(_pause.ActingSlot, _input.Router.DeviceInSlot(Math.Max(0, _pause.ActingSlot)), fromPause: true); break;
                 case Ui.PauseAction.Help: EnsureMenu().OpenPage(settings: false); break;
                 case Ui.PauseAction.Settings: EnsureMenu().OpenPage(settings: true); break;
             }
-            if (_pause.SubPage && _pauseSheets is { SheetsOnly: true } && !(held || _input.Router.Paused))
+            if (_pause.SubPage && _pauseSheets is { Visible: true } && !(held || _input.Router.Paused))
             {
-                int r = _pauseSheets.UpdateSheets(pw, delta, MenuButtonsFor);
+                int r = _pauseSheets.Update(pw, delta, MenuButtonsFor);
                 if (r != 0) _pause.SubPageClosed(resume: r == 2, inWave);
             }
             // Pause › HELP / SETTINGS: the main menu's page, driven by the joined players (free pads do nothing).
@@ -921,7 +923,7 @@ public partial class Main : Node3D
     private void EndSession()
     {
         if (_pause.SubPage) _menu?.Close(); // a pause page never outlives its run
-        _pauseSheets?.HideSheets();
+        _pauseSheets?.Hide();
         _disconnect.Hide();
         _pause.Hide();
         SaveReplay();
