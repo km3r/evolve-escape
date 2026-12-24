@@ -1,7 +1,7 @@
 {
   "id": "wave/labs-nest",
   "display": "Lockdown: Nest",
-  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: choice 1 B; the nests use the vent until they have their own body. Straight walkers 35% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
+  "notes": "docs/design/content/biomes/overgrown-labs.md choice 1 B; the nests use the vent until they have their own body. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1. The Burrower, Mender, Snare Vine and Hive Node don't exist yet: their share went to Stalkers and Spitters.",
   "type": "wave-type/lockdown",
   "params": {
     "sockets": [
@@ -41,16 +41,14 @@
     "pool": [
       "enemy/crawler",
       "enemy/stalker",
-      "enemy/lunger",
-      "enemy/slammer",
+      "enemy/splitter",
       "enemy/spitter"
     ],
     "poolWeights": [
-      25.0,
+      20.0,
       15.0,
-      5.0,
-      1.67,
-      8.33
+      4.0,
+      10.0
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,

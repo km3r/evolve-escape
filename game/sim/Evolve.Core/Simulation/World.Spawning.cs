@@ -49,6 +49,17 @@ public sealed partial class World
         /// <summary>Wave end: markers despawn with no effect.</summary>
         public void ClearMarkers() => _spawnMarkers.Clear();
 
+        /// <summary>Move the markers <paramref name="move"/> says are on bad floor (a pit opened under them).</summary>
+        public void MoveMarkers(Func<float, float, (float X, float Y)> move)
+        {
+            for (int i = 0; i < _spawnMarkers.Count; i++)
+            {
+                SpawnMarker m = _spawnMarkers[i];
+                (float x, float y) = move(m.X, m.Y);
+                if (x != m.X || y != m.Y) _spawnMarkers[i] = m with { X = x, Y = y };
+            }
+        }
+
         /// <summary>Mixed at the same point of <see cref="ComputeHash"/> as before the move.</summary>
         public void MixHash(ref ulong h)
         {

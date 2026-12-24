@@ -22,8 +22,9 @@ public static class SimConstants
     /// 10 (2026-12-23): weapon knockback (Sledge, Riot Shield), and elites with the first trait resist pushes like the rest.
     /// 11 (2026-12-23): weapon effects can grow with the weapon's level, and an auto weapon can have a second auto part (Rot Grinder).
     /// 12 (2026-12-23): Spitter, Slammer and Stalker in the Biome 1 waves; enemy pools share one damage timer per player.
+    /// 13 (2026-12-23): Biome 2 step 2: arena features on a timetable, pits, revive markers off arena hazards, enemies that split.
     /// </summary>
-    public const int SimVersion = 12;
+    public const int SimVersion = 13;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;

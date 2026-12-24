@@ -1,7 +1,7 @@
 {
   "id": "wave/labs-survive-c1",
   "display": "Survive: Culture Floor (W3)",
-  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: choice 1 C, the default. Straight walkers 40% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
+  "notes": "docs/design/content/biomes/overgrown-labs.md choice 1 C. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1. The Burrower, Mender, Snare Vine and Hive Node don't exist yet: their share went to Stalkers and Spitters.",
   "type": "wave-type/survive",
   "params": {
     "seconds": 45
@@ -11,17 +11,13 @@
       "enemy/crawler",
       "enemy/stalker",
       "enemy/lunger",
-      "enemy/brute",
-      "enemy/slammer",
       "enemy/spitter"
     ],
     "poolWeights": [
-      20.0,
       15.0,
-      5.0,
-      1.25,
-      1.67,
-      6.67
+      20.0,
+      7.5,
+      10.0
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,

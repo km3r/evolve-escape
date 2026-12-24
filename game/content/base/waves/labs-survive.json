@@ -1,7 +1,7 @@
 {
   "id": "wave/labs-survive",
-  "display": "Survive: Culture Floor",
-  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: W1. Straight walkers 30% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
+  "display": "Survive: Hydroponics",
+  "notes": "docs/design/content/biomes/overgrown-labs.md W1: leave each pocket on the beat, as spores fill it. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1. The Burrower, Mender, Snare Vine and Hive Node don't exist yet: their share went to Stalkers and Spitters.",
   "type": "wave-type/survive",
   "params": {
     "seconds": 45
@@ -16,40 +16,17 @@
     ],
     "poolWeights": [
       20.0,
-      15.0,
+      14.0,
       5.0,
       2.5,
-      8.33
+      9.0
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,
     "spawnMarkerTicks": 30,
-    "points": [
-      [
-        -19.5,
-        0
-      ],
-      [
-        19.5,
-        0
-      ],
-      [
-        -19.5,
-        -10
-      ],
-      [
-        6,
-        -12
-      ],
-      [
-        -6,
-        12
-      ],
-      [
-        19.5,
-        10
-      ]
-    ],
+    "points": {
+      "layout": "vents"
+    },
     "pointMinPlayerDistance": 4,
     "budget": {
       "threat": 135,
@@ -96,5 +73,5 @@
     }
   },
   "hardLimitSeconds": 90,
-  "arena": "arena/culture-floor"
+  "arena": "arena/hydroponics"
 }

@@ -1,0 +1,10 @@
+{
+  "id": "feature/acid-front",
+  "display": "Acid flood",
+  "notes": "docs/design/content/biomes/overgrown-labs.md sublevel: the Escape wave's flood. The gas rules (a share of max HP, ignoring armor) with an acid look.",
+  "hurts": {
+    "maxHpSharePerSecond": 0.15
+  },
+  "hurtsEnemies": true,
+  "warningFrames": 60
+}
