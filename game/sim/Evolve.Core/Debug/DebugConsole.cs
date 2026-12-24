@@ -56,6 +56,7 @@ public static class DebugConsole
         {
             "help" => new DebugResult(true, Usage),
             "spawn" => Spawn(world, t),
+            "give" when t.Length > 3 && t[3] == "all" => GiveAll(world, t),
             "give" => Give(world, t),
             "drop" => Drop(world, t),
             "god" => God(world, t),
@@ -75,6 +76,21 @@ public static class DebugConsole
             "tune" => Tune(world, t),
             _ => Fail($"unknown command '{t[0]}'"),
         };
+    }
+
+    /// <summary><c>give &lt;what&gt; &lt;id&gt; all [n]</c>: the same for every player in the run (playtest scenarios); the first failure stops it.</summary>
+    private static DebugResult GiveAll(World world, string[] t)
+    {
+        DebugResult r = Fail("nobody is playing");
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!world.IsActive(p)) continue;
+            string[] one = [.. t];
+            one[3] = (p + 1).ToString(CultureInfo.InvariantCulture);
+            r = Give(world, one);
+            if (!r.Ok) return r;
+        }
+        return r;
     }
 
     /// <summary><c>boss phase &lt;n&gt;</c> (N1 Issue 8): the living boss crosses into phase n (1-based) now.</summary>
