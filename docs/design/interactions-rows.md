@@ -1,6 +1,6 @@
 # Interactions: per-content rows (GENERATED)
 
-Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `91F636A6DFCD673C`
+Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `EBB52B50C8528039`
 
 > **Do not edit:** generated from `game/content/*/` and `docs/design/interactions.md` §12 by `evolve-runner interactions-rows`; edit the data or the hand notes instead, then regenerate. `evolve-runner interactions-rows --check` (a `check.ps1` step) fails while this file is out of date.
 > Spec (inputs, columns, checks): `interactions.md` §12.1. Tag → rules lookup: §12.2. Hand notes: the `ID` tables in §12.
@@ -153,8 +153,8 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `enemy/slammer` | Slammer | — | — | armor 2 · attack hit | — | **Item:** Slammer<br>**Key interactions:** interrupt works in the air too (a push ≥ 0.5 u swats it down); blocked on the way = no slam<br>**Worst combo:** 5 circles on a tight 4P team<br>**Limit:** token 1 per player, 50 f stuck after | `docs/design/content/enemies/slammer.md` |
 | `enemy/sniper-drone` | Sniper drone | — | — | attack hit | — | **Item:** Sniper drone<br>**Key interactions:** interrupt incl. flash; 1 laser per player<br>**Worst combo:** lock on a boxed-in player<br>**Limit:** 72 f wind-up | `docs/design/content/enemies/sniper-drone.md` |
 | `enemy/spitter` | Spitter | — | — | attack hit | — | **Item:** Spitter<br>**Key interactions:** interrupt in the wind-up; a glob in the air always lands; every enemy pool shares one damage timer per player<br>**Worst combo:** 6 pools on a Hold zone at 4P<br>**Limit:** one pool each, no lob inside 3 u, token 1, burst grace | `docs/design/content/enemies/spitter.md` |
-| `enemy/splitling` | Splitling | — | — | — | — | TBD: no hand note | `docs/design/content/enemies/splitter.md` |
-| `enemy/splitter` | Splitter | — | — | — | — | TBD: no hand note | `docs/design/content/enemies/splitter.md` |
+| `enemy/splitling` | Splitling | — | — | — | — | **Item:** Splitling<br>**Key interactions:** no quota, no XP, currency or heal roll, no threat; never splits, never elite; on-kill effects do fire on it<br>**Worst combo:** on-kill builds feed on three extra bodies<br>**Limit:** 9 HP, comes only from a Splitter | `docs/design/content/enemies/splitter.md` |
+| `enemy/splitter` | Splitter | — | — | — | — | **Item:** Splitter<br>**Key interactions:** splits on any death (acid, gas, elites' burst first, then the children); splits where it lies, so a knockback chooses the spot; never into a wall or over a pit; the Splitter counts for Purge, its children never do<br>**Worst combo:** 11 killed in one blast at 4P: 33 Splitlings<br>**Limit:** its own alive cap, 12 f spawn markers, spending pauses while over the cap | `docs/design/content/enemies/splitter.md` |
 | `enemy/stalker` | Stalker | — | — | attack hit | — | **Item:** Stalker<br>**Key interactions:** interrupt rule; token 2 per player; reads the target's facing (hand aim, else last move)<br>**Worst combo:** 14 around a 4P team at the wall, Lungers in front<br>**Limit:** token, 30 f line, `maxAlive`, rushes anyway after 240 f | `docs/design/content/enemies/stalker.md` |
 | `enemy/terminal` | Terminal | — | — | armor 0 · resist.displace immune | §7.1 | TBD: no hand note | — |
 | `enemy/vent` | Spawn vent | — | — | armor 0 · resist.displace immune | §7.1 | TBD: no hand note | — |
@@ -170,7 +170,7 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 
 ## Checks
 
-- no hand note (8; TBD: systems-designer): `weapon/auto-shotgun`, `item/targeting-chip`, `enemy/lockdown-core`, `enemy/splitling`, `enemy/splitter`, `enemy/terminal`, `enemy/vent`, `enemy/warden-unit`
+- no hand note (6; TBD: systems-designer): `weapon/auto-shotgun`, `item/targeting-chip`, `enemy/lockdown-core`, `enemy/terminal`, `enemy/vent`, `enemy/warden-unit`
 - `weapon/acid-sprayer`: spec tags differ from data (data has `tier:1`)
 - `weapon/attack-drone`: spec tags differ from data (data has `tier:1`)
 - `weapon/bone-saw`: spec tags differ from data (data has `tier:1`)

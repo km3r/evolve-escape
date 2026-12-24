@@ -1,1 +1,59 @@
-{ "id": "enemy/splitter", "greybox": true }
+{
+  "id": "enemy/splitter",
+  "model": "res://art/enemies/enm_splitter.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "creature": {
+    "stepLength": 0.9,
+    "turn": 4,
+    "lean": 3,
+    "accelLean": 3,
+    "stiffness": 7,
+    "damping": 0.45,
+    "bob": 0.04,
+    "roll": 5,
+    "breathe": 0.035,
+    "breatheRate": 0.5,
+    "flinch": 5,
+    "bones": [
+      {
+        "bone": "leg_L0",
+        "swing": 22,
+        "lift": 8
+      },
+      {
+        "bone": "leg_R0",
+        "swing": 22,
+        "lift": 8,
+        "phase": 0.5
+      },
+      {
+        "bone": "leg_L1",
+        "swing": 22,
+        "lift": 8,
+        "phase": 0.5
+      },
+      {
+        "bone": "leg_R1",
+        "swing": 22,
+        "lift": 8
+      },
+      {
+        "bone": "head",
+        "idle": 5,
+        "idleRate": 0.5
+      },
+      {
+        "bone": "lump_L",
+        "idle": 7,
+        "idleRate": 0.6
+      },
+      {
+        "bone": "lump_R",
+        "idle": 7,
+        "idleRate": 0.7
+      }
+    ]
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/splitter-kit.json) and rigged by rig_enemy.py, 2026-12-23; not reviewed by the user yet. The three lumps stir on their own."
+}

@@ -1,0 +1,116 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-23 (Biome 2). Blender frame: z up, front -Y, metres at game size. Not reviewed by the user yet. One of the Splitter's lumps, on its own legs.",
+ "_prefix": "enm",
+ "splitling": {
+  "parts": [
+   {
+    "shape": "dome",
+    "radius": 0.21,
+    "squash": 0.85,
+    "cut": 0.5,
+    "segments": 9,
+    "at": [
+     0,
+     0.02,
+     0.17
+    ],
+    "colour": "mutant"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.095,
+    "squash": 0.7,
+    "cut": 0.4,
+    "segments": 6,
+    "at": [
+     0,
+     0.03,
+     0.33
+    ],
+    "colour": "mutant-pale"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.18,
+     0.04,
+     0.05
+    ],
+    "at": [
+     0,
+     -0.2,
+     0.19
+    ],
+    "colour": "hostile"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.05,
+    "length": 0.2,
+    "segments": 5,
+    "rotate": [
+     -20,
+     -38,
+     0
+    ],
+    "at": [
+     0.19,
+     -0.12,
+     0.075
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.05,
+    "length": 0.2,
+    "segments": 5,
+    "rotate": [
+     -20,
+     38,
+     0
+    ],
+    "at": [
+     -0.19,
+     -0.12,
+     0.075
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.05,
+    "length": 0.2,
+    "segments": 5,
+    "rotate": [
+     20,
+     -38,
+     0
+    ],
+    "at": [
+     0.19,
+     0.17,
+     0.075
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.05,
+    "length": 0.2,
+    "segments": 5,
+    "rotate": [
+     20,
+     38,
+     0
+    ],
+    "at": [
+     -0.19,
+     0.17,
+     0.075
+    ],
+    "colour": "mutant-deep"
+   }
+  ]
+ }
+}

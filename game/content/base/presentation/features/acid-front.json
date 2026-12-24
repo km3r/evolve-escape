@@ -1,1 +1,25 @@
-{ "id": "feature/acid-front", "renderer": "renderer/volume" }
+{
+  "id": "feature/acid-front",
+  "renderer": "renderer/volume",
+  "feature": {
+    "fill": [
+      1,
+      0.176,
+      0.333,
+      0.28
+    ],
+    "edge": [
+      1,
+      0.62,
+      0.7,
+      0.95
+    ],
+    "warningEdge": [
+      1,
+      0.85,
+      0.2,
+      0.95
+    ]
+  },
+  "notes": "Biome 2 Escape: the gas look in the hostile hue (style guide 13: acid is never green); amber outline = floods next. Not reviewed by the user yet."
+}

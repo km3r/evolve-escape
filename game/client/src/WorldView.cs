@@ -339,6 +339,7 @@ public sealed partial class WorldView
         RenderProjectiles(world, alpha);
         RenderZones(world); // the plain zones and renderer/stripes features
         RenderWallSegments(world); // renderer/wall-segment features (the force-field doors)
+        RenderFloorHazards(world); // renderer/spores and renderer/pit features (Biome 2)
         RenderAttackSources(world); // rig-driver/attack-sources: where a boss's attacks come from (G1)
         RenderTelegraphs(world);
         RenderFlights(world, alpha); // lobbed acid on its way to its landing circle

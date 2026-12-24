@@ -1,0 +1,180 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-23 (Biome 2). Blender frame: z up, front -Y, metres at game size. Not reviewed by the user yet. Three lumps on one dark core with seams between them: you can count what it will become.",
+ "_prefix": "enm",
+ "splitter": {
+  "parts": [
+   {
+    "shape": "cylinder",
+    "radius": 0.46,
+    "length": 0.3,
+    "segments": 12,
+    "at": [
+     0,
+     0,
+     0.32
+    ],
+    "colour": "mutant-dark"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.37,
+    "squash": 0.85,
+    "cut": 0.5,
+    "segments": 12,
+    "at": [
+     0.0,
+     -0.38,
+     0.42
+    ],
+    "colour": "mutant"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.15,
+    "squash": 0.7,
+    "cut": 0.4,
+    "segments": 8,
+    "at": [
+     0.0,
+     -0.399,
+     0.7
+    ],
+    "colour": "mutant-pale"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.37,
+    "squash": 0.85,
+    "cut": 0.5,
+    "segments": 12,
+    "at": [
+     0.329,
+     0.19,
+     0.42
+    ],
+    "colour": "mutant"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.15,
+    "squash": 0.7,
+    "cut": 0.4,
+    "segments": 8,
+    "at": [
+     0.346,
+     0.199,
+     0.7
+    ],
+    "colour": "mutant-pale"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.37,
+    "squash": 0.85,
+    "cut": 0.5,
+    "segments": 12,
+    "at": [
+     -0.329,
+     0.19,
+     0.42
+    ],
+    "colour": "mutant"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.15,
+    "squash": 0.7,
+    "cut": 0.4,
+    "segments": 8,
+    "at": [
+     -0.346,
+     0.199,
+     0.7
+    ],
+    "colour": "mutant-pale"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.3,
+     0.06,
+     0.07
+    ],
+    "at": [
+     0,
+     -0.755,
+     0.45
+    ],
+    "colour": "hostile"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.13,
+    "length": 0.34,
+    "segments": 7,
+    "rotate": [
+     -18,
+     -24,
+     0
+    ],
+    "at": [
+     0.42,
+     -0.34,
+     0.14
+    ],
+    "colour": "mutant-dark"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.13,
+    "length": 0.34,
+    "segments": 7,
+    "rotate": [
+     -18,
+     24,
+     0
+    ],
+    "at": [
+     -0.42,
+     -0.34,
+     0.14
+    ],
+    "colour": "mutant-dark"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.13,
+    "length": 0.34,
+    "segments": 7,
+    "rotate": [
+     22,
+     -20,
+     0
+    ],
+    "at": [
+     0.4,
+     0.46,
+     0.14
+    ],
+    "colour": "mutant-dark"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.13,
+    "length": 0.34,
+    "segments": 7,
+    "rotate": [
+     22,
+     20,
+     0
+    ],
+    "at": [
+     -0.4,
+     0.46,
+     0.14
+    ],
+    "colour": "mutant-dark"
+   }
+  ]
+ }
+}
