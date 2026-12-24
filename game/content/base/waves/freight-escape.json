@@ -1,7 +1,7 @@
 {
   "id": "wave/freight-escape",
   "display": "Escape: Freight Dock",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 A (Extra XP): 4 gas steps at 12 s, pad opens after step 3; chasers only. No quick-clear bonus and no soft-limit ramp (the gas is the ramp). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 5.28 -> 4.4 (B0 120 -> 100). 2026-11-17 bulkhead breakout (wave-types-pass.md §2.1, Q-125 B, user): 3 bulkheads on the step lines, one release panel each (two at 3P+, alternating north/south); the lift opens when the last bulkhead opens; panel HP 180/220/260 at 1P (assumption, difficulty-designer tunes); time bonus target 32 s, soft limit 48 s (the last step reaches the pad ring). 2026-11-20 (playtest 2026-11-17 G7, \"still a little too easy\"): small step, rate 4.4 -> 4.84 (+10%), panel HP 180/220/260 -> 210/250/300 (~+15%). 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1. 2026-12-23 (playtest H4, enemies that don't walk straight at you): Stalker 4 and Spitter 2; the Crawler goes from 10 to 6.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 A (Extra XP): 4 gas steps at 12 s, pad opens after step 3; chasers only. No quick-clear bonus and no soft-limit ramp (the gas is the ramp). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 5.28 -> 4.4 (B0 120 -> 100). 2026-11-17 bulkhead breakout (wave-types-pass.md §2.1, Q-125 B, user): 3 bulkheads on the step lines, one release panel each (two at 3P+, alternating north/south); the lift opens when the last bulkhead opens; panel HP 180/220/260 at 1P (assumption, difficulty-designer tunes); time bonus target 32 s, soft limit 48 s (the last step reaches the pad ring). 2026-11-20 (playtest 2026-11-17 G7, \"still a little too easy\"): small step, rate 4.4 -> 4.84 (+10%), panel HP 180/220/260 -> 210/250/300 (~+15%). 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1. 2026-12-23 (playtest H4, enemies that don't walk straight at you): Stalker 4 and Spitter 2; the Crawler goes from 10 to 6. 2026-12-23 (user: 'You can adjust biome 1 too if you are certain'): doors broke in 13-15 s against the 32 s target, for 0.03 of a health bar. Panel HP 210/250/300 -> 340/400/480 (x1.6 solo) and panelHpMultiplier 1.6/2.1/2.6 -> 2/2.6/3.25 (x2 in a team). Bots: docs/balance/2026-12-23-overgrown-labs.md, Escape.",
   "type": "wave-type/escape",
   "params": {
     "pad": {
@@ -21,7 +21,7 @@
     "bulkheads": [
       {
         "x": -11,
-        "hp": 210,
+        "hp": 340,
         "panels": [
           [
             -12.2,
@@ -35,7 +35,7 @@
       },
       {
         "x": -3,
-        "hp": 250,
+        "hp": 400,
         "panels": [
           [
             -4.2,
@@ -49,7 +49,7 @@
       },
       {
         "x": 5,
-        "hp": 300,
+        "hp": 480,
         "panels": [
           [
             3.8,
@@ -71,9 +71,9 @@
     "panelEnemy": "enemy/terminal",
     "panelHpMultiplier": [
       1.0,
-      1.6,
-      2.1,
-      2.6
+      2.0,
+      2.6,
+      3.25
     ]
   },
   "spawns": {

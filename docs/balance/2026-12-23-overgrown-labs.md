@@ -27,3 +27,17 @@ Share of max HP lost per wave. Biome 1's seven fights average 0.57 solo and 0.49
 - Bots don't use the acid on purpose, and nobody has played it.
 
 ## Review notes
+
+## Escape, both biomes (2026-12-23)
+Doors broke far too fast, so the gas never mattered. Bots with the Escape as the only branch (120 solo and 40-60 team runs each; 700 for average solo, because few get that far):
+
+| Biome 1 doors | Skilled 1P | Average 1P | Average 4P |
+|---|---|---|---|
+| Before (210/250/300) | 13 s, 0.03 of a health bar, 1 of 45 wiped | 17 s, 0.06, 0 of 15 | 15 s, 0.04, 0 of 21 |
+| x1.6 | **18 s, 0.14, 3 of 45** | **27 s, 0.44, 3 of 15** | - |
+| x2 | 23 s, 0.28, 4 of 45 | 30 s, 0.57, 4 of 15 | **about 26 s, 0.21, 2 of 34** |
+| x3 | 27 s, 0.57, 12 of 45 | too few runs | 33 s, 0.40, 1 of 21 |
+
+Shipped (bold): x1.6 solo, about x2 for teams. Runs won did not move beyond noise (skilled solo 33 -> 34 of 120; 4P 14 of 40 -> 22 of 60). 2P is thin: 5 teams reached it, 1 wiped. Biome 2's Escape went from 315/375/450 to 800/950/1150: 16-17 s -> 22 s solo and 28 s at 4P, 0.29 and 0.26 of a health bar.
+
+**Watch:** average solo bots win under 1% of Biome 1 runs, before and after this change. Whether that is the bots or the game needs a person playing solo on Normal.

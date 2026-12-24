@@ -89,7 +89,7 @@ pwsh game/tools/export.ps1 -Platform Linux                                    # 
 pwsh game/tools/determinism.ps1 [-Distro Ubuntu-24.04 -Seeds 4]              # Windows vs Linux hashes (self-contained linux-x64 runner, no .NET in WSL); exit 0 same, 1 drift, 2 no distro (prints manual steps)
 dotnet run --project game/tools/Evolve.Runner -c Release -- run --run run/biome-1 --seeds 4 --players 4 --replay-out game/build/replays   # save each bot run's replay (seed-<n>.replay.json) to verify elsewhere
 pwsh game/tools/bench.ps1 [-GpuIndex 1 -Resolution 1280x800 -Label igpu]       # bench: Markdown row + CSV in game/build/bench/
-pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Run w5-hold      # a real 4P Biome 1 scene (w3-survive w5-hold warden escape lockdown-ai break break-shop break-loadout); add -Overdraw -Census for draw calls and overdraw
+pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Run w5-hold      # a real 4P Biome 1 scene (w3-survive w5-hold warden escape lockdown-ai labs-hold labs-escape labs-boss break break-shop break-loadout); add -Overdraw -Census for draw calls and overdraw
 pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Run lockdown-ai -Cold -Label cold   # first launch on a new machine (empty shader cache): frames over 25 ms; -Trace names first-use materials (BUG-0012)
 pwsh game/tools/bench.ps1 -Smoke                                              # 3 s bench, checks the report columns
 ```
