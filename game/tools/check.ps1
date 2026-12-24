@@ -58,7 +58,10 @@ $steps = [ordered]@{
         if (-not (Test-Path (Join-Path $client ".godot/imported"))) {
             Invoke-Logged "import" { & $Godot --headless --path $client --import } | Out-Null
         }
-        Invoke-Logged "selftest" { & $Godot --headless --path $client -- --selftest }
+        $r = Invoke-Logged "selftest" { & $Godot --headless --path $client -- --selftest }
+        # An exception while drawing doesn't stop Godot, so the self-test can say PASS over it: any one fails the step.
+        if ($r.Code -eq 0 -and ($r.Output | Select-String -Pattern "^ERROR: System\.|Unhandled exception" -Quiet)) { $r.Code = 1 }
+        $r
     }
     export = { Invoke-Logged "export" { pwsh -NoProfile -File (Join-Path $PSScriptRoot "export.ps1") -Godot $Godot -Folder "check" } }
     "export-linux" = {

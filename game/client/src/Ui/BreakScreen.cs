@@ -196,6 +196,11 @@ public sealed partial class BreakScreen
                 if (it.Kind != kind || m == Modal.Compose && it.Index != modal - 3) continue;
                 if (m == Modal.Replace && (w.CurrentOffer(p) is not { Kind: PickKind.Mutation } o || w.ReplacedBy(p, o.Cards[it.Index].Id) == null)) continue;
                 if (m == Modal.Compose) { s.TradeMode = CardMode[it.Index]; s.ComposeRow = 0; FitAsk(w, p, s); }
+                if (m == Modal.Craft)
+                {
+                    if (Crafts(w, p)[it.Index] is not { Kind: CraftKind.Combine or CraftKind.Fuse } craft) continue; // as the live press does
+                    (s.CraftA, s.CraftB, s.CraftFuse, s.ShopFuse) = (craft.A, craft.B, craft.Kind == CraftKind.Fuse, false);
+                }
                 Open(s, m, it);
                 break;
             }

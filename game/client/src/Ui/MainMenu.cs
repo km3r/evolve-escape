@@ -483,9 +483,9 @@ public sealed partial class MainMenu
 
     private MenuAction Mouse(double dt, bool acted)
     {
-        if (DisplayServer.GetName() == "headless" || !_canvas.IsInsideTree()) return MenuAction.None;
-        Vector2 m = _canvas.ToDesign(_canvas.GetViewport().GetMousePosition());
-        bool down = Input.IsMouseButtonPressed(MouseButton.Left), right = Input.IsMouseButtonPressed(MouseButton.Right);
+        if (_fakeMouse == null && (DisplayServer.GetName() == "headless" || !_canvas.IsInsideTree())) return MenuAction.None;
+        Vector2 m = _fakeMouse?.At ?? _canvas.ToDesign(_canvas.GetViewport().GetMousePosition());
+        bool down = _fakeMouse?.Left ?? Input.IsMouseButtonPressed(MouseButton.Left), right = _fakeMouse == null && Input.IsMouseButtonPressed(MouseButton.Right);
         bool click = down && !_mouseDown, rclick = right && !_rightDown;
         _mouseDown = down;
         _rightDown = right;

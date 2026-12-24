@@ -93,6 +93,37 @@ public partial class Main
         if (trims.Count > 60) GD.Print($"        … {trims.Count - 60} more");
         fitOk &= trimOk;
 
+        // The main menu by mouse alone (N2): every click lands on what the last frame drew.
+        var mouseProfile = new ProfileData { ResearchData = 500 };
+        var mouseMenu = new Ui.MainMenu(this, new GS())
+        {
+            Topics = Evolve.Core.Menus.HelpBook.Build(Evolve.Core.Menus.HelpDoc.Load(MenuFile("help.json")), content),
+            Playtest = Evolve.Core.Menus.PlaytestDoc.Load(MenuFile("playtest.json")),
+            Unavailable = sc => sc.Unavailable(content),
+            Lab = new Ui.LabHost
+            {
+                Content = content,
+                Profile = () => mouseProfile,
+                Buy = id =>
+                {
+                    var r = LabRules.Purchase(content, mouseProfile, id, _ => true);
+                    if (r.Ok) mouseProfile = r.Profile;
+                    return r;
+                },
+            },
+        };
+        var mouseBad = new List<string>();
+        int mouseSteps = 0;
+        foreach (bool _ in mouseMenu.MouseWalk(mouseBad))
+        {
+            mouseSteps++;
+            yield return true;
+            yield return true;
+        }
+        GD.Print($"{(mouseBad.Count == 0 ? "PASS" : "FAIL")}  ui: main menu by mouse: {mouseSteps} clicks, {mouseBad.Count} problems");
+        foreach (string b in mouseBad.Take(30)) GD.Print("        " + b);
+        fitOk &= mouseBad.Count == 0;
+
         // N1 Issue 21: the gallery passes the ui-matrix fit pass (every component state, 1–4P, 100/115/130%) at the Deck's
         // 16:10 and at 16:9; the full matrix (4K, 720p, 21:9 and 4:3 smoke, colour sheets) is game/tools/ui-matrix.ps1.
         var gallery = new FitTally();
