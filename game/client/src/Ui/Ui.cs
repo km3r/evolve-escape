@@ -430,7 +430,7 @@ public static partial class Ui
             float y = pos.Y + (h - glyph) * 0.5f;
             if (key.StartsWith("hold ", StringComparison.Ordinal))
             {
-                x += Text(c, new Vector2(x, pos.Y + (h - Body.GetHeight(size - 4)) * 0.5f), "hold", size - 4, Txt2) + 4;
+                x += TextMid(c, new Vector2(x, pos.Y), h, "hold", size - 4, Txt2) + 4;
                 x += Button(c, new Vector2(x, y), key[5..], keyboard, glyph) + 6;
             }
             else if (key.Length > 0) x += Button(c, new Vector2(x, y), key, keyboard, glyph) + 6;

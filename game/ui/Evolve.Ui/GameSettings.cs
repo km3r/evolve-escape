@@ -203,10 +203,10 @@ public sealed class GameSettings
     public const string TipsPrefix = "tips.";
 
     /// <summary>
-    /// Whether a device's player sees break-screen tips. No stored value means on: a new pad (a guest) starts with tips,
-    /// and one press at character select turns them off for that device from then on.
+    /// Whether a device's player sees break-screen tips. No stored value means off (choice S-b): hold View
+    /// explains the screen, and one press at character select or on the pause card turns tips on for that device from then on.
     /// </summary>
-    public bool TipsFor(string deviceKey) => !_values.TryGetValue(TipsPrefix + deviceKey, out string? v) || v != "off";
+    public bool TipsFor(string deviceKey) => _values.TryGetValue(TipsPrefix + deviceKey, out string? v) && v == "on";
 
     public void SetTips(string deviceKey, bool on) => _values[TipsPrefix + deviceKey] = on ? "on" : "off";
 
