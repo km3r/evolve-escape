@@ -86,7 +86,7 @@ public sealed partial class BreakScreen
     {
         int n = w.Setup.PlayerCount;
         bool large = n == 1;
-        var l = new Lay { N = n, Frame = large ? new Rect2(26, 14, 1228, 772) : R(Quad(n).Panels[p].Rect), Kind = _sheetsOnly ? StripKind.None : StripFor(w, p, _p[p].Section) };
+        var l = new Lay { N = n, Frame = large ? new Rect2(26, 14, 1228, 772) : R(Quad(n).Panels[p].Rect), Kind = StripFor(w, p, _p[p].Section) };
         Rect2 fr = l.Frame;
         l.Head = large ? MathF.Max(52, FrameHeader) : FrameHeader;
         float rh = MathF.Min(36, l.Head - 8), rw = MathF.Max(large ? 132 : 108, Ui.Width("READY", TLabel, Ui.Bold) + IconMin + S2 * 3);
@@ -97,7 +97,7 @@ public sealed partial class BreakScreen
         float stripH = large ? 48 : MathF.Max(28, Line(TMin) + 6);
         l.Strip = new Rect2(x, l.Hints.Position.Y - (large ? 22 : S1) - stripH, width, stripH);
         float end = l.Kind == StripKind.None ? l.Hints.Position.Y : l.Strip.Position.Y - (large && l.Kind == StripKind.Weapons ? Line(TMin) + 2 : 0);
-        float bannerH = !_sheetsOnly && n > 1 && (NudgeFor(w, p) != null || RequestFor(w, p) != null) ? MathF.Max(32, Line(TMin) + 10) : 0;
+        float bannerH = n > 1 && (NudgeFor(w, p) != null || RequestFor(w, p) != null) ? MathF.Max(32, Line(TMin) + 10) : 0;
         if (bannerH > 0) l.Banner = new Rect2(x, top - S1, width, bannerH);
         l.Tabs = new Rect2(x, (large ? fr.Position.Y + 66 : top) + bannerH, width, TabsH);
         float sy = large ? MathF.Max(128, l.Tabs.End.Y + S3) : l.Tabs.End.Y + S1;
@@ -115,9 +115,9 @@ public sealed partial class BreakScreen
     {
         if (_w is not World w) return;
         using var cap = new TextCap(w.Setup.PlayerCount);
-        float cover = _sheetsOnly ? 0f : CoverAlpha;
+        float cover = CoverAlpha;
         var all = new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000);
-        if (!(w.InBreak || _sheetsOnly))
+        if (!w.InBreak)
         {
             if (cover > 0f) c.DrawRect(all, PrepBackdrop with { A = cover }); // the reveal (§23.1)
             return;
@@ -125,13 +125,6 @@ public sealed partial class BreakScreen
         // The prep break hides the stage completely (Issue 29, §23.1); later breaks dim the frozen arena (any aspect).
         if (cover >= 1f) Backdrop(c, new Vector2(Ui.W, Ui.H));
         else c.DrawRect(all, cover > 0f ? PrepBackdrop with { A = cover } : Ui.ScrimBreak);
-        if (_sheetsOnly)
-        {
-            c.DrawRect(all, Ui.Surface0 with { A = 0.9f }); // nothing of the break or HUD under the sheets
-            for (int p = 0; p < SimConstants.MaxPlayers; p++)
-                if (w.IsActive(p)) PanelDraw(c, w, p);
-            return;
-        }
         if (BoardShown(w))
         {
             c.DrawRect(all, Ui.ScrimFaint);
@@ -229,17 +222,10 @@ public sealed partial class BreakScreen
         Panel s = _p[p];
         Lay l = LayoutFor(w, p);
         bool kb = Ui.IsKeyboard(DeviceOf(p));
-        float? nudge = _sheetsOnly ? null : NudgeFor(w, p);
+        float? nudge = NudgeFor(w, p);
         // At the nudge's 0 the frame pulses (the kit: a static 3 px frame with reduced motion).
         PlayerFrame(c, l.Frame, p, nudge is 0f ? FrameState.Nudged : FrameState.Active, "", _time, kb, l.Head);
         Header(c, w, p, l);
-        if (_sheetsOnly)
-        {
-            // Pause › BUILDS: the header and the sheet only (no sections, no ready or nudge state; read-only).
-            Hints(c, w, p, l, s, null, kb);
-            DrawModal(c, w, p, l, s, kb);
-            return;
-        }
         if (l.Banner is Rect2 br)
         {
             if (RequestFor(w, p) is Request req) RequestBanner(c, br, p, req, s.Banner && s.Modal == Modal.None, w, kb);
@@ -278,12 +264,9 @@ public sealed partial class BreakScreen
     {
         Rect2 fr = l.Frame;
         float right = fr.End.X - S3;
-        if (!_sheetsOnly) // Pause › BUILDS: nothing to ready mid-run
-        {
-            ReadyButton(c, l.Ready, w.IsReady(p), _p[p] is { Section: ReadySection, Modal: Modal.None, Banner: false } && _p[p].Focus[ReadySection].Row == 0);
-            right = l.Ready.Position.X - S4;
-        }
-        if (!w.IsPrepBreak || _sheetsOnly) // nothing to spend yet before W1
+        ReadyButton(c, l.Ready, w.IsReady(p), _p[p] is { Section: ReadySection, Modal: Modal.None, Banner: false } && _p[p].Focus[ReadySection].Row == 0);
+        right = l.Ready.Position.X - S4;
+        if (!w.IsPrepBreak) // nothing to spend yet before W1
         {
             string money = Money(w.Currency(p));
             float mx = right - Ui.Width(money, TLabel, Ui.Bold);
@@ -487,7 +470,7 @@ public sealed partial class BreakScreen
                 h.Add(("B", "Back"));
                 paged = false;
                 break;
-            case Modal.Sheet: h.Add(("B", _sheetsOnly ? "Close" : "Back")); break;
+            case Modal.Sheet: h.Add(("B", "Back")); break;
             case Modal.Detail:
                 if (!l.Small)
                 {

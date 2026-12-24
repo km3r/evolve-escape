@@ -161,57 +161,6 @@ public sealed partial class BreakScreen
         foreach (string k in keys.Split(' ', StringSplitOptions.RemoveEmptyEntries)) _p[slot].Script.Enqueue(k);
     }
 
-    // ---- Pause › BUILDS (pause-menu §3): a separate instance shows every player's Build sheet, read-only, in a wave too.
-    private bool _sheetsOnly;
-
-    /// <summary>The pause's BUILDS page is up.</summary>
-    public bool SheetsOnly => _sheetsOnly;
-
-    /// <summary>Open every active player's Build sheet in their panel (break geometry for the player count).</summary>
-    public void ShowSheets(World w, int layer)
-    {
-        _w = w;
-        _sheetsOnly = true;
-        _layer.Layer = layer;
-        foreach (Panel s in _p)
-        {
-            s.Modal = Modal.Sheet;
-            s.SheetFromDetail = false;
-            s.Page = 0;
-            s.Sheet.Reset();
-            s.E.Reset(); // the A that opened BUILDS must be released first
-        }
-        _layer.Visible = true;
-        _canvas.QueueRedraw();
-    }
-
-    /// <summary>Per frame on BUILDS: each player pages their own sheet (LB/RB). Returns 1 when anyone's B closes it, 2 on Start / Esc (resume).</summary>
-    public int UpdateSheets(World w, double delta, Func<int, MenuButtons> buttons)
-    {
-        _time += delta;
-        _w = w;
-        int result = 0;
-        for (int p = 0; p < SimConstants.MaxPlayers; p++)
-        {
-            if (!w.IsActive(p)) continue;
-            Panel s = _p[p];
-            s.E.Update(buttons(p), (float)delta);
-            if (s.E.Pressed(Btn.Start)) result = 2;
-            else if (s.E.Pressed(Btn.B) && result == 0) result = 1;
-            else s.Sheet.Update(s.E);
-        }
-        if (result != 0) HideSheets();
-        else _canvas.QueueRedraw();
-        return result;
-    }
-
-    public void HideSheets()
-    {
-        _sheetsOnly = false;
-        foreach (Panel s in _p) { s.Modal = Modal.None; s.Page = 0; }
-        _layer.Visible = false;
-    }
-
     /// <summary>Text-fit probe (self-test): hide the panels again.</summary>
     internal void ProbeHide() => _layer.Visible = false;
 

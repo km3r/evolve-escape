@@ -154,7 +154,7 @@ Builds only change in the break, so waves show build state **once, at the wave i
 | Element fills | none (projectile cores show elements, art §6) | none | break tiles (§2) |
 | Set-bonus triggers (Myo 3 shockwave, Cryo 3 Brittle) | world VFX only (§10) | same | — |
 | **Pause › Builds** (the only full build view in waves; no build peek, Q-087 decided) | the Build sheet (§5.4) at full size | each player's sheet in their half/quadrant; each pages their own with LB/RB | — |
-- Settings: *Build strip* Auto (1P on, 2P+ off) / On / Off · *Wave-intro recap* On / Off (global).
+- Settings: *Build strip* **Off** / On (off by default since the simplify pass, `ui/mockups.md` S) · *Wave-intro recap* On / Off (global).
 
 ### Revive (M5; Q-055, Q-038, Q-054)
 **→ §22.1 (Proposed 2026-11-17, M5 Issue 1):** full marker, channel, locked, layer-order, counter and corner-panel spec.
@@ -1165,7 +1165,7 @@ Header "SETTINGS" Bold 36 at (38, 24). Rows: box x 160–1120 (960 × 48), pitch
 | 336 | Mute | `audio.mute` | **false** / true | master bus mute (+ `Feedback.Muted`); volume value dims with "muted" | "Silence all sound." |
 | 392 | SCREEN & HUD | | | | |
 | 424 | Screen shake | `fx.shake` | 0–100 step 10, **100** | `Feedback.ShakeSetting = v/100` (Q-043); a change previews a 0.3 s shake of the page at the new strength | "0% turns screen shake off." |
-| 480 | Build strip (in waves) | `hud.buildStrip` | **auto** / on / off | `WaveHud.BuildStrip` = null / true / false (auto = solo only) | "Your weapons and implants under your corner panel." |
+| 480 | Build strip (in waves) | `hud.buildStrip` | **off** / on | `WaveHud.BuildStrip` = false / true | "Your weapons and implants under your corner panel." |
 | 536 | Boss HP % | `hud.bossHpPercent` | **false** / true | new: "64%" 26 px at the right of the boss block's name row (§13.1) | "Show the boss's health as a number." |
 | 600 | Reset to defaults | — | hold Ⓐ 0.5 s (ring) | every row above, live; toast "Settings reset" | "Hold Ⓐ to put every setting back." |
 - **Not built in the HUD yet** (`fx.flashReduction`, `fx.reducedMotion`, `ui.textScale` 100/125/150, `ui.colorblind` off/deutan/protan/tritan, `ui.screenMargin` 0–5%): **hidden as rows**; one footer line at y 704, 22 px Off: "Coming later: flash reduction · reduced motion · text size · colorblind modes · screen margin" (Q-106 (a), decided). Each becomes a row when its HUD support lands. **→ §20.7.1 (Proposed):** an ACCESSIBILITY page with screen shake, flash reduction, reduced motion and text size; the line keeps "colorblind modes · screen margin".

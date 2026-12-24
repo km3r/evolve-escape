@@ -50,8 +50,8 @@
       "display": "Escape",
       "objective": "objective/escape",
       "icon": "⇥",
-      "hudGoal": "Break the bulkheads ahead of the gas",
-      "howTo": "Shoot each door's panel before the gas reaches you; the last door opens the lift",
+      "hudGoal": "Break the bulkheads, keep ahead",
+      "howTo": "Shoot each door's panel before you're caught; the last door opens the lift",
       "hudFailText": "PAD SEALS IN",
       "cameraFramesObjectives": true
     },
