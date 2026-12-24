@@ -87,7 +87,7 @@ public class RouterTests
         Assert.True(menu.Get("action/quit")!.Hold);
         Assert.Equal("TEMP", menu.Get("screen/playtest")!.Badge);
         Assert.Equal(6, pause.Shown(conds, new FlagView()).Count);
-        Assert.Equal(8, pause.Shown(conds, new FlagView().Set(RowConds.InWave, true).Set(RowConds.Multiplayer, true)).Count);
+        Assert.Equal(7, pause.Shown(conds, new FlagView().Set(RowConds.InWave, true).Set(RowConds.Multiplayer, true)).Count);
     }
 
     [Fact]

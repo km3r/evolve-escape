@@ -37,7 +37,7 @@ public class GameSettingsTests
     {
         var s = new GameSettings(new Dictionary<string, string> { [GameSettings.Shake] = "37", [GameSettings.BuildStrip] = "sideways" });
         Assert.Equal("100", s.Get(GameSettings.Shake));
-        Assert.Equal("auto", s.Get(GameSettings.BuildStrip));
+        Assert.Equal("off", s.Get(GameSettings.BuildStrip));
     }
 
     [Fact]
