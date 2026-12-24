@@ -148,6 +148,9 @@ public partial class Main
         DeviceId[] pads = [.. Enumerable.Range(0, 4).Select(i => DeviceId.Pad(90 + i)), DeviceId.KeyboardMouse];
         foreach ((string name, Action show) in menu.ProbeStates(pads))
             yield return new Shot("menu " + name, () => { show(); menu.Redraw(); });
+        // HELP / SETTINGS opened from a 4-player pause: 130% stops at 115% there (Q-182).
+        yield return new Shot("menu settings from pause 4P", () => { menu.OpenPage(settings: true, 4); menu.Redraw(); });
+        yield return new Shot("menu help from pause 4P", () => { menu.OpenPage(settings: false, 4); menu.Redraw(); });
         menu.Close();
 
         // Select at 1–4 joined, P1 on a locked subject (its unlock box).
@@ -163,6 +166,21 @@ public partial class Main
                 for (int k = 0; k < locked; k++) sel.State.Move(0, +1);
                 sel.Update(1.0 / 60.0, []);
             }, () => sel?.Close());
+            // Run setup open on the last run, every subject shown in turn, and the Info / Controls sheets (N2).
+            for (int k = 0; k <= content.CharacterList.Count + 3; k++)
+            {
+                int kk = k;
+                yield return new Shot($"select {n}P state {k}", () =>
+                {
+                    sel = new Ui.SelectScreen(this, content, new SlotRouter(), new ProfileData { ResearchData = 30 }) { Runs = Ui.UiHost.Runs.All };
+                    for (int i = 0; i < count; i++) sel.Join(DeviceId.Pad(90 + i));
+                    for (int i = 0; i < kk; i++) sel.State.Move(count - 1, +1);
+                    if (kk % 2 == 0) sel.Script(0, "Start RB right");
+                    else sel.Script(count - 1, kk % 4 == 1 ? "Y RB" : "X");
+                    if (kk == content.CharacterList.Count + 3) for (int i = 0; i < count; i++) { sel.State.Confirm(i); sel.State.Move(i, 1); }
+                    for (int f = 0; f < 150; f++) sel.Update(1.0 / 60.0, []);
+                }, () => sel?.Close());
+            }
         }
 
         // The break at 1–4P (two seeds, so different shop cards): every section, then the build sheet.

@@ -74,6 +74,8 @@ public partial class Main : Node3D
     private string? _cliCharacter;
     /// <summary>The team's difficulty (select's run setup, or --difficulty); null = the registry default. Kept for retry and the next select.</summary>
     private string? _difficulty;
+    /// <summary>The run the team picked in select's run setup (menu.json <c>runs</c>), kept like the difficulty; null = the default run.</summary>
+    private string? _teamRun;
     private string[] _consoleLines = [];
     private (double At, string Line)[] _consoleAt = [];
     private int _consoleAtNext;
@@ -432,8 +434,8 @@ public partial class Main : Node3D
                         if (keys.IndexOf(':') is int ka and > 0 && int.TryParse(keys[..ka], out int ks) && ks is >= 1 and <= 4) _pauseSheets.Script(ks - 1, keys[(ka + 1)..]);
                     break;
                 case Ui.PauseAction.Note: OpenNote(_pause.ActingSlot, _input.Router.DeviceInSlot(Math.Max(0, _pause.ActingSlot)), fromPause: true); break;
-                case Ui.PauseAction.Help: EnsureMenu().OpenPage(settings: false); break;
-                case Ui.PauseAction.Settings: EnsureMenu().OpenPage(settings: true); break;
+                case Ui.PauseAction.Help: EnsureMenu().OpenPage(settings: false, pw.Setup.PlayerCount); break;
+                case Ui.PauseAction.Settings: EnsureMenu().OpenPage(settings: true, pw.Setup.PlayerCount); break;
             }
             if (_pause.SubPage && _pauseSheets is { Visible: true } && !(held || _input.Router.Paused))
             {
@@ -787,7 +789,8 @@ public partial class Main : Node3D
         if (_select == null)
         {
             _input.ManualJoin = true;
-            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips };
+            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips, Runs = RunChoices };
+            _select.SetRun(_teamRun ?? _content.Defaults.Run);
             if (_scenario?.Launch.Difficulty is string sd) _select.State.SetDifficulty(sd); // a scenario presets it
             else if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // defaults to the last used (§20.2)
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
@@ -813,6 +816,7 @@ public partial class Main : Node3D
         }
         _characters = _select.State.Picks;
         _difficulty = _select.State.DifficultyId;
+        _teamRun = _select.RunId ?? _teamRun;
         if (_cliCharacter != null) _characters[0] = _cliCharacter;
         _select.Close();
         _select = null;
@@ -820,6 +824,10 @@ public partial class Main : Node3D
         _input.Router.Start();
         StartRun(_input.Router.JoinedCount, Mode.Playing);
     }
+
+    /// <summary>The runs select offers; none when a playtest scenario, <c>--run</c>, <c>--wave</c> or <c>--arena</c> already says what is played.</summary>
+    private System.Collections.Generic.IReadOnlyList<Evolve.Ui.Router.RunChoice> RunChoices =>
+        _scenario == null && _runId == null && _waveId == null && _arenaId == null ? Ui.UiHost.Runs.All : [];
 
     private void StartRun(int players, Mode mode)
     {
@@ -849,7 +857,7 @@ public partial class Main : Node3D
         };
         // Joined play: the default run (Biome 1) unless --run, --wave or --arena picks a scene. Demo stays the fixed crawler ring
         // unless --wave or --arena is given.
-        if (mode == Mode.Playing && _runId == null && _waveId == null && _arenaId == null) setup = setup with { Arena = null, Enemies = [], Wave = null, Run = defaults.Run };
+        if (mode == Mode.Playing && _runId == null && _waveId == null && _arenaId == null) setup = setup with { Arena = null, Enemies = [], Wave = null, Run = _teamRun ?? defaults.Run };
         else if (_runId != null)
             setup = setup with { Arena = _arenaId, Enemies = [], Wave = null, Run = _runId }; // the run's arena unless --arena
         else if (mode == Mode.Playing || _waveId != null)
@@ -895,7 +903,8 @@ public partial class Main : Node3D
         EndSession();
         _mode = Mode.Joining;
         _input.ManualJoin = true;
-        _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips }; // same team keeps the scenario
+        _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips, Runs = RunChoices }; // same team keeps the scenario
+        _select.SetRun(_teamRun ?? _content.Defaults.Run); // and the run
         if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // and the difficulty (last used)
         if (!sameTeam) return;
         for (int i = 0; i < devices.Count; i++)
@@ -1589,6 +1598,17 @@ public partial class Main : Node3D
             bool launched = false;
             for (int f = 0; f < 600 && !launched; f++) launched = select.Update(1.0 / 60.0, []);
             select.Close();
+            // Run setup's RUN (N2): starts on the run it's given, steps without wrapping, and restarts a running countdown.
+            var runSelect = new Ui.SelectScreen(this, content, new SlotRouter()) { Runs = Ui.UiHost.Runs.All };
+            runSelect.SetRun(content.Defaults.Run);
+            string? firstRun = runSelect.RunId;
+            runSelect.Join(Evolve.Core.Input.DeviceId.Pad(90));
+            runSelect.Script(0, "A wait:1 Start RB right right");
+            bool early = false;
+            for (int f = 0; f < 120; f++) early |= runSelect.Update(1.0 / 60.0, []);
+            bool runOk = Ui.UiHost.Runs.All.Count > 1 && firstRun == content.Defaults.Run && runSelect.RunId == Ui.UiHost.Runs.All[^1].Id && !early && runSelect.State.Countdown > 1.9f;
+            GD.Print($"{(runOk ? "PASS" : "FAIL")}  ui: select's run choice: {firstRun} → {runSelect.RunId}, countdown {runSelect.State.Countdown:0.0} s");
+            runSelect.Close();
             // Select by mouse (ui-ux §6.6, BUG-0009): a click joins the keyboard/mouse, hover moves its bracket, a click on a tile readies.
             var mouseRouter = new SlotRouter();
             var mouseSelect = new Ui.SelectScreen(this, content, mouseRouter);
@@ -1671,7 +1691,7 @@ public partial class Main : Node3D
             GD.Print($"{(atlasOk && Ui.Theme.FontsLoaded ? "PASS" : "FAIL")}  ui tokens: {Ui.Theme.Data.Colors.Count} colours, {Ui.Theme.Data.Type.Count} type styles (floor {Ui.Ui.MinPx} px); font {(Ui.Theme.FontsLoaded ? "Barlow loaded" : "MISSING")}; glyph atlas {rastered}/{Ui.Theme.Glyphs.Glyphs.Count} glyphs from SVG at 26 and 70 px in a {Ui.GlyphAtlas.Side}² texture, {Ui.GlyphAtlas.Failures} failures");
             bool menuOk = menus == 5 && issues.Count == 0 && labOk;
             GD.Print($"{(menuOk ? "PASS" : "FAIL")}  ui: title + main menu walked at {menus}/5 pad counts (0–4), {menuChecks} checks; help {topics.Count} topics / {topics.Sum(t => t.Pages.Count)} pages; playtest {playtest.Scenarios.Length} scenarios{(issues.Count > 0 ? "; " + string.Join("; ", issues) : "")}");
-            bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk && mouseOk;
+            bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk && mouseOk && runOk;
             GD.Print($"{(ok ? "PASS" : "FAIL")}  ui: break screen {checks} checks at 1–4P; select joined 4, readied and launched ({string.Join(", ", select.State.Picks)})");
             return ok;
         }

@@ -127,6 +127,7 @@ public static class CoreUi
             errors.AddRange(rows.Errors);
             warnings.AddRange(rows.Warnings);
         }
+        errors.AddRange(RunBook.Load(contentRoot).Errors);
         return (errors, warnings);
     }
 }
