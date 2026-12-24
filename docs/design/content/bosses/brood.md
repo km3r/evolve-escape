@@ -107,3 +107,11 @@ Both bodies with only Charge, Rake and Spit fan in warden-yard, and the window p
 Linked bosses, the kill window, Enraged.
 
 ## Review notes
+- 2026-12-23, build (n3-brood). Departures, for the owner to accept or change:
+  - **HP 5,800 + 5,400** (spec 2,200 + 1,900), × 1 / 1.3 / 1.6 / 1.9 by players (spec 1 / 1.8 / 2.6 / 3.3): boss HP over the median fight comes to about 250 damage/s for a skilled solo bot and 510 for four normal ones (the spec assumed 70). Median fight: 45 s solo, 44 s at 2P, 54 s at 3P, 42 s at 4P, against 25 s (solo) and 36 s (4P) for the Warden, and 70–90 s in the spec.
+  - **Damage:** charge 30, rake 18, spit 7 bullets over 70° at 11, lob 14, beam 20 (spec 24 / 15 / 5 × 7 over 50° / 12 / 18). At the spec's HP (4,100 together) skilled solo bots won 40 of 40 in a median 17 s.
+  - **Adds 11 threat/s** with enemy HP × 2 (spec 2.1–2.5): Biome 2's waves run at 9–13 (Q-191).
+  - **Solo pause × 1** (spec 1.3): solo bots won more often than larger teams before tuning.
+  - **The window's clock stops while the one left is shielded in its phase breather**: 2 s of a 6 s window would be time nobody can use.
+  - Maw backs off at 1.8 u/s (spec 2.0): melee bots are in its reach 37% of the time (pass: 35%).
+  - Bots at 3–4 players nearly always kill Claw first; the window is made in 29% of 4P bot fights, 47% at 3P, 75% at 2P and about half of solo ones. A longer window for 3–4 players is the lever if people miss it as often.

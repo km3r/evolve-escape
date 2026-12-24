@@ -1,11 +1,11 @@
 # Interactions: per-content rows (GENERATED)
 
-Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `6CEA74A9B5315305`
+Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `03A5622E524D3C07`
 
 > **Do not edit:** generated from `game/content/*/` and `docs/design/interactions.md` §12 by `evolve-runner interactions-rows`; edit the data or the hand notes instead, then regenerate. `evolve-runner interactions-rows --check` (a `check.ps1` step) fails while this file is out of date.
 > Spec (inputs, columns, checks): `interactions.md` §12.1. Tag → rules lookup: §12.2. Hand notes: the `ID` tables in §12.
 
-128 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
+130 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
 
 ## Weapons (15)
 
@@ -138,11 +138,13 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `character/sightline` | Sightline | — | `stat/damage` increased filter `mode:aimed` when aimed<br>`stat/crit-chance` flat filter `mode:aimed` when aimed<br>`stat/damage` increased filter `mode:auto` when not aimed<br>role `role/damage`<br>starts `weapon/railgun`<br>leans `strain:neural` | — | §4.5, §5.6, §6.3, §7.2 | **Item:** Sightline (`role/damage`)<br>**Key interactions:** hand-aimed only (fallback excluded); hybrid half; auto malus reaches summons/deployables<br>**Worst combo:** crit-stacked Railgun on a marked boss<br>**Limit:** additive pool; crit ≤ 100% (excess wasted); vuln. +60% | `docs/design/content/characters/sightline.md` |
 | `character/triage` | Triage | — | `stat/damage` increased<br>`stat/support-power` flat<br>aura stat `stat/hp-regen`, radius 6, ally 0.35, self 0.35, max 0.9, scaleStat `stat/support-power`, selfScaleShare 0.5<br>role `role/support`<br>starts `weapon/spore-pod`<br>leans `strain:myo` | — | §6.3 | **Item:** Triage (`role/support`)<br>**Key interactions:** regen pool; aura no-stack; out/down stops it<br>**Worst combo:** 4P turtle with Bulwark + Taunt Gland<br>**Limit:** aura `max`; flat HP/s; sustain target; `playerDrCap` untouched | `docs/design/content/characters/triage.md` |
 
-## Enemies (23)
+## Enemies (25)
 
 | ID | Name | Own tags | Fires on / reads | Key data | Rules that apply | Hand notes | Spec |
 |---|---|---|---|---|---|---|---|
 | `enemy/bloater` | Bloater | — | — | attack hit | — | **Item:** Bloater<br>**Key interactions:** committed fuse (also frozen / reaction kills); outside the cascade queue<br>**Worst combo:** Combust kills 6–8 next to a melee player<br>**Limit:** burst grace 12–30 f, 30 f fuse | `docs/design/content/enemies/bloater.md` |
+| `enemy/brood-claw` | Claw | `enemy:boss` | — | armor 4 | §7.1, §7.4 | **Item:** Claw (The Brood)<br>**Key interactions:** boss status rules as the others (Frosted, never frozen; no knockback); a charge into a wall or egg: stuck 90 f, +25% damage taken; the kill window's +25% adds to it inside the +60% cap<br>**Worst combo:** Claw stuck, Marked and in the window: at the +60% cap for 90 f<br>**Limit:** one big attack at a time with Maw at 1–2P; 30 f floor on every wind-up | `docs/design/content/bosses/brood.md` |
+| `enemy/brood-maw` | Maw | `enemy:boss` | — | armor 1 | §7.1, §7.4 | **Item:** Maw (The Brood)<br>**Key interactions:** boss status rules as the others; lobs skip anyone standing in Claw's lane; its bullets clear in a phase breather<br>**Worst combo:** pools at 4P: 3 per lob for 4 s<br>**Limit:** pools last 4 s; stands still 40–90 f after each attack | `docs/design/content/bosses/brood.md` |
 | `enemy/brute` | Brute | `enemy:heavy` | — | armor 5 · attack hit | §1 | **Item:** Brute<br>**Key interactions:** shred pool; interrupt; thrown Brute hurts enemies<br>**Worst combo:** armored elite + 2 projectors<br>**Limit:** armor cap 15–20, shield ≤ 80 | `docs/design/content/enemies/brute.md` |
 | `enemy/burrower` | Burrower | — | — | attack hit | — | **Item:** Burrower<br>**Key interactions:** underground: no targeting, hits, contact, zones or new statuses, but damage over time already on it keeps ticking; mines ignore it<br>**Worst combo:** 8 left at the end of a 4P Purge<br>**Limit:** 180 f underground at most, 100 f exposed, token group `pin` | `docs/design/content/enemies/burrower.md` |
 | `enemy/crawler` | Crawler | — | — | — | — | **Item:** Crawler<br>**Key interactions:** reaction fodder; frozen doesn't block players<br>**Worst combo:** 200+ pin a player at the camera wall<br>**Limit:** contact cooldown (Issue 3), speed ≤ 60% of player | — |

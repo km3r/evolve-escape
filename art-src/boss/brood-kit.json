@@ -1,0 +1,633 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-23. Blender frame: z up, front -Y, metres at game size (presentation scale = 0.4 / the sim radius). Not reviewed by the user yet. The Brood (docs/design/content/bosses/brood.md), two halves told apart by outline and value: brood-claw is long, low and dark with one huge arm; brood-maw is upright and pale with a wide glowing throat (the only hostile colour, with the eyes). Groups: body, leg_0/leg_1 hinged at the hips, two arms at the shoulders.",
+ "_prefix": "bos",
+ "brood-claw": {
+  "parts": [
+   {
+    "shape": "capsule",
+    "radius": 0.8,
+    "length": 1.7,
+    "axis": "y",
+    "segments": 12,
+    "at": [-0.56, 0.65, 1.25],
+    "colour": "mutant-dark",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.95,
+    "squash": 0.95,
+    "cut": 0.6,
+    "segments": 14,
+    "at": [-0.51, 1.55, 0.95],
+    "colour": "mutant-dark",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 1.2,
+    "squash": 1.0,
+    "cut": 0.6,
+    "segments": 16,
+    "at": [-0.26, -0.35, 0.95],
+    "colour": "mutant-deep",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.12,
+    "radius2": 0.55,
+    "length": 1.3,
+    "axis": "y",
+    "segments": 8,
+    "rotate": [0, 0, 0],
+    "at": [-0.56, 2.6, 1.0],
+    "colour": "mutant-dark",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.24,
+    "radius2": 0.036,
+    "length": 0.75,
+    "axis": "z",
+    "segments": 6,
+    "rotate": [-28, 0, 0],
+    "at": [-0.44, -0.5, 2.12],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.27,
+    "radius2": 0.0405,
+    "length": 0.75,
+    "axis": "z",
+    "segments": 6,
+    "rotate": [-28, 0, 0],
+    "at": [-0.44, 0.2, 2.1],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.24,
+    "radius2": 0.036,
+    "length": 0.75,
+    "axis": "z",
+    "segments": 6,
+    "rotate": [-28, 0, 0],
+    "at": [-0.44, 0.9, 2.0],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.2,
+    "radius2": 0.03,
+    "length": 0.75,
+    "axis": "z",
+    "segments": 6,
+    "rotate": [-28, 0, 0],
+    "at": [-0.44, 1.6, 1.85],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.56,
+    "squash": 0.8,
+    "cut": 0.62,
+    "segments": 12,
+    "at": [-0.91, -1.55, 0.85],
+    "colour": "mutant-deep",
+    "group": "body"
+   },
+   {
+    "shape": "box",
+    "size": [0.72, 0.35, 0.26],
+    "bevel": 0.1,
+    "bevel_segments": 1,
+    "at": [-0.91, -2.0, 0.86],
+    "colour": "wine",
+    "group": "body"
+   },
+   {
+    "shape": "box",
+    "size": [0.3, 0.16, 0.11],
+    "bevel": 0.03,
+    "bevel_segments": 1,
+    "rotate": [0, 18, 0],
+    "at": [-1.16, -1.96, 1.16],
+    "colour": "hostile",
+    "group": "body"
+   },
+   {
+    "shape": "box",
+    "size": [0.3, 0.16, 0.11],
+    "bevel": 0.03,
+    "bevel_segments": 1,
+    "rotate": [0, -18, 0],
+    "at": [-0.7, -1.96, 1.16],
+    "colour": "hostile",
+    "group": "body"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.4,
+    "length": 0.6,
+    "axis": "z",
+    "segments": 10,
+    "at": [0.228, 1.45, 0.8],
+    "colour": "mutant-dark",
+    "group": "leg_0"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.52,
+    "squash": 0.5,
+    "cut": 0.68,
+    "segments": 10,
+    "at": [0.302, 1.2, 0.2],
+    "colour": "mutant-dark",
+    "group": "leg_0"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.13,
+    "radius2": 0.0195,
+    "length": 0.4,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [0, 0, 0],
+    "at": [0.082, 0.72, 0.13],
+    "colour": "cream",
+    "group": "leg_0"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.13,
+    "radius2": 0.0195,
+    "length": 0.4,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [0, 0, 0],
+    "at": [0.522, 0.72, 0.13],
+    "colour": "cream",
+    "group": "leg_0"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.4,
+    "length": 0.6,
+    "axis": "z",
+    "segments": 10,
+    "at": [-1.348, 1.45, 0.8],
+    "colour": "mutant-dark",
+    "group": "leg_1"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.52,
+    "squash": 0.5,
+    "cut": 0.68,
+    "segments": 10,
+    "at": [-1.422, 1.2, 0.2],
+    "colour": "mutant-dark",
+    "group": "leg_1"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.13,
+    "radius2": 0.0195,
+    "length": 0.4,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [0, 0, 0],
+    "at": [-1.643, 0.72, 0.13],
+    "colour": "cream",
+    "group": "leg_1"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.13,
+    "radius2": 0.0195,
+    "length": 0.4,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [0, 0, 0],
+    "at": [-1.203, 0.72, 0.13],
+    "colour": "cream",
+    "group": "leg_1"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.72,
+    "squash": 1.0,
+    "cut": 0.6,
+    "segments": 12,
+    "at": [0.79, -0.65, 1.35],
+    "colour": "wine",
+    "group": "arm_big"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.48,
+    "length": 0.5,
+    "axis": "y",
+    "segments": 10,
+    "at": [1.04, -1.0, 1.25],
+    "colour": "mutant-deep",
+    "group": "arm_big"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.86,
+    "squash": 0.95,
+    "cut": 0.6,
+    "segments": 14,
+    "at": [1.14, -1.65, 0.62],
+    "colour": "mutant-dark",
+    "group": "arm_big"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.3,
+    "radius2": 0.045,
+    "length": 1.0,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [0, 0, 0],
+    "at": [0.6, -2.5, 0.6],
+    "colour": "cream",
+    "group": "arm_big"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.3,
+    "radius2": 0.045,
+    "length": 1.25,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [0, 0, 0],
+    "at": [1.14, -2.625, 0.6],
+    "colour": "cream",
+    "group": "arm_big"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.3,
+    "radius2": 0.045,
+    "length": 1.0,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [0, 0, 0],
+    "at": [1.68, -2.5, 0.6],
+    "colour": "cream",
+    "group": "arm_big"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.2,
+    "radius2": 0.03,
+    "length": 0.7,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [0, 0, 35],
+    "at": [0.29, -1.95, 0.5],
+    "colour": "cream",
+    "group": "arm_big"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.24,
+    "length": 0.75,
+    "axis": "z",
+    "segments": 8,
+    "at": [-1.61, -0.75, 0.85],
+    "colour": "mutant-dark",
+    "group": "arm_small"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.32,
+    "squash": 0.6,
+    "cut": 0.68,
+    "segments": 8,
+    "at": [-1.64, -0.95, 0.15],
+    "colour": "mutant-dark",
+    "group": "arm_small"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.09,
+    "radius2": 0.0135,
+    "length": 0.35,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [0, 0, 0],
+    "at": [-1.78, -1.3, 0.12],
+    "colour": "cream",
+    "group": "arm_small"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.09,
+    "radius2": 0.0135,
+    "length": 0.35,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [0, 0, 0],
+    "at": [-1.5, -1.3, 0.12],
+    "colour": "cream",
+    "group": "arm_small"
+   }
+  ],
+  "groups": {
+   "leg_0": {
+    "origin": [0.23, 1.45, 1.25]
+   },
+   "leg_1": {
+    "origin": [-1.35, 1.45, 1.25]
+   },
+   "arm_big": {
+    "origin": [0.74, -0.5, 1.5]
+   },
+   "arm_small": {
+    "origin": [-1.61, -0.75, 1.3]
+   }
+  }
+ },
+ "brood-maw": {
+  "parts": [
+   {
+    "shape": "capsule",
+    "radius": 1.0,
+    "length": 0.7,
+    "axis": "z",
+    "segments": 14,
+    "at": [0, -0.12, 1.75],
+    "colour": "mutant-pale",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 1.42,
+    "squash": 1.05,
+    "cut": 0.55,
+    "segments": 18,
+    "at": [0, -0.07, 2.55],
+    "colour": "mutant-pale",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 1.12,
+    "squash": 0.85,
+    "cut": 0.7,
+    "segments": 16,
+    "at": [0, 0.13, 3.3],
+    "colour": "mutant",
+    "group": "body"
+   },
+   {
+    "shape": "ring",
+    "radius": 1.12,
+    "thickness": 0.3,
+    "height": 0.42,
+    "axis": "y",
+    "segments": 18,
+    "at": [0, -1.29, 2.95],
+    "colour": "wine",
+    "group": "body"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.95,
+    "length": 0.3,
+    "axis": "y",
+    "segments": 16,
+    "at": [0, -1.19, 2.95],
+    "colour": "ink",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.72,
+    "squash": 0.42,
+    "cut": 0.98,
+    "segments": 16,
+    "rotate": [90, 0, 0],
+    "at": [0, -1.27, 2.95],
+    "colour": "hostile",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.025500000000000002,
+    "length": 0.5,
+    "axis": "z",
+    "segments": 6,
+    "rotate": [180, 0, 0],
+    "at": [-0.62, -1.49, 3.72],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.025500000000000002,
+    "length": 0.5,
+    "axis": "z",
+    "segments": 6,
+    "rotate": [180, 0, 0],
+    "at": [0, -1.49, 3.9],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.025500000000000002,
+    "length": 0.5,
+    "axis": "z",
+    "segments": 6,
+    "rotate": [180, 0, 0],
+    "at": [0.62, -1.49, 3.72],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.025500000000000002,
+    "length": 0.5,
+    "axis": "z",
+    "segments": 6,
+    "rotate": [0, 0, 0],
+    "at": [-0.4, -1.49, 2.12],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.025500000000000002,
+    "length": 0.5,
+    "axis": "z",
+    "segments": 6,
+    "rotate": [0, 0, 0],
+    "at": [0.4, -1.49, 2.12],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.15,
+    "squash": 1,
+    "cut": 0.6,
+    "segments": 8,
+    "at": [-0.55, -0.59, 4.12],
+    "colour": "hostile",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.15,
+    "squash": 1,
+    "cut": 0.6,
+    "segments": 8,
+    "at": [0.55, -0.59, 4.12],
+    "colour": "hostile",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.52,
+    "squash": 1,
+    "cut": 0.6,
+    "segments": 10,
+    "at": [-0.85, 0.78, 2.9],
+    "colour": "ochre",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.62,
+    "squash": 1,
+    "cut": 0.6,
+    "segments": 10,
+    "at": [0.8, 0.83, 2.5],
+    "colour": "ochre",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.5,
+    "squash": 1,
+    "cut": 0.6,
+    "segments": 10,
+    "at": [0, 1.18, 3.1],
+    "colour": "ochre",
+    "group": "body"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.44,
+    "length": 0.5,
+    "axis": "z",
+    "segments": 10,
+    "at": [0.62, -0.17, 0.75],
+    "colour": "mutant",
+    "group": "leg_0"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.62,
+    "squash": 0.45,
+    "cut": 0.68,
+    "segments": 12,
+    "at": [0.694, -0.37, 0.2],
+    "colour": "mutant",
+    "group": "leg_0"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.44,
+    "length": 0.5,
+    "axis": "z",
+    "segments": 10,
+    "at": [-0.62, -0.17, 0.75],
+    "colour": "mutant",
+    "group": "leg_1"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.62,
+    "squash": 0.45,
+    "cut": 0.68,
+    "segments": 12,
+    "at": [-0.694, -0.37, 0.2],
+    "colour": "mutant",
+    "group": "leg_1"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.2,
+    "length": 0.85,
+    "axis": "z",
+    "segments": 8,
+    "rotate": [20, -14, 0],
+    "at": [1.42, -0.52, 1.75],
+    "colour": "mutant",
+    "group": "arm_l"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.27,
+    "squash": 0.9,
+    "cut": 0.6,
+    "segments": 8,
+    "at": [1.52, -0.79, 1.12],
+    "colour": "mutant",
+    "group": "arm_l"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.2,
+    "length": 0.85,
+    "axis": "z",
+    "segments": 8,
+    "rotate": [20, 14, 0],
+    "at": [-1.42, -0.52, 1.75],
+    "colour": "mutant",
+    "group": "arm_r"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.27,
+    "squash": 0.9,
+    "cut": 0.6,
+    "segments": 8,
+    "at": [-1.52, -0.79, 1.12],
+    "colour": "mutant",
+    "group": "arm_r"
+   }
+  ],
+  "groups": {
+   "leg_0": {
+    "origin": [0.62, -0.17, 1.1]
+   },
+   "leg_1": {
+    "origin": [-0.62, -0.17, 1.1]
+   },
+   "arm_l": {
+    "origin": [1.35, -0.32, 2.2]
+   },
+   "arm_r": {
+    "origin": [-1.35, -0.32, 2.2]
+   }
+  }
+ }
+}

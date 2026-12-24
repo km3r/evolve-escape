@@ -19,7 +19,7 @@ namespace Evolve.Client.Ui;
 /// pointers to off-screen objectives, Hunt chevrons and the solo second wind. What the track means in words, the branch
 /// reward and what failing costs are in Pause › THIS WAVE. Every number comes from the sim's views; the UI does no math.
 /// </summary>
-public sealed class ObjectiveHud
+public sealed partial class ObjectiveHud
 {
     public const double BannerSeconds = 1.5, OutcomeSeconds = 2.0, ChipSeconds = 2.0;
     private static readonly Color Limit = Theme.C(UiTokens.HudLimit); // ui.limit (art owns the final value): never a player colour, gold or white
@@ -81,7 +81,8 @@ public sealed class ObjectiveHud
     {
         _time += delta;
         BossBarView? boss = w.BossBar; // read once (it scans the enemies)
-        if (boss is BossBarView bar) _bossName = bar.Name;
+        if (boss is BossBarView bar) _bossName = w.BossLink != null ? FightName(w) : bar.Name;
+        UpdateLink(w);
         // Wave end: one banner per ended slot (the sim's outcome record), then the break or the run end.
         if (w.LastEndedSlot != _lastEnded && w.LastEndedSlot >= 0)
         {
@@ -94,7 +95,7 @@ public sealed class ObjectiveHud
         bool over = w.WaveLimits is WaveLimitView l && l.Soft >= 0 && l.Elapsed >= l.Soft && w.Wave?.Status == ObjectiveStatus.Running;
         if (over && !_wasOvertime) _overtimeAt = _time;
         _wasOvertime = over;
-        int phase = boss?.Phase ?? -1;
+        int phase = w.BossLink != null ? 0 : boss?.Phase ?? -1; // linked bosses have phases of their own: no "PHASE n" for the pair
         if (phase > 0 && phase != _lastPhase) _phaseAt = _time;
         _lastPhase = phase;
         // Requirement changes are announced (§11.2, §13.1): the sync need changed because A changed.
@@ -129,6 +130,7 @@ public sealed class ObjectiveHud
         MarkSeen(type.Id);
         string goal = howTo ? type.HowTo! : type.HudGoal ?? "";
         static string Line1(params string[] parts) => string.Join(" · ", parts.Where(x => x.Length > 0));
+        if (w.BossLink is BossLinkView link) return [Line1(FightName(w).ToUpperInvariant(), LinkGoal(link)), ""];
         if (w.BossBar is BossBarView bar)
         {
             EnemyDef def = w.Content.EnemyList[w.Enemies.ToArray().First(e => e.Id == bar.EnemyId).Def];
@@ -254,7 +256,8 @@ public sealed class ObjectiveHud
         if (running)
         {
             SecondWind(c, w);
-            if (w.BossBar is BossBarView bar) BossBlock(c, w, bar, top);
+            if (w.BossLink is BossLinkView link && link.Alive > 0) LinkBlock(c, w, link, top);
+            else if (w.BossBar is BossBarView bar) BossBlock(c, w, bar, top);
             else
             {
                 Markers(c, w);
@@ -433,17 +436,7 @@ public sealed class ObjectiveHud
         Ui.TextMid(c, new Vector2(ix, y), Line(TLabel), head, TLabel, Ui.Txt, Ui.Bold, iw, HorizontalAlignment.Center);
         y += Line(TLabel) + S1;
         var hp = new Rect2(ix, y, iw, hpH);
-        c.DrawRect(hp, Ui.ScrimBar);
-        var left = new Rect2(hp.Position, new Vector2(hp.Size.X * share, hp.Size.Y));
-        c.DrawRect(left, bar.Sealed ? Theme.C(UiTokens.HudSealed) : Ui.Txt); // dimmed while sealed
-        if (bar.Breather) Hatch(c, left, Theme.C(UiTokens.HudBreather));
-        c.DrawRect(hp, Theme.C(UiTokens.HudOutline), false, 1.5f);
-        for (int i = 0; i < bar.Thresholds.Count; i++)
-        {
-            float tx = hp.Position.X + hp.Size.X * bar.Thresholds[i];
-            bool next = i == bar.Phase; // the next threshold below the current phase
-            c.DrawRect(new Rect2(tx - 1.5f, hp.Position.Y - (next ? 4 : 2), 3, hp.Size.Y + (next ? 8 : 4)), next ? Ui.Focus : Theme.C(UiTokens.HudTick));
-        }
+        HpBar(c, bar, hp, share);
         y += hpH + S2;
         if (sync != null)
         {
