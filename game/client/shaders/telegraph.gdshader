@@ -4,7 +4,7 @@
 //   shape 1 = circle, 2 = arc (half-angle `t_width`), 3 = fan (`count` rays over +-`t_width`): quad 2R x 2R around the origin
 //   mode 0 = warning (dark rim, bright edge, faint fill that firms up toward impact, a progress front; the last frames
 //            brighten the EDGE only), 1 = active (the hit is happening: solid white-hot core), 2 = strike (the hit just
-//            landed: white flash fading to hostile), 3 = fizzle (cancelled before impact: a grey edge fading out).
+//            landed: white flash fading to hostile; circles: a shock ring running out), 3 = fizzle (cancelled before impact: a grey edge fading out).
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
 
@@ -132,6 +132,16 @@ void fragment() {
 		alpha = (t01 < 0.2 ? 0.95 : 0.75 * (1.0 - (t01 - 0.2) / 0.8)) * strike_gain;
 		if (t01 < 0.2 && d > -rim_width) col = C_RIM;
 		else if (d > -rim_width - inner_line) { col = C_HOT; }
+		if (shape == 1) {
+			// A slam or burst (enemies.md "Telegraph vs hit"): a shock ring runs out to the edge over a thin hot fill, so
+			// whoever stands in it stays visible. It used to fill the whole circle white.
+			float front = t_length * clamp(t01 / 0.55, 0.0, 1.0), band = abs(along - front);
+			float ring = 1.0 - smoothstep(0.18, 0.4, band);
+			float gone = 1.0 - smoothstep(0.55, 1.0, t01);
+			col = mix(C_HOSTILE, white, ring);
+			alpha = max(ring * 0.95, along < front ? 0.32 : 0.12) * gone * strike_gain;
+			if (d > -rim_width - inner_line) { col = d > -rim_width ? C_RIM : C_HOT; alpha = max(alpha, 0.8 * gone); }
+		}
 	} else if (mode == 1) {
 		// Active: the hit is happening. Lines get a white core down the middle; round shapes a solid hot fill.
 		if (d > -rim_width) { col = C_RIM; alpha = 1.0; }

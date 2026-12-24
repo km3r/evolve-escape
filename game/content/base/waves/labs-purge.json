@@ -1,7 +1,7 @@
 {
   "id": "wave/labs-purge",
   "display": "Purge: Culture Floor",
-  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: W2, drag them through the acid. Straight walkers 40% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
+  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: W2, drag them through the acid. Straight walkers 35% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
   "type": "wave-type/purge",
   "params": {
     "quota": [
@@ -17,14 +17,16 @@
       "enemy/stalker",
       "enemy/lunger",
       "enemy/slammer",
-      "enemy/spitter"
+      "enemy/spitter",
+      "enemy/burrower"
     ],
     "poolWeights": [
-      25.0,
+      20.0,
       12.5,
       7.5,
       1.67,
-      8.33
+      6.67,
+      3.33
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,

@@ -1,0 +1,23 @@
+{
+  "id": "elite-trait/regenerating",
+  "display": "Regenerating",
+  "description": "Heals when you leave it alone. Keep hitting it, or set it on fire.",
+  "regen": {
+    "delayTicks": 90,
+    "sharePerSecond": 0.05,
+    "maxPerSecond": 25
+  },
+  "biomes": [
+    "biome/overgrown-labs"
+  ],
+  "requiresMovement": true,
+  "excludeEnemies": [
+    "enemy/crawler",
+    "enemy/stalker",
+    "enemy/bloater",
+    "enemy/burrower",
+    "enemy/mender"
+  ],
+  "color": "#f2f2f2",
+  "notes": "docs/design/content/mechanics/elite-regenerating.md: any damage (burn and corrode too) stops it for 90 f. Biome 2 on."
+}

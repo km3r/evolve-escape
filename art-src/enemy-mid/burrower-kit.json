@@ -1,0 +1,229 @@
+{
+  "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-23, for Biome 2. Blender frame: z up, front -Y, metres at game size. Not reviewed by the user yet. A blunt mole-worm, only its top half above ground, with two big digging claws.",
+  "_prefix": "enm",
+  "burrower": {
+    "parts": [
+      {
+        "shape": "dome",
+        "radius": 0.46,
+        "squash": 1.15,
+        "segments": 14,
+        "at": [
+          0,
+          0.12,
+          0.0
+        ],
+        "colour": "umber"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.33,
+        "squash": 0.7,
+        "segments": 12,
+        "at": [
+          0,
+          0.02,
+          0.42
+        ],
+        "colour": "rust"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.17,
+        "radius2": 0.02,
+        "length": 0.34,
+        "axis": "y",
+        "rotate": [
+          0,
+          0,
+          180
+        ],
+        "segments": 8,
+        "at": [
+          0,
+          -0.42,
+          0.34
+        ],
+        "colour": "mutant-pale"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.08,
+          0.05,
+          0.05
+        ],
+        "at": [
+          0.13,
+          -0.27,
+          0.5
+        ],
+        "colour": "hostile"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.08,
+          0.05,
+          0.05
+        ],
+        "at": [
+          -0.13,
+          -0.27,
+          0.5
+        ],
+        "colour": "hostile"
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.12,
+        "length": 0.3,
+        "axis": "y",
+        "segments": 8,
+        "rotate": [
+          0,
+          0,
+          24
+        ],
+        "at": [
+          0.45,
+          -0.12,
+          0.26
+        ],
+        "colour": "umber"
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.12,
+        "length": 0.3,
+        "axis": "y",
+        "segments": 8,
+        "rotate": [
+          0,
+          0,
+          -24
+        ],
+        "at": [
+          -0.45,
+          -0.12,
+          0.26
+        ],
+        "colour": "umber"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.055,
+        "radius2": 0.0,
+        "length": 0.3,
+        "axis": "y",
+        "rotate": [
+          0,
+          0,
+          180
+        ],
+        "segments": 5,
+        "at": [
+          0.3,
+          -0.52,
+          0.16
+        ],
+        "colour": "grey-light"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.055,
+        "radius2": 0.0,
+        "length": 0.3,
+        "axis": "y",
+        "rotate": [
+          0,
+          0,
+          180
+        ],
+        "segments": 5,
+        "at": [
+          -0.54,
+          -0.52,
+          0.16
+        ],
+        "colour": "grey-light"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.055,
+        "radius2": 0.0,
+        "length": 0.3,
+        "axis": "y",
+        "rotate": [
+          0,
+          0,
+          180
+        ],
+        "segments": 5,
+        "at": [
+          0.42,
+          -0.52,
+          0.16
+        ],
+        "colour": "grey-light"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.055,
+        "radius2": 0.0,
+        "length": 0.3,
+        "axis": "y",
+        "rotate": [
+          0,
+          0,
+          180
+        ],
+        "segments": 5,
+        "at": [
+          -0.42,
+          -0.52,
+          0.16
+        ],
+        "colour": "grey-light"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.055,
+        "radius2": 0.0,
+        "length": 0.3,
+        "axis": "y",
+        "rotate": [
+          0,
+          0,
+          180
+        ],
+        "segments": 5,
+        "at": [
+          0.54,
+          -0.52,
+          0.16
+        ],
+        "colour": "grey-light"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.055,
+        "radius2": 0.0,
+        "length": 0.3,
+        "axis": "y",
+        "rotate": [
+          0,
+          0,
+          180
+        ],
+        "segments": 5,
+        "at": [
+          -0.3,
+          -0.52,
+          0.16
+        ],
+        "colour": "grey-light"
+      }
+    ]
+  }
+}

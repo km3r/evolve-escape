@@ -138,7 +138,7 @@ public sealed partial class World
         for (int i = 0; i < _enemies.Count; i++)
         {
             EnemyState e = _enemies[i];
-            if (e.Dead || e.Id == src.Id) continue;
+            if (e.Away || e.Id == src.Id) continue;
             float dx = e.X - src.X, dy = e.Y - src.Y, d2 = dx * dx + dy * dy;
             if (d2 <= bestD2 && _arena.ShotClear(src.X, src.Y, e.X, e.Y))
             {

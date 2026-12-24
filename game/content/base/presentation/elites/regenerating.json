@@ -1,0 +1,5 @@
+{
+  "id": "elite-trait/regenerating",
+  "overlay": "steady",
+  "notes": "A plain steady rim in the trait's colour; the motes while it heals (WorldView.Overgrown.cs) say what it does. Not reviewed by the user yet."
+}

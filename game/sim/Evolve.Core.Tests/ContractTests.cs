@@ -50,6 +50,8 @@ public class ContractTests
         ["behaviour/burst-fire"] = "{\"windupTicks\":30,\"damage\":6,\"kind\":\"hit\"}",
         ["behaviour/lob-pool"] = "{\"windupTicks\":30,\"flightTicks\":40,\"damage\":8,\"kind\":\"hit\",\"poolDamage\":4}",
         ["behaviour/leap-slam"] = "{\"windupTicks\":45,\"damage\":20,\"kind\":\"hit\"}",
+        ["behaviour/burrow"] = "{\"windupTicks\":42,\"damage\":14,\"kind\":\"hit\"}",
+        ["behaviour/heal-tether"] = "{\"sharePerSecond\":0.06}",
         ["behaviour/flank"] = "{\"ringRadius\":4.5}",
         ["behaviour/hover-edge"] = "{\"inset\":2.5}",
         ["behaviour/sniper"] = "{\"damage\":25,\"kind\":\"hit\"}",

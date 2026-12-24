@@ -1,7 +1,7 @@
 {
   "id": "wave/labs-survive",
   "display": "Survive: Culture Floor",
-  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: W1. Straight walkers 30% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
+  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: W1, with the Burrower. Straight walkers 30% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
   "type": "wave-type/survive",
   "params": {
     "seconds": 45
@@ -12,14 +12,16 @@
       "enemy/stalker",
       "enemy/lunger",
       "enemy/slammer",
-      "enemy/spitter"
+      "enemy/spitter",
+      "enemy/burrower"
     ],
     "poolWeights": [
       20.0,
-      15.0,
+      10.0,
       5.0,
       2.5,
-      8.33
+      6.67,
+      5.0
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,

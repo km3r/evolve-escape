@@ -633,12 +633,24 @@ public sealed record EliteTraitDef
     public EliteDeathBurstDef? DeathBurst { get; init; }
     /// <summary>Archetypes this trait can't roll on (the roll rerolls).</summary>
     public string[] ExcludeEnemies { get; init; } = [];
+    /// <summary>Heals when left alone (Biome 2's regenerating elites).</summary>
+    public EliteRegenDef? Regen { get; init; }
+    /// <summary>Only rolls in waves of these biomes. Empty = everywhere.</summary>
+    public string[] Biomes { get; init; } = [];
     /// <summary>True = never on static enemies (move speed 0).</summary>
     public bool RequiresMovement { get; init; }
     /// <summary>Overlay color for the client (hex).</summary>
     public string Color { get; init; } = "#ffffff";
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>Healing after <see cref="DelayTicks"/> without damage: a share of max HP a second, capped.</summary>
+public sealed record EliteRegenDef
+{
+    public int DelayTicks { get; init; } = 90;
+    public float SharePerSecond { get; init; } = 0.05f;
+    public float MaxPerSecond { get; init; } = 25f;
 }
 
 public sealed record EliteDeathBurstDef
@@ -898,6 +910,8 @@ public sealed record EnemyBehaviourDef
     /// Without a free token the enemy keeps moving and retries; it never attacks early. Null = no limit.
     /// </summary>
     public int? TokensPerTarget { get; init; }
+    /// <summary>Behaviours with the same group share their attack tokens across enemy types (Burrower, Slammer, Snare Vine: <c>pin</c>).</summary>
+    public string? TokenGroup { get; init; }
 }
 
 /// <summary><c>{ "use": "status-logic/freeze", "threshold": 5, ... }</c>: every field besides <c>use</c> is a parameter.</summary>

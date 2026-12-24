@@ -1,0 +1,36 @@
+{
+  "id": "enemy/mender",
+  "model": "res://art/enemies/enm_mender.glb",
+  "scale": 0.9,
+  "yOffset": 0,
+  "creature": {
+    "face": "target",
+    "stepLength": 0.7,
+    "turn": 6,
+    "lean": 3,
+    "accelLean": 3,
+    "stiffness": 9,
+    "damping": 0.5,
+    "bob": 0.03,
+    "roll": 3,
+    "breathe": 0.02,
+    "flinch": 8,
+    "bones": [
+      {
+        "bone": "leg_L",
+        "swing": 24
+      },
+      {
+        "bone": "leg_R",
+        "swing": 24,
+        "phase": 0.5
+      },
+      {
+        "bone": "arm_L",
+        "idle": 8,
+        "idleRate": 0.5
+      }
+    ]
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/mender-kit.json) and rigged by rig_enemy.py, 2026-12-23; not reviewed by the user yet."
+}

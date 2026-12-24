@@ -1,11 +1,11 @@
 # Interactions: per-content rows (GENERATED)
 
-Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `35C6E6DB60E9D8D6`
+Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `8DD6F40CDF022701`
 
 > **Do not edit:** generated from `game/content/*/` and `docs/design/interactions.md` §12 by `evolve-runner interactions-rows`; edit the data or the hand notes instead, then regenerate. `evolve-runner interactions-rows --check` (a `check.ps1` step) fails while this file is out of date.
 > Spec (inputs, columns, checks): `interactions.md` §12.1. Tag → rules lookup: §12.2. Hand notes: the `ID` tables in §12.
 
-119 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
+122 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
 
 ## Weapons (15)
 
@@ -138,19 +138,21 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `character/sightline` | Sightline | — | `stat/damage` increased filter `mode:aimed` when aimed<br>`stat/crit-chance` flat filter `mode:aimed` when aimed<br>`stat/damage` increased filter `mode:auto` when not aimed<br>role `role/damage`<br>starts `weapon/railgun`<br>leans `strain:neural` | — | §4.5, §5.6, §6.3, §7.2 | **Item:** Sightline (`role/damage`)<br>**Key interactions:** hand-aimed only (fallback excluded); hybrid half; auto malus reaches summons/deployables<br>**Worst combo:** crit-stacked Railgun on a marked boss<br>**Limit:** additive pool; crit ≤ 100% (excess wasted); vuln. +60% | `docs/design/content/characters/sightline.md` |
 | `character/triage` | Triage | — | `stat/damage` increased<br>`stat/support-power` flat<br>aura stat `stat/hp-regen`, radius 6, ally 0.35, self 0.35, max 0.9, scaleStat `stat/support-power`, selfScaleShare 0.5<br>role `role/support`<br>starts `weapon/spore-pod`<br>leans `strain:myo` | — | §6.3 | **Item:** Triage (`role/support`)<br>**Key interactions:** regen pool; aura no-stack; out/down stops it<br>**Worst combo:** 4P turtle with Bulwark + Taunt Gland<br>**Limit:** aura `max`; flat HP/s; sustain target; `playerDrCap` untouched | `docs/design/content/characters/triage.md` |
 
-## Enemies (15)
+## Enemies (17)
 
 | ID | Name | Own tags | Fires on / reads | Key data | Rules that apply | Hand notes | Spec |
 |---|---|---|---|---|---|---|---|
 | `enemy/bloater` | Bloater | — | — | attack hit | — | **Item:** Bloater<br>**Key interactions:** committed fuse (also frozen / reaction kills); outside the cascade queue<br>**Worst combo:** Combust kills 6–8 next to a melee player<br>**Limit:** burst grace 12–30 f, 30 f fuse | `docs/design/content/enemies/bloater.md` |
 | `enemy/brute` | Brute | `enemy:heavy` | — | armor 5 · attack hit | §1 | **Item:** Brute<br>**Key interactions:** shred pool; interrupt; thrown Brute hurts enemies<br>**Worst combo:** armored elite + 2 projectors<br>**Limit:** armor cap 15–20, shield ≤ 80 | `docs/design/content/enemies/brute.md` |
+| `enemy/burrower` | Burrower | — | — | attack hit | — | **Item:** Burrower<br>**Key interactions:** underground: no targeting, hits, contact, zones or new statuses, but damage over time already on it keeps ticking; mines ignore it<br>**Worst combo:** 8 left at the end of a 4P Purge<br>**Limit:** 180 f underground at most, 100 f exposed, token group `pin` | `docs/design/content/enemies/burrower.md` |
 | `enemy/crawler` | Crawler | — | — | — | — | **Item:** Crawler<br>**Key interactions:** reaction fodder; frozen doesn't block players<br>**Worst combo:** 200+ pin a player at the camera wall<br>**Limit:** contact cooldown (Issue 3), speed ≤ 60% of player | — |
 | `enemy/guard` | Guard | — | — | attack hit | — | **Item:** Guard<br>**Key interactions:** interrupt stops remaining rounds; token 3; Threat redirects<br>**Worst combo:** 16 Guards + Sentry fans close all lanes<br>**Limit:** type cap, token, bullet soft cap | `docs/design/content/enemies/guard.md` |
 | `enemy/lockdown-core` | Lockdown AI | `enemy:boss` | — | armor 0 · resist.displace immune | §7.1, §7.4 | TBD: no hand note | `docs/design/content/bosses/lockdown-ai.md` |
 | `enemy/lunger` | Lunger | — | — | attack hit | — | **Item:** Lunger<br>**Key interactions:** interrupt rule; token 2 per player<br>**Worst combo:** hasted elites at the cap<br>**Limit:** token, speed cap, 36 f unchanged | `docs/design/content/enemies/lunger.md` |
+| `enemy/mender` | Mender | — | — | — | — | **Item:** Mender<br>**Key interactions:** freeze, stun or a push ≥ 0.5 u breaks the cord; healing sources never add up (cord vs regenerating: the larger one)<br>**Worst combo:** cord on an armored elite Brute vs an auto-only solo build<br>**Limit:** 20 HP/s cap, half on elites, one cord per target, never bosses | `docs/design/content/enemies/mender.md` |
 | `enemy/sentry` | Sentry | — | — | armor 5 · resist.displace immune · attack hit | §7.1 | **Item:** Sentry<br>**Key interactions:** shred; interrupt; hasted rerolls<br>**Worst combo:** 2 armored elite Sentries under a bubble in a corner<br>**Limit:** turn rate, caps, spawn ≥ 3 u inside frame | `docs/design/content/enemies/sentry.md` |
 | `enemy/shield-projector` | Shield projector | — | — | — | — | **Item:** Shield projector<br>**Key interactions:** step 8; Overload strip / collapse; statuses pass through<br>**Worst combo:** ×2 + armored Brute vs no Thermal / Toxic<br>**Limit:** no stacking, no regen, max 80, fragile | `docs/design/content/enemies/shield-projector.md` |
-| `enemy/slammer` | Slammer | — | — | armor 2 · attack hit | — | **Item:** Slammer<br>**Key interactions:** interrupt works in the air too (a push ≥ 0.5 u swats it down); blocked on the way = no slam<br>**Worst combo:** 5 circles on a tight 4P team<br>**Limit:** token 1 per player, 50 f stuck after | `docs/design/content/enemies/slammer.md` |
+| `enemy/slammer` | Slammer | — | — | armor 2 · attack hit | — | **Item:** Slammer<br>**Key interactions:** interrupt works in the air too (a push ≥ 0.5 u swats it down); blocked on the way = no slam<br>**Worst combo:** 5 circles on a tight 4P team<br>**Limit:** token 1 per player in the shared `pin` group (with the Burrower), 50 f stuck after | `docs/design/content/enemies/slammer.md` |
 | `enemy/sniper-drone` | Sniper drone | — | — | attack hit | — | **Item:** Sniper drone<br>**Key interactions:** interrupt incl. flash; 1 laser per player<br>**Worst combo:** lock on a boxed-in player<br>**Limit:** 72 f wind-up | `docs/design/content/enemies/sniper-drone.md` |
 | `enemy/spitter` | Spitter | — | — | attack hit | — | **Item:** Spitter<br>**Key interactions:** interrupt in the wind-up; a glob in the air always lands; every enemy pool shares one damage timer per player<br>**Worst combo:** 6 pools on a Hold zone at 4P<br>**Limit:** one pool each, no lob inside 3 u, token 1, burst grace | `docs/design/content/enemies/spitter.md` |
 | `enemy/stalker` | Stalker | — | — | attack hit | — | **Item:** Stalker<br>**Key interactions:** interrupt rule; token 2 per player; reads the target's facing (hand aim, else last move)<br>**Worst combo:** 14 around a 4P team at the wall, Lungers in front<br>**Limit:** token, 30 f line, `maxAlive`, rushes anyway after 240 f | `docs/design/content/enemies/stalker.md` |
@@ -158,17 +160,18 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `enemy/vent` | Spawn vent | — | — | armor 0 · resist.displace immune | §7.1 | TBD: no hand note | — |
 | `enemy/warden-unit` | Warden Unit | `enemy:boss` | — | armor 5 | §7.1, §7.4 | TBD: no hand note | `docs/design/content/bosses/warden-unit.md` |
 
-## Elite traits (3)
+## Elite traits (4)
 
 | ID | Name | Own tags | Fires on / reads | Key data | Rules that apply | Hand notes | Spec |
 |---|---|---|---|---|---|---|---|
 | `elite-trait/armored` | Armored | `enemy:elite` | — | armor 8 · armorCap 15 | §7.1, §7.5, §8.2 | **Item:** Elite: armored<br>**Key interactions:** shred pool; shield after armor<br>**Worst combo:** vs a no-shred Cryo team<br>**Limit:** armor cap 15–20; freeze still interrupts | `docs/design/content/mechanics/elite-armored.md` |
 | `elite-trait/explosive` | Explosive | `enemy:elite` | — | deathBurst.fuseTicks 30 · deathBurst.damage 15 · deathBurst.radius 2.5 · deathBurst.radiusByTag.enemy:heavy 3.0 | §7.1, §7.5, §8.2 | **Item:** Elite: explosive<br>**Key interactions:** husk, committed fuse; not on Bloaters<br>**Worst combo:** mass-death rings<br>**Limit:** grace, merged outline | `docs/design/content/mechanics/elite-explosive.md` |
 | `elite-trait/hasted` | Hasted | `enemy:elite` | — | moveSpeedBonus 0.4 | §7.1, §7.5, §8.2 | **Item:** Elite: hasted<br>**Key interactions:** speed pool; chill counters it<br>**Worst combo:** hasted Lungers, Asc 1, 4P<br>**Limit:** 5.4 u/s, token | `docs/design/content/mechanics/elite-hasted.md` |
+| `elite-trait/regenerating` | Regenerating | `enemy:elite` | — | regen.delayTicks 90 · regen.sharePerSecond 0.05 · regen.maxPerSecond 25 | §7.1, §7.5, §8.2 | TBD: no hand note | `docs/design/content/mechanics/elite-regenerating.md` |
 
 ## Checks
 
-- no hand note (6; TBD: systems-designer): `weapon/auto-shotgun`, `item/targeting-chip`, `enemy/lockdown-core`, `enemy/terminal`, `enemy/vent`, `enemy/warden-unit`
+- no hand note (7; TBD: systems-designer): `weapon/auto-shotgun`, `item/targeting-chip`, `enemy/lockdown-core`, `enemy/terminal`, `enemy/vent`, `enemy/warden-unit`, `elite-trait/regenerating`
 - `weapon/acid-sprayer`: spec tags differ from data (data has `tier:1`)
 - `weapon/attack-drone`: spec tags differ from data (data has `tier:1`)
 - `weapon/bone-saw`: spec tags differ from data (data has `tier:1`)

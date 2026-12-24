@@ -118,7 +118,7 @@ public sealed partial class World
         for (int i = 0; i < enemies.Length; i++)
         {
             ref EnemyState e = ref enemies[i];
-            if (e.Dead || e.Id == area.Exclude) continue;
+            if (e.Away || e.Id == area.Exclude) continue;
             float dx = e.X - x, dy = e.Y - y, r = area.Radius * blast + EnemyRadius(e);
             if (dx * dx + dy * dy > r * r) continue;
             _queue.RaiseFollowUp(cause, cause with
@@ -222,7 +222,7 @@ public sealed partial class World
         var picks = new List<(float D2, int Id, float X, float Y)>();
         foreach (EnemyState e in _enemies)
         {
-            if (e.Dead || e.Id == cause.Target) continue;
+            if (e.Away || e.Id == cause.Target) continue;
             float dx = e.X - cause.X, dy = e.Y - cause.Y, d2 = dx * dx + dy * dy;
             if (d2 <= radius * radius) picks.Add((d2, e.Id, e.X, e.Y));
         }

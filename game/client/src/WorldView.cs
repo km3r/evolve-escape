@@ -341,6 +341,7 @@ public sealed partial class WorldView
         RenderWallSegments(world); // renderer/wall-segment features (the force-field doors)
         RenderAttackSources(world); // rig-driver/attack-sources: where a boss's attacks come from (G1)
         RenderTelegraphs(world);
+        RenderOvergrown(world, alpha); // tunnel trails, heal cords, healing motes
         RenderFlights(world, alpha); // lobbed acid on its way to its landing circle
         RenderAttackVolumes(world); // M6 B5 r4
         RenderEnemyBullets(world, alpha);
@@ -1949,9 +1950,10 @@ public sealed partial class WorldView
             {
                 // A model enemy draws as its own node (few on screen: the Brute in M1); the crowd instance is hidden.
                 // Creatures (M6 enemy movement) walk, turn and pose themselves.
-                if (!PlaceCreature(w, e, cx, cy, sc)) PlaceModelEnemy(e, cx, cy, fx, fz, sc);
+                if (!e.Under && !PlaceCreature(w, e, cx, cy, sc)) PlaceModelEnemy(e, cx, cy, fx, fz, sc);
                 sc = 0f;
             }
+            if (e.Under) sc = 0f; // underground: only its dirt trail shows (WorldView.Overgrown.cs)
             b[o + 0] = fz * sc; b[o + 1] = 0f; b[o + 2] = fx * sc; b[o + 3] = cx;
             b[o + 4] = 0f; b[o + 5] = sc; b[o + 6] = 0f; b[o + 7] = EnemyHeight * sc;
             b[o + 8] = -fx * sc; b[o + 9] = 0f; b[o + 10] = fz * sc; b[o + 11] = -cy;

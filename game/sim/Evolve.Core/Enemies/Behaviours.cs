@@ -105,6 +105,16 @@ public interface IEnemyContext
     /// <summary>Presentation: something flies from a point to this telegraph's spot in its last <paramref name="airTicks"/> ticks
     /// (a lob; or, for an enemy's own telegraph, the enemy leaping).</summary>
     void SetTelegraphFlight(int telegraph, float fromX, float fromY, int airTicks) { }
+    /// <summary>Go underground (out of reach, touching nothing) or come up.</summary>
+    void SetUnderground(bool on) { }
+    /// <summary>The most hurt enemy in range that may be healed, has lost at least this share of its HP and has no cord yet; -1 = none.</summary>
+    int MostHurtAlly(float range, float minLost) => -1;
+    /// <summary>That enemy is alive, healable and this close.</summary>
+    bool AllyInReach(int enemyId, float range) => false;
+    /// <summary>Heal it for this tick; false when it is full.</summary>
+    bool HealAlly(int enemyId, float sharePerSecond, float maxPerSecond, float eliteShare) => false;
+    /// <summary>The cord to an enemy (-1 = none), charging or healing: the client draws it, and no second cord goes to that enemy.</summary>
+    void SetCord(int enemyId, bool healing) { }
     /// <summary>The way the target faces: its hand aim, else its last move direction.</summary>
     void TargetFacing(out float dirX, out float dirY) => (dirX, dirY) = (0f, 1f);
     /// <summary>Presentation: show a circle telegraph as an expanding ring at this radius (its start radius in the wind-up).</summary>
@@ -214,7 +224,7 @@ public abstract class EnemyBehaviour<TParams> : IEnemyBehaviour where TParams : 
 }
 
 /// <summary>A behaviour with its parameters and the attack data around it (<c>heavy</c>, <c>tokensPerTarget</c>).</summary>
-public sealed record CompiledBehaviour(IEnemyBehaviour Behaviour, object Params, bool Heavy = false, int? TokensPerTarget = null);
+public sealed record CompiledBehaviour(IEnemyBehaviour Behaviour, object Params, bool Heavy = false, int? TokensPerTarget = null, string? TokenGroup = null);
 
 public sealed record ChaseParams
 {

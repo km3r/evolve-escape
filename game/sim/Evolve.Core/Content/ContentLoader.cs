@@ -695,7 +695,7 @@ public static partial class ContentLoader
                 if (b.TokensPerTarget is < 1) ctx.Report.Error(file, $"{field}.tokensPerTarget", "must be >= 1");
                 if (b.TokensPerTarget != null && !behaviour.WindupTicks(p).Any())
                     ctx.Report.Error(file, $"{field}.tokensPerTarget", $"{behaviour.Id} has no attack to hold a token");
-                result.Add(new Enemies.CompiledBehaviour(behaviour, p, b.Heavy, b.TokensPerTarget));
+                result.Add(new Enemies.CompiledBehaviour(behaviour, p, b.Heavy, b.TokensPerTarget, b.TokenGroup));
             }
             catch (JsonException ex)
             {

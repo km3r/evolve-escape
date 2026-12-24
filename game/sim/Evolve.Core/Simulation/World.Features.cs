@@ -481,7 +481,7 @@ public sealed partial class World
         for (int i = 0; i < enemies.Length; i++)
         {
             ref EnemyState e = ref enemies[i];
-            if (e.Dead || IsObjectiveTarget(e)) continue;
+            if (e.Away || IsObjectiveTarget(e)) continue;
             float share = ShareHurtAt(e.X, e.Y, enemy: true) / 4f;
             if (share <= 0f) continue;
             e.Hp -= e.MaxHp * share;

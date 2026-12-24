@@ -1,7 +1,7 @@
 {
   "id": "wave/labs-survive-c1",
   "display": "Survive: Culture Floor (W3)",
-  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: choice 1 C, the default. Straight walkers 40% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
+  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: choice 1 C, with the Mender, the default. Straight walkers 40% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
   "type": "wave-type/survive",
   "params": {
     "seconds": 45
@@ -12,16 +12,16 @@
       "enemy/stalker",
       "enemy/lunger",
       "enemy/brute",
-      "enemy/slammer",
-      "enemy/spitter"
+      "enemy/spitter",
+      "enemy/mender"
     ],
     "poolWeights": [
-      20.0,
       15.0,
+      12.5,
       5.0,
-      1.25,
-      1.67,
-      6.67
+      1.88,
+      6.67,
+      3.75
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,

@@ -40,7 +40,8 @@
         "knockback": 1.5,
         "recoveryTicks": 50,
         "cooldownTicks": 180
-      }
+      },
+      "tokenGroup": "pin"
     }
   ]
 }

@@ -53,6 +53,19 @@ public struct EnemyState
     public float RewardThreat;
     internal int ArmorBreakTicks;
     internal bool Dead;
+    /// <summary>Underground (Burrower): nothing can target, hit or touch it, and it touches nobody. Statuses already on it keep ticking.</summary>
+    public bool Under;
+    /// <summary>The enemy it is tied to (Mender), or -1, and whether the cord heals yet (false = still charging).</summary>
+    public int Cord;
+    public bool CordOn;
+    /// <summary>The tick something last healed it, and how much that tick (healing doesn't add up). The client shows it.</summary>
+    public int HealTick;
+    internal float HealedNow;
+    /// <summary>Regenerating elites: HP and bubble when last looked at, and ticks until the healing starts.</summary>
+    internal float RegenSeen;
+    internal int RegenWait;
+    /// <summary>Out of reach for everything that looks for enemies: dead, or underground.</summary>
+    internal readonly bool Away => Dead || Under;
     /// <summary>One slot per status (index = <see cref="ContentSet.Statuses"/>), allocated on the first status.</summary>
     internal StatusSlot?[]? Statuses;
 
@@ -905,10 +918,14 @@ public sealed partial class World
         EnemyDef def = _content.Enemy(enemyId);
         var allowed = new List<int>();
         for (int i = 0; i < _content.EliteTraits.Count; i++)
-            if (TraitAllowed(_content.EliteTraits[i], def)) allowed.Add(i);
+            if (TraitAllowed(_content.EliteTraits[i], def) && TraitInBiome(_content.EliteTraits[i])) allowed.Add(i);
         if (allowed.Count == 0) return null;
         return _content.EliteTraits[allowed[Rng.System(RngSystem.EliteTraits).NextInt(allowed.Count)]].Id;
     }
+
+    /// <summary>A trait with <c>biomes</c> only rolls in waves of those biomes.</summary>
+    private bool TraitInBiome(EliteTraitDef t) =>
+        t.Biomes.Length == 0 || (_waveIndex >= 0 && _waveIndex < _slots.Count && _slots[_waveIndex].BiomeId is string b && Array.IndexOf(t.Biomes, b) >= 0);
 
     private static bool TraitAllowed(EliteTraitDef t, EnemyDef e) =>
         Array.IndexOf(t.ExcludeEnemies, e.Id) < 0 && !(t.RequiresMovement && e.Stats.MoveSpeed <= 0f);
@@ -947,7 +964,7 @@ public sealed partial class World
         int behaviours = _content.EnemyBehaviours(defIndex).Count;
         Enemies.BehaviourState[]? states = behaviours > 0 ? new Enemies.BehaviourState[behaviours] : null;
         if (states != null) for (int b = 0; b < states.Length; b++) states[b].Telegraph = -1;
-        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1, Target = -1, Elite = elite,
+        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1, Target = -1, Elite = elite, Cord = -1, HealTick = -1000,
                                     Pattern = _content.EnemyPattern(defIndex) is Encounters.Patterns.CompiledPattern pat ? new Encounters.Patterns.PatternState(pat) : null });
         float maxHp = def.Stats.Hp * hpScale * (elite >= 0 ? _content.Combat.EliteHpMultiplier : 1f);
         _enemies[^1] = _enemies[^1] with { Hp = maxHp, MaxHp = maxHp };
@@ -1144,7 +1161,7 @@ public sealed partial class World
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
         for (int i = 0; i < enemies.Length; i++)
         {
-            if (enemies[i].Dead) continue;
+            if (enemies[i].Away) continue;
             bool inside = enemies[i].Id == targetId;
             if (!inside && r.Radius > 0f)
             {
@@ -1157,7 +1174,7 @@ public sealed partial class World
         foreach (int i in victims)
         {
             ref EnemyState v = ref enemies[i];
-            if (v.Dead) continue;
+            if (v.Away) continue;
             long vkey = ((long)v.Id << 8) | (uint)index;
             bool canHit = !(_reactionVictim.TryGetValue(vkey, out int vuntil) && Tick < vuntil);
             if (r.DamageFraction > 0f && triggerDamage > 0f && canHit)
@@ -1211,7 +1228,7 @@ public sealed partial class World
             var picks = new List<(bool Preferred, float D2, int Id)>();
             foreach (EnemyState o in _enemies)
             {
-                if (o.Dead || o.Id == targetId) continue;
+                if (o.Away || o.Id == targetId) continue;
                 float dx = o.X - tx, dy = o.Y - ty, d2 = dx * dx + dy * dy;
                 if (d2 <= r.JumpRadius * r.JumpRadius) picks.Add((prefer >= 0 && o.StatusStacks(prefer) > 0, d2, o.Id));
             }
@@ -1542,6 +1559,7 @@ public sealed partial class World
         TickPendingBursts();
         TickShields();
         TickStatuses();
+        TickRegenerating();
         TickBosses(); // phase thresholds, breathers, damage windows
         TickFeatures(); // arena features: warnings that ran out go on (the live floor's bands go live) or off
         _queue.Process(_runner.Handle);
@@ -1637,7 +1655,7 @@ public sealed partial class World
         foreach (EnemyState e in _enemies)
         {
             EnemyStatsDef st = _content.EnemyList[e.Def].Stats;
-            if (e.Dead || !st.Solid) continue;
+            if (e.Away || !st.Solid) continue;
             float dx = x - e.X, dy = y - e.Y, r = EnemyRadius(e) + PlayerRadius, d2 = dx * dx + dy * dy;
             if (d2 >= r * r) continue;
             float d = SimMath.Sqrt(d2);
@@ -1722,7 +1740,7 @@ public sealed partial class World
                 for (int i = 0; i < enemies.Length; i++)
                 {
                     ref EnemyState e = ref enemies[i];
-                    if (e.Dead) continue;
+                    if (e.Away) continue;
                     int holder = -1;
                     for (int k = zi; k < zoneCount && k < _zones.Count; k++)
                         if (_zones[k].Copy == z.Copy && !_zones[k].Hostile && _zones[k].Contains(e.X, e.Y, 0f)) { holder = k; break; }
@@ -1735,7 +1753,7 @@ public sealed partial class World
             for (int i = 0; i < enemies.Length; i++)
             {
                 ref EnemyState e = ref enemies[i];
-                if (e.Dead) continue;
+                if (e.Away) continue;
                 bool inside = z.Contains(e.X, e.Y, 0f);
                 if (!ZoneTickDue(z, 16 + e.Id, inside)) continue;
                 DamageEnemyFromZone(ref e, z);
@@ -1838,7 +1856,7 @@ public sealed partial class World
             ref EnemyState e = ref enemies[i];
             if (e.ContactCooldown > 0) e.ContactCooldown--;
             EnemyStatsDef stats = _content.EnemyList[e.Def].Stats;
-            if (e.Dead || stats.ContactDamage <= 0f || e.ContactCooldown > 0 || e.FrozenTicks > 0 || e.StunTicks > 0) continue;
+            if (e.Away || stats.ContactDamage <= 0f || e.ContactCooldown > 0 || e.FrozenTicks > 0 || e.StunTicks > 0) continue;
             float reach = EnemyRadius(e) + PlayerRadius + 0.05f;
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
@@ -2193,7 +2211,7 @@ public sealed partial class World
         {
             EnemyState e = _enemies[locked];
             float dx = e.X - _x[p], dy = e.Y - _y[p];
-            if (!e.Dead && dx * dx + dy * dy <= range * range) return locked;
+            if (!e.Away && dx * dx + dy * dy <= range * range) return locked;
         }
         slot.LockTarget = nearest >= 0 ? _enemies[nearest].Id : -1;
         return nearest;
@@ -2446,7 +2464,7 @@ public sealed partial class World
             float r2 = range * range;
             foreach (EnemyState e in world._enemies)
             {
-                if (e.Dead) continue;
+                if (e.Away) continue;
                 float dx = e.X - x, dy = e.Y - y, d2 = dx * dx + dy * dy;
                 if (d2 <= r2 && world._arena.ShotClear(x, y, e.X, e.Y)) found.Add((d2, e.Id));
             }
@@ -2497,7 +2515,7 @@ public sealed partial class World
             for (int i = 0; i < world._enemies.Count; i++)
             {
                 EnemyState e = world._enemies[i];
-                if (e.Dead) continue;
+                if (e.Away) continue;
                 float dx = e.X - X, dy = e.Y - Y, along = dx * dirX + dy * dirY, across = MathF.Abs(-dx * dirY + dy * dirX);
                 float r = world.EnemyRadius(e);
                 if (along >= 0f && along <= reach + r && across <= width / 2f + r) hits.Add((along, i));
@@ -2517,7 +2535,7 @@ public sealed partial class World
             for (int i = 0; i < world._enemies.Count; i++)
             {
                 EnemyState e = world._enemies[i];
-                if (e.Dead) continue;
+                if (e.Away) continue;
                 float dx = e.X - X, dy = e.Y - Y, d2 = dx * dx + dy * dy, r = world.EnemyRadius(e);
                 if (d2 > (range + r) * (range + r)) continue;
                 float d = SimMath.Sqrt(d2);
@@ -2551,7 +2569,7 @@ public sealed partial class World
             for (int i = 0; i < world._enemies.Count; i++)
             {
                 EnemyState e = world._enemies[i];
-                if (e.Dead) continue;
+                if (e.Away) continue;
                 float dx = e.X - x, dy = e.Y - y, d2 = dx * dx + dy * dy, r = world.EnemyRadius(e);
                 if (d2 > (radius + r) * (radius + r)) continue;
                 hits.Add((i, coreRadius > 0f && d2 <= coreRadius * coreRadius ? coreExtraStacks : 0));
@@ -2609,7 +2627,7 @@ public sealed partial class World
             for (int c = Math.Max(0, gc - 1); c <= Math.Min(_grid.Columns - 1, gc + 1); c++)
                 foreach (int j in _grid.Cell(c, r))
                 {
-                    if ((found >= 0 && j >= found) || enemies[j].Dead) continue;
+                    if ((found >= 0 && j >= found) || enemies[j].Away) continue;
                     float reach = ProjectileRadius + EnemyRadius(enemies[j]);
                     float dx = enemies[j].X - x, dy = enemies[j].Y - y;
                     if (dx * dx + dy * dy < reach * reach) found = j;
@@ -2621,7 +2639,7 @@ public sealed partial class World
     {
         for (int j = 0; j < enemies.Length; j++)
         {
-            if (enemies[j].Dead) continue;
+            if (enemies[j].Away) continue;
             float reach = ProjectileRadius + EnemyRadius(enemies[j]);
             float dx = enemies[j].X - x, dy = enemies[j].Y - y;
             if (dx * dx + dy * dy < reach * reach) return j;
@@ -2655,7 +2673,7 @@ public sealed partial class World
 
     private void DamageTick(ref EnemyState e, StatusSlot slot)
     {
-        if (Immune(e)) return; // statuses keep their timers but deal nothing while immune
+        if (Immune(e) && !e.Under) return; // statuses keep their timers but deal nothing while immune (underground they do: it can't shake them off)
         StatusDef def = _content.Statuses[slot.Status];
         float armorFactor = DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
         // Per owner (index 0 = no owner, 1-4 = slots): damage this tick and their newest stack, for kill credit.
@@ -2818,7 +2836,7 @@ public sealed partial class World
     public int WaveAliveCap => _wave?.Def.Spawns.Budget is WaveBudgetDef b ? _scaling.ByPlayers(b.MaxAlive) : _wave?.Def.Spawns.MaxAlive ?? 0;
 
     /// <summary>Immune right now: a closed shell or a boss breather (interactions §11.8): no damage, hits, statuses or targeting.</summary>
-    private static bool Immune(in EnemyState e) => ShellShut(e) || e.BreatherTicks > 0;
+    private static bool Immune(in EnemyState e) => ShellShut(e) || e.BreatherTicks > 0 || e.Under;
 
     /// <summary>A boss's shell is shut (its <c>immune</c> channel is set): no damage, statuses or hits; never auto-targeted.</summary>
     public static bool ShellShut(in EnemyState e) => e.Pattern?.Shell == true;
@@ -2926,6 +2944,9 @@ public sealed partial class World
             StateHash.Mix(ref h, e.ArmorBreakTicks);
             StateHash.Mix(ref h, e.Target);
             StateHash.Mix(ref h, e.Elite);
+            if (e.Under) StateHash.Mix(ref h, 1);
+            if (e.Cord >= 0) { StateHash.Mix(ref h, e.Cord); StateHash.Mix(ref h, e.CordOn ? 1 : 0); }
+            if (e.RegenSeen != 0f) { StateHash.Mix(ref h, e.RegenSeen); StateHash.Mix(ref h, e.RegenWait); }
             e.Pattern?.MixInto(ref h); // patterned bosses only, so the legacy hashes stay the same
             if (e.Behaviour != null)
                 foreach (Enemies.BehaviourState b in e.Behaviour)
@@ -3062,6 +3083,9 @@ public sealed partial class World
             e.Behaviour[b].Phase = 0;
             e.Behaviour[b].Telegraph = -1;
         }
+        e.Under = false;
+        e.Cord = -1;
+        e.CordOn = false;
     }
 
     private void RemoveTelegraph(int id)
@@ -3141,7 +3165,16 @@ public sealed partial class World
         }
 
         /// <summary>Token key of the running behaviour: enemy type and slot, + 1 (0 = holds no token).</summary>
-        private int TokenKey => _slot < 0 ? 0 : Me.Def * 64 + _slot + 1;
+        private int TokenKey => _slot < 0 ? 0
+            : world._content.EnemyBehaviours(Me.Def)[_slot].TokenGroup is string group ? GroupKey(group) : Me.Def * 64 + _slot + 1;
+
+        /// <summary>A token group's key: below 0, the same for every enemy type in it.</summary>
+        private static int GroupKey(string group)
+        {
+            int h = 17;
+            foreach (char ch in group) h = unchecked(h * 31 + ch);
+            return h | int.MinValue;
+        }
 
         public bool OnScreen => world.OnScreen(Me.X, Me.Y);
 

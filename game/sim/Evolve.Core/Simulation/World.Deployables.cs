@@ -92,7 +92,7 @@ public sealed partial class World
         {
             foreach (EnemyState e in world._enemies)
             {
-                if (e.Dead) continue;
+                if (e.Away) continue;
                 float dx = e.X - x, dy = e.Y - y;
                 if (dx * dx + dy * dy <= radius * radius && !world.IsObjectiveTarget(e)) return true; // proximity reads enemies
             }
