@@ -1,7 +1,7 @@
 {
   "id": "wave/labs-survive-c1",
   "display": "Survive: Culture Floor (W3)",
-  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: choice 1 C, with the Mender, the default. Straight walkers 40% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
+  "notes": "docs/design/content/biomes/overgrown-labs.md wave table (shares of threat; the Snare Vine's and Hive Node's shares go to Stalkers until they exist). Straight walkers 30%. Budget x4.2 of the same Biome 1 slot (Q-191: at 1.5 bots lost 5-7 times less HP per wave here than in Biome 1, docs/balance/2026-12-23-overgrown-labs.md), enemy HP x2.0.",
   "type": "wave-type/survive",
   "params": {
     "seconds": 45
@@ -11,17 +11,15 @@
       "enemy/crawler",
       "enemy/stalker",
       "enemy/lunger",
-      "enemy/brute",
       "enemy/spitter",
       "enemy/mender"
     ],
     "poolWeights": [
       15.0,
-      12.5,
-      5.0,
-      1.88,
+      20.0,
+      7.5,
       6.67,
-      3.75
+      2.5
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,
@@ -54,7 +52,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "threat": 190,
+      "threat": 525.0,
       "seconds": 40,
       "curve": [
         0,
@@ -82,10 +80,10 @@
         240
       ],
       "enemyHpMultiplier": [
-        1.1,
-        1.21,
-        1.32,
-        1.43
+        2.0,
+        2.2,
+        2.4,
+        2.6
       ],
       "eliteChance": 0.06,
       "eliteChanceMultiplier": [

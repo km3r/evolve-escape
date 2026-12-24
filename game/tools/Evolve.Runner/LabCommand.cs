@@ -126,7 +126,7 @@ internal static class LabCommand
                 var shipped = ContentLoader.Load(contentRoot).Content!;
                 available = [.. shipped.ItemList.Select(i => i.Id), .. shipped.WeaponList.Select(x => x.Id), .. shipped.MutationList.Select(x => x.Id), .. shipped.CharacterList.Select(x => x.Id)];
             }
-            Save(Path.Combine(outDir, $"shop-{pool}{tag}-{profile}-{lab.Players}p.json"), LabShop.Run(lab, new LabValues(lab, trials, pairs, combos), Int("--runs", 200), profile, Opt("--character", "character/baseline"), available));
+            Save(Path.Combine(outDir, $"shop-{pool}{tag}-{profile}-{lab.Players}p.json"), LabShop.Run(lab, new LabValues(lab, trials, pairs, combos), Int("--runs", 200), profile, Opt("--character", "character/baseline"), available, Opt("--run", "run/biome-1")));
             Console.WriteLine($"lab shop {pool} {profile} {lab.Players}P: {watch.Elapsed.TotalSeconds:0} s");
             return 0;
         }

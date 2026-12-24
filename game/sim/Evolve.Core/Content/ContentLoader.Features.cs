@@ -34,8 +34,8 @@ public static partial class ContentLoader
             }
             if (f.HurtsEnemies && f.Hurts == null) report.Error(file, "hurtsEnemies", "needs hurts (the damage it deals)");
             if (f.BlocksShots) report.Error(file, "blocksShots", "shot-blocking features aren't built yet (TBD: N3); walls let shots through");
-            if ((f.BlocksFlow || f.OnSolid != null) && !f.BlocksBodies)
-                report.Error(file, "blocksBodies", "blocksFlow and onSolid need blocksBodies");
+            if ((f.BlocksFlow || f.OnSolid != null || f.NoFloor) && !f.BlocksBodies)
+                report.Error(file, "blocksBodies", "blocksFlow, noFloor and onSolid need blocksBodies");
             if (f.BlocksBodies && f.Hurts != null) report.Error(file, "hurts", "a feature that blocks bodies can't also hurt (nobody can stand in it)");
             if (f.WarningFrames < 0) report.Error(file, "warningFrames", "must be >= 0");
             else if ((f.Hurts != null || f.BlocksBodies) && f.WarningFrames < combat.TelegraphFloorTicks)
@@ -90,6 +90,14 @@ public static partial class ContentLoader
             }
             else Area(new ArenaAreaDef { Rect = f.Rect, Circle = f.Circle }, field);
             if (kind.BlocksBodies && f.Circle != null) report.Error(file, $"{field}.circle", $"'{f.Kind}' blocks bodies: rects only");
+            if (f.Schedule is FeatureScheduleDef sch)
+            {
+                if (kind.WarningFrames < 1) report.Error(file, $"{field}.schedule", $"'{f.Kind}' has no warningFrames: a feature that turns on during a wave must warn");
+                if (sch.StartFrames < kind.WarningFrames) report.Error(file, $"{field}.schedule.startFrames", $"must be at least the kind's {kind.WarningFrames}-frame warning (it is the frame it turns on)");
+                if (sch.OnFrames is < 1) report.Error(file, $"{field}.schedule.onFrames", "must be >= 1 (leave it out to stay on)");
+                if (sch.EveryFrames is int every && (sch.OnFrames is not int on || every < on + kind.WarningFrames))
+                    report.Error(file, $"{field}.schedule.everyFrames", "needs onFrames, and at least onFrames + the kind's warning");
+            }
             if (f.With is FeatureWithDef w)
             {
                 if (w.DamagePerTick != null && kind.Hurts?.DamagePerTick == null) report.Error(file, $"{field}.with.damagePerTick", $"'{f.Kind}' doesn't deal damage per tick");

@@ -1,0 +1,166 @@
+{
+  "id": "arena/hydroponics",
+  "display": "Hydroponics",
+  "notes": "docs/design/content/biomes/overgrown-labs.md: two planters for cover and three spore sets, one up at a time: the pockets (A), the lanes (B), then the middle (C). One set every 240 f, so each comes round every 12 s; the first warning is at 5 s.",
+  "width": 41,
+  "depth": 26,
+  "obstacles": [
+    {
+      "x": -10,
+      "y": 3,
+      "width": 8,
+      "depth": 1.2
+    },
+    {
+      "x": 10,
+      "y": -3,
+      "width": 8,
+      "depth": 1.2
+    }
+  ],
+  "playerSpawns": [
+    {
+      "x": -1.5,
+      "y": 0.5
+    },
+    {
+      "x": 1.5,
+      "y": 0.5
+    },
+    {
+      "x": -1.5,
+      "y": -1.5
+    },
+    {
+      "x": 1.5,
+      "y": -1.5
+    }
+  ],
+  "layouts": {
+    "vents": {
+      "points": [
+        [
+          -19.5,
+          8
+        ],
+        [
+          19.5,
+          8
+        ],
+        [
+          -19.5,
+          -8
+        ],
+        [
+          19.5,
+          -8
+        ],
+        [
+          -6,
+          12
+        ],
+        [
+          6,
+          -12
+        ]
+      ]
+    },
+    "hunt": {
+      "points": [
+        [
+          0,
+          9
+        ],
+        [
+          -16,
+          -10
+        ],
+        [
+          16,
+          10
+        ]
+      ]
+    },
+    "spores-a": {
+      "zones": [
+        {
+          "id": "north-west",
+          "circle": [
+            -10,
+            8,
+            3.5
+          ]
+        },
+        {
+          "id": "south-east",
+          "circle": [
+            10,
+            -8,
+            3.5
+          ]
+        }
+      ]
+    },
+    "spores-b": {
+      "zones": [
+        {
+          "id": "west-lane",
+          "circle": [
+            -10,
+            -2,
+            3.5
+          ]
+        },
+        {
+          "id": "east-lane",
+          "circle": [
+            10,
+            2,
+            3.5
+          ]
+        }
+      ]
+    },
+    "spores-c": {
+      "zones": [
+        {
+          "id": "middle",
+          "circle": [
+            0,
+            0,
+            4
+          ]
+        }
+      ]
+    }
+  },
+  "features": [
+    {
+      "kind": "feature/spore-vent",
+      "layout": "spores-a",
+      "schedule": {
+        "startFrames": 360,
+        "onFrames": 180,
+        "everyFrames": 720
+      }
+    },
+    {
+      "kind": "feature/spore-vent",
+      "layout": "spores-b",
+      "schedule": {
+        "startFrames": 600,
+        "onFrames": 180,
+        "everyFrames": 720
+      }
+    },
+    {
+      "kind": "feature/spore-vent",
+      "layout": "spores-c",
+      "schedule": {
+        "startFrames": 840,
+        "onFrames": 180,
+        "everyFrames": 720
+      }
+    }
+  ]
+}

@@ -515,6 +515,8 @@ public static class SoundCoverage
             reachable.Add($"impact/{e.Id}");
             foreach (TelegraphShape s in Enum.GetValues<TelegraphShape>()) reachable.Add($"impact/{e.Id}/{SoundKeys.Shape(s)}");
         }
+        foreach (FeatureKindDef f in c.FeatureKinds)
+            foreach (string change in (string[])["warning", "on", "off"]) reachable.Add(SoundKeys.Feature(f.Id, change));
         foreach (CueMix m in map.Cues)
             if (!reachable.Contains(m.On)) warnings.Add($"cue '{m.On}' answers no event (typo or removed content?)");
         return (errors, warnings);

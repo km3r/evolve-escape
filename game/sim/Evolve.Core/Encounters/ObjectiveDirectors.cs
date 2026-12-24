@@ -368,6 +368,8 @@ public sealed record EscapeParams
     public required PointRef Pad { get; init; }
     /// <summary>The arena feature kind the sealed gas is (N1 Issue 6).</summary>
     public string GasFeature { get; init; } = EngineFeatures.Gas;
+    /// <summary>What the HUD line calls it ("· gas 0:12").</summary>
+    public string GasLabel { get; init; } = "gas";
     /// <summary>The arena feature kind the bulkheads are (N1 Issue 6).</summary>
     public string DoorFeature { get; init; } = EngineFeatures.Door;
     public int Steps { get; init; } = 4;
@@ -553,7 +555,7 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
             if (ctx.State.Meters is float[] m) foreach (float v in m) if (v >= 1f) done++;
             int next = Math.Max(0, (ctx.State.Counter + 1) * (int)(p.StepSeconds * SimConstants.TickRate) - ctx.ElapsedTicks);
             int secs = (int)MathF.Ceiling(next / (float)SimConstants.TickRate);
-            string gasIn = ctx.State.Counter < p.Steps ? $" · gas {secs / 60}:{secs % 60:00}" : "";
+            string gasIn = ctx.State.Counter < p.Steps ? $" · {p.GasLabel} {secs / 60}:{secs % 60:00}" : "";
             return new(ObjectiveStatus.Running, $"ESCAPE · OPEN BULKHEAD {Math.Min(done + 1, k)} / {k}{gasIn}", done / (float)k * 0.5f);
         }
         if (!open)

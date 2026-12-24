@@ -1,0 +1,91 @@
+{
+  "id": "wave/labs-hunt",
+  "display": "Hunt: Hydroponics",
+  "notes": "docs/design/content/biomes/overgrown-labs.md wave table (shares of threat; the Snare Vine's and Hive Node's shares go to Stalkers until they exist). Straight walkers 20%. Budget x4.0 of the same Biome 1 slot (Q-191: at 1.5 bots lost 5-7 times less HP per wave here than in Biome 1, docs/balance/2026-12-23-overgrown-labs.md), enemy HP x2.0.",
+  "type": "wave-type/hunt",
+  "params": {
+    "targets": [
+      2,
+      2,
+      3,
+      3
+    ],
+    "targetHp": 1050,
+    "targetPool": [
+      "enemy/brute",
+      "enemy/splitter",
+      "enemy/brute"
+    ],
+    "firstSeconds": 4,
+    "staggerSeconds": 20,
+    "escortEnemy": "enemy/stalker",
+    "escorts": [
+      2,
+      2,
+      3,
+      3
+    ],
+    "sockets": {
+      "layout": "hunt"
+    },
+    "rewardThreat": 19
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/stalker",
+      "enemy/slammer",
+      "enemy/spitter",
+      "enemy/burrower"
+    ],
+    "poolWeights": [
+      20.0,
+      12.5,
+      2.5,
+      5.0,
+      8.33
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "points": {
+      "layout": "vents"
+    },
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 9.36,
+      "rampSeconds": 15,
+      "rampFrom": 0.3,
+      "playerMultiplier": [
+        1.0,
+        1.4,
+        1.75,
+        2.1
+      ],
+      "maxAlive": [
+        90,
+        120,
+        150,
+        180
+      ],
+      "enemyHpMultiplier": [
+        2.0,
+        2.2,
+        2.4,
+        2.6
+      ],
+      "eliteChance": 0.06,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    }
+  },
+  "arena": "arena/hydroponics",
+  "targetSeconds": 50,
+  "softLimitSeconds": 70,
+  "hardLimitSeconds": 100
+}

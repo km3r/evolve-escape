@@ -77,8 +77,8 @@ public sealed partial class World
     public const int FeatureOwnerObjective = -1, FeatureOwnerArena = -2, FeatureOwnerEffect = -3;
 
     private readonly List<ArenaFeature> _features = [];
-    private readonly List<(Rect Rect, bool Flow)> _wallsApplied = [];
-    private readonly List<(Rect Rect, bool Flow, float Push)> _wallScratch = [];
+    private readonly List<(Rect Rect, bool Flow, bool Pit)> _wallsApplied = [];
+    private readonly List<(Rect Rect, bool Flow, float Push, bool Pit)> _wallScratch = [];
     /// <summary>The share the objective last set on a share-hurting kind (the old <c>_gasShare</c>; never reset). Hashed in its
     /// old place so the goldens hold; not read by the rules (each instance carries its own share).</summary>
     private float _directorShare;
@@ -225,6 +225,7 @@ public sealed partial class World
     /// </summary>
     private void TickFeatures()
     {
+        TickFeatureSchedules();
         bool walls = false;
         for (int i = _features.Count - 1; i >= 0; i--)
         {
@@ -333,9 +334,10 @@ public sealed partial class World
         return false;
     }
 
-    /// <summary>Static arena features (the arena's <c>features</c>): placed at every wave start, on for the whole wave.</summary>
+    /// <summary>Static arena features (the arena's <c>features</c>): placed at every wave start, on for the whole wave unless they have a schedule.</summary>
     private void PlaceArenaFeatures()
     {
+        _featureSchedules.Clear();
         if (_arena.Id == null || !_content.HasArena(_arena.Id)) return;
         ArenaDef def = _content.Arena(_arena.Id);
         foreach (ArenaFeatureDef s in def.Features)
@@ -346,10 +348,15 @@ public sealed partial class World
             {
                 // Static features start on: no rise warning at a wave start (the arena is empty).
                 if (rect is { Length: 4 })
-                    AddFeature(new FeatureRequest(k, rect[0], rect[1], rect[2], rect[3], Owner: FeatureOwnerArena, Damage: damage, SolidDamage: s.With?.OnSolidDamage, StartOn: true));
+                    PlaceOne(new FeatureRequest(k, rect[0], rect[1], rect[2], rect[3], Owner: FeatureOwnerArena, Damage: damage, SolidDamage: s.With?.OnSolidDamage, StartOn: true));
                 else if (circle is { Length: 3 })
-                    AddFeature(new FeatureRequest(k, circle[0] - circle[2], circle[1] - circle[2], circle[0] + circle[2], circle[1] + circle[2], circle[2],
-                                                  Owner: FeatureOwnerArena, Damage: damage, SolidDamage: s.With?.OnSolidDamage, StartOn: true));
+                    PlaceOne(new FeatureRequest(k, circle[0] - circle[2], circle[1] - circle[2], circle[0] + circle[2], circle[1] + circle[2], circle[2],
+                                                Owner: FeatureOwnerArena, Damage: damage, SolidDamage: s.With?.OnSolidDamage, StartOn: true));
+            }
+            void PlaceOne(FeatureRequest r)
+            {
+                if (s.Schedule is FeatureScheduleDef sch) _featureSchedules.Add((r with { StartOn = false, LiveTicks = sch.OnFrames ?? -1 }, sch)); // World.Hazards.cs
+                else AddFeature(r);
             }
             if (s.Layout != null && def.Layouts.TryGetValue(s.Layout, out ArenaLayoutDef? l))
             {
@@ -385,7 +392,7 @@ public sealed partial class World
             if (!f.Solid) continue;
             FeatureKindDef kind = _content.FeatureKinds[f.Kind];
             if (!kind.BlocksBodies) continue;
-            _wallScratch.Add((new Rect(f.MinX, f.MinY, f.MaxX, f.MaxY, false), kind.BlocksFlow, kind.OnSolid?.PushOut == false ? 0f : f.SolidDamage));
+            _wallScratch.Add((new Rect(f.MinX, f.MinY, f.MaxX, f.MaxY, false), kind.BlocksFlow, kind.OnSolid?.PushOut == false ? 0f : f.SolidDamage, kind.NoFloor));
         }
         if (_wallScratch.Count == _wallsApplied.Count)
         {
@@ -393,23 +400,24 @@ public sealed partial class World
             for (int i = 0; i < _wallScratch.Count && same; i++) same = WallApplied(_wallScratch[i].Rect);
             if (same) return;
         }
-        var next = new List<(Rect Rect, bool Flow)>(_wallScratch.Count);
-        foreach ((Rect r, bool flow, _) in _wallScratch) next.Add((r, flow));
+        var next = new List<(Rect Rect, bool Flow, bool Pit)>(_wallScratch.Count);
+        foreach ((Rect r, bool flow, _, bool pit) in _wallScratch) next.Add((r, flow, pit));
         Span<bool> caught = stackalloc bool[SimConstants.MaxPlayers];
         Span<float> push = stackalloc float[SimConstants.MaxPlayers];
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!_active[p] || _out[p]) continue;
-            foreach ((Rect r, _, float dmg) in _wallScratch)
+            foreach ((Rect r, _, float dmg, _) in _wallScratch)
                 if (dmg > 0f && !WallApplied(r) && r.Contains(_x[p], _y[p], PlayerRadius)) { caught[p] = true; push[p] = dmg; break; }
         }
-        foreach ((Rect r, bool flow) in _wallsApplied) if (flow) _flow.SetDynamic(r, false);
-        foreach ((Rect r, bool flow) in next) if (flow) _flow.SetDynamic(r, true);
+        // A pit is walked round at a body's width, like a fixed obstacle; doors keep their own cells (nothing passes them anyway).
+        foreach ((Rect r, bool flow, bool pit) in _wallsApplied) if (flow) _flow.SetDynamic(pit ? _flow.Grow(r) : r, false);
+        foreach ((Rect r, bool flow, bool pit) in next) if (flow) _flow.SetDynamic(pit ? _flow.Grow(r) : r, true);
         _enemyFlow = _objFlow = null; // the bots' fields rebuild with the new walls
         _wallsApplied.Clear();
         _wallsApplied.AddRange(next);
         var rects = new List<Rect>(next.Count);
-        foreach ((Rect r, _) in next) rects.Add(r);
+        foreach ((Rect r, _, _) in next) rects.Add(r);
         _arena.SetDoors(rects);
         // Push-out (lockdown-ai.md door rules): nobody stays inside a wall that went solid.
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -424,7 +432,7 @@ public sealed partial class World
 
     private bool WallApplied(Rect r)
     {
-        foreach ((Rect a, _) in _wallsApplied)
+        foreach ((Rect a, _, _) in _wallsApplied)
             if (a.MinX == r.MinX && a.MinY == r.MinY && a.MaxX == r.MaxX && a.MaxY == r.MaxY) return true;
         return false;
     }
@@ -487,6 +495,7 @@ public sealed partial class World
             e.Hp -= e.MaxHp * share;
             if (e.Hp > 0f) continue;
             e.Dead = true; // an environment kill: no credit, no drops (digest C6)
+            EnvironmentDeath(e, i);
             _events.Add(new SimEvent(SimEventType.Kill, -1, e.Id, e.X, e.Y, 0f, -1));
         }
     }
@@ -524,5 +533,6 @@ public sealed partial class World
             if (f.Warned && f.WarnUntil >= 0) { StateHash.Mix(ref h, f.Telegraph); StateHash.Mix(ref h, f.WarnUntil); }
         foreach (ArenaFeature f in _features)
             if (f.Solid && f.Zone >= 0) { StateHash.Mix(ref h, f.Owner); StateHash.Mix(ref h, f.Zone); }
+        MixScheduleHash(ref h); // only in arenas with timed features
     }
 }

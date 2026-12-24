@@ -34,6 +34,7 @@ public sealed partial class World
     private void MaybeDropHeal(in EnemyState e, int credit)
     {
         if (HealRules is not HealPickupRulesDef r || _wave == null) return; // waves only (not the demo ring)
+        if (!_content.EnemyList[e.Def].CountsForQuota) return; // a child pays nothing
         int n = Math.Clamp(Setup.PlayerCount, 1, SimConstants.MaxPlayers) - 1;
         if (_healsThisWave >= Math.Max(1, _scaling.HealMaxPerWave(r.MaxPerWave[Math.Min(n, r.MaxPerWave.Length - 1)])) || _heals.Count >= r.MaxOnFloor) return;
         float chance = HealDropChance(r, e.Elite >= 0, credit);

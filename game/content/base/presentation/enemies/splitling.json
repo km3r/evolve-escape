@@ -1,0 +1,43 @@
+{
+  "id": "enemy/splitling",
+  "model": "res://art/enemies/enm_splitling.glb",
+  "scale": 1.36,
+  "yOffset": 0,
+  "creature": {
+    "stepLength": 0.6,
+    "turn": 12,
+    "lean": 7,
+    "accelLean": 5,
+    "stiffness": 15,
+    "damping": 0.6,
+    "bob": 0.03,
+    "roll": 2,
+    "breathe": 0.02,
+    "flinch": 12,
+    "bones": [
+      {
+        "bone": "leg_L0",
+        "swing": 30,
+        "lift": 12
+      },
+      {
+        "bone": "leg_R0",
+        "swing": 30,
+        "lift": 12,
+        "phase": 0.5
+      },
+      {
+        "bone": "leg_L1",
+        "swing": 30,
+        "lift": 12,
+        "phase": 0.5
+      },
+      {
+        "bone": "leg_R1",
+        "swing": 30,
+        "lift": 12
+      }
+    ]
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-swarm/splitling-kit.json) and rigged by rig_enemy.py, 2026-12-23; not reviewed by the user yet. The Splitter's lump on legs."
+}

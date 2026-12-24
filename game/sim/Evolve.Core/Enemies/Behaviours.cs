@@ -163,6 +163,12 @@ public interface IEnemyContext
     /// <summary>Queue an add at a point: a spawn marker shows for <paramref name="markerTicks"/> first (a pod landing).</summary>
     void SpawnAdd(string enemyId, float x, float y, int markerTicks);
 
+    /// <summary>As <see cref="SpawnAdd"/>, for an enemy this one turns into: it gets the wave's enemy HP multiplier, as its parent did.</summary>
+    void SpawnChild(string enemyId, float x, float y, int markerTicks) => SpawnAdd(enemyId, x, y, markerTicks);
+
+    /// <summary>Ticks of the burst this enemy's elite trait leaves when it dies here (0 = none), so children can wait it out.</summary>
+    int DeathBurstTicks => 0;
+
     /// <summary>
     /// An arena feature this enemy owns (ADR-0004 §5, N1 Issue 6) over the rectangle: it warns for <paramref name="warnTicks"/>
     /// (scaled like an attack wind-up; a telegraph for <c>warningTelegraph</c> kinds such as the live floor), then is on for
@@ -199,6 +205,9 @@ public interface IEnemyBehaviour
 
     /// <summary>The enemy has just been killed (by players or itself); last chance for death effects.</summary>
     void OnKilled(object parameters, ref BehaviourState state, IEnemyContext context);
+
+    /// <summary>True if <see cref="OnKilled"/> also runs when the floor kills it (acid, gas): "on death, any cause".</summary>
+    bool OnEnvironmentDeath => false;
 
     /// <summary>A boss phase has just started (<see cref="IEnemyContext.BossPhase"/> is the new one), after its attacks were
     /// interrupted and before its breather. Behaviours don't tick during the breather, so phase-bound clean-up goes here.</summary>

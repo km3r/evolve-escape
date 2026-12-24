@@ -1,7 +1,7 @@
 {
   "id": "biome/overgrown-labs",
   "display": "Overgrown Labs",
-  "notes": "docs/design/content/biomes/overgrown-labs.md. Build step 1: W1, W2 and the first choice, with existing enemies. Hunt, the Brood, W4, W5 and Specimen Zero follow.",
+  "notes": "docs/design/content/biomes/overgrown-labs.md. Build steps 1 and 2: W1 to W5 with the enemies that exist. The Brood (after choice 1) and Specimen Zero (the end) have no slot yet, and choice 2 offers only the Escape until B and C are made.",
   "arena": "arena/culture-floor",
   "slots": [
     {
@@ -12,6 +12,10 @@
     },
     {
       "branches": [
+        {
+          "wave": "wave/labs-hunt",
+          "reward": "branch-reward/bonus-item"
+        },
         {
           "wave": "wave/labs-nest",
           "reward": "branch-reward/extra-money"
@@ -26,6 +30,13 @@
         "wave": "wave/labs-survive-c1",
         "reward": "branch-reward/normal"
       }
+    },
+    {
+      "wave": "wave/labs-hold"
+    },
+    {
+      "wave": "wave/labs-escape",
+      "reward": "branch-reward/extra-xp"
     }
   ]
 }

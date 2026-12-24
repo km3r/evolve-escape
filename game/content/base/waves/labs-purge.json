@@ -1,30 +1,28 @@
 {
   "id": "wave/labs-purge",
   "display": "Purge: Culture Floor",
-  "notes": "docs/design/content/biomes/overgrown-labs.md build step 1, with the enemies that exist: W2, drag them through the acid. Straight walkers 35% of threat. Budget x1.5 of the same Biome 1 slot, enemy HP x1.1.",
+  "notes": "docs/design/content/biomes/overgrown-labs.md wave table (shares of threat; the Snare Vine's and Hive Node's shares go to Stalkers until they exist). Straight walkers 40%. Budget x3.8 of the same Biome 1 slot (Q-191: at 1.5 bots lost 5-7 times less HP per wave here than in Biome 1, docs/balance/2026-12-23-overgrown-labs.md), enemy HP x2.0.",
   "type": "wave-type/purge",
   "params": {
     "quota": [
-      60,
-      84,
-      105,
-      126
+      96,
+      134,
+      168,
+      202
     ]
   },
   "spawns": {
     "pool": [
       "enemy/crawler",
       "enemy/stalker",
-      "enemy/lunger",
-      "enemy/slammer",
+      "enemy/splitter",
       "enemy/spitter",
       "enemy/burrower"
     ],
     "poolWeights": [
-      20.0,
-      12.5,
-      7.5,
-      1.67,
+      15.0,
+      15.0,
+      5.0,
       6.67,
       3.33
     ],
@@ -59,7 +57,7 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 5.3,
+      "rate": 13.3,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [
@@ -75,10 +73,10 @@
         240
       ],
       "enemyHpMultiplier": [
-        1.1,
-        1.21,
-        1.32,
-        1.43
+        2.0,
+        2.2,
+        2.4,
+        2.6
       ],
       "eliteChance": 0.06,
       "eliteChanceMultiplier": [
