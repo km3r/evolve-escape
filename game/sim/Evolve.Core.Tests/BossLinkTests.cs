@@ -180,6 +180,31 @@ public class BossLinkTests
     }
 
     [Fact]
+    public void Lobs_skip_anyone_standing_in_the_others_lane()
+    {
+        int lobs = 0, lanes = 0;
+        for (ulong seed = 1; seed <= 8; seed++)
+        {
+            World w = Fight(4, seed);
+            int claw = w.BossBars[0].EnemyId;
+            var seen = new HashSet<int>();
+            for (int t = 0; t < 60 * 40 && w.BossBars.Count == 2; t++)
+            {
+                TelegraphState[] before = [.. w.Telegraphs.ToArray().Where(x => x.EnemyId == claw && x.Shape == TelegraphShape.Line)];
+                w.Step(Idle);
+                foreach (TelegraphState c in w.Telegraphs)
+                {
+                    if (c.Shape != TelegraphShape.Circle || MathF.Abs(c.Length - 1.5f) > 0.01f || !seen.Add(c.Id)) continue;
+                    lobs++;
+                    lanes += before.Length;
+                    Assert.DoesNotContain(before, l => w.Telegraphs.ToArray().Any(x => x.Id == l.Id) && l.Contains(c.X, c.Y, 0.4f));
+                }
+            }
+        }
+        Assert.True(lobs > 20 && lanes > 0, $"{lobs} lobs, {lanes} with a lane up");
+    }
+
+    [Fact]
     public void One_boss_fights_have_no_link()
     {
         var w = new World(TestContent.Base, new WorldSetup { PlayerCount = 1, Wave = "wave/warden-unit", Arena = "arena/warden-yard", Seed = 2, PlayerWeapons = ["weapon/cattle-prod"] });

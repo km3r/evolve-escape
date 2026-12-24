@@ -200,7 +200,7 @@ public class TimedHazardTests
     [InlineData(4)]
     public void A_revive_marker_moves_off_a_hole_that_opens_under_it(int players)
     {
-        RunSession s = Run(4, players);
+        RunSession s = Run(5, players); // after The Brood's slot
         World w = s.World;
         Assert.Equal("wave/labs-hold", w.Wave!.Value.Id);
         for (int p = 0; p < players; p++) w.SetGodMode(p, true);

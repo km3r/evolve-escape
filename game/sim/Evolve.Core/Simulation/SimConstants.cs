@@ -26,7 +26,7 @@ public static class SimConstants
     /// 14 (2026-12-23): Biome 2 step 2: arena features on a timetable, pits, revive markers off arena hazards, enemies that split.
     /// 15 (2026-12-23): Specimen Zero and the Hive Node: spawners that own their children, floor that floods and sinks, dry-floor markers.
     /// 16 (2026-12-23): the Snare Vine's leash, plants that grow on open floor, and the heal and revive charge on arriving in Biome 2.
-    /// 17 (2026-12-24): bosses that share a fight (The Brood): a kill window, a rage, one big attack at a time. One-boss fights are unchanged.
+    /// 17 (2026-12-23): bosses that share a fight (The Brood): a kill window, a rage, one big attack at a time. One-boss fights are unchanged.
     /// </summary>
     public const int SimVersion = 17;
 

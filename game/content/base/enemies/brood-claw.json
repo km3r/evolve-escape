@@ -17,7 +17,7 @@
   ],
   "currency": 15,
   "stats": {
-    "hp": 2200,
+    "hp": 5800,
     "armor": 4,
     "moveSpeed": 2.8,
     "radius": 1.3,
@@ -74,9 +74,9 @@
     "breatherTicks": 120,
     "hpByPlayers": [
       1.0,
-      1.8,
-      2.6,
-      3.3
+      1.3,
+      1.6,
+      1.9
     ],
     "channels": [
       "channel/vuln",
@@ -93,7 +93,7 @@
               "windupFrames": 30,
               "strike": {
                 "mode": "once",
-                "damage": 15
+                "damage": 18
               }
             }
           },
@@ -119,7 +119,7 @@
               "speed": 16,
               "width": 2.2,
               "maxLength": 44,
-              "damage": 24,
+              "damage": 30,
               "breaksCover": true
             },
             "on": {
@@ -166,7 +166,7 @@
               "speed": 16,
               "width": 2.2,
               "maxLength": 44,
-              "damage": 24,
+              "damage": 30,
               "breaksCover": true
             },
             "on": {

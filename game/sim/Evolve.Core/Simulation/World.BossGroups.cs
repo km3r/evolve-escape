@@ -7,7 +7,8 @@ using Evolve.Core.Encounters;
 namespace Evolve.Core.Simulation;
 
 /// <summary>A linked fight for the HUD and the scene: the bosses in it (spawn order, the dead ones too), how many are up, the window and the rage.</summary>
-public sealed record BossLinkView(IReadOnlyList<int> Members, IReadOnlyList<string> Names, int Alive, int WindowLeft, int WindowTotal, bool Enraged);
+public sealed record BossLinkView(IReadOnlyList<int> Members, IReadOnlyList<string> Names, int Alive, int WindowLeft, int WindowTotal, bool Enraged,
+                                  float WindowSeconds = 0f); // the window a death would start now
 
 /// <summary>
 /// Bosses that share a fight (<see cref="BossLinkParams"/>, brood.md): the kill window, the rage, one big attack at a time.
@@ -53,7 +54,7 @@ public sealed partial class World
             if (_bossGroup is not BossGroup g) return null;
             var names = new string[g.Members.Count];
             for (int i = 0; i < names.Length; i++) names[i] = _bossGroupNames[i];
-            return new BossLinkView(g.Members.ToArray(), names, g.Alive, g.WindowLeft, g.WindowTotal, g.Enraged);
+            return new BossLinkView(g.Members.ToArray(), names, g.Alive, g.WindowLeft, g.WindowTotal, g.Enraged, ForPlayers(g.Link.WindowSeconds));
         }
     }
 
