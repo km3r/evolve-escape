@@ -1397,6 +1397,8 @@ public sealed record WaveSpawnsDef
     public float MinPlayerDistance { get; init; } = 6f;
     /// <summary>Pick weights, one per pool entry (default: equal).</summary>
     public float[] PoolWeights { get; init; } = [];
+    /// <summary>Pool enemies that only come from this difficulty up (enemy → difficulty id), so easier runs meet fewer types at once.</summary>
+    public Dictionary<string, string> FromDifficulty { get; init; } = [];
     /// <summary>Threat-budget spawning (difficulty.md "Spawn budget"); when set it replaces <see cref="PerSecond"/> and <see cref="MaxAlive"/>.</summary>
     public WaveBudgetDef? Budget { get; init; }
     /// <summary>Spawns show a floor marker this long first, so nothing pops in next to you (G23).</summary>

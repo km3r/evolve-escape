@@ -189,12 +189,16 @@ public sealed partial class World
         if (collected) _pickups.RemoveAll(k => k.Amount == 0);
     }
 
+    /// <summary>What each player got from the floor at the last wave end (the first slots may get one more): the HUD says so.</summary>
+    public int LastPullIn { get; private set; }
+
     /// <summary>Wave end (core-loop.md step 2): floor currency is pulled in and split evenly among all players, out ones too.</summary>
     private void PullInCurrency()
     {
         int total = 0;
         foreach (PickupState k in _pickups) total += k.Amount;
         _pickups.Clear();
+        LastPullIn = total / Math.Max(1, PlayersInRun);
         if (total == 0) return;
         int players = Math.Max(1, PlayersInRun), share = total / players, rest = total % players; // players still in (coop.md)
         for (int p = 0, given = 0; p < SimConstants.MaxPlayers; p++)

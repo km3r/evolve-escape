@@ -312,7 +312,7 @@
     "fuse": "Fuse two partners (both T2+) into one Evolved weapon. Can't be undone.",
     "hint": "A hint names what a weapon fuses with: look for it in the shop.",
     "reroll": "Reroll swaps the cards for new ones. Each reroll costs more.",
-    "breakdown": "Breakdown: implants on the body, and where every stat comes from.",
+    "breakdown": "My build: implants on the body, and where every stat comes from.",
     "ready": "The wave starts when everyone is ready. Unspent coins carry over.",
     "explain": "Hold View to label every part of this screen; let go to return."
   }

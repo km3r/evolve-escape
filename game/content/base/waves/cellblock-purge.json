@@ -94,6 +94,10 @@
         18,
         22
       ]
+    },
+    "fromDifficulty": {
+      "enemy/bloater": "difficulty/hard",
+      "enemy/spitter": "difficulty/hard"
     }
   },
   "targetSeconds": 50,

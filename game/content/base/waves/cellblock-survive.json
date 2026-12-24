@@ -91,6 +91,9 @@
         1.45
       ],
       "eliteThreatMultiplier": 3
+    },
+    "fromDifficulty": {
+      "enemy/guard": "difficulty/hard"
     }
   },
   "hardLimitSeconds": 90

@@ -99,6 +99,10 @@
         1.45
       ],
       "eliteThreatMultiplier": 3
+    },
+    "fromDifficulty": {
+      "enemy/brute": "difficulty/hard",
+      "enemy/slammer": "difficulty/hard"
     }
   },
   "hardLimitSeconds": 90

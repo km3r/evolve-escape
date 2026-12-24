@@ -244,6 +244,8 @@ public static partial class Kit
     // ------------------------------------------------------------------ Card
 
     /// <summary>The card outline for a kind: auto rounded, aimed notched (chamfered corners: aimed only, §2.2), hybrid one notch, serum pill, implant square.</summary>
+    private const float SerumRadius = 24; // round enough to tell from a weapon, small enough to keep the corners' text
+
     private static void CardShape(CanvasItem c, Rect2 r, CardKind kind, Color fill, Color line, float lw)
     {
         switch (kind)
@@ -266,7 +268,7 @@ public static partial class Kit
                 break;
             }
             case CardKind.Serum:
-                Ui.Box(c, r, fill, line, lw, (int)MathF.Min(r.Size.X, r.Size.Y) / 4);
+                Ui.Box(c, r, fill, line, lw, (int)MathF.Min(SerumRadius, MathF.Min(r.Size.X, r.Size.Y) / 4));
                 break;
             case CardKind.Implant:
                 Ui.Box(c, r, fill, line, lw, 0);
@@ -301,16 +303,18 @@ public static partial class Kit
     /// Returns whether the card shows all of <paramref name="detail"/>.
     /// </summary>
     public static bool Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null,
-        string? value = null, string? detail = null, string? detailShort = null, string? element = null, int need = -1)
+        string? value = null, string? detail = null, string? detailShort = null, string? element = null, int need = -1, int tier = 0)
     {
         bool dim = state.HasFlag(CardState.Dimmed), focus = state.HasFlag(CardState.Focus);
         // Shorter than its parts (a 3–4P quadrant card, N1 Issue 22): the bottom row then holds the ribbon and the price side by side.
         bool compact = r.Size.Y < CardMin(r.Size.X, nameLines).Y - 0.5f;
+        if (tier > 0 && compact) (name, shortName) = ($"{name} T{tier}", $"{shortName ?? name} T{tier}"); // no room for the tier's own mark
         float gap = compact ? 0 : S1;
         Color fill = kind is CardKind.Item or CardKind.Stat ? Ui.CardItem : Ui.Card;
         CardShape(c, r, kind, fill, focus ? Ui.Focus : Ui.CardLine, focus ? FocusW : Hair);
         Color tx = dim ? Ui.Txt2 with { A = 0.55f } : Ui.Txt, tx2 = dim ? Ui.Off : Ui.Txt2;
-        float x = r.Position.X + S3, w = r.Size.X - 2 * S3, y = r.Position.Y + S2 + (kind == CardKind.Implant ? 4 : 0);
+        float inset = kind == CardKind.Serum ? S4 : S3; // a serum's round corners cut into the text's corners
+        float x = r.Position.X + inset, w = r.Size.X - 2 * inset, y = r.Position.Y + S2 + (kind == CardKind.Implant ? 4 : 0);
         // Two lines of name on a compact card at 115%: the price steps down and the padding tightens, the name is never cut.
         int num = TNum;
         if (compact && NameBlock(y + Line(TMin)) is { Fits: false }) { num = TMin; y -= S1; }
@@ -321,7 +325,7 @@ public static partial class Kit
             return b.Fits || shortName == null ? b : Ui.Layout(shortName, TLabel, w, h, Ui.Bold, nameLines);
         }
         // Kind row: glyph + word, and the state marks on the right.
-        float mx = r.End.X - S3, my = y + (Line(TMin) - IconMin) / 2;
+        float mx = r.End.X - inset, my = y + (Line(TMin) - IconMin) / 2;
         void Mark(string glyph) { mx -= IconMin; Ui.Draw(c, glyph, new Vector2(mx, my), IconMin, tx); mx -= S1; }
         if (state.HasFlag(CardState.Locked) || state.HasFlag(CardState.Unlocked)) Mark(state.HasFlag(CardState.Locked) ? G.Lock : G.Unlock);
         if (state.HasFlag(CardState.Chosen)) Mark(G.Check);
@@ -356,8 +360,14 @@ public static partial class Kit
         bool shown = string.IsNullOrEmpty(detail) || Details(c, new Rect2(x, y, w, py - y), detail, tx);
         if (!shown && !string.IsNullOrEmpty(detailShort)) Details(c, new Rect2(x, y, w, py - y), detailShort, tx);
         // Price, bottom right, tabular (or the value words in its place).
-        float right = r.End.X - S3;
-        if (value != null) right -= Ui.Text(c, new Vector2(x, py), value, num, tx, Ui.Bold, w, HorizontalAlignment.Right);
+        float right = r.End.X - inset;
+        // A stat pick is its number: as big as the free part of the card takes, in the middle (playtest 2026-12-24).
+        int big = kind == CardKind.Stat && !string.IsNullOrEmpty(value)
+            ? new[] { 72, 60, 49, TTitle }.FirstOrDefault(s => Line(s) <= r.End.Y - S1 - y && Ui.FitsAt(value, Ui.Scaled(s), w, Ui.Bold)) : 0;
+        // A weapon's tier, as big as its price, at the other end of the row.
+        if (tier > 0 && !compact) Ui.Text(c, new Vector2(x, py), $"T{tier}", num, tx, Ui.Bold);
+        if (big > 0) Ui.TextMid(c, new Vector2(x + (w - Ui.Width(value!, big, Ui.Bold)) / 2, y), r.End.Y - S1 - y, value!, big, tx, Ui.Bold);
+        else if (value != null) right -= Ui.Text(c, new Vector2(x, py), value, num, tx, Ui.Bold, w, HorizontalAlignment.Right);
         else
         {
             string p = price.ToString(CultureInfo.InvariantCulture);
@@ -384,12 +394,13 @@ public static partial class Kit
         }
         else if (band)
         {
-            var rr = new Rect2(r.Position.X + 2, bandTop, r.Size.X - 4, Line(TMin) + S1);
+            float side = kind == CardKind.Serum ? S4 : 2; // inside a serum's round corners
+            var rr = new Rect2(r.Position.X + side, bandTop, r.Size.X - 2 * side, Line(TMin) + S1);
             Ui.Box(c, rr, Ui.Header, null, 0, RSm);
             string rib = Ui.First(rr.Size.X - 2 * S2, TMin, Ui.Bold, ribbon, ribbon.Split(" · ")[0], ribbon.Split(':')[0]); // the ribbon's short form: its first part
             Ui.TextMid(c, rr.Position + new Vector2(S2, 0), rr.Size.Y, rib, TMin, tx, Ui.Bold, rr.Size.X - 2 * S2);
         }
-        Ui.Text(c, new Vector2(r.Position.X + S3 + IconMin + S1, kindY), kindRow.Length > 0 ? kindRow : KindWord(kind), TMin, kindRow.Length > 0 ? tx : tx2, Ui.Bold, kindRoom);
+        Ui.Text(c, new Vector2(r.Position.X + inset + IconMin + S1, kindY), kindRow.Length > 0 ? kindRow : KindWord(kind), TMin, kindRow.Length > 0 ? tx : tx2, Ui.Bold, kindRoom);
         if (dim) c.DrawRect(r, Ui.ScrimLight);
         if (hoveredBy != null) foreach (int s in hoveredBy) Bracket(c, r, s);
         return shown;
@@ -439,7 +450,8 @@ public static partial class Kit
         y += Line(TLabel) + S1;
         string t = evolved ? "E-TIER" : $"TIER {tier}";
         if (evolved) Ui.Draw(c, G.Evolved, new Vector2(x, y + (Line(TMin) - IconMin) / 2), IconMin, Ui.Txt);
-        Ui.Text(c, new Vector2(x + (evolved ? IconMin + S1 : 0), y), t, TMin, Ui.Txt2, Ui.Bold, w - (evolved ? IconMin + S1 : 0));
+        // The tier is what you compare weapons by: label size where the tile has the row, never grey (playtest 2026-12-24).
+        Ui.Text(c, new Vector2(x + (evolved ? IconMin + S1 : 0), y), t, y + Line(TLabel) <= r.End.Y - 2 ? TLabel : TMin, Ui.Txt, Ui.Bold, w - (evolved ? IconMin + S1 : 0));
     }
 
     // ------------------------------------------------------------------ Chip

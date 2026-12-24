@@ -87,6 +87,12 @@
         1.45
       ],
       "eliteThreatMultiplier": 3
+    },
+    "fromDifficulty": {
+      "enemy/brute": "difficulty/hard",
+      "enemy/sentry": "difficulty/hard",
+      "enemy/shield-projector": "difficulty/hard",
+      "enemy/sniper-drone": "difficulty/hard"
     }
   },
   "arena": "arena/checkpoint",

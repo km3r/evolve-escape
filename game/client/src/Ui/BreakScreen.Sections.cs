@@ -348,7 +348,7 @@ public sealed partial class BreakScreen
         string full = $"{wd.Display} T{o.Tier}", few = $"{wd.ShortDisplay} T{o.Tier}";
         string? elem = l.Small ? null : wd.Tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
         CardKind kind = wd.Tags.Contains(EngineTags.ModeHybrid) ? CardKind.Hybrid : wd.Tags.Contains(EngineTags.ModeAimed) ? CardKind.Aimed : CardKind.Auto;
-        return Card(c, r, kind, st, full, o.Price, ShopRibbon(w, p, o, index, l.Small || r.Size.X < 240), nameLines: NameLines(l, r.Size.X, full, few), shortName: few, element: elem, need: o.Price - money);
+        return Card(c, r, kind, st, wd.Display, o.Price, ShopRibbon(w, p, o, index, l.Small || r.Size.X < 240), nameLines: NameLines(l, r.Size.X, full, few), shortName: wd.ShortDisplay, element: elem, need: o.Price - money, tier: o.Tier);
     }
 
     /// <summary>
@@ -506,6 +506,8 @@ public sealed partial class BreakScreen
             else if (l.Small) WeaponCell(c, w, p, r, i, TMin, focus, !focus && target.Contains(i));
             else WeaponTile(c, w, p, l, r, i, focus, !focus && target.Contains(i));
         }
+        float listEnd = crafts.Count == 0 ? bt.ListY + 120 : bt.Rows.Count > 0 ? bt.Rows[^1].Rect.End.Y : bt.ListY;
+        if (l.Large) OwnedList(c, w, p, new Rect2(l.Section.Position.X, listEnd + S5, l.Section.Size.X, l.Section.End.Y - listEnd - S5));
         if (crafts.Count == 0)
         {
             const string none = "Nothing to combine yet.";
@@ -532,6 +534,32 @@ public sealed partial class BreakScreen
         if (hidden > 0) Ui.TextMid(c, l.Strip.Position, l.Strip.Size.Y, $"▲▼ +{hidden} more", TMin, Ui.Txt2, null, l.Strip.Size.X, HorizontalAlignment.Right);
     }
 
+    /// <summary>1P: every serum and item you hold, by name (playtest 2026-12-24: "no way to see acquired serums/items"). What each does is in View.</summary>
+    private static void OwnedList(CanvasItem c, World w, int p, Rect2 r)
+    {
+        var chips = new List<(string Text, string Glyph)>();
+        foreach (var g in w.Mutations(p).ToArray().Where(id => w.Content.Mutation(id).Kind == MutationKind.Serum).GroupBy(x => x))
+            chips.Add((w.Content.Mutation(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : ""), G.Serum));
+        foreach (var g in w.Items(p).ToArray().GroupBy(x => x))
+            chips.Add((w.Content.Item(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : ""), G.Item));
+        float x = r.Position.X, y = r.Position.Y + Line(TMin) + S1;
+        if (chips.Count == 0 || y + ChipH > r.End.Y) return;
+        Caps(c, r.Position, "Your serums and items", r.Size.X);
+        for (int i = 0; i < chips.Count; i++)
+        {
+            float cw = ChipWidth(chips[i].Text, chips[i].Glyph);
+            string more = $"+{chips.Count - i} more in View";
+            bool last = y + 2 * ChipH + S1 > r.End.Y; // the last row keeps room for the "+n more" words
+            if (x + cw > r.End.X && !last) { x = r.Position.X; y += ChipH + S1; }
+            else if (last && i < chips.Count - 1 && x + cw + S2 + Ui.Width(more, TMin) > r.End.X || x + cw > r.End.X)
+            {
+                Ui.Text(c, new Vector2(x, y), more, TMin, Ui.Txt2);
+                return;
+            }
+            x += Chip(c, new Vector2(x, y), ChipKind.Status, chips[i].Text, chips[i].Glyph) + S2;
+        }
+    }
+
     /// <summary>1–2P: a held weapon's tile. The kit's tile where the name fits a line; a narrow one (2P) wraps the name over the tier row.</summary>
     private void WeaponTile(CanvasItem c, World w, int p, Lay l, Rect2 r, int index, bool focus, bool target)
     {
@@ -556,7 +584,7 @@ public sealed partial class BreakScreen
             Ui.Block name = Ui.Layout(wd.ShortDisplay, TLabel, width, Line(TLabel) * 2 + 2, Ui.Bold, 2);
             Ui.Draw(c, new Vector2(x, r.Position.Y + S2), name, Ui.Txt, width);
             Ui.Draw(c, Ui.ModeIcon(tags), new Vector2(x, y + (Line(TMin) - IconMin) / 2), IconMin, Ui.Txt2);
-            Ui.Text(c, new Vector2(x + IconMin + S1, y), TierWord(w, ws), TMin, Ui.Txt2, Ui.Bold);
+            Ui.Text(c, new Vector2(x + IconMin + S1, y), TierWord(w, ws), TMin, Ui.Txt, Ui.Bold);
             if (elem != null) Ui.Element(c, elem, new Vector2(r.End.X - S2 - IconMin, y + (Line(TMin) - IconMin) / 2), IconMin, filled);
         }
         if (evolved) Ui.Frame(c, r.Grow(-3), Ui.Txt2, 1, RSm); // the Evolved double frame (design-system §7)

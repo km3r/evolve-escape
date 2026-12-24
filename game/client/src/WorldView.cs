@@ -851,11 +851,42 @@ public sealed partial class WorldView
 
     /// <summary>Floor markers where enemies are about to appear (G23: nothing pops in next to you); they shrink to the spawn.</summary>
     private MultiMeshInstance3D? _pickupNode;
+    private const double SweepSeconds = 0.7;
+    private PickupState[] _lastPickups = [];
+    private double _sweepAt = -1;
+
+    /// <summary>The last drops of the wave, <paramref name="s"/> of the way to a player each (taking turns, as the split is even).</summary>
+    private PickupState[] Sweep(World w, float s)
+    {
+        var to = new List<Vector2>();
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (w.IsActive(p)) { (float px, float py) = w.Position(p); to.Add(new Vector2(px, py)); }
+        if (to.Count == 0) return [];
+        var moved = new PickupState[_lastPickups.Length];
+        for (int i = 0; i < moved.Length; i++)
+        {
+            PickupState k = _lastPickups[i];
+            Vector2 at = new Vector2(k.X, k.Y).Lerp(to[i % to.Count], s);
+            (k.X, k.Y, k.PrevX, k.PrevY) = (at.X, at.Y, at.X, at.Y);
+            moved[i] = k;
+        }
+        return moved;
+    }
 
     /// <summary>Currency drops (M2 Issue 3): reserved pickup gold, bobbing 0.15 u at 1 Hz with a slow spin (style guide layer 5).</summary>
     private void RenderPickups(World w, float a)
     {
         ReadOnlySpan<PickupState> pickups = w.Pickups;
+        if (pickups.Length > 0) { _lastPickups = pickups.ToArray(); _sweepAt = -1; }
+        else if (_lastPickups.Length > 0 && w.InBreak)
+        {
+            // Wave end: the floor's money is shared out at once; show it flying to the players (playtest 2026-12-24).
+            if (_sweepAt < 0) _sweepAt = _time;
+            float s = (float)((_time - _sweepAt) / SweepSeconds);
+            if (s >= 1f || w.IsPrepBreak) { _lastPickups = []; _sweepAt = -1; }
+            else pickups = Sweep(w, s * s);
+        }
+        else _lastPickups = [];
         if (_pickupNode == null)
         {
             var mesh = new PrismMesh { Size = new Vector3(0.32f, 0.42f, 0.32f) };

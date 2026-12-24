@@ -212,6 +212,7 @@ public class StateCoverageTests
         "_slotBuilds", // the run result's build snapshots: read by the profile, never by the rules
         "_statPicks", // the Breakdown subscreen's stat-pick sources: read by the UI, never by the rules
         "<LastEndedSlot>k__BackingField",
+        "<LastPullIn>k__BackingField", // the wave-end banner's number: read by the HUD, never by the rules
         "_directorRuntime", // the boss director's context object (reused, holds no state)
         "_directorSuccessText", // the HUD's success line (presentation only, never read by the rules)
     ];

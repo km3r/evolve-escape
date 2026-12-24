@@ -214,6 +214,7 @@ public sealed partial class ObjectiveHud
                 var subs = new List<string>();
                 if (o.TimeBonus > 0) subs.Add($"QUICK CLEAR · ◎ +{o.TimeBonus}{(n > 1 ? " each" : "")}");
                 if (o.RewardPaid && reward != null) subs.Add($"{reward} ✓");
+                if (w.LastPullIn > 0) subs.Add($"Left on the floor ◎ +{w.LastPullIn}{(n > 1 ? " each" : "")}"); // playtest 2026-12-24: it looked lost
                 _bannerSub = string.Join("   ", subs);
                 break;
             case SlotResult.Failed:

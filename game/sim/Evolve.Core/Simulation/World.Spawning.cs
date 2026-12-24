@@ -233,7 +233,7 @@ public sealed partial class World
             }
             return last;
 
-            bool Fits(int i) => (!weighted || weights[i] > 0f) && w._content.EnemyList[wave.Pool[i]].ThreatCost <= maxCost + 1e-4f && !TypeCapped(wave, wave.Pool[i]);
+            bool Fits(int i) => (!weighted || weights[i] > 0f) && InDifficulty(wave, i) && w._content.EnemyList[wave.Pool[i]].ThreatCost <= maxCost + 1e-4f && !TypeCapped(wave, wave.Pool[i]);
         }
 
         private int PickFromPool(CompiledWave wave, ref Pcg32 rng)
@@ -241,14 +241,26 @@ public sealed partial class World
             float[] weights = wave.Def.Spawns.PoolWeights;
             if (weights.Length != wave.Pool.Length) return wave.Pool[rng.NextInt(wave.Pool.Length)];
             float total = 0f;
-            foreach (float wt in weights) total += wt;
+            for (int i = 0; i < weights.Length; i++) if (InDifficulty(wave, i)) total += weights[i];
             float r = rng.NextFloat() * total;
+            int last = 0;
             for (int i = 0; i < weights.Length; i++)
             {
+                if (!InDifficulty(wave, i)) continue;
+                last = i;
                 r -= weights[i];
                 if (r < 0f) return wave.Pool[i];
             }
-            return wave.Pool[^1];
+            return wave.Pool[last];
+        }
+
+        /// <summary>False for a pool enemy that only comes from a harder difficulty than this run's.</summary>
+        private bool InDifficulty(CompiledWave wave, int i)
+        {
+            Dictionary<string, string> from = wave.Def.Spawns.FromDifficulty;
+            if (from.Count == 0 || !from.TryGetValue(w._content.EnemyList[wave.Pool[i]].Id, out string? least)) return true;
+            DifficultyDef? now = w._scaling.DifficultyId is string id ? w._content.Difficulty(id) : w._content.DefaultDifficulty;
+            return now != null && w._content.Difficulty(least) is { } need && now.Order >= need.Order;
         }
 
         public void Queue(int enemy, int elite, float x, float y, float hpScale, int markerTicks)

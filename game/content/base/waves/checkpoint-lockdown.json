@@ -104,6 +104,9 @@
         1.45
       ],
       "eliteThreatMultiplier": 3
+    },
+    "fromDifficulty": {
+      "enemy/slammer": "difficulty/hard"
     }
   },
   "arena": "arena/checkpoint",

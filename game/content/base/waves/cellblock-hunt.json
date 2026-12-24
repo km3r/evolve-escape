@@ -120,6 +120,9 @@
         1.45
       ],
       "eliteThreatMultiplier": 3
+    },
+    "fromDifficulty": {
+      "enemy/shield-projector": "difficulty/hard"
     }
   },
   "targetSeconds": 50,

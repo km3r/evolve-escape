@@ -546,6 +546,9 @@ public static partial class ContentLoader
                 if (!s.StartsWith("strain:", StringComparison.Ordinal) || !tags.Contains(s)) report.Error(characterFiles[c.Id], "strainLean", $"'{s}' is not a strain tag");
         ValidateStatPicks(statPicks, statPicksFile, stats, characters, report);
         ValidateDifficulties(difficultyDefs, combat, compiledWaves, enemies, behaviours, report);
+        foreach (CompiledWave cw in compiledWaves)
+            foreach (string least in cw.Def.Spawns.FromDifficulty.Values)
+                if (!difficultyDefs.ContainsKey(least)) report.Error(waveFiles[cw.Def.Id], "spawns.fromDifficulty", $"unknown difficulty '{least}'");
         Dictionary<string, UnlockDef> unlocks = ValidateUnlocks(new UnlockInputs(unlockTypes, challenges, challengeFiles, characters, characterFiles,
             weapons, weaponFiles, mutations, mutationFiles, items, itemFiles, recipes, recipeFiles, strains), report);
         CompiledChallenge[] compiledChallenges = CompileChallenges(challenges, challengeFiles, effectCtx with { KnownIds = new HashSet<string>(knownIds.Concat(waves.Keys), StringComparer.Ordinal) });
@@ -863,6 +866,12 @@ public static partial class ContentLoader
         if (!(w.Spawns.PerSecond > 0f)) report.Error(file, "spawns.perSecond", "must be > 0");
         if (w.Spawns.PoolWeights.Length != 0 && (w.Spawns.PoolWeights.Length != w.Spawns.Pool.Length || w.Spawns.PoolWeights.Any(x => !(x >= 0f)) || w.Spawns.PoolWeights.Sum() <= 0f))
             report.Error(file, "spawns.poolWeights", "one weight >= 0 per pool entry, not all 0");
+        foreach ((string enemy, string least) in w.Spawns.FromDifficulty)
+        {
+            if (!w.Spawns.Pool.Contains(enemy)) report.Error(file, "spawns.fromDifficulty", $"'{enemy}' is not in the pool");
+            if (!DifficultyIdPattern.IsMatch(least)) report.Error(file, "spawns.fromDifficulty", $"unknown difficulty '{least}'");
+        }
+        if (w.Spawns.Pool.Length > 0 && w.Spawns.Pool.All(w.Spawns.FromDifficulty.ContainsKey)) report.Error(file, "spawns.fromDifficulty", "at least one pool enemy must come on every difficulty");
         if (w.Spawns.SpawnMarkerTicks < 0) report.Error(file, "spawns.spawnMarkerTicks", "must be >= 0");
         if ((w.Spawns.Points.Inline ?? []).Any(pt => pt.Length != 2)) report.Error(file, "spawns.points", "each point is [x, y]");
         if (w.Spawns.Budget is WaveBudgetDef b)

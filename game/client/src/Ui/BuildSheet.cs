@@ -135,7 +135,7 @@ public sealed class BuildSheet
     private sealed record Stat_(string Key, string Name, string Value, List<Source> Sources);
     private sealed record Slot_(string Key, string Word, string Name, string Short, string Strain, string Does);
     private sealed record Strain_(string Key, string Name, string Glyph, int Count, int Of, bool On, List<string> Lines);
-    private sealed record Weapon_(string Key, string Name, string Short, CardKind Mode, int Tier, bool Evolved, string? Element, bool Filled, string Does, string From, string FilledBy, string[] Tags);
+    private sealed record Weapon_(string Key, string Name, string Short, CardKind Mode, int Tier, bool Evolved, string? Element, bool Filled, string Does, string From, string FilledBy, string[] Tags, string Stats);
 
     private readonly record struct Words(string Name, string Title, string From, List<(string Text, bool Strong)> Lines);
 
@@ -149,6 +149,15 @@ public sealed class BuildSheet
         public readonly List<Stat_> Stats = [];
         public string Focus = "";
         private HashSet<string> _linked = [];
+
+        /// <summary>A held weapon's damage per second with your stats, and unaimed when that differs (playtest 2026-12-24: no numbers here).</summary>
+        private static string WeaponStats(World w, int p, int i)
+        {
+            WeaponSlot ws = w.WeaponAt(p, i);
+            WeaponPreview pv = w.PreviewWeapon(p, w.Content.WeaponList[ws.Weapon].Id, ws.Tier, i);
+            string idle = pv.IdleDps > 0f && pv.IdleDps < pv.Dps * 0.99f ? $" · {pv.IdleDps:0} when you don't aim" : "";
+            return $"≈ {pv.Dps:0} DPS with your stats (est.){idle}";
+        }
 
         public Build(World w, int p)
         {
@@ -170,7 +179,7 @@ public sealed class BuildSheet
                 string? by = w.FillSourceOf(p, ws.Weapon);
                 string from = el == null ? "" : by == null ? $"Its own {el.Display}" : $"{el.Display} from {(content.HasMutation(by) ? content.Mutation(by).Display : w.Character(p)?.Display ?? "your character")}";
                 CardKind mode = Ui.ModeIcon(tags) switch { G.Aimed => CardKind.Aimed, G.Hybrid => CardKind.Hybrid, _ => CardKind.Auto };
-                Weapons.Add(new($"weapon:{i}", d.Display, d.ShortDisplay, mode, ws.Tier, Ui.IsEvolved(d.Tags), el?.Tag, by != null, d.Description, from, by != null ? KeyOf(by) : "", tags));
+                Weapons.Add(new($"weapon:{i}", d.Display, d.ShortDisplay, mode, ws.Tier, Ui.IsEvolved(d.Tags), el?.Tag, by != null, d.Description, from, by != null ? KeyOf(by) : "", tags, WeaponStats(w, p, i)));
             }
             foreach (IGrouping<string, string> g in mutations.Where(id => content.Mutation(id).Kind == MutationKind.Serum).GroupBy(x => x))
             {
@@ -350,7 +359,7 @@ public sealed class BuildSheet
             if (Weapons.FirstOrDefault(x => x.Key == Focus) is { } wp)
             {
                 string tier = wp.Evolved ? wp.Tier > 1 ? $"E{wp.Tier}" : "Evolved" : $"T{wp.Tier}";
-                return new($"{wp.Name} · {tier} · {wp.Mode}", $"{wp.Name} {tier}", wp.From, One(wp.Does.Length > 0 ? wp.Does : wp.From.Length > 0 ? wp.From + "." : ""));
+                return new($"{wp.Name} · {tier} · {wp.Mode}", $"{wp.Name} {tier}", wp.From, One(wp.Stats, wp.Does));
             }
             return new("", "", "", []);
         }
@@ -420,9 +429,9 @@ public sealed class BuildSheet
 
     /// <summary>
     /// Draw player <paramref name="p"/>'s sheet as a modal in <paramref name="r"/>. <paramref name="title"/>: what the 1P and 2P
-    /// title starts with ("BREAKDOWN", "BUILD"); a quadrant names its page and the focused thing instead.
+    /// title starts with ("MY BUILD", "BUILD"); a quadrant names its page and the focused thing instead.
     /// </summary>
-    public void Draw(CanvasItem c, Rect2 r, World w, int p, SheetSize size, string title = "BREAKDOWN")
+    public void Draw(CanvasItem c, Rect2 r, World w, int p, SheetSize size, string title = "MY BUILD")
     {
         if (size != _size || Ui.TextScale != _scale) { _size = size; _scale = Ui.TextScale; _page = 0; }
         int own = size is SheetSize.Quad or SheetSize.Column ? 3 : size == SheetSize.Half && Big ? 2 : 1;

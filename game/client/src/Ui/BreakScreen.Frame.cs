@@ -497,25 +497,25 @@ public sealed partial class BreakScreen
         if (cur is Item it)
             switch (it.Kind)
             {
-                case Kind.PickCard: h.Add(("A", "Pick")); h.Add(("Y", "Details")); break;
+                case Kind.PickCard: h.Add(("A", "Pick")); h.Add(("Y", "About this")); break;
                 case Kind.PickReroll: case Kind.ShopReroll: h.Add(("A", "Reroll")); break;
                 case Kind.ShopCard:
                     h.Add(("A", w.ShopFusePartner(p, it.Index) >= 0 ? "Preview" : "Buy"));
                     h.Add(("X", "Lock"));
-                    h.Add(("Y", "Details"));
+                    h.Add(("Y", "About this"));
                     break;
                 case Kind.Tile:
                     h.Add(("hold X", $"Sell ◎{w.SellValue(p, it.Index)}"));
                     if (s.Section == 2 && TileCraft(w, p, it.Index) >= 0) h.Add(("A", "Preview"));
-                    h.Add(("Y", "Details"));
+                    h.Add(("Y", "About this"));
                     break;
                 case Kind.Craft:
                     List<CraftEntry> crafts = Crafts(w, p);
                     if (it.Index < crafts.Count && crafts[it.Index].Ready) h.Add(("A", crafts[it.Index].Kind == CraftKind.Feed ? "Feed" : "Preview"));
-                    h.Add(("Y", "Details"));
+                    h.Add(("Y", "About this"));
                     break;
                 case Kind.ChargeBuy: h.Add(w.PendingChargeBuy is ChargePurchase cp && cp.Initiator == p ? ("X", "Cancel") : ("A", "Buy")); break;
-                case Kind.TradeCard: h.Add(("A", "Open")); h.Add(("Y", "Details")); break;
+                case Kind.TradeCard: h.Add(("A", "Open")); h.Add(("Y", "About this")); break;
                 case Kind.TradeOut: h.Add(("X", "Cancel")); break;
                 case Kind.Ready:
                     h.Add(w.IsReady(p) ? ("B", "Not ready") : ("A", "Ready"));
@@ -524,11 +524,11 @@ public sealed partial class BreakScreen
                     break;
                 case Kind.Check: h.Add(("A", "Go")); break;
             }
-        if (!w.IsPrepBreak) h.Add(("View", "Breakdown"));
+        if (!w.IsPrepBreak) h.Add(("View", "My build"));
         if (l.Large || w.IsPrepBreak) return;
         (string, string)[] all = [.. h, ("LB", ""), ("RB", "Tabs")];
         if (s.Section != 2 || HintsFit(all, l.Hints.Size.X, kb)) { h.Add(("LB", "")); h.Add(("RB", "Tabs")); return; }
-        if (!HintsFit([.. h], l.Hints.Size.X, kb)) h.RemoveAll(i => i.Label == "Details");
+        if (!HintsFit([.. h], l.Hints.Size.X, kb)) h.RemoveAll(i => i.Label == "About this");
     }
 
     /// <summary>Whether every hint fits with the tight gaps (the kit's bar would drop View first).</summary>
