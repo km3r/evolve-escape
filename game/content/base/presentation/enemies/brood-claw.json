@@ -1,0 +1,61 @@
+{
+  "id": "enemy/brood-claw",
+  "model": "res://art/bosses/bos_brood-claw.glb",
+  "scale": 0.275,
+  "yOffset": 0,
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/boss/brood-kit.json), 2026-12-23; built at game size and shown 10% smaller (0.3077 = 0.4 / the sim radius), so its long body strays less from its round hit area. Not reviewed by the user yet. The big arm pulls back and thrusts for the charge, both go up for the rake, and it slumps while stuck.",
+  "rig": {
+    "drivers": [
+      {
+        "use": "rig-driver/gait",
+        "nodes": [
+          "leg_0",
+          "leg_1"
+        ],
+        "arms": [
+          "arm_big",
+          "arm_small"
+        ],
+        "params": {
+          "stride": 24,
+          "stepLength": 1.7,
+          "bob": 0.09
+        }
+      },
+      {
+        "use": "rig-driver/poses",
+        "arms": [
+          "arm_big",
+          "arm_small"
+        ],
+        "from": "channel/jammed",
+        "params": {
+          "ramPull": 0.6,
+          "ramThrust": 0.7,
+          "batonRaise": 50,
+          "overheadRaise": 80,
+          "jamLean": 16,
+          "rearLean": 16,
+          "rearLift": 0.35,
+          "hitFlash": 0.22
+        },
+        "poses": [
+          {
+            "shape": "Line",
+            "pose": "ram"
+          },
+          {
+            "shape": "Circle",
+            "pose": "rear"
+          }
+        ]
+      }
+    ]
+  },
+  "attackLooks": [
+    {
+      "shape": "Line",
+      "look": "ram"
+    }
+  ]
+}

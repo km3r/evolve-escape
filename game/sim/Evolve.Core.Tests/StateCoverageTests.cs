@@ -25,6 +25,7 @@ public class StateCoverageTests
         "_auraMods",
         "_breakShopRules",
         "_breakTicks",
+        "_bossGroup", // MixBossGroupHash, only in a linked fight
         "_buffs",
         "_burstGrace",
         "_character",
@@ -162,6 +163,7 @@ public class StateCoverageTests
         "_xpEarned", // runner statistic: XP gained this run, derived from GiveXp calls (N1 Issue 14)
         "_eliteTags",
         "_bossThresholds",
+        "_bossGroupNames", // display names for the HUD, set with _bossGroup
         "_slots",
         "_scaling", // RunScaling: difficulty × player count, resolved from the setup and content (and _tuning, which is hashed)
         "_baseDifficulty", // the setup's difficulty before tuning: content, never changes

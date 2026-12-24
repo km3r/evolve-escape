@@ -95,6 +95,7 @@ public sealed partial class World
         _objAliveCap = int.MaxValue;
         _spawner.BurstTicks = 0;
         _marked.Clear();
+        _bossGroup = null;
         _objZones.Clear();
         _objSpawnPoints.Clear();
         _objSpawnScale = 1f;
@@ -234,6 +235,8 @@ public sealed partial class World
 
         public bool PlayerNear(float x, float y, float radius) => PlayersInside(x, y, radius) > 0;
         public void TickBossDirector(int enemyId) => w.TickBossDirector(enemyId);
+        public void LinkBosses(BossLinkParams link) => w.LinkBosses(link);
+        public BossLinkState TickBossLink() => w.TickBossGroup();
         public ref Pcg32 Random => ref w.Rng.System(RngSystem.Encounters);
 
         public int Kills => w._waveKills;

@@ -93,9 +93,11 @@ public static class DebugConsole
         return r;
     }
 
-    /// <summary><c>boss phase &lt;n&gt;</c> (N1 Issue 8): the living boss crosses into phase n (1-based) now.</summary>
+    /// <summary><c>boss phase &lt;n&gt;</c> (N1 Issue 8): the living boss crosses into phase n (1-based) now. <c>boss kill &lt;n&gt;</c>: the nth living boss dies.</summary>
     private static DebugResult BossPhase(World world, string[] t)
     {
+        if (t.Length == 3 && t[1] == "kill" && int.TryParse(t[2], out int k))
+            return world.ForceBossDeath(k) ? new DebugResult(true, $"boss {k} dies") : Fail($"no living boss {k}");
         if (t.Length != 3 || t[1] != "phase" || !int.TryParse(t[2], out int n) || n < 1) return Fail("boss phase <n, 1-based>");
         return world.ForceBossPhase(n - 1) ? new DebugResult(true, $"boss phase {n}") : Fail($"no living boss before phase {n}");
     }

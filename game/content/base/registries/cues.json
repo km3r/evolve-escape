@@ -1,9 +1,17 @@
 {
-  "notes": "Sim cues (ADR-0004 §1, N1 Issue 5): named moments the sim announces as Cue events. A closed vocabulary: verb/play-cue with an ID that isn't listed fails validation. Presentation and audio subscribe by ID (presentation/feedback.json keys: the cue ID, then <cue ID>/<subject enemy ID>). The engine raises the first two itself; a later pack adds rows or replaces one by ID.",
+  "notes": "Sim cues (ADR-0004 §1, N1 Issue 5): named moments the sim announces as Cue events. A closed vocabulary: verb/play-cue with an ID that isn't listed fails validation. Presentation and audio subscribe by ID (presentation/feedback.json keys: the cue ID, then <cue ID>/<subject enemy ID>). The engine raises these itself; a later pack adds rows or replaces one by ID.",
   "cues": [
     {
       "id": "cue/boss-phase",
       "description": "A boss phase starts (HP crossed a threshold; the breather begins). Subject: the boss. Value: the new phase index (1 = the second phase)."
+    },
+    {
+      "id": "cue/boss-alone",
+      "description": "Bosses that share a fight: one has died and the window for the rest starts. Subject: each boss left. Value: the window in seconds."
+    },
+    {
+      "id": "cue/boss-enraged",
+      "description": "Bosses that share a fight: the window ran out and the rest are enraged. Subject: each boss left. Value: how many are left."
     },
     {
       "id": "cue/cover-broke",

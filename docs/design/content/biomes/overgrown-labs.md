@@ -205,7 +205,7 @@ In the boss specs.
 5. **The Brood** (needs two linked bosses).
 6. Snare Vine, transition card, art and music.
 
-**Built (2026-12-23):** steps 1 to 4, the Snare Vine, both votes, nests with their own body, the arrival card and the wall and prop kit (art not reviewed). Left: The Brood, music, per-biome model loading, a door of its own.
+**Built (2026-12-23):** steps 1 to 4, the Snare Vine, both votes, nests with their own body, the arrival card and the wall and prop kit (art not reviewed). The Brood followed the same day. Left: music, per-biome model loading, a door of its own.
 
 ## Needs registration (systems-designer, `interactions.md`)
 Acid pool, spore cloud and pit as hazards (untyped, no credit, no drops, count for Purge); feature schedules; nests as Lockdown targets. The enemy specs list their own (leash, underground, regenerating).

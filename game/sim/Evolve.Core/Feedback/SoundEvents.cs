@@ -403,7 +403,7 @@ public sealed class SoundWatch
         if (w.BossBar is BossBarView boss)
         {
             int def = _enemies.TryGetValue(boss.EnemyId, out Track bt) ? bt.Def : -1;
-            if (boss.EnemyId != _bossId) { if (def >= 0) Add(output, _bossSpawn[def], -1, 0f, 0f); }
+            if (boss.EnemyId != _bossId) { if (def >= 0 && !(_bossId >= 0 && w.InBossGroup(boss.EnemyId))) Add(output, _bossSpawn[def], -1, 0f, 0f); } // a linked fight announces itself once
             // A phase start is the cue/boss-phase event (N1 Issue 5), sounded in Events.
             if (boss.Vulnerable && !_bossWasVuln && boss.EnemyId == _bossId && def >= 0) Add(output, _bossVuln[def], -1, 0f, 0f);
             (_bossId, _bossWasVuln) = (boss.EnemyId, boss.Vulnerable);

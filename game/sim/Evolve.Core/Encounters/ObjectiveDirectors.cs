@@ -109,6 +109,10 @@ public interface IObjectiveWorld
     ref Pcg32 Random { get; }
     /// <summary>Run a patterned boss's director track for this tick (ADR-0004 §7). Default: none.</summary>
     void TickBossDirector(int enemyId) { }
+    /// <summary>The bosses marked so far fight as one group from here on (<see cref="BossLinkParams"/>).</summary>
+    void LinkBosses(BossLinkParams link) { }
+    /// <summary>Run the linked fight's window and rage for this tick.</summary>
+    BossLinkState TickBossLink() => default;
 }
 
 /// <summary>An objective that also acts each tick (spawns, timers). Optional: pure objectives like Survive don't need it.</summary>
@@ -579,6 +583,9 @@ public sealed record BossWaveParams
     public PointRef At { get; init; } = new float[] { 0f, 8f };
     /// <summary>Add spawn points (the gates), inline or a layout reference; empty = the arena edge.</summary>
     public PointsRef Gates { get; init; } = PointsRef.Empty;
+    /// <summary>More bosses in the same fight; they need a <see cref="Link"/>. The wave is won when all of them are dead.</summary>
+    public BossPartner[] Partners { get; init; } = [];
+    public BossLinkParams? Link { get; init; }
 }
 
 /// <summary>
@@ -595,6 +602,13 @@ public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDir
         if (!v.HasEnemy(p.Boss)) v.Error("boss", $"unknown enemy '{p.Boss}'");
         if (p.At.Inline is { Length: not 2 }) v.Error("at", "[x, y]");
         if (Array.Exists(p.Gates.Inline ?? [], g => g.Length != 2)) v.Error("gates", "each gate is [x, y]");
+        for (int i = 0; i < p.Partners.Length; i++)
+        {
+            if (!v.HasEnemy(p.Partners[i].Boss)) v.Error($"partners[{i}].boss", $"unknown enemy '{p.Partners[i].Boss}'");
+            if (p.Partners[i].At.Inline is { Length: not 2 }) v.Error($"partners[{i}].at", "[x, y]");
+        }
+        if (p.Partners.Length > 0 != (p.Link != null)) v.Error("link", "partners and link go together");
+        p.Link?.Validate(v);
     }
 
     public void Tick(object parameters, ref ObjectiveState s, IObjectiveWorld w)
@@ -604,6 +618,12 @@ public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDir
         {
             float[] at = p.At.Resolve(w.Layouts);
             w.SpawnBoss(p.Boss, at[0], at[1]);
+            foreach (BossPartner more in p.Partners)
+            {
+                float[] there = more.At.Resolve(w.Layouts);
+                w.SpawnBoss(more.Boss, there[0], there[1]);
+            }
+            if (p.Link != null) w.LinkBosses(p.Link);
             s.Spawned = 1;
             var gates = new System.Collections.Generic.List<(float, float)>();
             foreach (float[] g in p.Gates.Resolve(w.Layouts)) gates.Add((g[0], g[1]));
@@ -612,12 +632,27 @@ public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDir
         int boss = w.MarkedId(0);
         if (w.IsUp(boss)) w.TickBossDirector(boss); // its director track (ADR-0004 §7: terminals, doors, vents), if it has one
         s.Charge = w.BossHpShare(boss);
+        if (p.Link == null) return;
+        for (int i = 1; i <= p.Partners.Length; i++)
+        {
+            if (w.IsUp(w.MarkedId(i))) w.TickBossDirector(w.MarkedId(i));
+            s.Charge += w.BossHpShare(w.MarkedId(i));
+        }
+        s.Charge /= p.Partners.Length + 1;
+        BossLinkState link = w.TickBossLink();
+        (s.Counter, s.NextTick, s.Spawned) = (link.Alive, link.WindowLeft, link.Enraged ? 2 : 1);
     }
+
+    /// <summary>A linked fight's line (pause, telemetry): how many are left, the window, the rage.</summary>
+    private static string LinkText(int bosses, in ObjectiveState s) =>
+        s.Spawned == 2 ? "ENRAGED · FINISH IT"
+        : s.NextTick >= 0 ? $"FINISH THE OTHER · {(s.NextTick + SimConstants.TickRate - 1) / SimConstants.TickRate}"
+        : bosses == 2 ? "DEFEAT BOTH" : $"DEFEAT ALL {bosses}";
 
     protected override ObjectiveResult Evaluate(BossWaveParams p, in ObjectiveContext ctx)
     {
         if (ctx.State.Spawned > 0 && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, ctx.Director?.SuccessText ?? "Boss down", 1f);
         if (ctx.Director is Patterns.DirectorStatus d && d.Text.Length > 0) return new(ObjectiveStatus.Running, d.Text, -1f, d.Sync); // the director's line (the sync row)
-        return new(ObjectiveStatus.Running, "DEFEAT THE BOSS", 1f - ctx.State.Charge);
+        return new(ObjectiveStatus.Running, p.Link != null ? LinkText(p.Partners.Length + 1, ctx.State) : "DEFEAT THE BOSS", 1f - ctx.State.Charge);
     }
 }

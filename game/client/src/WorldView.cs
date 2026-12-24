@@ -344,6 +344,7 @@ public sealed partial class WorldView
         RenderTelegraphs(world);
         RenderOvergrown(world, alpha); // tunnel trails, heal cords, healing motes
         RenderBroods(world); // a Hive Node about to birth
+        RenderBossLink(world); // the cord between bosses that share a fight
         RenderFlights(world, alpha); // lobbed acid on its way to its landing circle
         RenderAttackVolumes(world); // M6 B5 r4
         RenderEnemyBullets(world, alpha);
