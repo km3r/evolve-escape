@@ -125,6 +125,7 @@ public sealed partial class BreakScreen
         }
         if (s.Modal == Modal.Compose) { DrawComposer(c, w, p, l, s); return; }
         ModalText m = ModalContent(w, p, s);
+        if (l.Large && s.Section == 2) c.DrawRect(new Rect2(l.Section.Position.X - S1, l.Tabs.End.Y + 1, l.Section.Size.X + 2 * S1, l.Hints.Position.Y - S1 - l.Tabs.End.Y), Ui.Surface0 with { A = 0.6f }); // the cards dim themselves; the build doesn't
         // 1P: narrower than the panel, so lines stay short enough to read; else the panel's width. As tall as its text.
         Rect2 max = l.Large ? new Rect2(l.Section.GetCenter().X - 420, l.Section.Position.Y - S2, 840, l.Hints.Position.Y - S1 - l.Section.Position.Y + S2) : l.Modal;
         int size = l.Small ? TMin : TBody;
@@ -383,7 +384,7 @@ public sealed partial class BreakScreen
         string[] Title(string id, int level)
         {
             WeaponDef rw = w.Content.Weapon(id);
-            string mode = $"{Ui.ModeIcon(rw.Tags)} {Ui.ModeWord(rw.Tags)}";
+            string mode = Ui.ModeWord(rw.Tags);
             return [$"FUSE → {mode} · {rw.Display.ToUpperInvariant()} · EVOLVED", $"FUSE → {rw.Display.ToUpperInvariant()} · EVOLVED", $"FUSE → {rw.Display.ToUpperInvariant()}", $"→ {rw.ShortDisplay.ToUpperInvariant()} E{level}"];
         }
         if (s.ShopFuse)

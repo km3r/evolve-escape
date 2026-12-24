@@ -26,7 +26,7 @@ public sealed partial class BreakScreen
         {
             case 0:
                 if (w.CurrentOffer(p) is not PickOffer offer) break;
-                Rect2[] picks = Cells(sec, offer.Cards.Count, PickCardH(w, l));
+                Rect2[] picks = Cells(sec, offer.Cards.Count, PickCardH(w, p, l));
                 for (int i = 0; i < picks.Length; i++) items.Add(new Item(Kind.PickCard, i, 0, i, picks[i]));
                 // Before W1 there's no money, so no reroll to offer (S.4 PREP).
                 if (!w.IsPrepBreak || w.Currency(p) >= w.RerollCost(p, offer.Kind)) items.Add(new Item(Kind.PickReroll, 0, 1, 0, Button(l, sec.Position.X, RerollText(l, w.RerollCost(p, offer.Kind)))));
@@ -71,7 +71,17 @@ public sealed partial class BreakScreen
     /// <summary>"↻ Reroll ◎4" (the glyph and the price at 3–4P). The next price shows after you reroll.</summary>
     private static string RerollText(Lay l, int cost) => l.Small ? $"↻ ◎{cost}" : $"↻ Reroll ◎{cost}";
 
-    private static float PickCardH(World w, Lay l) => w.IsPrepBreak && l.Small ? MathF.Min(260, l.Section.Size.Y) : l.CardH;
+    /// <summary>PREP at 3–4P has no button row, so its cards take the height; when a card can't hold its words, two lines under the cards do.</summary>
+    private static float PickCardH(World w, int p, Lay l) =>
+        !(w.IsPrepBreak && l.Small) ? l.CardH : MathF.Min(260, l.Section.Size.Y) - (PrepLines(w, p, l) ? Line(TMin) * 2 + S2 : 0);
+
+    /// <summary>Whether a starting card says more than fits on it, so the focused one's words go under the cards.</summary>
+    private static bool PrepLines(World w, int p, Lay l)
+    {
+        if (w.CurrentOffer(p) is not { Kind: PickKind.Mutation } offer) return false;
+        float cw = Cells(l.Section, offer.Cards.Count, 1)[0].Size.X - 2 * S3;
+        return offer.Cards.Any(k => !Ui.Layout(w.Content.Mutation(k.Id).Description, TMin, cw, Line(TMin) * 3 + 1, null, 3).Fits);
+    }
 
     private static Rect2[] ShopCells(Lay l, int offers) => Cells(l.Section, offers, l.CardH, offers > 4 && l.Small ? S2 : 12);
 
@@ -176,8 +186,15 @@ public sealed partial class BreakScreen
             ListRow(c, it.Rect, RerollText(l, cost), focus: On(cur, it), disabled: w.Currency(p) < cost);
             x = it.Rect.End.X;
         }
-        if (dim || cur is not { Kind: Kind.PickCard } ci || w.IsPrepBreak && l.Small) return;
+        if (dim || cur is not { Kind: Kind.PickCard } ci) return;
         PickCard card = offer.Cards[ci.Index];
+        if (w.IsPrepBreak && l.Small)
+        {
+            if (shown || offer.Kind != PickKind.Mutation) return;
+            Ui.Block b = SentenceBlock(w.Content.Mutation(card.Id).Description, TMin, l.Section.Size.X, l.Section.End.Y - ci.Rect.End.Y - S1);
+            Ui.Draw(c, new Vector2(l.Section.Position.X, ci.Rect.End.Y + S1), b, Ui.Txt, l.Section.Size.X);
+            return;
+        }
         var (added, removed) = w.OfferModifiers(p, ci.Index);
         IReadOnlyList<StatChange> changes = w.PreviewStats(p, added, removed);
         if (offer.Kind == PickKind.Stat)

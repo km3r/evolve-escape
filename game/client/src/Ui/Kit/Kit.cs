@@ -336,8 +336,8 @@ public static partial class Kit
         if (chips && poor)
         {
             string words = $"need {(need >= 0 ? need : price)}";
-            if (!compact) Chip(c, new Vector2(cx, y), ChipKind.Status, words, G.Ban, maxW: r.End.X - S3 - cx);
-            else // a compact card is too narrow for the chip's plate: the same glyph and words without it
+            if (!compact && ChipWidth(words, G.Ban) <= r.End.X - S3 - cx) Chip(c, new Vector2(cx, y), ChipKind.Status, words, G.Ban, maxW: r.End.X - S3 - cx);
+            else // a narrow card has no room for the chip's plate: the same glyph and words without it
             {
                 Ui.Draw(c, G.Ban, new Vector2(cx, y + (Line(TMin) - IconMin) / 2), IconMin, tx);
                 Ui.Text(c, new Vector2(cx + IconMin + S1, y), words, TMin, tx, Ui.Bold, r.End.X - S2 - cx - IconMin - S1);
@@ -378,7 +378,7 @@ public static partial class Kit
         {
             var rr = new Rect2(r.Position.X + 2, bandTop, r.Size.X - 4, Line(TMin) + S1);
             Ui.Box(c, rr, Ui.Header, null, 0, RSm);
-            string rib = Ui.First(rr.Size.X - 2 * S2, TMin, Ui.Bold, ribbon, ribbon.Split(" · ")[0]); // the ribbon's short form: its first part
+            string rib = Ui.First(rr.Size.X - 2 * S2, TMin, Ui.Bold, ribbon, ribbon.Split(" · ")[0], ribbon.Split(':')[0]); // the ribbon's short form: its first part
             Ui.TextMid(c, rr.Position + new Vector2(S2, 0), rr.Size.Y, rib, TMin, tx, Ui.Bold, rr.Size.X - 2 * S2);
         }
         Ui.Text(c, new Vector2(r.Position.X + S3 + IconMin + S1, kindY), kindRow.Length > 0 ? kindRow : KindWord(kind), TMin, kindRow.Length > 0 ? tx : tx2, Ui.Bold, kindRoom);

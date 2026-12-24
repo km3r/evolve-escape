@@ -502,6 +502,7 @@ public sealed partial class BreakScreen
             case Kind.TradeCard:
                 s.TradeMode = CardMode[cur.Index];
                 s.ComposeRow = 0;
+                FitAsk(w, p, s);
                 Open(s, Modal.Compose, cur);
                 break;
             case Kind.Check:

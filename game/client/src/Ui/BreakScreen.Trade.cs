@@ -56,10 +56,20 @@ public sealed partial class BreakScreen
                     int c = Wrap(s.PoolCard + dx * i, offers.Length);
                     if (offers[c] != null) { s.PoolCard = c; break; }
                 }
+                FitAsk(w, p, s);
                 return;
         }
         int min = w.Content.Shop.Exchange.MinAmount, step = Math.Max(1, min);
         s.GiftAmount = Math.Clamp(s.GiftAmount + dx * step, min, Math.Max(min, s.TradeMode == 2 ? 999 : w.Currency(p)));
+    }
+
+    /// <summary>A pool's ask starts no higher than an equal share of the card's price, so it can be sent as it opens.</summary>
+    private static void FitAsk(World w, int p, Panel s)
+    {
+        ReadOnlySpan<ShopOffer?> offers = w.ShopOffers(p);
+        if (s.TradeMode != 2 || offers.Length == 0 || offers[Math.Clamp(s.PoolCard, 0, offers.Length - 1)] is not ShopOffer o) return;
+        int mates = Enumerable.Range(0, SimConstants.MaxPlayers).Count(q => q != p && w.IsActive(q) && !w.HasLeft(q)), min = Math.Max(1, w.Content.Shop.Exchange.MinAmount);
+        if (mates > 0 && s.GiftAmount * mates > o.Price) s.GiftAmount = Math.Max(min, o.Price / mates / min * min);
     }
 
     /// <summary>The composer's two steppers for the current kind.</summary>
