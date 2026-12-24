@@ -42,6 +42,11 @@ public static class UiHost
     public static RowBook MenuRows => _menu ??= Rows("menu.json");
     public static RowBook PauseRows => _pause ??= Rows("pause.json");
 
+    private static RunBook? _runs;
+
+    /// <summary>The runs select's run setup offers (menu.json <c>runs</c>).</summary>
+    public static RunBook Runs => _runs ??= Report(RunBook.Load(ContentPaths.ContentRoot()), b => b.Errors, _ => []);
+
     private static RowBook Rows(string file) => Report(RowBook.Load(ContentPaths.ContentRoot(), file, id => Registry.Screens.Has(id) || Registry.Actions.Has(id), Registry.RowConditions), b => b.Errors, b => b.Warnings);
 
     private static T Report<T>(T book, Func<T, System.Collections.Generic.List<string>> errors, Func<T, System.Collections.Generic.List<string>> warnings)
@@ -62,6 +67,7 @@ public static class UiHost
         list.AddRange(Sections.Errors);
         list.AddRange(MenuRows.Errors);
         list.AddRange(PauseRows.Errors);
+        list.AddRange(Runs.Errors);
         return list;
     }
 }

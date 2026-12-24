@@ -5,6 +5,9 @@ namespace Evolve.Client.Ui.Kit;
 // Small shared marks the live screens took over from the approved mock-ups (N2).
 public static partial class Kit
 {
+    /// <summary>The height of a hint bar's row at the current text size (mockups.md §0.1).</summary>
+    public static float HintH => Mathf.Max(32, Line(TMin) + 8);
+
     /// <summary>Corner ticks outside a shared frame (design-system §4; choice C1 (a): vote board, pause card and modals only, never a player's frame).</summary>
     public static void Ticks(CanvasItem c, Rect2 r, Color? col = null)
     {
