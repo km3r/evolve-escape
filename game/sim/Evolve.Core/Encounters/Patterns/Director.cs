@@ -142,6 +142,8 @@ public interface IDirectorContext
     void ShowZone(float x, float y, float radius, float fill, bool goal);
     void SetSpawns(IReadOnlyList<(float X, float Y)> points, float scale);
     void SetFeatures(string kind, IReadOnlyList<ObjectiveArea> on, IReadOnlyList<ObjectiveArea> warning, FeatureWith with);
+    /// <summary>Put a feature on an area for the rest of the wave, after a warning.</summary>
+    void AddFeature(string kind, ObjectiveArea area, int warnFrames, float? damage) { }
     float Channel(string id);
     void SetChannel(string id, float value, int frames);
     SegmentSet Segments { get; }

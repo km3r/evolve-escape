@@ -163,6 +163,8 @@ public sealed record EnemyDef
     /// kill credit or rewards; auto targeting picks it only when no enemy is in range; mines don't trigger on it.
     /// </summary>
     public bool ObjectiveTarget { get; init; }
+    /// <summary>False for a child another enemy makes (a Splitling): its kill doesn't count toward a Purge quota and never drops a heal.</summary>
+    public bool CountsForQuota { get; init; } = true;
     /// <summary>A boss (M3 Issue 13): phases by HP share, a breather between them, HP by player count.</summary>
     public BossDef? Boss { get; init; }
     public bool Override { get; init; }

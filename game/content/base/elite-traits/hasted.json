@@ -4,6 +4,7 @@
   "description": "Moves 40% faster; its wind-ups never shorten.",
   "moveSpeedBonus": 0.4,
   "requiresMovement": true,
+  "excludeEnemies": ["enemy/hive-node"],
   "color": "#ffd23f",
   "notes": "docs/design/content/mechanics/elite-hasted.md (Proposed): +30..+50%, pool capped at 5.4 u/s; never on static enemies."
 }

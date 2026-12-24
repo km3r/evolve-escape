@@ -1,0 +1,508 @@
+{
+  "id": "enemy/specimen-zero",
+  "display": "Specimen Zero",
+  "epithet": "the first experiment",
+  "notes": "Biome 2 boss: docs/design/content/bosses/specimen-zero.md. It walks; the floor doesn't stay. Phases 100/70/35%: bands of acid, the flood, sinking islands. Radius 1.8, not the spec's 2.2: a bigger one than the Lockdown AI's changes the sim's grid cell and with it every older fight (the frozen boss baselines).",
+  "tags": [
+    "enemy:boss"
+  ],
+  "threatCost": 0,
+  "xp": 120,
+  "rewardByPlayers": [
+    1,
+    1.4,
+    1.75,
+    2.1
+  ],
+  "currency": 60,
+  "stats": {
+    "hp": 19000,
+    "armor": 4,
+    "moveSpeed": 2.2,
+    "radius": 1.8,
+    "contactDamage": 10,
+    "solid": true
+  },
+  "boss": {
+    "phases": [
+      {
+        "fromHp": 1.0,
+        "armor": 4,
+        "gapFrames": 36,
+        "idle": "behaviour/chase",
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "acid-bands",
+            "everySeconds": 14
+          },
+          {
+            "attack": "swipe",
+            "weight": 3,
+            "if": {
+              "inRange": 5
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "stomp",
+            "weight": 3,
+            "if": {
+              "inRange": 9
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "spit-fan",
+            "weight": 2,
+            "if": {
+              "outOfRange": 4
+            },
+            "maxStreak": 2
+          }
+        ]
+      },
+      {
+        "fromHp": 0.7,
+        "armor": 4,
+        "gapFrames": 36,
+        "idle": "behaviour/chase",
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "grow-nest",
+            "everySeconds": {
+              "byUp": [
+                14,
+                14,
+                11,
+                11
+              ]
+            }
+          },
+          {
+            "attack": "swipe",
+            "weight": 3,
+            "if": {
+              "inRange": 5
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "stomp",
+            "weight": 3,
+            "if": {
+              "inRange": 9
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "spit-fan",
+            "weight": 2,
+            "if": {
+              "outOfRange": 4
+            },
+            "maxStreak": 2
+          },
+          {
+            "attack": "lob-rain",
+            "weight": 2,
+            "maxStreak": 1
+          },
+          {
+            "attack": "spore-burst",
+            "weight": 2,
+            "if": {
+              "inRange": 10
+            },
+            "maxStreak": 1
+          }
+        ]
+      },
+      {
+        "fromHp": 0.35,
+        "armor": 4,
+        "onEnter": [
+          {
+            "ref": "sink"
+          }
+        ],
+        "gapFrames": 30,
+        "idle": "behaviour/chase",
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "sink",
+            "everySeconds": {
+              "byRun": [
+                16,
+                15,
+                14,
+                14
+              ]
+            }
+          },
+          {
+            "attack": "grow-nest",
+            "everySeconds": {
+              "byUp": [
+                14,
+                14,
+                11,
+                11
+              ]
+            }
+          },
+          {
+            "attack": "swipe",
+            "weight": 3,
+            "if": {
+              "inRange": 5
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "stomp",
+            "weight": 3,
+            "if": {
+              "inRange": 9
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "spit-fan",
+            "weight": 2,
+            "if": {
+              "outOfRange": 4
+            },
+            "maxStreak": 2
+          },
+          {
+            "attack": "lob-rain",
+            "weight": 2,
+            "maxStreak": 1
+          },
+          {
+            "attack": "spore-burst",
+            "weight": 2,
+            "if": {
+              "inRange": 10
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "drool-beam",
+            "weight": 3,
+            "if": {
+              "inRange": 12
+            },
+            "maxStreak": 1
+          }
+        ]
+      }
+    ],
+    "breatherTicks": 120,
+    "hpByPlayers": [
+      1.0,
+      1.6,
+      2.3,
+      3.0
+    ],
+    "channels": [
+      "channel/vuln",
+      "channel/jammed",
+      "channel/sunk-set"
+    ],
+    "director": [
+      {
+        "use": "piece/phase-features",
+        "params": {
+          "phase": 1,
+          "feature": "feature/acid-flood",
+          "areas": {
+            "layout": "flood"
+          },
+          "warnFrames": 120
+        }
+      }
+    ],
+    "attacks": {
+      "swipe": {
+        "steps": [
+          {
+            "telegraph": {
+              "shape": "arc",
+              "aim": "target",
+              "length": 4.5,
+              "width": 1.047,
+              "windupFrames": 30,
+              "strike": {
+                "mode": "once",
+                "damage": 18
+              }
+            }
+          },
+          {
+            "wait": {
+              "frames": 40,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "stomp": {
+        "notes": "The foot, then a ring from its edge outward (it starts where the foot's circle ends, so nobody takes both), then winded: the opening.",
+        "steps": [
+          {
+            "telegraph": {
+              "shape": "circle",
+              "aim": "self",
+              "length": 10,
+              "windupFrames": 45,
+              "async": true,
+              "strike": {
+                "mode": "ring",
+                "start": 4.7,
+                "speed": 8,
+                "max": 10,
+                "band": 1,
+                "damage": 22
+              }
+            }
+          },
+          {
+            "telegraph": {
+              "shape": "circle",
+              "aim": "self",
+              "length": 3.5,
+              "windupFrames": 45,
+              "strike": {
+                "mode": "once",
+                "damage": 22
+              }
+            }
+          },
+          {
+            "do": [
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/vuln",
+                "value": 0.25,
+                "frames": 90
+              },
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/jammed",
+                "value": 1,
+                "frames": 90
+              }
+            ]
+          },
+          {
+            "wait": {
+              "frames": 90,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "spit-fan": {
+        "steps": [
+          {
+            "ref": "spit"
+          }
+        ]
+      },
+      "acid-bands": {
+        "notes": "It keeps walking but starts nothing else until the bands are gone.",
+        "steps": [
+          {
+            "use": "piece/stripe-field",
+            "params": {
+              "feature": "feature/acid-band",
+              "move": "walk",
+              "warnFrames": 60,
+              "liveFrames": 180,
+              "damagePerTick": 5
+            }
+          }
+        ]
+      },
+      "lob-rain": {
+        "steps": [
+          {
+            "use": "piece/lob-volley",
+            "params": {
+              "count": {
+                "byUp": [
+                  1,
+                  2,
+                  3,
+                  3
+                ]
+              },
+              "windupFrames": 30,
+              "flightFrames": 60,
+              "radius": 1.75,
+              "damage": 18,
+              "poolFrames": 180,
+              "poolDamage": 4
+            }
+          },
+          {
+            "wait": {
+              "frames": 40,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "spore-burst": {
+        "steps": [
+          {
+            "use": "piece/bullet-volley",
+            "params": {
+              "windupFrames": 45,
+              "bullets": 16,
+              "spreadDegrees": 360,
+              "volleys": 2,
+              "volleyGapFrames": 30,
+              "speed": 6,
+              "range": 18,
+              "damage": 10
+            }
+          },
+          {
+            "wait": {
+              "frames": 60,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "grow-nest": {
+        "notes": "At the nest cap it spits instead.",
+        "steps": [
+          {
+            "use": "piece/area-spawn",
+            "params": {
+              "enemyId": "enemy/hive-node",
+              "areas": {
+                "layout": "islands"
+              },
+              "maxAlive": {
+                "byRun": [
+                  1,
+                  1,
+                  2,
+                  2
+                ]
+              },
+              "markerFrames": 45
+            },
+            "on": {
+              "full": [
+                {
+                  "ref": "spit"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "sink": {
+        "notes": "Sets by island number: N, S, NW+SE, NE+SW, NW+NE, SW+SE. Any one leaves four dry islands that connect by one-dash hops.",
+        "steps": [
+          {
+            "ref": "sink"
+          }
+        ]
+      },
+      "drool-beam": {
+        "steps": [
+          {
+            "use": "piece/sweep-beam",
+            "params": {
+              "aim": "target",
+              "windupFrames": 45,
+              "radius": 14,
+              "width": 0.8,
+              "damage": 22,
+              "halfDegrees": 75,
+              "frames": 90,
+              "beams": 1
+            }
+          },
+          {
+            "wait": {
+              "frames": 60,
+              "move": "hold"
+            }
+          }
+        ]
+      }
+    },
+    "fragments": {
+      "spit": [
+        {
+          "use": "piece/bullet-volley",
+          "params": {
+            "windupFrames": 36,
+            "bullets": 7,
+            "spreadDegrees": 70,
+            "speed": 7,
+            "range": 16,
+            "damage": 10
+          }
+        },
+        {
+          "wait": {
+            "frames": 40,
+            "move": "hold"
+          }
+        }
+      ],
+      "sink": [
+        {
+          "use": "piece/sink-areas",
+          "params": {
+            "areas": {
+              "layout": "islands"
+            },
+            "feature": "feature/acid-flood",
+            "sets": [
+              [
+                1
+              ],
+              [
+                4
+              ],
+              [
+                0,
+                5
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                0,
+                2
+              ],
+              [
+                3,
+                5
+              ]
+            ],
+            "warnFrames": 90,
+            "downFrames": 480,
+            "minDry": 4,
+            "occupiedWeight": 2,
+            "graceFrames": 60,
+            "memory": "channel/sunk-set"
+          }
+        }
+      ]
+    }
+  }
+}

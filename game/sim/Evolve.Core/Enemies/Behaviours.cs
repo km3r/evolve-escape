@@ -115,6 +115,14 @@ public interface IEnemyContext
     bool HealAlly(int enemyId, float sharePerSecond, float maxPerSecond, float eliteShare) => false;
     /// <summary>The cord to an enemy (-1 = none), charging or healing: the client draws it, and no second cord goes to that enemy.</summary>
     void SetCord(int enemyId, bool healing) { }
+    /// <summary>As <see cref="SpawnChild"/>, for a spawner that counts its own: the child counts in <see cref="OwnAlive"/>.</summary>
+    void SpawnOwnChild(string enemyId, float x, float y, int markerTicks) => SpawnChild(enemyId, x, y, markerTicks);
+    /// <summary>This enemy's own children alive now, their spawn markers included.</summary>
+    int OwnAlive => 0;
+    /// <summary>The wave is at its alive cap: a spawner waits.</summary>
+    bool AtAliveCap => false;
+    /// <summary>Alive enemies of a type, spawn markers included.</summary>
+    int AliveOf(string enemyId) => 0;
     /// <summary>The way the target faces: its hand aim, else its last move direction.</summary>
     void TargetFacing(out float dirX, out float dirY) => (dirX, dirY) = (0f, 1f);
     /// <summary>Presentation: show a circle telegraph as an expanding ring at this radius (its start radius in the wind-up).</summary>
@@ -162,6 +170,9 @@ public interface IEnemyContext
 
     /// <summary>Queue an add at a point: a spawn marker shows for <paramref name="markerTicks"/> first (a pod landing).</summary>
     void SpawnAdd(string enemyId, float x, float y, int markerTicks);
+
+    /// <summary>As <see cref="SpawnAdd"/>, for an enemy this one turns into: it gets the wave's enemy HP multiplier, as its parent did.</summary>
+    void SpawnChild(string enemyId, float x, float y, int markerTicks) => SpawnAdd(enemyId, x, y, markerTicks);
 
     /// <summary>
     /// An arena feature this enemy owns (ADR-0004 §5, N1 Issue 6) over the rectangle: it warns for <paramref name="warnTicks"/>

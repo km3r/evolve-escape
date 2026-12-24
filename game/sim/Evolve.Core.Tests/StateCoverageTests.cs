@@ -28,6 +28,7 @@ public class StateCoverageTests
         "_buffs",
         "_burstGrace",
         "_character",
+        "_children", // their IDs show in the enemy list; Parent is hashed
         "_chosenBranch",
         "_condActive",
         "_contactGrace",

@@ -65,6 +65,15 @@
       "cameraArenaFit": true
     },
     {
+      "id": "wave-type/biome-boss",
+      "display": "Biome boss",
+      "objective": "objective/boss",
+      "icon": "♜",
+      "hudGoal": "Destroy the boss",
+      "hudFailText": "WITHDRAWS IN",
+      "cameraArenaFit": true
+    },
+    {
       "id": "wave-type/lockdown-ai",
       "display": "Biome boss",
       "objective": "objective/boss",

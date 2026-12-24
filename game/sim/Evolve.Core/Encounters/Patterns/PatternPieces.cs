@@ -84,6 +84,22 @@ public interface IPatternContext : IEnemyContext
 
     /// <summary>The direction the enemy last moved in (unit), or +x when it hasn't.</summary>
     (float X, float Y) Facing { get; }
+
+    // What area pieces ask (AreaPieces.cs).
+    /// <summary>The arena's named layouts.</summary>
+    IReadOnlyDictionary<string, Content.ArenaLayoutDef>? Layouts => null;
+    /// <summary>Where a player stands; false if that slot isn't up.</summary>
+    bool PlayerUpAt(int slot, out float x, out float y)
+    {
+        (x, y) = (0f, 0f);
+        return false;
+    }
+    /// <summary>A feature that hurts covers the area's middle, or is about to.</summary>
+    bool Hazardous(ObjectiveArea area) => false;
+    /// <summary>Someone in the area is part-way through a revive.</summary>
+    bool ReviveIn(ObjectiveArea area) => false;
+    /// <summary>An enemy of this type (or its marker) is in the area.</summary>
+    bool EnemyIn(string enemyId, ObjectiveArea area) => false;
 }
 
 /// <summary>

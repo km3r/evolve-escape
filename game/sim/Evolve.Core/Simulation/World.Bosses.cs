@@ -89,7 +89,11 @@ public sealed partial class World
             if (!IsBoss(_content.EnemyList[e.Def])) continue;
             if (e.Pattern is { DamageTakenFrames: > 0 } ps && --ps.DamageTakenFrames == 0) ps.DamageTaken = 0f; // the damage-taken window runs down
             if (e.Pattern != null) TickChannels(ref e); // pattern channels run down like the damage window (breathers too)
-            if (e.BreatherTicks > 0) e.BreatherTicks--;
+            if (e.BreatherTicks > 0)
+            {
+                e.BreatherTicks--;
+                EndShotsOf(e.Id); // no damage in a breather
+            }
             BossHoldsThreshold(ref e); // a threshold crossed this tick (one per tick; the breather shields the rest)
         }
     }

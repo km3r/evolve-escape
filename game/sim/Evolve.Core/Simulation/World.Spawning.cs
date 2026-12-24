@@ -14,7 +14,7 @@ public sealed partial class World
     /// </summary>
     /// <remarks>It still reads the world (enemies, players, arena, the objective's caps and vents) through <c>w</c>;
     /// narrowing that to an interface is a later step, once R3 settles arena features.</remarks>
-    private sealed class WaveSpawner(World w)
+    private sealed partial class WaveSpawner(World w)
     {
         private readonly List<SpawnMarker> _spawnMarkers = [];
         private float _spawnCredit;
@@ -59,7 +59,7 @@ public sealed partial class World
             StateHash.Mix(ref h, _threatSpent);
             StateHash.Mix(ref h, _pendingPurchase is { } pp ? pp.Enemy * 97 + pp.Elite + 1 : 0);
             StateHash.Mix(ref h, _pendingPurchase?.Cost ?? 0f);
-            foreach (SpawnMarker m in _spawnMarkers) { StateHash.Mix(ref h, m.Enemy); StateHash.Mix(ref h, m.Elite); StateHash.Mix(ref h, m.X); StateHash.Mix(ref h, m.Y); StateHash.Mix(ref h, m.SpawnTick); }
+            foreach (SpawnMarker m in _spawnMarkers) { StateHash.Mix(ref h, m.Enemy); StateHash.Mix(ref h, m.Elite); StateHash.Mix(ref h, m.X); StateHash.Mix(ref h, m.Y); StateHash.Mix(ref h, m.SpawnTick); if (m.Parent != 0) StateHash.Mix(ref h, m.Parent); }
         }
 
         /// <summary>One wave tick: due markers spawn, the budget accrues and spends (or the per-second rate runs).</summary>
@@ -184,7 +184,7 @@ public sealed partial class World
         }
 
         /// <summary>Alive enemies of a type, spawn markers included (they're about to act).</summary>
-        private int AliveOfType(int def)
+        public int AliveOfType(int def)
         {
             int count = 0;
             foreach (EnemyState e in w._enemies)
@@ -257,6 +257,7 @@ public sealed partial class World
                 SpawnMarker m = _spawnMarkers[i];
                 if (w.Tick < m.SpawnTick) continue;
                 w.SpawnEnemy(w._content.EnemyList[m.Enemy].Id, m.X, m.Y, m.Elite, m.HpScale);
+                if (m.Parent > 0) CollectionsMarshal.AsSpan(w._enemies)[^1].Parent = m.Parent;
                 _spawnMarkers.RemoveAt(i--);
             }
         }

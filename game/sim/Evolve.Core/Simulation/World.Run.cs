@@ -205,6 +205,7 @@ public sealed partial class World
         _waveResult = new ObjectiveResult(ObjectiveStatus.Running, _wave.Def.Display);
         _waveTicks = _waveKills = _waveSpawned = 0;
         _healsThisWave = 0;
+        _children.Clear();
         _phase = RunPhase.Wave;
         _breakTicks = 0;
         _nudgeLeft = -1;

@@ -81,6 +81,7 @@ public static class BotInput
             GoRevive(world, p, px, py, commands); // a revive beats kiting; dodges below still win
             if (!DodgeBeams(world, p, px, py, commands, prof) && prof.KiteRadius <= 0f) DodgeTelegraphs(world, p, px, py, commands, prof); // kiting already treats noticed telegraphs as no-go floor
             if (prof.DashChance > 0f) DashOut(world, p, commands, prof);
+            commands[p] = BotFloor.StayDry(world, p, commands[p], prof);
         }
     }
 

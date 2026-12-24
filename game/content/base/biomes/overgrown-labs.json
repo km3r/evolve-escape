@@ -26,6 +26,11 @@
         "wave": "wave/labs-survive-c1",
         "reward": "branch-reward/normal"
       }
+    },
+    {
+      "wave": "wave/specimen-zero",
+      "role": "slot-role/boss",
+      "reward": "branch-reward/bonus-item"
     }
   ]
 }

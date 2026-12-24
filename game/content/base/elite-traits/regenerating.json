@@ -13,6 +13,7 @@
   "requiresMovement": true,
   "excludeEnemies": [
     "enemy/crawler",
+    "enemy/hive-node",
     "enemy/stalker",
     "enemy/bloater",
     "enemy/burrower",
