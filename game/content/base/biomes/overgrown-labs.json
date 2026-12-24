@@ -1,7 +1,7 @@
 {
   "id": "biome/overgrown-labs",
   "display": "Overgrown Labs",
-  "notes": "docs/design/content/biomes/overgrown-labs.md. Build steps 1 and 2: W1 to W5 with the enemies that exist. The Brood (after choice 1) and Specimen Zero (the end) have no slot yet, and choice 2 offers only the Escape until B and C are made.",
+  "notes": "docs/design/content/biomes/overgrown-labs.md.",
   "arena": "arena/culture-floor",
   "slots": [
     {
@@ -35,8 +35,25 @@
       "wave": "wave/labs-hold"
     },
     {
-      "wave": "wave/labs-escape",
-      "reward": "branch-reward/extra-xp"
+      "branches": [
+        {
+          "wave": "wave/labs-escape",
+          "reward": "branch-reward/extra-xp",
+          "default": true
+        },
+        {
+          "wave": "wave/labs-nest-hard",
+          "reward": "branch-reward/special-shop"
+        },
+        {
+          "wave": "wave/labs-hunt-hard",
+          "reward": "branch-reward/exchange"
+        }
+      ],
+      "fallback": {
+        "wave": "wave/labs-escape",
+        "reward": "branch-reward/extra-xp"
+      }
     },
     {
       "wave": "wave/specimen-zero",
@@ -46,6 +63,20 @@
   ],
   "arrival": {
     "healToFraction": 1,
-    "reviveCharges": 1
+    "reviveCharges": 1,
+    "card": [
+      {
+        "icon": "bubbles",
+        "text": "Spore vents: leave the ring before it fills"
+      },
+      {
+        "icon": "pool",
+        "text": "Acid: burns you, and them"
+      },
+      {
+        "icon": "crack",
+        "text": "Weak floor: cracks, then falls away"
+      }
+    ]
   }
 }

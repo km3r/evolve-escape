@@ -1864,6 +1864,14 @@ public sealed record BiomeArrivalDef
     public float HealToFraction { get; init; }
     /// <summary>Revive charges given back, never past the run's starting number.</summary>
     public int ReviveCharges { get; init; }
+    /// <summary>The arrival card's lines, one per hazard: a glyph (glyphs.json) and a few words. Empty = no card.</summary>
+    public BiomeCardLine[] Card { get; init; } = [];
+}
+
+public sealed record BiomeCardLine
+{
+    public required string Icon { get; init; }
+    public required string Text { get; init; }
 }
 
 /// <summary>One biome slot: a fixed <see cref="Wave"/>, or <see cref="Branches"/> the players choose between.</summary>

@@ -201,6 +201,7 @@
     {"on": "kill/enemy/sniper-drone", "group": "kill", "notes": "electric fizzle", "synth": {"wave": "square", "hz": 1800, "endHz": 200, "ms": 160, "crush": 4, "noise": 0.3, "lowpass": 5000}},
     {"on": "kill/enemy/sentry", "group": "kill", "synth": {"wave": "square", "hz": 600, "endHz": 120, "ms": 120, "crush": 3, "noise": 0.4, "lowpass": 4000}},
     {"on": "kill/enemy/terminal", "group": "objective", "notes": "an objective target: glass and sparks", "synth": {"wave": "noise", "ms": 200, "lowpass": 6000, "decay": 2.5, "layers": [{"wave": "square", "hz": 2400, "endHz": 300, "ms": 200, "crush": 5, "gain": 0.4}]}},
+    {"on": "kill/enemy/nest", "group": "objective", "synth": {"wave": "noise", "ms": 260, "lowpass": 700, "decay": 1.3, "layers": [{"wave": "triangle", "hz": 140, "endHz": 45, "ms": 300}]}},
     {"on": "kill/enemy/vent", "group": "objective", "synth": {"wave": "noise", "ms": 200, "lowpass": 500, "decay": 1.5, "layers": [{"hz": 90, "endHz": 50, "ms": 250}]}},
 
     {"on": "shot/fallback", "group": "shot", "priority": 15, "volumeDb": -8, "notes": "N1 Issue 23: every aimed weapon's idle (plain) shot trims to this thin, low-passed tick (shot/fallback/<weaponId> -> shot/fallback), quieter and below hand shots in priority; hand shots keep shot/<weaponId>", "synth": {"wave": "noise", "ms": 30, "lowpass": 1200, "decay": 3, "gain": 0.6, "layers": [{"wave": "triangle", "hz": 500, "endHz": 400, "ms": 25, "gain": 0.3}]}},

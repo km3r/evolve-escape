@@ -46,6 +46,14 @@
       "family": "element",
       "file": "glyphs/bolt.svg"
     },
+    "pool": {
+      "family": "ui",
+      "file": "glyphs/pool.svg"
+    },
+    "crack": {
+      "family": "ui",
+      "file": "glyphs/crack.svg"
+    },
     "bubbles": {
       "family": "element",
       "file": "glyphs/bubbles.svg"

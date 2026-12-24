@@ -31,6 +31,26 @@ public class OvergrownLabsTests
     }
 
     [Fact]
+    public void The_second_vote_offers_the_escape_the_hardened_nest_and_the_hunt()
+    {
+        var choice = TestContent.Base.Biome("biome/overgrown-labs").Slots.Where(x => x.Branches is { Length: > 0 }).Last();
+        Assert.Equal(["wave/labs-escape", "wave/labs-nest-hard", "wave/labs-hunt-hard"], choice.Branches!.Select(b => b.Wave));
+        Assert.Equal("wave/labs-escape", choice.Branches!.Single(b => b.Default).Wave);
+    }
+
+    [Theory]
+    [InlineData("wave/labs-nest", 1)]
+    [InlineData("wave/labs-nest-hard", 4)]
+    public void Nests_are_named_on_the_hud_and_breaking_them_all_wins(string wave, int players)
+    {
+        var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = players, PlayerWeapons = [.. Enumerable.Repeat("weapon/cattle-prod", players)], Wave = wave, Seed = 5 });
+        for (int t = 0; t < 240; t++) s.Step(Idle);
+        Assert.Contains("nests left", s.World.Wave!.Value.Text);
+        for (int t = 0; t < 600 && s.World.Wave!.Value.Status == Evolve.Core.Encounters.ObjectiveStatus.Running; t++) { KillAll(s.World); s.Step(Idle); }
+        Assert.Equal(Evolve.Core.Encounters.ObjectiveStatus.Success, s.World.Wave!.Value.Status);
+    }
+
+    [Fact]
     public void Acid_hurts_a_player_and_never_adds_up_with_a_spitters_pool()
     {
         float Lost(bool pool)

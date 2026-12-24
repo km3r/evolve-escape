@@ -297,6 +297,8 @@ public sealed record LockdownParams
     public required float VentHp { get; init; }
     public float[] HpMultiplier { get; init; } = [1f, 1.6f, 2.1f, 2.6f];
     public required string VentEnemy { get; init; }
+    /// <summary>What the HUD calls them ("vents", "nests").</summary>
+    public string TargetWord { get; init; } = "vents";
     /// <summary>Spawns scale by <c>floor + (1 − floor) × open / total</c>.</summary>
     public float OutputFloor { get; init; } = 0.4f;
     /// <summary>A vent with a player this close passes its spawns to the other open vents.</summary>
@@ -356,9 +358,9 @@ public sealed class LockdownObjective : ObjectiveType<LockdownParams>, IObjectiv
     protected override ObjectiveResult Evaluate(LockdownParams p, in ObjectiveContext ctx)
     {
         int total = HuntObjective.Count(p.Vents, ctx.PlayerCount);
-        if (ctx.State.Spawned > 0 && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, "All vents shut", 1f);
+        if (ctx.State.Spawned > 0 && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, p.TargetWord == "vents" ? "All vents shut" : $"All {p.TargetWord} destroyed", 1f);
         int open = ctx.State.Spawned == 0 ? total : ctx.MarkedAlive;
-        return new(ObjectiveStatus.Running, $"LOCKDOWN  {open} / {total} vents open", (total - open) / (float)total);
+        return new(ObjectiveStatus.Running, $"LOCKDOWN  {open} / {total} {p.TargetWord} {(p.TargetWord == "vents" ? "open" : "left")}", (total - open) / (float)total);
     }
 }
 

@@ -166,6 +166,9 @@ public sealed record LabRunRow(ulong Seed, int Slot, bool Won, int Waves, string
 {
     /// <summary>The most pieces of one combo theme held at the end (items and mutations; at least one item).</summary>
     public int ComboPieces { get; init; }
+    /// <summary>The waves played, in order, and how long each took (seconds).</summary>
+    public string[] WaveIds { get; init; } = [];
+    public double[] SecondsByWave { get; init; } = [];
     /// <summary>How close to a fusion the player ended (<see cref="LabShop.FusionStep"/>).</summary>
     public int Fusion { get; init; }
 }
@@ -268,6 +271,7 @@ public static class LabShop
     {
         private readonly Dictionary<int, double>[] _by = [[], [], [], []];
         private readonly Dictionary<int, (double Dealt, double Lost, int Ticks)>[] _waves = [[], [], [], []];
+        private readonly SortedDictionary<int, string> _ids = [];
         private bool _done;
 
         public void Step()
@@ -275,6 +279,7 @@ public static class LabShop
             if (_done) return;
             int wave = w.SlotOutcomes.Count(x => x.Ticks > 0);
             bool fighting = w.Run?.Phase == RunPhase.Wave;
+            if (fighting && !_ids.ContainsKey(wave) && w.Wave is WaveView v) _ids[wave] = v.Id;
             for (int p = 0; p < w.Setup.PlayerCount && fighting; p++)
             {
                 var a = _waves[p].GetValueOrDefault(wave);
@@ -298,7 +303,8 @@ public static class LabShop
                 double all = _by[p].Values.Sum();
                 rows.Add(new LabRunRow(w.Setup.Seed, p, w.Run?.Phase == RunPhase.Won, w.SlotOutcomes.Count(x => x.Result == SlotResult.Cleared), [.. w.Items(p)],
                     [.. Enumerable.Range(0, w.WeaponCount(p)).Select(i => w.WeaponId(p, i))], all > 0 ? _by[p].Values.Max() / all : 0,
-                    [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Dealt / Math.Max(1, x.Value.Ticks) * SimConstants.TickRate)], [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Lost)]) { ComboPieces = w.Content.Links.Select(l => w.LinkPieces(p, l.Id)).DefaultIfEmpty(0).Max(), Fusion = FusionStep(w, p) });
+                    [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Dealt / Math.Max(1, x.Value.Ticks) * SimConstants.TickRate)], [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Lost)]) { ComboPieces = w.Content.Links.Select(l => w.LinkPieces(p, l.Id)).DefaultIfEmpty(0).Max(), Fusion = FusionStep(w, p),
+                    WaveIds = [.. _ids.Values], SecondsByWave = [.. _waves[p].OrderBy(x => x.Key).Select(x => x.Value.Ticks / (double)SimConstants.TickRate)] });
             }
         }
     }

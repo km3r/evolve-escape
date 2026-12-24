@@ -48,6 +48,9 @@ public sealed class ObjectiveHud
     private int _introSlot = -2;
     private string _introWave = "";
     private double _introAt = -99;
+    public const double CardSeconds = 3.2;
+    private BiomeDef? _card;
+    private double _cardAt = -99;
     private string[] _intro = [];
     private bool _introHowTo;
 
@@ -111,7 +114,10 @@ public sealed class ObjectiveHud
         {
             _introSlot = w.Run?.WaveIndex ?? -1;
             _introWave = wv0.Id;
-            _introAt = _time;
+            _card = w.Run is { SlotInBiome: 0, BiomeId: string biome } ? w.Content.Biome(biome) : null;
+            if (_card is not { Arrival.Card.Length: > 0 }) _card = null;
+            _cardAt = _time;
+            _introAt = _card == null ? _time : _time + CardSeconds; // the biome's card first, then the wave's line
             _intro = IntroLines(w, wv0, out _introHowTo);
         }
         if (w.Setup.PlayerCount == 1) _view.Saturation = w.SecondWindTicksLeft(0) >= 0 ? 0.4f : 1f; // §14: the world desaturates while down
@@ -141,10 +147,34 @@ public sealed class ObjectiveHud
         return [Line1(label, type.Display.ToUpperInvariant(), goal), why];
     }
 
+    /// <summary>A new biome (overgrown-labs.md): its name and one line per hazard, above the players, for about 3 s.</summary>
+    private void CardDraw(UiCanvas c)
+    {
+        double since = _time - _cardAt;
+        if (_card?.Arrival is not { } arrival || since >= CardSeconds) return;
+        float a = (float)Math.Clamp(Math.Min(since, CardSeconds - since) / (A11y.ReducedMotion ? 0.15 : 0.3), 0, 1);
+        string title = _card.Display.ToUpperInvariant();
+        float lh = Line(TBody) + S2, icon = Line(TBody), textX = icon + S3;
+        float iw = MathF.Max(Ui.Width(title, TTitle, Ui.Bold), arrival.Card.Max(l => textX + Ui.Width(l.Text, TBody)));
+        float h = Line(TTitle) + S2 + arrival.Card.Length * lh;
+        var box = new Rect2((c.DesignSize.X - iw) / 2 - S5, c.DesignSize.Y * 0.15f, iw + 2 * S5, h + 2 * S3);
+        Ui.Box(c, box, Ui.ScrimHud with { A = Ui.ScrimHud.A * a }, null, 0, RMd);
+        float x = box.Position.X + S5, y = box.Position.Y + S3;
+        Ui.Text(c, new Vector2(box.Position.X, y), title, TTitle, Ui.Txt with { A = a }, Ui.Bold, box.Size.X, HorizontalAlignment.Center);
+        y += Line(TTitle) + S2;
+        foreach (BiomeCardLine line in arrival.Card)
+        {
+            Ui.Draw(c, line.Icon, new Vector2(x, y), icon, Ui.Txt with { A = a });
+            Ui.Text(c, new Vector2(x + textX, y), line.Text, TBody, Ui.Txt with { A = a });
+            y += lh;
+        }
+    }
+
     private void IntroDraw(UiCanvas c)
     {
         double since = _time - _introAt, len = _introHowTo ? HowToSeconds : IntroSeconds;
-        if (since >= len || _intro.Length == 0) return;
+        CardDraw(c);
+        if (since < 0 || since >= len || _intro.Length == 0) return;
         float a = (float)Math.Clamp(Math.Min(since, len - since) / (A11y.ReducedMotion ? 0.15 : 0.3), 0, 1); // reduced motion: a 0.15 s fade
         Vector2 size = c.DesignSize;
         float maxW = size.X * 0.9f - 2 * S5, lh = Line(TTitle);

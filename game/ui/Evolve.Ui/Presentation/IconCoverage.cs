@@ -29,6 +29,9 @@ public static class IconCoverage
         foreach (string ns in GlyphNamespaces)
             foreach (string v in c.Tags.Values(ns))
                 Need("registries/tags.json", $"{ns}:{v}", c.Tags.Def($"{ns}:{v}")?.Glyph, "a letter");
+        foreach (BiomeDef b in c.BiomeList)
+            foreach (BiomeCardLine line in b.Arrival?.Card ?? [])
+                Need($"biomes/{b.Id[(b.Id.IndexOf('/') + 1)..]}.json", $"{b.Id} arrival card", line.Icon, "nothing");
         return issues;
     }
 }

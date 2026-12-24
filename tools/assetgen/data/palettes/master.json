@@ -51,6 +51,9 @@
     { "id": "mutant-deep",  "hex": "#5E4E72" },
     { "id": "umber",        "hex": "#6A4A35" },
     { "id": "teal",         "hex": "#4F807C" },
-    { "id": "cream",        "hex": "#C9C0AE" }
+    { "id": "cream",        "hex": "#C9C0AE" },
+    { "id": "bone", "hex": "#B9B39A", "notes": "Biome 2 solid growths, L* ~72 (style guide 13)" },
+    { "id": "tile-grey", "hex": "#7E8378", "notes": "Biome 2 broken tile" },
+    { "id": "spore-violet", "hex": "#7A6C9E", "notes": "Biome 2 accent" }
   ]
 }

@@ -3,14 +3,14 @@
   "outline": 0,
   "segment": 2,
   "pieces": {
-    "wall": "res://art/kit/env_containment-wall.glb",
-    "cover": "res://art/kit/env_containment-cover.glb",
-    "pillar": "res://art/kit/env_containment-pillar.glb",
-    "breakable": "res://art/kit/env_containment-pillar.glb",
-    "crate": "res://art/kit/env_containment-crate.glb",
+    "wall": "res://art/kit/env_overgrown-wall.glb",
+    "cover": "res://art/kit/env_overgrown-cover.glb",
+    "pillar": "res://art/kit/env_overgrown-pillar.glb",
+    "breakable": "res://art/kit/env_overgrown-pillar.glb",
+    "crate": "res://art/kit/env_overgrown-crate.glb",
     "door": "res://art/kit/env_containment-door.glb"
   },
-  "notes": "Biome 2 placeholder: Containment pieces, moss floor (style guide: Overgrown Labs palette). Its own kit is art step 6.",
+  "notes": "Overgrown Labs kit (primitives, spec art-src/stage-kit/overgrown-kit.json), 2026-12-23; not reviewed by the user yet. The door is still Containment's force-field frame.",
   "floor": {
     "color": "#2F3A2C",
     "seam": "#242D22",

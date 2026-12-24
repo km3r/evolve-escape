@@ -1,0 +1,16 @@
+{
+  "id": "enemy/nest",
+  "model": "res://art/kit/env_overgrown-nest.glb",
+  "scale": 0.444,
+  "yOffset": 0,
+  "spawnCharge": 30,
+  "notes": "Built from primitives (spec art-src/stage-kit/overgrown-kit.json), 2026-12-23. Built at game size: scale = 0.4 / the 0.9 sim radius.",
+  "accents": [
+    [
+      0,
+      0.4,
+      0,
+      0.62
+    ]
+  ]
+}
