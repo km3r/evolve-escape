@@ -402,7 +402,7 @@ public sealed class ResultsScreen
         return difficulty.Length > 0 ? $"{head} · {Clock(w.RunTicks)} · {difficulty}" : $"{head} · {Clock(w.RunTicks)}";
     }
 
-    /// <summary>"W1 ⧗✓ W2 ✕✓ ◇★◎ W3 ⊛✓ ♜✓ …": wave glyph + ✓ cleared / ✗ failed / ☠ lost / · not reached; choice points ◇ + the reward.</summary>
+    /// <summary>"W1 ⧗✓ W2 ✕✓ ◇★◎ W3 ⊛✓ ♜✓ …": wave glyph + ✓ cleared / ✗ failed or lost / · not reached; choice points ◇ + the reward.</summary>
     private static List<(string Text, bool Dim)> Track(World w)
     {
         var parts = new List<(string, bool)>();
@@ -412,7 +412,7 @@ public sealed class ResultsScreen
             SlotOutcome o = w.SlotOutcomes[i];
             if (o.Result == SlotResult.NotReached) { parts.Add(("·", true)); continue; }
             WaveTypeDef t = w.Content.Wave(w.WaveIdAt(i)).Type;
-            string mark = o.Result switch { SlotResult.Cleared => "✓", SlotResult.Failed => "✗", _ => "☠" };
+            string mark = o.Result switch { SlotResult.Cleared => "✓", _ => "✗" };
             if (s.IsChoice && o.Branch >= 0 && w.BranchAt(i, o.Branch).Reward is string rid)
             {
                 CompiledBranchReward r = w.Content.BranchReward(rid);
