@@ -248,7 +248,7 @@ public static class BotInput
         if (world.BossBar is not Simulation.BossBarView bar) return false;
         foreach (TelegraphState t in world.Telegraphs)
         {
-            if (t.EnemyId != bar.EnemyId || t.Shape != TelegraphShape.Line || world.Tick < t.ImpactTick) continue;
+            if (t.EnemyId != bar.EnemyId && !world.InBossGroup(t.EnemyId) || t.Shape != TelegraphShape.Line || world.Tick < t.ImpactTick) continue;
             // Distance from the bot to the beam segment.
             float lx = px - t.X, ly = py - t.Y;
             float along = Math.Clamp(lx * t.DirX + ly * t.DirY, 0f, t.Length);

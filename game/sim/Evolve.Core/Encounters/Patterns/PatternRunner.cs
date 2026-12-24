@@ -53,7 +53,16 @@ internal sealed class PatternState
     /// <summary>The director track's state, or null without a director.</summary>
     public readonly DirectorState? Director;
 
+    /// <summary>The next gap lasts at least this (a linked fight's death: the rest finish what they're doing, then pause).</summary>
+    public int OwedGap;
+
     public bool InFlight => Attack >= 0 || OnEnter;
+
+    public void OwePause(int frames)
+    {
+        if (InFlight) OwedGap = Math.Max(OwedGap, frames);
+        else Gap = Math.Max(Gap, frames);
+    }
 
     public PatternState(CompiledPattern p)
     {
@@ -102,6 +111,7 @@ internal sealed class PatternState
         StateHash.Mix(ref h, Shell ? 1 : 0);
         StateHash.Mix(ref h, DamageTaken);
         StateHash.Mix(ref h, DamageTakenFrames);
+        if (OwedGap != 0) StateHash.Mix(ref h, OwedGap); // linked fights only
         Director?.MixInto(ref h);
     }
 }
@@ -110,6 +120,10 @@ internal sealed class PatternState
 internal interface IPatternRuntime : IPatternContext
 {
     IEncounterContext Verbs { get; }
+    /// <summary>Pauses between attacks × this (a linked fight; 1 otherwise).</summary>
+    float PauseScale => 1f;
+    /// <summary>The bosses it fights beside already use every big attack the fight allows.</summary>
+    bool BigAttacksTaken => false;
 }
 
 /// <summary>
@@ -190,7 +204,8 @@ internal static class PatternRunner
         s.Piece = PieceState.Fresh;
         s.Attack = s.Entry = -1;
         s.OnEnter = false;
-        s.Gap = Math.Max(s.Gap, hold);
+        s.Gap = Math.Max(s.Gap, Math.Max(hold, s.OwedGap));
+        s.OwedGap = 0;
     }
 
     private static void Idle(PatternPhase ph, IPatternRuntime ctx)
@@ -212,7 +227,7 @@ internal static class PatternRunner
             PatternEntry e = ph.Attacks[i];
             bool streak = e.MaxStreak > 0 && s.Last == e.Attack && s.Streak >= e.MaxStreak;
             bool clockOk = e.Clock < 0 || ClockDue(e, s, ctx);
-            allowed[i] = !streak && clockOk;
+            allowed[i] = !streak && clockOk && !(p.Big[e.Attack] && ctx.BigAttacksTaken);
             eligible[i] = allowed[i] && Holds(e.If, s, ctx, phase, tx, ty, td);
         }
         if (ph.Weighted)
@@ -439,6 +454,10 @@ internal static class PatternRunner
         int? gap = s.Entry >= 0 && s.Entry < ph.Attacks.Length ? ph.Attacks[s.Entry].GapFrames : null;
         if (s.Entry >= 0 && s.Entry < ph.Attacks.Length && ph.Attacks[s.Entry] is { Clock: >= 0, ResetAtEnd: true } e) s.Clocks[e.Clock] = 0;
         s.Gap = gap ?? ph.GapFrames;
+        float scale = ctx.PauseScale;
+        if (scale != 1f) s.Gap = (int)MathF.Round(s.Gap * scale);
+        s.Gap = Math.Max(s.Gap, s.OwedGap);
+        s.OwedGap = 0;
         s.Attack = s.Entry = -1;
         s.OnEnter = false;
     }

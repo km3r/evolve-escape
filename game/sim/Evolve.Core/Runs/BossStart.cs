@@ -9,7 +9,7 @@ namespace Evolve.Core.Runs;
 
 /// <summary>
 /// N1 Issue 13: start a boss fight directly, optionally in a later phase (the client's <c>--boss &lt;id&gt; --phase n</c>, its
-/// self-test, and tools). The fight is the boss's own wave (<c>wave-type/boss</c> whose <c>params.boss</c> names it), in that
+/// self-test, and tools). The fight is the boss's own wave (<c>wave-type/boss</c> whose <c>params.boss</c> or <c>partners</c> names it), in that
 /// wave's arena. A later phase is entered through the recorded debug command <c>boss phase n</c> once the boss is in (the
 /// same hook the golden suite's per-phase cases use), so it replays and is deterministic; nothing in the sim changes.
 /// </summary>
@@ -17,7 +17,7 @@ public static class BossStart
 {
     /// <summary>The boss's wave (the first by ID if several fight it), or null if no wave does.</summary>
     public static string? WaveFor(ContentSet content, string bossId) =>
-        content.WaveList.Where(w => w.ObjectiveParams is BossWaveParams p && p.Boss == bossId)
+        content.WaveList.Where(w => w.ObjectiveParams is BossWaveParams p && (p.Boss == bossId || p.Partners.Any(x => x.Boss == bossId)))
                         .Select(w => w.Def.Id).OrderBy(id => id, StringComparer.Ordinal).FirstOrDefault();
 
     /// <summary>The boss's phase count (0 = not a boss).</summary>

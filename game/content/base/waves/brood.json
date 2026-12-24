@@ -1,0 +1,114 @@
+{
+  "id": "wave/brood",
+  "display": "The Brood",
+  "notes": "Biome 2 mini-boss (docs/design/content/bosses/brood.md): two halves in one fight. params.link holds what ties them together: 12/9/7/6 s to kill the second one once the first is down, or it's enraged. Adds: 40% Stalker, 30% Crawler, 30% Burrower by threat. Soft 100 s, hard 150 s: they withdraw.",
+  "type": "wave-type/boss",
+  "params": {
+    "boss": "enemy/brood-claw",
+    "at": {
+      "layout": "claw-start"
+    },
+    "partners": [
+      {
+        "boss": "enemy/brood-maw",
+        "at": {
+          "layout": "maw-start"
+        }
+      }
+    ],
+    "link": {
+      "windowSeconds": {
+        "byUp": [
+          12,
+          9,
+          7,
+          6
+        ]
+      },
+      "damageTaken": 0.25,
+      "pauseFrames": 60,
+      "enragedPauseScale": 0.7,
+      "enragedSpeedScale": 1.2,
+      "pauseScale": {
+        "byUp": [
+          1.3,
+          1.0,
+          1.0,
+          0.9
+        ]
+      },
+      "bigAttacks": {
+        "byUp": [
+          1,
+          1,
+          2,
+          2
+        ]
+      }
+    },
+    "gates": {
+      "layout": "gates"
+    }
+  },
+  "spawns": {
+    "pool": [
+      "enemy/stalker",
+      "enemy/crawler",
+      "enemy/burrower"
+    ],
+    "poolWeights": [
+      20,
+      30,
+      10
+    ],
+    "startDelaySeconds": 3,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "points": {
+      "layout": "gates"
+    },
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 2.4,
+      "rampSeconds": 15,
+      "rampFrom": 0.3,
+      "playerMultiplier": [
+        1.0,
+        1.4,
+        1.75,
+        2.1
+      ],
+      "maxAlive": [
+        25,
+        32,
+        38,
+        45
+      ],
+      "enemyHpMultiplier": [
+        2.0,
+        2.2,
+        2.4,
+        2.6
+      ],
+      "eliteChance": 0.04,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    },
+    "maxAliveByType": {
+      "enemy/burrower": [
+        1,
+        2,
+        2,
+        3
+      ]
+    }
+  },
+  "hardLimitSeconds": 150,
+  "softLimitSeconds": 100,
+  "arena": "arena/brood-nest"
+}

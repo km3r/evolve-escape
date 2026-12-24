@@ -1925,6 +1925,7 @@ public sealed partial class World
                 MoveClaim.Direction => _enemyRunner.ClaimSpeed,
                 _ => 0f,
             } * SlowFactor(e);
+            if (_bossGroup != null && !_enemyRunner.ClaimDash) speed *= GroupWalkScale(e); // a linked fight's rage
             // Haste (elite trait) joins the move-speed pool for walking only; dashes (lunges) keep their own speed.
             if (e.Elite >= 0 && !_enemyRunner.ClaimDash && _content.EliteTraits[e.Elite].MoveSpeedBonus != 0f)
                 speed = MathF.Min(MathF.Max(speed * (1f + _content.EliteTraits[e.Elite].MoveSpeedBonus), speed * _content.Combat.EnemySpeedFloor),
@@ -2340,6 +2341,7 @@ public sealed partial class World
     private float Vulnerability(in EnemyState e)
     {
         float v = e.Pattern?.DamageTaken ?? 0f; // a boss's damage-taken channel (Overheat, Jammed); joins the pool and its cap
+        if (_bossGroup != null) v += GroupDamageTaken(e); // a linked fight's window
         if (e.Statuses == null) return MathF.Min(v, 0.6f);
         for (int s = 0; s < e.Statuses.Length; s++)
             if (e.Statuses[s] is StatusSlot slot && slot.StackList.Count > 0)
@@ -3057,6 +3059,7 @@ public sealed partial class World
         MixExchangeHash(ref h);
         MixChargeHash(ref h);
         MixLeaveHash(ref h);
+        MixBossGroupHash(ref h);
         MixChoiceHash(ref h);
         MixObjectiveHash(ref h);
         MixProgressionHash(ref h);

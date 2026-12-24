@@ -52,6 +52,11 @@ public static class EngineCues
     /// <summary>A piece of destructible cover broke. No subject; position = the cover's centre.</summary>
     public const string CoverBroke = "cue/cover-broke";
 
+    /// <summary>Bosses that share a fight: one has died and the window for the rest starts. Subject = each boss left, amount = the window in seconds. Not in <see cref="All"/>: only packs with linked fights need it.</summary>
+    public const string BossAlone = "cue/boss-alone";
+    /// <summary>The window ran out: the rest are enraged. Subject = each boss left, amount = how many.</summary>
+    public const string BossEnraged = "cue/boss-enraged";
+
     public static readonly string[] All = [BossPhase, CoverBroke];
 }
 

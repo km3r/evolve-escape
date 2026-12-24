@@ -105,6 +105,8 @@ public sealed record CompiledPattern
     public required string[] AttackNames { get; init; }
     /// <summary>Attack index → its step list.</summary>
     public required int[] AttackLists { get; init; }
+    /// <summary>Attack index → it counts against a linked fight's big attacks.</summary>
+    public required bool[] Big { get; init; }
     public required PatternPhase[] Phases { get; init; }
     /// <summary>The boss's channel IDs, in slot order (slot = index).</summary>
     public required string[] Channels { get; init; }

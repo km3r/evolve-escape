@@ -101,7 +101,7 @@ public static class GoldenSuite
     {
         CompiledWave wave = content.Wave(waveId);
         if (wave.ObjectiveParams is not Encounters.BossWaveParams p) return 0;
-        return content.Enemy(p.Boss).Boss?.Phases.Length ?? 0;
+        return p.Partners.Select(x => x.Boss).Append(p.Boss).Max(b => content.Enemy(b).Boss?.Phases.Length ?? 0);
     }
 
     /// <summary>Plays one case and returns its hash sequence.</summary>

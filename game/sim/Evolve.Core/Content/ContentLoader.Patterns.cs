@@ -116,7 +116,7 @@ public static partial class ContentLoader
             if (Report.ErrorCount != before) return null;
             return new CompiledPattern
             {
-                Lists = [.. _lists], AttackNames = names, AttackLists = attackLists, Phases = phases, Channels = _channels,
+                Lists = [.. _lists], AttackNames = names, AttackLists = attackLists, Big = [.. names.Select(n => boss.Attacks[n].Big)], Phases = phases, Channels = _channels,
                 ChannelDefs = [.. _channels.Select(c => registry.First(r => r.Id == c))], PendingEvents = [.. _pending], ClockCount = _clocks.Count,
                 InterruptGapFrames = boss.InterruptGapFrames ?? PatternRunner.InterruptGap, Director = director,
             };

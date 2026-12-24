@@ -29,17 +29,22 @@ public sealed partial class World
             {
                 EnemyDef def = _content.EnemyList[e.Def];
                 if (e.Dead || def.Boss is not BossDef b) continue;
-                if (!_bossThresholds.TryGetValue(e.Def, out float[]? thresholds))
-                {
-                    thresholds = new float[Math.Max(0, b.Phases.Length - 1)];
-                    for (int i = 1; i < b.Phases.Length; i++) thresholds[i - 1] = b.Phases[i].FromHp;
-                    _bossThresholds[e.Def] = thresholds; // derived from content, lookup only (not state)
-                }
-                return new BossBarView(e.Id, def.Display, MathF.Max(0f, e.Hp), e.MaxHp, thresholds, e.BossPhase, e.BreatherTicks > 0,
-                                       b.Phases.Length, ShellShut(e), e.Pattern?.DamageTakenFrames > 0);
+                return BarOf(e, b);
             }
             return null;
         }
+    }
+
+    private BossBarView BarOf(in EnemyState e, BossDef b)
+    {
+        if (!_bossThresholds.TryGetValue(e.Def, out float[]? thresholds))
+        {
+            thresholds = new float[Math.Max(0, b.Phases.Length - 1)];
+            for (int i = 1; i < b.Phases.Length; i++) thresholds[i - 1] = b.Phases[i].FromHp;
+            _bossThresholds[e.Def] = thresholds; // derived from content, lookup only (not state)
+        }
+        return new BossBarView(e.Id, _content.EnemyList[e.Def].Display, MathF.Max(0f, e.Hp), e.MaxHp, thresholds, e.BossPhase, e.BreatherTicks > 0,
+                               b.Phases.Length, ShellShut(e), e.Pattern?.DamageTakenFrames > 0);
     }
 
     /// <summary>True while an enemy's shell is shut (a closed shell takes no damage, statuses or hits; never auto-targeted).</summary>
@@ -112,25 +117,31 @@ public sealed partial class World
     /// <summary>
     /// Debug (<c>boss phase &lt;n&gt;</c>, N1 Issue 8 screenshots and per-phase checks): the first living boss drops to phase
     /// <paramref name="phase"/>'s threshold as if damage crossed it (interrupt, cue, breather). False if there's no boss or
-    /// it's already at or past that phase.
+    /// it's already at or past that phase. In a linked fight every living boss drops.
     /// </summary>
     internal bool ForceBossPhase(int phase)
     {
+        bool any = false;
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
         for (int i = 0; i < enemies.Length; i++)
         {
             ref EnemyState e = ref enemies[i];
             if (e.Dead || _content.EnemyList[e.Def].Boss is not BossDef b) continue;
-            if (phase <= e.BossPhase || phase >= b.Phases.Length) return false;
+            if (phase <= e.BossPhase || phase >= b.Phases.Length)
+            {
+                if (_bossGroup == null) return false;
+                continue;
+            }
             while (e.BossPhase < phase)
             {
                 e.BreatherTicks = 0;
                 e.Hp = b.Phases[e.BossPhase + 1].FromHp * e.MaxHp;
                 BossHoldsThreshold(ref e);
             }
-            return true;
+            any = true;
+            if (_bossGroup == null) break;
         }
-        return false;
+        return any;
     }
 
     /// <summary>Armor for a boss's current phase, when the phase sets one.</summary>

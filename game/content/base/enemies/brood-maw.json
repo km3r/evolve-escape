@@ -1,0 +1,188 @@
+{
+  "id": "enemy/brood-maw",
+  "display": "Maw",
+  "epithet": "the half that spits",
+  "openingWord": "WINDED",
+  "notes": "Biome 2 mini-boss, one half (docs/design/content/bosses/brood.md). Keeps 6-10 u away at 2 u/s (moveSpeed 3 x speedScale), spits, lobs and, from 55%, sweeps a beam; it stands still for 40-90 f after each, which is melee's opening.",
+  "tags": [
+    "enemy:boss"
+  ],
+  "threatCost": 0,
+  "xp": 30,
+  "rewardByPlayers": [
+    1,
+    1.4,
+    1.75,
+    2.1
+  ],
+  "currency": 15,
+  "stats": {
+    "hp": 1900,
+    "armor": 1,
+    "moveSpeed": 3.0,
+    "radius": 1.4,
+    "contactDamage": 8,
+    "solid": true
+  },
+  "boss": {
+    "phases": [
+      {
+        "fromHp": 1.0,
+        "armor": 1,
+        "gapFrames": 45,
+        "idle": {
+          "use": "behaviour/keep-range",
+          "params": {
+            "min": 6,
+            "max": 10,
+            "speedScale": 0.667
+          }
+        },
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "spit-fan",
+            "weight": 3,
+            "maxStreak": 2
+          },
+          {
+            "attack": "acid-lob",
+            "weight": 2,
+            "maxStreak": 1
+          }
+        ]
+      },
+      {
+        "fromHp": 0.55,
+        "armor": 1,
+        "gapFrames": 45,
+        "idle": {
+          "use": "behaviour/keep-range",
+          "params": {
+            "min": 6,
+            "max": 10,
+            "speedScale": 0.667
+          }
+        },
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "beam",
+            "weight": 3,
+            "if": {
+              "inRange": 12
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "spit-fan",
+            "weight": 3,
+            "maxStreak": 2
+          },
+          {
+            "attack": "acid-lob",
+            "weight": 2,
+            "maxStreak": 1
+          }
+        ]
+      }
+    ],
+    "breatherTicks": 120,
+    "hpByPlayers": [
+      1.0,
+      1.8,
+      2.6,
+      3.3
+    ],
+    "channels": [
+      "channel/jammed"
+    ],
+    "attacks": {
+      "spit-fan": {
+        "steps": [
+          {
+            "use": "piece/bullet-volley",
+            "params": {
+              "windupFrames": 36,
+              "bullets": 5,
+              "spreadDegrees": 50,
+              "speed": 7,
+              "range": 16,
+              "damage": 7
+            }
+          },
+          {
+            "wait": {
+              "frames": 60,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "acid-lob": {
+        "steps": [
+          {
+            "use": "piece/lob-volley",
+            "params": {
+              "count": {
+                "byUp": [
+                  1,
+                  2,
+                  2,
+                  3
+                ]
+              },
+              "windupFrames": 30,
+              "flightFrames": 48,
+              "radius": 1.5,
+              "damage": 12,
+              "poolFrames": 240,
+              "poolDamage": 4,
+              "avoidLanes": true
+            }
+          },
+          {
+            "wait": {
+              "frames": 40,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "beam": {
+        "big": true,
+        "steps": [
+          {
+            "use": "piece/sweep-beam",
+            "params": {
+              "aim": "target",
+              "windupFrames": 45,
+              "radius": 12,
+              "width": 0.8,
+              "damage": 18,
+              "halfDegrees": 60,
+              "frames": 80,
+              "beams": 1
+            }
+          },
+          {
+            "do": [
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/jammed",
+                "value": 1,
+                "frames": 90
+              }
+            ]
+          },
+          {
+            "wait": {
+              "frames": 90,
+              "move": "hold"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

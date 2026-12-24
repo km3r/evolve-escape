@@ -103,6 +103,8 @@ public sealed record LobVolleyParams
     public float PoolRadius { get; init; }
     public int PoolFrames { get; init; } = 180;
     public float PoolDamage { get; init; } = 4f;
+    /// <summary>Nobody standing in another boss's lane or sweep gets a lob (fights with two bosses).</summary>
+    public bool AvoidLanes { get; init; }
 }
 
 /// <summary>
@@ -144,7 +146,7 @@ public sealed class LobVolleyPiece : PatternPiece<LobVolleyParams>
         s.Tel0 = -1;
         int n = (int)ctx.Resolve(p.Count);
         for (int i = 0; i < n; i++)
-            if (ctx.PickTarget(p.Target, newChain: i == 0, out float x, out float y, out _, out _))
+            if (ctx.PickTarget(p.Target, newChain: i == 0, out float x, out float y, out _, out _) && !(p.AvoidLanes && ctx.InOtherBossLane(x, y)))
                 ctx.LobAt(x, y, p.Radius, p.FlightFrames, p.Damage, p.Kind, p.PoolRadius > 0f ? p.PoolRadius : p.Radius, p.PoolFrames, p.PoolDamage);
         return PieceResult.Finish("done");
     }

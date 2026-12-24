@@ -218,6 +218,8 @@ public sealed record BossDef
 public sealed record BossAttackDef
 {
     public required JsonElement[] Steps { get; init; }
+    /// <summary>A big attack: bosses that share a fight run only so many of these at once (<c>link.bigAttacks</c>).</summary>
+    public bool Big { get; init; }
     public string? Notes { get; init; }
 }
 

@@ -100,6 +100,8 @@ public interface IPatternContext : IEnemyContext
     bool ReviveIn(ObjectiveArea area) => false;
     /// <summary>An enemy of this type (or its marker) is in the area.</summary>
     bool EnemyIn(string enemyId, ObjectiveArea area) => false;
+    /// <summary>Another boss's lane or sweep covers the spot, warned or live.</summary>
+    bool InOtherBossLane(float x, float y) => false;
 }
 
 /// <summary>

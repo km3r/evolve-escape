@@ -32,6 +32,11 @@
       }
     },
     {
+      "wave": "wave/brood",
+      "role": "slot-role/mini-boss",
+      "reward": "branch-reward/bonus-item"
+    },
+    {
       "wave": "wave/labs-hold"
     },
     {

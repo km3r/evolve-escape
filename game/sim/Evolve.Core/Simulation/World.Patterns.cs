@@ -115,6 +115,10 @@ public sealed partial class World
             if (slot >= 0) world.SetChannelValue(ref Me, _pattern, slot, value, frames);
         }
 
+        public float PauseScale => world._bossGroup == null ? 1f : world.GroupPauseScale(Me.Id);
+        public bool BigAttacksTaken => world.BigAttacksTaken(Me.Id);
+        public bool InOtherBossLane(float x, float y) => world.InOtherBossLane(Me.Id, x, y);
+
         public bool TelegraphAlive(int telegraph) => telegraph >= 0 && world.TelegraphIndex(telegraph) >= 0;
 
         public (float X, float Y) Facing
