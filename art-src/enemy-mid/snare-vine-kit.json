@@ -1,0 +1,215 @@
+{
+  "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-23, for Biome 2. Blender frame: z up, front -Y, metres at game size. The user OKed the enemy models for now and will refine them later. A low knot of roots with one long coiled arm.",
+  "_prefix": "enm",
+  "snare-vine": {
+    "parts": [
+      {
+        "shape": "dome",
+        "radius": 0.42,
+        "squash": 0.7,
+        "segments": 12,
+        "at": [
+          0,
+          0,
+          0.0
+        ],
+        "colour": "mutant-deep"
+      },
+      {
+        "shape": "dome",
+        "radius": 0.2,
+        "squash": 0.7,
+        "segments": 10,
+        "at": [
+          0,
+          -0.1,
+          0.24
+        ],
+        "colour": "mutant-pale"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.16,
+          0.05,
+          0.05
+        ],
+        "at": [
+          0,
+          -0.29,
+          0.3
+        ],
+        "colour": "hostile"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.1,
+        "radius2": 0.02,
+        "length": 0.62,
+        "axis": "x",
+        "rotate": [
+          0,
+          0,
+          200
+        ],
+        "segments": 5,
+        "at": [
+          0.564,
+          0.205,
+          0.05
+        ],
+        "colour": "mutant-dark"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.1,
+        "radius2": 0.02,
+        "length": 0.62,
+        "axis": "x",
+        "rotate": [
+          0,
+          0,
+          275
+        ],
+        "segments": 5,
+        "at": [
+          -0.052,
+          0.598,
+          0.05
+        ],
+        "colour": "mutant-dark"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.1,
+        "radius2": 0.02,
+        "length": 0.62,
+        "axis": "x",
+        "rotate": [
+          0,
+          0,
+          330
+        ],
+        "segments": 5,
+        "at": [
+          -0.52,
+          0.3,
+          0.05
+        ],
+        "colour": "mutant-dark"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.1,
+        "radius2": 0.02,
+        "length": 0.62,
+        "axis": "x",
+        "rotate": [
+          0,
+          0,
+          395
+        ],
+        "segments": 5,
+        "at": [
+          -0.491,
+          -0.344,
+          0.05
+        ],
+        "colour": "mutant-dark"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.1,
+        "radius2": 0.02,
+        "length": 0.62,
+        "axis": "x",
+        "rotate": [
+          0,
+          0,
+          445
+        ],
+        "segments": 5,
+        "at": [
+          -0.052,
+          -0.598,
+          0.05
+        ],
+        "colour": "mutant-dark"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.1,
+        "radius2": 0.02,
+        "length": 0.62,
+        "axis": "x",
+        "rotate": [
+          0,
+          0,
+          515
+        ],
+        "segments": 5,
+        "at": [
+          0.544,
+          -0.254,
+          0.05
+        ],
+        "colour": "mutant-dark"
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.09,
+        "length": 0.5,
+        "axis": "z",
+        "rotate": [
+          -22,
+          0,
+          0
+        ],
+        "segments": 8,
+        "at": [
+          0.0,
+          0.16,
+          0.55
+        ],
+        "colour": "mutant"
+      },
+      {
+        "shape": "capsule",
+        "radius": 0.075,
+        "length": 0.42,
+        "axis": "z",
+        "rotate": [
+          38,
+          0,
+          0
+        ],
+        "segments": 8,
+        "at": [
+          0,
+          0.12,
+          0.98
+        ],
+        "colour": "mutant"
+      },
+      {
+        "shape": "cone",
+        "radius": 0.085,
+        "radius2": 0.0,
+        "length": 0.42,
+        "axis": "z",
+        "rotate": [
+          100,
+          0,
+          0
+        ],
+        "segments": 6,
+        "at": [
+          0,
+          -0.2,
+          1.1
+        ],
+        "colour": "mutant-pale"
+      }
+    ]
+  }
+}

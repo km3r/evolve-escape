@@ -1,6 +1,6 @@
 # Enemy: Snare Vine
 
-Status: Proposed · Owner: combat-designer · Last updated: 2026-12-23
+Status: Approved (user, 2026-12-23) · Owner: combat-designer · Last updated: 2026-12-23
 
 1 u = 1 m; frames at 60 fps. Ranges, bold = start value, before the biome multiplier (difficulty-designer). All numbers `(tune in prototype)`.
 
@@ -76,3 +76,4 @@ Armored yes · hasted **no** (doesn't move) · explosive yes (2.5 u ring; death 
 - Smallest test: 1 player, 2 Vines + 15 Crawlers + 1 Spitter. Ask "did it feel like you lost control?" (pass: no) and log how leashes end (dash, kill, time).
 
 ## Review notes
+- **2026-12-23 (built):** as specced. The pull is a quick reel-in (about 8 frames). The user OKed the look of the new enemies for now and wants to refine them later.

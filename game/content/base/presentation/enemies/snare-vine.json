@@ -1,0 +1,49 @@
+{
+  "id": "enemy/snare-vine",
+  "model": "res://art/enemies/enm_snare-vine.glb",
+  "scale": 0.7,
+  "yOffset": 0,
+  "creature": {
+    "face": "target",
+    "stepLength": 1,
+    "turn": 4,
+    "lean": 0,
+    "breathe": 0.04,
+    "breatheRate": 0.5,
+    "flinch": 6,
+    "bones": [
+      {
+        "bone": "arm_L",
+        "idle": 14,
+        "idleRate": 0.45
+      }
+    ],
+    "poses": [
+      {
+        "shape": "Line",
+        "stage": "windup",
+        "shake": 2,
+        "bones": {
+          "arm_L": [
+            -45,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "shape": "Line",
+        "stage": "recover",
+        "recover": 0.5,
+        "bones": {
+          "arm_L": [
+            70,
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "notes": "Built from primitives (spec art-src/enemy-mid/snare-vine-kit.json), rigged by rig_enemy.py, 2026-12-23. Its reach (roots, r 5), the cord and the ring are drawn by WorldView.Overgrown.cs."
+}

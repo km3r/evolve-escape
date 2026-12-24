@@ -184,7 +184,8 @@ public sealed partial class World
                     break;
                 }
                 ref Pcg32 placement = ref w.Rng.System(RngSystem.Spawns);
-                (float x, float y) = w._objSpawnPoints.Count > 0 ? VentSpawnPoint(ref placement) // Lockdown: out of the open vents
+                (float x, float y) = w._content.EnemyList[e].FloorSpawn is FloorSpawnDef floor && FloorSpawnPoint(ref placement, e, floor) is (float, float) open ? open
+                    : w._objSpawnPoints.Count > 0 ? VentSpawnPoint(ref placement) // Lockdown: out of the open vents
                     : w.WaveSpawnPoints.Length > 0 ? DataSpawnPoint(ref placement, wave.Def.Spawns) // the arena's vents / gates
                     : EdgeSpawnPoint(ref placement, wave.Def.Spawns.MinPlayerDistance);
                 Queue(e, el, x, y, sc.EnemyHp(sc.ByPlayers(b.EnemyHpMultiplier)), sc.SpawnMarker(wave.Def.Spawns.SpawnMarkerTicks));
@@ -298,6 +299,30 @@ public sealed partial class World
                 if (clear) break;
             }
             return (x, y);
+        }
+
+        /// <summary>An open spot on the floor for a plant, or null when it finds none (then it comes in like the rest).</summary>
+        private (float X, float Y)? FloorSpawnPoint(ref Pcg32 rng, int def, FloorSpawnDef d)
+        {
+            for (int attempt = 0; attempt < 24; attempt++)
+            {
+                float x = (rng.NextFloat() * 2f - 1f) * (w._arena.HalfWidth - 2.5f), y = (rng.NextFloat() * 2f - 1f) * (w._arena.HalfDepth - 2.5f);
+                bool ok = !w._arena.Blocked(x, y, 1f) && !w.OverPit(x, y);
+                for (int p = 0; p < SimConstants.MaxPlayers && ok; p++)
+                    if (w._active[p] && !w._out[p]) ok = Far(x, y, w._x[p], w._y[p], d.FromPlayers);
+                foreach (EnemyState o in w._enemies)
+                    if (ok && !o.Dead && (o.Def == def || w.IsObjectiveTarget(o))) ok = Far(x, y, o.X, o.Y, o.Def == def ? d.FromOwnKind : d.FromObjectives);
+                foreach (SpawnMarker m in _spawnMarkers)
+                    if (ok && m.Enemy == def) ok = Far(x, y, m.X, m.Y, d.FromOwnKind);
+                foreach (Encounters.ObjectiveZone z in w.ObjectiveZones)
+                    if (ok) ok = Far(x, y, z.X, z.Y, z.Radius + d.FromObjectives);
+                foreach (ArenaFeature f in w._features)
+                    if (ok) ok = !f.Contains(x - d.FromHazards, y) && !f.Contains(x + d.FromHazards, y) && !f.Contains(x, y - d.FromHazards) && !f.Contains(x, y + d.FromHazards) && !f.Contains(x, y);
+                if (ok) return (x, y);
+            }
+            return null;
+
+            static bool Far(float ax, float ay, float bx, float by, float min) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by) >= min * min;
         }
 
         /// <summary>A spawn vent or gate from the wave's data (≥ the point distance from every player; else the farthest), jittered.</summary>

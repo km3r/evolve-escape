@@ -105,6 +105,9 @@ public interface IEnemyContext
     /// <summary>Presentation: something flies from a point to this telegraph's spot in its last <paramref name="airTicks"/> ticks
     /// (a lob; or, for an enemy's own telegraph, the enemy leaping).</summary>
     void SetTelegraphFlight(int telegraph, float fromX, float fromY, int airTicks) { }
+    /// <summary>Leash every player inside a telegraph that has reached impact (not dashing, not leashed or just freed): they can't
+    /// get further from this enemy than <paramref name="radius"/> until it ends. Returns how many.</summary>
+    int LeashPlayersInTelegraph(int telegraph, float radius, int ticks, int immuneTicks) => 0;
     /// <summary>Go underground (out of reach, touching nothing) or come up.</summary>
     void SetUnderground(bool on) { }
     /// <summary>The most hurt enemy in range that may be healed, has lost at least this share of its HP and has no cord yet; -1 = none.</summary>

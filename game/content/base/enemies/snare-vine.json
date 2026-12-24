@@ -1,0 +1,48 @@
+{
+  "id": "enemy/snare-vine",
+  "display": "Snare Vine",
+  "notes": "Spec: docs/design/content/enemies/snare-vine.md (user OK 2026-12-23, Q-192). Lashes a line; whoever it hits can't get further than 3 u away for 90 f. A dash breaks it, so does killing it. Never a root.",
+  "tags": [],
+  "threatCost": 3,
+  "stats": {
+    "hp": 60,
+    "moveSpeed": 0,
+    "radius": 0.6,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "resist": {
+    "displace": "immune"
+  },
+  "floorSpawn": {
+    "fromPlayers": 8,
+    "fromOwnKind": 4,
+    "fromHazards": 2,
+    "fromObjectives": 5
+  },
+  "behaviours": [
+    {
+      "use": "behaviour/snare",
+      "heavy": true,
+      "tokensPerTarget": 1,
+      "tokenGroup": "pin",
+      "params": {
+        "reach": 5,
+        "width": 0.9,
+        "windupTicks": 36,
+        "damage": 6,
+        "kind": "hit",
+        "leashRadius": 3,
+        "leashTicks": 90,
+        "immuneTicks": 180,
+        "recoveryTicks": 40,
+        "cooldownTicks": 210
+      }
+    }
+  ]
+}

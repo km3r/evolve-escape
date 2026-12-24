@@ -25,8 +25,9 @@ public static class SimConstants
     /// 13 (2026-12-23): Biome 2: underground enemies, enemy healing, regenerating elites, attack-token groups.
     /// 14 (2026-12-23): Biome 2 step 2: arena features on a timetable, pits, revive markers off arena hazards, enemies that split.
     /// 15 (2026-12-23): Specimen Zero and the Hive Node: spawners that own their children, floor that floods and sinks, dry-floor markers.
+    /// 16 (2026-12-23): the Snare Vine's leash, plants that grow on open floor, and the heal and revive charge on arriving in Biome 2.
     /// </summary>
-    public const int SimVersion = 15;
+    public const int SimVersion = 16;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;

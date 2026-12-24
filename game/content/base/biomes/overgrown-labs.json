@@ -43,5 +43,9 @@
       "role": "slot-role/boss",
       "reward": "branch-reward/bonus-item"
     }
-  ]
+  ],
+  "arrival": {
+    "healToFraction": 1,
+    "reviveCharges": 1
+  }
 }

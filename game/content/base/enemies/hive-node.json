@@ -33,5 +33,11 @@
         "markerTicks": 30
       }
     }
-  ]
+  ],
+  "floorSpawn": {
+    "fromPlayers": 8,
+    "fromOwnKind": 8,
+    "fromHazards": 2,
+    "fromObjectives": 5
+  }
 }

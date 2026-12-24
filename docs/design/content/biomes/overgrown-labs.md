@@ -210,7 +210,7 @@ Acid pool, spore cloud and pit as hazards (untyped, no credit, no drops, count f
 
 ## Open (user)
 - **How the two-biome run is offered:** replace the Biome 1 run, or sit next to it.
-- **Healing between biomes:** full heal; and whether a revive charge comes back.
+- ~~**Healing between biomes**~~: decided 2026-12-23 (Q-188): full heal and one revive charge back.
 - **Holes:** walls you go round (specced), or a fall.
 - **Spores:** damage only (specced), or a slow as well.
 

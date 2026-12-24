@@ -22,7 +22,21 @@ public sealed partial class WorldView
     private readonly Mesh _cordMesh = new BoxMesh { Size = Vector3.One };
     private readonly Mesh _beadMesh = new SphereMesh { Radius = 0.17f, Height = 0.34f, RadialSegments = 8, Rings = 4 };
     private readonly Mesh _moteMesh = new BoxMesh { Size = new Vector3(0.3f, 0.09f, 0.09f) };
-    private StandardMaterial3D? _clodMat, _trailMat, _cordMat, _cordDim;
+    private StandardMaterial3D? _clodMat, _trailMat, _cordMat, _cordDim, _ropeMat, _rootMat;
+    private readonly List<MeshInstance3D> _rootTips = [], _ropes = [], _leashDots = [];
+    private readonly Dictionary<int, Evolve.Core.Enemies.SnareParams?> _snares = [];
+    private readonly StandardMaterial3D?[] _playerDots = new StandardMaterial3D?[SimConstants.MaxPlayers];
+
+    /// <summary>The snare attack of an enemy type, or null.</summary>
+    private Evolve.Core.Enemies.SnareParams? Snare(int def)
+    {
+        if (_snares.TryGetValue(def, out var s)) return s;
+        foreach (var b in _content.EnemyBehaviours(def)) if (b.Params is Evolve.Core.Enemies.SnareParams p) return _snares[def] = p;
+        return _snares[def] = null;
+    }
+
+    private StandardMaterial3D PlayerDot(int p) =>
+        _playerDots[p] ??= new StandardMaterial3D { AlbedoColor = PlayerColors[p], ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, DisableFog = true };
 
     private MeshInstance3D FromPool(List<MeshInstance3D> pool, int i, Mesh mesh, Material material)
     {
@@ -49,7 +63,9 @@ public sealed partial class WorldView
         _cordMat ??= Flat(CordColor);
         _cordDim ??= Flat(CordColor.Darkened(0.45f));
 
-        int heads = 0, cords = 0, beads = 0, motes = 0;
+        _rootMat ??= Flat(new Color("9C8FA8")); // dull, not hostile red: where it can reach, not where it hurts
+        _ropeMat ??= new StandardMaterial3D { AlbedoColor = new Color("4A3F58"), Roughness = 1f };
+        int heads = 0, cords = 0, beads = 0, motes = 0, tips = 0, ropes = 0, dots = 0;
         foreach (EnemyState e in w.Enemies)
         {
             float x = Lerp(e.PrevX, e.X, a), y = Lerp(e.PrevY, e.Y, a);
@@ -85,6 +101,15 @@ public sealed partial class WorldView
                         FromPool(_beads, beads++, _beadMesh, _cordMat).Position = from + d * (((float)_time * 0.9f + i / 3f) % 1f);
                 }
             }
+            if (Snare(e.Def) is Evolve.Core.Enemies.SnareParams sp)
+            {
+                // Its reach, always shown (no ambush by an invisible plant): a dull ring of root tips on the floor.
+                for (int i = 0; i < 18; i++)
+                {
+                    float ang = i / 18f * Mathf.Tau;
+                    FromPool(_rootTips, tips++, _clodMesh, _rootMat).Transform = new Transform3D(new Basis(Vector3.Up, ang) * Basis.FromScale(new Vector3(1.7f, 0.3f, 0.5f)), new Vector3(x + MathF.Cos(ang) * sp.Reach, 0.03f, -(y + MathF.Sin(ang) * sp.Reach)));
+                }
+            }
             if (w.Tick - e.HealTick < 6)
                 for (int i = 0; i < 2; i++)
                 {
@@ -94,6 +119,31 @@ public sealed partial class WorldView
                     FromPool(_motes, motes++, _moteMesh, _cordMat).Transform = new Transform3D(new Basis(Vector3.Up, Mathf.Pi / 2f), p); // a plus from above
                 }
         }
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (w.Leash(p) is not PlayerLeash l || w.IsOut(p) || w.FindEnemy(l.EnemyId) is not EnemyState v) continue;
+            (float lx, float ly) = w.Position(p);
+            var a0 = new Vector3(v.X, 0.5f, -v.Y);
+            var b0 = new Vector3(lx, 0.6f, -ly);
+            float len = (b0 - a0).Length();
+            if (len > 0.1f)
+            {
+                MeshInstance3D rope = FromPool(_ropes, ropes++, _cordMesh, _ropeMat);
+                rope.Transform = new Transform3D(Basis.LookingAt((b0 - a0) / len, Vector3.Up) * Basis.FromScale(new Vector3(0.18f, 0.18f, len)), (a0 + b0) * 0.5f);
+            }
+            // How far they may go, in their own colour; brighter while a dash would break it.
+            bool canBreak = w.DashCooldown(p) == 0;
+            for (int i = 0; i < 24; i++)
+            {
+                float ang = i / 24f * Mathf.Tau;
+                MeshInstance3D dot = FromPool(_leashDots, dots++, _moteMesh, PlayerDot(p));
+                dot.Transform = new Transform3D(new Basis(Vector3.Up, -ang + Mathf.Pi / 2f) * Basis.FromScale(Vector3.One * (canBreak ? 1.5f : 0.8f)), new Vector3(v.X + MathF.Cos(ang) * l.Radius, 0.08f, -(v.Y + MathF.Sin(ang) * l.Radius)));
+                dot.MaterialOverride = PlayerDot(p);
+            }
+        }
+        HideFrom(_rootTips, tips);
+        HideFrom(_ropes, ropes);
+        HideFrom(_leashDots, dots);
         _clods.RemoveAll(c => _time - c.Born > ClodLife);
         for (int i = 0; i < _clods.Count; i++)
         {

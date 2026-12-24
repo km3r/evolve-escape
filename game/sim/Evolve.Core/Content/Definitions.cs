@@ -158,6 +158,8 @@ public sealed record EnemyDef
     /// Empty = only the wave's alive cap applies. Waves may lower it, never raise it.
     /// </summary>
     public int[] MaxAlive { get; init; } = [];
+    /// <summary>It grows out of the open floor instead of coming in at the wave's spawn points (static plants).</summary>
+    public FloorSpawnDef? FloorSpawn { get; init; }
     /// <summary>Resist flags (interactions.md §5.8) beyond the elite/boss defaults.</summary>
     public EnemyResistDef Resist { get; init; } = new();
     /// <summary>
@@ -171,6 +173,17 @@ public sealed record EnemyDef
     public BossDef? Boss { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>Where a <see cref="EnemyDef.FloorSpawn"/> enemy may grow.</summary>
+public sealed record FloorSpawnDef
+{
+    public float FromPlayers { get; init; } = 8f;
+    /// <summary>From others of its kind.</summary>
+    public float FromOwnKind { get; init; } = 4f;
+    /// <summary>From timed or hurting floor and from objective spots (nests, Hold zones, panels).</summary>
+    public float FromHazards { get; init; } = 2f;
+    public float FromObjectives { get; init; } = 5f;
 }
 
 /// <summary>A boss's phases (levels-and-bosses.md: teach → test → twist).</summary>
@@ -1838,8 +1851,19 @@ public sealed record BiomeDef
     /// <summary>The arena the biome's waves use unless the run or setup names one.</summary>
     public string? Arena { get; init; }
     public required BiomeSlotDef[] Slots { get; init; }
+    /// <summary>What everyone gets on arriving from another biome (after its boss); null = the usual wave-end heal only.</summary>
+    public BiomeArrivalDef? Arrival { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>The reward for getting to a biome (Q-188): paid at the end of the previous biome's last wave.</summary>
+public sealed record BiomeArrivalDef
+{
+    /// <summary>Everyone heals to at least this share of max HP.</summary>
+    public float HealToFraction { get; init; }
+    /// <summary>Revive charges given back, never past the run's starting number.</summary>
+    public int ReviveCharges { get; init; }
 }
 
 /// <summary>One biome slot: a fixed <see cref="Wave"/>, or <see cref="Branches"/> the players choose between.</summary>

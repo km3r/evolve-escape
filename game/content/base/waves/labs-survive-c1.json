@@ -1,7 +1,7 @@
 {
   "id": "wave/labs-survive-c1",
   "display": "Survive: Culture Floor (W3)",
-  "notes": "docs/design/content/biomes/overgrown-labs.md wave table (shares of threat; the Snare Vine's and Hive Node's shares go to Stalkers until they exist). Straight walkers 30%. Budget x4.2 of the same Biome 1 slot (Q-191: at 1.5 bots lost 5-7 times less HP per wave here than in Biome 1, docs/balance/2026-12-23-overgrown-labs.md), enemy HP x2.0.",
+  "notes": "docs/design/content/biomes/overgrown-labs.md wave table (shares of threat). Straight walkers 30%. Budget x4.2 of the same Biome 1 slot (Q-191: at 1.5 bots lost 5-7 times less HP per wave here than in Biome 1, docs/balance/2026-12-23-overgrown-labs.md), enemy HP x2.0.",
   "type": "wave-type/survive",
   "params": {
     "seconds": 45
@@ -12,14 +12,18 @@
       "enemy/stalker",
       "enemy/lunger",
       "enemy/spitter",
-      "enemy/mender"
+      "enemy/mender",
+      "enemy/snare-vine",
+      "enemy/hive-node"
     ],
     "poolWeights": [
       15.0,
-      20.0,
+      10.0,
       7.5,
-      6.67,
-      2.5
+      5.0,
+      2.5,
+      3.33,
+      1.88
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,

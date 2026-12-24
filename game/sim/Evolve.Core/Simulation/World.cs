@@ -1646,10 +1646,12 @@ public sealed partial class World
                 y = _y[p] + my * speed * SimConstants.TickSeconds;
             }
 
+            (x, y) = HoldOnLeash(p, x, y); // Snare Vine: a dash (above) breaks it first
             // The hard camera wall (Q-059): nobody may stretch the group past the max-zoom frame inset.
             (x, y) = _camera.ClampToWall(PlayerPositions(), p, x, y);
             (x, y) = _arena.Resolve(x, y, PlayerRadius);
             (_x[p], _y[p]) = PushOutOfSolidEnemies(x, y);
+            SnapLeash(p);
             if (dashEnded) _queue.RaiseRoot(new EffectEvent(EngineTags.OnDashEnd, 0, p, -1, -1, _x[p], _y[p], 0f, 1f)); // Spring Tendons
         }
     }
@@ -2858,6 +2860,7 @@ public sealed partial class World
         _telegraphs.Clear();
         _pendingBursts.Clear();
         _pendingPools.Clear();
+        ClearLeashes();
         _spawner.ClearMarkers();
         // Every zone despawns, friendly ones too: weapon clouds and pools, Frostbite and Frost Treads patches, spore clouds
         // (core-loop.md "What stops at wave end"); their tick timers go with them.
@@ -3194,6 +3197,7 @@ public sealed partial class World
                 if (target < 0) return true;
                 foreach (TelegraphState t in world._telegraphs)
                     if (t.TokenKey == key && t.TokenTarget == target) held++;
+                if (world._leash[target] != null && world._leashToken[target] == key) held++; // a leash keeps its token
                 return held < tokens;
             }
         }
