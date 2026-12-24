@@ -4,10 +4,12 @@ using System.Globalization;
 using System.Linq;
 using Evolve.Core.Input;
 using Evolve.Core.Menus;
+using Evolve.Client.Ui.Kit;
 using Evolve.Core.Profile;
 using Evolve.Ui;
 using Evolve.Ui.Router;
 using Godot;
+using static Evolve.Client.Ui.Kit.Kit;
 
 namespace Evolve.Client.Ui;
 
@@ -674,23 +676,43 @@ public sealed partial class MainMenu
 
     private bool Kb => _last is { Kind: DeviceKind.KeyboardMouse } || (_last == null && !_devices.Any(d => d.Kind == DeviceKind.Pad));
 
+    /// <summary>The frame every page shares (mockups §0.1): the inset, the title row's top, the hint bar's bottom.</summary>
+    private const float X0 = 38, X1 = 1242, Top = 24, Bottom = 776, HelpEnd = 728;
+    private const int Wordmark = 96; // no type token yet (mockups §1 asks for type.wordmark)
+    private static bool Big => Ui.TextScale > 1.2f;
+
     private void Paint(UiCanvas c)
     {
         _hits.Clear();
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.Surface0);
-        for (int i = 0; i < 6; i++) c.DrawCircle(new Vector2(640, 80), 900 - i * 120, Ui.Glow);
+        Backdrop(c, new Vector2(Ui.W, Ui.H));
         if (_pages.TryGetValue(_page, out Action<UiCanvas>? paint)) paint(c); // the page's plug-in
         _router.FirstFrame(_page);
         if (_time < _toastUntil)
         {
-            float w = Ui.Width(_toast, 24) + 32;
-            var r = new Rect2(640 - w / 2, 96, w, 40); // under the device chips (§18.3)
-            Ui.Box(c, r, Ui.Tooltip, Ui.Txt2, 1, 5);
-            Ui.TextMid(c, r.Position + new Vector2(16, 0), 40, _toast, 24, Ui.Txt);
+            float w = Ui.Width(_toast, TBody) + 2 * S3 + 2;
+            Kit.Kit.Toast(c, new Rect2((Ui.W - w) / 2, 96, w, ToastH), _toast); // under the device chips (§18.3)
         }
     }
 
-    private void HintBar(UiCanvas c, List<(string, string)> items) => Ui.Hints(c, new Vector2(38, 744), 32, items, Kb, 24, 1242);
+    /// <summary>The hint bar, ending at y 776.</summary>
+    private void HintBar(UiCanvas c, List<(string, string)> items) => Kit.Kit.HintBar(c, new Rect2(X0, Bottom - HintH, X1 - X0, HintH), items, Kb);
+
+    /// <summary>The help line (type.body, text.2), ending at y 728. Returns its top.</summary>
+    private static float HelpLine(UiCanvas c, string s, float x0 = X0, float x1 = X1)
+    {
+        float y = HelpEnd - Line(TBody);
+        Ui.Text(c, new Vector2(x0, y), s, TBody, Ui.Txt2, null, x1 - x0);
+        return y;
+    }
+
+    /// <summary>A help line for a hold: "Hold Ⓐ to quit", naming the glyph of the device used last.</summary>
+    private void HoldLine(UiCanvas c, bool again, string rest, string restAgain)
+    {
+        float y = HelpEnd - Line(TBody), h = Line(TBody);
+        float x = X0 + Ui.TextMid(c, new Vector2(X0, y), h, again ? "Press" : "Hold", TBody, Ui.Txt2) + S2;
+        x += Ui.Button(c, new Vector2(x, y + (h - 28) / 2), "A", Kb, 28) + S2;
+        Ui.TextMid(c, new Vector2(x, y), h, again ? restAgain : rest, TBody, Ui.Txt2, null, X1 - x);
+    }
 
     private static void RingAt(CanvasItem c, Vector2 m, float share)
     {
@@ -700,102 +722,100 @@ public sealed partial class MainMenu
 
     private void PaintTitle(UiCanvas c)
     {
-        Ui.Text(c, new Vector2(0, 236), "EVOLVE", 96, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
+        Ui.TextMid(c, new Vector2(0, 170), 132, "EVOLVE", Wordmark, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
+        float cw = ChipWidth(WorkingTitle);
+        Chip(c, new Vector2((Ui.W - cw) / 2, 302 + S3), ChipKind.Status, WorkingTitle);
         float a = A11y.Pulse(_time, 0.4f); // 60↔100% at 1 Hz, no flash; static with reduced motion (§20.7.3)
-        Ui.Text(c, new Vector2(0, 520), "Press any button", 36, Ui.Txt with { A = a }, Ui.Bold, Ui.W, HorizontalAlignment.Center);
-        Ui.Text(c, new Vector2(0, 572), "controller, keyboard or mouse", 22, Ui.Txt2, null, Ui.W, HorizontalAlignment.Center);
-        if (BuildLine.Length > 0) Ui.Text(c, new Vector2(1242 - Ui.Width(BuildLine, 22), 752), BuildLine, 22, Ui.Off);
+        float y = 520;
+        Ui.Text(c, new Vector2(0, y), "Press any button", TTitle, Ui.Txt with { A = a }, Ui.Bold, Ui.W, HorizontalAlignment.Center);
+        Ui.Text(c, new Vector2(0, y + Line(TTitle) + S2), "controller, keyboard or mouse", TMin, Ui.Txt2, null, Ui.W, HorizontalAlignment.Center);
+        if (BuildLine.Length > 0) Ui.Text(c, new Vector2(X1 - Ui.Width(BuildLine, TMin), Bottom - Line(TMin)), BuildLine, TMin, Ui.Off);
     }
+
+    private const string WorkingTitle = "WORKING TITLE";
 
     private void PaintMain(UiCanvas c)
     {
-        if (BuildLine.Length > 0) Ui.Text(c, new Vector2(1242 - Ui.Width(BuildLine, 22), 24), BuildLine, 22, Ui.Off);
-        Ui.Text(c, new Vector2(80, 136), "EVOLVE", 96, Ui.Txt, Ui.Bold);
-        // §18.3: 5 items at y 360 + 64·i (help y 696); 6 items (M4 LAB) at y 328 + 60·i (help y 708).
-        bool six = Shown.Length >= 6;
-        float top = six ? 328 : 360, pitch = six ? 60 : 64, boxH = six ? 54 : 56;
-        for (int row = 0; row < Shown.Length; row++)
+        if (BuildLine.Length > 0) Ui.Text(c, new Vector2(X1 - Ui.Width(BuildLine, TMin), Top), BuildLine, TMin, Ui.Off);
+        DeviceChips(c, MathF.Max(56, Top + Line(TMin) + S1));
+        // At 130% the wordmark steps down and the rows start higher (mockups §1).
+        Ui.TextMid(c, new Vector2(80, 136), Big ? 92 : 108, "EVOLVE", Big ? 72 : Wordmark, Ui.Txt, Ui.Bold);
+        Chip(c, new Vector2(80, Big ? 236 : 252), ChipKind.Status, WorkingTitle);
+        string[] shown = Shown;
+        float top = Big ? 292 : 328, end = HelpEnd - Line(TBody) - S2; // the rows end above the help line whatever the text size
+        float rh = MathF.Min(MathF.Max(52, Line(TLabel) + 20), (end - top) / Math.Max(6, shown.Length) - S2);
+        for (int row = 0; row < shown.Length; row++)
         {
-            string i = Shown[row];
+            string i = shown[row];
             RowDef def = Row(i);
-            var r = new Rect2(64, top + row * pitch, 360, boxH);
+            var r = new Rect2(64, top + row * (rh + S2), 360, rh);
             _hits.Add((r, row, 0));
             bool on = i == _focus;
-            if (on)
-            {
-                Ui.Box(c, r, Ui.Card, Ui.Txt, 2, 6);
-                Ui.TextMid(c, new Vector2(76, r.Position.Y), boxH, "▸", 30, Ui.Txt, Ui.Bold);
-            }
-            float ix = LabelX(76, 104) + (Ui.Width("▸", 30, Ui.Bold) - Ui.Width("▸", 22, Ui.Bold)); // the ▸ grows with the text size
-            Ui.TextMid(c, new Vector2(ix, r.Position.Y), boxH, def.Label, 36, on ? Ui.Txt : Ui.Txt2, Ui.Bold);
-            if (def.Badge.Length > 0) // e.g. PLAYTEST's TEMP: temporary, so say so on the item itself
-            {
-                float tw = Ui.Width(def.Badge, 20, Ui.Bold) + 14, tx = ix + Ui.Width(def.Label, 36, Ui.Bold) + 14;
-                Ui.Box(c, new Rect2(tx, r.Position.Y + 15, tw, 26), Colors.Transparent, Ui.Rule, 1, 4);
-                Ui.TextMid(c, new Vector2(tx, r.Position.Y + 15), 26, def.Badge, 20, Ui.Txt2, Ui.Bold, tw, HorizontalAlignment.Center);
-            }
-            if (i == ScreenIds.Lab) LabItemBadges(c, r);
-            if (def.Hold && on) RingAt(c, new Vector2(392, r.Position.Y + boxH / 2), Ring);
+            if (def.Hold && on) HoldButton(c, r, def.Label, _hold, _tapAt > 0, irreversible: false, focus: true, Kb);
+            else ListRow(c, r, def.Label, focus: on);
+            float cx = r.End.X - S3, cy = r.Position.Y + (rh - ChipH) / 2;
+            if (def.Badge.Length > 0) { cx -= ChipWidth(def.Badge); Chip(c, new Vector2(cx, cy), ChipKind.Status, def.Badge); cx -= S1; } // e.g. PLAYTEST's TEMP
+            if (i == ScreenIds.Lab) LabItemBadges(c, cx, cy);
         }
-        // Item help, under QUIT; QUIT names the glyph of the device used last.
-        Vector2 hp = new(64, six ? 708 : 696);
         RowDef focused = Row(_focus);
-        switch (_focus)
+        if (focused.Hold) HoldLine(c, _tapAt > 0, "to quit to desktop", "again to quit");
+        else
         {
-            case ScreenIds.Lab:
-                float lx = hp.X + Ui.Text(c, hp, focused.Help, 24, Ui.Txt2);
-                Research(c, new Vector2(lx, hp.Y), Lab!.Profile().ResearchData.ToString(CultureInfo.InvariantCulture) + (Lab.ReadOnly() ? " (read-only)" : ""), 24, Ui.Txt2);
-                break;
-            case var _ when !focused.Hold: Ui.Text(c, hp, focused.Help, 24, Ui.Txt2); break;
-            default:
-                bool again = _tapAt > 0;
-                float x = hp.X + Ui.Text(c, hp, again ? "Press " : "Hold ", 24, Ui.Txt2) + 4;
-                x += Ui.Button(c, new Vector2(x, hp.Y), "A", Kb, 28) + 6;
-                Ui.Text(c, new Vector2(x, hp.Y), again ? "again to quit" : "to quit to desktop", 24, Ui.Txt2);
-                break;
+            float y = HelpLine(c, focused.Help);
+            if (_focus == ScreenIds.Lab)
+                Research(c, new Vector2(X0 + Ui.Width(focused.Help, TBody), y), Lab!.Profile().ResearchData.ToString(CultureInfo.InvariantCulture) + (Lab.ReadOnly() ? " (read-only)" : ""), TBody, Ui.Txt2);
         }
-        DeviceChips(c, 56);
         if (Notices.Count > 0) NoticeCard(c);
         HintBar(c, focused.Hold ? [("hold A", focused.Label[..1] + focused.Label[1..].ToLowerInvariant()), ("↑↓", "Move")] : [("A", "Select"), ("↑↓", "Move")]);
     }
 
     /// <summary>
-    /// The LAB item's right end (§20.5): 🔓 n when n unlocks are affordable, else 🔒 n still locked (M4 Issue 7: the
+    /// The LAB row's right end (§20.5): 🔓 n when n unlocks are affordable, else 🔒 n still locked (M4 Issue 7: the
     /// locked count), and a NEW chip while the profile has unseen unlocks.
     /// </summary>
-    private void LabItemBadges(UiCanvas c, Rect2 r)
+    private void LabItemBadges(UiCanvas c, float x, float y)
     {
         if (Lab == null) return;
         ProfileData p = Lab.Profile();
         int afford = LabRules.Affordable(Lab.Content, p), locked = LabRules.Locked(Lab.Content, p);
-        float x = r.End.X - 14;
-        if (afford > 0 || locked > 0)
+        if (LabRules.NewInstalled(Lab.Content, p).Length > 0)
         {
-            string n = (afford > 0 ? afford : locked).ToString(CultureInfo.InvariantCulture);
-            x -= Ui.Width(n, 22);
-            Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, n, 22, Ui.Txt2);
-            x -= 26;
-            Ui.Draw(c, afford > 0 ? G.Unlock : G.Lock, new Vector2(x, r.Position.Y + r.Size.Y / 2 - 11), 22, Ui.Txt2);
-            x -= 10;
+            x -= ChipWidth("NEW");
+            Chip(c, new Vector2(x, y), ChipKind.Status, "NEW");
+            x -= S1;
         }
-        if (LabRules.NewInstalled(Lab.Content, p).Length > 0) NewChip(c, new Vector2(x, r.Position.Y + (r.Size.Y - Ui.LineH(22) - 2) / 2));
+        if (afford == 0 && locked == 0) return;
+        string n = (afford > 0 ? afford : locked).ToString(CultureInfo.InvariantCulture), glyph = afford > 0 ? G.Unlock : G.Lock;
+        Chip(c, new Vector2(x - ChipWidth(n, glyph), y), ChipKind.Count, n, glyph);
     }
 
-    /// <summary>One chip per connected device, right-aligned; the newest gets a white frame for 2 s.</summary>
+    /// <summary>One chip per connected device, right-aligned; the newest gets a white frame for 2 s. Those past the fourth (and past
+    /// the row's width) are counted in a "+n" chip.</summary>
     private void DeviceChips(UiCanvas c, float y)
     {
-        float x = 1242;
-        foreach (DeviceId d in _devices.OrderBy(d => d.Kind == DeviceKind.KeyboardMouse ? 99 : d.Index).Reverse())
+        DeviceId[] all = [.. _devices.OrderBy(d => d.Kind == DeviceKind.KeyboardMouse ? 99 : d.Index)];
+        float h = MathF.Max(32, Line(TMin) + 6);
+        float Wide(DeviceId d) => S2 + 26 + S2 + Ui.Width(DeviceName(d), TMin, Ui.Bold) + S3;
+        int show = all.Length;
+        while (show > 1 && all.Take(show).Sum(d => Wide(d) + S2) + (show < all.Length ? ChipWidth("+9") + S2 : 0) > X1 - 430) show--;
+        float x = X1;
+        if (show < all.Length)
         {
-            string name = DeviceName(d);
-            float w = 12 + 28 + Ui.Width(name, 22) + 14;
+            string more = $"+{all.Length - show}";
+            x -= ChipWidth(more);
+            Chip(c, new Vector2(x, y + (h - ChipH) / 2), ChipKind.Count, more);
+            x -= S2;
+        }
+        foreach (DeviceId d in all.Take(show).Reverse())
+        {
+            float w = Wide(d);
             x -= w;
-            var r = new Rect2(x, y, w, 32);
+            var r = new Rect2(x, y, w, h);
             bool fresh = _seenAt.TryGetValue(d, out double at) && _time - at < 2.0 && at > 0.5;
-            Ui.Box(c, r, Ui.Card, fresh ? Ui.Txt : Ui.CardLine, fresh ? 2 : 1, 5);
-            DeviceIcon(c, new Vector2(x + 12, y + 6), d.Kind == DeviceKind.KeyboardMouse);
-            Ui.TextMid(c, new Vector2(x + 44, y), 32, name, 22, Ui.Txt2);
-            x -= 10;
+            Ui.Box(c, r, Ui.SlotBg, fresh ? Ui.Focus : Ui.LineFrame, fresh ? FrameW : Hair, RSm);
+            DeviceIcon(c, new Vector2(x + S2, y + (h - 20) / 2), d.Kind == DeviceKind.KeyboardMouse);
+            Ui.TextMid(c, new Vector2(x + S2 * 2 + 26, y), h, DeviceName(d), TMin, Ui.Txt, Ui.Bold);
+            x -= S2;
         }
     }
 
@@ -828,20 +848,23 @@ public sealed partial class MainMenu
 
     private void NoticeCard(UiCanvas c)
     {
-        var r = new Rect2(760, 360, 482, 160);
-        Ui.Box(c, r, Ui.ModalBg, Ui.CardLine, 1, 6);
-        Ui.Text(c, r.Position + new Vector2(16, 12), "PROFILE", 22, Ui.Txt2, Ui.Bold);
-        float y = r.Position.Y + 44;
-        foreach (string line in Ui.Wrap(string.Join(" ", Notices), 22, r.Size.X - 32, 3)) { Ui.Text(c, new Vector2(r.Position.X + 16, y), line, 22, Ui.Txt); y += 26; }
-        Ui.Hints(c, new Vector2(r.Position.X + 16, r.End.Y - 38), 30, [("A", "Dismiss")], Kb, 22, r.End.X - 16);
+        float th = Line(TLabel) + S2 + S3;
+        Ui.Block b = Ui.Layout(string.Join(" ", Notices), TMin, 482 - 2 * S4, 5 * Line(TMin), null, 5);
+        var r = new Rect2(X1 - 482, 300, 482, th + b.Height + HintH + S5);
+        Rect2 body = Modal(c, r, "PROFILE", 0, 1, centred: false);
+        Ui.Draw(c, body.Position, b, Ui.Txt, body.Size.X);
+        Kit.Kit.HintBar(c, new Rect2(body.Position.X, r.End.Y - HintH - S2, body.Size.X, HintH), [("A", "Dismiss")], Kb);
     }
 
-    /// <summary>A page header: title at (38, 24), an optional right-side note, the rule at y 88.</summary>
-    private static void Header(UiCanvas c, string title, string? right = null)
+    /// <summary>The title row (x 38–1242, y 24–72): the title left, an optional note right, the 1 px rule under it. Returns the body's top.</summary>
+    private static float Header(UiCanvas c, string title, string right = "")
     {
-        Ui.Text(c, new Vector2(38, 24), title, 36, Ui.Txt, Ui.Bold);
-        if (right != null) Ui.Text(c, new Vector2(1242 - Ui.Width(right, 22), 34), right, 22, Ui.Txt2);
-        c.DrawLine(new Vector2(38, 88), new Vector2(1242, 88), Ui.Rule, 1);
+        float h = MathF.Max(48, Line(TTitle)), rw = right.Length > 0 ? MathF.Min(Ui.Width(right, TBody), 700) : 0;
+        Ui.TextMid(c, new Vector2(X0, Top), h, title, TTitle, Ui.Txt, Ui.Bold, X1 - X0 - rw - S4);
+        if (rw > 0) Ui.TextMid(c, new Vector2(X1 - rw, Top), h, right, TBody, Ui.Txt2, null, rw, HorizontalAlignment.Right);
+        float ry = Top + h + S4;
+        c.DrawLine(new Vector2(X0, ry), new Vector2(X1, ry), Ui.Rule, 1);
+        return ry + S3;
     }
 
     private void PaintSettings(UiCanvas c)
