@@ -84,6 +84,9 @@ public sealed partial class World
         public void ShowZone(float x, float y, float radius, float fill, bool goal) => Obj.ShowZone(x, y, radius, fill, goal);
         public void SetSpawns(IReadOnlyList<(float X, float Y)> points, float scale) => Obj.SetSpawns(points, scale);
         public void SetFeatures(string kind, IReadOnlyList<ObjectiveArea> on, IReadOnlyList<ObjectiveArea> warning, FeatureWith with) => Obj.SetFeatures(kind, on, warning, with);
+        public void AddFeature(string kind, ObjectiveArea a, int warnFrames, float? damage) =>
+            world.AddFeature(new FeatureRequest(world._content.FeatureKindIndex(kind), a.MinX, a.MinY, a.MaxX, a.MaxY, WarnTicks: warnFrames,
+                                                Owner: FeatureOwnerObjective, Damage: damage is float d ? world._scaling.EnemyDamage(d) : null));
         public float Channel(string id) => world.ChannelValue(Me, _pattern, id);
 
         public void SetChannel(string id, float value, int frames)

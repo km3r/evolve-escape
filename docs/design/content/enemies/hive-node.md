@@ -74,3 +74,4 @@ Armored yes (about 6 s for a tier 1 loadout) · hasted **no** (doesn't move) · 
 - Smallest test: 1 player, 1 Node + 15 Crawlers, 60 s. How long until the player decides to go for it?
 
 ## Review notes
+- 2026-12-23, build (n3-specimen): the child is its own def, `enemy/hatchling` (a Crawler with no XP, no currency and no quota count), so the no-farming rule is data.

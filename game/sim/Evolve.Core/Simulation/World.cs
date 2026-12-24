@@ -64,6 +64,8 @@ public struct EnemyState
     /// <summary>Regenerating elites: HP and bubble when last looked at, and ticks until the healing starts.</summary>
     internal float RegenSeen;
     internal int RegenWait;
+    /// <summary>The spawner this one belongs to (Hive Node), as its ID + 1; 0 = none.</summary>
+    internal int Parent;
     /// <summary>Out of reach for everything that looks for enemies: dead, or underground.</summary>
     internal readonly bool Away => Dead || Under;
     /// <summary>One slot per status (index = <see cref="ContentSet.Statuses"/>), allocated on the first status.</summary>
@@ -85,7 +87,7 @@ public struct EnemyState
 public enum AimState : byte { Fallback, Aiming, Grace, Focus }
 
 /// <summary>An enemy about to spawn: a floor marker shows until <see cref="SpawnTick"/>.</summary>
-public readonly record struct SpawnMarker(int Enemy, int Elite, float X, float Y, float HpScale, int SpawnTick);
+public readonly record struct SpawnMarker(int Enemy, int Elite, float X, float Y, float HpScale, int SpawnTick, int Parent = 0);
 
 /// <summary>How one damage instance on a player resolved (interactions.md §5.10): raw amount, armor and Threat reductions, the clamped total, and HP lost.</summary>
 public sealed record PlayerDamageTaken(float Raw, float ArmorReduction, float ThreatReduction, float TotalReduction, float Dealt, int SourceEnemy, bool Targeted);
@@ -210,7 +212,7 @@ public sealed partial class World
     private int _nextTelegraphId;
     private readonly List<(int Telegraph, float Damage, DamageKind Kind)> _pendingBursts = [];
     /// <summary>Lobs that leave a hostile pool where they land (LobAt), by their landing telegraph.</summary>
-    private readonly List<(int Telegraph, float Radius, int Ticks, float Damage)> _pendingPools = [];
+    private readonly List<(int Telegraph, float Radius, int Ticks, float Damage, int Enemy)> _pendingPools = [];
     /// <summary>When enemy pools may hurt each player again: one timer for all of them, so overlapping pools never add up.</summary>
     private readonly int[] _poolNext = new int[SimConstants.MaxPlayers];
     /// <summary>The <see cref="ZoneState.Copy"/> of every enemy pool.</summary>
@@ -2948,6 +2950,7 @@ public sealed partial class World
             StateHash.Mix(ref h, e.Target);
             StateHash.Mix(ref h, e.Elite);
             if (e.Under) StateHash.Mix(ref h, 1);
+            if (e.Parent != 0) StateHash.Mix(ref h, e.Parent);
             if (e.Cord >= 0) { StateHash.Mix(ref h, e.Cord); StateHash.Mix(ref h, e.CordOn ? 1 : 0); }
             if (e.RegenSeen != 0f) { StateHash.Mix(ref h, e.RegenSeen); StateHash.Mix(ref h, e.RegenWait); }
             e.Pattern?.MixInto(ref h); // patterned bosses only, so the legacy hashes stay the same
@@ -3371,7 +3374,7 @@ public sealed partial class World
             DelayedBurstAt(x, y, radius, flightTicks, damage, kind);
             int id = world._telegraphs[^1].Id;
             SetTelegraphFlight(id, Me.X, Me.Y, int.MaxValue);
-            world._pendingPools.Add((id, poolRadius, poolTicks, world._scaling.EnemyDamage(poolDamage)));
+            world._pendingPools.Add((id, poolRadius, poolTicks, world._scaling.EnemyDamage(poolDamage), Me.Id));
         }
 
         public int TelegraphTicksLeft(int telegraph)

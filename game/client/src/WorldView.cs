@@ -343,6 +343,7 @@ public sealed partial class WorldView
         RenderAttackSources(world); // rig-driver/attack-sources: where a boss's attacks come from (G1)
         RenderTelegraphs(world);
         RenderOvergrown(world, alpha); // tunnel trails, heal cords, healing motes
+        RenderBroods(world); // a Hive Node about to birth
         RenderFlights(world, alpha); // lobbed acid on its way to its landing circle
         RenderAttackVolumes(world); // M6 B5 r4
         RenderEnemyBullets(world, alpha);
@@ -478,7 +479,7 @@ public sealed partial class WorldView
                     }
             }
             float shown = end - back;
-            var basis = new Basis(Vector3.Up.Cross(fwd).Normalized() * (wide / MathF.Max(t.Width, 1e-3f)), Vector3.Up, fwd * (shown / MathF.Max(t.Length, 1e-3f)));
+            var basis = new Basis(Vector3.Up.Cross(fwd).Normalized() * (t.Width > 1e-3f ? wide / t.Width : 1f), Vector3.Up, fwd * (shown / MathF.Max(t.Length, 1e-3f)));
             entry.Node.GlobalTransform = new Transform3D(basis, t.Shape == TelegraphShape.Line ? origin + fwd * (back + shown * 0.5f) : origin);
             if (t.Shape == TelegraphShape.Line) entry.Material.SetShaderParameter("t_length", shown);
             entry.Material.SetShaderParameter("progress", t.Progress(w.Tick));

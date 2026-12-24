@@ -1,0 +1,80 @@
+{
+  "id": "wave/specimen-zero",
+  "display": "Specimen Zero",
+  "notes": "Biome 2 boss fight (docs/design/content/bosses/specimen-zero.md). Light adds from the four gates; they wade through the acid. Soft 180 s, hard 240 s: it withdraws.",
+  "type": "wave-type/biome-boss",
+  "params": {
+    "boss": "enemy/specimen-zero",
+    "at": {
+      "layout": "start"
+    }
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/stalker"
+    ],
+    "poolWeights": [
+      4,
+      3
+    ],
+    "startDelaySeconds": 8,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "budget": {
+      "threat": 120,
+      "seconds": 60,
+      "rate": 2.0,
+      "rampSeconds": 20,
+      "rampFrom": 0.4,
+      "playerMultiplier": [
+        1.0,
+        1.4,
+        1.75,
+        2.1
+      ],
+      "maxAlive": [
+        25,
+        32,
+        38,
+        45
+      ],
+      "enemyHpMultiplier": [
+        1.0,
+        1.1,
+        1.2,
+        1.3
+      ],
+      "eliteChance": 0.04,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    },
+    "points": [
+      [
+        -19,
+        0
+      ],
+      [
+        19,
+        0
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        0,
+        -12
+      ]
+    ],
+    "pointMinPlayerDistance": 4
+  },
+  "hardLimitSeconds": 240,
+  "softLimitSeconds": 180,
+  "arena": "arena/specimen-vat"
+}

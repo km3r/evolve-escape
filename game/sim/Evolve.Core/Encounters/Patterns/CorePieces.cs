@@ -234,6 +234,8 @@ public sealed record StripeFieldParams
     public Adaptive WarnFrames { get; init; } = 60f;
     public int LiveFrames { get; init; } = 180;
     public float DamagePerTick { get; init; } = 6f;
+    /// <summary>The boss while the bands are there: <c>hold</c>, or <c>walk</c> (it keeps coming but starts nothing).</summary>
+    public string Move { get; init; } = "hold";
 }
 
 /// <summary>
@@ -250,13 +252,14 @@ public sealed class StripeFieldPiece : PatternPiece<StripeFieldParams>, IPattern
     public override IReadOnlyList<string> Outcomes { get; } = ["done"];
 
     /// <summary>As coded: a threshold during the bands leaves a gap of the frames they had left.</summary>
-    public int InterruptGap(object parameters, in PieceState s) => s.Timer;
+    public int InterruptGap(object parameters, in PieceState s) => ((StripeFieldParams)parameters).Move == "walk" ? 0 : s.Timer;
 
     protected override void Validate(StripeFieldParams p, ParamValidation v)
     {
         if (!p.Target.StartsWith("target/", StringComparison.Ordinal)) v.Error("target", "a target/… selector");
         if (!v.HasFeature(p.Feature)) v.Error("feature", $"unknown feature kind '{p.Feature}'");
         if (p.StripeWidth <= 0f || p.LaneWidth < 2f) v.Error("laneWidth", "stripes > 0; safe lanes at least 2 u");
+        if (p.Move is not ("hold" or "walk")) v.Error("move", "hold or walk");
         if (p.CoreClearance < 0f || p.LiveFrames < 1 || p.DamagePerTick < 0f) v.Error("liveFrames", "coreClearance >= 0, liveFrames >= 1, damagePerTick >= 0");
     }
 
@@ -278,7 +281,8 @@ public sealed class StripeFieldPiece : PatternPiece<StripeFieldParams>, IPattern
 
     protected override PieceResult Tick(StripeFieldParams p, ref PieceState s, IPatternContext ctx)
     {
-        ctx.Hold();
+        if (p.Move == "walk") ctx.MoveAlongFlow();
+        else ctx.Hold();
         if (--s.Timer > 0) return PieceResult.Running; // the floor is live; nothing else meanwhile
         return PieceResult.Finish("done");
     }

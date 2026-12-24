@@ -72,6 +72,7 @@ public sealed partial class World
             if (!_active[p] || !_out[p]) continue;
             _reviveCharges = ReviveCharges - 1; // spent now, on the way back up
             SecondWindDef sw = _content.Combat.SecondWind;
+            if (OnLastingHazard(_x[p], _y[p])) (_x[p], _y[p]) = NearestDryFloor(_x[p], _y[p]);
             _out[p] = false;
             if (InShareHurt(_x[p], _y[p])) (_x[p], _y[p]) = OutOfShareHurt(_x[p], _y[p]); // stand up on open floor (QA G03)
             if (OnArenaHazard(_x[p], _y[p])) (_x[p], _y[p]) = NearestSafeFloor(_x[p], _y[p]);
@@ -128,6 +129,7 @@ public sealed partial class World
             Array.Clear(_hurtSinceRevive);
             return 0;
         }
+        KeepMarkersDry();
         ReviveDef rv = _content.Combat.Revive;
         float r2 = rv.Radius * rv.Radius;
         for (int m = 0; m < SimConstants.MaxPlayers; m++)

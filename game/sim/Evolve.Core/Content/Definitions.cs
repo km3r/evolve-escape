@@ -134,6 +134,8 @@ public sealed record EnemyDef
 {
     /// <summary>A boss's short epithet for its intro ("riot-control mech"); display only.</summary>
     public string? Epithet { get; init; }
+    /// <summary>The HUD's word while a boss is open to extra damage (default "OVERHEATED", for machines); display only.</summary>
+    public string? OpeningWord { get; init; }
     public required string Id { get; init; }
     public required string Display { get; init; }
     public string[] Tags { get; init; } = [];

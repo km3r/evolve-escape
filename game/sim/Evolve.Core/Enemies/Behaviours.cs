@@ -115,6 +115,14 @@ public interface IEnemyContext
     bool HealAlly(int enemyId, float sharePerSecond, float maxPerSecond, float eliteShare) => false;
     /// <summary>The cord to an enemy (-1 = none), charging or healing: the client draws it, and no second cord goes to that enemy.</summary>
     void SetCord(int enemyId, bool healing) { }
+    /// <summary>As <see cref="SpawnChild"/>, for a spawner that counts its own: the child counts in <see cref="OwnAlive"/>.</summary>
+    void SpawnOwnChild(string enemyId, float x, float y, int markerTicks) => SpawnChild(enemyId, x, y, markerTicks);
+    /// <summary>This enemy's own children alive now, their spawn markers included.</summary>
+    int OwnAlive => 0;
+    /// <summary>The wave is at its alive cap: a spawner waits.</summary>
+    bool AtAliveCap => false;
+    /// <summary>Alive enemies of a type, spawn markers included.</summary>
+    int AliveOf(string enemyId) => 0;
     /// <summary>The way the target faces: its hand aim, else its last move direction.</summary>
     void TargetFacing(out float dirX, out float dirY) => (dirX, dirY) = (0f, 1f);
     /// <summary>Presentation: show a circle telegraph as an expanding ring at this radius (its start radius in the wind-up).</summary>

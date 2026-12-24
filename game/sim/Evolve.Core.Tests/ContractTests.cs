@@ -51,6 +51,7 @@ public class ContractTests
         ["behaviour/lob-pool"] = "{\"windupTicks\":30,\"flightTicks\":40,\"damage\":8,\"kind\":\"hit\",\"poolDamage\":4}",
         ["behaviour/leap-slam"] = "{\"windupTicks\":45,\"damage\":20,\"kind\":\"hit\"}",
         ["behaviour/burrow"] = "{\"windupTicks\":42,\"damage\":14,\"kind\":\"hit\"}",
+        ["behaviour/brood"] = "{\"enemyId\":\"enemy/crawler\"}",
         ["behaviour/heal-tether"] = "{\"sharePerSecond\":0.06}",
         ["behaviour/flank"] = "{\"ringRadius\":4.5}",
         ["behaviour/split-on-death"] = "{\"enemyId\":\"enemy/crawler\"}",

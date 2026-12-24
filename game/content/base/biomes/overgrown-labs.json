@@ -37,6 +37,11 @@
     {
       "wave": "wave/labs-escape",
       "reward": "branch-reward/extra-xp"
+    },
+    {
+      "wave": "wave/specimen-zero",
+      "role": "slot-role/boss",
+      "reward": "branch-reward/bonus-item"
     }
   ]
 }

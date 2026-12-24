@@ -1,0 +1,21 @@
+{
+  "id": "enemy/hatchling",
+  "display": "Hatchling",
+  "notes": "A Hive Node's child: a Crawler that pays nothing and isn't Purge quota. It counts for the alive cap and fires on-kill effects. Never in a spawn pool.",
+  "tags": [],
+  "threatCost": 0,
+  "xp": 0,
+  "currency": 0,
+  "countsForQuota": false,
+  "stats": {
+    "hp": 20,
+    "moveSpeed": 3,
+    "radius": 0.4,
+    "contactDamage": 5
+  },
+  "behaviours": [
+    {
+      "use": "behaviour/chase"
+    }
+  ]
+}

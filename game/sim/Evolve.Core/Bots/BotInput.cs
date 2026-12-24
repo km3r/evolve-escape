@@ -83,6 +83,7 @@ public static class BotInput
             if (!DodgeBeams(world, p, px, py, commands, prof) && prof.KiteRadius <= 0f) DodgeTelegraphs(world, p, px, py, commands, prof); // kiting already treats noticed telegraphs as no-go floor
             commands[p] = BotHazards.RoundPits(world, px, py, commands[p]);
             if (prof.DashChance > 0f) DashOut(world, p, commands, prof);
+            commands[p] = BotFloor.StayDry(world, p, commands[p], prof);
         }
     }
 

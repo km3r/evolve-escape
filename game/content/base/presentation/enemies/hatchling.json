@@ -1,0 +1,61 @@
+{
+  "id": "enemy/hatchling",
+  "model": "res://art/enemies/enm_crawler.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "creature": {
+    "stepLength": 0.8,
+    "turn": 8,
+    "lean": 4,
+    "accelLean": 3,
+    "stiffness": 12,
+    "damping": 0.6,
+    "bob": 0.008,
+    "roll": 1,
+    "breathe": 0.02,
+    "breatheRate": 0.5,
+    "flinch": 10,
+    "bones": [
+      {
+        "bone": "leg_L0",
+        "swing": 26,
+        "lift": 12
+      },
+      {
+        "bone": "leg_R1",
+        "swing": 26,
+        "lift": 12
+      },
+      {
+        "bone": "leg_L2",
+        "swing": 26,
+        "lift": 12
+      },
+      {
+        "bone": "leg_R0",
+        "swing": 26,
+        "lift": 12,
+        "phase": 0.5
+      },
+      {
+        "bone": "leg_L1",
+        "swing": 26,
+        "lift": 12,
+        "phase": 0.5
+      },
+      {
+        "bone": "leg_R2",
+        "swing": 26,
+        "lift": 12,
+        "phase": 0.5
+      },
+      {
+        "bone": "head",
+        "twist": 3,
+        "idle": 2,
+        "idleRate": 0.6
+      }
+    ]
+  },
+  "notes": "The Crawler's model: a Hive Node's child is a Crawler in all but pay."
+}
