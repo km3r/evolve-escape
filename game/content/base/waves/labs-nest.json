@@ -32,7 +32,7 @@
       4,
       4
     ],
-    "ventHp": 1800,
+    "ventHp": 1300,
     "ventEnemy": "enemy/nest",
     "outputFloor": 0.4,
     "quietRadius": 4,

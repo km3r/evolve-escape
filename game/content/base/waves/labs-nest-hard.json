@@ -32,11 +32,17 @@
       5,
       5
     ],
-    "ventHp": 1500,
+    "ventHp": 2100,
     "ventEnemy": "enemy/nest",
     "outputFloor": 0.4,
     "quietRadius": 4,
-    "targetWord": "nests"
+    "targetWord": "nests",
+    "hpMultiplier": [
+      1.0,
+      1.8,
+      2.6,
+      3.4
+    ]
   },
   "spawns": {
     "pool": [

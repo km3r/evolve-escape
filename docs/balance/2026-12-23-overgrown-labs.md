@@ -41,3 +41,20 @@ Doors broke far too fast, so the gas never mattered. Bots with the Escape as the
 Shipped (bold): x1.6 solo, about x2 for teams. Runs won did not move beyond noise (skilled solo 33 -> 34 of 120; 4P 14 of 40 -> 22 of 60). 2P is thin: 5 teams reached it, 1 wiped. Biome 2's Escape went from 315/375/450 to 800/950/1150: 16-17 s -> 22 s solo and 28 s at 4P, 0.29 and 0.26 of a health bar.
 
 **Watch:** average solo bots win under 1% of Biome 1 runs, before and after this change. Whether that is the bots or the game needs a person playing solo on Normal.
+
+## The whole biome, with The Brood and both votes (2026-12-23)
+90 skilled solo and 40 average 4P runs of `run/two-biomes`; health bars lost per wave (bots of players who got there).
+
+| Wave | Solo | 4P |
+|---|---|---|
+| W1 Survive | 0.34 | 0.41 |
+| W2 Purge | 0.19 | 0.28 |
+| Choice 1: Hunt / Nest / Survive | 0.20 / 0.29 / 0.21 | 0.27 / 0.25 / 0.41 |
+| The Brood | 0.63 | 0.36 |
+| W4 Hold | 0.71 | 0.40 |
+| Choice 2: Escape / hardened Nest / Hunt | 0.14 / 0.47 / - | 0.10 / 0.31 / 0.14 |
+| Specimen Zero | 1.22 | 0.95 |
+
+Reached Biome 2 and won: solo 22 of 90, then 12; 4P 14 of 40, then 12. The two Nest rows come from runs with the Nests as the only branches (24-29 solo runs, 13-14 teams) after a swap: the regular Nest had become the harder one (nest HP 1800 / 1500 -> 1300 / 2100, and more team health on the hardened one).
+
+**Frame rate** (integrated AMD GPU, 1280x800, 4 players; average / slowest 1%): Biome 1 Hold 104 / 60 FPS, Biome 2 Hold 132 / 62, Escape 160 / 120, Specimen Zero 185 / 180. The desktop's processor is faster than an Ally's, so check there.
