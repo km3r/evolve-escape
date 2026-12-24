@@ -434,8 +434,8 @@ public partial class Main : Node3D
                         if (keys.IndexOf(':') is int ka and > 0 && int.TryParse(keys[..ka], out int ks) && ks is >= 1 and <= 4) _pauseSheets.Script(ks - 1, keys[(ka + 1)..]);
                     break;
                 case Ui.PauseAction.Note: OpenNote(_pause.ActingSlot, _input.Router.DeviceInSlot(Math.Max(0, _pause.ActingSlot)), fromPause: true); break;
-                case Ui.PauseAction.Help: EnsureMenu().OpenPage(settings: false); break;
-                case Ui.PauseAction.Settings: EnsureMenu().OpenPage(settings: true); break;
+                case Ui.PauseAction.Help: EnsureMenu().OpenPage(settings: false, pw.Setup.PlayerCount); break;
+                case Ui.PauseAction.Settings: EnsureMenu().OpenPage(settings: true, pw.Setup.PlayerCount); break;
             }
             if (_pause.SubPage && _pauseSheets is { Visible: true } && !(held || _input.Router.Paused))
             {

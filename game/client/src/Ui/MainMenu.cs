@@ -137,6 +137,7 @@ public sealed partial class MainMenu
     public void Open()
     {
         _embedded = false;
+        Players = 0;
         _embeddedResult = MenuAction.None;
         _layer.Layer = 6;
         _layer.Visible = true;
@@ -153,9 +154,10 @@ public sealed partial class MainMenu
     /// page returns <see cref="MenuAction.Back"/> (Settings saves first, as always); Start / Esc returns
     /// <see cref="MenuAction.Resume"/>.
     /// </summary>
-    public void OpenPage(bool settings)
+    public void OpenPage(bool settings, int players = 0)
     {
         Open();
+        Players = players;
         _embedded = true;
         _layer.Layer = 5;
         _focus = settings ? ScreenIds.Settings : ScreenIds.Help;
@@ -163,6 +165,8 @@ public sealed partial class MainMenu
     }
 
     private bool _embedded;
+    /// <summary>The run's players while HELP / SETTINGS is open from pause (0: the main menu, no text cap).</summary>
+    private int Players { get; set; }
     private MenuAction _embeddedResult;
 
     public void Close()
@@ -683,6 +687,7 @@ public sealed partial class MainMenu
 
     private void Paint(UiCanvas c)
     {
+        using var text = Ui.TextFor(Players); // Q-182: only the pages opened from pause know a team
         _hits.Clear();
         Backdrop(c, new Vector2(Ui.W, Ui.H));
         if (_pages.TryGetValue(_page, out Action<UiCanvas>? paint)) paint(c); // the page's plug-in
@@ -698,26 +703,20 @@ public sealed partial class MainMenu
     private void HintBar(UiCanvas c, List<(string, string)> items) => Kit.Kit.HintBar(c, new Rect2(X0, Bottom - HintH, X1 - X0, HintH), items, Kb);
 
     /// <summary>The help line (type.body, text.2), ending at y 728. Returns its top.</summary>
-    private static float HelpLine(UiCanvas c, string s, float x0 = X0, float x1 = X1)
+    private static float HelpLine(UiCanvas c, string s, float bottom = HelpEnd)
     {
-        float y = HelpEnd - Line(TBody);
-        Ui.Text(c, new Vector2(x0, y), s, TBody, Ui.Txt2, null, x1 - x0);
+        float y = bottom - Line(TBody);
+        Ui.Text(c, new Vector2(X0, y), s, TBody, Ui.Txt2, null, X1 - X0);
         return y;
     }
 
     /// <summary>A help line for a hold: "Hold Ⓐ to quit", naming the glyph of the device used last.</summary>
-    private void HoldLine(UiCanvas c, bool again, string rest, string restAgain)
+    private void HoldLine(UiCanvas c, bool again, string rest, string restAgain, float bottom = HelpEnd)
     {
-        float y = HelpEnd - Line(TBody), h = Line(TBody);
+        float y = bottom - Line(TBody), h = Line(TBody);
         float x = X0 + Ui.TextMid(c, new Vector2(X0, y), h, again ? "Press" : "Hold", TBody, Ui.Txt2) + S2;
         x += Ui.Button(c, new Vector2(x, y + (h - 28) / 2), "A", Kb, 28) + S2;
         Ui.TextMid(c, new Vector2(x, y), h, again ? restAgain : rest, TBody, Ui.Txt2, null, X1 - x);
-    }
-
-    private static void RingAt(CanvasItem c, Vector2 m, float share)
-    {
-        c.DrawArc(m, 12, 0, Mathf.Tau, 24, Ui.Rule, 3, true);
-        if (share > 0f) c.DrawArc(m, 12, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * share, 24, Ui.Txt, 3, true);
     }
 
     private void PaintTitle(UiCanvas c)
@@ -857,9 +856,9 @@ public sealed partial class MainMenu
     }
 
     /// <summary>The title row (x 38–1242, y 24–72): the title left, an optional note right, the 1 px rule under it. Returns the body's top.</summary>
-    private static float Header(UiCanvas c, string title, string right = "")
+    private static float Header(UiCanvas c, string title, string right = "", float rightW = 700)
     {
-        float h = MathF.Max(48, Line(TTitle)), rw = right.Length > 0 ? MathF.Min(Ui.Width(right, TBody), 700) : 0;
+        float h = MathF.Max(48, Line(TTitle)), rw = right.Length > 0 ? MathF.Min(Ui.Width(right, TBody), rightW) : 0;
         Ui.TextMid(c, new Vector2(X0, Top), h, title, TTitle, Ui.Txt, Ui.Bold, X1 - X0 - rw - S4);
         if (rw > 0) Ui.TextMid(c, new Vector2(X1 - rw, Top), h, right, TBody, Ui.Txt2, null, rw, HorizontalAlignment.Right);
         float ry = Top + h + S4;
@@ -869,73 +868,67 @@ public sealed partial class MainMenu
 
     private void PaintSettings(UiCanvas c)
     {
-        if (_setPage == 1) { PaintAccessibility(c); return; }
-        Header(c, "SETTINGS", "for everyone · saved when you leave");
-        SettingsTabs(c);
-        float y = 104;
-        string group = "";
-        for (int i = 0; i <= ResetRow; i++)
+        float top = SettingsHeader(c, "for everyone · saved when you leave");
+        if (_setPage == 1) { PaintAccessibility(c, top); return; }
+        // Rows x 160–1120 at 48 px, pitch 56; at bigger text they share the room above the help line.
+        const float x = 160, w = 960;
+        float hb = SettingsFooter(c), end = hb - Line(TBody) - S2, resetH = HoldH;
+        int heads = 1, n = Rows.Count;
+        for (int i = 1; i < n; i++) if (Rows[i].Group != Rows[i - 1].Group) heads++;
+        float pitch = MathF.Min(MathF.Max(48, StepperH) + S2, (end - top - resetH - heads * (Line(TMin) + S1)) / n);
+        float rh = pitch - (pitch >= 56 ? S2 : S1);
+        float y = top;
+        for (int i = 0; i < n; i++)
         {
-            if (i < ResetRow && Rows[i].Group != group)
-            {
-                group = Rows[i].Group; // §18.5 grid: headings 104 / 248 / 392, rows at a 56 px pitch, Reset at 600
-                Ui.Text(c, new Vector2(172, y), group, 22, Ui.Off, Ui.Bold);
-                y += 32;
-            }
-            else if (i == ResetRow) y += 8;
-            var r = new Rect2(160, y, 960, 48);
-            y += 56;
-            bool on = i == _row, enabled = Enabled(i);
-            if (on)
-            {
-                Ui.Box(c, r, Ui.Card, Ui.Txt, 2, 6);
-                Ui.TextMid(c, new Vector2(166, r.Position.Y), 48, "▸", 22, Ui.Txt, Ui.Bold);
-            }
-            _hits.Add((r, i, 0));
-            if (i == ResetRow)
-            {
-                Ui.TextMid(c, new Vector2(LabelX(166, 184), r.Position.Y), 48, "Reset to defaults", 26, on ? Ui.Txt : Ui.Txt2, on ? Ui.Bold : null);
-                if (on) RingAt(c, new Vector2(1084, r.Position.Y + 24), Ring);
-                continue;
-            }
             SettingDef d = Rows[i];
-            Ui.TextMid(c, new Vector2(LabelX(166, 184), r.Position.Y), 48, d.Label, 26, !enabled ? Ui.Off : on ? Ui.Txt : Ui.Txt2, on ? Ui.Bold : null, 560);
-            float my = r.Position.Y + 24;
-            if (!enabled)
-            {
-                Ui.TextMid(c, new Vector2(790, r.Position.Y), 48, "native", 26, Ui.Off, null, 270, HorizontalAlignment.Center);
-                continue;
-            }
-            bool canL = _settings.CanStep(d.Key, -1, Allowed(d)), canR = _settings.CanStep(d.Key, +1, Allowed(d));
-            Arrow(c, new Vector2(780, my), -1, on && canL ? Ui.Txt : Ui.Off);
-            Arrow(c, new Vector2(1084, my), +1, on && canR ? Ui.Txt : Ui.Off);
-            _hits.Add((new Rect2(752, r.Position.Y, 56, 48), i, -1));
-            _hits.Add((new Rect2(1056, r.Position.Y, 56, 48), i, +1));
-            bool muted = d.Key == GameSettings.Master && _settings.On(GameSettings.Mute);
-            Color vc = muted ? Ui.Off : on ? Ui.Txt : Ui.Txt2;
-            if (d.Kind == SettingKind.Percent)
-            {
-                int pips = (int)MathF.Round(_settings.Fraction(d.Key) * 10);
-                for (int k = 0; k < 10; k++) c.DrawRect(new Rect2(806 + k * 14, my - 7, 10, 14), k < pips ? vc : Ui.Rule);
-                Ui.TextMid(c, new Vector2(950, r.Position.Y), 48, muted ? "muted" : _settings.Label(d.Key), 26, vc, Ui.Bold, 110, HorizontalAlignment.Center);
-            }
-            else Ui.TextMid(c, new Vector2(800, r.Position.Y), 48, _settings.Label(d.Key), 26, vc, Ui.Bold, 260, HorizontalAlignment.Center);
+            if (i == 0 || d.Group != Rows[i - 1].Group) y += Caps(c, new Vector2(x, y), d.Group, w) + S1;
+            SettingRow(c, new Rect2(x, y, w, rh), i);
+            y += pitch;
         }
-        if (_row == ResetRow)
-        {
-            float x = 38 + Ui.Text(c, new Vector2(38, 664), "Hold ", 24, Ui.Txt2) + 4;
-            x += Ui.Button(c, new Vector2(x, 664), "A", Kb, 28) + 6;
-            Ui.Text(c, new Vector2(x, 664), "to put every setting back (both pages). Controls per player are in select.", 24, Ui.Txt2);
-        }
-        else Ui.Text(c, new Vector2(38, 664), Rows[_row].Help, 24, Ui.Txt2, null, 1204);
-        Ui.Text(c, new Vector2(38, 704), "Coming later: " + string.Join(" · ", GameSettings.ComingLater), 22, Ui.Off, null, 1204);
-        HintBar(c, _row == ResetRow ? [("hold A", "Reset"), ("↑↓", "Move"), ("LB", ""), ("RB", "Page"), ("B", "Back")] : [("↑↓", "Move"), ("◀▶", "Change"), ("LB", ""), ("RB", "Page"), ("B", "Back")]);
-        _hits.Add((new Rect2(900, 744, 342, 32), -2, 0));
+        var reset = new Rect2(x, y, 420, resetH);
+        bool on = _row == ResetRow;
+        HoldButton(c, reset, "Reset all settings", on ? _hold : 0f, on && _tapAt > 0, irreversible: true, focus: on, Kb);
+        _hits.Add((reset, ResetRow, 0));
+        if (on) HoldLine(c, _tapAt > 0, "to put every setting back (both pages). Controls per player are in select.", "again to put every setting back", hb);
+        else HelpLine(c, Rows[_row].Help, hb);
+        HintBar(c, on ? [("hold A", "Reset"), ("↑↓", "Move"), ("LB", ""), ("RB", "Page"), ("B", "Back")] : [("↑↓", "Move"), ("◀▶", "Change"), ("LB", ""), ("RB", "Page"), ("B", "Back")]);
+        _hits.Add((new Rect2(900, Bottom - HintH, X1 - 900, HintH), -2, 0));
     }
 
-    /// <summary>A row label's x: the design x, pushed right when the ▸ marker grows with the text size (§20.7.4).</summary>
-    private static float LabelX(float marker, float x) => MathF.Max(x, marker + Ui.Width("▸", 22, Ui.Bold) + 4);
+    /// <summary>One setting: a stepper (percent settings with their pips), or a disabled row while it can't change. Mouse: a click on ◀ / ▶ steps.</summary>
+    private void SettingRow(UiCanvas c, Rect2 r, int i)
+    {
+        SettingDef d = Rows[i];
+        _hits.Add((r, i, 0));
+        if (!Enabled(i)) { ListRow(c, r, d.Label, "native", disabled: true); return; } // window size while fullscreen
+        bool on = i == _row, canL = _settings.CanStep(d.Key, -1, Allowed(d)), canR = _settings.CanStep(d.Key, +1, Allowed(d));
+        bool muted = d.Key == GameSettings.Master && _settings.On(GameSettings.Mute);
+        string value = muted ? "muted" : _settings.Label(d.Key);
+        Stepper(c, r, d.Label, value, !on ? StepperState.Normal : !canL ? StepperState.AtMin : !canR ? StepperState.AtMax : StepperState.Focus);
+        if (d.Kind == SettingKind.Percent)
+        {
+            int pips = (int)MathF.Round(_settings.Fraction(d.Key) * 10);
+            float px = r.End.X - 420, my = r.GetCenter().Y;
+            for (int k = 0; k < 10; k++)
+            {
+                var p = new Rect2(px + k * 20, my - 5, 17, 10);
+                if (k < pips) c.DrawRect(p, muted ? Ui.Off : Ui.Txt);
+                else Ui.Frame(c, p, Ui.Txt2, 1, 1);
+            }
+        }
+        float vw = MathF.Min(r.Size.X * 0.5f, MathF.Max(120, Ui.Width(value, TLabel, Ui.Bold) + 64)), vx = r.End.X - vw - S2; // the stepper's own value width
+        _hits.Add((new Rect2(vx - 16, r.Position.Y, 48, r.Size.Y), i, -1));
+        _hits.Add((new Rect2(r.End.X - 48, r.Position.Y, 48, r.Size.Y), i, +1));
+    }
+
+    /// <summary>The "Coming later" line at the foot of both pages (Q-106). Returns where the help line above it ends.</summary>
+    private static float SettingsFooter(UiCanvas c)
+    {
+        float y = HelpEnd + S2 - Line(TMin);
+        Ui.Text(c, new Vector2(X0, y), "Coming later: " + string.Join(" · ", GameSettings.ComingLater), TMin, Ui.Off, null, X1 - X0);
+        return y - S1;
+    }
 
     private static void Arrow(CanvasItem c, Vector2 m, int dir, Color col) =>
-        c.DrawColoredPolygon([m + new Vector2(dir * 10, 0), m + new Vector2(-dir * 8, -11), m + new Vector2(-dir * 8, 11)], col);
+        c.DrawColoredPolygon([m + new Vector2(dir * 8, 0), m + new Vector2(-dir * 6, -8), m + new Vector2(-dir * 6, 8)], col);
 }
