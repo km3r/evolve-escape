@@ -113,3 +113,8 @@ Phase 2 alone in the greybox: Swipe, Stomp and Lob rain with the flood. Solo mel
 Acid flood, sinking islands, Hive Nodes as boss adds.
 
 ## Review notes
+- 2026-12-23, build (n3-specimen). Departures, for the owner to accept or change:
+  - HP 19000 with ×1 / 1.6 / 2.3 / 3.0 per player count (spec 9000 with ×1 / 1.8 / 2.6 / 3.3): bots arrive with ~440 DPS solo, ~950 at 4P, on the six-wave Biome 2.
+  - Sim radius 1.8 (spec 2.2): a bigger body changes the enemy grid for every wave and moves the frozen boss baselines. The model is drawn at its spec size.
+  - The first pair of islands sinks on entering phase 3, not one clock later; the stomp's ring starts at 4.7 u so the foot and the ring never hit the same player together.
+  - Damages sit at the top of the spec's ranges.

@@ -81,21 +81,34 @@ public sealed partial class WorldView
         _breatherOverlay ??= new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
         bool flash = HitFlash(e.Id, e.SinceHit) > 0f && !World.ShellShut(e); // sealed hits do nothing: no flash (asset-list §2)
         MechState? walk = null;
+        float hitFlash = 0.7f; // a body that fills the screen's middle flashes softer (Specimen Zero), or four players' hits strobe
         foreach (RigDriverDef d in entry.Rig?.Drivers ?? [])
+        {
+            hitFlash = d.P("hitFlash", hitFlash);
             switch (d.Use)
             {
                 case "rig-driver/hinge": Hinge(p, d, e); break;
                 case "rig-driver/gait": p.Root.Transform *= RigGait(p, d, e, out walk); break;
                 case "rig-driver/poses": p.Root.Transform *= Poses(p, d, e, fx, fz, walk); break;
             }
+        }
+        Material hit = _modelHitOverlay;
+        if (hitFlash < 0.7f)
+        {
+            _softHitOverlay ??= new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
+            _softHitOverlay.AlbedoColor = new Color(1f, 1f, 1f, A11y.FlashReduction ? MathF.Min(0.12f, hitFlash) : hitFlash);
+            hit = _softHitOverlay;
+        }
         bool breather = e.BreatherTicks > 0;
         if (breather) _breatherOverlay.AlbedoColor = new Color(1f, 1f, 1f, 0.12f + 0.12f * MathF.Sin((float)_time * Mathf.Tau));
         foreach (MeshInstance3D m in p.Meshes)
         {
-            m.MaterialOverlay = flash ? _modelHitOverlay : breather && m != p.Core ? _breatherOverlay : _modelHostileRim;
+            m.MaterialOverlay = flash ? hit : breather && m != p.Core ? _breatherOverlay : _modelHostileRim;
             SetStatusLook(m, e, _content.EnemyList[e.Def].Stats.Radius * 2.5f); // element status looks (M6 B5); parts: about the body height
         }
     }
+
+    private StandardMaterial3D? _softHitOverlay;
 
     private static bool Glob(string[] patterns, string name)
     {
@@ -210,7 +223,7 @@ public sealed partial class WorldView
     private Transform3D Poses(PartsNode p, RigDriverDef d, in EnemyState e, float fx, float fz, MechState? walk)
     {
         float swing = walk?.Swing ?? 0f;
-        float lean = 0f, ramZ = 0f, batonDeg = 0f, shudder = 0f, yaw = 0f;
+        float lean = 0f, ramZ = 0f, batonDeg = 0f, shudder = 0f, yaw = 0f, rise = 0f;
         bool jammed = Channel(e, d.From) > 0f;
         string? pose = null;
         (TelegraphShape Shape, float Width, float T, bool Active, float DirX, float DirY) atk = default;
@@ -235,6 +248,12 @@ public sealed partial class WorldView
                 yaw = MathF.Atan2(fz * atk.DirX + fx * atk.DirY, fx * atk.DirX - fz * atk.DirY) + Mathf.DegToRad(d.P("beamYaw", 0f));
                 batonDeg = 0f;
                 break;
+            case "rear": // both arms up, leaning back off the ground, then down hard (Specimen Zero's stomp)
+                batonDeg = atk.Active ? -12f : d.P("overheadRaise", 95f) * Smooth(atk.T);
+                ramZ = atk.Active ? d.P("ramThrust", 0.6f) : 0f;
+                lean = atk.Active ? 9f : -d.P("rearLean", 12f) * Smooth(atk.T);
+                rise = atk.Active ? 0f : d.P("rearLift", 0.4f) * Smooth(atk.T);
+                break;
             case "overhead":
                 batonDeg = atk.Active ? -10f : d.P("overheadRaise", 95f) * Smooth(atk.T);
                 break;
@@ -248,7 +267,7 @@ public sealed partial class WorldView
         if (d.Arms.Length > 0) SetPart(p, d.Arms[0], Basis.FromEuler(new Vector3(-swing * 0.5f, 0f, 0f)), new Vector3(0f, 0f, ramZ));
         if (d.Arms.Length > 1) SetPart(p, d.Arms[1], Basis.FromEuler(new Vector3(swing * 0.5f - Mathf.DegToRad(batonDeg), 0f, 0f)), Vector3.Zero);
         // Lean about the feet (+ = forward, toward the model's +Z).
-        return new Transform3D(new Basis(Vector3.Up, yaw) * Basis.FromEuler(new Vector3(Mathf.DegToRad(lean + shudder), 0f, 0f)), Vector3.Zero);
+        return new Transform3D(new Basis(Vector3.Up, yaw) * Basis.FromEuler(new Vector3(Mathf.DegToRad(lean + shudder), 0f, 0f)), new Vector3(0f, rise, 0f));
 
         static float Smooth(float t) => t * t * (3f - 2f * t);
     }

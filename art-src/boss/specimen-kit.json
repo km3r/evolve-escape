@@ -1,0 +1,1030 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-23. Blender frame: z up, front -Y, metres at game size (presentation scale = 0.4 / the sim radius). Not reviewed by the user yet. Specimen Zero (docs/design/content/bosses/specimen-zero.md): the first experiment, grown out of its tank: the tank's collar and broken glass still round its shoulders, growths up through it, a club arm, a withered arm in its shackle, a small head hung low with too many eyes (the only hostile colour). Groups: body, leg_0/leg_1 hinged at the hips, arm_club/arm_claw at the shoulders.",
+ "_prefix": "bos",
+ "specimen-zero": {
+  "parts": [
+   {
+    "shape": "capsule",
+    "radius": 0.52,
+    "length": 0.75,
+    "segments": 10,
+    "at": [
+     0.708,
+     -0.157,
+     1.0
+    ],
+    "colour": "mutant-dark",
+    "group": "leg_0"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.82,
+    "squash": 0.5,
+    "cut": 0.68,
+    "segments": 12,
+    "at": [
+     0.765,
+     -0.487,
+     0.28
+    ],
+    "colour": "mutant-dark",
+    "group": "leg_0"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.03,
+    "length": 0.55,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "at": [
+     0.345,
+     -1.14,
+     0.17
+    ],
+    "colour": "cream",
+    "group": "leg_0"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.03,
+    "length": 0.55,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "at": [
+     0.765,
+     -1.287,
+     0.17
+    ],
+    "colour": "cream",
+    "group": "leg_0"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.03,
+    "length": 0.55,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "at": [
+     1.185,
+     -1.14,
+     0.17
+    ],
+    "colour": "cream",
+    "group": "leg_0"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.52,
+    "length": 0.75,
+    "segments": 10,
+    "at": [
+     -1.192,
+     -0.157,
+     1.0
+    ],
+    "colour": "mutant-dark",
+    "group": "leg_1"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.82,
+    "squash": 0.5,
+    "cut": 0.68,
+    "segments": 12,
+    "at": [
+     -1.249,
+     -0.487,
+     0.28
+    ],
+    "colour": "mutant-dark",
+    "group": "leg_1"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.03,
+    "length": 0.55,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "at": [
+     -1.669,
+     -1.14,
+     0.17
+    ],
+    "colour": "cream",
+    "group": "leg_1"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.03,
+    "length": 0.55,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "at": [
+     -1.249,
+     -1.287,
+     0.17
+    ],
+    "colour": "cream",
+    "group": "leg_1"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.03,
+    "length": 0.55,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "at": [
+     -0.829,
+     -1.14,
+     0.17
+    ],
+    "colour": "cream",
+    "group": "leg_1"
+   },
+   {
+    "shape": "dome",
+    "radius": 1.62,
+    "squash": 0.88,
+    "cut": 0.62,
+    "segments": 16,
+    "at": [
+     -0.242,
+     -0.057,
+     2.45
+    ],
+    "colour": "mutant",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 1.28,
+    "squash": 0.62,
+    "cut": 0.9,
+    "segments": 14,
+    "at": [
+     -0.242,
+     -0.207,
+     1.55
+    ],
+    "colour": "mutant-dark",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.95,
+    "squash": 0.85,
+    "segments": 12,
+    "at": [
+     0.708,
+     -0.407,
+     3.0
+    ],
+    "colour": "mutant",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.66,
+    "squash": 0.85,
+    "segments": 10,
+    "at": [
+     -1.242,
+     -0.357,
+     2.85
+    ],
+    "colour": "mutant-dark",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.62,
+    "squash": 0.9,
+    "segments": 10,
+    "at": [
+     0.108,
+     -1.287,
+     2.35
+    ],
+    "colour": "wine",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.6,
+    "squash": 0.7,
+    "segments": 10,
+    "at": [
+     -0.792,
+     0.643,
+     3.15
+    ],
+    "colour": "wine",
+    "group": "body"
+   },
+   {
+    "shape": "ring",
+    "radius": 1.42,
+    "thickness": 0.2,
+    "height": 0.36,
+    "segments": 18,
+    "rotate": [
+     -9,
+     5,
+     0
+    ],
+    "at": [
+     -0.242,
+     -0.007,
+     3.32
+    ],
+    "colour": "steel-light",
+    "group": "body"
+   },
+   {
+    "shape": "plate",
+    "points": [
+     [
+      -0.4,
+      0
+     ],
+     [
+      0.4,
+      0
+     ],
+     [
+      0.22400000000000003,
+      0.651
+     ],
+     [
+      0.016,
+      1.05
+     ],
+     [
+      -0.24,
+      0.47250000000000003
+     ]
+    ],
+    "thickness": 0.06,
+    "rotate": [
+     90,
+     0,
+     110
+    ],
+    "at": [
+     1.017,
+     0.451,
+     3.347
+    ],
+    "colour": "steel-light",
+    "group": "body"
+   },
+   {
+    "shape": "plate",
+    "points": [
+     [
+      -0.3,
+      0
+     ],
+     [
+      0.3,
+      0
+     ],
+     [
+      0.168,
+      0.372
+     ],
+     [
+      0.012,
+      0.6
+     ],
+     [
+      -0.18,
+      0.27
+     ]
+    ],
+    "thickness": 0.06,
+    "rotate": [
+     90,
+     0,
+     152
+    ],
+    "at": [
+     0.387,
+     1.176,
+     3.233
+    ],
+    "colour": "steel-light",
+    "group": "body"
+   },
+   {
+    "shape": "plate",
+    "points": [
+     [
+      -0.425,
+      0
+     ],
+     [
+      0.425,
+      0
+     ],
+     [
+      0.23800000000000002,
+      0.806
+     ],
+     [
+      0.017,
+      1.3
+     ],
+     [
+      -0.255,
+      0.5850000000000001
+     ]
+    ],
+    "thickness": 0.06,
+    "rotate": [
+     90,
+     0,
+     195
+    ],
+    "at": [
+     -0.589,
+     1.287,
+     3.215
+    ],
+    "colour": "steel-light",
+    "group": "body"
+   },
+   {
+    "shape": "plate",
+    "points": [
+     [
+      -0.33,
+      0
+     ],
+     [
+      0.33,
+      0
+     ],
+     [
+      0.18480000000000002,
+      0.46499999999999997
+     ],
+     [
+      0.013200000000000002,
+      0.75
+     ],
+     [
+      -0.198,
+      0.3375
+     ]
+    ],
+    "thickness": 0.06,
+    "rotate": [
+     90,
+     0,
+     240
+    ],
+    "at": [
+     -1.402,
+     0.663,
+     3.314
+    ],
+    "colour": "steel-light",
+    "group": "body"
+   },
+   {
+    "shape": "plate",
+    "points": [
+     [
+      -0.4,
+      0
+     ],
+     [
+      0.4,
+      0
+     ],
+     [
+      0.22400000000000003,
+      0.682
+     ],
+     [
+      0.016,
+      1.1
+     ],
+     [
+      -0.24,
+      0.49500000000000005
+     ]
+    ],
+    "thickness": 0.06,
+    "rotate": [
+     90,
+     0,
+     286
+    ],
+    "at": [
+     -1.53,
+     -0.376,
+     3.478
+    ],
+    "colour": "steel-light",
+    "group": "body"
+   },
+   {
+    "shape": "plate",
+    "points": [
+     [
+      -0.3,
+      0
+     ],
+     [
+      0.3,
+      0
+     ],
+     [
+      0.168,
+      0.434
+     ],
+     [
+      0.012,
+      0.7
+     ],
+     [
+      -0.18,
+      0.315
+     ]
+    ],
+    "thickness": 0.06,
+    "rotate": [
+     90,
+     0,
+     408
+    ],
+    "at": [
+     0.754,
+     -0.904,
+     3.562
+    ],
+    "colour": "steel-light",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.62,
+    "squash": 0.95,
+    "segments": 10,
+    "at": [
+     -0.092,
+     0.143,
+     3.72
+    ],
+    "colour": "mutant-pale",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.42,
+    "squash": 0.95,
+    "segments": 10,
+    "at": [
+     -0.862,
+     -0.207,
+     3.62
+    ],
+    "colour": "mutant-pale",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.4,
+    "squash": 0.95,
+    "segments": 10,
+    "at": [
+     0.478,
+     0.443,
+     3.6
+    ],
+    "colour": "mutant-pale",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.4,
+    "squash": 0.95,
+    "segments": 10,
+    "at": [
+     -0.492,
+     0.793,
+     3.45
+    ],
+    "colour": "mutant-pale",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.2,
+    "segments": 8,
+    "at": [
+     -0.042,
+     0.073,
+     4.26
+    ],
+    "colour": "wine",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.15,
+    "segments": 8,
+    "at": [
+     -0.942,
+     -0.287,
+     3.98
+    ],
+    "colour": "wine",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.14,
+    "segments": 8,
+    "at": [
+     0.558,
+     0.413,
+     3.95
+    ],
+    "colour": "wine",
+    "group": "body"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.13,
+    "length": 1.5,
+    "axis": "y",
+    "segments": 8,
+    "rotate": [
+     32,
+     0,
+     -12
+    ],
+    "at": [
+     -0.792,
+     1.443,
+     2.2
+    ],
+    "colour": "grey-dark",
+    "group": "body"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.13,
+    "length": 1.9,
+    "axis": "y",
+    "segments": 8,
+    "rotate": [
+     32,
+     0,
+     4
+    ],
+    "at": [
+     -0.142,
+     1.443,
+     2.2
+    ],
+    "colour": "grey-dark",
+    "group": "body"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.13,
+    "length": 1.4,
+    "axis": "y",
+    "segments": 8,
+    "rotate": [
+     32,
+     0,
+     16
+    ],
+    "at": [
+     0.458,
+     1.443,
+     2.2
+    ],
+    "colour": "grey-dark",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.62,
+    "squash": 0.9,
+    "cut": 0.75,
+    "segments": 12,
+    "at": [
+     -0.242,
+     -1.727,
+     2.72
+    ],
+    "colour": "mutant-pale",
+    "group": "body"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.72,
+     0.62,
+     0.24
+    ],
+    "bevel": 0.08,
+    "bevel_segments": 1,
+    "at": [
+     -0.242,
+     -2.027,
+     2.28
+    ],
+    "colour": "wine",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.08,
+    "radius2": 0.0,
+    "length": 0.26,
+    "axis": "z",
+    "segments": 5,
+    "at": [
+     -0.482,
+     -2.267,
+     2.42
+    ],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.08,
+    "radius2": 0.0,
+    "length": 0.26,
+    "axis": "z",
+    "segments": 5,
+    "at": [
+     -0.242,
+     -2.267,
+     2.42
+    ],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.08,
+    "radius2": 0.0,
+    "length": 0.26,
+    "axis": "z",
+    "segments": 5,
+    "at": [
+     -0.002,
+     -2.267,
+     2.42
+    ],
+    "colour": "cream",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.15,
+    "segments": 8,
+    "at": [
+     -0.512,
+     -2.207,
+     2.86
+    ],
+    "colour": "hostile",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.12,
+    "segments": 8,
+    "at": [
+     -0.042,
+     -2.257,
+     2.8
+    ],
+    "colour": "hostile",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.1,
+    "segments": 8,
+    "at": [
+     0.178,
+     -2.027,
+     3.0
+    ],
+    "colour": "hostile",
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.09,
+    "segments": 8,
+    "at": [
+     -0.262,
+     -2.107,
+     3.1
+    ],
+    "colour": "hostile",
+    "group": "body"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.5,
+    "length": 0.75,
+    "segments": 10,
+    "rotate": [
+     8,
+     -14,
+     0
+    ],
+    "at": [
+     1.478,
+     -0.457,
+     2.35
+    ],
+    "colour": "mutant",
+    "group": "arm_club"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.62,
+    "length": 0.7,
+    "segments": 12,
+    "rotate": [
+     -14,
+     -4,
+     0
+    ],
+    "at": [
+     1.808,
+     -0.757,
+     1.35
+    ],
+    "colour": "mutant-dark",
+    "group": "arm_club"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.82,
+    "squash": 0.85,
+    "cut": 0.9,
+    "segments": 12,
+    "at": [
+     1.858,
+     -0.927,
+     0.78
+    ],
+    "colour": "mutant",
+    "group": "arm_club"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.03,
+    "length": 0.5,
+    "axis": "y",
+    "segments": 6,
+    "at": [
+     1.408,
+     -1.477,
+     0.62
+    ],
+    "colour": "cream",
+    "group": "arm_club"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.03,
+    "length": 0.5,
+    "axis": "y",
+    "segments": 6,
+    "at": [
+     1.878,
+     -1.677,
+     0.62
+    ],
+    "colour": "cream",
+    "group": "arm_club"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.17,
+    "radius2": 0.03,
+    "length": 0.5,
+    "axis": "y",
+    "segments": 6,
+    "at": [
+     2.338,
+     -1.427,
+     0.62
+    ],
+    "colour": "cream",
+    "group": "arm_club"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.36,
+    "segments": 8,
+    "at": [
+     2.208,
+     -0.657,
+     1.75
+    ],
+    "colour": "wine",
+    "group": "arm_club"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.27,
+    "length": 0.8,
+    "segments": 8,
+    "rotate": [
+     6,
+     16,
+     0
+    ],
+    "at": [
+     -1.862,
+     -0.507,
+     2.3
+    ],
+    "colour": "mutant-dark",
+    "group": "arm_claw"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.24,
+    "length": 0.95,
+    "segments": 8,
+    "rotate": [
+     -34,
+     6,
+     0
+    ],
+    "at": [
+     -2.292,
+     -0.957,
+     1.5
+    ],
+    "colour": "mutant",
+    "group": "arm_claw"
+   },
+   {
+    "shape": "ring",
+    "radius": 0.36,
+    "thickness": 0.12,
+    "height": 0.34,
+    "segments": 10,
+    "rotate": [
+     -34,
+     6,
+     0
+    ],
+    "at": [
+     -2.262,
+     -0.907,
+     1.62
+    ],
+    "colour": "grey-dark",
+    "group": "arm_claw"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.09,
+    "radius2": 0.01,
+    "length": 0.7,
+    "axis": "y",
+    "segments": 5,
+    "rotate": [
+     24,
+     0,
+     0
+    ],
+    "at": [
+     -2.592,
+     -1.457,
+     0.92
+    ],
+    "colour": "cream",
+    "group": "arm_claw"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.09,
+    "radius2": 0.01,
+    "length": 0.7,
+    "axis": "y",
+    "segments": 5,
+    "rotate": [
+     24,
+     0,
+     0
+    ],
+    "at": [
+     -2.372,
+     -1.457,
+     0.92
+    ],
+    "colour": "cream",
+    "group": "arm_claw"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.09,
+    "radius2": 0.01,
+    "length": 0.7,
+    "axis": "y",
+    "segments": 5,
+    "rotate": [
+     24,
+     0,
+     0
+    ],
+    "at": [
+     -2.152,
+     -1.457,
+     0.92
+    ],
+    "colour": "cream",
+    "group": "arm_claw"
+   }
+  ],
+  "groups": {
+   "leg_0": {
+    "origin": [
+     0.708,
+     -0.157,
+     1.6
+    ]
+   },
+   "leg_1": {
+    "origin": [
+     -1.192,
+     -0.157,
+     1.6
+    ]
+   },
+   "arm_club": {
+    "origin": [
+     1.258,
+     -0.307,
+     2.9
+    ]
+   },
+   "arm_claw": {
+    "origin": [
+     -1.592,
+     -0.307,
+     2.8
+    ]
+   }
+  }
+ }
+}
