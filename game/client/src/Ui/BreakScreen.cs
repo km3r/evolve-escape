@@ -230,6 +230,29 @@ public sealed partial class BreakScreen
         _canvas.QueueRedraw();
     }
 
+    /// <summary>The fit probe: every panel shows modal <paramref name="modal"/> (0 Details, 1 craft preview, 2 replace, 3–5 the trade composers) where it has something to open it on.</summary>
+    internal void ProbeModal(World w, int modal)
+    {
+        (int section, Kind kind, Modal m) = modal switch
+        {
+            0 => (1, Kind.ShopCard, Modal.Detail), 1 => (2, Kind.Craft, Modal.Craft), 2 => (0, Kind.PickCard, Modal.Replace), _ => (TradeSection, Kind.TradeCard, Modal.Compose),
+        };
+        ProbeState(section, false);
+        using var cap = new TextCap(w.Setup.PlayerCount);
+        for (int p = 0; p < w.Setup.PlayerCount; p++)
+        {
+            Panel s = _p[p];
+            foreach (Item it in Items(w, p, section, LayoutFor(w, p)))
+            {
+                if (it.Kind != kind || m == Modal.Compose && it.Index != modal - 3) continue;
+                if (m == Modal.Replace && (w.CurrentOffer(p) is not { Kind: PickKind.Mutation } o || w.ReplacedBy(p, o.Cards[it.Index].Id) == null)) continue;
+                if (m == Modal.Compose) { s.TradeMode = CardMode[it.Index]; s.ComposeRow = 0; FitAsk(w, p, s); }
+                Open(s, m, it);
+                break;
+            }
+        }
+    }
+
     public void Update(World w, double delta, Func<int, MenuButtons> buttons, Func<BreakCommand, ActionResult> act)
     {
         _time += delta;

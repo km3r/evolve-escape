@@ -188,6 +188,40 @@ public partial class Main
                     screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
                 });
             }
+            for (int modal = 0; modal <= 1; modal++)
+            {
+                int m = modal;
+                yield return new Shot($"break {n}P seed {k + 1} {(m == 0 ? "shop details" : "craft preview")}", () => { screen.ProbeModal(s.World, m); screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c)); });
+            }
+            screen.ProbeHide();
+        }
+
+        // The prep break (starting picks) and a pick that replaces an implant, then the Exchange: TRADE and its three composers.
+        for (int n = 1; n <= 4; n++)
+        {
+            var s = new RunSession(content, new WorldSetup { Seed = 1, PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/biome-1" });
+            for (int p = 1; p <= n; p++)
+                foreach (string implant in new[] { "hydra-gland", "reactive-plating" }) s.Console($"give mutation {implant} {p}");
+            var screen = new Ui.BreakScreen(this) { OpenDelay = 0 };
+            void Step() => screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
+            Step();
+            yield return new Shot($"prep {n}P", () => { screen.ProbeState(0, false); Step(); });
+            yield return new Shot($"prep {n}P replace", () => { screen.ProbeModal(s.World, 2); Step(); });
+            screen.ProbeHide();
+            if (n == 1) continue;
+            foreach (string line in new[] { "run goto 5", "wave win", "branch force 3", "run goto 6", "wave win", "give weapon flare-pistol 1 2" }) s.Console(line);
+            for (int p = 1; p <= n; p++) s.Console($"give currency 400 {p}");
+            screen = new Ui.BreakScreen(this) { OpenDelay = 0 };
+            Step();
+            yield return new Shot($"exchange {n}P", () => { screen.ProbeState(4, false); Step(); });
+            for (int modal = 3; modal <= 5; modal++)
+            {
+                int m = modal;
+                yield return new Shot($"exchange {n}P composer {m - 2}", () => { screen.ProbeModal(s.World, m); Step(); });
+            }
+            // P1 asks P2: the outgoing row and the request banner.
+            s.Act(new Evolve.Core.Runs.BreakCommand(0, "action/gift", "20", 1));
+            yield return new Shot($"exchange {n}P request", () => { screen.ProbeState(4, false); Step(); });
             screen.ProbeHide();
         }
 
