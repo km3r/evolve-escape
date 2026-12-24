@@ -8,12 +8,6 @@ namespace Evolve.Core.Simulation;
 /// <summary>Enemies other enemies make: children that aren't quota (Splitter, Hive Node), and a spawner's count of its own.</summary>
 public sealed partial class World
 {
-    /// <summary>IDs of this wave's children (<see cref="EnemyDef.CountsForQuota"/> false): their kills aren't quota.</summary>
-    private readonly HashSet<int> _children = [];
-
-    /// <summary>The wave's enemy HP multiplier for an enemy that isn't bought from the budget.</summary>
-    private float WaveEnemyHpScale => _scaling.EnemyHp(_wave?.Def.Spawns.Budget is WaveBudgetDef b ? _scaling.ByPlayers(b.EnemyHpMultiplier) : 1f);
-
     /// <summary>A spawner about to birth children (<c>behaviour/brood</c>), for the client's glow.</summary>
     public bool Brooding(in EnemyState e)
     {

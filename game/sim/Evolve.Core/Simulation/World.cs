@@ -1576,6 +1576,7 @@ public sealed partial class World
         _projectiles.RemoveAll(p => p.Dead);
         UpdatePickups();
         UpdateHealPickups();
+        SettleOnFloor(); // nothing rests over a pit (World.Hazards.cs)
         if (_wave != null) TickWave(_wave);
         Tick++;
     }
@@ -1728,6 +1729,7 @@ public sealed partial class World
                     e.Hp -= z.Damage;
                     if (e.Hp > 0f) continue;
                     e.Dead = true;
+                    EnvironmentDeath(e, i);
                     _events.Add(new SimEvent(SimEventType.Kill, -1, e.Id, e.X, e.Y, 0f, -1));
                 }
                 continue;
@@ -3593,6 +3595,8 @@ public sealed partial class World
             (x, y) = world._arena.Resolve(x, y, world._content.Enemy(enemyId).Stats.Radius);
             world._spawner.Queue(world._content.EnemyIndex(enemyId), -1, x, y, world.WaveEnemyHpScale, Math.Max(markerTicks, world._scaling.SpawnMarker(markerTicks)));
         }
+
+        public int DeathBurstTicks => world.EliteBurstTicks(Me);
 
         public (float X, float Y) FreePoint(float minPlayerDistance) =>
             world.InsideSpawnPoint(ref world.Rng.System(RngSystem.EnemyAi), minPlayerDistance);

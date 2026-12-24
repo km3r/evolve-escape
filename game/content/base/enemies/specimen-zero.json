@@ -2,6 +2,7 @@
   "id": "enemy/specimen-zero",
   "display": "Specimen Zero",
   "epithet": "the first experiment",
+  "openingWord": "WINDED",
   "notes": "Biome 2 boss: docs/design/content/bosses/specimen-zero.md. It walks; the floor doesn't stay. Phases 100/70/35%: bands of acid, the flood, sinking islands. Radius 1.8, not the spec's 2.2: a bigger one than the Lockdown AI's changes the sim's grid cell and with it every older fight (the frozen boss baselines).",
   "tags": [
     "enemy:boss"
@@ -16,7 +17,7 @@
   ],
   "currency": 60,
   "stats": {
-    "hp": 19000,
+    "hp": 30000,
     "armor": 4,
     "moveSpeed": 2.2,
     "radius": 1.8,
@@ -28,7 +29,7 @@
       {
         "fromHp": 1.0,
         "armor": 4,
-        "gapFrames": 36,
+        "gapFrames": 30,
         "idle": "behaviour/chase",
         "pick": "weighted",
         "attacks": [
@@ -65,7 +66,7 @@
       {
         "fromHp": 0.7,
         "armor": 4,
-        "gapFrames": 36,
+        "gapFrames": 24,
         "idle": "behaviour/chase",
         "pick": "weighted",
         "attacks": [
@@ -127,7 +128,7 @@
             "ref": "sink"
           }
         ],
-        "gapFrames": 30,
+        "gapFrames": 18,
         "idle": "behaviour/chase",
         "pick": "weighted",
         "attacks": [
@@ -266,7 +267,7 @@
                 "speed": 8,
                 "max": 10,
                 "band": 1,
-                "damage": 22
+                "damage": 24
               }
             }
           },
@@ -278,7 +279,7 @@
               "windupFrames": 45,
               "strike": {
                 "mode": "once",
-                "damage": 22
+                "damage": 24
               }
             }
           },

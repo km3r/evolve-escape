@@ -75,6 +75,7 @@ public sealed partial class World
             if (OnLastingHazard(_x[p], _y[p])) (_x[p], _y[p]) = NearestDryFloor(_x[p], _y[p]);
             _out[p] = false;
             if (InShareHurt(_x[p], _y[p])) (_x[p], _y[p]) = OutOfShareHurt(_x[p], _y[p]); // stand up on open floor (QA G03)
+            if (OnArenaHazard(_x[p], _y[p])) (_x[p], _y[p]) = NearestSafeFloor(_x[p], _y[p]);
             _hp[p] = MaxHp(p) * sw.HpFraction;
             _invulnUntil[p] = Tick + Ticks(sw.InvulnSeconds);
             _upSince[p] = Tick;
@@ -133,6 +134,8 @@ public sealed partial class World
         float r2 = rv.Radius * rv.Radius;
         for (int m = 0; m < SimConstants.MaxPlayers; m++)
             if (_active[m] && _out[m] && !_left[m] && InShareHurt(_x[m], _y[m])) (_x[m], _y[m]) = OutOfShareHurt(_x[m], _y[m]); // bad ground: slide, progress kept
+        for (int m = 0; m < SimConstants.MaxPlayers; m++)
+            if (_active[m] && _out[m] && !_left[m] && OnArenaHazard(_x[m], _y[m])) (_x[m], _y[m]) = NearestSafeFloor(_x[m], _y[m]); // acid and spores too (pits: ApplyWalls)
         for (int r = 0; r < SimConstants.MaxPlayers; r++)
         {
             if (!_active[r] || _out[r] || _exited[r] || _secondWindAt[r] >= 0) continue;

@@ -115,6 +115,9 @@
     {"on": "feature/gas/warning", "group": "danger", "volumeDb": -2, "synth": {"wave": "noise", "ms": 500, "lowpass": 3000, "decay": 0.4, "gain": 0.6, "layers": [{"hz": 900, "endHz": 600, "ms": 200, "repeat": 2, "gapMs": 100}]}},
     {"on": "feature/acid-flood/warning", "group": "danger", "notes": "the channels gurgle: get on an island", "synth": {"wave": "noise", "ms": 700, "lowpass": 1300, "decay": 0.3, "gain": 0.6, "layers": [{"wave": "triangle", "hz": 260, "endHz": 420, "ms": 90, "repeat": 5, "gapMs": 60, "gain": 0.6}]}},
     {"on": "feature/acid-band/warning", "group": "danger", "volumeDb": -4, "synth": {"wave": "noise", "ms": 400, "lowpass": 1300, "decay": 0.4, "gain": 0.6}},
+    {"on": "feature/acid-front/warning", "group": "danger", "volumeDb": -2, "synth": {"wave": "noise", "ms": 500, "lowpass": 3000, "decay": 0.4, "gain": 0.6, "layers": [{"hz": 900, "endHz": 600, "ms": 200, "repeat": 2, "gapMs": 100}]}},
+    {"on": "feature/collapsing-floor/warning", "group": "danger", "volumeDb": -2, "notes": "the floor cracks: dry ticks over a groan", "synth": {"wave": "noise", "ms": 60, "repeat": 5, "gapMs": 120, "lowpass": 2600, "decay": 2, "layers": [{"hz": 95, "endHz": 60, "ms": 900, "gain": 0.7, "decay": 0.4}]}},
+    {"on": "feature/spore-vent/warning", "group": "danger", "volumeDb": -8, "notes": "a vent breathes in; quiet, it comes every few seconds", "synth": {"wave": "noise", "ms": 500, "lowpass": 900, "decay": 0.3, "gain": 0.5}},
 
     {"on": "bossSpawn", "group": "boss", "synth": {"wave": "saw", "hz": 300, "ms": 900, "vibratoHz": 1.5, "vibratoSemitones": 4, "decay": 0.4, "lowpass": 2500, "layers": [{"hz": 55, "ms": 900, "decay": 0.5}]}},
     {"on": "bossSpawn/enemy/warden-unit", "group": "boss", "synth": {"wave": "saw", "hz": 280, "ms": 900, "vibratoHz": 1.5, "vibratoSemitones": 4, "decay": 0.4, "lowpass": 2500, "layers": [{"hz": 55, "ms": 900, "decay": 0.5}, {"wave": "noise", "ms": 140, "lowpass": 800, "decay": 2}]}},
@@ -147,6 +150,9 @@
     {"on": "feature/gas/on", "group": "objective", "synth": {"wave": "noise", "ms": 600, "lowpass": 1800, "decay": 0.5, "layers": [{"hz": 70, "ms": 300, "decay": 1.5}]}},
     {"on": "feature/acid-flood/on", "group": "objective", "notes": "it spills over", "synth": {"wave": "noise", "ms": 800, "lowpass": 1100, "decay": 0.7, "layers": [{"hz": 60, "endHz": 40, "ms": 500, "decay": 1.2}]}},
     {"on": "feature/acid-band/on", "group": "objective", "volumeDb": -4, "synth": {"wave": "noise", "ms": 400, "lowpass": 1200, "decay": 0.9}},
+    {"on": "feature/acid-front/on", "group": "objective", "synth": {"wave": "noise", "ms": 600, "lowpass": 1800, "decay": 0.5, "layers": [{"hz": 70, "ms": 300, "decay": 1.5}]}},
+    {"on": "feature/collapsing-floor/on", "group": "objective", "volumeDb": 2, "notes": "the slab drops", "synth": {"wave": "noise", "ms": 500, "lowpass": 700, "decay": 1.2, "layers": [{"hz": 80, "endHz": 35, "ms": 500, "decay": 1.2}]}},
+    {"on": "feature/spore-vent/on", "group": "objective", "volumeDb": -8, "notes": "a soft puff", "synth": {"wave": "noise", "ms": 300, "lowpass": 1200, "decay": 1.2, "gain": 0.6}},
     {"on": "zone/appear", "group": "objective", "synth": {"hz": 220, "endHz": 440, "ms": 500, "decay": 0.6, "vibratoHz": 5, "vibratoSemitones": 0.2, "layers": [{"wave": "triangle", "hz": 880, "ms": 200, "delayMs": 350, "gain": 0.4}]}},
     {"on": "zone/progress", "group": "objective", "volumeDb": -3, "synth": {"wave": "triangle", "hz": 1320, "ms": 60, "decay": 2, "layers": [{"wave": "triangle", "hz": 1760, "ms": 60, "delayMs": 50, "gain": 0.5}]}},
     {"on": "zone/complete", "group": "objective", "synth": {"wave": "triangle", "hz": 523, "ms": 600, "layers": [{"wave": "triangle", "hz": 659, "ms": 600}, {"wave": "triangle", "hz": 784, "ms": 600}]}},
@@ -187,6 +193,8 @@
 
     {"on": "kill", "group": "kill", "synth": {"wave": "noise", "ms": 90, "lowpass": 2400, "decay": 2, "layers": [{"hz": 500, "endHz": 160, "ms": 90, "gain": 0.5}]}},
     {"on": "kill/enemy/bloater", "group": "kill", "volumeDb": 2, "notes": "wet pop", "synth": {"wave": "noise", "ms": 160, "lowpass": 900, "decay": 1.5, "layers": [{"hz": 200, "endHz": 60, "ms": 180}]}},
+    {"on": "kill/enemy/splitter", "group": "kill", "volumeDb": 2, "notes": "the split: three wet pops, one per Splitling", "synth": {"wave": "triangle", "hz": 260, "endHz": 520, "ms": 45, "repeat": 3, "gapMs": 45, "decay": 1.2, "noise": 0.35, "lowpass": 1800}},
+    {"on": "kill/enemy/splitling", "group": "kill", "volumeDb": -2, "notes": "a small wet tick", "synth": {"wave": "triangle", "hz": 520, "endHz": 260, "ms": 55, "decay": 1.6, "noise": 0.3, "lowpass": 2200}},
     {"on": "kill/enemy/brute", "group": "kill", "volumeDb": 2, "synth": {"wave": "noise", "ms": 140, "lowpass": 600, "decay": 1.5, "layers": [{"hz": 120, "endHz": 40, "ms": 220}]}},
     {"on": "kill/enemy/sniper-drone", "group": "kill", "notes": "electric fizzle", "synth": {"wave": "square", "hz": 1800, "endHz": 200, "ms": 160, "crush": 4, "noise": 0.3, "lowpass": 5000}},
     {"on": "kill/enemy/sentry", "group": "kill", "synth": {"wave": "square", "hz": 600, "endHz": 120, "ms": 120, "crush": 3, "noise": 0.4, "lowpass": 4000}},

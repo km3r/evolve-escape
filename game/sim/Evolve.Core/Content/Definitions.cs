@@ -134,6 +134,8 @@ public sealed record EnemyDef
 {
     /// <summary>A boss's short epithet for its intro ("riot-control mech"); display only.</summary>
     public string? Epithet { get; init; }
+    /// <summary>The HUD's word while a boss is open to extra damage (default "OVERHEATED", for machines); display only.</summary>
+    public string? OpeningWord { get; init; }
     public required string Id { get; init; }
     public required string Display { get; init; }
     public string[] Tags { get; init; } = [];
@@ -1988,6 +1990,22 @@ public sealed record ArenaFeatureDef
     public float[]? Circle { get; init; }
     public string? Layout { get; init; }
     public FeatureWithDef? With { get; init; }
+    /// <summary>When it is on during a wave (Biome 2: spore vents, falling floor). Null = on for the whole wave.</summary>
+    public FeatureScheduleDef? Schedule { get; init; }
+}
+
+/// <summary>
+/// A static feature's timetable, in wave frames. The kind's warning always runs in full before it turns on, so
+/// <see cref="StartFrames"/> is the moment it is live, not the moment the warning starts.
+/// </summary>
+public sealed record FeatureScheduleDef
+{
+    /// <summary>Wave frame it first turns on (at least the kind's warning).</summary>
+    public required int StartFrames { get; init; }
+    /// <summary>Frames it stays on; null = it stays for the rest of the wave (a floor that falls).</summary>
+    public int? OnFrames { get; init; }
+    /// <summary>Frames from one turn-on to the next; null = once. Needs <see cref="OnFrames"/>.</summary>
+    public int? EveryFrames { get; init; }
 }
 
 /// <summary>
@@ -2005,6 +2023,8 @@ public sealed record FeatureKindDef
     public bool BlocksShots { get; init; }
     /// <summary>On, its cells are closed in the enemy flow field (with <see cref="BlocksBodies"/>).</summary>
     public bool BlocksFlow { get; init; }
+    /// <summary>On, there is no floor here (a pit): pickups, heals, spawn markers and revive markers inside move to its edge (with <see cref="BlocksBodies"/>).</summary>
+    public bool NoFloor { get; init; }
     /// <summary>On, it hurts players inside (zone damage: dash i-frames don't dodge it). Null = harmless.</summary>
     public FeatureHurtsDef? Hurts { get; init; }
     /// <summary>It also hurts enemies inside (the live floor, the gas): no kill credit, no drops.</summary>

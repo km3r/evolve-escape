@@ -74,12 +74,14 @@ public static class BotInput
             {
                 GoRevive(world, p, px, py, commands);
                 DodgeBeams(world, p, px, py, commands, prof);
+                commands[p] = BotHazards.RoundPits(world, px, py, commands[p]);
                 continue;
             }
             bool objectiveAim = commands[p].AimX != enemyAimX || commands[p].AimY != enemyAimY;
             Handicap(world, p, tx, ty, objectiveAim, commands, prof);
             GoRevive(world, p, px, py, commands); // a revive beats kiting; dodges below still win
             if (!DodgeBeams(world, p, px, py, commands, prof) && prof.KiteRadius <= 0f) DodgeTelegraphs(world, p, px, py, commands, prof); // kiting already treats noticed telegraphs as no-go floor
+            commands[p] = BotHazards.RoundPits(world, px, py, commands[p]);
             if (prof.DashChance > 0f) DashOut(world, p, commands, prof);
             commands[p] = BotFloor.StayDry(world, p, commands[p], prof);
         }
@@ -194,7 +196,7 @@ public static class BotInput
 
     private static float Danger(World world, int p, float x, float y, float r, BotProfile prof)
     {
-        float d = 0f;
+        float d = BotHazards.Warned(world, x, y, prof);
         // Telegraphs the bot has noticed (reaction delay, one dodge draw each) count as no-go floor until their dash ends.
         foreach (TelegraphState t in world.Telegraphs)
             if (world.Tick >= t.StartTick + prof.ReactionTicks && world.Tick < t.ImpactTick + 15 && t.Contains(x, y, 0.6f)

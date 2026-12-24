@@ -13,6 +13,7 @@ namespace Evolve.Client;
 /// <list type="bullet">
 /// <item><c>renderer/wall-segment</c>: a laser fence between steel posts on every blocking rect (WorldView.FeatureWalls.cs).</item>
 /// <item><c>renderer/stripes</c>: an electrified striped floor on a feature's ground zone (WorldView.FeatureStripes.cs).</item>
+/// <item><c>renderer/spores</c>, <c>renderer/pit</c>: Biome 2's timed floor hazards (WorldView.FeatureHazards.cs).</item>
 /// <item><c>renderer/volume</c>: a tinted area with a hard edge, warned areas outlined (drawn by the HUD, <see cref="Ui.WaveHud"/>).</item>
 /// </list>
 /// </summary>
@@ -22,11 +23,14 @@ public static class FeatureRenderers
     /// <summary>A kind with no renderer that hurts through a ground zone keeps the plain zone decal.</summary>
     public const string Zone = "renderer/zone";
 
-    public static readonly string[] All = [WallSegment, Stripes, Volume, Zone];
+    /// <summary>Biome 2 (WorldView.FeatureHazards.cs): a vent whose cloud swells and comes up; a floor that cracks, then a hole.</summary>
+    public const string Spores = "renderer/spores", Pit = "renderer/pit";
+
+    public static readonly string[] All = [WallSegment, Stripes, Volume, Zone, Spores, Pit];
 
     /// <summary>The default look for a kind with no presentation entry, by what it does.</summary>
     public static string Default(FeatureKindDef kind) =>
-        kind.BlocksBodies ? WallSegment : kind.Hurts?.MaxHpSharePerSecond != null ? Volume : Zone;
+        kind.NoFloor ? Pit : kind.BlocksBodies ? WallSegment : kind.Hurts?.MaxHpSharePerSecond != null ? Volume : Zone;
 }
 
 public sealed partial class WorldView

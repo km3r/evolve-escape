@@ -105,7 +105,7 @@ public class StateCoverageTests
         "_phase",
         "_picks",
         "_pickups",
-        "_heals", "_healsThisWave", "_nextHealId", "_prepBreak",
+        "_children", "_heals", "_healsThisWave", "_nextHealId", "_prepBreak",
         "_projectiles",
         "_queue",
         "_reactionCooldown",
@@ -157,6 +157,7 @@ public class StateCoverageTests
         "_statusDurationTicks",
         "_statusIntervalTicks",
         "_shieldLockoutDefault",
+        "_featureSchedules", // the arena's timetables (content); the instances they start are hashed
         "_fixedArena",
         "_xpEarned", // runner statistic: XP gained this run, derived from GiveXp calls (N1 Issue 14)
         "_eliteTags",

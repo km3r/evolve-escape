@@ -311,6 +311,15 @@ public static partial class Kit
         CardShape(c, r, kind, fill, focus ? Ui.Focus : Ui.CardLine, focus ? FocusW : Hair);
         Color tx = dim ? Ui.Txt2 with { A = 0.55f } : Ui.Txt, tx2 = dim ? Ui.Off : Ui.Txt2;
         float x = r.Position.X + S3, w = r.Size.X - 2 * S3, y = r.Position.Y + S2 + (kind == CardKind.Implant ? 4 : 0);
+        // Two lines of name on a compact card at 115%: the price steps down and the padding tightens, the name is never cut.
+        int num = TNum;
+        if (compact && NameBlock(y + Line(TMin)) is { Fits: false }) { num = TMin; y -= S1; }
+        Ui.Block NameBlock(float top)
+        {
+            float h = compact ? MathF.Max(Line(TMin), MathF.Min(Line(TLabel) * nameLines + 1, r.End.Y - S1 - Line(num) - top)) : Line(TLabel) * nameLines + 1;
+            Ui.Block b = Ui.Layout(name, TLabel, w, h, Ui.Bold, nameLines);
+            return b.Fits || shortName == null ? b : Ui.Layout(shortName, TLabel, w, h, Ui.Bold, nameLines);
+        }
         // Kind row: glyph + word, and the state marks on the right.
         float mx = r.End.X - S3, my = y + (Line(TMin) - IconMin) / 2;
         void Mark(string glyph) { mx -= IconMin; Ui.Draw(c, glyph, new Vector2(mx, my), IconMin, tx); mx -= S1; }
@@ -321,14 +330,13 @@ public static partial class Kit
         float kindY = y, kindRoom = MathF.Max(8, mx - x - IconMin - S1);
         y += Line(TMin) + gap;
         // Reflow (§3.1): wrap and step down in the lines the card has, then the short form (never "…").
-        Ui.Block nb = Ui.Layout(name, TLabel, w, Line(TLabel) * nameLines + 1, Ui.Bold, nameLines);
-        if (!nb.Fits && shortName != null) nb = Ui.Layout(shortName, TLabel, w, Line(TLabel) * nameLines + 1, Ui.Bold, nameLines);
+        Ui.Block nb = NameBlock(y);
         Ui.Draw(c, new Vector2(x, y), nb, tx, w);
-        y += Line(TLabel) * (detail != null ? nb.Lines.Count : nameLines) + gap; // what it does follows the name's last line
+        y += (compact ? MathF.Min(nb.Pitch, Line(TLabel)) : Line(TLabel)) * (detail != null ? nb.Lines.Count : nameLines) + gap; // what it does follows the name's last line
         // The bottom row: the price ends space.4 above the ribbon's band where the card has the room (BUG-0013: nothing touches it).
         bool band = ribbon.Length > 0 && !compact;
         float bandTop = r.End.Y - Line(TMin) - S1 - 2;
-        float py = value == "" && !band ? r.End.Y - (compact ? S1 : S2) : compact ? r.End.Y - S1 - Line(TNum) : !band ? r.End.Y - S2 - Line(TNum) : bandTop - Line(TNum) - Math.Clamp(bandTop - Line(TNum) - y, S1, S4);
+        float py = value == "" && !band ? r.End.Y - (compact ? S1 : S2) : compact ? r.End.Y - S1 - Line(num) : !band ? r.End.Y - S2 - Line(num) : bandTop - Line(num) - Math.Clamp(bandTop - Line(num) - y, S1, S4);
         // Chips row: NEW / can't afford (reason chip, words), when the card has a row for it.
         bool poor = state.HasFlag(CardState.CantAfford), chips = !compact || y + ChipH <= py + 1, said = false;
         float cx = x;
@@ -336,8 +344,8 @@ public static partial class Kit
         if (chips && poor)
         {
             string words = $"need {(need >= 0 ? need : price)}";
-            if (!compact) Chip(c, new Vector2(cx, y), ChipKind.Status, words, G.Ban, maxW: r.End.X - S3 - cx);
-            else // a compact card is too narrow for the chip's plate: the same glyph and words without it
+            if (!compact && ChipWidth(words, G.Ban) <= r.End.X - S3 - cx) Chip(c, new Vector2(cx, y), ChipKind.Status, words, G.Ban, maxW: r.End.X - S3 - cx);
+            else // a narrow card has no room for the chip's plate: the same glyph and words without it
             {
                 Ui.Draw(c, G.Ban, new Vector2(cx, y + (Line(TMin) - IconMin) / 2), IconMin, tx);
                 Ui.Text(c, new Vector2(cx + IconMin + S1, y), words, TMin, tx, Ui.Bold, r.End.X - S2 - cx - IconMin - S1);
@@ -349,28 +357,28 @@ public static partial class Kit
         if (!shown && !string.IsNullOrEmpty(detailShort)) Details(c, new Rect2(x, y, w, py - y), detailShort, tx);
         // Price, bottom right, tabular (or the value words in its place).
         float right = r.End.X - S3;
-        if (value != null) right -= Ui.Text(c, new Vector2(x, py), value, TNum, tx, Ui.Bold, w, HorizontalAlignment.Right);
+        if (value != null) right -= Ui.Text(c, new Vector2(x, py), value, num, tx, Ui.Bold, w, HorizontalAlignment.Right);
         else
         {
             string p = price.ToString(CultureInfo.InvariantCulture);
-            float pw = Ui.Width(p, TNum, Ui.Bold);
-            Ui.Text(c, new Vector2(right - pw, py), p, TNum, poor ? tx2 : tx, Ui.Bold);
-            Ui.Draw(c, G.Coin, new Vector2(right - pw - IconMin - S1, py + (Line(TNum) - IconMin) / 2), IconMin, tx2);
+            float pw = Ui.Width(p, num, Ui.Bold);
+            Ui.Text(c, new Vector2(right - pw, py), p, num, poor ? tx2 : tx, Ui.Bold);
+            Ui.Draw(c, G.Coin, new Vector2(right - pw - IconMin - S1, py + (Line(num) - IconMin) / 2), IconMin, tx2);
             right -= pw + IconMin + S1;
         }
         string kindRow = "";
         if (compact)
         {
             float room = right - S1 - x;
-            if (poor && !said) { Ui.Draw(c, G.Ban, new Vector2(x, py + (Line(TNum) - IconMin) / 2), IconMin, tx); room -= IconMin + S1; x += IconMin + S1; } // no row for the chip: ⊘ by the price
-            if (!said && state.HasFlag(CardState.New)) { if (ChipWidth("NEW") <= room) Chip(c, new Vector2(x, py + (Line(TNum) - ChipH) / 2), ChipKind.Status, "NEW"); }
+            if (poor && !said) { Ui.Draw(c, G.Ban, new Vector2(x, py + (Line(num) - IconMin) / 2), IconMin, tx); room -= IconMin + S1; x += IconMin + S1; } // no row for the chip: ⊘ by the price
+            if (!said && state.HasFlag(CardState.New)) { if (ChipWidth("NEW") <= room) Chip(c, new Vector2(x, py + (Line(num) - ChipH) / 2), ChipKind.Status, "NEW"); }
             else if (ribbon.Length > 0)
             {
                 // On the free row above the price, else beside it, else its short form (the first part); on a card with no room
                 // for either it takes the place of the kind's word (the kind's glyph stays): what it completes matters more.
                 string rib = Ui.FirstAt(room, Ui.Scaled(TMin), Ui.Bold, ribbon, ribbon.Split(" · ")[0]);
                 if (!said && string.IsNullOrEmpty(detail) && y + Line(TMin) <= py + 1 && Ui.Fits(ribbon, TMin, w, Ui.Bold)) Ui.Text(c, new Vector2(r.Position.X + S3, y), ribbon, TMin, tx, Ui.Bold, w);
-                else if (rib.Length > 0) Ui.TextMid(c, new Vector2(x, py), Line(TNum), rib, TMin, tx, Ui.Bold, room);
+                else if (rib.Length > 0) Ui.TextMid(c, new Vector2(x, py), Line(num), rib, TMin, tx, Ui.Bold, room);
                 else kindRow = Ui.FirstAt(kindRoom, Ui.Scaled(TMin), Ui.Bold, ribbon, ribbon.Split(" · ")[0], ribbon.Split(':')[0]);
             }
         }
@@ -378,7 +386,7 @@ public static partial class Kit
         {
             var rr = new Rect2(r.Position.X + 2, bandTop, r.Size.X - 4, Line(TMin) + S1);
             Ui.Box(c, rr, Ui.Header, null, 0, RSm);
-            string rib = Ui.First(rr.Size.X - 2 * S2, TMin, Ui.Bold, ribbon, ribbon.Split(" · ")[0]); // the ribbon's short form: its first part
+            string rib = Ui.First(rr.Size.X - 2 * S2, TMin, Ui.Bold, ribbon, ribbon.Split(" · ")[0], ribbon.Split(':')[0]); // the ribbon's short form: its first part
             Ui.TextMid(c, rr.Position + new Vector2(S2, 0), rr.Size.Y, rib, TMin, tx, Ui.Bold, rr.Size.X - 2 * S2);
         }
         Ui.Text(c, new Vector2(r.Position.X + S3 + IconMin + S1, kindY), kindRow.Length > 0 ? kindRow : KindWord(kind), TMin, kindRow.Length > 0 ? tx : tx2, Ui.Bold, kindRoom);

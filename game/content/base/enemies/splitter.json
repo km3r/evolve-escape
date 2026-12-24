@@ -1,0 +1,33 @@
+{
+  "id": "enemy/splitter",
+  "display": "Splitter",
+  "notes": "Spec: docs/design/content/enemies/splitter.md. A slow body that leaves three Splitlings when it dies, from any cause; its threat covers them.",
+  "tags": [],
+  "threatCost": 5,
+  "stats": {
+    "hp": 80,
+    "moveSpeed": 2,
+    "radius": 0.75,
+    "contactDamage": 8
+  },
+  "maxAlive": [
+    5,
+    7,
+    9,
+    11
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/chase"
+    },
+    {
+      "use": "behaviour/split-on-death",
+      "params": {
+        "enemyId": "enemy/splitling",
+        "count": 3,
+        "ringRadius": 1.2,
+        "markerTicks": 12
+      }
+    }
+  ]
+}

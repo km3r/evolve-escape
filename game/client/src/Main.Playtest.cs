@@ -29,6 +29,9 @@ namespace Evolve.Client;
 public partial class Main
 {
     private PlaytestRecorder _recorder = null!;
+    /// <summary>The run's numbers for the results screen when no playtest log counts them (recording off, or the demo).</summary>
+    private RunTelemetry? _ownStats;
+    private RunTelemetry? RunStats => _recorder.Telemetry ?? _ownStats;
     private PlaytestPrefs _prefs = new();
     private string _prefsPath = "";
     private Ui.FeedbackCard _note = null!;
@@ -252,6 +255,7 @@ public partial class Main
     private void PlaytestAfterStep(World w)
     {
         _recorder.OnStep(w);
+        if (_ownStats != null && ReferenceEquals(_ownStats.World, w)) _ownStats.Observe();
         // The pulse follows a wave → break change (however the wave ended); not after the last wave: results ask instead.
         if (w.Run is not RunView r) return;
         if (r.Phase == RunPhase.Wave) _ptWaveSeen = r.WaveIndex;
@@ -272,12 +276,14 @@ public partial class Main
         _pulseWave = _ptWaveSeen = -1;
         _questionsAsked = false;
         Ui.Ui.Content = _session!.World.Content; // shop and details show the tuned numbers
+        _ownStats = _mode == Mode.Demo ? new RunTelemetry(_session.World) : null;
         if (_mode != Mode.Playing) return;
         _recorder.BeginRun(_session, new PlaytestRunInfo
         {
             Scenario = _scenario?.Id, ScenarioTitle = _scenario?.Title ?? (_session.World.Setup.Run ?? "scene"),
             Variant = _variant?.Id, Patches = [.. _runPatches],
         }, _consoleLines);
+        if (_recorder.Telemetry == null) _ownStats = new RunTelemetry(_session.World);
         if (_recorder.Enabled && _recorder.RunIndex == 1) PtToast("Playtest log on · F2 note · View / F1 mark · F4 stats · F6 tuning", 5);
         else if (_runPatches.Count > 0) PtToast($"Tuned run: {_runPatches.Count} change(s) (PLAYTEST › TUNING)", 4);
     }

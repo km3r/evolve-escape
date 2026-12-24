@@ -1,0 +1,13 @@
+{
+  "id": "feature/collapsing-floor",
+  "display": "Falling floor",
+  "notes": "docs/design/content/biomes/overgrown-labs.md Hazards: cracks for 90 f, then a pit for the rest of the wave. You walk round it, shots and lobs cross it. A player on it is pushed to the edge and hit once; enemies are only pushed. Nothing rests over it (pickups, heals and revive markers go to the edge).",
+  "blocksBodies": true,
+  "blocksFlow": true,
+  "noFloor": true,
+  "warningFrames": 90,
+  "onSolid": {
+    "pushOut": true,
+    "damage": 10
+  }
+}

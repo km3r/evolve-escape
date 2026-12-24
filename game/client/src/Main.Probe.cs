@@ -188,6 +188,40 @@ public partial class Main
                     screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
                 });
             }
+            for (int modal = 0; modal <= 1; modal++)
+            {
+                int m = modal;
+                yield return new Shot($"break {n}P seed {k + 1} {(m == 0 ? "shop details" : "craft preview")}", () => { screen.ProbeModal(s.World, m); screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c)); });
+            }
+            screen.ProbeHide();
+        }
+
+        // The prep break (starting picks) and a pick that replaces an implant, then the Exchange: TRADE and its three composers.
+        for (int n = 1; n <= 4; n++)
+        {
+            var s = new RunSession(content, new WorldSetup { Seed = 1, PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/biome-1" });
+            for (int p = 1; p <= n; p++)
+                foreach (string implant in new[] { "hydra-gland", "reactive-plating" }) s.Console($"give mutation {implant} {p}");
+            var screen = new Ui.BreakScreen(this) { OpenDelay = 0 };
+            void Step() => screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
+            Step();
+            yield return new Shot($"prep {n}P", () => { screen.ProbeState(0, false); Step(); });
+            yield return new Shot($"prep {n}P replace", () => { screen.ProbeModal(s.World, 2); Step(); });
+            screen.ProbeHide();
+            if (n == 1) continue;
+            foreach (string line in new[] { "run goto 5", "wave win", "branch force 3", "run goto 6", "wave win", "give weapon flare-pistol 1 2" }) s.Console(line);
+            for (int p = 1; p <= n; p++) s.Console($"give currency 400 {p}");
+            screen = new Ui.BreakScreen(this) { OpenDelay = 0 };
+            Step();
+            yield return new Shot($"exchange {n}P", () => { screen.ProbeState(4, false); Step(); });
+            for (int modal = 3; modal <= 5; modal++)
+            {
+                int m = modal;
+                yield return new Shot($"exchange {n}P composer {m - 2}", () => { screen.ProbeModal(s.World, m); Step(); });
+            }
+            // P1 asks P2: the outgoing row and the request banner.
+            s.Act(new Evolve.Core.Runs.BreakCommand(0, "action/gift", "20", 1));
+            yield return new Shot($"exchange {n}P request", () => { screen.ProbeState(4, false); Step(); });
             screen.ProbeHide();
         }
 
@@ -216,19 +250,28 @@ public partial class Main
             s.Console("wave win");
             for (int p = 0; p < n; p++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/ready"));
             s.Step(new PlayerCommand[SimConstants.MaxPlayers]);
+            for (int p = 1; p <= n; p++) // a full build each: long names, evolved, every body slot, several strains
+                foreach (string give in new[] { "weapon security-smg {0} 3", "weapon tesla-coil {0} 2", "weapon railgun {0} 2", "mutation cryo-lattice-implant {0}", "mutation frost-treads {0}", "mutation shard-spine {0}", "mutation coolant-serum {0}", "mutation adrenal-serum {0}", "item ballistics-chip {0}" })
+                    s.Console("give " + string.Format(System.Globalization.CultureInfo.InvariantCulture, give, p));
             s.Console("wave lose");
-            var res = new Ui.ResultsScreen(this);
+            var counted = new Evolve.Core.Telemetry.RunTelemetry(s.World);
+            var res = new Ui.ResultsScreen(this) { StatsOf = counted.LivePlayer };
             res.Open(s.World);
             ApplyResult applied = ProfileRules.Apply(new ProfileData(), s.BuildRunResult() with { Tainted = false }, "2026-11-14", content);
             var done = new ChallengeOutcome("challenge/cold-storage", "Cold Storage", true, n - 1, ["mutation/hypothermic-serum"],
                 [UnlockRules.UnlockLine(content, "mutation/hypothermic-serum")], new(1, 2), new(2, 2), "Best: Cryo 2/2");
             res.Research = new Ui.ResearchView(applied with { Challenges = [done] }, 64, 64 + applied.Research, true, false, LabRules.Next(content, applied.Profile));
-            int count = n;
             yield return new Shot($"results {n}P card", () => res.ProbeState(card: true, research: false, details: false));
             yield return new Shot($"results {n}P", () => res.ProbeState(card: false, research: false, details: false));
-            if (count > 1) yield return new Shot($"results {n}P research", () => res.ProbeState(card: false, research: true, details: false));
-            yield return new Shot($"results {n}P details", () => res.ProbeState(card: false, research: false, details: true));
+            yield return new Shot($"results {n}P research", () => res.ProbeState(card: false, research: true, details: false));
+            for (int page = 0; page < 4; page++) // the build sheet's pages, RUN STATS last (fewer pages: the last one again)
+            {
+                int pg = page;
+                yield return new Shot($"results {n}P build {page + 1}", () => res.ProbeState(card: false, research: false, details: true, page: pg));
+            }
             res.Close();
+            var builds = new Ui.BuildsPage(this);
+            yield return new Shot($"pause builds {n}P", () => builds.Show(s.World), builds.Hide);
         }
 
         // The wave HUD at 1–4P (corner panels, objective, in-world HP bars).

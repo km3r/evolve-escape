@@ -54,6 +54,7 @@ public class ContractTests
         ["behaviour/brood"] = "{\"enemyId\":\"enemy/crawler\"}",
         ["behaviour/heal-tether"] = "{\"sharePerSecond\":0.06}",
         ["behaviour/flank"] = "{\"ringRadius\":4.5}",
+        ["behaviour/split-on-death"] = "{\"enemyId\":\"enemy/crawler\"}",
         ["behaviour/hover-edge"] = "{\"inset\":2.5}",
         ["behaviour/sniper"] = "{\"damage\":25,\"kind\":\"hit\"}",
         ["behaviour/spread-fire"] = "{\"windupTicks\":30,\"damage\":5,\"kind\":\"hit\"}",

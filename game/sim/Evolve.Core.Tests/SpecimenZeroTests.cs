@@ -136,7 +136,7 @@ public class SpecimenZeroTests
         float hp = w.Hp(0), addHp = w.Enemies.ToArray().First(e => e.Id == add).Hp;
         for (int t = 0; t < 31; t++) w.Step(Idle);
         float lost = hp - w.Hp(0);
-        Assert.InRange(lost, 5.1f, 10f); // two ticks of 5 (one on entry, one half a second later), less armor
+        Assert.InRange(lost, 6.1f, 12f); // two ticks of 6 (one on entry, one half a second later), less armor
         Assert.Equal(addHp, w.Enemies.ToArray().First(e => e.Id == add).Hp);
     }
 

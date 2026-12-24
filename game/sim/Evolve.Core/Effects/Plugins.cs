@@ -413,6 +413,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.BurrowBehaviour());
         registry.AddBehaviour(new Enemies.BroodBehaviour());
         registry.AddBehaviour(new Enemies.HealTetherBehaviour());
+        registry.AddBehaviour(new Enemies.SplitOnDeathBehaviour());
         registry.AddBreakAction(new Runs.ReadyAction());
         registry.AddBreakAction(new Runs.VoteAction());
         registry.AddBreakAction(new Runs.PickAction());

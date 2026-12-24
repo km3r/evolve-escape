@@ -3,7 +3,7 @@
   "display": "Acid flood",
   "notes": "Specimen Zero's flood and its sunken islands: hurts players only, so the boss and its adds wade. Shares the enemy pools' damage timer: a hop over a channel costs one tick.",
   "hurts": {
-    "damagePerTick": 5
+    "damagePerTick": 6
   },
   "hurtsEnemies": false,
   "sharesPoolTimer": true,
