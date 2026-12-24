@@ -209,7 +209,7 @@ public partial class Main : Node3D
         _panels = new Ui.WaveHud(this, _view);
         _disconnect = new Ui.DisconnectOverlay(this);
         _pause = new Ui.PauseMenu(this) { Preview = AbandonPreview, RestartBlocked = RestartBlocked, TipsOn = TipsOn, SetTips = SetTips };
-        _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode != Mode.Playing || _input.Router.IsConnected(slot) }; // only joined play has controllers to lose
+        _results = new Ui.ResultsScreen(this) { StatsOf = p => RunStats?.LivePlayer(p), DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode != Mode.Playing || _input.Router.IsConnected(slot) }; // only joined play has controllers to lose
         // --ui-keyboard: show keyboard glyphs for P1 in the demo (agents' screenshots of the keyboard layout).
         bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
         _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => kbGlyphs && slot == 0 ? Evolve.Core.Input.DeviceId.KeyboardMouse : _input.Router.DeviceInSlot(slot), TipsOn = slot => TipsOn(_input.Router.DeviceInSlot(slot)), Tips = TipTexts };
@@ -499,6 +499,9 @@ public partial class Main : Node3D
         if (_bench?.Recording == true) _bench.AllocView += allocUi0 - allocView0;
         _overlay.Update(world);
         _panels.Update(world, uiDelta);
+        if (_session?.World is World lw && lw.Run is RunView lr) // results say where someone left (the sim keeps only that they did)
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                if (_results.LeftAt[p].Length == 0 && lw.HasLeft(p)) _results.LeftAt[p] = Ui.ObjectiveHud.SlotLabel(lw, lr.WaveIndex);
         if (_session?.World is World rw && rw.Run != null && !_results.Visible && _panels.Objectives.RunEndShown(rw))
         {
             _results.BossName = _panels.Objectives.BossName;
@@ -826,6 +829,7 @@ public partial class Main : Node3D
         _replayStem = null; // a new session gets its own replay file
         _abandoned = false;
         _results.Abandoned = false;
+        Array.Fill(_results.LeftAt, "");
         _mode = mode;
         bool picked = _characters.Length > 0;
         DefaultsDef defaults = _content.Defaults; // presentation/defaults.json (N1 Issue 10)

@@ -572,6 +572,7 @@ public sealed class PauseMenu
     private void CardShell(UiCanvas c, string title, List<(string Text, int Size, bool Strong)> body, string act, string doing, bool kb, int who = -1)
     {
         Scrim(c);
+        Ui.Probe?.Cover(c, new Rect2(0, 0, Ui.W, Ui.H)); // the menu under the card is out of play (text-fit probe)
         var r = Ui.TextScale > 1.2f ? new Rect2(260, 120, 760, 560) : new Rect2(320, 216, 640, 368);
         Rect2 b = Modal(c, r, title, 0, 1, true);
         Ticks(c, r);
