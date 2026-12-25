@@ -1,0 +1,19 @@
+{
+  "id": "item/shared-battery",
+  "display": "Shared Battery",
+  "description": "You and allies within 6 m attack 8% faster.",
+  "short": "Team +8% attack speed",
+  "tags": [],
+  "price": 38,
+  "rarity": 2,
+  "unique": true,
+  "aura": {
+    "stat": "stat/attack-speed",
+    "radius": 6,
+    "ally": 0.08,
+    "self": 0.08,
+    "max": 0.2,
+    "scaleStat": "stat/support-power"
+  },
+  "notes": "Spec: docs/design/content/items/shared-battery.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+}

@@ -1,6 +1,6 @@
 # Weapon: Incinerator
 
-Status: Proposed · Owner: combat-designer · Last updated: 2026-11-04
+Status: Proposed · Owner: combat-designer · Last updated: 2026-11-24
 
 Units: 1 unit = 1 m; frames at 60 fps (`combat-and-controls.md`). All numbers are proposals `(tune)`; values go in data (ADR-0003).
 
@@ -27,7 +27,9 @@ A pulse every **6 frames**: a wide cone, half-angle 25–30°, length 3.5–4 un
 | **Aiming** | full rate, wide cone, **pierce** |
 | **Grace** (12 frames) | same, in the last direction |
 | **Focus** (RT held) | same, locked to the last aimed direction |
-| **Fallback** | pulse every **13 frames** (−55%), a **narrow jet at the nearest enemy, first enemy only**: no cone, no pierce. Burn still applies (§4.3) |
+| **Fallback** | pulse every **13 frames** (−55%, in pairs), a **narrow jet at the lock target**: no wide cone. Burn still applies (§4.3) |
+
+**Plain shot vs hand shot** (Q-165 (b), 2026-11-24; `weapons.md`): the jet is data, `delivery/cone` `fallbackHalfAngleDegrees` **6** (4–10) and `fallbackTargets` **2** (1–3; was "first enemy only" here: balance-analyst picks 1 or 2 against the trap line). **Not built yet:** the build fires the full 28° × 3 cone on fallback; Issue 23 fixes it. Live/Idle cues: cone indicator + tip reticle by hand; idle pulses drawn ×0.6 width with a grey edge.
 
 **State changes mid-cycle** (G08, `combat-and-controls.md`): the remaining pulse cooldown rescales by the rate ratio (fallback → by hand × 0.45; by hand → fallback ÷ 0.45), so toggling gains nothing.
 

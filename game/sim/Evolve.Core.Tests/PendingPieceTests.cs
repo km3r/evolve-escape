@@ -44,32 +44,68 @@ public class PendingPieceTests
     public void SynapseRelay_AndVoltSets_RaiseChainStats()
     {
         World w = Solo();
-        w.GiveMutation(0, "mutation/synapse-relay");
-        Assert.Equal(2f, w.PlayerStat(0, Stat("stat/chain-jumps")).Value, 3); // 2 since the 2026-11-13 implant pass
+        w.GiveMutation(0, "mutation/synapse-relay"); // Q-177 (b): reach and share, no jump add
+        Assert.Equal(0f, w.PlayerStat(0, Stat("stat/chain-jumps")).Value, 3);
+        Assert.Equal(1.5f, w.PlayerStat(0, Stat("stat/chain-radius")).Value, 3);
+        Assert.Equal(0.7f, w.PlayerStat(0, Stat("stat/chain-damage")).Value, 3);
         w.GiveMutation(0, "mutation/ionized-serum"); // Volt 2: +1 jump
-        Assert.Equal(3f, w.PlayerStat(0, Stat("stat/chain-jumps")).Value, 3);
+        Assert.Equal(1f, w.PlayerStat(0, Stat("stat/chain-jumps")).Value, 3);
         w.GiveMutation(0, "mutation/galvanic-serum"); // Volt 3: chains can react
         Assert.Equal(1f, w.PlayerStat(0, Stat("stat/chain-can-react")).Value, 3);
+    }
+
+    private static int ChainHitCount(World w, int ticks)
+    {
+        int hits = 0;
+        for (int t = 0; t < ticks; t++)
+        {
+            w.Step(Idle);
+            foreach (SimEvent e in w.Events) if (e.Type == SimEventType.Hit) hits++;
+        }
+        return hits;
     }
 
     [Fact]
     public void MoreChainJumps_MeansMoreChainHits()
     {
-        int ChainHits(bool relay)
+        int ChainHits(bool volt2)
         {
             World w = Solo("weapon/tesla-coil");
-            if (relay) w.GiveMutation(0, "mutation/synapse-relay");
+            w.GiveMutation(0, "mutation/ionized-serum");
+            if (volt2) w.GiveMutation(0, "mutation/galvanic-serum"); // Volt 2: +1 jump (Galvanic fills nothing on a Shock weapon)
             (float x, float y) = w.Position(0);
             for (int i = 0; i < 6; i++) w.SpawnEnemy("enemy/brute", x + 2.5f + i * 1.4f, y);
-            int hits = 0;
-            for (int t = 0; t < 120; t++)
-            {
-                w.Step(Idle);
-                foreach (SimEvent e in w.Events) if (e.Type == SimEventType.Hit) hits++;
-            }
-            return hits;
+            return ChainHitCount(w, 120);
         }
         Assert.True(ChainHits(true) > ChainHits(false));
+    }
+
+    [Fact]
+    public void SynapseRelay_ChainsReachFurther_AndHitHarder()
+    {
+        // One jolted target, a second enemy 3.5 u away: out of jolt's 2.5 u reach, inside Relay's 2.5 + 1.5.
+        (int Hits, float Max) Chain(bool relay)
+        {
+            World w = Solo("weapon/cattle-prod"); // short reach: it never hits them itself
+            if (relay) w.GiveMutation(0, "mutation/synapse-relay");
+            (float x, float y) = w.Position(0);
+            int a = w.SpawnEnemy("enemy/brute", x + 6f, y);
+            int b = w.SpawnEnemy("enemy/brute", x + 9.5f, y);
+            Assert.True(w.ApplyStatusFromHit(a, "status/jolt", 0, 1, 20f));
+            int hits = 0;
+            float max = 0f;
+            for (int t = 0; t < 3; t++)
+            {
+                w.Step(Idle);
+                foreach (SimEvent e in w.Events)
+                    if (e.Type == SimEventType.Hit && e.EntityId == b) { hits++; max = MathF.Max(max, e.Amount); }
+            }
+            return (hits, max);
+        }
+        Assert.Equal(0, Chain(false).Hits);
+        (int hits, float amount) = Chain(true);
+        Assert.Equal(1, hits);
+        Assert.True(amount > 0.9f * 20f * 0.3f * 2f, $"share 0.3 + 0.7 = 1.0 of the 20 hit (armor aside): got {amount}");
     }
 
     [Fact]
@@ -511,7 +547,7 @@ public class PendingPieceTests
     }
 
     [Fact]
-    public void RotGrinder_SawHitsDropSporeClouds_CappedAtThree()
+    public void RotGrinder_SawHitsDropSporeClouds_CappedAtTwo()
     {
         World w = Solo("weapon/rot-grinder");
         w.SetGodMode(0, true);
@@ -523,7 +559,7 @@ public class PendingPieceTests
             w.Step(Idle);
             most = Math.Max(most, w.Zones.ToArray().Count(z => z.Owner == 0 && z.Weapon < 0));
         }
-        Assert.Equal(3, most);
+        Assert.Equal(2, most);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 # Weapon: Railgun
 
-Status: Proposed · Owner: combat-designer · Last updated: 2026-11-04
+Status: Proposed · Owner: combat-designer · Last updated: 2026-11-24
 
 Units: world units (1 u = 1 m); frames at 60 fps (`combat-and-controls.md`). Numbers are proposals `(tune)`; data holds the real values (ADR-0003). Slate row #4 (`weapons.md`).
 
@@ -28,6 +28,8 @@ Charge happens on its own while aiming: no button, no release. Each aimed cycle 
 | **Grace** (12 f) | Keeps charging in the last direction and fires if the charge finishes inside grace. **If grace ends mid-charge, the charge is lost** (no shot); the weapon is ready and fires its **uncharged fallback shot** at the next valid target, then runs fallback cooldowns (G08) |
 | **Focus** (RT held) | Same as aiming, in the last aimed direction, for as long as RT is held. Good for a fixed lane in corridors |
 | **Fallback** | **No charge.** An instant uncharged beam at the nearest enemy every 133 f (−55% rate). Stops at the first enemy (no pierce), no hit-stop, no sight line |
+
+**Built vs spec** (2026-11-24): the plain/hand split is built (`unchargedPierce` 0; `chargedPierce` 4 = 5 enemies; `chargedDamageScale` 1.05), but the **40 f charge isn't**: by hand it fires instantly every 60 f. Issue 23 shows the charge as presentation only: the laser sight fills over the last `aimState.chargeFillFrames` 40 of the hand cooldown and glints when ready (Q-165 (b)). The real sim charge and its grace rule stay `TBD:`.
 
 - Beam: instant, 0.35 u hit radius, visible 6 f then fades over 6 f. Stopped by cover (assumption).
 - **State changes mid-cycle** (G08, `combat-and-controls.md`): the remaining cooldown rescales by the rate ratio (fallback → by hand × 0.45, by hand → fallback ÷ 0.45), so starting to aim never waits out the 133 f fallback cooldown and toggling gains nothing. Grace and focus are by-hand states, so a charge keeps building through them.

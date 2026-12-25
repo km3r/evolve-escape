@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
 using Evolve.Core.Weapons;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
@@ -16,9 +17,10 @@ namespace Evolve.Client;
 /// </summary>
 public sealed partial class WorldView
 {
-    public static readonly string[] MuzzleStyles = ["burst", "cone", "ring", "star", "none"];
-    public static readonly string[] StreakStyles = ["bar", "beam", "bolt"];
-    public static readonly string[] AimStyles = ["chevron", "laser", "cone", "lob"];
+    // The style keys live with the records (Evolve.Ui) so evolve-runner validate checks data against the same lists.
+    public static readonly string[] MuzzleStyles = PresentationStyles.Muzzle;
+    public static readonly string[] StreakStyles = PresentationStyles.Streak;
+    public static readonly string[] AimStyles = PresentationStyles.Aim;
 
     private WeaponLookDef[] _look = [];
     private Dictionary<string, ShotShapeDef> _shapes = [];
@@ -171,20 +173,24 @@ public sealed partial class WorldView
     {
         Vector3? muzzle = StreakMuzzle(w, e);
         WeaponLookDef look = e.Weapon >= 0 && e.Weapon < _look.Length ? _look[e.Weapon] : new WeaponLookDef();
-        if (e.Amount > 0f) { AddWedge(e.X, e.Y, e.DX, e.DY, e.Amount, core, 0.12, muzzle); return; }
-        float width = 0.12f * look.StreakWidth;
+        // Issue 23: an aimed weapon's idle pulse is a thin grey-edged streak; a hand one keeps its owner-colour edge.
+        bool idle = IsModeAimed(e.Weapon) && (e.Flags & SimEventFlags.ByHand) == 0;
+        bool hand = IsModeAimed(e.Weapon) && !idle;
+        Color edge = idle ? Desaturate(core, AimCues.FallbackTrailSaturation) : hand && e.Owner >= 0 ? core.Lerp(PlayerColors[e.Owner], 0.5f) : core;
+        if (e.Amount > 0f) { AddWedge(e.X, e.Y, e.DX, e.DY, e.Amount, edge, 0.12, muzzle); return; }
+        float width = 0.12f * look.StreakWidth * (idle ? AimCues.FallbackStreakWidth : 1f);
         switch (look.Streak)
         {
             case "beam":
                 // A white-hot core inside a wider sheath of the weapon colour.
-                AddRibbon(e.X, e.Y, e.DX, e.DY, core, width * 2.4f, 0.16, muzzle, 0f, 0.35f);
+                AddRibbon(e.X, e.Y, e.DX, e.DY, edge, width * 2.4f, 0.16, muzzle, 0f, 0.35f);
                 AddRibbon(e.X, e.Y, e.DX, e.DY, core.Lerp(Colors.White, 0.7f), width * 0.7f, 0.12, muzzle, 0f, 1f);
                 break;
             case "bolt":
-                AddRibbon(e.X, e.Y, e.DX, e.DY, core.Lerp(Colors.White, 0.25f), width, 0.12, muzzle, 0.22f, 1f);
+                AddRibbon(e.X, e.Y, e.DX, e.DY, edge.Lerp(Colors.White, 0.25f), width, 0.12, muzzle, 0.22f, 1f);
                 break;
             default:
-                AddStreak(e.X, e.Y, e.DX, e.DY, core, width, 0.12, muzzle);
+                AddStreak(e.X, e.Y, e.DX, e.DY, edge, width, 0.12, muzzle);
                 break;
         }
     }
@@ -430,10 +436,69 @@ public sealed partial class WorldView
         return Math.Clamp(best, MathF.Min(minRange, range), range);
     }
 
+    // ---- Deployables (N1 Issue 7) ----------------------------------------------------------------------------------
+    // One renderer per presentation key (registries/deployables.json); a kind with an unknown key draws as a marker.
+
+    private delegate void DeployRenderer(World w, MeshInstance3D node, in DeployableState d, float a);
+
+    private Dictionary<string, DeployRenderer>? _deployRenderers;
+
+    private DeployRenderer DeployRendererFor(string key)
+    {
+        _deployRenderers ??= new Dictionary<string, DeployRenderer>(StringComparer.Ordinal)
+        {
+            ["lob"] = PlaceLob,
+            ["mine"] = PlaceMineDeployable,
+            ["drone"] = (World w, MeshInstance3D node, in DeployableState d, float a) =>
+            {
+                node.Visible = w.IsActive(d.Owner) && !w.IsOut(d.Owner);
+                PlaceDrone(w, node, d.CopyKey, d.X, d.Y); // its weapon's model (G9: it was a plain box)
+            },
+        };
+        return _deployRenderers.TryGetValue(key, out DeployRenderer? r) ? r : PlaceDeployableMarker;
+    }
+
+    /// <summary>A lob on its parabola: the weapon's own lob shape (G6: canister, pod, shard), tumbling end over end along its flight; else the orb.</summary>
+    private void PlaceLob(World w, MeshInstance3D node, in DeployableState l, float a)
+    {
+        float t = Math.Clamp((l.Elapsed + a) / MathF.Max(1, l.Duration), 0f, 1f);
+        float x = Lerp(l.FromX, l.X, t), y = Lerp(l.FromY, l.Y, t);
+        Mesh? shape = ShapeMesh(_look[l.Weapon].Shot);
+        node.Mesh = shape ?? _lobSphere;
+        var flight = new Vector3(l.X - l.FromX, 0f, -(l.Y - l.FromY));
+        Basis turn = shape != null && flight.LengthSquared() > 1e-6f
+            ? Basis.LookingAt(flight.Normalized(), Vector3.Up) * new Basis(Vector3.Right, -t * Mathf.Tau * 1.5f)
+            : Basis.Identity;
+        node.Transform = new Transform3D(turn, new Vector3(x, 0.6f + 4f * t * (1f - t) * 2.5f, -y));
+        node.MaterialOverride = CoreMaterial(l.Owner, l.Weapon);
+    }
+
+    /// <summary>A mine: arming blink at 2.5 Hz (under 3 Hz) on the light only; flash reduction: steady (§20.7.2).</summary>
+    private void PlaceMineDeployable(World w, MeshInstance3D node, in DeployableState mine, float a)
+    {
+        bool lightOn = mine.ArmTicks == 0 || A11y.FlashReduction || A11y.Blink(_time);
+        if (mine.ArmTicks > 0) A11y.Flash("mine-arming", 0.001f, 1f, A11y.FlashReduction ? 0f : (float)A11y.BlinkHz);
+        PlaceMine(node, mine, lightOn); // steel puck, prongs, light, trigger ring
+    }
+
+    /// <summary>A kind whose presentation key has no renderer yet: a small box in its weapon's core colour where it is.</summary>
+    private void PlaceDeployableMarker(World w, MeshInstance3D node, in DeployableState d, float a)
+    {
+        node.Mesh = _droneBox;
+        node.MaterialOverride = CoreMaterial(d.Owner, d.Weapon);
+        node.Transform = new Transform3D(Basis.Identity, new Vector3(d.X, 0.3f, -d.Y));
+    }
+
     // ---- Drones ---------------------------------------------------------------------------------------------------
 
     /// <summary>True when this loadout slot has a drone out: the drone is the weapon, so the orbiting copy is not drawn.</summary>
-    private static bool IsDroneSlot(World w, int p, int i) => w.Drones.ContainsKey(p * 8 + i);
+    private bool IsDroneSlot(World w, int p, int i)
+    {
+        IReadOnlyList<DeployableKind> kinds = _content.DeployableKinds;
+        for (int k = 0; k < kinds.Count; k++)
+            if (kinds[k].Def.Presentation == "drone" && w.Deployables.HasCopy(k, p, i)) return true;
+        return false;
+    }
 
     /// <summary>A drone as its weapon's model (G9: it was a plain box), turned to its last shot, bobbing a little.</summary>
     private void PlaceDrone(World w, MeshInstance3D node, int key, float x, float y)
@@ -443,7 +508,7 @@ public sealed partial class WorldView
         Mesh? model = weapon >= 0 ? _weaponModel[weapon] : null;
         node.Mesh = model ?? _droneBox;
         node.MaterialOverride = model == null ? DroneMaterial(p) : null;
-        Basis fix = model != null ? Presentation.Entry(_content.WeaponList[weapon].Id)!.Fix : Basis.Identity;
+        Basis fix = model != null ? Presentation.Entry(_content.WeaponList[weapon].Id)!.Fix() : Basis.Identity;
         Vector3 aim = weapon >= 0 ? new Vector3(w.WeaponAt(p, slot).AimX, 0f, -w.WeaponAt(p, slot).AimY) : Vector3.Zero;
         if (aim.LengthSquared() < 1e-6f) aim = Vector3.Forward;
         float bob = 0.08f * MathF.Sin((float)_time * 3.1f + key);
@@ -543,7 +608,7 @@ public sealed partial class WorldView
     }
 
     /// <summary>A placed mine: its body, its light (dark while the arming blink is off) and, once armed, a faint ring at its trigger radius.</summary>
-    private void PlaceMine(MeshInstance3D node, in MineState mine, bool lightOn)
+    private void PlaceMine(MeshInstance3D node, in DeployableState mine, bool lightOn)
     {
         node.Mesh = MineMesh(mine.Weapon);
         node.MaterialOverride = null;

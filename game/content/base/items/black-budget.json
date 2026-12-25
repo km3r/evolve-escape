@@ -1,0 +1,23 @@
+{
+  "id": "item/black-budget",
+  "display": "Black Budget",
+  "description": "+12% damage, +15 max HP. Each copy costs 50% more than the last.",
+  "short": "+12% damage, +15 max HP",
+  "tags": [],
+  "price": 100,
+  "rarity": 3,
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.12
+    },
+    {
+      "stat": "stat/max-hp",
+      "op": "flat",
+      "value": 15
+    }
+  ],
+  "priceRisePerCopy": 0.5,
+  "notes": "Spec: docs/design/content/items/black-budget.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+}

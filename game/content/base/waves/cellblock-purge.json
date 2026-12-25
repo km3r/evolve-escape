@@ -1,23 +1,32 @@
 {
   "id": "wave/cellblock-purge",
   "display": "Purge: Cellblock A",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W2: quota round(60 x 1.12) x playerMult; rate 1.25 x Survive; starvation guard; ends crisp (the objective caps alive at remaining + 5). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 4.2 -> 3.5 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): quota Q0 60 -> 50: 67/107/141/174 -> 56/90/118/146. 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1. Quota 56/90/118/146 -> 56/78/98/118 (= 56 x playerMultiplier) so the wave length holds.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W2: quota round(60 x 1.12) x playerMult; rate 1.25 x Survive; starvation guard; ends crisp (the objective caps alive at remaining + 5). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 4.2 -> 3.5 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): quota Q0 60 -> 50: 67/107/141/174 -> 56/90/118/146. 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1. Quota 56/90/118/146 -> 56/78/98/118 (= 56 x playerMultiplier) so the wave length holds. 2026-12-23 (playtest H4, enemies that don't walk straight at you): Stalker 3 and Spitter 1; the Crawler goes from 10 to 8. Quota 56/78/98/118 -> 48/67/84/101, because each kill is worth more threat now.",
   "type": "wave-type/purge",
   "params": {
-    "quota": [56, 78, 98, 118]
+    "quota": [
+      48,
+      67,
+      84,
+      101
+    ]
   },
   "spawns": {
     "pool": [
       "enemy/crawler",
       "enemy/guard",
       "enemy/lunger",
-      "enemy/bloater"
+      "enemy/bloater",
+      "enemy/stalker",
+      "enemy/spitter"
     ],
     "poolWeights": [
-      10,
+      8,
       3,
       3,
-      2
+      2,
+      3,
+      1
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,
@@ -85,6 +94,10 @@
         18,
         22
       ]
+    },
+    "fromDifficulty": {
+      "enemy/bloater": "difficulty/hard",
+      "enemy/spitter": "difficulty/hard"
     }
   },
   "targetSeconds": 50,

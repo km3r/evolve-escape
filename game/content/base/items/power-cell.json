@@ -2,6 +2,7 @@
   "id": "item/power-cell",
   "display": "Power Cell",
   "description": "Tech weapons deal +10% damage.",
+  "short": "Tech +10% damage",
   "tags": [],
   "price": 21,
   "modifiers": [

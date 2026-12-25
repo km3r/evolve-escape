@@ -13,17 +13,18 @@ public class FeedbackTests
     [Fact]
     public void FeedbackFile_Loads_AndEveryEventHasACue()
     {
-        FeedbackDef d = Def;
-        foreach (SimEventType t in new[] { SimEventType.Hit, SimEventType.Kill, SimEventType.Telegraph, SimEventType.Dash, SimEventType.PlayerHurt, SimEventType.Reaction, SimEventType.Mechanic })
-            Assert.Contains(d.Cues, c => c.Event == t);
-        Assert.Equal(d.Cues.Max(c => c.Priority), d.Cues.Single(c => c.Event == SimEventType.Telegraph).Priority);
+        var map = new SoundMap(Def);
+        Assert.Empty(map.Problems);
+        foreach (SimEventType t in new[] { SimEventType.Hit, SimEventType.Kill, SimEventType.Telegraph, SimEventType.Dash, SimEventType.PlayerHurt, SimEventType.Reaction })
+            Assert.True(map.Audible(map.Resolve(SoundKeys.ForEvent(t)!)), $"{t} has no audible cue");
+        Assert.True(map.Audible(map.Resolve("mechanic/warning")));
     }
 
     [Fact]
     public void HitStop_LimitHolds_InTheCrowdScene()
     {
         var limiter = new HitStopLimiter(Def.HitStop);
-        var w = new World(TestContent.Base, CrowdScene.Setup());
+        var w = new World(TestContent.Base, CrowdScene.Setup(TestContent.Base));
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         int granted = 0;
         for (int t = 0; t < 600; t++)
@@ -83,7 +84,7 @@ public class FeedbackTests
     {
         ulong Run(bool feedback)
         {
-            var w = new World(TestContent.Base, CrowdScene.Setup());
+            var w = new World(TestContent.Base, CrowdScene.Setup(TestContent.Base));
             var limiter = new HitStopLimiter(Def.HitStop);
             var mix = new CueMixer(Def.Voices);
             var commands = new PlayerCommand[SimConstants.MaxPlayers];

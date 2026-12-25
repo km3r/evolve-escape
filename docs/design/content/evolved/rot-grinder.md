@@ -1,6 +1,6 @@
 # Evolved: Rot Grinder
 
-Status: Approved (user, 2026-11-05) · Owner: systems-designer (recipe and tags; combat feel → combat-designer, Review notes) · Last updated: 2026-11-04
+Status: Approved (user, 2026-11-05) · Owner: systems-designer (recipe and tags; combat feel → combat-designer, Review notes) · Last updated: 2026-12-23
 
 Units, frames and power target as in `coilgun.md` (≈ 1.3–1.5× the stronger parent at T4 per wave, one slot).
 
@@ -53,6 +53,8 @@ Corrode stacks into the shared slot (cap 5, owner per stack); shred helps everyo
 - TBD (balance): drop clouds per revolution vs per N saw hits (`statusEvery`-like throttle) if 2.5 rev/s floods the cap.
 
 ## Review notes
+- **2026-12-23 (user: "buff Rot Grinder too"; main session):** the saws only shed spores when they touch someone, so at a distance the fusion had lost everything its Spore Pod parent did. It now also **lobs a spore cloud at the nearest enemy** on its own (`weapon/rot-grinder-spores`: 0.7/s, 7.5 u, 13.5 per tick at E3, about a T4 Spore Pod, at most 2 clouds). Saws: damage 46 → **54**, orbit 1.8 → **2 u**, saw 0.55 → **0.6 u**. Shed cloud: 5 → **10** per tick, 1.5 → **1.7 u**, cap 3 → **2** (4 clouds in all, two timers), and its damage now grows with the fusion level. Lobbed clouds are bio only, so they never heal through the melee lifesteal. Power 0.90 → 0.99 at a distance, 1.13 → 1.21 up close. Report: `docs/balance/2026-12-23-melee-fusions.md`.
+- **2026-12-22 (user: melee is "way underpowered compared to the risk of getting close"; main session):** damage 18 → **46**, orbit 1.3 → **1.8 u**, saw radius 0.45 → **0.55 u**, and the same while-held bonus, so it stays ahead of a tier 4 Bone Saw. The spore cloud is unchanged. Report: `docs/balance/2026-12-22-melee-and-items.md`.
 
 ### 2026-11-04 systems-designer → combat-designer (feel questions; please answer here)
 - Cloud at the last enemy hit vs at the player: which reads better in a melee scrum?

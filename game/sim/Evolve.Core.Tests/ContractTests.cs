@@ -23,6 +23,11 @@ public class ContractTests
         ["verb/grant-currency"] = "{\"fraction\":0.1,\"max\":15}",
         ["verb/bounce-hit"] = "{\"range\":4,\"damageShare\":0.4}",
         ["verb/buff"] = "{\"stat\":\"stat/armor\",\"value\":3,\"frames\":180,\"maxStacks\":3,\"key\":\"mutation/x\"}",
+        ["verb/play-cue"] = "{\"cue\":\"cue/sonic-chime\",\"value\":1}",
+        ["verb/feature-add"] = "{\"feature\":\"feature/live-floor\",\"radius\":2,\"frames\":120}",
+        ["verb/feature-set"] = "{\"handle\":\"rift\",\"op\":\"drop\"}",
+        ["verb/spawn-enemy"] = "{\"enemy\":\"enemy/crawler\",\"count\":{\"byUp\":[1,2,3,3]},\"markerFrames\":45}",
+        ["verb/set-channel"] = "{\"channel\":\"channel/vuln\",\"value\":0.25,\"frames\":60}",
         ["verb/test-resonate"] = "{\"status\":\"status/resonance\",\"stat\":\"stat/sonic-power\"}",
         ["objective/survive"] = "{\"seconds\":30}",
         ["objective/purge"] = "{\"quota\":[40,64,84,104]}",
@@ -43,6 +48,14 @@ public class ContractTests
         ["behaviour/sweep"] = "{\"windupTicks\":42,\"damage\":25,\"kind\":\"hit\"}",
         ["behaviour/keep-range"] = "{\"min\":5,\"max\":8}",
         ["behaviour/burst-fire"] = "{\"windupTicks\":30,\"damage\":6,\"kind\":\"hit\"}",
+        ["behaviour/lob-pool"] = "{\"windupTicks\":30,\"flightTicks\":40,\"damage\":8,\"kind\":\"hit\",\"poolDamage\":4}",
+        ["behaviour/leap-slam"] = "{\"windupTicks\":45,\"damage\":20,\"kind\":\"hit\"}",
+        ["behaviour/snare"] = "{\"windupTicks\":36,\"damage\":6,\"kind\":\"hit\"}",
+        ["behaviour/burrow"] = "{\"windupTicks\":42,\"damage\":14,\"kind\":\"hit\"}",
+        ["behaviour/brood"] = "{\"enemyId\":\"enemy/crawler\"}",
+        ["behaviour/heal-tether"] = "{\"sharePerSecond\":0.06}",
+        ["behaviour/flank"] = "{\"ringRadius\":4.5}",
+        ["behaviour/split-on-death"] = "{\"enemyId\":\"enemy/crawler\"}",
         ["behaviour/hover-edge"] = "{\"inset\":2.5}",
         ["behaviour/sniper"] = "{\"damage\":25,\"kind\":\"hit\"}",
         ["behaviour/spread-fire"] = "{\"windupTicks\":30,\"damage\":5,\"kind\":\"hit\"}",
@@ -233,7 +246,7 @@ public class RegistryLintTests
 {
     private static readonly Regex RegistryLiteral = new(
         // Plug-in IDs (verb/, objective/, behaviour/) are owned by code, so they aren't listed here.
-        "\"((stat|status|element|reaction|wave-type|branch-reward|wave-modifier|difficulty)/[a-z0-9-]+|" +
+        "\"((stat|status|element|reaction|wave-type|branch-reward|wave-modifier|difficulty|cue)/[a-z0-9-]+|" +
         "(mode|family|delivery|element|effect|mutation|slot|strain|tier|enemy|trigger):[a-z0-9-]+)\"");
 
     private static readonly Regex RegistryEnum = new(
@@ -254,7 +267,7 @@ public class RegistryLintTests
         var hits = new List<string>();
         foreach (string file in SourceFiles())
         {
-            bool allowed = Path.GetFileName(file) == "EngineTags.cs";
+            bool allowed = Path.GetFileName(file) is "EngineTags.cs" or "ContentMigrations.cs"; // migrations name the old format's IDs
             string[] lines = File.ReadAllLines(file);
             for (int i = 0; i < lines.Length; i++)
             {
@@ -272,6 +285,7 @@ public class RegistryLintTests
         Assert.Matches(RegistryEnum, "public enum Element { Thermal, Cryo }");
         Assert.Matches(RegistryLiteral, "if (tag == \"element:thermal\")");
         Assert.Matches(RegistryLiteral, "Get(\"stat/damage\")");
+        Assert.Matches(RegistryLiteral, "CueIndex(\"cue/boss-phase\")"); // N1 Issue 5: engine cues live in EngineCues
         Assert.DoesNotMatch(RegistryLiteral, "tag.StartsWith(\"family:\")");
     }
 

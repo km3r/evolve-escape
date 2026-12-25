@@ -34,7 +34,7 @@ Prices, rerolls, fees, sell value, the XP curve and the stat-pick pool for M2. E
 | 7–12 | 40% | 45% | 15% | — |
 | 13–18 | 15% | 40% | 35% | 10% |
 
-Luck shifts ~1% per point from T1 toward higher tiers (TBD balance).
+**Luck** (built 2026-12-23, BUG-0015): each point moves 3% of weapon cards from the lowest tier the wave rolls to the higher ones, split by their own odds. It never adds a tier the wave can't roll, so waves 1–3 stay T1. Rarity 2 and 3 items get 5% and 10% likelier per point. Numbers: `shop.json` `luck`.
 
 ## 3. Sell, combine, lock
 | Action | Rule | Range |
@@ -83,7 +83,7 @@ Luck shifts ~1% per point from T1 toward higher tiers (TBD balance).
 - Several levels in one wave queue in order (stat, mutation, stat …).
 
 ## 8. Stat-pick pool (odd levels)
-3 cards from this pool, one stat per card, no duplicate stats in a roll. Tier odds by level: **L1–6** I 80 / II 20 / III 0 · **L7–13** 50 / 40 / 10 · **L14+** 25 / 50 / 25 (Luck shifts toward III, TBD).
+3 cards from this pool, one stat per card, no duplicate stats in a roll. Tier odds by level: **L1–6** I 80 / II 20 / III 0 · **L7–13** 50 / 40 / 10 · **L14+** 25 / 50 / 25 (each point of Luck moves 4% of cards from the lowest tier to the higher ones; `stat-picks.json` `luckPerPoint`).
 
 | Stat | I | II | III | Lean ×2 for |
 |---|---|---|---|---|
@@ -125,6 +125,14 @@ Team stats (Support power, Threat) stay in solo: both have solo values (`charact
 - Shop offer count 4 vs 5 at 1P.
 
 ## Review notes
+- **2026-12-23 (user: "slightly more likely to reach fusions"; main session):** `steer/fuses-now` **2** (range 1.5–3): a card that would fuse with a held weapon right now (both tier 2+) is twice as likely. No price changed. Players who fuse in Biome 1: 4P 24% → 30%, solo skilled 13% → 16%. Report: `docs/balance/2026-12-23-fusion-odds.md`.
+- **2026-12-23 (user, Q-185; main session):** the shop sells 42 items (was 10), and leans toward cards that share a combo theme with what the player owns (`shop.json` `nudge`, 0.8 per piece, range 0.4–1.5). Item cards rise from 30–39% to 36–46% of shop cards. Report: `docs/balance/2026-12-23-items-shipped.md`.
+- **2026-12-22 (user, Q-183; main session):** no paid tier-ups. Instead, "a system to steer probabilities without fully just stopping. Weapons that don't fit should be less likely to show up." Built as `shop.json` `steer.rules`: a plug-in condition and a weight that multiplies the card's chance (0.01–10, never 0).
+  - `steer/no-room` **0.25** (range 0.1–0.5): slots full, and the card doesn't combine, feed or fuse at its tier. `steer/helps-nothing` **0.4** (0.2–0.7): an item that only helps weapons you don't hold.
+  - Tiers are steered too, so a copy at the tier you hold beats one you can't use. The new-family card (`explore`) and the item share follow the same weights. With a free slot, weapon odds don't change.
+  - 1P bots, W4–W6, off → on: cards with no place 1.9–2.6 → 0.8–1.4 per shop, usable cards 1.3–2.1 → 2.5–3.4, shops with at most one useful, affordable card 44–64% → 8–22% (50 seeds, two buying styles). Weight 0.12 gives 0–14%, 0.5 gives 20–36%.
+  - Biome 1 wins, `skilled` bots, 60 seeds: 1P 19 → 17, 4P 52 → 56, within noise.
+  - For balance-analyst: money left after W6 stays high for the damage-first buyer (157 → 147), so late money still lacks a use. `ShopOddsModel` (the runner's `odds`) doesn't model steering yet.
 - **2026-11-16 (user, Q-140 (a); build-legibility session):** shop offers lean toward on-build weapons as the pool grows: `shop.json` `affinity` (copies and recipe partners of held weapons weighted to ~33% of weapon draws, ×1–×4; plug-ins `affinity/held-copy`, `affinity/recipe-partner` in `OfferAffinity`), `explore` (1 card per break from a family the player holds none of), `pity` (3 break-start shops with nothing on-build → the next has one; a Special shop resets it); `progression.json` `mutationOffers.ownedStrainMultiplier` 2 and `pityOffers` 3. **This reverses §6 "no extra weight toward held strains"**; the body is left for the owner to update. Model: `docs/balance/2026-11-16-shop-odds.md`; check: `economy` prints a "Shops (Q-140)" line per player count.
 - **2026-11-05 (user, on approval):** keep this economy as the starting point, and build an **economy simulator** for balancing it, as part of an expanded balance simulator: drop rate (currency and XP per kill, pickups) vs growth rate (prices, inflation, reroll curves, XP curve), run over whole simulated runs once all the M2 pieces are in, with tooling that analyzes the data (income per wave, levels per wave, what a player can afford and when). Tracked as M2 Issue 18 (`docs/plan/issues/m2-build-craft.md`); balance-analyst owns the analysis.
 - **2026-11-06 qa-lead (M2 QA plan, `docs/qa/test-plans/m2-build-craft.md`):** G06: a shop reroll with all 4 cards locked charges the price and changes nothing. Proposal: reject with "all cards locked", no charge. Also G02 (twin buy with a full loadout, in `progression.md` notes) changes what a full loadout can buy.

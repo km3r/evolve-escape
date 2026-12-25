@@ -3,15 +3,19 @@ using System.Collections.Generic;
 using System.IO;
 using Evolve.Core.Content;
 using Evolve.Core.Feedback;
+using Evolve.Core.Input;
+using Evolve.Core.Runs;
 using Evolve.Core.Simulation;
+using Evolve.Client.Ui;
 using Godot;
 
 namespace Evolve.Client;
 
 /// <summary>
-/// Hit feedback and placeholder sounds (M1 Issue 23), presentation only: reads sim events after each step and drives
-/// damage numbers, hit-stop, the player hurt flash, screen shake and sound cues. The rules and their limits live in the
-/// engine-free <see cref="Evolve.Core.Feedback"/> classes and <c>presentation/feedback.json</c>; the sim never sees any of it.
+/// Hit feedback and placeholder sounds (M1 Issue 23, M6 SFX pass), presentation only: reads sim events after each step and
+/// drives damage numbers, hit-stop, the player hurt flash, screen shake and sound. Which sound plays for what, the mix
+/// tiers and the voice limits live in the engine-free <see cref="SoundWatch"/> / <see cref="SoundMap"/> and
+/// <c>presentation/feedback.json</c> (docs/audio/direction.md); the sim never sees any of it.
 /// </summary>
 public sealed class Feedback
 {
@@ -20,14 +24,38 @@ public sealed class Feedback
     private readonly FeedbackDef _def;
     private readonly bool[] _aimedWeapon;
     private readonly DamageNumberMerger _merger;
-    private readonly CueMixer _mixer;
-    private readonly AudioStreamPlayer[] _voices;
-    private readonly AudioStream[] _streams;
+    private readonly SoundMap _map;
+    private readonly SoundWatch _watch;
+    private readonly List<SoundPlay> _plays = [];
+    private readonly CueMixer _mixer, _uiMixer;
+    private readonly AudioStreamPlayer[] _voices, _uiVoices;
+    private readonly AudioStream?[] _streams;
     private readonly int[] _cueFrames;
+    private readonly Random _jitter = new(); // presentation only: pitch spread, never the sim's RNG
+    private readonly Dictionary<DeviceId, MenuEdges> _menuEdges = [];
+    private readonly List<int> _uiPending = [];
+    private double _uiTime;
+    private bool _actionSounded, _wasPaused;
     private readonly List<(Label3D Label, double Born, float Rise)> _numbers = [];
     private readonly (Label3D? Label, double Until, float Total)[] _merged = new (Label3D?, double, float)[SimConstants.MaxPlayers];
+
+    /// <summary>A live reaction name popup (§16.4): the name label, its ally pips, which reaction, how many merged.</summary>
+    private sealed class Popup
+    {
+        public required Label3D Name;
+        public List<Label3D> Pips = [];
+        public int Reaction, Count = 1, Tick, Lane;
+        public double Born;
+        public Vector3 At;
+    }
+    private readonly List<Popup> _popups = [];
+
+    /// <summary>Popups on screen now (self-test and probes).</summary>
+    public int PopupCount => _popups.Count;
     private double _time;
 
+    /// <summary>The loaded <c>feedback.json</c> (the client's aim-state cues read its <c>aimState</c> block).</summary>
+    public FeedbackDef Def => _def;
     public HitStopLimiter HitStop { get; }
     public Trauma Shake { get; }
     /// <summary>Shake setting 0–1 (Q-043 slider; <c>--shake</c>).</summary>
@@ -51,6 +79,10 @@ public sealed class Feedback
     /// <summary>Render time until which each player's hurt flash shows.</summary>
     public double[] HurtUntil { get; } = new double[SimConstants.MaxPlayers];
 
+    /// <summary>Hits on players as direction marks and HP-lost numbers (H3), drawn by the wave HUD at <see cref="Now"/>.</summary>
+    public HurtFeed Hurt { get; }
+    public double Now => _time;
+
     public Feedback(Node3D root, ContentSet content)
     {
         _root = root;
@@ -59,25 +91,106 @@ public sealed class Feedback
         HitStop = new HitStopLimiter(_def.HitStop);
         Shake = new Trauma(_def.Shake);
         _merger = new DamageNumberMerger(_def.DamageNumbersMergeAbovePerSecond);
+        Hurt = new HurtFeed(_def.Hurt);
+        _map = new SoundMap(_def);
+        foreach (string problem in _map.Problems) GD.PushWarning($"feedback.json: {problem}");
+        _watch = new SoundWatch(_map, content);
         _mixer = new CueMixer(_def.Voices);
+        _uiMixer = new CueMixer(_def.UiVoices);
         _aimedWeapon = new bool[content.WeaponList.Count];
         for (int w = 0; w < _aimedWeapon.Length; w++) _aimedWeapon[w] = Array.IndexOf(content.WeaponList[w].Tags, EngineTags.ModeAimed) >= 0;
 
-        _voices = new AudioStreamPlayer[Math.Max(1, _def.Voices)];
-        for (int i = 0; i < _voices.Length; i++)
-        {
-            _voices[i] = new AudioStreamPlayer();
-            root.AddChild(_voices[i]);
-        }
-        _streams = new AudioStream[_def.Cues.Length];
+        _voices = Players(root, _def.Voices);
+        _uiVoices = Players(root, _def.UiVoices);
+        foreach (AudioStreamPlayer v in _uiVoices) v.ProcessMode = Node.ProcessModeEnum.Always; // menus sound while the game holds
+        _streams = new AudioStream?[_def.Cues.Length];
         _cueFrames = new int[_def.Cues.Length];
         for (int c = 0; c < _def.Cues.Length; c++)
         {
             CueDef cue = _def.Cues[c];
-            // A real file when one exists; otherwise the greybox tone (missing files never break the mix).
-            _streams[c] = cue.File != null && ResourceLoader.Exists(cue.File) ? GD.Load<AudioStream>(cue.File) : Synth(cue.Tone);
-            _cueFrames[c] = Math.Max(1, (int)(_streams[c].GetLength() * SimConstants.TickRate));
+            if (_map.Cues[c].Silent) { _cueFrames[c] = 1; continue; }
+            // A real file when one exists; otherwise the synth recipe (missing files never break the mix).
+            _streams[c] = cue.File != null && ResourceLoader.Exists(cue.File) ? GD.Load<AudioStream>(cue.File) : Synth(cue.Synth!);
+            _cueFrames[c] = Math.Max(1, (int)(_streams[c]!.GetLength() * SimConstants.TickRate));
         }
+    }
+
+    private static AudioStreamPlayer[] Players(Node3D root, int n)
+    {
+        var players = new AudioStreamPlayer[Math.Max(1, n)];
+        for (int i = 0; i < players.Length; i++)
+        {
+            players[i] = new AudioStreamPlayer();
+            root.AddChild(players[i]);
+        }
+        return players;
+    }
+
+    /// <summary>Cues that make a sound (the self-test's check that every recipe rendered).</summary>
+    public int AudibleCues
+    {
+        get
+        {
+            int n = 0;
+            foreach (AudioStream? s in _streams) if (s != null && s.GetLength() > 0) n++;
+            return n;
+        }
+    }
+
+    /// <summary>The coverage lint against this build's content (the self-test fails on errors).</summary>
+    public (List<string> Errors, List<string> Warnings) Coverage() => SoundCoverage.Check(_map, _content);
+
+    /// <summary>
+    /// A break action through the session, with its sound: a refusal buzzes, a fusion or trade sounds through its sim
+    /// event, anything else plays its own key (direction.md §2.6). Its menu confirm click is dropped (one sound per press).
+    /// </summary>
+    public ActionResult Act(World w, BreakCommand c, Func<BreakCommand, ActionResult> act)
+    {
+        string key = _watch.ActionKey(w, c);
+        int before = w.Events.Count;
+        ActionResult r = act(c);
+        _plays.Clear();
+        if (_watch.Action(w, key, r.Ok, c.Slot, before, _plays)) _actionSounded = true;
+        Play(_plays, w.Tick);
+        return r;
+    }
+
+    /// <summary>
+    /// Menu sounds (direction.md §2.7), every frame with real time: navigate, confirm, back and tab from every connected
+    /// device while a menu is open, and pause / resume. One frame late on purpose, so a break action's own sound can
+    /// replace its confirm click.
+    /// </summary>
+    public void UiFrame(double delta, bool menuOpen, bool paused, IEnumerable<DeviceId> devices, bool keyboardSuppressed)
+    {
+        _uiTime += delta;
+        int frame = (int)(_uiTime * SimConstants.TickRate);
+        if (_actionSounded) _uiPending.Remove(_map.Resolve("ui/confirm"));
+        foreach (int cue in _uiPending) PlayOne(new SoundPlay(cue, -1), frame);
+        _uiPending.Clear();
+        _actionSounded = false;
+        if (paused != _wasPaused) Queue(paused ? "ui/pause" : "ui/resume");
+        _wasPaused = paused;
+        bool nav = false, confirm = false, back = false, tab = false;
+        foreach (DeviceId d in devices)
+        {
+            if (!_menuEdges.TryGetValue(d, out MenuEdges? e)) _menuEdges[d] = e = new MenuEdges();
+            if (!menuOpen) { e.Reset(); continue; } // re-primed: a button held when a menu opens doesn't click
+            e.Update(MenuButtons.Read(d, keyboardSuppressed), (float)delta);
+            nav |= e.StepX != 0 || e.StepY != 0;
+            confirm |= e.Pressed(Btn.A);
+            back |= e.Pressed(Btn.B);
+            tab |= e.Pressed(Btn.LB) || e.Pressed(Btn.RB);
+        }
+        if (confirm) Queue("ui/confirm");
+        else if (back) Queue("ui/back");
+        else if (tab) Queue("ui/tab");
+        else if (nav) Queue("ui/navigate");
+    }
+
+    private void Queue(string key)
+    {
+        int cue = _map.Resolve(key);
+        if (_map.Audible(cue) && !_uiPending.Contains(cue)) _uiPending.Add(cue);
     }
 
     /// <summary>Call after every sim step.</summary>
@@ -96,18 +209,22 @@ public sealed class Feedback
                         Shake.Add(_def.Shake.HeavyHit, playerCaused: true);
                     }
                     break;
-                case SimEventType.Reaction: // shown by its burst (M6 B5), no name text: show, don't tell (playtest 2026-11-16 F9)
+                case SimEventType.Reaction: // its burst (M6 B5 r2) + the name popup with ally pips (N1 Issue 24, interactions.md §16.4)
                     HitStop.Request(e.EntityId, w.Tick, 3);
                     Shake.Add(_def.Shake.Reaction, playerCaused: true);
+                    ReactionPopup(w, e);
                     break;
                 case SimEventType.PlayerHurt when e.Amount > 0f && e.Owner >= 0:
-                    HurtUntil[e.Owner] = _time + 0.12;
+                    HurtUntil[e.Owner] = _time + _def.Hurt.FlashSeconds;
+                    Hurt.Add(e.Owner, e.Amount, w.MaxHp(e.Owner), e.DX, e.DY, _time);
                     Shake.Add(_def.Shake.PlayerHurt, playerCaused: false);
                     break;
             }
-            PlayCue(e, w.Tick);
         }
         if (w.Tick % 60 == 0) HitStop.Trim(w.Tick);
+        _plays.Clear();
+        _watch.Step(w, _plays); // events and state changes → sounds (also tracks state while muted, so unmuting is clean)
+        Play(_plays, w.Tick);
     }
 
     /// <summary>Call every render frame.</summary>
@@ -134,11 +251,98 @@ public sealed class Feedback
                 label.Modulate = label.Modulate with { A = 1f - t * t };
             }
         }
+        UpdatePopups(delta);
         for (int p = 0; p < _merged.Length; p++)
         {
             if (_merged[p].Label is not Label3D m || _time < _merged[p].Until) continue;
             m.QueueFree();
             _merged[p] = (null, 0, 0f);
+        }
+    }
+
+    /// <summary>
+    /// interactions.md §16.4 readout step 2 and 4: the reaction's name in white, outlined in the triggering player's colour;
+    /// a repeat of the same reaction inside the merge window becomes "×N" on the live popup; at most a few on screen (the
+    /// oldest goes). 2P+: pips in the colours of the allies whose stacks were consumed (Flags bitmask) follow the name.
+    /// </summary>
+    private void ReactionPopup(World w, in SimEvent e)
+    {
+        int r = (int)e.Amount;
+        if (r < 0 || r >= _content.Reactions.Count) return;
+        ReactionPopupDef def = _def.ReactionPopup;
+        int allies = e.Owner >= 0 ? e.Flags & ~(1 << e.Owner) : 0;
+        foreach (Popup p in _popups)
+            if (p.Reaction == r && w.Tick - p.Tick <= def.MergeFrames)
+            {
+                p.Count++;
+                p.Tick = w.Tick;
+                p.Born = _time;
+                p.Name.Text = $"{_content.Reactions[r].Display.ToUpperInvariant()} ×{p.Count}";
+                if (allies != 0 && p.Pips.Count == 0) AddPips(p, allies, def.MaxPips);
+                Place(p);
+                return;
+            }
+        while (_popups.Count >= def.MaxOnScreen) Remove(_popups[0]);
+        Color outline = e.Owner >= 0 && e.Owner < WorldView.PlayerColors.Length ? WorldView.PlayerColors[e.Owner] : Colors.Black;
+        Label3D name = MakeLabel(def.FontSize, Colors.White);
+        name.OutlineModulate = outline;
+        name.OutlineSize = 12;
+        name.Text = _content.Reactions[r].Display.ToUpperInvariant();
+        int lane = 0; // stack live popups in lanes so 4 at once never overlap
+        while (_popups.Exists(q => q.Lane == lane)) lane++;
+        var popup = new Popup { Name = name, Reaction = r, Tick = w.Tick, Born = _time, At = new Vector3(e.X, 2.4f, -e.Y), Lane = lane };
+        if (allies != 0) AddPips(popup, allies, def.MaxPips);
+        _popups.Add(popup);
+        Place(popup);
+    }
+
+    private void AddPips(Popup p, int allies, int max)
+    {
+        for (int slot = 0; slot < SimConstants.MaxPlayers && p.Pips.Count < max; slot++)
+        {
+            if ((allies & (1 << slot)) == 0) continue;
+            Label3D pip = MakeLabel(_def.ReactionPopup.FontSize, WorldView.PlayerColors[slot]);
+            pip.Text = "●";
+            pip.OutlineModulate = Colors.Black;
+            p.Pips.Add(pip);
+        }
+    }
+
+    /// <summary>Lay the name and its pips out on one line, centred on the reaction (billboards: offset in camera space).</summary>
+    private static void Place(Popup p)
+    {
+        p.Name.Position = p.At;
+        float px = p.Name.PixelSize * p.Name.FontSize;
+        float half = p.Name.Text.Length * px * 0.32f, lane = p.Lane * p.Name.FontSize * 1.25f;
+        p.Name.Offset = new Vector2(0f, lane);
+        for (int i = 0; i < p.Pips.Count; i++)
+        {
+            p.Pips[i].Position = p.At;
+            p.Pips[i].Offset = new Vector2((half + px * 0.4f + i * px * 0.75f) / p.Pips[i].PixelSize, lane);
+        }
+    }
+
+    private void Remove(Popup p)
+    {
+        p.Name.QueueFree();
+        foreach (Label3D pip in p.Pips) pip.QueueFree();
+        _popups.Remove(p);
+    }
+
+    private void UpdatePopups(double delta)
+    {
+        double life = _def.ReactionPopup.Frames / (double)SimConstants.TickRate;
+        for (int i = _popups.Count - 1; i >= 0; i--)
+        {
+            Popup p = _popups[i];
+            float t = (float)((_time - p.Born) / life);
+            if (t >= 1f) { Remove(p); continue; }
+            float a = t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f;
+            if (!A11y.ReducedMotion) p.At += new Vector3(0f, 0.6f * (float)delta, 0f);
+            p.Name.Modulate = Colors.White with { A = a };
+            p.Name.OutlineModulate = p.Name.OutlineModulate with { A = a };
+            foreach (Label3D pip in p.Pips) pip.Modulate = pip.Modulate with { A = a };
+            Place(p);
         }
     }
 
@@ -180,7 +384,7 @@ public sealed class Feedback
         _numbers.Add((label, _time, 1.4f));
     }
 
-    private Label3D MakeLabel(int size, Color color)
+    internal Label3D MakeLabel(int size, Color color)
     {
         var label = new Label3D
         {
@@ -191,50 +395,29 @@ public sealed class Feedback
         return label;
     }
 
-    private void PlayCue(in SimEvent e, int frame)
+    private void Play(List<SoundPlay> plays, int frame)
     {
         if (Muted) return;
-        if (e.Type == SimEventType.PlayerHurt && e.Amount <= 0f) return;
-        for (int c = 0; c < _def.Cues.Length; c++)
-        {
-            CueDef cue = _def.Cues[c];
-            if (cue.Event != e.Type || (cue.Signal is int s && (int)e.Amount != s)) continue;
-            bool busy = _mixer.Busy(frame) > _def.DuckAboveVoices; // before this cue takes a voice
-            int voice = _mixer.Play(c, cue.Priority, cue.MaxVoices, cue.MinGapFrames, frame, _cueFrames[c], e.Owner, cue.PerOwnerMaxVoices);
-            if (voice < 0) return;
-            AudioStreamPlayer player = _voices[voice];
-            player.Stream = _streams[c];
-            player.VolumeDb = cue.VolumeDb + (cue.Duckable && busy ? _def.DuckDb : 0f); // a busy mix ducks player hits (C8)
-            player.Play();
-            return;
-        }
+        foreach (SoundPlay p in plays) PlayOne(p, frame);
     }
 
-    /// <summary>A greybox tone: a sine sweep or a noise burst with a short attack and a linear fade.</summary>
-    private static AudioStreamWav Synth(GreyboxToneDef tone)
+    private void PlayOne(in SoundPlay p, int frame)
     {
-        const int rate = 22050;
-        int n = Math.Max(1, rate * tone.Ms / 1000);
-        byte[] data = new byte[n * 2];
-        double phase = 0;
-        uint noise = 0x9E3779B9u;
-        for (int i = 0; i < n; i++)
-        {
-            double t = i / (double)n;
-            double hz = tone.Hz + (tone.EndHz - tone.Hz) * t;
-            phase += 2 * Math.PI * hz / rate;
-            double v;
-            if (tone.Noise)
-            {
-                noise ^= noise << 13; noise ^= noise >> 17; noise ^= noise << 5;
-                v = ((noise & 0xFFFF) / 32768.0 - 1.0) * 0.6 + Math.Sin(phase) * 0.4;
-            }
-            else v = Math.Sin(phase);
-            double env = Math.Min(1.0, i / (rate * 0.004)) * (1.0 - t);
-            short s = (short)(v * env * 0.5 * short.MaxValue);
-            data[2 * i] = (byte)(s & 0xFF);
-            data[2 * i + 1] = (byte)((s >> 8) & 0xFF);
-        }
-        return new AudioStreamWav { Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = rate, Stereo = false, Data = data };
+        if (Muted || _streams[p.Cue] is not AudioStream stream) return;
+        CueMix m = _map.Cues[p.Cue];
+        CueMixer mixer = m.Ui ? _uiMixer : _mixer;
+        // A busy mix, or a telegraph / player-hurt playing, ducks player hits and kills (C8, direction.md §3).
+        bool duck = m.Duckable && (mixer.Busy(frame) > _def.DuckAboveVoices || mixer.HighestPriority(frame) >= _def.DuckUnderPriority);
+        int voice = mixer.Play(p.Cue, m.Priority, m.MaxVoices, m.MinGapFrames, frame, _cueFrames[p.Cue], p.Owner, m.PerOwnerMaxVoices, m.Group, m.GroupMax);
+        if (voice < 0) return;
+        AudioStreamPlayer player = (m.Ui ? _uiVoices : _voices)[voice];
+        player.Stream = stream;
+        player.VolumeDb = m.VolumeDb + (duck ? _def.DuckDb : 0f);
+        player.PitchScale = m.PitchJitter > 0f ? 1f + (float)(_jitter.NextDouble() * 2 - 1) * m.PitchJitter : 1f;
+        player.Play();
     }
+
+    /// <summary>A synth recipe as a Godot stream (rendered once at load; <see cref="SfxSynth"/>).</summary>
+    private static AudioStreamWav Synth(SynthDef def) =>
+        new() { Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = SfxSynth.SampleRate, Stereo = false, Data = SfxSynth.Pcm16(SfxSynth.Render(def)) };
 }

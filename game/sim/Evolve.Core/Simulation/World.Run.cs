@@ -205,6 +205,7 @@ public sealed partial class World
         _waveResult = new ObjectiveResult(ObjectiveStatus.Running, _wave.Def.Display);
         _waveTicks = _waveKills = _waveSpawned = 0;
         _healsThisWave = 0;
+        _children.Clear();
         _phase = RunPhase.Wave;
         _breakTicks = 0;
         _nudgeLeft = -1;
@@ -216,6 +217,7 @@ public sealed partial class World
         RunSlot slot = _slots[index];
         UseArena(_wave.Def.Arena ?? (slot.BiomeId != null ? _content.Biome(slot.BiomeId).Arena : null) ?? _content.RunArena(_run!.Id));
         RestoreCover(); // broken pillars and crates are back for the next fight
+        PlaceArenaFeatures(); // the arena's static features (N1 Issue 6), after the old wave's were cleared
         Array.Clear(_ready);
     }
 
@@ -332,6 +334,16 @@ public sealed partial class World
 
     public int WaveHardLimitTicksLeft => _wave == null ? -1 : Math.Max(0, (int)(_wave.Def.HardLimitSeconds * SimConstants.TickRate) - _waveTicks);
 
+    /// <summary>The last wave of a biome is done and another follows: what the next one gives on arrival (Q-188).</summary>
+    private void PayBiomeArrival()
+    {
+        if (_waveIndex + 1 >= _slots.Count || _slots[_waveIndex + 1].BiomeId is not string next || next == _slots[_waveIndex].BiomeId) return;
+        if (_content.Biome(next).Arrival is not Content.BiomeArrivalDef gift) return;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_active[p] && !_left[p]) _hp[p] = MathF.Max(_hp[p], MaxHp(p) * gift.HealToFraction);
+        if (gift.ReviveCharges > 0) SetReviveCharges(Math.Max(ReviveCharges, Math.Min(StartingCharges, ReviveCharges + gift.ReviveCharges)));
+    }
+
     /// <summary>Called once when the wave's result leaves Running: the wave-end order (core-loop.md) for runs.</summary>
     private void OnRunWaveEnded()
     {
@@ -364,6 +376,7 @@ public sealed partial class World
             _invulnUntil[p] = 0;
             if (_mechanic[p] != null) _mechState[p] = Characters.MechanicState.Fresh; // heat 0, vent and warning end
         }
+        PayBiomeArrival();
         ClearSecondWinds();
         RaiseWaveEndEffects(); // step 5: on-wave-end effects (Lockbox interest)
         _phase = _waveIndex + 1 < _slots.Count ? RunPhase.Break : RunPhase.Won;

@@ -1,0 +1,16 @@
+{
+  "_doc": "The second Gunship Drone design of N1 Issue 18 (a wing with two cannons and a centre fan), shown beside the shipped one in review round rework-r1. Not shipped. To use it, move its parts to 'gunship-drone' in evolved-kit.json and build with tools/assetgen/blender/kit.py. 448 triangles.",
+  "_prefix": "evo",
+
+  "gunship-b": { "parts": [
+    {"shape": "plate", "points": [[-0.26, 0.0], [-0.08, 0.13], [0.08, 0.34], [0.2, 0.34], [0.13, 0.1], [0.2, 0.0], [0.13, -0.1], [0.2, -0.34], [0.08, -0.34], [-0.08, -0.13]], "thickness": 0.06, "edge": 0.022, "at": [0, 0, 0.1], "colour": "grey-light", "flat_faces": true},
+    {"shape": "lathe", "segments": 16, "closed": true, "profile": [[0.08299999999999999, 0.10500000000000001], [0.105, 0.10500000000000001], [0.105, 0.155], [0.08299999999999999, 0.155]], "at": [0.04, 0, 0], "colour": "charcoal"},
+    {"shape": "plate", "points": [[-0.09, -0.018], [0.09, -0.018], [0.09, 0.018], [-0.09, 0.018]], "thickness": 0.014, "rotate": [0, 0, 30], "at": [0.04, 0, 0.145], "colour": "grey-mid"},
+    {"shape": "plate", "points": [[-0.09, -0.018], [0.09, -0.018], [0.09, 0.018], [-0.09, 0.018]], "thickness": 0.014, "rotate": [0, 0, 120], "at": [0.04, 0, 0.145], "colour": "grey-mid"},
+    {"shape": "box", "size": [0.16, 0.085, 0.085], "bevel": 0.018, "bevel_segments": 1, "flat_faces": true, "at": [0.08, 0.24, 0.1], "colour": "ochre"},
+    {"shape": "box", "size": [0.16, 0.085, 0.085], "bevel": 0.018, "bevel_segments": 1, "flat_faces": true, "at": [0.08, -0.24, 0.1], "colour": "ochre"},
+    {"shape": "cylinder", "radius": 0.032, "length": 0.24, "segments": 10, "axis": "x", "at": [-0.11, 0.24, 0.1], "colour": "charcoal"},
+    {"shape": "cylinder", "radius": 0.032, "length": 0.24, "segments": 10, "axis": "x", "at": [-0.11, -0.24, 0.1], "colour": "charcoal"},
+    {"shape": "dome", "radius": 0.045, "segments": 10, "squash": 0.7, "at": [-0.13, 0, 0.125], "colour": "light"}
+  ] }
+}

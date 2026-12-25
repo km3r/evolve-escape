@@ -149,7 +149,7 @@ public class ArenaTests
     {
         ulong Run(bool brute)
         {
-            var w = new World(TestContent.Base, CrowdScene.Setup(seed: 11)) { BruteForceCollisions = brute };
+            var w = new World(TestContent.Base, CrowdScene.Setup(TestContent.Base, seed: 11)) { BruteForceCollisions = brute };
             for (int t = 0; t < 240; t++)
             {
                 CrowdScene.TopUp(w, enemies: 200, projectiles: 1500);

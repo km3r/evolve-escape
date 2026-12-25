@@ -3,6 +3,7 @@ using System.Linq;
 using System.Collections.Generic;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
@@ -336,6 +337,9 @@ public sealed partial class WorldView
         _enemyMaterial?.SetShaderParameter("steady_status", A11y.FlashReduction);
         _modelHostileRim?.SetShaderParameter("steady_status", A11y.FlashReduction);
         foreach (ShaderMaterial? m in _eliteOverlays.Values) m?.SetShaderParameter("steady_status", A11y.FlashReduction);
+        LookColors(_enemyMaterial); // §16.3 R1 channel colours (once per material)
+        LookColors(_modelHostileRim);
+        foreach (ShaderMaterial? m in _eliteOverlays.Values) LookColors(m);
         A11y.Flash("status-glow", 0.002f, 0.6f, A11y.FlashReduction ? 0f : 2.7f);
         EnsureArena(world.Arena);
         EnsureDirt(world);
@@ -345,10 +349,15 @@ public sealed partial class WorldView
         RenderMuzzleFlashes(world);
         RenderEnemies(world, alpha);
         RenderProjectiles(world, alpha);
-        RenderZones(world);
-        RenderDoors(world); // Lockdown AI force fields
-        RenderCoreSources(world); // Lockdown AI: where each attack comes from (G1)
-        if (!Cinematic) RenderTelegraphs(world); // floor warnings and currency are for the player, not the camera
+        RenderZones(world); // the plain zones and renderer/stripes features
+        RenderWallSegments(world); // renderer/wall-segment features (the force-field doors)
+        RenderFloorHazards(world); // renderer/spores and renderer/pit features (Biome 2)
+        RenderAttackSources(world); // rig-driver/attack-sources: where a boss's attacks come from (G1)
+        if (!Cinematic) RenderTelegraphs(world);
+        RenderOvergrown(world, alpha); // tunnel trails, heal cords, healing motes
+        RenderBroods(world); // a Hive Node about to birth
+        RenderBossLink(world); // the cord between bosses that share a fight
+        RenderFlights(world, alpha); // lobbed acid on its way to its landing circle
         if (!Cinematic) RenderAttackVolumes(world); // M6 B5 r4
         RenderEnemyBullets(world, alpha);
         if (!Cinematic) RenderPickups(world, alpha);
@@ -356,6 +365,7 @@ public sealed partial class WorldView
         RenderShields(world, alpha);
         UpdateFlashes();
         UpdateFx();
+        TrimSparks();
         RenderWeaponEntities(world, alpha);
         UpdateCamera(world, delta);
         if (VfxLineup && !_lineupBuilt) BuildLineup(); // --vfx-lineup (art review)
@@ -389,12 +399,13 @@ public sealed partial class WorldView
     }
 
     /// <summary>
-    /// Sim zones as ground decals (hostile = hard edge, friendly = soft, tinted by the zone's element or status). The live
-    /// floor (a hostile zone that hurts enemies too) is electrified: arcs, a strike as it goes live, and its hot edge
-    /// burning down with the time it has left (user 2026-11-17: "the area effect that lingered wasn't clear").
+    /// Sim zones as ground decals (hostile = hard edge, friendly = soft, tinted by the zone's element or status). A zone that
+    /// belongs to an arena feature drawn by <c>renderer/stripes</c> (the live floor) is electrified: arcs, a strike as it goes
+    /// live, and its hot edge burning down with the time it has left (user 2026-11-17: "the area effect that lingered wasn't clear").
     /// </summary>
     private void RenderZones(World w)
     {
+        CollectFeatureZones(w);
         var live = new HashSet<int>();
         foreach (ZoneState z in w.Zones)
         {
@@ -407,10 +418,10 @@ public sealed partial class WorldView
                 node = _zoneNodes[z.Id] = z.Radius > 0f
                     ? AddGroundEffect(z.X, z.Y, z.Radius, z.Radius, z.Hostile, tint, rectangle: false)
                     : AddGroundEffect(z.X, z.Y, z.HalfWidth, z.HalfDepth, z.Hostile, tint, rectangle: true);
-                if (z.Hostile && z.HurtsEnemies)
+                if (_stripeZones.TryGetValue(z.Id, out int kind))
                 {
                     ((ShaderMaterial)node.MaterialOverride).SetShaderParameter("style", 1);
-                    _liveFloors[z.Id] = new LiveFloorView { Born = _time, NextSpark = _time };
+                    _liveFloors[z.Id] = new LiveFloorView { Born = _time, NextSpark = _time, Look = FeatureLook(kind) };
                 }
             }
             if (_liveFloors.TryGetValue(z.Id, out LiveFloorView? lf)) LiveFloorFrame(z, node, lf);
@@ -418,7 +429,7 @@ public sealed partial class WorldView
         foreach (int id in new List<int>(_zoneNodes.Keys))
         {
             if (live.Contains(id)) continue;
-            if (_liveFloors.Remove(id)) LiveFloorEnd(_zoneNodes[id]);
+            if (_liveFloors.Remove(id, out LiveFloorView? ended)) LiveFloorEnd(_zoneNodes[id], ended);
             else _zoneNodes[id].QueueFree();
             _zoneNodes.Remove(id);
         }
@@ -481,7 +492,7 @@ public sealed partial class WorldView
                     }
             }
             float shown = end - back;
-            var basis = new Basis(Vector3.Up.Cross(fwd).Normalized() * (wide / MathF.Max(t.Width, 1e-3f)), Vector3.Up, fwd * (shown / MathF.Max(t.Length, 1e-3f)));
+            var basis = new Basis(Vector3.Up.Cross(fwd).Normalized() * (t.Width > 1e-3f ? wide / t.Width : 1f), Vector3.Up, fwd * (shown / MathF.Max(t.Length, 1e-3f)));
             entry.Node.GlobalTransform = new Transform3D(basis, t.Shape == TelegraphShape.Line ? origin + fwd * (back + shown * 0.5f) : origin);
             if (t.Shape == TelegraphShape.Line) entry.Material.SetShaderParameter("t_length", shown);
             entry.Material.SetShaderParameter("progress", t.Progress(w.Tick));
@@ -617,6 +628,11 @@ public sealed partial class WorldView
         TrackShots(w); // new shots start at their weapon's muzzle (WorldView.Muzzle.cs)
         foreach (SimEvent e in w.Events)
         {
+            if (e.Type == SimEventType.StatusAdded)
+            {
+                ImpactSpark(w, e); // N1 Issue 24: the element's impact spark (WorldView.Sparks.cs)
+                continue;
+            }
             if (e.Type == SimEventType.Attack)
             {
                 Color core = e.Weapon >= 0 ? Core(e.Owner, e.Weapon) : Colors.White;
@@ -629,7 +645,7 @@ public sealed partial class WorldView
                 if (Cinematic) continue; // nobody is aiming by hand
                 // C10: the switch itself is visible: white entering hand aim, the player colour dropping to auto.
                 (float ax, float ay) = w.Position(e.Owner);
-                AddFlash(ax, ay, 1.1f, e.Amount > 0f ? Colors.White : PlayerColors[e.Owner], 0.13);
+                AddFlash(ax, ay, AimCues.EntryFlashRadius, e.Amount > 0f ? Colors.White : PlayerColors[e.Owner], AimCues.EntryFlashSeconds);
                 continue;
             }
             if (e.Type == SimEventType.HealPickup)
@@ -699,51 +715,29 @@ public sealed partial class WorldView
         _streaks.Add((node, material, _time, seconds));
     }
 
-    private readonly List<MeshInstance3D> _lobNodes = [], _mineNodes = [], _droneNodes = [], _sawNodes = [];
+    private readonly List<MeshInstance3D> _sawNodes = [];
     private readonly Mesh _lobSphere = new SphereMesh { Radius = 0.22f, Height = 0.44f, RadialSegments = 8, Rings = 4 };
 
-    /// <summary>Lobs on a parabola, mines (blinking while arming), drones and orbiting saws, from the sim each frame.</summary>
+    /// <summary>One node pool per deployable kind (N1 Issue 7), drawn by its presentation key's renderer.</summary>
+    private readonly List<List<MeshInstance3D>> _deployNodes = [];
+
+    /// <summary>Deployables (lobs on a parabola, mines blinking while arming, drones, add-on kinds) and orbiting saws, from the sim each frame.</summary>
     private void RenderWeaponEntities(World w, float a)
     {
-        ReadOnlySpan<LobState> lobs = w.Lobs;
-        Pool(_lobNodes, lobs.Length, () => _lobSphere);
-        for (int i = 0; i < _lobNodes.Count; i++)
+        IReadOnlyList<DeployableKind> kinds = _content.DeployableKinds;
+        while (_deployNodes.Count < kinds.Count) _deployNodes.Add([]);
+        for (int k = 0; k < kinds.Count; k++)
         {
-            _lobNodes[i].Visible = i < lobs.Length;
-            if (i >= lobs.Length) continue;
-            LobState l = lobs[i];
-            float t = Math.Clamp((l.Elapsed + a) / MathF.Max(1, l.Duration), 0f, 1f);
-            float x = Lerp(l.FromX, l.ToX, t), y = Lerp(l.FromY, l.ToY, t);
-            // The weapon's own lob shape (G6: canister, pod, shard), tumbling end over end along its flight; else the orb.
-            Mesh? shape = ShapeMesh(_look[l.Weapon].Shot);
-            _lobNodes[i].Mesh = shape ?? _lobSphere;
-            var flight = new Vector3(l.ToX - l.FromX, 0f, -(l.ToY - l.FromY));
-            Basis turn = shape != null && flight.LengthSquared() > 1e-6f
-                ? Basis.LookingAt(flight.Normalized(), Vector3.Up) * new Basis(Vector3.Right, -t * Mathf.Tau * 1.5f)
-                : Basis.Identity;
-            _lobNodes[i].Transform = new Transform3D(turn, new Vector3(x, 0.6f + 4f * t * (1f - t) * 2.5f, -y));
-            _lobNodes[i].MaterialOverride = CoreMaterial(l.Owner, l.Weapon);
+            ReadOnlySpan<DeployableState> ds = w.Deployables.Of(k);
+            List<MeshInstance3D> nodes = _deployNodes[k];
+            Pool(nodes, ds.Length, () => _droneBox);
+            DeployRenderer render = DeployRendererFor(kinds[k].Def.Presentation);
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                nodes[i].Visible = i < ds.Length;
+                if (i < ds.Length) render(w, nodes[i], ds[i], a);
+            }
         }
-        ReadOnlySpan<MineState> mines = w.Mines;
-        Pool(_mineNodes, mines.Length, () => _droneBox);
-        for (int i = 0; i < _mineNodes.Count; i++)
-        {
-            _mineNodes[i].Visible = i < mines.Length;
-            if (i >= mines.Length) continue;
-            // Arming blink at 2.5 Hz (under 3 Hz) on the light only; flash reduction: steady (§20.7.2).
-            bool lightOn = mines[i].ArmTicks == 0 || A11y.FlashReduction || A11y.Blink(_time);
-            if (mines[i].ArmTicks > 0) A11y.Flash("mine-arming", 0.001f, 1f, A11y.FlashReduction ? 0f : (float)A11y.BlinkHz);
-            PlaceMine(_mineNodes[i], mines[i], lightOn); // steel puck, prongs, light, trigger ring (WorldView.Looks.cs)
-        }
-        Pool(_droneNodes, w.Drones.Count, () => _droneBox);
-        int d = 0;
-        foreach ((int key, (float x, float y)) in w.Drones)
-        {
-            _droneNodes[d].Visible = w.IsActive(key / 8) && !w.IsOut(key / 8);
-            PlaceDrone(w, _droneNodes[d], key, x, y); // its weapon's model (G9: it was a plain box)
-            d++;
-        }
-        for (; d < _droneNodes.Count; d++) _droneNodes[d].Visible = false;
         IReadOnlyList<(int Owner, int Weapon, float X, float Y)> saws = w.WeaponMarkers;
         Pool(_sawNodes, saws.Count, () => _droneBox);
         for (int i = 0; i < _sawNodes.Count; i++)
@@ -806,7 +800,7 @@ public sealed partial class WorldView
         if (entry.Stages != null && Presentation.StagedMesh(entry.Id, e.MaxHp > 0f ? e.Hp / e.MaxHp : 1f) is Mesh staged && m.Mesh != staged) m.Mesh = staged;
         if (entry.Stages != null && _renderWorld != null) VentFx(m, e, entry, _renderWorld); // M6 B5 r4: glow, crack, smoke
         m.Visible = true;
-        m.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)).Scaled(new Vector3(sc, sc, sc)) * entry.Fix,
+        m.Transform = new Transform3D(new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz)).Scaled(new Vector3(sc, sc, sc)) * entry.Fix(),
                                       new Vector3(cx, entry.YOffset, -cy));
         // The crowd shader's reads, as overlays: hit flash (~2 frames), then the freeze shell (style guide §5).
         _modelHitOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 1f, 1f, 0.7f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
@@ -870,11 +864,47 @@ public sealed partial class WorldView
 
     /// <summary>Floor markers where enemies are about to appear (G23: nothing pops in next to you); they shrink to the spawn.</summary>
     private MultiMeshInstance3D? _pickupNode;
+    private const double SweepSeconds = 0.7;
+    private readonly List<PickupState> _lastPickups = [];
+    private double _sweepAt = -1;
+
+    /// <summary>The last drops of the wave, <paramref name="s"/> of the way to a player each (taking turns, as the split is even).</summary>
+    private PickupState[] Sweep(World w, float s)
+    {
+        var to = new List<Vector2>();
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (w.IsActive(p)) { (float px, float py) = w.Position(p); to.Add(new Vector2(px, py)); }
+        if (to.Count == 0) return [];
+        var moved = new PickupState[_lastPickups.Count];
+        for (int i = 0; i < moved.Length; i++)
+        {
+            PickupState k = _lastPickups[i];
+            Vector2 at = new Vector2(k.X, k.Y).Lerp(to[i % to.Count], s);
+            (k.X, k.Y, k.PrevX, k.PrevY) = (at.X, at.Y, at.X, at.Y);
+            moved[i] = k;
+        }
+        return moved;
+    }
 
     /// <summary>Currency drops (M2 Issue 3): reserved pickup gold, bobbing 0.15 u at 1 Hz with a slow spin (style guide layer 5).</summary>
     private void RenderPickups(World w, float a)
     {
         ReadOnlySpan<PickupState> pickups = w.Pickups;
+        if (pickups.Length > 0) // kept in one list: this runs every frame
+        {
+            _lastPickups.Clear();
+            foreach (PickupState k in pickups) _lastPickups.Add(k);
+            _sweepAt = -1;
+        }
+        else if (_lastPickups.Count > 0 && w.InBreak)
+        {
+            // Wave end: the floor's money is shared out at once; show it flying to the players (playtest 2026-12-24).
+            if (_sweepAt < 0) _sweepAt = _time;
+            float s = (float)((_time - _sweepAt) / SweepSeconds);
+            if (s >= 1f || w.IsPrepBreak) { _lastPickups.Clear(); _sweepAt = -1; }
+            else pickups = Sweep(w, s * s);
+        }
+        else _lastPickups.Clear();
         if (_pickupNode == null)
         {
             var mesh = new PrismMesh { Size = new Vector3(0.32f, 0.42f, 0.32f) };
@@ -1126,7 +1156,7 @@ public sealed partial class WorldView
         ((Node3D?)_playerRig[p] ?? _playerModel[p]!).AddChild(patch);
         float[] spec = e.Patch is { Length: 4 } given ? given : DefaultPatch(model, e.Scale);
         // The child sits inside the model's Fix (yaw + scale): undo it so the spec is in metres in the model's frame.
-        Basis inv = e.Fix.Inverse();
+        Basis inv = e.Fix().Inverse();
         var local = new Transform3D(inv * Basis.Identity.Scaled(new Vector3(spec[3], spec[3] * 0.4f, spec[3])),
                                     inv * new Vector3(spec[0], spec[1], spec[2]));
         patch.Transform = local;
@@ -1430,10 +1460,11 @@ public sealed partial class WorldView
             Color pc = PlayerColors[p];
             _autoRingMats[p] = new StandardMaterial3D
             {
-                AlbedoColor = new Color(pc.R, pc.G, pc.B, 0.75f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                AlbedoColor = new Color(pc.R, pc.G, pc.B, AimCues.AutoRingAlpha), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             };
             var ring = new MeshInstance3D { Visible = false };
+            float rr = AimCues.AutoRingRadius;
             for (int i = 0; i < 8; i++)
             {
                 float a = i * Mathf.Tau / 8f;
@@ -1441,7 +1472,7 @@ public sealed partial class WorldView
                 {
                     Mesh = new BoxMesh { Size = new Vector3(0.36f, 0.02f, 0.09f) }, MaterialOverride = _autoRingMats[p],
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                    Transform = new Transform3D(new Basis(Vector3.Up, -a - Mathf.Pi / 2f), new Vector3(MathF.Cos(a) * 0.9f, 0f, MathF.Sin(a) * 0.9f)),
+                    Transform = new Transform3D(new Basis(Vector3.Up, -a - Mathf.Pi / 2f), new Vector3(MathF.Cos(a) * rr, 0f, MathF.Sin(a) * rr)),
                 };
                 ring.AddChild(dash);
             }
@@ -1452,7 +1483,7 @@ public sealed partial class WorldView
         r.Visible = on;
         if (!on) return;
         r.Position = feet + new Vector3(0f, 0.03f, 0f);
-        r.Basis = new Basis(Vector3.Up, (float)_time * Mathf.Pi / 2f); // 90°/s
+        r.Basis = new Basis(Vector3.Up, (float)_time * Mathf.DegToRad(AimCues.AutoRingTurnDegreesPerSecond)); // 90°/s
     }
 
     private readonly MeshInstance3D[,] _brackets = new MeshInstance3D[SimConstants.MaxPlayers, 2];
@@ -1483,7 +1514,7 @@ public sealed partial class WorldView
             if (_brackets[p, k] == null)
             {
                 Color pc = PlayerColors[p];
-                var mat = new StandardMaterial3D { AlbedoColor = new Color(pc.R, pc.G, pc.B, 0.85f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
+                var mat = new StandardMaterial3D { AlbedoColor = new Color(pc.R, pc.G, pc.B, AimCues.BracketAlpha), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
                 var root = new MeshInstance3D { Visible = false };
                 for (int c = 0; c < 4; c++)
                 {
@@ -1497,7 +1528,7 @@ public sealed partial class WorldView
             MeshInstance3D b = _brackets[p, k];
             b.Visible = k < found;
             if (!b.Visible) continue;
-            float size = targets[k].R + 0.35f;
+            float size = targets[k].R + AimCues.BracketPad;
             b.Position = new Vector3(targets[k].X, 0.06f, -targets[k].Y);
             b.Scale = new Vector3(size, 1f, size);
         }
@@ -1754,7 +1785,7 @@ public sealed partial class WorldView
                 }
                 else (pose, lift) = Pose(w, p, x - px, y - py, isOut, entry.Motion, rigged);
                 // Feet on the floor from wherever the pivot is (it drops to 0.2 u while out, for the greybox's flattened capsule).
-                var place = new Transform3D(pose * facing * entry.Fix, new Vector3(0f, -body.Position.Y + entry.YOffset, 0f) + lift);
+                var place = new Transform3D(pose * facing * entry.Fix(), new Vector3(0f, -body.Position.Y + entry.YOffset, 0f) + lift);
                 if (_playerRig[p] is Node3D rigRoot) rigRoot.Transform = place;
                 else model.Transform = place;
                 if (rigged) Animate(w, p, isOut, gait);
@@ -1777,6 +1808,8 @@ public sealed partial class WorldView
             {
                 if (_autoRings[p] != null) _autoRings[p]!.Visible = false;
                 HideAimRing(p);
+                IdleCues(p);
+                _holdPitch[p] = 0f;
                 continue;
             }
             (float ax, float ay) = w.AimDirection(p);
@@ -1786,8 +1819,12 @@ public sealed partial class WorldView
             // C10: on fallback the arrow goes (it pointed the last hand direction while shots went to the lock target);
             // the dashed AUTO ring and brackets on the locked enemies say who the weapon is shooting.
             arrow.Visible = !fallback;
-            if (fallback) HideAimRing(p);
-            else PlaceAim(w, p, arrow, feet, dir); // the hand-aimed weapon's indicator: chevron, laser, cone or lob arc (G6)
+            if (fallback) { HideAimRing(p); IdleCues(p); }
+            else
+            {
+                PlaceAim(w, p, arrow, feet, dir); // the hand-aimed weapon's indicator: chevron, laser, cone or lob arc (G6)
+                LiveCues(w, p, arrow, feet, dir); // Issue 23: draw-out, grace fade, charge read, tip reticle
+            }
             arrow.MaterialOverride = _aimBright[p];
             AutoCue(p, feet, fallback);
             LockBrackets(w, p, fallback);
@@ -1822,7 +1859,7 @@ public sealed partial class WorldView
                     continue;
                 }
                 Mesh? model = _weaponModel[slot.Weapon];
-                Basis fix = model != null ? Presentation.Entry(_content.WeaponList[slot.Weapon].Id)!.Fix : Basis.Identity;
+                Basis fix = model != null ? Presentation.Entry(_content.WeaponList[slot.Weapon].Id)!.Fix() : Basis.Identity;
                 m.Mesh = model ?? _weaponGreybox;
                 m.MaterialOverride = model == null ? _weaponMats[slot.Weapon] : null; // a model keeps its own materials
                 Vector3 dir;
@@ -1845,6 +1882,7 @@ public sealed partial class WorldView
                     else
                         pos = centre + dir * (0.55f - 0.1f * MathF.Abs(lane)) + side * (0.4f * lane) + new Vector3(0f, -0.25f, 0f);
                     heldIndex++;
+                    HoldLow(w, p, slot.Weapon, ref pos, ref dir); // Issue 23: Idle holds the weapon low
                 }
                 else
                 {
@@ -1947,26 +1985,7 @@ public sealed partial class WorldView
                 fz = -dy * inv;
             }
 
-            // Status tint: element colors weighted by stack fraction; strength = the strongest status.
-            float sr = 0f, sg = 0f, sb = 0f, weight = 0f, strength = 0f;
-            for (int s = 0; s < statusCount; s++)
-            {
-                int stacks = e.StatusStacks(s);
-                if (stacks == 0) continue;
-                float f = 0.45f + 0.55f * stacks / _content.Statuses[s].MaxStacks;
-                Color c = _statusColor[s];
-                sr += c.R * f;
-                sg += c.G * f;
-                sb += c.B * f;
-                weight += f;
-                strength = MathF.Max(strength, f);
-            }
-            if (weight > 0f)
-            {
-                sr /= weight;
-                sg /= weight;
-                sb /= weight;
-            }
+            Color mix = StatusMix(e); // §16.3 R1: four channels, never averaged; frost 1.0 = frozen
 
             int o = i * EnemyStride;
             float sc = _enemyScale[e.Def] * (e.Elite >= 0 ? _content.Combat.EliteScale : 1f); // mesh radius 0.4 → the enemy's own
@@ -1975,18 +1994,14 @@ public sealed partial class WorldView
             {
                 // A model enemy draws as its own node (few on screen: the Brute in M1); the crowd instance is hidden.
                 // Creatures (M6 enemy movement) walk, turn and pose themselves.
-                if (!PlaceCreature(w, e, cx, cy, sc)) PlaceModelEnemy(e, cx, cy, fx, fz, sc);
+                if (!e.Under && !PlaceCreature(w, e, cx, cy, sc)) PlaceModelEnemy(e, cx, cy, fx, fz, sc);
                 sc = 0f;
             }
+            if (e.Under) sc = 0f; // underground: only its dirt trail shows (WorldView.Overgrown.cs)
             b[o + 0] = fz * sc; b[o + 1] = 0f; b[o + 2] = fx * sc; b[o + 3] = cx;
             b[o + 4] = 0f; b[o + 5] = sc; b[o + 6] = 0f; b[o + 7] = EnemyHeight * sc;
             b[o + 8] = -fx * sc; b[o + 9] = 0f; b[o + 10] = fz * sc; b[o + 11] = -cy;
-            if (e.FrozenTicks > 0)
-            {
-                // Freeze: a pale ice shell (style guide §5), full strength; the walk cycle stops with AnimTicks.
-                sr = 0.82f; sg = 0.95f; sb = 1f; strength = 1f;
-            }
-            b[o + 12] = sr; b[o + 13] = sg; b[o + 14] = sb; b[o + 15] = strength;
+            b[o + 12] = mix.R; b[o + 13] = mix.G; b[o + 14] = mix.B; b[o + 15] = mix.A;
             float phase = e.Id * 0.618034f + e.AnimTicks * (1.6f / SimConstants.TickRate); // CPU-driven: freeze stops it
             b[o + 16] = stopPhase >= 0f ? stopPhase : phase - MathF.Floor(phase);
             b[o + 17] = e.Elite >= 0 ? Math.Min(7, e.Elite + 1) : 0; // bitfield bits 0-2: elite trait + 1 (style guide §15)

@@ -18,6 +18,8 @@ public enum PairingKind
     BoostedBy,
     /// <summary>An item, mutation or stat card aimed at some weapons: <see cref="Pairing.Count"/> of the player's <see cref="Pairing.Of"/> weapons get it.</summary>
     Fits,
+    /// <summary>An item or mutation card that shares a combo theme with what the player owns (<c>registries/links.json</c>).</summary>
+    Combo,
     /// <summary>The same, when none of the player's weapons get it (a warning, never hidden).</summary>
     FitsNone,
     /// <summary>A mutation card's strain: <see cref="Pairing.Count"/> = owned after taking it, <see cref="Pairing.Of"/> = the next set size.</summary>
@@ -44,7 +46,7 @@ public sealed partial class World
         if (o.Kind == ShopOfferKind.Item)
         {
             ItemDef it = _content.Item(o.Id);
-            return Fits(slot, it.Modifiers, it.Effects, null);
+            return [.. Combos(slot, it), .. Fits(slot, it.Modifiers, it.Effects, null)];
         }
         var list = new List<Pairing>();
         int weapon = _content.WeaponIndex(o.Id);
@@ -99,7 +101,7 @@ public sealed partial class World
         if (offer.Kind == PickKind.Item)
         {
             ItemDef it = _content.Item(card.Id);
-            return Fits(slot, it.Modifiers, it.Effects, null);
+            return [.. Combos(slot, it), .. Fits(slot, it.Modifiers, it.Effects, null)];
         }
         MutationDef m = _content.Mutation(card.Id);
         var list = new List<Pairing>();
@@ -114,6 +116,7 @@ public sealed partial class World
                 if (now < set.Count && next >= set.Count)
                     list.Add(new Pairing(PairingKind.SetBonus, strain.Display, strain.Tag, "set", Count: set.Count, Detail: set.Description));
         }
+        list.AddRange(Combos(slot, m));
         list.AddRange(Fits(slot, m.Modifiers, m.Effects, m.Fill?.Filter));
         if (m.Fill != null) list.AddRange(Reactions(slot, m.Fill.Element, exceptWeapon: -1));
         return list;

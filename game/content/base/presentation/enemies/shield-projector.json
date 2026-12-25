@@ -1,7 +1,7 @@
 {
   "id": "enemy/shield-projector",
   "model": "res://art/enemies/enm_shield-projector.glb",
-  "scale": 1.6,
+  "scale": 0.8,
   "yOffset": 0,
   "creature": {
     "stepLength": 1.0,
@@ -32,12 +32,6 @@
         "phase": 0.6667
       },
       {
-        "bone": "tail",
-        "swing": -10,
-        "idle": 8,
-        "idleRate": 0.5
-      },
-      {
         "bone": "dish",
         "twist": 8,
         "idle": 6,
@@ -45,5 +39,5 @@
       }
     ]
   },
-  "notes": "M6 B3 r1 accepted 2026-11-15: brief v1, concept seed 7603 (user pick 3), mesh run 20261115-132515, 1,200 tris (enemy-mid), flat pal_master v2 in the enemy value band, hostile-red emitter. M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../shield-projector/creature-rig.json); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs)."
+  "notes": "N1 Issue 18 rework (user: 'Too jagged and hard to read', 'Still jagged'): built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/machines-kit.json), replacing the AI mesh of M6 B3: tripod, column, wide shallow dish, one round hostile emitter; flat pal_master colours. Built at game size: scale = 0.4 / the sim radius. Rigged by tools/assetgen/blender/rig_enemy.py (art-src/enemy-mid/shield-projector/creature-rig.json) with the machine names body, dish, leg_L/R/C (the old tail is gone); 'creature' = how it walks and turns (WorldView.Creatures.cs)."
 }

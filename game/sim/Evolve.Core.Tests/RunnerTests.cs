@@ -15,7 +15,7 @@ public class RunnerTests
     [Fact]
     public void FiveSeeds_AllComplete_ExitZero()
     {
-        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions { Seeds = 5, Players = 4, BudgetMsPerTick = 50 });
+        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions { Seeds = 5, Players = 4, BudgetMsPerTick = TestBudget.Ms });
         Assert.Equal(0, s.ExitCode);
         Assert.Equal([1UL, 2, 3, 4, 5], s.Runs.Select(r => r.Seed));
         Assert.All(s.Runs, r => Assert.Contains(r.Outcome, new[] { "success", "failed" })); // bots may lose; runs must finish
@@ -29,7 +29,8 @@ public class RunnerTests
     [InlineData(3)]
     public void AnyPlayerCount_Works(int players)
     {
-        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions { Seeds = 1, Players = players, BudgetMsPerTick = 50 });
+        // Player counts, not speed: a huge tick budget keeps the parallel test suite's load from failing this (p99 > 50 ms).
+        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions { Seeds = 1, Players = players, BudgetMsPerTick = 10_000 });
         Assert.Equal(0, s.ExitCode);
     }
 
@@ -40,7 +41,7 @@ public class RunnerTests
         {
             Seeds = 4,
             Players = 2,
-            BudgetMsPerTick = 50,
+            BudgetMsPerTick = TestBudget.Ms,
             BeforeStep = (seed, tick) =>
             {
                 if (seed == 3 && tick == 100) throw new InvalidOperationException("injected fault");
@@ -75,7 +76,7 @@ public class RunnerTests
     [Fact]
     public void SurviveWave_SpawnsFromThePool_AndSucceedsOnTime()
     {
-        var w = new World(TestContent.Base, BotRunner.SetupFor(new BotRunOptions { Players = 1, Wave = "wave/placeholder-survive" }, 9));
+        var w = new World(TestContent.Base, BotRunner.SetupFor(TestContent.Base, new BotRunOptions { Players = 1, Wave = "wave/placeholder-survive" }, 9));
         w.SetGodMode(0, true); // this test is about wave timing and spawning, not survival
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         while (w.Wave!.Value.Status == ObjectiveStatus.Running && w.Tick < 100 * SimConstants.TickRate)
@@ -93,7 +94,7 @@ public class RunnerTests
     [Fact]
     public void Wave_FailsWhenEveryoneIsOut()
     {
-        var w = new World(TestContent.Base, BotRunner.SetupFor(new BotRunOptions { Players = 1 }, 9));
+        var w = new World(TestContent.Base, BotRunner.SetupFor(TestContent.Base, new BotRunOptions { Players = 1 }, 9));
         w.SetPlayerOut(0, true);
         w.Step(new PlayerCommand[SimConstants.MaxPlayers]);
         Assert.Equal(ObjectiveStatus.Failed, w.Wave!.Value.Status);

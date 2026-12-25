@@ -1,5 +1,6 @@
 {
   "id": "weapon/cryo-mine-layer", "display": "Cryo Mine Layer",
+  "description": "When an enemy is near, lays a mine in its path. Mines arm in half a second and wait; up to 4 at once.", "short": "Mine Layer",
   "notes": "Spec: docs/design/content/weapons/cryo-mine-layer.md (Proposed). Places mines toward enemies; they arm in 30 f and burst for 2 chill stacks (cap 4).",
   "tags": ["mode:auto", "family:tech", "delivery:deployable", "element:cryo", "tier:1"],
   "stats": { "damage": 14, "attacksPerSecond": 0.7, "range": 7, "procCoefficient": 0.8, "statusStacks": 2 },

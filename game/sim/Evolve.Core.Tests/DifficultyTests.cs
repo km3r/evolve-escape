@@ -273,14 +273,14 @@ public class DifficultyTests
         {
             World w = Scene(d, 1, "wave/cellblock-escape");
             w.SetGodMode(0, true);
-            TestSteps.Until(w, () => w.GasAreas.Count > 0, 60 * 60, "the first seal");
+            TestSteps.Until(w, () => w.FeatureAreas(EngineFeatures.Gas, warned: false).Count > 0, 60 * 60, "the first seal");
             return w.Tick;
         }
         int WarnTick(string d)
         {
             World w = Scene(d, 1, "wave/cellblock-escape");
             w.SetGodMode(0, true);
-            TestSteps.Until(w, () => w.GasWarnings.Count > 0, 60 * 60, "the first warning");
+            TestSteps.Until(w, () => w.FeatureAreas(EngineFeatures.Gas, warned: true).Count > 0, 60 * 60, "the first warning");
             return w.Tick;
         }
         Assert.Equal(SealTick("Normal"), SealTick("Easy"));
@@ -419,7 +419,7 @@ public class DifficultyTests
     {
         BotRunSummary s = BotRunner.Run(C, new BotRunOptions
         {
-            Seeds = 2, Players = players, Run = "run/biome-1", Difficulty = Id(difficulty), BudgetMsPerTick = 50, Weapons = null,
+            Seeds = 2, Players = players, Run = "run/biome-1", Difficulty = Id(difficulty), BudgetMsPerTick = TestBudget.Ms, Weapons = null,
             Character = C.CharacterList.First(ch => C.StartsUnlocked(ch.Id)).Id,
         });
         Assert.All(s.Runs, r => Assert.False(r.Crashed, r.Error));

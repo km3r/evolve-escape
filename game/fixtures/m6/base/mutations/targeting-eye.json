@@ -1,0 +1,27 @@
+{
+  "id": "mutation/targeting-eye",
+  "display": "Targeting Eye",
+  "description": "Your auto weapons deal +35% damage and focus the enemy you last hit with an aimed weapon.",
+  "kind": "implant",
+  "strain": "strain:neural",
+  "slot": "slot:head",
+  "weight": 0.35,
+  "modifiers": [
+    {
+      "stat": "stat/focus-target",
+      "op": "flat",
+      "value": 2
+    },
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.35,
+      "filter": {
+        "all": [
+          "mode:auto"
+        ]
+      }
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/targeting-eye.md (Approved 2026-11-05). Rare bridge (weight x0.35, Q-045). Focus lasts 2 s (120 f) after each hand-aimed hit; mode:auto weapons prefer it in range and line of sight."
+}

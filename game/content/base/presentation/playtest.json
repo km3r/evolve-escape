@@ -92,13 +92,143 @@
           {
             "icon": "square",
             "heading": "Notes, F3, replays",
-            "text": "Notes as you go (\"W2 0:40, swarmed at the gate\"). F3 shows stats. After a bug, say so before the next run: the replay is overwritten."
+            "text": "Notes as you go (\"W2 0:40, swarmed at the gate\"). F3 shows stats. Every run keeps its replay and summary (the last 100); after a bug, note the time so we can find it."
           }
         ]
       }
     ]
   },
   "scenarios": [
+    {
+      "id": "playtest/melee",
+      "title": "Melee: hammer, shield, saws",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone starts with a Sledge, a Riot Shield and a Bone Saw. Is getting close worth it now?",
+      "try": [
+        "Aim the Sledge with the right stick; the push goes where you aim",
+        "Let the shield and saws cover your back",
+        "Fuse Sledge + Riot Shield into the Siege Ram when you can"
+      ],
+      "watch": [
+        "Does the shield push enemies out of your own saws?",
+        "Do you feel tough up close, or just hit more?"
+      ],
+      "questions": [
+        {
+          "id": "melee-worth",
+          "text": "Fighting up close was…",
+          "options": [
+            "Not worth it",
+            "Risky but fun",
+            "Right",
+            "Too safe"
+          ]
+        },
+        {
+          "id": "sledge-aim",
+          "text": "Aiming the Sledge felt…",
+          "options": [
+            "Awkward",
+            "Fine",
+            "Great"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "give weapon sledge all",
+          "give weapon riot-shield all",
+          "give weapon bone-saw all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/biome-2",
+      "title": "Biome 2: Overgrown Labs",
+      "players": "1–4",
+      "minutes": 13,
+      "summary": "Straight into the new biome with the kind of build a good run brings there: five waves, then Specimen Zero.",
+      "try": [
+        "Drag enemies through the acid",
+        "Watch the dirt trail: a Burrower comes up under you",
+        "Kill the one holding the lantern first"
+      ],
+      "watch": [
+        "Which wave was too easy, which too hard?",
+        "Could you always tell what hurt you?"
+      ],
+      "questions": [
+        {
+          "id": "labs-hard",
+          "text": "Next to Biome 1 this was…",
+          "options": [
+            "Much easier",
+            "Easier",
+            "Same",
+            "Harder",
+            "Much harder"
+          ]
+        },
+        {
+          "id": "labs-new",
+          "text": "It felt like a different place…",
+          "options": [
+            "No",
+            "A bit",
+            "Yes"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/labs",
+        "unlocks": "all",
+        "console": [
+          "give weapon railgun all 3",
+          "give weapon tesla-coil all 3",
+          "give weapon spore-pod all 2",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give mutation hypertrophy-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give currency 150 all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/two-biomes",
+      "title": "Both biomes, one run",
+      "players": "1–4",
+      "minutes": 25,
+      "summary": "A normal run that goes on into Overgrown Labs after the first boss, up to Specimen Zero.",
+      "try": [
+        "Play it as a normal run",
+        "See how far a fusion takes you"
+      ],
+      "watch": [
+        "Is the step up after the first boss right?",
+        "Does the run feel too long?"
+      ],
+      "questions": [
+        {
+          "id": "run-length",
+          "text": "A two-biome run was…",
+          "options": [
+            "Too long",
+            "A bit long",
+            "Right",
+            "Too short"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/two-biomes",
+        "unlocks": "all"
+      }
+    },
     {
       "id": "playtest/ab-pace",
       "title": "Blind A/B: Cellblock pace",

@@ -1,0 +1,5 @@
+{
+  "id": "feature/collapsing-floor",
+  "renderer": "renderer/pit",
+  "notes": "Biome 2: cracks spread for the whole warning inside a broken hostile line; then a dark pit with a pale broken rim. Readable by shape alone. Not reviewed by the user yet."
+}

@@ -1,0 +1,30 @@
+{
+  "id": "item/phase-lining",
+  "display": "Phase Lining",
+  "description": "After a dash, take 35% less damage for 2.5 s.",
+  "short": "Dash: −35% damage taken",
+  "tags": [],
+  "price": 28,
+  "rarity": 2,
+  "unique": true,
+  "effects": [
+    {
+      "on": "trigger:on-dash",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/damage-reduction",
+          "op": "flat",
+          "value": 0.35,
+          "frames": 150,
+          "maxStacks": 1,
+          "key": "item/phase-lining"
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/phase-lining.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/dash"
+  ]
+}

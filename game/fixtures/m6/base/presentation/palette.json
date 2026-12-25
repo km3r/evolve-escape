@@ -1,0 +1,7 @@
+{
+  "notes": "Player and hostile colours (ui-ux §20.7.5, Q-116 (a) decided 2026-11-14: a lightness ladder on the default palette). Presentation only; the sim never reads this. Lint (sim PaletteLint, unit test + runner validate): every player pair and every player vs hostile differ by >= minDeltaE (CIEDE2000) in normal vision and under Machado 2009 deuteranopia / protanopia / tritanopia; the player colours' Rec. 709 luminances step by >= minLuminanceStep (the greyscale check) and are >= minLuminance. The §20.7.5 starting points (#3F7FFF, #FFB020, #6CF5B8, #B98AFF) fail it (protanopia P1-P4 dE 6.4), so P4 moved above P2 on the ladder: P1 blue 0.26 < P2 amber 0.52 (unchanged) < P4 lavender 0.63 < P3 mint 0.81. Shapes stay the primary identity. Art-director to confirm the hexes. buildLint (F14, ui-ux §21): the build-icon colours (elements.json, strains/*.json) within each group: dE2000 >= minDeltaE in normal vision and >= minDeltaECvd under each deficiency, contrast >= minContrast:1 with the chip ink, no shared pictogram; colour is the second cue there, the pictogram the first.",
+  "players": ["#4D88FF", "#FFB020", "#80FFD4", "#E7C2FF"],
+  "hostile": "#FF2D55",
+  "lint": { "minDeltaE": 15, "minLuminanceStep": 0.10, "minLuminance": 0.18 },
+  "buildLint": { "minDeltaE": 12, "minDeltaECvd": 5, "minContrast": 4.5, "ink": "#10141A" }
+}

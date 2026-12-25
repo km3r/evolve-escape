@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Evolve.Core.Menus;
+using Evolve.Ui.Router;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -160,7 +161,7 @@ public sealed partial class MainMenu
         }
         foreach (HelpBlockDef b in GuidePages()[_ptPage])
         {
-            if (IconByName(b.Icon) is Icon ic && ic != Icon.None) Ui.Draw(c, ic, new Vector2(PtPaneX, y + 2), 30, Ui.Txt);
+            if (IconByName(b.Icon) is string ic && ic != G.None) Ui.Draw(c, ic, new Vector2(PtPaneX, y + 2), 30, Ui.Txt);
             Ui.Text(c, new Vector2(PtPaneX + 48, y), b.Heading, 26, Ui.Txt, Ui.Bold, PtPaneW - 48);
             Ui.Para(c, new Vector2(PtPaneX + 48, y + Ui.Pitch(34)), b.Text, 24, Ui.Txt2, PtPaneW - 48, 9999);
             y += GuideBlockHeight(b);
@@ -181,7 +182,7 @@ public sealed partial class MainMenu
             new[] { (s.Try, 5), (s.Watch, 4) }.Where(l => l.Item1.Length > 0)
                 .Sum(l => Ui.Pitch(32) + l.Item1.Take(l.Item2).Sum(line => Ui.Layout(line, fs, PtPaneW - 22, 2 * Ui.LineH(fs)).Height + 4) + 12);
         int listFs = 24;
-        while (listFs > Ui.MinPx && y + ListsHeight(listFs) > 656) listFs--;
+        while (Ui.Scaled(listFs) > Ui.MinPx && y + ListsHeight(listFs) > 656) listFs--; // down to the 22 px floor at any text size
         void List(string heading, string[] lines, int max)
         {
             if (lines.Length == 0) return;

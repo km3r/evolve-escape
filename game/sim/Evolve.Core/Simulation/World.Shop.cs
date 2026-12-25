@@ -30,8 +30,14 @@ public sealed partial class World
         string[] match = ShopRules.Affinity?.Match ?? (ShopRules.Pity != null ? new ShopAffinityDef().Match : []);
         if (match.Length == 0) return set;
         var held = new List<string>();
-        foreach (WeaponSlot ws in _loadout[slot]) held.Add(_content.WeaponList[ws.Weapon].Id);
-        var ctx = new AffinityContext(_content, held, RecipeAvailable);
+        var elements = new List<string>();
+        foreach (WeaponSlot ws in _loadout[slot])
+        {
+            held.Add(_content.WeaponList[ws.Weapon].Id);
+            foreach (string t in EffectiveTags(slot, ws.Weapon))
+                if (_content.ElementForTag(t) != null && !elements.Contains(t)) elements.Add(t);
+        }
+        var ctx = new AffinityContext(_content, held, RecipeAvailable, elements);
         foreach (WeaponDef wd in _content.WeaponList)
             foreach (string id in match)
                 if (OfferAffinity.Matchers.TryGetValue(id, out var fn) && fn(ctx, wd)) { set.Add(wd.Id); break; }
@@ -135,14 +141,27 @@ public sealed partial class World
     public int BuyCombinesInto(int slot, int index)
     {
         if (index < 0 || index >= OfferCount || _shop[slot][index] is not ShopOffer o || o.Kind != ShopOfferKind.Weapon) return -1;
-        if (_loadout[slot].Count < _weaponSlots[slot]) return -1;
-        int weapon = _content.WeaponIndex(o.Id);
-        if (IsEvolved(weapon)) return -1;
-        int max = (_content.WeaponList[weapon].TierDamage ?? _content.Combat.TierDamage).Length;
-        if (o.Tier >= max) return -1;
+        return _loadout[slot].Count < _weaponSlots[slot] ? -1 : TwinFor(slot, _content.WeaponIndex(o.Id), o.Tier);
+    }
+
+    /// <summary>The held weapon a copy at this tier combines with (same weapon and tier, below the top tier, not Evolved), or -1.</summary>
+    private int TwinFor(int slot, int weapon, int tier)
+    {
+        if (IsEvolved(weapon) || tier >= (_content.WeaponList[weapon].TierDamage ?? _content.Combat.TierDamage).Length) return -1;
         for (int i = 0; i < _loadout[slot].Count; i++)
-            if (_loadout[slot][i].Weapon == weapon && _loadout[slot][i].Tier == o.Tier) return i;
+            if (_loadout[slot][i].Weapon == weapon && _loadout[slot][i].Tier == tier) return i;
         return -1;
+    }
+
+    /// <summary>
+    /// Could the player take this weapon at this tier without selling one: a free slot, or it combines, feeds a held
+    /// Evolved weapon or fuses with a held one. The shop's steering (<see cref="OfferSteer"/>) reads it before a card exists.
+    /// </summary>
+    public bool CanPlaceWeapon(int slot, string weaponId, int tier)
+    {
+        if (_loadout[slot].Count < _weaponSlots[slot]) return true;
+        int weapon = _content.WeaponIndex(weaponId);
+        return TwinFor(slot, weapon, tier) >= 0 || FeedTargetFor(slot, weapon) >= 0 || FusePartnerFor(slot, weaponId, tier) >= 0;
     }
 
     internal ActionResult Sell(int slot, int weaponIndex)
@@ -197,6 +216,7 @@ public sealed partial class World
         int oddsWave = PriceWave + (SpecialShopOpen ? rules.SpecialShop.TierWaveShift : 0); // special: better tiers
         foreach (ShopTierOddsDef t in rules.TierOdds)
             if (oddsWave >= t.FromWave) odds = t.Weights;
+        odds = LuckyTiers(slot, odds);
         var items = new List<ItemDef>();
         foreach (ItemDef item in _content.ItemList)
             if (item.Price > 0 && !(item.Unique && _ownedItems[slot].Contains(item.Id)) && IsAvailable(item.Id)) items.Add(item); // unique items: offered once
@@ -206,6 +226,32 @@ public sealed partial class World
 
         HashSet<string> onBuild = OnBuildWeapons(slot);
         float k = rules.Affinity is ShopAffinityDef af ? OfferAffinity.Multiplier(af, weapons.Count(x => onBuild.Contains(x.Id)), weapons.Count) : 1f;
+
+        // Steering (Q-183): a weapon's weight is its lean times how much of its tier odds is steered, and its tier is drawn
+        // with the same weights, so a copy at the tier you hold beats one you can't use. No rules: the draws are untouched.
+        ShopSteerDef? steer = rules.Steer is { Rules.Length: > 0 } sd ? sd : null;
+        float Lean(WeaponDef x) => (onBuild.Contains(x.Id) ? k : 1f) * WeaponNudge(slot, x);
+        float Steered(WeaponDef x)
+        {
+            if (steer == null) return 1f;
+            float sum = 0f, all = 0f;
+            for (int t = 0; t < odds.Length; t++)
+            {
+                all += odds[t];
+                if (odds[t] > 0) sum += odds[t] * OfferSteer.Weight(steer!, this, slot, new OfferCandidate(x, null, t + 1));
+            }
+            return sum / all;
+        }
+        // Combo nudge: an item that goes with what they own is a little likelier; it lifts the item share a little too.
+        bool weighted = steer != null || rules.Nudge != null || rules.Luck != null;
+        float SteeredItem(ItemDef x) => (steer == null ? 1f : OfferSteer.Weight(steer, this, slot, new OfferCandidate(null, x, 0))) * ItemNudge(slot, x);
+        int TierOf(WeaponDef x, ref Pcg32 r) => (steer == null ? RollTier(ref r, odds) : SteeredTier(slot, x, steer, odds, ref r)) + 1;
+        float ItemShare()
+        {
+            if (!weighted || items.Count == 0) return rules.ItemChance;
+            float lean = weapons.Sum(Lean);
+            return lean <= 0f ? rules.ItemChance : OfferSteer.ItemChance(rules.ItemChance, items.Average(SteeredItem), weapons.Sum(x => Lean(x) * Steered(x)) / lean);
+        }
 
         // No duplicate cards in one shop (locked cards count): what's already on offer leaves the pools.
         for (int i = 0; i < OfferCount; i++)
@@ -217,22 +263,23 @@ public sealed partial class World
         for (int i = 0; i < OfferCount; i++)
         {
             if (_shop[slot][i] is ShopOffer { Locked: true }) continue;
-            bool item = items.Count > 0 && (weapons.Count == 0 || rng.NextFloat() < rules.ItemChance);
+            bool item = items.Count > 0 && (weapons.Count == 0 || rng.NextFloat() < ItemShare());
             if (item)
             {
                 ItemDef it = SpecialShopOpen
-                    ? items[WeightedItem(items, ref rng, x => x.Rarity >= 3 ? rules.SpecialShop.ItemRarity3Mult : 1f)] // rare stock
+                    ? items[WeightedItem(items, ref rng, x => (x.Rarity >= 3 ? rules.SpecialShop.ItemRarity3Mult : 1f) * SteeredItem(x) * RarityLuck(slot, x))] // rare stock
+                    : weighted ? items[WeightedIndex(items, ref rng, x => SteeredItem(x) * RarityLuck(slot, x))]
                     : items[rng.NextInt(items.Count)];
                 items.Remove(it);
-                _shop[slot][i] = new ShopOffer(ShopOfferKind.Item, it.Id, 0, Inflate(it.Price), false);
+                _shop[slot][i] = new ShopOffer(ShopOfferKind.Item, it.Id, 0, ItemPrice(slot, it), false);
             }
             else if (weapons.Count > 0)
             {
-                WeaponDef wd = rules.Affinity != null
-                    ? weapons[WeightedIndex(weapons, ref rng, x => onBuild.Contains(x.Id) ? k : 1f)]
+                WeaponDef wd = weighted ? weapons[WeightedIndex(weapons, ref rng, x => Lean(x) * Steered(x))]
+                    : rules.Affinity != null ? weapons[WeightedIndex(weapons, ref rng, Lean)]
                     : weapons[rng.NextInt(weapons.Count)];
                 weapons.Remove(wd);
-                int tier = RollTier(ref rng, odds) + 1;
+                int tier = TierOf(wd, ref rng);
                 _shop[slot][i] = new ShopOffer(ShopOfferKind.Weapon, wd.Id, tier, WeaponPrice(tier), false);
             }
             else _shop[slot][i] = null;
@@ -250,10 +297,11 @@ public sealed partial class World
                     || _shop[slot][i] is ShopOffer { Kind: ShopOfferKind.Weapon } on && onBuild.Contains(on.Id)) continue;
                 var fresh = weapons.FindAll(x => IsNewTo(slot, x, ex.Namespace));
                 if (fresh.Count == 0) break;
-                WeaponDef wd = fresh[rng.NextInt(fresh.Count)];
+                if (steer != null && rng.NextFloat() >= MathF.Min(1f, fresh.Average(Steered))) break; // with no room for it, the new family shows up less often too
+                WeaponDef wd = steer != null ? fresh[WeightedIndex(fresh, ref rng, Steered)] : fresh[rng.NextInt(fresh.Count)];
                 weapons.Remove(wd);
                 if (_shop[slot][i] is ShopOffer { Kind: ShopOfferKind.Weapon } back) ReturnToPool(weapons, back.Id);
-                int tier = RollTier(ref rng, odds) + 1;
+                int tier = TierOf(wd, ref rng);
                 _shop[slot][i] = new ShopOffer(ShopOfferKind.Weapon, wd.Id, tier, WeaponPrice(tier), false);
                 placed.Add(i);
                 have++;
@@ -276,11 +324,11 @@ public sealed partial class World
             if (anyItem && !good && lowest >= 0 && better.Count > 0)
             {
                 ItemDef up = better[rng.NextInt(better.Count)];
-                _shop[slot][lowest] = new ShopOffer(ShopOfferKind.Item, up.Id, 0, Inflate(up.Price), false);
+                _shop[slot][lowest] = new ShopOffer(ShopOfferKind.Item, up.Id, 0, ItemPrice(slot, up), false);
             }
         }
         if (SpecialShopOpen && rules.SpecialShop.RecipeCard) PlaceRecipeCard(slot, ref rng, odds);
-        if (rules.Pity is ShopPityDef pity) ShopPity(slot, pity, breakStart, onBuild, weapons, placed, ref rng, odds);
+        if (rules.Pity is ShopPityDef pity) ShopPity(slot, pity, breakStart, onBuild, weapons, placed, ref rng, odds, steer);
         // Early shops always offer a weapon (C10): if none rolled, the last unlocked item card becomes one.
         if (PriceWave <= rules.GuaranteeWeaponThroughWave && weapons.Count > 0)
         {
@@ -302,11 +350,11 @@ public sealed partial class World
     /// Q-140 shop pity: a shop that shows an on-build weapon card (or a Special shop) resets the count; a break-start shop
     /// with none adds one, and at <see cref="ShopPityDef.Breaks"/> its last free card becomes an on-build weapon.
     /// </summary>
-    private void ShopPity(int slot, ShopPityDef pity, bool breakStart, HashSet<string> onBuild, List<WeaponDef> pool, HashSet<int> keep, ref Pcg32 rng, int[] odds)
+    private void ShopPity(int slot, ShopPityDef pity, bool breakStart, HashSet<string> onBuild, List<WeaponDef> pool, HashSet<int> keep, ref Pcg32 rng, int[] odds, ShopSteerDef? steer)
     {
         bool shown = false;
         for (int i = 0; i < OfferCount; i++)
-            if (_shop[slot][i] is ShopOffer { Kind: ShopOfferKind.Weapon } so && onBuild.Contains(so.Id)) shown = true;
+            if (_shop[slot][i] is ShopOffer { Kind: ShopOfferKind.Weapon } so && onBuild.Contains(so.Id) && (steer == null || CanPlaceWeapon(slot, so.Id, so.Tier))) shown = true; // steered: a copy you can't take doesn't count
         if (shown || (SpecialShopOpen && pity.ResetOnSpecial))
         {
             _shopDry[slot] = 0;
@@ -318,12 +366,21 @@ public sealed partial class World
         for (int i = OfferCount - 1; i >= 0; i--)
         {
             if (keep.Contains(i) || _shop[slot][i] is ShopOffer { Locked: true }) continue;
-            WeaponDef wd = candidates[rng.NextInt(candidates.Count)];
-            int tier = RollTier(ref rng, odds) + 1;
+            WeaponDef wd = steer != null
+                ? candidates[WeightedIndex(candidates, ref rng, x => Enumerable.Range(0, odds.Length).Sum(t => odds[t] * OfferSteer.Weight(steer, this, slot, new OfferCandidate(x, null, t + 1))))]
+                : candidates[rng.NextInt(candidates.Count)];
+            int tier = (steer != null ? SteeredTier(slot, wd, steer, odds, ref rng) : RollTier(ref rng, odds)) + 1;
             _shop[slot][i] = new ShopOffer(ShopOfferKind.Weapon, wd.Id, tier, WeaponPrice(tier), false);
             _shopDry[slot] = 0;
             return;
         }
+    }
+
+    /// <summary>A tier (0-based) by the wave's odds times the steering of this weapon at each tier.</summary>
+    private int SteeredTier(int slot, WeaponDef wd, ShopSteerDef steer, int[] odds, ref Pcg32 rng)
+    {
+        List<int> tiers = [.. Enumerable.Range(0, odds.Length).Where(t => odds[t] > 0)];
+        return tiers[WeightedIndex(tiers, ref rng, t => odds[t] * OfferSteer.Weight(steer, this, slot, new OfferCandidate(wd, null, t + 1)))];
     }
 
     private void ReturnToPool(List<WeaponDef> pool, string id)

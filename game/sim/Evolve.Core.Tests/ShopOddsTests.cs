@@ -79,6 +79,82 @@ public class ShopOddsTests
         }
     }
 
+    private static readonly string[] FourWeapons = ["weapon/security-smg", "weapon/bone-saw", "weapon/tesla-coil", "weapon/incinerator"];
+
+    /// <summary>Q-183: over many shops, how many weapon cards have no place, all weapon cards, and item cards.</summary>
+    private static (int NoRoom, int Weapons, int Items) Shops(params string[] loadout)
+    {
+        int noRoom = 0, weapons = 0, items = 0;
+        for (ulong seed = 1; seed <= 150; seed++)
+        {
+            World w = AtBreak(seed, loadout).World;
+            foreach (ShopOffer? o in w.ShopOffers(0))
+                if (o is ShopOffer { Kind: ShopOfferKind.Weapon } so)
+                {
+                    weapons++;
+                    if (!w.CanPlaceWeapon(0, so.Id, so.Tier)) noRoom++;
+                }
+                else if (o != null) items++;
+        }
+        return (noRoom, weapons, items);
+    }
+
+    [Fact]
+    public void Steering_WithFullSlots_MakesWeaponsThatDontFitRarer_ButNeverGone()
+    {
+        // 4 of the 13 shop weapons are held; unsteered with affinity ~60% of weapon cards had no place, and 1 card in 3 is an item.
+        (int noRoom, int weapons, int items) = Shops(FourWeapons);
+        Assert.InRange(noRoom / (float)weapons, 0.1f, 0.5f); // less likely, still there
+        Assert.InRange(items / (float)(items + weapons), 0.36f, 0.6f); // items take part of their place
+    }
+
+    [Fact]
+    public void Steering_LeavesShopsAlone_WhileThereIsRoom()
+    {
+        (int noRoom, int weapons, int items) = Shops("weapon/security-smg");
+        Assert.Equal(0, noRoom);
+        Assert.InRange(items / (float)(items + weapons), 0.2f, 0.38f);
+    }
+
+    [Fact]
+    public void Steering_KnowsWhatFits_ByTier()
+    {
+        World w = AtBreak(1, FourWeapons).World;
+        Assert.True(w.CanPlaceWeapon(0, "weapon/bone-saw", 1)); // combines
+        Assert.False(w.CanPlaceWeapon(0, "weapon/bone-saw", 2)); // a T2 copy doesn't combine with a T1
+        Assert.False(w.CanPlaceWeapon(0, "weapon/railgun", 1));
+        ShopSteerDef steer = TestContent.Base.Shop.Steer!;
+        float Of(string id, int tier) => OfferSteer.Weight(steer, w, 0, new OfferCandidate(TestContent.Base.Weapon(id), null, tier));
+        Assert.Equal(1f, Of("weapon/bone-saw", 1));
+        Assert.InRange(Of("weapon/railgun", 1), 0.01f, 0.99f);
+        World smg = AtBreak(1).World;
+        float chip = OfferSteer.Weight(steer, smg, 0, new OfferCandidate(null, TestContent.Base.Item("item/culture-medium"), 0));
+        Assert.InRange(chip, 0.01f, 0.99f); // bio damage, no bio weapon
+        Assert.Equal(1f, OfferSteer.Weight(steer, smg, 0, new OfferCandidate(null, TestContent.Base.Item("item/riot-vest"), 0)));
+    }
+
+    [Fact]
+    public void Steering_LiftsTheCardThatFusesNow_OnlyWhenBothAreAtTheFusionTier()
+    {
+        World w = AtBreak(1).World; // a Security SMG, tier 1
+        ShopSteerDef steer = TestContent.Base.Shop.Steer!;
+        float Of(string id, int tier) => OfferSteer.Weight(steer, w, 0, new OfferCandidate(TestContent.Base.Weapon(id), null, tier));
+        Assert.Equal(1f, Of("weapon/attack-drone", 2)); // its partner, but the SMG held is tier 1
+        w.AddWeapon(0, "weapon/railgun", 2);
+        Assert.InRange(Of("weapon/tesla-coil", 2), 1.01f, 4f); // likelier, not certain
+        Assert.Equal(1f, Of("weapon/tesla-coil", 1));
+        Assert.Equal(1f, Of("weapon/bone-saw", 2));
+    }
+
+    [Fact]
+    public void Steering_MovesTheItemChance_OnlyWhenAPoolIsSteered()
+    {
+        Assert.Equal(0.33f, OfferSteer.ItemChance(0.33f, 1f, 1f), 4);
+        Assert.Equal(0.33f, OfferSteer.ItemChance(0.33f, 0.5f, 0.5f), 4); // both alike: the split holds
+        Assert.True(OfferSteer.ItemChance(0.33f, 1f, 0.4f) > 0.5f);
+        Assert.All(TestContent.Base.Shop.Steer!.Rules, r => Assert.True(r.Weight > 0f)); // steering never removes a card
+    }
+
     [Fact]
     public void MutationPity_NeverLetsThreeOffersInARowMissAnOpenStrain()
     {

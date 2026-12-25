@@ -1,0 +1,25 @@
+{
+  "id": "item/blast-casing",
+  "display": "Blast Casing",
+  "description": "Explosions, sprays and other area attacks deal +70% damage.",
+  "short": "Area attacks +70% damage",
+  "tags": [],
+  "price": 30,
+  "rarity": 1,
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.7,
+      "filter": {
+        "all": [
+          "delivery:area"
+        ]
+      }
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/blast-casing.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/blast"
+  ]
+}

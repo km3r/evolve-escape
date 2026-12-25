@@ -19,6 +19,11 @@ Spec (art-src/<class>/<name>/sculpt.json), in the model's frame (x = its left, y
           capsule {from, to, r, r2} · ellipsoid {center, size, rotate} · box {center, size (half), round, rotate, taper}
           rod {from, to, r, round} (flat ends) · cover {of: shell, grow, within: [parts]} (a plate that hugs a shell)
   paint:  [{color, soft, ...a shape}]: a colour inside a shape, on that shell
+
+Bone names follow style-guide section 14 (creature). With jointed limbs the first digit is the limb and the last the
+joint: leg_L00-03 = left front thigh, shin, foot, toe; leg_L10-13 = left hind; one pair of legs is leg_L0-3.
+The game model is flat palette colours (one pal_* material per swatch, by triangle), as the lint asks. The hero model
+keeps soft colour borders as vertex colours.
 """
 
 import json
@@ -34,6 +39,7 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 ROOT = Path(__file__).resolve().parents[3]
 spec = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
 SWATCH = {s["id"]: s["hex"] for s in json.loads((ROOT / "tools/assetgen/data/palettes/master.json").read_text(encoding="utf-8"))["swatches"]}
+IDS = list(SWATCH)
 
 
 def lin(name):
@@ -197,9 +203,13 @@ def finish(name, V, F):
     if np.einsum("ij,ij->i", np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), N[F].sum(1)).sum() < 0:
         F = F[:, ::-1]
     C = np.tile(lin(sh["color"]), (len(V), 1))
+    K = np.zeros((len(V), len(IDS)))  # how much of each swatch
+    K[:, IDS.index(sh["color"])] = 1
     for p in sh["paint"]:
         k = np.clip(0.5 - solid(p, V) / p.get("soft", 0.012), 0, 1)[:, None]
         C = C * (1 - k) + lin(p["color"]) * k
+        K *= 1 - k
+        K[:, IDS.index(p["color"])] += k[:, 0]
     # Weights: how close each bone's parts are, softened over "skin" metres.
     D = np.full((len(V), len(NAMES)), 9.0)
     for p in sh["parts"]:
@@ -208,12 +218,23 @@ def finish(name, V, F):
             D[:, j] = np.minimum(D[:, j], np.min([solid(w, V) for w in p["within"]], 0) if p["shape"] == "cover" else solid(p, V))
     W = np.exp(-(D - D.min(1, keepdims=True)) / sh.get("skin", 0.012))
     W[W < 0.03] = 0
-    return dict(V=V, N=N, C=C, W=W / W.sum(1, keepdims=True), F=F, glow=sh.get("glow", False))
+    return dict(V=V, N=N, C=C, K=K, W=W / W.sum(1, keepdims=True), F=F, glow=sh.get("glow", False))
+
+
+def flat(items):
+    """The game model: one surface per swatch, each triangle in the colour that covers most of it."""
+    out = []
+    for s in (join(g) for g in ([i for i in items if not i["glow"]], [i for i in items if i["glow"]]) if g):
+        pick = s["K"][s["F"]].sum(1).argmax(1)
+        for j in np.unique(pick):
+            used, F = np.unique(s["F"][pick == j], return_inverse=True)
+            out.append({**{k: s[k][used] for k in "VNW"}, "C": np.tile(lin(IDS[j]), (len(used), 1)), "F": F.reshape(-1, 3), "glow": s["glow"], "swatch": IDS[j]})
+    return out
 
 
 def join(items):
     off = np.cumsum([0] + [len(i["V"]) for i in items])
-    return {**{k: np.vstack([i[k] for i in items]) for k in "VNCW"}, "F": np.vstack([i["F"] + o for i, o in zip(items, off)]), "glow": items[0]["glow"]}
+    return {**{k: np.vstack([i[k] for i in items]) for k in "VNCKW"}, "F": np.vstack([i["F"] + o for i, o in zip(items, off)]), "glow": items[0]["glow"]}
 
 
 # --- write -------------------------------------------------------------------------------------------------------------
@@ -267,10 +288,15 @@ def write(path, surfaces):
         ww = np.take_along_axis(s["W"], top, 1)
         ww /= ww.sum(1, keepdims=True)
         top[ww == 0] = 0
-        col = np.clip(np.round(np.hstack([s["C"], np.ones((len(s["V"]), 1))]) * 65535), 0, 65535)
-        att = {"POSITION": add(s["V"], "VEC3", 5126, 34962, True), "NORMAL": add(s["N"], "VEC3", 5126, 34962), "COLOR_0": add(col, "VEC4", 5123, 34962, norm=True),
+        att = {"POSITION": add(s["V"], "VEC3", 5126, 34962, True), "NORMAL": add(s["N"], "VEC3", 5126, 34962),
                "JOINTS_0": add(top, "VEC4", 5121, 34962), "WEIGHTS_0": add(ww, "VEC4", 5126, 34962)}
         m = {"name": "sculpt_glow" if s["glow"] else "sculpt", "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": 1}}
+        if "swatch" in s:
+            m["name"] = "pal_" + s["swatch"]
+            m["pbrMetallicRoughness"]["baseColorFactor"] = [*lin(s["swatch"]).tolist(), 1]
+        else:
+            col = np.clip(np.round(np.hstack([s["C"], np.ones((len(s["V"]), 1))]) * 65535), 0, 65535)
+            att["COLOR_0"] = add(col, "VEC4", 5123, 34962, norm=True)
         if s["glow"]:
             m["emissiveFactor"] = s["C"][0].tolist()
         mats.append(m)
@@ -302,7 +328,7 @@ total = sum(s.get("share", 1) for s in SHELLS.values())
 for key, budget in (("out", spec["tris"]), ("hero", spec["heroTris"])):
     FINE = key == "hero"
     done = [finish(n, *reduced(n, *dense(n), int(budget * SHELLS[n].get("share", 1) / total))) for n in SHELLS]
-    surf = [join(g) for g in ([s for s in done if not s["glow"]], [s for s in done if s["glow"]]) if g]
+    surf = [join(g) for g in ([s for s in done if not s["glow"]], [s for s in done if s["glow"]]) if g] if FINE else flat(done)
     write(ROOT / spec[key], surf)
     models.append(surf)
 

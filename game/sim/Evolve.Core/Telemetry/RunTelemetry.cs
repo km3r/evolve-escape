@@ -290,12 +290,12 @@ public sealed class RunTelemetry
             var (x, y) = _w.Position(p);
             if (fighting && !_w.IsOut(p))
             {
-                a.Distance += MathF.Sqrt((x - a.LastX) * (x - a.LastX) + (y - a.LastY) * (y - a.LastY));
+                a.Distance += SimMath.Sqrt((x - a.LastX) * (x - a.LastX) + (y - a.LastY) * (y - a.LastY));
                 a.TicksUp++;
                 a.AimTicks[(int)_w.Aim(p)]++;
                 float nearest = float.MaxValue;
                 foreach (int q in Players())
-                    if (q != p && !_w.IsOut(q)) { var (qx, qy) = _w.Position(q); nearest = MathF.Min(nearest, MathF.Sqrt((qx - x) * (qx - x) + (qy - y) * (qy - y))); }
+                    if (q != p && !_w.IsOut(q)) { var (qx, qy) = _w.Position(q); nearest = MathF.Min(nearest, SimMath.Sqrt((qx - x) * (qx - x) + (qy - y) * (qy - y))); }
                 if (nearest < float.MaxValue) { a.MateDistSum += nearest; a.MateSamples++; }
             }
             a.LastX = x;

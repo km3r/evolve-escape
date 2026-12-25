@@ -71,7 +71,8 @@ public sealed partial class World
         WeaponDef w = _content.Weapon(weaponId);
         string[] tags = ownedIndex >= 0 && ownedIndex < _loadout[slot].Count ? EffectiveTags(slot, _loadout[slot][ownedIndex].Weapon) : w.Tags;
         float dps = EstimateDps(slot, weaponId, tier, tags);
-        float idle = w.AutoPart is string part ? EstimateDps(slot, part, tier) : Array.IndexOf(tags, EngineTags.ModeAimed) >= 0 ? EstimateDps(slot, weaponId, tier, tags, byHand: false) : dps;
+        if (w.AutoPart is string second && w.Tags.Contains(EngineTags.ModeAuto)) dps += EstimateDps(slot, second, tier); // both parts always fire
+        float idle = w.AutoPart is string part && !w.Tags.Contains(EngineTags.ModeAuto) ? EstimateDps(slot, part, tier) : Array.IndexOf(tags, EngineTags.ModeAimed) >= 0 ? EstimateDps(slot, weaponId, tier, tags, byHand: false) : dps;
 
         // The best weapon of the same mode the player already holds (not this one).
         string mode = ModeTag(tags);

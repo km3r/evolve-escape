@@ -1,6 +1,10 @@
 # Style guide
 
-Status: Draft · Owner: art-director · Last updated: 2026-11-16
+Status: Approved (user, 2026-12-11) · Owner: art-director · Last updated: 2026-12-21
+
+> **Revision 2026-12-21 (N1 Issue 18; the user's notes in [`reviews/2026-12-21-enemies-r1.md`](reviews/2026-12-21-enemies-r1.md)):** four-legged leg names (Lunger) and a machine rig row (Sentry) in §14; mini-bosses and bosses up to 8 flat colours (Warden) in §18 #6 and §0; §18 #11 follows §14.
+
+> **Revision 2026-11-24 (N1 Issue 1 gap fill; approved with the whole doc by the user 2026-12-11):** player hexes synced to `palette.json` (Q-116); four new strain hexes and pictograms (§5, §11); Biome 1–3 palette rows with hexes and lint limits (§13); rig standards for players, creatures and boss part rigs (§14); the overdraw reading (§16); the icon standard (§17); **the lint thresholds for `assetgen lint`, each with its data home (§18)**. Budgets per class: `pipeline.md` §5. Death/spawn grammar and `vfx_` naming: `vfx-language.md` §7–§8. Folded in: outline width 0.05 u (§2) and the Q-124 obstacle exception (§3).
 
 > **Revision 2026-11-13 (M3 playtest F19, F06, F22, F11; C2, C7, C11 approved):** telegraph vs attack is now its own rule in [`vfx-language.md`](vfx-language.md) (Proposed): an outline warns, solid light hurts. It **replaces §7's "last 6 frames flash white"** with an edge-only final beat. Vent damage stages, the Lockdown core's sealed/open states and the heal pickup are in [`asset-list.md`](asset-list.md) (Proposed). §3, §5, §7 and §9 below point to them.
 
@@ -20,7 +24,7 @@ Low-poly in budget (§5 of `pipeline.md`, cut again 2026-11-04 for a more minima
 |---|---|---|
 | Shapes | 3–6 large primary shapes per asset; the smallest shape ≥ ~1/8 of the asset's height (≈ 6 px at max zoom) `(assumption)` | straps, buckles, panel lines, greebles, thin parts |
 | Proportions | exaggerate what reads from 60° above: big heads, shoulders and hands on characters; one oversized signature part per enemy archetype (e.g. the Brute's club arm ≥ 1.5× its torso width) | realistic proportions; detail placed on the front only (the camera mostly sees tops and backs) |
-| Color | **2–4 flat colors per asset + 1 accent** (enemies: the hostile accent; characters and implants: the strain or character accent). Colors are blocked per shape, not painted | gradients, noise, stone/fabric/metal texture, baked AO or highlights |
+| Color | **2–4 flat colors per asset + 1 accent** (enemies: the hostile accent; characters and implants: the strain or character accent); mini-bosses and bosses up to 8 in total (§18 #6). Colors are blocked per shape, not painted | gradients, noise, stone/fabric/metal texture, baked AO or highlights |
 | Value | each asset has one clear light/dark split in grayscale, and its silhouette clears the floor by the §3 L* ranges | mid-gray on mid-gray (the first blockouts were muddy on the dark floor) |
 | Surface | smooth normals, rounded forms; hard edges only where a prop or weapon really has a corner | visible facets, flat-shaded triangles |
 | Shading | smooth toon ramp (§2): 2–3 bands, soft band edge, rim light | specular, realism, PBR textures |
@@ -71,7 +75,7 @@ Recommendation: **A**. B is the fallback if A looks too flat in a side-by-side c
 | Separation from the ground | value only | value + a bright rim + a dark line | value + rim + a dark line |
 
 - **B everywhere.** Smooth vertex normals, 2–3 light bands from one shared ramp with a slightly soft band edge, color from the palette atlas (`pipeline.md`), no specular. No faceted/flat-shaded look (revised 2026-11-04).
-- **Outlines (revised 2026-11-04):** inverted-hull dark outlines on **players, enemies (crowds included), mini-bosses, bosses and held/orbiting weapons**. Color near-black, tinted cool (`#14121A`, proposal), never the hostile red or a player color. Width is constant in screen space, ~2 px at max zoom (assumption). For crowds the hull is a `next_pass` on the archetype's MultiMesh material: +0 MultiMesh nodes, +1 draw and ~2× vertices per archetype; the iGPU bench (§16) confirms it. Fallback if it fails: swarm-class enemies drop the outline and keep the rim. Ground, props, projectiles and VFX never get outlines (the dark rim belongs to hostile shapes, §4).
+- **Outlines (revised 2026-11-04):** inverted-hull dark outlines on **players, enemies (crowds included), mini-bosses, bosses and held/orbiting weapons**. Color near-black, tinted cool (`#14121A`, proposal), never the hostile red or a player color. Width is **0.05 u in world units** (user, 2026-11-04; constant at any model scale, ≈ 2–3 px at max zoom; `outline.gdshader`, `enemy_outline.gdshader`, presentation `outline`). For crowds the hull is a `next_pass` on the archetype's MultiMesh material: +0 MultiMesh nodes, +1 draw and ~2× vertices per archetype; the iGPU bench (§16) confirms it. Fallback if it fails: swarm-class enemies drop the outline and keep the rim. Ground, props, projectiles and VFX never get outlines (the dark rim belongs to hostile shapes, §4).
 - **Lights:** one directional light with shadows (players, enemies, large props). Projectiles and VFX don't cast shadows. Dynamic point lights ≤ 8 (muzzle flashes, power-cut lamps). Airborne things (hovering drones, lobs, leaping Slammers) get a **blob shadow** right underneath, which is the main height cue.
 - **No bloom dependency:** glow is off by default (iGPU), so emissive colors must read without it.
 - **Occlusion:** in playable space, props are ≤ 1.2 u tall; walls on the camera side (screen-bottom) are low or fade out. A player behind geometry shows an X-ray silhouette in their player color.
@@ -86,7 +90,9 @@ Value is CIE L* (0–100), measured on a grayscale screenshot.
 | 3 | **Enemies** | 35–55 | ≤ 40%, plus one emissive hostile accent (eyes or lights) | toon + rim | silhouette + dark outline | normal | blob shadow when hovering |
 | 4 | **Player projectiles and VFX** | 50–75 at 80% default opacity | element color in the core, owner color in the trail | `unshaded`, alpha blend (not additive: four players' additive stacks blow out to white) | **never a dark rim** | below enemy bullets and telegraphs | — |
 | 5 | **Pickups** | 70–85 (heal ~97) | reserved pickup gold; white (heal: white + soft teal accent, `asset-list.md` §3) | lit + emissive accent | unique silhouette | above the ground | bob 0.15 u at 1 Hz; currency spins, heal doesn't (it breathes) |
-| 6 | **Ground and decoration** | ground 15–35; decoration within ±8 of the ground | ≤ 25% | toon, no specular, flat colors; large-scale tile or panel pattern only, no high-frequency texture | none | bottom | — |
+| 6 | **Ground and decoration** | ground 15–35; decoration within ±8 of the ground; **solid obstacles (walls, pillars, cover) 55–85** (Q-124: Containment cream `#C9C0AE`, L* ~78) | ≤ 25% | toon, no specular, flat colors; large-scale tile or panel pattern only, no high-frequency texture | none | bottom | — |
+
+- **Obstacle exception (Q-124, decided 2026-11-15):** solid obstacles may be light so walls read as solid. They are props, not floor: no outlines, no emissive, and at max zoom with a full 4P crowd the squint test must still find players, enemies and attacks first. Floor-level decoration keeps the ±8 band.
 
 **Grayscale and squint test** (every new asset and every VFX; pass/fail): run at max zoom with 4 players, the maximum enemy count and a full VFX load. **Pass** = in grayscale and blurred (squinting), a fresh viewer can point to (a) every enemy attack, (b) their own character, (c) the enemy mass, and (d) pickups, each within ~1 s. Any failure blocks the asset.
 
@@ -115,14 +121,14 @@ Friend and foe are told apart by **edge and shape first**, hue second, so it sti
 | Non-elemental player hits | white `#F2F2F2` | — |
 
 ### Player colors (input for `ui-ux-designer`, who owns player identity)
-| Slot | Color (proposal) | Shape on the ring (ui-ux's markers) |
+| Slot | Color (Q-116 (a), decided 2026-11-14; data: `presentation/palette.json` `players`) | Shape on the ring (ui-ux's markers) |
 |---|---|---|
-| P1 | blue `#4A90FF` | ● |
+| P1 | blue `#4D88FF` | ● |
 | P2 | amber `#FFB020` | ▲ |
-| P3 | mint `#3FE0A0` | ■ |
-| P4 | violet `#B070FF` | ◆ |
+| P3 | mint `#80FFD4` | ■ |
+| P4 | lavender `#E7C2FF` | ◆ |
 
-The ring is a soft circle under the character with the shape marker at its front, pointing the aim direction. Shape carries identity when hues collide (duplicate characters are allowed, and the player color carries identity). TBD: pass a protan/deutan/tritan simulation check (e.g. Color Oracle) before locking.
+The ring is a soft circle under the character with the shape marker at its front, pointing the aim direction. Shape carries identity when hues collide (duplicate characters are allowed, and the player color carries identity). The colour-blind check is the `palette.json` `lint` (ΔE2000 ≥ 15 per pair in normal and simulated deutan/protan/tritan vision, a luminance ladder ≥ 0.10 apart); the old proposal hexes failed it.
 
 ### Elements: color + shape + motion
 | Element | Core color (proposal) | Shape (projectiles, glyphs) | Motion | Status look on an enemy (shader, §10) |
@@ -142,7 +148,12 @@ The ring is a soft circle under the character with the shape marker at its front
 | Volt | `#FFF05A` | coil |
 | Myo | `#FF8FA3` | fibre |
 | Neural | `#C49BFF` | neuron (soma + branching dendrites; never a plain X) |
-- Confirmed 2026-11-16. Cryo/Volt share the Cryo/Shock element hues on purpose; the filled chip vs the bare glyph separates them. Values live in `game/content/base/strains/*.json`; `palette.json` `buildLint` gates them (ΔE2000 ≥ 12 normal, ≥ 5 deutan/protan/tritan, ≥ 4.5:1 vs ink). New strains (pyro, hive, cardio, toxin) must pass the same lint and get a unique pictogram.
+| **Pyro** | `#FF7A1A` | **vent**: a rounded grille, 3 horizontal slats, one wavy heat line above (never a flame: that is the Thermal element glyph) |
+| **Toxin** | `#9BE03A` | **canister**: an upright capsule with one drop falling from its base (never bubbles: Toxic's glyph) |
+| **Hive** | honey brown `#B98B57` | **drone**: an oval body with two round wings and a short sting (no hexagons: hexes mean Cryo and the reaction frame) |
+| **Cardio** | plum wine `#B86A9A` | **pump**: a two-chamber heart shape with one tube out of its top (never a cross, never red) |
+- Confirmed 2026-11-16 (first four). Cryo/Volt share the Cryo/Shock element hues on purpose; the filled chip vs the bare glyph separates them. **Pyro and Toxin follow the same rule** (Thermal and Toxic hues). Values live in `game/content/base/strains/*.json`; `palette.json` `buildLint` gates them (ΔE2000 ≥ 12 normal, ≥ 5 deutan/protan/tritan, ≥ 4.5:1 vs ink).
+- **New hexes, hand-checked (assumption until `validate` runs on the data):** Hive is a low-chroma brown, L* ~61, so it stays ΔE ≥ 15 from P2 amber and pickup gold (a lighter tan measured ~12 vs P2). Cardio is a plum, hue ~340°, L* ~55, so it stays ~20 from hostile `#FF2D55` and ~18 from Myo pink; it is the darkest chip (contrast ~4.9:1 with ink, the floor is 4.5). Closest strain pairs: Toxin–Volt ~17 (normal; lightness carries it under CVD), Hive–Pyro ~16. If `buildLint` fails one, move its L* first, not its hue.
 - **Shape families never overlap:** element = bare pictogram in element colour · reaction = pictogram in a hex frame · strain = solid filled pill + ink pictogram · family = white pictogram in a white price-tag outline (firearm bullet, melee blade, bio leaf, tech gear) · mode = badge + word · serum/implant/item = white icons · pairing "fits" = two hollow rings joined by a bar. ★ = strain set only; solid circles stay reserved for P1.
 - Pictograms are drawn vector shapes (`game/client/src/Ui/BuildIcons.cs`), never font glyphs; minimum 2 px stroke at 22 px.
 - TBD: Neural chip vs P4 violet once Q-116 settles; the "feeds" ▲ vs P2 ▲ collision (ui-ux §21.8).
@@ -167,7 +178,7 @@ The ring is a soft circle under the character with the shape marker at its front
 ## 7. Telegraphs, bullets and wave modifiers
 - Telegraph decals and enemy bullets use `render_mode unshaded, fog_disabled` and are emissive, so **fog and power-cut modifiers never dim them**. Telegraph edges use `depth_test_disabled` with the top render priority.
 - **Telegraph shapes:** circle (slam), cone/arc (sweep), line/rect (lunge, sniper), expanding ring (shockwave), landing marker (lob: a circle with a shrinking inner ring). The edge appears at full strength on frame 0 and a progress front shows the time to impact. Timing follows the brief (Normal ≈ 30 frames, floor 24).
-- **Telegraph vs attack (revised 2026-11-13, Proposed):** see [`vfx-language.md`](vfx-language.md). An outline on the floor warns; solid white-hot light with some height is the hit. The last 6 frames now brighten and widen **only the edge** (the old whole-area white flash made the warning brighter than the hit). Stripes mean live floor only.
+- **Telegraph vs attack (revised 2026-11-13):** see [`vfx-language.md`](vfx-language.md). An outline on the floor warns; solid white-hot light with some height is the hit. The last 6 frames now brighten and widen **only the edge** (the old whole-area white flash made the warning brighter than the hit). Stripes mean live floor only.
 - **Power cut:** dims the lit layers (ground, props, enemy bodies). Enemy accent lights, player rings, player rims, telegraphs and bullets stay emissive. Enemies are harder to see, but their attacks never are.
 - **Fog:** affects the ground, props and enemy bodies. Its density is capped so enemy silhouettes keep ≥ 15 L* contrast against the ground within 12 u of any player. It never affects layers 1–2.
 - **Alarm modifier:** a white/amber rotating light, never a hostile-red flood.
@@ -201,6 +212,7 @@ The ring is a soft circle under the character with the shape marker at its front
 | Shield | smooth bubble | pale white-blue fresnel | still |
 | Crit | 4-point star burst, bigger number | white-gold | 2-frame pop |
 | Level up (in wave) | ring burst at the feet | owner color | ≤ 0.5 s; never covers the character |
+| Spawn / death | rises out of the floor, lights come on last / lights die first, sinks to ground value | see `vfx-language.md` §7 | — |
 | Reactions | Shatter: angular shards outward · Combust: round blast + ring · Conduct: chain lines between targets · Thermal shock: crack decal + falling plates · Overload: expanding hex EMP ring · Frostbite: a friendly-style patch | the pair's element colors | ≤ 0.5 s except Frostbite's patch |
 
 ## 10. Statuses on crowds
@@ -216,16 +228,18 @@ No status icons on crowd enemies (100+ icons are unreadable). Statuses are **sha
 | **Arms** | shoulders and forearms | partly, as width | must change the silhouette width (pauldrons, bulk); no wrist-sized detail |
 | **Legs** | hips and thighs | **weakly**: hidden by the torso and crowds | a hip-level silhouette, plus a motion cue: a strain-tinted dash trail and footstep decal |
 
-| Strain | Motif | Accent (never hostile red) |
-|---|---|---|
-| cryo | frosted glass tubes, coolant tanks | ice blue |
-| pyro | heat vents, glowing grilles | orange |
-| neural | cranial wiring, lenses | white-cyan |
-| myo | muscle bulk, armor plates | flesh tan |
-| hive | honeycomb, chitin, drone ports | amber-brown |
-| cardio | pumps, blood bags, tubes | deep wine / rose (low saturation, never emissive red) |
-| toxin | canisters, drip hoses | acid green |
-| volt | coils, capacitors | yellow |
+| Strain | Motif | Accent strip (never hostile red; emissive `pal_master` swatch) | UI chip (§5) |
+|---|---|---|---|
+| cryo | frosted glass tubes, coolant tanks | ice blue `cryo` `#9FE8FF` | `#9FE8FF` |
+| pyro | heat vents, glowing grilles | orange `thermal` `#FF7A1A` | `#FF7A1A` |
+| neural | cranial wiring, lenses | white-cyan `neural` `#CFF6FF` | `#C49BFF` |
+| myo | muscle bulk, armor plates | flesh tan (body); accent as built in B1b (`art-src/` kit spec) | `#FF8FA3` |
+| hive | rounded cells, chitin, drone ports (no hex pattern: hexes mean Cryo) | honey `#B98B57` body, accent `ochre` `#B08A4E` lit | `#B98B57` |
+| cardio | pumps, blood bags, tubes | plum wine `#B86A9A`, **never emissive** (a glowing wine-red reads as hostile); the 2/3-set glow uses white `light` on the tubes instead | `#B86A9A` |
+| toxin | canisters, drip hoses | acid green `toxic` `#9BE03A` | `#9BE03A` |
+| volt | coils, capacitors | yellow `shock` `#FFF05A` | `#FFF05A` |
+
+- New `pal_master` swatches for these (add as a new row, v3; existing UVs never move): `honey` `#B98B57`, `plum` `#B86A9A` (both non-emissive). Data home: `tools/assetgen/data/palettes/master.json`.
 
 - **Set bonus visuals:** the 2-set makes the accent strips glow; the 3-set adds a slow pulse. It reads as "this build is complete".
 
@@ -239,19 +253,36 @@ No status icons on crowd enemies (100+ icons are unreadable). Statuses are **sha
   5. **Full detail where it can be seen:** shop cards, the inspect view and recipe reveals render the model at 256 px.
 - Melee swings, drones and deployables are bigger on screen, so they get the upper end of the triangle budget.
 
-## 13. Biome palettes (draft)
-| Biome | Ground (L*, saturation) | Props | Ambient accents | Avoid |
-|---|---|---|---|---|
-| Containment | cool gray concrete, 25–32, ≤ 10% | off-white panels, muted teal | cold fluorescent white | red alarm floods |
-| Overgrown Labs | dark moss/olive + brown, 20–30, ≤ 25% | pale growths, broken tile | low bioluminescent blue-violet | saturated green or acid yellow (Toxic must pop) |
-| Core | dark steel blue, 15–28, ≤ 20% | gunmetal, cable runs | reactor cyan-white | orange/red reactor glow (surges are hazards, so they use hostile grammar) |
+## 13. Biome palettes
+Saturation is measured as CIE chroma C* (not HSV), so the lint can check it. Each biome is one `pal_master` row (8 swatches, tagged with the biome) in `tools/assetgen/data/palettes/master.json`; the floor colours go in `presentation/kits/<biome>.json` `floor` (as Containment's do). Enemy biome variants are palette rows too (§8). Biome 2–3 hexes are first picks: the user confirms them at each biome's golden-slice anchor review.
 
-## 14. Animation standard (draft)
-| Class | Method | Minimum states |
+| Biome | Ground: hex, L*, C* max | Floor seam | Solid obstacles (§3 exception) | Props / trims | Accent (lighting tint, small emissive spots) | Avoid |
+|---|---|---|---|---|---|---|
+| Containment (built) | `#373E42` cool concrete panels, L* ~25, C* ≤ 8 | `#2B3134` | `cream` `#C9C0AE` (L* ~78) | `teal` `#4F807C`, `teal-dark`, `steel` | cold fluorescent white (light colour only; no emissive swatch) | red alarm floods |
+| Overgrown Labs | `moss` `#2F3A2C`, L* ~23, C* ≤ 15 | `moss-seam` `#242D22` | `bone` `#B9B39A` pale growths (L* ~72) | `olive` `#55664A`, `umber`, `tile-grey` `#7E8378` (broken tile) | `spore-violet` `#7A6C9E` (L* ~49, C* ~30) | saturated green or acid yellow (Toxic must pop); enemy variants here avoid `mutant` `#7D6A8F` as a main body colour (too close to the accent) |
+| Core | `core-steel` `#232D3A`, L* ~18, C* ≤ 12 | `#1A222C` | `steel-light` `#8FA6B8` (L* ~67) | `steel`, `steel-mid`, gunmetal `grey-dark` | `reactor` `#7FA8B8` (L* ~66, C* ~16) | bright cyan-white (reads as Cryo), orange/red reactor glow (surges are hazards, so they use hostile grammar) |
+
+- **Accent guardrail (roadmap; lint §18 #13):** every biome accent and emissive swatch is ΔE2000 ≥ 15 from the 4 player colours, the 4 element colours and the reserved hostile and gold. Hand-checked on the two proposals (assumption): `reactor` vs Cryo ~16 and vs P1 ~18; `spore-violet` vs P1 is the closest pair (~14–19 depending on the blue-region term), so confirm it with the lint before the Biome 2 anchor and lower its chroma if it fails.
+- Accent area: emissive spots ≤ 3% of the visible floor (assumption); the rest of the accent is light colour, which fog and power cuts may dim (layers 1–2 never dim, §7).
+
+## 14. Animation and rig standard
+| Class | Method (as built in M6) | Minimum states |
 |---|---|---|
-| Players | skinned, one shared biped rig | idle, run (4-way blend), dash, hit (additive), out (collapse), revive-channel, revived, spawn-in, victory, shop idle (~10 clips, 30 fps) |
-| Crowd enemies | MultiMesh + vertex-animation textures (VAT) | move loop (12–24 frames), wind-up (held pose, time-scaled to the telegraph), attack (6–12), recover. Hit flash, spawn and death are shader effects |
-| Mini-bosses, bosses | skinned | per spec; every attack has a wind-up clip ≥ its telegraph |
+| Players | skinned on **one shared 13-bone biped** (`tools/assetgen/blender/rig.py`, Q-120 (b)) | built: idle, run, dash, hit, down, revive. Still to add: spawn-in, victory, shop idle. 30 fps; no clip frame below the floor |
+| Enemies | a small **creature or machine skeleton** per archetype (`blender/rig_enemy.py`; a machine with no moving parts needs none), posed procedurally by presentation `creature` (walk, turn, lean, flinch, attack poses), one node per enemy. VAT + MultiMesh stays the fallback if a Deck bench needs it (`docs/tech/performance-baselines.md`) | walk, wind-up pose held for the telegraph, attack, flinch. Hit flash, spawn and death are shader effects (`vfx-language.md` §7) |
+| Mini-bosses, bosses | **part rig** (ADR-0004): rigid named parts driven by channels; skinned only for organic bosses, then bones follow the creature grammar | per spec; every attack has a wind-up pose ≥ its telegraph; the states in the boss's asset-list entry |
+
+**Node and bone names (the contract ADR-0004's part rig and the presentation data rely on).** Lowercase; the `assetgen lint` sockets check (§18 #10) fails a `.glb` whose names don't match its class.
+
+| Rig | Names | Rules |
+|---|---|---|
+| Player biped (fixed) | `root`, `hips`, `spine`, `chest`, `head`, `thigh.L/R`, `shin.L/R`, `upperarm.L/R`, `forearm.L/R` (13) | exactly these; implants mount by bone (head → `head`, torso → `chest`, arms → `upperarm.*`, legs → `thigh.*`); per-character offsets and `implantScale` live in presentation data |
+| Creature (enemies) | `root` + `<part>[_<side><index>]`: part ∈ `spine`, `head`, `jaw`, `tail`, `leg`, `arm`, `wing`, `sac`, `body`; side `L`/`R`; index 0 = front. Four-legged creatures may instead name their legs `leg_FL`, `leg_FR`, `leg_HL`, `leg_HR` (front/hind, left/right) | e.g. Crawler `leg_L0`…`leg_R2`, Lunger `leg_FL`…`leg_HR` (review enemies-r1, 2026-12-21), Brute `arm_L`, `spine`. Index may be dropped when a side has one. ≤ 16 bones swarm, ≤ 24 mid/heavy (assumption) |
+| Machine (enemies) | `root` + `<part>[_<side><index>]`: part ∈ `base`, `body`, `mast`, `turret`, `barrel`, `dish`, `leg`, `lamp`; side `L`/`R`/`C` (centre, for tripods); index 0 = front. Plus `sock_<name>` (empty attach point, no side) | Turret and pylon robots (review enemies-r1, 2026-12-21): e.g. Sentry `base`, `turret`, `barrel`; Shield Projector `body`, `dish`, `leg_L`, `leg_R`, `leg_C`. Index may be dropped when a side has one. Bone limits as for creatures. A machine with no moving parts (e.g. Sniper Drone) may ship as a single rigid node with no skeleton |
+| Boss part rig | `<role>[_<n>|_<name>]`, role from: `body` (the moving root part), `core`, `head`, `leg`, `arm`, `petal`, `shell`, `lamp` (hostile emissive accent), `eye`, `weak` (weak point lit in the vulnerable window), `sock_<name>` (empty attach point, e.g. `sock_muzzle_0`, `sock_beam`) | Built ones conform: Lockdown `core`, `petal_0..3`, `lamp_0..3`; Warden `body`, `leg_0/1`, `arm_ram`, `arm_baton`. Every part is its own node with **scale 1 applied, pivot at its hinge, and the rest pose = channel value 0** (closed, neutral, standing). Hostile glow sits on separate `lamp_*`/`eye_*` nodes so a channel can switch it off (lights die first, `vfx-language.md` §7). Names are unique; ≤ 24 rig nodes (assumption) |
+
+- The **channel map** (which node moves on which channel, the property, axis and range) lives in the boss's presentation entry (ADR-0004), never in code; art guarantees only the names, pivots and rest pose above. A new boss brief lists its node names before modelling.
+- Weapons: ranged weapons carry `sock_muzzle` (proposal; today the muzzle offset is presentation data, so the lint only warns until the client reads the socket).
 
 ## 15. Per-instance data for crowds (input for `tech-architect`)
 A MultiMesh instance has COLOR + CUSTOM (8 floats) next to its transform. Proposed layout:
@@ -275,10 +306,62 @@ If more is needed, add a per-instance data texture indexed by `INSTANCE_ID`. The
 | Frame rate | ≥ 60 fps, 1% low ≥ 50 (the spike's baseline is 185 fps) |
 | GPU time | ≤ 12 ms |
 | Player VFX coverage | ≤ 20% at p95 (mask-render pixel count) |
-| Overdraw | no region > 8 layers in > 10% of frames (Godot's overdraw debug view) |
+| Overdraw | **≤ 10% of screen pixels over 8 layers, at p95 of the samples** (Godot's overdraw view, `bench.ps1 -Overdraw`). Deep single pixels (25+) in the middle of a crowd are not a fail (art-director's reading, 2026-11-24; the late waves measure 5–6%) |
 | Readability | the grayscale + squint test (§3) passes |
 
 - **Output:** the bench also sets the **enemy alive cap**: the highest count where both the squint test and the fps bar pass. It goes to `difficulty-designer`.
+
+## 17. Icon standard (Q-169 (d))
+| Rule | Value |
+|---|---|
+| Sizes | designed at **26 px**, must pass at the **22 px floor** (ui-ux); 36 px in-wave body slots; card and inspect sizes use the 256 px master |
+| Grid | unit square, centre (0.5, 0.5); bare icons keep inside r ≤ 0.40; icons inside a frame (strain pill, reaction hex, family tag) keep inside r ≤ 0.32 |
+| Stroke and gaps | strokes ≥ 2 px at 22 px (≥ 0.09 of the unit); gaps ≥ 0.08; no detail smaller than a stroke |
+| Colour | ≤ 3 colours; white or ink plus the owning element, strain or family colour. Never hostile red, never pickup gold (except currency itself), no player colour |
+| Shapes reserved elsewhere | solid ● ▲ ■ ◆ = player markers; ★ = strain set only; hexagons = Cryo and the reaction frame; two joined hollow rings = "fits" (§5 shape families) |
+
+**Two sources (Q-169 (d), decided):**
+
+| | A: code vectors | B: model renders |
+|---|---|---|
+| For | items, serums, strains, reactions, elements, families, modes, roles, body slots | base weapons, Evolved weapons, implants |
+| How | drawn shapes from data by name (`glyph` fields; the glyph atlas from N1 Issue 20, `BuildIcons.cs` today); never font glyphs, never AI images | the shipped `.glb` rendered headless with the game's toon shader and outline; transparent background; one key light from the top left, no cast shadow; emissive parts lit |
+| View | flat, front | weapons: side view, yaw 90°, pitch 15° (they read by profile); implants: three-quarter front, yaw 35°, pitch 20° (as worn) |
+| Framing | per the grid above | the bounds' long side fills 80% of the box, centred; master 256 px, area-downsampled to 52 and 26; outline 1.5–2 px **at 26 px** (thicker in the master) |
+| Files | none (data only) | `ico_<wpn|evo|imp>_<id>.png` (the 256 master; smaller sizes generated at import) |
+| Checks | stroke, dHash, CVD (§18) | dHash, silhouette fill ≥ 35% of the 26 px box, file size (§18) |
+
+- An icon sheet joins the golden set (N1 Issue 18) and every icon batch is reviewed against it.
+
+## 18. Lint thresholds for `assetgen lint` (N1 Issue 16)
+One gate per `.glb`, icon or class. **Fail** blocks the asset; **warn** shows on the review sheet (Issue 17). A failure ships only with a waiver row in `tools/assetgen/data/lint-waivers.json` (asset, lint, reason, who approved, date; new file). Numbers marked (assumption) are calibrated on the golden set in Issue 16, and any change comes back here first.
+
+**Data homes:** `tools/assetgen/data/classes.json` (per-class budgets, `pipeline.md` §5) · `tools/assetgen/data/palettes/master.json` (swatches, `use`, `value_bands`) · `game/content/base/presentation/palette.json` (player, hostile and build-icon colours and their existing lints) · **`tools/assetgen/data/lint.json`** (new: every other threshold below). The lint reads reserved colours from `palette.json` and `master.json`, never from its own copy.
+
+| # | Lint | Applies to | Threshold | Level | Data home |
+|---|---|---|---|---|---|
+| 1 | Triangles | every `.glb` | ≤ class `triangles` | fail | `classes.json` |
+| 2 | Materials and textures | every `.glb` | ≤ class `materials` (`pipeline.md` §5); only `pal_*` materials; image textures only where the class allows (character body, boss if textured), ≤ class `texture` px | fail | `classes.json` (`materials`, `texture`; `materials` is a new field) |
+| 3 | Size class | every `.glb` | projected screen height `P = h·cos60° + d·sin60°` within the class range ±10% (§8 classes × 1.72 u; characters: true height 1.55–1.85 u); bosses ≤ 40% of the max-zoom frame (≤ 11.4 u) | fail | `classes.json` `size` (new: [min, max] u) |
+| 4 | Pivot | every `.glb` | lowest vertex y = 0 ± 0.02 u; footprint centre within 0.1 u of the origin. Facing (+Z) is checked on the review sheet, not by the lint | fail | `lint.json` `pivot` |
+| 5 | Footprint vs hitbox | enemies, bosses, objectives, kit | footprint radius within ±15% of the sim radius or obstacle rect | warn (fail once calibrated) | `lint.json` `footprintTolerance`; sim sizes from content |
+| 6 | Palette ΔE | flat classes / characters | flat: every material colour ΔE2000 ≤ 2 from a `pal_master` swatch, ≤ 5 colours, or ≤ 8 for mini-bosses and bosses (their material budget in `pipeline.md` §5; the Warden has 7; review enemies-r1, 2026-12-21); characters: ≥ 98% of texels ≤ 3 from a swatch | fail | `lint.json` `palette`; swatches in `master.json` |
+| 7 | Reserved hues | every asset, UI tokens | `hostile` swatch only on classes in its `use` (enemies, bosses, hazards); on other models every **emissive** colour is ΔE2000 ≥ 20 from `#FF2D55` and every other colour ≥ 15; UI chip and token colours ≥ 15 (Myo `#FF8FA3` ~18 passes); `gold` only on pickups, others ≥ 15 from `#FFC83D`; every enemy and boss has ≥ 1 hostile emissive (swatch or `accents`); UI hazard stripes ≥ 20 from hostile (Q-167; checked by the ui-theme lint, Issue 20) | fail | `master.json` `use`; `lint.json` `reserved` |
+| 8 | Value band | every model | median L* of the asset's non-emissive pixels in the grayscale lineup render (toon shader, lineup light) within its band, ±5 included: character 55–85 · enemy and boss 30–60 · weapon and Evolved 45–80 · implant 25–90 and ≥ 15 from the Baseline and Bulwark body medians · pickup 65–100 · kit floor pieces ground ± 8 · solid obstacles 55–85. Plus one light/dark split: p80 − p20 ≥ 20 L* | band fail; split warn | `master.json` `value_bands` (extend to every class; today enemies only) |
+| 9 | Silhouette IoU | characters, enemies, bosses, weapons | black-fill renders from the game camera (ortho, 60° pitch) at yaw 0/90/180/270, 64 px tall, centroid-aligned; IoU = the max over the four yaws. **≤ 0.80** vs every asset in the same size class (golden set included); **≤ 0.70** enemy vs character | fail | `lint.json` `silhouette` |
+| 10 | Smallest shape | models | 64 px render opened with a disc of 1/8 of its height keeps ≥ 90% of the area (§0's "smallest shape ≥ 1/8") (assumption) | warn | `lint.json` `smallestShape` |
+| 11 | Sockets and names in the rig | characters, enemies, bosses, ranged weapons | the §14 names for the asset's rig row (enemies: creature or machine; a machine shipped as a single rigid node has no names to check); every node a presentation rig map references exists | fail (`sock_muzzle`: warn) | `classes.json` `required_nodes`, `node_pattern`; name patterns in `lint.json` `rig`; rig maps in presentation |
+| 12 | UVs and texel density | textured classes only | UVs inside 0–1, no overlap except mirrored halves; 150–600 px per u, islands within ×2 of the median (assumption) | warn | `lint.json` `uv` |
+| 13 | Biome accent | biome `master.json` rows | each accent / emissive swatch ΔE2000 ≥ 15 from players, elements, hostile and gold | fail | `lint.json` `biomeAccentMinDeltaE` |
+| 14 | Build-icon colours | strains, elements | existing `buildLint`: ΔE2000 ≥ 12 normal, ≥ 5 CVD, ≥ 4.5:1 vs ink | fail | `palette.json` `buildLint` (unchanged) |
+| 15 | Icon stroke | vector icons | rasterised at 22 px: strokes ≥ 2 px, gaps ≥ 1.8 px, inside the §17 safe radius | fail | `lint.json` `icon` |
+| 16 | Icon dHash | every icon | 64-bit dHash of the 26 px greyscale icon; Hamming distance ≥ 12 from every other icon and from the ● ▲ ■ ◆ markers (fail below 12; 12–16 warn: shown side by side on the sheet) (assumption) | fail / warn | `lint.json` `icon.dhashMin`, `icon.dhashWarn` |
+| 17 | Icon fill | render icons | silhouette ≥ 35% of the 26 px box; contrast ≥ 3:1 with the card colour | fail | `lint.json` `icon` |
+| 18 | File size | every file | > 10 MB fails anywhere (ADR-0005; also in `check.ps1`). Warn above: flat-class `.glb` 512 KB · character 3 MB · boss 4 MB · icon master 48 KB · committed review JPEG 250 KB and 1280 px (Q-122) | fail / warn | `lint.json` `fileSize` |
+| 19 | Name | every file | `<prefix>_<kebab-name>[_<variant>].<ext>`, prefix matching the class (`pipeline.md` §4) | fail | `classes.json` `prefix` |
+| 20 | Provenance | every shipped file | a `licenses.md` row; generated assets also a `provenance.json` | fail | `docs/art/licenses.md` |
+
+- Not lints (judged by eye on the sheet): facing, the 3–6 big shapes, style match to the golden set, the grayscale and squint test (§3).
 
 ## Review notes
 - **2026-11-06 ui-ux-designer (M2 UI pass, `docs/design/ui-ux.md` §10):** M2 mechanics with no visual cue yet. Proposals keep §3–§6 (player color = thin lines only, element = projectile core, friendly = soft edge, hostile red never). Please accept, change or replace each; the UI adds no HUD for these beyond the two noted.
@@ -300,3 +383,4 @@ If more is needed, add a per-instance data texture indexed by `INSTANCE_ID`. The
   | **In-world HP bar** | own and teammates' HP at a glance | above the head (head socket at base silhouette + 6 px, flips under the ring at the screen top): 42 × 8 px outer, 1.5 px player-color outline, 1 px dark gap, 4 px white fill on 50% black, quarter ticks; lost chunk light grey 0.4 s; low HP pulses 70↔100% at 1 Hz; Auto visibility (hidden at full HP). Overclocked heat gauge stacks under it (same width, 4 px, grey outline, 80% notch) | thin player-color line only (§5 rule); never red/green; drawn over player VFX like the X-ray silhouette |
   | **Character select assets** | who is who, what is locked | roster tiles (portrait or live render, 120 px / 96 px), locked = dark silhouette + lock, "?" Random tile; turntable lighting for the column model (128 px) with the player ground ring; **team-role icons**: tank shield · damage crosshair · support cross in a circle · control spiral · any = four small dots | role icons must not be solid geometric (player shapes) or element pictograms; 26 px min |
 - **2026-11-04 (main session, user feedback on the toon pass):** the user asked for (1) the Brute's weapon in its hand, (2) a simpler Railgun that reads when zoomed out, (3) a Bulwark face closer to the rest of the style, and (4) a slightly thicker outline. Done in code and data: outline width 0.035 → **0.05 u** (world units, constant at any model scale; `outline.gdshader`, `enemy_outline.gdshader`, presentation `outline` default), Brute regenerated gripping its club, Bulwark with a dot-eyes face, Railgun rebriefed as "very simple chunky". art-director: please reflect the width in §2 (it currently says ~2 px screen-space) and the Brute's held club vs the "club arm" wording in §0.
+- **2026-12-25 (main session, Lunger and Guard v2; proposed for §14):** the creature grammar has no joint names, and these two rigs have knees, elbows and feet. They stay inside it: the last digit is the joint and, for four legs, the first is front (0) or hind (1): `leg_L00`–`leg_L03` = left front thigh, shin, foot, toe. The Guard has one pair, so `leg_L0`–`leg_L3`, `arm_L0`–`arm_L2`; plain `arm` is the rifle he holds. The Lunger's `root` is its hips, `body` its ribcage, `spine` its neck and `head_L/R` its ears. Clearer joint names (`leg_FL_shin`) would need the §14 pattern extended.

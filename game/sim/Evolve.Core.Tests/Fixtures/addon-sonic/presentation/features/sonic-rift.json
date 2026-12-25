@@ -1,0 +1,6 @@
+{
+  "id": "feature/sonic-rift",
+  "renderer": "renderer/stripes",
+  "feature": { "endFrames": 20 },
+  "notes": "N1 Issue 6 add-on check: a new feature look that reuses a renderer is data only."
+}

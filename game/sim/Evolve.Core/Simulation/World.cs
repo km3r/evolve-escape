@@ -26,6 +26,8 @@ public struct EnemyState
     public int AnimTicks;
     /// <summary>One state per behaviour (same order as the enemy's behaviours).</summary>
     internal Enemies.BehaviourState[]? Behaviour;
+    /// <summary>A patterned boss's runner state (ADR-0004 §2, N1 Issue 8); null for everything else.</summary>
+    internal Encounters.Patterns.PatternState? Pattern;
     /// <summary>Bubble shield (enemies.md / shield-projector spec): absorbs damage after the min-damage clamp.</summary>
     public float ShieldHp, ShieldMax;
     /// <summary>The projector that owns the bubble (-1 = none).</summary>
@@ -46,18 +48,26 @@ public struct EnemyState
     /// <summary>Bosses (M3): the current phase and the breather ticks left (shielded while > 0).</summary>
     public int BossPhase;
     public int BreatherTicks;
-    /// <summary>A timed damage-taken window from the enemy's own behaviour (the Warden's Overheat), added to vulnerability.</summary>
-    public float VulnBonus;
-    public int VulnTicks;
-    /// <summary>A closed shell (the Lockdown AI's core): no damage, statuses or hit events; never an auto target.</summary>
-    public bool Shelled;
     /// <summary>A kill reward set by its objective (a Hunt target, m3-wave-types.md): threat-equivalent XP and currency
     /// instead of the archetype's (and no elite ×3). 0 = the normal reward.</summary>
     public float RewardThreat;
-    /// <summary>Set when the shell closes after being open; its behaviour takes it once (the purge ring).</summary>
-    internal bool ShellJustClosed;
     internal int ArmorBreakTicks;
     internal bool Dead;
+    /// <summary>Underground (Burrower): nothing can target, hit or touch it, and it touches nobody. Statuses already on it keep ticking.</summary>
+    public bool Under;
+    /// <summary>The enemy it is tied to (Mender), or -1, and whether the cord heals yet (false = still charging).</summary>
+    public int Cord;
+    public bool CordOn;
+    /// <summary>The tick something last healed it, and how much that tick (healing doesn't add up). The client shows it.</summary>
+    public int HealTick;
+    internal float HealedNow;
+    /// <summary>Regenerating elites: HP and bubble when last looked at, and ticks until the healing starts.</summary>
+    internal float RegenSeen;
+    internal int RegenWait;
+    /// <summary>The spawner this one belongs to (Hive Node), as its ID + 1; 0 = none.</summary>
+    internal int Parent;
+    /// <summary>Out of reach for everything that looks for enemies: dead, or underground.</summary>
+    internal readonly bool Away => Dead || Under;
     /// <summary>One slot per status (index = <see cref="ContentSet.Statuses"/>), allocated on the first status.</summary>
     internal StatusSlot?[]? Statuses;
 
@@ -77,7 +87,7 @@ public struct EnemyState
 public enum AimState : byte { Fallback, Aiming, Grace, Focus }
 
 /// <summary>An enemy about to spawn: a floor marker shows until <see cref="SpawnTick"/>.</summary>
-public readonly record struct SpawnMarker(int Enemy, int Elite, float X, float Y, float HpScale, int SpawnTick);
+public readonly record struct SpawnMarker(int Enemy, int Elite, float X, float Y, float HpScale, int SpawnTick, int Parent = 0);
 
 /// <summary>How one damage instance on a player resolved (interactions.md §5.10): raw amount, armor and Threat reductions, the clamped total, and HP lost.</summary>
 public sealed record PlayerDamageTaken(float Raw, float ArmorReduction, float ThreatReduction, float TotalReduction, float Dealt, int SourceEnemy, bool Targeted);
@@ -129,29 +139,6 @@ public struct ProjectileState
     internal bool Dead;
 }
 
-/// <summary>A lob in flight (Cryo Grenade, Spore Pod): flies over everything, lands at its target.</summary>
-public struct LobState
-{
-    public float FromX, FromY, ToX, ToY;
-    public int Elapsed, Duration;
-    public int Owner, Weapon, Slot;
-    public bool Aimed;
-    /// <summary>An extra copy (Hydra Gland): no weapon effects, half coefficient.</summary>
-    public bool Extra;
-    internal Weapons.LobLanding Landing;
-    public readonly float Progress => Duration <= 0 ? 1f : Elapsed / (float)Duration;
-}
-
-/// <summary>A placed mine (Cryo Mine Layer).</summary>
-public struct MineState
-{
-    public int Id, Owner, Weapon, Slot;
-    public float X, Y, TriggerRadius, BurstRadius;
-    public int ArmTicks;
-    /// <summary>Placed by a hand-aimed shot (G16): its burst counts as hand-aimed.</summary>
-    public bool Aimed;
-}
-
 /// <summary>An enemy bullet: hostile, stops at walls, hurts players (hit or zone kind).</summary>
 public struct EnemyBulletState
 {
@@ -190,6 +177,8 @@ public sealed partial class World
     private const int FlowRebuildTicks = 6;
 
     private readonly ContentSet _content;
+    /// <summary>The engine cues' indexes in <c>ContentSet.Cues</c> (N1 Issue 5; -1 = not loaded, never raised).</summary>
+    private readonly int _cueBossPhase, _cueCoverBroke;
     private readonly bool[] _active = new bool[SimConstants.MaxPlayers];
     private readonly bool[] _out = new bool[SimConstants.MaxPlayers];
     private readonly bool[] _god = new bool[SimConstants.MaxPlayers];
@@ -222,17 +211,24 @@ public sealed partial class World
     private readonly EnemyRunner _enemyRunner;
     private int _nextTelegraphId;
     private readonly List<(int Telegraph, float Damage, DamageKind Kind)> _pendingBursts = [];
+    /// <summary>Lobs that leave a hostile pool where they land (LobAt), by their landing telegraph.</summary>
+    private readonly List<(int Telegraph, float Radius, int Ticks, float Damage, int Enemy)> _pendingPools = [];
+    /// <summary>When enemy pools may hurt each player again: one timer for all of them, so overlapping pools never add up.</summary>
+    private readonly int[] _poolNext = new int[SimConstants.MaxPlayers];
+    /// <summary>The <see cref="ZoneState.Copy"/> of every enemy pool.</summary>
+    internal const int EnemyPoolCopy = -1;
     private readonly SortedDictionary<long, int> _reactionCooldown = [];
     private readonly SortedDictionary<long, int> _reactionVictim = [];
     private readonly List<(int Owner, int Zone)> _patches = [];
-    private readonly List<LobState> _lobs = [];
-    private readonly List<MineState> _mines = [];
-    private readonly SortedDictionary<int, (float X, float Y)> _drones = [];
+    /// <summary>Lobs, mines, drones and add-on kinds (N1 Issue 7: one store; it replaced three lists).</summary>
+    private readonly DeployableStore _deployables;
+    /// <summary>Scratch: each deployable kind's count before a shot (what the shot spawned is past it).</summary>
+    private readonly int[] _deployBefore;
+    private readonly DeployRunner _deployRunner;
     private readonly List<(long Key, int Zone)> _weaponZones = [];
     private readonly Dictionary<long, int> _weaponMemory = [];
     private readonly List<(int Owner, int Weapon, float X, float Y)> _markers = [];
     private readonly WeaponRunner _weaponRunner;
-    private int _nextMineId;
     private readonly SortedDictionary<long, int> _zoneNextTick = [];
     /// <summary>Tick timers per (weapon copy, enemy) for that copy's zones together (BUG-0002).</summary>
     private readonly SortedDictionary<long, int> _copyNextTick = [];
@@ -288,6 +284,8 @@ public sealed partial class World
     public World(ContentSet content, WorldSetup setup)
     {
         _content = content;
+        _cueBossPhase = content.CueIndex(EngineCues.BossPhase);
+        _cueCoverBroke = content.CueIndex(EngineCues.CoverBroke);
         Setup = setup;
         _spawner = new WaveSpawner(this);
         if (setup.PlayerCount < 1 || setup.PlayerCount > SimConstants.MaxPlayers)
@@ -301,6 +299,9 @@ public sealed partial class World
         _statusRunner = new StatusRunner(this);
         _enemyRunner = new EnemyRunner(this);
         _weaponRunner = new WeaponRunner(this);
+        _deployables = new DeployableStore(content.DeployableKinds);
+        _deployBefore = new int[content.DeployableKinds.Count];
+        _deployRunner = new DeployRunner(this);
         _mechanicRunner = new MechanicRunner(this);
         _camera = new CameraRules(content.Camera);
         if (setup.Run != null && !content.HasRun(setup.Run)) throw new ArgumentException($"unknown run '{setup.Run}'", nameof(setup));
@@ -362,6 +363,7 @@ public sealed partial class World
                 if (WhyCannotHold(p, w) is string why) throw new ArgumentException(why, nameof(setup));
                 _loadout[p].Add(new WeaponSlot { Weapon = content.WeaponIndex(w), AimX = 0f, AimY = 1f, Tier = 1, LockTarget = -1, PartLock = -1 });
             }
+            RefreshCountModifiers(p); // bonuses for holding a weapon
             (float sx, float sy) = _arena.Resolve(_arena.PlayerSpawn(p).X, _arena.PlayerSpawn(p).Y, PlayerRadius);
             _x[p] = _prevX[p] = sx;
             _y[p] = _prevY[p] = sy;
@@ -378,6 +380,7 @@ public sealed partial class World
             if (!content.HasWave(setup.Wave)) throw new ArgumentException($"unknown wave '{setup.Wave}'", nameof(setup));
             _wave = content.Wave(setup.Wave);
             _waveResult = new ObjectiveResult(ObjectiveStatus.Running, _wave.Def.Display);
+            PlaceArenaFeatures(); // the arena's static features (N1 Issue 6)
         }
         if (setup.Run != null) StartRun(content.Run(setup.Run));
     }
@@ -398,8 +401,8 @@ public sealed partial class World
         _flow = new FlowField(_arena);
         _grid = NewGrid(_arena);
         _enemyFlow = _objFlow = null; // the bots' fields were built on the old arena
-        _drones.Clear(); // drones re-form at their owners on the new arena
-        ClearAppliedDoors();
+        _deployables.Clear(k => k.Behaviour.KeptBetweenWaves); // drones re-form at their owners on the new arena
+        ClearAppliedWalls();
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!_active[p]) continue;
@@ -416,7 +419,16 @@ public sealed partial class World
         _flow.SetDynamic(_flow.Grow(_arena.Breakable(i)), false);
         _enemyFlow = _objFlow = null;
         Rect r = _arena.Breakable(i);
-        _events.Add(new SimEvent(SimEventType.Mechanic, -1, -1, (r.MinX + r.MaxX) * 0.5f, (r.MinY + r.MaxY) * 0.5f, 20f)); // amount 20: cover broke (feedback)
+        RaiseCue(_cueCoverBroke, -1, -1, (r.MinX + r.MaxX) * 0.5f, (r.MinY + r.MaxY) * 0.5f, 0f);
+    }
+
+    /// <summary>
+    /// A <see cref="SimEventType.Cue"/> event (N1 Issue 5): <paramref name="cue"/> indexes <c>ContentSet.Cues</c> (-1 = none,
+    /// nothing is raised). Events are presentation only: never hashed, never read back by the sim.
+    /// </summary>
+    internal void RaiseCue(int cue, int owner, int subject, float x, float y, float value)
+    {
+        if (cue >= 0) _events.Add(new SimEvent(SimEventType.Cue, owner, subject, x, y, value, Flags: cue));
     }
 
     /// <summary>A new wave: every piece of cover is back (and blocks again).</summary>
@@ -576,14 +588,14 @@ public sealed partial class World
     {
         bool any = false;
         foreach (EnemyState e in _enemies)
-            if (!e.Dead && !e.Shelled && _content.EnemyList[e.Def].ObjectiveTarget) { any = true; break; }
+            if (!e.Dead && !ShellShut(e) && _content.EnemyList[e.Def].ObjectiveTarget) { any = true; break; }
         if (!any) return (0f, 0f);
         int bucket = Tick / FlowRebuildTicks;
         if (_objFlow == null || _objFlowTick != bucket)
         {
             var points = new List<(float X, float Y)>(); // only on a rebuild (every few ticks)
             foreach (EnemyState e in _enemies)
-                if (!e.Dead && !e.Shelled && _content.EnemyList[e.Def].ObjectiveTarget) points.Add((e.X, e.Y));
+                if (!e.Dead && !ShellShut(e) && _content.EnemyList[e.Def].ObjectiveTarget) points.Add((e.X, e.Y));
             _objFlow ??= new FlowField(_arena, clearance: PlayerRadius * 0.8f);
             _objFlow.Build(points.ToArray());
             _objFlowTick = bucket;
@@ -739,14 +751,15 @@ public sealed partial class World
         return Math.Max(1, (int)MathF.Round(_content.Combat.DashCooldownSeconds * SimConstants.TickRate * (1f - reduction)));
     }
 
-    /// <summary>Lobs in flight.</summary>
-    public ReadOnlySpan<LobState> Lobs => CollectionsMarshal.AsSpan(_lobs);
+    /// <summary>Every deployable (lobs in flight, mines, drones, add-on kinds), by kind (<see cref="ContentSet.DeployableKinds"/>).</summary>
+    public DeployableStore Deployables => _deployables;
 
-    /// <summary>Placed mines.</summary>
-    public ReadOnlySpan<MineState> Mines => CollectionsMarshal.AsSpan(_mines);
-
-    /// <summary>Drone positions by owner and weapon slot (key = owner * 8 + slot).</summary>
-    public IReadOnlyDictionary<int, (float X, float Y)> Drones => _drones;
+    /// <summary>The deployables of one kind (<c>deployable/…</c>); empty for an unknown kind.</summary>
+    public ReadOnlySpan<DeployableState> DeployablesOf(string kindId)
+    {
+        int k = _content.DeployableIndex(kindId);
+        return k >= 0 ? _deployables.Of(k) : [];
+    }
 
     /// <summary>Presentation points weapons reported this tick (orbiting saws).</summary>
     public IReadOnlyList<(int Owner, int Weapon, float X, float Y)> WeaponMarkers => _markers;
@@ -768,6 +781,14 @@ public sealed partial class World
     public int AddCircleZone(bool hostile, float x, float y, float radius, float damage, int ticks = -1, int owner = -1, int weapon = -1, int status = -1, float slow = 0f) =>
         AddZone(new ZoneState { Hostile = hostile, X = x, Y = y, Radius = radius, Damage = damage, RemainingTicks = ticks, Owner = owner, Weapon = weapon, Status = status, Slow = slow });
 
+    /// <summary>A pool an enemy's lob leaves: hostile, and all of them share one damage timer per player.</summary>
+    internal void AddEnemyPool(float x, float y, float radius, int ticks, float damage) =>
+        AddZone(new ZoneState { Hostile = true, X = x, Y = y, Radius = radius, Damage = damage, RemainingTicks = ticks, Owner = -1, Weapon = -1, Status = -1, Copy = EnemyPoolCopy });
+
+    /// <summary>Push the enemy at an index (tests).</summary>
+    internal void PushEnemyAt(int index, float fromX, float fromY, float distance) =>
+        PushEnemy(ref CollectionsMarshal.AsSpan(_enemies)[index], fromX, fromY, distance);
+
     private int AddZone(ZoneState z)
     {
         z.Id = _nextZoneId++;
@@ -786,11 +807,21 @@ public sealed partial class World
         return stat != null ? MathF.Max(1f, PlayerStat(slot, stat).Value) : 100f;
     }
 
+    /// <summary>The unit direction from a player toward what hurt them, or (0, 0) when nothing has a place (a hazard underfoot).</summary>
+    private (float X, float Y) HurtDirection(int slot, int sourceEnemyId, (float X, float Y)? from)
+    {
+        if (from == null && sourceEnemyId >= 0 && FindEnemy(sourceEnemyId) is EnemyState e) from = (e.X, e.Y);
+        if (from is not (float fx, float fy)) return (0f, 0f);
+        float dx = fx - _x[slot], dy = fy - _y[slot], d = SimMath.Sqrt(dx * dx + dy * dy);
+        return d > 1e-3f ? (dx / d, dy / d) : (0f, 0f);
+    }
+
     /// <summary>
     /// Damage a player (enemy attacks, hazards, tests). Armor and dodge apply, god mode takes nothing. At 0 HP the player
-    /// is out. Returns the damage dealt.
+    /// is out. Returns the damage dealt. <paramref name="from"/> is where it came from, for the hurt event's direction only
+    /// (default: the source enemy's position; neither = no direction, e.g. standing in fire).
     /// </summary>
-    public float DamagePlayer(int slot, float amount, int sourceEnemyId = -1, DamageKind kind = DamageKind.Hit, bool targeted = false)
+    public float DamagePlayer(int slot, float amount, int sourceEnemyId = -1, DamageKind kind = DamageKind.Hit, bool targeted = false, (float X, float Y)? from = null)
     {
         if (!_active[slot] || _out[slot] || amount <= 0f) return 0f;
         if (IsInvulnerable(slot) || _exited[slot]) return 0f; // just back from a second wind, or on the exit pad: nothing hurts
@@ -813,7 +844,8 @@ public sealed partial class World
             if (dealt > 0f) _queue.RaiseRoot(new EffectEvent(EngineTags.OnHurt, 0, slot, -1, sourceEnemyId, _x[slot], _y[slot], dealt, 1f));
             if (dealt > 0f) _hurtSinceRevive[slot] = true; // a landed hit pauses the revive this player channels (Q-151)
         }
-        _events.Add(new SimEvent(SimEventType.PlayerHurt, slot, sourceEnemyId, _x[slot], _y[slot], dealt));
+        (float hx, float hy) = HurtDirection(slot, sourceEnemyId, from);
+        _events.Add(new SimEvent(SimEventType.PlayerHurt, slot, sourceEnemyId, _x[slot], _y[slot], dealt, DX: hx, DY: hy));
         if (_hp[slot] <= 0f)
         {
             _hp[slot] = 0f;
@@ -851,7 +883,7 @@ public sealed partial class World
         {
             if (!_active[p] || _out[p]) continue;
             float dx = _x[p] - e.X, dy = _y[p] - e.Y;
-            float score = MathF.Sqrt(dx * dx + dy * dy) / (1f + MathF.Max(0f, Threat(p)));
+            float score = SimMath.Sqrt(dx * dx + dy * dy) / (1f + MathF.Max(0f, Threat(p)));
             if (score < bestScore)
             {
                 bestScore = score;
@@ -888,10 +920,14 @@ public sealed partial class World
         EnemyDef def = _content.Enemy(enemyId);
         var allowed = new List<int>();
         for (int i = 0; i < _content.EliteTraits.Count; i++)
-            if (TraitAllowed(_content.EliteTraits[i], def)) allowed.Add(i);
+            if (TraitAllowed(_content.EliteTraits[i], def) && TraitInBiome(_content.EliteTraits[i])) allowed.Add(i);
         if (allowed.Count == 0) return null;
         return _content.EliteTraits[allowed[Rng.System(RngSystem.EliteTraits).NextInt(allowed.Count)]].Id;
     }
+
+    /// <summary>A trait with <c>biomes</c> only rolls in waves of those biomes.</summary>
+    private bool TraitInBiome(EliteTraitDef t) =>
+        t.Biomes.Length == 0 || (_waveIndex >= 0 && _waveIndex < _slots.Count && _slots[_waveIndex].BiomeId is string b && Array.IndexOf(t.Biomes, b) >= 0);
 
     private static bool TraitAllowed(EliteTraitDef t, EnemyDef e) =>
         Array.IndexOf(t.ExcludeEnemies, e.Id) < 0 && !(t.RequiresMovement && e.Stats.MoveSpeed <= 0f);
@@ -930,9 +966,11 @@ public sealed partial class World
         int behaviours = _content.EnemyBehaviours(defIndex).Count;
         Enemies.BehaviourState[]? states = behaviours > 0 ? new Enemies.BehaviourState[behaviours] : null;
         if (states != null) for (int b = 0; b < states.Length; b++) states[b].Telegraph = -1;
-        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1, Target = -1, Elite = elite });
+        _enemies.Add(new EnemyState { Id = id, Def = defIndex, X = x, Y = y, PrevX = x, PrevY = y, Hp = def.Stats.Hp, SinceHit = 1000, Behaviour = states, ShieldSource = -1, FreezeStatus = -1, Target = -1, Elite = elite, Cord = -1, HealTick = -1000,
+                                    Pattern = _content.EnemyPattern(defIndex) is Encounters.Patterns.CompiledPattern pat ? new Encounters.Patterns.PatternState(pat) : null });
         float maxHp = def.Stats.Hp * hpScale * (elite >= 0 ? _content.Combat.EliteHpMultiplier : 1f);
         _enemies[^1] = _enemies[^1] with { Hp = maxHp, MaxHp = maxHp };
+        if (!def.CountsForQuota) _children.Add(id);
         return id;
     }
 
@@ -949,10 +987,13 @@ public sealed partial class World
         });
     }
 
+    /// <summary>Test hook: the enemy's vulnerability pool now (statuses, capped; §5.5).</summary>
+    internal float VulnerabilityOf(int enemyId) => FindEnemy(enemyId) is EnemyState e ? Vulnerability(e) : 0f;
+
     /// <summary>Test hook: apply a status as a root hit of <paramref name="hitDamage"/> (after step 4) would, so reactions and snapshots run.</summary>
-    internal bool ApplyStatusFromHit(int enemyId, string statusId, int owner, int stacks, float hitDamage, int weapon = -1)
+    internal bool ApplyStatusFromHit(int enemyId, string statusId, int owner, int stacks, float hitDamage, int weapon = -1, int depth = 0)
     {
-        var cause = new EffectEvent(Triggers.OnHit, 0, owner, weapon, enemyId, 0f, 0f, hitDamage, 1f);
+        var cause = new EffectEvent(Triggers.OnHit, depth, owner, weapon, enemyId, 0f, 0f, hitDamage, 1f);
         return ApplyStatus(enemyId, _content.StatusIndex(statusId), owner, stacks, weapon, cause);
     }
 
@@ -1040,6 +1081,8 @@ public sealed partial class World
         }
         if (ProcLog.Enabled)
             ProcLog.Add(Tick, cause?.Depth ?? _runner.CurrentDepth, Fmt($"{PlayerName(owner)} applies {def.Id} +{added} → enemy#{enemyId} ({slot.StackList.Count}/{def.MaxStacks} stacks, {dps:0.##}/s each)"));
+        if (added > 0) // presentation: impact sparks and the first-element hint (§16.3, §16.7); no rule reads it
+            _events.Add(new SimEvent(SimEventType.StatusAdded, owner, enemyId, e.X, e.Y, slot.StackList.Count, weapon, Flags: s));
         if (added > 0 && _content.StatusLogic(s) is CompiledStatusLogic logic)
             _statusRunner.Run(logic, index, s, owner, weapon, cause);
         if (freezes && !wasFrosted && !e.Dead && IsFrosted(e, s)) RaiseOnFreeze(owner, weapon, e, cause); // a boss becomes Frosted
@@ -1097,9 +1140,10 @@ public sealed partial class World
         float cooldown = boss && r.BossCooldownSeconds > 0f ? r.BossCooldownSeconds : r.CooldownSeconds;
         _reactionCooldown[((long)target.Id << 8) | (uint)index] = Tick + (int)MathF.Round(cooldown * SimConstants.TickRate);
         int depth = (cause?.Depth ?? 0) + 1;
-        float triggerDamage = cause?.Amount ?? 0f; // the triggering hit after step 4
+        float triggerDamage = ReactionBase(cause, owner, weapon); // the triggering hit after step 4, or the floor (§16.5)
         string consumed = ProcLog.Enabled ? ConsumedText(target, other) : "";
         bool allyFirst = AllyApplied(target, other, owner);
+        int owners = ConsumedOwners(target, applied) | ConsumedOwners(target, other); // §16.4 ally-combo pips (presentation only)
 
         // Consume both statuses; consuming the freezing status thaws a frozen enemy (§4.4).
         if (target.Statuses != null)
@@ -1111,7 +1155,7 @@ public sealed partial class World
 
         var reactionEvent = new EffectEvent(Triggers.OnReaction, depth, owner, weapon, target.Id, target.X, target.Y, triggerDamage, (cause?.ProcCoefficient ?? 1f) * 0.5f, cause?.Chain,
                                             AllyFirst: allyFirst);
-        _events.Add(new SimEvent(SimEventType.Reaction, owner, target.Id, target.X, target.Y, index, weapon));
+        _events.Add(new SimEvent(SimEventType.Reaction, owner, target.Id, target.X, target.Y, index, weapon, Flags: owners));
         float tx = target.X, ty = target.Y;
         int targetId = target.Id;
 
@@ -1120,7 +1164,7 @@ public sealed partial class World
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
         for (int i = 0; i < enemies.Length; i++)
         {
-            if (enemies[i].Dead) continue;
+            if (enemies[i].Away) continue;
             bool inside = enemies[i].Id == targetId;
             if (!inside && r.Radius > 0f)
             {
@@ -1133,7 +1177,7 @@ public sealed partial class World
         foreach (int i in victims)
         {
             ref EnemyState v = ref enemies[i];
-            if (v.Dead) continue;
+            if (v.Away) continue;
             long vkey = ((long)v.Id << 8) | (uint)index;
             bool canHit = !(_reactionVictim.TryGetValue(vkey, out int vuntil) && Tick < vuntil);
             if (r.DamageFraction > 0f && triggerDamage > 0f && canHit)
@@ -1187,7 +1231,7 @@ public sealed partial class World
             var picks = new List<(bool Preferred, float D2, int Id)>();
             foreach (EnemyState o in _enemies)
             {
-                if (o.Dead || o.Id == targetId) continue;
+                if (o.Away || o.Id == targetId) continue;
                 float dx = o.X - tx, dy = o.Y - ty, d2 = dx * dx + dy * dy;
                 if (d2 <= r.JumpRadius * r.JumpRadius) picks.Add((prefer >= 0 && o.StatusStacks(prefer) > 0, d2, o.Id));
             }
@@ -1216,6 +1260,56 @@ public sealed partial class World
         if (ProcLog.Enabled)
             ProcLog.Add(Tick, depth, Fmt($"{PlayerName(owner)} triggers {r.Id} on enemy#{targetId} (consumed {consumed}) · trigger {PlayerName(owner)} · credit {PlayerName(owner)}{(allyFirst ? " · ally first" : "")} → {dealtTotal:0.##} dmg to {victims.Count} enemies"));
         if (cause is EffectEvent c) _queue.RaiseFollowUp(c, reactionEvent with { Depth = c.Depth });
+    }
+
+    /// <summary>
+    /// interactions.md §16.5 reaction base: max(the triggering hit after step 4, <c>reactionBaseFloor</c> × the triggering
+    /// weapon's tier factor) for a <b>root</b> trigger (depth 0, or no hit at all: a weaponless trigger counts as T1). A
+    /// follow-up that may react (Volt 3 chain hits) keeps its raw hit. Not scaled by steps 2–4; reaction damage bonuses,
+    /// boss scale and steps 6–8 apply after it, as before. Everything the reaction seeds reads this one base.
+    /// </summary>
+    private float ReactionBase(EffectEvent? cause, int owner, int weapon)
+    {
+        float hit = cause?.Amount ?? 0f;
+        float floor = _content.ReactionBaseFloor;
+        if (floor <= 0f || (cause is EffectEvent c && c.Depth > 0)) return hit;
+        return MathF.Max(hit, floor * ReactionTierFactor(owner, cause?.Slot ?? -1, weapon));
+    }
+
+    /// <summary>
+    /// The tier factor of the reaction floor: <c>combat.json</c> <c>tierDamage[tier − 1]</c> of the triggering weapon, an
+    /// Evolved weapon at level E<i>n</i> uses <c>tierDamage[n]</c> (E<i>n</i> ≈ T<i>n</i>+1); no weapon = T1.
+    /// </summary>
+    private float ReactionTierFactor(int owner, int slot, int weapon)
+    {
+        float[] curve = _content.Combat.TierDamage;
+        if (owner < 0 || owner >= SimConstants.MaxPlayers || weapon < 0 || curve.Length == 0) return curve.Length > 0 ? curve[0] : 1f;
+        slot = LoadoutSlotOf(owner, slot, weapon);
+        if (slot < 0) return curve[0];
+        int tier = _loadout[owner][slot].Tier + (IsEvolved(weapon) ? 1 : 0);
+        return curve[Math.Clamp(tier, 1, curve.Length) - 1];
+    }
+
+    /// <summary>The loadout slot an event's weapon sits in: the event's own slot when it still holds that weapon, else the highest copy (-1 = none).</summary>
+    private int LoadoutSlotOf(int owner, int slot, int weapon)
+    {
+        if (owner < 0 || owner >= SimConstants.MaxPlayers || weapon < 0) return -1;
+        List<WeaponSlot> loadout = _loadout[owner];
+        if (slot >= 0 && slot < loadout.Count && loadout[slot].Weapon == weapon) return slot;
+        slot = -1;
+        for (int i = 0; i < loadout.Count; i++)
+            if (loadout[i].Weapon == weapon && (slot < 0 || loadout[i].Tier > loadout[slot].Tier)) slot = i;
+        return slot;
+    }
+
+    /// <summary>Bitmask (bit = player slot) of who owns the stacks of a status about to be consumed.</summary>
+    private static int ConsumedOwners(in EnemyState e, int status)
+    {
+        if (e.Statuses?[status] is not StatusSlot slot) return 0;
+        int mask = 0;
+        foreach (StatusStack st in slot.StackList)
+            if (st.Owner >= 0 && st.Owner < 31) mask |= 1 << st.Owner;
+        return mask;
     }
 
     /// <summary>"An ally applied the first element": any stack of the status already on the target has another owner.</summary>
@@ -1356,8 +1450,15 @@ public sealed partial class World
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
                 if (!_active[p] || _out[p] || _burstGrace[p] > 0 || !t.Contains(_x[p], _y[p], PlayerRadius)) continue;
-                DamagePlayer(p, damage, -1, kind);
+                DamagePlayer(p, damage, -1, kind, from: (t.X, t.Y));
                 _burstGrace[p] = _content.Combat.BurstGraceTicks; // one death burst per player per grace window
+            }
+            int pool = _pendingPools.FindIndex(x => x.Telegraph == tid);
+            if (pool >= 0)
+            {
+                var land = _pendingPools[pool];
+                _pendingPools.RemoveAt(pool);
+                AddEnemyPool(t.X, t.Y, land.Radius, land.Ticks, land.Damage);
             }
             _telegraphs.RemoveAt(ti);
             _pendingBursts.RemoveAt(i);
@@ -1448,21 +1549,22 @@ public sealed partial class World
         ContactDamage();
         TickZones();
         UpdateAim(commands);
+        RefreshLiveCounts();
         TickAuras(); // Taunt Gland: ally auras follow this tick's positions
         TickAllConditionals(); // "while aimed" / HP conditions see this tick's aim state
         TickMechanics();
         TickBuffs();
         _markers.Clear();
         FireWeapons();
-        UpdateLobs();
-        UpdateMines();
+        UpdateDeployables(); // lobs land, then mines arm and trigger (kinds in registry order)
         UpdateProjectiles();
         UpdateEnemyBullets();
         TickPendingBursts();
         TickShields();
         TickStatuses();
+        TickRegenerating();
         TickBosses(); // phase thresholds, breathers, damage windows
-        TickPendingHazards(); // live-floor bands go live
+        TickFeatures(); // arena features: warnings that ran out go on (the live floor's bands go live) or off
         _queue.Process(_runner.Handle);
 
         if (_enemies.RemoveAll(e => e.Dead) > 0)
@@ -1474,6 +1576,7 @@ public sealed partial class World
         _projectiles.RemoveAll(p => p.Dead);
         UpdatePickups();
         UpdateHealPickups();
+        SettleOnFloor(); // nothing rests over a pit (World.Hazards.cs)
         if (_wave != null) TickWave(_wave);
         Tick++;
     }
@@ -1491,13 +1594,13 @@ public sealed partial class World
             float m2 = mx * mx + my * my;
             if (m2 > 1f)
             {
-                float inv = 1f / MathF.Sqrt(m2);
+                float inv = 1f / SimMath.Sqrt(m2);
                 mx *= inv;
                 my *= inv;
             }
             if (m2 > 1e-4f)
             {
-                float inv = 1f / MathF.Sqrt(mx * mx + my * my);
+                float inv = 1f / SimMath.Sqrt(mx * mx + my * my);
                 _faceX[p] = mx * inv;
                 _faceY[p] = my * inv;
             }
@@ -1543,10 +1646,12 @@ public sealed partial class World
                 y = _y[p] + my * speed * SimConstants.TickSeconds;
             }
 
+            (x, y) = HoldOnLeash(p, x, y); // Snare Vine: a dash (above) breaks it first
             // The hard camera wall (Q-059): nobody may stretch the group past the max-zoom frame inset.
             (x, y) = _camera.ClampToWall(PlayerPositions(), p, x, y);
             (x, y) = _arena.Resolve(x, y, PlayerRadius);
             (_x[p], _y[p]) = PushOutOfSolidEnemies(x, y);
+            SnapLeash(p);
             if (dashEnded) _queue.RaiseRoot(new EffectEvent(EngineTags.OnDashEnd, 0, p, -1, -1, _x[p], _y[p], 0f, 1f)); // Spring Tendons
         }
     }
@@ -1556,10 +1661,10 @@ public sealed partial class World
         foreach (EnemyState e in _enemies)
         {
             EnemyStatsDef st = _content.EnemyList[e.Def].Stats;
-            if (e.Dead || !st.Solid) continue;
+            if (e.Away || !st.Solid) continue;
             float dx = x - e.X, dy = y - e.Y, r = EnemyRadius(e) + PlayerRadius, d2 = dx * dx + dy * dy;
             if (d2 >= r * r) continue;
-            float d = MathF.Sqrt(d2);
+            float d = SimMath.Sqrt(d2);
             if (d < 1e-5f) (dx, dy, d) = (1f, 0f, 1f);
             x = e.X + dx / d * r;
             y = e.Y + dy / d * r;
@@ -1607,7 +1712,13 @@ public sealed partial class World
             ZoneState z = _zones[zi];
             if (z.Hostile)
             {
-                for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                for (int p = 0; p < SimConstants.MaxPlayers && z.Copy == EnemyPoolCopy; p++) // pools and acid: one timer per player
+                {
+                    if (!_active[p] || _out[p] || Tick < _poolNext[p] || !z.Contains(_x[p], _y[p], 0f)) continue;
+                    _poolNext[p] = Tick + z.IntervalTicks;
+                    DamagePlayer(p, z.Damage, -1, DamageKind.Zone);
+                }
+                for (int p = 0; p < SimConstants.MaxPlayers && z.Copy != EnemyPoolCopy; p++)
                     if (_active[p] && !_out[p] && ZoneTickDue(z, p, z.Contains(_x[p], _y[p], 0f)))
                         DamagePlayer(p, z.Damage, -1, DamageKind.Zone);
                 if (!z.HurtsEnemies) continue;
@@ -1620,6 +1731,7 @@ public sealed partial class World
                     e.Hp -= z.Damage;
                     if (e.Hp > 0f) continue;
                     e.Dead = true;
+                    EnvironmentDeath(e, i);
                     _events.Add(new SimEvent(SimEventType.Kill, -1, e.Id, e.X, e.Y, 0f, -1));
                 }
                 continue;
@@ -1635,7 +1747,7 @@ public sealed partial class World
                 for (int i = 0; i < enemies.Length; i++)
                 {
                     ref EnemyState e = ref enemies[i];
-                    if (e.Dead) continue;
+                    if (e.Away) continue;
                     int holder = -1;
                     for (int k = zi; k < zoneCount && k < _zones.Count; k++)
                         if (_zones[k].Copy == z.Copy && !_zones[k].Hostile && _zones[k].Contains(e.X, e.Y, 0f)) { holder = k; break; }
@@ -1648,7 +1760,7 @@ public sealed partial class World
             for (int i = 0; i < enemies.Length; i++)
             {
                 ref EnemyState e = ref enemies[i];
-                if (e.Dead) continue;
+                if (e.Away) continue;
                 bool inside = z.Contains(e.X, e.Y, 0f);
                 if (!ZoneTickDue(z, 16 + e.Id, inside)) continue;
                 DamageEnemyFromZone(ref e, z);
@@ -1685,7 +1797,7 @@ public sealed partial class World
 
     private void DamageEnemyFromZone(ref EnemyState e, in ZoneState z)
     {
-        if (e.Shelled) return;
+        if (ShellShut(e)) return;
         if (z.Damage > 0f)
         {
             float dmg = z.Damage * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
@@ -1693,6 +1805,7 @@ public sealed partial class World
                 dmg = DamageFormula.ScaleNonHit(_content.Stats, HitModifiers(z.Owner, z.Aimed), z.Weapon >= 0 ? EffectiveTags(z.Owner, z.Weapon) : z.Tags!, z.Damage)
                       * DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
             dmg = AbsorbShield(ref e, dmg);
+            if (z.Owner >= 0 && z.Weapon >= 0) Lifesteal(z.Owner, z.Weapon, z.Aimed, MathF.Min(dmg, e.Hp));
             e.Hp -= dmg;
             e.SinceHit = 0;
             _events.Add(new SimEvent(SimEventType.Hit, z.Owner, e.Id, e.X, e.Y, dmg, z.Weapon));
@@ -1710,6 +1823,27 @@ public sealed partial class World
             ApplyStatus(e.Id, z.Status, z.Owner, z.StatusStacks > 0 ? z.StatusStacks : _content.Statuses[z.Status].StacksPerHit, z.Weapon, null, canReact: z.StatusCanReact);
     }
 
+    /// <summary>HP healed by lifesteal lately, per player: drains at the cap's rate, so steady healing can't pass it. Hashed when not 0.</summary>
+    private readonly float[] _stolen = new float[SimConstants.MaxPlayers];
+
+    /// <summary>
+    /// Weapon damage that reached the enemy's HP (no overkill) heals its owner by their lifesteal for that weapon, up to
+    /// combat.json's <c>lifestealCap</c> of max HP per second.
+    /// </summary>
+    private void Lifesteal(int owner, int weapon, bool aimed, float dealt)
+    {
+        if (dealt <= 0f || _out[owner] || _content.Stats.ByRole(StatRole.Lifesteal) is not StatDef steal) return;
+        float share = Stats.StatEvaluator.Evaluate(steal, HitModifiers(owner, aimed), EffectiveTags(owner, weapon)).Value;
+        if (share <= 0f) return;
+        float max = MaxHp(owner), heal = MathF.Min(MathF.Min(dealt * share, max * StealRate(owner) - _stolen[owner]), max - _hp[owner]);
+        if (heal <= 0f) return;
+        _hp[owner] += heal;
+        _stolen[owner] += heal;
+    }
+
+    /// <summary>The most weapon damage may heal this player, as a share of max HP per second.</summary>
+    private float StealRate(int slot) => _content.Combat.LifestealCap * (1f + RoleStat(slot, StatRole.LifestealRate));
+
     /// <summary>HP regen, the max-HP clamp, and enemies touching players (contact damage is a hit).</summary>
     private void ContactDamage()
     {
@@ -1718,6 +1852,7 @@ public sealed partial class World
         {
             if (!_active[p] || _out[p]) continue;
             float max = MaxHp(p);
+            if (_stolen[p] > 0f) _stolen[p] = MathF.Max(0f, _stolen[p] - max * StealRate(p) * SimConstants.TickSeconds);
             if (regen != null) _hp[p] += PlayerStat(p, regen).Value * SimConstants.TickSeconds;
             if (_hp[p] > max) _hp[p] = max; // current HP clamps down when max drops, never rises with it
         }
@@ -1728,7 +1863,7 @@ public sealed partial class World
             ref EnemyState e = ref enemies[i];
             if (e.ContactCooldown > 0) e.ContactCooldown--;
             EnemyStatsDef stats = _content.EnemyList[e.Def].Stats;
-            if (e.Dead || stats.ContactDamage <= 0f || e.ContactCooldown > 0 || e.FrozenTicks > 0 || e.StunTicks > 0) continue;
+            if (e.Away || stats.ContactDamage <= 0f || e.ContactCooldown > 0 || e.FrozenTicks > 0 || e.StunTicks > 0) continue;
             float reach = EnemyRadius(e) + PlayerRadius + 0.05f;
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
@@ -1774,7 +1909,8 @@ public sealed partial class World
             // Behaviours claim movement; the last claim wins. No behaviours = chase.
             _enemyRunner.Begin(i);
             IReadOnlyList<Enemies.CompiledBehaviour> behaviours = _content.EnemyBehaviours(e.Def);
-            if (behaviours.Count == 0) _enemyRunner.MoveAlongFlow();
+            if (e.Pattern != null) TickPattern(ref e); // a patterned boss: the pattern runner plays it (ADR-0004 §2)
+            else if (behaviours.Count == 0) _enemyRunner.MoveAlongFlow();
             else
                 for (int b = 0; b < behaviours.Count && !e.Dead; b++)
                 {
@@ -1789,6 +1925,7 @@ public sealed partial class World
                 MoveClaim.Direction => _enemyRunner.ClaimSpeed,
                 _ => 0f,
             } * SlowFactor(e);
+            if (_bossGroup != null && !_enemyRunner.ClaimDash) speed *= GroupWalkScale(e); // a linked fight's rage
             // Haste (elite trait) joins the move-speed pool for walking only; dashes (lunges) keep their own speed.
             if (e.Elite >= 0 && !_enemyRunner.ClaimDash && _content.EliteTraits[e.Elite].MoveSpeedBonus != 0f)
                 speed = MathF.Min(MathF.Max(speed * (1f + _content.EliteTraits[e.Elite].MoveSpeedBonus), speed * _content.Combat.EnemySpeedFloor),
@@ -1820,7 +1957,7 @@ public sealed partial class World
                 if (mx == 0f && my == 0f)
                 {
                     // Same cell as a player (or nothing better nearby): go straight at them.
-                    float d = MathF.Sqrt(best);
+                    float d = SimMath.Sqrt(best);
                     mx = (px - e.X) / d;
                     my = (py - e.Y) / d;
                 }
@@ -1845,7 +1982,7 @@ public sealed partial class World
                             d2 = 1f;
                             rr = 0.2f;
                         }
-                        float d = MathF.Sqrt(d2);
+                        float d = SimMath.Sqrt(d2);
                         sx += dx / d * (rr - d) * 0.5f;
                         sy += dy / d * (rr - d) * 0.5f;
                     }
@@ -1871,7 +2008,7 @@ public sealed partial class World
             float ax = commands[p].AimX, ay = commands[p].AimY, a2 = ax * ax + ay * ay;
             if (a2 > 1e-6f)
             {
-                float inv = 1f / MathF.Sqrt(a2);
+                float inv = 1f / SimMath.Sqrt(a2);
                 _aimX[p] = ax * inv;
                 _aimY[p] = ay * inv;
                 _aimIdle[p] = 0;
@@ -1970,13 +2107,15 @@ public sealed partial class World
         bool aimedWeapon = weapon.Tags.Contains(EngineTags.ModeAimed);
         bool hybrid = weapon.Tags.Contains(EngineTags.ModeHybrid);
         bool byHand = _aim[p] != AimState.Fallback;
-        bool aimedPart = weapon.AutoPart != null; // a two-part hybrid's main weapon: by hand only (idle = the auto part)
+        // A two-part hybrid's main weapon: by hand only (idle = the auto part). An auto weapon's main keeps firing next to its part.
+        bool aimedPart = weapon.AutoPart != null && !weapon.Tags.Contains(EngineTags.ModeAuto);
         if (aimedPart && !byHand)
         {
             slot.Cooldown = 0f;
             return;
         }
         float dx = 0f, dy = 0f;
+        int autoTarget = -1;
         if ((aimedWeapon || aimedPart) && byHand)
         {
             // Hand-aimed: full rate along the aim, whether or not anything is there.
@@ -1990,12 +2129,13 @@ public sealed partial class World
             int target = NearestEnemy(_x[p], _y[p], range);
             if (aimedWeapon && !hybrid) target = FallbackTarget(p, ref slot, target, range);
             else if (!aimedWeapon && !hybrid) target = PreferFocus(p, _x[p], _y[p], range, target); // Targeting Eye
+            autoTarget = target;
             if (target >= 0)
             {
                 EnemyState e = _enemies[target];
                 dx = e.X - _x[p];
                 dy = e.Y - _y[p];
-                float d = MathF.Sqrt(dx * dx + dy * dy);
+                float d = SimMath.Sqrt(dx * dx + dy * dy);
                 (dx, dy) = d < 1e-5f ? (1f, 0f) : (dx / d, dy / d);
             }
         }
@@ -2005,7 +2145,11 @@ public sealed partial class World
 
         Weapons.CompiledDelivery delivery = _content.WeaponDelivery(slot.Weapon);
         _weaponRunner.Begin(p, w, slot.Weapon, range, aimedShot, dx, dy);
-        int projectilesBefore = _projectiles.Count, lobsBefore = _lobs.Count;
+        // N1 Issue 23: the explicit "on fallback" flag (aimed weapon, not by hand); never autos, hybrids or auto parts.
+        _weaponRunner.OnFallback = aimedWeapon && !hybrid && !aimedPart && !byHand;
+        _weaponRunner.TargetEnemy = autoTarget >= 0 ? _enemies[autoTarget].Id : -1;
+        int projectilesBefore = _projectiles.Count;
+        _deployables.CountsInto(_deployBefore);
         // Element alternation (Napalm Lance): by hand the next element per fired cycle, on fallback the first only.
         if (weapon.ElementCycle.Length > 0)
             _elementOverride = byHand ? weapon.ElementCycle[ElementTurn(p * 8 + w) % weapon.ElementCycle.Length] : weapon.ElementCycle[0];
@@ -2018,7 +2162,7 @@ public sealed partial class World
             return;
         }
         if (weapon.ElementCycle.Length > 0 && byHand) _elementTurn[p * 8 + w] = ElementTurn(p * 8 + w) + 1;
-        if (aimedShot) RaiseOnFire(p, w, slot.Weapon, projectilesBefore, lobsBefore); // Hydra Gland
+        if (aimedShot) RaiseOnFire(p, w, slot.Weapon, projectilesBefore); // Hydra Gland
         if (dx != 0f || dy != 0f)
         {
             slot.AimX = dx;
@@ -2075,7 +2219,7 @@ public sealed partial class World
         {
             EnemyState e = _enemies[locked];
             float dx = e.X - _x[p], dy = e.Y - _y[p];
-            if (!e.Dead && dx * dx + dy * dy <= range * range) return locked;
+            if (!e.Away && dx * dx + dy * dy <= range * range) return locked;
         }
         slot.LockTarget = nearest >= 0 ? _enemies[nearest].Id : -1;
         return nearest;
@@ -2171,6 +2315,7 @@ public sealed partial class World
             hit = hit with { Final = toHp, Steps = [.. hit.Steps, new DamageStep(8, "shield", toHp, ExplainHits ? Fmt($"bubble absorbed {hit.Final - toHp:0.##}") : "")] };
             _lastHit[owner] = hit;
         }
+        Lifesteal(owner, weaponIndex, aimed, MathF.Min(toHp, e.Hp));
         e.Hp -= toHp;
         e.SinceHit = 0;
         _events.Add(new SimEvent(SimEventType.Hit, owner, e.Id, x, y, hit.Final, weaponIndex, Flags: aimed ? SimEventFlags.ByHand : 0));
@@ -2192,62 +2337,47 @@ public sealed partial class World
         return toHp;
     }
 
-    /// <summary>Vulnerability from statuses (mark): one pool per enemy, capped at +60% (§5.5).</summary>
+    /// <summary>Vulnerability from statuses (mark, corrode's per-stack Weaken): one pool per enemy, capped at +60% (§5.5).</summary>
     private float Vulnerability(in EnemyState e)
     {
-        float v = e.VulnBonus; // a behaviour's own window (Overheat); joins the pool and its cap
+        float v = e.Pattern?.DamageTaken ?? 0f; // a boss's damage-taken channel (Overheat, Jammed); joins the pool and its cap
+        if (_bossGroup != null) v += GroupDamageTaken(e); // a linked fight's window
         if (e.Statuses == null) return MathF.Min(v, 0.6f);
         for (int s = 0; s < e.Statuses.Length; s++)
-            if (e.Statuses[s] is StatusSlot slot && slot.StackList.Count > 0) v += _content.Statuses[s].Vulnerability;
+            if (e.Statuses[s] is StatusSlot slot && slot.StackList.Count > 0)
+                v += _content.Statuses[s].Vulnerability + _content.Statuses[s].VulnerabilityPerStack * slot.StackList.Count; // mark; corrode Weaken (§16.5)
         return MathF.Min(v, 0.6f);
     }
 
-    /// <summary>Lobs fly over everything and land at their target: a burst (statuses, core bonus) or a cloud.</summary>
-    private void UpdateLobs()
+    /// <summary>
+    /// Every deployable runs one tick, kind by kind in registry order, each kind newest first (N1 Issue 7; it was
+    /// UpdateLobs then UpdateMines). One that's done leaves the store, then has its effect (a lob lands, a mine bursts);
+    /// one past its kind's lifetime expires with no effect.
+    /// </summary>
+    private void UpdateDeployables()
     {
-        for (int i = _lobs.Count - 1; i >= 0; i--)
+        for (int k = 0; k < _deployables.KindCount; k++)
         {
-            LobState l = _lobs[i];
-            l.Elapsed++;
-            _lobs[i] = l;
-            if (l.Elapsed < l.Duration) continue;
-            _lobs.RemoveAt(i);
-            if (l.Landing.CloudRadius > 0f)
+            Weapons.IDeployableBehaviour behaviour = _content.DeployableKinds[k].Behaviour;
+            List<DeployableState> bucket = _deployables.Bucket(k);
+            for (int i = bucket.Count - 1; i >= 0; i--)
             {
-                // The cloud scales with the weapon's tier like every other hit (BUG-0011: it used the T1 value at every tier).
-                AddWeaponZone(l.Owner, l.Weapon, l.ToX, l.ToY, l.Landing.CloudRadius, l.Landing.CloudSeconds,
-                              l.Landing.CloudDamagePerTick * TierDamage(l.Owner, l.Slot), l.Landing.CloudCap, l.Slot, l.Aimed);
-                continue;
+                if (i >= bucket.Count) continue; // an effect removed some (none of the core kinds do)
+                DeployableState d = bucket[i];
+                bool alive = behaviour.Update(ref d, _deployRunner);
+                if (alive && d.Life > 0 && --d.Life == 0)
+                {
+                    bucket.RemoveAt(i); // expired
+                    continue;
+                }
+                if (alive)
+                {
+                    bucket[i] = d;
+                    continue;
+                }
+                bucket.RemoveAt(i);
+                behaviour.End(d, _deployRunner);
             }
-            _weaponRunner.Begin(l.Owner, l.Slot, l.Weapon, 0f, l.Aimed, 0f, 0f);
-            _weaponRunner.Extra = l.Extra;
-            _weaponRunner.HitCircle(l.ToX, l.ToY, l.Landing.BurstRadius, l.Landing.DamageScale, l.Landing.CoreRadius, l.Landing.CoreExtraStacks);
-        }
-    }
-
-    /// <summary>Mines arm, then burst when an enemy comes within their trigger radius.</summary>
-    private void UpdateMines()
-    {
-        for (int i = _mines.Count - 1; i >= 0; i--)
-        {
-            MineState m = _mines[i];
-            if (m.ArmTicks > 0)
-            {
-                m.ArmTicks--;
-                _mines[i] = m;
-                continue;
-            }
-            bool triggered = false;
-            foreach (EnemyState e in _enemies)
-            {
-                if (e.Dead) continue;
-                float dx = e.X - m.X, dy = e.Y - m.Y;
-                if (dx * dx + dy * dy <= m.TriggerRadius * m.TriggerRadius && !IsObjectiveTarget(e)) triggered = true; // proximity reads enemies
-            }
-            if (!triggered) continue;
-            _mines.RemoveAt(i);
-            _weaponRunner.Begin(m.Owner, m.Slot, m.Weapon, 0f, m.Aimed, 0f, 0f); // G16: a hand-placed mine bursts as hand-aimed
-            _weaponRunner.HitCircle(m.X, m.Y, m.BurstRadius);
         }
     }
 
@@ -2289,6 +2419,8 @@ public sealed partial class World
         public void Begin(int owner, int slot, int weapon, float range, bool byHand, float aimX, float aimY)
         {
             Extra = false;
+            OnFallback = false;
+            TargetEnemy = -1;
             Owner = owner;
             _slot = slot;
             Weapon = weapon;
@@ -2306,6 +2438,9 @@ public sealed partial class World
         public float Y => world._y[Owner];
         public float Range { get; private set; }
         public bool ByHand { get; private set; }
+        public bool OnFallback { get; set; }
+        public int TargetEnemy { get; set; }
+        public bool ClearShot(float x, float y) => world._arena.ShotClear(X, Y, x, y);
         /// <summary>Hits from here are extra copies (Hydra Gland lobs): no weapon effects, half coefficient.</summary>
         public bool Extra { get; set; }
         public float AimX { get; private set; }
@@ -2338,7 +2473,7 @@ public sealed partial class World
             float r2 = range * range;
             foreach (EnemyState e in world._enemies)
             {
-                if (e.Dead) continue;
+                if (e.Away) continue;
                 float dx = e.X - x, dy = e.Y - y, d2 = dx * dx + dy * dy;
                 if (d2 <= r2 && world._arena.ShotClear(x, y, e.X, e.Y)) found.Add((d2, e.Id));
             }
@@ -2389,7 +2524,7 @@ public sealed partial class World
             for (int i = 0; i < world._enemies.Count; i++)
             {
                 EnemyState e = world._enemies[i];
-                if (e.Dead) continue;
+                if (e.Away) continue;
                 float dx = e.X - X, dy = e.Y - Y, along = dx * dirX + dy * dirY, across = MathF.Abs(-dx * dirY + dy * dirX);
                 float r = world.EnemyRadius(e);
                 if (along >= 0f && along <= reach + r && across <= width / 2f + r) hits.Add((along, i));
@@ -2397,40 +2532,53 @@ public sealed partial class World
             hits.Sort((a, b) => a.Along != b.Along ? a.Along.CompareTo(b.Along) : a.Index.CompareTo(b.Index));
             int n = Math.Min(maxTargets, hits.Count);
             float endAlong = n > 0 && n == maxTargets ? hits[n - 1].Along : reach;
-            world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, 0f, Weapon, X + dirX * endAlong, Y + dirY * endAlong));
+            world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, 0f, Weapon, X + dirX * endAlong, Y + dirY * endAlong, Flags: ByHand ? SimEventFlags.ByHand : 0));
             for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale * TierScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y, Extra);
             return n;
         }
 
-        public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f)
+        public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f, float knockback = 0f)
         {
             var hits = new List<(float D2, int Index)>();
-            float cos = MathF.Cos(halfAngleRadians);
+            float cos = SimMath.Cos(halfAngleRadians);
             for (int i = 0; i < world._enemies.Count; i++)
             {
                 EnemyState e = world._enemies[i];
-                if (e.Dead) continue;
+                if (e.Away) continue;
                 float dx = e.X - X, dy = e.Y - Y, d2 = dx * dx + dy * dy, r = world.EnemyRadius(e);
                 if (d2 > (range + r) * (range + r)) continue;
-                float d = MathF.Sqrt(d2);
+                float d = SimMath.Sqrt(d2);
                 if (d > r && (dx * dirX + dy * dirY) / d < cos) continue;
                 if (!world._arena.ShotClear(X, Y, e.X, e.Y)) continue;
                 hits.Add((d2, i));
             }
             hits.Sort((a, b) => a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Index.CompareTo(b.Index));
-            world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, halfAngleRadians, Weapon, X + dirX * range, Y + dirY * range));
+            world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, halfAngleRadians, Weapon, X + dirX * range, Y + dirY * range, Flags: ByHand ? SimEventFlags.ByHand : 0)); // Issue 23: the client greys fallback streaks
             int n = Math.Min(maxTargets, hits.Count);
             for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale * TierScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y);
+            for (int k = 0; k < n && knockback > 0f; k++)
+            {
+                ref EnemyState e = ref CollectionsMarshal.AsSpan(world._enemies)[hits[k].Index];
+                if (!e.Dead) world.PushEnemy(ref e, e.X - dirX, e.Y - dirY, knockback); // everyone the same way: a lane
+            }
             return n;
+        }
+
+        public void Push(int enemyId, float distance)
+        {
+            if (!world._enemyIndexById.TryGetValue(enemyId, out int i)) return;
+            ref EnemyState e = ref CollectionsMarshal.AsSpan(world._enemies)[i];
+            if (!e.Dead) world.PushEnemy(ref e, X, Y, distance);
         }
 
         public int HitCircle(float x, float y, float radius, float damageScale = 1f, float coreRadius = 0f, int coreExtraStacks = 0)
         {
+            radius *= world.BlastSize(Owner);
             var hits = new List<(int Index, int Extra)>();
             for (int i = 0; i < world._enemies.Count; i++)
             {
                 EnemyState e = world._enemies[i];
-                if (e.Dead) continue;
+                if (e.Away) continue;
                 float dx = e.X - x, dy = e.Y - y, d2 = dx * dx + dy * dy, r = world.EnemyRadius(e);
                 if (d2 > (radius + r) * (radius + r)) continue;
                 hits.Add((i, coreRadius > 0f && d2 <= coreRadius * coreRadius ? coreExtraStacks : 0));
@@ -2440,37 +2588,39 @@ public sealed partial class World
             return hits.Count;
         }
 
-        public void Lob(float targetX, float targetY, float speed, Weapons.LobLanding landing)
+        public void Lob(float targetX, float targetY, float speed, Weapons.LobLanding landing, string? kind = null)
         {
-            float dx = targetX - X, dy = targetY - Y, d = MathF.Sqrt(dx * dx + dy * dy);
+            float dx = targetX - X, dy = targetY - Y, d = SimMath.Sqrt(dx * dx + dy * dy);
             (float tx, float ty) = world._arena.Resolve(targetX, targetY, 0.1f);
-            world._lobs.Add(new LobState
+            world._deployables.Add(new DeployableState
             {
-                FromX = X, FromY = Y, ToX = tx, ToY = ty, Duration = Math.Max(6, (int)MathF.Round(d / MathF.Max(1f, speed) * SimConstants.TickRate)),
-                Owner = Owner, Weapon = Weapon, Aimed = ByHand, Landing = landing, Slot = _slot,
+                Kind = world.DeployKind(kind, Weapons.LobDeployable.BehaviourId),
+                FromX = X, FromY = Y, X = tx, Y = ty, Duration = Math.Max(6, (int)MathF.Round(d / MathF.Max(1f, speed) * SimConstants.TickRate)),
+                Owner = Owner, Weapon = Weapon, Aimed = ByHand, Data = landing, Slot = _slot,
             });
         }
 
         public void Zone(float x, float y, float radius, float seconds, float damagePerTick, int cap, int intervalTicks = 0) =>
-            world.AddWeaponZone(Owner, Weapon, x, y, radius, seconds, damagePerTick * TierScale, cap, _slot, ByHand);
+            world.AddWeaponZone(Owner, Weapon, x, y, radius * world.BlastSize(Owner), seconds, damagePerTick * TierScale, cap, _slot, ByHand);
 
-        public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap)
+        public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap, string? kind = null)
         {
             (x, y) = world._arena.Resolve(x, y, 0.3f);
-            world._mines.Add(new MineState { Id = world._nextMineId++, Owner = Owner, Weapon = Weapon, Slot = _slot, X = x, Y = y, ArmTicks = armTicks, TriggerRadius = triggerRadius, BurstRadius = burstRadius, Aimed = ByHand });
-            var mine = world._mines.FindAll(m => m.Owner == Owner && m.Slot == _slot);
-            for (int k = 0; k < mine.Count - cap; k++) world._mines.RemoveAll(m => m.Id == mine[k].Id);
+            int k = world.DeployKind(kind, Weapons.MineDeployable.BehaviourId);
+            world._deployables.Add(new DeployableState { Kind = k, Owner = Owner, Weapon = Weapon, Slot = _slot, X = x, Y = y, ArmTicks = armTicks, TriggerRadius = triggerRadius, BurstRadius = burstRadius, Aimed = ByHand });
+            world._deployables.Trim(k, Owner, _slot, cap);
         }
 
-        public (float X, float Y) Drone(float orbitRadius)
+        public (float X, float Y) Drone(float orbitRadius, string? kind = null)
         {
-            int key = Owner * 8 + _slot;
+            int k = world.DeployKind(kind, Weapons.DroneDeployable.BehaviourId);
             float angle = (world.Tick * 0.035f) + _slot * 1.3f;
-            float tx = X + MathF.Cos(angle) * orbitRadius, ty = Y + MathF.Sin(angle) * orbitRadius;
-            if (!world._drones.TryGetValue(key, out (float X, float Y) at)) at = (tx, ty);
-            float dx = tx - at.X, dy = ty - at.Y, d = MathF.Sqrt(dx * dx + dy * dy), step = 9f * SimConstants.TickSeconds;
+            float tx = X + SimMath.Cos(angle) * orbitRadius, ty = Y + SimMath.Sin(angle) * orbitRadius;
+            int found = world._deployables.FindCopy(k, Owner * 8 + _slot);
+            (float X, float Y) at = found >= 0 ? (world._deployables.Bucket(k)[found].X, world._deployables.Bucket(k)[found].Y) : (tx, ty);
+            float dx = tx - at.X, dy = ty - at.Y, d = SimMath.Sqrt(dx * dx + dy * dy), step = 9f * SimConstants.TickSeconds;
             at = d <= step ? (tx, ty) : (at.X + dx / d * step, at.Y + dy / d * step);
-            world._drones[key] = at;
+            world._deployables.Upsert(new DeployableState { Kind = k, Owner = Owner, Weapon = Weapon, Slot = _slot, X = at.X, Y = at.Y });
             return at;
         }
 
@@ -2486,7 +2636,7 @@ public sealed partial class World
             for (int c = Math.Max(0, gc - 1); c <= Math.Min(_grid.Columns - 1, gc + 1); c++)
                 foreach (int j in _grid.Cell(c, r))
                 {
-                    if ((found >= 0 && j >= found) || enemies[j].Dead) continue;
+                    if ((found >= 0 && j >= found) || enemies[j].Away) continue;
                     float reach = ProjectileRadius + EnemyRadius(enemies[j]);
                     float dx = enemies[j].X - x, dy = enemies[j].Y - y;
                     if (dx * dx + dy * dy < reach * reach) found = j;
@@ -2498,7 +2648,7 @@ public sealed partial class World
     {
         for (int j = 0; j < enemies.Length; j++)
         {
-            if (enemies[j].Dead) continue;
+            if (enemies[j].Away) continue;
             float reach = ProjectileRadius + EnemyRadius(enemies[j]);
             float dx = enemies[j].X - x, dy = enemies[j].Y - y;
             if (dx * dx + dy * dy < reach * reach) return j;
@@ -2532,7 +2682,7 @@ public sealed partial class World
 
     private void DamageTick(ref EnemyState e, StatusSlot slot)
     {
-        if (Immune(e)) return; // statuses keep their timers but deal nothing while immune
+        if (Immune(e) && !e.Under) return; // statuses keep their timers but deal nothing while immune (underground they do: it can't shake them off)
         StatusDef def = _content.Statuses[slot.Status];
         float armorFactor = DamageFormula.ArmorFactor(_content.Stats, EffectiveArmor(e));
         // Per owner (index 0 = no owner, 1-4 = slots): damage this tick and their newest stack, for kill credit.
@@ -2652,7 +2802,7 @@ public sealed partial class World
     private void TickWave(CompiledWave wave)
     {
         foreach (SimEvent e in _events)
-            if (e.Type == SimEventType.Kill) _waveKills++;
+            if (e.Type == SimEventType.Kill && !_children.Contains(e.EntityId)) _waveKills++; // a child (a Splitling) isn't quota
         if (_waveResult.Status != ObjectiveStatus.Running) return;
         _waveTicks++;
 
@@ -2663,10 +2813,10 @@ public sealed partial class World
         int up = PlayersUpOrReturning() + System.Numerics.BitOperations.PopCount((uint)revived); // a pending second wind or completing revive isn't a wipe
         // Same-tick order (core-loop.md, G19): the objective first, so a win and a wipe on one tick is a win; then the
         // wipe check (a core rule, never an objective's); then the hard limit. Ties go to the players.
-        TickGas(); // last tick's gas, before the director moves it
+        TickShareHurts(); // last tick's gas (share-hurting features), before the director moves it
         _objZones.Clear();
         if (wave.Objective is IObjectiveDirector director) director.Tick(wave.ObjectiveParams, ref _objState, _objWorld); // M3: Hunt, Hold …
-        var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive, _scaling);
+        var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive, _scaling, BossDirectorStatus(up));
         _waveResult = wave.Objective.Evaluate(wave.ObjectiveParams, ctx);
         if (_waveResult.Status == ObjectiveStatus.Running && revived != 0) ApplyMarkerRevives(revived); // ties with a wipe go to the players
         if (_waveResult.Status == ObjectiveStatus.Running && up == 0)
@@ -2695,7 +2845,10 @@ public sealed partial class World
     public int WaveAliveCap => _wave?.Def.Spawns.Budget is WaveBudgetDef b ? _scaling.ByPlayers(b.MaxAlive) : _wave?.Def.Spawns.MaxAlive ?? 0;
 
     /// <summary>Immune right now: a closed shell or a boss breather (interactions §11.8): no damage, hits, statuses or targeting.</summary>
-    private static bool Immune(in EnemyState e) => e.Shelled || e.BreatherTicks > 0;
+    private static bool Immune(in EnemyState e) => ShellShut(e) || e.BreatherTicks > 0 || e.Under;
+
+    /// <summary>A boss's shell is shut (its <c>immune</c> channel is set): no damage, statuses or hits; never auto-targeted.</summary>
+    public static bool ShellShut(in EnemyState e) => e.Pattern?.Shell == true;
 
     /// <summary>
     /// Wave end (core-loop.md wave-end order): every enemy, bullet, telegraph, pending burst and spawn marker despawns
@@ -2708,6 +2861,8 @@ public sealed partial class World
         _enemyBullets.Clear();
         _telegraphs.Clear();
         _pendingBursts.Clear();
+        _pendingPools.Clear();
+        ClearLeashes();
         _spawner.ClearMarkers();
         // Every zone despawns, friendly ones too: weapon clouds and pools, Frostbite and Frost Treads patches, spore clouds
         // (core-loop.md "What stops at wave end"); their tick timers go with them.
@@ -2719,8 +2874,7 @@ public sealed partial class World
         _heals.Clear(); // floor heals go unused (Q-108)
         // Player projectiles, lobs and mines in flight despawn with no impact (core-loop.md "What stops at wave end").
         _projectiles.Clear();
-        _lobs.Clear();
-        _mines.Clear();
+        _deployables.Clear(k => !k.Behaviour.KeptBetweenWaves);
     }
 
     private bool IsOutSafe(int slot) => slot >= 0 && _out[slot];
@@ -2791,14 +2945,20 @@ public sealed partial class World
             StateHash.Mix(ref h, e.ArmorBreak);
             StateHash.Mix(ref h, e.BossPhase);
             StateHash.Mix(ref h, e.BreatherTicks);
-            StateHash.Mix(ref h, e.VulnTicks);
-            StateHash.Mix(ref h, e.Shelled ? 1 : 0);
-            StateHash.Mix(ref h, e.ShellJustClosed ? 1 : 0);
+            // The old boss fields' bytes, in their old places (N1 Issue 9: they live in the pattern now), so every non-boss hash holds.
+            StateHash.Mix(ref h, e.Pattern?.DamageTakenFrames ?? 0);
+            StateHash.Mix(ref h, ShellShut(e) ? 1 : 0);
+            StateHash.Mix(ref h, 0);
             StateHash.Mix(ref h, e.RewardThreat);
-            StateHash.Mix(ref h, e.VulnBonus);
+            StateHash.Mix(ref h, e.Pattern?.DamageTaken ?? 0f);
             StateHash.Mix(ref h, e.ArmorBreakTicks);
             StateHash.Mix(ref h, e.Target);
             StateHash.Mix(ref h, e.Elite);
+            if (e.Under) StateHash.Mix(ref h, 1);
+            if (e.Parent != 0) StateHash.Mix(ref h, e.Parent);
+            if (e.Cord >= 0) { StateHash.Mix(ref h, e.Cord); StateHash.Mix(ref h, e.CordOn ? 1 : 0); }
+            if (e.RegenSeen != 0f) { StateHash.Mix(ref h, e.RegenSeen); StateHash.Mix(ref h, e.RegenWait); }
+            e.Pattern?.MixInto(ref h); // patterned bosses only, so the legacy hashes stay the same
             if (e.Behaviour != null)
                 foreach (Enemies.BehaviourState b in e.Behaviour)
                 {
@@ -2844,24 +3004,7 @@ public sealed partial class World
         _flow.MixInto(ref h);
         StateHash.Mix(ref h, _nextZoneId);
         StateHash.Mix(ref h, _nextTelegraphId);
-        foreach (LobState l in _lobs)
-        {
-            StateHash.Mix(ref h, l.ToX);
-            StateHash.Mix(ref h, l.ToY);
-            StateHash.Mix(ref h, l.Elapsed);
-        }
-        foreach (MineState m in _mines)
-        {
-            StateHash.Mix(ref h, m.X);
-            StateHash.Mix(ref h, m.ArmTicks);
-            if (m.Aimed) StateHash.Mix(ref h, 1);
-        }
-        foreach ((int key, (float x, float y)) in _drones)
-        {
-            StateHash.Mix(ref h, key);
-            StateHash.Mix(ref h, x);
-            StateHash.Mix(ref h, y);
-        }
+        _deployables.MixInto(ref h); // lobs, mines, drones: the bytes their old lists mixed, in the same order
         foreach (TelegraphState t in _telegraphs)
         {
             StateHash.Mix(ref h, t.Id);
@@ -2916,6 +3059,7 @@ public sealed partial class World
         MixExchangeHash(ref h);
         MixChargeHash(ref h);
         MixLeaveHash(ref h);
+        MixBossGroupHash(ref h);
         MixChoiceHash(ref h);
         MixObjectiveHash(ref h);
         MixProgressionHash(ref h);
@@ -2939,10 +3083,11 @@ public sealed partial class World
     /// <summary>Freeze (and later stun) cancels attacks: telegraphs drop, every behaviour goes back to idle.</summary>
     private void InterruptBehaviours(ref EnemyState e)
     {
+        if (e.Pattern != null) InterruptPattern(ref e);
         if (e.Behaviour == null) return;
         // Every attack decal the enemy owns goes (bosses keep beams and rings outside Telegraph); live-floor stripes are the world's.
         int owner = e.Id;
-        _telegraphs.RemoveAll(t => t.EnemyId == owner && !IsPendingHazard(t.Id));
+        _telegraphs.RemoveAll(t => t.EnemyId == owner && !IsFeatureTelegraph(t.Id));
         for (int b = 0; b < e.Behaviour.Length; b++)
         {
             if (e.Behaviour[b].Telegraph >= 0) RemoveTelegraph(e.Behaviour[b].Telegraph);
@@ -2950,6 +3095,9 @@ public sealed partial class World
             e.Behaviour[b].Phase = 0;
             e.Behaviour[b].Telegraph = -1;
         }
+        e.Under = false;
+        e.Cord = -1;
+        e.CordOn = false;
     }
 
     private void RemoveTelegraph(int id)
@@ -2992,7 +3140,7 @@ public sealed partial class World
                 if (!_active[p] || _out[p]) continue;
                 float dx = _x[p] - b.X, dy = _y[p] - b.Y, r = PlayerRadius + b.Radius;
                 if (dx * dx + dy * dy >= r * r) continue;
-                DamagePlayer(p, b.Damage, b.EnemyId, b.Kind, targeted: true);
+                DamagePlayer(p, b.Damage, b.EnemyId, b.Kind, targeted: true, from: (_x[p] - b.VX, _y[p] - b.VY)); // back along the shot (its shooter may be gone)
                 b.Dead = true;
                 break;
             }
@@ -3001,7 +3149,7 @@ public sealed partial class World
     }
 
     /// <summary>The <see cref="Enemies.IEnemyContext"/> behaviours see; reused, one enemy at a time.</summary>
-    private sealed class EnemyRunner(World world) : Enemies.IEnemyContext
+    private sealed partial class EnemyRunner(World world) : Enemies.IEnemyContext
     {
         private int _index;
 
@@ -3029,7 +3177,16 @@ public sealed partial class World
         }
 
         /// <summary>Token key of the running behaviour: enemy type and slot, + 1 (0 = holds no token).</summary>
-        private int TokenKey => _slot < 0 ? 0 : Me.Def * 64 + _slot + 1;
+        private int TokenKey => _slot < 0 ? 0
+            : world._content.EnemyBehaviours(Me.Def)[_slot].TokenGroup is string group ? GroupKey(group) : Me.Def * 64 + _slot + 1;
+
+        /// <summary>A token group's key: below 0, the same for every enemy type in it.</summary>
+        private static int GroupKey(string group)
+        {
+            int h = 17;
+            foreach (char ch in group) h = unchecked(h * 31 + ch);
+            return h | int.MinValue;
+        }
 
         public bool OnScreen => world.OnScreen(Me.X, Me.Y);
 
@@ -3043,6 +3200,7 @@ public sealed partial class World
                 if (target < 0) return true;
                 foreach (TelegraphState t in world._telegraphs)
                     if (t.TokenKey == key && t.TokenTarget == target) held++;
+                if (world._leash[target] != null && world._leashToken[target] == key) held++; // a leash keeps its token
                 return held < tokens;
             }
         }
@@ -3066,7 +3224,7 @@ public sealed partial class World
                 x = world._x[t];
                 y = world._y[t];
                 float tx = x - Me.X, ty = y - Me.Y;
-                distance = MathF.Sqrt(tx * tx + ty * ty);
+                distance = SimMath.Sqrt(tx * tx + ty * ty);
                 return true;
             }
             float best = float.MaxValue;
@@ -3080,7 +3238,7 @@ public sealed partial class World
                 x = world._x[p];
                 y = world._y[p];
             }
-            distance = best == float.MaxValue ? float.MaxValue : MathF.Sqrt(best);
+            distance = best == float.MaxValue ? float.MaxValue : SimMath.Sqrt(best);
             return best != float.MaxValue;
         }
 
@@ -3091,7 +3249,7 @@ public sealed partial class World
             {
                 (x, y, slot) = (world._x[cur], world._y[cur], cur);
                 float tx = x - Me.X, ty = y - Me.Y;
-                distance = MathF.Sqrt(tx * tx + ty * ty);
+                distance = SimMath.Sqrt(tx * tx + ty * ty);
                 return true;
             }
             for (int pass = 0; pass < 2; pass++) // pass 0 honours the mask; pass 1 (everyone excluded) takes anyone
@@ -3110,7 +3268,7 @@ public sealed partial class World
                 }
                 if (slot >= 0)
                 {
-                    distance = MathF.Sqrt(best);
+                    distance = SimMath.Sqrt(best);
                     return true;
                 }
             }
@@ -3131,7 +3289,7 @@ public sealed partial class World
 
         public void MoveDirection(float dx, float dy, float speed, bool dash = false)
         {
-            float len = MathF.Sqrt(dx * dx + dy * dy);
+            float len = SimMath.Sqrt(dx * dx + dy * dy);
             Claim = MoveClaim.Direction;
             ClaimDash = dash;
             ClaimX = len > 1e-6f ? dx / len : 0f;
@@ -3217,6 +3375,37 @@ public sealed partial class World
             world._events.Add(new SimEvent(SimEventType.Telegraph, -1, Me.Id, Me.X, Me.Y, windup));
         }
 
+        public void LobAt(float x, float y, float radius, int flightTicks, float damage, DamageKind kind, float poolRadius, int poolTicks, float poolDamage)
+        {
+            (x, y) = world._arena.Resolve(x, y, 0.1f); // never lands outside or inside a wall
+            DelayedBurstAt(x, y, radius, flightTicks, damage, kind);
+            int id = world._telegraphs[^1].Id;
+            SetTelegraphFlight(id, Me.X, Me.Y, int.MaxValue);
+            world._pendingPools.Add((id, poolRadius, poolTicks, world._scaling.EnemyDamage(poolDamage), Me.Id));
+        }
+
+        public int TelegraphTicksLeft(int telegraph)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            return i < 0 ? 0 : Math.Max(0, world._telegraphs[i].ImpactTick - world.Tick);
+        }
+
+        public void SetTelegraphFlight(int telegraph, float fromX, float fromY, int airTicks)
+        {
+            int i = world.TelegraphIndex(telegraph);
+            if (i < 0) return;
+            TelegraphState t = world._telegraphs[i];
+            (t.FromX, t.FromY) = (fromX, fromY);
+            t.AirTicks = Math.Min(airTicks, t.ImpactTick - t.StartTick);
+            world._telegraphs[i] = t;
+        }
+
+        public void TargetFacing(out float dirX, out float dirY)
+        {
+            int t = Me.Target;
+            (dirX, dirY) = t < 0 || !world._active[t] ? (0f, 1f) : world._aim[t] != AimState.Fallback ? (world._aimX[t], world._aimY[t]) : (world._faceX[t], world._faceY[t]);
+        }
+
         public bool BreakCover(float x, float y, float radius)
         {
             bool broke = false;
@@ -3230,7 +3419,7 @@ public sealed partial class World
 
         public float RayLength(float dirX, float dirY, float max)
         {
-            float len = MathF.Sqrt(dirX * dirX + dirY * dirY);
+            float len = SimMath.Sqrt(dirX * dirX + dirY * dirY);
             if (len < 1e-6f) return max;
             dirX /= len;
             dirY /= len;
@@ -3260,7 +3449,7 @@ public sealed partial class World
                 x = o.X;
                 y = o.Y;
             }
-            distance = best == float.MaxValue ? float.MaxValue : MathF.Sqrt(best);
+            distance = best == float.MaxValue ? float.MaxValue : SimMath.Sqrt(best);
             return best != float.MaxValue;
         }
 
@@ -3320,7 +3509,7 @@ public sealed partial class World
                 world.DamagePlayer(p, world._scaling.EnemyDamage(damage), Me.Id, kind, targeted);
                 if (knockback > 0f && !world._out[p])
                 {
-                    float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = MathF.Max(1e-4f, MathF.Sqrt(dx * dx + dy * dy));
+                    float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = MathF.Max(1e-4f, SimMath.Sqrt(dx * dx + dy * dy));
                     (float kx, float ky) = world._camera.ClampToWall(world.PlayerPositions(), p, world._x[p] + dx / d * knockback, world._y[p] + dy / d * knockback);
                     (world._x[p], world._y[p]) = world._arena.Resolve(kx, ky, PlayerRadius);
                 }
@@ -3332,7 +3521,7 @@ public sealed partial class World
         public void FireBullet(int telegraph, float dirX, float dirY, float speed, float damage, int lifeTicks, DamageKind kind, float radius = 0.2f)
         {
             if (!TelegraphReady(telegraph)) return;
-            float len = MathF.Sqrt(dirX * dirX + dirY * dirY);
+            float len = SimMath.Sqrt(dirX * dirX + dirY * dirY);
             if (len < 1e-6f) return;
             world._enemyBullets.Add(new EnemyBulletState
             {
@@ -3374,7 +3563,7 @@ public sealed partial class World
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
                 if (!world._active[p] || world._out[p]) continue;
-                float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = MathF.Sqrt(dx * dx + dy * dy);
+                float dx = world._x[p] - t.X, dy = world._y[p] - t.Y, d = SimMath.Sqrt(dx * dx + dy * dy);
                 if (d + PlayerRadius < inner || d - PlayerRadius > outer) continue;
                 if (!world._telegraphHits.Add(((long)t.Id << 4) | (uint)p)) continue; // once per telegraph
                 world.DamagePlayer(p, world._scaling.EnemyDamage(damage), Me.Id, kind, targeted: false);
@@ -3408,39 +3597,27 @@ public sealed partial class World
             world._spawner.Queue(world._content.EnemyIndex(enemyId), -1, x, y, world._scaling.EnemyHp(1f), Math.Max(1, world._scaling.SpawnMarker(markerTicks)));
         }
 
-        public void SetVulnerable(float bonus, int ticks)
+        public void SpawnChild(string enemyId, float x, float y, int markerTicks)
         {
-            ref EnemyState e = ref Me;
-            e.VulnBonus = bonus;
-            e.VulnTicks = Math.Max(e.VulnTicks, ticks);
+            (x, y) = world._arena.Resolve(x, y, world._content.Enemy(enemyId).Stats.Radius);
+            world._spawner.Queue(world._content.EnemyIndex(enemyId), -1, x, y, world.WaveEnemyHpScale, Math.Max(markerTicks, world._scaling.SpawnMarker(markerTicks)));
         }
+
+        public int DeathBurstTicks => world.EliteBurstTicks(Me);
 
         public (float X, float Y) FreePoint(float minPlayerDistance) =>
             world.InsideSpawnPoint(ref world.Rng.System(RngSystem.EnemyAi), minPlayerDistance);
 
-        public bool TakeShellClosed()
+        public void AddFeature(string kind, float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float? damage = null)
         {
-            ref EnemyState e = ref Me;
-            bool closed = e.ShellJustClosed;
-            e.ShellJustClosed = false;
-            return closed;
+            int k = world._content.FeatureKindIndex(kind);
+            FeatureKindDef? def = k >= 0 ? world._content.FeatureKinds[k] : null;
+            // A boss hazard: its warning is scaled like an attack (its impact moves), its damage like an enemy's.
+            float? scaled = damage is float d && def?.Hurts?.DamagePerTick != null ? world._scaling.EnemyDamage(d) : damage;
+            world.AddFeature(new FeatureRequest(k, minX, minY, maxX, maxY, WarnTicks: warnTicks, LiveTicks: liveTicks, Owner: Me.Id, Damage: scaled, AttackWarning: true));
         }
 
-        public void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick)
-        {
-            int windup = world._scaling.AttackTelegraph(warnTicks); // a boss hazard: scaled like an attack (its impact moves)
-            float cy = (minY + maxY) * 0.5f;
-            var t = new TelegraphState
-            {
-                Id = world._nextTelegraphId++, EnemyId = Me.Id, Shape = TelegraphShape.Line, X = minX, Y = cy, DirX = 1f, DirY = 0f,
-                Length = maxX - minX, Width = maxY - minY, StartTick = world.Tick, ImpactTick = world.Tick + windup,
-                TokenKey = -1, TokenTarget = -1,
-            };
-            world._telegraphs.Add(t);
-            world._pendingHazards.Add(new PendingHazard(t.Id, Me.Id, new Rect(minX, minY, maxX, maxY, false), t.ImpactTick, liveTicks, world._scaling.EnemyDamage(damagePerTick)));
-        }
-
-        public void EndHazardStripes() => world.EndHazards(Me.Id);
+        public void EndFeatures() => world.EndFeatures(Me.Id);
     }
 
     /// <summary>The <see cref="IStatusContext"/> status logic plug-ins see; reused, one call at a time.</summary>
@@ -3586,6 +3763,7 @@ public sealed partial class World
         public void Log(string text) => _world.ProcLog.Add(_world.Tick, _current.Depth, text);
 
         public int PlayerLevel(int slot) => slot >= 0 && slot < SimConstants.MaxPlayers ? _world._level[slot] : 0;
+        public float WeaponTierDamage() => _world.TierDamage(_current.Source, _world.LoadoutSlotOf(_current.Source, _current.Slot, _current.Weapon));
 
         public int PlayerCurrency(int slot) => slot >= 0 && slot < SimConstants.MaxPlayers ? _world._currency[slot] : 0;
 
@@ -3595,6 +3773,18 @@ public sealed partial class World
         }
 
         public bool BounceHit(float range, float share) => _world.BounceHit(_current, range, share);
+
+        public void PlayCue(string cueId, float value) =>
+            _world.RaiseCue(_world._content.CueIndex(cueId), _current.Source, _current.Target, _current.X, _current.Y, value);
+
+        public bool AddFeature(string kind, float minX, float minY, float maxX, float maxY, float radius, int warningFrames, int frames, string? handle, float? damage)
+        {
+            int k = _world._content.FeatureKindIndex(kind);
+            float? scaled = damage is float d && k >= 0 && _world._content.FeatureKinds[k].Hurts?.DamagePerTick != null ? _world._scaling.EnemyDamage(d) : damage;
+            return _world.AddFeature(new FeatureRequest(k, minX, minY, maxX, maxY, radius, warningFrames, frames, FeatureOwnerEffect, scaled, Handle: handle));
+        }
+
+        public int SetFeature(string handle, string op) => _world.SetFeature(handle, op);
 
         public int DamageArea(float x, float y, in AreaHit area) => _world.DamageArea(_current, x, y, area);
 

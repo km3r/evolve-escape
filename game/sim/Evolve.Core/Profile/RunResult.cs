@@ -33,8 +33,9 @@ public sealed record RunResult
     public bool Abandoned { get; init; }
 }
 
-/// <summary>One slot of the run: what it played and how it ended, plus each player's build when it ended.</summary>
-public sealed record SlotRecord(string Wave, string? Role, SlotResult Result, int Branch, int Ticks, PlayerBuild[] Players);
+/// <summary>One slot of the run: what it played and how it ended, plus each player's build when it ended. <see cref="Boss"/>:
+/// its slot role's <c>boss</c> flag (<c>registries/roles.json</c>, N1 Issue 10), written when the result is built.</summary>
+public sealed record SlotRecord(string Wave, string? Role, SlotResult Result, int Branch, int Ticks, PlayerBuild[] Players, bool Boss = false);
 
 /// <summary>A player's build at a slot's wave end (the build can't change during a fight). Empty before the slot ends.</summary>
 public sealed record PlayerBuild(int Slot, string? Character, bool Up, IReadOnlyDictionary<string, int> StrainCounts, WeaponRecord[] Weapons)

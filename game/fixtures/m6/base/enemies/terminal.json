@@ -1,0 +1,18 @@
+{
+  "id": "enemy/terminal",
+  "display": "Terminal",
+  "notes": "M3 Issue 14: a lit Lockdown AI terminal, an objective target (interactions.md 11.2). Its HP is the override damage that arms it.",
+  "objectiveTarget": true,
+  "threatCost": 0,
+  "stats": {
+    "hp": 80,
+    "armor": 0,
+    "moveSpeed": 0,
+    "radius": 0.6,
+    "contactDamage": 0,
+    "solid": true
+  },
+  "resist": {
+    "displace": "immune"
+  }
+}

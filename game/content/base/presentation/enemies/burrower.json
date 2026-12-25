@@ -1,0 +1,37 @@
+{
+  "id": "enemy/burrower",
+  "model": "res://art/enemies/enm_burrower.glb",
+  "scale": 0.9,
+  "yOffset": 0,
+  "creature": {
+    "face": "target",
+    "stepLength": 0.8,
+    "turn": 5,
+    "lean": 2,
+    "accelLean": 2,
+    "stiffness": 9,
+    "damping": 0.5,
+    "breathe": 0.05,
+    "breatheRate": 0.9,
+    "flinch": 7,
+    "bones": [
+      {
+        "bone": "arm_L",
+        "idle": 12,
+        "idleRate": 0.8
+      },
+      {
+        "bone": "arm_R",
+        "idle": 12,
+        "idleRate": 0.8,
+        "phase": 0.5
+      },
+      {
+        "bone": "head",
+        "idle": 6,
+        "idleRate": 0.5
+      }
+    ]
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/burrower-kit.json) and rigged by rig_enemy.py, 2026-12-23; not reviewed by the user yet. Underground it is a trail of dirt instead (WorldView.Overgrown.cs)."
+}

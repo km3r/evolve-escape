@@ -1,0 +1,16 @@
+{
+  "id": "{{id}}",
+  "display": "{{display}}",
+  "description": "PLACEHOLDER: +5% damage.",
+  "tags": [],
+  "price": 20,
+  "rarity": 1,
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.05
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/{{name}}.md (Draft). {{marker}}: the modifier, price and rarity are placeholders; set them from the spec, then drop this note."
+}

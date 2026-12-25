@@ -1,0 +1,12 @@
+{
+  "id": "weapon/rot-grinder-spores",
+  "model": "res://art/weapons/evo_rot-grinder.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "shot": "pod",
+    "muzzle": "none"
+  },
+  "notes": "Sub-part of rot-grinder: shares its model; throws the Spore Pod's pod."
+}

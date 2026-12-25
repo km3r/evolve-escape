@@ -22,19 +22,19 @@
     "flinch": 8,
     "bones": [
       {
-        "bone": "hips",
+        "bone": "root",
         "nod": 4,
         "double": true,
         "tilt": 3
       },
       {
-        "bone": "chest",
+        "bone": "body",
         "nod": -6,
         "double": true,
         "phase": 0.06
       },
       {
-        "bone": "neck",
+        "bone": "spine",
         "nod": 5,
         "double": true,
         "phase": 0.12,
@@ -56,28 +56,21 @@
         "idle": 0
       },
       {
-        "bone": "ear_L",
+        "bone": "head_L",
         "nod": 14,
         "double": true,
         "phase": 0.3
       },
       {
-        "bone": "ear_R",
+        "bone": "head_R",
         "nod": 14,
         "double": true,
         "phase": 0.36
       },
       {
         "bone": "tail",
-        "twist": 12,
-        "nod": 6,
-        "idle": 14,
-        "idleRate": 1.4
-      },
-      {
-        "bone": "tail2",
         "twist": 16,
-        "phase": 0.85,
+        "nod": 6,
         "idle": 18,
         "idleRate": 1.4
       }
@@ -89,31 +82,31 @@
     "settle": 0.05,
     "limbs": [
       {
-        "upper": "farm_L",
-        "lower": "ffore_L",
-        "end": "fpaw_L",
-        "toe": "ftoe_L",
+        "upper": "leg_L00",
+        "lower": "leg_L01",
+        "end": "leg_L02",
+        "toe": "leg_L03",
         "phase": 0
       },
       {
-        "upper": "thigh_R",
-        "lower": "shin_R",
-        "end": "hpaw_R",
-        "toe": "htoe_R",
+        "upper": "leg_R10",
+        "lower": "leg_R11",
+        "end": "leg_R12",
+        "toe": "leg_R13",
         "phase": 0.08
       },
       {
-        "upper": "farm_R",
-        "lower": "ffore_R",
-        "end": "fpaw_R",
-        "toe": "ftoe_R",
+        "upper": "leg_R00",
+        "lower": "leg_R01",
+        "end": "leg_R02",
+        "toe": "leg_R03",
         "phase": 0.5
       },
       {
-        "upper": "thigh_L",
-        "lower": "shin_L",
-        "end": "hpaw_L",
-        "toe": "htoe_L",
+        "upper": "leg_L10",
+        "lower": "leg_L11",
+        "end": "leg_L12",
+        "toe": "leg_L13",
         "phase": 0.58
       }
     ],
@@ -130,19 +123,19 @@
             "lean": 2,
             "shake": 0.6,
             "shift": {
-              "hips": [
+              "root": [
                 0,
                 0,
                 -0.045
               ]
             },
             "bones": {
-              "chest": [
+              "body": [
                 5,
                 0,
                 0
               ],
-              "neck": [
+              "spine": [
                 -5,
                 0,
                 0
@@ -152,12 +145,12 @@
                 0,
                 0
               ],
-              "ear_L": [
+              "head_L": [
                 18,
                 0,
                 0
               ],
-              "ear_R": [
+              "head_R": [
                 18,
                 0,
                 0
@@ -175,19 +168,19 @@
             "lean": 5,
             "shake": 1.6,
             "shift": {
-              "hips": [
+              "root": [
                 0,
                 0,
                 -0.09
               ]
             },
             "bones": {
-              "chest": [
+              "body": [
                 9,
                 0,
                 0
               ],
-              "neck": [
+              "spine": [
                 -8,
                 0,
                 0
@@ -202,12 +195,12 @@
                 0,
                 0
               ],
-              "ear_L": [
+              "head_L": [
                 32,
                 0,
                 0
               ],
-              "ear_R": [
+              "head_R": [
                 32,
                 0,
                 0
@@ -225,41 +218,41 @@
             "lean": -9,
             "air": 0.3,
             "shift": {
-              "hips": [
+              "root": [
                 0,
                 0,
                 -0.02
               ]
             },
             "feet": {
-              "fpaw_L": [
+              "leg_L02": [
                 0,
                 0.1,
                 0.06
               ],
-              "fpaw_R": [
+              "leg_R02": [
                 0,
                 0.13,
                 0.1
               ],
-              "hpaw_L": [
+              "leg_L12": [
                 0,
                 0,
                 -0.08
               ],
-              "hpaw_R": [
+              "leg_R12": [
                 0,
                 0,
                 -0.1
               ]
             },
             "bones": {
-              "chest": [
+              "body": [
                 -8,
                 0,
                 0
               ],
-              "neck": [
+              "spine": [
                 -10,
                 0,
                 0
@@ -274,12 +267,12 @@
                 0,
                 0
               ],
-              "ear_L": [
+              "head_L": [
                 20,
                 0,
                 0
               ],
-              "ear_R": [
+              "head_R": [
                 20,
                 0,
                 0
@@ -298,34 +291,34 @@
             "stretch": 0.1,
             "air": 1,
             "feet": {
-              "fpaw_L": [
+              "leg_L02": [
                 0,
                 0.15,
                 0.22
               ],
-              "fpaw_R": [
+              "leg_R02": [
                 0,
                 0.12,
                 0.25
               ],
-              "hpaw_L": [
+              "leg_L12": [
                 0,
                 0.08,
                 -0.2
               ],
-              "hpaw_R": [
+              "leg_R12": [
                 0,
                 0.05,
                 -0.24
               ]
             },
             "bones": {
-              "chest": [
+              "body": [
                 -8,
                 0,
                 0
               ],
-              "neck": [
+              "spine": [
                 -14,
                 0,
                 0
@@ -340,12 +333,12 @@
                 0,
                 0
               ],
-              "ear_L": [
+              "head_L": [
                 48,
                 0,
                 0
               ],
-              "ear_R": [
+              "head_R": [
                 48,
                 0,
                 0
@@ -364,34 +357,34 @@
             "stretch": 0.04,
             "air": 1,
             "feet": {
-              "fpaw_L": [
+              "leg_L02": [
                 0,
                 0.07,
                 0.2
               ],
-              "fpaw_R": [
+              "leg_R02": [
                 0,
                 0.05,
                 0.22
               ],
-              "hpaw_L": [
+              "leg_L12": [
                 0,
                 0.14,
                 -0.02
               ],
-              "hpaw_R": [
+              "leg_R12": [
                 0,
                 0.12,
                 -0.06
               ]
             },
             "bones": {
-              "chest": [
+              "body": [
                 5,
                 0,
                 0
               ],
-              "neck": [
+              "spine": [
                 -8,
                 0,
                 0
@@ -406,12 +399,12 @@
                 0,
                 0
               ],
-              "ear_L": [
+              "head_L": [
                 30,
                 0,
                 0
               ],
-              "ear_R": [
+              "head_R": [
                 30,
                 0,
                 0
@@ -429,34 +422,34 @@
             "lean": 6,
             "air": 0.6,
             "feet": {
-              "fpaw_L": [
+              "leg_L02": [
                 0,
                 0,
                 0.12
               ],
-              "fpaw_R": [
+              "leg_R02": [
                 0,
                 0,
                 0.14
               ],
-              "hpaw_L": [
+              "leg_L12": [
                 0,
                 0.12,
                 0.1
               ],
-              "hpaw_R": [
+              "leg_R12": [
                 0,
                 0.1,
                 0.07
               ]
             },
             "bones": {
-              "chest": [
+              "body": [
                 4,
                 0,
                 0
               ],
-              "neck": [
+              "spine": [
                 -8,
                 0,
                 0
@@ -471,12 +464,12 @@
                 0,
                 0
               ],
-              "ear_L": [
+              "head_L": [
                 -12,
                 0,
                 0
               ],
-              "ear_R": [
+              "head_R": [
                 -12,
                 0,
                 0
@@ -493,34 +486,34 @@
             "crouch": 0.12,
             "lean": 3,
             "feet": {
-              "fpaw_L": [
+              "leg_L02": [
                 0,
                 0,
                 0.05
               ],
-              "fpaw_R": [
+              "leg_R02": [
                 0,
                 0,
                 0.06
               ],
-              "hpaw_L": [
+              "leg_L12": [
                 0,
                 0,
                 0.03
               ],
-              "hpaw_R": [
+              "leg_R12": [
                 0,
                 0,
                 0.02
               ]
             },
             "bones": {
-              "chest": [
+              "body": [
                 2,
                 0,
                 0
               ],
-              "neck": [
+              "spine": [
                 -6,
                 0,
                 0
@@ -530,12 +523,12 @@
                 0,
                 0
               ],
-              "ear_L": [
+              "head_L": [
                 -18,
                 0,
                 0
               ],
-              "ear_R": [
+              "head_R": [
                 -18,
                 0,
                 0
@@ -552,7 +545,7 @@
             "crouch": 0.05,
             "lean": 1,
             "bones": {
-              "neck": [
+              "spine": [
                 5,
                 8,
                 0
@@ -567,12 +560,12 @@
                 0,
                 0
               ],
-              "ear_L": [
+              "head_L": [
                 10,
                 0,
                 0
               ],
-              "ear_R": [
+              "head_R": [
                 10,
                 0,
                 0
@@ -588,7 +581,7 @@
             "at": 0.68,
             "crouch": 0.02,
             "bones": {
-              "neck": [
+              "spine": [
                 2,
                 -5,
                 0

@@ -1,0 +1,7 @@
+{
+  "id": "run/golden",
+  "display": "Golden scenario run",
+  "notes": "The golden-hash scenario (evolve-runner golden): two short placeholder waves with a break between them. Changing it changes the golden hash on purpose.",
+  "waves": ["wave/placeholder-survive", "wave/placeholder-survive"],
+  "arena": "arena/cellblock-a"
+}

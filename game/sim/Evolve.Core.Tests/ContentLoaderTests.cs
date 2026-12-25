@@ -41,6 +41,15 @@ public class ContentLoaderTests
         Assert.Contains("armour", issue.Message + issue.Field);
     }
 
+    [Theory]
+    [InlineData("steer/no-room", "0", "never removes a card")] // Q-183: steering makes a card rarer, never impossible
+    [InlineData("steer/nope", "0.5", "unknown steering plug-in")]
+    public void ShopSteering_RejectsAZeroWeight_AndAnUnknownRule(string when, string weight, string says)
+    {
+        using var c = new TempContent().Pack("p", new() { ["registries/shop.json"] = $"{{\"steer\":{{\"rules\":[{{\"when\":\"{when}\",\"weight\":{weight}}}]}}}}" });
+        Assert.Contains(c.Load().Report.Errors, e => e.Field == "steer.rules" && e.Message.Contains(says));
+    }
+
     [Fact]
     public void MissingRequiredField_IsRejected()
     {

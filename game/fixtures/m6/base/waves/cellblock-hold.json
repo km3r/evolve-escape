@@ -1,0 +1,104 @@
+{
+  "id": "wave/cellblock-hold",
+  "display": "Hold: Cellblock A",
+  "notes": "Test fixture (M3 Issues 6-8): the mechanic tests' placeholder in cellblock-a. Biome 1 plays the checkpoint / freight-dock waves (Issue 17).",
+  "type": "wave-type/hold",
+  "params": {
+    "zones": [
+      [
+        -8.5,
+        0
+      ],
+      [
+        8.5,
+        0
+      ]
+    ],
+    "chargeSeconds": 40,
+    "zoneShare": [
+      0.5,
+      0.75,
+      0.75,
+      0.75
+    ],
+    "zoneRadius": [
+      2.5,
+      2.75,
+      3,
+      3.25
+    ],
+    "baseShare": 0.5
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/lunger",
+      "enemy/guard",
+      "enemy/bloater",
+      "enemy/brute",
+      "enemy/sentry",
+      "enemy/shield-projector",
+      "enemy/sniper-drone"
+    ],
+    "poolWeights": [
+      10,
+      3,
+      3,
+      2,
+      1,
+      1,
+      1,
+      1
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "budget": {
+      "threat": 132,
+      "seconds": 40,
+      "curve": [
+        0,
+        0.03,
+        0.08,
+        0.15,
+        0.24,
+        0.35,
+        0.48,
+        0.63,
+        0.79,
+        0.92,
+        1.0
+      ],
+      "playerMultiplier": [
+        1.0,
+        1.6,
+        2.1,
+        2.6
+      ],
+      "maxAlive": [
+        120,
+        160,
+        200,
+        240
+      ],
+      "enemyHpMultiplier": [
+        1.0,
+        1.1,
+        1.2,
+        1.3
+      ],
+      "eliteChance": 0.04,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3,
+      "sustain": true
+    }
+  },
+  "softLimitSeconds": 75,
+  "hardLimitSeconds": 110,
+  "targetSeconds": 55
+}

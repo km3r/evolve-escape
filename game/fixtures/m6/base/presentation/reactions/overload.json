@@ -1,0 +1,6 @@
+{
+  "id": "reaction/overload",
+  "burst": "hexring",
+  "burstSeconds": 0.45,
+  "notes": "M6 B5 r2 (style guide §9 reactions, ≤ 0.5 s): an expanding hexagonal EMP ring out to the reaction radius, a second one just behind. Colours are the pair's element colours."
+}

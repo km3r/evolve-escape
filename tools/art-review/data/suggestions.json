@@ -1,0 +1,147 @@
+{
+  "_doc": "Suggested verdicts for the art review app, per round folder in art-src/review/gen/. default: the verdict suggested for every asset without its own entry under assets (leave it out and the app suggests nothing for them). assets: exceptions, with why (shown to the user) and note (used as the note when the suggestion is taken). lints: the recommendation shown beside that rule. Source: art-src/review/gen/2026-12-21-review-brief.md. names: display names the file name doesn't give. askAll: true asks for a verdict on every asset of the round, also the ones with nothing failing or waived (reworked models). sheetTitle: the name of the round's own picture sheet, if it isn't the review tool's contact sheet.",
+  "names": {
+    "wpn_security-smg": "Security SMG",
+    "wpn_auto-shotgun": "Auto-Shotgun"
+  },
+  "rounds": {
+    "2026-12-21-weapons-r1": {
+      "title": "Weapons",
+      "default": "accept",
+      "assets": {
+        "wpn_bone-saw": {
+          "verdict": "revise",
+          "why": "From the game camera it reads as the same disc as the Spore Pod (97% outline overlap).",
+          "note": "reads as the same disc as the Spore Pod from the game camera"
+        }
+      },
+      "lints": {
+        "reserved": "Shock yellow and pickup gold are too close for everything that uses Shock. One palette change at the next palette pass fixes them all.",
+        "value": "It is held by a brighter character, so the band for held weapons should change in the style guide.",
+        "triangles": "It is drawn in batches, so it costs no frame time.",
+        "pivot": "Held weapons turn around the grip by design."
+      }
+    },
+    "2026-12-21-enemies-r1": {
+      "title": "Enemies and bosses",
+      "default": "accept",
+      "lints": {
+        "rig": "Extend the style guide's part list for machines and four-legged creatures.",
+        "size": "It matches its hitbox, which was set before the size rule existed.",
+        "palette": "Within the miniboss budget; the two rules disagree."
+      }
+    },
+    "2026-12-21-characters-r1": {
+      "title": "Characters",
+      "default": "accept",
+      "lints": {
+        "value": "Accept for now and check again at the next character pass."
+      }
+    },
+    "2026-12-21-kit-implants-vfx-r1": {
+      "title": "Implants, kit and effects",
+      "default": "accept",
+      "lints": {
+        "triangles": "It is drawn in batches, so it costs no frame time."
+      }
+    },
+    "2026-12-21-second-look-r1": {
+      "title": "Second look (corrected pictures)",
+      "default": "accept",
+      "sheetTitle": "All 12, and the kits worn in the game",
+      "assets": {
+        "chr_triage": {
+          "verdict": "accept",
+          "why": "Last time you said \"Too jagged of a model\". That picture was drawn wrongly; this one comes from the game engine."
+        },
+        "imp_cryo-legs": {
+          "verdict": "accept",
+          "why": "Last time you said \"Some jaggedness\". That picture was drawn wrongly; this one comes from the game engine. See the group picture on the batch page for how it looks on a character."
+        },
+        "imp_cryo-torso": {
+          "verdict": "accept",
+          "why": "Last time you said \"Some weirdness and jagged\". That picture was drawn wrongly; this one comes from the game engine. See the group picture on the batch page for how it looks on a character."
+        },
+        "imp_myo-arms": {
+          "verdict": "accept",
+          "why": "Last time you said \"Idek what I'm looking at\". That picture was drawn wrongly; this one comes from the game engine. See the group picture on the batch page for how it looks on a character."
+        },
+        "imp_myo-head": {
+          "verdict": "accept",
+          "why": "You marked this revise without a note. The earlier picture was drawn wrongly; this one comes from the game engine. See the group picture on the batch page for how it looks on a character."
+        },
+        "imp_myo-torso": {
+          "verdict": "accept",
+          "why": "Last time you said \"Clipping\". That picture was drawn wrongly; this one comes from the game engine. See the group picture on the batch page for how it looks on a character."
+        },
+        "env_containment-vent": {
+          "verdict": "accept",
+          "why": "You marked this revise without a note. The earlier picture was drawn wrongly; this one comes from the game engine."
+        },
+        "env_containment-vent-damaged": {
+          "verdict": "accept",
+          "why": "Last time you said \"Jagged mess as well\". That picture was drawn wrongly; this one comes from the game engine."
+        },
+        "env_containment-vent-critical": {
+          "verdict": "accept",
+          "why": "Last time you said \"Jagged mess of a model\". That picture was drawn wrongly; this one comes from the game engine."
+        },
+        "wpn_security-smg": {
+          "verdict": "accept",
+          "why": "You marked this revise without a note. The earlier picture was drawn wrongly; this one comes from the game engine."
+        },
+        "evo_gunship-drone": {
+          "verdict": "accept",
+          "why": "You marked this revise without a note. The earlier picture was drawn wrongly; this one comes from the game engine."
+        },
+        "enm_shield-projector": {
+          "verdict": "revise",
+          "why": "Last time you said \"Model too jagged and hard to read\". The body is smoother in the game engine, but the red marking still has ragged edges.",
+          "note": "red marking is ragged and hard to read"
+        }
+      }
+    },
+    "2026-12-21-rework-r1": {
+      "title": "Rework: before and after",
+      "askAll": true,
+      "sheetTitle": "Before and after",
+      "assets": {
+        "chr_triage": {
+          "verdict": "accept",
+          "why": "You said \"Too jagged\", then \"Still jagged\". Rebuilt: one plain wine vest and pack, no straps or tubes, two round fluid bags. The colour borders are now straight cuts in the model, so they stay clean at any size. The hands are bare now, not dark gloves."
+        },
+        "enm_shield-projector": {
+          "verdict": "accept",
+          "why": "You said \"Too jagged and hard to read\", then \"Still jagged\". Rebuilt from simple shapes: tripod, column, wide dish and one round red emitter that you can see from every side."
+        },
+        "evo_gunship-drone": {
+          "verdict": "accept",
+          "why": "You said \"Looks weird but boring\". New design: a big nose cannon, two open rotors and a T-tail, so it has a clear front. A second version (a wing with two cannons) is in the before and after picture. If you prefer it, choose revise and say so."
+        },
+        "wpn_bone-saw": {
+          "verdict": "accept",
+          "why": "It looked like the same disc as the Spore Pod. It now has big teeth, a motor arm and a handle. This model shows on cards and in menus; in a wave the spinning blades are drawn separately and have not changed."
+        },
+        "env_containment-door": {
+          "verdict": "accept",
+          "why": "You asked if it needs the ceiling piece. It is gone, and the posts and door tops now match the walls. No arena uses the door yet."
+        },
+        "enm_brute": {
+          "verdict": "accept",
+          "why": "You said \"Adjust to fit new guidelines\". It is 32% bigger, which puts it at the bottom of the size range for heavies, and its part names follow the rules. The hitbox is the same, so its club and arm now reach about 0.26 m past it."
+        },
+        "enm_guard": {
+          "verdict": "accept",
+          "why": "You said \"Fix part names\". Done; it looks the same. The open question is its outline, which is close to Overclocked from above."
+        },
+        "enm_sentry": {
+          "verdict": "accept",
+          "why": "No change to the model: the style guide now covers machines. The open question is its outline, which is close to some characters from above."
+        }
+      },
+      "lints": {
+        "silhouette": "Colour, size and the red accent keep them apart in play."
+      }
+    }
+  }
+}

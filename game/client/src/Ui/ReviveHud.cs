@@ -1,5 +1,6 @@
 using System;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client.Ui;
@@ -34,7 +35,7 @@ public static class ReviveHud
             if (behind) continue;
             bool locked = w.ReviveLocked(m);
             Color pc = locked ? Ui.Txt2 : Ui.PlayerColor(m);
-            c.DrawPolyline(ring, new Color(0, 0, 0, 0.7f), 5f, true); // dark outline: reads on any floor
+            c.DrawPolyline(ring, Ui.ScrimBreak, 5f, true); // dark outline: reads on any floor
             if (locked) c.DrawPolyline(ring, pc, 3f, true);
             else
                 for (int i = 0; i < Seg; i += 2) c.DrawLine(ring[i], ring[i + 1], pc, 3f, true); // dashed
@@ -42,7 +43,7 @@ public static class ReviveHud
             int filled = (int)MathF.Round(Seg * progress);
             if (filled >= 1)
             {
-                Color arc = w.RevivePaused(m) ? new Color(1f, 1f, 1f, 0.5f) : Colors.White;
+                Color arc = w.RevivePaused(m) ? Ui.White with { A = 0.5f } : Ui.White;
                 c.DrawPolyline(ring[..(filled + 1)], arc, 5f, true);
             }
             // Revivers' shapes at 12 o'clock, side by side in slot order (two shapes = the faster rate).
@@ -50,7 +51,7 @@ public static class ReviveHud
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
                 if ((revivers & (1 << p)) == 0) continue;
-                Ui.Draw(c, Ui.Shape(p), ring[0] + new Vector2(-8 + 18 * k++, -26), 16, Ui.PlayerColor(p));
+                Ui.Draw(c, Ui.Shape(p), ring[0] + new Vector2(-11 + 24 * k++, -32), 22, Ui.PlayerColor(p));
             }
             // Beacon: the downed player's shape (identity stays in colour) with a cross under it.
             Vector2 head = c.ToDesign(cam.UnprojectPosition(body(m) + new Vector3(0f, 1.1f, 0f)));
@@ -60,32 +61,17 @@ public static class ReviveHud
             {
                 const string back = "BACK AT WAVE END";
                 float tw = Ui.Width(back, 22, Ui.Bold);
-                Ui.Text(c, head + new Vector2(-tw / 2, 22), back, 22, new Color(0, 0, 0, 0.8f), Ui.Bold);
+                Ui.Text(c, head + new Vector2(-tw / 2, 22), back, 22, Ui.Shadow, Ui.Bold);
                 Ui.Text(c, head + new Vector2(-tw / 2, 20), back, 22, Ui.Txt2, Ui.Bold);
             }
         }
     }
 
-    /// <summary>The team's charges "✚ ×n" (2P+ runs, ui-ux §22.1): white with charges, grey and struck at 0. Returns its width.</summary>
-    public static float Charges(CanvasItem c, World w, Vector2 at)
-    {
-        if (!w.MarkerRevivesOn) return 0f;
-        int n = w.ReviveCharges;
-        bool none = n <= 0;
-        Cross(c, at + new Vector2(10, 14), 9f, none);
-        string text = $"×{n}";
-        float tw = Ui.Width(text, 26, Ui.Bold);
-        Ui.Text(c, at + new Vector2(24, 2), text, 26, new Color(0, 0, 0, 0.8f), Ui.Bold);
-        Ui.Text(c, at + new Vector2(24, 0), text, 26, none ? Ui.Txt2 : Ui.Txt, Ui.Bold);
-        return 24 + tw;
-    }
-
-    public static float ChargesWidth(World w) => 24 + Ui.Width($"×{w.ReviveCharges}", 26, Ui.Bold);
 
     /// <summary>The revive cross on a disc; struck through when no charge is left.</summary>
     private static void Cross(CanvasItem c, Vector2 m, float s, bool struck)
     {
-        Color fill = struck ? Ui.Off : Colors.White, mark = new Color(0.1f, 0.1f, 0.12f);
+        Color fill = struck ? Ui.Off : Ui.White, mark = Theme.C(UiTokens.HudTick);
         c.DrawCircle(m, s, fill);
         c.DrawRect(new Rect2(m - new Vector2(s * 0.17f, s * 0.67f), new Vector2(s * 0.34f, s * 1.34f)), mark);
         c.DrawRect(new Rect2(m - new Vector2(s * 0.67f, s * 0.17f), new Vector2(s * 1.34f, s * 0.34f)), mark);

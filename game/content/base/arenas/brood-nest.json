@@ -1,0 +1,93 @@
+{
+  "id": "arena/brood-nest",
+  "display": "Brood Nest",
+  "notes": "Biome 2 mini-boss room (docs/design/content/bosses/brood.md): 36 x 24, four egg clusters that block shots and break when Claw charges into them. No floor hazard: two bosses are enough. Fixed camera.",
+  "width": 36,
+  "depth": 24,
+  "obstacles": [
+    {
+      "x": -9,
+      "y": 5.5,
+      "width": 2,
+      "depth": 2,
+      "hp": 800
+    },
+    {
+      "x": 9,
+      "y": 5.5,
+      "width": 2,
+      "depth": 2,
+      "hp": 800
+    },
+    {
+      "x": -9,
+      "y": -5.5,
+      "width": 2,
+      "depth": 2,
+      "hp": 800
+    },
+    {
+      "x": 9,
+      "y": -5.5,
+      "width": 2,
+      "depth": 2,
+      "hp": 800
+    }
+  ],
+  "playerSpawns": [
+    {
+      "x": -1.5,
+      "y": -7
+    },
+    {
+      "x": 1.5,
+      "y": -7
+    },
+    {
+      "x": -1.5,
+      "y": -9
+    },
+    {
+      "x": 1.5,
+      "y": -9
+    }
+  ],
+  "layouts": {
+    "gates": {
+      "points": [
+        [
+          0,
+          11
+        ],
+        [
+          0,
+          -11
+        ],
+        [
+          17,
+          0
+        ],
+        [
+          -17,
+          0
+        ]
+      ]
+    },
+    "claw-start": {
+      "points": [
+        [
+          -5,
+          4
+        ]
+      ]
+    },
+    "maw-start": {
+      "points": [
+        [
+          5,
+          4
+        ]
+      ]
+    }
+  }
+}

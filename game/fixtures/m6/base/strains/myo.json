@@ -1,0 +1,48 @@
+{
+  "id": "strain/myo",
+  "display": "Myo",
+  "tag": "strain:myo",
+  "color": "#FF8FA3",
+  "glyph": "fiber",
+  "sets": [
+    {
+      "count": 2,
+      "description": "+4 armor.",
+      "modifiers": [
+        {
+          "stat": "stat/armor",
+          "op": "flat",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "description": "Taking a hit releases a shockwave (once every 1.5 s).",
+      "effects": [
+        {
+          "on": "trigger:on-hurt",
+          "cooldownFrames": 90,
+          "do": [
+            {
+              "verb": "verb/area-damage",
+              "radius": 2.5,
+              "damage": 10,
+              "perStat": {
+                "stat": "stat/armor",
+                "amount": 2
+              },
+              "knockback": 1,
+              "react": true,
+              "tags": [
+                "family:melee",
+                "delivery:area"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/strains/myo.md (Approved 2026-11-05)."
+}

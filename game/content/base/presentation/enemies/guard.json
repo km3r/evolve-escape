@@ -22,12 +22,12 @@
     "flinch": 7,
     "bones": [
       {
-        "bone": "hips",
+        "bone": "body",
         "twist": 6,
         "tilt": 2
       },
       {
-        "bone": "chest",
+        "bone": "spine",
         "twist": -9,
         "rest": [
           3,
@@ -42,7 +42,7 @@
         "idleRate": 0.4
       },
       {
-        "bone": "rifle",
+        "bone": "arm",
         "rest": [
           20,
           18,
@@ -61,19 +61,19 @@
         "hold": 0.09,
         "lean": -2,
         "bones": {
-          "rifle": [
+          "arm": [
             -6,
             0,
             0
           ],
-          "chest": [
+          "spine": [
             -5,
             0,
             0
           ]
         },
         "shift": {
-          "rifle": [
+          "arm": [
             0,
             0.004,
             -0.035
@@ -87,29 +87,29 @@
     "settle": 0.05,
     "limbs": [
       {
-        "upper": "thigh_L",
-        "lower": "shin_L",
-        "end": "foot_L",
-        "toe": "toe_L",
+        "upper": "leg_L0",
+        "lower": "leg_L1",
+        "end": "leg_L2",
+        "toe": "leg_L3",
         "phase": 0.5
       },
       {
-        "upper": "thigh_R",
-        "lower": "shin_R",
-        "end": "foot_R",
-        "toe": "toe_R"
+        "upper": "leg_R0",
+        "lower": "leg_R1",
+        "end": "leg_R2",
+        "toe": "leg_R3"
       },
       {
-        "upper": "arm_L",
-        "lower": "fore_L",
-        "end": "hand_L",
-        "hold": "rifle"
+        "upper": "arm_L0",
+        "lower": "arm_L1",
+        "end": "arm_L2",
+        "hold": "arm"
       },
       {
-        "upper": "arm_R",
-        "lower": "fore_R",
-        "end": "hand_R",
-        "hold": "rifle"
+        "upper": "arm_R0",
+        "lower": "arm_R1",
+        "end": "arm_R2",
+        "hold": "arm"
       }
     ],
     "tracks": [
@@ -124,12 +124,12 @@
             "crouch": 0.05,
             "lean": 2,
             "bones": {
-              "rifle": [
+              "arm": [
                 -21,
                 -18,
                 0
               ],
-              "chest": [
+              "spine": [
                 2,
                 -8,
                 0
@@ -141,7 +141,7 @@
               ]
             },
             "shift": {
-              "rifle": [
+              "arm": [
                 -0.02,
                 0.05,
                 0
@@ -153,12 +153,12 @@
             "crouch": 0.05,
             "lean": 2,
             "bones": {
-              "rifle": [
+              "arm": [
                 -21,
                 -18,
                 0
               ],
-              "chest": [
+              "spine": [
                 2,
                 -8,
                 0
@@ -170,7 +170,7 @@
               ]
             },
             "shift": {
-              "rifle": [
+              "arm": [
                 -0.02,
                 0.05,
                 0
@@ -182,12 +182,12 @@
             "crouch": 0.05,
             "lean": 2,
             "bones": {
-              "rifle": [
+              "arm": [
                 -21,
                 -18,
                 0
               ],
-              "chest": [
+              "spine": [
                 2,
                 -8,
                 0
@@ -199,7 +199,7 @@
               ]
             },
             "shift": {
-              "rifle": [
+              "arm": [
                 -0.02,
                 0.05,
                 0

@@ -6,7 +6,11 @@ using Evolve.Core.Content;
 using Evolve.Core.Input;
 using Evolve.Core.Runs;
 using Evolve.Core.Simulation;
+using Evolve.Client.Ui.Kit;
+using Evolve.Ui;
+using Evolve.Ui.Router;
 using Godot;
+using static Evolve.Client.Ui.Kit.Kit;
 
 namespace Evolve.Client.Ui;
 
@@ -18,7 +22,7 @@ namespace Evolve.Client.Ui;
 /// </summary>
 public sealed class SelectScreen
 {
-    private enum Modal { None, Details, Controls }
+    private enum Sheet { None, Details, Controls }
     private const float LeaveSeconds = 0.6f;
 
     private readonly CanvasLayer _layer;
@@ -30,11 +34,11 @@ public sealed class SelectScreen
     private readonly MenuEdges[] _edges = [new(), new(), new(), new()];
     private readonly Dictionary<DeviceId, MenuEdges> _free = new();
     private readonly DeviceId?[] _devices = new DeviceId?[SimConstants.MaxPlayers];
-    private readonly Modal[] _modal = new Modal[SimConstants.MaxPlayers];
+    private readonly Sheet[] _modal = new Sheet[SimConstants.MaxPlayers];
     private readonly int[] _page = new int[SimConstants.MaxPlayers];
     private readonly Queue<string>[] _script = [new(), new(), new(), new()];
     private readonly double[] _scriptWait = new double[SimConstants.MaxPlayers];
-    private int _setupBy = -1, _setupField = 1;
+    private int _setupBy = -1, _setupField;
     private string _toast = "";
     private double _toastUntil, _time;
 
@@ -85,7 +89,7 @@ public sealed class SelectScreen
         if (!_router.TryJoin(device)) { _state.Leave(slot); return -1; }
         _devices[slot] = device;
         _edges[slot].Reset(); // the press that joined doesn't also ready (§6.6)
-        _modal[slot] = Modal.None;
+        _modal[slot] = Sheet.None;
         Toast($"P{slot + 1} joined");
         return slot;
     }
@@ -160,7 +164,7 @@ public sealed class SelectScreen
         }
         if ((moved || click || rclick) && _fakeMouse == null) Input.MouseMode = Input.MouseModeEnum.Visible;
         int tile = TileAt(m);
-        bool free = _modal[slot] == Modal.None && _setupBy != slot && !_state.IsReady(slot);
+        bool free = _modal[slot] == Sheet.None && _setupBy != slot && !_state.IsReady(slot);
         if (tile >= 0 && free && (moved || click) && _state.Cursor(slot) != tile)
             for (int k = 0; k < _state.Entries && _state.Cursor(slot) != tile; k++) _state.Move(slot, _state.Cursor(slot) < tile ? +1 : -1);
         if (click && tile >= 0) _edges[slot].Inject(Btn.A);
@@ -177,9 +181,8 @@ public sealed class SelectScreen
 
     private Rect2 TileRect(int i)
     {
-        int n = _state.Entries;
-        float total = n * Tile + (n - 1) * TileGap, x0 = 640 - total / 2;
-        return new Rect2(x0 + i * (Tile + TileGap), RosterY, Tile, Tile);
+        using var text = Ui.TextFor(_state.Players); // where Paint put it
+        return Layout().Tiles[i];
     }
 
     private int TileAt(Vector2 m)
@@ -187,8 +190,6 @@ public sealed class SelectScreen
         for (int i = 0; i < _state.Entries; i++) if (TileRect(i).HasPoint(m)) return i;
         return -1;
     }
-
-    private static Rect2 ColumnRect(int s) => new(ColumnX[s], ColumnY, ColumnW, ColumnH);
 
     /// <summary>Keep the slot → device map in step with the router (a pad unplugged while joining leaves at once).</summary>
     private void Reconcile()
@@ -214,7 +215,7 @@ public sealed class SelectScreen
             _page[p] = _page[p + 1];
         }
         _devices[^1] = null;
-        _modal[^1] = Modal.None;
+        _modal[^1] = Sheet.None;
         for (int p = s; p < SimConstants.MaxPlayers; p++) _edges[p].Reset();
         if (_setupBy == s) _setupBy = -1;
         else if (_setupBy > s) _setupBy--;
@@ -243,16 +244,19 @@ public sealed class SelectScreen
         MenuEdges e = _edges[s];
         if (_setupBy == s)
         {
+            List<string> fields = SetupFields();
             if (e.Pressed(Btn.B) || e.Pressed(Btn.Start)) _setupBy = -1;
-            if (e.Pressed(Btn.LB) || e.Pressed(Btn.Left) && _setupField == 0) _setupField = Math.Max(0, _setupField - 1);
-            if (e.Pressed(Btn.RB)) _setupField = Math.Min(2, _setupField + 1);
-            if (_setupField == 1 && e.StepX != 0) _state.StepDifficulty(e.StepX, s); // the toast comes from the state's notice
-            if (_setupField == 0 && e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds) MainMenuChosen = true;
+            if (e.Pressed(Btn.LB)) _setupField = Math.Max(0, _setupField - 1);
+            if (e.Pressed(Btn.RB)) _setupField = Math.Min(fields.Count - 1, _setupField + 1);
+            string field = fields[Math.Min(_setupField, fields.Count - 1)];
+            if (field == FieldDifficulty && e.StepX != 0) _state.StepDifficulty(e.StepX, s); // the toast comes from the state's notice
+            if (field == FieldRun && e.StepX != 0) StepRun(e.StepX, s);
+            if (field == FieldMenu && e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds) MainMenuChosen = true;
             return false;
         }
-        if (_modal[s] != Modal.None)
+        if (_modal[s] != Sheet.None)
         {
-            if (e.Pressed(Btn.B) || (e.Pressed(Btn.Y) && _modal[s] == Modal.Details) || (e.Pressed(Btn.X) && _modal[s] == Modal.Controls)) _modal[s] = Modal.None;
+            if (e.Pressed(Btn.B) || (e.Pressed(Btn.Y) && _modal[s] == Sheet.Details) || (e.Pressed(Btn.X) && _modal[s] == Sheet.Controls)) _modal[s] = Sheet.None;
             if (e.Pressed(Btn.LB)) _page[s] = Math.Max(0, _page[s] - 1);
             if (e.Pressed(Btn.RB)) _page[s]++;
             return false;
@@ -260,12 +264,12 @@ public sealed class SelectScreen
         if (e.Pressed(Btn.Start))
         {
             if (_setupBy >= 0 && _setupBy != s) Toast($"P{_setupBy + 1} is editing");
-            else { _setupBy = s; _setupField = 1; }
+            else { _setupBy = s; _setupField = SetupFields().IndexOf(FieldDifficulty); }
             return false;
         }
         if (e.StepX != 0) _state.Move(s, e.StepX);
-        if (e.Pressed(Btn.Y)) { _modal[s] = Modal.Details; _page[s] = 0; }
-        else if (e.Pressed(Btn.X)) { _modal[s] = Modal.Controls; _page[s] = 0; }
+        if (e.Pressed(Btn.Y)) { _modal[s] = Sheet.Details; _page[s] = 0; }
+        else if (e.Pressed(Btn.X)) { _modal[s] = Sheet.Controls; _page[s] = 0; }
         else if (e.Pressed(Btn.View)) SetTips(_devices[s], !TipsOn(_devices[s])); // round 3: this player's break tips
         else if (e.Pressed(Btn.A))
         {
@@ -285,6 +289,43 @@ public sealed class SelectScreen
         return false;
     }
 
+    // ------------------------------------------------------------------ run setup: the fields, and the team's run
+
+    private const string FieldMenu = "menu", FieldDifficulty = "difficulty", FieldRun = "run", FieldAscension = "ascension";
+
+    /// <summary>Run setup's fields, left to right. RUN only when there's a choice.</summary>
+    private List<string> SetupFields() => Runs.Count > 1 ? [FieldMenu, FieldDifficulty, FieldRun, FieldAscension] : [FieldMenu, FieldDifficulty, FieldAscension];
+
+    private int _run;
+
+    /// <summary>The runs the team can pick (menu.json <c>runs</c>); empty when a scenario or a flag has set what is played.</summary>
+    public IReadOnlyList<RunChoice> Runs { get; init; } = [];
+
+    private RunChoice? Run => Runs.Count > 1 ? Runs[_run] : null;
+
+    /// <summary>The picked run's ID, or null when there's nothing to pick.</summary>
+    public string? RunId => Run?.Id;
+
+    /// <summary>Set the run by ID (the last one used, or the default). An unknown one keeps the first.</summary>
+    public void SetRun(string id)
+    {
+        for (int i = 0; i < Runs.Count; i++) if (Runs[i].Id == id) _run = i;
+    }
+
+    private bool CanStepRun(int direction) => _run + direction >= 0 && _run + direction < Runs.Count;
+
+    /// <summary>Step the run (no wrap), named and with a fresh countdown, as a difficulty change does.</summary>
+    private void StepRun(int direction, int bySlot)
+    {
+        if (!CanStepRun(direction)) return;
+        _run += direction;
+        if (_state.Launching) _state.Tick(_state.Countdown - _state.LaunchSeconds);
+        Toast($"P{bySlot + 1} set {RunName(Runs[_run])}");
+    }
+
+    private string RunName(RunChoice r) => r.Label.Length > 0 ? r.Label : _content.Run(r.Id).Display;
+    private string RunWords(RunChoice r) => r.Badge.Length > 0 ? $"{RunName(r)} · {r.Badge}" : RunName(r);
+
     /// <summary>Run setup's help line for the difficulty (ui-ux §20.2): display · description · research × (hidden at ×1). All data.</summary>
     private string DifficultyHelp()
     {
@@ -301,387 +342,388 @@ public sealed class SelectScreen
 
     private string Key(int s, string pad) => Ui.IsKeyboard(_devices[s]) ? Ui.KeyName(pad) : pad;
 
-    // ================================================================== drawing
+    // ================================================================== drawing (mockups.md §2, on the kit)
 
-    private static readonly float[] ColumnX = [38, 341, 644, 947];
-    private const float ColumnY = 320, ColumnW = 295, ColumnH = 456, Tile = 120, TileGap = 12, RosterY = 132;
+    private const float X0 = 38, X1 = 1242, Top = 24, Bottom = 776;
+
+    /// <summary>The screen's fixed parts at the current text size: the rule under the title row, the roster tiles, the band under them, the columns.</summary>
+    private readonly record struct Places(float TitleH, float Rule, float Tile, Rect2[] Tiles, float BandY, float ColumnY);
+
+    private Places Layout()
+    {
+        float th = MathF.Max(48, Line(TTitle)), rule = Top + th + S4, y = rule + S4;
+        int n = _state.Entries;
+        // One row of 120 px tiles; a launch-size roster goes to rows of 96 px tiles.
+        bool one = n * 120 + (n - 1) * S3 <= X1 - X0;
+        float tile = one ? 120 : 96, gap = one ? S3 : S2;
+        int perRow = one ? n : (int)((X1 - X0 + gap) / (tile + gap));
+        var tiles = new Rect2[n];
+        for (int i = 0; i < n; i++)
+        {
+            int inRow = Math.Min(perRow, n - i / perRow * perRow);
+            float x0 = (X0 + X1 - (inRow * tile + (inRow - 1) * gap)) / 2;
+            tiles[i] = new Rect2(x0 + i % perRow * (tile + gap), y + i / perRow * (tile + gap), tile, tile);
+        }
+        float end = tiles[^1].End.Y;
+        return new Places(th, rule, tile, tiles, end + S3, MathF.Max(320, end + S3 + Line(TMin) + S4));
+    }
+
+    private Rect2 ColumnRect(int s)
+    {
+        using var text = Ui.TextFor(_state.Players);
+        float y = Layout().ColumnY;
+        return new Rect2(X0 + s * 303, y, 295, Bottom - y);
+    }
 
     private void Paint(UiCanvas c)
     {
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color("#0d1117"));
-        // A soft vignette so the screen isn't flat black (no texture needed).
-        for (int i = 0; i < 6; i++) c.DrawCircle(new Vector2(640, 80), 900 - i * 120, new Color(0.11f, 0.14f, 0.18f, 0.08f));
-        TopStrip(c);
-        Roster(c);
+        using var text = Ui.TextFor(_state.Players); // Q-182: 130% shows as 115% at 3–4P
+        Backdrop(c, new Vector2(Ui.W, Ui.H));
+        Places at = Layout();
+        TopStrip(c, at);
+        Roster(c, at);
         for (int s = 0; s < SimConstants.MaxPlayers; s++) Column(c, s);
+        if (_setupBy >= 0) RunSetup(c, at);
+        else if (Banner != null) Ui.TextMid(c, new Vector2(X0, at.BandY), Line(TMin), Banner, TMin, Ui.Txt2, Ui.Bold, X1 - X0, HorizontalAlignment.Center);
         if (_time < _toastUntil)
         {
-            float w = Ui.Width(_toast, 24) + 32;
-            var r = new Rect2(640 - w / 2, 268, w, 40);
-            Ui.Box(c, r, new Color(0.08f, 0.09f, 0.11f, 0.97f), Ui.Txt2, 1, 5);
-            Ui.TextMid(c, r.Position + new Vector2(16, 0), 40, _toast, 24, Ui.Txt);
+            // Under the roster; over the title while run setup has that band.
+            float w = MathF.Min(Ui.Width(_toast, TBody) + 2 * S3, X1 - X0);
+            Kit.Kit.Toast(c, _setupBy >= 0 ? new Rect2(X0, Top + (at.TitleH - ToastH) / 2, MathF.Max(w, 360), ToastH) : new Rect2((Ui.W - w) / 2, at.ColumnY - ToastH - S1, w, ToastH), _toast);
         }
     }
 
-    private void TopStrip(CanvasItem c)
+    /// <summary>Title · who's ready, then the countdown that names the run and the difficulty (Q-090) · the run bar.</summary>
+    private void TopStrip(CanvasItem c, Places at)
     {
-        Ui.Text(c, new Vector2(38, 26), "SELECT SUBJECTS", 36, Ui.Txt, Ui.Bold);
-        // Centre: the ready list, then who we wait on or the launch countdown (names the difficulty, Q-090).
-        float x = 440;
-        for (int s = 0; s < SimConstants.MaxPlayers; s++)
+        const float barX = 410;
+        Ui.TextMid(c, new Vector2(X0, Top), at.TitleH, "SELECT SUBJECTS", TTitle, Ui.Txt, Ui.Bold, barX - X0 - S3);
+        float x = X1, chipY = Top + (at.TitleH - ChipH) / 2;
+        if (!_state.Launching) // the countdown takes the run bar's room and says the same
         {
-            if (!_state.IsJoined(s)) continue;
-            Ui.Draw(c, Ui.Shape(s), new Vector2(x, 38), 22, Ui.PlayerColor(s));
-            x += 26;
-            if (_state.IsReady(s)) Ui.Draw(c, Icon.Check, new Vector2(x, 38), 22, Ui.Txt);
-            else Ui.Frame(c, new Rect2(x + 2, 40, 18, 18), Ui.Txt2, 2f, 2); // not ready: a hollow square, not "…" (read as cut-off text; §19.6)
-            x += 34;
-        }
-        string mid;
-        if (_state.Players == 0) mid = "press A or Enter to join";
-        else if (_state.Launching) mid = $"Starting on {_state.Difficulty} in {MathF.Ceiling(_state.Countdown):0} · {(_state.Players == 1 ? "A now · " : "")}B cancels";
-        else mid = "waiting on " + string.Join(" ", Enumerable.Range(0, 4).Where(s => _state.IsJoined(s) && !_state.IsReady(s)).Select(s => $"P{s + 1}")); // shortened below if the room is short
-        string arrowL = _state.CanStepDifficulty(-1) ? "◀" : "  ", arrowR = _state.CanStepDifficulty(+1) ? "▶" : "  "; // the ends: no arrow (no wrap)
-        string[] fields = ["Main menu (hold A)", $"Difficulty {arrowL} ◈ {_state.Difficulty} {arrowR}", "Ascension ◀ 0 ▶"];
-        float setupW = fields.Sum(f => Ui.Width(f, 20) + 22) + 10;
-        // The run bar (right) yields its room to the countdown, which names the difficulty itself (Q-090). A fixed
-        // right edge cut "Starting on NORMAL in 3 · B cancels" to "Starting on NORMAL…" at 4P (playtest 2026-11-13).
-        string runBar = $"◈ {_state.Difficulty} · Run setup";
-        bool showRunBar = _setupBy < 0 && !_state.Launching;
-        float right = _setupBy >= 0 ? 1242 - setupW : showRunBar ? 1242 - Ui.Width(runBar, 26) : 1242;
-        float midMax = right - x - 36;
-        if (!_state.Launching && _state.Players > 0)
-        {
-            // The ready boxes beside the shapes already say who; the words shorten instead of trimming (playtest 2026-11-16 F5).
-            int left = mid.Split(' ').Length - 2;
-            mid = Ui.First(midMax, 26, null, mid, $"waiting on {left}", $"{left} not ready", "");
-        }
-        Ui.Text(c, new Vector2(x + 12, _state.Launching ? 26 : 30), mid, _state.Launching ? 30 : 26, Ui.Txt, _state.Launching ? Ui.Bold : null, midMax);
-        if (_setupBy >= 0)
-        {
-            Color pc = Ui.PlayerColor(_setupBy);
-            var r = new Rect2(1242 - setupW, 26, setupW, 44);
-            Ui.Box(c, r, new Color("#141820"), pc, 2, 5);
-            float fx = r.Position.X + 8;
-            for (int i = 0; i < 3; i++)
+            const string setup = "≡ Run setup";
+            x -= Ui.Width(setup, TMin, Ui.Bold);
+            Ui.TextMid(c, new Vector2(x, Top), at.TitleH, setup, TMin, _setupBy >= 0 ? Ui.Txt : Ui.Txt2, Ui.Bold);
+            x -= S3 + ChipWidth(_state.Difficulty, G.Diamond);
+            Chip(c, new Vector2(x, chipY), ChipKind.Difficulty, _state.Difficulty, G.Diamond);
+            if (Run is RunChoice run)
             {
-                float fw = Ui.Width(fields[i], 20) + 16;
-                var fr = new Rect2(fx, r.Position.Y + 6, fw, 32);
-                Ui.Box(c, fr, Ui.Card, i == _setupField ? Colors.White : new Color("#3a4250"), i == _setupField ? 2 : 1, 4);
-                Ui.TextMid(c, fr.Position + new Vector2(8, 0), 32, fields[i], 20, Ui.Txt);
-                fx += fw + 6;
+                x -= S2 + ChipWidth(RunWords(run));
+                Chip(c, new Vector2(x, chipY), ChipKind.Difficulty, RunWords(run));
             }
-            string help = _setupField switch
-            {
-                0 => "Back to the main menu: everyone leaves.",
-                1 => DifficultyHelp(),
-                _ => "Ascension unlocks later.",
-            };
-            Ui.Text(c, new Vector2(38, 76), $"P{_setupBy + 1} is changing the run: {help}", 22, Ui.Txt2, null, 1204, HorizontalAlignment.Right);
+            x -= S4;
         }
+        var bar = new Rect2(barX, Top + (at.TitleH - ReadyBarH) / 2, x - barX, ReadyBarH);
+        // The bar shows a box per joined slot (slots are compact); the words shorten to the room left of them.
+        int n = _state.Players;
+        float room = bar.Size.X - n * (IconMin * 2 + S3) - 3 * S3;
+        int[] left = [.. Enumerable.Range(0, SimConstants.MaxPlayers).Where(s => _state.IsJoined(s) && !_state.IsReady(s))];
+        string words;
+        if (n == 0) words = "Press A or Enter to join";
+        else if (_state.Launching)
+        {
+            string on = $"on {_state.Difficulty} in {MathF.Ceiling(_state.Countdown):0}", start = Run is RunChoice run ? $"Starting {RunName(run)} {on}" : $"Starting {on}", keys = (n == 1 ? " · A now" : "") + " · B cancels";
+            words = Ui.First(room, TMin, Ui.Bold, start + keys, start, $"Starting {on}");
+        }
+        else words = Ui.First(room, TMin, Ui.Bold, "waiting on " + string.Join(" ", left.Select(s => $"P{s + 1}")), $"waiting on {left.Length}", $"{left.Length} to go", "");
+        ReadyBar(c, bar, [.. Enumerable.Range(0, SimConstants.MaxPlayers).Select(_state.IsReady)], n, words);
+        c.DrawLine(new Vector2(X0, at.Rule), new Vector2(X1, at.Rule), Ui.Rule, 1);
+    }
+
+    /// <summary>Run setup, opened with Start: the fields in the band under the roster, framed by whoever has it, so everyone else goes on browsing.</summary>
+    private void RunSetup(CanvasItem c, Places at)
+    {
+        List<string> fields = SetupFields();
+        string on = fields[Math.Min(_setupField, fields.Count - 1)];
+        var box = new Rect2(X0 - S2, at.BandY, X1 - X0 + 2 * S2, at.ColumnY - S1 - at.BandY);
+        Ui.Box(c, box, Ui.ModalBg with { A = 1f }, Ui.PlayerColor(_setupBy), FrameW, RMd);
+        float helpH = Line(TMin) * Ui.MinPx / Ui.Scaled(TMin), h = box.Size.Y - S1 - S1 - helpH - S1, y = box.Position.Y + S1 + 2, x = X0;
+        float[] weights = [.. fields.Select(f => f switch { FieldMenu => 244f, FieldRun => 372f, FieldDifficulty => 310f, _ => 254f })];
+        float k = (X1 - X0 - S2 * (fields.Count - 1)) / weights.Sum();
+        for (int i = 0; i < fields.Count; i++)
+        {
+            var r = new Rect2(x, y, weights[i] * k, h);
+            bool focus = fields[i] == on;
+            StepperState Step(Func<int, bool> can) => !focus ? StepperState.Normal : !can(-1) ? StepperState.AtMin : !can(+1) ? StepperState.AtMax : StepperState.Focus;
+            switch (fields[i])
+            {
+                case FieldMenu:
+                    HoldButton(c, r, "Main menu", focus ? _edges[_setupBy].HeldFor(Btn.A) / MenuEdges.HoldSeconds : 0f, false, false, focus, Ui.IsKeyboard(_devices[_setupBy]));
+                    break;
+                case FieldRun when Run is RunChoice run:
+                    Stepper(c, r, "Run", RunName(run), Step(CanStepRun));
+                    if (run.Badge.Length > 0) Chip(c, new Vector2(r.Position.X + S3 + Ui.Width("Run", TLabel) + S2, y + (h - ChipH) / 2), ChipKind.Status, run.Badge);
+                    break;
+                case FieldDifficulty: Stepper(c, r, "Difficulty", _state.Difficulty, Step(_state.CanStepDifficulty)); break;
+                default: Stepper(c, r, "Ascension", "0", focus ? StepperState.Focus : StepperState.Normal); break;
+            }
+            x += r.Size.X + S2;
+        }
+        string help = on switch
+        {
+            FieldMenu => "Back to the main menu: everyone leaves.",
+            FieldRun => Run?.Help ?? "",
+            FieldDifficulty => DifficultyHelp(),
+            _ => "Ascension unlocks later.",
+        };
+        float hy = box.End.Y - S1 - helpH;
+        Ui.Draw(c, Ui.Shape(_setupBy), new Vector2(X0, hy + (helpH - IconMin) / 2), IconMin, Ui.PlayerColor(_setupBy));
+        Ui.Para(c, new Vector2(X0 + IconMin + S2, hy), $"P{_setupBy + 1} · {help}", TMin, Ui.Txt2, X1 - X0 - IconMin - S2, helpH + 1, null, 1);
+    }
+
+    private void Roster(CanvasItem c, Places at)
+    {
+        float pad = S1, w = at.Tile - 2 * pad, lh = Line(TMin);
+        bool roles = at.Tile >= 120; // a launch-size roster's small tiles show the name only
+        int open = _state.Roster.Count(x => !_state.IsLocked(x));
+        int rolePx = roles ? Ui.CommonPx(_state.Roster.Select(RoleWord), TMin, w) : TMin;
+        for (int i = 0; i < _state.Entries; i++)
+        {
+            Rect2 r = at.Tiles[i];
+            bool random = i == _state.RandomIndex, all = open == _state.Roster.Count;
+            CharacterDef? ch = random ? null : _state.Roster[i];
+            bool locked = ch != null && _state.IsLocked(ch);
+            Ui.Box(c, r, locked ? Ui.SlotBg : Ui.Tile, Ui.LineIdle, Hair, RSm);
+            int lines = !roles || random && all ? 1 : 2;
+            float textY = r.End.Y - pad - lines * lh;
+            var pic = new Rect2(r.Position.X + pad, r.Position.Y + pad, w, textY - r.Position.Y - pad);
+            if (random) Ui.TextMid(c, pic.Position, pic.Size.Y, "?", TDisplay, Ui.Txt2, Ui.Bold, w, HorizontalAlignment.Center);
+            else Figure(c, ch!, new Rect2(pic.GetCenter().X - pic.Size.Y / 2, pic.Position.Y, pic.Size.Y, pic.Size.Y), locked);
+            Ui.Text(c, new Vector2(r.Position.X + pad, textY), random ? "Random" : Short(ch!.Display), TMin, locked ? Ui.Txt2 : Ui.Txt, Ui.Bold, w, HorizontalAlignment.Center);
+            if (lines == 2 && random) Ui.Text(c, new Vector2(r.Position.X + pad, textY + lh), $"of {open}", TMin, Ui.Txt2, null, w, HorizontalAlignment.Center); // §20.3
+            else if (lines == 2) Ui.TextAt(c, new Vector2(r.Position.X + pad, textY + lh), RoleWord(ch!), rolePx, Ui.Txt2, null, w, HorizontalAlignment.Center);
+            // The four corners belong to the players' shapes, so the lock sits on the figure and NEW on the tile's top edge.
+            if (locked) Ui.Draw(c, G.Lock, new Vector2(pic.GetCenter().X - IconMin / 2, pic.End.Y - IconMin - 2), IconMin, Ui.Txt);
+            if (ch != null && _new.Contains(ch.Id))
+            {
+                float nw = ChipWidth("NEW");
+                Chip(c, new Vector2(r.GetCenter().X - nw / 2, r.Position.Y - ChipH / 2), ChipKind.Status, "NEW");
+            }
+        }
+        for (int s = 0; s < SimConstants.MaxPlayers; s++)
+            if (_state.IsJoined(s)) Cursor(c, at.Tiles[_state.Cursor(s)], s);
+    }
+
+    /// <summary>
+    /// A player's place on the roster: corner marks (a full frame once ready), offset per slot so four can share a tile, and
+    /// their shape in a corner of its own beside the figure (P1 top left, P2 top right, P3 and P4 under those; §6.3).
+    /// </summary>
+    private void Cursor(CanvasItem c, Rect2 r, int s)
+    {
+        Color pc = Ui.PlayerColor(s);
+        Rect2 o = r.Grow(2 + s * 2);
+        if (_state.IsReady(s)) Ui.Frame(c, o, pc, FrameW, RSm);
         else
-        {
-            if (Banner != null) Ui.Text(c, new Vector2(38, 76), Banner, 22, Ui.Txt2, Ui.Bold, 1204);
-            if (showRunBar) Ui.Text(c, new Vector2(1242 - Ui.Width(runBar, 26), 30), runBar, 26, Ui.Txt2);
-        }
-    }
-
-    private void Roster(CanvasItem c)
-    {
-        int n = _state.Entries;
-        float total = n * Tile + (n - 1) * TileGap, x0 = 640 - total / 2;
-        for (int i = 0; i < n; i++)
-        {
-            var r = new Rect2(x0 + i * (Tile + TileGap), RosterY, Tile, Tile);
-            Ui.Box(c, r, new Color("#1a2029"), new Color("#333c49"), 1, 8);
-            if (i == _state.RandomIndex)
+            for (int i = 0; i < 4; i++)
             {
-                int open = _state.Roster.Count(x => !_state.IsLocked(x));
-                // The "?" sits above the "of N" sub-line when there is one (it grows with the text size, §20.7.4).
-                Ui.TextMid(c, r.Position, open < _state.Roster.Count ? Tile - 52 : Tile, "?", 54, Ui.Txt2, Ui.Bold, Tile, HorizontalAlignment.Center);
-                Ui.Text(c, new Vector2(r.Position.X, r.End.Y - 30), "RANDOM", 20, Ui.Txt2, Ui.Bold, Tile, HorizontalAlignment.Center);
-                if (open < _state.Roster.Count) Ui.Text(c, new Vector2(r.Position.X, r.End.Y - 52), $"of {open}", 20, Ui.Txt2, null, Tile, HorizontalAlignment.Center); // §20.3
-                continue;
+                bool right = i % 2 == 1, low = i > 1;
+                var p = new Vector2(right ? o.End.X : o.Position.X, low ? o.End.Y : o.Position.Y);
+                c.DrawLine(p, p + new Vector2(right ? -16 : 16, 0), pc, FocusW);
+                c.DrawLine(p, p + new Vector2(0, low ? -16 : 16), pc, FocusW);
             }
-            CharacterDef ch = _state.Roster[i];
-            bool locked = _state.IsLocked(ch);
-            Figure(c, ch, new Rect2(r.Position + new Vector2(10, 8), new Vector2(Tile - 20, Tile - 36)), locked);
-            // Between the P3/P4 bracket shapes (x+1..13); one size for every tile, stepped down until the longest fits (F5).
-            int rolePx = Ui.CommonPx(_state.Roster.Select(RoleWord), 20, Tile - 28, Ui.Bold);
-            Ui.TextAt(c, new Vector2(r.Position.X + 14, r.End.Y - 28), RoleWord(ch), rolePx, Ui.Txt2, Ui.Bold, Tile - 28, HorizontalAlignment.Center);
-            if (locked) Ui.Draw(c, Icon.Lock, r.Position + new Vector2(Tile - 28, 8), 20, Ui.Txt);
-            if (_new.Contains(ch.Id)) // NEW chip top-left (§20.3), 1 px Txt frame on Card
-            {
-                float nw = Ui.Width("NEW", 20, Ui.Bold) + 10, nh = Ui.LineH(20);
-                Ui.Box(c, new Rect2(r.Position + new Vector2(6, 6), new Vector2(nw, nh)), Ui.Card, Ui.Txt, 1, 4);
-                Ui.TextMid(c, r.Position + new Vector2(6, 6), nh, "NEW", 20, Ui.Txt, Ui.Bold, nw, HorizontalAlignment.Center);
-            }
-        }
-        // Cursor brackets: a fixed corner per slot so four players on one tile never overlap (§6.3).
-        for (int s = 0; s < SimConstants.MaxPlayers; s++)
-        {
-            if (!_state.IsJoined(s)) continue;
-            var r = new Rect2(x0 + _state.Cursor(s) * (Tile + TileGap), RosterY, Tile, Tile);
-            Color pc = Ui.PlayerColor(s);
-            bool left = s % 2 == 0, top = s < 2;
-            Vector2 corner = new(left ? r.Position.X - 5 : r.End.X + 5, top ? r.Position.Y - 5 : r.End.Y + 5);
-            if (_state.IsReady(s))
-            {
-                var chip = new Rect2(corner - new Vector2(left ? 4 : 42, top ? 4 : 2), new Vector2(46, 26)); // bottom corners sit below the tile
-                Ui.Box(c, chip, new Color("#0e0f14"), pc, 2, 4);
-                Ui.Draw(c, Ui.Shape(s), chip.Position + new Vector2(4, 4), 18, pc);
-                Ui.Draw(c, Icon.Check, chip.Position + new Vector2(24, 4), 18, Ui.Txt);
-                continue;
-            }
-            float dx = left ? 22 : -22, dy = top ? 22 : -22;
-            c.DrawLine(corner, corner + new Vector2(dx, 0), pc, 3);
-            c.DrawLine(corner, corner + new Vector2(0, dy), pc, 3);
-            Ui.Draw(c, Ui.Shape(s), corner + new Vector2(left ? 3 : -21, top ? 3 : -21), 18, pc);
-        }
+        Ui.Draw(c, Ui.Shape(s), new Vector2(s % 2 == 0 ? r.Position.X + S1 : r.End.X - S1 - IconMin, r.Position.Y + S1 + s / 2 * (IconMin + S1)), IconMin, pc);
     }
 
     private void Column(CanvasItem c, int s)
     {
-        var r = new Rect2(ColumnX[s], ColumnY, ColumnW, ColumnH);
-        Color pc = Ui.PlayerColor(s);
-        if (!_state.IsJoined(s))
+        Rect2 r = ColumnRect(s);
+        bool kb = Ui.IsKeyboard(_devices[s]);
+        if (!_state.IsJoined(s)) { FreeColumn(c, r, s); return; }
+        bool ready = _state.IsReady(s);
+        Rect2 body = PlayerFrame(c, r, s, ready ? FrameState.Ready : EveryoneElseReady(s) ? FrameState.Nudged : FrameState.Active, DeviceName(_devices[s]), _time, kb);
+        // Leave ring: holding B fills a ring round the header shape (release cancels).
+        float hold = !ready ? _edges[s].HeldFor(Btn.B) / LeaveSeconds : 0f;
+        if (hold > 0f) c.DrawArc(r.Position + new Vector2(S3 + IconMin / 2, FrameHeader / 2), IconMin * 0.72f, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * MathF.Min(1f, hold), 24, Ui.Txt, FocusW, true);
+        float x = body.Position.X, w = body.Size.X, y = body.Position.Y, hintTop = body.End.Y - HintH, lh = Line(TMin);
+        CharacterDef? ch = _state.Shown(s);
+        bool locked = ch != null && _state.IsLocked(ch);
+        HintBar(c, new Rect2(x, hintTop, w, HintH), Hints(s, locked), kb);
+        if (_modal[s] != Sheet.None)
         {
-            Color faint = pc with { A = 0.4f };
-            c.DrawDashedLine(r.Position, new Vector2(r.End.X, r.Position.Y), faint, 2, 8);
-            c.DrawDashedLine(new Vector2(r.End.X, r.Position.Y), r.End, faint, 2, 8);
-            c.DrawDashedLine(r.End, new Vector2(r.Position.X, r.End.Y), faint, 2, 8);
-            c.DrawDashedLine(new Vector2(r.Position.X, r.End.Y), r.Position, faint, 2, 8);
-            // Only the first free column invites: the others wait their turn.
-            int firstFree = Enumerable.Range(0, 4).First(x => !_state.IsJoined(x));
-            Ui.Draw(c, Ui.Shape(s), r.GetCenter() - new Vector2(24, 70), 48, faint);
-            if (s == firstFree)
-            {
-                float w = Ui.Width("Press  to join", 26) + 30;
-                float x = r.GetCenter().X - w / 2;
-                x += Ui.Text(c, new Vector2(x, r.GetCenter().Y), "Press ", 26, Ui.Txt, Ui.Bold);
-                x += Ui.Button(c, new Vector2(x, r.GetCenter().Y + 2), "A", false, 28) + 6;
-                Ui.Text(c, new Vector2(x, r.GetCenter().Y), "to join", 26, Ui.Txt, Ui.Bold);
-                bool kbJoined = _devices.Any(d => d is { Kind: DeviceKind.KeyboardMouse });
-                if (!kbJoined) Ui.Text(c, new Vector2(r.Position.X, r.GetCenter().Y + 40), "keyboard: Enter or click", 22, Ui.Txt2, null, r.Size.X, HorizontalAlignment.Center);
-            }
+            SheetDraw(c, s, new Rect2(r.Position.X + S1, y - S1, r.Size.X - 2 * S1, hintTop - y), ch, kb);
             return;
         }
-        bool ready = _state.IsReady(s);
-        Ui.Box(c, r, Ui.Panel, pc, ready ? 3 : 2, 6);
-        bool kb = Ui.IsKeyboard(_devices[s]);
-        float x0 = r.Position.X + 12, y = r.Position.Y + 8;
-        // 1 Header: shape + P1 · device · ready chip.
-        Ui.Draw(c, Ui.Shape(s), new Vector2(x0, y + 6), 24, pc);
-        float hx = x0 + 30 + Ui.Text(c, new Vector2(x0 + 30, y + 2), $"P{s + 1}", 26, Ui.Txt, Ui.Bold) + 10;
-        var chip = new Rect2(r.End.X - 12 - (ready ? 100 : 30), y + 4, ready ? 100 : 30, 30);
-        // The role sits in the header, left of the ready chip, so the name below gets the column's full width (F5).
-        CharacterDef? shown = _state.Shown(s);
-        string role = shown == null ? "" : RoleWord(shown);
-        string device = DeviceName(_devices[s]);
-        float deviceW = MathF.Min(140, Ui.Width(device, 20));
-        float roleRoom = chip.Position.X - 12 - hx - deviceW - 12;
-        // One size in every column (the longest role word decides), so BALANCED and TANK match.
-        int rolePx = Ui.CommonPx(_state.Roster.Select(RoleWord), 22, roleRoom);
-        if (role.Length > 0) Ui.TextAt(c, new Vector2(hx + deviceW + 12, y + 5), role, rolePx, Ui.Txt2, null, roleRoom, HorizontalAlignment.Right);
-        Ui.Text(c, new Vector2(hx, y + 6), device, 20, Ui.Txt2, null, 140);
-        Ui.Box(c, chip, Colors.Transparent, ready ? pc : new Color("#4a5260"), 2, 5);
-        if (ready) { Ui.Draw(c, Icon.Check, chip.Position + new Vector2(6, 6), 18, Ui.Txt); Ui.TextMid(c, chip.Position + new Vector2(28, 0), 30, "READY", 20, Ui.Txt, Ui.Bold); }
-        y += 40;
-        if (EveryoneElseReady(s)) { Ui.Text(c, new Vector2(x0, y - 2), "everyone else is ready", 20, Ui.Txt); }
-        CharacterDef? ch = _state.Shown(s);
-        bool random = ch == null;
-        bool locked = ch != null && _state.IsLocked(ch);
-        Rect2 body = new(r.Position.X + 8, y + 4, r.Size.X - 16, r.Size.Y - 48 - 40);
-        if (_modal[s] != Modal.None) { ModalDraw(c, s, body, ch, kb); HintBar(c, s, r, kb); return; }
-        // 2 Model: the live in-game model (Q-123 (a)).
-        if (random) Ui.TextMid(c, new Vector2(r.Position.X, y), 128, "?", 72, Ui.Txt2, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
-        else Figure(c, ch!, new Rect2(r.GetCenter().X - 60, y + 4, 120, 120), locked, pc);
-        y += 132;
-        // 3 Name + role.
-        string name = random ? "RANDOM" : Short(ch!.Display).ToUpperInvariant();
-        int nameFs = Ui.Width(name, 30, Ui.Bold) > r.Size.X - 24 ? 24 : 30;
-        Ui.Text(c, new Vector2(x0, y + (30 - nameFs) / 2f), name, nameFs, Ui.Txt, Ui.Bold, r.Size.X - 24);
-        y += Ui.Pitch(40);
-        // The bottom rows (Tips, weapon, leans) stack up from the hint bar, so the rule gets whatever is left (§20.7.4).
-        float tipsH = Ui.Pitch(22) + 4, tipsY = r.End.Y - 44 - tipsH;
-        float leansY = tipsY - 6 - Ui.LineH(22), weaponY = leansY - Ui.LineH(22) - 6;
-        TipsRow(c, s, new Rect2(x0, tipsY, r.Size.X - 24, tipsH - 4), kb);
-        if (random)
+
+        // Portrait, with the name, role and starting weapon beside it.
+        float ps = MathF.Min(112, (hintTop - y) * 0.34f), rx = x + ps + S2, rw = w - ps - S2, ty = y;
+        var portrait = new Rect2(x, y, ps, ps);
+        Ui.Box(c, portrait, locked ? Ui.SlotBg : Ui.Tile, Ui.LineIdle, Hair, RSm);
+        if (ch == null) Ui.TextMid(c, portrait.Position, ps, "?", TDisplay, Ui.Txt2, Ui.Bold, ps, HorizontalAlignment.Center);
+        else Figure(c, ch, portrait.Grow(-S1), locked);
+        if (locked) Ui.Draw(c, G.Lock, portrait.Position + new Vector2(S1, S1), IconMin, Ui.Txt);
+        ty += Ui.Para(c, new Vector2(rx, ty), ch == null ? "Random" : Short(ch.Display), TNum, locked ? Ui.Txt2 : Ui.Txt, rw, Line(TNum) + 2, Ui.Bold, 1) + S1;
+        if (ch != null)
         {
-            Ui.Para(c, new Vector2(x0, y), "A random unlocked subject, shown to the team at once.", 22, Ui.Txt2, r.Size.X - 24, weaponY - y);
+            Chip(c, new Vector2(rx, ty), ChipKind.Family, RoleWord(ch), maxW: rw);
+            ty += ChipH + S1;
+            WeaponLine(c, ch, new Vector2(rx, ty), rw);
         }
-        else if (locked)
+        y += ps + S2;
+
+        // From the hints up: what it leans to, the Tips row. The room between belongs to the stats and the rule.
+        float leansY = hintTop - S1 - lh, tipsH = StepperH, tipsY = leansY - S1 - tipsH, end = tipsY - S1;
+        bool tips = TipsOn(_devices[s]);
+        var tr = new Rect2(x, tipsY, w, tipsH);
+        Stepper(c, tr, "Tips", tips ? "ON" : "OFF", StepperState.Normal);
+        Ui.Button(c, new Vector2(x + S3 + Ui.Width("Tips", TLabel) + S2, tipsY + (tipsH - IconCard) / 2), "View", kb); // the row's own button: no room for it in the hints
+        if (ch == null) { TextBlock(c, new Rect2(x, y, w, end - y), "A random unlocked subject, shown to the team at once.", TMin, Ui.Txt); return; }
+        LeansLine(c, ch, new Vector2(x, leansY), w);
+        if (locked) { Unlock(c, ch, s, new Rect2(x, y, w, end - y)); return; }
+        List<(string Name, string From, string To, int Sign)> mods = Mods(ch);
+        if (mods.Count == 0) { Ui.Text(c, new Vector2(x, y), "Every stat at base", TMin, Ui.Txt, null, w); y += lh; }
+        int most = Math.Clamp((int)((end - y - S2) / lh) - 1, 1, 3), show = mods.Count <= most ? mods.Count : most - 1;
+        foreach (var m in mods.Take(show)) { StatDelta(c, new Rect2(x, y, w, lh), DeltaVariant.Inline, m.Name, m.From, m.To, "", m.Sign); y += lh; }
+        if (show < mods.Count) { Ui.Text(c, new Vector2(x, y), $"+{mods.Count - show} more → Info", TMin, Ui.Txt2, null, w); y += lh; }
+        c.DrawLine(new Vector2(x, y + S1 - 1), new Vector2(x + w, y + S1 - 1), Ui.Rule, 1);
+        y += S2;
+        RuleOrPointer(c, new Rect2(x, y, w, end - y), ch.Rule.Length > 0 ? ch.Rule : "No rule.", Ui.Txt, "Rule → Info");
+    }
+
+    /// <summary>A slot nobody has: only the first one invites, the others wait their turn.</summary>
+    private void FreeColumn(CanvasItem c, Rect2 r, int s)
+    {
+        if (s == Enumerable.Range(0, SimConstants.MaxPlayers).First(x => !_state.IsJoined(x)))
         {
-            // 4–5 become the unlock box (ui-ux §20.3): kind, condition, progress; buying is in the Lab (Q-118, Issue 7).
-            Evolve.Core.Profile.UnlockCondition? u = Evolve.Core.Profile.UnlockRules.Condition(_content, ch!.Id, _profile);
-            Ui.Draw(c, Icon.Lock, new Vector2(x0, y + 2), 20, Ui.Txt);
-            Ui.Text(c, new Vector2(x0 + 26, y), "LOCKED · " + (u?.Kind ?? "NOT AVAILABLE"), 24, Ui.Txt, Ui.Bold, r.Size.X - 50);
-            y += Ui.Pitch(30);
-            Ui.Text(c, new Vector2(x0, y), u?.Line ?? "not available in this build", 22, Ui.Txt, null, r.Size.X - 24);
-            y += Ui.Pitch(30);
-            if (u is { Progress: >= 0f } pr)
-            {
-                var bar = new Rect2(x0, y + 2, r.Size.X - 24, 8);
-                c.DrawRect(bar, Ui.Rule);
-                c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * pr.Progress, bar.Size.Y)), Ui.Txt2);
-                y += 14;
-                if (y + Ui.LineH(20) <= weaponY - 2) y += Ui.Para(c, new Vector2(x0, y), pr.Detail, 20, Ui.Txt2, r.Size.X - 24, Ui.LineH(20)) + 4;
-            }
-            else if (u != null && y + Ui.LineH(20) <= weaponY - 2)
-                y += Ui.Para(c, new Vector2(x0, y), u.Detail, 20, Ui.Txt2, r.Size.X - 24, MathF.Min(2 * Ui.LineH(20), weaponY - 2 - y)) + 4;
-            // A challenge's condition replaces the rule line (M4 Issue 8): the goal matters more than the preview here.
-            bool goal = u is { Condition.Length: > 0 };
-            RuleOrPointer(c, x0, y, r.Size.X - 24, weaponY - y, goal ? u!.Condition : ch!.Rule, goal ? 20 : 22, goal ? Ui.Txt2 : Ui.Txt2 with { A = 0.6f }, goal ? "How to unlock → Info" : "Rule → Info");
+            Rect2 body = PlayerFrame(c, r, s, FrameState.Empty, "", _time);
+            if (!_devices.Any(d => d is { Kind: DeviceKind.KeyboardMouse }))
+                TextBlock(c, new Rect2(body.Position.X, body.Position.Y + S2 + Line(TBody) + S1, body.Size.X, Line(TMin) * 2), "keyboard: Enter or click", TMin, Ui.Txt2);
+            return;
         }
-        else
-        {
-            // 4 Stat modifiers (≤ 3 lines, ▲/▼).
-            List<string> mods = Mods(ch!);
-            if (mods.Count == 0) y += Ui.Para(c, new Vector2(x0, y), "No modifiers: the reference subject", 22, Ui.Txt, r.Size.X - 24, 2 * Ui.LineH(22));
-            // As many as fit above the weapon line (bigger text sizes, the Tips row); the rest are in Info.
-            int room = Math.Max(1, (int)((weaponY - 2 - y) / Ui.LineH(22)));
-            List<string> modRows = mods.Count <= Math.Min(3, room) ? mods : [.. mods.Take(Math.Min(3, room) - 1), $"+{mods.Count - Math.Min(3, room) + 1} more → Info"];
-            foreach (string m in modRows) { Ui.Text(c, new Vector2(x0, y), m, 22, m.StartsWith('+') ? Ui.Txt2 : Ui.Txt, null, r.Size.X - 24); y += Ui.LineH(22); }
-            y += 6;
-            // 5 Rule: as many lines as the column has left; too long → "Rule → Info" (the Info modal has it, §20.7.4 rule 2).
-            RuleOrPointer(c, x0, y, r.Size.X - 24, weaponY - y, ch!.Rule.Length > 0 ? ch.Rule : "No rule.", 22, Ui.Txt2, "Rule → Info");
-        }
-        y = weaponY;
-        if (!random)
-        {
-            // 6 Starting weapon + lean.
-            string weaponId = ch!.StartingWeapons.FirstOrDefault() ?? "";
-            if (_content.HasWeapon(weaponId))
-            {
-                WeaponDef wd = _content.Weapon(weaponId);
-                Ui.Draw(c, Ui.ModeIcon(wd.Tags), new Vector2(x0, y + 2), 22, locked ? Ui.Txt2 : Ui.Txt);
-                float wx = x0 + 28 + Ui.Text(c, new Vector2(x0 + 28, y), wd.Display, 22, locked ? Ui.Txt2 : Ui.Txt) + 8;
-                string? elem = wd.Tags.FirstOrDefault(t => t.StartsWith("element:", StringComparison.Ordinal)) ?? ch.ElementFill;
-                if (elem != null) Ui.Element(c, elem, new Vector2(wx, y + 1), 22, ch.ElementFill != null && !wd.Tags.Contains(elem));
-            }
-            LeansLine(c, ch, new Vector2(x0, leansY), r.Size.X - 24);
-        }
-        // Leave ring: holding B fills the header shape's ring (release cancels).
-        float hold = !ready ? _edges[s].HeldFor(Btn.B) / LeaveSeconds : 0f;
-        if (hold > 0f) c.DrawArc(new Vector2(x0 + 12, r.Position.Y + 26), 17, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * MathF.Min(1f, hold), 24, Ui.Txt, 3, true);
-        HintBar(c, s, r, kb);
+        Ui.Box(c, r, Ui.Panel, Ui.LineIdle, FrameW, RMd);
+        c.DrawRect(new Rect2(r.Position + new Vector2(0, FrameHeader), new Vector2(r.Size.X, Hair)), Ui.Rule);
+        Ui.Draw(c, Ui.Shape(s), new Vector2(r.Position.X + S3, r.Position.Y + (FrameHeader - IconMin) / 2), IconMin, Ui.Txt2);
+        Ui.TextMid(c, new Vector2(r.Position.X + S3 + IconMin + S2, r.Position.Y), FrameHeader, $"P{s + 1}", TLabel, Ui.Off, Ui.Bold);
+    }
+
+    private (string, string)[] Hints(int s, bool locked) =>
+        _setupBy == s ? [("LB", ""), ("RB", "Field"), ("B", "Done")]
+        : _modal[s] != Sheet.None ? [("B", "Close"), ("LB", ""), ("RB", "Page")]
+        : _state.IsReady(s) ? [("B", "Not ready"), ("Y", "Info")]
+        : locked ? [("Y", "How to unlock"), ("X", "Ctrl")]
+        : [("A", "Ready"), ("Y", "Info"), ("X", "Ctrl")];
+
+    /// <summary>The starting weapon: mode badge, the longest of its names that fits, its element (hollow when the subject gives it).</summary>
+    private void WeaponLine(CanvasItem c, CharacterDef ch, Vector2 at, float w)
+    {
+        string id = ch.StartingWeapons.FirstOrDefault() ?? "";
+        if (!_content.HasWeapon(id)) return;
+        WeaponDef wd = _content.Weapon(id);
+        string? own = wd.Tags.FirstOrDefault(t => t.StartsWith("element:", StringComparison.Ordinal)), elem = own ?? ch.ElementFill;
+        float gy = at.Y + (Line(TMin) - IconMin) / 2, room = w - IconMin - S1 - (elem != null ? IconMin + S1 : 0);
+        Ui.Draw(c, Ui.ModeIcon(wd.Tags), new Vector2(at.X, gy), IconMin, Ui.Txt2);
+        string name = Ui.First(room, TMin, null, wd.Display, wd.Short ?? wd.Display, wd.Display.Split(' ')[^1]);
+        float x = at.X + IconMin + S1 + Ui.Text(c, new Vector2(at.X + IconMin + S1, at.Y), name, TMin, Ui.Txt2, null, room) + S1;
+        if (elem != null) Ui.Element(c, elem, new Vector2(x, gy), IconMin, own == null);
+    }
+
+    /// <summary>A locked subject (§20.3): how it unlocks, the goal and how far along it is. Research unlocks are bought in the Lab (Q-118).</summary>
+    private void Unlock(CanvasItem c, CharacterDef ch, int s, Rect2 r)
+    {
+        Evolve.Core.Profile.UnlockCondition? u = Evolve.Core.Profile.UnlockRules.Condition(_content, ch.Id, _profile);
+        float x = r.Position.X, w = r.Size.X, y = r.Position.Y;
+        y += Caps(c, new Vector2(x, y), "LOCKED · " + (u?.Kind ?? "NOT AVAILABLE"), w);
+        string line = u?.Line ?? "not available in this build";
+        bool goal = u is { Condition.Length: > 0 };
+        float detail = u is { Detail.Length: > 0 } ? Line(TMin) : 0, bar = u is { Progress: >= 0f } ? S3 + S1 : 0;
+        y += TextBlock(c, new Rect2(x, y, w, Line(TBody)), line, TBody, Ui.Txt, Ui.Bold) + S1;
+        if (goal) y += RuleOrPointer(c, new Rect2(x, y, w, r.End.Y - y - detail - bar), u!.Condition, Ui.Txt, "How to unlock → Info") + S1;
+        if (bar > 0) { Meter(c, new Rect2(x, y + S1, w, S2), u!.Progress, Ui.PlayerColor(s)); y += bar; }
+        if (detail > 0 && y + detail <= r.End.Y + 1) y += RuleOrPointer(c, new Rect2(x, y, w, r.End.Y - y), u!.Detail, Ui.Txt2, "How to unlock → Info") + S1;
+        if (!goal) RuleOrPointer(c, new Rect2(x, y, w, r.End.Y - y), ch.Rule, Ui.Txt2, "Rule → Info");
     }
 
     /// <summary>Per-player break tips (build legibility round 3): on / off, toggled with View, saved per device.</summary>
     public Func<DeviceId?, bool> TipsOn { get; set; } = _ => true;
     public Action<DeviceId?, bool> SetTips { get; set; } = (_, _) => { };
 
-    /// <summary>The Tips row: "Tips [ON]" and the View button, with why it's on or off in the room left.</summary>
     /// <summary>"Leans: ◯ Cryo strain" / "Leans: ◯ Volt · ◯ Neural strains": a strain always has its white ring and the word
-    /// "strain", so "Cryo" here can't be read as the element (review 2026-12-13 U8). Steps down to "Strains: ◯ Volt · ◯ Neural".</summary>
+    /// "strain", so "Cryo" here can't be read as the element (review 2026-12-13 U8). Without the room, the rings and names alone.</summary>
     private void LeansLine(CanvasItem c, CharacterDef ch, Vector2 at, float maxW)
     {
-        if (ch.StrainLean.Length == 0) { Ui.Text(c, at, "Leans: none (broad)", 22, Ui.Txt2, null, maxW); return; }
-        string[] names = [.. ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t)];
-        string tail = names.Length == 1 ? " strain" : " strains";
-        float Need(string head, int fs, string end) =>
-            Ui.Width(head, fs) + names.Sum(n => fs + 4 + Ui.Width(n, fs)) + (names.Length - 1) * Ui.Width(" · ", fs) + Ui.Width(end, fs);
-        (string head, int size, string end) = new[] { ("Leans: ", 22, tail), ("Leans: ", 20, tail), ("Strains: ", 20, ""), ("Strains: ", 18, "") }
-            .FirstOrDefault(o => Need(o.Item1, o.Item2, o.Item3) <= maxW, ("", 18, ""));
-        float x = at.X + Ui.Text(c, at, head, size, Ui.Txt2);
+        if (ch.StrainLean.Length == 0) { Ui.Text(c, at, "Leans: no strain", TMin, Ui.Txt2, null, maxW); return; }
+        string[] names = [.. ch.StrainLean.Select(StrainName)];
+        float marks = names.Length * (IconMin + S1);
+        string head = "Leans: ", tail = names.Length == 1 ? " strain" : " strains", all = string.Join(" · ", names);
+        if (Ui.Width(head + all + tail, TMin) + marks > maxW) head = "";
+        if (Ui.Width(head + all + tail, TMin) + marks > maxW) tail = "";
+        float x = at.X + (head.Length > 0 ? Ui.Text(c, at, head, TMin, Ui.Txt2) : 0);
         for (int i = 0; i < names.Length; i++)
         {
-            if (i > 0) x += Ui.Text(c, new Vector2(x, at.Y), " · ", size, Ui.Txt2);
-            x += Ui.TagMark(c, ch.StrainLean[i], new Vector2(x, at.Y + Ui.LineH(size) * 0.5f - size * 0.5f), size, Ui.Txt2) + 4;
-            x += Ui.Text(c, new Vector2(x, at.Y), names[i], size, Ui.Txt2);
+            if (i > 0) x += Ui.Text(c, new Vector2(x, at.Y), " · ", TMin, Ui.Txt2);
+            x += Ui.TagMark(c, ch.StrainLean[i], new Vector2(x, at.Y + (Line(TMin) - IconMin) / 2), IconMin, Ui.Txt2) + S1;
+            x += Ui.Text(c, new Vector2(x, at.Y), names[i], TMin, Ui.Txt2, null, MathF.Max(S4, at.X + maxW - x));
         }
-        if (end.Length > 0) Ui.Text(c, new Vector2(x, at.Y), end, size, Ui.Txt2);
+        if (tail.Length > 0) Ui.Text(c, new Vector2(x, at.Y), tail, TMin, Ui.Txt2);
     }
 
-    private void TipsRow(CanvasItem c, int s, Rect2 r, bool kb)
-    {
-        bool on = TipsOn(_devices[s]);
-        Color line = on ? Ui.ChainBlue : new Color("#4a5260");
-        Ui.Box(c, r, on ? Ui.ChainBlue with { A = 0.10f } : Colors.Transparent, line, 1.5f, 8);
-        float x = r.Position.X + 10;
-        x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, "Tips", 20, Ui.Txt, Ui.Bold) + 8;
-        string word = on ? "ON" : "OFF";
-        float pw = Ui.Width(word, 18, Ui.Bold) + 16, ph = MathF.Min(24, r.Size.Y - 6);
-        var pill = new Rect2(x, r.Position.Y + (r.Size.Y - ph) / 2, pw, ph);
-        Ui.Box(c, pill, on ? Ui.ChainBlue : new Color("#2A3342"), null, 0, (int)(ph / 2));
-        Ui.TextMid(c, pill.Position, ph, word, 18, on ? Ui.Ink : Ui.Txt2, Ui.Bold, pw, HorizontalAlignment.Center);
-        x += pw + 8;
-        float bw = Ui.Button(c, new Vector2(r.End.X - 8 - Ui.ButtonWidth(kb ? Ui.KeyName("View") : "View", kb, 24), r.Position.Y + (r.Size.Y - 24) / 2), "View", kb, 24);
-        string why = Ui.FirstAt(r.End.X - 16 - bw - x, 16, null, on ? "help lines · hold View in a break for labels" : "turn on for help lines", on ? "help lines · hold View: labels" : "", on ? "help lines" : "");
-        if (why.Length > 0) Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, why, 16, Ui.Txt2);
-    }
+    private string StrainName(string tag) => _content.StrainForTag(tag)?.Display ?? tag;
 
-    private void HintBar(CanvasItem c, int s, Rect2 r, bool kb)
+    /// <summary>Info or Controls inside the player's own column: titled pages with dots, split where the text runs out of room (never "…").</summary>
+    private void SheetDraw(CanvasItem c, int s, Rect2 r, CharacterDef? ch, bool kb)
     {
-        var items = _modal[s] != Modal.None ? new List<(string, string)> { ("RB", "Page"), ("B", "Close") }
-            : _state.IsReady(s) ? new List<(string, string)> { ("B", "Not ready"), ("Y", "Info") }
-            : new List<(string, string)> { ("A", "Ready"), ("Y", "Info"), ("X", "Ctrl") };
-        var hr = new Rect2(r.Position.X + 8, r.End.Y - 40, r.Size.X - 16, 36);
-        c.DrawLine(hr.Position, new Vector2(hr.End.X, hr.Position.Y), Ui.Rule, 1);
-        Ui.Hints(c, hr.Position + new Vector2(2, 2), 34, items, kb, 20, hr.End.X - 30);
-    }
-
-    private void ModalDraw(CanvasItem c, int s, Rect2 r, CharacterDef? ch, bool kb)
-    {
-        Ui.Box(c, r, Ui.ModalBg, Ui.PlayerColor(s), 2, 6);
-        var lines = new List<List<string>>();
-        if (_modal[s] == Modal.Controls)
+        var pages = new List<(string Head, List<string> Text)>();
+        if (_modal[s] == Sheet.Controls)
         {
-            lines.Add([kb ? "KEYBOARD + MOUSE" : "CONTROLLER", kb ? "Move  WASD" : "Move  left stick", kb ? "Aim  mouse (hold LMB)" : "Aim  right stick", kb ? "Fire / focus  LMB" : "Fire / focus  RT", kb ? "Dash  Space" : "Dash  LT", kb ? "Interact  E" : "Interact  LB"]);
-            lines.Add(["SETTINGS", "Aim assist, deadzones,", "hold/toggle and remapping", "arrive with per-player", "settings (Q-043)."]);
+            pages.Add((kb ? "Keyboard + mouse" : "Controller", kb
+                ? ["Move · WASD", "Aim · mouse (hold LMB)", "Fire / focus · LMB", "Dash · Space", "Interact · E"]
+                : ["Move · left stick", "Aim · right stick", "Fire / focus · RT", "Dash · LT", "Interact · LB"]));
+            pages.Add(("Tips", ["Help lines in the break, for you only. Off or on, hold " + (kb ? Ui.KeyName("View") : "View") + " in a break to label everything."]));
+            pages.Add(("Settings", ["Aim assist, deadzones, hold or toggle and remapping arrive with per-player settings."]));
         }
-        else if (ch == null) lines.Add(["RANDOM", "Picks one of your", "unlocked subjects when", "you ready, and shows", "it to the team at once."]);
+        else if (ch == null) pages.Add(("How it works", ["Picks one of your unlocked subjects when you ready, and shows it to the team at once."]));
         else
         {
-            var p1 = new List<string> { Short(ch.Display).ToUpperInvariant(), RoleWord(ch) };
-            p1.AddRange(Ui.Wrap(ch.Description, 20, r.Size.X - 24, 4));
-            p1.AddRange(Ui.Wrap(ch.Rule, 20, r.Size.X - 24, 4));
-            lines.Add(p1);
-            var p2 = new List<string> { "STATS" };
-            p2.AddRange(Mods(ch));
-            if (p2.Count == 1) p2.Add("No modifiers");
-            p2.Add($"Weapon slots {ch.WeaponSlots}");
-            lines.Add(p2);
-            var p3 = new List<string> { "STARTING KIT" };
-            foreach (string wid in ch.StartingWeapons.Where(_content.HasWeapon))
-            {
-                WeaponDef wd = _content.Weapon(wid);
-                p3.Add($"{wd.Display} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()}");
-                p3.AddRange(Ui.Wrap(wd.Description, 20, r.Size.X - 24, 3));
-            }
-            p3.Add("Leans: " + (ch.StrainLean.Length == 0 ? "none" : string.Join(", ", ch.StrainLean.Select(t => _content.StrainForTag(t)?.Display ?? t)) + (ch.StrainLean.Length == 1 ? " strain" : " strains")));
-            lines.Add(p3);
             if (_state.IsLocked(ch))
             {
                 Evolve.Core.Profile.UnlockCondition? u = Evolve.Core.Profile.UnlockRules.Condition(_content, ch.Id, _profile);
-                var p4 = new List<string> { "UNLOCK", u == null ? "Not available in this build." : $"{u.Kind}: {u.Line}" };
-                if (u is { Condition.Length: > 0 }) p4.AddRange(Ui.Wrap(u.Condition, 20, r.Size.X - 24, 3));
-                if (u != null) p4.AddRange(Ui.Wrap(u.Detail, 20, r.Size.X - 24, 3));
-                p4.Add(u is { Condition.Length: > 0 } ? "Checked at the end of each run." : "Unlocks are bought in the LAB (main menu).");
-                lines.Insert(0, p4); // the Unlock page comes first for a locked subject (§20.3)
+                bool goal = u is { Condition.Length: > 0 };
+                pages.Add(("How to unlock", [u == null ? "Not available in this build." : $"{u.Kind}: {u.Line}", u?.Condition ?? "", u?.Detail ?? "",
+                    goal ? "Checked at the end of each run." : "Unlocks are bought in the LAB (main menu)."])); // first for a locked subject (§20.3)
             }
+            pages.Add(("How it plays", [ch.Description, ch.Rule]));
+            List<string> stats = [.. Mods(ch).Select(m => $"{(m.Sign < 0 ? "▼" : "▲")} {m.Name} {m.From} → {m.To}")];
+            pages.Add(("Stats", [.. stats.Count > 0 ? stats : ["Every stat at base"], $"Weapon slots: {ch.WeaponSlots}"]));
+            foreach (WeaponDef wd in ch.StartingWeapons.Where(_content.HasWeapon).Select(_content.Weapon))
+                pages.Add(("Starting weapon", [$"{wd.Display} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()}", wd.Description]));
+            pages.Add(("Leans to", [ch.StrainLean.Length == 0 ? "No strain: build anything." : string.Join(", ", ch.StrainLean.Select(StrainName)) + (ch.StrainLean.Length == 1 ? " strain" : " strains")]));
         }
-        _page[s] = Math.Clamp(_page[s], 0, lines.Count - 1);
-        float y = r.Position.Y + 10;
-        string dots = string.Join(" ", Enumerable.Range(0, lines.Count).Select(i => i == _page[s] ? "●" : "○"));
-        Ui.Text(c, new Vector2(r.End.X - Ui.Width(dots, 16) - 10, y), dots, 16, Ui.Txt2);
-        bool first = true;
-        foreach (string line in lines[_page[s]])
+        // Sections share a page while they fit.
+        float w = r.Size.X - 2 * S4, room = r.Size.Y - Line(TLabel) - S2 - S3 - S2, used = 0, lh = Line(TMin);
+        var shown = new List<List<(string Text, bool Head)>> { new() };
+        void Put(string text, bool head, float h)
         {
-            Ui.Text(c, new Vector2(r.Position.X + 12, y), line, first ? 22 : 20, first ? Ui.Txt : Ui.Txt2, first ? Ui.Bold : null, r.Size.X - 24 - (first ? 50 : 0));
-            y += first ? 32 : 26;
-            first = false;
-            if (y > r.End.Y - 24) break;
+            if (used + h > room && shown[^1].Count > 0) { shown.Add([]); used = 0; }
+            shown[^1].Add((text, head));
+            used += h;
+        }
+        foreach ((string head, List<string> text) in pages)
+        {
+            string[] rows = [.. text.Where(t => t.Length > 0)];
+            float first = rows.Length > 0 ? Ui.Layout(rows[0], TMin, w, 9999).Height : 0;
+            if (used + lh + S1 + first > room && shown[^1].Count > 0) { shown.Add([]); used = 0; } // a heading never ends a page
+            Put(head, true, lh + S1);
+            foreach (string t in rows) Put(t, false, Ui.Layout(t, TMin, w, 9999).Height + S1);
+            used += S2;
+        }
+        _page[s] = Math.Clamp(_page[s], 0, shown.Count - 1);
+        string title = _modal[s] == Sheet.Controls ? "CONTROLS" : ch == null ? "RANDOM" : Short(ch.Display).ToUpperInvariant();
+        Rect2 b = Modal(c, r, title, _page[s], shown.Count, false);
+        float y = b.Position.Y;
+        foreach ((string t, bool head) in shown[_page[s]])
+        {
+            if (head && y > b.Position.Y) y += S2;
+            y += head ? Caps(c, new Vector2(b.Position.X, y), t, b.Size.X) + S1 : TextBlock(c, new Rect2(b.Position.X, y, b.Size.X, 9999), t, TMin, Ui.Txt) + S1;
         }
     }
 
-    /// <summary>A rule or goal in the room left (wrapping, then down to 18 px); if it still doesn't fit, a pointer to the Info modal.</summary>
-    private static void RuleOrPointer(CanvasItem c, float x, float y, float w, float h, string text, int size, Color color, string pointer)
+    /// <summary>A rule or goal in the room it has (wrapped, then the 22 px floor and the narrow face); when it doesn't fit, a pointer to Info. Returns the height.</summary>
+    private static float RuleOrPointer(CanvasItem c, Rect2 r, string text, Color color, string pointer)
     {
-        if (h < Ui.MinPx) return;
-        Ui.Block b = Ui.Layout(text, size, w, h);
-        if (b.Fits) Ui.Draw(c, new Vector2(x, y), b, color, w);
-        else Ui.Text(c, new Vector2(x, y), pointer, 20, Ui.Txt2, null, w);
+        if (r.Size.Y < Ui.MinPx || text.Length == 0) return 0;
+        Ui.Block b = Ui.Layout(text, TMin, r.Size.X, r.Size.Y);
+        if (b.Fits) return Ui.Draw(c, r.Position, b, color, r.Size.X);
+        Ui.Text(c, r.Position, pointer, TMin, Ui.Txt2, null, r.Size.X);
+        return Line(TMin);
     }
 
     private bool EveryoneElseReady(int s)
@@ -692,24 +734,30 @@ public sealed class SelectScreen
         return true;
     }
 
-    private List<string> Mods(CharacterDef ch)
+    /// <summary>What the subject changes from the base stats: name (with its element, "Aimed" or "Auto" when it's only for those), before, after, better or worse.</summary>
+    private List<(string Name, string From, string To, int Sign)> Mods(CharacterDef ch)
     {
-        var list = new List<string>();
+        var list = new List<(string, string, string, int)>();
         foreach (ModifierDef m in ch.Modifiers)
         {
             if (!_content.Stats.Contains(m.Stat)) continue;
             StatDef st = _content.Stats.Get(m.Stat);
-            bool pct = m.Op != ModifierOp.Flat || st.Format == StatFormat.Percent;
-            string v = pct ? (m.Value * 100f).ToString("+0.#;-0.#", CultureInfo.InvariantCulture) + "%" : m.Value.ToString("+0.##;-0.##", CultureInfo.InvariantCulture);
-            string label = m.Filter?.All.FirstOrDefault(t => t.StartsWith("element:", StringComparison.Ordinal)) is string el ? $"{Capital(el[8..])} {st.Display.ToLowerInvariant()}" : st.Display;
-            list.Add($"{(m.Value >= 0 ? "▲" : "▼")} {label} {v}");
+            bool pct = st.Format == StatFormat.Percent;
+            float from = st.Default, to = m.Op == ModifierOp.Flat || pct ? from + m.Value : from * (1f + m.Value);
+            string Show(float v) => pct ? (v * 100f).ToString(st.Default == 0f ? "+0.#;-0.#;0" : "0.#", CultureInfo.InvariantCulture) + "%"
+                : v.ToString(st.Default == 0f ? "+0.##;-0.##;0" : "0.##", CultureInfo.InvariantCulture);
+            string name = st.Display;
+            foreach (string tag in m.Filter?.All ?? []) name = $"{Capital(tag[(tag.IndexOf(':') + 1)..])} {name.ToLowerInvariant()}";
+            list.Add((name, Show(from), Show(to), Math.Sign(m.Value)));
         }
         return list;
     }
 
     private static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
     private static string Short(string display) => display.Contains('"') ? display.Split('"')[1] : display;
-    private string RoleWord(CharacterDef ch) => (_content.Role(ch.Role)?.Display ?? ch.Role).ToUpperInvariant(); // registries/roles.json
+    private string RoleWord(CharacterDef ch) => RoleDisplay(ch).ToUpperInvariant(); // registries/roles.json
+
+    private string RoleDisplay(CharacterDef ch) => _content.Role(ch.Role)?.Display ?? ch.Role;
 
     private static string DeviceName(DeviceId? d) => d switch
     {
@@ -736,14 +784,15 @@ public sealed class SelectScreen
             }
             float side = Mathf.Min(r.Size.X, r.Size.Y) * 0.86f; // head room: the column puts a status line right above
             var dst = new Rect2(lcx - side / 2, lby - side, side, side);
-            c.DrawTextureRect(live, dst, false, locked ? new Color(0.09f, 0.1f, 0.12f) : Colors.White); // locked: a dark silhouette
+            c.DrawTextureRect(live, dst, false, locked ? Theme.C(UiTokens.PortraitLocked) : Ui.White); // locked: a dark silhouette
             return;
         }
-        Color accent = new(content.Role(ch.Role)?.Accent ?? "#9aa6b2");
-        Color fill = locked ? new Color("#232830") : new Color("#d9dde2");
-        if (locked) accent = new Color("#2c323b");
+        RoleDef? roleDef = content.Role(ch.Role);
+        Color accent = Theme.Hex(roleDef?.Accent, Theme.C(UiTokens.SilhouetteAccent));
+        Color fill = locked ? Theme.C(UiTokens.SilhouetteLocked) : Theme.C(UiTokens.SilhouetteFill);
+        if (locked) accent = Theme.C(UiTokens.SilhouetteLockedAccent);
         float s = r.Size.Y / 120f, cx = r.GetCenter().X, by = r.End.Y;
-        float bw = (ch.Role == "role/tank" ? 50 : ch.Role == "role/damage" ? 30 : 38) * s; // drawn stand-in widths until model renders
+        float bw = (roleDef?.StandInWidth ?? 38f) * s; // drawn stand-in width until the model renders (registries/roles.json)
         if (ring is Color rc)
         {
             // The player's ground ring under the feet (flattened: seen from above at an angle).
@@ -752,11 +801,11 @@ public sealed class SelectScreen
             c.DrawPolyline(pts, rc, 3, true);
         }
         var torso = new Rect2(cx - bw / 2, by - 74 * s, bw, 58 * s);
-        Ui.Box(c, torso, fill, new Color("#0b0d10"), 2, (int)(12 * s));
+        Ui.Box(c, torso, fill, Theme.C(UiTokens.SilhouetteOutline), 2, (int)(12 * s));
         c.DrawRect(new Rect2(torso.Position + new Vector2(4 * s, 12 * s), new Vector2(bw - 8 * s, 10 * s)), accent);
-        Ui.Box(c, new Rect2(cx - 14 * s, by - 20 * s, 11 * s, 18 * s), fill, new Color("#0b0d10"), 2, (int)(4 * s));
-        Ui.Box(c, new Rect2(cx + 3 * s, by - 20 * s, 11 * s, 18 * s), fill, new Color("#0b0d10"), 2, (int)(4 * s));
-        c.DrawCircle(new Vector2(cx, by - 90 * s), 17 * s, new Color("#0b0d10"));
+        Ui.Box(c, new Rect2(cx - 14 * s, by - 20 * s, 11 * s, 18 * s), fill, Theme.C(UiTokens.SilhouetteOutline), 2, (int)(4 * s));
+        Ui.Box(c, new Rect2(cx + 3 * s, by - 20 * s, 11 * s, 18 * s), fill, Theme.C(UiTokens.SilhouetteOutline), 2, (int)(4 * s));
+        c.DrawCircle(new Vector2(cx, by - 90 * s), 17 * s, Theme.C(UiTokens.SilhouetteOutline));
         c.DrawCircle(new Vector2(cx, by - 90 * s), 15 * s, fill);
         c.DrawRect(new Rect2(cx - 9 * s, by - 94 * s, 18 * s, 5 * s), accent);
     }

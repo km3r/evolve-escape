@@ -46,8 +46,8 @@ public sealed class CameraRules
     {
         Def = def;
         float pitch = def.PitchDegrees * MathF.PI / 180f;
-        SinPitch = MathF.Sin(pitch);
-        CosPitch = MathF.Cos(pitch);
+        SinPitch = SimMath.Sin(pitch);
+        CosPitch = SimMath.Cos(pitch);
         WallWidth = GroundWidth(def.MaxSize) * (1f - 2f * def.WallInset);
         WallDepth = GroundDepth(def.MaxSize) * (1f - 2f * def.WallInset);
     }
@@ -105,7 +105,7 @@ public sealed class CameraRules
 
     /// <summary>The smallest size whose frame covers <paramref name="share"/> of a width × depth area (0 when share is 0).</summary>
     public float SizeForShare(float width, float depth, float share) =>
-        share <= 0f ? 0f : MathF.Sqrt(share * width * depth * SinPitch / Def.ReferenceAspect);
+        share <= 0f ? 0f : SimMath.Sqrt(share * width * depth * SinPitch / Def.ReferenceAspect);
 
     private float Need(float minX, float maxX, float minY, float maxY) =>
         MathF.Max((maxX - minX + 2f * Def.Margin) / Def.ReferenceAspect, (maxY - minY + 2f * Def.Margin) * SinPitch);

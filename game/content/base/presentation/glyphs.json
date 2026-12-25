@@ -1,0 +1,257 @@
+{
+  "notes": "Glyph atlas index (design-system §6.1, ADR-0006 §5; N1 Issue 20; replaces the client's Icon enum and Glyphs map). Each glyph is one white SVG on a 24-unit square (strokes >= 2 units) in presentation/glyphs/, or several layers, each tinted: 'main' = the colour the screen draws it in, 'a' / 'b' = a reaction's first / second element colour, '@token' = a ui-theme.json colour. Content names glyphs (elements.json, strains, reactions.json, tags.json, help.json and playtest.json icons), so a new strain, element, reaction or item glyph is one SVG plus one entry here, in any pack. The client rasterizes them at runtime into one atlas texture, at the sizes in use × the window scale. Frames (reaction hex, strain pill, family tag, mode badge) stay components drawn by the kit around the glyph. players: the P1–P4 shape glyphs. Device button glyphs (pad.*, key.*) are still drawn by the kit (Issue 21).",
+  "families": [
+    "player",
+    "element",
+    "reaction",
+    "strain",
+    "family",
+    "mode",
+    "slot",
+    "ui",
+    "pad"
+  ],
+  "players": [
+    "circle",
+    "triangle",
+    "square",
+    "diamond"
+  ],
+  "glyphs": {
+    "circle": {
+      "family": "player",
+      "file": "glyphs/circle.svg"
+    },
+    "triangle": {
+      "family": "player",
+      "file": "glyphs/triangle.svg"
+    },
+    "square": {
+      "family": "player",
+      "file": "glyphs/square.svg"
+    },
+    "diamond": {
+      "family": "player",
+      "file": "glyphs/diamond.svg"
+    },
+    "flame": {
+      "family": "element",
+      "file": "glyphs/flame.svg"
+    },
+    "snowflake": {
+      "family": "element",
+      "file": "glyphs/snowflake.svg"
+    },
+    "bolt": {
+      "family": "element",
+      "file": "glyphs/bolt.svg"
+    },
+    "pool": {
+      "family": "ui",
+      "file": "glyphs/pool.svg"
+    },
+    "crack": {
+      "family": "ui",
+      "file": "glyphs/crack.svg"
+    },
+    "bubbles": {
+      "family": "element",
+      "file": "glyphs/bubbles.svg"
+    },
+    "shard": {
+      "family": "strain",
+      "file": "glyphs/shard.svg"
+    },
+    "coil": {
+      "family": "strain",
+      "file": "glyphs/coil.svg"
+    },
+    "fiber": {
+      "family": "strain",
+      "file": "glyphs/fiber.svg"
+    },
+    "neuron": {
+      "family": "strain",
+      "file": "glyphs/neuron.svg"
+    },
+    "bullet": {
+      "family": "family",
+      "file": "glyphs/bullet.svg"
+    },
+    "blade": {
+      "family": "family",
+      "file": "glyphs/blade.svg"
+    },
+    "leaf": {
+      "family": "family",
+      "layers": [
+        {
+          "file": "glyphs/leaf.svg",
+          "tint": "main"
+        },
+        {
+          "file": "glyphs/leaf-vein.svg",
+          "tint": "@ink"
+        }
+      ]
+    },
+    "gear": {
+      "family": "family",
+      "file": "glyphs/gear.svg"
+    },
+    "auto": {
+      "family": "mode",
+      "file": "glyphs/auto.svg"
+    },
+    "aimed": {
+      "family": "mode",
+      "file": "glyphs/aimed.svg"
+    },
+    "hybrid": {
+      "family": "mode",
+      "file": "glyphs/hybrid.svg"
+    },
+    "serum": {
+      "family": "slot",
+      "file": "glyphs/serum.svg"
+    },
+    "implant": {
+      "family": "slot",
+      "file": "glyphs/implant.svg"
+    },
+    "item": {
+      "family": "ui",
+      "file": "glyphs/item.svg"
+    },
+    "stat": {
+      "family": "ui",
+      "file": "glyphs/stat.svg"
+    },
+    "coin": {
+      "family": "ui",
+      "file": "glyphs/coin.svg"
+    },
+    "star": {
+      "family": "ui",
+      "file": "glyphs/star.svg"
+    },
+    "chain": {
+      "family": "ui",
+      "file": "glyphs/chain.svg"
+    },
+    "lock": {
+      "family": "ui",
+      "file": "glyphs/lock.svg"
+    },
+    "check": {
+      "family": "ui",
+      "file": "glyphs/check.svg"
+    },
+    "ban": {
+      "family": "ui",
+      "file": "glyphs/ban.svg"
+    },
+    "reroll": {
+      "family": "ui",
+      "file": "glyphs/reroll.svg"
+    },
+    "evolved": {
+      "family": "ui",
+      "file": "glyphs/evolved.svg"
+    },
+    "unlock": {
+      "family": "ui",
+      "file": "glyphs/unlock.svg"
+    },
+    "flag": {
+      "family": "ui",
+      "file": "glyphs/flag.svg"
+    },
+    "chip": {
+      "family": "ui",
+      "file": "glyphs/chip.svg"
+    },
+    "link": {
+      "family": "ui",
+      "file": "glyphs/link.svg"
+    },
+    "shards": {
+      "family": "reaction",
+      "layers": [
+        {
+          "file": "glyphs/reactions/shards.svg",
+          "tint": "@text.1"
+        },
+        {
+          "file": "glyphs/reactions/shards-cracks.svg",
+          "tint": "@surface.card"
+        }
+      ]
+    },
+    "burst": {
+      "family": "reaction",
+      "layers": [
+        {
+          "file": "glyphs/reactions/burst.svg",
+          "tint": "@text.1"
+        },
+        {
+          "file": "glyphs/reactions/burst-short.svg",
+          "tint": "a"
+        }
+      ]
+    },
+    "hops": {
+      "family": "reaction",
+      "layers": [
+        {
+          "file": "glyphs/reactions/hops.svg",
+          "tint": "@text.1"
+        },
+        {
+          "file": "glyphs/reactions/hops-arches.svg",
+          "tint": "a"
+        }
+      ]
+    },
+    "split-shield": {
+      "family": "reaction",
+      "layers": [
+        {
+          "file": "glyphs/reactions/split-shield-a.svg",
+          "tint": "a"
+        },
+        {
+          "file": "glyphs/reactions/split-shield-b.svg",
+          "tint": "b"
+        }
+      ]
+    },
+    "pulse": {
+      "family": "reaction",
+      "layers": [
+        {
+          "file": "glyphs/reactions/pulse.svg",
+          "tint": "@text.1"
+        },
+        {
+          "file": "glyphs/reactions/pulse-outer.svg",
+          "tint": "b"
+        }
+      ]
+    },
+    "frost-drop": {
+      "family": "reaction",
+      "layers": [
+        {
+          "file": "glyphs/reactions/frost-drop.svg",
+          "tint": "b"
+        },
+        {
+          "file": "glyphs/reactions/frost-drop-teeth.svg",
+          "tint": "@text.1"
+        }
+      ]
+    }
+  }
+}

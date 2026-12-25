@@ -1,0 +1,7 @@
+{
+  "id": "reaction/thermal-shock",
+  "burst": "crack",
+  "burstSize": 1.4,
+  "burstSeconds": 0.5,
+  "notes": "M6 B5 r2 (style guide §9 reactions, ≤ 0.5 s): a crack decal snapping across the floor (hot orange cracks, ice-blue rims) and armour plates falling off. Colours are the pair's element colours."
+}

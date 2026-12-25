@@ -20,7 +20,7 @@ def _cmd_list(cfg, args) -> int:
         print(f"  {k:22} {r.get('about', '')}")
     print("classes:")
     for k, c in cfg.classes.items():
-        extra = f"{c['triangles']} tris, {c['texture']}px tex" if "triangles" in c else ""
+        extra = f"{c['triangles']} tris, {c.get('texture', 0)}px tex" if "triangles" in c else ""
         print(f"  {k:22} prefix {c['prefix']:4} {extra}")
     print("steps:")
     for k, fn in sorted(load_all().items()):
@@ -174,6 +174,48 @@ def _cmd_status(cfg, args) -> int:
     return 0
 
 
+def _cmd_lint(cfg, args) -> int:
+    from .lint import core
+    only = set(args.only.split(",")) if args.only else None
+    results, ctx = core.run(args.targets, only=only)
+    print(core.report(results, ctx, verbose=args.verbose))
+    stale = core.unused_waivers(ctx) if not args.targets or args.targets == ["all"] else []
+    for w in stale:
+        print(f"note: waiver matched nothing (remove it?): {w.get('asset')} / {w.get('lint')}")
+    if args.json:
+        rows = [{"asset": r.asset.rel, "class": r.asset.cls, "kind": r.asset.kind, "failed": r.failed,
+                 "findings": [{"lint": f.lint, "status": f.status, "message": f.message,
+                               **({"waiver": f.waiver} if f.waiver else {})} for f in r.findings]} for r in results]
+        Path(args.json).write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    return 1 if any(r.failed for r in results) else 0
+
+
+def _cmd_review(cfg, args) -> int:
+    from .review import core as review
+    try:
+        if args.review_cmd == "sheet":
+            work, m = review.build(args.targets, batch=args.batch, crowd=args.crowd, crowd_image=args.crowd_image,
+                                   godot=cfg.raw.get("godot"))
+            n_a = sum(1 for i in m["items"] if i["kind"] == "asset")
+            print(f"{m['round']}: {n_a} asset(s), {len(m['items']) - n_a} pending waiver(s); golden set {len(m['golden'])}")
+            for note in m["notes"]:
+                print(f"note: {note}")
+            print(f"open {work / 'review.html'}")
+            print(f"then: uv run assetgen review record {m['round']} --reply \"accept all except ...\"  (or --reply-file reply.txt)")
+            return 0
+        reply = args.reply
+        if args.reply_file:
+            reply = Path(args.reply_file).read_text(encoding="utf-8")
+        if not reply:
+            print("give --reply TEXT or --reply-file FILE", file=sys.stderr)
+            return 2
+        review.record(args.round, reply, partial=args.partial, force=args.force, dry_run=args.dry_run)
+        return 0
+    except review.ReviewError as e:
+        print(f"assetgen review: {e}", file=sys.stderr)
+        return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="assetgen", description="Evolve's local AI asset pipelines (GPU via gpushare)")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -209,12 +251,32 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("status", help="the GPU broker's view of assetgen")
 
+    p = sub.add_parser("lint", help="the asset gate (style-guide.md section 18): assetgen lint [all|<class>|<file.glb|.png>|<folder>|palette|reviews]")
+    p.add_argument("targets", nargs="*", help="default: all (every shipped asset + the palette)")
+    p.add_argument("--only", help="comma-separated lint IDs")
+    p.add_argument("--json", help="also write the results as JSON here")
+
+    p = sub.add_parser("review", help="art review (Q-164): contact sheets beside the golden set, verdicts, the review log")
+    rsub = p.add_subparsers(dest="review_cmd", required=True)
+    q = rsub.add_parser("sheet", help="lint + contact sheets + review page for a batch: <class>|<file>|<stem glob>|waivers")
+    q.add_argument("targets", nargs="*", help="like lint targets, plus stem globs (wpn_*) and 'waivers' (default)")
+    q.add_argument("--batch", help="batch name for the round ID (default: the class, 'waivers' or 'batch')")
+    q.add_argument("--crowd", action="store_true", help="also take the 4P max-zoom crowd shot with the game (client must be built)")
+    q.add_argument("--crowd-image", help="use this screenshot as the crowd shot")
+    q = rsub.add_parser("record", help="parse the reviewer's reply and write the round file, log, ledger notes and waivers")
+    q.add_argument("round", help="round ID (weapon-r1) or its working folder")
+    q.add_argument("--reply", help="the reply text, e.g. \"accept all except wpn_bone-saw: blade too thin\"")
+    q.add_argument("--reply-file", help="a file with the reply (review.html saves reply.txt)")
+    q.add_argument("--partial", action="store_true", help="allow items without a verdict")
+    q.add_argument("--force", action="store_true", help="record a round that is already in the log")
+    q.add_argument("--dry-run", action="store_true", help="parse and print the verdicts, write nothing")
+
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname).1s %(name)s: %(message)s", datefmt="%H:%M:%S")
     cfg = config_mod.load(args.config)
     return {"list": _cmd_list, "new": _cmd_new, "gen": _cmd_gen, "ledger": _cmd_ledger, "doctor": _cmd_doctor,
-            "status": _cmd_status}[args.cmd](cfg, args)
+            "status": _cmd_status, "lint": _cmd_lint, "review": _cmd_review}[args.cmd](cfg, args)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,6 @@
+{
+  "id": "feature/door",
+  "renderer": "renderer/wall-segment",
+  "feature": { "height": 1.2, "postHeight": 1.7, "postWidth": 0.6, "postSpacing": 4 },
+  "notes": "N1 Issue 6 (ADR-0004 §6): a laser fence between steel posts (user 2026-11-17), the look WorldView.Doors.cs drew. Lamps: red = up, amber blinking = about to change, dark = open."
+}

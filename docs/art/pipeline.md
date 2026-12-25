@@ -1,6 +1,10 @@
 # Art pipeline and budgets
 
-Status: Draft · Owner: art-director · Last updated: 2026-11-04
+Status: Approved (user, 2026-12-11) · Owner: art-director · Last updated: 2026-12-21
+
+> **Revision 2026-12-21 (N1 Issue 18, [`reviews/2026-12-21-enemies-r1.md`](reviews/2026-12-21-enemies-r1.md)):** §4 and §5 follow the style guide's new machine rig (§14) and the 8-colour limit for mini-bosses and bosses (§18 #6). No budget changed.
+
+> **Revision 2026-11-24 (N1 Issue 1 gap fill; approved with the whole doc by the user 2026-12-11):** §5 budgets now match `classes.json` and the M6 decisions (character 4,000, weapon 600, implant 1,000, enemy-mid and heavy 2,000) and add materials and draws per class; §4 names (`vfx_` replaces `fx_`; `ico_`, `bg_`, `sfx_`, `shp_` added) and sockets point to the style guide §14 rig standard. The lint thresholds are in `style-guide.md` §18. Evolved count ~30 (Q-141).
 
 > **Revision 2026-11-04:** the look moved to minimalist cartoon (user's direction; `style-guide.md` §0). Cleanup now uses smooth shading instead of planar facets, and the live prompt templates are `tools/assetgen/data/prompts.json` (§3).
 > **Revision 2026-11-04 (M1 playtest, C3):** the user: "make the models more minimal, less polygons (can redo the already created ones when we do a larger batch)". §5 triangle budgets cut ~40–65% to fit "a few big shapes" (the reasoning is under the §5 table); `classes.json` and the `concept` prompt follow. Bulwark, Brute and Railgun are regenerated in the next larger batch, not now.
@@ -42,7 +46,7 @@ Honest note: for **hard-surface** assets (weapons, implants, props), a hand bloc
 - **Master materials:** one toon shader per class (character, crowd, prop, ground, decal, bullet). Assets never ship their own shaders.
 - **Prompt templates:** the source of truth is `tools/assetgen/data/prompts.json` (`concept`, `icon`, `background`, `texture`); fill the `{}` fields and keep the rest fixed. The view and pose come from the class's `pose` in `classes.json`.
   > Avoid: realistic, high detail, thin parts, small parts, surface texture, fur, hair strands, transparent parts, text.
-- **Lint script** (Blender headless): triangle count ≤ class budget; only `pal_*` materials; no image textures except allowed ones; bounds within the size class; required sockets present; +Z-forward / feet-origin check.
+- **Lint gate** (`assetgen lint`, N1 Issue 16): the thresholds and their data homes are in `style-guide.md` §18 (triangles, materials, size class, pivot, palette, reserved hues, value band, silhouette, sockets, icons, file size, name, provenance).
 
 ## 4. Formats, naming, units
 | Item | Standard |
@@ -50,29 +54,33 @@ Honest note: for **hard-surface** assets (weapons, implants, props), a hand bloc
 | Format | glTF 2.0 binary `.glb` (Godot imports it natively) |
 | Units and axes | 1 u = 1 m; Y up; models face Blender −Y (glTF/Godot +Z, Godot's `MODEL_FRONT`); pivot at the feet, ground at y = 0 |
 | Standard character | 1.7 u ±0.15 tall, ~1.0 u wide (this sets the camera rule) |
-| Names | `<prefix>_<name>[_<variant>].glb`, names in kebab-case. Prefixes: `chr_` character · `imp_<strain>_<slot>` implant · `wpn_` base weapon · `evo_` Evolved weapon · `enm_` enemy · `bos_` boss · `env_<biome>_` kit piece · `pik_` pickup · `fx_` VFX · `pal_` palette · `tex_` texture · `vat_` VAT texture |
-| Rig sockets | `sock_head`, `sock_torso_back`, `sock_arm_l`, `sock_arm_r`, `sock_legs`, `sock_orbit_1..4` (weapons) |
+| Names | `<prefix>_<name>[_<variant>].<ext>`, names in kebab-case (as built: `imp_cryo-arms.glb`, `env_containment-vent-damaged.glb`). Prefixes: `chr_` character · `imp_<strain>-<slot>` implant · `wpn_` base weapon · `evo_` Evolved weapon · `enm_` enemy · `bos_` boss and mini-boss · `env_<biome>-` kit piece · `shp_` shop kit · `pik_` pickup · `vfx_<family>-` VFX (`vfx-language.md` §8; replaces `fx_`) · `ico_<wpn|evo|imp>_` rendered icon (`style-guide.md` §17) · `bg_` background · `pal_` palette · `tex_` texture · `vat_` VAT texture · `sfx_` sound. The lint (style guide §18 #19) checks the prefix against the class |
+| Rig nodes and sockets | the bone and node names in `style-guide.md` §14 (player biped, creature, machine, boss part rig). Implants mount by bone; orbit positions are presentation data; `sock_<name>` empties are attach points (e.g. `sock_muzzle`) |
 | Folders | TBD with tech-architect when the game project starts. Proposal: `art-src/<class>/<name>/` (`.blend`, `concept.png`, `prompt.md`, `gen/`) and `<game>/assets/<class>/` (`.glb`). Large binaries need LFS once a repo exists (ask first) |
 
 ## 5. Budgets per entity class (Steam Deck is the floor)
-| Asset | Purpose | Triangles | Bones | Textures | Draws | Frames / states | Priority |
-|---|---|---|---|---|---|---|---|
-| Player character | 4 on screen | 1,200–2,000 | ≤ 45 (shared rig) | palette + optional 512² emission | body + outline | ~10 shared clips | P1 |
-| Implant piece | 32 kit pieces | ≤ 200 (arms pair ≤ 300) | rigid on a socket | palette | 1 each (≤ 16 on screen) | off / 2-set / 3-set glow | P1 |
-| Base weapon | ~30 | 100–300 | 0–2 moving parts | palette | 1 each (≤ 16+) | idle, fire (code) | P1 |
-| Evolved weapon | ~35–45 | 300–600 | ≤ 4 | palette + emission | 1 | signature motion | P2 |
-| Swarm enemy | MultiMesh + VAT | 100–300 | VAT | palette + VAT | 1 per archetype (+ shadow) | 3–4 clips ≤ 24 frames | P1 |
-| Mid/heavy enemy | MultiMesh + VAT | 300–1,000 | VAT | palette + VAT | 1 per archetype | 4 clips | P1 |
-| Elite trait | shader overlay | +0 | — | — | 0 extra | 6 traits | P2 |
-| Mini-boss | skinned | 2,500–4,000 | ≤ 80 | palette + 1024² emission | ≤ 4 | 8–12 clips | P2 |
-| Biome boss | skinned | 5,000–8,000 | ≤ 120 | same | ≤ 6 | 10–16 clips | P2 |
-| Enemy bullet | procedural quad | 2 | — | none | 1 per shape | — | P0 |
-| Telegraph decal | procedural quad | 2 | — | none | 1 per shape type | fill progress | P0 |
-| Player projectile | quad or tiny mesh | 2–40 | — | none | 1 per element × type | — | P1 |
-| Pickup | MultiMesh | 30–100 | — | palette | 1 per type | bob/spin | P1 |
-| Biome kit / shop kit piece | static | 20–800 | — | palette + one 1024² trim sheet per biome | merged or MultiMesh | doors/hazards 2–4 states | P1 (biome 1) |
+Triangles and texture are the lint maxima (`tools/assetgen/data/classes.json`, which mirrors this table; change it here first). **Materials** = `pal_*` material slots in the shipped `.glb`, emissive included (style guide §0: 2–4 colours + 1 accent; mini-bosses and bosses up to 8, §18 #6). **Draws** = main-pass draw calls per instance after the client merges flat-colour surfaces, outline pass included (assumption; checked with `bench.ps1 -Census`). Lower is always fine.
 
-**Why these numbers (revised 2026-11-04, minimal look):** the upper number is the `classes.json` decimation target and the lint maximum. A budget = shapes × triangles per shape. §0 of `style-guide.md` allows 3–6 big shapes. The largest view is the 256 px inspect/shop render, where a smooth-shaded rounded shape needs ~12–16 segments around its silhouette to look round (≈ 120–250 triangles; smooth normals and the toon ramp hide facets inside the outline). In play the camera shows far less: player ≈ 48–65 px tall, swarm ≈ 29 px, a weapon ≈ 10–15 px, so 8–12 segments are enough there.
+| Asset | `classes.json` key | Triangles max | Shipped texture | Materials | Rig | Draws / instance (target) | Frames / states | Priority |
+|---|---|---|---|---|---|---|---|---|
+| Player character | `character` | **4,000** (user, 2026-11-14) | body texture snapped to `pal_master`, ≤ 1024² (Q-073) | 1 body + ≤ 1 emissive | shared 13-bone biped | ≤ 4 (body, outline, patch, ring) | 6 clips built, ~10 planned (§14) | P1 |
+| Implant piece | `implant` | **1,000** (an arms pair counts as one) | none (flat) | ≤ 4 | rigid on a bone | ≤ 2 (≤ 16 on screen) | off / 2-set / 3-set glow | P1 |
+| Base weapon | `weapon` | **600** (B0 r1) | none | ≤ 4 | 0–2 moving parts | ≤ 2 | idle, fire (code) | P1 |
+| Evolved weapon | `evolved` | 600 | none | ≤ 5 | ≤ 4 parts | ≤ 3 | signature motion | P2 |
+| Swarm enemy | `enemy-swarm` | 300 | none | ≤ 4 | creature or machine, ≤ 16 bones | **≤ 6** (≈ 8 today on the Crawler; the 4P cap must fit 2,000 per frame) | walk, wind-up, attack, flinch | P1 |
+| Mid enemy | `enemy-mid` | **2,000** | none | ≤ 5 | creature or machine, ≤ 24 bones | ≤ 8 | same | P1 |
+| Heavy enemy | `enemy-heavy` | **2,000** (B0 r3) | none | ≤ 5 | creature or machine, ≤ 24 bones | ≤ 8 | same | P1 |
+| Elite trait | — | +0 (shader overlay) | — | — | — | +1 (overlay) | 6 traits | P2 |
+| Mini-boss | `miniboss` | 4,000 | none, or ≤ 1024² if organic | ≤ 8 across parts | part rig, ≤ 24 nodes | ≤ 30 | per spec | P2 |
+| Biome boss | `boss` | 8,000 | none, or ≤ 2048² if organic | ≤ 8 across parts | part rig, ≤ 24 nodes | ≤ 40 | per spec | P2 |
+| Enemy bullet | — | 2 (procedural quad) | none | — | — | 1 per shape (MultiMesh) | — | P0 |
+| Telegraph decal | — | 2 (procedural quad) | none | — | — | 1 each | fill progress | P0 |
+| Player projectile | — | 2–40 | none | — | — | 1 per element × type (MultiMesh) | — | P1 |
+| Pickup | `pickup` | 100 | none | ≤ 3 | — | 1 per type (MultiMesh) | bob / spin | P1 |
+| Biome kit / shop kit piece | `stage-kit` / `shop-kit` | 800 | none (the floor is a shader) | ≤ 4 | — | merged or MultiMesh | doors / hazards 2–4 states | P1 |
+| Rendered icon | `icon` | — | 256² PNG master | — | — | — | — | P1 |
+
+**Why these numbers (revised 2026-11-04, minimal look; since raised where the user found meshes jagged, see the review notes):** the upper number is the `classes.json` decimation target and the lint maximum. A budget = shapes × triangles per shape. §0 of `style-guide.md` allows 3–6 big shapes. The largest view is the 256 px inspect/shop render, where a smooth-shaded rounded shape needs ~12–16 segments around its silhouette to look round (≈ 120–250 triangles; smooth normals and the toon ramp hide facets inside the outline). In play the camera shows far less: player ≈ 48–65 px tall, swarm ≈ 29 px, a weapon ≈ 10–15 px, so 8–12 segments are enough there.
 - **Character 2,000:** ~6 rounded shapes plus hands and a flat face at 256 px. Skinned on the shared rig, so a few extra loops at the joints. Was 5,000.
 - **Heavy enemy 1,000** (swarm 300): 4–6 shapes / 3–4 shapes, seen only in play. VAT texture width = vertex count, so fewer triangles also means smaller VAT textures. Was 1,500 / 400.
 - **Weapon 300** (Evolved 600): 3–4 mostly hard-surface parts (a 12-sided cylinder is 48 triangles). Evolved = two parent shapes + one signature part. Was 600 / 1,200; the Railgun is the reason.
@@ -89,7 +97,7 @@ Hours are for one hobbyist-level artist `(assumption)` and cover mesh, cleanup, 
 | Characters | ~20 | shared rig, so no per-character animation | 240–400 | 120–240 |
 | Shared player animation set | 1 × ~10 clips | done once | 30–60 | 30–60 |
 | Base weapons | ~30 | hard-surface | 60–120 | 45–90 |
-| Evolved weapons | ~35–45 | kitbash + signature VFX (the VFX dominates) | 160–320 | 120–240 |
+| Evolved weapons | ~30 (Q-141; 24 at the 1.0 minimum) | kitbash + signature VFX (the VFX dominates) | 120–240 | 90–180 |
 | Enemy archetypes | 14 | mesh + VAT clips | 140–224 | 84–168 |
 | Biome enemy variants | ~20 | palette rows + small kitbash | 40–80 | 30–60 |
 | Bosses | 6 (3 mini + 3 biome) | own rigs, arena-changer states | 180–360 | 120–270 |
@@ -120,3 +128,4 @@ Hours are for one hobbyist-level artist `(assumption)` and cover mesh, cleanup, 
 - **2026-11-17 (build-legibility session, Q-141 decided (a)):** each base weapon gets **2 fusion partners** at launch, so recipes ≈ base weapons: **~30 Evolved** with Q-049's ~30 base weapons (up to ~40 if the base pool grows; TBD in `progression.md` Content math), not ~35–45. Both Evolved rows (~35–45) change. Owner to update the body.
 - **2026-12-25 (main session, menu scene):** new class **hero model** for close cameras (menu scene only, never in play): `tools/assetgen/blender/hero.py` rebuilds a shipped rigged GLB's surface at 27k–67k triangles (closed solid, smoothed, clean colour borders as vertex colours, no textures) and copies its skeleton, bind poses and clips, so the in-game gait and creature code drives it. Specs: `art-src/hero/<name>.json`; models: `client/art/hero/`; opt-in per entry with `"hero"` in `presentation/*/*.json`. Made for Baseline, Crawler and Brute (Lunger and Guard: next note). No change to the §5 in-game budgets. Bench (integrated GPU, 1280×800): 11–12 ms GPU for the whole scene; SSAO is off (3 ms).
 - **2026-12-25 (main session, Lunger and Guard v2; user: "the lunger and the guard both need model updates and better rigging"; proposed, awaiting the user's verdict):** new route for creatures whose generated mesh can't be rigged (the Lunger's hind feet hung off the floor; the Guard's arms and rifle were fused to the chest): `tools/assetgen/blender/sculpt.py` models the accepted concept from smooth solids (`art-src/enemy-mid/<name>/sculpt.json`), each part on a named bone, and writes the game model (2,000 tris, the enemy-mid budget) and the hero model (34–36k) on one skeleton. No AI, no textures, deterministic. Rig: `creature.limbs` in `presentation/enemies/*.json` (planted feet with bending knees, hands that hold a bone), solved in `WorldView.Creatures.cs`; the self-test fails if planted feet slide or a hand leaves its grip. `smoothNormals` lets the hostile rim use the model's own normals. Bench (iGPU, 1280×800, w3-survive, 239 enemies): 99 → 95 fps, main thread +0.5 ms, GPU unchanged. The old `creature-rig.json` files describe the v1 models only. Attacks are `creature.tracks`: timed poses joined by one smooth curve (coil, push off, stretch, land, absorb), replacing separate wind-up, strike and recovery poses that snapped; the self-test fails if a body part jumps between two frames.
+- **2026-12-25 (main session, merge with N1; proposed):** Lunger and Guard v2 brought to the N1 gate: flat `pal_*` colours in the game models (soft colour borders only in the hero models), §14 bone names, 24 and 18 bones. `assetgen lint` gained a `hero` class (≤ 70k tris; its colours are not checked, because the shipped model's are). One waiver waits for the user: `*_guard` pivot (his rifle points forward; feet centred). His silhouette waiver was approved for the v1 model, so it needs a second look. Up close the N1 flame band hid the models, so the menu camera uses a lower, thinner one (`close_camera` in `status_look.gdshaderinc`); play is unchanged.

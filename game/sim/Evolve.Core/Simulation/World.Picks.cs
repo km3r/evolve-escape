@@ -114,6 +114,7 @@ public sealed partial class World
         int[] odds = pool.TierOdds[0].Weights;
         foreach (TierOddsDef t in pool.TierOdds)
             if (level >= t.FromLevel) odds = t.Weights;
+        if (pool.LuckPerPoint > 0f) odds = LuckyOdds(odds, pool.LuckPerPoint * Luck(slot));
 
         var cards = new List<PickCard>(pool.Cards.Length);
         var used = new bool[pool.Cards.Length];

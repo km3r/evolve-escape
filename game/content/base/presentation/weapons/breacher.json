@@ -1,0 +1,14 @@
+{
+  "id": "weapon/breacher",
+  "model": "res://art/weapons/evo_breacher.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "streak": "bar",
+    "streakWidth": 2.5,
+    "muzzle": "cone",
+    "muzzleSize": 0.9
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/evolved-kit.json), 2026-12-23; not reviewed by the user yet."
+}

@@ -1,0 +1,38 @@
+{
+  "id": "enemy/burrower",
+  "display": "Burrower",
+  "notes": "Spec: docs/design/content/enemies/burrower.md. Digs in, tunnels out of reach under a dirt trail, cracks the ground under its target, bursts out, then sits exposed for 100 f. Damage over time keeps ticking on it underground.",
+  "tags": [],
+  "threatCost": 3,
+  "stats": {
+    "hp": 55,
+    "moveSpeed": 4.8,
+    "radius": 0.55,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    3,
+    5,
+    6,
+    8
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/burrow",
+      "heavy": true,
+      "tokensPerTarget": 1,
+      "tokenGroup": "pin",
+      "params": {
+        "digInTicks": 24,
+        "tunnelTicks": 180,
+        "surfaceRange": 1,
+        "windupTicks": 42,
+        "radius": 2,
+        "damage": 14,
+        "kind": "hit",
+        "knockback": 1,
+        "recoveryTicks": 100
+      }
+    }
+  ]
+}

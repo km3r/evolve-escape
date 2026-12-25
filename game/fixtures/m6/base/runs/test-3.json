@@ -1,0 +1,7 @@
+{
+  "id": "run/test-3",
+  "display": "Test run: 3 waves",
+  "notes": "M2 Issue 2: three Cellblock A Survive waves with a break after each. M3 replaces flat runs with biomes; numbers are core-loop.md proposals.",
+  "waves": ["wave/cellblock-survive", "wave/cellblock-survive", "wave/cellblock-survive"],
+  "arena": "arena/cellblock-a"
+}

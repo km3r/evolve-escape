@@ -1,6 +1,6 @@
 {
   "id": "weapon/cryoflare-beacon",
-  "display": "Cryoflare Beacon",
+  "display": "Cryoflare Beacon", "short": "Beacon",
   "description": "",
   "notes": "Evolved. Spec: docs/design/content/evolved/cryoflare-beacon.md (Approved 2026-11-05). Working name. Two-part hybrid: by hand Thermal flares that mark and set off this weapon's armed mines within 3 u; always the Cryo mines (weapon/cryoflare-mines). Not built: unarmed mines going off when they finish arming near the mark; mark maxActiveTargets 1. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 31 -> 25.",
   "tags": [

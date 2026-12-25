@@ -1,0 +1,16 @@
+{
+  "id": "item/ballistics-chip",
+  "display": "Ballistics Chip",
+  "description": "Firearms deal +10% damage.",
+  "tags": [],
+  "price": 21,
+  "modifiers": [
+    {
+      "stat": "stat/firearm-damage",
+      "op": "flat",
+      "value": 0.1
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/ballistics-chip.md (Approved 2026-11-05).",
+  "rarity": 1
+}

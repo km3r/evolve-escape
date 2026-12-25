@@ -32,31 +32,15 @@ public partial class Main
         ["warden"] = (["run goto 4"], 0, true),
         ["escape"] = (["run goto 6"], 0, false), // Freight Dock: gas steps and bulkhead doors
         ["lockdown-ai"] = (["run goto 7"], 0, true),
+        ["labs-hold"] = (["run goto 5"], 180, false), // Biome 2 ("labs-" scenes play run/labs): hatching nodes, menders, the sinking floor
+        ["labs-escape"] = (["run goto 6"], 0, false),
+        ["labs-boss"] = (["run goto 7"], 0, true), // Specimen Zero
         ["break"] = (["run goto 6", "wave win"], 0, false), // the break's PICKS tab (11 picks waiting each)
         ["break-shop"] = (["run goto 6", "wave win"], 0, false), // every panel on its SHOP tab
         ["break-loadout"] = (["run goto 6", "wave win"], 0, false), // every panel on its LOADOUT tab
     };
 
     public static IEnumerable<string> BenchSceneNames => BenchScenes.Keys;
-
-    private static readonly string[][] BenchBuilds =
-    [
-        ["weapon/tesla-coil", "weapon/rot-grinder", "weapon/coilgun", "weapon/incinerator"],
-        ["weapon/tesla-coil", "weapon/bone-saw", "weapon/railgun", "weapon/acid-sprayer"],
-        ["weapon/auto-shotgun", "weapon/attack-drone", "weapon/cryo-grenade", "weapon/napalm-lance"],
-        ["weapon/spore-pod", "weapon/gunship-drone", "weapon/coilgun-arc", "weapon/shatter-baton"],
-    ];
-
-    private static readonly string[][] BenchImplants =
-    [
-        ["spotter-lens", "discharge-coil", "hydra-gland", "frost-treads"],
-        ["targeting-eye", "reactive-plating", "cryo-lattice-implant", "spring-tendons"],
-        ["synapse-relay", "shard-spine", "stim-injectors", "frost-treads"],
-        ["taunt-gland", "discharge-coil", "hydra-gland", "spring-tendons"],
-    ];
-
-    private static readonly string[] BenchSerums = ["overclock-serum", "galvanic-serum", "ionized-serum", "adrenal-serum", "hypertrophy-serum", "coolant-serum", "focus-serum", "reflex-serum"];
-    private static readonly string[] BenchItems = ["power-cell", "riot-vest", "surgical-steel", "ricochet-rounds", "targeting-chip"];
 
     /// <summary>Starts the named scene: a 4P Biome 1 run with the late-game builds, then the scene's own lines.</summary>
     private void StartBenchRun(string scene)
@@ -70,15 +54,17 @@ public partial class Main
         _benchRunScene = scene;
         _benchFill = def.Fill;
         bool light = def.Light;
-        _runId = "run/biome-1";
-        _characters = ["character/bulwark", "character/baseline", "character/overclocked", "character/cryo-failure"];
+        // The run, characters and late-game builds are data (presentation/defaults.json "bench", N1 Issue 10).
+        Evolve.Core.Content.BenchDefaultsDef bench = _content.Defaults.Bench;
+        _runId = scene.StartsWith("labs-", StringComparison.Ordinal) ? "run/labs" : bench.Run.Length > 0 ? bench.Run : _content.Defaults.Run;
+        _characters = bench.Characters;
         var lines = new List<string> { "god all on" };
         for (int p = 1; p <= 4 && !light; p++)
         {
-            foreach (string w in BenchBuilds[p - 1]) lines.Add($"give weapon {w} {p}");
-            foreach (string m in BenchImplants[p - 1]) lines.Add($"give mutation mutation/{m} {p}");
-            foreach (string m in BenchSerums) lines.Add($"give mutation mutation/{m} {p}");
-            foreach (string i in BenchItems) lines.Add($"give item item/{i} {p}");
+            foreach (string w in bench.Builds.ElementAtOrDefault(p - 1) ?? []) lines.Add($"give weapon {w} {p}");
+            foreach (string m in bench.Implants.ElementAtOrDefault(p - 1) ?? []) lines.Add($"give mutation {m} {p}");
+            foreach (string m in bench.Serums) lines.Add($"give mutation {m} {p}");
+            foreach (string i in bench.Items) lines.Add($"give item {i} {p}");
             lines.Add($"give currency 900 {p}");
             lines.Add($"give xp 900 {p}");
         }

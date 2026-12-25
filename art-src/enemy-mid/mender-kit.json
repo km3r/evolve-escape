@@ -1,0 +1,161 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-23, for Biome 2. Blender frame: z up, front -Y, metres at game size. Not reviewed by the user yet. Thin and stooped, holding a glowing lantern growth out in front.",
+ "_prefix": "enm",
+ "mender": {
+  "parts": [
+   {
+    "shape": "capsule",
+    "radius": 0.2,
+    "length": 0.5,
+    "axis": "z",
+    "rotate": [
+     24,
+     0,
+     0
+    ],
+    "segments": 10,
+    "at": [
+     0,
+     0.34,
+     0.62
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.17,
+    "squash": 0.9,
+    "cut": 0.8,
+    "segments": 10,
+    "at": [
+     0,
+     0.12,
+     1.05
+    ],
+    "colour": "mutant"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.04,
+     0.04
+    ],
+    "at": [
+     0,
+     -0.03,
+     1.06
+    ],
+    "colour": "hostile"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.03,
+    "length": 0.56,
+    "axis": "y",
+    "segments": 6,
+    "rotate": [
+     -14,
+     0,
+     0
+    ],
+    "at": [
+     0,
+     -0.24,
+     1.0
+    ],
+    "colour": "mutant-dark"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.17,
+    "squash": 1.0,
+    "cut": 1,
+    "segments": 12,
+    "at": [
+     0,
+     -0.58,
+     0.86
+    ],
+    "colour": "light"
+   },
+   {
+    "shape": "ring",
+    "radius": 0.13,
+    "thickness": 0.03,
+    "height": 0.06,
+    "segments": 10,
+    "at": [
+     0,
+     -0.58,
+     0.98
+    ],
+    "colour": "mutant-dark"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.07,
+    "length": 0.3,
+    "axis": "z",
+    "segments": 8,
+    "at": [
+     0.14,
+     0.42,
+     0.2
+    ],
+    "colour": "mutant-dark"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.07,
+    "length": 0.3,
+    "axis": "z",
+    "segments": 8,
+    "at": [
+     -0.14,
+     0.42,
+     0.2
+    ],
+    "colour": "mutant-dark"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.07,
+    "radius2": 0.16,
+    "length": 0.34,
+    "axis": "z",
+    "rotate": [
+     -30,
+     38,
+     0
+    ],
+    "segments": 6,
+    "at": [
+     0.24,
+     0.52,
+     0.86
+    ],
+    "colour": "mutant"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.07,
+    "radius2": 0.16,
+    "length": 0.34,
+    "axis": "z",
+    "rotate": [
+     -30,
+     -38,
+     0
+    ],
+    "segments": 6,
+    "at": [
+     -0.24,
+     0.52,
+     0.86
+    ],
+    "colour": "mutant"
+   }
+  ]
+ }
+}

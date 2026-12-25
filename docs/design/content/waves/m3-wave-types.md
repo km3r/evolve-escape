@@ -45,7 +45,7 @@ Max alive values are readability ceilings; Biome 1 at 1P rarely passes ~40 alive
 ### Hunt: kill the marked target(s)
 | Param | Value (range) | Note |
 |---|---|---|
-| Targets (1–2P) | W2–W3: **1** · W4–W5: **2**; **+1 at 3P+** (Q-097) | body from the wave's `targetPool` (Biome 1: Brute, Guard, Shield projector), the extra one too (QA G11); elite package + 1 random trait, marked on screen and in the HUD |
+| Targets (1–2P) | W2: **1** · W3–W5: **2** (W3 was 1 until 2026-12-22); **+1 at 3P+** (Q-097) | body from the wave's `targetPool` (Biome 1: Brute, Guard, Shield projector), the extra one too (QA G11); elite package + 1 random trait, marked on screen and in the HUD |
 | Target HP (1P, set by the wave, not the body) | W2 **540** · W3 **800** · W4 **900** each · W5 **1,150** each (±20%) | ≈ 12–18 s of half the median loadout's DPS (autos split onto escorts) |
 | HP by N | total = `targetHp × baseTargets × playerMult(N)`, **split evenly** over the targets (Q-097) | more things, not spongier things (§4 table) |
 | Spawn | first at 4 s, then every **12 s** (10–18) or when the previous dies, whichever is first; 60 f marker inside F, ≥ **10 u** from players | targets stagger, never all at once |
@@ -161,8 +161,8 @@ Numbers by **N**; requirements by **min(A, needed)**. Lengths are the same at ev
 | Spawn rate / budget (all types) | ×1.0 | ×1.6 | ×2.1 | ×2.6 | `playerMult(N)` |
 | Enemy HP | ×1.0 | ×1.1 | ×1.2 | ×1.3 | `difficulty.md` |
 | Purge quota (W2) | 67 | ≈107 | ≈141 | ≈174 | × playerMult |
-| Hunt targets (W3 / W5) | 1 / — | 1 / 2 | 2 / 3 | 2 / 3 | +1 at 3P+ (Q-097); W5 Hunt is 2P+ only (`containment.md`) |
-| Hunt HP per target (× base, W3 / W5) | 1.0 / — | 1.6 / 1.6 | 1.05 / 1.4 | 1.3 / 1.73 | total = playerMult, split |
+| Hunt targets (W3 / W5) | 2 / — | 2 / 2 | 3 / 3 | 3 / 3 | +1 at 3P+ (Q-097); W5 Hunt is 2P+ only (`containment.md`) |
+| Hunt HP per target (× base, W3 / W5) | 1.0 / — | 1.6 / 1.6 | 1.4 / 1.4 | 1.73 / 1.73 | total = playerMult, split |
 | Lockdown vents (W3 / W5 hardened) | 3 / 4 | 3 / 4 | 4 / 5 | 4 / 5 | +1 at 3P+ (Q-097) |
 | Vent HP per vent (× base, W3 / W5) | 1.0 / 1.0 | 1.6 / 1.6 | 1.58 / 1.68 | 1.95 / 2.08 | total = playerMult, split |
 | Hold charge per zone (2 zones) | 0.5 × 40 s | 0.75 × 40 s | 0.75 × 40 s | 0.75 × 40 s | rate by min(k, A)/A per zone (Q-098) |
@@ -191,7 +191,7 @@ Numbers by **N**; requirements by **min(A, needed)**. Lengths are the same at ev
 |---|---|---|---|---|---|
 | W1 | Survive | 45 | — / timer | — | 33 |
 | W2 | Purge | 50 | 70 / 100 | 5 | 41 (Choice 1) |
-| W3 (Choice 1) | Hunt, 1 target (50) · Lockdown, 3 vents (55) · Survive (45) | 50 | per type | 6 (Hunt, Lockdown) | 33 |
+| W3 (Choice 1) | Hunt, 2 targets (50) · Lockdown, 3 vents (55) · Survive (45) | 50 | per type | 6 (Hunt, Lockdown) | 33 |
 | Mini-boss | Warden Unit | 70 | 100 / 150 | — | 33 |
 | W4 | Hold, 2 zones | 55 | 75 / 110 | 7 | 41 (Choice 2) |
 | W5 (Choice 2) | Escape (42) · Lockdown hardened, 4 vents, elite chance ×1.5 (55) · Hunt, 2 targets, 2P+ only (50) | 49 (solo 48.5) | per type | 8 (Lockdown, Hunt) | 33 |
@@ -231,3 +231,10 @@ Still open (not user questions): the Lockdown AI's hard limit (level-boss-design
 
 ### 2026-11-13 difficulty-designer (playtest C1, human-strength retune)
 - The budgets, quotas, vent HP and Hunt HP here were checked only against god-mode bots. `difficulty.md` "Human-strength baseline" (Proposed) gives the first-guess moves: B0 120 → 100, W1 ×0.9 with HP ×0.8, `Q0` 60 → 50, vent HP ×0.65, Hunt HP ×0.75, objective totals by N 1.8 / 2.5 / 3.2. This spec's numbers change once a `human-normal` sweep confirms them. User OK on C1: 2026-11-13.
+
+### 2026-12-22 Hunt W3 (playtest H5, user: "Hunt too easy", then "Start with those three")
+- One target died in 14 s (`skilled`) to 23 s (`human-normal`) at 1P against the 50 s target. Now 2 targets (3 at 3P+), the next one 20 s after the last or as soon as it dies, 700 HP each, with the same total reward split between them.
+- The pool is Brute, **Lunger**, Guard. With an elite Guard second, 17–20% of solo `human-normal` runs hit the 100 s limit, because it keeps backing away. The Lunger comes to you.
+- Bots, god mode, greedy-dps, median (runs that hit 100 s): `human-normal` 1P 43 s (6%), 2P 46 s (0%), 4P 50 s (0%); `skilled` 30 / 31 / 30 s. 1P 80 seeds, 2P and 4P 40.
+- Not changed: the W5 Hunt (Choice 2, 2P+) still has a Guard second. Check it for the same problem.
+- Solo fails (6%) are above the ≤ 2% goal in `difficulty.md`. For difficulty-designer: 600 HP gives 3% and a 41 s median.

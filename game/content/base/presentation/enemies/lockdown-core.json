@@ -3,12 +3,37 @@
   "model": "res://art/bosses/bos_lockdown-core.glb",
   "scale": 0.222,
   "yOffset": 0,
-  "notes": "M6 B3 boss r1 accepted 2026-11-15 (user: 'Accept them all'): built from primitives by tools/assetgen/blender/kit.py (spec art-src/boss/bosses-kit.json); 2632 tris, flat pal_master colours, sealed pose: plinth, dark eye core, four iris petals with hostile lock lamps; exported in groups (base, core, petal_0-3, lamp_0-3); the client opens the iris from the sim's shell state (WorldView.Iris.cs, asset-list section 2). Built at game size: scale = 0.4 / the sim radius. ",
-  "iris": {
-    "open": 50,
-    "warn": 35,
-    "openFrames": 12,
-    "sealFrames": 6,
-    "skew": 8
+  "notes": "M6 B3 boss r1 accepted 2026-11-15 (user: 'Accept them all'): built from primitives by tools/assetgen/blender/kit.py (spec art-src/boss/bosses-kit.json); 2632 tris, flat pal_master colours, sealed pose: plinth, dark eye core, four iris petals with hostile lock lamps; exported in groups (base, core, petal_0-3, lamp_0-3); the client opens the iris from the sim's shell state (asset-list section 2). N1 Issue 9: the part rig drives it from channel/shell and channel/window-left (rig-driver/hinge); rig-driver/attack-sources draws where each attack comes from (emitter, purge vent, pod hatch, floor conduits). Built at game size: scale = 0.4 / the sim radius. ",
+  "rig": {
+    "drivers": [
+      {
+        "use": "rig-driver/hinge",
+        "nodes": [
+          "petal_*"
+        ],
+        "lamps": [
+          "lamp_*"
+        ],
+        "core": "core",
+        "from": "channel/shell",
+        "timer": "channel/window-left",
+        "params": {
+          "open": 50,
+          "warn": 35,
+          "openFrames": 12,
+          "sealFrames": 6,
+          "skew": 8
+        }
+      },
+      {
+        "use": "rig-driver/attack-sources",
+        "params": {
+          "crown": 1.8,
+          "ventRadius": 1.95,
+          "beamWidth": 1.5,
+          "podRadius": 2
+        }
+      }
+    ]
   }
 }

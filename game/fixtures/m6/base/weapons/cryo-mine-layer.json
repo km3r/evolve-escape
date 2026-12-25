@@ -1,0 +1,9 @@
+{
+  "id": "weapon/cryo-mine-layer", "display": "Cryo Mine Layer",
+  "notes": "Spec: docs/design/content/weapons/cryo-mine-layer.md (Proposed). Places mines toward enemies; they arm in 30 f and burst for 2 chill stacks (cap 4).",
+  "tags": ["mode:auto", "family:tech", "delivery:deployable", "element:cryo", "tier:1"],
+  "stats": { "damage": 14, "attacksPerSecond": 0.7, "range": 7, "procCoefficient": 0.8, "statusStacks": 2 },
+  "delivery": { "use": "delivery/mine", "params": { "armTicks": 30, "triggerRadius": 0.8, "burstRadius": 1.6, "cap": 4 } },
+  "fusesWith": ["weapon/flare-pistol"],
+  "price": 15
+}

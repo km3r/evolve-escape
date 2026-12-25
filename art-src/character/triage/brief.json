@@ -1,23 +1,217 @@
 {
-  "version": 1,
-  "recipe": "character-3d-from-image",
+  "version": 2,
+  "recipe": "character-3d-zones",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
-  "subject": "Triage: an escaped field-medicine test subject, toy-like chunky proportions: a round head in a tan skin tone wearing a plain dark wine-coloured surgical cap, two small black dot eyes, no nose, no mouth, an off-white one-piece jumpsuit, a dark wine-coloured medical harness across the chest, two round clear IV bags on short poles on the back with thin tubes looping to the arms, small vent nozzles on the shoulders, dark charcoal mitten gloves and boots",
-  "motif": "sci-fi lab escape, improvised medical gear, muted wine and off-white, no cross symbols",
-  "negative": "realistic face, nose, ears, hair strands, smile, teeth, weapon, text, logo, animated film character, red cross, cross symbol, bright red, teal, green, mint",
-  "variants": 4,
-  "seed": 6803,
-  "_history": "v1 (M6 B1a, 2026-11-15): unlit vinyl-toy concept in Baseline's look, default high three-quarter view; the readable-from-above feature comes from the character spec's visual identity. Region colour TBD per pick (skin tone differs per character). Pick: concept 20261115-023349 seed 6803. Pixal3D painted the wine cap too dark (snapped to charcoal like the gloves): region rule head-cap restores it.",
-  "materials": 5,
-  "source_image": "art-src/character/triage/gen/20261115-023349/final/triage_s6803_cut.png",
-  "regions": {
-    "head-cap": {
-      "region": "head",
-      "from": [
-        "charcoal"
-      ],
-      "above": 0.85,
-      "to": "wine"
+  "subject": "Triage: an escaped field-medicine test subject, toy-like chunky proportions like a vinyl figure: a big round head in a tan skin tone, the whole top half of the head covered by one smooth plain dark wine-coloured surgeon cap like a bowl with a straight clean edge above the eyes, two small black dot eyes, no nose, no mouth, an off-white one-piece jumpsuit, one wide plain thick smooth dark wine-coloured sleeveless vest covering the whole chest, short thick arms and legs, dark charcoal mitten gloves and big dark charcoal boots",
+  "motif": "sci-fi lab escape, field medic, clean and plain, muted wine and off-white",
+  "negative": "straps, belt, buckles, tubes, wires, bags, pockets, zipper, buttons, collar, badge, realistic face, nose, ears, hair, smile, teeth, weapon, text, logo, red cross, cross symbol, bright red, teal, green, mint, shading, shadows, highlights, gradients",
+  "variants": 8,
+  "seed": 6900,
+  "_history": "v1 (M6 B1a, 2026-11-15): unlit vinyl-toy concept in Baseline's look, default high three-quarter view; the readable-from-above feature comes from the character spec's visual identity. Region colour TBD per pick (skin tone differs per character). Pick: concept 20261115-023349 seed 6803. Pixal3D painted the wine cap too dark (snapped to charcoal like the gloves): region rule head-cap restores it. v2 (N1 Issue 18 rework, 2026-12-21; user: 'Too jagged of a model', then 'Still jagged' on a correct picture): the thin straps, tubes and glassy bags tore in the mesh and in the snapped texture. Simpler concept: one wide plain vest, no straps or tubes, front A-pose like Baseline and Bulwark. Pick: concept 20261221-183147 seed 6905, mesh run 20261221-183954 (Pixal3D). Its texture is not used: the snapped borders were ragged again, so \"zones\" cuts straight colour borders into the mesh (recipe character-3d-zones, CPU). The two fluid bags and the wine pack are primitives, rigid on the chest bone. Head 0.87x so more of the body shows from above; wide off-white cap band and bare hands bring the median brightness into the character band.",
+  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view",
+  "source_image": "art-src/character/triage/gen/20261221-183147/final/triage_s6905_cut.png",
+  "zones": {
+    "scale": [
+      {
+        "above": 0.56,
+        "by": 0.87
+      }
+    ],
+    "cuts": [
+      {
+        "in": "body",
+        "at": [
+          0,
+          0.565,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "above": "head",
+        "below": "trunk"
+      },
+      {
+        "in": "head",
+        "at": [
+          0,
+          0.7,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          -0.3
+        ],
+        "above": "band"
+      },
+      {
+        "in": "band",
+        "at": [
+          0,
+          0.84,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          -0.3
+        ],
+        "above": "cap"
+      },
+      {
+        "in": "trunk",
+        "at": [
+          0.205,
+          0.47,
+          0
+        ],
+        "normal": [
+          0.98,
+          0.15,
+          0
+        ],
+        "above": "arm",
+        "mirror": true
+      },
+      {
+        "in": "arm",
+        "at": [
+          0.305,
+          0.33,
+          0
+        ],
+        "normal": [
+          0.54,
+          -0.84,
+          0
+        ],
+        "above": "glove",
+        "mirror": true
+      },
+      {
+        "in": "trunk",
+        "at": [
+          0,
+          0.34,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "above": "vest",
+        "below": "legs"
+      },
+      {
+        "in": "legs",
+        "at": [
+          0,
+          0.15,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "below": "boots"
+      }
+    ],
+    "colours": {
+      "head": "skin-tan",
+      "band": "grey-light",
+      "cap": "wine",
+      "arm": "grey-light",
+      "glove": "skin-tan",
+      "vest": "wine",
+      "legs": "grey-light",
+      "boots": "charcoal"
+    },
+    "parts": [
+      {
+        "shape": "sphere",
+        "radius": 0.02,
+        "squash": [
+          1,
+          1.2,
+          0.6
+        ],
+        "segments": 8,
+        "at": [
+          0.075,
+          0.655,
+          null
+        ],
+        "bone": "head",
+        "colour": "charcoal",
+        "mirror": true
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.3,
+          0.24,
+          0.11
+        ],
+        "at": [
+          0,
+          0.45,
+          -0.16
+        ],
+        "bone": "chest",
+        "colour": "wine"
+      },
+      {
+        "shape": "sphere",
+        "radius": 0.11,
+        "squash": [
+          1,
+          1.3,
+          1
+        ],
+        "segments": 14,
+        "at": [
+          0.25,
+          0.52,
+          -0.19
+        ],
+        "bone": "chest",
+        "colour": "grey-light",
+        "mirror": true,
+        "tilt": -12
+      },
+      {
+        "shape": "sphere",
+        "radius": 0.068,
+        "squash": [
+          1,
+          1.15,
+          1.05
+        ],
+        "segments": 10,
+        "at": [
+          0.345,
+          0.268,
+          0.02
+        ],
+        "tilt": -25,
+        "bone": "forearm.L",
+        "colour": "skin-tan",
+        "mirror": true
+      }
+    ],
+    "smooth": {
+      "glove": 12,
+      "band": 2,
+      "legs": 3
     }
-  }
+  },
+  "rig": {
+    "neck": 0.6
+  },
+  "source_mesh": "art-src/character/triage/gen/20261221-183954/03_mesh.pixal3d/triage_cut.glb"
 }

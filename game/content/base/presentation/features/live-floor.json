@@ -1,0 +1,6 @@
+{
+  "id": "feature/live-floor",
+  "renderer": "renderer/stripes",
+  "feature": { "endFrames": 30, "powerDownFrames": 12 },
+  "notes": "N1 Issue 6 (ADR-0004 §6): ground_effect style 1 (stripes, crackling arcs, the go-live strike) plus floor sparks; the last 30 frames blink, then it powers down over 12 (user 2026-11-17). The warning is the attack telegraph."
+}

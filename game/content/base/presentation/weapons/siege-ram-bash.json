@@ -1,0 +1,13 @@
+{
+  "id": "weapon/siege-ram-bash",
+  "model": "res://art/weapons/evo_siege-ram.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "streak": "bar",
+    "streakWidth": 2.5,
+    "muzzle": "none"
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/evolved-kit.json), 2026-12-23; not reviewed by the user yet. Sub-part of siege-ram: shares its model."
+}

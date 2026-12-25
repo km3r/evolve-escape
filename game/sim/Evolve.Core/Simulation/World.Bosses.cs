@@ -7,7 +7,7 @@ namespace Evolve.Core.Simulation;
 
 /// <summary>What the HUD's boss bar shows: name, HP, the phase thresholds (HP shares) and whether it's in a breather.</summary>
 public readonly record struct BossBarView(int EnemyId, string Name, float Hp, float MaxHp, IReadOnlyList<float> Thresholds, int Phase, bool Breather,
-                                          int PhaseCount = 1, bool Shelled = false, bool Vulnerable = false);
+                                          int PhaseCount = 1, bool Sealed = false, bool Vulnerable = false);
 
 /// <summary>
 /// Bosses (M3 Issue 13; levels-and-bosses.md boss rules): an enemy with a <c>boss</c> block. Phases by HP share: HP clamps
@@ -29,18 +29,26 @@ public sealed partial class World
             {
                 EnemyDef def = _content.EnemyList[e.Def];
                 if (e.Dead || def.Boss is not BossDef b) continue;
-                if (!_bossThresholds.TryGetValue(e.Def, out float[]? thresholds))
-                {
-                    thresholds = new float[Math.Max(0, b.Phases.Length - 1)];
-                    for (int i = 1; i < b.Phases.Length; i++) thresholds[i - 1] = b.Phases[i].FromHp;
-                    _bossThresholds[e.Def] = thresholds; // derived from content, lookup only (not state)
-                }
-                return new BossBarView(e.Id, def.Display, MathF.Max(0f, e.Hp), e.MaxHp, thresholds, e.BossPhase, e.BreatherTicks > 0,
-                                       b.Phases.Length, e.Shelled, e.VulnTicks > 0);
+                return BarOf(e, b);
             }
             return null;
         }
     }
+
+    private BossBarView BarOf(in EnemyState e, BossDef b)
+    {
+        if (!_bossThresholds.TryGetValue(e.Def, out float[]? thresholds))
+        {
+            thresholds = new float[Math.Max(0, b.Phases.Length - 1)];
+            for (int i = 1; i < b.Phases.Length; i++) thresholds[i - 1] = b.Phases[i].FromHp;
+            _bossThresholds[e.Def] = thresholds; // derived from content, lookup only (not state)
+        }
+        return new BossBarView(e.Id, _content.EnemyList[e.Def].Display, MathF.Max(0f, e.Hp), e.MaxHp, thresholds, e.BossPhase, e.BreatherTicks > 0,
+                               b.Phases.Length, ShellShut(e), e.Pattern?.DamageTakenFrames > 0);
+    }
+
+    /// <summary>True while an enemy's shell is shut (a closed shell takes no damage, statuses or hits; never auto-targeted).</summary>
+    public bool IsShelled(int enemyId) => FindEnemy(enemyId) is EnemyState e && ShellShut(e);
 
     /// <summary>Spawn a boss: HP × its player-count row, phase 0.</summary>
     internal int SpawnBoss(string enemyId, float x, float y)
@@ -71,7 +79,7 @@ public sealed partial class World
                 behaviours[k].Behaviour.OnBossPhase(behaviours[k].Params, ref e.Behaviour[k], _enemyRunner);
             }
         }
-        _events.Add(new SimEvent(SimEventType.Mechanic, -1, e.Id, e.X, e.Y, 10f + e.BossPhase)); // amount 10+n: boss phase n starts (HUD, audio)
+        RaiseCue(_cueBossPhase, -1, e.Id, e.X, e.Y, e.BossPhase); // presentation and audio subscribe by cue ID
         return true;
     }
 
@@ -83,9 +91,14 @@ public sealed partial class World
         {
             ref EnemyState e = ref enemies[i];
             if (e.Dead) continue;
-            if (e.VulnTicks > 0 && --e.VulnTicks == 0) e.VulnBonus = 0f;
             if (!IsBoss(_content.EnemyList[e.Def])) continue;
-            if (e.BreatherTicks > 0) e.BreatherTicks--;
+            if (e.Pattern is { DamageTakenFrames: > 0 } ps && --ps.DamageTakenFrames == 0) ps.DamageTaken = 0f; // the damage-taken window runs down
+            if (e.Pattern != null) TickChannels(ref e); // pattern channels run down like the damage window (breathers too)
+            if (e.BreatherTicks > 0)
+            {
+                e.BreatherTicks--;
+                EndShotsOf(e.Id); // no damage in a breather
+            }
             BossHoldsThreshold(ref e); // a threshold crossed this tick (one per tick; the breather shields the rest)
         }
     }
@@ -96,9 +109,39 @@ public sealed partial class World
         if (!_enemyIndexById.TryGetValue(enemyId, out int i)) return;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[i];
         if (e.Dead) return;
-        if (e.BreatherTicks > 0 || e.Shelled) return; // shielded
+        if (e.BreatherTicks > 0 || ShellShut(e)) return; // shielded
         e.Hp -= amount;
         if (e.Hp <= 0f) Kill(ref e, 0, -1, default);
+    }
+
+    /// <summary>
+    /// Debug (<c>boss phase &lt;n&gt;</c>, N1 Issue 8 screenshots and per-phase checks): the first living boss drops to phase
+    /// <paramref name="phase"/>'s threshold as if damage crossed it (interrupt, cue, breather). False if there's no boss or
+    /// it's already at or past that phase. In a linked fight every living boss drops.
+    /// </summary>
+    internal bool ForceBossPhase(int phase)
+    {
+        bool any = false;
+        Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            ref EnemyState e = ref enemies[i];
+            if (e.Dead || _content.EnemyList[e.Def].Boss is not BossDef b) continue;
+            if (phase <= e.BossPhase || phase >= b.Phases.Length)
+            {
+                if (_bossGroup == null) return false;
+                continue;
+            }
+            while (e.BossPhase < phase)
+            {
+                e.BreatherTicks = 0;
+                e.Hp = b.Phases[e.BossPhase + 1].FromHp * e.MaxHp;
+                BossHoldsThreshold(ref e);
+            }
+            any = true;
+            if (_bossGroup == null) break;
+        }
+        return any;
     }
 
     /// <summary>Armor for a boss's current phase, when the phase sets one.</summary>

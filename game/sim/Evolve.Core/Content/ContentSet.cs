@@ -25,6 +25,9 @@ public sealed record CompiledChallenge(ChallengeDef Def, Profile.IChallengeLogic
 /// <summary>A branch reward resolved at load time: its row, logic plug-in, checked parameters and conditions.</summary>
 public sealed record CompiledBranchReward(BranchRewardDef Def, Runs.IBranchReward Logic, object Params, (Runs.IBranchCondition Condition, object Params)[] Conditions)
 {
+    /// <summary>Its plug-in pays nothing (<c>reward/none</c>): the client's check, never the rule ID (N1 Issue 10).</summary>
+    public bool IsNone => Logic.IsNone;
+
     public bool ValidFor(int playersInRun)
     {
         foreach ((Runs.IBranchCondition c, object p) in Conditions)
@@ -250,13 +253,79 @@ public sealed class ContentSet
 
     private Dictionary<string, RoleDef> _roles = [];
 
-    internal void SetRoles(IEnumerable<RoleDef> roles) => _roles = roles.ToDictionary(r => r.Id);
+    private Dictionary<string, SlotRoleDef> _slotRoles = [];
+
+    private LinkDef[] _links = [];
+    internal void SetLinks(IEnumerable<LinkDef> links) => _links = [.. links.OrderBy(l => l.Id, StringComparer.Ordinal)];
+    /// <summary>Combo themes (<c>registries/links.json</c>), by ID.</summary>
+    public IReadOnlyList<LinkDef> Links => _links;
+
+    internal void SetRoles(IEnumerable<RoleDef> roles, IEnumerable<SlotRoleDef> slotRoles)
+    {
+        _roles = roles.ToDictionary(r => r.Id);
+        _slotRoles = slotRoles.ToDictionary(r => r.Id);
+    }
 
     /// <summary>A team role from <c>registries/roles.json</c>, or null.</summary>
     public RoleDef? Role(string id) => _roles.GetValueOrDefault(id);
 
     /// <summary>Every role, sorted by ID.</summary>
     public IReadOnlyList<RoleDef> Roles => _roles.Values.OrderBy(r => r.Id, StringComparer.Ordinal).ToList();
+
+    /// <summary>A biome slot's role (<c>registries/roles.json</c> <c>slotRoles</c>, N1 Issue 10), or null.</summary>
+    public SlotRoleDef? SlotRole(string? id) => id == null ? null : _slotRoles.GetValueOrDefault(id);
+
+    /// <summary>A slot role's display word ("Mini-boss"), or the ID itself when it isn't registered.</summary>
+    public string SlotRoleWord(string id) => SlotRole(id)?.Display ?? id;
+
+    /// <summary>Default and bench IDs (<c>presentation/defaults.json</c>, N1 Issue 10).</summary>
+    public DefaultsDef Defaults { get; private set; } = DefaultsDef.Legacy;
+
+    internal void SetDefaults(DefaultsDef defaults) => Defaults = defaults;
+
+    private Dictionary<string, int> _deployableIndex = new(StringComparer.Ordinal);
+
+    /// <summary>Deployable kinds (N1 Issue 7) in registry order: the order they run, hash and draw in.</summary>
+    public IReadOnlyList<DeployableKind> DeployableKinds { get; private set; } = [];
+
+    /// <summary>Position of a deployable kind in <see cref="DeployableKinds"/>, or -1.</summary>
+    public int DeployableIndex(string id) => _deployableIndex.TryGetValue(id, out int i) ? i : -1;
+
+    internal void SetDeployables(IReadOnlyList<DeployableKind> kinds)
+    {
+        DeployableKinds = kinds;
+        _deployableIndex = kinds.ToDictionary(k => k.Def.Id, k => k.Index, StringComparer.Ordinal);
+    }
+
+    private Dictionary<string, int> _cueIndex = [];
+
+    internal void SetCues(IReadOnlyList<SimCueDef> cues)
+    {
+        Cues = cues;
+        _cueIndex = cues.Select((c, i) => (c.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        _allIds.UnionWith(cues.Select(c => c.Id));
+    }
+
+    /// <summary>Every sim cue (<c>registries/cues.json</c> plus any engine cue no pack defines), sorted by ID. A <c>Cue</c> event's <c>Flags</c> index this list.</summary>
+    public IReadOnlyList<SimCueDef> Cues { get; private set; } = [];
+
+    /// <summary>Position of a cue in <see cref="Cues"/>, or -1.</summary>
+    public int CueIndex(string id) => _cueIndex.TryGetValue(id, out int i) ? i : -1;
+
+    private Dictionary<string, int> _featureIndex = [];
+
+    internal void SetFeatureKinds(IReadOnlyList<FeatureKindDef> kinds)
+    {
+        FeatureKinds = kinds;
+        _featureIndex = kinds.Select((k, i) => (k.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        _allIds.UnionWith(kinds.Select(k => k.Id));
+    }
+
+    /// <summary>Every arena feature kind (<c>features/</c> plus any engine kind no pack defines), sorted by ID (ADR-0004 §5).</summary>
+    public IReadOnlyList<FeatureKindDef> FeatureKinds { get; private set; } = [];
+
+    /// <summary>Position of a feature kind in <see cref="FeatureKinds"/>, or -1.</summary>
+    public int FeatureKindIndex(string id) => _featureIndex.TryGetValue(id, out int i) ? i : -1;
 
     private DifficultyDef[] _difficulties = [];
 
@@ -397,7 +466,29 @@ public sealed class ContentSet
 
     internal void SetBehaviours(Enemies.CompiledBehaviour[][] behaviours) => _behaviours = behaviours;
 
-    internal void SetReactions(IReadOnlyList<ReactionDef> reactions) => Reactions = reactions;
+    private Encounters.Patterns.CompiledPattern?[] _patterns = [];
+
+    internal void SetPatterns(Encounters.Patterns.CompiledPattern?[] patterns, IReadOnlyList<ChannelDef> channels)
+    {
+        _patterns = patterns;
+        Channels = channels;
+        _allIds.UnionWith(channels.Select(c => c.Id));
+    }
+
+    /// <summary>A patterned boss's compiled pattern (ADR-0004 §2; index into <see cref="EnemyList"/>), or null: it plays its behaviours.</summary>
+    public Encounters.Patterns.CompiledPattern? EnemyPattern(int enemyIndex) => enemyIndex < _patterns.Length ? _patterns[enemyIndex] : null;
+
+    /// <summary>Every boss channel (<c>registries/channels.json</c>), sorted by ID.</summary>
+    public IReadOnlyList<ChannelDef> Channels { get; private set; } = [];
+
+    internal void SetReactions(IReadOnlyList<ReactionDef> reactions, float baseFloor = 0f)
+    {
+        Reactions = reactions;
+        ReactionBaseFloor = baseFloor;
+    }
+
+    /// <summary><c>reactions.json</c> <c>reactionBaseFloor</c> (interactions.md §16.5): the least base a root-triggered reaction has, before the tier factor. 0 = none.</summary>
+    public float ReactionBaseFloor { get; private set; }
 
     private Weapons.CompiledDelivery[] _deliveries = [];
 

@@ -1,0 +1,223 @@
+{
+  "id": "enemy/brood-claw",
+  "display": "Claw",
+  "epithet": "the half that hunts",
+  "openingWord": "STUCK",
+  "notes": "Biome 2 mini-boss, one half (docs/design/content/bosses/brood.md). Charges and rakes; a charge always ends in a wall or an egg and leaves it stuck. The other half is enemy/brood-maw; the link between them is the wave's (params.link).",
+  "tags": [
+    "enemy:boss"
+  ],
+  "threatCost": 0,
+  "xp": 30,
+  "rewardByPlayers": [
+    1,
+    1.4,
+    1.75,
+    2.1
+  ],
+  "currency": 15,
+  "stats": {
+    "hp": 5800,
+    "armor": 4,
+    "moveSpeed": 2.8,
+    "radius": 1.3,
+    "contactDamage": 8,
+    "solid": true
+  },
+  "boss": {
+    "phases": [
+      {
+        "fromHp": 1.0,
+        "armor": 4,
+        "gapFrames": 45,
+        "idle": "behaviour/chase",
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "rake",
+            "weight": 3,
+            "if": {
+              "inRange": 3.6
+            },
+            "maxStreak": 2
+          },
+          {
+            "attack": "charge",
+            "weight": 2,
+            "maxStreak": 2
+          }
+        ]
+      },
+      {
+        "fromHp": 0.55,
+        "armor": 4,
+        "gapFrames": 45,
+        "idle": "behaviour/chase",
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "rake",
+            "weight": 3,
+            "if": {
+              "inRange": 3.6
+            },
+            "maxStreak": 2
+          },
+          {
+            "attack": "charge-twice",
+            "weight": 2,
+            "maxStreak": 2
+          }
+        ]
+      }
+    ],
+    "breatherTicks": 120,
+    "hpByPlayers": [
+      1.0,
+      1.3,
+      1.6,
+      1.9
+    ],
+    "channels": [
+      "channel/vuln",
+      "channel/jammed"
+    ],
+    "attacks": {
+      "rake": {
+        "steps": [
+          {
+            "telegraph": {
+              "shape": "circle",
+              "aim": "self",
+              "length": 3.0,
+              "windupFrames": 30,
+              "strike": {
+                "mode": "once",
+                "damage": 18
+              }
+            }
+          },
+          {
+            "wait": {
+              "frames": 45,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "charge": {
+        "big": true,
+        "steps": [
+          {
+            "use": "piece/ram-charge",
+            "params": {
+              "target": "target/not-last",
+              "chainTarget": "target/spread",
+              "windupFrames": 45,
+              "chainWindupFrames": 30,
+              "links": 1,
+              "speed": 16,
+              "width": 2.2,
+              "maxLength": 44,
+              "damage": 30,
+              "breaksCover": true
+            },
+            "on": {
+              "wall": [
+                {
+                  "ref": "stuck"
+                }
+              ],
+              "cover": [
+                {
+                  "ref": "stuck"
+                }
+              ],
+              "none": [
+                {
+                  "wait": {
+                    "frames": 45,
+                    "move": "hold"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "charge-twice": {
+        "big": true,
+        "steps": [
+          {
+            "use": "piece/ram-charge",
+            "params": {
+              "target": "target/not-last",
+              "chainTarget": "target/spread",
+              "windupFrames": 45,
+              "chainWindupFrames": 30,
+              "links": {
+                "byUp": [
+                  1,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              "speed": 16,
+              "width": 2.2,
+              "maxLength": 44,
+              "damage": 30,
+              "breaksCover": true
+            },
+            "on": {
+              "wall": [
+                {
+                  "ref": "stuck"
+                }
+              ],
+              "cover": [
+                {
+                  "ref": "stuck"
+                }
+              ],
+              "none": [
+                {
+                  "wait": {
+                    "frames": 45,
+                    "move": "hold"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "fragments": {
+      "stuck": [
+        {
+          "do": [
+            {
+              "verb": "verb/set-channel",
+              "channel": "channel/vuln",
+              "value": 0.25,
+              "frames": 90
+            },
+            {
+              "verb": "verb/set-channel",
+              "channel": "channel/jammed",
+              "value": 1,
+              "frames": 90
+            }
+          ]
+        },
+        {
+          "wait": {
+            "frames": 90,
+            "move": "hold"
+          }
+        }
+      ]
+    }
+  }
+}

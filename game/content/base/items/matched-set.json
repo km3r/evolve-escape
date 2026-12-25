@@ -1,0 +1,19 @@
+{
+  "id": "item/matched-set",
+  "display": "Matched Set",
+  "description": "+6% damage for each weapon you hold of your most common family.",
+  "short": "+6% damage per matching weapon",
+  "tags": [],
+  "price": 58,
+  "rarity": 2,
+  "unique": true,
+  "countModifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "valuePer": 0.06,
+      "count": "count/matched-weapons"
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/matched-set.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+}

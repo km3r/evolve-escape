@@ -40,7 +40,7 @@ public class CharacterTests
         World baseline = Make("character/baseline"), bulwark = Make("character/bulwark");
         StatDef armor = TestContent.Base.Stats.Get("stat/armor"), move = TestContent.Base.Stats.Get("stat/move-speed");
         Assert.Equal(0f, baseline.PlayerStat(0, armor).Value);
-        Assert.Equal(6f, bulwark.PlayerStat(0, armor).Value);
+        Assert.Equal(8f, bulwark.PlayerStat(0, armor).Value); // 6, and 2 for holding its Bone Saw
         Assert.Equal(-0.06f, bulwark.PlayerStat(0, move).Value, 4);
         Assert.Equal(1.5f, bulwark.Threat(0), 4);
         Assert.Equal(0.15f, bulwark.ThreatReduction(0), 4);
@@ -58,9 +58,9 @@ public class CharacterTests
         StepUntilHurt(baseline);
         PlayerDamageTaken b = bulwark.LastTaken(0)!, a = baseline.LastTaken(0)!;
         Assert.True(b.Targeted);
-        Assert.Equal(6f / 21f, b.ArmorReduction, 3); // a / (a + 15)
+        Assert.Equal(8f / 23f, b.ArmorReduction, 3); // a / (a + 15); 2 of the 8 are the Bone Saw's
         Assert.Equal(0.15f, b.ThreatReduction, 3);
-        Assert.Equal(1f - (1f - 6f / 21f) * 0.85f, b.TotalReduction, 3);
+        Assert.Equal(1f - (1f - 8f / 23f) * 0.85f, b.TotalReduction, 3);
         Assert.Equal(0f, a.TotalReduction);
         Assert.True(b.Dealt < a.Dealt);
     }

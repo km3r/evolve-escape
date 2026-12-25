@@ -104,4 +104,19 @@ Bar (style guide section 16): avg >= 60 fps, 1% low >= 50, GPU <= 12 ms.
 ### How to run
 `pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Run <w3-survive|w5-hold|warden|escape|lockdown-ai|break|break-shop|break-loadout> -Label <x>`; add `-Overdraw` and `-Census` for the second table (don't time an overdraw run: the capture readback is a hitch). Each run also prints `BENCH GC` (collections, pause, KiB per frame by sim / view / ui) and `BENCH RENDER` (draw calls by pass, triangles). Run one bench at a time (two at once ruined an early batch).
 
+## Cold start: first launch on a machine (2026-12-22, BUG-0012)
+
+The tables above skip the first 5 s and reuse this machine's shader cache, so they never showed the freezes a new machine gets. `bench.ps1 -Cold` starts from an empty cache and counts frames over 25 ms after the first 5 s. integrated GPU, 1280x800, exported build, 18 to 22 s per run, 1 run per scene (boss: 2 before, 3 after).
+
+| Scene | Before the warm-up | With the launch warm-up |
+|---|---|---|
+| Lockdown AI (~6 enemies) | 9 and 7 (up to 146 ms) | 0, 1 and 2 (up to 37 ms; 3 runs) |
+| W3 Survive (240 enemies) | 8 (up to 129 ms) | 6 (one of 104 ms, the rest 26 to 40 ms) |
+| Escape | 2, plus 7 in the first 5 s | 2 (up to 40 ms), 0 in the first 5 s of play |
+| Warden | not measured | 0 |
+| W5 Hold (240 enemies) | not measured | 2 (up to 122 ms) |
+
+- **Cost:** 4.1 to 4.4 s of "Preparing..." on the first launch, 1.0 s on later ones.
+- **Left over:** the 240-enemy waves still get about one 100 to 120 ms frame per run, on warm caches too. It isn't shaders (no pipeline is built then), our frame code (under 16 ms) or the GPU (under 11 ms). GC pauses total 56 to 70 ms per run there and may be part of it. Not traced.
+
 ## Review notes

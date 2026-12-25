@@ -1,6 +1,6 @@
 # Weapon: Cryo Grenade
 
-Status: Proposed · Owner: combat-designer · Last updated: 2026-11-04
+Status: Proposed · Owner: combat-designer · Last updated: 2026-11-24
 
 Units: world units (1 u = 1 m); frames at 60 fps (`combat-and-controls.md`). Numbers are proposals `(tune)`; data holds the real values (ADR-0003). Slate row #7 (`weapons.md`).
 
@@ -27,6 +27,8 @@ Lob: a fixed **30 f flight** at any distance, arc apex 2.5 u, **ignores cover in
 | **Grace** (12 f) | Same, using the last aim offset (relative to the player) |
 | **Focus** (RT held) | Same, at the last offset: keeps lobbing onto a choke |
 | **Fallback** | One throw every 147 f (−55% rate) at the nearest enemy's current spot (no lead). **Only targets in line of sight**, so it can't lob over cover. **No core bonus** |
+
+**Plain shot vs hand shot** (Q-165 (b), 2026-11-24; `weapons.md`): the sight rule is data, `delivery/lob` `fallbackNeedsSight` (default true). **Not built yet:** the build's fallback lobs at the nearest enemy with no sight test, so it lobs over cover idle (Issue 23). The core is already hand-only. Live cue: the lob arc + landing ring + faint core ring.
 
 **State changes mid-cycle** (G08, `combat-and-controls.md`): the remaining cooldown rescales by the rate ratio (fallback → by hand × 0.45; by hand → fallback ÷ 0.45), so a throw after fallback never waits out the 147 f and toggling gains nothing. A grenade already in flight lands as thrown (aimed core or not).
 

@@ -1,0 +1,308 @@
+{
+  "notes": "Help pages (ui-ux §18.4). Static text here; 'generate' topics are built from the content registries so they stay in sync. F14 (2026-11-16, ui-ux §21.6): 'Icons at a glance' (generate 'legend') is built from legend.sections: 'from' sections read the registries (tags:<namespace>, elements, strains), so new content appears with no text edit; legend.text holds optional short hints by key. Elements and Reactions merged into one topic ('elements+reactions') to stay at 14 topics.",
+  "groups": [
+    {
+      "title": "CONTROLS",
+      "topics": [
+        {
+          "id": "controller", "title": "Controller", "device": "pad",
+          "pages": [
+            {
+              "heading": "IN A WAVE",
+              "controls": [
+                { "key": "LS", "text": "Move" },
+                { "key": "RS", "text": "Aim your aimed weapons" },
+                { "key": "RT", "text": "Focus: keep firing where you last aimed" },
+                { "key": "LT", "text": "Dash: short, dodges hits" },
+                { "key": "LB", "text": "Interact" }
+              ],
+              "footer": "Aimed weapons fire on their own, slower, when you don't aim. Auto weapons always fire on their own."
+            },
+            {
+              "heading": "IN MENUS",
+              "controls": [
+                { "key": "A", "text": "Confirm · ready" },
+                { "key": "B", "text": "Back · un-ready" },
+                { "key": "hold B", "text": "Leave (select)" },
+                { "key": "X", "text": "Lock card · Controls (select)" },
+                { "key": "hold X", "text": "Sell a weapon" },
+                { "key": "Y", "text": "Details" },
+                { "key": "LB RB", "text": "Sections · pages" },
+                { "key": "View", "text": "Build sheet" },
+                { "key": "Start", "text": "Run setup (select) · menu (results)" }
+              ],
+              "footer": "In the break everyone acts at once. The next wave starts when every player is READY."
+            }
+          ]
+        },
+        {
+          "id": "keyboard", "title": "Keyboard & mouse", "device": "keyboard",
+          "pages": [
+            {
+              "heading": "IN A WAVE",
+              "controls": [
+                { "key": "WASD", "text": "Move" },
+                { "key": "Mouse", "text": "Aim (while LMB is held)" },
+                { "key": "LMB", "text": "Fire · aim at the cursor" },
+                { "key": "Space", "text": "Dash: short, dodges hits" },
+                { "key": "E", "text": "Interact" },
+                { "key": "F11", "text": "Fullscreen on / off (also Alt+Enter)" }
+              ],
+              "footer": "Let go of LMB and aimed weapons fire on their own, slower. Auto weapons always fire on their own."
+            },
+            {
+              "heading": "IN MENUS",
+              "controls": [
+                { "key": "Enter", "text": "Confirm · ready" },
+                { "key": "Bksp", "text": "Back · un-ready" },
+                { "key": "hold Bksp", "text": "Leave (select)" },
+                { "key": "L", "text": "Lock card · Controls (select)" },
+                { "key": "hold L", "text": "Sell a weapon" },
+                { "key": "Tab", "text": "Details" },
+                { "key": "Q E", "text": "Sections · pages" },
+                { "key": "C", "text": "Build sheet" },
+                { "key": "Esc", "text": "Run setup (select) · menu (results)" }
+              ],
+              "footer": "One keyboard player at a time; everyone else on pads. The main menu also takes the mouse."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "THE RUN",
+      "topics": [
+        {
+          "id": "run", "title": "The run",
+          "pages": [
+            {
+              "blocks": [
+                { "icon": "circle", "heading": "Waves", "text": "Short arena fights. The goal is at the top of the screen; complete it to end the wave." },
+                { "icon": "coin", "heading": "The break", "text": "After every wave: level-up picks, then the shop. Everyone shops at once; the next wave starts when all are READY." },
+                { "icon": "stat", "heading": "Levels", "text": "Kills give XP to every player. Level-ups alternate a stat pick and a mutation pick, taken in the break." },
+                { "icon": "check", "heading": "Route votes", "text": "Before waves 3 and 5 you vote on the next wave and its reward. See Choices & rewards." },
+                { "icon": "star", "heading": "Biome 1: Containment", "text": "Six waves, a mini-boss and a biome boss: about 12 minutes. More biomes come in later builds." }
+              ]
+            },
+            {
+              "blocks": [
+                { "icon": "lock", "heading": "The limit track", "text": "Most waves have a LIMIT rail under the goal. Finish early for the quick-clear bonus shown next to it." },
+                { "icon": "triangle", "heading": "Soft limit", "text": "Past the soft limit mark the rail is hatched: more enemies arrive the longer you take." },
+                { "icon": "square", "heading": "Fail", "text": "When the rail fills, the wave fails. The run goes on: you keep XP and currency and lose only that wave's prize." },
+                { "icon": "coin", "heading": "Wave end", "text": "Leftover currency is pulled in to you, everyone heals a little, and dashes are ready again." },
+                { "icon": "diamond", "heading": "Survive waves", "text": "Survive has a countdown instead of a limit: stay alive until it reaches zero." }
+              ]
+            }
+          ]
+        },
+        { "id": "wave-types", "title": "Wave types", "generate": "waveTypes" },
+        {
+          "id": "choices", "title": "Choices & rewards", "generate": "branchRewards",
+          "pages": [
+            {
+              "blocks": [
+                { "icon": "check", "heading": "The vote board", "text": "At a choice break a board opens first. Move your bracket to a branch and press A to vote; B votes later." },
+                { "icon": "chain", "heading": "Branches", "text": "Each branch is a wave type plus a reward for winning it. The card shows both." },
+                { "icon": "star", "heading": "Who wins", "text": "Most votes wins and a tie is picked at random. With no votes at all, the default branch is played." },
+                { "icon": "lock", "heading": "Timing", "text": "With 2+ players the board has a short timer, and a last call if someone readies without voting." },
+                { "icon": "item", "heading": "Exchange", "text": "A 2+ player branch for trading with each other. Trading isn't in this build yet." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bosses", "title": "Bosses",
+          "pages": [
+            {
+              "blocks": [
+                { "icon": "star", "heading": "Two bosses per biome", "text": "A mini-boss halfway through (the Warden Unit) and the biome boss at the end (the Lockdown AI)." },
+                { "icon": "stat", "heading": "The boss bar", "text": "HP with phase marks, and a word that says if it can be hurt right now: SHIELDED, CORE SEALED, CORE OPEN." },
+                { "icon": "triangle", "heading": "Warden Unit", "text": "Sweep beam, ram charge, shock rings and sentry pods over 3 phases. Pillars give cover, until they break." },
+                { "icon": "square", "heading": "Lockdown AI", "text": "Break lit terminals in different sectors at the same time to open the core, then hit the core while it's open." },
+                { "icon": "lock", "heading": "Withdraw", "text": "Beat a boss for a free item pick. If its limit runs out it withdraws: no pick, and after the last boss the run ends as survived." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "YOUR BUILD",
+      "topics": [
+        { "id": "icons", "title": "Icons at a glance", "generate": "legend" },
+        {
+          "id": "weapons", "title": "Weapons",
+          "pages": [
+            {
+              "blocks": [
+                { "icon": "auto", "heading": "Auto weapons", "text": "Fire on their own at nearby enemies. No input needed: you just move." },
+                { "icon": "aimed", "heading": "Aimed weapons", "text": "Aim them with the right stick, or hold LMB and point. Left alone, they still fire on their own, slower." },
+                { "icon": "hybrid", "heading": "Hybrid weapons", "text": "Some Evolved weapons have both: a part you aim by hand and an auto part that always fires." },
+                { "icon": "item", "heading": "Families", "text": "Firearm, melee, bio and tech. Mutations and items boost weapons by family, by auto or aimed, and by element." },
+                { "icon": "stat", "heading": "Slots and tiers", "text": "4 weapon slots. Tiers 1 to 4: higher tiers hit harder and show up in later shops. Some characters can't use a family." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fusion", "title": "Combine & fusion",
+          "pages": [
+            {
+              "blocks": [
+                { "icon": "chain", "heading": "Combine", "text": "Two copies of the same weapon at the same tier combine into one at the next tier, up to tier 4." },
+                { "icon": "evolved", "heading": "Fusion", "text": "Some pairs of different weapons fuse into an Evolved weapon. Both must be tier 2 or higher, and fusing costs a fee." },
+                { "icon": "star", "heading": "Evolved weapons", "text": "Usually keep both parents' tags, so more of your mutations apply. An Evolved weapon is never fused again." },
+                { "icon": "lock", "heading": "Recipes", "text": "Weapons hint at what kind of weapon they fuse with. Finding the pair is up to you; it's remembered in later runs." },
+                { "icon": "coin", "heading": "Where", "text": "Combine and fuse from your loadout in the break. The fee is shown before you confirm." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "elements", "title": "Elements & reactions", "generate": "elements+reactions",
+          "pages": [
+            {
+              "blocks": [
+                { "icon": "thermal", "heading": "Elements", "text": "Thermal, Cryo, Shock and Toxic. A weapon with an element applies that element's status with every hit." },
+                { "icon": "stat", "heading": "Stacks", "text": "Statuses stack up to 5 and wear off after a few seconds unless you keep hitting." },
+                { "icon": "shock", "heading": "Reactions", "text": "Two different elements on one enemy react, using up both statuses. Reactions across players come in a later build." },
+                { "icon": "serum", "heading": "Getting elements", "text": "Some weapons have one. Serums like Coolant and Galvanic give one to weapons that have none." },
+                { "icon": "evolved", "heading": "Two elements", "text": "Only Evolved weapons carry two elements. They alternate them, hit by hit." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mutations", "title": "Mutations & strains", "generate": "strains",
+          "pages": [
+            {
+              "blocks": [
+                { "icon": "serum", "heading": "Mutation picks", "text": "Every other level-up offers 2 serums and 1 implant; take one. Your character's own strain, and strains you've started, come up more often." },
+                { "icon": "serum", "heading": "Serums", "text": "Round cards. No limit: take as many as you like, the same one again too. Each copy stacks its effect and counts for its strain. Some are only offered to one character." },
+                { "icon": "implant", "heading": "Implants", "text": "Square cards. Passive parts for your 4 body slots: head, arms, torso and legs. They show on your subject. A new one in a full slot replaces the old one." },
+                { "icon": "chain", "heading": "Tags", "text": "Mutations change every weapon that shares their tag: aimed, melee, Shock and so on. Some trade a bonus for a cost." }
+              ]
+            },
+            {
+              "blocks": [
+                { "icon": "star", "heading": "Strains", "text": "Every mutation belongs to one strain, shown by its coloured chip. Count your mutations in each strain; serum copies count too." },
+                { "icon": "star", "heading": "Set bonuses", "text": "Have 2 from one strain and its 2-set bonus turns on. Have 3 and the 3-set bonus turns on as well. They stay on while you keep the count." },
+                { "icon": "check", "heading": "Before you pick", "text": "A card shows the strain count, like 1→2, and ★ SET when it turns a set on. The line under the cards says what the set does, or how many more you need." },
+                { "icon": "ban", "heading": "Losing a set", "text": "Replacing an implant can drop a strain below a set. The card warns you first and shows what you'd lose." },
+                { "icon": "item", "heading": "Checking your build", "text": "BUILD lists each strain with every set: active, or how many more. The full build sheet has the same list. Each strain's sets follow on the next pages." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "levels-shop", "title": "Level-ups & shop",
+          "pages": [
+            {
+              "blocks": [
+                { "icon": "stat", "heading": "Stat picks", "text": "Every other level: pick one of several stat cards (tiers I to III). You can reroll the offer." },
+                { "icon": "serum", "heading": "Mutation picks", "text": "The levels between: pick one of 2 serums and 1 implant. These change how your build plays." },
+                { "icon": "check", "heading": "Previews", "text": "Pick and item cards show your stats before and after. Weapon previews come in a later build." },
+                { "icon": "coin", "heading": "Currency", "text": "Each player has their own wallet. Enemies drop currency; what's left on the floor is pulled in at wave end." },
+                { "icon": "diamond", "heading": "Picks wait", "text": "Level-ups during a wave are saved for the break, so you never stop to choose mid-fight." }
+              ]
+            },
+            {
+              "blocks": [
+                { "icon": "item", "heading": "The shop", "text": "Your own offers after every wave: weapons and items. Prices rise a little each wave." },
+                { "icon": "lock", "heading": "Lock", "text": "Lock a card to keep it for the next shop." },
+                { "icon": "reroll", "heading": "Reroll", "text": "New offers for a little currency; each reroll costs more." },
+                { "icon": "coin", "heading": "Sell", "text": "Hold to sell a weapon for part of its price. Items stay for the run and can't be sold." },
+                { "icon": "star", "heading": "Items", "text": "Passive upgrades to your stats or weapons. Check their tags against the weapons you own." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "SURVIVAL & CO-OP",
+      "topics": [
+        {
+          "id": "staying-alive", "title": "Staying alive",
+          "pages": [
+            {
+              "blocks": [
+                { "icon": "implant", "heading": "HP", "text": "In your corner panel and as a bar over your character. Armor takes some damage off every hit." },
+                { "icon": "auto", "heading": "Dash", "text": "A short dash with a moment of invulnerability. It dodges attacks, but not zones like gas or a live floor." },
+                { "icon": "triangle", "heading": "Telegraphs", "text": "Every enemy attack shows its shape on the floor first. Step out of it, or dash through as it fires." },
+                { "icon": "serum", "heading": "Solo: second wind", "text": "Once per run you get back up at half HP after a moment. The pip next to Lv shows if you still have it." },
+                { "icon": "diamond", "heading": "2+ players", "text": "At 0 HP you leave a revive marker. A teammate standing in its ring for 2 s brings you back and spends one team revive charge; getting hit pauses it. With no charges left you're back at wave end. Everyone out = run over." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "together", "title": "Playing together",
+          "pages": [
+            {
+              "blocks": [
+                { "icon": "circle", "heading": "Join", "text": "Press A or Enter at character select. Up to 4 players: pads plus one keyboard. The count locks when the run starts." },
+                { "icon": "square", "heading": "Colour and shape", "text": "Each player has a colour and a shape (circle, triangle, square, diamond) on their character, panel and cursor." },
+                { "icon": "aimed", "heading": "One screen", "text": "The camera keeps everyone in view and stops at a wall, so stay close. Friendly fire is off." },
+                { "icon": "coin", "heading": "Your own build", "text": "Own wallet, picks and shop. XP goes to everyone. Route votes are shared: each player votes." },
+                { "icon": "check", "heading": "Disconnects", "text": "If a pad is unplugged mid-run, the game pauses until it's plugged back in." }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "reactionText": {
+    "reaction/shatter": "a big burst of damage. The enemy must be frozen first.",
+    "reaction/overload": "a blast around the enemy that stuns and strips shields.",
+    "reaction/combust": "an explosion that spreads Burn to enemies nearby.",
+    "reaction/thermal-shock": "cracks armor, so the enemy takes more damage for a few seconds.",
+    "reaction/conduct": "jumps to nearby enemies and spreads Corrode to them.",
+    "reaction/frostbite": "leaves an icy acid patch that slows and corrodes enemies in it."
+  },
+  "elementText": {
+    "element/thermal": "Burn: damage over time that stacks.",
+    "element/cryo": "Chill: slows; at full stacks the enemy freezes for a moment (bosses don't freeze).",
+    "element/shock": "Jolt: your hits arc to a nearby enemy for part of the damage.",
+    "element/toxic": "Corrode: slow damage over time that strips armor with each stack."
+  },
+  "legend": {
+    "sections": [
+      { "title": "Weapon modes", "from": "tags:mode" },
+      { "title": "Families", "from": "tags:family" },
+      { "title": "Elements", "from": "elements" },
+      { "title": "Strains", "from": "strains" },
+      {
+        "title": "Card marks",
+        "rows": [
+          { "key": "icon:chain", "word": "Fuses", "hint": "with a weapon you hold" },
+          { "key": "pair:twin", "word": "Twin", "hint": "combines to the next tier" },
+          { "key": "icon:evolved", "word": "Feeds", "hint": "your Evolved weapon" },
+          { "key": "icon:star", "word": "Set", "hint": "completes a strain set" },
+          { "key": "first:strain", "word": "Boosted", "hint": "by a mutation or item" },
+          { "key": "pair:fits", "word": "Fits", "hint": "N of your weapons (0 = none)" },
+          { "key": "first:reaction", "word": "Reacts", "hint": "with an element you hold" },
+          { "key": "icon:ban", "word": "Blocked", "hint": "can't buy or take it now" }
+        ]
+      },
+      {
+        "title": "Main interactions",
+        "rows": [
+          { "key": "first:reaction", "word": "Reactions", "hint": "two elements on one enemy" },
+          { "key": "first:strain", "word": "Strain sets", "hint": "bonus at 2 and 3" },
+          { "key": "icon:chain", "word": "Recipes", "hint": "two T2+ weapons fuse" }
+        ]
+      }
+    ],
+    "text": {
+      "mode:auto": "fires on its own",
+      "mode:aimed": "right stick aims it",
+      "mode:hybrid": "both, at half strength",
+      "family:firearm": "bullets, beams, grenades",
+      "family:melee": "hits up close",
+      "family:bio": "sprays, flames, spores",
+      "family:tech": "drones, coils, mines"
+    }
+  }
+}

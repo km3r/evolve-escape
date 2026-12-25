@@ -39,7 +39,7 @@ public class BiomeRunTests
             }
         }
         Assert.Equal(RunPhase.Won, s.World.Run!.Value.Phase);
-        Assert.Equal([null, null, null, "mini-boss", null, null, "boss"], roles);
+        Assert.Equal([null, null, null, "slot-role/mini-boss", null, null, "slot-role/boss"], roles);
     }
 
     [Fact]

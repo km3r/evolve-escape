@@ -40,6 +40,7 @@ public sealed partial class World
         _reviverOf[slot] = -1;
         _ready[slot] = false;
         _vote[slot] = -1;
+        EndLeash(slot);
         DropAurasOf(slot);
         if (!wasOut) _events.Add(new SimEvent(SimEventType.PlayerOut, slot, -1, _x[slot], _y[slot], 0f));
         // In a break: their requests and any charge purchase end with nothing moved.

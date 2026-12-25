@@ -67,6 +67,12 @@ public sealed partial class World
     /// <summary>Currency the player has gained this run (pickups, the wave-end split, sales, refunds, grants).</summary>
     public int CurrencyEarned(int slot) => _earned[slot];
 
+    // N1 Issue 14 (the runner's XP column): XP gained this run. Derived, so not part of the state hash.
+    private readonly float[] _xpEarned = new float[SimConstants.MaxPlayers];
+
+    /// <summary>XP the player has gained this run (every level's XP plus the current bar).</summary>
+    public float XpEarned(int slot) => _xpEarned[slot];
+
     /// <summary>Currency the player has paid this run (purchases, rerolls, fees).</summary>
     public int CurrencySpent(int slot) => _spent[slot];
 
@@ -91,6 +97,7 @@ public sealed partial class World
     {
         if (!_active[slot] || _left[slot] || !(xp > 0f)) return; // a player who left gets no XP
         _xp[slot] += xp;
+        _xpEarned[slot] += xp;
         while (_xp[slot] >= XpToNext(slot))
         {
             _xp[slot] -= XpToNext(slot);
@@ -163,7 +170,7 @@ public sealed partial class World
                 }
             }
             if (nearest < 0) continue;
-            float d = MathF.Sqrt(best);
+            float d = SimMath.Sqrt(best);
             float bonus = range != null ? PlayerStat(nearest, range).Value : 0f;
             if (d <= r.CollectRadius * (1f + bonus))
             {
@@ -182,12 +189,16 @@ public sealed partial class World
         if (collected) _pickups.RemoveAll(k => k.Amount == 0);
     }
 
+    /// <summary>What each player got from the floor at the last wave end (the first slots may get one more): the HUD says so.</summary>
+    public int LastPullIn { get; private set; }
+
     /// <summary>Wave end (core-loop.md step 2): floor currency is pulled in and split evenly among all players, out ones too.</summary>
     private void PullInCurrency()
     {
         int total = 0;
         foreach (PickupState k in _pickups) total += k.Amount;
         _pickups.Clear();
+        LastPullIn = total / Math.Max(1, PlayersInRun);
         if (total == 0) return;
         int players = Math.Max(1, PlayersInRun), share = total / players, rest = total % players; // players still in (coop.md)
         for (int p = 0, given = 0; p < SimConstants.MaxPlayers; p++)

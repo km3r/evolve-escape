@@ -1,0 +1,33 @@
+{
+  "id": "item/nerve-stapler",
+  "display": "Nerve Stapler",
+  "description": "Each crit gives +4% crit chance for 4 s (up to 8 times).",
+  "short": "Crits raise crit chance",
+  "tags": [],
+  "price": 54,
+  "rarity": 3,
+  "unique": true,
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/crit-chance",
+          "op": "flat",
+          "value": 0.04,
+          "frames": 240,
+          "maxStacks": 8,
+          "key": "item/nerve-stapler"
+        }
+      ],
+      "if": {
+        "crit": true
+      }
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/nerve-stapler.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/crit"
+  ]
+}

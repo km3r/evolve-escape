@@ -13,6 +13,27 @@ internal static class TestContent
         return r.Content!;
     });
 
+    /// <summary>N1 Issues 8-9: the Warden as a boss pattern. Since Issue 9 that is base itself (the legacy C# behaviour is gone).</summary>
+    public static ContentSet WardenPattern => Base;
+
+    /// <summary>Issue 8's two arms; both are base now (kept so the ported tests read the same).</summary>
+    public static ContentSet Warden(bool pattern) => Base;
+
+    /// <summary>N1 Issue 9: the Lockdown AI as a boss pattern with a director: base itself since the port.</summary>
+    public static ContentSet LockdownPattern => Base;
+
+    /// <summary>The port's two arms; both are base now (kept so the ported tests read the same).</summary>
+    public static ContentSet Lockdown(bool pattern) => Base;
+
+    internal static void CopyDir(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (string dir in Directory.GetDirectories(from, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(from, dir)));
+        foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+            File.Copy(file, Path.Combine(to, Path.GetRelativePath(from, file)), overwrite: true);
+    }
+
     /// <summary>The repo's game/content folder.</summary>
     public static string ContentRoot => Root.Value;
 
@@ -21,6 +42,9 @@ internal static class TestContent
 
     public static string BaseTagsJson => File.ReadAllText(Path.Combine(ContentRoot, "base", "registries", "tags.json"));
     public static string BaseStatsJson => File.ReadAllText(Path.Combine(ContentRoot, "base", "registries", "stats.json"));
+
+    /// <summary>The <c>game/</c> folder (the content root's parent).</summary>
+    public static string GameDir => Path.GetDirectoryName(Path.GetFullPath(Root.Value).TrimEnd(Path.DirectorySeparatorChar))!;
 
     private static string FindContentRoot()
     {

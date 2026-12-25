@@ -1,0 +1,175 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-23 (playtest H4: enemies that don't walk straight at you). Blender frame: z up, front -Y, metres at game size. Not reviewed by the user yet. Low and long next to the round Crawler: a pointed crest, splayed thin legs, one red eye bar.",
+ "_prefix": "enm",
+ "stalker": {
+  "parts": [
+   {
+    "shape": "dome",
+    "radius": 0.2,
+    "squash": 0.9,
+    "cut": 0.3,
+    "segments": 8,
+    "at": [
+     0,
+     0.1,
+     0.2
+    ],
+    "colour": "mutant"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.1,
+    "length": 0.22,
+    "axis": "y",
+    "segments": 8,
+    "at": [
+     0,
+     -0.16,
+     0.24
+    ],
+    "colour": "mutant"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.17,
+     0.04,
+     0.045
+    ],
+    "at": [
+     0,
+     -0.35,
+     0.25
+    ],
+    "colour": "hostile"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.075,
+    "radius2": 0.0,
+    "length": 0.26,
+    "axis": "z",
+    "rotate": [
+     -38,
+     0,
+     0
+    ],
+    "segments": 5,
+    "at": [
+     0,
+     0.17,
+     0.43
+    ],
+    "colour": "mutant-pale"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.045,
+    "length": 0.46,
+    "axis": "x",
+    "segments": 5,
+    "rotate": [
+     0,
+     30,
+     -34
+    ],
+    "at": [
+     0.34,
+     -0.2,
+     0.13
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.045,
+    "length": 0.46,
+    "axis": "x",
+    "segments": 5,
+    "rotate": [
+     0,
+     30,
+     14
+    ],
+    "at": [
+     0.34,
+     0.12,
+     0.13
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.045,
+    "length": 0.46,
+    "axis": "x",
+    "segments": 5,
+    "rotate": [
+     0,
+     30,
+     42
+    ],
+    "at": [
+     0.34,
+     0.3,
+     0.13
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.045,
+    "length": 0.46,
+    "axis": "x",
+    "segments": 5,
+    "rotate": [
+     0,
+     -30,
+     34
+    ],
+    "at": [
+     -0.34,
+     -0.2,
+     0.13
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.045,
+    "length": 0.46,
+    "axis": "x",
+    "segments": 5,
+    "rotate": [
+     0,
+     -30,
+     -14
+    ],
+    "at": [
+     -0.34,
+     0.12,
+     0.13
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.045,
+    "length": 0.46,
+    "axis": "x",
+    "segments": 5,
+    "rotate": [
+     0,
+     -30,
+     -42
+    ],
+    "at": [
+     -0.34,
+     0.3,
+     0.13
+    ],
+    "colour": "mutant-deep"
+   }
+  ]
+ }
+}

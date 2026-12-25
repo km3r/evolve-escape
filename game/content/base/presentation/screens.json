@@ -1,0 +1,20 @@
+{
+  "notes": "Screens on the router (design-system §9, ADR-0006 §6; N1 Issue 21). Each key is a screen ID with a code plug-in of the same ID; this file holds its per-screen data: layer (canvas layer band, higher draws on top), input (any-device | per-player | joined-only | none), holdsSim (the sim doesn't step while it's up), backdrop (a colour token), ambience (an audio cue, '' = none), transition (a motion token). A screen registered in code with no entry gets the defaults (layer 6, any-device). An add-on pack adds a screen with one entry here plus one plug-in (IUiModule).",
+  "screens": {
+    "screen/title":      { "layer": 6, "input": "any-device", "backdrop": "surface.0", "transition": "base" },
+    "screen/menu":       { "layer": 6, "input": "any-device", "backdrop": "surface.0", "transition": "base" },
+    "screen/help":       { "layer": 6, "input": "any-device", "backdrop": "surface.0", "transition": "base" },
+    "screen/settings":   { "layer": 6, "input": "any-device", "backdrop": "surface.0", "transition": "base" },
+    "screen/lab":        { "layer": 6, "input": "any-device", "backdrop": "surface.0", "transition": "base" },
+    "screen/playtest":   { "layer": 6, "input": "any-device", "backdrop": "surface.0", "transition": "base" },
+    "screen/select":     { "layer": 4, "input": "per-player", "backdrop": "surface.0", "transition": "base" },
+    "screen/run":        { "layer": 2, "input": "per-player" },
+    "screen/prep":       { "layer": 3, "input": "per-player", "holdsSim": true, "backdrop": "surface.0" },
+    "screen/break":      { "layer": 3, "input": "per-player", "holdsSim": true, "backdrop": "scrim.break" },
+    "screen/vote":       { "layer": 3, "input": "per-player", "holdsSim": true },
+    "screen/pause":      { "layer": 5, "input": "joined-only", "holdsSim": true, "backdrop": "scrim.modal", "transition": "fast" },
+    "screen/results":    { "layer": 5, "input": "per-player", "holdsSim": true, "backdrop": "surface.results" },
+    "screen/disconnect": { "layer": 6, "input": "joined-only", "holdsSim": true, "backdrop": "scrim.modal" },
+    "screen/gallery":    { "layer": 7, "input": "any-device", "backdrop": "surface.0", "transition": "base" }
+  }
+}

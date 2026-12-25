@@ -34,15 +34,23 @@ public sealed partial class World
     private void MaybeDropHeal(in EnemyState e, int credit)
     {
         if (HealRules is not HealPickupRulesDef r || _wave == null) return; // waves only (not the demo ring)
+        if (!_content.EnemyList[e.Def].CountsForQuota) return; // a child pays nothing
         int n = Math.Clamp(Setup.PlayerCount, 1, SimConstants.MaxPlayers) - 1;
         if (_healsThisWave >= Math.Max(1, _scaling.HealMaxPerWave(r.MaxPerWave[Math.Min(n, r.MaxPerWave.Length - 1)])) || _heals.Count >= r.MaxOnFloor) return;
-        float bonus = credit is >= 0 and < SimConstants.MaxPlayers && _content.Stats.ByRole(StatRole.HealDropChance) is StatDef s ? PlayerStat(credit, s).Value : 0f;
-        float chance = (e.Elite >= 0 ? r.EliteChance : r.Chance) * (1f + bonus) * r.ChanceMultiplier[Math.Min(n, r.ChanceMultiplier.Length - 1)];
-        chance = Math.Min(_scaling.HealChance(chance), r.MaxChance); // difficulty × before the clamp (Q-108)
+        float chance = HealDropChance(r, e.Elite >= 0, credit);
         if (!(Rng.System(RngSystem.HealDrops).NextFloat() < chance)) return;
         float x = Math.Clamp(e.X, -_arena.HalfWidth + 1f, _arena.HalfWidth - 1f), y = Math.Clamp(e.Y, -_arena.HalfDepth + 1f, _arena.HalfDepth - 1f);
         _heals.Add(new HealPickupState { Id = _nextHealId++, X = x, Y = y });
         _healsThisWave++;
+    }
+
+    /// <summary>The chance that a kill by this player drops a heal: their drop-chance stat and Luck, the player count and the difficulty.</summary>
+    internal float HealDropChance(HealPickupRulesDef r, bool elite, int credit)
+    {
+        int n = Math.Clamp(Setup.PlayerCount, 1, SimConstants.MaxPlayers) - 1;
+        float bonus = credit is >= 0 and < SimConstants.MaxPlayers ? RoleStat(credit, StatRole.HealDropChance) + r.LuckPerPoint * Luck(credit) : 0f;
+        float chance = (elite ? r.EliteChance : r.Chance) * MathF.Max(0f, 1f + bonus) * r.ChanceMultiplier[Math.Min(n, r.ChanceMultiplier.Length - 1)];
+        return Math.Min(_scaling.HealChance(chance), r.MaxChance); // difficulty × before the clamp (Q-108)
     }
 
     /// <summary>Tests: put a heal on the floor.</summary>

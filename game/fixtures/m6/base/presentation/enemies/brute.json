@@ -1,0 +1,99 @@
+{
+  "id": "enemy/brute",
+  "model": "res://art/enemies/enm_brute.glb",
+  "scale": 1.12,
+  "yOffset": 0,
+  "accents": [
+    [
+      -0.05,
+      0.39,
+      0.27,
+      0.06
+    ],
+    [
+      0.05,
+      0.39,
+      0.27,
+      0.06
+    ]
+  ],
+  "creature": {
+    "stepLength": 0.95,
+    "turn": 4,
+    "lean": 5,
+    "accelLean": 4,
+    "stiffness": 7,
+    "damping": 0.6,
+    "bob": 0.05,
+    "roll": 6,
+    "breathe": 0.02,
+    "breatheRate": 0.35,
+    "flinch": 3,
+    "bones": [
+      {
+        "bone": "leg_L",
+        "swing": 22
+      },
+      {
+        "bone": "leg_R",
+        "swing": 22,
+        "phase": 0.5
+      },
+      {
+        "bone": "arm_L",
+        "swing": 20,
+        "phase": 0.5,
+        "idle": 5,
+        "idleRate": 0.5
+      },
+      {
+        "bone": "spine",
+        "twist": 7,
+        "idle": 3,
+        "idleRate": 0.35
+      }
+    ],
+    "poses": [
+      {
+        "shape": "Arc",
+        "stage": "windup",
+        "crouch": 0.05,
+        "lean": -4,
+        "bones": {
+          "spine": [
+            -12,
+            -50,
+            0
+          ]
+        }
+      },
+      {
+        "shape": "Arc",
+        "stage": "active",
+        "hold": 0.18,
+        "lean": 10,
+        "bones": {
+          "spine": [
+            22,
+            45,
+            0
+          ]
+        }
+      },
+      {
+        "shape": "Arc",
+        "stage": "recover",
+        "recover": 0.7,
+        "lean": 6,
+        "bones": {
+          "spine": [
+            14,
+            20,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "notes": "M6 B0 r3 (review in progress): brief v3 (unlit concept 20261115-021056 seed 6413, mesh 20261115-021946), 2,000 tris (heavy budget), flat pal_master v2 from the concept's materials (segmented, then classified): violet, umber club, dark cuffs. Pixal3D didn't paint the eyes (hidden under the hump in the concept), so they are hostile accents here. Raw 0.715 m wide x the radius scale (2.0) x1.12 = 1.6 m = the sim's 0.8 radius. M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../brute/creature-rig.json); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs)."
+}

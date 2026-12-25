@@ -20,11 +20,14 @@
     "use": "delivery/cone",
     "params": {
       "halfAngleDegrees": 28,
-      "targets": 3
+      "targets": 3,
+      "fallbackHalfAngleDegrees": 10,
+      "fallbackTargets": 2
     }
   },
   "fusesWith": [
-    "weapon/acid-sprayer"
+    "weapon/acid-sprayer",
+    "weapon/sledge"
   ],
   "price": 15,
   "fallback": {

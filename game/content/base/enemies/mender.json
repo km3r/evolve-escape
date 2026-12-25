@@ -1,0 +1,42 @@
+{
+  "id": "enemy/mender",
+  "display": "Mender",
+  "notes": "Spec: docs/design/content/enemies/mender.md. Stays behind the pack and heals the most hurt enemy near it through a visible cord. Never attacks. A push, freeze or stun breaks the cord.",
+  "tags": [],
+  "threatCost": 4,
+  "stats": {
+    "hp": 45,
+    "moveSpeed": 2.6,
+    "radius": 0.5,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    2,
+    2,
+    3,
+    3
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/keep-range",
+      "params": {
+        "min": 8,
+        "max": 11,
+        "speedScale": 0.85
+      }
+    },
+    {
+      "use": "behaviour/heal-tether",
+      "params": {
+        "range": 7,
+        "breakRange": 9,
+        "minLost": 0.15,
+        "chargeTicks": 45,
+        "sharePerSecond": 0.06,
+        "maxPerSecond": 20,
+        "eliteShare": 0.5,
+        "cooldownTicks": 120
+      }
+    }
+  ]
+}

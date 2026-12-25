@@ -1,0 +1,25 @@
+{
+  "id": "item/lead-apron",
+  "display": "Lead Apron",
+  "description": "+4 armor. -6% move speed.",
+  "short": "+4 armor, −6% speed",
+  "tags": [],
+  "price": 42,
+  "rarity": 1,
+  "modifiers": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 4
+    },
+    {
+      "stat": "stat/move-speed",
+      "op": "flat",
+      "value": -0.06
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/lead-apron.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/armor"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "item/quick-release-heels",
+  "display": "Quick-Release Heels",
+  "description": "Each kill makes your dash recharge 4% faster for 5 s (up to 10 times).",
+  "short": "Kills recharge your dash",
+  "tags": [],
+  "price": 26,
+  "rarity": 1,
+  "unique": true,
+  "links": [
+    "link/dash",
+    "link/kill"
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/dash-cooldown",
+          "op": "flat",
+          "value": 0.04,
+          "frames": 300,
+          "maxStacks": 10,
+          "key": "item/quick-release-heels"
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/quick-release-heels.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+}

@@ -1,0 +1,10 @@
+{
+  "id": "item/lab-damage",
+  "display": "Lab Damage",
+  "description": "+20% damage. A measuring stick for the lab: what plain damage is worth to a build.",
+  "tags": [],
+  "price": 0,
+  "rarity": 1,
+  "modifiers": [ { "stat": "stat/damage", "op": "increased", "value": 0.2 } ],
+  "notes": "Never sold (price 0) and never shipped."
+}

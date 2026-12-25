@@ -81,6 +81,7 @@ Surgical blades whirl around you. Walk into the crowd and let them do the work.
 - `(prototype)` Does the 3rd saw at T3 read as a real upgrade when T3 damage equals T2? Smallest test: 1 player, flat arena, Crawler waves, T2 vs T3.
 
 ## Review notes
+- **2026-12-22 (user: melee is "way underpowered compared to the risk of getting close"; main session):** damage 8 → **14**, saws 2 → **3** at every tier (the data never followed the 2/2/3/3 plan), orbit 1.2 → **1.6 u**, saw radius 0.4 → **0.5 u**, so the hit band is 1.1–2.1 u plus the enemy's own radius. **While held:** +2 armor, and melee hits heal 1% of their damage (each copy counts; lifesteal is capped at 1.5% of max HP per second). The tables above show the old numbers; combat-designer to fold these in. Report: `docs/balance/2026-12-22-melee-and-items.md`.
 
 ### 2026-11-03 balance-analyst (M1 batch check)
 - **Plausible:** 0.67× single, ≈3× in a 4–5 enemy band.

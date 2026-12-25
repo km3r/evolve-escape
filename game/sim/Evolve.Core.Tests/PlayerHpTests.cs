@@ -94,7 +94,7 @@ public class PlayerHpTests
     [Fact]
     public void ZeroHp_SetsOut_AndFailsTheWave()
     {
-        var w = new World(TestContent.Base, BotRunner.SetupFor(new BotRunOptions { Players = 1 }, 4));
+        var w = new World(TestContent.Base, BotRunner.SetupFor(TestContent.Base, new BotRunOptions { Players = 1 }, 4));
         float dealt = w.DamagePlayer(0, 1000f);
         Assert.Equal(100f, dealt);
         Assert.True(w.IsOut(0));
@@ -136,7 +136,8 @@ public class PlayerHpTests
     [Fact]
     public void BotRunner_ReportsDeaths()
     {
-        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions { Seeds = 6, Players = 1, Weapons = ["weapon/auto-shotgun"], BudgetMsPerTick = 50 });
+        // Deaths, not speed: a huge tick budget keeps the parallel test suite's load from failing this (p99 > 50 ms).
+        BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions { Seeds = 6, Players = 1, Weapons = ["weapon/auto-shotgun"], BudgetMsPerTick = 10_000 });
         Assert.Contains(s.Runs, r => r.Outcome == "failed" && r.Deaths == 1 && r.FirstDeathSeconds > 0f);
         Assert.Contains("Downs (first at s)", s.ToMarkdown()); // M5 Issue 1: deaths are reported as downs (mid-wave returns are revives)
         Assert.Equal(0, s.ExitCode); // a lost wave is a result, not an error

@@ -1,0 +1,20 @@
+{
+  "id": "mutation/adrenal-serum",
+  "display": "Adrenal Serum",
+  "description": "+15% attack speed, +5% move speed.",
+  "kind": "serum",
+  "strain": "strain:myo",
+  "modifiers": [
+    {
+      "stat": "stat/attack-speed",
+      "op": "flat",
+      "value": 0.15
+    },
+    {
+      "stat": "stat/move-speed",
+      "op": "flat",
+      "value": 0.05
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/adrenal-serum.md (Proposed). Percent player stats use flat (they sum; 'increased' is the damage pool only)."
+}

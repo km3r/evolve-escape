@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
 using Evolve.Core.Content;
 using Evolve.Core.Encounters;
 
@@ -16,179 +15,10 @@ public sealed partial class World
     private readonly List<ObjectiveZone> _objZones = [];
     private readonly List<(float X, float Y)> _objSpawnPoints = [];
     private float _objSpawnScale = 1f;
-    private readonly List<ObjectiveArea> _gas = [], _gasWarning = [];
-    private float _gasShare;
     private readonly bool[] _exited = new bool[SimConstants.MaxPlayers];
-    private readonly List<ObjectiveArea> _doorWarnings = [];
-    private readonly List<Rect> _doorsApplied = [];
-
-    private readonly record struct PendingHazard(int Telegraph, int Owner, Rect Area, int ImpactTick, int LiveTicks, float Damage);
-    private readonly List<PendingHazard> _pendingHazards = [];
-    private readonly List<(int Owner, int Zone)> _hazardZones = []; // live-floor zones by the enemy that made them
-
-    /// <summary>Live-floor bands whose warning has run out become hostile zones (players take zone damage inside).</summary>
-    private void TickPendingHazards()
-    {
-        for (int i = _pendingHazards.Count - 1; i >= 0; i--)
-        {
-            PendingHazard h = _pendingHazards[i];
-            if (Tick < h.ImpactTick) continue;
-            _pendingHazards.RemoveAt(i);
-            RemoveTelegraph(h.Telegraph);
-            int zone = AddZone(new ZoneState
-            {
-                Hostile = true, HurtsEnemies = true, X = (h.Area.MinX + h.Area.MaxX) * 0.5f, Y = (h.Area.MinY + h.Area.MaxY) * 0.5f,
-                HalfWidth = (h.Area.MaxX - h.Area.MinX) * 0.5f, HalfDepth = (h.Area.MaxY - h.Area.MinY) * 0.5f,
-                Damage = h.Damage, RemainingTicks = h.LiveTicks, Owner = -1, Weapon = -1, Status = -1,
-            });
-            _hazardZones.Add((h.Owner, zone));
-        }
-        // Forget zones that ran out on their own.
-        if (_hazardZones.Count > 0) _hazardZones.RemoveAll(hz => ZoneIndex(hz.Zone) < 0);
-    }
-
-    /// <summary>
-    /// Ends every live-floor band <paramref name="owner"/> made: its pending warnings are cancelled now (the telegraph goes,
-    /// so the client shows a fizzle) and its live zones expire on the next zone tick (not removed here: this can run from
-    /// damage while zones are being ticked). The Lockdown AI calls it when a boss phase with no live floor starts
-    /// (Meltdown), so one started late in phase 3 doesn't carry on into it.
-    /// </summary>
-    private void EndHazards(int owner)
-    {
-        for (int i = _pendingHazards.Count - 1; i >= 0; i--)
-        {
-            if (_pendingHazards[i].Owner != owner) continue;
-            RemoveTelegraph(_pendingHazards[i].Telegraph);
-            _pendingHazards.RemoveAt(i);
-        }
-        for (int i = _hazardZones.Count - 1; i >= 0; i--)
-        {
-            if (_hazardZones[i].Owner != owner) continue;
-            int z = ZoneIndex(_hazardZones[i].Zone);
-            if (z >= 0) CollectionsMarshal.AsSpan(_zones)[z].RemainingTicks = 1;
-            _hazardZones.RemoveAt(i);
-        }
-    }
-
-    private int ZoneIndex(int id)
-    {
-        for (int i = 0; i < _zones.Count; i++) if (_zones[i].Id == id) return i;
-        return -1;
-    }
-
-    /// <summary>Doors about to rise or drop (striped warning, at least 60 f ahead), for the HUD.</summary>
-    public IReadOnlyList<ObjectiveArea> DoorWarnings => _doorWarnings;
-
-    /// <summary>Closed doors (the arena's runtime walls that block bodies, not shots).</summary>
-    public IReadOnlyList<Rect> Doors => _arena.Doors;
-
-    private bool IsPendingHazard(int telegraph)
-    {
-        foreach (PendingHazard ph in _pendingHazards) if (ph.Telegraph == telegraph) return true;
-        return false;
-    }
-
-    /// <summary>A new arena (and flow field) has no doors: forget the old arena's.</summary>
-    private void ClearAppliedDoors() => _doorsApplied.Clear();
-
-    /// <summary>Apply a new set of closed doors: flow field cells, then push every body out of a door that rose.</summary>
-    private void ApplyDoors(IReadOnlyList<ObjectiveArea> closed, float pushDamage = 0f)
-    {
-        if (closed.Count == _doorsApplied.Count)
-        {
-            bool same = true;
-            for (int i = 0; i < closed.Count && same; i++)
-                same = _doorsApplied.Contains(new Rect(closed[i].MinX, closed[i].MinY, closed[i].MaxX, closed[i].MaxY, false));
-            if (same) return; // unchanged: no allocation on the common tick
-        }
-        var next = new List<Rect>();
-        foreach (ObjectiveArea a in closed) next.Add(new Rect(a.MinX, a.MinY, a.MaxX, a.MaxY, false));
-        // A player inside a door that just went solid (not one that was already up) takes the push hit (lockdown-ai.md).
-        System.Span<bool> caught = stackalloc bool[SimConstants.MaxPlayers];
-        if (pushDamage > 0f)
-            for (int p = 0; p < SimConstants.MaxPlayers; p++)
-            {
-                if (!_active[p] || _out[p]) continue;
-                foreach (Rect r in next)
-                    if (!_doorsApplied.Contains(r) && r.Contains(_x[p], _y[p], PlayerRadius)) { caught[p] = true; break; }
-            }
-        foreach (Rect r in _doorsApplied) _flow.SetDynamic(r, false);
-        foreach (Rect r in next) _flow.SetDynamic(r, true);
-        _enemyFlow = _objFlow = null; // the bots' fields rebuild with the new doors
-        _doorsApplied.Clear();
-        _doorsApplied.AddRange(next);
-        _arena.SetDoors(next);
-        // Push-out (lockdown-ai.md door rules): nobody stays inside a door that went solid.
-        for (int p = 0; p < SimConstants.MaxPlayers; p++)
-        {
-            if (_active[p]) (_x[p], _y[p]) = _arena.Resolve(_x[p], _y[p], PlayerRadius);
-            if (caught[p]) DamagePlayer(p, _scaling.EnemyDamage(pushDamage), -1, DamageKind.Hit, targeted: false);
-        }
-        System.Span<EnemyState> enemies = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_enemies);
-        for (int i = 0; i < enemies.Length; i++)
-            if (!enemies[i].Dead) (enemies[i].X, enemies[i].Y) = _arena.Resolve(enemies[i].X, enemies[i].Y, EnemyRadius(enemies[i]));
-    }
-
-    /// <summary>Sealed gas areas and the next step's warning this tick (Escape), for the HUD.</summary>
-    public IReadOnlyList<ObjectiveArea> GasAreas => _gas;
-    public IReadOnlyList<ObjectiveArea> GasWarnings => _gasWarning;
 
     /// <summary>True for a player locked on the exit pad (Escape): no movement, invulnerable, still firing.</summary>
     public bool IsExited(int slot) => _exited[slot];
-
-    private bool InGas(float x, float y)
-    {
-        foreach (ObjectiveArea a in _gas) if (a.Contains(x, y)) return true;
-        return false;
-    }
-
-    /// <summary>The gas, 4 times a second (interactions.md §11.5): % max HP, ignores armor, dodge and DR, never fires on-hurt.
-    /// Enemies take the same share; a gas kill credits nobody and drops nothing.</summary>
-    private void TickGas()
-    {
-        if (_gas.Count == 0 || _waveTicks % (SimConstants.TickRate / 4) != 0) return;
-        float share = _gasShare / 4f;
-        for (int p = 0; p < SimConstants.MaxPlayers; p++)
-        {
-            if (!_active[p] || _out[p] || _exited[p] || _god[p] || IsInvulnerable(p) || !InGas(_x[p], _y[p])) continue;
-            _hp[p] -= MaxHp(p) * share;
-            _events.Add(new SimEvent(SimEventType.PlayerHurt, p, -1, _x[p], _y[p], MaxHp(p) * share));
-            if (_hp[p] <= 0f)
-            {
-                _hp[p] = 0f;
-                _out[p] = true;
-                _events.Add(new SimEvent(SimEventType.PlayerOut, p, -1, _x[p], _y[p], 0f));
-                OnPlayerOut(p);
-            }
-        }
-        System.Span<EnemyState> enemies = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_enemies);
-        for (int i = 0; i < enemies.Length; i++)
-        {
-            ref EnemyState e = ref enemies[i];
-            if (e.Dead || IsObjectiveTarget(e) || !InGas(e.X, e.Y)) continue;
-            e.Hp -= e.MaxHp * share;
-            if (e.Hp > 0f) continue;
-            e.Dead = true; // an environment kill: no credit, no drops (digest C6)
-            _events.Add(new SimEvent(SimEventType.Kill, -1, e.Id, e.X, e.Y, 0f, -1));
-        }
-    }
-
-    /// <summary>A safe point for a second wind in the gas: straight out of the gas and its warning, toward open floor.</summary>
-    private (float X, float Y) OutOfGas(float x, float y)
-    {
-        for (int i = 0; i < 4; i++)
-        {
-            bool moved = false;
-            foreach (ObjectiveArea a in _gas.Concat(_gasWarning))
-                if (a.Contains(x, y))
-                {
-                    x = a.MinX <= -_arena.HalfWidth + 0.01f ? a.MaxX + 1f : a.MinX - 1f;
-                    moved = true;
-                }
-            if (!moved) break;
-        }
-        return _arena.Resolve(x, y, PlayerRadius);
-    }
 
     /// <summary>True for an objective target (a vent): damage only (interactions.md §11.2).</summary>
     internal bool IsObjectiveTarget(in EnemyState e) => _content.EnemyList[e.Def].ObjectiveTarget;
@@ -248,7 +78,7 @@ public sealed partial class World
             {
                 if (!_active[p] || _out[p]) continue;
                 float dx = sx - _x[p], dy = sy - _y[p];
-                near = MathF.Min(near, MathF.Sqrt(dx * dx + dy * dy));
+                near = MathF.Min(near, SimMath.Sqrt(dx * dx + dy * dy));
             }
             float fromTeam = (sx - cx) * (sx - cx) + (sy - cy) * (sy - cy);
             if (near >= minDistance && fromTeam > bestD) { bestD = fromTeam; best = i; }
@@ -261,19 +91,17 @@ public sealed partial class World
     private void ResetObjectiveState()
     {
         _objState = default;
+        _directorSuccessText = null;
         _objAliveCap = int.MaxValue;
         _spawner.BurstTicks = 0;
         _marked.Clear();
+        _bossGroup = null;
         _objZones.Clear();
         _objSpawnPoints.Clear();
         _objSpawnScale = 1f;
-        _gas.Clear();
-        _gasWarning.Clear();
         Array.Clear(_exited);
-        _doorWarnings.Clear();
-        ApplyDoors([]);
-        _pendingHazards.Clear();
-        _hazardZones.Clear();
+        _features.Clear(); // every arena feature goes (static ones are placed again after the arena is set)
+        ApplyWalls();
     }
 
     /// <summary>A point inside the frame, at least <paramref name="minDistance"/> from every player (else the farthest tried).</summary>
@@ -291,7 +119,7 @@ public sealed partial class World
             {
                 if (!_active[p]) continue;
                 float dx = x - _x[p], dy = y - _y[p];
-                near = MathF.Min(near, MathF.Sqrt(dx * dx + dy * dy));
+                near = MathF.Min(near, SimMath.Sqrt(dx * dx + dy * dy));
             }
             if (near >= minDistance) return (x, y);
             if (near > bestD) { bestD = near; best = (x, y); }
@@ -310,10 +138,9 @@ public sealed partial class World
         StateHash.Mix(ref h, _objSpawnScale);
         StateHash.Mix(ref h, _objAliveCap);
         StateHash.Mix(ref h, _spawner.BurstTicks);
-        foreach (ObjectiveArea a in _gas) { StateHash.Mix(ref h, a.MinX); StateHash.Mix(ref h, a.MaxX); }
+        MixShareHurtHash(ref h); // the arena features, in the old lists' byte order (World.Features.cs)
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _exited[p] ? 1 : 0);
-        foreach (PendingHazard ph in _pendingHazards) { StateHash.Mix(ref h, ph.Telegraph); StateHash.Mix(ref h, ph.ImpactTick); }
-        foreach ((int owner, int zone) in _hazardZones) { StateHash.Mix(ref h, owner); StateHash.Mix(ref h, zone); }
+        MixTimedFeatureHash(ref h);
         foreach ((float x, float y) in _objSpawnPoints) { StateHash.Mix(ref h, x); StateHash.Mix(ref h, y); }
     }
 
@@ -350,14 +177,10 @@ public sealed partial class World
 
         public (float HalfWidth, float HalfDepth) ArenaHalf => (w._arena.HalfWidth, w._arena.HalfDepth);
 
-        public void SetGas(IReadOnlyList<ObjectiveArea> sealedAreas, IReadOnlyList<ObjectiveArea> warning, float maxHpShare)
-        {
-            w._gas.Clear();
-            w._gas.AddRange(sealedAreas);
-            w._gasWarning.Clear();
-            w._gasWarning.AddRange(warning);
-            w._gasShare = maxHpShare;
-        }
+        public void SetFeatures(string kind, IReadOnlyList<ObjectiveArea> on, IReadOnlyList<ObjectiveArea> warning, FeatureWith with = default) =>
+            w.SetObjectiveFeatures(kind, on, warning, with);
+
+        public IReadOnlyDictionary<string, ArenaLayoutDef>? Layouts => w.ArenaLayouts;
 
         public (float X, float Y) PlayerAt(int slot) => (w._x[slot], w._y[slot]);
         public bool IsUpPlayer(int slot) => w._active[slot] && !w._out[slot];
@@ -368,21 +191,6 @@ public sealed partial class World
 
         public int BossPhaseOf(int enemyId) => w._enemyIndexById.TryGetValue(enemyId, out int i) ? w._enemies[i].BossPhase : 0;
         public bool InBreather(int enemyId) => w._enemyIndexById.TryGetValue(enemyId, out int i) && w._enemies[i].BreatherTicks > 0;
-
-        public void SetShelled(int enemyId, bool closed)
-        {
-            if (!w._enemyIndexById.TryGetValue(enemyId, out int i)) return;
-            ref EnemyState e = ref System.Runtime.InteropServices.CollectionsMarshal.AsSpan(w._enemies)[i];
-            if (closed && !e.Shelled) e.ShellJustClosed = true; // a window ended
-            e.Shelled = closed;
-        }
-
-        public void SetDoors(IReadOnlyList<ObjectiveArea> closed, IReadOnlyList<ObjectiveArea> warning, float pushDamage = 0f)
-        {
-            w.ApplyDoors(closed, pushDamage);
-            w._doorWarnings.Clear();
-            w._doorWarnings.AddRange(warning);
-        }
 
         public int SpawnUnmarked(string enemyId, float x, float y, float hp)
         {
@@ -426,13 +234,16 @@ public sealed partial class World
         }
 
         public bool PlayerNear(float x, float y, float radius) => PlayersInside(x, y, radius) > 0;
+        public void TickBossDirector(int enemyId) => w.TickBossDirector(enemyId);
+        public void LinkBosses(BossLinkParams link) => w.LinkBosses(link);
+        public BossLinkState TickBossLink() => w.TickBossGroup();
         public ref Pcg32 Random => ref w.Rng.System(RngSystem.Encounters);
 
         public int Kills => w._waveKills;
 
         public void LimitAlive(int maxAlive) => w._objAliveCap = Math.Max(0, maxAlive);
 
-        public System.Collections.Generic.IReadOnlyList<float[]> SpawnPoints => w._wave?.Def.Spawns.Points ?? [];
+        public System.Collections.Generic.IReadOnlyList<float[]> SpawnPoints => w.WaveSpawnPoints;
         public int AliveCap => w.WaveAliveCap;
         public void SetSpawnBurst(int ticks) => w._spawner.BurstTicks = Math.Max(0, ticks);
         public IReadOnlyList<ObjectiveZone> Zones => w._objZones;
@@ -460,7 +271,7 @@ public sealed partial class World
             for (int k = 0; k < count; k++)
             {
                 float a = k * MathF.Tau / count;
-                w.SpawnEnemy(enemyId, near.X + MathF.Cos(a) * radius, near.Y + MathF.Sin(a) * radius, -1, w._scaling.EnemyHp(1f));
+                w.SpawnEnemy(enemyId, near.X + SimMath.Cos(a) * radius, near.Y + SimMath.Sin(a) * radius, -1, w._scaling.EnemyHp(1f));
             }
         }
     }

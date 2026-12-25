@@ -1,0 +1,12 @@
+{
+  "id": "enemy/sniper-drone",
+  "display": "Sniper drone",
+  "notes": "Spec: docs/design/content/enemies/sniper-drone.md (Proposed). Hovers near the edge; 60 f tracking laser + 12 f lock, then a heavy shot up to the first wall.",
+  "threatCost": 5,
+  "stats": { "hp": 30, "moveSpeed": 4, "radius": 0.5, "contactDamage": 0 },
+  "maxAlive": [2, 3, 3, 4],
+  "behaviours": [
+    { "use": "behaviour/hover-edge", "params": { "inset": 2.5, "speed": 4, "relocateTicks": 300 } },
+    { "use": "behaviour/sniper", "heavy": true, "tokensPerTarget": 1, "params": { "trackTicks": 60, "lockTicks": 12, "range": 40, "damage": 25, "kind": "hit", "recoveryTicks": 60, "cooldownTicks": 240 } }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "mutation/ionized-serum",
+  "display": "Ionized Serum",
+  "description": "Shock weapons deal +15% damage and attack 10% faster.",
+  "kind": "serum",
+  "strain": "strain:volt",
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.15,
+      "filter": {
+        "all": [
+          "element:shock"
+        ]
+      }
+    },
+    {
+      "stat": "stat/attack-speed",
+      "op": "flat",
+      "value": 0.1,
+      "filter": {
+        "all": [
+          "element:shock"
+        ]
+      }
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/ionized-serum.md (Proposed)."
+}

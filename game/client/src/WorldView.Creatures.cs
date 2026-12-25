@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
@@ -239,8 +240,9 @@ public sealed partial class WorldView
         float leanAngle = st.Lean.Length();
         if (leanAngle > 1e-4f) lean = new Basis(new Vector3(st.Lean.Y, 0f, -st.Lean.X).Normalized(), Mathf.DegToRad(leanAngle));
         node.Root.Visible = true;
+        crouch -= LeapHeight(w, e.Id); // a leap (Slammer): the body leaves the ground, its landing circle stays
         // The model's own fix (yaw, scale), then the pose in its frame, then the enemy's size, facing and lean.
-        node.Root.Transform = new Transform3D(lean * facing * Basis.FromScale(new Vector3(sc, sc, sc)) * local * entry.Fix,
+        node.Root.Transform = new Transform3D(lean * facing * Basis.FromScale(new Vector3(sc, sc, sc)) * local * entry.Fix(),
                                               new Vector3(cx, entry.YOffset + bob - crouch, -cy));
 
         // --- bones ---------------------------------------------------------------------------------------------------
@@ -293,7 +295,7 @@ public sealed partial class WorldView
             if (node.Limbs.Count > 0)
             {
                 // Feet stay on the floor whatever the body does: the ground under it, seen from the model's own frame.
-                var stand = new Transform3D(facing * Basis.FromScale(new Vector3(sc, sc, sc)) * entry.Fix, new Vector3(cx, entry.YOffset, -cy));
+                var stand = new Transform3D(facing * Basis.FromScale(new Vector3(sc, sc, sc)) * entry.Fix(), new Vector3(cx, entry.YOffset, -cy));
                 PoseLimbs(node, st, def, stand, moveLocal, sc * entry.Scale, air, feet, dt);
                 if (Rig != null) MeasureLimbs(node, st, def, e.Id, air, dt);
             }

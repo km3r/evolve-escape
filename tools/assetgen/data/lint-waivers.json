@@ -1,0 +1,444 @@
+{
+  "_doc": "Logged exceptions to `assetgen lint` (docs/art/style-guide.md section 18): a failing lint ships only with a row here. asset = a file stem, file name or repo path (fnmatch patterns allowed, e.g. vfx_*); lint = the lint ID from the report (or *); reason; approvedBy; date (YYYY-MM-DD). The lint lists rows that no longer match anything so they can be removed. approvedBy 'pending: ...' rows wait for the user's verdict (`assetgen review sheet waivers`); `assetgen review record` sets 'user (review <round>)' or 'rejected: ...' (a rejected row stops waiving, so the asset fails until fixed) and adds a 'review' note.",
+  "waivers": [
+    {
+      "asset": "enm_crawler",
+      "lint": "size",
+      "reason": "built to its sim radius (presentation scale = radius / 0.4) before the section 18 P rule; P is below the section 8 class range x 1.72 u. Recalibrate the class ranges or rescale (art-director)",
+      "approvedBy": "user (review enemies-r1)",
+      "date": "2026-12-21",
+      "review": "enemies-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "enm_sniper-drone",
+      "lint": "size",
+      "reason": "built to its sim radius (presentation scale = radius / 0.4) before the section 18 P rule; P is below the section 8 class range x 1.72 u. Recalibrate the class ranges or rescale (art-director)",
+      "approvedBy": "user (review enemies-r1)",
+      "date": "2026-12-21",
+      "review": "enemies-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "bos_lockdown-core",
+      "lint": "size",
+      "reason": "built to its sim radius (presentation scale = radius / 0.4) before the section 18 P rule; P is below the section 8 class range x 1.72 u. Recalibrate the class ranges or rescale (art-director)",
+      "approvedBy": "user (review enemies-r1)",
+      "date": "2026-12-21",
+      "review": "enemies-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "bos_lockdown-core",
+      "lint": "rig",
+      "reason": "the plinth part is named 'base' (not a section 14 boss role); rename to body or add 'base' to the roles",
+      "approvedBy": "user (review enemies-r1)",
+      "date": "2026-12-21",
+      "review": "enemies-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "bos_warden-unit",
+      "lint": "pivot",
+      "reason": "footprint centre 0.79 u forward of the origin (the ram arm reaches forward); the client places it by the origin, so check the hitbox before moving the pivot",
+      "approvedBy": "user (review enemies-r1)",
+      "date": "2026-12-21",
+      "review": "enemies-r1 2026-12-21: accept: Adjust palette rule for mini boss so this fits"
+    },
+    {
+      "asset": "enm_sniper-drone",
+      "lint": "pivot",
+      "reason": "footprint centre 0.21 u off the origin (the barrel sticks out forward)",
+      "approvedBy": "user (review enemies-r1)",
+      "date": "2026-12-21",
+      "review": "enemies-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "evo_coilgun",
+      "lint": "pivot",
+      "reason": "held weapon: the pivot is the grip, so a long barrel puts the footprint centre > 0.1 u from the origin; section 18 #4 should exempt held weapons (art-director)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "evo_napalm-lance",
+      "lint": "pivot",
+      "reason": "held weapon: the pivot is the grip, so a long barrel puts the footprint centre > 0.1 u from the origin; section 18 #4 should exempt held weapons (art-director)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_railgun",
+      "lint": "pivot",
+      "reason": "held weapon: the pivot is the grip, so a long barrel puts the footprint centre > 0.1 u from the origin; section 18 #4 should exempt held weapons (art-director)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "vfx_core-drops",
+      "lint": "triangles",
+      "reason": "projectile core over the 2-40 tri player-projectile budget (M6 B5 r1 cores, accepted); instanced, so cheap; trim or raise the vfx budget (art-director)",
+      "approvedBy": "user (review kit-implants-vfx-r1)",
+      "date": "2026-12-21",
+      "review": "kit-implants-vfx-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "vfx_core-flame",
+      "lint": "triangles",
+      "reason": "projectile core over the 2-40 tri player-projectile budget (M6 B5 r1 cores, accepted); instanced, so cheap; trim or raise the vfx budget (art-director)",
+      "approvedBy": "user (review kit-implants-vfx-r1)",
+      "date": "2026-12-21",
+      "review": "kit-implants-vfx-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "vfx_core-orb",
+      "lint": "triangles",
+      "reason": "projectile core over the 2-40 tri player-projectile budget (M6 B5 r1 cores, accepted); instanced, so cheap; trim or raise the vfx budget (art-director)",
+      "approvedBy": "user (review kit-implants-vfx-r1)",
+      "date": "2026-12-21",
+      "review": "kit-implants-vfx-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "evo_coilgun",
+      "lint": "triangles",
+      "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "evo_cryoflare-beacon",
+      "lint": "triangles",
+      "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "evo_napalm-lance",
+      "lint": "triangles",
+      "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "evo_rot-grinder",
+      "lint": "triangles",
+      "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_attack-drone",
+      "lint": "triangles",
+      "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_spore-pod",
+      "lint": "triangles",
+      "reason": "primitive kit build over the 600-tri weapon/Evolved budget (accepted in M6 B2); re-segment the round parts or raise the Evolved budget",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "imp_volt-*",
+      "lint": "reserved",
+      "reason": "the Shock element colour #FFF05A itself is dE2000 12.9 from pickup gold #FFC83D (< 15); a style-guide conflict between section 5 and section 18 #7, not this asset (art-director)",
+      "approvedBy": "user (review kit-implants-vfx-r1)",
+      "date": "2026-12-21",
+      "review": "kit-implants-vfx-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "evo_coilgun",
+      "lint": "reserved",
+      "reason": "the Shock element colour #FFF05A itself is dE2000 12.9 from pickup gold #FFC83D (< 15); a style-guide conflict between section 5 and section 18 #7, not this asset (art-director)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "evo_shatter-baton",
+      "lint": "reserved",
+      "reason": "the Shock element colour #FFF05A itself is dE2000 12.9 from pickup gold #FFC83D (< 15); a style-guide conflict between section 5 and section 18 #7, not this asset (art-director)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_cattle-prod",
+      "lint": "reserved",
+      "reason": "the Shock element colour #FFF05A itself is dE2000 12.9 from pickup gold #FFC83D (< 15); a style-guide conflict between section 5 and section 18 #7, not this asset (art-director)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_tesla-coil",
+      "lint": "reserved",
+      "reason": "the Shock element colour #FFF05A itself is dE2000 12.9 from pickup gold #FFC83D (< 15); a style-guide conflict between section 5 and section 18 #7, not this asset (art-director)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "env_containment-vent*",
+      "lint": "reserved",
+      "reason": "the vent is a hazard: section 5 allows hostile red on hazards, but master.json gives the hostile swatch no hazard class",
+      "approvedBy": "user (review second-look-r1)",
+      "date": "2026-12-21",
+      "review": "second-look-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "chr_bulwark",
+      "lint": "value",
+      "reason": "median L* of the unlit albedo below the character band 55-85 (dark suits and hair seen from above); the lint approximates the toon lineup render, recheck on the Issue 17 sheet",
+      "approvedBy": "user (review characters-r1)",
+      "date": "2026-12-21",
+      "review": "characters-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "chr_overclocked",
+      "lint": "value",
+      "reason": "median L* of the unlit albedo below the character band 55-85 (dark suits and hair seen from above); the lint approximates the toon lineup render, recheck on the Issue 17 sheet",
+      "approvedBy": "user (review characters-r1)",
+      "date": "2026-12-21",
+      "review": "characters-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "chr_sightline",
+      "lint": "value",
+      "reason": "median L* of the unlit albedo below the character band 55-85 (dark suits and hair seen from above); the lint approximates the toon lineup render, recheck on the Issue 17 sheet",
+      "approvedBy": "user (review characters-r1)",
+      "date": "2026-12-21",
+      "review": "characters-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "evo_coilgun",
+      "lint": "value",
+      "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "evo_napalm-lance",
+      "lint": "value",
+      "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "evo_shatter-baton",
+      "lint": "value",
+      "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_acid-sprayer",
+      "lint": "value",
+      "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_auto-shotgun",
+      "lint": "value",
+      "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_cattle-prod",
+      "lint": "value",
+      "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_flare-pistol",
+      "lint": "value",
+      "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_incinerator",
+      "lint": "value",
+      "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_security-smg",
+      "lint": "value",
+      "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+      "approvedBy": "user (review second-look-r1)",
+      "date": "2026-12-21",
+      "review": "second-look-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_spore-pod",
+      "lint": "value",
+      "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_tesla-coil",
+      "lint": "value",
+      "reason": "grey-dark / charcoal / olive body puts the median L* under the weapon band 45-80 (kit spec asks L* 50-75); unlit-albedo approximation, recheck on the Issue 17 sheet before recolouring",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "imp_*",
+      "lint": "value",
+      "reason": "implant median within 15 L* of the Baseline or Bulwark body median (approximated on unlit albedo); implants also carry the strain glow, so judge on the Issue 17 sheet",
+      "approvedBy": "user (review second-look-r1)",
+      "date": "2026-12-21",
+      "review": "second-look-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "chr_baseline",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (bipeds on one shared rig: 0.85 vs Bulwark; 0.72 vs the Bloater); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review characters-r1)",
+      "date": "2026-12-21",
+      "review": "characters-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "chr_bulwark",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (bipeds on one shared rig: 0.82-0.85 vs Baseline/Triage; 0.72-0.77 vs Sentry/Bloater); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review characters-r1)",
+      "date": "2026-12-21",
+      "review": "characters-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "chr_cryo-failure",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (0.71-0.76 vs the round Bloater/Sentry at 64 px); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review characters-r1)",
+      "date": "2026-12-21",
+      "review": "characters-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "chr_overclocked",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (0.76 vs the humanoid Guard); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review characters-r1)",
+      "date": "2026-12-21",
+      "review": "characters-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "chr_sightline",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (0.74-0.76 vs the round Bloater/Sentry); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review characters-r1)",
+      "date": "2026-12-21",
+      "review": "characters-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "chr_triage",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (reworked model: 0.72-0.77 vs Sentry, Bloater, Sightline, Baseline); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review rework-r1)",
+      "date": "2026-12-21",
+      "review": "rework-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "enm_bloater",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (round body 0.72-0.76 vs four characters at 64 px); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review enemies-r1)",
+      "date": "2026-12-21",
+      "review": "enemies-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "enm_guard",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (humanoid guard 0.76 vs Overclocked); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review rework-r1)",
+      "date": "2026-12-21",
+      "review": "rework-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "*_guard",
+      "lint": "pivot",
+      "reason": "Guard v2 holds his rifle pointing forward, and the lint centres the whole outline, gun included. His feet and body are centred on the origin (his hit circle)",
+      "approvedBy": "pending: user (Guard v2, menu-scene)",
+      "date": "2026-12-25"
+    },
+    {
+      "asset": "enm_sentry",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (domed turret 0.71-0.77 vs four characters); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review rework-r1)",
+      "date": "2026-12-21",
+      "review": "rework-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_acid-sprayer",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (0.87 vs Incinerator (both bio tank + nozzle)); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_auto-shotgun",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (0.81 vs Security SMG); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_cryo-grenade",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (0.81-0.84 vs Flare Pistol / Incinerator); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_flare-pistol",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (0.84 vs Cryo Grenade); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_incinerator",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (0.81-0.87 vs Acid Sprayer / Cryo Grenade); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review weapons-r1)",
+      "date": "2026-12-21",
+      "review": "weapons-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "wpn_security-smg",
+      "lint": "silhouette",
+      "reason": "IoU over the section 18 limit (0.81 vs Auto-Shotgun); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",
+      "approvedBy": "user (review second-look-r1)",
+      "date": "2026-12-21",
+      "review": "second-look-r1 2026-12-21: accept"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "weapon/acid-sprayer",
+  "display": "Acid Sprayer",
+  "notes": "Spec: docs/design/content/weapons/acid-sprayer.md (Proposed). A stream cone (2 targets); hand-aimed spraying leaves friendly acid pools (3 per copy).",
+  "tags": [
+    "mode:aimed",
+    "family:bio",
+    "delivery:area",
+    "element:toxic",
+    "effect:pierce",
+    "tier:1"
+  ],
+  "stats": {
+    "damage": 2.7,
+    "attacksPerSecond": 10,
+    "range": 5.5,
+    "procCoefficient": 0.1
+  },
+  "delivery": {
+    "use": "delivery/cone",
+    "params": {
+      "halfAngleDegrees": 20,
+      "targets": 2,
+      "poolRadius": 1.1,
+      "poolSeconds": 3.5,
+      "poolDamagePerTick": 2.5,
+      "poolCap": 3,
+      "poolEvery": 10
+    }
+  },
+  "fusesWith": [
+    "weapon/incinerator"
+  ],
+  "price": 15,
+  "fallback": {
+    "volley": 2
+  }
+}

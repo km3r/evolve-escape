@@ -1,0 +1,9 @@
+{
+  "id": "recipe/shatter-baton",
+  "parents": [
+    "weapon/cattle-prod",
+    "weapon/cryo-grenade"
+  ],
+  "result": "weapon/shatter-baton",
+  "notes": "Spec: docs/design/content/evolved/shatter-baton.md (Approved 2026-11-05)."
+}

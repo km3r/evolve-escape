@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Effects;
 
@@ -24,7 +25,35 @@ public sealed partial class World
             foreach (string id in w._mutations[p]) seen.Add(w._content.Mutation(id).Strain);
             return seen.Count;
         },
+        // Implants installed (at most one per body slot).
+        ["count/implants-held"] = (w, p) => w._mutations[p].FindAll(id => w._content.Mutation(id).Kind == MutationKind.Implant).Count,
+        // Weapons of the family the player holds most of (a hybrid counts for both its families).
+        ["count/matched-weapons"] = (w, p) => w.TagCounts(p, "family:").Values.DefaultIfEmpty(0).Max(),
+        // Different elements on the player's weapons, fills included.
+        ["count/elements-held"] = (w, p) => w.TagCounts(p, "element:").Count,
+        // Armor, short boosts included, so holders are re-checked every tick too. Counted last, after the rest of the refresh.
+        [ArmorHeld] = (w, p) => w._content.Stats.ByRole(StatRole.Armor) is StatDef a ? Math.Max(0, (int)(w.PlayerStat(p, a).Value + 0.001f)) : 0,
+        // Unspent currency. It changes during a wave, so holders are re-checked every tick (RefreshLiveCounts).
+        [CurrencyHeld] = (w, p) => w._currency[p],
     };
+
+    private const string CurrencyHeld = "count/currency-held", ArmorHeld = "count/armor";
+
+    /// <summary>The currency the live counts were last computed for (-1 = the player has none that read it).</summary>
+    private readonly int[] _countedCurrency = [-1, -1, -1, -1];
+
+    /// <summary>How many held weapons carry each tag of a namespace.</summary>
+    private Dictionary<string, int> TagCounts(int slot, string prefix)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (WeaponSlot held in _loadout[slot])
+            foreach (string tag in EffectiveTags(slot, held.Weapon))
+                if (tag.StartsWith(prefix, StringComparison.Ordinal)) counts[tag] = counts.GetValueOrDefault(tag) + 1;
+        return counts;
+    }
+
+    /// <summary>The armor the live counts were last computed for (-1 = the player has none that read it).</summary>
+    private readonly int[] _countedArmor = [-1, -1, -1, -1];
 
     private readonly List<string>[] _ownedItems = [[], [], [], []];
     private readonly List<ModifierDef>[] _countMods = [[], [], [], []];
@@ -45,11 +74,15 @@ public sealed partial class World
     {
         foreach (ModifierDef m in _countMods[slot]) _modifiers[slot].Remove(m);
         _countMods[slot].Clear();
-        void Add(CountModifierDef[] defs)
+        _countedCurrency[slot] = _countedArmor[slot] = -1;
+        void Add(CountModifierDef[] defs, bool armor = false)
         {
             foreach (CountModifierDef c in defs)
             {
+                if (c.Count == ArmorHeld != armor) continue;
                 int n = CountSources.TryGetValue(c.Count, out var source) ? source(this, slot) : 0;
+                if (c.Count == CurrencyHeld) _countedCurrency[slot] = _currency[slot];
+                if (armor) _countedArmor[slot] = n;
                 if (c.Max > 0) n = Math.Min(n, c.Max);
                 if (n <= 0) continue;
                 var mod = new ModifierDef { Stat = c.Stat, Op = c.Op, Value = c.ValuePer * n, Filter = c.Filter };
@@ -57,8 +90,34 @@ public sealed partial class World
                 _modifiers[slot].Add(mod);
             }
         }
+        foreach (WeaponSlot held in _loadout[slot])
+            foreach (ModifierDef m in _content.WeaponList[held.Weapon].WhileHeld)
+            {
+                var mod = m with { }; // its own instance: two copies of a weapon add up and come off one at a time
+                _countMods[slot].Add(mod);
+                _modifiers[slot].Add(mod);
+            }
         foreach (string id in _ownedItems[slot]) Add(_content.Item(id).CountModifiers);
         foreach (string id in _mutations[slot]) Add(_content.Mutation(id).CountModifiers);
+        foreach (string id in _ownedItems[slot]) Add(_content.Item(id).CountModifiers, armor: true);
+        foreach (string id in _mutations[slot]) Add(_content.Mutation(id).CountModifiers, armor: true);
+    }
+
+    /// <summary>Counts that move during a wave (currency held, armor): recompute a holder's when the value changed.</summary>
+    private void RefreshLiveCounts()
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (_countedCurrency[p] >= 0 && _countedCurrency[p] != _currency[p] || _countedArmor[p] >= 0 && _countedArmor[p] != CountSources[ArmorHeld](this, p)) RefreshCountModifiers(p);
+    }
+
+    /// <summary>An item's shop price for this player this wave: inflation, then its rise per copy owned.</summary>
+    public int ItemPrice(int slot, ItemDef item)
+    {
+        float price = item.Price;
+        if (item.PriceRisePerCopy > 0f)
+            foreach (string id in _ownedItems[slot])
+                if (id == item.Id) price *= 1f + item.PriceRisePerCopy;
+        return Inflate(price);
     }
 
     /// <summary>Wave end, step 5 (core-loop.md): <c>trigger:on-wave-end</c> effects for every player, resolved now.</summary>
@@ -79,7 +138,7 @@ public sealed partial class World
         for (int i = 0; i < _enemies.Count; i++)
         {
             EnemyState e = _enemies[i];
-            if (e.Dead || e.Id == src.Id) continue;
+            if (e.Away || e.Id == src.Id) continue;
             float dx = e.X - src.X, dy = e.Y - src.Y, d2 = dx * dx + dy * dy;
             if (d2 <= bestD2 && _arena.ShotClear(src.X, src.Y, e.X, e.Y))
             {

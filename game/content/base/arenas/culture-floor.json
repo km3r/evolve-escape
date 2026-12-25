@@ -1,0 +1,131 @@
+{
+  "id": "arena/culture-floor",
+  "display": "Culture Floor",
+  "notes": "docs/design/content/biomes/overgrown-labs.md: two acid channels and two pools (about 10% of the floor), one tank for cover. Every channel can be walked round or crossed in one dash; every nest can be reached dry.",
+  "width": 41,
+  "depth": 26,
+  "obstacles": [
+    {
+      "x": 0,
+      "y": 8,
+      "width": 2,
+      "depth": 2
+    }
+  ],
+  "playerSpawns": [
+    {
+      "x": -1.5,
+      "y": 0.5
+    },
+    {
+      "x": 1.5,
+      "y": 0.5
+    },
+    {
+      "x": -1.5,
+      "y": -1.5
+    },
+    {
+      "x": 1.5,
+      "y": -1.5
+    }
+  ],
+  "layouts": {
+    "vents": {
+      "points": [
+        [
+          -19.5,
+          0
+        ],
+        [
+          19.5,
+          0
+        ],
+        [
+          -19.5,
+          -10
+        ],
+        [
+          6,
+          -12
+        ],
+        [
+          -6,
+          12
+        ],
+        [
+          19.5,
+          10
+        ]
+      ]
+    },
+    "nests": {
+      "points": [
+        [
+          -15,
+          9
+        ],
+        [
+          15,
+          -9
+        ],
+        [
+          15,
+          9
+        ],
+        [
+          -15,
+          -9
+        ],
+        [
+          0,
+          -11
+        ]
+      ]
+    },
+    "acid": {
+      "zones": [
+        {
+          "id": "west",
+          "rect": [
+            -14,
+            3,
+            -3,
+            6
+          ]
+        },
+        {
+          "id": "east",
+          "rect": [
+            3,
+            -6,
+            14,
+            -3
+          ]
+        },
+        {
+          "id": "south-west",
+          "circle": [
+            -9,
+            -7,
+            2.5
+          ]
+        },
+        {
+          "id": "north-east",
+          "circle": [
+            9,
+            7,
+            2.5
+          ]
+        }
+      ]
+    }
+  },
+  "features": [
+    {
+      "kind": "feature/acid-pool",
+      "layout": "acid"
+    }
+  ]
+}

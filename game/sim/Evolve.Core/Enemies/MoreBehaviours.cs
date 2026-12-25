@@ -219,7 +219,7 @@ public sealed class BurstFireBehaviour : EnemyBehaviour<BurstFireParams>
                 ctx.Hold();
                 if (s.Timer-- > 0) return;
                 float spread = (ctx.Random.NextFloat() * 2f - 1f) * p.SpreadDegrees * MathF.PI / 180f;
-                float c = MathF.Cos(spread), sn = MathF.Sin(spread);
+                float c = SimMath.Cos(spread), sn = SimMath.Sin(spread);
                 ctx.FireBullet(s.Telegraph, s.DirX * c - s.DirY * sn, s.DirX * sn + s.DirY * c, p.BulletSpeed, p.Damage,
                                (int)(p.Range / p.BulletSpeed * SimConstants.TickRate), p.Kind);
                 s.A += 1f;
@@ -270,7 +270,7 @@ public sealed class HoverEdgeBehaviour : EnemyBehaviour<HoverEdgeParams>
             };
             s.Timer = p.RelocateTicks;
         }
-        float dx = s.A - ctx.X, dy = s.B - ctx.Y, d = MathF.Sqrt(dx * dx + dy * dy);
+        float dx = s.A - ctx.X, dy = s.B - ctx.Y, d = SimMath.Sqrt(dx * dx + dy * dy);
         if (d > 0.3f) ctx.MoveDirection(dx, dy, p.Speed);
         else ctx.Hold();
     }
@@ -424,7 +424,7 @@ public sealed class SpreadFireBehaviour : EnemyBehaviour<SpreadFireParams>
                     for (int r = 0; r < p.Rays; r++)
                     {
                         float a = p.Rays > 1 ? -half + 2f * half * r / (p.Rays - 1) : 0f;
-                        float c = MathF.Cos(a), sn = MathF.Sin(a);
+                        float c = SimMath.Cos(a), sn = SimMath.Sin(a);
                         ctx.FireBullet(s.Telegraph, s.DirX * c - s.DirY * sn, s.DirX * sn + s.DirY * c, p.BulletSpeed, p.Damage,
                                        (int)(p.Range / p.BulletSpeed * SimConstants.TickRate), p.Kind);
                     }
@@ -447,14 +447,14 @@ public sealed class SpreadFireBehaviour : EnemyBehaviour<SpreadFireParams>
     private static void Turn(SpreadFireParams p, ref BehaviourState s, IEnemyContext ctx)
     {
         if (!ctx.TargetPlayer(out float px, out float py, out float d) || d < 1e-4f) return;
-        float want = MathF.Atan2(py - ctx.Y, px - ctx.X), have = MathF.Atan2(s.DirY, s.DirX);
+        float want = SimMath.Atan2(py - ctx.Y, px - ctx.X), have = SimMath.Atan2(s.DirY, s.DirX);
         float diff = want - have;
         while (diff > MathF.PI) diff -= MathF.Tau;
         while (diff < -MathF.PI) diff += MathF.Tau;
         float maxTurn = p.TurnDegreesPerSecond * MathF.PI / 180f * SimConstants.TickSeconds;
         have += Math.Clamp(diff, -maxTurn, maxTurn);
-        s.DirX = MathF.Cos(have);
-        s.DirY = MathF.Sin(have);
+        s.DirX = SimMath.Cos(have);
+        s.DirY = SimMath.Sin(have);
         if (s.Telegraph >= 0) ctx.MoveTelegraph(s.Telegraph, ctx.X, ctx.Y, s.DirX, s.DirY);
     }
 }

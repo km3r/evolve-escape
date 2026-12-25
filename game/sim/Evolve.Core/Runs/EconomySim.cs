@@ -21,7 +21,8 @@ public sealed record EconomySweep(string Path, double[] Values);
 
 public sealed record EconomyOptions
 {
-    public string Run { get; init; } = "run/test-3";
+    /// <summary>The run; null = the content's <c>economyRun</c> (<c>presentation/defaults.json</c>).</summary>
+    public string? Run { get; init; }
     public int Seeds { get; init; } = 20;
     public ulong FirstSeed { get; init; } = 1;
     public int[] Players { get; init; } = [1, 4];
@@ -31,7 +32,7 @@ public sealed record EconomyOptions
     public int MaxSecondsPerWave { get; init; } = 300;
     /// <summary>How well the bots play (difficulty.md C1): perfect (the original bots), human-normal, novice.</summary>
     public BotProfile Profile { get; init; } = BotProfile.Perfect;
-    /// <summary>Every player plays this character with its own starting kit; null = the old fixed Flare Pistol + SMG loadout.</summary>
+    /// <summary>Every player plays this character with its own starting kit; null = the content's <c>botWeapons</c> loadout.</summary>
     public string? Character { get; init; }
     /// <summary>Console lines run once at the start (a playtest scenario's setup: <c>run goto 4</c>, <c>give currency 300</c>).</summary>
     public string[] Console { get; init; } = [];
@@ -44,7 +45,7 @@ public sealed record EconomyRow(string Setting, int Players, ulong Seed, int Wav
                                 int Level, int BestTier, bool Evolved, int Items, int Mutations, int Weapons,
                                 string WaveId = "", int WaveTicks = 0, string Result = "", int RunTicks = 0,
                                 float HpLost = 0, int Downs = 0, float BossHpLeft = -1, string RunOutcome = "",
-                                string DamageBy = "", int ShopWeapons = 0, int ShopOnBuild = 0, int ShopFresh = 0, int ShopCards = 0);
+                                string DamageBy = "", int ShopWeapons = 0, int ShopOnBuild = 0, int ShopFresh = 0, int ShopCards = 0, float Xp = 0);
 
 /// <summary>
 /// The economy simulator (M2 Issue 18; user request 2026-11-05): whole runs with the build-craft bots, recording the drop
@@ -136,11 +137,12 @@ public static class EconomySim
 
     private static IEnumerable<EconomyRow> RunOne(ContentSet content, EconomyOptions o, int players, ulong seed, string setting)
     {
+        o = o with { Run = o.Run ?? content.Defaults.EconomyRun };
         var session = new RunSession(content, new WorldSetup
         {
             PlayerCount = players, Run = o.Run, Seed = seed, Difficulty = o.Difficulty,
             PlayerCharacters = o.Character != null ? Enumerable.Repeat(o.Character, players).ToArray() : [],
-            PlayerLoadouts = o.Character != null ? [] : Enumerable.Repeat(new[] { "weapon/flare-pistol", "weapon/security-smg" }, players).ToArray(),
+            PlayerLoadouts = o.Character != null ? [] : Enumerable.Repeat(content.Defaults.BotWeapons, players).ToArray(),
         });
         if (o.God) session.Console("god all on");
         foreach (string line in o.Console)
@@ -149,7 +151,7 @@ public static class EconomySim
         w.ExplainHits = false; // nobody reads hit breakdowns in a sweep
         var rows = new List<EconomyRow>();
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
-        int limit = o.MaxSecondsPerWave * SimConstants.TickRate * content.RunSlotCount(o.Run);
+        int limit = o.MaxSecondsPerWave * SimConstants.TickRate * content.RunSlotCount(o.Run!);
         int recordedWave = Math.Max(-1, (w.Run?.WaveIndex ?? 0) - 1); // a console "run goto" starts later
         // Per wave and player: HP lost as a share of max HP (summed drops), downs (out or second wind), the boss's HP left.
         var hpLost = new float[SimConstants.MaxPlayers];
@@ -255,15 +257,15 @@ public static class EconomySim
                 w.Level(p), best, evolved, w.Items(p).Count, w.Mutations(p).Count, w.WeaponCount(p),
                 w.WaveIdAt(wave - 1), o.Ticks, o.Result.ToString(), w.RunTicks, hpLost[p], downs[p], bossLeft, outcome,
                 string.Join(";", damageBy[p].OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => string.Create(CultureInfo.InvariantCulture, $"{kv.Key}={kv.Value:0.####}"))),
-                shop[p].Weapons, shop[p].OnBuild, shop[p].Fresh, shop[p].Cards);
+                shop[p].Weapons, shop[p].OnBuild, shop[p].Fresh, shop[p].Cards, w.XpEarned(p));
         }
     }
 
     public static string ToCsv(IEnumerable<EconomyRow> rows)
     {
-        var sb = new StringBuilder("setting,players,seed,wave,player,earned,spent,left,level,best_tier,evolved,items,mutations,weapons,wave_id,wave_s,result,hp_lost,downs,boss_hp_left,run_outcome,shop_weapons,shop_on_build,shop_fresh,shop_cards\n");
+        var sb = new StringBuilder("setting,players,seed,wave,player,earned,spent,left,level,best_tier,evolved,items,mutations,weapons,wave_id,wave_s,result,hp_lost,downs,boss_hp_left,run_outcome,shop_weapons,shop_on_build,shop_fresh,shop_cards,xp\n");
         foreach (EconomyRow r in rows)
-            sb.Append(CultureInfo.InvariantCulture, $"{r.Setting},{r.Players},{r.Seed},{r.Wave},{r.Player},{r.Earned},{r.Spent},{r.Left},{r.Level},{r.BestTier},{(r.Evolved ? 1 : 0)},{r.Items},{r.Mutations},{r.Weapons},{r.WaveId},{r.WaveTicks / (double)SimConstants.TickRate:0.0},{r.Result},{r.HpLost:0.00},{r.Downs},{r.BossHpLeft:0.00},{r.RunOutcome},{r.ShopWeapons},{r.ShopOnBuild},{r.ShopFresh},{r.ShopCards}\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{r.Setting},{r.Players},{r.Seed},{r.Wave},{r.Player},{r.Earned},{r.Spent},{r.Left},{r.Level},{r.BestTier},{(r.Evolved ? 1 : 0)},{r.Items},{r.Mutations},{r.Weapons},{r.WaveId},{r.WaveTicks / (double)SimConstants.TickRate:0.0},{r.Result},{r.HpLost:0.00},{r.Downs},{r.BossHpLeft:0.00},{r.RunOutcome},{r.ShopWeapons},{r.ShopOnBuild},{r.ShopFresh},{r.ShopCards},{r.Xp:0.0}\n");
         return sb.ToString();
     }
 
@@ -272,7 +274,7 @@ public static class EconomySim
     {
         string F(double v) => v.ToString("0.0", CultureInfo.InvariantCulture);
         var sb = new StringBuilder();
-        sb.AppendLine($"# Economy simulation: {o.Run}, {o.Seeds} seeds, {o.Profile.Id} bots{(o.God ? " (god mode)" : "")}, {(o.Character ?? "Flare Pistol + SMG loadout")}{(o.Console.Length > 0 ? ", console: " + string.Join(" · ", o.Console) : "")}");
+        sb.AppendLine($"# Economy simulation: {o.Run}, {o.Seeds} seeds, {o.Profile.Id} bots{(o.God ? " (god mode)" : "")}, {(o.Character ?? "default bot loadout")}{(o.Console.Length > 0 ? ", console: " + string.Join(" · ", o.Console) : "")}");
         sb.AppendLine();
         sb.AppendLine("Per player, at the end of each break (after that break's purchases). Earned = pickups + wave-end split + sales + refunds + grants.");
         foreach (var group in rows.GroupBy(r => (r.Setting, r.Players)))
@@ -280,13 +282,13 @@ public static class EconomySim
             sb.AppendLine();
             sb.AppendLine($"## {group.Key.Setting} · {group.Key.Players}P");
             sb.AppendLine();
-            sb.AppendLine("| Wave | Earned | Spent | Left | Level | T2+ owned | Fused | HP lost | Downs |");
-            sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
+            sb.AppendLine("| Wave | Earned | Spent | Left | Level | XP | T2+ owned | Fused | HP lost | Downs |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
             foreach (var wave in group.GroupBy(r => r.Wave).OrderBy(x => x.Key))
             {
                 var list = wave.ToList();
                 sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
-                    $"| {wave.Key} | {F(list.Average(r => r.Earned))} | {F(list.Average(r => r.Spent))} | {F(list.Average(r => r.Left))} | {F(list.Average(r => r.Level))} | {list.Count(r => r.BestTier >= 2) * 100 / Math.Max(1, list.Count)}% | {list.Count(r => r.Evolved) * 100 / Math.Max(1, list.Count)}% | {list.Average(r => r.HpLost) * 100:0}% | {F(list.Average(r => r.Downs))} |"));
+                    $"| {wave.Key} | {F(list.Average(r => r.Earned))} | {F(list.Average(r => r.Spent))} | {F(list.Average(r => r.Left))} | {F(list.Average(r => r.Level))} | {list.Average(r => r.Xp):0} | {list.Count(r => r.BestTier >= 2) * 100 / Math.Max(1, list.Count)}% | {list.Count(r => r.Evolved) * 100 / Math.Max(1, list.Count)}% | {list.Average(r => r.HpLost) * 100:0}% | {F(list.Average(r => r.Downs))} |"));
             }
             // Per (seed, player): the first wave each milestone happened.
             var runs = group.GroupBy(r => (r.Seed, r.Player)).ToList();

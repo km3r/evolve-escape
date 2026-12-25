@@ -1,0 +1,21 @@
+{
+  "id": "enemy/hive-node",
+  "model": "res://art/enemies/enm_hive-node.glb",
+  "scale": 0.4,
+  "yOffset": 0,
+  "creature": {
+    "breathe": 0.09,
+    "breatheRate": 0.55,
+    "flinch": 3,
+    "stiffness": 9,
+    "damping": 0.5,
+    "bones": [
+      {
+        "bone": "head",
+        "idle": 4,
+        "idleRate": 0.5
+      }
+    ]
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/hive-node-kit.json) and rigged by rig_enemy.py, 2026-12-23; not reviewed by the user yet. Its mouth lights up before a brood (WorldView.Specimen.cs)."
+}

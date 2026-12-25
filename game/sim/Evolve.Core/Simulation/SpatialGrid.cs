@@ -44,7 +44,7 @@ public sealed class SpatialGrid
         Array.Clear(_cellCount);
         for (int i = 0; i < enemies.Length; i++)
         {
-            if (enemies[i].Dead)
+            if (enemies[i].Away)
             {
                 _cellOfItem[i] = -1;
                 continue;

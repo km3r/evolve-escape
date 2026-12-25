@@ -1,0 +1,97 @@
+{
+  "id": "wave/warden-unit",
+  "display": "Warden Unit",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Mini-boss in the yard: adds 0.4 x r(mini) from the gates; target ~70, soft 100 (shared add ramp, no enrage), hard 150 (withdraw). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 1.68 -> 1.4 (B0 120 -> 100).",
+  "type": "wave-type/boss",
+  "params": {
+    "boss": "enemy/warden-unit",
+    "at": [
+      0,
+      9
+    ],
+    "gates": [
+      [
+        0,
+        11
+      ],
+      [
+        0,
+        -11
+      ],
+      [
+        17,
+        0
+      ],
+      [
+        -17,
+        0
+      ]
+    ]
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/guard"
+    ],
+    "poolWeights": [
+      4,
+      1
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "points": [
+      [
+        0,
+        11
+      ],
+      [
+        0,
+        -11
+      ],
+      [
+        17,
+        0
+      ],
+      [
+        -17,
+        0
+      ]
+    ],
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 1.4,
+      "rampSeconds": 15,
+      "rampFrom": 0.3,
+      "playerMultiplier": [
+        1.0,
+        1.6,
+        2.1,
+        2.6
+      ],
+      "maxAlive": [
+        120,
+        160,
+        200,
+        240
+      ],
+      "enemyHpMultiplier": [
+        1.0,
+        1.1,
+        1.2,
+        1.3
+      ],
+      "eliteChance": 0.04,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    }
+  },
+  "hardLimitSeconds": 150,
+  "softLimitSeconds": 100,
+  "arena": "arena/warden-yard"
+}

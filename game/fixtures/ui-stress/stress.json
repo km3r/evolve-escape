@@ -1,0 +1,437 @@
+{
+ "notes": "Launch-size stress fixture for the break layout (N1 Issue 21, design-system §12 Layouts; N2 builds the break against it). Not content: dummy names sized like launch (about 30 weapons in four families, 15+ stats, 8 strains). The gallery's 'stress' page draws it at 1-4P and ui-matrix checks it fits. Values are illustrative.",
+ "players": [
+  "Baseline Subject 07",
+  "Overclocked Bulwark",
+  "Triage Medic",
+  "Sightline Marksman"
+ ],
+ "weapons": [
+  {
+   "name": "Security SMG",
+   "short": "SMG",
+   "family": "Ballistic",
+   "mode": "auto",
+   "tier": 1,
+   "element": null
+  },
+  {
+   "name": "Railgun",
+   "short": "Railgun",
+   "family": "Ballistic",
+   "mode": "aimed",
+   "tier": 2,
+   "element": null
+  },
+  {
+   "name": "Tesla Coil",
+   "short": "Tesla",
+   "family": "Tech",
+   "mode": "auto",
+   "tier": 2,
+   "element": "shock"
+  },
+  {
+   "name": "Flare Pistol",
+   "short": "Flare",
+   "family": "Ballistic",
+   "mode": "aimed",
+   "tier": 1,
+   "element": "thermal"
+  },
+  {
+   "name": "Cryo Grenade Launcher",
+   "short": "Cryo GL",
+   "family": "Tech",
+   "mode": "aimed",
+   "tier": 3,
+   "element": "cryo"
+  },
+  {
+   "name": "Cryoflare Beacon",
+   "short": "Beacon",
+   "family": "Tech",
+   "mode": "auto",
+   "tier": 1,
+   "element": "cryo"
+  },
+  {
+   "name": "Cattle Prod",
+   "short": "Prod",
+   "family": "Melee",
+   "mode": "auto",
+   "tier": 2,
+   "element": "shock"
+  },
+  {
+   "name": "Bone Saw",
+   "short": "Saw",
+   "family": "Melee",
+   "mode": "auto",
+   "tier": 2,
+   "element": null
+  },
+  {
+   "name": "Spore Pod",
+   "short": "Spore",
+   "family": "Bio",
+   "mode": "auto",
+   "tier": 1,
+   "element": "toxic"
+  },
+  {
+   "name": "Acid Sprayer",
+   "short": "Sprayer",
+   "family": "Bio",
+   "mode": "aimed",
+   "tier": 1,
+   "element": "toxic"
+  },
+  {
+   "name": "Attack Drone",
+   "short": "Drone",
+   "family": "Tech",
+   "mode": "auto",
+   "tier": 1,
+   "element": null
+  },
+  {
+   "name": "Gunship Drone",
+   "short": "Gunship",
+   "family": "Tech",
+   "mode": "hybrid",
+   "tier": 4,
+   "element": null
+  },
+  {
+   "name": "Incinerator",
+   "short": "Incin.",
+   "family": "Tech",
+   "mode": "aimed",
+   "tier": 3,
+   "element": "thermal"
+  },
+  {
+   "name": "Auto Shotgun",
+   "short": "Shotgun",
+   "family": "Ballistic",
+   "mode": "auto",
+   "tier": 2,
+   "element": null
+  },
+  {
+   "name": "Coilgun",
+   "short": "Coilgun",
+   "family": "Ballistic",
+   "mode": "hybrid",
+   "tier": 4,
+   "element": "shock"
+  },
+  {
+   "name": "Riot Baton",
+   "short": "Baton",
+   "family": "Melee",
+   "mode": "auto",
+   "tier": 1,
+   "element": null
+  },
+  {
+   "name": "Neural Lash",
+   "short": "Lash",
+   "family": "Bio",
+   "mode": "aimed",
+   "tier": 2,
+   "element": "shock"
+  },
+  {
+   "name": "Hive Mortar",
+   "short": "Mortar",
+   "family": "Bio",
+   "mode": "auto",
+   "tier": 3,
+   "element": "toxic"
+  },
+  {
+   "name": "Plasma Cutter",
+   "short": "Cutter",
+   "family": "Tech",
+   "mode": "aimed",
+   "tier": 2,
+   "element": "thermal"
+  },
+  {
+   "name": "Sentry Turret",
+   "short": "Turret",
+   "family": "Tech",
+   "mode": "auto",
+   "tier": 2,
+   "element": null
+  },
+  {
+   "name": "Proximity Mine Layer",
+   "short": "Mines",
+   "family": "Tech",
+   "mode": "auto",
+   "tier": 1,
+   "element": null
+  },
+  {
+   "name": "Leech Tendril",
+   "short": "Tendril",
+   "family": "Bio",
+   "mode": "auto",
+   "tier": 2,
+   "element": null
+  },
+  {
+   "name": "Frost Lance",
+   "short": "Lance",
+   "family": "Melee",
+   "mode": "aimed",
+   "tier": 3,
+   "element": "cryo"
+  },
+  {
+   "name": "Arc Caster",
+   "short": "Caster",
+   "family": "Tech",
+   "mode": "aimed",
+   "tier": 2,
+   "element": "shock"
+  },
+  {
+   "name": "Marksman Carbine",
+   "short": "Carbine",
+   "family": "Ballistic",
+   "mode": "aimed",
+   "tier": 3,
+   "element": null
+  },
+  {
+   "name": "Swarm Hive",
+   "short": "Swarm",
+   "family": "Bio",
+   "mode": "auto",
+   "tier": 3,
+   "element": "toxic"
+  },
+  {
+   "name": "Thermite Gauntlet",
+   "short": "Gauntlet",
+   "family": "Melee",
+   "mode": "auto",
+   "tier": 2,
+   "element": "thermal"
+  },
+  {
+   "name": "Gravity Well Projector",
+   "short": "Grav Well",
+   "family": "Tech",
+   "mode": "hybrid",
+   "tier": 4,
+   "element": null
+  },
+  {
+   "name": "Bioluminescent Spitter",
+   "short": "Spitter",
+   "family": "Bio",
+   "mode": "aimed",
+   "tier": 1,
+   "element": "toxic"
+  },
+  {
+   "name": "Overclocked Minigun",
+   "short": "Minigun",
+   "family": "Ballistic",
+   "mode": "auto",
+   "tier": 4,
+   "element": null
+  }
+ ],
+ "stats": [
+  {
+   "name": "Max HP",
+   "format": "",
+   "before": 100,
+   "after": 120,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Armor",
+   "format": "",
+   "before": 4,
+   "after": 2,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Damage",
+   "format": "%",
+   "before": 0.1,
+   "after": 0.25,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Attack speed",
+   "format": "%",
+   "before": 0.0,
+   "after": 0.15,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Crit chance",
+   "format": "%",
+   "before": 0.05,
+   "after": 0.05,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Crit damage",
+   "format": "%",
+   "before": 0.5,
+   "after": 0.75,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Move speed",
+   "format": "%",
+   "before": 0.0,
+   "after": 0.08,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Dash cooldown",
+   "format": "s",
+   "before": 1.2,
+   "after": 0.9,
+   "lowerIsBetter": true
+  },
+  {
+   "name": "Pickup range",
+   "format": "",
+   "before": 3.0,
+   "after": 4.5,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "HP regen",
+   "format": "/s",
+   "before": 0.0,
+   "after": 0.5,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Life steal",
+   "format": "%",
+   "before": 0.0,
+   "after": 0.03,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Dodge",
+   "format": "%",
+   "before": 0.05,
+   "after": 0.0,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Elemental damage",
+   "format": "%",
+   "before": 0.0,
+   "after": 0.2,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Status duration",
+   "format": "%",
+   "before": 0.0,
+   "after": 0.25,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Chain jumps",
+   "format": "",
+   "before": 0,
+   "after": 1,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Area size",
+   "format": "%",
+   "before": 0.0,
+   "after": 0.1,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Projectile speed",
+   "format": "%",
+   "before": 0.0,
+   "after": -0.05,
+   "lowerIsBetter": false
+  },
+  {
+   "name": "Luck",
+   "format": "",
+   "before": 0,
+   "after": 3,
+   "lowerIsBetter": false
+  }
+ ],
+ "strains": [
+  {
+   "name": "Cryo",
+   "color": "#9FE8FF",
+   "glyph": "shard",
+   "count": 2,
+   "set": true
+  },
+  {
+   "name": "Myo",
+   "color": "#FF8FA3",
+   "glyph": "fiber",
+   "count": 3,
+   "set": true
+  },
+  {
+   "name": "Neural",
+   "color": "#C49BFF",
+   "glyph": "neuron",
+   "count": 1,
+   "set": false
+  },
+  {
+   "name": "Volt",
+   "color": "#FFF05A",
+   "glyph": "coil",
+   "count": 2,
+   "set": true
+  },
+  {
+   "name": "Graft",
+   "color": "#8FE3A0",
+   "glyph": "leaf",
+   "count": 1,
+   "set": false
+  },
+  {
+   "name": "Carapace",
+   "color": "#E0B07A",
+   "glyph": "gear",
+   "count": 0,
+   "set": false
+  },
+  {
+   "name": "Synth",
+   "color": "#7FB8FF",
+   "glyph": "chip",
+   "count": 1,
+   "set": false
+  },
+  {
+   "name": "Spectre",
+   "color": "#D8D8E8",
+   "glyph": "star",
+   "count": 0,
+   "set": false
+  }
+ ]
+}

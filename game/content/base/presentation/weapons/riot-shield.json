@@ -1,0 +1,13 @@
+{
+  "id": "weapon/riot-shield",
+  "model": "res://art/weapons/wpn_riot-shield.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "streak": "bar",
+    "streakWidth": 2.5,
+    "muzzle": "none"
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json), 2026-12-23; not reviewed by the user yet. Business end along -X, yaw -90 points it along the aim."
+}

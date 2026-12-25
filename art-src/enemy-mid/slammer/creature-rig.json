@@ -1,0 +1,84 @@
+{
+ "_doc": "For tools/assetgen/blender/rig_enemy.py: the enemy's own small skeleton; the client poses it (presentation/enemies/*.json 'creature'). GLB frame: x = the model's left, y up, z forward.",
+ "weights": "islands",
+ "bones": [
+  {
+   "name": "body",
+   "head": [
+    0,
+    0.3,
+    -0.02
+   ],
+   "tail": [
+    0,
+    0.8,
+    -0.02
+   ]
+  },
+  {
+   "name": "head",
+   "head": [
+    0,
+    0.58,
+    0.26
+   ],
+   "tail": [
+    0,
+    0.62,
+    0.52
+   ]
+  },
+  {
+   "name": "arm_L",
+   "head": [
+    0.38,
+    0.62,
+    0.2
+   ],
+   "tail": [
+    0.46,
+    0.1,
+    0.52
+   ]
+  },
+  {
+   "name": "arm_R",
+   "head": [
+    -0.38,
+    0.62,
+    0.2
+   ],
+   "tail": [
+    -0.46,
+    0.1,
+    0.52
+   ]
+  },
+  {
+   "name": "leg_L",
+   "head": [
+    0.5,
+    0.5,
+    -0.26
+   ],
+   "tail": [
+    1.0,
+    0.05,
+    -0.05
+   ]
+  },
+  {
+   "name": "leg_R",
+   "head": [
+    -0.5,
+    0.5,
+    -0.26
+   ],
+   "tail": [
+    -1.0,
+    0.05,
+    -0.05
+   ]
+  }
+ ]
+}

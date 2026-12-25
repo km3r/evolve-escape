@@ -1,7 +1,7 @@
 {
   "id": "weapon/shatter-baton-jab",
   "display": "Shatter Baton jab",
-  "notes": "Auto part of weapon/shatter-baton: Cattle Prod jabs at the nearest enemy (~0.65x a T4 Cattle Prod hit), Shock. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 21 -> 24.",
+  "notes": "Auto part of weapon/shatter-baton: Cattle Prod jabs at the nearest enemy (~0.65x a T4 Cattle Prod hit), Shock. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 21 -> 24. 2026-12-22 melee pass (user: 'way underpowered compared to the risk of getting close'; docs/balance/2026-12-22-melee-and-items.md): damage 24 -> 33, targets 1 -> 2, reach 3 -> 3.4 u.",
   "tags": [
     "mode:hybrid",
     "family:melee",
@@ -15,15 +15,15 @@
   "part": true,
   "inShop": false,
   "stats": {
-    "damage": 24,
+    "damage": 33,
     "attacksPerSecond": 2.2,
-    "range": 3,
+    "range": 3.4,
     "procCoefficient": 0.9
   },
   "delivery": {
     "use": "delivery/strike",
     "params": {
-      "targets": 1
+      "targets": 2
     }
   }
 }

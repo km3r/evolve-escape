@@ -1,6 +1,6 @@
 # UI / UX
 
-Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-12-15
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-12-21
 
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 >
@@ -11,6 +11,8 @@ Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 20
 > **Build legibility (playtest F14): §21 Proposed (2026-11-16)**: icon language (strain chips, family tags, pairing marks), the build lint, and the HELP "Icons at a glance" legend.
 >
 > **M5 co-op: §22 Proposed (2026-11-17, M5 Issue 1)**: revive marker and charge counter, team charge buys, the Exchange TRADE section and request banner, continue without Pn (+ `ui/pause-menu.md` §9), the proc-chain debug overlay. Draft questions Q-157 to Q-159.
+>
+> **N1: §23 Approved (user, 2026-12-04; N1 Issue 1 → Issue 29)**: new-game load order (picks before any stage frame). **§24 Approved (user, 2026-12-11)**: the UI design system (tokens, type, components, router, `ui-matrix`, icon atlas, font, gallery) lives in [`ui/design-system.md`](ui/design-system.md) (N1 Issues 19–22).
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -152,7 +154,7 @@ Builds only change in the break, so waves show build state **once, at the wave i
 | Element fills | none (projectile cores show elements, art §6) | none | break tiles (§2) |
 | Set-bonus triggers (Myo 3 shockwave, Cryo 3 Brittle) | world VFX only (§10) | same | — |
 | **Pause › Builds** (the only full build view in waves; no build peek, Q-087 decided) | the Build sheet (§5.4) at full size | each player's sheet in their half/quadrant; each pages their own with LB/RB | — |
-- Settings: *Build strip* Auto (1P on, 2P+ off) / On / Off · *Wave-intro recap* On / Off (global).
+- Settings: *Build strip* **Off** / On (off by default since the simplify pass, `ui/mockups.md` S) · *Wave-intro recap* On / Off (global).
 
 ### Revive (M5; Q-055, Q-038, Q-054)
 **→ §22.1 (Proposed 2026-11-17, M5 Issue 1):** full marker, channel, locked, layer-order, counter and corner-panel spec.
@@ -1163,7 +1165,7 @@ Header "SETTINGS" Bold 36 at (38, 24). Rows: box x 160–1120 (960 × 48), pitch
 | 336 | Mute | `audio.mute` | **false** / true | master bus mute (+ `Feedback.Muted`); volume value dims with "muted" | "Silence all sound." |
 | 392 | SCREEN & HUD | | | | |
 | 424 | Screen shake | `fx.shake` | 0–100 step 10, **100** | `Feedback.ShakeSetting = v/100` (Q-043); a change previews a 0.3 s shake of the page at the new strength | "0% turns screen shake off." |
-| 480 | Build strip (in waves) | `hud.buildStrip` | **auto** / on / off | `WaveHud.BuildStrip` = null / true / false (auto = solo only) | "Your weapons and implants under your corner panel." |
+| 480 | Build strip (in waves) | `hud.buildStrip` | **off** / on | `WaveHud.BuildStrip` = false / true | "Your weapons and implants under your corner panel." |
 | 536 | Boss HP % | `hud.bossHpPercent` | **false** / true | new: "64%" 26 px at the right of the boss block's name row (§13.1) | "Show the boss's health as a number." |
 | 600 | Reset to defaults | — | hold Ⓐ 0.5 s (ring) | every row above, live; toast "Settings reset" | "Hold Ⓐ to put every setting back." |
 - **Not built in the HUD yet** (`fx.flashReduction`, `fx.reducedMotion`, `ui.textScale` 100/125/150, `ui.colorblind` off/deutan/protan/tritan, `ui.screenMargin` 0–5%): **hidden as rows**; one footer line at y 704, 22 px Off: "Coming later: flash reduction · reduced motion · text size · colorblind modes · screen margin" (Q-106 (a), decided). Each becomes a row when its HUD support lands. **→ §20.7.1 (Proposed):** an ACCESSIBILITY page with screen shake, flash reduction, reduced motion and text size; the line keeps "colorblind modes · screen margin".
@@ -1434,7 +1436,7 @@ Replaces §15.1's "Same team again" + Start › "Main menu (hold Ⓐ)" and §15.
 ### 19.7 Starting picks before wave 1 (Q-110)
 Each player picks **an implant, then a serum**, before W1, in the break screen's PICKS section (one screen model, §5.2).
 ```
-select launch / Retry ─► W1 arena loads (frozen, players at spawn; no WAVE CLEAR banner)
+select launch / Retry ─► W1 arena loads (frozen, players at spawn; no WAVE CLEAR banner)   **→ §23 (Proposed): the arena stays hidden under an opaque backdrop until everyone is ready**
   ─► PRE-RUN BREAK: panels slide in (0.3 s); shared strip / 1P header: "BEFORE WAVE 1 · pick a starting implant, then a serum"
        PICKS  "START · IMPLANT · 1 of 2"  ─Ⓐ─►  "START · SERUM · 2 of 2"  ─Ⓐ─►  focus moves to READY (0.3 s)
   ─► everyone ready ─► "WAVE 1" intro 3 s (+ a recap chip if the two picks complete a set, §4) ─► W1
@@ -1736,7 +1738,7 @@ Settings gets two tabs on LB/RB (Q-084 paging): **GENERAL** (§18.5 rows minus S
 | Screen shake | `fx.shake` | 0–100 step 10, **100** | "0% turns screen shake off." | the pane shakes 0.3 s (built) |
 | Flash reduction | `fx.flashReduction` | **off** / on | "Softens hit flashes, strobes and bright bursts." | a 2 s loop: an enemy hit, a slam strike, a Shock status, at the current setting (the loop itself obeys the flash rule below) |
 | Reduced motion | `fx.reducedMotion` | **off** / on | "Removes decorative motion. Gameplay motion stays." | a damage number + a panel slide-in at the current setting |
-| Text size | `ui.textScale` | **100** / 115 / 130 (Q-117) | "Bigger text in menus, HUD and damage numbers." | a 1P corner panel, a 2P shop card and a modal line at the chosen size; the Settings page itself re-lays out live |
+| Text size | `ui.textScale` | **100** / 115 / 130 (Q-117); 130 shows as 115 at 3–4P (Q-182) | "Bigger text in menus, HUD and damage numbers. 3–4 players: 115% max." (short, so it holds one line at 130%) | a 1P corner panel, a 2P shop card and a modal line at the chosen size; the Settings page itself re-lays out live. With 3–4 players joined (Settings from pause), the page renders at 115% and the pane's caption reads "Shows as 115% with 3–4 players" under the 130% sample |
 - Global, not per player (Q-043). Live apply, saved as §18.5. A setting that lands later becomes one more row definition (rule 9).
 
 #### 20.7.2 Flash reduction: exactly what changes
@@ -1746,7 +1748,8 @@ Settings gets two tabs on LB/RB (Q-084 paging): **GENERAL** (§18.5 rows minus S
 |---|---|---|
 | Enemy hit flash (crowd shader, ~2 frames white; `WorldView`) | full white | 35% white tint; at most once per 0.33 s per enemy |
 | Telegraph strike (2 white frames; `vfx-language.md`) | white | light hostile `#FF8FA6` (vfx-language's own rule) |
-| Player hurt flash overlay (`Feedback.HurtUntil`) | bright overlay | no overlay: the HP bar's lag chunk + a 0.2 s darkened outline |
+| Player hurt flash overlay (`Feedback.HurtUntil`) | bright overlay, 0.2 s | no overlay: the direction arc, the HP-lost number and the HP bar's lag chunk carry it |
+| Hurt direction (`HurtHud`, playtest 2026-12-22 H3): red arc at the character toward the source, HP lost as one number per run of hits; 1P also a glow at that screen edge (~4% of the screen) | full | same (one swell per direction, it never blinks); reduced motion: the number doesn't rise |
 | Burst rings (`WorldView.AddFlash`: hits, reactions, heals) | peak opacity 100% | peak 50%, no white core |
 | Shock status strobe (~8 Hz, style guide §5) | brightness strobe | steady colour; vertex jitter only (the shape cue stays) |
 | Overclocked heat gauge warning/vent blink (8 Hz; `WorldView`, `WaveHud`) | blink | steady: warning = orange fill with 2 px diagonal hatching; vent = steady white + "VENT" on the corner gauge. **Also proposed for the default:** slow the blink to ≤ 3 Hz (8 Hz is above the flash guideline even when small) |
@@ -1776,16 +1779,23 @@ Settings gets two tabs on LB/RB (Q-084 paging): **GENERAL** (§18.5 rows minus S
 
 #### 20.7.4 Text size: steps and what reflows
 Steps **100 / 115 / 130%** (Q-117, recommended; §1 and §8 say 100/125/150). Everything with text scales, including damage numbers and toasts. Boxes don't grow unless listed: content reflows in this order, per screen: (1) wrap onto a line the box has budget for, (2) secondary text moves into the modal or a new page (never scrolling, Q-084), (3) names truncate with "…" (the full name is always in a modal). **Numbers, prices, costs, button verbs and warnings (▼, "you lose") are never truncated or moved** (§1 "losses are never hidden").
-| Screen | 115% | 130% |
+
+**3–4P cap (Q-182, user 2026-12-21):** with 3 or 4 players joined, text renders at min(setting, 115%). Four quadrants on one TV don't need 130%, and it can't fit them.
+- **Which count:** at character select, the joined count, live: a 3rd player joining re-lays out at 115%; dropping back to 2 restores 130% (select re-lays out on join and leave anyway). In a run, the run's count (locked at run start): a player who leaves or disconnects keeps their quadrant, so the cap holds until results end (assumption: LEFT quadrants stay, as `ui/mockups.md` §7 BUILDS and §8 results show them). Screens with no players joined (title, main menu, Lab, Settings and Help from the menu) use the setting as chosen.
+- **The setting is never rewritten:** 130% stays selected and saved; only the drawn size changes. Nothing changes mid-wave, since the count can't change in a run.
+- **No toast** when the cap kicks in (assumption): the Text size help line and preview caption explain it (§20.7.1).
+- The 130% column below therefore applies at 1–2P and on no-player screens; at 3–4P use the 115% column. The self-test and `ui-matrix` skip 3–4P × 130% (design-system §11).
+
+| Screen | 115% | 130% (1–2P and no-player screens) |
 |---|---|---|
 | In-wave corner panel | grows to 20% × 10% | grows to 22% × 11% (still inside the 5% safe zone and clear of the top-centre block); the character name drops first (shape + "P1" stay), then the currency glyph shrinks to icon-only |
 | Objective line, boss block | scale | row 3 (sub-line) drops to the wave intro |
 | In-world HP bar, rings, edge pointers | unchanged (not text) | unchanged |
 | Damage numbers | scale | scale; the on-screen cap drops from ~40 to ~30 (crits and reactions first) |
 | Break 1P / 2P | names 2 lines | 1P: 3 cards visible with ◀▶ · 2P: 2 cards with ◀▶ (§5.11's 150% rows, now at 130%) |
-| Break 3P / 4P | names 2 lines + "…" | card body → modal only; hint bars ≤ 3 actions; modals add pages. (The §5.11 single-card focus layout stays for a later 150% step) |
+| Break 3P / 4P | names 2 lines + "…" | n/a: capped at 115% (Q-182) |
 | Select | — | model 96 px, rule → Details ("Ⓨ Rule"), weapon line icon + name (§6.10, now at 130%) |
-| Results | names → short names | 3P/4P serums and items as counts; the research breakdown stays in the X modal |
+| Results | names → short names | the research breakdown stays in the X modal (3–4P: capped at 115%, Q-182) |
 | Main menu, Settings | fits (48 px rows hold 34 px text) | item boxes grow to 64 px; 6 items still fit (§18.9) |
 | Help, Playtest | 4 blocks per page | 3 blocks per page (more pages) |
 | Lab | names 2 lines | card names 2 lines + "…"; pane body pages after 4 lines |
@@ -2030,6 +2040,70 @@ Only at an Exchange break and only with ≥ 2 active players (the sim's `Exchang
 - TBD (systems): teammate pairings (cross-player reactions, support items) once cross-player reactions land; whether stat cards ever carry weapon filters.
 - TBD: a legend reachable from the break (last Build sheet page?) if playtests show players leave the shop to check Help.
 
+## 23. New-game load order (N1 Issue 29; M4 debrief F7)
+**Status: Approved** (user, 2026-12-04; written by ui-ux-designer 2026-11-24). Changes §19.7's first step. Not built yet: the backdrop's top line and the grid motif (they wait on the Issue 20 tokens). Target build: `playtest-m6` if ready (Q-174 (b)).
+
+**Finding (user, 2026-11-16):** "it loads the stage, and then loads the menu for selected initial picks. The picks should load first." The partial fix in `BreakScreen.Update` (the prep break opens on its first frame, with no banner delay) still leaves three ways to see the stage first (read from the code; Issue 29 confirms them with a frame capture):
+1. **The arena shows behind the picks.** The break scrim is 70% black, so the stage is visible (dimmed) for the whole pre-run break. It reads as "the stage loaded, then a menu landed on it".
+2. **A gap frame at launch.** On the launch frame, `UpdateSelect` frees the select layer and calls `StartRun`, then returns before `_view.Render` and `UpdateBreak`. That frame shows neither the select nor the picks, only whatever the 3D view still holds: the select lineup, or the **last run's arena** after Retry, Restart or Same team again (`EnsureArena` keeps the old layout until a new one renders).
+3. **The first-render hitch.** `EnsureArena` builds the arena and compiles its materials on the first rendered frame. A long frame there is a visible stall with the stage on screen.
+
+### 23.1 Fixed flow
+```
+select: everyone ready ─► "Starting on NORMAL in 3 · Ⓑ cancels" ─► 0
+  launch frame   select is still drawn, OR the PREP screen is already up (never neither)
+  PREP           opaque backdrop + break panels (PICKS focused, §19.7); no arena pixels, no HUD, no objective line
+                 the arena is built and rendered once UNDER the opaque backdrop (warm-up, so the hitch happens out of sight)
+                 each player: implant ─A─► serum ─A─► READY (their own panel/column, own pace)
+  all ready ─► REVEAL: backdrop and panels fade out 0.4 s (reduced motion: 0.15 s fade), the arena shows with players at spawn,
+               under the "WAVE 1" intro (§19.7) ─► W1
+```
+| Part | Spec |
+|---|---|
+| Backdrop | `color.surface.0` at 100% opacity, full window at any aspect (token, `ui/design-system.md` §2), with the lab-terminal grid motif (§24). Top centre, inside the 3% inset: "BIOME 1 · CELLBLOCK A · ◈ NORMAL" (biome and arena `displayName` from data, the difficulty word as §20.1), 26 px Txt2. Only the prep break uses it; later breaks keep the 70% scrim over the frozen arena (players need the post-wave context there) |
+| Panels | exactly §19.7 and the §5.2 layout for the player count: each player's own panel (1P full panel, 2P halves, 3P three quadrants + the shared quadrant, 4P quadrants), focus on PICKS card 1, SHOP and LOADOUT dimmed |
+| What never shows before the reveal | the 3D world, corner HUD panels, the objective line or banner, edge pointers, the in-world HP bars, wave timers, arena audio |
+| Reveal | starts on the tick the sim leaves the prep break (not on a client timer), so replays and the client agree. Panels and backdrop fade together over the start of the WAVE 1 intro. Presentation only: the fade never delays the sim, so goldens don't change |
+| Hitch budget | no frame over 33 ms (assumption: 2 frames at 60 fps) from the reveal through the WAVE 1 intro. If the arena warm-up alone is long, the prep screen absorbs it (the backdrop is already up, so a stall there looks like a menu load, not a stage glitch) |
+| Audio (ask: audio-designer) | break ambience during PREP; arena ambience starts with the reveal |
+
+### 23.2 Input map
+Unchanged from §19.7 and §7 (break). The only new state is the reveal (0.4 s): movement works as soon as the wave does; any held action carried in from the break counts only after it's released (as pause-menu §4).
+
+### 23.3 States and transitions
+| From | To | Trigger |
+|---|---|---|
+| Select countdown | PREP | countdown ends (the launch frame draws select or PREP, never neither) |
+| Results › Retry · Pause › Restart | PREP | the new session exists (same rule: the old arena is never drawn) |
+| Results › Same team again | Select | as today; then the row above |
+| PREP | REVEAL | the sim leaves the prep break (everyone ready, or the hard cap if on) |
+| REVEAL | W1 intro | fade done |
+| PREP | Disconnect overlay (§19.5) or Pause | as in any break; both draw over the backdrop, and the backdrop stays |
+| Scenario that skips the prep break (`run goto`, §19.7 TBD) | REVEAL straight away | the launch frame shows the backdrop and nothing else; then the fade |
+
+### 23.4 By player count and edge cases
+| Players | Notes |
+|---|---|
+| 1 | full panel; READY ends PREP at once (no nudge) |
+| 2 | two halves; the shared strip says "BEFORE WAVE 1"; nudge as §5.10 |
+| 3 | three quadrants + the shared quadrant (prep line + ready list) |
+| 4 | four quadrants; the backdrop's top line sits in the strip, not over a panel |
+- A player who joined with no offer (data gives a character no starting picks): focus opens on READY.
+- A pad that drops during PREP: §19.5 over the backdrop; the reveal waits until the overlay closes.
+- Text size 130%: the panels reflow as any break; the backdrop line steps down to 22 px, then drops the arena name.
+
+### 23.5 How the build proves it (self-test and screenshots)
+| Check | How | Fails when |
+|---|---|---|
+| **Frame-order probe** (self-test, new) | launch 1P and 4P runs from select (`--fake-pads 3 --select-keys …`) and Retry once. From the launch frame to the first wave tick, log per frame: select visible, PREP backdrop alpha, break layer visible, 3D world visible, HUD visible | any frame before the reveal with no full-window opaque cover (select or backdrop) over the world; any frame with the HUD or objective line visible before the reveal; a gap frame with neither the select nor PREP drawn |
+| **Old-arena check** | Retry after a run that ended in another arena (e.g. W2 Hold): same probe | any pre-reveal frame where the world draws |
+| **Screenshot series** | `--screenshot-series` on the launch frame, +1, +2, +30 and the first frame after all ready, at 1P and 4P, 1280×800 | for eyeballing (agents attach the shots to the issue) |
+| **Pixel check** | sample a region the panels don't cover (1P: right of the build column; 4P: the centre cross) on frames +1 and +30 | its colour differs from `color.surface.0` by more than 2 per channel (that is, stage pixels show through) |
+| **Hitch log** | the existing long-frame measurement, from the reveal through the intro | any frame over the budget above |
+
+## 24. UI design system (N1 Issues 19–22)
+**Status: Approved** (user, 2026-12-11; written by ui-ux-designer 2026-11-24). Spec: [`ui/design-system.md`](ui/design-system.md). It covers the tokens and their data home (`game/content/base/presentation/ui-theme.json`), the type scale with the 22 px floor, the lab-terminal look (Q-167 (a)), string keys, the components for Issue 21, the screen router and break section registry (rule 9), the `ui-matrix`, the icon atlas (Q-169 (d)), font candidates and the gallery. It changes no approved section; the 22 px floor replaces the 18 px floor that the 2026-11-16 text-fit pass proposed (Review notes).
+
 ## Open / TBD
 - Colorblind check of the adopted player colors (art + ui); amber vs pickup gold. **→ done in §20.7.5 (Proposed); fix is Q-116.**
 - DPS-estimate model for weapon/fusion previews (balance-analyst).
@@ -2181,6 +2255,10 @@ Built, and **proposes changes to §20.7.4** (body unchanged; the owner decides):
 
 ### 2026-11-17 ui-ux-designer (M5 Issue 1 specs check) → §22 Proposed
 - **Revision 2026-11-17:** checked §4 Revive, §5.12, §5.13, §6.11 and §19.5 against M5 Issues 2–8; gaps filled in new §22: marker ring/beacon/arc/paused/locked states, layer order vs telegraphs and hazards, overlapping markers, the `⚕ ×n` counter states, the out corner panel, audio hooks (22.1); charge buy button, split modal, live shares, outcomes, solo (22.2); TRADE tab, gift/pool/pass composers, amount and receiver pickers, blocked reasons, outgoing row, receiver views, outcomes (22.3); continue-without everywhere (22.4); one request banner for all incoming asks (22.5); proc-chain dev overlay (22.6); a sim-report list (22.7). Pointers added in §4, §5.12, §5.13, §6.11, §19.5. Pause menu: new §9 PLAYERS page (Proposed). Draft questions Q-157 (locked marker and camera), Q-158 (readying vs pending requests), Q-159 (who may continue without whom). All numbers are sim/data values; `coop.md` is being revised in parallel.
+
+### 2026-11-24 ui-ux-designer (N1 Issue 1) → §23 and §24 Proposed
+- **§23 new-game load order** (Issue 29, F7): an opaque PREP backdrop over the world until everyone is ready, the arena built and warmed under it, no gap frame at launch (select or PREP is always drawn, which also stops the last run's arena flashing on Retry), a sim-timed reveal, and a frame-order probe plus a pixel check for the self-test. §19.7 gets a pointer; nothing else changes.
+- **§24 → `ui/design-system.md`**: tokens in `presentation/ui-theme.json`, the 22 px floor (replacing the build's 18 px `Ui.MinPx`, which the 2026-11-16 text-fit pass proposed for §20.7.4: that proposal is withdrawn), the lab-terminal look, string keys, Issue 21 components, the router and break section registry, `ui-matrix`, the glyph atlas and model-render icons, font candidates and the gallery.
 
 ### 2026-12-12 build legibility round 3 (built; proposes changes to §5, §6, §19; body unchanged, the owner decides)
 Feedback: implants, implant element, weapon element and overall stats were hard to read; the break was busy; strains looked like elements; at 4P the shop hid your weapons; fusing felt hidden. Mockups (3 rounds, user-reviewed) are in the "Build UI mockups" canvas artifact. Built in the client:
