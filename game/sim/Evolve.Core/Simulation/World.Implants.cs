@@ -41,8 +41,13 @@ public sealed partial class World
     {
         if (!_content.HasMutation(mutationId)) return null; // an item card (bonus item pick) replaces nothing
         MutationDef m = _content.Mutation(mutationId);
-        return m.Kind == MutationKind.Implant ? ImplantIn(slot, m.Slot!) : null;
+        if (m.Kind != MutationKind.Implant) return null;
+        string? old = ImplantIn(slot, m.Slot!);
+        return old != null && old == m.UpgradeOf ? null : old; // its own Mk II costs nothing
     }
+
+    /// <summary>The implant that leaves the body when this one goes in: another one of its slot, or the one it upgrades.</summary>
+    private string? TakesOut(int slot, MutationDef m) => m.Kind == MutationKind.Implant ? ImplantIn(slot, m.Slot!) : null;
 
     /// <summary>What replacing <paramref name="oldId"/> loses, for the confirm (progression.md §3.4).</summary>
     public IReadOnlyList<string> ReplaceLosses(int slot, string oldId)
@@ -107,20 +112,21 @@ public sealed partial class World
 
     /// <summary>Area damage as follow-up hits (verb/area-damage): non-hit scaling by the owner's stats for the area's tags,
     /// an optional status (it can react when the area is a root event) and a push away from the centre.</summary>
-    internal int DamageArea(in EffectEvent cause, float x, float y, in AreaHit area)
+    internal int DamageArea(in EffectEvent cause, float x, float y, in AreaHit area, bool zap = false)
     {
         int owner = cause.Source;
         float scaled = DamageFormula.ScaleNonHit(_content.Stats, HitModifiers(owner, cause.Aimed), area.Tags, area.Damage) + area.Extra; // G16: the cause's origin flag
         int status = area.Status != null ? _content.StatusIndex(area.Status) : -1;
         float blast = BlastSize(owner);
         int hits = 0;
+        float limit = area.MaxTargets > 0 ? NthNearest(x, y, area) : float.MaxValue;
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
-        for (int i = 0; i < enemies.Length; i++)
+        for (int i = 0; i < enemies.Length && (area.MaxTargets <= 0 || hits < area.MaxTargets); i++)
         {
             ref EnemyState e = ref enemies[i];
             if (e.Away || e.Id == area.Exclude) continue;
             float dx = e.X - x, dy = e.Y - y, r = area.Radius * blast + EnemyRadius(e);
-            if (dx * dx + dy * dy > r * r) continue;
+            if (dx * dx + dy * dy > r * r || dx * dx + dy * dy > limit) continue;
             _queue.RaiseFollowUp(cause, cause with
             {
                 Trigger = Triggers.OnHit, Weapon = -1, Target = e.Id, X = e.X, Y = e.Y, Amount = scaled,
@@ -128,9 +134,28 @@ public sealed partial class World
                 FollowUpCanReact = area.CanReact, FollowUpStacks = area.StatusStacks,
             });
             if (area.Knockback > 0f) PushEnemy(ref e, x, y, area.Knockback);
+            if (zap) RaisePulse(owner, area, e.X, e.Y, EnemyRadius(e) + 0.4f);
             hits++;
         }
         return hits;
+    }
+
+    private readonly int _cuePulse;
+
+    private void RaisePulse(int owner, in AreaHit area, float x, float y, float radius) =>
+        RaiseCue(_cuePulse, owner, area.Status != null ? _content.StatusIndex(area.Status) : -1, x, y, radius);
+
+    private readonly List<float> _nearScratch = [];
+
+    /// <summary>The squared distance of the area's last target when it only takes the nearest few.</summary>
+    private float NthNearest(float x, float y, in AreaHit area)
+    {
+        _nearScratch.Clear();
+        foreach (EnemyState e in _enemies)
+            if (!e.Away && e.Id != area.Exclude) _nearScratch.Add((e.X - x) * (e.X - x) + (e.Y - y) * (e.Y - y));
+        if (_nearScratch.Count <= area.MaxTargets) return float.MaxValue;
+        _nearScratch.Sort();
+        return _nearScratch[area.MaxTargets - 1];
     }
 
     /// <summary>How big this player's blasts are (1 = normal).</summary>

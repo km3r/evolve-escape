@@ -78,6 +78,7 @@
     "leanMultiplier": 2.0,
     "exclusiveMultiplier": 1.5,
     "ownedStrainMultiplier": 2.5,
+    "unfitMultiplier": 0.25,
     "pityOffers": 3
   },
   "healPickups": {

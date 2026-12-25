@@ -35,5 +35,46 @@
       ]
     }
   ],
+  "needs": [
+    {
+      "any": [
+        "mode:aimed",
+        "mode:hybrid"
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Hand-aimed hits burst into frost, damaging and chilling nearby enemies (once per 0.35 s per weapon).",
+    "effects": [
+      {
+        "on": "trigger:on-hit",
+        "if": {
+          "aimed": true,
+          "source": {
+            "all": [
+              "mode:aimed"
+            ]
+          }
+        },
+        "cooldownFrames": 20,
+        "cooldownPerWeapon": true,
+        "do": [
+          {
+            "verb": "verb/area-damage",
+            "radius": 2.5,
+            "damage": 0,
+            "share": 1.0,
+            "excludeTarget": true,
+            "status": "status/chill",
+            "statusStacks": 2,
+            "tags": [
+              "delivery:area",
+              "element:cryo"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "notes": "Spec: docs/design/content/mutations/cryo-lattice-implant.md (Approved 2026-11-05). Follow-up burst: its chill doesn't react. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): effects.0.cooldownFrames 20 -> 30, effects.0.do.0.share 0.3 -> 1.0, effects.0.do.0.radius 1.5 -> 2.5, effects.0.do.0.statusStacks 1 -> 2."
 }

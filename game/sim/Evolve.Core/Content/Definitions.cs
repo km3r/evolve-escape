@@ -438,6 +438,16 @@ public sealed record ModifierConditionDef
     public float? HpAtOrBelow { get; init; }
     /// <summary>Reaction damage only: the reaction's triggering hit was (true) or wasn't (false) aimed by hand (Neural 3).</summary>
     public bool? TriggerAimed { get; init; }
+
+    // Known only when a weapon hit lands (Q-193): they join that hit's own damage, never the player's stats.
+    /// <summary>true = only the player's first hit on that enemy.</summary>
+    public bool? FirstHit { get; init; }
+    /// <summary>Only every Nth hit of each weapon (6 = the 6th, 12th …).</summary>
+    public int? EveryNthHit { get; init; }
+    /// <summary>Only on a target with this status.</summary>
+    public string? TargetStatus { get; init; }
+
+    [JsonIgnore] public bool AtHit => FirstHit != null || EveryNthHit != null || TargetStatus != null;
 }
 
 /// <summary>
@@ -558,10 +568,25 @@ public sealed record MutationDef
     public PlayerAuraDef? Aura { get; init; }
     /// <summary>Only this character is offered it (and with a higher weight).</summary>
     public string? Exclusive { get; init; }
+    /// <summary>What it needs to do anything: each filter must match a weapon the player holds. Offers make an implant that doesn't fit rare (Q-193).</summary>
+    public TagFilterDef[] Needs { get; init; } = [];
+    /// <summary>Implants: what a second copy turns it into (Q-193). The loader makes it a mutation of its own, <c>&lt;id&gt;-mk2</c>.</summary>
+    public MutationMk2Def? Mk2 { get; init; }
+    /// <summary>Set by the loader on a Mk II: the implant it upgrades. Never written in data.</summary>
+    [JsonIgnore] public string? UpgradeOf { get; init; }
     /// <summary>Offer weight (rare mutations below 1).</summary>
     public float Weight { get; init; } = 1f;
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>An implant's Mk II: its card text and the parts that change; a part left out stays as the implant's.</summary>
+public sealed record MutationMk2Def
+{
+    public required string Description { get; init; }
+    public ModifierDef[]? Modifiers { get; init; }
+    public EffectDef[]? Effects { get; init; }
+    public PlayerAuraDef? Aura { get; init; }
 }
 
 /// <summary>
@@ -853,6 +878,8 @@ public sealed record EffectConditionDef
     public bool? Crit { get; init; }
     /// <summary><c>frozen</c> = only when the target was frozen or Frosted (Shard Spine: when the killing damage resolved).</summary>
     public string? TargetState { get; init; }
+    /// <summary>true = only while the player is moving (false = only while they stand still).</summary>
+    public bool? Moving { get; init; }
 }
 
 /// <summary>
@@ -1759,6 +1786,8 @@ public sealed record MutationOfferRulesDef
     public float ExclusiveMultiplier { get; init; } = 1.5f;
     /// <summary>Q-140 (a): mutations of a strain the player holds (and hasn't completed every set of) weigh this much more. 1 = off.</summary>
     public float OwnedStrainMultiplier { get; init; } = 1f;
+    /// <summary>An implant none of your weapons can use (its <c>needs</c>) weighs this much (Q-193). Starting implant cards all fit when enough do.</summary>
+    public float UnfitMultiplier { get; init; } = 1f;
     /// <summary>Q-140 (a): after this many offers with no card of a held, unfinished strain, the next offer has one. 0 = off.</summary>
     public int PityOffers { get; init; }
 }

@@ -55,6 +55,10 @@ Four slots fill early in a two-biome run. Options:
 
 **Recommendation: (b)**, after the nine are in.
 
+**Decided 2026-12-25: (b), and all of 1 and 2.** Everything here is built. Final numbers and card texts are in the data and each implant's spec; the table above keeps the first draft.
+
+Also new: pulses, shockwaves and zaps from implants, items and set bonuses are now drawn (a ring in the element's colour) and heard. Before this they showed only damage numbers.
+
 ## Order
 1. Cards that fit you.
 2. The five data-only implants, then the four that need the timer, counter and condition. Lab each; drop what measures weak or broken.

@@ -20,5 +20,23 @@
       ]
     }
   ],
+  "mk2": {
+    "description": "Each hit you take gives +3 armor for 5 s (up to 5 times).",
+    "effects": [
+      {
+        "on": "trigger:on-hurt",
+        "do": [
+          {
+            "verb": "verb/buff",
+            "stat": "stat/armor",
+            "value": 3,
+            "frames": 300,
+            "maxStacks": 5,
+            "key": "mutation/reactive-plating"
+          }
+        ]
+      }
+    ]
+  },
   "notes": "Spec: docs/design/content/mutations/reactive-plating.md (Proposed). Ends at once when replaced (buff key)."
 }

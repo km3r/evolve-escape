@@ -107,7 +107,7 @@ public sealed partial class World
         var list = new List<Pairing>();
         if (_content.StrainForTag(m.Strain) is StrainDef strain)
         {
-            string? old = ReplacedBy(slot, card.Id);
+            string? old = TakesOut(slot, m);
             int now = StrainCount(slot, m.Strain);
             int next = now + 1 - (old != null && _content.Mutation(old).Strain == m.Strain ? 1 : 0);
             SetBonusDef? target = strain.Sets.OrderBy(s => s.Count).FirstOrDefault(s => s.Count >= next) ?? strain.Sets.OrderBy(s => s.Count).LastOrDefault();

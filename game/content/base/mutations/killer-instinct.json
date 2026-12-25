@@ -1,0 +1,32 @@
+{
+  "id": "mutation/killer-instinct",
+  "display": "Killer Instinct",
+  "description": "Your first hit on each enemy deals double damage.",
+  "kind": "implant",
+  "strain": "strain:myo",
+  "slot": "slot:head",
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "more",
+      "value": 1.0,
+      "when": {
+        "firstHit": true
+      }
+    }
+  ],
+  "mk2": {
+    "description": "Your first hit on each enemy deals 2.5 times damage.",
+    "modifiers": [
+      {
+        "stat": "stat/damage",
+        "op": "more",
+        "value": 1.5,
+        "when": {
+          "firstHit": true
+        }
+      }
+    ]
+  },
+  "notes": "Q-193 (docs/design/content/implant-expansion.md); spec docs/design/content/mutations/killer-instinct.md. Numbers from the lab: docs/balance/2026-12-25-implants.md."
+}

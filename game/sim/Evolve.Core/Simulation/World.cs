@@ -55,6 +55,8 @@ public struct EnemyState
     internal bool Dead;
     /// <summary>Underground (Burrower): nothing can target, hit or touch it, and it touches nobody. Statuses already on it keep ticking.</summary>
     public bool Under;
+    /// <summary>Players whose "first hit" bonus this enemy has used up (bit per slot); set only for players who have one.</summary>
+    public byte HitBy;
     /// <summary>The enemy it is tied to (Mender), or -1, and whether the cord heals yet (false = still charging).</summary>
     public int Cord;
     public bool CordOn;
@@ -286,6 +288,7 @@ public sealed partial class World
         _content = content;
         _cueBossPhase = content.CueIndex(EngineCues.BossPhase);
         _cueCoverBroke = content.CueIndex(EngineCues.CoverBroke);
+        _cuePulse = content.CueIndex(EngineCues.PlayerPulse);
         Setup = setup;
         _spawner = new WaveSpawner(this);
         if (setup.PlayerCount < 1 || setup.PlayerCount > SimConstants.MaxPlayers)
@@ -956,7 +959,7 @@ public sealed partial class World
     /// <summary>Spawn an enemy by content ID. Returns its id.</summary>
     public int SpawnEnemy(string enemyId, float x, float y) => SpawnEnemy(enemyId, x, y, -1);
 
-    private int SpawnEnemy(string enemyId, float x, float y, int elite, float hpScale = 1f)
+    internal int SpawnEnemy(string enemyId, float x, float y, int elite, float hpScale = 1f)
     {
         EnemyDef def = _content.Enemy(enemyId);
         (x, y) = _arena.Resolve(x, y, def.Stats.Radius);
@@ -1554,6 +1557,7 @@ public sealed partial class World
         TickAllConditionals(); // "while aimed" / HP conditions see this tick's aim state
         TickMechanics();
         TickBuffs();
+        RaisePulses();
         _markers.Clear();
         FireWeapons();
         UpdateDeployables(); // lobs land, then mines arm and trigger (kinds in registry order)
@@ -2292,8 +2296,10 @@ public sealed partial class World
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
         if (e.Dead) return 0f;
         WeaponDef weapon = _content.WeaponList[weaponIndex];
+        IReadOnlyList<ModifierDef> mods = HitModifiers(owner, aimed);
+        if (_condSources[owner].Count > 0 && !extra && !Immune(e)) mods = AtHitModifiers(owner, weaponIndex, ref e, aimed, mods);
         DamageResult hit = DamageFormula.Resolve(_content.Stats, new HitInput(
-            weapon.Stats.Damage * damageScale, EffectiveTags(owner, weaponIndex), HitModifiers(owner, aimed), EffectiveArmor(e), Rng.System(RngSystem.Combat).NextFloat(), Vulnerability(e),
+            weapon.Stats.Damage * damageScale, EffectiveTags(owner, weaponIndex), mods, EffectiveArmor(e), Rng.System(RngSystem.Combat).NextFloat(), Vulnerability(e),
             ExplainHits));
         _lastHit[owner] = hit;
         _lastHitWeapon[owner] = weaponIndex;
@@ -2955,6 +2961,7 @@ public sealed partial class World
             StateHash.Mix(ref h, e.Target);
             StateHash.Mix(ref h, e.Elite);
             if (e.Under) StateHash.Mix(ref h, 1);
+            if (e.HitBy != 0) StateHash.Mix(ref h, 1000 + e.HitBy);
             if (e.Parent != 0) StateHash.Mix(ref h, e.Parent);
             if (e.Cord >= 0) { StateHash.Mix(ref h, e.Cord); StateHash.Mix(ref h, e.CordOn ? 1 : 0); }
             if (e.RegenSeen != 0f) { StateHash.Mix(ref h, e.RegenSeen); StateHash.Mix(ref h, e.RegenWait); }
@@ -3786,7 +3793,14 @@ public sealed partial class World
 
         public int SetFeature(string handle, string op) => _world.SetFeature(handle, op);
 
-        public int DamageArea(float x, float y, in AreaHit area) => _world.DamageArea(_current, x, y, area);
+        private bool _ofWeapon;
+
+        public int DamageArea(float x, float y, in AreaHit area)
+        {
+            // A weapon's own blast has its own look; an implant's or item's pulse is announced so the client can draw it.
+            if (!_ofWeapon && area.MaxTargets == 0) _world.RaisePulse(_current.Source, area, x, y, area.Radius * _world.BlastSize(_current.Source));
+            return _world.DamageArea(_current, x, y, area, zap: !_ofWeapon && area.MaxTargets > 0);
+        }
 
         public void SpawnZone(float x, float y, in ZoneSpawn zone) => _world.SpawnEffectZone(_current.Source, x, y, zone, _current.Aimed);
 
@@ -3821,6 +3835,7 @@ public sealed partial class World
                 if (fx.Aimed is bool needAimed && needAimed != ev.Aimed) continue; // aimed-only (or fallback-only) effects
                 if (fx.Crit is bool needCrit && needCrit != ev.Crit) continue; // crit-only effects (Cryo-Lattice)
                 if (fx.NeedsFrozen && !ev.TargetFrozen) continue; // frozen-target effects (Shard Spine)
+                if (fx.Moving is bool needMoving && needMoving != _world.IsMoving(ev.Source)) continue;
                 if (fx.SourceFilter != null && (ev.Weapon < 0 || !Stats.TagFilter.Matches(fx.SourceFilter, _world.EffectiveTags(ev.Source, ev.Weapon), out _))) continue;
                 float chance = fx.Chance;
                 if (ev.Trigger == Triggers.OnHit) chance *= ev.ProcCoefficient; // proc coefficient scales on-hit chances
@@ -3829,6 +3844,7 @@ public sealed partial class World
                 if (fx.CooldownFrames > 0 && !_world.TryStartCooldown(ev.Source, fx, ev.Weapon)) continue; // per owner (or weapon) per effect
 
                 _current = ev with { Chain = new EffectChain(fx.Key, ev.Chain) };
+                _ofWeapon = fx.SourceId.StartsWith("weapon/", StringComparison.Ordinal);
                 if (LogEnabled)
                     Log(string.Create(CultureInfo.InvariantCulture,
                         $"P{ev.Source + 1} {ev.Trigger["trigger:".Length..]} → {fx.SourceId} on enemy#{ev.Target} (depth {ev.Depth})"));

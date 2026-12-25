@@ -29,7 +29,7 @@ public sealed partial class World
     public void GiveMutation(int slot, string mutationId)
     {
         MutationDef m = _content.Mutation(mutationId);
-        if (ReplacedBy(slot, mutationId) is string old) RemoveMutation(slot, old);
+        if (m.Kind == MutationKind.Implant && ImplantIn(slot, m.Slot!) is string old) RemoveMutation(slot, old); // its Mk II too
         _mutations[slot].Add(m.Id);
         AddModifiers(slot, m.Modifiers);
         _itemEffects[slot].AddRange(_content.MutationEffects(m.Id));
@@ -85,6 +85,19 @@ public sealed partial class World
         return true;
     }
 
+    /// <summary>An implant that would do something with the weapons held now (its <c>needs</c>). Serums always fit.</summary>
+    public bool Fits(int slot, MutationDef m)
+    {
+        if (m.Kind != MutationKind.Implant) return true;
+        foreach (TagFilterDef need in m.Needs)
+        {
+            bool met = false;
+            foreach (WeaponSlot ws in _loadout[slot]) met |= TagFilter.Matches(need, EffectiveTags(slot, ws.Weapon), out _);
+            if (!met) return false;
+        }
+        return true;
+    }
+
     /// <summary>
     /// 3 mutation cards (economy-m2.md §6): serums and implants by the offer rule, weighted by the mutation's weight ×
     /// the character's strain lean × its own exclusives; other characters' exclusives never roll; no duplicates in a roll.
@@ -95,23 +108,35 @@ public sealed partial class World
         ref Pcg32 rng = ref Rng.Player(slot);
         CharacterDef? character = _character[slot] >= 0 ? _content.CharacterList[_character[slot]] : null;
         var pool = new List<(MutationDef M, float Weight)>();
-        foreach (MutationDef m in _content.MutationList)
+        foreach (MutationDef listed in _content.MutationList)
         {
+            MutationDef m = listed;
             if (m.Exclusive != null && m.Exclusive != character?.Id) continue;
             if (!IsAvailable(m.Id)) continue; // the unlock snapshot (an exclusive follows its character)
+            if (m.Kind == MutationKind.Implant && ImplantIn(slot, m.Slot!) is string held)
+            {
+                if (_content.Mutation(held).UpgradeOf == m.Id) continue; // its Mk II is in: nothing left to add
+                if (held == m.Id)
+                {
+                    if (_content.Mk2Of(m.Id) is not MutationDef mk2) continue; // installed already: it would only replace itself
+                    m = mk2;
+                }
+            }
             if (IsDeadOffer(slot, m)) continue;
-            if (m.Kind == MutationKind.Implant && ImplantIn(slot, m.Slot!) == m.Id) continue; // installed already: it would only replace itself
             float w = m.Weight;
             if (character != null && Array.IndexOf(character.StrainLean, m.Strain) >= 0) w *= rules.LeanMultiplier;
             if (m.Exclusive != null) w *= rules.ExclusiveMultiplier;
             if (rules.OwnedStrainMultiplier != 1f && IsOpenStrain(slot, m.Strain)) w *= rules.OwnedStrainMultiplier; // Q-140 (a)
             w *= MutationNudge(slot, m); // goes with an item they own
+            if (!Fits(slot, m)) w *= rules.UnfitMultiplier; // Q-193
             pool.Add((m, w));
         }
 
         var cards = new List<PickCard>(rules.Serums + rules.Implants);
         if (only is MutationKind kind)
         {
+            // The first implant works with the weapon you start with, when enough of them do (Q-193).
+            if (rules.UnfitMultiplier < 1f && pool.Count(x => x.M.Kind == kind && Fits(slot, x.M)) >= rules.Serums + rules.Implants) pool.RemoveAll(x => x.M.Kind == kind && !Fits(slot, x.M));
             // A starting pick (Q-110): every card of one kind; with none valid, the usual mixed offer.
             Draw(ref rng, pool, cards, kind, rules.Serums + rules.Implants);
             if (cards.Count > 0) return cards;

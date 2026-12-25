@@ -35,5 +35,37 @@
       ]
     }
   ],
+  "mk2": {
+    "description": "When you vent, release a shock pulse that damages and jolts every enemy within 6 m, then fire 60% faster for 10 s.",
+    "effects": [
+      {
+        "on": "trigger:on-self-disable",
+        "do": [
+          {
+            "verb": "verb/area-damage",
+            "radius": 6,
+            "damage": 45,
+            "perLevel": 3,
+            "status": "status/jolt",
+            "statusStacks": 3,
+            "react": true,
+            "tags": [
+              "family:tech",
+              "delivery:area",
+              "element:shock"
+            ]
+          },
+          {
+            "verb": "verb/buff",
+            "stat": "stat/attack-speed",
+            "value": 0.6,
+            "frames": 600,
+            "maxStacks": 1,
+            "key": "mutation/discharge-coil"
+          }
+        ]
+      }
+    ]
+  },
   "notes": "Spec: docs/design/content/mutations/discharge-coil.md (Approved 2026-11-05). Root event: its jolt can react (Overload on burning enemies). 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): effects.0.do.0.damage 10 -> 30, effects.0.do.0.perLevel 2 -> 3, effects.0.do.0.radius 4 -> 5, effects.0.do.0.statusStacks 2 -> 3."
 }

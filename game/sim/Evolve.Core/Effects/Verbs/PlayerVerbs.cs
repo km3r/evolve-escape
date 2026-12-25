@@ -30,6 +30,8 @@ public sealed record AreaDamageParams
     /// <summary>On a weapon's own effects: <c>damage</c> grows with that weapon's tier or fusion level, as its hits do
     /// (so an Evolved weapon's number is the one at E3).</summary>
     public bool ScalesWithWeapon { get; init; }
+    /// <summary>Only this many enemies, the nearest first (0 = everyone in the area).</summary>
+    public int MaxTargets { get; init; }
 }
 
 /// <summary>Damage that scales with a stat of the owner (<c>perStat</c>).</summary>
@@ -57,6 +59,7 @@ public sealed class AreaDamageVerb : EffectVerb<AreaDamageParams>
         if (p.Proc is < 0f or > 1f) v.Error("proc", "must be 0-1");
         if (p.PerStat != null && !v.HasStat(p.PerStat.Stat)) v.Error("perStat.stat", $"unknown stat '{p.PerStat.Stat}'");
         if (p.Share is < 0f or > 2f) v.Error("share", "must be 0-2");
+        if (p.MaxTargets < 0) v.Error("maxTargets", "must be >= 0");
     }
 
     protected override void Execute(AreaDamageParams p, IEffectContext ctx)
@@ -67,7 +70,7 @@ public sealed class AreaDamageVerb : EffectVerb<AreaDamageParams>
         if (p.PerStat != null) damage += p.PerStat.Amount * MathF.Max(0f, ctx.PlayerStat(ev.Source, p.PerStat.Stat));
         if (p.ScalesWithWeapon) damage *= ctx.WeaponTierDamage();
         int hits = ctx.DamageArea(ev.X, ev.Y, new AreaHit(p.Radius, damage, p.Tags, p.Status, p.StatusStacks, p.Knockback, p.Proc, p.React,
-                                                          p.Share * MathF.Max(0f, ev.Amount), p.ExcludeTarget ? ev.Target : -1));
+                                                          p.Share * MathF.Max(0f, ev.Amount), p.ExcludeTarget ? ev.Target : -1, p.MaxTargets));
         if (ctx.LogEnabled) ctx.Log($"area {p.Radius:0.#} u for {damage:0.#}: {hits} enemies");
     }
 }

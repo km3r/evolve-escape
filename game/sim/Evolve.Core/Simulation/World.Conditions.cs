@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Evolve.Core.Content;
+using Evolve.Core.Effects;
 
 namespace Evolve.Core.Simulation;
 
@@ -34,7 +35,7 @@ public sealed partial class World
 
     private bool Holds(int slot, ModifierConditionDef when)
     {
-        if (when.TriggerAimed != null) return false; // reaction-time only (ReactionDamageBonus)
+        if (when.TriggerAimed != null || when.AtHit) return false; // known only at the reaction (ReactionDamageBonus) or the hit (AtHitModifiers)
         return HoldsNow(slot, when);
     }
 
@@ -115,6 +116,70 @@ public sealed partial class World
             for (int k = need; k < have; k++) copy.Remove(m);
         }
         return copy ?? (IReadOnlyList<ModifierDef>)live;
+    }
+
+    /// <summary>Hits landed by each player's weapons (by weapon index), kept only while something counts them (<c>everyNthHit</c>).</summary>
+    private readonly SortedDictionary<int, int>[] _hitCount = [new(), new(), new(), new()];
+
+    /// <summary>
+    /// <paramref name="mods"/> plus the player's hit-time bonuses that hold for this weapon hit (Q-193): their first on this
+    /// enemy, every Nth of this weapon, a target with a status. Call once per landing hit: it counts it.
+    /// </summary>
+    private IReadOnlyList<ModifierDef> AtHitModifiers(int owner, int weapon, ref EnemyState e, bool aimed, IReadOnlyList<ModifierDef> mods)
+    {
+        List<ModifierDef>? copy = null;
+        int count = 0;
+        bool first = (e.HitBy & (1 << owner)) == 0, watched = false;
+        foreach (ModifierDef m in _condSources[owner])
+        {
+            if (m.When is not { AtHit: true } when) continue;
+            if (when.EveryNthHit is int nth)
+            {
+                if (count == 0) _hitCount[owner][weapon] = count = _hitCount[owner].GetValueOrDefault(weapon) + 1;
+                if (count % nth != 0) continue;
+            }
+            if (when.FirstHit is bool wantFirst)
+            {
+                watched = true;
+                if (wantFirst != first) continue;
+            }
+            if (when.TargetStatus is string id && !HasStatus(e, _content.StatusIndex(id))) continue;
+            if (when.Aimed is bool want && want != aimed || !HoldsNow(owner, when with { Aimed = null })) continue; // the hit's own flag (G16)
+            (copy ??= new List<ModifierDef>(mods)).Add(m);
+        }
+        if (watched) e.HitBy |= (byte)(1 << owner);
+        return copy ?? mods;
+    }
+
+    private static bool HasStatus(in EnemyState e, int status) => status >= 0 && e.Statuses?[status] is StatusSlot s && s.StackList.Count > 0;
+
+    /// <summary><c>trigger:on-pulse</c>: every half second of a running wave, for players up who have something that listens.</summary>
+    private void RaisePulses()
+    {
+        if (_wave == null || _waveResult.Status != Encounters.ObjectiveStatus.Running || Tick % (SimConstants.TickRate / 2) != 0) return;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!_active[p] || _out[p] || _exited[p]) continue;
+            foreach (CompiledEffect fx in _itemEffects[p])
+                if (fx.Trigger == EngineTags.OnPulse)
+                {
+                    _queue.RaiseRoot(new Effects.EffectEvent(EngineTags.OnPulse, 0, p, -1, -1, _x[p], _y[p], 0f, 1f));
+                    break;
+                }
+        }
+    }
+
+    /// <summary>The player moved this tick (not reeled in, pushed or standing).</summary>
+    private bool IsMoving(int slot)
+    {
+        float dx = _x[slot] - _prevX[slot], dy = _y[slot] - _prevY[slot];
+        return dx * dx + dy * dy > 1e-5f;
+    }
+
+    private void MixHitCountHash(ref ulong h)
+    {
+        foreach (SortedDictionary<int, int> counts in _hitCount)
+            foreach ((int weapon, int n) in counts) { StateHash.Mix(ref h, weapon); StateHash.Mix(ref h, n); }
     }
 
     /// <summary>A player's value for a stat found by role (0 when the registry has no such stat).</summary>

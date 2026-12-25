@@ -12,7 +12,7 @@ public readonly record struct CompiledVerbCall(IEffectVerb Verb, object Params);
 /// content item it came from, e.g. <c>weapon/flare-pistol</c>.
 /// </summary>
 public sealed record CompiledEffect(int Key, string SourceId, string Trigger, float Chance, CompiledVerbCall[] Calls, bool? Aimed = null, TagFilterDef? SourceFilter = null, int CooldownFrames = 0,
-                                    bool? Crit = null, bool NeedsFrozen = false, bool CooldownPerWeapon = false);
+                                    bool? Crit = null, bool NeedsFrozen = false, bool CooldownPerWeapon = false, bool? Moving = null);
 
 public readonly record struct ProcLogEntry(int Tick, int Depth, string Text);
 

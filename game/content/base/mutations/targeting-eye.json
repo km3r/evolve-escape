@@ -23,5 +23,39 @@
       }
     }
   ],
+  "needs": [
+    {
+      "any": [
+        "mode:aimed",
+        "mode:hybrid"
+      ]
+    },
+    {
+      "any": [
+        "mode:auto",
+        "mode:hybrid"
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Your auto weapons deal +50% damage and focus the enemy you last hit with an aimed weapon.",
+    "modifiers": [
+      {
+        "stat": "stat/focus-target",
+        "op": "flat",
+        "value": 2
+      },
+      {
+        "stat": "stat/damage",
+        "op": "increased",
+        "value": 0.5,
+        "filter": {
+          "all": [
+            "mode:auto"
+          ]
+        }
+      }
+    ]
+  },
   "notes": "Spec: docs/design/content/mutations/targeting-eye.md (Approved 2026-11-05). Rare bridge (weight x0.35, Q-045). Focus lasts 2 s (120 f) after each hand-aimed hit; mode:auto weapons prefer it in range and line of sight."
 }

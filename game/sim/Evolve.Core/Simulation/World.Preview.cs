@@ -52,7 +52,7 @@ public sealed partial class World
         }
         MutationDef m = _content.Mutation(card.Id);
         added.AddRange(m.Modifiers);
-        string? old = ReplacedBy(slot, card.Id);
+        string? old = TakesOut(slot, m);
         if (old != null) removed.AddRange(_content.Mutation(old).Modifiers);
         // Set bonuses that would turn on (this strain +1) or off (the replaced implant's strain −1).
         foreach (StrainDef strain in _content.StrainList)

@@ -1,0 +1,54 @@
+{
+  "id": "mutation/arc-gauntlets",
+  "display": "Arc Gauntlets",
+  "description": "Once a second, a hit you land also arcs to 3 enemies nearby.",
+  "kind": "implant",
+  "strain": "strain:volt",
+  "slot": "slot:arms",
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "cooldownFrames": 60,
+      "do": [
+        {
+          "verb": "verb/area-damage",
+          "radius": 5,
+          "maxTargets": 3,
+          "excludeTarget": true,
+          "damage": 10,
+          "perLevel": 1.5,
+          "status": "status/jolt",
+          "statusStacks": 1,
+          "tags": [
+            "element:shock"
+          ]
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Once a second, a hit you land also arcs to 5 enemies nearby.",
+    "effects": [
+      {
+        "on": "trigger:on-hit",
+        "cooldownFrames": 60,
+        "do": [
+          {
+            "verb": "verb/area-damage",
+            "radius": 5,
+            "maxTargets": 5,
+            "excludeTarget": true,
+            "damage": 10,
+            "perLevel": 1.5,
+            "status": "status/jolt",
+            "statusStacks": 1,
+            "tags": [
+              "element:shock"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-193 (docs/design/content/implant-expansion.md); spec docs/design/content/mutations/arc-gauntlets.md. Numbers from the lab: docs/balance/2026-12-25-implants.md."
+}

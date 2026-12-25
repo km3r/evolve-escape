@@ -37,6 +37,7 @@ public sealed partial class World
         foreach (var b in _pendingPools) { StateHash.Mix(ref h, b.Telegraph); StateHash.Mix(ref h, b.Radius); StateHash.Mix(ref h, b.Ticks); StateHash.Mix(ref h, b.Damage); }
         for (int p = 0; p < SimConstants.MaxPlayers; p++) if (_poolNext[p] > Tick) StateHash.Mix(ref h, _poolNext[p]);
         MixLeashHash(ref h);
+        MixHitCountHash(ref h); // only players with an every-Nth-hit bonus
         foreach (var pz in _patches) { StateHash.Mix(ref h, pz.Owner); StateHash.Mix(ref h, pz.Zone); }
         foreach (var wz in _weaponZones) { StateHash.Mix(ref h, (int)(wz.Key >> 32)); StateHash.Mix(ref h, (int)wz.Key); StateHash.Mix(ref h, wz.Zone); }
         StateHash.Mix(ref h, _directorShare); // the old _gasShare (World.Features.cs)

@@ -1,0 +1,60 @@
+{
+  "id": "mutation/static-soles",
+  "display": "Static Soles",
+  "description": "While you move, zap the nearest enemy every second.",
+  "kind": "implant",
+  "strain": "strain:volt",
+  "slot": "slot:legs",
+  "effects": [
+    {
+      "on": "trigger:on-pulse",
+      "if": {
+        "moving": true
+      },
+      "cooldownFrames": 60,
+      "do": [
+        {
+          "verb": "verb/area-damage",
+          "radius": 7,
+          "maxTargets": 1,
+          "damage": 25,
+          "perLevel": 3,
+          "status": "status/jolt",
+          "statusStacks": 2,
+          "react": true,
+          "tags": [
+            "element:shock"
+          ]
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "While you move, zap the 2 nearest enemies every second.",
+    "effects": [
+      {
+        "on": "trigger:on-pulse",
+        "if": {
+          "moving": true
+        },
+        "cooldownFrames": 60,
+        "do": [
+          {
+            "verb": "verb/area-damage",
+            "radius": 7,
+            "maxTargets": 2,
+            "damage": 25,
+            "perLevel": 3,
+            "status": "status/jolt",
+            "statusStacks": 2,
+            "react": true,
+            "tags": [
+              "element:shock"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-193 (docs/design/content/implant-expansion.md); spec docs/design/content/mutations/static-soles.md. Numbers from the lab: docs/balance/2026-12-25-implants.md."
+}

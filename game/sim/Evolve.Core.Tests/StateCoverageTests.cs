@@ -33,6 +33,7 @@ public class StateCoverageTests
         "_chosenBranch",
         "_condActive",
         "_contactGrace",
+        "_hitCount",
         "_copyNextTick",
         "_countMods",
         "_stolen",
@@ -149,7 +150,7 @@ public class StateCoverageTests
         // content / setup / config (fixed for the run)
         "<Setup>k__BackingField",
         "_content",
-        "_cueBossPhase", "_cueCoverBroke", // engine cue indexes into ContentSet.Cues (N1 Issue 5)
+        "_cueBossPhase", "_cueCoverBroke", "_cuePulse", // engine cue indexes into ContentSet.Cues (N1 Issue 5)
         "_countedArmor", // as _countedCurrency, for armor
         "_countedCurrency", // the wallet the count modifiers (_countMods, hashed) were last computed for; derived from _currency and the items
         "_encounterVerbs", // a reused context object for boss pattern verbs (N1 Issue 8); the pattern state is on EnemyState.Pattern (hashed)
@@ -203,6 +204,7 @@ public class StateCoverageTests
         "_lastTaken",
         "_markers",
         "_objZones",
+        "_nearScratch", // NthNearest's scratch list
         "_wallScratch", // ApplyWalls' scratch list
         "_prevX",
         "_prevY",

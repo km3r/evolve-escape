@@ -28,5 +28,31 @@
       ]
     }
   ],
+  "mk2": {
+    "description": "Dashing leaves a huge patch of frost that damages and chills enemies inside.",
+    "effects": [
+      {
+        "on": "trigger:on-dash",
+        "do": [
+          {
+            "verb": "verb/spawn-zone",
+            "key": "mutation/frost-treads",
+            "radius": 3.2,
+            "frames": 240,
+            "damage": 5,
+            "perLevel": 0.25,
+            "status": "status/chill",
+            "statusStacks": 2,
+            "proc": 0.1,
+            "cap": 2,
+            "tags": [
+              "delivery:area",
+              "element:cryo"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "notes": "Spec: docs/design/content/mutations/frost-treads.md (Approved 2026-11-05). Patch where the dash starts; zone ticks are root events, so the chill can react. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): effects.0.do.0.damage 2 -> 4, effects.0.do.0.perLevel 0.5 -> 0.25, effects.0.do.0.radius 1.8 -> 2.5, effects.0.do.0.statusStacks 1 -> 2, effects.0.do.0.frames 180 -> 240."
 }

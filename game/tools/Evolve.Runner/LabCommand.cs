@@ -22,9 +22,9 @@ internal static class LabCommand
         string Opt(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
         int Int(string name, int fallback) => int.Parse(Opt(name, fallback.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture);
         string step = args.Length > 1 ? args[1] : "";
-        if (contentRoot == null || step is not ("trial" or "pairs" or "hunt" or "shop" or "weapons" or "combos" or "report" or "score"))
+        if (contentRoot == null || step is not ("trial" or "pairs" or "hunt" or "shop" or "weapons" or "combos" or "report" or "score" or "implants"))
         {
-            Console.Error.WriteLine("lab trial|pairs|hunt|shop|weapons|combos|score|report [--build <id>|all] [--runs N] [--jobs N] [--out <dir>] [--lab <dir>]");
+            Console.Error.WriteLine("lab trial|pairs|hunt|shop|weapons|combos|score|implants|report [--build <id>|all] [--runs N] [--jobs N] [--out <dir>] [--lab <dir>]");
             return 2;
         }
         string labDir = Opt("--lab", Path.Combine(contentRoot, "..", "fixtures", "item-lab"));
@@ -67,6 +67,37 @@ internal static class LabCommand
                 double power = s.Average(x => x.Power), error = Math.Sqrt(s.Sum(x => (x.Power - power) * (x.Power - power)) / Math.Max(1, s.Length - 1) / s.Length);
                 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"| {b.Id} | {power:0.00} +- {error:0.00} | {s.Average(x => x.DamagePerSecond):0} | {s.Average(x => x.HpLostPerMinute):0} |"));
             }
+            return 0;
+        }
+        if (step == "implants")
+        {
+            // What each implant and its Mk II add to the reference builds with their own implants taken out (Q-193), on the
+            // same seeds. --only: part of an implant's ID. --serums: the serums too, to compare. "-" = it doesn't fit the build.
+            string only = Opt("--only", "");
+            string[] on = Opt("--builds", "aimed-guns,auto-tech,melee-tank,elements,late-mixed,late-melee").Split(',');
+            int runs = Int("--runs", 120);
+            var rows = lab.Content.MutationList.Where(m => (m.Kind == MutationKind.Implant || args.Contains("--serums")) && m.Id.Contains(only, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(m => lab.Content.Mk2Of(m.Id) is MutationDef up ? new[] { m, up } : [m]).ToArray();
+            var cells = rows.ToDictionary(m => m.Id, _ => new List<string>());
+            foreach (string id in on)
+            {
+                LabBuild full = lab.Setup.Builds.First(b => b.Id == id);
+                LabBuild b = full with { Mutations = [.. full.Mutations.Where(m => lab.Content.Mutation(m).Kind != MutationKind.Implant)] };
+                bool Fits(MutationDef m) => m.Kind != MutationKind.Implant || m.Needs.All(n => b.Weapons.Any(x => Evolve.Core.Stats.TagFilter.Matches(n, lab.Content.Weapon(x.Split('@')[0]).Tags, out _)));
+                MutationDef[] tried = [.. rows.Where(m => Fits(m) && (m.Exclusive == null || m.Exclusive == b.Character))];
+                LabScore[] scores = lab.RunAll([.. Enumerable.Range(0, (tried.Length + 1) * runs).Select(i => new LabJob(b, [], i < runs ? [] : [tried[i / runs - 1].Id], (ulong)(i % runs + 1)))]);
+                foreach (MutationDef m in rows)
+                {
+                    int at = Array.IndexOf(tried, m);
+                    if (at < 0) { cells[m.Id].Add("-"); continue; }
+                    double[] d = [.. Enumerable.Range(0, runs).Select(i => (double)(scores[(at + 1) * runs + i].Power - scores[i].Power))];
+                    double mean = d.Average(), error = 2 * Math.Sqrt(d.Sum(x => (x - mean) * (x - mean)) / (runs - 1) / runs);
+                    cells[m.Id].Add(string.Create(CultureInfo.InvariantCulture, $"{(Math.Exp(mean) - 1) * 100:+0;-0} ± {error * 100:0}"));
+                }
+            }
+            Console.WriteLine($"| Implant, % power | {string.Join(" | ", on)} |");
+            Console.WriteLine($"|---{string.Concat(on.Select(_ => "|---"))}|");
+            foreach (MutationDef m in rows) Console.WriteLine($"| {m.Display} | {string.Join(" | ", cells[m.Id])} |");
             return 0;
         }
         if (step == "weapons")

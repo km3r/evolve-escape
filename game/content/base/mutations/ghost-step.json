@@ -1,0 +1,81 @@
+{
+  "id": "mutation/ghost-step",
+  "display": "Ghost Step",
+  "description": "For 3 seconds after a dash, your aimed weapons always crit.",
+  "kind": "implant",
+  "strain": "strain:neural",
+  "slot": "slot:legs",
+  "needs": [
+    {
+      "any": [
+        "mode:aimed",
+        "mode:hybrid"
+      ]
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-dash",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/crit-chance",
+          "value": 1.0,
+          "frames": 180,
+          "maxStacks": 1,
+          "key": "mutation/ghost-step",
+          "filter": {
+            "any": [
+              "mode:aimed",
+              "mode:hybrid"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "For 4 seconds after a dash, your aimed weapons always crit, for more damage.",
+    "effects": [
+      {
+        "on": "trigger:on-dash",
+        "do": [
+          {
+            "verb": "verb/buff",
+            "stat": "stat/crit-chance",
+            "value": 1.0,
+            "frames": 240,
+            "maxStacks": 1,
+            "key": "mutation/ghost-step",
+            "filter": {
+              "any": [
+                "mode:aimed",
+                "mode:hybrid"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "on": "trigger:on-dash",
+        "do": [
+          {
+            "verb": "verb/buff",
+            "stat": "stat/crit-multiplier",
+            "value": 0.35,
+            "frames": 240,
+            "maxStacks": 1,
+            "key": "mutation/ghost-step-mk2",
+            "filter": {
+              "any": [
+                "mode:aimed",
+                "mode:hybrid"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-193 (docs/design/content/implant-expansion.md); spec docs/design/content/mutations/ghost-step.md. Numbers from the lab: docs/balance/2026-12-25-implants.md."
+}

@@ -17,5 +17,27 @@
       "value": 0.7
     }
   ],
+  "needs": [
+    {
+      "all": [
+        "element:shock"
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Your jolt chains reach very far and don't weaken as they jump.",
+    "modifiers": [
+      {
+        "stat": "stat/chain-radius",
+        "op": "flat",
+        "value": 2.5
+      },
+      {
+        "stat": "stat/chain-damage",
+        "op": "flat",
+        "value": 1.0
+      }
+    ]
+  },
   "notes": "Spec: docs/design/content/mutations/synapse-relay.md (Approved 2026-11-05; revised 2026-12-10 per Q-177 (b))."
 }

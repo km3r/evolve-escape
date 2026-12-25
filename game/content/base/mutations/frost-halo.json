@@ -1,0 +1,74 @@
+{
+  "id": "mutation/frost-halo",
+  "display": "Frost Halo",
+  "description": "Every 2 seconds, chill the 6 enemies nearest you. You deal +30% damage to chilled enemies.",
+  "kind": "implant",
+  "strain": "strain:cryo",
+  "slot": "slot:head",
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.3,
+      "when": {
+        "targetStatus": "status/chill"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-pulse",
+      "cooldownFrames": 120,
+      "do": [
+        {
+          "verb": "verb/area-damage",
+          "radius": 6,
+          "maxTargets": 6,
+          "damage": 12,
+          "perLevel": 1,
+          "status": "status/chill",
+          "statusStacks": 2,
+          "react": true,
+          "tags": [
+            "element:cryo"
+          ]
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Every 2 seconds, chill the 10 enemies nearest you. You deal +45% damage to chilled enemies.",
+    "modifiers": [
+      {
+        "stat": "stat/damage",
+        "op": "increased",
+        "value": 0.45,
+        "when": {
+          "targetStatus": "status/chill"
+        }
+      }
+    ],
+    "effects": [
+      {
+        "on": "trigger:on-pulse",
+        "cooldownFrames": 120,
+        "do": [
+          {
+            "verb": "verb/area-damage",
+            "radius": 6,
+            "maxTargets": 10,
+            "damage": 12,
+            "perLevel": 1,
+            "status": "status/chill",
+            "statusStacks": 2,
+            "react": true,
+            "tags": [
+              "element:cryo"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-193 (docs/design/content/implant-expansion.md); spec docs/design/content/mutations/frost-halo.md. Numbers from the lab: docs/balance/2026-12-25-implants.md."
+}

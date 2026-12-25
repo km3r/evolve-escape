@@ -206,7 +206,8 @@ public sealed partial class BreakScreen
         }
         // A mutation or bonus item: only what its card had no room for, and what taking it replaces.
         string does = offer.Kind == PickKind.Item ? w.Content.Item(card.Id).Description : w.Content.Mutation(card.Id).Description;
-        string replaces = w.ReplacedBy(p, card.Id) is string old ? $"Replaces {w.Content.Mutation(old).Display}" : "";
+        string replaces = w.ReplacedBy(p, card.Id) is string old ? $"Replaces {w.Content.Mutation(old).Display}"
+            : offer.Kind == PickKind.Mutation && w.Content.Mutation(card.Id).UpgradeOf is string mk1 ? $"Upgrades your {w.Content.Mutation(mk1).Display}: nothing is lost" : "";
         if (l.Small) FocusLine(c, l, x, shown ? [replaces] : LineForms(p, does));
         else FocusLines(c, l, l.FocusY, shown ? "" : does, replaces);
     }
@@ -237,7 +238,7 @@ public sealed partial class BreakScreen
         }
         MutationDef m = w.Content.Mutation(card.Id);
         bool implant = m.Kind == MutationKind.Implant;
-        string ribbon = w.PickPairings(p, it.Index).Where(x => x.Kind == PairingKind.SetBonus).Select(x => $"★ {x.Name} {x.Count}: set ON").LastOrDefault() ?? "";
+        string ribbon = w.PickPairings(p, it.Index).Where(x => x.Kind == PairingKind.SetBonus).Select(x => $"★ {x.Name} {x.Count}: set ON").LastOrDefault() ?? (m.UpgradeOf != null ? "▲ Upgrade" : "");
         return Card(c, r, implant ? CardKind.Implant : CardKind.Serum, st, m.Display, 0, ribbon, nameLines: NameLines(l, r.Size.X, m.Display), value: implant ? Ui.SlotWord(m.Slot) : "", detail: WithTradeOff(m.Description));
     }
 

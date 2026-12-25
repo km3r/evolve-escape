@@ -24,5 +24,27 @@
       ]
     }
   ],
+  "mk2": {
+    "description": "Your dash ends in a much stronger shockwave that damages nearby enemies.",
+    "effects": [
+      {
+        "on": "trigger:on-dash-end",
+        "do": [
+          {
+            "verb": "verb/area-damage",
+            "radius": 3.0,
+            "damage": 45,
+            "perLevel": 1.5,
+            "knockback": 1.5,
+            "react": true,
+            "tags": [
+              "family:melee",
+              "delivery:area"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "notes": "Spec: docs/design/content/mutations/spring-tendons.md (Approved 2026-11-05). Shockwave where the dash ends, 1.5 u push. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): effects.0.do.0.damage 8 -> 30, effects.0.do.0.perLevel 2 -> 1, effects.0.do.0.radius 2.2 -> 3.0."
 }

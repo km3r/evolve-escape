@@ -24,5 +24,33 @@
       ]
     }
   ],
+  "needs": [
+    {
+      "all": [
+        "element:cryo"
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Enemies you kill while frozen burst into 6 ice shards that seek nearby enemies.",
+    "effects": [
+      {
+        "on": "trigger:on-kill",
+        "if": {
+          "targetState": "frozen"
+        },
+        "do": [
+          {
+            "verb": "verb/seek-hits",
+            "count": 6,
+            "radius": 6,
+            "share": 1.6,
+            "status": "status/chill",
+            "statusStacks": 1
+          }
+        ]
+      }
+    ]
+  },
   "notes": "Spec: docs/design/content/mutations/shard-spine.md (Approved 2026-11-05). M2 slice: the shards land as instant follow-up hits (no flying projectile yet); a shard kill never makes more shards (no self-trigger). 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): effects.0.do.0.share 0.4 -> 1.6, effects.0.do.0.count 3 -> 4."
 }

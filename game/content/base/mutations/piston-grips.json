@@ -1,0 +1,32 @@
+{
+  "id": "mutation/piston-grips",
+  "display": "Piston Grips",
+  "description": "Every 6th hit of each weapon deals triple damage.",
+  "kind": "implant",
+  "strain": "strain:myo",
+  "slot": "slot:arms",
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "more",
+      "value": 2.0,
+      "when": {
+        "everyNthHit": 6
+      }
+    }
+  ],
+  "mk2": {
+    "description": "Every 5th hit of each weapon deals triple damage.",
+    "modifiers": [
+      {
+        "stat": "stat/damage",
+        "op": "more",
+        "value": 2.0,
+        "when": {
+          "everyNthHit": 5
+        }
+      }
+    ]
+  },
+  "notes": "Q-193 (docs/design/content/implant-expansion.md); spec docs/design/content/mutations/piston-grips.md. Numbers from the lab: docs/balance/2026-12-25-implants.md."
+}

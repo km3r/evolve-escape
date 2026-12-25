@@ -34,10 +34,11 @@ public static class EngineTags
     public const string EnemyBoss = "enemy:boss";
     /// <summary>When a freeze the owner causes starts, a boss becoming Frosted included (M2: Cryo-line 3).</summary>
     public const string OnFreeze = "trigger:on-freeze";
+    public const string OnPulse = "trigger:on-pulse";
     /// <summary>When one of the owner's weapons fires a shot by hand (M2: Hydra Gland).</summary>
     public const string OnFire = "trigger:on-fire";
 
-    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt, OnWaveEnd, OnDashEnd, OnSelfDisable, EnemyBoss, OnFreeze, OnFire];
+    public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt, OnWaveEnd, OnDashEnd, OnSelfDisable, EnemyBoss, OnFreeze, OnFire, OnPulse];
 }
 
 /// <summary>
@@ -57,7 +58,10 @@ public static class EngineCues
     /// <summary>The window ran out: the rest are enraged. Subject = each boss left, amount = how many.</summary>
     public const string BossEnraged = "cue/boss-enraged";
 
-    public static readonly string[] All = [BossPhase, CoverBroke];
+    /// <summary>A pulse, shockwave or zap from a player's implant, serum, set bonus or item. Position = its centre (or the enemy zapped), subject = its status index or -1, amount = its radius.</summary>
+    public const string PlayerPulse = "cue/player-pulse";
+
+    public static readonly string[] All = [BossPhase, CoverBroke, PlayerPulse];
 }
 
 /// <summary>

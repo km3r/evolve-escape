@@ -1,0 +1,40 @@
+{
+  "id": "mutation/backup-cortex",
+  "display": "Backup Cortex",
+  "description": "While you aim by hand, you take 25% less damage.",
+  "kind": "implant",
+  "strain": "strain:neural",
+  "slot": "slot:torso",
+  "needs": [
+    {
+      "any": [
+        "mode:aimed",
+        "mode:hybrid"
+      ]
+    }
+  ],
+  "modifiers": [
+    {
+      "stat": "stat/damage-reduction",
+      "op": "flat",
+      "value": 0.25,
+      "when": {
+        "aimed": true
+      }
+    }
+  ],
+  "mk2": {
+    "description": "While you aim by hand, you take 35% less damage.",
+    "modifiers": [
+      {
+        "stat": "stat/damage-reduction",
+        "op": "flat",
+        "value": 0.35,
+        "when": {
+          "aimed": true
+        }
+      }
+    ]
+  },
+  "notes": "Q-193 (docs/design/content/implant-expansion.md); spec docs/design/content/mutations/backup-cortex.md. Numbers from the lab: docs/balance/2026-12-25-implants.md."
+}

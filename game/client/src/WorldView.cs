@@ -160,6 +160,7 @@ public sealed partial class WorldView
     {
         _root = root;
         Feedback = new Feedback(root, content);
+        _pulseCue = content.CueIndex(EngineCues.PlayerPulse);
         Presentation = Presentation.Load(ContentPaths.ContentRoot());
         _enemyModel = new Mesh?[content.EnemyList.Count];
         for (int d = 0; d < _enemyModel.Length; d++) _enemyModel[d] = Presentation.MeshFor(content.EnemyList[d].Id);
@@ -643,6 +644,13 @@ public sealed partial class WorldView
                 HealMotes(w, e.X, e.Y); // M6 B5 r3: rising "+" on every healed player
                 continue;
             }
+            if (e.Type == SimEventType.Cue && e.Flags == _pulseCue && _pulseCue >= 0)
+            {
+                // An implant's or item's pulse out to its real edge, in its element's colour (playtest 2026-12-24: implants felt limited; they showed nothing).
+                Color tint = e.EntityId >= 0 && w.Content.Statuses[e.EntityId].Element is string el && w.Content.ElementForTag(el) is { } ed ? new Color(ed.Color) : Colors.White;
+                AddFlash(e.X, e.Y, e.Amount, tint, 0.35);
+                continue;
+            }
             if (e.Type == SimEventType.LevelUp && e.Owner >= 0)
             {
                 LevelUpBurst(w, e.Owner); // M6 B5 r3 (style guide §9: a ring burst at the feet in the owner colour, <= 0.5 s)
@@ -654,6 +662,9 @@ public sealed partial class WorldView
     }
 
     /// <summary>A ring that grows and fades at ground level (greybox reaction burst; style guide §9).</summary>
+    private readonly int _pulseCue;
+    private TorusMesh? _flashRing;
+
     private void AddFlash(float x, float y, float radius, Color color, double seconds)
     {
         var material = new StandardMaterial3D
@@ -665,7 +676,7 @@ public sealed partial class WorldView
         };
         var node = new MeshInstance3D
         {
-            Mesh = new TorusMesh { InnerRadius = 0.85f, OuterRadius = 1f, Rings = 32, RingSegments = 4 },
+            Mesh = _flashRing ??= new TorusMesh { InnerRadius = 0.85f, OuterRadius = 1f, Rings = 32, RingSegments = 4 }, // one mesh for them all: pulses are frequent
             MaterialOverride = material,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Position = new Vector3(x, 0.15f, -y),

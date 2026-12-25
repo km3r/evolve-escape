@@ -5,18 +5,92 @@
   "kind": "implant",
   "strain": "strain:neural",
   "slot": "slot:head",
-  "tags": ["effect:status"],
+  "tags": [
+    "effect:status"
+  ],
   "exclusive": "character/sightline",
   "modifiers": [
-    { "stat": "stat/crit-chance", "op": "flat", "value": 0.15, "filter": { "all": ["mode:aimed"] }, "when": { "aimed": true } },
-    { "stat": "stat/crit-multiplier", "op": "flat", "value": 0.5, "filter": { "all": ["mode:aimed"] }, "when": { "aimed": true } }
+    {
+      "stat": "stat/crit-chance",
+      "op": "flat",
+      "value": 0.15,
+      "filter": {
+        "all": [
+          "mode:aimed"
+        ]
+      },
+      "when": {
+        "aimed": true
+      }
+    },
+    {
+      "stat": "stat/crit-multiplier",
+      "op": "flat",
+      "value": 0.5,
+      "filter": {
+        "all": [
+          "mode:aimed"
+        ]
+      },
+      "when": {
+        "aimed": true
+      }
+    }
   ],
   "effects": [
     {
       "on": "trigger:on-hit",
-      "if": { "aimed": true, "crit": true },
-      "do": [ { "verb": "verb/apply-status", "status": "status/mark", "maxActiveTargets": 1 } ]
+      "if": {
+        "aimed": true,
+        "crit": true
+      },
+      "do": [
+        {
+          "verb": "verb/apply-status",
+          "status": "status/mark",
+          "maxActiveTargets": 1
+        }
+      ]
     }
   ],
+  "needs": [
+    {
+      "any": [
+        "mode:aimed",
+        "mode:hybrid"
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Hand-aimed hits: +25% crit chance and +75% crit damage. Hand-aimed crits mark the target: it takes more damage from everyone. One mark at a time.",
+    "modifiers": [
+      {
+        "stat": "stat/crit-chance",
+        "op": "flat",
+        "value": 0.25,
+        "filter": {
+          "all": [
+            "mode:aimed"
+          ]
+        },
+        "when": {
+          "aimed": true
+        }
+      },
+      {
+        "stat": "stat/crit-multiplier",
+        "op": "flat",
+        "value": 0.75,
+        "filter": {
+          "all": [
+            "mode:aimed"
+          ]
+        },
+        "when": {
+          "aimed": true
+        }
+      }
+    ]
+  },
   "notes": "Spec: docs/design/content/mutations/spotter-lens.md (Approved 2026-11-14), balance lever (a): crit +15%, crit multiplier +0.35 (0.25-0.5), hand-aimed. 2026-11-14 balance pass (M4 Issue 10): crit multiplier 0.35 -> 0.5 (top of range; sim +15% -> +18% DPS at human-normal on the starting Railgun, still at the bottom of the implant bar; docs/balance/2026-11-14-m4-balance-pass.md). Mark = the registered status/mark; one Lens mark per player (maxActiveTargets 1, G18); only the weapon's own hand-aimed crits (no extra shots, bounces, chain jumps or follow-ups). Follows Sightline's unlock."
 }

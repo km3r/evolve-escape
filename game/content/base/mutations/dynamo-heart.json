@@ -1,0 +1,54 @@
+{
+  "id": "mutation/dynamo-heart",
+  "display": "Dynamo Heart",
+  "description": "A kill sets off a shock pulse around the enemy (once every 4 seconds).",
+  "kind": "implant",
+  "strain": "strain:volt",
+  "slot": "slot:torso",
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "cooldownFrames": 240,
+      "do": [
+        {
+          "verb": "verb/area-damage",
+          "radius": 5,
+          "damage": 40,
+          "perLevel": 4,
+          "status": "status/jolt",
+          "statusStacks": 2,
+          "react": true,
+          "tags": [
+            "delivery:area",
+            "element:shock"
+          ]
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "A kill sets off a shock pulse around the enemy (once every 2.5 seconds).",
+    "effects": [
+      {
+        "on": "trigger:on-kill",
+        "cooldownFrames": 150,
+        "do": [
+          {
+            "verb": "verb/area-damage",
+            "radius": 5,
+            "damage": 40,
+            "perLevel": 4,
+            "status": "status/jolt",
+            "statusStacks": 2,
+            "react": true,
+            "tags": [
+              "delivery:area",
+              "element:shock"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-193 (docs/design/content/implant-expansion.md); spec docs/design/content/mutations/dynamo-heart.md. Numbers from the lab: docs/balance/2026-12-25-implants.md."
+}

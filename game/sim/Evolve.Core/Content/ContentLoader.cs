@@ -451,6 +451,19 @@ public static partial class ContentLoader
         knownIds.UnionWith(items.Keys);
         knownIds.UnionWith(characters.Keys);
         knownIds.UnionWith(traits.Keys);
+        foreach (MutationDef m in mutations.Values.Where(m => m.Mk2 != null).ToList())
+        {
+            MutationMk2Def up = m.Mk2!;
+            string id = m.Id + ContentSet.Mk2Suffix;
+            if (m.Kind != MutationKind.Implant) report.Error(mutationFiles[m.Id], "mk2", "only implants have a Mk II");
+            if (mutations.ContainsKey(id)) report.Error(mutationFiles[m.Id], "mk2", $"'{id}' exists as a file; a Mk II is written in its implant's own file");
+            mutations[id] = m with
+            {
+                Id = id, Display = m.Display + " Mk II", Description = up.Description, UpgradeOf = m.Id, Mk2 = null, Unlock = null,
+                Modifiers = up.Modifiers ?? m.Modifiers, Effects = up.Effects ?? m.Effects, Aura = up.Aura ?? m.Aura,
+            };
+            mutationFiles[id] = mutationFiles[m.Id];
+        }
         knownIds.UnionWith(mutations.Keys);
         List<SimCueDef> cues = BuildCues(cueDefs, report);
         List<ChannelDef> channels = BuildChannels(channelDefs, report);
@@ -519,6 +532,8 @@ public static partial class ContentLoader
         foreach (MutationDef m in mutations.Values)
         {
             ValidateMutation(m, mutationFiles[m.Id], tags, stats, characters, report);
+            foreach (ModifierDef mod in m.Modifiers)
+                if (mod.When?.TargetStatus is string onStatus && !statusIds.Contains(onStatus)) report.Error(mutationFiles[m.Id], "modifiers.when.targetStatus", $"unknown status '{onStatus}'");
             mutationEffects[m.Id] = CompileEffects(m.Effects, m.Id, mutationFiles[m.Id], effectCtx, ref nextEffectKey);
         }
         ValidateRecipes(recipes, recipeFiles, weapons, report);
@@ -1107,7 +1122,7 @@ public static partial class ContentLoader
             if (fx.CooldownFrames < 0) { ctx.Report.Error(file, $"{field}.cooldownFrames", "must be >= 0"); ok = false; }
             if (fx.If?.TargetState is not (null or "frozen")) { ctx.Report.Error(file, $"{field}.if.targetState", "must be 'frozen' or left out"); ok = false; }
             if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray(), aimedOnly, fx.If?.Source, fx.CooldownFrames,
-                                                  fx.If?.Crit, fx.If?.TargetState == "frozen", fx.CooldownPerWeapon));
+                                                  fx.If?.Crit, fx.If?.TargetState == "frozen", fx.CooldownPerWeapon, fx.If?.Moving));
         }
         return result.ToArray();
     }
@@ -1347,6 +1362,9 @@ public static partial class ContentLoader
             report.Error(file, "fill.element", $"'{m.Fill.Element}' is not an element tag");
         if (m.Exclusive != null && !characters.ContainsKey(m.Exclusive)) report.Error(file, "exclusive", $"unknown character '{m.Exclusive}'");
         if (!(m.Weight > 0f)) report.Error(file, "weight", "must be > 0");
+        foreach (TagFilterDef need in m.Needs)
+            foreach (string t in need.All.Concat(need.Any).Concat(need.None))
+                if (!tags.Contains(t)) report.Error(file, "needs", $"unknown tag '{t}'");
         if (m.Aura is PlayerAuraDef aura) ValidateAura(aura, file, stats, report);
     }
 
@@ -1527,6 +1545,7 @@ public static partial class ContentLoader
             if (!float.IsFinite(m.Value)) report.Error(file, $"{f}.value", "must be a finite number");
             if (m.When is ModifierConditionDef w && (w.HpAbove is < 0f or > 1f || w.HpAtOrBelow is < 0f or > 1f))
                 report.Error(file, $"{f}.when", "HP shares must be between 0 and 1");
+            if (m.When?.EveryNthHit is < 2) report.Error(file, $"{f}.when.everyNthHit", "must be >= 2");
             if (m.Filter == null) continue;
             CheckFilterTags(m.Filter.All, $"{f}.filter.all", file, tags, report);
             CheckFilterTags(m.Filter.Any, $"{f}.filter.any", file, tags, report);

@@ -375,6 +375,8 @@ public sealed class BuildSheet
     /// <summary>"Coolant Serum" → "Coolant", "Spring Tendons" → "Tendons", "Cryo-Lattice" → "Lattice"; a short name stays whole.</summary>
     internal static string ShortName(string name)
     {
+        const string mk2 = " Mk II";
+        if (name.EndsWith(mk2, StringComparison.Ordinal)) return ShortName(name[..^mk2.Length]) + " II";
         string[] parts = name.Split(' ', '-');
         if (parts.Length < 2 || name.Length <= 9) return name;
         return parts[^1] == "Serum" ? parts[^2] : parts[^1];
@@ -417,6 +419,9 @@ public sealed class BuildSheet
             if (wc.Aimed == false) parts.Add("on fallback fire");
             if (wc.HpAbove is float ha) parts.Add($"above {ha * 100:0}% HP");
             if (wc.HpAtOrBelow is float hb) parts.Add($"at or below {hb * 100:0}% HP");
+            if (wc.FirstHit is bool fh) parts.Add(fh ? "first hit on each enemy" : "after the first hit");
+            if (wc.EveryNthHit is int nth) parts.Add($"every {nth}th hit of a weapon"); // 4 and up in the data
+            if (wc.TargetStatus is string onStatus) parts.Add($"on enemies with {content.Statuses[content.StatusIndex(onStatus)].Display}");
             if (wc.TriggerAimed is bool ta) parts.Add(ta ? "hand-aimed triggers" : "other triggers");
         }
         return parts.Count > 0 ? $"({string.Join(", ", parts)})" : "";

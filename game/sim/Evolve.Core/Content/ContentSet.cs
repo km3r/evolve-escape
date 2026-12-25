@@ -216,7 +216,7 @@ public sealed class ContentSet
 
     internal void SetMutations(MutationDef[] mutations, Dictionary<string, CompiledEffect[]> effects)
     {
-        MutationList = mutations;
+        MutationList = [.. mutations.Where(m => m.UpgradeOf == null)];
         _mutations = mutations.ToDictionary(m => m.Id);
         _mutationEffects = effects;
         _allIds.UnionWith(mutations.Select(m => m.Id));
@@ -358,7 +358,12 @@ public sealed class ContentSet
     /// <summary>A set bonus's compiled effects, keyed <c>strain/x#2</c>.</summary>
     public IReadOnlyList<CompiledEffect> SetEffects(string strainId, int count) => _setEffects.TryGetValue($"{strainId}#{count}", out CompiledEffect[]? fx) ? fx : [];
 
-    /// <summary>Every mutation, sorted by ID (M2).</summary>
+    /// <summary>What the ID of an implant's Mk II ends in (Q-193).</summary>
+    public const string Mk2Suffix = "-mk2";
+    /// <summary>The Mk II of an implant, or null.</summary>
+    public MutationDef? Mk2Of(string implantId) => _mutations.GetValueOrDefault(implantId + Mk2Suffix);
+
+    /// <summary>Every mutation, sorted by ID (M2). An implant's Mk II isn't in it (<see cref="Mk2Of"/>).</summary>
     public IReadOnlyList<MutationDef> MutationList { get; private set; } = [];
     public bool HasMutation(string id) => _mutations.ContainsKey(id);
     public MutationDef Mutation(string id) => _mutations.TryGetValue(id, out MutationDef? m) ? m : throw new KeyNotFoundException($"unknown mutation '{id}'");

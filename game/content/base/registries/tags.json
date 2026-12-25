@@ -158,6 +158,10 @@
           "description": "When a freeze the owner causes starts, incl. a boss becoming Frosted (M2: Cryo-line 3)"
         },
         {
+          "id": "on-pulse",
+          "description": "Every half second of a wave while the owner is up; cooldownFrames makes it slower (Q-193: Frost Halo, Static Soles)"
+        },
+        {
           "id": "on-fire",
           "description": "When one of the owner's weapons fires a shot (M2: Hydra Gland)"
         }
