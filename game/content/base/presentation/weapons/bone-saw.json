@@ -8,5 +8,5 @@
     "muzzle": "none",
     "deployPoints": 10
   },
-  "notes": "M6 B2 accepted 2026-11-15: built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json); business end along -X, yaw -90 points it along the aim; one emissive part in the element colour (white = none)."
+  "notes": "M6 B2, reworked in N1 Issue 18 (a plain disc read as the Spore Pod from above): a toothed blade on a handle, built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json); business end along -X, yaw -90 points it along the aim; one emissive part in the element colour (white = none)."
 }

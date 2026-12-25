@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -11,8 +12,9 @@ using Evolve.Core.Input;
 using Evolve.Core.Replay;
 using Evolve.Core.Scenes;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
-using GS = Evolve.Core.Profile.GameSettings;
+using GS = Evolve.Ui.GameSettings;
 
 namespace Evolve.Client;
 
@@ -31,8 +33,11 @@ namespace Evolve.Client;
 ///   ... -- --overlay                                   show the debug overlay (F3 toggles)
 ///   ... -- --item &lt;id&gt; [--item &lt;id&gt; ...]              give P1 items (testing)
 ///   ... -- --weapon &lt;id&gt; [--weapon &lt;id&gt; ...]          P1's starting loadout, up to 4 (default: Security SMG)
+///   ... -- --demo --aim-sheet [railgun,incinerator]         Issue 23 A8: P1/P3 Live, P2/P4 Idle, 4 players at max zoom
 ///   ... -- --arena &lt;id&gt;                              play or demo in an arena (play mode default: arena/cellblock-a with the placeholder wave)
 ///   ... -- --console "spawn lunger 6" [--console ...]   run debug console lines when the session starts (agents, screenshots)
+///   ... -- --boss warden-unit [--phase 2]               fight a boss directly in its own wave and arena, from phase n (N1 Issue 13; with --demo: scripted P1)
+///   ... -- --console-at "3:boss phase 2" [...]          run a console line once the session has run that many seconds (N1 Issue 8 screenshots)
 ///   ... -- --bench --bench-run <scene>                 a real 4P Biome 1 scene instead of the crowd (w3-survive, w5-hold, warden, escape, lockdown-ai, break)
 ///   ... -- --crowd                                     render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
 ///   ... -- --bench [--bench-seconds 20] [--bench-warmup 5] [--bench-label x] [--bench-out file.md] [--bench-art]
@@ -45,6 +50,7 @@ public partial class Main : Node3D
 {
     private enum Mode { Menu, Joining, Playing, Demo, Replay, Crowd, Bench }
     private (float X, float Y)? _demoAim;
+    private string[]? _aimSheet; // --aim-sheet [a,b] (Issue 23 A8): 4 players, Live vs Idle, at max zoom
 
     private readonly PlayerCommand[] _commands = new PlayerCommand[SimConstants.MaxPlayers];
     private ContentSet _content = null!;
@@ -68,9 +74,16 @@ public partial class Main : Node3D
     private string? _cliCharacter;
     /// <summary>The team's difficulty (select's run setup, or --difficulty); null = the registry default. Kept for retry and the next select.</summary>
     private string? _difficulty;
+    /// <summary>The run the team picked in select's run setup (menu.json <c>runs</c>), kept like the difficulty; null = the default run.</summary>
+    private string? _teamRun;
     private string[] _consoleLines = [];
+    private (double At, string Line)[] _consoleAt = [];
+    private int _consoleAtNext;
     private string? _arenaId;
     private string? _waveId;
+    private string? _bossId; // --boss <id> --phase n (N1 Issue 13)
+    private int _bossPhase = 1;
+    private bool _bossPhasePending;
     private CommandStream? _replayStream;
     private int _replayEnd;
     private WorldView _view = null!;
@@ -83,9 +96,11 @@ public partial class Main : Node3D
     private Ui.ResultsScreen _results = null!;
     private Ui.DisconnectOverlay _disconnect = null!;
     private Ui.PauseMenu _pause = null!;
-    private Ui.BreakScreen? _pauseSheets; // Pause › BUILDS: its own instance, so the break's panels keep their state
+    private Ui.BuildsPage? _pauseSheets; // Pause › BUILDS: every player's Breakdown
     /// <summary>This run's result is in the profile (once per run: the results path, an abandon or a window close; G04).</summary>
     private bool _runRecorded;
+    /// <summary>The current play session's replay file stem (N1 Issue 2); null until its first save.</summary>
+    private string? _replayStem;
     /// <summary>The run was abandoned from the pause menu: the sim stays held behind the results (pause-menu §7).</summary>
     private bool _abandoned;
     /// <summary>Auto-pause (pause-menu §5): a frame longer than this pauses (Deck suspend, a debugger, an OS hitch).</summary>
@@ -105,8 +120,6 @@ public partial class Main : Node3D
     private bool _prevRestart;
     private BenchRecorder? _bench;
     private bool _benchArt;
-    private static readonly string[] BenchLoadoutA = ["weapon/tesla-coil", "weapon/rot-grinder", "weapon/coilgun", "weapon/incinerator"];
-    private static readonly string[] BenchLoadoutB = ["weapon/tesla-coil", "weapon/bone-saw", "weapon/railgun", "weapon/acid-sprayer"];
     private string _benchLabel = "bench", _benchOut = "";
     private Rid _viewportRid;
     private double _simMs;
@@ -136,7 +149,13 @@ public partial class Main : Node3D
             return;
         }
         _content = load.Content!;
+        if (!ContentStartup.CheckPresentation(this, _content)) return; // N1 Issue 11: e.g. a typo'd field, a weapon with no model
         Ui.Ui.Content = _content;
+        // Settings rows are data (presentation/settings.json, N1 Issue 20); load them before anything reads a setting.
+        var settingsBook = Evolve.Ui.SettingsBook.Load(ContentPaths.ContentRoot());
+        foreach (string e in settingsBook.Errors) GD.PrintErr(e);
+        foreach (string w in settingsBook.Warnings) GD.Print(w);
+        GS.Use(settingsBook);
 
         if (Array.IndexOf(args, "--selftest") >= 0)
         {
@@ -192,7 +211,7 @@ public partial class Main : Node3D
         _panels = new Ui.WaveHud(this, _view);
         _disconnect = new Ui.DisconnectOverlay(this);
         _pause = new Ui.PauseMenu(this) { Preview = AbandonPreview, RestartBlocked = RestartBlocked, TipsOn = TipsOn, SetTips = SetTips };
-        _results = new Ui.ResultsScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode != Mode.Playing || _input.Router.IsConnected(slot) }; // only joined play has controllers to lose
+        _results = new Ui.ResultsScreen(this) { StatsOf = p => RunStats?.LivePlayer(p), DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode != Mode.Playing || _input.Router.IsConnected(slot) }; // only joined play has controllers to lose
         // --ui-keyboard: show keyboard glyphs for P1 in the demo (agents' screenshots of the keyboard layout).
         bool kbGlyphs = Array.IndexOf(args, "--ui-keyboard") >= 0;
         _breaks = new Ui.BreakScreen(this) { DeviceOf = slot => kbGlyphs && slot == 0 ? Evolve.Core.Input.DeviceId.KeyboardMouse : _input.Router.DeviceInSlot(slot), TipsOn = slot => TipsOn(_input.Router.DeviceInSlot(slot)), Tips = TipTexts };
@@ -203,9 +222,16 @@ public partial class Main : Node3D
         _applyVideo = _screenshotPath == null && Array.IndexOf(args, "--bench") < 0 && DisplayServer.GetName() != "headless";
         _shakeOverride = Arg(args, "--shake") is string sh ? float.Parse(sh, CultureInfo.InvariantCulture) : null;
         ApplySettings();
+        _launchProbe = Array.IndexOf(args, "--launch-probe") >= 0; // N1 Issue 29: log the frames from launch to reveal
         _fakePads = Arg(args, "--fake-pads") is string fp ? Math.Clamp(int.Parse(fp, CultureInfo.InvariantCulture), 0, 4) : 0; // virtual joined pads (agents)
         _selectKeys = Args(args, "--select-keys"); // "1:right A": scripted select presses per player
         _uiKeys = Args(args, "--ui-keys"); // "1:RB Y": scripted break presses per player (agents' screenshots)
+        if (Array.IndexOf(args, "--aim-sheet") is int asi and >= 0)
+        {
+            string? list = asi + 1 < args.Length && !args[asi + 1].StartsWith("--", StringComparison.Ordinal) ? args[asi + 1] : null;
+            _aimSheet = list?.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Contains('/') ? x : "weapon/" + x).ToArray() ?? [];
+            _demoPlayers = 4;
+        }
         InitPlaytest(args); // playtest tools: session log, notes, surveys, stats, tuning (docs/tech/playtest-tools.md)
         if (Arg(args, "--demo-players") is string dp) _demoPlayers = Math.Clamp(int.Parse(dp, CultureInfo.InvariantCulture), 1, 4);
         // "--demo-aim 0.6,0.8": every demo player holds the right stick that way (agents' screenshots of hand-aim looks).
@@ -234,12 +260,29 @@ public partial class Main : Node3D
             return;
         }
         _consoleLines = Args(args, "--console");
+        _consoleAt = [.. Args(args, "--console-at").Select(a => a.Split(':', 2)).Where(a => a.Length == 2)
+                        .Select(a => (double.Parse(a[0], CultureInfo.InvariantCulture), a[1])).OrderBy(a => a.Item1)];
         if (_arenaId != null && !_content.HasArena(_arenaId))
         {
             GD.PrintErr($"unknown arena '{_arenaId}'");
             _stopped = true;
             GetTree().Quit(2);
             return;
+        }
+        if (Arg(args, "--boss") is string bossArg) // N1 Issue 13: --boss <id> [--phase n]: the boss's own wave and arena, from phase n
+        {
+            _bossId = bossArg.Contains('/') ? bossArg : "enemy/" + bossArg;
+            _bossPhase = Arg(args, "--phase") is string ph && int.TryParse(ph, NumberStyles.Integer, CultureInfo.InvariantCulture, out int phn) ? phn : 1;
+            if (Evolve.Core.Runs.BossStart.Problem(_content, _bossId, _bossPhase) is string why)
+            {
+                GD.PrintErr($"--boss {bossArg} --phase {_bossPhase}: {why}");
+                _stopped = true;
+                GetTree().Quit(2);
+                return;
+            }
+            WorldSetup bossSetup = Evolve.Core.Runs.BossStart.Setup(_content, _bossId);
+            _waveId = bossSetup.Wave;
+            _arenaId = bossSetup.Arena;
         }
         if (Args(args, "--character") is { Length: > 0 } characters)
         {
@@ -283,10 +326,13 @@ public partial class Main : Node3D
             return;
         }
 
-        if (replayPath != null) StartReplay(replayPath);
+        StartWarmUp(args);
+        if (StartScreenFlags(args)) { } // N1 Issue 21: --gallery ui, --screen <id>, --ui-matrix <dir>
+        else if (replayPath != null) StartReplay(replayPath);
         else if (Array.IndexOf(args, "--bench") >= 0) StartBench(args);
         else if (Array.IndexOf(args, "--crowd") >= 0) StartCrowd();
         else if (Array.IndexOf(args, "--demo") >= 0) StartRun(_demoPlayers, Mode.Demo);
+        else if (_bossId != null) _mode = Mode.Joining; // --boss without --demo: select, then the fight
         // Agents' select runs (--fake-pads, --select-keys, --fake-keyboard) go straight to select, unless --menu-keys drives the menu first.
         else if (Array.IndexOf(args, "--skip-menu") >= 0 || _menuKeys.Length == 0 && (_fakePads > 0 || _selectKeys.Length > 0 || Array.IndexOf(args, "--fake-keyboard") >= 0)) _mode = Mode.Joining;
         else OpenMenu(title: true);
@@ -298,16 +344,20 @@ public partial class Main : Node3D
     {
         if (StepFrameChecks()) return;
         if (_stopped || _content == null) return;
+        if (StepWarmUp(delta)) return; // BUG-0012: effects are drawn once before anything starts
         _elapsed += delta;
         long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
         if (!PlaytestOverlayOpen) _console.Update(); // a backquote typed into a note never opens the console
         _input.KeyboardSuppressed = _console.IsOpen;
         bool ptHold = UpdatePlaytest(delta); // a note, survey or tuning panel holds the game and takes the input
         _input.KeyboardSuppressed |= PlaytestOverlayOpen || _ptKeyRelease; // and the key that closed it must be released first
+        // Menu sounds (M6 SFX, docs/audio/direction.md §2.7): any open menu, from any connected device, on real time.
+        _view.Feedback.UiFrame(delta, MenuOpen(), _mode == Mode.Playing && _pause.IsOpen, _input.Devices, _input.KeyboardSuppressed);
 
         if (_mode == Mode.Menu)
         {
             if (ptHold) { MaybeScreenshot(); return; }
+            if (UpdateGallery(delta)) return;
             UpdateMenu(delta);
             MaybeScreenshot();
             return;
@@ -316,9 +366,14 @@ public partial class Main : Node3D
         {
             if (ptHold) { MaybeScreenshot(); return; }
             UpdateSelect(delta);
-            UpdateHud();
-            MaybeScreenshot();
-            return;
+            // N1 Issue 29 (ui-ux §23.1): the launch frame draws select or the prep cover, never neither. A run that
+            // launched this frame goes on to the break update below, which puts the cover up in this same frame.
+            if (_mode != Mode.Playing)
+            {
+                UpdateHud();
+                MaybeScreenshot();
+                return;
+            }
         }
 
         if (_mode == Mode.Playing) _input.Poll();
@@ -365,21 +420,26 @@ public partial class Main : Node3D
             switch (_pause.Take())
             {
                 case Ui.PauseAction.Abandon: AbandonRun(restart: false); return;
-                case Ui.PauseAction.Restart: AbandonRun(restart: true); return;
+                case Ui.PauseAction.Restart: // Issue 29: the new run's prep cover goes up this frame (the old arena never shows)
+                    AbandonRun(restart: true);
+                    if (_mode != Mode.Playing || _session == null || _results.Visible) return;
+                    break;
                 case Ui.PauseAction.Leave: // M5 Issue 8: recorded like any sim command; their pad becomes free
                     if (_session.Console($"leave {_pause.LeaveSlot + 1}").Ok) _input.Router.Release(_pause.LeaveSlot);
                     break;
                 case Ui.PauseAction.Builds:
-                    _pauseSheets ??= new Ui.BreakScreen(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot) };
-                    _pauseSheets.ShowSheets(pw, layer: 5);
+                    _pauseSheets ??= new Ui.BuildsPage(this) { DeviceOf = slot => _input.Router.DeviceInSlot(slot), IsConnected = slot => _mode == Mode.Demo || _input.Router.IsConnected(slot) };
+                    _pauseSheets.Show(pw);
+                    foreach (string keys in _uiKeys) // agents' screenshots: --pause-at 4:1:builds --ui-keys "1:RB"
+                        if (keys.IndexOf(':') is int ka and > 0 && int.TryParse(keys[..ka], out int ks) && ks is >= 1 and <= 4) _pauseSheets.Script(ks - 1, keys[(ka + 1)..]);
                     break;
                 case Ui.PauseAction.Note: OpenNote(_pause.ActingSlot, _input.Router.DeviceInSlot(Math.Max(0, _pause.ActingSlot)), fromPause: true); break;
-                case Ui.PauseAction.Help: EnsureMenu().OpenPage(settings: false); break;
-                case Ui.PauseAction.Settings: EnsureMenu().OpenPage(settings: true); break;
+                case Ui.PauseAction.Help: EnsureMenu().OpenPage(settings: false, pw.Setup.PlayerCount); break;
+                case Ui.PauseAction.Settings: EnsureMenu().OpenPage(settings: true, pw.Setup.PlayerCount); break;
             }
-            if (_pause.SubPage && _pauseSheets is { SheetsOnly: true } && !(held || _input.Router.Paused))
+            if (_pause.SubPage && _pauseSheets is { Visible: true } && !(held || _input.Router.Paused))
             {
-                int r = _pauseSheets.UpdateSheets(pw, delta, MenuButtonsFor);
+                int r = _pauseSheets.Update(pw, delta, MenuButtonsFor);
                 if (r != 0) _pause.SubPageClosed(resume: r == 2, inWave);
             }
             // Pause › HELP / SETTINGS: the main menu's page, driven by the joined players (free pads do nothing).
@@ -406,7 +466,7 @@ public partial class Main : Node3D
             if (_mode == Mode.Playing) switch (chosen)
             {
                 case Ui.ResultsAction.SameTeam: BackToSelect(sameTeam: true); return;
-                case Ui.ResultsAction.Retry: Retry(); return;
+                case Ui.ResultsAction.Retry: Retry(); break; // Issue 29: on into this frame's break update (prep cover, no old arena)
                 case Ui.ResultsAction.MainMenu: BackToMenu(); return;
             }
         }
@@ -441,6 +501,9 @@ public partial class Main : Node3D
         if (_bench?.Recording == true) _bench.AllocView += allocUi0 - allocView0;
         _overlay.Update(world);
         _panels.Update(world, uiDelta);
+        if (_session?.World is World lw && lw.Run is RunView lr) // results say where someone left (the sim keeps only that they did)
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                if (_results.LeftAt[p].Length == 0 && lw.HasLeft(p)) _results.LeftAt[p] = Ui.ObjectiveHud.SlotLabel(lw, lr.WaveIndex);
         if (_session?.World is World rw && rw.Run != null && !_results.Visible && _panels.Objectives.RunEndShown(rw))
         {
             _results.BossName = _panels.Objectives.BossName;
@@ -457,9 +520,17 @@ public partial class Main : Node3D
         _objective.Visible = false; // drawn by the HUD now (window-centred, scaled)
         _panels.Objective = _objective.Text;
         _panels.ObjectiveProgress = -1f; // waves draw their own block (ui-ux §11)
-        _panels.Visible = !breakOpen && !_results.Visible;
+        _panels.Visible = !breakOpen && !_results.Visible && !_noHud;
+        if (_noHud) _hud.Visible = false;
+        LaunchProbe(world);
+        while (_session != null && _consoleAtNext < _consoleAt.Length && _elapsed >= _consoleAt[_consoleAtNext].At) // --console-at
+        {
+            string line = _consoleAt[_consoleAtNext++].Line;
+            GD.Print($"console@{_elapsed:0.00}> {line}: {_session.Console(line).Output.Split('\n')[0]}");
+        }
         MaybeScreenshot();
 
+        _firstUse?.Frame(this, _elapsed, delta * 1000.0); // --trace-first-use (BUG-0012)
         BenchOverdrawFrame();
         if (_bench != null)
         {
@@ -480,6 +551,8 @@ public partial class Main : Node3D
         }
     }
 
+    private readonly FirstUse? _firstUse = Array.IndexOf(OS.GetCmdlineUserArgs(), "--trace-first-use") >= 0 ? new FirstUse() : null;
+
     private string _profilePath = "";
     private readonly System.Collections.Generic.HashSet<string> _seenTypes = new(StringComparer.Ordinal);
     private Evolve.Core.Profile.ProfileData _profile = new();
@@ -499,6 +572,7 @@ public partial class Main : Node3D
         foreach (string notice in loaded.Notices) GD.Print("profile: " + notice);
         _breaks.Discovered.UnionWith(Evolve.Core.Profile.ProfileStore.Installed(_profile.DiscoveredRecipes, _content)); // dormant ones stay in _profile (Q-102)
         _seenTypes.UnionWith(_profile.SeenWaveTypes);
+        _seenHints.UnionWith(_profile.SeenHints); // once per profile: seen before this session = never again
         _panels.Objectives.SeenBefore = _seenTypes.Contains;
         _panels.Objectives.MarkSeen = id =>
         {
@@ -506,6 +580,41 @@ public partial class Main : Node3D
             _profile = _profile with { SeenWaveTypes = [.. _seenTypes.OrderBy(x => x, StringComparer.Ordinal)] };
             if (_mode != Mode.Demo && _scenario == null) SaveProfile(); // Q-107: scenarios don't count
         };
+    }
+
+    private Evolve.Ui.HintBook? _hintBook;
+    private readonly bool _noHints = Array.IndexOf(OS.GetCmdlineUserArgs(), "--no-hints") >= 0;
+
+    /// <summary>--no-hud: no corner panels, objective or HUD text in play (N1 Issue 22: the arena backdrop capture under the HUD mock-ups).</summary>
+    private readonly bool _noHud = Array.IndexOf(OS.GetCmdlineUserArgs(), "--no-hud") >= 0;
+    private readonly System.Collections.Generic.HashSet<string> _seenHints = new(StringComparer.Ordinal);
+    private readonly System.Collections.Generic.HashSet<(int, string)> _hintShown = [];
+
+    /// <summary>
+    /// Contextual hints (Q-168 (b), N1 Issue 24 H1, interactions.md §16.7): the first time a weapon a player holds applies
+    /// an element status, that player's panel shows the element's line from <c>presentation/hints.json</c>. Per player,
+    /// once per profile (other players in the same session still get theirs), never pausing. <c>--no-hints</c> turns
+    /// them off (the greyscale test is judged without hints); scenarios and the demo don't mark the profile.
+    /// </summary>
+    private void WatchHints(World w)
+    {
+        _hintBook ??= Evolve.Ui.HintBook.Load(ContentPaths.ContentRoot());
+        if (_hintBook.For("trigger/first-element") is not Evolve.Ui.HintDef h || _seenHints.Contains(h.Id) || _noHints) return;
+        foreach (SimEvent e in w.Events)
+        {
+            if (e.Type != SimEventType.StatusAdded || e.Owner < 0 || e.Weapon < 0 || e.Flags < 0 || e.Flags >= _content.Statuses.Count) continue;
+            if (_content.Statuses[e.Flags].Element is not string tag || _content.ElementForTag(tag) is not ElementDef el) continue;
+            if (!_hintShown.Add((e.Owner, h.Id))) continue;
+            var fields = Evolve.Ui.HintBook.ElementFields(el);
+            fields["glyph"] = ""; // drawn as the element's icon beside the text
+            _panels.ShowHint(e.Owner, tag, Evolve.Ui.HintBook.Format(h.Text, fields).Trim(), h.Seconds);
+            GD.Print($"hint: {h.Id} for P{e.Owner + 1} ({el.Id})");
+            if (_mode != Mode.Demo && _scenario == null)
+            {
+                _profile = _profile with { SeenHints = [.. _profile.SeenHints.Union([h.Id], StringComparer.Ordinal).Order(StringComparer.Ordinal)] };
+                SaveProfile();
+            }
+        }
     }
 
     /// <summary>Write the profile, unless it's read-only (a newer build's file, which is never overwritten).</summary>
@@ -564,8 +673,13 @@ public partial class Main : Node3D
         }
         // Paused: the break's edges are suppressed, so a button held through the pause (the B / Start that closed it)
         // must be released before it counts (pause-menu §4, G07); running holds cancel.
-        _breaks.Update(_session.World, delta, paused ? _ => new Ui.MenuButtons { Suppressed = true } : MenuButtonsFor, c => ActAndLog(c));
+        _breaks.Update(_session.World, delta, paused ? _ => new Ui.MenuButtons { Suppressed = true } : MenuButtonsFor,
+                       c => _view.Feedback.Act(_session.World, c, a => ActAndLog(a))); // each action with its sound (M6 SFX), logged for playtests
     }
+
+    /// <summary>A menu has focus (its button presses click): the title and select, the break, results, pause and its pages.</summary>
+    private bool MenuOpen() =>
+        _mode is Mode.Menu or Mode.Joining || (_mode == Mode.Playing && (_breaks.Visible || _results.Visible || _pause.IsOpen || _menu is { Visible: true }));
 
     /// <summary>Held menu buttons for a slot's device (none in the scripted demo or for an empty slot).</summary>
     private Ui.MenuButtons MenuButtonsFor(int slot) =>
@@ -675,7 +789,8 @@ public partial class Main : Node3D
         if (_select == null)
         {
             _input.ManualJoin = true;
-            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips };
+            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips, Runs = RunChoices };
+            _select.SetRun(_teamRun ?? _content.Defaults.Run);
             if (_scenario?.Launch.Difficulty is string sd) _select.State.SetDifficulty(sd); // a scenario presets it
             else if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // defaults to the last used (§20.2)
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
@@ -701,6 +816,7 @@ public partial class Main : Node3D
         }
         _characters = _select.State.Picks;
         _difficulty = _select.State.DifficultyId;
+        _teamRun = _select.RunId ?? _teamRun;
         if (_cliCharacter != null) _characters[0] = _cliCharacter;
         _select.Close();
         _select = null;
@@ -709,21 +825,28 @@ public partial class Main : Node3D
         StartRun(_input.Router.JoinedCount, Mode.Playing);
     }
 
+    /// <summary>The runs select offers; none when a playtest scenario, <c>--run</c>, <c>--wave</c> or <c>--arena</c> already says what is played.</summary>
+    private System.Collections.Generic.IReadOnlyList<Evolve.Ui.Router.RunChoice> RunChoices =>
+        _scenario == null && _runId == null && _waveId == null && _arenaId == null ? Ui.UiHost.Runs.All : [];
+
     private void StartRun(int players, Mode mode)
     {
         _steadyFrames = 0;
         _autoPause = "";
         _runRecorded = false;
+        _replayStem = null; // a new session gets its own replay file
         _abandoned = false;
         _results.Abandoned = false;
+        Array.Fill(_results.LeftAt, "");
         _mode = mode;
         bool picked = _characters.Length > 0;
-        WorldSetup setup = DemoScenes.CrawlerRing() with
+        DefaultsDef defaults = _content.Defaults; // presentation/defaults.json (N1 Issue 10)
+        WorldSetup setup = DemoScenes.CrawlerRing(_content) with
         {
             Seed = _scenario?.Launch.Seed ?? _runSeed, // a fixed-seed scenario plays the same spawns and shops every time
             PlayerCount = players,
             // With characters, each starts with its own weapons (--weapon still overrides P1's loadout).
-            PlayerWeapons = picked ? [] : Enumerable.Repeat("weapon/security-smg", players).ToArray(),
+            PlayerWeapons = picked ? [] : Enumerable.Repeat(defaults.Weapon, players).ToArray(),
             // --character sets P1 (repeat it for P2..P4); extra demo players reuse the last one (joined play has a pick per player).
             PlayerCharacters = picked ? Enumerable.Range(0, players).Select(i => _characters[Math.Min(i, _characters.Length - 1)]).ToArray() : [],
             PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
@@ -732,20 +855,22 @@ public partial class Main : Node3D
             // M4 Issue 6: the profile's unlock snapshot, fixed for the run and recorded in the replay.
             Available = _scenario?.Launch.AllUnlocked == true ? null : Evolve.Core.Profile.UnlockRules.Available(_content, _profile), // null = everything
         };
-        // Joined play: the Biome 1 run (M3) unless --run, --wave or --arena picks a scene. Demo stays the fixed crawler ring
+        // Joined play: the default run (Biome 1) unless --run, --wave or --arena picks a scene. Demo stays the fixed crawler ring
         // unless --wave or --arena is given.
-        if (mode == Mode.Playing && _runId == null && _waveId == null && _arenaId == null) setup = setup with { Arena = null, Enemies = [], Wave = null, Run = "run/biome-1" };
+        if (mode == Mode.Playing && _runId == null && _waveId == null && _arenaId == null) setup = setup with { Arena = null, Enemies = [], Wave = null, Run = _teamRun ?? defaults.Run };
         else if (_runId != null)
             setup = setup with { Arena = _arenaId, Enemies = [], Wave = null, Run = _runId }; // the run's arena unless --arena
         else if (mode == Mode.Playing || _waveId != null)
-            setup = setup with { Arena = _arenaId ?? "arena/cellblock-a", Enemies = [], Wave = _waveId ?? "wave/cellblock-survive" };
+            setup = setup with { Arena = _arenaId ?? defaults.Arena, Enemies = [], Wave = _waveId ?? defaults.Wave };
         else if (_arenaId != null)
             setup = setup with { Arena = _arenaId };
+        if (mode == Mode.Demo && _aimSheet != null) setup = AimSheet.Setup(_content, setup, _aimSheet);
         if (mode == Mode.Demo && (_motionDemo || _enemyDemo) && _waveId == null) setup = setup with { Enemies = [] }; // motion review: no crowd in the way
         if (mode == Mode.Demo && _motionDemo) _view.ReviewOut = p => _session != null && MotionDemo.IsOut(_session.World.Tick, p);
         ContentSet runContent = mode == Mode.Playing ? RunContent() : _content; // playtest tuning (start-of-run patches)
         if (mode != Mode.Playing) _runPatches = [];
         _session = new RunSession(runContent, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes"), Tuning = _runPatches });
+        _bossPhasePending = _bossId != null && _bossPhase > 1; // every (re)start of a --boss session enters the phase again
         _panels.Objectives.Reset(); // a new run's HUD starts clean (no banner or results from the last one)
         if (mode == Mode.Demo) _session.Console("god on"); // scripted demo for screenshots: P1 must not die
         _scenarioFailed = null;
@@ -778,7 +903,8 @@ public partial class Main : Node3D
         EndSession();
         _mode = Mode.Joining;
         _input.ManualJoin = true;
-        _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips }; // same team keeps the scenario
+        _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips, Runs = RunChoices }; // same team keeps the scenario
+        _select.SetRun(_teamRun ?? _content.Defaults.Run); // and the run
         if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // and the difficulty (last used)
         if (!sameTeam) return;
         for (int i = 0; i < devices.Count; i++)
@@ -810,7 +936,7 @@ public partial class Main : Node3D
     private void EndSession()
     {
         if (_pause.SubPage) _menu?.Close(); // a pause page never outlives its run
-        _pauseSheets?.HideSheets();
+        _pauseSheets?.Hide();
         _disconnect.Hide();
         _pause.Hide();
         SaveReplay();
@@ -1094,7 +1220,7 @@ public partial class Main : Node3D
         if (All(GS.FlashReduction)) A11y.FlashReduction = s.On(GS.FlashReduction);
         if (All(GS.ReducedMotion)) A11y.ReducedMotion = s.On(GS.ReducedMotion);
         if (All(GS.TextScale)) Ui.Ui.TextScale = int.Parse(s.Get(GS.TextScale), CultureInfo.InvariantCulture) / 100f;
-        if (All(GS.BuildStrip)) _panels.BuildStrip = s.Get(GS.BuildStrip) switch { "on" => true, "off" => false, _ => null };
+        if (All(GS.BuildStrip)) _panels.BuildStrip = s.Get(GS.BuildStrip) == "on";
         if (All(GS.BossHp)) _panels.Objectives.BossHpPercent = s.On(GS.BossHp);
         if (_applyVideo && (All(GS.Fullscreen) || All(GS.WindowSize))) ApplyVideo();
     }
@@ -1123,8 +1249,10 @@ public partial class Main : Node3D
             if (_mode == Mode.Bench) BenchRunStep(_session.World); // M6 step 7: a real-run bench scene (bots in every slot)
             else if (_mode == Mode.Demo && _motionDemo) MotionDemo.Fill(_session.World.Tick, _commands);
             else if (_mode == Mode.Demo && _enemyDemo) MotionDemo.FillCircle(_session.World.Tick, _commands);
+            else if (_mode == Mode.Demo && _aimSheet != null) AimSheet.Fill(_session.World, _commands);
             else if (_mode == Mode.Demo) SkeletonInput.Fill(_session.World.Tick, _commands);
-            if (_mode == Mode.Demo && _demoAim is (float dax, float day))
+            if (_mode == Mode.Demo && _aimSheet != null) { }
+            else if (_mode == Mode.Demo && _demoAim is (float dax, float day))
                 for (int i = 0; i < _commands.Length; i++) _commands[i] = _commands[i] with { AimX = dax, AimY = day };
             else _input.Gather(_commands);
             try
@@ -1132,6 +1260,12 @@ public partial class Main : Node3D
                 _session.Step(_commands);
                 _view.OnStep(_session.World);
                 NoteDiscoveries(_session.World);
+                WatchHints(_session.World);
+                if (_bossPhasePending && Evolve.Core.Runs.BossStart.TryEnterPhase(_session, _bossPhase)) // --boss <id> --phase n (N1 Issue 13): once the boss is in
+                {
+                    _bossPhasePending = false;
+                    GD.Print($"boss: {_bossId} in phase {_session.World.BossBar?.Phase + 1} at tick {_session.World.Tick}");
+                }
                 PlaytestAfterStep(_session.World);
             }
             catch (SimCrashException crash)
@@ -1164,9 +1298,10 @@ public partial class Main : Node3D
     private void StartCrowd()
     {
         _mode = Mode.Crowd;
-        WorldSetup setup = _benchArt ? CrowdScene.ArtSetup() : CrowdScene.Setup();
-        // §16: each player with 4 VFX-heavy weapons (2 auras, 1 beam, 1 spray).
-        if (_view.BenchVfx != null) setup = setup with { PlayerLoadouts = [BenchLoadoutA, BenchLoadoutB, BenchLoadoutA, BenchLoadoutB] };
+        WorldSetup setup = _benchArt ? CrowdScene.ArtSetup(_content) : CrowdScene.Setup(_content);
+        // §16: each player with 4 VFX-heavy weapons (2 auras, 1 beam, 1 spray): bench builds 1 and 2 (defaults.json), alternating.
+        string[][] builds = _content.Defaults.Bench.Builds;
+        if (_view.BenchVfx != null && builds.Length > 0) setup = setup with { PlayerLoadouts = [.. Enumerable.Range(0, 4).Select(p => builds[p % Math.Min(2, builds.Length)])] };
         _crowdWorld = new World(_content, setup);
         _view.AddGroundEffect(-3.2f, -3.2f, 2.4f, hostile: false, new Color("#9BE03A"));
         _view.AddGroundEffect(3.2f, -3.2f, 2.4f, hostile: true, Colors.White);
@@ -1287,13 +1422,60 @@ public partial class Main : Node3D
         SaveSettings(); // Alt+F4 / window close / Steam "Exit" (§18.7): only if something changed
     }
 
+    private bool _launchProbe;
+    private int _launchProbeFrames, _launchProbeBad;
+    private World? _launchProbeWorld;
+
+    /// <summary>
+    /// N1 Issue 29 frame-order probe (<c>--launch-probe</c>, ui-ux §23.5): from a run's launch frame until its reveal,
+    /// every frame must have the opaque prep cover up while the sim is in the prep break, and the corner HUD hidden.
+    /// Prints one line per frame and a PASS/FAIL summary per launch (Retry and Restart count as launches too).
+    /// </summary>
+    private void LaunchProbe(World world)
+    {
+        if (!_launchProbe || _mode != Mode.Playing || world.Run == null) return;
+        if (!ReferenceEquals(world, _launchProbeWorld)) { _launchProbeWorld = world; _launchProbeFrames = 0; _launchProbeBad = 0; }
+        if (_launchProbeFrames < 0) return; // this launch is done
+        bool prep = world.InBreak && world.IsPrepBreak;
+        float cover = _breaks.CoverAlpha;
+        bool bad = prep && (cover < 1f || _panels.Visible || _hud.Visible);
+        if (bad) _launchProbeBad++;
+        GD.Print($"launch-probe frame {_launchProbeFrames} tick {world.Tick}: prep={prep} cover={cover:0.00} break={_breaks.Visible} hud={_panels.Visible}{(bad ? "  BAD: the stage or HUD can show before the picks" : "")}");
+        _launchProbeFrames++;
+        if (!prep && cover <= 0f)
+        {
+            GD.Print($"{(_launchProbeBad == 0 ? "PASS" : "FAIL")}  launch order: {_launchProbeFrames} frame(s) from launch to reveal, {_launchProbeBad} bad");
+            _launchProbeFrames = -1;
+        }
+    }
+
+    /// <summary>
+    /// N1 Issue 2: every joined play session keeps its own dated replay plus a run summary (never overwritten by a later
+    /// session; the Replays-kept setting drops the oldest). Demo and replay views only refresh <c>last.replay.json</c>.
+    /// </summary>
     private void SaveReplay()
+    {
+        // Never stops what comes after it: leaving the results screen, or saving the settings on the way out.
+        try { WriteReplay(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GD.PrintErr($"replay not saved: {e.Message}"); }
+    }
+
+    private void WriteReplay()
     {
         if (_session == null) return;
         _recorder?.EndRun(_abandoned ? "abandoned" : _session.World.RunOutcome.ToString().ToLowerInvariant()); // kept as run-NN in the session folder
-        string path = Path.Combine(ContentPaths.UserDir("replays"), "last.replay.json");
-        ReplayFile.Save(path, _session.BuildReplay($"client {_mode} session" + (_abandoned ? " · ended: abandoned" : "")));
-        GD.Print($"replay saved ({_session.World.Tick} ticks): {path}");
+        string dir = ContentPaths.UserDir("replays");
+        string note = $"client {_mode} session" + (_abandoned ? " · ended: abandoned" : "");
+        if (_mode != Mode.Playing)
+        {
+            string last = Path.Combine(dir, ReplayArchive.LastFile);
+            ReplayFile.Save(last, _session.BuildReplay(note));
+            GD.Print($"replay saved ({_session.World.Tick} ticks): {last}");
+            return;
+        }
+        _replayStem ??= ReplayArchive.FreeStem(dir, ReplayArchive.Stamp(DateTime.Now));
+        string path = ReplayArchive.Save(dir, _replayStem, _session, DateTime.UtcNow, _settings.ReplayKeep, _scenario?.Id, _abandoned, note);
+        GD.Print($"replay saved ({_session.World.Tick} ticks): {path} (+ summary)");
     }
 
     /// <summary>Headless engine smoke test: content loads in Godot's runtime, the scene plays out, and its replay verifies.</summary>
@@ -1301,7 +1483,7 @@ public partial class Main : Node3D
     {
         ContentSet content = _content;
         GD.Print($"SELFTEST runtime: {RuntimeInformation.FrameworkDescription} | content {content.Fingerprint}");
-        WorldSetup setup = DemoScenes.CrawlerRing();
+        WorldSetup setup = DemoScenes.CrawlerRing(content);
         var session = new RunSession(content, setup);
         session.Console("god on"); // checks content and replays, not survival
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
@@ -1334,16 +1516,33 @@ public partial class Main : Node3D
         GD.Print($"{(modelsOk ? "PASS" : "FAIL")}  presentation: {models.Count} model(s) load ({string.Join(", ", models)}){(modelsOk ? "" : "; " + string.Join("; ", shipped.Warnings))}");
         // G9 (playtest 2026-11-17, "just an orbiting cube"): every weapon, character and enemy has a model (or a parts scene),
         // so none can fall back to the greybox box unnoticed; and every weapon look names known shapes and styles (G6).
+        // N1 Issue 13: an entry that says "greybox": true (a scaffold, evolve-runner new) is greybox on purpose, as the lint allows; listed, not failed.
         var noModel = new System.Collections.Generic.List<string>();
+        var onPurpose = new System.Collections.Generic.List<string>();
         foreach (string id in content.WeaponList.Select(d => d.Id).Concat(content.CharacterList.Select(d => d.Id)).Concat(content.EnemyList.Select(d => d.Id)))
-            if (shipped.MeshFor(id) == null && shipped.PartsFor(id) == null) noModel.Add(id);
+            if (shipped.MeshFor(id) == null && shipped.PartsFor(id) == null) (shipped.Entry(id) is { Greybox: true, Model: null } ? onPurpose : noModel).Add(id);
         bool coverOk = noModel.Count == 0;
-        GD.Print($"{(coverOk ? "PASS" : "FAIL")}  presentation: every weapon, character and enemy has a model{(coverOk ? "" : " (greybox: " + string.Join(", ", noModel) + ")")}");
+        GD.Print($"{(coverOk ? "PASS" : "FAIL")}  presentation: every weapon, character and enemy has a model{(coverOk ? "" : " (greybox: " + string.Join(", ", noModel) + ")")}{(onPurpose.Count > 0 ? " (greybox on purpose: " + string.Join(", ", onPurpose) + ")" : "")}");
         System.Collections.Generic.List<string> lookProblems = WorldView.LookProblems(content, shipped);
         bool looksOk = lookProblems.Count == 0;
         GD.Print($"{(looksOk ? "PASS" : "FAIL")}  presentation: weapon looks use known shapes and styles{(looksOk ? "" : " (" + string.Join("; ", lookProblems) + ")")}");
         bool uiOk = SelfTestUi(content);
-        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && coverOk && looksOk && uiOk;
+        // M6 SFX (docs/audio/direction.md §6): every event the game can raise has a sound, and every recipe rendered.
+        var soundRoot = new Node3D(); // the self-test runs before the world view exists: a detached player of its own
+        var sound = new Feedback(soundRoot, content);
+        (System.Collections.Generic.List<string> noSound, System.Collections.Generic.List<string> soundWarnings) = sound.Coverage();
+        int audible = sound.AudibleCues;
+        soundRoot.Free();
+        bool soundOk = noSound.Count == 0 && audible > 0;
+        GD.Print($"{(soundOk ? "PASS" : "FAIL")}  sound: {audible} cues render, every event mapped{(noSound.Count > 0 ? " (missing: " + string.Join("; ", noSound) + ")" : "")}{(soundWarnings.Count > 0 ? $"; {soundWarnings.Count} warning(s): " + string.Join("; ", soundWarnings) : "")}");
+        bool aimCuesOk = SelfTestAimCues(content);
+        // N1 Issue 21: every core screen, action and break section is registered, and the router data loads clean.
+        List<string> routerProblems = Ui.UiHost.Problems();
+        bool routerOk = routerProblems.Count == 0;
+        GD.Print($"{(routerOk ? "PASS" : "FAIL")}  ui router: {Evolve.Ui.Router.CoreUi.Screens.Length} screens, {Evolve.Ui.Router.CoreUi.Actions.Length} actions, {Evolve.Ui.Router.CoreUi.Sections.Length} break sections registered; screens.json, break-sections.json, menu.json, pause.json load{(routerOk ? "" : ": " + string.Join("; ", routerProblems))}");
+        bool bossOk = SelfTestBossStart(content);
+        bool galleryOk = SelfTestContentGallery(content, shipped);
+        bool ok = killsOk && verify.Ok && renderOk && fallbackOk && modelsOk && coverOk && looksOk && uiOk && soundOk && aimCuesOk && routerOk && bossOk && galleryOk;
         GD.Print(ok ? "sync checks PASS (frame checks next)" : "sync checks FAIL (frame checks next)");
         return ok ? 0 : 1;
     }
@@ -1359,7 +1558,7 @@ public partial class Main : Node3D
             int checks = 0;
             for (int n = 1; n <= 4; n++)
             {
-                var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/test-3" });
+                var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/test-3" });
                 foreach (string line in new[] { "give currency 300", "give weapon railgun 1 2", "give weapon tesla-coil 1 2", "give weapon security-smg 1", "give mutation hydra-gland 1", "level", "level", "wave win" })
                     s.Console(line);
                 var screen = new Ui.BreakScreen(this);
@@ -1369,7 +1568,7 @@ public partial class Main : Node3D
             int boards = 0, results = 0;
             for (int n = 1; n <= 4; n++)
             {
-                var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat("weapon/security-smg", n).ToArray(), Run = "run/biome-1" });
+                var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = content.Defaults.Run });
                 s.Console("god all on");
                 s.Console("wave win");
                 for (int p = 0; p < n; p++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/ready"));
@@ -1406,6 +1605,17 @@ public partial class Main : Node3D
             bool launched = false;
             for (int f = 0; f < 600 && !launched; f++) launched = select.Update(1.0 / 60.0, []);
             select.Close();
+            // Run setup's RUN (N2): starts on the run it's given, steps without wrapping, and restarts a running countdown.
+            var runSelect = new Ui.SelectScreen(this, content, new SlotRouter()) { Runs = Ui.UiHost.Runs.All };
+            runSelect.SetRun(content.Defaults.Run);
+            string? firstRun = runSelect.RunId;
+            runSelect.Join(Evolve.Core.Input.DeviceId.Pad(90));
+            runSelect.Script(0, "A wait:1 Start RB right right");
+            bool early = false;
+            for (int f = 0; f < 120; f++) early |= runSelect.Update(1.0 / 60.0, []);
+            bool runOk = Ui.UiHost.Runs.All.Count > 1 && firstRun == content.Defaults.Run && runSelect.RunId == Ui.UiHost.Runs.All[^1].Id && !early && runSelect.State.Countdown > 1.9f;
+            GD.Print($"{(runOk ? "PASS" : "FAIL")}  ui: select's run choice: {firstRun} → {runSelect.RunId}, countdown {runSelect.State.Countdown:0.0} s");
+            runSelect.Close();
             // Select by mouse (ui-ux §6.6, BUG-0009): a click joins the keyboard/mouse, hover moves its bracket, a click on a tile readies.
             var mouseRouter = new SlotRouter();
             var mouseSelect = new Ui.SelectScreen(this, content, mouseRouter);
@@ -1475,11 +1685,20 @@ public partial class Main : Node3D
             bool labOk = labs == 4 && readOnlyOk && saveFailOk;
             GD.Print($"{(labOk ? "PASS" : "FAIL")}  ui: the Lab walked at {labs}/4 pad counts (1–4), {labChecks} checks; read-only refuses {readOnlyOk}; a failed save spends nothing {saveFailOk}");
             // ui-ux §21.1: every pictogram name content may use is drawn (else it falls back to a letter).
-            foreach (string g in Evolve.Core.Feedback.BuildIcons.Glyphs)
-                if (!Ui.Ui.Glyphs.ContainsKey(g) && !Ui.Ui.ReactionGlyphs.Contains(g)) issues.Add($"build glyph '{g}' has no drawn pictogram");
+            // N1 Issue 20: glyphs are data (glyphs.json + SVGs, rasterized at runtime): every glyph the UI or content
+            // names exists, and every glyph in the index rasterizes (runtime SVG works in this build, ADR-0006 §5).
+            foreach (string g in Ui.G.All)
+                if (!Ui.Theme.Glyphs.Has(g)) issues.Add($"glyph '{g}' (the UI's own) is not in glyphs.json");
+            foreach (string w in Ui.Theme.Glyphs.MissingFrom(content)) issues.Add(w);
+            foreach (string e in Ui.Theme.Glyphs.Errors.Concat(Ui.Theme.Data.Errors)) issues.Add(e);
+            int rastered = Ui.Theme.Glyphs.Names.Count(n => Ui.GlyphAtlas.Warm(n, 26) && Ui.GlyphAtlas.Warm(n, 70));
+            bool atlasOk = rastered == Ui.Theme.Glyphs.Glyphs.Count && Ui.GlyphAtlas.Failures == 0;
+            if (!atlasOk) issues.Add($"glyph atlas: {rastered}/{Ui.Theme.Glyphs.Glyphs.Count} glyphs rasterized, {Ui.GlyphAtlas.Failures} SVG failures");
+            if (!Ui.Theme.FontsLoaded) issues.Add("the bundled UI font didn't load (ui-theme.json font, assets/fonts/)");
+            GD.Print($"{(atlasOk && Ui.Theme.FontsLoaded ? "PASS" : "FAIL")}  ui tokens: {Ui.Theme.Data.Colors.Count} colours, {Ui.Theme.Data.Type.Count} type styles (floor {Ui.Ui.MinPx} px); font {(Ui.Theme.FontsLoaded ? "Barlow loaded" : "MISSING")}; glyph atlas {rastered}/{Ui.Theme.Glyphs.Glyphs.Count} glyphs from SVG at 26 and 70 px in a {Ui.GlyphAtlas.Side}² texture, {Ui.GlyphAtlas.Failures} failures");
             bool menuOk = menus == 5 && issues.Count == 0 && labOk;
             GD.Print($"{(menuOk ? "PASS" : "FAIL")}  ui: title + main menu walked at {menus}/5 pad counts (0–4), {menuChecks} checks; help {topics.Count} topics / {topics.Sum(t => t.Pages.Count)} pages; playtest {playtest.Scenarios.Length} scenarios{(issues.Count > 0 ? "; " + string.Join("; ", issues) : "")}");
-            bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk && mouseOk;
+            bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk && mouseOk && runOk;
             GD.Print($"{(ok ? "PASS" : "FAIL")}  ui: break screen {checks} checks at 1–4P; select joined 4, readied and launched ({string.Join(", ", select.State.Picks)})");
             return ok;
         }
@@ -1490,10 +1709,59 @@ public partial class Main : Node3D
         }
     }
 
+    /// <summary>
+    /// N1 Issue 13: <c>--boss warden-unit --phase 2</c> as the client starts it (the boss's wave and arena, the phase entered
+    /// through the recorded <c>boss phase n</c> once the boss is in): the fight is in phase 2, and its replay verifies.
+    /// </summary>
+    private bool SelfTestBossStart(ContentSet content)
+    {
+        const string boss = "enemy/warden-unit";
+        const int phase = 2;
+        string? problem = Evolve.Core.Runs.BossStart.Problem(content, boss, phase);
+        if (problem != null)
+        {
+            GD.Print($"FAIL  --boss {boss} --phase {phase}: {problem}");
+            return false;
+        }
+        WorldSetup setup = Evolve.Core.Runs.BossStart.Setup(content, boss, new WorldSetup { PlayerCount = 1, PlayerWeapons = [content.Defaults.Weapon], Seed = 1 });
+        var session = new RunSession(content, setup);
+        session.Console("god all on");
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        int enteredAt = -1;
+        for (int t = 0; t < 3 * SimConstants.TickRate; t++)
+        {
+            SkeletonInput.Fill(session.World.Tick, commands);
+            session.Step(commands);
+            if (enteredAt < 0 && Evolve.Core.Runs.BossStart.TryEnterPhase(session, phase)) enteredAt = session.World.Tick;
+        }
+        int now = session.World.BossBar is { } bar ? bar.Phase + 1 : 0;
+        bool replayOk = ReplayVerifier.Verify(content, session.BuildReplay()).Ok;
+        bool ok = now == phase && enteredAt >= 1 && enteredAt <= 2 && setup.Arena == "arena/warden-yard" && replayOk;
+        GD.Print($"{(ok ? "PASS" : "FAIL")}  --boss {boss} --phase {phase}: {setup.Wave} in {setup.Arena}, phase {phase} entered at tick {enteredAt}, phase {now} after 3 s; replay {(replayOk ? "verifies" : "FAILS")}");
+        return ok;
+    }
+
+    /// <summary>N1 Issue 13: every content gallery kind lists its IDs (weapons = every weapon) and pages them.</summary>
+    private bool SelfTestContentGallery(ContentSet content, Presentation shipped)
+    {
+        var counts = new List<string>();
+        bool ok = true;
+        foreach (string kind in Evolve.Ui.GalleryKinds.Names)
+        {
+            var g = new ContentGallery(this, content, shipped, kind);
+            counts.Add($"{kind} {g.Ids.Count}");
+            ok &= g.Ids.Count > 0 && g.Pages == Evolve.Ui.GalleryKinds.PageCount(g.Ids.Count);
+            if (kind == "weapons") ok &= g.Ids.SequenceEqual(content.WeaponList.Select(w => w.Id).OrderBy(x => x, StringComparer.Ordinal));
+        }
+        ok &= Evolve.Ui.GalleryKinds.Normalize("weapon") == "weapons" && Evolve.Ui.GalleryKinds.Normalize("boss") == "bosses" && Evolve.Ui.GalleryKinds.Normalize("ui") == null;
+        GD.Print($"{(ok ? "PASS" : "FAIL")}  content gallery (--gallery <kind>): {string.Join(", ", counts)}");
+        return ok;
+    }
+
     /// <summary>The instanced renderer shows exactly what the sim holds (M0 Issue 10).</summary>
     private bool SelfTestRender(ContentSet content)
     {
-        var world = new World(content, CrowdScene.Setup());
+        var world = new World(content, CrowdScene.Setup(content));
         var view = new WorldView(this, content);
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         bool ok = true;
@@ -1510,6 +1778,48 @@ public partial class Main : Node3D
             for (int st = 0; st < content.Statuses.Count; st++)
                 if (e.StatusStacks(st) > 0) { burning++; break; }
         GD.Print($"{(ok ? "PASS" : "FAIL")}  instanced render: {view.VisibleEnemies} enemies, {view.VisibleProjectiles} projectiles (+trails) match the sim every frame; {burning} enemies with a status");
+        return ok;
+    }
+
+    /// <summary>
+    /// N1 Issue 23 A7: a scripted 1P flip (Flare Pistol, one target). On each AimState event frame the Live cues (indicator,
+    /// reticle) and the Idle cue (AUTO ring) switch together; a fallback shot draws with the aimState scale and trail; the
+    /// held weapon's pitch changes with the state.
+    /// </summary>
+    private bool SelfTestAimCues(ContentSet content)
+    {
+        var world = new World(content, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/flare-pistol"], Enemies = [new EnemySpawn("enemy/brute", 0f, 6f)] });
+        world.SetGodMode(0, true);
+        var view = new WorldView(this, content);
+        Evolve.Core.Feedback.AimStateDef cfg = view.Feedback.Def.AimState;
+        var commands = new PlayerCommand[SimConstants.MaxPlayers];
+        var issues = new System.Collections.Generic.List<string>();
+        int flips = 0;
+        for (int t = 0; t < 240; t++)
+        {
+            bool live = t >= 120 && t < 150;
+            commands[0] = live ? new PlayerCommand(0f, 0f, 0f, 1f, 0u) : default;
+            if (!world.Enemies.ToArray().Any(e => e.Hp > 0f)) world.SpawnEnemy("enemy/brute", 0f, 6f);
+            world.Step(commands);
+            view.OnStep(world);
+            view.Render(world, 1f, (float)SimConstants.TickSeconds);
+            WorldView.AimCueView cue = view.AimCueFor(0);
+            bool flip = world.Events.Any(e => e.Type == SimEventType.AimState && e.Owner == 0);
+            bool byHand = world.Aim(0) != AimState.Fallback;
+            if (flip) flips++;
+            if (t < 2) continue; // the first frames settle the state
+            if (cue.Indicator != byHand || cue.Reticle != byHand || cue.AutoRing == byHand)
+                issues.Add($"t{t} {(byHand ? "live" : "idle")}{(flip ? " (flip)" : "")}: indicator {cue.Indicator}, reticle {cue.Reticle}, AUTO ring {cue.AutoRing}");
+            float wantPitch = byHand ? 0f : cfg.FallbackHoldPitchDegrees;
+            if (MathF.Abs(cue.HoldPitchDegrees - wantPitch) > 0.01f) issues.Add($"t{t}: held pitch {cue.HoldPitchDegrees} (want {wantPitch})");
+        }
+        (float scale, float trail, float sat) = view.LastFallbackShot;
+        if (float.IsNaN(scale)) issues.Add("no fallback shot was drawn");
+        else if (MathF.Abs(scale - cfg.FallbackShotScale) > 1e-4f || MathF.Abs(trail - cfg.FallbackTrailLength) > 1e-4f || MathF.Abs(sat - cfg.FallbackTrailSaturation) > 1e-4f)
+            issues.Add($"fallback shot drew scale {scale} trail {trail} saturation {sat}, not the aimState values");
+        if (flips != 2) issues.Add($"{flips} AimState flips (want 2)");
+        bool ok = issues.Count == 0;
+        GD.Print($"{(ok ? "PASS" : "FAIL")}  aim-state cues (Issue 23 A7): Live/Idle channels switch on the event frame ({flips} flips), fallback shot ×{cfg.FallbackShotScale}, held pitch {cfg.FallbackHoldPitchDegrees}°{(ok ? "" : "; " + string.Join("; ", issues.Take(6)))}");
         return ok;
     }
 

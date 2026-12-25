@@ -1,3 +1,4 @@
+using Evolve.Core.Content;
 using Evolve.Core.Replay;
 using Evolve.Core.Simulation;
 
@@ -17,12 +18,12 @@ public class ReviveDoorTests
     private static void Steps(RunSession s, int n) { for (int t = 0; t < n; t++) s.Step(Idle); }
 
     private static EnemyState Core(World w) => w.Enemies.ToArray().First(e => e.Id == w.BossBar!.Value.EnemyId);
-    private static int[] Lit(World w) => w.Enemies.ToArray().Where(e => !e.Dead && TestContent.Base.EnemyList[e.Def].Id == "enemy/terminal").Select(e => e.Id).ToArray();
+    private static int[] Lit(World w) => w.Enemies.ToArray().Where(e => !e.Dead && w.Content.EnemyList[e.Def].Id == "enemy/terminal").Select(e => e.Id).ToArray();
 
     /// <summary>A run at the Lockdown AI in phase 2 (one door line), everyone god-moded, the line fully up.</summary>
-    private static (RunSession S, World W, bool Horizontal) Phase2(int players)
+    private static (RunSession S, World W, bool Horizontal) Phase2(bool pattern, int players)
     {
-        var s = new RunSession(TestContent.Base, new WorldSetup
+        var s = new RunSession(TestContent.Lockdown(pattern), new WorldSetup
         {
             PlayerCount = players, Run = "run/biome-1", Seed = 13,
             PlayerWeapons = Enumerable.Repeat("weapon/railgun", players).ToArray(),
@@ -36,8 +37,8 @@ public class ReviveDoorTests
         s.Step(Idle);
         w.DamageEnemyForTest(Core(w).Id, 1e6f); // into phase 2: the door line rises in the breather
         Steps(s, 92 + (int)(3.2f * SimConstants.TickRate));
-        Assert.Equal(4, w.Doors.Count);
-        bool horizontal = w.Doors[0].MaxX - w.Doors[0].MinX > w.Doors[0].MaxY - w.Doors[0].MinY;
+        Assert.Equal(4, w.Walls.Count);
+        bool horizontal = w.Walls[0].MaxX - w.Walls[0].MinX > w.Walls[0].MaxY - w.Walls[0].MinY;
         return (s, w, horizontal);
     }
 
@@ -49,61 +50,69 @@ public class ReviveDoorTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public void ADownAcrossTheLine_OpensOneSegment_ThenItRisesAfterTheHold(int players)
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public void ADownAcrossTheLine_OpensOneSegment_ThenItRisesAfterTheHold(int players, bool pattern)
     {
-        (RunSession s, World w, bool horizontal) = Phase2(players);
+        (RunSession s, World w, bool horizontal) = Phase2(pattern, players);
         for (int p = 2; p < players; p++) w.SetPlayerOut(p, true); // only P1 and P2 matter here
         Across(w, horizontal);
         Assert.True(s.Console("out 2").Ok);
         s.Step(Idle);
-        Assert.Equal(4, w.Doors.Count); // the drop warning: still closed
-        Assert.NotEmpty(w.DoorWarnings);
+        Assert.Equal(4, w.Walls.Count); // the drop warning: still closed
+        Assert.NotEmpty(w.FeatureAreas(EngineFeatures.Door, warned: true));
         Steps(s, Warn);
-        Assert.Equal(3, w.Doors.Count); // open: P1 can reach the marker
+        Assert.Equal(3, w.Walls.Count); // open: P1 can reach the marker
         Steps(s, 6 * SimConstants.TickRate - 5);
-        Assert.Equal(3, w.Doors.Count); // still held (the revive hasn't ended)
+        Assert.Equal(3, w.Walls.Count); // still held (the revive hasn't ended)
         Steps(s, 10 + Warn);
-        Assert.Equal(4, w.Doors.Count); // 6 s passed: it rose again after its warning
+        Assert.Equal(4, w.Walls.Count); // 6 s passed: it rose again after its warning
     }
 
-    [Fact]
-    public void TheDoorRises_WhenTheReviveEnds()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheDoorRises_WhenTheReviveEnds(bool pattern)
     {
-        (RunSession s, World w, bool horizontal) = Phase2(2);
+        (RunSession s, World w, bool horizontal) = Phase2(pattern, 2);
         Across(w, horizontal);
         s.Console("out 2");
         Steps(s, Warn + 2);
-        Assert.Equal(3, w.Doors.Count);
+        Assert.Equal(3, w.Walls.Count);
         Assert.True(s.Console("revive 2").Ok); // the revive ends (here at once)
         Steps(s, 2);
-        Assert.NotEmpty(w.DoorWarnings); // the rise warning
+        Assert.NotEmpty(w.FeatureAreas(EngineFeatures.Door, warned: true)); // the rise warning
         Steps(s, Warn);
-        Assert.Equal(4, w.Doors.Count);
+        Assert.Equal(4, w.Walls.Count);
     }
 
-    [Fact]
-    public void NoChargesLeft_OrTheSameSide_OpensNothing()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NoChargesLeft_OrTheSameSide_OpensNothing(bool pattern)
     {
-        (RunSession s, World w, bool horizontal) = Phase2(2);
+        (RunSession s, World w, bool horizontal) = Phase2(pattern, 2);
         Across(w, horizontal);
         s.Console("charges 0");
         s.Console("out 2");
         Steps(s, Warn + 5);
-        Assert.Equal(4, w.Doors.Count); // nobody can be revived: nothing to open for
+        Assert.Equal(4, w.Walls.Count); // nobody can be revived: nothing to open for
         s.Console("revive 2");
         s.Console("charges 2");
         if (horizontal) w.SetPlayerPosition(1, 6f, 5f); else w.SetPlayerPosition(1, 5f, 4f); // P2 on P1's side
         s.Console("out 2");
         Steps(s, Warn + 5);
-        Assert.Equal(4, w.Doors.Count);
+        Assert.Equal(4, w.Walls.Count);
     }
 
-    [Fact]
-    public void Phase3_OppositeQuadrants_OpenOneSegmentOnEachArmOfTheShortWay()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Phase3_OppositeQuadrants_OpenOneSegmentOnEachArmOfTheShortWay(bool pattern)
     {
-        (RunSession s, World w, _) = Phase2(2);
+        (RunSession s, World w, _) = Phase2(pattern, 2);
         // Into phase 3 with P2 parked out (no charges, so no revive doors yet): the sync need drops to 1 (Q-060).
         s.Console("charges 0");
         w.SetPlayerOut(1, true);
@@ -112,13 +121,13 @@ public class ReviveDoorTests
         Steps(s, 2);
         w.DamageEnemyForTest(Core(w).Id, 1e6f);
         Steps(s, 125 + 92);
-        Assert.Equal(8, w.Doors.Count); // the full cross, before the first pattern (8-12 s)
+        Assert.Equal(8, w.Walls.Count); // the full cross, before the first pattern (8-12 s)
         w.SetPlayerOut(1, false);
         s.Console("charges 2");
         w.SetPlayerPosition(0, 8f, 6f);  // NE
         w.SetPlayerPosition(1, -8f, -6f); // SW: the opposite quadrant
         s.Console("out 2");
         Steps(s, Warn + 2);
-        Assert.Equal(6, w.Doors.Count); // one segment on each of the two arms between them
+        Assert.Equal(6, w.Walls.Count); // one segment on each of the two arms between them
     }
 }

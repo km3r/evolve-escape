@@ -1,7 +1,7 @@
 {
   "id": "wave/cellblock-survive",
   "display": "Survive: Cellblock A",
-  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W1: Crawler, Guard, Lunger; budget 120 x playerMult over 40 s, out of the vents. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): threat 120 -> 90. enemyHpMultiplier 1.0/1.1/1.2/1.3 -> 0.8/0.88/0.96/1.04; Lunger weight 3 -> 2. 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1.",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). W1: Crawler, Guard, Lunger; budget 120 x playerMult over 40 s, out of the vents. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): threat 120 -> 90. enemyHpMultiplier 1.0/1.1/1.2/1.3 -> 0.8/0.88/0.96/1.04; Lunger weight 3 -> 2. 2026-12-04 co-op density (user, M5 playtest prep: 'overwhelming even on the first stage'): playerMultiplier 1.6/2.1/2.6 -> 1.4/1.75/2.1. 2026-12-23 (playtest H4, enemies that don't walk straight at you): Stalker takes 2 of the Crawler's 10.",
   "type": "wave-type/survive",
   "params": {
     "seconds": 45
@@ -10,11 +10,13 @@
     "pool": [
       "enemy/crawler",
       "enemy/guard",
-      "enemy/lunger"
+      "enemy/lunger",
+      "enemy/stalker"
     ],
     "poolWeights": [
-      10,
+      8,
       3,
+      2,
       2
     ],
     "startDelaySeconds": 1,
@@ -89,6 +91,9 @@
         1.45
       ],
       "eliteThreatMultiplier": 3
+    },
+    "fromDifficulty": {
+      "enemy/guard": "difficulty/hard"
     }
   },
   "hardLimitSeconds": 90

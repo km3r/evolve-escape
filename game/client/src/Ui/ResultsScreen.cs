@@ -3,7 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
+using Evolve.Core.Telemetry;
 using Godot;
+using static Evolve.Client.Ui.Kit.Kit;
+using CardKind = Evolve.Client.Ui.Kit.CardKind;
+using ChipKind = Evolve.Client.Ui.Kit.ChipKind;
+using FrameState = Evolve.Client.Ui.Kit.FrameState;
+using TileState = Evolve.Client.Ui.Kit.TileState;
 
 namespace Evolve.Client.Ui;
 
@@ -18,10 +25,10 @@ public enum ResultsAction { None, SameTeam, MainMenu, Retry }
 public sealed record ResearchView(Evolve.Core.Profile.ApplyResult Applied, int Before, int After, bool Saved, bool ReadOnly, Evolve.Core.Profile.NextGoal? Next = null);
 
 /// <summary>
-/// The results screen (ui-ux.md §15, M3 Issue 16): outcome + where it ended, the run track (one glyph per slot), each
-/// player's build, time and waves cleared, and the research-data row (M4 Issue 5). One player's Ⓐ starts a
-/// named 2 s countdown back to select with the same team (Q-100 UQ-4); any Ⓑ cancels. Start opens the menu (hold Ⓐ:
-/// main menu).
+/// The results screen (ui-ux.md §15; look: mockups.md §8, approved 2026-12-22): the outcome, the run track (one glyph per
+/// slot), each player's weapons and strains, and the research earned. Ⓨ opens the player's whole build (the Breakdown
+/// sheet, with RUN STATS as its last page), Ⓧ the research lines. One player's Ⓐ on an exit starts a named 2 s
+/// countdown at 2P+ (Q-100 UQ-4); any Ⓑ cancels.
 /// </summary>
 public sealed class ResultsScreen
 {
@@ -39,7 +46,7 @@ public sealed class ResultsScreen
     /// <summary>The shared exit focus: 0 Retry, 1 Character select, 2 Main menu (§19.3).</summary>
     private int _focus, _focusBy = -1;
     private ResultsAction _launchKind = ResultsAction.None;
-    private static readonly string[] ExitNames = ["RETRY", "CHARACTER SELECT", "MAIN MENU"];
+    private static readonly string[] ExitNames = ["RETRY", "CHARACTER SELECT", "MENU"];
     private static readonly ResultsAction[] ExitActions = [ResultsAction.Retry, ResultsAction.SameTeam, ResultsAction.MainMenu];
 
     /// <summary>Retry needs every run player still connected (§19.3: otherwise "use Character select").</summary>
@@ -50,11 +57,25 @@ public sealed class ResultsScreen
         who = -1;
         return false;
     }
-    private readonly bool[] _details = new bool[SimConstants.MaxPlayers]; // the Build details view, per player (§15.3)
-    private readonly bool[] _researchModal = new bool[SimConstants.MaxPlayers]; // 2P+: the research breakdown in the player's column (§20.4, X)
+    private readonly bool[] _details = new bool[SimConstants.MaxPlayers]; // Ⓨ Build: the player's Breakdown sheet
+    private readonly bool[] _researchModal = new bool[SimConstants.MaxPlayers]; // Ⓧ Research: the lines behind the total (§20.4)
+
+    private readonly BuildSheet[] _sheets = [new(), new(), new(), new()];
+
+    /// <summary>What a player did over the run (damage, kills …), or null when nobody counted; read once, when the screen opens.</summary>
+    public Func<int, PlayerStats?> StatsOf { get; set; } = _ => null;
+    private readonly PlayerStats?[] _stats = new PlayerStats?[SimConstants.MaxPlayers];
+
+    /// <summary>Where a player left the run ("W4"), for their column ("" = still in). Main notes it and resets it per run.</summary>
+    public string[] LeftAt { get; } = ["", "", "", ""];
 
     public ResultsScreen(Node parent)
     {
+        for (int i = 0; i < _sheets.Length; i++)
+        {
+            int p = i;
+            _sheets[i].Extra = ("RUN STATS", (c, body) => StatsPage(c, body, p));
+        }
         _layer = new CanvasLayer { Layer = 5, Visible = false };
         parent.AddChild(_layer);
         _canvas = new UiCanvas(Paint);
@@ -100,111 +121,138 @@ public sealed class ResultsScreen
 
     /// <summary>"Cold Storage · Best: Cryo 2/2 ✔ COMPLETE · by P3" (never "failed").</summary>
     private static string ChallengeLine(Evolve.Core.Profile.ChallengeOutcome o, int n) =>
-        $"⚑ {o.Display} · {o.Text}" + (o.Completed ? "  ✔ COMPLETE" : o.After != o.Before ? " (this run)" : "")
-        + (o.Completed && o.Slot >= 0 && n > 1 ? $" · by P{o.Slot + 1}" : "");
+        o.Completed ? $"{o.Display} ✓ COMPLETE" + (o.Slot >= 0 && n > 1 ? $" · by {Shapes[o.Slot]} P{o.Slot + 1}" : "")
+        : $"{o.Display} · {o.Text}" + (o.After != o.Before ? " (this run)" : "");
+
+    private static readonly string[] Shapes = ["●", "▲", "■", "◆"];
 
     private string NewUnlockLine() =>
         _research is ResearchView r && r.Applied.Challenges.SelectMany(c => c.Lines).ToArray() is { Length: > 0 } lines
             ? "★ NEW UNLOCK: " + string.Join(" · ", lines)
             : "";
 
-    /// <summary>The 2P+ band line / the 1P note under the total ("{rd}" = the research token, §20.1).</summary>
+    /// <summary>Why the total isn't what the profile holds (shown in place of the next goal).</summary>
     private static string ResearchNote(ResearchView r) =>
         r.ReadOnly ? "not saved: this profile is from a newer version"
         : !r.Saved ? "couldn't save · will retry at the main menu"
         : "";
 
-    /// <summary>
-    /// 1P panel (ui-ux §20.4): +earned, the breakdown (≤ 5 lines, the rest merged), the total, the next goal, then the
-    /// challenges. The 2P+ X modal draws the same research lines (<paramref name="challenges"/> false).
-    /// </summary>
-    private void ResearchPanel(UiCanvas c, Rect2 res, bool challenges = true)
+    /// <summary>The line under the total: a save problem, else what research buys next (§20.4, M4 Issue 7), else that it's kept.</summary>
+    private string NextLine() => _research is not ResearchView r || r.Applied.NoResearch != null ? ""
+        : ResearchNote(r) is { Length: > 0 } note ? char.ToUpperInvariant(note[0]) + note[1..]
+        : r.Next is Evolve.Core.Profile.NextGoal next ? next.Text
+        : _w is World w && w.RunOutcome == RunOutcome.Lost ? "Research is kept, win or lose." : "";
+
+    /// <summary>Ⓧ Research (ui-ux §20.4): where the total came from (≤ 5 lines, the rest merged), before → after, and what's next.</summary>
+    private void ResearchLines(UiCanvas c, Rect2 b)
     {
-        Ui.Text(c, res.Position + new Vector2(16, 14), "▣ RESEARCH DATA", 26, Ui.Txt2, Ui.Bold);
-        if (Research is not ResearchView r) return;
-        if (r.Applied.NoResearch is string why)
-        {
-            Ui.Text(c, res.Position + new Vector2(16, 52), why, 24, Ui.Off, null, res.Size.X - 32);
-            return;
-        }
-        Ui.Text(c, res.Position + new Vector2(16, 48), $"+{r.Applied.Research}", 49, Ui.Txt, Ui.Bold);
+        if (_research is not ResearchView r) return;
+        float x = b.Position.X, w = b.Size.X, y = b.Position.Y;
+        if (r.Applied.NoResearch is string why) { TextBlock(c, b, why, TBody, Ui.Txt); return; }
         var lines = r.Applied.Lines.ToList();
         if (lines.Count > 5)
             lines = [.. lines.Take(4), new Evolve.Core.Profile.ResearchLine("other", "Other", lines.Skip(4).Sum(l => l.Amount))];
-        float y = res.Position.Y + 120;
         foreach (Evolve.Core.Profile.ResearchLine l in lines)
         {
             string amount = l.Key == "floor" ? $"→ {r.Applied.Research}" : (l.Amount >= 0 ? "+" : "−") + Math.Abs(l.Amount);
-            // The label gets what the amount leaves and wraps (the 295 px 2P+ modal cut "Minimum for a lost run", F5).
-            float aw = Ui.Width(amount, 24);
-            Ui.Text(c, new Vector2(res.End.X - 16 - aw, y), amount, 24, Ui.Txt2);
-            float lh = Ui.Para(c, new Vector2(res.Position.X + 16, y), l.Label, 24, Ui.Txt2, res.Size.X - 44 - aw, 2 * Ui.LineH(24));
-            y += MathF.Max(28, lh + 2);
+            // The label gets what the amount leaves and wraps (a 295 px column cut "Minimum for a lost run", F5).
+            float aw = Ui.Width(amount, TMin, Ui.Bold);
+            Ui.Text(c, new Vector2(b.End.X - aw, y), amount, TMin, Ui.Txt, Ui.Bold);
+            foreach (string line in Ui.Wrap(l.Label, TMin, w - aw - S3, 2)) { Ui.Text(c, new Vector2(x, y), line, TMin, Ui.Txt2, null, w - aw - S3); y += Line(TMin); }
+            y += S1;
         }
-        float rule = MathF.Max(res.Position.Y + 264, y + 4); // wrapped labels push the total down instead of under it
-        c.DrawLine(new Vector2(res.Position.X + 16, rule), new Vector2(res.End.X - 16, rule), Ui.Rule, 1);
-        Ui.Text(c, new Vector2(res.Position.X + 16, rule + 12), $"Total  {r.Before} → {r.After}", 26, Ui.Txt, Ui.Bold);
-        float ny = rule + 48;
-        if (ResearchNote(r) is { Length: > 0 } note)
-            foreach (string line in Ui.Wrap(note, 22, res.Size.X - 32, 2)) { Ui.Text(c, new Vector2(res.Position.X + 16, ny), line, 22, Ui.Txt2); ny += 26; }
-        // The next goal (§20.4, M4 Issue 7): hidden on a read-only profile and when everything is unlocked.
-        if (r.Next is Evolve.Core.Profile.NextGoal next && !r.ReadOnly)
-            foreach (string line in Ui.Wrap(next.Text, 22, res.Size.X - 32, 2)) { Ui.Text(c, new Vector2(res.Position.X + 16, ny), line, 22, Ui.Txt2); ny += 26; }
-        if (!challenges) return;
-        // Challenges (§20.4, M4 Issue 8): up to 2 lines, then the unlock once the card has docked.
-        var highlights = ChallengeHighlights(1);
-        if (highlights.Count == 0) return;
-        float hy = Math.Max(res.Position.Y + 362, ny + 10);
-        Ui.Text(c, new Vector2(res.Position.X + 16, hy), "⚑ CHALLENGE", 22, Ui.Txt2, Ui.Bold);
-        float cy = hy + 30;
-        foreach (Evolve.Core.Profile.ChallengeOutcome o in highlights)
-            cy += Ui.Para(c, new Vector2(res.Position.X + 16, cy), ChallengeLine(o, 1), 22, o.Completed ? Ui.Txt : Ui.Txt2, res.Size.X - 32, 3 * Ui.LineH(22), o.Completed ? Ui.Bold : Ui.Body);
-        if (!_cardOpen && NewUnlockLine() is { Length: > 0 } nu)
-            Ui.Para(c, new Vector2(res.Position.X + 16, cy + 4), nu, 22, Ui.Txt, res.Size.X - 32, 3 * Ui.LineH(22), Ui.Bold);
+        y += S1;
+        c.DrawLine(new Vector2(x, y), new Vector2(b.End.X, y), Ui.Rule, 1);
+        y += S2;
+        Ui.Text(c, new Vector2(x, y), $"Total  {r.Before} → {r.After}", TBody, Ui.Txt, Ui.Bold, w);
+        y += Line(TBody) + S2;
+        if (NextLine() is { Length: > 0 } next) TextBlock(c, new Rect2(x, y, w, b.End.Y - y), next, TMin, Ui.Txt2);
     }
 
-    /// <summary>The NEW UNLOCK card's text: names, where they show up, who completed it.</summary>
-    private List<string> CardLines(World w)
+    /// <summary>The run's numbers, in the order they matter; the 1P screen shows the first three.</summary>
+    private List<(string Name, string Value)> RunStats(int p)
     {
-        var lines = new List<string>();
-        if (_research is not ResearchView r) return lines;
+        if (_stats[p] is not PlayerStats s || _w is not World w) return [];
+        string N(float v) => v.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
+        string best = "—";
+        if (s.Weapons.Where(x => x.Damage > 0).MaxBy(x => x.Damage) is WeaponStats top && w.Content.HasWeapon(top.Id))
+        {
+            best = w.Content.Weapon(top.Id).ShortDisplay;
+            for (int i = 0; i < w.WeaponCount(p); i++)
+                if (w.Content.WeaponList[w.WeaponAt(p, i).Weapon] is WeaponDef d && d.Id == top.Id) { best += $" {(Ui.IsEvolved(d.Tags) ? "E" : "T")}{w.WeaponAt(p, i).Tier}"; break; }
+        }
+        return [("Damage dealt", N(s.DamageDealt)), ("Kills", N(s.Kills)), ("Best weapon", best), ("HP healed", N(s.Healed)), ("Revived", N(s.Revived)), ("◎ spent", N(s.Spent))];
+    }
+
+    /// <summary>One run stat on a line: its name, and its value at the right. Returns the height.</summary>
+    private static float StatRow(CanvasItem c, Vector2 at, float w, string name, string value)
+    {
+        float vw = Ui.Width(value, TMin, Ui.Bold);
+        Ui.Text(c, at, name, TMin, Ui.Txt2, null, w - vw - S2);
+        Ui.Text(c, at + new Vector2(w - vw, 0), value, TMin, Ui.Txt, Ui.Bold);
+        return Line(TMin);
+    }
+
+    /// <summary>The build sheet's last page: all six run stats.</summary>
+    private void StatsPage(CanvasItem c, Rect2 b, int p)
+    {
+        List<(string Name, string Value)> stats = RunStats(p);
+        if (stats.Count == 0) { TextBlock(c, b, "Nothing was counted this run.", TBody, Ui.Txt2); return; }
+        if (b.Size.X < 600) // a player's column: plain rows
+        {
+            float y = b.Position.Y;
+            foreach ((string name, string value) in stats) y += StatRow(c, new Vector2(b.Position.X, y), b.Size.X, name, value) + S1;
+            return;
+        }
+        float tw = (b.Size.X - 2 * S2) / 3, th = Line(TMin) + Line(TNum) + S2;
+        for (int i = 0; i < stats.Count; i++)
+            StatTile(c, new Rect2(b.Position + new Vector2(i % 3 * (tw + S2), i / 3 * (th + S2)), new Vector2(tw, th)), stats[i].Name, stats[i].Value, false, [], Kit.LinkState.None);
+    }
+
+    /// <summary>What the NEW UNLOCK card says per challenge: what it is, who did it, where it shows up.</summary>
+    private List<(string Id, string Name, string By, string Where)> CardEntries(World w)
+    {
+        var list = new List<(string, string, string, string)>();
+        if (_research is not ResearchView r) return list;
         foreach (Evolve.Core.Profile.ChallengeOutcome o in r.Applied.Challenges.Where(o => o.Unlocked.Length > 0))
         {
-            lines.AddRange(o.Lines);
-            lines.Add(o.Unlocked.Any(w.Content.HasCharacter) ? "Playable now in character select" : "In shops and level-ups from your next run");
-            lines.Add($"⚑ {o.Display}" + (o.Slot >= 0 && w.Setup.PlayerCount > 1 ? $" · completed by P{o.Slot + 1}" : " · completed"));
+            string by = (o.Slot >= 0 ? $"completed by {Shapes[o.Slot]} P{o.Slot + 1}" : "completed") + $" · {o.Display}";
+            string id = o.Unlocked.FirstOrDefault(w.Content.HasCharacter) ?? o.Unlocked[0];
+            list.Add((id, string.Join(" · ", o.Lines.Select(l => l.Replace(" unlocked", "", StringComparison.Ordinal))), by,
+                w.Content.HasCharacter(id) ? "Playable now in character select" : "In shops and level-ups from your next run"));
         }
-        return lines;
+        return list;
     }
 
-    /// <summary>The NEW UNLOCK card (§20.4, minimal): dim, a centred box, the unlock lines, Ⓐ OK.</summary>
+    /// <summary>The NEW UNLOCK card (mockups.md §8): the subject's portrait when there is one, its name, who did it, Ⓐ OK.</summary>
     private void UnlockCard(UiCanvas c, World w)
     {
-        c.DrawRect(new Rect2(0, 112, Ui.W, Ui.H - 112), new Color(0, 0, 0, 0.6f)); // the header stays readable
-        Ui.Probe?.Cover(c, new Rect2(0, 112, Ui.W, Ui.H - 112)); // the screen under the card is out of play (text-fit probe)
-        var box = new Rect2(340, 250, 600, 300);
-        Ui.Box(c, box, Ui.ModalBg with { A = 1f }, Ui.Txt, 2, 8);
-        Ui.Text(c, box.Position + new Vector2(0, 18), "NEW UNLOCK", 36, Ui.Txt, Ui.Bold, box.Size.X, HorizontalAlignment.Center);
-        float y = box.Position.Y + 80;
-        List<string> lines = CardLines(w);
-        for (int i = 0; i < lines.Count && y < box.End.Y - 60; i++)
+        var all = new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000);
+        c.DrawRect(all, Ui.ScrimModal);
+        Ui.Probe?.Cover(c, new Rect2(0, 0, Ui.W, Ui.H)); // the screen under the card is out of play (text-fit probe)
+        var entries = CardEntries(w);
+        CharacterDef? subject = entries.Select(e => w.Content.CharacterList.FirstOrDefault(x => x.Id == e.Id)).FirstOrDefault(x => x != null);
+        float hintH = HintH, text = 600 - 2 * S4 - (subject != null ? 128 + S4 : 0), need = 0;
+        foreach (var e in entries) need += Ui.Wrap(e.Name, TNum, text, 3, Ui.Bold).Count * Line(TNum) + Ui.Wrap(e.By, TMin, text, 2, Ui.Bold).Count * Line(TMin) + S1 + Ui.Wrap(e.Where, TBody, text, 2).Count * Line(TBody) + S3;
+        float h = Math.Clamp(need + Line(TLabel) + S5 + hintH + S5, 300, 720);
+        var r = new Rect2(340, (Ui.H - h) / 2, 600, h);
+        Rect2 b = Modal(c, r, "NEW UNLOCK", 0, 1, true);
+        Ticks(c, r);
+        float x = b.Position.X, y = b.Position.Y;
+        if (subject != null)
         {
-            bool head = lines[i].Contains(" unlocked", StringComparison.Ordinal);
-            Ui.Text(c, new Vector2(box.Position.X + 20, y), lines[i], head ? 30 : 22, head ? Ui.Txt : Ui.Txt2, head ? Ui.Bold : null, box.Size.X - 40, HorizontalAlignment.Center);
-            y += head ? 44 : 30;
+            SelectScreen.Figure(c, w.Content, subject, new Rect2(x, y, 128, 128), false);
+            x += 128 + S4;
         }
-        bool kb = Ui.IsKeyboard(DeviceOf(0));
-        Ui.Text(c, new Vector2(box.End.X - 120, box.End.Y - 40), kb ? "Enter OK" : "Ⓐ OK", 22, Ui.Txt);
-    }
-
-    /// <summary>2P+ band (ui-ux §20.4): one line, "+32 research data · total 64 → 96".</summary>
-    private string ResearchBand()
-    {
-        if (Research is not ResearchView r) return "";
-        if (r.Applied.NoResearch is string why) return "▣ " + why;
-        string note = ResearchNote(r);
-        string next = r.Next is Evolve.Core.Profile.NextGoal g && !r.ReadOnly ? " · " + char.ToLowerInvariant(g.Text[0]) + g.Text[1..] : "";
-        return $"▣ +{r.Applied.Research} research data · total {r.Before} → {r.After}" + (note.Length > 0 ? " · " + note : next);
+        foreach (var e in entries)
+        {
+            foreach (string line in Ui.Wrap(e.Name, TNum, text, 3, Ui.Bold)) { Ui.Text(c, new Vector2(x, y), line, TNum, Ui.Txt, Ui.Bold, text); y += Line(TNum); }
+            foreach (string line in Ui.Wrap(e.By, TMin, text, 2, Ui.Bold)) { Ui.Text(c, new Vector2(x, y), line, TMin, Ui.Txt2, Ui.Bold, text); y += Line(TMin); }
+            y += S1;
+            foreach (string line in Ui.Wrap(e.Where, TBody, text, 2)) { Ui.Text(c, new Vector2(x, y), line, TBody, Ui.Txt, null, text); y += Line(TBody); }
+            y += S3;
+        }
+        HintBar(c, new Rect2(b.Position.X, b.End.Y - hintH, b.Size.X, hintH), [("A", "OK")], Ui.IsKeyboard(DeviceOf(0)));
     }
 
     /// <summary>The run was abandoned from the pause menu: the header says so (pause-menu §7, Q-132). Main resets it per run.</summary>
@@ -218,8 +266,9 @@ public sealed class ResultsScreen
         _layer.Visible = true;
         _openedAt = _time;
         _launchBy = -1;
-        _focus = 0;
+        _focus = RetryBlocked(w, out _) ? 1 : 0;
         _focusBy = -1;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) { _stats[p] = w.IsActive(p) ? StatsOf(p) : null; _sheets[p].Reset(); }
         _launchKind = ResultsAction.None;
         Array.Clear(_details);
         Array.Clear(_researchModal);
@@ -228,12 +277,12 @@ public sealed class ResultsScreen
 
     public void Close() => _layer.Visible = false;
 
-    /// <summary>Text-fit probe (self-test): past the input guard, with the NEW UNLOCK card, a research modal or build details up.</summary>
-    internal void ProbeState(bool card, bool research, bool details)
+    /// <summary>Text-fit probe (self-test): past the input guard, with the NEW UNLOCK card, the research lines or the builds (on a page) up.</summary>
+    internal void ProbeState(bool card, bool research, bool details, int page = 0)
     {
         _openedAt = _time - 2 * Guard;
         _cardOpen = card;
-        for (int p = 0; p < SimConstants.MaxPlayers; p++) { _researchModal[p] = research; _details[p] = details; }
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) { _researchModal[p] = research; _details[p] = details; _sheets[p].Reset(); for (int i = 0; i < page; i++) _sheets[p].Page(+1); }
         _canvas.QueueRedraw();
     }
 
@@ -265,7 +314,7 @@ public sealed class ResultsScreen
             if (!w.IsActive(p)) continue;
             MenuEdges e = _e[p];
             if (_time - _openedAt >= Guard && _script[p].Count > 0 && !_script[p].Peek().StartsWith("wait", StringComparison.Ordinal))
-                e.Inject(_script[p].Dequeue().ToLowerInvariant() switch { "a" => Btn.A, "b" => Btn.B, "x" => Btn.X, "y" => Btn.Y, "left" => Btn.Left, "right" => Btn.Right, _ => Btn.Start });
+                e.Inject(_script[p].Dequeue().ToLowerInvariant() switch { "a" => Btn.A, "b" => Btn.B, "x" => Btn.X, "y" => Btn.Y, "lb" => Btn.LB, "rb" => Btn.RB, "up" => Btn.Up, "down" => Btn.Down, "left" => Btn.Left, "right" => Btn.Right, _ => Btn.Start });
             else if (_time - _openedAt >= Guard && _script[p].Count > 0) _script[p].Dequeue();
             e.Update(buttons(p), (float)delta);
             if (_time - _openedAt < Guard) continue; // mashing from the fight can't skip the screen
@@ -275,10 +324,14 @@ public sealed class ResultsScreen
                 continue; // the exits are inert under the card
             }
             if (cardClosed) continue; // the press that closed the card is swallowed for everyone this frame
-            if (_details[p]) { if (e.Pressed(Btn.B) || e.Pressed(Btn.Y)) _details[p] = false; continue; } // a modal takes this player's input
+            if (_details[p]) // the sheet takes this player's input; Ⓨ turns its detail while there is more, else it closes like Ⓑ
+            {
+                if (e.Pressed(Btn.B) || !_sheets[p].Update(e) && e.Pressed(Btn.Y)) _details[p] = false;
+                continue;
+            }
             if (_researchModal[p]) { if (e.Pressed(Btn.B) || e.Pressed(Btn.X)) _researchModal[p] = false; continue; }
-            if (e.Pressed(Btn.Y)) { _details[p] = true; continue; }
-            if (e.Pressed(Btn.X) && w.Setup.PlayerCount > 1 && _research != null) { _researchModal[p] = true; continue; } // 1P: already on screen
+            if (e.Pressed(Btn.Y)) { _sheets[p].Reset(); _details[p] = true; continue; }
+            if (e.Pressed(Btn.X) && _research != null) { _researchModal[p] = true; continue; }
             if (!IsConnected(p)) continue; // a disconnected slot can't start or cancel anything
             if (e.Pressed(Btn.B) && _launchBy >= 0)
             {
@@ -315,11 +368,11 @@ public sealed class ResultsScreen
     /// <summary>Headless check (self-test): the screen builds its text for this world without error. Returns lines drawn.</summary>
     public int Exercise(World w)
     {
-        var lines = new List<string> { Outcome(w), Track(w), Totals(w), ResearchBand(), NewUnlockLine(), _research?.Next?.Text ?? "" };
+        var lines = new List<string> { Outcome(w), string.Join(" ", Track(w).Select(t => t.Text)), NextLine(), NewUnlockLine() };
         lines.AddRange(ChallengeHighlights(w.Setup.PlayerCount).Select(o => ChallengeLine(o, w.Setup.PlayerCount)));
-        if (_cardOpen) lines.AddRange(CardLines(w));
+        if (_cardOpen) lines.AddRange(CardEntries(w).SelectMany(e => new[] { e.Name, e.By, e.Where }));
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
-            if (w.IsActive(p)) lines.AddRange(BuildLines(w, p, w.Setup.PlayerCount));
+            if (w.IsActive(p)) lines.AddRange(Enumerable.Range(0, w.WeaponCount(p)).Select(i => w.Content.WeaponList[w.WeaponAt(p, i).Weapon].ShortDisplay));
         return lines.Count(l => l.Length > 0);
     }
 
@@ -349,211 +402,215 @@ public sealed class ResultsScreen
         return difficulty.Length > 0 ? $"{head} · {Clock(w.RunTicks)} · {difficulty}" : $"{head} · {Clock(w.RunTicks)}";
     }
 
-    /// <summary>"W1 ⧗✓ W2 ✕✓ ◇★◎ W3 ⊛✓ ♜✓ …": wave glyph + ✓ cleared / ✗ failed / ☠ lost / · not reached; choice points ◇ + the reward.</summary>
-    private static string Track(World w)
+    /// <summary>"W1 ⧗✓ W2 ✕✓ ◇★◎ W3 ⊛✓ ♜✓ …": wave glyph + ✓ cleared / ✗ failed or lost / · not reached; choice points ◇ + the reward.</summary>
+    private static List<(string Text, bool Dim)> Track(World w)
     {
-        var parts = new List<string>();
+        var parts = new List<(string, bool)>();
         for (int i = 0; i < w.SlotOutcomes.Count; i++)
         {
             RunSlot s = w.SlotAt(i);
             SlotOutcome o = w.SlotOutcomes[i];
-            if (o.Result == SlotResult.NotReached) { parts.Add("·"); continue; }
+            if (o.Result == SlotResult.NotReached) { parts.Add(("·", true)); continue; }
             WaveTypeDef t = w.Content.Wave(w.WaveIdAt(i)).Type;
-            string mark = o.Result switch { SlotResult.Cleared => "✓", SlotResult.Failed => "✗", _ => "☠" };
+            string mark = o.Result switch { SlotResult.Cleared => "✓", _ => "✗" };
             if (s.IsChoice && o.Branch >= 0 && w.BranchAt(i, o.Branch).Reward is string rid)
             {
-                BranchRewardDef r = w.Content.BranchReward(rid).Def;
-                if (r.Logic != "reward/none") parts.Add($"◇{r.Icon}");
+                CompiledBranchReward r = w.Content.BranchReward(rid);
+                if (!r.IsNone) parts.Add(($"◇ {r.Def.Icon}", false));
             }
-            parts.Add(s.Role != null ? $"{t.Icon}{mark}" : $"{ObjectiveHud.SlotLabel(w, i)} {t.Icon}{mark}");
+            parts.Add((s.Role != null ? $"{t.Icon} {mark}" : $"{ObjectiveHud.SlotLabel(w, i)} {t.Icon}{mark}", o.Result != SlotResult.Cleared));
         }
-        return string.Join("  ", parts);
+        return parts;
     }
 
-    private static string Totals(World w)
-    {
-        int cleared = w.SlotOutcomes.Count(o => o.Result == SlotResult.Cleared);
-        int failed = w.SlotOutcomes.Count(o => o.Result == SlotResult.Failed);
-        return $"waves {cleared} / {w.SlotOutcomes.Count}" + (failed > 0 ? $" · {failed} failed" : "");
-    }
+    // ------------------------------------------------------------------ drawing (mockups.md §8)
 
-    private static List<string> BuildLines(World w, int p, int n)
-    {
-        var lines = new List<string>();
-        var implants = new List<string>();
-        foreach (string slot in Ui.BodySlots)
-            if (w.ImplantIn(p, slot) is string id) implants.Add(n == 1 ? $"{Ui.SlotWord(slot)} {w.Content.Mutation(id).Display}" : w.Content.Mutation(id).Display);
-        if (implants.Count > 0) lines.Add(n == 1 ? string.Join(" · ", implants) : "Implants: " + string.Join(" · ", implants));
-        var strains = new List<string>();
-        foreach (StrainDef s in w.Content.StrainList)
-        {
-            int count = w.StrainCount(p, s.Tag);
-            if (count == 0) continue;
-            int sets = w.ActiveSetBonuses(p).Count(k => k.StartsWith(s.Id + "#", StringComparison.Ordinal));
-            strains.Add($"{s.Display} {count}{new string('★', sets)}");
-        }
-        if (strains.Count > 0) lines.Add(string.Join(" · ", strains));
-        var serums = w.Mutations(p).Where(id => w.Content.Mutation(id).Kind == MutationKind.Serum).ToList();
-        var items = w.Items(p);
-        if (n == 1)
-        {
-            lines.Add("Serums: " + (serums.Count == 0 ? "—" : string.Join(" · ", serums.GroupBy(x => x).Select(g => w.Content.Mutation(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : "")))));
-            lines.Add("Items: " + (items.Count == 0 ? "—" : string.Join(" · ", items.GroupBy(x => x).Select(g => w.Content.Item(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : "")))));
-        }
-        else lines.Add($"{serums.Count} serum{(serums.Count == 1 ? "" : "s")} · {items.Count} item{(items.Count == 1 ? "" : "s")}");
-        return lines;
-    }
-
-    // ------------------------------------------------------------------ drawing (§15.2)
+    private const float X0 = 38, X1 = 1242, ExitY = 688;
+    private static float HintH => MathF.Max(32, Line(TMin) + 8);
 
     private void Paint(UiCanvas c)
     {
         if (_w is not World w || !Visible) return;
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0.03f, 0.035f, 0.045f, 0.94f));
         int n = w.Setup.PlayerCount;
-        // Header strip.
-        var head = new Rect2(38, 24, 1204, 88);
-        Ui.Box(c, head, Ui.Strip, new Color("#333a46"), 1, 6);
-        string outcome = Outcome(w);
+        using var text = Ui.TextFor(n); // Q-182
+        Backdrop(c, new Vector2(Ui.W, Ui.H));
+        // Header: the outcome, then the run track (it wraps at large text).
+        float titleW = X1 - X0;
+        Ui.Block title = Ui.Layout(Outcome(w), TTitle, titleW, Line(TTitle), Ui.Bold, 1);
+        Ui.Draw(c, new Vector2(X0, 24), title, Ui.Txt, titleW);
+        float trackH = MathF.Max(36, Line(TMin) + 10), rowY = 24 + Line(TTitle) + S1, tx = X0;
+        foreach ((string part, bool dim) in Track(w))
+        {
+            float tw = Ui.Width(part, TMin, Ui.Bold) + S5;
+            if (tx + tw - S5 > X1) { tx = X0; rowY += Line(TMin); }
+            Ui.TextMid(c, new Vector2(tx, rowY), trackH, part, TMin, dim ? Ui.Txt2 : Ui.Txt, Ui.Bold);
+            tx += tw;
+        }
+        float top = MathF.Max(124, rowY + trackH + S3), bottom = ExitY - S4;
+        if (n == 1) Solo(c, w, top, bottom); else Team(c, w, n, top, bottom);
+        Exits(c, w, n);
+        if (n == 1 && _details[0])
+        {
+            // The whole build, over everything but its own hints.
+            Backdrop(c, new Vector2(Ui.W, Ui.H));
+            Ui.Probe?.Cover(c, new Rect2(0, 0, Ui.W, Ui.H));
+            _sheets[0].Draw(c, new Rect2(X0, 24, X1 - X0, 776 - HintH - S3 - 24), w, 0, SheetSize.Wide);
+            HintBar(c, new Rect2(X0, 776 - HintH, X1 - X0, HintH), _sheets[0].Hints(), Ui.IsKeyboard(DeviceOf(0)));
+        }
+        if (_cardOpen && _time - _openedAt >= Guard) UnlockCard(c, w);
+    }
+
+    /// <summary>1P: the weapons and strain rings; the research total and three run stats on the right.</summary>
+    private void Solo(UiCanvas c, World w, float top, float bottom)
+    {
+        float width = 768, y = top;
+        y += Caps(c, new Vector2(X0, y), "YOUR BUILD", width) + S2;
+        float tw = (width - S2) / 2, th = MathF.Max(92, TileMin(tw).Y);
+        y += Tiles(c, w, 0, new Vector2(X0, y), tw, th, S2) + S4;
+        Rings(c, w, 0, new Vector2(X0, y), IconCard, S5, width, 99);
+
+        float rx = 830, rw = X1 - 830, ry = top;
+        if (_researchModal[0])
+        {
+            var r = new Rect2(rx, top, rw, bottom - top);
+            Rect2 b = Modal(c, r, "RESEARCH DATA", 0, 1, false);
+            ResearchLines(c, new Rect2(b.Position, new Vector2(b.Size.X, b.Size.Y - HintH - S1)));
+            HintBar(c, new Rect2(b.Position.X, b.End.Y - HintH, b.Size.X, HintH), [("B", "Back")], Ui.IsKeyboard(DeviceOf(0)));
+            return;
+        }
+        Chip(c, new Vector2(rx, ry), ChipKind.Research, "RESEARCH DATA", G.Chip);
+        ry += ChipH + S1;
+        if (_research is ResearchView res)
+        {
+            if (res.Applied.NoResearch is string why) ry += TextBlock(c, new Rect2(rx, ry, rw, Line(TBody) * 3), why, TBody, Ui.Txt) + S2;
+            else
+            {
+                Ui.Text(c, new Vector2(rx, ry), $"+{res.Applied.Research}", TDisplay, Ui.Txt, Ui.Bold, rw);
+                ry += Line(TDisplay) + S1;
+                if (NextLine() is { Length: > 0 } next) ry += TextBlock(c, new Rect2(rx, ry, rw, Line(TMin) * 2), next, TMin, Ui.Txt, Ui.Bold) + S2;
+                foreach (Evolve.Core.Profile.ChallengeOutcome o in ChallengeHighlights(1))
+                    ry += TextBlock(c, new Rect2(rx, ry, rw, Line(TMin) * 2), ChallengeLine(o, 1), TMin, o.Completed ? Ui.Txt : Ui.Txt2) + S1;
+                if (!_cardOpen && NewUnlockLine() is { Length: > 0 } nu) ry += TextBlock(c, new Rect2(rx, ry, rw, Line(TMin) * 3), nu, TMin, Ui.Txt, Ui.Bold) + S1;
+            }
+        }
+        List<(string Name, string Value)> stats = [.. RunStats(0).Take(3)];
+        if (stats.Count == 0) return;
+        ry += S5;
+        var box = new Rect2(rx, ry, rw, (Line(TMin) + S1) * (stats.Count + 1) + S3 * 2);
+        Ui.Box(c, box, Ui.Panel, Ui.LineFrame, Hair, RMd);
+        float yy = box.Position.Y + S3, bx = rx + S3, bw = rw - 2 * S3;
+        yy += Caps(c, new Vector2(bx, yy), "RUN STATS", bw) + S1;
+        foreach ((string name, string value) in stats) yy += StatRow(c, new Vector2(bx, yy), bw, name, value) + S1;
+    }
+
+    /// <summary>2P+: the research band, then a column per player with their weapons and top strains; Ⓨ and Ⓧ open in it.</summary>
+    private void Team(UiCanvas c, World w, int n, float top, float bottom)
+    {
+        float bandH = MathF.Max(Line(TMin) * 2 + S3, 68), right = X1 - S3;
+        Ui.Box(c, new Rect2(X0, top, X1 - X0, bandH), Ui.Strip, Ui.LineFrame, Hair, RSm);
+        if (_research is ResearchView res)
+        {
+            string? why = res.Applied.NoResearch;
+            float bx = X0 + S3 + Chip(c, new Vector2(X0 + S3, top + (bandH - ChipH) / 2), ChipKind.Research, why != null ? "RESEARCH DATA" : $"+{res.Applied.Research}", G.Chip) + S4;
+            var highlights = ChallengeHighlights(n);
+            string one = why ?? NextLine();
+            string two = !_cardOpen && NewUnlockLine() is { Length: > 0 } nu ? nu : highlights.Count > 0 ? ChallengeLine(highlights[0], n) : "";
+            int rows = (one.Length > 0 ? 1 : 0) + (two.Length > 0 ? 1 : 0);
+            float by = top + (bandH - Line(TMin) * rows) / 2;
+            if (one.Length > 0) { Ui.Text(c, new Vector2(bx, by), one, TMin, Ui.Txt, Ui.Bold, right - bx); by += Line(TMin); }
+            if (two.Length > 0) Ui.Text(c, new Vector2(bx, by), two, TMin, Ui.Txt2, null, right - bx);
+        }
+        float cy = top + bandH + S3;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!w.IsActive(p)) continue;
+            var col = new Rect2(X0 + p * 303, cy, 295, bottom - cy);
+            bool kb = Ui.IsKeyboard(DeviceOf(p)), left = w.HasLeft(p), gone = !IsConnected(p);
+            if (_details[p] || _researchModal[p])
+            {
+                // Over the player's own column, down to its hint row.
+                Ui.Box(c, col, Ui.Panel, Ui.PlayerColor(p), FrameW, RMd);
+                var hint = new Rect2(col.Position.X + S3, col.End.Y - S2 - HintH, col.Size.X - 2 * S3, HintH);
+                var r = new Rect2(col.Position + new Vector2(FrameW, FrameW), new Vector2(col.Size.X - 2 * FrameW, hint.Position.Y - S1 - col.Position.Y - FrameW));
+                if (_details[p]) _sheets[p].Draw(c, r, w, p, SheetSize.Column, "BUILD");
+                else ResearchLines(c, Modal(c, r, "RESEARCH DATA", 0, 1, false));
+                HintBar(c, hint, _details[p] ? _sheets[p].Hints() : [("B", "Back")], kb);
+                continue;
+            }
+            string words = left ? LeftAt[p].Length > 0 ? $"Left at {LeftAt[p]}" : "Left the run" : gone ? "Controller disconnected" : "";
+            Rect2 b = PlayerFrame(c, col, p, words.Length > 0 ? FrameState.Disconnected : FrameState.Active, BuildSheet.CharacterName(w.Character(p)?.Display ?? ""), _time, kb, words: words);
+            float x = b.Position.X, y = b.Position.Y + (words.Length > 0 ? Line(TBody) + S2 : 0), tw = (b.Size.X - S1) / 2;
+            y += Tiles(c, w, p, new Vector2(x, y), tw, TileMin(tw).Y, S1) + S3;
+            Rings(c, w, p, new Vector2(x, y), IconMin, S2, b.Size.X, 3);
+            if (!gone) HintBar(c, new Rect2(x, b.End.Y - HintH, b.Size.X, HintH), _research != null ? [("Y", "Build"), ("X", "Research")] : [("Y", "Build")], kb);
+        }
+    }
+
+    /// <summary>A player's weapons, 2 across; a slot they didn't fill draws nothing. Returns the height (at least two rows).</summary>
+    private static float Tiles(CanvasItem c, World w, int p, Vector2 at, float tw, float th, float gap)
+    {
+        for (int i = 0; i < w.WeaponCount(p); i++)
+        {
+            var r = new Rect2(at + new Vector2(i % 2 * (tw + gap), i / 2 * (th + gap)), new Vector2(tw, th));
+            WeaponSlot ws = w.WeaponAt(p, i);
+            WeaponDef d = w.Content.WeaponList[ws.Weapon];
+            string[] tags = w.EffectiveTags(p, ws.Weapon);
+            float room = tw - 2 * S2 - IconMin - S1;
+            bool evolved = Ui.IsEvolved(d.Tags);
+            string name = Ui.First(room, TLabel, Ui.Bold, d.Display, d.ShortDisplay, d.ShortDisplay.Split(' ')[0]);
+            Tile(c, r, TileState.Filled, name, Ui.ModeIcon(tags) switch { G.Aimed => CardKind.Aimed, G.Hybrid => CardKind.Hybrid, _ => CardKind.Auto }, ws.Tier, evolved);
+            if (evolved) Ui.Frame(c, r.Grow(-3), Ui.Txt2, 1, RSm);
+            // The element sits on the tier row, so it never takes the name's room; hollow = given by a mutation.
+            if (w.WeaponElement(p, ws.Weapon) is ElementDef el)
+                Ui.Element(c, el.Tag, new Vector2(r.End.X - S2 - IconMin, r.Position.Y + S2 + Line(TLabel) + S1 + (Line(TMin) - IconMin) / 2), IconMin, w.FillSourceOf(p, ws.Weapon) != null);
+        }
+        int rows = Math.Max(2, (w.WeaponCount(p) + 1) / 2);
+        return rows * th + (rows - 1) * gap;
+    }
+
+    /// <summary>The player's strains, most complete first: ring and pips each, "+n" for what doesn't fit.</summary>
+    private static void Rings(CanvasItem c, World w, int p, Vector2 at, float s, float gap, float width, int most)
+    {
+        var strains = w.Content.StrainList.Select(d => (Def: d, Count: w.StrainCount(p, d.Tag))).Where(x => x.Count > 0).OrderByDescending(x => x.Count).ToList();
+        float x = at.X, end = at.X + width;
+        for (int i = 0; i < strains.Count; i++)
+        {
+            float pips = 3 * MathF.Max(4f, s * 0.24f) + 2 * MathF.Max(2f, s * 0.12f), rest = i + 1 < strains.Count ? gap + Ui.Width($"+{strains.Count}", TMin, Ui.Bold) : 0;
+            if (i >= most || x + s + S1 + pips + rest > end) { Ui.TextMid(c, new Vector2(x, at.Y), s, $"+{strains.Count - i}", TMin, Ui.Txt2, Ui.Bold); return; }
+            Ui.TagMark(c, strains[i].Def.Tag, new Vector2(x, at.Y), s);
+            x += s + S1;
+            x += Ui.Pips(c, new Vector2(x, at.Y), s, Math.Min(strains[i].Count, 3), 3, Ui.Txt) + gap;
+        }
+    }
+
+    /// <summary>§19.3: three plain exits, one shared focus (◀▶, Ⓐ); 2P+ confirms with a short cancelable countdown on the line under them.</summary>
+    private void Exits(UiCanvas c, World w, int n)
+    {
+        bool open = _time - _openedAt >= Guard, blocked = RetryBlocked(w, out int gone);
+        float bh = MathF.Max(56, Line(TLabel) + 20), hy = 792 - HintH;
+        for (int i = 0; i < 3; i++)
+        {
+            var r = new Rect2(X0 + i * 422, ExitY, 360, bh);
+            bool on = open && i == _focus, off = i == 0 && blocked;
+            ListRow(c, r, ExitNames[i], focus: on, disabled: off, reason: off ? $"{Shapes[gone]} P{gone + 1} left" : "");
+            int by = n == 1 ? 0 : _focusBy;
+            if (on && by >= 0) Ui.Draw(c, Ui.Shape(by), r.Position - new Vector2(IconMin, IconMin) * 0.5f, IconMin, Ui.PlayerColor(by));
+        }
+        bool kb = Ui.IsKeyboard(DeviceOf(_focusBy >= 0 ? _focusBy : 0));
         if (_launchBy >= 0)
         {
             float launch = w.Content.Run(w.Run!.Value.Id).ResultsLaunchSeconds;
-            int left = (int)MathF.Ceiling(launch - (float)(_time - _launchAt));
-            string what = _launchKind switch { ResultsAction.Retry => "Retry", ResultsAction.MainMenu => "Main menu", _ => "Character select" };
-            outcome = $"P{_launchBy + 1}: {what} in {Math.Max(0, left)} · {(Ui.IsKeyboard(DeviceOf(_launchBy)) ? "Bksp" : "Ⓑ")} cancels";
+            int left = Math.Max(0, (int)MathF.Ceiling(launch - (float)(_time - _launchAt)));
+            string what = _launchKind switch { ResultsAction.Retry => "Retry", ResultsAction.MainMenu => "Menu", _ => "Character select" };
+            Ui.Draw(c, Ui.Shape(_launchBy), new Vector2(X0, hy + (HintH - IconMin) / 2), IconMin, Ui.PlayerColor(_launchBy));
+            Ui.TextMid(c, new Vector2(X0 + IconMin + S2, hy), HintH, $"P{_launchBy + 1}: {what} in {left} · {(Ui.IsKeyboard(DeviceOf(_launchBy)) ? "Bksp" : "Ⓑ")} cancels", TMin, Ui.Txt, Ui.Bold, 700);
         }
-        Ui.Text(c, head.Position + new Vector2(16, 6), outcome, 30, w.RunOutcome == RunOutcome.Lost && _launchBy < 0 ? new Color("#FF4D6D") : Ui.Txt, Ui.Bold, head.Size.X - 32);
-        Ui.Text(c, head.Position + new Vector2(16, 50), Track(w), 24, Ui.Txt, null, head.Size.X - 280);
-        string totals = Totals(w);
-        Ui.Text(c, new Vector2(head.End.X - 16 - Ui.Width(totals, 24), head.Position.Y + 50), totals, 24, Ui.Txt2);
-        if (_time < _toastUntil) Ui.Text(c, new Vector2(head.End.X - 16 - Ui.Width(_toast, 22), head.Position.Y + 12), _toast, 22, Ui.Txt);
-        if (n == 1)
+        else if (open && !(n == 1 && (_details[0] || _researchModal[0])))
+            HintBar(c, new Rect2(X0, hy, 640, HintH), n > 1 ? [("A", "Select")] : _research != null ? [("A", "Select"), ("Y", "Build"), ("X", "Research")] : [("A", "Select"), ("Y", "Build")], kb);
+        if (_time < _toastUntil)
         {
-            Column(c, w, 0, new Rect2(38, 124, 780, 540), 1);
-            if (_details[0]) Details(c, w, 0, new Rect2(38, 124, 780, 540));
-            var res = new Rect2(830, 124, 412, 540);
-            Ui.Box(c, res, Ui.Panel, Ui.Rule, 1, 6);
-            ResearchPanel(c, res);
+            float tw = Ui.Width(_toast, TMin, Ui.Bold);
+            Ui.TextMid(c, new Vector2(X1 - tw, hy), HintH, _toast, TMin, Ui.Txt, Ui.Bold);
         }
-        else
-        {
-            Ui.Text(c, new Vector2(38 + 16, 124), ResearchBand(), 24, Research?.Applied.NoResearch != null ? Ui.Off : Ui.Txt, null, 1204 - 32);
-            // Band row 2 (§20.4): the challenge line, or the unlock once the card has docked; columns move down to y 204.
-            var highlights = ChallengeHighlights(n);
-            string row2 = !_cardOpen && NewUnlockLine() is { Length: > 0 } nu ? nu : highlights.Count > 0 ? ChallengeLine(highlights[0], n) : "";
-            float top = row2.Length > 0 ? 204 : 160;
-            if (row2.Length > 0) Ui.Text(c, new Vector2(38 + 16, 162), row2, 24, Ui.Txt2, null, 1204 - 32);
-            float[] cols = [38, 341, 644, 947];
-            for (int p = 0; p < SimConstants.MaxPlayers; p++)
-                if (w.IsActive(p))
-                {
-                    Column(c, w, p, new Rect2(cols[p], top, 295, 664 - top), n);
-                    if (_details[p]) Details(c, w, p, new Rect2(cols[p], top, 295, 664 - top));
-                    else if (_researchModal[p]) ResearchModal(c, p, new Rect2(cols[p], top, 295, 664 - top));
-                }
-        }
-        // Hints.
-        var bar = new Rect2(38, 676, 1204, 100);
-        Ui.Box(c, bar, Ui.Strip, new Color("#333a46"), 1, 6);
-        bool kb = Ui.IsKeyboard(DeviceOf(_focusBy >= 0 ? _focusBy : 0));
-        // §19.3: three plain exits, one shared focus (◀▶, A); 2P+ confirms with a short cancelable countdown.
-        bool retryBlocked = RetryBlocked(w, out int gone);
-        for (int i = 0; i < 3; i++)
-        {
-            var b = new Rect2(76 + i * 384, 688, 360, 56);
-            bool on = i == _focus && _time - _openedAt >= Guard;
-            bool off = i == 0 && retryBlocked;
-            Ui.Box(c, b, Ui.Card, on ? Ui.Txt : new Color("#3a4250"), on ? 2 : 1, 6);
-            if (on) Ui.TextMid(c, b.Position + new Vector2(16, 0), b.Size.Y, "▸", 30, Ui.Txt, Ui.Bold);
-            if (on && _focusBy >= 0) Ui.Draw(c, Ui.Shape(_focusBy), b.Position + new Vector2(-9, -11), 18, Ui.PlayerColor(_focusBy));
-            Ui.TextMid(c, b.Position, b.Size.Y, ExitNames[i], 30, off ? Ui.Off : on ? Ui.Txt : Ui.Txt2, Ui.Bold, b.Size.X, HorizontalAlignment.Center);
-            if (off) Ui.Text(c, new Vector2(b.Position.X, b.End.Y + 2), $"P{gone + 1} left", 22, Ui.Off, null, b.Size.X, HorizontalAlignment.Center);
-        }
-        if (_time - _openedAt >= Guard)
-            Ui.Hints(c, new Vector2(bar.Position.X + 16, 750), 26, n > 1 && _research != null
-                ? [("◀▶", "Choose"), ("A", "Confirm"), ("Y", "Build"), ("X", "Research")]
-                : [("◀▶", "Choose"), ("A", "Confirm"), ("Y", "Build details")], kb, 22, bar.End.X);
-        if (_cardOpen && _time - _openedAt >= Guard) UnlockCard(c, w);
-        // TBD (user 2026-11-13): more fun stats on this page later.
-    }
-
-    /// <summary>2P+ research breakdown (§20.4): the 1P panel's lines as a modal in the player's own column; Ⓑ or Ⓧ closes it.</summary>
-    private void ResearchModal(UiCanvas c, int p, Rect2 r)
-    {
-        Ui.Box(c, r, Ui.ModalBg with { A = 1f }, Ui.PlayerColor(p), 2, 6);
-        ResearchPanel(c, r, challenges: false);
-        Ui.Hints(c, new Vector2(r.Position.X + 14, r.End.Y - 38), 28, [("B", "Close")], Ui.IsKeyboard(DeviceOf(p)), 22, r.End.X - 14);
-    }
-
-    /// <summary>Build details (§15.3): the full final build in the player's own column; Ⓑ or Ⓨ closes it.</summary>
-    private static void Details(CanvasItem c, World w, int p, Rect2 r)
-    {
-        Ui.Box(c, r, Ui.ModalBg with { A = 1f }, Ui.PlayerColor(p), 2, 6); // opaque: the column underneath must not show through
-        float x = r.Position.X + 14, y = r.Position.Y + 10, wmax = r.Size.X - 28;
-        var lines = new List<(string Text, bool Head)> { ("BUILD DETAILS", true) };
-        lines.Add(("Weapons", true));
-        for (int i = 0; i < w.WeaponCount(p); i++)
-        {
-            WeaponSlot ws = w.WeaponAt(p, i);
-            WeaponDef wd = w.Content.WeaponList[ws.Weapon];
-            lines.Add(($"{wd.Display} {(Ui.IsEvolved(wd.Tags) ? "E" : "T") + ws.Tier} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()}", false));
-        }
-        var implants = Ui.BodySlots.Where(sl => w.ImplantIn(p, sl) != null).Select(sl => $"{Ui.SlotWord(sl)}: {w.Content.Mutation(w.ImplantIn(p, sl)!).Display}").ToList();
-        lines.Add(("Implants", true));
-        lines.AddRange(implants.Count > 0 ? implants.Select(t => (t, false)) : [("—", false)]);
-        var strains = w.Content.StrainList.Where(st => w.StrainCount(p, st.Tag) > 0)
-            .Select(st => $"{st.Display} {w.StrainCount(p, st.Tag)}{new string('★', w.ActiveSetBonuses(p).Count(k => k.StartsWith(st.Id + "#", StringComparison.Ordinal)))}").ToList();
-        lines.Add(("Strains", true));
-        lines.AddRange(strains.Count > 0 ? strains.Select(t => (t, false)) : [("—", false)]);
-        var serums = w.Mutations(p).Where(id => w.Content.Mutation(id).Kind == MutationKind.Serum).GroupBy(x => x)
-            .Select(g => w.Content.Mutation(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : "")).ToList();
-        lines.Add(("Serums", true));
-        lines.AddRange(serums.Count > 0 ? serums.Select(t => (t, false)) : [("—", false)]);
-        var items = w.Items(p).GroupBy(x => x).Select(g => w.Content.Item(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : "")).ToList();
-        lines.Add(("Items", true));
-        lines.AddRange(items.Count > 0 ? items.Select(t => (t, false)) : [("—", false)]);
-        foreach ((string text, bool head) in lines)
-        {
-            if (y > r.End.Y - 30) { Ui.Text(c, new Vector2(x, y), $"+{lines.Count - lines.FindIndex(l => l.Text == text && l.Head == head)} more", 22, Ui.Txt2); break; } // a count, not "…" (F5)
-            Ui.Text(c, new Vector2(x, y), text, 22, head ? Ui.Txt2 : Ui.Txt, head ? Ui.Bold : null, wmax);
-            y += head ? 30 : 26;
-        }
-    }
-
-    private static void Column(CanvasItem c, World w, int p, Rect2 r, int n)
-    {
-        Ui.Box(c, r, Ui.Panel, Ui.PlayerColor(p), 2, 6);
-        float x = r.Position.X + 14, y = r.Position.Y + 12, wmax = r.Size.X - 28;
-        Ui.Draw(c, Ui.Shape(p), new Vector2(x, y + 4), 22, Ui.PlayerColor(p));
-        string name = w.Character(p)?.Display ?? "";
-        if (name.Contains('"')) name = name.Split('"')[1];
-        Ui.Text(c, new Vector2(x + 30, y), $"P{p + 1}{(name.Length > 0 ? " " + name : "")} · Lv {w.Level(p)}", n == 1 ? 26 : 22, Ui.Txt, Ui.Bold, wmax - 30);
-        y += 42;
-        // Weapon tiles: mode glyph, short name, tier; Evolved double frame.
-        int slots = Math.Max(w.WeaponSlotCount(p), w.WeaponCount(p));
-        int perRow = n == 1 ? 4 : 2;
-        float tw = (wmax - (perRow - 1) * 8) / perRow, th = 54;
-        for (int i = 0; i < slots; i++)
-        {
-            var t = new Rect2(x + (i % perRow) * (tw + 8), y + (i / perRow) * (th + 8), tw, th);
-            if (i >= w.WeaponCount(p)) { Ui.Box(c, t, Colors.Transparent, Ui.Rule, 1, 5); Ui.TextMid(c, t.Position, th, "—", 22, Ui.Off, null, tw, HorizontalAlignment.Center); continue; }
-            WeaponSlot ws = w.WeaponAt(p, i);
-            WeaponDef wd = w.Content.WeaponList[ws.Weapon];
-            bool evolved = Ui.IsEvolved(wd.Tags);
-            Ui.Box(c, t, Ui.Tile, evolved ? Colors.White : Ui.CardLine, evolved ? 3 : 1, 5);
-            Ui.Draw(c, Ui.ModeIcon(wd.Tags), t.Position + new Vector2(8, 16), 20, Ui.Txt);
-            string tier = evolved ? $"E{ws.Tier}" : $"T{ws.Tier}"; // Q-109: Evolved levels
-            Ui.Block nb = Ui.Layout(Ui.ShortName(wd.Display), 22, tw - 34 - 44, th - 6, Ui.Body, 2); // wraps or steps down, never "…" (F5)
-            Ui.Draw(c, t.Position + new Vector2(34, (th - nb.Height) / 2), nb, Ui.Txt, tw - 34 - 44);
-            Ui.TextMid(c, new Vector2(t.End.X - 40, t.Position.Y), th, tier, 22, Ui.Txt2, Ui.Bold, 34, HorizontalAlignment.Right);
-        }
-        y += (slots + perRow - 1) / perRow * (th + 8) + 10;
-        foreach (string line in BuildLines(w, p, n))
-            foreach (string wrapped in Ui.Wrap(line, 22, wmax, 3))
-            {
-                if (y > r.End.Y - 30) return;
-                Ui.Text(c, new Vector2(x, y), wrapped, 22, Ui.Txt);
-                y += 28;
-            }
     }
 }

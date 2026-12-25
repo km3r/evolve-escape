@@ -112,13 +112,14 @@ public sealed partial class World
         int owner = cause.Source;
         float scaled = DamageFormula.ScaleNonHit(_content.Stats, HitModifiers(owner, cause.Aimed), area.Tags, area.Damage) + area.Extra; // G16: the cause's origin flag
         int status = area.Status != null ? _content.StatusIndex(area.Status) : -1;
+        float blast = BlastSize(owner);
         int hits = 0;
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
         for (int i = 0; i < enemies.Length; i++)
         {
             ref EnemyState e = ref enemies[i];
-            if (e.Dead || e.Id == area.Exclude) continue;
-            float dx = e.X - x, dy = e.Y - y, r = area.Radius + EnemyRadius(e);
+            if (e.Away || e.Id == area.Exclude) continue;
+            float dx = e.X - x, dy = e.Y - y, r = area.Radius * blast + EnemyRadius(e);
             if (dx * dx + dy * dy > r * r) continue;
             _queue.RaiseFollowUp(cause, cause with
             {
@@ -132,6 +133,10 @@ public sealed partial class World
         return hits;
     }
 
+    /// <summary>How big this player's blasts are (1 = normal).</summary>
+    internal float BlastSize(int owner) =>
+        owner >= 0 && _content.Stats.ByRole(StatRole.BlastSize) is StatDef s ? 1f + PlayerStat(owner, s).Value : 1f;
+
     /// <summary>
     /// Knockback (interactions.md §5.8): elites move half as far; bosses and <c>resist.displace: immune</c> enemies don't
     /// move. A push of at least 0.5 u interrupts a wind-up (matrix "forced move"; bosses never).
@@ -140,8 +145,8 @@ public sealed partial class World
     {
         EnemyDef def = _content.EnemyList[e.Def];
         if (def.Resist.Displace == "immune" || Array.IndexOf(def.Tags, EngineTags.EnemyBoss) >= 0) return;
-        if (e.Elite > 0 || Array.IndexOf(def.Tags, EngineTags.EnemyElite) >= 0) distance *= 0.5f;
-        float dx = e.X - fromX, dy = e.Y - fromY, d = MathF.Sqrt(dx * dx + dy * dy);
+        if (e.Elite >= 0 || Array.IndexOf(def.Tags, EngineTags.EnemyElite) >= 0) distance *= 0.5f;
+        float dx = e.X - fromX, dy = e.Y - fromY, d = SimMath.Sqrt(dx * dx + dy * dy);
         if (d < 1e-4f) (dx, dy, d) = (1f, 0f, 1f);
         (e.X, e.Y) = _arena.Resolve(e.X + dx / d * distance, e.Y + dy / d * distance, EnemyRadius(e));
         if (distance >= 0.5f) InterruptBehaviours(ref e);
@@ -165,7 +170,7 @@ public sealed partial class World
             }
         AddZone(new ZoneState
         {
-            Hostile = false, X = x, Y = y, Radius = spawn.Radius, Damage = spawn.Damage, RemainingTicks = spawn.Frames,
+            Hostile = false, X = x, Y = y, Radius = spawn.Radius * BlastSize(owner), Damage = spawn.Damage, RemainingTicks = spawn.Frames,
             Owner = owner, Weapon = -1, Status = spawn.Status != null ? _content.StatusIndex(spawn.Status) : -1,
             IntervalTicks = spawn.IntervalFrames, Copy = copy, Tags = spawn.Tags, Proc = spawn.Proc,
             StatusStacks = spawn.StatusStacks, StatusCanReact = spawn.CanReact, Aimed = aimed, // G16: the cause's flag
@@ -217,7 +222,7 @@ public sealed partial class World
         var picks = new List<(float D2, int Id, float X, float Y)>();
         foreach (EnemyState e in _enemies)
         {
-            if (e.Dead || e.Id == cause.Target) continue;
+            if (e.Away || e.Id == cause.Target) continue;
             float dx = e.X - cause.X, dy = e.Y - cause.Y, d2 = dx * dx + dy * dy;
             if (d2 <= radius * radius) picks.Add((d2, e.Id, e.X, e.Y));
         }

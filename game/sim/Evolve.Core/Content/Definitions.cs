@@ -57,15 +57,26 @@ public sealed record WeaponDef
 {
     public required string Id { get; init; }
     public required string Display { get; init; }
+    /// <summary>
+    /// The short name for tight places (break tiles, results, fuse lines; design-system §3.1 reflow step 3, N1 Issue 20):
+    /// presentation only, the sim never reads it. Null = <see cref="Display"/>.
+    /// </summary>
+    public string? Short { get; init; }
+    /// <summary><see cref="Short"/>, or <see cref="Display"/> when there is none.</summary>
+    public string ShortDisplay => string.IsNullOrWhiteSpace(Short) ? Display : Short;
     /// <summary>How a profile gets it (meta-unlocks.md §2, M4 Issue 6); null = it starts unlocked. Never on Evolved weapons.</summary>
     public UnlockDef? Unlock { get; init; }
     /// <summary>False keeps it out of shop stock (test or reward-only weapons).</summary>
     public bool InShop { get; init; } = true;
     /// <summary>
     /// Two-part hybrids (M2 Evolved): the weapon (a <c>weapon/…</c> with <c>part: true</c>) that fires on its own cadence in the
-    /// same slot whether or not the player aims. The main weapon is then the aimed part: it fires only by hand.
+    /// same slot whether or not the player aims. A hybrid's main weapon is then the aimed part: it fires only by hand. A
+    /// <c>mode:auto</c> main keeps firing on its own next to its part (Rot Grinder: saws, and spores it lobs).
     /// </summary>
     public string? AutoPart { get; init; }
+    /// <summary>Stat changes for the player holding this weapon (melee: a little armor for fighting up close). Each copy
+    /// held counts; gone when it is sold, combined away or fused.</summary>
+    public ModifierDef[] WhileHeld { get; init; } = [];
     /// <summary>C10: this aimed weapon's fallback volley (null = combat.json's).</summary>
     public WeaponFallbackDef? Fallback { get; init; }
     /// <summary>A hidden part of a two-part hybrid: never stocked, dropped, fused or given on its own.</summary>
@@ -123,6 +134,8 @@ public sealed record EnemyDef
 {
     /// <summary>A boss's short epithet for its intro ("riot-control mech"); display only.</summary>
     public string? Epithet { get; init; }
+    /// <summary>The HUD's word while a boss is open to extra damage (default "OVERHEATED", for machines); display only.</summary>
+    public string? OpeningWord { get; init; }
     public required string Id { get; init; }
     public required string Display { get; init; }
     public string[] Tags { get; init; } = [];
@@ -145,6 +158,8 @@ public sealed record EnemyDef
     /// Empty = only the wave's alive cap applies. Waves may lower it, never raise it.
     /// </summary>
     public int[] MaxAlive { get; init; } = [];
+    /// <summary>It grows out of the open floor instead of coming in at the wave's spawn points (static plants).</summary>
+    public FloorSpawnDef? FloorSpawn { get; init; }
     /// <summary>Resist flags (interactions.md §5.8) beyond the elite/boss defaults.</summary>
     public EnemyResistDef Resist { get; init; } = new();
     /// <summary>
@@ -152,10 +167,23 @@ public sealed record EnemyDef
     /// kill credit or rewards; auto targeting picks it only when no enemy is in range; mines don't trigger on it.
     /// </summary>
     public bool ObjectiveTarget { get; init; }
+    /// <summary>False for a child another enemy makes (a Splitling): its kill doesn't count toward a Purge quota and never drops a heal.</summary>
+    public bool CountsForQuota { get; init; } = true;
     /// <summary>A boss (M3 Issue 13): phases by HP share, a breather between them, HP by player count.</summary>
     public BossDef? Boss { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>Where a <see cref="EnemyDef.FloorSpawn"/> enemy may grow.</summary>
+public sealed record FloorSpawnDef
+{
+    public float FromPlayers { get; init; } = 8f;
+    /// <summary>From others of its kind.</summary>
+    public float FromOwnKind { get; init; } = 4f;
+    /// <summary>From timed or hurting floor and from objective spots (nests, Hold zones, panels).</summary>
+    public float FromHazards { get; init; } = 2f;
+    public float FromObjectives { get; init; } = 5f;
 }
 
 /// <summary>A boss's phases (levels-and-bosses.md: teach → test → twist).</summary>
@@ -167,6 +195,32 @@ public sealed record BossDef
     public int BreatherTicks { get; init; } = 120;
     /// <summary>Max HP × this by the run's player count.</summary>
     public float[] HpByPlayers { get; init; } = [1f, 1.7f, 2.3f, 2.9f];
+
+    // ---- boss pattern (ADR-0004 §2, N1 Issue 8). A boss with `attacks` is patterned: the pattern runner plays it instead of `behaviours`.
+
+    /// <summary>Attacks by name, each a list of steps; phases list them by name.</summary>
+    public Dictionary<string, BossAttackDef>? Attacks { get; init; }
+    /// <summary>Named step lists (or one step) that steps reuse with <c>{ "ref": name }</c>.</summary>
+    public Dictionary<string, JsonElement>? Fragments { get; init; }
+    /// <summary>
+    /// The director (ADR-0004 §7, N1 Issue 9): a second track alongside the attacks, a list of
+    /// <c>{ "use": "piece/…", "params": {…}, "on": { outcome: [instant steps] } }</c> director pieces, every one run every tick in
+    /// list order at the objective's place in the tick (the Lockdown AI's terminals, doors, sync and vents).
+    /// </summary>
+    public JsonElement Director { get; init; }
+    /// <summary>The gap an interrupted attack leaves at least (frames; default 30, the Warden's coded value).</summary>
+    public int? InterruptGapFrames { get; init; }
+    /// <summary>The channels this boss uses (<c>registries/channels.json</c>), up to <c>encounters.maxChannels</c>.</summary>
+    public string[] Channels { get; init; } = [];
+}
+
+/// <summary>One pattern attack (ADR-0004 §2): its steps.</summary>
+public sealed record BossAttackDef
+{
+    public required JsonElement[] Steps { get; init; }
+    /// <summary>A big attack: bosses that share a fight run only so many of these at once (<c>link.bigAttacks</c>).</summary>
+    public bool Big { get; init; }
+    public string? Notes { get; init; }
 }
 
 public sealed record BossPhaseDef
@@ -174,6 +228,68 @@ public sealed record BossPhaseDef
     public required float FromHp { get; init; }
     /// <summary>Armor in this phase (null = the enemy's own).</summary>
     public float? Armor { get; init; }
+
+    // ---- pattern fields (ADR-0004 §2; patterned bosses only)
+
+    /// <summary>Steps run once when the phase starts, after the breather (they never take an attack token).</summary>
+    public JsonElement[]? OnEnter { get; init; }
+    /// <summary>Movement between attacks: <c>"hold"</c>, a movement-only behaviour ID, or <c>{ "use": id, "params": {…} }</c>.</summary>
+    public JsonElement Idle { get; init; }
+    /// <summary>Frames between one attack ending and the next being picked.</summary>
+    public int? GapFrames { get; init; }
+    /// <summary><c>priority</c> (list order) or <c>weighted</c>.</summary>
+    public string? Pick { get; init; }
+    /// <summary>A pick also waits for the shared attack gate (on screen + a free token). Default true.</summary>
+    public bool UsesAttackToken { get; init; } = true;
+    public PatternAttackEntryDef[]? Attacks { get; init; }
+}
+
+/// <summary>One attack a phase may pick (ADR-0004 §2 phase <c>attacks</c>).</summary>
+public sealed record PatternAttackEntryDef
+{
+    public required string Attack { get; init; }
+    public float Weight { get; init; } = 1f;
+    public PatternConditionDef? If { get; init; }
+    /// <summary>Used this many times in a row, it's skipped (0 = no limit).</summary>
+    public int MaxStreak { get; init; }
+    /// <summary>A clock: eligible when due (seconds; 0 = never in that phase).</summary>
+    public Encounters.Patterns.Adaptive? EverySeconds { get; init; }
+    /// <summary>A shared clock's name (default: the attack's own).</summary>
+    public string? Clock { get; init; }
+    /// <summary><c>start</c> (default) or <c>end</c>.</summary>
+    public string? ResetAt { get; init; }
+    /// <summary>Overrides the phase's gap after this attack.</summary>
+    public int? GapFrames { get; init; }
+}
+
+/// <summary>A pattern condition (ADR-0004 §2 <c>if</c>): every field given must hold. Checked against the picked target.</summary>
+public sealed record PatternConditionDef
+{
+    public bool? ClearShot { get; init; }
+    public float? InRange { get; init; }
+    public float? OutOfRange { get; init; }
+    public int? PhaseAtLeast { get; init; }
+    public int? PlayersUpAtLeast { get; init; }
+    /// <summary>A latched runner event, e.g. <c>channel-closed:channel/shell</c>; consumed when the attack starts.</summary>
+    public string? Pending { get; init; }
+}
+
+/// <summary>One boss channel (<c>registries/channels.json</c>, ADR-0004 §4).</summary>
+public sealed record ChannelDef
+{
+    /// <summary><c>channel/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    public float Default { get; init; }
+    /// <summary>What the engine reads it for: <c>immune</c>, <c>damage-taken</c>, or none (presentation only). Runner built-ins: <c>phase</c>, <c>breather</c> (read-only).</summary>
+    public string? Role { get; init; }
+    /// <summary>The debug overlay's label.</summary>
+    public string? Display { get; init; }
+}
+
+public sealed record ChannelRegistryDef
+{
+    public required ChannelDef[] Channels { get; init; }
+    public string? Notes { get; init; }
 }
 
 /// <summary>Per-enemy resist flags (interactions.md §5.8).</summary>
@@ -244,6 +360,14 @@ public enum StatRole
     DamageReduction,
     /// <summary>Seconds a hand-aimed hit makes its enemy the focus target that auto weapons prefer (Targeting Eye). 0 = off.</summary>
     FocusTarget,
+    /// <summary>Size of the player's explosions, bursts, clouds and mines: radius × (1 + this).</summary>
+    BlastSize,
+    /// <summary>The share of weapon damage that heals the attacker (hits and weapon clouds; not status, reactions or objective targets).</summary>
+    Lifesteal,
+    /// <summary>How much faster weapon damage may heal: the lifesteal limit × (1 + this).</summary>
+    LifestealRate,
+    /// <summary>Better rolls: stat card tiers, shop weapon tiers, rarer items, heal drops. Each rule's own data says how much a point does.</summary>
+    Luck,
     /// <summary>Heal pickup drop chance from your kills: × (1 + this) (Q-108).</summary>
     HealDropChance,
     /// <summary>Heal pickup amount on you: × (1 + this), up to the rules' cap (Q-108).</summary>
@@ -359,6 +483,14 @@ public sealed record ItemDef
     public CountModifierDef[] CountModifiers { get; init; } = [];
     /// <summary>Recipe hints show the exact partner and result for the player's weapons, this run (Recipe Scanner).</summary>
     public bool RevealsRecipes { get; init; }
+    /// <summary>The effect in a few words for the shop card (about 30 characters); the full text shows when it's selected.</summary>
+    public string? Short { get; init; }
+    /// <summary>Combo themes it belongs to (<c>registries/links.json</c>): the shop leans toward items that share one with what the player owns.</summary>
+    public string[] Links { get; init; } = [];
+    /// <summary>A passive aura on the holder and nearby allies, like a mutation's (same-stat auras don't add up: the strongest wins).</summary>
+    public PlayerAuraDef? Aura { get; init; }
+    /// <summary>Each copy already owned raises the shop price by this share, compounding (0.5 = ×1.5 per copy; 0 = fixed price).</summary>
+    public float PriceRisePerCopy { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -520,12 +652,24 @@ public sealed record EliteTraitDef
     public EliteDeathBurstDef? DeathBurst { get; init; }
     /// <summary>Archetypes this trait can't roll on (the roll rerolls).</summary>
     public string[] ExcludeEnemies { get; init; } = [];
+    /// <summary>Heals when left alone (Biome 2's regenerating elites).</summary>
+    public EliteRegenDef? Regen { get; init; }
+    /// <summary>Only rolls in waves of these biomes. Empty = everywhere.</summary>
+    public string[] Biomes { get; init; } = [];
     /// <summary>True = never on static enemies (move speed 0).</summary>
     public bool RequiresMovement { get; init; }
     /// <summary>Overlay color for the client (hex).</summary>
     public string Color { get; init; } = "#ffffff";
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>Healing after <see cref="DelayTicks"/> without damage: a share of max HP a second, capped.</summary>
+public sealed record EliteRegenDef
+{
+    public int DelayTicks { get; init; } = 90;
+    public float SharePerSecond { get; init; } = 0.05f;
+    public float MaxPerSecond { get; init; } = 25f;
 }
 
 public sealed record EliteDeathBurstDef
@@ -591,8 +735,12 @@ public sealed record CombatRulesDef
     public int TelegraphFloorTicks { get; init; } = 24;
     /// <summary>Zones damage on entry, then every this many ticks while you stay inside.</summary>
     public int ZoneIntervalTicks { get; init; } = 30;
+    /// <summary>Encounter caps (ADR-0004 §1): arena features and, later, boss patterns.</summary>
+    public EncounterRulesDef Encounters { get; init; } = new();
     /// <summary>Combined player damage reduction (armor × Threat DR × future sources) is clamped here (interactions.md §5.10).</summary>
     public float PlayerDrCap { get; init; } = 0.65f;
+    /// <summary>The most lifesteal can heal per second, as a share of max HP.</summary>
+    public float LifestealCap { get; init; } = 0.015f;
     /// <summary>Threat DR per point of the Threat stat (1 point = +100% Threat), on <c>targeted</c> attacks by an enemy targeting you.</summary>
     public float ThreatDrPerPoint { get; init; } = 0.10f;
     public float ThreatDrMax { get; init; } = 0.30f;
@@ -751,6 +899,11 @@ public sealed record StatusDef
     public Dictionary<string, float> SlowCaps { get; init; } = new();
     /// <summary>Extra damage taken while it lasts (mark); all vulnerability sums in one pool per enemy, capped (§5.5).</summary>
     public float Vulnerability { get; init; }
+    /// <summary>
+    /// Extra damage taken per held stack (corrode's Weaken, interactions.md §16.5): stacks × this joins the same pool and cap
+    /// as <see cref="Vulnerability"/>; the slot's <see cref="MaxStacks"/> caps it across every player. Full on elites and bosses.
+    /// </summary>
+    public float VulnerabilityPerStack { get; init; }
     /// <summary>Armor removed per stack (corrode); all shred sums in one pool per enemy, armor floored at 0.</summary>
     public float ArmorShredPerStack { get; init; }
     /// <summary>Optional status-logic plug-in (freeze, chain).</summary>
@@ -776,6 +929,8 @@ public sealed record EnemyBehaviourDef
     /// Without a free token the enemy keeps moving and retries; it never attacks early. Null = no limit.
     /// </summary>
     public int? TokensPerTarget { get; init; }
+    /// <summary>Behaviours with the same group share their attack tokens across enemy types (Burrower, Slammer, Snare Vine: <c>pin</c>).</summary>
+    public string? TokenGroup { get; init; }
 }
 
 /// <summary><c>{ "use": "status-logic/freeze", "threshold": 5, ... }</c>: every field besides <c>use</c> is a parameter.</summary>
@@ -792,6 +947,11 @@ public sealed record StatusLogicDef
 public sealed record ReactionRegistryDef
 {
     public required ReactionDef[] Reactions { get; init; }
+    /// <summary>
+    /// interactions.md §16.5: a root-triggered reaction's base is max(the triggering hit after step 4, this × the
+    /// triggering weapon's tier factor). 0 = no floor. A later pack that sets it replaces the value.
+    /// </summary>
+    public float? ReactionBaseFloor { get; init; }
     public string? Notes { get; init; }
 }
 
@@ -861,11 +1021,142 @@ public sealed record RoleDef
     public string Blurb { get; init; } = "";
     /// <summary>The select screen's accent for this role (hex).</summary>
     public string Accent { get; init; } = "#9aa6b2";
+    /// <summary>Select's drawn stand-in body width (design px at 120 px tall) until the character's model renders.</summary>
+    public float StandInWidth { get; init; } = 38f;
+}
+
+/// <summary>
+/// What a biome slot is for (N1 Issue 10): <c>registries/roles.json</c> <c>slotRoles</c>; a biome slot names one by ID
+/// (<c>slot-role/boss</c>). The HUD, break and results show <see cref="Display"/>; the flags drive the rules.
+/// </summary>
+public sealed record SlotRoleDef
+{
+    public required string Id { get; init; }
+    /// <summary>The slot's label ("Mini-boss"): upper case on the HUD and break, lower case in "lose the … reward".</summary>
+    public required string Display { get; init; }
+    /// <summary>A boss fight: clearing the slot counts as a boss kill (profile run history, research).</summary>
+    public bool Boss { get; init; }
+
+    /// <summary>
+    /// The rows a pack set gets when no pack registers slot roles: the bare <c>boss</c> / <c>mini-boss</c> strings that
+    /// biome slots used before the registry (contentFormat 1 packs such as the frozen fixture <c>game/fixtures/m6</c>).
+    /// </summary>
+    public static IReadOnlyList<SlotRoleDef> Legacy { get; } =
+    [
+        new() { Id = "boss", Display = "Boss", Boss = true },
+        new() { Id = "mini-boss", Display = "Mini-boss", Boss = true },
+    ];
 }
 
 public sealed record RoleRegistryDef
 {
-    public required RoleDef[] Roles { get; init; }
+    public RoleDef[] Roles { get; init; } = [];
+    public SlotRoleDef[] SlotRoles { get; init; } = [];
+    public string? Notes { get; init; }
+}
+
+/// <summary>
+/// Default and bench content IDs (N1 Issue 10): <c>presentation/defaults.json</c>. What joined play, the demo, playtest
+/// scenarios, the bot and economy runners, the crowd and bench scenes and the review sheets use when nothing names an ID,
+/// so renaming a base weapon, character, run or arena is a data edit. Later packs replace top-level fields. The loader
+/// checks every ID exists as its kind. A pack set with no <c>defaults.json</c> gets <see cref="Legacy"/>.
+/// </summary>
+public sealed record DefaultsDef
+{
+    public string? Notes { get; init; }
+    /// <summary>Each player's starting weapon when nobody picked a character (demo, joined play without picks).</summary>
+    public string Weapon { get; init; } = "";
+    /// <summary>Joined play's run, and a playtest scenario's when it names no run or wave.</summary>
+    public string Run { get; init; } = "";
+    /// <summary>The single wave when only an arena is named (<c>--arena</c>, joined play); the bot runner's wave.</summary>
+    public string Wave { get; init; } = "";
+    /// <summary>A single wave's arena when none is named (<c>--wave</c>, playtest scenarios).</summary>
+    public string Arena { get; init; } = "";
+    /// <summary>The demo's ring of enemies (runner smoke, client demo and self-test).</summary>
+    public string DemoEnemy { get; init; } = "";
+    /// <summary>The bot and economy runners' loadout when no character is named.</summary>
+    public string[] BotWeapons { get; init; } = [];
+    /// <summary>The economy runner's run when none is named.</summary>
+    public string EconomyRun { get; init; } = "";
+    public CrowdDefaultsDef Crowd { get; init; } = new();
+    public AimSheetDefaultsDef AimSheet { get; init; } = new();
+    public LineupDefaultsDef Lineup { get; init; } = new();
+    public BenchDefaultsDef Bench { get; init; } = new();
+
+    /// <summary>Today's IDs before the file existed, for pack sets without one (the frozen fixture <c>game/fixtures/m6</c>).</summary>
+    public static DefaultsDef Legacy { get; } = new()
+    {
+        Weapon = "weapon/security-smg",
+        Run = "run/biome-1",
+        Wave = "wave/cellblock-survive",
+        Arena = "arena/cellblock-a",
+        DemoEnemy = "enemy/crawler",
+        BotWeapons = ["weapon/flare-pistol", "weapon/security-smg"],
+        EconomyRun = "run/test-3",
+        Crowd = new()
+        {
+            Weapons = ["weapon/flare-pistol", "weapon/security-smg", "weapon/flare-pistol", "weapon/security-smg"],
+            Enemy = "enemy/crawler", ArtCharacter = "character/bulwark", ArtEnemy = "enemy/brute",
+        },
+    };
+}
+
+/// <summary>The crowd stress scene (<c>--crowd</c>, bench): projectile weapons by owner, the crowd, and the art variant's character and model enemy.</summary>
+public sealed record CrowdDefaultsDef
+{
+    public string[] Weapons { get; init; } = [];
+    public string Enemy { get; init; } = "";
+    public string ArtCharacter { get; init; } = "";
+    public string ArtEnemy { get; init; } = "";
+}
+
+/// <summary>The aim contact sheet (<c>--aim-sheet</c>): weapon A and B, the target ring and the arena.</summary>
+public sealed record AimSheetDefaultsDef
+{
+    public string[] Weapons { get; init; } = [];
+    public string Enemy { get; init; } = "";
+    public string Arena { get; init; } = "";
+}
+
+/// <summary>The VFX lineup pages: the enemy shown per status look, and the staged (damage-state) prop.</summary>
+public sealed record LineupDefaultsDef
+{
+    public string StatusEnemy { get; init; } = "";
+    public string StagedEnemy { get; init; } = "";
+}
+
+/// <summary>The bench (<c>--bench</c>, <c>--bench-run</c>): its run, the 4 players' characters and late-game builds, and the boss VFX case.</summary>
+public sealed record BenchDefaultsDef
+{
+    public string Run { get; init; } = "";
+    public string[] Characters { get; init; } = [];
+    /// <summary>Weapons per player (P1..P4). The VFX bench uses builds 1 and 2 alternately.</summary>
+    public string[][] Builds { get; init; } = [];
+    /// <summary>Implant mutations per player (P1..P4).</summary>
+    public string[][] Implants { get; init; } = [];
+    /// <summary>Serum mutations every player gets.</summary>
+    public string[] Serums { get; init; } = [];
+    public string[] Items { get; init; } = [];
+    /// <summary>The enemy the <c>--bench-vfx boss</c> case spawns.</summary>
+    public string Boss { get; init; } = "";
+}
+
+/// <summary>
+/// A sim cue (ADR-0004 §1, N1 Issue 5): a named moment the sim announces as a <c>Cue</c> event (a boss phase starting,
+/// cover breaking, an add-on's custom beat). <c>registries/cues.json</c> is a closed vocabulary: <c>verb/play-cue</c>
+/// with an unknown ID fails validation. Presentation and audio subscribe by ID (<c>presentation/feedback.json</c>).
+/// </summary>
+public sealed record SimCueDef
+{
+    /// <summary><c>cue/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    /// <summary>What the event carries: who the subject is and what the amount means.</summary>
+    public string Description { get; init; } = "";
+}
+
+public sealed record CueRegistryDef
+{
+    public required SimCueDef[] Cues { get; init; }
     public string? Notes { get; init; }
 }
 
@@ -1031,6 +1322,10 @@ public sealed record ElementDef
     public required string Color { get; init; }
     /// <summary>The UI pictogram (ui-ux §2): flame, snowflake, bolt, bubbles. Unknown or missing = a plain dot.</summary>
     public string? Glyph { get; init; }
+    /// <summary>One verb for what the element does (interactions.md §16.2 F1): cards and Help show "Thermal · Burn".</summary>
+    public string? Verb { get; init; }
+    /// <summary>One short player sentence for the element (Help, the first-element hint). Presentation text; the sim never reads it.</summary>
+    public string? Blurb { get; init; }
 }
 
 // ---------------------------------------------------------------- waves (M0 Issue 11; biomes hold waves from M3)
@@ -1102,14 +1397,17 @@ public sealed record WaveSpawnsDef
     public float MinPlayerDistance { get; init; } = 6f;
     /// <summary>Pick weights, one per pool entry (default: equal).</summary>
     public float[] PoolWeights { get; init; } = [];
+    /// <summary>Pool enemies that only come from this difficulty up (enemy → difficulty id), so easier runs meet fewer types at once.</summary>
+    public Dictionary<string, string> FromDifficulty { get; init; } = [];
     /// <summary>Threat-budget spawning (difficulty.md "Spawn budget"); when set it replaces <see cref="PerSecond"/> and <see cref="MaxAlive"/>.</summary>
     public WaveBudgetDef? Budget { get; init; }
     /// <summary>Spawns show a floor marker this long first, so nothing pops in next to you (G23).</summary>
     public int SpawnMarkerTicks { get; init; }
     /// <summary>Lower per-type caps for this wave, by enemy ID, by player count 1–4. Never above the enemy's own <c>maxAlive</c>.</summary>
     public Dictionary<string, int[]> MaxAliveByType { get; init; } = [];
-    /// <summary>Spawn vents or gates [x, y] (containment.md "spawns only through vents"); empty = the arena edge.</summary>
-    public float[][] Points { get; init; } = [];
+    /// <summary>Spawn vents or gates [x, y] (containment.md "spawns only through vents"), inline or <c>{ "layout": name }</c>
+    /// (the wave's arena's points, N1 Issue 6); empty = the arena edge.</summary>
+    public PointsRef Points { get; init; } = PointsRef.Empty;
     /// <summary>A point with a player this close passes its spawns to the others (the 4 u vent rule, digest C9).</summary>
     public float PointMinPlayerDistance { get; init; } = 4f;
 }
@@ -1230,6 +1528,8 @@ public sealed record HealPickupRulesDef
     public float MaxHealFraction { get; init; } = 0.4f;
     public float Radius { get; init; } = 5f;
     public float CollectRadius { get; init; } = 0.9f;
+    /// <summary>Each point of the killer's Luck adds this to their heal drop chance stat (0.02 = +2%).</summary>
+    public float LuckPerPoint { get; init; }
 }
 
 /// <summary>
@@ -1261,6 +1561,8 @@ public sealed record ShopRulesDef
     public float SellFraction { get; init; } = 0.4f;
     /// <summary>Weapon tier weights T1–T4 by wave; the last entry whose <c>fromWave</c> is reached applies.</summary>
     public ShopTierOddsDef[] TierOdds { get; init; } = [new ShopTierOddsDef { FromWave = 1, Weights = [100, 0, 0, 0] }];
+    /// <summary>What a point of Luck does to a player's shop. Null = nothing.</summary>
+    public ShopLuckDef? Luck { get; init; }
     /// <summary>Shops after waves up to this one always stock at least one weapon (user direction, M1 playtest C10). 0 = never.</summary>
     public int GuaranteeWeaponThroughWave { get; init; } = 2;
     /// <summary>Fusion fee before inflation (economy-m2.md §4: about one T2 weapon).</summary>
@@ -1285,6 +1587,10 @@ public sealed record ShopRulesDef
     public ShopExploreDef? Explore { get; init; }
     /// <summary>Q-140 (a): after this many breaks with no on-build weapon card, the next break shows one. Null = no pity.</summary>
     public ShopPityDef? Pity { get; init; }
+    /// <summary>Q-183: cards in some state (no room, helps nothing) get rarer or more common. Null = no steering.</summary>
+    public ShopSteerDef? Steer { get; init; }
+    /// <summary>Lean toward cards that combine with what the player owns (<c>registries/links.json</c>). Null = no nudge.</summary>
+    public ShopNudgeDef? Nudge { get; init; }
     public string? Notes { get; init; }
 }
 
@@ -1339,6 +1645,61 @@ public sealed record ShopExploreDef
     public string Namespace { get; init; } = "family";
 }
 
+/// <summary>
+/// A combo theme (<c>registries/links.json</c>): items name it in their <c>links</c>; the theme names the weapons and
+/// mutations that go with it. A new combo is a row here plus a word on its items.
+/// </summary>
+public sealed record LinkDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>Weapons with any of these tags go with it.</summary>
+    public string[] WeaponTags { get; init; } = [];
+    public string[] Mutations { get; init; } = [];
+    /// <summary>Every implant goes with it.</summary>
+    public bool Implants { get; init; }
+}
+
+public sealed record LinkRegistryDef
+{
+    public LinkDef[] Links { get; init; } = [];
+    public string? Notes { get; init; }
+}
+
+/// <summary>
+/// The combo nudge: a card that shares a theme with what the player owns is a little likelier, by the number of pieces
+/// already there. Never a guarantee, and nothing gets rarer for not matching.
+/// </summary>
+public sealed record ShopNudgeDef
+{
+    /// <summary>Each piece owned adds this to an item card's weight (0.8 = one piece makes it 1.8 times as likely).</summary>
+    public float PerPiece { get; init; }
+    /// <summary>Pieces past this add nothing.</summary>
+    public float MaxPieces { get; init; } = 3f;
+    /// <summary>What one matching weapon counts as (weapons are common, so less than a piece), up to two weapons.</summary>
+    public float WeaponPiece { get; init; } = 0.25f;
+    /// <summary>The share of the nudge weapon cards get from matching items.</summary>
+    public float WeaponCards { get; init; }
+    /// <summary>The share of the nudge mutation offers get from matching items.</summary>
+    public float MutationCards { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>Q-183: what makes a shop card less (or more) likely for a player (<c>OfferSteer</c> plug-ins by ID).</summary>
+public sealed record ShopSteerDef
+{
+    public ShopSteerRuleDef[] Rules { get; init; } = [];
+    public string? Notes { get; init; }
+}
+
+public sealed record ShopSteerRuleDef
+{
+    /// <summary>The plug-in that says when it applies: <c>steer/no-room</c>, <c>steer/helps-nothing</c>, <c>steer/fuses-now</c>.</summary>
+    public required string When { get; init; }
+    /// <summary>The card's chance is multiplied by this: below 1 = rarer, above 1 = more common, never 0.</summary>
+    public required float Weight { get; init; }
+}
+
 public sealed record ShopPityDef
 {
     public int Breaks { get; init; } = 3;
@@ -1360,6 +1721,15 @@ public sealed record SpecialShopDef
     public float ItemRarity3Mult { get; init; } = 2f;
     /// <summary>If any item card is on offer, at least one has this rarity or higher (0 = no rule).</summary>
     public int MinItemRarity { get; init; } = 2;
+}
+
+public sealed record ShopLuckDef
+{
+    /// <summary>Each point moves this share of all weapon cards from the lowest tier on offer to the higher ones (never to a tier the wave can't roll).</summary>
+    public float TierPerPoint { get; init; }
+    /// <summary>Each point adds this to an item's weight per rarity step above 1.</summary>
+    public float RarityPerPoint { get; init; }
+    public string? Notes { get; init; }
 }
 
 public sealed record ShopTierOddsDef
@@ -1399,6 +1769,8 @@ public sealed record StatPickPoolDef
     public int CardsPerOffer { get; init; } = 3;
     /// <summary>Tier I/II/III weights by the pick's level; the last entry whose <c>fromLevel</c> is reached applies.</summary>
     public TierOddsDef[] TierOdds { get; init; } = [new TierOddsDef { FromLevel = 1, Weights = [80, 20, 0] }];
+    /// <summary>Each point of Luck moves this share of cards from the lowest tier on offer to the higher ones. 0 = Luck does nothing here.</summary>
+    public float LuckPerPoint { get; init; }
     /// <summary>Cards that lean toward the player's character weigh this much more.</summary>
     public float LeanMultiplier { get; init; } = 2f;
     public StatPickCardDef[] Cards { get; init; } = [];
@@ -1483,8 +1855,27 @@ public sealed record BiomeDef
     /// <summary>The arena the biome's waves use unless the run or setup names one.</summary>
     public string? Arena { get; init; }
     public required BiomeSlotDef[] Slots { get; init; }
+    /// <summary>What everyone gets on arriving from another biome (after its boss); null = the usual wave-end heal only.</summary>
+    public BiomeArrivalDef? Arrival { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>The reward for getting to a biome (Q-188): paid at the end of the previous biome's last wave.</summary>
+public sealed record BiomeArrivalDef
+{
+    /// <summary>Everyone heals to at least this share of max HP.</summary>
+    public float HealToFraction { get; init; }
+    /// <summary>Revive charges given back, never past the run's starting number.</summary>
+    public int ReviveCharges { get; init; }
+    /// <summary>The arrival card's lines, one per hazard: a glyph (glyphs.json) and a few words. Empty = no card.</summary>
+    public BiomeCardLine[] Card { get; init; } = [];
+}
+
+public sealed record BiomeCardLine
+{
+    public required string Icon { get; init; }
+    public required string Text { get; init; }
 }
 
 /// <summary>One biome slot: a fixed <see cref="Wave"/>, or <see cref="Branches"/> the players choose between.</summary>
@@ -1543,6 +1934,42 @@ public sealed record BranchRewardRegistryDef
     public string? Notes { get; init; }
 }
 
+// ---------------------------------------------------------------- deployables (N1 Issue 7)
+
+/// <summary>
+/// A row of <c>registries/deployables.json</c>: a kind of persistent delivery (lob, mine, drone, …). It names the behaviour
+/// plug-in it runs on (<c>use</c>: <c>deploy/…</c>), the client renderer that draws it (<c>presentation</c>) and an optional
+/// lifetime, so an Evolved weapon with a new kind of deployable is data. Weapons pick a kind in their delivery params.
+/// </summary>
+public sealed record DeployableKindDef
+{
+    /// <summary><c>deployable/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    /// <summary>The behaviour plug-in (<c>deploy/lob</c>, <c>deploy/mine</c>, <c>deploy/drone</c>, or an add-on's).</summary>
+    public required string Use { get; init; }
+    /// <summary>The client's renderer key (<c>lob</c>, <c>mine</c>, <c>drone</c>); an unknown key draws a plain marker.</summary>
+    public required string Presentation { get; init; }
+    /// <summary>It expires (no effect) after this long; 0 = until it lands, triggers or the wave ends.</summary>
+    public float LifetimeSeconds { get; init; }
+
+    /// <summary>The kinds a pack set with no <c>deployables.json</c> gets (the frozen M6 fixture pack predates it).</summary>
+    public static DeployableKindDef[] Legacy =>
+    [
+        new() { Id = "deployable/lob", Use = "deploy/lob", Presentation = "lob" },
+        new() { Id = "deployable/mine", Use = "deploy/mine", Presentation = "mine" },
+        new() { Id = "deployable/drone", Use = "deploy/drone", Presentation = "drone" },
+    ];
+}
+
+public sealed record DeployableRegistryDef
+{
+    public required DeployableKindDef[] Deployables { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>A deployable kind resolved at load time: its row, position (run, hash and draw order), behaviour and lifetime in ticks.</summary>
+public sealed record DeployableKind(int Index, DeployableKindDef Def, Weapons.IDeployableBehaviour Behaviour, int LifetimeTicks);
+
 // ---------------------------------------------------------------- arenas (M1 Issue 2)
 
 /// <summary>
@@ -1558,8 +1985,133 @@ public sealed record ArenaDef
     public ArenaObstacleDef[] Obstacles { get; init; } = [];
     /// <summary>Where players start (slot order). Extra players reuse the list with an offset.</summary>
     public required ArenaPointDef[] PlayerSpawns { get; init; }
+    /// <summary>
+    /// Named geometry (ADR-0004 §5, N1 Issue 6): sockets, zones and segments that wave params and patterns refer to as
+    /// <c>{ "layout": "&lt;name&gt;" }</c> instead of repeating coordinates.
+    /// </summary>
+    public Dictionary<string, ArenaLayoutDef> Layouts { get; init; } = [];
+    /// <summary>Static arena features (ADR-0004 §5): placed at every wave start, on for the whole wave.</summary>
+    public ArenaFeatureDef[] Features { get; init; } = [];
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>
+/// One named layout set in an arena (ADR-0004 §5): <see cref="Points"/> (sockets [x, y]), <see cref="Zones"/> and
+/// <see cref="Segments"/> (areas). A set usually holds one of the three.
+/// </summary>
+public sealed record ArenaLayoutDef
+{
+    public float[][] Points { get; init; } = [];
+    public ArenaAreaDef[] Zones { get; init; } = [];
+    public ArenaAreaDef[] Segments { get; init; } = [];
+}
+
+/// <summary>An area in a layout: <c>rect</c> [minX, minY, maxX, maxY] or <c>circle</c> [x, y, r], with an optional ID.</summary>
+public sealed record ArenaAreaDef
+{
+    public string? Id { get; init; }
+    public float[]? Rect { get; init; }
+    public float[]? Circle { get; init; }
+}
+
+/// <summary>
+/// A static arena feature (ADR-0004 §5): a <c>feature/…</c> kind placed on a <c>rect</c>, a <c>circle</c>, or every area of
+/// a layout set (<c>layout</c>: its zones, then its segments), with optional overrides of the kind's numbers.
+/// </summary>
+public sealed record ArenaFeatureDef
+{
+    public required string Kind { get; init; }
+    public float[]? Rect { get; init; }
+    public float[]? Circle { get; init; }
+    public string? Layout { get; init; }
+    public FeatureWithDef? With { get; init; }
+    /// <summary>When it is on during a wave (Biome 2: spore vents, falling floor). Null = on for the whole wave.</summary>
+    public FeatureScheduleDef? Schedule { get; init; }
+}
+
+/// <summary>
+/// A static feature's timetable, in wave frames. The kind's warning always runs in full before it turns on, so
+/// <see cref="StartFrames"/> is the moment it is live, not the moment the warning starts.
+/// </summary>
+public sealed record FeatureScheduleDef
+{
+    /// <summary>Wave frame it first turns on (at least the kind's warning).</summary>
+    public required int StartFrames { get; init; }
+    /// <summary>Frames it stays on; null = it stays for the rest of the wave (a floor that falls).</summary>
+    public int? OnFrames { get; init; }
+    /// <summary>Frames from one turn-on to the next; null = once. Needs <see cref="OnFrames"/>.</summary>
+    public int? EveryFrames { get; init; }
+}
+
+/// <summary>
+/// <c>features/&lt;name&gt;.json</c> (ADR-0004 §5, N1 Issue 6): one arena feature kind. Instances come from arena layouts
+/// (static), objective directors (<c>IObjectiveWorld.SetFeatures</c>), enemy attacks and <c>verb/feature-add</c>.
+/// </summary>
+public sealed record FeatureKindDef
+{
+    /// <summary><c>feature/&lt;name&gt;</c>.</summary>
+    public required string Id { get; init; }
+    public string Display { get; init; } = "";
+    /// <summary>On (or dropping), it blocks movement like a wall (rect shapes only); bodies inside when it goes solid are pushed out.</summary>
+    public bool BlocksBodies { get; init; }
+    /// <summary>On, it would also stop projectiles. TBD (N3): not built; validation rejects true (walls let shots through, as doors do).</summary>
+    public bool BlocksShots { get; init; }
+    /// <summary>On, its cells are closed in the enemy flow field (with <see cref="BlocksBodies"/>).</summary>
+    public bool BlocksFlow { get; init; }
+    /// <summary>On, there is no floor here (a pit): pickups, heals, spawn markers and revive markers inside move to its edge (with <see cref="BlocksBodies"/>).</summary>
+    public bool NoFloor { get; init; }
+    /// <summary>On, it hurts players inside (zone damage: dash i-frames don't dodge it). Null = harmless.</summary>
+    public FeatureHurtsDef? Hurts { get; init; }
+    /// <summary>It also hurts enemies inside (the live floor, the gas): no kill credit, no drops.</summary>
+    public bool HurtsEnemies { get; init; }
+    /// <summary>Its per-tick damage to players shares one timer with every enemy pool and other kinds that say so (acid never adds up).</summary>
+    public bool SharesPoolTimer { get; init; }
+    /// <summary>The minimum warning before it turns on (frames, ≥ the 24-frame telegraph floor when it hurts or blocks); an instance may lengthen it.</summary>
+    public int WarningFrames { get; init; }
+    /// <summary>A timed warning shows as an attack telegraph on its shape (the live floor's stripes), scaled like an attack wind-up when an enemy starts it.</summary>
+    public bool WarningTelegraph { get; init; }
+    /// <summary>When it goes solid: push out whoever is inside and hit them (doors).</summary>
+    public FeatureOnSolidDef? OnSolid { get; init; }
+    /// <summary>The presentation key (<c>presentation/features/…</c>); null = the feature's own ID.</summary>
+    public string? Presentation { get; init; }
+    public bool Override { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary><c>registries/combat.json</c> › <c>encounters</c> (ADR-0004 §1).</summary>
+public sealed record EncounterRulesDef
+{
+    /// <summary>Arena feature instances alive at once (ADR-0004 §5, assumption: 32); more are dropped (and logged by tests).</summary>
+    public int MaxFeatures { get; init; } = 32;
+}
+
+/// <summary>
+/// A feature's damage (ADR-0004 §5): exactly one of <see cref="DamagePerTick"/> (a hostile ground zone, ticking at the
+/// combat zone interval) or <see cref="MaxHpSharePerSecond"/> (a share of max HP, 4 times a second, ignoring armor,
+/// dodge and DR: the gas). Units are today's parameters, so the goldens stay safe.
+/// </summary>
+public sealed record FeatureHurtsDef
+{
+    public float? DamagePerTick { get; init; }
+    public float? MaxHpSharePerSecond { get; init; }
+    /// <summary>The damage kind; only <c>zone</c> today (ignores dash i-frames).</summary>
+    public string Kind { get; init; } = "zone";
+}
+
+public sealed record FeatureOnSolidDef
+{
+    public bool PushOut { get; init; } = true;
+    /// <summary>The hit a player takes when pushed out (before difficulty scaling; i-frames dodge it, the push still happens).</summary>
+    public float Damage { get; init; }
+}
+
+/// <summary>An instance's overrides of its kind's numbers (ADR-0004 §5 <c>with</c>).</summary>
+public sealed record FeatureWithDef
+{
+    public float? DamagePerTick { get; init; }
+    public float? MaxHpSharePerSecond { get; init; }
+    public float? OnSolidDamage { get; init; }
 }
 
 /// <summary>An axis-aligned block, by centre and size. It blocks movement; <see cref="BlocksShots"/> walls also stop projectiles.</summary>

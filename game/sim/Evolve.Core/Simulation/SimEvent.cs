@@ -20,9 +20,10 @@ public enum SimEventType : byte
     Telegraph,
     /// <summary>A weapon attack shape for visuals: from (X, Y) to (DX, DY); Amount = cone half-angle (radians) or 0 for a line.</summary>
     Attack,
-    /// <summary>A reaction fired. Owner = triggering player, EntityId = target, Amount = index into ContentSet.Reactions.</summary>
+    /// <summary>A reaction fired. Owner = triggering player, EntityId = target, Amount = index into ContentSet.Reactions,
+    /// Flags = bitmask (bit = player slot) of the consumed stacks' owners (interactions.md §16.4 ally combo; presentation only).</summary>
     Reaction,
-    /// <summary>A character mechanic signal. Owner = player slot, Amount = (float)<see cref="Characters.MechanicSignal"/>.</summary>
+    /// <summary>A character mechanic signal. Owner = player slot, Amount = (float)<see cref="Characters.MechanicSignal"/> (nothing else: named moments are <see cref="Cue"/> events).</summary>
     Mechanic,
     /// <summary>A run's wave ended in success (M2). EntityId = wave index, Amount = 1 if that was the last wave (run won).</summary>
     WaveEnd,
@@ -44,6 +45,19 @@ public enum SimEventType : byte
     ChargeBuy,
     /// <summary>A player left the run for good ("continue without Pn", M5 Issue 8). Owner = player slot.</summary>
     PlayerLeft,
+    /// <summary>
+    /// A named sim cue (N1 Issue 5, ADR-0004 §1): Flags = index into <c>ContentSet.Cues</c> (<c>registries/cues.json</c>),
+    /// EntityId = the subject (an enemy id, -1 = none), Owner = the player involved (-1 = none), (X, Y) = where, Amount =
+    /// the cue's value (e.g. <c>cue/boss-phase</c>: the new phase index). Raised by the engine (<c>EngineCues</c>) or by
+    /// <c>verb/play-cue</c>; presentation and audio subscribe by cue ID.
+    /// </summary>
+    Cue,
+    /// <summary>
+    /// A status gained stacks on an enemy (interactions.md §16.3 impact sparks, §16.7 first-element hint; presentation only,
+    /// no rule reads it). Owner = applier (-1 = none), EntityId = enemy id, Amount = the slot's stacks after, Weapon = the
+    /// applying weapon (-1 = none), Flags = index into <c>ContentSet.Statuses</c>.
+    /// </summary>
+    StatusAdded,
 }
 
 /// <summary><see cref="SimEvent.Flags"/> bits (C10, combat-and-controls.md "Fallback read, second pass").</summary>
@@ -57,5 +71,6 @@ public static class SimEventFlags
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>
 /// <param name="Weapon">For Shot, Hit and Kill: index into <c>ContentSet.WeaponList</c> of the weapon responsible (-1 = none).</param>
-/// <param name="Flags"><see cref="SimEventFlags"/> bits (Shot and Hit: by hand; Hit: from a reaction).</param>
+/// <param name="Flags"><see cref="SimEventFlags"/> bits (Shot and Hit: by hand; Hit: from a reaction); Trade and ChargeBuy: the <c>TradeEvent</c>; Cue: the cue's index.</param>
+/// <param name="DX">Shot: its direction. PlayerHurt: the unit direction toward what hurt the player (0, 0 = none, e.g. a hazard underfoot).</param>
 public readonly record struct SimEvent(SimEventType Type, int Owner, int EntityId, float X, float Y, float Amount, int Weapon = -1, float DX = 0f, float DY = 0f, int Flags = 0);

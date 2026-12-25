@@ -4,8 +4,11 @@ using Evolve.Core.Content;
 
 namespace Evolve.Core.Simulation;
 
-/// <summary>What an affinity plug-in sees: the content, the player's held weapon IDs, and the recipes that exist this run.</summary>
-public readonly record struct AffinityContext(ContentSet Content, IReadOnlyList<string> Held, Func<RecipeDef, bool> RecipeAvailable);
+/// <summary>
+/// What an affinity plug-in sees: the content, the player's held weapon IDs, the recipes that exist this run, and the
+/// distinct <c>element:</c> tags the player's weapons carry as held (native or filled; N1 Issue 24).
+/// </summary>
+public readonly record struct AffinityContext(ContentSet Content, IReadOnlyList<string> Held, Func<RecipeDef, bool> RecipeAvailable, IReadOnlyList<string>? HeldElements = null);
 
 /// <summary>
 /// Shop affinity plug-ins (Q-140 (a); CLAUDE.md rule 9): each says whether a weapon card is "on-build" for a player.
@@ -27,6 +30,15 @@ public static class OfferAffinity
                 if (at < 0 || !ctx.RecipeAvailable(r)) continue;
                 if (Contains(ctx.Held, r.Parents[1 - at]) || Contains(ctx.Held, r.Result)) return true;
             }
+            return false;
+        },
+        // interactions.md §16.6 (F6, solo access to reactions): while the player holds exactly one distinct element, a
+        // weapon card carrying a different element counts as a match (0 or 2+ held elements: no effect).
+        ["affinity/element-complement"] = (ctx, w) =>
+        {
+            if (ctx.HeldElements is not { Count: 1 } held) return false;
+            foreach (string t in w.Tags)
+                if (t != held[0] && ctx.Content.ElementForTag(t) != null) return true;
             return false;
         },
     };

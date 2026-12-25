@@ -1,0 +1,9 @@
+{
+  "id": "recipe/breacher",
+  "parents": [
+    "weapon/riot-shield",
+    "weapon/auto-shotgun"
+  ],
+  "result": "weapon/breacher",
+  "notes": "Spec: docs/design/content/evolved/breacher.md (Q-186)."
+}

@@ -69,7 +69,7 @@ public class MenuDocsTests
             foreach (int players in new[] { 1, 2 })
             {
                 if (players == 1 && s.Players.StartsWith('2')) continue; // a 2-4 player scenario (M5: the Exchange, revives) can't run solo
-                var session = new RunSession(TestContent.Base, s.Setup(players, []));
+                var session = new RunSession(TestContent.Base, s.Setup(TestContent.Base, players, []));
                 foreach (string line in s.Launch.Console)
                 {
                     Debug.DebugResult r = session.Console(line);
@@ -85,7 +85,7 @@ public class MenuDocsTests
     {
         var s = new PlaytestScenarioDef { Id = "playtest/x", Title = "X", Launch = new PlaytestLaunchDef { Run = "run/nope" } };
         Assert.Equal("no run run/nope", s.Unavailable(TestContent.Base));
-        Assert.Equal("run/biome-1", new PlaytestScenarioDef { Id = "a", Title = "A" }.Setup(1, []).Run);
+        Assert.Equal("run/biome-1", new PlaytestScenarioDef { Id = "a", Title = "A" }.Setup(TestContent.Base, 1, []).Run);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class MenuDocsTests
     {
         var hard = new PlaytestScenarioDef { Id = "a", Title = "A", Launch = new PlaytestLaunchDef { Difficulty = "difficulty/hard", Unlocks = "all" } };
         Assert.Null(hard.Unavailable(TestContent.Base));
-        Assert.Equal("difficulty/hard", hard.Setup(1, []).Difficulty);
+        Assert.Equal("difficulty/hard", hard.Setup(TestContent.Base, 1, []).Difficulty);
         Assert.True(hard.Launch.AllUnlocked);
         Assert.Equal("no difficulty difficulty/nope",
             new PlaytestScenarioDef { Id = "b", Title = "B", Launch = new PlaytestLaunchDef { Difficulty = "difficulty/nope" } }.Unavailable(TestContent.Base));

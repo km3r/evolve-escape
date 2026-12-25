@@ -1,0 +1,5 @@
+{
+  "id": "feature/acid-pool",
+  "renderer": "renderer/zone",
+  "notes": "Biome 2 acid: the same hostile floor as a Spitter pool: always there, no arcs (style guide 13: hostile hue, never green). Not reviewed by the user yet."
+}

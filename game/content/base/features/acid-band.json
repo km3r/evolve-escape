@@ -1,0 +1,12 @@
+{
+  "id": "feature/acid-band",
+  "display": "Acid band",
+  "notes": "Specimen Zero's phase 1 bands: a striped warning (scaled like an attack wind-up), then acid that hurts players only.",
+  "hurts": {
+    "damagePerTick": 5
+  },
+  "hurtsEnemies": false,
+  "sharesPoolTimer": true,
+  "warningFrames": 60,
+  "warningTelegraph": true
+}

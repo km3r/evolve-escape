@@ -1,0 +1,32 @@
+{
+  "id": "item/volatile-samples",
+  "display": "Volatile Samples",
+  "description": "Enemies you kill explode.",
+  "short": "Enemies you kill explode",
+  "tags": [],
+  "price": 66,
+  "rarity": 3,
+  "unique": true,
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "cooldownFrames": 6,
+      "do": [
+        {
+          "verb": "verb/area-damage",
+          "radius": 2.6,
+          "damage": 15,
+          "perLevel": 1.25,
+          "tags": [
+            "delivery:area"
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/volatile-samples.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/blast",
+    "link/kill"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "notes": "Art style guide §1: orthographic, 60° pitch; max zoom-out from the 48 px rule at 1280x800 (Q-066); 5% hard-wall inset (Q-059). Waves show at least 60% of the arena; boss waves fit the whole arena (wave-types cameraArenaFit). 2026-11-20 (playtest 2026-11-17 G7): pan capped at 16 u/s and zoom at 10 size-units/s, so an objective entering or leaving the frame (the next Escape panel) glides instead of snapping; 16 is above the fastest player (~12 u/s at +100% move speed).",
+  "pitchDegrees": 60,
+  "minSize": 18,
+  "maxSize": 28.6,
+  "margin": 4,
+  "wallInset": 0.05,
+  "referenceAspect": 1.6,
+  "easeSeconds": 0.3,
+  "maxPanSpeed": 16,
+  "maxZoomSpeed": 10,
+  "playerHeight": 1.7,
+  "playerWidth": 1.0,
+  "minArenaShare": 0.6
+}

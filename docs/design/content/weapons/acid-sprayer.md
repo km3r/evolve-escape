@@ -1,6 +1,6 @@
 # Weapon: Acid Sprayer
 
-Status: Proposed · Owner: combat-designer · Last updated: 2026-11-04
+Status: Proposed · Owner: combat-designer · Last updated: 2026-11-24
 
 Units: 1 unit = 1 m; frames at 60 fps (`combat-and-controls.md`). All numbers are proposals `(tune)`; values go in data (ADR-0003).
 
@@ -25,7 +25,9 @@ The stream is a pulse every **6 frames**: a narrow cone, half-angle 12–15°, l
 | **Aiming** (stick past deadzone / LMB held) | full rate, cone, **pierce**, **pools** |
 | **Grace** (12 frames after release) | same as aiming, in the last direction |
 | **Focus** (RT held, stick idle) | same as aiming, locked to the last aimed direction, for as long as RT is held |
-| **Fallback** | pulse every **13 frames** (−55%), a **thin stream at the nearest enemy, first enemy only**: no pierce, no pools. Status still applies (it's the element, not a unique effect, §4.3) |
+| **Fallback** | pulse every **13 frames** (−55%, in pairs), a **thin stream at the lock target, first enemy only**: no pierce, no pools. Status still applies (it's the element, not a unique effect, §4.3) |
+
+**Plain shot vs hand shot** (Q-165 (b), 2026-11-24; `weapons.md`): the stream is data, `delivery/cone` `fallbackHalfAngleDegrees` **5** (4–10) and `fallbackTargets` **1** (1–3; balance-analyst confirms against the trap line). Pools are already hand-only in the build; **not built yet:** the fallback still fires the full 20° × 2 cone (Issue 23).
 
 **State changes mid-cycle** (G08, `combat-and-controls.md`): the remaining pulse cooldown rescales by the rate ratio (fallback → by hand × 0.45; by hand → fallback ÷ 0.45). The 30 f pool counter follows the charge rule: grace and focus keep it building; **when grace ends it's lost** (fallback isn't continuous aimed spray) and restarts from 0 on the next aim.
 

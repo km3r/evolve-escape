@@ -50,7 +50,7 @@ public class Bug0011Tests
             (float x, float y) = w.Position(0);
             w.SpawnEnemy("enemy/brute", x + 5f, y);
             int most = 0;
-            for (int t = 0; t < 120; t++) { w.Step(Right()); most = System.Math.Max(most, w.Lobs.Length); }
+            for (int t = 0; t < 120; t++) { w.Step(Right()); most = System.Math.Max(most, w.DeployablesOf("deployable/lob").Length); }
             return most;
         }
         Assert.Equal(1, MostLobs(hydra: false));

@@ -1,0 +1,45 @@
+{
+  "id": "weapon/riot-shield",
+  "display": "Riot Shield",
+  "description": "Bashes the 2 nearest enemies and shoves them back. Held: +2 armor, and melee hits heal you for 1% of their damage.",
+  "notes": "Spec: docs/design/content/weapons/riot-shield.md (Proposed). Each enemy is shoved at most once per 2 s per shield, so it can't hold one in place.",
+  "tags": [
+    "mode:auto",
+    "family:melee",
+    "delivery:strike",
+    "tier:1"
+  ],
+  "stats": {
+    "damage": 16,
+    "attacksPerSecond": 1.5,
+    "range": 2.6,
+    "procCoefficient": 0.9
+  },
+  "delivery": {
+    "use": "delivery/strike",
+    "params": {
+      "targets": 2,
+      "knockback": 1.2,
+      "knockbackEveryTicks": 120
+    }
+  },
+  "whileHeld": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 2
+    },
+    {
+      "stat": "stat/lifesteal",
+      "op": "flat",
+      "value": 0.01,
+      "filter": {
+        "all": [
+          "family:melee"
+        ]
+      }
+    }
+  ],
+  "fusesWith": ["weapon/auto-shotgun", "weapon/sledge"],
+  "price": 12
+}

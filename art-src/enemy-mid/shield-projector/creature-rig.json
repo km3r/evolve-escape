@@ -1,84 +1,75 @@
 {
- "_doc": "Generated for tools/assetgen/blender/rig_enemy.py (M6 enemy movement): the enemy's own small skeleton; the client poses it (presentation/enemies/*.json 'creature'). GLB frame: x = the model's left, y up, z forward.",
- "weights": "heat",
+ "_doc": "For tools/assetgen/blender/rig_enemy.py: the enemy's own small skeleton; the client poses it (presentation/enemies/shield-projector.json 'creature'). GLB frame: x = the model's left, y up, z forward. N1 Issue 18 rework: machine names (style guide section 14), one rigid part per bone; the model is art-src/enemy-mid/machines-kit.json 'shield-projector'.",
+ "weights": "islands",
  "bones": [
   {
    "name": "body",
    "head": [
     0,
-    0.36,
-    0.05
+    0.5,
+    0
    ],
    "tail": [
     0,
-    0.62,
-    0.15
+    0.76,
+    0
    ]
   },
   {
    "name": "dish",
    "head": [
     0,
-    0.62,
-    0.15
+    1.13,
+    0
    ],
    "tail": [
     0,
-    0.78,
-    0.3
-   ]
+    1.4,
+    0
+   ],
+   "parent": "body"
   },
   {
    "name": "leg_L",
    "head": [
-    0.06,
-    0.38,
-    0.0
+    0.104,
+    0.6,
+    -0.06
    ],
    "tail": [
-    0.17,
-    0.08,
-    -0.15
-   ]
+    0.381,
+    0.05,
+    -0.22
+   ],
+   "parent": "body"
   },
   {
    "name": "leg_R",
    "head": [
-    -0.06,
-    0.38,
-    0.0
+    -0.104,
+    0.6,
+    -0.06
    ],
    "tail": [
-    -0.17,
-    0.08,
-    -0.15
-   ]
+    -0.381,
+    0.05,
+    -0.22
+   ],
+   "parent": "body"
   },
   {
    "name": "leg_C",
    "head": [
-    0,
-    0.34,
-    0.06
+    0.0,
+    0.6,
+    0.12
    ],
    "tail": [
     0.0,
-    0.01,
-    0.0
-   ]
-  },
-  {
-   "name": "tail",
-   "head": [
-    0,
-    0.42,
-    -0.05
+    0.05,
+    0.44
    ],
-   "tail": [
-    0,
-    0.4,
-    -0.42
-   ]
+   "parent": "body"
   }
  ],
  "rules": [
@@ -86,7 +77,7 @@
    "bone": "dish",
    "min": [
     -1,
-    0.62,
+    1.15,
     -1
    ],
    "max": [
@@ -94,7 +85,19 @@
     2,
     1
    ]
+  },
+  {
+   "bone": "body",
+   "min": [
+    -0.16,
+    0.5,
+    -0.25
+   ],
+   "max": [
+    0.16,
+    1.15,
+    0.1
+   ]
   }
- ],
- "smooth": 6
+ ]
 }

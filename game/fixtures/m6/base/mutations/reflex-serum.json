@@ -1,0 +1,31 @@
+{
+  "id": "mutation/reflex-serum",
+  "display": "Reflex Serum",
+  "unlock": { "type": "research", "cost": 25 },
+  "description": "Aimed weapons attack 12% faster. Auto weapons deal -8% damage.",
+  "kind": "serum",
+  "strain": "strain:neural",
+  "modifiers": [
+    {
+      "stat": "stat/attack-speed",
+      "op": "flat",
+      "value": 0.12,
+      "filter": {
+        "all": [
+          "mode:aimed"
+        ]
+      }
+    },
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": -0.08,
+      "filter": {
+        "all": [
+          "mode:auto"
+        ]
+      }
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/reflex-serum.md (Proposed). Trade-off. Hybrid half-strength comes from the filter strength rule."
+}

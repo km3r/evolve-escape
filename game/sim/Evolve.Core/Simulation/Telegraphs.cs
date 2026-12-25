@@ -33,6 +33,10 @@ public struct TelegraphState
     /// area one sweep covers (G3).</summary>
     public float SweepFrom, SweepTurn;
     public int SweepBeams;
+    /// <summary>Presentation only (not hashed): something flies from (<see cref="FromX"/>, <see cref="FromY"/>) to the shape
+    /// in the last <see cref="AirTicks"/> ticks before impact: a lob, or the enemy itself leaping. 0 = nothing does.</summary>
+    public float FromX, FromY;
+    public int AirTicks;
     public int StartTick, ImpactTick;
     /// <summary>Attack-token bookkeeping (G23): which enemy type + behaviour slot holds it, on which player; -1 = none.</summary>
     public int TokenKey, TokenTarget;
@@ -58,10 +62,10 @@ public struct TelegraphState
                 float d2 = dx * dx + dy * dy;
                 if (d2 > (Length + r) * (Length + r)) return false;
                 if (d2 < r * r) return true;
-                float d = System.MathF.Sqrt(d2);
+                float d = SimMath.Sqrt(d2);
                 float cos = (dx * DirX + dy * DirY) / d;
-                float slack = System.MathF.Asin(System.MathF.Min(1f, r / d)); // the player's body can poke in
-                return System.MathF.Acos(System.Math.Clamp(cos, -1f, 1f)) <= Width + slack;
+                float slack = SimMath.Asin(System.MathF.Min(1f, r / d)); // the player's body can poke in
+                return SimMath.Acos(System.Math.Clamp(cos, -1f, 1f)) <= Width + slack;
             }
             default:
                 return false; // fans are drawn only; their bullets do the damage

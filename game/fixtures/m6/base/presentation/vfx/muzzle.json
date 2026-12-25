@@ -1,0 +1,14 @@
+{
+  "id": "vfx/muzzle",
+  "muzzle": {
+    "convergeDistance": 4,
+    "tipInset": 0.04,
+    "faceSeconds": 0.35,
+    "returnSeconds": 0.3,
+    "recoil": 0.08,
+    "recoilSeconds": 0.08,
+    "flashSeconds": 0.06,
+    "flashSize": 0.3
+  },
+  "notes": "M6 weapon visuals (user: 'auto firing bullets appear to fire out of character, not the orbiting weapons'). Presentation only: the sim still fires from the body centre. A new player shot starts at its weapon's muzzle (front of the model's bounds, tipInset m back) and runs on a straight line that meets the sim path convergeDistance m out (linear, never curving: playtest 2026-11-16 F11); beam, cone and arc streaks start at the muzzle too. An orbiting weapon faces the way it fired for faceSeconds, then eases back to its orbit over returnSeconds; every weapon kicks back recoil m over recoilSeconds; a flash of flashSize m (element core colour, whitened) sits on the muzzle for flashSeconds."
+}

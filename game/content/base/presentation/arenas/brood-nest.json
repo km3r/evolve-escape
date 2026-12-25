@@ -1,0 +1,6 @@
+{
+  "id": "arena/brood-nest",
+  "kit": "kit/overgrown",
+  "notes": "Biome 2 mini-boss room: the moss floor; the four egg clusters use the kit's breakable cover until the biome's own props are in. Not reviewed by the user yet.",
+  "dirtSet": "dirt/yard"
+}

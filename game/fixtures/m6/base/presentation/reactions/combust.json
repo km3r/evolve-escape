@@ -1,0 +1,6 @@
+{
+  "id": "reaction/combust",
+  "burst": "blast",
+  "burstSeconds": 0.4,
+  "notes": "M6 B5 r2 (style guide §9 reactions, ≤ 0.5 s): a round fire blast (white to orange to acid green) and a ring out to the reaction radius. Colours are the pair's element colours."
+}

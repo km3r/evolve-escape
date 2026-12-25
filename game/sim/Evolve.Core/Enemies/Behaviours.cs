@@ -94,6 +94,40 @@ public interface IEnemyContext
     void DelayedBurst(float radius, int windupTicks, float damage, DamageKind kind);
     /// <summary>As <see cref="DelayedBurst"/>, at a point (a dropped pod's impact ring).</summary>
     void DelayedBurstAt(float x, float y, float radius, int windupTicks, float damage, DamageKind kind);
+    /// <summary>
+    /// A lob that outlives the enemy: in the air for <paramref name="flightTicks"/> with its landing circle showing, then a
+    /// hit in the circle and a hostile pool there. Pools hurt per zone tick; a player in several takes one tick.
+    /// </summary>
+    void LobAt(float x, float y, float radius, int flightTicks, float damage, DamageKind kind, float poolRadius, int poolTicks, float poolDamage) =>
+        DelayedBurstAt(x, y, radius, flightTicks, damage, kind);
+    /// <summary>Ticks until a telegraph's impact (0 = now or past, or it's gone).</summary>
+    int TelegraphTicksLeft(int telegraph) => 0;
+    /// <summary>Presentation: something flies from a point to this telegraph's spot in its last <paramref name="airTicks"/> ticks
+    /// (a lob; or, for an enemy's own telegraph, the enemy leaping).</summary>
+    void SetTelegraphFlight(int telegraph, float fromX, float fromY, int airTicks) { }
+    /// <summary>Leash every player inside a telegraph that has reached impact (not dashing, not leashed or just freed): they can't
+    /// get further from this enemy than <paramref name="radius"/> until it ends. Returns how many.</summary>
+    int LeashPlayersInTelegraph(int telegraph, float radius, int ticks, int immuneTicks) => 0;
+    /// <summary>Go underground (out of reach, touching nothing) or come up.</summary>
+    void SetUnderground(bool on) { }
+    /// <summary>The most hurt enemy in range that may be healed, has lost at least this share of its HP and has no cord yet; -1 = none.</summary>
+    int MostHurtAlly(float range, float minLost) => -1;
+    /// <summary>That enemy is alive, healable and this close.</summary>
+    bool AllyInReach(int enemyId, float range) => false;
+    /// <summary>Heal it for this tick; false when it is full.</summary>
+    bool HealAlly(int enemyId, float sharePerSecond, float maxPerSecond, float eliteShare) => false;
+    /// <summary>The cord to an enemy (-1 = none), charging or healing: the client draws it, and no second cord goes to that enemy.</summary>
+    void SetCord(int enemyId, bool healing) { }
+    /// <summary>As <see cref="SpawnChild"/>, for a spawner that counts its own: the child counts in <see cref="OwnAlive"/>.</summary>
+    void SpawnOwnChild(string enemyId, float x, float y, int markerTicks) => SpawnChild(enemyId, x, y, markerTicks);
+    /// <summary>This enemy's own children alive now, their spawn markers included.</summary>
+    int OwnAlive => 0;
+    /// <summary>The wave is at its alive cap: a spawner waits.</summary>
+    bool AtAliveCap => false;
+    /// <summary>Alive enemies of a type, spawn markers included.</summary>
+    int AliveOf(string enemyId) => 0;
+    /// <summary>The way the target faces: its hand aim, else its last move direction.</summary>
+    void TargetFacing(out float dirX, out float dirY) => (dirX, dirY) = (0f, 1f);
     /// <summary>Presentation: show a circle telegraph as an expanding ring at this radius (its start radius in the wind-up).</summary>
     void SetTelegraphRing(int telegraph, float radius);
     /// <summary>Presentation: this telegraph is a sweep (or one of its beams) that starts at <paramref name="from"/> (radians)
@@ -140,19 +174,22 @@ public interface IEnemyContext
     /// <summary>Queue an add at a point: a spawn marker shows for <paramref name="markerTicks"/> first (a pod landing).</summary>
     void SpawnAdd(string enemyId, float x, float y, int markerTicks);
 
-    /// <summary>This enemy takes <paramref name="bonus"/> more damage for <paramref name="ticks"/> (the Warden's Overheat).</summary>
-    void SetVulnerable(float bonus, int ticks);
+    /// <summary>As <see cref="SpawnAdd"/>, for an enemy this one turns into: it gets the wave's enemy HP multiplier, as its parent did.</summary>
+    void SpawnChild(string enemyId, float x, float y, int markerTicks) => SpawnAdd(enemyId, x, y, markerTicks);
 
-    /// <summary>True once after this enemy's shell closed (a core window ended); taking it clears it (the purge ring).</summary>
-    bool TakeShellClosed();
+    /// <summary>Ticks of the burst this enemy's elite trait leaves when it dies here (0 = none), so children can wait it out.</summary>
+    int DeathBurstTicks => 0;
 
-    /// <summary>A live-floor band: a striped warning for <paramref name="warnTicks"/>, then a hostile zone over the rectangle for
-    /// <paramref name="liveTicks"/> that hurts players (zone damage: dash i-frames don't help).</summary>
-    void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick);
+    /// <summary>
+    /// An arena feature this enemy owns (ADR-0004 §5, N1 Issue 6) over the rectangle: it warns for <paramref name="warnTicks"/>
+    /// (scaled like an attack wind-up; a telegraph for <c>warningTelegraph</c> kinds such as the live floor), then is on for
+    /// <paramref name="liveTicks"/>. <paramref name="damage"/> overrides the kind's hurt amount (before difficulty scaling).
+    /// </summary>
+    void AddFeature(string kind, float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float? damage = null);
 
-    /// <summary>Ends this enemy's live-floor bands now: warnings not yet live are cancelled (their telegraphs go), live
-    /// zones go. Nothing happens if it has none.</summary>
-    void EndHazardStripes();
+    /// <summary>Ends this enemy's features now: warnings not yet on are cancelled (their telegraphs go), live zones go.
+    /// Nothing happens if it has none.</summary>
+    void EndFeatures();
 
     /// <summary>A point inside the arena at least <paramref name="minPlayerDistance"/> from every player.</summary>
     (float X, float Y) FreePoint(float minPlayerDistance);
@@ -180,6 +217,9 @@ public interface IEnemyBehaviour
     /// <summary>The enemy has just been killed (by players or itself); last chance for death effects.</summary>
     void OnKilled(object parameters, ref BehaviourState state, IEnemyContext context);
 
+    /// <summary>True if <see cref="OnKilled"/> also runs when the floor kills it (acid, gas): "on death, any cause".</summary>
+    bool OnEnvironmentDeath => false;
+
     /// <summary>A boss phase has just started (<see cref="IEnemyContext.BossPhase"/> is the new one), after its attacks were
     /// interrupted and before its breather. Behaviours don't tick during the breather, so phase-bound clean-up goes here.</summary>
     void OnBossPhase(object parameters, ref BehaviourState state, IEnemyContext context);
@@ -204,7 +244,7 @@ public abstract class EnemyBehaviour<TParams> : IEnemyBehaviour where TParams : 
 }
 
 /// <summary>A behaviour with its parameters and the attack data around it (<c>heavy</c>, <c>tokensPerTarget</c>).</summary>
-public sealed record CompiledBehaviour(IEnemyBehaviour Behaviour, object Params, bool Heavy = false, int? TokensPerTarget = null);
+public sealed record CompiledBehaviour(IEnemyBehaviour Behaviour, object Params, bool Heavy = false, int? TokensPerTarget = null, string? TokenGroup = null);
 
 public sealed record ChaseParams
 {
@@ -236,6 +276,10 @@ public sealed record LungeParams
     public required DamageKind Kind { get; init; }
     public int RecoveryTicks { get; init; } = 30;
     public int CooldownTicks { get; init; } = 150;
+    /// <summary>Only from at least this far off the way the target faces (Stalker). 0 = from anywhere.</summary>
+    public float MinFacingAngleDegrees { get; init; }
+    /// <summary>After this long in range it goes anyway, so staring one down buys time but never stalls a wave.</summary>
+    public int PatienceTicks { get; init; } = 240;
 }
 
 /// <summary>
@@ -253,6 +297,7 @@ public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
         if (!(p.DashSpeed > 0f)) v.Error("dashSpeed", "must be > 0");
         if (p.Damage < 0f) v.Error("damage", "must be >= 0");
         if (p.RecoveryTicks < 0 || p.CooldownTicks < 0) v.Error("cooldownTicks", "timers must be >= 0");
+        if (p.MinFacingAngleDegrees is < 0f or >= 180f) v.Error("minFacingAngleDegrees", "must be 0 to 180");
     }
 
     protected override IEnumerable<int> WindupTicks(LungeParams p) => [p.WindupTicks];
@@ -269,6 +314,13 @@ public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
                     return;
                 }
                 if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py) || !ctx.CanStartAttack) return;
+                if (p.MinFacingAngleDegrees > 0f)
+                {
+                    ctx.TargetFacing(out float fx, out float fy);
+                    bool inFront = ((ctx.X - px) * fx + (ctx.Y - py) * fy) / MathF.Max(d, 1e-4f) > SimMath.Cos(p.MinFacingAngleDegrees * MathF.PI / 180f);
+                    if (inFront && ++s.B < p.PatienceTicks) return;
+                    s.B = 0f;
+                }
                 s.DirX = d > 1e-4f ? (px - ctx.X) / d : 1f;
                 s.DirY = d > 1e-4f ? (py - ctx.Y) / d : 0f;
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, p.Length, p.Width, p.WindupTicks);

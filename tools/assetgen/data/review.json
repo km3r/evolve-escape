@@ -1,0 +1,51 @@
+{
+  "_doc": "Settings for `assetgen review` (N1 Issue 17, Q-164 volume tier): contact sheets of a batch beside the golden set with lint results, the reviewer's accept / reject / revise / waive per item, and the review log. Paths are repo-relative. CPU only: nothing here leases the GPU.",
+
+  "_golden_doc": "The golden set (docs/art/pipeline.md section 3, m6-art-plan.md: the B0 anchors, the B1b Myo strain, the B2 Evolved anchor, the B4 kit slice). Every file in goldenDirs (models, PNG/JPEG reference sheets) joins it automatically, so Issue 18's additions under art-src/ref/ show up without an edit here.",
+  "golden": ["chr_baseline", "chr_bulwark", "enm_crawler", "enm_lunger", "enm_brute", "bos_warden-unit", "wpn_security-smg", "wpn_railgun", "evo_coilgun",
+             "imp_myo-head", "imp_myo-torso", "imp_myo-arms", "imp_myo-legs",
+             "env_containment-wall", "env_containment-pillar", "env_containment-cover", "env_containment-crate",
+             "env_containment-vent", "env_containment-terminal"],
+  "goldenDirs": ["art-src/ref"],
+
+  "_batch_doc": "Q-164: volume comes 8-12 assets to a sheet. A bigger batch still renders, with a note. The waiver batch ('waivers') lists every pending row of lint-waivers.json.",
+  "batchMax": 12,
+  "pendingWaiverPrefix": "pending",
+  "rejectedWaiverPrefix": "rejected",
+
+  "_paths_doc": "workRoot is gitignored (art-src/**/gen/, Q-122): sheets, tiles, the page and the manifest. reviewRoot gets the round file, a row in its README and one committed image pair per round (img/<round>/). log is the machine-readable review log next to this file.",
+  "workRoot": "art-src/review/gen",
+  "reviewRoot": "docs/art/reviews",
+  "log": "review-log.json",
+  "committedPair": { "maxPx": 1280, "maxBytes": 250000, "quality": [88, 80, 72, 64, 56, 48] },
+
+  "sheet": { "maxModelPx": 200, "maxPxPerU": 260, "imagePx": 96, "tileMinPx": 132, "sheetWidthPx": 1600, "pad": 10,
+             "supersample": 3, "background": "#5D6168", "silhouetteBackground": "#D9DCE0", "squintBlurPx": 4,
+             "light": [-0.45, 0.8, 0.55], "ambient": 0.5,
+             "_viewYaw_doc": "extra turn (degrees) per class for the sheet only: held weapons point away from the game camera, so they are shown side on",
+             "viewYaw": { "weapon": 90, "evolved": 90 } },
+
+  "_verdicts_doc": "Words the reply parser understands. 'all except' gives the listed items the opposite verdict (accept <-> reject) unless they have their own clause.",
+  "verdicts": { "accept": ["accept", "accepted", "approve", "approved", "ok", "yes", "keep"],
+                "reject": ["reject", "rejected", "no", "drop"],
+                "revise": ["revise", "redo", "fix", "change"],
+                "waive": ["waive", "waived"] },
+
+  "_crowd_doc": "The 4P max-zoom crowd shot (m6-art-plan.md section 2 step 6), taken with the game's own --screenshot flag when `review sheet --crowd` is given and the client is built and imported. {maxZoom} is camera.json maxSize; {id} the asset's content ID; {name} the part after the slash. perClass flags repeat per batch asset, capped by maxPerFlag.",
+  "crowdShot": {
+    "project": "game/client",
+    "needs": "game/client/.godot",
+    "screenshotAt": 2,
+    "timeoutS": 240,
+    "base": ["--demo", "--demo-players", "4", "--arena", "arena/cellblock-a", "--camera-size", "{maxZoom}", "--mute",
+             "--console", "spawn crawler 14", "--console", "spawn lunger 4", "--console", "spawn brute 1"],
+    "perClass": {
+      "weapon": ["--weapon", "{id}"], "evolved": ["--weapon", "{id}"],
+      "character": ["--character", "{id}"],
+      "enemy-swarm": ["--console", "spawn {name} 6"], "enemy-mid": ["--console", "spawn {name} 3"],
+      "enemy-heavy": ["--console", "spawn {name} 1"], "miniboss": ["--console", "spawn {name} 1"],
+      "boss": ["--console", "spawn {name} 1"]
+    },
+    "maxPerFlag": { "--weapon": 4, "--character": 4 }
+  }
+}

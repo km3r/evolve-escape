@@ -1,0 +1,76 @@
+{
+  "id": "enemy/specimen-zero",
+  "model": "res://art/bosses/bos_specimen-zero.glb",
+  "scale": 0.2222,
+  "yOffset": 0,
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/boss/specimen-kit.json), 2026-12-23; built at game size: scale = 0.4 / the sim radius. Not reviewed by the user yet. Poses: it rears up for the stomp, raises the club for the swipe and the lob, turns its head to the spit and the beam, and slumps while winded.",
+  "rig": {
+    "drivers": [
+      {
+        "use": "rig-driver/gait",
+        "nodes": [
+          "leg_0",
+          "leg_1"
+        ],
+        "arms": [
+          "arm_claw",
+          "arm_club"
+        ],
+        "params": {
+          "stride": 20,
+          "stepLength": 1.9,
+          "bob": 0.12
+        }
+      },
+      {
+        "use": "rig-driver/poses",
+        "arms": [
+          "arm_claw",
+          "arm_club"
+        ],
+        "from": "channel/jammed",
+        "params": {
+          "ramPull": 0.3,
+          "ramThrust": 0.35,
+          "batonRaise": 70,
+          "overheadRaise": 100,
+          "jamLean": 17,
+          "rearLean": 13,
+          "rearLift": 0.5,
+          "hitFlash": 0.22
+        },
+        "poses": [
+          {
+            "shape": "Line",
+            "maxWidth": 0.5,
+            "pose": "baton"
+          },
+          {
+            "shape": "Line",
+            "pose": "beam",
+            "maxWidth": 1.5
+          },
+          {
+            "shape": "Fan",
+            "pose": "beam"
+          },
+          {
+            "shape": "Circle",
+            "pose": "rear"
+          },
+          {
+            "shape": "Arc",
+            "pose": "baton"
+          }
+        ]
+      }
+    ]
+  },
+  "attackLooks": [
+    {
+      "shape": "Line",
+      "minWidth": 0.6,
+      "look": "sweep"
+    }
+  ]
+}

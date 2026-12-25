@@ -1,0 +1,24 @@
+{
+  "id": "character/cryo-failure",
+  "model": "res://art/characters/chr_cryo-failure.glb",
+  "scale": 2.247,
+  "yOffset": 0,
+  "gait": {
+    "stride": 0.8,
+    "duty": 0.62,
+    "lift": 0.05,
+    "bounce": 0.025,
+    "crouch": 0.03,
+    "lean": 5,
+    "accelLean": 4,
+    "stiffness": 12,
+    "damping": 0.7,
+    "sway": 3,
+    "armSwing": 8,
+    "stance": 0.9,
+    "turn": 12,
+    "limp": 0.5,
+    "shiver": 2.5
+  },
+  "notes": "M6 B1a (review in progress): brief v1 (unlit concept 20261115-023205 seed 6601, mesh 20261115-030455), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.7564 m x2.247 = 1.7 m."
+}

@@ -1,0 +1,21 @@
+{
+  "id": "item/magnet-glove",
+  "display": "Magnet Glove",
+  "description": "+40% pickup range, +3% move speed.",
+  "tags": [],
+  "price": 17,
+  "modifiers": [
+    {
+      "stat": "stat/pickup-range",
+      "op": "flat",
+      "value": 0.4
+    },
+    {
+      "stat": "stat/move-speed",
+      "op": "flat",
+      "value": 0.03
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/magnet-glove.md (Approved 2026-11-05).",
+  "rarity": 1
+}

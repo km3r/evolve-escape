@@ -6,6 +6,7 @@
   "dashBufferTicks": 6,
   "contactGraceTicks": 10,
   "playerDrCap": 0.65,
+  "lifestealCap": 0.015,
   "reviveCharges": [
     1,
     2,

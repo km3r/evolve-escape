@@ -1,0 +1,5 @@
+{
+  "id": "{{id}}",
+  "greybox": true,
+  "notes": "{{marker}}: greybox on purpose until the art is in (presentation lint G9); add a model (or a kit for an arena) and drop greybox."
+}

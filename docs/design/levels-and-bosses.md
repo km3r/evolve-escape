@@ -1,6 +1,6 @@
 # Levels and bosses
 
-Status: Draft (direction decided 2026-11-03); **playtest additions Proposed 2026-11-13** (cover vs vents, arena-changer variety, boss uptime rules, Lockdown AI summary); **players-up rules Proposed 2026-11-17** (M5 Issue 1) · Owner: level-boss-designer · Last updated: 2026-11-17
+Status: Draft (direction decided 2026-11-03); **playtest additions Proposed 2026-11-13** (cover vs vents, arena-changer variety, boss uptime rules, Lockdown AI summary); **players-up rules Proposed 2026-11-17** (M5 Issue 1); **boss pattern vocabulary + arena features Approved (user, 2026-12-04)** (N1 Issue 1) · Owner: level-boss-designer · Last updated: 2026-12-04
 
 ## Goal
 "A tad more complexity" than Brotato's single flat arena, while keeping the quick, readable feel of a wave arena. Arenas and bosses should create decisions, not just look different.
@@ -9,7 +9,7 @@ Status: Draft (direction decided 2026-11-03); **playtest additions Proposed 2026
 | Biome | Theme | Hazard theme (draft) | Enemy flavor (draft) |
 |---|---|---|---|
 | 1. **Containment** | cell blocks, security checkpoints | security doors, laser grids, turrets | guards, security drones, escaped lab animals |
-| 2. **Overgrown Labs** | research wings taken over by failed experiments | acid pools, spore vents, collapsing floors | mutants, swarms, plant-like growths |
+| 2. **Overgrown Labs** (spec, Proposed: [`content/biomes/overgrown-labs.md`](content/biomes/overgrown-labs.md)) | research wings taken over by failed experiments | acid pools, spore vents, collapsing floors | mutants, swarms, plant-like growths |
 | 3. **Core** | reactor and command center | power surges, moving machinery, sealed sections | elite security, war machines, the director's creations |
 
 ## Run structure (decided, Q-037 / Q-050)
@@ -157,13 +157,53 @@ Cover is good (playtest: "pillars were nice"), but a cover piece close to a vent
 - No control effect interrupts a boss wind-up, so telegraph timers stay learnable.
 - Per-boss tuning (e.g. Shatter cooldown, shield strip %) goes in `content/bosses/<name>` data, never against the "never freeze / never stun" lines without a review.
 
+### Boss pattern vocabulary (N1, Approved by the user 2026-12-04)
+Design terms for the Q-163 (b, widened) port: bosses are data patterns, and logic the vocabulary can't express is a **behaviour piece** (an ID, typed params, called from a `use` step, with a contract test), never per-boss C#. The file format belongs to ADR-0004 (tech-architect); every ID and field name here is from **ADR-0004 §8** (the one list, frozen 2026-12-04; where anything differs, §8 wins). Each boss spec has a **Pattern form (N1)** section in these terms (`content/bosses/warden-unit.md`, `lockdown-ai.md`).
+
+| Part | What it holds | Notes |
+|---|---|---|
+| **Framework** (unchanged) | HP clamp at thresholds, breather (shielded, no new adds, behaviours paused), per-phase armor, HP × `hpByPlayers` (N), soft/hard limit and withdraw | already generic (`World.Bosses.cs`) |
+| **Boss-level blocks** | `attacks` (defined once, listed by ID per phase), `fragments` (named step lists, reused with `ref`), `director` (a second track beside the attacks: Lockdown's cycle), `channels` | |
+| **Phase** | `fromHp`, `armor`, `onEnter` steps (run after the breather), `attacks` list, scheduler values by phase | a threshold interrupts the attack in flight: idle, gap ≥ 30 f (today's rule) |
+| **Scheduler** (phase fields) | `pick`: `priority` (first eligible, in list order) or `weighted`; one attack at a time; `gapFrames` by phase (an attack entry may override it); `maxStreak` (when it leaves no valid attack, the pick ignores `if`); `usesAttackToken`; `idle`: a movement-only `behaviour/…` (`"behaviour/chase"`, flow field) or `"hold"` | |
+| **Attack entry and steps** | entry: `attack`, `weight`, `if` (`clearShot`, `inRange`, `outOfRange`, `phaseAtLeast`, `playersUpAtLeast`, `pending`), `maxStreak`, `everySeconds`, `clock`, `resetAt`, `gapFrames`. Steps: `telegraph` (shape, size, wind-up ≥ 24 f after scaling; strike `once` / `ring` / `none`), `use` (a piece, with `on` branches by outcome), `do` (verbs), `wait` (recovery: `frames`, `move: hold` / `idle`), `repeat`, `ref` | a target is a `target/…` selector |
+| **Clocks** | per attack `everySeconds` by phase; counts through other attacks; `resetAt`: `start` or `end`; may be shared (`clock`) | |
+| **Events** | `onEnter` (phase start); runner event `channel-closed:<channel>`, read with `if: { "pending": … }` (Lockdown: `channel-closed:channel/shell`); piece outcomes, e.g. `piece/ram-charge` `wall` / `cover` / `none` | replace cross-plug-in flags |
+| **Verbs** (sim, instant) | `verb/spawn-enemy` (count by A via `byUp`, `free-point` placement with min player distance, marker frames, optional `impact` hit), `verb/set-channel` (channel, value, optional frames), `verb/play-cue` (Issue 5), `verb/feature-add`, `verb/feature-set` (ops `drop` / `raise` / `end`; Issue 6). No `spawn-area` verb: a static area is a `telegraph` strike `once`, an expanding ring a `telegraph` strike `ring`, a rotating beam `piece/sweep-beam` | |
+| **Channels** | named per-boss values the client rig reads: `channel/vuln`, `channel/jammed`, `channel/shell`, `channel/window-left`, `channel/sync-need`, `channel/sync-armed`, `channel/phase`, `channel/breather` | replace `Shelled`, `VulnBonus`, the `10+n` event |
+| **Telegraph attack ID** | every telegraph carries its attack ID | the rig and attack sources pose by ID, not by guessing from shape and width (today's `MechDef.Poses`, `WorldView.CoreSources.cs`) |
+| **Target selectors** | `target/nearest` (default), `target/not-last`, `target/spread` | |
+| **Behaviour pieces** | Warden: `piece/sweep-beam`, `piece/ram-charge` (outcomes `wall` / `cover` / `none`). Lockdown AI: `piece/sweep-beam` (reused), `piece/terminal-sync` (outcomes `armed` / `synced` / `failed`), `piece/feature-deck`, `piece/revive-path-doors`, `piece/occupied-sector-spawns`, `piece/stripe-field` | each piece is reusable by later bosses (Brood, Specimen Zero, Overseers) |
+| **Feature kinds** | `feature/gas`, `feature/door`, `feature/live-floor` | see the Issue 6 table below |
+
+**Port rule (Issues 8–9; Q-176 (b), decided 2026-12-04):** the pattern plays the boss **as the code plays it today**, including where code and spec differ (each boss spec lists the gaps, quirks included). Each spec fix is a separate, deliberate change after the port, with goldens updated on purpose and the 1–4P bot sweep (see the boss specs' "Spec vs code").
+
+### Arena features and layouts for Issue 6 (Approved by the user 2026-12-04)
+What the two boss arenas need from `ArenaFeature` and arena `layouts`. Values are today's (data or code defaults); they move into the arena files as-is.
+
+| Arena | Feature / socket set | Kind and flags | Today's home → layout |
+|---|---|---|---|
+| `arena/warden-yard` | 4 pillars (±8, ±5), 2 × 2 | `cover`: `blocksBodies`, `blocksShots`, `breakable` (hp 800); breaks when the charge's probe touches it, or under fire | `obstacles` (already data) |
+| | sockets `gate` ×4: (0, ±11), (±17, 0) | spawn sockets | repeated in `waves/warden-unit.json` `params.gates` and `spawns.points` → one layout set |
+| | socket `boss-start` (0, 9) | | `params.at` |
+| `arena/lockdown-core` | `feature/door` segments 0–7 (IDs as `lockdown-ai.md`); geometry from arena half-size, core radius 1.8, half-thickness 0.25 (W/E split at \|x\| 10.9, N/S at \|y\| 7.4) | `blocksBodies`, not `blocksShots`; drop warning 60 f, rise warning 90 f (seal) / 60 f (pattern); push-out with a light hit (8) | computed in `LockdownAiObjective.cs` → explicit rects in the layout |
+| | named segment sets: lines `horizontal` [0–3], `vertical` [4–7]; patterns `single`, `pair`, `ring`, `hub` | sets for `piece/feature-deck` | `waves/lockdown-ai.json` `doorPatterns`; lines in code |
+| | sector modes: `one`, `halves-h` (y = 0), `halves-v` (x = 0), `quadrants` (NE, SE, SW, NW); a point's sector = the side of the line(s) its centre is on | layout data, read by sync, spawns, live floor, revive doors | code (`SectorAt`, `SectorOf`) |
+| | connectors: N arm [4, 5] NW–NE, E arm [2, 3] NE–SE, S arm [6, 7] SE–SW, W arm [0, 1] SW–NW | for `piece/revive-path-doors` | code (`Arm`) |
+| | sockets `terminal` ×4: (12, 7) NE, (12, −7) SE, (−12, −7) SW, (−12, 7) NW (clockwise order matters for phase 1) | | code defaults only, not in data |
+| | sockets `vent` ×4: (±7, ±12) | spawn sockets | code defaults and `spawns.points` (different order) → one set |
+| | socket `core` (0, 0) | | code |
+| | `feature/live-floor` (spawned at runtime by `piece/stripe-field`) | hostile floor: `hurts` players and enemies, `zone` damage, untyped, no kill credit or drops; warning 60 f | `World` pending hazards → a feature kind |
+
+Not boss features, but on the same Issue 6 list: Escape gas and Hold zones (their specs' owners).
+
 ## Bosses (concepts; full specs go in `content/bosses/`)
 | Boss | Slot | Style | Core idea | Checks / route | Fewer active players |
 |---|---|---|---|---|---|
 | **Warden Unit** | B1 mini | pattern | Security mech: sweeping laser, turret deploys, dash-able charge. Teaches the dash; a charge baited into a wall **Jams** it (punish window) | dodging / turrets give autos a job | n/a (no co-op mechanic) |
 | **Lockdown AI** | B1 boss | arena changer + co-op | One arena carved into zones by doors (below) | spread vs. aimed range | terminals needed = min(A, zones); sync window widens |
-| **The Brood** | B2 mini | co-op | Two linked mutants (ranged + melee) that pull apart; kill the second within a window of the first or it **enrages** (faster, not invulnerable) | split damage / burst | window 12 / 9 / 7 / 6 s at A = 1 / 2 / 3 / 4 (proposal) |
-| **Specimen Zero** | B2 boss | pattern + arena | Giant failed experiment; phase 2 floods the floor with acid, leaving islands; spits bullet patterns | mobility / lobs reach it from islands | ≥ 3 islands, each fits 2 players, gaps ≤ 1 dash |
+| **The Brood** ([spec](content/bosses/brood.md), Proposed) | B2 mini | co-op | Two linked mutants (ranged + melee) that pull apart; kill the second within a window of the first or it **enrages** (faster, not invulnerable) | split damage / burst | window 12 / 9 / 7 / 6 s at A = 1 / 2 / 3 / 4 (proposal) |
+| **Specimen Zero** ([spec](content/bosses/specimen-zero.md), Proposed) | B2 boss | pattern + arena | Giant failed experiment that wades after you; phase 2 floods the floor with acid, leaving six islands; phase 3 sinks them in turns; spits bullet patterns | mobility / it comes to melee; lobs reach it from islands | ≥ 4 dry islands, each fits the team, gaps ≤ 1 dash |
 | **Twin Overseers** | B3 mini | co-op | A tether beam between them damages anyone crossing it (dash i-frames pass through). 2+ active: they place the beam to cut the team, one Overseer per side | positioning / aimed shots across the beam | A = 1: the beam slowly rotates around their midpoint instead |
 | **The Director** | Final | all three | Rewrites the arena each phase; spawns mutated copies of the team's top weapon types, **drawn in enemy palette and bullet shapes** | whatever the team leans on | each copy mechanic uses min(A, …) |
 
@@ -200,6 +240,8 @@ No separate rooms. Force-field doors rise along a cross and carve **one arena in
 - Full specs for all six bosses in `content/bosses/`; register cover, hazard floors, terminals and resist flags in `interactions.md` (systems).
 
 ## Review notes
+
+### 2026-12-04 level-boss-designer: "Boss pattern vocabulary" and the Issue 6 table now use the ADR-0004 §8 names (QA G01); rename only, no behaviour, number or decision changes; port rule cites Q-176 (b)
 
 ### 2026-11-17 level-boss-designer: M5 Issue 1 specs check (Q-060) — **Proposed**
 - **Revision 2026-11-17:** "Co-op mechanics when players are out" rewritten: N vs A, who counts as up (out, second wind, exited, left the run), drop vs revive rules (drops recompute at once and may complete; revives apply from the next cycle; timers never shorten; requirements floor at 1), and one row per Biome 1 requirement with its data home. New data fields: Hold `reviveGraceSeconds` (3–8, start 5), Lockdown AI `reviveDoorSeconds` (4–8, start 6). Open: Q-155 (Hold zone share), Q-156 (deploy pods vs "spawns keep N").

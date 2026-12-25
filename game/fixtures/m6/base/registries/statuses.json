@@ -1,0 +1,59 @@
+{
+  "notes": "Status rules: interactions.md §4.1, §4.3-4.7, §4.9 (Proposed). DoT is a snapshot of the applying hit (dotFraction); damagePerSecond is the fallback when there is no hit.",
+  "statuses": [
+    {
+      "id": "status/burn",
+      "display": "Burn",
+      "element": "element:thermal",
+      "maxStacks": 5,
+      "durationSeconds": 3,
+      "ticksPerSecond": 10,
+      "dotFraction": 0.10,
+      "damagePerSecond": 4
+    },
+    {
+      "id": "status/chill",
+      "display": "Chill",
+      "element": "element:cryo",
+      "maxStacks": 5,
+      "durationSeconds": 3,
+      "slowPerStack": 0.07,
+      "slowCaps": { "enemy:boss": 0.3 },
+      "logic": { "use": "status-logic/freeze", "threshold": 5, "freezeSeconds": 1, "refreezeMinTicks": 90, "resist": { "enemy:elite": 0.5, "enemy:boss": 0 } }
+    },
+    {
+      "id": "status/jolt",
+      "display": "Jolt",
+      "element": "element:shock",
+      "maxStacks": 5,
+      "durationSeconds": 2,
+      "logic": { "use": "status-logic/chain", "radius": 2.5, "damageShare": 0.4, "jumps": 1 }
+    },
+    {
+      "id": "status/mark",
+      "display": "Mark",
+      "maxStacks": 1,
+      "durationSeconds": 4,
+      "vulnerability": 0.2
+    },
+    {
+      "id": "status/corrode",
+      "display": "Corrode",
+      "element": "element:toxic",
+      "maxStacks": 5,
+      "durationSeconds": 4,
+      "ticksPerSecond": 10,
+      "dotFraction": 0.04,
+      "damagePerSecond": 1.5,
+      "armorShredPerStack": 2
+    },
+    {
+      "id": "status/brittle",
+      "display": "Brittle",
+      "maxStacks": 1,
+      "durationSeconds": 1,
+      "vulnerability": 0.2,
+      "holdWhileFrozen": true
+    }
+  ]
+}

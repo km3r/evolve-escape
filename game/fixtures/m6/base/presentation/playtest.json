@@ -1,0 +1,203 @@
+{
+  "notes": "Temporary playtest scenarios (ui-ux §18.10), M4 edition (2026-11-14): meta, unlocks and difficulty. Remove before anything public. Owner: qa-lead. Console lines must run at 1P and 2P (MenuDocsTests), so gifts (currency, XP) go to P1 only; 'god all on' covers everyone. Scenario runs never change the profile (Q-107 (a)): real runs for research and challenges go through PLAY. XP gifts match the 1P bot sweep (docs/balance/2026-11-07-biome1-bot-sweep.md). The M4 balance pass (docs/balance/2026-11-14-m4-balance-pass.md) found Normal too hard for the human-normal bot (0% pass; deaths in the W2 Purge and at the Warden): this playtest calibrates it.",
+  "guide": {
+    "title": "How to playtest (M4)",
+    "players": "1–2",
+    "minutes": 75,
+    "summary": "About 75 min: settings, then real runs through PLAY (they earn research), the Lab, then the scenarios. Notes go to /playtest-debrief.",
+    "pages": [
+      {
+        "heading": "Order",
+        "blocks": [
+          { "icon": "check", "heading": "1. Settings (5 min)", "text": "Settings › LB/RB to ACCESSIBILITY: try shake, flash reduction, reduced motion and text 130% in the preview. Keep what you like." },
+          { "icon": "star", "heading": "2. Run 1: Normal, through PLAY", "text": "Any of the 4 characters, no console. Play to the end, win or lose. Note the wave you died on, your HP after W2 and the Warden." },
+          { "icon": "coin", "heading": "3. Results and the Lab", "text": "Read the research line and \"Next:\". In the menu open LAB: see what's locked, and buy something once you can (Triage costs 80)." },
+          { "icon": "triangle", "heading": "4. Runs 2–3: Easy, then Hard", "text": "Pick the difficulty in select's run setup. Once, try Cold Storage: 2+ Cryo mutations and kill the Warden (unlocks Hypothermic Serum)." },
+          { "icon": "chain", "heading": "5. The scenarios, in list order", "text": "They skip ahead and never earn research or unlocks (by design). Triage and Sightline are open there even if you haven't unlocked them." }
+        ]
+      },
+      {
+        "heading": "What we're checking",
+        "blocks": [
+          { "icon": "triangle", "heading": "Is Normal fair?", "text": "Average-player bots die in the W2 Purge and at the Warden. Your runs set that bot: note HP lost and close calls per wave." },
+          { "icon": "coin", "heading": "Research pace", "text": "Did each run's research feel fair, win or lose? How many runs until Triage? The target is 2–3 runs." },
+          { "icon": "lock", "heading": "Unlock flow", "text": "Locked tiles in select, the NEW UNLOCK card on results, the Lab's buy (hold A or press twice), NEW badges clearing." },
+          { "icon": "diamond", "heading": "Known gaps: don't report", "text": "Greybox art (Triage and Sightline too), no research count-up, little sound, Exchange is a stub, revive markers are greybox." },
+          { "icon": "square", "heading": "Notes, F3, replays", "text": "Notes as you go (\"W2 0:40, swarmed at the gate\"). F3 shows stats. Every run keeps its replay and summary (the last 100); after a bug, note the time so we can find it." }
+        ]
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "playtest/new-characters",
+      "title": "Triage and Sightline",
+      "players": "1–4",
+      "minutes": 10,
+      "summary": "Both new characters open (whatever you've unlocked), from the break after W1 with a small wallet. Play W2–W3 as each.",
+      "try": [
+        "Triage: stay near a teammate (2P) and watch both HP bars climb",
+        "Sightline: aim by hand with the right stick; then let it idle",
+        "Sightline: take Spotter Lens if offered; crit by hand to mark",
+        "+120 currency and 1 level are P1 only; relaunch for the other"
+      ],
+      "watch": [
+        "Triage: does the mist read on screen? Does the heal matter?",
+        "Sightline: does aiming by hand feel worth it over auto-fire?",
+        "Either one too strong or too weak next to the starting four?",
+        "Is each one's rule clear from select's text?"
+      ],
+      "launch": { "run": "run/biome-1", "unlocks": "all", "console": ["wave win", "give currency 120", "give xp 80"] }
+    },
+    {
+      "id": "playtest/purge-normal",
+      "title": "W2 Purge on Normal",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "The break before W2 with a W1-sized wallet, on Normal. Bots die here most: is it you, or the wave?",
+      "try": [
+        "Shop with the +60 currency and the level pick (P1 only), then ready",
+        "Play the Purge with no console; note your HP at the end",
+        "Relaunch and pick Easy in select; then once on Hard"
+      ],
+      "watch": [
+        "HP lost on Normal (target 20–40%). Did you nearly die?",
+        "Where the pressure came from: crowding, gates, ranged hits?",
+        "Easy vs Normal vs Hard: did each feel clearly different?"
+      ],
+      "launch": { "run": "run/biome-1", "difficulty": "difficulty/normal", "console": ["wave win", "give currency 60", "give xp 80"] }
+    },
+    {
+      "id": "playtest/warden-unit",
+      "title": "Warden Unit on Normal",
+      "players": "1–4",
+      "minutes": 6,
+      "summary": "The break before the Warden (slot 4) with a W3-sized wallet, on Normal. Every bot run that reaches it dies here.",
+      "try": [
+        "Spend the +150 currency and 2 level picks (P1 only), then ready",
+        "Walk the ram charge sideways, dash through the shock ring",
+        "Relaunch on Easy, then on Hard (boss HP ×0.8 / ×1.5)",
+        "Bring Cryo mutations to feel Cold Storage (it only counts in PLAY)"
+      ],
+      "watch": [
+        "Normal: did you win? How much HP left? Fight length?",
+        "Which attack hurt most, and was it readable?",
+        "Hard: tougher in a fair way, or just longer?"
+      ],
+      "launch": { "run": "run/biome-1", "difficulty": "difficulty/normal", "console": ["run goto 3", "wave win", "give currency 150", "give xp 200"] }
+    },
+    {
+      "id": "playtest/lockdown-ai",
+      "title": "Lockdown AI boss",
+      "players": "1–4",
+      "minutes": 7,
+      "summary": "The break before the biome boss (slot 7) with a late-run wallet. Build up, then take on the Lockdown AI in its core.",
+      "try": [
+        "Spend the +400 currency and 5 level picks (P1 only), then ready",
+        "Hit a lit terminal to open the core, then shoot the core",
+        "With flash reduction on, then off (Settings, before launching)",
+        "Win or lose, read the results (skipped waves count as won here)"
+      ],
+      "watch": [
+        "Was \"hit a lit terminal\" clear? A door rising on you: fair?",
+        "Flash reduction: still readable? Anything still too flashy?",
+        "Harder now (2026-11-16): ~1.5–2 min solo for a strong build. Too long, too hard, or fair? Did the purge ring and pod drops read?",
+        "The difficulty name in the break and results: noticed it?"
+      ],
+      "launch": { "run": "run/biome-1", "console": ["run goto 6", "wave win", "give currency 400", "give xp 660"] }
+    },
+    {
+      "id": "playtest/hard-late",
+      "title": "Hard: hardened Lockdown",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "The Choice 2 break on Hard with a W4-sized wallet. Vote hardened Lockdown and see what Hard adds (more enemies, more elites, faster elites).",
+      "try": [
+        "Spend the +230 currency and 4 levels (P1 only)",
+        "Vote hardened Lockdown, play it with no console",
+        "Count the elites: Hard has ×1.5 the chance, and they move faster"
+      ],
+      "watch": [
+        "Hard: fair-hard or unfair? Note the clock when it turned",
+        "Elites: could you tell them apart in the crowd?",
+        "Would you pick Hard after beating Normal?"
+      ],
+      "launch": { "run": "run/biome-1", "difficulty": "difficulty/hard", "console": ["run goto 5", "wave win", "give currency 230", "give xp 480"] }
+    },
+    {
+      "id": "playtest/coop",
+      "title": "Co-op: colours and auras",
+      "players": "2–4",
+      "minutes": 6,
+      "summary": "W1 with every character open, for 2–4 players. Checks the new player colours and Triage's aura with company.",
+      "try": [
+        "One player picks Triage; split up, then regroup",
+        "Lose track of yourself on purpose: can you find your colour?",
+        "Unplug a pad mid-wave and plug it back in"
+      ],
+      "watch": [
+        "P3 mint vs P4 lilac: easy to tell apart? (they're paler now)",
+        "Triage's mist: did the others notice the heal?",
+        "Anything that read worse with more players on screen"
+      ],
+      "launch": { "run": "run/biome-1", "unlocks": "all" }
+    },
+    {
+      "id": "playtest/m5-revive",
+      "title": "M5: down, revive, continue without",
+      "players": "2–4",
+      "minutes": 6,
+      "summary": "Wave 2 (Purge) from the first frame. Let a teammate go down, stand in the ring around their body, and watch the revive and the team charge count. Then try continuing without a player.",
+      "try": [
+        "Let P2 die on purpose, then stand in the dashed ring for ~2 s: they get up at half HP",
+        "Get hit while reviving: it pauses 0.5 s. Step out and back in: progress holds ~1 s",
+        "Spend every charge, then let someone go down: the marker locks (BACK AT WAVE END)",
+        "Unplug a pad (hold X) or pause > PLAYERS (hold A, 2 s countdown, B cancels): continue without them",
+        "Everyone down at once ends the run"
+      ],
+      "watch": [
+        "Is the ring and beacon easy to see in a crowd?",
+        "Can you read the team charges (top right of the objective plate) at a glance?",
+        "Did anything wait on a player who left?"
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "difficulty": "difficulty/normal",
+        "console": [
+          "run goto 2"
+        ]
+      }
+    },
+    {
+      "id": "playtest/m5-exchange",
+      "title": "M5: Exchange trades",
+      "players": "2–4",
+      "minutes": 8,
+      "summary": "The Exchange break (after the Hold wave) with 400 on P1 and a spare Flare Pistol on P1. Open the TRADE tab (RB) and try every kind of trade.",
+      "try": [
+        "GIFT: pick a teammate and an amount, read the tax before you send; they answer in their banner (A take, X no)",
+        "PASS: send the Flare Pistol to a teammate for the fee; try it when their loadout is full",
+        "POOL: gift teammates some money first (taxed), then pool for a shop card you can't afford alone",
+        "Say no, wait out the 15 s, or ready up with a request waiting: nothing should move"
+      ],
+      "watch": [
+        "Is the tax or fee clear before you press send?",
+        "Does the request banner get in your way?",
+        "Is trading worth it at all, or do you never use it?"
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "difficulty": "difficulty/normal",
+        "console": [
+          "run goto 5",
+          "wave win",
+          "branch force 3",
+          "run goto 6",
+          "wave win",
+          "give currency 400",
+          "give weapon flare-pistol 1 2"
+        ]
+      }
+    }
+  ]
+}

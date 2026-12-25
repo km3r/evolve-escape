@@ -25,8 +25,8 @@ public class BiomeContentTests
     {
         World w = Biome1().World;
         Assert.Equal(7, w.Run!.Value.WaveCount);
-        Assert.Equal("mini-boss", w.SlotAt(3).Role);
-        Assert.Equal("boss", w.SlotAt(6).Role);
+        Assert.Equal("slot-role/mini-boss", w.SlotAt(3).Role);
+        Assert.Equal("slot-role/boss", w.SlotAt(6).Role);
         Assert.Equal(3, w.SlotAt(2).Branches.Length);
         Assert.Equal(3, w.SlotAt(5).Branches.Length);
         Assert.Equal("wave-type/hold", TestContent.Base.Wave(w.WaveIdAt(4)).Type.Id);
@@ -82,7 +82,7 @@ public class BiomeContentTests
     public void Spawns_ComeOutOfTheArenasVents()
     {
         RunSession s = Biome1();
-        float[][] vents = TestContent.Base.Wave("wave/cellblock-survive").Def.Spawns.Points;
+        float[][] vents = TestContent.Base.Wave("wave/cellblock-survive").Def.Spawns.Points.Inline!;
         int checkedMarkers = 0;
         for (int t = 0; t < Seconds(12f); t++)
         {

@@ -1,0 +1,41 @@
+{
+  "id": "vfx/shot-shapes",
+  "notes": "Playtest 2026-11-17 G6: named shot and lob shapes a weapon's look picks (presentation/weapons/*.json 'look.shot'). Mesh: sphere, capsule, cylinder, prism (4-sided spike, point first) or box; radius = half-width m, length = along the flight m. Elemental shots keep their element's core shape (style guide §5); these are for the neutral ones and for lobs.",
+  "shapes": {
+    "tracer": {
+      "mesh": "capsule",
+      "radius": 0.045,
+      "length": 0.42
+    },
+    "pellet": {
+      "mesh": "sphere",
+      "radius": 0.075,
+      "length": 0.15
+    },
+    "dart": {
+      "mesh": "prism",
+      "radius": 0.08,
+      "length": 0.36
+    },
+    "slug": {
+      "mesh": "cylinder",
+      "radius": 0.07,
+      "length": 0.5
+    },
+    "canister": {
+      "mesh": "cylinder",
+      "radius": 0.13,
+      "length": 0.34
+    },
+    "pod": {
+      "mesh": "sphere",
+      "radius": 0.2,
+      "length": 0.34
+    },
+    "shard": {
+      "mesh": "prism",
+      "radius": 0.15,
+      "length": 0.5
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "item/element-mixer",
+  "display": "Element Mixer",
+  "description": "+9% damage for each different element on your weapons.",
+  "short": "+9% damage per element",
+  "tags": [],
+  "price": 50,
+  "rarity": 2,
+  "unique": true,
+  "countModifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "valuePer": 0.09,
+      "count": "count/elements-held"
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/element-mixer.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+}

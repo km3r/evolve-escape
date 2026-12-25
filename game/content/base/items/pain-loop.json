@@ -1,0 +1,30 @@
+{
+  "id": "item/pain-loop",
+  "display": "Pain Loop",
+  "description": "Each hit you take gives +12% damage for 5 s (up to 4 times).",
+  "short": "Hits taken raise damage",
+  "tags": [],
+  "price": 36,
+  "rarity": 2,
+  "unique": true,
+  "effects": [
+    {
+      "on": "trigger:on-hurt",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/damage",
+          "op": "increased",
+          "value": 0.12,
+          "frames": 300,
+          "maxStacks": 4,
+          "key": "item/pain-loop"
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/pain-loop.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/armor"
+  ]
+}

@@ -161,11 +161,12 @@ public class UnlockTests
     }
 
     [Fact]
-    public void TheBaseContent_PassesTheLint_WithNoWarnings()
+    public void TheBaseContent_PassesTheLint_AndOnlyTheBreacherWaitsForAnUnlock()
     {
         LoadResult r = ContentLoader.Load(TestContent.ContentRoot);
         Assert.True(r.Ok, r.Report.ToString());
-        Assert.DoesNotContain(r.Report.Warnings, w => w.Field is "unlock" or "parents"); // Auto-Shotgun hides no recipe today
+        ValidationIssue hidden = Assert.Single(r.Report.Warnings, w => w.Field is "unlock" or "parents"); // on purpose: breacher.md "Unlock"
+        Assert.Equal("base/recipes/breacher.json", hidden.File);
     }
 
     // ---------------------------------------------------------------- the snapshot in the sim

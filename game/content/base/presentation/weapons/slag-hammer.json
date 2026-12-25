@@ -1,0 +1,12 @@
+{
+  "id": "weapon/slag-hammer",
+  "model": "res://art/weapons/evo_slag-hammer.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "muzzle": "none",
+    "aim": "cone"
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/evolved-kit.json), 2026-12-23; not reviewed by the user yet."
+}

@@ -1,3 +1,4 @@
+using Evolve.Core.Content;
 using Evolve.Core.Encounters;
 using Evolve.Core.Replay;
 using Evolve.Core.Runs;
@@ -82,8 +83,8 @@ public class HuntTests
     }
 
     [Theory]
-    [InlineData(1, 1)]
-    [InlineData(3, 2)]
+    [InlineData(1, 2)]
+    [InlineData(3, 3)]
     public void Targets_StaggerIn_AsMarkedElites_FarFromPlayers(int players, int targets)
     {
         World w = HuntWave(players);
@@ -94,7 +95,7 @@ public class HuntTests
         EnemyState first = w.Enemies.ToArray().First(e => e.Id == w.MarkedTargets[0]);
         (float px, float py) = w.Position(0);
         Assert.True(MathF.Sqrt((first.X - px) * (first.X - px) + (first.Y - py) * (first.Y - py)) >= 6f, "spawned away from the player");
-        for (int t = 0; t < 14 * SimConstants.TickRate; t++) w.Step(Idle);
+        for (int t = 0; t < 20 * (targets - 1) * SimConstants.TickRate; t++) w.Step(Idle); // the next one 20 s later, or when the last dies
         Assert.Equal(targets, w.MarkedTargets.Count);
     }
 
@@ -104,13 +105,18 @@ public class HuntTests
         float TotalHp(int players)
         {
             World w = HuntWave(players);
-            for (int t = 0; t < 20 * SimConstants.TickRate; t++) w.Step(Idle);
-            return w.MarkedTargets.Sum(id => w.Enemies.ToArray().First(e => e.Id == id).MaxHp);
+            var hp = new Dictionary<int, float>(); // read as each one comes in: an earlier target may be dead by then
+            for (int t = 0; t < 50 * SimConstants.TickRate && w.Wave!.Value.Status == ObjectiveStatus.Running; t++)
+            {
+                w.Step(Idle);
+                foreach (int id in w.MarkedTargets) if (!hp.ContainsKey(id) && w.FindEnemy(id) is EnemyState e) hp[id] = e.MaxHp;
+            }
+            return hp.Values.Sum();
         }
         float two = TotalHp(2), three = TotalHp(3);
-        // Q-097: the 3P total is the 3P HP multiplier on the same base, split over 2 targets instead of 1
-        Assert.Equal(600f * 1.6f, two, 0); // targetHp 600 (human-strength retune 2026-11-13)
-        Assert.Equal(600f * 2.1f, three, 0);
+        // Q-097: the 3P total is the 3P HP multiplier on the same base, split over 3 targets instead of 2
+        Assert.Equal(2 * 700f * 1.6f, two, 0); // targetHp 700 x 2 (playtest 2026-12-22 H5)
+        Assert.Equal(2 * 700f * 2.1f, three, 0);
     }
 
     [Fact]
@@ -119,8 +125,12 @@ public class HuntTests
         World w = HuntWave(1);
         for (int t = 0; t < 5 * SimConstants.TickRate; t++) w.Step(Idle);
         Assert.Equal(ObjectiveStatus.Running, w.Wave!.Value.Status);
-        Assert.Equal("HUNT · TARGETS 0 / 1", w.Wave!.Value.Text);
-        w.KillEnemy(w.MarkedTargets[0], 0);
+        Assert.Equal("HUNT · TARGETS 0 / 2", w.Wave!.Value.Text);
+        int first = w.MarkedTargets[0];
+        w.KillEnemy(first, 0);
+        TestSteps.Until(w, () => w.MarkedTargets.Count == 2, 3 * SimConstants.TickRate, "the second target, right after the first dies");
+        Assert.Equal(ObjectiveStatus.Running, w.Wave!.Value.Status);
+        w.KillEnemy(w.MarkedTargets.Single(id => id != first), 0);
         w.Step(Idle);
         Assert.Equal(ObjectiveStatus.Success, w.Wave!.Value.Status);
     }
@@ -325,13 +335,13 @@ public class EscapeTests
     {
         World w = EscapeWave(1);
         Run(w, 10); // 600 ticks: the first step comes at 720, warned from 630
-        Assert.Empty(w.GasAreas);
-        Assert.Empty(w.GasWarnings);
+        Assert.Empty(w.FeatureAreas(EngineFeatures.Gas, warned: false));
+        Assert.Empty(w.FeatureAreas(EngineFeatures.Gas, warned: true));
         for (int t = 0; t < 40; t++) w.Step(Idle);
-        Assert.Single(w.GasWarnings);
-        Assert.Empty(w.GasAreas);
+        Assert.Single(w.FeatureAreas(EngineFeatures.Gas, warned: true));
+        Assert.Empty(w.FeatureAreas(EngineFeatures.Gas, warned: false));
         for (int t = 0; t < 90; t++) w.Step(Idle);
-        Assert.Single(w.GasAreas);
+        Assert.Single(w.FeatureAreas(EngineFeatures.Gas, warned: false));
     }
 
     [Fact]

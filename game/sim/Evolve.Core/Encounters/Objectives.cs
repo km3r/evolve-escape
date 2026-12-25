@@ -16,7 +16,8 @@ public readonly record struct ObjectiveContext(
     int PlayerCount,
     ObjectiveState State = default,
     int MarkedAlive = 0,
-    RunScaling? Scaling = null)
+    RunScaling? Scaling = null,
+    Patterns.DirectorStatus? Director = null)
 {
     public float ElapsedSeconds => ElapsedTicks / (float)SimConstants.TickRate;
 }

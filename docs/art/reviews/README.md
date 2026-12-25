@@ -26,6 +26,12 @@ One file per review round: `YYYY-MM-DD-<batch>-r<n>.md` (e.g. `2026-11-14-b0-r1.
 | B1a r1 | 2026-11-15 | B1a characters | Cryo Failure, Overclocked, Triage, Sightline | concept picks; lineup of 6; in game; Sightline lens | all 4 accepted; lens glint accent | [2026-11-15-b1a-r1.md](2026-11-15-b1a-r1.md) |
 | B0 r3 | 2026-11-15 | B0 r2 redo | Bulwark, Brute, Railgun | concept picks; before/after | Bulwark, Railgun accepted; Brute v3 (club over the shoulder, 2,000 tris) accepted; **B0 closed** | [2026-11-15-b0-r3.md](2026-11-15-b0-r3.md) |
 | B0 r2–r6 | 2026-11-14 | B0 style anchors | Baseline + the character rig | options; C vs B; clips; "glitchy" root causes; top coverage | Q-073 amended (characters = snapped texture); Baseline accepted after r6 | [2026-11-14-b0-r2.md](2026-11-14-b0-r2.md) |
+| characters r1 | 2026-12-21 | characters (assetgen review) | 6 assets, 10 lint waivers | per-item verdict | 13 accept, 3 revise | [2026-12-21-characters-r1.md](2026-12-21-characters-r1.md) |
+| enemies r1 | 2026-12-21 | enemies (assetgen review) | 10 assets, 17 lint waivers | per-item verdict | 14 accept, 13 revise | [2026-12-21-enemies-r1.md](2026-12-21-enemies-r1.md) |
+| kit-implants-vfx r1 | 2026-12-21 | kit-implants-vfx (assetgen review) | 26 assets, 7 lint waivers | per-item verdict | 21 accept, 12 revise | [2026-12-21-kit-implants-vfx-r1.md](2026-12-21-kit-implants-vfx-r1.md) |
+| weapons r1 | 2026-12-21 | weapons (assetgen review) | 19 assets, 33 lint waivers | per-item verdict | 45 accept, 7 revise | [2026-12-21-weapons-r1.md](2026-12-21-weapons-r1.md) |
+| second-look r1 | 2026-12-21 | second-look (assetgen review) | 12 assets, 8 lint waivers | per-item verdict | 13 accept, 7 revise | [2026-12-21-second-look-r1.md](2026-12-21-second-look-r1.md) |
+| rework r1 | 2026-12-21 | rework (assetgen review) | 8 assets, 3 lint waivers | per-item verdict | 11 accept | [2026-12-21-rework-r1.md](2026-12-21-rework-r1.md) |
 
 ## Round file template
 ```markdown

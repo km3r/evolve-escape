@@ -1,0 +1,43 @@
+{
+  "id": "enemy/hive-node",
+  "display": "Hive Node",
+  "notes": "Spec: docs/design/content/enemies/hive-node.md. Can't fight or move: kill it to stop the Hatchlings. Its threat covers a typical brood.",
+  "tags": [],
+  "threatCost": 8,
+  "stats": {
+    "hp": 160,
+    "armor": 0,
+    "moveSpeed": 0,
+    "radius": 0.9,
+    "contactDamage": 0,
+    "solid": true
+  },
+  "maxAlive": [
+    1,
+    2,
+    2,
+    3
+  ],
+  "resist": {
+    "displace": "immune"
+  },
+  "behaviours": [
+    {
+      "use": "behaviour/brood",
+      "params": {
+        "enemyId": "enemy/hatchling",
+        "count": 2,
+        "maxOwned": 4,
+        "intervalTicks": 240,
+        "glowTicks": 30,
+        "markerTicks": 30
+      }
+    }
+  ],
+  "floorSpawn": {
+    "fromPlayers": 8,
+    "fromOwnKind": 8,
+    "fromHazards": 2,
+    "fromObjectives": 5
+  }
+}

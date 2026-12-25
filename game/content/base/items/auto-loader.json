@@ -1,0 +1,32 @@
+{
+  "id": "item/auto-loader",
+  "display": "Auto-Loader",
+  "description": "Auto weapons attack 18% faster. Aimed weapons attack 10% slower.",
+  "short": "Auto +18% speed, aimed −10%",
+  "tags": [],
+  "price": 28,
+  "rarity": 2,
+  "modifiers": [
+    {
+      "stat": "stat/attack-speed",
+      "op": "flat",
+      "value": 0.18,
+      "filter": {
+        "all": [
+          "mode:auto"
+        ]
+      }
+    },
+    {
+      "stat": "stat/attack-speed",
+      "op": "flat",
+      "value": -0.1,
+      "filter": {
+        "all": [
+          "mode:aimed"
+        ]
+      }
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/auto-loader.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+}

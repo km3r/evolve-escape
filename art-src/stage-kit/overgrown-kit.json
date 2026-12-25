@@ -1,0 +1,590 @@
+{
+ "_doc": "Overgrown Labs (Biome 2) kit, built from primitives by tools/assetgen/blender/kit.py, 2026-12-23, on the Containment kit's sizes: broken tile bases, pale growths, olive roots, a few spore-violet caps (style guide 13). Blender frame: z up, front -Y, metres at game size. Not reviewed by the user yet.",
+ "_prefix": "env",
+ "overgrown-wall": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     2.0,
+     1.0,
+     0.3
+    ],
+    "bevel": 0.03,
+    "bevel_segments": 1,
+    "at": [
+     0,
+     0,
+     0.15
+    ],
+    "colour": "tile-grey"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.98,
+     0.9,
+     0.86
+    ],
+    "bevel": 0.16,
+    "bevel_segments": 2,
+    "at": [
+     0,
+     0,
+     0.66
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "box",
+    "size": [
+     2.0,
+     0.5,
+     0.14
+    ],
+    "bevel": 0.06,
+    "bevel_segments": 1,
+    "at": [
+     0,
+     0,
+     1.1
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.12,
+    "length": 1.1,
+    "axis": "x",
+    "segments": 7,
+    "rotate": [
+     0,
+     0,
+     8
+    ],
+    "at": [
+     -0.35,
+     0.34,
+     1.05
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.1,
+    "length": 0.95,
+    "axis": "x",
+    "segments": 7,
+    "rotate": [
+     0,
+     0,
+     -7
+    ],
+    "at": [
+     0.4,
+     -0.36,
+     1.02
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.24,
+    "squash": 0.6,
+    "segments": 10,
+    "at": [
+     0.62,
+     0.1,
+     1.08
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.17,
+    "squash": 0.6,
+    "segments": 10,
+    "at": [
+     -0.66,
+     -0.14,
+     1.1
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.1,
+    "squash": 0.7,
+    "segments": 8,
+    "at": [
+     0.62,
+     0.1,
+     1.2
+    ],
+    "colour": "spore-violet"
+   }
+  ]
+ },
+ "overgrown-cover": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     2.0,
+     0.9,
+     0.18
+    ],
+    "bevel": 0.03,
+    "bevel_segments": 1,
+    "at": [
+     0,
+     0,
+     0.09
+    ],
+    "colour": "tile-grey"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.96,
+     0.74,
+     0.34
+    ],
+    "bevel": 0.14,
+    "bevel_segments": 2,
+    "at": [
+     0,
+     0,
+     0.31
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.09,
+    "length": 1.5,
+    "axis": "x",
+    "segments": 7,
+    "rotate": [
+     0,
+     0,
+     5
+    ],
+    "at": [
+     0,
+     0.1,
+     0.48
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.13,
+    "squash": 0.6,
+    "segments": 10,
+    "at": [
+     -0.6,
+     -0.12,
+     0.44
+    ],
+    "colour": "bone"
+   }
+  ]
+ },
+ "overgrown-pillar": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     1.9,
+     1.9,
+     0.5
+    ],
+    "bevel": 0.06,
+    "bevel_segments": 1,
+    "at": [
+     0,
+     0,
+     0.25
+    ],
+    "colour": "tile-grey"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.8,
+     1.8,
+     0.3
+    ],
+    "bevel": 0.05,
+    "bevel_segments": 1,
+    "at": [
+     0,
+     0,
+     0.6
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.82,
+    "squash": 0.72,
+    "segments": 14,
+    "at": [
+     0,
+     0,
+     0.62
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.36,
+    "squash": 0.8,
+    "segments": 10,
+    "at": [
+     0.42,
+     0.38,
+     0.78
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.3,
+    "squash": 0.8,
+    "segments": 10,
+    "at": [
+     -0.46,
+     -0.34,
+     0.76
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.2,
+    "squash": 0.6,
+    "segments": 10,
+    "at": [
+     0,
+     0,
+     1.1
+    ],
+    "colour": "spore-violet"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.11,
+    "radius2": 0.0,
+    "length": 0.62,
+    "axis": "z",
+    "rotate": [
+     6.6,
+     37.4,
+     0
+    ],
+    "segments": 5,
+    "at": [
+     0.709,
+     0.125,
+     0.78
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.11,
+    "radius2": 0.0,
+    "length": 0.62,
+    "axis": "z",
+    "rotate": [
+     37.6,
+     5.3,
+     0
+    ],
+    "segments": 5,
+    "at": [
+     0.1,
+     0.713,
+     0.78
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.11,
+    "radius2": 0.0,
+    "length": 0.62,
+    "axis": "z",
+    "rotate": [
+     16.7,
+     -34.2,
+     0
+    ],
+    "segments": 5,
+    "at": [
+     -0.647,
+     0.316,
+     0.78
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.11,
+    "radius2": 0.0,
+    "length": 0.62,
+    "axis": "z",
+    "rotate": [
+     -27.3,
+     -26.4,
+     0
+    ],
+    "segments": 5,
+    "at": [
+     -0.5,
+     -0.518,
+     0.78
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.11,
+    "radius2": 0.0,
+    "length": 0.62,
+    "axis": "z",
+    "rotate": [
+     -33.6,
+     17.8,
+     0
+    ],
+    "segments": 5,
+    "at": [
+     0.338,
+     -0.636,
+     0.78
+    ],
+    "colour": "olive"
+   }
+  ]
+ },
+ "overgrown-crate": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     1.0,
+     1.0,
+     0.4
+    ],
+    "bevel": 0.05,
+    "bevel_segments": 1,
+    "at": [
+     0,
+     0,
+     0.2
+    ],
+    "colour": "tile-grey"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.5,
+    "squash": 1.0,
+    "segments": 12,
+    "at": [
+     0,
+     0,
+     0.38
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.07,
+    "length": 0.8,
+    "axis": "x",
+    "segments": 6,
+    "rotate": [
+     0,
+     0,
+     35
+    ],
+    "at": [
+     0.1,
+     0.1,
+     0.84
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.12,
+    "squash": 0.7,
+    "segments": 8,
+    "at": [
+     -0.16,
+     -0.12,
+     0.84
+    ],
+    "colour": "spore-violet"
+   }
+  ]
+ },
+ "overgrown-nest": {
+  "parts": [
+   {
+    "shape": "dome",
+    "radius": 0.86,
+    "squash": 0.5,
+    "segments": 14,
+    "at": [
+     0,
+     0,
+     0.0
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "ring",
+    "radius": 0.5,
+    "thickness": 0.15,
+    "height": 0.22,
+    "segments": 14,
+    "at": [
+     0,
+     0,
+     0.34
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.37,
+    "squash": 0.3,
+    "segments": 12,
+    "at": [
+     0,
+     0,
+     0.33
+    ],
+    "colour": "mutant-dark"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.15,
+    "radius2": 0.0,
+    "length": 0.7,
+    "axis": "x",
+    "rotate": [
+     0,
+     -22,
+     20
+    ],
+    "segments": 5,
+    "at": [
+     0.752,
+     0.274,
+     0.3
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.15,
+    "radius2": 0.0,
+    "length": 0.7,
+    "axis": "x",
+    "rotate": [
+     0,
+     -22,
+     80
+    ],
+    "segments": 5,
+    "at": [
+     0.139,
+     0.788,
+     0.3
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.15,
+    "radius2": 0.0,
+    "length": 0.7,
+    "axis": "x",
+    "rotate": [
+     0,
+     -22,
+     140
+    ],
+    "segments": 5,
+    "at": [
+     -0.613,
+     0.514,
+     0.3
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.15,
+    "radius2": 0.0,
+    "length": 0.7,
+    "axis": "x",
+    "rotate": [
+     0,
+     -22,
+     200
+    ],
+    "segments": 5,
+    "at": [
+     -0.752,
+     -0.274,
+     0.3
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.15,
+    "radius2": 0.0,
+    "length": 0.7,
+    "axis": "x",
+    "rotate": [
+     0,
+     -22,
+     260
+    ],
+    "segments": 5,
+    "at": [
+     -0.139,
+     -0.788,
+     0.3
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.15,
+    "radius2": 0.0,
+    "length": 0.7,
+    "axis": "x",
+    "rotate": [
+     0,
+     -22,
+     320
+    ],
+    "segments": 5,
+    "at": [
+     0.613,
+     -0.514,
+     0.3
+    ],
+    "colour": "bone"
+   }
+  ]
+ }
+}

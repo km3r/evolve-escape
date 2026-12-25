@@ -1,0 +1,21 @@
+{
+  "id": "enemy/splitling",
+  "display": "Splitling",
+  "notes": "Spec: docs/design/content/enemies/splitter.md. A Splitter's child: fast, one hit, pays nothing and isn't Purge quota; it does count for the alive cap and fires on-kill effects. Never in a spawn pool.",
+  "tags": [],
+  "threatCost": 0,
+  "xp": 0,
+  "currency": 0,
+  "countsForQuota": false,
+  "stats": {
+    "hp": 9,
+    "moveSpeed": 3.8,
+    "radius": 0.3,
+    "contactDamage": 3
+  },
+  "behaviours": [
+    {
+      "use": "behaviour/chase"
+    }
+  ]
+}

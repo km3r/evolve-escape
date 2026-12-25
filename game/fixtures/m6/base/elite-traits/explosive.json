@@ -1,0 +1,9 @@
+{
+  "id": "elite-trait/explosive",
+  "display": "Explosive",
+  "description": "On death, a 30-frame ring, then a burst that hurts players.",
+  "deathBurst": { "fuseTicks": 30, "damage": 15, "radius": 2.5, "radiusByTag": { "enemy:heavy": 3.0 } },
+  "excludeEnemies": ["enemy/bloater"],
+  "color": "#ff5a36",
+  "notes": "docs/design/content/mechanics/elite-explosive.md (Proposed): 12-20 damage, 2.5 u (3.0 heavy), untargeted, players only, off-screen fizzle."
+}

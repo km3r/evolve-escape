@@ -39,7 +39,7 @@ public sealed class FeedbackCard
         _canvas = new UiCanvas(Paint);
         _layer.AddChild(_canvas);
         _text = new LineEdit { PlaceholderText = "What happened? (optional: Enter saves)", MaxLength = 400, Visible = false };
-        _text.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = new Color("#0e1117"), BorderColor = Ui.CardLine, BorderWidthBottom = 2, BorderWidthTop = 2, BorderWidthLeft = 2, BorderWidthRight = 2, ContentMarginLeft = 10, CornerRadiusBottomLeft = 4, CornerRadiusBottomRight = 4, CornerRadiusTopLeft = 4, CornerRadiusTopRight = 4 });
+        _text.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = Ui.Surface0, BorderColor = Ui.CardLine, BorderWidthBottom = 2, BorderWidthTop = 2, BorderWidthLeft = 2, BorderWidthRight = 2, ContentMarginLeft = 10, CornerRadiusBottomLeft = 4, CornerRadiusBottomRight = 4, CornerRadiusTopLeft = 4, CornerRadiusTopRight = 4 });
         _layer.AddChild(_text);
     }
 
@@ -138,7 +138,7 @@ public sealed class FeedbackCard
 
     private void Paint(UiCanvas c)
     {
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, 0.55f));
+        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.ScrimModal);
         var card = new Rect2(X, Y, W, H);
         Color frame = _slot >= 0 ? Ui.PlayerColor(_slot) : Ui.Txt2;
         Ui.Box(c, card, Ui.ModalBg, frame, 3, 8);

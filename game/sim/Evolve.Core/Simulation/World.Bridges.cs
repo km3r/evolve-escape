@@ -30,6 +30,8 @@ public sealed partial class World
                     if (_character[s] >= 0 && _content.CharacterList[_character[s]].Aura is PlayerAuraDef own) AuraCandidate(s, t, own, ref best);
                     foreach (string id in _mutations[s])
                         if (_content.Mutation(id).Aura is PlayerAuraDef aura) AuraCandidate(s, t, aura, ref best);
+                    foreach (string id in _ownedItems[s])
+                        if (_content.Item(id).Aura is PlayerAuraDef itemAura) AuraCandidate(s, t, itemAura, ref best);
                 }
             SetAuraModifiers(t, best);
         }
@@ -61,7 +63,8 @@ public sealed partial class World
     /// <summary>A holder just went out: its auras stop at once for everyone (G19, TP-m4-60), not from the next tick.</summary>
     private void DropAurasOf(int slot)
     {
-        bool holds = _character[slot] >= 0 && _content.CharacterList[_character[slot]].Aura != null;
+        bool holds = _character[slot] >= 0 && _content.CharacterList[_character[slot]].Aura != null
+            || _ownedItems[slot].Exists(id => _content.Item(id).Aura != null);
         if (holds) TickAuras();
     }
 
@@ -127,18 +130,24 @@ public sealed partial class World
     // ---------------------------------------------------------------- on-fire and extra shots
 
     /// <summary>What one shot spawned, kept until the queue runs its on-fire effects.</summary>
-    private readonly Dictionary<int, (List<ProjectileState> Projectiles, List<LobState> Lobs)> _lastShot = new();
+    private readonly Dictionary<int, (List<ProjectileState> Projectiles, List<DeployableState> Deployables)> _lastShot = new();
 
     /// <summary>A hand-aimed shot: remember what it spawned and raise <c>trigger:on-fire</c> (only for players with on-fire effects).</summary>
-    private void RaiseOnFire(int p, int slot, int weapon, int projectilesBefore, int lobsBefore)
+    private void RaiseOnFire(int p, int slot, int weapon, int projectilesBefore)
     {
         bool listens = false;
         foreach (CompiledEffect fx in _itemEffects[p])
             if (fx.Trigger == EngineTags.OnFire) { listens = true; break; }
         if (!listens) return;
-        var shot = (new List<ProjectileState>(), new List<LobState>());
+        var shot = (new List<ProjectileState>(), new List<DeployableState>());
         for (int i = projectilesBefore; i < _projectiles.Count; i++) shot.Item1.Add(_projectiles[i]);
-        for (int i = lobsBefore; i < _lobs.Count; i++) shot.Item2.Add(_lobs[i]);
+        // Deployables the shot spawned, of kinds extra shots copy (lobs; _deployBefore was taken before the shot).
+        for (int k = 0; k < _deployables.KindCount; k++)
+        {
+            if (!_content.DeployableKinds[k].Behaviour.CopiedByExtraShots) continue;
+            ReadOnlySpan<DeployableState> of = _deployables.Of(k);
+            for (int i = _deployBefore[k]; i < of.Length; i++) shot.Item2.Add(of[i]);
+        }
         _lastShot[p * 8 + slot] = shot;
         _queue.RaiseRoot(new EffectEvent(EngineTags.OnFire, 0, p, weapon, -1, _x[p], _y[p], 0f, _content.WeaponList[weapon].Stats.ProcCoefficient,
                                          Aimed: true, Slot: slot));
@@ -153,7 +162,7 @@ public sealed partial class World
         {
             // +spread, −spread, +2×spread, −2×spread …
             float angle = spreadDegrees * (k / 2 + 1) * (k % 2 == 0 ? 1f : -1f) * MathF.PI / 180f;
-            float cos = MathF.Cos(angle), sin = MathF.Sin(angle);
+            float cos = SimMath.Cos(angle), sin = SimMath.Sin(angle);
             foreach (ProjectileState src in shot.Projectiles)
             {
                 ProjectileState pr = src;
@@ -168,16 +177,11 @@ public sealed partial class World
                 _projectiles.Add(pr);
                 made++;
             }
-            foreach (LobState src in shot.Lobs)
+            foreach (DeployableState src in shot.Deployables)
             {
-                LobState l = src;
-                float vx = src.ToX - src.FromX, vy = src.ToY - src.FromY;
-                (l.ToX, l.ToY) = _arena.Resolve(src.FromX + vx * cos - vy * sin, src.FromY + vx * sin + vy * cos, 0.1f);
-                l.Elapsed = 0;
-                l.Extra = true;
-                // No unique effects: no core bonus, no cloud; the burst at a share of the damage.
-                l.Landing = src.Landing with { DamageScale = src.Landing.DamageScale * share, CoreRadius = 0f, CoreExtraStacks = 0, CloudRadius = 0f };
-                _lobs.Add(l);
+                DeployableState copy = src;
+                _content.DeployableKinds[src.Kind].Behaviour.MakeExtra(ref copy, cos, sin, share, _deployRunner);
+                _deployables.Add(copy);
                 made++;
             }
         }

@@ -1,0 +1,49 @@
+{
+  "id": "enemy/shield-projector",
+  "model": "res://art/enemies/enm_shield-projector.glb",
+  "scale": 1.6,
+  "yOffset": 0,
+  "creature": {
+    "stepLength": 1.0,
+    "turn": 6,
+    "lean": 8,
+    "accelLean": 6,
+    "stiffness": 9,
+    "damping": 0.3,
+    "bob": 0.03,
+    "roll": 3,
+    "breathe": 0.01,
+    "flinch": 8,
+    "bones": [
+      {
+        "bone": "leg_L",
+        "swing": 25,
+        "lift": 12
+      },
+      {
+        "bone": "leg_C",
+        "swing": 25,
+        "phase": 0.3333
+      },
+      {
+        "bone": "leg_R",
+        "swing": 25,
+        "lift": 12,
+        "phase": 0.6667
+      },
+      {
+        "bone": "tail",
+        "swing": -10,
+        "idle": 8,
+        "idleRate": 0.5
+      },
+      {
+        "bone": "dish",
+        "twist": 8,
+        "idle": 6,
+        "idleRate": 0.3
+      }
+    ]
+  },
+  "notes": "M6 B3 r1 accepted 2026-11-15: brief v1, concept seed 7603 (user pick 3), mesh run 20261115-132515, 1,200 tris (enemy-mid), flat pal_master v2 in the enemy value band, hostile-red emitter. M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../shield-projector/creature-rig.json); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs)."
+}

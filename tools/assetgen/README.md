@@ -51,8 +51,45 @@ uv run assetgen gen weapon/rail-pistol --dry-run        # no GPU: placeholder im
 uv run assetgen gen enemy-heavy/brute --recipe concept-2d --variants 4   # concepts only; then mesh the one you pick:
 uv run assetgen gen enemy-heavy/brute --recipe model-3d-from-image --source-image art-src/enemy-heavy/brute/gen/<run>/02_image.cutout/<file>.png --variants 1
 uv run assetgen ledger enemy-swarm/crawler              # a licenses.md row from the latest run
+uv run assetgen lint                                    # the asset gate (below); non-zero exit on any unwaived failure
 uv run pytest                                           # unit tests + governor end-to-end test
 ```
+
+## Lint: the asset gate (`docs/art/style-guide.md` section 18, N1 Issue 16)
+
+```powershell
+uv run assetgen lint                       # every shipped file under game/client/art + the master palette
+uv run assetgen lint weapon                # one class; or a .glb / .png / folder; 'palette'; 'reviews' (review JPEG sizes)
+uv run assetgen lint enemy-mid --only silhouette,size --json out.json
+```
+
+CPU only (a glTF reader, numpy and Pillow; no Blender, no GPU, nothing leased from gpushare), ~5 s for the whole set. Prints one row per asset (`.` pass, `w` warn, `F` fail, `v` waived) and a line per warning or failure; exits 1 if any failure has no waiver. Thresholds come from their data homes: `data/classes.json` (budgets, materials, size range, rig names), `data/palettes/master.json` (swatches, `use`, `lint_value_bands`), the content pack's `presentation/palette.json` and `registries/elements.json`, presentation entries (scale, yaw, accents, rig maps, kit obstacles) and `data/lint.json` (everything else). A failure ships only with a row in `data/lint-waivers.json` (asset or pattern, lint, reason, approvedBy, date). Each lint is a plug-in (`@lint(...)` in `src/assetgen/lint/checks.py`); `tests/test_lint.py` has a failing procedural fixture for each.
+
+| Measured exactly | Approximated |
+|---|---|
+| triangles, materials and textures, size P, pivot, footprint vs sim radius, palette dE2000 (flat colours; texels of textured bodies), reserved hues, rig names and presentation rig maps, biome-accent dE, dHash, file size, name, ledger row | **value band**: median L* of an *unlit albedo* render from the game camera (not the toon lineup render); **silhouette IoU / smallest shape**: CPU raster of the rest pose; **UV overlap / density**: islands from shared vertices, same-winding overlap on a 512 grid; **icon stroke**: 2 px morphological opening/closing at 22 px; **provenance run**: only warns, since `gen/` is gitignored |
+
+Not here: #14 build-icon colours stay in `evolve-runner validate` (`PaletteLint`); vector icons (code-drawn) have no files to lint until the Issue 20 glyph atlas.
+
+## Review: contact sheets, verdicts and the review log (N1 Issue 17, Q-164)
+
+```powershell
+uv run assetgen review sheet weapon            # a class, files, stems or stem globs (wpn_*); add --crowd for the 4P shot
+uv run assetgen review sheet waivers           # every pending row of lint-waivers.json (the default)
+uv run assetgen review record weapon-r1 --reply "accept all except wpn_bone-saw: blade too thin"
+uv run assetgen review record weapon-r1 --reply-file reply.txt --dry-run   # parse and print only
+```
+
+`sheet` lints the batch and writes a working folder under `art-src/review/gen/<date>-<batch>-r<n>/` (gitignored, Q-122): colour, silhouette, greyscale and squint sheets (game camera, 60 degrees down, the batch and the golden assets of its class at one scale; held weapons turned side on), the whole golden set (`data/review.json` `golden` plus every file in `art-src/ref/`), one tile per asset, `manifest.json` and `review.html`. With `--crowd` it also takes the **4P max-zoom crowd shot** with the game's `--screenshot` flag (about 10 s; the client must be built and imported once: `dotnet build` and `--import`, see `game/README.md`) plus its grey and squint copies; `--crowd-image` uses a screenshot you already have. CPU only, nothing leased from gpushare.
+
+The page shows each asset's lint results with any waiver (reason, who approved it) inline, and each pending waiver row as its own item, grouped by reason. Pick accept / reject / revise / waive and a note per item; the page builds the reply text (copy it, or save `reply.txt`). A typed reply works the same way, one clause per line or `;`: `accept all except A, B` (A and B get reject), `reject A: note`, `A: revise - note`, `waive A: note`. A token can be an asset stem or short name (`bone-saw`), a waiver item (`enm_brute/size`), a lint ID (every waiver row of that lint), `assets` or `waivers`. Explicit clauses beat `all`.
+
+`record` writes:
+- `docs/art/reviews/<date>-<batch>-r<n>.md` (the round-file template) and a row in that folder's README;
+- one committed pair in `docs/art/reviews/img/<batch>-r<n>/`: the crowd shot and its grey copy, else the colour and grey sheets, as JPEG at most 1280 px and 250 KB (Q-122);
+- `data/review-log.json`: one entry per round (items, verdicts, notes, the reply as given);
+- the ledger: `· review <round>: <verdict>` on the Notes cell of each asset's newest `licenses.md` row (missing rows are listed in the round file);
+- `data/lint-waivers.json`: accept sets `approvedBy` to `user (review <round>)`; reject sets `rejected: ...`, and a rejected row **stops waiving**, so `assetgen lint` fails that asset until it or the data is fixed; revise keeps it pending with the note; `waive` on an asset adds rows for its failing lints.
 
 A brief is `art-src/<class>/<name>/brief.json`:
 
@@ -63,6 +100,8 @@ A brief is `art-src/<class>/<name>/brief.json`:
 ```
 
 `references` (optional) are style anchors from the golden set (`pipeline.md` §3). FLUX 3 Klein takes up to 10; refer to them in the subject as `<ref_image_0>` and so on. `negative`, `seconds` (SFX), `palette` (textures), `source_image` (recipe `model-3d-from-image`) are optional too.
+
+Clean colour borders on a character (N1 Issue 18: snapped textures stay ragged): recipe `character-3d-zones` starts from the brief's `source_mesh` (the `03_mesh.pixal3d` GLB of a `character-3d-from-image` run), drops the texture, cuts the mesh with the planes in the brief's `zones` and gives each zone one flat swatch; `zones.parts` adds clean spheres, boxes and cylinders that ride on one bone. CPU only. Format: the header of `blender/zones.py`; example: `art-src/character/triage/brief.json`.
 
 ## Expanding it (CLAUDE.md rule 9)
 

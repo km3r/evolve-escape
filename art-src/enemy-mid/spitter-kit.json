@@ -1,0 +1,210 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-23 (playtest H4: enemies that don't walk straight at you). Blender frame: z up, front -Y, metres at game size. Not reviewed by the user yet. A squat body with a tilted funnel mouth and a glowing throat sac: the mouth points where it lobs.",
+ "_prefix": "enm",
+ "spitter": {
+  "parts": [
+   {
+    "shape": "dome",
+    "radius": 0.4,
+    "squash": 0.8,
+    "cut": 0.9,
+    "segments": 14,
+    "at": [
+     0,
+     -0.009,
+     0.58
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.2,
+    "length": 0.36,
+    "axis": "z",
+    "rotate": [
+     28,
+     0,
+     0
+    ],
+    "segments": 10,
+    "at": [
+     0,
+     -0.469,
+     0.98
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.21,
+    "squash": 0.95,
+    "cut": 0.9,
+    "segments": 12,
+    "at": [
+     0,
+     -0.689,
+     0.86
+    ],
+    "colour": "hostile"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.13,
+    "radius2": 0.27,
+    "length": 0.3,
+    "axis": "z",
+    "rotate": [
+     42,
+     0,
+     0
+    ],
+    "segments": 12,
+    "at": [
+     0,
+     -0.769,
+     1.32
+    ],
+    "colour": "mutant-pale"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.2,
+    "squash": 0.35,
+    "rotate": [
+     42,
+     0,
+     0
+    ],
+    "segments": 10,
+    "at": [
+     0,
+     -0.869,
+     1.43
+    ],
+    "colour": "mutant-dark"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.12,
+    "length": 0.22,
+    "axis": "z",
+    "segments": 8,
+    "at": [
+     0.26,
+     -0.349,
+     0.2
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.12,
+    "length": 0.22,
+    "axis": "z",
+    "segments": 8,
+    "at": [
+     -0.26,
+     -0.349,
+     0.2
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.11,
+    "length": 0.2,
+    "axis": "z",
+    "segments": 8,
+    "at": [
+     0.24,
+     0.451,
+     0.2
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.11,
+    "length": 0.2,
+    "axis": "z",
+    "segments": 8,
+    "at": [
+     -0.24,
+     0.451,
+     0.2
+    ],
+    "colour": "mutant-deep"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.08,
+    "radius2": 0.0,
+    "length": 0.24,
+    "axis": "z",
+    "rotate": [
+     -25,
+     20,
+     0
+    ],
+    "segments": 5,
+    "at": [
+     0.2,
+     0.151,
+     0.9
+    ],
+    "colour": "mutant-pale"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.08,
+    "radius2": 0.0,
+    "length": 0.24,
+    "axis": "z",
+    "rotate": [
+     -25,
+     -20,
+     0
+    ],
+    "segments": 5,
+    "at": [
+     -0.2,
+     0.151,
+     0.9
+    ],
+    "colour": "mutant-pale"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.33,
+    "squash": 0.8,
+    "cut": 0.9,
+    "segments": 12,
+    "at": [
+     0,
+     0.511,
+     0.5
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "cone",
+    "radius": 0.16,
+    "radius2": 0.03,
+    "length": 0.4,
+    "axis": "z",
+    "rotate": [
+     -105,
+     0,
+     0
+    ],
+    "segments": 8,
+    "at": [
+     0,
+     0.871,
+     0.42
+    ],
+    "colour": "mutant-deep"
+   }
+  ]
+ }
+}

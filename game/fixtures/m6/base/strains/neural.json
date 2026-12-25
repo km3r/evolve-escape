@@ -1,0 +1,43 @@
+{
+  "id": "strain/neural",
+  "display": "Neural",
+  "tag": "strain:neural",
+  "color": "#C49BFF",
+  "glyph": "neuron",
+  "sets": [
+    {
+      "count": 2,
+      "description": "Aimed weapons deal +15% damage while you aim them.",
+      "modifiers": [
+        {
+          "stat": "stat/damage",
+          "op": "increased",
+          "value": 0.15,
+          "filter": {
+            "all": [
+              "mode:aimed"
+            ]
+          },
+          "when": {
+            "aimed": true
+          }
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "description": "Reactions you trigger with a hand-aimed hit deal +30% damage.",
+      "modifiers": [
+        {
+          "stat": "stat/reaction-damage",
+          "op": "flat",
+          "value": 0.3,
+          "when": {
+            "triggerAimed": true
+          }
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/strains/neural.md (Approved 2026-11-05). Hybrid hits by hand counting at half (spec 5.3) is not built: hybrid hand hits count in full."
+}

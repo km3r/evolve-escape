@@ -1,0 +1,24 @@
+{
+  "id": "mutation/reactive-plating",
+  "display": "Reactive Plating",
+  "description": "Each hit you take gives +3 armor for 3 s (up to 3 times).",
+  "kind": "implant",
+  "strain": "strain:myo",
+  "slot": "slot:torso",
+  "effects": [
+    {
+      "on": "trigger:on-hurt",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/armor",
+          "value": 3,
+          "frames": 180,
+          "maxStacks": 3,
+          "key": "mutation/reactive-plating"
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/mutations/reactive-plating.md (Proposed). Ends at once when replaced (buff key)."
+}

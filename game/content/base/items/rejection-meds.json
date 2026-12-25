@@ -1,0 +1,28 @@
+{
+  "id": "item/rejection-meds",
+  "display": "Rejection Meds",
+  "description": "+5 max HP and +1 armor for each implant you have.",
+  "short": "HP and armor per implant",
+  "tags": [],
+  "price": 62,
+  "rarity": 2,
+  "unique": true,
+  "countModifiers": [
+    {
+      "stat": "stat/max-hp",
+      "op": "flat",
+      "valuePer": 5,
+      "count": "count/implants-held"
+    },
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "valuePer": 1,
+      "count": "count/implants-held"
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/rejection-meds.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/implant"
+  ]
+}

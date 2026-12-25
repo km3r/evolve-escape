@@ -1,0 +1,73 @@
+{
+  "id": "weapon/siege-ram",
+  "display": "Siege Ram",
+  "description": "Bashes on its own. Aimed swings send out a shockwave that grows with your armor. Held: +2 armor, and melee hits heal you for 1% of their damage.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/siege-ram.md (Q-186). Two-part hybrid: by hand the swing and its shockwave (one per swing), always the bash (weapon/siege-ram-bash).",
+  "tags": [
+    "mode:hybrid",
+    "family:melee",
+    "delivery:strike",
+    "delivery:area",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "autoPart": "weapon/siege-ram-bash",
+  "stats": {
+    "damage": 130,
+    "attacksPerSecond": 0.9,
+    "range": 3.4,
+    "procCoefficient": 0.9
+  },
+  "delivery": {
+    "use": "delivery/cone",
+    "params": {
+      "halfAngleDegrees": 50,
+      "targets": 4,
+      "knockback": 3.0
+    }
+  },
+  "whileHeld": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 2
+    },
+    {
+      "stat": "stat/lifesteal",
+      "op": "flat",
+      "value": 0.01,
+      "filter": {
+        "all": [
+          "family:melee"
+        ]
+      }
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "aimed": true
+      },
+      "cooldownFrames": 40,
+      "cooldownPerWeapon": true,
+      "do": [
+        {
+          "verb": "verb/area-damage",
+          "radius": 2.3,
+          "damage": 20,
+          "perStat": {
+            "stat": "stat/armor",
+            "amount": 3
+          },
+          "proc": 0.4,
+          "tags": [
+            "family:melee",
+            "delivery:area"
+          ],
+          "scalesWithWeapon": true
+        }
+      ]
+    }
+  ]
+}

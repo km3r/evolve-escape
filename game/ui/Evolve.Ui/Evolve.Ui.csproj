@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The pure C# half of the UI (ADR-0006 §1): tokens, glyph index, settings rows: loaders, validators and lints.
+    Must never reference Godot. Depends on Evolve.Core (colour maths, content), never the reverse, so UI work never
+    moves the golden hash or SimVersion.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(EvolveTargetFramework)</TargetFramework>
+    <RootNamespace>Evolve.Ui</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Evolve.Ui.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\sim\Evolve.Core\Evolve.Core.csproj" />
+  </ItemGroup>
+
+</Project>

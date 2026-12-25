@@ -1,0 +1,33 @@
+{
+  "id": "weapon/incinerator",
+  "display": "Incinerator",
+  "notes": "Spec: docs/design/content/weapons/incinerator.md (Proposed). A short flame cone hitting 3 targets; burn from its Thermal element.",
+  "tags": [
+    "mode:aimed",
+    "family:bio",
+    "delivery:area",
+    "element:thermal",
+    "effect:pierce",
+    "tier:1"
+  ],
+  "stats": {
+    "damage": 2.7,
+    "attacksPerSecond": 10,
+    "range": 3.8,
+    "procCoefficient": 0.09
+  },
+  "delivery": {
+    "use": "delivery/cone",
+    "params": {
+      "halfAngleDegrees": 28,
+      "targets": 3
+    }
+  },
+  "fusesWith": [
+    "weapon/acid-sprayer"
+  ],
+  "price": 15,
+  "fallback": {
+    "volley": 2
+  }
+}

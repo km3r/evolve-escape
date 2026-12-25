@@ -1,35 +1,52 @@
 {
-  "notes": "Team roles (characters.md 'Team roles'; C3 2026-11-13, user: 'any' isn't a good term for all around, Balanced sounds better). Display words and select accents; characters name one by ID.",
+  "notes": "Team roles (characters.md 'Team roles'; C3 2026-11-13, user: 'any' isn't a good term for all around, Balanced sounds better). Display words and select accents; characters name one by ID. standInWidth: select's drawn stand-in body width until the model renders. slotRoles (N1 Issue 10): what a biome slot is for; biome slots name one by ID; boss = clearing it counts as a boss kill (run history, research).",
   "roles": [
     {
       "id": "role/balanced",
       "display": "Balanced",
       "blurb": "No lean: a bit of everything",
-      "accent": "#9aa6b2"
+      "accent": "#9aa6b2",
+      "standInWidth": 38
     },
     {
       "id": "role/tank",
       "display": "Tank",
       "blurb": "Draws fire and holds the line",
-      "accent": "#c9a15a"
+      "accent": "#c9a15a",
+      "standInWidth": 50
     },
     {
       "id": "role/support",
       "display": "Support",
       "blurb": "Keeps the team going",
-      "accent": "#9BE03A"
+      "accent": "#9BE03A",
+      "standInWidth": 38
     },
     {
       "id": "role/damage",
       "display": "Damage",
       "blurb": "Kills fast, breaks easily",
-      "accent": "#ff8a3d"
+      "accent": "#ff8a3d",
+      "standInWidth": 30
     },
     {
       "id": "role/control",
       "display": "Control",
       "blurb": "Slows, freezes and herds",
-      "accent": "#9FE8FF"
+      "accent": "#9FE8FF",
+      "standInWidth": 38
+    }
+  ],
+  "slotRoles": [
+    {
+      "id": "slot-role/mini-boss",
+      "display": "Mini-boss",
+      "boss": true
+    },
+    {
+      "id": "slot-role/boss",
+      "display": "Boss",
+      "boss": true
     }
   ]
 }

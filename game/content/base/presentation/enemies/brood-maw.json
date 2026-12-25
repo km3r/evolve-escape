@@ -1,0 +1,73 @@
+{
+  "id": "enemy/brood-maw",
+  "model": "res://art/bosses/bos_brood-maw.glb",
+  "scale": 0.2857,
+  "yOffset": 0,
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/boss/brood-kit.json), 2026-12-23; built at game size: scale = 0.4 / the sim radius. Not reviewed by the user yet. It turns its throat to the spit and the beam, throws its arms up to lob, and slumps after the beam.",
+  "rig": {
+    "drivers": [
+      {
+        "use": "rig-driver/gait",
+        "nodes": [
+          "leg_0",
+          "leg_1"
+        ],
+        "arms": [
+          "arm_l",
+          "arm_r"
+        ],
+        "params": {
+          "stride": 16,
+          "stepLength": 1.3,
+          "bob": 0.1
+        }
+      },
+      {
+        "use": "rig-driver/poses",
+        "arms": [
+          "arm_l",
+          "arm_r"
+        ],
+        "from": "channel/jammed",
+        "params": {
+          "ramPull": 0.3,
+          "ramThrust": 0.35,
+          "batonRaise": 60,
+          "overheadRaise": 110,
+          "jamLean": 18,
+          "beamYaw": 20,
+          "rearLean": 10,
+          "rearLift": 0.2,
+          "hitFlash": 0.22
+        },
+        "poses": [
+          {
+            "shape": "Line",
+            "maxWidth": 0.5,
+            "pose": "overhead"
+          },
+          {
+            "shape": "Line",
+            "minWidth": 0.5,
+            "pose": "beam"
+          },
+          {
+            "shape": "Arc",
+            "pose": "beam"
+          },
+          {
+            "shape": "Fan",
+            "pose": "beam"
+          }
+        ]
+      }
+    ]
+  },
+  "attackLooks": [
+    {
+      "shape": "Line",
+      "minWidth": 0.6,
+      "look": "sweep"
+    }
+  ]
+}

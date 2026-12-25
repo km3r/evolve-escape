@@ -1,16 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using Evolve.Client.Ui.Kit;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
 using Godot;
+using static Evolve.Client.Ui.Kit.Kit;
 
 namespace Evolve.Client.Ui;
 
 /// <summary>
-/// Help that never takes focus (build legibility round 3). Tips: one line about the focused thing, in the panel of a
-/// player who has Tips on (character select, View; a new pad starts on). The text is data (help.json "tips"). Explain:
-/// hold View for numbered labels over your own panel only; release to go back. No "new player" guess anywhere.
+/// Help that never takes focus. Tips: one line about the focused thing, for a player who turned Tips on (character select,
+/// pause; off to start with, S-b), where the section leaves a line free. The text is data (help.json "tips"). Explain:
+/// hold View for numbered labels over your own panel only; release to go back. A first break points to it once.
 /// </summary>
 public sealed partial class BreakScreen
 {
@@ -20,16 +23,17 @@ public sealed partial class BreakScreen
     /// <summary>Tip text by key (help.json "tips"; keys in HelpDoc.TipKeys).</summary>
     public IReadOnlyDictionary<string, string> Tips { get; set; } = new Dictionary<string, string>();
 
-    private const float TipH = 20, ExplainHold = 0.35f;
+    private const float ExplainHold = 0.35f;
 
     /// <summary>The tip key for what's focused (null: no tip).</summary>
-    private string? TipKey(World w, int p, Item? cur)
+    private static string? TipKey(World w, int p, Item? cur)
     {
         if (cur is not Item it) return null;
         ContentSet c = w.Content;
         switch (it.Kind)
         {
             case Kind.PickCard when w.CurrentOffer(p) is PickOffer o && it.Index < o.Cards.Count:
+                if (o.Kind == PickKind.Item) return "item";
                 if (o.Kind != PickKind.Mutation) return "stat";
                 MutationDef m = c.Mutation(o.Cards[it.Index].Id);
                 return m.Fill != null ? "element" : m.Kind == MutationKind.Implant ? "implant" : "serum";
@@ -41,111 +45,100 @@ public sealed partial class BreakScreen
                 return w.WeaponElement(p, ws.Weapon) != null ? "element" : w.EffectiveTags(p, ws.Weapon).Contains(EngineTags.ModeAimed) ? "aimed" : "auto";
             case Kind.Craft:
                 List<CraftEntry> crafts = Crafts(w, p);
-                if (it.Index >= crafts.Count) return null;
-                return crafts[it.Index].Kind switch { CraftKind.Fuse => "fuse", CraftKind.Combine or CraftKind.Feed => "combine", _ => "hint" };
+                return it.Index >= crafts.Count ? null : crafts[it.Index].Text.StartsWith('⛓') ? "fuse" : "combine";
             case Kind.PickReroll: case Kind.ShopReroll: return "reroll";
-            case Kind.Breakdown: return "breakdown";
-            case Kind.Ready: return "ready";
+            case Kind.Ready: case Kind.Check: return "ready";
             default: return null;
         }
     }
 
-    /// <summary>The tip line above the hints (3–4P: above the build strip). Steps down in size; never trimmed.</summary>
-    private void TipLine(Xf t, World w, int p, Lay l, Item? cur)
+    /// <summary>
+    /// The help line along the section's bottom, when nothing else needs that line. The first break shows the Explain tip
+    /// (Tips on or off) until any press; a quadrant has no line to spare, so its header carries that one.
+    /// </summary>
+    private void TipLine(CanvasItem c, World w, int p, Lay l, Item? cur)
     {
-        // Each break opens on the Explain tip until the player presses anything, for as long as they've never held View.
-        string? key = !_p[p].Moved && !_p[p].ExplainUsed ? "explain" : TipKey(w, p, cur);
+        bool first = !_p[p].Moved && !_p[p].ExplainUsed;
+        if (first && l.Small)
+        {
+            string words = Ui.IsKeyboard(DeviceOf(p)) ? "hold C to explain" : "hold View to explain";
+            float x = l.Frame.Position.X + S3 + IconMin + S2 + Ui.Width($"P{p + 1}", TLabel, Ui.Bold) + S4;
+            float right = l.Ready.Position.X - S4 - (w.IsPrepBreak ? 0 : IconMin + S1 + S3 + Ui.Width(Money(w.Currency(p)), TLabel, Ui.Bold));
+            if (Ui.Fits(words, TMin, right - x)) Ui.TextMid(c, new Vector2(x, l.Frame.Position.Y), l.Head, words, TMin, Ui.ChainBlue, null, right - x);
+            return;
+        }
+        if (!first && !TipsOn(p)) return;
+        string? key = first ? "explain" : TipKey(w, p, cur);
         if (key is null || !Tips.TryGetValue(key, out string? text) || text.Length == 0) return;
         // A weapon whose element a mutation gave: name the source, which is what the striped hex stands for (review U7).
         if (key == "element" && cur is { Kind: Kind.Tile } ti && ti.Index < w.WeaponCount(p) && w.FillSourceOf(p, w.WeaponAt(p, ti.Index).Weapon) != null)
+            text = $"Striped hex: {ElementSource(w, p, w.WeaponAt(p, ti.Index).Weapon)}";
+        float h = Line(TMin), room = l.Section.Size.X - IconMin - S2;
+        if (Free(w, p, l) < h || !Ui.Fits(text, TMin, room)) return;
+        var at = new Vector2(l.Section.Position.X, l.Section.End.Y - h);
+        Mark(c, at + new Vector2(0, (h - IconMin) / 2), "?");
+        Ui.TextMid(c, at + new Vector2(IconMin + S2, 0), h, text, TMin, Ui.ChainBlue, null, room);
+    }
+
+    /// <summary>The height left at the bottom of this section, under what it draws.</summary>
+    private float Free(World w, int p, Lay l)
+    {
+        int section = _p[p].Section;
+        if (section == 2)
         {
-            string src = ElementSource(w, p, w.WeaponAt(p, ti.Index).Weapon);
-            float room = (l.N == 1 ? l.BodyW : l.Panel.Size.X - 2 * l.Pad) - 30;
-            text = Ui.FitsAt($"Striped hex: {src}. A mutation gave this weapon its element.", 15, room) ? $"Striped hex: {src}. A mutation gave this weapon its element." : $"Striped hex: {src}";
+            BuildTab bt = BuildLayout(w, p, l);
+            return l.Section.End.Y - (bt.Rows.Count > 0 ? bt.Rows[^1].Rect.End.Y : bt.ListY + 120);
         }
-        float width = (l.N == 1 ? l.BodyW : l.Panel.Size.X - 2 * l.Pad) - 30;
-        // 3–4P: above the build strip. 2P: above the strip's tiles when the tab shows them (the strip runs to the hints).
-        float y = l.N >= 3 ? l.HintY - 5 - StripH(l, _p[p].Section) - TipH
-            : l.BuildStrip && _p[p].Section != 2 ? l.TileY - TipH - 6 : l.HintY - TipH - 6;
-        int size = new[] { 18, 16, 15 }.FirstOrDefault(sz => Ui.FitsAt(text, sz, width));
-        if (size == 0) return;
-        CanvasItem c = t.C;
-        Vector2 at = t.P(l.Pad, y);
-        c.DrawCircle(at + new Vector2(10, TipH / 2), 8.5f, Ui.ChainBlue);
-        Ui.TextMid(c, at + new Vector2(0, 0), TipH, "?", 16, Ui.Ink, Ui.Bold, 20, HorizontalAlignment.Center);
-        Ui.TextMid(c, at + new Vector2(28, 0), TipH, text, size, Ui.ChainBlue);
+        if (section is 0 or 1) return l.Small ? 0 : l.Section.End.Y - l.FocusY - Line(TBody) * 3 - S2;
+        List<Item> items = Items(w, p, section, l);
+        return l.Section.End.Y - items.Where(i => i.Kind != Kind.Ready).Select(i => i.Rect.End.Y).DefaultIfEmpty(l.Section.Position.Y + 90).Max();
     }
 
     /// <summary>
     /// Explain: the panel dims and each region gets a numbered badge, with a legend of what each number is. Only the
     /// player holding View sees it; the other panels are untouched.
     /// </summary>
-    private void Explain(Xf t, World w, int p, Lay l, Panel s)
+    private static void Explain(CanvasItem c, World w, int p, Lay l, Panel s)
     {
-        CanvasItem c = t.C;
-        bool small = l.N >= 3;
-        Rect2 panel = new(t.O, l.Panel.Size);
-        c.DrawRect(panel, new Color(0.03f, 0.04f, 0.06f, 0.62f));
-        (string, string) body = s.Section switch
+        c.DrawRect(l.Frame, Ui.Dim with { A = 0.62f });
+        string[] body = s.Section switch
         {
-            0 => ("Cards: one pick per level. Stat picks and mutations take turns", "Cards: one pick per level"),
-            1 => ("Cards: buy with your coins (top right). Reroll for new cards", "Cards: buy with your coins"),
-            2 => ("Your weapons. ⛓ marks crafts: combine, fuse, or a hint", "Weapons and crafts"),
-            3 => ("Ready when you're done. The wave starts when everyone is", "Ready when you're done"),
-            _ => ("Trade coins or weapons with a teammate", "Trade with a teammate"),
+            0 => ["Cards: one pick per level. Stat picks and mutations take turns", "Cards: one pick per level"],
+            1 => ["Cards: buy with your coins. The line under them says what changes", "Cards: buy with your coins"],
+            2 => ["Your weapons, then what they can combine, fuse or feed into", "Your weapons and their crafts"],
+            ReadySection => ["What's left to do. The wave starts when everyone is ready", "What's left to do"],
+            _ => ["Trade coins or weapons with a teammate", "Trade with a teammate"],
         };
-        var rows = new List<(Vector2 Badge, string Text, string Short)>
+        var rows = new List<(Vector2 At, string[] Text)>();
+        if (!w.IsPrepBreak) rows.Add((l.Tabs.Position, ["Sections: LB and RB. The number is how many things wait there", "Sections: LB and RB to switch"]));
+        rows.Add((l.Section.Position, body));
+        if (l.Kind == StripKind.Weapons) rows.Add((l.Strip.Position, ["Your weapons. Hex = element, striped = a mutation gave it", "Your weapons. Hex = element"]));
+        if (l.Kind == StripKind.Body) rows.Add((l.Strip.Position, ["Your body slots, then your strains: the bars count toward a set bonus", "Body slots, then strains"]));
+        rows.Add((l.Hints.Position, ["Buttons for what you're on", "Buttons"]));
+        rows.Add((new Vector2(l.Ready.Position.X - IconMin - 2, l.Ready.Position.Y), w.IsPrepBreak ? ["READY when you're done: ↑ from the top row"] : ["Coins, and READY: RB past the last tab, or ↑ from the top row", "Coins and READY"]));
+        float lh = Line(TMin) + S1, wd = MathF.Min(l.Section.Size.X - IconMin - S1, 860), tw = wd - 2 * S3 - IconMin - S2;
+        float bh = (rows.Count + 1) * lh + 2 * S2, room = l.Hints.Position.Y - S1 - (l.Kind == StripKind.None ? 0 : l.Strip.Size.Y + S2) - l.Section.Position.Y;
+        bool title = bh <= room;
+        if (!title) bh -= lh;
+        var box = new Rect2(l.Section.Position.X + IconMin + S1, l.Section.Position.Y + (l.Large ? 40 : 0), wd, bh);
+        Ui.Box(c, box, Ui.Surface0, Ui.ChainBlue, FrameW, RLg);
+        float y = box.Position.Y + S2;
+        if (title) { Ui.Text(c, new Vector2(box.Position.X + S3, y), Ui.First(wd - 2 * S3, TMin, Ui.Bold, "EXPLAIN · let go of View to go back", "EXPLAIN"), TMin, Ui.Txt2, Ui.Bold, wd - 2 * S3); y += lh; }
+        for (int i = 0; i < rows.Count; i++, y += lh)
         {
-            (t.P(l.Pad + 6, small ? 70 : 82), "Sections: LB / RB to switch", "Sections: LB / RB"),
-            (t.P(l.Pad + 6, l.BodyY + 6), body.Item1, body.Item2),
-            (t.P(l.Pad + 6, l.HintY + 4), "Buttons for what you're on", "Buttons"),
-        };
-        if (l.BuildColumn) rows.Add((t.P(830, 96), "Your build. Hex = element, striped = a mutation gave it. White ring = strain", "Your build: hex = element, ring = strain"));
-        else if (StripH(l, s.Section) > 0)
-            rows.Add(s.Section == 2
-                ? (t.P(l.Pad + 2, l.HintY - 36), "Your body: an implant per slot. A on it opens the Breakdown", "Body and implants")
-                : (t.P(l.Pad + 2, l.HintY - 36), "Your build: weapons (hex = element), strains (white rings)", "Weapons and strains"));
-        // The legend's left edge (review 2026-12-13 U4): never over what it labels. 1P: the empty space under the cards,
-        // left of the rail. 2–4P: right of the first card (or tile), whose badge stays visible.
-        float boxX = l.N == 1 ? l.Pad : l.Pad + (s.Section == 2 ? l.TileW + 8 : l.Card.X + l.CardGap);
-        if (ShopMarkBadge(w, p, l, s) is Vector2 mb && (l.N == 1 || mb.X + 22 < boxX))
-            rows.Add((t.P(mb.X, mb.Y), "Card marks: hex = element, two-colour diamond = reaction, ring = strain", "Marks: hex element, diamond reaction, ring strain"));
-        rows.Add((t.P(small ? l.Panel.Size.X - l.Pad - 30 : 1150, 10), "Coins; READY shows who's done", "Coins and READY"));
-        int fs = small ? 16 : l.N == 2 ? 18 : 20;
-        float lh = Ui.Pitch(fs + 6), bh = rows.Count * lh + 44;
-        Rect2 box = l.N == 1
-            ? new Rect2(t.P(l.Pad, l.HintY - 12 - bh), new Vector2(l.BodyW, bh))
-            : new Rect2(t.P(boxX, l.BodyY), new Vector2(l.Panel.Size.X - l.Pad - boxX, bh));
-        float lw = box.Size.X - 40;
-        Ui.Box(c, box, new Color("#10151D"), Ui.ChainBlue, 2, 8);
-        Ui.Text(c, box.Position + new Vector2(14, 8), Ui.FirstAt(lw, fs - 2, Ui.Bold, "EXPLAIN · release View to go back", "EXPLAIN · let go of View", "EXPLAIN"), fs - 2, Ui.Txt2, Ui.Bold, lw);
-        for (int i = 0; i < rows.Count; i++)
-        {
-            Badge(c, rows[i].Badge, i + 1);
-            float y = box.Position.Y + 36 + i * lh;
-            Badge(c, new Vector2(box.Position.X + 14, y + (lh - 22) / 2), i + 1);
-            string text = Ui.FirstAt(lw - 30, fs, null, rows[i].Text, rows[i].Text.Split('.')[0], rows[i].Short);
-            Ui.TextMid(c, new Vector2(box.Position.X + 46, y), lh, text, fs, Ui.Txt);
+            string n = (i + 1).ToString(CultureInfo.InvariantCulture);
+            Mark(c, rows[i].At, n);
+            Mark(c, new Vector2(box.Position.X + S3, y + (lh - IconMin) / 2), n);
+            Ui.TextMid(c, new Vector2(box.Position.X + S3 + IconMin + S2, y), lh, Ui.First(tw, TMin, null, rows[i].Text), TMin, Ui.Txt, null, tw);
         }
     }
 
-    /// <summary>SHOP: where to badge the marks row of the first weapon card that has marks (null: none).</summary>
-    private Vector2? ShopMarkBadge(World w, int p, Lay l, Panel s)
+    /// <summary>A round badge with one character in it.</summary>
+    private static void Mark(CanvasItem c, Vector2 at, string s)
     {
-        if (s.Section != 1) return null;
-        ReadOnlySpan<ShopOffer?> offers = w.ShopOffers(p);
-        for (int i = 0; i < offers.Length; i++)
-            if (offers[i] is ShopOffer o && o.Kind == ShopOfferKind.Weapon && w.ShopPairings(p, i).Count > 0)
-            {
-                float x = l.Pad + i * (l.Card.X + l.CardGap);
-                return new Vector2(x - 14, l.N >= 3 ? l.BodyY + l.Card.Y - 30 : MarkRowY(new Rect2(x, l.BodyY, l.Card), l) - 2);
-            }
-        return null;
-    }
-
-    private static void Badge(CanvasItem c, Vector2 at, int n)
-    {
-        c.DrawCircle(at + new Vector2(11, 11), 11, Ui.ChainBlue);
-        Ui.TextMid(c, at, 22, n.ToString(System.Globalization.CultureInfo.InvariantCulture), 16, Ui.Ink, Ui.Bold, 22, HorizontalAlignment.Center);
+        float r = MathF.Max(IconMin, Line(TMin) * 0.95f) / 2;
+        Vector2 mid = at + new Vector2(IconMin, IconMin) / 2;
+        c.DrawCircle(mid, r, Ui.ChainBlue);
+        Ui.TextMid(c, mid - new Vector2(r, r), r * 2, s, TMin, Ui.Ink, Ui.Bold, r * 2, HorizontalAlignment.Center);
     }
 }

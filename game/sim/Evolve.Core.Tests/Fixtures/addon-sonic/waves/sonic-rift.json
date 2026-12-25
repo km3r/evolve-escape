@@ -1,0 +1,10 @@
+{
+  "id": "wave/sonic-rift",
+  "display": "Cull across the rift",
+  "notes": "N1 Issue 6 add-on check: mites spawn from the arena's layout vents, which sit in the add-on's sonic rift.",
+  "type": "wave-type/cull",
+  "params": { "kills": 20 },
+  "spawns": { "pool": ["enemy/echo-mite"], "perSecond": 4, "maxAlive": 25, "startDelaySeconds": 0.5, "points": { "layout": "mite-vents" } },
+  "hardLimitSeconds": 120,
+  "arena": "arena/echo-chamber"
+}

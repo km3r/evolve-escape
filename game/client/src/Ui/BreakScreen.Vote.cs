@@ -4,12 +4,15 @@ using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Runs;
 using Evolve.Core.Simulation;
+using Evolve.Client.Ui.Kit;
+using Evolve.Ui.Kit;
 using Godot;
+using static Evolve.Client.Ui.Kit.Kit;
 
 namespace Evolve.Client.Ui;
 
 /// <summary>
-/// The choice-point vote board (ui-ux.md §12, Q-100 UQ-1/UQ-5): one shared full-screen board at the start of a choice
+/// The choice-point vote board (ui-ux.md §12, Q-100 UQ-1/UQ-5; look: mockups.md §6 and S.4, approved 2026-12-22): one shared full-screen board at the start of a choice
 /// break and again as the LAST CALL (the sim's vote grace), each player with a bracket cursor and vote pip in their own
 /// colour and shape. Votes are sim actions (<c>action/vote</c>); who is still choosing or chose "later" is presentation.
 /// </summary>
@@ -136,101 +139,116 @@ public sealed partial class BreakScreen
         }
     }
 
-    // ------------------------------------------------------------------ drawing (§12.2)
+    // ------------------------------------------------------------------ drawing (mockups.md §6)
 
     private void BoardPaint(UiCanvas c, World w)
     {
-        int vs = w.VoteSlot;
+        int vs = w.VoteSlot, n = w.Setup.PlayerCount;
+        using var text = Ui.TextFor(n);
         IReadOnlyList<int> valid = w.ValidBranches(vs);
-        RunView run = w.Run!.Value;
-        RunSlot slot = w.SlotAt(vs);
-        bool last = LastCall(w);
-        int n = w.Setup.PlayerCount;
-        // Top strip: title · each player's state · timer.
-        string where = slot.BiomeId != null ? $"{ObjectiveHud.SlotLabel(w, vs)} of {w.Content.Biome(slot.BiomeId).Display}" : $"wave {vs + 1}";
-        string title = last ? "LAST CALL" : "CHOOSE THE NEXT WAVE";
-        Ui.Text(c, new Vector2(38, 24), title, 36, last ? new Color("#FF4D6D") : Ui.Txt, Ui.Bold);
-        float wx = 38 + Ui.Width(title, 36, Ui.Bold) + 16;
-        Ui.Text(c, new Vector2(wx, 32), "· " + where, 26, Ui.Txt2);
-        float sx = MathF.Max(700, wx + Ui.Width("· " + where, 26) + 32);
-        for (int p = 0; p < SimConstants.MaxPlayers; p++)
-        {
-            if (!w.IsActive(p)) continue;
-            Ui.Draw(c, Ui.Shape(p), new Vector2(sx, 32), 26, Ui.PlayerColor(p));
-            Ui.Text(c, new Vector2(sx + 28, 28), StateGlyph(w, p), 26, Ui.Txt, Ui.Bold);
-            sx += 74;
-        }
+        bool last = LastCall(w), solo = n == 1;
+        // Top strip: title and timer only; who voted for what is on the cards and in the player row.
+        const float x0 = 38, x1 = 1242;
+        float th = MathF.Max(56, Line(TTitle) + 8);
+        Ui.TextMid(c, new Vector2(x0, 24), th, last ? "LAST CALL" : "CHOOSE THE NEXT WAVE", TTitle, Ui.Txt, Ui.Bold, 700);
         float? left = last ? w.VoteGraceTicksLeft / (float)SimConstants.TickRate
             : n >= 2 && _boardOpen ? MathF.Max(0f, BoardSeconds(w) - (float)(_time - _boardAt)) : null;
         if (left is float secs)
         {
-            float total = last ? w.Content.Run(run.Id).VoteGraceSeconds : BoardSeconds(w);
-            var bar = new Rect2(1040, 40, 120, 8);
-            c.DrawRect(bar, new Color(0, 0, 0, 0.6f));
-            c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(secs / MathF.Max(0.1f, total), 0f, 1f), bar.Size.Y)), Ui.Txt);
+            float total = last ? w.Content.Run(w.Run!.Value.Id).VoteGraceSeconds : BoardSeconds(w);
             int s = (int)MathF.Ceiling(secs);
-            Ui.Text(c, new Vector2(1168, 26), $"{s / 60}:{s % 60:00}", 30, Ui.Txt, Ui.Bold);
+            string timer = $"{s / 60}:{s % 60:00}";
+            float tw = MathF.Max(Ui.Width(timer, TNum, Ui.Bold), Ui.Width("0:00", TNum, Ui.Bold));
+            Ui.TextMid(c, new Vector2(x1 - tw, 24), th, timer, TNum, Ui.Txt, Ui.Bold);
+            Meter(c, new Rect2(x1 - tw - S2 - 120, 24 + th / 2 - 4, 120, 8), Math.Clamp(secs / MathF.Max(0.1f, total), 0f, 1f), Ui.Txt);
         }
-        if (last)
-        {
-            string waiting = string.Join(" ", Enumerable.Range(0, 4).Where(p => w.IsActive(p) && w.VoteOf(p) == -1).Select(p => $"P{p + 1}"));
-            if (waiting.Length > 0) Ui.Text(c, new Vector2(38, 70), "waiting on " + waiting, 22, Ui.Txt2);
-        }
-        // Branch cards.
+        // The branch cards. A looked-at card lifts 8 px (§19.4); solo it also has the focus frame.
         int k = valid.Count;
-        float cw = k <= 2 ? 420 : 360, gap = 24, total0 = k * cw + (k - 1) * gap, x0 = (Ui.W - total0) / 2;
+        float cw = k <= 2 ? 420 : 360, gap = 24, all = k * cw + (k - 1) * gap, cx = (Ui.W - all) / 2, y0 = 104, y1 = solo ? 680 : 600;
+        Ticks(c, new Rect2(cx - 12, y0 - 12, all + 24, y1 - y0 + 24));
         int[] votes = valid.Select(b => Enumerable.Range(0, 4).Count(p => w.IsActive(p) && w.VoteOf(p) == b)).ToArray();
         int best = votes.Length > 0 ? votes.Max() : 0;
         bool tie = best > 0 && votes.Count(v => v == best) > 1;
-        bool solo = w.Setup.PlayerCount == 1;
+        // The rewards start on one line, whatever each goal needs.
+        float goalH = valid.Max(b => Ui.Layout(GoalOf(w, vs, b), TBody, cw - 2 * S4, Line(TBody) * 2 + 1, null, 2).Height);
         for (int i = 0; i < k; i++)
         {
-            // §19.4 (user: "vote highlight a little non obvious"): a looked-at card lifts 8 px and brightens; solo it also
-            // gets a white frame and the other cards dim.
             bool looked = Enumerable.Range(0, SimConstants.MaxPlayers).Any(p => w.IsActive(p) && _boardFocus[p] == i);
-            var r = new Rect2(x0 + i * (cw + gap), looked ? 96 : 104, cw, 496);
-            BranchCard(c, w, vs, valid[i], r, votes[i] == best && best > 0, tie && votes[i] == best, looked);
-            if (solo && looked) Ui.Frame(c, r, Colors.White, 3f, 8);
-            if (solo && !looked) c.DrawRect(r, new Color(0, 0, 0, 0.3f));
+            var r = new Rect2(cx + i * (cw + gap), y0 - (looked ? 8 : 0), cw, y1 - y0);
+            Ui.Box(c, r, looked ? Ui.Card.Lightened(0.05f) : Ui.Card, solo && looked ? Ui.Focus : Ui.CardLine, solo && looked ? FocusW : Hair, RMd);
+            BranchCard(c, w, vs, valid[i], new Rect2(r.Position + new Vector2(S4, S4), r.Size - new Vector2(2 * S4, 2 * S4)), goalH);
+            // The votes band: a pip per voter in slot order, then who leads.
+            float bh = MathF.Max(48, Line(TMin) + 24);
+            var band = new Rect2(r.Position.X + S2, r.End.Y - bh - S2, r.Size.X - 2 * S2, bh);
+            Ui.Box(c, band, Ui.SlotBg, null, 0, RSm);
+            float px = band.Position.X + S2;
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
-                if (w.IsActive(p) && _boardFocus[p] == i) Bracket(c, r, p);
+            {
+                if (!w.IsActive(p) || w.VoteOf(p) != valid[i]) continue;
+                Ui.Draw(c, Ui.Shape(p), new Vector2(px, band.Position.Y + (bh - 32) / 2), 32, Ui.PlayerColor(p));
+                px += 32 + S1;
+            }
+            string lead = votes[i] == 0 || votes[i] < best ? "" : solo ? "✓ YOUR VOTE" : tie ? "TIE" : "▸ LEADING";
+            if (lead.Length > 0) Ui.TextMid(c, new Vector2(px + S2, band.Position.Y), bh, lead, TMin, Ui.Txt, Ui.Bold, band.End.X - px - S3);
+            if (!solo)
+                for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                    if (w.IsActive(p) && _boardFocus[p] == i) Bracket(c, r, p);
         }
-        // Player row.
-        float[] cols = [38, 341, 644, 947];
-        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        float hintH = MathF.Max(32, Line(TMin) + 8);
+        if (solo)
         {
-            if (!w.IsActive(p)) continue;
-            var r = new Rect2(cols[p], 640, 295, 136);
-            bool pulse = last && w.VoteOf(p) == -1;
-            float a = pulse ? 0.6f + 0.4f * (0.5f + 0.5f * MathF.Sin((float)_time * Mathf.Tau)) : 1f;
-            Ui.Box(c, r, Ui.Panel, Ui.PlayerColor(p) with { A = a }, 2, 6);
-            Ui.Draw(c, Ui.Shape(p), r.Position + new Vector2(14, 14), 22, Ui.PlayerColor(p));
-            bool kb = Ui.IsKeyboard(DeviceOf(p));
-            Ui.Text(c, r.Position + new Vector2(44, 10), $"P{p + 1}{(kb ? " keyboard" : "")}", 22, Ui.Txt2);
-            Ui.Text(c, r.Position + new Vector2(14, 44), StateLine(w, p, vs), 26, Ui.Txt, Ui.Bold, r.Size.X - 28);
-            Ui.Hints(c, r.Position + new Vector2(14, 92), 30, HintsFor(w, p), kb, 22, r.End.X - 10);
+            HintBar(c, new Rect2(x0, 776 - hintH, x1 - x0, hintH), HintsFor(w, 0), Ui.IsKeyboard(DeviceOf(0)));
+            return;
+        }
+        // Player row: what each one has done, and their two buttons.
+        for (int p = 0; p < Math.Min(n, SimConstants.MaxPlayers); p++)
+        {
+            bool here = w.IsActive(p), waiting = here && last && w.VoteOf(p) == -1, kb = Ui.IsKeyboard(DeviceOf(p));
+            var r = new Rect2(x0 + p * 303, 640, 295, 136);
+            Rect2 b = PlayerFrame(c, r, p, !here ? FrameState.Disconnected : waiting ? FrameState.Nudged : FrameState.Active, "", _time, kb, words: here ? null : "Left the run");
+            if (!here) continue;
+            Ui.Text(c, b.Position, StateLine(w, p, vs), TBody, Ui.Txt, Ui.Bold, b.Size.X);
+            HintBar(c, new Rect2(b.Position.X, b.End.Y - hintH, b.Size.X, hintH), HintsFor(w, p), kb);
         }
     }
 
-    private string StateGlyph(World w, int p)
-    {
-        int v = w.VoteOf(p);
-        if (v >= 0) return "✓";
-        if (v == World.NoVote) return "—";
-        return _board[p] == BoardState.Later && !LastCall(w) ? "⏭" : "☐"; // not voted: a hollow square, not "…" (§19.6)
-    }
-
+    /// <summary>A player's state in the row under the cards; what they voted for is on the card.</summary>
     private string StateLine(World w, int p, int vs)
     {
         int v = w.VoteOf(p);
-        if (v >= 0)
-        {
-            BranchDef b = w.BranchAt(vs, v);
-            WaveTypeDef t = w.Content.Wave(b.Wave).Type;
-            return $"✓ {t.Icon} {t.Display.ToUpperInvariant()}";
-        }
+        if (v >= 0) return "✓ voted";
         if (v == World.NoVote) return "— no vote";
-        return _board[p] == BoardState.Later && !LastCall(w) ? "⏭ later" : "choosing";
+        if (LastCall(w)) return "waiting on you";
+        return _board[p] == BoardState.Later ? "» later" : "◌ choosing";
+    }
+
+    /// <summary>Pause › THE BREAK: what comes next, and how the vote stands (each branch with who chose it).</summary>
+    public static List<string> BreakWords(World w)
+    {
+        if (w.Run is not RunView run) return [];
+        string next = NextWaveName(w);
+        List<string> lines = [next.Length > 0 ? "Next: " + next : "The run is nearly over"];
+        if (w.VoteSlot >= 0)
+        {
+            string[] shapes = ["●", "▲", "■", "◆"];
+            foreach (int b in w.ValidBranches(w.VoteSlot))
+            {
+                BranchDef branch = w.BranchAt(w.VoteSlot, b);
+                WaveTypeDef t = w.Content.Wave(branch.Wave).Type;
+                string reward = branch.Reward is string id && w.Content.BranchReward(id).Def is { Prize: true } rw ? $" · {rw.Icon} {rw.Display}" : "";
+                string who = string.Join(" ", Enumerable.Range(0, SimConstants.MaxPlayers).Where(p => w.IsActive(p) && w.VoteOf(p) == b).Select(p => shapes[p]));
+                lines.Add($"{t.Icon} {t.Display}{reward}{(who.Length > 0 ? ": " + who : "")}");
+            }
+            lines.Add(Enumerable.Range(0, SimConstants.MaxPlayers).Any(p => w.IsActive(p) && w.VoteOf(p) >= 0) ? "The branch with the most votes plays" : "No votes yet: " + DefaultName(w));
+        }
+        else if (next.Length > 0 && w.NextSlot < run.WaveCount && w.Content.Wave(w.WaveIdAt(w.NextSlot)).Type.HudGoal is string goal) lines.Add(goal);
+        return lines;
+    }
+
+    private static string GoalOf(World w, int vs, int branch)
+    {
+        CompiledWave wave = w.Content.Wave(w.BranchAt(vs, branch).Wave);
+        return wave.Type.HudGoal ?? wave.Def.Display;
     }
 
     private List<(string, string)> HintsFor(World w, int p)
@@ -242,47 +260,26 @@ public sealed partial class BreakScreen
         return [("A", "Vote"), ("B", _board[p] == BoardState.Later ? "Choose" : "Later")];
     }
 
-    private static void BranchCard(CanvasItem c, World w, int vs, int branch, Rect2 r, bool leader, bool tie, bool looked = false)
+    /// <summary>A branch: wave, goal, reward and what it does. The limits show in Pause › THIS WAVE once the wave starts.</summary>
+    private static void BranchCard(CanvasItem c, World w, int vs, int branch, Rect2 a, float goalH)
     {
         BranchDef b = w.BranchAt(vs, branch);
-        CompiledWave wave = w.Content.Wave(b.Wave);
-        WaveTypeDef t = wave.Type;
-        Ui.Box(c, r, looked ? Ui.Card.Lightened(0.1f) : Ui.Card, Ui.CardLine, 1, 8); // the leader is a tag, not a white frame (it read as focus)
-        float x = r.Position.X + 22, y = r.Position.Y + 18, wmax = r.Size.X - 44;
-        Ui.Text(c, new Vector2(x, y), $"{t.Icon} {t.Display.ToUpperInvariant()}", 36, Ui.Txt, Ui.Bold, wmax);
-        string tag = tie ? "TIE" : leader ? "▸ LEADING" : "";
-        if (tag.Length > 0) Ui.Text(c, new Vector2(r.End.X - 22 - Ui.Width(tag, 22, Ui.Bold), r.End.Y - 50), tag, 22, Ui.Txt, Ui.Bold);
-        y += 50;
-        foreach (string line in Ui.Wrap(t.HudGoal ?? wave.Def.Display, 26, wmax, 2)) { Ui.Text(c, new Vector2(x, y), line, 26, Ui.Txt); y += 32; }
-        y += 6;
-        string limits = !t.LimitTrack ? "no limit"
-            : (wave.Def.TargetSeconds is float tg ? $"◆ goal {Mmss(tg)} · " : "") + $"✗ {Mmss(wave.Def.HardLimitSeconds)}";
-        Ui.Text(c, new Vector2(x, y), limits, 22, Ui.Txt2);
-        y += 40;
-        c.DrawLine(new Vector2(x, y), new Vector2(r.End.X - 22, y), Ui.Rule, 1);
-        y += 14;
+        WaveTypeDef t = w.Content.Wave(b.Wave).Type;
+        float x = a.Position.X, wid = a.Size.X, y = a.Position.Y;
+        Ui.Text(c, new Vector2(x, y), $"{t.Icon} {t.Display.ToUpperInvariant()}", TNum, Ui.Txt, Ui.Bold, wid);
+        y += Line(TNum) + S2;
+        TextBlock(c, new Rect2(x, y, wid, Line(TBody) * 2 + 1), GoalOf(w, vs, branch), TBody, Ui.Txt);
+        y += goalH + S5;
         BranchRewardDef? rw = b.Reward is string id ? w.Content.BranchReward(id).Def : null;
-        Ui.Text(c, new Vector2(x, y), rw != null ? $"{rw.Icon} {rw.Display.ToUpperInvariant()}" : "— NORMAL", 30, Ui.Txt, Ui.Bold, wmax);
-        y += 42;
-        foreach (string line in Ui.Wrap(rw?.CardText ?? "No extra prize", 24, wmax, 3)) { Ui.Text(c, new Vector2(x, y), line, 24, Ui.Txt); y += 30; }
-        y += 8;
-        string rule = rw is { KeptOnFail: true } ? "opens even if you fail" : rw == null || !rw.Prize ? "" : "clear it to earn it";
-        if (b.Default) rule = rule.Length > 0 ? rule + " · plays if nobody votes" : "plays if nobody votes";
-        if (rule.Length > 0) foreach (string line in Ui.Wrap(rule, 22, wmax, 2)) { Ui.Text(c, new Vector2(x, y), line, 22, Ui.Txt2); y += 28; }
-        // Voter row: one solid pip per voter, slot order.
-        float px = x;
-        for (int p = 0; p < SimConstants.MaxPlayers; p++)
-        {
-            if (!w.IsActive(p) || w.VoteOf(p) != branch) continue;
-            Ui.Draw(c, Ui.Shape(p), new Vector2(px, r.End.Y - 52), 28, Ui.PlayerColor(p));
-            px += 40;
-        }
-    }
-
-    private static string Mmss(float seconds)
-    {
-        int s = (int)MathF.Round(seconds);
-        return $"{s / 60}:{s % 60:00}";
+        Ui.Text(c, new Vector2(x, y), rw != null ? $"{rw.Icon} {rw.Display.ToUpperInvariant()}" : "— NORMAL", TLabel, Ui.Txt, Ui.Bold, wid);
+        y += Line(TLabel) + S2;
+        var does = new List<string>();
+        if (rw is { Prize: true }) does.Add((rw.CardText ?? "").TrimEnd('.') + ".");
+        if (rw is { KeptOnFail: true }) does.Add("Opens even if you fail.");
+        else if (rw is { Prize: true }) does.Add("Failing the wave loses it.");
+        if (b.Default) does.Add("Plays if nobody votes.");
+        if (does.Count == 0) does.Add("No extra prize.");
+        TextBlock(c, new Rect2(x, y, wid, Line(TBody) * 7), string.Join(" ", does), TBody, Ui.Txt2);
     }
 
     /// <summary>The select corner bracket in the player's colour, at a fixed corner per slot (P1 top-left … P4 bottom-right).</summary>

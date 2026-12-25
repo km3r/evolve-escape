@@ -112,7 +112,8 @@ public static class CrashBundle
     public static string Write(string directory, Exception ex, ReplayData replay, int tick)
     {
         string stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-        string dir = Path.Combine(directory, $"crash-{stamp}-tick{tick}");
+        // The seed keeps parallel runner jobs (N1 Issue 14) that crash in the same second at the same tick apart.
+        string dir = Path.Combine(directory, $"crash-{stamp}-seed{replay.Setup.Seed}-tick{tick}");
         Directory.CreateDirectory(dir);
         ReplayFile.Save(Path.Combine(dir, "replay.json"), replay);
         File.WriteAllText(Path.Combine(dir, "crash.log"),

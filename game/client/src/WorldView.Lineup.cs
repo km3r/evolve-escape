@@ -1,6 +1,7 @@
 using System;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
@@ -58,6 +59,30 @@ public sealed partial class WorldView
             AddFlash(hit.X + 5f, -(hit.Z + 2.6f), 1.5f, PlayerColors[0], 0.45);
             AddFlash(hit.X + 5f, -(hit.Z + 2.6f), 0.9f, Colors.White, 0.25);
         }
+        if (VfxLineupPage == "layers" && _time >= _lineupFire)
+        {
+            // N1 Issue 24 review: each element's impact spark at its three sizes (stacks 1-2, 3-4, 5), re-fired twice a second.
+            _lineupFire = _time + 0.5;
+            EnsureSparkData();
+            for (int k = 0; k < _content.Elements.Count; k++)
+            {
+                int s = _content.StatusIndex(_content.Elements[k].Status ?? "");
+                if (s < 0 || _statusSpark![s] is not SparkDef def) continue;
+                for (int z = 0; z < 3; z++)
+                {
+                    var at = new Vector3(hit.X + LayerX(k) - 1f + z, 0.7f, hit.Z + 1.6f);
+                    float size = def.Sizes[z];
+                    Color c = _statusSparkColor[s];
+                    _ = def.Shape switch
+                    {
+                        "tongues" => SparkTongues(at, size, c, 1f, def.Seconds * 2, k * 7 + z),
+                        "shard" => SparkShard(at, size, c, 1f, def.Seconds * 2),
+                        "fork" => SparkFork(at, size, c, 1f, def.Seconds * 2, k * 7 + z),
+                        _ => SparkSplat(at, size, c, 1f, def.Seconds * 2),
+                    };
+                }
+            }
+        }
         if (VfxLineupPage == "reactions" && _time >= _lineupFire)
         {
             _lineupFire = _time + 1.0;
@@ -92,6 +117,13 @@ public sealed partial class WorldView
             LineupLabel(root, "charge", 0f, -7.6f);
             return;
         }
+        if (VfxLineupPage == "layers")
+        {
+            // N1 Issue 24 review (interactions.md §16.3): row 1 one look each at 1 / 3 / 5 stacks; row 2 layered pairs and all
+            // four at once (never averaged); row 3 (live, FollowLineup) the impact sparks at their three sizes.
+            LayerRows(root);
+            return;
+        }
         if (VfxLineupPage == "statuses")
         {
             // F12 review: every model enemy (up to six, smallest first) in each status look, at full strength.
@@ -111,17 +143,18 @@ public sealed partial class WorldView
             root.AddChild(bar);
             LineupLabel(root, "beam / lunge bar", -2.5f, 1.9f);
             LineupLabel(root, "slam: shock wall + debris", 5.5f, 1.9f);
-            PresentationEntry? vent = Presentation.Entry("enemy/vent");
-            if (vent?.Stages == null || Presentation.MeshFor("enemy/vent") is not Mesh intact) return;
+            string ventId = _content.Defaults.Lineup.StagedEnemy; // defaults.json lineup.stagedEnemy
+            PresentationEntry? vent = Presentation.Entry(ventId);
+            if (vent?.Stages == null || Presentation.MeshFor(ventId) is not Mesh intact) return;
             string[] names = ["intact, spawn charge", "damaged (flicker)", "critical (stutter, smoke)"];
             for (int i = 0; i < 3; i++)
             {
-                Mesh mesh = i == 0 ? intact : Presentation.StagedMesh("enemy/vent", vent.Stages[i - 1].Below - 0.01f) ?? intact;
+                Mesh mesh = i == 0 ? intact : Presentation.StagedMesh(ventId, vent.Stages[i - 1].Below - 0.01f) ?? intact;
                 var m = new MeshInstance3D { Mesh = mesh, MaterialOverlay = _modelHostileRim ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/hostile_rim.gdshader") } };
                 root.AddChild(m);
                 float x = -5f + 5f * i, y = -2.6f;
-                float vsc = _content.EnemyList[FindEnemy("enemy/vent")].Stats.Radius / 0.4f;
-                m.Transform = new Transform3D(Basis.Identity.Scaled(new Vector3(vsc, vsc, vsc)) * vent.Fix, new Vector3(x, vent.YOffset, -y));
+                float vsc = _content.EnemyList[FindEnemy(ventId)].Stats.Radius / 0.4f;
+                m.Transform = new Transform3D(Basis.Identity.Scaled(new Vector3(vsc, vsc, vsc)) * vent.Fix(), new Vector3(x, vent.YOffset, -y));
                 _lineupVents.Add((m, i == 0 ? null : vent.Stages[i - 1], x, y));
                 LineupLabel(root, names[i], x, y - 1.6f);
             }
@@ -195,7 +228,46 @@ public sealed partial class WorldView
         }
 
         // Row 3: a crawler per status look (none first), at full strength.
-        StatusRow(root, "enemy/crawler", -1.6f, 1.6f, true);
+        StatusRow(root, _content.Defaults.Lineup.StatusEnemy, -1.6f, 1.6f, true); // defaults.json lineup.statusEnemy
+    }
+
+    private float LayerX(int k) => -3.6f * (_content.Elements.Count - 1) * 0.5f + 3.6f * k;
+
+    private void LayerRows(Node3D root)
+    {
+        int def = FindEnemy(_content.Defaults.Lineup.StatusEnemy);
+        if (_enemyModel[def] is not Mesh body) return;
+        PresentationEntry pe = Presentation.Entry(_content.EnemyList[def].Id)!;
+        _modelHostileRim ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/hostile_rim.gdshader") };
+        LookColors(_modelHostileRim);
+        float sc = _enemyScale[def];
+        void One(float x, float y, Color mix, string label)
+        {
+            var m = new MeshInstance3D { Mesh = body, MaterialOverlay = _modelHostileRim };
+            root.AddChild(m);
+            m.Transform = new Transform3D(new Basis(Vector3.Right, Vector3.Up, Vector3.Back).Scaled(new Vector3(sc, sc, sc)) * pe.Fix(), new Vector3(x, pe.YOffset, -y));
+            m.SetInstanceShaderParameter("status_mix", mix);
+            m.SetInstanceShaderParameter("status_height", body.GetAabb().Size.Y * sc * pe.Scale);
+            if (label.Length > 0) LineupLabel(root, label, x, y - 0.75f);
+        }
+        static Color Ch(int look, float v)
+        {
+            Span<float> ch = [0f, 0f, 0f, 0f];
+            if (look > 0) ch[look - 1] = v;
+            return new Color(ch[0], ch[1], ch[2], ch[3]);
+        }
+        for (int k = 0; k < _content.Elements.Count; k++)
+        {
+            ElementDef el = _content.Elements[k];
+            int look = LookCode(Presentation.Entry(el.Id)?.StatusLook);
+            float x = LayerX(k);
+            for (int st = 0; st < 3; st++) One(x - 1f + st * 1f, 4.4f, Ch(look, 0.3f + 0.6f * (1 + st * 2) / 5f), st == 1 ? el.Display + (string.IsNullOrEmpty(el.Verb) ? "" : " · " + el.Verb) : "");
+        }
+        // Layered: Thermal + Toxic, Cryo + Shock, Thermal + Cryo, all four.
+        One(-5.4f, 1.6f, new Color(0.9f, 0f, 0f, 0.9f), "burn + corrode");
+        One(-1.8f, 1.6f, new Color(0f, 0.9f, 0.9f, 0f), "chill + jolt");
+        One(1.8f, 1.6f, new Color(0.9f, 0.9f, 0f, 0f), "burn + chill");
+        One(5.4f, 1.6f, new Color(0.9f, 0.9f, 0.9f, 0.9f), "all four");
     }
 
     /// <summary>One enemy model per status look (none first), at full strength, centred on the lineup.</summary>
@@ -212,12 +284,14 @@ public sealed partial class WorldView
             float x = -step * _content.Elements.Count * 0.5f + step * k;
             var m = new MeshInstance3D { Mesh = crawler, MaterialOverlay = _modelHostileRim };
             root.AddChild(m);
-            m.Transform = new Transform3D(new Basis(Vector3.Right, Vector3.Up, Vector3.Back).Scaled(new Vector3(sc, sc, sc)) * pe.Fix, new Vector3(x, pe.YOffset, -y));
+            m.Transform = new Transform3D(new Basis(Vector3.Right, Vector3.Up, Vector3.Back).Scaled(new Vector3(sc, sc, sc)) * pe.Fix(), new Vector3(x, pe.YOffset, -y));
             if (k > 0)
             {
-                Color c = new(_content.Elements[k - 1].Color);
-                m.SetInstanceShaderParameter("status_color", new Color(c.R, c.G, c.B, 1f));
-                m.SetInstanceShaderParameter("status_look", (float)LookCode(Presentation.Entry(_content.Elements[k - 1].Id)?.StatusLook));
+                LookColors(_modelHostileRim);
+                int look = LookCode(Presentation.Entry(_content.Elements[k - 1].Id)?.StatusLook);
+                Span<float> ch = [0f, 0f, 0f, 0f];
+                if (look > 0) ch[look - 1] = 1f;
+                m.SetInstanceShaderParameter("status_mix", new Color(ch[0], ch[1], ch[2], ch[3]));
                 m.SetInstanceShaderParameter("status_height", crawler.GetAabb().Size.Y * sc * pe.Scale);
                 if (m.IsInsideTree()) m.SetInstanceShaderParameter("status_body", StatusBody(m));
             }

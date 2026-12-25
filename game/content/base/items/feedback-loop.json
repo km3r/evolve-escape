@@ -1,0 +1,30 @@
+{
+  "id": "item/feedback-loop",
+  "display": "Feedback Loop",
+  "description": "Each kill gives +1% attack speed for 3 s (up to 20 times).",
+  "short": "Kills speed up attacks",
+  "tags": [],
+  "price": 60,
+  "rarity": 2,
+  "unique": true,
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/attack-speed",
+          "op": "flat",
+          "value": 0.01,
+          "frames": 180,
+          "maxStacks": 20,
+          "key": "item/feedback-loop"
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/feedback-loop.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/kill"
+  ]
+}

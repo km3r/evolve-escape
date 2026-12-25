@@ -3,7 +3,7 @@
  "weights": "heat",
  "bones": [
   {
-   "name": "hips",
+   "name": "body",
    "head": [
     0,
     0.25,
@@ -27,7 +27,7 @@
     0.6,
     0
    ],
-   "parent": "hips"
+   "parent": "body"
   },
   {
    "name": "leg_L",
@@ -41,7 +41,7 @@
     0.02,
     0.03
    ],
-   "parent": "hips"
+   "parent": "body"
   },
   {
    "name": "leg_R",
@@ -55,7 +55,7 @@
     0.02,
     -0.05
    ],
-   "parent": "hips"
+   "parent": "body"
   },
   {
    "name": "arm_L",

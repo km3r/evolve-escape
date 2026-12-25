@@ -1,0 +1,13 @@
+{
+  "id": "weapon/shatter-baton-jab",
+  "model": "res://art/weapons/evo_shatter-baton.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "streak": "bolt",
+    "muzzle": "star",
+    "muzzleSize": 0.8
+  },
+  "notes": "M6 B2 accepted 2026-11-15: Evolved, built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/evolved-kit.json): one shape from each parent + a signature part. Sub-part of shatter-baton: shares its model."
+}

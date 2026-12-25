@@ -1,0 +1,18 @@
+{
+  "id": "enemy/nest",
+  "display": "Nest",
+  "notes": "Overgrown Labs' Lockdown target: the spawn vent's rules with a body of its own (docs/design/content/biomes/overgrown-labs.md). HP is set by the wave (ventHp).",
+  "objectiveTarget": true,
+  "threatCost": 0,
+  "stats": {
+    "hp": 300,
+    "armor": 0,
+    "moveSpeed": 0,
+    "radius": 0.9,
+    "contactDamage": 0,
+    "solid": true
+  },
+  "resist": {
+    "displace": "immune"
+  }
+}

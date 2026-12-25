@@ -1,0 +1,16 @@
+{
+  "id": "mutation/coolant-serum",
+  "display": "Coolant Serum",
+  "description": "Your auto weapons with no element become Cryo.",
+  "kind": "serum",
+  "strain": "strain:cryo",
+  "fill": {
+    "element": "element:cryo",
+    "filter": {
+      "all": [
+        "mode:auto"
+      ]
+    }
+  },
+  "notes": "Spec: docs/design/content/mutations/coolant-serum.md (Proposed)."
+}

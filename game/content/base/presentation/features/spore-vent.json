@@ -1,0 +1,5 @@
+{
+  "id": "feature/spore-vent",
+  "renderer": "renderer/spores",
+  "notes": "Biome 2: a grille that is always there; the warning swells to the true edge; then low hostile puffs over the striped hostile floor (style guide 13: hostile hue, never green). Not reviewed by the user yet."
+}

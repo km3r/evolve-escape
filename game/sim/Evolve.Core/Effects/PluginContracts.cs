@@ -202,12 +202,10 @@ public static class PluginContracts
         public int HitPlayersInRing(int telegraph, float inner, float outer, float damage, DamageKind kind) { Calls.Add($"{Tick} ring {inner:0.#}-{outer:0.#}"); return 0; }
         public void SpawnAdd(string enemyId, float x, float y, int markerTicks) => Calls.Add($"{Tick} add {enemyId}");
         public int HitPlayersNearBody(int telegraph, float reach, float damage, DamageKind kind) { Calls.Add($"{Tick} body {reach:0.#}"); return 0; }
-        public void SetVulnerable(float bonus, int ticks) => Calls.Add($"{Tick} vulnerable {bonus:0.##} {ticks}");
         public (float X, float Y) FreePoint(float minPlayerDistance) => (5f, 5f);
-        public bool TakeShellClosed() => false;
-        public void HazardStripe(float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float damagePerTick) =>
-            Calls.Add($"{Tick} stripe {minY:0.#}-{maxY:0.#}");
-        public void EndHazardStripes() => Calls.Add($"{Tick} end stripes");
+        public void AddFeature(string kind, float minX, float minY, float maxX, float maxY, int warnTicks, int liveTicks, float? damage = null) =>
+            Calls.Add($"{Tick} feature {kind} {minY:0.#}-{maxY:0.#}");
+        public void EndFeatures() => Calls.Add($"{Tick} end features");
     }
 
     /// <summary>
@@ -326,6 +324,9 @@ public static class PluginContracts
         public float Y => 0f;
         public float Range => 8f;
         public bool ByHand => byHand;
+        public bool OnFallback => false;
+        public int TargetEnemy => enemies ? 3 : -1;
+        public bool ClearShot(float x, float y) => true;
         public float AimX => enemies || byHand ? 1f : 0f;
         public float AimY => 0f;
         public float AttackRate => 2f;
@@ -349,20 +350,21 @@ public static class PluginContracts
             Calls.Add($"{Tick} line {maxTargets}");
             return 1;
         }
-        public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f)
+        public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f, float knockback = 0f)
         {
-            Calls.Add($"{Tick} cone {maxTargets}");
+            Calls.Add($"{Tick} cone {maxTargets} {knockback}");
             return 1;
         }
+        public void Push(int enemyId, float distance) => Calls.Add($"{Tick} push {enemyId} {distance}");
         public int HitCircle(float x, float y, float radius, float damageScale = 1f, float coreRadius = 0f, int coreExtraStacks = 0)
         {
             Calls.Add($"{Tick} circle {radius}");
             return 1;
         }
-        public void Lob(float targetX, float targetY, float speed, Weapons.LobLanding landing) => Calls.Add($"{Tick} lob {targetX:0.##} {targetY:0.##}");
+        public void Lob(float targetX, float targetY, float speed, Weapons.LobLanding landing, string? kind = null) => Calls.Add($"{Tick} lob {targetX:0.##} {targetY:0.##}");
         public void Zone(float x, float y, float radius, float seconds, float damagePerTick, int cap, int intervalTicks = 0) => Calls.Add($"{Tick} zone {radius}");
-        public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap) => Calls.Add($"{Tick} mine {x:0.##}");
-        public (float X, float Y) Drone(float orbitRadius) => (orbitRadius, 0f);
+        public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap, string? kind = null) => Calls.Add($"{Tick} mine {x:0.##}");
+        public (float X, float Y) Drone(float orbitRadius, string? kind = null) => (orbitRadius, 0f);
         public void Marker(float x, float y) => Calls.Add($"{Tick} marker {x:0.##} {y:0.##}");
         public int LastHitTick(int key) => _memory.TryGetValue(key, out int t) ? t : int.MinValue / 2;
         public void SetLastHitTick(int key, int tick) => _memory[key] = tick;
@@ -646,6 +648,13 @@ public static class PluginContracts
         }
 
         public void Raise(string trigger, int targetId, float amount) => Calls.Add($"raise {trigger} {targetId} {amount}");
+        public void PlayCue(string cueId, float value) => Calls.Add($"cue {cueId} {value}");
+        public bool AddFeature(string kind, float minX, float minY, float maxX, float maxY, float radius, int warningFrames, int frames, string? handle, float? damage)
+        {
+            Calls.Add($"feature {kind} {minX:0.#} {minY:0.#} {maxX:0.#} {maxY:0.#} r{radius:0.#} {frames}");
+            return true;
+        }
+        public int SetFeature(string handle, string op) { Calls.Add($"feature-set {handle} {op}"); return 0; }
         public void Log(string text) => Calls.Add("log " + text);
     }
 }

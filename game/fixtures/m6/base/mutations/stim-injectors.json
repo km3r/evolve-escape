@@ -1,0 +1,19 @@
+{
+  "id": "mutation/stim-injectors",
+  "display": "Stim Injectors",
+  "description": "You attack 25% faster. Allies within 6 m attack 10% faster.",
+  "kind": "implant",
+  "strain": "strain:myo",
+  "slot": "slot:arms",
+  "tags": ["effect:support", "effect:proximity"],
+  "exclusive": "character/triage",
+  "aura": {
+    "stat": "stat/attack-speed",
+    "radius": 6,
+    "ally": 0.1,
+    "self": 0.25,
+    "max": 0.25,
+    "scaleStat": "stat/support-power"
+  },
+  "notes": "Spec: docs/design/content/mutations/stim-injectors.md (Approved 2026-11-14). Self +25% fixed (selfScaleShare 0), ally +10% x (1 + Support power) capped +25%; largest candidate per player (G15). Follows Triage's unlock."
+}

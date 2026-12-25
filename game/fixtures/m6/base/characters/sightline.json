@@ -1,0 +1,16 @@
+{
+  "id": "character/sightline",
+  "display": "Sightline",
+  "role": "role/damage",
+  "rule": "Dead eye: hits you aim by hand deal +25% damage and +10% crit chance. Your auto weapons deal 25% less.",
+  "description": "A targeting-implant trial with one eye replaced by a rangefinder: shots you aim yourself hit hard; weapons that fire on their own are an afterthought.",
+  "startingWeapons": ["weapon/railgun"],
+  "modifiers": [
+    { "stat": "stat/damage", "op": "increased", "value": 0.25, "filter": { "all": ["mode:aimed"] }, "when": { "aimed": true } },
+    { "stat": "stat/crit-chance", "op": "flat", "value": 0.1, "filter": { "all": ["mode:aimed"] }, "when": { "aimed": true } },
+    { "stat": "stat/damage", "op": "increased", "value": -0.25, "filter": { "all": ["mode:auto"] }, "when": { "aimed": false } }
+  ],
+  "strainLean": ["strain:neural"],
+  "unlock": { "type": "challenge", "challenge": "challenge/steady-hand" },
+  "notes": "docs/design/content/characters/sightline.md (Approved 2026-11-14): hand-aimed +25% damage (+20..+35%) and +10% crit (+5..+15%); auto -25% (-20..-25%) when not hand-aimed (G17). Every aimed condition reads the hit's origin flag (G16). Hybrids at half strength (§5.3). Unlocked by Steady Hand (meta-unlocks.md §3)."
+}

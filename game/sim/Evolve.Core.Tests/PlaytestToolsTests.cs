@@ -79,7 +79,7 @@ public class PlaytestToolsTests
         var patch = new ContentPatch { Files = "enemies/*.json", Path = "stats.hp", Value = 1.5 };
         ContentSet tuned = Tuned(patch);
         var o = new BotRunOptions { Players = 1, Wave = "wave/cellblock-survive" };
-        var session = new RunSession(tuned, BotRunner.SetupFor(o, 7), new RunSessionOptions { Tuning = [patch] });
+        var session = new RunSession(tuned, BotRunner.SetupFor(tuned, o, 7), new RunSessionOptions { Tuning = [patch] });
         var cmds = new PlayerCommand[SimConstants.MaxPlayers];
         for (int i = 0; i < 600; i++) { BotInput.Fill(session.World, cmds); session.Step(cmds); }
         ReplayData replay = session.BuildReplay();
@@ -93,7 +93,7 @@ public class PlaytestToolsTests
     [Fact]
     public void Tune_ScalesTheRunsDifficultyKnobs_AndReplays()
     {
-        var session = new RunSession(TestContent.Base, BotRunner.SetupFor(new BotRunOptions { Players = 2, Run = "run/biome-1" }, 3));
+        var session = new RunSession(TestContent.Base, BotRunner.SetupFor(TestContent.Base, new BotRunOptions { Players = 2, Run = "run/biome-1" }, 3));
         float baseDamage = session.World.Scaling.Difficulty.EnemyDamageMultiplier;
         ulong untuned = session.World.ComputeHash();
         Assert.True(session.Console("tune enemyDamage 0.5").Ok);
@@ -131,7 +131,7 @@ public class PlaytestToolsTests
     private static (TelemetryReport Report, string Hash) BotRun(bool watch, int players = 2)
     {
         var o = new BotRunOptions { Players = players, Run = "run/biome-1", Profile = BotProfile.HumanNormal };
-        var session = new RunSession(TestContent.Base, BotRunner.SetupFor(o, 11));
+        var session = new RunSession(TestContent.Base, BotRunner.SetupFor(TestContent.Base, o, 11));
         RunTelemetry? t = watch ? new RunTelemetry(session.World) : null;
         var cmds = new PlayerCommand[SimConstants.MaxPlayers];
         while (session.World.Tick < 150 * SimConstants.TickRate && session.World.RunOutcome == RunOutcome.Running)
@@ -179,7 +179,7 @@ public class PlaytestToolsTests
             for (int run = 0; run < 2; run++)
             {
                 var o = new BotRunOptions { Players = 1, Wave = "wave/cellblock-survive" };
-                var session = new RunSession(TestContent.Base, BotRunner.SetupFor(o, (ulong)run + 1));
+                var session = new RunSession(TestContent.Base, BotRunner.SetupFor(TestContent.Base, o, (ulong)run + 1));
                 var t = new RunTelemetry(session.World);
                 s.BeginRun(new PlaytestRunInfo { ScenarioTitle = $"test {run}", Players = 1, Seed = (ulong)run + 1, Variant = run == 0 ? "A" : "B" });
                 var cmds = new PlayerCommand[SimConstants.MaxPlayers];
@@ -249,7 +249,7 @@ public class PlaytestToolsTests
                 foreach (int players in new[] { 1, 2 })
                 {
                     if (players == 1 && s.Players.StartsWith('2')) continue;
-                    var session = new RunSession(c, s.Setup(players, []) with { Seed = s.Launch.Seed ?? 1 });
+                    var session = new RunSession(c, s.Setup(c, players, []) with { Seed = s.Launch.Seed ?? 1 });
                     foreach (string line in s.Launch.Console.Concat(v.Console))
                         Assert.True(session.Console(line).Ok, $"{s.Id}/{v.Id} ({players}P): '{line}' failed");
                     session.Step(new PlayerCommand[SimConstants.MaxPlayers]);

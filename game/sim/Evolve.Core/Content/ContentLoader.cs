@@ -22,7 +22,9 @@ public sealed record LoadResult(ContentSet? Content, ValidationReport Report)
 /// </summary>
 public static partial class ContentLoader
 {
-    public const int SupportedContentFormat = 1;
+    public const int SupportedContentFormat = ContentMigrations.Latest;
+    /// <summary>The oldest pack format that still loads (through <see cref="ContentMigrations"/>).</summary>
+    public const int OldestContentFormat = 1;
     public const int SupportedManifestFormat = 1;
 
     internal static readonly JsonSerializerOptions Json = new()
@@ -50,6 +52,7 @@ public static partial class ContentLoader
         ["strains"] = "strain",
         ["recipes"] = "recipe",
         ["challenges"] = "challenge",
+        ["features"] = "feature",
     };
 
     /// <summary>Stat roles the damage formula can't work without.</summary>
@@ -86,6 +89,13 @@ public static partial class ContentLoader
         if (manifest == null) return new LoadResult(null, report);
         if (manifest.Format != SupportedManifestFormat)
             report.Error("manifest.json", "format", $"unsupported manifest format {manifest.Format} (supported: {SupportedManifestFormat})");
+        else if (ContentMigrations.MigratedCopy(root, manifest.Packs) is (string copy, List<string> notes))
+        {
+            // An old pack (N1 Issue 9: per-boss behaviours): load a migrated copy, with a note per pack.
+            LoadResult migrated = Load(copy, plugins);
+            foreach (string n in notes) migrated.Report.Warn("manifest.json", "packs", n);
+            return migrated;
+        }
 
         var tags = new TagRegistry();
         var weapons = new SortedDictionary<string, WeaponDef>(StringComparer.Ordinal);
@@ -98,8 +108,11 @@ public static partial class ContentLoader
         var waveFiles = new Dictionary<string, string>();
         var waveTypeDefs = new List<(WaveTypeDef Type, string File)>();
         var reactionDefs = new List<(ReactionDef Reaction, string File)>();
+        float reactionBaseFloor = 0f;
         var arenas = new SortedDictionary<string, ArenaDef>(StringComparer.Ordinal);
         var arenaFiles = new Dictionary<string, string>();
+        var featureKinds = new SortedDictionary<string, FeatureKindDef>(StringComparer.Ordinal);
+        var featureFiles = new Dictionary<string, string>();
         var characters = new SortedDictionary<string, CharacterDef>(StringComparer.Ordinal);
         var characterFiles = new Dictionary<string, string>();
         var traits = new SortedDictionary<string, EliteTraitDef>(StringComparer.Ordinal);
@@ -107,7 +120,11 @@ public static partial class ContentLoader
         var runs = new SortedDictionary<string, RunDef>(StringComparer.Ordinal);
         var runFiles = new Dictionary<string, string>();
         var rewardDefs = new SortedDictionary<string, (BranchRewardDef Def, string File)>(StringComparer.Ordinal);
+        var linkDefs = new SortedDictionary<string, LinkDef>(StringComparer.Ordinal);
         var roleDefs = new SortedDictionary<string, RoleDef>(StringComparer.Ordinal);
+        var slotRoleDefs = new SortedDictionary<string, (SlotRoleDef Def, string File)>(StringComparer.Ordinal);
+        var cueDefs = new SortedDictionary<string, (SimCueDef Def, string File)>(StringComparer.Ordinal);
+        var channelDefs = new SortedDictionary<string, (ChannelDef Def, string File)>(StringComparer.Ordinal);
         var difficultyDefs = new SortedDictionary<string, (DifficultyDef Def, string File)>(StringComparer.Ordinal);
         var biomes = new SortedDictionary<string, BiomeDef>(StringComparer.Ordinal);
         var biomeFiles = new Dictionary<string, string>();
@@ -130,6 +147,7 @@ public static partial class ContentLoader
         var unlockTypes = new SortedDictionary<string, (UnlockTypeDef Def, string File)>(StringComparer.Ordinal);
         var challenges = new SortedDictionary<string, ChallengeDef>(StringComparer.Ordinal);
         var challengeFiles = new Dictionary<string, string>();
+        var deployableDefs = new List<(DeployableKindDef Def, string File)>();
         string statPicksFile = "registries/stat-picks.json";
         var loadedPacks = new List<string>();
 
@@ -146,8 +164,8 @@ public static partial class ContentLoader
             PackDef? pack = Read<PackDef>(Path.Combine(packDir, "pack.json"), root, report);
             if (pack == null) continue;
             if (pack.Id != packName) report.Error(Rel(root, packDir, "pack.json"), "id", $"pack id '{pack.Id}' must match its folder name '{packName}'");
-            if (pack.ContentFormat != SupportedContentFormat)
-                report.Error(Rel(root, packDir, "pack.json"), "contentFormat", $"unsupported content format {pack.ContentFormat} (supported: {SupportedContentFormat})");
+            if (pack.ContentFormat < OldestContentFormat || pack.ContentFormat > SupportedContentFormat)
+                report.Error(Rel(root, packDir, "pack.json"), "contentFormat", $"unsupported content format {pack.ContentFormat} (supported: {OldestContentFormat}-{SupportedContentFormat})");
             foreach (string dep in pack.DependsOn)
                 if (!loadedPacks.Contains(dep))
                     report.Error(Rel(root, packDir, "pack.json"), "dependsOn", $"depends on '{dep}', which must load earlier in manifest.json");
@@ -230,6 +248,17 @@ public static partial class ContentLoader
                 }
                 if (sr.Explore is { Slots: < 0 } || sr.Explore?.Slots > sr.OffersPerBreak) report.Error(rel, "explore.slots", "must be 0..offersPerBreak");
                 if (sr.Pity is { Breaks: < 1 }) report.Error(rel, "pity.breaks", "must be >= 1");
+                if (sr.Nudge is ShopNudgeDef nu && (nu.PerPiece is not (>= 0f and <= 5f) || nu.MaxPieces is not (>= 0f and <= 10f) || nu.WeaponPiece is not (>= 0f and <= 1f)
+                    || nu.WeaponCards is not (>= 0f and <= 1f) || nu.MutationCards is not (>= 0f and <= 1f)))
+                    report.Error(rel, "nudge", "perPiece must be 0-5, maxPieces 0-10, weaponPiece, weaponCards and mutationCards 0-1");
+                if (sr.Luck is ShopLuckDef lu && (lu.TierPerPoint is not (>= 0f and <= 0.1f) || lu.RarityPerPoint is not (>= 0f and <= 0.5f)))
+                    report.Error(rel, "luck", "tierPerPoint must be 0-0.1 and rarityPerPoint 0-0.5");
+                foreach (ShopSteerRuleDef st in sr.Steer?.Rules ?? [])
+                {
+                    if (!Simulation.OfferSteer.Rules.ContainsKey(st.When))
+                        report.Error(rel, "steer.rules", $"unknown steering plug-in '{st.When}' (known: {string.Join(", ", Simulation.OfferSteer.Rules.Keys)})");
+                    if (st.Weight is not (>= 0.01f and <= 10f)) report.Error(rel, "steer.rules", $"'{st.When}' weight must be 0.01-10 (steering never removes a card)");
+                }
             }
 
             string metaPath = Path.Combine(packDir, "registries", "meta.json");
@@ -251,6 +280,11 @@ public static partial class ContentLoader
             {
                 ReactionRegistryDef? reg = Read<ReactionRegistryDef>(reactionsPath, root, report);
                 if (reg != null) foreach (ReactionDef r in reg.Reactions) reactionDefs.Add((r, Rel(root, reactionsPath)));
+                if (reg?.ReactionBaseFloor is float floor)
+                {
+                    if (!(floor >= 0f)) report.Error(Rel(root, reactionsPath), "reactionBaseFloor", "must be >= 0");
+                    reactionBaseFloor = floor; // later packs replace it (§16.5)
+                }
             }
 
             string rewardsPath = Path.Combine(packDir, "registries", "branch-rewards.json");
@@ -260,11 +294,41 @@ public static partial class ContentLoader
                 if (reg != null) foreach (BranchRewardDef r in reg.BranchRewards) rewardDefs[r.Id] = (r, Rel(root, rewardsPath)); // later packs replace a row
             }
 
+            string linksPath = Path.Combine(packDir, "registries", "links.json");
+            if (File.Exists(linksPath))
+                foreach (LinkDef l in Read<LinkRegistryDef>(linksPath, root, report)?.Links ?? []) linkDefs[l.Id] = l; // later packs replace a row
             string rolesPath = Path.Combine(packDir, "registries", "roles.json");
             if (File.Exists(rolesPath))
             {
                 RoleRegistryDef? reg = Read<RoleRegistryDef>(rolesPath, root, report);
                 if (reg != null) foreach (RoleDef r in reg.Roles) roleDefs[r.Id] = r; // later packs replace a row
+                if (reg != null) foreach (SlotRoleDef r in reg.SlotRoles) slotRoleDefs[r.Id] = (r, Rel(root, rolesPath));
+            }
+
+            string cuesPath = Path.Combine(packDir, "registries", "cues.json");
+            if (File.Exists(cuesPath) && Read<CueRegistryDef>(cuesPath, root, report) is CueRegistryDef cuesReg)
+            {
+                string rel = Rel(root, cuesPath);
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (SimCueDef cue in cuesReg.Cues)
+                {
+                    if (!cue.Id.StartsWith("cue/", StringComparison.Ordinal) || cue.Id.Length <= 4) report.Error(rel, $"cues[{cue.Id}]", "a cue ID looks like cue/<name>");
+                    else if (!seen.Add(cue.Id)) report.Error(rel, $"cues[{cue.Id}]", "listed twice in one file");
+                    else cueDefs[cue.Id] = (cue, rel); // later packs replace a row
+                }
+            }
+
+            string channelsPath = Path.Combine(packDir, "registries", "channels.json");
+            if (File.Exists(channelsPath) && Read<ChannelRegistryDef>(channelsPath, root, report) is ChannelRegistryDef channelsReg)
+            {
+                string rel = Rel(root, channelsPath);
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (ChannelDef ch in channelsReg.Channels)
+                {
+                    if (!ch.Id.StartsWith("channel/", StringComparison.Ordinal) || ch.Id.Length <= 8) report.Error(rel, $"channels[{ch.Id}]", "a channel ID looks like channel/<name>");
+                    else if (!seen.Add(ch.Id)) report.Error(rel, $"channels[{ch.Id}]", "listed twice in one file");
+                    else channelDefs[ch.Id] = (ch, rel); // later packs replace a row
+                }
             }
 
             string difficultiesPath = Path.Combine(packDir, "registries", "difficulties.json");
@@ -291,6 +355,15 @@ public static partial class ContentLoader
                 WaveTypeRegistryDef? reg = Read<WaveTypeRegistryDef>(waveTypesPath, root, report);
                 if (reg != null) foreach (WaveTypeDef t in reg.WaveTypes) waveTypeDefs.Add((t, Rel(root, waveTypesPath)));
             }
+
+            string deployablesPath = Path.Combine(packDir, "registries", "deployables.json");
+            if (File.Exists(deployablesPath) && Read<DeployableRegistryDef>(deployablesPath, root, report) is DeployableRegistryDef dr)
+                foreach (DeployableKindDef d in dr.Deployables)
+                {
+                    int at = deployableDefs.FindIndex(x => x.Def.Id == d.Id);
+                    if (at >= 0) deployableDefs[at] = (d, Rel(root, deployablesPath)); // later packs replace a row in place
+                    else deployableDefs.Add((d, Rel(root, deployablesPath)));
+                }
 
             string elementsPath = Path.Combine(packDir, "registries", "elements.json");
             if (File.Exists(elementsPath))
@@ -354,6 +427,9 @@ public static partial class ContentLoader
                         case "challenge":
                             AddItem(Read<ChallengeDef>(file, root, report), c => c.Id, c => c.Override, expectedId, rel, challenges, challengeFiles, report);
                             break;
+                        case "feature":
+                            AddItem(Read<FeatureKindDef>(file, root, report), f => f.Id, f => f.Override, expectedId, rel, featureKinds, featureFiles, report);
+                            break;
                     }
                 }
             }
@@ -376,15 +452,23 @@ public static partial class ContentLoader
         knownIds.UnionWith(characters.Keys);
         knownIds.UnionWith(traits.Keys);
         knownIds.UnionWith(mutations.Keys);
+        List<SimCueDef> cues = BuildCues(cueDefs, report);
+        List<ChannelDef> channels = BuildChannels(channelDefs, report);
+        knownIds.UnionWith(channels.Select(c => c.Id));
+        knownIds.UnionWith(cues.Select(c => c.Id));
+        List<FeatureKindDef> features = BuildFeatureKinds(featureKinds, featureFiles, combat, report);
+        knownIds.UnionWith(features.Select(f => f.Id));
         var effects = new Dictionary<string, CompiledEffect[]>();
         int nextEffectKey = 0;
-        var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report);
+        List<DeployableKind> deployables = BuildDeployables(deployableDefs, plugins, report);
+        var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report,
+            deployables.ToDictionary(k => k.Def.Id, k => k.Behaviour.Id, StringComparer.Ordinal));
         List<WaveTypeDef> waveTypes = BuildWaveTypes(waveTypeDefs, plugins, report);
         List<ReactionDef> reactions = BuildReactions(reactionDefs, tags, statusIds, report);
         var statusFiles = new Dictionary<string, string>();
         foreach ((StatusDef st, string f) in statusDefs) statusFiles.TryAdd(st.Id, f);
         CompiledStatusLogic?[] statusLogics = statuses.Select(st => CompileStatusLogic(st, statusFiles[st.Id], effectCtx)).ToArray();
-        foreach (ArenaDef a in arenas.Values) ValidateArena(a, arenaFiles[a.Id], camera, report);
+        foreach (ArenaDef a in arenas.Values) ValidateArena(a, arenaFiles[a.Id], camera, features, report);
         var compiledWaves = new List<CompiledWave>();
         foreach (WaveDef w in waves.Values)
             if (CompileWave(w, waveFiles[w.Id], waveTypes, enemies, effectCtx) is CompiledWave cw) compiledWaves.Add(cw);
@@ -392,18 +476,23 @@ public static partial class ContentLoader
         foreach (WeaponDef w in weapons.Values)
         {
             ValidateWeapon(w, weaponFiles[w.Id], tags, weapons, report);
+            ValidateModifiers(w.WhileHeld, "whileHeld", weaponFiles[w.Id], tags, stats, report);
             effects[w.Id] = CompileEffects(w.Effects, w.Id, weaponFiles[w.Id], effectCtx, ref nextEffectKey);
             CheckOwnElementStatus(w, effects[w.Id], weaponFiles[w.Id], elements, report);
         }
         var behaviours = new List<Enemies.CompiledBehaviour[]>();
+        var patterns = new List<Encounters.Patterns.CompiledPattern?>();
         foreach (EnemyDef e in enemies.Values)
         {
             ValidateEnemy(e, enemyFiles[e.Id], tags, report);
             behaviours.Add(CompileBehaviours(e, enemyFiles[e.Id], effectCtx, combat));
+            patterns.Add(CompilePattern(e, enemyFiles[e.Id], effectCtx, combat, channels));
         }
         foreach (ItemDef i in items.Values)
         {
             ValidateItem(i, itemFiles[i.Id], tags, stats, report);
+            foreach (string link in i.Links)
+                if (!linkDefs.ContainsKey(link)) report.Error(itemFiles[i.Id], "links", $"unknown combo theme '{link}' (registries/links.json: {string.Join(", ", linkDefs.Keys)})");
             effects[i.Id] = CompileEffects(i.Effects, i.Id, itemFiles[i.Id], effectCtx, ref nextEffectKey);
         }
 
@@ -414,9 +503,17 @@ public static partial class ContentLoader
             foreach (CharacterDef c in characters.Values)
                 if (!roleDefs.ContainsKey(c.Role)) report.Error(characterFiles[c.Id], "role", $"unknown role '{c.Role}' (registries/roles.json)");
         List<CompiledBranchReward> rewards = CompileBranchRewards(rewardDefs, plugins, tags, report);
-        foreach (BiomeDef b in biomes.Values) ValidateBiome(b, biomeFiles[b.Id], waves, arenas, rewards, report);
+        IReadOnlyList<SlotRoleDef> slotRoles = BuildSlotRoles(slotRoleDefs, report);
+        foreach (BiomeDef b in biomes.Values)
+        {
+            ValidateBiome(b, biomeFiles[b.Id], waves, arenas, rewards, report);
+            for (int i = 0; i < b.Slots.Length; i++)
+                if (b.Slots[i].Role is string sr && !slotRoles.Any(r => r.Id == sr))
+                    report.Error(biomeFiles[b.Id], $"slots[{i}].role", $"unknown slot role '{sr}' (registries/roles.json slotRoles)");
+        }
         foreach (WaveDef w in waves.Values)
             if (w.Arena != null && !arenas.ContainsKey(w.Arena)) report.Error(waveFiles[w.Id], "arena", $"unknown arena '{w.Arena}'");
+        foreach (CompiledWave cw in compiledWaves) ValidateLayoutRefs(cw, waveFiles[cw.Def.Id], arenas, report);
         foreach (RunDef r in runs.Values) ValidateRun(r, runFiles[r.Id], waves, arenas, biomes, report);
         var mutationEffects = new Dictionary<string, CompiledEffect[]>();
         foreach (MutationDef m in mutations.Values)
@@ -449,16 +546,30 @@ public static partial class ContentLoader
                 if (!s.StartsWith("strain:", StringComparison.Ordinal) || !tags.Contains(s)) report.Error(characterFiles[c.Id], "strainLean", $"'{s}' is not a strain tag");
         ValidateStatPicks(statPicks, statPicksFile, stats, characters, report);
         ValidateDifficulties(difficultyDefs, combat, compiledWaves, enemies, behaviours, report);
+        foreach (CompiledWave cw in compiledWaves)
+            foreach (string least in cw.Def.Spawns.FromDifficulty.Values)
+                if (!difficultyDefs.ContainsKey(least)) report.Error(waveFiles[cw.Def.Id], "spawns.fromDifficulty", $"unknown difficulty '{least}'");
         Dictionary<string, UnlockDef> unlocks = ValidateUnlocks(new UnlockInputs(unlockTypes, challenges, challengeFiles, characters, characterFiles,
             weapons, weaponFiles, mutations, mutationFiles, items, itemFiles, recipes, recipeFiles, strains), report);
         CompiledChallenge[] compiledChallenges = CompileChallenges(challenges, challengeFiles, effectCtx with { KnownIds = new HashSet<string>(knownIds.Concat(waves.Keys), StringComparer.Ordinal) });
+
+        // N1 Issue 10: default and bench IDs (presentation/defaults.json); checked only when a pack has the file.
+        DefaultsDef? defaults = ReadDefaults(root, loadedPacks, report);
+        if (defaults != null)
+            ValidateDefaults(defaults, new DefaultsLookups(new Dictionary<string, Func<string, bool>>
+            {
+                ["weapon"] = weapons.ContainsKey, ["enemy"] = enemies.ContainsKey, ["item"] = items.ContainsKey,
+                ["run"] = runs.ContainsKey, ["wave"] = waves.ContainsKey, ["arena"] = arenas.ContainsKey,
+                ["character"] = characters.ContainsKey, ["mutation"] = mutations.ContainsKey,
+            }), report);
 
         CheckPatches(report);
         if (report.HasErrors) return new LoadResult(null, report);
         var registries = new ContentRegistries(tags, stats, statuses, elements, camera, combat, waveTypes, statusLogics, plugins);
         var set = new ContentSet(registries, loadedPacks, weapons, enemies, items, effects, compiledWaves, arenas, TunedFingerprint(Fingerprint(root, manifest.Packs)));
         set.SetBehaviours(behaviours.ToArray());
-        set.SetReactions(reactions);
+        set.SetPatterns(patterns.ToArray(), channels);
+        set.SetReactions(reactions, reactionBaseFloor);
         set.SetEliteTraits(traits.Values.ToArray());
         set.SetRuns(runs.Values.ToArray());
         set.SetBiomes(biomes.Values.ToArray());
@@ -471,14 +582,60 @@ public static partial class ContentLoader
         set.SetMutations(mutations.Values.ToArray(), mutationEffects);
         set.SetStrains(strains.Values.ToArray(), setEffects);
         set.SetRecipes(recipes.Values.ToArray());
-        set.SetRoles(roleDefs.Values);
+        set.SetRoles(roleDefs.Values, slotRoles);
+        set.SetLinks(linkDefs.Values);
+        set.SetDefaults(defaults ?? DefaultsDef.Legacy);
+        set.SetDeployables(deployables);
+        set.SetCues(cues);
+        set.SetFeatureKinds(features);
         set.SetDifficulties(difficultyDefs.Values.Select(d => d.Def));
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
     }
 
-    private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> KnownIds, PluginRegistry Plugins, ValidationReport Report);
+    private sealed record EffectCompileContext(TagRegistry Tags, IReadOnlySet<string> KnownIds, PluginRegistry Plugins, ValidationReport Report,
+                                               IReadOnlyDictionary<string, string>? Deployables = null);
+
+    /// <summary>
+    /// N1 Issue 7: deployable kinds in registry order (base first, then add-ons). A pack set without
+    /// <c>registries/deployables.json</c> gets <see cref="DeployableKindDef.Legacy"/>.
+    /// </summary>
+    private static List<DeployableKind> BuildDeployables(List<(DeployableKindDef Def, string File)> defs, PluginRegistry plugins, ValidationReport report)
+    {
+        if (defs.Count == 0) defs = DeployableKindDef.Legacy.Select(d => (d, "(legacy deployable kinds)")).ToList();
+        var kinds = new List<DeployableKind>();
+        foreach ((DeployableKindDef d, string file) in defs)
+        {
+            string field = $"deployables[{d.Id}]";
+            int before = report.ErrorCount;
+            if (!d.Id.StartsWith("deployable/", StringComparison.Ordinal) || d.Id.Length <= "deployable/".Length)
+                report.Error(file, field, $"'{d.Id}' must look like deployable/<name>");
+            if (!plugins.TryGetDeployable(d.Use, out Weapons.IDeployableBehaviour behaviour))
+                report.Error(file, $"{field}.use", $"unknown deployable behaviour '{d.Use}' (known: {string.Join(", ", plugins.Deployables.Select(b => b.Id))})");
+            if (string.IsNullOrWhiteSpace(d.Presentation)) report.Error(file, $"{field}.presentation", "needs a renderer key (lob, mine, drone, …)");
+            if (!(d.LifetimeSeconds >= 0f)) report.Error(file, $"{field}.lifetimeSeconds", "must be >= 0");
+            if (report.ErrorCount != before) continue;
+            int life = d.LifetimeSeconds > 0f ? Math.Max(1, (int)MathF.Round(d.LifetimeSeconds * Simulation.SimConstants.TickRate)) : 0;
+            kinds.Add(new DeployableKind(kinds.Count, d, behaviour!, life));
+        }
+        return kinds;
+    }
+
+    /// <summary>The cue registry, sorted by ID; an engine cue no pack defines is added with a warning (older packs still load).</summary>
+    private static List<SimCueDef> BuildCues(SortedDictionary<string, (SimCueDef Def, string File)> defs, ValidationReport report)
+    {
+        var all = new SortedDictionary<string, SimCueDef>(StringComparer.Ordinal);
+        foreach ((string id, (SimCueDef def, _)) in defs) all[id] = def;
+        foreach (string id in EngineCues.All)
+        {
+            if (all.ContainsKey(id)) continue;
+            report.Warn("registries/cues.json", "cues", $"the engine raises {id}, but no pack defines it (added)");
+            all[id] = new SimCueDef { Id = id, Description = "engine cue (not in data)" };
+        }
+        return [.. all.Values];
+    }
+
 
     private static CompiledStatusLogic? CompileStatusLogic(StatusDef s, string file, EffectCompileContext ctx)
     {
@@ -541,7 +698,7 @@ public static partial class ContentLoader
                 if (b.TokensPerTarget is < 1) ctx.Report.Error(file, $"{field}.tokensPerTarget", "must be >= 1");
                 if (b.TokensPerTarget != null && !behaviour.WindupTicks(p).Any())
                     ctx.Report.Error(file, $"{field}.tokensPerTarget", $"{behaviour.Id} has no attack to hold a token");
-                result.Add(new Enemies.CompiledBehaviour(behaviour, p, b.Heavy, b.TokensPerTarget));
+                result.Add(new Enemies.CompiledBehaviour(behaviour, p, b.Heavy, b.TokensPerTarget, b.TokenGroup));
             }
             catch (JsonException ex)
             {
@@ -590,7 +747,7 @@ public static partial class ContentLoader
             object? p = JsonSerializer.Deserialize(json, delivery.ParamsType, Json);
             if (p != null)
             {
-                delivery.Validate(p, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, "delivery.params"));
+                delivery.Validate(p, new ParamValidation(ctx.Tags, ctx.KnownIds, ctx.Report, file, "delivery.params", ctx.Deployables));
                 return new Weapons.CompiledDelivery(delivery, p);
             }
         }
@@ -709,8 +866,15 @@ public static partial class ContentLoader
         if (!(w.Spawns.PerSecond > 0f)) report.Error(file, "spawns.perSecond", "must be > 0");
         if (w.Spawns.PoolWeights.Length != 0 && (w.Spawns.PoolWeights.Length != w.Spawns.Pool.Length || w.Spawns.PoolWeights.Any(x => !(x >= 0f)) || w.Spawns.PoolWeights.Sum() <= 0f))
             report.Error(file, "spawns.poolWeights", "one weight >= 0 per pool entry, not all 0");
+        if (w.Spawns.FromDifficulty.Count > 0 && w.Spawns.PoolWeights.Length == 0) report.Error(file, "spawns.fromDifficulty", "needs poolWeights (an unweighted pool draws from every entry)");
+        foreach ((string enemy, string least) in w.Spawns.FromDifficulty)
+        {
+            if (!w.Spawns.Pool.Contains(enemy)) report.Error(file, "spawns.fromDifficulty", $"'{enemy}' is not in the pool");
+            if (!DifficultyIdPattern.IsMatch(least)) report.Error(file, "spawns.fromDifficulty", $"unknown difficulty '{least}'");
+        }
+        if (w.Spawns.Pool.Length > 0 && w.Spawns.Pool.All(w.Spawns.FromDifficulty.ContainsKey)) report.Error(file, "spawns.fromDifficulty", "at least one pool enemy must come on every difficulty");
         if (w.Spawns.SpawnMarkerTicks < 0) report.Error(file, "spawns.spawnMarkerTicks", "must be >= 0");
-        if (w.Spawns.Points.Any(pt => pt.Length != 2)) report.Error(file, "spawns.points", "each point is [x, y]");
+        if ((w.Spawns.Points.Inline ?? []).Any(pt => pt.Length != 2)) report.Error(file, "spawns.points", "each point is [x, y]");
         if (w.Spawns.Budget is WaveBudgetDef b)
         {
             if (b.Rate is float rate)
@@ -789,6 +953,7 @@ public static partial class ContentLoader
             if (s.StacksPerHit < 1) report.Error(file, $"{field}.stacksPerHit", "must be >= 1");
             if (s.SlowPerStack is < 0f or > 1f) report.Error(file, $"{field}.slowPerStack", "must be between 0 and 1");
             if (s.ArmorShredPerStack < 0f) report.Error(file, $"{field}.armorShredPerStack", "must be >= 0");
+            if (!(s.VulnerabilityPerStack >= 0f)) report.Error(file, $"{field}.vulnerabilityPerStack", "must be >= 0");
             foreach ((string tag, float cap) in s.SlowCaps)
             {
                 if (!tags.Contains(tag)) report.Error(file, $"{field}.slowCaps", $"unknown tag '{tag}'");
@@ -840,7 +1005,7 @@ public static partial class ContentLoader
         if (c.MaxPanSpeed < 0f || c.MaxZoomSpeed < 0f) report.Error(file, "maxPanSpeed", "maxPanSpeed and maxZoomSpeed must be >= 0 (0 = no cap)");
     }
 
-    private static void ValidateArena(ArenaDef a, string file, CameraRulesDef cameraDef, ValidationReport report)
+    private static void ValidateArena(ArenaDef a, string file, CameraRulesDef cameraDef, IReadOnlyList<FeatureKindDef> features, ValidationReport report)
     {
         if (!(a.Width > 0f) || !(a.Depth > 0f))
         {
@@ -868,6 +1033,7 @@ public static partial class ContentLoader
             if (!layout.InBounds(p.X, p.Y, 0.5f)) report.Error(file, $"playerSpawns[{i}]", "must be inside the arena (0.5 u from the edge)");
             else if (layout.Blocked(p.X, p.Y, 0.5f)) report.Error(file, $"playerSpawns[{i}]", "is inside or touching an obstacle");
         }
+        ValidateArenaLayouts(a, file, features, report);
     }
 
     private static bool IsHexColor(string s) =>
@@ -904,6 +1070,12 @@ public static partial class ContentLoader
                 if (!ctx.Plugins.TryGetVerb(call.Verb, out IEffectVerb verb))
                 {
                     ctx.Report.Error(file, $"{callField}.verb", $"unknown verb '{call.Verb}' (known: {string.Join(", ", ctx.Plugins.Verbs.Select(v => v.Id))})");
+                    ok = false;
+                    continue;
+                }
+                if ((verb.Contexts & VerbContexts.Player) == 0) // ADR-0004 §8: an encounter verb can't run in a player effect
+                {
+                    ctx.Report.Error(file, $"{callField}.verb", $"{verb.Id} runs in boss patterns only, not in a player effect");
                     ok = false;
                     continue;
                 }
@@ -993,6 +1165,9 @@ public static partial class ContentLoader
         if (item.Rarity is < 1 or > 3) report.Error(file, "rarity", "must be 1-3");
         ValidateModifiers(item.Modifiers, "modifiers", file, tags, stats, report);
         ValidateCountModifiers(item.CountModifiers, file, stats, report);
+        if (item.Aura is PlayerAuraDef aura) ValidateAura(aura, file, stats, report);
+        if (item.PriceRisePerCopy < 0) report.Error(file, "priceRisePerCopy", "must be >= 0");
+        if (item.PriceRisePerCopy > 0 && item.Unique) report.Error(file, "priceRisePerCopy", "a unique item is only sold once");
     }
 
     private static void ValidateCountModifiers(CountModifierDef[] mods, string file, Stats.StatRegistry stats, ValidationReport report)
@@ -1199,6 +1374,7 @@ public static partial class ContentLoader
             foreach (string l in c.Lean)
                 if (!characters.ContainsKey(l)) report.Error(file, $"cards[{i}].lean", $"unknown character '{l}'");
         }
+        if (pool.LuckPerPoint is not (>= 0f and <= 0.1f)) report.Error(file, "luckPerPoint", "must be 0-0.1");
         if (pool.Cards.Length > 0 && pool.Cards.Length < pool.CardsPerOffer)
             report.Error(file, "cards", $"needs at least {pool.CardsPerOffer} cards (no duplicate stats in a roll)");
     }
@@ -1513,7 +1689,10 @@ public static partial class ContentLoader
                                              .Select(f => Rel(root, f)).OrderBy(f => f, StringComparer.Ordinal))
             {
                 foreach (char c in file) Mix(ref h, c);
-                foreach (byte b in File.ReadAllBytes(Path.Combine(root, file))) Mix(ref h, b);
+                // CR bytes are skipped, so a checkout with CRLF line endings (git autocrlf) and one with LF give the same
+                // fingerprint: replays and the golden fixture verify on any machine.
+                foreach (byte b in File.ReadAllBytes(Path.Combine(root, file)))
+                    if (b != (byte)'\r') Mix(ref h, b);
             }
         }
         return h.ToString("X16");

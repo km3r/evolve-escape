@@ -1,0 +1,12 @@
+{
+  "id": "wave/lockdown-ai",
+  "sites": [
+    {
+      "radius": 1.2,
+      "model": "res://art/kit/env_containment-terminal.glb",
+      "scale": 1.0,
+      "unless": "enemy/terminal"
+    }
+  ],
+  "notes": "M6 B4: the Lockdown AI's terminal sites (its objective zones of radius 1.2) show the dark terminal until a lit terminal (enemy/terminal) stands there."
+}

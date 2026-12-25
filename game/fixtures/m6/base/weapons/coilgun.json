@@ -1,0 +1,31 @@
+{
+  "id": "weapon/coilgun",
+  "display": "Coilgun",
+  "notes": "Evolved (Railgun + Tesla Coil). Spec: docs/design/content/evolved/coilgun.md (Approved 2026-11-05). Two-part hybrid: by hand the charged Shock beam (pierce 6, ~0.75x a T4 Railgun hit); always the auto arc (weapon/coilgun-arc). Idle = arc only. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 100 -> 135.",
+  "tags": [
+    "mode:hybrid",
+    "family:firearm",
+    "family:tech",
+    "delivery:beam",
+    "element:shock",
+    "effect:pierce",
+    "tier:evolved"
+  ],
+  "stats": {
+    "damage": 135,
+    "attacksPerSecond": 1,
+    "range": 15,
+    "procCoefficient": 0.8
+  },
+  "delivery": {
+    "use": "delivery/beam",
+    "params": {
+      "width": 0.45,
+      "chargedPierce": 6,
+      "chargedDamageScale": 1.0,
+      "unchargedPierce": 2
+    }
+  },
+  "inShop": false,
+  "autoPart": "weapon/coilgun-arc"
+}

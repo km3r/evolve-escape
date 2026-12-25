@@ -1,6 +1,6 @@
 # Boss: Warden Unit
 
-Status: Approved (user, 2026-11-07); **revision Proposed 2026-11-13** (playtest F05; C1): wall-slam Jammed window, Overdrive at 35% with armor 0, 1 pod solo · Owner: level-boss-designer · Last updated: 2026-11-13
+Status: Approved (user, 2026-11-07); **revision Proposed 2026-11-13** (playtest F05; C1): wall-slam Jammed window, Overdrive at 35% with armor 0, 1 pod solo; **Pattern form (N1) Approved (user, 2026-12-04)** · Owner: level-boss-designer · Last updated: 2026-12-04
 
 Biome 1 mini-boss, a fixed slot right after W3 (`levels-and-bosses.md`, Q-037). Units: 1 u = 1 m, frames at 60 fps (`combat-and-controls.md`). Numbers here are ranges; data holds the values (ADR-0003). Damage values are combat-designer's to tune; this spec gives only tiers: **light** 6–10, **medium** 12–18, **heavy** 20–30 (for scale, a Guard round is 6 and a Brute sweep is 25).
 
@@ -166,7 +166,7 @@ Grey-box yard (36 × 24, 4 breakable pillars), the Warden with Sweep, Charge and
 - Open: what a mini-boss clear pays (systems, qa G04).
 
 ## Needs registration (for systems-designer; `interactions.md`)
-- **Boss attack verbs** (plug-ins by ID; the Lockdown AI reuses them): `verb/sweep-beam` (rotating beam, sector decal, one hit per player per sweep, blocked by `cover`), `verb/charge` (lane decal, impact → recovery by what it hit: wall / cover / none), `verb/expanding-ring` (ring decal, one hit per player), `verb/deploy` (landing decals, spawns an enemy ID at each point).
+- **Boss attack pieces, steps and verbs** (plug-ins by ID, ADR-0004 §8; the Lockdown AI reuses them): `piece/sweep-beam` (rotating beam, sector decal, one hit per player per sweep, blocked by `cover`), `piece/ram-charge` (lane decal, impact → recovery by what it hit: outcomes `wall` / `cover` / `none`), `telegraph` strike `ring` (ring decal, one hit per player), `verb/spawn-enemy` (landing decals, spawns an enemy ID at each point).
 - **Jammed** (2026-11-13): boss self-status `status/jammed` (+X% damage taken for the wall recovery), applied when a charge (or a chain's **last** link) stops on a wall, not on a pillar or a miss; joins the vulnerability pool with Overheat, mark and Brittle.
 - **Charge breaks cover:** a `breaksCover` flag on an attack; the broken cell becomes floor and the flow field rebuilds.
 - **Overheat:** a boss self-status `status/overheated` (+X% damage taken, fixed duration; not a player-applied status, so not a stun or freeze under §5.8). Proposal (qa G06): it joins the vulnerability pool (cap +60%) with mark and Brittle; systems confirms.
@@ -175,7 +175,75 @@ Grey-box yard (36 × 24, 4 breakable pillars), the Warden with Sweep, Charge and
 - **Charge speed is not movement:** an attack's travel speed ignores the enemy move-speed pool (chill, Frosted, haste).
 - **Boss framework rules:** HP clamps at phase thresholds (overflow lost); 120 f breather (shielded, no new adds, alive adds act); fixed arena-fit camera for boss waves; attack scheduler with one attack in flight and a minimum gap.
 
+## Pattern form (N1)
+Status: **Approved** (user, 2026-12-04) · Last updated: 2026-12-04 · For N1 Issue 8 (the Warden spike: same bot clear rate, kill time ±5%, ≤ 2 new verbs, same screenshots).
+
+The Warden **as the code plays it today** (`WardenBehaviour.cs`, `enemies/warden-unit.json`, `waves/warden-unit.json`), in the ADR-0004 §8 names (the one ID list, frozen 2026-12-04; `levels-and-bosses.md` "Boss pattern vocabulary (N1)" uses the same names). Where today's code differs from the body above, the pattern follows the code (Q-176 (b); see Spec vs code). P1–P3 = code phase index 0–2. Values: "(data)" = set in the JSON today; the rest are C# defaults that move into the pattern file unchanged. Names in the "Values (today)" column are today's C# parameter names.
+
+**Framework (stays as is):** hp 2400 (data), `hpByPlayers` 1 / 1.8 / 2.6 / 3.3 (N), phases `fromHp` 1.0 / 0.65 / 0.35 with armor 5 / 5 / 0 (data), breather 120 f, walk 2.5 u/s, radius 1.6, contact 8; wave soft 100 s / hard 150 s (withdraw); spawns at socket `boss-start`.
+
+**Scheduler**
+| Field | Today | Data |
+|---|---|---|
+| `pick` | `priority`: **Sweep** if the nearest up player is in clear shot and within the sweep radius, else **Charge** | new |
+| `maxStreak` | 2; a 3rd pick of the same attack flips to the other **regardless of its `if`** (so it can sweep a target that is out of reach or behind a pillar) | 2 |
+| `gapFrames` by phase | 45 / 45 / 30 f after recovery ends | today's `gapTicks` |
+| `usesAttackToken` | yes for Sweep and Charge (on screen + a free token); the deploy (`onEnter`) never takes one | new flag |
+| `idle` | `"behaviour/chase"` (flow field) during the gap and while it can't start; it holds still in every wind-up, active and recovery frame (`wait` with `move: hold`) | new |
+| `onEnter` | P1 (fight start) and P2 (after the breather): Sentry deploy (fragment `deploy`, by `ref`), once per phase, before any attack | today's `deployPhases` [0, 1] |
+
+**Attacks**
+| Attack | Phases | Telegraph (shape, wind-up) | Do | After | Values (today) |
+|---|---|---|---|---|---|
+| **Sweep** | P1–P2 | `arc` r 12, half-angle 90° / 135°, centred on the target, plus the beam `line` 0.6 wide at the start edge; 40 f | `piece/sweep-beam` (`aim: target`) from (aim − half) through 2 × half over 72 / 90 f; hit 18, targeted, once per player; **not blocked by pillars** | `verb/set-channel` `channel/vuln` +25% and `channel/jammed` 1, both for 60 f (Overheat; `channel/jammed` here is the as-coded quirk, kept for the port), then `wait` 60 f `move: hold` | `sweepWindup` 40, `sweepRadius` 12, `sweepHalfDegrees` [90, 135, 90], `sweepTicks` [72, 90, 90], `sweepWidth` 0.6, `sweepDamage` 18, `overheatBonus` 0.25, `overheatTicks` 60 |
+| **Twin sweep** | P3 | `arc` full circle plus 2 opposite beams; 40 f | as Sweep, `piece/sweep-beam` `beams` 2 at 180° (`beams` `byPhase` [1, 1, 2]), each turns 180° over 90 f (2 telegraphs, each hits once) | Overheat, as Sweep | `twinFromPhase` 2 |
+| **Charge** | P1–P2 one link; P3 chain | `line` 2.4 wide from the body to the first shot-blocking wall or pillar (≤ 26 − body radius); 45 f, chain re-aim 30 f (`chainWindupFrames`) | `piece/ram-charge` (`links` `byPhase` [1, 1, 2]; targets `target/not-last`, `target/spread`): 16 u/s (ignores slows), body reach = radius + width/2, hit 28 once per player per link; at the stop, a probe at radius + 0.6 ahead (r 0.7) breaks cover | **last link only** (`on` = the last link's outcome): `wall` (lane < max − 0.1, no cover broken) → `verb/set-channel` `channel/vuln` +50% and `channel/jammed` 1 for 90 f (Jammed), `wait` 90 f; `cover` → `wait` 40 f; `none` → `wait` 30 f (all `move: hold`). Mid-chain links: no recovery, straight into the next 30 f re-aim | `chargeWindup` 45, `chainWindup` 30, `chargeSpeed` 16, `chargeWidth` 2.4, `chargeMax` 26, `chargeDamage` 28, `wallRecovery` 90 (data), `pillarRecovery` 40, `missRecovery` 30, `jamBonus` 0.5 (data), `chainFromPhase` 2, `chainLength` **2** (data) |
+| **Shock ring** | P2–P3 (`if: { phaseAtLeast: 1 }`; fragment `shock-ring`, by `ref` in every `on` branch), on the last link's stop tick | `circle` r 10 at the stop point, ring shown from r 1.5; 36 f, runs inside the recovery | `telegraph` strike `ring` (`async`), band ±0.5 u, 1.5 → 10 at 9 u/s (~57 f); hit 16 once per player | the recovery lasts until the ring is done (an attack ends when its `async` strike has finished) | `ringFromPhase` 1, `ringWindup` 36, `ringStart` 1.5, `ringMax` 10, `ringSpeed` 9, `ringDamage` 16 |
+| **Sentry deploy** | `onEnter` P1, P2 | a spawn marker per pod; 45 f | `verb/spawn-enemy` `enemy/sentry` × `pods` (`byUp`) at `free-point` ≥ 4 u from players; **no `impact`** (no impact hit) | `wait` 45 f `move: hold`, then the gap | `deployWindup` 45, `pods` [1, 2, 3, 3] (data), `deployEnemy` (data); min distance 4 (hard-coded → new param) |
+
+**Targeting and 1–4P (A = players up at the moment of the pick)**
+| | A = 1 | A = 2 | A = 3 | A = 4 |
+|---|---|---|---|---|
+| Sweep target (`target/nearest`) | nearest | nearest | nearest | nearest |
+| Charge target (`target/not-last`) | you | not the last charged player | same | same |
+| Chain, 2 links (`target/spread`) | you ×2 | both players | 2 different players | 2 different players |
+| Pods (`byUp`) | 1 | 2 | 3 | 3 |
+Chain rule (`target/spread`): each link takes the nearest up player not yet hit in this chain; once all have been, a new round that excludes only the last one. So a chain covers min(A, links) players. Everything else is flat; HP follows N (`hpByPlayers`, a `byRun` value).
+
+**Channels and rig:** `channel/vuln` (Overheat and Jammed share it today: one damage-taken pool), `channel/jammed` (the rig's lean; **port, Q-176 (b):** also set during Overheat, as coded, so the jammed lean still plays after a sweep; splitting it is a later change), `channel/phase`, `channel/breather` (both set by the runner, read-only); walk from velocity. Telegraphs carry the attack ID so the rig poses by ID (`ram`, `beam`, `baton`) instead of `MechDef.Poses` matching on shape and width. The rig's node names stay `leg_0`, `leg_1`, `arm_ram`, `arm_baton`.
+
+**Arena features used:** 4 breakable pillars, 4 gate sockets, `boss-start` (list: `levels-and-bosses.md` "Arena features and layouts for Issue 6").
+
+**Behaviour pieces, strikes and targets** (ADR-0004 §8 IDs)
+| Kind | ID | Typed params | Contract test checks |
+|---|---|---|---|
+| Piece | `piece/ram-charge` (outcomes `wall` / `cover` / `none`; `on` = the last link's outcome) | `target`, `windupFrames`, `chainWindupFrames`, `links`, `speed`, `width`, `maxLength`, `damage`, `breaksCover`, probe offset and radius | lane = ray to the first shot-blocking wall; speed ignores the slow pool; each player hit once per link; outcome on three fixtures (open floor, wall, pillar); a broken cell becomes floor and the flow field rebuilds |
+| Piece | `piece/sweep-beam` | `aim`, `windupFrames`, `radius`, `width`, `damage`, `halfDegrees`, `frames`, `beams` | no hit before impact; hits each player once per beam; wind-up ≥ 24 f after difficulty scaling |
+| Step | `telegraph` strike `ring` | `start`, `speed`, `max`, `band`, `damage` | no hit before impact; hits only the band; wind-up ≥ 24 f after difficulty scaling |
+| Targets | `target/not-last`, `target/spread` | none | scripted A = 1–4 runs: never the same slot twice in a row at A ≥ 2; a chain covers min(A, links) slots; out players skipped; A = 1 always the same player |
+
+Count: all of these are in the ADR-0004 §8 baseline (frozen 2026-12-04), which spike check 3 counts from. Phase `onEnter`, the `on` branches and the `maxStreak` flip are format features covered by the pattern runner's tests.
+
+**Spec vs code.** Q-176 (b), decided 2026-12-04: **the port keeps every difference below as coded** (so the ±5% spike comparison stays valid). Each fix to spec is a **later change of its own**, with goldens updated on purpose and the 1–4P bot sweep. Marked (Q-176) = one of the five listed there.
+- (Q-176) Beams pass through pillars (body: pillars block beams). Pillars only steer the choice toward Charge.
+- (Q-176) Pods land with no impact hit: no `impact` on `verb/spawn-enemy` (body: light hit).
+- Chain length is 2 in data (body: 3).
+- The ring expands in ~57 f (body: ~63 f).
+- The `maxStreak` flip can fire a Sweep that can't reach, or a Charge at a target in sweep range.
+- (Q-176) The jammed lean also shows during Overheat: for the port, `channel/jammed` is also set during Overheat, as coded (today one `vuln` field drives both). Splitting it is a later change.
+- Hard-coded today: free-point distance 4, charge probe 0.6 / 0.7, wall tolerance 0.1, ring band 0.5. They become params with the same values.
+
+**Parity checklist (Issue 8)**
+- Draw from the same RNG stream in the same order: the enemy-AI stream, one free point per pod.
+- Wind-ups scale through the same difficulty path.
+- On a threshold, the attack in flight is interrupted: idle, with a gap of at least 30 f.
+- Behaviours are skipped during the breather.
+- Hit-once keys are per telegraph, so twin beams are 2 telegraphs.
+- The deploy runs before the attack-token check.
+
 ## Review notes
+
+### 2026-12-04 level-boss-designer: Pattern form terms now follow ADR-0004 §8 (QA G01); rename only, no behaviour, number or decision changes; Spec vs code says the port keeps the quirks (Q-176 (b))
 
 ### 2026-11-06 game-director (M3 specs digest: `docs/reviews/2026-11-06-m3-specs-digest.md`): **Approve**
 - Open questions 1 and 2 → Q-094 (mini-boss hard limit, rec (b)) and Q-095 (ii) (Overheat, rec keep).

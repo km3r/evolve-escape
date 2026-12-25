@@ -1,0 +1,13 @@
+{
+  "id": "weapon/attack-drone",
+  "model": "res://art/weapons/wpn_attack-drone.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "shot": "dart",
+    "trailLength": 1.2,
+    "trailWidth": 0.6
+  },
+  "notes": "M6 B2 accepted 2026-11-15: built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json); business end along -X, yaw -90 points it along the aim; one emissive part in the element colour (white = none)."
+}

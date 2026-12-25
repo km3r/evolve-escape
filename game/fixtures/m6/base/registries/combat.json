@@ -1,0 +1,69 @@
+{
+  "notes": "Aiming rules (combat-and-controls.md, Aiming). Fallback -55% (proposal; balance confirms), 12-frame grace, 0.25 inner deadzone. Q-109 (2026-11-13): evolved levels E1-E3 by feed points (progression.md §4.1; balance-analyst tunes). C10 (2026-11-13, combat-and-controls.md): aimed weapons on fallback can fire in volleys (per weapon: fallback.volley); same average rate.",
+  "aimFallbackRate": 0.45,
+  "aimGraceTicks": 12,
+  "aimDeadzone": 0.25,
+  "dashBufferTicks": 6,
+  "contactGraceTicks": 10,
+  "playerDrCap": 0.65,
+  "reviveCharges": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "secondWind": {
+    "delaySeconds": 2,
+    "hpFraction": 0.5,
+    "invulnSeconds": 2
+  },
+  "revive": {
+    "radius": 1.5,
+    "channelSeconds": 2,
+    "groupSpeed": 1.5,
+    "hitPauseSeconds": 0.5,
+    "leaveGraceSeconds": 1,
+    "hpFraction": 0.5,
+    "invulnSeconds": 1.5
+  },
+  "threatDrPerPoint": 0.1,
+  "threatDrMax": 0.3,
+  "targetRepickTicks": 60,
+  "eliteTag": "enemy:elite",
+  "eliteHpMultiplier": 2.25,
+  "eliteScale": 1.2,
+  "enemySpeedFloor": 0.5,
+  "enemySpeedCap": 5.4,
+  "burstGraceTicks": 30,
+  "onScreenInset": 1.0,
+  "heavyRecoveryMinFrames": 30,
+  "tierDamage": [
+    1.0,
+    1.5,
+    2.2,
+    3.0
+  ],
+  "dashDistance": 4.0,
+  "dashTicks": 8,
+  "fallbackThreatRange": 2.75,
+  "evolved": {
+    "tierDamage": [
+      0.5,
+      0.73,
+      1.0
+    ],
+    "levelPoints": [
+      4,
+      8,
+      16
+    ],
+    "pointsByTier": [
+      1,
+      2,
+      4,
+      8
+    ]
+  },
+  "fallbackVolley": 1,
+  "fallbackVolleyGapTicks": 6
+}

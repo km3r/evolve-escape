@@ -2,6 +2,7 @@
   "id": "item/culture-medium",
   "display": "Culture Medium",
   "description": "Bio weapons deal +10% damage.",
+  "short": "Bio +10% damage",
   "tags": [],
   "price": 21,
   "modifiers": [

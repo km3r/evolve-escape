@@ -10,9 +10,9 @@ public class M3FinishTests
     private static readonly PlayerCommand[] Idle = new PlayerCommand[SimConstants.MaxPlayers];
     private static int Seconds(float s) => (int)(s * SimConstants.TickRate);
 
-    private static World Wave(string wave, int players = 1, string weapon = "weapon/security-smg")
+    private static World Wave(string wave, int players = 1, string weapon = "weapon/security-smg", bool pattern = false)
     {
-        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = players, Wave = wave, Seed = 21,
+        var w = new World(TestContent.Warden(pattern), new WorldSetup { PlayerCount = players, Wave = wave, Seed = 21,
                                                          PlayerWeapons = Enumerable.Repeat(weapon, players).ToArray() });
         for (int p = 0; p < players; p++) w.SetGodMode(p, true);
         return w;
@@ -58,11 +58,11 @@ public class M3FinishTests
         World one = Wave("wave/cellblock-hunt", 1);
         TestSteps.Until(one, () => one.MarkedTargets.Count > 0, Seconds(6f), "the target");
         EnemyState t1 = one.Enemies.ToArray().First(e => e.Id == one.MarkedTargets[0]);
-        Assert.Equal(25f, t1.RewardThreat, 3);
+        Assert.Equal(25f / 2f, t1.RewardThreat, 3); // 2 targets share the wave's 25
         World three = Wave("wave/cellblock-hunt", 3);
         TestSteps.Until(three, () => three.MarkedTargets.Count > 0, Seconds(6f), "the first target");
         EnemyState t3 = three.Enemies.ToArray().First(e => e.Id == three.MarkedTargets[0]);
-        Assert.Equal(25f / 2f, t3.RewardThreat, 3); // 1 base target, 2 at 3P+: the same total, split
+        Assert.Equal(25f / 3f, t3.RewardThreat, 3); // 2 base targets, 3 at 3P+: the same total, split
     }
 
     [Fact]
@@ -156,10 +156,12 @@ public class M3FinishTests
         Assert.True(a.Blocked(cx, cy));
     }
 
-    [Fact]
-    public void TheWardensRam_BreaksAPillarItHits()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // N1 Issue 8: the pattern Warden's piece/ram-charge (outcome cover)
+    public void TheWardensRam_BreaksAPillarItHits(bool pattern)
     {
-        World w = Wave("wave/warden-unit", 1);
+        World w = Wave("wave/warden-unit", 1, pattern: pattern);
         ArenaLayout a = w.Arena;
         int before = Enumerable.Range(0, a.BreakableCount).Count(a.BreakableUp);
         // Stand behind a pillar from the Warden's start (0, 9): the charge lane ends at the pillar.
@@ -200,7 +202,7 @@ public class M3FinishTests
         var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = 1, Run = "run/biome-1", Seed = 3, PlayerWeapons = ["weapon/security-smg"] });
         s.Console("god all on");
         Assert.True(s.Console("run goto 4").Ok);
-        Assert.Equal("mini-boss", s.World.Run!.Value.Role);
+        Assert.Equal("slot-role/mini-boss", s.World.Run!.Value.Role);
         return s;
     }
 
@@ -230,10 +232,12 @@ public class M3FinishTests
 
     // ---------------------------------------------------------------- bots
 
-    [Fact]
-    public void Bots_DashAcrossALiveBossBeam()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Bots_DashAcrossALiveBossBeam(bool pattern)
     {
-        World w = Wave("wave/warden-unit", 1);
+        World w = Wave("wave/warden-unit", 1, pattern: pattern);
         var cmds = new PlayerCommand[SimConstants.MaxPlayers];
         bool dashed = false;
         for (int t = 0; t < Seconds(40f) && !dashed; t++)

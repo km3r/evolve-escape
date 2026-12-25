@@ -1,6 +1,8 @@
 using System;
 using Evolve.Core.Content;
+using Evolve.Core.Feedback;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
@@ -26,6 +28,36 @@ public sealed partial class WorldView
     private Color[] _weaponHalo = [];
     private readonly int[] _fillKind = new int[SimConstants.MaxPlayers];
     private int[] _statusLook = [];
+    /// <summary>Status channel colours (rise, frost, strobe, spots) for the crowd shader and the model overlays (§16.3 R1).</summary>
+    private readonly Color[] _lookColors = [new(1f, 0.48f, 0.1f), new(0.62f, 0.91f, 1f), new(1f, 0.94f, 0.35f), new(0.61f, 0.88f, 0.23f)];
+    private readonly System.Collections.Generic.HashSet<ShaderMaterial> _lookColored = [];
+
+    /// <summary>Give a status-look material its channel colours once.</summary>
+    private void LookColors(ShaderMaterial? m)
+    {
+        if (m == null || !_lookColored.Add(m)) return;
+        m.SetShaderParameter("look_colors", new Vector3[] { ToV(_lookColors[0]), ToV(_lookColors[1]), ToV(_lookColors[2]), ToV(_lookColors[3]) });
+        static Vector3 ToV(Color c) => new(c.R, c.G, c.B);
+    }
+
+    /// <summary>
+    /// The four status channels of an enemy (§16.3 R1): stacks / max per look (rise, frost, strobe, spots), each capped at
+    /// 0.9 so frost 1.0 can mean frozen. Every held status shows; nothing is averaged.
+    /// </summary>
+    private Color StatusMix(in EnemyState e)
+    {
+        Span<float> ch = stackalloc float[4];
+        for (int s = 0; s < _statusLook.Length; s++)
+        {
+            if (_statusLook[s] == 0) continue;
+            int stacks = e.StatusStacks(s);
+            if (stacks == 0) continue;
+            float f = 0.3f + 0.6f * stacks / _content.Statuses[s].MaxStacks;
+            ch[_statusLook[s] - 1] = MathF.Max(ch[_statusLook[s] - 1], f);
+        }
+        if (e.FrozenTicks > 0) ch[1] = 1f;
+        return new Color(ch[0], ch[1], ch[2], ch[3]);
+    }
     private ShaderMaterial[] _coreMats2 = [];
     private BulletDef _bullet = new();
 
@@ -76,6 +108,10 @@ public sealed partial class WorldView
             int e = _content.Statuses[s].Element is string tag ? ElementIndex(tag) : -1;
             _statusLook[s] = e >= 0 ? LookCode(Presentation.Entry(_content.Elements[e].Id)?.StatusLook) : 0;
         }
+        // §16.3 R1: each look is one shader channel in its element's colour (a later element on the same look shares it).
+        for (int e = _content.Elements.Count - 1; e >= 0; e--)
+            if (LookCode(Presentation.Entry(_content.Elements[e].Id)?.StatusLook) is int code and > 0)
+                _lookColors[code - 1] = new Color(_content.Elements[e].Color);
         _bullet = Presentation.Entry("vfx/enemy-bullet")?.Bullet ?? new BulletDef();
     }
 
@@ -152,9 +188,15 @@ public sealed partial class WorldView
             WeaponLookDef look = _look[p.Weapon];
             float h = ProjectileHeight + off.Y, tl = TrailLength * trailShare * look.TrailLength, tw = look.TrailWidth;
             Color c = Core(p.Owner, p.Weapon);
-            // C10: an aimed weapon's fallback shot draws at ×0.7 size and ×0.6 opacity, a hand-aimed one full.
-            bool fallbackShot = _weaponAimed[p.Weapon] && !p.Aimed;
-            float k = fallbackShot ? 0.7f : 1f, op = fallbackShot ? ProjectileOpacity * 0.6f : ProjectileOpacity;
+            // C10 / Issue 23: an aimed weapon's fallback shot draws smaller, fainter, with a short greyish trail (aimState data).
+            bool fallbackShot = IsModeAimed(p.Weapon) && !p.Aimed;
+            AimStateDef cues = AimCues;
+            float k = fallbackShot ? cues.FallbackShotScale : 1f, op = fallbackShot ? ProjectileOpacity * cues.FallbackShotAlpha : ProjectileOpacity;
+            if (fallbackShot)
+            {
+                tl *= cues.FallbackTrailLength;
+                LastFallbackShot = (k, cues.FallbackTrailLength, cues.FallbackTrailSaturation);
+            }
             float speed = MathF.Sqrt(p.VX * p.VX + p.VY * p.VY);
             float dx = speed > 1e-5f ? p.VX / speed : 1f, dz = speed > 1e-5f ? -p.VY / speed : 0f;
 
@@ -167,7 +209,7 @@ public sealed partial class WorldView
             // Trail: along the velocity, behind the core, in the owner's color (<= 25% of the projectile's area). It grows
             // out of the muzzle while a new shot blends onto its path.
             int o = i * ProjectileStride;
-            Color oc = PlayerColors[p.Owner];
+            Color oc = fallbackShot ? Desaturate(PlayerColors[p.Owner], cues.FallbackTrailSaturation) : PlayerColors[p.Owner];
             trail[o + 0] = dz * tw; trail[o + 1] = 0f; trail[o + 2] = dx * tl; trail[o + 3] = cx - dx * tl * 0.5f;
             trail[o + 4] = 0f; trail[o + 5] = 1f; trail[o + 6] = 0f; trail[o + 7] = h;
             trail[o + 8] = -dx * tw; trail[o + 9] = 0f; trail[o + 10] = dz * tl; trail[o + 11] = -cy - dz * tl * 0.5f;
@@ -254,33 +296,27 @@ public sealed partial class WorldView
     }
 
     /// <summary>
-    /// The element status look on a model enemy (style guide §5, §10): the strongest status's element colour, strength and
-    /// look, as instance uniforms read by the overlay (hostile rim or elite overlay; status_look.gdshaderinc).
+    /// The element status looks on a model enemy (style guide §5, §10; §16.3 R1): every held status at once, one channel
+    /// each, as instance uniforms read by the overlay (hostile rim or elite overlay; status_look.gdshaderinc).
     /// </summary>
-    private readonly System.Collections.Generic.Dictionary<GeometryInstance3D, (Color C, int Look, float H)> _statusSet = [];
+    private readonly System.Collections.Generic.Dictionary<GeometryInstance3D, (Color Mix, float H)> _statusSet = [];
 
     private void SetStatusLook(GeometryInstance3D g, in EnemyState e, float height)
     {
-        float best = 0f;
-        int look = 0;
-        Color c = default;
-        for (int s = 0; s < _statusLook.Length; s++)
+        Color mix = StatusMix(e);
+        if (e.FrozenTicks > 0) mix.G = 0.9f; // a model shows the freeze with its ice shell; the frost layer stays at full
+        if (mix.R + mix.G + mix.B + mix.A <= 0f && BenchStatus(e, out int bl)) // §16 bench load
         {
-            int stacks = e.StatusStacks(s);
-            if (stacks == 0 || _statusLook[s] == 0) continue;
-            float f = 0.45f + 0.55f * stacks / _content.Statuses[s].MaxStacks;
-            if (f <= best) continue;
-            best = f;
-            look = _statusLook[s];
-            c = _statusColor[s];
+            Span<float> ch = [0f, 0f, 0f, 0f];
+            ch[bl - 1] = 0.8f;
+            mix = new Color(ch[0], ch[1], ch[2], ch[3]);
         }
-        if (best <= 0f && BenchStatus(e, out Color bc, out int bl)) { best = 0.8f; c = bc; look = bl; } // §16 bench load
-        // Only push changes: three instance uniforms on every model enemy every frame cost main-thread time (iGPU bench).
-        var now = (new Color(c.R, c.G, c.B, best), look, height);
+        if (g.MaterialOverlay is ShaderMaterial om) LookColors(om);
+        // Only push changes: instance uniforms on every model enemy every frame cost main-thread time (iGPU bench).
+        var now = (mix, height);
         if (_statusSet.TryGetValue(g, out var was) && was == now) return;
         _statusSet[g] = now;
-        g.SetInstanceShaderParameter("status_color", now.Item1);
-        g.SetInstanceShaderParameter("status_look", (float)look);
+        g.SetInstanceShaderParameter("status_mix", mix);
         g.SetInstanceShaderParameter("status_height", height);
         g.SetInstanceShaderParameter("status_body", StatusBody(g));
     }

@@ -1,6 +1,6 @@
 # Enemies
 
-Status: Draft · Owner: combat-designer · Last updated: 2026-11-13
+Status: Draft (Biome 2 roster and the three Biome 1 additions: Proposed 2026-12-23) · Owner: combat-designer · Last updated: 2026-12-23
 
 Units and frames: `combat-and-controls.md`. Numbers are proposals `(tune)`; values go in data (ADR-0003).
 
@@ -13,25 +13,31 @@ Units and frames: `combat-and-controls.md`. Numbers are proposals `(tune)`; valu
 | Family | Archetype | Job | Movement | Attack | Counterplay |
 |---|---|---|---|---|---|
 | Swarmers & chargers | **Crawler** | chaser: fill space | flow-field chase | contact | kite, area damage |
+| | **Stalker** (new) | flanker: check your sides | circles to your side or back | short telegraphed rush | turn toward it, or let autos cover your back |
 | | **Lunger** | chaser: punish standing still | chase, then telegraphed dash | dash contact | sidestep or dash the lunge |
 | | **Bloater** | area denial on death | slow chase | bursts on death or contact | kill at range, don't melee |
 | Telegraphed melee | **Brute** | tank: anchor, zone control | slow, heavy | wind-up sweep (arc) | step out of the arc, punish the recovery |
-| | **Slammer** | break up groups | leaps to a player | ground-slam circle | dash out; split from teammates |
+| | **Slammer** | break up groups | waits at mid range, leaps to where you stood | ground-slam circle | keep moving or dash out; split from teammates; push it out of the air |
 | Ranged | **Guard** | ranged: basic pressure | keeps mid-range | 3-round burst | strafe, use cover |
 | | **Sniper drone** | ranged: force movement | hovers at the screen edge | laser sight → heavy shot | break line of sight, dash on the flash |
-| | **Spitter** | area denial | slow | lobbed acid that leaves a pool | keep moving, don't fight in pools |
+| | **Spitter** | area denial | keeps 7–10 u away, slow | lobbed acid that leaves a pool | keep moving, or go and get it: it can't lob inside 3 u |
 | | **Sentry** (renamed from Turret) | ranged: static threat | none (spawned or placed) | rotating spread | flank it, aimed shots from range |
 | Support & special | **Shield projector** | support: protect | follows a pack | bubble on nearby enemies | focus it first; Overload strips it |
-| | **Medic bot** | support: sustain | stays behind | heals enemies | priority target |
-| | **Splitter** | splitter: punish area builds | chase | splits into smaller ones on death | finish the splits fast |
-| | **Burrower** | ambush | tunnels, surfaces near players | surface burst | watch the dirt trail |
-| | **Hive node** | spawner | static | spawns Crawlers until destroyed | kill fast (Lockdown-style) |
+| | **Mender** (was Medic bot) | support: sustain | stays 8–11 u back | heal cord to one enemy | priority target; the cord points at it |
+| | **Splitter** | make where you kill matter | slow chase | three Splitlings on death | kill it inside your reach, or far away |
+| | **Burrower** | ambush | tunnels (can't be hit), surfaces under players | surface burst, then 100 f exposed | watch the dirt trail, step off the crack |
+| | **Hive Node** | spawner | static | 2 Crawlers every 240 f, 4 alive at most | push out and kill it |
+| | **Snare Vine** (new) | trap: a floor to respect | static | lash, then a 90 f leash (you can still move, aim and shoot) | dash breaks it; so does killing the Vine |
+
+One spec each in `content/enemies/`. Biome 2 additions: Burrower, Splitter, Hive Node, Mender, Snare Vine. Carried over from Biome 1: Crawler, Stalker, Lunger, Brute, Spitter, Slammer.
 
 The **Sentry** never shares a name or silhouette with the player's **Auto-Turret** (`weapons.md`). Proposal for art: Sentry = squat dome with an enemy-hue lens; Auto-Turret = tripod with owner-color trim.
 
 **Elite modifiers.** An elite carries the tag `enemy:elite` plus one trait from the **`elite-traits` registry** (`elite-trait/<id>`; traits are registry IDs, not tags, so new ones are data). One trait per elite (Ascension 1 adds a second). Invalid rolls reroll; each enemy spec lists its exclusions.
 - **Slice traits (M1):** `armored` (`elite-armored.md`: +6–10 armor, total cap 15), `hasted` (`elite-hasted.md`: movement only, never wind-ups; in the enemy speed pool, ≤ 5.4 u/s) and `explosive` (`elite-explosive.md`: 30 f committed death fuse with a ring decal).
-- **Later candidates:** regenerating, splitting. Shielded was cut for the slice (Q-071).
+- **Biome 2 trait (Proposed 2026-12-23):** `regenerating` (`elite-regenerating.md`: heals 5% a second after 90 f without damage; any hit or damage-over-time tick stops it).
+- **Later candidate:** splitting. Shielded was cut for the slice (Q-071).
+- **Elite exclusions, new enemies:** hasted not on Hive Node, Snare Vine; regenerating not on Crawler, Stalker, Bloater, Burrower, Hive Node, Snare Vine, Sentry, Mender; Splitlings and a Node's Crawlers are never elites.
 - **Base package** (`elite-armored.md`): HP **×2.25** (range 2.0–2.5, `difficulty.md` G23), 1.2× size (attack shapes never scale), resists per the table below.
 - **Spawning** (`difficulty.md` G23): base elite chance **4%** per spawned enemy in Biome 1 (range 2–6%); an elite costs **×3 threat** (`eliteThreatMult`, range 2–4), so elites replace pressure instead of adding it.
 
@@ -60,14 +66,17 @@ Every non-contact attack has:
 | Lunger | lunge | 36, then 30 recovery | line, 5 units | strike | hit | yes | **true** |
 | Bloater | death/contact burst | 30 fuse (swells) | circle, r 2.5 | area | hit | no | false |
 | Brute | sweep | 42, then 40 recovery | 120° arc, r 3 | strike | hit | yes | **true** |
-| Slammer | leap + slam | 45 (landing circle shown at leap start) | circle, r 3 | area | hit | yes (proposal) | **true** |
+| Stalker | rush | 30, then 30 recovery | line, 5 × 0.8 units | strike | hit | yes | false |
+| Slammer | leap + slam | 45 (crouch 15 + air 30; landing circle from frame 0), then 50 recovery | circle, r 3 | area | hit | yes | **true** |
 | Guard | 3-round burst | 30 (muzzle glow) | short aim line | bullet | hit | yes | false |
 | Sniper drone | heavy shot | 72 (laser 60 + flash 12), then 60 recovery | laser line (sight only) | bullet | hit | yes | **true** |
-| Spitter | lob | 30, plus a landing decal ≥ 30 frames before impact | circle r 1.5 → pool | area | hit, then a zone (pool lasts ~300) | yes (proposal) | false |
+| Spitter | lob | 30, then a landing circle for the 40 f flight (never under 30) | circle r 1.5 → pool | area | hit, then a zone (pool lasts 240) | no (it hits a spot) | false |
 | Sentry | rotating spread | 30 spin-up; turns ≤ 60°/s | spread fan | bullet | hit | yes | false |
 | Splitter | splits on death | splits are harmless for their first 12 frames | — | contact | hit | yes | false |
-| Burrower | surface burst | 36 (crack decal) | circle, r 2 | area | hit | yes (proposal) | false |
-| Hive node | spawn batch | 30 (vent glow) | — | — | — | — | — |
+| Burrower | surface burst | 42 (crack decal; can't be interrupted, so it's longer), then 100 exposed | circle, r 2 | area | hit | yes | **true** |
+| Hive Node | brood | 30 (vent glow), then 30 f spawn markers | — | — | — | — | — |
+| Mender | heal cord | 45 (glow, dotted line) | — (not a danger shape) | — | — | — | — |
+| Snare Vine | lash, then leash 90 | 36, then 40 recovery | line, 5 × 0.9 units | strike | hit | yes | **true** |
 
 ### Telegraph vs hit: three layers (M3 F19; Proposed, combat side)
 F19: "attack indicators and the attacks should be clearly visually distinct." In the M3 build the brightest moment of an attack is the **telegraph's** last-6-frame white flash; then the decal vanishes and the hit itself draws nothing (only Sentry and Sniper show a firing state). So the warning looks like the hit, and the hit looks like nothing. Combat rule: every telegraphed attack shows **three layers that never share a style**, switching on exact frames. Art-director owns the looks; these are the timings and the contract.
@@ -83,6 +92,8 @@ F19: "attack indicators and the attacks should be clearly visually distinct." In
 |---|---|---|
 | Brute sweep | a solid blade arc sweeping across the 120° arc, edge to edge | 6 |
 | Lunger lunge | body streak + afterimage along the path | the dash: 5 u ÷ 25 u/s = 12 |
+| Stalker rush | as Lunger, thinner | 5 u ÷ 18 u/s = 17 |
+| Snare Vine lash | the arm snaps out along the line, then the cord stays | 6 |
 | Bloater / explosive elite burst | shockwave ring, r 0 → 2.5 | 6 |
 | Slammer slam | shockwave ring r 0 → 3, plus dust | 6 |
 | Burrower burst | debris burst, r 0 → 2 | 6 |
@@ -120,6 +131,8 @@ Elites are still interrupted (control durations ×0.5). Bosses never are (§ res
 | **"On screen"** (G13) | An enemy is on screen when its **centre is ≥ 1 u inside the sim's camera frame** this tick (`onScreenInset` 1.0, data; the frame the hard wall uses). One test for telegraph start, fuse start and a shooter's own on-screen check (Sniper included). The **danger shape may extend past the frame** (a Brute arc at the edge) | `combat-and-controls.md` Enemy damage rules; tech-architect confirms the rendered camera never lags the sim frame by more than the inset |
 | **Off-screen fizzle** | No telegraph or fuse **starts** unless the enemy is on screen (above). A fuse that would start when the centre is not ≥ 1 u inside the sim frame fizzles (puff, no burst). One already running finishes, even if the camera moves | |
 | **Attack tokens** | Attack data **`tokensPerTarget`**: **Lunger 2**, **Guard 3**, **Sniper laser 1** per target player. A wind-up needs a free token on its target, held until the active frames end or the attack is cancelled. Without one, the enemy keeps moving and retries (proposal: every 10 f); it never attacks early | enemy data, not wave data (`difficulty.md` G23); per player, so counts don't change with player count; 1P gets the tightest limit |
+| **Shared token group `pin`** (Proposed 2026-12-23) | Slammer, Burrower and Snare Vine share **1** token per player: only one of the three attacks a player at a time, and a leash keeps the token until it ends. Needs a `tokenGroup` field in behaviour data | a leash never overlaps a big circle aimed at the same player (`snare-vine.md`) |
+| **Children** (Proposed 2026-12-23) | Splitlings and a Hive Node's Crawlers: no XP, no currency, no elite roll, not counted for Purge quotas; they do count for the alive cap and set off on-kill effects | nobody farms a spawner |
 | **Per-type caps** | Enemy data **`maxAlive`** per run player count; counts **alive** enemies of the type. Waves may lower a type cap, never raise it. A purchase that would break it picks another affordable type, else waits (`difficulty.md` G23) | values below |
 | **Alive cap** | Every live enemy counts, **including rising Sentries** and bubbled enemies; husks mid-fuse, enemy bullets and player summons/deployables don't. At the cap, spending **pauses** (no banking). Spawns ≥ 8 u from every alive player (`minPlayerDistance`, range 6–10) | `difficulty.md` G23; cap proposal 120 / 160 / 200 / 240 for 1–4P (art's squint test sets it) |
 | **Elites** | HP **×2.25** (2.0–2.5); cost **×3 threat**; base chance 4% (Biome 1) | `difficulty.md` G23 |
@@ -142,6 +155,14 @@ Elites are still interrupted (control durations ×0.5). Bosses never are (§ res
 | Sniper drone | 2 / 3 / 3 / 4 | 3–5 |
 | Shield projector | 2 / 2 / 3 / 3 | 5–7 (4 bubble targets) |
 | Sentry | 2 / 3 / 3 / 4 | 5–7 |
+| Stalker | 5 / 8 / 11 / 14 | 2 |
+| Spitter | 3 / 4 / 5 / 6 | 3–4 |
+| Slammer | 2 / 3 / 4 / 5 | 4–7 (start 6) |
+| *Biome 2:* Burrower | 3 / 5 / 6 / 8 | 3–4 |
+| Splitter (Splitlings: 0) | 5 / 7 / 9 / 11 | 4–6 (start 5, children included) |
+| Hive Node (its Crawlers: 0) | 1 / 2 / 2 / 3 | 7–9 (start 8, brood included) |
+| Mender | 2 / 2 / 3 / 3 | 3–5 (start 4) |
+| Snare Vine | 2 / 3 / 4 / 5 | 3 |
 
 ## Resist flags: elites and bosses (`enemy:boss` includes mini-bosses)
 Mirror of `interactions.md` §5.8, which is the source of truth (`resist.*` data fields). Per-boss data may tune values, but not the "never freezes / no stun" lines, without a review.
@@ -189,6 +210,13 @@ The two edge styles are never shared. Art-director owns the final rule.
 ## Waves and biomes
 Each biome mixes a few archetypes with its own variants. Wave composition belongs to difficulty-designer, using the threat costs in "Shared enemy rules" (slice proposals).
 
+### Not everything walks at you (Proposed 2026-12-23, playtest H4)
+**Rule from Biome 2 on: at most half of a wave's threat walks straight at the player**, and at most **8 enemy types** in one wave (readability). Straight walkers: Crawler, Lunger, Bloater, Brute, Splitter, and half of a Hive Node's cost (its brood).
+
+- **Biome 2 wave mix:** the wave table in `content/biomes/overgrown-labs.md` (25–45% straight walkers by threat). It counts the Slammer as one; since 2026-12-23 it keeps range instead.
+- **Check head count too.** H4's 71–84% was measured by spawn weight, and Crawlers are cheap: 40% of the threat can still be half the bodies on screen.
+- Nest waves (Lockdown): Hive Nodes are the vents, with their own brood off, and none are bought from the budget. Hold: Spitter `maxAlive` 2 / 3 / 3 / 4, no Snare Vine within 4 u of a zone.
+
 ## Open / TBD
 - Final threat costs (difficulty-designer; slice proposals above). Soft cap on enemy bullets on screen (difficulty).
 - Alive cap final value (art squint test, `difficulty.md`).
@@ -197,6 +225,8 @@ Each biome mixes a few archetypes with its own variants. Wave composition belong
 - Burst grace smallest test: 1 player with a Bone Saw, 40 Crawlers + 8 Bloaters, Combust kills; log bursts taken per mass-death event (pass ≤ 2).
 
 ## Review notes
+
+**Revision 2026-12-23 (playtest H4 + Biome 2):** Stalker, Spitter and Slammer specs (Biome 1); Burrower, Splitter, Hive Node, Mender and Snare Vine specs (Biome 2); `elite-trait/regenerating`; roster, telegraph, cap and cost tables; the `pin` token group, the "children" rule and the "at most half walks at you" rule. Asks: **systems-designer** registers the leash (first enemy effect on player movement), children, enemy healing, `pin` and the new trait in `interactions.md`; **level-boss-designer** keeps static enemies off hazards and collapsing cells, and spore vents flat so they don't read as Hive Nodes; **difficulty-designer** owns the mix and biome HP multiplier; **balance-analyst** checks on-kill items against Splitlings and broods; **art-director** picks the Mender cord colour.
 
 **Revision 2026-11-13 (M3 playtest F19 / C11, combat side):** new "Telegraph vs hit: three layers" section: warning (flat, edge-only white pulse in the last 6 f), hit (raised, solid, white-hot, per-attack active frames), spent (grey outline, 8 f), cancelled (as before); impact cue note for audio-designer; a landed/cancelled telegraph event for the sim. For art-director: this asks you to change style guide §7 "the last 6 frames flash white" to an edge-only pulse; the looks are yours.
 

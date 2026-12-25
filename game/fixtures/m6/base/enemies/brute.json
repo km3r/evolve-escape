@@ -1,0 +1,14 @@
+{
+  "id": "enemy/brute",
+  "display": "Brute",
+  "notes": "Spec: docs/design/content/enemies/brute.md (Proposed). 42 f wind-up, 120 degree arc r 3, 40 f recovery.",
+  "threatCost": 8,
+  "tags": ["enemy:heavy"],
+  "stats": { "hp": 200, "armor": 5, "moveSpeed": 2.2, "radius": 0.8, "contactDamage": 8 },
+  "maxAlive": [3, 4, 5, 6],
+  "behaviours": [
+    { "use": "behaviour/chase" },
+    { "use": "behaviour/sweep", "heavy": true, "params": { "triggerRange": 3.2, "windupTicks": 42, "radius": 3, "halfAngleDegrees": 60,
+      "damage": 25, "kind": "hit", "knockback": 1, "recoveryTicks": 40, "cooldownTicks": 180 } }
+  ]
+}

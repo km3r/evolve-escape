@@ -1,0 +1,25 @@
+{
+  "id": "item/courier-boots",
+  "display": "Courier Boots",
+  "description": "+8% move speed. Dash recharges 15% faster.",
+  "short": "+8% speed, dash −15% wait",
+  "tags": [],
+  "price": 24,
+  "rarity": 1,
+  "modifiers": [
+    {
+      "stat": "stat/move-speed",
+      "op": "flat",
+      "value": 0.08
+    },
+    {
+      "stat": "stat/dash-cooldown",
+      "op": "flat",
+      "value": 0.15
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/courier-boots.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/dash"
+  ]
+}

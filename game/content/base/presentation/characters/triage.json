@@ -1,8 +1,14 @@
 {
   "id": "character/triage",
   "model": "res://art/characters/chr_triage.glb",
-  "scale": 2.137,
+  "scale": 2.02,
   "yOffset": 0,
+  "patch": [
+    0.46,
+    0.9,
+    0.05,
+    0.26
+  ],
   "gait": {
     "stride": 0.95,
     "duty": 0.76,
@@ -17,5 +23,5 @@
     "armSwing": 30,
     "turn": 20
   },
-  "notes": "M6 B1a (review in progress): brief v1 (unlit concept 20261115-023349 seed 6803, mesh 20261115-031047), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.7955 m x2.137 = 1.7 m. Region rule head-cap restores the wine cap."
+  "notes": "N1 Issue 18 rework (user: 'Too jagged of a model', 'Still jagged'), in review: brief v2 (concept 20261221-183147 seed 6905, mesh 20261221-183954, zones run 20261221-185227), 3,930 tris; flat pal_master colours cut into the mesh with planes (tools/assetgen/blender/zones.py), two fluid bags, a wine pack and hands as primitives, shared biped + clips. Raw 0.8418 m x2.02 = 1.7 m."
 }

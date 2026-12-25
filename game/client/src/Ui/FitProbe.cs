@@ -9,12 +9,12 @@ namespace Evolve.Client.Ui;
 /// The text-fit probe (M4 Issue 9 AC "every screen still fits", QA G14): while <see cref="Ui.Probe"/> is set, every text
 /// drawn through <see cref="Ui.Text"/> and every opaque box is recorded, in design pixels. After a frame,
 /// <see cref="Issues"/> reports text that runs off its screen, visible text that overlaps other text (text hidden by a
-/// later opaque box, e.g. under a modal, doesn't count), and numbers that had to be trimmed (numbers, prices and costs are
+/// later opaque box, e.g. under a modal, doesn't count), text below the 22 px floor (N1 Issue 20), and numbers that had to be trimmed (numbers, prices and costs are
 /// never truncated, ui-ux §20.7.4). Self-test only.
 /// </summary>
 public sealed class FitProbe
 {
-    private readonly record struct Entry(ulong Canvas, Rect2 R, string S, bool Trimmed, Vector2 Bounds, int Order);
+    private readonly record struct Entry(ulong Canvas, Rect2 R, string S, bool Trimmed, Vector2 Bounds, int Order, int Px);
 
     private readonly List<Entry> _texts = [];
     private readonly List<(ulong Canvas, Rect2 R, int Order)> _covers = [];
@@ -32,7 +32,8 @@ public sealed class FitProbe
 
     private static Vector2 BoundsOf(CanvasItem c) => c is UiCanvas u && !u.Center ? u.DesignSize : new Vector2(Ui.W, Ui.H);
 
-    public void Text(CanvasItem c, Rect2 r, string s, bool trimmed) => _texts.Add(new Entry(c.GetInstanceId(), r, s, trimmed, BoundsOf(c), _order++));
+    /// <summary>Record a text box; <paramref name="px"/> is its pixel size (0 for glyphs and the letters inside them, which the floor doesn't cover).</summary>
+    public void Text(CanvasItem c, Rect2 r, string s, bool trimmed, int px = 0) => _texts.Add(new Entry(c.GetInstanceId(), r, s, trimmed, BoundsOf(c), _order++, px));
 
     public void Cover(CanvasItem c, Rect2 r) => _covers.Add((c.GetInstanceId(), r, _order++));
 
@@ -65,6 +66,7 @@ public sealed class FitProbe
             if (t.R.Position.X < -2 || t.R.End.X > t.Bounds.X + 2 || t.R.Position.Y < -2 || t.R.End.Y > t.Bounds.Y + 2)
                 issues.Add($"{screen}: '{t.S}' runs off the screen ({t.R.Position.X:0},{t.R.Position.Y:0} {t.R.Size.X:0}×{t.R.Size.Y:0})");
             if (t.Trimmed && IsNumber(t.S)) issues.Add($"{screen}: number trimmed '{t.S}'");
+            if (t.Px > 0 && t.Px < Ui.MinPx) issues.Add($"{screen}: '{t.S}' is {t.Px} px, below the {Ui.MinPx} px floor (design-system §3.1)");
         }
         for (int i = 0; i < visible.Count; i++)
             for (int j = i + 1; j < visible.Count; j++)

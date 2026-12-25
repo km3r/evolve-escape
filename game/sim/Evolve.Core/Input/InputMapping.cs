@@ -64,7 +64,7 @@ public static class InputMapping
         float m2 = mx * mx + my * my;
         if (m2 > 1f)
         {
-            float inv = 1f / MathF.Sqrt(m2);
+            float inv = 1f / SimMath.Sqrt(m2);
             mx *= inv;
             my *= inv;
         }
@@ -85,7 +85,7 @@ public static class InputMapping
 
     public static (float X, float Y) RadialDeadzone(float x, float y, float deadzone)
     {
-        float m = MathF.Sqrt(x * x + y * y);
+        float m = SimMath.Sqrt(x * x + y * y);
         if (m < deadzone) return (0f, 0f);
         float scaled = MathF.Min(1f, (m - deadzone) / (1f - deadzone));
         return (x / m * scaled, y / m * scaled);

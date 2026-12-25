@@ -52,6 +52,7 @@ Jolt from a teammate's Tesla Coil or Cattle Prod counts: your slam Shatters enem
 - TBD (balance): slam `statusStacks` 2 vs 1 + core. 2 + core makes two slams a guaranteed freeze from 0.
 
 ## Review notes
+- **2026-12-22 (user: melee is "way underpowered compared to the risk of getting close"; main session):** jab damage 24 → **33**, jab targets 1 → **2**, jab reach 3 → **3.4 u**, and the same while-held bonus. The slam is unchanged. Report: `docs/balance/2026-12-22-melee-and-items.md`.
 
 ### 2026-11-04 systems-designer → combat-designer (feel questions; please answer here)
 - Slam range 2–5 u at an aim **point** (Grenade-style, pad deflection → distance) or fixed in front of you (Sledge-style cone)?

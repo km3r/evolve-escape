@@ -9,6 +9,7 @@ blender --background --factory-startup --python rig.py -- in.glb out.glb <report
   voxel-remeshed (watertight) proxy and transferred to the real mesh (nearest face, interpolated), then normalized.
 - Clips (all loop at 30 fps unless noted): idle (48 f), run (20 f), dash (8 f, once), hit (8 f, once), down (20 f,
   once, ends lying down), revive (16 f, once, down -> up). Run is authored at a fixed pace; the client scales its speed.
+- Extra parts: meshes called "rigid_<bone>_<n>" (zones.py makes them) are bound whole to that bone.
 - Output: a skinned GLB with every clip as its own animation, +Z forward, feet at the origin (same frame as decimate.py).
 """
 
@@ -31,7 +32,9 @@ if len(argv) > 3 and argv[3] != "-":
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
-body = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+# Extra parts from zones.py ("rigid_<bone>_<n>") stay out of the fit and the weights, then ride on their one bone.
+extras = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name.startswith("rigid_")]
+body = next(o for o in bpy.context.scene.objects if o.type == "MESH" and o not in extras)
 bpy.context.view_layer.objects.active = body
 body.select_set(True)
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -272,6 +275,14 @@ if f.get("rigid", True):
 bpy.ops.object.vertex_group_limit_total(limit=4)
 proxy_n = len(proxy.data.vertices)
 bpy.data.objects.remove(proxy, do_unlink=True)
+if extras:
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in extras:
+        o.vertex_groups.new(name=o.name.split("_")[1]).add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
+        o.select_set(True)
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.join()
 # --- region colours (M6 B0 r6, user: "Both") -------------------------------------------------------------------------
 # Front-view concepts never show the top of the head, the shoulders or the back, which is what the 60-degree game
 # camera sees most, so Pixal3D guesses their colour (Baseline's crown came out grey). A brief can name each body

@@ -1,0 +1,20 @@
+{
+  "id": "item/loose-change",
+  "display": "Loose Change",
+  "description": "+1% damage for every 15 currency you hold (up to 12%).",
+  "short": "Damage for money you hold",
+  "tags": [],
+  "price": 40,
+  "rarity": 2,
+  "unique": true,
+  "countModifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "valuePer": 0.0006666666666666666,
+      "count": "count/currency-held",
+      "max": 180
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/loose-change.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+}

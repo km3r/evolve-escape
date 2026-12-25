@@ -1,0 +1,32 @@
+{
+  "id": "item/panic-button",
+  "display": "Panic Button",
+  "description": "When you're hit, blast nearby enemies away (once per 5 s).",
+  "short": "Blast when you are hit",
+  "tags": [],
+  "price": 26,
+  "rarity": 1,
+  "unique": true,
+  "effects": [
+    {
+      "on": "trigger:on-hurt",
+      "cooldownFrames": 300,
+      "do": [
+        {
+          "verb": "verb/area-damage",
+          "radius": 4.5,
+          "damage": 45,
+          "perLevel": 2,
+          "knockback": 5.0,
+          "tags": [
+            "delivery:area"
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/panic-button.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/blast"
+  ]
+}

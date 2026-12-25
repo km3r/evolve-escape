@@ -38,6 +38,7 @@ public static class DebugConsole
         "  charges <n>                     set the team's revive charges\n" +
         "  vote <p> <n>                    in a break: vote for branch n of the next choice point (0 clears)\n" +
         "  branch force <n>                in a break: the next choice point plays branch n\n" +
+        "  boss phase <n>                  the boss drops to phase n's threshold now (1-based; breather and cue as usual)\n" +
         "  tune                            list the live tuning knobs and their values (playtest)\n" +
         "  tune <knob> <value>             scale a difficulty knob from now on, e.g. tune enemyHp 1.2 (1 = untuned)\n" +
         "  tune reset                      clear every live knob\n" +
@@ -55,6 +56,7 @@ public static class DebugConsole
         {
             "help" => new DebugResult(true, Usage),
             "spawn" => Spawn(world, t),
+            "give" when t.Length > 3 && t[3] == "all" => GiveAll(world, t),
             "give" => Give(world, t),
             "drop" => Drop(world, t),
             "god" => God(world, t),
@@ -70,9 +72,34 @@ public static class DebugConsole
             "revive" => SetOut(world, t, false),
             "charges" => Charges(world, t),
             "leave" => Leave(world, t),
+            "boss" => BossPhase(world, t),
             "tune" => Tune(world, t),
             _ => Fail($"unknown command '{t[0]}'"),
         };
+    }
+
+    /// <summary><c>give &lt;what&gt; &lt;id&gt; all [n]</c>: the same for every player in the run (playtest scenarios); the first failure stops it.</summary>
+    private static DebugResult GiveAll(World world, string[] t)
+    {
+        DebugResult r = Fail("nobody is playing");
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!world.IsActive(p)) continue;
+            string[] one = [.. t];
+            one[3] = (p + 1).ToString(CultureInfo.InvariantCulture);
+            r = Give(world, one);
+            if (!r.Ok) return r;
+        }
+        return r;
+    }
+
+    /// <summary><c>boss phase &lt;n&gt;</c> (N1 Issue 8): the living boss crosses into phase n (1-based) now. <c>boss kill &lt;n&gt;</c>: the nth living boss dies.</summary>
+    private static DebugResult BossPhase(World world, string[] t)
+    {
+        if (t.Length == 3 && t[1] == "kill" && int.TryParse(t[2], out int k))
+            return world.ForceBossDeath(k) ? new DebugResult(true, $"boss {k} dies") : Fail($"no living boss {k}");
+        if (t.Length != 3 || t[1] != "phase" || !int.TryParse(t[2], out int n) || n < 1) return Fail("boss phase <n, 1-based>");
+        return world.ForceBossPhase(n - 1) ? new DebugResult(true, $"boss phase {n}") : Fail($"no living boss before phase {n}");
     }
 
     /// <summary><c>vote &lt;p&gt; &lt;branch&gt;</c>: vote for branch n (1-based; 0 clears) of the upcoming choice point.</summary>
@@ -194,7 +221,7 @@ public static class DebugConsole
         for (int i = 0; i < count; i++)
         {
             double a = 2.0 * Math.PI * i / count;
-            float sx = cx + (float)(Math.Cos(a) * radius), sy = cy + (float)(Math.Sin(a) * radius);
+            float sx = cx + (float)(SimMath.Cos(a) * radius), sy = cy + (float)(SimMath.Sin(a) * radius);
             if (trait == null) world.SpawnEnemy(id, sx, sy);
             else
             {

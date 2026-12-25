@@ -1,0 +1,9 @@
+{
+  "id": "recipe/siege-ram",
+  "parents": [
+    "weapon/sledge",
+    "weapon/riot-shield"
+  ],
+  "result": "weapon/siege-ram",
+  "notes": "Spec: docs/design/content/evolved/siege-ram.md (Q-186)."
+}

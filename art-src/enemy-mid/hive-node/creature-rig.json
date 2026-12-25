@@ -1,0 +1,47 @@
+{
+  "_doc": "For tools/assetgen/blender/rig_enemy.py; the client poses it (presentation/enemies/hive-node.json 'creature'). GLB frame: x = the model's left, y up, z forward.",
+  "weights": "islands",
+  "bones": [
+    {
+      "name": "body",
+      "head": [
+        0,
+        0,
+        0
+      ],
+      "tail": [
+        0,
+        1.0,
+        0
+      ]
+    },
+    {
+      "name": "head",
+      "head": [
+        0,
+        1.42,
+        0
+      ],
+      "tail": [
+        0,
+        1.85,
+        0
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "bone": "head",
+      "min": [
+        -0.7,
+        1.42,
+        -0.7
+      ],
+      "max": [
+        0.7,
+        2.4,
+        0.7
+      ]
+    }
+  ]
+}

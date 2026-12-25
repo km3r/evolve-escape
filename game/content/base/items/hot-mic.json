@@ -1,0 +1,22 @@
+{
+  "id": "item/hot-mic",
+  "display": "Hot Mic",
+  "description": "You and allies within 6 m have +8% crit chance.",
+  "short": "Team +8% crit chance",
+  "tags": [],
+  "price": 30,
+  "rarity": 2,
+  "unique": true,
+  "links": [
+    "link/crit"
+  ],
+  "aura": {
+    "stat": "stat/crit-chance",
+    "radius": 6,
+    "ally": 0.08,
+    "self": 0.08,
+    "max": 0.2,
+    "scaleStat": "stat/support-power"
+  },
+  "notes": "Spec: docs/design/content/items/hot-mic.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+}

@@ -5,6 +5,10 @@
   "_match_doc": "match_de (optional, emissive swatches): how close a colour must be (CIE dE) to become this glow swatch; default 14. Pure white needs 4, or every light grey surface glows (M6 B0 r2 Railgun); hostile red takes any strong red on an enemy (35: a concept's orange-red eyes are the hostile accent).",
   "_value_doc": "value_bands: allowed CIE L* range per asset class for non-emissive swatches (docs/art/style-guide.md section 3: enemies 35-55, +-5 tolerance (assumption)), so a pale generated texture can't make an enemy read like a pickup or a white hit. Classes without a band use the whole palette.",
   "value_bands": { "enemy-swarm": [30, 60], "enemy-mid": [30, 60], "enemy-heavy": [30, 60], "miniboss": [30, 60], "boss": [30, 60] },
+  "_lint_value_doc": "lint_value_bands (assetgen lint #8, style guide section 18; +-5 already included): the allowed MEDIAN L* of an asset's non-emissive pixels from the game camera, per class. Kept apart from value_bands because palette.py applies value_bands to every swatch it may snap to (a character's dark boots must stay possible while its median sits in 55-85). 'obstacle' = the kit pieces a presentation kit places as solid obstacles (Q-124); 'floor' = floor-level kit decoration (ground L* +-8; none built yet). split = the minimum p80 - p20 L* (one clear light/dark split; warn). implant_vs_bodies = implant medians stay this far from the listed characters' body medians.",
+  "lint_value_bands": { "character": [55, 85], "enemy-swarm": [30, 60], "enemy-mid": [30, 60], "enemy-heavy": [30, 60], "miniboss": [30, 60], "boss": [30, 60],
+                        "weapon": [45, 80], "evolved": [45, 80], "implant": [25, 90], "pickup": [65, 100], "obstacle": [55, 85], "floor": [17, 33],
+                        "split": 20, "implant_vs_bodies": { "bodies": ["chr_baseline", "chr_bulwark"], "min_diff": 15 } },
   "swatch_px": 32,
   "columns": 8,
   "swatches": [
@@ -47,6 +51,9 @@
     { "id": "mutant-deep",  "hex": "#5E4E72" },
     { "id": "umber",        "hex": "#6A4A35" },
     { "id": "teal",         "hex": "#4F807C" },
-    { "id": "cream",        "hex": "#C9C0AE" }
+    { "id": "cream",        "hex": "#C9C0AE" },
+    { "id": "bone", "hex": "#B9B39A", "notes": "Biome 2 solid growths, L* ~72 (style guide 13)" },
+    { "id": "tile-grey", "hex": "#7E8378", "notes": "Biome 2 broken tile" },
+    { "id": "spore-violet", "hex": "#7A6C9E", "notes": "Biome 2 accent" }
   ]
 }

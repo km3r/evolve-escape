@@ -1,0 +1,36 @@
+{
+  "id": "strain/cryo",
+  "display": "Cryo",
+  "tag": "strain:cryo",
+  "color": "#9FE8FF",
+  "glyph": "shard",
+  "sets": [
+    {
+      "count": 2,
+      "description": "Freezes you cause last 30% longer.",
+      "modifiers": [
+        {
+          "stat": "stat/freeze-duration",
+          "op": "flat",
+          "value": 0.3
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "description": "Enemies you freeze become Brittle (+20% damage taken).",
+      "effects": [
+        {
+          "on": "trigger:on-freeze",
+          "do": [
+            {
+              "verb": "verb/apply-status",
+              "status": "status/brittle"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Spec: docs/design/content/strains/cryo.md (Approved 2026-11-05)."
+}

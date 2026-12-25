@@ -1,0 +1,6 @@
+{
+  "id": "reaction/conduct",
+  "burst": "chain",
+  "burstSeconds": 0.3,
+  "notes": "M6 B5 r2 (style guide §9 reactions, ≤ 0.5 s): flickering jagged chain lines from the target to each enemy the status jumps to. Colours are the pair's element colours."
+}

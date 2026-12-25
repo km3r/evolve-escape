@@ -1,0 +1,9 @@
+{
+  "id": "recipe/gunship-drone",
+  "parents": [
+    "weapon/attack-drone",
+    "weapon/security-smg"
+  ],
+  "result": "weapon/gunship-drone",
+  "notes": "Spec: docs/design/content/evolved/gunship-drone.md (Approved 2026-11-05)."
+}

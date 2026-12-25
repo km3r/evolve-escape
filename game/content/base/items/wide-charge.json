@@ -1,0 +1,21 @@
+{
+  "id": "item/wide-charge",
+  "display": "Wide Charge",
+  "description": "Your explosions, bursts, clouds and mines are 40% wider.",
+  "short": "Blasts are 40% wider",
+  "tags": [],
+  "price": 46,
+  "rarity": 2,
+  "unique": true,
+  "links": [
+    "link/blast"
+  ],
+  "modifiers": [
+    {
+      "stat": "stat/blast-size",
+      "op": "flat",
+      "value": 0.4
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/wide-charge.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+}

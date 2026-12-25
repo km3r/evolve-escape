@@ -1,0 +1,24 @@
+{
+  "id": "item/overflow-valve",
+  "display": "Overflow Valve",
+  "description": "+45% damage while above 90% HP.",
+  "short": "+45% damage near full HP",
+  "tags": [],
+  "price": 48,
+  "rarity": 2,
+  "unique": true,
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.45,
+      "when": {
+        "hpAbove": 0.9
+      }
+    }
+  ],
+  "notes": "Spec: docs/design/content/items/overflow-valve.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/health"
+  ]
+}

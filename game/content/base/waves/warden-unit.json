@@ -5,28 +5,12 @@
   "type": "wave-type/boss",
   "params": {
     "boss": "enemy/warden-unit",
-    "at": [
-      0,
-      9
-    ],
-    "gates": [
-      [
-        0,
-        11
-      ],
-      [
-        0,
-        -11
-      ],
-      [
-        17,
-        0
-      ],
-      [
-        -17,
-        0
-      ]
-    ]
+    "at": {
+      "layout": "boss-start"
+    },
+    "gates": {
+      "layout": "gates"
+    }
   },
   "spawns": {
     "pool": [
@@ -40,24 +24,9 @@
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,
     "spawnMarkerTicks": 30,
-    "points": [
-      [
-        0,
-        11
-      ],
-      [
-        0,
-        -11
-      ],
-      [
-        17,
-        0
-      ],
-      [
-        -17,
-        0
-      ]
-    ],
+    "points": {
+      "layout": "gates"
+    },
     "pointMinPlayerDistance": 4,
     "budget": {
       "rate": 1.4,

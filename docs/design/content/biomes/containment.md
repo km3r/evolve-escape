@@ -42,7 +42,7 @@ Each branch = wave type + reward. Vote rules: `core-loop.md`. Reward sizes: syst
 **Choice 1 (picks W3): 3 branches**
 | Branch | Wave | Reward | Enemy pool | Why this pairing |
 |---|---|---|---|---|
-| A | **Hunt**: **1** marked elite target (**2 at 3P+**, Q-097), staggered (cellblock-a, hunt) | **Bonus item** | targets from the wave's `targetPool`: elite **Brute** first (elite Guard if the Brute cap is hit); escorts: Crawler, Lunger, Guard, **Shield projector** (bubbles the target: kill it first) | risky burst wave, concrete prize |
+| A | **Hunt**: **2** marked elite targets (**3 at 3P+**, Q-097; was 1 / 2 until the 2026-12-22 playtest), one after the other (cellblock-a, hunt) | **Bonus item** | targets from the wave's `targetPool`: elite **Brute**, then elite **Lunger**, then (3P+) elite Guard; escorts: Crawler, Lunger, Guard, **Shield projector** (bubbles the target: kill it first) | risky burst wave, concrete prize |
 | B | **Lockdown**: **3 vents (4 at 3P+)** (checkpoint, `lockdown-4`) | **Extra money** | from vents: Crawler, Lunger, Guard, Bloater | many vent kills; teaches range for the boss |
 | C | **Survive** (cellblock-a, vents) | **Normal** | Crawler, Lunger, Guard, Bloater, **Brute** | the safe pick for a team that's behind |
 
@@ -185,7 +185,7 @@ Count-based objectives add things at 3P+ instead of only adding HP (Q-097); tota
 | Topic | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
 | Choice 2 branches shown | 2 (Exchange hidden) | 3 | 3 | 3 |
-| Hunt targets: Choice 1 / Choice 2 (staggered) | 1 / — | 1 / 2 | **2 / 3** | **2 / 3** |
+| Hunt targets: Choice 1 / Choice 2 (staggered) | 2 / — | 2 / 2 | **3 / 3** | **3 / 3** |
 | Lockdown live vents: W3 / W5 hardened | 3 / 4 | 3 / 4 | **4 / 5** | **4 / 5** |
 | Hold zones (one meter each, all must fill) | 2 (alternate) | 2 (split or stack) | 2 | 2 |
 | Hold zone radius, pad radius | by N (`m3-wave-types.md`) | | | |

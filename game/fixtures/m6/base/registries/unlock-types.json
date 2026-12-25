@@ -1,0 +1,20 @@
+{
+  "notes": "How content unlocks (docs/design/content/meta/meta-unlocks.md §2, M4 Issue 6). A character, base weapon, mutation or item without an 'unlock' block starts unlocked. 'requires' names the unlock block's fields a type needs (cost: research data, > 0; challenge: a challenges/ ID). A new type is a row here (+ its plug-in where it needs logic); later packs replace a row by ID.",
+  "unlockTypes": [
+    {
+      "id": "start",
+      "display": "Available at start",
+      "startsUnlocked": true
+    },
+    {
+      "id": "research",
+      "display": "Research",
+      "requires": ["cost"]
+    },
+    {
+      "id": "challenge",
+      "display": "Challenge",
+      "requires": ["challenge"]
+    }
+  ]
+}

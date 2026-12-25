@@ -60,13 +60,19 @@ public sealed partial class World
     public int ShopFusePartner(int slot, int card)
     {
         if (card < 0 || card >= OfferCount || _shop[slot][card] is not ShopOffer o || o.Kind != ShopOfferKind.Weapon) return -1;
+        return FusePartnerFor(slot, o.Id, o.Tier);
+    }
+
+    /// <summary>The held weapon that a weapon at a tier would fuse with (both at the fusion tier or above), or -1.</summary>
+    internal int FusePartnerFor(int slot, string weaponId, int tier)
+    {
         int gate = ShopRules.FusionMinTier;
-        if (o.Tier < gate) return -1;
+        if (tier < gate) return -1;
         for (int i = 0; i < _loadout[slot].Count; i++)
         {
             WeaponSlot h = _loadout[slot][i];
             if (IsEvolved(h.Weapon) || h.Tier < gate) continue;
-            if (RecipeFor(o.Id, _content.WeaponList[h.Weapon].Id) is RecipeDef r && WhyCannotHold(slot, r.Result) == null) return i;
+            if (RecipeFor(weaponId, _content.WeaponList[h.Weapon].Id) is RecipeDef r && WhyCannotHold(slot, r.Result) == null) return i;
         }
         return -1;
     }

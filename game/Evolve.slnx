@@ -3,6 +3,10 @@
     <Project Path="sim/Evolve.Core.Tests/Evolve.Core.Tests.csproj" />
     <Project Path="sim/Evolve.Core/Evolve.Core.csproj" />
   </Folder>
+  <Folder Name="/ui/">
+    <Project Path="ui/Evolve.Ui.Tests/Evolve.Ui.Tests.csproj" />
+    <Project Path="ui/Evolve.Ui/Evolve.Ui.csproj" />
+  </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Evolve.Runner/Evolve.Runner.csproj" />
   </Folder>

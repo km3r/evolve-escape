@@ -1,0 +1,8 @@
+{
+  "id": "feature/sonic-rift",
+  "display": "Sonic rift",
+  "notes": "N1 Issue 6 add-on check: a data-only arena feature kind (a hostile ground band that hurts players and enemies), placed by the Echo Chamber's layout.",
+  "hurts": { "damagePerTick": 12 },
+  "hurtsEnemies": true,
+  "warningFrames": 30
+}

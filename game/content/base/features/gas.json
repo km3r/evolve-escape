@@ -1,0 +1,8 @@
+{
+  "id": "feature/gas",
+  "display": "Sealing gas",
+  "notes": "N1 Issue 6: Escape's sealing gas (interactions.md §11.5): a share of max HP per second, 4 ticks a second, ignoring armor, dodge and DR; enemies take the same share (no credit, no drops). The wave's gasMaxHpPerSecond overrides the share; the director holds the warning band (warningTicks).",
+  "hurts": { "maxHpSharePerSecond": 0.15 },
+  "hurtsEnemies": true,
+  "warningFrames": 60
+}

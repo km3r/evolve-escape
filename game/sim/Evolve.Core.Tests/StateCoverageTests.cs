@@ -13,7 +13,7 @@ public class StateCoverageTests
     /// <summary>Fields <see cref="World.ComputeHash"/> mixes (by name, read from the Mix*Hash methods when this list was made).</summary>
     private static readonly string[] Hashed =
     [
-        "_pendingBursts", "_patches", "_tuning", "_weaponZones", "_spawner", "_voteResults",
+        "_pendingBursts", "_pendingPools", "_poolNext", "_leash", "_leashToken", "_leashImmuneUntil", "_leashImmuneAfter", "_patches", "_tuning", "_weaponZones", "_spawner", "_voteResults",
         "<Rng>k__BackingField",
         "<Tick>k__BackingField",
         "_active",
@@ -25,14 +25,17 @@ public class StateCoverageTests
         "_auraMods",
         "_breakShopRules",
         "_breakTicks",
+        "_bossGroup", // MixBossGroupHash, only in a linked fight
         "_buffs",
         "_burstGrace",
         "_character",
+        "_children", // their IDs show in the enemy list; Parent is hashed
         "_chosenBranch",
         "_condActive",
         "_contactGrace",
         "_copyNextTick",
         "_countMods",
+        "_stolen",
         "_currency",
         "_currencyCarry",
         "_dashBuffered",
@@ -41,7 +44,7 @@ public class StateCoverageTests
         "_dashLeft",
         "_dashX",
         "_dashY",
-        "_drones",
+        "_deployables", // DeployableStore.MixInto (instances) and NextId (MixExtrasHash)
         "_earned",
         "_elementOverride",
         "_elementTurn",
@@ -55,8 +58,8 @@ public class StateCoverageTests
         "_focusId",
         "_focusUntil",
         "_fxReadyAt",
-        "_gas",
-        "_gasShare",
+        "_features", // arena features (N1 Issue 6): MixShareHurtHash / MixTimedFeatureHash, in the old lists' byte order
+        "_directorShare",
         "_god",
         "_hp",
         "_iframes",
@@ -81,16 +84,13 @@ public class StateCoverageTests
         "_keyedTargets",
         "_level",
         "_loadout",
-        "_lobs",
         "_marked",
         "_mechState",
-        "_mines",
         "_modifiers",
         "_mutationRerolls",
         "_mutationDry", // Q-140 mutation pity (MixMutationHash)
         "_mutations",
         "_nextEnemyId",
-        "_nextMineId",
         "_nextPickupId",
         "_nextStackOrder",
         "_nextTelegraphId",
@@ -103,12 +103,10 @@ public class StateCoverageTests
         "_offer",
         "_out",
         "_ownedItems",
-        "_pendingHazards",
-        "_hazardZones",
         "_phase",
         "_picks",
         "_pickups",
-        "_heals", "_healsThisWave", "_nextHealId", "_prepBreak",
+        "_children", "_heals", "_healsThisWave", "_nextHealId", "_prepBreak",
         "_projectiles",
         "_queue",
         "_reactionCooldown",
@@ -151,14 +149,21 @@ public class StateCoverageTests
         // content / setup / config (fixed for the run)
         "<Setup>k__BackingField",
         "_content",
+        "_cueBossPhase", "_cueCoverBroke", // engine cue indexes into ContentSet.Cues (N1 Issue 5)
+        "_countedArmor", // as _countedCurrency, for armor
+        "_countedCurrency", // the wallet the count modifiers (_countMods, hashed) were last computed for; derived from _currency and the items
+        "_encounterVerbs", // a reused context object for boss pattern verbs (N1 Issue 8); the pattern state is on EnemyState.Pattern (hashed)
         "_camera",
         "_maxEnemyRadius",
         "_statusDurationTicks",
         "_statusIntervalTicks",
         "_shieldLockoutDefault",
+        "_featureSchedules", // the arena's timetables (content); the instances they start are hashed
         "_fixedArena",
+        "_xpEarned", // runner statistic: XP gained this run, derived from GiveXp calls (N1 Issue 14)
         "_eliteTags",
         "_bossThresholds",
+        "_bossGroupNames", // display names for the HUD, set with _bossGroup
         "_slots",
         "_scaling", // RunScaling: difficulty × player count, resolved from the setup and content (and _tuning, which is hashed)
         "_baseDifficulty", // the setup's difficulty before tuning: content, never changes
@@ -178,10 +183,11 @@ public class StateCoverageTests
         "_statusRunner",
         "_enemyRunner",
         "_weaponRunner",
+        "_deployRunner",
         "_mechanicRunner",
         "_objWorldInstance",
         "_wave",
-        "_doorsApplied",
+        "_wallsApplied", // the walls last applied: derived from _features
         "_filledTags",
         "_mechanic",
         
@@ -193,11 +199,11 @@ public class StateCoverageTests
         "_lastHit",
         "_lastHitWeapon",
         "_lastShot",
+        "_deployBefore", // scratch: kind counts before a shot, read in the same tick
         "_lastTaken",
         "_markers",
         "_objZones",
-        "_doorWarnings",
-        "_gasWarning",
+        "_wallScratch", // ApplyWalls' scratch list
         "_prevX",
         "_prevY",
         "<ProcLog>k__BackingField",
@@ -206,6 +212,9 @@ public class StateCoverageTests
         "_slotBuilds", // the run result's build snapshots: read by the profile, never by the rules
         "_statPicks", // the Breakdown subscreen's stat-pick sources: read by the UI, never by the rules
         "<LastEndedSlot>k__BackingField",
+        "<LastPullIn>k__BackingField", // the wave-end banner's number: read by the HUD, never by the rules
+        "_directorRuntime", // the boss director's context object (reused, holds no state)
+        "_directorSuccessText", // the HUD's success line (presentation only, never read by the rules)
     ];
 
     [Fact]

@@ -1,0 +1,6 @@
+{
+  "id": "arena/specimen-vat",
+  "kit": "kit/overgrown",
+  "notes": "Biome 2 boss room: the moss floor; the channels are painted in while dry (WorldView.Specimen.cs). Not reviewed by the user yet.",
+  "dirtSet": "dirt/yard"
+}

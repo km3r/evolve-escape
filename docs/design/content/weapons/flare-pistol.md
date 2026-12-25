@@ -1,6 +1,6 @@
 # Weapon: Flare Pistol
 
-Status: Proposed · Owner: combat-designer · Last updated: 2026-11-04
+Status: Proposed · Owner: combat-designer · Last updated: 2026-11-24
 
 Units: world units (1 u = 1 m); frames at 60 fps (`combat-and-controls.md`). Numbers are proposals `(tune)`; data holds the real values (ADR-0003). Slate row #6 (`weapons.md`).
 
@@ -27,7 +27,9 @@ Flare projectile: teardrop flame, 18 u/s, no pierce, stops on the first enemy or
 | **Aiming** | Full rate toward the aim direction. Each hit applies **burn + mark** |
 | **Grace** (12 f) | Same, in the last direction |
 | **Focus** (RT held) | Same, in the last aimed direction |
-| **Fallback** | One shot every 67 f (−55% rate) at the nearest enemy. **Burn only, no mark** |
+| **Fallback** | Pairs 6 f apart every 133 f (−55% average rate, `fallback.volley` 2) at the lock target. **Burn only, no mark** |
+
+**Plain shot vs hand shot** (Q-165 (b), 2026-11-24): built as specced (mark via `if.aimed`). Issue 23 adds only the shared Live/Idle cues: laser + tip reticle on the first enemy on the line, owner-colour tracer by hand, greyed small flares and `shot/fallback` sound idle.
 
 **State changes mid-cycle** (G08, `combat-and-controls.md`): the remaining cooldown rescales by the rate ratio (fallback → by hand × 0.45; by hand → fallback ÷ 0.45), so the next aimed shot never waits out the 67 f fallback cooldown and toggling gains nothing.
 

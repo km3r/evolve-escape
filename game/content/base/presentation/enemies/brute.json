@@ -1,7 +1,7 @@
 {
   "id": "enemy/brute",
   "model": "res://art/enemies/enm_brute.glb",
-  "scale": 1.12,
+  "scale": 1.48,
   "yOffset": 0,
   "accents": [
     [
@@ -18,13 +18,13 @@
     ]
   ],
   "creature": {
-    "stepLength": 0.95,
+    "stepLength": 1.25,
     "turn": 4,
     "lean": 5,
     "accelLean": 4,
     "stiffness": 7,
     "damping": 0.6,
-    "bob": 0.05,
+    "bob": 0.065,
     "roll": 6,
     "breathe": 0.02,
     "breatheRate": 0.35,
@@ -95,5 +95,5 @@
       }
     ]
   },
-  "notes": "M6 B0 r3 (review in progress): brief v3 (unlit concept 20261115-021056 seed 6413, mesh 20261115-021946), 2,000 tris (heavy budget), flat pal_master v2 from the concept's materials (segmented, then classified): violet, umber club, dark cuffs. Pixal3D didn't paint the eyes (hidden under the hump in the concept), so they are hostile accents here. Raw 0.715 m wide x the radius scale (2.0) x1.12 = 1.6 m = the sim's 0.8 radius. M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../brute/creature-rig.json); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs)."
+  "notes": "M6 B0 r3 (review in progress): brief v3 (unlit concept 20261115-021056 seed 6413, mesh 20261115-021946), 2,000 tris (heavy budget), flat pal_master v2 from the concept's materials (segmented, then classified): violet, umber club, dark cuffs. Pixal3D didn't paint the eyes (hidden under the hump in the concept), so they are hostile accents here. Raw 0.715 m wide x the radius scale (2.0) x1.12 = 1.6 m = the sim's 0.8 radius; N1 Issue 18 (user: 'Adjust to fit new guidelines'): x1.48, so it reaches the heavy size class (2.6 u tall on screen). It is now as deep as its hitbox (0.82 u) and 32% wider (arm and club); the sim radius is unchanged. M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../brute/creature-rig.json); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs)."
 }

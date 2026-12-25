@@ -1,0 +1,9 @@
+{
+  "id": "weapon/railgun", "display": "Railgun",
+  "notes": "Spec: docs/design/content/weapons/railgun.md (Proposed). Instant beam; a hand-aimed (charged) shot pierces 5 enemies.",
+  "tags": ["mode:aimed", "family:firearm", "delivery:beam", "effect:pierce", "tier:1"],
+  "stats": { "damage": 45, "attacksPerSecond": 1, "range": 15, "procCoefficient": 0.9 },
+  "delivery": { "use": "delivery/beam", "params": { "width": 0.4, "chargedPierce": 4, "chargedDamageScale": 1.05, "unchargedPierce": 0 } },
+  "fusesWith": ["weapon/tesla-coil"],
+  "price": 22
+}

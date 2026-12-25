@@ -1,0 +1,124 @@
+{
+  "id": "wave/cellblock-hunt-hard",
+  "display": "Hunt (2 targets): Cellblock A",
+  "notes": "M3 Issue 17: containment.md + m3-wave-types.md (Approved 2026-11-07). Choice 2 C (Exchange, 2P+): 2 marked elites (3 at 3P+), 1,150 HP each at 1P, staggered. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): rate 3.96 -> 3.3 (B0 120 -> 100). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): targetHp 1150 -> 860.",
+  "type": "wave-type/hunt",
+  "params": {
+    "targets": [
+      2,
+      2,
+      3,
+      3
+    ],
+    "targetHp": 860,
+    "targetPool": [
+      "enemy/brute",
+      "enemy/guard",
+      "enemy/shield-projector"
+    ],
+    "firstSeconds": 4,
+    "staggerSeconds": 12,
+    "escortEnemy": "enemy/guard",
+    "escorts": [
+      2,
+      2,
+      3,
+      3
+    ],
+    "sockets": [
+      [
+        0,
+        4
+      ],
+      [
+        -13,
+        -1
+      ],
+      [
+        13,
+        1
+      ]
+    ],
+    "rewardThreat": 35
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/lunger",
+      "enemy/guard",
+      "enemy/shield-projector",
+      "enemy/bloater"
+    ],
+    "poolWeights": [
+      10,
+      3,
+      3,
+      1,
+      2
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "points": [
+      [
+        -19.5,
+        8
+      ],
+      [
+        -19.5,
+        -8
+      ],
+      [
+        19.5,
+        8
+      ],
+      [
+        19.5,
+        -8
+      ],
+      [
+        -6,
+        12
+      ],
+      [
+        6,
+        -12
+      ]
+    ],
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 3.3,
+      "rampSeconds": 15,
+      "rampFrom": 0.3,
+      "playerMultiplier": [
+        1.0,
+        1.6,
+        2.1,
+        2.6
+      ],
+      "maxAlive": [
+        90,
+        120,
+        150,
+        180
+      ],
+      "enemyHpMultiplier": [
+        1.0,
+        1.1,
+        1.2,
+        1.3
+      ],
+      "eliteChance": 0.04,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    }
+  },
+  "targetSeconds": 50,
+  "softLimitSeconds": 70,
+  "hardLimitSeconds": 100
+}

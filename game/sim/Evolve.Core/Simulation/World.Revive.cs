@@ -55,6 +55,7 @@ public sealed partial class World
     /// revive marker (nothing to start; the revive step picks it up).</summary>
     private void OnPlayerOut(int slot)
     {
+        EndLeash(slot); // a Snare Vine lets go of someone who is out
         DropAurasOf(slot); // a character aura (Triage) stops the same tick (G19)
         (_reviveProgress[slot], _reviveGrace[slot], _revivePauseUntil[slot]) = (0f, 0, 0);
         if (Setup.PlayerCount != 1 || _run == null) return;
@@ -72,8 +73,10 @@ public sealed partial class World
             if (!_active[p] || !_out[p]) continue;
             _reviveCharges = ReviveCharges - 1; // spent now, on the way back up
             SecondWindDef sw = _content.Combat.SecondWind;
+            if (OnLastingHazard(_x[p], _y[p])) (_x[p], _y[p]) = NearestDryFloor(_x[p], _y[p]);
             _out[p] = false;
-            if (InGas(_x[p], _y[p])) (_x[p], _y[p]) = OutOfGas(_x[p], _y[p]); // stand up on open floor (QA G03)
+            if (InShareHurt(_x[p], _y[p])) (_x[p], _y[p]) = OutOfShareHurt(_x[p], _y[p]); // stand up on open floor (QA G03)
+            if (OnArenaHazard(_x[p], _y[p])) (_x[p], _y[p]) = NearestSafeFloor(_x[p], _y[p]);
             _hp[p] = MaxHp(p) * sw.HpFraction;
             _invulnUntil[p] = Tick + Ticks(sw.InvulnSeconds);
             _upSince[p] = Tick;
@@ -127,10 +130,13 @@ public sealed partial class World
             Array.Clear(_hurtSinceRevive);
             return 0;
         }
+        KeepMarkersDry();
         ReviveDef rv = _content.Combat.Revive;
         float r2 = rv.Radius * rv.Radius;
         for (int m = 0; m < SimConstants.MaxPlayers; m++)
-            if (_active[m] && _out[m] && !_left[m] && InGas(_x[m], _y[m])) (_x[m], _y[m]) = OutOfGas(_x[m], _y[m]); // bad ground: slide, progress kept
+            if (_active[m] && _out[m] && !_left[m] && InShareHurt(_x[m], _y[m])) (_x[m], _y[m]) = OutOfShareHurt(_x[m], _y[m]); // bad ground: slide, progress kept
+        for (int m = 0; m < SimConstants.MaxPlayers; m++)
+            if (_active[m] && _out[m] && !_left[m] && OnArenaHazard(_x[m], _y[m])) (_x[m], _y[m]) = NearestSafeFloor(_x[m], _y[m]); // acid and spores too (pits: ApplyWalls)
         for (int r = 0; r < SimConstants.MaxPlayers; r++)
         {
             if (!_active[r] || _out[r] || _exited[r] || _secondWindAt[r] >= 0) continue;

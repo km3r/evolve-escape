@@ -107,7 +107,7 @@ public sealed class SurveyCard
 
     private void Paint(UiCanvas c)
     {
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color(0, 0, 0, 0.5f));
+        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.ScrimHud);
         int n = Math.Max(1, _cols.Count);
         float colW = Math.Min(380, (1200 - 20 * (n - 1)) / n), total = n * colW + (n - 1) * 20, x0 = (Ui.W - total) / 2;
         float h = 150 + _questions.Length * 116;
