@@ -54,7 +54,7 @@ public class ImplantTests
         for (ulong seed = 1; seed < 200; seed++)
         {
             var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/railgun"], Run = "run/test-3", Seed = seed });
-            s.Console("give mutation spring-tendons");
+            s.Console("give mutation frost-treads"); // the other legs implant (an installed one is never offered again)
             s.Console("level");
             s.Console("level");
             s.Console("wave win");

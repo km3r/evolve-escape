@@ -100,6 +100,7 @@ public sealed partial class World
             if (m.Exclusive != null && m.Exclusive != character?.Id) continue;
             if (!IsAvailable(m.Id)) continue; // the unlock snapshot (an exclusive follows its character)
             if (IsDeadOffer(slot, m)) continue;
+            if (m.Kind == MutationKind.Implant && ImplantIn(slot, m.Slot!) == m.Id) continue; // installed already: it would only replace itself
             float w = m.Weight;
             if (character != null && Array.IndexOf(character.StrainLean, m.Strain) >= 0) w *= rules.LeanMultiplier;
             if (m.Exclusive != null) w *= rules.ExclusiveMultiplier;
