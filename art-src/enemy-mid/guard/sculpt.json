@@ -1,0 +1,189 @@
+{
+  "_doc": "Guard v2 (2026-12-25, user: 'the lunger and the guard both need model updates and better rigging'). The accepted concept (guard 4: big riot helmet, one visor slit, round shoulder pads, stocky, short rifle in both hands), modelled from clean solids by tools/assetgen/blender/sculpt.py with knees, elbows and a rifle of its own. Frame: x = its left, y up, z forward.",
+  "out": "game/client/art/enemies/enm_guard.glb",
+  "hero": "game/client/art/hero/hero_guard.glb",
+  "tris": 2000,
+  "heroTris": 36000,
+  "bones": [
+    { "name": "hips", "at": [0, 0.2948, 0], "to": [0, 0.3696, 0] },
+    { "name": "chest", "at": [0, 0.3608, 0], "to": [0, 0.5096, 0], "parent": "hips" },
+    { "name": "head", "at": [0, 0.5346, 0.005], "to": [0, 0.7496, 0.005], "parent": "chest" },
+    { "name": "rifle", "at": [-0.05, 0.3746, 0.17], "to": [-0.05, 0.3746, 0.4], "parent": "chest" },
+    { "name": "arm_L", "at": [0.185, 0.4846, 0.0], "to": [0.215, 0.352, 0.1], "parent": "chest", "mirror": true },
+    { "name": "fore_L", "at": [0.19, 0.352, 0.115], "to": [-0.03, 0.3746, 0.285], "parent": "arm_L" },
+    { "name": "hand_L", "at": [0.025, 0.3608, 0.265], "to": [-0.05, 0.3796, 0.29], "parent": "fore_L" },
+    { "name": "fore_R", "at": [-0.215, 0.352, 0.045], "to": [-0.05, 0.352, 0.17], "parent": "arm_R" },
+    { "name": "hand_R", "at": [-0.105, 0.3476, 0.15], "to": [-0.05, 0.352, 0.17], "parent": "fore_R" },
+    { "name": "thigh_L", "at": [0.088, 0.2772, 0], "to": [0.095, 0.1628, 0.025], "parent": "hips", "mirror": true },
+    { "name": "shin_L", "at": [0.095, 0.1628, 0.025], "to": [0.1, 0.0528, -0.01], "parent": "thigh_L", "mirror": true },
+    { "name": "foot_L", "at": [0.1, 0.0528, -0.01], "to": [0.105, 0.0176, 0.085], "parent": "shin_L", "mirror": true },
+    { "name": "toe_L", "at": [0.105, 0.0, 0.085], "to": [0.105, 0.0, 0.12], "parent": "foot_L", "mirror": true }
+  ],
+  "shells": [
+    {
+      "name": "suit",
+      "color": "steel",
+      "share": 3.0,
+      "voxel": 0.006,
+      "skin": 0.02,
+      "parts": [
+        { "shape": "ellipsoid", "bone": "hips", "center": [0, 0.3036, 0], "size": [0.15, 0.08, 0.118] },
+        { "shape": "ellipsoid", "bone": "chest", "center": [0, 0.4346, 0.0], "size": [0.172, 0.125, 0.125], "blend": 0.06 },
+        { "shape": "capsule", "bone": "chest", "from": [0, 0.5096, 0], "to": [0, 0.5596, 0.005], "r": 0.075, "blend": 0.03 },
+        { "shape": "capsule", "bone": "thigh_L", "from": [0.078, 0.2772, 0], "to": [0.095, 0.1672, 0.022], "r": 0.084, "r2": 0.07, "blend": 0.025, "mirror": true },
+        { "shape": "capsule", "bone": "shin_L", "from": [0.095, 0.1628, 0.02], "to": [0.1, 0.0616, -0.008], "r": 0.068, "r2": 0.06, "blend": 0.015, "mirror": true }
+      ]
+    },
+    {
+      "name": "arms",
+      "color": "steel",
+      "share": 2.0,
+      "voxel": 0.005,
+      "skin": 0.014,
+      "parts": [
+        { "shape": "capsule", "bone": "arm_L", "from": [0.185, 0.4846, 0.0], "to": [0.19, 0.352, 0.115], "r": 0.061, "r2": 0.05 },
+        { "shape": "capsule", "bone": "fore_L", "from": [0.19, 0.352, 0.115], "to": [0.04, 0.3608, 0.26], "r": 0.052, "r2": 0.04, "blend": 0.01 },
+        { "shape": "capsule", "bone": "arm_R", "from": [-0.185, 0.4846, 0.0], "to": [-0.215, 0.352, 0.045], "r": 0.061, "r2": 0.05 },
+        { "shape": "capsule", "bone": "fore_R", "from": [-0.215, 0.352, 0.045], "to": [-0.115, 0.3494, 0.145], "r": 0.052, "r2": 0.04, "blend": 0.01 }
+      ]
+    },
+    {
+      "name": "vest",
+      "color": "steel-mid",
+      "share": 2.4,
+      "voxel": 0.005,
+      "skin": 0.02,
+      "parts": [
+        {
+          "shape": "cover",
+          "bone": "chest",
+          "of": "suit",
+          "grow": 0.02,
+          "edge": 0.018,
+          "within": [
+            { "shape": "box", "center": [0, 0.4416, 0.1], "size": [0.134, 0.088, 0.1], "round": 0.04 },
+            { "shape": "box", "center": [0, 0.4416, -0.1], "size": [0.134, 0.088, 0.1], "round": 0.04 }
+          ]
+        },
+        { "shape": "box", "bone": "chest", "center": [0, 0.4346, -0.155], "size": [0.092, 0.07, 0.032], "round": 0.02, "blend": 0.01 },
+        { "shape": "box", "bone": "chest", "center": [0, 0.4616, 0.146], "size": [0.05, 0.01, 0.012], "round": 0.006, "op": "cut", "blend": 0.006, "fine": true }
+      ]
+    },
+    {
+      "name": "belt",
+      "color": "grey-dark",
+      "share": 1.2,
+      "voxel": 0.005,
+      "skin": 0.02,
+      "parts": [
+        {
+          "shape": "cover",
+          "bone": "hips",
+          "of": "suit",
+          "grow": 0.013,
+          "edge": 0.01,
+          "within": [
+            { "shape": "box", "center": [0, 0.3326, 0], "size": [0.2, 0.021, 0.2], "round": 0.01 }
+          ]
+        },
+        { "shape": "box", "bone": "hips", "center": [0.142, 0.3098, 0.045], "size": [0.026, 0.036, 0.034], "round": 0.012, "blend": 0.006, "mirror": true },
+        { "shape": "box", "bone": "hips", "center": [0, 0.3326, 0.128], "size": [0.03, 0.024, 0.014], "round": 0.008, "blend": 0.004 }
+      ]
+    },
+    {
+      "name": "pauldrons",
+      "color": "steel-mid",
+      "share": 2.0,
+      "voxel": 0.005,
+      "parts": [
+        { "shape": "ellipsoid", "bone": "arm_L", "center": [0.206, 0.484, 0.0], "size": [0.092, 0.086, 0.104], "rotate": [0, 0, -18], "mirror": true },
+        { "shape": "box", "center": [0.19, 0.352, 0.02], "size": [0.16, 0.08, 0.16], "rotate": [0, 0, -14], "round": 0.02, "op": "cut", "blend": 0.014, "mirror": true }
+      ]
+    },
+    {
+      "name": "guards",
+      "color": "steel-mid",
+      "share": 2.2,
+      "voxel": 0.005,
+      "parts": [
+        { "shape": "capsule", "bone": "fore_L", "from": [0.165, 0.3538, 0.139], "to": [0.092, 0.3582, 0.21], "r": 0.06, "r2": 0.052000000000000005 },
+        { "shape": "capsule", "bone": "fore_R", "from": [-0.2, 0.352, 0.06], "to": [-0.153, 0.3502, 0.107], "r": 0.06, "r2": 0.053000000000000005 },
+        { "shape": "ellipsoid", "bone": "shin_L", "center": [0.096, 0.1637, 0.078], "size": [0.0529, 0.044, 0.032], "mirror": true },
+        { "shape": "box", "bone": "shin_L", "center": [0.099, 0.1038, 0.046], "size": [0.0506, 0.048, 0.03], "rotate": [14, 0, 0], "round": 0.022, "blend": 0.012, "mirror": true }
+      ]
+    },
+    {
+      "name": "boots",
+      "color": "grey-dark",
+      "share": 1.8,
+      "voxel": 0.005,
+      "skin": 0.01,
+      "parts": [
+        { "shape": "capsule", "bone": "foot_L", "from": [0.1, 0.044, -0.02], "to": [0.106, 0.0387, 0.09], "r": 0.066, "r2": 0.062, "mirror": true },
+        { "shape": "rod", "bone": "foot_L", "from": [0.1, 0.044, -0.012], "to": [0.099, 0.0862, -0.008], "r": 0.074, "round": 0.014, "blend": 0.02, "mirror": true },
+        { "shape": "box", "center": [0, -0.1, 0], "size": [0.4, 0.1, 0.4], "round": 0.002, "op": "cut", "blend": 0.012 }
+      ],
+      "paint": [
+        { "shape": "box", "center": [0, 0.0, 0], "size": [0.5, 0.016, 0.5], "round": 0.001, "color": "charcoal", "soft": 0.006 }
+      ]
+    },
+    {
+      "name": "gloves",
+      "color": "grey-dark",
+      "share": 1.3,
+      "voxel": 0.0045,
+      "skin": 0.008,
+      "parts": [
+        { "shape": "ellipsoid", "bone": "hand_L", "center": [-0.02, 0.3564, 0.285], "size": [0.05, 0.034, 0.046], "rotate": [0, 0, -8] },
+        { "shape": "capsule", "bone": "hand_L", "from": [-0.082, 0.3678, 0.262], "to": [-0.084, 0.3696, 0.31], "r": 0.017, "blend": 0.02, "fine": true },
+        { "shape": "capsule", "bone": "hand_L", "from": [-0.012, 0.3846, 0.262], "to": [-0.012, 0.3896, 0.292], "r": 0.016, "blend": 0.02, "fine": true },
+        { "shape": "ellipsoid", "bone": "hand_R", "center": [-0.072, 0.3414, 0.162], "size": [0.044, 0.044, 0.042] },
+        { "shape": "capsule", "bone": "hand_R", "from": [-0.05, 0.352, 0.196], "to": [-0.03, 0.3291, 0.19], "r": 0.017, "blend": 0.02, "fine": true }
+      ]
+    },
+    {
+      "name": "rifle",
+      "color": "grey-dark",
+      "share": 2.6,
+      "voxel": 0.0042,
+      "parts": [
+        { "shape": "box", "bone": "rifle", "center": [-0.05, 0.4016, 0.215], "size": [0.026, 0.032, 0.095], "round": 0.009 },
+        { "shape": "box", "bone": "rifle", "center": [-0.05, 0.3976, 0.33], "size": [0.021, 0.024, 0.062], "round": 0.009, "blend": 0.004 },
+        { "shape": "rod", "bone": "rifle", "from": [-0.05, 0.4046, 0.36], "to": [-0.05, 0.4046, 0.46], "r": 0.012, "round": 0.003 },
+        { "shape": "rod", "bone": "rifle", "from": [-0.05, 0.4046, 0.435], "to": [-0.05, 0.4046, 0.482], "r": 0.0185, "round": 0.004 },
+        { "shape": "box", "bone": "rifle", "center": [-0.05, 0.3876, 0.115], "size": [0.018, 0.028, 0.042], "round": 0.009, "blend": 0.006 },
+        { "shape": "box", "bone": "rifle", "center": [-0.05, 0.352, 0.166], "size": [0.014, 0.04, 0.018], "rotate": [16, 0, 0], "round": 0.007, "blend": 0.004 },
+        { "shape": "box", "bone": "rifle", "center": [-0.05, 0.345, 0.232], "size": [0.015, 0.046, 0.022], "rotate": [-12, 0, 0], "round": 0.007, "blend": 0.004 },
+        { "shape": "box", "bone": "rifle", "center": [-0.05, 0.4436, 0.215], "size": [0.011, 0.014, 0.05], "round": 0.006, "blend": 0.004 }
+      ],
+      "paint": [
+        { "shape": "box", "center": [-0.05, 0.4436, 0.215], "size": [0.03, 0.015, 0.06], "round": 0.002, "color": "charcoal", "soft": 0.006 }
+      ]
+    },
+    {
+      "name": "helmet",
+      "color": "steel-mid",
+      "share": 3.4,
+      "voxel": 0.0058,
+      "parts": [
+        { "shape": "ellipsoid", "bone": "head", "center": [0.0, 0.7222, 0.0], "size": [0.1859, 0.1859, 0.1971] },
+        { "shape": "rod", "bone": "head", "from": [0.0, 0.5654, 0.0045], "to": [0.0, 0.72, 0.0], "r": 0.177, "r2": 0.1837, "round": 0.03, "blend": 0.02 },
+        { "shape": "rod", "bone": "head", "from": [0.0, 0.5564, 0.0045], "to": [0.0, 0.5878, 0.0045], "r": 0.1915, "round": 0.012, "blend": 0.01 },
+        { "shape": "rod", "bone": "head", "from": [0.0, 0.7379, 0.0], "to": [0.0, 0.7715, 0.0], "r": 0.1971, "round": 0.012, "blend": 0.01 },
+        { "shape": "box", "center": [0.0, 0.6729, 0.1904], "size": [0.1254, 0.0347, 0.0784], "round": 0.016, "op": "cut", "blend": 0.01 },
+        { "shape": "rod", "bone": "head", "from": [0.168, 0.6998, 0.0], "to": [0.2083, 0.6998, 0.0], "r": 0.0403, "round": 0.009, "blend": 0.008, "mirror": true }
+      ]
+    },
+    {
+      "name": "visor",
+      "color": "hostile",
+      "glow": true,
+      "share": 0.7,
+      "voxel": 0.005,
+      "parts": [
+        { "shape": "rod", "bone": "head", "from": [0.0, 0.6472, 0.0], "to": [0.0, 0.6987, 0.0], "r": 0.1702, "round": 0.006 },
+        { "shape": "box", "center": [0.0, 0.6729, 0.1568], "size": [0.1187, 0.056, 0.0896], "round": 0.004, "op": "clip" }
+      ]
+    }
+  ]
+}

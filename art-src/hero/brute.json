@@ -1,0 +1,12 @@
+{
+  "source": "game/client/art/enemies/enm_brute.glb",
+  "out": "game/client/art/hero/hero_brute.glb",
+  "detail": 78,
+  "smooth": 30,
+  "close": 1.8,
+  "core": [
+    4.3,
+    2.8
+  ],
+  "colourSmooth": 20
+}

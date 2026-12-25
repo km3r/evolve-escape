@@ -1,0 +1,53 @@
+{
+  "notes": "The main menu's live backdrop (client/src/MenuScene.cs): a real sim fight in a Biome 1 arena, watched by a slow orbiting camera. Presentation only: nothing here touches runs. Remove this file and the menu falls back to its flat background.",
+  "arena": "arena/cellblock-a",
+  "character": "character/baseline",
+  "weapons": ["weapon/flare-pistol", "weapon/railgun", "weapon/security-smg"],
+  "items": [],
+  "timeScale": 0.8,
+  "prewarmSeconds": 5,
+  "camera": {
+    "distance": 5.6,
+    "height": 1.75,
+    "lookHeight": 0.95,
+    "fov": 36,
+    "orbitSeconds": 80,
+    "startDegrees": 25,
+    "shiftRight": 0.36
+  },
+  "wave": {
+    "min": 10,
+    "max": 16,
+    "cycleSeconds": 24,
+    "lastCallSeconds": 9,
+    "spawnEverySeconds": 0.3,
+    "spawnRadius": 8.5,
+    "clearDegrees": 28,
+    "enemies": [
+      { "id": "enemy/crawler", "weight": 6, "max": 10 },
+      { "id": "enemy/lunger", "weight": 3, "max": 4 },
+      { "id": "enemy/guard", "weight": 1.5, "max": 2 },
+      { "id": "enemy/brute", "weight": 1, "max": 1 }
+    ]
+  },
+  "set": {
+    "wallHeight": 5.5,
+    "wallColor": "#2A3236",
+    "lightColor": "#BFEFF0",
+    "tankColor": "#3FC7B8",
+    "tanks": [
+      { "x": -7.5, "y": 11.4, "specimen": "enemy/lunger" },
+      { "x": -3.6, "y": 11.4, "specimen": "enemy/crawler" },
+      { "x": 3.6, "y": 11.4, "specimen": "enemy/crawler" },
+      { "x": 7.5, "y": 11.4, "specimen": "enemy/brute" },
+      { "x": -8, "y": -11.4, "specimen": "enemy/crawler" },
+      { "x": -4.5, "y": -11.4, "specimen": "enemy/brute" },
+      { "x": 4.5, "y": -11.4, "specimen": "enemy/lunger" },
+      { "x": 8, "y": -11.4, "specimen": "enemy/crawler" },
+      { "x": 13, "y": 1.5, "specimen": "enemy/lunger" },
+      { "x": 13, "y": -8.5, "specimen": "enemy/crawler" },
+      { "x": -13, "y": -1.5, "specimen": "enemy/crawler" },
+      { "x": -13, "y": 8.5, "specimen": "enemy/lunger" }
+    ]
+  }
+}

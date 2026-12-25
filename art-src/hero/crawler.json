@@ -1,0 +1,40 @@
+{
+  "source": "game/client/art/enemies/enm_crawler.glb",
+  "out": "game/client/art/hero/hero_crawler.glb",
+  "detail": 42,
+  "smooth": 260,
+  "dropGlow": true,
+  "parts": [
+    {
+      "center": [
+        0.05,
+        0.262,
+        0.385
+      ],
+      "size": [
+        0.034,
+        0.03,
+        0.03
+      ],
+      "color": "#ff2d55",
+      "glow": true,
+      "bone": "head",
+      "mirror": true
+    }
+  ],
+  "drop": [
+    {
+      "color": "#ff2c54",
+      "center": [
+        0,
+        0.26,
+        0.39
+      ],
+      "size": [
+        0.12,
+        0.08,
+        0.08
+      ]
+    }
+  ]
+}
