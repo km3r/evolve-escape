@@ -54,11 +54,11 @@ public sealed record FeatureSetParams
 {
     /// <summary>The handle given to <c>verb/feature-add</c> (or a static feature).</summary>
     public required string Handle { get; init; }
-    /// <summary><c>drop</c> (warn, then off), <c>raise</c> (warn, then on again) or <c>end</c> (gone now).</summary>
+    /// <summary><c>drop</c> (warn, then gone) or <c>end</c> (gone now).</summary>
     public required string Op { get; init; }
 }
 
-/// <summary><c>verb/feature-set</c> (ADR-0004 §8, N1 Issue 6): changes every feature with a handle: <c>drop</c>, <c>raise</c> or <c>end</c>.</summary>
+/// <summary><c>verb/feature-set</c> (ADR-0004 §8, N1 Issue 6): changes every feature with a handle: <c>drop</c> or <c>end</c>.</summary>
 public sealed class FeatureSetVerb : EffectVerb<FeatureSetParams>
 {
     public override string Id => "verb/feature-set";
@@ -67,7 +67,7 @@ public sealed class FeatureSetVerb : EffectVerb<FeatureSetParams>
     protected override void Validate(FeatureSetParams p, ParamValidation v)
     {
         if (string.IsNullOrWhiteSpace(p.Handle)) v.Error("handle", "needs a handle");
-        if (p.Op is not ("drop" or "raise" or "end")) v.Error("op", "drop | raise | end");
+        if (p.Op is not ("drop" or "end")) v.Error("op", "drop | end (raise isn't built: a dropped feature is gone, so nothing is left to raise)");
     }
 
     protected override void Execute(FeatureSetParams p, IEffectContext ctx) => ctx.SetFeature(p.Handle, p.Op);

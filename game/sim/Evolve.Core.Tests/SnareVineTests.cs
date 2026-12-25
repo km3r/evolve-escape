@@ -53,6 +53,19 @@ public class SnareVineTests
     }
 
     [Fact]
+    public void It_lets_go_of_a_player_who_goes_out()
+    {
+        World w = Caught(out _);
+        w.SetGodMode(0, false);
+        w.SetHpForTest(0, 0.5f);
+        (float x, float y) = w.Position(0);
+        for (int i = 0; i < 4; i++) w.SpawnEnemy("enemy/crawler", x + 0.6f, y + 0.3f * (i - 1.5f));
+        for (int t = 0; t < 80 && !w.IsOut(0); t++) { Assert.NotNull(w.Leash(0)); w.Step(Move(0f, 0f)); }
+        Assert.True(w.IsOut(0));
+        Assert.Null(w.Leash(0));
+    }
+
+    [Fact]
     public void It_ends_by_itself_and_when_the_vine_dies()
     {
         World w = Caught(out int vine);

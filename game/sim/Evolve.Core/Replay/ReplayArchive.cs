@@ -120,9 +120,11 @@ public static class ReplayArchive
         Directory.CreateDirectory(dir);
         string replayPath = Path.Combine(dir, stem + ReplaySuffix);
         ReplayFile.Save(replayPath, session.BuildReplay(note));
-        File.Copy(replayPath, Path.Combine(dir, LastFile), overwrite: true);
         ReplaySummary summary = ReplaySummary.From(session, stem + ReplaySuffix, utc, scenario, abandoned, note);
         File.WriteAllText(Path.Combine(dir, stem + SummarySuffix), JsonSerializer.Serialize(summary, Json));
+        // The copy is a convenience: another running game may hold it, and that must not cost this session its own files.
+        try { File.Copy(replayPath, Path.Combine(dir, LastFile), overwrite: true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         Prune(dir, keep);
         return replayPath;
     }

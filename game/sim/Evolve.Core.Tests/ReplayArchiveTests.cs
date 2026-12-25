@@ -35,6 +35,16 @@ public class ReplayArchiveTests : IDisposable
     }
 
     [Fact]
+    public void ALockedLastFile_CostsNothingButTheCopy()
+    {
+        Directory.CreateDirectory(_dir);
+        using var held = new FileStream(Path.Combine(_dir, ReplayArchive.LastFile), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        ReplayArchive.Save(_dir, "a", Play(1, 3, 60), DateTime.UtcNow, keep: 100);
+        Assert.True(File.Exists(Path.Combine(_dir, "a" + ReplayArchive.ReplaySuffix)));
+        Assert.Equal(1, ReplayArchive.LoadSummary(Path.Combine(_dir, "a" + ReplayArchive.SummarySuffix)).PlayerCount);
+    }
+
+    [Fact]
     public void ThreeRunsInARow_LeaveThreeReplaysAndThreeSummaries_EachVerifies()
     {
         var at = new DateTime(2026, 11, 24, 15, 30, 12);

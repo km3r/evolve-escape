@@ -27,8 +27,9 @@ public static class SimConstants
     /// 15 (2026-12-23): Specimen Zero and the Hive Node: spawners that own their children, floor that floods and sinks, dry-floor markers.
     /// 16 (2026-12-23): the Snare Vine's leash, plants that grow on open floor, and the heal and revive charge on arriving in Biome 2.
     /// 17 (2026-12-23): bosses that share a fight (The Brood): a kill window, a rage, one big attack at a time. One-boss fights are unchanged.
+    /// 18 (2026-12-25): a leash ends the moment its player goes out or leaves.
     /// </summary>
-    public const int SimVersion = 17;
+    public const int SimVersion = 18;
 
     /// <summary>Gameplay ticks per second. The client renders at any rate and interpolates.</summary>
     public const int TickRate = 60;

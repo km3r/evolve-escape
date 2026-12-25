@@ -461,7 +461,7 @@ public sealed partial class ObjectiveHud
         Ui.Box(c, new Rect2(x, top, bw, h), Ui.ScrimHud, null, 0, RSm);
         float y = top + S2, share = Math.Clamp(bar.Hp / MathF.Max(1f, bar.MaxHp), 0f, 1f);
         string name = bar.Name.ToUpperInvariant(), phase = $"PHASE {bar.Phase + 1} / {bar.PhaseCount}";
-        string state = bar.Breather ? " · ⛨ SHIELDED" : bar.Vulnerable ? $" · ▲ {w.Content.EnemyList[w.Enemies.ToArray().First(e => e.Id == bar.EnemyId).Def].OpeningWord ?? "OVERHEATED"}" : "";
+        string state = bar.Breather ? " · ⛨ SHIELDED" : bar.Vulnerable ? $" · ▲ {(w.FindEnemy(bar.EnemyId) is { } boss ? w.Content.EnemyList[boss.Def].OpeningWord : null) ?? "OVERHEATED"}" : "";
         if (BossHpPercent) state += $" · {MathF.Ceiling(share * 100f):0}%"; // never shows 0% while the boss stands
         string head = Ui.First(iw, TLabel, Ui.Bold, $"{name} · {phase}{state}", $"{name} · {bar.Phase + 1} / {bar.PhaseCount}{state}", $"{phase}{state}");
         Ui.TextMid(c, new Vector2(ix, y), Line(TLabel), head, TLabel, Ui.Txt, Ui.Bold, iw, HorizontalAlignment.Center);

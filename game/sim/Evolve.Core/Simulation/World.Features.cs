@@ -289,7 +289,7 @@ public sealed partial class World
 
     /// <summary>
     /// <c>verb/feature-set</c> (ADR-0004 §8): <c>drop</c> warns, then turns every on feature with that handle off;
-    /// <c>raise</c> warns, then turns its off ones on again; <c>end</c> removes them now. Returns how many it changed.
+    /// <c>end</c> removes them now. Returns how many it changed.
     /// </summary>
     public int SetFeature(string handle, string op)
     {
@@ -306,11 +306,6 @@ public sealed partial class World
                 case "drop" when f.State == FeatureState.On:
                     if (f.Zone >= 0) { int z = ZoneIndex(f.Zone); if (z >= 0) CollectionsMarshal.AsSpan(_zones)[z].RemainingTicks = warn; }
                     f.State = FeatureState.Dropping;
-                    f.WarnUntil = Tick + warn;
-                    changed++;
-                    break;
-                case "raise" when f.State == FeatureState.Off:
-                    f.State = FeatureState.Rising;
                     f.WarnUntil = Tick + warn;
                     changed++;
                     break;

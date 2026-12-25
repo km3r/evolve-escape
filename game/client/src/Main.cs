@@ -1455,6 +1455,13 @@ public partial class Main : Node3D
     /// </summary>
     private void SaveReplay()
     {
+        // Never stops what comes after it: leaving the results screen, or saving the settings on the way out.
+        try { WriteReplay(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GD.PrintErr($"replay not saved: {e.Message}"); }
+    }
+
+    private void WriteReplay()
+    {
         if (_session == null) return;
         _recorder?.EndRun(_abandoned ? "abandoned" : _session.World.RunOutcome.ToString().ToLowerInvariant()); // kept as run-NN in the session folder
         string dir = ContentPaths.UserDir("replays");

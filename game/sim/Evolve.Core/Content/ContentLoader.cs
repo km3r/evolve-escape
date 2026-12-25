@@ -866,6 +866,7 @@ public static partial class ContentLoader
         if (!(w.Spawns.PerSecond > 0f)) report.Error(file, "spawns.perSecond", "must be > 0");
         if (w.Spawns.PoolWeights.Length != 0 && (w.Spawns.PoolWeights.Length != w.Spawns.Pool.Length || w.Spawns.PoolWeights.Any(x => !(x >= 0f)) || w.Spawns.PoolWeights.Sum() <= 0f))
             report.Error(file, "spawns.poolWeights", "one weight >= 0 per pool entry, not all 0");
+        if (w.Spawns.FromDifficulty.Count > 0 && w.Spawns.PoolWeights.Length == 0) report.Error(file, "spawns.fromDifficulty", "needs poolWeights (an unweighted pool draws from every entry)");
         foreach ((string enemy, string least) in w.Spawns.FromDifficulty)
         {
             if (!w.Spawns.Pool.Contains(enemy)) report.Error(file, "spawns.fromDifficulty", $"'{enemy}' is not in the pool");

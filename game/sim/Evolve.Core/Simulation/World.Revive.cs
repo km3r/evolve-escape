@@ -55,6 +55,7 @@ public sealed partial class World
     /// revive marker (nothing to start; the revive step picks it up).</summary>
     private void OnPlayerOut(int slot)
     {
+        EndLeash(slot); // a Snare Vine lets go of someone who is out
         DropAurasOf(slot); // a character aura (Triage) stops the same tick (G19)
         (_reviveProgress[slot], _reviveGrace[slot], _revivePauseUntil[slot]) = (0f, 0, 0);
         if (Setup.PlayerCount != 1 || _run == null) return;
