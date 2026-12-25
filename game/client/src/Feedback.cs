@@ -33,6 +33,8 @@ public sealed class Feedback
     /// <summary>Shake setting 0–1 (Q-043 slider; <c>--shake</c>).</summary>
     public float ShakeSetting { get; set; } = 1f;
     public bool Muted { get; set; }
+    /// <summary>Damage numbers (off in the menu scene).</summary>
+    public bool Numbers { get; set; } = true;
 
     /// <summary>A pause holds every playing game sound where it is and resumes it after (pause-menu §4).</summary>
     public bool Paused
@@ -86,7 +88,7 @@ public sealed class Feedback
             switch (e.Type)
             {
                 case SimEventType.Hit when e.Amount > 0f:
-                    Number(w, e);
+                    if (Numbers) Number(w, e);
                     // C10: hit-stop and the heavy shake reward hand aim only (fallback hits no longer feel the same).
                     if (e.Weapon >= 0 && _aimedWeapon[e.Weapon] && (e.Flags & SimEventFlags.ByHand) != 0 && e.Amount >= _def.HitStop.HeavyHitDamage)
                     {

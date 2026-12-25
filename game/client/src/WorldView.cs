@@ -91,6 +91,8 @@ public sealed partial class WorldView
     private double _time;
 
     public Camera3D Camera { get; }
+    public DirectionalLight3D Sun { get; }
+    public Godot.Environment Environment => _env!;
     /// <summary>Dev flag <c>--camera-size</c>: pin the orthographic size (art review shots at max zoom 28.6 or closest 18). Display only.</summary>
     public float? CameraSizeOverride { get; set; }
     /// <summary>Art review only (--camera-pitch): a different camera pitch in degrees, e.g. 10 for a side view of a gait.</summary>
@@ -155,11 +157,19 @@ public sealed partial class WorldView
     private readonly Dictionary<int, (float X, float Y, float Phase)> _stopPose = [];
     private StandardMaterial3D? _hurtOverlay;
 
-    public WorldView(Node3D root, ContentSet content)
+    /// <summary>
+    /// A close-up view for the main menu scene (MenuScene.cs): hero models, no HUD marks in the world (rings, patches, aim
+    /// and lock marks, damage numbers) and a perspective camera its owner moves.
+    /// </summary>
+    public bool Cinematic { get; }
+
+    public WorldView(Node3D root, ContentSet content, bool cinematic = false)
     {
         _root = root;
+        Cinematic = cinematic;
         Feedback = new Feedback(root, content);
-        Presentation = Presentation.Load(ContentPaths.ContentRoot());
+        Presentation = Presentation.Load(ContentPaths.ContentRoot(), hero: cinematic);
+        Feedback.Numbers = !cinematic;
         _enemyModel = new Mesh?[content.EnemyList.Count];
         for (int d = 0; d < _enemyModel.Length; d++) _enemyModel[d] = Presentation.MeshFor(content.EnemyList[d].Id);
         _weaponModel = new Mesh?[content.WeaponList.Count];
@@ -191,6 +201,7 @@ public sealed partial class WorldView
         };
         root.AddChild(Camera);
         Camera.RotationDegrees = new Vector3(-content.Camera.PitchDegrees, 0f, 0f);
+        Sun = sun;
 
         // Statuses tint by their element's color; element-less statuses use a neutral light.
         _statusColor = new Color[content.Statuses.Count];
@@ -307,6 +318,7 @@ public sealed partial class WorldView
                 MaterialOverride = new StandardMaterial3D { AlbedoColor = PlayerColors[p], ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded },
                 Position = new Vector3(0f, -0.82f, 0f),
                 Scale = new Vector3(1f, 0.15f, 1f),
+                Visible = !cinematic,
             };
             _players[p].AddChild(ring);
         }
@@ -336,10 +348,10 @@ public sealed partial class WorldView
         RenderZones(world);
         RenderDoors(world); // Lockdown AI force fields
         RenderCoreSources(world); // Lockdown AI: where each attack comes from (G1)
-        RenderTelegraphs(world);
-        RenderAttackVolumes(world); // M6 B5 r4
+        if (!Cinematic) RenderTelegraphs(world); // floor warnings and currency are for the player, not the camera
+        if (!Cinematic) RenderAttackVolumes(world); // M6 B5 r4
         RenderEnemyBullets(world, alpha);
-        RenderPickups(world, alpha);
+        if (!Cinematic) RenderPickups(world, alpha);
         RenderHealPickups(world);
         RenderShields(world, alpha);
         UpdateFlashes();
@@ -614,6 +626,7 @@ public sealed partial class WorldView
             }
             if (e.Type == SimEventType.AimState && e.Owner >= 0)
             {
+                if (Cinematic) continue; // nobody is aiming by hand
                 // C10: the switch itself is visible: white entering hand aim, the player colour dropping to auto.
                 (float ax, float ay) = w.Position(e.Owner);
                 AddFlash(ax, ay, 1.1f, e.Amount > 0f ? Colors.White : PlayerColors[e.Owner], 0.13);
@@ -629,7 +642,7 @@ public sealed partial class WorldView
             }
             if (e.Type == SimEventType.LevelUp && e.Owner >= 0)
             {
-                LevelUpBurst(w, e.Owner); // M6 B5 r3 (style guide §9: a ring burst at the feet in the owner colour, <= 0.5 s)
+                if (!Cinematic) LevelUpBurst(w, e.Owner); // M6 B5 r3 (style guide §9: a ring burst at the feet in the owner colour, <= 0.5 s)
                 continue;
             }
             if (e.Type != SimEventType.Reaction) continue;
@@ -1086,7 +1099,7 @@ public sealed partial class WorldView
             else if (_playerModel[p] != null) _playerModel[p]!.Visible = model != null;
             if (model != null)
             {
-                SetPatch(p, model, _playerModelEntry[p]!);
+                if (!Cinematic) SetPatch(p, model, _playerModelEntry[p]!);
                 AddAccents((Node3D?)_playerRig[p] ?? _playerModel[p]!, _playerModelEntry[p]!);
             }
         }
@@ -1200,6 +1213,7 @@ public sealed partial class WorldView
 
     private void UpdateCamera(World world, float delta)
     {
+        if (Cinematic) return; // the menu scene moves it
         CameraFrame target = world.CameraTarget;
         if (CameraFollowEnemy && world.Enemies.Length > 0) target = target with { CenterX = world.Enemies[0].X, CenterY = world.Enemies[0].Y }; // art review (--camera-enemy)
         float ease = _content.Camera.EaseSeconds;
@@ -1615,20 +1629,24 @@ public sealed partial class WorldView
     {
         Skeleton3D? skel = _gaits[p]?.Skel;
         if (skel == null && (_playerRig[p] is not Node3D rig || (skel = rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault()) == null)) return;
-        for (int k = 0; k < Math.Min(held, 2); k++)
+        for (int k = 0; k < 2; k++)
         {
+            // Hands ease on and off the weapons (a dash lets go), instead of jumping between the aim and the clip.
+            float grip = _armGrip[p, k] = Mathf.MoveToward(_armGrip[p, k], k < held ? 1f : 0f, (float)_animDt / (k < held ? 0.14f : 0.07f));
+            if (grip <= 0f) continue;
             int upper = Bone(skel, k == 0 ? "upperarm.R" : "upperarm.L"), fore = Bone(skel, k == 0 ? "forearm.R" : "forearm.L");
             if (upper < 0 || fore < 0) continue;
             // Smoothed toward the weapon's reachable direction, so switching targets swings the arm instead of snapping it.
             float target = HeldYaw(w, p, k, gait);
-            _armYaw[p, k] += Mathf.Wrap(target - _armYaw[p, k], -MathF.PI, MathF.PI) * Math.Min(1f, 18f * (float)_animDt);
+            _armYaw[p, k] += Mathf.Wrap(target - _armYaw[p, k], -MathF.PI, MathF.PI) * Math.Min(1f, (Cinematic ? 9f : 18f) * (float)_animDt);
             var want = new Basis(Vector3.Up, _armYaw[p, k]) * new Vector3(k == 0 ? -0.15f : 0.15f, -0.35f, 1f).Normalized(); // skeleton space: +Z is the model's front
-            Point(skel, upper, want);
-            Point(skel, fore, want);
+            float ease = grip * grip * (3f - 2f * grip);
+            PointBlend(skel, upper, want, ease);
+            PointBlend(skel, fore, want, ease);
         }
     }
 
-    private readonly float[,] _armYaw = new float[SimConstants.MaxPlayers, 2];
+    private readonly float[,] _armYaw = new float[SimConstants.MaxPlayers, 2], _armGrip = new float[SimConstants.MaxPlayers, 2];
     /// <summary>Orbiting weapons' shown heading (radians, Godot atan2(x, z)) per player and slot, eased toward their aim.</summary>
     private const int OrbitSlots = 8;
     private readonly float[,] _orbitAim = new float[SimConstants.MaxPlayers, OrbitSlots];
@@ -1654,19 +1672,6 @@ public sealed partial class WorldView
             return k == 0 ? Math.Clamp(rel, -reach, cross) : Math.Clamp(rel, -cross, reach);
         }
         return 0f;
-    }
-
-    /// <summary>Turns a bone so its axis (Godot bones point along +Y) points along <paramref name="dir"/> in skeleton space.</summary>
-    private static void Point(Skeleton3D skel, int bone, Vector3 dir)
-    {
-        Transform3D global = skel.GetBoneGlobalPose(bone);
-        var from = global.Basis.Y.Normalized();
-        if (from.Dot(dir) > 0.9999f) return;
-        Vector3 axis = from.Cross(dir);
-        Basis desired = axis.LengthSquared() < 1e-8f ? global.Basis : new Basis(axis.Normalized(), from.AngleTo(dir)) * global.Basis;
-        int parent = skel.GetBoneParent(bone);
-        Basis parentGlobal = parent >= 0 ? skel.GetBoneGlobalPose(parent).Basis : Basis.Identity;
-        skel.SetBonePoseRotation(bone, (parentGlobal.Inverse() * desired).Orthonormalized().GetRotationQuaternion());
     }
 
     /// <summary>The clip whose name is <paramref name="clip"/> or ends with it (importers may prefix names).</summary>
@@ -1709,7 +1714,7 @@ public sealed partial class WorldView
             else HideHeatArc(p);
             // Flattened while out; stretched and see-through-ish while dashing (greybox dash read).
             body.Scale = isOut ? new Vector3(1f, 0.2f, 1f) : w.IsDashing(p) ? new Vector3(0.8f, 0.85f, 1.4f) : Vector3.One;
-            body.Transparency = w.IFrames(p) > 0 ? 0.35f : 0f;
+            body.Transparency = w.IFrames(p) > 0 && !Cinematic ? 0.35f : 0f;
             _hurtOverlay ??= new StandardMaterial3D { AlbedoColor = new Color(1f, 0.25f, 0.25f, 0.65f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
             bool hurt = _time < Feedback.HurtUntil[p];
             if (hurt) A11y.Flash("player-hurt", 0.01f, A11y.FlashReduction ? 0f : 0.65f, 0f);
@@ -1729,7 +1734,7 @@ public sealed partial class WorldView
                 {
                     // Turn at the character's rate (no snapping); a dash faces where it goes, so its lunge reads.
                     float mx = x - px, my = y - py, ml = MathF.Sqrt(mx * mx + my * my);
-                    if (dashing && ml > 1e-3f) TurnToward(p, (mx / ml, -my / ml), 40f, (float)_animDt);
+                    if (dashing && ml > 1e-3f) TurnToward(p, (mx / ml, -my / ml), 24f, (float)_animDt);
                     else if (len > 1e-3f) TurnToward(p, (ax / len, -ay / len), gait.Turn, (float)_animDt);
                 }
                 else if (len > 1e-3f) _facing[p] = (ax / len, -ay / len);
@@ -1764,7 +1769,7 @@ public sealed partial class WorldView
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             bool hasAimed = false;
-            if (w.IsActive(p) && !w.IsOut(p))
+            if (!Cinematic && w.IsActive(p) && !w.IsOut(p))
                 for (int i = 0; i < w.WeaponCount(p); i++) hasAimed |= _weaponAimed[w.WeaponAt(p, i).Weapon];
             MeshInstance3D arrow = _aimArrows[p];
             arrow.Visible = hasAimed;
@@ -1857,7 +1862,7 @@ public sealed partial class WorldView
                 PlaceWeapon(p, i, slot.Weapon, !_weaponHeld[slot.Weapon], centre, ref pos, ref dir); // face the shot, kick, note the muzzle
                 m.Position = pos;
                 if (dir.LengthSquared() > 1e-6f) m.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up) * fix;
-                m.MaterialOverlay = _weaponHeld[slot.Weapon] ? ReadinessGlow(w, p, i, slot) : null;
+                m.MaterialOverlay = _weaponHeld[slot.Weapon] && !Cinematic ? ReadinessGlow(w, p, i, slot) : null;
             }
         }
     }

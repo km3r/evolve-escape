@@ -240,7 +240,7 @@ public sealed partial class WorldView
             float vr = v.Dot(right), vu = v.Dot(up), len = MathF.Sqrt(vr * vr + vu * vu);
             float sx = len > 1e-5f ? vr / len : 1f, sy = len > 1e-5f ? vu / len : 0f;
             float aspect = speed > _bullet.PillSpeed ? _bullet.PillStretch : 1f;
-            float d = b.Radius * 2f * 1.15f; // a little over the true radius, never under it
+            float d = b.Radius * 2f * (Cinematic ? 0.45f : 1.15f); // a little over the true radius, never under it (menu scene: small, nobody dodges there)
             Vector3 ax = (right * sx + up * sy) * d * aspect, ay = (right * -sy + up * sx) * d;
             float x = Lerp(b.PrevX, b.X, a), z = -Lerp(b.PrevY, b.Y, a);
             int o = i * BulletStride;
@@ -259,7 +259,7 @@ public sealed partial class WorldView
     /// </summary>
     private readonly System.Collections.Generic.Dictionary<GeometryInstance3D, (Color C, int Look, float H)> _statusSet = [];
 
-    private void SetStatusLook(GeometryInstance3D g, in EnemyState e, float height)
+    private void SetStatusLook(GeometryInstance3D g, in EnemyState e, float height, bool smooth = false)
     {
         float best = 0f;
         int look = 0;
@@ -282,7 +282,7 @@ public sealed partial class WorldView
         g.SetInstanceShaderParameter("status_color", now.Item1);
         g.SetInstanceShaderParameter("status_look", (float)look);
         g.SetInstanceShaderParameter("status_height", height);
-        g.SetInstanceShaderParameter("status_body", StatusBody(g));
+        g.SetInstanceShaderParameter("status_body", smooth ? new Vector3(0f, -1f, 0f) : StatusBody(g));
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 {
   "id": "enemy/crawler",
   "model": "res://art/enemies/enm_crawler.glb",
+  "hero": { "model": "res://art/hero/hero_crawler.glb", "accents": [] },
   "scale": 1.0,
   "yOffset": 0,
   "creature": {

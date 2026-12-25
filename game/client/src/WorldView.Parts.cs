@@ -47,7 +47,7 @@ public sealed partial class WorldView
     private readonly Dictionary<int, IrisState> _iris = [];
     private SyncView? _sync;
     private readonly Dictionary<int, MechState> _mech = [];
-    private readonly Dictionary<int, List<(TelegraphShape Shape, float Width, float T, bool Active, float DirX, float DirY)>> _enemyAttack = [];
+    private readonly Dictionary<int, List<(TelegraphShape Shape, float Width, float T, bool Active, float DirX, float DirY, float Span)>> _enemyAttack = [];
 
     /// <summary>Per frame, before the enemies: the sync view and each enemy's current telegraph (wind-up progress 0-1,
     /// or active once it hits).</summary>
@@ -60,7 +60,7 @@ public sealed partial class WorldView
             if (t.EnemyId < 0) continue;
             if (!_enemyAttack.TryGetValue(t.EnemyId, out var list)) _enemyAttack[t.EnemyId] = list = [];
             float span = Math.Max(1, t.ImpactTick - t.StartTick);
-            list.Add((t.Shape, t.Width, Math.Clamp((w.Tick - t.StartTick) / span, 0f, 1f), w.Tick >= t.ImpactTick, t.DirX, t.DirY));
+            list.Add((t.Shape, t.Width, Math.Clamp((w.Tick - t.StartTick) / span, 0f, 1f), w.Tick >= t.ImpactTick, t.DirX, t.DirY, span / SimConstants.TickRate));
         }
     }
     private StandardMaterial3D? _coreHot, _breatherOverlay;
@@ -181,7 +181,7 @@ public sealed partial class WorldView
         float lean = 0f, ramZ = 0f, batonDeg = 0f, shudder = 0f, yaw = 0f;
         bool jammed = e.VulnTicks > 0 && e.VulnBonus > 0f;
         string? pose = null;
-        (TelegraphShape Shape, float Width, float T, bool Active, float DirX, float DirY) atk = default;
+        (TelegraphShape Shape, float Width, float T, bool Active, float DirX, float DirY, float Span) atk = default;
         if (_enemyAttack.TryGetValue(e.Id, out var attacks) && attacks.Count > 0)
             foreach (MechPose rule in m.Poses)
             {

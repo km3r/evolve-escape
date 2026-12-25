@@ -20,6 +20,9 @@ public sealed record PresentationEntry
     public float YawDegrees { get; init; }
     /// <summary>Toon look (style guide): banded toon shading on the model's own materials.</summary>
     public bool Toon { get; init; } = true;
+    /// <summary>The model's normals follow a smooth solid (<c>sculpt.py</c>, <c>hero.py</c>), so the hostile rim, elite and status
+    /// looks use them. Otherwise they stand in a simple body shape for the facets (F12).</summary>
+    public bool SmoothNormals { get; init; }
     /// <summary>Dark cartoon outline width in world units; 0 = none.</summary>
     public float Outline { get; init; } = 0.05f;
 
@@ -44,6 +47,8 @@ public sealed record PresentationEntry
     public float Motion { get; init; } = 1f;
     /// <summary>Rigged characters: how they walk and run (M6 character movement). Null = <see cref="GaitDef"/>'s defaults.</summary>
     public GaitDef? Gait { get; init; }
+    /// <summary>A high-detail version of this model for close cameras (the main menu scene; <c>tools/assetgen/blender/hero.py</c>).</summary>
+    public HeroDef? Hero { get; init; }
     /// <summary>Model enemies: how they walk, turn and pose for attacks (M6 enemy movement). Null = a rigid model.</summary>
     public CreatureDef? Creature { get; init; }
 
@@ -135,6 +140,17 @@ public sealed record PresentationEntry
     public WeaponLookDef? Look { get; init; }
     /// <summary>Named shot shapes a weapon look picks by key (<c>presentation/vfx/shot-shapes.json</c>).</summary>
     public Dictionary<string, ShotShapeDef>? Shapes { get; init; }
+}
+
+/// <summary>
+/// The close-camera version of a model: same frame, scale, skeleton and clips as the game model, so only the surface
+/// changes. <c>Accents</c> replaces the game model's glow points (null = keep them).
+/// </summary>
+public sealed record HeroDef
+{
+    public string Model { get; init; } = "";
+    public float Outline { get; init; } = 0.013f;
+    public float[][]? Accents { get; init; }
 }
 
 /// <summary>
@@ -299,8 +315,31 @@ public sealed record CreatureDef
     /// <summary>A bone turned toward the attack or the target (a turret), relative to the body.</summary>
     public string? AimBone { get; init; }
     public List<CreatureBone> Bones { get; init; } = [];
+    /// <summary>Jointed limbs: feet that plant and step, hands that hold something (see <see cref="CreatureLimb"/>).</summary>
+    public List<CreatureLimb> Limbs { get; init; } = [];
+    /// <summary>Stepping limbs: the part of the cycle a foot stays planted, how high it lifts (u), how far the heel rolls up
+    /// at push-off (degrees), and how much lower the body rides at full speed (u), so the legs can reach.</summary>
+    public float Duty { get; init; } = 0.5f;
+    public float StepLift { get; init; } = 0.12f;
+    public float ToeOff { get; init; } = 30f;
+    public float Settle { get; init; }
     /// <summary>Attack poses, by the telegraph it shows; all matching rules add up.</summary>
     public List<CreaturePose> Poses { get; init; } = [];
+    /// <summary>Attack motions as one continuous move through timed poses (see <see cref="CreatureTrack"/>).</summary>
+    public List<CreatureTrack> Tracks { get; init; } = [];
+}
+
+/// <summary>
+/// An attack as one motion: poses at times <c>At</c> (seconds from the strike; negative = during the wind-up), passed
+/// through on a smooth curve, for a telegraph of <c>Shape</c> and width like a pose's. A wind-up that never strikes
+/// (interrupted) relaxes back.
+/// </summary>
+public sealed record CreatureTrack
+{
+    public string? Shape { get; init; }
+    public float MinWidth { get; init; }
+    public float MaxWidth { get; init; } = float.MaxValue;
+    public List<CreaturePose> Keys { get; init; } = [];
 }
 
 /// <summary>One posed bone. Per gait cycle (at full speed; scaled down when slower): <c>Swing</c> degrees along the move
@@ -318,6 +357,25 @@ public sealed record CreatureBone
     public float Idle { get; init; }
     public float IdleRate { get; init; } = 0.7f;
     public float[]? Rest { get; init; }
+    /// <summary>Degrees of pitch and roll per cycle, whatever way the bone points (a flexing back, a nodding neck, swaying hips).</summary>
+    public float Nod { get; init; }
+    public float Tilt { get; init; }
+}
+
+/// <summary>
+/// A two-joint limb solved to reach a point: <c>Upper</c> → <c>Lower</c> → <c>End</c> (bone names; the rest pose's bend
+/// sets which way the knee goes). With <c>Hold</c>, the end keeps its rest grip on that bone (hands on a rifle).
+/// Otherwise it is a foot: planted while the body passes over it, then stepping forward, at <c>Phase</c> of the gait cycle;
+/// <c>Toe</c> is the bone at its ground contact.
+/// </summary>
+public sealed record CreatureLimb
+{
+    public string Upper { get; init; } = "";
+    public string Lower { get; init; } = "";
+    public string End { get; init; } = "";
+    public string? Toe { get; init; }
+    public string? Hold { get; init; }
+    public float Phase { get; init; }
 }
 
 /// <summary>
@@ -325,7 +383,9 @@ public sealed record CreatureBone
 /// [MinWidth, MaxWidth], at <c>Stage</c> "windup" (eases in with the wind-up), "active" (while it strikes, held
 /// <c>Hold</c> s after) or "recover" (after the hold, fading over <c>Recover</c> s). <c>Lean</c> degrees forward,
 /// <c>Crouch</c> u down, <c>Squash</c> (flatter and wider), <c>Grow</c> (uniform), <c>Stretch</c> (longer along its
-/// facing), <c>Shake</c> degrees of fast tremor, and <c>Bones</c>: bone → [pitch, yaw, roll] degrees.
+/// facing), <c>Shake</c> degrees of fast tremor, and <c>Bones</c>: bone → [pitch, yaw, roll] degrees. <c>Shift</c>: bone →
+/// [x, y, z] moved, and <c>Feet</c>: a limb's end bone → [x, y, z] its foot moves (model units). <c>Air</c> 0–1: feet leave
+/// the ground and follow the body. <c>Pulse</c> s: an active pose kicks in and fades again this often (a shot's recoil).
 /// </summary>
 public sealed record CreaturePose
 {
@@ -342,6 +402,12 @@ public sealed record CreaturePose
     public float Stretch { get; init; }
     public float Shake { get; init; }
     public Dictionary<string, float[]>? Bones { get; init; }
+    public Dictionary<string, float[]>? Shift { get; init; }
+    public Dictionary<string, float[]>? Feet { get; init; }
+    public float Air { get; init; }
+    public float Pulse { get; init; }
+    /// <summary>In a <see cref="CreatureTrack"/>: when, in seconds from the strike.</summary>
+    public float At { get; init; }
 }
 
 /// <summary>
@@ -471,9 +537,11 @@ public sealed class Presentation
     public List<string> Warnings { get; } = [];
 
     /// <summary>Read every <c>presentation/*/*.json</c> under each pack in the content folder.</summary>
-    public static Presentation Load(string contentRoot)
+    /// <param name="hero">Close cameras: entries with a <see cref="PresentationEntry.Hero"/> model use it, with a thinner
+    /// outline, a soft rim light and received shadows.</param>
+    public static Presentation Load(string contentRoot, bool hero = false)
     {
-        var p = new Presentation();
+        var p = new Presentation { _hero = hero };
         if (!Directory.Exists(contentRoot)) return p;
         foreach (string pack in Directory.GetDirectories(contentRoot))
         {
@@ -492,7 +560,11 @@ public sealed class Presentation
         return p;
     }
 
-    public void Add(PresentationEntry entry) => _entries[entry.Id] = entry;
+    private bool _hero;
+
+    public void Add(PresentationEntry entry) => _entries[entry.Id] = !_hero ? entry
+        : entry.Hero is { } h && ResourceLoader.Exists(h.Model) ? entry with { Model = h.Model, SmoothNormals = true, Outline = h.Outline, Accents = h.Accents ?? entry.Accents }
+        : entry with { Hero = null, Outline = entry.Outline * 0.4f };
 
     public PresentationEntry? Entry(string id) => _entries.GetValueOrDefault(id);
 
@@ -524,13 +596,13 @@ public sealed class Presentation
         return mesh;
     }
 
-    private static Shader? _outlineShader;
+    private static Shader? _outlineShader, _lensOutline;
 
     /// <summary>
     /// The toon look on a copy of the model: its materials get toon diffuse and specular, no metal, and an inverted-hull
     /// outline as the next pass. The generated colours stay; only the shading changes.
     /// </summary>
-    private static Mesh Styled(Mesh source, PresentationEntry e)
+    private Mesh Styled(Mesh source, PresentationEntry e)
     {
         if (!e.Toon && e.Outline <= 0f) return source;
         if (source.Duplicate() is not ArrayMesh mesh) return source;
@@ -539,7 +611,7 @@ public sealed class Presentation
         if (e.Outline > 0f)
         {
             _outlineShader ??= GD.Load<Shader>("res://shaders/outline.gdshader");
-            outline = new ShaderMaterial { Shader = _outlineShader };
+            outline = new ShaderMaterial { Shader = _hero ? _lensOutline ??= GD.Load<Shader>("res://shaders/outline_lens.gdshader") : _outlineShader };
             outline.SetShaderParameter("width", e.Outline);
         }
         for (int i = 0; i < mesh.GetSurfaceCount(); i++)
@@ -547,13 +619,21 @@ public sealed class Presentation
             Material? m = mesh.SurfaceGetMaterial(i)?.Duplicate() as Material;
             if (m is BaseMaterial3D b && e.Toon)
             {
+                // sculpt.py and hero.py store colour per vertex (no texture); the importer doesn't switch it on.
+                if (b.AlbedoTexture == null && (mesh.SurfaceGetFormat(i) & Mesh.ArrayFormat.FormatColor) != 0) b.VertexColorUseAsAlbedo = true;
                 b.DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon;
                 b.SpecularMode = BaseMaterial3D.SpecularModeEnum.Toon;
                 b.Metallic = 0f;
                 b.Roughness = 1f;
                 // Cast a ground shadow but don't receive shadows: on a lumpy generated surface the sun's shadow map
                 // self-shadows into black zebra blotches (M6 B0 r5, user: "still glitchy"). Toon bands carry the form.
-                b.DisableReceiveShadows = true;
+                b.DisableReceiveShadows = e.Hero == null || !_hero; // hero surfaces are smooth, so shadows land cleanly
+                if (_hero)
+                {
+                    b.RimEnabled = true;
+                    b.Rim = 0.12f;
+                    b.RimTint = 0.7f;
+                }
             }
             m ??= new StandardMaterial3D();
             if (outline != null) m.NextPass = outline;
@@ -571,6 +651,7 @@ public sealed class Presentation
     {
         int n = mesh.GetSurfaceCount();
         if (n < 2 || mesh.GetBlendShapeCount() > 0) return mesh;
+        if ((mesh.SurfaceGetFormat(0) & Mesh.ArrayFormat.FormatColor) != 0) return mesh; // already coloured per vertex (hero.py, sculpt.py)
         for (int i = 0; i < n; i++)
             if (mesh.SurfaceGetMaterial(i) is not BaseMaterial3D m || m.AlbedoTexture != null || mesh.SurfaceGetPrimitiveType(i) != Mesh.PrimitiveType.Triangles) return mesh;
         var groups = new List<(string Key, SurfaceTool St, BaseMaterial3D Mat)>();

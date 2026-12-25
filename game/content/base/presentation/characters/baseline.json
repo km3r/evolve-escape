@@ -1,6 +1,7 @@
 {
   "id": "character/baseline",
   "model": "res://art/characters/chr_baseline.glb",
+  "hero": { "model": "res://art/hero/hero_baseline.glb" },
   "scale": 2.0,
   "yOffset": 0,
   "patch": [

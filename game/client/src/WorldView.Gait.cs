@@ -38,8 +38,13 @@ public sealed partial class WorldView
         public readonly float[] Lift = new float[2];
         public readonly bool[] Swinging = new bool[2];
         public Vector2 Lean, LeanVel; // world (x, z) tilt in radians: direction = which way, length = how far
+        public bool Dashing;
+        public float Land;   // 1 as a dash ends, fading: the knees take the stop
         public bool Planted; // feet hold world positions (false after dash, down, revive until re-read from the clip pose)
     }
+
+    /// <summary>Close cameras: 0-1, how far a player coils before a dash that is about to come (the menu scene knows).</summary>
+    public float Brace { get; set; }
 
     private readonly Gait?[] _gaits = new Gait?[SimConstants.MaxPlayers];
 
@@ -105,8 +110,12 @@ public sealed partial class WorldView
                 Vector2 a = new Vector2(g.Accel.X, g.Accel.Z) / 40f * Mathf.DegToRad(d.AccelLean);
                 target += a.LimitLength(Mathf.DegToRad(d.AccelLean));
             }
+            else if (speed > 0.1f) target += new Vector2(g.Vel.X, g.Vel.Z) / speed * Mathf.DegToRad(12f); // thrown into the dash
+            target -= new Vector2(facing.X, facing.Z) * Mathf.DegToRad(6f) * Brace; // weight back, then thrown forward
             target = target.LimitLength(Mathf.DegToRad(24f));
         }
+        g.Land = g.Dashing && !dashing && standing ? 1f : g.Land * MathF.Exp(-9f * dt);
+        g.Dashing = dashing;
         float zeta = reduced ? 1f : d.Damping, w0 = d.Stiffness;
         for (float rest = dt; rest > 1e-5f; rest -= 1f / 120f)
         {
@@ -130,7 +139,7 @@ public sealed partial class WorldView
 
         if (!standing || !g.Planted)
         {
-            g.Drop += (0f - g.Drop) * Math.Min(1f, dt * 10f);
+            g.Drop += ((dashing ? 0.1f : 0f) - g.Drop) * Math.Min(1f, dt * (dashing ? 25f : 10f)); // a dash stays low
             return (lean, g.Drop);
         }
 
@@ -185,7 +194,7 @@ public sealed partial class WorldView
         float land0 = 0.5f + 0.5f * MathF.Cos(MathF.Tau * 2f * (g.Phase - duty));
         float harder = ((g.Phase - duty + 1f) % 1f) is > 0.25f and < 0.75f ? 1f + d.Limp : 1f;
         float bounce = d.Bounce * (reduced ? 0.5f : 1f) * g.Move * land0 * harder;
-        g.Drop += (d.Crouch * run + bounce - g.Drop) * Math.Min(1f, dt * 25f);
+        g.Drop += (d.Crouch * run + bounce + 0.17f * g.Land + 0.2f * Brace - g.Drop) * Math.Min(1f, dt * 25f);
         return (lean, g.Drop);
     }
 
@@ -286,7 +295,8 @@ public sealed partial class WorldView
         PointBlend(skel, lower, (hip + dir * dist - kneeNow).Normalized(), w);
     }
 
-    /// <summary><see cref="Point"/>, blended with the clip's pose by <paramref name="w"/>.</summary>
+    /// <summary>Turns a bone so its axis (Godot bones point along +Y) points along <paramref name="dir"/> in skeleton
+    /// space, blended with the clip's pose by <paramref name="w"/>.</summary>
     private static void PointBlend(Skeleton3D skel, int bone, Vector3 dir, float w)
     {
         Transform3D global = skel.GetBoneGlobalPose(bone);

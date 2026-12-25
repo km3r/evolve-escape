@@ -11,6 +11,7 @@ instance uniform float status_look = 0.0;
 instance uniform float status_height = 1.0;
 // The body as an upright ellipsoid around the node (F12; the client sets it from the model's bounds, in metres):
 // x = centre height, y = horizontal radius, z = vertical radius. Zero = unset (a capsule from status_height).
+// y < 0 = the model has true smooth normals (sculpt.py, hero.py): use those, so a long or many-limbed body is edged right.
 instance uniform vec3 status_body = vec3(0.0);
 uniform bool steady_status = false;
 
@@ -31,7 +32,8 @@ float st_noise(vec3 p) {
 // from the node origin, status_height tall) to the point, interpolated per vertex, so a rim or a frost cap follows the
 // body's shape, not its facets. `local` = world position minus the node's origin. With `status_body` set, the core is
 // that ellipsoid instead (a wide, low crawler would otherwise be all edge).
-vec3 shape_normal(vec3 local) {
+vec3 shape_normal(vec3 local, vec3 own) {
+	if (status_body.y < 0.0) return own;
 	if (status_body.y > 0.0) {
 		vec3 d = vec3(local.x, local.y - status_body.x, local.z);
 		vec3 n = d / vec3(status_body.y * status_body.y, status_body.z * status_body.z, status_body.y * status_body.y);

@@ -86,6 +86,9 @@ public sealed partial class MainMenu
 
     public bool Visible => _layer.Visible;
 
+    /// <summary>The live 3D scene is showing behind the menu (MenuScene.cs): paint scrims over it instead of the flat background.</summary>
+    public Func<bool> SceneBehind { get; set; } = () => false;
+
     /// <summary>Launch: the "Press any button" title first.</summary>
     public void OpenTitle()
     {
@@ -638,8 +641,12 @@ public sealed partial class MainMenu
     private void Paint(UiCanvas c)
     {
         _hits.Clear();
-        c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color("#0d1117"));
-        for (int i = 0; i < 6; i++) c.DrawCircle(new Vector2(640, 80), 900 - i * 120, new Color(0.11f, 0.14f, 0.18f, 0.08f));
+        if (!_embedded && SceneBehind()) PaintScrim(c, reading: _page is not (Page.Title or Page.Main));
+        else
+        {
+            c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), new Color("#0d1117"));
+            for (int i = 0; i < 6; i++) c.DrawCircle(new Vector2(640, 80), 900 - i * 120, new Color(0.11f, 0.14f, 0.18f, 0.08f));
+        }
         switch (_page)
         {
             case Page.Title: PaintTitle(c); break;
@@ -658,6 +665,24 @@ public sealed partial class MainMenu
         }
     }
 
+    /// <summary>
+    /// Keeps text readable over the live scene: the title and home shade only the left column (where their text is) and
+    /// thin bands at the top and bottom; the reading pages (help, settings, Lab, playtest) dim all of it.
+    /// </summary>
+    private static void PaintScrim(UiCanvas c, bool reading)
+    {
+        var dark = new Color("#0d1117");
+        if (reading) { c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), dark with { A = 0.92f }); return; }
+        void Fade(Rect2 r, float left, float right, float top, float bottom) => c.DrawPolygon(
+            [r.Position, new Vector2(r.End.X, r.Position.Y), r.End, new Vector2(r.Position.X, r.End.Y)],
+            [dark with { A = left * top }, dark with { A = right * top }, dark with { A = right * bottom }, dark with { A = left * bottom }]);
+        float x0 = -c.Offset.X / c.DesignScale, y0 = -c.Offset.Y / c.DesignScale, w = c.DesignSize.X, h = c.DesignSize.Y;
+        c.DrawRect(new Rect2(x0, y0, 320 - x0, h), dark with { A = 0.82f });
+        Fade(new Rect2(320, y0, 480, h), 0.82f, 0f, 1f, 1f);
+        Fade(new Rect2(x0, y0, w, 120), 1f, 1f, 0.6f, 0f);
+        Fade(new Rect2(x0, y0 + h - 130, w, 130), 1f, 1f, 0f, 0.75f);
+    }
+
     private void HintBar(UiCanvas c, List<(string, string)> items) => Ui.Hints(c, new Vector2(38, 744), 32, items, Kb, 24, 1242);
 
     private static void RingAt(CanvasItem c, Vector2 m, float share)
@@ -668,10 +693,14 @@ public sealed partial class MainMenu
 
     private void PaintTitle(UiCanvas c)
     {
-        Ui.Text(c, new Vector2(0, 236), "EVOLVE", 96, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
+        // Over the live scene the title stands where home's does (the fight is on the right); without it, centred.
+        bool scene = SceneBehind();
+        float tx = scene ? 80 : 0, tw = scene ? 560 : Ui.W;
+        HorizontalAlignment ta = scene ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        Ui.Text(c, new Vector2(tx, scene ? 136 : 236), "EVOLVE", 96, Ui.Txt, Ui.Bold, tw, ta);
         float a = A11y.Pulse(_time, 0.4f); // 60↔100% at 1 Hz, no flash; static with reduced motion (§20.7.3)
-        Ui.Text(c, new Vector2(0, 520), "Press any button", 36, Ui.Txt with { A = a }, Ui.Bold, Ui.W, HorizontalAlignment.Center);
-        Ui.Text(c, new Vector2(0, 572), "controller, keyboard or mouse", 22, Ui.Txt2, null, Ui.W, HorizontalAlignment.Center);
+        Ui.Text(c, new Vector2(tx, 520), "Press any button", 36, Ui.Txt with { A = a }, Ui.Bold, tw, ta);
+        Ui.Text(c, new Vector2(tx, 572), "controller, keyboard or mouse", 22, Ui.Txt2, null, tw, ta);
         if (BuildLine.Length > 0) Ui.Text(c, new Vector2(1242 - Ui.Width(BuildLine, 22), 752), BuildLine, 22, Ui.Off);
     }
 

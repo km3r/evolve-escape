@@ -21,11 +21,12 @@ void vertex() {
 void fragment() {
 	// F12: the smooth body-shape normal, not the facet's (status_look.gdshaderinc).
 	vec3 local = world_pos - NODE_POSITION_WORLD;
-	vec3 sn = shape_normal(local);
+	vec3 own = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vec3 sn = shape_normal(local, own);
 	float facing = clamp(dot(normalize((VIEW_MATRIX * vec4(sn, 0.0)).xyz), VIEW), 0.0, 1.0);
 	float rim = pow(1.0 - facing, power);
 	// Inner and concave faces (a grille floor, an armpit) sit inside the smooth shape facing away from it: no rim there.
-	rim *= smoothstep(0.15, 0.55, dot((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, sn));
+	rim *= smoothstep(0.15, 0.55, dot(own, sn));
 	vec4 st = status_layer(local.y, sn.y, local, facing);
 	vec4 o = status_over(vec4(accent_color, rim * strength), st);
 	ALBEDO = o.rgb;
