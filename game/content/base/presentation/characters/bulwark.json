@@ -2,6 +2,9 @@
   "id": "character/bulwark",
   "model": "res://art/characters/chr_bulwark.glb",
   "scale": 2.126,
+  "implantFit": {
+    "head": {"scale": 1.12, "offset": [0, 0.01, 0]}
+  },
   "yOffset": 0,
   "gait": {
     "stride": 0.9,
