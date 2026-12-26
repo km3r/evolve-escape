@@ -68,6 +68,7 @@ public partial class Main : Node3D
     private Ui.MainMenu? _menu;
     private MenuScene? _menuScene; // the live 3D backdrop (presentation/menu-scene.json); null = flat background
     private bool _menuSceneTried;
+    private IEnumerator<string>? _menuPrepare; // building the backdrop, a step a frame, behind the title
     private GS _settings = new();
     private bool _saveSettings = true, _applyVideo = true;
     private string[] _menuKeys = [];
@@ -143,6 +144,8 @@ public partial class Main : Node3D
     public override void _Ready()
     {
         string[] args = OS.GetCmdlineUserArgs();
+        LaunchMark("engine start");
+        if (Array.IndexOf(args, "--selftest") < 0) PreloadModels();
         LoadResult load = ContentStartup.Load();
         foreach (ValidationIssue w in load.Report.Warnings) GD.Print(w.ToString());
         if (!load.Ok)
@@ -189,7 +192,9 @@ public partial class Main : Node3D
             _dropAt = double.Parse(args[dropI + 2], CultureInfo.InvariantCulture);
         }
 
+        LaunchMark("content");
         _view = new WorldView(this, _content);
+        LaunchMark("game view and models");
         Ui.Portraits.Init(this, _view.Presentation); // live 3D models in character select and the Lab (Q-123)
         if (Array.IndexOf(args, "--no-gait") >= 0) _view.GaitEnabled = false; // art review: the old motion, for before/after
         if (Array.IndexOf(args, "--no-creature") >= 0) _view.CreatureMotion = false; // art review: rigid enemies, for before/after
@@ -329,6 +334,7 @@ public partial class Main : Node3D
         }
 
         StartWarmUp(args);
+        LaunchMark("interface");
         if (StartScreenFlags(args)) { } // N1 Issue 21: --gallery ui, --screen <id>, --ui-matrix <dir>
         else if (replayPath != null) StartReplay(replayPath);
         else if (Array.IndexOf(args, "--bench") >= 0) StartBench(args);
@@ -338,6 +344,7 @@ public partial class Main : Node3D
         // Agents' select runs (--fake-pads, --select-keys, --fake-keyboard) go straight to select, unless --menu-keys drives the menu first.
         else if (Array.IndexOf(args, "--skip-menu") >= 0 || _menuKeys.Length == 0 && (_fakePads > 0 || _selectKeys.Length > 0 || Array.IndexOf(args, "--fake-keyboard") >= 0)) _mode = Mode.Joining;
         else OpenMenu(title: true);
+        LaunchMark("menu scene");
 
         GD.Print($"Evolve | runtime {RuntimeInformation.FrameworkDescription} | {RenderingServer.GetVideoAdapterName()} | content {_content.Fingerprint} | {_mode}");
     }
@@ -346,7 +353,7 @@ public partial class Main : Node3D
     {
         if (StepFrameChecks()) return;
         if (_stopped || _content == null) return;
-        if (StepWarmUp(delta)) return; // BUG-0012: effects are drawn once before anything starts
+        if (StepWarmUp(delta)) return; // BUG-0012: effects are drawn once before anything starts (behind the title, when that's what opens)
         _elapsed += delta;
         long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
         if (!PlaytestOverlayOpen) _console.Update(); // a backquote typed into a note never opens the console
@@ -361,6 +368,7 @@ public partial class Main : Node3D
             if (ptHold) { MaybeScreenshot(); return; }
             if (UpdateGallery(delta)) return;
             UpdateMenu(delta);
+            MenuProbeFrame(delta);
             MaybeScreenshot();
             return;
         }
@@ -512,8 +520,7 @@ public partial class Main : Node3D
             _results.Open(rw);
             RecordRunInProfile(_session);
             PlaytestRunEnded();
-            foreach (string keys in Args(OS.GetCmdlineUserArgs(), "--results-keys")) // "<player>:<keys>" (agents' screenshots)
-                if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _results.Script(who - 1, keys[(at + 1)..]);
+            ScriptResults();
         }
         UpdateBreak(uiDelta, uiPaused);
         UpdateHud();
@@ -943,6 +950,7 @@ public partial class Main : Node3D
         _pause.Hide();
         SaveReplay();
         _results.Close();
+        _breaks.Close(); // a run left from its shop: the panels go with it
         _session = null;
         _panels.Visible = false;
         _panels.Update(null, 0);
@@ -975,6 +983,14 @@ public partial class Main : Node3D
         _results.BossName = _panels.Objectives.BossName;
         _results.Open(w);
         RecordRunInProfile(_session, abandoned: true);
+        ScriptResults();
+    }
+
+    /// <summary><c>--results-keys "&lt;player&gt;:&lt;keys&gt;"</c>: scripted presses on the results screen (agents' screenshots and checks).</summary>
+    private void ScriptResults()
+    {
+        foreach (string keys in Args(OS.GetCmdlineUserArgs(), "--results-keys"))
+            if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _results.Script(who - 1, keys[(at + 1)..]);
     }
 
     /// <summary>The confirm card's research line (pause-menu §6): the profile rules on this run as if abandoned now.</summary>
@@ -1019,12 +1035,10 @@ public partial class Main : Node3D
         _mode = Mode.Menu;
         Ui.Ui.Content = _content; // a tuned run's content stays with that run
         EnsureMenu();
-        if (!_menuSceneTried && Array.IndexOf(OS.GetCmdlineUserArgs(), "--no-menu-scene") < 0)
-            _menuScene = MenuScene.Create(this, _content!, MenuFile("menu-scene.json"));
-        if (!_menuSceneTried && Arg(OS.GetCmdlineUserArgs(), "--menu-scene-at") is string msa) _menuScene?.Skip(double.Parse(msa, CultureInfo.InvariantCulture));
-        _menuSceneTried = true;
-        _menuScene?.Show();
+        if (_menuPrepare == null) _menuScene?.Show(); // the first time, StepMenuScene builds it behind the title
         _menu!.SceneBehind = () => _menuScene is { Visible: true };
+        _menu.SceneComing = () => MenuSceneComing;
+        _menu.SceneShown = () => _menuScene?.Shown ?? 1f;
         if (title) _menu!.OpenTitle();
         else _menu!.Open();
         foreach (string keys in _menuKeys) _menu.Script(keys);
@@ -1108,6 +1122,7 @@ public partial class Main : Node3D
         _input.Poll();
         // --fake-pads with --menu-keys: virtual pads show as connected devices (agents' 1–4 pad screenshots of the menu and Lab).
         var devices = _fakePads > 0 ? _input.Devices.Concat(Enumerable.Range(0, _fakePads).Select(i => DeviceId.Pad(90 + i))).ToList() : _input.Devices.ToList();
+        StepMenuScene();
         _menuScene?.Update(delta);
         Ui.MenuAction action = _menu!.Update(delta, devices, _input.KeyboardSuppressed);
         if (action is Ui.MenuAction.Play or Ui.MenuAction.Playtest)
@@ -1399,6 +1414,7 @@ public partial class Main : Node3D
             return;
         }
         if (_screenshotPath == null || _elapsed < _screenshotAt) return;
+        if (_mode == Mode.Menu && (MenuSceneComing || _menuScene is { Visible: true, Shown: < 1f })) return; // the picture waits for the backdrop
         if (_menuScene is { Visible: true }) GD.Print(_menuScene.Cost());
         Error err = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
         GD.Print($"screenshot {(err == Error.Ok ? "saved" : "FAILED " + err)}: {_screenshotPath}");
@@ -1583,7 +1599,11 @@ public partial class Main : Node3D
                 var s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/test-3" });
                 foreach (string line in new[] { "give currency 300", "give weapon railgun 1 2", "give weapon tesla-coil 1 2", "give weapon security-smg 1", "give mutation hydra-gland 1", "level", "level", "wave win" })
                     s.Console(line);
-                var screen = new Ui.BreakScreen(this);
+                var screen = new Ui.BreakScreen(this) { OpenDelay = 0 };
+                screen.Update(s.World, 0.1, _ => default, c => s.Act(c));
+                bool opened = screen.Visible;
+                screen.Close(); // leaving a run from its shop takes the shop along (user, 2026-12-25)
+                if (!opened || screen.Visible) throw new InvalidOperationException($"{n}P: the break screen {(opened ? "stayed up after Close" : "did not open")}");
                 checks += screen.Exercise(s.World, c => s.Act(c));
             }
             // M3 (ui-ux §12, §15): the vote board at the first choice break, and the results screen after a loss, at 1–4P.

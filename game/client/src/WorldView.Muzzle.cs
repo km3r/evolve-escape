@@ -184,11 +184,18 @@ public sealed partial class WorldView
         return d.LengthSquared() > 1e-8f ? d.Normalized() : Vector3.Forward;
     }
 
+    private Vector3 _lastShotAt;
+    private double _lastShotTime = -100.0;
+
+    /// <summary>Where the latest shot left its weapon and how long ago (s), for the menu scene's muzzle light.</summary>
+    public (Vector3 At, double Age)? LastShot => _lastShotTime < 0 ? null : (_lastShotAt, _time - _lastShotTime);
+
     private void MarkFired(World w, int p, int i, Vector3 dir)
     {
         if (_mzFireAt[p, i] == _time && _mzFireDir[p, i] == dir) return; // pellets of one spread: one swing, one flash
         _mzFireAt[p, i] = _time;
         _mzFireDir[p, i] = dir;
+        (_lastShotAt, _lastShotTime) = (_mzWorld[p, i], _time);
         if (!A11y.FlashReduction || _time - _mzFlashAt[p, i] >= ReducedFlashGap) _mzFlashAt[p, i] = _time;
     }
 

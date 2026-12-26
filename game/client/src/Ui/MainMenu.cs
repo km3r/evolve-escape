@@ -127,6 +127,12 @@ public sealed partial class MainMenu
     /// <summary>The live 3D scene is showing behind the menu (MenuScene.cs): paint scrims over it instead of the flat background.</summary>
     public Func<bool> SceneBehind { get; set; } = () => false;
 
+    /// <summary>The scene is on its way or here: the title and home stand at the left from the first frame, so nothing jumps when it appears.</summary>
+    public Func<bool> SceneComing { get; set; } = () => false;
+
+    /// <summary>0–1: how far the scene has faded in.</summary>
+    public Func<float> SceneShown { get; set; } = () => 1f;
+
     /// <summary>Launch: the "Press any button" title first.</summary>
     public void OpenTitle()
     {
@@ -692,7 +698,11 @@ public sealed partial class MainMenu
     {
         using var text = Ui.TextFor(Players); // Q-182: only the pages opened from pause know a team
         _hits.Clear();
-        if (!_embedded && SceneBehind()) PaintScrim(c, reading: _page != ScreenIds.Title && _page != ScreenIds.Menu);
+        if (!_embedded && SceneBehind())
+        {
+            PaintScrim(c, reading: _page != ScreenIds.Title && _page != ScreenIds.Menu);
+            if (SceneShown() < 1f) c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.Surface0 with { A = 1f - SceneShown() });
+        }
         else Backdrop(c, new Vector2(Ui.W, Ui.H));
         if (_pages.TryGetValue(_page, out Action<UiCanvas>? paint)) paint(c); // the page's plug-in
         _router.FirstFrame(_page);
@@ -744,7 +754,7 @@ public sealed partial class MainMenu
     private void PaintTitle(UiCanvas c)
     {
         // Over the live scene the title stands where home's does (the fight is on the right); without it, centred.
-        bool scene = SceneBehind();
+        bool scene = SceneBehind() || SceneComing();
         float tx = scene ? 80 : 0, tw = scene ? 560 : Ui.W, cw = ChipWidth(WorkingTitle);
         HorizontalAlignment ta = scene ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         Ui.TextMid(c, new Vector2(tx, scene ? 136 : 170), scene ? 108 : 132, "EVOLVE", Wordmark, Ui.Txt, Ui.Bold, tw, ta);

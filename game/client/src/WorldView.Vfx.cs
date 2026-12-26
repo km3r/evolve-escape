@@ -41,6 +41,9 @@ public sealed partial class WorldView
         static Vector3 ToV(Color c) => new(c.R, c.G, c.B);
     }
 
+    /// <summary>0–1: how hard an enemy burns (its rise look), for the menu scene's firelight.</summary>
+    public float Burning(in EnemyState e) => StatusMix(e).R;
+
     /// <summary>
     /// The four status channels of an enemy (§16.3 R1): stacks / max per look (rise, frost, strobe, spots), each capped at
     /// 0.9 so frost 1.0 can mean frozen. Every held status shows; nothing is averaged.

@@ -24,6 +24,7 @@ public sealed record MenuSceneDef
     public CameraDef Camera { get; init; } = new();
     public WaveDef Wave { get; init; } = new();
     public SetDef Set { get; init; } = new();
+    public LightDef Light { get; init; } = new();
 
     /// <summary>Distances in u, angles in degrees. ShiftRight: how far right of centre the character stands, as a share of
     /// half the frame (the menu's items are on the left).</summary>
@@ -37,6 +38,10 @@ public sealed record MenuSceneDef
         public float OrbitSeconds { get; init; } = 80f;
         public float StartDegrees { get; init; }
         public float ShiftRight { get; init; } = 0.3f;
+        /// <summary>The scene is drawn at most this many pixels high and sharpened up to the window (4K screens).</summary>
+        public int MaxPixelsHigh { get; init; } = 1440;
+        /// <summary>How low the scene's resolution may go (share of the above) on a GPU that can't keep up with the screen.</summary>
+        public float MinScale { get; init; } = 0.6f;
     }
 
     /// <summary>No enemy enters in the lap's last LastCallSeconds (sim time): he clears the floor and walks back to his mark.
@@ -59,6 +64,28 @@ public sealed record MenuSceneDef
         public string Id { get; init; } = "";
         public float Weight { get; init; } = 1f;
         public int Max { get; init; } = 99;
+    }
+
+    /// <summary>
+    /// The scene's light. Only the key light casts shadows; the rest is a handful of plain lights and additive quads.
+    /// Fire: one light that sits among the burning enemies. Shot: one light at the muzzle, a soft pulse at most every
+    /// third of a second (flash rules, ui-ux §20.7.2; off with flash reduction). 0 turns any of them off.
+    /// </summary>
+    public sealed record LightDef
+    {
+        public float Key { get; init; } = 0.72f;
+        public string KeyColor { get; init; } = "#FFF1DC";
+        public float Ambient { get; init; } = 0.34f;
+        public float Rim { get; init; } = 0.35f;
+        public string RimColor { get; init; } = "#4FB7C4";
+        /// <summary>Degrees off the line straight behind the character, as the camera sees it.</summary>
+        public float RimSide { get; init; } = 25f;
+        public float WallWash { get; init; } = 0f;
+        public float FloorGloss { get; init; } = 0f;
+        public float Fire { get; init; } = 0f;
+        public string FireColor { get; init; } = "#FF8A3C";
+        public float Shot { get; init; } = 0f;
+        public string ShotColor { get; init; } = "#FFD9A0";
     }
 
     /// <summary>The room around the arena, seen only from this low camera: tall walls, light strips and specimen tanks.</summary>
@@ -99,7 +126,7 @@ public sealed record MenuSceneDef
 /// It loops: one orbit is one lap of the fight, everything follows from the tick, and a lap ends with the floor clear and
 /// the character back on his mark, where a fresh world (nothing builds up on an idle menu) takes over unseen.
 /// </summary>
-public sealed class MenuScene
+public sealed partial class MenuScene
 {
     private readonly ContentSet _content;
     private readonly MenuSceneDef _def;
@@ -136,8 +163,13 @@ public sealed class MenuScene
         return null;
     }
 
+    private readonly Node _parent;
+    private Viewport.Msaa _gameMsaa;
+    private double _shown;
+
     private MenuScene(Node parent, ContentSet content, MenuSceneDef def)
     {
+        _parent = parent;
         _content = content;
         _def = def;
         _layer = new CanvasLayer { Layer = 1, Visible = false }; // under every menu and HUD layer
@@ -147,6 +179,7 @@ public sealed class MenuScene
         _layer.AddChild(_container);
         _viewport = new SubViewport
         {
+            MeshLodThreshold = 3f, // the hero models are dense: a coarser step looks the same and draws a quarter of the triangles
             OwnWorld3D = true, Msaa3D = Viewport.Msaa.Msaa4X, HandleInputLocally = false,
             RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
         };
@@ -154,9 +187,10 @@ public sealed class MenuScene
         var root = new Node3D();
         _viewport.AddChild(root);
         RenderingServer.ViewportSetMeasureRenderTime(_viewport.GetViewportRid(), true);
-        _view = new WorldView(root, content, cinematic: true);
+        _view = new WorldView(root, content, cinematic: true, only: new HashSet<string>([def.Character, .. def.Weapons, .. def.Wave.Enemies.Select(e => e.Id)], StringComparer.Ordinal));
         _view.Feedback.Muted = true;
         _view.Feedback.ShakeSetting = 0f;
+        _view.FloorGloss = def.Light.FloorGloss;
         Light(root);
         BuildSet(root);
         _lapTicks = Math.Max(SimConstants.TickRate * 20, (int)(def.Camera.OrbitSeconds * def.TimeScale * SimConstants.TickRate));
@@ -191,11 +225,37 @@ public sealed class MenuScene
 
     private double _frameMs, _updateMs; // running averages
 
+    /// <summary>What the scene's last frame took to draw (ms).</summary>
+    public double GpuMs => RenderingServer.ViewportGetMeasuredRenderTimeGpu(_viewport.GetViewportRid());
+
     /// <summary>What the scene costs right now (agents' screenshot runs print it).</summary>
     public string Cost()
     {
         Rid rid = _viewport.GetViewportRid();
-        return FormattableString.Invariant($"menu scene: {_viewport.Size.X}x{_viewport.Size.Y} gpu {RenderingServer.ViewportGetMeasuredRenderTimeGpu(rid):0.00} ms, cpu {RenderingServer.ViewportGetMeasuredRenderTimeCpu(rid):0.00} ms, frame {_frameMs:0.0} ms (update {_updateMs:0.00} ms), {_viewport.GetRenderInfo(Viewport.RenderInfoType.Visible, Viewport.RenderInfo.PrimitivesInFrame)} tris, {_viewport.GetRenderInfo(Viewport.RenderInfoType.Visible, Viewport.RenderInfo.DrawCallsInFrame)} draws, tick {_world.Tick}, {_world.Enemies.Length} enemies, {_world.Pickups.Length} pickups, {GC.GetTotalMemory(false) / 1048576} MB managed");
+        return FormattableString.Invariant($"menu scene: {_viewport.Size.X}x{_viewport.Size.Y} x{_viewport.Scaling3DScale:0.00} gpu {RenderingServer.ViewportGetMeasuredRenderTimeGpu(rid):0.00} ms, cpu {RenderingServer.ViewportGetMeasuredRenderTimeCpu(rid):0.00} ms, frame {_frameMs:0.0} ms (update {_updateMs:0.00} ms), {_viewport.GetRenderInfo(Viewport.RenderInfoType.Visible, Viewport.RenderInfo.PrimitivesInFrame)} tris, {_viewport.GetRenderInfo(Viewport.RenderInfoType.Visible, Viewport.RenderInfo.DrawCallsInFrame)} draws, tick {_world.Tick}, {_world.Enemies.Length} enemies, {_world.Pickups.Length} pickups, {GC.GetTotalMemory(false) / 1048576} MB managed");
+    }
+
+    /// <summary>
+    /// Builds everything the scene draws before anyone sees it, a step a frame: its own view draws with other settings than
+    /// the game's (closer lens, fog, glow), so the game's warm-up doesn't cover it. Then <see cref="Show"/>.
+    /// </summary>
+    public IEnumerable<string> Prepare()
+    {
+        FitResolution();
+        RenderingServer.EnvironmentGlowSetUseBicubicUpscale(false); // softer steps nobody sees, for a quarter of the glow's cost
+        PlaceCamera(1.0);
+        foreach (string step in _view.WarmUp()) yield return step;
+        // A few moments of the real fight, drawn but not shown, so burning, frozen and dodging looks are ready too.
+        for (int i = 0; i < 6; i++)
+        {
+            for (int t = 0; t < SimConstants.TickRate / 4; t++) Step();
+            Draw(0.0, 0.25);
+            yield return "fight";
+        }
+        // A slow GPU starts at a lower resolution instead of showing its first seconds late.
+        for (int i = 0; i < 4; i++) yield return "settle";
+        while (GpuMs > FrameBudget && Coarser())
+            for (int i = 0; i < 4; i++) yield return "settle";
     }
 
     public void Show()
@@ -203,17 +263,68 @@ public sealed class MenuScene
         if (Visible) return;
         _layer.Visible = true;
         _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+        _shown = 0.0;
+        // The game's own view is behind this one: don't draw it, and give back its full-size buffers until play.
+        Viewport game = _parent.GetViewport();
+        _gameMsaa = game.Msaa3D;
+        (game.Disable3D, game.Msaa3D, game.Scaling3DScale) = (true, Viewport.Msaa.Disabled, 0.25f);
     }
+
+    /// <summary>Draws without showing (while <see cref="Prepare"/> runs).</summary>
+    public void DrawHidden() => _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
 
     public void Hide()
     {
-        _layer.Visible = false;
         _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+        if (!Visible) return;
+        _layer.Visible = false;
+        Viewport game = _parent.GetViewport();
+        (game.Disable3D, game.Msaa3D, game.Scaling3DScale) = (false, _gameMsaa, 1f);
+    }
+
+    /// <summary>0–1: how far the scene has faded in since it was shown (reduced motion keeps the fade: nothing moves).</summary>
+    public float Shown => (float)Math.Clamp(_shown / 0.8, 0.0, 1.0);
+
+    private void FitResolution()
+    {
+        float scale = Math.Clamp(_def.Camera.MaxPixelsHigh / (float)Math.Max(1, _viewport.Size.Y), 0.25f, 1f) * _detail;
+        if (Math.Abs(_viewport.Scaling3DScale - scale) < 1e-3f) return;
+        _viewport.Scaling3DScale = scale;
+        _viewport.Scaling3DMode = scale < 1f ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
+    }
+
+    private float _detail = 1f;
+    private double _late, _gpu;
+
+    /// <summary>The GPU time (ms) the scene may take, leaving room for the menu itself: most of one screen refresh.</summary>
+    private static double FrameBudget => 750.0 / (DisplayServer.ScreenGetRefreshRate() is > 30f and var hz ? hz : 60f);
+
+    /// <summary>One step down in resolution; false at the floor.</summary>
+    private bool Coarser()
+    {
+        if (_detail <= _def.Camera.MinScale + 1e-3f) return false;
+        _detail = Math.Max(_def.Camera.MinScale, _detail * 0.85f);
+        FitResolution();
+        return true;
+    }
+
+    /// <summary>
+    /// Steps the resolution down when frames keep coming late because of the GPU (a handheld on battery). Only down, and at
+    /// most once a second: each step rebuilds the buffers. Late frames with a fast GPU (a sleeping display) change nothing.
+    /// </summary>
+    private void KeepUp(double delta)
+    {
+        _gpu += (GpuMs - _gpu) * 0.1;
+        double due = FrameBudget / 750.0; // seconds
+        _late = delta > due * 1.25 && _gpu > FrameBudget ? _late + delta : Math.Max(0.0, _late - delta);
+        if (_late < 1.0) return;
+        _late = 0.0;
+        Coarser();
     }
 
     public void Update(double delta)
     {
-        if (!Visible) return;
+        if (!Visible || _held) return;
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         // A dodge is over in 8 ticks: time slows through it, so it reads, and the camera keeps up.
         int since = _world.Tick - _dashAt;
@@ -229,8 +340,10 @@ public sealed class MenuScene
             Step();
             _accumulator -= SimConstants.TickSeconds;
         }
-        PlaceCamera(delta);
-        _view.Render(_world, (float)(_accumulator / SimConstants.TickSeconds), (float)dt);
+        _shown += Math.Min(delta, 0.1);
+        FitResolution();
+        KeepUp(Math.Min(delta, 0.1));
+        Draw(delta, dt);
         foreach ((Node3D n, float phase) in _floaters)
         {
             n.Position = n.Position with { Y = 1.05f + 0.08f * MathF.Sin((float)_time * 0.7f + phase) };
@@ -238,6 +351,13 @@ public sealed class MenuScene
         }
         _frameMs += (delta * 1000.0 - _frameMs) * 0.05;
         _updateMs += (System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds - _updateMs) * 0.05;
+    }
+
+    private void Draw(double delta, double dt)
+    {
+        PlaceCamera(delta);
+        _view.Render(_world, (float)(_accumulator / SimConstants.TickSeconds), (float)dt);
+        MoveLights((float)dt);
     }
 
     // ------------------------------------------------------------------ the fight
@@ -386,7 +506,7 @@ public sealed class MenuScene
         Godot.Environment env = _view.Environment;
         env.BackgroundColor = new Color("#0B1114");
         env.AmbientLightColor = new Color("#9FC4CC");
-        env.AmbientLightEnergy = 0.34f;
+        env.AmbientLightEnergy = _def.Light.Ambient;
         env.TonemapMode = Godot.Environment.ToneMapper.Filmic;
         // No SSAO: 3 ms on the integrated GPU for a difference nobody sees in this flat style.
         env.FogEnabled = true;
@@ -397,11 +517,61 @@ public sealed class MenuScene
         env.GlowIntensity = 0.4f;
         env.GlowBloom = 0.02f;
         env.GlowHdrThreshold = 1.15f;
-        _view.Sun.LightColor = new Color("#FFF1DC"); // warm key against the cool room
-        _view.Sun.LightEnergy = 0.72f;
-        _view.Sun.DirectionalShadowMaxDistance = 30f;
+        _view.Sun.LightColor = new Color(_def.Light.KeyColor); // warm key against the cool room
+        _view.Sun.LightEnergy = _def.Light.Key;
+        _view.Sun.DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal; // one small room: one shadow map, not four
+        _view.Sun.DirectionalShadowMaxDistance = 18f;
         _view.Sun.ShadowBlur = 1.5f;
-        root.AddChild(new DirectionalLight3D { LightColor = new Color("#4FB7C4"), LightEnergy = 0.35f, RotationDegrees = new Vector3(-20f, -150f, 0f) }); // cool rim from behind
+        MenuSceneDef.LightDef l = _def.Light;
+        root.AddChild(_rim = new DirectionalLight3D { LightColor = new Color(l.RimColor), LightEnergy = l.Rim, LightSpecular = 0.6f, LightCullMask = ~WorldView.FloorLayer, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly });
+        root.AddChild(_fire = new OmniLight3D { LightColor = new Color(l.FireColor), LightEnergy = 0f, OmniRange = 5.5f, OmniAttenuation = 1.1f, Visible = false });
+        root.AddChild(_shot = new OmniLight3D { LightColor = new Color(l.ShotColor), LightEnergy = 0f, OmniRange = 3.5f, OmniAttenuation = 1.6f, Visible = false });
+    }
+
+    private DirectionalLight3D _rim = null!;
+    private OmniLight3D _fire = null!, _shot = null!;
+    private float _fireLevel;
+    private double _shotAt = -10.0;
+
+    /// <summary>The rim stays behind whatever the camera looks at; the fire and shot lights follow the fight.</summary>
+    private void MoveLights(float dt)
+    {
+        MenuSceneDef.LightDef l = _def.Light;
+        double orbit = OrbitAt(_world.Tick + _accumulator / SimConstants.TickSeconds);
+        _rim.Rotation = new Vector3(Mathf.DegToRad(-28f), (float)orbit + MathF.PI + Mathf.DegToRad(l.RimSide), 0f); // shines from behind him toward the lens
+
+        // Among the burning enemies, weighted by how hard each burns; eased, so it drifts between them and never pops.
+        float sum = 0f;
+        Vector3 at = Vector3.Zero;
+        foreach (EnemyState e in _world.Enemies)
+        {
+            float burn = _view.Burning(e);
+            if (burn <= 0f) continue;
+            float near = burn / (1f + new Vector2(e.X - _focus.X, -e.Y - _focus.Z).LengthSquared() * 0.15f);
+            sum += near;
+            at += new Vector3(e.X, 0f, -e.Y) * near;
+        }
+        float ease = 1f - MathF.Exp(-dt * 3f);
+        if (sum > 0f)
+        {
+            Vector3 to = at / sum + new Vector3(0f, 0.7f, 0f);
+            _fire.Position = _fireLevel < 0.02f ? to : _fire.Position.Lerp(to, ease);
+        }
+        _fireLevel += (Math.Clamp(sum, 0f, 1.5f) - _fireLevel) * ease;
+        float waver = A11y.ReducedMotion || A11y.FlashReduction ? 1f : 1f + 0.05f * MathF.Sin((float)_time * 5.3f) + 0.04f * MathF.Sin((float)_time * 8.9f + 1f);
+        _fire.LightEnergy = l.Fire * _fireLevel * waver;
+        _fire.Visible = _fire.LightEnergy > 0.01f;
+
+        const float life = 0.3f, gap = 0.36f; // a pulse has faded before the next may start: under 3 a second
+        if (l.Shot > 0f && !A11y.FlashReduction && _view.LastShot is { } shot && _time - _shotAt >= gap && shot.Age < 0.05)
+        {
+            _shotAt = _time;
+            _shot.Position = shot.At + new Vector3(0f, 0.15f, 0f);
+            A11y.Flash("menu-shot-light", 0.2f, 0.25f, 1f / gap);
+        }
+        float left = 1f - (float)((_time - _shotAt) / life);
+        _shot.LightEnergy = left > 0f ? l.Shot * left * left : 0f;
+        _shot.Visible = left > 0f;
     }
 
     private void BuildSet(Node3D root)
@@ -421,6 +591,16 @@ public sealed class MenuScene
         void Box(Vector3 size, Vector3 at, Material m) =>
             root.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size }, MaterialOverride = m, Position = at, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
 
+        ShaderMaterial Wash(float strength)
+        {
+            var m = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/light_wash.gdshader") };
+            m.SetShaderParameter("tint", new Color(set.LightColor));
+            m.SetShaderParameter("strength", strength);
+            return m;
+        }
+        ShaderMaterial washWall = Wash(_def.Light.WallWash);
+        var washQuad = new QuadMesh { Size = Vector2.One };
+
         // Floor beyond the play area, then four walls with ribs every 4 m and a light strip between them.
         Box(new Vector3(hw * 2f + 8f, 0.1f, hd * 2f + 8f), new Vector3(0f, -0.08f, 0f), dark);
         for (int side = 0; side < 4; side++)
@@ -436,7 +616,16 @@ public sealed class MenuScene
             {
                 float along = -half + i * half * 2f / n;
                 Box(Size(0.5f, h, 0.35f), At(along, h / 2f, 0.3f), rib);
-                if (i < n) Box(Size(half * 2f / n - 1.4f, 0.12f, 0.08f), At(along + half / n, h - 1.3f, 0.24f), light);
+                if (i >= n) continue;
+                float width = half * 2f / n;
+                Box(Size(width - 1.4f, 0.12f, 0.08f), At(along + half / n, h - 1.3f, 0.24f), light);
+                if (_def.Light.WallWash <= 0f) continue;
+                // Its light down the wall.
+                root.AddChild(new MeshInstance3D
+                {
+                    Mesh = washQuad, MaterialOverride = washWall, Position = At(along + half / n, (h - 1.3f) / 2f, 0.23f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                    Basis = new Basis(Vector3.Up, alongX ? (sign > 0f ? MathF.PI : 0f) : -sign * MathF.PI / 2f) * Basis.FromScale(new Vector3(width - 0.5f, h - 1.3f, 1f)),
+                });
             }
         }
         foreach (MenuSceneDef.TankDef t in set.Tanks) Tank(root, t, set, dark, rib, Glow(set.TankColor, 1.4f));
@@ -477,6 +666,13 @@ public sealed class MenuScene
             RimEnabled = true, Rim = 1f, RimTint = 0.3f,
         };
         Cylinder(0.78f, 2.06f, 1.4f, glass);
-        at.AddChild(new OmniLight3D { LightColor = new Color(set.TankColor), LightEnergy = 1.1f, OmniRange = 4.5f, Position = new Vector3(0f, 1.4f, 0f) });
+        // Its glow on the floor: a painted one. Twelve real lights cost a slow GPU an eighth of the frame.
+        var pool = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/soft_disc.gdshader") };
+        pool.SetShaderParameter("tint", new Color(set.TankColor) with { A = 0.16f });
+        pool.SetShaderParameter("feather", 1f);
+        at.AddChild(new MeshInstance3D
+        {
+            Mesh = new PlaneMesh { Size = new Vector2(6f, 6f) }, MaterialOverride = pool, Position = new Vector3(0f, 0.012f, 0f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
     }
 }

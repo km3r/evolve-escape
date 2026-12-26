@@ -153,13 +153,15 @@ public sealed record PresentationEntry
 
 /// <summary>
 /// The close-camera version of a model: same frame, scale, skeleton and clips as the game model, so only the surface
-/// changes. <c>Accents</c> replaces the game model's glow points (null = keep them).
+/// changes. <c>Accents</c> replaces the game model's glow points (null = keep them). <c>Skin</c>: the colour light takes on
+/// shining through the thin parts of a living body (thinness baked by <c>tools/assetgen/blender/thin.py</c>); null = solid.
 /// </summary>
 public sealed record HeroDef
 {
     public string Model { get; init; } = "";
     public float Outline { get; init; } = 0.013f;
     public float[][]? Accents { get; init; }
+    public string? Skin { get; init; }
 }
 
 /// <summary>

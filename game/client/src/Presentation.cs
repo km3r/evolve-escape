@@ -67,7 +67,7 @@ public sealed class Presentation
                     _ => null,
                 };
                 if (mesh == null) Warn($"{id}: '{e.Model}' holds no mesh; using greybox");
-                else mesh = Styled(mesh, e);
+                else mesh = StyledPart(mesh, id);
             }
         }
         _meshes[id] = mesh;
@@ -111,6 +111,7 @@ public sealed class Presentation
                     b.RimEnabled = true;
                     b.Rim = 0.12f;
                     b.RimTint = 0.7f;
+                    if (e.Hero?.Skin is string skin && (mesh.SurfaceGetFormat(i) & Mesh.ArrayFormat.FormatTexUV) != 0) ShineThrough(b, new Color(skin));
                 }
             }
             m ??= new StandardMaterial3D();
@@ -118,6 +119,20 @@ public sealed class Presentation
             mesh.SurfaceSetMaterial(i, m);
         }
         return mesh;
+    }
+
+    /// <summary>
+    /// Living skin: light from behind glows through the thin parts (TEXCOORD_0.x = thinness).
+    /// Costs next to nothing. The engine's real subsurface scattering costs more than the whole creature on a handheld,
+    /// hardly shows with toon shading and smears painted details (measured with <c>--menu-cost</c>).
+    /// </summary>
+    private static void ShineThrough(BaseMaterial3D b, Color skin)
+    {
+        const float glow = 3.5f; // the light behind them is teal: little red in it to pass on
+        b.BacklightEnabled = true;
+        b.Backlight = Colors.Black;
+        b.BacklightTexture = new GradientTexture1D { Width = 64, UseHdr = true, Gradient = new Gradient { Offsets = [0f, 1f], Colors = [Colors.Black, new Color(skin.R * glow, skin.G * glow, skin.B * glow)] } };
+        b.TextureRepeat = false;
     }
 
     /// <summary>
@@ -195,8 +210,18 @@ public sealed class Presentation
         return parts;
     }
 
-    /// <summary>The toon look and outline (as <see cref="MeshFor"/> gives them) on one part of a multi-part model.</summary>
-    public Mesh StyledPart(Mesh part, string id) => _entries.TryGetValue(id, out PresentationEntry? e) ? Styled(part, e) : part;
+    private readonly Dictionary<(Mesh Part, string Id), Mesh> _styledParts = [];
+
+    /// <summary>
+    /// The toon look and outline (as <see cref="MeshFor"/> gives them) on one part of a multi-part model. Made once and
+    /// shared by every copy on screen: styling uploads a whole new mesh, a hitch and its memory again for each enemy.
+    /// </summary>
+    public Mesh StyledPart(Mesh part, string id)
+    {
+        if (!_entries.TryGetValue(id, out PresentationEntry? e)) return part;
+        if (!_styledParts.TryGetValue((part, id), out Mesh? styled)) _styledParts[(part, id)] = styled = Styled(part, e);
+        return styled;
+    }
 
     private readonly Dictionary<(string Path, string Style), Mesh?> _pathMeshes = [];
 
