@@ -156,6 +156,21 @@ public sealed partial class BreakScreen
     private bool _breakSeen;
     private double _breakAt;
 
+    /// <summary>The run is over or was left: the panels go away with it, and the next run starts as if this were new.</summary>
+    public void Close()
+    {
+        BuildModels.Release(); // Update only does this when a break ends on its own
+        _layer.Visible = false;
+        _covering = _breakSeen = _wasInBreak = _boardWasShown = false;
+        _revealAt = -1;
+        _w = null;
+        foreach (Panel s in _p)
+        {
+            s.Modal = Modal.None;
+            s.Script.Clear();
+        }
+    }
+
     /// <summary>
     /// Queue scripted presses for a slot, run once the break opens (agents' screenshots, the self-test):
     /// "RB RB Y right hold:A wait:0.5" (buttons: up down left right A B X Y LB RB View; hold:A = a completed hold).

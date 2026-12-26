@@ -70,7 +70,7 @@ public sealed partial class WorldView
     {
         var holder = new Node3D();
         _root.AddChild(holder);
-        holder.GlobalPosition = Camera.GlobalPosition - Camera.GlobalBasis.Z * 25f;
+        holder.GlobalPosition = Camera.GlobalPosition - Camera.GlobalBasis.Z * (Cinematic ? 60f : 25f); // the menu's lens is narrow
         holder.GlobalBasis = Camera.GlobalBasis;
 
         // 1. Every model the data names: loaded now (a first load mid-wave is a stall too) and drawn as the game styles it.
@@ -82,7 +82,7 @@ public sealed partial class WorldView
             at++;
             holder.AddChild(n);
         }
-        foreach (PresentationEntry e in Presentation.Entries)
+        foreach (PresentationEntry e in Presentation.Entries.Where(e => Wanted(e.Id)))
         {
             if (e.Model != null && Presentation.MeshFor(e.Id) is Mesh whole)
             {

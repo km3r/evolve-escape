@@ -164,18 +164,28 @@ public sealed partial class WorldView
     /// </summary>
     public bool Cinematic { get; }
 
-    public WorldView(Node3D root, ContentSet content, bool cinematic = false)
+    /// <summary>Menu scene: 0–1, how much the floor shines (set before the first <see cref="Render"/>). 0 in play.</summary>
+    public float FloorGloss { get; set; }
+    /// <summary>The menu scene's floor sits on its own render layer, so its rim light can leave it out.</summary>
+    public const uint FloorLayer = 2u;
+
+    /// <summary>The content IDs whose models this view loads and warms up (the menu scene's few); null = everything.</summary>
+    private readonly IReadOnlySet<string>? _only;
+    private bool Wanted(string id) => _only == null || _only.Contains(id);
+
+    public WorldView(Node3D root, ContentSet content, bool cinematic = false, IReadOnlySet<string>? only = null)
     {
         _root = root;
         Cinematic = cinematic;
+        _only = only;
         Feedback = new Feedback(root, content);
         _pulseCue = content.CueIndex(EngineCues.PlayerPulse);
         Presentation = Presentation.Load(ContentPaths.ContentRoot(), hero: cinematic);
         Feedback.Numbers = !cinematic;
         _enemyModel = new Mesh?[content.EnemyList.Count];
-        for (int d = 0; d < _enemyModel.Length; d++) _enemyModel[d] = Presentation.MeshFor(content.EnemyList[d].Id);
+        for (int d = 0; d < _enemyModel.Length; d++) _enemyModel[d] = Wanted(content.EnemyList[d].Id) ? Presentation.MeshFor(content.EnemyList[d].Id) : null;
         _weaponModel = new Mesh?[content.WeaponList.Count];
-        for (int w = 0; w < _weaponModel.Length; w++) _weaponModel[w] = Presentation.MeshFor(content.WeaponList[w].Id);
+        for (int w = 0; w < _weaponModel.Length; w++) _weaponModel[w] = Wanted(content.WeaponList[w].Id) ? Presentation.MeshFor(content.WeaponList[w].Id) : null;
         _content = content;
         _rules = new CameraRules(content.Camera);
 
@@ -1366,12 +1376,13 @@ public sealed partial class WorldView
         Mesh? Piece(string role) => kit.Pieces!.TryGetValue(role, out string? path) ? Presentation.MeshAt(path, kit.Id) : null;
         // Floor: large panels with seams (kit data), or the greybox ground colour.
         FloorDef floor = kit.Floor ?? new FloorDef();
-        var floorMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/panel_floor.gdshader") };
+        var floorMat = new ShaderMaterial { Shader = GD.Load<Shader>(FloorGloss > 0f ? "res://shaders/panel_floor_gloss.gdshader" : "res://shaders/panel_floor.gdshader") };
+        if (FloorGloss > 0f) floorMat.SetShaderParameter("gloss", FloorGloss);
         floorMat.SetShaderParameter("base_color", new Color(floor.Color));
         floorMat.SetShaderParameter("seam_color", new Color(floor.Seam));
         floorMat.SetShaderParameter("panel", floor.Panel);
         floorMat.SetShaderParameter("checker", floor.Checker);
-        _arena!.AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(_arenaW, _arenaD) }, MaterialOverride = floorMat });
+        _arena!.AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(_arenaW, _arenaD) }, MaterialOverride = floorMat, Layers = FloorGloss > 0f ? FloorLayer : 1u });
         MeshInstance3D Place(Mesh mesh, Rect r, float lengthScale, float along, bool alongX)
         {
             float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY, cx = (r.MinX + r.MaxX) / 2f, cy = (r.MinY + r.MaxY) / 2f;

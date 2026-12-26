@@ -2,7 +2,8 @@
   "id": "enemy/lunger",
   "model": "res://art/enemies/enm_lunger.glb",
   "hero": {
-    "model": "res://art/hero/hero_lunger.glb"
+    "model": "res://art/hero/hero_lunger.glb",
+    "skin": "#FF2A12"
   },
   "scale": 1.4,
   "yOffset": 0,

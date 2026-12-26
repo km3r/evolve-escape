@@ -33,6 +33,7 @@ public static class Portraits
             _cache[characterId] = entry = Build(characterId);
         if (entry is not { } e) return null;
         e.Turn.Rotation = new Vector3(0f, Mathf.Sin((float)Time.GetTicksMsec() / 1000f * 0.6f) * 0.6f, 0f); // slow sway, never the back
+        e.Vp.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; // drawn only on frames that show it
         return e.Vp.GetTexture();
     }
 
@@ -44,7 +45,7 @@ public static class Portraits
         var vp = new SubViewport
         {
             Size = new Vector2I(Px, Px), TransparentBg = true, OwnWorld3D = true,
-            RenderTargetUpdateMode = SubViewport.UpdateMode.Always, Msaa3D = Viewport.Msaa.Msaa4X,
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Once, Msaa3D = Viewport.Msaa.Msaa4X,
         };
         _host!.AddChild(vp);
         var turn = new Node3D();
