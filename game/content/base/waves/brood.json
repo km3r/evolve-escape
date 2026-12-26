@@ -1,7 +1,7 @@
 {
   "id": "wave/brood",
   "display": "The Brood",
-  "notes": "Biome 2 mini-boss (docs/design/content/bosses/brood.md): two halves in one fight. params.link holds what ties them together: 12/9/7/6 s to kill the second one once the first is down, or it's enraged. Adds: 40% Stalker, 30% Crawler, 30% Burrower by threat. Soft 100 s, hard 150 s: they withdraw.",
+  "notes": "Biome 2 mini-boss (docs/design/content/bosses/brood.md): two halves in one fight. params.link holds what ties them together: 12/9/9/9 s to kill the second one once the first is down, or it's enraged. Adds: 40% Stalker, 30% Crawler, 30% Burrower by threat. Soft 100 s, hard 150 s: they withdraw.",
   "type": "wave-type/boss",
   "params": {
     "boss": "enemy/brood-claw",
@@ -21,8 +21,8 @@
         "byUp": [
           12,
           9,
-          7,
-          6
+          9,
+          9
         ]
       },
       "damageTaken": 0.25,

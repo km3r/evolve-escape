@@ -172,7 +172,7 @@ public interface IEffectContext
     bool BounceHit(float range, float share);
 
     /// <summary>A timed, stacking stat modifier on a player (refreshes all stacks); buffs with one key stack together.</summary>
-    void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks);
+    void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks, float radius = 0f);
 
     /// <summary>
     /// Announce a named sim cue (<c>verb/play-cue</c>, N1 Issue 5) at the event's position: subject = the event's target,

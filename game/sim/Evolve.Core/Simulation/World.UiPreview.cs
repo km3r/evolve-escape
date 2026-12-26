@@ -146,7 +146,7 @@ public sealed partial class World
 
     /// <summary>
     /// The player's mutations, items and active set bonuses that are aimed at some weapons (a tag filter, a family stat, a
-    /// source filter or a fill) and whether this weapon gets them. Unfiltered "all weapons" bonuses are left out (noise).
+    /// source filter, a filtered buff or a fill) and whether this weapon gets them. Unfiltered "all weapons" bonuses are left out (noise).
     /// </summary>
     public IReadOnlyList<BuildLink> BuildLinks(int slot, IReadOnlyCollection<string> tags)
     {
@@ -181,6 +181,9 @@ public sealed partial class World
         }
         foreach (EffectDef e in effects)
             if (e.If?.Source is TagFilterDef src) filter ??= src;
+        foreach (EffectDef e in effects)
+            foreach (VerbCallDef call in e.Do)
+                filter ??= call.BuffFilter; // a buff only some weapons get (Power Cell, Culture Medium, Relay Sight)
         if (filter == null) return null;
         bool ok = TagFilter.Matches(filter, tags, out _);
         return (ok, ok ? "" : Describe(filter));

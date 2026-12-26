@@ -1,22 +1,34 @@
 {
   "id": "item/hot-mic",
   "display": "Hot Mic",
-  "description": "You and allies within 6 m have +8% crit chance.",
-  "short": "Team +8% crit chance",
+  "description": "Each of your crits makes you and allies within 6 m attack 5% faster for 4 s (up to 4 times).",
+  "short": "Crits speed up the team",
   "tags": [],
-  "price": 30,
+  "price": 44,
   "rarity": 2,
   "unique": true,
   "links": [
     "link/crit"
   ],
-  "aura": {
-    "stat": "stat/crit-chance",
-    "radius": 6,
-    "ally": 0.08,
-    "self": 0.08,
-    "max": 0.2,
-    "scaleStat": "stat/support-power"
-  },
-  "notes": "Spec: docs/design/content/items/hot-mic.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+  "notes": "Spec: docs/design/content/items/hot-mic.md. Stacks are shared by everyone's Hot Mic, so two owners don't pass 4. Numbers from the item lab, docs/balance/2026-12-25-weak-items.md.",
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "crit": true
+      },
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/attack-speed",
+          "op": "flat",
+          "value": 0.05,
+          "frames": 240,
+          "maxStacks": 4,
+          "radius": 6,
+          "key": "item/hot-mic"
+        }
+      ]
+    }
+  ]
 }

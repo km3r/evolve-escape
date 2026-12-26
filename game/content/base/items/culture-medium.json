@@ -1,17 +1,35 @@
 {
   "id": "item/culture-medium",
   "display": "Culture Medium",
-  "description": "Bio weapons deal +10% damage.",
-  "short": "Bio +10% damage",
+  "description": "Each kill makes your bio weapons deal +8% damage for 6 s (up to 10 times).",
+  "short": "Kills feed bio weapons",
   "tags": [],
-  "price": 21,
-  "modifiers": [
-    {
-      "stat": "stat/bio-damage",
-      "op": "flat",
-      "value": 0.1
-    }
+  "price": 34,
+  "notes": "Spec: docs/design/content/items/culture-medium.md. Numbers from the item lab, docs/balance/2026-12-25-weak-items.md.",
+  "rarity": 1,
+  "unique": true,
+  "links": [
+    "link/kill"
   ],
-  "notes": "Spec: docs/design/content/items/culture-medium.md (Approved 2026-11-05).",
-  "rarity": 1
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/damage",
+          "op": "increased",
+          "value": 0.08,
+          "frames": 360,
+          "maxStacks": 10,
+          "key": "item/culture-medium",
+          "filter": {
+            "all": [
+              "family:bio"
+            ]
+          }
+        }
+      ]
+    }
+  ]
 }

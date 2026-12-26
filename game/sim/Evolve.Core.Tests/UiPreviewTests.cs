@@ -26,9 +26,9 @@ public class UiPreviewTests
         float t1 = w.EstimateDps(0, "weapon/security-smg", 1), t2 = w.EstimateDps(0, "weapon/security-smg", 2);
         Assert.True(t1 > 0f);
         Assert.True(t2 > t1);
-        float before = w.EstimateDps(0, "weapon/tesla-coil", 1);
-        w.GiveItem(0, "item/power-cell"); // tech weapons +10%
-        Assert.True(w.EstimateDps(0, "weapon/tesla-coil", 1) > before);
+        float before = w.EstimateDps(0, "weapon/security-smg", 1);
+        w.GiveItem(0, "item/ballistics-chip"); // firearms +10%
+        Assert.True(w.EstimateDps(0, "weapon/security-smg", 1) > before);
     }
 
     [Fact]

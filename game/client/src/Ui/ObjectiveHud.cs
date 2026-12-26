@@ -21,7 +21,7 @@ namespace Evolve.Client.Ui;
 /// </summary>
 public sealed partial class ObjectiveHud
 {
-    public const double BannerSeconds = 1.5, OutcomeSeconds = 2.0, ChipSeconds = 2.0;
+    public const double BannerSeconds = 1.8, OutcomeSeconds = 2.0, ChipSeconds = 2.0;
     private static readonly Color Limit = Theme.C(UiTokens.HudLimit); // ui.limit (art owns the final value): never a player colour, gold or white
     private static readonly Color Hostile = Theme.C(UiTokens.HudHostile);
     private static readonly Color Place = Theme.C(UiTokens.HudPlace);

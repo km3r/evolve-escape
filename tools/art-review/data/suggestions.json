@@ -142,6 +142,18 @@
       "lints": {
         "silhouette": "Colour, size and the red accent keep them apart in play."
       }
+    },
+    "2026-12-25-biome2-enemies-r1": {
+      "title": "Biome 2 enemies",
+      "askAll": true
+    },
+    "2026-12-25-biome2-bosses-r1": {
+      "title": "Biome 2 bosses",
+      "askAll": true
+    },
+    "2026-12-25-melee-weapons-r1": {
+      "title": "New melee weapons",
+      "askAll": true
     }
   }
 }

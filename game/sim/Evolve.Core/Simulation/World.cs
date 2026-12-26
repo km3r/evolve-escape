@@ -3811,9 +3811,17 @@ public sealed partial class World
         public int SeekHits(int count, float radius, float share, string? statusId, int stacks) =>
             _world.SeekHits(_current, count, radius, share, statusId, stacks);
 
-        public void BuffPlayer(int slot, string key, ModifierDef modifier, int frames, int maxStacks)
+        public void BuffPlayer(int slot, string key, ModifierDef modifier, int frames, int maxStacks, float radius = 0f)
         {
-            if (slot >= 0 && slot < SimConstants.MaxPlayers && _world._active[slot]) _world.BuffPlayer(slot, key, modifier, frames, maxStacks);
+            if (slot < 0 || slot >= SimConstants.MaxPlayers || !_world._active[slot]) return;
+            _world.BuffPlayer(slot, key, modifier, frames, maxStacks);
+            if (radius <= 0f) return;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++) // teammates standing close enough (Hot Mic)
+            {
+                if (p == slot || !_world._active[p] || _world._out[p]) continue;
+                float dx = _world._x[p] - _world._x[slot], dy = _world._y[p] - _world._y[slot];
+                if (dx * dx + dy * dy <= radius * radius) _world.BuffPlayer(p, key, modifier, frames, maxStacks);
+            }
         }
 
         private void HandleEvent(EffectEvent ev)

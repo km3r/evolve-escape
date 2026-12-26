@@ -1,17 +1,32 @@
 {
   "id": "item/power-cell",
   "display": "Power Cell",
-  "description": "Tech weapons deal +10% damage.",
-  "short": "Tech +10% damage",
+  "description": "Tech weapons charge up during a wave: +4% damage each second, up to +80%.",
+  "short": "Tech charges up, to +80%",
   "tags": [],
-  "price": 21,
-  "modifiers": [
+  "price": 34,
+  "notes": "Spec: docs/design/content/items/power-cell.md. Two pulses a second; the charge is gone a second after the wave. Numbers from the item lab, docs/balance/2026-12-25-weak-items.md.",
+  "rarity": 1,
+  "unique": true,
+  "effects": [
     {
-      "stat": "stat/tech-damage",
-      "op": "flat",
-      "value": 0.1
+      "on": "trigger:on-pulse",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/damage",
+          "op": "increased",
+          "value": 0.02,
+          "frames": 60,
+          "maxStacks": 40,
+          "key": "item/power-cell",
+          "filter": {
+            "all": [
+              "family:tech"
+            ]
+          }
+        }
+      ]
     }
-  ],
-  "notes": "Spec: docs/design/content/items/power-cell.md (Approved 2026-11-05).",
-  "rarity": 1
+  ]
 }

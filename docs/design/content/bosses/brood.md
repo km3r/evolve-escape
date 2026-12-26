@@ -1,6 +1,6 @@
 # Boss: The Brood (Biome 2 mini-boss)
 
-Status: Proposed · Owner: level-boss-designer · Last updated: 2026-12-23
+Status: Proposed · Owner: level-boss-designer · Last updated: 2026-12-25
 
 1 u = 1 m, frames at 60 fps. Ranges here, values in data; **bold** = start value. All numbers (assumption) until tested. Biome: `../biomes/overgrown-labs.md`.
 
@@ -42,7 +42,7 @@ Each half has its own HP phases.
 |---|---|---|
 | **Teach** | 100–55% | one attack each at a time |
 | **Test** | under 55% (120 f breather for that half) | Claw charges twice in a row at 2P+; Maw adds the beam |
-| **Twist: alone** | the first half dies | the **window** starts: **12 / 9 / 7 / 6 s** at 1 / 2 / 3 / 4 players up. The survivor takes **+25%** damage (15–35) during it |
+| **Twist: alone** | the first half dies | the **window** starts: **12 / 9 / 9 / 9 s** at 1 / 2 / 3 / 4 players up. The survivor takes **+25%** damage (15–35) during it |
 | **Enraged** | the window runs out | the +25% ends; pauses between attacks × **0.7**, walking speed × **1.2**. Wind-ups never get shorter |
 
 - The window uses the players up when the first half dies. If someone goes out during it, it gets longer at once, never shorter.
@@ -72,7 +72,7 @@ Each half has its own HP phases.
 | | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
 | HP × | 1 | 1.8 | 2.6 | 3.3 |
-| Window (players up) | 12 s | 9 s | 7 s | 6 s |
+| Window (players up) | 12 s | 9 s | 9 s | 9 s |
 | Charge links in Test | 1 | 2 | 2 | 2 |
 | Lobs at once | 1 | 2 | 2 | 3 |
 | Big attacks at once | 1 | 1 | 2 | 2 |
@@ -115,3 +115,4 @@ Linked bosses, the kill window, Enraged.
   - **The window's clock stops while the one left is shielded in its phase breather**: 2 s of a 6 s window would be time nobody can use.
   - Maw backs off at 1.8 u/s (spec 2.0): melee bots are in its reach 37% of the time (pass: 35%).
   - Bots at 3–4 players nearly always kill Claw first; the window is made in 29% of 4P bot fights, 47% at 3P, 75% at 2P and about half of solo ones. A longer window for 3–4 players is the lever if people miss it as often.
+- 2026-12-25 (user: "work on all of those"): **window at 3 and 4 players 7 and 6 s -> 9 s.** Bots kill the second half in time in 65% of 3P fights (was 51%) and 60% of 4P ones (was 46%; 29% before the new implants), inside the 50-70% target. Fight length, wins and health lost don't move. 11 s at 4P gave 68%.

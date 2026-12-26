@@ -41,8 +41,8 @@ public class BossLinkTests
     }
 
     [Theory]
-    [InlineData(1, 12, 1)] [InlineData(2, 9, 1)] [InlineData(3, 7, 2)] [InlineData(4, 6, 2)]
-    [InlineData(1, 12, 2)] [InlineData(4, 6, 1)]
+    [InlineData(1, 12, 1)] [InlineData(2, 9, 1)] [InlineData(3, 9, 2)] [InlineData(4, 9, 2)]
+    [InlineData(1, 12, 2)] [InlineData(4, 9, 1)]
     public void The_window_lasts_by_player_count_then_the_other_is_enraged_and_never_immune(int players, int seconds, int first)
     {
         World w = Fight(players);

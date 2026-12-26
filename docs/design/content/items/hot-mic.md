@@ -1,28 +1,31 @@
 # Item: Hot Mic
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-12-23
+Status: Proposed · Owner: systems-designer · Last updated: 2026-12-25
 
 ## Effect (player-facing text)
-You and allies within 6 m have +8% crit chance.
+Each of your crits makes you and allies within 6 m attack 5% faster for 4 s (up to 4 times).
 
 | Field | Value |
 |---|---|
 | Combo themes | Crits |
-| Triggers | none |
+| Triggers | a crit by the owner |
 | Rarity | 2 |
-| Base price | 30 |
+| Base price | 44 |
 | Stackable | no (sold once) |
-| Ownership in co-op | affects allies within 6 m |
+| Ownership in co-op | you, and allies within 6 m when you crit |
 
 The exact numbers are in `game/content/base/items/hot-mic.json`.
 
 ## Intent
-Crit chance for the whole team.
+The team's crit item: one player who crits speeds everyone up. Before, it gave +8% crit chance, which was worth little alone and nothing to a team in the item lab.
+
+## Rules (precise)
+`verb/buff` with `radius` 6. Being in range matters at the moment of the crit; the buff then stays 4 s wherever you go. Out players get nothing.
 
 ## Worst combo
-Nerve Stapler on every player. **Limit:** the strongest aura of a kind wins; they never add up.
+Nerve Stapler on a fast gun with three teammates standing close: +20% attack speed for all four, nearly always. **Limit:** 4 stacks, shared by everyone's Hot Mic, so two owners never pass +20%.
 
 ## Open / TBD
-- Playtest: is it fun, and is the card clear? The numbers come from bots only.
+- Playtest: do players stay together for it?
 
 ## Review notes

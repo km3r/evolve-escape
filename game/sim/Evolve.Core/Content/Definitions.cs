@@ -893,6 +893,21 @@ public sealed record VerbCallDef
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement> Params { get; set; } = new();
+
+    private (bool Read, TagFilterDef? Filter) _buffFilter;
+
+    /// <summary>Which weapons a <c>verb/buff</c> helps (its <c>filter</c>), so the shop and the build screen know who it fits; null = all, or another verb.</summary>
+    [JsonIgnore]
+    public TagFilterDef? BuffFilter
+    {
+        get
+        {
+            if (_buffFilter.Read) return _buffFilter.Filter;
+            TagFilterDef? f = Verb == "verb/buff" && Params.TryGetValue("filter", out JsonElement e) ? e.Deserialize<TagFilterDef>(ContentLoader.Json) : null;
+            _buffFilter = (true, f);
+            return f;
+        }
+    }
 }
 
 /// <summary><c>registries/statuses.json</c>.</summary>

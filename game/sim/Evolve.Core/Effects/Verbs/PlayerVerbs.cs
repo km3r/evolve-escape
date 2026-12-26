@@ -222,9 +222,11 @@ public sealed record BuffParams
     public Content.TagFilterDef? Filter { get; init; }
     /// <summary>Buffs with the same key stack together; replacing the implant named here ends them at once.</summary>
     public required string Key { get; init; }
+    /// <summary>Teammates within this distance get it too (0 = only you). A buff's stacks are shared by key, so two owners don't pass the maximum.</summary>
+    public float Radius { get; init; }
 }
 
-/// <summary><c>verb/buff</c> (M2 Issue 6): a timed, stacking stat modifier on the event's player.</summary>
+/// <summary><c>verb/buff</c> (M2 Issue 6): a timed, stacking stat modifier on the event's player, and on teammates within <c>radius</c>.</summary>
 public sealed class BuffVerb : EffectVerb<BuffParams>
 {
     public override string Id => "verb/buff";
@@ -234,11 +236,12 @@ public sealed class BuffVerb : EffectVerb<BuffParams>
         if (p.Frames < 1) v.Error("frames", "must be >= 1");
         if (p.MaxStacks < 1) v.Error("maxStacks", "must be >= 1");
         if (!v.HasStat(p.Stat)) v.Error("stat", $"unknown stat '{p.Stat}'");
+        if (p.Radius < 0f) v.Error("radius", "must be >= 0");
     }
 
     protected override void Execute(BuffParams p, IEffectContext ctx)
     {
         if (ctx.Event.Source < 0) return;
-        ctx.BuffPlayer(ctx.Event.Source, p.Key, new Content.ModifierDef { Stat = p.Stat, Op = p.Op, Value = p.Value, Filter = p.Filter }, p.Frames, p.MaxStacks);
+        ctx.BuffPlayer(ctx.Event.Source, p.Key, new Content.ModifierDef { Stat = p.Stat, Op = p.Op, Value = p.Value, Filter = p.Filter }, p.Frames, p.MaxStacks, p.Radius);
     }
 }

@@ -114,7 +114,8 @@ public sealed partial class BreakScreen
     /// </summary>
     private bool _covering;
     private double _revealAt = -1;
-    private const double RevealSeconds = 0.4, RevealSecondsReduced = 0.15;
+    private const double RevealSeconds = 0.4, RevealSecondsReduced = 0.15, FadeInSeconds = 0.3;
+    private double _openedAt = -1;
     /// <summary>The prep backdrop (ui-ux §23.1: <c>color.surface.0</c>, fully opaque) until the N1 token file exists.</summary>
     public static readonly Color PrepBackdrop = Ui.Surface0;
 
@@ -229,7 +230,14 @@ public sealed partial class BreakScreen
         // doesn't show the stage and then pop the menu over it (playtest 2026-11-16 F7).
         bool inBreak = w.InBreak && (w.IsPrepBreak || _time - _breakAt >= OpenDelay);
         _layer.Visible = inBreak || CoverAlpha > 0f;
-        if (inBreak && !_wasInBreak) OpenBreak(w);
+        if (inBreak && !_wasInBreak)
+        {
+            OpenBreak(w);
+            _openedAt = w.IsPrepBreak ? -1 : _time;
+        }
+        // After a wave the panels fade in over the arena instead of popping up (playtest 2026-12-24: "wave end jarring").
+        float shown = !inBreak || _openedAt < 0 ? 1f : (float)Math.Clamp((_time - _openedAt) / (A11y.ReducedMotion ? RevealSecondsReduced : FadeInSeconds), 0.0, 1.0);
+        _canvas.Modulate = Colors.White with { A = shown };
         _wasInBreak = inBreak;
         if (!inBreak)
         {

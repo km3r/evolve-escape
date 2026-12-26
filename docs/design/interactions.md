@@ -1288,7 +1288,9 @@ Specs: `docs/design/content/strains/`, `mutations/`; numbers `content/economy-m2
 ### 12.6 Hand notes: items (old §10.3; M2, Proposed 2026-11-04)
 | ID | Item | Spec tags (+ data) | Effect | Limit |
 |---|---|---|---|---|
-| `item/ballistics-chip`, `item/surgical-steel`, `item/culture-medium`, `item/power-cell` | Ballistics Chip, Surgical Steel, Culture Medium, Power Cell | none; *rarity 1* | +10% family damage (Steel +1 armor) | higher-family rule |
+| `item/ballistics-chip`, `item/surgical-steel` | Ballistics Chip, Surgical Steel | none; *rarity 1* | +10% family damage (Steel +1 armor) | higher-family rule |
+| `item/culture-medium` | Culture Medium | none; *rarity 1, unique, link/kill* | Each kill makes your bio weapons deal +8% damage for 6 s (up to 10 times) | 10 stacks; needs kills, so weak on bosses |
+| `item/power-cell` | Power Cell | none; *rarity 1, unique* | Tech weapons charge up: +4% damage each second of a wave, up to +80% | 40 stacks; starts from zero every wave |
 | `item/riot-vest` | Riot Vest | none; *rarity 1* | +2 armor, +8 max HP | DR clamp |
 | `item/magnet-glove` | Magnet Glove | none; *rarity 1* | +40% pickup, +3% move | nearest-player pull |
 | `item/minimalist-kit` | Minimalist Kit | none; *rarity 2, unique, perCount empty-weapon-slots* | +10% dmg per empty slot | slots − 1 |
@@ -1308,7 +1310,7 @@ Specs: `docs/design/content/strains/`, `mutations/`; numbers `content/economy-m2
 | `item/field-drip` | Field Drip | none; *rarity 1, unique, link/health* | +0.2 HP per second. Heal pickups heal you 25% more. | sold once |
 | `item/firing-solution` | Firing Solution | `trigger:on-hit`; *rarity 3, unique, link/aim* | Each hand-aimed hit gives +2% attack speed for 3 s (up to 10 times). | 10 stacks, 3 s |
 | `item/hollow-needles` | Hollow Needles | none; *rarity 1, link/crit* | +80% crit damage. | crit chance caps at 100% |
-| `item/hot-mic` | Hot Mic | none; *rarity 2, unique, link/crit* | You and allies within 6 m have +8% crit chance. | the strongest aura of a kind wins; they never add up |
+| `item/hot-mic` | Hot Mic | none; *rarity 2, unique, link/crit* | Each of your crits makes you and allies within 6 m attack 5% faster for 4 s (up to 4 times) | 4 stacks, shared by every owner's Hot Mic |
 | `item/lead-apron` | Lead Apron | none; *rarity 1, link/armor* | +4 armor. -6% move speed. | total damage reduction caps at 65% |
 | `item/loose-change` | Loose Change | none; *rarity 2, unique* | +1% damage for every 15 currency you hold (up to 12%). | +12% |
 | `item/matched-set` | Matched Set | none; *rarity 2, unique* | +6% damage for each weapon you hold of your most common family. | at most 4 weapons |
@@ -1371,7 +1373,7 @@ Q-114 (M4, Proposed 2026-11-14): two unlockable characters, specs `content/chara
 | `elite-trait/hasted` | Elite: hasted | `enemy:elite` + *`elite-trait/hasted`* | speed pool; chill counters it | hasted Lungers, Asc 1, 4P | 5.4 u/s, token |
 | `elite-trait/explosive` | Elite: explosive | `enemy:elite` + *`elite-trait/explosive`* | husk, committed fuse; not on Bloaters | mass-death rings | grace, merged outline |
 
-**Linked bosses** (a boss wave's `params.link`; The Brood): one dies → the **window**, 12 / 9 / 7 / 6 s by players up (longer if someone goes out, stopped during a phase breather), in which the rest take +25% damage (same pool and +60% cap as Mark and Weaken). Missed → **Enraged**: pauses × 0.7, walking × 1.2; dashes and wind-ups unchanged, slows work as usual, never immune. All dead on one tick = won, no window. Area damage on both at once is the intended fast win.
+**Linked bosses** (a boss wave's `params.link`; The Brood): one dies → the **window**, 12 / 9 / 9 / 9 s by players up (longer if someone goes out, stopped during a phase breather), in which the rest take +25% damage (same pool and +60% cap as Mark and Weaken). Missed → **Enraged**: pauses × 0.7, walking × 1.2; dashes and wind-ups unchanged, slows work as usual, never immune. All dead on one tick = won, no window. Area damage on both at once is the intended fast win.
 
 ### 12.9 Content in data with no hand note yet
 The generator will mark these `TBD: no hand note` (listed 2026-12-19 from `game/content/base`): `weapon/auto-shotgun`, `item/targeting-chip`, `enemy/vent`, `enemy/terminal` (objective targets, rules §7.2), `enemy/warden-unit`, `enemy/lockdown-core` (bosses, rules §7.1, §7.3, §7.4). Part weapons `weapon/coilgun-arc`, `weapon/cryoflare-mines`, `weapon/shatter-baton-jab` fold into their parents (§12.1). TBD: systems-designer writes their notes through `/new-content`.

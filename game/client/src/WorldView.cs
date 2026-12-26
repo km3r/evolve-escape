@@ -1963,12 +1963,46 @@ public sealed partial class WorldView
     }
 
     private World? _renderWorld;
+    private const double LeaveSeconds = 0.5;
+    private EnemyState[] _lastEnemies = [];
+    private int _lastEnemyCount;
+    private double _leaveAt = -1;
+
+    /// <summary>
+    /// The enemies to draw. The sim clears the floor the moment a wave ends; here the ones still standing shrink away over
+    /// half a second (playtest 2026-12-24: "wave end jarring"). <paramref name="size"/> is 1 except while they leave.
+    /// </summary>
+    private ReadOnlySpan<EnemyState> EnemiesToDraw(World w, out float size)
+    {
+        size = 1f;
+        ReadOnlySpan<EnemyState> now = w.Enemies;
+        if (!ReferenceEquals(_renderWorld, w)) _lastEnemyCount = 0;
+        if (now.Length > 0)
+        {
+            if (_lastEnemies.Length < now.Length) _lastEnemies = new EnemyState[NextPow2(now.Length)]; // kept: this runs every frame
+            now.CopyTo(_lastEnemies);
+            _lastEnemyCount = now.Length;
+            _leaveAt = -1;
+            return now;
+        }
+        bool over = w.InBreak || w.RunOutcome is RunOutcome.Cleared or RunOutcome.Survived;
+        if (_lastEnemyCount == 0 || !over || w.InBreak && w.IsPrepBreak) { _lastEnemyCount = 0; return now; }
+        if (_leaveAt < 0)
+        {
+            _leaveAt = _time;
+            for (int i = 0; i < _lastEnemyCount; i++) (_lastEnemies[i].PrevX, _lastEnemies[i].PrevY) = (_lastEnemies[i].X, _lastEnemies[i].Y); // they stand still
+        }
+        float s = (float)((_time - _leaveAt) / LeaveSeconds);
+        if (s >= 1f) { _lastEnemyCount = 0; return now; }
+        size = 1f - s * s;
+        return _lastEnemies.AsSpan(0, _lastEnemyCount);
+    }
 
     private void RenderEnemies(World w, float a)
     {
+        ReadOnlySpan<EnemyState> enemies = EnemiesToDraw(w, out float size);
         _renderWorld = w;
         PrepareParts(w);
-        ReadOnlySpan<EnemyState> enemies = w.Enemies;
         int n = enemies.Length;
         EnsureEnemies(n);
         float[] b = _enemyBuf;
@@ -1999,7 +2033,7 @@ public sealed partial class WorldView
             Color mix = StatusMix(e); // §16.3 R1: four channels, never averaged; frost 1.0 = frozen
 
             int o = i * EnemyStride;
-            float sc = _enemyScale[e.Def] * (e.Elite >= 0 ? _content.Combat.EliteScale : 1f); // mesh radius 0.4 → the enemy's own
+            float sc = size * _enemyScale[e.Def] * (e.Elite >= 0 ? _content.Combat.EliteScale : 1f); // mesh radius 0.4 → the enemy's own
             // Basis columns: X = (fz, 0, -fx), Y = up, Z = forward (fx, 0, fz), all scaled; written row by row.
             if (_enemyModel[e.Def] != null)
             {

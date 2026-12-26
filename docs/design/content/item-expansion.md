@@ -36,7 +36,7 @@ How the item pool grew from 10 to 42, and why. Decision: Q-185. Numbers come fro
 |---|---|
 | Crits | Scope Shard, Hollow Needles, Nerve Stapler, Splinter Rounds, Hot Mic |
 | Explosions | Volatile Samples, Blast Casing, Wide Charge, Panic Button |
-| Kills | Feedback Loop, Volatile Samples, Quick-Release Heels |
+| Kills | Feedback Loop, Volatile Samples, Quick-Release Heels, Culture Medium |
 | Dashing | Slipstream Coil, Phase Lining, Courier Boots, Quick-Release Heels |
 | Implants | Rejection Meds (with implants from level-ups) |
 | Armor and melee | **Scar Tissue, Blood Pump, Spiked Harness** (the melee loop, 2026-12-23), Lead Apron, Pain Loop, Riot Vest, Surgical Steel |
@@ -53,7 +53,7 @@ The shop leans gently toward items that share a theme with what you own, and car
 
 ## Next steps
 1. Playtest: are they fun, are the cards clear, do combos feel like something you built?
-2. Rework or drop Hot Mic, Culture Medium and Power Cell.
+2. (Done 2026-12-25) Rework Hot Mic, Culture Medium and Power Cell: `docs/balance/2026-12-25-weak-items.md`.
 3. Icons per item (N2).
 
 ## Review notes

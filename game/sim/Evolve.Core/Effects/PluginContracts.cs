@@ -638,7 +638,7 @@ public static class PluginContracts
         public void SpawnZone(float x, float y, in ZoneSpawn z) =>
             Calls.Add($"zone {x} {y} {z.Key} {z.Radius} {z.Frames} {z.Damage} {z.Status} {z.Cap}");
 
-        public void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks) =>
+        public void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks, float radius = 0f) =>
             Calls.Add($"buff {slot} {key} {modifier.Stat} {modifier.Value} {frames} {maxStacks}");
 
         public bool ApplyStatus(int enemyId, string statusId, int owner, int weapon, int stacks)

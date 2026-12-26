@@ -37,7 +37,7 @@ public sealed partial class WorldView
         {
             string r = FeatureRenderer(f.Kind);
             bool spores = r == FeatureRenderers.Spores;
-            if ((!spores && r != FeatureRenderers.Pit) || f.State == FeatureState.Off) continue;
+            if ((!spores && r != FeatureRenderers.Pit) || f.State == FeatureState.Off || spores && w.InBreak) continue; // the wave is over: no cloud left hanging over the banner
             var key = (f.Kind, f.MinX, f.MinY);
             if (!_hazardViews.TryGetValue(key, out HazardView? v)) v = _hazardViews[key] = MakeHazard(f, spores);
             v.Seen = true;
