@@ -49,7 +49,8 @@ public partial class Main
         return true;
     }
 
-    private sealed record Shot(string Name, Action Show, Action? Hide = null);
+    /// <param name="Must">Text the state has to show, in any case (null: only that it fits).</param>
+    private sealed record Shot(string Name, Action Show, Action? Hide = null, string? Must = null);
 
     private IEnumerator<bool> FrameChecks()
     {
@@ -74,6 +75,7 @@ public partial class Main
                 shots++;
                 if (probe.Count > 0) drawn++;
                 issues.AddRange(probe.Issues($"{scale * 100:0}% {shot.Name}"));
+                if (shot.Must is string must && !probe.Shows(must)) issues.Add($"{scale * 100:0}% {shot.Name}: nothing says '{must}'");
                 foreach (string t in probe.Trimmed()) trims.Add($"{scale * 100:0}% {shot.Name}: '{t}'");
                 Ui.Ui.Probe = null;
                 shot.Hide?.Invoke();
@@ -244,6 +246,29 @@ public partial class Main
             }
             screen.ProbeHide();
         }
+
+        // BUILD with serums and items owned (none, two each, all of them twice) under no crafts, two and four, with Tips on.
+        string[] serums = [.. content.MutationList.Where(m => m.Kind == MutationKind.Serum).Select(m => m.Id)], owned = [.. content.ItemList.Select(i => i.Id)];
+        for (int n = 1; n <= 4; n++)
+            foreach ((string crafts, string[] guns) in new[] { ("no crafts", Array.Empty<string>()), ("2 crafts", ["cryo-grenade {0} 2", "tesla-coil {0} 2", "tesla-coil {0} 2"]), ("4 crafts", ["railgun {0} 2", "tesla-coil {0} 2", "tesla-coil {0} 2"]) })
+                foreach (int kinds in new[] { 0, 2, 99 })
+                {
+                    var s = new RunSession(content, new WorldSetup { Seed = 1, PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/test-3" });
+                    for (int p = 1; p <= n; p++)
+                    {
+                        foreach (string gun in guns) s.Console("give weapon " + string.Format(System.Globalization.CultureInfo.InvariantCulture, gun, p));
+                        for (int copy = 0; copy < (kinds > 2 ? 2 : 1); copy++)
+                        {
+                            foreach (string id in serums.Take(kinds)) s.Console($"give mutation {id} {p}");
+                            foreach (string id in owned.Take(kinds)) s.Console($"give item {id} {p}");
+                        }
+                    }
+                    s.Console("wave win");
+                    var screen = new Ui.BreakScreen(this) { OpenDelay = 0, Tips = TipTexts, TipsOn = _ => true };
+                    yield return new Shot($"build {n}P {crafts}, {kinds} owned", () => { screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c)); screen.ProbeState(2, false); },
+                        Must: kinds > 0 ? "serum" : null); // the names, or at least how many
+                    screen.ProbeHide();
+                }
 
         // The prep break (starting picks) and a pick that replaces an implant, then the Exchange: TRADE and its three composers.
         for (int n = 1; n <= 4; n++)

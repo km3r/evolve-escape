@@ -451,19 +451,20 @@ public sealed partial class BreakScreen
 
     private readonly record struct CraftRow(string? Header, int Entry, Rect2 Rect);
 
-    /// <summary>The BUILD tab's geometry: tiles under room for the bracket, then the craft rows in view (a window that follows the focus).</summary>
-    private readonly record struct BuildTab(Rect2[] Tiles, List<CraftRow> Rows, int Count, float ListY);
+    /// <summary>The BUILD tab's geometry: tiles under room for the bracket, then the craft rows in view (a window that follows the focus); <paramref name="End"/> is under them (or the empty state).</summary>
+    private readonly record struct BuildTab(Rect2[] Tiles, List<CraftRow> Rows, int Count, float ListY, float End);
 
     private BuildTab BuildLayout(World w, int p, Lay l)
     {
         Rect2 s = l.Section;
-        bool tight = l.Small && Ui.TextScale > 1.01f; // a quadrant at 115% packs tighter, so the third row still shows
-        float bracket = l.Large ? 32 : tight ? 12 : 14;
-        float tileH = l.Large ? MathF.Max(86, TileMin(292).Y) : l.Small ? tight ? 38 : 44 : TileMin(140).Y + Line(TLabel);
+        // A quadrant packs tighter: at most three craft rows, then your serums and items.
+        float bracket = l.Large ? 32 : l.Small ? 12 : 14;
+        float tileH = l.Large ? MathF.Max(86, TileMin(292).Y) : l.Small ? 38 : TileMin(140).Y + Line(TLabel);
         Rect2[] tiles = Cells(new Rect2(s.Position.X, s.Position.Y + bracket, s.Size.X, tileH), w.SlotsShown(p), tileH, TileGap(l));
-        float listY = tiles[0].End.Y + (l.Large ? S4 : tight ? S1 : S2);
-        float rh = l.Large ? MathF.Max(38, Line(TLabel) + 8) : tight ? Line(TMin) + 4 : MathF.Max(32, Line(TMin) + 8);
+        float listY = tiles[0].End.Y + (l.Large ? S4 : l.Small ? S1 : S2);
+        float rh = l.Large ? MathF.Max(38, Line(TLabel) + 8) : l.Small ? Line(TMin) + 4 : MathF.Max(32, Line(TMin) + 8);
         List<CraftEntry> crafts = Crafts(w, p);
+        if (crafts.Count == 0) return new BuildTab(tiles, [], 0, listY, MathF.Min(s.End.Y, listY + (l.Small ? rh : 120)));
         int focus = Math.Min(_p[p].Focus[2].Row - 1, crafts.Count - 1);
         for (int first = 0; ; first++)
         {
@@ -474,20 +475,20 @@ public sealed partial class BreakScreen
             {
                 // 1P: the group's name over it; "needs …" says it where there's no room.
                 float head = l.Large && group != crafts[i].Ready ? Line(TMin) + 2 : 0, skip = head > 0 && group != null ? S2 : 0;
-                if (y + skip + head + rh > s.End.Y + 0.5f) break;
+                if (y + skip + head + rh > s.End.Y + 0.5f || l.Small && rows.Count == 3) break;
                 y += skip;
                 if (head > 0) { rows.Add(new CraftRow(crafts[i].Ready ? "Ready now" : "One step away", -1, new Rect2(s.Position.X, y, s.Size.X, head))); y += head; }
                 group = crafts[i].Ready;
                 rows.Add(new CraftRow(null, i, new Rect2(s.Position.X, y, s.Size.X, rh)));
-                y += rh + (tight ? 2 : S1);
+                y += rh + (l.Small ? 2 : S1);
             }
-            if (first >= crafts.Count - 1 || rows.Count == 0 || focus <= rows[^1].Entry) return new BuildTab(tiles, rows, crafts.Count, listY);
+            if (first >= crafts.Count - 1 || rows.Count == 0 || focus <= rows[^1].Entry) return new BuildTab(tiles, rows, crafts.Count, listY, rows.Count > 0 ? rows[^1].Rect.End.Y : listY);
         }
     }
 
     private static float TileGap(Lay l) => l.Large ? S3 : S1;
 
-    private void DrawBuild(CanvasItem c, World w, int p, Lay l, List<Item> items, Item? cur, Panel s)
+    private void DrawBuild(CanvasItem c, World w, int p, Lay l, List<Item> items, Item? cur, float stripX)
     {
         BuildTab bt = BuildLayout(w, p, l);
         List<CraftEntry> crafts = Crafts(w, p);
@@ -507,12 +508,15 @@ public sealed partial class BreakScreen
             else if (l.Small) WeaponCell(c, w, p, r, i, TMin, focus, !focus && target.Contains(i));
             else WeaponTile(c, w, p, l, r, i, focus, !focus && target.Contains(i));
         }
-        float listEnd = crafts.Count == 0 ? bt.ListY + 120 : bt.Rows.Count > 0 ? bt.Rows[^1].Rect.End.Y : bt.ListY;
-        if (l.Large) OwnedList(c, w, p, new Rect2(l.Section.Position.X, listEnd + S5, l.Section.Size.X, l.Section.End.Y - listEnd - S5));
+        int hidden = crafts.Count - bt.Rows.Count(r => r.Header == null);
+        string more = hidden > 0 ? $"▲▼ +{hidden} more" : "";
+        if (hidden > 0) Ui.TextMid(c, l.Strip.Position, l.Strip.Size.Y, more, TMin, Ui.Txt2, null, l.Strip.Size.X, HorizontalAlignment.Right);
+        if (OwnedRect(w, p, l, bt) is Rect2 own) OwnedList(c, w, p, l, own);
+        else OwnedCounts(c, w, p, l.Strip, stripX, l.Strip.End.X - (hidden > 0 ? Ui.Width(more, TMin) + S4 : 0));
         if (crafts.Count == 0)
         {
             const string none = "Nothing to combine yet.";
-            EmptyState(c, new Rect2(l.Section.Position.X, bt.ListY, l.Section.Size.X, MathF.Min(l.Section.End.Y - bt.ListY, l.Small ? 64 : 120)),
+            EmptyState(c, new Rect2(l.Section.Position.X, bt.ListY, l.Section.Size.X, bt.End - bt.ListY),
                 l.Small ? [none] : [none + " A second copy of a weapon you own combines.", none]);
             return;
         }
@@ -531,20 +535,64 @@ public sealed partial class BreakScreen
             float room = row.Rect.Size.X - 2 * S3 - (e.Value.Length > 0 ? Ui.Width(e.Value, TLabel, Ui.Bold) + S3 : 0);
             ListRow(c, row.Rect, Ui.First(room, TLabel, Ui.Bold, [e.Text, .. e.Short ?? []]), e.Value, cur is { Kind: Kind.Craft } f && f.Index == row.Entry);
         }
-        int hidden = crafts.Count - bt.Rows.Count(r => r.Header == null);
-        if (hidden > 0) Ui.TextMid(c, l.Strip.Position, l.Strip.Size.Y, $"▲▼ +{hidden} more", TMin, Ui.Txt2, null, l.Strip.Size.X, HorizontalAlignment.Right);
     }
 
-    /// <summary>1P: every serum and item you hold, by name (playtest 2026-12-24: "no way to see acquired serums/items"). What each does is in View.</summary>
-    private static void OwnedList(CanvasItem c, World w, int p, Rect2 r)
+    // ------------------------------------------------------------------ what you own
+
+    /// <summary>What a player holds of one kind, duplicates grouped ("Adrenal Serum ×2"). <paramref name="brief"/>: My build's short names.</summary>
+    private static List<string> OwnedNames(World w, int p, bool serums, bool brief)
     {
-        var chips = new List<(string Text, string Glyph)>();
-        foreach (var g in w.Mutations(p).ToArray().Where(id => w.Content.Mutation(id).Kind == MutationKind.Serum).GroupBy(x => x))
-            chips.Add((w.Content.Mutation(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : ""), G.Serum));
-        foreach (var g in w.Items(p).ToArray().GroupBy(x => x))
-            chips.Add((w.Content.Item(g.Key).Display + (g.Count() > 1 ? $" ×{g.Count()}" : ""), G.Item));
+        List<(string Name, int Count)> own = serums
+            ? [.. w.Mutations(p).ToArray().Where(id => w.Content.Mutation(id).Kind == MutationKind.Serum).GroupBy(x => x).Select(g => (w.Content.Mutation(g.Key).Display, g.Count()))]
+            : [.. w.Items(p).ToArray().GroupBy(x => x).Select(g => (w.Content.Item(g.Key).Display, g.Count()))];
+        string Name(string full) => brief && BuildSheet.ShortName(full) is var s && own.Count(o => BuildSheet.ShortName(o.Name) == s) == 1 ? s : full;
+        return [.. own.Select(o => Name(o.Name) + (o.Count > 1 ? $" ×{o.Count}" : ""))];
+    }
+
+    private static (int Serums, int Items) OwnedCount(World w, int p) => (w.Mutations(p).ToArray().Count(id => w.Content.Mutation(id).Kind == MutationKind.Serum), w.Items(p).Count);
+
+    /// <summary>
+    /// Where BUILD lists your serums and items: what the crafts leave (1P: rows of chips; 2P+: "Serums: …" and
+    /// "Items: …", one line each in a quadrant; 1–2P keep the help line under it free). Null when you own nothing or it doesn't fit; the strip then has the counts.
+    /// </summary>
+    private static Rect2? OwnedRect(World w, int p, Lay l, BuildTab bt)
+    {
+        (int serums, int items) = OwnedCount(w, p);
+        if (serums + items == 0) return null;
+        float line = Line(TMin), y = bt.End + (l.Small ? S1 : S5), end = l.Section.End.Y - (l.Small ? 0 : line + S1);
+        float need = l.Large ? line + S1 + ChipH : line * (Math.Min(serums, 1) + Math.Min(items, 1)) + (l.Small ? 0 : S2);
+        return y + need > end + 0.5f ? null : new Rect2(l.Section.Position.X, y, l.Section.Size.X, l.Small ? need : end - y);
+    }
+
+    /// <summary>Every serum and item you hold, by name (playtest 2026-12-24: "no way to see acquired serums/items"). What each does is in View.</summary>
+    private static void OwnedList(CanvasItem c, World w, int p, Lay l, Rect2 r)
+    {
+        if (!l.Large)
+        {
+            float line = Line(TMin), y0 = r.Position.Y, x0 = Ui.Width("Serums: ", TMin);
+            float gap = l.Small ? 0 : S2; // between the two kinds
+            int lines = (int)((r.Size.Y - gap + 0.5f) / line);
+            foreach (bool serum in new[] { true, false })
+            {
+                List<string> brief = OwnedNames(w, p, serum, true);
+                if (brief.Count == 0) continue;
+                int max = serum && w.Items(p).Count > 0 ? lines - 1 : lines; // the items keep a line
+                List<(string Names, string More)> rows = OwnedLines(serum ? brief : OwnedNames(w, p, serum, false), brief, r.Size.X - x0, max);
+                Ui.Text(c, new Vector2(r.Position.X, y0), serum ? "Serums:" : "Items:", TMin, Ui.Txt2);
+                foreach ((string names, string more) in rows)
+                {
+                    float at = r.Position.X + x0;
+                    at += Ui.Text(c, new Vector2(at, y0), names, TMin, Ui.Txt);
+                    Ui.Text(c, new Vector2(at, y0), more, TMin, Ui.Txt2);
+                    y0 += line;
+                }
+                lines -= rows.Count;
+                y0 += gap;
+            }
+            return;
+        }
+        List<(string Text, string Glyph)> chips = [.. OwnedNames(w, p, true, false).Select(n => (n, G.Serum)), .. OwnedNames(w, p, false, false).Select(n => (n, G.Item))];
         float x = r.Position.X, y = r.Position.Y + Line(TMin) + S1;
-        if (chips.Count == 0 || y + ChipH > r.End.Y) return;
         Caps(c, r.Position, "Your serums and items", r.Size.X);
         for (int i = 0; i < chips.Count; i++)
         {
@@ -558,6 +606,57 @@ public sealed partial class BreakScreen
                 return;
             }
             x += Chip(c, new Vector2(x, y), ChipKind.Status, chips[i].Text, chips[i].Glyph) + S2;
+        }
+    }
+
+    /// <summary>The names on at most <paramref name="max"/> lines: whole if they all fit, else short, and then as many as fit with "+n more" after the last.</summary>
+    private static List<(string Names, string More)> OwnedLines(List<string> full, List<string> brief, float room, int max)
+    {
+        float sep = Ui.Width(", ", TMin);
+        foreach (List<string> names in new[] { full, brief })
+        {
+            float[] wide = [.. names.Select(n => Ui.Width(n, TMin) + sep)];
+            for (int k = names.Count; k >= 0; k--)
+            {
+                string more = k == names.Count ? "" : $"{(k > 0 ? "  " : "")}+{names.Count - k} more";
+                var rows = new List<string>();
+                float x = 0;
+                for (int i = 0, from = 0; i < k; i++)
+                {
+                    if (x + wide[i] > room && i > from) { rows.Add(string.Join(", ", names[from..i]) + ","); from = i; x = 0; }
+                    x += wide[i];
+                    if (i == k - 1) rows.Add(string.Join(", ", names[from..k]));
+                }
+                if (rows.Count == 0) rows.Add("");
+                if (rows.Count <= max && x + Ui.Width(more, TMin) <= room) return [.. rows.Select((n, i) => (n, i == rows.Count - 1 ? more : ""))];
+                if (names == full && full != brief) break; // whole names don't all fit
+            }
+        }
+        return [];
+    }
+
+    /// <summary>No room for the names: how many you own, right-aligned in the strip between <paramref name="x"/> and <paramref name="end"/> (words, else glyphs; View has the names).</summary>
+    private static void OwnedCounts(CanvasItem c, World w, int p, Rect2 strip, float x, float end)
+    {
+        (int serums, int items) = OwnedCount(w, p);
+        var parts = new List<(string Glyph, string N, string Word)>();
+        if (serums > 0) parts.Add((G.Serum, $"{serums}", serums == 1 ? "serum" : "serums"));
+        if (items > 0) parts.Add((G.Item, $"{items}", items == 1 ? "item" : "items"));
+        string words = string.Join(" · ", parts.Select(o => $"{o.N} {o.Word}"));
+        if (words.Length == 0) return;
+        if (Ui.FitsAt(words, TMin, end - x))
+        {
+            Ui.TextMid(c, new Vector2(x, strip.Position.Y), strip.Size.Y, words, TMin, Ui.Txt2, null, end - x, HorizontalAlignment.Right);
+            return;
+        }
+        float need = parts.Sum(o => IconMin + S1 + Ui.Width(o.N, TMin)) + S3 * (parts.Count - 1);
+        if (need > end - x) return;
+        float gx = end - need;
+        foreach ((string glyph, string n, _) in parts)
+        {
+            Ui.Draw(c, glyph, new Vector2(gx, strip.Position.Y + (strip.Size.Y - IconMin) / 2), IconMin, Ui.Txt2);
+            Ui.TextMid(c, new Vector2(gx + IconMin + S1, strip.Position.Y), strip.Size.Y, n, TMin, Ui.Txt2);
+            gx += IconMin + S1 + Ui.Width(n, TMin) + S3;
         }
     }
 

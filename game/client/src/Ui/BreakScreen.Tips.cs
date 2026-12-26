@@ -87,7 +87,7 @@ public sealed partial class BreakScreen
         if (section == 2)
         {
             BuildTab bt = BuildLayout(w, p, l);
-            return l.Section.End.Y - (bt.Rows.Count > 0 ? bt.Rows[^1].Rect.End.Y : bt.ListY + 120);
+            return l.Section.End.Y - (l.Small && OwnedRect(w, p, l, bt) is Rect2 own ? own.End.Y : bt.End); // 1–2P: the list stays above the help line
         }
         if (section is 0 or 1) return l.Small ? 0 : l.Section.End.Y - l.FocusY - Line(TBody) * 3 - S2;
         List<Item> items = Items(w, p, section, l);
