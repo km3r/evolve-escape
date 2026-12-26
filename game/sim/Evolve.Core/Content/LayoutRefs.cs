@@ -21,6 +21,10 @@ public sealed record PointsRef
     /// <summary>The layout set's name, or null for inline points.</summary>
     public string? Layout { get; init; }
 
+    /// <summary>No points and no layout named.</summary>
+    [JsonIgnore]
+    public bool IsEmpty => Layout == null && Inline is not { Length: > 0 };
+
     public static implicit operator PointsRef(float[][] points) => new() { Inline = points };
 
     /// <summary>The points: inline ones as they are, a layout set's from <paramref name="layouts"/> (none if it isn't there).</summary>

@@ -353,6 +353,7 @@ public sealed partial class WorldView
         RenderZones(world); // the plain zones and renderer/stripes features
         RenderWallSegments(world); // renderer/wall-segment features (the force-field doors)
         RenderFloorHazards(world); // renderer/spores and renderer/pit features (Biome 2)
+        RenderEngines(world); // renderer/engine: the lift engines of an Ascend wave
         RenderAttackSources(world); // rig-driver/attack-sources: where a boss's attacks come from (G1)
         if (!Cinematic) RenderTelegraphs(world);
         RenderOvergrown(world, alpha); // tunnel trails, heal cords, healing motes

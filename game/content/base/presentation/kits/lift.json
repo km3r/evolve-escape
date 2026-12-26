@@ -1,0 +1,20 @@
+{
+  "id": "kit/lift",
+  "outline": 0,
+  "segment": 2,
+  "pieces": {
+    "wall": "res://art/kit/env_containment-wall.glb",
+    "cover": "res://art/kit/env_containment-cover.glb",
+    "pillar": "res://art/kit/env_containment-pillar.glb",
+    "breakable": "res://art/kit/env_containment-pillar.glb",
+    "crate": "res://art/kit/env_containment-crate.glb",
+    "door": "res://art/kit/env_containment-door.glb"
+  },
+  "notes": "Biome 3 prototype (docs/design/content/biomes/long-lift.md): Containment pieces, dark steel deck. Its own kit comes with the biome's art.",
+  "floor": {
+    "color": "#33383F",
+    "seam": "#262A30",
+    "panel": 2,
+    "checker": 0.05
+  }
+}

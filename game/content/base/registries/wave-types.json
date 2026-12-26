@@ -56,6 +56,15 @@
       "cameraFramesObjectives": true
     },
     {
+      "id": "wave-type/ascend",
+      "display": "Ascend",
+      "objective": "objective/ascend",
+      "icon": "▲",
+      "hudGoal": "Keep the engine running",
+      "howTo": "If the engine stops, stand beside it",
+      "hudFailText": "POWER FAILS IN"
+    },
+    {
       "id": "wave-type/boss",
       "display": "Mini-boss",
       "objective": "objective/boss",

@@ -99,6 +99,8 @@ public sealed partial class World
         _objZones.Clear();
         _objSpawnPoints.Clear();
         _objSpawnScale = 1f;
+        _guarded.Clear();
+        _guardFlow = null;
         Array.Clear(_exited);
         _features.Clear(); // every arena feature goes (static ones are placed again after the arena is set)
         ApplyWalls();
@@ -141,6 +143,7 @@ public sealed partial class World
         MixShareHurtHash(ref h); // the arena features, in the old lists' byte order (World.Features.cs)
         for (int p = 0; p < SimConstants.MaxPlayers; p++) StateHash.Mix(ref h, _exited[p] ? 1 : 0);
         MixTimedFeatureHash(ref h);
+        MixGuardedHash(ref h); // nothing without guarded things, so older waves hash as before
         foreach ((float x, float y) in _objSpawnPoints) { StateHash.Mix(ref h, x); StateHash.Mix(ref h, y); }
     }
 
@@ -237,6 +240,12 @@ public sealed partial class World
         public void TickBossDirector(int enemyId) => w.TickBossDirector(enemyId);
         public void LinkBosses(BossLinkParams link) => w.LinkBosses(link);
         public BossLinkState TickBossLink() => w.TickBossGroup();
+        public int Tick => w.Tick;
+        public IReadOnlyList<GuardedState> Guarded => w._guarded;
+        public void PlaceGuarded(GuardedState state) => w._guarded.Add(state);
+        public void SetGuarded(int index, GuardedState state) => w._guarded[index] = state;
+        public void PushEnemies(float x, float y, float radius, float distance) => w.PushEnemiesFrom(x, y, radius, distance);
+        public void Cue(string cue, float x, float y, float value) => w.RaiseCue(w._content.CueIndex(cue), -1, -1, x, y, value);
         public ref Pcg32 Random => ref w.Rng.System(RngSystem.Encounters);
 
         public int Kills => w._waveKills;

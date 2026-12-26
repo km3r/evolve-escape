@@ -156,6 +156,15 @@ public interface IEnemyContext
 
     // ---- bosses (M3 Issue 13)
 
+    /// <summary>Walk to the closest thing the team guards (Ascend's engines), round walls.</summary>
+    void MoveToGuarded(float speedScale = 1f) => MoveAlongFlow(speedScale);
+    /// <summary>There is one that can be attacked; <paramref name="distance"/> is from this enemy's edge to its body.</summary>
+    bool GuardedInReach(out float distance) { distance = float.MaxValue; return false; }
+    /// <summary>Damage the closest one.</summary>
+    void HurtGuarded(float damage) { }
+    /// <summary>Ticks since a player last hurt this enemy (1000 = long ago or never).</summary>
+    int TicksSinceHit => 1000;
+
     /// <summary>The boss phase (0-based) of this enemy; 0 for others.</summary>
     int BossPhase { get; }
 

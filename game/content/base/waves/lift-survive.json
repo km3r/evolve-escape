@@ -1,0 +1,61 @@
+{
+  "id": "wave/lift-survive",
+  "display": "Survive: Lift Deck",
+  "notes": "docs/design/content/biomes/long-lift.md, build step 1 (prototype): the same crowd without an engine, to compare. Numbers are for a fresh build, so it can be played on its own.",
+  "type": "wave-type/survive",
+  "params": {
+    "seconds": 45
+  },
+  "arena": "arena/lift-deck",
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/cutter",
+      "enemy/stalker"
+    ],
+    "poolWeights": [
+      9,
+      3,
+      2
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 6,
+    "spawnMarkerTicks": 30,
+    "points": {
+      "layout": "landings"
+    },
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 2.8,
+      "rampSeconds": 12,
+      "rampFrom": 0.5,
+      "playerMultiplier": [
+        1.0,
+        1.4,
+        1.75,
+        2.1
+      ],
+      "maxAlive": [
+        45,
+        60,
+        75,
+        90
+      ],
+      "enemyHpMultiplier": [
+        0.9,
+        0.99,
+        1.08,
+        1.17
+      ],
+      "eliteChance": 0.02,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    }
+  },
+  "hardLimitSeconds": 90
+}

@@ -1894,6 +1894,7 @@ public sealed partial class World
             if (_active[p] && !_out[p]) targets[targetCount++] = (_x[p], _y[p]);
         if (Tick % FlowRebuildTicks == 0) _flow.Build(targets[..targetCount]);
         if (targetCount == 0) return;
+        BuildGuardFlow();
 
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
         _grid.Build(enemies);
@@ -1925,7 +1926,7 @@ public sealed partial class World
 
             float speed = _enemyRunner.Claim switch
             {
-                MoveClaim.Flow => def.Stats.MoveSpeed * _enemyRunner.ClaimSpeed,
+                MoveClaim.Flow or MoveClaim.Guarded => def.Stats.MoveSpeed * _enemyRunner.ClaimSpeed,
                 MoveClaim.Direction => _enemyRunner.ClaimSpeed,
                 _ => 0f,
             } * SlowFactor(e);
@@ -1954,6 +1955,12 @@ public sealed partial class World
             {
                 mx = _enemyRunner.ClaimX;
                 my = _enemyRunner.ClaimY;
+            }
+            else if (_enemyRunner.Claim == MoveClaim.Guarded)
+            {
+                (mx, my) = GuardDirection(e.X, e.Y);
+                if (mx == 0f && my == 0f && NearestGuarded(e.X, e.Y, out _, out float gx, out float gy, out float gd) && gd > EnemyRadius(e))
+                    (mx, my) = ((gx - e.X) / gd, (gy - e.Y) / gd); // beside it: up to its side
             }
             else if (_enemyRunner.Claim == MoveClaim.Flow && best > contact * contact)
             {
@@ -3085,7 +3092,7 @@ public sealed partial class World
         return h;
     }
 
-    private enum MoveClaim : byte { None, Hold, Flow, Direction }
+    private enum MoveClaim : byte { None, Hold, Flow, Direction, Guarded }
 
     /// <summary>Freeze (and later stun) cancels attacks: telegraphs drop, every behaviour goes back to idle.</summary>
     private void InterruptBehaviours(ref EnemyState e)
@@ -3284,6 +3291,18 @@ public sealed partial class World
         }
 
         public bool ClearShot(float x, float y) => world._arena.ShotClear(Me.X, Me.Y, x, y);
+
+        public void MoveToGuarded(float speedScale = 1f) => (Claim, ClaimDash, ClaimSpeed) = (MoveClaim.Guarded, false, speedScale);
+
+        public bool GuardedInReach(out float distance)
+        {
+            bool any = world.NearestGuarded(Me.X, Me.Y, out _, out _, out _, out distance);
+            distance -= world.EnemyRadius(Me);
+            return any;
+        }
+
+        public void HurtGuarded(float damage) { if (world.NearestGuarded(Me.X, Me.Y, out int g, out _, out _, out _)) world.HurtGuarded(g, damage); }
+        public int TicksSinceHit => Me.SinceHit;
 
         public void MoveAlongFlow(float speedScale = 1f)
         {
