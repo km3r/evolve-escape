@@ -66,6 +66,8 @@ public partial class Main : Node3D
     private string[] _characters = []; // picks per slot (character select or --character)
     private Ui.SelectScreen? _select;
     private Ui.MainMenu? _menu;
+    private MenuScene? _menuScene; // the live 3D backdrop (presentation/menu-scene.json); null = flat background
+    private bool _menuSceneTried;
     private GS _settings = new();
     private bool _saveSettings = true, _applyVideo = true;
     private string[] _menuKeys = [];
@@ -1017,6 +1019,12 @@ public partial class Main : Node3D
         _mode = Mode.Menu;
         Ui.Ui.Content = _content; // a tuned run's content stays with that run
         EnsureMenu();
+        if (!_menuSceneTried && Array.IndexOf(OS.GetCmdlineUserArgs(), "--no-menu-scene") < 0)
+            _menuScene = MenuScene.Create(this, _content!, MenuFile("menu-scene.json"));
+        if (!_menuSceneTried && Arg(OS.GetCmdlineUserArgs(), "--menu-scene-at") is string msa) _menuScene?.Skip(double.Parse(msa, CultureInfo.InvariantCulture));
+        _menuSceneTried = true;
+        _menuScene?.Show();
+        _menu!.SceneBehind = () => _menuScene is { Visible: true };
         if (title) _menu!.OpenTitle();
         else _menu!.Open();
         foreach (string keys in _menuKeys) _menu.Script(keys);
@@ -1100,10 +1108,12 @@ public partial class Main : Node3D
         _input.Poll();
         // --fake-pads with --menu-keys: virtual pads show as connected devices (agents' 1–4 pad screenshots of the menu and Lab).
         var devices = _fakePads > 0 ? _input.Devices.Concat(Enumerable.Range(0, _fakePads).Select(i => DeviceId.Pad(90 + i))).ToList() : _input.Devices.ToList();
+        _menuScene?.Update(delta);
         Ui.MenuAction action = _menu!.Update(delta, devices, _input.KeyboardSuppressed);
         if (action is Ui.MenuAction.Play or Ui.MenuAction.Playtest)
         {
             _menu.Close();
+            _menuScene?.Hide();
             // The title's device joins as P1 (Q-104); the device that confirmed joins next if it's a different one (Q-105).
             _joinOnSelect.Clear();
             foreach (DeviceId? d in new[] { _menu.TitleDevice, _menu.ActedBy })
@@ -1389,6 +1399,7 @@ public partial class Main : Node3D
             return;
         }
         if (_screenshotPath == null || _elapsed < _screenshotAt) return;
+        if (_menuScene is { Visible: true }) GD.Print(_menuScene.Cost());
         Error err = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
         GD.Print($"screenshot {(err == Error.Ok ? "saved" : "FAILED " + err)}: {_screenshotPath}");
         _screenshotPath = null;
@@ -1501,6 +1512,17 @@ public partial class Main : Node3D
         GD.Print($"{(killsOk ? "PASS" : "FAIL")}  content round-trip: P1 killed {kills}/{setup.Enemies.Length} crawlers");
         GD.Print($"{(verify.Ok ? "PASS" : "FAIL")}  {verify}");
         bool renderOk = SelfTestRender(content);
+        renderOk &= SelfTestMenuScene(content);
+        ulong lap60 = _menuLap;
+        renderOk &= SelfTestMenuScene(content, 1.0 / 37.0);
+        bool sameLap = lap60 == _menuLap;
+        renderOk &= sameLap;
+        GD.Print($"{(sameLap ? "PASS" : "FAIL")}  menu scene: the same lap at 60 and 37 fps (state {lap60:X16} and {_menuLap:X16})");
+        bool motion = A11y.ReducedMotion;
+        A11y.ReducedMotion = true; // a still camera makes a different fight: it has to loop too
+        renderOk &= SelfTestMenuScene(content);
+        A11y.ReducedMotion = motion;
+        renderOk &= SelfTestRigs(content);
 
         // Presentation data (Issue 24): a missing model falls back to greybox with a warning, never an error.
         var pres = new Presentation();
@@ -1778,6 +1800,81 @@ public partial class Main : Node3D
             for (int st = 0; st < content.Statuses.Count; st++)
                 if (e.StatusStacks(st) > 0) { burning++; break; }
         GD.Print($"{(ok ? "PASS" : "FAIL")}  instanced render: {view.VisibleEnemies} enemies, {view.VisibleProjectiles} projectiles (+trails) match the sim every frame; {burning} enemies with a status");
+        return ok;
+    }
+
+    /// <summary>
+    /// Every enemy with limbs ("creature.limbs"), as its game and its hero model: the bones it names exist, planted feet
+    /// stay put while the body walks over them, and hands stay on what they hold (WorldView.Creatures.cs).
+    /// </summary>
+    private bool SelfTestRigs(ContentSet content)
+    {
+        bool all = true;
+        foreach (bool hero in new[] { false, true })
+            foreach (EnemyDef def in content.EnemyList)
+            {
+                var root = new Node3D();
+                AddChild(root);
+                var view = new WorldView(root, content, cinematic: hero);
+                if (view.Presentation.Entry(def.Id)?.Creature is not { Limbs.Count: > 0 }) { root.Free(); continue; }
+                view.Rig = new WorldView.RigCheck();
+                var world = new World(content, new WorldSetup { PlayerCount = 1, PlayerCharacters = ["character/baseline"], Seed = 3 });
+                world.SetGodMode(0, true);
+                world.SpawnEnemy(def.Id, 12f, 4f);
+                var commands = new PlayerCommand[SimConstants.MaxPlayers];
+                for (int t = 0; t < 10 * SimConstants.TickRate; t++)
+                {
+                    commands[0] = new PlayerCommand(MathF.Sin(t * 0.012f), MathF.Cos(t * 0.012f) * 0.6f, 0f, 0f, 0u); // keeps moving, so they follow
+                    world.Step(commands);
+                    view.Render(world, 1f, (float)SimConstants.TickSeconds);
+                }
+                WorldView.RigCheck r = view.Rig;
+                float slip = r.Slid / Math.Max(0.01f, r.Walked);
+                bool ok = r.Found == r.Named && r.Steps > 30 && slip < 0.15f && r.Grip < 0.02f && r.Jump < 0.2f;
+                all &= ok;
+                GD.Print(FormattableString.Invariant($"{(ok ? "PASS" : "FAIL")}  rig {def.Id}{(hero ? " (hero)" : "")}: {r.Found}/{r.Named} limbs, planted feet slide {slip:P0} of the ground covered ({r.Steps} samples), hands within {r.Grip:0.000} of their grip, largest move in a frame {r.Jump:0.00} u"));
+                root.Free();
+            }
+        return all;
+    }
+
+    /// <summary>The menu backdrop loads its hero models, keeps a fight going and hides cleanly (MenuScene.cs).</summary>
+    private ulong _menuLap; // the last lap's end state (hash)
+
+    private bool SelfTestMenuScene(ContentSet content, double frame = 1.0 / 60.0)
+    {
+        if (MenuScene.Create(this, content, MenuFile("menu-scene.json")) is not { } scene) { GD.Print("FAIL  menu scene: not built"); return false; }
+        scene.Show();
+        // One whole lap, up to the moment it starts again: a fight all the way, then the floor clear and him on his mark.
+        int least = int.MaxValue, kills = 0, before = 0;
+        float far = 0f, x = 0f, y = 0f, calm = 0f;
+        bool up = true, clear = false;
+        int busy = 0;
+        var dodges = new System.Collections.Generic.List<int>();
+        Evolve.Core.Simulation.World lap = scene.World;
+        for (int f = 0; f < 60 * 200 && scene.World == lap; f++)
+        {
+            int n = lap.Enemies.Length;
+            kills += Math.Max(0, before - n);
+            before = n;
+            if (n > 0) busy = lap.Tick;
+            calm = (lap.Tick - busy) / 60f;
+            if (lap.IsDashing(0) && (dodges.Count == 0 || lap.Tick > dodges[^1] + 30)) dodges.Add(lap.Tick);
+            if (scene.Fighting) least = Math.Min(least, n);
+            (x, y) = lap.Position(0);
+            far = Math.Max(far, Math.Max(Math.Abs(x), Math.Abs(y)));
+            up &= !lap.IsOut(0);
+            clear = n == 0 && lap.Projectiles.Length == 0 && MathF.Abs(x - scene.Mark.X) + MathF.Abs(y - scene.Mark.Y) < 0.02f;
+            scene.Update(frame);
+        }
+        bool looped = scene.World != lap, inFrame = far < 5.5f;
+        scene.Hide();
+        int tick = scene.World.Tick;
+        scene.Update(1.0);
+        bool held = scene.World.Tick == tick;
+        _menuLap = lap.ComputeHash();
+        bool ok = scene.Warnings.Count == 0 && least >= 3 && kills >= 10 && inFrame && up && held && looped && clear;
+        GD.Print($"{(ok ? "PASS" : "FAIL")}  menu scene{(A11y.ReducedMotion ? " (reduced motion)" : "")}: one lap of {lap.Tick / 60f:0} sim s, {kills} kills, {dodges.Count} dodges ({string.Join(", ", dodges.Select(t => FormattableString.Invariant($"{t / 60f:0.0}")))} s), never under {least} enemies in the fight, character within {far:0.0} u {(up ? "and up" : "but OUT")}, {(looped && clear ? $"loops cleanly after {calm:0.0} s of calm" : $"loop seam: {before} enemies left, he is at ({x:0.00}, {y:0.00})")}, {(held ? "holds" : "RUNS")} while hidden{string.Concat(scene.Warnings.Select(w => "; " + w))}");
         return ok;
     }
 

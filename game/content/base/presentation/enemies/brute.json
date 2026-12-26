@@ -1,6 +1,7 @@
 {
   "id": "enemy/brute",
   "model": "res://art/enemies/enm_brute.glb",
+  "hero": { "model": "res://art/hero/hero_brute.glb" },
   "scale": 1.48,
   "yOffset": 0,
   "accents": [

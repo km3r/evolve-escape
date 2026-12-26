@@ -15,6 +15,7 @@
   "pickup":      { "prefix": "pik", "triangles": 100,   "texture": 512,  "size_class": "small floating pickup, 0.4 m",  "pose": "the object alone, front view", "materials": 3, "shipped_texture": 0 },
   "stage-kit":   { "prefix": "env", "triangles": 800,   "texture": 1024, "size_class": "modular arena kit piece",       "pose": "the object alone, three-quarter front view", "materials": 4, "shipped_texture": 0 },
   "shop-kit":    { "prefix": "shp", "triangles": 800,   "texture": 1024, "size_class": "shop furniture or machine",     "pose": "the object alone, three-quarter front view", "materials": 4, "shipped_texture": 0 },
+  "hero":        { "prefix": "hero", "triangles": 70000, "texture": 0,   "size_class": "close-camera version of a shipped model (main menu only, a few on screen)", "pose": "the shipped model's own" },
   "vfx":         { "prefix": "vfx", "triangles": 40, "texture": 0, "size_class": "player projectile core", "pose": "the object alone, top view", "materials": 1, "shipped_texture": 0 },
 
   "icon":        { "prefix": "ico", "image_size": 1024, "out_sizes": [256, 128] },

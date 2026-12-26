@@ -1,100 +1,217 @@
 {
   "id": "enemy/guard",
   "model": "res://art/enemies/enm_guard.glb",
+  "hero": {
+    "model": "res://art/hero/hero_guard.glb"
+  },
   "scale": 1.7,
   "yOffset": 0,
   "yawDegrees": 0,
-  "accents": [
-    [
-      -0.0821,
-      0.66,
-      0.0939,
-      0.045
-    ],
-    [
-      -0.0329,
-      0.66,
-      0.1227,
-      0.05
-    ],
-    [
-      0.0241,
-      0.66,
-      0.1224,
-      0.045
-    ]
-  ],
+  "smoothNormals": true,
   "creature": {
     "face": "target",
-    "stepLength": 0.95,
+    "stepLength": 0.9,
     "turn": 7,
     "lean": 5,
     "accelLean": 5,
     "stiffness": 11,
     "damping": 0.6,
-    "bob": 0.025,
-    "roll": 3,
-    "breathe": 0.015,
+    "bob": 0.03,
+    "roll": 2.5,
+    "breathe": 0.012,
     "flinch": 7,
     "bones": [
       {
-        "bone": "leg_L",
-        "swing": 25
-      },
-      {
-        "bone": "leg_R",
-        "swing": 25,
-        "phase": 0.5
+        "bone": "body",
+        "twist": 6,
+        "tilt": 2
       },
       {
         "bone": "spine",
-        "twist": 5
+        "twist": -9,
+        "rest": [
+          3,
+          0,
+          0
+        ]
       },
       {
         "bone": "head",
-        "idle": 4,
+        "twist": 3,
+        "idle": 3,
         "idleRate": 0.4
+      },
+      {
+        "bone": "arm",
+        "rest": [
+          20,
+          18,
+          0
+        ],
+        "nod": 3,
+        "double": true,
+        "phase": 0.1
       }
     ],
     "poses": [
       {
         "shape": "Line",
-        "stage": "windup",
-        "lean": -3,
-        "crouch": 0.02,
+        "stage": "active",
+        "pulse": 0.1,
+        "hold": 0.09,
+        "lean": -2,
         "bones": {
+          "arm": [
+            -6,
+            0,
+            0
+          ],
           "spine": [
             -5,
             0,
             0
           ]
-        }
-      },
-      {
-        "shape": "Line",
-        "stage": "active",
-        "shake": 2,
-        "bones": {
-          "spine": [
-            -7,
+        },
+        "shift": {
+          "arm": [
             0,
-            0
-          ]
-        }
-      },
-      {
-        "shape": "Line",
-        "stage": "recover",
-        "recover": 0.3,
-        "bones": {
-          "spine": [
-            -3,
-            0,
-            0
+            0.004,
+            -0.035
           ]
         }
       }
+    ],
+    "duty": 0.52,
+    "stepLift": 0.1,
+    "toeOff": 32,
+    "settle": 0.05,
+    "limbs": [
+      {
+        "upper": "leg_L0",
+        "lower": "leg_L1",
+        "end": "leg_L2",
+        "toe": "leg_L3",
+        "phase": 0.5
+      },
+      {
+        "upper": "leg_R0",
+        "lower": "leg_R1",
+        "end": "leg_R2",
+        "toe": "leg_R3"
+      },
+      {
+        "upper": "arm_L0",
+        "lower": "arm_L1",
+        "end": "arm_L2",
+        "hold": "arm"
+      },
+      {
+        "upper": "arm_R0",
+        "lower": "arm_R1",
+        "end": "arm_R2",
+        "hold": "arm"
+      }
+    ],
+    "tracks": [
+      {
+        "shape": "Line",
+        "keys": [
+          {
+            "at": -0.5
+          },
+          {
+            "at": -0.18,
+            "crouch": 0.05,
+            "lean": 2,
+            "bones": {
+              "arm": [
+                -21,
+                -18,
+                0
+              ],
+              "spine": [
+                2,
+                -8,
+                0
+              ],
+              "head": [
+                3,
+                8,
+                0
+              ]
+            },
+            "shift": {
+              "arm": [
+                -0.02,
+                0.05,
+                0
+              ]
+            }
+          },
+          {
+            "at": 0,
+            "crouch": 0.05,
+            "lean": 2,
+            "bones": {
+              "arm": [
+                -21,
+                -18,
+                0
+              ],
+              "spine": [
+                2,
+                -8,
+                0
+              ],
+              "head": [
+                3,
+                8,
+                0
+              ]
+            },
+            "shift": {
+              "arm": [
+                -0.02,
+                0.05,
+                0
+              ]
+            }
+          },
+          {
+            "at": 0.34,
+            "crouch": 0.05,
+            "lean": 2,
+            "bones": {
+              "arm": [
+                -21,
+                -18,
+                0
+              ],
+              "spine": [
+                2,
+                -8,
+                0
+              ],
+              "head": [
+                3,
+                8,
+                0
+              ]
+            },
+            "shift": {
+              "arm": [
+                -0.02,
+                0.05,
+                0
+              ]
+            }
+          },
+          {
+            "at": 0.8
+          }
+        ]
+      }
     ]
   },
-  "notes": "M6 B3 r2 accepted 2026-11-15: brief v1, concept seed 7304 (user pick 4), mesh run 20261115-135346, 2,000 tris (enemy-mid), voxel-remesh cleanup (recipe creature-rebuild from the same Pixal3D mesh), flat pal_master v2 in the enemy value band, one armour colour (steel-mid); Pixal3D didn't paint the visor slit, so it is three hostile accents here. M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../guard/creature-rig.json); the model yaw is baked into the mesh (presentation yaw 0, accents turned with it); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs)."
+  "notes": "M6 B3 r2 accepted 2026-11-15: brief v1, concept seed 7304 (user pick 4), mesh run 20261115-135346, 2,000 tris (enemy-mid), voxel-remesh cleanup (recipe creature-rebuild from the same Pixal3D mesh), flat pal_master v2 in the enemy value band, one armour colour (steel-mid). v2 2026-12-25 (user: 'the lunger and the guard both need model updates and better rigging'; proposed, not yet accepted): same concept, modelled from clean solids by tools/assetgen/blender/sculpt.py (art-src/enemy-mid/guard/sculpt.json; game and hero models from one spec), 18 bones: planted feet, knees, elbows, both hands on a rifle that aims and kicks ('creature.limbs'); the visor is modelled, so the accents are gone."
 }

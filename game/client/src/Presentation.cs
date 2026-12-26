@@ -27,16 +27,22 @@ public sealed class Presentation
     public List<string> Warnings { get; } = [];
 
     /// <summary>Read every <c>presentation/*/*.json</c> under each pack in the content folder (manifest order; later packs win).</summary>
-    public static Presentation Load(string contentRoot)
+    /// <param name="hero">Close cameras: entries with a <see cref="PresentationEntry.Hero"/> model use it, with a thinner
+    /// outline, a soft rim light and received shadows.</param>
+    public static Presentation Load(string contentRoot, bool hero = false)
     {
-        var p = new Presentation();
+        var p = new Presentation { _hero = hero };
         PresentationBook book = PresentationBook.Load(contentRoot);
         foreach (PresentationEntry e in book.Entries) p.Add(e);
         foreach (Evolve.Core.Content.ValidationIssue issue in book.Issues) p.Warn($"{issue.File} › {issue.Field} › {issue.Message}; using greybox");
         return p;
     }
 
-    public void Add(PresentationEntry entry) => _entries[entry.Id] = entry;
+    private bool _hero;
+
+    public void Add(PresentationEntry entry) => _entries[entry.Id] = !_hero ? entry
+        : entry.Hero is { } h && ResourceLoader.Exists(h.Model) ? entry with { Model = h.Model, SmoothNormals = true, Outline = h.Outline, Accents = h.Accents ?? entry.Accents }
+        : entry with { Hero = null, Outline = entry.Outline * 0.4f };
 
     public PresentationEntry? Entry(string id) => _entries.GetValueOrDefault(id);
 
@@ -68,13 +74,13 @@ public sealed class Presentation
         return mesh;
     }
 
-    private static Shader? _outlineShader;
+    private static Shader? _outlineShader, _lensOutline;
 
     /// <summary>
     /// The toon look on a copy of the model: its materials get toon diffuse and specular, no metal, and an inverted-hull
     /// outline as the next pass. The generated colours stay; only the shading changes.
     /// </summary>
-    private static Mesh Styled(Mesh source, PresentationEntry e)
+    private Mesh Styled(Mesh source, PresentationEntry e)
     {
         if (!e.Toon && e.Outline <= 0f) return source;
         if (source.Duplicate() is not ArrayMesh mesh) return source;
@@ -83,7 +89,7 @@ public sealed class Presentation
         if (e.Outline > 0f)
         {
             _outlineShader ??= GD.Load<Shader>("res://shaders/outline.gdshader");
-            outline = new ShaderMaterial { Shader = _outlineShader };
+            outline = new ShaderMaterial { Shader = _hero ? _lensOutline ??= GD.Load<Shader>("res://shaders/outline_lens.gdshader") : _outlineShader };
             outline.SetShaderParameter("width", e.Outline);
         }
         for (int i = 0; i < mesh.GetSurfaceCount(); i++)
@@ -91,13 +97,21 @@ public sealed class Presentation
             Material? m = mesh.SurfaceGetMaterial(i)?.Duplicate() as Material;
             if (m is BaseMaterial3D b && e.Toon)
             {
+                // sculpt.py and hero.py store colour per vertex (no texture); the importer doesn't switch it on.
+                if (b.AlbedoTexture == null && (mesh.SurfaceGetFormat(i) & Mesh.ArrayFormat.FormatColor) != 0) b.VertexColorUseAsAlbedo = true;
                 b.DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon;
                 b.SpecularMode = BaseMaterial3D.SpecularModeEnum.Toon;
                 b.Metallic = 0f;
                 b.Roughness = 1f;
                 // Cast a ground shadow but don't receive shadows: on a lumpy generated surface the sun's shadow map
                 // self-shadows into black zebra blotches (M6 B0 r5, user: "still glitchy"). Toon bands carry the form.
-                b.DisableReceiveShadows = true;
+                b.DisableReceiveShadows = e.Hero == null || !_hero; // hero surfaces are smooth, so shadows land cleanly
+                if (_hero)
+                {
+                    b.RimEnabled = true;
+                    b.Rim = 0.12f;
+                    b.RimTint = 0.7f;
+                }
             }
             m ??= new StandardMaterial3D();
             if (outline != null) m.NextPass = outline;
@@ -115,6 +129,7 @@ public sealed class Presentation
     {
         int n = mesh.GetSurfaceCount();
         if (n < 2 || mesh.GetBlendShapeCount() > 0) return mesh;
+        if ((mesh.SurfaceGetFormat(0) & Mesh.ArrayFormat.FormatColor) != 0) return mesh; // already coloured per vertex (hero.py, sculpt.py)
         for (int i = 0; i < n; i++)
             if (mesh.SurfaceGetMaterial(i) is not BaseMaterial3D m || m.AlbedoTexture != null || mesh.SurfaceGetPrimitiveType(i) != Mesh.PrimitiveType.Triangles) return mesh;
         var groups = new List<(string Key, SurfaceTool St, BaseMaterial3D Mat)>();

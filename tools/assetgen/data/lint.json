@@ -11,7 +11,7 @@
   "contentRoots": ["game/content/base"],
   "folders": { "characters": ["character"], "enemies": ["enemy-swarm", "enemy-mid", "enemy-heavy"], "bosses": ["miniboss", "boss"],
                "weapons": ["weapon", "evolved"], "implants": ["implant"], "kit": ["stage-kit", "shop-kit"], "vfx": ["vfx"],
-               "icons": ["icon"], "pickups": ["pickup"] },
+               "icons": ["icon"], "pickups": ["pickup"], "hero": ["hero"] },
   "classOverrides": { "bos_warden-unit": "miniboss", "bos_lockdown-core": "boss", "bos_specimen-zero": "miniboss", "bos_brood-claw": "miniboss", "bos_brood-maw": "miniboss", "enm_hive-node": "enemy-heavy" },
   "paletteAtlasImages": ["pal_master"],
 

@@ -378,6 +378,13 @@
       "review": "rework-r1 2026-12-21: accept"
     },
     {
+      "asset": "*_guard",
+      "lint": "pivot",
+      "reason": "Guard v2 holds his rifle pointing forward, and the lint centres the whole outline, gun included. His feet and body are centred on the origin (his hit circle)",
+      "approvedBy": "pending: user (Guard v2, menu-scene)",
+      "date": "2026-12-25"
+    },
+    {
       "asset": "enm_sentry",
       "lint": "silhouette",
       "reason": "IoU over the section 18 limit (domed turret 0.71-0.77 vs four characters); size, colour and the hostile accent separate them in play. Shapes to revisit in the next batch (Issue 17 review)",

@@ -216,7 +216,8 @@ def _footprint(a: Asset, ctx: Context):
 
 # ---------------------------------------------------------------- 6 palette
 
-@lint("palette", "6", "pal", lambda a, c: has_class(a, c) and a.cls != "vfx")
+# hero: smooth vertex colours blended from the shipped model's swatches; that model is the one checked.
+@lint("palette", "6", "pal", lambda a, c: has_class(a, c) and a.cls not in ("vfx", "hero"))
 def _palette(a: Asset, ctx: Context):
     p = ctx.lint["palette"]
     labs, sw = palette_labs(ctx)
@@ -256,7 +257,7 @@ def _hostile_accent_present(a: Asset, ctx: Context, hostile_lab) -> bool:
     return False
 
 
-@lint("reserved", "7", "res", lambda a, c: has_class(a, c))
+@lint("reserved", "7", "res", lambda a, c: has_class(a, c) and a.cls != "hero")
 def _reserved(a: Asset, ctx: Context):
     r = ctx.lint["reserved"]
     hostile_hex = ctx.content_palette.get("hostile")

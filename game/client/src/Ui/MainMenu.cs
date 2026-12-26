@@ -124,6 +124,9 @@ public sealed partial class MainMenu
 
     public bool Visible => _layer.Visible;
 
+    /// <summary>The live 3D scene is showing behind the menu (MenuScene.cs): paint scrims over it instead of the flat background.</summary>
+    public Func<bool> SceneBehind { get; set; } = () => false;
+
     /// <summary>Launch: the "Press any button" title first.</summary>
     public void OpenTitle()
     {
@@ -689,7 +692,8 @@ public sealed partial class MainMenu
     {
         using var text = Ui.TextFor(Players); // Q-182: only the pages opened from pause know a team
         _hits.Clear();
-        Backdrop(c, new Vector2(Ui.W, Ui.H));
+        if (!_embedded && SceneBehind()) PaintScrim(c, reading: _page != ScreenIds.Title && _page != ScreenIds.Menu);
+        else Backdrop(c, new Vector2(Ui.W, Ui.H));
         if (_pages.TryGetValue(_page, out Action<UiCanvas>? paint)) paint(c); // the page's plug-in
         _router.FirstFrame(_page);
         if (_time < _toastUntil)
@@ -697,6 +701,24 @@ public sealed partial class MainMenu
             float w = Ui.Width(_toast, TBody) + 2 * S3 + 2;
             Kit.Kit.Toast(c, new Rect2((Ui.W - w) / 2, 96, w, ToastH), _toast); // under the device chips (§18.3)
         }
+    }
+
+    /// <summary>
+    /// Keeps text readable over the live scene: the title and home shade only the left column (where their text is) and
+    /// thin bands at the top and bottom; the reading pages (help, settings, Lab, playtest) dim all of it.
+    /// </summary>
+    private static void PaintScrim(UiCanvas c, bool reading)
+    {
+        var dark = Ui.Surface0;
+        if (reading) { c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), dark with { A = 0.92f }); return; }
+        void Fade(Rect2 r, float left, float right, float top, float bottom) => c.DrawPolygon(
+            [r.Position, new Vector2(r.End.X, r.Position.Y), r.End, new Vector2(r.Position.X, r.End.Y)],
+            [dark with { A = left * top }, dark with { A = right * top }, dark with { A = right * bottom }, dark with { A = left * bottom }]);
+        float x0 = -c.Offset.X / c.DesignScale, y0 = -c.Offset.Y / c.DesignScale, w = c.DesignSize.X, h = c.DesignSize.Y;
+        c.DrawRect(new Rect2(x0, y0, 320 - x0, h), dark with { A = 0.82f });
+        Fade(new Rect2(320, y0, 480, h), 0.82f, 0f, 1f, 1f);
+        Fade(new Rect2(x0, y0, w, 120), 1f, 1f, 0.6f, 0f);
+        Fade(new Rect2(x0, y0 + h - 130, w, 130), 1f, 1f, 0f, 0.75f);
     }
 
     /// <summary>The hint bar, ending at y 776.</summary>
@@ -721,13 +743,16 @@ public sealed partial class MainMenu
 
     private void PaintTitle(UiCanvas c)
     {
-        Ui.TextMid(c, new Vector2(0, 170), 132, "EVOLVE", Wordmark, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
-        float cw = ChipWidth(WorkingTitle);
-        Chip(c, new Vector2((Ui.W - cw) / 2, 302 + S3), ChipKind.Status, WorkingTitle);
+        // Over the live scene the title stands where home's does (the fight is on the right); without it, centred.
+        bool scene = SceneBehind();
+        float tx = scene ? 80 : 0, tw = scene ? 560 : Ui.W, cw = ChipWidth(WorkingTitle);
+        HorizontalAlignment ta = scene ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        Ui.TextMid(c, new Vector2(tx, scene ? 136 : 170), scene ? 108 : 132, "EVOLVE", Wordmark, Ui.Txt, Ui.Bold, tw, ta);
+        Chip(c, scene ? new Vector2(tx, 252) : new Vector2((Ui.W - cw) / 2, 302 + S3), ChipKind.Status, WorkingTitle);
         float a = A11y.Pulse(_time, 0.4f); // 60↔100% at 1 Hz, no flash; static with reduced motion (§20.7.3)
         float y = 520;
-        Ui.Text(c, new Vector2(0, y), "Press any button", TTitle, Ui.Txt with { A = a }, Ui.Bold, Ui.W, HorizontalAlignment.Center);
-        Ui.Text(c, new Vector2(0, y + Line(TTitle) + S2), "controller, keyboard or mouse", TMin, Ui.Txt2, null, Ui.W, HorizontalAlignment.Center);
+        Ui.Text(c, new Vector2(tx, y), "Press any button", TTitle, Ui.Txt with { A = a }, Ui.Bold, tw, ta);
+        Ui.Text(c, new Vector2(tx, y + Line(TTitle) + S2), "controller, keyboard or mouse", TMin, Ui.Txt2, null, tw, ta);
         if (BuildLine.Length > 0) Ui.Text(c, new Vector2(X1 - Ui.Width(BuildLine, TMin), Bottom - Line(TMin)), BuildLine, TMin, Ui.Off);
     }
 

@@ -37,6 +37,7 @@ public sealed partial class WorldView
     {
         if (m == null || !_lookColored.Add(m)) return;
         m.SetShaderParameter("look_colors", new Vector3[] { ToV(_lookColors[0]), ToV(_lookColors[1]), ToV(_lookColors[2]), ToV(_lookColors[3]) });
+        m.SetShaderParameter("close_camera", Cinematic);
         static Vector3 ToV(Color c) => new(c.R, c.G, c.B);
     }
 
@@ -282,7 +283,7 @@ public sealed partial class WorldView
             float vr = v.Dot(right), vu = v.Dot(up), len = MathF.Sqrt(vr * vr + vu * vu);
             float sx = len > 1e-5f ? vr / len : 1f, sy = len > 1e-5f ? vu / len : 0f;
             float aspect = speed > _bullet.PillSpeed ? _bullet.PillStretch : 1f;
-            float d = b.Radius * 2f * 1.15f; // a little over the true radius, never under it
+            float d = b.Radius * 2f * (Cinematic ? 0.45f : 1.15f); // a little over the true radius, never under it (menu scene: small, nobody dodges there)
             Vector3 ax = (right * sx + up * sy) * d * aspect, ay = (right * -sy + up * sx) * d;
             float x = Lerp(b.PrevX, b.X, a), z = -Lerp(b.PrevY, b.Y, a);
             int o = i * BulletStride;
@@ -301,7 +302,7 @@ public sealed partial class WorldView
     /// </summary>
     private readonly System.Collections.Generic.Dictionary<GeometryInstance3D, (Color Mix, float H)> _statusSet = [];
 
-    private void SetStatusLook(GeometryInstance3D g, in EnemyState e, float height)
+    private void SetStatusLook(GeometryInstance3D g, in EnemyState e, float height, bool smooth = false)
     {
         Color mix = StatusMix(e);
         if (e.FrozenTicks > 0) mix.G = 0.9f; // a model shows the freeze with its ice shell; the frost layer stays at full
@@ -318,7 +319,7 @@ public sealed partial class WorldView
         _statusSet[g] = now;
         g.SetInstanceShaderParameter("status_mix", mix);
         g.SetInstanceShaderParameter("status_height", height);
-        g.SetInstanceShaderParameter("status_body", StatusBody(g));
+        g.SetInstanceShaderParameter("status_body", smooth ? new Vector3(0f, -1f, 0f) : StatusBody(g));
     }
 
     /// <summary>

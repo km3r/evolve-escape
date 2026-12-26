@@ -1,130 +1,609 @@
 {
   "id": "enemy/lunger",
   "model": "res://art/enemies/enm_lunger.glb",
+  "hero": {
+    "model": "res://art/hero/hero_lunger.glb"
+  },
   "scale": 1.4,
   "yOffset": 0,
   "yawDegrees": 0,
+  "smoothNormals": true,
   "creature": {
-    "stepLength": 0.75,
+    "stepLength": 1.2,
     "turn": 9,
     "lean": 5,
     "accelLean": 6,
     "stiffness": 14,
     "damping": 0.5,
-    "bob": 0.03,
-    "roll": 3,
-    "breathe": 0.03,
+    "bob": 0.035,
+    "roll": 2,
+    "breathe": 0.02,
     "breatheRate": 0.9,
     "flinch": 8,
     "bones": [
       {
-        "bone": "leg_FL",
-        "swing": 28
+        "bone": "root",
+        "nod": 4,
+        "double": true,
+        "tilt": 3
       },
       {
-        "bone": "leg_HR",
-        "swing": 28
+        "bone": "body",
+        "nod": -6,
+        "double": true,
+        "phase": 0.06
       },
       {
-        "bone": "leg_FR",
-        "swing": 28,
-        "phase": 0.5
-      },
-      {
-        "bone": "leg_HL",
-        "swing": 28,
-        "phase": 0.5
+        "bone": "spine",
+        "nod": 5,
+        "double": true,
+        "phase": 0.12,
+        "idle": 2,
+        "idleRate": 0.35
       },
       {
         "bone": "head",
-        "swing": 6,
+        "nod": -3,
         "double": true,
+        "phase": 0.2,
         "idle": 4,
         "idleRate": 0.6
       },
       {
+        "bone": "jaw",
+        "nod": 4,
+        "double": true,
+        "idle": 0
+      },
+      {
+        "bone": "head_L",
+        "nod": 14,
+        "double": true,
+        "phase": 0.3
+      },
+      {
+        "bone": "head_R",
+        "nod": 14,
+        "double": true,
+        "phase": 0.36
+      },
+      {
         "bone": "tail",
-        "swing": 10,
+        "twist": 16,
+        "nod": 6,
         "idle": 18,
         "idleRate": 1.4
       }
     ],
-    "poses": [
+    "poses": [],
+    "duty": 0.42,
+    "stepLift": 0.13,
+    "toeOff": 35,
+    "settle": 0.05,
+    "limbs": [
       {
-        "shape": "Line",
-        "stage": "windup",
-        "crouch": 0.07,
-        "lean": 7,
-        "shake": 1.5,
-        "bones": {
-          "leg_HL": [
-            -22,
-            0,
-            0
-          ],
-          "leg_HR": [
-            -22,
-            0,
-            0
-          ],
-          "leg_FL": [
-            -10,
-            0,
-            0
-          ],
-          "leg_FR": [
-            -10,
-            0,
-            0
-          ],
-          "tail": [
-            -20,
-            0,
-            0
-          ]
-        }
+        "upper": "leg_L00",
+        "lower": "leg_L01",
+        "end": "leg_L02",
+        "toe": "leg_L03",
+        "phase": 0
       },
       {
-        "shape": "Line",
-        "stage": "active",
-        "stretch": 0.2,
-        "lean": -4,
-        "bones": {
-          "leg_FL": [
-            -45,
-            0,
-            0
-          ],
-          "leg_FR": [
-            -45,
-            0,
-            0
-          ],
-          "leg_HL": [
-            40,
-            0,
-            0
-          ],
-          "leg_HR": [
-            40,
-            0,
-            0
-          ],
-          "head": [
-            -10,
-            0,
-            0
-          ]
-        }
+        "upper": "leg_R10",
+        "lower": "leg_R11",
+        "end": "leg_R12",
+        "toe": "leg_R13",
+        "phase": 0.08
       },
       {
+        "upper": "leg_R00",
+        "lower": "leg_R01",
+        "end": "leg_R02",
+        "toe": "leg_R03",
+        "phase": 0.5
+      },
+      {
+        "upper": "leg_L10",
+        "lower": "leg_L11",
+        "end": "leg_L12",
+        "toe": "leg_L13",
+        "phase": 0.58
+      }
+    ],
+    "tracks": [
+      {
         "shape": "Line",
-        "stage": "recover",
-        "recover": 0.5,
-        "lean": 6,
-        "crouch": 0.03
+        "keys": [
+          {
+            "at": -0.6
+          },
+          {
+            "at": -0.3,
+            "crouch": 0.11,
+            "lean": 2,
+            "shake": 0.6,
+            "shift": {
+              "root": [
+                0,
+                0,
+                -0.045
+              ]
+            },
+            "bones": {
+              "body": [
+                5,
+                0,
+                0
+              ],
+              "spine": [
+                -5,
+                0,
+                0
+              ],
+              "head": [
+                -7,
+                0,
+                0
+              ],
+              "head_L": [
+                18,
+                0,
+                0
+              ],
+              "head_R": [
+                18,
+                0,
+                0
+              ],
+              "tail": [
+                18,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "at": -0.08,
+            "crouch": 0.16,
+            "lean": 5,
+            "shake": 1.6,
+            "shift": {
+              "root": [
+                0,
+                0,
+                -0.09
+              ]
+            },
+            "bones": {
+              "body": [
+                9,
+                0,
+                0
+              ],
+              "spine": [
+                -8,
+                0,
+                0
+              ],
+              "head": [
+                -10,
+                0,
+                0
+              ],
+              "jaw": [
+                5,
+                0,
+                0
+              ],
+              "head_L": [
+                32,
+                0,
+                0
+              ],
+              "head_R": [
+                32,
+                0,
+                0
+              ],
+              "tail": [
+                30,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "at": 0.0,
+            "crouch": 0.04,
+            "lean": -9,
+            "air": 0.3,
+            "shift": {
+              "root": [
+                0,
+                0,
+                -0.02
+              ]
+            },
+            "feet": {
+              "leg_L02": [
+                0,
+                0.1,
+                0.06
+              ],
+              "leg_R02": [
+                0,
+                0.13,
+                0.1
+              ],
+              "leg_L12": [
+                0,
+                0,
+                -0.08
+              ],
+              "leg_R12": [
+                0,
+                0,
+                -0.1
+              ]
+            },
+            "bones": {
+              "body": [
+                -8,
+                0,
+                0
+              ],
+              "spine": [
+                -10,
+                0,
+                0
+              ],
+              "head": [
+                -4,
+                0,
+                0
+              ],
+              "jaw": [
+                16,
+                0,
+                0
+              ],
+              "head_L": [
+                20,
+                0,
+                0
+              ],
+              "head_R": [
+                20,
+                0,
+                0
+              ],
+              "tail": [
+                10,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "at": 0.07,
+            "crouch": -0.17,
+            "lean": -9,
+            "stretch": 0.1,
+            "air": 1,
+            "feet": {
+              "leg_L02": [
+                0,
+                0.15,
+                0.22
+              ],
+              "leg_R02": [
+                0,
+                0.12,
+                0.25
+              ],
+              "leg_L12": [
+                0,
+                0.08,
+                -0.2
+              ],
+              "leg_R12": [
+                0,
+                0.05,
+                -0.24
+              ]
+            },
+            "bones": {
+              "body": [
+                -8,
+                0,
+                0
+              ],
+              "spine": [
+                -14,
+                0,
+                0
+              ],
+              "head": [
+                -6,
+                0,
+                0
+              ],
+              "jaw": [
+                34,
+                0,
+                0
+              ],
+              "head_L": [
+                48,
+                0,
+                0
+              ],
+              "head_R": [
+                48,
+                0,
+                0
+              ],
+              "tail": [
+                36,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "at": 0.14,
+            "crouch": -0.18,
+            "lean": 2,
+            "stretch": 0.04,
+            "air": 1,
+            "feet": {
+              "leg_L02": [
+                0,
+                0.07,
+                0.2
+              ],
+              "leg_R02": [
+                0,
+                0.05,
+                0.22
+              ],
+              "leg_L12": [
+                0,
+                0.14,
+                -0.02
+              ],
+              "leg_R12": [
+                0,
+                0.12,
+                -0.06
+              ]
+            },
+            "bones": {
+              "body": [
+                5,
+                0,
+                0
+              ],
+              "spine": [
+                -8,
+                0,
+                0
+              ],
+              "head": [
+                -4,
+                0,
+                0
+              ],
+              "jaw": [
+                26,
+                0,
+                0
+              ],
+              "head_L": [
+                30,
+                0,
+                0
+              ],
+              "head_R": [
+                30,
+                0,
+                0
+              ],
+              "tail": [
+                20,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "at": 0.21,
+            "crouch": 0.0,
+            "lean": 6,
+            "air": 0.6,
+            "feet": {
+              "leg_L02": [
+                0,
+                0,
+                0.12
+              ],
+              "leg_R02": [
+                0,
+                0,
+                0.14
+              ],
+              "leg_L12": [
+                0,
+                0.12,
+                0.1
+              ],
+              "leg_R12": [
+                0,
+                0.1,
+                0.07
+              ]
+            },
+            "bones": {
+              "body": [
+                4,
+                0,
+                0
+              ],
+              "spine": [
+                -8,
+                0,
+                0
+              ],
+              "head": [
+                -8,
+                0,
+                0
+              ],
+              "jaw": [
+                2,
+                0,
+                0
+              ],
+              "head_L": [
+                -12,
+                0,
+                0
+              ],
+              "head_R": [
+                -12,
+                0,
+                0
+              ],
+              "tail": [
+                -8,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "at": 0.32,
+            "crouch": 0.12,
+            "lean": 3,
+            "feet": {
+              "leg_L02": [
+                0,
+                0,
+                0.05
+              ],
+              "leg_R02": [
+                0,
+                0,
+                0.06
+              ],
+              "leg_L12": [
+                0,
+                0,
+                0.03
+              ],
+              "leg_R12": [
+                0,
+                0,
+                0.02
+              ]
+            },
+            "bones": {
+              "body": [
+                2,
+                0,
+                0
+              ],
+              "spine": [
+                -6,
+                0,
+                0
+              ],
+              "head": [
+                -3,
+                0,
+                0
+              ],
+              "head_L": [
+                -18,
+                0,
+                0
+              ],
+              "head_R": [
+                -18,
+                0,
+                0
+              ],
+              "tail": [
+                -12,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "at": 0.5,
+            "crouch": 0.05,
+            "lean": 1,
+            "bones": {
+              "spine": [
+                5,
+                8,
+                0
+              ],
+              "head": [
+                2,
+                10,
+                6
+              ],
+              "jaw": [
+                12,
+                0,
+                0
+              ],
+              "head_L": [
+                10,
+                0,
+                0
+              ],
+              "head_R": [
+                10,
+                0,
+                0
+              ],
+              "tail": [
+                6,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "at": 0.68,
+            "crouch": 0.02,
+            "bones": {
+              "spine": [
+                2,
+                -5,
+                0
+              ],
+              "head": [
+                0,
+                -7,
+                -4
+              ],
+              "jaw": [
+                6,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "at": 0.9
+          }
+        ]
       }
     ]
   },
-  "notes": "M6 B3 r2 accepted 2026-11-15: brief v1, concept seed 7101 (user pick 1), mesh run 20261115-135541, 2,000 tris (enemy-mid), voxel-remesh cleanup (recipe creature-rebuild from the same Pixal3D mesh), flat pal_master v2 in the enemy value band, hostile-red eye bar raised off the surface (brief glow_raise 0.03). M6 enemy movement: rigged on its own small skeleton by tools/assetgen/blender/rig_enemy.py (art-src/.../lunger/creature-rig.json); the model yaw is baked into the mesh (presentation yaw 0, accents turned with it); 'creature' = how it walks, turns and poses for its attacks (WorldView.Creatures.cs)."
+  "notes": "M6 B3 r2 accepted 2026-11-15: brief v1, concept seed 7101 (user pick 1), mesh run 20261115-135541, 2,000 tris (enemy-mid), voxel-remesh cleanup (recipe creature-rebuild from the same Pixal3D mesh), flat pal_master v2 in the enemy value band, hostile-red eye bar raised off the surface (brief glow_raise 0.03). v2 2026-12-25 (user: 'the lunger and the guard both need model updates and better rigging'; proposed, not yet accepted): same concept, modelled from clean solids by tools/assetgen/blender/sculpt.py (art-src/enemy-mid/lunger/sculpt.json; game and hero models from one spec), 25 bones: planted feet on three-joint legs, neck, jaw, ears, tail ('creature.limbs')."
 }
