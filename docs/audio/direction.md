@@ -102,3 +102,4 @@ All slice sounds are **procedural**: each cue in `feedback.json` has a small syn
 ## Review notes
 
 - 2026-12-11 (N1 Issue 5, implementation): boss phase alarms now answer the `cue/boss-phase` sim cue, so the §2.5 keys `bossPhase/<bossId>` are now `cue/boss-phase/<bossId>` (same sounds, same moment). Any sim cue in `registries/cues.json` is a sound key (`<cue ID>`, refined by `/<subject enemy ID>`); `cue/cover-broke` is mapped silent for now. The owner may want to update the §2.5 table.
+- 2026-12-25 (Biome 2 polish, implementation): music exists now, so "Music is out of scope" and §3 want an update. Built: Music, Effects and Interface buses with a slider each (Q-146 (a), new Settings page SOUND); per-biome tracks in `presentation/music.json`; the music drops 7 dB while any priority ≥ 90 sound plays (the same rule as the duckable groups), sits 5 dB lower in breaks and 7 dB lower at results. The numbers are first guesses nobody has listened to.

@@ -226,7 +226,7 @@ public sealed partial class MainMenu
             if (act == MenuAction.None) act = UpdateHold();
             if (_embeddedResult != MenuAction.None) { act = _embeddedResult; _embeddedResult = MenuAction.None; }
         }
-        if (_time < _shakeUntil && !(_page == ScreenIds.Settings && _setPage == 1)) // the Accessibility page shakes only its preview pane
+        if (_time < _shakeUntil && !(_page == ScreenIds.Settings && OnAccessibility)) // the Accessibility page shakes only its preview pane
         {
             float k = (float)((_shakeUntil - _time) / 0.3) * _settings.Fraction(GameSettings.Shake) * 8f; // preview at the new strength
             _canvas.Position = new Vector2(MathF.Sin((float)_time * 90f), MathF.Cos((float)_time * 70f)) * k;
@@ -434,10 +434,11 @@ public sealed partial class MainMenu
 
     // ------------------------------------------------------------------ settings rows (§18.5)
 
-    /// <summary>The Settings page (ui-ux §20.7.1): 0 GENERAL (with "Reset all settings"), 1 ACCESSIBILITY.</summary>
+    /// <summary>The Settings page, an index into the data's pages (ui-ux §20.7.1): the first is GENERAL, with "Reset all settings".</summary>
     private int _setPage;
     private IReadOnlyList<SettingDef> Rows => GameSettings.OnPage(GameSettings.Pages[_setPage]);
-    /// <summary>"Reset to defaults" sits on GENERAL only and resets both pages; on ACCESSIBILITY there is no such row.</summary>
+    private bool OnAccessibility => GameSettings.Pages[_setPage] == GameSettings.Accessibility;
+    /// <summary>"Reset to defaults" sits on GENERAL only and resets every page; the others have no such row.</summary>
     private int ResetRow => _setPage == 0 ? Rows.Count : -100;
     private int LastRow => _setPage == 0 ? Rows.Count : Rows.Count - 1;
 
@@ -657,13 +658,18 @@ public sealed partial class MainMenu
         Run(string.Join(' ', Enumerable.Repeat("left down", Rows.Count + 1)));
         Check(before != string.Join(",", _settings.ToDictionary().OrderBy(k => k.Key).Select(k => k.Value)));
         Check(_row == ResetRow);
-        // ACCESSIBILITY (§20.7.1): RB opens it; every row steps (shake down, the rest up); LB back; Reset covers both pages.
+        // SOUND: RB opens it; every volume steps down.
         Run("RB");
-        Check(_setPage == 1 && _row == 0 && Rows.Count == 4);
+        Check(GameSettings.Pages[_setPage] == GameSettings.Sound && _row == 0);
+        Run("left down left down left down left");
+        Check(new[] { GameSettings.Master, GameSettings.Music, GameSettings.Effects, GameSettings.Interface }.All(k => _settings.Get(k) == "90"));
+        // ACCESSIBILITY (§20.7.1): RB opens it; every row steps (shake down, the rest up); LB back; Reset covers every page.
+        Run("RB");
+        Check(OnAccessibility && _row == 0 && Rows.Count == 4);
         Run("left down right down right down right right");
         Check(!_settings.IsDefault(GameSettings.Shake) && _settings.On(GameSettings.FlashReduction) && _settings.On(GameSettings.ReducedMotion) && _settings.Get(GameSettings.TextScale) == "130");
         Check(PreviewLines() > 0);
-        Run("LB");
+        Run("LB LB");
         Check(_setPage == 0);
         Run(string.Join(' ', Enumerable.Repeat("down", Rows.Count + 1)));
         Run("hold:A");
@@ -894,7 +900,7 @@ public sealed partial class MainMenu
     private void PaintSettings(UiCanvas c)
     {
         float top = SettingsHeader(c, "for everyone · saved when you leave");
-        if (_setPage == 1) { PaintAccessibility(c, top); return; }
+        if (OnAccessibility) { PaintAccessibility(c, top); return; }
         // Rows x 160–1120 at 48 px, pitch 56; at bigger text they share the room above the help line.
         const float x = 160, w = 960;
         float hb = SettingsFooter(c), end = hb - Line(TBody) - S2, resetH = HoldH;
@@ -910,11 +916,14 @@ public sealed partial class MainMenu
             SettingRow(c, new Rect2(x, y, w, rh), i);
             y += pitch;
         }
-        var reset = new Rect2(x, y, 420, resetH);
         bool on = _row == ResetRow;
-        HoldButton(c, reset, "Reset all settings", on ? _hold : 0f, on && _tapAt > 0, irreversible: true, focus: on, Kb);
-        _hits.Add((reset, ResetRow, 0));
-        if (on) HoldLine(c, _tapAt > 0, "to put every setting back (both pages). Controls per player are in select.", "again to put every setting back", hb);
+        if (ResetRow >= 0)
+        {
+            var reset = new Rect2(x, y, 420, resetH);
+            HoldButton(c, reset, "Reset all settings", on ? _hold : 0f, on && _tapAt > 0, irreversible: true, focus: on, Kb);
+            _hits.Add((reset, ResetRow, 0));
+        }
+        if (on) HoldLine(c, _tapAt > 0, "to put every setting back (all pages). Controls per player are in select.", "again to put every setting back", hb);
         else HelpLine(c, Rows[_row].Help, hb);
         HintBar(c, on ? [("hold A", "Reset"), ("↑↓", "Move"), ("LB", ""), ("RB", "Page"), ("B", "Back")] : [("↑↓", "Move"), ("◀▶", "Change"), ("LB", ""), ("RB", "Page"), ("B", "Back")]);
         _hits.Add((new Rect2(900, Bottom - HintH, X1 - 900, HintH), -2, 0));
@@ -927,7 +936,7 @@ public sealed partial class MainMenu
         _hits.Add((r, i, 0));
         if (!Enabled(i)) { ListRow(c, r, d.Label, "native", disabled: true); return; } // window size while fullscreen
         bool on = i == _row, canL = _settings.CanStep(d.Key, -1, Allowed(d)), canR = _settings.CanStep(d.Key, +1, Allowed(d));
-        bool muted = d.Key == GameSettings.Master && _settings.On(GameSettings.Mute);
+        bool muted = d.Key is GameSettings.Master or GameSettings.Music or GameSettings.Effects or GameSettings.Interface && _settings.On(GameSettings.Mute);
         string value = muted ? "muted" : _settings.Label(d.Key);
         Stepper(c, r, d.Label, value, !on ? StepperState.Normal : !canL ? StepperState.AtMin : !canR ? StepperState.AtMax : StepperState.Focus);
         if (d.Kind == SettingKind.Percent)

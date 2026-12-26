@@ -1,11 +1,14 @@
 {
   "notes": "Settings rows (ui-ux §18.5, §20.7.1; design-system §1; ADR-0006 §6 rows as data; N1 Issue 20). Each row is keyed by the setting's ID, which is also its key in the profile's settings. The client applies the IDs it knows; a row with an ID it doesn't know is skipped and reported by validate, and a known ID with no row is an error. Pages are the Settings tabs in order; page FILE keeps a setting in the profile with no row on screen. kind 'percent' takes 'step' (values 0..100); 'choice' lists values and labels. comingLater: the one 'Coming later' line under the rows (Q-106).",
-  "pages": ["GENERAL", "ACCESSIBILITY"],
+  "pages": ["GENERAL", "SOUND", "ACCESSIBILITY"],
   "rows": [
     { "id": "video.fullscreen", "page": "GENERAL", "group": "DISPLAY", "label": "Display mode", "kind": "choice", "values": ["false", "true"], "labels": ["Windowed", "Fullscreen"], "default": "true", "help": "Fullscreen uses your screen's own resolution." },
     { "id": "video.windowSize", "page": "GENERAL", "group": "DISPLAY", "label": "Window size", "kind": "choice", "values": ["1280x720", "1280x800", "1600x900", "1920x1080", "2560x1440"], "labels": ["1280 × 720", "1280 × 800", "1600 × 900", "1920 × 1080", "2560 × 1440"], "default": "1280x800", "help": "Size of the window when not fullscreen." },
-    { "id": "audio.master", "page": "GENERAL", "group": "SOUND", "label": "Master volume", "kind": "percent", "step": 10, "default": "100", "help": "Everything you hear." },
-    { "id": "audio.mute", "page": "GENERAL", "group": "SOUND", "label": "Mute", "kind": "choice", "values": ["false", "true"], "labels": ["Off", "On"], "default": "false", "help": "Silence all sound." },
+    { "id": "audio.master", "page": "SOUND", "group": "VOLUME", "label": "Master volume", "kind": "percent", "step": 10, "default": "100", "help": "Everything you hear." },
+    { "id": "audio.music", "page": "SOUND", "group": "VOLUME", "label": "Music", "kind": "percent", "step": 10, "default": "100", "help": "0% turns music off." },
+    { "id": "audio.effects", "page": "SOUND", "group": "VOLUME", "label": "Effects", "kind": "percent", "step": 10, "default": "100", "help": "Weapons, enemies, warnings and the shop. Attack warnings are part of this." },
+    { "id": "audio.interface", "page": "SOUND", "group": "VOLUME", "label": "Interface", "kind": "percent", "step": 10, "default": "100", "help": "Menu clicks and moves." },
+    { "id": "audio.mute", "page": "SOUND", "group": "VOLUME", "label": "Mute", "kind": "choice", "values": ["false", "true"], "labels": ["Off", "On"], "default": "false", "help": "Silence all sound." },
     { "id": "hud.buildStrip", "page": "GENERAL", "group": "SCREEN & HUD", "label": "Build strip (in waves)", "kind": "choice", "values": ["off", "on"], "labels": ["Off", "On"], "default": "off", "help": "Your body slots and strains by your corner panel." },
     { "id": "hud.bossHpPercent", "page": "GENERAL", "group": "SCREEN & HUD", "label": "Boss HP %", "kind": "choice", "values": ["false", "true"], "labels": ["Off", "On"], "default": "false", "help": "Show the boss's health as a number." },
     { "id": "ui.pauseOnFocusLoss", "page": "GENERAL", "group": "SCREEN & HUD", "label": "Pause when unfocused", "kind": "choice", "values": ["false", "true"], "labels": ["Off", "On"], "default": "true", "help": "Pause the run when the game window loses focus." },

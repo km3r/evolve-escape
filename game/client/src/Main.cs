@@ -355,6 +355,7 @@ public partial class Main : Node3D
         _input.KeyboardSuppressed |= PlaytestOverlayOpen || _ptKeyRelease; // and the key that closed it must be released first
         // Menu sounds (M6 SFX, docs/audio/direction.md §2.7): any open menu, from any connected device, on real time.
         _view.Feedback.UiFrame(delta, MenuOpen(), _mode == Mode.Playing && _pause.IsOpen, _input.Devices, _input.KeyboardSuppressed);
+        UpdateMusic(delta);
 
         if (_mode == Mode.Menu)
         {
@@ -551,6 +552,18 @@ public partial class Main : Node3D
                 world.Enemies.Length, world.Projectiles.Length);
             if (_bench.Done) FinishBench();
         }
+    }
+
+    private Music? _music;
+
+    /// <summary>The music follows the run on screen (docs/audio/direction.md): menus, select and benches have none.</summary>
+    private void UpdateMusic(double delta)
+    {
+        _music ??= new Music(this);
+        World? w = _mode is Mode.Playing or Mode.Demo ? _session?.World : _mode == Mode.Replay ? _replayWorld : null;
+        (string? biome, string? state) = w == null ? default : Music.Where(w);
+        bool paused = _view.Feedback.Paused;
+        _music.Frame(biome, state, paused, duck: w != null && !paused && _view.Feedback.MustHear(w.Tick), delta);
     }
 
     private readonly FirstUse? _firstUse = Array.IndexOf(OS.GetCmdlineUserArgs(), "--trace-first-use") >= 0 ? new FirstUse() : null;
@@ -1225,6 +1238,9 @@ public partial class Main : Node3D
             AudioServer.SetBusMute(0, muted);
             _view.Feedback.Muted = muted; // also skips picking voices
         }
+        if (All(GS.Effects)) AudioBuses.SetVolume(AudioBuses.Effects, s.Fraction(GS.Effects));
+        if (All(GS.Interface)) AudioBuses.SetVolume(AudioBuses.Interface, s.Fraction(GS.Interface));
+        if (All(GS.Music)) AudioBuses.SetVolume(AudioBuses.Music, s.Fraction(GS.Music));
         if (All(GS.Shake)) _view.Feedback.ShakeSetting = _shakeOverride ?? s.Fraction(GS.Shake);
         // M4 Issue 9 (ui-ux §20.7): global comfort settings, read by every screen and effect; text size applies live.
         if (All(GS.FlashReduction)) A11y.FlashReduction = s.On(GS.FlashReduction);
@@ -1554,8 +1570,10 @@ public partial class Main : Node3D
         var sound = new Feedback(soundRoot, content);
         (System.Collections.Generic.List<string> noSound, System.Collections.Generic.List<string> soundWarnings) = sound.Coverage();
         int audible = sound.AudibleCues;
+        (int tracks, List<string> musicProblems) = new Music(soundRoot).Check();
         soundRoot.Free();
-        bool soundOk = noSound.Count == 0 && audible > 0;
+        bool soundOk = noSound.Count == 0 && audible > 0 && musicProblems.Count == 0;
+        GD.Print($"{(musicProblems.Count == 0 ? "PASS" : "FAIL")}  music: {tracks} track(s) play through their loop point{(musicProblems.Count > 0 ? " (" + string.Join("; ", musicProblems) + ")" : "")}");
         GD.Print($"{(soundOk ? "PASS" : "FAIL")}  sound: {audible} cues render, every event mapped{(noSound.Count > 0 ? " (missing: " + string.Join("; ", noSound) + ")" : "")}{(soundWarnings.Count > 0 ? $"; {soundWarnings.Count} warning(s): " + string.Join("; ", soundWarnings) : "")}");
         bool aimCuesOk = SelfTestAimCues(content);
         // N1 Issue 21: every core screen, action and break section is registered, and the router data loads clean.

@@ -8,9 +8,9 @@
     "pillar": "res://art/kit/env_overgrown-pillar.glb",
     "breakable": "res://art/kit/env_overgrown-pillar.glb",
     "crate": "res://art/kit/env_overgrown-crate.glb",
-    "door": "res://art/kit/env_containment-door.glb"
+    "door": "res://art/kit/env_overgrown-door.glb"
   },
-  "notes": "Overgrown Labs kit (primitives, spec art-src/stage-kit/overgrown-kit.json), 2026-12-23; not reviewed by the user yet. The door is still Containment's force-field frame.",
+  "notes": "Overgrown Labs kit (primitives, spec art-src/stage-kit/overgrown-kit.json), 2026-12-23; not reviewed by the user yet. 'door' (2026-12-25) is its own corroded lab door with roots; like Containment's, no renderer places it yet: the Escape bulkheads are drawn by renderer/wall-segment.",
   "floor": {
     "color": "#2F3A2C",
     "seam": "#242D22",
