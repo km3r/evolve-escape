@@ -296,14 +296,14 @@ public static partial class Kit
     /// focus = white frame, can't afford = grey price + ⊘ reason chip, locked = lock glyph, NEW chip, chosen = check, dimmed under a modal.
     /// <paramref name="ribbon"/>: the one ribbon (ui-ux §19.8) along the bottom; <paramref name="hoveredBy"/>: other players' brackets.
     /// <paramref name="value"/>: words in place of the price (a stat pick's "+12%", an implant's slot; no coin).
-    /// <paramref name="detail"/>: what it does, wrapped to at most 3 <c>type.min</c> lines under the name; a second line after "\n"
+    /// <paramref name="detail"/>: what it does, wrapped to at most <paramref name="detailLines"/> <c>type.min</c> lines under the name; a second line after "\n"
     /// (a trade-off) is kept apart and Bold. When it doesn't all fit, <paramref name="detailShort"/> is tried, else nothing is drawn
     /// (the screen's focus line has the full text). <paramref name="element"/>: the weapon's element mark at the right of the kind
     /// row, never its word. <paramref name="need"/>: how much money is missing (the chip's number; the price when not given).
     /// Returns whether the card shows all of <paramref name="detail"/>.
     /// </summary>
     public static bool Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null,
-        string? value = null, string? detail = null, string? detailShort = null, string? element = null, int need = -1, int tier = 0)
+        string? value = null, string? detail = null, string? detailShort = null, string? element = null, int need = -1, int tier = 0, int detailLines = 3)
     {
         bool dim = state.HasFlag(CardState.Dimmed), focus = state.HasFlag(CardState.Focus);
         // Shorter than its parts (a 3–4P quadrant card, N1 Issue 22): the bottom row then holds the ribbon and the price side by side.
@@ -342,7 +342,7 @@ public static partial class Kit
         float bandTop = r.End.Y - Line(TMin) - S1 - 2;
         float py = value == "" && !band ? r.End.Y - (compact ? S1 : S2) : compact ? r.End.Y - S1 - Line(num) : !band ? r.End.Y - S2 - Line(num) : bandTop - Line(num) - Math.Clamp(bandTop - Line(num) - y, S1, S4);
         // Chips row: NEW / can't afford (reason chip, words), when the card has a row for it.
-        bool poor = state.HasFlag(CardState.CantAfford), chips = !compact || y + ChipH <= py + 1, said = false;
+        bool poor = state.HasFlag(CardState.CantAfford), chips = y + ChipH <= py + 1, said = false;
         float cx = x;
         if (chips && state.HasFlag(CardState.New)) { cx += Chip(c, new Vector2(cx, y), ChipKind.Status, "NEW", maxW: r.End.X - S3 - cx) + S1; said = true; }
         if (chips && poor)
@@ -357,8 +357,8 @@ public static partial class Kit
             said = true;
         }
         if (said) y += ChipH + S1;
-        bool shown = string.IsNullOrEmpty(detail) || Details(c, new Rect2(x, y, w, py - y), detail, tx);
-        if (!shown && !string.IsNullOrEmpty(detailShort)) Details(c, new Rect2(x, y, w, py - y), detailShort, tx);
+        bool shown = string.IsNullOrEmpty(detail) || Details(c, new Rect2(x, y, w, py - y), detail, tx, detailLines);
+        if (!shown && !string.IsNullOrEmpty(detailShort)) Details(c, new Rect2(x, y, w, py - y), detailShort, tx, detailLines);
         // Price, bottom right, tabular (or the value words in its place).
         float right = r.End.X - inset;
         // A stat pick is its number: as big as the free part of the card takes, in the middle (playtest 2026-12-24).
@@ -373,7 +373,8 @@ public static partial class Kit
             string p = price.ToString(CultureInfo.InvariantCulture);
             float pw = Ui.Width(p, num, Ui.Bold);
             Ui.Text(c, new Vector2(right - pw, py), p, num, poor ? tx2 : tx, Ui.Bold);
-            Ui.Draw(c, G.Coin, new Vector2(right - pw - IconMin - S1, py + (Line(num) - IconMin) / 2), IconMin, tx2);
+            // No row for the "need" chip on a full-height card: ⊘ takes the coin's place by the grey price.
+            Ui.Draw(c, poor && !said && !compact ? G.Ban : G.Coin, new Vector2(right - pw - IconMin - S1, py + (Line(num) - IconMin) / 2), IconMin, poor && !said && !compact ? tx : tx2);
             right -= pw + IconMin + S1;
         }
         string kindRow = "";
@@ -407,7 +408,7 @@ public static partial class Kit
     }
 
     /// <summary>A card's "what it does" (≤ 3 lines) and its trade-off line; false (nothing drawn) when they don't all fit.</summary>
-    private static bool Details(CanvasItem c, Rect2 r, string detail, Color col)
+    private static bool Details(CanvasItem c, Rect2 r, string detail, Color col, int lines)
     {
         string[] parts = detail.Split('\n');
         var blocks = new List<Ui.Block>();
@@ -415,8 +416,8 @@ public static partial class Kit
         for (int i = 0; i < parts.Length; i++)
         {
             float room = MathF.Max(0, r.Size.Y - h);
-            Ui.Block b = Ui.Layout(parts[i], TMin, r.Size.X, room, i > 0 ? Ui.Bold : null, parts.Length > 1 ? 1 : 3);
-            if (!b.Fits && i == 0) b = Ui.Layout(parts[0], TMin, r.Size.X, room, null, 3); // over a trade-off: one line when the narrow face allows it
+            Ui.Block b = Ui.Layout(parts[i], TMin, r.Size.X, room, i > 0 ? Ui.Bold : null, parts.Length > 1 ? Math.Max(1, lines - 2) : lines);
+            if (!b.Fits && i == 0) b = Ui.Layout(parts[0], TMin, r.Size.X, room, null, lines); // over a trade-off: one line when the narrow face allows it
             if (!b.Fits) return false;
             blocks.Add(b);
             h += b.Height;

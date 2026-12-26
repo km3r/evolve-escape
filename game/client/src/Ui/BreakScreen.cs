@@ -246,6 +246,7 @@ public sealed partial class BreakScreen
         if (inBreak && !_wasInBreak)
         {
             OpenBreak(w);
+            if (w.Setup.PlayerCount >= 3) BuildModels.Warm(w);
             _openedAt = w.IsPrepBreak ? -1 : _time;
         }
         // After a wave the panels fade in over the arena instead of popping up (playtest 2026-12-24: "wave end jarring").
@@ -257,6 +258,7 @@ public sealed partial class BreakScreen
             if (_layer.Visible) _canvas.QueueRedraw(); // the reveal fade
             return;
         }
+        BuildModels.WarmStep();
         bool board = BoardShown(w);
         if (!board && _boardWasShown) foreach (Panel ps in _p) ps.E.Reset(); // the last call's press must not act in the panels
         for (int p = 0; p < SimConstants.MaxPlayers; p++)

@@ -12,10 +12,10 @@ namespace Evolve.Client.Ui;
 /// weapons. Stills, not live views: a picture renders once, again only when what it shows changes, and everything is freed
 /// when the break closes. At most one body is built per frame. Presentation only.
 /// </summary>
-public static class BuildModels
+public static partial class BuildModels
 {
     /// <summary>The body picture's width ÷ height.</summary>
-    public const float BodyAspect = 0.8f;
+    public const float BodyAspect = 0.58f;
     public const float WeaponAspect = 1.25f;
 
     private static Node? _host;
@@ -33,6 +33,7 @@ public static class BuildModels
         internal Camera3D Cam = null!;
         internal MeshInstance3D? Model;
         internal Skeleton3D? Skel;
+        internal List<(string Slot, List<MeshInstance3D> Pieces)> Kit = [];
         internal bool Back;
         public Dictionary<string, Rect2[]> Slots { get; internal set; } = [];
         public Texture2D Picture => Vp.GetTexture();
@@ -72,13 +73,13 @@ public static class BuildModels
     }
 
     /// <summary>Whether a slot's kit pieces sit on the back (presentation data): they only show from behind.</summary>
-    public static bool OnTheBack(string slot) => MountOf(slot)?.Depth == "back";
+    public static bool OnTheBack(string slot) => AnyKit(slot) is string kit && _view!.Presentation.Entry(kit)?.Mount?.Depth == "back";
 
-    /// <summary>Where a slot's kit pieces go: any strain's piece for it says.</summary>
-    private static MountDef? MountOf(string slot)
+    /// <summary>Any strain's piece for a slot: they all sit in the same place.</summary>
+    private static string? AnyKit(string slot)
     {
         string end = "-" + slot[(slot.IndexOf(':') + 1)..];
-        return _view?.Presentation.Entries.FirstOrDefault(e => e.Mount != null && e.Id.StartsWith("implant/", StringComparison.Ordinal) && e.Id.EndsWith(end, StringComparison.Ordinal))?.Mount;
+        return _view?.Presentation.Entries.FirstOrDefault(e => e.Mount != null && e.Id.StartsWith("implant/", StringComparison.Ordinal) && e.Id.EndsWith(end, StringComparison.Ordinal) && _view.Presentation.MeshFor(e.Id) != null)?.Id;
     }
 
     /// <summary>A weapon's picture, or null (no model).</summary>
@@ -114,8 +115,8 @@ public static class BuildModels
         cam = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, KeepAspect = Camera3D.KeepAspectEnum.Height, Near = 0.05f, Far = 60f };
         vp.AddChild(cam);
         // A bright key from the front left and a softer one from the right: kit pieces and dark weapons have to read at 100 px.
-        var key = new DirectionalLight3D { LightEnergy = 1.35f, Rotation = new Vector3(Mathf.DegToRad(-38f), Mathf.DegToRad(-32f), 0f) };
-        var fill = new DirectionalLight3D { LightEnergy = 0.55f, Rotation = new Vector3(Mathf.DegToRad(-15f), Mathf.DegToRad(60f), 0f) };
+        var key = new DirectionalLight3D { LightEnergy = 0.65f, Rotation = new Vector3(Mathf.DegToRad(-38f), Mathf.DegToRad(-32f), 0f) };
+        var fill = new DirectionalLight3D { LightEnergy = 0.25f, Rotation = new Vector3(Mathf.DegToRad(-15f), Mathf.DegToRad(60f), 0f) };
         vp.AddChild(key);
         vp.AddChild(fill);
         vp.AddChild(new WorldEnvironment
@@ -124,7 +125,7 @@ public static class BuildModels
             {
                 BackgroundMode = Godot.Environment.BGMode.ClearColor,
                 AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = Theme.C(UiTokens.PortraitAmbient), AmbientLightEnergy = 0.9f,
+                AmbientLightColor = Theme.C(UiTokens.PortraitAmbient), AmbientLightEnergy = 0.55f,
             },
         });
         return vp;
@@ -145,8 +146,17 @@ public static class BuildModels
         if (b.Model != null) b.Model.Mesh = view.Presentation.MeshFor(id);
         b.Skel = rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault();
         // The rest pose, arms out: a slot each side of the torso stays clear of it.
+        MeshInstance3D? measure = b.Model?.Mesh is Mesh skin ? new MeshInstance3D { Mesh = ReadOf(skin).Stand, Skin = b.Model.Skin } : null;
         foreach (string slot in Ui.BodySlots)
-            if (Kit(view, w, p, slot) is string kit) ImplantMount.Mount(view.Presentation, rig, b.Model, pe, kit); // as the arena does
+        {
+            // As the arena puts them on. An empty slot gets a hidden piece: it marks where one would sit on this body.
+            string? worn = Kit(view, w, p, slot), kit = worn ?? AnyKit(slot);
+            if (kit == null) continue;
+            List<MeshInstance3D> pieces = [.. ImplantMount.Mount(view.Presentation, rig, measure, pe, kit).SelectMany(n => n.GetChildren()).OfType<MeshInstance3D>()];
+            foreach (MeshInstance3D piece in pieces) piece.Visible = worn != null;
+            b.Kit.Add((slot, pieces));
+        }
+        measure?.Free();
         Frame(b);
         return b;
     }
@@ -154,95 +164,119 @@ public static class BuildModels
     /// <summary>Turns the body, points the camera so the whole figure fills the picture, finds the slots on it, and renders once.</summary>
     private static void Frame(Body b)
     {
-        b.Turn.Rotation = new Vector3(0f, Mathf.DegToRad(b.Back ? 155f : 25f), 0f);
-        var bones = SlotBones(b.Skel);
-        var points = new Dictionary<string, List<Vector2>[]>();
+        b.Turn.Rotation = new Vector3(0f, Mathf.DegToRad(b.Back ? 205f : 40f), 0f); // three-quarter: a back piece shows past the shoulder
         Basis view = Basis.FromEuler(new Vector3(Mathf.DegToRad(-14f), 0f, 0f));
         Vector2 min = new(float.MaxValue, float.MaxValue), max = -min;
-        Vector2 See(Vector3 at)
+        Vector2 On(Vector3 at)
         {
             Vector3 v = view.Transposed() * at;
-            var s = new Vector2(v.X, v.Y);
-            min = min.Min(s);
-            max = max.Max(s);
-            return s;
+            return new Vector2(v.X, v.Y);
         }
+        void Fit(Vector2 at) => (min, max) = (min.Min(at), max.Max(at));
         if (b.Model is MeshInstance3D mi && mi.Mesh is Mesh mesh && b.Skel is Skeleton3D skel)
         {
             Transform3D space = skel.GlobalTransform;
-            (Transform3D Pose, int Bone)[] binds = mi.Skin is Skin skin
-                ? [.. Enumerable.Range(0, skin.GetBindCount()).Select(i => (skin.GetBindBone(i) is int sb and >= 0 ? sb : skel.FindBone(skin.GetBindName(i))) is int bone and >= 0 ? (space * skel.GetBoneGlobalPose(bone) * skin.GetBindPose(i), bone) : (space, -1))]
+            Transform3D[] binds = mi.Skin is Skin skin
+                ? [.. Enumerable.Range(0, skin.GetBindCount()).Select(i => (skin.GetBindBone(i) is int sb and >= 0 ? sb : skel.FindBone(skin.GetBindName(i))) is int bone and >= 0 ? space * skel.GetBoneGlobalPose(bone) * skin.GetBindPose(i) : space)]
                 : [];
-            for (int s = 0; s < mesh.GetSurfaceCount(); s++)
+            Read r = ReadOf(mesh);
+            for (int v = 0; v < r.Verts.Length; v++) Fit(On((r.Bind[v] is int k and >= 0 && k < binds.Length ? binds[k] : space) * r.Verts[v]));
+        }
+        var found = new List<(string Slot, List<Rect2> Boxes)>();
+        foreach ((string slot, List<MeshInstance3D> pieces) in b.Kit)
+        {
+            var boxes = new List<Rect2>();
+            foreach (MeshInstance3D piece in pieces)
             {
-                Godot.Collections.Array a = mesh.SurfaceGetArrays(s);
-                if (a.Count == 0 || a[(int)Mesh.ArrayType.Bones].VariantType != Variant.Type.PackedInt32Array || a[(int)Mesh.ArrayType.Weights].VariantType != Variant.Type.PackedFloat32Array) continue;
-                var verts = (Vector3[])a[(int)Mesh.ArrayType.Vertex];
-                var ids = (int[])a[(int)Mesh.ArrayType.Bones];
-                var weights = (float[])a[(int)Mesh.ArrayType.Weights];
-                int per = verts.Length > 0 ? ids.Length / verts.Length : 0;
-                for (int v = 0; v < verts.Length && per > 0; v++)
-                {
-                    int best = 0;
-                    for (int k = 1; k < per; k++) if (weights[v * per + k] > weights[v * per + best]) best = k;
-                    int bind = ids[v * per + best];
-                    if (bind >= binds.Length || binds[bind].Bone < 0) continue;
-                    Vector2 at = See(binds[bind].Pose * verts[v]);
-                    if (!bones.TryGetValue(binds[bind].Bone, out (string Slot, int Side) of)) continue;
-                    if (!points.TryGetValue(of.Slot, out List<Vector2>[]? sides)) points[of.Slot] = sides = [[], []];
-                    sides[of.Side].Add(at);
-                }
+                Transform3D to = piece.GlobalTransform;
+                Vector2[] at = [.. ReadOf(piece.Mesh).Verts.Select(v => On(to * v))];
+                if (at.Length == 0) continue;
+                Vector2 lo = at.Aggregate((x, y) => x.Min(y)), hi = at.Aggregate((x, y) => x.Max(y));
+                boxes.Add(new Rect2(lo, hi - lo));
+                if (piece.Visible) { Fit(lo); Fit(hi); } // a worn piece stays in the picture
             }
-            foreach (MeshInstance3D piece in skel.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().Where(x => x != mi && x.Mesh != null))
-            {
-                Aabb box = piece.GetAabb();
-                for (int k = 0; k < 8; k++) See(piece.GlobalTransform * box.GetEndpoint(k)); // the pieces stay in the picture too
-            }
+            if (boxes.Count == 2 && boxes[0].Intersects(boxes[1])) boxes = [boxes[0].Merge(boxes[1])];
+            found.Add((slot, boxes));
         }
         if (min.X > max.X) (min, max) = (new Vector2(-0.6f, 0f), new Vector2(0.6f, 1.5f));
         Vector2 mid = (min + max) / 2, span = max - min;
-        float height = MathF.Max(span.Y, span.X / BodyAspect) * 1.05f, width = height * BodyAspect;
+        float height = MathF.Max(span.Y, span.X / BodyAspect) * 1.06f, width = height * BodyAspect;
         b.Cam.Size = height;
         b.Cam.Transform = new Transform3D(view, view * new Vector3(mid.X, mid.Y, 20f));
-        Vector2 In(Vector2 s) => new((s.X - mid.X) / width + 0.5f, 0.5f - (s.Y - mid.Y) / height);
-        b.Slots = [];
-        foreach ((string slot, List<Vector2>[] sides) in points)
-        {
-            Rect2[] boxes = [.. sides.Where(x => x.Count > 0).Select(x => Middle(x, In))];
-            b.Slots[slot] = boxes.Length == 2 && boxes[0].Grow(0.03f).Intersects(boxes[1]) ? [boxes[0].Merge(boxes[1])] : boxes;
-        }
+        b.Slots = found.ToDictionary(f => f.Slot, f => f.Boxes.Select(r => new Rect2((r.Position.X - mid.X) / width + 0.5f, 0.5f - (r.End.Y - mid.Y) / height, r.Size.X / width, r.Size.Y / height)).ToArray());
         b.Vp.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
     }
 
-    /// <summary>The box around a slot's vertices, without the few strays a generated mesh weights to the wrong bone.</summary>
-    private static Rect2 Middle(List<Vector2> at, Func<Vector2, Vector2> to)
+    // ------------------------------------------------------------------ mesh data
+
+    /// <summary>A mesh's rest vertices and each one's main bone (an index into the skin's binds, −1 without a skin).</summary>
+    private sealed class Read
     {
-        float[] x = [.. at.Select(v => v.X).Order()], y = [.. at.Select(v => v.Y).Order()];
-        int cut = at.Count / 40;
-        Vector2 a = to(new(x[cut], y[cut])), b = to(new(x[^(cut + 1)], y[^(cut + 1)]));
-        return new Rect2(MathF.Min(a.X, b.X), MathF.Min(a.Y, b.Y), MathF.Abs(b.X - a.X), MathF.Abs(b.Y - a.Y));
+        public Vector3[] Verts = [];
+        public int[] Bind = [];
+        public StandInMesh Stand = null!;
     }
 
-    /// <summary>Which body slot each bone belongs to: the slot whose kit pieces mount on it or on the nearest bone above it (side 1 = the right one of a pair).</summary>
-    private static Dictionary<int, (string Slot, int Side)> SlotBones(Skeleton3D? skel)
+    /// <summary>
+    /// A mesh's data answered from memory. Reading a mesh back waits for the graphics card (up to half a second while it is
+    /// busy), and <see cref="ImplantMount"/> reads the body several times for each piece: it measures this one instead.
+    /// </summary>
+    private sealed partial class StandInMesh : Mesh
     {
-        var bones = new Dictionary<int, (string, int)>();
-        if (skel == null) return bones;
-        var roots = new Dictionary<int, (string, int)>();
-        foreach (string slot in Ui.BodySlots)
+        public Godot.Collections.Array[] Surfaces = [];
+        public Aabb Bounds;
+        public override int _GetSurfaceCount() => Surfaces.Length;
+        public override Godot.Collections.Array _SurfaceGetArrays(int index) => Surfaces[index];
+        public override Aabb _GetAabb() => Bounds;
+        public override int _GetBlendShapeCount() => 0;
+        public override Material _SurfaceGetMaterial(int index) => null!;
+    }
+
+    private static readonly Dictionary<Mesh, Read> _reads = [];
+
+    private static Read ReadOf(Mesh mesh)
+    {
+        if (_reads.TryGetValue(mesh, out Read? had)) return had;
+        Godot.Collections.Array[] surfaces = [.. Enumerable.Range(0, mesh.GetSurfaceCount()).Select(s => mesh.SurfaceGetArrays(s)).Where(a => a.Count > 0)];
+        var verts = new List<Vector3>();
+        var bind = new List<int>();
+        foreach (Godot.Collections.Array a in surfaces)
         {
-            if (MountOf(slot) is not MountDef m) continue;
-            foreach ((string name, int side) in m.Mirror ? new[] { (m.Bone + ".L", 0), (m.Bone + ".R", 1) } : [(m.Bone, 0)])
+            var at = (Vector3[])a[(int)Mesh.ArrayType.Vertex];
+            int[] ids = a[(int)Mesh.ArrayType.Bones].VariantType == Variant.Type.PackedInt32Array ? (int[])a[(int)Mesh.ArrayType.Bones] : [];
+            float[] weights = a[(int)Mesh.ArrayType.Weights].VariantType == Variant.Type.PackedFloat32Array ? (float[])a[(int)Mesh.ArrayType.Weights] : [];
+            int per = at.Length > 0 && weights.Length == ids.Length ? ids.Length / at.Length : 0;
+            for (int v = 0; v < at.Length; v++)
             {
-                int at = skel.FindBone(name);
-                if (at < 0) at = skel.FindBone(name.Replace('.', '_'));
-                if (at >= 0) roots[at] = (slot, side);
+                int best = 0;
+                for (int k = 1; k < per; k++) if (weights[v * per + k] > weights[v * per + best]) best = k;
+                verts.Add(at[v]);
+                bind.Add(per > 0 ? ids[v * per + best] : -1);
             }
         }
-        for (int i = 0; i < skel.GetBoneCount(); i++)
-            for (int up = i; up >= 0; up = skel.GetBoneParent(up))
-                if (roots.TryGetValue(up, out (string, int) of)) { bones[i] = of; break; }
-        return bones;
+        return _reads[mesh] = new Read { Verts = [.. verts], Bind = [.. bind], Stand = new StandInMesh { Surfaces = surfaces, Bounds = mesh.GetAabb() } };
+    }
+
+    private static readonly Queue<Mesh> _toRead = [];
+
+    /// <summary>A break opens: lists what BUILD will need, each player's character first, then the kit pieces and held weapons. <see cref="WarmStep"/> reads it.</summary>
+    public static void Warm(World w)
+    {
+        if (_view is not WorldView view) return;
+        IEnumerable<string> kits = view.Presentation.Entries.Where(e => e.Mount != null && e.Id.StartsWith("implant/", StringComparison.Ordinal)).Select(e => e.Id);
+        for (int p = 0; p < w.Setup.PlayerCount; p++)
+        {
+            int who = p;
+            string[] mine = [.. Enumerable.Range(0, w.WeaponCount(p)).Select(i => w.WeaponId(who, i))];
+            foreach (string id in mine.Prepend(w.Character(p)?.Id ?? "").Concat(p == 0 ? kits : []))
+                if (view.Presentation.MeshFor(id) is Mesh mesh && !_reads.ContainsKey(mesh)) _toRead.Enqueue(mesh);
+        }
+    }
+
+    /// <summary>One mesh a frame (1–2 ms each), so neither the break nor BUILD opens with a hitch. BUILD reads what's still missing itself.</summary>
+    public static void WarmStep()
+    {
+        if (_toRead.TryDequeue(out Mesh? mesh)) ReadOf(mesh);
     }
 
     // ------------------------------------------------------------------ weapons
@@ -256,16 +290,11 @@ public static class BuildModels
         vp.AddChild(new MeshInstance3D { Mesh = mesh, Transform = new Transform3D(turn, Vector3.Zero) });
         Basis view = Basis.FromEuler(new Vector3(Mathf.DegToRad(-28f), 0f, 0f)) * Basis.FromEuler(new Vector3(0f, 0f, Mathf.DegToRad(-20f)));
         Vector2 min = new(float.MaxValue, float.MaxValue), max = -min;
-        for (int s = 0; s < mesh.GetSurfaceCount(); s++)
+        foreach (Vector3 v in ReadOf(mesh).Verts)
         {
-            Godot.Collections.Array a = mesh.SurfaceGetArrays(s);
-            if (a.Count == 0) continue;
-            foreach (Vector3 v in (Vector3[])a[(int)Mesh.ArrayType.Vertex])
-            {
-                Vector3 at = view.Transposed() * (turn * v);
-                min = min.Min(new Vector2(at.X, at.Y));
-                max = max.Max(new Vector2(at.X, at.Y));
-            }
+            Vector3 at = view.Transposed() * (turn * v);
+            min = min.Min(new Vector2(at.X, at.Y));
+            max = max.Max(new Vector2(at.X, at.Y));
         }
         if (min.X > max.X) (min, max) = (new Vector2(-0.5f, -0.5f), new Vector2(0.5f, 0.5f));
         cam.Size = MathF.Max(MathF.Max(max.Y - min.Y, (max.X - min.X) / WeaponAspect), 0.05f) * 1.08f;

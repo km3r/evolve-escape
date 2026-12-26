@@ -24,8 +24,6 @@ public sealed partial class BreakScreen
 
     // ================================================================== the top bar
 
-    private const float TabPad = 7; // each side of a tab's words, inside the current one's box
-
     /// <summary>Where the tabs go in the header: after "P1", before the money (which can be four digits).</summary>
     private static Rect2 QuarterTabs(World w, int p, Lay l)
     {
@@ -35,8 +33,8 @@ public sealed partial class BreakScreen
     }
 
     /// <summary>
-    /// The tabs at their own widths; the current one is a filled box with the owner's line under it. Too long: the others
-    /// give up their words for a glyph and keep their badge, last tab first.
+    /// The tabs at their own widths; the current one is a filled box with the owner's line under it. Too long: they move
+    /// closer, then badges keep only their number, then (four tabs at 115% text) the others show a glyph for their word, last first.
     /// </summary>
     private void QuarterTabRow(CanvasItem c, World w, int p, Lay l, int on)
     {
@@ -51,18 +49,18 @@ public sealed partial class BreakScreen
         string Label(int i) => UiHost.Sections.Get(SectionId(i))?.Label ?? SectionId(i);
         string Glyph(int i) => Ui.IconByName(UiHost.Sections.Get(SectionId(i))?.Glyph) is { Length: > 0 } g ? g : G.Stat;
         var words = new HashSet<int>(ids);
-        float Width(int i)
+        bool numbers = false;
+        float pad = 7, gap;
+        string Badge(int i) => TabBadge(w, p, i) is var b && numbers && b.Length > 1 ? b.TrimStart('⇧', '⛓') : b;
+        float Width(int i) => (words.Contains(i) ? Ui.Width(Label(i), TMin, Ui.Bold) : IconMin) + (Badge(i).Length > 0 ? S1 + Ui.Width(Badge(i), TMin, Ui.Bold) : 0) + 2 * pad;
+        for (int step = 0; ; step++)
         {
-            string badge = TabBadge(w, p, i);
-            return (words.Contains(i) ? Ui.Width(Label(i), TMin, Ui.Bold) : IconMin) + (badge.Length > 0 ? S1 + Ui.Width(badge, TMin, Ui.Bold) : 0) + 2 * TabPad;
-        }
-        float gap = 0;
-        for (int drop = ids.Count - 1; ; drop--)
-        {
-            float left = r.Size.X - ids.Sum(Width);
-            gap = ids.Count > 1 ? MathF.Min(S3, left / (ids.Count - 1)) : 0;
-            if (gap >= 0 || drop < 0) break;
-            if (ids[drop] != on) words.Remove(ids[drop]);
+            gap = ids.Count > 1 ? MathF.Min(S3, (r.Size.X - ids.Sum(Width)) / (ids.Count - 1)) : 0;
+            int drop = ids.Count + 1 - step; // steps 2 on: a word less each
+            if (gap >= (step == 0 ? 0 : 1) || drop < 0) break;
+            if (step == 0) pad = 5;
+            else if (step == 1) numbers = true;
+            else if (drop < ids.Count && ids[drop] != on) words.Remove(ids[drop]);
         }
         float x = r.Position.X;
         foreach (int i in ids)
@@ -74,10 +72,10 @@ public sealed partial class BreakScreen
                 Ui.Box(c, tr, Ui.Tile, null, 0, RSm);
                 c.DrawRect(new Rect2(tr.Position.X + 2, tr.End.Y - 3, tr.Size.X - 4, 3), Ui.PlayerColor(p));
             }
-            float tx = x + TabPad;
+            float tx = x + pad;
             if (words.Contains(i)) tx += Ui.TextMid(c, new Vector2(tx, tr.Position.Y), tr.Size.Y, Label(i), TMin, col, Ui.Bold);
             else { Ui.Draw(c, Glyph(i), new Vector2(tx, tr.Position.Y + (tr.Size.Y - IconMin) / 2), IconMin, col); tx += IconMin; }
-            if (TabBadge(w, p, i) is { Length: > 0 } b) Ui.TextMid(c, new Vector2(tx + S1, tr.Position.Y), tr.Size.Y, b, TMin, i == on ? Ui.Txt : Ui.ChainBlue, Ui.Bold);
+            if (Badge(i) is { Length: > 0 } b) Ui.TextMid(c, new Vector2(tx + S1, tr.Position.Y), tr.Size.Y, b, TMin, i == on ? Ui.Txt : Ui.ChainBlue, Ui.Bold);
             x += tr.Size.X + gap;
         }
     }
@@ -86,7 +84,7 @@ public sealed partial class BreakScreen
 
     /// <summary>
     /// What the buttons do, for everyone, most needed first. X changes with the section, so it says each thing it does
-    /// where someone is; the rest stays put while players move around.
+    /// where someone is; the rest stays put while players move around. Selling is said in the weapon's own box, with its price.
     /// </summary>
     private List<(string Key, string Label)> SharedHelp(World w)
     {
@@ -97,14 +95,13 @@ public sealed partial class BreakScreen
             Panel s = _p[p];
             paged |= s.Modal != Modal.None && (s.Pages > 1 || s.Modal == Modal.Sheet);
             if (s.Section == 1) x.Add(("X", "Lock"));
-            if (s.Section == 2) x.Add(("hold X", "Sell"));
             if (s.Section == TradeSection) x.Add(("X", "Cancel"));
             if (s.Section == ReadySection && w.VoteSlot >= 0 && w.VoteOf(p) >= 0) x.Add(("X", "Clear vote"));
         }
         var help = new List<(string, string)> { ("A", "Do it"), ("B", "Back"), ("Y", "About this") };
         help.AddRange(x.Distinct());
         help.Add(("LB", ""));
-        help.Add(("RB", paged ? "Tabs, pages" : "Tabs"));
+        help.Add(("RB", paged ? "Pages" : "Tabs"));
         if (!w.IsPrepBreak) help.Add(("View", "My build"));
         help.Add(("hold View", "Explain"));
         return help;
@@ -200,6 +197,8 @@ public sealed partial class BreakScreen
         public List<Owned> List = [];
         public List<List<int>> Rows = [];
         public Dictionary<int, Rect2> Cells = [];
+        /// <summary>The column the page mark needs: "1/3", wider from ten pages on.</summary>
+        public float PagerW;
         public float EffectY;
     }
 
@@ -249,10 +248,16 @@ public sealed partial class BreakScreen
         int effect = q.List.Any(o => !Ui.Fits(DoesOf(w, q.Open, o.Id), TMin, inner.Size.X)) ? 2 : 1;
         q.PerPage = Math.Max(1, (int)((inner.Size.Y - effect * line + S1) / step));
         q.Rows = Flow(q.List, inner.Size.X);
-        if (q.Rows.Count > q.PerPage) q.Rows = Flow(q.List, inner.Size.X - PagerW - S2); // the page mark needs a column of its own
         q.Pages = (q.Rows.Count + q.PerPage - 1) / q.PerPage;
+        foreach (string widest in new[] { "8/8", "88/88" })
+        {
+            if (q.Pages < 2 || (q.Pages < 10 && q.PagerW > 0)) break;
+            q.PagerW = MathF.Max(IconMin, Ui.Width(widest, TMin, Ui.Bold));
+            q.Rows = Flow(q.List, inner.Size.X - q.PagerW - S2);
+            q.Pages = (q.Rows.Count + q.PerPage - 1) / q.PerPage;
+        }
         q.Page = Math.Clamp(s.Focus[2].Row - ListRow0, 0, q.Rows.Count - 1) / q.PerPage;
-        float wide = inner.Size.X - (q.Pages > 1 ? PagerW + S2 : 0);
+        float wide = inner.Size.X - (q.Pages > 1 ? q.PagerW + S2 : 0);
         for (int i = q.Page * q.PerPage; i < Math.Min(q.Rows.Count, (q.Page + 1) * q.PerPage); i++)
         {
             float x = inner.Position.X, y = inner.Position.Y + (i - q.Page * q.PerPage) * step;
@@ -270,8 +275,6 @@ public sealed partial class BreakScreen
     }
 
     private const float CellPad = 2;
-
-    private static float PagerW => MathF.Max(IconMin, Ui.Width("8/8", TMin, Ui.Bold));
 
     private static float CellW(Owned o) => Ui.Width(OwnedWords(o), TMin) + 2 * S2;
 
@@ -382,7 +385,8 @@ public sealed partial class BreakScreen
             WeaponDef res = c.Weapon(f.ResultId);
             string with = Def(k).ShortDisplay;
             if (f.Blocked == null)
-                now.Add(new(CraftKind.Fuse, Math.Min(i, k), Math.Max(i, k), [$"Fuse with {with} into {res.Display} · fee ◎{f.Fee}", $"Fuse with {with} into {res.ShortDisplay} · ◎{f.Fee}", $"Fuse into {res.Display} · fee ◎{f.Fee}", $"Fuse into {res.ShortDisplay} · ◎{f.Fee}"], res.Description));
+                now.Add(new(CraftKind.Fuse, Math.Min(i, k), Math.Max(i, k), [$"Fuse with {with} into {res.Display} · fee ◎{f.Fee}", $"Fuse with {with} into {res.ShortDisplay} · ◎{f.Fee}", $"Fuse into {res.Display} · fee ◎{f.Fee}", $"Fuse into {res.ShortDisplay} · ◎{f.Fee}"],
+                    res.Description.Length > 0 ? res.Description : $"≈ {w.EstimateDps(p, f.ResultId, w.FusedLevel(me.Tier, w.WeaponAt(p, k).Tier)):0} DPS, and a slot opens"));
             else later.Add(new(CraftKind.Blocked, Math.Min(i, k), Math.Max(i, k), [$"{res.Display} with {with}: {f.Blocked}", $"{res.ShortDisplay}: {f.Blocked}", $"{res.ShortDisplay} · {f.Blocked.Split(':')[0]}"]));
         }
         for (int k = 0; k < w.WeaponCount(p); k++)
@@ -452,7 +456,7 @@ public sealed partial class BreakScreen
         }
     }
 
-    /// <summary>The body in its implants. An empty slot has a dashed box; the one you're on a white one.</summary>
+    /// <summary>The body in its implants. An empty slot has a dashed ring where its implant would go; the slot you're on has a white box.</summary>
     private static void DrawBody(CanvasItem c, World w, int p, Panel s, Quarter q, Item? cur)
     {
         BuildModels.Body? body = BuildModels.BodyOf(w, p, FromBehind(s, q.Slots));
@@ -460,11 +464,13 @@ public sealed partial class BreakScreen
         else Ui.BodySlot(c, q.Body.Position + new Vector2((q.Body.Size.X - Ui.BodySlotWidth(q.Body.Size.Y)) / 2, 0), q.Body.Size.Y, null, Occupied(w, p));
         for (int i = 0; i < q.Slots.Length; i++)
         {
-            bool focus = cur is { Kind: Kind.Slot } f && f.Index == i;
-            if (!focus && w.ImplantIn(p, q.Slots[i]) != null) continue;
-            foreach (Rect2 r in q.SlotBoxes[i])
-                if (focus) Ui.Frame(c, r.Grow(3), Ui.Focus, FocusW, RSm);
-                else if (body != null) Dashed(c, r, Ui.Txt2);
+            if (cur is { Kind: Kind.Slot } f && f.Index == i) { foreach (Rect2 r in q.SlotBoxes[i]) Ui.Frame(c, r.Grow(3), Ui.Focus, FocusW, RSm); continue; }
+            if (body == null || w.ImplantIn(p, q.Slots[i]) != null) continue;
+            // One small empty ring per slot. A piece for the back would sit behind the shoulder: seen from the front its ring goes on the chest.
+            Vector2 at = q.SlotBoxes[i].MinBy(b => b.Position.X).GetCenter(); // of a pair, the near one
+            if (BuildModels.OnTheBack(q.Slots[i]) && !FromBehind(s, q.Slots) && Array.Find(q.SlotBoxes, b => b.Length == 2) is Rect2[] pair) at = (pair[0].GetCenter() + pair[1].GetCenter()) / 2;
+            c.DrawCircle(at, 11, Ui.Surface0 with { A = 0.7f });
+            for (int k = 0; k < 8; k++) c.DrawArc(at, 9, k * Mathf.Tau / 8, (k + 0.6f) * Mathf.Tau / 8, 4, Ui.Txt, 1.5f, true);
         }
     }
 
@@ -481,6 +487,7 @@ public sealed partial class BreakScreen
         else Ui.TextMid(c, r.Position, r.Size.Y, Ui.First(r.Size.X - 2 * S1, TMin, Ui.Bold, wd.ShortDisplay, wd.ShortDisplay.Split(' ')[0]), TMin, Ui.Txt, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
         string tier = TierWord(w, ws);
         float line = Line(TMin);
+        Ui.Box(c, new Rect2(r.Position.X + 3, r.End.Y - 3 - line, Ui.Width(tier, TMin, Ui.Bold) + 2 * S1, line), Ui.Tile with { A = 0.75f }, null, 0, RSm); // over a busy picture the tier still reads
         Ui.Text(c, new Vector2(r.Position.X + 3 + S1, r.End.Y - 3 - line), tier, TMin, Ui.Txt, Ui.Bold);
         if (elem != null) Ui.Element(c, elem, r.End - new Vector2(IconMin + S1, IconMin + S1), IconMin, filled);
         if (Deeds(w, p, index) is { Count: > 0 } d && d[0].Ready)
@@ -560,7 +567,7 @@ public sealed partial class BreakScreen
         if (w.ImplantIn(p, slot) is not string id)
         {
             float at = BoxTitle(c, b, word, "Empty slot");
-            Ui.Draw(c, new Vector2(b.Position.X, at), Ui.Layout($"No {word} implant yet. They come from your picks.", TMin, b.Size.X, b.End.Y - at), Ui.Txt2, b.Size.X);
+            Ui.Draw(c, new Vector2(b.Position.X, at), Ui.Layout($"No implant for your {word} yet. They come from your picks.", TMin, b.Size.X, b.End.Y - at), Ui.Txt2, b.Size.X);
             return;
         }
         MutationDef m = w.Content.Mutation(id);
@@ -577,7 +584,7 @@ public sealed partial class BreakScreen
         float iy = y + (Line(TMin) - IconMin) / 2;
         Ui.TagMark(c, st.Tag, new Vector2(x, iy), IconMin);
         x += IconMin + S2;
-        x += Ui.Text(c, new Vector2(x, y), $"{st.Display} {have}/{of}", TMin, Ui.Txt, Ui.Bold) + S1;
+        x += Ui.Text(c, new Vector2(x, y), $"{st.Display} {Math.Min(have, of)}/{of}", TMin, Ui.Txt, Ui.Bold) + S1;
         for (int i = 0; i < on; i++, x += IconMin) Ui.Draw(c, G.Star, new Vector2(x, iy), IconMin, Ui.Txt);
     }
 
@@ -600,10 +607,10 @@ public sealed partial class BreakScreen
         if (q.Pages > 1)
         {
             // Which page, with an arrow each way there is more.
-            float px = q.Box.End.X - S2 - PagerW, top = q.Box.Position.Y + S2, h = q.PerPage * (line + CellPad + S1) - S1;
-            Ui.TextMid(c, new Vector2(px, top), h, $"{q.Page + 1}/{q.Pages}", TMin, Ui.Txt2, Ui.Bold, PagerW, HorizontalAlignment.Center);
-            Arrow(c, new Vector2(px + PagerW / 2, top + 7), -1, q.Page > 0);
-            Arrow(c, new Vector2(px + PagerW / 2, top + h - 7), +1, q.Page < q.Pages - 1);
+            float px = q.Box.End.X - S2 - q.PagerW, top = q.Box.Position.Y + S2, h = q.PerPage * (line + CellPad + S1) - S1;
+            Ui.TextMid(c, new Vector2(px, top), h, $"{q.Page + 1}/{q.Pages}", TMin, Ui.Txt2, Ui.Bold, q.PagerW, HorizontalAlignment.Center);
+            Arrow(c, new Vector2(px + q.PagerW / 2, top + 7), -1, q.Page > 0);
+            Arrow(c, new Vector2(px + q.PagerW / 2, top + h - 7), +1, q.Page < q.Pages - 1);
         }
         float x = q.Box.Position.X + S2, width = q.Box.Size.X - 2 * S2;
         if (on < 0)

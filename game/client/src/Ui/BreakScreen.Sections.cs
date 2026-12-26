@@ -235,12 +235,12 @@ public sealed partial class BreakScreen
         if (offer.Kind == PickKind.Item)
         {
             ItemDef item = w.Content.Item(card.Id);
-            return Card(c, r, CardKind.Item, st, item.Display, 0, nameLines: NameLines(l, r.Size.X, item.Display), value: "", detail: WithTradeOff(item.Description), detailShort: item.Short);
+            return Card(c, r, CardKind.Item, st, item.Display, 0, nameLines: NameLines(l, r.Size.X, item.Display), shortName: l.Small ? BuildSheet.ShortName(item.Display) : null, value: "", detail: WithTradeOff(item.Description), detailShort: item.Short, detailLines: l.Small ? 5 : 3);
         }
         MutationDef m = w.Content.Mutation(card.Id);
         bool implant = m.Kind == MutationKind.Implant;
         string ribbon = w.PickPairings(p, it.Index).Where(x => x.Kind == PairingKind.SetBonus).Select(x => $"★ {x.Name} {x.Count}: set ON").LastOrDefault() ?? (m.UpgradeOf != null ? "▲ Upgrade" : "");
-        return Card(c, r, implant ? CardKind.Implant : CardKind.Serum, st, m.Display, 0, ribbon, nameLines: NameLines(l, r.Size.X, m.Display), value: implant ? Ui.SlotWord(m.Slot) : "", detail: WithTradeOff(m.Description));
+        return Card(c, r, implant ? CardKind.Implant : CardKind.Serum, st, m.Display, 0, ribbon, nameLines: NameLines(l, r.Size.X, m.Display), value: implant ? Ui.SlotWord(m.Slot) : "", detail: WithTradeOff(m.Description), detailLines: l.Small ? 5 : 3);
     }
 
     // ================================================================== SHOP
@@ -344,7 +344,7 @@ public sealed partial class BreakScreen
         if (o.Kind == ShopOfferKind.Item)
         {
             ItemDef item = w.Content.Item(o.Id);
-            return Card(c, r, CardKind.Item, st, item.Display, o.Price, nameLines: NameLines(l, r.Size.X, item.Display), detail: WithTradeOff(item.Description), detailShort: item.Short, need: o.Price - money);
+            return Card(c, r, CardKind.Item, st, item.Display, o.Price, nameLines: NameLines(l, r.Size.X, item.Display), shortName: l.Small ? BuildSheet.ShortName(item.Display) : null, detail: WithTradeOff(item.Description), detailShort: item.Short, need: o.Price - money, detailLines: l.Small ? 5 : 3);
         }
         WeaponDef wd = w.Content.Weapon(o.Id);
         string full = $"{wd.Display} T{o.Tier}", few = $"{wd.ShortDisplay} T{o.Tier}";

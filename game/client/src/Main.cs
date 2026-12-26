@@ -1604,6 +1604,14 @@ public partial class Main : Node3D
                     s.Console(line);
                 var screen = new Ui.BreakScreen(this);
                 checks += screen.Exercise(s.World, c => s.Act(c));
+                // BUILD with a long run's serums and items: the stick gets to every one of them.
+                s = new RunSession(content, new WorldSetup { PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/test-3" });
+                foreach (string line in content.MutationList.Where(m => m.Kind == MutationKind.Serum).Select(m => $"give mutation {m.Id} 1").Concat(content.ItemList.Select(i => $"give item {i.Id} 1")).Concat(["give weapon tesla-coil 1 2", "wave win"]))
+                    s.Console(line);
+                screen = new Ui.BreakScreen(this) { OpenDelay = 0 };
+                screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
+                if (screen.ReachesAll(s.World) is string lost) throw new InvalidOperationException($"{n}P: {lost}");
+                screen.ProbeHide();
             }
             // M3 (ui-ux §12, §15): the vote board at the first choice break, and the results screen after a loss, at 1–4P.
             int boards = 0, results = 0;
