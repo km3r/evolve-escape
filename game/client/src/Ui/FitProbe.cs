@@ -30,6 +30,9 @@ public sealed class FitProbe
         _order = 0;
     }
 
+    /// <summary>Whether any recorded text (or glyph name) contains <paramref name="s"/>, in any case.</summary>
+    public bool Shows(string s) => _texts.Any(t => t.S.Contains(s, StringComparison.OrdinalIgnoreCase));
+
     private static Vector2 BoundsOf(CanvasItem c) => c is UiCanvas u && !u.Center ? u.DesignSize : new Vector2(Ui.W, Ui.H);
 
     /// <summary>Record a text box; <paramref name="px"/> is its pixel size (0 for glyphs and the letters inside them, which the floor doesn't cover).</summary>

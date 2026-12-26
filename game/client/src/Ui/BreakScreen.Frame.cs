@@ -235,12 +235,12 @@ public sealed partial class BreakScreen
         List<Item> items = Items(w, p, s.Section, l);
         Item? cur = items.Count > 0 && !s.Banner ? Focused(s, items) : null; // the request banner holds the focus
         bool dim = s.Modal != Modal.None;
-        if (l.Kind != StripKind.None) BuildStrip(c, w, p, l, items, cur);
+        float stripX = l.Kind != StripKind.None ? BuildStrip(c, w, p, l, items, cur) : l.Strip.Position.X;
         switch (s.Section)
         {
             case 0: DrawPicks(c, w, p, l, items, cur, dim); break;
             case 1: DrawShop(c, w, p, l, items, cur, dim); break;
-            case 2: DrawBuild(c, w, p, l, items, cur, s); break;
+            case 2: DrawBuild(c, w, p, l, items, cur, stripX); break;
             case ReadySection: DrawReady(c, w, p, l, items, cur); break;
             case TradeSection: DrawTrade(c, w, p, l, items, cur); break;
             default: // an add-on section draws through its plug-in
@@ -366,9 +366,9 @@ public sealed partial class BreakScreen
 
     /// <summary>
     /// One component at every count: your weapons on one line each (1P: a caps label above, cells aligned under the cards;
-    /// the ones the focused offer touches are outlined), or your body and strain rings with pips, no words.
+    /// the ones the focused offer touches are outlined), or your body and strain rings with pips, no words. Returns where the free part of the strip starts.
     /// </summary>
-    private void BuildStrip(CanvasItem c, World w, int p, Lay l, List<Item> items, Item? cur)
+    private float BuildStrip(CanvasItem c, World w, int p, Lay l, List<Item> items, Item? cur)
     {
         Rect2 r = l.Strip;
         if (l.Kind == StripKind.Body)
@@ -384,7 +384,7 @@ public sealed partial class BreakScreen
                 Ui.Pips(c, new Vector2(x + s + S1, r.Position.Y + (h - s) / 2), s, Math.Min(st.Count, of), of, Ui.Txt);
                 x += need + S4;
             }
-            return;
+            return x;
         }
         if (l.Large) Caps(c, new Vector2(r.Position.X, r.Position.Y - Line(TMin) - 2), "Your weapons", r.Size.X);
         HashSet<int> touched = OutlineFor(w, p, cur);
@@ -397,6 +397,7 @@ public sealed partial class BreakScreen
             WeaponCell(c, w, p, cells[i], i, l.Large ? TLabel : TMin, focus);
             if (touched.Contains(i) && !focus) Ui.Frame(c, cells[i].Grow(2), Ui.Txt, FrameW, RSm + 2);
         }
+        return r.End.X;
     }
 
     /// <summary>The width <see cref="Ui.Pips"/> draws for <paramref name="of"/> pips at height <paramref name="h"/>.</summary>
