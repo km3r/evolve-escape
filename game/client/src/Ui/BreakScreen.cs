@@ -237,7 +237,7 @@ public sealed partial class BreakScreen
         }
         // After a wave the panels fade in over the arena instead of popping up (playtest 2026-12-24: "wave end jarring").
         float shown = !inBreak || _openedAt < 0 ? 1f : (float)Math.Clamp((_time - _openedAt) / (A11y.ReducedMotion ? RevealSecondsReduced : FadeInSeconds), 0.0, 1.0);
-        _canvas.Modulate = Colors.White with { A = shown };
+        _canvas.Modulate = _canvas.Modulate with { A = shown }; // fades everything, whatever its colour
         _wasInBreak = inBreak;
         if (!inBreak)
         {
