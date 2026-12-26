@@ -180,7 +180,7 @@ public class RouterTests
         Assert.Empty(runs.Errors);
         Assert.Contains(runs.All, r => r.Id == TestData.Base.Defaults.Run);
         Assert.All(runs.All, r => Assert.True(TestData.Base.HasRun(r.Id)));
-        Assert.DoesNotContain(runs.All, r => r.Id is "run/labs" or "run/test-3");
+        Assert.DoesNotContain(runs.All, r => r.Id is "run/labs" or "run/test-3" or "run/lift-test"); // prototypes and test runs belong in PLAYTEST
 
         using var copy = new TestData.Copy();
         string file = Path.Combine(copy.Root, "base", "presentation", "menu.json");

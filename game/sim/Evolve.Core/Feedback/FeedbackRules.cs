@@ -177,6 +177,8 @@ public sealed record CueDef
     public int? PerOwnerMaxVoices { get; init; }
     public bool? Duckable { get; init; }
     public float? PitchJitter { get; init; }
+    /// <summary>How far this one sinks when it repeats: a weapon you aim keeps more of its weight than one that fires itself.</summary>
+    public float? RepeatDb { get; init; }
     public SynthDef? Synth { get; init; }
     public string? Notes { get; init; }
 }

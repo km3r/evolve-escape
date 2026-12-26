@@ -43,9 +43,6 @@ public sealed partial class BreakScreen
             case Kind.Tile when it.Index < w.WeaponCount(p):
                 WeaponSlot ws = w.WeaponAt(p, it.Index);
                 return w.WeaponElement(p, ws.Weapon) != null ? "element" : w.EffectiveTags(p, ws.Weapon).Contains(EngineTags.ModeAimed) ? "aimed" : "auto";
-            case Kind.Craft:
-                List<CraftEntry> crafts = Crafts(w, p);
-                return it.Index >= crafts.Count ? null : crafts[it.Index].Text.StartsWith('⛓') ? "fuse" : "combine";
             case Kind.PickReroll: case Kind.ShopReroll: return "reroll";
             case Kind.Ready: case Kind.Check: return "ready";
             default: return null;
@@ -59,7 +56,7 @@ public sealed partial class BreakScreen
     private void TipLine(CanvasItem c, World w, int p, Lay l, Item? cur)
     {
         bool first = !_p[p].Moved && !_p[p].ExplainUsed;
-        if (l.Small && (first || _p[p].Section == 2)) return; // 3–4P: the shared line names Explain, and BUILD's box has its own tip
+        if (l.Small && first || _p[p].Section == 2) return; // 3–4P: the shared line names Explain; BUILD's box has its own tip
         if (!first && !TipsOn(p)) return;
         string? key = first ? "explain" : TipKey(w, p, cur);
         if (key is null || !Tips.TryGetValue(key, out string? text) || text.Length == 0) return;
@@ -77,11 +74,6 @@ public sealed partial class BreakScreen
     private float Free(World w, int p, Lay l)
     {
         int section = _p[p].Section;
-        if (section == 2)
-        {
-            BuildTab bt = BuildLayout(w, p, l);
-            return l.Section.End.Y - (l.Small && OwnedRect(w, p, l, bt) is Rect2 own ? own.End.Y : bt.End); // 1–2P: the list stays above the help line
-        }
         if (section is 0 or 1) return l.Small ? 0 : l.Section.End.Y - l.FocusY - Line(TBody) * 3 - S2;
         List<Item> items = Items(w, p, section, l);
         return l.Section.End.Y - items.Where(i => i.Kind != Kind.Ready).Select(i => i.Rect.End.Y).DefaultIfEmpty(l.Section.Position.Y + 90).Max();
@@ -98,8 +90,7 @@ public sealed partial class BreakScreen
         {
             0 => ["Cards: one pick per level. Stat picks and mutations take turns", "Cards: one pick per level"],
             1 => ["Cards: buy with your coins. The line under them says what changes", "Cards: buy with your coins"],
-            2 when l.Small => ["Your body and weapons. The box says what the one you're on does", "The box explains what you're on"],
-            2 => ["Your weapons, then what they can combine, fuse or feed into", "Your weapons and their crafts"],
+            2 => ["Your body and weapons. The box says what the one you're on does", "The box explains what you're on"],
             ReadySection => ["What's left to do. The wave starts when everyone is ready", "What's left to do"],
             _ => ["Trade coins or weapons with a teammate", "Trade with a teammate"],
         };

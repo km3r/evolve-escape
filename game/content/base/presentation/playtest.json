@@ -100,6 +100,46 @@
   },
   "scenarios": [
     {
+      "id": "playtest/lift-test",
+      "title": "Biome 3: guard the engine",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "A first look at The Long Lift: three short waves from a fresh start. Keep the lift's engine running to the top.",
+      "try": [
+        "Hit a Cutter to pull it off the engine and onto you",
+        "Read the lamps on the engine: they are its health",
+        "If it stops, stand beside it"
+      ],
+      "watch": [
+        "Is guarding the engine fun, or a chore?",
+        "Did you fight around it, or away from it?"
+      ],
+      "questions": [
+        {
+          "id": "engine-fun",
+          "text": "Guarding the engine was…",
+          "options": [
+            "A chore",
+            "Fine",
+            "Fun"
+          ]
+        },
+        {
+          "id": "engine-health",
+          "text": "The engine stopped…",
+          "options": [
+            "Never",
+            "Just enough",
+            "Too often"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/lift-test",
+        "unlocks": "all"
+      }
+    },
+    {
       "id": "playtest/melee",
       "title": "Melee: hammer, shield, saws",
       "players": "1–4",

@@ -6,20 +6,20 @@ using Godot;
 namespace Evolve.Client;
 
 /// <summary>
-/// <c>renderer/engine</c> (long-lift.md, build step 1; a stand-in look): a lift engine from <see cref="World.Guarded"/>. Its movement is
-/// its health bar: the flywheel spins while it runs, slows and rocks while it is being cut, smokes when it is nearly done, and
+/// <c>renderer/engine</c> (long-lift.md, build step 1; a stand-in look): a lift engine from <see cref="World.Guarded"/>. A row of
+/// lamps along its front is its health (playtest 2026-12-26: "wasn't sure how much health"), and its movement says the same: the flywheel spins while it runs, slows and rocks while it is being cut, smokes when it is nearly done, and
 /// slumps with a still, dark wheel when it stops. Also the lit landing on the side enemies are boarding from.
 /// </summary>
 public sealed partial class WorldView
 {
-    private const int SmokePuffs = 6;
+    private const int SmokePuffs = 6, Lamps = 10;
 
     private sealed class EngineView
     {
         public required Node3D Root, Body;
         public required Node3D Wheel;
         public required StandardMaterial3D Glow;
-        public MeshInstance3D[] Smoke = [];
+        public MeshInstance3D[] Smoke = [], Lamps = [];
         public float Angle, Speed = 1f, Slump;
     }
 
@@ -52,19 +52,19 @@ public sealed partial class WorldView
 
     private EngineView BuildEngine(in GuardedState g)
     {
-        float wd = g.HalfW * 2f, dp = g.HalfD * 2f;
+        float wd = g.HalfW * 2f, dp = g.HalfD * 2f, tall = MathF.Max(1f, dp / 3f * 0.8f); // a bigger engine is taller too
         var root = new Node3D { Position = new Vector3(g.X, 0f, -g.Y) };
         var body = new Node3D();
         root.AddChild(body);
         void Box(Vector3 size, Vector3 at, Material m) => body.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size }, Position = at, MaterialOverride = m });
         StandardMaterial3D shell = Metal("#C9C0AE", outline: true), dark = Metal("#4A5563"), steel = Metal("#7E8794", outline: true);
         Box(new Vector3(wd, 0.35f, dp), new Vector3(0f, 0.18f, 0f), dark);
-        Box(new Vector3(wd * 0.86f, 0.9f, dp * 0.42f), new Vector3(0f, 0.75f, -dp * 0.24f), shell);
+        Box(new Vector3(wd * 0.86f, 0.9f * tall, dp * 0.42f), new Vector3(0f, 0.3f + 0.45f * tall, -dp * 0.24f), shell);
         foreach (float side in new[] { -1f, 1f })
-            body.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.28f, BottomRadius = 0.28f, Height = 1.5f, RadialSegments = 10 }, Position = new Vector3(side * wd * 0.33f, 1f, -dp * 0.24f), MaterialOverride = steel });
+            body.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.28f * tall, BottomRadius = 0.28f * tall, Height = 1.5f * tall, RadialSegments = 10 }, Position = new Vector3(side * wd * 0.36f, 0.25f + 0.75f * tall, -dp * 0.24f), MaterialOverride = steel });
         // The wheel lies flat, facing the camera: the one part that moves, and the biggest.
         float r = MathF.Min(wd, dp) * 0.44f;
-        var wheel = new Node3D { Position = new Vector3(0f, 1.32f, dp * 0.06f) };
+        var wheel = new Node3D { Position = new Vector3(0f, 0.42f + 0.9f * tall, -dp * 0.04f) };
         wheel.AddChild(new MeshInstance3D { Mesh = new TorusMesh { InnerRadius = r * 0.78f, OuterRadius = r, Rings = 24, RingSegments = 6 }, MaterialOverride = steel });
         for (int k = 0; k < 3; k++)
             wheel.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(r * 1.7f, 0.12f, 0.2f) }, Rotation = new Vector3(0f, k * MathF.PI / 3f, 0f), MaterialOverride = steel });
@@ -72,6 +72,19 @@ public sealed partial class WorldView
         wheel.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = r * 0.24f, BottomRadius = r * 0.24f, Height = 0.22f, RadialSegments = 12 }, MaterialOverride = glow });
         wheel.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.34f, 0.2f, 0.34f) }, Position = new Vector3(r * 0.88f, 0.05f, 0f), MaterialOverride = glow }); // one bright mark, so the turn shows
         body.AddChild(wheel);
+        // Its health: lamps along the front edge, going out from the right.
+        var lamps = new MeshInstance3D[Lamps];
+        float cell = wd * 0.92f / Lamps;
+        Box(new Vector3(wd * 0.95f, 0.2f, 0.72f), new Vector3(0f, 0.4f, dp / 2f - 0.42f), dark);
+        for (int i = 0; i < Lamps; i++)
+        {
+            lamps[i] = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(cell * 0.74f, 0.14f, 0.46f) }, Position = new Vector3((i - (Lamps - 1) / 2f) * cell, 0.54f, dp / 2f - 0.42f),
+                MaterialOverride = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = Colors.White }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            };
+            body.AddChild(lamps[i]);
+        }
         var smoke = new MeshInstance3D[SmokePuffs];
         for (int i = 0; i < smoke.Length; i++)
         {
@@ -83,7 +96,7 @@ public sealed partial class WorldView
             root.AddChild(smoke[i]);
         }
         _root.AddChild(root);
-        return new EngineView { Root = root, Body = body, Wheel = wheel, Glow = glow, Smoke = smoke };
+        return new EngineView { Root = root, Body = body, Wheel = wheel, Glow = glow, Smoke = smoke, Lamps = lamps };
     }
 
     private void MoveEngine(EngineView v, in GuardedState g, World w, float dt)
@@ -100,6 +113,12 @@ public sealed partial class WorldView
         v.Body.Position = new Vector3(0f, -0.12f * v.Slump, 0f);
         float bright = g.Running ? w.Tick < g.SafeUntil ? 1f : 0.35f + 0.55f * health : 0.12f;
         v.Glow.AlbedoColor = new Color(bright, bright, bright * 0.95f);
+        int lit = g.Running ? Math.Max(1, (int)MathF.Ceiling(health * Lamps - 0.01f)) : (int)(g.Restart * Lamps); // stopped: they fill as you start it
+        for (int i = 0; i < v.Lamps.Length; i++)
+        {
+            float on = i >= lit ? 0.07f : !cut || i < lit - 1 || A11y.ReducedMotion || _time % 0.24 < 0.12 ? 0.95f : 0.35f; // the lamp being lost flickers
+            ((StandardMaterial3D)v.Lamps[i].MaterialOverride).AlbedoColor = new Color(on, on, on * 0.92f);
+        }
         bool smoking = bad || !g.Running && v.Slump < 0.98f;
         for (int i = 0; i < v.Smoke.Length; i++)
         {

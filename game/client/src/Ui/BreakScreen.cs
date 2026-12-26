@@ -22,7 +22,7 @@ namespace Evolve.Client.Ui;
 public sealed partial class BreakScreen
 {
     private enum Modal { None, Detail, Sheet, Replace, Craft, Compose }
-    private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready, Check, ChargeBuy, TradeCard, TradeIn, TradeOut, TradeTo, TradeAmount, TradePick, Slot, OwnedButton, Owned }
+    private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Ready, Check, ChargeBuy, TradeCard, TradeIn, TradeOut, TradeTo, TradeAmount, TradePick, Slot, OwnedButton, Owned }
     private readonly record struct Item(Kind Kind, int Index, int Row, int Col, Rect2 Rect);
     /// <summary>A line of a modal: text, or a caps header, with an optional mark in front (an icon, a body slot or a strain ring).</summary>
     private readonly record struct Line(string Text, Color Color, bool Caps = false, string Icon = G.None, Color? IconColor = null, string? Slot = null, bool Bold = false, string? Tag = null);
@@ -47,9 +47,9 @@ public sealed partial class BreakScreen
         public Item Target;
         public int CraftA = -1, CraftB = -1;
         public bool CraftFuse, SheetFromDetail;
-        /// <summary>3–4P BUILD: the craft preview feeds a weapon, which of the weapon's ready crafts it shows, and the list you're in (0 serums, 1 items).</summary>
+        /// <summary>The craft preview feeds a weapon, and which of the weapon's ready crafts it shows.</summary>
         public bool CraftFeed;
-        public int Deed, OwnedList;
+        public int Deed;
         /// <summary>Hold View: Explain (numbered labels over this panel, round 3); Pinned = a scripted Explain that stays.</summary>
         public bool Explain, ExplainPinned;
         /// <summary>Moved: any press since this break opened. ExplainUsed: Explain was held once this session. Until either,
@@ -188,7 +188,7 @@ public sealed partial class BreakScreen
     {
         (int section, Kind kind, Modal m) = modal switch
         {
-            0 => (1, Kind.ShopCard, Modal.Detail), 1 => (2, Kind.Craft, Modal.Craft), 2 => (0, Kind.PickCard, Modal.Replace), _ => (TradeSection, Kind.TradeCard, Modal.Compose),
+            0 => (1, Kind.ShopCard, Modal.Detail), 1 => (2, Kind.Tile, Modal.Craft), 2 => (0, Kind.PickCard, Modal.Replace), _ => (TradeSection, Kind.TradeCard, Modal.Compose),
         };
         ProbeState(section, false);
         using var cap = new TextCap(w.Setup.PlayerCount);
@@ -198,7 +198,7 @@ public sealed partial class BreakScreen
             Lay l = LayoutFor(w, p);
             foreach (Item it in Items(w, p, section, l))
             {
-                if (m == Modal.Craft && l.Small) // 3–4P: from the weapon's own tile
+                if (m == Modal.Craft)
                 {
                     if (it.Kind != Kind.Tile || Deeds(w, p, it.Index) is not { Count: > 0 } deeds || !deeds[0].Ready || deeds[0].Kind == CraftKind.Feed) continue;
                     s.Deed = 0;
@@ -209,11 +209,6 @@ public sealed partial class BreakScreen
                 if (it.Kind != kind || m == Modal.Compose && it.Index != modal - 3) continue;
                 if (m == Modal.Replace && (w.CurrentOffer(p) is not { Kind: PickKind.Mutation } o || w.ReplacedBy(p, o.Cards[it.Index].Id) == null)) continue;
                 if (m == Modal.Compose) { s.TradeMode = CardMode[it.Index]; s.ComposeRow = 0; FitAsk(w, p, s); }
-                if (m == Modal.Craft)
-                {
-                    if (Crafts(w, p)[it.Index] is not { Kind: CraftKind.Combine or CraftKind.Fuse } craft) continue; // as the live press does
-                    (s.CraftA, s.CraftB, s.CraftFuse, s.ShopFuse) = (craft.A, craft.B, craft.Kind == CraftKind.Fuse, false);
-                }
                 Open(s, m, it);
                 break;
             }
@@ -246,7 +241,7 @@ public sealed partial class BreakScreen
         if (inBreak && !_wasInBreak)
         {
             OpenBreak(w);
-            if (w.Setup.PlayerCount >= 3) BuildModels.Warm(w);
+            BuildModels.Warm(w);
             _openedAt = w.IsPrepBreak ? -1 : _time;
         }
         // After a wave the panels fade in over the arena instead of popping up (playtest 2026-12-24: "wave end jarring").
@@ -346,9 +341,9 @@ public sealed partial class BreakScreen
                     checks++;
                 }
             }
-            for (int list = 0; list < 2 && l.Small; list++) // 3–4P: every serum and item
+            for (int list = 0; list < 2; list++) // every serum and item
             {
-                (s.Section, s.Focus[2], s.OwnedList) = (2, (ListRow0, 0), list);
+                (s.Section, s.Focus[2]) = (2, (FirstRow(list), 0));
                 foreach (Item it in Items(w, p, 2, l))
                 {
                     s.Target = it;
@@ -357,12 +352,14 @@ public sealed partial class BreakScreen
                 }
                 Array.Clear(s.Focus);
             }
-            foreach (CraftEntry c in Crafts(w, p).Where(x => x.Kind is CraftKind.Combine or CraftKind.Fuse))
-            {
-                (s.CraftA, s.CraftB, s.CraftFuse, s.Modal) = (c.A, c.B, c.Kind == CraftKind.Fuse, Modal.Craft);
-                ModalContent(w, p, s);
-                checks++;
-            }
+            for (int i = 0; i < w.WeaponCount(p); i++)
+                foreach (Deed d in Deeds(w, p, i).Where(d => d.Ready))
+                {
+                    SetDeed(s, d);
+                    (s.Modal, s.Target) = (Modal.Craft, new Item(Kind.Tile, i, 0, i, default));
+                    ModalContent(w, p, s);
+                    checks++;
+                }
             s.Modal = Modal.None;
             // Scripted presses: shop, details, page, close, buy the first card, the Breakdown and back, then past the last tab
             // to READY, its checklist and back up, and ready.
@@ -425,15 +422,15 @@ public sealed partial class BreakScreen
         }
         Item cur = Focused(s, items);
         int dx = e.StepX, dy = e.StepY;
-        if (w.Setup.PlayerCount >= 3 && s.Section == 2)
+        if (s.Section == 2)
         {
             if (dx != 0 || dy != 0)
             {
-                if (MoveQuarter(s, items, cur, dx, dx != 0 ? 0 : dy) is not Item to) { Up(w, p, s); return; }
+                if (MoveBuild(items, cur, dx, dx != 0 ? 0 : dy) is not Item to) { Up(w, p, s); return; }
                 cur = to;
                 dx = dy = 0;
             }
-            else if (e.Pressed(Btn.B) && cur.Kind == Kind.Owned) { s.Focus[2] = (ButtonRow, s.OwnedList); return; } // out of the list first
+            else if (e.Pressed(Btn.B) && cur.Kind == Kind.Owned && w.Setup.PlayerCount >= 3) { s.Focus[2] = (ButtonRow, ListOf(cur.Row)); return; } // a quarter: out of the list first
         }
         if (dy < 0 && cur.Kind != Kind.Ready && !items.Exists(i => i.Row < cur.Row)) { Up(w, p, s); return; }
         if (dy > 0 && cur.Kind == Kind.Ready && items.Count == 1) { LeaveReady(w, p, s); return; } // no checklist: ↓ goes back down
@@ -555,23 +552,10 @@ public sealed partial class BreakScreen
                 if (w.WhyCannotRerollShop(p) is string why) Toast(p, why);
                 else Send(p, new BreakCommand(p, "action/reroll-shop"));
                 break;
-            case Kind.Tile when s.Section == 2 && w.Setup.PlayerCount >= 3: TileAct(w, p, s, cur); break;
+            case Kind.Tile when s.Section == 2: TileAct(w, p, s, cur); break;
             case Kind.OwnedButton: EnterList(w, p, s, cur.Index); break;
             case Kind.Slot: case Kind.Owned: if (!EmptySlot(w, p, cur)) Open(s, Modal.Detail, cur); break;
-            case Kind.Tile when s.Section != 2 || TileCraft(w, p, cur.Index) < 0: Open(s, Modal.Detail, cur); break;
-            case Kind.Tile: case Kind.Craft: // a weapon in a ready craft previews it, as its row does
-                CraftEntry c = Crafts(w, p)[cur.Kind == Kind.Tile ? TileCraft(w, p, cur.Index) : cur.Index];
-                if (c.Kind == CraftKind.Feed) Send(p, new BreakCommand(p, "action/combine", "feed", c.B)); // Q-109: free, at once
-                else if (c.Kind is CraftKind.Combine or CraftKind.Fuse)
-                {
-                    s.CraftA = c.A;
-                    s.CraftB = c.B;
-                    s.CraftFuse = c.Kind == CraftKind.Fuse;
-                    s.ShopFuse = false;
-                    Open(s, Modal.Craft, cur);
-                }
-                else Toast(p, c.Blocked ?? c.Text);
-                break;
+            case Kind.Tile: Open(s, Modal.Detail, cur); break;
             case Kind.Ready:
                 if (w.IsReady(p)) Send(p, new BreakCommand(p, Ready, Index: 0));
                 else if (w.Setup.PlayerCount == 1 && w.VoteSlot >= 0 && w.VoteOf(p) < 0 && !_soloReadyAsked)
@@ -623,7 +607,7 @@ public sealed partial class BreakScreen
                     Item t = s.Target;
                     s.Modal = Modal.None;
                     if (t.Kind is Kind.Slot or Kind.Owned) break; // nothing more to do with it
-                    if (t.Kind != Kind.Tile || s.Section == 2 && (w.Setup.PlayerCount >= 3 ? Deeds(w, p, t.Index).Exists(d => d.Ready) : TileCraft(w, p, t.Index) >= 0)) Confirm(w, p, s, t);
+                    if (t.Kind != Kind.Tile || s.Section == 2 && Deeds(w, p, t.Index).Exists(d => d.Ready)) Confirm(w, p, s, t);
                 }
                 break;
             case Modal.Replace:
@@ -635,11 +619,11 @@ public sealed partial class BreakScreen
                 }
                 break;
             case Modal.Craft:
-                if (e.StepX != 0 && w.Setup.PlayerCount >= 3 && !s.ShopFuse && s.Target.Kind == Kind.Tile) StepDeed(w, p, s, e.StepX);
+                if (e.StepX != 0 && !s.ShopFuse && s.Target.Kind == Kind.Tile) StepDeed(w, p, s, e.StepX);
                 if (e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds)
                 {
                     if (s.ShopFuse) Send(p, new BreakCommand(p, "action/buy-fuse", s.CraftB.ToString(CultureInfo.InvariantCulture), s.CraftA));
-                    else if (s.CraftFeed && w.Setup.PlayerCount >= 3) Send(p, new BreakCommand(p, "action/combine", "feed", s.CraftB));
+                    else if (s.CraftFeed) Send(p, new BreakCommand(p, "action/combine", "feed", s.CraftB));
                     else if (s.CraftFuse) Send(p, new BreakCommand(p, "action/fuse", s.CraftB.ToString(CultureInfo.InvariantCulture), s.CraftA));
                     else Send(p, new BreakCommand(p, "action/combine", Index: s.CraftA));
                     s.ShopFuse = false;

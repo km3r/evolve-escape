@@ -10,7 +10,6 @@
   },
   "runs": {
     "run/biome-1":    { "order": 10, "label": "Containment", "help": "Biome 1 and its boss." },
-    "run/two-biomes": { "order": 20, "label": "Both biomes", "help": "Containment, then Overgrown Labs. Biome 2 is still being tested.", "badge": "TEST" },
-    "run/lift-test":  { "order": 30, "label": "Lift test", "help": "Three short waves: try guarding the lift's engine. A first look at Biome 3.", "badge": "TEST" }
+    "run/two-biomes": { "order": 20, "label": "Both biomes", "help": "Containment, then Overgrown Labs. Biome 2 is still being tested.", "badge": "TEST" }
   }
 }

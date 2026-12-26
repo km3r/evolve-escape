@@ -8,7 +8,7 @@ using Godot;
 namespace Evolve.Client.Ui;
 
 /// <summary>
-/// The 3D pictures on the 3–4P BUILD screen (Q-195): each player's own character wearing their implants, and their held
+/// The 3D pictures on the BUILD screen (Q-195): each player's own character wearing their implants, and their held
 /// weapons. Stills, not live views: a picture renders once, again only when what it shows changes, and everything is freed
 /// when the break closes. At most one body is built per frame. Presentation only.
 /// </summary>
@@ -20,6 +20,8 @@ public static partial class BuildModels
 
     private static Node? _host;
     private static WorldView? _view;
+    /// <summary>1–2P draw the pictures larger, so they render at twice the size.</summary>
+    private static int _detail = 1;
     private static ulong _builtAt = ulong.MaxValue;
     private static readonly Body?[] _bodies = new Body?[SimConstants.MaxPlayers];
     private static readonly Dictionary<string, SubViewport?> _weapons = [];
@@ -136,7 +138,7 @@ public static partial class BuildModels
     private static Body Build(WorldView view, World w, int p, string id, string key, bool back)
     {
         PresentationEntry pe = view.Presentation.Entry(id)!;
-        var b = new Body { Key = key, Back = back, Vp = Studio(320, (int)(320 / BodyAspect), out Camera3D cam), Cam = cam, Turn = new Node3D() };
+        var b = new Body { Key = key, Back = back, Vp = Studio(320 * _detail, (int)(320 * _detail / BodyAspect), out Camera3D cam), Cam = cam, Turn = new Node3D() };
         b.Vp.AddChild(b.Turn);
         var model = new Node3D { Transform = new Transform3D(pe.Fix(), new Vector3(0f, pe.YOffset, 0f)) };
         b.Turn.AddChild(model);
@@ -263,6 +265,7 @@ public static partial class BuildModels
     public static void Warm(World w)
     {
         if (_view is not WorldView view) return;
+        _detail = w.Setup.PlayerCount <= 2 ? 2 : 1;
         IEnumerable<string> kits = view.Presentation.Entries.Where(e => e.Mount != null && e.Id.StartsWith("implant/", StringComparison.Ordinal)).Select(e => e.Id);
         for (int p = 0; p < w.Setup.PlayerCount; p++)
         {
@@ -284,7 +287,7 @@ public static partial class BuildModels
     private static SubViewport? BuildWeapon(string id)
     {
         if (_view!.Presentation.MeshFor(id) is not Mesh mesh || _view.Presentation.Entry(id) is not PresentationEntry pe) return null;
-        SubViewport vp = Studio(240, (int)(240 / WeaponAspect), out Camera3D cam);
+        SubViewport vp = Studio(240 * _detail, (int)(240 * _detail / WeaponAspect), out Camera3D cam);
         // Business end to the upper right, seen a little from above: long barrels use the tile's diagonal, discs show their face.
         Basis turn = Basis.FromEuler(new Vector3(0f, Mathf.DegToRad(205f), 0f)) * pe.Fix();
         vp.AddChild(new MeshInstance3D { Mesh = mesh, Transform = new Transform3D(turn, Vector3.Zero) });

@@ -52,7 +52,8 @@ public class AscendTests
         w.SetPlayerPosition(0, -14f, 9f); // near their way in, out of the weapon's reach
         Swarm(w, 6);
         Run(w, 4f);
-        Assert.True(w.Guarded[0].Hp < 100f, "nobody reached it");
+        Assert.True(w.Guarded[0].Hp < w.Guarded[0].MaxHp, "nobody reached it");
+        Assert.Matches(@"ENGINE \d+%", w.Wave!.Value.Text); // the engine can be off the screen: the line says what it has left
         Run(w, 8f);
         Assert.False(w.Guarded[0].Running);
         Assert.Contains("ENGINE STOPPED", w.Wave!.Value.Text);
@@ -70,10 +71,10 @@ public class AscendTests
         float x = w.FindEnemy(id)!.Value.X;
         Run(w, 1.5f);
         Assert.True(w.FindEnemy(id)!.Value.X > x + 2f, "it should chase the player");
-        Assert.Equal(100f, w.Guarded[0].Hp);
+        Assert.Equal(w.Guarded[0].MaxHp, w.Guarded[0].Hp);
         w.SetPlayerPosition(0, -17f, 11f); // far off: nothing hits it again
         Run(w, 8f);
-        Assert.True(w.Guarded[0].Hp < 100f, "it should be back at the engine");
+        Assert.True(w.Guarded[0].Hp < w.Guarded[0].MaxHp, "it should be back at the engine");
     }
 
     [Fact]
@@ -87,11 +88,11 @@ public class AscendTests
         Assert.NotEmpty(w.ObjectiveZones); // the ring that says where to stand
         for (int t = 0; t < 6 * 60 && !w.Guarded[0].Running; t++) { w.SetPlayerPosition(0, 0f, -3f); w.Step(Idle); }
         Assert.True(w.Guarded[0].Running);
-        Assert.Equal(60f, w.Guarded[0].Hp, 1);
+        Assert.Equal(0.6f * w.Guarded[0].MaxHp, w.Guarded[0].Hp, 1);
         foreach (EnemyState e in w.Enemies)
             if (!e.Dead) Assert.True(w.Guarded[0].Edge(e.X, e.Y).Distance > 0.8f, "still at it");
         Run(w, 6f);
-        Assert.True(w.Guarded[0].Hp >= 60f, "nothing hurts it for 8 s");
+        Assert.True(w.Guarded[0].Hp >= 0.6f * w.Guarded[0].MaxHp, "nothing hurts it for 8 s");
     }
 
     [Fact]

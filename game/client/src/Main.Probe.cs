@@ -267,8 +267,8 @@ public partial class Main
                     var screen = new Ui.BreakScreen(this) { OpenDelay = 0, Tips = TipTexts, TipsOn = _ => true };
                     yield return new Shot($"build {n}P {crafts}, {kinds} owned", () => { screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c)); screen.ProbeState(2, false); },
                         Must: kinds > 0 ? "serum" : null); // the names, or at least how many
-                    // A 3–4P quarter shows one thing at a time: a body slot, a weapon, the lists' buttons, the first and last box of each list.
-                    if (n >= 3 && kinds != 2)
+                    // The box explains one thing at a time: a body slot, a weapon, a quarter's list buttons, the first and last box of each list.
+                    if (kinds != 2)
                         foreach ((string kind, int index) in new[] { ("slot", 0), ("slot", 2), ("tile", 0), ("tile", -1), ("serums", 0), ("items", 0), ("serum", 0), ("serum", -1), ("item", 0), ("item", -1) })
                             yield return new Shot($"build {n}P {crafts}, {kinds} owned, {kind} {index}", () => { screen.ProbeBuild(s.World, kind, index); screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c)); });
                     screen.ProbeHide();

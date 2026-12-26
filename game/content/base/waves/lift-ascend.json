@@ -16,7 +16,11 @@
       "layout": "engines-four"
     },
     "engineFeature": "feature/lift-engine",
-    "engineHp": 100,
+    "engineWidth": 7,
+    "engineDepth": 5,
+    "engineHp": 150,
+    "restartRadius": 6,
+    "restartPushRadius": 7.5,
     "north": {
       "layout": "landing-north"
     },

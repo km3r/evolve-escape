@@ -122,6 +122,12 @@ public class CueOwnerCapTests
     [Fact]
     public void A_repeating_sound_sinks_and_thins_out_and_comes_back_after_a_pause()
     {
+        var map = new SoundMap(new FeedbackDef
+        {
+            Groups = [new CueGroupDef { Id = "shot", RepeatDb = -9f }],
+            Cues = [new CueDef { On = "shot/a", Group = "shot" }, new CueDef { On = "shot/b", Group = "shot", RepeatDb = -5f }],
+        });
+        Assert.Equal([-9f, -5f], map.Cues.Select(c => c.RepeatDb)); // a hand-aimed weapon can sink less than its group
         var m = new CueMix("shot/x", 0, 30, -17f, 4, 0, 0, 8, true, 0f, false, false, RepeatDb: -9f, RepeatPlays: 4, RepeatRecoverFrames: 90, RepeatGapFrames: 20);
         var mix = new CueMixer(24);
         Assert.True(mix.Play(1, 0, m, 0, 3, out float first) >= 0);

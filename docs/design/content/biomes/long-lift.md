@@ -259,3 +259,8 @@ Ascend and engines (not enemies, no statuses, no friendly effects); enemies with
   - **Time within 4 u of the engine:** 17-23% solo and at 2P (pass: under 30%), 38% at 4P with three engines.
   - Bots that start with a Bone Saw or a Railgun stand still for 14-17 s a wave: they dodge out of the restart ring. Watch whether people do too.
   - Not answered by bots: whether it is fun. That is the go or no-go above.
+- **2026-12-26, first human try** (user, solo: "Wasn't sure how much health the engine should have, maybe make bigger to force fighting around it?"). Changed for the owner to accept or change:
+  - **Engine 7 × 5** (spec 4 × 3), so it is something to fight around; HP **150** (spec 100, range 80–140), because more Cutters fit round it. The restart ring is 6 u and the restart blast 7.5 u, to match.
+  - **Its health is shown now:** ten lamps along its front edge go out one by one (and fill again while you restart it), and the HUD line says "ENGINE 60%" from the first damage. This goes against "No extra bar" in Pillars above: the movement alone didn't tell the player.
+  - **Bots, solo average player:** 49 s and 51 s, 0.8 and 1.3 stops, 24–27% of the time within 4 u (was 17–20%; pass is under 30%). With a Bone Saw 30–33%. **Teams are still too safe:** 2P 45–47 s and 4P 45–46 s, 0.3–1.1 stops. With three big engines a 4P team is within 4 u of one 60% of the time (2P 33–40%): there is little floor left that is not beside an engine, so read that number with care.
+  - "Lift test" moved from the difficulty menu to PLAYTEST ("Biome 3: guard the engine"), with two questions at the end. **Fun or chore is still not answered.**

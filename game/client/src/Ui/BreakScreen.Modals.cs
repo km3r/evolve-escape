@@ -126,7 +126,7 @@ public sealed partial class BreakScreen
         if (s.Modal == Modal.Compose) { DrawComposer(c, w, p, l, s, kb); return; }
         ModalText m = ModalContent(w, p, s);
         Ui.Probe?.Cover(c, new Rect2(l.Section.Position.X, l.Tabs.End.Y, l.Section.Size.X, l.Hints.Position.Y - l.Tabs.End.Y)); // dimmed: out of play (text-fit probe)
-        if (l.Large && s.Section == 2) c.DrawRect(new Rect2(l.Section.Position.X - S1, l.Tabs.End.Y + 1, l.Section.Size.X + 2 * S1, l.Hints.Position.Y - S1 - l.Tabs.End.Y), Ui.Surface0 with { A = 0.6f }); // the cards dim themselves; the build doesn't
+        if (l.Large && s.Section == 2) c.DrawRect(new Rect2(l.Section.Position.X - S1, l.Section.Position.Y - S2, l.Section.Size.X + 2 * S1, l.Hints.Position.Y - S1 - l.Tabs.End.Y), Ui.Surface0 with { A = 0.6f }); // the cards dim themselves; the build doesn't
         // 1P: narrower than the panel, so lines stay short enough to read; else the panel's width. As tall as its text.
         Rect2 max = l.Large ? new Rect2(l.Section.GetCenter().X - 420, l.Section.Position.Y - S2, 840, l.Hints.Position.Y - S1 - l.Section.Position.Y + S2) : l.Modal;
         int size = l.Small ? TMin : TBody;
@@ -263,23 +263,9 @@ public sealed partial class BreakScreen
                 WithBuild([.. pairs, .. AffectedWeapons(w, p, m.Modifiers, m.Fill?.Element, m.Fill?.Filter)]);
                 return new([m.Display.ToUpperInvariant()], lines);
             }
-            case Kind.Craft when Crafts(w, p) is var crafts && it.Index < crafts.Count:
-            {
-                // The row in full, then everything the preview leaves out.
-                CraftEntry e = crafts[it.Index];
-                lines.Add(new(Cap(e.Text.Replace("⛓ ", "", StringComparison.Ordinal)), tx, Bold: true));
-                if (e.Kind == CraftKind.Feed)
-                {
-                    WeaponDef copy = w.Content.WeaponList[w.WeaponAt(p, e.B).Weapon];
-                    lines.Add(new($"Uses up your {copy.Display} T{w.WeaponAt(p, e.B).Tier} and frees its slot · free", tx));
-                }
-                else if (e.B >= 0) CraftFacts(w, p, e.A, e.B, w.PreviewFuse(p, e.A, e.B) != null && w.CombinePartner(p, e.A) != e.B, lines);
-                else lines.Add(new("Look for it in the shop, or take it in a trade.", t2));
-                return new(["CRAFT"], lines);
-            }
             case Kind.TradeCard: return TradeRules(w, p, it.Index);
             case Kind.Slot when w.ImplantIn(p, Ui.BodySlots[it.Index]) is string worn: return OwnedContent(w, p, worn, false);
-            case Kind.Owned when OwnedOf(w, p, s.OwnedList) is var own && it.Index < own.Count: return OwnedContent(w, p, own[it.Index].Id, s.OwnedList == 1);
+            case Kind.Owned when OwnedOf(w, p, ListOf(it.Row)) is var own && it.Index < own.Count: return OwnedContent(w, p, own[it.Index].Id, ListOf(it.Row) == 1);
         }
         return new([""], lines);
     }
@@ -404,9 +390,9 @@ public sealed partial class BreakScreen
             return new(Title(rec.Result, w.FusedLevel(so.Tier, held.Tier)), lines, "Buy and fuse", true);
         }
         if (s.CraftA >= n || s.CraftB >= n) return new([""], lines);
-        if (w.Setup.PlayerCount >= 3 && s.Target.Kind == Kind.Tile && s.Target.Index < n && Deeds(w, p, s.Target.Index).Count(d => d.Ready) is int ways && ways > 1)
+        if (s.Target.Kind == Kind.Tile && s.Target.Index < n && Deeds(w, p, s.Target.Index).Count(d => d.Ready) is int ways && ways > 1)
             lines.Add(new($"◀▶ {s.Deed + 1} of {ways} ways to use it", Ui.ChainBlue, Bold: true));
-        if (s.CraftFeed && w.Setup.PlayerCount >= 3)
+        if (s.CraftFeed)
         {
             WeaponSlot into = w.WeaponAt(p, s.CraftA), copy = w.WeaponAt(p, s.CraftB);
             WeaponDef id = w.Content.WeaponList[into.Weapon];
@@ -428,37 +414,5 @@ public sealed partial class BreakScreen
         lines.Add(new($"◎{Money(money)} → ◎{Money(f.CurrencyAfter)}", tx));
         lines.Add(new(f.Blocked is string no ? Cap(no) : "Can't be undone.", tx, Icon: f.Blocked != null ? G.Ban : G.None));
         return new(Title(f.ResultId, w.FusedLevel(w.WeaponAt(p, s.CraftA).Tier, w.WeaponAt(p, s.CraftB).Tier)), lines, "Fuse", true);
-    }
-
-    /// <summary>What the confirm leaves out: the result in words, its DPS, what it keeps and drops, the feed rule.</summary>
-    private static void CraftFacts(World w, int p, int a, int b, bool fuse, List<Line> lines)
-    {
-        Color tx = Ui.Txt, t2 = Ui.Txt2;
-        int n = w.WeaponCount(p), max = w.WeaponSlotCount(p);
-        if (!fuse)
-        {
-            CombinePreview cp = w.PreviewCombine(p, a);
-            lines.Add(new($"▲ Damage ×{cp.DamageRatio:0.##}", tx));
-            lines.Add(new($"▲ Frees a slot: weapons {n}/{max} → {n - 1}/{max}", tx));
-            lines.Add(new($"Sell value ◎{cp.SellBefore} → ◎{cp.SellAfter} · free", t2));
-            return;
-        }
-        if (w.PreviewFuse(p, a, b) is not FusePreview f) return;
-        WeaponDef res = w.Content.Weapon(f.ResultId);
-        WeaponSlot sa = w.WeaponAt(p, a), sb = w.WeaponAt(p, b);
-        int level = w.FusedLevel(sa.Tier, sb.Tier);
-        lines.Add(new($"{Ui.ModeWord(res.Tags)} · {res.Display} E{level} · {TagWords(res.Tags)}", t2, Icon: Ui.ModeIcon(res.Tags)));
-        if (res.Description.Length > 0) lines.Add(new(res.Description, tx));
-        float dps = w.EstimateDps(p, f.ResultId, level);
-        float parent = MathF.Max(w.EstimateDps(p, w.Content.WeaponList[sa.Weapon].Id, sa.Tier), w.EstimateDps(p, w.Content.WeaponList[sb.Weapon].Id, sb.Tier));
-        lines.Add(new($"≈ {dps:0} DPS (est.) · ×{dps / MathF.Max(1f, parent):0.#} your stronger parent", tx));
-        lines.Add(new($"Weapons {n}/{max} → {n - 1}/{max} · fee ◎{f.Fee}", tx));
-        if (f.Links.Count > 0)
-        {
-            lines.Add(new("With your build", t2, Caps: true));
-            foreach (BuildLink x in f.Links) lines.Add(new(x.Display, x.Applies ? tx : t2, Icon: x.Applies ? G.Check : G.Ban));
-        }
-        if (f.TagsDropped.Count > 0) lines.Add(new("Drops " + TagWords(f.TagsDropped), t2));
-        lines.Add(new("Evolved weapons never fuse again; feed one a copy of a parent weapon to level it up.", t2));
     }
 }

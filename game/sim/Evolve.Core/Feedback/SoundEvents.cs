@@ -121,7 +121,7 @@ public sealed class SoundMap
             Cues[c] = new CueMix(cue.On, gi, cue.Priority ?? g.Priority, g.VolumeDb + cue.VolumeDb, cue.MaxVoices ?? g.CueMaxVoices,
                                  cue.MinGapFrames ?? g.MinGapFrames, cue.PerOwnerMaxVoices ?? g.PerOwnerMaxVoices, g.MaxVoices,
                                  cue.Duckable ?? g.Duckable, cue.PitchJitter ?? g.PitchJitter, g.Ui, cue.Silent || (cue.Synth == null && cue.File == null),
-                                 g.RepeatDb, Math.Max(1, g.RepeatPlays), Math.Max(1, g.RepeatRecoverFrames), g.RepeatGapFrames);
+                                 cue.RepeatDb ?? g.RepeatDb, Math.Max(1, g.RepeatPlays), Math.Max(1, g.RepeatRecoverFrames), g.RepeatGapFrames);
             if (!_exact.TryAdd(cue.On, c)) Problems.Add($"two cues answer '{cue.On}' (the first wins)");
         }
     }

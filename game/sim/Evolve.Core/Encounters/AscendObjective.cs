@@ -61,8 +61,8 @@ public sealed class AscendObjective : ObjectiveType<AscendParams>, IObjectiveDir
     // ObjectiveState: Charge = seconds climbed; NextTick = the next side call; Spawned = calls so far; Counter = ticks stood still;
     // Meters = [first side, second side (-1 = none), engines running, engines, the worst running engine's HP share].
     private const int Side = 0, Side2 = 1, Running = 2, Engines = 3, Worst = 4;
-    /// <summary>Below this the HUD line says so: the engine can be off the screen.</summary>
-    private const float Failing = 0.45f;
+    /// <summary>The HUD line says how much the worst engine has left once it has lost this much: it can be off the screen.</summary>
+    private const float Untouched = 0.99f;
 
     protected override void Validate(AscendParams p, ParamValidation v)
     {
@@ -172,6 +172,6 @@ public sealed class AscendObjective : ObjectiveType<AscendParams>, IObjectiveDir
         if (share >= 1f) return new(ObjectiveStatus.Success, "Top floor", 1f);
         int floor = (int)MathF.Ceiling((1f - share) * p.Floors);
         bool stopped = ctx.State.Meters is { } m && m[Engines] > 0f && m[Running] <= 0f;
-        return new(ObjectiveStatus.Running, stopped ? "ENGINE STOPPED · STAND BY IT" : $"ASCEND · FLOOR −{floor}" + (ctx.State.Meters is { } e && e[Worst] < Failing ? " · ENGINE FAILING" : ""), share);
+        return new(ObjectiveStatus.Running, stopped ? "ENGINE STOPPED · STAND BY IT" : $"ASCEND · FLOOR −{floor}" + (ctx.State.Meters is { } e && e[Worst] < Untouched ? $" · ENGINE {MathF.Max(5f, MathF.Ceiling(e[Worst] * 20f) * 5f):0}%" : ""), share);
     }
 }
