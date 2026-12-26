@@ -570,6 +570,8 @@ public sealed record ImplantFitDef
     public float[] Offset { get; init; } = [0f, 0f, 0f];
     /// <summary>Limb pieces: how far down the limb (0-1); null = the piece's own.</summary>
     public float? Along { get; init; }
+    /// <summary>Limb pieces: how far they lean with the bone (1 = all the way, 0 = upright).</summary>
+    public float Follow { get; init; } = 1f;
 }
 
 /// <summary>

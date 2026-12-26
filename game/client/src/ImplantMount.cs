@@ -69,7 +69,8 @@ public static class ImplantMount
                 outward = (outward - dir * outward.Dot(dir)).Normalized();
                 at += outward * mt.Offset[0] * radius + Vector3.Up * mt.Offset[1] * radius;
                 // The shortest turn taking "down" onto the limb: an upright piece lies along the limb, top toward the joint.
-                if (dir.Dot(Vector3.Down) > -0.999f) along = new Basis(new Quaternion(Vector3.Down, dir));
+                // `follow` below 1 stands it up again, for bodies whose bones slope more than the limb you see.
+                if (dir.Dot(Vector3.Down) > -0.999f) along = new Basis(Quaternion.Identity.Slerp(new Quaternion(Vector3.Down, dir), Mathf.Clamp(fit?.Follow ?? 1f, 0f, 1f)));
                 size = sw * (mt.SizeBy == "width" ? pieceW : pieceH);
             }
             else if (mt.Fit == "crown")
