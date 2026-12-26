@@ -586,5 +586,457 @@
     "colour": "bone"
    }
   ]
+ },
+ "overgrown-door": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     1.0,
+     0.3
+    ],
+    "bevel": 0.03,
+    "bevel_segments": 1,
+    "at": [
+     1.75,
+     0,
+     0.15
+    ],
+    "colour": "tile-grey"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.46,
+     0.9,
+     0.86
+    ],
+    "bevel": 0.1,
+    "bevel_segments": 1,
+    "at": [
+     1.75,
+     0,
+     0.7
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.98,
+     0.12
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     1.75,
+     0,
+     1.14
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.52,
+     0.13,
+     0.13
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     1.75,
+     0.44,
+     1.14
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.52,
+     0.13,
+     0.13
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     1.75,
+     -0.44,
+     1.14
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.46,
+     0.3,
+     0.92
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     0.75,
+     0,
+     0.56
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.46,
+     0.36,
+     0.14
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     0.75,
+     0,
+     0.09
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.46,
+     0.36,
+     0.1
+    ],
+    "bevel": 0.03,
+    "bevel_segments": 1,
+    "at": [
+     0.75,
+     0,
+     1.03
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.47,
+     0.33,
+     0.16
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     0.75,
+     0,
+     0.3
+    ],
+    "colour": "tile-grey"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     1.0,
+     0.3
+    ],
+    "bevel": 0.03,
+    "bevel_segments": 1,
+    "at": [
+     -1.75,
+     0,
+     0.15
+    ],
+    "colour": "tile-grey"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.46,
+     0.9,
+     0.86
+    ],
+    "bevel": 0.1,
+    "bevel_segments": 1,
+    "at": [
+     -1.75,
+     0,
+     0.7
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.98,
+     0.12
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     -1.75,
+     0,
+     1.14
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.52,
+     0.13,
+     0.13
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     -1.75,
+     0.44,
+     1.14
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.52,
+     0.13,
+     0.13
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     -1.75,
+     -0.44,
+     1.14
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.46,
+     0.3,
+     0.92
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     -0.75,
+     0,
+     0.56
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.46,
+     0.36,
+     0.14
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     -0.75,
+     0,
+     0.09
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.46,
+     0.36,
+     0.1
+    ],
+    "bevel": 0.03,
+    "bevel_segments": 1,
+    "at": [
+     -0.75,
+     0,
+     1.03
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.47,
+     0.33,
+     0.16
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     -0.75,
+     0,
+     0.3
+    ],
+    "colour": "tile-grey"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.06,
+     0.4,
+     1.12
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     0,
+     0,
+     0.56
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.33,
+     0.2
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     0.42,
+     0,
+     0.62
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.24,
+     0.38,
+     0.12
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     0.62,
+     0,
+     1.03
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.3,
+     0.33,
+     0.24
+    ],
+    "bevel": 0,
+    "bevel_segments": 1,
+    "at": [
+     -0.75,
+     0,
+     0.62
+    ],
+    "colour": "umber"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.11,
+    "length": 0.95,
+    "axis": "x",
+    "segments": 6,
+    "rotate": [
+     0,
+     12,
+     14
+    ],
+    "at": [
+     1.5,
+     -0.2,
+     1.1
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.1,
+    "length": 0.9,
+    "axis": "x",
+    "segments": 6,
+    "rotate": [
+     0,
+     -12,
+     12
+    ],
+    "at": [
+     -1.5,
+     0.22,
+     1.1
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.09,
+    "length": 0.9,
+    "axis": "x",
+    "segments": 6,
+    "rotate": [
+     0,
+     62,
+     0
+    ],
+    "at": [
+     1.5,
+     -0.42,
+     0.62
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.08,
+    "length": 0.8,
+    "axis": "x",
+    "segments": 6,
+    "rotate": [
+     0,
+     -50,
+     0
+    ],
+    "at": [
+     -1.45,
+     -0.38,
+     0.45
+    ],
+    "colour": "olive"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.22,
+    "squash": 0.6,
+    "segments": 8,
+    "at": [
+     1.78,
+     0.18,
+     1.18
+    ],
+    "colour": "bone"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.17,
+    "squash": 0.6,
+    "segments": 8,
+    "at": [
+     -1.8,
+     -0.2,
+     1.18
+    ],
+    "colour": "bone"
+   }
+  ]
  }
 }

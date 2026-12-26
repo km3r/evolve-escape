@@ -1,0 +1,23 @@
+{
+  "notes": "Music (docs/audio/direction.md): which track plays where, presentation only: the sim never reads this. tracks: a biome ID, or <biome ID>/<state> for a track of its own in that state (e.g. biome/overgrown-labs/boss); a biome with no track is silent, and so is a file that isn't there. A track is one or more stems of the same length, played in step and looped; 'in' lists the states a stem sounds in (none = all). states: volume against the track's own. fadeSeconds: from one track (or silence) to another; stateFadeSeconds: between states. duck: while a sound of feedback.json's duckUnderPriority or higher plays (telegraphs, player hurt, boss calls). pausedDb: while a run is paused.",
+  "fadeSeconds": 2,
+  "stateFadeSeconds": 1.2,
+  "pausedDb": -8,
+  "duck": { "db": -7, "attackSeconds": 0.05, "releaseSeconds": 0.6 },
+  "states": {
+    "wave": { "volumeDb": 0 },
+    "boss": { "volumeDb": 1.5 },
+    "break": { "volumeDb": -5 },
+    "results": { "volumeDb": -7 }
+  },
+  "tracks": {
+    "biome/overgrown-labs": {
+      "volumeDb": -7,
+      "stems": [
+        { "file": "res://audio/music/overgrown-labs-calm.ogg" },
+        { "file": "res://audio/music/overgrown-labs.ogg", "in": ["wave", "boss"] }
+      ],
+      "notes": "Stand-in, own work from tools/musicgen/overgrown_labs.py, 2026-12-25 (Q-171: the final source is chosen before N5). Not reviewed by the user yet."
+    }
+  }
+}

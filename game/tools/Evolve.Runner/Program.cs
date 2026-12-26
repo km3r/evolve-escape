@@ -166,6 +166,10 @@ static int Validate(string[] args)
         // Presentation records: strict parse (unknown fields fail), model coverage (G9), references, res:// files.
         string? client = RepoPath(root, "client", "project.godot");
         lint.AddRange(Evolve.Ui.PresentationLint.Check(Evolve.Ui.PresentationBook.Load(root), built, client == null ? null : Path.GetDirectoryName(client)));
+        // Music (Q-171): known biomes and states; a missing file is a warning (it plays as silence).
+        Evolve.Ui.MusicDef music = Evolve.Ui.MusicDef.Load(root, out List<ValidationIssue> musicIssues);
+        lint.AddRange(musicIssues);
+        lint.AddRange(music.Check(built, client == null ? null : Path.GetDirectoryName(client)));
         if (client == null) Console.WriteLine("note: no game/client next to this content folder; res:// model files not checked");
         // tags.json ↔ interactions.md §1 (rule 4), with the reasoned gaps in game/tools/lint-allow.json.
         if (RepoPath(root, Path.Combine("..", "docs", "design"), "interactions.md") is string doc)

@@ -100,8 +100,9 @@ public sealed class Feedback
         _aimedWeapon = new bool[content.WeaponList.Count];
         for (int w = 0; w < _aimedWeapon.Length; w++) _aimedWeapon[w] = Array.IndexOf(content.WeaponList[w].Tags, EngineTags.ModeAimed) >= 0;
 
-        _voices = Players(root, _def.Voices);
-        _uiVoices = Players(root, _def.UiVoices);
+        AudioBuses.Ensure();
+        _voices = Players(root, _def.Voices, AudioBuses.Effects);
+        _uiVoices = Players(root, _def.UiVoices, AudioBuses.Interface);
         foreach (AudioStreamPlayer v in _uiVoices) v.ProcessMode = Node.ProcessModeEnum.Always; // menus sound while the game holds
         _streams = new AudioStream?[_def.Cues.Length];
         _cueFrames = new int[_def.Cues.Length];
@@ -115,12 +116,12 @@ public sealed class Feedback
         }
     }
 
-    private static AudioStreamPlayer[] Players(Node3D root, int n)
+    private static AudioStreamPlayer[] Players(Node3D root, int n, string bus)
     {
         var players = new AudioStreamPlayer[Math.Max(1, n)];
         for (int i = 0; i < players.Length; i++)
         {
-            players[i] = new AudioStreamPlayer();
+            players[i] = new AudioStreamPlayer { Bus = bus };
             root.AddChild(players[i]);
         }
         return players;
@@ -192,6 +193,9 @@ public sealed class Feedback
         int cue = _map.Resolve(key);
         if (_map.Audible(cue) && !_uiPending.Contains(cue)) _uiPending.Add(cue);
     }
+
+    /// <summary>A sound that must be heard is playing (telegraph, player hurt, boss call): the music steps back too.</summary>
+    public bool MustHear(int frame) => _mixer.HighestPriority(frame) >= _def.DuckUnderPriority;
 
     /// <summary>Call after every sim step.</summary>
     public void OnStep(World w)

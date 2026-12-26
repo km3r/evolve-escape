@@ -99,15 +99,16 @@ public sealed class SettingsBook
 public sealed class GameSettings
 {
     public const string Fullscreen = "video.fullscreen", WindowSize = "video.windowSize", Master = "audio.master", Mute = "audio.mute",
+        Effects = "audio.effects", Interface = "audio.interface", Music = "audio.music",
         Shake = "fx.shake", BuildStrip = "hud.buildStrip", BossHp = "hud.bossHpPercent", PauseOnFocusLoss = "ui.pauseOnFocusLoss",
         FlashReduction = "fx.flashReduction", ReducedMotion = "fx.reducedMotion", TextScale = "ui.textScale",
         ReplaysKept = "data.replaysKept";
 
     /// <summary>Every setting ID the client applies (a row for each must exist in the data).</summary>
-    public static readonly string[] Known = [Fullscreen, WindowSize, Master, Mute, Shake, BuildStrip, BossHp, PauseOnFocusLoss, FlashReduction, ReducedMotion, TextScale, ReplaysKept];
+    public static readonly string[] Known = [Fullscreen, WindowSize, Master, Effects, Interface, Music, Mute, Shake, BuildStrip, BossHp, PauseOnFocusLoss, FlashReduction, ReducedMotion, TextScale, ReplaysKept];
 
     /// <summary>The Settings pages the client lays out specially (ui-ux §20.7.1).</summary>
-    public const string General = "GENERAL", Accessibility = "ACCESSIBILITY";
+    public const string General = "GENERAL", Sound = "SOUND", Accessibility = "ACCESSIBILITY";
     /// <summary>Settings kept in the profile file with no row on any page yet (the General page is full until the N2 UI redesign).</summary>
     public const string FileOnly = "FILE";
 
