@@ -1,5 +1,7 @@
 # Biome 3: four options
 
+> **Decided 2026-12-25 (user): B, The Long Lift.** A, C and D are kept as candidates for a possible Biome 4. The spec: `long-lift.md`.
+
 Status: Draft · Owner: level-boss-designer · Last updated: 2026-12-25
 
 The last biome and the final boss. Biome 1 asks "can you kite and shoot?". Biome 2 asks "where do you stand, and for how long?". Players reach Biome 3 with a nearly finished build, so it should test the build and the team.

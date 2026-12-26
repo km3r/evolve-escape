@@ -21,7 +21,7 @@ using Evolve.Core.Simulation;
 //   evolve-runner goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>]
 //                                                    per wave type and boss at 1P/4P, hash sequences on the frozen fixture pack
 //                                                    (game/fixtures/m6, goldens in its goldens.json; N1 Issue 3)
-//   evolve-runner sfx [--out <dir>] [--only <prefix>] write every placeholder sound to .wav for listening (docs/audio/direction.md)
+//   evolve-runner sfx [--out <dir>] [--only <prefix>] | sfx --mix [--run <id>] [--players N] [--seeds N] [--feedback <file>] [--wav <file> [--wav-wave N] [--wav-seconds S]] write every placeholder sound to .wav for listening (docs/audio/direction.md)
 //   evolve-runner interactions-rows [--check] [--doc <interactions.md>] [--out <md>]
 //                                                    write docs/design/interactions-rows.md from the content and interactions.md §12
 //                                                    (N1 Issue 12); --check exits 1 if the file on disk is out of date
@@ -83,7 +83,7 @@ static int New(string[] args)
 }
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--console <line>]... [--telemetry <dir>] [--report <md>] | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | playtest-report <dir> | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | interactions-rows [--check] [--doc <md>] [--out <md>] | " + NewCommand.Usage + " | migrate [--content <root>] [--pack <dir>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir> and --tune ...)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id> [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--force-branch N] [--hashes] [--budget-ms X] [--console <line>]... [--telemetry <dir>] [--report <md>] | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | playtest-report <dir> | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | sfx --mix [--run <id>] [--players N] [--seeds N] [--feedback <file>] [--wav <file> [--wav-wave N] [--wav-seconds S]] | interactions-rows [--check] [--doc <md>] [--out <md>] | " + NewCommand.Usage + " | migrate [--content <root>] [--pack <dir>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir> and --tune ...)");
     return code;
 }
 
@@ -255,6 +255,7 @@ static int Sfx(string[] args)
         Console.Error.WriteLine("content folder not found (pass --content <dir>)");
         return 2;
     }
+    if (args.Contains("--mix")) return TryLoad(args, out ContentSet content, out _) ? SfxMix.Run(content, root, n => Opt(args, n)) : 2;
     string outDir = Opt(args, "--out") ?? Path.Combine(Path.GetTempPath(), "evolve-sfx");
     string only = Opt(args, "--only") ?? "";
     Directory.CreateDirectory(outDir);

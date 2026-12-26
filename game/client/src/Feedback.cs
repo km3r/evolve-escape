@@ -412,11 +412,11 @@ public sealed class Feedback
         CueMixer mixer = m.Ui ? _uiMixer : _mixer;
         // A busy mix, or a telegraph / player-hurt playing, ducks player hits and kills (C8, direction.md §3).
         bool duck = m.Duckable && (mixer.Busy(frame) > _def.DuckAboveVoices || mixer.HighestPriority(frame) >= _def.DuckUnderPriority);
-        int voice = mixer.Play(p.Cue, m.Priority, m.MaxVoices, m.MinGapFrames, frame, _cueFrames[p.Cue], p.Owner, m.PerOwnerMaxVoices, m.Group, m.GroupMax);
+        int voice = mixer.Play(p.Cue, p.Owner, m, frame, _cueFrames[p.Cue], out float repeat);
         if (voice < 0) return;
         AudioStreamPlayer player = (m.Ui ? _uiVoices : _voices)[voice];
         player.Stream = stream;
-        player.VolumeDb = m.VolumeDb + (duck ? _def.DuckDb : 0f);
+        player.VolumeDb = m.VolumeDb + (duck ? _def.DuckDb : 0f) + repeat;
         player.PitchScale = m.PitchJitter > 0f ? 1f + (float)(_jitter.NextDouble() * 2 - 1) * m.PitchJitter : 1f;
         player.Play();
     }

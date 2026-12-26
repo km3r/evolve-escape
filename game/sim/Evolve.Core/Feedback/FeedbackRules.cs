@@ -144,6 +144,15 @@ public sealed record CueGroupDef
     public bool Duckable { get; init; }
     /// <summary>Random pitch spread per play (0.05 = ±5%), so repeats don't machine-gun.</summary>
     public float PitchJitter { get; init; }
+    /// <summary>
+    /// The ear gets used to a sound: a cue that keeps repeating sinks by up to this many dB (negative; 0 = off), all the way
+    /// after about <see cref="RepeatPlays"/> plays in a row, and is back at full after <see cref="RepeatRecoverFrames"/> of quiet.
+    /// </summary>
+    public float RepeatDb { get; init; }
+    public int RepeatPlays { get; init; } = 4;
+    public int RepeatRecoverFrames { get; init; } = 90;
+    /// <summary>And it plays less often: at least this many frames apart (per owner) once it has sunk all the way.</summary>
+    public int RepeatGapFrames { get; init; }
     /// <summary>Plays on the interface voices: never paused, never stolen by gameplay sounds.</summary>
     public bool Ui { get; init; }
 }
@@ -329,6 +338,30 @@ public sealed class CueMixer
         _groups[slot] = group;
         _lastPlay[cue] = frame;
         return slot;
+    }
+
+    private readonly Dictionary<(int Cue, int Owner), (float Tired, int Frame)> _tired = [];
+
+    /// <summary>
+    /// Pick a voice for a cue by its mix rules; -1 = skipped. <paramref name="repeatDb"/> is how far this play sinks because
+    /// the same sound keeps coming from the same owner (0 or negative).
+    /// </summary>
+    public int Play(int cue, int owner, in CueMix m, int frame, int frames, out float repeatDb)
+    {
+        repeatDb = 0f;
+        float tired = 0f;
+        if (m.RepeatDb < 0f)
+        {
+            (tired, int last) = _tired.GetValueOrDefault((cue, owner), (0f, -100000));
+            int since = Math.Max(0, frame - last);
+            if (since < tired * m.RepeatGapFrames) return -1;
+            tired = Math.Max(0f, tired - since / (float)m.RepeatRecoverFrames);
+        }
+        int voice = Play(cue, m.Priority, m.MaxVoices, m.MinGapFrames, frame, frames, owner, m.PerOwnerMaxVoices, m.Group, m.GroupMax);
+        if (voice < 0 || m.RepeatDb >= 0f) return voice;
+        repeatDb = tired * m.RepeatDb;
+        _tired[(cue, owner)] = (Math.Min(1f, tired + 1f / m.RepeatPlays), frame);
+        return voice;
     }
 
     /// <summary>The highest priority playing now (int.MinValue when silent): ducking under telegraphs and player hurt.</summary>

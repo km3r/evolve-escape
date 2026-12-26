@@ -108,7 +108,7 @@ public class SoundTests
         ulong silent = Run(false, out _), loud = Run(true, out HashSet<string> heard);
         Assert.Equal(silent, loud);
         Assert.Contains(heard, k => k.StartsWith("shot", StringComparison.Ordinal));
-        Assert.Contains("hit", heard);
+        Assert.DoesNotContain("hit", heard); // nobody aims here: weapons that fire themselves land silently
         Assert.Contains(heard, k => k.StartsWith("kill", StringComparison.Ordinal));
     }
 

@@ -10,7 +10,7 @@ Status: Draft (direction decided 2026-11-03); **playtest additions Proposed 2026
 |---|---|---|---|
 | 1. **Containment** | cell blocks, security checkpoints | security doors, laser grids, turrets | guards, security drones, escaped lab animals |
 | 2. **Overgrown Labs** (spec, Proposed: [`content/biomes/overgrown-labs.md`](content/biomes/overgrown-labs.md)) | research wings taken over by failed experiments | acid pools, spore vents, collapsing floors | mutants, swarms, plant-like growths |
-| 3. **Core** | reactor and command center | power surges, moving machinery, sealed sections | elite security, war machines, the director's creations |
+| 3. **The Long Lift** (Q-194; `content/biomes/long-lift.md`) | a huge freight lift climbing to the surface | passing girders, open edges, broken deck | machines that attack the lift's engines, not you; the Retriever climbs after you |
 
 ## Run structure (decided, Q-037 / Q-050)
 ```

@@ -21,7 +21,8 @@ public readonly record struct SoundPlay(int Cue, int Owner, float X = 0f, float 
 
 /// <summary>A cue with its group's defaults applied.</summary>
 public readonly record struct CueMix(string On, int Group, int Priority, float VolumeDb, int MaxVoices, int MinGapFrames, int PerOwnerMaxVoices,
-                                     int GroupMax, bool Duckable, float PitchJitter, bool Ui, bool Silent);
+                                     int GroupMax, bool Duckable, float PitchJitter, bool Ui, bool Silent,
+                                     float RepeatDb = 0f, int RepeatPlays = 1, int RepeatRecoverFrames = 1, int RepeatGapFrames = 0);
 
 /// <summary>The event keys (direction.md §2). A key falls back by trimming its last <c>/segment</c> until one has a cue.</summary>
 public static class SoundKeys
@@ -79,7 +80,7 @@ public static class SoundKeys
     /// <summary>Keys every build must map exactly (the generic sounds every fallback ends at, and the derived events).</summary>
     public static readonly string[] Fixed =
     [
-        "shot", "shot/fallback", "hit", "hit/heavy", "kill", "statusTick", "playerHurt", "playerOut", "dash", "telegraph", "impact", "attack",
+        "shot", "shot/fallback", "hit", "hit/heavy", "hit/auto", "kill", "statusTick", "playerHurt", "playerOut", "dash", "telegraph", "impact", "attack",
         "reaction", "status", "frozen", "stunned",
         "waveStart", "waveEnd", "runWon", "runLost", "levelUp", "pickup", "healPickup", "fused", "fed", "aim/hand", "aim/fallback", "playerLeft",
         "revive", "reviveStart", "bossSpawn", "bossVulnerable",
@@ -119,7 +120,8 @@ public sealed class SoundMap
             CueGroupDef g = def.Groups[gi];
             Cues[c] = new CueMix(cue.On, gi, cue.Priority ?? g.Priority, g.VolumeDb + cue.VolumeDb, cue.MaxVoices ?? g.CueMaxVoices,
                                  cue.MinGapFrames ?? g.MinGapFrames, cue.PerOwnerMaxVoices ?? g.PerOwnerMaxVoices, g.MaxVoices,
-                                 cue.Duckable ?? g.Duckable, cue.PitchJitter ?? g.PitchJitter, g.Ui, cue.Silent || (cue.Synth == null && cue.File == null));
+                                 cue.Duckable ?? g.Duckable, cue.PitchJitter ?? g.PitchJitter, g.Ui, cue.Silent || (cue.Synth == null && cue.File == null),
+                                 g.RepeatDb, Math.Max(1, g.RepeatPlays), Math.Max(1, g.RepeatRecoverFrames), g.RepeatGapFrames);
             if (!_exact.TryAdd(cue.On, c)) Problems.Add($"two cues answer '{cue.On}' (the first wins)");
         }
     }
@@ -153,7 +155,7 @@ public sealed class SoundWatch
     private readonly ContentSet _c;
     private readonly int[] _shot, _shotFallback, _kill, _tele, _impact, _reaction, _status, _bossSpawn, _bossVuln, _cue, _cueBySubject;
     private readonly bool[] _aimed;
-    private readonly int _hit, _hitHeavy, _statusTick, _hurt, _out, _dash, _attack, _pickup, _heal, _levelUp, _fused, _fed,
+    private readonly int _hit, _hitHeavy, _hitAuto, _statusTick, _hurt, _out, _dash, _attack, _pickup, _heal, _levelUp, _fused, _fed,
         _aimHand, _aimFallback, _waveEnd, _runWon, _runLost, _left, _frozen, _stunned, _revive, _reviveStart,
         _exit, _zoneAppear, _zoneProgress, _zoneDone, _marked, _denied, _combo;
     private readonly int[] _mechanic, _trade, _charge;
@@ -204,7 +206,7 @@ public sealed class SoundWatch
         _mechanic = [.. Enum.GetNames<MechanicSignal>().Select(n => R("mechanic/" + SoundKeys.Camel(n)))];
         _trade = [.. Enum.GetNames<TradeEvent>().Select(n => R("trade/" + SoundKeys.Camel(n)))];
         _charge = [.. Enum.GetNames<TradeEvent>().Select(n => R("chargeBuy/" + SoundKeys.Camel(n)))];
-        (_hit, _hitHeavy, _statusTick, _hurt, _out, _dash, _attack) = (R("hit"), R("hit/heavy"), R("statusTick"), R("playerHurt"), R("playerOut"), R("dash"), R("attack"));
+        (_hit, _hitHeavy, _hitAuto, _statusTick, _hurt, _out, _dash, _attack) = (R("hit"), R("hit/heavy"), R("hit/auto"), R("statusTick"), R("playerHurt"), R("playerOut"), R("dash"), R("attack"));
         (_pickup, _heal, _levelUp, _fused, _fed, _aimHand, _aimFallback) = (R("pickup"), R("healPickup"), R("levelUp"), R("fused"), R("fed"), R("aim/hand"), R("aim/fallback"));
         (_waveEnd, _runWon, _runLost, _left, _frozen, _stunned, _revive, _reviveStart) = (R("waveEnd"), R("runWon"), R("runLost"), R("playerLeft"), R("frozen"), R("stunned"), R("revive"), R("reviveStart"));
         _exit = R("escape/exit");
@@ -240,8 +242,9 @@ public sealed class SoundWatch
                 SimEventType.Shot when e.Weapon >= 0 && e.Weapon < _shot.Length && _aimed[e.Weapon] && e.Amount == ShotFallbackKind => _shotFallback[e.Weapon],
                 SimEventType.Shot => e.Weapon >= 0 && e.Weapon < _shot.Length ? _shot[e.Weapon] : _map.Resolve("shot"),
                 SimEventType.Hit when e.Amount <= 0f => -1,
-                SimEventType.Hit => e.Weapon >= 0 && e.Weapon < _aimed.Length && _aimed[e.Weapon] && (e.Flags & SimEventFlags.ByHand) != 0
-                                    && e.Amount >= _map.Def.HitStop.HeavyHitDamage ? _hitHeavy : _hit,
+                // You hear what you aim: a weapon that fires itself lands under its own key (feedback.json keeps that one silent).
+                SimEventType.Hit when e.Weapon < 0 || e.Weapon >= _aimed.Length || !_aimed[e.Weapon] || (e.Flags & SimEventFlags.ByHand) == 0 => _hitAuto,
+                SimEventType.Hit => e.Amount >= _map.Def.HitStop.HeavyHitDamage ? _hitHeavy : _hit,
                 SimEventType.Kill => _enemies.TryGetValue(e.EntityId, out Track k) ? _kill[k.Def] : _map.Resolve("kill"),
                 SimEventType.StatusTick => _statusTick,
                 SimEventType.PlayerHurt => e.Amount > 0f ? _hurt : -1,

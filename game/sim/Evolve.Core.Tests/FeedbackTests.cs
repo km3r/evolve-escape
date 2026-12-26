@@ -117,4 +117,23 @@ public class CueOwnerCapTests
         Assert.Equal(-1, mix.Play(1, 10, 6, 0, 2, 60, owner: 0, perOwnerMax: 2)); // P1's third hit sound: skipped
         Assert.True(mix.Play(1, 10, 6, 0, 3, 60, owner: 1, perOwnerMax: 2) >= 0);  // P2 still heard
     }
+
+    /// <summary>User 2026-12-25 ("too busy"): a gun that keeps firing fades into the background; a slow one never does.</summary>
+    [Fact]
+    public void A_repeating_sound_sinks_and_thins_out_and_comes_back_after_a_pause()
+    {
+        var m = new CueMix("shot/x", 0, 30, -17f, 4, 0, 0, 8, true, 0f, false, false, RepeatDb: -9f, RepeatPlays: 4, RepeatRecoverFrames: 90, RepeatGapFrames: 20);
+        var mix = new CueMixer(24);
+        Assert.True(mix.Play(1, 0, m, 0, 3, out float first) >= 0);
+        Assert.Equal(0f, first);
+        int heard = 0;
+        float last = 0f;
+        for (int f = 10; f <= 600; f += 10) // six shots a second
+            if (mix.Play(1, 0, m, f, 3, out float db) >= 0) { heard++; last = db; }
+        Assert.InRange(heard, 25, 40); // about half of the 60
+        Assert.InRange(last, -9f, -5f);
+        Assert.True(mix.Play(1, 1, m, 601, 3, out float other) >= 0 && other == 0f); // another player's gun is its own
+        Assert.True(mix.Play(1, 0, m, 760, 3, out float rested) >= 0 && rested == 0f);
+        for (int f = 1000; f <= 1600; f += 60) Assert.True(mix.Play(2, 0, m, f, 3, out float slow) >= 0 && slow == 0f); // one a second
+    }
 }

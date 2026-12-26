@@ -103,3 +103,11 @@ All slice sounds are **procedural**: each cue in `feedback.json` has a small syn
 
 - 2026-12-11 (N1 Issue 5, implementation): boss phase alarms now answer the `cue/boss-phase` sim cue, so the §2.5 keys `bossPhase/<bossId>` are now `cue/boss-phase/<bossId>` (same sounds, same moment). Any sim cue in `registries/cues.json` is a sound key (`<cue ID>`, refined by `/<subject enemy ID>`); `cue/cover-broke` is mapped silent for now. The owner may want to update the §2.5 table.
 - 2026-12-25 (Biome 2 polish, implementation): music exists now, so "Music is out of scope" and §3 want an update. Built: Music, Effects and Interface buses with a slider each (Q-146 (a), new Settings page SOUND); per-biome tracks in `presentation/music.json`; the music drops 7 dB while any priority ≥ 90 sound plays (the same rule as the duckable groups), sits 5 dB lower in breaks and 7 dB lower at results. The numbers are first guesses nobody has listened to.
+- 2026-12-25 (user: "sound effects were already getting too busy in biome 1"; implementation, for the owner to fold into §2–§4). Measured with the new `evolve-runner sfx --mix` (bots play Biome 1 through the same mix rules):
+  - **Before:** 20–25 sounds a second solo, 42–51 with four players. About three quarters were the players' own shots and hit ticks; warnings and hurt sounds were 1–2.
+  - **New rule: you hear what you aim.** Hits by weapons that fire themselves are silent (`hit/auto`), and those weapons are 4 dB quieter. Hand-aimed shots, hits and heavy hits stay.
+  - **The ear gets used to it.** A sound that keeps repeating from one player sinks by up to 9 dB and plays at most 3 times a second; after 1.5 s of quiet it is back (`repeatDb`, `repeatPlays`, `repeatRecoverFrames`, `repeatGapFrames` on a group). Shots and reactions use it. Slow weapons are never affected.
+  - Fewer kills, status onsets, coins, aim clicks, implant pulses and combo chimes at once.
+  - **After:** 12–14 a second solo, 23–27 with four players. Warnings, hurt and boss sounds are untouched, so they stand out more.
+  - From the 2026-11-24 sound review, never done until now: heavy hit is a low thud ("too poppy and similar to enemy deaths"), Coilgun 4 dB quieter ("too loud"), Cryo Grenade a hollow tube thump ("wrong feel").
+  - Nobody has listened to it in the game yet.
