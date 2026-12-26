@@ -22,7 +22,7 @@ namespace Evolve.Client.Ui;
 public sealed partial class BreakScreen
 {
     private enum Modal { None, Detail, Sheet, Replace, Craft, Compose }
-    private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready, Check, ChargeBuy, TradeCard, TradeIn, TradeOut, TradeTo, TradeAmount, TradePick }
+    private enum Kind { PickCard, PickReroll, ShopCard, ShopReroll, Tile, Craft, Ready, Check, ChargeBuy, TradeCard, TradeIn, TradeOut, TradeTo, TradeAmount, TradePick, Slot, OwnedButton, Owned }
     private readonly record struct Item(Kind Kind, int Index, int Row, int Col, Rect2 Rect);
     /// <summary>A line of a modal: text, or a caps header, with an optional mark in front (an icon, a body slot or a strain ring).</summary>
     private readonly record struct Line(string Text, Color Color, bool Caps = false, string Icon = G.None, Color? IconColor = null, string? Slot = null, bool Bold = false, string? Tag = null);
@@ -47,6 +47,9 @@ public sealed partial class BreakScreen
         public Item Target;
         public int CraftA = -1, CraftB = -1;
         public bool CraftFuse, SheetFromDetail;
+        /// <summary>3–4P BUILD: the craft preview feeds a weapon, which of the weapon's ready crafts it shows, and the list you're in (0 serums, 1 items).</summary>
+        public bool CraftFeed;
+        public int Deed, OwnedList;
         /// <summary>Hold View: Explain (numbered labels over this panel, round 3); Pinned = a scripted Explain that stays.</summary>
         public bool Explain, ExplainPinned;
         /// <summary>Moved: any press since this break opened. ExplainUsed: Explain was held once this session. Until either,
@@ -192,8 +195,17 @@ public sealed partial class BreakScreen
         for (int p = 0; p < w.Setup.PlayerCount; p++)
         {
             Panel s = _p[p];
-            foreach (Item it in Items(w, p, section, LayoutFor(w, p)))
+            Lay l = LayoutFor(w, p);
+            foreach (Item it in Items(w, p, section, l))
             {
+                if (m == Modal.Craft && l.Small) // 3–4P: from the weapon's own tile
+                {
+                    if (it.Kind != Kind.Tile || Deeds(w, p, it.Index) is not { Count: > 0 } deeds || !deeds[0].Ready || deeds[0].Kind == CraftKind.Feed) continue;
+                    s.Deed = 0;
+                    SetDeed(s, deeds[0]);
+                    Open(s, m, it);
+                    break;
+                }
                 if (it.Kind != kind || m == Modal.Compose && it.Index != modal - 3) continue;
                 if (m == Modal.Replace && (w.CurrentOffer(p) is not { Kind: PickKind.Mutation } o || w.ReplacedBy(p, o.Cards[it.Index].Id) == null)) continue;
                 if (m == Modal.Compose) { s.TradeMode = CardMode[it.Index]; s.ComposeRow = 0; FitAsk(w, p, s); }
@@ -230,6 +242,7 @@ public sealed partial class BreakScreen
         // doesn't show the stage and then pop the menu over it (playtest 2026-11-16 F7).
         bool inBreak = w.InBreak && (w.IsPrepBreak || _time - _breakAt >= OpenDelay);
         _layer.Visible = inBreak || CoverAlpha > 0f;
+        if (!inBreak && _wasInBreak) BuildModels.Release();
         if (inBreak && !_wasInBreak)
         {
             OpenBreak(w);
@@ -331,6 +344,17 @@ public sealed partial class BreakScreen
                     checks++;
                 }
             }
+            for (int list = 0; list < 2 && l.Small; list++) // 3–4P: every serum and item
+            {
+                (s.Section, s.Focus[2], s.OwnedList) = (2, (ListRow0, 0), list);
+                foreach (Item it in Items(w, p, 2, l))
+                {
+                    s.Target = it;
+                    ModalContent(w, p, s);
+                    checks++;
+                }
+                Array.Clear(s.Focus);
+            }
             foreach (CraftEntry c in Crafts(w, p).Where(x => x.Kind is CraftKind.Combine or CraftKind.Fuse))
             {
                 (s.CraftA, s.CraftB, s.CraftFuse, s.Modal) = (c.A, c.B, c.Kind == CraftKind.Fuse, Modal.Craft);
@@ -399,6 +423,16 @@ public sealed partial class BreakScreen
         }
         Item cur = Focused(s, items);
         int dx = e.StepX, dy = e.StepY;
+        if (w.Setup.PlayerCount >= 3 && s.Section == 2)
+        {
+            if (dx != 0 || dy != 0)
+            {
+                if (MoveQuarter(s, items, cur, dx, dx != 0 ? 0 : dy) is not Item to) { Up(w, p, s); return; }
+                cur = to;
+                dx = dy = 0;
+            }
+            else if (e.Pressed(Btn.B) && cur.Kind == Kind.Owned) { s.Focus[2] = (ButtonRow, s.OwnedList); return; } // out of the list first
+        }
         if (dy < 0 && cur.Kind != Kind.Ready && !items.Exists(i => i.Row < cur.Row)) { Up(w, p, s); return; }
         if (dy > 0 && cur.Kind == Kind.Ready && items.Count == 1) { LeaveReady(w, p, s); return; } // no checklist: ↓ goes back down
         if (dx != 0 || dy != 0) cur = Move(items, cur, dx, dy);
@@ -407,7 +441,8 @@ public sealed partial class BreakScreen
         if (e.Pressed(Btn.Y))
         {
             if (cur.Kind == Kind.Ready) Open(s, Modal.Sheet, cur);
-            else if (cur.Kind is not Kind.PickReroll and not Kind.ShopReroll) Open(s, Modal.Detail, cur);
+            else if (cur.Kind == Kind.OwnedButton) EnterList(w, p, s, cur.Index);
+            else if (cur.Kind is not Kind.PickReroll and not Kind.ShopReroll && !EmptySlot(w, p, cur)) Open(s, Modal.Detail, cur);
         }
         else if (e.Pressed(Btn.A)) Confirm(w, p, s, cur);
         else if (e.Pressed(Btn.B))
@@ -518,6 +553,9 @@ public sealed partial class BreakScreen
                 if (w.WhyCannotRerollShop(p) is string why) Toast(p, why);
                 else Send(p, new BreakCommand(p, "action/reroll-shop"));
                 break;
+            case Kind.Tile when s.Section == 2 && w.Setup.PlayerCount >= 3: TileAct(w, p, s, cur); break;
+            case Kind.OwnedButton: EnterList(w, p, s, cur.Index); break;
+            case Kind.Slot: case Kind.Owned: if (!EmptySlot(w, p, cur)) Open(s, Modal.Detail, cur); break;
             case Kind.Tile when s.Section != 2 || TileCraft(w, p, cur.Index) < 0: Open(s, Modal.Detail, cur); break;
             case Kind.Tile: case Kind.Craft: // a weapon in a ready craft previews it, as its row does
                 CraftEntry c = Crafts(w, p)[cur.Kind == Kind.Tile ? TileCraft(w, p, cur.Index) : cur.Index];
@@ -582,7 +620,8 @@ public sealed partial class BreakScreen
                 {
                     Item t = s.Target;
                     s.Modal = Modal.None;
-                    if (t.Kind != Kind.Tile || s.Section == 2 && TileCraft(w, p, t.Index) >= 0) Confirm(w, p, s, t);
+                    if (t.Kind is Kind.Slot or Kind.Owned) break; // nothing more to do with it
+                    if (t.Kind != Kind.Tile || s.Section == 2 && (w.Setup.PlayerCount >= 3 ? Deeds(w, p, t.Index).Exists(d => d.Ready) : TileCraft(w, p, t.Index) >= 0)) Confirm(w, p, s, t);
                 }
                 break;
             case Modal.Replace:
@@ -594,9 +633,11 @@ public sealed partial class BreakScreen
                 }
                 break;
             case Modal.Craft:
+                if (e.StepX != 0 && w.Setup.PlayerCount >= 3 && !s.ShopFuse && s.Target.Kind == Kind.Tile) StepDeed(w, p, s, e.StepX);
                 if (e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds)
                 {
                     if (s.ShopFuse) Send(p, new BreakCommand(p, "action/buy-fuse", s.CraftB.ToString(CultureInfo.InvariantCulture), s.CraftA));
+                    else if (s.CraftFeed && w.Setup.PlayerCount >= 3) Send(p, new BreakCommand(p, "action/combine", "feed", s.CraftB));
                     else if (s.CraftFuse) Send(p, new BreakCommand(p, "action/fuse", s.CraftB.ToString(CultureInfo.InvariantCulture), s.CraftA));
                     else Send(p, new BreakCommand(p, "action/combine", Index: s.CraftA));
                     s.ShopFuse = false;
@@ -606,6 +647,9 @@ public sealed partial class BreakScreen
                 break;
         }
     }
+
+    /// <summary>A body slot with nothing in it: there's nothing more to say about it.</summary>
+    private static bool EmptySlot(World w, int p, Item it) => it.Kind == Kind.Slot && w.ImplantIn(p, Ui.BodySlots[it.Index]) == null;
 
     private static void Open(Panel s, Modal m, Item target)
     {

@@ -43,6 +43,7 @@ public sealed partial class BreakScreen
                 if (l.N == 2) // the strip's weapons sell from here too, as before
                     foreach (Item it in StripCells(l, w.SlotsShown(p)).Take(w.WeaponCount(p)).Select((r, i) => new Item(Kind.Tile, i, 2, i, r))) items.Add(it);
                 break;
+            case 2 when l.Small: QuarterItems(items, w, p, l); break;
             case 2:
             {
                 BuildTab bt = BuildLayout(w, p, l);

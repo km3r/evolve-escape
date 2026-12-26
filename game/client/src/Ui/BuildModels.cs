@@ -50,7 +50,7 @@ public static class BuildModels
     {
         if (_host == null || _view is not WorldView view || w.Character(p)?.Id is not string id || view.Presentation.RigFor(id) == null) return null;
         string key = id;
-        foreach (string slot in Ui.BodySlots) key += "|" + view.KitWorn(w, p, slot);
+        foreach (string slot in Ui.BodySlots) key += "|" + Kit(view, w, p, slot);
         if (_bodies[p] is Body had && had.Key == key)
         {
             if (had.Back != back) { had.Back = back; Frame(had); }
@@ -60,6 +60,25 @@ public static class BuildModels
         _builtAt = Engine.GetProcessFrames();
         Free(p);
         return _bodies[p] = Build(view, w, p, id, key, back);
+    }
+
+    /// <summary>The kit piece a player wears on a body slot (the override's with <c>--implant-kit</c>), or null: nothing there, or no model yet.</summary>
+    private static string? Kit(WorldView view, World w, int p, string slot)
+    {
+        string? strain = view.ImplantKitOverride is string kit ? kit : w.ImplantIn(p, slot) is string id ? w.Content.Mutation(id).Strain : null;
+        if (strain == null) return null;
+        string piece = $"implant/{strain[(strain.IndexOf(':') + 1)..]}-{slot[(slot.IndexOf(':') + 1)..]}";
+        return view.Presentation.MeshFor(piece) != null && view.Presentation.Entry(piece)?.Mount != null ? piece : null;
+    }
+
+    /// <summary>Whether a slot's kit pieces sit on the back (presentation data): they only show from behind.</summary>
+    public static bool OnTheBack(string slot) => MountOf(slot)?.Depth == "back";
+
+    /// <summary>Where a slot's kit pieces go: any strain's piece for it says.</summary>
+    private static MountDef? MountOf(string slot)
+    {
+        string end = "-" + slot[(slot.IndexOf(':') + 1)..];
+        return _view?.Presentation.Entries.FirstOrDefault(e => e.Mount != null && e.Id.StartsWith("implant/", StringComparison.Ordinal) && e.Id.EndsWith(end, StringComparison.Ordinal))?.Mount;
     }
 
     /// <summary>A weapon's picture, or null (no model).</summary>
@@ -127,7 +146,7 @@ public static class BuildModels
         b.Skel = rig.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault();
         // The rest pose, arms out: a slot each side of the torso stays clear of it.
         foreach (string slot in Ui.BodySlots)
-            if (view.KitWorn(w, p, slot) is string kit) view.WearOn(p, rig, kit);
+            if (Kit(view, w, p, slot) is string kit) ImplantMount.Mount(view.Presentation, rig, b.Model, pe, kit); // as the arena does
         Frame(b);
         return b;
     }
@@ -212,8 +231,7 @@ public static class BuildModels
         var roots = new Dictionary<int, (string, int)>();
         foreach (string slot in Ui.BodySlots)
         {
-            string end = "-" + slot[(slot.IndexOf(':') + 1)..];
-            if (_view!.Presentation.Entries.FirstOrDefault(e => e.Mount != null && e.Id.StartsWith("implant/", StringComparison.Ordinal) && e.Id.EndsWith(end, StringComparison.Ordinal))?.Mount is not MountDef m) continue;
+            if (MountOf(slot) is not MountDef m) continue;
             foreach ((string name, int side) in m.Mirror ? new[] { (m.Bone + ".L", 0), (m.Bone + ".R", 1) } : [(m.Bone, 0)])
             {
                 int at = skel.FindBone(name);

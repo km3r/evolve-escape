@@ -36,7 +36,7 @@ public sealed partial class BreakScreen
         public bool Small => N >= 3;
 
         /// <summary>The card height a section gets: 260 at 1–2P; in a quadrant what the button row leaves.</summary>
-        public float CardH => Small ? MathF.Max(60, MathF.Min(150, Section.Size.Y - BtnH - S1)) : 260;
+        public float CardH => Small ? MathF.Max(60, MathF.Min(230, Section.Size.Y - BtnH - S1)) : 260;
         /// <summary>The button row under the cards (Reroll, the charge buy).</summary>
         public float BtnH => Small ? MathF.Max(32, Line(TMin) + 8) : MathF.Max(40, Line(TLabel) + 9);
         public float BtnY => Section.Position.Y + CardH + (Small ? S1 : S4);
@@ -78,7 +78,7 @@ public sealed partial class BreakScreen
         {
             0 => w.CurrentOffer(p) is { Kind: PickKind.Mutation } ? StripKind.Body : StripKind.None, // a stat pick doesn't need your build (S-d)
             1 or TradeSection => StripKind.Weapons,
-            2 => StripKind.Body,
+            2 => w.Setup.PlayerCount >= 3 ? StripKind.None : StripKind.Body, // a quarter's BUILD shows the body itself
             _ => StripKind.None,
         };
 
@@ -89,16 +89,22 @@ public sealed partial class BreakScreen
         var l = new Lay { N = n, Frame = large ? new Rect2(26, 14, 1228, 772) : R(Quad(n).Panels[p].Rect), Kind = StripFor(w, p, _p[p].Section) };
         Rect2 fr = l.Frame;
         l.Head = large ? MathF.Max(52, FrameHeader) : FrameHeader;
-        float rh = MathF.Min(36, l.Head - 8), rw = MathF.Max(large ? 132 : 108, Ui.Width("READY", TLabel, Ui.Bold) + IconMin + S2 * 3);
+        float rh = MathF.Min(36, l.Head - 8), rw = l.Small ? Ui.Width("READY", TMin, Ui.Bold) + IconMin + S2 * 2 + S1 : MathF.Max(large ? 132 : 108, Ui.Width("READY", TLabel, Ui.Bold) + IconMin + S2 * 3);
         l.Ready = new Rect2(fr.End.X - S3 - rw, fr.Position.Y + (l.Head - rh) / 2, rw, rh);
         float x = fr.Position.X + S3, width = fr.Size.X - 2 * S3, top = fr.Position.Y + l.Head + S2;
-        float hintH = MathF.Max(32, Line(TMin) + 8);
+        float hintH = l.Small ? 0 : MathF.Max(32, Line(TMin) + 8); // 3–4P: one shared help line, not a row per panel
         l.Hints = new Rect2(x, (large ? 768 : fr.End.Y - S2) - hintH, width, hintH);
         float stripH = large ? 48 : MathF.Max(28, Line(TMin) + 6);
         l.Strip = new Rect2(x, l.Hints.Position.Y - (large ? 22 : S1) - stripH, width, stripH);
         float end = l.Kind == StripKind.None ? l.Hints.Position.Y : l.Strip.Position.Y - (large && l.Kind == StripKind.Weapons ? Line(TMin) + 2 : 0);
         float bannerH = n > 1 && (NudgeFor(w, p) != null || RequestFor(w, p) != null) ? MathF.Max(32, Line(TMin) + 10) : 0;
         if (bannerH > 0) l.Banner = new Rect2(x, top - S1, width, bannerH);
+        if (l.Small) // 3–4P: the tabs are in the header
+        {
+            l.Tabs = QuarterTabs(w, p, l);
+            l.Section = new Rect2(x, top + bannerH, width, end - S1 - top - bannerH);
+            return l;
+        }
         l.Tabs = new Rect2(x, (large ? fr.Position.Y + 66 : top) + bannerH, width, TabsH);
         float sy = large ? MathF.Max(128, l.Tabs.End.Y + S3) : l.Tabs.End.Y + S1;
         l.Section = new Rect2(x, sy, width, end - S1 - sy);
@@ -135,7 +141,8 @@ public sealed partial class BreakScreen
         var ready = new bool[SimConstants.MaxPlayers];
         for (int p = 0; p < ready.Length; p++) ready[p] = w.IsActive(p) && w.IsReady(p);
         QuadrantLayout q = Quad(n);
-        if (q.Strip is RectF s) ReadyBar(c, R(s), ready, n, StripLead(w, R(s).Size.X - 2 * S3 - n * (IconMin * 2 + S3) - S3));
+        if (q.Strip is RectF line && n == 4) SharedLine(c, w, R(line));
+        else if (q.Strip is RectF s) ReadyBar(c, R(s), ready, n, StripLead(w, R(s).Size.X - 2 * S3 - n * (IconMin * 2 + S3) - S3));
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             if (w.IsActive(p)) PanelDraw(c, w, p);
         if (q.SharedQuadrant is RectF sq) SharedQuadrant(c, w, R(sq), ready, n);
@@ -168,16 +175,19 @@ public sealed partial class BreakScreen
         return string.Join(" · ", parts.Where(x => x.Length > 0));
     }
 
-    /// <summary>The 3P shared quadrant: the next wave (or the votes) and who is ready, nothing else.</summary>
-    private static void SharedQuadrant(CanvasItem c, World w, Rect2 r, bool[] ready, int n)
+    /// <summary>The 3P shared quadrant: the next wave (or the votes), who is ready, and what the buttons do.</summary>
+    private void SharedQuadrant(CanvasItem c, World w, Rect2 r, bool[] ready, int n)
     {
         PanelFrame(c, r);
         float x = r.Position.X + S4, width = r.Size.X - 2 * S4;
         Ui.Block lead = Ui.Layout(StripLead(w, float.MaxValue), TTitle, width, Line(TTitle) * 2 + 2, Ui.Bold, 2);
-        float h = lead.Height + S4 + ReadyBarH * 1.3f, y = r.Position.Y + (r.Size.Y - h) / 2;
+        List<List<(string Key, string Label)>> help = HelpRows(w, width, 4);
+        float helpH = Line(TMin) + S2, h = lead.Height + S4 + ReadyBarH * 1.3f + S5 + help.Count * helpH, y = r.Position.Y + (r.Size.Y - h) / 2;
         Ui.Draw(c, new Vector2(x, y), lead, Ui.Txt, width, HorizontalAlignment.Center);
         float marks = n * (IconMin * 2 + S3) + 3 * S3;
         ReadyBar(c, new Rect2(x + (width - marks) / 2, y + lead.Height + S4, marks, ReadyBarH * 1.3f), ready, n, "");
+        y += lead.Height + S4 + ReadyBarH * 1.3f + S5;
+        foreach (List<(string Key, string Label)> row in help) { HelpRow(c, w, row, x + (width - RowWidth(w, row)) / 2, y, helpH); y += helpH; }
     }
 
     private static string NextWaveName(World w)
@@ -240,6 +250,7 @@ public sealed partial class BreakScreen
         {
             case 0: DrawPicks(c, w, p, l, items, cur, dim); break;
             case 1: DrawShop(c, w, p, l, items, cur, dim); break;
+            case 2 when l.Small: DrawQuarter(c, w, p, l, cur, kb); break;
             case 2: DrawBuild(c, w, p, l, items, cur, stripX); break;
             case ReadySection: DrawReady(c, w, p, l, items, cur); break;
             case TradeSection: DrawTrade(c, w, p, l, items, cur); break;
@@ -264,13 +275,15 @@ public sealed partial class BreakScreen
     {
         Rect2 fr = l.Frame;
         float right = fr.End.X - S3;
-        ReadyButton(c, l.Ready, w.IsReady(p), _p[p] is { Section: ReadySection, Modal: Modal.None, Banner: false } && _p[p].Focus[ReadySection].Row == 0);
+        ReadyButton(c, l.Ready, w.IsReady(p), _p[p] is { Section: ReadySection, Modal: Modal.None, Banner: false } && _p[p].Focus[ReadySection].Row == 0, l.Small ? TMin : TLabel);
         right = l.Ready.Position.X - S4;
         if (!w.IsPrepBreak) // nothing to spend yet before W1
         {
             string money = Money(w.Currency(p));
-            float mx = right - Ui.Width(money, TLabel, Ui.Bold);
-            Ui.TextMid(c, new Vector2(mx, fr.Position.Y), l.Head, money, TLabel, Ui.Txt, Ui.Bold);
+            int size = l.Small ? TMin : TLabel;
+            if (l.Small) right += S4 - S3;
+            float mx = right - Ui.Width(money, size, Ui.Bold);
+            Ui.TextMid(c, new Vector2(mx, fr.Position.Y), l.Head, money, size, Ui.Txt, Ui.Bold);
             Ui.Draw(c, G.Coin, new Vector2(mx - S1 - IconMin, fr.Position.Y + (l.Head - IconMin) / 2), IconMin, Ui.Txt2);
         }
         else if (l.Large)
@@ -283,18 +296,19 @@ public sealed partial class BreakScreen
     private static string Money(int v) => v.ToString("N0", CultureInfo.InvariantCulture);
 
     /// <summary>The one READY (S-a): "☐ READY" / "✓ READY"; with the focus, the checklist is open under it.</summary>
-    private static void ReadyButton(CanvasItem c, Rect2 r, bool ready, bool focus)
+    private static void ReadyButton(CanvasItem c, Rect2 r, bool ready, bool focus, int size)
     {
         Ui.Box(c, r, Ui.ButtonBg, focus ? Ui.Focus : Ui.LineIdle, focus ? FocusW : Hair, RMd);
         var box = new Rect2(r.Position.X + S2, r.Position.Y + (r.Size.Y - IconMin) / 2, IconMin, IconMin);
         if (ready) Ui.Draw(c, G.Check, box.Position, IconMin, Ui.Txt);
         else Ui.Frame(c, box.Grow(-3), Ui.Txt2, 1.5f, 2);
-        Ui.TextMid(c, new Vector2(box.End.X + S1, r.Position.Y), r.Size.Y, "READY", TLabel, Ui.Txt, Ui.Bold, r.End.X - box.End.X - S2);
+        Ui.TextMid(c, new Vector2(box.End.X + S1, r.Position.Y), r.Size.Y, "READY", size, Ui.Txt, Ui.Bold, r.End.X - box.End.X - S1);
     }
 
     /// <summary>The tab row: the start label in the prep break; at 1P LB and RB sit at its ends (off while a modal has them for its pages).</summary>
     private void TabRow(CanvasItem c, World w, int p, Lay l, Panel s, bool kb)
     {
+        if (l.Small) { QuarterTabRow(c, w, p, l, s.Section); return; }
         Rect2 r = l.Tabs;
         if (w.IsPrepBreak)
         {
@@ -332,14 +346,7 @@ public sealed partial class BreakScreen
     private void SectionTabs(CanvasItem c, World w, int p, Rect2 r, int on)
     {
         List<int> ids = TabOrder(w, p);
-        string Badge(int i) => !SectionEnabled(w, p, i) ? "" : i switch
-        {
-            0 => w.PendingPicks(p).Count > 0 || w.CurrentOffer(p) != null ? $"⇧{Math.Max(1, w.PendingPicks(p).Count)}" : "",
-            1 => w.SpecialShopOpen ? "★" : "",
-            2 => Crafts(w, p).Count(x => x.Ready) is int k && k > 0 ? $"⛓{k}" : "",
-            TradeSection => Incoming(w, p) is int inbox && inbox > 0 ? inbox.ToString(CultureInfo.InvariantCulture) : "",
-            _ => "",
-        };
+        string Badge(int i) => TabBadge(w, p, i);
         string Label(int i) => UiHost.Sections.Get(SectionId(i))?.Label ?? SectionId(i);
         TabState State(int i) => i == on ? TabState.Current : SectionEnabled(w, p, i) ? TabState.Available : TabState.Disabled;
         Color owner = Ui.PlayerColor(p);
@@ -361,6 +368,16 @@ public sealed partial class BreakScreen
             if (b.Length > 0) Ui.TextMid(c, new Vector2(x + IconMin + S1, r.Position.Y), r.Size.Y, b, TMin, Ui.Txt2, Ui.Bold);
         }
     }
+
+    /// <summary>What waits in a tab, as a badge ("" = nothing).</summary>
+    private static string TabBadge(World w, int p, int section) => !SectionEnabled(w, p, section) ? "" : section switch
+    {
+        0 => w.PendingPicks(p).Count > 0 || w.CurrentOffer(p) != null ? $"⇧{Math.Max(1, w.PendingPicks(p).Count)}" : "",
+        1 => w.SpecialShopOpen ? "★" : "",
+        2 => Crafts(w, p).Count(x => x.Ready) is int k && k > 0 ? $"⛓{k}" : "",
+        TradeSection => Incoming(w, p) is int inbox && inbox > 0 ? inbox.ToString(CultureInfo.InvariantCulture) : "",
+        _ => "",
+    };
 
     // ================================================================== the strip
 
@@ -460,6 +477,7 @@ public sealed partial class BreakScreen
     /// </summary>
     private void Hints(CanvasItem c, World w, int p, Lay l, Panel s, Item? cur, bool kb)
     {
+        if (l.Small) return; // the shared line between the panels has them
         var h = new List<(string Key, string Label)>();
         bool paged = s.Pages > 1;
         switch (s.Modal)

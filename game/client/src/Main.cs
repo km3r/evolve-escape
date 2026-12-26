@@ -191,6 +191,7 @@ public partial class Main : Node3D
 
         _view = new WorldView(this, _content);
         Ui.Portraits.Init(this, _view.Presentation); // live 3D models in character select and the Lab (Q-123)
+        Ui.BuildModels.Init(this, _view); // the 3-4P BUILD screen's body and weapon pictures (Q-195)
         if (Array.IndexOf(args, "--no-gait") >= 0) _view.GaitEnabled = false; // art review: the old motion, for before/after
         if (Array.IndexOf(args, "--no-creature") >= 0) _view.CreatureMotion = false; // art review: rigid enemies, for before/after
         if (Array.IndexOf(args, "--camera-enemy") >= 0) _view.CameraFollowEnemy = true; // art review: the camera follows the first enemy

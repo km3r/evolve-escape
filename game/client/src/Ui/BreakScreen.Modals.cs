@@ -123,7 +123,7 @@ public sealed partial class BreakScreen
             s.Sheet.Draw(c, sheet, w, p, l.N switch { 1 => SheetSize.Wide, 2 => SheetSize.Half, _ => SheetSize.Quad });
             return;
         }
-        if (s.Modal == Modal.Compose) { DrawComposer(c, w, p, l, s); return; }
+        if (s.Modal == Modal.Compose) { DrawComposer(c, w, p, l, s, kb); return; }
         ModalText m = ModalContent(w, p, s);
         Ui.Probe?.Cover(c, new Rect2(l.Section.Position.X, l.Tabs.End.Y, l.Section.Size.X, l.Hints.Position.Y - l.Tabs.End.Y)); // dimmed: out of play (text-fit probe)
         if (l.Large && s.Section == 2) c.DrawRect(new Rect2(l.Section.Position.X - S1, l.Tabs.End.Y + 1, l.Section.Size.X + 2 * S1, l.Hints.Position.Y - S1 - l.Tabs.End.Y), Ui.Surface0 with { A = 0.6f }); // the cards dim themselves; the build doesn't
@@ -278,6 +278,8 @@ public sealed partial class BreakScreen
                 return new(["CRAFT"], lines);
             }
             case Kind.TradeCard: return TradeRules(w, p, it.Index);
+            case Kind.Slot when w.ImplantIn(p, Ui.BodySlots[it.Index]) is string worn: return OwnedContent(w, p, worn, false);
+            case Kind.Owned when OwnedOf(w, p, s.OwnedList) is var own && it.Index < own.Count: return OwnedContent(w, p, own[it.Index].Id, s.OwnedList == 1);
         }
         return new([""], lines);
     }
@@ -402,6 +404,16 @@ public sealed partial class BreakScreen
             return new(Title(rec.Result, w.FusedLevel(so.Tier, held.Tier)), lines, "Buy and fuse", true);
         }
         if (s.CraftA >= n || s.CraftB >= n) return new([""], lines);
+        if (w.Setup.PlayerCount >= 3 && s.Target.Kind == Kind.Tile && s.Target.Index < n && Deeds(w, p, s.Target.Index).Count(d => d.Ready) is int ways && ways > 1)
+            lines.Add(new($"◀▶ {s.Deed + 1} of {ways} ways to use it", Ui.ChainBlue, Bold: true));
+        if (s.CraftFeed && w.Setup.PlayerCount >= 3)
+        {
+            WeaponSlot into = w.WeaponAt(p, s.CraftA), copy = w.WeaponAt(p, s.CraftB);
+            WeaponDef id = w.Content.WeaponList[into.Weapon];
+            lines.Add(new($"Uses up your {w.Content.WeaponList[copy.Weapon].Display} T{copy.Tier} and frees its slot · free", tx));
+            lines.Add(new(FeedWords(w, into, copy.Tier), tx));
+            return new([$"FEED → {id.Display.ToUpperInvariant()}", $"FEED → {id.ShortDisplay.ToUpperInvariant()}"], lines, "Feed");
+        }
         if (!s.CraftFuse)
         {
             CombinePreview cp = w.PreviewCombine(p, s.CraftA);

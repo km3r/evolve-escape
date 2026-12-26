@@ -54,19 +54,12 @@ public sealed partial class BreakScreen
 
     /// <summary>
     /// The help line along the section's bottom, when nothing else needs that line. The first break shows the Explain tip
-    /// (Tips on or off) until any press; a quadrant has no line to spare, so its header carries that one.
+    /// (Tips on or off) until any press; at 3–4P the shared help line names it all the time.
     /// </summary>
     private void TipLine(CanvasItem c, World w, int p, Lay l, Item? cur)
     {
         bool first = !_p[p].Moved && !_p[p].ExplainUsed;
-        if (first && l.Small)
-        {
-            string words = Ui.IsKeyboard(DeviceOf(p)) ? "hold C to explain" : "hold View to explain";
-            float x = l.Frame.Position.X + S3 + IconMin + S2 + Ui.Width($"P{p + 1}", TLabel, Ui.Bold) + S4;
-            float right = l.Ready.Position.X - S4 - (w.IsPrepBreak ? 0 : IconMin + S1 + S3 + Ui.Width(Money(w.Currency(p)), TLabel, Ui.Bold));
-            if (Ui.Fits(words, TMin, right - x)) Ui.TextMid(c, new Vector2(x, l.Frame.Position.Y), l.Head, words, TMin, Ui.ChainBlue, null, right - x);
-            return;
-        }
+        if (l.Small && (first || _p[p].Section == 2)) return; // 3–4P: the shared line names Explain, and BUILD's box has its own tip
         if (!first && !TipsOn(p)) return;
         string? key = first ? "explain" : TipKey(w, p, cur);
         if (key is null || !Tips.TryGetValue(key, out string? text) || text.Length == 0) return;
@@ -105,6 +98,7 @@ public sealed partial class BreakScreen
         {
             0 => ["Cards: one pick per level. Stat picks and mutations take turns", "Cards: one pick per level"],
             1 => ["Cards: buy with your coins. The line under them says what changes", "Cards: buy with your coins"],
+            2 when l.Small => ["Your body and weapons. The box says what the one you're on does", "The box explains what you're on"],
             2 => ["Your weapons, then what they can combine, fuse or feed into", "Your weapons and their crafts"],
             ReadySection => ["What's left to do. The wave starts when everyone is ready", "What's left to do"],
             _ => ["Trade coins or weapons with a teammate", "Trade with a teammate"],
@@ -114,7 +108,7 @@ public sealed partial class BreakScreen
         rows.Add((l.Section.Position, body));
         if (l.Kind == StripKind.Weapons) rows.Add((l.Strip.Position, ["Your weapons. Hex = element, striped = a mutation gave it", "Your weapons. Hex = element"]));
         if (l.Kind == StripKind.Body) rows.Add((l.Strip.Position, ["Your body slots, then your strains: the bars count toward a set bonus", "Body slots, then strains"]));
-        rows.Add((l.Hints.Position, ["Buttons for what you're on", "Buttons"]));
+        if (!l.Small) rows.Add((l.Hints.Position, ["Buttons for what you're on", "Buttons"]));
         rows.Add((new Vector2(l.Ready.Position.X - IconMin - 2, l.Ready.Position.Y), w.IsPrepBreak ? ["READY when you're done: ↑ from the top row"] : ["Coins, and READY: RB past the last tab, or ↑ from the top row", "Coins and READY"]));
         float lh = Line(TMin) + S1, wd = MathF.Min(l.Section.Size.X - IconMin - S1, 860), tw = wd - 2 * S3 - IconMin - S2;
         float bh = (rows.Count + 1) * lh + 2 * S2, room = l.Hints.Position.Y - S1 - (l.Kind == StripKind.None ? 0 : l.Strip.Size.Y + S2) - l.Section.Position.Y;

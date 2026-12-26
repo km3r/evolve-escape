@@ -338,7 +338,7 @@ public sealed partial class BreakScreen
     }
 
     /// <summary>Two steppers, what it costs (or why it can't go), and that they have to say yes.</summary>
-    private static void DrawComposer(CanvasItem c, World w, int p, Lay l, Panel s)
+    private static void DrawComposer(CanvasItem c, World w, int p, Lay l, Panel s, bool kb)
     {
         float sh = StepperH, need = S1 + Line(TLabel) + S5 + S1 + 2 * (sh + S2) + 2 * Line(TMin) + S5;
         Rect2 max = l.Large ? new Rect2(l.Section.Position, l.Section.Size) : l.Modal;
@@ -355,6 +355,11 @@ public sealed partial class BreakScreen
         (string[] cost, string[] consent, bool blocked) = ComposerText(w, p, s);
         Ui.Text(c, new Vector2(x, y), Ui.First(wd, TMin, Ui.Bold, cost), TMin, Ui.Txt, Ui.Bold, wd);
         if (!blocked) Ui.Text(c, new Vector2(x, y + Line(TMin)), Ui.First(wd, TMin, null, consent), TMin, Ui.Txt, null, wd);
+        if (!l.Small) return;
+        // 3–4P: no help row under the panel, so the composer has its own buttons.
+        List<(string Key, string Label)> keys = [("A", "Send")];
+        if (ComposerRows(s)[Math.Min(s.ComposeRow, 1)] == Kind.TradeAmount) keys.Add(("X", "All / min"));
+        HintBar(c, new Rect2(x, box.End.Y - S2 - HintH, wd, HintH), keys, kb);
     }
 
     private static (string Label, string[] Value) StepperText(World w, int p, Panel s, Kind row)
