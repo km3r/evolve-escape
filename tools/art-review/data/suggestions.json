@@ -154,6 +154,11 @@
     "2026-12-25-melee-weapons-r1": {
       "title": "New melee weapons",
       "askAll": true
+    },
+    "2026-12-25-biome2-kit-r1": {
+      "title": "Biome 2 walls and props",
+      "askAll": true,
+      "assets": {}
     }
   }
 }
