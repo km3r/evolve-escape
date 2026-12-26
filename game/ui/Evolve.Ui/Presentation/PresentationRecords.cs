@@ -44,6 +44,8 @@ public sealed record PresentationEntry
     public string? AccentColor { get; init; }
     /// <summary>Characters: size of worn implant kit pieces (style guide §11 per-character socket scale); 1 = default.</summary>
     public float ImplantScale { get; init; } = 1f;
+    /// <summary>Characters: this body's own corrections per body slot (<c>head</c>, <c>arms</c>, <c>torso</c>, <c>legs</c>), on top of each piece's <see cref="MountDef"/>.</summary>
+    public Dictionary<string, ImplantFitDef>? ImplantFit { get; init; }
     /// <summary>Characters: procedural motion amount (Q-120 (a)): 0 = still, 1 = full bob, lean and waddle.</summary>
     public float Motion { get; init; } = 1f;
     /// <summary>Rigged characters: how they walk and run (M6 character movement). Null = <see cref="GaitDef"/>'s defaults.</summary>
@@ -558,6 +560,16 @@ public sealed record MountDef
     public string? Depth { get; init; }
     /// <summary>"limb" fit: the piece's width as a multiple of the limb's diameter (a cuff sits a little proud of it).</summary>
     public float Girth { get; init; } = 1.2f;
+}
+
+/// <summary>How a worn implant is corrected for one character (user 2026-12-25: "Implants are not fitting onto the body well").</summary>
+public sealed record ImplantFitDef
+{
+    public float Scale { get; init; } = 1f;
+    /// <summary>Moved by this share of the body's height: outward (mirrored for pairs), up, forward.</summary>
+    public float[] Offset { get; init; } = [0f, 0f, 0f];
+    /// <summary>Limb pieces: how far down the limb (0-1); null = the piece's own.</summary>
+    public float? Along { get; init; }
 }
 
 /// <summary>

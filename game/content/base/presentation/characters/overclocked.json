@@ -2,6 +2,11 @@
   "id": "character/overclocked",
   "model": "res://art/characters/chr_overclocked.glb",
   "scale": 2.3,
+  "implantFit": {
+    "head": {"scale": 0.66, "offset": [0, 0.045, 0.04]},
+    "arms": {"scale": 1.2, "offset": [0.03, 0, 0]},
+    "legs": {"scale": 0.9}
+  },
   "yOffset": 0,
   "gait": {
     "stride": 1.0,

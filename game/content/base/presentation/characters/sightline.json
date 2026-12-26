@@ -2,6 +2,10 @@
   "id": "character/sightline",
   "model": "res://art/characters/chr_sightline.glb",
   "scale": 2.14,
+  "implantFit": {
+    "arms": {"scale": 1.25, "offset": [0.02, 0, 0]},
+    "torso": {"offset": [0, 0.07, 0]}
+  },
   "yOffset": 0,
   "gait": {
     "stride": 1.1,

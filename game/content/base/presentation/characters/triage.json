@@ -2,6 +2,9 @@
   "id": "character/triage",
   "model": "res://art/characters/chr_triage.glb",
   "scale": 2.02,
+  "implantFit": {
+    "head": {"scale": 1.07, "offset": [0, 0.005, 0]}
+  },
   "yOffset": 0,
   "patch": [
     0.46,
