@@ -1,0 +1,31 @@
+{
+  "id": "enemy/cutter",
+  "display": "Cutter",
+  "notes": "Spec: docs/design/content/enemies/cutter.md (Draft). Goes for the lift's engine, not for you; any hit turns it on you for 3 s. Without an engine it chases.",
+  "tags": [],
+  "threatCost": 2,
+  "stats": {
+    "hp": 24,
+    "moveSpeed": 3.4,
+    "radius": 0.45,
+    "contactDamage": 5
+  },
+  "maxAlive": [
+    8,
+    12,
+    16,
+    20
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/seek-objective",
+      "params": {
+        "reach": 0.3,
+        "startTicks": 24,
+        "biteTicks": 30,
+        "damage": 2,
+        "angerTicks": 180
+      }
+    }
+  ]
+}

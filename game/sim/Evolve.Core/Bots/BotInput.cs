@@ -37,6 +37,7 @@ public static class BotInput
                 }
             }
             bool last = BotLink.LastOne(world, px, py, ref best, ref ex, ref ey); // a linked fight's window: finish the boss that's left
+            bool guard = !last && BotGuard.AtTheEngine(world, px, py, ref best, ref ex, ref ey); // someone is cutting the engine
             if (best == float.MaxValue)
             {
                 // Nothing to fight: drift back toward the middle.
@@ -62,7 +63,7 @@ public static class BotInput
             if (d > range * prof.StandoffFar || !world.Arena.ShotClear(px, py, ex, ey))
             {
                 // Walk around walls toward the nearest enemy; straight at it when the path says we're there.
-                (float fx, float fy) = last ? (0f, 0f) : world.PathToNearestEnemy(px, py);
+                (float fx, float fy) = guard ? BotGuard.Way(world, px, py, ex, ey) : last ? (0f, 0f) : world.PathToNearestEnemy(px, py);
                 commands[p] = fx == 0f && fy == 0f ? new PlayerCommand(tx, ty, aimX, aimY, 0u) : new PlayerCommand(fx, fy, aimX, aimY, 0u);
             }
             else if (d < range * prof.StandoffNear) commands[p] = new PlayerCommand(-tx, -ty, aimX, aimY, 0u);

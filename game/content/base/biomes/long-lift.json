@@ -1,0 +1,17 @@
+{
+  "id": "biome/long-lift",
+  "display": "The Long Lift",
+  "notes": "docs/design/content/biomes/long-lift.md, build step 1: three waves to find out whether guarding an engine is fun.",
+  "arena": "arena/lift-deck",
+  "slots": [
+    {
+      "wave": "wave/lift-survive"
+    },
+    {
+      "wave": "wave/lift-ascend"
+    },
+    {
+      "wave": "wave/lift-ascend-2"
+    }
+  ]
+}

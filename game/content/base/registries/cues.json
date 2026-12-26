@@ -18,6 +18,18 @@
       "description": "A pulse, shockwave or zap from a player's implant, serum, set bonus or item. Position: its centre, or the enemy zapped. Subject: its status index, or -1. Value: its radius."
     },
     {
+      "id": "cue/engine-stopped",
+      "description": "Ascend: a lift engine ran out of HP and stopped. Position: the engine. Value: its index."
+    },
+    {
+      "id": "cue/engine-started",
+      "description": "Ascend: a stopped engine runs again. Position: the engine. Value: its index."
+    },
+    {
+      "id": "cue/landing-passed",
+      "description": "Ascend: the lift passes a landing and enemies board from there. Position: one of its points. Value: the side (0 north, 1 east, 2 south, 3 west)."
+    },
+    {
       "id": "cue/cover-broke",
       "description": "A piece of destructible cover broke. No subject. Position: the cover's centre."
     }

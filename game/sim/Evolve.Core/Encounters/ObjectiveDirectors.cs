@@ -113,6 +113,16 @@ public interface IObjectiveWorld
     void LinkBosses(BossLinkParams link) { }
     /// <summary>Run the linked fight's window and rage for this tick.</summary>
     BossLinkState TickBossLink() => default;
+
+    // ---- things the team protects (Ascend's engines, World.Guarded.cs)
+    int Tick => ElapsedTicks;
+    System.Collections.Generic.IReadOnlyList<GuardedState> Guarded => [];
+    void PlaceGuarded(GuardedState state) { }
+    void SetGuarded(int index, GuardedState state) { }
+    /// <summary>Throw every enemy within <paramref name="radius"/> of a point back from it.</summary>
+    void PushEnemies(float x, float y, float radius, float distance) { }
+    /// <summary>Announce a moment (<c>registries/cues.json</c>) for sound and visuals.</summary>
+    void Cue(string cue, float x, float y, float value) { }
 }
 
 /// <summary>An objective that also acts each tick (spawns, timers). Optional: pure objectives like Survive don't need it.</summary>

@@ -107,6 +107,7 @@
     {"on": "telegraph/enemy/lockdown-core/arc", "group": "telegraph", "volumeDb": 1, "synth": {"wave": "saw", "hz": 300, "endHz": 1200, "ms": 380, "decay": 0.4, "crush": 4, "lowpass": 3000}},
     {"on": "telegraph/enemy/lockdown-core/fan", "group": "telegraph", "volumeDb": 1, "synth": {"wave": "square", "hz": 700, "endHz": 1400, "ms": 45, "repeat": 4, "gapMs": 25, "crush": 4, "lowpass": 4000}},
 
+    {"on": "telegraph/enemy/cutter", "group": "telegraph", "silent": true, "notes": "it telegraphs nothing: the engine shows what it does"},
     {"on": "impact", "group": "reaction", "silent": true, "notes": "most attacks land as the player-hurt sound; only bosses and brutes thud"},
     {"on": "impact/enemy/brute", "group": "reaction", "volumeDb": -2, "synth": {"wave": "noise", "ms": 160, "lowpass": 600, "decay": 2, "layers": [{"hz": 100, "endHz": 45, "ms": 180, "decay": 1.5}]}},
     {"on": "impact/enemy/burrower", "group": "reaction", "synth": {"wave": "noise", "ms": 200, "lowpass": 1000, "decay": 1.8, "layers": [{"hz": 110, "endHz": 50, "ms": 200, "decay": 1.5}]}},
@@ -145,6 +146,9 @@
     {"on": "cue/boss-enraged", "group": "boss", "volumeDb": 3, "notes": "the window ran out: a rising howl", "synth": {"wave": "saw", "hz": 160, "endHz": 620, "ms": 900, "vibratoHz": 9, "vibratoSemitones": 3, "decay": 0.25, "noise": 0.3, "lowpass": 2600}},
     {"on": "cue/boss-phase/enemy/lockdown-core", "group": "boss", "synth": {"wave": "square", "hz": 1200, "endHz": 150, "ms": 500, "crush": 8, "decay": 0.6, "lowpass": 4000, "layers": [{"wave": "saw", "hz": 450, "ms": 600, "vibratoHz": 4, "vibratoSemitones": 4, "lowpass": 3000, "delayMs": 200, "gain": 0.6, "decay": 0.5}]}},
     {"on": "cue/player-pulse", "group": "player", "volumeDb": -5, "minGapFrames": 45, "notes": "an implant or item pulse (Q-193)", "synth": {"wave": "noise", "ms": 160, "lowpass": 1200, "decay": 1.2, "gain": 0.35, "layers": [{"hz": 180, "endHz": 70, "ms": 180, "gain": 0.4}]}},
+    {"on": "cue/engine-stopped", "group": "objective", "volumeDb": 3, "notes": "a heavy machine dying: a long falling hum, one clunk", "synth": {"wave": "saw", "hz": 110, "endHz": 28, "ms": 900, "decay": 0.6, "lowpass": 700, "layers": [{"wave": "noise", "ms": 90, "lowpass": 600, "delayMs": 780, "decay": 2, "gain": 1.2}]}},
+    {"on": "cue/engine-started", "group": "objective", "volumeDb": 3, "notes": "it catches: a clunk and the hum climbing back", "synth": {"wave": "noise", "ms": 80, "lowpass": 700, "decay": 2, "gain": 1.2, "layers": [{"wave": "saw", "hz": 30, "endHz": 95, "ms": 800, "delayMs": 60, "decay": 0.5, "lowpass": 600}]}},
+    {"on": "cue/landing-passed", "group": "objective", "volumeDb": -6, "notes": "the lift passes a landing: one soft, low rush", "synth": {"wave": "noise", "ms": 420, "lowpass": 420, "attackMs": 140, "decay": 1.2}},
     {"on": "cue/cover-broke", "group": "objective", "silent": true, "notes": "cover breaking has no sound yet (the cue/cover-broke sim cue)"},
     {"on": "bossVulnerable", "group": "boss", "notes": "shield down: hit it now", "synth": {"wave": "triangle", "hz": 1600, "endHz": 500, "ms": 400}},
     {"on": "bossVulnerable/enemy/warden-unit", "group": "boss", "synth": {"wave": "triangle", "hz": 1400, "endHz": 400, "ms": 400, "layers": [{"wave": "noise", "ms": 200, "lowpass": 5000, "gain": 0.3, "decay": 2}]}},

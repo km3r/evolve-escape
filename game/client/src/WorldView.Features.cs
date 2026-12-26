@@ -26,7 +26,10 @@ public static class FeatureRenderers
     /// <summary>Biome 2 (WorldView.FeatureHazards.cs): a vent whose cloud swells and comes up; a floor that cracks, then a hole.</summary>
     public const string Spores = "renderer/spores", Pit = "renderer/pit";
 
-    public static readonly string[] All = [WallSegment, Stripes, Volume, Zone, Spores, Pit];
+    /// <summary>A lift engine (WorldView.Engine.cs): drawn from <see cref="World.Guarded"/>, the feature is only its body.</summary>
+    public const string Engine = "renderer/engine";
+
+    public static readonly string[] All = [WallSegment, Stripes, Volume, Zone, Spores, Pit, Engine];
 
     /// <summary>The default look for a kind with no presentation entry, by what it does.</summary>
     public static string Default(FeatureKindDef kind) =>

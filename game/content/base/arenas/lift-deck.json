@@ -1,0 +1,180 @@
+{
+  "id": "arena/lift-deck",
+  "display": "Lift Deck",
+  "notes": "docs/design/content/biomes/long-lift.md, build step 1: the bare deck. The engines come from the objective; the edge and the girders are step 3.",
+  "width": 36,
+  "depth": 24,
+  "obstacles": [],
+  "playerSpawns": [
+    {
+      "x": -1.5,
+      "y": -3.5
+    },
+    {
+      "x": 1.5,
+      "y": -3.5
+    },
+    {
+      "x": -1.5,
+      "y": -5.5
+    },
+    {
+      "x": 1.5,
+      "y": -5.5
+    }
+  ],
+  "layouts": {
+    "landing-north": {
+      "points": [
+        [
+          -6,
+          11
+        ],
+        [
+          0,
+          11
+        ],
+        [
+          6,
+          11
+        ]
+      ]
+    },
+    "landing-east": {
+      "points": [
+        [
+          17,
+          5
+        ],
+        [
+          17,
+          0
+        ],
+        [
+          17,
+          -5
+        ]
+      ]
+    },
+    "landing-south": {
+      "points": [
+        [
+          6,
+          -11
+        ],
+        [
+          0,
+          -11
+        ],
+        [
+          -6,
+          -11
+        ]
+      ]
+    },
+    "landing-west": {
+      "points": [
+        [
+          -17,
+          -5
+        ],
+        [
+          -17,
+          0
+        ],
+        [
+          -17,
+          5
+        ]
+      ]
+    },
+    "landings": {
+      "points": [
+        [
+          -6,
+          11
+        ],
+        [
+          0,
+          11
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          17,
+          5
+        ],
+        [
+          17,
+          0
+        ],
+        [
+          17,
+          -5
+        ],
+        [
+          6,
+          -11
+        ],
+        [
+          0,
+          -11
+        ],
+        [
+          -6,
+          -11
+        ],
+        [
+          -17,
+          -5
+        ],
+        [
+          -17,
+          0
+        ],
+        [
+          -17,
+          5
+        ]
+      ]
+    },
+    "engines-solo": {
+      "points": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "engines-team": {
+      "points": [
+        [
+          -11,
+          0
+        ],
+        [
+          11,
+          0
+        ]
+      ]
+    },
+    "engines-four": {
+      "points": [
+        [
+          -11,
+          -4
+        ],
+        [
+          11,
+          -4
+        ],
+        [
+          0,
+          6
+        ]
+      ]
+    }
+  }
+}

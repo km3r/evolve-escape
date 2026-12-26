@@ -42,6 +42,15 @@ public sealed class FlowField
             if (arena.BreakableUp(i)) SetDynamic(Grow(arena.Breakable(i)), true); // up cover blocks; a break unblocks it
     }
 
+    /// <summary>A second field over the same floor: it shares <paramref name="floor"/>'s walls and doors and has its own targets.</summary>
+    public FlowField(FlowField floor)
+    {
+        (_arena, _static, _dynamic, _clearance) = (floor._arena, floor._static, floor._dynamic, floor._clearance);
+        (CellSize, Columns, Rows) = (floor.CellSize, floor.Columns, floor.Rows);
+        _distance = new int[Columns * Rows];
+        Array.Fill(_distance, Unreachable);
+    }
+
     private readonly float _clearance;
 
     /// <summary>A rectangle grown by this field's clearance (dynamic cells match the fixed ones).</summary>

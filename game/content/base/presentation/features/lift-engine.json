@@ -1,0 +1,5 @@
+{
+  "id": "feature/lift-engine",
+  "renderer": "renderer/engine",
+  "notes": "Prototype look, drawn in code (WorldView.Engine.cs): a housing with a big flywheel that spins while it runs, wobbles while it is being cut and stands still when it stops. Not reviewed by the user yet."
+}

@@ -1,0 +1,88 @@
+{
+  "id": "wave/lift-ascend-2",
+  "display": "Ascend: Upper Floors",
+  "notes": "docs/design/content/biomes/long-lift.md, build step 1 (prototype): the same, harder, with a Lunger or two. Numbers are for a fresh build, so it can be played on its own.",
+  "type": "wave-type/ascend",
+  "params": {
+    "climbSeconds": 45,
+    "floors": 12,
+    "enginesSolo": {
+      "layout": "engines-solo"
+    },
+    "enginesTeam": {
+      "layout": "engines-team"
+    },
+    "enginesFour": {
+      "layout": "engines-four"
+    },
+    "engineFeature": "feature/lift-engine",
+    "engineHp": 100,
+    "north": {
+      "layout": "landing-north"
+    },
+    "east": {
+      "layout": "landing-east"
+    },
+    "south": {
+      "layout": "landing-south"
+    },
+    "west": {
+      "layout": "landing-west"
+    }
+  },
+  "arena": "arena/lift-deck",
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/cutter",
+      "enemy/stalker",
+      "enemy/lunger"
+    ],
+    "poolWeights": [
+      8,
+      5,
+      2,
+      2
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 6,
+    "spawnMarkerTicks": 30,
+    "points": {
+      "layout": "landings"
+    },
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 4.6,
+      "rampSeconds": 12,
+      "rampFrom": 0.5,
+      "playerMultiplier": [
+        1.0,
+        1.4,
+        1.75,
+        2.1
+      ],
+      "maxAlive": [
+        45,
+        60,
+        75,
+        90
+      ],
+      "enemyHpMultiplier": [
+        1.1,
+        1.21,
+        1.32,
+        1.43
+      ],
+      "eliteChance": 0.02,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    }
+  },
+  "softLimitSeconds": 75,
+  "hardLimitSeconds": 120
+}

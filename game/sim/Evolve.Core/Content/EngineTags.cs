@@ -61,6 +61,9 @@ public static class EngineCues
     /// <summary>A pulse, shockwave or zap from a player's implant, serum, set bonus or item. Position = its centre (or the enemy zapped), subject = its status index or -1, amount = its radius.</summary>
     public const string PlayerPulse = "cue/player-pulse";
 
+    /// <summary>Ascend (long-lift.md): an engine stops / starts again, amount = its index; the lift passes a landing, amount = the side. Not in <see cref="All"/>: only packs with an Ascend wave need them.</summary>
+    public const string EngineStopped = "cue/engine-stopped", EngineStarted = "cue/engine-started", LandingPassed = "cue/landing-passed";
+
     public static readonly string[] All = [BossPhase, CoverBroke, PlayerPulse];
 }
 

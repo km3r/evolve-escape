@@ -251,3 +251,11 @@ Ascend and engines (not enemies, no statuses, no friendly effects); enemies with
 - **A stopped engine at 2P+** slows the lift (specced), or stops it.
 
 ## Review notes
+- **2026-12-25, build step 1 is in the game** (user: "Build it now"): run "Lift test" on character select, three waves (Survive, Ascend, a harder Ascend) for a fresh build at any player count. Built: `objective/ascend`, `behaviour/seek-objective`, `World.Guarded` (things a team protects), side calls, restart ring, emergency power, a stand-in engine, a stand-in Cutter. Departures for the owner to accept or change:
+  - **Restart takes 3 s** (spec 4) and drains at a quarter speed when you step out; the ring is 4 u from the engine's centre.
+  - The HUD line adds "ENGINE FAILING" under 45% HP, because the engine can be off the screen on this deck.
+  - No girder, open edge or fast-clear bonus yet. Cutters hurt on touch like any enemy, also on their way.
+  - **Bots, solo average player:** the first Ascend takes a median 50 s, the second 57 s (target 48-60); the engine stops 1.0 and 1.4 times (target 0-2). Skilled: 45 s, 0-0.3 stops. Two players 45-47 s, four 45-46 s: too easy there.
+  - **Time within 4 u of the engine:** 17-23% solo and at 2P (pass: under 30%), 38% at 4P with three engines.
+  - Bots that start with a Bone Saw or a Railgun stand still for 14-17 s a wave: they dodge out of the restart ring. Watch whether people do too.
+  - Not answered by bots: whether it is fun. That is the go or no-go above.

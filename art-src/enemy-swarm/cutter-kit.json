@@ -1,0 +1,132 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-25 (Biome 3 prototype). Blender frame: z up, front -Y, metres at game size. Not reviewed by the user yet. A low wedge with one big round saw in front.",
+ "_prefix": "enm",
+ "cutter": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     0.46,
+     0.5,
+     0.22
+    ],
+    "at": [
+     0,
+     0.24,
+     0.24
+    ],
+    "colour": "steel-mid"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.34,
+     0.3,
+     0.14
+    ],
+    "at": [
+     0,
+     0.32,
+     0.4
+    ],
+    "colour": "steel"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.22,
+     0.04,
+     0.06
+    ],
+    "at": [
+     0,
+     0.15,
+     0.42
+    ],
+    "colour": "hostile"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.1,
+     0.3,
+     0.08
+    ],
+    "at": [
+     0,
+     -0.1,
+     0.3
+    ],
+    "colour": "steel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.27,
+    "length": 0.06,
+    "segments": 12,
+    "rotate": [
+     0,
+     90,
+     0
+    ],
+    "at": [
+     0,
+     -0.3,
+     0.3
+    ],
+    "colour": "grey-light"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.09,
+    "length": 0.12,
+    "segments": 8,
+    "rotate": [
+     0,
+     90,
+     0
+    ],
+    "at": [
+     0,
+     -0.3,
+     0.3
+    ],
+    "colour": "hostile"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.15,
+    "length": 0.1,
+    "segments": 9,
+    "rotate": [
+     0,
+     90,
+     0
+    ],
+    "at": [
+     0.27,
+     0.3,
+     0.15
+    ],
+    "colour": "steel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.15,
+    "length": 0.1,
+    "segments": 9,
+    "rotate": [
+     0,
+     90,
+     0
+    ],
+    "at": [
+     -0.27,
+     0.3,
+     0.15
+    ],
+    "colour": "steel"
+   }
+  ]
+ }
+}

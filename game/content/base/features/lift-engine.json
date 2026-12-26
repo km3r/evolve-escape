@@ -1,0 +1,12 @@
+{
+  "id": "feature/lift-engine",
+  "display": "Lift engine",
+  "notes": "docs/design/content/biomes/long-lift.md: the body of an Ascend engine. Solid to feet, never to shots; its HP and rules are the objective's (objective/ascend), its look is presentation/features/lift-engine.json.",
+  "blocksBodies": true,
+  "blocksFlow": true,
+  "warningFrames": 60,
+  "onSolid": {
+    "pushOut": true,
+    "damage": 0
+  }
+}
