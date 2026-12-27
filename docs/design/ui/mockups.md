@@ -175,7 +175,7 @@ Files: `Mockups/MockupPages*.cs`, `Kit/Kit.cs`, `ui-mockups/mockups.json`. Rects
 | Version | right-aligned x 1242, y 24 | text `type.min` `text.off` "v0.4.0 · N1 · 1a2b3c4" |
 | Device chips | right-aligned, y 56–88 | 4 × **GAP: DeviceChip** (pad glyph + "Steam Deck"); newest one framed for 2 s |
 | Toast | x 440–840, y 96–136 | `Toast(shared)` |
-| Wordmark | x 80, y 136 | "EVOLVE" 96 px (**GAP: token `type.wordmark`**; display is 48) + `Chip(Status) "WORKING TITLE"` y 252 |
+| Wordmark | x 80, y 136 | "EVOLVE" 96 px (**GAP: token `type.wordmark`**; display is 48) |
 | Rows | x 64–424, y 328 + 60·i, 360 × 52 | 6 × `ListRow`: PLAY (focus) · LAB (`Chip(Count) "🔓 2"` + `Chip(Status) NEW`) · PLAYTEST (`Chip(Status) TEMP`) · HELP · SETTINGS · QUIT (`HoldButton` when focused) |
 | Right area | x 560–1242, y 120–700 | backdrop only (Choice C6) |
 | Help line · hints | y 708 · y 744 | "Join and pick your subjects · 1–4 players, one screen" · `HintBar`: Ⓐ Select · ✥ Move (glyphs of the last device that sent input) |

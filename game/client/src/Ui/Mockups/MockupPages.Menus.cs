@@ -22,8 +22,6 @@ public sealed partial class MockupPages
         var wm = new Rect2((Ui.W - ww) / 2, 236 - wh / 2, ww, wh);
         Rect2 inner = Gap(c, wm, "token type.wordmark (96 px)");
         Ui.TextMid(c, inner.Position, inner.Size.Y, D.S("menu.wordmark"), TDisplay, Ui.Txt, Ui.Bold, inner.Size.X, HorizontalAlignment.Center);
-        float cw = ChipWidth(D.S("menu.badge"));
-        Chip(c, new Vector2((Ui.W - cw) / 2, wm.End.Y + S3), ChipKind.Status, D.S("menu.badge"));
         Ui.TextMid(c, new Vector2(0, 520), Line(TTitle), D.S("menu.press"), TTitle, Ui.Txt, Ui.Bold, Ui.W, HorizontalAlignment.Center);
         Ui.Text(c, new Vector2(0, 572), D.S("menu.sub"), TMin, Ui.Txt2, null, Ui.W, HorizontalAlignment.Center);
         float vw = Ui.Width(D.S("menu.version"), TMin);
@@ -55,11 +53,10 @@ public sealed partial class MockupPages
         }
         Ui.Text(c, new Vector2(x - Ui.Width("GAP: DeviceChip", TMin, Ui.Bold) - S2, y + (chipH - Line(TMin)) / 2), "GAP: DeviceChip", TMin, Ui.Txt2, Ui.Bold);
         if (n > 1) Toast(c, new Rect2(440, 96, 400, ToastH), D.S("menu.toast"));
-        // Wordmark (GAP: token type.wordmark) + WORKING TITLE. At 130% the wordmark steps down and the rows start higher (§1 risk).
+        // Wordmark (GAP: token type.wordmark). At 130% the wordmark steps down and the rows start higher (§1 risk).
         var wm = new Rect2(80, 136, 420, Big ? 92 : 108);
         Rect2 inner = Gap(c, wm, "token type.wordmark");
         Ui.TextMid(c, inner.Position, inner.Size.Y, D.S("menu.wordmark"), TDisplay, Ui.Txt, Ui.Bold, inner.Size.X);
-        Chip(c, new Vector2(80, Big ? 236 : 252), ChipKind.Status, D.S("menu.badge"));
         // Rows: PLAY (focus) · LAB (🔓 2 + NEW) · PLAYTEST (TEMP) · HELP · SETTINGS · QUIT.
         float rh = MathF.Max(52, Line(TLabel) + 20), pitch = rh + 8, ry = Big ? 300 : 328;
         List<string> rows = D.Strs("menu.rows");

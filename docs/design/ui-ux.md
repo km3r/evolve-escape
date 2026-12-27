@@ -1083,7 +1083,7 @@ Background `#0d1117` + select's soft vignette, bled to the window edge (16:9 sho
 +--------------------------------------------------------------------------------------------+
 |                                                                                            |
 |                                       EVOLVE                 Bold 96, centred, top y 236   |
-|                                  [ WORKING TITLE ]           chip centred, y 352, h 32     |
+|                                                                                            |
 |                                                                                            |
 |                                  Press any button            Bold 36 Txt, centred, y 520   |
 |                            controller, keyboard or mouse     22 px Txt2, centred, y 572    |
@@ -1099,7 +1099,7 @@ Background `#0d1117` + select's soft vignette, bled to the window edge (16:9 sho
 |                                                   [⊕ Xbox pad] [⊕ Xbox pad] [⌨ Keyboard]   |  y 56, h 32 (chips)
 |                                      (toast y 96–136)                                      |
 |  EVOLVE                                    x 80, y 136, Bold 96 px, Txt                    |
-|  [ WORKING TITLE ]                         chip x 84, y 252, h 32, 22 px Txt2, 1 px Rule   |
+|                                                                                            |
 | ┏━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                               |
 | ┃▸ PLAY                    ┃  y 360      item box x 64–424 (360 × 56), pitch 64             |
 | ┗━━━━━━━━━━━━━━━━━━━━━━━━━━┛             text Bold 36 px at x 104; ▸ 30 px at x 76         |
@@ -1114,7 +1114,7 @@ Background `#0d1117` + select's soft vignette, bled to the window edge (16:9 sho
 ```
 | Part | Spec |
 |---|---|
-| **Wordmark** | "EVOLVE" Bold 96 px (12%), Txt, placeholder until a real title (CLAUDE.md); tag chip "WORKING TITLE" |
+| **Wordmark** | "EVOLVE" Bold 96 px (12%), Txt, placeholder until a real title (CLAUDE.md). No tag chip: the user asked for "working title" to go from every screen (2026-11-16, again 2026-12-27) |
 | **Items** | at y 360 + 64·i · unfocused: text Txt2, no box · **focused: `Card` fill, 2 px `Txt` frame, radius 6, ▸ marker, text Txt** (white frame = focus, as in the break) · PLAYTEST shows only while its data exists (§18.10); without it the others close up (QUIT y 552, help y 632) · M4 RESEARCH after PLAY: with PLAYTEST still there (6 items) items start at y 328 at a 60 px pitch (QUIT y 628, help y 708) |
 | **Item help** | one line, 24 px Txt2: PLAY "Join and pick your subjects · 1–4 players, one screen" · PLAYTEST "Guided test scenarios · test builds only" · HELP "Controls and how the game works" · SETTINGS "Display, sound, screen shake and HUD" · QUIT "Hold Ⓐ to quit to desktop" (glyph of the last device) |
 | **Hold ring** | 24 px, 3 px stroke, `Txt` over a `Rule` track, at the focused row's right end; fills clockwise over 0.5 s; release drains it at once (§15.3 pattern) |
