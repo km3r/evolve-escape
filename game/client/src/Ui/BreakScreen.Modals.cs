@@ -252,15 +252,9 @@ public sealed partial class BreakScreen
                     lines.Add(new($"Replaces {w.Content.Mutation(old).Display}:", tx, Icon: G.Ban));
                     foreach (string loss in w.ReplaceLosses(p, old).Skip(1)) lines.Add(new(Cap(loss), tx));
                 }
-                if (w.Content.StrainForTag(m.Strain) is StrainDef st)
-                {
-                    int now = w.StrainCount(p, m.Strain), next = now + 1 - (old != null && w.Content.Mutation(old).Strain == m.Strain ? 1 : 0);
-                    lines.Add(new($"{st.Display} strain: you have {now}, {next} after this pick", tx, Bold: true, Tag: st.Tag));
-                    foreach (SetBonusDef set in st.Sets.OrderBy(x => x.Count))
-                        lines.Add(new($"{set.Count}-set, {SetState(set.Count, now, next)}: {set.Description}", next >= set.Count ? tx : t2, Icon: G.Star, IconColor: next >= set.Count ? Ui.StrainColor(st.Tag) : Ui.Off));
-                }
+                lines.AddRange(StrainLines(w, p, m));
                 Changes(ch);
-                WithBuild([.. pairs, .. AffectedWeapons(w, p, m.Modifiers, m.Fill?.Element, m.Fill?.Filter)]);
+                WithBuild(BuildWords(w, p, it.Index));
                 return new([m.Display.ToUpperInvariant()], lines);
             }
             case Kind.TradeCard: return TradeRules(w, p, it.Index);

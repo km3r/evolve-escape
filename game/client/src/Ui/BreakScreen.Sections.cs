@@ -182,9 +182,14 @@ public sealed partial class BreakScreen
         PickCard card = offer.Cards[ci.Index];
         if (w.IsPrepBreak && l.Small)
         {
-            if (shown || offer.Kind != PickKind.Mutation) return;
-            Ui.Block b = SentenceBlock(w.Content.Mutation(card.Id).Description, TMin, l.Section.Size.X, l.Section.End.Y - ci.Rect.End.Y - S1);
-            Ui.Draw(c, new Vector2(l.Section.Position.X, ci.Rect.End.Y + S1), b, Ui.Txt, l.Section.Size.X);
+            if (offer.Kind != PickKind.Mutation) return;
+            MutationDef start = w.Content.Mutation(card.Id);
+            float y = ci.Rect.End.Y + S1;
+            if (!shown) y += Ui.Draw(c, new Vector2(l.Section.Position.X, y), SentenceBlock(start.Description, TMin, l.Section.Size.X, l.Section.End.Y - y), Ui.Txt, l.Section.Size.X);
+            // Then its strain, where a line is left.
+            if (StrainLines(w, p, start).FirstOrDefault() is not { Tag: string tag } say || y + Line(TMin) > l.Section.End.Y + 0.5f || !Ui.Fits(say.Text, TMin, l.Section.Size.X - Indent(say), Ui.Bold)) return;
+            Ui.TagMark(c, tag, new Vector2(l.Section.Position.X, y + (Line(TMin) - IconMin) / 2), IconMin);
+            Ui.Text(c, new Vector2(l.Section.Position.X + Indent(say), y), say.Text, TMin, Ui.Txt, Ui.Bold, l.Section.Size.X - Indent(say));
             return;
         }
         var (added, removed) = w.OfferModifiers(p, ci.Index);
@@ -201,7 +206,82 @@ public sealed partial class BreakScreen
         string replaces = w.ReplacedBy(p, card.Id) is string old ? $"Replaces {w.Content.Mutation(old).Display}"
             : offer.Kind == PickKind.Mutation && w.Content.Mutation(card.Id).UpgradeOf is string mk1 ? $"Upgrades your {w.Content.Mutation(mk1).Display}: nothing is lost" : "";
         if (l.Small) FocusLine(c, l, x, shown ? [replaces] : LineForms(p, does));
-        else FocusLines(c, l, l.FocusY, shown ? "" : does, replaces);
+        else if (offer.Kind == PickKind.Item) FocusLines(c, l, l.FocusY, shown ? "" : does, replaces);
+        else
+        {
+            // 1–2P: the mutation in focus, under the cards: what its card had no room for, what it replaces, then its strain and sets.
+            PickInfo q = PickInfoFor(w, p, l, ci.Index, shown);
+            if (q.Rows.Count == 0) return;
+            Ui.Box(c, q.Box, Ui.Tile, null, 0, RSm);
+            foreach ((Line ln, Ui.Block b, float ry) in q.Rows)
+            {
+                float rx = q.Box.Position.X + S3, iy = ry + (Line(q.Size) - IconMin) / 2;
+                if (ln.Tag != null) Ui.TagMark(c, ln.Tag, new Vector2(rx, iy), IconMin);
+                else if (ln.Icon != G.None) Ui.Draw(c, ln.Icon, new Vector2(rx, iy), IconMin, ln.IconColor ?? ln.Color);
+                Ui.Draw(c, new Vector2(rx + Indent(ln), ry), b, ln.Color, q.Box.Size.X - 2 * S3 - Indent(ln));
+            }
+        }
+    }
+
+    private static float Indent(Line ln) => ln.Tag != null || ln.Icon != G.None ? IconMin + S2 : 0;
+
+    /// <summary>The box under the picks (1–2P): its rows and their text size.</summary>
+    private readonly record struct PickInfo(Rect2 Box, int Size, List<(Line L, Ui.Block Text, float Y)> Rows);
+
+    /// <summary>
+    /// The box for one mutation card. It leaves the help line its row while everything fits above it; short of room the text
+    /// steps down, then it takes that row too. A line that still has no room is left to "About this".
+    /// </summary>
+    private static PickInfo PickInfoFor(World w, int p, Lay l, int index, bool shown)
+    {
+        string id = w.CurrentOffer(p)!.Cards[index].Id;
+        MutationDef m = w.Content.Mutation(id);
+        var lines = new List<Line>();
+        if (!shown) lines.Add(new(m.Description, Ui.Txt));
+        if (w.ReplacedBy(p, id) is string old) lines.Add(new($"Replaces {w.Content.Mutation(old).Display}", Ui.Txt, Icon: G.Ban, Bold: true));
+        else if (m.UpgradeOf is string mk1) lines.Add(new($"Upgrades your {w.Content.Mutation(mk1).Display}: nothing is lost", Ui.Txt, Bold: true));
+        lines.AddRange(StrainLines(w, p, m));
+        if (l.Large) // 1P has the room for the rest of "About this": your stats, and what it does with your build
+        {
+            var (added, removed) = w.OfferModifiers(p, index);
+            string stats = string.Join(" · ", Ordered(w.PreviewStats(p, added, removed)).Select(Delta)), build = string.Join(" · ", BuildWords(w, p, index).Distinct().Select(Cap));
+            if (stats.Length > 0) lines.Add(new(stats, Ui.Txt));
+            if (build.Length > 0) lines.Add(new("With your build: " + build, Ui.Txt));
+        }
+        float top = w.IsPrepBreak ? l.BtnY : l.FocusY - S2, end = l.Section.End.Y, tip = Line(TMin) + S2, width = l.Section.Size.X - 2 * S3; // the prep break has no button row
+        PickInfo best = default;
+        foreach ((int size, float bottom) in new[] { (TBody, end - tip), (TMin, end - tip), (TMin, end) })
+        {
+            var rows = new List<(Line, Ui.Block, float)>();
+            float y = top + S2;
+            foreach (Line ln in lines)
+            {
+                Ui.Block b = Ui.Layout(ln.Text, size, width - Indent(ln), bottom - S2 - y, ln.Bold ? Ui.Bold : null);
+                if (!b.Fits) break;
+                rows.Add((ln, b, y));
+                y += b.Height + S1;
+            }
+            best = new(new Rect2(l.Section.Position.X, top, l.Section.Size.X, y - S1 + S2 - top), size, rows);
+            if (rows.Count == lines.Count) break;
+        }
+        return best;
+    }
+
+    /// <summary>What a mutation on offer does with what you hold: pairings (its strain and sets have their own lines), then the weapons it changes.</summary>
+    private static IEnumerable<string> BuildWords(World w, int p, int index)
+    {
+        MutationDef m = w.Content.Mutation(w.CurrentOffer(p)!.Cards[index].Id);
+        return [.. Ui.Ranked(w.PickPairings(p, index)).Where(x => x.Kind is not PairingKind.Strain and not PairingKind.SetBonus).Select(Ui.PairWords), .. AffectedWeapons(w, p, m.Modifiers, m.Fill?.Element, m.Fill?.Filter)];
+    }
+
+    /// <summary>A mutation's strain: how many you have before and after picking it, then what each set gives.</summary>
+    private static IEnumerable<Line> StrainLines(World w, int p, MutationDef m)
+    {
+        if (w.Content.StrainForTag(m.Strain) is not StrainDef st) yield break;
+        int now = w.StrainCount(p, m.Strain), next = now + 1 - (w.ReplacedBy(p, m.Id) is string old && w.Content.Mutation(old).Strain == m.Strain ? 1 : 0);
+        yield return new($"{st.Display} strain: you have {now}, {next} after this pick", Ui.Txt, Bold: true, Tag: st.Tag);
+        foreach (SetBonusDef set in st.Sets.OrderBy(x => x.Count))
+            yield return new($"{set.Count}-set, {SetState(set.Count, now, next)}: {set.Description}", next >= set.Count ? Ui.Txt : Ui.Txt2, Icon: G.Star, IconColor: next >= set.Count ? Ui.StrainColor(st.Tag) : Ui.Off);
     }
 
     /// <summary>What a stat does, where its name doesn't say it. TBD: only Armor and Luck have words; the other stats have none in the data yet.</summary>
@@ -231,7 +311,8 @@ public sealed partial class BreakScreen
         MutationDef m = w.Content.Mutation(card.Id);
         bool implant = m.Kind == MutationKind.Implant;
         string ribbon = w.PickPairings(p, it.Index).Where(x => x.Kind == PairingKind.SetBonus).Select(x => $"★ {x.Name} {x.Count}: set ON").LastOrDefault() ?? (m.UpgradeOf != null ? "▲ Upgrade" : "");
-        return Card(c, r, implant ? CardKind.Implant : CardKind.Serum, st, m.Display, 0, ribbon, nameLines: NameLines(l, r.Size.X, m.Display), value: implant ? Ui.SlotWord(m.Slot) : "", detail: WithTradeOff(m.Description), detailLines: l.Small ? 5 : 3);
+        return Card(c, r, implant ? CardKind.Implant : CardKind.Serum, st, m.Display, 0, ribbon, nameLines: NameLines(l, r.Size.X, m.Display), value: implant ? Ui.SlotWord(m.Slot) : "", detail: WithTradeOff(m.Description), detailLines: l.Large ? 3 : l.Small ? 5 : 7,
+            strain: w.Content.StrainForTag(m.Strain) is StrainDef sd ? (sd.Tag, sd.Display) : null);
     }
 
     // ================================================================== SHOP

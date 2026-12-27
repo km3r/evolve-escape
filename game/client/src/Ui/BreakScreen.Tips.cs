@@ -64,16 +64,18 @@ public sealed partial class BreakScreen
         if (key == "element" && cur is { Kind: Kind.Tile } ti && ti.Index < w.WeaponCount(p) && w.FillSourceOf(p, w.WeaponAt(p, ti.Index).Weapon) != null)
             text = $"Striped hex: {ElementSource(w, p, w.WeaponAt(p, ti.Index).Weapon)}";
         float h = Line(TMin), room = l.Section.Size.X - IconMin - S2;
-        if (Free(w, p, l) < h || !Ui.Fits(text, TMin, room)) return;
+        if (Free(w, p, l, cur) < h || !Ui.Fits(text, TMin, room)) return;
         var at = new Vector2(l.Section.Position.X, l.Section.End.Y - h);
         Mark(c, at + new Vector2(0, (h - IconMin) / 2), "?");
         Ui.TextMid(c, at + new Vector2(IconMin + S2, 0), h, text, TMin, Ui.ChainBlue, null, room);
     }
 
     /// <summary>The height left at the bottom of this section, under what it draws.</summary>
-    private float Free(World w, int p, Lay l)
+    private float Free(World w, int p, Lay l, Item? cur)
     {
         int section = _p[p].Section;
+        if (section == 0 && !l.Small && cur is { Kind: Kind.PickCard } ci && w.CurrentOffer(p) is { Kind: PickKind.Mutation })
+            return l.Section.End.Y - PickInfoFor(w, p, l, ci.Index, false).Box.End.Y; // the tallest it can be
         if (section is 0 or 1) return l.Small ? 0 : l.Section.End.Y - l.FocusY - Line(TBody) * 3 - S2;
         List<Item> items = Items(w, p, section, l);
         return l.Section.End.Y - items.Where(i => i.Kind != Kind.Ready).Select(i => i.Rect.End.Y).DefaultIfEmpty(l.Section.Position.Y + 90).Max();

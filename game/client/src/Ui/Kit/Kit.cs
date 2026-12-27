@@ -299,11 +299,11 @@ public static partial class Kit
     /// <paramref name="detail"/>: what it does, wrapped to at most <paramref name="detailLines"/> <c>type.min</c> lines under the name; a second line after "\n"
     /// (a trade-off) is kept apart and Bold. When it doesn't all fit, <paramref name="detailShort"/> is tried, else nothing is drawn
     /// (the screen's focus line has the full text). <paramref name="element"/>: the weapon's element mark at the right of the kind
-    /// row, never its word. <paramref name="need"/>: how much money is missing (the chip's number; the price when not given).
+    /// row, never its word. <paramref name="strain"/>: a mutation's strain (tag and name), its mark in the same place, with the name where the row has room. <paramref name="need"/>: how much money is missing (the chip's number; the price when not given).
     /// Returns whether the card shows all of <paramref name="detail"/>.
     /// </summary>
     public static bool Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null,
-        string? value = null, string? detail = null, string? detailShort = null, string? element = null, int need = -1, int tier = 0, int detailLines = 3)
+        string? value = null, string? detail = null, string? detailShort = null, string? element = null, int need = -1, int tier = 0, int detailLines = 3, (string Tag, string Name)? strain = null)
     {
         bool dim = state.HasFlag(CardState.Dimmed), focus = state.HasFlag(CardState.Focus);
         // Shorter than its parts (a 3–4P quadrant card, N1 Issue 22): the bottom row then holds the ribbon and the price side by side.
@@ -330,6 +330,19 @@ public static partial class Kit
         if (state.HasFlag(CardState.Locked) || state.HasFlag(CardState.Unlocked)) Mark(state.HasFlag(CardState.Locked) ? G.Lock : G.Unlock);
         if (state.HasFlag(CardState.Chosen)) Mark(G.Check);
         if (element != null) { mx -= IconMin; Ui.Element(c, element, new Vector2(mx, my), IconMin); mx -= S1; }
+        if (strain is var (tag, family))
+        {
+            mx -= IconMin;
+            Ui.TagMark(c, tag, new Vector2(mx, my), IconMin, tx);
+            mx -= S1;
+            float nw = Ui.Width(family, TMin, Ui.Bold);
+            if (mx - nw - S3 >= x + IconMin + S1 + Ui.Width(KindWord(kind), TMin, Ui.Bold))
+            {
+                mx -= nw;
+                Ui.Text(c, new Vector2(mx, y), family, TMin, tx, Ui.Bold, nw + 1);
+                mx -= S1;
+            }
+        }
         Ui.Draw(c, KindGlyph(kind), new Vector2(x, my), IconMin, tx2);
         float kindY = y, kindRoom = MathF.Max(8, mx - x - IconMin - S1);
         y += Line(TMin) + gap;
