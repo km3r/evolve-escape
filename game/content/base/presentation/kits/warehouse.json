@@ -14,7 +14,17 @@
     "rail": "res://art/kit/env_warehouse-rail.glb",
     "post": "res://art/kit/env_warehouse-post.glb",
     "rack": "res://art/kit/env_warehouse-rack.glb",
-    "drums": "res://art/kit/env_warehouse-drums.glb"
+    "drums": "res://art/kit/env_warehouse-drums.glb",
+    "wall-tall": "res://art/kit/env_warehouse-wall-tall.glb",
+    "wall-window": "res://art/kit/env_warehouse-wall-window.glb",
+    "wall-pipes": "res://art/kit/env_warehouse-wall-pipes.glb",
+    "catwalk": "res://art/kit/env_warehouse-catwalk.glb",
+    "boiler": "res://art/kit/env_warehouse-boiler.glb",
+    "fan": "res://art/kit/env_warehouse-fan.glb",
+    "fan-frame": "res://art/kit/env_warehouse-fan-frame.glb",
+    "sheave": "res://art/kit/env_warehouse-sheave.glb",
+    "counterweight": "res://art/kit/env_warehouse-counterweight.glb",
+    "office": "res://art/kit/env_warehouse-office.glb"
   },
   "notes": "Biome 3, the warehouse floors the lift stops at: bare cracked concrete, corrugated steel, pallets, crates and drums (docs/art/warehouse-look.md). Models: art-src/stage-kit/warehouse-kit.json. Not reviewed by the user yet.",
   "light": {

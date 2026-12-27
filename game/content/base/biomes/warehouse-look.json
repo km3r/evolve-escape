@@ -1,11 +1,23 @@
 {
   "id": "biome/warehouse-look",
   "display": "The Long Lift",
-  "notes": "One short wave on the Loading Dock, to look at Biome 3's warehouse (docs/art/warehouse-look.md). Goes away when the biome's run exists.",
+  "notes": "One short wave in each new Biome 3 room, to look at the warehouse (docs/art/warehouse-look.md). Goes away when the biome's run exists.",
   "arena": "arena/loading-dock",
   "slots": [
     {
       "wave": "wave/dock-purge"
+    },
+    {
+      "wave": "wave/worn-hold"
+    },
+    {
+      "wave": "wave/tunnel-escape"
+    },
+    {
+      "wave": "wave/bay-survive"
+    },
+    {
+      "wave": "wave/top-survive"
     }
   ]
 }

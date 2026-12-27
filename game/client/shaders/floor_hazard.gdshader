@@ -2,7 +2,7 @@
 // "Colourblind check": stripes = hurts now, cracks = about to go, black with a rim = no floor; shape alone is enough).
 //   mode 0  spore warning: the true edge as a soft patchy glow, and a swelling haze that reaches it when the cloud comes up
 //   mode 1  cracks: spread from the middle over `progress`, hot at the tips, the true edge as a soft patchy glow
-//   mode 2  pit: near black, a lit far wall for depth, and a pale broken rim just inside the true edge
+//   mode 2  pit: near black, a lit far wall for depth, and a pale broken rim just inside the true edge that falls off into the dark (Q-198: no hard outline)
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
@@ -77,7 +77,7 @@ void fragment() {
 	} else {
 		float jag = 0.10 + 0.16 * plates(p * 1.6 + seed) + 0.05 * step(0.5, fract(along * 0.9));
 		if (d > -0.05) { ALBEDO = DARK; ALPHA = 1.0; }
-		else if (d > -0.05 - jag) { ALBEDO = PALE; ALPHA = 1.0; }
+		else if (d > -0.05 - jag) { ALBEDO = mix(PALE * 0.42, DARK, smoothstep(0.35, 1.0, (-d - 0.05) / jag)); ALPHA = 1.0; } // broken edge: pale, then it drops away
 		else {
 			// The camera looks north, so the far (north) wall of the hole catches light, fading into the dark.
 			float wall = 1.0 - smoothstep(0.0, 1.5, p.y + half_size.y - jag);

@@ -2169,6 +2169,9 @@ public sealed record ArenaObstacleDef
     /// <summary>Breakable cover (the Warden yard's pillars, the dock's crates): HP from shots and rams; 0 = permanent.
     /// Broken cover stays broken for the wave and is back at the next wave start.</summary>
     public float Hp { get; init; }
+    /// <summary>What it is, for the client: "" = wall or cover from the kit, "gap" = no floor here (a room that isn't a box;
+    /// give it <c>blocksShots: false</c>), or a kit piece's name. The sim treats them all alike.</summary>
+    public string Look { get; init; } = "";
 }
 
 public sealed record ArenaPointDef

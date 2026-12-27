@@ -1,0 +1,270 @@
+{
+  "id": "arena/foreman-bay",
+  "kit": "kit/warehouse",
+  "notes": "Where the lift's engines are mended: painted engine stands, fans in the wall, a pit (docs/art/warehouse-look.md).",
+  "dirtSet": "dirt/warehouse",
+  "dressing": {
+    "outside": "building",
+    "edges": {
+      "north": "wall-tall, wall-window, wall-window, wall-tall, wall-pipes, wall-pipes",
+      "east": "wall",
+      "south": "wall",
+      "west": "wall",
+      "gap": "rail"
+    },
+    "grates": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 9,
+        "d": 7
+      },
+      {
+        "x": -11,
+        "y": 0,
+        "w": 9,
+        "d": 7
+      },
+      {
+        "x": 11,
+        "y": 0,
+        "w": 9,
+        "d": 7
+      }
+    ],
+    "props": [
+      {
+        "piece": "fan-frame",
+        "x": -9.4,
+        "y": 12.45
+      },
+      {
+        "piece": "fan",
+        "x": -9.4,
+        "y": 12.7,
+        "up": 0.35,
+        "spin": 70
+      },
+      {
+        "piece": "fan-frame",
+        "x": 9.4,
+        "y": 12.45
+      },
+      {
+        "piece": "fan",
+        "x": 9.4,
+        "y": 12.7,
+        "up": 0.35,
+        "spin": 70
+      },
+      {
+        "piece": "catwalk",
+        "x": 10,
+        "y": -9.6,
+        "up": -2.4
+      },
+      {
+        "piece": "catwalk",
+        "x": 12,
+        "y": -9.6,
+        "up": -2.4
+      },
+      {
+        "piece": "catwalk",
+        "x": 14,
+        "y": -9.6,
+        "up": -2.4
+      },
+      {
+        "piece": "catwalk",
+        "x": 16,
+        "y": -9.6,
+        "up": -2.4
+      },
+      {
+        "piece": "catwalk",
+        "x": 18,
+        "y": -9.6,
+        "up": -2.4
+      },
+      {
+        "piece": "catwalk",
+        "x": 20,
+        "y": -9.6,
+        "up": -2.4
+      },
+      {
+        "piece": "rack",
+        "x": -21,
+        "y": 6,
+        "yaw": 90
+      },
+      {
+        "piece": "rack",
+        "x": -21,
+        "y": 2.6,
+        "yaw": 90
+      },
+      {
+        "piece": "rack",
+        "x": 21,
+        "y": 5,
+        "yaw": -90
+      },
+      {
+        "piece": "rack",
+        "x": 21,
+        "y": 1.6,
+        "yaw": -90
+      },
+      {
+        "piece": "drums",
+        "x": 21,
+        "y": -3,
+        "yaw": 10
+      },
+      {
+        "piece": "breakable",
+        "x": -21,
+        "y": -2,
+        "yaw": 9
+      },
+      {
+        "piece": "drums",
+        "x": -5,
+        "y": -15.2,
+        "yaw": 8
+      },
+      {
+        "piece": "stack",
+        "x": 3,
+        "y": -15.2
+      },
+      {
+        "piece": "crate",
+        "x": 8,
+        "y": -15,
+        "yaw": 20
+      }
+    ],
+    "skylight": {
+      "x": 3,
+      "y": 2,
+      "w": 20,
+      "d": 13,
+      "strength": 0.5
+    },
+    "pools": [
+      {
+        "x": 0,
+        "y": 0,
+        "radius": 7,
+        "strength": 0.3
+      },
+      {
+        "x": -11,
+        "y": 0,
+        "radius": 6,
+        "strength": 0.3
+      },
+      {
+        "x": 11,
+        "y": 0,
+        "radius": 6,
+        "strength": 0.3
+      }
+    ],
+    "marks": [
+      {
+        "x": 0,
+        "y": 3.9,
+        "w": 9.8,
+        "d": 0.18
+      },
+      {
+        "x": 0,
+        "y": -3.9,
+        "w": 9.8,
+        "d": 0.18
+      },
+      {
+        "x": -4.9,
+        "y": 0,
+        "w": 0.18,
+        "d": 7.8
+      },
+      {
+        "x": 4.9,
+        "y": 0,
+        "w": 0.18,
+        "d": 7.8
+      },
+      {
+        "x": -11,
+        "y": 3.9,
+        "w": 9.8,
+        "d": 0.18
+      },
+      {
+        "x": -11,
+        "y": -3.9,
+        "w": 9.8,
+        "d": 0.18
+      },
+      {
+        "x": -15.9,
+        "y": 0,
+        "w": 0.18,
+        "d": 7.8
+      },
+      {
+        "x": -6.1,
+        "y": 0,
+        "w": 0.18,
+        "d": 7.8
+      },
+      {
+        "x": 11,
+        "y": 3.9,
+        "w": 9.8,
+        "d": 0.18
+      },
+      {
+        "x": 11,
+        "y": -3.9,
+        "w": 9.8,
+        "d": 0.18
+      },
+      {
+        "x": 6.1,
+        "y": 0,
+        "w": 0.18,
+        "d": 7.8
+      },
+      {
+        "x": 15.9,
+        "y": 0,
+        "w": 0.18,
+        "d": 7.8
+      },
+      {
+        "text": "1",
+        "x": -14.6,
+        "y": -5.4,
+        "d": 1.6
+      },
+      {
+        "text": "2",
+        "x": 0,
+        "y": -5.4,
+        "d": 1.6
+      },
+      {
+        "text": "3",
+        "x": 14.6,
+        "y": -5.4,
+        "d": 1.6
+      }
+    ]
+  }
+}

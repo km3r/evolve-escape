@@ -1,0 +1,151 @@
+{
+  "id": "arena/lift-deck-worn",
+  "display": "Worn Deck",
+  "notes": "docs/design/content/biomes/long-lift.md, W4 Hold: two deck sections fall at 8 and 20 s and leave a bridge down the middle. Not a box: two corners are already gone (8 x 5), the other two are cut out for the guide columns.",
+  "width": 36,
+  "depth": 24,
+  "obstacles": [
+    {
+      "x": -14,
+      "y": 9.5,
+      "width": 8,
+      "depth": 5,
+      "blocksShots": false,
+      "look": "gap"
+    },
+    {
+      "x": 14,
+      "y": -9.5,
+      "width": 8,
+      "depth": 5,
+      "blocksShots": false,
+      "look": "gap"
+    },
+    {
+      "x": 15.5,
+      "y": 10,
+      "width": 5,
+      "depth": 4,
+      "blocksShots": false,
+      "look": "gap"
+    },
+    {
+      "x": -15.5,
+      "y": -10,
+      "width": 5,
+      "depth": 4,
+      "blocksShots": false,
+      "look": "gap"
+    }
+  ],
+  "playerSpawns": [
+    {
+      "x": -1.5,
+      "y": 1
+    },
+    {
+      "x": 1.5,
+      "y": 1
+    },
+    {
+      "x": -1.5,
+      "y": -1
+    },
+    {
+      "x": 1.5,
+      "y": -1
+    }
+  ],
+  "layouts": {
+    "landings": {
+      "points": [
+        [
+          -6,
+          11
+        ],
+        [
+          0,
+          11
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          17,
+          5
+        ],
+        [
+          17,
+          0
+        ],
+        [
+          17,
+          -4
+        ],
+        [
+          6,
+          -11
+        ],
+        [
+          0,
+          -11
+        ],
+        [
+          -6,
+          -11
+        ],
+        [
+          -17,
+          -5
+        ],
+        [
+          -17,
+          0
+        ],
+        [
+          -17,
+          4
+        ]
+      ]
+    },
+    "hold-zones": {
+      "points": [
+        [
+          -10,
+          0
+        ],
+        [
+          10,
+          0
+        ]
+      ]
+    }
+  },
+  "features": [
+    {
+      "kind": "feature/collapsing-floor",
+      "rect": [
+        -3.5,
+        4,
+        3.5,
+        10
+      ],
+      "schedule": {
+        "startFrames": 480
+      }
+    },
+    {
+      "kind": "feature/collapsing-floor",
+      "rect": [
+        -3.5,
+        -10,
+        3.5,
+        -4
+      ],
+      "schedule": {
+        "startFrames": 1200
+      }
+    }
+  ]
+}

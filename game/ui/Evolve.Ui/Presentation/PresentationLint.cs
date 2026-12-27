@@ -56,15 +56,21 @@ public static class PresentationLint
             Dictionary<string, string>? pieces = e.Kit != null ? book.Entry(e.Kit)?.Pieces : null;
             foreach ((string side, string piece) in s.Edges)
             {
-                if (Array.IndexOf(DressingDef.Sides, side) < 0) Error(file, "dressing.edges", $"unknown side '{side}' (known: {string.Join(", ", DressingDef.Sides)})");
-                if (pieces?.ContainsKey(piece) != true) Error(file, $"dressing.edges.{side}", $"the kit has no piece '{piece}'");
+                if (side != DressingDef.Gap && Array.IndexOf(DressingDef.Sides, side) < 0) Error(file, "dressing.edges", $"unknown side '{side}' (known: {string.Join(", ", DressingDef.Sides)})");
+                foreach (string one in piece.Split(',', StringSplitOptions.TrimEntries))
+                    if (pieces?.ContainsKey(one) != true) Error(file, $"dressing.edges.{side}", $"the kit has no piece '{one}'");
             }
+            if (s.Grates.Count > DressingDef.MaxGrates) Error(file, "dressing.grates", $"{s.Grates.Count} grates; the floor shows at most {DressingDef.MaxGrates}");
             ArenaDef? arena = content.HasArena(e.Id) ? content.Arena(e.Id) : null;
+            foreach (ArenaObstacleDef o in arena?.Obstacles ?? [])
+                if (o.Look == DressingDef.Gap && o.BlocksShots) Error(file, "obstacles", "a gap that stops shots: they would hit thin air (blocksShots: false)");
+                else if (o.Look.Length > 0 && o.Look != DressingDef.Gap && pieces?.ContainsKey(o.Look) != true) Error(file, "obstacles", $"the kit has no piece '{o.Look}'");
+            if (arena?.Obstacles.Count(o => o.Look == DressingDef.Gap) > DressingDef.MaxGaps) Error(file, "obstacles", $"at most {DressingDef.MaxGaps} gaps");
             for (int i = 0; i < s.Props.Count; i++)
             {
                 StageProp p = s.Props[i];
                 if (pieces?.ContainsKey(p.Piece) != true) Error(file, $"dressing.props[{i}].piece", $"the kit has no piece '{p.Piece}'");
-                if (arena != null && Math.Abs(p.X) < arena.Width / 2f && Math.Abs(p.Y) < arena.Depth / 2f)
+                if (arena != null && p.Up > -1.5f && Math.Abs(p.X) < arena.Width / 2f && Math.Abs(p.Y) < arena.Depth / 2f && !arena.Obstacles.Any(o => o.Look == DressingDef.Gap && Math.Abs(p.X - o.X) <= o.Width / 2f && Math.Abs(p.Y - o.Y) <= o.Depth / 2f))
                     Error(file, $"dressing.props[{i}]", "inside the play area, where it would look solid but not be: use an arena obstacle");
             }
         }

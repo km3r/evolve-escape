@@ -1,0 +1,122 @@
+{
+  "id": "arena/foreman-bay",
+  "display": "Engine Bay",
+  "notes": "docs/design/content/bosses/foreman.md: four bollards, four gates; the engines come with the boss. Not a box: boilers fill the north corners, the office and an inspection pit the south ones (owner to accept).",
+  "width": 36,
+  "depth": 24,
+  "obstacles": [
+    {
+      "x": -6,
+      "y": 7,
+      "width": 1.6,
+      "depth": 1.6
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "width": 1.6,
+      "depth": 1.6
+    },
+    {
+      "x": -6,
+      "y": -7,
+      "width": 1.6,
+      "depth": 1.6
+    },
+    {
+      "x": 6,
+      "y": -7,
+      "width": 1.6,
+      "depth": 1.6
+    },
+    {
+      "x": -15.5,
+      "y": 10,
+      "width": 5,
+      "depth": 4,
+      "look": "boiler"
+    },
+    {
+      "x": 15.5,
+      "y": 10,
+      "width": 5,
+      "depth": 4,
+      "look": "boiler"
+    },
+    {
+      "x": -14.5,
+      "y": -9.75,
+      "width": 7,
+      "depth": 4.5,
+      "look": "office"
+    },
+    {
+      "x": 14.5,
+      "y": -9.75,
+      "width": 7,
+      "depth": 4.5,
+      "blocksShots": false,
+      "look": "gap"
+    }
+  ],
+  "playerSpawns": [
+    {
+      "x": -1.5,
+      "y": -7.5
+    },
+    {
+      "x": 1.5,
+      "y": -7.5
+    },
+    {
+      "x": -1.5,
+      "y": -9.5
+    },
+    {
+      "x": 1.5,
+      "y": -9.5
+    }
+  ],
+  "layouts": {
+    "gates": {
+      "points": [
+        [
+          0,
+          11
+        ],
+        [
+          0,
+          -11
+        ],
+        [
+          17,
+          0
+        ],
+        [
+          -17,
+          0
+        ]
+      ]
+    },
+    "engines-solo": {
+      "points": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "engines-team": {
+      "points": [
+        [
+          -11,
+          0
+        ],
+        [
+          11,
+          0
+        ]
+      ]
+    }
+  }
+}

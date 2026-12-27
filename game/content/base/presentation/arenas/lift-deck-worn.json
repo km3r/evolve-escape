@@ -1,0 +1,129 @@
+{
+  "id": "arena/lift-deck-worn",
+  "kit": "kit/lift",
+  "notes": "The lift deck after it has taken a beating: more rust, two corners gone (docs/art/warehouse-look.md).",
+  "dirtSet": "dirt/warehouse",
+  "dressing": {
+    "outside": "shaft",
+    "edges": {
+      "north": "rail",
+      "east": "rail",
+      "south": "rail",
+      "west": "rail",
+      "gap": "rail"
+    },
+    "props": [
+      {
+        "piece": "post",
+        "x": 15.9,
+        "y": 10.4,
+        "up": -0.4
+      },
+      {
+        "piece": "sheave",
+        "x": 15.9,
+        "y": 9.450000000000001,
+        "up": 1.0,
+        "spin": 150
+      },
+      {
+        "piece": "post",
+        "x": -15.9,
+        "y": -10.4,
+        "up": -0.4
+      },
+      {
+        "piece": "sheave",
+        "x": -15.9,
+        "y": -11.35,
+        "up": 1.0,
+        "spin": -150
+      }
+    ],
+    "grates": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 9,
+        "d": 3.4
+      }
+    ],
+    "skylight": {
+      "x": -5,
+      "y": -1,
+      "w": 17,
+      "d": 12,
+      "strength": 0.5
+    },
+    "pools": [
+      {
+        "x": -10,
+        "y": 0,
+        "radius": 6.5,
+        "strength": 0.4
+      },
+      {
+        "x": 10,
+        "y": 0,
+        "radius": 6.5,
+        "strength": 0.4
+      }
+    ],
+    "marks": [
+      {
+        "x": 0,
+        "y": 10.0,
+        "w": 7,
+        "d": 0.18
+      },
+      {
+        "x": 0,
+        "y": 4.0,
+        "w": 7,
+        "d": 0.18
+      },
+      {
+        "x": -3.5,
+        "y": 7,
+        "w": 0.18,
+        "d": 6
+      },
+      {
+        "x": 3.5,
+        "y": 7,
+        "w": 0.18,
+        "d": 6
+      },
+      {
+        "x": 0,
+        "y": -4.0,
+        "w": 7,
+        "d": 0.18
+      },
+      {
+        "x": 0,
+        "y": -10.0,
+        "w": 7,
+        "d": 0.18
+      },
+      {
+        "x": -3.5,
+        "y": -7,
+        "w": 0.18,
+        "d": 6
+      },
+      {
+        "x": 3.5,
+        "y": -7,
+        "w": 0.18,
+        "d": 6
+      },
+      {
+        "text": "LIFT 3",
+        "x": -8.6,
+        "y": -8.2,
+        "d": 1.5
+      }
+    ]
+  }
+}

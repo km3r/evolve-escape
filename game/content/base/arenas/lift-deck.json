@@ -1,10 +1,43 @@
 {
   "id": "arena/lift-deck",
   "display": "Lift Deck",
-  "notes": "docs/design/content/biomes/long-lift.md, build step 1: the bare deck. The engines come from the objective; the edge and the girders are step 3.",
+  "notes": "docs/design/content/biomes/long-lift.md, build step 1. The corners are cut out round the lift's guide columns (gaps, 5 x 4). The engines come from the objective; the open edge and the girders are step 3.",
   "width": 36,
   "depth": 24,
-  "obstacles": [],
+  "obstacles": [
+    {
+      "x": -15.5,
+      "y": 10,
+      "width": 5,
+      "depth": 4,
+      "blocksShots": false,
+      "look": "gap"
+    },
+    {
+      "x": -15.5,
+      "y": -10,
+      "width": 5,
+      "depth": 4,
+      "blocksShots": false,
+      "look": "gap"
+    },
+    {
+      "x": 15.5,
+      "y": 10,
+      "width": 5,
+      "depth": 4,
+      "blocksShots": false,
+      "look": "gap"
+    },
+    {
+      "x": 15.5,
+      "y": -10,
+      "width": 5,
+      "depth": 4,
+      "blocksShots": false,
+      "look": "gap"
+    }
+  ],
   "playerSpawns": [
     {
       "x": -1.5,

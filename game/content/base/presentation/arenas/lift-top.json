@@ -1,0 +1,138 @@
+{
+  "id": "arena/lift-top",
+  "kit": "kit/lift",
+  "notes": "The lift at the top of the shaft: the same deck under a big broken roof, warmer and brighter (docs/art/warehouse-look.md).",
+  "dirtSet": "dirt/warehouse",
+  "dressing": {
+    "outside": "shaft",
+    "edges": {
+      "north": "rail",
+      "east": "rail",
+      "south": "rail",
+      "west": "rail",
+      "gap": "rail"
+    },
+    "props": [
+      {
+        "piece": "post",
+        "x": -17.6,
+        "y": 11.4,
+        "up": -0.4
+      },
+      {
+        "piece": "sheave",
+        "x": -17.6,
+        "y": 10.450000000000001,
+        "up": 1.0,
+        "spin": -150
+      },
+      {
+        "piece": "post",
+        "x": 17.6,
+        "y": 11.4,
+        "up": -0.4
+      },
+      {
+        "piece": "sheave",
+        "x": 17.6,
+        "y": 10.450000000000001,
+        "up": 1.0,
+        "spin": 150
+      },
+      {
+        "piece": "post",
+        "x": -17.6,
+        "y": -11.6,
+        "up": -0.4
+      },
+      {
+        "piece": "sheave",
+        "x": -17.6,
+        "y": -12.549999999999999,
+        "up": 1.0,
+        "spin": -150
+      },
+      {
+        "piece": "post",
+        "x": 17.6,
+        "y": -11.6,
+        "up": -0.4
+      },
+      {
+        "piece": "sheave",
+        "x": 17.6,
+        "y": -12.549999999999999,
+        "up": 1.0,
+        "spin": 150
+      }
+    ],
+    "light": {
+      "ambient": "#E2D9C6",
+      "ambientEnergy": 0.56,
+      "sun": "#FFE6BE",
+      "sunEnergy": 1.15,
+      "background": "#0D0D0C"
+    },
+    "grates": [
+      {
+        "x": -17.6,
+        "y": 0,
+        "w": 3.2,
+        "d": 14
+      },
+      {
+        "x": 17.6,
+        "y": 0,
+        "w": 3.2,
+        "d": 14
+      }
+    ],
+    "skylight": {
+      "x": 0,
+      "y": 1,
+      "w": 30,
+      "d": 19,
+      "strength": 0.6
+    },
+    "pools": [
+      {
+        "x": 0,
+        "y": 11,
+        "radius": 9,
+        "strength": 0.35
+      }
+    ],
+    "marks": [
+      {
+        "x": 0,
+        "y": 4.0,
+        "w": 12,
+        "d": 0.18
+      },
+      {
+        "x": 0,
+        "y": -4.0,
+        "w": 12,
+        "d": 0.18
+      },
+      {
+        "x": -6.0,
+        "y": 0,
+        "w": 0.18,
+        "d": 8
+      },
+      {
+        "x": 6.0,
+        "y": 0,
+        "w": 0.18,
+        "d": 8
+      },
+      {
+        "text": "UP",
+        "x": 0,
+        "y": -1,
+        "d": 2.6
+      }
+    ]
+  }
+}

@@ -141,12 +141,12 @@
     },
     {
       "id": "playtest/warehouse",
-      "title": "Biome 3: the warehouse look",
+      "title": "Biome 3: the warehouse rooms",
       "players": "1–4",
-      "minutes": 2,
-      "summary": "One short Purge on the Loading Dock, to see Biome 3's look. The lift itself is in \"guard the engine\" above.",
+      "minutes": 6,
+      "summary": "Five short waves, one in each new Biome 3 room. The moving lift with its engine is in \"guard the engine\" above.",
       "try": [
-        "Walk to all four sides",
+        "Walk round each room: some have corners missing",
         "Break the crates and drums"
       ],
       "watch": [

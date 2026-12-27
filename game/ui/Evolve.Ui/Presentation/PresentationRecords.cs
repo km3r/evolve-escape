@@ -545,7 +545,8 @@ public sealed record StageLight
 /// <summary>How one arena is dressed (docs/art/warehouse-look.md). Presentation only: nothing here blocks, hurts or moves the play area.</summary>
 public sealed record DressingDef
 {
-    /// <summary>Kit piece per side ("north", "east", "south", "west"); a side not named keeps the kit's plain wall.</summary>
+    /// <summary>Kit pieces per side ("north", "east", "south", "west"), and "gap" for the rim of every gap in the floor. Several,
+    /// separated by commas, take turns along the side ("wall-tall, wall-window"). A side not named keeps the kit's plain wall.</summary>
     public Dictionary<string, string> Edges { get; init; } = [];
     /// <summary>Kit pieces outside the play area (racks, doors, drums).</summary>
     public List<StageProp> Props { get; init; } = [];
@@ -555,12 +556,21 @@ public sealed record DressingDef
     public List<StagePool> Pools { get; init; } = [];
     /// <summary>Daylight through a roof window: X, Y, W, D and Strength.</summary>
     public StagePool? Skylight { get; init; }
-    /// <summary>"" = dark; "shaft" = a lift shaft that slides past while the lift climbs, with a lit landing on the side enemies board from.</summary>
+    /// <summary>Walkways set into the floor: grating with a steel edge.</summary>
+    public List<StagePool> Grates { get; init; } = [];
+    /// <summary>Holes outside the play area (X, Y, W, D): a shaft beyond a railing.</summary>
+    public List<StagePool> Pits { get; init; } = [];
+    /// <summary>This room's own light; null = the kit's.</summary>
+    public StageLight? Light { get; init; }
+    /// <summary>"" = dark; "shaft" = a lift shaft that slides past while the lift climbs, with a lit landing on the side enemies board from;
+    /// "building" = the rest of the warehouse, fading into the dark.</summary>
     public string Outside { get; init; } = "";
 
     public static readonly string[] Sides = ["north", "east", "south", "west"];
-    public static readonly string[] Outsides = ["", "shaft"];
-    public const int MaxPools = 8;
+    public static readonly string[] Outsides = ["", "shaft", "building"];
+    public const int MaxPools = 8, MaxGrates = 6, MaxGaps = 6;
+    /// <summary>The obstacle look that means "no floor here".</summary>
+    public const string Gap = "gap";
 }
 
 /// <summary>A kit piece outside the play area, in arena metres (y north), turned <c>Yaw</c> degrees (0 = faces south, the camera).</summary>
@@ -571,6 +581,9 @@ public sealed record StageProp
     public float Y { get; init; }
     public float Yaw { get; init; }
     public float Scale { get; init; } = 1f;
+    /// <summary>Height off the floor (below 0: seen past an open edge), and degrees a second it turns like a fan.</summary>
+    public float Up { get; init; }
+    public float Spin { get; init; }
 }
 
 /// <summary>Floor paint: a bar <c>W</c> × <c>D</c>, or <c>Text</c> of letter height <c>D</c>.</summary>

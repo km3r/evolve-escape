@@ -1,0 +1,133 @@
+{
+  "id": "wave/tunnel-escape",
+  "display": "Escape: Service Tunnel",
+  "notes": "A short wave to see this Biome 3 room in play, for a fresh build; not the biome's real wave (docs/design/content/biomes/long-lift.md).",
+  "type": "wave-type/escape",
+  "params": {
+    "pad": {
+      "layout": "pad"
+    },
+    "steps": 4,
+    "stepSeconds": 12,
+    "warningTicks": 90,
+    "padOpensAfterStep": 3,
+    "gasMaxHpPerSecond": 0.15,
+    "padRadius": [
+      2,
+      2.5,
+      3,
+      3.5
+    ],
+    "bulkheads": [
+      {
+        "x": -9,
+        "hp": 170,
+        "panels": [
+          [
+            -10,
+            -8
+          ],
+          [
+            -10,
+            8
+          ]
+        ]
+      },
+      {
+        "x": -1,
+        "hp": 200,
+        "panels": [
+          [
+            -2,
+            8
+          ],
+          [
+            -2,
+            -8
+          ]
+        ]
+      },
+      {
+        "x": 7,
+        "hp": 240,
+        "panels": [
+          [
+            6,
+            -8
+          ],
+          [
+            6,
+            8
+          ]
+        ]
+      }
+    ],
+    "panels": [
+      1,
+      1,
+      2,
+      2
+    ],
+    "panelEnemy": "enemy/terminal",
+    "panelHpMultiplier": [
+      1.0,
+      2.0,
+      2.6,
+      3.25
+    ]
+  },
+  "arena": "arena/service-tunnel",
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/cutter",
+      "enemy/stalker"
+    ],
+    "poolWeights": [
+      9,
+      3,
+      2
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 6,
+    "spawnMarkerTicks": 30,
+    "points": {
+      "layout": "vents"
+    },
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 2.8,
+      "rampSeconds": 12,
+      "rampFrom": 0.5,
+      "playerMultiplier": [
+        1.0,
+        1.4,
+        1.75,
+        2.1
+      ],
+      "maxAlive": [
+        45,
+        60,
+        75,
+        90
+      ],
+      "enemyHpMultiplier": [
+        0.9,
+        0.99,
+        1.08,
+        1.17
+      ],
+      "eliteChance": 0.02,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    }
+  },
+  "targetSeconds": 32,
+  "softLimitSeconds": 48,
+  "hardLimitSeconds": 60
+}

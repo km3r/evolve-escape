@@ -13,6 +13,11 @@ uniform float wear = 0.5;    // cracks and stains, 0-1
 uniform vec2 half_size = vec2(18.0, 12.0);
 uniform float edge_shade = 0.25; // how much darker the floor gets toward its edges
 
+uniform int grate_count = 0;
+uniform vec4 grates[6]; // walkways: centre x, z, width, depth
+uniform float power = 1.0;    // the lamps: a stopped lift is a dark lift
+uniform float passing = 0.0;  // a shaft lamp going by: a breath of light along the sides
+
 uniform int pool_count = 0;
 uniform vec4 pools[8]; // x, z, radius, strength
 uniform vec3 pool_color : source_color = vec3(0.9, 0.8, 0.62);
@@ -72,6 +77,23 @@ void fragment() {
 	float seam = 1.0 - smoothstep(0.03, 0.03 + px, d);
 	col = mix(col, seam_color, seam * 0.9);
 
+	for (int i = 0; i < grate_count; i++) {
+		vec2 g = w - grates[i].xy, half_g = grates[i].zw * 0.5;
+		vec2 in_g = half_g - abs(g);
+		float inside = min(in_g.x, in_g.y);
+		if (inside <= 0.0) continue;
+		// Bars across the short way, a stiffener every metre, a pale steel angle round it: big enough to stay calm at full zoom.
+		bool wide = half_g.x >= half_g.y;
+		float along = wide ? g.x : g.y;
+		float bar = smoothstep(0.1, 0.1 + px, abs(fract(along / 0.4) - 0.5) * 0.4);
+		float brace = 1.0 - smoothstep(0.05, 0.05 + px, abs(fract(along / 2.0) - 0.5) * 2.0);
+		vec3 mesh = mix(base_color * 0.55, base_color * 0.92, bar);
+		mesh = mix(mesh, base_color * 1.15, brace);
+		mesh = mix(mesh, stain_color, patch_ * wear * 0.4);
+		float rim = 1.0 - smoothstep(0.14, 0.14 + px, inside);
+		col = mix(mesh, base_color * 1.55, rim);
+	}
+
 	// Darker toward the walls, so the middle, where the fight is, stays the clearest.
 	vec2 e = abs(w) / half_size;
 	float shade = 1.0 - edge_shade * smoothstep(0.55, 1.05, max(e.x, e.y));
@@ -79,8 +101,9 @@ void fragment() {
 	for (int i = 0; i < pool_count; i++) {
 		float r = length(w - pools[i].xy) / pools[i].z;
 		float k = 1.0 - smoothstep(0.0, 1.0, r);
-		light += pool_color * k * k * pools[i].w;
+		light += pool_color * k * k * pools[i].w * power;
 	}
+	light += pool_color * passing * smoothstep(0.62, 1.0, e.x) * 0.22;
 	if (skylight.z > 0.0) {
 		// Daylight through the roof window: slanted panes, some of them gone (brighter) or boarded up (dark).
 		vec2 q = w - skylight.xy;

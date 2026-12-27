@@ -1,7 +1,7 @@
 {
   "id": "run/warehouse-look",
-  "display": "The Loading Dock (look test)",
-  "notes": "One Purge on the warehouse floor, a fresh start (docs/art/warehouse-look.md).",
+  "display": "The Long Lift's rooms (look test)",
+  "notes": "One short wave in each new room, a fresh start (docs/art/warehouse-look.md).",
   "biomes": [
     "biome/warehouse-look"
   ],

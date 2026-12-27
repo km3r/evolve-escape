@@ -38,6 +38,9 @@ public sealed class ArenaLayout
     public float HalfDepth => Depth * 0.5f;
     public IReadOnlyList<Rect> Obstacles { get; }
 
+    /// <summary><see cref="ArenaObstacleDef.Look"/> of each of <see cref="Obstacles"/>, in the same order (the client draws them).</summary>
+    public IReadOnlyList<string> Looks { get; private set; } = [];
+
     /// <summary>The same obstacles as an array: the per-shot checks loop it without allocating (perf review).</summary>
     private readonly Rect[] _obs;
     public IReadOnlyList<(float X, float Y)> PlayerSpawns { get; }
@@ -60,15 +63,17 @@ public sealed class ArenaLayout
     {
         var obstacles = new List<Rect>();
         var breakables = new List<(Rect Rect, float Hp)>();
+        var looks = new List<string>();
         foreach (ArenaObstacleDef o in def.Obstacles)
         {
             var r = new Rect(o.X - o.Width / 2f, o.Y - o.Depth / 2f, o.X + o.Width / 2f, o.Y + o.Depth / 2f, o.BlocksShots);
             if (o.Hp > 0f) breakables.Add((r, o.Hp));
-            else obstacles.Add(r);
+            else { obstacles.Add(r); looks.Add(o.Look); }
         }
         var spawns = new (float, float)[def.PlayerSpawns.Length];
         for (int i = 0; i < spawns.Length; i++) spawns[i] = (def.PlayerSpawns[i].X, def.PlayerSpawns[i].Y);
         var layout = new ArenaLayout(def.Id, def.Width, def.Depth, [.. obstacles], spawns);
+        layout.Looks = looks;
         layout._breakRects = [.. breakables.Select(b => b.Rect)];
         layout._breakMax = [.. breakables.Select(b => b.Hp)];
         layout._breakHp = [.. layout._breakMax];
@@ -184,6 +189,9 @@ public sealed class ArenaLayout
     /// <summary>Push a circle out of every obstacle and back inside the bounds. Moving into a wall slides along it.</summary>
     public (float X, float Y) Resolve(float x, float y, float radius)
     {
+        // From outside the arena (a spawn's jitter) a corner block would push further out, and the clamp below back into it.
+        x = Math.Clamp(x, -HalfWidth, HalfWidth);
+        y = Math.Clamp(y, -HalfDepth, HalfDepth);
         for (int pass = 0; pass < 2; pass++)
             for (int k = 0; k < Obstacles.Count + _doors.Count + _breakRects.Length; k++)
             {
@@ -200,8 +208,11 @@ public sealed class ArenaLayout
                 }
                 else
                 {
-                    // Centre inside the block: leave by the shortest side.
-                    float left = x - r.MinX, right = r.MaxX - x, down = y - r.MinY, up = r.MaxY - y;
+                    // Centre inside the block: leave by the shortest side that has room for it inside the arena. A block in a
+                    // corner has two sides that lead out through the arena's wall, which would put it straight back inside.
+                    float room = 2f * radius;
+                    float left = r.MinX - room < -HalfWidth ? float.MaxValue : x - r.MinX, right = r.MaxX + room > HalfWidth ? float.MaxValue : r.MaxX - x;
+                    float down = r.MinY - room < -HalfDepth ? float.MaxValue : y - r.MinY, up = r.MaxY + room > HalfDepth ? float.MaxValue : r.MaxY - y;
                     float min = MathF.Min(MathF.Min(left, right), MathF.Min(down, up));
                     if (min == left) x = r.MinX - radius;
                     else if (min == right) x = r.MaxX + radius;

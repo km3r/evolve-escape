@@ -1308,10 +1308,13 @@ public sealed partial class WorldView
         _root.AddChild(_arena);
         _dirtKey = null; // the old dirt went with the old arena node
         _shaft = null;
+        _stageFloor = null;
+        _spinners.Clear();
+        _gates.Clear();
         PresentationEntry? kitEntry = layout.Id != null && Presentation.Entry(layout.Id)?.Kit is string kid && Presentation.Entry(kid) is { Pieces: not null } ke ? ke : null;
         if (kitEntry != null)
         {
-            StageLighting(kitEntry.Light);
+            StageLighting(Presentation.Entry(layout.Id!)?.Dressing?.Light ?? kitEntry.Light);
             BuildKit(layout, kitEntry);
             return;
         }
@@ -1389,8 +1392,8 @@ public sealed partial class WorldView
         floorMat.SetShaderParameter("seam_color", new Color(floor.Seam));
         floorMat.SetShaderParameter("panel", floor.Panel);
         floorMat.SetShaderParameter("checker", floor.Checker);
-        float rim = plain ? 0f : 2f; // a dressed stage's floor runs on under its edge pieces
-        _arena!.AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(_arenaW + rim, _arenaD + rim) }, MaterialOverride = floorMat, Layers = FloorGloss > 0f ? FloorLayer : 1u });
+        if (stage != null) LayFloor(layout, stage, floorMat); // with its gaps, and on under the edge pieces (WorldView.Stage.cs)
+        else _arena!.AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(_arenaW, _arenaD) }, MaterialOverride = floorMat, Layers = FloorGloss > 0f ? FloorLayer : 1u });
         MeshInstance3D Place(Mesh mesh, Rect r, float lengthScale, float along, bool alongX)
         {
             float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY, cx = (r.MinX + r.MaxX) / 2f, cy = (r.MinY + r.MaxY) / 2f;
@@ -1430,16 +1433,24 @@ public sealed partial class WorldView
                 node.Scale = new Vector3(node.Scale.X, height / pieceHeight, node.Scale.Z);
             }
         }
-        bool Dressed(string side) => stage?.Edges.TryGetValue(side, out string? role) == true && Piece(role) is Mesh mesh && EdgePieces(mesh, side, kit.Segment);
+        bool Dressed(string side) => stage?.Edges.TryGetValue(side, out string? roles) == true && EdgeSide(layout, side, roles, Piece, kit.Segment);
         if (!Dressed("north")) Boundary(new Rect(-hw, hd, hw, hd + 1f, true), 1.2f);            // far (screen top; sim +y)
         if (!Dressed("south")) Boundary(new Rect(-hw, -hd - 1f, hw, -hd, true), 0.3f);          // near (screen bottom): low so it never hides anything
         if (!Dressed("west")) Boundary(new Rect(-hw - 1f, -hd - 1f, -hw, hd + 1f, true), 0.8f); // sides, full depth: they close the corners
         if (!Dressed("east")) Boundary(new Rect(hw, -hd - 1f, hw + 1f, hd + 1f, true), 0.8f);
-        DressStage(stage, Piece);
-        foreach (Rect r in layout.Obstacles)
+        DressStage(layout, stage, Piece, kit.Segment);
+        for (int o = 0; o < layout.Obstacles.Count; o++)
         {
+            Rect r = layout.Obstacles[o];
+            string look = o < layout.Looks.Count ? layout.Looks[o] : "";
             float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY;
-            if (!r.BlocksShots && Piece("cover") is Mesh cover) Tiled(cover, r);
+            if (look == DressingDef.Gap) continue; // no floor there: LayFloor and its rim draw it
+            if (look.Length > 0 && Piece(look) is Mesh own)
+            {
+                Vector3 size = own.GetAabb().Size; // a piece made for this obstacle, whatever size it was built at
+                Place(own, r, 1f, 0f, true).Scale = new Vector3(w / size.X, 1f, d / size.Z);
+            }
+            else if (!r.BlocksShots && Piece("cover") is Mesh cover) Tiled(cover, r);
             else if (MathF.Abs(w - d) < 0.3f && Piece("pillar") is Mesh pillar) Place(pillar, r, w / 2f, 0f, true).Scale = new Vector3(w / 2f, 1f, d / 2f);
             else if (Piece("wall") is Mesh wall) Tiled(wall, r);
         }

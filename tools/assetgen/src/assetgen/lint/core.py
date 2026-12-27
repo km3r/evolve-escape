@@ -164,10 +164,15 @@ class Context:
         self.elements = [e for r in roots if (p := r / "registries" / "elements.json").exists()
                          for e in _load_json(p).get("elements", [])]
         self.presentation: dict[str, list[dict]] = {}
-        self.obstacles: set[str] = set()
+        self.kit_pieces: list[tuple[str, str]] = []
         self.content_by_id: dict[str, dict] = {}
         for r in roots:
             self._index_content(r)
+        # The kit roles the client places as solid obstacles, and any piece an arena names as an obstacle's look. The rest of a
+        # kit is dressing (rails, props outside the walls, machinery parts), which has no value band.
+        looks = {o.get("look") for d in self.content_by_id.values() for o in d.get("obstacles") or [] if isinstance(o, dict)}
+        solid = {"wall", "cover", "pillar", "breakable", "breakable-b", "stack", "crate", "door"} | looks
+        self.obstacles: set[str] = {path for role, path in self.kit_pieces if role in solid}
         self.ledger = ""
         lp = self.repo / self.lint["provenance"]["ledger"]
         if lp.exists():
@@ -205,7 +210,7 @@ class Context:
                         self.presentation.setdefault(m, []).append(e)
                     pieces = o.get("pieces")
                     if isinstance(pieces, dict):
-                        self.obstacles.update(v for v in pieces.values() if isinstance(v, str))
+                        self.kit_pieces.extend((k, v) for k, v in pieces.items() if isinstance(v, str))
                     for v in o.values():
                         walk(v, inherit)
                 elif isinstance(o, list):

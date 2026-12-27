@@ -1,0 +1,113 @@
+{
+  "id": "arena/lift-top",
+  "display": "Top of the Shaft",
+  "notes": "docs/design/content/bosses/retriever.md: an open deck, no cover, daylight. The corners are cut out like the lift deck's, clear of the six grips.",
+  "width": 40,
+  "depth": 26,
+  "obstacles": [
+    {
+      "x": -17.25,
+      "y": 11,
+      "width": 5.5,
+      "depth": 4,
+      "blocksShots": false,
+      "look": "gap"
+    },
+    {
+      "x": 17.25,
+      "y": 11,
+      "width": 5.5,
+      "depth": 4,
+      "blocksShots": false,
+      "look": "gap"
+    },
+    {
+      "x": -17.25,
+      "y": -11.25,
+      "width": 5.5,
+      "depth": 3.5,
+      "blocksShots": false,
+      "look": "gap"
+    },
+    {
+      "x": 17.25,
+      "y": -11.25,
+      "width": 5.5,
+      "depth": 3.5,
+      "blocksShots": false,
+      "look": "gap"
+    }
+  ],
+  "playerSpawns": [
+    {
+      "x": -1.5,
+      "y": -4
+    },
+    {
+      "x": 1.5,
+      "y": -4
+    },
+    {
+      "x": -1.5,
+      "y": -6
+    },
+    {
+      "x": 1.5,
+      "y": -6
+    }
+  ],
+  "layouts": {
+    "boarding": {
+      "points": [
+        [
+          -8,
+          -12
+        ],
+        [
+          8,
+          -12
+        ]
+      ]
+    },
+    "grips-west": {
+      "points": [
+        [
+          -18.4,
+          7
+        ],
+        [
+          -18.4,
+          0
+        ],
+        [
+          -18.4,
+          -7
+        ]
+      ]
+    },
+    "grips-east": {
+      "points": [
+        [
+          18.4,
+          7
+        ],
+        [
+          18.4,
+          0
+        ],
+        [
+          18.4,
+          -7
+        ]
+      ]
+    },
+    "head": {
+      "points": [
+        [
+          0,
+          11
+        ]
+      ]
+    }
+  }
+}

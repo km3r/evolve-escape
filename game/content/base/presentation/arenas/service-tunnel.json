@@ -1,0 +1,214 @@
+{
+  "id": "arena/service-tunnel",
+  "kit": "kit/warehouse",
+  "notes": "A service level under the warehouse: pipes, boilers, grating (docs/art/warehouse-look.md).",
+  "dirtSet": "dirt/warehouse",
+  "dressing": {
+    "outside": "building",
+    "edges": {
+      "north": "wall-pipes, wall-tall, wall-window, wall-pipes, wall-window, wall-tall",
+      "east": "wall",
+      "south": "wall",
+      "west": "wall",
+      "gap": "rail"
+    },
+    "grates": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 41,
+        "d": 4.6
+      }
+    ],
+    "props": [
+      {
+        "piece": "catwalk",
+        "x": 9.5,
+        "y": -9.4,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": 11.5,
+        "y": -9.4,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": 13.5,
+        "y": -9.4,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": 15.5,
+        "y": -9.4,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": 17.5,
+        "y": -9.4,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": 19.5,
+        "y": -9.4,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": 21.5,
+        "y": -9.4,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": 23.5,
+        "y": -9.4,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": -23.5,
+        "y": 10.2,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": -21.5,
+        "y": 10.2,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": -19.5,
+        "y": 10.2,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": -17.5,
+        "y": 10.2,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": -15.5,
+        "y": 10.2,
+        "up": -2.6
+      },
+      {
+        "piece": "catwalk",
+        "x": -13.5,
+        "y": 10.2,
+        "up": -2.6
+      },
+      {
+        "piece": "rack",
+        "x": -23.4,
+        "y": 3,
+        "yaw": 90
+      },
+      {
+        "piece": "rack",
+        "x": -23.4,
+        "y": -3,
+        "yaw": 90
+      },
+      {
+        "piece": "boiler",
+        "x": 24.2,
+        "y": -1,
+        "yaw": 90
+      },
+      {
+        "piece": "drums",
+        "x": 23,
+        "y": 5,
+        "yaw": 10
+      },
+      {
+        "piece": "boiler",
+        "x": -6,
+        "y": -16.2
+      },
+      {
+        "piece": "stack",
+        "x": 5,
+        "y": -16.2
+      }
+    ],
+    "pools": [
+      {
+        "x": -14,
+        "y": 0,
+        "radius": 7,
+        "strength": 0.4
+      },
+      {
+        "x": -4,
+        "y": 0,
+        "radius": 6,
+        "strength": 0.3
+      },
+      {
+        "x": 5,
+        "y": 0,
+        "radius": 6,
+        "strength": 0.3
+      },
+      {
+        "x": 17,
+        "y": 0,
+        "radius": 6.5,
+        "strength": 0.5
+      }
+    ],
+    "marks": [
+      {
+        "x": 17.5,
+        "y": 2.5,
+        "w": 5,
+        "d": 0.18
+      },
+      {
+        "x": 17.5,
+        "y": -2.5,
+        "w": 5,
+        "d": 0.18
+      },
+      {
+        "x": 15.0,
+        "y": 0,
+        "w": 0.18,
+        "d": 5
+      },
+      {
+        "x": 20.0,
+        "y": 0,
+        "w": 0.18,
+        "d": 5
+      },
+      {
+        "text": "LIFT",
+        "x": 12.4,
+        "y": -1.1,
+        "d": 1.5
+      },
+      {
+        "x": -14,
+        "y": 5.5,
+        "w": 12,
+        "d": 0.18
+      },
+      {
+        "x": -10,
+        "y": -5.5,
+        "w": 20,
+        "d": 0.18
+      }
+    ]
+  }
+}

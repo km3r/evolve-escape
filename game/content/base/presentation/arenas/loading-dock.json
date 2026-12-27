@@ -1,73 +1,136 @@
 {
   "id": "arena/loading-dock",
   "kit": "kit/warehouse",
-  "notes": "Biome 3's warehouse floor (docs/art/warehouse-look.md): concrete, five loading doors on the shaft side, daylight through a broken roof.",
+  "notes": "Biome 3's warehouse floor (docs/art/warehouse-look.md): concrete, five loading bays on the shaft side, daylight through a broken roof, an office in the corner.",
   "dirtSet": "dirt/warehouse",
   "dressing": {
+    "outside": "building",
     "edges": {
       "north": "rail",
       "east": "wall",
       "south": "wall",
       "west": "wall"
     },
+    "pits": [
+      {
+        "x": 0,
+        "y": 16.2,
+        "w": 70,
+        "d": 4.4
+      }
+    ],
     "props": [
       {
-        "piece": "door",
-        "x": -14,
-        "y": 14.4
+        "piece": "catwalk",
+        "x": -10.5,
+        "y": 15.0,
+        "yaw": 90
       },
       {
-        "piece": "door",
-        "x": -7,
-        "y": 14.4
+        "piece": "catwalk",
+        "x": -10.5,
+        "y": 17.0,
+        "yaw": 90
       },
       {
-        "piece": "door",
-        "x": 0,
-        "y": 14.4
+        "piece": "catwalk",
+        "x": 10.5,
+        "y": 15.0,
+        "yaw": 90
       },
       {
-        "piece": "door",
-        "x": 7,
-        "y": 14.4
-      },
-      {
-        "piece": "door",
-        "x": 14,
-        "y": 14.4
-      },
-      {
-        "piece": "rack",
-        "x": -18.4,
-        "y": 14.8
+        "piece": "catwalk",
+        "x": 10.5,
+        "y": 17.0,
+        "yaw": 90
       },
       {
         "piece": "rack",
-        "x": 18.4,
-        "y": 14.8
+        "x": -23.4,
+        "y": 8,
+        "yaw": 90
+      },
+      {
+        "piece": "rack",
+        "x": -23.4,
+        "y": 4.6,
+        "yaw": 90
+      },
+      {
+        "piece": "rack",
+        "x": -23.4,
+        "y": -2,
+        "yaw": 90
+      },
+      {
+        "piece": "rack",
+        "x": -23.4,
+        "y": -5.4,
+        "yaw": 90
+      },
+      {
+        "piece": "rack",
+        "x": 23.4,
+        "y": 8,
+        "yaw": -90
+      },
+      {
+        "piece": "rack",
+        "x": 23.4,
+        "y": 4.6,
+        "yaw": -90
+      },
+      {
+        "piece": "rack",
+        "x": 23.4,
+        "y": -1,
+        "yaw": -90
       },
       {
         "piece": "drums",
-        "x": -10.5,
-        "y": 14.6,
+        "x": -23.2,
+        "y": 1.3,
         "yaw": 15
       },
       {
+        "piece": "breakable",
+        "x": 23.4,
+        "y": -4.6,
+        "yaw": 8
+      },
+      {
+        "piece": "crate",
+        "x": 23,
+        "y": 2,
+        "yaw": 20
+      },
+      {
+        "piece": "stack",
+        "x": -8,
+        "y": -16
+      },
+      {
         "piece": "drums",
-        "x": 10.5,
-        "y": 14.6,
-        "yaw": -20
+        "x": -2,
+        "y": -16.2,
+        "yaw": 20
       },
       {
         "piece": "breakable",
-        "x": 3.5,
-        "y": 14.8,
-        "yaw": 8
+        "x": 4,
+        "y": -16,
+        "yaw": -9
+      },
+      {
+        "piece": "rack",
+        "x": 10,
+        "y": -16.4,
+        "yaw": 180
       }
     ],
     "skylight": {
-      "x": -3,
-      "y": -1,
+      "x": -4,
+      "y": -2,
       "w": 18,
       "d": 12,
       "strength": 0.55
@@ -92,10 +155,10 @@
         "strength": 0.32
       },
       {
-        "x": 17,
-        "y": -9,
-        "radius": 7,
-        "strength": 0.25
+        "x": 13,
+        "y": -6,
+        "radius": 6,
+        "strength": 0.35
       }
     ],
     "marks": [
@@ -162,31 +225,31 @@
       {
         "text": "1",
         "x": -14,
-        "y": 8.6,
+        "y": 8.4,
         "d": 2.2
       },
       {
         "text": "2",
         "x": -7,
-        "y": 8.6,
+        "y": 8.4,
         "d": 2.2
       },
       {
         "text": "3",
         "x": 0,
-        "y": 8.6,
+        "y": 8.4,
         "d": 2.2
       },
       {
         "text": "4",
         "x": 7,
-        "y": 8.6,
+        "y": 8.4,
         "d": 2.2
       },
       {
         "text": "5",
         "x": 14,
-        "y": 8.6,
+        "y": 8.4,
         "d": 2.2
       },
       {

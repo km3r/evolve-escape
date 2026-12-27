@@ -45,7 +45,7 @@ public sealed partial class WorldView
     /// <summary>Effect shaders drawn on engine shapes and decal quads.</summary>
     private static readonly string[] EffectShaders =
     [
-        "attack_trail", "attack_volume", "conduit", "dirt_decal", "enemy_bullet", "force_field", "ground_effect", "outline", "panel_floor", "stage_floor", "floor_paint", "shaft", "light_wash",
+        "attack_trail", "attack_volume", "conduit", "dirt_decal", "enemy_bullet", "force_field", "ground_effect", "outline", "panel_floor", "stage_floor", "floor_paint", "shaft", "shaft_wall", "dusk", "light_wash",
         "projectile_core", "puff", "pulse", "reaction_crack", "soft_disc", "swing", "telegraph",
     ];
 
